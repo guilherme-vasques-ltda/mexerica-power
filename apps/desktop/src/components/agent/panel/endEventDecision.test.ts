@@ -49,6 +49,7 @@ test('confirmed runtime turn completion produces a native notification', () => {
   assert.deepEqual(run({ sawTurnComplete: true }), {
     title: 'Review',
     body: 'All done.',
+    kind: 'finished',
     target: { kind: 'reply', messageId: 'answer' },
     sessionId: 'session',
   })
@@ -83,6 +84,7 @@ test('approval completion tells the user what it is waiting for', () => {
   assert.deepEqual(notification, {
     title: 'Review',
     body: 'Waiting for your approval: Using a tool',
+    kind: 'needs_you',
     target: { kind: 'approval', toolCallId: 'call-1', messageId: 'a' },
     sessionId: 'session',
   })

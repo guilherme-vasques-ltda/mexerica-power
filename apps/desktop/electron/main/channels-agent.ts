@@ -5,6 +5,7 @@ import * as agent from '../agent'
 import { writeComplianceExportZip } from '../complianceExport'
 import { deleteConversationWithImages } from '../mexerica/chat-images'
 import { catalogApproval } from '../mexerica/mcp-catalog'
+import { refreshNoticeSilence } from '../mexerica/notice-silence.ts'
 
 import { agentTriggerChannels } from './channels-agent-triggers'
 
@@ -69,7 +70,7 @@ export const agentChannels = {
   },
   'agent:setVisibleSessions': (e: IpcMainInvokeEvent, sessionIds: string[]) =>
     agent.setVisibleSessions(e.sender, sessionIds),
-  'agent:notifyStopped': (
+  'agent:notifyStopped': async (
     e: IpcMainInvokeEvent,
     args: {
       title: string
@@ -77,9 +78,15 @@ export const agentChannels = {
       sessionId: string
       teamId?: string
       target?: unknown
+      kind?: unknown
       owner?: unknown
     },
-  ) => agent.notifyAgentStopped({ ...args, parentWindow: BrowserWindow.fromWebContents(e.sender) }),
+  ) => {
+    const parentWindow = BrowserWindow.fromWebContents(e.sender)
+
+    await refreshNoticeSilence()
+    agent.notifyAgentStopped({ ...args, parentWindow })
+  },
   'agent:abort': (_e: unknown, streamId: string) => agent.abortChat(streamId),
   'agent:followChanges': (_e: unknown, teamId: string) => agent.followAgentChanges(teamId),
   'agent:waitForRunEnd': (

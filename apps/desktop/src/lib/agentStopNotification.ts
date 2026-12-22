@@ -9,11 +9,13 @@
 // carries the answer; an approval gate and a failure carry their reason.
 
 import { t } from '../i18n/index.ts'
+import { stopKindOf } from '../mexerica/notice-silence/stopKind.ts'
 import { notificationTargetOf } from '../mexerica/notification-target/stopTarget.ts'
 import { mexericaToolLabel, toolOwnText } from '../mexerica/tool-labels.ts'
 
 import { toGraphemes } from './graphemes.ts'
 
+import type { NoticeKind } from '../../../../packages/notice-rule/src/notice-rule.ts'
 import type { NotificationTarget } from '../../shared/mexerica/notification-target.ts'
 
 const NOTIFICATION_MAX_CHARS = 200
@@ -47,6 +49,13 @@ export type StopNotificationMessage = {
   id?: string
   role: string
   parts: readonly StopNotificationPart[]
+}
+
+export type StopNotification = {
+  title: string
+  body: string
+  kind: NoticeKind
+  target?: NotificationTarget
 }
 
 export function stripMarkdown(input: string): string {
@@ -159,13 +168,14 @@ export function buildAgentStopNotification(args: {
   outcome: AgentStopOutcome
   title?: string
   messages?: readonly StopNotificationMessage[]
-}): { title: string; body: string; target?: NotificationTarget } {
+}): StopNotification {
   const { outcome, title, messages = [] } = args
   const target = notificationTargetOf(outcome.kind, messages)
 
   return {
     title: title?.trim() || t('Nuphos'),
     body: truncate(stopNotificationBody(outcome, messages)),
+    kind: stopKindOf(outcome.kind, messages),
     ...(target ? { target } : {}),
   }
 }
