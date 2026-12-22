@@ -1686,6 +1686,7 @@
   "GET /teams/:teamId/personal-tasks/v1/capability": "member",
   "GET /teams/:teamId/personal-tasks/v1/snapshot": "member",
   "POST /teams/:teamId/personal-notes/v1/apply": "member",
+  "POST /teams/:teamId/personal-notes/v1/meeting-summary": "member",
   "POST /teams/:teamId/personal-notes/v1/search": "member",
   "POST /teams/:teamId/personal-people/v1/apply": "member",
   "POST /teams/:teamId/personal-tasks/v1/apply": "member",
