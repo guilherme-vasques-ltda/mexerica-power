@@ -18,6 +18,12 @@ type Props = {
   sessionId: string
   teamId: string | undefined
   queryKey: readonly unknown[]
+  /** In a group: whose turn it is. */
+  botName?: string
+  /** False for someone in the chat who does not take care of the Bot: they see it, without buttons. */
+  canDecide?: boolean
+  /** Takes the card off the screen; by default the conversation has no pause any more. */
+  onSettled?: () => void
 }
 
 function headline(pause: TurnPause): string {
@@ -52,8 +58,18 @@ const WORKING: Record<PauseAction, () => string> = {
  * Cancel. What it shows comes from the server; a click is answered once, and a second one, from
  * here or another window, hears what already happened.
  */
-export function TurnPauseCard({ pause, capabilities, sessionId, teamId, queryKey }: Props) {
+export function TurnPauseCard({
+  pause,
+  capabilities,
+  sessionId,
+  teamId,
+  queryKey,
+  botName,
+  canDecide = true,
+  onSettled,
+}: Props) {
   const queryClient = useQueryClient()
+  const settled = onSettled ?? (() => queryClient.setQueryData(queryKey, null))
   const [working, setWorking] = useState<PauseAction | null>(null)
   const [failure, setFailure] = useState<string | null>(null)
   const [choosing, setChoosing] = useState(false)
@@ -69,15 +85,18 @@ export function TurnPauseCard({ pause, capabilities, sessionId, teamId, queryKey
 
     setWorking(null)
     if (result === 'done' || result === 'already') {
-      queryClient.setQueryData(queryKey, null)
+      settled()
       if (action === 'cancel') toast.info(t('The task was cancelled.'))
       else if (action === 'reassign' && target)
         toast.info(t('The task went to {name}.', { name: target.title }))
 
       return
     }
-    if (result !== 'failed') queryClient.setQueryData(queryKey, null)
     setFailure(FAILURES[result]())
+    if (result === 'failed') return
+    // The card leaves with its line, so the reason is said where it can still be read.
+    toast.info(FAILURES[result]())
+    settled()
   }
 
   return (
@@ -86,9 +105,14 @@ export function TurnPauseCard({ pause, capabilities, sessionId, teamId, queryKey
       aria-label={t('The bot stopped and needs you')}
       className="mx-3 mb-2 space-y-2 rounded-xl border border-line-control bg-surface-raised p-3 text-sm shadow-sm"
     >
+      {botName && <p className="truncate text-xs font-medium text-secondary">{botName}</p>}
       <p className="font-medium text-main">{headline(pause)}</p>
-      <p className="text-xs text-secondary">{t('Nothing is lost. Choose what happens next.')}</p>
-      {choosing ? (
+      <p className="text-xs text-secondary">
+        {canDecide
+          ? t('Nothing is lost. Choose what happens next.')
+          : t('Whoever takes care of this Bot decides. A new message from you also gets it going.')}
+      </p>
+      {!canDecide ? null : choosing ? (
         <div className="space-y-1.5">
           <p className="text-xs font-medium text-main">{t('Pick the Bot that takes this task')}</p>
           <div className="flex flex-wrap gap-2">

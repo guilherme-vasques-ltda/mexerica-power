@@ -1,12 +1,19 @@
 // MEP-1574: what the app and the server agree on for a paused turn. The server announces the
 // capability first; an old server announces nothing and the app keeps the plain warning.
 
-export type TurnPauseCapabilities = { continue: boolean; cancel: boolean; reassign: boolean }
+export type TurnPauseCapabilities = {
+  continue: boolean
+  cancel: boolean
+  reassign: boolean
+  /** The server also lists the pauses of a Bot's chat and of a group (MEP-1787). */
+  chats: boolean
+}
 
 export const NO_TURN_PAUSE_CAPABILITIES: TurnPauseCapabilities = {
   continue: false,
   cancel: false,
   reassign: false,
+  chats: false,
 }
 
 export type TurnPauseCode = 'repeat' | 'cycle' | 'error'
@@ -19,6 +26,13 @@ export type TurnPause = {
   count: number
   tool: string | null
   candidates: PauseCandidate[]
+}
+
+/** The pause of one Bot's turn in a chat: its own conversation decides it, not the chat's. */
+export type ChatTurnPause = TurnPause & {
+  sessionId: string
+  botName: string
+  canDecide: boolean
 }
 
 /** What the card asked of the server, in words the card can show. */
@@ -43,6 +57,7 @@ export function parseTurnPauseCapabilities(value: unknown): TurnPauseCapabilitie
     continue: body.continue === true,
     cancel: body.cancel === true,
     reassign: body.reassign === true,
+    chats: body.chats === true,
   }
 }
 
@@ -81,4 +96,27 @@ export function parseTurnPause(value: unknown): TurnPause | null {
     tool: typeof pause.tool === 'string' ? pause.tool : null,
     candidates,
   }
+}
+
+/** The open pauses of a chat; an entry that does not say whose turn it is, is no card. */
+export function parseChatTurnPauses(value: unknown): ChatTurnPause[] {
+  const list = record(value)?.pauses
+
+  if (!Array.isArray(list)) return []
+
+  return list.flatMap((entry): ChatTurnPause[] => {
+    const item = record(entry)
+    const pause = parseTurnPause({ pause: item })
+
+    return pause && typeof item?.sessionId === 'string' && item.sessionId
+      ? [
+          {
+            ...pause,
+            sessionId: item.sessionId,
+            botName: typeof item.botName === 'string' ? item.botName : '',
+            canDecide: item.canDecide === true,
+          },
+        ]
+      : []
+  })
 }

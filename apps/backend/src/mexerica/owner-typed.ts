@@ -1,6 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { agentConversations } from '@/lib/agent/db/shared'
 import { takeTurnQueue } from '@/lib/agent/pending-queue'
+import { pauseOfNote } from '@/mexerica/turn-pause/actor'
 import { pauseGate } from '@/mexerica/turn-pause/admission'
 
 import type { PendingUserMessage } from '@/lib/agent/pending-messages'
@@ -116,6 +117,7 @@ type Turn = {
   isolatedAutomation?: boolean
   run?: { channelWoken?: boolean }
   endpoint?: { provider?: string }
+  messages?: readonly { id: string }[]
 }
 
 /** A send the server authenticated as typed by the conversation's owner in a signed-in app. */
@@ -130,11 +132,12 @@ export const typedByOwner = (turn: Turn) =>
  * What a starting turn takes from the queue. The owner's typed request takes nothing: what waits
  * there came in another way (a live call, MCP) and runs after it, in arrival order, as a turn of
  * its own that the queue starts when this one ends. So the typed request keeps its stamp, and
- * nothing that waited is lost or answered twice. A chat's wake of the built-in AI takes nothing
- * either: only alone may it answer there. Any other turn folds its sender's messages in.
+ * nothing that waited is lost or answered twice. A chat's wake of the built-in AI, or the Continue
+ * of one that paused, takes nothing either: only alone may it answer there. Any other turn folds its sender's messages in.
  */
 export async function turnQueue(turn: Turn, actorUserId: string): Promise<PendingUserMessage[]> {
-  const engineWake = turn.run?.channelWoken && turn.endpoint?.provider === 'mexerica-engine'
+  const wake = turn.run?.channelWoken || pauseOfNote(turn.messages?.at(-1)?.id ?? '') !== null
+  const engineWake = wake && turn.endpoint?.provider === 'mexerica-engine'
 
   if (turn.isolatedAutomation || typedByOwner(turn) || engineWake) return []
   const paused = await pauseGate(turn.sessionId)

@@ -43,3 +43,20 @@ export function pauseActorOf(batch: readonly PendingUserMessage[]): string | und
     ? head.actorUserId
     : undefined
 }
+
+/**
+ * The Continue of a paused turn in a Bot's private topic (MEP-1787). A topic takes only its own
+ * kinds of delivery; this one is its owner's, pressed on the card of that same topic.
+ */
+export const continuesTopicPause = (
+  topic: { userId: string },
+  note: Pick<
+    PendingUserMessage,
+    'id' | 'source' | 'metadata' | 'actorUserId' | 'speaksIn' | 'scheduledTriggerId'
+  >,
+): boolean =>
+  isPauseNote(note) &&
+  pauseOfNote(note.id)?.kind === 'continue' &&
+  note.actorUserId === topic.userId &&
+  !note.speaksIn &&
+  !note.scheduledTriggerId

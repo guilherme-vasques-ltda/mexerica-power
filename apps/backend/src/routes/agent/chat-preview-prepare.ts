@@ -49,6 +49,7 @@ import { IDLE_COMPACTION_SOURCE } from '@/mexerica/idle-compaction/policy'
 import { brandForModel, brandServerText } from '@/mexerica/model-brand'
 import { modelContextText } from '@/mexerica/model-context'
 import { settleOwnerRequest, turnQueue, typedByOwner } from '@/mexerica/owner-typed'
+import { continuedChatPost } from '@/mexerica/turn-pause/chat'
 import { voicePrompt } from '@/mexerica/voice/relay/restricted-context'
 import { voiceOriginOf } from '@/mexerica/voice/relay/voice-mark'
 import { bergaCallInstructions } from '@/mexerica/voice/relay/berga-call'
@@ -214,7 +215,7 @@ export async function persistPreviewTurnContext(
     const fromResource =
       channelId && source?.channelPost?.id
         ? { channelId, messageId: source.channelPost.id }
-        : undefined
+        : await continuedChatPost(args, incoming)
     const notebookSource =
       ownerRequestId && isDirectTaskTurn(args, 0)
         ? { messageId: ownerRequestId }

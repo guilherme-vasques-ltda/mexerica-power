@@ -5,6 +5,8 @@ export const turnPausePreloadApi = {
   mexericaTurnPauseCapabilities: () => ipcRenderer.invoke('agent:mexericaTurnPauseCapabilities'),
   mexericaTurnPause: (sessionId: string, teamId?: string) =>
     ipcRenderer.invoke('agent:mexericaTurnPause', sessionId, teamId),
+  mexericaChatTurnPauses: (chatId: string, teamId?: string) =>
+    ipcRenderer.invoke('agent:mexericaChatTurnPauses', chatId, teamId),
   mexericaAnswerTurnPause: (
     sessionId: string,
     pauseId: string,

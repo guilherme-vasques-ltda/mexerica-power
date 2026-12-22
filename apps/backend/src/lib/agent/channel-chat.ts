@@ -1,4 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+/* eslint-disable max-lines -- the origin's file plus the Mexerica changes */
 import { randomUUID } from 'node:crypto'
 
 import { getTeamMembership } from '@/lib/identity'
@@ -12,6 +13,8 @@ import { stampSignedInPost } from '@/mexerica/notebooks/post'
 import { isPublicBot } from '@/mexerica/public-bots'
 import { guestBotsOpen } from '@/mexerica/public-bots-state'
 import { reactedInChannel } from '@/mexerica/reactions/social-channel'
+import { endPauseByMessage } from '@/mexerica/turn-pause/admission'
+import { stampPauseClient } from '@/mexerica/turn-pause/chat'
 
 import { externalPost } from './channel-external-post'
 import { hasChannelPost, persistChannelPost } from './channel-post-transcript'
@@ -28,6 +31,7 @@ import { notePost } from './mentions'
 import { takeCreatedTriggers } from './pending-created-triggers'
 import { listPendingUserMessages } from './pending-queue'
 import { lastTurnTooLong, noteReplyFailed } from './reply-failed'
+import { sessionReleased } from './session-released'
 
 import type { AgentConversation } from './db'
 import type { MessageMetadata } from './message-metadata'
@@ -41,6 +45,8 @@ type Post = {
   files?: object[]
   /** Typed in the app by a signed-in person, not sent with a CLI or agent-run token. */
   signedIn?: boolean
+  /** The app it was typed in draws the card of a paused turn (MEP-1787). */
+  turnPause?: boolean
   topicReply?: (
     channel: AgentConversation,
     post: Post,
@@ -66,6 +72,7 @@ export async function postChannelMessage(
 
   if (duplicate || (!topicReply && !(await persist()))) return false
   await stampSignedInPost(channel, post, authorSessionId)
+  if (!authorSessionId) await stampPauseClient(channel, post)
   await bumpConversationActivity(channel.sessionId, channel.userId)
   await notePost({ ...channel, teamId }, post, authorSessionId !== undefined)
   if (authorSessionId) {
@@ -108,7 +115,7 @@ export async function wakeAfterTurn(agentSessionId: string): Promise<void> {
 export async function wakeChannelAgents(
   channel: AgentConversation & { teamId: string },
   authorSessionId: string | undefined,
-  post?: Pick<Post, 'text' | 'metadata'>,
+  post?: Pick<Post, 'text' | 'metadata' | 'signedIn'>,
 ): Promise<void> {
   const recipients = await addressedAgents(
     channel,
@@ -119,7 +126,12 @@ export async function wakeChannelAgents(
   if (recipients.length === 0) return
   await Promise.all(
     recipients.map((sessionId) =>
-      notifyAgent(channel, sessionId, authorSessionId !== undefined).catch((error: unknown) => {
+      notifyAgent(
+        channel,
+        sessionId,
+        authorSessionId !== undefined,
+        post?.signedIn && !channel.external ? post.metadata.sender.id : undefined,
+      ).catch((error: unknown) => {
         logError('agent.channel.wake_failed', error, {
           channel_id: channel.sessionId,
           session_id: sessionId,
@@ -215,6 +227,8 @@ export async function notifyAgent(
   channel: AgentConversation & { teamId: string },
   sessionId: string,
   fromAgent: boolean,
+  /** Who typed the post in the signed-in app: it ends the Bot's pause, as in a direct conversation (MEP-1787). */
+  person?: string,
 ) {
   const agent = await getConversationBySessionId(sessionId)
 
@@ -238,6 +252,8 @@ export async function notifyAgent(
   // The title is a member's words, so it travels only in the metadata.
   const metadata = channelNoticeSender(channel.teamId, channel, wakeName(channel))
 
+  const resumed = person !== undefined && (await endPauseByMessage(sessionId, person))
+
   // An agent's posts still wait for the turn to end: one wake per turn (#1458).
   if (!fromAgent && (await steerRunningTurn(agent, channel, metadata))) return
   const waiting = (await listPendingUserMessages(agent.userId, sessionId)).find(
@@ -245,6 +261,8 @@ export async function notifyAgent(
   )
   const queued = waiting?.id ?? (await startNotice(channel, agent, metadata))
 
+  // What the pause held, this chat's own notice included, starts now.
+  if (resumed) sessionReleased(agent.userId, sessionId)
   // A turn still starting refused the steer above: the post must not wait for its end.
   if (queued && !fromAgent) steerQueuedNotice(agent, channel, metadata, queued)
 }

@@ -129,6 +129,7 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
     sessionId,
     turnKey: requestId,
     channelIds: run.channelIds ?? [],
+    inputs: turnInputMessages(args.messages),
     // Nobody is there to decide a headless or scheduled run: it keeps only the warnings.
     unattended: Boolean(
       args.observeRepeatedFailures || args.scheduledTriggerId || args.isolatedAutomation,

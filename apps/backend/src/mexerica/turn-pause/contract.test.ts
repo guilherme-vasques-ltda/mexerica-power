@@ -10,7 +10,7 @@ import { turnPauseCapabilities } from './routes'
 describe('what the server announces for a paused turn', () => {
   test('is the version and the three parts, only while the flag is on', () => {
     expect(turnPauseCapabilities(true)).toEqual({
-      turnPause: { version: 1, continue: true, cancel: true, reassign: true },
+      turnPause: { version: 1, continue: true, cancel: true, reassign: true, chats: true },
     })
     expect(turnPauseCapabilities(false)).toEqual({})
   })

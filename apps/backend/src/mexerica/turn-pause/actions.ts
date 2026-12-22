@@ -166,6 +166,7 @@ export async function continuePause(
         targetSessionId: conversation.sessionId,
         messageId: pauseNoteId(outcome.pause._id, 'continue'),
         locale: localeOf(conversation),
+        ...(outcome.pause.channelId ? { speaksIn: outcome.pause.channelId } : {}),
       },
       conversation,
       continueNote(outcome.pause),

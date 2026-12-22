@@ -35,6 +35,7 @@ import {
   refuseVideo,
 } from '../../mexerica/responses-attachments/post-channel-video'
 import { useBotChatFailure } from '../../mexerica/turn-failure/useBotChatFailure'
+import { ChatTurnPauseSlot } from '../../mexerica/turn-pause/ChatTurnPauseSlot'
 import { BotWhatsappPane } from '../../mexerica/whatsapp/WhatsappPane'
 import { makeAttachmentTurn } from '../agent/panel/attachments'
 import { ChatColumn } from '../agent/panel/ChatColumn'
@@ -545,6 +546,13 @@ export function ChannelPane({
                     setReplying(null)
                 }}
               >
+                <ChatTurnPauseSlot
+                  teamId={teamId}
+                  chatId={channelId}
+                  group={!bot}
+                  visible={visible}
+                  revision={`${messages.length}:${String(preparingFirstReply)}`}
+                />
                 <Composer
                   aboveStatus={
                     <>

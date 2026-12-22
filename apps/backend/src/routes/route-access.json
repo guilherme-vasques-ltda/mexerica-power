@@ -314,6 +314,7 @@
   "GET /agent/mexerica-queue/capabilities": "user",
   "GET /agent/mexerica-turn-pause/capabilities": "user",
   "GET /agent/conversations/:sessionId/mexerica-turn-pause": "user",
+  "GET /agent/conversations/:sessionId/mexerica-turn-pauses": "user",
   "POST /agent/conversations/:sessionId/mexerica-turn-pause/:pauseId/continue": "user",
   "POST /agent/conversations/:sessionId/mexerica-turn-pause/:pauseId/cancel": "user",
   "POST /agent/conversations/:sessionId/mexerica-turn-pause/:pauseId/reassign": "user",

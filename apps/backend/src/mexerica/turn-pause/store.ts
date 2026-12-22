@@ -52,6 +52,8 @@ export type TurnPause = {
   askedByTeammate?: true
   /** The group chat the turn answered, when exactly one: the only place Reassign works. */
   channelId?: string
+  /** The post of that chat it answered (MEP-1787): what Continue goes on answering. */
+  chatPostId?: string
   pausedAt: Date
   expiresAt: Date
   settledAt?: Date
