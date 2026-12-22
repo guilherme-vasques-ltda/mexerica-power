@@ -438,6 +438,8 @@
   "POST /mexerica-chrome/links/:linkId/results/:callId": "user",
   "GET /mexerica-areas": "user",
   "PUT /mexerica-areas": "user",
+  "GET /mexerica-silence": "user",
+  "PUT /mexerica-silence": "user",
   "GET /mexerica-private/capabilities": "user",
   "POST /mexerica-private/rooms": "user",
   "GET /mexerica-private/rooms/:id/keys": "user",

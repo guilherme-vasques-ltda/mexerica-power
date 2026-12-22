@@ -1,6 +1,6 @@
 {
   "name": "mexerica-whatsapp-bridge",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "description": "Mexerica WhatsApp bridge: holds WhatsApp Web sockets for the Mexerica server over a local socket.",
   "license": "GPL-3.0-only",

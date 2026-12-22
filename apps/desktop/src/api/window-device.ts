@@ -168,7 +168,7 @@ export type WindowDeviceApi = LocalImageApi & {
     teamId: string,
     title: string,
     body: string,
-  ): Promise<'notification' | 'in-app' | 'duplicate'>
+  ): Promise<'notification' | 'in-app' | 'duplicate' | 'silenced'>
   runtimeSignInAsk(teamId: string, runtimeId: string, sessionId: string): Promise<SignInAsk>
   runtimeSignInSettle(teamId: string, runtimeId: string): Promise<void>
   openSessionDesktop(teamId: string, sessionId: string): Promise<{ display: number }>
