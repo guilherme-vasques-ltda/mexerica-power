@@ -3,7 +3,6 @@ import { canReplyIn } from '@/lib/agent/devices/conversation-computer'
 import { AppError } from '@/lib/errors'
 import { isShuttingDown } from '@/lib/lifecycle'
 import { logEvent } from '@/lib/observability'
-import { isBergaSession } from '@/mexerica/berga/marker'
 import { meterVoiceCall } from '@/mexerica/metering/sources'
 import { guardSessionTunnel, sessionIsLive } from '@/mexerica/session-tunnels'
 import { readTeamIdCandidate, resolveVerifiedTeamId } from '@/routes/agent/team-scope'
@@ -11,15 +10,19 @@ import { readTeamIdCandidate, resolveVerifiedTeamId } from '@/routes/agent/team-
 import { conversationBridge } from './chat'
 import { mongoGeminiBotStore } from './gemini-bot'
 import { mongoGeminiTermsStore } from './gemini-terms'
+import { callPersona } from './persona'
 import { sameTeam } from './requests'
 
 import type { VoiceProvider } from '../capabilities'
+import type { AsPerson } from './asks'
+import type { Dispatch } from '@/mexerica/chat-settings/outcome'
 import type { CallSummary } from './call'
 import type { CallAudioEvidence } from './call-audio'
 import type { ChatBridge, VoiceCall } from './chat'
 import type { GeminiBotStore } from './gemini-bot'
 import type { GeminiTermsStore } from './gemini-terms'
 import type { CallTicket, RelaySlots } from './limits'
+import type { Persona } from './persona'
 import type { TunnelBus } from '@/lib/agent/devices/local-runtime/bus'
 import type { SessionTunnelEnd } from '@/mexerica/session-tunnels'
 import type { AuthVariables } from '@/middleware/auth'
@@ -54,7 +57,9 @@ export type RelayDeps = {
   /** The places for calls; a test passes its own to watch them. */
   slots?: RelaySlots
   /** How a GPT-Live call reaches the conversation; a test passes a double. */
-  chat: (call: VoiceCall) => ChatBridge
+  chat: (call: VoiceCall, asPerson: AsPerson) => ChatBridge
+  /** The app's own routes, called with the sign-in the call was opened with. */
+  dispatch: Dispatch
   /** Whether the sign-in the call was opened with is still live: not revoked, not expired. */
   signedIn: (userId: string, signInId: string) => Promise<boolean>
   /** Where sign-in revocations arrive, and how often a call confirms its sign-in; tests pass their own. */
@@ -63,8 +68,32 @@ export type RelayDeps = {
   terms: GeminiTermsStore
   /** Each person's choice to let a Gemini call reach their Bot. */
   geminiBot: GeminiBotStore
-  /** Whether a conversation is the Berga's own. */
-  isBerga: (sessionId: string) => Promise<boolean>
+  /** Who the Bot of the call is, for the voice to speak as it. */
+  persona: (call: VoiceCall) => Promise<Persona | null>
+}
+
+let appRoutes: Dispatch | undefined
+
+/** Set where the server puts its routes together. */
+export const setVoiceDispatch = (dispatch: Dispatch) => {
+  appRoutes = dispatch
+}
+
+/** One route of the app, as the person of this request: what their own button would call. */
+export function asPersonOf(c: AuthContext, dispatch: Dispatch, teamId?: string): AsPerson {
+  const headers = new Headers({ 'Content-Type': 'application/json' })
+
+  for (const name of ['Authorization', 'X-Atlas-Client', 'X-Atlas-Locale']) {
+    const value = c.req.header(name)
+
+    if (value) headers.set(name, value)
+  }
+
+  return async (path, body) => {
+    const at = teamId ? `${path}${path.includes('?') ? '&' : '?'}teamId=${teamId}` : path
+
+    return (await dispatch(at, { method: 'POST', headers, body: JSON.stringify(body) })).ok
+  }
 }
 
 export const defaultRelayDeps: RelayDeps = {
@@ -82,11 +111,16 @@ export const defaultRelayDeps: RelayDeps = {
   },
   shuttingDown: isShuttingDown,
   chat: conversationBridge,
+  dispatch: (path, init) => {
+    if (!appRoutes) throw new AppError(503, 'voice_relay_unready', 'The server is starting')
+
+    return appRoutes(path, init)
+  },
   signedIn: sessionIsLive,
   tunnel: {},
   terms: mongoGeminiTermsStore(),
   geminiBot: mongoGeminiBotStore(),
-  isBerga: isBergaSession,
+  persona: callPersona,
   log: (entry) => {
     logEvent('info', 'mexerica.voice.relay.call_ended', entry)
   },

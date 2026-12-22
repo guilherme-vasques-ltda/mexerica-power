@@ -3,6 +3,8 @@
 // token, agent run or runtime can answer it, and Full Access never skips it.
 import { randomUUID } from 'node:crypto'
 
+import { rememberCardWords } from '@/mexerica/voice/relay/card-words'
+
 import { publishPreviewFrame } from '@/lib/claude-code-preview/run-frame-bridge'
 
 import { mongoDeviceAppCardStore } from './cards'
@@ -60,6 +62,16 @@ export async function approveDeviceAppCall(
     createdAt,
     expiresAt,
   })
+  rememberCardWords(
+    id,
+    [
+      card.operation,
+      card.item?.title && JSON.stringify(card.item.title),
+      `in ${card.app} on ${card.device}`,
+    ]
+      .filter(Boolean)
+      .join(' '),
+  )
   await publish({
     type: 'tool-input-available',
     toolName: DEVICE_APP_TOOL,

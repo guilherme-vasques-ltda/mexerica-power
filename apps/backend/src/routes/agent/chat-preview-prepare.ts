@@ -48,11 +48,9 @@ import { nativeChatGrant } from '@/mexerica/engine/topic-turn'
 import { IDLE_COMPACTION_SOURCE } from '@/mexerica/idle-compaction/policy'
 import { brandForModel, brandServerText } from '@/mexerica/model-brand'
 import { modelContextText } from '@/mexerica/model-context'
-import { settleOwnerRequest, turnQueue, typedByOwner } from '@/mexerica/owner-typed'
-import { voicePrompt } from '@/mexerica/voice/relay/restricted-context'
-import { voiceOriginOf } from '@/mexerica/voice/relay/voice-mark'
-import { bergaCallInstructions } from '@/mexerica/voice/relay/berga-call'
-import { resumedInputs, settleVoiceTurn } from '@/mexerica/voice/relay/voice-turn'
+import { settleOwnerRequest, turnQueue } from '@/mexerica/owner-typed'
+import { withSpokenRequest } from '@/mexerica/voice/relay/spoken-note'
+import { resumedInputs } from '@/mexerica/turn-human'
 import { withReactionsContext } from '@/mexerica/reactions/turn-note'
 
 import { personalMemoryForTurn } from './chat-personal-memory'
@@ -69,7 +67,6 @@ import type { AgentChatBody } from './types'
 import type { PendingUserMessage } from '@/lib/agent/pending-messages'
 import type { PreviewSessionAccessOptions } from '@/lib/claude-code-preview/credentials-mcp'
 import type { RuntimeAttachment } from '@/lib/claude-code-preview/runtime-attachments'
-import type { VoicePrompt } from '@/mexerica/voice/relay/restricted-session'
 import type { UIMessage } from 'ai'
 
 type ResumeReason = NonNullable<AgentChatBody['resumeReason']>
@@ -263,7 +260,6 @@ export async function persistPreviewTurnContext(
 }
 
 export type PreparedPreviewTurn = {
-  voice?: { prompt: VoicePrompt; instructions?: string } | null
   publicSearchRevision?: string
   memory: PreviewTurnMemory | null
   personalMemory?: ReturnType<typeof personalMemoryForTurn>
@@ -414,42 +410,6 @@ export async function preparePreviewTurn(
   if (carried.some(searchNotice)) throw publicSearchUnavailable()
   const delivered = [...deliveredInputs, ...carried]
 
-  // Mexerica: a turn any of whose inputs was said in a live call is a voice turn (voice/relay/origin.ts).
-  const heldForVoice = await settleVoiceTurn(
-    {
-      sessionId,
-      userId,
-      streamId: args.run.streamId,
-      typedByOwner: typedByOwner(args),
-      engine: args.endpoint.provider,
-      resumed: Boolean(args.resume),
-      queued: Boolean(args.queued) && !args.direct,
-    },
-    delivered,
-  )
-  const onlyInput = inputs[0]
-  const voice = heldForVoice
-    ? !topic &&
-      !args.resume &&
-      !carried.length &&
-      inputs.length === 1 &&
-      onlyInput &&
-      voiceOriginOf(onlyInput.metadata) &&
-      conversation?.userId === actorUserId &&
-      !conversation.external &&
-      conversation.kind !== 'channel' &&
-      !conversation.group &&
-      (!conversation.generalAccess || conversation.generalAccess === 'none') &&
-      conversationParticipantIds(conversation).length === 1
-      ? {
-          // Mexerica: the Berga's call gets no history, only what was just said (berga-call.ts).
-          prompt: voicePrompt(berga ? [] : messages.slice(0, -1), onlyInput),
-          instructions: berga
-            ? bergaCallInstructions({ teamId, userId: actorUserId })
-            : conversation.instructions,
-        }
-      : null
-    : undefined
   // Mexerica: BERGA's intent, open requests and done actions survive a provider change.
   const continuity = await loadBergaContinuity({
     conversation: conversation?.userId === actorUserId ? conversation : null,
@@ -457,7 +417,7 @@ export async function preparePreviewTurn(
     prior: messages.slice(0, messages.length - inputCount),
   })
   const attachments =
-    args.resume || heldForVoice || answerOnly
+    args.resume || answerOnly
       ? []
       : await runtimeAttachments(
           inputs.flatMap((m) => m.parts),
@@ -471,14 +431,17 @@ export async function preparePreviewTurn(
     turnContext: await withReactionsContext({
       ...args,
       turnContext: brandForModel(
-        await withPageContext(withUnattendedRun(args.turnContext, args.origin, delivered), {
-          ...args,
-          coordinationOnly,
-          provider: args.endpoint.provider,
-          restrictedEngineTopic: Boolean(
-            engine?.botTopicRelay && engine.botTopicRelay.scope !== 'root',
-          ),
-        }),
+        await withPageContext(
+          withSpokenRequest(withUnattendedRun(args.turnContext, args.origin, delivered), delivered),
+          {
+            ...args,
+            coordinationOnly,
+            provider: args.endpoint.provider,
+            restrictedEngineTopic: Boolean(
+              engine?.botTopicRelay && engine.botTopicRelay.scope !== 'root',
+            ),
+          },
+        ),
       ),
     }),
     carried: carried.length > 0 ? renderInjectedUserMessages(carried) : '',
@@ -486,7 +449,6 @@ export async function preparePreviewTurn(
   })
 
   return {
-    ...(heldForVoice ? { voice } : {}),
     memory,
     personalMemory: personalMemoryForTurn(
       args,

@@ -52,7 +52,6 @@ export function spendCap(target: Target, rule: AutoRule): number | undefined {
 export type AutoTurn = {
   person: boolean
   wake: boolean
-  voice: boolean
   external: boolean
   audience: BotAudience
   readOverview: boolean
@@ -83,12 +82,7 @@ export type AutoDecision =
   { auto: true; caps: (number | null)[] } | { auto: false; reason: AutoReason }
 
 export const attended = (turn: AutoTurn) =>
-  turn.person &&
-  !turn.wake &&
-  !turn.voice &&
-  !turn.external &&
-  turn.audience === 'owner' &&
-  !turn.readOverview
+  turn.person && !turn.wake && !turn.external && turn.audience === 'owner' && !turn.readOverview
 
 /**
  * Sends without the card only when a person is behind the turn, nothing in it is destructive,

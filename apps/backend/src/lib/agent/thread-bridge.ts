@@ -235,9 +235,9 @@ export async function startThreadTurn(data: ThreadTurn) {
 
   await assertTargetCanRun(target)
   // Lazy so importing the tools does not pull in the route graph.
-  const { startHeldTurn } = await import('@/mexerica/voice/relay/held-delivery')
+  const { startConversationTurn } = await import('./conversation-turn')
   const prompt = data.prompt + relatedQuestionsNote(target, data.sessionId, 'sub-agent thread')
-  const { status, run } = await startHeldTurn(data, target, prompt, 'agent.thread', {
+  const { status, run } = await startConversationTurn(data, target, prompt, 'agent.thread', {
     version: 1,
     sender: {
       type: 'agent',

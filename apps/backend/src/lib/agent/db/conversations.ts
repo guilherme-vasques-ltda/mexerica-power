@@ -5,7 +5,6 @@
 // this file (import cycle).
 import { resolveForNewSession } from '@/lib/agent/memory-slots/session-stamp'
 import { AppError } from '@/lib/errors'
-import { bornMark } from '@/mexerica/voice/relay/origin'
 
 import { fallbackTitle } from '../title-fallback'
 
@@ -57,8 +56,6 @@ export async function upsertConversationShell(
     ...(data.botTopicOf ? { botTopicOf: data.botTopicOf } : {}),
     ...(data.botTopicInstructions ? { botTopicInstructions: data.botTopicInstructions } : {}),
     ...(data.botTopicModel ? { botTopicModel: data.botTopicModel } : {}),
-    // Mexerica: opened by a turn started from a live call, kept from its first write.
-    ...(await bornMark(data)),
     ...(data.webhookId ? { webhookId: data.webhookId } : {}),
     ...(data.delegation ? { delegation: data.delegation } : {}),
     ...(data.originChannelIds?.length ? { originChannelIds: data.originChannelIds } : {}),

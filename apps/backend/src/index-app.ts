@@ -51,6 +51,7 @@ import { OPENAI_ASYNC_PATH } from '@/mexerica/openai-async/privacy'
 import { createOpenAIAsyncRoutes } from '@/mexerica/openai-async/routes'
 import { createMailRoutes } from '@/mexerica/mail/routes'
 import { createPluginRoutes, requirePerson, startPluginWorker } from '@/mexerica/plugins/routes'
+import { setVoiceDispatch } from '@/mexerica/voice/relay/relay-deps'
 import { createPrivateRoomRoutes } from '@/mexerica/private-rooms/routes'
 import { persistedMessageToUiMessage } from '@/routes/mcp/transcript'
 import { startMessageSearchBackfill, stopMessageSearchBackfill } from '@/mexerica/search/backfill'
@@ -231,6 +232,7 @@ app.route(
   '/mexerica-settings',
   createChatSettingsRoutes(async (path, init) => await app.request(path, init)),
 )
+setVoiceDispatch(async (path, init) => await app.request(path, init))
 app.route('/mexerica-plugins', createPluginRoutes())
 app.route(
   '/mexerica-mail',

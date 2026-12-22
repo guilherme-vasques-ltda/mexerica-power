@@ -1,7 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // A plan the connection's owner lets go without the card (MEP-1421). The Bot still only drafts;
 // the server confirms it here, by the owner's rule, or leaves the card with the reason.
-import { heldByVoice } from '@/mexerica/voice/relay/origin'
 
 import { decide, ruleFits, spendUnit, spendUnitsOf } from './auto-policy'
 import { autoStore } from './auto-store'
@@ -94,7 +93,6 @@ export async function sendByRule(
   plan: RecordPlan,
   facts: TurnFacts,
   {
-    held = heldByVoice,
     store = autoStore,
     onlyReads = turnOnlyReads,
     records = turnRecords((scope, id) => deps.store.find(scope, id)),
@@ -133,7 +131,6 @@ export async function sendByRule(
     turn: {
       person: (facts.callerTurnOrigin ?? facts.turnOrigin) === 'user' && facts.turnHuman === true,
       wake: Boolean(who.wake),
-      voice: await held(who.sessionId).catch(() => true),
       external: Boolean(facts.slackThread),
       audience: await deps.audience(who, who.botId).catch(() => 'people' as const),
       readOverview: Boolean(plan.readOverview),

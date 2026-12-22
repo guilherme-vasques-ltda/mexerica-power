@@ -2,7 +2,6 @@ import { agentConversations, agentMessages } from '@/lib/agent/db/shared'
 import { ownerBotChat } from '@/lib/agent/decision-channel-reply'
 import { getTeamMembership } from '@/lib/identity'
 import { externalLinks, internal } from '@/mexerica/internal-audience'
-import { heldByVoice } from '@/mexerica/voice/relay/origin'
 
 import { resolveBotTopicRoot, supportsTopicRuntime } from './root'
 import { topicAnswerId } from './relay-types'
@@ -155,14 +154,12 @@ export async function mayDeliverBotTopicRelay(
     const pair = topic && (await relayPair(topic, note.kind !== 'answer'))
 
     if (!pair) return false
-    const [record, voiceHeld, member] = await Promise.all([
+    const [record, member] = await Promise.all([
       readRelayQuestion(pair.room, note.questionId),
-      heldByVoice(target.sessionId),
       getTeamMembership(pair.root.userId, pair.root.teamId),
     ])
 
     if (
-      voiceHeld ||
       !member ||
       !record ||
       record.metadata?.sourceSessionId !== pair.topic.sessionId ||

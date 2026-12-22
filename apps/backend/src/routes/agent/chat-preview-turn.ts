@@ -50,7 +50,6 @@ import { observeTodoAdoption } from '@/mexerica/todo-policy/adoption'
 import { TriggerTimedOut } from '@/mexerica/trigger-timeout'
 import { createTurnRepeatGuard, turnQuietFrame } from '@/mexerica/turn-guards/frames'
 import { runTurnKey } from '@/mexerica/turn-undo/reply-key'
-import { promptRestrictedVoice } from '@/mexerica/voice/relay/restricted-session'
 
 import { previewTurnAccess, renewPreviewTurnEnv } from './chat-preview-access'
 import {
@@ -156,8 +155,7 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
   installPreviewFrameConsumer(state, toolLog, prepared.memory)
 
   const access = await previewTurnAccess(args, prepared, () => state.unbind(), executionId)
-  const restricted = prepared.voice !== undefined
-  const isolated = restricted || Boolean(prepared.publicSearchRevision)
+  const isolated = Boolean(prepared.publicSearchRevision)
   const compact = args.turnSource === IDLE_COMPACTION_SOURCE
   const todoAdoption =
     isolated || compact || isCompactCommandText(prepared.text)
@@ -210,18 +208,8 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
     args.endpoint.provider === 'mexerica-engine'
       ? prepared.accessOptions.engine?.botTopicRelay
       : undefined
-  const send = (
-    turn: Parameters<typeof runClaudeCodePreviewPrompt>[0],
-  ): ReturnType<typeof runClaudeCodePreviewPrompt> =>
-    restricted
-      ? promptRestrictedVoice({
-          ...turn,
-          systemPrompt: prepared.voice?.instructions,
-          voice: wait ? null : (prepared.voice?.prompt ?? null),
-        })
-      : runClaudeCodePreviewPrompt(turn)
   const promptOnce = () =>
-    send({
+    runClaudeCodePreviewPrompt({
       teamId,
       conversationId: sessionId,
       userId: actorUserId,
@@ -490,7 +478,6 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
   if (
     !compact &&
     !isCompactCommandText(prepared.text) &&
-    !restricted &&
     completed.stopReason === 'end_turn' &&
     !isEmptyTurnText(acc.text)
   )

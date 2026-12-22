@@ -4,7 +4,6 @@ import { activeRunForSession } from '@/lib/agent/run-admission'
 import { getTeamMembership } from '@/lib/identity'
 import { logEvent } from '@/lib/observability'
 import { redactSecrets } from '@/lib/secrets/scan'
-import { heldByVoice } from '@/mexerica/voice/relay/origin'
 
 import {
   privateTopicRoom,
@@ -45,11 +44,10 @@ export async function liveRelayActor(ctx: PreviewToolContext) {
     ctx.bergaRole === 'leader'
   )
     throw refused()
-  const [actor, run, member, held] = await Promise.all([
+  const [actor, run, member] = await Promise.all([
     relayActor(ctx),
     activeRunForSession(userId, sessionId),
     getTeamMembership(userId, teamId),
-    heldByVoice(sessionId),
   ])
   const turn = actor?.claudeCodePreviewContext
 
@@ -58,7 +56,6 @@ export async function liveRelayActor(ctx: PreviewToolContext) {
     !run ||
     run.actorUserId !== userId ||
     !member ||
-    held ||
     turn?.activeTurnKey !== turnKey ||
     turn.activeTurnOrigin !== turnOrigin ||
     turn.activeScheduledTriggerId ||
@@ -108,7 +105,6 @@ async function deliver(
   text: string,
   metadata: MessageMetadata,
 ) {
-  if (await heldByVoice(target.sessionId)) throw refused()
   const { startConversationTurn } = await import('@/lib/agent/conversation-turn')
   const { status, run } = await startConversationTurn(
     {

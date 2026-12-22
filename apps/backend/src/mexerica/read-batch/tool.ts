@@ -6,7 +6,6 @@ import { sessionResourceListArgs } from '@/lib/claude-code-preview/preview-tools
 import { calledToolName, toolError, toolResult } from '@/lib/mcp/protocol'
 import { coordinatorRole } from '@/mexerica/berga/role'
 import { turnOnlyReads } from '@/mexerica/plugins/turn-guard'
-import { heldByVoice } from '@/mexerica/voice/relay/origin'
 
 import { parseReadPlan, projectResourceCount, readPlan, resourceRead } from './plan'
 import { aggregateReadCounts, withReadWorker } from './worker'
@@ -110,9 +109,7 @@ async function permitted(ctx: PreviewToolContext, request: Request, signal: Abor
   )
     return false
 
-  if (await within(signal, () => turnOnlyReads(ctx))) return false
-
-  return !(await within(signal, () => heldByVoice(ctx.sessionId)))
+  return !(await within(signal, () => turnOnlyReads(ctx)))
 }
 
 function run(ctx: PreviewToolContext, grant: Grant, request: Request): ToolHandler {

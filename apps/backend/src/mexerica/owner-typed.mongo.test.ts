@@ -1,8 +1,8 @@
-// What a request said in a call must never be taken for: a request the owner typed. Queued behind
+// What a request sent through MCP must never be taken for: a request the owner typed. Queued behind
 // a busy turn it joins the owner's next send, which is stamped as the owner's own request; stored,
 // it looks like a message the owner wrote, which lifts the hold a turn keeps after reading another
-// service's data. Both through the real send, queue, turn preparation and tool context, against a
-// real MongoDB. Runs when TEST_MONGODB_URI is set, with MONGODB_URI pointing at the same server.
+// service's data. Both through the real queue, turn preparation and tool context, against a real
+// MongoDB. A request said in a live call is the owner's own (voice/relay/spoken-turn.mongo.test.ts). Runs when TEST_MONGODB_URI is set, with MONGODB_URI pointing at the same server.
 import { randomUUID } from 'node:crypto'
 
 import { afterAll, afterEach, beforeAll, describe, expect, spyOn, test } from 'bun:test'
@@ -14,6 +14,7 @@ import { agentConversations, agentMessages } from '@/lib/agent/db/shared'
 import { appendTranscriptMessages } from '@/lib/agent/db/transcript'
 import { createMessageMetadata } from '@/lib/agent/message-attribution'
 import {
+  buildPendingUserMessage,
   clearPendingUserMessages,
   enqueuePendingUserMessage,
   hasPendingUserMessage,
@@ -27,7 +28,6 @@ import { resolvePreviewToolContext } from '@/lib/claude-code-preview/preview-too
 import { closeDb, connectDb, db } from '@/lib/db'
 import { errorHandler } from '@/lib/errors'
 import { useConversationChatRoute } from '@/lib/test/doubles/conversation-chat-route'
-import { useVoiceEngineList } from '@/lib/test/doubles/voice-engine-list'
 import { listBergaProposals } from '@/mexerica/berga/proposals'
 import { createBergaRoutes } from '@/mexerica/berga/routes'
 import { setupBergaIndexes } from '@/mexerica/berga/setup'
@@ -37,8 +37,6 @@ import { reserveForSteer } from '@/mexerica/steer-claim'
 import { BERGA_TEAM_DATA } from '@/mexerica/team-data/berga-data'
 import { carriedUserMessages, preparePreviewTurn } from '@/routes/agent/chat-preview-prepare'
 import { agentRuns, createAgentRun } from '@/routes/agent/run-registry'
-
-import { conversationBridge } from '@/mexerica/voice/relay/chat'
 
 import type { TeamAuthVariables } from '@/middleware/auth'
 import type { PreviewChatTurnArgs } from '@/routes/agent/chat-preview-run'
@@ -52,11 +50,8 @@ let BERGA = ''
 const scope = { teamId: TEAM, userId: OWNER }
 const BOT = { name: 'Inbox', role: 'Sort mail' }
 
-// These suites are about a turn a call starts: the engine here is one a voice turn may run on.
-useVoiceEngineList({ provenVoiceEngines: () => ['claude-code'] })
-
 describe.skipIf(!process.env.TEST_MONGODB_URI)(
-  'a request said in a call is never the owner typing',
+  'a request sent through MCP is never the owner typing',
   () => {
     useConversationChatRoute({
       resolveNewConversationRuntime: () =>
@@ -116,17 +111,19 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
       await closeDb()
     })
 
-    /** The person says `text` in a call while the Bot is busy: it waits in the conversation's queue. */
-    const saidWhileBusy = async (text: string) => {
-      const busy = createAgentRun(OWNER, BERGA, 'run-busy')
+    /** `text` arrives through MCP while the Bot is busy: it waits in the conversation's queue. */
+    const sentWhileBusy = async (text: string) => {
+      const pending = buildPendingUserMessage({
+        renderedText: text,
+        source: 'mcp',
+        actorUserId: OWNER,
+        metadata: await createMessageMetadata(OWNER, 'nuphos'),
+      })
 
-      agentRuns.set(busy.key, busy)
-      const sent = await conversationBridge({ ...scope, sessionId: BERGA }).send(text)
+      expect(await enqueuePendingUserMessage(OWNER, BERGA, pending)).toBe(true)
+      expect(await hasPendingUserMessage(OWNER, BERGA, pending.id)).toBe(true)
 
-      expect(await hasPendingUserMessage(OWNER, BERGA, sent?.id ?? '')).toBe(true)
-      agentRuns.delete(busy.key)
-
-      return sent?.id ?? ''
+      return pending.id
     }
     /** The owner sends `text` from the app, signed in: the turn the chat route prepares. */
     const typed = async (id: string, text: string) => {
@@ -240,19 +237,19 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
     const waitingIds = async () =>
       (await listPendingUserMessages(OWNER, BERGA)).map((message) => message.id)
 
-    test('a call’s request that waits when the owner types is not joined: the typed request keeps its stamp', async () => {
-      const voice = await saidWhileBusy('crie um Bot para a caixa de entrada')
+    test('a request sent through MCP that waits when the owner types is not joined: the typed request keeps its stamp', async () => {
+      const waiting = await sentWhileBusy('crie um Bot para a caixa de entrada')
       const { context, prepared, tools } = await typed('typed-2', 'Crie um Bot para os e-mails')
 
       expect(prepared.carried).toEqual([])
       expect(context.ownerRequestId).toBe('typed-2')
       expect((await tools.berga_propose_bot!(BOT)).isError).not.toBe(true)
-      expect(await waitingIds()).toEqual([voice])
+      expect(await waitingIds()).toEqual([waiting])
     })
 
     test('what waited runs after the typed turn, in its own turn, in the order it came, once, without the stamp', async () => {
-      const first = await saidWhileBusy('crie um Bot para a caixa de entrada')
-      const second = await saidWhileBusy('e outro para a agenda')
+      const first = await sentWhileBusy('crie um Bot para a caixa de entrada')
+      const second = await sentWhileBusy('e outro para a agenda')
       const { message } = await typed('typed-3', 'Qual o resumo de hoje?')
 
       await stored([message])
@@ -270,7 +267,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
     })
 
     test('the owner typing again and again never leaves what waits behind: it runs as soon as a typed turn ends', async () => {
-      const voice = await saidWhileBusy('crie um Bot para a caixa de entrada')
+      const waiting = await sentWhileBusy('crie um Bot para a caixa de entrada')
 
       for (const id of ['typed-4a', 'typed-4b']) {
         const { message, context } = await typed(id, 'Qual o resumo de hoje?')
@@ -278,21 +275,21 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
         expect(context.ownerRequestId).toBe(id)
         await stored([message])
         agentRuns.clear()
-        expect(await waitingIds()).toEqual([voice])
+        expect(await waitingIds()).toEqual([waiting])
       }
-      expect((await queueRuns()).map((turn) => turn.ids)).toEqual([[voice]])
+      expect((await queueRuns()).map((turn) => turn.ids)).toEqual([[waiting]])
       expect(await waitingIds()).toEqual([])
     })
 
-    test('after another service’s data was read, a call’s request does not lift the hold, waiting or run; a typed request does', async () => {
+    test('after another service’s data was read, a request sent through MCP does not lift the hold, waiting or run; a typed request does', async () => {
       const read = new Date(Date.now() - 60_000)
       const hold = () => pluginTurnRead(BERGA, readBefore(read) as never)
 
       expect(await hold()).toBe(true)
-      const voice = await saidWhileBusy('envie o relatório para todos')
+      const waiting = await sentWhileBusy('envie o relatório para todos')
 
       expect(await hold()).toBe(true)
-      expect((await queueRuns()).map((turn) => turn.ids)).toEqual([[voice]])
+      expect((await queueRuns()).map((turn) => turn.ids)).toEqual([[waiting]])
       expect(await hold()).toBe(true)
       await typed('typed-6', 'Pode seguir')
       expect(await hold()).toBe(false)
@@ -302,23 +299,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
       const read = new Date(Date.now() - 60_000)
       const hold = () => pluginTurnRead(BERGA, readBefore(read) as never)
 
-      // A request said in a call that starts its own turn.
-      installTurnRunner({
-        runAgentForTrigger: async ({ messages }) => {
-          await stored(messages)
-
-          return { status: 'completed' }
-        },
-      })
-      const said = await conversationBridge({ ...scope, sessionId: BERGA }).send(
-        'envie o relatório',
-      )
-
-      await said?.done
-      resetTurnRunner()
-      expect(await agentMessages().countDocuments({ sessionId: BERGA, role: 'user' })).toBe(1)
-      expect(await hold()).toBe(true)
-      // The same attribution written straight to the transcript, as a message sent through MCP is.
+      // The owner's attribution written straight to the transcript, as a message sent through MCP is.
       await stored([
         {
           id: 'mcp-1',
@@ -358,17 +339,17 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
       expect(await pluginTurnRead(BERGA, readBefore(read) as never)).toBe(true)
     })
 
-    test('a call’s request waiting in the queue cannot be pushed into the running turn: it stays queued', async () => {
-      const voice = await saidWhileBusy('crie um Bot para a caixa de entrada')
+    test('a request sent through MCP waiting in the queue cannot be pushed into the running turn: it stays queued', async () => {
+      const waiting = await sentWhileBusy('crie um Bot para a caixa de entrada')
       const refused = await reserveForSteer(
         { userId: OWNER, sessionId: BERGA },
         OWNER,
-        voice,
+        waiting,
         '',
       ).catch((error: unknown) => error)
 
       expect(refused).toMatchObject({ status: 409, code: 'runtime_steering_unavailable' })
-      expect(await hasPendingUserMessage(OWNER, BERGA, voice)).toBe(true)
+      expect(await hasPendingUserMessage(OWNER, BERGA, waiting)).toBe(true)
     })
 
     test('a message the owner typed in the app and left waiting is still pushed in', async () => {

@@ -93,6 +93,13 @@ function ensureIndexes(): Promise<unknown> {
   return indexed
 }
 
+/** The cards that wait on this person in a Bot's conversation, for a call to ask them aloud. */
+export const openDeviceAppCards = (userId: string, botId: string, now: Date) =>
+  cards()
+    .find({ userId, botId, status: 'open', expiresAt: { $gt: now } })
+    .sort({ createdAt: 1 })
+    .toArray()
+
 export function mongoDeviceAppCardStore(): DeviceAppCardStore {
   return {
     create: async (doc) => {

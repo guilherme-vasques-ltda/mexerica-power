@@ -25,49 +25,6 @@ test('a Bot is reported by its name', () => {
   expect(resultText(doc, new Map([['bot-gone', 'Vendas']]))).toContain('"bot":"Vendas"')
 })
 
-test('a step asked in a live call is told its one exception, only where the server lets a call act', () => {
-  const switches = { ...config.mexericaVoice }
-  const bot = { title: 'Agenda', instructions: '' }
-  const step = { title: 'x', prompt: 'marque o dentista' }
-
-  try {
-    Object.assign(config.mexericaVoice, { berga: true, bergaActs: true })
-    const typed = stepBrief(bot, step, [])
-    const said = stepBrief(bot, step, [], true)
-
-    expect(typed).not.toContain('calendar_create_event')
-    expect(said).toContain('calendar_create_event once')
-    expect(said).toContain('the server picks the owner’s own calendar')
-    expect(said).toContain('never try again or another way')
-    // Everything a typed request's step is told is still there.
-    for (const part of typed.split('\n\n')) expect(said).toContain(part)
-    Object.assign(config.mexericaVoice, { berga: true, bergaActs: false })
-    expect(stepBrief(bot, step, [], true)).toBe(typed)
-  } finally {
-    Object.assign(config.mexericaVoice, switches)
-  }
-})
-
-test('the opt-in calendar path keeps voice steps read-only with no alternate write', () => {
-  const mode = spyOn(agentCalendar, 'agentCalendarEnabled').mockReturnValue(true)
-  const switches = { ...config.mexericaVoice }
-  const bot = { title: 'Agenda', instructions: '' }
-  const step = { title: 'Calendar', prompt: 'Schedule a visit' }
-
-  try {
-    Object.assign(config.mexericaVoice, { berga: true, bergaActs: true })
-    const spoken = stepBrief(bot, step, [], true)
-
-    expect(spoken).toContain('only read and report')
-    expect(spoken).toContain('do not attempt a write through another tool or connection')
-    expect(spoken).not.toContain('calendar_create_event')
-    expect(stepBrief(bot, step, [])).not.toContain('only read and report')
-  } finally {
-    mode.mockRestore()
-    Object.assign(config.mexericaVoice, switches)
-  }
-})
-
 const outcomeStep = (
   title: string,
   kind: 'done' | 'blocked' | 'incomplete' | 'handoff_needed',

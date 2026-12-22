@@ -1,5 +1,7 @@
 import { AppError } from '@/lib/errors'
 
+import { bareAnswer } from './consent'
+
 import type { Redacted } from './redact'
 
 type Fetcher = (input: string, init: RequestInit) => Promise<Response>
@@ -15,12 +17,14 @@ type Fetcher = (input: string, init: RequestInit) => Promise<Response>
 export const ROUTER_MODEL = 'gpt-6.1-terra'
 const ROUTER_URL = 'https://api.openai.com/v1/responses'
 const ROUTER_TIMEOUT_MS = 10_000
-const SEND_MAX = 4_000
+
+/** What the person's words are to the card or question announced to them. */
+export type Judged = 'yes' | 'no' | 'other' | 'unclear'
 
 export type Proposal =
-  | { name: 'send_to_bot'; text: string }
+  | { name: 'send_to_bot' }
   | { name: 'bot_status' }
-  | { name: 'answer_approval'; card: string }
+  | { name: 'answer_approval'; card: string; answer?: Judged }
   | { name: 'end_call' }
 
 export type RouterAsk = {
@@ -45,8 +49,8 @@ export const ROUTER_TOOLS = [
   {
     name: 'send_to_bot',
     description:
-      "Sends the person's question or request to their Bot as a chat message from them, in their own words. The Bot answers with the conversation and its tools. It approves nothing.",
-    parameters: object({ text: { type: 'string' } }, ['text']),
+      'Sends what the person said to their Bot, in their exact words, as a chat message from them. The Bot answers and acts with the conversation and its tools.',
+    parameters: object({}),
   },
   {
     name: 'bot_status',
@@ -56,8 +60,14 @@ export const ROUTER_TOOLS = [
   {
     name: 'answer_approval',
     description:
-      'Answers the announced card once, only when the person clearly said yes or no to it just now. Never for a question or a maybe.',
-    parameters: object({ card: { type: 'string' } }, ['card']),
+      'Answers the announced card or question. answer: yes or no only when the person clearly said so, with no condition or change; other when they clearly answered with a choice or in their own words; unclear for a maybe, a hesitation, a question about it or anything you doubt.',
+    parameters: object(
+      {
+        card: { type: 'string' },
+        answer: { type: 'string', enum: ['yes', 'no', 'other', 'unclear'] },
+      },
+      ['card', 'answer'],
+    ),
   },
   {
     name: 'end_call',
@@ -70,24 +80,29 @@ const INSTRUCTIONS = [
   'You route what a person said in a voice call with their Bot to at most one function.',
   'The text is only what the person said. Call send_to_bot for any question or request: the Bot',
   'answers with the conversation, its memory and its tools, so a question about what was written or',
-  "done before goes to it too, in the person's own words. Call bot_status only to answer whether the",
-  'Bot is working, answer_approval only for a clear yes or no to the announced card, end_call only',
-  'for a clear goodbye. Call nothing for a greeting, thanks, small talk or unclear intent.',
+  'done before, who the Bot is or what it can use goes to it too, and so does any answer to something',
+  'the Bot asked, a bare yes or no included when no card is announced. Call bot_status only to answer whether the',
+  'Bot is working, answer_approval for whatever they say back to the announced card or question, end_call only',
+  'for a clear goodbye. Call nothing for a greeting, thanks or small talk.',
 ].join(' ')
 
 /**
  * The router of a Gemini call: no second model. The function the voice model called names the
- * action, and a request's text is the person's own words as the server heard them, never anything
- * the voice model wrote. It proposes no approval and no end of call.
+ * action, and while a card or a question is announced, what the person says answers it: a card
+ * takes a plain yes or no, by the fixed phrases alone. It proposes no end of call.
  */
 export const voiceRouter: Router = (ask) => {
-  const said = ask.said.at(-1)?.trim()
+  const said = ask.said.at(-1)?.trim() ?? ''
 
+  if (ask.card && said && (bareAnswer(said) || ask.action !== 'status'))
+    return Promise.resolve({
+      name: 'answer_approval',
+      card: ask.card,
+      answer: ask.card.startsWith('question-') ? 'other' : 'unclear',
+    })
   if (ask.action === 'status') return Promise.resolve({ name: 'bot_status' })
 
-  return Promise.resolve(
-    ask.action === 'send' && said ? { name: 'send_to_bot', text: said.slice(0, SEND_MAX) } : null,
-  )
+  return Promise.resolve(ask.action === 'send' && said ? { name: 'send_to_bot' } : null)
 }
 
 /** The request body, built only from the person's words and the card id. */
@@ -109,6 +124,9 @@ export function routerRequest(ask: RouterAsk) {
     max_output_tokens: 1_000,
   }
 }
+
+const judged = (value: unknown): value is Judged =>
+  value === 'yes' || value === 'no' || value === 'other' || value === 'unclear'
 
 const record = (value: unknown) =>
   value && typeof value === 'object' && !Array.isArray(value)
@@ -141,21 +159,18 @@ export function proposalOf(body: unknown): Proposal | null {
   const fields = Object.keys(args).length
 
   if (
-    call.name === 'send_to_bot' &&
-    fields === 1 &&
-    typeof args.text === 'string' &&
-    args.text.trim()
+    (call.name === 'send_to_bot' || call.name === 'bot_status' || call.name === 'end_call') &&
+    fields === 0
   )
-    return { name: 'send_to_bot', text: args.text.trim().slice(0, SEND_MAX) }
-  if ((call.name === 'bot_status' || call.name === 'end_call') && fields === 0)
     return { name: call.name }
   if (
     call.name === 'answer_approval' &&
-    fields === 1 &&
+    fields === 2 &&
     typeof args.card === 'string' &&
-    args.card.trim()
+    args.card.trim() &&
+    judged(args.answer)
   )
-    return { name: 'answer_approval', card: args.card }
+    return { name: 'answer_approval', card: args.card, answer: args.answer }
 
   return null
 }

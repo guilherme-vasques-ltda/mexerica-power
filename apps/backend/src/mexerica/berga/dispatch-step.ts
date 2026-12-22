@@ -8,7 +8,6 @@ import { claimStep, setStep } from './dispatch-claims'
 import {
   bergaDispatchDeps,
   botActor,
-  voiceStepMayStart,
   eligibleBot,
   reasonOf,
   refuseStep,
@@ -37,7 +36,6 @@ async function launchStep(doc: BergaRequestDoc, step: StoredStep, prepared: { do
 
   if (!(await getTeamMembership(doc.userId, doc.teamId)))
     throw refuseStep('You no longer belong to this team.')
-  await voiceStepMayStart(doc, step.botId)
   const bot = await eligibleBot(scope, step.botId, doc.originSessionId)
   const route = await bergaDispatchDeps.pickRoute(scope, bot, step, {
     key: step.key,
@@ -53,7 +51,7 @@ async function launchStep(doc: BergaRequestDoc, step: StoredStep, prepared: { do
     throw refuseStep(
       'The route changed during recovery. Check the original Task before trying again.',
     )
-  const brief = step.brief ?? stepBrief(bot, step, dependenciesOf(doc, step), doc.voice)
+  const brief = step.brief ?? stepBrief(bot, step, dependenciesOf(doc, step))
 
   if (!(await setStep(doc, step, ['starting'], { route, brief, ...firstAttempt(step) })))
     throw refuseStep('The request ended before preparation.')
@@ -76,7 +74,6 @@ async function launchStep(doc: BergaRequestDoc, step: StoredStep, prepared: { do
   prepared.done = true
   if (!(await setStep(doc, step, ['starting'], { prepared: true })))
     throw refuseStep('The request ended before launch.')
-  await voiceStepMayStart(doc, step.botId)
   await bergaDispatchDeps.startTurn({
     ...actor,
     targetSessionId: threadId,
@@ -162,7 +159,6 @@ async function retryStep(doc: BergaRequestDoc, step: StoredStep) {
     if (!(await getTeamMembership(doc.userId, doc.teamId)))
       throw refuseStep('You no longer belong to this team.')
     await eligibleBot(scopeOf(doc), step.botId, doc.originSessionId)
-    await voiceStepMayStart(doc, step.botId)
     await bergaDispatchDeps.startTurn({
       ...botActor(doc, step.botId),
       targetSessionId: step.sessionId,

@@ -43,7 +43,7 @@ Choose how new conversations on this device start: **Approve automatically** (Fu
 - **If you never chose,** new conversations start in **Approve automatically**, but only on a server that checks destructive commands (below). On a server that does not check them yet, such as an older self-hosted server, they start in **Ask first**. The one-time notice links to **Settings** on the Desktop and **Account** on the iPhone and Android. In the CLI, it tells you to type `/full-access`.
 - **Checked again before the first message.** Right before the first message of a conversation that would start with Full Access you never picked, the app asks the server again. If the server no longer checks destructive commands, or does not answer, the conversation starts in **Ask first**. Pressing Stop (or Esc in the CLI) during that moment keeps the message from being sent.
 - **A choice you made stays.** Picking a mode in Settings, in the composer of a new conversation on the home screen, or with `/full-access` in the CLI, is kept on that device and always wins over the default. If the app cannot read the saved choice, it asks first.
-- **Some conversations never get Full Access,** whatever you pick: Berga, conversations started by a live voice call and conversations a webhook starts for a Bot.
+- **Some conversations never get Full Access,** whatever you pick: Berga and conversations a webhook starts for a Bot.
 - A new Bot starts in Full Access, as before; change it on the Bot's page.
 
 ## Destructive commands always ask, even with Full Access

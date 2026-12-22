@@ -9,8 +9,6 @@ import { holdLiveCall } from '../live-calls'
 import { listRealtimeModels } from '../realtime'
 import { withDelivery } from '../voice-tuning'
 
-import { withDelegateCard } from './berga-delegate-voice'
-import { bergaDriveOfCall } from './berga-drive-call'
 import { botCallSettings } from './bot-call-settings'
 import { RelayCall } from './call'
 import { guarded } from './chat'
@@ -19,8 +17,9 @@ import { geminiBotAllowed, mountGeminiBot, reachesBot } from './gemini-bot'
 import { mountGeminiTerms, requireGeminiTerms } from './gemini-terms'
 import { RelaySlots } from './limits'
 import { LiveOperator } from './operator'
+import { personaLines } from './persona'
 import { RELAY_AUDIO, RELAY_PROTOCOL, RELAY_RATE } from './protocol'
-import { defaultRelayDeps, watchSignIn } from './relay-deps'
+import { asPersonOf, defaultRelayDeps, watchSignIn } from './relay-deps'
 import {
   callBodyLimit,
   endReasonOf,
@@ -36,6 +35,7 @@ import { startOpenAILive } from './upstream/openai-live'
 
 import type { VoiceProvider } from '../capabilities'
 import type { VoiceRouteDeps } from '../routes'
+import type { AsPerson } from './asks'
 import type { CallTicket } from './limits'
 import type { RelayDeps } from './relay-deps'
 import type { Upstream, UpstreamListener } from './upstream/types'
@@ -48,6 +48,7 @@ import type { WSContext } from 'hono/ws'
 /** Live calls one person may open per hour, each billed to their own key. */
 export const VOICE_RELAY_CALLS_PER_HOUR = 60
 const HOUR_MS = 60 * 60 * 1000
+const PERSONA_WAIT_MS = 2_500
 
 export type { RelayDeps } from './relay-deps'
 
@@ -161,7 +162,15 @@ export function mountRelayRoutes(
         )
       const response = await upgradeWebSocket(
         c,
-        callEvents(ticket, key, check, allowed, mayUse, signInId),
+        callEvents(
+          ticket,
+          key,
+          check,
+          allowed,
+          mayUse,
+          signInId,
+          asPersonOf(c, relay.dispatch, ticket.teamId),
+        ),
       )
 
       if (!response) slots.release(ticket.id)
@@ -173,6 +182,13 @@ export function mountRelayRoutes(
     }
   })
 
+  /** Who the voice speaks as; a call never waits long for it, nor fails without it. */
+  const personaOf = (ticket: CallTicket) =>
+    Promise.race([
+      relay.persona(ticket).then(personaLines),
+      Bun.sleep(PERSONA_WAIT_MS).then(() => []),
+    ]).catch(() => [])
+
   function callEvents(
     ticket: CallTicket,
     key: string,
@@ -180,21 +196,19 @@ export function mountRelayRoutes(
     allowed: () => Promise<boolean>,
     mayUse: () => Promise<boolean>,
     signInId: string | undefined,
+    asPerson: AsPerson,
   ) {
     let call: RelayCall | undefined
     let releaseSignIn = () => {}
     let releaseLive = () => {}
     let over = false
     const gemini = ticket.provider === 'google'
-    const drive = bergaDriveOfCall(ticket, settings, { ...relay, store: deps.drive, now: deps.now })
     const operator =
       !gemini || ticket.bot
         ? new LiveOperator({
-            chat: guarded(withDelegateCard(relay.chat(ticket), ticket), mayUse, () =>
-              call?.end('consent'),
-            ),
+            chat: guarded(relay.chat(ticket, asPerson), mayUse, () => call?.end('consent')),
             router: gemini ? voiceRouter : openAIRouter(key, deps.upstream),
-            // Gemini gives no word times: a request needs no proven end, and voice allows no card.
+            // Gemini gives no word times: a card's answer is what comes once the voice stopped.
             ...(gemini ? { wordTimes: false as const } : {}),
             owner: { userId: ticket.userId, sessionId: ticket.sessionId },
             language: ticket.language,
@@ -212,15 +226,19 @@ export function mountRelayRoutes(
 
       return upstream
     }
-    const connect = (onEvent: UpstreamListener, signal: AbortSignal) =>
-      ticket.provider === 'google'
+    const connect = async (onEvent: UpstreamListener, signal: AbortSignal) => {
+      const who = operator ? await personaOf(ticket) : []
+
+      return ticket.provider === 'google'
         ? startGeminiLive({
             key,
             model: ticket.model,
             voice: ticket.voice,
             languageCode: ticket.language,
             inputRate: RELAY_RATE,
-            instruction: (ticket.bot ? geminiOperatorInstructions : instructions)(ticket.language),
+            instruction: ticket.bot
+              ? geminiOperatorInstructions(ticket.language, who)
+              : instructions(ticket.language),
             functions: ticket.bot,
             onEvent,
             open: deps.openProviderSocket,
@@ -230,11 +248,12 @@ export function mountRelayRoutes(
             key,
             model: ticket.model,
             voice: ticket.voice,
-            instructions: withDelivery(operatorInstructions(ticket.language), ticket.delivery),
+            instructions: withDelivery(operatorInstructions(ticket.language, who), ticket.delivery),
             onEvent,
             open: deps.openProviderSocket,
             signal,
           }).then(attach)
+    }
 
     return {
       onOpen: (_event: Event, ws: WSContext) => {
@@ -258,7 +277,6 @@ export function mountRelayRoutes(
             over = true
             releaseSignIn()
             releaseLive()
-            void drive.end()
             slots.release(ticket.id)
             relay.log({
               ...summary,
@@ -279,7 +297,7 @@ export function mountRelayRoutes(
         void allowed().then(
           (ok) => {
             if (!ok) call?.end('consent')
-            else if (!over) void drive.take().then(() => (over ? undefined : call?.open()))
+            else if (!over) void call?.open()
           },
           () => call?.end('consent'),
         )

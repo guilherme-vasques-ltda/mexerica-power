@@ -5,9 +5,10 @@ import { SAID } from './words'
 import type { Redacted } from './redact'
 
 /**
- * Whether what the person said is, on its own, a plain "yes" or a plain "no" in the call's
- * language. No model decides this: the whole utterance must be one of the fixed short phrases in
- * approval-policy.json. A question, a "but", a "maybe", a no or anything longer is not.
+ * What the person's words are while a card waits: a plain yes or a plain no, by the fixed short
+ * phrases in approval-policy.json. A longer answer is judged by the call's router, which reads only
+ * the person's words. And which words are held back from the Bot because they may be the call's own
+ * voice heard again by the microphone: never because of who may be speaking.
  */
 
 type Phrases = Record<string, string[]>
@@ -50,43 +51,27 @@ export function approvalAnswer(text: string, language: string): 'allow' | 'deny'
   return saidYes(text, language) ? 'allow' : saidNo(text, language) ? 'deny' : undefined
 }
 
-/**
- * Why a request the person said stays out of the chat, as the fixed note for the voice model, or
- * nothing when it may go: words whose end is not proven where the provider gives word times, words
- * said over the operator's voice, and a bare yes or no while a card waits, which answers nothing
- * and must never reach the Bot as a message.
- */
-export function heldBack(
-  utterance: { text: string; endProven: boolean; overlapped: boolean },
-  call: { wordTimes?: false },
-  cardWaits: boolean,
-): Redacted | undefined {
-  if (!(utterance.endProven || call.wordTimes === false) || utterance.overlapped)
-    return SAID.unclear
-  // In any language the apps speak, not only the call's: the person may answer in another.
-  const bare = Object.keys(policy.yes).some(
-    (language) => saidYes(utterance.text, language) || saidNo(utterance.text, language),
-  )
+/** A plain yes or no in any language the lists have: the person may answer in another than the call's. */
+export const bareAnswer = (text: string) =>
+  Object.keys(policy.yes)
+    .map((language) => approvalAnswer(text, language))
+    .find(Boolean)
 
-  return cardWaits && bare ? SAID.appOnly : undefined
-}
-
-/** Refusals in a row before the voice stops asking the person to say it again. */
+/** Requests held in a row before the voice asks the person to wait for it to stop talking. */
 export const UNCLEAR_MAX = 2
 
 /**
- * `heldBack` for one call, counting the requests it refused as unclear in a row. Asking again is
- * itself the operator talking, so a person who answers at once may be refused again: from the
- * second in a row the voice says to type the request, and never asks again until one goes through.
+ * Holds back words that may be the call's own voice coming in through the microphone: the Bot's
+ * answer, which may quote a page or a tool, must never become a request. The person talking over
+ * the voice is taken as usual (TurnLedger tells them apart). The second time in a row the voice
+ * asks to wait for it to stop, since asking again at once is itself talking over the answer.
  */
-export function holder(call: { wordTimes?: false }) {
+export function holder() {
   let unclear = 0
 
-  return (utterance: Parameters<typeof heldBack>[0], cardWaits: boolean) => {
-    const held = heldBack(utterance, call, cardWaits)
+  return (utterance: { echo: boolean }): Redacted | undefined => {
+    unclear = utterance.echo ? unclear + 1 : 0
 
-    unclear = held === SAID.unclear ? unclear + 1 : 0
-
-    return held === SAID.unclear && unclear >= UNCLEAR_MAX ? SAID.typeIt : held
+    return utterance.echo ? (unclear >= UNCLEAR_MAX ? SAID.waitTurn : SAID.unclear) : undefined
   }
 }

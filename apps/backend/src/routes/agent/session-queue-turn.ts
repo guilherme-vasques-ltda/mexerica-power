@@ -190,6 +190,8 @@ export async function launchQueuedChatTurn(
   conversation: AgentConversation,
   item: PendingUserMessage & { chat: QueuedChatTurn },
   releaseClaim: () => void,
+  /** Mexerica: sent just now by its owner, in a live call: it runs as a direct send of theirs. */
+  direct = false,
 ): Promise<void> {
   const sessionId = conversation.sessionId
   const teamId = conversation.teamId
@@ -259,6 +261,7 @@ export async function launchQueuedChatTurn(
     diagramId: chat.diagramId,
     isInApp: true,
     agentOrigin: 'user',
+    ...(direct ? { signedIn: item.chat.signedIn === true } : {}),
   }
   const runTrace: AgentRunTrace = {
     requestId,
@@ -303,5 +306,14 @@ export async function launchQueuedChatTurn(
       : null,
     chatRuntime,
     queued: item,
+    ...(direct && {
+      direct,
+      onPersisted: () =>
+        closeCardsForAcceptedSend(conversation, {
+          actorUserId,
+          messageId: item.id,
+          acceptedAt: new Date(item.receivedAt),
+        }),
+    }),
   })
 }

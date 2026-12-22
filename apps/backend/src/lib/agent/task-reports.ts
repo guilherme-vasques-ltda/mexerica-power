@@ -2,7 +2,6 @@ import { createHash } from 'node:crypto'
 
 import { db } from '@/lib/db'
 import { getTeamMembership } from '@/lib/identity'
-import { workMark } from '@/mexerica/voice/relay/origin'
 import { queueWebhookEvents } from '@/lib/webhooks/store'
 
 import { getConversationBySessionId } from './db'
@@ -130,7 +129,6 @@ export async function reportTask(
     sessionId,
     parentSessionId: parent.sessionId,
     ...report,
-    ...(await workMark(sessionId)), // Mexerica: held work stays held, whenever it is delivered
     createdAt: new Date(),
   }
 

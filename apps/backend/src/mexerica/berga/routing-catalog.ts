@@ -172,6 +172,10 @@ async function listBots(scope: BergaScope) {
   ) as AgentConversation[]
 }
 
+/** The names of the person's own Bots, the ones BERGA may delegate to. */
+export const botNames = async (scope: BergaScope) =>
+  (await listBots(scope)).filter((bot) => bot.userId === scope.userId).map((bot) => bot.title)
+
 /**
  * The catalog: the person's own Bots, which BERGA may delegate to, then teammates'
  * public Bots, reached only through a group chat. Presence is the conversation list's

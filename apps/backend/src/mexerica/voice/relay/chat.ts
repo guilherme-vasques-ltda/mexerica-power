@@ -1,80 +1,46 @@
-import { randomUUID } from 'node:crypto'
-
 import { getConversationWithMessages } from '@/lib/agent/db'
-import { createMessageMetadata } from '@/lib/agent/message-attribution'
-import { buildPendingUserMessage } from '@/lib/agent/pending-messages'
-import { requeuePendingAtHead } from '@/lib/agent/pending-queue'
-import {
-  activeRunForSession,
-  conversationTurnInFlight,
-  getLocalActiveAgentRun,
-} from '@/lib/agent/run-admission'
-import { turnRunner } from '@/lib/agent/turn-runner'
-import {
-  findPreviewWaitByRef,
-  listPendingPreviewWaits,
-  resolvePreviewDecision,
-} from '@/lib/claude-code-preview/decision-waiter'
-import { signNuphosToken } from '@/lib/identity'
-import { logError } from '@/lib/observability'
-import { partsToText, persistedMessageToUiMessage } from '@/routes/mcp/transcript'
+import { parseMessageMetadata } from '@/lib/agent/message-metadata'
+import { activeRunForSession, conversationTurnInFlight } from '@/lib/agent/run-admission'
+import { listPendingPreviewWaits } from '@/lib/claude-code-preview/decision-waiter'
+import { partsToText } from '@/routes/mcp/transcript'
 
-import { claimForVoice, takesVoice, voiceCard } from './engines'
-import { saidByVoice } from './origin'
-import { queuedRun } from './queued-run'
+import { asksOf } from './asks'
+import { followed } from './followed'
+import { sendSpoken } from './spoken-send'
 
-import type { UIMessage } from 'ai'
+import type { Ask, AsPerson, Outcome, Said } from './asks'
 
 /**
  * How the server reaches the conversation and its Bot during a call, without the app: the same
  * reads, waits and turns the chat and `nuphos_ask` use. Small and injected, so tests use a double.
  */
 
-/** A card waiting in the conversation: the tool, title and input its request was made with. */
-export type CardFacts = {
-  waitId: string
-  toolCallId: string
-  approvalId: string
-  /** The tool's own name, as the agent sent it; never read from the title. */
-  tool: string
-  title: string
-  input: unknown
-}
-
-/** How many cards wait and their wait ids, and the one card when only it waits and is known. */
-export type Waiting = { count: number; ids: string[]; card: CardFacts | null }
-
 /**
  * A message the chat took, by the id it was created with. `done` settles when the turn that took
- * it is over, with the id the run of that turn stores its reply under, or null when no run is
- * known to have taken it. `queued` is a message that waits behind a turn already running.
+ * it is over, with that id once the turn is known to have run, or null when it is not. `queued` is
+ * a message that waits behind a turn already running.
  */
 export type Sent = { id: string; done?: Promise<string | null>; queued?: true; closed?: true }
 
 export type ChatBridge = {
   working: () => Promise<boolean>
-  waiting: () => Promise<Waiting>
-  /** The wait still pending for this tool call now, or null. */
-  find: (
-    toolCallId: string,
-  ) => Promise<{ waitId: string; userId: string; sessionId: string } | null>
-  /** Allows that one wait once; false when another decision won or it expired. */
-  allowOnce: (waitId: string) => Promise<boolean>
-  /** Refuses that one wait, as the person's own no; false when another decision won. */
-  denyOnce: (waitId: string) => Promise<boolean>
+  /** What waits on the person, first come first asked (asks.ts). */
+  asks: () => Promise<Ask[]>
+  /** Their answer to one of them, by everything it asked. */
+  answer: (key: string, said: Said) => Promise<Outcome>
   /** Null when the chat did not take the message. `over` says when the call ended. */
   send: (text: string, over?: () => boolean) => Promise<Sent | null>
+  /** What the Bot answered to a message this call sent, by the message's id; null when nothing. */
+  reply: (messageId: string) => Promise<string | null>
   /**
-   * What the Bot answered in the run a send started, by the run's reply id. Null when there is
-   * none; never another run's answer.
+   * What the Bot said on its own since the last look, once its turn is over: the end of work this
+   * call's requests started, which reports back later. Null when there is nothing new.
    */
-  reply: (runId: string) => Promise<string | null>
+  news: () => Promise<string | null>
 }
 
 /** The answer is looked for among this many latest messages. */
 const REPLY_TAIL = 30
-const TOKEN_SECONDS = 60 * 60 * 8
-const VOICE_SOURCE = 'mexerica.voice'
 
 /**
  * The bridge, checked again before every read and every write: the sign-in must still be live, and
@@ -107,193 +73,106 @@ export function guarded(
 
   return {
     working: checked(bridge.working, false),
-    waiting: checked(bridge.waiting, { count: 0, ids: [], card: null }),
-    find: checked(bridge.find, null),
-    allowOnce: checked(bridge.allowOnce, false),
-    denyOnce: checked(bridge.denyOnce, false),
+    asks: checked(bridge.asks, []),
+    answer: checked(bridge.answer, 'changed'),
     send: checked(bridge.send, null),
     reply: checked(bridge.reply, null),
+    news: checked(bridge.news, null),
   }
+}
+
+/** The call a bridge serves: whose, in which conversation, and through which provider. */
+export type VoiceCall = {
+  userId: string
+  sessionId: string
+  teamId?: string
+  provider?: string
+  language?: string
 }
 
 /** The real bridge for one person's own conversation, checked when the call opened. */
-/** The call a bridge serves: whose, in which conversation, and through which provider. */
-export type VoiceCall = { userId: string; sessionId: string; teamId?: string; provider?: string }
-
-export function conversationBridge(call: VoiceCall): ChatBridge {
+export function conversationBridge(call: VoiceCall, asPerson: AsPerson): ChatBridge {
   const { userId, sessionId, teamId } = call
-  /** Runs of queued requests already tied to an answer in this call. */
-  const told = new Set<string>()
-  const history = async (tail?: number) =>
-    (await getConversationWithMessages(sessionId, userId, teamId, { tail }))?.messages ?? []
+  const cards = asksOf(call, asPerson)
+  /** The run seen at the last look for news, and the last report already told or older than the call's requests. */
+  let running: string | undefined
+  let reported: string | undefined
+  const tail = async () =>
+    (await getConversationWithMessages(sessionId, userId, teamId, { tail: REPLY_TAIL }))
+      ?.messages ?? []
+  const working = async () =>
+    conversationTurnInFlight(sessionId) || (await activeRunForSession(userId, sessionId)) !== null
+  /** Reports that came before this call asked or answered anything are not news of it. */
+  const since = async () => {
+    reported ??= lastReport(await tail()) ?? ''
+  }
+  const busy = async () =>
+    (await working()) || (await listPendingPreviewWaits(userId, sessionId)).length > 0
 
   return {
-    working: async () =>
-      conversationTurnInFlight(sessionId) ||
-      (await activeRunForSession(userId, sessionId)) !== null,
-    /**
-     * The one card is known by what its request asked when its wait was registered, never by the
-     * turn's frames, which can change after. Unknown here, or more than one: the app answers.
-     */
-    waiting: async () => {
-      const waits = (await listPendingPreviewWaits(userId, sessionId)).filter(
-        (wait) => wait.kind === 'agent-permission',
-      )
-      const ids = waits.map((wait) => wait.waitId)
-      const only = waits.length === 1 ? waits[0] : undefined
-      const known = only?.ref ? await voiceCard(sessionId, only.waitId) : undefined
-      const card =
-        only?.ref && known
-          ? {
-              waitId: only.waitId,
-              toolCallId: only.ref,
-              approvalId: `openab:${only.waitId}`,
-              ...known,
-            }
-          : null
+    working,
+    asks: cards.asks,
+    answer: async (key, said) => {
+      await since()
 
-      return { count: ids.length, ids, card }
+      return cards.answer(key, said)
     },
-    find: async (toolCallId) => {
-      const wait = await findPreviewWaitByRef('agent-permission', toolCallId)
+    send: async (text, over) => {
+      await since()
+      const sent = await sendSpoken(call, text)
 
-      return wait && { waitId: wait.waitId, userId: wait.userId, sessionId: wait.sessionId }
+      if (!sent?.id) return sent
+      const done = followed({ userId, sessionId, messageId: sent.id, busy, history: tail, over })
+
+      return { ...sent, done }
     },
-    allowOnce: (waitId) =>
-      resolvePreviewDecision({ userId, sessionId, waitId, payload: { decision: 'approved' } }),
-    denyOnce: (waitId) =>
-      resolvePreviewDecision({ userId, sessionId, waitId, payload: { decision: 'rejected' } }),
-    send: (text, over) => sendToBot(call, text, history, over, told),
-    reply: async (runId) => runReply(await history(REPLY_TAIL), runId),
+    reply: async (messageId) => replyTo(await tail(), messageId),
+    news: async () => {
+      if (reported === undefined) return null
+      const run = await activeRunForSession(userId, sessionId)
+      const ended = running !== undefined && run?.streamId !== running
+
+      running = run?.streamId
+      if (!ended) return null
+      const messages = await tail()
+      const report = lastReport(messages)
+      const text = report && report !== reported ? replyTo(messages, report) : null
+
+      if (report && text) reported = report
+
+      return text
+    },
   }
 }
 
-/** The Bot's text the run stored under its reply id, whatever came before or after it. */
-export function runReply(
-  messages: { messageId: string; role: string; parts: unknown[] }[],
-  runId: string,
-): string | null {
-  const reply = messages.find(
-    (message) => message.messageId === runId && message.role === 'assistant',
-  )
+type Stored = { messageId: string; role: string; parts: unknown[]; metadata?: unknown }
 
-  return (reply && partsToText(reply.parts)) || null
+/** The Bot's text after this message and before the next one anybody sent. */
+export function replyTo(messages: Stored[], messageId: string): string | null {
+  const asked = messages.findIndex((message) => message.messageId === messageId)
+
+  if (asked < 0) return null
+  const after = messages.slice(asked + 1)
+  const next = after.findIndex((message) => message.role === 'user')
+  const texts = (next < 0 ? after : after.slice(0, next))
+    .filter((message) => message.role === 'assistant')
+    .map((message) => partsToText(message.parts))
+    .filter(Boolean)
+
+  return texts.join('\n\n') || null
 }
 
-/**
- * The person's words as their own chat message, through the same turn `nuphos_ask` starts. When the
- * last turn ended while this one was claimed, what waited in the queue goes back to it as it was
- * sent, files and all: the queue starts each as its own turn once this one is over.
- */
-async function sendToBot(
-  call: VoiceCall,
-  text: string,
-  history: (tail?: number) => Promise<{ messageId: string; role: string; parts: unknown[] }[]>,
-  over?: () => boolean,
-  told = new Set<string>(),
-): Promise<Sent | null> {
-  const { userId, sessionId, teamId } = call
+/** What wakes the Bot with the end of something asked: an answered question, a plugin's work. */
+const REPORTERS = new Set(['nuphos:decision', 'mexerica:plugins'])
 
-  // Nothing is stored, queued or marked for a Bot whose engine takes no requests by voice.
-  if (!(await takesVoice(sessionId))) return { id: '', closed: true }
-  const metadata = saidByVoice(await createMessageMetadata(userId, 'nuphos'), {
-    provider: call.provider ?? 'unknown',
-    proven: call.provider === 'openai',
-  })
-  const pending = buildPendingUserMessage({
-    renderedText: text,
-    source: 'mcp',
-    actorUserId: userId,
-    metadata,
-  })
-  const claim = await claimForVoice(call, pending)
+/** The latest message work reported back with (a Task's end, a delegated request's), if it is one. */
+export function lastReport(messages: Stored[]): string | null {
+  const last = messages.findLast((message) => message.role === 'user')
 
-  if (claim === 'closed') return { id: '', closed: true }
-  if (claim.mode === 'dropped') return null
-  if (claim.mode === 'queued') {
-    const taken = async (runId: string) => {
-      const ids = (await history(REPLY_TAIL)).map(
-        (message) => `${message.role}:${message.messageId}`,
-      )
-      const asked = ids.indexOf(`user:${pending.id}`)
+  const from = last && parseMessageMetadata(last.metadata)
+  const reports =
+    from?.source === 'agent.thread' ||
+    (from?.source === 'agent.resource' && REPORTERS.has(from.sender.id))
 
-      return asked >= 0 && ids.indexOf(`assistant:${runId}`) > asked
-    }
-    // One turn may take two requests of the call: only the first is tied to its answer.
-    const once = (runId: string | null) => {
-      if (!runId || told.has(runId)) return null
-      told.add(runId)
-
-      return runId
-    }
-    const done = queuedRun({ userId, sessionId, messageId: pending.id, taken, over })
-      .then(once)
-      .catch((error: unknown) => {
-        logError('mexerica.voice.relay.queue_follow_failed', error, { session_id: sessionId })
-
-        return null
-      })
-
-    return { id: pending.id, done, queued: true }
-  }
-  const id = randomUUID()
-  const requeued = await requeuePendingAtHead(
-    userId,
-    sessionId,
-    claim.carried.filter((message) => message.id !== pending.id),
-  ).then(
-    () => true,
-    (error: unknown) => {
-      logError('mexerica.voice.relay.requeue_failed', error, { session_id: sessionId })
-
-      return false
-    },
-  )
-
-  if (!requeued) {
-    claim.release()
-
-    return null
-  }
-  try {
-    const prior = (await history())
-      .map(persistedMessageToUiMessage)
-      .filter((message): message is UIMessage => message !== null)
-    const messages: UIMessage[] = [
-      ...prior,
-      { id, role: 'user', metadata, parts: [{ type: 'text', text }] },
-    ]
-    let runId: string | null = null
-    const done = turnRunner
-      .runAgentForTrigger({
-        userId,
-        conversationOwnerUserId: userId,
-        nuphosToken: signNuphosToken(userId, TOKEN_SECONDS),
-        teamId,
-        sessionId,
-        messages,
-        firstMessage: text,
-        source: VOICE_SOURCE,
-        frameSink: {
-          frame: () => {
-            runId ??= getLocalActiveAgentRun(userId, sessionId)?.streamId ?? null
-          },
-          done: () => undefined,
-        },
-      })
-      .then(
-        () => runId,
-        (error: unknown) => {
-          logError('mexerica.voice.relay.send_failed', error, { session_id: sessionId })
-
-          return runId
-        },
-      )
-      .finally(claim.release)
-
-    return { id, done }
-  } catch (error) {
-    claim.release()
-    throw error
-  }
+  return last && reports ? last.messageId : null
 }

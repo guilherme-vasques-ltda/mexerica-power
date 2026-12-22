@@ -94,16 +94,3 @@ export async function stopTask(doc: BergaRequestDoc, step: StoredStep) {
     return `Stop requested, but not confirmed: ${reasonOf(error)}`
   }
 }
-
-/**
- * A request made on a voice turn starts a step only while the permission of the call it was
- * confirmed in still holds, for that Bot: the call ending, the permission taken back or lapsing,
- * and a server that restarted meanwhile all leave its steps unstarted.
- */
-export async function voiceStepMayStart(doc: BergaRequestDoc, botId: string) {
-  if (!doc.voice) return
-  const { voiceRequestLive } = await import('@/mexerica/voice/relay/berga-delegate-voice')
-
-  if (!(await voiceRequestLive(doc, botId)))
-    throw refuseStep('The call this was asked in is over. Ask again in the app.')
-}

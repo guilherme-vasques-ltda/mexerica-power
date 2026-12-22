@@ -11,13 +11,13 @@ declare const redacted: unique symbol
 export type Redacted = string & { readonly [redacted]: true }
 
 /** How long each kind of text may be once redacted; an update fits one GPT-Live append. */
-export const REDACTED_MAX = { update: 1_800, message: 1_500, card: 160, request: 4_000 } as const
+export const REDACTED_MAX = { update: 1_800, message: 1_500, card: 600, request: 4_000 } as const
 export type RedactedKind = keyof typeof REDACTED_MAX
 
-const MORE = ' (the rest is in the chat)'
+export const MORE = ' (the rest is in the chat)'
 const LONG_CODE = /[A-Za-z0-9_+/=-]{24,}/gu
 
-/** What a card's title is read after: together they have to fit a card whole to be confirmed by voice. */
+/** What a card's title is read after. */
 export const CARD_INTRO = 'the Bot wants to: '
 export const LONG_CODE_TEXT = '[long code]'
 

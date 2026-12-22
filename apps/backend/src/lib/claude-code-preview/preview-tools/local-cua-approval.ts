@@ -68,7 +68,8 @@ function approvalCard(ctx: PreviewToolContext, deps: AppApprovalDeps, toolName: 
   const publish = (frame: Record<string, unknown>) =>
     deps.publish(ctx, { toolCallId, ...frame }).catch(() => {})
 
-  const ask = async (summary?: NativeCuaApprovalSummary): Promise<boolean> => {
+  // Mexerica: the wait says what it asks, so a live call can ask it aloud.
+  const ask = async (summary?: NativeCuaApprovalSummary, title?: string): Promise<boolean> => {
     await deps.register({
       userId: ctx.userId,
       sessionId: ctx.sessionId,
@@ -76,6 +77,7 @@ function approvalCard(ctx: PreviewToolContext, deps: AppApprovalDeps, toolName: 
       kind: 'authorization-rule',
       approvalCard: { toolName, chatClosable: true },
       timeoutMs: deps.timeoutMs,
+      ...(title ? { toolCall: { title } } : {}),
       ...(summary ? { nativeCuaSummary: summary } : {}),
     })
     await publish({
@@ -140,7 +142,7 @@ export async function approveAppForComputerUse(
     return true
   }
 
-  return card.ask()
+  return card.ask(undefined, request.message)
 }
 
 // Claude Code asks before each `nuphos-tools` call, and Antigravity before each call

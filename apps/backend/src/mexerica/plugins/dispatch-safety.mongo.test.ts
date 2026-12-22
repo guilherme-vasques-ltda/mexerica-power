@@ -36,7 +36,7 @@ async function prepare(automatic: boolean) {
     },
     undefined,
     person,
-    automatic ? { held: async () => false, onlyReads: async () => false, records: proven } : {},
+    automatic ? { onlyReads: async () => false, records: proven } : {},
   )
   const read = () => mongoStore.find(h.owner, planId)
   const run = () => advance(h.deps, h.owner, planId)

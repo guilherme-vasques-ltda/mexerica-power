@@ -5,7 +5,6 @@ import {
   recordAgentEvent,
 } from '@/lib/agent/db'
 import { AppError } from '@/lib/errors'
-import { voiceSuspension } from '@/mexerica/voice/relay/suspension'
 
 import { agent } from './router'
 import { resolveVerifiedTeamId } from './team-scope'
@@ -56,10 +55,8 @@ agent.get('/auto-mode/bypass', async (c) => {
   if (!sessionId) throw new AppError(400, 'invalid_request', 'sessionId is required')
   const owner = await modeOwner(c, sessionId)
   const bypass = await getSessionBypass(sessionId, owner)
-  // Mexerica: why a switch that is on has no effect, for the apps to say so (additive).
-  const suspended = bypass ? undefined : await voiceSuspension(sessionId, owner, c.get('userId'))
 
-  return c.json({ enabled: true, bypass, ...(suspended ? { suspended } : {}) })
+  return c.json({ enabled: true, bypass })
 })
 
 agent.put('/auto-mode/bypass', async (c) => {

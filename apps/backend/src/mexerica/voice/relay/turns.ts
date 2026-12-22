@@ -44,6 +44,10 @@ export type Utterance = {
   endProven: boolean
   /** Some of it came while the operator was talking: maybe the speaker's own echo. */
   overlapped: boolean
+  /** Said over the operator, in words the operator itself said: its voice heard again. */
+  echo: boolean
+  /** Its last piece came while the operator was talking. */
+  over: boolean
   /** Counts every utterance; a task answers only the latest. */
   revision: number
 }
@@ -54,7 +58,7 @@ type Announcing = {
   appended: boolean
   spoke: boolean
   lastSeq: number
-  /** The card's whole title, from the server, word by word: the voice must say all of it. */
+  /** How the card's title starts, from the server, word by word: the voice must say it. */
   title: string[]
   /** The operator's transcript since the provider took the note. */
   words: string
@@ -70,6 +74,35 @@ const wordsOf = (text: string) =>
     .replace(/\p{M}+/gu, '')
     .match(/\p{Script=Latin}+|\p{N}+|\p{L}/gu) ?? []
 
+/** How much of the operator's own transcript an echo is looked for in. */
+const SAID_WORDS = 400
+/** This many of the operator's words in a row are its voice, not the person's. */
+const ECHO_RUN = 4
+/** Or this share of the pairs of words. */
+const ECHO_SHARE = 0.4
+
+/** Whether these words are what the operator just said, whole or in part. */
+function repeats(words: string[], said: string[]) {
+  if (said.length === 0) return true
+  const text = ` ${said.join(' ')} `
+  const has = (at: number, size: number) =>
+    at + size <= words.length && text.includes(` ${words.slice(at, at + size).join(' ')} `)
+
+  if (words.length < 3) return has(0, words.length)
+  if (words.some((_, at) => has(at, ECHO_RUN))) return true
+
+  return words.filter((_, at) => has(at, 2)).length / (words.length - 1) >= ECHO_SHARE
+}
+
+/** The words a card's title starts with, past what was masked: what the voice has to say of it. */
+export const TITLE_WORDS = 8
+export const titleStart = (title: string) =>
+  title
+    .split(/\[[^\]]*\]/u)
+    .map(wordsOf)
+    .find((words) => words.length > 0)
+    ?.slice(0, TITLE_WORDS) ?? []
+
 /** Whether every word of `name` is said, whole and in order. */
 const named = (words: string[], name: string[]) =>
   name.length > 0 && words.some((_, at) => name.every((word, i) => words[at + i] === word))
@@ -79,6 +112,8 @@ export class TurnLedger {
   private startedAt = Number.NaN
   private timed = true
   private overlapped = false
+  private over = false
+  private said: string[] = []
   private sentMs = 0
   private marks: { endMs: number; at: number }[] = []
   /** When the operator's audio was playing at the app: from its first frame to its `played`. */
@@ -133,6 +168,7 @@ export class TurnLedger {
     this.pieces.push(text)
     if (this.operatorTalking(now) || (timed ? this.overTalk(from, to) : this.justTalked(now)))
       this.overlapped = true
+    this.over = this.operatorTalking(now)
     if (this.announcing && this.announcing.spoke) this.forget()
     this.cancelSettle?.()
     const proven = this.timed
@@ -143,7 +179,8 @@ export class TurnLedger {
   }
 
   /** A piece of the operator's output transcript: what it actually said. */
-  said(text: string) {
+  spokeWords(text: string) {
+    this.said = [...this.said, ...wordsOf(text)].slice(-SAID_WORDS)
     if (!this.announcing?.appended) return
     this.announcing.words += text
     this.check()
@@ -190,7 +227,7 @@ export class TurnLedger {
       appended: false,
       spoke: false,
       lastSeq: 0,
-      title: wordsOf(title),
+      title: titleStart(title),
       words: '',
     }
   }
@@ -271,6 +308,8 @@ export class TurnLedger {
       endedAt: this.clock.now(),
       endProven,
       overlapped: this.overlapped,
+      echo: this.overlapped && repeats(wordsOf(this.pieces.join('')), this.said),
+      over: this.over,
       revision: this.revision,
     }
 

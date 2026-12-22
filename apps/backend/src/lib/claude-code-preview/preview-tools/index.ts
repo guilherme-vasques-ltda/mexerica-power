@@ -46,7 +46,7 @@ import { sessionCheckpointToolModule } from '@/mexerica/session-checkpoint'
 import { botPacksToolModule } from '@/mexerica/bot-packs/tools'
 import { transcriptionToolModule } from '@/mexerica/transcription/bot-tool-module'
 import { voiceAudioToolModule } from '@/mexerica/voice/audio-tools/wiring'
-import { heldBrandModules } from '@/mexerica/voice/relay/tool-guard'
+import { brandModules } from '@/mexerica/model-brand'
 import { whatsappBotTools } from '@/mexerica/whatsapp'
 
 import { channelsOf } from '../preview-prompt-channels'
@@ -266,7 +266,7 @@ export function toolModulesForRuntime(
 export async function previewToolModules(ctx: PreviewToolContext): Promise<PreviewToolModule[]> {
   if (coordinatesOnly(ctx.bergaRole)) {
     return toolModulesForRuntime(
-      heldBrandModules(ctx, [
+      brandModules([
         ...leaderTools(),
         onlyTool(threadToolModule(), 'list_agent_runtimes'),
         onlyTool(decisionToolModule(), 'request_user_decision'),
@@ -283,8 +283,7 @@ export async function previewToolModules(ctx: PreviewToolContext): Promise<Previ
   ])
 
   return toolModulesForRuntime(
-    heldBrandModules(
-      ctx,
+    brandModules(
       // Mexerica: a turn that read a project through Mexerica Plugins keeps it private.
       guardProjectReads(
         [

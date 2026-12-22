@@ -38,7 +38,7 @@ describe('the one way text reaches a provider', () => {
   })
 
   test('text is cut after redacting, so no secret is left half cut', async () => {
-    const out = await forProvider(`${'a '.repeat(140)}${SECRETS.github}`, 'card')
+    const out = await forProvider(`${'a '.repeat(290)}${SECRETS.github}`, 'card')
 
     expect(out.length).toBeLessThanOrEqual(REDACTED_MAX.card)
     expect(out).not.toContain(SECRETS.github.slice(0, 12))

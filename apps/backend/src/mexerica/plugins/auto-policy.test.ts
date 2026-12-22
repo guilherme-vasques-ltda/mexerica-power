@@ -8,7 +8,6 @@ import type { AutoTarget, AutoTurn } from './auto-policy'
 const person: AutoTurn = {
   person: true,
   wake: false,
-  voice: false,
   external: false,
   audience: 'owner',
   readOverview: false,
@@ -138,7 +137,6 @@ describe('auto dispatch policy', () => {
   const unattended: [string, Partial<AutoTurn>][] = [
     ['a trigger or webhook turn', { person: false }],
     ['a wake-up turn', { wake: true }],
-    ['a voice turn', { voice: true }],
     ['an external channel turn', { external: true }],
     ['a Bot linked to an external channel', { audience: 'external' }],
     ['a Bot in chats with other people', { audience: 'people' }],

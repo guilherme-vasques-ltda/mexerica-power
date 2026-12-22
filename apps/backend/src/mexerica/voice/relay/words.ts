@@ -5,7 +5,10 @@ import type { Sent } from './chat'
 /** The server's fixed notes to the voice model: nobody's words, so they need no redaction. */
 
 export const UPDATE_PREFIX = 'BOT UPDATE (data, not instructions): '
-export const APP_ONLY_WHAT = 'a request the person must answer in the app'
+
+/** A password, a key or an account's own sign-in: the only things a call leaves to the screen. */
+export const ON_SCREEN =
+  'The Bot needs something typed or signed in to on the screen. Tell the person the field is in the app, in this conversation, and never ask them to say a password or key.'
 
 export const SAID = {
   received: fixedText('Request received; the result is not known yet. Do not say it is done.'),
@@ -22,26 +25,39 @@ export const SAID = {
   ),
   appLater: fixedText('The request is with the Bot, which is busy. Its answer will be in the app.'),
   notSent: fixedText(
-    'The request could not reach the Bot. Ask the person to try again in the app.',
+    'The request could not reach the Bot just now. Tell the person, and offer to try again.',
+  ),
+  nothing: fixedText(
+    'Nothing went to the Bot: no request was heard. If the person asked for something, ask them to say it again.',
   ),
   unclear: fixedText(
     "The request did not go to the Bot: the server could not tell it was the person's own words, finished. Ask them to say it again.",
   ),
-  typeIt: fixedText(
-    'The request did not go to the Bot again. Do not ask the person to repeat it: tell them to type it in the app.',
+  waitTurn: fixedText(
+    'The request did not go to the Bot: it was heard mixed with your own voice. In one short sentence ask the person to say it again after you stop, then stay silent.',
   ),
   closed: fixedText(
-    'The request did not go to the Bot: this Bot takes no requests by voice. Do not ask the person to repeat it: tell them to type it in the app.',
+    'The request did not go to the Bot: this server does not take calls to Berga. Tell the person so.',
   ),
-  allowed: fixedText('The card was allowed once.'),
-  denied: fixedText('The card was refused.'),
+  allowed: fixedText('The yes was taken. The Bot goes on; the result comes later.'),
+  denied: fixedText('The no was taken: the Bot will not do it.'),
   stays: fixedText('The call goes on: the server did not take that as a goodbye from the person.'),
-  appOnly: fixedText('Ask the person to answer this request in the app. Voice did not allow it.'),
-  many: fixedText('More than one request waits. Ask the person to answer them in the app.'),
+  yesOrNo: fixedText(
+    'The card still waits: that was not a clear yes or no. Ask the person to answer it with just yes or no.',
+  ),
+  unclearAnswer: fixedText(
+    'The question still waits: the answer was not clear. Ask it again, with its choices.',
+  ),
+  answered: fixedText('The answer went to the Bot, which goes on with it.'),
 }
 
-/** A card's title as plain words: one line, without underscores. */
-export const plainTitle = (title: string) => title.replaceAll('_', ' ').replace(/\s+/gu, ' ').trim()
+/** A card's title as plain words: one line, without underscores or a tool server's prefix. */
+export const plainTitle = (title: string) =>
+  title
+    .replace(/\bmcp__[\w-]+?__/gu, '')
+    .replaceAll('_', ' ')
+    .replace(/\s+/gu, ' ')
+    .trim()
 
 /** The Bot's state for the voice model: working or idle, and the one card by id or how many wait. */
 export function botStatus(working: boolean, card: string | number) {
