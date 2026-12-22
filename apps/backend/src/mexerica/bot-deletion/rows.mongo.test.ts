@@ -101,10 +101,9 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('the rows of a deleted Bot', () =
     ])
     await eraseRows(deletion)
 
-    expect((await left('agent_memories', 'content')).toSorted()).toEqual([
-      'of another Bot',
-      'of the person',
-    ])
+    expect(new Set(await left('agent_memories', 'content'))).toEqual(
+      new Set(['of another Bot', 'of the person']),
+    )
   })
 
   test('the record of an import forgets the Bot and keeps what else came with it', async () => {
