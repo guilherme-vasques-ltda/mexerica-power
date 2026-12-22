@@ -91,7 +91,7 @@ final class MexericaTurnPauseUITests: XCTestCase {
         keep("task-\(name)")
 
         element("turnPause.reassign").tap()
-        XCTAssertTrue(app.staticTexts["Pick the Bot that takes this task"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Pick the Bot that takes this job"].waitForExistence(timeout: 5))
         keep("task-reassign-\(name)")
         element("turnPause.back").tap()
         XCTAssertTrue(element("turnPause.continue").waitForExistence(timeout: 5), "Back does not bring the answers back")
@@ -99,7 +99,7 @@ final class MexericaTurnPauseUITests: XCTestCase {
         element("turnPause.reassign").tap()
         app.buttons["Ada"].tap()
         try change { $0["GET /agent/conversations/task-cards/mexerica-turn-pause"] = ["status": 200, "body": ["pause": NSNull()]] }
-        XCTAssertTrue(app.staticTexts["The task went to Ada."].waitForExistence(timeout: 10), app.debugDescription)
+        XCTAssertTrue(app.staticTexts["The job went to Ada."].waitForExistence(timeout: 10), app.debugDescription)
         XCTAssertFalse(element("turnPause.card").exists, "The card outlived its pause")
         keep("task-reassigned-\(name)")
         XCTAssertEqual(try requests(ending: "/reassign"), ["POST /agent/conversations/task-cards/mexerica-turn-pause/pause-task/reassign"])

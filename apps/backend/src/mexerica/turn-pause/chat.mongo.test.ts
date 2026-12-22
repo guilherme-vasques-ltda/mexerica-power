@@ -416,7 +416,9 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('a paused turn in a chat', () => 
     await until(() => turns.filter(({ session }) => session === bot).length > before)
     await idle()
     expect((await cards(owner, group)).some(({ sessionId }) => sessionId === bot)).toBe(false)
-    expect(await listPendingUserMessages(owner, bot)).toEqual([])
+    // A reminder may still wait its turn: what matters is that nothing stays held.
+    await until(async () => (await listPendingUserMessages(owner, bot)).length === 0)
+    await idle()
     const last = turns.filter(({ session }) => session === bot).slice(before)
 
     // The Bot of this test never posts, so the usual reminders of the same post follow.

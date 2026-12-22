@@ -103,11 +103,11 @@ class TurnPauseCardTest {
         await("The bot went back and forth between the same steps 12 times and stopped.")
         compose.onNodeWithText("Nina").assertDoesNotExist()
         compose.onNodeWithText("Reassign").performClick()
-        compose.onNodeWithText("Pick the Bot that takes this task").assertIsDisplayed()
+        compose.onNodeWithText("Pick the Bot that takes this job").assertIsDisplayed()
         compose.onNodeWithText("Back").performClick()
         compose.onNodeWithText("Reassign").performClick()
         compose.onNodeWithText("Rafa").performClick()
-        await("The task went to Rafa.")
+        await("The job went to Rafa.")
         assertEquals(listOf("/agent/conversations/bot-a/mexerica-turn-pause/p1/reassign"), posts)
     }
 
