@@ -93,7 +93,9 @@ export async function markableUnread(
     .map((row) => ({ id: row.sessionId, at: row }))
 
   // Bounded like the walk up the same chain in underBot.
-  for (let depth = 0; climbing.length > 0; depth += 1) {
+  let depth = 0
+
+  while (climbing.length > 0) {
     const higher = climbing.filter(({ id, at }) => {
       if (at.sessionId !== id && isBot(at)) return false
       if (at.parentSessionId && at.kind !== 'channel' && !isBot(at) && depth < 10) return true
@@ -123,6 +125,7 @@ export async function markableUnread(
 
       return parent ? [{ id, at: parent }] : []
     })
+    depth += 1
   }
 
   return markable

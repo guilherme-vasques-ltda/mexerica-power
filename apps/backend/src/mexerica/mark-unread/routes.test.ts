@@ -7,14 +7,14 @@ const marked: unknown[][] = []
 const badges: string[] = []
 let state: object | null = { activitySeq: 1, readSeq: 0, unread: true, readMarkVersion: 1 }
 
-mock.module('./service', () => ({
+void mock.module('./service', () => ({
   markConversationUnread: async (...args: unknown[]) => {
     marked.push(args)
 
     return state
   },
 }))
-mock.module('@/lib/push/notify-entry', () => ({
+void mock.module('@/lib/push/notify-entry', () => ({
   notifyBadgeChanged: (userId: string) => badges.push(userId),
 }))
 

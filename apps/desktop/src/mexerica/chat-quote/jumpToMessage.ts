@@ -168,7 +168,8 @@ export function jumpToMessage(
   }
 
   opts.onBeforeJump?.()
-  scrollElementIntoRoot(target, scrollRoot, isReducedMotion())
+  // Without its scroller nothing takes the view back when a chat pulls it to its end midway.
+  scrollElementIntoRoot(target, scrollRoot ?? findScrollRoot(target), isReducedMotion())
   highlightQuotedMessage(target)
 
   return true

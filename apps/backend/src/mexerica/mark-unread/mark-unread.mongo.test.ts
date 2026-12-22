@@ -131,12 +131,12 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('marking a conversation unread', 
     expect(await mark('task', 'reply', member)).toBeNull()
     expect(await markConversationUnread(id('task'), owner, randomUUID())).toBeNull()
     await seed('other', { activitySeq: 1, readSeq: 1 })
-    expect(mark('other', 'reply')).rejects.toEqual(refused('message_not_found'))
+    await expect(mark('other', 'reply')).rejects.toEqual(refused('message_not_found'))
     await seed('quiet')
-    expect(mark('quiet')).rejects.toEqual(refused('mark_unread_unsupported'))
+    await expect(mark('quiet')).rejects.toEqual(refused('mark_unread_unsupported'))
     await seed('bot', { avatar: '07-ada', activitySeq: 1 })
     await seed('work', { parentSessionId: id('bot'), activitySeq: 1, readSeq: 1 })
-    expect(mark('work')).rejects.toEqual(refused('mark_unread_unsupported'))
+    await expect(mark('work')).rejects.toEqual(refused('mark_unread_unsupported'))
   })
 
   test('the apps are told where the action exists', async () => {
@@ -151,7 +151,9 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('marking a conversation unread', 
     await seed('chat', { userId: member, kind: 'channel', activitySeq: 1 })
     const rows = await agentConversations().find({ teamId }).toArray()
     const names = (ids: ReadonlySet<unknown>) =>
-      [...ids].map((sessionId) => String(sessionId).slice(teamId.length + 1)).sort()
+      [...ids]
+        .map((sessionId) => String(sessionId).slice(teamId.length + 1))
+        .sort((a, b) => a.localeCompare(b))
     const all = ['bot', 'chat', 'nested-bot', 'orphan', 'sub-task', 'task']
 
     expect(names(await markableUnread(rows as never, owner))).toEqual(all)

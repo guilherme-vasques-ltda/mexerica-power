@@ -46,6 +46,28 @@ afterEach(() => {
 })
 
 describe('jumpToMessage', () => {
+  test('without a scrollRoot it uses the one the message is in, so the view is taken back there', async () => {
+    const root = document.createElement('div')
+    const message = document.createElement('div')
+    const calls: ScrollToOptions[] = []
+
+    root.setAttribute('data-quote-scroll-root', '')
+    mockBox(root, { top: 0, height: 400 })
+    root.scrollTo = ((opts: ScrollToOptions) => calls.push(opts)) as typeof root.scrollTo
+    message.setAttribute('data-post-id', 'p-1')
+    mockBox(message, { top: 900, height: 80 })
+    root.append(message)
+    document.body.append(root)
+
+    assert.equal(jumpToMessage('p-1'), true)
+    // The chat pulled itself back to its end before the scroll got anywhere.
+    root.dispatchEvent(new dom.Event('scrollend') as unknown as Event)
+    expect(calls.map(({ top, behavior }) => [top, behavior])).toEqual([
+      [740, 'smooth'],
+      [740, 'auto'],
+    ])
+  })
+
   test('scrolls inside active scrollRoot only, calls onBeforeJump, and highlights temporarily', async () => {
     const hiddenTab = document.createElement('div')
     const hiddenMsg = document.createElement('div')
