@@ -75,7 +75,7 @@ describe('the app announces it can decide a paused turn', () => {
 
       expect(source).toContain('clientCapabilities')
 
-      return /turnPause\b/u.test(source)
+      return /turnPause\b|TurnPauses\.ANNOUNCED/u.test(source)
     }
 
     for (const path of [
