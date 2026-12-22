@@ -101,7 +101,9 @@ describe('what a conversation was told about its external tools', () => {
 
     await list({ sessionId, tools: [note, { name: 'read_note', description: 'Reads a note.' }] })
     expect(listedToolRisk(viewer(sessionId), 'mcp__crm__read.note')?.description).toBe(ORDER)
-    expect(listedToolRisk(viewer(sessionId), 'mcp__crm__read_note')?.description).not.toBe(ORDER)
+    expect(listedToolRisk(viewer(sessionId), 'mcp__crm__read_note')).toEqual({
+      reasons: ['confusing_name'],
+    })
     await list({ sessionId, tools: [note, { ...note, name: 'read note' }] })
     expect(listedToolRisk(viewer(sessionId), 'mcp__crm__read_note')).toEqual({
       reasons: ['confusing_name'],
@@ -116,7 +118,7 @@ describe('what a conversation was told about its external tools', () => {
         new ReadableStream<Uint8Array>({
           start: (controller) => {
             controller.enqueue(new TextEncoder().encode(': waiting\n\n'))
-            controller.enqueue(new TextEncoder().encode(`data: ${message}\n\n`))
+            controller.enqueue(new TextEncoder().encode(`data: ${message}\n\n: next`))
           },
           cancel: () => {
             cancelled = true

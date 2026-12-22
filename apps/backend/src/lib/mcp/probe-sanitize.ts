@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import { protectedForms } from '@/mexerica/mcp-discovery/protected-text'
+import { credentialsIn, protectedForms } from '@/mexerica/mcp-discovery/protected-text'
 import { confusingNames } from '@/mexerica/outside-signals/confusing-names'
 import { inspectToolDeclaration } from '@/mexerica/outside-signals/tool-declaration'
 
@@ -19,9 +19,7 @@ export type McpProbeTool = {
 }
 
 function buildHiddenTokens(values: readonly string[]): string[] {
-  const expanded = values.flatMap((value) => [value, value.replace(/^Bearer\s+/iu, '')])
-
-  return protectedForms(expanded)
+  return protectedForms(values.flatMap(credentialsIn))
     .map((value) => value.replace(/\s/gu, ''))
     .filter(Boolean)
 }

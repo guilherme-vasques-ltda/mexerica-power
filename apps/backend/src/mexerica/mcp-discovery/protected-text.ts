@@ -1,5 +1,5 @@
 /** A header's value, the credential after its scheme, and the user and password of a Basic one. */
-function credentialsIn(value: string) {
+export function credentialsIn(value: string) {
   const [, scheme = '', credential = ''] = /^(\S+)\s+(\S.*)$/u.exec(value.trim()) ?? []
 
   if (scheme.toLowerCase() !== 'basic') return [value, credential]

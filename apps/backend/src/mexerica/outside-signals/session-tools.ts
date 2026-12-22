@@ -85,6 +85,18 @@ function remember(passing: Passing, first: boolean, message: unknown, session: s
   forgetOldest()
 }
 
+/** Where the last whole event of a stream ends, looking only at what just arrived. */
+function lastEventEnd(text: string, from: number) {
+  const arrived = text.slice(from)
+  const ends = ['\n\n', '\n\r\n'].map((gap) => {
+    const at = arrived.lastIndexOf(gap)
+
+    return at < 0 ? 0 : from + at + gap.length
+  })
+
+  return Math.max(...ends)
+}
+
 /**
  * Reads a tool list on its way to the engine, byte for byte as the engine gets it, and keeps
  * only the names and what deserves attention. Any other answer goes through untouched.
@@ -102,16 +114,16 @@ export function readPassingTools(response: Response, passing: Passing): Response
   let done = false
   const forget = () => views.get(viewOf(passing))?.delete(passing.server)
   // What was read is dropped, answer or not, so no event is ever read twice.
-  const read = () => {
+  const read = (end: number) => {
     try {
-      const message = mcpMessageFromHttp(contentType, text, asked.id)
+      const message = mcpMessageFromHttp(contentType, text.slice(0, end), asked.id)
 
       done = message !== undefined
       if (done) remember(passing, asked.first, message, session)
     } catch {
       done = false
     }
-    text = ''
+    text = text.slice(end)
   }
   const reader = new TransformStream<Uint8Array, Uint8Array>({
     transform(chunk, controller) {
@@ -125,12 +137,16 @@ export function readPassingTools(response: Response, passing: Passing): Response
 
         return
       }
+      const seen = Math.max(0, text.length - 3)
+
       text += decoder.decode(chunk, { stream: true })
       // An engine can stop reading a stream once it has its answer, before the end.
-      if (stream && /\r?\n\r?\n$/.test(text.slice(-4))) read()
+      const end = stream ? lastEventEnd(text, seen) : 0
+
+      if (end > 0) read(end)
     },
     flush() {
-      if (!done) read()
+      if (!done) read(text.length)
       if (!done) forget()
     },
   })
@@ -152,7 +168,8 @@ export function listedToolRisk(viewer: Viewer, toolId: string | undefined): Tool
       .filter((name) => idOf(server, name) === wanted)
       .map((name) => ({ name, id: `mcp__${server}__${name}`, risk: risks.get(name) })),
   )
-  const exact = alike.filter(({ id }) => id === toolId)
+  // An id Claude Code may have rewritten does not say which of two alike names was called.
+  const exact = /[^\w-]/.test(toolId) ? alike.filter(({ id }) => id === toolId) : []
   const [tool, another] = exact.length > 0 ? exact : alike
 
   if (!tool) return

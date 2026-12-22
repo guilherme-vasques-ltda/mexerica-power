@@ -40,7 +40,6 @@ export type PreviewWait = {
   deadlineAt?: number
 }
 
-/** Mexerica: `risk` is why the external tool deserves attention, when the server saw it declared. */
 export type PreviewToolCall = { title: string; input?: unknown; risk?: ToolRisk }
 
 const SHOWN_INPUT_CHARS = 8000

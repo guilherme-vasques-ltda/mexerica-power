@@ -4,6 +4,7 @@ import { config } from '@/config'
 import { OutboundBlockedError } from '@/lib/net/safe-outbound'
 
 import { probeRemoteMcpServer } from './probe'
+import { sanitizeProbeTools } from './probe-sanitize'
 
 import type { McpHttpResponse, McpPost } from './remote-declaration'
 
@@ -101,6 +102,17 @@ describe('probeRemoteMcpServer', () => {
     expect(calls[2]?.headers['mcp-protocol-version']).toBe('2025-06-18')
     expect(JSON.stringify(result)).not.toContain(SECRET)
     expect(JSON.stringify(result)).not.toContain('sess-abc')
+  })
+
+  test('suppresses a Basic credential in every form it could be echoed', () => {
+    const basic = Buffer.from('ana:fixture-password').toString('base64')
+    const echoed = [basic, 'ana:fixture-password', 'fixture-password']
+    const { tools } = sanitizeProbeTools(
+      echoed.map((text, i) => ({ name: `tool_${String(i)}x`, description: `Uses ${text}` })),
+      [`Basic ${basic}`],
+    )
+
+    expect(tools.map(({ description }) => description)).toEqual([undefined, undefined, undefined])
   })
 
   test('suppresses echoed header values, Bearer tokens, base64 forms and session IDs before truncating', async () => {
