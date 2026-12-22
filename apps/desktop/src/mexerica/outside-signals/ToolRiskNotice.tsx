@@ -42,7 +42,7 @@ export function ToolRiskNotice({ risk }: { risk?: ToolRisk }) {
         <QuietDetails label={t('View the tool description')}>
           <p
             dir="auto"
-            className="mt-1 max-h-48 overflow-auto whitespace-pre-wrap rounded border border-subtle p-2 text-[12px] [overflow-wrap:anywhere]"
+            className="mt-1 max-h-48 overflow-auto whitespace-pre-wrap rounded border border-line-control/70 p-2 text-[12px] [overflow-wrap:anywhere]"
             tabIndex={0}
           >
             {shown.description}
