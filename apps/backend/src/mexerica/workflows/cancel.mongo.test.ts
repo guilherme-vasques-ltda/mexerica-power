@@ -1,10 +1,12 @@
 // Cancelling a workflow run (MEP-1582) against MongoDB and the real reminders: the wake-up is taken
 // back, one that escaped is refused on delivery, and a late result is kept without reopening the
 // run. Runs when TEST_MONGODB_URI is set.
-import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:test'
-import { ObjectId } from 'mongodb'
+import { afterAll, beforeAll, beforeEach, describe, expect, spyOn, test } from 'bun:test'
+import { Collection, ObjectId } from 'mongodb'
 
 import { agentConversations } from '@/lib/agent/db/shared'
+import { systemSender } from '@/lib/agent/message-metadata'
+import { SCHEDULED_WORK_SENDER } from '@/lib/agent/message-system-sender'
 import {
   buildPendingUserMessage,
   clearPendingUserMessages,
@@ -32,7 +34,7 @@ import {
 } from './service'
 import { setupWorkflowIndexes, workflowRuns, workflows } from './store'
 import { sweepWorkflows } from './sweeper'
-import { skipStaleWorkflowAlarm, stageReminderKey } from './withdraw'
+import { liveWorkflowSteps, skipStaleWorkflowAlarm, stageReminderKey } from './withdraw'
 
 import type { StageDef } from './policy'
 import type { WorkflowRun } from './store'
@@ -393,6 +395,47 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('cancelling a workflow run', () =
       resetTurnRunner()
       await clearPendingUserMessages(userId, sessionId)
     }
+  })
+
+  test('a failed look at the queued steps loses no message', async () => {
+    const { key } = await dispatched()
+    const reminderId = (await wakeUp(key))!._id.toHexString()
+    const alarm = buildPendingUserMessage({
+      renderedText: 'Step',
+      source: 'agent.resource',
+      actorUserId: userId,
+      metadata: systemSender(`${SCHEDULED_WORK_SENDER}${reminderId}`, 'Scheduled work'),
+    })
+    const own = buildPendingUserMessage({
+      renderedText: 'Hello',
+      source: 'slack.thread',
+      actorUserId: userId,
+    })
+    const look = spyOn(Collection.prototype, 'find').mockImplementation(() => {
+      throw new Error('connection lost')
+    })
+
+    try {
+      expect(await liveWorkflowSteps([alarm, own])).toEqual([alarm, own])
+      expect(look).toHaveBeenCalled()
+    } finally {
+      look.mockRestore()
+    }
+  })
+
+  test('a repeated delivery refused during a pause still counts as one the Bot may have got', async () => {
+    const { id, key } = await dispatched()
+
+    await claim(key)
+    await pauseRun(team, id, now(), userId)
+    expect(await skipStaleWorkflowAlarm(await claim(key), now())).toBe(true)
+    const cancelled = await cancelRun(team, id, now(), userId)
+
+    expect(cancelledStageView(cancelled.cancelledStage, now())).toBe('may_finish')
+    expect(await report(id, key, 'Late work')).toMatchObject({
+      tokens: 40,
+      lastOutput: 'Late work',
+    })
   })
 
   test('a result that arrives while the run is cancelled is never lost', async () => {

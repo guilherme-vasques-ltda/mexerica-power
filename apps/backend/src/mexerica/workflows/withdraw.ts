@@ -32,11 +32,12 @@ export async function withdrawStageReminder(
   try {
     const found = await reminders().findOne(
       { userId, dedupeKey: stageReminderKey(effectKey) },
-      { projection: { status: 1 } },
+      { projection: { status: 1, attempts: 1 } },
     )
 
     if (!found) return 'none'
-    if (found.status === 'cancelled') return 'withdrawn'
+    // A delivery that had to be repeated may have reached the Bot before it was refused.
+    if (found.status === 'cancelled') return found.attempts <= 1 ? 'withdrawn' : 'started'
     await cancelReminder({ userId, sessionId }, found._id.toHexString())
 
     return 'withdrawn'
@@ -115,7 +116,8 @@ export async function skipStaleWorkflowAlarm(
 
 /**
  * A busy conversation queues the wake-up, so its turn looks again as it starts: the steps nobody
- * waits for any more are dropped from it, and everything else in the turn runs.
+ * waits for any more are dropped from it, and everything else in the turn runs. The messages already
+ * left the queue, so a failed look keeps them all: one wake-up too many loses nobody's message.
  */
 export async function liveWorkflowSteps(
   messages: PendingUserMessage[],
@@ -124,31 +126,36 @@ export async function liveWorkflowSteps(
   const ids = messages.flatMap((message) => alarmId(message) ?? [])
 
   if (ids.length === 0) return messages
-  const rows = await reminders()
-    .find({
-      _id: { $in: ids.map((id) => new ObjectId(id)) },
-      kind: 'alarm',
-      dedupeKey: { $regex: `^${PREFIX}` },
-    })
-    .toArray()
   const dropped = new Set<string>()
 
-  for (const row of rows) {
-    const step = await stepOf(row)
+  try {
+    const rows = await reminders()
+      .find({
+        _id: { $in: ids.map((id) => new ObjectId(id)) },
+        kind: 'alarm',
+        dedupeKey: { $regex: `^${PREFIX}` },
+      })
+      .toArray()
 
-    if (!step || step.waited) continue
-    const id = row._id.toHexString()
+    for (const row of rows) {
+      const step = await stepOf(row)
 
-    dropped.add(id)
-    // One tried before may have reached the Bot, so it is not called unstarted.
-    const tried = messages.some((message) => message.attempts && alarmId(message) === id)
+      if (!step || step.waited) continue
+      const id = row._id.toHexString()
 
-    if (step.run && row.attempts <= 1 && !tried)
-      await settleNotStarted(step.run, step.effectKey, now)
-    logEvent('info', 'mexerica.workflow.queued_step_dropped', {
-      run_id: step.runId,
-      reminder_id: id,
-    })
+      dropped.add(id)
+      // One tried before may have reached the Bot, so it is not called unstarted.
+      const tried = messages.some((message) => message.attempts && alarmId(message) === id)
+
+      if (step.run && row.attempts <= 1 && !tried)
+        await settleNotStarted(step.run, step.effectKey, now)
+      logEvent('info', 'mexerica.workflow.queued_step_dropped', {
+        run_id: step.runId,
+        reminder_id: id,
+      })
+    }
+  } catch (error) {
+    logError('mexerica.workflow.queued_step_check_failed', error)
   }
 
   return messages.filter((message) => !dropped.has(alarmId(message) ?? ''))
