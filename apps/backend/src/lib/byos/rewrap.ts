@@ -8,6 +8,7 @@ import { teamWebhooks } from '@/lib/webhooks/store'
 import { whatsappAgents } from '@/lib/whatsapp/store'
 import { BOX_ACCOUNT_SEALED, boxAccountsCollection } from '@/mexerica/box-accounts/store'
 import { googleRevocations } from '@/mexerica/google-direct-revocations'
+import { imageKeyCollection } from '@/mexerica/images/store'
 import { pluginConnections, pluginPlans } from '@/mexerica/plugins/store'
 import { researchKeyCollection } from '@/mexerica/research/store'
 import { transcriptionKeyCollection, voiceKeyCollection } from '@/mexerica/voice/key-store'
@@ -221,6 +222,11 @@ export async function rewrapByokSecrets(options: {
     ),
     mexerica_research_keys: await rewrapCollection(
       researchKeyCollection() as unknown as Collection,
+      sealerForFields('linear', ['secret']),
+      options.dryRun,
+    ),
+    mexerica_image_keys: await rewrapCollection(
+      imageKeyCollection() as unknown as Collection,
       sealerForFields('linear', ['secret']),
       options.dryRun,
     ),

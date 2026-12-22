@@ -91,6 +91,7 @@ import type {
   SkillPackScope,
   SkillPackUpdate,
 } from './skill-packs/contract'
+import type { ImagesWindowApi } from './images/window-api'
 import type { ResearchWindowApi } from './research/window-api'
 import type { SkillsDiscoverWindowApi } from './skills-discover/window-api'
 import type { SupportWindowApi } from './support/window-api'
@@ -126,6 +127,7 @@ export type MexericaWindowApi = SealedWindowApi &
   ComputerWaitWindowApi &
   AudioToolsWindowApi &
   ResearchWindowApi &
+  ImagesWindowApi &
   VoiceCostWindowApi &
   TranscriptionWindowApi &
   ComputerUseWindowApi &

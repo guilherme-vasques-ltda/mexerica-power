@@ -87,15 +87,15 @@ const LAYOUT: { title: string; keys: string[] }[] = [
     ],
   },
   { title: t('Bots'), keys: [BOTS_SECTION] },
-  { title: t('AI and voice'), keys: ['device.connectAi', 'account.voice', 'account.research'] },
+  {
+    title: t('AI and voice'),
+    keys: ['device.connectAi', 'account.voice', 'account.research', 'account.images'],
+  },
   {
     title: t('Computers'),
     keys: ['device.localExec', 'device.deviceApps', SKYBERGA_SECTION, 'workspace.computers'],
   },
-  {
-    title: t('Connections'),
-    keys: ['workspace.webhooks'],
-  },
+  { title: t('Connections'), keys: ['workspace.webhooks'] },
   {
     title: t('Privacy and security'),
     keys: [

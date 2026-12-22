@@ -8,6 +8,8 @@ import { useStorageCapabilities } from '../files/use-bot-files'
 import { useProjectManagementEnabled } from '../projects/queries'
 import { withReactionSettings } from '../reactions/settings-nav'
 import { useReactionCapabilities } from '../reactions/state'
+import { withImageSettings } from '../images/settings-nav'
+import { useImageOffer } from '../images/use-images'
 import { withResearchSettings } from '../research/settings-nav'
 import { useResearchOffer } from '../research/use-research'
 import { useVoiceSettingsNav } from '../voice/use-voice'
@@ -22,9 +24,12 @@ export function useSettingsGroups(userId: string, teamId: string | undefined): S
   const offered = withManagementSettings(
     withDeviceAppsSettings(
       withConnectAiSettings(
-        withResearchSettings(
-          withReactionSettings(useVoiceSettingsNav(base, userId), useReactionCapabilities()),
-          Boolean(useResearchOffer(userId)),
+        withImageSettings(
+          withResearchSettings(
+            withReactionSettings(useVoiceSettingsNav(base, userId), useReactionCapabilities()),
+            Boolean(useResearchOffer(userId)),
+          ),
+          Boolean(useImageOffer(userId)),
         ),
       ),
     ),
