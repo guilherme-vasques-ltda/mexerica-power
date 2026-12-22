@@ -84,4 +84,52 @@ describe.skipIf(!mongoEnabled)('WhatsApp host notice inbox with MongoDB', () => 
     expect(asked).toEqual([{ chatKey, waIds: ['C1'] }])
     expect(page?.messages[0]).toMatchObject({ text: 'texto C1', senderName: 'Ana' })
   })
+
+  test('the bot sees history and groups only as the owner allows; the owner sees all', async () => {
+    const bot = newBot()
+    const read: string[] = []
+    const store = hostInboxNoticeStore(async (_botId, _key, waIds) => {
+      read.push(...waIds)
+
+      return new Map(waIds.map((id) => [id, { text: `texto ${id}` }]))
+    })
+    const keep = (id: string, key: string, over: Partial<MessageNotice> = {}, history?: true) =>
+      store.receiveNotice(bot, { ...notice(id), chatKey: key.repeat(64), ...over }, now, {
+        generation: 1,
+        ...(history ? { history } : {}),
+      })
+
+    await keep('OLD', 'a', {}, true)
+    await keep('NEW', 'a')
+    await keep('GROUP', 'b', { group: true })
+    await keep('PAST', 'c', {}, true)
+    const all = (await store.contacts(bot)).contacts
+    const chatKeys = await Promise.all(all.map((c) => store.chatKeyOf(bot, c.id)))
+    const idOf = (key: string) => all[chatKeys.indexOf(key.repeat(64))]!.id
+    const [direct, group, past] = [idOf('a'), idOf('b'), idOf('c')]
+    const closed = { history: false, groups: false }
+    const open = { history: true, groups: true }
+
+    expect(all).toHaveLength(3)
+    expect((await store.contacts(bot, undefined, open)).contacts).toHaveLength(3)
+    expect((await store.contacts(bot, undefined, closed)).contacts.map((c) => c.id)).toEqual([
+      direct,
+    ])
+    for (const id of [group, past]) {
+      expect(await store.contact(bot, id, closed)).toBeNull()
+      expect(await store.messages(bot, id, undefined, closed)).toBeNull()
+      expect(await store.replyTargetHost(bot, id, undefined, closed)).toBeNull()
+      expect((await store.messages(bot, id, undefined, open))!.messages).toHaveLength(1)
+    }
+    read.length = 0
+    const seen = (await store.messages(bot, direct, undefined, closed))!.messages
+
+    // What the bot may not read is not even asked of its computer.
+    expect(seen.map((m) => m.text)).toEqual(['texto NEW'])
+    expect(read).toEqual(['NEW'])
+    const old = (await store.messages(bot, direct))!.messages.find((m) => m.text === 'texto OLD')!
+
+    expect(await store.replyTargetHost(bot, direct, old.id, closed)).not.toHaveProperty('quote')
+    expect(await store.replyTargetHost(bot, direct, old.id, open)).toHaveProperty('quote')
+  })
 })

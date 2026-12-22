@@ -322,10 +322,9 @@ function hostNoticesInbox(settings: MexericaWhatsappSettings) {
   hostNotices ??= noticesFor(settings)
 
   return {
-    contacts: (botId: string, cursor?: never) => hostNotices!.contacts(botId, cursor),
-    contact: (botId: string, contactId: string) => hostNotices!.contact(botId, contactId),
-    messages: (botId: string, contactId: string, cursor?: never) =>
-      hostNotices!.messages(botId, contactId, cursor),
+    contacts: (...args: Parameters<Inbox['contacts']>) => hostNotices!.contacts(...args),
+    contact: (...args: Parameters<Inbox['contact']>) => hostNotices!.contact(...args),
+    messages: (...args: Parameters<Inbox['messages']>) => hostNotices!.messages(...args),
     update: (botId: string, contactId: string, patch: { marked?: boolean; read?: true }) =>
       hostNotices!.update(botId, contactId, patch),
     forget: (botId: string, contactId: string) => hostNotices!.forget(botId, contactId),
@@ -402,8 +401,8 @@ function botToolDeps(settings: MexericaWhatsappSettings): BotToolDeps {
       suspended: whatsappSuspended,
       numbers: mongoNumberStore(),
       inbox: () => hostNoticesInbox(settings) as never,
-      target: (botId, contactId, inReplyTo) =>
-        hostNotices!.replyTargetHost(botId, contactId, inReplyTo) as never,
+      target: (botId, contactId, inReplyTo, view) =>
+        hostNotices!.replyTargetHost(botId, contactId, inReplyTo, view) as never,
       reserve: reserveReply,
       forget: forgetPace,
       send: async (params) => {
