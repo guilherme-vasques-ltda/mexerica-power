@@ -268,6 +268,8 @@ export type AgentMessageMetadata = {
   channelPost?: AgentChannelPost
   /** Triggers a Bot was set up with, created paused. */
   createdTriggers?: { id: string; name: string }[]
+  /** Mexerica: posted by a public Bot brought in without its owner (MEP-1555). */
+  guest?: true
 }
 
 export type AgentPersistedMessage = {
