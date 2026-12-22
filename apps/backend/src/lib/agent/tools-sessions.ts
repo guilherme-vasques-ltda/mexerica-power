@@ -7,6 +7,7 @@ import { isBergaSession } from '@/mexerica/berga/marker'
 import { isBotTopicSession } from '@/mexerica/bot-topics/root'
 import { createBotFromMaker } from '@/mexerica/bot-from-maker'
 import { updateSelfUnderCard } from '@/mexerica/chat-settings/self-edit'
+import { ownersWordMissing } from '@/mexerica/owners-word'
 
 import { getSessionBypass } from './auto-mode/store'
 import { botInstructions } from './bot-instructions'
@@ -266,6 +267,9 @@ export function createSessionTools(
       execute: async ({ name, avatar, instructions, public: visible = false }) => {
         if (await isBotTopicSession(conversationId))
           return { error: 'A private topic cannot create a Bot.' }
+        const refused = visible && (await ownersWordMissing({ sessionId: conversationId, teamId }))
+
+        if (refused) return { error: refused }
         // Never more access than the caller has, as create_thread does.
         const [bypass, maker] = await Promise.all([
           getSessionBypass(conversationId, userId),

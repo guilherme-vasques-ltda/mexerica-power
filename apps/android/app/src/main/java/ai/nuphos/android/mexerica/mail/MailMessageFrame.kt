@@ -49,6 +49,11 @@ internal object MailFrame {
         "<meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">" +
         "<style>$STYLE</style></head><body>" + Visualize.stripResourceHints(html) + "</body></html>"
 
+    /** Past this many characters, mostly images inside the message, the page would not fit in the app's memory. */
+    const val MAX_LENGTH = 8_000_000
+
+    fun fits(html: String) = html.length <= MAX_LENGTH
+
     /** Whether the page may fetch [url]: what is inside the message always, an https image once asked for. */
     fun allows(scheme: String?, host: String?, images: Boolean): Boolean = when (scheme?.lowercase()) {
         "data", "about" -> true
@@ -99,11 +104,11 @@ internal fun mailWebView(context: android.content.Context, html: String, images:
         loadDataWithBaseURL(null, MailFrame.document(html, images), "text/html", "utf-8", null)
     }
 
-/** An email's HTML, drawn and never run. [fallback] is shown when the page dies. */
+/** An email's HTML, drawn and never run. [fallback] is shown when the page is too heavy or dies. */
 @Composable
 internal fun MailMessageFrame(html: String, images: Boolean, modifier: Modifier, fallback: @Composable () -> Unit) {
     val links by rememberUpdatedState(LocalUriHandler.current)
-    var failed by remember(html, images) { mutableStateOf(false) }
+    var failed by remember(html, images) { mutableStateOf(!MailFrame.fits(html)) }
     if (failed) {
         fallback()
         return

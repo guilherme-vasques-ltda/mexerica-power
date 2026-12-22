@@ -1,4 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { isDeepStrictEqual } from 'node:util'
+
 import { BUTTON_LABELS } from './button-labels.ts'
 
 const secretField =
@@ -80,6 +82,20 @@ export function exportAxLabel(text: string): string {
 
   return mixed ? mixed.join('[redacted]') : '[redacted]'
 }
+
+type AxText = { role: string; label?: string; title?: string; description?: string }
+
+/** What the provider sees of a control. */
+export const exportAxNode = ({ role, label, title, description }: AxText) => ({
+  role,
+  label: exportAxLabel(label ?? title ?? ''),
+  description: exportAxLabel(description ?? ''),
+  title: exportAxLabel(title ?? ''),
+})
+
+/** Two controls that read the same to the provider: choosing between them would be a guess. */
+export const looksSame = (a: AxText, b: AxText) =>
+  isDeepStrictEqual(exportAxNode(a), exportAxNode(b))
 const exportableRoles = new Set([
   'AXButton',
   'AXCheckBox',

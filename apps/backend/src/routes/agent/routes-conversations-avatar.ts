@@ -211,6 +211,9 @@ agent.post('/bots', async (c) => {
   const body = createBotBody.safeParse(await c.req.json().catch(() => ({})))
 
   if (!body.success) throw new AppError(400, 'invalid_request', 'Invalid Bot request')
+  // Public is the person's to say, here as on the visibility route.
+  if (body.data.public && isAgentCaller(c))
+    throw new AppError(403, 'cli_token_forbidden', 'A bot or task cannot make a Bot public')
   const { runtimeId, agentRuntime, runtimeLabel } = body.data
 
   validateRequestedRuntimeId(runtimeId)

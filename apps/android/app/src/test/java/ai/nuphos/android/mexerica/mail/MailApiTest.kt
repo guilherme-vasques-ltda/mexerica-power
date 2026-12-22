@@ -71,6 +71,11 @@ class MailApiTest {
         listOf("javascript:alert(1)", "file:///data", "intent://x#Intent;end").forEach { assertNull(it, MailFrame.link(it, tapped = true)) }
     }
 
+    @Test fun aMessageTooHeavyForThePhoneIsNotDrawn() {
+        assertTrue(MailFrame.fits("a".repeat(MailFrame.MAX_LENGTH)))
+        assertFalse(MailFrame.fits("a".repeat(MailFrame.MAX_LENGTH + 1)))
+    }
+
     @Test fun theWebViewRunsNoCodeAndLoadsNothingOnItsOwn() {
         val opened = mutableListOf<String>()
         val view = mailWebView(RuntimeEnvironment.getApplication() as Context, "<p>Hi</p>", images = false, open = opened::add, gone = {})

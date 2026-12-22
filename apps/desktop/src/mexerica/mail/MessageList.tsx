@@ -117,13 +117,16 @@ export function MessageList({
   const list = useMailList(scope, place, q)
 
   useEffect(() => {
+    const next = typed.trim()
+
+    if (next === q) return
     const timer = setTimeout(() => {
-      setQ(typed.trim())
+      setQ(next)
       setSelected(new Set())
     }, SEARCH_DELAY_MS)
 
     return () => clearTimeout(timer)
-  }, [typed])
+  }, [typed, q])
   const code = list.error ? mailErrorCode(list.error) : undefined
 
   useRefreshOnRefusal(scope, code)
@@ -188,7 +191,7 @@ export function MessageList({
 
   return (
     <>
-      <div className="flex items-center gap-2 p-3 pb-2">
+      <div className="flex items-center gap-2 p-3 pb-2 @3xl/mail:pr-[var(--dock-toggle-pad)] @5xl/mail:pr-3">
         <InputGroup className="flex h-8 flex-1 items-center gap-2 rounded-md border border-line-control bg-surface-sheet px-2.5">
           <Search className="h-3.5 w-3.5 text-tertiary" aria-hidden />
           <InputGroupInput

@@ -190,6 +190,9 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('whose access a turn has after th
         const url = new URL(input instanceof Request ? input.url : String(input))
 
         if (url.host !== 'backend.composio.dev') throw new Error(`no network: ${url.host}`)
+        // The arguments the real tool declares: without them the action is refused before it runs.
+        if (url.pathname.endsWith('/tools/GMAIL_FETCH_EMAILS'))
+          return Response.json({ input_parameters: { properties: { max_results: {} } } })
         if (!url.pathname.includes('/tools/execute/')) return Response.json({ status: 'ACTIVE' })
         mail.push(url.pathname)
 
