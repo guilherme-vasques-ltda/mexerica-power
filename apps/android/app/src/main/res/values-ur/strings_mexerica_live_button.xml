@@ -3,4 +3,5 @@
     <string name="mexerica_live_voice_button">زندہ آواز</string>
     <string name="mexerica_live_voice_off">لائیو آواز اس سرور پر دستیاب نہیں ہے۔</string>
     <string name="mexerica_live_voice_needs_key">لائیو بات کرنے کے لیے، ترتیبات &gt; آواز میں ایک OpenAI یا Google کلید محفوظ کریں۔</string>
+    <string name="mexerica_bot_live_off">اس بوٹ کے لیے کالیں بند ہیں۔ ترتیبات &gt; آواز میں آن کریں۔</string>
 </resources>

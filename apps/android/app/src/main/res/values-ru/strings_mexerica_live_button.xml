@@ -3,4 +3,5 @@
     <string name="mexerica_live_voice_button">Живой голос</string>
     <string name="mexerica_live_voice_off">Живой голос недоступен на этом сервере.</string>
     <string name="mexerica_live_voice_needs_key">Чтобы поговорить в прямом эфире, сохраните OpenAI или ключ Google в меню «Настройки» &gt; «Голос».</string>
+    <string name="mexerica_bot_live_off">Звонки для этого бота выключены. Включите их в меню «Настройки» &gt; «Голос».</string>
 </resources>

@@ -82,15 +82,13 @@ fun LiveCallButton(session: ChatSession) {
     LaunchedEffect(token, target) { if (target != null) BotVoiceViews.loadLive(token, areas!!, target) }
     val state = target?.let { BotVoiceViews.live[it] }
     val bot = (state as? BotVoiceViews.State.Known)?.value
-    // The owner turned the Bot's live conversation off: no call button in its chat.
-    if (bot?.enabled == false) return
     val keys = VoiceOffer.keys.takeIf { VoiceOffer.keysRead == VoiceOffer.KeysRead.Read }
     val blocker = LiveCallChoice.blocker(offer, keys)
-    val botBlocker = when {
-        target == null || blocker != null -> null
-        bot == null -> R.string.mexerica_bot_voice_unknown
-        BotCall.provider(bot, LiveCallChoice.usable(offer, keys.orEmpty()), "") == null -> R.string.mexerica_live_voice_needs_key
-        else -> null
+    val botBlocker = if (target == null || blocker != null) null else when (BotCall.blocker(bot, LiveCallChoice.usable(offer, keys.orEmpty()))) {
+        BotCall.Blocker.Unread -> R.string.mexerica_bot_voice_unknown
+        BotCall.Blocker.Off -> R.string.mexerica_bot_live_off
+        BotCall.Blocker.Key -> R.string.mexerica_live_voice_needs_key
+        null -> null
     }
     FilledIconButton(
         onClick = {

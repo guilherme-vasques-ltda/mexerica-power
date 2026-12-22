@@ -3,4 +3,5 @@
     <string name="mexerica_live_voice_button">ライブ音声</string>
     <string name="mexerica_live_voice_off">このサーバーではライブ音声を利用できません。</string>
     <string name="mexerica_live_voice_needs_key">ライブで話すには、設定 &gt; 音声 で OpenAI または Google のキーを保存してください。</string>
+    <string name="mexerica_bot_live_off">このBotの通話はオフです。設定 &gt; 音声 でオンにしてください。</string>
 </resources>
