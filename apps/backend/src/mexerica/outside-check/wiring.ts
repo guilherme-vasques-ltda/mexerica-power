@@ -1,0 +1,72 @@
+// The check with the server's own stores, the person's saved voice keys and the network.
+import { config } from '@/config'
+import { decryptLinearSecret, encryptLinearSecret } from '@/lib/byos/secrets'
+import { logError, logEvent } from '@/lib/observability'
+import {
+  accountDeletionRequested,
+  deleteAllVoiceKeys,
+  mongoVoiceKeyStore,
+} from '@/mexerica/voice/key-store'
+
+import { createOutsideCheck } from './check'
+import { mongoCheckChoiceStore } from './store'
+import { markSuspectTurn } from './suspect-turn'
+
+import type { OutsideCheck } from './check'
+import type { OutsideCheckRouteDeps } from './routes'
+
+let shared: OutsideCheck | undefined
+
+export function outsideCheck(): OutsideCheck {
+  shared ??= createOutsideCheck({
+    settings: () => config.mexericaOutsideCheck,
+    choices: mongoCheckChoiceStore(),
+    keys: mongoVoiceKeyStore(),
+    open: decryptLinearSecret,
+    deletionPending: accountDeletionRequested,
+    send: (url, init) => fetch(url, init),
+    log: (entry) => logEvent('info', 'outside_check.done', { ...entry }),
+    now: () => new Date(),
+  })
+
+  return shared
+}
+
+export const outsideCheckRouteDeps = (): OutsideCheckRouteDeps => ({
+  settings: () => config.mexericaOutsideCheck,
+  choices: mongoCheckChoiceStore(),
+  keys: mongoVoiceKeyStore(),
+  sealer: { seal: encryptLinearSecret, open: decryptLinearSecret },
+  upstream: fetch,
+  deletionPending: accountDeletionRequested,
+  removeAll: deleteAllVoiceKeys,
+  now: () => new Date(),
+})
+
+/** Whose choice and keys count: the owner of the Bot's conversation, whoever is talking to it. */
+export type Reader = { sessionId: string; userId: string; conversationOwnerUserId?: string }
+export type ReadCheck = {
+  on: () => Promise<boolean>
+  /** True when it reads like an order; the turn then stops acting on its own. */
+  suspicious: (text: string) => Promise<boolean>
+}
+
+export function readCheck(
+  { sessionId, userId, conversationOwnerUserId }: Reader,
+  check: OutsideCheck = outsideCheck(),
+  mark: (sessionId: string) => Promise<void> = markSuspectTurn,
+): ReadCheck {
+  const ownerId = conversationOwnerUserId ?? userId
+
+  return {
+    on: () => check.on(ownerId),
+    async suspicious(text) {
+      if ((await check.check({ ownerId, text, place: 'read' })) !== 'order') return false
+      await mark(sessionId).catch((error: unknown) =>
+        logError('outside_check.mark_failed', error, { session_id: sessionId }),
+      )
+
+      return true
+    },
+  }
+}

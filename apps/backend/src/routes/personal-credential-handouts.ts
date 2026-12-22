@@ -29,6 +29,7 @@ import {
 import { createGmailReviewProposalRoutes } from '@/mexerica/gmail-review-proposal-routes'
 import { requireDirectGoogleOAuth } from '@/mexerica/google-direct-oauth'
 import { mailDispatchError, sanitizeMailResult } from '@/mexerica/mail-sanitize'
+import { serviceWarning } from '@/mexerica/outside-check/service-reply'
 import { ownerClaims } from '@/mexerica/personal-owner-access'
 import { personalCredentials } from '@/models'
 import { getAgentCredentialAccess } from '@/routes/agent-sessions/shared'
@@ -185,6 +186,7 @@ composioRoutes.post('/execute', zv('json', executeSchema), async (c) => {
   return c.json({
     ...result,
     error: typeof result.error === 'string' ? pluginsBrandText(result.error) : result.error,
+    ...(readOnly ? await serviceWarning(result.data, claims) : {}),
   })
 })
 

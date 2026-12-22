@@ -32,6 +32,7 @@ import { calendarToolModule } from '@/mexerica/google-calendar/tools'
 import { ottoToolModuleFor } from '@/mexerica/otto/tools'
 import { calendlyToolModule } from '@/mexerica/calendly/tools'
 import { driveToolModule } from '@/mexerica/drive/tools'
+import { checkOwnReads } from '@/mexerica/outside-check/own-tools'
 import { guardProjectReads } from '@/mexerica/plugins/turn-guard'
 import { leanToolModules } from '@/mexerica/lean-tools'
 import { linearToolModuleFor } from '@/mexerica/linear/tools'
@@ -296,7 +297,8 @@ export async function previewToolModules(ctx: PreviewToolContext): Promise<Previ
           )
             .filter((tools) => Object.keys(tools).length > 0)
             .map((tools) => toolModuleFromAiSdkTools(tools)),
-          ...(await withReactionTools(extras, ctx)),
+          // Mexerica: pages and searches are checked for orders, for a person who turned it on (MEP-1744).
+          ...checkOwnReads(await withReactionTools(extras, ctx), ctx),
           ...(ctx.bergaRole === 'specialist' ? specialistTools() : []),
           // Mexerica: Berga with full access also keeps its coordination tools (MEP-983).
           ...(ctx.bergaRole === 'leader' ? leaderTools() : []),

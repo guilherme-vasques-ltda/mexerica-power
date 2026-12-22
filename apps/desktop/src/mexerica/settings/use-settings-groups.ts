@@ -6,6 +6,8 @@ import { withConnectAiSettings } from '../connect-ai/settings-nav'
 import { useConnectedAppsOffered } from '../connected-apps/query'
 import { withDeviceAppsSettings } from '../device-apps/settings-nav'
 import { useStorageCapabilities } from '../files/use-bot-files'
+import { withOutsideCheckSettings } from '../outside-check/settings-nav'
+import { useOutsideCheckOffer } from '../outside-check/use-outside-check'
 import { useProjectManagementEnabled } from '../projects/queries'
 import { withReactionSettings } from '../reactions/settings-nav'
 import { useReactionCapabilities } from '../reactions/state'
@@ -23,9 +25,12 @@ export function useSettingsGroups(userId: string, teamId: string | undefined): S
   const offered = withManagementSettings(
     withDeviceAppsSettings(
       withConnectAiSettings(
-        withResearchSettings(
-          withReactionSettings(useVoiceSettingsNav(base, userId), useReactionCapabilities()),
-          Boolean(useResearchOffer(userId)),
+        withOutsideCheckSettings(
+          withResearchSettings(
+            withReactionSettings(useVoiceSettingsNav(base, userId), useReactionCapabilities()),
+            Boolean(useResearchOffer(userId)),
+          ),
+          Boolean(useOutsideCheckOffer(userId)),
         ),
       ),
     ),

@@ -8,6 +8,7 @@ import { withManagementSettings } from '../admin/settings-nav.ts'
 import { ACTION_APPROVAL_SECTION } from '../approval-default/mode.ts'
 import { withConnectAiSettings } from '../connect-ai/settings-nav.ts'
 import { withDeviceAppsSettings } from '../device-apps/settings-nav.ts'
+import { OUTSIDE_CHECK_SECTION, withOutsideCheckSettings } from '../outside-check/settings-nav.ts'
 import { BOT_REACTIONS_SECTION, withReactionSettings } from '../reactions/settings-nav.ts'
 import { withResearchSettings } from '../research/settings-nav.ts'
 import { withVoiceSettings } from '../voice/settings-nav.ts'
@@ -99,6 +100,15 @@ test('what moved: preferences into You, AI for Bots with voice, the computers to
   assert.equal(groupOf('account.vault'), 'Privacy and security')
   assert.equal(groupOf(APPROVALS_SECTION), 'Privacy and security')
   assert.equal(groupOf(HELP_SECTION), 'Help')
+})
+
+test('the hidden order check sits with privacy, and only when the server offers it', () => {
+  const offered = (on: boolean) =>
+    unifiedSettingsGroups(withOutsideCheckSettings(everything(), on), ALL_OFFERS)
+  const group = offered(true).find((g) => g.items.some((i) => i.key === OUTSIDE_CHECK_SECTION))
+
+  assert.equal(group?.title, 'Privacy and security')
+  assert.ok(!keysOf(offered(false)).includes(OUTSIDE_CHECK_SECTION))
 })
 
 test("BERGA's sections and Files show only when the server offers them", () => {

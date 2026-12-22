@@ -45,6 +45,16 @@ For a built-in provider, both the server and the connected Desktop must support 
 - The same sentences are also recognized in common disguises: encoded (base64, hexadecimal, rot13, web address or page codes), with look-alike letters or digits in place of letters, spelled out letter by letter, or written backwards. Very long texts are not checked in full.
 - It covers Mexerica's own web search (when the server administrator turns it on), web pages, web search and connected MCP services read by Claude Code, and connected MCP services read by Codex. It does not cover Codex's own web search, terminal commands or the other engines, and it does not appear in the iPhone, iPad and Android apps yet.
 
+### Optional: a check by AI, on your own keys (`Settings → Privacy and security → Hidden order check`, Desktop)
+- **Off until you turn it on.** While it is off, no text is sent to anyone for this, and the free check above works as always. The section shows only on servers that offer it.
+- **What it needs:** a **Google (Gemini)** key, made at aistudio.google.com/apikey, is required. An **OpenAI** key, made at platform.openai.com/api-keys, is optional and decides the cases in doubt; without it, Google decides alone. Paste each one on that same screen. They are the same keys as in **Settings → Voice**, so one already saved there shows as **Ready**. A ChatGPT plan does not include an OpenAI key.
+- **Where the text goes:** what your Bots read goes to Google and, only when Google is in doubt, to OpenAI. Passwords and keys Mexerica recognizes are removed first. A long text goes as its start and its end. Use a Google account with billing on: on the free plan, Google may use the text to improve its products.
+- **What it covers:** web search and pages, web research, connected MCP services, e-mail and other connected accounts the Bot reads, and what a webhook delivers.
+- **When it finds an order:** the reply shows the same warning, and the Bot stops acting on its own until that reply ends, even with Full Access. A webhook message is held for you, like the other held messages. It never allows something that would ask you, and "nothing found" does not mean the text is safe.
+- **Groups and webhooks:** the choice and the keys of the Bot's owner count, whoever is talking to it.
+- **Cost:** Google and OpenAI charge your accounts; the estimate is US$0.20 to US$0.60 a month for about 900 texts. Up to 2,000 texts per person per day by default (a server administrator can change it).
+- **If a key is refused, has no credit, or the AI does not answer in time,** the Bot does not wait: the free check continues alone, and the screen says which key needs attention. Removing the Google key turns the check off.
+
 ## Bots editing in the same folder
 
 - When two running Tasks under the same account share a project folder on the same computer, Mexerica can tell a Bot that another Bot edited a file it recently read or edited. The Bot gets a stronger notice if the lines overlap or the changed lines are unknown. With known, separate line ranges, the notice only says that the file is shared.
