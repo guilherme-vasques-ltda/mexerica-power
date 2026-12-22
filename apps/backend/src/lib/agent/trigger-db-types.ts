@@ -159,6 +159,8 @@ export type AgentTrigger = {
   failingSince?: Date
   autoPausedAt?: Date
   autoPauseReason?: string
+  /** Mexerica (MEP-1627): the latest fire whose turn ran to its end; `lastRunAt` also moves on a claim. */
+  lastGoodRun?: { startedAt: Date; endedAt: Date }
   createdAt: Date
   updatedAt: Date
 }

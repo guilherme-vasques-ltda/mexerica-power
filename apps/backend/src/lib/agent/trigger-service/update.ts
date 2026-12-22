@@ -52,6 +52,8 @@ export async function updateTrigger(
   triggerId: string,
   actor: TriggerActor,
   patch: UpdateTriggerPatch,
+  /** Mexerica (MEP-1627): the only revision this change was approved for. */
+  options: { expectedRevision?: number } = {},
 ): Promise<SerializedTrigger> {
   const _id = parseTriggerId(triggerId)
   const trigger = await findManagedTrigger(_id)
@@ -65,6 +67,11 @@ export async function updateTrigger(
 
   await assertTriggerAccess(trigger, actor, 'manage')
   assertAgentMayArm(actor, patch)
+  if (
+    options.expectedRevision !== undefined &&
+    options.expectedRevision !== (trigger.configRevision ?? 0)
+  )
+    throw new AppError(409, 'trigger_changed', 'Trigger configuration changed; reload it and retry')
   await assertTriggerTimeoutTarget(patch.timeoutSeconds, trigger.targetSessionId)
 
   const nextName =

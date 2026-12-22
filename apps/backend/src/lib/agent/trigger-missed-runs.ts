@@ -153,9 +153,14 @@ export async function recordTriggerRan(
   dueAt?: Date,
   startedAt = new Date(),
 ): Promise<void> {
+  const endedAt = new Date()
+
   await deps.triggers.updateOne(
     { _id: new ObjectId(triggerId) },
-    { $set: { lastRunAt: new Date() }, $unset: { failedRunCount: '' } },
+    {
+      $set: { lastRunAt: endedAt, lastGoodRun: { startedAt, endedAt } },
+      $unset: { failedRunCount: '' },
+    },
   )
   await writeRunSettled(deps.triggers, triggerId, startedAt, dueAt)
 }
