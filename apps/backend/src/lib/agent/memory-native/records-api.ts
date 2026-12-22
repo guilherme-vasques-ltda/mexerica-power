@@ -18,6 +18,7 @@ import {
 } from './records-api-items'
 import { agentMemories, LIVE_RECORD_FILTER, memoryRecordAccessFilter } from './store'
 import { availableTo, playbookScope } from './store/availability'
+import { dueMemories } from './store/checks'
 import { playbookRow, playbookRows, recordRow, recordRows } from './store/reads'
 import { memorySessionAccessFilter } from './store/shared'
 
@@ -163,6 +164,7 @@ export async function listMemoryItems(
     teamId?: string
     scope?: MemoryScope
     state?: 'live' | 'removed'
+    freshness?: 'stale' | 'soon'
   } = {},
 ): Promise<MemoryListPage> {
   const limit = Math.max(1, Math.min(100, opts.limit ?? DEFAULT_LIMIT))
@@ -225,6 +227,11 @@ export async function listMemoryItems(
 
   // Personal scope: single source, plain keyset cursor.
   const cursor = parseNativeMemoryCursor(opts.cursor)
+  const { teamId, freshness } = opts
+  const due =
+    freshness && !removed
+      ? { _id: { $in: teamId ? (await dueMemories({ userId, teamId }))[freshness] : [] } }
+      : {}
   const query = {
     scope: 'personal' as const,
     restrictedToSessionId: { $exists: false },
@@ -232,6 +239,7 @@ export async function listMemoryItems(
     teamId: opts.teamId ?? null,
     ...recordStateFilter,
     ...keysetFilter('createdAt', cursor.r),
+    ...due,
   }
   const records = await recordRows(query).sort({ createdAt: -1, _id: -1 }).limit(limit).toArray()
   const last = records[records.length - 1]

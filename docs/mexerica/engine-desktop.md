@@ -162,15 +162,9 @@ Official references: [PDF input](https://developers.openai.com/api/docs/guides/f
 [audio understanding](https://developers.openai.com/api/docs/guides/audio-understanding),
 and [data retention](https://developers.openai.com/api/docs/guides/your-data).
 
-**Recorded video (evaluation only):** The official
-[video understanding guide](https://developers.openai.com/api/docs/guides/tools-video-understanding)
-limits `video_read` to GPT-6.3 Astra. If this is pursued, prefer scoped local
-sampling with `execution: client` to avoid remote video storage; return only
-approved frames/audio and record the timestamps actually delivered for each
-call. Requested windows, missing results and frame gaps are not proof of
-coverage. Verify read budgets, costs, replay, deletion and format support
-with synthetic video before offering it. This does not implement video or
-live camera capture.
+**Selected video:** With the opt-in server and local protected storage, Desktop accepts one selected MP4, MOV or WebM up to 16 MB and 60 seconds. Decoding uses Chromium locally. With an eligible, verified Google connection, the first provider request can carry the original MP4 or WebM inline (14 MB original and 20 MB serialized request caps). Other authorized visual paths use up to 12 time-stamped stills without audio. Otherwise only text goes to the selected model. The single-use attachment approval applies to the exact turn; the original never enters the server transcript. The Desktop resolves its local encrypted copy by message ID, in the signed-in account, team and conversation. Exporting a copy needs local confirmation; attaching it again needs a new send approval. The integration does not use a hosted video tool or live camera capture.
+
+In an owned one-to-one Bot chat, Desktop retains the protected copy before posting the text. If the post fails, Desktop removes only the copy created by that attempt. The selected file and unsent draft remain available, and retrying requires new approval. This rollback does not change the direct provider routes.
 
 ## Package
 

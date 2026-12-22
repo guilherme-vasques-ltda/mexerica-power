@@ -3,6 +3,7 @@ import { ObjectId } from 'mongodb'
 
 import { allows, stale } from '@/mexerica/memory-control/settings'
 
+import { checks, manageMany } from './checks'
 import { missing } from './governance'
 import { asItem, proposalId, propose } from './proposals-review'
 import { defaultReviewDeps, personal, scanWithDeps } from './reviews-scan'
@@ -260,6 +261,8 @@ export function createReviewControls(overrides: Partial<ReviewDeps> = {}): Memor
   return {
     history: deps.history,
     manage: deps.manage,
+    manageMany,
+    checks,
     scan: (owner, expected) => scanWithDeps(owner, deps, expected),
     decide: (owner, _id, revision, action) => decideWithDeps(owner, _id, revision, action, deps),
     async reviews(owner) {

@@ -2,12 +2,15 @@
 // work on, each on one branch, the team's instructions for it, and who may see it.
 import { z } from 'zod'
 
+import { sharedFolder } from '../bot-storage/names'
+
 export const PROJECT_LIMITS = {
   name: 80,
   repos: 20,
   instructions: 8_000,
   members: 100,
   folder: 48,
+  driveFolder: 1_024,
 } as const
 
 export type ProjectVisibility = 'team' | 'private' | 'members'
@@ -51,6 +54,8 @@ export type ProjectDoc = {
   name: string
   category?: ProjectCategory
   folder: string
+  /** A path in the team's Drive (MEP-1608): a shortcut only, so it never grants access to it. */
+  driveFolder?: string
   repos: ProjectRepo[]
   instructions: string
   visibility: ProjectVisibility
@@ -102,11 +107,24 @@ const name = z.string().trim().min(1).max(PROJECT_LIMITS.name)
 const visibility = z.enum(['team', 'private', 'members'])
 const memberIds = z.array(z.string().regex(ID)).max(PROJECT_LIMITS.members)
 const instructions = z.string().max(PROJECT_LIMITS.instructions)
+const driveFolder = z
+  .string()
+  .min(1)
+  .max(PROJECT_LIMITS.driveFolder)
+  .transform((value, ctx) => {
+    const path = sharedFolder(value)
+
+    if (path) return path
+    ctx.addIssue({ code: 'custom', message: 'Invalid Drive folder' })
+
+    return z.NEVER
+  })
 
 export const createProjectSchema = z
   .object({
     name,
     category: category.optional(),
+    driveFolder: driveFolder.optional(),
     repos: repos.default([]),
     instructions: instructions.default(''),
     visibility: visibility.default('team'),
@@ -119,6 +137,7 @@ export const updateProjectSchema = z
     expectedRevision: z.number().int().positive(),
     name: name.optional(),
     category: category.nullable().optional(),
+    driveFolder: driveFolder.nullable().optional(),
     repos: repos.optional(),
     instructions: instructions.optional(),
     visibility: visibility.optional(),

@@ -2,7 +2,7 @@
 import { createHash } from 'node:crypto'
 
 export const MEMORY_LOOKUP_DISCIPLINE =
-  'Skip greetings, acknowledgements and generic questions. Search only for a relevant entity, decision or preference. After a miss, stop unless you have one concrete synonym to try. Check method_search when available before paid external research; respect spending permissions and strip private data from external queries. '
+  'Skip greetings, acknowledgements and generic questions. Search only for a relevant entity, decision or preference. After a miss, stop unless you have one concrete synonym to try. Check method_search when available before paid external research; respect spending permissions and strip private data from external queries. When the person settles a repeatable way of working with you, offer to keep it with method_propose when available. '
 
 export function buildOwnerIdentityLine(userId: string, teamId?: string | null) {
   // Use only server identity, never user-supplied display names or free text in tool descriptions.

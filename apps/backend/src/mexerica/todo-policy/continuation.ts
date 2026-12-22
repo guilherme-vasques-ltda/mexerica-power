@@ -3,6 +3,7 @@ import { ObjectId } from 'mongodb'
 import { AUTOPILOT_AUTO_SENDER_ID, SCHEDULED_WORK_SENDER } from '@/lib/agent/message-system-sender'
 import { logEvent } from '@/lib/observability'
 import { reminders } from '@/lib/agent/reminders'
+import { isReportedPlanPart } from '@/lib/agent/reported-plan'
 import { todoNeedsLogin } from '@/lib/agent/todos'
 
 import { automaticFollowupStop, MAX_CONSECUTIVE_EMPTY_FOLLOWUPS } from './policy'
@@ -15,7 +16,8 @@ type Scope = Pick<AgentConversation, 'teamId' | 'userId' | 'sessionId'>
 type Message = Pick<AgentMessage, 'role' | 'parts' | 'metadata' | 'turnOrigin'>
 type IsFollowup = (input: Input) => boolean
 
-function alarmId(input: Input) {
+/** The reminder a message was delivered for, when it is scheduled work. */
+export function alarmId(input: Input) {
   const sender = input.metadata?.sender
 
   if (sender?.type !== 'system' || !sender.id.startsWith(SCHEDULED_WORK_SENDER)) return
@@ -55,7 +57,7 @@ export async function followupInputs(scope: Scope, inputs: Input[]): Promise<IsF
 
 function hasToolCall(parts: unknown[]) {
   return parts.some((part) => {
-    if (!part || typeof part !== 'object') return false
+    if (!part || typeof part !== 'object' || isReportedPlanPart(part)) return false
     const { type, toolCallId } = part as { type?: string; toolCallId?: string }
 
     return (

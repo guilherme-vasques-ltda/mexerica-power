@@ -9,6 +9,7 @@ import { ACTION_APPROVAL_SECTION } from '../approval-default/mode.ts'
 import { withConnectAiSettings } from '../connect-ai/settings-nav.ts'
 import { withDeviceAppsSettings } from '../device-apps/settings-nav.ts'
 import { BOT_REACTIONS_SECTION, withReactionSettings } from '../reactions/settings-nav.ts'
+import { withResearchSettings } from '../research/settings-nav.ts'
 import { withVoiceSettings } from '../voice/settings-nav.ts'
 
 import {
@@ -16,6 +17,7 @@ import {
   APPEARANCE_SECTION,
   APPROVALS_SECTION,
   BOTS_SECTION,
+  CONNECTED_APPS_SECTION,
   CONNECTORS_SECTION,
   ENGINES_SECTION,
   FILES_SECTION,
@@ -37,7 +39,7 @@ function everything(): SettingsNavGroup[] {
   return withManagementSettings(
     withDeviceAppsSettings(
       withConnectAiSettings(
-        withReactionSettings(withVoiceSettings(base, null, true), {
+        withReactionSettings(withResearchSettings(withVoiceSettings(base, null, true), true), {
           botReactionsSetting: true,
         } as ReactionCapabilities),
       ),
@@ -89,6 +91,7 @@ test('what moved: preferences into You, AI for Bots with voice, the computers to
   assert.equal(groupOf(APPEARANCE_SECTION), 'You')
   assert.equal(groupOf('device.connectAi'), 'AI and voice')
   assert.equal(groupOf('account.voice'), 'AI and voice')
+  assert.equal(groupOf('account.research'), 'AI and voice')
   assert.equal(groupOf('device.localExec'), 'Computers')
   assert.equal(groupOf('workspace.computers'), 'Computers')
   assert.equal(groupOf(CONNECTORS_SECTION), undefined, 'Connectors open from the sidebar only')
@@ -105,6 +108,16 @@ test("BERGA's sections and Files show only when the server offers them", () => {
     assert.ok(!none.includes(key), `${key} hidden`)
   for (const key of [BOTS_SECTION, 'device.connectAi', HELP_SECTION])
     assert.ok(none.includes(key), `${key} always there`)
+})
+
+test('connected apps sit with privacy, and only when the server offers them', () => {
+  const groups = unifiedSettingsGroups(everything(), { ...ALL_OFFERS, connectedApps: true })
+  const group = groups.find((g) => g.items.some((i) => i.key === CONNECTED_APPS_SECTION))
+
+  assert.equal(group?.title, 'Privacy and security')
+  assert.ok(
+    !keysOf(unifiedSettingsGroups(everything(), ALL_OFFERS)).includes(CONNECTED_APPS_SECTION),
+  )
 })
 
 test('the search finds a section by an option inside it and by its old place', () => {

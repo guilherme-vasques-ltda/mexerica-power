@@ -96,6 +96,7 @@ export function applyStageOutcome(
         push(run, { at: now, from, to: status, ...entry }),
         now,
         from,
+        run.round,
       ),
     )
   }

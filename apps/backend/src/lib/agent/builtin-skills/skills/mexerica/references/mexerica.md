@@ -37,6 +37,7 @@ On Desktop, **Settings → Memories and instructions → Team → Team instructi
 ## Personal instructions
 On Desktop, go to **Settings → Memories and instructions → Personal → Personal instructions** to write standing guidance that applies only to **your** Bots and tasks in the current team. Other team members do not see it.
 - **Limits:** up to 20 snippets per scope, 120 chars title, 8,000 chars per snippet, 24,000 chars total per scope. Each snippet can be toggled on or off individually.
+- **Keys and tokens are refused:** team instructions, personal instructions and a Bot's standing instructions are not saved when they contain an API key or token. Keep it in the **Vault** or connect the service instead. If `~/.claude/CLAUDE.md` contains one, **Sync my setup** stops with the same message until it is removed.
 
 ## Sync my setup
 In **Settings → Sync my setup**, mirror local skill folders (e.g. `~/.claude/skills`, quick add for `~/.codex/skills`, or any custom folder) and `~/.claude/CLAUDE.md` read-only into your personal Skills and Personal instructions for this team.

@@ -6,6 +6,7 @@ import { Window } from 'happy-dom'
 import { act } from 'react'
 
 import type { ProjectOperation, ServerProject } from './contract'
+import type { DriveOperation } from '../drive/contract'
 
 const dom = new Window()
 const browser: Record<string, unknown> = {
@@ -40,6 +41,9 @@ let startResult: { fullName: string | null; error?: { kind: string } } = {
   fullName: 'acme/loja-nova',
 }
 const opened: string[] = []
+const driveCalls: DriveOperation[] = []
+let driveStatus = 200
+let driveFolders: Record<string, string[]> = {}
 /** What the page asked of the server, past the reads every screen makes. */
 const sent = () => calls.filter((op) => op.kind !== 'capabilities' && op.kind !== 'list')
 const messages: string[] = []
@@ -72,6 +76,18 @@ Object.assign(dom, {
         return { ok: false, status: 409, message: 'The project changed elsewhere' }
 
       return { ok: true, value: { ...saved, revision: saved.revision + 1 } }
+    },
+    mexericaDrive: async (_teamId: string, op: DriveOperation) => {
+      driveCalls.push(op)
+      if (driveStatus !== 200) return { ok: false, status: driveStatus, message: 'unavailable' }
+      if (op.kind === 'browser') return { ok: true, value: { available: true } }
+      if (op.kind === 'browserDocuments') return { ok: true, value: [] }
+      if (op.kind === 'browserFiles')
+        return {
+          ok: true,
+          value: { canWrite: false, files: [], folders: driveFolders[op.folder] ?? [] },
+        }
+      throw new Error(`Unexpected ${op.kind}`)
     },
     atlasListGithubInstallations: async () => [
       { installationId: 1, accountLogin: 'acme', accountType: 'Organization' },
@@ -124,6 +140,9 @@ afterEach(async () => {
   listed = [saved]
   capabilities = { projects: 1 }
   startResult = { fullName: 'acme/loja-nova' }
+  driveCalls.length = 0
+  driveStatus = 200
+  driveFolders = {}
   opened.length = 0
   calls.length = 0
   messages.length = 0
@@ -228,6 +247,77 @@ test('a read-only project shows the category but does not allow changing it', as
   assert.match(categoryControl()?.textContent ?? '', /Development/)
   assert.equal(categoryControl()?.hasAttribute('disabled'), true)
   assert.deepEqual(sent(), [])
+})
+
+const driveField = () => body.querySelector('[role="group"][aria-label="Drive folder"]')
+
+test('the Drive folder is picked from the team folders and saved with the project', async () => {
+  capabilities.projectDriveFolder = 1
+  driveFolders = { '': ['Clientes'], Clientes: ['Aurora'] }
+  await render(saved)
+  await click('Choose folder')
+  await settle()
+  assert.equal(button('Use this folder').disabled, true)
+  await click('Clientes')
+  await settle()
+  await click('Aurora')
+  await settle()
+  assert.match(body.textContent, /No folders here/)
+  await click('Use this folder')
+  assert.match(driveField()?.textContent ?? '', /Clientes\/Aurora/)
+  await click('Save')
+  const operation = sent()[0]
+
+  assert.equal(operation?.kind, 'update')
+  assert.equal(operation.project.driveFolder, 'Clientes/Aurora')
+  assert.ok(
+    driveCalls.every(
+      (op) =>
+        op.kind === 'browser' ||
+        op.kind === 'browserDocuments' ||
+        (op.kind === 'browserFiles' && op.target.scope === 'team'),
+    ),
+  )
+})
+
+test('a reader opens the Drive folder but cannot change it', async () => {
+  capabilities.projectDriveFolder = 1
+  driveFolders = { Clientes: ['Aurora'] }
+  await render({ ...saved, driveFolder: 'Clientes', canEdit: false })
+  assert.deepEqual(
+    [...(driveField()?.querySelectorAll('button') ?? [])].map((item) => item.textContent),
+    ['Open folder'],
+  )
+  assert.doesNotMatch(body.textContent, /renamed in Drive/)
+  await click('Open folder')
+  assert.deepEqual(opened, ['/teams/team-a/drive/browse%3Afolder%3AClientes'])
+})
+
+test('a renamed or emptied Drive folder says so and can be removed', async () => {
+  capabilities.projectDriveFolder = 1
+  await render({ ...saved, driveFolder: 'Antiga' })
+  await settle()
+  assert.match(driveField()?.textContent ?? '', /empty or was renamed in Drive/)
+  await click('Remove')
+  assert.ok(button('Choose folder'))
+  await click('Save')
+  const operation = sent()[0]
+
+  assert.equal(operation?.kind, 'update')
+  assert.equal(operation.project.driveFolder, null)
+})
+
+test('the Drive folder stays hidden on an older server or without Drive access', async () => {
+  await render({ ...saved, driveFolder: 'Clientes' })
+  assert.equal(driveField(), null)
+  assert.deepEqual(driveCalls, [])
+  await act(async () => root.unmount())
+  queryClient.clear()
+  capabilities.projectDriveFolder = 1
+  driveStatus = 403
+  await render({ ...saved, driveFolder: 'Clientes' })
+  assert.equal(driveField(), null)
+  assert.ok(driveCalls.every((op) => op.kind === 'browser'))
 })
 
 test('a branch is changed over the revision it was read at', async () => {

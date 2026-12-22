@@ -42,6 +42,14 @@ class ToolLabelsTest {
     }
 
     @Test
+    fun theMethodProposalIsShownByItsLabel() {
+        assertEquals(
+            listOf(ai.nuphos.android.R.string.mx_tool_method_propose),
+            ToolLabels.resources("mcp__nuphos-tools__method_propose")?.map { it.first },
+        )
+    }
+
+    @Test
     fun anUnknownToolIsShownWithoutTheProductWord() {
         assertEquals("Do thing", ToolLabels.plain("nuphos_do_thing"))
     }

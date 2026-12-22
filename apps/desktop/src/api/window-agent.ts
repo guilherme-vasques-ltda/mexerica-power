@@ -14,11 +14,6 @@ import type {
 import type { AgentDecisionApi, AgentStartArgs } from './agent-chat-types.ts'
 import type { ComputerWaitRecovery, ComputerWaitRef } from '../mexerica/computer-wait/contract.ts'
 import type {
-  ConversationMoveCheck,
-  ConversationMoveFilesStatusView,
-  ConversationMoveFilesSummary,
-} from './agent-types.ts'
-import type {
   AgentTrigger,
   DeleteAgentTriggerResult,
   UpdateAgentTriggerInput,
@@ -32,6 +27,9 @@ import type {
   AgentCredentialSelection,
   AgentPersistedMessage,
   AgentSlackThread,
+  ConversationMoveCheck,
+  ConversationMoveFilesStatusView,
+  ConversationMoveFilesSummary,
 } from './agent-types.ts'
 import type { LocalSessionImportResult, LocalSessionSource } from './app-types.ts'
 import type { Plan, PlansPage } from './plan-types.ts'
@@ -95,6 +93,8 @@ export type WindowAgentApi = AgentDecisionApi & {
     body: string
     sessionId: string
     teamId?: string
+    target?: unknown
+    owner?: string
   }): Promise<void>
   agentAbort(streamId: string): Promise<{
     status: 'local' | 'forwarded' | 'not_found' | 'unauthenticated' | 'failed'
@@ -249,6 +249,7 @@ export type WindowAgentApi = AgentDecisionApi & {
     teamId?: string,
     scope?: AgentMemoryScope,
     state?: 'live' | 'removed',
+    freshness?: 'stale' | 'soon',
   ): Promise<AgentMemoryPage>
   agentGetMemory(
     memoryId: string,

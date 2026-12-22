@@ -621,6 +621,7 @@ describe('records delegation', () => {
         expired: false,
         stale: true,
         staleAfterDays: 90,
+        freshnessRatio: 0,
       },
     })
   })

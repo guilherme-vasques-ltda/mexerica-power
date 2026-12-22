@@ -3,8 +3,9 @@ import { useState } from 'react'
 
 import { AppAlertDialog } from '../../../components/ui/alert-dialog'
 import { Button } from '../../../components/ui/button'
-import { t } from '../../../i18n'
+import { locale, t } from '../../../i18n'
 import { queryClient } from '../../../lib/query/client'
+import { formatTokens } from '../../loops/contract'
 
 import { cancelWorkflowRun, decideWorkflowRun, pauseWorkflowRun, resumeWorkflowRun } from './client'
 import { notifyWorkflowError } from './errors'
@@ -80,6 +81,11 @@ export function RunCard({
       <div className="flex flex-wrap items-center gap-2">
         <RunStatusChip status={run.status} />
         {when && <span className="text-[12px] text-tertiary">{when}</span>}
+        {run.cancelledStage === 'finished' && run.tokens > 0 && (
+          <span className="text-[12px] text-tertiary">
+            {t('{tokens} tokens', { tokens: formatTokens(run.tokens, locale) })}
+          </span>
+        )}
         {open && (
           <div className="ml-auto flex items-center gap-1">
             {run.status === 'paused' ? (
@@ -126,7 +132,9 @@ export function RunCard({
         open={confirmCancel}
         destructive
         title={t('Cancel this run?')}
-        description={t('The run stops now and will not continue.')}
+        description={t(
+          'The next steps will not start, but a Bot already working may still finish its step.',
+        )}
         confirmLabel={t('Cancel run')}
         cancelLabel={t('Keep running')}
         onConfirm={async () => {

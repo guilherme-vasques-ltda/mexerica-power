@@ -6,11 +6,13 @@ import { Hono } from 'hono'
 import { deviceAccessDeps } from '@/lib/agent/devices/box-access'
 import { deleteBox, deleteTeamBoxes } from '@/lib/agent/devices/box-delete'
 import {
+  deleteAgentDevice,
   insertBoxAgentDevice,
   getAgentDevice,
   listTeamBoxes,
   upsertAgentDevice,
 } from '@/lib/agent/devices/store'
+import { byCodeUnit } from '@/lib/agent/sort-order'
 import { closeDb, connectDb, db, withTransaction } from '@/lib/db'
 import { errorHandler } from '@/lib/errors'
 import { deleteTeam } from '@/lib/identity/team-removal'
@@ -101,6 +103,9 @@ async function setup() {
     caller,
   }
 }
+
+const listed = async (userId: string) =>
+  (await devices().find({ userId }).toArray()).map((device) => device._id).toSorted(byCodeUnit)
 
 describe.skipIf(!process.env.TEST_MONGODB_URI)('personal Vault readers', () => {
   beforeAll(async () => {
@@ -265,7 +270,8 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('personal Vault readers', () => {
       await deleteTeamBoxes(teamId, list)
       expect(new Set(calls)).toEqual(new Set([computer.deviceId, second.deviceId]))
       expect(await machine(teamId, user).catch(() => null)).toBeNull()
-      expect(await legacy.findOne({ _id: entry })).toMatchObject({ keys: keys(remote, phone) })
+      // The deleted Box's copy goes with its key; the personal one stays.
+      expect(await legacy.findOne({ _id: entry })).toMatchObject({ keys: keys(phone) })
     },
   )
 
@@ -303,6 +309,91 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('personal Vault readers', () => {
       code: 'vault_devices_changed',
     })
     expect(await getAgentDevice(user, computer.deviceId)).toBeNull()
-    expect(await items().findOne({ userId: user })).toMatchObject({ keys: keys(phone, remote) })
+    expect(await items().findOne({ userId: user })).toMatchObject({ keys: keys(phone) })
+  })
+
+  test('a deleted Box takes its own key out of the Vault, and nothing else', async () => {
+    const { user, teamId, computer, phone, remote } = await setup()
+    const second = await machine(teamId, user)
+    const waiting = await addVaultDevice(user, 'Other Box', key, second)
+    const entry = randomUUID()
+
+    await putVaultItem(user, 'example', 'value', keys(phone, remote), null)
+    await entries().insertOne({ _id: entry, userId: user, keys: keys(phone, remote) } as never)
+    expect(await deleteBox(user, computer.deviceId)).toBeTrue()
+
+    expect(await listed(user)).toEqual([phone, waiting.id].toSorted(byCodeUnit))
+    expect(await items().findOne({ userId: user })).toMatchObject({ keys: keys(phone) })
+    expect(await entries().findOne({ _id: entry })).toMatchObject({
+      keys: keys(phone),
+      rekey: true,
+    })
+
+    await deleteBox(user, second.deviceId)
+    expect(await listed(user)).toEqual([phone])
+  })
+
+  test('only the owner or an administrator takes a Box and its key away', async () => {
+    const { admin, user, teamId, computer, phone, remote } = await setup()
+    let caller = ids().hex
+    const endpoint = new Hono<{ Variables: TeamAuthVariables }>()
+
+    endpoint.onError(errorHandler)
+    endpoint.use('*', async (c, next) => {
+      c.set('userId', caller)
+      await next()
+    })
+    endpoint.route(
+      '/agent',
+      createAgentDeviceBoxRoutes({
+        access: deviceAccessDeps,
+        box: { delete: deleteBox },
+      } as AgentDeviceRouteDependencies),
+    )
+    const send = () =>
+      endpoint.request(`/agent/devices/${computer.deviceId}/box?teamId=${teamId}`, {
+        method: 'DELETE',
+      })
+
+    expect((await send()).ok).toBeFalse()
+    expect(await listed(user)).toEqual([phone, remote].toSorted(byCodeUnit))
+    caller = admin
+    expect((await send()).status).toBe(200)
+    expect(await listed(user)).toEqual([phone])
+  })
+
+  test("Desktop's own key stays, whatever computer it is linked to", async () => {
+    const { user, computer, phone, remote } = await setup()
+
+    await devices().deleteOne({ _id: remote })
+    await devices().updateOne({ _id: phone }, { $set: { computer, desktop: true } })
+    await deleteBox(user, computer.deviceId)
+    expect(await listed(user)).toEqual([phone])
+  })
+
+  test('a Box found gone keeps its key when nothing else opens an item', async () => {
+    const { user, computer, phone, remote } = await setup()
+
+    await putVaultItem(user, 'example', 'value', keys(phone, remote), null)
+    await items().updateOne({ userId: user }, { $set: { keys: keys(remote) } })
+    expect(await deleteAgentDevice(user, computer.deviceId)).toBeTrue()
+    expect(await listed(user)).toEqual([phone, remote].toSorted(byCodeUnit))
+    expect(await items().findOne({ userId: user })).toMatchObject({ keys: keys(remote) })
+  })
+
+  test("erasing a team takes its Boxes' keys out of their owners' vaults", async () => {
+    const { oid, user, teamId, phone } = await setup()
+    const target = { kind: 'team' as const, id: teamId, oid, jobId: 'test', now: new Date() }
+    const domain = boxesDomain()
+
+    await db()
+      .collection('teams')
+      .updateOne({ _id: oid }, { $set: { deletedAt: new Date(0) } })
+    const manifest = await domain.discover(target)
+
+    await withTransaction(async (session) => {
+      await domain.block!(target, manifest, session)
+    })
+    expect(await listed(user)).toEqual([phone])
   })
 })

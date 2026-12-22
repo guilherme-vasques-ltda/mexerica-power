@@ -43,6 +43,8 @@ object IosColor {
     val success: Color @Composable @ReadOnlyComposable get() = if (dark) SuccessDark else SuccessLight
     /** `Theme.attention`: waiting, and leaving. */
     val attention: Color @Composable @ReadOnlyComposable get() = if (dark) AttentionDark else AttentionLight
+    /** `Theme.swipeAction`: behind a row's swipe button, whose icon and word are white. */
+    val swipeAction: Color @Composable @ReadOnlyComposable get() = if (dark) SwipeActionDark else SwipeActionLight
     /** `Theme.link` (`brandText`): rows that add, and the Bot's add mark. */
     val link: Color @Composable @ReadOnlyComposable get() = if (dark) BrandTextDark else BrandTextLight
     /** Shared danger/destructive red (`status.danger` in `packages/design-tokens`). */

@@ -196,6 +196,13 @@ describe('core.md', () => {
     expect(CORE).not.toMatch(ORIGIN_NAME)
   })
 
+  // It opens every conversation and is what providers cache: growing it is a choice, made here.
+  test('the whole fixed block stays within its size budget', async () => {
+    const { prompt } = await agentBasePrompt('en-US')
+
+    expect(prompt.length).toBeLessThanOrEqual(25_500)
+  })
+
   test('requires matching the requested format and reopening deliverables in # Truth', () => {
     const start = CORE.indexOf('# Truth')
     const next = CORE.indexOf('\n# ', start)

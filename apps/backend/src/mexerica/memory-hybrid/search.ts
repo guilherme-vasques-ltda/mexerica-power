@@ -1,9 +1,11 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { fingerprint, pack, unpack } from './cache'
+import { noteSemanticFallback } from './health'
 import { beginQuery, encode } from './query'
 import { cosine, fuse } from './rank'
 
 import type { HybridVector } from './rank'
+import type { MemoryMatch } from '@/lib/agent/memory-slots/types-events'
 import type { AnyBulkWriteOperation, Collection, Document, Filter, ObjectId } from 'mongodb'
 
 type Row = {
@@ -17,6 +19,7 @@ type Row = {
   profileSlot?: number
 }
 type Result<T> = T & { score?: number }
+type Matched<T> = Result<T> & { matchedBy: MemoryMatch }
 
 type Plan<T extends Row> = {
   collection: Collection<T>
@@ -170,22 +173,29 @@ function blocked(scope: Document): boolean {
   )
 }
 
+const textOnly = <T>(rows: Result<T>[]): Matched<T>[] =>
+  rows.map((row) => ({ ...row, matchedBy: 'text' }))
+
 /** Compute the semantic branch only from the same authorized pool as the text
  * branch. Re-read under a fresh grant after model latency, including on failure. */
-export async function searchHybrid<T extends Row>(plan: Plan<T>): Promise<Result<T>[]> {
+export async function searchHybrid<T extends Row>(plan: Plan<T>): Promise<Matched<T>[]> {
   const scope = await plan.scope()
 
   if (blocked(scope)) return []
   const timeout = plan.automatic ? 160 : 450
   const query = beginQuery(plan.query, plan.viewer, timeout)
 
-  if (!query) return plan.lexical(scope)
+  if (!query) return textOnly(await plan.lexical(scope))
   const [lexical, hits] = await Promise.all([
     plan.lexical(scope, true),
-    semantic(plan, scope, query, Date.now() + timeout).catch(() => null),
+    semantic(plan, scope, query, Date.now() + timeout).catch(() => {
+      noteSemanticFallback()
+
+      return null
+    }),
   ])
 
-  if (!hits) return plan.lexical(await plan.scope(true))
+  if (!hits) return textOnly(await plan.lexical(await plan.scope(true)))
   if (!hits.length && !lexical.length) return []
   const byId = new Map(lexical.map((r) => [id(r), r]))
   const matches = new Map(hits.map((hit) => [id(hit.row), hit]))
@@ -200,15 +210,19 @@ export async function searchHybrid<T extends Row>(plan: Plan<T>): Promise<Result
     .toArray()
   const latest = new Map(docs.map((row) => [id(row), row]))
 
-  return order.flatMap((key) => {
+  return order.flatMap((key): Matched<T>[] => {
     const row = latest.get(key)
 
     if (!row) return []
     const original = byId.get(key)
     const hit = matches.get(key)
+    const sameMeaning = hit?.hash === fingerprint(plan.text(row).trim().slice(0, 450))
 
-    if (!original && hit?.hash !== fingerprint(plan.text(row).trim().slice(0, 450))) return []
+    if (!original && !sameMeaning) return []
+    let matchedBy: MemoryMatch = 'text'
 
-    return [{ ...row, score: original?.score ?? hit?.score }]
+    if (sameMeaning) matchedBy = original ? 'both' : 'meaning'
+
+    return [{ ...row, score: original?.score ?? hit?.score, matchedBy }]
   })
 }

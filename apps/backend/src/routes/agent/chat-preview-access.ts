@@ -1,8 +1,10 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { requeueTurnQueue } from '@/lib/agent/session-released'
 import { previewSessionAccess } from '@/lib/claude-code-preview/credentials-mcp'
+import { AppError } from '@/lib/errors'
 import { beginMexericaAiTurn, withMexericaAiTurn } from '@/mexerica/ai-gateway-turn'
 import { bindHumanTurn } from '@/mexerica/device-apps/human-turn'
+import { hasDisposableAccount } from '@/mexerica/disposable-account'
 import { catalogCoreBytes } from '@/mexerica/mcp-discovery/core-budget'
 import { ownerCatalogTurn } from '@/mexerica/mcp-discovery/owner-turn'
 
@@ -68,11 +70,15 @@ export async function previewTurnAccess(
 /** Mints this turn's runtime env again, so a long turn can be handed fresh credentials. */
 export function renewPreviewTurnEnv(args: PreviewChatTurnArgs, prepared: PreparedPreviewTurn) {
   const { sessionId, teamId, userId } = args
+  const actorUserId = args.actorUserId ?? userId
 
-  return async () =>
-    (
+  return async () => {
+    if (await hasDisposableAccount(actorUserId))
+      throw new AppError(403, 'forbidden', 'This account is given no new token')
+
+    return (
       await withMexericaAiTurn(
-        await previewSessionAccess(sessionId, teamId, args.actorUserId ?? userId, userId, {
+        await previewSessionAccess(sessionId, teamId, actorUserId, userId, {
           ...args.endpoint,
           ...prepared.accessOptions,
           includeCustomMcp: false,
@@ -81,6 +87,7 @@ export function renewPreviewTurnEnv(args: PreviewChatTurnArgs, prepared: Prepare
         mexericaAiTurn(args, prepared),
       )
     ).runtimeEnv
+  }
 }
 
 /**

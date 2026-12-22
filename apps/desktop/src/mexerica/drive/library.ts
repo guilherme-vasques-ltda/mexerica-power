@@ -13,10 +13,11 @@ export type Location = {
   category: 'active' | 'templates' | 'archived'
 }
 
-export function start(page: DrivePage): Location {
+/** Where a page starts; a folder, when given, is one of the team's. */
+export function start(page: DrivePage, folder = ''): Location {
   return {
-    target: page === 'team.drive' ? { scope: 'personal' } : null,
-    folder: '',
+    target: page === 'team.drive' ? { scope: folder ? 'team' : 'personal' } : null,
+    folder,
     search: '',
     category: 'active',
   }

@@ -72,6 +72,8 @@ export type GateEvaluationResult = {
   statusCode?: number
   outputBytes?: number
   truncated?: boolean
+  /** One-time checks only: the start of a text answer. Never logged. */
+  excerpt?: string
   /** Reads gates only: a fixed sentence we built from counts and statuses, added to a waking message. */
   wakeNote?: string
   /** Reads gates only: the consent the pass was made under; the waking delivery carries it. */
@@ -82,7 +84,7 @@ export type GateActor = string | { userId: string; sessionId?: string; agentCall
 
 export type GateEvaluationContext = {
   ownerUserId: string
-  source: 'trigger' | 'loop' | 'workflow'
+  source: 'trigger' | 'loop' | 'workflow' | 'check'
   sourceId: string
   /** Optional overrides for tests. */
   execGatesEnabled?: boolean
@@ -92,6 +94,8 @@ export type GateEvaluationContext = {
   childEnv?: Record<string, string>
   lookup?: HostLookup
   request?: typeof pinnedRequest
+  /** One-time checks (MEP-1554): keep up to this many characters of a text answer. */
+  excerptChars?: number
   /** Reads gates (MEP-1574): the team of the Trigger or Loop, and the seams tests replace. */
   teamId?: string
   readsGatesEnabled?: boolean

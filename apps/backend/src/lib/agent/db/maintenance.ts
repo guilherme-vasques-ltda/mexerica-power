@@ -2,6 +2,7 @@
 import { pruneAvatars } from '@/lib/identity/avatar-upload'
 import { NOT_BERGA, refuseBerga } from '@/mexerica/berga/marker'
 import { ENGINE } from '@/mexerica/engine/report'
+import { assertNoSecretInInstructions } from '@/mexerica/instruction-secrets'
 
 import { isBotChat } from './archive'
 import { pushTimelineEvent } from './participants'
@@ -134,6 +135,7 @@ export async function updateBotSelf(
   via: 'update_self' | 'bot_import' = 'update_self',
 ): Promise<boolean> {
   if (update.botOnboarding && !update.instructions?.trim()) return false
+  await assertNoSecretInInstructions(update.instructions)
   const bot = await agentConversations().findOneAndUpdate(
     withTeamScope(
       {

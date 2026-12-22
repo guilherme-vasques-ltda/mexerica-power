@@ -3,9 +3,12 @@ import { createContext } from 'react'
 
 import { t } from '../../../i18n/index.ts'
 
+import type { MemoryMatch } from './memoryProvenanceLabels.ts'
 import type { AgentMemoryIngestEventItem } from '../../../api'
 import type { TurnPart } from '../../../mexerica/chat/checkpoints/turnPart.ts'
 import type { CloudSetupHandoffPart } from '../../../mexerica/cloud-setup-handoff.ts'
+import type { OutsideSignal } from '../../../mexerica/outside-signals/signals.ts'
+import type { ToolRisk } from '../../../mexerica/outside-signals/tool-risk.ts'
 import type { StickerPart } from '../../../mexerica/reactions/sticker.ts'
 import type { AgentMessageMetadata } from '../../../api/agent-types'
 
@@ -137,6 +140,9 @@ export type ToolPart = {
     | 'output-error'
   startedAt?: number
   completedAt?: number
+  /** The call that spawned a helper's step; set when a helper, not the Bot, made this call. */
+  parentToolUseId?: string
+  subagent?: true
   input?: unknown
   output?: unknown
   /** Transient stdout/stderr received while a command is still running. The
@@ -151,12 +157,16 @@ export type ToolPart = {
     signature?: string
     approved?: boolean
     hasNativeCuaSummary?: boolean
+    /** Mexerica: why the external tool deserves attention. */
+    risk?: ToolRisk
     reason?: string
     /** OpenAB permission relays are one-shot provider decisions, not Nuphos rules. */
     source?: 'openab'
   }
   // Auto Mode: which policy authorized (or required auth for) this call.
   authorization?: ToolAuthorization
+  /** Mexerica: why the outside text this call read may carry an order for the Bot. */
+  outsideSignals?: OutsideSignal[]
 }
 export function describeAutoAuthorization(
   trigger: NonNullable<ToolAuthorization['triggeredBy']>,
@@ -205,6 +215,8 @@ export type MemoryProvenancePart = {
   // what was remembered immediately. Absent on frames persisted before this
   // existed — the view still falls back to fetching each memory.
   labels?: Record<string, string>
+  // How the search found each memory. Absent from older servers and for memories opened by id.
+  matchedBy?: Record<string, MemoryMatch>
   teamId?: string
   createdAt: string
 }

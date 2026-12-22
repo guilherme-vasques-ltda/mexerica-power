@@ -8,7 +8,16 @@ import { teamWebhooks } from '@/lib/webhooks/store'
 import { whatsappAgents } from '@/lib/whatsapp/store'
 import { BOX_ACCOUNT_SEALED, boxAccountsCollection } from '@/mexerica/box-accounts/store'
 import { googleRevocations } from '@/mexerica/google-direct-revocations'
+import { ACCOUNT_SEALED, ACCOUNTS, mailAccounts } from '@/mexerica/mail/accounts'
+import {
+  DRAFT_FILES,
+  DRAFT_SEALED,
+  DRAFTS,
+  mailDraftFiles,
+  mailDrafts,
+} from '@/mexerica/mail/drafts'
 import { pluginConnections, pluginPlans } from '@/mexerica/plugins/store'
+import { researchKeyCollection } from '@/mexerica/research/store'
 import { transcriptionKeyCollection, voiceKeyCollection } from '@/mexerica/voice/key-store'
 import { personalCredentials, teamByosBindings } from '@/models'
 
@@ -208,6 +217,21 @@ export async function rewrapByokSecrets(options: {
           : undefined,
       options.dryRun,
     ),
+    [ACCOUNTS]: await rewrapCollection(
+      mailAccounts() as unknown as Collection,
+      sealerForFields(ACCOUNT_SEALED.sealer, ACCOUNT_SEALED.fields),
+      options.dryRun,
+    ),
+    [DRAFTS]: await rewrapCollection(
+      mailDrafts() as unknown as Collection,
+      sealerForFields(DRAFT_SEALED.sealer, DRAFT_SEALED.fields),
+      options.dryRun,
+    ),
+    [DRAFT_FILES]: await rewrapCollection(
+      mailDraftFiles() as unknown as Collection,
+      sealerForFields(DRAFT_SEALED.sealer, DRAFT_SEALED.fields),
+      options.dryRun,
+    ),
     mexerica_voice_keys: await rewrapCollection(
       voiceKeyCollection() as unknown as Collection,
       sealerForFields('linear', ['secret']),
@@ -216,6 +240,11 @@ export async function rewrapByokSecrets(options: {
     mexerica_transcription_keys: await rewrapCollection(
       transcriptionKeyCollection() as unknown as Collection,
       transcriptionKeySealer,
+      options.dryRun,
+    ),
+    mexerica_research_keys: await rewrapCollection(
+      researchKeyCollection() as unknown as Collection,
+      sealerForFields('linear', ['secret']),
       options.dryRun,
     ),
     telegram_bots: await rewrapCollection(

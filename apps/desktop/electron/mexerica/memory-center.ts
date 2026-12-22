@@ -85,6 +85,22 @@ function management(change: MemoryChange) {
   }
 }
 
+function batchBody({ items, action, validUntil }: Extract<CenterCommand, { op: 'batch' }>) {
+  requireValid(Array.isArray(items) && items.length > 0 && items.length <= 50)
+  requireValid(['verify', 'validity', 'remove'].includes(action))
+  const targets = items.map((item) => {
+    segment(item.id)
+
+    return { id: item.id, revision: revision(item.revision) }
+  })
+
+  return {
+    items: targets,
+    action,
+    ...(action === 'validity' ? { validUntil: expiry(validUntil ?? null) } : {}),
+  }
+}
+
 function entryQuery(cmd: Extract<CenterCommand, { op: 'entries' }>) {
   requireValid(['active', 'expired', 'forgotten'].includes(cmd.state))
   const params = new URLSearchParams({ state: cmd.state })
@@ -135,6 +151,8 @@ async function memoryCenter(
             ...management(cmd.change),
           })
     }
+    case 'batch':
+      return callJson('POST', `/agent/memories/batch${query}&scope=personal`, batchBody(cmd))
     case 'targets':
       return callJson('GET', books)
     case 'entries':

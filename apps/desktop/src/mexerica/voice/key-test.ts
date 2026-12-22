@@ -23,6 +23,8 @@ export function voiceKeyTestFailed(code: string | undefined): VoiceKeyTestResult
     voice_provider_limited: t(
       'The provider is limiting requests. Wait a few minutes and try again.',
     ),
+    research_key_checks_limited: t('Too many key checks. Try again later.'),
+    research_unreachable: t('Could not reach the service. Try again.'),
     voice_provider_unreachable: t('Could not reach the voice provider. Try again.'),
   }
 

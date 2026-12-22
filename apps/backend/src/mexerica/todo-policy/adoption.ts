@@ -86,5 +86,10 @@ export function observeTodoAdoption(scope: Scope, emit: Emit, claim = claimNudge
       )
   }
 
-  return { observe, flush: () => pending }
+  // The agent reported its own checklist: no nudge to organize steps.
+  const plan = () => {
+    nativeList = true
+  }
+
+  return { observe, plan, flush: () => pending }
 }

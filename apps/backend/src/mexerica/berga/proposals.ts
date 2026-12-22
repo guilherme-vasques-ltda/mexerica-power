@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto'
 import { isBot } from '@/lib/agent/db/access'
 import { agentConversations } from '@/lib/agent/db/shared'
 import { AppError } from '@/lib/errors'
+import { assertNoSecretInInstructions } from '@/mexerica/instruction-secrets'
 
 import { authorizeHandoff, freshHandoff, noteHandoff } from './autonomy-handoff'
 import { berga } from './hooks'
@@ -206,6 +207,8 @@ async function fulfill({
 
   if (!existing) {
     const { createBot } = await import('@/lib/agent/bots')
+
+    await assertNoSecretInInstructions(action.role)
 
     await createBot(
       userId,

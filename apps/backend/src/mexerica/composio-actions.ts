@@ -31,6 +31,7 @@ import {
 } from './composio-team-connections'
 import { authorizeConnectionDispatch, mongoConnectionPolicyStore } from './connection-policy-store'
 import { enforceCatalogActionProvenance } from './connector-provenance-catalog'
+import { composioThreadReader } from './gmail-reply-source'
 
 import type { ActionLog } from './composio-action-log'
 import type { CatalogBot, CatalogTool } from './composio-action-parts'
@@ -136,6 +137,7 @@ async function runAuthorizedCatalogAction(params: {
           action,
           effects: classified.effects,
           arguments: args.arguments,
+          readThread: composioThreadReader(request, connection),
         })
 
         // Until Composio answers, whether the action ran is unknown.

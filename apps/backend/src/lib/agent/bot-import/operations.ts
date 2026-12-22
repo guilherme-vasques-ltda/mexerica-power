@@ -15,6 +15,7 @@ import { requireRuntimeInstance } from '@/lib/claude-code-preview/runtime-catalo
 import { isOpenAbProvider } from '@/lib/claude-code-preview/runtime-provider'
 import { AppError } from '@/lib/errors'
 import { storeAvatar } from '@/lib/identity/avatar-upload'
+import { assertNoSecretInInstructions } from '@/mexerica/instruction-secrets'
 
 import { ImportScheduleFailure } from './batch'
 import { importedFileReferences, importBotFiles } from './files'
@@ -178,6 +179,7 @@ export function importOperations(
     save,
     bot: async (source, item, enable) => {
       if (!isOpenAbProvider(batch.agentRuntime)) throw new Error('Unsupported destination')
+      await assertNoSecretInInstructions(source.instructions)
       const existing = await getConversationBySessionId(item.sessionId)
 
       // A person chose to import it, so it starts in Full Access as a Bot made with "+" does.
@@ -245,6 +247,7 @@ export function importOperations(
           existing.kind !== 'channel')
       )
         throw new Error('Destination ownership changed')
+      await assertNoSecretInInstructions(source.instructions)
       await upsertConversationShell({
         sessionId: item.sessionId,
         userId: batch.userId,

@@ -10,6 +10,7 @@ import {
   handoffCandidate,
   planCatalogHandoff,
 } from '@/mexerica/mcp-discovery/handoff'
+import { botPacksForTurn } from '@/mexerica/bot-packs/context'
 import { queryServerHandoff } from '@/mexerica/mcp-query-profile'
 
 import {
@@ -35,6 +36,8 @@ export type PreviewSessionAccess = {
   mcpServers: AcpHttpMcpServer[]
   notices: string[]
   runtimeEnv?: Record<string, string>
+  /** The pack catalog block for the system prompt (MEP-1574); absent unless a Bot lists packs. */
+  packCatalog?: string
 }
 
 type Declaration = { tools: McpToolDeclaration[]; instructions: string; truncated?: true }
@@ -299,6 +302,8 @@ export async function selectedConversationMcpServers(args: {
   proxy?: CustomMcpProxyTarget
   discovery?: CatalogHandoff
   reservedBytes?: number
+  /** The turn asking, so a pack loaded or dropped during it shows from the next one. */
+  turnKey?: string
 }): Promise<ConversationMcpServers> {
   const empty: ConversationMcpServers = { servers: [], notices: [] }
   let source: Awaited<ReturnType<typeof credentialSourceOf>>
@@ -315,8 +320,26 @@ export async function selectedConversationMcpServers(args: {
     return { servers: [], notices: [LOAD_NOTICE] }
   }
   if (source?.teamId !== args.teamId) return empty
-  const selectedIds = source.credentialAccess?.mcpServerIds ?? []
+  let selectedIds = source.credentialAccess?.mcpServerIds ?? []
 
+  if (selectedIds.length === 0) return empty
+  try {
+    const packs = await botPacksForTurn({
+      sessionId: args.conversationId,
+      teamId: args.teamId,
+      turn: args.turnKey,
+      begin: true,
+    })
+
+    if (packs) selectedIds = selectedIds.filter((id) => !packs.hiddenMcpIds.has(id.toLowerCase()))
+  } catch (err) {
+    logError('agent.mcp.packs_unreadable', err, {
+      session_id: args.conversationId,
+      team_id: args.teamId,
+    })
+
+    return { servers: [], notices: [LOAD_NOTICE] }
+  }
   if (selectedIds.length === 0) return empty
   const ids = objectIds(selectedIds)
   const found =

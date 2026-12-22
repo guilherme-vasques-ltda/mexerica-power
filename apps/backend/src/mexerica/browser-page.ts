@@ -48,6 +48,12 @@ code{font-size:19px;font-weight:700;letter-spacing:.12em;color:var(--ink)}
 .dest b{color:var(--ink)}
 .warn{font-size:12px;color:#B45309;margin:0 0 12px;text-align:center}
 @media (prefers-color-scheme:dark){.warn{color:#F0B429}}
+fieldset{border:0;margin:16px 0 0;padding:0;min-width:0}
+legend{padding:0;margin-bottom:8px;font-weight:600;color:var(--ink)}
+.choice{display:flex;align-items:center;gap:12px;min-height:44px;margin:0 0 8px;padding:8px 14px;border:1.5px solid var(--line);border-radius:12px;font:400 16px "DM Sans",system-ui,sans-serif;color:var(--ink);cursor:pointer;overflow-wrap:anywhere}
+.choice:has(:checked){border-color:var(--accent)}
+.choice input{flex:none;width:20px;height:20px;margin:0;padding:0;accent-color:var(--accent)}
+.answers{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .links{display:grid;gap:12px;margin-top:16px}
 .provider{width:100%;min-height:48px;display:inline-flex;align-items:center;justify-content:center;gap:12px;padding:0 16px;border-radius:12px;font:500 15px "DM Sans",system-ui,sans-serif;text-decoration:none}
 .provider-google{background:#fff;color:#1f1f1f;border:1px solid #747775}

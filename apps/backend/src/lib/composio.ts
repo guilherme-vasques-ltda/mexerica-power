@@ -67,13 +67,14 @@ export async function composioPostOnce(
   path: string,
   body: string,
   timeoutMs: number,
+  signal?: AbortSignal,
 ): Promise<ComposioOnceResult> {
   const res = await fetch(`${API}${path}`, {
     method: 'POST',
     headers: { 'x-api-key': config.byos.composio.apiKey ?? '', 'Content-Type': 'application/json' },
     body,
     redirect: 'error',
-    signal: AbortSignal.timeout(timeoutMs),
+    signal: AbortSignal.any([AbortSignal.timeout(timeoutMs), ...(signal ? [signal] : [])]),
   })
 
   return { status: res.status, json: await res.json().catch(() => undefined) }

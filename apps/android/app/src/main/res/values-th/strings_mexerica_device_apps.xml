@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Mexerica: Account → Device apps (MEP-1615), the same words as Desktop. -->
+<resources>
+    <string name="mexerica_device_apps_title">แอปบนอุปกรณ์</string>
+    <string name="mexerica_device_apps_private">การเข้าถึงแอปใช้ได้เฉพาะในแชทส่วนตัวของคุณกับ Bot</string>
+    <string name="mexerica_device_apps_can_connect">เชื่อมต่อได้: %1$s</string>
+    <string name="mexerica_device_apps_no_apps">ไม่มีแอปที่รองรับ</string>
+    <string name="mexerica_device_apps_not_verified">ตรวจสอบไม่ได้ว่าแอปใดรองรับ</string>
+    <string name="mexerica_device_apps_load_failed">ไม่สามารถโหลดอุปกรณ์</string>
+    <string name="mexerica_device_apps_none">ไม่มีอุปกรณ์อื่น</string>
+    <string name="mexerica_device_apps_calendar">ปฏิทิน</string>
+    <string name="mexerica_device_apps_reminders">เตือนความจำ</string>
+    <string name="mexerica_device_apps_notes">โน้ต</string>
+    <string name="mexerica_device_apps_contacts">รายชื่อ</string>
+    <string name="mexerica_device_apps_location">ตำแหน่ง</string>
+</resources>

@@ -1,12 +1,14 @@
 import { parseLoopProposal, parseProposal } from './parse-proposal.ts'
 import { parseOutcome } from './parse-outcome.ts'
 import { isRaw, list, optional, present, strings, text } from './parse-raw.ts'
+import { parseUntil } from './parse-until.ts'
 import { withRowExtras } from './parse-tower-row.ts'
 import { AUTONOMY_ID, AUTONOMY_READS, AUTONOMY_STATUSES, TOWER_STATUSES } from './types.ts'
 
 import type { Raw } from './parse-raw.ts'
 import type {
   Autonomy,
+  AutonomyLearning,
   AutonomyRule,
   BergaBot,
   BergaRequest,
@@ -97,6 +99,7 @@ function parseRequest(raw: Raw, enabled: boolean): BergaRequest | null {
     canStop: raw.canStop === true,
     steps: list(raw.steps).map((step) => {
       const outcome = parseOutcome(step.outcome)
+      const until = parseUntil(step.until)
 
       return optional(
         {
@@ -108,6 +111,7 @@ function parseRequest(raw: Raw, enabled: boolean): BergaRequest | null {
             ? { reasonCode: step.reasonCode }
             : {}),
           ...(outcome ? { outcome } : {}),
+          ...(until ? { until } : {}),
           ...(step.held === true ? { held: true } : {}),
           title: text(step.title) ?? '',
           status: text(step.status) ?? '',
@@ -221,12 +225,26 @@ function parseRule(raw: Raw): AutonomyRule | null {
   const common = optional(
     { id, revision, status, origin, originSessionId, uses, approvedAt },
     raw,
-    ['activatedAt', 'expiresAt', 'lastUsedAt', 'lastRequestId'],
+    ['activatedAt', 'expiresAt', 'lastUsedAt', 'lastRequestId', 'changedAt'],
   )
 
   const criterion = parseCriterion(raw, status)
 
   return criterion ? { ...common, ...criterion } : null
+}
+
+function parseLearning(raw: Raw): AutonomyLearning | null {
+  const id = text(raw.id)
+  const origin = text(raw.origin)
+  const originSessionId = text(raw.originSessionId)
+
+  if (!id || !AUTONOMY_ID.test(id)) return null
+  if (!origin?.trim() || !originSessionId?.trim()) return null
+  // Like history, it never carries the private text.
+  const criterion = parseCriterion(raw, 'revoked')
+  const common = { id, origin, originSessionId, approvedAt: approvalDates(raw.approvedAt) }
+
+  return criterion ? { ...optional(common, raw, ['changedAt']), ...criterion } : null
 }
 
 function parseAutonomy(raw: unknown): Autonomy | undefined {
@@ -237,6 +255,10 @@ function parseAutonomy(raw: unknown): Autonomy | undefined {
     rules: list(raw.rules).map(parseRule).filter(present),
     maxUses: raw.maxUses,
     days: raw.days,
+    ...(Array.isArray(raw.learning)
+      ? { learning: list(raw.learning).map(parseLearning).filter(present) }
+      : {}),
+    ...(Array.isArray(raw.originIds) ? { originIds: strings(raw.originIds) } : {}),
   }
 }
 

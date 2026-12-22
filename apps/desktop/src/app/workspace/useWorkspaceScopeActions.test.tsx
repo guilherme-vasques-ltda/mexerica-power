@@ -39,8 +39,9 @@ test('a chat opened with a prompt switches the sidebar to Tasks, where it sends'
   })
   let queue: AgentPromptSeed[] = []
   let open: ((prompt: string) => void) | undefined
+  let draft: ReturnType<typeof useWorkspaceScopeActions>['openConversationWithDraft'] | undefined
   const Pane = () => {
-    open = useWorkspaceScopeActions({
+    const actions = useWorkspaceScopeActions({
       workspaceStore: store,
       workspaceActions: store.actions,
       setAgentSidebarPendingImport: () => {},
@@ -50,7 +51,10 @@ test('a chat opened with a prompt switches the sidebar to Tasks, where it sends'
         queue = next(queue)
       },
       updateTab: () => {},
-    } as never).openAgentChatWithPrompt
+    } as never)
+
+    open = actions.openAgentChatWithPrompt
+    draft = actions.openConversationWithDraft
 
     return null
   }
@@ -69,6 +73,22 @@ test('a chat opened with a prompt switches the sidebar to Tasks, where it sends'
     assert.deepEqual(
       queue.map((seed) => [seed.text, seed.autoSend, seed.newChat]),
       [['Set up the Google Cloud connector.', true, true]],
+    )
+
+    // A question for Berga opens its conversation and waits there, unsent, keeping any draft.
+    queue = []
+    await act(async () => draft?.('berga-1', TEAM, 'Quem cuida das férias?'))
+    assert.equal(store.getState().sessionId, 'berga-1')
+    assert.deepEqual(
+      queue.map((seed) => [seed.text, seed.sessionId, seed.autoSend, seed.replace]),
+      [['Quem cuida das férias?', 'berga-1', false, undefined]],
+    )
+
+    // Never opened, it does not hold back the next prompt.
+    await act(async () => open?.('Next'))
+    assert.deepEqual(
+      queue.map((seed) => seed.text),
+      ['Next'],
     )
   } finally {
     await act(async () => {

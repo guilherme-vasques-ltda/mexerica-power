@@ -66,8 +66,8 @@ final class DesktopSession {
     @ObservationIgnored private var wheel = CGSize.zero
     @ObservationIgnored private var keyQueue: [(keysym: UInt32, down: Bool)] = []
     @ObservationIgnored private var typing = false
-    /// Until when the remote's next clipboard goes to the phone: Copy to phone asked for it.
-    @ObservationIgnored private var copyUntil = Date.distantPast
+    /// Whether the remote's next clipboard goes to the phone: Copy to phone asked for it.
+    @ObservationIgnored private var clipboardGate = MexericaClipboardGate()
     @ObservationIgnored private let frames = FrameMailbox()
 
 
@@ -121,6 +121,7 @@ final class DesktopSession {
         socket = nil
         ready = false
         controlling = false
+        clipboardGate.close()
         latched = []
     }
 
@@ -142,6 +143,7 @@ final class DesktopSession {
             }
             ready = false
             controlling = false
+            clipboardGate.close()
             try? await Task.sleep(for: .seconds(min(15, 1 << max(0, failures - 1))))
         }
     }
@@ -313,7 +315,7 @@ final class DesktopSession {
         guard ready, let socket else { return }
         socket.send(.string(human ? #"{"t":"control","owner":"human"}"# : #"{"t":"control","owner":"agent"}"#)) { _ in }
         controlling = human
-        if !human { latched = [] }
+        if !human { latched = []; clipboardGate.close() }
         // The relay drops SetDesktopSize until the viewer has control, so the fit goes now.
         if human { sendFit() }
     }
@@ -420,20 +422,19 @@ final class DesktopSession {
 
     /// The phone's clipboard onto the remote's, then pasted there.
     func pasteFromPhone() {
-        guard let text = UIPasteboard.general.string, let cut = RFBClient.clipboard(text) else { return }
+        guard ready, controlling, let text = UIPasteboard.general.string, let cut = RFBClient.clipboard(text) else { return }
         send(cut)
         shortcut("v")
     }
 
     /// Copies on the remote; the clipboard it then sends goes to the phone.
     func copyToPhone() {
-        copyUntil = Date().addingTimeInterval(3)
+        clipboardGate.ask(controlling: ready && controlling)
         shortcut("c")
     }
 
     private func received(clipboard text: String) {
-        guard Date() < copyUntil else { return }
-        copyUntil = .distantPast
+        guard clipboardGate.take(controlling: ready && controlling) else { return }
         UIPasteboard.general.string = text
     }
 

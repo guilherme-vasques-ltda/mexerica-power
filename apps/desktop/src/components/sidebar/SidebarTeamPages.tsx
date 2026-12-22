@@ -6,10 +6,10 @@ import { SidebarInboxPage } from './SidebarInboxPage'
 import { SidebarPageList } from './SidebarPageList'
 import { SidebarSwipePages } from './SidebarSwipePages'
 
+import type { SidebarArchive } from '../../mexerica/shell/useSidebarArchive'
 import type { SidebarSectionList } from './sections-list'
 import type { SidebarPage } from './swipe-gesture'
 import type { Section, SidebarLifecycle } from './types'
-import type { SidebarArchive } from '../../mexerica/shell/useSidebarArchive'
 import type { ComponentProps, UIEventHandler } from 'react'
 
 /**
@@ -39,6 +39,7 @@ export function SidebarTeamPages({
   const content = (index: 0 | 1) => (
     <SidebarPageList
       page={index}
+      activePage={page === index}
       sections={sections}
       listProps={listProps}
       onScroll={onScroll}

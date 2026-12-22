@@ -3,15 +3,23 @@
 import { logError } from '@/lib/observability'
 
 import { markRunCrashed } from './run-crash'
+import { cancelRepeat, isVerifying } from './until/cancel'
 
 import type { RunEnd } from './run-crash'
 
 type Task = { userId: string; teamId: string; sessionId: string }
 
+/** A cancel ends a repeating step, and one whose attempt already closed waits on the checks, not on its Task. */
+async function record(task: Task, end: RunEnd) {
+  if (end === 'cancelled') return cancelRepeat(task)
+
+  return (await isVerifying(task)) ? false : markRunCrashed(task, end)
+}
+
 export function noteBergaRunEnd(
   task: Task,
   end: RunEnd,
-  mark: (task: Task, end: RunEnd) => Promise<boolean> = markRunCrashed,
+  mark: (task: Task, end: RunEnd) => Promise<boolean> = record,
 ): void {
   void Promise.resolve()
     .then(() => mark(task, end))

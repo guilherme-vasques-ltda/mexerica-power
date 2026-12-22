@@ -1,13 +1,32 @@
 import { API_VERSION } from '@mexerica/plugin-sdk'
 
 import { StaleGeneration, resourceKey } from './resources'
-import { stateOf } from './lifecycle-model'
+import { Denied, stateOf } from './lifecycle-model'
+import { declarationFingerprint } from './policy'
 import { PluginStoreConflict } from './store'
 
 import type { ActivityOperation, ActivityReason } from './activity'
 import type { ResourceDraft } from './resources'
 import type { ActivationHost, LifecycleDeps, Operation, Outcome } from './lifecycle-model'
 import type { InstanceKey, InstanceRow } from './store'
+
+/** Runs `work`, but stops waiting for it the moment its generation is switched off. */
+export async function untilAborted<T>(signal: AbortSignal, work: () => Promise<T>): Promise<T> {
+  if (signal.aborted) throw new Denied('stale_generation')
+  let stop = () => {}
+  const aborted = new Promise<never>((_resolve, reject) => {
+    stop = () => {
+      reject(new Denied('stale_generation'))
+    }
+    signal.addEventListener('abort', stop, { once: true })
+  })
+
+  try {
+    return await Promise.race([work(), aborted])
+  } finally {
+    signal.removeEventListener('abort', stop)
+  }
+}
 
 export function createLifecycleCore(deps: LifecycleDeps) {
   const { store, resources } = deps
@@ -63,6 +82,12 @@ export function createLifecycleCore(deps: LifecycleDeps) {
     return { state: stateOf(await load(key), fingerprint), reason } satisfies Outcome
   }
 
+  const requiredManifest = (pluginId: string) => {
+    const manifest = deps.manifest(pluginId)
+
+    return manifest && manifest.apiVersion === API_VERSION ? manifest : undefined
+  }
+
   function hostFor(draft: ResourceDraft, key: InstanceKey): ActivationHost {
     const guard = async () => {
       const row = await load(key)
@@ -78,6 +103,7 @@ export function createLifecycleCore(deps: LifecycleDeps) {
 
     return {
       generation: draft.generation,
+      signal: draft.signal,
       guard,
       handler: (name, fn) => draft.handler(name, (input) => fn(input, guard)),
       timer: (everyMs, fn) =>
@@ -107,6 +133,8 @@ export function createLifecycleCore(deps: LifecycleDeps) {
     if (!mod) return fail('incompatible', 'incompatible')
     let draft: ResourceDraft
 
+    // What an earlier generation left here, when another process switched it off.
+    await resources.release(id, claimed.generation - 1)
     try {
       draft = resources.prepare(id, claimed.generation)
     } catch {
@@ -141,6 +169,29 @@ export function createLifecycleCore(deps: LifecycleDeps) {
     return { state: 'active', reason: 'ok' }
   }
 
+  /** Builds this process's resources for an instance another process, or an earlier run, switched on. */
+  async function adopt(key: InstanceKey): Promise<void> {
+    const row = await load(key)
+    const mod = deps.module(key.pluginId)
+    const manifest = requiredManifest(key.pluginId)
+    const id = resourceKey(key)
+
+    if (row?.effective !== 'active' || !mod || !manifest) return
+    if (row.declaration.fingerprint !== declarationFingerprint(manifest)) return
+    if (resources.generation(id) === row.generation || resources.isStale(id, row.generation)) return
+    if (await resources.release(id, row.generation - 1)) return
+    const draft = resources.prepare(id, row.generation)
+
+    try {
+      await mod.activate(hostFor(draft, key))
+    } catch {
+      await draft.discard()
+
+      return
+    }
+    if (resources.publish(draft) !== 'published') await draft.discard()
+  }
+
   /** First write blocks new calls and raises the generation; then the old resources are cleared. */
   async function stop(
     op: Operation,
@@ -169,8 +220,12 @@ export function createLifecycleCore(deps: LifecycleDeps) {
       }
     }
     if (!blocked) return current(op.key, fingerprint, 'conflict')
-    await deps.onStop?.(op.key).catch(() => {})
-    const left = await resources.release(id, base.generation)
+    const held = await resources.release(id, base.generation)
+    const cleared = await (deps.onStop?.(op.key) ?? Promise.resolve()).then(
+      () => true,
+      () => false,
+    )
+    const left = held + (cleared ? 0 : 1)
 
     if (left) return { state: 'deactivating', reason: 'cleanup_pending', pending: left }
     const done = await store.update(op.key, blocked.revision, { effective: 'inactive' })
@@ -178,13 +233,7 @@ export function createLifecycleCore(deps: LifecycleDeps) {
     return { state: stateOf(done, fingerprint), reason: 'ok' }
   }
 
-  const requiredManifest = (pluginId: string) => {
-    const manifest = deps.manifest(pluginId)
-
-    return manifest && manifest.apiVersion === API_VERSION ? manifest : undefined
-  }
-
-  return { serial, audit, finish, load, current, stop, launch, requiredManifest, launching }
+  return { serial, audit, finish, load, current, stop, launch, adopt, requiredManifest, launching }
 }
 
 export type LifecycleCore = ReturnType<typeof createLifecycleCore>

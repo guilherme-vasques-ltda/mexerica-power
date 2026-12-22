@@ -1,9 +1,11 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 
+import { AgentCredentialsCard } from '../../mexerica/agent-credentials/AgentCredentialsCard'
 import { BotReactionsSection } from '../../mexerica/reactions/BotReactionsSection'
 import { ChatSettingsShortcut } from '../../mexerica/chat-ui/ChatSettingsShortcut'
 import { ConnectAiSection } from '../../mexerica/connect-ai/ConnectAiSection'
 import { MoveFilesPreference } from '../../mexerica/conversation-move/MoveFilesPreference'
+import { ResearchSettingsSection } from '../../mexerica/research/ResearchSettingsSection'
 import { SecuritySection } from '../../mexerica/security/SecuritySection'
 import { DeviceAppsSection } from '../../mexerica/device-apps/DeviceAppsSection'
 import { VoiceSettingsSection } from '../../mexerica/voice/VoiceSettingsSection'
@@ -66,6 +68,9 @@ const SECTIONS: Partial<Record<string, (props: SectionProps) => ReactNode>> = {
       botCardRef={voiceCardRef}
     />
   ),
+  'account.research': ({ user, team }) => (
+    <ResearchSettingsSection userId={user.id} teamId={team?.id} />
+  ),
   'device.appearance': ({ team, user, onUserUpdated, onSelect }) => (
     <AppearanceSection user={user} onUserUpdated={onUserUpdated}>
       <ChatSettingsShortcut teamId={team?.id} onSelect={onSelect} />
@@ -79,6 +84,7 @@ const SECTIONS: Partial<Record<string, (props: SectionProps) => ReactNode>> = {
   'device.localExec': ({ team, onOpenConversation }) => (
     <>
       <LocalExecSection currentTeamId={team?.id} onOpenConversation={onOpenConversation} />
+      <AgentCredentialsCard />
       <NativeControlSection />
       <MoveFilesPreference />
     </>

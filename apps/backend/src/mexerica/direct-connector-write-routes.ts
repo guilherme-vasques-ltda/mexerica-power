@@ -17,6 +17,7 @@ import { enforcePersonalConnectionPolicy } from './connection-policy-store'
 import { assertLegacyLinearProxyClosed, assertLegacyPersonalLinearClosed } from './linear/links'
 import { resolveProvenanceForClaims } from './connector-provenance'
 import { registerDirectConnectorReadRoutes } from './direct-connector-read-routes'
+import { assertDirectGmailReply } from './gmail-reply-source'
 import {
   resolveTeamGithubProxyToken,
   resolveTeamLinearProxyToken,
@@ -168,6 +169,9 @@ export function createDirectConnectorWriteRoutes(deps: {
     if (!personal) throw notConnected(NAMES.gmail)
     const provenance = await resolveProvenanceForClaims(claims)
     const rawMime = buildRawGmailMime(input)
+
+    if (provenance.kind !== 'owner_direct') await assertDirectGmailReply(personal.token, input)
+
     const stampedMime =
       provenance.kind === 'owner_direct'
         ? rawMime

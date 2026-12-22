@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // Runtime-owned wire layer for the /memories* records routes (Phase 2 PR 2).
 // The routes stop importing memory-native/records-api and resolve a provider
 // here instead; the response bodies stay byte-compatible with the legacy
@@ -16,6 +17,7 @@ import { logEvent } from '@/lib/observability'
 import { getMemoryProvider } from './index'
 
 import type { MemoryProvider, MemoryRecordItem, MemoryScope } from './types'
+import type { CheckCounts } from './types-records'
 
 export type RecordsWireViewer = {
   userId: string
@@ -84,7 +86,12 @@ function resolveRecordsSurface():
  * the legacy default of 50 (SPI: the runtime clamps, providers trust). */
 export async function listMemoriesWire(
   viewer: RecordsWireViewer,
-  opts: { cursor?: string; limit?: number; state?: 'live' | 'removed' },
+  opts: {
+    cursor?: string
+    limit?: number
+    state?: 'live' | 'removed'
+    freshness?: keyof CheckCounts
+  },
 ): Promise<{
   enabled: boolean
   memories: WireMemoryItem[]
@@ -101,6 +108,7 @@ export async function listMemoriesWire(
     cursor: opts.cursor ?? null,
     limit: Math.max(1, Math.min(100, opts.limit ?? 50)),
     state: opts.state ?? 'live',
+    freshness: opts.freshness,
   })
 
   return {

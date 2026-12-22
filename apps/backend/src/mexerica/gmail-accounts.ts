@@ -23,6 +23,10 @@ const scope = (userId: string, teamId?: string): Filter<PersonalCredential> => (
   ...(teamId === undefined ? {} : { teamId }),
 })
 
+/** Whether the person connected a Gmail account in this team, whatever is switched on in the server. */
+export const hasGmailAccount = async (userId: string, teamId: string) =>
+  !!(await personalCredentials().findOne(scope(userId, teamId), { projection: { _id: 1 } }))
+
 export const gmailAccountsEnabled = () => config.byos.mexericaGmailAccounts
 
 async function lockedOwner(userId: string, session: ClientSession): Promise<OwnerState> {

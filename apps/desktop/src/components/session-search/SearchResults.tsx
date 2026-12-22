@@ -1,28 +1,35 @@
+/* eslint-disable max-lines -- the list, its rows and its keys share one index of what is selected */
 import { useEffect, useId, useMemo, useState } from 'react'
 
 import { t } from '../../i18n'
 import { isMac } from '../../lib/platform'
 import { searchKeyAction } from '../../lib/searchKeyboard'
+import { selectedRow } from '../../mexerica/search/askBergaCommand'
 import { openExtraSearchByIndex } from '../../mexerica/search/extraSearchOpen'
-import { filterShows, splitSessions } from '../../mexerica/search/searchFilter'
-import { useInboxMatches } from '../../mexerica/search/inboxSearch'
+import { isSource, splitSessions } from '../../mexerica/search/searchFilter'
+import { SearchCommandRows } from '../../mexerica/search/SearchCommandRows'
+import { SourceNotices, SourceResults } from '../../mexerica/search/sources/SourceResults'
+import { useSourceList } from '../../mexerica/search/sources/useSourceList'
+import { NO_SOURCES } from '../../mexerica/search/sources/types'
 import { SearchResultsFooter, UnifiedSearchExtras } from '../../mexerica/search/UnifiedSearchExtras'
-import { useMessageSearch } from '../../mexerica/search/useMessageSearch'
+import { useSearchTally } from '../../mexerica/search/useSearchTally'
+import { useSearchExtras } from '../../mexerica/search/useSearchExtras'
+import { useSearchCommands } from '../../mexerica/search/useSearchCommands'
 import { AgentAvatar } from '../agent/AgentAvatar'
 import { Avatar } from '../Avatar'
 import { ChatIcon } from '../channels/channelParts'
 import { onBotsPage } from '../sidebar/chat-item'
 
 import { searchPreview } from './matchedResource'
-import { PaletteCommandRows } from './PaletteCommandRows'
-import { matchPaletteCommands } from './paletteCommands'
 import { kindOf, metaFor, trackOpened } from './searchResultMeta'
 import { GroupLabel } from './searchResultParts'
 import { SearchResultRow } from './SearchResultRow'
 import { useSearchResults } from './useSearchResults'
 
 import type { SessionResult } from './useSearchResults'
-import type { SearchFilter } from '../../mexerica/search/searchFilter'
+import type { AskBerga } from '../../mexerica/search/askBergaCommand'
+import type { SearchFilter, Tallies } from '../../mexerica/search/searchFilter'
+import type { SourceSearch, SourceTarget } from '../../mexerica/search/sources/types'
 import type { TeamMember } from '../../types'
 import type { RefObject } from 'react'
 
@@ -32,72 +39,100 @@ export function SearchResults({
   userId,
   teamName,
   otherTeams = [],
+  ask = null,
   mode,
   query,
   owner,
   filter = 'all',
+  sources = NO_SOURCES,
   inputRef,
   pending,
   loadPeople,
   onChoosePerson,
   onOpen,
   onCommand,
+  onOpenSource,
+  onFilter,
+  onTally,
 }: {
   teamId: string
   userId: string
   teamName: string
   /** Teams ⌘K can switch to, as "Switch to …" actions. */
   otherTeams?: { id: string; name: string }[]
+  ask?: AskBerga | null
   mode: 'sessions' | 'people'
   query: string
   owner: TeamMember | null
   /** Which kind of result to list; the Inbox's questions are found only in the unified search. */
   filter?: SearchFilter
+  /** What the other sources found; the dialog searches them, for its chips. */
+  sources?: SourceSearch
   inputRef: RefObject<HTMLInputElement | null>
   pending: boolean
   loadPeople: () => Promise<TeamMember[]>
   onChoosePerson: (person: TeamMember) => void
   onOpen: (sessionId: string, beside: boolean) => void
   onCommand: (id: string) => void
+  onOpenSource?: (target: SourceTarget) => void
+  onFilter?: (filter: SearchFilter) => void
+  /** How many Bots, tasks, messages and questions were found, whatever the filter. */
+  onTally?: (tallies: Tallies) => void
 }) {
   const results = useSearchResults(teamId, userId, mode, query, loadPeople, owner?.id)
-  const [selected, setSelected] = useState(0)
+  const [selected, setSelected] = useState<number | null>(null)
   const listId = useId()
-  const commands = useMemo(
-    () => (mode === 'sessions' && !owner ? matchPaletteCommands(query, otherTeams) : []),
-    [mode, owner, query, otherTeams],
-  )
+  const commands = useSearchCommands(mode === 'sessions' && !owner, ask !== null, query, otherTeams)
   // As the sidebar lists them: chats and Bots under Bots, everything else under Tasks.
   const sessions = useMemo(
     () => splitSessions(results.sessions, filter, ({ conversation }) => onBotsPage(conversation)),
     [results.sessions, filter],
   )
-  const inbox = useInboxMatches(
-    teamId,
-    query,
-    mode === 'sessions' && !owner && filterShows(filter, 'inbox'),
-  )
-  const messages = useMessageSearch({
+  // Every kind is searched whatever the filter, so the chips can count them all.
+  const { inbox, messages, foundInbox, foundMessages } = useSearchExtras({
     teamId,
     query,
     ownerId: owner?.id,
-    enabled: mode === 'sessions' && filterShows(filter, 'messages'),
+    filter,
+    sessions: mode === 'sessions',
   })
+  const found = useSourceList(sources, filter, query, onOpenSource)
+  const sourceItems = found.items
   const resultCount =
     mode === 'people'
       ? results.people.length
-      : sessions.ordered.length + inbox.length + messages.hits.length
+      : sessions.ordered.length + inbox.length + messages.hits.length + sourceItems.length
   const busy = pending || results.loading || (filter === 'messages' && messages.loading)
   // Commands are local, so they stay usable while only the sessions load.
   const count = commands.length + (busy ? 0 : resultCount)
-  const selectedIndex = Math.min(selected, Math.max(0, count - 1))
-  const activeId = count > 0 ? `${listId}-${selectedIndex}` : undefined
+  const selectedIndex = selectedRow(
+    selected,
+    count,
+    ask !== null,
+    busy || messages.loading || found.waiting,
+  )
+  const activeId = count > 0 && selectedIndex >= 0 ? `${listId}-${selectedIndex}` : undefined
+
+  const bots = results.sessions.filter(({ conversation }) => onBotsPage(conversation)).length
+
+  useSearchTally({
+    ready: !busy && mode === 'sessions' && Boolean(query),
+    bots,
+    tasks: results.sessions.length - bots,
+    hasMore: results.hasMore,
+    inbox: foundInbox.length,
+    messages: foundMessages,
+    onTally,
+  })
+
+  const openSourceItem = found.open
+  const firstSource = resultCount - sourceItems.length + commands.length
 
   useEffect(() => {
     const input = inputRef.current
 
     if (!input) return
-    input.setAttribute('aria-controls', `${listId}-commands ${listId}`)
+    input.setAttribute('aria-controls', `${listId}-ask ${listId}-commands ${listId}`)
     if (activeId) input.setAttribute('aria-activedescendant', activeId)
     else input.removeAttribute('aria-activedescendant')
     document.getElementById(activeId ?? '')?.scrollIntoView({ block: 'nearest' })
@@ -107,13 +142,17 @@ export function SearchResults({
       if (!action) return
       event.preventDefault()
       if (action === 'next' || action === 'previous') {
-        setSelected((previous) => (previous + (action === 'next' ? 1 : -1) + count) % count)
+        setSelected((selectedIndex + (action === 'next' ? 1 : -1) + count) % count)
+      } else if (selectedIndex < 0) {
+        return
       } else if (selectedIndex < commands.length) {
         trackOpened('command', selectedIndex, 'keyboard', query)
         onCommand(commands[selectedIndex].id)
       } else if (mode === 'people') {
         trackOpened('person', selectedIndex, 'keyboard', query)
         onChoosePerson(results.people[selectedIndex])
+      } else if (selectedIndex >= firstSource) {
+        openSourceItem(sourceItems[selectedIndex - firstSource], selectedIndex, 'keyboard')
       } else if (selectedIndex - commands.length >= sessions.ordered.length) {
         openExtraSearchByIndex({
           extraIndex: selectedIndex - commands.length - sessions.ordered.length,
@@ -159,6 +198,9 @@ export function SearchResults({
     messages.hits,
     teamId,
     selectedIndex,
+    firstSource,
+    sourceItems,
+    openSourceItem,
   ])
 
   const ownerName = owner ? owner.name || owner.email : ''
@@ -205,9 +247,10 @@ export function SearchResults({
   return (
     <div className="min-h-0 flex-1 overflow-y-auto scrollbar-thin">
       {commands.length > 0 && (
-        <PaletteCommandRows
+        <SearchCommandRows
           listId={listId}
           commands={commands}
+          ask={ask}
           query={query}
           selectedIndex={selectedIndex}
           onSelect={setSelected}
@@ -275,10 +318,23 @@ export function SearchResults({
             onCommand={onCommand}
           />
         )}
+        {!busy && (
+          <SourceResults
+            listId={listId}
+            groups={found.groups}
+            first={firstSource}
+            selectedIndex={selectedIndex}
+            query={query}
+            whole={filter !== 'all'}
+            onSelect={setSelected}
+            onOpen={(item, at) => openSourceItem(item, at, 'mouse')}
+            onShowAll={(key) => onFilter?.(key)}
+          />
+        )}
       </div>
       <SearchResultsFooter
         busy={busy}
-        messagesLoading={messages.loading}
+        messagesLoading={messages.loading || found.waiting}
         error={results.error}
         recent={results.recent}
         mode={mode}
@@ -286,9 +342,12 @@ export function SearchResults({
         count={count}
         hasMore={results.hasMore}
         loadingMore={results.loadingMore}
+        incomplete={found.incomplete}
+        oneSource={isSource(filter)}
         onRetry={results.retry}
         onLoadMore={() => void results.loadMore()}
       />
+      {mode === 'sessions' && <SourceNotices sources={found.noticed} />}
     </div>
   )
 }

@@ -3,7 +3,7 @@ import { createApprovals } from './approvals'
 import { secretsStatus } from './context'
 import { ownedInstanceId } from './context-model'
 import { createJobs } from './jobs-engine'
-import { createLifecycleCore } from './lifecycle-core'
+import { createLifecycleCore, untilAborted } from './lifecycle-core'
 import { Denied, stateOf } from './lifecycle-model'
 import { reconcileTeam } from './lifecycle-reconcile'
 import { declarationFingerprint, permissionKey } from './policy'
@@ -18,10 +18,14 @@ export * from './lifecycle-model'
 
 const MAX_CONSENTS = 16
 
+/** One table per process: every default lifecycle sees, and can stop, what another one started. */
+const processResources = new ResourceTable()
+
 export function createLifecycle(deps: LifecycleDeps) {
   const { store, resources } = deps
   const core = createLifecycleCore(deps)
-  const { serial, audit, finish, load, current, stop, launch, requiredManifest, launching } = core
+  const { serial, audit, finish, load, current, stop, launch, adopt, requiredManifest, launching } =
+    core
 
   async function install(op: Operation): Promise<Outcome> {
     return serial(resourceKey(op.key), async () => {
@@ -215,16 +219,30 @@ export function createLifecycle(deps: LifecycleDeps) {
     })
   }
 
-  async function invoke(key: InstanceKey, name: string, input?: unknown) {
+  /** `adopt`: an instance another process switched on is also served by this one. */
+  async function invoke(
+    key: InstanceKey,
+    name: string,
+    input?: unknown,
+    { adopt: anywhere = false } = {},
+  ) {
     const row = await load(key)
 
     if (!row || row.desired !== 'active' || row.effective !== 'active') throw new Denied('inactive')
-    const found = resources.handler(resourceKey(key), name)
+    const id = resourceKey(key)
+
+    if (anywhere && resources.generation(id) !== row.generation) await serial(id, () => adopt(key))
+    const found = resources.handler(id, name)
 
     if (!found) throw new Denied('no_handler')
     if (found.generation !== row.generation) throw new Denied('stale_generation')
+    const output = await untilAborted(found.signal, async () => (found.fn as Handler)(input))
+    const after = await load(key)
 
-    return (found.fn as Handler)(input)
+    if (after?.effective !== 'active' || after.generation !== found.generation)
+      throw new Denied('stale_generation')
+
+    return output
   }
 
   return {
@@ -249,7 +267,7 @@ export const defaultLifecycle = (
 ) =>
   createLifecycle({
     store: pluginStore,
-    resources: new ResourceTable(),
+    resources: processResources,
     manifest,
     module,
     activity: pluginActivity,

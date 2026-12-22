@@ -7,6 +7,7 @@ import { Window } from 'happy-dom'
 import { act, useState } from 'react'
 
 import type { AgentMemoryItem } from '../../api'
+import type { Column } from '../../components/Table'
 import type { AtlasTeam } from '../../types'
 import type { Instruction, InstructionScope } from '../../types/instructions'
 import type { CenterCommand, Preferences } from './contract'
@@ -16,6 +17,7 @@ const dom = new Window()
 const browser: Record<string, unknown> = {
   window: dom,
   navigator: dom.navigator,
+  CustomEvent: dom.CustomEvent,
   IS_REACT_ACT_ENVIRONMENT: true,
 }
 
@@ -36,6 +38,8 @@ let managesInstructions = false
 let offersResponseStyle = false
 let audience = 'a'.repeat(64)
 const memoryReads: string[] = []
+const memoryOpens: string[][] = []
+let openFailure: Error | undefined
 const instructionReads: string[] = []
 const instructionWrites: unknown[] = []
 let instructions: Instruction[]
@@ -59,6 +63,8 @@ const memory: AgentMemoryItem = {
     expired: false,
   },
 }
+let listed = [memory]
+let conflicts: string[] = []
 const task = {
   teamId: 't',
   isOwner: true,
@@ -116,6 +122,11 @@ Object.assign(dom, {
           ],
         }
       if (cmd.op === 'decide') return { ok: true, outcome: 'candidate' }
+      if (cmd.op === 'batch') {
+        if (revoked) throw new Error('denied')
+
+        return { ok: true, done: cmd.items.length - conflicts.length, conflicts }
+      }
       if (cmd.op === 'targets')
         return {
           targets: [
@@ -151,12 +162,13 @@ Object.assign(dom, {
       _team: string,
       scope: string,
       state?: string,
+      freshness?: string,
     ) => {
-      memoryReads.push(`${scope}:${state ?? 'live'}`)
+      memoryReads.push(`${scope}:${freshness ?? state ?? 'live'}`)
 
       return {
         enabled,
-        memories: enabled && !empty ? [memory] : [],
+        memories: enabled && !empty && freshness !== 'soon' ? structuredClone(listed) : [],
         hasMore: false,
         nextCursor: null,
       }
@@ -183,7 +195,16 @@ Object.assign(dom, {
       instructionWrites.push({ teamId, id, input })
       instructions = instructions.map((item) => (item.id === id ? { ...item, ...input } : item))
     },
-    agentGetMemory: async () => memory,
+    agentGetMemory: async (id: string, teamId: string, scope: string) => {
+      memoryOpens.push([id, teamId, scope])
+      if (openFailure) throw openFailure
+
+      return {
+        ...structuredClone(memory),
+        id,
+        ...(id === 'm' ? {} : { text: 'A fact further down the list' }),
+      }
+    },
     agentGetMemoryScorecard: async () => ({ scores: {} }),
   },
 })
@@ -199,15 +220,29 @@ mock.module('../../components/EmptyState', () => ({
 mock.module('../../components/Table', () => ({
   Table: ({
     rows,
+    columns,
     onPrimaryAction,
+    selectable,
+    selectedKeys,
+    onSelectedKeysChange,
   }: {
     rows: AgentMemoryItem[]
+    columns: Column<AgentMemoryItem>[]
     onPrimaryAction: (row: AgentMemoryItem) => void
+    selectable: boolean
+    selectedKeys: Set<string>
+    onSelectedKeysChange: (keys: Set<string>) => void
   }) =>
     rows.map((row) => (
-      <button key={row.id} onClick={() => onPrimaryAction(row)}>
-        {row.text}
-      </button>
+      <div key={row.id}>
+        {selectable && (
+          <button onClick={() => onSelectedKeysChange(new Set([...selectedKeys, row.id]))}>
+            Pick {row.id}
+          </button>
+        )}
+        <button onClick={() => onPrimaryAction(row)}>{row.text}</button>
+        {columns.find((column) => column.key === 'validity')?.render(row)}
+      </div>
     )),
 }))
 mock.module('../methods/MemoryMethods', () => ({ MemoryMethods: () => <span>Methods panel</span> }))
@@ -221,6 +256,7 @@ const body = dom.document.body
 const host = body.appendChild(dom.document.createElement('div'))
 const { MemorySettings } = await import('./MemorySettings')
 const { resolveMemorySettings } = await import('./settings-route')
+const { openMemory } = await import('./openMemory')
 const client = new QueryClient()
 let root: ReturnType<typeof createRoot>
 
@@ -229,6 +265,9 @@ beforeEach(() => {
   enabled = false
   revoked = false
   empty = false
+  openFailure = undefined
+  listed = [memory]
+  conflicts = []
   role = 'VIEWER'
   managesInstructions = false
   offersResponseStyle = false
@@ -258,6 +297,7 @@ afterEach(async () => {
   client.clear()
   commands.length = 0
   memoryReads.length = 0
+  memoryOpens.length = 0
   instructionReads.length = 0
   instructionWrites.length = 0
 })
@@ -332,6 +372,114 @@ test('disabled provider leaves every tab accessible, with revisioned private tas
       { op: 'configure', revision: 2, change: { temporaryTask: { id: 'task', enabled: true } } },
     ],
   )
+})
+
+test('memory health names each search state and stays hidden on servers without it', async () => {
+  const states = [
+    ['ready', /Search by meaning.*even when you use different words.*Working normally/],
+    ['loading', /Until it is ready, Bots only find.*Getting ready/],
+    ['off', /Bots only find memories with matching words\..*Off on this server/],
+    ['failed', /Until it is back, Bots only find.*Unavailable right now/],
+  ] as const
+
+  await render()
+  await click('Preferences')
+  assert.match(body.textContent, /Pause personal memory/)
+  assert.doesNotMatch(body.textContent, /Memory health/)
+  for (const [status, text] of states) {
+    settings = { ...settings, semantic: { status } }
+    await act(async () => client.invalidateQueries())
+    assert.match(body.textContent, /Memory health/)
+    assert.match(body.textContent, text)
+  }
+  settings = { ...settings, semantic: { status: 'new-state' as 'off' } }
+  await act(async () => client.invalidateQueries())
+  assert.doesNotMatch(body.textContent, /Memory health/)
+})
+
+test('preferences explain when memories ask for a check, with the periods of the server', async () => {
+  settings = { ...settings, shelfLife: { fact: 91, artifact: 31, episode: 15 } }
+  await render()
+  await click('Preferences')
+  assert.match(body.textContent, /When to checkFacts ask for a check after 91 days/)
+  assert.match(body.textContent, /files after 31 and episodes after 15/)
+  assert.doesNotMatch(body.textContent, /Search by meaning/)
+})
+
+test('only memories past their period ask for a check, and Useful renews them', async () => {
+  const saved = memory.governance!
+  const old = { ...saved, stale: true, staleAfterDays: 90 }
+
+  enabled = true
+  try {
+    memory.governance = old
+    await render()
+    assert.match(body.textContent, /One factNeeds a check/)
+    await click('One fact')
+    assert.match(
+      body.textContent,
+      /Not confirmed for more than 90 days\. If it still holds, mark it “Useful”/,
+    )
+    for (const [index, quiet] of [
+      { ...old, stale: false },
+      { ...old, expired: true },
+      { ...old, feedback: 'wrong' as const },
+      saved,
+    ].entries()) {
+      memory.governance = { ...quiet, revision: 10 + index }
+      await act(async () => client.invalidateQueries())
+      assert.doesNotMatch(body.textContent, /Needs a check|Not confirmed/)
+    }
+    memory.governance = { ...old, revision: 20, feedback: 'useful' }
+    await act(async () => client.invalidateQueries())
+    await click('Useful')
+    assert.deepEqual(commands.filter((cmd) => cmd.op === 'manage').at(-1)?.change, {
+      action: 'feedback',
+      feedback: 'useful',
+    })
+  } finally {
+    memory.governance = saved
+  }
+})
+
+test('the validity column shows the time left, its reading and older servers as before', async () => {
+  const saved = memory.governance!
+  const cell = () =>
+    [...host.querySelectorAll('[role=img]')].map((item) => item.getAttribute('aria-label'))
+  const filled = () => host.querySelectorAll('[role=img] > .bg-current').length
+  const rows = [
+    [{ freshnessRatio: 1 }, 4, ['About 90 days left before it asks for a check.']],
+    [{ freshnessRatio: 0.7 }, 3, ['About 63 days left before it asks for a check.']],
+    [{ freshnessRatio: 0.3 }, 2, ['About 27 days left before it asks for a check.']],
+    [{ freshnessRatio: 0.001 }, 2, ['About 1 day left before it asks for a check.']],
+    [{ freshnessRatio: 0 }, 0, ['About 1 day left before it asks for a check.']],
+    [{ freshnessRatio: null, staleAfterDays: null }, 4, ['Never asks for a check.']],
+    [
+      { freshnessRatio: 0.3, feedback: 'useful' },
+      2,
+      ['About 27 days left before it asks for a check.', 'Useful'],
+    ],
+    [{ freshnessRatio: 0.6, validUntil: '2099-01-02T12:00:00.000Z' }, 3, ['Valid until 1/2/2099']],
+    [{}, 0, []],
+    [{ freshnessRatio: 0, stale: true }, 0, []],
+    [{ freshnessRatio: 0, stale: true, expired: true }, 0, []],
+    [{ freshnessRatio: 0, stale: true, feedback: 'wrong' }, 0, []],
+  ] as const
+
+  enabled = true
+  try {
+    await render()
+    for (const [index, [extra, level, labels]] of rows.entries()) {
+      memory.governance = { ...saved, staleAfterDays: 90, ...extra, revision: 30 + index }
+      await act(async () => client.invalidateQueries())
+      assert.deepEqual([filled(), cell()], [level, labels], JSON.stringify(extra))
+      if ('expired' in extra) assert.match(host.textContent, /One factExpired/)
+      if ('feedback' in extra && extra.feedback === 'wrong')
+        assert.match(host.textContent, /One factIncorrect/)
+    }
+  } finally {
+    memory.governance = saved
+  }
 })
 
 test('personal evidence requires explicit approval and never publishes a Skill', async () => {
@@ -443,7 +591,7 @@ test('switching scopes only mounts the active list and opens its default filter'
   assert.equal(memoryReads.at(-1), 'personal:live')
   assert.doesNotMatch(host.textContent, /A shared rule/)
   assert.deepEqual(instructionWrites, [])
-  assert.deepEqual(commands, [])
+  assert.deepEqual(new Set(commands.map((cmd) => cmd.op)), new Set(['settings']))
 })
 
 test('team memory and team instruction controls use independent permissions', async () => {
@@ -462,7 +610,7 @@ test('team memory and team instruction controls use independent permissions', as
   await click('Personal instructions')
   assert.doesNotMatch(host.textContent, /Response style|A shared rule/)
   assert.deepEqual(instructionWrites, [])
-  assert.deepEqual(commands, [])
+  assert.deepEqual(new Set(commands.map((cmd) => cmd.op)), new Set(['settings']))
 })
 
 test('old instruction targets mount only their scope and save through the existing editor', async () => {
@@ -552,6 +700,97 @@ test('correction and validity send the reviewed revision and a UTC timestamp', a
   )
 })
 
+test('review filters and batch actions act only on the picked memories', async () => {
+  enabled = true
+  listed = [memory, { ...memory, id: 'm2', text: 'Another fact' }]
+  settings = { ...settings, checks: { stale: 2, soon: 0 } }
+  const batches = () => commands.filter((cmd) => cmd.op === 'batch')
+
+  await render()
+  assert.doesNotMatch(host.textContent, /Still holds/)
+  await click('Need a check (2)')
+  assert.equal(memoryReads.at(-1), 'personal:stale')
+  await click('Pick m')
+  assert.match(host.textContent, /1 memory selected/)
+  await click('Due in 15 days (0)')
+  assert.match(host.textContent, /^(?!.*selected)/)
+  await click('Need a check (2)')
+  await click('Pick m')
+  await click('Pick m2')
+  await click('Still holds')
+  const items = [
+    { id: 'm', revision: 3 },
+    { id: 'm2', revision: 3 },
+  ]
+
+  assert.deepEqual(batches(), [{ op: 'batch', items, action: 'verify' }])
+  assert.doesNotMatch(host.textContent, /selected/)
+
+  await click('Pick m')
+  await click('Set validity')
+  await fill('input[type=datetime-local]', '2000-01-02T10:00')
+  assert.equal(button('Save validity').disabled, true)
+  await fill('input[type=datetime-local]', '2099-01-02T10:00')
+  await click('Save validity')
+  assert.deepEqual(batches().at(-1), {
+    op: 'batch',
+    items: items.slice(0, 1),
+    action: 'validity',
+    validUntil: new Date('2099-01-02T10:00').toISOString(),
+  })
+
+  await click('Pick m')
+  await click('Remove')
+  assert.equal(batches().length, 2)
+  await click('Cancel')
+  assert.equal(batches().length, 2)
+  await click('Remove')
+  const confirm = body.querySelector('[role=alertdialog] button:last-child')
+
+  assert.ok(confirm instanceof dom.HTMLButtonElement)
+  await act(async () => confirm.click())
+  assert.deepEqual(batches().at(-1), { op: 'batch', items: items.slice(0, 1), action: 'remove' })
+})
+
+test('a memory edited after it was picked goes to the server with the revision the person saw', async () => {
+  enabled = true
+  settings = { ...settings, checks: { stale: 1, soon: 0 } }
+  await render()
+  await click('Pick m')
+  await click('Remove')
+  listed = [
+    { ...memory, text: 'Edited elsewhere', governance: { ...memory.governance, revision: 4 } },
+  ]
+  await act(async () => client.invalidateQueries())
+  assert.match(host.textContent, /Edited elsewhere/)
+  const confirm = body.querySelector('[role=alertdialog] button:last-child')
+
+  assert.ok(confirm instanceof dom.HTMLButtonElement)
+  await act(async () => confirm.click())
+  assert.deepEqual(
+    commands.filter((cmd) => cmd.op === 'batch'),
+    [{ op: 'batch', items: [{ id: 'm', revision: 3 }], action: 'remove' }],
+  )
+})
+
+test('a refused batch keeps the selection, and older servers show no filters', async () => {
+  enabled = true
+  revoked = true
+  settings = { ...settings, checks: { stale: 1, soon: 0 } }
+  await render()
+  await click('Pick m')
+  await click('Still holds')
+  assert.match(host.textContent, /1 memory selected/)
+  await click('Removed')
+  assert.doesNotMatch(host.textContent, /Need a check|Pick m/)
+  await click('Team')
+  assert.doesNotMatch(host.textContent, /Need a check|Pick m/)
+  settings = { ...settings, checks: undefined }
+  await click('Personal')
+  assert.match(host.textContent, /One fact/)
+  assert.doesNotMatch(host.textContent, /Need a check|Pick m/)
+})
+
 test('sharing a channel entry requires consent to the displayed audience and entry revision', async () => {
   await render()
   await click('Notebooks')
@@ -621,4 +860,54 @@ test('empty native lists still expose the notebook and review tabs', async () =>
   assert.match(body.textContent, /t\/owner\/room/)
   await click('Reviews')
   assert.match(body.textContent, /Repeated evidence/)
+})
+
+test('a memory opened from a chat shows its existing detail, even off the loaded page', async () => {
+  enabled = true
+  openMemory({ id: 'far', scope: 'team' })
+  await render('t', 'workspace.memories#team')
+  assert.deepEqual(memoryOpens, [['far', 't', 'team']])
+  assert.match(body.textContent, /Team shared memory/)
+  assert.match(body.textContent, /A fact further down the list/)
+  await click('One fact')
+  assert.doesNotMatch(body.textContent, /A fact further down the list/)
+  await click('Personal')
+  await click('Team')
+  assert.doesNotMatch(body.textContent, /Team shared memory/)
+})
+
+test('a request for one scope never opens in the other', async () => {
+  enabled = true
+  openMemory({ id: 'far', scope: 'personal' })
+  await render('t', 'workspace.memories#team')
+  assert.deepEqual(memoryOpens, [])
+  assert.doesNotMatch(body.textContent, /A fact further down the list/)
+})
+
+test('a memory removed or not readable shows one plain sentence and no detail', async () => {
+  enabled = true
+  openFailure = new Error('__ATLAS_API_ERROR__{"message":"Memory not found","code":"not_found"}')
+  openMemory({ id: 'foreign', scope: 'personal' })
+  await render()
+  assert.match(body.textContent, /This memory was removed or you no longer have access to it\./)
+  assert.doesNotMatch(body.textContent, /not_found|ATLAS|Memory not found|Personal memory/)
+  await click('Close')
+  assert.doesNotMatch(body.textContent, /no longer have access/)
+  assert.match(body.textContent, /One fact/)
+})
+
+test('a detail that loses access while open closes, and a passing failure can be retried', async () => {
+  enabled = true
+  openFailure = new Error('fetch failed')
+  openMemory({ id: 'far', scope: 'personal' })
+  await render()
+  assert.match(body.textContent, /Could not open this memory\./)
+  assert.doesNotMatch(body.textContent, /fetch failed/)
+  openFailure = undefined
+  await click('Retry')
+  assert.match(body.textContent, /A fact further down the list/)
+  openFailure = new Error('__ATLAS_API_ERROR__{"message":"Memory not found","code":"not_found"}')
+  await act(async () => client.invalidateQueries())
+  assert.doesNotMatch(body.textContent, /A fact further down the list/)
+  assert.match(body.textContent, /no longer have access/)
 })
