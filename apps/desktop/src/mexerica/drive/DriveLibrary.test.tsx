@@ -75,6 +75,11 @@ let ownPlace = false
 let chooseHost = false
 let placed: Partial<DriveDoc> = {}
 let readFailure: string | undefined
+let account = 'owner'
+let browserFailure = 0
+let browserFilesFailure = false
+let browserMissing = false
+let pendingBrowserFiles: Promise<unknown> | undefined
 
 const refusal = (code: string) =>
   `__ATLAS_API_ERROR__${JSON.stringify({ message: 'refused', code })}`
@@ -83,6 +88,21 @@ function respond(op: DriveOperation) {
   switch (op.kind) {
     case 'capabilities':
       return { botStorageDocuments: enabled, ...(ownPlace ? { driveOwnPlace: true } : {}) }
+    case 'browser':
+      return { available: true }
+    case 'browserFiles':
+      return {
+        canWrite: false,
+        folders:
+          op.folder === ''
+            ? ['Empty folder', 'Projects']
+            : op.folder === 'Projects'
+              ? ['2026']
+              : [],
+        files: op.folder === 'Projects/2026' ? [file] : [],
+      }
+    case 'browserDocuments':
+      return [doc]
     case 'hosts':
       return {
         hosts: [
@@ -136,8 +156,15 @@ function respond(op: DriveOperation) {
 Object.assign(dom, {
   api: {
     mexericaDrive: async (teamId: string, op: DriveOperation) => {
-      assert.equal(teamId, op.kind === 'capabilities' ? '' : 'team')
+      if (op.kind === 'capabilities') assert.equal(teamId, '')
+      else assert.ok(teamId === 'team' || teamId === 'other')
       calls.push(op)
+      if (op.kind === 'browser' && (browserFailure || browserMissing || teamId === 'other'))
+        return { ok: false, status: browserFailure || 404, message: 'unavailable' }
+      if (op.kind === 'browserFiles' && browserFilesFailure)
+        return { ok: false, status: 503, message: 'unavailable' }
+      if (op.kind === 'browserFiles' && pendingBrowserFiles)
+        return { ok: true, value: await pendingBrowserFiles }
       if (outage && op.kind === 'read') return { ok: false, status: 503, message: 'unavailable' }
       if (readFailure && op.kind === 'read')
         return { ok: false, status: 503, message: refusal(readFailure) }
@@ -149,7 +176,12 @@ Object.assign(dom, {
   },
 })
 
-mock.module('../../hooks/useCurrentUser', () => ({ useCurrentUser: () => ({ id: 'owner' }) }))
+mock.module('../../hooks/useCurrentUser', () => ({
+  useCurrentUser: () => (account ? { id: account } : null),
+}))
+mock.module('../../components/agent/MessageResponse', () => ({
+  MessageResponse: ({ children }: { children: string }) => <div>{children}</div>,
+}))
 mock.module('../../components/channels/botChannel', () => ({
   openBotChannel: (team: string, bot: string, open: typeof openChat) => {
     assert.deepEqual([team, bot], ['team', 'owned'])
@@ -201,19 +233,31 @@ const { channelSeed, consumeChannelSeed } = await import('../../components/chann
 const { queryClient } = await import('../../lib/query/client')
 const { queryKeys } = await import('../../lib/query/keys')
 const { DriveView } = await import('./DriveView')
+const { useDriveBrowser } = await import('./browser')
 const container = dom.document.createElement('div')
 
 dom.document.body.append(container)
 let root: ReturnType<typeof createRoot>
 
-function Pane({ initial }: { initial: DrivePage }) {
+function Pane({
+  initial,
+  browseOnly,
+  teamId = 'team',
+  userId = 'owner',
+}: {
+  initial: DrivePage
+  browseOnly?: boolean
+  teamId?: string
+  userId?: string
+}) {
   const [route, navigate] = useState({ page: initial, id: '' })
 
   return (
     <DriveView
-      teamId="team"
-      userId="owner"
+      teamId={teamId}
+      userId={userId}
       page={route.page}
+      browseOnly={browseOnly}
       documentId={route.id}
       onNavigate={(page, id = '') => navigate({ page, id })}
       onOpenConversation={(id) => chats.push(id)}
@@ -240,6 +284,11 @@ afterEach(async () => {
   chooseHost = false
   placed = {}
   readFailure = undefined
+  account = 'owner'
+  browserFailure = 0
+  browserFilesFailure = false
+  browserMissing = false
+  pendingBrowserFiles = undefined
   calls.length = 0
   messages.length = 0
   chats.length = 0
@@ -254,6 +303,116 @@ const click = (text: string) =>
     assert.ok(item, `Missing ${text} in ${container.textContent}`)
     item.click()
   })
+
+function Browser({ teamId = 'team', userId = 'owner' }: { teamId?: string; userId?: string }) {
+  const { available } = useDriveBrowser(teamId, userId)
+
+  return (
+    <>
+      {available && <button aria-label="Drive" />}
+      <Pane initial="team.drive" browseOnly teamId={teamId} userId={userId} />
+    </>
+  )
+}
+
+test('the rail and deep link are unavailable until the scoped browser is confirmed', async () => {
+  browserMissing = true
+  root = createRoot(container as unknown as HTMLElement)
+  await act(async () => root.render(<Browser />))
+  assert.equal(container.querySelector('button[aria-label="Drive"]'), null)
+  assert.match(container.textContent, /Drive is unavailable/)
+  assert.ok(!calls.some((op) => ['browserFiles', 'browserDocuments', 'list'].includes(op.kind)))
+  browserMissing = false
+  await click('Retry')
+  assert.ok(container.querySelector('button[aria-label="Drive"]'))
+  assert.ok(button('Projects'))
+})
+
+test('the browser opens authorized documents and drills down only through read-only file routes', async () => {
+  root = createRoot(container as unknown as HTMLElement)
+  await act(async () => root.render(<Browser />))
+  assert.equal(button('New document'), undefined)
+  assert.equal(button('Upload file'), undefined)
+  assert.equal(button('Use template'), undefined)
+  await click('Draft')
+  assert.match(container.textContent, /# One/)
+  assert.equal(dom.document.activeElement?.textContent, 'Draft')
+  await click('Back')
+  await click('Projects')
+  assert.equal(dom.document.activeElement?.textContent, 'Projects')
+  await click('2026')
+  assert.equal(dom.document.activeElement?.textContent, '2026')
+  assert.match(container.textContent, /Plan\.pdf/)
+  assert.equal(container.querySelector('button[aria-label="Download Plan.pdf"]'), null)
+  assert.ok(calls.some((op) => op.kind === 'browserDocuments'))
+  await click('Back')
+  await click('All folders')
+  assert.ok(button('Projects'))
+  assert.ok(
+    !calls.some((op) =>
+      ['list', 'files', 'download', 'upload', 'create', 'change'].includes(op.kind),
+    ),
+  )
+})
+
+test('empty folders and failures differ, and revocation removes rows and the rail entry', async () => {
+  root = createRoot(container as unknown as HTMLElement)
+  await act(async () => root.render(<Browser />))
+  await click('Empty folder')
+  assert.match(container.textContent, /Nothing in this folder/)
+  await click('Back')
+  browserFilesFailure = true
+  await click('Projects')
+  assert.match(container.textContent, /Some items could not be loaded/)
+  assert.doesNotMatch(container.textContent, /Nothing in this folder/)
+  assert.equal(button('2026'), undefined)
+  browserFilesFailure = false
+  await click('Retry')
+  await click('2026')
+  assert.match(container.textContent, /Plan\.pdf/)
+  browserFailure = 404
+  await act(async () => {
+    await queryClient.refetchQueries({
+      queryKey: [...queryKeys.team('team'), 'drive', 'owner', 'browser'],
+    })
+  })
+  assert.equal(container.querySelector('button[aria-label="Drive"]'), null)
+  assert.match(container.textContent, /Access removed/)
+  assert.doesNotMatch(container.textContent, /Plan.pdf|2026/)
+})
+
+test('changing team or account never paints the last location, and sign-out removes access', async () => {
+  root = createRoot(container as unknown as HTMLElement)
+  await act(async () => root.render(<Browser />))
+  await click('Projects')
+  assert.ok(button('2026'))
+  await act(async () => root.render(<Browser teamId="other" />))
+  assert.equal(button('2026'), undefined)
+  assert.equal(container.querySelector('button[aria-label="Drive"]'), null)
+  account = 'another'
+  await act(async () => root.render(<Browser userId="owner" />))
+  assert.equal(container.querySelector('button[aria-label="Drive"]'), null)
+  assert.doesNotMatch(container.textContent, /Projects|Draft/)
+  account = ''
+  await act(async () => root.render(<Browser userId="" />))
+  assert.equal(container.querySelector('button[aria-label="Drive"]'), null)
+})
+
+test('a successful reply from the previous team cannot restore its folders', async () => {
+  root = createRoot(container as unknown as HTMLElement)
+  await act(async () => root.render(<Browser />))
+  let resolveFiles: (value: unknown) => void = () => {}
+
+  pendingBrowserFiles = new Promise((resolve) => {
+    resolveFiles = resolve
+  })
+  await click('Projects')
+  assert.match(container.textContent, /Loading/)
+  await act(async () => root.render(<Browser teamId="other" />))
+  await act(async () => resolveFiles({ folders: ['Previous team'], files: [], canWrite: false }))
+  assert.doesNotMatch(container.textContent, /Previous team|Projects/)
+  assert.equal(container.querySelector('button[aria-label="Drive"]'), null)
+})
 
 async function choose(label: string, file: File) {
   const input = container.querySelector(`input[aria-label="${label}"]`)
