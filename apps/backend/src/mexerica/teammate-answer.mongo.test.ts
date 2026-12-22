@@ -97,6 +97,10 @@ const composioFetch = (async (input: string | URL | Request) => {
 
   if (url.host !== 'backend.composio.dev') throw new Error(`No network in this test: ${url.host}`)
 
+  // Composio's own schema of the action, read before it runs.
+  if (url.pathname.endsWith('/tools/GMAIL_FETCH_EMAILS'))
+    return Response.json({ input_parameters: { properties: { max_results: {} } } })
+
   return Response.json(
     url.pathname.includes('/tools/execute/')
       ? { successful: true, data: { messages: [] }, error: null }
