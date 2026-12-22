@@ -89,7 +89,7 @@ Onde o claro é espelhado: `apps/android/.../ui/theme/Color.kt` e `Theme.kt` (`L
 
 **Botão revelado ao deslizar uma linha** (iOS e Android): ícone e texto brancos sobre o `text.tertiary` claro (`#5E6064`, 6,3:1) no tema claro e o `surface.hover` escuro (`#30353B`, 12:1) no escuro (`Theme.swipeAction`, `IosColor.swipeAction`). O destrutivo segue `status.danger`.
 
-Cores das contas de e-mail (`apps/desktop/src/mexerica/mail/mail.css`, `data-mail-color`): um ponto de 8 px que só distingue uma conta da outra, sempre ao lado do endereço escrito, nunca sozinho. Laranja usa `action.primary`, verde `status.success`, azul `data.1` e cinza `text.tertiary`; roxo (`#B79AE0` no escuro, `#6B3FA0` no claro), rosa (`#EA8FBD`, `#AD2E6B`) e amarelo (`#E3C34A`, `#8A6A00`) são valores próprios desse arquivo. Não use essas cores para estado, botão ou texto.
+Cores das contas de e-mail (`apps/desktop/src/mexerica/mail/mail.css`, `data-mail-color`): um ponto de 8 px que só distingue uma conta da outra, sempre ao lado do endereço escrito, nunca sozinho. Laranja usa `action.primary` (no Clássico, onde essa cor é verde ou azul, usa `#F2A65A` no escuro e `#B4500F` no claro), verde `status.success`, azul `data.1` e cinza `text.tertiary`; roxo (`#B79AE0` no escuro, `#6B3FA0` no claro), rosa (`#EA8FBD`, `#AD2E6B`) e amarelo (`#E3C34A`, `#8A6A00`) são valores próprios desse arquivo. Não use essas cores para estado, botão ou texto.
 
 Fundos de avatar dos Bots (iguais nos dois temas, porque a arte foi feita para discos claros): `avatar.white #FFFFFF`, `sand #F2E7D3`, `peach #F8DCCB`, `rose #F6D5DE`, `lilac #E5DCF5`, `sky #D6E6F7`, `mint #D3EEDF`, `sage #E1E9D1`, `slate #E1E4EA`.
 

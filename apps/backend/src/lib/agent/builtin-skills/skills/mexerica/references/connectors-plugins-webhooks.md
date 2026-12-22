@@ -33,9 +33,9 @@ Open **Connectors** from the bottom of the sidebar. In Desktop it opens as its o
 
 When separate authorization for Google Calendar is enabled on the server, a Bot also needs your approval through Google for that account. In the desktop app, open the connected account under Google Calendar to grant or remove read access for Bots. Connecting for yourself is not enough. Your per-Bot choices and hidden calendars still apply. Google can ask you to confirm a particular read in your direct conversation. Without your confirmation the requested read does not proceed. This optional mode does not allow Bots to create, edit or delete events, even by voice. You can still manage events yourself.
 
-### E-mail (Desktop, off by default)
+### E-mail (Desktop)
 
-A server administrator turns this on; until then there is no **Email** item in the sidebar. It is available in the Desktop app only. iOS, Android and the CLI do not have it yet.
+It is on by default on servers that can store passwords encrypted. If there is no **Email** item in the sidebar, the server is an older version, has no encryption key set up, or its administrator turned this off. It is available in the Desktop app only. iOS, Android and the CLI do not have it yet.
 
 - **Turn it on and connect:** open **Email** in the sidebar, choose **Turn on Email**, pick your provider (or **Other provider**, to type the IMAP and SMTP servers) and paste an **app password** created in the provider's security settings. Mexerica checks both servers before keeping the password, which is stored encrypted and never shown again. Up to **10 accounts** per person in each team. The mail servers must be on the public internet and use an encrypted connection, so a bridge running on your own computer does not work.
 - **Gmail:** when your server offers Mexerica Plugins, choose **Gmail** and pick an address you already connected in **Connectors**; there is no password to type. Mexerica keeps no copy of that connection: disconnecting the address in Connectors, or switching Gmail off there, stops it in Email too. Gmail connected through your team's own Google Cloud client is not listed yet; use an app password with **Other provider** for it. The first page of a Gmail folder shows 25 messages, and **All mail** takes the place of the archive.
