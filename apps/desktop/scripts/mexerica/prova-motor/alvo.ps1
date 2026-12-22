@@ -9,6 +9,7 @@ $janela.StartPosition = 'Manual'
 $janela.Location = New-Object Drawing.Point 620, 120
 $janela.ClientSize = New-Object Drawing.Size 360, 260
 $janela.KeyPreview = $true
+$janela.TopMost = $true
 $texto = New-Object Windows.Forms.TextBox
 $texto.Multiline = $true
 $texto.Dock = 'Fill'

@@ -63,8 +63,10 @@ const lista = (itens, recuo) => itens.map((item) => `${recuo}- ${item}\n`).join(
 /**
  * The two halves of the destination lock, together: the manifest lets the driver reach only
  * these apps, and the policy lets input to the front window through only with an element token.
+ * On Windows some apps have no element that can prove its focus. There `porJanela` also lets
+ * through a call that names both the process and the window, which the driver checks itself.
  */
-export function trava(pasta, nome, apps) {
+export function trava(pasta, nome, apps, porJanela = false) {
   const manifesto = path.join(pasta, `${nome}-apps.yaml`)
   const regra = path.join(pasta, `${nome}-regra.yaml`)
   const recursos = apps
@@ -87,7 +89,10 @@ export function trava(pasta, nome, apps) {
       ENTRADA.map(
         (tool) =>
           `    - tool: ${tool}\n      constraints:\n        delivery_mode:\n          optional: true\n          allowed: [background]\n` +
-          `    - tool: ${tool}\n      constraints:\n        element_token:\n          pattern: "^s[0-9a-f]+:[0-9]+$"\n`,
+          `    - tool: ${tool}\n      constraints:\n        element_token:\n          pattern: "^s[0-9a-f]+:[0-9]+$"\n` +
+          (porJanela
+            ? `    - tool: ${tool}\n      constraints:\n        pid:\n          min: 1\n        window_id:\n          min: 1\n`
+            : ''),
       ).join(''),
   )
 

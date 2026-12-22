@@ -39,6 +39,7 @@ function linux() {
     })),
     mod: 'ctrl',
     salvarComo: true,
+    papelDoNome: /edit|entry|^text$|text ?field/i,
     campoDoNome: /name|nome/i,
     alvo(registro) {
       const roteiro = `${registro}.sh`
@@ -47,7 +48,7 @@ function linux() {
         roteiro,
         `stty -icanon -echo min 1 time 0\nprintf '\\033[?1000h'\necho pronta >> ${registro}\nexec cat >> ${registro}\n`,
       )
-      solto('xterm', ['-T', 'ALVO', '-geometry', '50x15+700+400', '-e', `bash ${roteiro}`])
+      return solto('xterm', ['-T', 'ALVO', '-geometry', '50x15+700+400', '-e', `bash ${roteiro}`])
     },
     aFrente: () => silencioso('wmctrl', ['-a', 'ALVO']),
     foto: (arquivo) => silencioso('scrot', ['-o', arquivo]),
@@ -77,7 +78,8 @@ function mac(pasta) {
     salvarComo: false,
     alvo(registro) {
       execFileSync('swiftc', [aqui('alvo.swift'), '-o', alvo], { stdio: 'inherit' })
-      solto(alvo, [registro])
+
+      return solto(alvo, [registro])
     },
     aFrente: () =>
       silencioso('osascript', [
@@ -122,16 +124,21 @@ function windows() {
       .map((executable) => ({ executable })),
     mod: 'ctrl',
     salvarComo: true,
+    papelDoNome: /^edit$/i,
     campoDoNome: /file name|nome do arquivo/i,
-    pelaCaixaDeNome: true,
+    porJanela: true,
     alvo(registro) {
       const saida = openSync(`${registro}.erros`, 'a')
 
       // PowerShell leaves at once when it starts detached, with no console.
-      solto('powershell', [...PS, '-STA', '-File', aqui('alvo.ps1'), '-Registro', registro], {
-        detached: false,
-        stdio: ['ignore', saida, saida],
-      })
+      return solto(
+        'powershell',
+        [...PS, '-STA', '-File', aqui('alvo.ps1'), '-Registro', registro],
+        {
+          detached: false,
+          stdio: ['ignore', saida, saida],
+        },
+      )
     },
     aFrente: () =>
       silencioso('powershell', [
