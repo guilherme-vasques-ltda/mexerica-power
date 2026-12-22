@@ -1083,6 +1083,8 @@ struct EventLine: View {
     var body: some View {
         if let channelId = event.channelId {
             channelNotice(channelId)
+        } else if event.botStart {
+            botStartLine
         } else {
             disclosure
         }
@@ -1146,6 +1148,27 @@ struct EventLine: View {
         }
     }
 
+    private var initialMark: some View {
+        Text(event.name.prefix(1).uppercased())
+            .font(.system(size: 8, weight: .semibold))
+            .foregroundStyle(.white)
+            .frame(width: 14, height: 14)
+            .background(Theme.muted, in: Circle())
+    }
+
+    private var botStartLine: some View {
+        HStack(spacing: 5) {
+            initialMark.accessibilityHidden(true)
+            Text(event.name).fontWeight(.medium).foregroundStyle(Theme.heading).layoutPriority(1)
+            Text("Getting started")
+        }
+        .font(Theme.Text.caption)
+        .foregroundStyle(Theme.muted)
+        .lineLimit(1)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityElement(children: .combine)
+    }
+
     private var disclosure: some View {
         VStack(alignment: .leading, spacing: 8) {
             Button {
@@ -1162,11 +1185,7 @@ struct EventLine: View {
                         if let logo = event.logo {
                             BrandLogo(name: logo, size: 13).foregroundStyle(Theme.heading)
                         } else {
-                            Text(event.name.prefix(1).uppercased())
-                                .font(.system(size: 8, weight: .semibold))
-                                .foregroundStyle(.white)
-                                .frame(width: 14, height: 14)
-                                .background(Theme.muted, in: Circle())
+                            initialMark
                         }
                         Text(event.name).fontWeight(.medium).foregroundStyle(Theme.heading).layoutPriority(1)
                         Text(event.text.prefix { $0 != "\n" })

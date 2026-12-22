@@ -460,6 +460,8 @@ No Desktop, a conversa de um Bot próprio, privado e comum ganha uma faixa logo 
 - Se o servidor recusa o modelo escolhido (não serve mais ali), o toast **Esse modelo não pode mais ser usado aqui. Escolha outro.** aparece e o diálogo continua aberto para uma nova escolha.
 - Dentro de um assunto, o seletor de modelo do compositor fica desativado, com a dica **Este assunto mantém o modelo com que foi iniciado.**, e o comando de barra de modelo não abre. O cabeçalho do assunto não oferece pessoas, compartilhar, converter, mover, modo de autorização nem o menu de tarefa: fica só o menu simples do painel. O título continua renomeável.
 
+No iOS e no Android, o primeiro turno de um Bot novo (remetentes `nuphos:bot-onboarding` e `nuphos:bot-greeting`) aparece na conversa como uma linha com a marca, o nome e “Getting started” traduzido. O texto desse turno é instrução para o Bot: não aparece na linha, e ela não abre.
+
 ### 5.23 Busca pública direta no chat privado do Bot
 
 `mexerica/public-search/*` (Desktop): o item "Search the web" (ícone `Globe`) entra no menu de anexos do composer só quando o servidor responde que a busca está disponível naquele chat (`GET .../public-search` com `available: true`). Servidor antigo, resposta negativa, rota ausente ou erro escondem o item e deixam o menu como antes; essa consulta não cobra nem autoriza nada.
