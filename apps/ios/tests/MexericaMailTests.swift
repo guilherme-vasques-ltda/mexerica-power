@@ -11,6 +11,7 @@ import FoundationNetworking
     var bodies: [MailDraftInput] = []
     var kept: MailDraft?
     var onSend: () throws -> MailSendResult = { MailSendResult(state: "sent") }
+    var onForward: (() throws -> Void)?
     var onUpdate: (() throws -> Void)?
     var onDelete: (() throws -> Void)?
     var sends: Int { calls.filter { $0.hasPrefix("send") }.count }
@@ -24,6 +25,12 @@ import FoundationNetworking
 
     func drafts() async throws -> [MailDraft] { calls.append("drafts"); return kept.map { [$0] } ?? [] }
     func createDraft(_ body: MailDraftInput) async throws -> MailDraft { calls.append("create"); bodies.append(body); return store(body, 1) }
+    func forward(_ body: MailDraftInput) async throws -> MailCreatedDraft {
+        calls.append("forward")
+        bodies.append(body)
+        try onForward?()
+        return MailCreatedDraft(draft: store(body, 1), leftOut: ["large.zip"])
+    }
     func updateDraft(_ id: String, revision: Int, _ body: MailDraftInput) async throws -> MailDraft {
         calls.append("update \(revision)")
         try onUpdate?()
@@ -63,9 +70,12 @@ struct MexericaMailTests {
     static func main() async throws {
         recipients()
         replies()
+        try everyone()
+        forwards()
         lists()
         frame()
         try await drafts()
+        try await forwarding()
         try await refusals()
         try await requests()
         if let origin = ProcessInfo.processInfo.environment["MAIL_LIVE_ORIGIN"] { try await live(URL(string: origin)!) }
@@ -99,6 +109,32 @@ struct MexericaMailTests {
         expect(MailRules.reply(to: message(subject: "RE: Plan"), intro: "", own: "").subject == "RE: Plan", "one Re:")
         expect(MailRules.reply(to: message(replyTo: [MailPerson(address: "list@example.com")]), intro: "", own: "").to.first?.address == "list@example.com", "reply-to")
         expect(MailRules.reply(to: message(from: MailPerson(address: "Ana@example.com")), intro: "", own: "ana@example.com").to.first?.address == "caio@example.com", "own message")
+    }
+
+    /// The cases of every app, in one file.
+    static func everyone() throws {
+        let file = URL(fileURLWithPath: "../desktop/shared/mexerica/mail-reply-all-cases.json")
+        let cases = try JSONSerialization.jsonObject(with: Data(contentsOf: file)) as! [[String: Any]]
+        expect(cases.count >= 8, "cases")
+        for one in cases {
+            let people = { (key: String) in (one[key] as! [String]).map { MailPerson(address: $0) } }
+            let base = message()
+            let mail = MailMessage(id: base.id, accountId: base.accountId, from: people("from"), to: people("to"), cc: people("cc"), replyTo: people("replyTo"), subject: "",
+                                   date: "", read: true, starred: false, text: "", html: nil, blockedImages: 0, truncated: false, attachments: [])
+            let answer = MailRules.everyone(mail, own: one["own"] as! [String])
+            let wanted = one["expect"] as! [String: Any]
+            expect(answer.to.map(\.address) == wanted["to"] as! [String] && answer.cc.map(\.address) == wanted["cc"] as! [String]
+                && answer.hiddenCopy == wanted["hiddenCopy"] as! Bool, one["name"] as! String)
+        }
+    }
+
+    static func forwards() {
+        let draft = MailRules.forward(message(text: "Hello\n"), heading: "Heading")
+        expect((draft.to + draft.cc + draft.bcc).isEmpty && draft.subject == "Fwd: Plan" && draft.forward == "m1" && draft.replyTo == nil, "forward")
+        expect(draft.text == "\n\nHeading\n\nHello", "forwarded text")
+        expect(MailRules.forward(message(subject: "Enc: Plan"), heading: "").subject == "Enc: Plan", "one Fwd:")
+        let day = MailRules.date("2026-12-22T12:00:00Z")!
+        expect(MailRules.searchDay(21, today: day, zone: TimeZone(identifier: "UTC")!) == "2026/12/01", "day")
     }
 
     static func summary(_ account: String, _ id: String, _ date: String) -> MailSummary {
@@ -192,6 +228,37 @@ struct MexericaMailTests {
         expect(fake.calls == ["create", "attach 1", "delete"], "discarded stays discarded")
     }
 
+    static func forwarding() async throws {
+        let start = { (fake: FakeDrafts) in
+            let session = MailDraftSession(api: fake, accountId: "a1", prefill: MailDraftInput(accountId: "a1", subject: "Fwd: One", text: "One", forward: "m1"))
+            session.edit { $0.to = "bia@example.com" }
+            return session
+        }
+        var fake = FakeDrafts()
+        var session = start(fake)
+        expect(session.files == .waiting, "files on their way")
+        expect(try await session.review() == .ignored, "not before the files")
+        try await session.prepare()
+        try await session.prepare()
+        expect(fake.calls == ["forward"] && fake.bodies[0].forward == "m1", "copied once")
+        expect(session.files == nil && session.leftOut == ["large.zip"], "what stayed out")
+        session.edit { $0.text = "Two" }
+        var asked = try await confirmed(session)
+        expect(try await session.send(asked) == .sent(rejected: [], savedToSent: true), "forwarded")
+        expect(fake.calls == ["forward", "update 1", "send 2 digest-2"], "\(fake.calls)")
+
+        fake = FakeDrafts()
+        session = start(fake)
+        fake.onForward = { throw MailFailure(code: "mail_unreachable", status: 502) }
+        expect(await code { try await session.prepare() } == "mail_unreachable" && session.files == .failed, "not copied")
+        expect(try await session.review() == .ignored && fake.sends == 0, "held without the files")
+        fake.onForward = nil
+        try await session.prepare()
+        asked = try await confirmed(session)
+        _ = try await session.send(asked)
+        expect(fake.sends == 1, "sent after another try")
+    }
+
     static func refusals() async throws {
         var fake = FakeDrafts()
         var session = MailDraftSession(api: fake, accountId: "a1")
@@ -237,7 +304,10 @@ struct MexericaMailTests {
         Stub.answer = { _ in (404, #"{"error":{"code":"not_found","message":"Synthetic"}}"#) }
         expect(try await api.state() == nil, "a server without E-mail is not an error")
         Stub.answer = { _ in (200, #"{"mail":{"version":1,"providers":["imap"],"features":["later"]},"active":true}"#) }
-        expect(try await api.state()?.active == true, "an unknown field is ignored")
+        let state = try await api.state()
+        expect(state?.active == true && state?.offers("later") == true && state?.offers("forward") == false, "only what the server names")
+        Stub.answer = { _ in (200, #"{"mail":{"version":1,"providers":["imap"]},"active":true}"#) }
+        expect(try await api.state()?.offers("forward") == false, "an older server names nothing")
         Stub.answer = { _ in (409, #"{"error":{"code":"mail_inactive","message":"Synthetic refusal"}}"#) }
         expect(await code { _ = try await api.accounts() } == "mail_inactive", "only the code")
         let before = Stub.urls.count
@@ -334,6 +404,17 @@ struct MexericaMailTests {
         let asked = try await confirmed(reply)
         expect(asked.attachments.map(\.name) == ["plan é.txt"], "file name")
         expect(try await reply.send(asked) == .sent(rejected: [], savedToSent: true), "sent")
+        if try await api.state()?.offers("forward") == true {
+            let forward = MailDraftSession(api: api, accountId: account, prefill: MailRules.forward(plain, heading: "Heading"))
+            try await forward.prepare()
+            expect(forward.draft?.attachments.map(\.name) == plain.attachments.map(\.name) && forward.leftOut.isEmpty, "the files came along")
+            forward.edit { $0.to = "caio@example.com" }
+            let asked = try await confirmed(forward)
+            expect(try await forward.send(asked) == .sent(rejected: [], savedToSent: true), "forwarded")
+            expect(await code { _ = try await api.messages(account, folder: "INBOX", query: "has:attachment", cursor: nil) } == "mail_search_unsupported", "a search it cannot do")
+            expect(try await !api.messages(account, folder: "INBOX", query: "newer_than:5y", cursor: nil).messages.isEmpty, "a filter")
+            print("Live forward and search passed")
+        }
         try await api.act(account, [found.id], .archive)
         expect(try await api.messages(account, folder: "Archive", query: "", cursor: nil).messages.count == 1, "archived")
         try await api.act(account, [second.messages[0].id], .trash)

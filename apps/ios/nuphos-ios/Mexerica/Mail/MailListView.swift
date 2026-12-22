@@ -2,6 +2,7 @@ import SwiftUI
 
 struct MailListView: View {
     let box: MailboxState
+    let filters: Bool
     let act: ([MailKey], MailAction) async -> Bool
     let open: (String) -> Void
     let write: () -> Void
@@ -23,12 +24,12 @@ struct MailListView: View {
             } else if let messages = box.messages, box.failure == nil {
                 messageList(messages)
             } else {
-                MailBlank(text: box.failure.map(MailText.why), retry: box.failure == nil ? nil : { Task { await box.reload() } })
+                MailBlank(text: box.failure.map(MailText.why), retry: box.failure == nil || box.failure?.code == MailFailure.searchUnsupported ? nil : { Task { await box.reload() } })
             }
         }
         .background(Theme.canvas)
         .navigationTitle(picked.isEmpty ? MailText.s("title") : MailText.s("selected", "\(picked.count)"))
-        .modifier(MailSearch(shown: !drafts, typed: $typed) { box.show(query: MailRules.oneLine(typed).trimmingCharacters(in: .whitespaces)) })
+        .modifier(MailSearch(shown: !drafts, filters: filters, typed: $typed) { box.show(query: MailRules.oneLine(typed).trimmingCharacters(in: .whitespaces)) })
         .onChange(of: typed) { _, text in if text.isEmpty, !box.query.isEmpty { box.show() } }
         .onChange(of: box.place) { _, _ in typed = box.query; stopEditing() }
         .onChange(of: editing.isEditing) { _, _ in selected = [] }
@@ -107,6 +108,10 @@ struct MailListView: View {
         List(selection: $selected) {
             if !box.unread.isEmpty {
                 MailNote(text: MailText.s("accounts_failed", box.unread.map(\.address).joined(separator: ", ")), attention: true)
+                    .listRowSeparator(.hidden).listRowBackground(Theme.canvas).selectionDisabled()
+            }
+            if !box.unsupported.isEmpty {
+                MailNote(text: MailText.s("search_unsupported", box.unsupported.map(\.address).joined(separator: ", ")), attention: true)
                     .listRowSeparator(.hidden).listRowBackground(Theme.canvas).selectionDisabled()
             }
             if messages.isEmpty {
@@ -208,15 +213,38 @@ extension MailAction {
 /// The drafts have no search.
 private struct MailSearch: ViewModifier {
     let shown: Bool
+    let filters: Bool
     @Binding var typed: String
     let search: () -> Void
+
+    /// Between one word and the next, where a filter can start.
+    private var offering: Bool { filters && (typed.isEmpty || typed.hasSuffix(" ")) }
 
     func body(content: Content) -> some View {
         if shown {
             content.searchable(text: $typed, prompt: Text(verbatim: MailText.s("search"))).onSubmit(of: .search, search)
+                .searchSuggestions {
+                    if offering {
+                        Section(MailText.s("filters")) {
+                            filter("filter_sender", "from:")
+                            filter("filter_cc", "cc:")
+                            filter("filter_read", "is:read ")
+                            filter("filter_unread", "is:unread ")
+                            filter("filter_week", "newer_than:7d ")
+                            filter("filter_after", "after:\(MailRules.searchDay(30))")
+                            filter("filter_before", "before:\(MailRules.searchDay(0))")
+                        }
+                    }
+                }
         } else {
             content
         }
+    }
+
+    /// Writes a filter in the search field, where the person completes it.
+    private func filter(_ name: String, _ words: String) -> some View {
+        Button { typed += words } label: { Text(verbatim: MailText.s(name)).foregroundStyle(Theme.heading) }
+            .accessibilityIdentifier("mail-\(name)")
     }
 }
 

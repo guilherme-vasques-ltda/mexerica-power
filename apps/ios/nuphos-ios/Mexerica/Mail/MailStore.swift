@@ -45,6 +45,8 @@ final class MailboxState {
     private(set) var messages: [MailSummary]?
     /// Accounts that could not be read in the merged view.
     private(set) var unread: [MailAccount] = []
+    /// Accounts whose server cannot do this search.
+    private(set) var unsupported: [MailAccount] = []
     private(set) var failure: MailFailure?
     private(set) var loading = false
     private(set) var query = ""
@@ -97,6 +99,7 @@ final class MailboxState {
         messages = nil
         failure = nil
         unread = []
+        unsupported = []
         loading = false
         turn += 1
         asked += 1
@@ -118,11 +121,12 @@ final class MailboxState {
         loading = true
         failure = nil
         do {
-            let (read, missed) = try await read(at, from: nil)
+            let (read, missed, cannot) = try await read(at, from: nil)
             guard mine == turn else { return }
             pages = read.mapValues(\.messages)
             cursors = read.compactMapValues(\.nextCursor)
             unread = (accounts ?? []).filter { missed.contains($0.id) }
+            unsupported = (accounts ?? []).filter { cannot.contains($0.id) }
             messages = MailRules.merge(pages, cursors: cursors)
         } catch {
             guard mine == turn else { return }
@@ -137,7 +141,7 @@ final class MailboxState {
         let mine = turn
         loading = true
         defer { if mine == turn { loading = false } }
-        let (read, _) = try await read(place, from: cursors)
+        let (read, _, _) = try await read(place, from: cursors)
         guard mine == turn else { return }
         for (id, page) in read {
             pages[id, default: []] += page.messages
@@ -146,7 +150,7 @@ final class MailboxState {
         messages = MailRules.merge(pages, cursors: cursors)
     }
 
-    private func read(_ at: MailPlace, from: [String: String]?) async throws -> (pages: [String: MailPage], missed: Set<String>) {
+    private func read(_ at: MailPlace, from: [String: String]?) async throws -> (pages: [String: MailPage], missed: Set<String>, cannot: Set<String>) {
         let q = query
         var ids = (accounts ?? []).map(\.id)
         var path: String?
@@ -162,11 +166,16 @@ final class MailboxState {
         }
         var pages: [String: MailPage] = [:]
         var failed: MailFailure?
+        var cannot = Set<String>()
         for (id, job) in jobs {
-            do { pages[id] = try await job.value } catch { failed = failed ?? MailFailure(error) }
+            do { pages[id] = try await job.value } catch {
+                let failure = MailFailure(error)
+                failed = failed ?? failure
+                if failure.code == MailFailure.searchUnsupported { cannot.insert(id) }
+            }
         }
         if let failed, from != nil || pages.isEmpty { throw failed }
-        return (pages, Set(ids).subtracting(pages.keys))
+        return (pages, Set(ids).subtracting(pages.keys).subtracting(cannot), cannot)
     }
 
     /// Asks the server first; the list changes only with what it accepted.
@@ -211,5 +220,7 @@ final class MailboxState {
 }
 
 nonisolated extension MailFailure {
+    static let searchUnsupported = "mail_search_unsupported"
+
     init(_ error: any Error) { self = error as? MailFailure ?? MailFailure(code: nil) }
 }

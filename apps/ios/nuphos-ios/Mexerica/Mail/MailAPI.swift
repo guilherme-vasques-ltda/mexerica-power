@@ -8,6 +8,7 @@ import FoundationNetworking
 protocol MailDraftAPI {
     func drafts() async throws -> [MailDraft]
     func createDraft(_ body: MailDraftInput) async throws -> MailDraft
+    func forward(_ body: MailDraftInput) async throws -> MailCreatedDraft
     func updateDraft(_ id: String, revision: Int, _ body: MailDraftInput) async throws -> MailDraft
     func deleteDraft(_ id: String) async throws
     func attach(_ id: String, revision: Int, _ file: MailFile) async throws -> MailDraft
@@ -96,6 +97,8 @@ struct MailAPI: MailDraftAPI {
 
     func drafts() async throws -> [MailDraft] { (try await call("GET", ["drafts"]) as Drafts).drafts }
     func createDraft(_ body: MailDraftInput) async throws -> MailDraft { try await draft("POST", ["drafts"], json(body)) }
+    /// The server reads every file of the message before it answers.
+    func forward(_ body: MailDraftInput) async throws -> MailCreatedDraft { try await call("POST", ["drafts"], json(body), timeout: 120) }
     func updateDraft(_ id: String, revision: Int, _ body: MailDraftInput) async throws -> MailDraft {
         var body = body
         body.revision = revision

@@ -70,9 +70,10 @@ struct MailComposerView: View {
         }
         .scrollDismissesKeyboard(.interactively)
         .background(Theme.canvas)
-        .navigationTitle(session.isReply ? MailText.s("reply") : MailText.s("new"))
+        .navigationTitle(session.isReply ? MailText.s("reply") : session.isForward ? MailText.s("forward") : MailText.s("new"))
         .navigationBarTitleDisplayMode(.inline)
         .toolbar { bar }
+        .task { if session.isForward { attempt(MailText.s("copy_files_failed")) { try await session.prepare() } } }
         .task(id: session.fields) {
             try? await Task.sleep(for: .milliseconds(1200))
             if !Task.isCancelled, session.dirty { attempt(MailText.s("save_draft_failed")) { try await session.save() } }
@@ -173,7 +174,7 @@ struct MailComposerView: View {
                 .accessibilityLabel(MailText.s("attach"))
                 .accessibilityIdentifier("mail-attach")
             Button(action: review) { LucideIcon("send", size: 18).frame(width: 44, height: 44) }
-                .disabled(!attachable || session.unconfirmed || !session.fields.hasRecipient)
+                .disabled(!attachable || session.unconfirmed || session.files != nil || !session.fields.hasRecipient)
                 .accessibilityLabel(MailText.s("send"))
                 .accessibilityIdentifier("mail-send")
         }
@@ -193,13 +194,19 @@ struct MailComposerView: View {
             }
         } else if session.unconfirmed {
             MailNote(text: MailText.s("unconfirmed"), attention: true, action: MailText.s("checked_sent"), identifier: "mail-checked") { session.acknowledge() }
+        } else if session.files == .failed, session.busy == nil {
+            MailNote(text: MailText.s("files_not_copied"), attention: true, action: String(localized: "Try again"), identifier: "mail-copy-files") {
+                attempt(MailText.s("copy_files_failed")) { try await session.prepare() }
+            }
         }
+        if let note = session.note { MailNote(text: note, attention: true).padding(.top, 8) }
+        if !session.leftOut.isEmpty { MailNote(text: MailText.s("left_out", session.leftOut.joined(separator: ", ")), attention: true).padding(.top, 8) }
         if let problem { MailNote(text: problem, attention: true, identifier: "mail-problem").padding(.top, 8) }
     }
 
     @ViewBuilder private var from: some View {
         let current = accounts.first { $0.id == session.fields.accountId }
-        let choose = !locked && !(session.isReply && current != nil) && (accounts.count > 1 || current == nil)
+        let choose = !locked && session.files == nil && !(session.isReply && current != nil) && (accounts.count > 1 || current == nil)
         Menu {
             ForEach(accounts) { account in
                 Button { session.edit { $0.accountId = account.id } } label: { Text(verbatim: account.address) }

@@ -17,10 +17,14 @@ nonisolated struct MailState: Decodable, Equatable, Sendable {
     struct Plugin: Decodable, Equatable, Sendable {
         let version: Int
         let providers: [String]
+        var features: [String]?
     }
 
     let mail: Plugin
     let active: Bool
+
+    /// An older server names no feature: what depends on it is not shown.
+    func offers(_ feature: String) -> Bool { mail.features?.contains(feature) == true }
 }
 
 nonisolated struct MailAccount: Decodable, Identifiable, Equatable, Sendable {
@@ -110,7 +114,15 @@ nonisolated struct MailDraftInput: Encodable, Equatable, Sendable {
     var subject = ""
     var text = ""
     var replyTo: String?
+    /// The message being passed on, only when the draft is created. The server copies its files into the draft.
+    var forward: String?
     var revision: Int?
+}
+
+/// `leftOut` names the files of a forwarded message that did not fit in the draft.
+nonisolated struct MailCreatedDraft: Decodable, Equatable, Sendable {
+    let draft: MailDraft
+    var leftOut: [String]?
 }
 
 nonisolated struct MailDraft: Decodable, Identifiable, Equatable, Sendable {

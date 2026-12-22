@@ -89,6 +89,48 @@ nonisolated enum MailRules {
         )
     }
 
+    /// What a forwarded message starts as; `heading` is its translated date, people and subject.
+    static func forward(_ message: MailMessage, heading: String) -> MailDraftInput {
+        var text = message.text
+        while text.last?.isWhitespace == true { text.removeLast() }
+        let marked = message.subject.range(of: "^(?:fwd?|enc):", options: [.regularExpression, .caseInsensitive]) != nil
+        return MailDraftInput(
+            accountId: message.accountId,
+            subject: marked ? message.subject : cut("Fwd: \(message.subject)", MailLimits.subjectCharacters),
+            text: cut("\n\n\(heading)\n\n\(text)", MailLimits.bodyCharacters),
+            forward: message.id
+        )
+    }
+
+    /// `hiddenCopy`: the person is in neither To nor Cc, so they may have been a hidden recipient.
+    struct Everyone: Equatable {
+        let to: [MailPerson]
+        let cc: [MailPerson]
+        let hiddenCopy: Bool
+    }
+
+    /// Who an answer to everyone goes to; `own` is every address the person connected. The cases are Desktop's.
+    static func everyone(_ message: MailMessage, own: [String]) -> Everyone {
+        let mine = Set(own.map { $0.lowercased() })
+        let isMine = { (person: MailPerson) in mine.contains(person.address.lowercased()) }
+        let written = message.from.contains(where: isMine)
+        var seen = mine
+        func take(_ people: [MailPerson]) -> [MailPerson] {
+            people.filter { isAddress($0.address) && seen.insert($0.address.lowercased()).inserted }
+        }
+        let to = take(written ? message.to : (message.replyTo.isEmpty ? message.from : message.replyTo) + message.to)
+        let cc = take(message.cc)
+        return Everyone(to: to.isEmpty ? cc : to, cc: to.isEmpty ? [] : cc, hiddenCopy: !written && !(message.to + message.cc).contains(where: isMine))
+    }
+
+    /// The way of writing a day that every provider reads.
+    static func searchDay(_ daysAgo: Int, today: Date = Date(), zone: TimeZone = .current) -> String {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = zone
+        let day = calendar.dateComponents([.year, .month, .day], from: calendar.date(byAdding: .day, value: -daysAgo, to: today) ?? today)
+        return String(format: "%04d/%02d/%02d", locale: Locale(identifier: "en_US_POSIX"), day.year ?? 0, day.month ?? 0, day.day ?? 0)
+    }
+
     static func date(_ value: String) -> Date? {
         (try? Date.ISO8601FormatStyle(includingFractionalSeconds: true).parse(value)) ?? (try? Date.ISO8601FormatStyle().parse(value))
     }

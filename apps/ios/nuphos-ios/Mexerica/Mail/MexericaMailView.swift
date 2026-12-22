@@ -62,7 +62,7 @@ struct MexericaMailView: View {
             MailConnectView(store: store, first: true, openConnectors: openConnectors) { box.put($0); box.show() }
                 .toolbar { closeButton }
         } else {
-            MailListView(box: box, act: act, open: openDraft, write: { write(MailDraftSession(api: store.api, accountId: sender)) },
+            MailListView(box: box, filters: store.state?.offers("search") == true, act: act, open: openDraft, write: { write(MailDraftSession(api: store.api, accountId: sender)) },
                          accounts: { path.append(.accounts) }, say: say)
                 .toolbar { closeButton }
         }
@@ -87,9 +87,9 @@ struct MexericaMailView: View {
         switch screen {
         case .read(let key):
             let account = box.account(key.accountId)
-            MailReaderView(api: store.api, key: key, account: (box.accounts?.count ?? 0) > 1 ? account : nil, reply: { message, intro in
-                write(MailDraftSession(api: store.api, accountId: message.accountId,
-                                       prefill: MailRules.reply(to: message, intro: intro, own: account?.address ?? "")))
+            let answers = MailAnswers(store: store, accounts: box.accounts ?? [])
+            MailReaderView(api: store.api, key: key, account: (box.accounts?.count ?? 0) > 1 ? account : nil, answers: answers, answer: { message, choice in
+                write(answers.start(message, choice))
             }, act: { action in
                 let done = await act([key], action)
                 if done, action.moves, path.last == .read(key) { path.removeLast() }

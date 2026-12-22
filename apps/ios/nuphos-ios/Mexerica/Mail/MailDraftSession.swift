@@ -30,6 +30,8 @@ nonisolated enum MailOutcome: Equatable, Sendable {
 @MainActor @Observable
 final class MailDraftSession {
     enum Busy: Equatable { case saving, attaching, sending }
+    /// A forwarded message whose files are not in the draft yet: it cannot be sent.
+    enum Files: Equatable { case waiting, failed }
 
     private(set) var fields: MailFields
     private(set) var draft: MailDraft?
@@ -37,25 +39,35 @@ final class MailDraftSession {
     private(set) var unconfirmed = false
     /// Sent or discarded, or gone from the server: nothing is written again.
     private(set) var done = false
+    /// Files of the forwarded message that did not fit in the draft.
+    private(set) var leftOut: [String] = []
+    private var copyFailed = false
     private var operation: Busy?
     private var sending = false
     private var savedPayload: MailDraftInput
 
     @ObservationIgnored private let api: any MailDraftAPI
     @ObservationIgnored private let replyTo: String?
+    @ObservationIgnored private let forward: String?
+    /// What the person should know before sending.
+    @ObservationIgnored let note: String?
     @ObservationIgnored private var tail: Task<Void, Never>?
 
     var busy: Busy? { sending ? .sending : operation }
     var dirty: Bool { payload(fields) != savedPayload }
     var isReply: Bool { draft?.isReply ?? (replyTo != nil) }
+    var isForward: Bool { forward != nil }
+    var files: Files? { forward == nil || draft != nil || done ? nil : copyFailed ? .failed : .waiting }
 
-    init(api: any MailDraftAPI, accountId: String, saved: MailDraft? = nil, prefill: MailDraftInput? = nil) {
+    init(api: any MailDraftAPI, accountId: String, saved: MailDraft? = nil, prefill: MailDraftInput? = nil, note: String? = nil) {
         let fields = saved.map(Self.fields) ?? prefill.map {
             MailFields(accountId: $0.accountId, to: MailRules.formatRecipients($0.to), cc: MailRules.formatRecipients($0.cc),
                        bcc: MailRules.formatRecipients($0.bcc), subject: $0.subject, text: $0.text)
         } ?? MailFields(accountId: accountId)
         self.api = api
         self.replyTo = prefill?.replyTo
+        self.forward = prefill?.forward
+        self.note = note
         self.fields = fields
         self.draft = saved
         self.savedPayload = Self.payload(fields, replyTo: prefill?.replyTo)
@@ -108,6 +120,21 @@ final class MailDraftSession {
         }
     }
 
+    private func create(_ body: MailDraftInput) async throws -> MailDraft {
+        guard let forward else { return try await api.createDraft(body) }
+        copyFailed = false
+        do {
+            var body = body
+            body.forward = forward
+            let created = try await api.forward(body)
+            leftOut = created.leftOut ?? []
+            return created.draft
+        } catch {
+            copyFailed = true
+            throw error
+        }
+    }
+
     /// Writes what is on screen; `required` creates the draft even when nothing was typed yet.
     @discardableResult
     private func write(required: Bool) async throws -> MailDraft? {
@@ -117,7 +144,7 @@ final class MailDraftSession {
         if let current, body == savedPayload { return current }
         if current == nil, !required, body == savedPayload || !fields.hasContent { return nil }
         return try await during(.saving) {
-            let next = if let current { try await api.updateDraft(current.id, revision: current.revision, body) } else { try await api.createDraft(body) }
+            let next = if let current { try await api.updateDraft(current.id, revision: current.revision, body) } else { try await create(body) }
             draft = next
             savedPayload = body
             return next
@@ -132,6 +159,13 @@ final class MailDraftSession {
     func edit(_ change: (inout MailFields) -> Void) {
         guard !done, !sending, draft?.editable != false else { return }
         change(&fields)
+    }
+
+    /// Asks for the files of a forwarded message as soon as it opens, so the person sees them.
+    func prepare() async throws {
+        try await inOrder { [self] in
+            if forward != nil { try await write(required: true) }
+        }
     }
 
     func save() async throws {
@@ -157,7 +191,7 @@ final class MailDraftSession {
     /// Saves what is on screen and gives back the version the person is asked to confirm.
     func review() async throws -> MailReview {
         try await inOrder { [self] in
-            if sending || done || unconfirmed || draft?.editable == false { return .ignored }
+            if sending || done || unconfirmed || files != nil || draft?.editable == false { return .ignored }
             let typed = [fields.to, fields.cc, fields.bcc].map(MailRules.parseRecipients)
             let count = typed.reduce(0) { $0 + $1.people.count }
             if typed.contains(where: \.invalid) { return .invalid }

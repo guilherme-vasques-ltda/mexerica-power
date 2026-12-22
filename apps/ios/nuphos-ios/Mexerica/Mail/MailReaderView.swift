@@ -4,7 +4,8 @@ struct MailReaderView: View {
     let api: MailAPI
     let key: MailKey
     let account: MailAccount?
-    let reply: (MailMessage, String) -> Void
+    let answers: MailAnswers
+    let answer: (MailMessage, MailAnswer) -> Void
     let act: (MailAction) async -> Bool
     let say: (String) -> Void
 
@@ -58,11 +59,21 @@ struct MailReaderView: View {
 
     @ToolbarContentBuilder private func bar(_ message: MailMessage) -> some ToolbarContent {
         ToolbarItem(placement: .topBarTrailing) {
-            Button {
-                reply(message, MailText.s("wrote", MailDates.long(message.date), message.from.first?.shown ?? MailText.s("unknown_sender")))
-            } label: { LucideIcon("reply", size: 18).frame(width: 44, height: 44) }
-                .accessibilityLabel(MailText.s("reply"))
-                .accessibilityIdentifier("mail-reply")
+            let offered = answers.offered(message)
+            Group {
+                if offered.count > 1 {
+                    Menu {
+                        ForEach(offered) { choice in
+                            Button { answer(message, choice) } label: { MailLabel(choice.label, choice.icon) }
+                                .accessibilityIdentifier("mail-answer-\(choice.rawValue)")
+                        }
+                    } label: { LucideIcon("reply", size: 18).frame(width: 44, height: 44) }
+                } else {
+                    Button { answer(message, .reply) } label: { LucideIcon("reply", size: 18).frame(width: 44, height: 44) }
+                }
+            }
+            .accessibilityLabel(MailText.s("reply"))
+            .accessibilityIdentifier("mail-reply")
         }
         ToolbarItemGroup(placement: .bottomBar) {
             barButton(message.starred ? .unstar : .star, tint: message.starred ? Theme.actionPrimary : Theme.heading) { self.message?.starred.toggle() }
