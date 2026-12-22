@@ -30,6 +30,7 @@ import './agent/routes-device-runtime'
 import './agent/routes-group-photo'
 
 import { createNotebookRoutes, createMethodRoutes } from '@/lib/agent/memory-slots/routes'
+import { createAnswerSuggestionRoutes } from '@/mexerica/berga/answer-suggestion-routes'
 import { createBotStorageRoutes } from '@/mexerica/bot-storage/routes'
 import { createComputerWaitRoutes } from '@/mexerica/computer-wait/routes'
 import { createDeviceAppsRoutes } from '@/mexerica/device-apps/routes'
@@ -85,6 +86,10 @@ agent.route(
   createConversationLifecycleRoutes((c, teamId) =>
     resolveVerifiedTeamId(c, readTeamIdCandidate(c, teamId)),
   ),
+)
+agent.route(
+  '/',
+  createAnswerSuggestionRoutes((c) => resolveVerifiedTeamId(c, readTeamIdCandidate(c))),
 )
 agent.route('/', createSessionRecentsRoutes())
 agent.route('/', createTranscriptionRoutes())

@@ -13,6 +13,8 @@ export const queryKeys = {
     [...setting, 'catalog', revision, runtimeId] as const,
   autoCompaction: (teamId: string, userId: string) =>
     [...queryKeys.team(teamId), 'auto-compaction', userId] as const,
+  answerSuggestion: (teamId: string, sessionId: string, requestId: string, updatedAt?: string) =>
+    [...queryKeys.team(teamId), 'answer-suggestion', sessionId, requestId, updatedAt] as const,
   triggers: (teamId: string) => [...queryKeys.team(teamId), 'triggers'] as const,
   triggerList: (teamId: string, ...scope: string[]) =>
     [...queryKeys.triggers(teamId), 'list', ...scope] as const,

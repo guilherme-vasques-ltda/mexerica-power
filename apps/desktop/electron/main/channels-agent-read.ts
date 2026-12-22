@@ -1,6 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import * as agent from '../agent'
 import * as atlas from '../atlas'
+import { answerSuggestion, muteAnswerSuggestion } from '../mexerica/answer-suggestion'
 import { setNextPromptGeneration } from '../mexerica/next-prompt'
 
 import type { GeneralAccess } from '../../src/api/agent-types'
@@ -11,6 +12,10 @@ export const agentReadChannels = {
     _e: unknown,
     ...args: Parameters<typeof setNextPromptGeneration>
   ) => setNextPromptGeneration(...args),
+  'agent:answerSuggestion': (_e: unknown, ...args: Parameters<typeof answerSuggestion>) =>
+    answerSuggestion(...args),
+  'agent:muteAnswerSuggestion': (_e: unknown, ...args: Parameters<typeof muteAnswerSuggestion>) =>
+    muteAnswerSuggestion(...args),
   'agent:answerDecision': (_e: unknown, ...args: Parameters<typeof agent.answerDecision>) =>
     agent.answerDecision(...args),
   'atlas:getAgentStats': (_e: unknown, teamId: string, query: atlas.AgentStatsQuery) =>

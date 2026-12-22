@@ -21,6 +21,8 @@ import { PushedFiles } from '../../components/channels/ChannelFiles'
 import { useBotCredentials } from '../../components/channels/useBotCredentials'
 import { Button } from '../../components/ui/button'
 import { t } from '../../i18n'
+import { maySuggestAnswer } from '../../mexerica/berga/answer-suggestion'
+import { SuggestedAnswer } from '../../mexerica/berga/SuggestedAnswer'
 
 import { AnswerFailure } from './AnswerFailure'
 import { KeyHint } from './KeyHint'
@@ -140,6 +142,14 @@ export function DecisionCard({
               <div className="mt-3 flex flex-col">
                 <PushedFiles teamId={teamId} groupIds={page.files} />
               </div>
+            )}
+            {maySuggestAnswer(request, conversation) && (
+              <SuggestedAnswer
+                teamId={teamId}
+                sessionId={sessionId}
+                request={request}
+                onAnswer={onAnswer}
+              />
             )}
             <div className="mt-2">
               <DecisionOptions
