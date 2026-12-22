@@ -89,6 +89,7 @@ fun MexericaHomeOverlays(
         onSettings = { home.accountOpen = false; actions.onSettings() },
         onSignOut = actions.onSignOut,
         onNotes = { home.accountOpen = false; home.notesOpen = true }.takeIf { aiAllowed && home.teamId != null },
+        onMail = { home.accountOpen = false; home.mailOpen = true }.takeIf { aiAllowed && home.mail?.state != null },
         onPeople = { home.accountOpen = false; home.peopleOpen = true }.takeIf { aiAllowed && home.teamId != null },
         onTower = { home.accountOpen = false; home.towerOpen = true }.takeIf { aiAllowed && home.teamId != null },
         onVault = { home.accountOpen = false; home.vaultOpen = true },
@@ -137,6 +138,14 @@ fun MexericaHomeOverlays(
             teamId = teamId,
             userId = user.id,
             onBack = { home.notesOpen = false },
+        )
+    }
+    val mail = home.mail
+    if (home.mailOpen && aiAllowed && mail != null) {
+        ai.nuphos.android.mexerica.mail.MexericaMailPage(
+            store = mail,
+            openConnectors = { home.mailOpen = false; home.pluginsOpen = true },
+            onBack = { home.mailOpen = false },
         )
     }
     if (home.peopleOpen && aiAllowed && teamId != null) {

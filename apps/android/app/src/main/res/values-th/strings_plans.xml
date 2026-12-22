@@ -29,7 +29,7 @@
         <item quantity="other">%1$d ขั้นตอน</item>
     </plurals>
     <plurals name="plans_job_count">
-        <item quantity="other">%1$d งาน</item>
+        <item quantity="other">%1$d ภารกิจ</item>
     </plurals>
     <plurals name="plans_command_count">
         <item quantity="other">%1$d คำสั่ง</item>
