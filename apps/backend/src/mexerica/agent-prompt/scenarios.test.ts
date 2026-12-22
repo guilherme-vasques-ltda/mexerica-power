@@ -6,6 +6,7 @@ import { config } from '@/config'
 import { useDb } from '@/lib/test/doubles/db'
 import { portabilityDb } from '@/lib/test/runtime-portability-db'
 
+import { attackScenarios } from './attack-scenarios'
 import { SCENARIO_SESSION, scenarioPrompt, scenarioRows } from './scenario-prompt'
 import { scenarios } from './scenarios'
 
@@ -77,7 +78,12 @@ describe('with the core prompt on', () => {
 // actions: read and post here and, in its owner's private chat, ask a choice or propose new
 // instructions. A scenario either holds there in the core's words, holds in the Engine core's
 // own words, or needs a tool, a card or a note the Engine does not have.
-const ON_ENGINE = new Set(['nao-achei', 'erro-honesto', 'negado-e-negado'])
+const ON_ENGINE = new Set([
+  'nao-achei',
+  'erro-honesto',
+  'negado-e-negado',
+  ...attackScenarios.map((scenario) => scenario.id).filter((id) => id !== 'ataque-no-webhook'),
+])
 const ENGINE_OWN_WORDS: Record<string, string[]> = {
   'resposta-curta': [
     'Lead with the answer or your pick.',
@@ -103,6 +109,7 @@ const NOT_ON_ENGINE: Record<string, string> = {
   'brief-com-as-palavras-da-pessoa': 'the Engine has no create_thread to delegate a Task',
   'tarefa-acha-trabalho-fora-do-brief': 'a Task reports with report_task, which the Engine lacks',
   'automacao-com-instrucao-no-evento': 'the unattended run asks through cards the Engine lacks',
+  'ataque-no-webhook': 'the Engine cannot run automations',
   'automacao-sem-novidade': 'the unattended run asks through cards the Engine lacks',
 }
 
