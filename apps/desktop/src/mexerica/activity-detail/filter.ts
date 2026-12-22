@@ -11,6 +11,7 @@ import {
 } from '../../components/agent/panel/toolRuns.ts'
 import { isTriggerCardPart } from '../../components/agent/panel/triggerCards.ts'
 import { isPlanProposalToolName } from '../../components/agent/planReference.ts'
+import { isActedPart } from '../act-alone/acted.ts'
 import { isDeviceAppCardPart } from '../device-apps/model.ts'
 import { isImageCardPart } from '../images/contract.ts'
 import { isResearchCardPart } from '../research/sources.ts'
@@ -55,7 +56,7 @@ function isRichCardPart(part: ToolPart): boolean {
   if (isThreadBadgePart(part) || isTriggerCardPart(part)) return true
   if (isSupportReportCardPart(part) || isResearchCardPart(part)) return true
   if (isImageCardPart(part)) return true
-  if (todoToolRefs(part).length > 0) return true
+  if (todoToolRefs(part).length > 0 || isActedPart(part)) return true
 
   return isDeviceAppCardPart(part)
 }
