@@ -1,6 +1,5 @@
 // Checks what a connected service answered before the Bot gets it. With the check off the reply
 // passes through untouched, stream and all.
-import { detectOutsideSignals } from '@/mexerica/outside-signals/detect'
 import { textsOf } from '@/mexerica/outside-signals/tool-result'
 
 import { warningBlock } from './warning'
@@ -17,7 +16,7 @@ const EVENT_END = /\r?\n\r?\n/u
 const fieldsOf = (value: unknown): Fields | undefined =>
   value && typeof value === 'object' && !Array.isArray(value) ? (value as Fields) : undefined
 
-/** A tool result, with the warning first when a model takes part of it for an order. */
+/** A tool result, with the warning first when part of it reads like an order. */
 export async function checkedResult<T extends { content?: unknown }>(
   result: T,
   check: ReadCheck,
@@ -25,10 +24,7 @@ export async function checkedResult<T extends { content?: unknown }>(
   const { content } = result
 
   if (!Array.isArray(content) || !(await check.on())) return result
-  const text = textsOf(result)
-
-  // The detector already warns about this one, for free.
-  if (detectOutsideSignals(text).length > 0 || !(await check.suspicious(text))) return result
+  if (!(await check.suspicious(textsOf(result)))) return result
 
   return { ...result, content: [warningBlock(), ...(content as unknown[])] }
 }
