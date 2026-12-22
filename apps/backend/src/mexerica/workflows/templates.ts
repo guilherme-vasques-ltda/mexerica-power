@@ -1,12 +1,14 @@
 // Workflows (MEP-1389): the starter templates the app offers when someone creates a workflow.
 // The app localizes titles from the template id and stage key; the English titles are fallbacks.
 import type { StageKind } from './policy'
+import type { RepairActionCode } from './repair/types'
 
 export type WorkflowTemplateStage = {
   key: string
   title: string
   kind: StageKind
   timeoutMinutes: number
+  action?: RepairActionCode
 }
 
 export type WorkflowTemplate = {
@@ -14,6 +16,27 @@ export type WorkflowTemplate = {
   title: string
   stages: WorkflowTemplateStage[]
 }
+
+const REPAIR_TEMPLATES: readonly WorkflowTemplate[] = [
+  {
+    id: 'stopped-automation',
+    title: 'Stopped automation',
+    stages: [
+      { key: 'diagnose', title: 'Find the cause', kind: 'agent_step', timeoutMinutes: 60 },
+      {
+        key: 'resume',
+        title: 'Turn the automation back on',
+        kind: 'repair_action',
+        timeoutMinutes: 5,
+        action: 'automation_resume',
+      },
+    ],
+  },
+]
+
+/** An app that does not know a kind of stage leaves out the whole template. */
+export const workflowTemplates = (repairs: boolean): readonly WorkflowTemplate[] =>
+  repairs ? [...WORKFLOW_TEMPLATES, ...REPAIR_TEMPLATES] : WORKFLOW_TEMPLATES
 
 export const WORKFLOW_TEMPLATES: readonly WorkflowTemplate[] = [
   {

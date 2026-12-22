@@ -18,7 +18,7 @@ import { useIdentity } from '@/lib/test/doubles/identity'
 import { usePushNotify } from '@/lib/test/doubles/push-notify'
 import { useRedis } from '@/lib/test/doubles/redis'
 
-import { startConversationTurn } from './conversation-turn'
+import { runTurn, startConversationTurn } from './conversation-turn'
 import { systemSender } from './message-metadata'
 import { clearPendingUserMessages } from './pending-messages'
 import { listPendingUserMessages } from './pending-queue'
@@ -50,6 +50,10 @@ const conversation = {
 } as AgentConversation
 /** Whether the runtime's prompt runs a tool before its connection drops. */
 let ranTool = true
+/** How the prompt answers when its connection holds; unset, it drops. */
+let answers: 'end_turn' | 'max_tokens' | 'refusal' | 'cancelled' | undefined
+/** Set when the runtime is the owner's own computer. */
+let local: { userId: string; deviceId: string } | undefined
 /** What the Trigger's owner was told, by title. */
 const nudges: string[] = []
 
@@ -82,7 +86,7 @@ useAgentTranscript({ persistAcceptedConversationTurn: async () => ({ isNew: fals
 useClaudeCodePreviewRuntime({
   resolveConversationChatRuntime: async () => ({
     runtime: 'claude-code',
-    endpoint: { url: 'ws://runtime.invalid/acp', authKey: 'test' },
+    endpoint: { url: 'ws://runtime.invalid/acp', authKey: 'test', ...(local ? { local } : {}) },
   }),
   runClaudeCodePreviewPrompt: async (args) => {
     if (ranTool)
@@ -94,6 +98,7 @@ useClaudeCodePreviewRuntime({
         rawInput: { path: 'report.md' },
         rawOutput: 'saved',
       })
+    if (answers) return { stopReason: answers }
     // The runtime admitted the prompt, then its connection dropped.
     throw new OpenAbConnectionLostError('The computer running this agent is offline', true)
   },
@@ -114,6 +119,19 @@ const RUNTIME = {
   unreadable: { reattached: true, state: undefined },
 } as const
 
+type Heard = (update: unknown) => void
+/** What follows the runtime once it is back: its snapshots, and the next loss of its connection. */
+const following = { heard: new Set<Heard>(), dropped: new Set<() => void>() }
+const listen = <T>(to: Set<T>, handler: T) => {
+  to.add(handler)
+
+  return () => to.delete(handler)
+}
+const says = (snapshot: object) => {
+  for (const hear of [...following.heard])
+    hear({ kind: 'agent', update: { kind: 'runtime-state', snapshot } })
+}
+
 function reattach(back: keyof typeof RUNTIME, pending?: Promise<unknown>) {
   const { reattached, state } = RUNTIME[back]
 
@@ -128,6 +146,9 @@ function reattach(back: keyof typeof RUNTIME, pending?: Promise<unknown>) {
 
         return state
       },
+      onSessionUpdate: (_id: string, handler: Heard) => listen(following.heard, handler),
+      onClosed: (handler: () => void) => listen(following.dropped, handler),
+      onRetired: () => () => {},
     },
   } as unknown as TeamSession)
 }
@@ -260,6 +281,10 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('MEP-781: a lost turn settles its
     await connectDb()
   })
   afterEach(async () => {
+    answers = undefined
+    local = undefined
+    following.heard.clear()
+    following.dropped.clear()
     sessionsByConversation.delete(`${TEAM}:task`)
     await clearPendingUserMessages('owner', 'task')
   })
@@ -464,6 +489,139 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('MEP-781: a lost turn settles its
         })
         expect(nudges).toEqual(['Trigger missed a run'])
       }
+  })
+
+  test('only a turn that ran to its end is a good run, also when it is known after a drop', async () => {
+    const goodRun = async (id: string) =>
+      (await agentTriggers().findOne({ _id: new ObjectId(id) }))!.lastGoodRun
+
+    for (const [answer, reason] of [
+      ['end_turn', 'stop'],
+      ['max_tokens', 'stop'],
+      ['refusal', 'stop'],
+      ['cancelled', 'cancelled'],
+    ] as const) {
+      const id = await missedRoutine()
+      const before = new Date()
+
+      answers = answer
+      expect(await lateFire(id)).toBe(reason)
+      expect((await state(id)).ran).toBe(true)
+      const good = await goodRun(id)
+
+      expect(!!good).toBe(answer === 'end_turn')
+      if (good) expect(good.startedAt.getTime()).toBeGreaterThanOrEqual(before.getTime())
+    }
+    answers = undefined
+    for (const back of ['finished', 'running', 'restarted', 'state unknown'] as const) {
+      const id = await missedRoutine()
+
+      ranTool = true
+      reattach(back)
+      await lateFire(id)
+      expect({ back, good: !!(await goodRun(id)) }).toEqual({ back, good: back === 'finished' })
+    }
+  })
+
+  test('a fire answered in a turn another conversation started is a good run too', async () => {
+    for (const answer of ['end_turn', 'max_tokens'] as const) {
+      const id = await missedRoutine()
+      const receivedAt = new Date().toISOString()
+
+      answers = answer
+      await runTurn(
+        { userId: 'owner', teamId: TEAM, targetSessionId: 'task', locale: 'en' },
+        conversation,
+        'agent.thread',
+        [
+          {
+            id: `asked-${id}`,
+            source: 'agent.thread',
+            metadata: systemSender('nuphos', 'Nuphos'),
+            renderedText: 'Check the records',
+            receivedAt,
+          },
+          {
+            id: `fire-${id}`,
+            source: 'agent.resource',
+            metadata: systemSender(`trigger:${id}`, 'Nightly'),
+            renderedText: 'Nightly check',
+            receivedAt,
+            scheduledTriggerId: id,
+            scheduledFor: SLOT.toISOString(),
+          },
+        ],
+      )
+      const row = (await agentTriggers().findOne({ _id: new ObjectId(id) }))!
+
+      expect({ answer, ran: !!row.lastRunAt, good: !!row.lastGoodRun }).toEqual({
+        answer,
+        ran: true,
+        good: answer === 'end_turn',
+      })
+    }
+  })
+
+  test('a turn still running after the drop is a good run once it ends well', async () => {
+    const good = async (id: string) =>
+      !!(await agentTriggers().findOne({ _id: new ObjectId(id) }))!.lastGoodRun
+    const recorded = async (id: string) => {
+      for (let tries = 0; tries < 20 && !(await good(id)); tries++) await Bun.sleep(25)
+
+      return good(id)
+    }
+    const ended = (stopReason: string) => ({
+      state: 'idle',
+      lastOutcome: { result: { stopReason } },
+    })
+    const session = () => sessionsByConversation.get(`${TEAM}:task`)!
+
+    ranTool = true
+    for (const [on, reason] of [
+      [undefined, 'connection-lost-after-tools'],
+      [{ userId: 'owner', deviceId: 'laptop' }, 'local-connection-lost'],
+    ] as const) {
+      local = on
+      const id = await missedRoutine()
+
+      reattach('running')
+      expect(await lateFire(id)).toBe(reason)
+      says({ state: 'active' })
+      expect({ reason, good: await good(id) }).toEqual({ reason, good: false })
+      says(ended('end_turn'))
+      expect({ reason, good: await recorded(id) }).toEqual({ reason, good: true })
+      expect(following.heard.size).toBe(0)
+
+      const known = await missedRoutine()
+
+      reattach('finished')
+      await lateFire(known)
+      expect({ reason, known: await recorded(known) }).toEqual({ reason, known: true })
+    }
+    local = undefined
+    const cutOff = await missedRoutine()
+
+    reattach('running')
+    await lateFire(cutOff)
+    says(ended('max_tokens'))
+    expect(await recorded(cutOff)).toBe(false)
+    const superseded = await missedRoutine()
+
+    reattach('running')
+    await lateFire(superseded)
+    // Another prompt was taken since: what the runtime says next is about that one.
+    session().activeTurn = { cancelled: false }
+    says(ended('end_turn'))
+    expect(await recorded(superseded)).toBe(false)
+    const twice = await missedRoutine()
+
+    reattach('running')
+    await lateFire(twice)
+    const drops = [...following.dropped]
+
+    reattach('finished')
+    for (const drop of drops) drop()
+    expect(await recorded(twice)).toBe(true)
   })
 
   test('a late proof for 09:00 never ends the outage of a later loss, in either order', async () => {
