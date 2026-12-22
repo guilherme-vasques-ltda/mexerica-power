@@ -155,7 +155,7 @@ export function useComposerSubmit({
       draftKey,
       text: state.readText(),
       // Its files upload first and the server keeps them with the held send.
-      files: [...state.filePaths],
+      files: [...state.readFilePaths()],
       folders: new Set(state.folderPaths),
       mentions: mentionedChipOffsets(editor),
     }
@@ -193,8 +193,9 @@ export function useComposerSubmit({
     if (state.composingRef.current) return false
     const raw = state.readText().trim()
     const v = composeOutgoing ? composeOutgoing(raw) : raw
+    const attached = state.readFilePaths()
 
-    if (!v && state.filePaths.length === 0) return false
+    if (!v && attached.length === 0) return false
     // Mexerica: a key in the message is held until the person picks (mexerica/paste-secret).
     if (
       !anyway &&
@@ -210,7 +211,6 @@ export function useComposerSubmit({
     }
     // A send that reports false refused the draft before it went anywhere, so
     // the text, its attachments and its folder chips stay for another try.
-    const attached = state.filePaths
     const sentFromKey = draftKey
     const sentMentions = mentionedChipOffsets(state.ref.current)
     const accepted = onSend(v, attached, undefined, { mode })

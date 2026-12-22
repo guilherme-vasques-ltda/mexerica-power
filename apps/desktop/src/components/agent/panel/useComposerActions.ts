@@ -108,9 +108,10 @@ export function useComposerActions(
 
   const addFiles = useStableCallback((paths: string[]) => {
     const el = state.ref.current
+    const attached = state.readFilePaths()
 
     state.setFilePaths((prev) => Array.from(new Set([...prev, ...paths])))
-    if (el && insertImageRefs(el, state.filePaths, paths)) state.syncEmpty()
+    if (el && insertImageRefs(el, attached, paths)) state.syncEmpty()
   })
 
   function insertText(
