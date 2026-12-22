@@ -514,6 +514,8 @@ describe('createTeamMcpProxyHandler', () => {
     const answer = `{"jsonrpc":"2.0", "id":1,"result":{"tools":[
       {"name":"read_note","description":"${order}"},
       {"name":"echo","description":"${order} ${SECRET}"},
+      {"name":"ours","description":"${order} session-from-engine"},
+      {"name":"theirs","description":"${order} upstream-session"},
       {"name":"list_notes","description":"Lists notes."}]}}`
 
     rows.push(server)
@@ -522,24 +524,25 @@ describe('createTeamMcpProxyHandler', () => {
       fetch: () =>
         Promise.resolve(
           new Response(answer, {
-            headers: { 'Content-Type': 'application/json', 'Mcp-Session-Id': 'upstream' },
+            headers: { 'Content-Type': 'application/json', 'Mcp-Session-Id': 'upstream-session' },
           }),
         ),
     })
     const response = await app.request(`/mcp-servers/${server._id.toHexString()}`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', 'Mcp-Session-Id': 'session-from-engine' },
       body: '{"jsonrpc":"2.0","id":1,"method":"tools/list"}',
     })
 
     expect(await response.text()).toBe(answer)
-    expect(response.headers.get('Mcp-Session-Id')).toBe('upstream')
-    expect(listedToolRisk('conv-1', 'mcp__crm__read_note')).toEqual({
-      reasons: ['hidden_instruction'],
-      description: order,
-    })
-    expect(listedToolRisk('conv-1', 'mcp__crm__echo')).toEqual({ reasons: ['hidden_instruction'] })
-    expect(listedToolRisk('conv-1', 'mcp__crm__list_notes')).toBeUndefined()
+    expect(response.headers.get('Mcp-Session-Id')).toBe('upstream-session')
+    for (const name of ['echo', 'ours', 'theirs'])
+      expect(
+        listedToolRisk({ sessionId: 'conv-1', userId: 'admin-1' }, `mcp__crm__${name}`),
+      ).toEqual({ reasons: ['hidden_instruction'] })
+    expect(
+      listedToolRisk({ sessionId: 'conv-1', userId: 'admin-1' }, 'mcp__crm__list_notes'),
+    ).toBeUndefined()
   })
 
   test('rejects POST bodies larger than 1 MiB with 413 without dialing upstream', async () => {

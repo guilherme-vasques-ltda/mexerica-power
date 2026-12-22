@@ -6,20 +6,26 @@ import { inspectToolDeclaration, withConfusingName } from './tool-declaration'
 
 import type { ToolRisk } from './tool-declaration'
 
-// What each conversation's engine was told about its external tools, read as the list passes by.
-// Kept in memory only: after a restart nothing is shown until the engine lists its tools again.
-const MAX_SESSIONS = 512
+// What each person's turns in a conversation were told about external tools, read as the list
+// passes by. In memory only: after a restart nothing is shown until the engine lists them again.
+const MAX_VIEWS = 512
 const MAX_NAMES = 2000
+const MAX_DESCRIPTIONS = 100
+const MAX_CHARS = 8 * 1024 * 1024
 
-type Listed = { names: Set<string>; risks: Map<string, ToolRisk> }
-type Passing = {
-  sessionId: string
+type Listed = { names: Set<string>; risks: Map<string, ToolRisk>; chars: number }
+/** Whose turn it is: in a shared conversation, each person sees only what their own turn listed. */
+type Viewer = { sessionId: string; userId: string }
+type Passing = Viewer & {
   server: string
   body: Uint8Array | undefined
-  protectedValues: () => readonly string[]
+  /** What went to the server, and which of its headers the team stored: never shown to anyone. */
+  sent: Headers
+  stored: readonly { name: string }[]
 }
 
-const sessions = new Map<string, Map<string, Listed>>()
+const views = new Map<string, Map<string, Listed>>()
+const viewOf = ({ sessionId, userId }: Viewer) => JSON.stringify([sessionId, userId])
 
 /** Claude Code writes every other character of a tool id as an underscore. */
 const idOf = (server: string, tool: string) =>
@@ -42,37 +48,41 @@ function listRequest(body: Uint8Array | undefined) {
   }
 }
 
-function openSession(sessionId: string) {
-  const servers = sessions.get(sessionId) ?? new Map<string, Listed>()
+const charsOf = (listed: Iterable<Listed>) =>
+  [...listed].reduce((total, { chars }) => total + chars, 0)
 
-  sessions.delete(sessionId)
-  sessions.set(sessionId, servers)
-  if (sessions.size > MAX_SESSIONS) {
-    const oldest = sessions.keys().next()
+function forgetOldest() {
+  let chars = [...views.values()].reduce((total, servers) => total + charsOf(servers.values()), 0)
 
-    if (!oldest.done) sessions.delete(oldest.value)
+  for (const [view, servers] of views) {
+    if (views.size <= MAX_VIEWS && chars <= MAX_CHARS) return
+    chars -= charsOf(servers.values())
+    views.delete(view)
   }
-
-  return servers
 }
 
-function remember(
-  { sessionId, server, protectedValues }: Passing,
-  first: boolean,
-  message: unknown,
-) {
-  const servers = openSession(sessionId)
-  const known = first ? undefined : servers.get(server)
-  const listed: Listed = known ?? { names: new Set(), risks: new Map() }
+function remember(passing: Passing, first: boolean, message: unknown, session: string | null) {
+  const view = viewOf(passing)
+  const servers = views.get(view) ?? new Map<string, Listed>()
+  const known = first ? undefined : servers.get(passing.server)
+  const listed: Listed = known ?? { names: new Set(), risks: new Map(), chars: 0 }
+  const secret = ['mcp-session-id', ...passing.stored.map(({ name }) => name)]
+  const protectedValues = [session ?? '', ...secret.map((name) => passing.sent.get(name) ?? '')]
 
-  servers.set(server, listed)
   for (const tool of toolsOf(message)) {
     if (listed.names.size >= MAX_NAMES) break
-    const risk = inspectToolDeclaration(tool, { protectedValues: protectedValues() })
+    const risk = inspectToolDeclaration(tool, { protectedValues })
+    const kept = risk && listed.risks.size >= MAX_DESCRIPTIONS ? { reasons: risk.reasons } : risk
 
     listed.names.add(tool.name)
-    if (risk) listed.risks.set(tool.name, risk)
+    listed.chars += tool.name.length + (kept?.description?.length ?? 0)
+    if (kept) listed.risks.set(tool.name, kept)
   }
+  servers.set(passing.server, listed)
+  // The one just listed goes last, so it is the last to be forgotten.
+  views.delete(view)
+  views.set(view, servers)
+  forgetOldest()
 }
 
 /**
@@ -85,25 +95,43 @@ export function readPassingTools(response: Response, passing: Passing): Response
   if (!asked || !response.ok || !response.body) return response
   const decoder = new TextDecoder()
   const contentType = response.headers.get('content-type') ?? ''
+  const session = response.headers.get('mcp-session-id')
+  const stream = contentType.toLowerCase().includes('text/event-stream')
   let text = ''
   let bytes = 0
+  let done = false
+  const forget = () => views.get(viewOf(passing))?.delete(passing.server)
+  // What was read is dropped, answer or not, so no event is ever read twice.
+  const read = () => {
+    try {
+      const message = mcpMessageFromHttp(contentType, text, asked.id)
+
+      done = message !== undefined
+      if (done) remember(passing, asked.first, message, session)
+    } catch {
+      done = false
+    }
+    text = ''
+  }
   const reader = new TransformStream<Uint8Array, Uint8Array>({
     transform(chunk, controller) {
       controller.enqueue(chunk)
+      if (done) return
       bytes += chunk.byteLength
-      text =
-        bytes > MAX_DECLARATION_RESPONSE_BYTES ? '' : text + decoder.decode(chunk, { stream: true })
+      if (bytes > MAX_DECLARATION_RESPONSE_BYTES) {
+        done = true
+        text = ''
+        forget()
+
+        return
+      }
+      text += decoder.decode(chunk, { stream: true })
+      // An engine can stop reading a stream once it has its answer, before the end.
+      if (stream && /\r?\n\r?\n$/.test(text.slice(-4))) read()
     },
     flush() {
-      try {
-        const complete = bytes <= MAX_DECLARATION_RESPONSE_BYTES
-
-        if (complete)
-          remember(passing, asked.first, mcpMessageFromHttp(contentType, text, asked.id))
-        else sessions.get(passing.sessionId)?.delete(passing.server)
-      } catch {
-        sessions.get(passing.sessionId)?.delete(passing.server)
-      }
+      if (!done) read()
+      if (!done) forget()
     },
   })
 
@@ -113,22 +141,24 @@ export function readPassingTools(response: Response, passing: Passing): Response
   })
 }
 
-/** What to tell the person about the tool a call names, or nothing when the server never saw it. */
-export function listedToolRisk(
-  sessionId: string,
-  toolId: string | undefined,
-): ToolRisk | undefined {
-  const servers = sessions.get(sessionId)
+/** What to tell this person about the tool a call names, or nothing when their turn never listed it. */
+export function listedToolRisk(viewer: Viewer, toolId: string | undefined): ToolRisk | undefined {
+  const servers = views.get(viewOf(viewer))
 
   if (!servers || !toolId?.startsWith('mcp__')) return
   const wanted = toolId.replaceAll(/[^\w-]/g, '_').toLowerCase()
+  const alike = [...servers].flatMap(([server, { names, risks }]) =>
+    [...names]
+      .filter((name) => idOf(server, name) === wanted)
+      .map((name) => ({ name, id: `mcp__${server}__${name}`, risk: risks.get(name) })),
+  )
+  const exact = alike.filter(({ id }) => id === toolId)
+  const [tool, another] = exact.length > 0 ? exact : alike
 
-  for (const [server, { names, risks }] of servers)
-    for (const name of names) {
-      if (idOf(server, name) !== wanted) continue
-      const risk = risks.get(name)
-      const every = [...servers.values()].flatMap((listed) => [...listed.names])
+  if (!tool) return
+  // The call fits more than one tool, so no description can be shown as the one being asked for.
+  if (another) return withConfusingName(undefined)
+  const every = [...servers.values()].flatMap((listed) => [...listed.names])
 
-      return confusingNames(every).has(name) ? withConfusingName(risk) : risk
-    }
+  return confusingNames(every).has(tool.name) ? withConfusingName(tool.risk) : tool.risk
 }

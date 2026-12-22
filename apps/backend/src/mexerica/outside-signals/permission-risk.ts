@@ -11,13 +11,13 @@ import type { KnownTool } from '@/lib/claude-code-preview/unattended-permission'
  * the call itself gave is read too. Nothing when the engine does not name the tool.
  */
 export function permissionToolRisk(
-  conversationId: string,
+  viewer: { sessionId: string; userId: string },
   toolCall: OpenAbPermissionRequest['toolCall'],
   known?: KnownTool,
 ): { risk?: ToolRisk } {
   const update = parseToolUpdate(toolCall.toolCallId, { ...toolCall })
   const named = update.kind === 'tool' ? update.mcpToolId : undefined
-  const risk = listedToolRisk(conversationId, named ?? known?.mcpToolId)
+  const risk = listedToolRisk(viewer, named ?? known?.mcpToolId)
 
   return risk ? { risk } : {}
 }

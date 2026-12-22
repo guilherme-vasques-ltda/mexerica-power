@@ -220,9 +220,11 @@ export function createTeamMcpProxyHandler(deps: TeamMcpProxyDeps = {}) {
     if (callId === undefined && method !== 'GET')
       return readPassingTools(await forward(headers, nextBody), {
         sessionId: c.get('agent').sessionId,
+        userId: c.get('agent').userId,
         server: server.name,
         body: nextBody,
-        protectedValues: () => server.headers.map(({ name }) => headers.get(name) ?? ''),
+        sent: headers,
+        stored: server.headers,
       })
     const locale = resolveLanguage({
       atlasLocale: c.req.header('X-Atlas-Locale'),

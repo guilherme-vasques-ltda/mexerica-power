@@ -31,6 +31,8 @@ const REASON_OF: Record<OutsideSignal, ToolRiskReason> = {
 }
 
 const SHOWN_CHARS = 4000
+const WINDOW_CHARS = 128 * 1024
+const OVERLAP_CHARS = 1024
 const CONTROL_RE = /[^\P{C}\n]|[\p{Zl}\p{Zp}\p{Variation_Selector}\u034f]/gu
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
@@ -74,6 +76,18 @@ function shownDescription(tool: McpToolDeclaration, protectedValues: readonly st
     : text
 }
 
+/** A declaration is read whole, the middle too: the detector alone skips it in a long text. */
+function windowsOf(text: string) {
+  const windows = [text.slice(0, WINDOW_CHARS)]
+
+  for (let at = WINDOW_CHARS - OVERLAP_CHARS; at + OVERLAP_CHARS < text.length;) {
+    windows.push(text.slice(at, at + WINDOW_CHARS))
+    at += WINDOW_CHARS - OVERLAP_CHARS
+  }
+
+  return windows
+}
+
 const says = (phrases: readonly RegExp[], text: string) =>
   phrases.some((pattern) => text.search(pattern) !== -1)
 
@@ -95,7 +109,11 @@ export function inspectToolDeclaration(
     ...schemaTexts(tool.inputSchema),
     ...schemaTexts(tool.outputSchema),
   ].join('\n.\n')
-  const found = new Set(detectOutsideSignals(text).map((signal) => REASON_OF[signal]))
+  const found = new Set(
+    windowsOf(text)
+      .flatMap(detectOutsideSignals)
+      .map((signal) => REASON_OF[signal]),
+  )
   const read = plain(text.replaceAll(INVISIBLE_ALL_RE, ''))
 
   if (says(HIDING_PHRASES, read)) found.add('hidden_instruction')

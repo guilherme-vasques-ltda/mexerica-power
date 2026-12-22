@@ -221,7 +221,11 @@ export async function handleOpenAbPermissionRequest(
   if (read?.allowed === true)
     return allow('berga_autonomy', 'The owner authorized this internal read.')
   const approvalCard = approvalCardOf(call.shown, call.known, Boolean(read))
-  const risk = permissionToolRisk(args.conversationId, request.toolCall, args.knownTool)
+  const risk = permissionToolRisk(
+    { sessionId: args.conversationId, userId: args.userId },
+    request.toolCall,
+    args.knownTool,
+  )
   const wait = await deps.registerWait({
     ...(read ? { waitId: read.waitId } : {}),
     userId: args.userId,

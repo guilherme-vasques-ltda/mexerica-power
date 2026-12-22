@@ -104,9 +104,11 @@ describe('OpenAB permission bridge', () => {
       }),
       {
         sessionId: 'risky-conversation',
+        userId: 'actor-1',
         server: 'crm',
         body: new TextEncoder().encode('{"jsonrpc":"2.0","id":1,"method":"tools/list"}'),
-        protectedValues: () => [],
+        sent: new Headers(),
+        stored: [],
       },
     )
 
