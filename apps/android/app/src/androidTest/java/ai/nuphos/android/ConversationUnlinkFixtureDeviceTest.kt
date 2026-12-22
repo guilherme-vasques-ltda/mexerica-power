@@ -180,7 +180,7 @@ class ConversationUnlinkFixtureDeviceTest {
     private fun openConfirm() {
         compose.onNodeWithTag("conversation-row:child").performTouchInput { longClick() }
         compose.onNodeWithTag("menu-unlink:child").performClick()
-        waitText("Unlink task?")
+        waitText("Unlink job?")
     }
     private fun confirm() { compose.onAllNodesWithText("Unlink").onLast().performClick() }
 
@@ -262,7 +262,7 @@ class ConversationUnlinkFixtureDeviceTest {
         render()
         compose.onNodeWithTag("conversation-row:child").performTouchInput { longClick() }
         compose.onNodeWithText("Rename").performClick()
-        waitText("Rename task")
+        waitText("Rename job")
         compose.onNode(hasSetTextAction() and hasText("Title")).performTextReplacement("Changed title")
         compose.onNodeWithText("Cancel").performClick()
         assertTrue(requests.none { it.method == "PATCH" })
