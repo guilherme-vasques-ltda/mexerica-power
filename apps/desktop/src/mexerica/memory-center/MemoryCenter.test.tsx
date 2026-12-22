@@ -697,6 +697,27 @@ test('review filters and batch actions act only on the picked memories', async (
   assert.deepEqual(batches().at(-1), { op: 'batch', items: items.slice(0, 1), action: 'remove' })
 })
 
+test('a memory edited after it was picked goes to the server with the revision the person saw', async () => {
+  enabled = true
+  settings = { ...settings, checks: { stale: 1, soon: 0 } }
+  await render()
+  await click('Pick m')
+  await click('Remove')
+  listed = [
+    { ...memory, text: 'Edited elsewhere', governance: { ...memory.governance, revision: 4 } },
+  ]
+  await act(async () => client.invalidateQueries())
+  assert.match(host.textContent, /Edited elsewhere/)
+  const confirm = body.querySelector('[role=alertdialog] button:last-child')
+
+  assert.ok(confirm instanceof dom.HTMLButtonElement)
+  await act(async () => confirm.click())
+  assert.deepEqual(
+    commands.filter((cmd) => cmd.op === 'batch'),
+    [{ op: 'batch', items: [{ id: 'm', revision: 3 }], action: 'remove' }],
+  )
+})
+
 test('a refused batch keeps the selection, and older servers show no filters', async () => {
   enabled = true
   revoked = true
