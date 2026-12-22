@@ -58,6 +58,7 @@ type ConversationTurn = {
   | 'answers'
   | 'answerSessionId'
   | 'speaksIn'
+  | 'ownTurn'
   | 'scheduledFor'
   | 'triggerTimeoutSeconds'
   | 'gateConsent'
@@ -90,6 +91,7 @@ export async function startConversationTurn(
       : {}),
     ...(data.answers ? { answers: data.answers, answerSessionId: data.answerSessionId } : {}),
     ...(data.speaksIn ? { speaksIn: data.speaksIn } : {}),
+    ...(data.ownTurn ? { ownTurn: data.ownTurn } : {}),
   }
 
   if (!(await admitsDelivery(data, target, message)))
