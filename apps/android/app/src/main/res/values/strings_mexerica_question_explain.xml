@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_question_explain_ask">I don\'t understand</string>
+    <string name="mexerica_question_explain_title">In other words</string>
+    <string name="mexerica_question_explain_pending">Explaining it another way. The question stays open.</string>
+    <string name="mexerica_question_explain_failed">Could not ask for an explanation. Try again.</string>
+    <string name="mexerica_question_explain_asked">Asked for the question in other words</string>
+</resources>

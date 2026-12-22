@@ -30,8 +30,12 @@ data class MessageAttribution(
     /** A new Bot's first turn (`bot-onboarding.ts`): its body is instructions for the Bot, never shown. */
     val isBotStart: Boolean get() = source == "agent.resource" && id in BOT_START
 
+    /** Mexerica: a person asked for a question in other words (MEP-1740), told to the Bot the same way. */
+    val isExplainAsked: Boolean get() = source == "agent.resource" && id == EXPLAIN_ASKED
+
     companion object {
         private const val CHANNEL_PREFIX = "channel:"
+        private const val EXPLAIN_ASKED = "mexerica:question-explain"
         private val BOT_START = setOf("nuphos:bot-onboarding", "nuphos:bot-greeting")
         private val sources = setOf("nuphos", "slack", "discord", "lark", "whatsapp", "agent.thread", "agent.resource")
 

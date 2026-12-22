@@ -192,6 +192,7 @@ export function serializeTrigger(
     webhookSigningSecret,
     dedupeKey: _dedupeKey,
     archiveEpoch: _archiveEpoch,
+    runNowRequests: _runNowRequests,
     executionCredentialAccess: _executionCredentialAccess,
     precheck: rawPrecheck,
     ...rest

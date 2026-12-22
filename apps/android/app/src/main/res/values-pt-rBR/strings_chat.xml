@@ -229,4 +229,11 @@
     <string name="chat_image_file_options">Opções do arquivo</string>
     <string name="chat_image_copy_name">Copiar nome do arquivo</string>
     <string name="chat_share_in_this_task">Neste trabalho</string>
+    <string name="chat_trigger_run">Rodar agora</string>
+    <string name="chat_trigger_run_title">Rodar “%1$s” agora?</string>
+    <string name="chat_trigger_run_body">Roda de verdade, com as permissões desta automação. O próximo horário não muda.</string>
+    <string name="chat_trigger_run_body_event">Roda de verdade, com as permissões desta automação, usando um evento de teste no lugar de um real.</string>
+    <string name="chat_trigger_run_paused">Ela está pausada e continua pausada depois desta execução.</string>
+    <string name="chat_trigger_run_started">A automação começou. Se o Bot estiver ocupado, ela roda assim que ele ficar livre.</string>
+    <string name="chat_trigger_run_failed">Não foi possível rodar a automação</string>
 </resources>

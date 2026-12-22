@@ -164,6 +164,8 @@ export type AgentTrigger = {
   failingSince?: Date
   autoPausedAt?: Date
   autoPauseReason?: string
+  /** Mexerica (MEP-1780): the latest "Run now" presses that ran (mexerica/trigger-run-now.ts). */
+  runNowRequests?: string[]
   /** Mexerica (MEP-1627): the latest fire whose turn ran to its end (mexerica/trigger-good-run.ts). */
   lastGoodRun?: { startedAt: Date; endedAt: Date }
   /** Mexerica (MEP-1627): which approved repair last changed it, written with that change. */

@@ -33,6 +33,7 @@ import {
   chatSettingsReply,
   withChatSettings,
 } from '@/mexerica/chat-settings/card'
+import { withExplanation } from '@/mexerica/question-explain/tool'
 import { publishDecisionToSlack } from '@/mexerica/slack-decision-cards'
 import { vaultDestination } from '@/mexerica/vault-secret-card'
 
@@ -69,9 +70,11 @@ type ClassicTools = Record<string, unknown>
 const REQUEST = 'request_user_decision'
 
 function classicDecisionTools(): ClassicTools {
-  return withChatSettings(
-    withChatConnect(
-      createUserDecisionTools({ agentOrigin: 'user', onExplicitUserDecision: () => {} }),
+  return withExplanation(
+    withChatSettings(
+      withChatConnect(
+        createUserDecisionTools({ agentOrigin: 'user', onExplicitUserDecision: () => {} }),
+      ),
     ),
   )
 }

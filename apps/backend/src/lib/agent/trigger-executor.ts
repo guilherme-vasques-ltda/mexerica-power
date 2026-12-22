@@ -3,6 +3,7 @@ import { createHash, randomUUID } from 'node:crypto'
 
 import { AppError } from '@/lib/errors'
 import { withRedisLogContext } from '@/lib/redis-op-log'
+import { withAskedBy } from '@/mexerica/own-request/mark'
 import { shouldRunScheduledTrigger } from '@/mexerica/scheduled-gate'
 import { openNewsRun } from '@/mexerica/news-only/runs'
 import { withTriggerEventSpans } from '@/mexerica/trigger-event-values'
@@ -158,10 +159,13 @@ function withGateNote(text: string, outcome: { result?: { wakeNote?: string } })
 export function triggerMetadata(trigger: AgentTrigger): MessageMetadata {
   const triggerId = trigger._id!.toHexString()
 
-  return systemSender(
-    `${TRIGGER_SENDER_PREFIX}${triggerId}`,
-    trigger.name,
-    `/teams/${trigger.teamId}/triggers/${triggerId}`,
+  return withAskedBy(
+    systemSender(
+      `${TRIGGER_SENDER_PREFIX}${triggerId}`,
+      trigger.name,
+      `/teams/${trigger.teamId}/triggers/${triggerId}`,
+    ),
+    trigger.userId,
   )
 }
 

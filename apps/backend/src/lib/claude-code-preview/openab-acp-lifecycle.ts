@@ -1,4 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { ownRequestMeta } from '@/mexerica/own-request/own-request'
+
 import { sessionCredentials } from './openab-acp-session'
 
 import type { OpenAbPermissionHandler, PendingCallContext } from './openab-acp-session'
@@ -56,12 +58,20 @@ export abstract class OpenAbAcpLifecycle {
     attachments: PromptAttachment[] = [],
     lead = '',
     executionId?: string,
-    options?: { quiet?: boolean },
+    options?: { quiet?: boolean; ownRequest?: string },
   ): Promise<Record<string, unknown>> {
+    const own = options?.ownRequest
+
     return this.call(
       '_openab/session/steer',
       {
-        ...attachmentPrompt(sessionId, text, attachments, {}, lead),
+        ...attachmentPrompt(
+          sessionId,
+          text,
+          attachments,
+          own ? { _meta: ownRequestMeta(own) } : {},
+          lead,
+        ),
         messageId,
         ...(executionId ? { executionId } : {}),
         ...(options?.quiet ? { quiet: true } : {}),

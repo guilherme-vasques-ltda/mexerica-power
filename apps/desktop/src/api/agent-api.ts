@@ -44,6 +44,8 @@ export const agentApi = {
     teamId: string | undefined,
     until: string | null,
   ) => window.api.agentSnoozeDecision(sessionId, requestId, teamId, until),
+  agentExplainDecision: (sessionId: string, requestId: string, teamId: string | undefined) =>
+    window.api.agentExplainDecision(sessionId, requestId, teamId),
   agentAnswerDecision: (
     sessionId: string,
     requestId: string,
@@ -284,6 +286,8 @@ export const agentApi = {
     window.api.agentGetTrigger(triggerId, teamId),
   agentUpdateTrigger: (triggerId: string, patch: UpdateAgentTriggerInput, teamId?: string) =>
     window.api.agentUpdateTrigger(triggerId, patch, teamId),
+  agentRunTrigger: (triggerId: string, requestId: string, teamId?: string) =>
+    window.api.agentRunTrigger(triggerId, requestId, teamId),
   agentDeleteTrigger: (triggerId: string, teamId?: string) =>
     window.api.agentDeleteTrigger(triggerId, teamId),
 }

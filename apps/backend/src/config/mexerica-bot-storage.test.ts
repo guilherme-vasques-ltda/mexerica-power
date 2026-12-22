@@ -22,6 +22,7 @@ const keys = [
   'MEXERICA_BOT_STORAGE_FREE_MB',
   'MEXERICA_BOT_STORAGE_ALERT_GB',
   'MEXERICA_BOT_STORAGE_DEVICE',
+  'MEXERICA_BOT_DELETION',
 ] as const
 const saved = Object.fromEntries(keys.map((key) => [key, process.env[key]]))
 const MiB = 1024 * 1024
@@ -92,13 +93,23 @@ test('the operator turns it on, points it at a folder and sets the limits', () =
     device: true,
     driveManaged: false,
     driveServerDisk: false,
-    botDeletion: false,
+    botDeletion: true,
     s3Endpoints: ['https://minio.example.test', 'http://10.0.0.5:9000'],
     encryptionKeyId: 'k2',
     managed: null,
     freeBytes: 0,
     alertBytes: 50 * 1024 * MiB,
   })
+})
+
+test('deleting an archived Bot comes with the storage, and only false turns it off', () => {
+  for (const key of keys) delete process.env[key]
+
+  expect(mexericaBotStorageConfig().botDeletion).toBe(false)
+  process.env.MEXERICA_BOT_STORAGE = 'true'
+  expect(mexericaBotStorageConfig().botDeletion).toBe(true)
+  process.env.MEXERICA_BOT_DELETION = 'false'
+  expect(mexericaBotStorageConfig().botDeletion).toBe(false)
 })
 
 test('a bucket of their own needs the storage itself on and a key to seal the keys', () => {

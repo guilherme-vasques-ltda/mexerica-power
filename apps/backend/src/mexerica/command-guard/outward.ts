@@ -49,26 +49,122 @@ function push(args: string[]): Outward | null {
     : null
 }
 
-/** `gh api` reads unless it names another method or sends fields. */
-function apiMerge(args: string[]): Outward | null {
-  if (args.some((word) => /mergePullRequest|enablePullRequestAutoMerge|mergeBranch/u.test(word)))
-    return MERGES
-  const method = args.findIndex((word) => /^(?:-X|--method)/u.test(word))
-  const named = args[method]?.replace(/^(?:-X|--method=?)/u, '') || args[method + 1]
-  const writes =
-    method === -1
-      ? args.some((word) => /^(?:-[fF]|--(?:raw-)?field|--input)/u.test(word))
-      : named?.toUpperCase() !== 'GET'
+const MERGE_MUTATION = /mergePullRequest|enablePullRequestAutoMerge|mergeBranch/u
+const MERGE_PATH = /\/(?:pulls\/[^/]+\/merge|merges)(?:$|\?)/u
 
-  return writes && args.some((word) => /\/(?:pulls\/[^/]+\/merge|merges)(?:$|\?)/u.test(word))
-    ? MERGES
-    : null
+/** What an option was given, attached to it (the pattern's group) or as the next word. */
+const given = (args: string[], option: RegExp) =>
+  args.flatMap((word, index) => {
+    const found = option.exec(word)
+
+    return found ? [found[1] || (args[index + 1] ?? '')] : []
+  })
+
+/** A branch or tag the GitHub API is told to change; one it does not say may be the main one. */
+function changes(branch: string | undefined): Outward | null {
+  if (!branch || /(?:^@)|[{}%]/u.test(branch) || unreadable(branch) || MAIN_BRANCH.test(branch))
+    return MAIN
+
+  return VERSION_TAG.test(branch) ? RELEASES : null
+}
+
+const API_WRITE =
+  /(?:^|\/)repos(?:itories)?\/[^/]+(?:\/[^/]+)?\/(git\/refs|contents)(?:\/([^?]*))?(?:$|\?)/u
+
+/**
+ * A write to a file or a reference through the GitHub API. `named` finds the values of a field
+ * in what the call sends, undefined where it cannot tell.
+ */
+function apiWrite(
+  args: string[],
+  named: (field: string) => (string | undefined)[],
+): Outward | null {
+  const told = (field: string) => {
+    const values = named(field)
+
+    return (values.length > 0 ? values : [undefined]).map(changes).find(Boolean) ?? null
+  }
+  const fields = { contents: told('branch'), 'git/refs': told('ref') }
+
+  for (const word of args) {
+    const [, kind, path] = API_WRITE.exec(word) ?? []
+
+    if (kind !== 'contents' && kind !== 'git/refs') continue
+    const found = kind === 'git/refs' && path ? changes(path) : fields[kind]
+
+    if (found) return found
+  }
+
+  return null
+}
+
+const GH_FIELD = /^(?:-[fF]|--(?:raw-)?field=?)(.*)$/su
+
+const ghFields = (args: string[]) => (field: string) =>
+  args.some((word) => word.startsWith('--input'))
+    ? [undefined]
+    : given(args, GH_FIELD)
+        .filter((pair) => pair.startsWith(`${field}=`))
+        .map((pair) => pair.slice(field.length + 1))
+
+/** How a program that calls an address names the method and the body it sends. */
+type Sends = { method: RegExp; body: RegExp }
+
+const SENDS: Record<string, Sends> = {
+  curl: {
+    // The letters are curl's short options that take no value, which may come joined.
+    method: /^(?:-[#:012346aBfgGiIjJklLMnNOpqRsSvVZ]*X|--request=?)(.*)$/su,
+    body: /^(?:-[#:012346aBfgGiIjJklLMnNOpqRsSvVZ]*[dFT](.*)|--(?:data(?:-[a-z]+)?|json|form|upload-file))$/su,
+  },
+  wget: {
+    method: /^--meth(?:od?)?(?:=(.*))?$/su,
+    body: /^--(?:body|post)-(?:data|file)(?:=(.*))?$/su,
+  },
+}
+
+/** Whether any of the methods named does more than read: which one counts is the program's. */
+const writing = (methods: string[]) => methods.some((method) => !/^(?:GET|HEAD)$/iu.test(method))
+
+function jsonField(body: string, field: string): string | undefined {
+  try {
+    const value = (JSON.parse(body) as Record<string, unknown> | null)?.[field]
+
+    return typeof value === 'string' ? value : undefined
+  } catch {
+    return undefined
+  }
+}
+
+/** A call to the GitHub API: it reads unless it names another method or sends a body. */
+function calls(args: string[], sends: Sends): Outward | null {
+  const methods = given(args, sends.method)
+  const bodies = given(args, sends.body)
+  const reads = args.some((word) => word === '-G' || word === '--get') || bodies.length === 0
+
+  if (methods.length > 0 ? !writing(methods) : reads) return null
+  if (args.some((word) => MERGE_MUTATION.test(word) || MERGE_PATH.test(word))) return MERGES
+
+  return apiWrite(args, (field) => bodies.map((body) => jsonField(body, field)))
+}
+
+/** `gh api` reads unless it names another method or sends fields. */
+function ghApi(args: string[]): Outward | null {
+  if (args.some((word) => MERGE_MUTATION.test(word))) return MERGES
+  const methods = given(args, /^(?:-X|--method=?)(.*)$/su)
+  const writes =
+    methods.length === 0
+      ? args.some((word) => /^(?:-[fF]|--(?:raw-)?field|--input)/u.test(word))
+      : methods.some((method) => method.toUpperCase() !== 'GET')
+
+  if (!writes) return null
+
+  return args.some((word) => MERGE_PATH.test(word)) ? MERGES : apiWrite(args, ghFields(args))
 }
 
 const hosting = (name: string, args: string[]): Outward | null => {
   const [group, verb] = subcommands(args)
 
-  if (group === 'api') return name === 'gh' ? apiMerge(args) : null
+  if (group === 'api') return name === 'gh' ? ghApi(args) : null
   if (/^(?:pr|mr)$/u.test(group ?? '') && /^(?:merge|accept)$/u.test(verb ?? ''))
     return args.includes('--disable-auto') ? null : MERGES
   if (group === 'release' && verb === 'create') return RELEASES
@@ -158,8 +254,13 @@ export function goesOut(words: string[], at: number): Outward | null {
 
   if (name === 'git') {
     // The first word that is not an option: `git stash push` sends nothing.
-    return subcommands(args)[0] === 'push' ? push(args.slice(args.indexOf('push') + 1)) : null
+    const [verb = ''] = subcommands(args)
+
+    return verb === 'push' || verb === 'send-pack' ? push(args.slice(args.indexOf(verb) + 1)) : null
   }
+  const sends = Object.hasOwn(SENDS, name) ? SENDS[name] : undefined
+
+  if (sends) return calls(args, sends)
   if (args.some((word) => word === '--help') || dryRun(args)) return null
   if (name === 'gh' || name === 'glab') return hosting(name, args)
   const said = subcommands(args).join(' ')
