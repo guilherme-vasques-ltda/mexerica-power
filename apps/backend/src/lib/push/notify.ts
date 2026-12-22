@@ -17,6 +17,7 @@ import type { SessionAps } from './live-activity-quiet'
 import type { NotifiableRun } from './notifiable-run'
 import type { PushConversation } from './notification-identity'
 import type { TurnOutcome } from './turn-outcome'
+import type { MayRing, NoticeKind } from '@/mexerica/silence/ring'
 
 export type { NotifiableRun } from './notifiable-run'
 
@@ -40,6 +41,8 @@ export type TurnNotifierDeps = {
   schedule: (work: () => void, delayMs: number) => void
   now: () => number
   onCard?: (userId: string, sessionId: string) => Promise<ReadonlySet<string>>
+  /** Whether the person's silence lets this kind ring (MEP-1773); absent means always. */
+  mayRing?: MayRing
 }
 
 export const BADGE_DEBOUNCE_MS = 5_000
@@ -54,7 +57,7 @@ export type Alert = {
   speaker?: ReturnType<typeof notificationIdentity> // Not the conversation it opens: a Bot in a channel.
 }
 
-type Content = { text: string; quiet?: boolean; completion?: boolean } | null // quiet: see splitByCard
+type Content = { text: string; kind: NoticeKind; quiet?: boolean; completion?: boolean } | null // quiet: see splitByCard
 type Delivery = {
   run: NotifiableRun
   body: (
@@ -149,9 +152,11 @@ export function createTurnNotifier(deps: TurnNotifierDeps) {
         const content = await text
 
         if (content === null) return
-        const eligible = content.completion
+        const rings = (await deps.mayRing?.(userId, content.kind)) ?? true
+        const wanting = content.completion
           ? devices.filter((device) => device.notifyOnCompletion !== false)
           : devices
+        const eligible = rings ? wanting : []
 
         if (!admit(userId, run.sessionId)) return
         await run.activityRecorded
@@ -218,8 +223,12 @@ export function createTurnNotifier(deps: TurnNotifierDeps) {
           // Silence never hides approvals, errors, or plans discovered outside MCP.
           if (outcome.kind === 'finished' && !outcome.text.trim() && plan === null) return null
 
+          const waiting = outcome.kind === 'finished' ? plan !== null : outcome.kind !== 'failed'
+          const done = outcome.kind === 'failed' ? 'failed' : 'finished'
+
           return {
             text: outcomeBody(outcome, plan, language),
+            kind: waiting ? 'needs_you' : done,
             quiet: outcome.kind === 'finished' && !plan,
             completion: outcome.kind === 'finished' && plan === null,
           }
@@ -234,6 +243,7 @@ export function createTurnNotifier(deps: TurnNotifierDeps) {
       await deliver({
         run,
         body: (_conversation, language) => ({
+          kind: 'needs_you',
           text: outcomeBody(
             { kind: 'approval', ...(toolName ? { toolName } : {}) },
             null,
@@ -243,11 +253,20 @@ export function createTurnNotifier(deps: TurnNotifierDeps) {
       })
     },
     /** Asks someone to act on a conversation; it opens there only for someone who can read it. */
-    async nudge(userId: string, push: Alert & { sessionId: string }): Promise<void> {
+    async nudge(
+      userId: string,
+      { kind, ...push }: Alert & { sessionId: string; kind: NoticeKind },
+    ): Promise<void> {
       if (!deps.credentials() && !deps.fcmProject?.()) return
       const devices = await reachable(userId)
 
-      if (devices.length === 0 || !admit(userId, `nudge:${push.sessionId}`)) return
+      if (devices.length === 0) return
+      if ((await deps.mayRing?.(userId, kind)) === false) {
+        await pushBadge(userId, devices)
+
+        return
+      }
+      if (!admit(userId, `nudge:${push.sessionId}`)) return
       const conversation = await deps.conversation(push.sessionId)
       const readable = conversation !== null && (await deps.canRead(conversation, userId))
 

@@ -1,4 +1,5 @@
 import { logError, logEvent } from '@/lib/observability'
+import { mayRing } from '@/mexerica/silence/ring'
 
 import { createPushAdmitter } from './admit'
 import { apnsCredentials, sendApns } from './apns'
@@ -9,6 +10,7 @@ import { sendIos } from './ios'
 
 import type { PushDeviceStore } from './devices'
 import type { IosSender } from './ios'
+import type { MayRing } from '@/mexerica/silence/ring'
 
 export type ComputerChange = {
   deviceId: string
@@ -28,6 +30,7 @@ export type ComputerAlertDeps = IosSender & {
   now: () => number
   fcmProject?: () => string | null
   sendFcm?: typeof sendFcmComputerAlert
+  mayRing?: MayRing
 }
 
 const defaults: ComputerAlertDeps = {
@@ -38,6 +41,7 @@ const defaults: ComputerAlertDeps = {
   now: Date.now,
   fcmProject: fcmProjectId,
   sendFcm: sendFcmComputerAlert,
+  mayRing,
 }
 
 /** Only explicitly subscribed people hear about a computer; tapping opens the app. */
@@ -51,6 +55,7 @@ export function createComputerAlerts(deps: ComputerAlertDeps = defaults) {
 
     if (!hasApns && (!project || !sendFcm)) return
     if (!(await deps.subscribed(userId, change.deviceId))) return
+    if ((await deps.mayRing?.(userId, 'computer')) === false) return
 
     const devices = await deps.devices.listForUser(userId)
     const ios = hasApns ? devices.filter((device) => device.platform === 'ios') : []

@@ -119,6 +119,7 @@ async function tellOwner({ userId, teamId, sessionId, triggerName }: HeldMessage
   const language = await accountLanguage(userId)
 
   notifyNudge([userId], {
+    kind: 'needs_you',
     sessionId,
     teamId,
     title: pushTemplate(language, 'heldMessageTitle'),

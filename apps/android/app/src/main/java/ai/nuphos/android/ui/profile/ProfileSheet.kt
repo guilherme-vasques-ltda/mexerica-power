@@ -67,6 +67,7 @@ fun ProfileSheet(user: NuphosUser, workspaceName: String? = null, onWorkspace: (
     }
     val notifyOnCompletionSupported = ai.nuphos.android.mexerica.notifications.MexericaPushPreferences
         .supportsNotifyOnCompletion(pushPrefs)
+    val noticeSilence = ai.nuphos.android.mexerica.notifications.rememberNoticeSilence(subscriptionToken)
     var showingConnectors by remember(auth.generation) { mutableStateOf(false) }
     var choosingWorkspace by remember(auth.generation) { mutableStateOf(false) }
     var showingMembers by remember(auth.generation, teamId) { mutableStateOf(false) }
@@ -103,6 +104,9 @@ fun ProfileSheet(user: NuphosUser, workspaceName: String? = null, onWorkspace: (
                 },
                 onComputerNotifications = if (canSubscribe) ({ computerNotifications = true }) else null,
                 onComputerAccess = if (canManageAccess) ({ computerAccess = true }) else null,
+                noticeSilence = noticeSilence?.takeIf { it.offered }?.let { model ->
+                    { ai.nuphos.android.mexerica.notifications.NoticeSilenceRows(model) }
+                },
                 notifyOnCompletion = if (notifyOnCompletionSupported) ({
                     ai.nuphos.android.mexerica.notifications.MexericaNotifyOnCompletionRow()
                 }) else null,
@@ -212,6 +216,7 @@ internal fun ProfileContent(
     workspaceSettings: (@Composable () -> Unit)? = null,
     onComputerNotifications: (() -> Unit)? = null,
     onComputerAccess: (() -> Unit)? = null,
+    noticeSilence: (@Composable () -> Unit)? = null,
     notifyOnCompletion: (@Composable () -> Unit)? = null,
     accounts: (@Composable () -> Unit)? = null,
     appearanceSettings: (@Composable () -> Unit)? = null,
@@ -258,6 +263,10 @@ internal fun ProfileContent(
             ) {
                 Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) { voiceSettings() }
             }
+            if (noticeSilence != null) ProfileGroup(
+                stringResource(R.string.mexerica_silence_title),
+                footer = stringResource(R.string.mexerica_silence_help),
+            ) { noticeSilence() }
             if (notifyOnCompletion != null) {
                 ProfileGroup(
                     stringResource(R.string.account_notifications),

@@ -129,6 +129,7 @@ export async function noteMentions(
   const where = name ? ` in ${name}` : ''
 
   notifyNudge(mentioned, {
+    kind: 'mention',
     sessionId: conversation.sessionId,
     teamId: conversation.teamId,
     title: `${senderLabel(sender)} mentioned you${where}`,
@@ -160,6 +161,7 @@ export async function notePost(
 
     // A nudge still alerts someone who cannot read the conversation, so they are left out here.
     notifyNudge(await readingWatchers(channel), {
+      kind: 'other',
       sessionId: channel.sessionId,
       teamId: channel.teamId,
       title: senderLabel(post.metadata.sender),

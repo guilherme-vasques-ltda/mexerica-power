@@ -1,0 +1,14 @@
+<resources>
+    <string name="mexerica_silence_title">おやすみモード</string>
+    <string name="mexerica_silence_help">Bot があなたの返事を待っているときと、アカウントのセキュリティについては引き続き通知します。何も削除されません。</string>
+    <string name="mexerica_silence_pause">通知を一時停止</string>
+    <string name="mexerica_silence_one_hour">1 時間</string>
+    <string name="mexerica_silence_two_hours">2 時間</string>
+    <string name="mexerica_silence_until">%1$s まで</string>
+    <string name="mexerica_silence_by_hand">自分でオフにするまで</string>
+    <string name="mexerica_silence_paused_until">%1$s まで通知を停止しています。</string>
+    <string name="mexerica_silence_paused_by_hand">もう一度オンにするまで通知を停止しています。</string>
+    <string name="mexerica_silence_resume">今すぐ通知を再開</string>
+    <string name="mexerica_silence_load_failed">この設定を読み込めませんでした。</string>
+    <string name="mexerica_silence_save_failed">設定を保存できませんでした</string>
+</resources>

@@ -83,6 +83,7 @@ export async function recordTriggerFailure(
   const language = await deps.language(trigger.userId)
 
   deps.notify([trigger.userId], {
+    kind: 'routine',
     sessionId: trigger.targetSessionId,
     teamId: trigger.teamId,
     title: pushTemplate(language, 'triggerPausedTitle'),

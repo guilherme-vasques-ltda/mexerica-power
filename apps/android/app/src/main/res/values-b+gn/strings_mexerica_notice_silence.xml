@@ -1,0 +1,14 @@
+<resources>
+    <string name="mexerica_silence_title">Ani remolesta</string>
+    <string name="mexerica_silence_help">Reikuaáta gueteri peteĩ Bot oikotevẽ jave ne ñembohovái ha ne cuenta rekorosã rehegua. Ndojeguéi mba’eve.</string>
+    <string name="mexerica_silence_pause">Embopytu’u marandu</string>
+    <string name="mexerica_silence_one_hour">1 aravo’i</string>
+    <string name="mexerica_silence_two_hours">2 aravo</string>
+    <string name="mexerica_silence_until">%1$s peve</string>
+    <string name="mexerica_silence_by_hand">Ambogue peve</string>
+    <string name="mexerica_silence_paused_until">Marandu opytu’u %1$s peve.</string>
+    <string name="mexerica_silence_paused_by_hand">Marandu opytu’u remyandy jey peve.</string>
+    <string name="mexerica_silence_resume">Emoñepyrũ jey marandu ko’ág̃a</string>
+    <string name="mexerica_silence_load_failed">Ndaikatúi oñemyenyhẽ ko ñemboheko.</string>
+    <string name="mexerica_silence_save_failed">Ndaikatúi oñeñongatu ñemboheko</string>
+</resources>

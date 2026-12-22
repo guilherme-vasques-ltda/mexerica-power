@@ -1,6 +1,7 @@
 import { getConversationBySessionId } from '@/lib/agent/db'
 import { isBot } from '@/lib/agent/db/access'
 import { logError, logEvent } from '@/lib/observability'
+import { mayRing } from '@/mexerica/silence/ring'
 
 import { apnsCredentials, isDeadToken, sendApns } from './apns'
 import { beginLiveActivityStart, pushDeviceStore, takeLiveActivityPending } from './devices'
@@ -57,6 +58,7 @@ export type LiveActivityDeps = {
   startCard: typeof beginLiveActivityStart
   pendingRows: typeof takeLiveActivityPending
   now: () => number
+  mayRing?: typeof mayRing
   schedule: (work: () => void, delayMs: number) => void
 }
 
@@ -203,6 +205,7 @@ async function join(deps: LiveActivityDeps, session: LiveActivitySession): Promi
         if (!listed.has(card.token))
           await deps.liveActivities.addToken(session.sessionId, card, row)
       }
+      if ((await deps.mayRing?.(userId, 'other')) === false) return // A start rings.
       const starts = (await deps.devices(userId)).flatMap(({ deviceId, environment, ...d }) =>
         d.liveActivityStartToken && !cards.some((c) => c.deviceId === deviceId)
           ? [{ deviceId, deviceToken: d.liveActivityStartToken, environment, icon: d.appIcon }]
@@ -283,6 +286,7 @@ export const liveActivityDeps: LiveActivityDeps = {
   startCard: beginLiveActivityStart,
   pendingRows: takeLiveActivityPending,
   now: Date.now,
+  mayRing,
   schedule: (work, delayMs) => {
     setTimeout(work, delayMs).unref()
   },

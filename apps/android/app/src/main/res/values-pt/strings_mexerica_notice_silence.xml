@@ -1,0 +1,14 @@
+<resources>
+    <string name="mexerica_silence_title">Não perturbe</string>
+    <string name="mexerica_silence_help">Você ainda recebe aviso quando um Bot precisa da sua resposta e sobre a segurança da sua conta. Nada é apagado.</string>
+    <string name="mexerica_silence_pause">Pausar avisos</string>
+    <string name="mexerica_silence_one_hour">1 hora</string>
+    <string name="mexerica_silence_two_hours">2 horas</string>
+    <string name="mexerica_silence_until">Até %1$s</string>
+    <string name="mexerica_silence_by_hand">Até eu desligar</string>
+    <string name="mexerica_silence_paused_until">Avisos pausados até %1$s.</string>
+    <string name="mexerica_silence_paused_by_hand">Avisos pausados até você ligar de novo.</string>
+    <string name="mexerica_silence_resume">Voltar a avisar agora</string>
+    <string name="mexerica_silence_load_failed">Não foi possível carregar este ajuste.</string>
+    <string name="mexerica_silence_save_failed">Não foi possível salvar a configuração</string>
+</resources>

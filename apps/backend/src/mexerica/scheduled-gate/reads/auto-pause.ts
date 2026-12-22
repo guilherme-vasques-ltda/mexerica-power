@@ -82,6 +82,7 @@ export async function pauseAfterErrors(
   const language = await deps.language(ref.userId)
 
   deps.notify([ref.userId], {
+    kind: 'routine',
     sessionId: paused.sessionId,
     teamId: ref.teamId,
     title: pushTemplate(language, 'gatePausedTitle'),

@@ -29,6 +29,7 @@ export function createSkillPackPush(deps?: SkillPackPushDeps) {
   return (userId: string, notice: SkillPackNotice): Promise<void> =>
     push(userId, {
       kind: SKILL_PACK_PUSH_KIND,
+      about: 'other',
       teamId: notice.teamId,
       key: `skill-pack:${notice.teamId}:${notice.title}`,
       alert: (language) => skillPackAlert(notice, language),

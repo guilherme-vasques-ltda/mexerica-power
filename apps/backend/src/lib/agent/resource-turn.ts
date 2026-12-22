@@ -126,6 +126,7 @@ async function unlinkGone(
   // Only the event that removed the link tells the owner: concurrent ones see nothing to remove.
   if (!(await removeBinding(conversation, resource.id))) return
   notify([conversation.userId], {
+    kind: 'failed',
     sessionId: conversation.sessionId,
     teamId: conversation.teamId!,
     title: 'GitHub updates stopped',

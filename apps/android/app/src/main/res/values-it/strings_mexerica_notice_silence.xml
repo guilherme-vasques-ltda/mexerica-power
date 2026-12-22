@@ -1,0 +1,14 @@
+<resources>
+    <string name="mexerica_silence_title">Non disturbare</string>
+    <string name="mexerica_silence_help">Ricevi comunque un avviso quando un Bot ha bisogno della tua risposta e per la sicurezza del tuo account. Non viene cancellato nulla.</string>
+    <string name="mexerica_silence_pause">Sospendi avvisi</string>
+    <string name="mexerica_silence_one_hour">1 ora</string>
+    <string name="mexerica_silence_two_hours">2 ore</string>
+    <string name="mexerica_silence_until">Fino a %1$s</string>
+    <string name="mexerica_silence_by_hand">Finché non lo disattivo</string>
+    <string name="mexerica_silence_paused_until">Avvisi sospesi fino a %1$s.</string>
+    <string name="mexerica_silence_paused_by_hand">Avvisi sospesi finché non li riattivi.</string>
+    <string name="mexerica_silence_resume">Riattiva subito gli avvisi</string>
+    <string name="mexerica_silence_load_failed">Impossibile caricare questa impostazione.</string>
+    <string name="mexerica_silence_save_failed">Impossibile salvare l’impostazione</string>
+</resources>

@@ -55,6 +55,7 @@ async function tellOwnerSignedOut(
   const language = await accountLanguage(agent.userId)
 
   notify([agent.userId], {
+    kind: 'needs_you',
     sessionId: agent.sessionId,
     teamId: agent.teamId,
     title: pushTemplate(language, 'botSignedOutTitle'),

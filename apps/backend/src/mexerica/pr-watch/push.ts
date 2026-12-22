@@ -43,6 +43,7 @@ export function createPrWatchPush(deps?: PrWatchPushDeps) {
   return (userId: string, notice: PrWatchNotice): Promise<void> =>
     push(userId, {
       kind: PR_WATCH_PUSH_KIND,
+      about: 'review',
       teamId: notice.teamId,
       key: `pr-watch:${notice.resourceKey}`,
       alert: (language) => prWatchAlert(notice, language),

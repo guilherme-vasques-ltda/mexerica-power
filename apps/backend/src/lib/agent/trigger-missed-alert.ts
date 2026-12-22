@@ -32,6 +32,7 @@ export function alertMissedRun(
     const cutOff = cause === 'cut-off-after-tools'
 
     notify([trigger.userId], {
+      kind: 'routine',
       sessionId: trigger.targetSessionId,
       teamId: trigger.teamId,
       title: cutOff ? 'Trigger run cut off' : 'Trigger missed a run',

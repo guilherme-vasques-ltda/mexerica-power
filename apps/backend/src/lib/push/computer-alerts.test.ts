@@ -20,8 +20,9 @@ let phones: PushDevice[]
 let sent: ApnsRequest[]
 let subscriptions: string[]
 
-const alerts = () =>
+const alerts = (mayRing?: () => Promise<boolean>) =>
   createComputerAlerts({
+    mayRing,
     credentials: () => ({
       keyId: 'k',
       teamId: 't',
@@ -67,6 +68,13 @@ beforeEach(() => {
 })
 
 describe('computer alerts', () => {
+  test('a person who silenced their notices is not told about a computer', async () => {
+    await alerts(async () => false)('user-1', change(false))
+    expect(sent).toEqual([])
+    await alerts(async () => true)('user-1', change(false))
+    expect(sent).toHaveLength(2)
+  })
+
   test('legacy true and missing preferences do not subscribe a computer', async () => {
     subscriptions = []
     phones = [phone('aa', { computerAlerts: true }), phone('bb')]

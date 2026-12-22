@@ -267,6 +267,7 @@ export async function askInChannel(
     )
       return asked
     notifyNudge([requestOwner(ctx)], {
+      kind: 'needs_you',
       sessionId: asked.channelId,
       teamId: ctx.teamId,
       title: bot?.title || 'Mexerica agent',

@@ -557,6 +557,15 @@ describe('Live Activities for watched conversations', () => {
     })
   })
 
+  test('silenced notices start no card, and a card already up keeps updating', async () => {
+    devices.teammate = [phone('teammate', 'phone-t', 'start-t')]
+    await recordLiveActivityState({ ...deps, mayRing: async () => false }, 'session-5', RUNNING)
+
+    expect(sent.map((r) => r.deviceToken)).not.toContain('start-t')
+    expect(starts.size).toBe(0)
+    expect(contentOf('la-1')).toMatchObject({ event: 'update' })
+  })
+
   test("a started card shows the phone's app icon", async () => {
     devices.teammate = [{ ...phone('teammate', 'phone-t', 'start-t'), appIcon: 'C2' }]
     await record('session-5', RUNNING)

@@ -3,6 +3,8 @@ import { generateKeyPairSync } from 'node:crypto'
 
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test'
 
+import { mayNotifyNow } from '../../../../../packages/notice-rule/src/notice-rule.ts'
+
 import { SESSION_COALESCE_MS, USER_PUSHES_PER_MINUTE } from './admit'
 import { sendApns, setApnsTransportForTests } from './apns'
 import { BADGE_DEBOUNCE_MS, createTurnNotifier } from './notify'
@@ -176,6 +178,7 @@ describe('turn notifier', () => {
     expect(sent[0]?.payload.agentIdentity).toEqual({ isBot: false })
     sent = []
     await notifier({ conversation: async () => conversation }).nudge('user-1', {
+      kind: 'mention',
       sessionId: 'session-1',
       title: 'Read this',
       body: 'Hello',
@@ -188,7 +191,7 @@ describe('turn notifier', () => {
     sent = []
     await notifier({ conversation: async () => conversation, canRead: async () => false }).nudge(
       'user-1',
-      { sessionId: 'session-1', title: 'Read this', body: 'Hello' },
+      { kind: 'mention', sessionId: 'session-1', title: 'Read this', body: 'Hello' },
     )
     expect(sent[0]?.payload).not.toHaveProperty('agentIdentity')
     expect(sent[0]?.payload).not.toHaveProperty('sessionId')
@@ -647,6 +650,7 @@ test('placeholder text never suppresses a real permission approval', async () =>
 
 describe('nudge', () => {
   const push = {
+    kind: 'needs_you' as const,
     sessionId: 'session-9',
     teamId: 'team-1',
     title: 'Sign-in requested',
@@ -657,6 +661,7 @@ describe('nudge', () => {
     await notifier({ conversation: async () => ({ userId: 'owner-1', kind: 'channel' }) }).nudge(
       'user-1',
       {
+        kind: 'mention',
         sessionId: 'chan-1',
         teamId: 'team-1',
         title: 'Ada',
@@ -747,7 +752,13 @@ describe('notify on completion preference', () => {
     })
 
     await n.approvalRequested(gated)
-    await n.nudge('user-1', { sessionId: 's-nudge', teamId: 'team-1', title: 'T', body: 'B' })
+    await n.nudge('user-1', {
+      kind: 'mention',
+      sessionId: 's-nudge',
+      teamId: 'team-1',
+      title: 'T',
+      body: 'B',
+    })
 
     expect(sent.length).toBeGreaterThanOrEqual(4)
     expect(sent.every((r) => r.deviceToken === 'aa')).toBe(true)
@@ -873,5 +884,69 @@ describe('replies a Live Activity already shows', () => {
     expect(sent).toHaveLength(2)
     expect(aps('aa')).toMatchObject({ alert: { body: 'All done.' }, sound: 'default' })
     expect(aps('aa')['interruption-level']).toBeUndefined()
+  })
+})
+
+describe('while the person silenced their notices', () => {
+  const silencedUntil = new Date(200_000).toISOString()
+  const silenced = (extra: Partial<TurnNotifierDeps> = {}) =>
+    notifier({
+      mayRing: async (_userId, kind) => mayNotifyNow({ kind, silencedUntil, now: new Date(now) }),
+      ...extra,
+    })
+  const nudge = { sessionId: 's-nudge', teamId: 'team-1', title: 'T', body: 'B' }
+  const badges = () => sent.filter((r) => r.collapseId === 'badge').length
+
+  test('a finished or failed reply sends only the unread count', async () => {
+    const n = silenced()
+
+    await n.runEnded(run())
+    await n.runEnded(
+      run({ sessionId: 's-fail', frames: [frame({ type: 'error', errorText: 'Boom' })] }),
+    )
+
+    expect(sent.length).toBeGreaterThan(0)
+    expect(badges()).toBe(sent.length)
+    expect(sent[0]?.payload).toEqual({ accountId: 'user-1', aps: { badge: 3 } })
+  })
+
+  test('a plan, an approval and a question still ring', async () => {
+    devices = [device('aa')]
+    const n = silenced()
+
+    planNumber = 7
+    await n.runEnded(run({ sessionId: 's-plan' }))
+    planNumber = null
+    await n.approvalRequested(
+      run({
+        sessionId: 's-approval',
+        awaitingAuthorization: true,
+        frames: [
+          frame({ type: 'tool-input-start', toolCallId: 'c1', toolName: 'Terminal' }),
+          frame({ type: 'tool-approval-request', toolCallId: 'c1' }),
+        ],
+      }),
+    )
+    await n.nudge('user-1', { ...nudge, kind: 'needs_you' })
+
+    expect(sent.map((r) => r.collapseId)).toEqual(['s-plan', 's-approval', 's-nudge'])
+  })
+
+  test('a mention sends only the unread count, and is not held back once the silence ends', async () => {
+    const n = silenced()
+
+    await n.nudge('user-1', { ...nudge, kind: 'mention' })
+    expect(badges()).toBe(2)
+    now = 200_001
+    sent = []
+    await n.nudge('user-1', { ...nudge, kind: 'mention' })
+    expect(sent.map((r) => r.collapseId)).toEqual(['s-nudge', 's-nudge'])
+  })
+
+  test("another person's silence changes nothing", async () => {
+    await notifier({ mayRing: async (userId) => userId !== 'someone-else' }).runEnded(run())
+
+    expect(badges()).toBe(0)
+    expect(sent).toHaveLength(2)
   })
 })

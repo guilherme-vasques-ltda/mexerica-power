@@ -1,0 +1,14 @@
+<resources>
+    <string name="mexerica_silence_title">پریشان نہ کریں</string>
+    <string name="mexerica_silence_help">جب کسی Bot کو آپ کے جواب کی ضرورت ہو اور آپ کے اکاؤنٹ کی سیکیورٹی کے بارے میں، آپ کو اطلاع ملتی رہے گی۔ کچھ بھی حذف نہیں ہوتا۔</string>
+    <string name="mexerica_silence_pause">اطلاعات روکیں</string>
+    <string name="mexerica_silence_one_hour">1 گھنٹہ</string>
+    <string name="mexerica_silence_two_hours">2 گھنٹے</string>
+    <string name="mexerica_silence_until">%1$s تک</string>
+    <string name="mexerica_silence_by_hand">جب تک میں بند نہ کروں</string>
+    <string name="mexerica_silence_paused_until">اطلاعات %1$s تک رکی ہوئی ہیں۔</string>
+    <string name="mexerica_silence_paused_by_hand">اطلاعات تب تک رکی ہیں جب تک آپ انہیں دوبارہ آن نہ کریں۔</string>
+    <string name="mexerica_silence_resume">اطلاعات ابھی دوبارہ شروع کریں</string>
+    <string name="mexerica_silence_load_failed">یہ ترتیب لوڈ نہیں ہو سکی۔</string>
+    <string name="mexerica_silence_save_failed">ترتیب محفوظ نہیں ہو سکی</string>
+</resources>

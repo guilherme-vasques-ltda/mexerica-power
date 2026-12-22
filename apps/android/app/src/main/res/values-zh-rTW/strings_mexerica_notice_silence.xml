@@ -1,0 +1,14 @@
+<resources>
+    <string name="mexerica_silence_title">勿擾模式</string>
+    <string name="mexerica_silence_help">當 Bot 需要你回答，或涉及帳號安全時，你仍會收到提醒。不會刪除任何內容。</string>
+    <string name="mexerica_silence_pause">暫停提醒</string>
+    <string name="mexerica_silence_one_hour">1 小時</string>
+    <string name="mexerica_silence_two_hours">2 小時</string>
+    <string name="mexerica_silence_until">截至 %1$s</string>
+    <string name="mexerica_silence_by_hand">直到我關閉</string>
+    <string name="mexerica_silence_paused_until">提醒已暫停至 %1$s。</string>
+    <string name="mexerica_silence_paused_by_hand">提醒已暫停，直到你重新開啟。</string>
+    <string name="mexerica_silence_resume">立即恢復提醒</string>
+    <string name="mexerica_silence_load_failed">無法載入此設定。</string>
+    <string name="mexerica_silence_save_failed">無法儲存設定</string>
+</resources>

@@ -1,0 +1,14 @@
+<resources>
+    <string name="mexerica_silence_title">Nie przeszkadzać</string>
+    <string name="mexerica_silence_help">Nadal dowiesz się, gdy Bot czeka na Twoją odpowiedź i gdy chodzi o bezpieczeństwo konta. Nic nie jest usuwane.</string>
+    <string name="mexerica_silence_pause">Wstrzymaj powiadomienia</string>
+    <string name="mexerica_silence_one_hour">1 godzina</string>
+    <string name="mexerica_silence_two_hours">2 godziny</string>
+    <string name="mexerica_silence_until">Do %1$s</string>
+    <string name="mexerica_silence_by_hand">Do wyłączenia</string>
+    <string name="mexerica_silence_paused_until">Powiadomienia wstrzymane do %1$s.</string>
+    <string name="mexerica_silence_paused_by_hand">Powiadomienia wstrzymane, dopóki ich nie włączysz.</string>
+    <string name="mexerica_silence_resume">Wznów powiadomienia teraz</string>
+    <string name="mexerica_silence_load_failed">Nie udało się wczytać tego ustawienia.</string>
+    <string name="mexerica_silence_save_failed">Nie udało się zapisać ustawienia</string>
+</resources>
