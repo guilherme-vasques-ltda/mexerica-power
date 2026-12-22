@@ -254,7 +254,7 @@ export async function listBergaAttention(
   const priority = (item: BergaAttentionItem) => {
     if (item.kind === 'task_failed') return 1
 
-    return item.kind === 'routine_paused' ? 2 : 0
+    return item.kind === 'routine_paused' || item.kind === 'autopilot_paused' ? 2 : 0
   }
 
   return [
