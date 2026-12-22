@@ -1,164 +1,136 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useCallback, useEffect, useMemo } from 'react'
 
 import { api } from '../../api'
 import { useDebouncedValue } from '../../components/agent/panel/historyPageHooks'
 import { botOfChannel } from '../../components/channels/botChannel'
 import { toast } from '../../components/ui/toast'
-import { t } from '../../i18n/index.ts'
+import { t } from '../../i18n'
 import { isBotRow } from '../../lib/agentAvatarChoices'
 import { announceChatUnarchived } from '../../lib/chatArchiveEvents'
+import { queryKeys } from '../../lib/query/keys'
+import { archivedChatsAccessQuery, archivedChatsQuery } from '../../mexerica/archived-chats/query'
+
+import { archivedRows } from './archivedChatsList'
 
 import type { AgentConversation } from '../../api'
-
-const PAGE_SIZE = 30
-
-function chatLabel(conversation: AgentConversation): string {
-  return conversation.title || conversation.firstMessage || t('Untitled task')
-}
+import type { ArchivedChatPage } from '../../mexerica/archived-chats/query'
+import type { InfiniteData } from '@tanstack/react-query'
 
 export function useArchivedChats({
   teamId,
+  userId,
   filter,
+  includeStorage = false,
   refreshKey = 0,
   onLoading,
 }: {
   teamId: string
+  userId: string
   filter: string
-  /** The page's own refresh; other reloads go through `reload`. */
+  includeStorage?: boolean
   refreshKey?: number
   onLoading?: (loading: boolean) => void
 }) {
+  const client = useQueryClient()
   const search = useDebouncedValue(filter, 250)
-  const [items, setItems] = useState<AgentConversation[]>([])
-  const [cursor, setCursor] = useState<string | null>(null)
-  const [loading, setLoading] = useState(true)
-  const [loadingMore, setLoadingMore] = useState(false)
-  const [failed, setFailed] = useState(false)
-  const [attempt, setAttempt] = useState(0)
-  const [restoringIds, setRestoringIds] = useState<ReadonlySet<string>>(() => new Set())
-  const requestIdRef = useRef(0)
-
-  const readPage = useCallback(
-    (pageCursor?: string) =>
-      api.agentListConversations(teamId, {
-        scope: 'mine',
-        sort: 'archived',
-        limit: PAGE_SIZE,
-        search: search || undefined,
-        ...(pageCursor ? { cursor: pageCursor } : {}),
-      }),
-    [teamId, search],
+  const { data: accessRevision = 0 } = useQuery(archivedChatsAccessQuery(teamId, userId))
+  const query = useInfiniteQuery(
+    archivedChatsQuery(
+      teamId,
+      userId,
+      search,
+      refreshKey,
+      includeStorage,
+      api.agentListConversations,
+    ),
   )
-
-  const listKey = `${teamId}|${search}|${String(refreshKey)}|${String(attempt)}`
-  const [loadingListKey, setLoadingListKey] = useState(listKey)
-
-  if (listKey !== loadingListKey) {
-    setLoadingListKey(listKey)
-    setLoading(true)
-  }
+  const { data, isPending, isError, isFetchNextPageError, isFetching, fetchNextPage, refetch } =
+    query
+  const pages = useMemo(
+    () => data?.pages.filter((page) => page.accessRevision === accessRevision) ?? [],
+    [data, accessRevision],
+  )
+  const rows = useMemo(() => archivedRows(pages, userId), [pages, userId])
+  const accessDenied = accessRevision > 0 && pages.length === 0
+  const loading = isPending && !accessDenied
 
   useEffect(() => {
-    const requestId = ++requestIdRef.current
+    onLoading?.(loading)
+  }, [loading, onLoading])
 
-    onLoading?.(true)
-    readPage()
-      .then((page) => {
-        if (requestIdRef.current !== requestId) return
-        setItems(page.conversations)
-        setCursor(page.hasMore ? page.nextCursor : null)
-        setFailed(false)
-      })
-      .catch((err: unknown) => {
-        if (requestIdRef.current !== requestId) return
-        setFailed(true)
-        toast.apiError(t('Could not load archived Bots and tasks'), err)
-      })
-      .finally(() => {
-        if (requestIdRef.current !== requestId) return
-        setLoading(false)
-        onLoading?.(false)
-      })
-    // onLoading is the page shell's setter; its identity is not a reason to refetch.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [readPage, refreshKey, attempt])
+  useEffect(() => {
+    if (isError) toast.apiError(t('Could not load archived Bots and tasks'), query.error)
+  }, [isError, query.error])
 
-  const reload = useCallback(() => setAttempt((value) => value + 1), [])
-
-  const loadMore = useCallback(async () => {
-    if (!cursor || loadingMore) return
-    const requestId = requestIdRef.current
-
-    setLoadingMore(true)
-    try {
-      const page = await readPage(cursor)
-
-      if (requestIdRef.current !== requestId) return
-      setItems((prev) => [...prev, ...page.conversations])
-      setCursor(page.hasMore ? page.nextCursor : null)
-    } catch (err) {
-      if (requestIdRef.current === requestId)
-        toast.apiError(t('Could not load archived Bots and tasks'), err)
-    } finally {
-      setLoadingMore(false)
-    }
-  }, [cursor, loadingMore, readPage])
-
-  const unarchive = useCallback(
-    async (conversation: AgentConversation) => {
+  const restore = useMutation({
+    mutationFn: async (conversation: AgentConversation) => {
       const { sessionId } = conversation
+      const ids = [
+        sessionId,
+        ...rows.flatMap(({ conversation: linked }) =>
+          botOfChannel(conversation) === linked.sessionId || botOfChannel(linked) === sessionId
+            ? [linked.sessionId]
+            : [],
+        ),
+      ]
+
+      await Promise.all(ids.map((id) => api.agentSetConversationArchived(id, false, teamId)))
+
+      return ids
+    },
+    async onSuccess(ids, conversation) {
+      const archiveQueries = { queryKey: queryKeys.archivedChats(teamId, userId) }
+
+      await client.cancelQueries(archiveQueries)
+      client.setQueriesData<InfiniteData<ArchivedChatPage>>(
+        archiveQueries,
+        (prev) =>
+          prev && {
+            ...prev,
+            pages: prev.pages.map((page) => ({
+              ...page,
+              conversations: page.conversations.filter((row) => !ids.includes(row.sessionId)),
+            })),
+          },
+      )
+      ids.forEach(announceChatUnarchived)
+      const name = conversation.title || conversation.firstMessage || t('Untitled task')
       const bot = isBotRow(conversation)
 
-      if (restoringIds.has(sessionId)) return
-      setRestoringIds((prev) => new Set(prev).add(sessionId))
-      try {
-        // A Bot comes back with its chat, as they were archived together.
-        const ids = [
-          sessionId,
-          ...items.flatMap((c) =>
-            botOfChannel(conversation) === c.sessionId || botOfChannel(c) === sessionId
-              ? [c.sessionId]
-              : [],
-          ),
-        ]
-
-        await Promise.all(ids.map((id) => api.agentSetConversationArchived(id, false, teamId)))
-        setItems((prev) => prev.filter((c) => !ids.includes(c.sessionId)))
-        ids.forEach(announceChatUnarchived)
-        const name = chatLabel(conversation)
-
-        toast.success(
-          bot ? t('Bot unarchived') : t('Task unarchived'),
-          bot
-            ? t('"{name}" is back in Bots.', { name })
-            : t('"{name}" is back in Tasks.', { name }),
-        )
-      } catch (err) {
-        toast.apiError(bot ? t('Could not unarchive Bot') : t('Could not unarchive task'), err)
-      } finally {
-        setRestoringIds((prev) => {
-          const next = new Set(prev)
-
-          next.delete(sessionId)
-
-          return next
-        })
-      }
+      toast.success(
+        bot ? t('Bot unarchived') : t('Task unarchived'),
+        bot ? t('"{name}" is back in Bots.', { name }) : t('"{name}" is back in Tasks.', { name }),
+      )
     },
-    [items, restoringIds, teamId],
-  )
+    onError(err, conversation) {
+      toast.apiError(
+        isBotRow(conversation) ? t('Could not unarchive Bot') : t('Could not unarchive task'),
+        err,
+      )
+    },
+  })
+
+  const loadMore = useCallback(async () => {
+    if (isFetching || accessDenied) return
+    await fetchNextPage({ cancelRefetch: false })
+  }, [isFetching, accessDenied, fetchNextPage])
+  const reload = useCallback(() => {
+    if (teamId && userId) void refetch()
+  }, [refetch, teamId, userId])
 
   return {
-    items,
+    items: rows.map(({ conversation }) => conversation),
+    rows,
     loading,
-    /** The last load failed: the view offers Retry instead of a false empty list. */
-    failed,
+    failed: accessDenied || isError,
     reload,
-    loadingMore,
-    hasMore: cursor !== null,
+    loadingMore: query.isFetchingNextPage,
+    pageFailed: isFetchNextPageError,
+    hasMore: !accessDenied && query.hasNextPage,
     search,
-    restoringIds,
+    restoring: restore.isPending,
     loadMore,
-    unarchive,
+    unarchive: restore.mutate,
   }
 }

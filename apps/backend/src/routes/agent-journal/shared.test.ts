@@ -10,8 +10,12 @@ let memory = portabilityDb()
 
 useDb({ db: (() => memory) as unknown as typeof dbActual.db })
 
-const { assertJournalSessionsReadable, journalConversationTitle, unreadableSessionIds } =
-  await import('./shared')
+const {
+  assertJournalSessionsReadable,
+  journalConversationTitle,
+  normalizeJournalRange,
+  unreadableSessionIds,
+} = await import('./shared')
 
 const TEAM = 'team'
 
@@ -51,4 +55,17 @@ test('a private title is withheld from anyone it was not shared with', () => {
 
   expect(journalConversationTitle(secret, 'viewer')).toBe('Private session')
   expect(journalConversationTitle(secret, 'owner')).toBe('Secret')
+})
+
+test('the journal treats equivalent timestamps as the same inclusive bound', () => {
+  expect(normalizeJournalRange('2026-12-21T00:00:00Z', '2026-12-20T21:00:00-03:00')).toEqual({
+    from: '2026-12-21T00:00:00.000Z',
+    to: '2026-12-21T00:00:00.000Z',
+  })
+  expect(normalizeJournalRange(undefined, undefined)).toEqual({ from: null, to: null })
+})
+
+test('the journal rejects invalid and reversed bounds', () => {
+  expect(() => normalizeJournalRange('invalid', undefined)).toThrow()
+  expect(() => normalizeJournalRange('2026-12-21T00:00:01Z', '2026-12-20T21:00:00-03:00')).toThrow()
 })

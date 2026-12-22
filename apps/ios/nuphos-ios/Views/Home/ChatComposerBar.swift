@@ -481,8 +481,10 @@ struct ChatComposerBar<Controls: View>: View {
     // MARK: Voice input
 
     /// iOS only: the macOS build has no microphone entitlement.
+    /// Trailing order: Live · Microfone · Enviar.
     @ViewBuilder private var micButton: some View {
         #if os(iOS)
+        LiveCallComposerButton()
         if voiceTeamId != nil || VoiceToText.personalShown(auth) {
             Button(action: startDictation) {
                 LucideIcon("mic")
@@ -497,7 +499,6 @@ struct ChatComposerBar<Controls: View>: View {
             .accessibilityLabel("Voice input")
             .mexericaVoiceNote($voiceNote)
         }
-        LiveCallComposerButton()
         #endif
     }
 

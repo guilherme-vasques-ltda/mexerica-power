@@ -22,6 +22,7 @@ import type { UserInfo } from '../../types'
 import type { ThemePreference } from '../../hooks/useTheme'
 import type { JournalChatTarget } from '../../lib/journalEvent'
 import type { LucideIcon } from 'lucide-react'
+import type { ReactNode } from 'react'
 
 export function MembersSection({
   teamId,
@@ -86,9 +87,11 @@ function accountLanguage(code: string): string {
 }
 
 export function AppearanceSection({
+  children,
   user,
   onUserUpdated,
 }: {
+  children?: ReactNode
   user?: UserInfo
   onUserUpdated?: (user: UserInfo) => void
 }) {
@@ -162,6 +165,7 @@ export function AppearanceSection({
           />
         </Field>
       </div>
+      {children}
       <SidebarCountersPreference />
       <MentionModelsPreference />
       <ComposerSendKeyPreference />

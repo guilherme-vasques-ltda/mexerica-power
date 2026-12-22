@@ -132,13 +132,18 @@ describe('route access table', () => {
   })
 
   test('every non-public route refuses a request without a token', async () => {
+    const absentWhenOff = new Set([
+      '/mexerica-bot-bridge/owner/:teamId',
+      '/mexerica-plugins/v1/:teamId/capabilities',
+      '/mexerica-plugins/v1/:teamId/catalog',
+    ])
     const answered: string[] = []
 
     for (const key of signedIn) {
       const [method, path] = split(key)
       const res = await app.request(concrete(path), { method })
 
-      const expected = path === '/mexerica-bot-bridge/owner/:teamId' ? 404 : 401
+      const expected = absentWhenOff.has(path) ? 404 : 401
 
       if (res.status !== expected) answered.push(`${key} → ${String(res.status)}`)
     }

@@ -27,6 +27,7 @@ import {
   mexericaDeliverableCommentsEnabled,
   mexericaProjectDeliverablesEnabled,
 } from './config/mexerica-deliverables'
+import { mexericaMcpCallAuditConfig } from './config/mexerica-mcp-call-audit'
 import { mexericaTurnUndoEnabled } from './config/mexerica-turn-undo'
 import { mexericaComputerUseConfig } from './config/mexerica-computer-use'
 import { mexericaWebrtcConfig } from './config/mexerica-webrtc'
@@ -65,6 +66,7 @@ import { mexericaSkillApprovalConfig } from './config/mexerica-skill-approval'
 import { mexericaSkillsDiscoverConfig } from './config/mexerica-skills-discover'
 import { mexericaChatMapsConfig } from './config/mexerica-chat-maps'
 import { mexericaLinearConfig } from './config/mexerica-linear'
+import { mexericaPluginPlatformConfig } from './config/mexerica-plugin-platform'
 import { mexericaTranscriptionConfig } from './config/mexerica-transcription'
 import { mexericaVaultEntriesConfig } from './config/mexerica-vault-entries'
 import { mexericaVoiceConfig } from './config/mexerica-voice'
@@ -127,6 +129,7 @@ export const config = {
   mexericaLoops: mexericaLoopsEnabled(),
   mexericaWorkflows: mexericaWorkflowsEnabled(),
   mexericaProjectDeliverables: mexericaProjectDeliverablesEnabled(),
+  mexericaMcpCallAudit: mexericaMcpCallAuditConfig(),
   mexericaTurnUndo: mexericaTurnUndoEnabled(),
   mexericaDeliverableComments: mexericaDeliverableCommentsEnabled(),
   mexericaScheduledGate: mexericaScheduledGateConfig(),
@@ -153,6 +156,7 @@ export const config = {
   mexericaOpenAIAsync: mexericaOpenAIAsyncConfig(),
   mexericaSkillLinks: mexericaSkillLinksConfig(),
   mexericaLinear: mexericaLinearConfig(),
+  mexericaPluginPlatform: mexericaPluginPlatformConfig(),
   mexericaSkillsDiscover: mexericaSkillsDiscoverConfig(),
   mexericaSkillApproval: mexericaSkillApprovalConfig(),
   mexericaChatMaps: mexericaChatMapsConfig(),

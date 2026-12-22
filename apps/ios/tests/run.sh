@@ -133,6 +133,10 @@ swiftc -parse-as-library -default-isolation MainActor nuphos-ios/Services/Chat/J
   nuphos-ios/Mexerica/MexericaChatConnect.swift nuphos-ios/Mexerica/MexericaCatalog.swift tests/support/LinuxLocalized.swift \
   tests/MexericaCatalogTests.swift -o "$test_dir/mexerica-catalog-tests"
 "$test_dir/mexerica-catalog-tests"
+# The platform catalog on the Connectors page: the capability first, all-or-nothing, one card per identity, plain refusals (MEP-1586).
+swiftc -parse-as-library -default-isolation MainActor nuphos-ios/Services/Chat/JSONValue.swift nuphos-ios/Services/NuphosAPIBase.swift nuphos-ios/Views/OnboardingLanguage.swift \
+  nuphos-ios/Mexerica/MexericaPlatformCatalog.swift tests/support/LinuxLocalized.swift tests/MexericaPlatformCatalogTests.swift -o "$test_dir/mexerica-platform-catalog-tests"
+"$test_dir/mexerica-platform-catalog-tests"
 "$test_dir/mexerica-chat-connect-tests"
 # The catalog inside the Connectors list: places, one card per service, our words, one search (MEP-280).
 swiftc -parse-as-library -default-isolation MainActor nuphos-ios/Services/Chat/JSONValue.swift nuphos-ios/Services/NuphosAPIBase.swift nuphos-ios/Views/OnboardingLanguage.swift \

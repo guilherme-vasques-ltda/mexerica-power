@@ -1,0 +1,22 @@
+<resources>
+    <string name="mexerica_platform_empty">目前沒有可顯示的 Mexerica Plugins。</string>
+    <string name="mexerica_platform_off">已關閉</string>
+    <string name="mexerica_platform_unavailable">無法使用</string>
+    <string name="mexerica_platform_reason_active">可以使用。</string>
+    <string name="mexerica_platform_reason_off">尚未為你的團隊、帳號或此 Bot 開啟，或尚未連線。</string>
+    <string name="mexerica_platform_reason_unavailable">目前無法檢查此外掛，請稍後再試。</string>
+    <string name="mexerica_platform_origin_builtin">隨應用程式提供</string>
+    <string name="mexerica_platform_origin_official">官方</string>
+    <string name="mexerica_platform_origin_third_party">第三方</string>
+    <string name="mexerica_platform_gmail">Bot 會讀取並寄送你允許的 Gmail 帳號中的郵件。</string>
+    <string name="mexerica_platform_refusal_suspended">此外掛已暫停，你的設定會保留。</string>
+    <string name="mexerica_platform_refusal_team">你的團隊尚未開啟此外掛。</string>
+    <string name="mexerica_platform_refusal_holder">帳號擁有者尚未允許此外掛。</string>
+    <string name="mexerica_platform_refusal_bot">此 Bot 不能使用此外掛。</string>
+    <string name="mexerica_platform_refusal_channel">此連線不能使用此外掛。</string>
+    <string name="mexerica_platform_refusal_server">此外掛在這台伺服器上已關閉。</string>
+    <string name="mexerica_platform_refusal_service">此外掛已在其服務的設定中關閉。</string>
+    <string name="mexerica_platform_refusal_cannot">此外掛無法執行該操作。</string>
+    <string name="mexerica_platform_refusal_default">此操作未被允許。</string>
+    <string name="mexerica_platform_active">已啟用</string>
+</resources>

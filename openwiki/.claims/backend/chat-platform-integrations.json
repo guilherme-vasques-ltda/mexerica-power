@@ -110,7 +110,7 @@
         },
         {
           "resource": "repo://apps/backend/src/mexerica/whatsapp/wake-worker.ts",
-          "version": "repo-file-v1:sha256:bd0d8cfae046127ba7cdd56a5cdc2fedcbf3262161c657f091689ff769f88cd3"
+          "version": "repo-file-v1:sha256:eb4e592f48b5802580ec84f2c3d81e0879c3047f68df986665b12265e32b91c4"
         }
       ]
     },

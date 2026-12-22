@@ -12,7 +12,7 @@
         },
         {
           "resource": "repo://apps/desktop/vite.config.ts",
-          "version": "repo-file-v1:sha256:c36b8a47b16bc26e0a6b4d34d3f4e88c0f2b9cca2cfd80db0779bd5ae17f0f52"
+          "version": "repo-file-v1:sha256:11390fc2d272a70953bd9a21db134088f3ad71a9d6822ca9786af0a2e59bc242"
         }
       ]
     },
@@ -114,11 +114,11 @@
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/vault-entries/VaultEntries.test.tsx",
-          "version": "repo-file-v1:sha256:a0de389c7d612f779b75e2211c269cb81ea0ccdb1c6eb74fe8d8c663cc650ad1"
+          "version": "repo-file-v1:sha256:413c0f8c8a16e4f597e98274529036ea606f545189bc2fb7f0cb9c73e48bdc0c"
         },
         {
           "resource": "repo://apps/desktop/electron/mexerica/vault-entries/channels.test.ts",
-          "version": "repo-file-v1:sha256:171497639b308cfe98eb89bbca2a6038048469e4593e58dfe8a7fb5d50683836"
+          "version": "repo-file-v1:sha256:46fdbbdefe949f41f3fe85c62bb1845fb24f7dc0e2fc27089fd74e9b2473cf79"
         }
       ]
     },
@@ -136,7 +136,7 @@
         },
         {
           "resource": "repo://apps/desktop/electron/mexerica/vault-entries/file-channels.test.ts",
-          "version": "repo-file-v1:sha256:f3c55ca9c43fb8d29957dbed84bd5e6f174184750016d97585acfc11e74095d8"
+          "version": "repo-file-v1:sha256:f30dc9d89954965964cf75a586ee28be9ea741a81cf82bece3bb44d6ee695e2f"
         }
       ]
     },
@@ -460,7 +460,7 @@
         },
         {
           "resource": "repo://apps/desktop/vite.config.ts",
-          "version": "repo-file-v1:sha256:c36b8a47b16bc26e0a6b4d34d3f4e88c0f2b9cca2cfd80db0779bd5ae17f0f52"
+          "version": "repo-file-v1:sha256:11390fc2d272a70953bd9a21db134088f3ad71a9d6822ca9786af0a2e59bc242"
         }
       ]
     },
@@ -470,11 +470,11 @@
       "evidence": [
         {
           "resource": "repo://deploy/mexerica/docker-compose.override.yml",
-          "version": "repo-file-v1:sha256:37f658da39665433a93dfa9719a45a5502a24cf8224fbc8aae71e8cde5f3c0a2"
+          "version": "repo-file-v1:sha256:f65e39a2579f8f03e015ecbca377960569329c5e9c324d01b27b40343854f044"
         },
         {
           "resource": "repo://deploy/mexerica/env.exemplo",
-          "version": "repo-file-v1:sha256:8d77755d3a721c4529c9eb1a61535b730081be9de60a49c64646290754e8dd00"
+          "version": "repo-file-v1:sha256:b604471bbe68b2bebc64433ffd2543e9f1e4cf44416ea27a9b62bdcd0e2eb9cf"
         }
       ]
     },

@@ -139,12 +139,16 @@ export async function readDeviceAppsAccess(
     data?: { apps?: Record<string, unknown> }
   } | null
   const apps = answer?.ok === true ? answer.data?.apps : undefined
+
+  if (!apps || typeof apps !== 'object' || Array.isArray(apps))
+    throw new Error('Device app status unavailable')
+
   const out: Partial<Record<AccessApp, DeviceAppSystemStatus>> = {}
 
   for (const app of ACCESS_APPS) {
-    const status = apps?.[app]
+    const status = apps[app]
 
-    out[app] = isSystemStatus(status) ? status : 'unsupported'
+    if (isSystemStatus(status)) out[app] = status
   }
 
   return out

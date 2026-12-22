@@ -1,17 +1,10 @@
-import { frameShowsTurnRan } from '../agent-stream-retry.ts'
-
 import {
   AGENT_STREAM_DONE_EVENT,
   AGENT_TURN_COMPLETE_EVENT,
   CHAT_STREAM_IDLE_TIMEOUT_MS,
   CHAT_STREAM_NO_CONTENT_TIMEOUT_MS,
 } from './chat-shared.ts'
-import {
-  agentHttpProductEvent,
-  formatAgentLocalError,
-  formatAgentSseError,
-  parseSseEvent,
-} from './stream-errors.ts'
+import { agentHttpProductEvent, formatAgentSseError, parseSseEvent } from './stream-errors.ts'
 
 import type { ChatStreamCtx } from './chat-shared.ts'
 
@@ -35,6 +28,7 @@ export type ChatReadResult =
       needsFreshRetry: boolean
       /** The failure is one a retry cannot fix, such as a provider out of usage. */
       retryForbidden?: boolean
+      streamUnavailable?: boolean
       freshRetryReason: string | null
       interruptionFrame?: Record<string, unknown>
     }
@@ -48,25 +42,7 @@ export async function consumeChatStream(
   const { streamId, sessionId, teamId, explicitResume, state, emit } = ctx
 
   if (!res.body) {
-    emit({
-      type: 'error',
-      error: formatAgentLocalError(
-        'Agent chat response had no readable body after successful headers.',
-        {
-          phase: 'missing_response_body',
-          streamId,
-          sessionId,
-          teamId,
-          resumeFrom: state.resumeFrom,
-          reconnectAttempts: state.reconnectAttempts,
-          freshRetryAttempts: state.freshRetryAttempts,
-          explicitResume,
-          shouldResume,
-        },
-      ),
-    })
-
-    return { kind: 'stop' }
+    throw new Error('Agent chat response had no readable body after successful headers.')
   }
 
   const reader = res.body.getReader()
@@ -74,10 +50,10 @@ export async function consumeChatStream(
   let buffer = ''
   // Set when the backend signals a mid-stream failure via an SSE error
   // frame (owner replica died, Redis tail failed, sandbox crashed, model
-  // errored, etc.). After the read loop we drop the partial assistant
-  // turn and reissue the request from scratch with a small backoff.
+  // errored, etc.). After the read loop we can only follow the same turn.
   let needsFreshRetry = false
   let retryForbidden = false
+  let streamUnavailable = false
   let freshRetryReason: string | null = null
   let interruptionFrame: Record<string, unknown> | undefined
 
@@ -108,7 +84,6 @@ export async function consumeChatStream(
         armContentTimer()
         const data = parsed as Record<string, unknown>
 
-        if (frameShowsTurnRan(data)) state.turnRan = true
         if (data.type === AGENT_TURN_COMPLETE_EVENT) {
           // This is the semantic terminal frame. atlas-stream-done only closes
           // the transport envelope, so losing it must not turn an already
@@ -142,6 +117,7 @@ export async function consumeChatStream(
           needsFreshRetry = true
           // Resending would fail the same way.
           if (NON_RETRYABLE_ERROR_CODES.has(String(data.errorCode))) retryForbidden = true
+          if (data.errorCode === 'stream_unresumable') streamUnavailable = true
           freshRetryReason = formatAgentSseError(data, {
             phase: 'sse_error_frame',
             streamId,
@@ -159,7 +135,6 @@ export async function consumeChatStream(
         state.resumeFrom += 1
         state.reconnectAttempts = 0
         state.idleTimeouts = 0
-        state.usedFreshStartFallback = false
         if (data.type === AGENT_STREAM_DONE_EVENT) {
           // Error frames are followed by a done frame; let the
           // fresh-retry branch handle that case instead of marking the
@@ -246,6 +221,7 @@ export async function consumeChatStream(
     contentStalled,
     needsFreshRetry,
     retryForbidden,
+    streamUnavailable,
     freshRetryReason,
     ...(needsFreshRetry && interruptionFrame ? { interruptionFrame } : {}),
   }
