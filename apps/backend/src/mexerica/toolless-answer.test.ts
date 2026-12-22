@@ -27,18 +27,17 @@ const question: ToollessQuestion = {
   signal: new AbortController().signal,
 }
 
-function fixture(initialized: Record<string, unknown>, prompt?: ToollessClient['prompt']) {
+const drafts: ToollessClient['prompt'] = (_id, _text, delta) => {
+  delta(' ["a"] ')
+
+  return Promise.resolve({ stopReason: 'end_turn' })
+}
+
+function fixture(initialized: Record<string, unknown>, prompt = drafts) {
   const client = {
     initialize: mock(() => Promise.resolve(initialized)),
     createSession: mock(() => Promise.resolve({ sessionId: 'apart' })),
-    prompt: mock<ToollessClient['prompt']>(
-      prompt ??
-        ((_id, _text, delta) => {
-          delta(' ["a"] ')
-
-          return Promise.resolve({ stopReason: 'end_turn' })
-        }),
-    ),
+    prompt: mock(prompt),
     closeSession: mock(() => Promise.resolve({})),
     cancel: mock(),
     close: mock(),

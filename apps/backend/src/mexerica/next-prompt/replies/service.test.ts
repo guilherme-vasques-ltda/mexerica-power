@@ -21,9 +21,9 @@ const computer = (provider: string, local: Partial<Local> = {}) =>
   }) as unknown as LocalRuntimeInstance
 
 function setup(messageId: string, own = computer('claude-code')) {
-  const answer = mock<ReplySuggestionDeps['answer']>(() =>
-    Promise.resolve('["Qual fica pronto primeiro?","Obrigado"]'),
-  )
+  const drafts: ReplySuggestionDeps['answer'] = () =>
+    Promise.resolve('["Qual fica pronto primeiro?","Obrigado"]')
+  const answer = mock(drafts)
   const deps = {
     on: mock(() => Promise.resolve(true)),
     bot: mock(() =>
