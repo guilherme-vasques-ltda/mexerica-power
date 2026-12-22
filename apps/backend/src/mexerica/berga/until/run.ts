@@ -199,7 +199,7 @@ async function verify(doc: BergaRequestDoc, step: Repeating, task: AgentConversa
   let reading
 
   try {
-    if (!(await untilDeps.mayRead(task, installationId)))
+    if (!(await untilDeps.mayRead(task, installationId, step.until)))
       throw new Error('The GitHub connection is no longer available to this Task.')
     reading = await untilDeps.readChecks(installationId, step.until)
   } catch (error) {
