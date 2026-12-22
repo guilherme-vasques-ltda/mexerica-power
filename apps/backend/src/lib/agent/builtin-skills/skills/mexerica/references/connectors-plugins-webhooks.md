@@ -75,9 +75,9 @@ On Desktop, open a Linear issue in Mexerica and choose **Start task** next to it
 
 The Bot receives your edited request and the issue reference, not the issue title, description, comments or attachments. It can read the linked issue when you ask in that private Task and its permission still allows it. Starting a Task does not post a comment or an attachment back to Linear. The action is only shown on servers with the new flow and the native Linear integration enabled.
 
-### Connected apps: another app reading your Bots (off by default)
+### Connected apps: another app reading your Bots
 
-This is the opposite direction of a custom MCP server: an app outside Mexerica that speaks MCP reads the **name and state** of Bots you choose. It exists only on the official Mexerica server, for people who sign in to Mexerica there, and only after the feature is switched on; it is not on yet.
+This is the opposite direction of a custom MCP server: an app outside Mexerica that speaks MCP reads the **name and state** of Bots you choose. It exists only on the official Mexerica server, for people who sign in to Mexerica there. A self-hosted server does not offer it. If **Connected apps** is missing from Settings, update the Desktop app; the operator can also switch the feature off.
 
 - **Connect:** in the Desktop app, open **Settings → Privacy and security → Connected apps**, copy the address and paste it where the other app asks for an MCP server. Your browser opens; sign in to Mexerica, choose one team, the Bots (up to 50, only your own) and for how long: 1 hour, 1 day, 7 days or 30 days. Nothing comes selected. **Allow** or **Deny**.
 - **What the app reads:** each chosen Bot's name and whether it is working, waiting for you or idle. It does not read conversations, start Bots or change anything. Mexerica does not verify the app: continue only if you started the connection.
