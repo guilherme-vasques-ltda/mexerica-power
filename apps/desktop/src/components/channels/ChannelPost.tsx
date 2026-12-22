@@ -8,6 +8,7 @@ import { trustedAvatarURL } from '../../lib/avatarUrl'
 import { quotableMessageAttrs } from '../../mexerica/chat-quote/contract'
 import { useClockPresentation } from '../../mexerica/clock-format/preference'
 import { EntityList } from '../../mexerica/entity-refs/EntityList'
+import { GuestBadge } from '../../mexerica/guest-bot/GuestBot'
 import { AgentAvatar } from '../agent/AgentAvatar'
 import { MessageResponse } from '../agent/MessageResponse'
 import { linkMentions } from '../agent/panel/messageMentionText'
@@ -248,6 +249,7 @@ export const ChannelMessage = memo(function ChannelMessage({
               ) : (
                 <span className="truncate font-medium text-secondary">{sender.displayName}</span>
               )}
+              {metadata.guest && <GuestBadge />}
             </div>
           )}
           {!text && quote}

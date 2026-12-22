@@ -17,12 +17,18 @@ import { CategoryField } from './CategoryField'
 import { parseCategory } from './category-contract'
 import { createProject, removeProject, updateProject } from './client'
 import { PROJECT_LIMITS, isBranchName } from './contract'
+import { DriveFolderField } from './DriveFolderField'
 import { useProjectCloneEnabled } from './clone/projectClonePref'
 import { FormActions } from './FormActions'
 import { ProjectPageFrame } from './PageFrame'
 import { ProjectNotes } from './ProjectNotes'
 import { ProjectSections, SectionNav } from './ProjectSections'
-import { refreshProjects, useProjectCategoriesEnabled, useProjectNotesEnabled } from './queries'
+import {
+  refreshProjects,
+  useProjectCategoriesEnabled,
+  useProjectDriveFolderEnabled,
+  useProjectNotesEnabled,
+} from './queries'
 import { RepoList } from './RepoList'
 import { projectSaveFailed } from './save-error'
 import { StartFromScratch } from './start/StartFromScratch'
@@ -60,6 +66,7 @@ export function ProjectForm({
   const editable = !project || project.canEdit
   const notesEnabled = useProjectNotesEnabled(teamId)
   const categoriesEnabled = useProjectCategoriesEnabled(teamId)
+  const driveFolderEnabled = useProjectDriveFolderEnabled(teamId)
   const [draft, setDraft] = useState<ProjectDraft>(
     project
       ? {
@@ -86,8 +93,12 @@ export function ProjectForm({
   const save = useMutation(
     {
       mutationFn: async () => {
-        const { category, ...fields } = draft
-        const input = categoriesEnabled && category !== undefined ? { ...fields, category } : fields
+        const { category, driveFolder, ...fields } = draft
+        const input = {
+          ...fields,
+          ...(categoriesEnabled && category !== undefined ? { category } : {}),
+          ...(driveFolderEnabled && driveFolder !== undefined ? { driveFolder } : {}),
+        }
 
         if (project) return { saved: await updateProject(teamId, project.id, revision, input) }
         const saved = await createProject(teamId, input)
@@ -211,6 +222,18 @@ export function ProjectForm({
           onChange={change}
         />
       </fieldset>
+      {driveFolderEnabled && (
+        <DriveFolderField
+          teamId={teamId}
+          userId={userId}
+          folder={
+            (draft.driveFolder === undefined ? project?.driveFolder : draft.driveFolder) ?? ''
+          }
+          editable={editable}
+          disabled={busy}
+          onChange={(driveFolder) => change({ driveFolder })}
+        />
+      )}
       <FormActions
         saved={Boolean(project)}
         editable={editable}

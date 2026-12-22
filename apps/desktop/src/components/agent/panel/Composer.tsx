@@ -199,7 +199,7 @@ export function Composer({
     chooseOther: runtimeControl?.onSelect ? () => setAgentMenuOpen(true) : undefined,
   })
   const picker = modelSession ? modelControl : newConversationModelControl
-  const retirement = useModelRetirementNotice(readOnly ? undefined : picker)
+  const retirement = useModelRetirementNotice(readOnly ? undefined : picker, Boolean(modelLocked))
   const sendBlocked =
     Boolean(runtimeSendBlock ?? agentSendBlock ?? memoryHold.reason ?? retirement.reason) ||
     modelControl.saving ||

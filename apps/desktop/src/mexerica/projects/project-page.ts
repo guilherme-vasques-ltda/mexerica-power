@@ -1,5 +1,6 @@
 import { openInApp } from '../../app/workspace/openInApp'
 import { emptyNavigation, pageLocationForNavigation } from '../../lib/appRoutes'
+import { driveFolderFilter } from '../drive/contract'
 
 const PAGE = 'settings'
 const NEW = 'new'
@@ -32,6 +33,10 @@ function go(teamId: string, active: string, filter?: string) {
 /** Opens the page of a new project, or of one to change, in the main area. */
 export const openProjectPage = (teamId: string, projectId?: string) =>
   go(teamId, 'team.projects', projectPageFilter(projectId))
+
+/** Opens a project's folder in the read-only Drive, which checks the person's own access. */
+export const openProjectDriveFolder = (teamId: string, folder: string) =>
+  go(teamId, 'team.drive', driveFolderFilter(folder))
 
 /** Opens the list of every project to manage. */
 export const openProjectList = (teamId: string) => go(teamId, 'team.projects', PROJECT_LIST_FILTER)

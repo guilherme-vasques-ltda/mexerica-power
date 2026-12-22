@@ -1,5 +1,6 @@
 import { MAX_SECTIONS, MAX_SECTION_NAME, MAX_SESSION_ID } from './sections.ts'
 
+import type { HeldDecision } from '../held-messages/contract.ts'
 import type { BotSection } from './sections.ts'
 
 // The apps' home, mounted by the server at /teams/:teamId/mexerica-home. The renderer names an
@@ -9,9 +10,12 @@ export type HomeOperation =
   | { kind: 'capabilities' }
   | { kind: 'sections' }
   | { kind: 'saveSections'; expectedRevision: number; sections: BotSection[] }
+  | { kind: 'statusSummary' }
   | { kind: 'loops' }
   | { kind: 'reminders' }
   | { kind: 'pauseLoop' | 'resumeLoop' | 'removeLoop'; loopId: string }
+  | { kind: 'heldMessages' }
+  | { kind: 'decideHeldMessage'; heldId: string; decision: HeldDecision }
   | { kind: 'gateReadsStatus'; triggerId: string }
   | { kind: 'gateReadsTest'; triggerId: string; scheduledGate: unknown }
 
@@ -32,6 +36,15 @@ function loopPath(base: string, loopId: unknown): string {
   if (typeof loopId !== 'string' || !LOOP_ID.test(loopId)) throw new Error('Invalid loop')
 
   return `${base}/loops/${loopId}`
+}
+
+/** One of the four decisions, with its text when it has one; the server checks its length. */
+function checkedDecision(value: unknown): HeldDecision {
+  const { action, text } = (value ?? {}) as { action?: unknown; text?: unknown }
+
+  if (action === 'run' || action === 'read') return { action }
+  if ((action === 'edit' || action === 'reply') && typeof text === 'string') return { action, text }
+  throw new Error('Invalid decision')
 }
 
 function gatePath(base: string, triggerId: unknown): string {
@@ -114,6 +127,8 @@ export function homeRequest(teamId: string, op: HomeOperation): HomeHttpRequest 
         body: { expectedRevision, sections: checkedSections(unchecked.sections) },
       }
     }
+    case 'statusSummary':
+      return { method: 'GET', path: `${base}/status-summary` }
     case 'loops':
       return { method: 'GET', path: `${base}/loops` }
     // The person's own reminders still to come, from the existing owner-only reminders route.
@@ -128,6 +143,19 @@ export function homeRequest(teamId: string, op: HomeOperation): HomeHttpRequest 
       return { method: 'POST', path: `${loopPath(base, unchecked.loopId)}/resume` }
     case 'removeLoop':
       return { method: 'DELETE', path: loopPath(base, unchecked.loopId) }
+    case 'heldMessages':
+      return { method: 'GET', path: `${base}/held-messages` }
+    case 'decideHeldMessage': {
+      const { heldId } = unchecked
+
+      if (typeof heldId !== 'string' || !LOOP_ID.test(heldId)) throw new Error('Invalid message')
+
+      return {
+        method: 'POST',
+        path: `${base}/held-messages/${heldId}/decision`,
+        body: checkedDecision(unchecked.decision),
+      }
+    }
     case 'gateReadsStatus':
       return { method: 'GET', path: gatePath(base, unchecked.triggerId) }
     case 'gateReadsTest':

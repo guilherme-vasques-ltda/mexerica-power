@@ -32,6 +32,8 @@ type Props = {
   userId: string
   page: DrivePage
   documentId: string
+  /** The team folder a shortcut opens. */
+  folder?: string
   browseOnly?: boolean
   onNavigate: (key: DrivePage, id?: string) => void
   onOpenConversation: (id: string) => void
@@ -90,12 +92,19 @@ function DrivePageView({
   userId,
   page,
   documentId,
+  folder,
   browseOnly,
   onNavigate,
   onOpenConversation,
 }: Props) {
   const wiki = page === 'team.wiki'
-  const [location, setLocation] = useState(() => start(page))
+  const [location, setLocation] = useState(() => start(page, folder))
+  const [opened, setOpened] = useState(folder)
+
+  if (folder !== opened) {
+    setOpened(folder)
+    if (folder) setLocation(start(page, folder))
+  }
   const key = [...queryKeys.team(teamId), 'drive', userId] as const
   const choices = useQuery(
     { queryKey: [...key, 'choices'], queryFn: () => driveChoices(teamId), enabled: !browseOnly },

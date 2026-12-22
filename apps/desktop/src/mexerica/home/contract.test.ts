@@ -24,6 +24,14 @@ test('the routes are the ones the server mounts, per team', () => {
   )
 })
 
+test('the status summary is read from the team home route', () => {
+  assert.deepEqual(homeRequest('team1', { kind: 'statusSummary' }), {
+    method: 'GET',
+    path: '/teams/team1/mexerica-home/status-summary',
+  })
+  assert.throws(() => homeRequest('../x', { kind: 'statusSummary' }))
+})
+
 test('Loops: the list and one action per loop, on the routes the server mounts', () => {
   const id = 'a'.repeat(24)
 
@@ -103,4 +111,29 @@ test('the check before waking: its status and a dry test, on the routes the serv
       scheduledGate: { steps: [{ op: 'x'.repeat(5000) }] },
     }),
   )
+})
+
+test('held messages: the list and the four decisions, on the routes the server mounts', () => {
+  const heldId = 'c'.repeat(24)
+  const decide = (decision: unknown, id: unknown = heldId) =>
+    homeRequest('team1', { kind: 'decideHeldMessage', heldId: id, decision } as never)
+
+  assert.deepEqual(homeRequest('team1', { kind: 'heldMessages' }), {
+    method: 'GET',
+    path: '/teams/team1/mexerica-home/held-messages',
+  })
+  for (const decision of [
+    { action: 'run' },
+    { action: 'read' },
+    { action: 'edit', text: 'Hello' },
+    { action: 'reply', text: 'Only say hello' },
+  ])
+    assert.deepEqual(decide(decision), {
+      method: 'POST',
+      path: `/teams/team1/mexerica-home/held-messages/${heldId}/decision`,
+      body: decision,
+    })
+  for (const decision of [null, {}, { action: 'delete' }, { action: 'edit' }])
+    assert.throws(() => decide(decision))
+  assert.throws(() => decide({ action: 'run' }, '../x'))
 })

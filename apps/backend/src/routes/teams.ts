@@ -31,6 +31,7 @@ import {
   teamConnectionNameRoutes,
 } from '@/mexerica/connection-name-routes'
 import { teamDefaultModelRoutes } from '@/mexerica/default-model/routes'
+import { createModelCatalogRoutes } from '@/mexerica/model-catalog/routes'
 import { createMcpConnectionIconRoutes } from '@/mexerica/mcp-connection-icon-routes'
 import { createMexericaHomeRoutes } from '@/mexerica/home/routes'
 import { createPersonalTasksRoutes } from '@/mexerica/personal-tasks/routes'
@@ -271,6 +272,7 @@ teamScoped.route(
   createFallbackSettingsRoutes(requireTeamRole('ADMINISTRATOR')),
 )
 teamScoped.route('/default-model', teamDefaultModelRoutes)
+teamScoped.route('/model-catalog', createModelCatalogRoutes())
 teamScoped.route('/instructions', instructionsRoutes)
 teamScoped.route(
   '/response-style',

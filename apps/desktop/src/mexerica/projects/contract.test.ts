@@ -89,6 +89,29 @@ test('the existing project routes carry only valid, optional categories', () => 
   assert.deepEqual(parseProject({ ...reply, category: 'future-type' }), parseProject(reply))
 })
 
+test('the Drive folder travels only when changed, and null removes it only in an update', () => {
+  const create = (driveFolder: unknown) =>
+    projectRequest('t1', { kind: 'create', project: { ...draft, driveFolder } } as never).body
+  const update = (driveFolder: unknown) =>
+    projectRequest('t1', {
+      kind: 'update',
+      id,
+      expectedRevision: 3,
+      project: { ...draft, driveFolder },
+    } as never).body
+  const sent = { ...draft, name: 'Loja' }
+
+  assert.deepEqual(create('Clientes/Aurora'), { ...sent, driveFolder: 'Clientes/Aurora' })
+  assert.deepEqual(create(null), sent)
+  assert.deepEqual(update(undefined), { ...sent, expectedRevision: 3 })
+  assert.deepEqual(update(null), { ...sent, expectedRevision: 3, driveFolder: null })
+  for (const invalid of ['', 1, {}, 'x'.repeat(1_025)]) assert.throws(() => update(invalid))
+  const reply = { ...draft, id, folder: 'Mexerica/loja', revision: 1 }
+
+  assert.equal(parseProject({ ...reply, driveFolder: 'Marca' })?.driveFolder, 'Marca')
+  assert.deepEqual(parseProject({ ...reply, driveFolder: 7 }), parseProject(reply))
+})
+
 test('nothing but what the contract allows crosses to a route', () => {
   const create = (project: unknown) => projectRequest('t', { kind: 'create', project } as never)
 

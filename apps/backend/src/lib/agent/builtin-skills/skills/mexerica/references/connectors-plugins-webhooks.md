@@ -98,4 +98,5 @@ The **Plugins** page (`Installed`, `Available`, `Updates`) groups three things:
 ### Inbound Webhooks
 
 - **Trigger webhooks** (`POST /webhooks/:triggerId`): secret in `X-Webhook-Secret` or `?secret=`, plus AWS SNS signature verification.
+- A delivery that reads like an order planted for the Bot is accepted with `202` and `reason: "needs_review"`, and waits in the owner's **Inbox** instead of waking the Bot (see Automations → Held messages).
 - **Mexerica Plugins events:** events from connected accounts reach the server signed and verified (max 1 MB body, 10 min replay window); nothing to set up on your side.
