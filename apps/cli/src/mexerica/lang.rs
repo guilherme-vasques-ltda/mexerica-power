@@ -12,9 +12,10 @@ pub const PREFS_SESSION_ONLY: &str = "Could not save the choice. It applies only
 pub const PREFS_NOT_SAVED: &str = "Could not save the choice. Try again.";
 
 const CHAT_MODEL_INCOMPATIBLE: &str = "This model does not support chat. Choose another model.";
+const OPENCODE_START: &str = "OpenCode could not start. Send your message again. If it keeps failing, update OpenCode on the computer or choose another AI for the Bot.";
 
 #[rustfmt::skip]
-static TEXTS: [(&str, [&str; 20]); 133] = [
+static TEXTS: [(&str, [&str; 20]); 134] = [
     (PREFS_SESSION_ONLY, [
         "Não foi possível salvar sua escolha. Ela vale só neste terminal.",
         "Não foi possível guardar a sua escolha. Só se aplica neste terminal.",
@@ -58,6 +59,28 @@ static TEXTS: [(&str, [&str; 20]); 133] = [
         "Deine Auswahl konnte nicht gespeichert werden. Versuche es erneut.",
         "Nie udało się zapisać wyboru. Spróbuj ponownie.",
         "Не вдалося зберегти ваш вибір. Спробуйте ще раз.",
+    ]),
+    (OPENCODE_START, [
+        "O OpenCode não abriu. Envie sua mensagem de novo. Se continuar falhando, atualize o OpenCode no computador ou escolha outra IA para o Bot.",
+        "O OpenCode não abriu. Envie a mensagem novamente. Se continuar a falhar, atualize o OpenCode no computador ou escolha outra IA para o Bot.",
+        "No se pudo abrir OpenCode. Vuelve a enviar tu mensaje. Si sigue fallando, actualiza OpenCode en la computadora o elige otra IA para el Bot.",
+        "No se pudo abrir OpenCode. Volvé a enviar tu mensaje. Si sigue fallando, actualizá OpenCode en la computadora o elegí otra IA para el Bot.",
+        "OpenCode n’a pas pu démarrer. Renvoyez votre message. Si le problème persiste, mettez OpenCode à jour sur l’ordinateur ou choisissez une autre IA pour le Bot.",
+        "OpenCode tidak dapat dibuka. Kirim ulang pesan Anda. Jika masih gagal, perbarui OpenCode di komputer atau pilih AI lain untuk Bot.",
+        "OpenCode を起動できませんでした。メッセージをもう一度送信してください。何度も失敗する場合は、コンピュータの OpenCode を更新するか、Bot に別の AI を選んでください。",
+        "OpenCode를 시작하지 못했습니다. 메시지를 다시 보내세요. 계속 실패하면 컴퓨터의 OpenCode를 업데이트하거나 Bot에 사용할 다른 AI를 선택하세요.",
+        "เปิด OpenCode ไม่ได้ ส่งข้อความของคุณอีกครั้ง หากยังไม่สำเร็จ ให้อัปเดต OpenCode บนคอมพิวเตอร์หรือเลือก AI อื่นให้ Bot",
+        "OpenCode 无法启动。请重新发送消息。如果仍然失败，请更新电脑上的 OpenCode，或为 Bot 选择其他 AI。",
+        "OpenCode 無法啟動。請重新傳送訊息。如果仍然失敗，請更新電腦上的 OpenCode，或為 Bot 選擇其他 AI。",
+        "OpenCode शुरू नहीं हो सका। अपना संदेश फिर से भेजें। अगर यह बार-बार विफल हो, तो कंप्यूटर पर OpenCode अपडेट करें या Bot के लिए कोई दूसरा AI चुनें।",
+        "Impossibile avviare OpenCode. Invia di nuovo il messaggio. Se continua a non funzionare, aggiorna OpenCode sul computer o scegli un’altra IA per il Bot.",
+        "OpenCode চালু করা যায়নি। আপনার বার্তাটি আবার পাঠান। বারবার ব্যর্থ হলে কম্পিউটারে OpenCode আপডেট করুন বা Bot-এর জন্য অন্য AI বেছে নিন।",
+        "Не удалось запустить OpenCode. Отправьте сообщение ещё раз. Если ошибка повторяется, обновите OpenCode на компьютере или выберите для Bot другой ИИ.",
+        "OpenCode شروع نہیں ہو سکا۔ اپنا پیغام دوبارہ بھیجیں۔ اگر مسئلہ برقرار رہے تو کمپیوٹر پر OpenCode اپ ڈیٹ کریں یا Bot کے لیے کوئی اور AI منتخب کریں۔",
+        "Ndaikatúi oñemoñepyrũ OpenCode. Emondo jey ne marandu. Ndoikóiramo gueteri, embopyahu OpenCode computadora-pe térã eiporavo ambue IA Bot-pe g̃uarã.",
+        "OpenCode konnte nicht gestartet werden. Sende deine Nachricht erneut. Wenn es weiter fehlschlägt, aktualisiere OpenCode auf dem Computer oder wähle eine andere KI für den Bot.",
+        "Nie udało się uruchomić OpenCode. Wyślij wiadomość ponownie. Jeśli nadal się nie udaje, zaktualizuj OpenCode na komputerze lub wybierz dla Bota inną AI.",
+        "Не вдалося запустити OpenCode. Надішліть повідомлення ще раз. Якщо помилка повторюється, оновіть OpenCode на комп’ютері або виберіть для Bot інший ШІ.",
     ]),
     (CHAT_MODEL_INCOMPATIBLE, [
         "Este modelo não serve para conversar. Escolha outro modelo.",
@@ -2994,7 +3017,11 @@ pub fn tr(text: &str, vars: &[(&str, &str)]) -> String {
 }
 
 pub fn chat_failure(text: &str) -> Option<String> {
-    (text == CHAT_MODEL_INCOMPATIBLE).then(|| tr(text, &[]))
+    // An older server sends OpenCode's own output instead of the sentence.
+    if text.contains("Standalone server exited before reporting readiness") {
+        return Some(tr(OPENCODE_START, &[]));
+    }
+    (text == CHAT_MODEL_INCOMPATIBLE || text == OPENCODE_START).then(|| tr(text, &[]))
 }
 
 #[cfg(test)]
@@ -3006,6 +3033,16 @@ mod tests {
         assert_eq!(chat_failure("Unexpected error"), None);
         for lang in LANGS {
             assert_ne!(tr_in(Some(lang), CHAT_MODEL_INCOMPATIBLE, &[]), CHAT_MODEL_INCOMPATIBLE);
+        }
+    }
+
+    #[test]
+    fn a_failed_opencode_start_never_shows_its_own_output() {
+        let raw = "Error: Standalone server exited before reporting readiness\n    at <anonymous>";
+        assert_eq!(chat_failure(raw), chat_failure(OPENCODE_START));
+        assert!(chat_failure(raw).is_some_and(|text| !text.contains("Standalone")));
+        for lang in LANGS {
+            assert_ne!(tr_in(Some(lang), OPENCODE_START, &[]), OPENCODE_START);
         }
     }
 

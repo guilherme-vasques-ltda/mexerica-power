@@ -4,10 +4,10 @@
     <string name="onboarding_switch_account">Ganti akun</string>
     <string name="onboarding_continue">Lanjutkan</string>
     <string name="onboarding_next">Berikutnya</string>
-    <string name="onboarding_app_title">Bot, Task, dan Inbox Anda</string>
-    <string name="onboarding_app_detail">Bot adalah rekan yang mengingat pekerjaan Anda, sendiri atau bersama tim di sebuah channel. Task mengirim pekerjaan sekali jalan ke Claude Code, Codex, atau Grok Build. Yang membutuhkan Anda masuk ke Inbox.</string>
+    <string name="onboarding_app_title">Bot, pekerjaan, dan Inbox Anda</string>
+    <string name="onboarding_app_detail">Bot adalah rekan yang mengingat apa yang Anda kerjakan, sendiri atau bersama tim di sebuah channel. Pekerjaan meneruskan urusan sekali jalan ke Claude Code, Codex, atau Grok Build. Yang membutuhkan Anda masuk ke Inbox.</string>
     <string name="onboarding_app_tab_bots">Bot</string>
-    <string name="onboarding_app_tab_tasks">Tugas</string>
+    <string name="onboarding_app_tab_tasks">Pekerjaan</string>
     <string name="onboarding_app_tab_inbox">Kotak Masuk</string>
     <string name="onboarding_app_badge_team">Tim</string>
     <string name="onboarding_app_badge_reply">Balas</string>

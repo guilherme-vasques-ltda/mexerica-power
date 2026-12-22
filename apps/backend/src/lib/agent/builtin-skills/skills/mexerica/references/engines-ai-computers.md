@@ -49,8 +49,12 @@ With a direct OpenAI API key in Desktop, the server records the usage OpenAI rep
 
 When direct Google Gemini or Grok requests are available, usage is recorded separately for each request, including requests that continue a reply after using a tool. Grok can report what the request cost, including tools that ran on its side. If the provider does not report a cost, Mexerica only estimates it when the request has enough usage details and a known rate, using the rate at the time of the request. A missing cost does not mean the request was free. These records do not change who pays or recalculate earlier requests. If Mexerica recognizes the connection key or a distinctive part of it in a provider reply, it stops the reply instead of showing that text in the conversation.
 
+**When OpenCode does not open:** the reply says so in one sentence instead of showing the program's own error. Send the message again; if it keeps failing, update OpenCode on that computer or choose another AI for the Bot. Desktop and the Mexerica CLI show it in the app's or terminal's language; iPhone and Android show the sentence in English for now.
+
 ### When a model changes or is retired
 
+- If the AI refuses the model or effort you picked, your previous choice stays and the app says so in your language. Check that AI's provider or start a new conversation. If a provider does not serve the model in your country or on your plan, the reply asks you to pick another model.
+- If a Claude subscription ends or its payment is late, an answer you already gave to the Bot's question is kept and delivered once Claude Code can run again. You do not need to type it twice.
 - **New and retired models (Desktop):** once a day the server reads two public model lists, without a key and without sending anything about your team. A model first seen there less than 14 days ago shows **New** in the model picker. Models that were already listed at the first reading are not marked.
   - A model missing from the public lists for three daily readings in a row counts as retired. If three or more models of one provider go missing together, Mexerica waits 14 readings, because that usually means the list itself failed. A list that cannot be read changes nothing.
   - The picker hides a retired model once your connection offers a replacement. The model in use and the ones you starred stay visible.

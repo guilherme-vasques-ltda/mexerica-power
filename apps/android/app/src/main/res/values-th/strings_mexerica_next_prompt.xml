@@ -4,16 +4,16 @@
     <string name="mexerica_next_prompt_dismiss">ปิด</string>
     <string name="mexerica_next_prompt_options">ตัวเลือกคำแนะนำ</string>
     <string name="mexerica_next_prompt_show_here">แสดงบนอุปกรณ์นี้</string>
-    <string name="mexerica_next_prompt_generate_here">สร้างในงานนี้</string>
+    <string name="mexerica_next_prompt_generate_here">สร้างในภารกิจนี้</string>
     <string name="mexerica_next_prompt_hide_hint">การซ่อนมีผลกับคุณบนอุปกรณ์นี้เท่านั้น ไม่เปลี่ยนสิ่งที่คนอื่นเห็นและไม่ลดการใช้ AI</string>
-    <string name="mexerica_next_prompt_off_hint">การปิดการสร้างจะหยุดคำแนะนำใหม่สำหรับทุกคนในงานนี้</string>
-    <string name="mexerica_next_prompt_off">คำแนะนำข้อความถัดไปปิดอยู่ในงานนี้</string>
+    <string name="mexerica_next_prompt_off_hint">การปิดการสร้างจะหยุดคำแนะนำใหม่สำหรับทุกคนในภารกิจนี้</string>
+    <string name="mexerica_next_prompt_off">คำแนะนำข้อความถัดไปปิดอยู่ในภารกิจนี้</string>
     <string name="mexerica_next_prompt_turn_on">เปิด</string>
     <string name="mexerica_next_prompt_saving">กำลังบันทึก…</string>
     <string name="mexerica_next_prompt_dismissed">ปิดคำแนะนำแล้ว</string>
     <string name="mexerica_next_prompt_hidden">ซ่อนคำแนะนำบนอุปกรณ์นี้แล้ว คุณแสดงอีกครั้งได้ในการตั้งค่า</string>
-    <string name="mexerica_next_prompt_turned_on">เปิดคำแนะนำสำหรับงานนี้แล้ว</string>
-    <string name="mexerica_next_prompt_turned_off">ปิดคำแนะนำสำหรับงานนี้แล้ว</string>
-    <string name="mexerica_next_prompt_failed">เปลี่ยนคำแนะนำของงานนี้ไม่ได้ ลองอีกครั้ง</string>
-    <string name="mexerica_next_prompt_setting">แสดงข้อความถัดไปที่แนะนำในงานบนอุปกรณ์นี้</string>
+    <string name="mexerica_next_prompt_turned_on">เปิดคำแนะนำสำหรับภารกิจนี้แล้ว</string>
+    <string name="mexerica_next_prompt_turned_off">ปิดคำแนะนำสำหรับภารกิจนี้แล้ว</string>
+    <string name="mexerica_next_prompt_failed">เปลี่ยนคำแนะนำของภารกิจนี้ไม่ได้ ลองอีกครั้ง</string>
+    <string name="mexerica_next_prompt_setting">แสดงข้อความถัดไปที่แนะนำในภารกิจบนอุปกรณ์นี้</string>
 </resources>

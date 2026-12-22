@@ -49,6 +49,8 @@ import { observeElicitationTurnFrame } from '@/mexerica/mcp-extras/watchdog-regi
 import { observeTodoAdoption } from '@/mexerica/todo-policy/adoption'
 import { TriggerTimedOut } from '@/mexerica/trigger-timeout'
 import { createTurnRepeatGuard, turnQuietFrame } from '@/mexerica/turn-guards/frames'
+import { admitTurnToPause, startedByPerson } from '@/mexerica/turn-pause/admission'
+import { turnPausing } from '@/mexerica/turn-pause/turn-wiring'
 import { runTurnKey } from '@/mexerica/turn-undo/reply-key'
 import { promptRestrictedVoice } from '@/mexerica/voice/relay/restricted-session'
 
@@ -103,6 +105,16 @@ export function isHeadlessPublicSearch(
 export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): Promise<TurnEnd> {
   const { run, sessionId, teamId, userId } = args
   const actorUserId = args.actorUserId ?? userId
+
+  // A message typed in the signed-in app ends a pause; any other start waits for the person's
+  // decision, and a channel's post or a Bot's turn is never taken for it (MEP-1574).
+  await admitTurnToPause({
+    sessionId,
+    actorUserId,
+    byPerson: startedByPerson(args),
+    source: args.turnSource,
+    input: args.messages.at(-1),
+  })
   const requestId = run.trace?.requestId ?? randomUUID()
   // Cryptographic server-generated execution id per turn (never derived from X-Request-Id; MEP-900).
   const executionId = randomUUID()
@@ -113,6 +125,20 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
   const repeats = createTurnRepeatGuard((frame) => {
     state.emit(frame)
   }, args.observeRepeatedFailures)
+  const pausing = turnPausing({
+    teamId,
+    userId,
+    actorUserId,
+    sessionId,
+    turnKey: requestId,
+    channelIds: run.channelIds ?? [],
+    // Nobody is there to decide a headless or scheduled run: it keeps only the warnings.
+    unattended: Boolean(
+      args.observeRepeatedFailures || args.scheduledTriggerId || args.isolatedAutomation,
+    ),
+    clientCanDecide: args.turnPauseClient === true,
+    state: () => state,
+  })
   const state = createPreviewRunState({
     run,
     userId,
@@ -122,6 +148,7 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
         repeats.stopFailures()
         observeElicitationTurnFrame(teamId, sessionId, frame)
       }
+      pausing.frame(frame)
     },
   })
 
@@ -159,6 +186,8 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
   const restricted = prepared.voice !== undefined
   const isolated = restricted || Boolean(prepared.publicSearchRevision)
   const compact = args.turnSource === IDLE_COMPACTION_SOURCE
+
+  if (isolated || compact || isCompactCommandText(prepared.text)) pausing.dispose()
   const todoAdoption =
     isolated || compact || isCompactCommandText(prepared.text)
       ? undefined
@@ -184,9 +213,11 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
     signal: pauses.signal,
     onPause: (wait) => {
       repeats.stopFailures()
+      pausing.decision(wait.waitId, false)
       state.onPause(wait)
     },
-    onResume: (_wait, decision) => {
+    onResume: (wait, decision) => {
+      pausing.decision(wait.waitId, true)
       adopt(decision)
     },
   })
@@ -194,6 +225,7 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
   const plan = createPreviewPlanDisplay(state.emit, toolLog)
   const handleTool = (update: Parameters<typeof handlePreviewToolUpdate>[2]) => {
     repeats.tool(update)
+    pausing.tool(update)
     todoAdoption?.observe(update)
     handlePreviewToolUpdate(state.emit, toolLog, update)
     plan.observe(update)
@@ -305,6 +337,7 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
         }
         if (update.kind === 'runtime-state') {
           if (update.snapshot.requests?.length) repeats.stopFailures()
+          pausing.requests(update.snapshot.requests?.length ?? 0)
           diagnostic.observe()
           state.emit({ type: 'runtime-state', snapshot: desktops.with(update.snapshot) })
 
@@ -349,10 +382,12 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
         }
         handleTool(update)
       },
-      onPermissionRequest: turnPermissions(args, state, access.mcpServers, toolLog, {
-        handleTool,
-        onDecision: adopt,
-      }),
+      onPermissionRequest: pausing.permission(
+        turnPermissions(args, state, access.mcpServers, toolLog, {
+          handleTool,
+          onDecision: adopt,
+        }),
+      ),
     })
 
   const persistInterrupted = async (error: unknown) =>
@@ -387,6 +422,7 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
   const prompt = promptOnce()
 
   void prompt.then(repeats.clear, repeats.clear)
+  void prompt.then(pausing.dispose, pausing.dispose)
 
   try {
     if ((await Promise.race([prompt, handedOff(state.signal)])) === HANDED_OFF) {

@@ -1,6 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { agentConversations } from '@/lib/agent/db/shared'
 import { takeTurnQueue } from '@/lib/agent/pending-queue'
+import { pauseGate } from '@/mexerica/turn-pause/admission'
 
 import type { PendingUserMessage } from '@/lib/agent/pending-messages'
 
@@ -132,10 +133,11 @@ export const typedByOwner = (turn: Turn) =>
  * nothing that waited is lost or answered twice. A chat's wake of the built-in AI takes nothing
  * either: only alone may it answer there. Any other turn folds its sender's messages in.
  */
-export function turnQueue(turn: Turn, actorUserId: string): Promise<PendingUserMessage[]> {
+export async function turnQueue(turn: Turn, actorUserId: string): Promise<PendingUserMessage[]> {
   const engineWake = turn.run?.channelWoken && turn.endpoint?.provider === 'mexerica-engine'
 
-  if (turn.isolatedAutomation || typedByOwner(turn) || engineWake) return Promise.resolve([])
+  if (turn.isolatedAutomation || typedByOwner(turn) || engineWake) return []
+  const paused = await pauseGate(turn.sessionId)
 
-  return takeTurnQueue(turn.userId, turn.sessionId, actorUserId, turn.channelTurn)
+  return takeTurnQueue(turn.userId, turn.sessionId, actorUserId, turn.channelTurn, paused?.admits)
 }
