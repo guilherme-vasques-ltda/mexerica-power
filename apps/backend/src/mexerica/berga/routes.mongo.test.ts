@@ -531,6 +531,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('BERGA team routes on the native 
       'berga_propose_loop_action',
       'berga_stop',
       'berga_tower',
+      'mexerica_docs',
     ]
 
     expect(context.bergaRole).toBe('leader')
