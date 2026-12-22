@@ -1,6 +1,6 @@
 // Project workflows (MEP-1389): shared by the renderer and main, which routes these operations.
 import { boundedInput, draftValue, fail } from './input.ts'
-import { isWorkflowsOperation } from './model.ts'
+import { isRunDecision, isWorkflowsOperation } from './model.ts'
 
 import type { WorkflowsOperation } from './model.ts'
 
@@ -39,6 +39,8 @@ export function workflowsRequest(
   if (unchecked.kind === 'workflows') return { method: 'GET', path: base }
   if (unchecked.kind === 'workflowTemplates')
     return { method: 'GET', path: `${base}/workflow-templates` }
+  if (unchecked.kind === 'stoppedAutomations')
+    return { method: 'GET', path: `${base}/stopped-automations` }
   if (unchecked.kind === 'createWorkflow')
     return { method: 'POST', path: base, body: draftValue(unchecked.draft) }
   if (unchecked.kind === 'setWorkflowEnabled') {
@@ -53,23 +55,29 @@ export function workflowsRequest(
   if (unchecked.kind === 'removeWorkflow')
     return { method: 'DELETE', path: workflowPath(base, unchecked.workflowId) }
   if (unchecked.kind === 'startWorkflowRun') {
-    const body = unchecked.input === undefined ? {} : { input: boundedInput(unchecked.input) }
+    const { input, automationId } = unchecked
 
     return {
       method: 'POST',
       path: `${workflowPath(base, unchecked.workflowId)}/runs`,
-      body,
+      body: {
+        ...(input === undefined ? {} : { input: boundedInput(input) }),
+        ...(automationId === undefined ? {} : { automationId: objectId(automationId) }),
+      },
     }
   }
   if (unchecked.kind === 'decideWorkflowRun') {
-    const decision = unchecked.decision as unknown
+    const decision: unknown = unchecked.decision
+    const version: unknown = unchecked.version
 
-    if (decision !== 'approve' && decision !== 'reject') fail('Invalid decision')
+    if (!isRunDecision(decision)) fail('Invalid decision')
+    if (version !== undefined && !(Number.isSafeInteger(version) && (version as number) >= 0))
+      fail('Invalid version')
 
     return {
       method: 'POST',
       path: `${runPath(base, unchecked.runId)}/decide`,
-      body: { decision },
+      body: { decision, ...(version === undefined ? {} : { version }) },
     }
   }
   const action = RUN_ACTION[unchecked.kind]

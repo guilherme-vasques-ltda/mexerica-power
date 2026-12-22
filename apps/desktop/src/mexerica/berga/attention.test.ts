@@ -121,6 +121,27 @@ test('the attention list accepts a workflow waiting item and still drops unknown
   assert.equal(attentionOpenLabel('workflow_waiting'), 'Open workflow')
 })
 
+test('a repair keeps its own kind, so an app that cannot open its card drops it', () => {
+  const projectId = '00000000-0000-4000-8000-000000000001'
+  const runId = 'a'.repeat(24)
+  const raw = {
+    key: `workflow:${runId}:1:0:awaiting:3`,
+    kind: 'workflow_repair',
+    title: 'Automação parada',
+    detail: 'Resumo',
+    projectId,
+    runId,
+    at: '2026-12-20T12:00:00Z',
+  }
+
+  assert.deepEqual(parseAttention({ items: [raw, { ...raw, runId: 'x' }] }), [raw])
+  assert.equal(
+    attentionHeadline({ kind: 'workflow_repair', title: 'Automação parada' }),
+    'Waiting for your approval: Automação parada',
+  )
+  assert.equal(attentionOpenLabel('workflow_repair'), 'Open workflow')
+})
+
 test('an item names its case, its button and, when the app knows the reason, says it itself', () => {
   assert.equal(attentionHeadline(item('a')), 'Task failed: Conferir contrato')
   assert.equal(

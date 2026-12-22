@@ -138,6 +138,7 @@ export async function executeComposioTool(args: {
   arguments: Record<string, unknown>
   requireSchema?: boolean
   requiredDeclaredFields?: readonly string[]
+  beforeDispatch?: () => Promise<void>
 }): Promise<ComposioResult> {
   const declared = await toolArguments(args.tool)
 
@@ -148,6 +149,7 @@ export async function executeComposioTool(args: {
     requireSchema: args.requireSchema,
     requiredDeclaredFields: args.requiredDeclaredFields,
   })
+  await args.beforeDispatch?.()
 
   return call<ComposioResult>('POST', `/tools/execute/${args.tool}`, {
     connected_account_id: args.connectedAccountId,

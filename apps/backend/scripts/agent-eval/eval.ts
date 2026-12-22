@@ -71,6 +71,7 @@ async function answer({ config, chat, scenario }: Run, prompt: string): Promise<
     words: countWords(text),
     chars: text.length,
     answerCall: withoutText(call),
+    failedCheck: (text && scenario.failsWhen?.(text)) || undefined,
     noAnswer: text ? undefined : emptyReason(call),
   }
 }
@@ -113,6 +114,12 @@ async function judge({ config, chat, scenario }: Run, target: Sample) {
     target.judgeNote = call.text.trim() ? undefined : emptyReason(call)
   }
   target.judge ??= 'juiz falhou'
+  if (target.failedCheck && target.judge !== 'juiz falhou')
+    target.judge.expect = target.judge.expect.map(({ item }) => ({
+      item,
+      nota: 'nao_cumpriu',
+      motivo: 'A conferência automática reprovou a resposta.',
+    }))
 }
 
 // A pair with an empty answer is out of the comparison, so neither of its answers is judged.

@@ -1,5 +1,5 @@
 // "Keep this way of working?" on the real composer, with fictitious data:
-// ?theme=light|dark, ?locale=pt-BR|ur and ?state=asking|rules|failed|remembered|methods|remove.
+// ?theme=light|dark, ?locale=pt-BR|ur and ?state=asking|changed|failed|remembered|methods|remove.
 import '@fontsource-variable/nunito'
 
 import { createRoot } from 'react-dom/client'
@@ -16,7 +16,7 @@ document.documentElement.classList.toggle('light', theme === 'light')
 
 const proposal = {
   id: 'a'.repeat(64),
-  revision: 1,
+  revision: state === 'changed' ? 2 : 1,
   origin: 'chat',
   title: 'Resumo semanal de vendas',
   summary: 'Quando eu pedir o resumo da semana para a diretoria.',
@@ -24,6 +24,7 @@ const proposal = {
     'Comece pelo total da semana e pela diferença para a semana anterior.',
     'Liste no máximo cinco pedidos fora do comum, com o motivo de cada um.',
     'Termine com uma pergunta clara para a diretoria decidir.',
+    ...(state === 'changed' ? ['Envie sempre em uma página, sem anexos.'] : []),
   ],
 }
 const method = {
@@ -139,5 +140,4 @@ const press = (label: string) =>
 setTimeout(() => {
   if (state === 'failed' || state === 'remembered') press(t('Remember'))
   if (state === 'remove') press(t('Remove'))
-  if (state === 'rules') document.querySelector<HTMLElement>('summary')?.click()
 }, 1200)

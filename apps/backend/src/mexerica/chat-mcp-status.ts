@@ -43,7 +43,10 @@ const defaults: Dependencies = {
   policy: (pair) => mongoConnectionPolicyStore.read(pair),
   async access(ctx, server) {
     const id = server._id.toHexString()
-    const access = await getAgentCredentialAccess(ctx, ctx.teamId)
+    const access = await getAgentCredentialAccess(
+      { ...ctx, turnKey: ctx.callerTurnKey ?? ctx.turnKey },
+      ctx.teamId,
+    )
 
     if (!access.mcpServerIds.includes(id)) return 'not_selected'
     const current = await teamMcpServers().findOne(

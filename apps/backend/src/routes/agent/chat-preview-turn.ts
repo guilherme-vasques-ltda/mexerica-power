@@ -27,6 +27,7 @@ import { createTurnDiagnostics } from '@/lib/claude-code-preview/turn-diagnostic
 import { RunHandoff } from '@/lib/lifecycle'
 import { logError } from '@/lib/observability'
 import { appendMcpServerNotices } from '@/lib/mcp/declaration-budget'
+import { appendPackCatalog } from '@/mexerica/bot-packs/prompt'
 import {
   authorizeComputerWaitPrompt,
   COMPUTER_WAIT_EXPIRED_RPC,
@@ -190,18 +191,19 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
     },
   })
 
-  const showPlan = createPreviewPlanDisplay(state.emit, toolLog)
+  const plan = createPreviewPlanDisplay(state.emit, toolLog)
   const handleTool = (update: Parameters<typeof handlePreviewToolUpdate>[2]) => {
     repeats.tool(update)
     todoAdoption?.observe(update)
     handlePreviewToolUpdate(state.emit, toolLog, update)
+    plan.observe(update)
     if (toolLog.list().some((step) => step.toolCallId === update.toolCallId)) {
       orderedParts.appendTool(update.toolCallId)
     }
   }
-  const systemPrompt = appendMcpServerNotices(
-    brandSystemPrompt(prepared.systemPrompt),
-    access.notices,
+  const systemPrompt = appendPackCatalog(
+    appendMcpServerNotices(brandSystemPrompt(prepared.systemPrompt), access.notices),
+    access.packCatalog,
   )
   const captureCompletionSnapshot = !isolated && !args.resume && actorUserId === userId
   const engineTopicRelay =
@@ -334,7 +336,7 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
         handOff.take()
         if (update.kind === 'plan') {
           todoAdoption?.plan()
-          orderedParts.appendTool(showPlan(update))
+          orderedParts.appendTool(plan.show(update))
 
           return
         }
@@ -525,6 +527,7 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
     await clearActiveTurn()
   }
   state.finish()
+  if (completed.stopReason === 'end_turn') args.run.ranToEnd = true
 
   // A Stop on the runtime settles the prompt without aborting this run.
   return cancelled ? 'cancelled' : undefined

@@ -2,6 +2,12 @@ import { toast } from '../../../components/ui/toast.ts'
 import { t } from '../../../i18n/index.ts'
 
 import {
+  isAutomationNotStopped,
+  isRepairBusy,
+  isRepairChanged,
+  isRepairConversationShared,
+  isRepairNotOwner,
+  isRepairOff,
   isTooManyRuns,
   isWorkflowConflict,
   isWorkflowDisabled,
@@ -11,8 +17,30 @@ import {
   isWorkflowOpenRuns,
 } from './client.ts'
 
+function repairProblem(error: unknown): string | null {
+  if (isRepairChanged(error))
+    return t('The automation changed. Review what is shown and decide again.')
+  if (isRepairNotOwner(error)) return t('Only the person who created this workflow can do this.')
+  if (isRepairConversationShared(error))
+    return t(
+      'Other people can read the conversation of this workflow. Create the workflow in a conversation only you can read.',
+    )
+  if (isRepairOff(error)) return t('Repairs are turned off on this server.')
+  if (isRepairBusy(error)) return t('The repair is still being checked. Try again in a moment.')
+  if (isAutomationNotStopped(error)) return t('This automation is no longer stopped.')
+
+  return null
+}
+
 /** Says in words why a workflow action failed; anything unexpected goes through toast.apiError. */
 export function notifyWorkflowError(error: unknown, fallbackTitle: string): void {
+  const repair = repairProblem(error)
+
+  if (repair) {
+    toast.error(repair)
+
+    return
+  }
   if (isTooManyRuns(error)) {
     toast.error(t('This workflow already has too many open runs. Finish or cancel one first.'))
 

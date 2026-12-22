@@ -1,5 +1,5 @@
 import { ArrowUp, RefreshCw } from 'lucide-react'
-import { useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react'
 
 import { Button } from '../../components/ui/button'
 import { IconButton } from '../../components/ui/icon-button'
@@ -158,17 +158,24 @@ function Composer({
     scope.userId,
     scope.teamId,
     scope.epoch,
-    scope.connectionVersion,
     target.revision,
     target.projectId,
     target.captain,
   ])
   const draft = useSyncExternalStore(subscribeCapyConnection, () => readDraft(id))
   const uncertain = draft.clientKey && !draft.pending
+  const [queued, setQueued] = useState<string>()
 
+  useEffect(() => {
+    if (!queued) return
+    const timeout = setTimeout(() => setQueued(undefined), 5000)
+
+    return () => clearTimeout(timeout)
+  }, [queued])
+
+  if (queued && (!data || draft.text || data.items.some((item) => item.id === queued)))
+    setQueued(undefined)
   if (!data) return null
-
-  const confirmed = data.items.some((item) => item.id === draft.receipt)
 
   return (
     <form
@@ -180,8 +187,10 @@ function Composer({
 
         void sendDraft(id, (text, clientKey) =>
           call<Receipt>(scope, { kind: 'capy-send', ...target, text, clientKey }),
-        ).then(() => {
-          if (form.isConnected) refresh()
+        ).then((receipt) => {
+          if (!form.isConnected) return
+          setQueued(receipt)
+          refresh()
         })
       }}
     >
@@ -221,7 +230,7 @@ function Composer({
           {t('Could not confirm what happened to this message.')}
         </p>
       )}
-      {draft.receipt && !confirmed && (
+      {queued && (
         <p role="status" className="text-[12px] text-secondary">
           {t('Queued')} · Capy
         </p>

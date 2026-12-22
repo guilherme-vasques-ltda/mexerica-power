@@ -1,6 +1,7 @@
 # Bots, Sessions, Group Chats, Tasks, Inbox, Context & Archived
 
 ## Bots vs Tasks
+
 - **Bot:** a persistent teammate with its own name, Mexeriquinha face, standing instructions, memory, private 1:1 chat, optional triggers, and connections. Best for ongoing roles (support, sales, scheduling, finance, content).
 - **Talk directly to your own Bot (Desktop):** in **Settings → Bot settings**, choose your Bot and select **Open private chat**. This is available for a Bot using the built-in AI when its conversation has no other participants or team access. **Open chat** still takes you to the usual chat with the Bot, not to this separate conversation.
 - **Task:** an isolated conversation for a single piece of work (started directly, delegated by a Bot/Berga, or fired by a trigger/webhook/CLI).
@@ -19,7 +20,7 @@ If Desktop cannot confirm what happened to a message or the reply took too long,
 
 Open **Bots** and choose your own private Bot. Select **+** beside its name in the conversation to start a blank topic. Select the Bot’s name to return to the main conversation, or a topic to resume it. Switching tabs does not stop a reply in another tab.
 
-Each topic uses the same Bot’s identity and standing instructions, not a copy of the Bot. Only you can open it. Topics keep their own history and drafts but do not read from or save to **Memories**. The **+** is available only for supported Bots on servers that support topics.
+Each topic uses the same Bot’s identity and standing instructions, not a copy of the Bot. Only you can open it. Topics keep their own history and drafts but do not read from or save to **Memories**. Connected accounts such as Titanos are not available in topics; use the main conversation for them. The **+** is available only for supported Bots on servers that support topics.
 
 You can choose a model and add instructions just for the new topic. To start work from the main chat, try `/sidechat rode com o Opus 5.5 uma análise XYZ`. The name must match a model on one of your available connections. If the choice is unclear or unavailable, choose a connection and model before sending. Choosing a model here does not switch the main chat or any other topic.
 
@@ -30,7 +31,9 @@ Automatic replies to information questions require a compatible built-in provide
 Topics work with Claude Code, Codex, Grok, Antigravity, OpenCode, Hermes, DSH, Pi, Cursor, CodeBuddy, MiniMax Code and compatible custom programs that can use the server’s tools. Availability depends on the computer and the connection.
 
 For a built-in provider, both the server and the connected Desktop must support topics. Choose a model available on that connection. In a built-in topic the Bot can send results, ask for information, withdraw an unanswered information request or ask you for a decision. When the main Bot answers an information request, it can only send the reply. This does not enable other actions. If Desktop asks for permission, review the message before allowing it.
+
 ## Public web search in a private Bot chat
+
 - Direct search is available by default for an eligible Bot using your direct Anthropic API connection on an up-to-date computer. Your server or team can restrict it. It is not part of a Claude subscription. The Bot owner pays through the connection already selected for that Bot.
 - Where the direct search action is available, enter a public query and set a maximum in USD in your private chat with the Bot. Review the exact query, the connection that pays, and the expected reserve (the total amount set aside if you confirm; it is not a charge) before confirming. Opening the preview or closing it without confirming does not start a search. Don't include private information, quoted messages, or attachments. Anthropic gets only the approved public query, not the rest of your conversation.
 - The reservation rounds up the upper estimate for the search and the text the provider may process. It is not the final bill. The search does not run if the connection, model, permission, or upper cost estimate cannot be verified, or if your limit, the team limit, or the server limit is below the reservation. Confirming allows one attempt, not a retry. Mexerica does not switch providers. Clickable sources appear next to the claims they support. Web pages do not give the Bot permission to do anything.
@@ -42,11 +45,13 @@ For a built-in provider, both the server and the connected Desktop must support 
 - It covers Mexerica's own web search (when the server administrator turns it on), web pages, web search and connected MCP services read by Claude Code, and connected MCP services read by Codex. It does not cover Codex's own web search, terminal commands or the other engines, and it does not appear in the iPhone, iPad and Android apps yet.
 
 ## Bots editing in the same folder
+
 - When two running Tasks under the same account share a project folder on the same computer, Mexerica can tell a Bot that another Bot edited a file it recently read or edited. The Bot gets a stronger notice if the lines overlap or the changed lines are unknown. With known, separate line ranges, the notice only says that the file is shared.
 - The notice goes to the Bot, not the chat. At most one batch is delivered mid-turn; other recent notices can be included the next time you send a message within two minutes. It never starts a turn or grants permission. Connected services can still ask for your approval, and the notice does not prevent an edit.
 - Separate copies of a project, different computers and different teams are not compared. The notice covers supported file activity during overlapping turns observed by the same server process. Terminal commands or changes made outside those Tasks may not be detected. Use isolated project copies when Bots need to work independently.
 
 ## Ready-to-send request links
+
 - **Copy request link** appears in the composer when you have a draft, on a task in the Projects area and on a pull request page. It copies a link with the request text and context (title, project or group, repository and pull request number).
 - Opening the link only fills a new task's draft for you to review before pressing Send. Nothing is sent automatically, no permission mode changes and nothing runs on its own.
 - If a draft already exists in the destination, the app asks whether to add to the draft, replace the draft or cancel.
@@ -54,6 +59,7 @@ For a built-in provider, both the server and the connected Desktop must support 
 - Turn it off in **Settings → Appearance → Ready-to-send request links**; then the copy action disappears and only the basic link stays.
 
 ## Group Chats & Adding People
+
 - **Bot groups:** combine multiple people and Bots in one channel. Everyone in the group sees each message, and each Bot decides whether to reply. Supports targeted **Reply**, `@mentions`, group photo, and external Bots (private groups only, text-only when addressed).
 - **Guest Bots (Desktop):** when public Bots are turned on by the server administrator, a teammate can bring a public Bot into a chat its owner is not in. Its replies carry a **Guest in this chat** label; point at it to read why the Bot is there. A guest Bot can only reply and react. When another Bot spoke right before it, a line says that Bot **passed the turn**. Replies posted before the server was updated have no label, and iPhone and Android do not show the label or the line yet.
 - **Adding people & access levels:** click **Add people** (on a Task) or **Members** (in a group). Roles:
@@ -62,6 +68,7 @@ For a built-in provider, both the server and the connected Desktop must support 
   - **Can reply** — requires computer access on the machine where the conversation runs (granted via standing computer access or a per-conversation permission card).
 
 ## Grok Bot (external Bot)
+
 - **What it is:** the Grok Bot keeps running in Grok; Mexerica only carries the conversation to it. Grok Bot needs a paid Grok plan (a free trial works too).
 - **Connect:** **Bots → + → Connect external Bot**. A private chat named "Grok" (then "Grok 2"…) opens on the **Connection with Grok** page, with numbered steps: open Grok (**Open Grok here** opens it in a window of the app, only to make setup easier; or **Open in browser**), go to **Connect apps → Add a custom connector**, name it "Mexerica", choose **Remote HTTPS** and paste the address (**Copy address**), under **Headers** type `Authorization` and paste the value (**Copy value**, shown only right after connecting).
 - **Wake Grok when you write (on by default):** step 4, **Copy message for Grok**, gives a ready message to paste in your chat with Grok: it says what Grok may do (read and answer Mexerica's messages; anything else needs your OK) and asks Grok to create a routine called "Mexerica" with a webhook trigger. In step 5, paste the routine's webhook address and key from its **Webhook** section and **Save routine**. From then on, when you write, Mexerica notifies that routine (the notice carries no message content), Grok fetches the message and answers in the chat. The key is stored encrypted, is used only for this notice, never comes back to the app, and is deleted when you disconnect. Turn it off with **Notify Grok when I write**; **Test now** sends one notice; **Change routine** pastes a new address and key. Only addresses on Grok's own site are accepted.
@@ -71,12 +78,14 @@ For a built-in provider, both the server and the connected Desktop must support 
 - **Disconnect:** on the page, **Disconnect** (remove the connector and the routine in Grok too). This stops new access; it does not delete anything already saved in Grok. Click the status at the top of the chat to open the page again.
 
 ## Muse (external Bot)
+
 - **What it is:** Muse runs in its own app; the Mexerica connector carries the conversation. This is not a direct Meta key connection for chatting with Bots. Meta dictation is separate and may be offered in Voice settings. Muse is shown only when the server offers it and there is no wake-up notice. The setup asks Muse to come by every 15 minutes, but the visits depend on Muse and the account; there is no immediate reply guarantee.
 - **Connect:** **Bots → + → Connect Muse**. A private chat named "Muse" (then "Muse 2"…) opens on the **Connection with Muse** page: in Muse, add a connector named "Mexerica" with the address (**Copy address**) and, under **Headers**, `Authorization` with the value (**Copy value**, shown only right after connecting); then **Copy message for Muse** and paste it in your chat with Muse, so it comes by every 15 minutes, fetches your messages and answers in the chat.
 - **Muse by link (newer servers):** when the server offers it, step 1 asks only for a custom connector named like `mexerica-muse-1a2b3c` with the private address (**Copy address**), with no header. Then **Copy message for Muse**.
 - **Status:** A visit alone is not a fetched message. The request is fetched only when Muse actually takes it through the connector, and a reply only counts once it is saved in your chat. The same message and connection limits apply as for Grok. To stop new access, use **Disconnect** and remove the connector in Muse too. This does not delete anything already saved in Muse.
 
 ## Dots (ChatGPT, external Bot)
+
 - **What it is:** Dots keeps running in ChatGPT; Mexerica only carries the conversation to it. Dots checks in at set times (by default every hour from 9:00 to 17:00, Brasília time, every day); a message sent outside those hours is answered at the next check-in. On by default; a server administrator can switch it off. Shown only when the server offers it.
 - **Check-in times:** at the top of the page, **Check-in times** lets you pick the first and last hour and the time zone, then **Save times**. After saving, copy the message again (**Copy message for Dots** sits right below the times) and paste it in your chat with Dots, since Dots keeps its own schedule. If Dots did not come at a time it should have (20 minutes late), the status says "Dots did not check in at 14:00" next to a warning dot, with what to do: ask Dots in ChatGPT to check in on Mexerica now, or paste the message again.
 - **Connect:** **Bots → + → Connect Dots (ChatGPT)**. A private chat named "Dots" (then "Dots 2"…) opens on the **Connection with Dots** page, with six steps (collapsed under **See the connection steps** once Dots has come by): on a computer, open **Plugins** in the ChatGPT app or at chatgpt.com/plugins, select **+** and **Add custom MCP server** (the ChatGPT phone app cannot add plugins); paste the name (**Copy name**, one per connection, like `mexerica-dots-1a2b3c`); paste the private address in **Server URL** (**Copy address**); choose **No authentication**, accept the warning, **Create as a plugin** and **Install plugin**; then **Copy message for Dots** and paste it in your chat with Dots. The message says it is only for Dots, that anything outside the conversation needs your OK in ChatGPT, and asks Dots to check in once now and then at the set times. If Dots cannot find the plugin: Dots's profile → **Customize › Plugins**, turn it on.
@@ -88,8 +97,9 @@ For a built-in provider, both the server and the connected Desktop must support 
 
 - **Personal Capy on Desktop:** open **Bots → Capy Captains → Manage**, or **+ → Talk to a Capy Captain**. Use your own Capy API key (Settings → API in Capy) or your existing personal connection. The key is stored encrypted on the server and isn't returned to the app or shared with Bots. Select up to ten Captains for this window. Hiding one does not archive anything. Closing the app or changing connections clears the selection.
 - **Open the original conversation:** select the Captain in the sidebar. Read previous messages, refresh, or write up to 4,000 characters and press **Send**. Shift+Enter inserts a line break. No new chat or model selection is needed. Capy controls what the key can access and how it attributes messages. Only you use this connection in Mexerica, but everyone who already has access to that conversation in Capy can read what you send. Work may use your Capy account's credits.
-- **Follow replies:** messages wait for the Captain's current work to finish. Queued is not a reply. This view refreshes while open, shows text only (up to 8,000 characters per message), and doesn't save a copy of the conversation. A temporary outage leaves the last successful view on screen. Drafts stay in this window's memory for this connection even if you close the dialog. If confirmation fails, check the history and use **Try again** without editing the text to reuse the same request identifier. Older pages can be empty, and very long histories may require paging forward if the service cannot open the latest page directly.
+- **Follow replies:** messages wait for the Captain's current work to finish. **Queued** briefly confirms that Capy accepted your message. It is not a reply and does not reappear when you reopen the conversation. This view refreshes while open, shows text only (up to 8,000 characters per message), and doesn't save a copy of the conversation. A temporary outage leaves the last successful view on screen. Drafts stay in this window's memory for this connection even if you close the dialog. If confirmation fails, check the history and use **Try again** without editing the text to reuse the same request identifier. Older pages can be empty, and very long histories may require paging forward if the service cannot open the latest page directly.
 - **Tasks:** in the separate Capy group, expand a selected Captain to see up to 100 active crew threads in its project, then expand a thread to see subagents and their status. This is a view of remote work, not shared team tasks. It doesn't grant access to a Bot or change delegation through Projects or Mexerica Plugins.
+- **Connection problems:** if the server is temporarily unreachable when you open the app, the group appears automatically once the server responds. If the group shows **No access**, open **Manage** to check the connection. If Capy rejects a replacement key and the previous connection still works, your selection and drafts stay available.
 - **Manage** also lets you replace or disconnect your key. Disconnecting removes it from Mexerica and stops linked chats, not work already accepted by Capy. Revoke it in Capy if you no longer need it. The personal group requires a compatible server with Redis enabled and MongoDB 5.0+ on a replica set or sharded cluster. Older servers, standalone MongoDB and servers without Redis retain the linked chat flow below.
 
 ### Devin and previously linked Capy chats
@@ -103,6 +113,7 @@ For a built-in provider, both the server and the connected Desktop must support 
 - **Disconnect:** on the chat's page, **Disconnect** stops that chat (the conversation stays in Capy or Devin). **Disconnect Capy** (or Devin) in the + dialog deletes the key and stops all those chats; delete the key in Capy or Devin too if you no longer use it.
 
 ## Next-message suggestions
+
 - In compatible Tasks, a **Suggested next message** may appear above the message box after the reply ends, while the box is empty. It is labeled as a suggestion, so it is different from the examples shown before starting a conversation.
 - **Use** (or **Tab** on a keyboard; on a phone, tap the suggestion) puts it in the box. You can edit it; only sending the message yourself passes it to the AI. Nothing is sent, run or replaced: a suggestion never appears over a draft, attachments or text you are still composing. **Dismiss** (or **Esc**; on a phone, the **X**) removes only the suggestion, and the rest of the screen stays as it was. A new message makes the previous suggestion obsolete.
 - The options button next to the suggestion explains the two controls:
@@ -111,17 +122,21 @@ For a built-in provider, both the server and the connected Desktop must support 
 - Older servers do not offer the **Generate in this Task** control; suggestions they send still appear and can be hidden. Bots, channels, group chats, archived Tasks and AIs that do not support next-message suggestions do not show them.
 
 ## Mentions and choosing a model in a request
+
+- **Finding who to mention (Desktop):** after `@`, type a first name, a surname or the full name, with spaces; accents are optional. The menu stays open while something matches and closes once you are just writing. Right after a space nothing is highlighted, so **Enter** sends the message as typed; use the arrows or click to pick. **Esc** closes the menu until you type another `@`. Text you do not pick from the menu is sent as plain text and mentions nobody.
 - **Models in `@`:** in a Task or Project composer, type `@` and part of a model name to see **Models** from the team's active, connected providers. Picking one inserts a clean `@Model name` chip; the conversation's own model stays the same.
 - **Only for that request:** when you send, the Bot or Berga reads that choice for the subtasks it delegates for this request. It takes precedence over the normal delegation guide, and still obeys the team's permissions: a model that is unavailable or not allowed is refused, and the Bot falls back to the normal guide and tells you.
 - **Switch:** **Settings → You → Suggest models in @** turns the Models section off or on (on by default). With an older server the chip still goes as plain `@Model name` text.
 
 ## Subtasks, Fork, Task Plan, Background & Shared Tasks
+
 - **Subtasks & background tasks:** Bots can delegate background work to child sessions that inherit their permissions and report back when done.
 - **Fork (`/fork`):** from `/` slash commands or **More actions**, **Fork task** / **Fork Bot** (or **Continue in an isolated copy** when applicable) branches a conversation without altering the original.
 - **Task plan:** structured multi-step plan card with **Approve**, **Approve step**, **Request changes**, **Pause**, **Resume**, **Cancel plan**, **Evidence**, and **Expected outcome**. Everyone who can read the task sees its plan; approving a plan does not auto-trigger a Bot.
 - **Shared tasks (human-to-human 1:1):** separate **Shared tasks** area to assign tasks directly between two people in a team (**Assigned to me**, **Assigned by me**, **Closed**, with Start, Complete, Cancel, and History). Visible only to the assigner and assignee.
 
 ### Private OpenAI text jobs (server preview)
+
 - Enabled by default on a supported server with its required agenda and encryption configured, but not yet available in the apps. The server administrator can turn it off. It can schedule one text request or a batch of up to eight independent text requests using the person's own OpenAI API key. ChatGPT sign-in does not enable this. It does not read chats, use tools or keep your computer awake.
 - Review the text and approve a spending limit before submission. Closing the app does not stop a submitted job. Cancelling is not a refund: completed parts of a batch may still be available and charged.
 - The private result and completion notice are kept for up to seven days. Deleting hides them immediately and asks OpenAI to cancel outstanding work and remove its files or response when possible. OpenAI may retain its own records under its data policy. If submission cannot be confirmed, Mexerica does not send it again automatically.
@@ -137,15 +152,31 @@ Open **Bot resource use** near the bottom of the sidebar to see the processor an
 The first version does not show work started by separately installed programs or on other computers, even if they belong to the same team. It never acts on either. It is offered by servers that support it and can be turned off by the server administrator. The readings stay on this computer.
 
 ## Window capture (Desktop)
+
 In a Task, Project or Bot chat, open the attachment menu and choose **Capture window**, or press **⌘⇧2** (Ctrl+Shift+2 on Windows and Linux). On macOS, Mexerica steps aside and captures the window right behind it; pressing the shortcut while another app is in front captures that app's window. On macOS the window's on-screen text also arrives as a removable **Window text** chip, with secrets replaced by `[redacted]`. On Windows and Linux a picker shows the open windows, and the chosen one arrives as an image only. The picture is a normal image attachment, so you can draw on it before sending. Nothing is sent automatically: review the draft and send it yourself. Mexerica windows, payment and bank apps or pages, password managers, System Settings and the apps you protected in the screen assistant settings are never captured. If macOS Screen Recording is off, Mexerica tells you and offers **Allow screen recording**. Turn the feature off in **Settings → Appearance → Window capture** (on by default); that also turns off the shortcut and the menu item.
 
 ## Sidebar counters (Desktop)
+
 In Bots, Session groups and the folded Bot sub-tasks list, compact counters show what needs you: an orange count for conversations or sub-tasks waiting for you (the same orange as the row's waiting dot; `1` to `9`, then `9+`) and a red alert icon with the count beside it for failed ones (`1` to `9`, then `9+`). Hovering a counter shows the full count in words, and screen readers hear the same. On an open conversation or Bot row, the waiting count only appears from 2 up — with 1, the orange dot is enough — and a failed row shows just one red alert icon, with no number and a translated "Failed" tooltip; it replaces the row's own gray alert icon. A folded group sums its Bots and sub-tasks; when open, each row shows its own count (a Bot sums its conversation and its sub-tasks). Nothing shows at zero. Turn it off in **Settings → Appearance → Sidebar** (on by default).
 
 ## Undo a Bot reply (Desktop)
+
 When a Bot running on this computer changes files while it replies, a line under that reply says **Changes · N files**, with how many were created, changed and deleted, and an **Undo** button (locked while a Bot is still working). The line only shows when the server marked that reply as the one that made the changes; otherwise the changes are still on the conversation's page. A reply without that mark gets no line, only the **Changes in this conversation** link: for example a reply from before this feature, a reply whose end was cut off, or a reply saved by a server that has not been updated yet. With a server that has not been updated, the app keeps no new file versions; versions kept earlier stay on this computer, can still be undone from the conversation's page, and are erased after 7 days or with **Erase versions**. When two or more replies changed files (or one has no line of its own), **Changes in this conversation · N files** above the message box opens the same page for the whole conversation. **Undo** opens a page in place of the conversation: the conversation stays the same and only the files go back to what they were before that Bot reply. It includes everything that changed in the folder while the Bot was replying, even what you saved yourself in that time. Files that can go back are listed with a checkbox (all picked). Files that **stay as they are** say why in a sentence, for example "Changed in a later reply (16:41). Undo that one first.", "Changed later, outside this reply. It stays as it is so that change is not lost.", "Too big to keep (over 5 MB)." or "The kept version was over 7 days old and was erased.". Files that usually hold passwords or keys (`.env` files, `.pem`, `.key`, `id_rsa` and `.npmrc`) are never kept, so they always stay as they are. Files the reply created go to the Trash ("Created in this reply. It goes to the Trash."); on a system with no Trash they stay where they are. Right before writing, and again before the Trash, Mexerica reads each file again and checks it is still what the reply left; if not, it stays as it is instead of being overwritten. If the undo fails, the list stays with the reason and **Try again**; when it works, the page says how many files are back and how many went to the Trash, with **Back to the conversation**. Afterwards the line under the reply shows **Undone**, and the next message you send tells the Bot, in one fixed sentence with no file names, that files were put back. Bots that run in the cloud are not included, and the phone apps do not show this yet. Versions stay only on this computer, for 7 days; replies that change a very large number of files are not kept. In **Settings → Security → File versions**, turn off **Keep file versions with each Bot reply** (on by default; off applies from the moment the app opens), or erase every kept version with **Erase versions**, which asks first in a confirmation dialog.
 
+## Rewind a conversation (Desktop)
+
+To go back to an earlier point, hover one of the Bot's earlier replies and choose **Rewind to here**, then confirm with **Rewind**. The messages after that reply leave the conversation and the Bot no longer receives them: its next answer starts from the messages that stayed. **Files, memories and Tasks stay as they are**; to undo file changes, use **Undo a Bot reply**. Nothing is deleted: under the reply, **Messages set aside after this reply** shows how many there are and when they were set aside, with **Undo** to bring them back. If you already sent newer messages, undoing sets those aside in their place, and you can return to them too. After several tries from the same reply, each one has its own line with its own **Undo**, the original included. A line whose reply is itself set aside shows again when that reply returns. Because files stay, a Bot can still find in them something it wrote after that point.
+
+- **Who can:** only the person who owns the conversation, in a chat with one Bot or in a Task. It is not available in group chats, private topics, the conversation with Berga, or conversations linked to Slack, Discord, Lark or Telegram.
+- **When:** wait for the reply to end (or stop it), let queued messages go, and answer any open question or approval first.
+- **Phones:** the iPhone and Android apps show the conversation already rewound when it is reopened, but do not offer the action yet. An app that still shows the old messages cannot bring them back by sending.
+- **Older servers:** the action does not appear. A server administrator can also turn it off.
+
+## Effort when the model or AI changes
+A saved effort level that the new model or AI does not offer is carried to the closest level it does offer (the higher one when two are equally close, so `xhigh` can become `max`), instead of going back to the default. A level you choose now is never swapped: if it is not offered, the choice is refused.
+
 ## Effort shortcuts (Desktop)
+
 In an open conversation, lower or raise the AI effort by one step without opening model settings: `Ctrl+Shift+,` and `Ctrl+Shift+.` on macOS, `Alt+Shift+,` and `Alt+Shift+.` on Windows and Linux. A short notice shows the new level; at the lowest or highest level, it says the effort is already at that level. The shortcuts are on by default and can be turned off with the **Effort shortcuts** switch at the bottom of the keyboard shortcuts sheet (`⌘/` on macOS, `Ctrl+/` elsewhere). While the switch is off, the two effort rows are hidden from the sheet.
 
 ### Sending with a physical keyboard
@@ -162,7 +193,9 @@ With **Enter starts a new line**, use **Command+Enter** on Mac, iPhone, or iPad,
 The on-screen keyboard on phones and tablets works as before. In the Chrome extension, if that panel is already following a reply, finish the current reply before sending another message; the multiline shortcut does not stop the reply. This setting does not change the terminal's keyboard.
 
 ## Inbox ("Needs your reply")
+
 Centralizes everything waiting on you so nothing gets lost as chats scroll:
+
 - **Decision cards:** multiple-choice or free-text questions (`Choose`, `Send`, `Dismiss`). Only a conversation's owner can approve connection requests.
 - **Suggested answers (Desktop):** when a Bot asks a simple preference question you already answered, with the same options, Berga shows that answer with your earlier question, its date and the conversation. Nothing is sent until you choose **Use this answer**; the chat then says **Berga answered**. **Don't suggest again** stops it for that question, and **Undo** brings it back. Only answers you gave yourself, signed in to the app, in a conversation you own and in the same team count. If your last two answers differ, there is no suggestion. Approvals, risks, secrets, connections, plans and Mexerica Plugins actions never get one. An answer already sent to the Bot cannot be taken back. On iPhone, Android, the CLI and the Chrome extension, and on an older server, questions work as before, without the suggestion.
 - **Tool approval cards:** `Approve once` / `Deny` for protected actions.
@@ -170,10 +203,15 @@ Centralizes everything waiting on you so nothing gets lost as chats scroll:
 - **Mentions** in shared channels and **Snooze** (`1 hour`, `Tomorrow, 9:00`, `Next Monday, 9:00`), plus **Dismiss all**.
 
 ## Technical activity display (Desktop)
+
 Conversations show technical steps by default, and each device can choose how much to show under **Settings → Appearance → Technical activity** or from the eye menu in the conversation header: **Show everything** (the default), **Hide successful steps** (keeps running steps, failures, approvals and questions), **Hide technical steps** (shows a working indicator during the turn and the final answer after), and **Zen mode** (only your requests, final answers and interactive cards). Approvals, questions, Vault cards, rich cards, errors and interrupted turns always stay visible. A small **Show N hidden steps** button opens hidden steps, and searching in the conversation (⌘F) or jumping to a search result reveals the matching hidden steps for a moment.
 
 ## Bot's step list (Desktop)
 When a Bot or a task on this computer writes a step list for itself before working, a strip above the message box shows where it is: **Step 2 of 5 · Next: …**, or **All steps done** when the list is complete. **View checklist** opens the whole list, with each step marked **Done**, **In progress**, **To do** or **Skipped**; **Esc** closes it and returns to the button. When the reply ends, a line under its last message says **3 of 5 steps done** (or the count planned), with the same **View checklist** button. The strip and the line only show what the Bot wrote: Mexerica does not check the steps and does not mark any as proven. Skipped steps do not count in the total. The list comes from the Bot's own planning, whether it writes it with its planning tool or the app reports it as the Bot's step list; a list written only in the message text, notes saved with the Notes tool, the Task Plan you write for a task, and the formal plan feature are different things and do not feed the strip. A list from a helper the Bot started, or one that cannot be read in full, is ignored. A step that looks like it carries a password, key or token shows as `[•••]`, and a list the Bot clears goes away. A reply the Bot starts on its own (a resumed task) begins a new list of its own. The strip and the line only exist in the Desktop app for now.
+
+The summary beside the conversation (the summary button in a task's title bar, or a Bot's details) has a **Work** section with the same list: **Done (4)**, folded in one line; **Now**, the step in progress with what is running at that moment; and **Next**, what is left in the Bot's order. Click a step to go to the place in the conversation where it happened. The section stays after a reload and after the reply ends, when it says **Paused** (steps left) or **Completed**, even if that message is far back in the history. While a reply runs without a step list, it says how many steps it took so far instead of showing an older list; a list from before the last reply is marked **From an earlier reply**. Whoever can read the conversation can see its Work section, and nobody else. It needs an up-to-date server, and it only exists in the Desktop app for now. Paused does not resume by itself: send a message to continue.
+
+Open **Done** in the Work section to see who vouches for each finished step. **The app checked** means Mexerica itself saw the proof: the command the step names ended without errors, or the file it names was saved, while the Bot was on that step. **The Bot says** means there is only the Bot's word. A step that names no command (between backticks) or file, such as "Run the tests", always stays as the Bot's word, and so does a step where part of what it names was not proven, a command joined with others by `|` or `;`, one left running in the background, or work done by a helper. The check says the command or file went well, not that the work is right. Lists from before this feature have no checks.
 
 ## Ask Berga from search (Desktop)
 
@@ -183,7 +221,9 @@ Type at least **2 characters** in Search (**⌘K** / **Ctrl+K**) and the first l
 - If no computer can run Berga yet, the line says so and offers to connect one. If Berga cannot open, your text stays in the search so you can try again.
 
 ## Search messages and attachments (Desktop)
+
 Search (**⌘K** / **Ctrl+K**) also finds words inside messages, not only Bot and task names. Type a word or phrase and matching messages appear in their own **Messages** group, or pick the **Messages** filter to see only them. Each result shows the conversation, a short excerpt with your words highlighted, who sent it and when; click it (or press Enter) to open the conversation right at that message.
+
 - **Attachments:** file names of attachments are searched too, and the result shows which file matched. To search the text inside PDFs, see below.
 - **Inside PDFs (when the server offers it):** once you type, **Also search inside PDFs** appears under the filters. It starts off, and this device remembers your choice; **⌘⇧F** / **Ctrl+Shift+F** turns it on and off. Turned on, a result found inside a PDF shows the page and an excerpt; choose it to open the PDF at that page. If the PDF is no longer kept, the conversation opens at the message it was sent in.
   - Only PDFs sent in conversations after the server turned this on are searched, up to **25 MB** each. In a long PDF only the beginning is searched: about **64,000 characters**, roughly the first 20 full pages.
@@ -206,6 +246,7 @@ With **2 characters or more**, Search (**⌘K** / **Ctrl+K**) also looks in the 
 - Tables and the public skills catalog are not searched. On an older server, some of these places do not appear.
 
 ## Creating and editing images (Desktop)
+
 - In a conversation you own, open the attachment menu and choose **Create or edit images**. The studio offers only models your saved connection is authorized to use for the selected action. Signing in to ChatGPT alone does not enable image creation or charge anything.
 - Use a supported OpenAI, Gemini, or Grok API connection on this computer. Gemini requires the professional access declaration for that connection. For Meta Image 2, connect a Meta Model API key that you are authorized to use for the billing account you name. That connection is only for images, is saved in this computer's secure storage for your account and team, and can be disconnected from the studio. The studio does not use your voice connection. The Meta billing account name is your declaration; Mexerica does not verify it with Meta. To invalidate the key itself, revoke it in the Meta dashboard.
 - Review the model, the billing account and the price before confirming each request. For Gemini, the amount shown is a conservative estimate, not a prediction of the final bill. Checking availability does not send your prompt or generate an image. The selected provider bills the connected API account directly and may charge for work started before a cancellation or interruption.
@@ -219,27 +260,34 @@ With **2 characters or more**, Search (**⌘K** / **Ctrl+K**) also looks in the 
 - Open or delete saved images from the same menu. If the connection drops after an image is ready, reopen the conversation once the connection returns. The app shows the saved image only after checking you still own the conversation. Images are kept on this computer only, not shared with participants, synchronized to other devices or added to the Bot's conversation history. A conversation holds up to 16 images. This feature requires secure storage on the computer and is not available on mobile or the CLI.
 
 ## Long documents map (Desktop)
+
 Long conversations already use the marks along the right side: each mark is one of your requests, hovering shows a preview and clicking jumps to it. In long documents and deliverables, a small map button at the top-right lists the headings and jumps to the section you choose. The map appears only when there are 3 or more headings, highlights where you are reading, and never moves your scroll position when new content arrives. Arrow keys move, Enter jumps and Esc closes. Turn it off in **Settings → Appearance → Documents** (on by default).
 
 ## Quoting part of a message (Desktop)
+
 Select some text inside one message (in a Task or Bot conversation, or in a team channel) and a small **Quote** button appears next to it; with the keyboard, press Tab to reach it. Choosing it puts a **Quoting {name}** strip above the message box with the excerpt (up to 500 characters); Esc or the X cancels it. When you send, your message carries the quote. Clicking a quote in the chat scrolls to the original message and briefly highlights it, loading earlier messages first when needed. The author's name always comes from the original message, and if the quoted words are not in it, the quote shows the start of the original message instead, so a quote cannot put words in someone's mouth. A selection that spans two messages, or text in a button or field, does not offer **Quote**, and read-only conversations (**Can view**) do not either. Whole-message **Reply** works as before. Creating a quote is Desktop only for now.
 
 ## Context Usage & Automatic Pruning
+
 - **Idle conversations:** the server can reduce memory used by finished replies that are already saved. The conversation stays open, its messages are unchanged, and you can keep chatting without waking it. Work in progress, approvals, and moving a conversation are left alone.
 - When idle, chats display **`{percent}% of the conversation space used`** when the AI reports it.
 - **Automatic pruning:** once conversation payload exceeds **96 KB**, old tool outputs are trimmed automatically while protecting the latest **2 steps** (minimum savings thresholds apply). Summarization compaction is automatic (there is no manual "Compact now" button in the composer).
 
 ## Maps in Chat
+
 Bots can show places on a **map in the chat**: a static map drawn by the Mexerica server from OpenStreetMap images (1 to 50 numbered places), with the list of places and an **Open in map** button that opens openstreetmap.org in your browser. Your device does not contact the map service when the message opens. A team administrator can turn it off in **Settings → Team → General → In chat → Maps in chat** (on by default); when off, on an older server, or if the map cannot be drawn, only the list of places appears. On Desktop, **Appearance → In chat** has a shortcut to these team settings.
 
 ## Visuals in Answers
+
 When a picture explains an idea better than words (a UI change, a new screen, a before-and-after comparison, a complex flow), Bots and Berga add one to the answer:
+
 - **Diagrams** (flows, steps, states) are drawn right in the chat; click one to enlarge it.
 - **Images** (a simple mockup with made-up data, a chart, a screenshot of your project, or an illustration when the conversation's AI model can create images) are saved in an `assets` folder inside the Bot's work folder and appear inline in the answer on Desktop, iOS and Android; click to enlarge. Up to 8 images per answer, 5 MB each, as PNG, JPEG, GIF or WebP. No extra image service is used.
 
 A team administrator can change this in **Settings → Team → General → In chat → Visuals in answers** (on by default). Turning it off removes the suggestion to add visuals to future answers; it doesn't hide visuals already sent or prevent a Bot from answering a request for one. On an older server the switch does not appear.
 
 ## Archived, Concluded for now and Snoozed
+
 - **Archived:** in **Settings → Archived** (or sidebar **Archived**), view Bots and Tasks you archived manually **or that sat idle for a week**, grouped into Bots and Tasks, with search and one-click **Unarchive**.
   On Desktop, available sizes describe files recorded in the private storage of your own Bots, not the entire conversation or its local copies. The known subtotal covers only listed items with a measurement; a partial value includes only the files counted so far. Tasks, shared items and sizes that cannot be measured are marked unavailable. You can unarchive an item, but you cannot delete it from this page.
 - **Concluded for now:** in a conversation's menu (**More actions**), **Concluded for now** clears it from your active list without archiving it. It stays out of the way until you open it again; its history, files and connections stay intact. In a shared Task or group chat, this choice is yours alone: what a teammate concludes or snoozes does not change your list.

@@ -15,7 +15,26 @@ const STYLES = [
 ].flat()
 const SIZED = ['align', 'valign', 'width', 'height', 'bgcolor']
 
-export type CleanHtml = { html: string; blockedImages: number }
+/** Cleaning runs in one go and costs more with every tag, so the rest of a longer message is left out. */
+const TAGS = 30_000
+/** A longer style is dropped whole. */
+const STYLE_CHARS = 4000
+/** The same image can be shown many times, and each time it is written out again. */
+const INLINE_CHARS = 32 * 1024 * 1024
+
+/** `truncated`: the end of the message was left out. */
+export type CleanHtml = { html: string; blockedImages: number; truncated?: true }
+
+function firstTags(html: string) {
+  let end = -1
+
+  for (let count = 0; count <= TAGS; count++) {
+    end = html.indexOf('<', end + 1)
+    if (end < 0) return html
+  }
+
+  return html.slice(0, end)
+}
 
 /** The `cid:` names an HTML body shows, so only those parts are read. */
 export const inlineImageIds = (html: string): string[] => [
@@ -38,8 +57,16 @@ export function cleanHtml(
   { inline, images }: { inline: ReadonlyMap<string, string>; images: boolean },
 ): CleanHtml {
   let blockedImages = 0
+  let inlineChars = 0
+  const kept = firstTags(html)
   const source = (src: string): string | undefined => {
-    if (/^cid:/iu.test(src)) return inline.get(decodeId(src.slice(4)))
+    if (/^cid:/iu.test(src)) {
+      const image = inline.get(decodeId(src.slice(4)))
+
+      inlineChars += image?.length ?? 0
+
+      return inlineChars > INLINE_CHARS ? undefined : image
+    }
     if (!/^(https?:)?\/\//iu.test(src)) return undefined
     if (!images) {
       blockedImages++
@@ -49,7 +76,7 @@ export function cleanHtml(
 
     return src.replace(/^(http:)?\/\//iu, 'https://')
   }
-  const cleaned = sanitizeHtml(html, {
+  const cleaned = sanitizeHtml(kept, {
     allowedTags: [
       ...['a', 'abbr', 'b', 'blockquote', 'br', 'caption', 'center', 'code', 'col', 'colgroup'],
       ...['dd', 'del', 'div', 'dl', 'dt', 'em', 'font', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'hr'],
@@ -83,7 +110,7 @@ export function cleanHtml(
           ...attribs,
           ...(attribs.style
             ? {
-                style: attribs.style
+                style: (attribs.style.length > STYLE_CHARS ? '' : attribs.style)
                   .split(';')
                   .filter((rule) => !hidden.test(rule) && !rule.includes('\\'))
                   .join(';'),
@@ -104,5 +131,9 @@ export function cleanHtml(
     exclusiveFilter: (frame) => frame.tag === 'img' && !frame.attribs.src,
   })
 
-  return { html: cleaned, blockedImages }
+  return {
+    html: cleaned,
+    blockedImages,
+    ...(kept.length < html.length ? { truncated: true as const } : {}),
+  }
 }

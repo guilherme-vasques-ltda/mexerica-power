@@ -13,6 +13,7 @@ import { databaseApi } from './api/database-api.ts'
 import { deviceApi } from './api/device-api.ts'
 import {
   isAccountGone,
+  isLegalConsentRequired,
   isNetworkError,
   isNotFound,
   isSessionRejected,
@@ -182,7 +183,7 @@ export const api = instrumentApi(
     // app defect. Every poll would report it again, so it never reaches Error
     // Tracking; backend availability is watched server-side. A request cut off
     // by a sign-out or account switch is not a failure either.
-    if (isNetworkError(error) || isAccountGone(error)) return
+    if (isNetworkError(error) || isAccountGone(error) || isLegalConsentRequired(error)) return
     if (isSessionRejected(error)) {
       const handler = sessionRejected
 

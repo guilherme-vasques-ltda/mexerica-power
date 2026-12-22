@@ -2,9 +2,11 @@ import {
   isWorkflowCancelledStage,
   isWorkflowId,
   isWorkflowProjectId,
+  isWorkflowRepairAction,
   isWorkflowRunStatus,
   isWorkflowStageKind,
 } from './contract.ts'
+import { parseRepair } from './parse-repair.ts'
 import { parseVerdict } from './verdict.ts'
 
 import type {
@@ -37,17 +39,17 @@ function parseStage(value: unknown): WorkflowStage | null {
     !text(stage.key) ||
     !STAGE_KEY.test(stage.key) ||
     !nonEmpty(stage.title) ||
-    !isWorkflowStageKind(stage.kind) ||
+    !nonEmpty(stage.kind) ||
     !positive(stage.timeoutMinutes)
   )
     return null
-  const base = {
-    key: stage.key,
-    title: stage.title,
-    kind: stage.kind,
-    timeoutMinutes: stage.timeoutMinutes,
-  }
+  const base = { key: stage.key, title: stage.title, timeoutMinutes: stage.timeoutMinutes }
 
+  if (!isWorkflowStageKind(stage.kind)) return { ...base, kind: 'unknown' }
+  if (stage.kind === 'repair_action')
+    return isWorkflowRepairAction(stage.action)
+      ? { ...base, kind: stage.kind, action: stage.action }
+      : { ...base, kind: 'unknown' }
   if (stage.kind === 'agent_step')
     return text(stage.instructions)
       ? { ...base, kind: stage.kind, instructions: stage.instructions }
@@ -146,6 +148,7 @@ export function parseWorkflowRun(value: unknown): WorkflowRun | null {
     run.lastVerdict === null || run.lastVerdict === undefined ? null : parseVerdict(run.lastVerdict)
 
   if (run.lastVerdict !== null && run.lastVerdict !== undefined && !lastVerdict) return null
+  const repair = parseRepair(run.repair)
 
   return {
     id: run.id,
@@ -160,6 +163,7 @@ export function parseWorkflowRun(value: unknown): WorkflowRun | null {
     tokens: run.tokens,
     reason: run.reason,
     ...(isWorkflowCancelledStage(run.cancelledStage) ? { cancelledStage: run.cancelledStage } : {}),
+    ...(repair ? { repair } : {}),
     queuedAt: run.queuedAt,
     stageStartedAt: run.stageStartedAt,
     stageDeadlineAt: run.stageDeadlineAt,
@@ -198,7 +202,8 @@ function parseTemplateStage(value: unknown): WorkflowTemplateStage | null {
     !STAGE_KEY.test(stage.key) ||
     !nonEmpty(stage.title) ||
     !isWorkflowStageKind(stage.kind) ||
-    !positive(stage.timeoutMinutes)
+    !positive(stage.timeoutMinutes) ||
+    (stage.kind === 'repair_action' && !isWorkflowRepairAction(stage.action))
   )
     return null
 
@@ -207,6 +212,7 @@ function parseTemplateStage(value: unknown): WorkflowTemplateStage | null {
     title: stage.title,
     kind: stage.kind,
     timeoutMinutes: stage.timeoutMinutes,
+    ...(isWorkflowRepairAction(stage.action) ? { action: stage.action } : {}),
   }
 }
 

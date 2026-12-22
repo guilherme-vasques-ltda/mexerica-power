@@ -4,7 +4,8 @@
 // so the rules are testable on their own.
 
 import fs from 'node:fs'
-import path from 'node:path'
+
+import { writeDurably } from './mexerica/durable-file.ts'
 
 export type Rect = { x: number; y: number; width: number; height: number }
 
@@ -15,6 +16,8 @@ export type PaneSurface = {
   teamId: string | null
   mainPageOpen: boolean
   dockOpen: boolean
+  /** The Task open over the conversation; absent when none is. */
+  taskSessionId?: string
 }
 
 export type PaneLayout =
@@ -68,6 +71,7 @@ function parseRect(value: unknown): Rect | null {
 
 function parsePaneSurface(value: unknown): PaneSurface | null {
   if (!isRecord(value)) return null
+  const taskSessionId = parseId(value.taskSessionId)
 
   return {
     sessionId: parseId(value.sessionId),
@@ -75,6 +79,7 @@ function parsePaneSurface(value: unknown): PaneSurface | null {
     teamId: parseId(value.teamId),
     mainPageOpen: value.mainPageOpen === true,
     dockOpen: value.dockOpen === true,
+    ...(taskSessionId && { taskSessionId }),
   }
 }
 
@@ -181,15 +186,35 @@ export function readWindowSession(file: string): WindowSession {
   }
 }
 
-/** Written beside and renamed over, so a crash mid-write leaves the previous file whole. */
-export function writeWindowSession(file: string, session: WindowSession): void {
+/** True only once the session is on disk; until then the previous file stays whole. */
+export function writeWindowSession(file: string, session: WindowSession): boolean {
   try {
-    fs.mkdirSync(path.dirname(file), { recursive: true })
-    fs.writeFileSync(`${file}.tmp`, JSON.stringify(session))
-    fs.renameSync(`${file}.tmp`, file)
+    writeDurably(file, JSON.stringify(session))
+
+    return true
   } catch (error) {
     console.warn('[window-session]', error)
+
+    return false
   }
+}
+
+/** Whether both show the same conversations and Tasks, whatever their panes' sizes and docks. */
+export function sameDestination(a: WindowSurface | null, b: WindowSurface | null): boolean {
+  const places = (surface: WindowSurface | null) =>
+    surface &&
+    JSON.stringify([
+      surface.activeId,
+      Object.entries(surface.panes).map(([id, pane]) => [
+        id,
+        pane.sessionId,
+        pane.teamId,
+        pane.mainPageOpen,
+        pane.taskSessionId,
+      ]),
+    ])
+
+  return places(a) === places(b)
 }
 
 /** The saved surface, only for the account that saved it. */

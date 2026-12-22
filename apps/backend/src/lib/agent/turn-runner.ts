@@ -65,6 +65,8 @@ export type AgentRunOutcome = {
   status: 'completed' | 'paused' | 'failed'
   finishReason?: string
   pauseReason?: string
+  /** Mexerica (MEP-1627): `finishReason` reads 'stop' for a turn a limit cut off too. */
+  ranToEnd?: true
 }
 
 export type ClaimOrEnqueueArgs = {

@@ -48,7 +48,7 @@ function saveWindowCaptureSettings(next: State): void {
   }
 }
 
-function userProtectedApps(): readonly UserProtectedApp[] {
+export function userProtectedApps(): readonly UserProtectedApp[] {
   try {
     const { api, userId } = authSession.context()
     const key = accountKeyOf(api, userId)
@@ -59,7 +59,7 @@ function userProtectedApps(): readonly UserProtectedApp[] {
   }
 }
 
-const protectedNames = () => [
+export const protectedNames = () => [
   ...PROTECTED_WINDOW_NAMES,
   ...userProtectedApps().map((entry) => entry.name),
 ]
@@ -151,7 +151,7 @@ export function configureWindowCapture(enabled: unknown): State {
   return state
 }
 
-async function screenBlocked(): Promise<boolean> {
+export async function screenBlocked(): Promise<boolean> {
   if (process.platform !== 'darwin') return false
   const permissions = await readDesktopMacPermissions(screenHost(bundleRoot()))
 

@@ -17,6 +17,8 @@ export function whatsappPreloadApi() {
     mexericaBotTools: (botId: string) => ipcRenderer.invoke('mexerica:botTools', botId),
     mexericaSaveBotTools: (botId: string, tools: BotTools) =>
       ipcRenderer.invoke('mexerica:saveBotTools', botId, tools),
+    mexericaBotPacksRequest: (method: string, path: string, body?: unknown) =>
+      ipcRenderer.invoke('mexerica:botPacksRequest', method, path, body),
     onMexericaWhatsappPairing: (cb: (message: unknown) => void) => {
       const handler = (_e: unknown, message: unknown) => cb(message)
 

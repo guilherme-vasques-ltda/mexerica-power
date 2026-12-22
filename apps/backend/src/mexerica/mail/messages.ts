@@ -1,10 +1,9 @@
 // Reading a mailbox: folders, pages, search, one message, its attachments, and what the person marks.
-import { AppError } from '@/lib/errors'
-
 import { LIMITS } from './contract'
 import { mailErrors } from './errors'
 import { cleanHtml } from './html'
-import { inFolder, inlineImages, read } from './message-fetch'
+import { CONTENT_BYTES } from './imap-pool'
+import { canMoveOnly, inFolder, inlineImages, read } from './message-fetch'
 import {
   bytesOf,
   clean,
@@ -84,12 +83,16 @@ export function createMailbox(pool: ImapPool) {
   ) => {
     const place = placeOf(id)
 
-    return pool.use(row, signal, (client) =>
-      inFolder(client, place.folder, async (validity) => {
-        if (validity !== place.validity) throw mailErrors.notFound()
+    return pool.use(
+      row,
+      signal,
+      (client) =>
+        inFolder(client, place.folder, async (validity) => {
+          if (validity !== place.validity) throw mailErrors.notFound()
 
-        return work(client, place)
-      }),
+          return work(client, place)
+        }),
+      CONTENT_BYTES,
     )
   }
 
@@ -177,7 +180,8 @@ export function createMailbox(pool: ImapPool) {
           text: words.slice(0, LIMITS.bodyChars),
           html: shown?.html ?? null,
           blockedImages: shown?.blockedImages ?? 0,
-          truncated: !!text?.over || !!html?.over || words.length > LIMITS.bodyChars,
+          truncated:
+            !!text?.over || !!html?.over || !!shown?.truncated || words.length > LIMITS.bodyChars,
           attachments: parts.filter(isFile).map(fileOf),
         }
       }),
@@ -252,6 +256,7 @@ export function createMailbox(pool: ImapPool) {
         let target: string | undefined
 
         if (action === 'archive' || action === 'trash') {
+          if (!canMoveOnly(client)) throw mailErrors.moveUnsupported()
           const folders = await client.list()
           const found = action === 'archive' ? archiveOf(folders) : withRole(folders, 'trash')
 
@@ -270,7 +275,8 @@ export function createMailbox(pool: ImapPool) {
 
               await guard()
               if (target) {
-                if (!(await client.messageMove(uids, target, { uid: true }))) refuse()
+                if (!(await client.messageMove(uids, target, { uid: true })))
+                  throw mailErrors.notMade()
               } else {
                 const [change, flag] = FLAGS[action as keyof typeof FLAGS]
                 const done =
@@ -278,7 +284,7 @@ export function createMailbox(pool: ImapPool) {
                     ? await client.messageFlagsAdd(uids, [flag], { uid: true })
                     : await client.messageFlagsRemove(uids, [flag], { uid: true })
 
-                if (!done) refuse()
+                if (!done) throw mailErrors.notMade()
               }
             },
             false,
@@ -287,12 +293,4 @@ export function createMailbox(pool: ImapPool) {
       })
     },
   }
-}
-
-const refuse = (): never => {
-  throw new AppError(
-    502,
-    'mail_unreachable',
-    'The mail server did not make this change. Try again.',
-  )
 }

@@ -1,8 +1,10 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { ObjectId } from 'mongodb'
 
 import { AppError } from '@/lib/errors'
 import { canManageTeamInstructions, INSTRUCTION_LIMITS } from '@/lib/instructions/schema'
 import { parseObjectId } from '@/lib/objectid'
+import { assertNoSecretInInstructions } from '@/mexerica/instruction-secrets'
 import { readResponseStyle } from '@/mexerica/response-style/store'
 import { agentInstructions } from '@/models'
 
@@ -137,6 +139,7 @@ export async function createInstruction(
     )
   }
   assertWithinLimits(existing, input.content)
+  await assertNoSecretInInstructions(input.title, input.content)
   const now = new Date()
   const doc: AgentInstruction = {
     _id: new ObjectId(),
@@ -173,6 +176,11 @@ export async function updateInstruction(
       patch.content,
     )
   }
+  // Only what changes: turning off a snippet saved before this check must keep working.
+  await assertNoSecretInInstructions(
+    patch.title === current.title ? undefined : patch.title,
+    patch.content === current.content ? undefined : patch.content,
+  )
   const $set: Partial<AgentInstruction> = { updatedAt: new Date(), updatedBy: actor.userId }
 
   if (patch.title !== undefined) $set.title = patch.title

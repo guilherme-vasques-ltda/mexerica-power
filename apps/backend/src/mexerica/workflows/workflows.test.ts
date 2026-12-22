@@ -4,7 +4,8 @@ import { config } from '@/config'
 import { UNTRUSTED_NOTE } from '@/lib/agent/untrusted-content'
 
 import { applyDecision, applyStageOutcome, enterApproval, pauseRun, resumeRun } from './machine'
-import { GATE_POLL_MS, stagePrompt, validateWorkflowInput } from './policy'
+import { validateWorkflowInput } from './definition-input'
+import { GATE_POLL_MS, stagePrompt } from './policy'
 
 import type { MachineRun, RunState, WorkflowRules } from './machine'
 import type {

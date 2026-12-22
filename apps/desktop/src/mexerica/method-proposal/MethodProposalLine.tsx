@@ -62,6 +62,11 @@ export function MethodProposalLine({
           <p dir="auto" className="break-words text-[12px] text-secondary">
             {proposal.summary}
           </p>
+          {proposal.revision > 1 && (
+            <p className="text-[12px] text-status-warning">
+              {t('The Bot changed this suggestion. Check the rules before you answer.')}
+            </p>
+          )}
         </div>
         <div className="ms-auto flex shrink-0 items-center gap-1.5">
           <Button size="xs" disabled={busy} onClick={() => onAnswer(true)}>
@@ -81,9 +86,9 @@ export function MethodProposalLine({
           {t('Could not confirm that it was remembered.')}
         </p>
       )}
-      <details className="mt-1 text-[12px] text-secondary">
+      <details key={proposal.revision} open className="mt-1 text-[12px] text-secondary">
         <summary className="w-fit cursor-pointer select-none font-medium text-tertiary hover:text-secondary">
-          {t('See rules ({count})', { count: proposal.rules.length })}
+          {t('Rules ({count})', { count: proposal.rules.length })}
         </summary>
         <ul className="mt-1 max-h-48 space-y-1 overflow-y-auto rounded-lg border border-line-control bg-surface-muted px-3 py-2 scrollbar-thin selectable">
           {proposal.rules.map((rule) => (
