@@ -30,7 +30,7 @@ export async function guestScene(job: GuestJob): Promise<GuestScene | null> {
     !channel ||
     !isChannel(channel) ||
     channel.teamId !== job.teamId ||
-    !guestOf(channel, bot.sessionId, bot.userId) ||
+    !guestOf(channel, bot.sessionId) ||
     !(await getTeamMembership(bot.userId, job.teamId))
   )
     return null
