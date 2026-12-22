@@ -19,6 +19,7 @@ struct ProfileSheet: View {
     @State private var editing = false
     @State private var showAppIcons = false
     @State private var showTwoFactor = false
+    @State private var alone: AloneSettingsModel?
     @State private var privacyError: String?
     @AppStorage(Whisper.promptKey) private var whisperPrompt = Whisper.defaultPrompt
 
@@ -126,6 +127,10 @@ struct ProfileSheet: View {
 
                 if let store { ActionApprovalSettingsSection(model: store.approvalDefault) }
 
+                if let store, let alone, let teamId = store.selectedTeam?.id {
+                    ActAloneSettingsSection(model: alone, token: store.token, teamId: teamId) { Task { await store.reload(afterChange: true) } }
+                }
+
                 #if !NUPHOS_SHARE_EXTENSION
                 LegalConsentAccountSection()
                 #endif
@@ -201,6 +206,13 @@ struct ProfileSheet: View {
             .sheet(isPresented: $editing) { EditProfileSheet(user: currentUser) }
             // Once as the page appears: the plan and account details are read here, nowhere else.
             .task { await session.refreshUser() }
+            .task(id: [session.token, store?.selectedTeam?.id]) {
+                alone = nil
+                guard session.aiConsentAccepted, let token = session.token, let teamId = store?.selectedTeam?.id else { return }
+                let model = AloneSettingsModel(source: ActAloneAPI(token: token, teamId: teamId))
+                await model.load()
+                if !Task.isCancelled { alone = model }
+            }
             #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)
             #endif

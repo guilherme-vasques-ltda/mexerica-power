@@ -657,6 +657,8 @@ struct ConversationView: View {
                 AgentThreadBadge(reference: reference, teamId: session.teamId, agents: referencedAgents, onLink: open(link:))
             } else if let card = MexericaDeviceAppCard.card(part) {
                 MexericaDeviceAppCard(part: part, card: card, bot: session.title, token: store.token)
+            } else if let acted = ActedItem(part) {
+                ActedLine(item: acted, token: store.token) { Task { await store.reload(afterChange: true) } }
             } else if let block = UIBlock(tool: part) {
                 UIBlockView(block: block, onLink: open(link:))
             } else if let card = ToolCard(part) {

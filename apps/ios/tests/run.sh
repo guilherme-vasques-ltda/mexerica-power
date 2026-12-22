@@ -100,6 +100,10 @@ swiftc -parse-as-library nuphos-ios/Mexerica/Home/BotSections.swift nuphos-ios/M
 swiftc -parse-as-library -default-isolation MainActor nuphos-ios/Services/Chat/JSONValue.swift nuphos-ios/Mexerica/MessageSearch/MessageSearch.swift \
   nuphos-ios/Mexerica/MessageSearch/EarlierTranscript.swift tests/MessageSearchTests.swift -o "$test_dir/message-search-tests"
 "$test_dir/message-search-tests"
+# What was done without asking and its undo, with and without the server that keeps it (MEP-1707).
+swiftc -parse-as-library -default-isolation MainActor nuphos-ios/Services/Chat/JSONValue.swift nuphos-ios/Mexerica/ActAlone/ActAlone.swift \
+  nuphos-ios/Mexerica/ActAlone/ActAloneModel.swift tests/ActAloneTests.swift -o "$test_dir/act-alone-tests"
+"$test_dir/act-alone-tests"
 # Berga on the Bots list: the count, the routes and the answers, with and without the server's Berga (MEP-657).
 swiftc -parse-as-library nuphos-ios/Mexerica/Berga/MexericaBerga.swift tests/MexericaBergaTests.swift -o "$test_dir/mexerica-berga-tests"
 "$test_dir/mexerica-berga-tests"
@@ -232,6 +236,7 @@ chat_sources=(
   nuphos-ios/Services/NuphosAPIBase.swift \
   nuphos-ios/Views/OnboardingLanguage.swift \
   nuphos-ios/Services/Chat/ToolRuns.swift \
+  nuphos-ios/Mexerica/ActAlone/ActAlone.swift nuphos-ios/Mexerica/ActAlone/ActedPart.swift \
   Shared/SessionLink.swift \
   nuphos-ios/Models/Channel.swift \
   nuphos-ios/Mexerica/ReplyFailure/MexericaReplyFailure.swift \
