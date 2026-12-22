@@ -157,6 +157,13 @@ Conversations show technical steps by default, and each device can choose how mu
 ## Bot's step list (Desktop)
 When a Bot or a task on this computer writes a step list for itself before working, a strip above the message box shows where it is: **Step 2 of 5 · Next: …**, or **All steps done** when the list is complete. **View checklist** opens the whole list, with each step marked **Done**, **In progress**, **To do** or **Skipped**; **Esc** closes it and returns to the button. When the reply ends, a line under its last message says **3 of 5 steps done** (or the count planned), with the same **View checklist** button. The strip and the line only show what the Bot wrote: Mexerica does not check the steps and does not mark any as proven. Skipped steps do not count in the total. The list comes from the Bot's own planning, whether it writes it with its planning tool or the app reports it as the Bot's step list; a list written only in the message text, notes saved with the Notes tool, the Task Plan you write for a task, and the formal plan feature are different things and do not feed the strip. A list from a helper the Bot started, or one that cannot be read in full, is ignored. A step that looks like it carries a password, key or token shows as `[•••]`, and a list the Bot clears goes away. A reply the Bot starts on its own (a resumed task) begins a new list of its own. The strip and the line only exist in the Desktop app for now.
 
+## Ask Berga from search (Desktop)
+
+Type at least **2 characters** in Search (**⌘K** / **Ctrl+K**) and the first line becomes **Ask Berga**, whether or not anything was found. Choose it (click, or press the up arrow and Enter) to open your Berga chat with what you typed already in the message field. **Nothing is sent until you send it**, and a draft you already had there is kept, with the new text after it.
+
+- Enter still opens the first result. Berga's line is selected by itself only when the search finds nothing else.
+- If no computer can run Berga yet, the line says so and offers to connect one. If Berga cannot open, your text stays in the search so you can try again.
+
 ## Search messages and attachments (Desktop)
 Search (**⌘K** / **Ctrl+K**) also finds words inside messages, not only Bot and task names. Type a word or phrase and matching messages appear in their own **Messages** group, or pick the **Messages** filter to see only them. Each result shows the conversation, a short excerpt with your words highlighted, who sent it and when; click it (or press Enter) to open the conversation right at that message.
 - **Attachments:** file names of attachments are searched too, and the result shows which file matched. Searching the text inside files is coming soon.
