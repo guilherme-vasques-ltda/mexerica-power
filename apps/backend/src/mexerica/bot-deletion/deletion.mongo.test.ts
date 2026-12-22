@@ -140,6 +140,7 @@ const addSpace = (ref: string, kind: 'bot' | 'group' = 'bot') =>
     createdAt: at,
     updatedAt: at,
   })
+
 type Row = { _id: string } & Record<string, unknown>
 const names = { chat: '', topic: '', task: '', group: '' }
 const deletion = () => botDeletions().findOne({ _id: bot })
