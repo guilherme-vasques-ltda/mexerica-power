@@ -89,7 +89,7 @@ Onde o claro é espelhado: `apps/android/.../ui/theme/Color.kt` e `Theme.kt` (`L
 
 **Botão revelado ao deslizar uma linha** (iOS e Android): ícone e texto brancos sobre o `text.tertiary` claro (`#5E6064`, 6,3:1) no tema claro e o `surface.hover` escuro (`#30353B`, 12:1) no escuro (`Theme.swipeAction`, `IosColor.swipeAction`). O destrutivo segue `status.danger`.
 
-Cores das contas de e-mail (`apps/desktop/src/mexerica/mail/mail.css`, `data-mail-color`; no iPhone, `MailAccountDot` em `Mexerica/Mail/MailUI.swift`): um ponto de 8 px que só distingue uma conta da outra, sempre ao lado do endereço escrito, nunca sozinho. Laranja usa `action.primary` (no Clássico, onde essa cor é verde ou azul, usa `#F2A65A` no escuro e `#B4500F` no claro), verde `status.success`, azul `data.1` e cinza `text.tertiary`; roxo (`#B79AE0` no escuro, `#6B3FA0` no claro), rosa (`#EA8FBD`, `#AD2E6B`) e amarelo (`#E3C34A`, `#8A6A00`) são valores próprios desse arquivo. Não use essas cores para estado, botão ou texto.
+Cores das contas de e-mail (`apps/desktop/src/mexerica/mail/mail.css`, `data-mail-color`; no iPhone, `MailAccountDot` em `Mexerica/Mail/MailUI.swift`; no Android, `AccountDot` em `mexerica/mail/MailText.kt`): um ponto de 8 px que só distingue uma conta da outra, sempre ao lado do endereço escrito, nunca sozinho. Laranja usa `action.primary` (no Clássico, onde essa cor é verde ou azul, usa `#F2A65A` no escuro e `#B4500F` no claro), verde `status.success`, azul `data.1` e cinza `text.tertiary`; roxo (`#B79AE0` no escuro, `#6B3FA0` no claro), rosa (`#EA8FBD`, `#AD2E6B`) e amarelo (`#E3C34A`, `#8A6A00`) são valores próprios desse arquivo. Não use essas cores para estado, botão ou texto.
 
 Página de E-mail (`apps/desktop/src/mexerica/mail/`): na mensagem aberta, **Responder** é `secondary` e **Responder a todos** e **Encaminhar** são `ghost`, sempre com rótulo; Responder a todos só aparece com mais de um destinatário. O que a pessoa precisa saber antes de enviar (arquivo que não coube, possível cópia oculta) fica no alto do rascunho, em `surface.muted` com texto de aviso, e não num toast que some. Enviar espera os anexos copiados aparecerem. Na busca, o `IconButton` **Filtros de busca** (`SearchFilters.tsx`) abre um `Menu` que escreve o filtro no campo (`cc:`, `is:read`, `after:2026/12/01`) e devolve o foco a ele. Busca que uma conta não sabe fazer nunca vira lista vazia: a página diz isso e, em Todas as contas, nomeia a conta.
 
@@ -721,6 +721,18 @@ Abre como folha, com uma tela por vez: lista, mensagem, escrever, contas. No cen
 A mensagem mostra sempre o endereço do remetente, não só o nome. O HTML fica numa WKWebView sem script, sem armazenamento e com toda a rede bloqueada, em fundo branco nos dois temas; o aviso das imagens externas e **Mostrar imagens** seguem o Desktop. Uma mensagem pesada demais para o aparelho aparece só como texto. Um anexo só é gravado no lugar que a pessoa escolher.
 
 **Responder** abre um menu com **Responder a todos**, quando há mais de um destinatário, e **Encaminhar**, quando o servidor oferece; só com uma opção, responde direto. Encaminhar traz os arquivos ao abrir: até lá **Enviar** fica desligado, e um aviso diz quais não couberam. Os filtros da busca são as sugestões do campo do sistema, também só quando o servidor oferece.
+
+**Enviar** abre uma confirmação com De, Para, Cc, Cco, assunto e anexos da versão salva; qualquer mudança depois dela impede o envio. A senha de app fica só no campo e some assim que o pedido volta. Nome mostrado e cor da conta se mudam no Desktop.
+
+### E-mail no Android
+
+`apps/android/.../mexerica/mail/`. Mesmas contas, pastas, rascunhos e textos do Desktop. **E-mail** aparece na gaveta de Atalhos e na folha da conta (ícone `mexerica_home_mail`) só quando o servidor oferece o recurso; sem ele não há botão nem tela.
+
+Uma tela por vez: lista, mensagem, escrever, contas. No topo da lista, o nome do lugar abre uma folha inferior com **Todas as contas** (com duas ou mais), **Rascunhos**, cada conta com seu ponto de cor e endereço, as pastas da conta aberta e **Contas**. Toque longo numa linha começa a seleção, que troca a barra do lugar por selecionar tudo, lida, arquivar e lixeira. Puxar a lista atualiza. Não lida leva peso no nome e o estado para leitor de tela.
+
+A mensagem mostra sempre o endereço do remetente, não só o nome. O HTML fica numa WebView sem script, sem cache e sem rede, em fundo branco nos dois temas; a faixa das imagens externas e **Mostrar imagens** seguem o Desktop. Uma mensagem pesada demais para o aparelho aparece só como texto. Um anexo só é gravado no lugar que a pessoa escolher.
+
+**Responder** abre um menu com **Responder a todos**, quando há mais de um destinatário, e **Encaminhar**, quando o servidor oferece; só com uma opção, responde direto. Encaminhar traz os arquivos ao abrir: até lá **Enviar** fica desligado, e um aviso diz quais não couberam. Os filtros da busca ficam num botão dentro do campo, também só quando o servidor oferece.
 
 **Enviar** abre uma confirmação com De, Para, Cc, Cco, assunto e anexos da versão salva; qualquer mudança depois dela impede o envio. A senha de app fica só no campo e some assim que o pedido volta. Nome mostrado e cor da conta se mudam no Desktop.
 
