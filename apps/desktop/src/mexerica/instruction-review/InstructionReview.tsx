@@ -39,8 +39,8 @@ function Finding({
 
   return (
     <li className="space-y-1">
-      <p id={id} dir="auto" className="break-words font-mono text-[12px] text-main">
-        “{excerpt}”
+      <p id={id} className="break-words font-mono text-[12px] text-main">
+        <span dir="auto">“{excerpt}”</span>
       </p>
       <p className="text-[12px] text-secondary">{reasonText(code)}</p>
       {replacement && (

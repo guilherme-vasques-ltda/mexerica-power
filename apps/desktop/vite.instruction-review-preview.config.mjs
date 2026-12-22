@@ -10,6 +10,5 @@ export default defineConfig({
     port: 52487,
     strictPort: true,
     fs: { allow: ['../..'] },
-    proxy: { '/review': 'http://127.0.0.1:52488' },
   },
 })
