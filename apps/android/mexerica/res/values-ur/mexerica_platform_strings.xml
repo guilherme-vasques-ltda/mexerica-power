@@ -1,0 +1,22 @@
+<resources>
+    <string name="mexerica_platform_empty">دکھانے کے لیے ابھی کوئی Mexerica Plugins نہیں ہیں۔</string>
+    <string name="mexerica_platform_active">فعال</string>
+    <string name="mexerica_platform_off">بند</string>
+    <string name="mexerica_platform_unavailable">دستیاب نہیں</string>
+    <string name="mexerica_platform_reason_active">استعمال کے لیے تیار۔</string>
+    <string name="mexerica_platform_reason_off">آپ کی ٹیم، آپ کے اکاؤنٹ یا اس Bot کے لیے آن نہیں ہے، یا ابھی جڑا نہیں ہے۔</string>
+    <string name="mexerica_platform_reason_unavailable">ابھی اس پلگ اِن کو جانچا نہیں جا سکا۔ تھوڑی دیر بعد دوبارہ کوشش کریں۔</string>
+    <string name="mexerica_platform_origin_builtin">ایپ کے ساتھ آتا ہے</string>
+    <string name="mexerica_platform_origin_official">سرکاری</string>
+    <string name="mexerica_platform_origin_third_party">تیسرے فریق کا</string>
+    <string name="mexerica_platform_gmail">Bot آپ کی اجازت والے Gmail اکاؤنٹس سے ای میل پڑھتے اور بھیجتے ہیں۔</string>
+    <string name="mexerica_platform_refusal_suspended">یہ پلگ اِن روکا گیا ہے۔ آپ کی ترتیبات محفوظ ہیں۔</string>
+    <string name="mexerica_platform_refusal_team">آپ کی ٹیم نے یہ پلگ اِن آن نہیں کیا۔</string>
+    <string name="mexerica_platform_refusal_holder">اکاؤنٹ کے مالک نے اس پلگ اِن کی اجازت نہیں دی۔</string>
+    <string name="mexerica_platform_refusal_bot">اس Bot کو یہ پلگ اِن استعمال کرنے کی اجازت نہیں ہے۔</string>
+    <string name="mexerica_platform_refusal_channel">اس کنکشن کو یہ پلگ اِن استعمال کرنے کی اجازت نہیں ہے۔</string>
+    <string name="mexerica_platform_refusal_server">یہ پلگ اِن اس سرور پر بند ہے۔</string>
+    <string name="mexerica_platform_refusal_service">یہ پلگ اِن اپنی سروس کی ترتیبات میں بند ہے۔</string>
+    <string name="mexerica_platform_refusal_cannot">یہ پلگ اِن ایسا نہیں کر سکتا۔</string>
+    <string name="mexerica_platform_refusal_default">اس کارروائی کی اجازت نہیں تھی۔</string>
+</resources>

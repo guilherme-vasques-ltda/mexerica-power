@@ -67,6 +67,7 @@ import type { HomeOperation, HomeResponse } from './home/contract'
 import type { McpExtrasWindowApi } from './mcp-extras/window-bridge'
 import type { CenterCommand, CenterResult } from './memory-center/contract'
 import type { MethodCommand, MethodResult } from './methods/contract'
+import type { CatalogResult } from '../../shared/mexerica/plugin-catalog'
 import type { PluginOp, Snapshot } from './plugins/contract'
 import type { ProjectCommand, ProjectResult, RecallMode } from './project-memory/contract'
 import type { ProjectResponse } from './projects/contract'
@@ -323,6 +324,7 @@ type MexericaBridge = AiBridge & {
   mexericaAcceptGeminiTerms(version: number): Promise<{ version: number; accepted: boolean }>
   onMexericaStopReading(cb: () => void): () => void
   mexericaPlugins(teamId: string, op: PluginOp): Promise<Snapshot>
+  mexericaPluginCatalog(teamId: string): Promise<CatalogResult>
   mexericaBerga(teamId: string, op: BergaOperation): Promise<BergaResponse>
   mexericaHome(teamId: string, op: HomeOperation): Promise<HomeResponse>
   mexericaProjects(teamId: string, op: AnyProjectOperation): Promise<ProjectResponse>

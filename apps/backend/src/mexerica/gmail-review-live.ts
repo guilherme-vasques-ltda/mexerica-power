@@ -11,6 +11,7 @@ import { liveLocalState } from './gmail-review-local'
 import { STUCK_AFTER_MS, createGmailReviewService } from './gmail-review-service'
 import { gmailReviewSealer } from './gmail-review-sealing'
 import { gmailReviewStore } from './gmail-review-store'
+import { withGmailSuspension } from './gmail-suspension'
 
 import type { ContentSealer } from './gmail-review-sealing'
 
@@ -24,7 +25,7 @@ export const gmailReviewEnabled = () =>
 
 export const liveGmailReviewService = createGmailReviewService({
   store: gmailReviewStore,
-  local: liveLocalState,
+  local: withGmailSuspension(liveLocalState),
   remote: (local) => readRemoteState(local),
   send: (body, timeoutMs) => sendOnce(body, timeoutMs),
   now: () => Date.now(),

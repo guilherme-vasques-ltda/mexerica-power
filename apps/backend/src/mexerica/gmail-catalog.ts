@@ -9,10 +9,16 @@ import {
   gmailAccountId,
   legacyGmailId,
 } from './gmail-policy'
+import { gmailSuspended } from './gmail-suspension'
 
+import type { GmailSuspension } from './gmail-suspension'
 import type { AgentRef } from '@/lib/agents/identity'
 
-export async function catalogGmailAccess(agent: AgentRef, teamId: string) {
+export async function catalogGmailAccess(
+  agent: AgentRef,
+  teamId: string,
+  suspended: GmailSuspension = gmailSuspended,
+) {
   const source = await credentialSourceOf(agent.sessionId)
 
   if (
@@ -41,9 +47,11 @@ export async function catalogGmailAccess(agent: AgentRef, teamId: string) {
     await migrateGmailBot(bot, id)
     const open = new Set(await openGmailAccounts(bot))
     const single = open.size === 1 ? [...open][0] : undefined
-    const enabled = (await gmailAccountSummaries(agent.userId, teamId)).filter((entry) =>
+    const listed = (await gmailAccountSummaries(agent.userId, teamId)).filter((entry) =>
       open.has(entry.id),
     )
+    const off = await Promise.all(listed.map((entry) => suspended({ ...bot, accountId: entry.id })))
+    const enabled = listed.filter((_, index) => !off[index])
 
     return {
       account: enabled.find((entry) => entry.id === single),
@@ -53,9 +61,11 @@ export async function catalogGmailAccess(agent: AgentRef, teamId: string) {
       }.`,
     }
   }
-  const account = id
-    ? (await gmailAccountSummaries(agent.userId, teamId)).find((entry) => entry.id === id)
-    : undefined
+  const bot = { teamId, botId: source.sessionId, userId: agent.userId }
+  const account =
+    id && !(await suspended({ ...bot, accountId: id }))
+      ? (await gmailAccountSummaries(agent.userId, teamId)).find((entry) => entry.id === id)
+      : undefined
 
   return {
     account,

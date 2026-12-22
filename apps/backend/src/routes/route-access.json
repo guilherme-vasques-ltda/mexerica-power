@@ -488,6 +488,8 @@
   "GET /mexerica-voice/reserve/:area": "user",
   "PATCH /mexerica-voice/reserve/:area": "user",
   "POST /mexerica-plugins/:teamId": "member",
+  "GET /mexerica-plugins/v1/:teamId/capabilities": "member",
+  "GET /mexerica-plugins/v1/:teamId/catalog": "member",
   "GET /mexerica-settings/capabilities": "user",
   "GET /mexerica-settings/proposals/:id": "user",
   "POST /mexerica-settings/proposals/:id/approve": "user",

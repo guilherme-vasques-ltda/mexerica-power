@@ -6,6 +6,7 @@ import type { BridgeClient, BridgeDial, BridgeEvents } from './bridge-client'
 import type { Inbox } from './inbox'
 import type { NumberStore, WhatsappNumber } from './numbers'
 import type { SessionVault } from './session-vault'
+import type { Suspension } from './suspension'
 
 export const PAIRING_WINDOW_MS = 5 * 60_000
 
@@ -35,6 +36,8 @@ export type ServiceDeps = {
   transcribe?: (number: WhatsappNumber, event: BridgeEvents['message.received']) => Promise<void>
   /** Saves a stored audio or video in the bot's own storage, when that is on. */
   store?: (number: WhatsappNumber, event: BridgeEvents['message.received']) => Promise<void>
+  /** True while the plugin platform has a number switched off: it is not reopened, nor fed. */
+  suspended?: Suspension
   /** Hears each number's socket state, with the bridge that sent it; it never throws. */
   onAccountState?: (bridge: BridgeClient, event: BridgeEvents['account.state']) => void
 }

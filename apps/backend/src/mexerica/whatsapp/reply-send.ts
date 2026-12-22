@@ -11,6 +11,7 @@ import type { ReplyTarget } from './inbox-reply'
 import type { NumberStore, WhatsappNumber } from './numbers'
 import type { ReplyLimits } from './reply-limits'
 import type { PaceAnswer } from './reply-pace'
+import type { Suspension } from './suspension'
 import type { PreviewToolContext } from '@/lib/claude-code-preview/preview-tool-context'
 
 type ReplyInput = { contactId: string; text: string; inReplyTo?: string }
@@ -22,6 +23,8 @@ export const MAX_REPLY_TEXT = 4096
 
 export type BotToolDeps = {
   ready: () => boolean
+  /** True while the plugin platform has this number switched off: its tools and replies stop. */
+  suspended?: Suspension
   numbers: Pick<NumberStore, 'get'>
   inbox: () => Pick<Inbox, 'contacts' | 'messages' | 'update' | 'keepSent'> | undefined
   target: (
@@ -66,6 +69,8 @@ export async function ownNumber(
     owner !== ctx.userId
   )
     throw new Refused('This bot has no WhatsApp number you can use here.')
+  if (await deps.suspended?.(number))
+    throw new Refused('WhatsApp is switched off for this bot right now.')
 
   return number
 }
@@ -178,7 +183,10 @@ export async function reply(deps: BotToolDeps, ctx: PreviewToolContext, input: R
         status: 'new_message',
         note: 'A new message arrived in this chat. Nothing was sent: read it before replying.',
       }
+    const off = now ? await deps.suspended?.(now) : false
+
     if (
+      off ||
       !last ||
       !now ||
       !usable(now, generation) ||
