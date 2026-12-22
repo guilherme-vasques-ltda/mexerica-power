@@ -1,10 +1,12 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+/* eslint-disable max-lines -- the delegation tools and the platform composition share one export */
 import { z } from 'zod'
 
 import { toolInputJsonSchema } from '@/lib/claude-code-preview/preview-tools/ai-sdk-adapter'
 import { AppError } from '@/lib/errors'
 import { toolError, toolResult } from '@/lib/mcp/protocol'
 
+import { withPlatformTools } from './platform/module'
 import { proposeInTurn } from './auto-dispatch'
 import { permit, instructions, missing, projectName, sharedBot, threadId } from './contract'
 import { finishLocal } from './dispatch'
@@ -206,7 +208,7 @@ const refusals = {
 
 const empty: PreviewToolModule = { definitions: [], handlers: () => ({}) }
 
-export async function pluginTools(
+export async function delegationPluginTools(
   ctx: PreviewToolContext,
   deps = services,
   resolve = activeAudience,
@@ -295,3 +297,11 @@ export async function pluginTools(
     },
   }
 }
+
+/** Today's delegation tools; with the platform flag on, the platform's plugin tools join them. */
+export const pluginTools = (
+  ctx: PreviewToolContext,
+  deps = services,
+  resolve = activeAudience,
+  nativeTurn?: RecordPlan['nativeTurn'],
+) => withPlatformTools(ctx, () => delegationPluginTools(ctx, deps, resolve, nativeTurn), resolve)

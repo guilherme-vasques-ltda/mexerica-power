@@ -1,10 +1,13 @@
 import SwiftUI
 
-/// What the account in the floating bar opens (MEP-413): the Agenda, computers and runtimes,
-/// Mexerica Plugins, another workspace, the settings and signing out. Each one reuses the screen the
-/// home already had; this sheet only reaches them.
+/// What the Account tab and the Atalhos drawer open: every working mobile destination wired
+/// directly to its real screen.
 struct MexericaAccountSheet: View {
-    enum Destination { case agenda, runtimes, plugins, switchTeam, settings, signOut }
+    enum Destination: Identifiable, Hashable {
+        case agenda, runtimes, plugins, mcp, notes, people, tower, vault, switchTeam, settings, signOut
+
+        var id: Self { self }
+    }
 
     let user: NuphosUser
     let go: (Destination) -> Void
@@ -37,14 +40,30 @@ struct MexericaAccountSheet: View {
                     row("swap", Text("Switch workspace"), .switchTeam)
                 }
 
-                groupedCard {
-                    if home.showsAgenda {
-                        row("calendar", Text("Automations agenda"), .agenda)
+                if store.selectedTeam != nil {
+                    groupedCard {
+                        row("notes", Text("Notes"), .notes)
                         divider
+                        row("people", Text("People"), .people)
+                        divider
+                        row("tower", Text("Control Tower"), .tower)
+                        if home.showsAgenda {
+                            divider
+                            row("calendar", Text("Automations agenda"), .agenda)
+                        }
                     }
+                }
+
+                groupedCard {
                     row("computer", Text("Computers & runtimes"), .runtimes)
                     divider
-                    row("plugins", Text("Mexerica Plugins"), .plugins)
+                    row("vault", Text("Vault"), .vault)
+                    if store.selectedTeam != nil {
+                        divider
+                        row("plugins", Text("Mexerica Plugins"), .plugins)
+                        divider
+                        row("mcp", Text(verbatim: "MCP"), .mcp)
+                    }
                     divider
                     row("settings", Text("Settings"), .settings)
                 }

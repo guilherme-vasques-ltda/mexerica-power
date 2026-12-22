@@ -227,7 +227,7 @@ private fun InboxRow(question: BotQuestion, first: Boolean, last: Boolean, failu
         topStart = if (first) radius else 0.dp, topEnd = if (first) radius else 0.dp,
         bottomStart = if (last) radius else 0.dp, bottomEnd = if (last) radius else 0.dp,
     )
-    val heading = MaterialTheme.colorScheme.primary
+    val heading = MaterialTheme.colorScheme.onSurface
     val faint = LocalMuted.current
     val separator = heading.copy(alpha = 0.08f)
     Box(

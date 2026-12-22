@@ -160,10 +160,12 @@ class TeamSwitcherLiveDeviceTest {
                 }
             }
         }
-        waitTag("home-workspace-picker")
+        waitTag("home-drawer-open")
     }
 
     private fun openSwitcher() {
+        compose.onNodeWithTag("home-drawer-open").performClick()
+        waitTag("home-workspace-picker")
         compose.onNodeWithTag("home-workspace-picker").performClick()
         waitTag("team-switcher")
     }

@@ -35,6 +35,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import ai.nuphos.android.mexerica.platformGroup
+import ai.nuphos.android.mexerica.rememberPlatformGroup
 import ai.nuphos.android.model.*
 import ai.nuphos.android.model.ConnectorDirectory.Status
 import ai.nuphos.android.session.ConnectorsStore
@@ -94,6 +96,7 @@ fun ConnectorsPage(
     val browserFailed = stringResource(R.string.connectors_browser_failed)
     val logoLoader = rememberConnectorImageLoader()
     val plugins = ai.nuphos.android.mexerica.rememberCatalogGrid(store.team?.id, logoLoader)
+    val platform = rememberPlatformGroup(store.team?.id)
     val scope = rememberCoroutineScope()
     var query by remember { mutableStateOf("") }
     var category by remember { mutableStateOf<String?>(null) }
@@ -207,6 +210,7 @@ fun ConnectorsPage(
                     }
                 }
                 if (category == null) plugins.run { catalogMore() }
+                if (category == null) platformGroup(platform)
                 // Until the team's list is in, its rows would all read as unbound; Failed shows its retry above.
                 if (inventory == null && store.phase != ConnectorsStore.Phase.Failed) item(key = "team-loading") {
                     Box(Modifier.fillMaxWidth().height(120.dp).testTag("connector-team-loading"), contentAlignment = Alignment.Center) { CircularProgressIndicator() }

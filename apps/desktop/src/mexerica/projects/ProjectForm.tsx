@@ -13,6 +13,8 @@ import { queryClient } from '../../lib/query/client'
 import { DeliverablesEntry } from '../projects-area/deliverables/DeliverablesEntry'
 import { WorkflowsEntry } from '../projects-area/workflows/WorkflowsEntry'
 
+import { CategoryField } from './CategoryField'
+import { parseCategory } from './category-contract'
 import { createProject, removeProject, updateProject } from './client'
 import { PROJECT_LIMITS, isBranchName } from './contract'
 import { useProjectCloneEnabled } from './clone/projectClonePref'
@@ -20,7 +22,7 @@ import { FormActions } from './FormActions'
 import { ProjectPageFrame } from './PageFrame'
 import { ProjectNotes } from './ProjectNotes'
 import { ProjectSections, SectionNav } from './ProjectSections'
-import { refreshProjects, useProjectNotesEnabled } from './queries'
+import { refreshProjects, useProjectCategoriesEnabled, useProjectNotesEnabled } from './queries'
 import { RepoList } from './RepoList'
 import { projectSaveFailed } from './save-error'
 import { StartFromScratch } from './start/StartFromScratch'
@@ -57,6 +59,7 @@ export function ProjectForm({
   const perComputer = useFolderSection(teamId)
   const editable = !project || project.canEdit
   const notesEnabled = useProjectNotesEnabled(teamId)
+  const categoriesEnabled = useProjectCategoriesEnabled(teamId)
   const [draft, setDraft] = useState<ProjectDraft>(
     project
       ? {
@@ -77,12 +80,17 @@ export function ProjectForm({
     if (typeof patch.name === 'string') changeName(patch.name)
   }
   const badBranch = draft.repos.some((repo) => !isBranchName(repo.branch))
+  const category = draft.category === undefined ? project?.category : draft.category
+  const validCategory = !categoriesEnabled || category == null || Boolean(parseCategory(category))
 
   const save = useMutation(
     {
       mutationFn: async () => {
-        if (project) return { saved: await updateProject(teamId, project.id, revision, draft) }
-        const saved = await createProject(teamId, draft)
+        const { category, ...fields } = draft
+        const input = categoriesEnabled && category !== undefined ? { ...fields, category } : fields
+
+        if (project) return { saved: await updateProject(teamId, project.id, revision, input) }
+        const saved = await createProject(teamId, input)
 
         if (!start.enabled) return { saved }
 
@@ -159,6 +167,13 @@ export function ProjectForm({
             onChange={(event) => change({ name: event.target.value })}
           />
         </label>
+        {categoriesEnabled && (
+          <CategoryField
+            category={category}
+            disabled={!editable || busy}
+            onChange={(category) => change({ category })}
+          />
+        )}
         {!project && cloneEnabled && (
           <StartFromScratch teamId={teamId} value={start} onChange={changeStart} />
         )}
@@ -200,7 +215,7 @@ export function ProjectForm({
         saved={Boolean(project)}
         editable={editable}
         busy={busy}
-        canSave={Boolean(draft.name.trim()) && startReady}
+        canSave={Boolean(draft.name.trim()) && startReady && validCategory}
         onDelete={() => setRemoving(true)}
         onCancel={onClose}
         onSave={() => (badBranch ? toast.error(t('Check the branch names.')) : save.mutate())}

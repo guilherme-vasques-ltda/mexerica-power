@@ -5,11 +5,11 @@ import { extname } from 'node:path'
 import { MongoServerError } from 'mongodb'
 
 import { BotStorageError } from './errors'
+import { publicFile } from './file-view'
 import { storageObjectKey } from './object-key'
 import { StorageSizeError } from './provider'
 import { dropLateBytes, failUpload, finishUpload, insertPending, movePayer } from './quota'
 import { ensureBotStorageIndexes, storageFiles, storageSpaces } from './store'
-import { whatsappOriginView } from './types'
 import { keepAlive } from './upload-beat'
 
 import type { BotStorageProvider } from './provider'
@@ -34,6 +34,7 @@ export type BotStorageContext = {
 }
 
 export { BotStorageError } from './errors'
+export { publicFile } from './file-view'
 
 const CONTENT_TYPE = /^[\w.+-]{1,127}\/[\w.+-]{1,127}$/u
 const LIST_LIMIT = 1000
@@ -127,14 +128,17 @@ function escape(text: string): string {
   return text.replace(/[.*+?^${}()|[\]\\]/gu, '\\$&')
 }
 
-export async function listFiles(space: StorageSpace, folder: string, trash: boolean) {
+export async function listFiles(
+  space: StorageSpace,
+  folder: string,
+  trash = false,
+  browse = false,
+) {
+  const listed = { $in: ['ready', 'unavailable'] } as const
+  const key = browse ? { spaceId: space._id, teamId: space.teamId } : { spaceId: space._id }
+  const current = { ...key, trashedAt: { $exists: trash } }
   const files = await storageFiles()
-    .find({
-      spaceId: space._id,
-      state: { $in: ['ready', 'unavailable'] },
-      trashedAt: { $exists: trash },
-      ...(trash ? {} : { folder }),
-    })
+    .find({ ...current, state: listed, ...(trash ? {} : { folder }) })
     .sort({ name: 1 })
     .limit(LIST_LIMIT)
     .toArray()
@@ -142,8 +146,8 @@ export async function listFiles(space: StorageSpace, folder: string, trash: bool
     ? []
     : (
         await storageFiles().distinct('folder', {
-          spaceId: space._id,
-          trashedAt: { $exists: false },
+          ...current,
+          ...(browse ? { state: listed } : {}),
           folder: { $regex: folder ? `^${escape(folder)}/` : '.' },
         })
       )
@@ -151,25 +155,6 @@ export async function listFiles(space: StorageSpace, folder: string, trash: bool
         .filter((name, index, all) => name && all.indexOf(name) === index)
 
   return { files: files.map(publicFile), folders }
-}
-
-/** What an app sees of a file: never the object key or where the bytes live. */
-export function publicFile(file: StorageFile) {
-  return {
-    id: file._id,
-    folder: file.folder,
-    name: file.name,
-    size: file.size,
-    contentType: file.contentType,
-    state: file.state === 'uploading' || file.state === 'discarding' ? 'pending' : file.state,
-    ...(file.sha256 ? { sha256: file.sha256 } : {}),
-    origin: file.origin.kind,
-    ...(file.origin.kind === 'whatsapp' ? { whatsapp: whatsappOriginView(file.origin) } : {}),
-    createdAt: file.createdAt.toISOString(),
-    updatedAt: file.updatedAt.toISOString(),
-    ...(file.trashedAt ? { trashedAt: file.trashedAt.toISOString() } : {}),
-    ...(file.purgeAfter ? { purgeAfter: file.purgeAfter.toISOString() } : {}),
-  }
 }
 
 export async function createPendingFile(

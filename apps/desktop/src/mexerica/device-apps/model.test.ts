@@ -135,6 +135,15 @@ test('writing is offered only where the server offers it', () => {
     appRow(contacts, mac('authorized'), [], 'b').choices.map((c) => c.value),
     ['none', 'read'],
   )
+  const readOnly = appRow(
+    { ...calendar, write: false },
+    mac('authorized'),
+    grant('readWrite'),
+    'bot-1',
+  )
+
+  assert.equal(readOnly.access, 'read')
+  assert.equal(readOnly.status, 'Can see your events.')
 })
 
 const input = {

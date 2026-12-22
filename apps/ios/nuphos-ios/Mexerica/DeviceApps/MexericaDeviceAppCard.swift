@@ -34,8 +34,14 @@ struct MexericaDeviceAppCard: View {
                 }
                 if state == .open {
                     HStack(spacing: 10) {
-                        Button("Approve once") { decide(true) }.buttonStyle(.borderedProminent)
-                        Button("Decline") { decide(false) }.buttonStyle(.bordered)
+                        Button("Decline") { decide(false) }
+                            .font(.callout.weight(.medium))
+                            .padding(.horizontal, 16)
+                            .frame(minHeight: 44)
+                            .foregroundStyle(Theme.heading)
+                            .background(Theme.sunken, in: RoundedRectangle(cornerRadius: Theme.Radius.button))
+                            .buttonStyle(.plain)
+                        Button("Approve once") { decide(true) }.prominentButton()
                         if sending { ProgressView().controlSize(.small) }
                     }
                     .disabled(sending || token == nil)

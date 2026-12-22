@@ -25,10 +25,17 @@ const readers = ['google', 'xai', 'elevenlabs']
 const audio = params.get('audio')
 const dictation = Boolean(params.get('dictation'))
 const catalog = params.get('catalog') === '1'
+const catalogOffer = modelCatalog(dictation)
 const areas = Boolean(params.get('areas') && !params.get('v1'))
 const reserve = areas && params.get('reserve') !== 'off'
 const reserveActive = reserve && params.get('reserve') === 'active'
-const elevenKey = eleven || dictation || (audio !== null && audio !== 'connect')
+let elevenKey = eleven || dictation || ['on', 'off', 'some'].includes(audio ?? '')
+const elevenKeySummary = {
+  provider: 'elevenlabs',
+  last4: 'k9q2',
+  status: 'ok',
+  checkedAt: '2026-12-01T00:00:00Z',
+}
 const audioChoice = {
   enabled: audio === 'on' || audio === 'some',
   tools: ['speech', 'sound_effects', 'clean_audio'],
@@ -63,7 +70,10 @@ const voice = {
   keys: dictation
     ? ['openai', 'google', 'xai', 'elevenlabs', 'meta']
     : eleven || audio
-      ? ['openai', ...readers]
+      ? [
+          'openai',
+          ...readers.filter((provider) => audio !== 'unavailable' || provider !== 'elevenlabs'),
+        ]
       : ['openai', 'google', 'xai'],
   realtime: [],
   stt: ['openai', 'google', 'xai'],
@@ -78,7 +88,15 @@ const voice = {
   ...(dictation
     ? { dictation: { providers: ['deepgram', 'elevenlabs', 'meta'], museTerms: 2 } }
     : {}),
-  ...(catalog && { modelCatalog: modelCatalog(dictation) }),
+  ...(catalog && {
+    modelCatalog:
+      audio === 'unavailable'
+        ? {
+            ...catalogOffer,
+            tts: catalogOffer.tts.filter(({ provider }) => provider !== 'elevenlabs'),
+          }
+        : catalogOffer,
+  }),
   ...(audio
     ? {
         audioTools: {
@@ -116,11 +134,16 @@ const known: Record<string, (...args: unknown[]) => unknown> = {
     ...(areas
       ? [{ provider: 'google', last4: 'f2x7', status: 'ok', checkedAt: '2026-12-01T00:00:00Z' }]
       : []),
-    ...(elevenKey
-      ? [{ provider: 'elevenlabs', last4: 'k9q2', status: 'ok', checkedAt: '2026-12-01T00:00:00Z' }]
-      : []),
+    ...(elevenKey ? [elevenKeySummary] : []),
     ...(catalog ? modelKeys : []),
   ],
+  mexericaSaveVoiceKey: (provider: unknown, draft: unknown) => {
+    if (provider !== 'elevenlabs' || draft !== 'fixture-elevenlabs')
+      throw new Error('Unexpected fixture')
+    elevenKey = true
+
+    return elevenKeySummary
+  },
   mexericaMuseTerms: () => ({
     version: Number(params.get('museVersion') ?? 2),
     accepted: params.get('muse') === 'accepted',
@@ -216,12 +239,10 @@ const { BotVoiceBadge } = await import('../../src/mexerica/voice/BotVoiceBadge')
 const { BotVoiceCostSection } = await import('../../src/mexerica/voice/BotVoiceCostSection')
 const { CurrentUserContext } = await import('../../src/hooks/useCurrentUser')
 const { ToastProvider } = await import('../../src/components/ui/ToastProvider')
-const { SummaryMenuNote, SummaryRow, SummarySection } =
-  await import('../../src/components/agent/summary/ChatSummaryRows')
-const { BotToolsSection } = await import('../../src/mexerica/bot-tools/BotToolsSection')
-const { t } = await import('../../src/i18n')
-const { Cpu, FolderOpen } = await import('lucide-react')
 const panel = params.get('panel')
+const settings = params.get('settings')
+const SettingsJourney = settings ? (await import('./SettingsJourney')).SettingsJourney : null
+const BotPanel = panel ? (await import('./BotPanel')).BotPanel : null
 
 const root = document.getElementById('root')
 
@@ -229,32 +250,10 @@ if (!root) throw new Error('Missing preview mount point')
 createRoot(root).render(
   <QueryClientProvider client={queryClient}>
     <ToastProvider>
-      {panel ? (
-        <CurrentUserContext.Provider value={{ id: 'u1' } as never}>
-          <div className="flex min-h-screen justify-end bg-main text-main">
-            <aside
-              className={`flex flex-col gap-3 border-l border-main px-3.5 py-3 ${panel === 'wide' ? 'w-[440px]' : 'w-[304px]'}`}
-            >
-              <SummarySection title={t('Where it runs')}>
-                <SummaryRow
-                  icon={<Cpu className="size-3.5" strokeWidth={1.8} />}
-                  label={t('AI used')}
-                  note={<SummaryMenuNote>Gemini Neon · Alto</SummaryMenuNote>}
-                />
-              </SummarySection>
-              <SummarySection title={t('Files')}>
-                <SummaryRow
-                  icon={<FolderOpen className="size-3.5" strokeWidth={1.8} />}
-                  label={t('Files')}
-                  note="0 B"
-                />
-              </SummarySection>
-              <BotVoiceSection teamId="t1" bot="b1" owned />
-              <BotAudioToolsSection teamId="t1" bot="b2" owned />
-              <BotToolsSection teamId="t1" bot="b3" owned />
-            </aside>
-          </div>
-        </CurrentUserContext.Provider>
+      {settings && SettingsJourney ? (
+        <SettingsJourney entryPoint={settings} />
+      ) : BotPanel ? (
+        <BotPanel wide={panel === 'wide'} />
       ) : (
         <div className="flex min-h-screen bg-appBg text-main">
           <main className="m-2 min-w-0 flex-1 rounded-2xl border border-main bg-main">

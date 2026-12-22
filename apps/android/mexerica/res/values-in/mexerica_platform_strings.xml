@@ -1,0 +1,22 @@
+<resources>
+    <string name="mexerica_platform_empty">Belum ada Mexerica Plugins untuk ditampilkan.</string>
+    <string name="mexerica_platform_active">Aktif</string>
+    <string name="mexerica_platform_off">Dimatikan</string>
+    <string name="mexerica_platform_unavailable">Tidak tersedia</string>
+    <string name="mexerica_platform_reason_active">Siap dipakai.</string>
+    <string name="mexerica_platform_reason_off">Belum dinyalakan untuk tim, akun, atau Bot ini, atau belum tersambung.</string>
+    <string name="mexerica_platform_reason_unavailable">Plugin ini belum bisa diperiksa sekarang. Coba lagi sebentar lagi.</string>
+    <string name="mexerica_platform_origin_builtin">Bawaan aplikasi</string>
+    <string name="mexerica_platform_origin_official">Resmi</string>
+    <string name="mexerica_platform_origin_third_party">Pihak ketiga</string>
+    <string name="mexerica_platform_gmail">Bot membaca dan mengirim email dari akun Gmail yang Anda izinkan.</string>
+    <string name="mexerica_platform_refusal_suspended">Plugin ini dijeda. Pengaturan Anda tetap tersimpan.</string>
+    <string name="mexerica_platform_refusal_team">Tim Anda belum menyalakan plugin ini.</string>
+    <string name="mexerica_platform_refusal_holder">Pemilik akun belum mengizinkan plugin ini.</string>
+    <string name="mexerica_platform_refusal_bot">Bot ini tidak diizinkan memakai plugin ini.</string>
+    <string name="mexerica_platform_refusal_channel">Koneksi ini tidak diizinkan memakai plugin ini.</string>
+    <string name="mexerica_platform_refusal_server">Plugin ini dimatikan di server ini.</string>
+    <string name="mexerica_platform_refusal_service">Plugin ini dimatikan di pengaturan layanannya.</string>
+    <string name="mexerica_platform_refusal_cannot">Plugin ini tidak bisa melakukannya.</string>
+    <string name="mexerica_platform_refusal_default">Tindakan ini tidak diizinkan.</string>
+</resources>

@@ -2,9 +2,11 @@
 // The renderer names an operation; only main builds the path (`projectRequest`), so none crosses IPC.
 import { isRepoName } from '../../../shared/mexerica/repo-name.ts'
 
-import { repoEntries, repoEntry } from './repo-entry.ts'
+import { parseCategory } from './category-contract.ts'
+import { isBranchName, repoEntries, repoEntry } from './repo-entry.ts'
 
 import type { RoutedElsewhere } from './area-contract.ts'
+import type { ProjectCategory } from './category-contract.ts'
 
 export type ProjectVisibility = 'team' | 'private' | 'members'
 export type ProjectRepo = { fullName: string; branch: string; useWithBots?: boolean }
@@ -12,6 +14,7 @@ export type ProjectRepo = { fullName: string; branch: string; useWithBots?: bool
 export type ServerProject = {
   id: string
   name: string
+  category?: ProjectCategory
   /** Under the home folder of the computer a task runs on, e.g. `Mexerica/loja`. */
   folder: string
   repos: ProjectRepo[]
@@ -27,7 +30,7 @@ export type ServerProject = {
 export type ProjectDraft = Pick<
   ServerProject,
   'name' | 'repos' | 'instructions' | 'visibility' | 'memberIds'
->
+> & { category?: ProjectCategory | null }
 
 export type ProjectOperation =
   | { kind: 'capabilities' }
@@ -75,25 +78,9 @@ const MEMBER = /^[A-Za-z0-9_-]{1,64}$/u
 
 export const PROJECT_FOLDER = /^Mexerica\/[a-z0-9]+(?:-[a-z0-9]+)*$/u
 
-/** The branch names the server accepts: what git takes and a shell cannot misread. */
-export function isBranchName(value: string): boolean {
-  return (
-    value.length > 0 &&
-    value.length <= 200 &&
-    /^[A-Za-z0-9._/-]+$/u.test(value) &&
-    !value.startsWith('-') &&
-    !value.startsWith('/') &&
-    !value.endsWith('/') &&
-    !value.endsWith('.') &&
-    !value.endsWith('.lock') &&
-    !value.includes('..') &&
-    !value.includes('//')
-  )
-}
+export { isBranchName, isRepoName }
 
-export { isRepoName }
-
-function checkedDraft(value: unknown): ProjectDraft {
+function checkedDraft(value: unknown, updating = false): ProjectDraft {
   const draft = value as Partial<ProjectDraft> | null
   const visibility = draft?.visibility
 
@@ -131,8 +118,14 @@ function checkedDraft(value: unknown): ProjectDraft {
     return id
   })
 
+  const category = parseCategory(draft.category)
+
+  if (draft.category != null && !category) throw new Error('Invalid project')
+  const categoryChange = category ?? (updating ? draft.category : undefined)
+
   return {
     name: draft.name.trim(),
+    ...(categoryChange !== undefined ? { category: categoryChange } : {}),
     repos,
     instructions: draft.instructions,
     visibility,
@@ -189,7 +182,7 @@ export function projectRequest(teamId: string, op: ProjectOperation): ProjectHtt
       return {
         method: 'PATCH',
         path: `${base}/${projectId(unchecked.id)}`,
-        body: { expectedRevision, ...checkedDraft(unchecked.project) },
+        body: { expectedRevision, ...checkedDraft(unchecked.project, true) },
       }
     }
     case 'remove':
@@ -250,9 +243,12 @@ export function parseProject(value: unknown): ServerProject | null {
   )
     return null
 
+  const category = parseCategory(p.category)
+
   return {
     id: p.id,
     name: p.name,
+    ...(category ? { category } : {}),
     folder: p.folder,
     repos: repoEntries(p.repos),
     instructions: typeof p.instructions === 'string' ? p.instructions : '',

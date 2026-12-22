@@ -113,3 +113,16 @@ test('automatic completion only changes an opted-in list or status read', async 
     ],
   )
 })
+
+test('only opted-in archive reads request storage', async () => {
+  await listConversations('team-a', { scope: 'mine', sort: 'archived', archivedStorage: true })
+  await listConversations('team-a', { scope: 'mine', sort: 'archived' })
+  await listConversations('team-a', { sort: 'activity', archivedStorage: true })
+
+  assert.deepEqual(
+    calls.map(({ path }) =>
+      new URL(path, 'https://fixture.invalid').searchParams.get('archivedStorage'),
+    ),
+    ['true', null, null],
+  )
+})

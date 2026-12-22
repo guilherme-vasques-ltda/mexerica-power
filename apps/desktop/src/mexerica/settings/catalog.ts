@@ -13,15 +13,17 @@ import {
 import { t } from '../../i18n/index.ts'
 import { ACTION_APPROVAL_SECTION } from '../approval-default/mode.ts'
 import { BERGA_NAME } from '../berga/name.ts'
+import { STORAGE_CONNECT_ANCHOR } from '../files/settings-link.ts'
+import { MEMORY_SETTINGS_SECTION, resolveMemorySettings } from '../memory-center/settings-route.ts'
 import { BOT_REACTIONS_SECTION } from '../reactions/settings-nav.ts'
 import { desktopBridge, SKYBERGA_SECTION } from '../skyberga/desktop-bridge.ts'
+
+import { CHAT_SETTINGS_ENTRY, teamChatKeywords } from './chat-settings-entry.ts'
 
 import type { SettingsNavGroup, SettingsNavItem } from '../../views/settings/settingsNav'
 
 export const NOTICES_SECTION = 'you.notices'
 export const FILES_SECTION = 'you.files'
-/** Opens Files and storage straight on "Connect my storage". */
-export const STORAGE_CONNECT_ANCHOR = 'storage-connect'
 export const BOTS_SECTION = 'bots.list'
 export const APPROVALS_SECTION = 'bots.approvals'
 export const ENGINES_SECTION = 'ai.engines'
@@ -37,9 +39,15 @@ export const APPEARANCE_PARTS: Readonly<Record<string, string>> = {
   [BOT_REACTIONS_SECTION]: 'settings-bot-reactions',
 }
 
-/** An old section key lands on Appearance, at the part it became. */
-export function resolveSection(key: string): { section: string; anchor?: string } {
+/** Resolve older section keys and shortcuts to their current destination. */
+export function resolveSection(key: string) {
+  const memoryTab = resolveMemorySettings(key)
+
+  if (memoryTab) return { section: MEMORY_SETTINGS_SECTION, memoryTab }
+  if (key === STORAGE_CONNECT_ANCHOR) return { section: FILES_SECTION, anchor: key }
   const anchor = APPEARANCE_PARTS[key]
+
+  if (key === CHAT_SETTINGS_ENTRY) return { section: 'workspace.general', anchor: key }
 
   return anchor ? { section: APPEARANCE_SECTION, anchor } : { section: key }
 }
@@ -51,6 +59,7 @@ export type SettingsOffers = {
   files: boolean
   /** The server has the page that manages projects. */
   projects?: boolean
+  teamChatSettings?: boolean
 }
 
 /** The one Settings screen (MEP-494): every section in plain words, in this order. */
@@ -60,7 +69,7 @@ const LAYOUT: { title: string; keys: string[] }[] = [
     keys: [
       'account.profile',
       APPEARANCE_SECTION,
-      'preferences.instructions',
+      MEMORY_SETTINGS_SECTION,
       'preferences.localSetup',
       FILES_SECTION,
     ],
@@ -72,14 +81,12 @@ const LAYOUT: { title: string; keys: string[] }[] = [
       'workspace.members',
       PROJECTS_SECTION,
       'workspace.billing',
-      'workspace.instructions',
       'workspace.skills',
-      'workspace.memories',
       'workspace.archived',
       'workspace.audit',
     ],
   },
-  { title: t('Bots'), keys: [BOTS_SECTION, ACTION_APPROVAL_SECTION, APPROVALS_SECTION] },
+  { title: t('Bots'), keys: [BOTS_SECTION] },
   { title: t('AI and voice'), keys: ['device.connectAi', 'account.voice'] },
   {
     title: t('Computers'),
@@ -91,7 +98,14 @@ const LAYOUT: { title: string; keys: string[] }[] = [
   },
   {
     title: t('Privacy and security'),
-    keys: ['account.authentication', 'account.devices', 'account.vault', 'device.privacy'],
+    keys: [
+      'account.authentication',
+      'account.devices',
+      'account.vault',
+      'device.privacy',
+      ACTION_APPROVAL_SECTION,
+      APPROVALS_SECTION,
+    ],
   },
   { title: t('Updates'), keys: ['device.updates'] },
   { title: t('Help'), keys: [HELP_SECTION] },
@@ -133,7 +147,6 @@ const KEYWORDS: Partial<Record<string, string[]>> = {
     t('Notice settings'),
     BERGA_NAME,
   ],
-  'preferences.instructions': [t('My preferences')],
   'preferences.localSetup': [t('My preferences')],
   [FILES_SECTION]: [
     t('Mexerica storage'),
@@ -153,12 +166,13 @@ const KEYWORDS: Partial<Record<string, string[]>> = {
   'workspace.archived': [t('Archive')],
   [PROJECTS_SECTION]: [t('Repositories'), 'GitHub', t('New project')],
   [BOTS_SECTION]: [t('Bot details'), t('Access'), t('Credentials'), t('Auto Mode'), 'WhatsApp'],
-  [APPROVALS_SECTION]: [t('Allow automatically'), t('Revoke'), BERGA_NAME],
+  [APPROVALS_SECTION]: [t('Allow automatically'), t('Revoke'), t('Bots'), BERGA_NAME],
   [ACTION_APPROVAL_SECTION]: [
     t('Approve automatically'),
     t('Ask first'),
     t('Full Access'),
     t('Auto Mode'),
+    t('Bots'),
   ],
   // Engines and Connect your AI became this one screen.
   'device.connectAi': [
@@ -268,6 +282,7 @@ export function unifiedSettingsGroups(
               keywords: withoutAccents([
                 ...(item.keywords ?? []),
                 ...(KEYWORDS[key] ?? []),
+                ...(key === 'workspace.general' ? teamChatKeywords(offers.teamChatSettings) : []),
                 ...(key === APPEARANCE_SECTION ? folded : []),
                 title,
                 LABELS[key] ? item.label : '',

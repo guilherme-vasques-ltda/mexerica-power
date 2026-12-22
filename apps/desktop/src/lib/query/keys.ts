@@ -7,6 +7,10 @@ export const queryKeys = {
   engineOffer: (userId: string | undefined) => ['user', userId, 'engine-offer'] as const,
   botTemplates: () => ['bot-templates'] as const,
   team: (teamId: string) => ['team', teamId] as const,
+  teamDefaultModel: (teamId: string, userId: string, epoch: number, visit: string) =>
+    [...queryKeys.team(teamId), 'default-model', userId, epoch, visit] as const,
+  defaultModelCatalog: (setting: readonly unknown[], revision: number, runtimeId: string) =>
+    [...setting, 'catalog', revision, runtimeId] as const,
   autoCompaction: (teamId: string, userId: string) =>
     [...queryKeys.team(teamId), 'auto-compaction', userId] as const,
   triggers: (teamId: string) => [...queryKeys.team(teamId), 'triggers'] as const,
@@ -39,6 +43,10 @@ export const queryKeys = {
     [...queryKeys.teamMembers(teamId), 'with-removed'] as const,
   /** The Chats the sidebar lists: the viewer's agents and the channels they joined. */
   agentSessions: (teamId: string) => [...queryKeys.team(teamId), 'agent-sessions'] as const,
+  archivedChats: (teamId: string, userId: string) =>
+    [...queryKeys.team(teamId), 'archived-chats', userId] as const,
+  archivedChatsAccess: (teamId: string, userId: string) =>
+    [...queryKeys.team(teamId), 'archived-chats-access', userId] as const,
   /** The images saved on this computer for one conversation. */
   chatImages: (teamId: string, sessionId: string) =>
     [...queryKeys.team(teamId), 'chat-images', sessionId] as const,

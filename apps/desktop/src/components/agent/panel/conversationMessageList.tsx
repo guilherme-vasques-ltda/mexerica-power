@@ -7,6 +7,7 @@ import { t } from '../../../i18n'
 import { runtimeAllows, runtimeIsExecuting } from '../../../lib/runtimeExecution'
 import { BergaAssistantMessage } from '../../../mexerica/berga/BergaSpeech'
 import { ChangesCard, UndoGate } from '../../../mexerica/chat/checkpoints'
+import { ConversationDeliveryNotice } from '../../../mexerica/chat-connect/UnconfirmedMessageNotice'
 import { InlineBackgroundWork } from '../../../mexerica/chat/InlineBackgroundWork'
 import { assistantQuoteAttrs, quotableMessageAttrs } from '../../../mexerica/chat-quote/contract'
 import { LocalVideo } from '../../../mexerica/video-attachments/history'
@@ -21,6 +22,7 @@ import {
 import { conversationActivity } from './activity'
 import { toolAnchorIds } from './chatTarget'
 import { CardConversationContext } from './connectCardContext'
+import { unconfirmedChatNotice } from './conversationCatchUp'
 import { DecisionCardsProvider } from './DecisionCardsProvider'
 import { AgentHomeAnimation } from './homeAnimation'
 import { OpenQuestionCards } from './OpenQuestionCards'
@@ -77,7 +79,9 @@ function MessageList({
   isTeamAdmin: boolean
   onRequestFeedbackComment: (messageId: string) => void
 }) {
-  useReportVisibleError(tab.error, 'agent_conversation_error')
+  const unconfirmed = tab.error === unconfirmedChatNotice()
+
+  useReportVisibleError(unconfirmed ? null : tab.error, 'agent_conversation_error')
   useSessionDesktops(tab, teamId)
   usePublishSessionArtifacts(tab.sessionId, tab.messages)
   useOpenRequestedArtifact(tab.sessionId, teamId, onOpenNuphosLink)
@@ -285,11 +289,7 @@ function MessageList({
         isTeamAdmin={isTeamAdmin}
         onOpenAgentSettings={onOpenAgentSettings}
       />
-      {tab.error && (
-        <div className="text-[13px] text-error bg-error/10 border border-error/20 rounded-md px-3 py-2">
-          {tab.error}
-        </div>
-      )}
+      <ConversationDeliveryNotice sessionId={tab.sessionId} error={tab.error} />
       <div className="h-px" />
     </div>
   )

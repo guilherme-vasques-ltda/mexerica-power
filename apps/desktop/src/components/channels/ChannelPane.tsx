@@ -86,6 +86,7 @@ export function ChannelPane({
   user,
   dockOpen,
   visible = true,
+  incognitoForeground = true,
   grip,
   titlebarLeading,
   titlebarClassName,
@@ -99,6 +100,7 @@ export function ChannelPane({
   user: UserInfo
   dockOpen: boolean
   visible?: boolean
+  incognitoForeground?: boolean
   grip?: ReactNode
   titlebarLeading?: ReactNode
   titlebarClassName?: string
@@ -549,7 +551,14 @@ export function ChannelPane({
               </div>
             </ChatColumn>
           </div>
-          {bot && botOwned && <IncognitoSidePanel teamId={teamId} bot={bot} />}
+          {bot && botOwned && (
+            <IncognitoSidePanel
+              teamId={teamId}
+              bot={bot}
+              conversationId={channelId}
+              foreground={visible && incognitoForeground}
+            />
+          )}
           {paneBot && (
             <PanelErrorBoundary
               panel="bot-details"

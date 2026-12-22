@@ -153,8 +153,28 @@ async function type(selector: string, value: string) {
   })
 }
 
+function categoryControl() {
+  const label = [...body.querySelectorAll('label')].find((item) => item.textContent === 'Category')
+
+  return dom.document.getElementById(label?.htmlFor ?? '')
+}
+
+async function chooseCategory(name: string) {
+  const control = categoryControl()
+
+  assert.ok(control)
+  await act(async () => control.click())
+  const option = [...body.querySelectorAll<HTMLElement>('[role="option"]')].find(
+    (item) => item.textContent === name,
+  )
+
+  assert.ok(option)
+  await act(async () => option.click())
+}
+
 test('a new project is created with its name, and the team sees it by default', async () => {
   await render()
+  assert.equal(categoryControl(), null)
   assert.equal(button('Create project').disabled, true)
   await type('input', 'Loja nova')
   await click('Create project')
@@ -172,6 +192,42 @@ test('a new project is created with its name, and the team sees it by default', 
   ])
   assert.equal(left(), true)
   assert.deepEqual(messages, ['Project created'])
+})
+
+test('a new project accepts a custom name, but cannot save one that is blank', async () => {
+  capabilities.projectCategories = 1
+  await render()
+  await type('input', 'Loja nova')
+  await chooseCategory('Custom')
+  assert.equal(button('Create project').disabled, true)
+  await type('input[required]', 'Parcerias')
+  await click('Create project')
+  const operation = sent()[0]
+
+  assert.equal(operation?.kind, 'create')
+  assert.deepEqual(operation.project.category, { name: 'Parcerias' })
+  assert.equal(operation.project.visibility, 'team')
+})
+
+test('General explicitly clears a saved category without changing visibility', async () => {
+  capabilities.projectCategories = 1
+  await render({ ...saved, category: 'development', visibility: 'private' })
+  assert.match(categoryControl()?.textContent ?? '', /Development/)
+  await chooseCategory('General')
+  await click('Save')
+  const operation = sent()[0]
+
+  assert.equal(operation?.kind, 'update')
+  assert.equal(operation.project.category, null)
+  assert.equal(operation.project.visibility, 'private')
+})
+
+test('a read-only project shows the category but does not allow changing it', async () => {
+  capabilities.projectCategories = 1
+  await render({ ...saved, category: 'development', canEdit: false })
+  assert.match(categoryControl()?.textContent ?? '', /Development/)
+  assert.equal(categoryControl()?.hasAttribute('disabled'), true)
+  assert.deepEqual(sent(), [])
 })
 
 test('a branch is changed over the revision it was read at', async () => {

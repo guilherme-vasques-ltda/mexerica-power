@@ -51,13 +51,21 @@ const site = project(2, {
 })
 let listed: ServerProject[] = [loja, site]
 let failing = false
+let categories = false
 const opened: string[] = []
 
 Object.assign(dom, {
   api: {
     mexericaProjects: async (_teamId: string, op: ProjectOperation) => {
       if (op.kind === 'capabilities')
-        return { ok: true, value: { projects: 1, projectManagement: 1 } }
+        return {
+          ok: true,
+          value: {
+            projects: 1,
+            projectManagement: 1,
+            ...(categories ? { projectCategories: 1 } : {}),
+          },
+        }
       if (failing) return { ok: false, status: 500, message: 'down' }
       if (op.kind === 'list') return { ok: true, value: { projects: listed } }
 
@@ -94,6 +102,7 @@ afterEach(async () => {
   queryClient.clear()
   listed = [loja, site]
   failing = false
+  categories = false
   opened.length = 0
 })
 
@@ -189,4 +198,30 @@ test('a project says how many of its repositories are off for Bots', async () =>
   listed = [{ ...loja, repos: [{ fullName: 'acme/loja', branch: 'main', useWithBots: false }] }]
   await render()
   assert.match(rows()[0] ?? '', /1 off for Bots · acme\/loja/)
+})
+
+test('categories default to all and combine with repository search', async () => {
+  categories = true
+  listed = [loja, { ...site, category: { name: 'Parcerias' } }]
+  await render()
+  const label = [...body.querySelectorAll('label')].find((item) => item.textContent === 'Category')
+  const filter = dom.document.getElementById(label?.htmlFor ?? '')
+
+  assert.equal(filter?.getAttribute('role'), 'combobox')
+  assert.match(rows().join('\n'), /General.*acme\/loja/)
+  assert.match(rows().join('\n'), /Parcerias.*acme\/site/)
+  assert.equal(rows().length, 2)
+  await act(async () => filter?.click())
+  const option = [...body.querySelectorAll<HTMLElement>('[role="option"]')].find(
+    (item) => item.textContent === 'Custom',
+  )
+
+  assert.ok(option)
+  await act(async () => option.click())
+  assert.equal(rows().length, 1)
+  await search('loja')
+  assert.equal(rows().length, 0)
+  await search('BLÓG')
+  assert.match(rows()[0] ?? '', /Site Institucional/)
+  await search('')
 })

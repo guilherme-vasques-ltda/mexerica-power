@@ -15,6 +15,7 @@ import {
 } from '../composio-connection-flow'
 import { composioConnections } from '../composio-connections'
 import { eraseGoogleRevocations } from '../google-direct-revocations'
+import { eraseResponseStyle, RESPONSE_STYLE_COLLECTION } from '../response-style/store'
 
 import { ADMIN_DATA } from './admin-data'
 import { APPROVAL_DATA } from './approval-data'
@@ -39,6 +40,7 @@ import { MCP_ICONS_TEAM_DATA } from './mcp-icons-data'
 import { MCP_EXTRAS_DATA } from './mcp-extras-data'
 import { MEMORY_DATA } from './memory-data'
 import { OFFICIAL_MCP_TEAM_DATA } from './official-mcp-data'
+import { PLUGIN_PLATFORM_DATA } from './plugin-platform-data'
 import { OPENAI_ASYNC_TEAM_DATA } from './openai-async-data'
 import { OTTO_TEAM_DATA } from './otto-data'
 import { PERSONAL_WORK_TEAM_DATA } from './personal-work-data'
@@ -83,6 +85,7 @@ export const MEXERICA_TEAM_DATA: TeamDataEntry[] = [
   ...SKYBERGA_TEAM_DATA,
   ...CHAT_RECEIPT_TEAM_DATA,
   ...CODING_PLUGIN_DATA,
+  ...PLUGIN_PLATFORM_DATA,
   ...APPROVAL_DATA,
   ...BOT_DISPATCH_TEAM_DATA,
   ...OFFICIAL_MCP_TEAM_DATA,
@@ -104,6 +107,13 @@ export const MEXERICA_TEAM_DATA: TeamDataEntry[] = [
     exported: false,
     why: 'The compatible team ZIP does not carry this preference; the destination uses its defaults',
     eraseTeam: eraseAutoCompaction,
+  },
+  {
+    collection: RESPONSE_STYLE_COLLECTION,
+    holds: 'The team’s default response style for its agents',
+    exported: false,
+    why: 'The compatible team ZIP does not carry this text; the destination uses the default style',
+    eraseTeam: eraseResponseStyle,
   },
   {
     collection: 'mexerica_ai_fallback_settings',
