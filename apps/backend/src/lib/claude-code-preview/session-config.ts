@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { keepFirstSessionPick } from '@/lib/agent/db/conversations-runtime'
 import { liveAttachment } from '@/lib/agent/db/shared'
 import { sameRuntimeUrl } from '@/lib/agent/devices/local-runtime/address'
@@ -12,6 +13,7 @@ import { runtimeModelCatalog } from './runtime-models'
 import { catalogState, namedModel } from './session-config-catalog'
 import { displayedPick, parseSessionConfigOptions } from './session-config-options'
 import { clearReplacedPick, storeSessionConfig } from './session-config-record'
+import { refusedConfigWrite } from './session-config-refusal'
 import { sessionConfigRestoreContext } from './session-config-restore'
 
 import type { RuntimeDefaults } from './openab-acp-session'
@@ -70,7 +72,7 @@ export async function controlSessionConfig(
             : 'The agent session could not be restored. Refresh and try again.',
         )
     }
-    throw error
+    throw refusedConfigWrite(error, selection)
   }
 }
 

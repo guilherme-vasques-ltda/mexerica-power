@@ -17,6 +17,7 @@ import {
   parseTower,
 } from './contract.ts'
 import { stepLabel, stepReason } from './labels.ts'
+import { parseAttention } from './parse-attention.ts'
 
 import type { BergaOperation } from './contract.ts'
 
@@ -1100,4 +1101,30 @@ test('the unread limits travel only with a value the server accepts', () => {
   })
   assert.throws(() => save({ unreadPauseLimit: 4 }))
   assert.throws(() => save({ unreadPauseDays: 0 }))
+})
+
+test('the monthly question is read whole and answered only with keep or pause', () => {
+  const askedAt = '2026-12-22T12:00:00.000Z'
+  const item = {
+    key: `autopilot-review:${askedAt}`,
+    kind: 'autopilot_review',
+    title: 'Automatic checks',
+    scans: 182,
+    opened: 0,
+    at: askedAt,
+  }
+
+  assert.deepEqual(parseAttention({ items: [item, { ...item, kind: 'later_kind' }] }), [item])
+  assert.deepEqual(bergaRequest(team, { kind: 'autopilotReview', askedAt, decision: 'keep' }), {
+    method: 'POST',
+    path: `/teams/${team}/berga/autopilot/review`,
+    body: { askedAt, decision: 'keep' },
+  })
+  for (const bad of [
+    { askedAt, decision: 'delete' },
+    { askedAt: 'soon', decision: 'keep' },
+  ])
+    assert.throws(() =>
+      bergaRequest(team, { kind: 'autopilotReview', ...bad } as Parameters<typeof bergaRequest>[1]),
+    )
 })

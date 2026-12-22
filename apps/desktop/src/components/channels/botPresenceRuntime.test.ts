@@ -32,6 +32,14 @@ test("a Bot's own chat names why its last reply failed, never in the provider's 
       'The model isn’t available',
     ],
     ['spawn /usr/local/bin/claude ENOENT', 'The AI couldn’t start'],
+    [
+      '**Agent Output**\nError: Standalone server exited before reporting readiness\n    at <anonymous> (B:/~BUN/root/chunk-6ba1690c.js:2:1020)',
+      'The AI couldn’t start',
+    ],
+    [
+      'OpenCode could not start. Send your message again. If it keeps failing, update OpenCode on the computer or choose another AI for the Bot.',
+      'The AI couldn’t start',
+    ],
     ["Internal error: You've hit your 5-hour limit · resets 3pm", 'Usage limit reached'],
     ['Insufficient Balance', 'Usage limit reached'],
     [
@@ -64,6 +72,15 @@ test("a Bot's own chat names why its last reply failed, never in the provider's 
       'The provider rejected the access key or the sign-in',
     ],
     ['Authentication required', 'The provider rejected the access key or the sign-in'],
+    [
+      '**Internal Error** (code: -32603)\nInternal error: This model is not available in your country\n> {"errorName":"APIError","service":"session"}',
+      'The model isn’t available',
+    ],
+    // Claude Code signed in with a Claude subscription it can no longer use.
+    [
+      '**Internal Error** (code: -32603)\nInternal error: Claude Code can\'t use your Claude subscription, usually because your plan has ended or a payment is past due · Pay or renew at https://claude.ai/settings/billing (if you just paid, try again shortly)\n> {"errorKind":"oauth_org_not_allowed"}',
+      'The provider rejected the access key or the sign-in',
+    ],
     // Anything else is not guessed at, and its text stays out of the chat.
     ['upstream request req_123 failed at https://proxy.internal', 'Something went wrong'],
     ['model gpt-x: tool use not supported', 'Something went wrong'],

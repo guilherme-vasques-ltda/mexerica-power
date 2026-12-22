@@ -22,6 +22,7 @@ import {
 import type { SignerDeps } from './runtime-login-signer'
 import type { RuntimeLoginFrame } from './runtime-login-step'
 import type { RuntimeLoginDoc, RuntimeLoginStatus } from './runtime-login-store'
+import type { UpdateFilter } from 'mongodb'
 
 const running = new Map<string, AbortController>()
 
@@ -145,7 +146,7 @@ export async function performRuntimeLogin<Target>(
           throw new AppError(422, 'runtime_login_failed', frame.message)
         else {
           // Each step replaces the one before it and takes a fresh answer.
-          const update =
+          const update: UpdateFilter<RuntimeLoginDoc> =
             frame.type === 'installing'
               ? { $set: { installing: true as const } }
               : frame.type === 'step'
@@ -160,6 +161,9 @@ export async function performRuntimeLogin<Target>(
                         ? { authorizationUrl: frame.url }
                         : { verificationUri: frame.verificationUri, userCode: frame.userCode }),
                     },
+                    // A page after a question (Antigravity asks how to sign in first) replaces it
+                    // and takes a fresh answer, so the question's answer no longer counts as sent.
+                    $unset: { step: '' as const, codeSubmitted: '' as const },
                   }
 
           updates = updates

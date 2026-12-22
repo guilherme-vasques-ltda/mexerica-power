@@ -15,6 +15,7 @@ import { dismissAutopilot, listAutopilotHistory, sendAutopilotReply } from './au
 import { MAX_REPLY_CHARS } from './autopilot-deliver-safety'
 import { checkNow, showNotices } from './autopilot-guards'
 import { listScheduleEvents } from './autopilot-schedule-events'
+import { answerAutopilotReview, autopilotReviewAnswer } from './autopilot-review'
 import { answerAutopilotRule, listAutopilotRules, suggestAutopilotRules } from './autopilot-rules'
 import {
   normalizeAutopilotScope,
@@ -108,6 +109,7 @@ export function createBergaRoutes(options?: {
 }) {
   registerBerga()
   const app = new Hono<Env>()
+
   const canPause = options?.requestPause === true
   const canResume = canPause || options?.requestPause === 'resume-only'
   const pauseCapability = canResume ? { requestPause: 1 } : {}
@@ -250,6 +252,9 @@ export function createBergaRoutes(options?: {
         c.req.valid('json'),
       ),
     ),
+  )
+  app.post('/autopilot/review', zv('json', autopilotReviewAnswer), async (c) =>
+    c.json(await answerAutopilotReview(scope(c), c.req.valid('json'))),
   )
   app.get('/autopilot/rules', async (c) =>
     c.json(await listAutopilotRules(scope(c), options?.autopilotRules)),

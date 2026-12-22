@@ -5,7 +5,7 @@ import { removeTrashed } from './quota'
 import { storageFiles, storageSpaces } from './store'
 
 import type { BotStorageContext } from './files'
-import type { StorageFile } from './types'
+import type { RemovedHook, StorageFile } from './types'
 
 /** A file on a computer it may not be reached on is neither trashed nor deleted: it stays as is. */
 async function reachable(ctx: BotStorageContext, file: StorageFile) {
@@ -66,7 +66,12 @@ const PURGE_RETRY_MS = 10 * 60_000
  * Deletes a file in the trash for good. The record is claimed first, so a restore that races it
  * either wins (and nothing is deleted) or is refused; then the bytes go, then the record.
  */
-export async function deleteForever(ctx: BotStorageContext, file: StorageFile) {
+export async function deleteForever(
+  ctx: BotStorageContext,
+  file: StorageFile,
+  /** Runs in the transaction that removes the record, so it happens once per file or not at all. */
+  onRemoved?: RemovedHook,
+) {
   if (!file.trashedAt)
     throw new BotStorageError(409, 'storage_not_in_trash', 'Move the file to the trash first')
   await reachable(ctx, file)
@@ -98,7 +103,7 @@ export async function deleteForever(ctx: BotStorageContext, file: StorageFile) {
     await storageFiles().updateOne({ _id: file._id, purgingAt: at }, { $unset: { purgingAt: '' } })
     throw error
   }
-  await removeTrashed(file._id, now(ctx))
+  await removeTrashed(file._id, now(ctx), onRemoved)
 }
 
 /**

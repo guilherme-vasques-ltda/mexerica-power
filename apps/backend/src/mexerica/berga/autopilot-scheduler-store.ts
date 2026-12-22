@@ -4,6 +4,7 @@ import { randomUUID } from 'node:crypto'
 import { db } from '@/lib/db'
 
 import { PAUSE_REASON_UNSET } from './autopilot-guards-policy'
+import { countedScan, REVIEW_CLOSED, reviewClaimStage } from './autopilot-review-policy'
 import { recordScheduleEvent } from './autopilot-schedule-events'
 import { DEFAULT_DAILY_AUTO_SEND_LIMIT, normalizeAutopilotScope } from './autopilot-settings-policy'
 import { MINUTE } from './brief-policy'
@@ -56,12 +57,15 @@ export async function applyAutopilotKillSwitch(
         ...(patch.locale ? { locale: patch.locale } : {}),
       },
       $unset: {
-        ...(disable || pause ? { nextScanAt: '', scanLeaseId: '', scanDueAt: '' } : {}),
+        ...(disable || pause
+          ? { nextScanAt: '', scanLeaseId: '', scanDueAt: '', ...REVIEW_CLOSED }
+          : {}),
         ...(pause ? PAUSE_REASON_UNSET : {}),
         ...(revoke ? { autonomousEnabledAt: '' } : {}),
       },
       $inc: { revision: 1 },
       $max: { updatedAt: now },
+      ...(disable || pause ? { $min: { reviewHeldAt: now } } : {}),
     },
     { returnDocument: 'after' },
   )
@@ -75,6 +79,7 @@ export async function claimDueAutopilotSchedule(now = new Date()): Promise<Claim
     [
       // A round that never ran, for a crash or an offline computer, keeps its first due time.
       { $set: { scanDueAt: { $ifNull: ['$scanDueAt', '$nextScanAt'] } } },
+      reviewClaimStage(now),
       { $set: { nextScanAt: leaseUntil, scanLeaseId, updatedAt: now } },
     ],
     { sort: { nextScanAt: 1 }, returnDocument: 'after' },
@@ -93,8 +98,19 @@ export async function disableDepartedAccount(
   await autopilotSettings().updateOne(
     { teamId, userId, scanLeaseId },
     {
-      $set: { scheduleEnabled: false, autonomousEnabled: false, updatedAt: now },
-      $unset: { nextScanAt: '', scanLeaseId: '', scanDueAt: '', autonomousEnabledAt: '' },
+      $set: {
+        scheduleEnabled: false,
+        autonomousEnabled: false,
+        reviewHeldAt: now,
+        updatedAt: now,
+      },
+      $unset: {
+        nextScanAt: '',
+        scanLeaseId: '',
+        scanDueAt: '',
+        autonomousEnabledAt: '',
+        ...REVIEW_CLOSED,
+      },
     },
   )
 }
@@ -112,7 +128,12 @@ const atomicScansTodayExpr = (scansDay: string, increment: boolean) =>
         $cond: [{ $eq: ['$scansDay', scansDay] }, { $ifNull: ['$scansToday', 0] }, 0],
       }
 
-async function recordFallbackBudget(scope: Scope, scansDay: string, now: Date): Promise<void> {
+async function recordFallbackBudget(
+  scope: Scope,
+  scansDay: string,
+  now: Date,
+  scanned: boolean,
+): Promise<void> {
   const { teamId, userId } = normalizeAutopilotScope(scope)
 
   // A stale lease must never roll a newer local day's budget back to yesterday.
@@ -123,6 +144,7 @@ async function recordFallbackBudget(scope: Scope, scansDay: string, now: Date): 
         scansDay,
         lastScanAt: { $max: ['$lastScanAt', now] },
         updatedAt: { $max: ['$updatedAt', now] },
+        ...(scanned ? countedScan : {}),
       },
     },
   ])
@@ -150,7 +172,12 @@ export async function finishScheduledClaim(input: FinishClaimInput): Promise<voi
   const updated = await autopilotSettings().updateOne(
     { teamId, userId, scheduleEnabled: true, paused: false, scanLeaseId },
     [
-      { $set: { scansToday: atomicScansTodayExpr(scansDay, consumedBudget) } },
+      {
+        $set: {
+          scansToday: atomicScansTodayExpr(scansDay, consumedBudget),
+          ...(scanned ? countedScan : {}),
+        },
+      },
       { $set: set },
       { $unset: unsetFields },
     ],
@@ -162,7 +189,7 @@ export async function finishScheduledClaim(input: FinishClaimInput): Promise<voi
 
   // If the user changed settings mid-scan, keep their schedule intact while still counting spend.
   if (updated.modifiedCount === 0 && consumedBudget) {
-    await recordFallbackBudget(input.scope, scansDay, now)
+    await recordFallbackBudget(input.scope, scansDay, now, scanned)
   }
 }
 
