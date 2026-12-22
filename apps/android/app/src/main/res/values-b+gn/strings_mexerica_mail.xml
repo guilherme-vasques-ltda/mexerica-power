@@ -26,7 +26,7 @@
     <string name="mexerica_mail_connect_failed">Ndaikatúi oñembojoaju cuenta</string>
     <string name="mexerica_mail_connect_intro">Embojoaju peteĩ cuenta emoñe’ẽ ha emondo hag̃ua correo Mexerica guive.</string>
     <string name="mexerica_mail_connect_title">Embojoaju nde correo</string>
-    <string name="mexerica_mail_connecting">Ombojoajúvo...</string>
+    <string name="mexerica_mail_connecting">Ombojoajúvo…</string>
     <string name="mexerica_mail_copy_files_failed">Ndaikatúi oñekopia umi archivo</string>
     <string name="mexerica_mail_date_line">Ára: %1$s</string>
     <string name="mexerica_mail_discard">Omboyke borrador</string>
@@ -36,7 +36,7 @@
     <string name="mexerica_mail_display_name">Nde réra, ohecháva’erãicha ohupytýva</string>
     <string name="mexerica_mail_download_failed">Ndaikatúi oñemboguejy archivo</string>
     <string name="mexerica_mail_download_name">Ojegueru %1$s.</string>
-    <string name="mexerica_mail_downloading">Ojegueru jave...</string>
+    <string name="mexerica_mail_downloading">Ojegueru jave…</string>
     <string name="mexerica_mail_draft_saved">Borrador oñeñongatu</string>
     <string name="mexerica_mail_drafts">Borrador-kuéra</string>
     <string name="mexerica_mail_drafts_failed">Borrador-kuéra ndojekargái.</string>
@@ -93,7 +93,7 @@
     <string name="mexerica_mail_invalid_address">Peteĩ umi kundaharape ndoikói.</string>
     <string name="mexerica_mail_left_out">Ko’ã archivo ndoikéi ha opyta okápe: %1$s</string>
     <string name="mexerica_mail_load_older">Ekarga marandu itujavéva</string>
-    <string name="mexerica_mail_loading">Ojekarga hína...</string>
+    <string name="mexerica_mail_loading">Ojekarga hína…</string>
     <string name="mexerica_mail_mark_read">Emboheko moñe’ẽmbyre ramo</string>
     <string name="mexerica_mail_mark_unread">Emboheko noñemoñe’ẽiva ramo</string>
     <string name="mexerica_mail_may_have_sent">Ikatu oñemondóma. Ehecha marandu mondopyre ryru.</string>
@@ -131,14 +131,14 @@
     <string name="mexerica_mail_reply_all">Embohovái opavavépe</string>
     <string name="mexerica_mail_save_draft_failed">Ndaikatúi oñeñongatu borrador</string>
     <string name="mexerica_mail_save_password">Eñongatu ñe’ẽñemi</string>
-    <string name="mexerica_mail_saving">Oñongatúvo...</string>
+    <string name="mexerica_mail_saving">Oñongatúvo…</string>
     <string name="mexerica_mail_search">Eheka correo-pe</string>
     <string name="mexerica_mail_search_unsupported">Ko jeheka nomba’apói ko’ápe: %1$s</string>
     <string name="mexerica_mail_select_all">Eiporavo opaite</string>
     <string name="mexerica_mail_selected">%1$s ojeporavóva</string>
     <string name="mexerica_mail_send">Omondo</string>
     <string name="mexerica_mail_send_failed">Ndaikatúi oñemondo correo</string>
-    <string name="mexerica_mail_sending">Omondovo...</string>
+    <string name="mexerica_mail_sending">Omondovo…</string>
     <string name="mexerica_mail_sent">Correo oñemondóma</string>
     <string name="mexerica_mail_show_images">Ehechauka ta’ãnga</string>
     <string name="mexerica_mail_some_refused">Oĩ ohupytýva oñemboykéva</string>
@@ -167,7 +167,7 @@
     <string name="mexerica_mail_unread">Noñemoñe’ẽi</string>
     <string name="mexerica_mail_update_account_failed">Ndaikatúi oñembopyahu cuenta</string>
     <string name="mexerica_mail_update_failed">Ndaikatúi oñemoambue marandu-kuéra</string>
-    <string name="mexerica_mail_uploading">Ojeguerahaukávo...</string>
+    <string name="mexerica_mail_uploading">Ojeguerahaukávo…</string>
     <string name="mexerica_mail_use_up_to">Eiporu %1$s kundaharape peve.</string>
     <string name="mexerica_mail_username">Puruhára réra, ndaha’éiramo pe kundaharape</string>
     <string name="mexerica_mail_wrote">%1$s-pe %2$s ohai:</string>

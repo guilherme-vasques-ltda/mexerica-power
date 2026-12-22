@@ -83,7 +83,7 @@ internal fun mailShortDate(value: String, now: Instant = Instant.now()): String 
     val at = runCatching { Instant.parse(value) }.getOrNull() ?: return ""
     val zone = ClockPreference.zone()
     val day = at.atZone(zone).toLocalDate()
-    val today = LocalDate.ofInstant(now, zone)
+    val today = now.atZone(zone).toLocalDate()
     if (day == today) return ClockPreference.label(at)
     val locale = Locale.getDefault()
     if (day.year != today.year) return DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(locale).format(day)

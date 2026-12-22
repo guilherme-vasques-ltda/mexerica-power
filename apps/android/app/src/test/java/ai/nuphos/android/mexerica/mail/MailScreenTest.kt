@@ -171,6 +171,7 @@ class MailScreenTest {
         waitFor("mail-answer-Forward")
         compose.onNodeWithTag("mail-answer-Forward").performClick()
         waitForText("video.mp4")
+        save("encaminhar-claro")
         val created = JsonValue.parse(server.sent("POST", "/drafts").single().body)!!
         assertEquals("m1", created["forward"]?.stringValue)
         assertNull(created["replyTo"])

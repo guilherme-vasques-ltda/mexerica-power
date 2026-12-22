@@ -26,7 +26,7 @@
     <string name="mexerica_mail_connect_failed">অ্যাকাউন্ট যুক্ত করা যায়নি</string>
     <string name="mexerica_mail_connect_intro">Mexerica থেকে ইমেল পড়তে ও পাঠাতে একটি অ্যাকাউন্ট যুক্ত করুন।</string>
     <string name="mexerica_mail_connect_title">আপনার ইমেল যুক্ত করুন</string>
-    <string name="mexerica_mail_connecting">সংযোগ করা হচ্ছে...</string>
+    <string name="mexerica_mail_connecting">সংযোগ করা হচ্ছে…</string>
     <string name="mexerica_mail_copy_files_failed">ফাইলগুলো কপি করা যায়নি</string>
     <string name="mexerica_mail_date_line">তারিখ: %1$s</string>
     <string name="mexerica_mail_discard">খসড়া বাতিল করুন</string>
@@ -36,7 +36,7 @@
     <string name="mexerica_mail_display_name">আপনার নাম, প্রাপকেরা যেভাবে দেখবেন</string>
     <string name="mexerica_mail_download_failed">ফাইল ডাউনলোড করা যায়নি</string>
     <string name="mexerica_mail_download_name">%1$s ডাউনলোড করুন</string>
-    <string name="mexerica_mail_downloading">ডাউনলোড হচ্ছে...</string>
+    <string name="mexerica_mail_downloading">ডাউনলোড হচ্ছে…</string>
     <string name="mexerica_mail_draft_saved">খসড়া সংরক্ষিত</string>
     <string name="mexerica_mail_drafts">খসড়া</string>
     <string name="mexerica_mail_drafts_failed">খসড়া লোড হয়নি।</string>
@@ -93,7 +93,7 @@
     <string name="mexerica_mail_invalid_address">একটি ঠিকানা বৈধ নয়।</string>
     <string name="mexerica_mail_left_out">এই ফাইলগুলো সীমার বেশি হওয়ায় বাদ পড়েছে: %1$s</string>
     <string name="mexerica_mail_load_older">পুরোনো বার্তা লোড করুন</string>
-    <string name="mexerica_mail_loading">লোড হচ্ছে...</string>
+    <string name="mexerica_mail_loading">লোড হচ্ছে…</string>
     <string name="mexerica_mail_mark_read">পঠিত হিসেবে চিহ্নিত করুন</string>
     <string name="mexerica_mail_mark_unread">অপঠিত হিসেবে চিহ্নিত করুন</string>
     <string name="mexerica_mail_may_have_sent">এটি হয়তো পাঠানো হয়ে গেছে। আপনার প্রেরিত ফোল্ডার দেখুন।</string>
@@ -131,14 +131,14 @@
     <string name="mexerica_mail_reply_all">সবাইকে উত্তর দিন</string>
     <string name="mexerica_mail_save_draft_failed">খসড়া সংরক্ষণ করা যায়নি</string>
     <string name="mexerica_mail_save_password">পাসওয়ার্ড সংরক্ষণ করুন</string>
-    <string name="mexerica_mail_saving">সংরক্ষণ করা হচ্ছে...</string>
+    <string name="mexerica_mail_saving">সংরক্ষণ করা হচ্ছে…</string>
     <string name="mexerica_mail_search">ইমেল খুঁজুন</string>
     <string name="mexerica_mail_search_unsupported">এই অনুসন্ধান এখানে কাজ করে না: %1$s</string>
     <string name="mexerica_mail_select_all">সব নির্বাচন করুন</string>
     <string name="mexerica_mail_selected">%1$s নির্বাচিত</string>
     <string name="mexerica_mail_send">পাঠান</string>
     <string name="mexerica_mail_send_failed">ইমেল পাঠানো যায়নি</string>
-    <string name="mexerica_mail_sending">পাঠানো হচ্ছে...</string>
+    <string name="mexerica_mail_sending">পাঠানো হচ্ছে…</string>
     <string name="mexerica_mail_sent">ইমেল পাঠানো হয়েছে</string>
     <string name="mexerica_mail_show_images">ছবি দেখান</string>
     <string name="mexerica_mail_some_refused">কিছু প্রাপক প্রত্যাখ্যাত হয়েছে</string>
@@ -167,7 +167,7 @@
     <string name="mexerica_mail_unread">অপঠিত</string>
     <string name="mexerica_mail_update_account_failed">অ্যাকাউন্ট আপডেট করা যায়নি</string>
     <string name="mexerica_mail_update_failed">বার্তা পরিবর্তন করা যায়নি</string>
-    <string name="mexerica_mail_uploading">আপলোড হচ্ছে...</string>
+    <string name="mexerica_mail_uploading">আপলোড হচ্ছে…</string>
     <string name="mexerica_mail_use_up_to">সর্বোচ্চ %1$sটি ঠিকানা ব্যবহার করুন।</string>
     <string name="mexerica_mail_username">ব্যবহারকারীর নাম, যদি ঠিকানা থেকে আলাদা হয়</string>
     <string name="mexerica_mail_wrote">%1$s-এ %2$s লিখেছেন:</string>

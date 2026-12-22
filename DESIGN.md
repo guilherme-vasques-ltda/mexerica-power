@@ -711,6 +711,8 @@ Uma tela por vez: lista, mensagem, escrever, contas. No topo da lista, o nome do
 
 A mensagem mostra sempre o endereço do remetente, não só o nome. O HTML fica numa WebView sem script, sem cache e sem rede, em fundo branco nos dois temas; a faixa das imagens externas e **Mostrar imagens** seguem o Desktop. Um anexo só é gravado no lugar que a pessoa escolher.
 
+**Responder** abre um menu com **Responder a todos**, quando há mais de um destinatário, e **Encaminhar**, quando o servidor oferece; só com uma opção, responde direto. Encaminhar traz os arquivos ao abrir: até lá **Enviar** fica desligado, e um aviso diz quais não couberam. Os filtros da busca ficam num botão dentro do campo, também só quando o servidor oferece.
+
 **Enviar** abre uma confirmação com De, Para, Cc, Cco, assunto e anexos da versão salva; qualquer mudança depois dela impede o envio. A senha de app fica só no campo e some assim que o pedido volta. Nome mostrado e cor da conta se mudam no Desktop.
 
 ### Biblioteca privada do Titanos

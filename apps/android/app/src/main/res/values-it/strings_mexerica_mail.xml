@@ -36,7 +36,7 @@
     <string name="mexerica_mail_display_name">Il tuo nome, come lo vedono i destinatari</string>
     <string name="mexerica_mail_download_failed">Impossibile scaricare il file</string>
     <string name="mexerica_mail_download_name">Scarica %1$s</string>
-    <string name="mexerica_mail_downloading">Download in corso...</string>
+    <string name="mexerica_mail_downloading">Download in corso…</string>
     <string name="mexerica_mail_draft_saved">Bozza salvata</string>
     <string name="mexerica_mail_drafts">Bozze</string>
     <string name="mexerica_mail_drafts_failed">Le bozze non si sono caricate.</string>
