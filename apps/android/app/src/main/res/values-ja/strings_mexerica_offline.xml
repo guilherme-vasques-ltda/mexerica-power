@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_offline_queued">この端末の送信待ち</string>
+    <string name="mexerica_offline_waiting">接続待ち</string>
+    <string name="mexerica_offline_unconfirmed">送信を確認できません</string>
+    <string name="mexerica_offline_not_sent">メッセージを送信できませんでした</string>
+    <string name="mexerica_offline_try_now">今すぐ試す</string>
+</resources>

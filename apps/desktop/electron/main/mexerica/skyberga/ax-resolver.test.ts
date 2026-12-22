@@ -270,6 +270,12 @@ test('a part of a name finds the button, except where a wrong click costs', asyn
     ['Arquivo', 'Enviar arquivo', 'Cancelar'],
     ['Assinatura', 'Cancelar assinatura', 'Voltar'],
     ['Excl', 'Excluir', 'Cancelar'],
+    ['Papierkorb', 'Papierkorb leeren', 'Abbrechen'],
+    ['Foto', 'Foto löschen', 'Abbrechen'],
+    ['ゴミ箱', 'ゴミ箱を空にする', 'キャンセル'],
+    ['ट्रैश', 'ट्रैश खाली करें', 'वापस'],
+    ['Reencaminhar para Ana', 'Reencaminhar para Anabela', 'Cancelar'],
+    ['Conta', 'Encerrar conta', 'Voltar'],
     ['Ativar', 'Desativar', 'Cancelar'],
   ] as const)
     assert.deepEqual(await pick(label, ...labels), { error: 'target_not_found' }, label)
@@ -286,6 +292,8 @@ test('a part of a name finds the button, except where a wrong click costs', asyn
     ['Options', 'Plus d’options', 'Annuler'],
     ['Instaluj', 'Zainstaluj', 'Anuluj'],
     ['Excluir', 'Excluir conversa', 'Cancelar'],
+    ['Canc', 'Cancelar', 'Voltar'],
+    ['Ana', 'Ana, vou excluir o arquivo', 'Bruno'],
     ['Não salvar', 'Não salvar alterações', 'Cancelar'],
     ['Download', '↓ Download…', 'Cancelar'],
     ['Ana', 'Anaさんに送信', 'キャンセル'],

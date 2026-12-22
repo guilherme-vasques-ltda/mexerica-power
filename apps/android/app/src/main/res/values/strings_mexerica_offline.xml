@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_offline_queued">Queued on this device</string>
+    <string name="mexerica_offline_waiting">Waiting for connection</string>
+    <string name="mexerica_offline_unconfirmed">Delivery unconfirmed</string>
+    <string name="mexerica_offline_not_sent">Message not sent</string>
+    <string name="mexerica_offline_try_now">Try now</string>
+</resources>

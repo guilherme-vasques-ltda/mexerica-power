@@ -1,6 +1,9 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 package ai.nuphos.android.data
 
 import ai.nuphos.android.R
+import ai.nuphos.android.mexerica.offline.OfflineSends
+import ai.nuphos.android.mexerica.offline.resumeUpload
 import ai.nuphos.android.model.ComposerAttachment
 import ai.nuphos.android.model.Words
 import kotlinx.coroutines.CancellationException
@@ -31,8 +34,9 @@ import java.util.concurrent.atomic.AtomicBoolean
 
 /** Retains a single upload batch. The session owns chat dispatch and explicit retry. */
 class AttachmentTransfers(
-    private val transport: Transport = NetworkTransport,
-    private val now: () -> Long = System::currentTimeMillis,
+    internal val transport: Transport = NetworkTransport,
+    private val resumes: (String) -> Boolean = OfflineSends::resumes,
+    internal val now: () -> Long = System::currentTimeMillis,
 ) {
     companion object {
         const val MAX_FILES = 20
@@ -95,7 +99,9 @@ class AttachmentTransfers(
         val size: Long get() = source?.size ?: requireNotNull(bytes).size.toLong()
     }
     class Pending internal constructor(internal val payloads: List<Payload>) {
+        internal var opened: (Intent?) -> Unit = {}
         internal var intent: Intent? = null
+            set(value) { field = value; opened(value) }
         internal val active = AtomicBoolean(false)
         internal val cancelled = AtomicBoolean(false)
         @Volatile internal var call: Call? = null
@@ -111,6 +117,8 @@ class AttachmentTransfers(
         suspend fun put(url: String, mime: String, source: OwnedAttachmentFile, pending: Pending, progress: (Long) -> Unit) {
             throw Failure("This transport does not support retained files.")
         }
+        /** Sends one part of a file, once. */
+        suspend fun put(request: Request, pending: Pending) { throw Failure("This transport does not support parts.") }
     }
 
     fun retain(attachments: List<ComposerAttachment>): Pending {
@@ -155,6 +163,7 @@ class AttachmentTransfers(
             pending.check()
             currentCoroutineContext().ensureActive()
             val base = "teams/$teamId/file-transfers"
+            if (resumes(token)) return resumeUpload(base, token, pending, onProgress)
             var intent = pending.intent
             var readyIds = emptySet<String>()
             if (intent != null) {
@@ -178,17 +187,7 @@ class AttachmentTransfers(
                     readyIds = emptySet()
                 }
             }
-            if (intent == null) {
-                onProgress(Progress(Stage.Intent))
-                val body = JsonValue.obj("direction" to JsonValue.Str("upload"), "files" to JsonValue.Arr(pending.payloads.map {
-                    JsonValue.obj("fileName" to JsonValue.Str(it.name), "relPath" to JsonValue.Str(it.path), "size" to JsonValue.Number(it.size.toDouble()), "contentType" to JsonValue.Str(it.mime))
-                }))
-                pending.check()
-                intent = Http.json.decodeFromString<Intent>(transport.api("POST", base, token, body))
-                pending.check()
-                validateIntent(intent, pending)
-                pending.intent = intent
-            }
+            if (intent == null) intent = open(base, token, pending, onProgress)
             pending.check()
             intent.files.forEach { file ->
                 if (file.id !in readyIds) {
@@ -216,7 +215,20 @@ class AttachmentTransfers(
         }
     }
 
-    private fun ready(intent: Intent, pending: Pending, progress: (Progress) -> Unit): Ready {
+    internal suspend fun open(base: String, token: String, pending: Pending, onProgress: (Progress) -> Unit): Intent {
+        onProgress(Progress(Stage.Intent))
+        val body = JsonValue.obj("direction" to JsonValue.Str("upload"), "files" to JsonValue.Arr(pending.payloads.map {
+            JsonValue.obj("fileName" to JsonValue.Str(it.name), "relPath" to JsonValue.Str(it.path), "size" to JsonValue.Number(it.size.toDouble()), "contentType" to JsonValue.Str(it.mime))
+        }))
+        pending.check()
+        val intent = Http.json.decodeFromString<Intent>(transport.api("POST", base, token, body))
+        pending.check()
+        validateIntent(intent, pending)
+        pending.intent = intent
+        return intent
+    }
+
+    internal fun ready(intent: Intent, pending: Pending, progress: (Progress) -> Unit): Ready {
         pending.check()
         if (expiry(intent.expiresAt) <= now()) throw Failure(Words(R.string.convtext_transfer_expired))
         progress(Progress(Stage.Ready, filesSent = true))
@@ -247,7 +259,7 @@ class AttachmentTransfers(
         }
     }
 
-    private fun validateView(view: View, intent: Intent, pending: Pending): Set<String> {
+    internal fun validateView(view: View, intent: Intent, pending: Pending): Set<String> {
         if (view.groupId != intent.groupId || view.direction != "upload" || view.status !in setOf("pending", "ready", "partial", "failed") || expiry(view.expiresAt) <= now() || view.files.size != intent.files.size || view.files.map { it.id }.toSet() != intent.files.map { it.id }.toSet() || view.files.map { it.id }.distinct().size != view.files.size) throw Failure(Words(R.string.convtext_transfer_readback_mismatch))
         return view.files.mapNotNull { file ->
             val expected = intent.files.single { it.id == file.id }
@@ -260,13 +272,13 @@ class AttachmentTransfers(
         }.toSet()
     }
 
-    private fun view(text: String) = Http.json.decodeFromString<View>(text)
-    private fun expiry(value: String): Long = try { Instant.parse(value).toEpochMilli() } catch (_: Exception) { throw Failure(Words(R.string.convtext_transfer_expiry_invalid)) }
+    internal fun view(text: String) = Http.json.decodeFromString<View>(text)
+    internal fun expiry(value: String): Long = try { Instant.parse(value).toEpochMilli() } catch (_: Exception) { throw Failure(Words(R.string.convtext_transfer_expiry_invalid)) }
 
     @Serializable internal data class Intent(val groupId: String, val direction: String, val status: String, val expiresAt: String, val files: List<IntentFile>)
     @Serializable internal data class IntentFile(val id: String, val fileName: String, val relPath: String, val uploadUrl: String, val expiresAt: String)
-    @Serializable private data class View(val groupId: String, val direction: String, val status: String, val expiresAt: String, val files: List<ViewFile>)
-    @Serializable private data class ViewFile(val id: String, val fileName: String, val relPath: String, val status: String, val size: Long? = null)
+    @Serializable internal data class View(val groupId: String, val direction: String, val status: String, val expiresAt: String, val files: List<ViewFile>)
+    @Serializable internal data class ViewFile(val id: String, val fileName: String, val relPath: String, val status: String, val size: Long? = null)
 
 
     internal object NetworkTransport : Transport {
@@ -286,6 +298,7 @@ class AttachmentTransfers(
             val context = currentCoroutineContext()
             send(storage, storageRequest(url, mime, source, { pending.check(); context.ensureActive() }, progress), pending, progress)
         }
+        override suspend fun put(request: Request, pending: Pending) = withContext(Dispatchers.IO) { upload(storage.newCall(request), pending) }
         /**
          * Sends one file to the store. A stall on the client's idle timeouts, or a dropped network, sends the
          * same file again after [pause] ms, up to three tries in all, before the message fails. HTTP errors from

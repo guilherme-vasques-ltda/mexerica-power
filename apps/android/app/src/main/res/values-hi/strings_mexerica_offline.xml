@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_offline_queued">इस डिवाइस पर कतारबद्ध</string>
+    <string name="mexerica_offline_waiting">कनेक्शन की प्रतीक्षा की जा रही है</string>
+    <string name="mexerica_offline_unconfirmed">डिलीवरी अपुष्ट</string>
+    <string name="mexerica_offline_not_sent">संदेश नहीं भेजा गया</string>
+    <string name="mexerica_offline_try_now">अभी प्रयास करें</string>
+</resources>

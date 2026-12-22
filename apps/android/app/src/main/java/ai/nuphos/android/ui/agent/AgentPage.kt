@@ -975,6 +975,7 @@ fun NewTaskComposer(
     }
     val modelSettings = remember(store, selection, selection?.selected, store.workspaceRevision) { store.bindNewModelSettings(selection) }
     LaunchedEffect(modelSettings) { modelSettings?.refresh() }
+    ai.nuphos.android.mexerica.offline.OfflineNewChats(auth.token, team?.id)
     ChatComposer(
         autoFocus = true,
         bottomPadding = bottomPadding,

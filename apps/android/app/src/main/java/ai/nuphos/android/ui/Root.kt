@@ -106,6 +106,7 @@ internal fun SignedInHost(
 ) {
     val context = LocalContext.current.applicationContext
     val agent = remember(token, AiAccess.revision) { agentFactory(token, context) }
+    LaunchedEffect(agent, agent.selectedTeam?.id) { ai.nuphos.android.mexerica.offline.OfflineSends.inUse(token, agent.selectedTeam?.id) }
     LaunchedEffect(agent.teamsPhase, agent.teams) {
         if (agent.teamsPhase == AgentStore.Phase.Loaded && AiAccess.bind(token)()) kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main.immediate) {
             (context as ai.nuphos.android.NuphosApplication).incomingShares.pruneTeams(user.id, agent.teams.map { it.id }.toSet())

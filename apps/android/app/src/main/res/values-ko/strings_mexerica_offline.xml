@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_offline_queued">이 기기의 전송 대기열</string>
+    <string name="mexerica_offline_waiting">연결 대기 중</string>
+    <string name="mexerica_offline_unconfirmed">전송 확인 안 됨</string>
+    <string name="mexerica_offline_not_sent">메시지를 보내지 못했습니다</string>
+    <string name="mexerica_offline_try_now">지금 시도</string>
+</resources>
