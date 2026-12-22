@@ -261,7 +261,9 @@ export const toolInstructions =
   'This part is yours." in the language the user speaks. ' +
   'unconfirmed means the action was sent but nothing on the screen showed that it worked: look at ' +
   'the screen, and only say it is done when you can see it. ' +
-  'After a failure, look at the screen again and try a different way before giving up. ' +
+  'failed means the action may have happened anyway: look at the screen, and never send it again ' +
+  'unless you can see that it did not work. ' +
+  'After any other failure, look at the screen again and try a different way before giving up. ' +
   'Never repeat an action that may already have worked.'
 
 export function toolCall(id: unknown, tool: unknown, input: unknown) {

@@ -23,6 +23,7 @@ import type {
   MessageSearchParams,
 } from '../../shared/mexerica/message-search'
 import type { MetaPdfWindowApi } from '../../shared/mexerica/meta-pdf'
+import type { NoticeSilenceWindowApi } from '../../shared/mexerica/notice-silence'
 import type { PluginComponentsWindowApi } from '../../shared/mexerica/plugin-components'
 import type { AnyProjectOperation } from '../../shared/mexerica/project-folders'
 import type { PublicSearchWindowApi } from '../../shared/mexerica/public-search'
@@ -166,6 +167,7 @@ export type MexericaWindowApi = SealedWindowApi &
   ShowOnScreenWindowApi &
   ResourceMonitorApi &
   PersonalAreasWindowApi &
+  NoticeSilenceWindowApi &
   CheckpointsWindowApi &
   SkillLinksWindowApi &
   SkillsDiscoverWindowApi &
