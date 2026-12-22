@@ -1,4 +1,4 @@
-import { describe, expect, jest, test } from 'bun:test'
+import { describe, expect, setSystemTime, spyOn, test } from 'bun:test'
 import { Hono } from 'hono'
 
 import { parseGithubSource } from '@/lib/agent/skill-store/github/source'
@@ -1190,10 +1190,11 @@ describe('skill packs', () => {
     const reviewId = await reviewed(d)
     const { leaseMs, renewMs } = LOCK_TIMING
 
-    // The clock only moves when told to, so a slow machine changes nothing.
-    jest.useFakeTimers()
+    // The test moves the clock and rings each renewal itself, so a slow machine changes nothing.
+    const intervals = spyOn(globalThis, 'setInterval')
+    const started = Date.now()
+
     try {
-      const started = Date.now()
       const first = installSkillPack(
         'scope',
         'test-pack',
@@ -1203,8 +1204,11 @@ describe('skill packs', () => {
       )
 
       await reached
-      while (Date.now() - started < 2 * leaseMs) {
-        jest.advanceTimersByTime(renewMs)
+      const renewal = intervals.mock.calls.find(([, every]) => every === renewMs)![0]
+
+      for (let passed = renewMs; passed <= 2 * leaseMs; passed += renewMs) {
+        setSystemTime(started + passed)
+        renewal()
         // The renewal, all in memory here, ends before the clock moves again.
         for (let step = 0; step < 20; step++) await Promise.resolve()
       }
@@ -1216,7 +1220,8 @@ describe('skill packs', () => {
       expect(install).toMatchObject({ commitSha: SHA, write: null })
       expect(install?.installedAt?.getTime()).toBeGreaterThan(started + leaseMs)
     } finally {
-      jest.useRealTimers()
+      setSystemTime()
+      intervals.mockRestore()
     }
   })
 
