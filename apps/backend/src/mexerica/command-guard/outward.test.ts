@@ -48,6 +48,11 @@ describe('commands that send work out', () => {
     `curl -X PATCH "$API/repos/o/r/git/refs/heads/main" --json '{"sha":"abc"}'`,
     `curl https://api.github.com/repos/o/r/git/refs -d '{"ref":"refs/heads/main","sha":"abc"}'`,
     `curl https://api.github.com/graphql -d '{"query":"mutation { mergePullRequest }"}'`,
+    'gh api -X GET -X PATCH repos/o/r/git/refs/heads/main -f sha=abc',
+    'gh api -X PATCH -X GET repos/o/r/git/refs/heads/main -f sha=abc',
+    'curl -4XPATCH https://api.github.com/repos/o/r/git/refs/heads/main',
+    'wget --method=PATCH https://api.github.com/repos/o/r/git/refs/heads/main',
+    `wget --post-data='{"ref":"refs/heads/main"}' https://api.github.com/repos/o/r/git/refs`,
     'git send-pack git@github.com:o/r.git HEAD:main',
     'git -c alias.up=push up origin main',
     'git -c user.name=x -c alias.up="push origin" UP main',
@@ -106,6 +111,11 @@ describe('commands that send work out', () => {
     'curl -H "X-GitHub-Api-Version: 2022-11-28" https://api.github.com/repos/o/r/git/refs/heads/main',
     `curl -X PUT https://api.github.com/repos/o/r/contents/a.txt -d '{"branch":"feature"}'`,
     `curl -X POST https://example.com/api/contents -d '{"a":1}'`,
+    'wget https://api.github.com/repos/o/r/contents/a.txt',
+    'wget --method=PATCH https://api.github.com/repos/o/r/git/refs/heads/feature',
+    'git --config-env=user.name=NAME commit -m x',
+    'git --config-env=alias.up=UP status',
+    'GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=user.name GIT_CONFIG_VALUE_0=x git commit -m x',
     'git send-pack git@github.com:o/r.git feature',
     'git -c alias.up=push up origin feature',
     'git -c alias.st=status st',
@@ -125,6 +135,15 @@ describe('commands that send work out', () => {
     expect(outwardOf('git push --force origin main')).toBe('catastrophic')
     expect(outwardOf('npm publish && git push --force')).toBe('catastrophic')
   })
+
+  test.each([
+    'git --config-env=alias.up=UP up origin main',
+    'git --config-env alias.up=UP up origin main',
+    'git -c alias.up="$UP" up origin main',
+    'GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=alias.up GIT_CONFIG_VALUE_0=push git up origin main',
+    'export GIT_CONFIG_KEY_0=alias.up',
+    'export GIT_CONFIG_KEY_0="$KEY"',
+  ])('%s cannot be read, so it asks', (command) => expect(outwardOf(command)).toBe('catastrophic'))
 
   test('a command too long for its card is refused only where it would be asked', () => {
     const long = `npm publish # ${'x'.repeat(SHOWN_COMMAND_CHARS)}`

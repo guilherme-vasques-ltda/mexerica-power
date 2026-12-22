@@ -19,11 +19,13 @@ import type { LegalConsentWindowApi } from '../../shared/mexerica/legal-consent'
 import type { MemoryLimit } from '../../shared/mexerica/machine-memory'
 import type { McpIconWindowApi } from '../../shared/mexerica/mcp-icons'
 import type {
+  FoundFile,
   MemorySearchIpcResponse,
   MessageSearchIpcResponse,
   MessageSearchParams,
 } from '../../shared/mexerica/message-search'
 import type { MetaPdfWindowApi } from '../../shared/mexerica/meta-pdf'
+import type { NoticeSilenceWindowApi } from '../../shared/mexerica/notice-silence'
 import type { PluginComponentsWindowApi } from '../../shared/mexerica/plugin-components'
 import type { AnyProjectOperation } from '../../shared/mexerica/project-folders'
 import type { PublicSearchWindowApi } from '../../shared/mexerica/public-search'
@@ -167,6 +169,7 @@ export type MexericaWindowApi = SealedWindowApi &
   ShowOnScreenWindowApi &
   ResourceMonitorApi &
   PersonalAreasWindowApi &
+  NoticeSilenceWindowApi &
   CheckpointsWindowApi &
   SkillLinksWindowApi &
   SkillsDiscoverWindowApi &
@@ -475,6 +478,7 @@ type MexericaBridge = AiBridge & {
   /** Null on a 404: the card is not shown. */
   mexericaBotTools(botId: string): Promise<BotTools | null>
   mexericaSaveBotTools(botId: string, tools: BotTools): Promise<BotTools>
+  mexericaReadFoundFile(teamId: string, file: FoundFile): Promise<Uint8Array<ArrayBuffer> | null>
   mexericaSearchMemories(teamId: string, query: string): Promise<MemorySearchIpcResponse>
   /** Forwards a GET or PUT under the packs route; a refusal comes back as its status. */
   mexericaBotPacksRequest(

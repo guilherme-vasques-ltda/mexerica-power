@@ -94,6 +94,7 @@ export type WindowAgentApi = AgentDecisionApi & {
     sessionId: string
     teamId?: string
     target?: unknown
+    kind?: unknown
     owner?: string
   }): Promise<void>
   agentAbort(streamId: string): Promise<{

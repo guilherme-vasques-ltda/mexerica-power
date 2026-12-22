@@ -52,6 +52,7 @@ import { mcpIconChannels } from './mcp-icons'
 import { memoryCenterChannels } from './memory-center'
 import { memoryMethodChannels } from './memory-methods'
 import { metaPdfChannels } from './meta-pdf-channels.ts'
+import { noticeSilenceChannels } from './notice-silence'
 import { offlineOutboxChannels } from './offline-outbox-channels'
 import { personalNotesChannels } from './personal-notes'
 import { personalPeopleChannels } from './personal-people'
@@ -117,6 +118,7 @@ export const mexericaAppChannels = {
   ...personalPeopleChannels,
   ...personalNotesChannels,
   ...areaPreferenceChannels,
+  ...noticeSilenceChannels,
   ...taskCompletionChannels,
   ...searchChannels,
   ...mcpCallAuditChannels,
