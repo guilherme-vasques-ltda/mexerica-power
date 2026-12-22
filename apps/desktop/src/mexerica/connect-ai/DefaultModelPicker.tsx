@@ -4,10 +4,15 @@ import { useId, useLayoutEffect, useRef } from 'react'
 import { Button } from '../../components/ui/button'
 import { AppSelect } from '../../components/ui/select'
 import { toast } from '../../components/ui/toast'
+import { customProviderHost } from '../../components/agent/panel/customProviderHost'
 import { useCurrentUser } from '../../hooks/useCurrentUser'
+import { useLocalRuntimeState } from '../../hooks/useLocalRuntimeState'
 import { t } from '../../i18n'
 import { queryClient } from '../../lib/query/client'
 import { queryKeys } from '../../lib/query/keys'
+import { retiredModel } from '../model-catalog/match'
+import { useModelCatalog } from '../model-catalog/useModelCatalog'
+import { RetiredModelNotice } from '../model-retirement/ModelRetirementNotice'
 
 import { useDefaultModelVisit } from './useDefaultModelVisit'
 import { choiceOf, choiceValue } from '../../../shared/mexerica/team-default-model'
@@ -115,6 +120,8 @@ function Setting({ visit, rows, inventory }: { visit: Visit } & Connections) {
   const setting = !reading && preset.isSuccess && preset.data.state === 'ready' ? preset.data : null
   const eligible = setting && !saving ? rows.filter((row) => row.eligibility === 'ready') : []
   const catalogs = useCatalogs(visit, eligible, preset.dataUpdatedAt)
+  const publicCatalog = useModelCatalog(scope.teamId)
+  const localState = useLocalRuntimeState()
 
   const denied =
     preset.data?.state === 'denied' ||
@@ -149,6 +156,21 @@ function Setting({ visit, rows, inventory }: { visit: Visit } & Connections) {
   const selected = saved && options.find((option) => option.value === choiceValue(saved))
   const canEdit = setting?.admin && !denied && !saving
   const canChoose = canEdit && options.length > 0
+  // The saved default left the public lists: an administrator hears of it and of a model the same
+  // connection offers. Saving it is still their click, through the same checks as the picker.
+  const savedCatalog = saved && catalogs[eligible.findIndex((r) => r.runtimeId === saved.runtimeId)]
+  const savedModels =
+    savedCatalog?.data?.state === 'ready' && savedCatalog.data.available
+      ? savedCatalog.data.models
+      : []
+  const savedModel = saved && {
+    value: saved.model,
+    name: savedModels.find(({ value }) => value === saved.model)?.name ?? saved.model,
+  }
+  const retired =
+    canChoose && !loading && savedModel && !customProviderHost(localState, saved?.runtimeId)
+      ? retiredModel(publicCatalog, savedModel, savedModels)
+      : undefined
 
   useLayoutEffect(() => {
     if (!restoreFocus.current || reading || saving || loading) return
@@ -244,6 +266,17 @@ function Setting({ visit, rows, inventory }: { visit: Visit } & Connections) {
       <p role="status" className="text-xs text-secondary">
         {status}
       </p>
+      {retired && saved && savedModel && (
+        <RetiredModelNotice
+          model={savedModel.name}
+          detail={t('New Bots still start with it until you choose another one here.')}
+          successor={retired.successor?.name}
+          onUse={() =>
+            retired.successor &&
+            save({ runtimeId: saved.runtimeId, model: retired.successor.value })
+          }
+        />
+      )}
       <div className="flex flex-wrap gap-2 empty:hidden">
         {canEdit && saved && !canChoose && (
           <Button size="sm" variant="secondary" onClick={() => save(null)}>

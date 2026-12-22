@@ -8,6 +8,7 @@ import { fallbackModelsCapabilities } from '../ai-fallback/routes'
 import { commandGuardCapabilities } from '../command-guard/capability'
 import { ENGINE, engineCapabilities } from '../engine/report'
 import { newBotPlacement } from '../engine/routes'
+import { modelCatalogCapabilities } from '../model-catalog/routes'
 import { replyFailureCapabilities } from '../reply-failure/timeline'
 import { resourceMonitorCapabilities } from '../resource-monitor/capability'
 import { mcpCallAuditCapabilities } from '../mcp-call-audit/capabilities'
@@ -75,6 +76,7 @@ export const mexericaBotCapabilities = () => ({
   ...engineCapabilities(),
   ...replyFailureCapabilities(),
   ...defaultModelCapabilities(),
+  ...modelCatalogCapabilities(),
   ...fallbackModelsCapabilities(),
   ...(config.mexericaIdleWarmCompaction ? { autoCompaction: 1 } : {}),
   ...resourceMonitorCapabilities(),

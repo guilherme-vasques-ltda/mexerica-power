@@ -82,6 +82,9 @@ mock.module('../connect-ai/state', () => ({
 }))
 
 const { createRoot } = await import('react-dom/client')
+const { queryClient } = await import('../../lib/query/client')
+const { queryKeys } = await import('../../lib/query/keys')
+const { indexCatalog } = await import('../model-catalog/match')
 const { ChatPickerColumns } = await import('./ChatPickerColumns')
 const { ChatModelChoices } = await import('./ChatModelChoices')
 const { resetFavoritesForTest } = await import('./modelFavorites')
@@ -166,6 +169,7 @@ async function mount(
         onSelect={(value) => steps.push(`model:${value}`)}
         onSelectEffort={(id, value) => steps.push(`${id}:${value}`)}
         searchRef={createRef()}
+        teamId="team-1"
         close={() => steps.push('close')}
       />,
     ),
@@ -495,4 +499,56 @@ test('the provider rail keeps the Token Pass inside the Vercel AI Gateway filter
   await pressProvider('OpenRouter')
   assert.deepEqual(modelGroups(body), [{ label: 'Anthropic', items: ['anthropic/claude-opus'] }])
   await act(() => root.unmount())
+})
+
+test('a new model says so, and a retired one leaves once its successor is offered', async () => {
+  const publicModel = (name: string, over: object = {}) => ({
+    id: `openai/${name}`,
+    provider: 'openai',
+    name,
+    isNew: false,
+    retired: false,
+    successors: [],
+    ...over,
+  })
+  const choices: SessionConfigOption = {
+    ...model,
+    currentValue: 'gpt-5.5',
+    options: [
+      { value: 'gpt-6.2-sol', name: 'GPT-6.2-Sol' },
+      { value: 'gpt-5.5', name: 'GPT-5.5' },
+      { value: 'gpt-5.4', name: 'GPT-5.4' },
+      { value: 'gpt-4o-mini', name: 'GPT-4o mini' },
+    ],
+  }
+  const successors = ['openai/gpt-6-2-sol']
+
+  queryClient.setQueryData(
+    queryKeys.modelCatalog('team-1'),
+    indexCatalog([
+      publicModel('gpt-6-2-sol', { isNew: true }),
+      publicModel('gpt-5-5', { retired: true, successors }),
+      publicModel('gpt-5-4', { retired: true, successors }),
+      publicModel('gpt-4o-mini', { retired: true }),
+    ]),
+  )
+  const view = await mount({}, choices)
+
+  try {
+    assert.deepEqual(
+      [...view.body.querySelectorAll('[role="option"]')].map((row) => [
+        row.querySelector('.truncate .truncate')?.textContent,
+        row.textContent?.includes('New'),
+      ]),
+      [
+        ['GPT-6.2 Sol', true],
+        ['GPT-5.5', false],
+        ['GPT-4o mini', false],
+      ],
+    )
+    assert.deepEqual(view.steps, [])
+  } finally {
+    await view.unmount()
+    queryClient.clear()
+  }
 })

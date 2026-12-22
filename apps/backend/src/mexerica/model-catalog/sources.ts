@@ -1,0 +1,245 @@
+import { z } from 'zod'
+
+import { readStreamWithLimit } from '../websearch/stream-limit'
+
+import { normalizeModel } from './catalog'
+
+import type { ModelFacts, ModelPrice, SourceReading } from './catalog'
+
+/** Two public lists, read without a key and without sending anything. */
+export const MODELS_DEV_URL = 'https://models.dev/api.json'
+export const OPENROUTER_URL = 'https://openrouter.ai/api/v1/models'
+
+const MODELS_DEV_PROVIDERS = ['anthropic', 'openai', 'google'] as const
+/** OpenRouter lists hundreds of models; only these makers' are kept. */
+export const OPENROUTER_AUTHORS: ReadonlySet<string> = new Set([
+  'anthropic',
+  'openai',
+  'google',
+  'x-ai',
+  'deepseek',
+  'qwen',
+  'mistralai',
+  'moonshotai',
+  'z-ai',
+  'minimax',
+  'meta',
+  'meta-llama',
+  'nvidia',
+])
+const MAX_BYTES = 32 * 1024 * 1024
+const MAX_MODELS = 2000
+const TIMEOUT_MS = 60_000
+const TRIES = 3
+const RETRY_DELAY_MS = 5_000
+
+type Fetch = (url: string, init: RequestInit) => Promise<Response>
+
+// Only a model's id has to read. Anything else that does not is left out, so a field that changed
+// never makes a listed model look gone.
+const amount = z.number().finite().nonnegative().optional().catch(undefined)
+const count = z.number().int().positive().optional().catch(undefined)
+const words = z.string().trim().min(1).max(200).optional().catch(undefined)
+const outputs = z.array(z.string()).optional().catch(undefined)
+
+const modelsDevModel = z.object({
+  name: words,
+  status: words,
+  release_date: words,
+  limit: z.object({ context: count }).optional().catch(undefined),
+  cost: z
+    .object({ input: amount, output: amount, cache_read: amount, cache_write: amount })
+    .optional()
+    .catch(undefined),
+  modalities: z.object({ output: outputs }).optional().catch(undefined),
+})
+const modelsDevProvider = z.object({ models: z.record(z.string(), z.unknown()) })
+const modelsDevShape = z.object({
+  anthropic: modelsDevProvider,
+  openai: modelsDevProvider,
+  google: modelsDevProvider,
+})
+
+const openRouterShape = z.object({ data: z.array(z.unknown()) })
+const openRouterId = z.object({ id: z.string() })
+const openRouterModel = z.object({
+  name: words,
+  created: count,
+  context_length: count,
+  architecture: z.object({ output_modalities: outputs }).optional().catch(undefined),
+  pricing: z
+    .object({
+      prompt: words,
+      completion: words,
+      input_cache_read: words,
+      input_cache_write: words,
+    })
+    .optional()
+    .catch(undefined),
+})
+
+const isChat = (model: string, output: string[] | undefined) =>
+  !/(?:^|-)embedding(?:-|$)/u.test(model) && (!output || output.includes('text'))
+
+function dateOf(value: string | number | undefined) {
+  if (value === undefined) return
+  const date = new Date(typeof value === 'number' ? value * 1000 : value)
+
+  return Number.isNaN(date.getTime()) ? undefined : date
+}
+
+function priceOf(
+  input: number | undefined,
+  output: number | undefined,
+  cacheRead?: number,
+  cacheWrite?: number,
+): ModelPrice | undefined {
+  if (input === undefined || output === undefined) return
+
+  return {
+    input,
+    output,
+    ...(cacheRead === undefined ? {} : { cacheRead }),
+    ...(cacheWrite === undefined ? {} : { cacheWrite }),
+  }
+}
+
+/** OpenRouter prices one token, as text; -1 means it varies. */
+function perMillion(value: string | undefined) {
+  const price = value === undefined ? Number.NaN : Number(value)
+
+  return Number.isFinite(price) && price >= 0 ? Number((price * 1e6).toFixed(6)) : undefined
+}
+
+/** One entry per model: the plain name's facts win over a dated or `:batch` variant's. */
+function onePerModel(rows: { raw: string; facts: ModelFacts }[]) {
+  const models = new Map<string, ModelFacts>()
+
+  for (const { facts } of rows.sort((a, b) => a.raw.length - b.raw.length))
+    if (!models.has(facts.id)) models.set(facts.id, facts)
+
+  return [...models.values()]
+}
+
+function checked(source: string, models: ModelFacts[]): SourceReading {
+  if (models.length === 0) throw new Error(`The ${source} catalog came back empty`)
+  if (models.length > MAX_MODELS)
+    throw new Error(`The ${source} catalog has more models than expected`)
+
+  return { source, models }
+}
+
+export function parseModelsDev(raw: unknown): SourceReading {
+  const catalog = modelsDevShape.parse(raw)
+  const models = MODELS_DEV_PROVIDERS.flatMap((provider) => {
+    const rows = Object.entries(catalog[provider].models).flatMap(([key, value]) => {
+      const parsed = modelsDevModel.safeParse(value)
+      const model = parsed.success ? parsed.data : undefined
+      const name = normalizeModel(key)
+
+      if (!name || !isChat(name, model?.modalities?.output)) return []
+
+      return [
+        {
+          raw: key,
+          facts: {
+            id: `${provider}/${name}`,
+            provider,
+            name: model?.name ?? key,
+            contextWindow: model?.limit?.context,
+            price: priceOf(
+              model?.cost?.input,
+              model?.cost?.output,
+              model?.cost?.cache_read,
+              model?.cost?.cache_write,
+            ),
+            releasedAt: dateOf(model?.release_date),
+            ...(model?.status === 'deprecated' ? { deprecated: true } : {}),
+          },
+        },
+      ]
+    })
+
+    if (rows.length === 0) throw new Error(`models.dev listed no ${provider} models`)
+
+    return onePerModel(rows)
+  })
+
+  return checked('models.dev', models)
+}
+
+export function parseOpenRouter(raw: unknown): SourceReading {
+  const rows = openRouterShape.parse(raw).data.flatMap((value) => {
+    const id = openRouterId.safeParse(value)
+
+    if (!id.success) return []
+    const [provider, model, ...rest] = id.data.id.split('/')
+
+    if (!provider || !model || rest.length > 0 || !OPENROUTER_AUTHORS.has(provider)) return []
+    const parsed = openRouterModel.safeParse(value)
+    const facts = parsed.success ? parsed.data : undefined
+    const name = normalizeModel(model)
+
+    if (!name || !isChat(name, facts?.architecture?.output_modalities)) return []
+    // A variant's price is its own, not the model's.
+    const pricing = model.includes(':') ? undefined : facts?.pricing
+
+    return [
+      {
+        raw: id.data.id,
+        facts: {
+          id: `${provider}/${name}`,
+          provider,
+          name: facts?.name?.replace(/^[^:]+:\s*/u, '').replace(/\s*\([a-z]+\)$/u, '') || model,
+          contextWindow: facts?.context_length,
+          price: priceOf(
+            perMillion(pricing?.prompt),
+            perMillion(pricing?.completion),
+            perMillion(pricing?.input_cache_read),
+            perMillion(pricing?.input_cache_write),
+          ),
+          releasedAt: dateOf(facts?.created),
+        },
+      },
+    ]
+  })
+
+  return checked('openrouter', onePerModel(rows))
+}
+
+async function readJson(url: string, fetcher: Fetch) {
+  const response = await fetcher(url, {
+    headers: { accept: 'application/json' },
+    redirect: 'error',
+    signal: AbortSignal.timeout(TIMEOUT_MS),
+  })
+
+  if (!response.ok) {
+    await response.body?.cancel()
+    throw new Error(`${new URL(url).host} answered ${String(response.status)}`)
+  }
+  const body = await readStreamWithLimit(response, MAX_BYTES, 'abort')
+
+  if (!body.ok) throw new Error(`${new URL(url).host} answered more than expected`)
+
+  return JSON.parse(body.text) as unknown
+}
+
+/** Every source, whole. One that fails or reads wrong fails the reading, so nothing looks missing. */
+export async function readModelSources(
+  fetcher: Fetch = fetch,
+  wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms)),
+): Promise<SourceReading[]> {
+  const read = async (url: string, parse: (raw: unknown) => SourceReading) => {
+    for (let attempt = 1; ; attempt++) {
+      try {
+        return parse(await readJson(url, fetcher))
+      } catch (error) {
+        if (attempt >= TRIES) throw error
+        await wait(RETRY_DELAY_MS * attempt)
+      }
+    }
+  }
+
+  return Promise.all([read(MODELS_DEV_URL, parseModelsDev), read(OPENROUTER_URL, parseOpenRouter)])
+}

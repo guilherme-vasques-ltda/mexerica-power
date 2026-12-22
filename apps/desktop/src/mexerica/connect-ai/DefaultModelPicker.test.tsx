@@ -34,7 +34,7 @@ const notifications: unknown[] = []
 const saves: unknown[] = []
 const reads: string[] = []
 const openings: number[] = []
-let catalog: 'models' | 'empty' | 'error' | 'replacement' = 'models'
+let catalog: 'models' | 'empty' | 'error' | 'replacement' | 'retired' = 'models'
 let inventoryRead: () => Promise<unknown[]> = async () => []
 
 mock.module('../../api.ts', () => ({
@@ -42,6 +42,7 @@ mock.module('../../api.ts', () => ({
 }))
 mock.module('./state', () => ({ useLegacyAiLinks: () => ({ data: [] }) }))
 mock.module('../../components/agent/panel/icons', () => ({ AgentProviderIcon: () => null }))
+mock.module('../../hooks/useLocalRuntimeState', () => ({ useLocalRuntimeState: () => null }))
 mock.module('../../hooks/useCurrentUser', () => ({ useCurrentUser: () => ({ id: userId }) }))
 mock.module('../../components/ui/toast', () => ({
   toast: {
@@ -117,6 +118,18 @@ Object.assign(dom, {
       if (pendingCatalog) return pendingCatalog
       if (catalog === 'empty') return { state: 'ready', available: true, models: [] }
       if (catalog === 'error') return { state: 'failed' }
+      if (catalog === 'retired')
+        return {
+          state: 'ready',
+          available: true,
+          models:
+            runtimeId === 'rt-codex'
+              ? [
+                  { value: 'gpt-5.4', name: 'GPT-5.4' },
+                  { value: 'gpt-6.2-sol', name: 'GPT-6.2 Sol' },
+                ]
+              : [{ value: 'sonnet', name: 'Claude Sonnet 5.5' }],
+        }
 
       return {
         state: 'ready',
@@ -137,6 +150,7 @@ const { queryClient } = await import('../../lib/query/client')
 const { queryKeys } = await import('../../lib/query/keys')
 const { DefaultModelPicker } = await import('./DefaultModelPicker')
 const { useConnectionRows } = await import('./useConnectionRows')
+const { indexCatalog } = await import('../model-catalog/match')
 
 function InventoryPicker() {
   const inventory = useConnectionRows({
@@ -656,5 +670,52 @@ test('a late successful refresh cannot undo a newer refusal in the same visit', 
   } finally {
     pendingRead = undefined
     readState = 'ready'
+  }
+})
+
+test('a retired default is only announced to administrators, and only their click saves the successor', async () => {
+  const publicModel = (name: string, successors?: string[]) => ({
+    id: `openai/${name}`,
+    provider: 'openai',
+    name,
+    isNew: false,
+    retired: Boolean(successors),
+    successors: successors ?? [],
+  })
+  const lists = () =>
+    queryClient.setQueryData(
+      queryKeys.modelCatalog('team'),
+      indexCatalog([publicModel('gpt-5-4', ['openai/gpt-6-2-sol']), publicModel('gpt-6-2-sol')]),
+    )
+  const use = (node: HTMLElement) =>
+    [...node.querySelectorAll('button')].find((button) => button.textContent === 'Use GPT-6.2 Sol')
+
+  catalog = 'retired'
+  stored = { defaultModel: { runtimeId: 'rt-codex', model: 'gpt-5.4' } }
+  saves.length = 0
+  try {
+    role = 'EDITOR'
+    lists()
+    await show(async (node) => {
+      assert.doesNotMatch(node.textContent ?? '', /public model lists/u)
+      assert.equal(use(node), undefined)
+    })
+    role = 'ADMINISTRATOR'
+    lists()
+    await show(async (node) => {
+      assert.match(node.textContent ?? '', /GPT-5\.4 is no longer in the public model lists/u)
+      assert.equal(select(node)?.selectedOptions[0]?.textContent, 'Codex · GPT-5.4')
+      assert.deepEqual(saves, [])
+      await act(async () => use(node)?.click())
+      await tick()
+      await tick()
+      assert.deepEqual(saves, [{ runtimeId: 'rt-codex', model: 'gpt-6.2-sol' }])
+      assert.equal(select(node)?.selectedOptions[0]?.textContent, 'Codex · GPT-6.2 Sol')
+      assert.doesNotMatch(node.textContent ?? '', /public model lists/u)
+    })
+  } finally {
+    catalog = 'models'
+    role = 'ADMINISTRATOR'
+    stored = { defaultModel: null }
   }
 })

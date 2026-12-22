@@ -23,6 +23,7 @@ import { createChromeExtensionRoutes } from '@/mexerica/chrome-extension/routes'
 import { createXBotRoutes } from '@/mexerica/x-bot/routes'
 import { isInstanceAdmin, webAdminCheck } from '@/mexerica/x-bot/web-admin'
 import { startComposioCatalogRefresh } from '@/mexerica/composio-catalog-refresh'
+import { startModelCatalogRefresh } from '@/mexerica/model-catalog/refresh'
 import { startConversationFileMoveSweep } from '@/mexerica/conversation-move/carry-files'
 import { createComposioCatalogRoutes } from '@/mexerica/composio-catalog-routes'
 import { composioConnectionRoutes } from '@/mexerica/composio-connection-routes'
@@ -291,6 +292,7 @@ let stopComputerWaitSweep: (() => void) | undefined
 let stopBellSweep: (() => void) | undefined
 let stopSlackDecisionReconcileSweep: (() => Promise<void>) | undefined
 let stopIdleReplaySweep: (() => void) | undefined
+let stopModelCatalogRefresh: (() => void) | undefined
 
 export async function startMexericaJobs(): Promise<void> {
   await renameGuideBots()
@@ -312,6 +314,7 @@ export async function startMexericaJobs(): Promise<void> {
   })
   stopIdleReplaySweep ??= startIdleReplaySweeper()
   startComposioCatalogRefresh()
+  stopModelCatalogRefresh = startModelCatalogRefresh()
   startMessageSearchBackfill()
   startConversationFileMoveSweep()
 }
@@ -324,6 +327,7 @@ export async function stopMexericaJobs(): Promise<void> {
   stopIdleCompactionSweeper()
   stopIdleReplaySweep?.()
   stopIdleReplaySweep = undefined
+  stopModelCatalogRefresh?.()
   await Promise.allSettled([
     stopMessageSearchBackfill(),
     stopSlackDecisionReconcileSweep?.(),
