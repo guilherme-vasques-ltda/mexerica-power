@@ -92,6 +92,11 @@ swiftc nuphos-ios/Mexerica/SkillPacks/SkillPacksContract.swift tests/SkillPacksC
 # The bot's sticker: which reply parts the app draws, and which row they replace (MEP-171).
 swiftc -parse-as-library nuphos-ios/Services/Chat/JSONValue.swift nuphos-ios/Mexerica/Reactions/BotSticker.swift tests/BotStickerTests.swift -o "$test_dir/bot-sticker-tests"
 "$test_dir/bot-sticker-tests"
+# E-mail: its rules, its draft session, its requests and its texts in every language (MEP-1722).
+swiftc -parse-as-library -default-isolation MainActor nuphos-ios/Services/Chat/Visualize.swift nuphos-ios/Mexerica/MexericaNoRedirect.swift \
+  nuphos-ios/Mexerica/Mail/{MailContract,MailRules,MailAPI,MailDraftSession,MailStore,MailFrame,MailText}.swift \
+  tests/MexericaMailTests.swift -o "$test_dir/mexerica-mail-tests"
+"$test_dir/mexerica-mail-tests" Shared/Localizable.xcstrings
 # The new home's Sessions, Search and Agenda, apart from their views (MEP-413).
 swiftc -parse-as-library nuphos-ios/Mexerica/Home/BotSections.swift nuphos-ios/Mexerica/Home/HomeSearch.swift nuphos-ios/Mexerica/Home/AutomationCalendar.swift nuphos-ios/Mexerica/Home/AutomationRule.swift \
   nuphos-ios/Mexerica/Home/MexericaHomeCapabilities.swift tests/support/LinuxLocalized.swift tests/MexericaHomeTests.swift -o "$test_dir/mexerica-home-tests"

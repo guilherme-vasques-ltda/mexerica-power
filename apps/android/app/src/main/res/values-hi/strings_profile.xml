@@ -105,7 +105,7 @@
     <string name="profile_deletion_status_completed">पूरा हुआ</string>
     <string name="profile_deletion_status_unknown">अज्ञात स्थिति (%1$s)</string>
     <string name="profile_deletion_requested_at">अनुरोध समय: %1$s</string>
-    <string name="profile_deletion_complete_by">पूर्ण करें: %1$s तक</string>
+    <string name="profile_deletion_complete_by">खाता बंद होने की तारीख: %1$s</string>
     <string name="profile_deletion_send_code_to">%1$s पर सत्यापन कोड भेजें।</string>
     <string name="profile_deletion_send_code_failed">कोड नहीं भेजा जा सका। फिर प्रयास करें।</string>
     <string name="profile_deletion_no_receipt">सर्वर से रसीद नहीं मिली। फिर से कोशिश से पहले स्थिति जाँचें।</string>

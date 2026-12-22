@@ -181,7 +181,11 @@ function sendOutcome(answer: FalAnswer): { requestId: string } | ImageEnd {
 }
 
 /** Asks fal.ai to stop an order. It may finish, and be charged, all the same. */
-export async function stopAtFal(deps: ImageDeps, order: ImageOrder, requestId: string) {
+export async function stopAtFal(
+  deps: Pick<ImageDeps, 'keys' | 'sealer' | 'http'>,
+  order: ImageOrder,
+  requestId: string,
+) {
   const key = await deps.keys.get(order.ownerUserId, 'fal')
 
   if (key) await deps.http(falCancel(deps.sealer.open(key.secret), requestId))

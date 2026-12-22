@@ -4,10 +4,10 @@
     <string name="onboarding_switch_account">Змінити обліковий запис</string>
     <string name="onboarding_continue">Продовжити</string>
     <string name="onboarding_next">Далі</string>
-    <string name="onboarding_app_title">Bots, Завдання та папка \"Вхідні\".</string>
-    <string name="onboarding_app_detail">Bots – це товариші по команді, які пам’ятають вашу роботу, поодинці чи з вашою командою в каналі. Завдання беруть одноразові завдання до Claude Code, Codex або Grok Build. Все, що вам потрібно, потрапляє у вашу папку \"Вхідні\".</string>
+    <string name="onboarding_app_title">Bots, Доручення та папка \"Вхідні\".</string>
+    <string name="onboarding_app_detail">Bots – це товариші по команді, які пам’ятають вашу роботу, поодинці чи з вашою командою в каналі. Доручення передають одноразову роботу в Claude Code, Codex або Grok Build. Все, що вам потрібно, потрапляє у вашу папку \"Вхідні\".</string>
     <string name="onboarding_app_tab_bots">Bots</string>
-    <string name="onboarding_app_tab_tasks">завдання</string>
+    <string name="onboarding_app_tab_tasks">доручення</string>
     <string name="onboarding_app_tab_inbox">Вхідні</string>
     <string name="onboarding_app_badge_team">Команда</string>
     <string name="onboarding_app_badge_reply">Відповісти</string>

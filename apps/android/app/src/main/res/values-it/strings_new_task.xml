@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="new_task_title">Nuovo compito</string>
+    <string name="new_task_title">Nuovo lavoro</string>
     <string name="new_task_cancel">Annulla</string>
     <string name="new_task_welcome">Cosa succede dopo?</string>
     <string name="new_task_welcome_name">Che succede dopo, %1$s?</string>

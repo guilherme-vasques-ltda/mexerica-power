@@ -461,6 +461,37 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('deleting an archived Bot', () =>
     }
   })
 
+  test('fal.ai is asked to stop its images while the orders are still there', async () => {
+    const orders = db().collection<Row>('mexerica_image_orders')
+    const seen: unknown[] = []
+
+    try {
+      await orders.insertOne({
+        _id: `order-${bot}`,
+        teamId: TEAM,
+        ownerUserId: OWNER,
+        botId: bot,
+        sessionId: names.task,
+        turnKey: bot,
+        state: 'running',
+      })
+      await confirmBotDeletion(owner, bot, NAME, clock)
+      await runBotDeletion(
+        {
+          context: context(),
+          stopImages: async (botId) => {
+            seen.push([botId, await orders.countDocuments({ botId })])
+          },
+        },
+        bot,
+      )
+      expect(seen).toEqual([[bot, 1]])
+      expect(await orders.countDocuments({ botId: bot })).toBe(0)
+    } finally {
+      await orders.deleteMany({ teamId: TEAM })
+    }
+  })
+
   test('stopped half way, it goes on without taking or counting anything twice', async () => {
     const keys = await Promise.all([10, 20, 40].map((size) => addFile(`space-${bot}`, size)))
     const removed: string[] = []

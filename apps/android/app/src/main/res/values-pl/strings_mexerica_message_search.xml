@@ -3,8 +3,8 @@
 <resources>
     <string name="mexerica_home_filter_messages">Wiadomości</string>
     <string name="mexerica_home_filter_unread">Nieprzeczytane</string>
-    <string name="mexerica_home_search_placeholder_messages">Szukaj Botów, zadań i wiadomości</string>
-    <string name="mexerica_home_nothing_body_messages">Brak Bota, zadania, pytania lub wiadomości z „%1$s”</string>
+    <string name="mexerica_home_search_placeholder_messages">Szukaj Botów, zleceń i wiadomości</string>
+    <string name="mexerica_home_nothing_body_messages">Brak Bota, zlecenia, pytania lub wiadomości z „%1$s”</string>
     <string name="mexerica_search_failed">Nie udało się przeszukać wiadomości. Sprawdź połączenie.</string>
     <string name="mexerica_search_indexing">Starsze wiadomości są jeszcze dodawane do wyszukiwania.</string>
     <string name="mexerica_search_opening">Szukanie wiadomości…</string>
