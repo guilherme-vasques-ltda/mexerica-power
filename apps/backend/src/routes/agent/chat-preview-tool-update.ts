@@ -75,6 +75,22 @@ function emitToolError(
   emit(frame)
 }
 
+/**
+ * Mexerica: a call the live chat keeps hidden shows only that it ran and why it deserves
+ * attention. What it asked and what it answered stay out, as without the warning.
+ */
+function emitWarnedCall(
+  emit: (frame: Record<string, unknown>) => void,
+  { toolCallId, status }: { toolCallId: string; status?: string },
+  toolName: string,
+  { outsideSignals, ...attribution }: PreviewToolAttribution,
+): void {
+  emit({ type: 'tool-input-available', toolCallId, toolName, input: {}, ...attribution })
+  if (status === 'failed')
+    emitToolError(emit, toolCallId, toolName, `${toolName} failed`, { outsideSignals })
+  else emit({ type: 'tool-output-available', toolCallId, output: null, outsideSignals })
+}
+
 export function handlePreviewToolUpdate(
   emit: (frame: Record<string, unknown>) => void,
   log: ReturnType<typeof createPreviewToolLog>,
@@ -94,7 +110,7 @@ export function handlePreviewToolUpdate(
     update.outsideSignals ?? ownSearchSignals(classic, update.rawOutput ?? update.contentText),
   )
   const hidden =
-    update.revealed || runtimeOwned || signals.outsideSignals
+    update.revealed || runtimeOwned
       ? false
       : (known?.hidden ?? (isToolSearchTitle(name) || classic !== undefined))
   // Undefined until the call's input arrives; a steer can cut a call off before.
@@ -131,7 +147,11 @@ export function handlePreviewToolUpdate(
   // recorded the step, so attribution is merged even when the fields above are
   // unchanged.
   if (update.parentToolUseId || update.subagent) log.attribute(update.toolCallId, attribution)
-  if (signals.outsideSignals) log.attribute(update.toolCallId, signals)
+  if (signals.outsideSignals) {
+    log.attribute(update.toolCallId, signals)
+    if (hidden && (update.status === 'completed' || update.status === 'failed'))
+      emitWarnedCall(emit, update, displayName, { ...attribution, ...signals })
+  }
   if (update.status === 'completed') {
     const output = shownToolOutput(
       classic,

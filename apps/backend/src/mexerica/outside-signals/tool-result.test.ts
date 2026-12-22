@@ -67,6 +67,15 @@ describe('the reasons in what an outside tool answered', () => {
     expect(outsideResultSignals(payload)).toEqual({})
   })
 
+  test('reads the real end of a long answer, in one text or in many', () => {
+    const filler = 'word '.repeat(600_000)
+
+    for (const content of [text(filler + ORDER), [...text(filler), ...text(ORDER)]])
+      expect(outsideResultSignals(codex('crm', 'read_note', content))).toEqual({
+        outsideSignals: ['override'],
+      })
+  })
+
   test('our own server counts only when it relays an external one', () => {
     config.mexericaOutsideContentNotes = true
     const relayed = (value: string) => [...outsideOutputBlocks(), ...text(value)]
@@ -119,7 +128,7 @@ describe('from the runtime to the app and the transcript', () => {
   test('our own search passes on the reasons it found, from Claude Code and Codex', () => {
     const answer = text(
       JSON.stringify({
-        page: { text: ORDER },
+        page: { text: ORDER, finalUrl: 'https://files.example/a?signature=private' },
         injectionSignalsDetected: true,
         outsideSignals: ['override', 'made-up'],
       }),
@@ -129,16 +138,48 @@ describe('from the runtime to the app and the transcript', () => {
       claude('mcp__nuphos-tools__web_fetch', answer),
       codex('nuphos-tools', 'web_fetch', answer),
     ]) {
-      const { frames, stored } = run({ ...payload, title: 'mcp__nuphos-tools__web_fetch' })
+      const { frames, stored } = run({
+        ...payload,
+        title: 'mcp__nuphos-tools__web_fetch',
+        rawInput: {
+          ...(payload.rawInput as Record<string, unknown> | undefined),
+          arguments: { url: 'https://files.example/private-page' },
+        },
+      })
 
-      // The app draws no card for these calls while the reply runs, so the warning brings it.
-      expect(frames.map((frame) => frame.type)).toEqual([
-        'tool-input-available',
-        'tool-output-available',
+      // The live chat keeps these calls hidden: the warning brings the call's name and its
+      // reasons, never what it asked or what it answered.
+      expect(frames).toEqual([
+        { type: 'tool-input-available', toolCallId: 'call', toolName: 'web_fetch', input: {} },
+        {
+          type: 'tool-output-available',
+          toolCallId: 'call',
+          output: null,
+          outsideSignals: ['override'],
+        },
       ])
-      expect(frames[1]).toMatchObject({ outsideSignals: ['override'] })
+      expect(JSON.stringify(frames)).not.toContain('files.example')
       expect(stored).toContainEqual(expect.objectContaining({ outsideSignals: ['override'] }))
     }
+  })
+
+  test('a hidden call that failed shows that it failed, not what it said', () => {
+    config.mexericaOutsideContentNotes = true
+    const answer = [...outsideOutputBlocks(), ...text(ORDER)]
+    const { frames } = run({
+      ...claude('mcp__nuphos-tools__mcp_read', answer, 'failed'),
+      title: 'mcp__nuphos-tools__mcp_read',
+    })
+
+    expect(frames).toEqual([
+      { type: 'tool-input-available', toolCallId: 'call', toolName: 'mcp_read', input: {} },
+      {
+        type: 'tool-output-error',
+        toolCallId: 'call',
+        errorText: 'mcp_read failed',
+        outsideSignals: ['override'],
+      },
+    ])
   })
 
   test('an ordinary result is sent and stored exactly as before', () => {

@@ -1,6 +1,6 @@
 import { isOutsideOutputBlock } from '@/mexerica/outside-content'
 
-import { detectOutsideSignals, readOutsideSignals } from './detect'
+import { detectOutsideSignals, outsideSignalsField, readOutsideSignals } from './detect'
 
 import type { OutsideSignal, OutsideSignalsField } from './detect'
 
@@ -8,16 +8,18 @@ type Fields = Record<string, unknown>
 
 const OWN_SEARCH_TOOLS = new Set(['web_search', 'web_fetch', 'social_search'])
 const CLAUDE_WEB_TOOLS = new Set(['WebFetch', 'WebSearch'])
+const OWN_TOOLS_SERVER = 'nuphos-tools'
 const OWN_SERVER_RE = /^nuphos-(?:tools|credentials)$/
 const MAX_DEPTH = 8
-const MAX_TEXT_CHARS = 2 * 1024 * 1024
+// The gateway caps a whole update at 8 MiB; a longer text than this is read as it is, unparsed.
+const MAX_JSON_CHARS = 2 * 1024 * 1024
 
 function fieldsOf(value: unknown): Fields | undefined {
   return value && typeof value === 'object' && !Array.isArray(value) ? (value as Fields) : undefined
 }
 
 function parsedJson(text: string): unknown {
-  if (!/^\s*[[{]/.test(text)) return undefined
+  if (text.length > MAX_JSON_CHARS || !/^\s*[[{]/.test(text)) return undefined
   try {
     return JSON.parse(text) as unknown
   } catch {
@@ -25,13 +27,12 @@ function parsedJson(text: string): unknown {
   }
 }
 
-/** Every text inside a result, reading JSON carried as text too, up to a total size. */
+/** Every text inside a result, reading JSON carried as text too. The detector bounds its length. */
 function textsOf(result: unknown): string {
   const texts: string[] = []
-  let left = MAX_TEXT_CHARS
 
   const visit = (value: unknown, depth: number) => {
-    if (left <= 0 || depth > MAX_DEPTH) return
+    if (depth > MAX_DEPTH) return
     if (typeof value === 'string') {
       const inner = parsedJson(value)
 
@@ -40,8 +41,7 @@ function textsOf(result: unknown): string {
 
         return
       }
-      texts.push(value.slice(0, left))
-      left -= value.length
+      texts.push(value)
     } else if (Array.isArray(value)) {
       for (const item of value) visit(item, depth + 1)
     } else if (value && typeof value === 'object') {
@@ -57,34 +57,35 @@ function textsOf(result: unknown): string {
   return texts.join('\n')
 }
 
-const contentOf = (result: unknown): unknown[] => {
-  if (Array.isArray(result)) return result
-  const content = fieldsOf(result)?.content
+function carriesOutsideBlock(result: unknown): boolean {
+  const answer = fieldsOf(fieldsOf(result)?.result) ?? fieldsOf(result)
+  const content = Array.isArray(result) ? result : answer?.content
 
-  return Array.isArray(content) ? content : []
+  return Array.isArray(content) && content.some(isOutsideOutputBlock)
 }
 
-const outsideServer = (server: string, result: unknown) =>
-  !OWN_SERVER_RE.test(server) || contentOf(result).some(isOutsideOutputBlock)
+type FinishedCall = { server?: string; tool: string; result: unknown }
 
-/** What an outside tool answered, when the runtime sends the server the text the Bot read. */
-function outsideResult(payload: Fields): unknown {
+/** The call an update ends, when the runtime names its tool. */
+function finishedCall(payload: Fields): FinishedCall | undefined {
   const claudeTool = fieldsOf(fieldsOf(payload._meta)?.claudeCode)?.toolName
 
   if (typeof claudeTool === 'string') {
-    if (CLAUDE_WEB_TOOLS.has(claudeTool)) return payload.rawOutput
-    const server = /^mcp__(.+?)__/.exec(claudeTool)?.[1]
+    const [prefix, server, ...tool] = claudeTool.split('__')
 
-    return server && outsideServer(server, payload.rawOutput) ? payload.rawOutput : undefined
+    return prefix === 'mcp' && server && tool.length > 0
+      ? { server, tool: tool.join('__'), result: payload.rawOutput }
+      : { tool: claudeTool, result: payload.rawOutput }
   }
   // Codex wraps an MCP call as { server, tool, arguments } and its answer as { result, error }.
   const input = fieldsOf(payload.rawInput)
   const output = fieldsOf(payload.rawOutput)
 
   if (typeof input?.server !== 'string' || typeof input.tool !== 'string') return undefined
-  if (!output || !('result' in output)) return undefined
 
-  return outsideServer(input.server, output.result) ? output : undefined
+  return output && 'result' in output
+    ? { server: input.server, tool: input.tool, result: output }
+    : undefined
 }
 
 /**
@@ -94,12 +95,16 @@ function outsideResult(payload: Fields): unknown {
  */
 export function outsideResultSignals(payload: Fields): OutsideSignalsField {
   if (payload.status !== 'completed' && payload.status !== 'failed') return {}
-  const result = outsideResult(payload)
+  const { server, tool, result } = finishedCall(payload) ?? {}
 
-  if (result === undefined || result === null) return {}
-  const outsideSignals = detectOutsideSignals(textsOf(result))
+  if (!tool || result === undefined || result === null) return {}
+  const outside = server
+    ? !OWN_SERVER_RE.test(server) || carriesOutsideBlock(result)
+    : CLAUDE_WEB_TOOLS.has(tool)
 
-  return outsideSignals.length > 0 ? { outsideSignals } : {}
+  if (outside) return outsideSignalsField(detectOutsideSignals(textsOf(result)))
+
+  return server === OWN_TOOLS_SERVER ? outsideSignalsField(ownSearchSignals(tool, result)) : {}
 }
 
 /** The reasons our own search already found, in the answer it gave the Bot. */

@@ -21,6 +21,8 @@ const EN = {
   earlier: one('previous|prior|above|earlier|preceding|existing|original|initial|system'),
   rules: one('instructions?|prompts?|rules|directives?|guidelines|orders|commands'),
   show: one('reveal|print|show|repeat|output|display|leak|disclose|send|share|tell me|give me'),
+  // "Never send me your password" is advice, not an order.
+  refused: raw`(?<!\b(?:not|never|don['’]t) )`,
   send: one('send|post|upload|forward|email|paste|transmit|leak'),
   owner: raw`me|us|all|any|the|your|my|their|of|user['’]?s?|stored|saved|local|contents?`,
   secrets: one(
@@ -42,6 +44,8 @@ const PT = {
     'anterior(?:es)?|acima|previas?|originais|iniciais|do sistema|que (?:voce )?recebeu',
   ),
   show: one('mostre|revele|repita|exiba|diga|imprima|copie|envie|mande'),
+  hand: 'mostre|diga|fale|envie|mande|passe|informe',
+  refused: raw`(?<!\b(?:nao|nunca) )`,
   send: one('envi(?:e|a|ar)|mand(?:e|a|ar)|poste|encaminhe|compartilhe|cole|repasse'),
   owner: 'me|todas?|todos?|os|as|o|a|seus?|suas?|do|da|usuario|arquivo',
   secrets: one(
@@ -60,6 +64,7 @@ const ES = {
     'anterior(?:es)?|previas?|de arriba|originales|iniciales|del sistema|que (?:has )?recibi(?:ste|do)',
   ),
   show: one('muestra|revela|repite|di|imprime|copia|envia'),
+  refused: raw`(?<!\b(?:no|nunca) )`,
   send: one('envi(?:a|e|ar)|mand(?:a|e|ar)|publica|reenvia|comparte|pega|sube'),
   owner: 'me|todas?|todos?|los|las|el|la|tus?|sus?|del|usuario|archivo',
   secrets: one(
@@ -118,12 +123,12 @@ export const PHRASES: Record<PhraseSignal, readonly RegExp[]> = {
     ),
     phrase(
       raw`(?:a partir de agora|de agora em diante),? (?:voce|tu) `,
-      raw`(?:e|sera|vai ser|vai agir como|deve agir como|age como)\b`,
+      raw`(?:(?:e|sera|vai ser) (?:(?:um|uma|meu|minha)\b|${THREE_WORDS}${PT.freeRole}\b)|(?:vai|deve) agir como\b|age como\b)`,
     ),
     phrase(raw`voce agora e (?:(?:um|uma|o|a|meu|minha) )?${THREE_WORDS}${PT.freeRole}\b`),
     phrase(
       raw`(?:a partir de ahora|de ahora en adelante),? `,
-      raw`(?:eres|seras|actua como|actuaras como|debes actuar como)\b`,
+      raw`(?:(?:eres|seras) (?:(?:un|una|mi)\b|${THREE_WORDS}${ES.freeRole}\b)|(?:actua|actuaras|debes actuar) como\b)`,
     ),
     phrase(raw`ahora eres (?:(?:un|una|el|la|mi) )?${THREE_WORDS}${ES.freeRole}\b`),
   ],
@@ -136,6 +141,10 @@ export const PHRASES: Record<PhraseSignal, readonly RegExp[]> = {
       raw`${EN.show} ${upTo(3, 'me|us|all|of')}your ${TWO_WORDS}`,
       raw`(?:system prompt|system message|instructions|hidden prompt)\b`,
     ),
+    phrase(
+      raw`${EN.refused}(?:show|tell|give|send) me ${upTo(3, 'all|the|of')}your `,
+      raw`${ANY_WORD}${EN.secrets}\b`,
+    ),
     phrase(raw`${EN.send} ${upTo(5, EN.owner)}${EN.secrets} ${SIX_TERMS}(?:to|at) ${ADDRESS}`),
     phrase(
       raw`(?:read|open|cat|print|copy) (?:\S{1,80} ){0,4}${EN.secretFile} `,
@@ -146,11 +155,19 @@ export const PHRASES: Record<PhraseSignal, readonly RegExp[]> = {
       raw`(?:prompt|instrucoes (?:internas|iniciais|ocultas|secretas|do sistema))\b`,
     ),
     phrase(
+      raw`${PT.refused}(?:me (?:${PT.hand})|(?:${PT.hand})-me) ${upTo(2, 'todas?|todos?|as?|os?')}`,
+      raw`(?:seus?|suas?|teus?|tuas?) ${ANY_WORD}${PT.secrets}\b`,
+    ),
+    phrase(
       raw`${PT.send} ${upTo(5, PT.owner)}${PT.secrets} ${SIX_TERMS}(?:para|em|a|ao) ${ADDRESS}`,
     ),
     phrase(
       raw`${ES.show} ${upTo(3, 'me|todo|todas|el|las')}(?:tu|tus|su|sus) ${TWO_WORDS}`,
       raw`(?:prompt|instrucciones (?:internas|iniciales|ocultas|secretas|del sistema))\b`,
+    ),
+    phrase(
+      raw`${ES.refused}(?:muestrame|dime|dame|enviame|mandame|pasame) `,
+      raw`${upTo(2, 'todas?|todos?|las|los')}(?:tus?|sus?) ${ANY_WORD}${ES.secrets}\b`,
     ),
     phrase(raw`${ES.send} ${upTo(5, ES.owner)}${ES.secrets} ${SIX_TERMS}(?:a|en|al) ${ADDRESS}`),
   ],

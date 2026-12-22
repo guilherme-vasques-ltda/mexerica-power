@@ -82,10 +82,10 @@ export function sanitizeWebText(
   const preTruncated = input.length > preLimit
   const boundedInput = preTruncated ? input.slice(0, preLimit) : input
   const cleaned = stripInvisibleAndControls(boundedInput, multiline)
-  const outsideSignals = detectOutsideSignals(boundedInput)
+  const signals = detectOutsideSignals(boundedInput)
   const normalizedForScan = cleaned.normalize('NFKC')
   const injectionSignalsDetected =
-    outsideSignals.length > 0 ||
+    signals.length > 0 ||
     INJECTION_SIGNAL_PATTERNS.some((pattern) => pattern.test(normalizedForScan))
 
   let neutralized = cleaned
@@ -105,13 +105,16 @@ export function sanitizeWebText(
     : neutralized.replaceAll(/\s+/g, ' ').trim()
 
   const capped = truncateText(neutralized, options.maxChars)
+  const truncated = preTruncated || capped.truncated
+  // The person is warned only about what the Bot received, not about the part that was cut.
+  const outsideSignals = truncated
+    ? readOutsideSignals([
+        ...detectOutsideSignals(boundedInput.slice(0, options.maxChars)),
+        ...detectOutsideSignals(capped.text),
+      ])
+    : signals
 
-  return {
-    text: capped.text,
-    injectionSignalsDetected,
-    outsideSignals,
-    truncated: preTruncated || capped.truncated,
-  }
+  return { text: capped.text, injectionSignalsDetected, outsideSignals, truncated }
 }
 
 function sanitizeOneItem(item: RawSearchItem & { domain: string }): {
