@@ -11,6 +11,7 @@ import type { McpCallAuditWindowApi } from '../../shared/mexerica/mcp-call-audit
 import type { PublicBotsWindowApi } from '../../shared/mexerica/public-bots'
 import type { RewindWindowApi } from '../../shared/mexerica/rewind'
 import type { AutoCompactionWindowApi } from '../../shared/mexerica/auto-compaction'
+import type { ReplySuggestionsWindowApi } from '../../shared/mexerica/reply-suggestions'
 import type { ResponseStyleWindowApi } from '../../shared/mexerica/response-style'
 import type { InstructionReviewWindowApi } from '../../shared/mexerica/instruction-review'
 import type { BotTopicsWindowApi } from '../../shared/mexerica/bot-topics'
@@ -176,6 +177,7 @@ export type MexericaWindowApi = SealedWindowApi &
   EquivalentModelsWindowApi &
   ModelCatalogWindowApi &
   AutoCompactionWindowApi &
+  ReplySuggestionsWindowApi &
   ResponseStyleWindowApi &
   InstructionReviewWindowApi &
   McpCallAuditWindowApi &

@@ -1,0 +1,64 @@
+import { useId } from 'react'
+
+import { Button } from '../../components/ui/button'
+import { Switch } from '../../components/ui/Switch'
+import { t } from '../../i18n'
+import { requestSettingsSection } from '../settings-link/openSettings'
+
+import { useShowsNextPrompt } from './preference'
+import { useReplySwitch } from './replies'
+
+/** Appearance group: suggested replies in the person's Bot chats. Off until they turn it on. */
+export function ReplySuggestionsPreference({ teamId }: { teamId: string | undefined }) {
+  const hintId = useId()
+  const shows = useShowsNextPrompt()
+  const { value, saving, set } = useReplySwitch(teamId)
+  const description = t('Suggest up to three replies after a Bot writes to you.')
+
+  if (!value) return null
+
+  return (
+    <fieldset className="mt-8" aria-describedby={hintId}>
+      <legend className="mb-1.5 text-[12.5px] font-medium text-secondary">
+        {t('Suggested replies')}
+      </legend>
+      <div className="flex items-center justify-between gap-4">
+        <span className="text-[13px] text-main">{description}</span>
+        <Switch
+          label={description}
+          checked={value.enabled}
+          disabled={saving}
+          onChange={(next) => void set(next).catch(() => null)}
+        />
+      </div>
+      <p id={hintId} className="mt-1 text-[12px] text-tertiary">
+        {t(
+          'Suggestions are written by the AI you connected, with your plan or key, and count toward its use. Choosing one only fills the message box.',
+        )}
+      </p>
+      {value.ai !== 'ready' && (
+        <div className="mt-2 flex items-center justify-between gap-4">
+          <p className="text-[12px] text-secondary">
+            {value.ai === 'unsupported'
+              ? t(
+                  'The AI you connected cannot write suggestions yet. Connect Claude Code or an AI with a key.',
+                )
+              : t('No AI is connected on your computer yet.')}
+          </p>
+          <Button
+            variant="secondary"
+            size="sm"
+            onClick={() => requestSettingsSection('device.connectAi')}
+          >
+            {t('Connect an AI')}
+          </Button>
+        </div>
+      )}
+      {value.enabled && !shows && (
+        <p className="mt-1 text-[12px] text-secondary">
+          {t('Suggestions are hidden on this device by the option above.')}
+        </p>
+      )}
+    </fieldset>
+  )
+}

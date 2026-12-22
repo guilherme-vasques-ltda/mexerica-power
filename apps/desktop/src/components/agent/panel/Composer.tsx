@@ -96,6 +96,7 @@ export function Composer({
   promptSuggestion,
   promptSuggestionId,
   nextPrompt,
+  replies,
   recall,
   agentMenu,
   workspaceControl,
@@ -155,6 +156,8 @@ export function Composer({
   promptSuggestion?: string | null
   promptSuggestionId?: string
   nextPrompt?: import('../../../../shared/mexerica/next-prompt').NextPromptCapability
+  /** Mexerica: suggested replies to the Bot's newest message (MEP-1770). */
+  replies?: import('../../../mexerica/next-prompt/replies').ReplyOffer
   recall?: ComposerRecall
   agentMenu?: [boolean, (open: boolean) => void] // the panel's, for a failed turn's Switch runtime
   workspaceControl?: ReactNode
@@ -185,8 +188,11 @@ export function Composer({
     streaming,
     autoFocus,
     focusKey: draftKey,
-    promptSuggestion: pendingSeed || aboveStatus || outbox?.isOffline ? null : promptSuggestion,
-    promptSuggestionId,
+    promptSuggestion:
+      pendingSeed || (aboveStatus && !replies) || outbox?.isOffline
+        ? null
+        : (replies?.options[0] ?? promptSuggestion),
+    promptSuggestionId: replies?.id ?? promptSuggestionId,
     placeholder,
   })
   const { filePaths, isEmpty } = state
@@ -323,6 +329,7 @@ export function Composer({
           {!readOnly && !hero && (
             <NextPromptBar
               offer={canCompleteSuggestion ? state.nextPrompt : null}
+              replies={replies}
               capability={nextPrompt}
               session={modelSession}
               idle={!streaming && !state.hasEditorContent && !hasFiles}
@@ -346,7 +353,8 @@ export function Composer({
                   hasEditorContent={state.hasEditorContent}
                   canCompleteSuggestion={canCompleteSuggestion && !state.nextPrompt}
                   displayedPlaceholder={
-                    (canCompleteSuggestion && state.nextPrompt?.text) || state.displayedPlaceholder
+                    (canCompleteSuggestion && !replies && state.nextPrompt?.text) ||
+                    state.displayedPlaceholder
                   }
                   placeholderRef={state.placeholderRef}
                   editorRef={state.ref}

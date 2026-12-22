@@ -27,6 +27,7 @@ import { PanelErrorBoundary } from '../../mexerica/error-recovery/PanelErrorBoun
 import { useBotChatPlan } from '../../mexerica/bot-plan/useBotChatPlan'
 import { heldMessageRows } from '../../mexerica/held-messages/heldMessageRows'
 import { useHeldMessages } from '../../mexerica/held-messages/useHeldMessages'
+import { useReplySuggestions } from '../../mexerica/next-prompt/replies'
 import { useMethodProposalDock } from '../../mexerica/method-proposal/useMethodProposalDock'
 import { useChannelPluginPlans } from '../../mexerica/plugins/chatPlanRows'
 import { IncognitoSidePanel, IncognitoToggle } from '../../mexerica/private-room/Incognito'
@@ -417,6 +418,20 @@ export function ChannelPane({
     enabled: Boolean(visible && bot && botOwned && detail && !detail.readOnly),
     active: preparingFirstReply,
   })
+  // Mexerica (MEP-1770): what else waits for the person comes before suggested replies.
+  const replies = useReplySuggestions(
+    teamId,
+    channelId,
+    messages,
+    Boolean(visible && bot && botOwned && detail && !detail.readOnly) &&
+      !preparingFirstReply &&
+      !replying &&
+      !methodProposal &&
+      !pluginPlans.pinned &&
+      approvals.length === 0 &&
+      topicQuestions.length === 0 &&
+      !questions.rows.some(({ key }) => key.startsWith('question-')),
+  )
   const timelineRows = useMemo(
     () =>
       failure.length === 0 && pluginPlans.rows.length === 0 && botPlan.rows.length === 0
@@ -566,6 +581,7 @@ export function ChannelPane({
                     </>
                   }
                   queued={methodProposal}
+                  replies={replies}
                   onSend={send}
                   onStop={() => {}}
                   readOnly={detail?.readOnly === true || (externalDirect && !bridgeBots.length)}

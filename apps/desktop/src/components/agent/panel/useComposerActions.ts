@@ -260,8 +260,12 @@ export function useComposerActions(
     ),
   )
 
-  function actOnNextPrompt(offer: NonNullable<typeof state.nextPrompt>, insert: boolean) {
-    return applyNextPrompt(offer, insert ? insertText : undefined)
+  function actOnNextPrompt(
+    offer: NonNullable<typeof state.nextPrompt>,
+    insert: boolean,
+    text = offer.text,
+  ) {
+    return applyNextPrompt(offer, insert ? () => insertText(text) : undefined)
   }
   function attachPaths(paths: string[], marker?: HTMLElement) {
     if (paths.length === 0) return

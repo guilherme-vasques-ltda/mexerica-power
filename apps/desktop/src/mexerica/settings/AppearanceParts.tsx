@@ -6,6 +6,7 @@ import { BriefSettings } from '../berga/BriefSettings'
 import { useBergaEnabled } from '../berga/queries'
 import { useBrief } from '../berga/useBrief'
 import { NextPromptPreference } from '../next-prompt/NextPromptPreference'
+import { ReplySuggestionsPreference } from '../next-prompt/ReplySuggestionsPreference'
 import { BotReactionsSection } from '../reactions/BotReactionsSection'
 import { BOT_REACTIONS_SECTION } from '../reactions/settings-nav'
 import { TurnChangesPreference } from '../turn-changes/TurnChangesPreference'
@@ -85,6 +86,7 @@ export function AppearanceWithParts({
         <TurnChangesPreference />
         <ActivityDetailPreference />
         <NextPromptPreference />
+        <ReplySuggestionsPreference teamId={teamId} />
         <WindowCapturePreference />
         <BotFixPreference />
         <PromptLinkPreference />

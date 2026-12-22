@@ -1,6 +1,7 @@
 // The suggested next message on the real composer, with fictitious data:
 // ?theme=light|dark, ?style=classic, ?locale=pt-BR|ur and
-// ?state=offer|menu|guest|off|settings|hero.
+// ?state=offer|menu|guest|off|settings|hero|replies|replies-menu, and
+// ?ai=ready|missing|unsupported with ?on=1 for the replies switch in settings.
 import '@fontsource-variable/nunito'
 
 import { createRoot } from 'react-dom/client'
@@ -24,13 +25,22 @@ const idle = {
   providerEpoch: 'preview',
   actions: { send: true, cancel: false, steer: false },
 } as const
-const known: Record<string, unknown> = { attachmentDirectoryPaths: [] }
+const bot = state.startsWith('replies')
+const known: Record<string, unknown> = {
+  attachmentDirectoryPaths: [],
+  mexericaReplySwitch: {
+    version: 1,
+    enabled: bot || params.get('on') === '1',
+    ai: params.get('ai') ?? 'ready',
+  },
+}
 
 Object.assign(window, {
   api: new Proxy(
     {
       agentSetNextPromptGeneration: (_s: string, _t: string, generationEnabled: boolean) =>
         new Promise((resolve) => setTimeout(() => resolve({ version: 1, generationEnabled }), 400)),
+      mexericaSetReplySwitch: (enabled: boolean) => Promise.resolve({ version: 1, enabled }),
     } as Record<string, unknown>,
     {
       get: (target, key) =>
@@ -48,6 +58,8 @@ const { ThemeProvider } = await import('../../src/hooks/ThemeProvider')
 const { CurrentUserContext } = await import('../../src/hooks/useCurrentUser')
 const { Composer } = await import('../../src/components/agent/panel/Composer')
 const { NextPromptPreference } = await import('../../src/mexerica/next-prompt/NextPromptPreference')
+const { ReplySuggestionsPreference } =
+  await import('../../src/mexerica/next-prompt/ReplySuggestionsPreference')
 const { t } = await import('../../src/i18n')
 
 await import('../../src/index.css')
@@ -60,8 +72,31 @@ const capability = {
   shared: true,
   suggestionId: state === 'off' ? null : 'exemplo-1',
 }
+const replies = {
+  teamId: 'equipe',
+  id: 'exemplo-1',
+  options: [
+    'Me mostre a versão curta primeiro',
+    'Podemos começar na segunda, dia 11',
+    'O que muda no preço entre as duas?',
+  ],
+}
 const suggestion =
   state === 'off' ? null : 'Agora rode os testes de integração e me diga o que falhou.'
+
+export function BotChat() {
+  return (
+    <div className="flex flex-col gap-4 pb-6 text-[14.5px] leading-relaxed text-main">
+      <div className="user-message-bubble ml-auto max-w-[80%] rounded-2xl px-4 py-2.5">
+        Como está a proposta do cliente novo?
+      </div>
+      <p className="max-w-[90%]">
+        Deixei duas versões prontas: uma mais curta, para mandar por e-mail, e outra completa, com
+        os prazos de cada etapa. Falta só definir a data de início.
+      </p>
+    </div>
+  )
+}
 
 export function Conversation() {
   return (
@@ -81,12 +116,13 @@ export function Preview() {
     return (
       <div className="mx-auto max-w-[640px] rounded-xl bg-surface-sheet p-8">
         <NextPromptPreference />
+        <ReplySuggestionsPreference teamId="equipe" />
       </div>
     )
 
   return (
     <div className="mx-auto flex max-w-[720px] flex-col">
-      {state !== 'hero' && <Conversation />}
+      {bot ? <BotChat /> : state !== 'hero' && <Conversation />}
       <Composer
         variant={state === 'hero' ? 'hero' : undefined}
         onSend={() => true}
@@ -96,7 +132,9 @@ export function Preview() {
         draftKey="exemplo"
         promptSuggestion={state === 'hero' ? null : suggestion}
         promptSuggestionId="exemplo-1"
-        nextPrompt={capability}
+        nextPrompt={bot ? undefined : capability}
+        placeholder={bot ? t('Message {name}', { name: 'Clara' }) : undefined}
+        replies={bot ? replies : undefined}
       />
     </div>
   )
@@ -118,7 +156,7 @@ if (root)
     </ThemeProvider>,
   )
 
-if (state === 'menu' || state === 'guest')
+if (state === 'menu' || state === 'guest' || state === 'replies-menu')
   setTimeout(() => {
     const trigger = document.querySelector<HTMLElement>(`[aria-label="${t('Suggestion options')}"]`)
 
