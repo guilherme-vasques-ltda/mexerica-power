@@ -30,5 +30,5 @@
     <string name="mexerica_official_mcp_text_himetrica">Трафик сайта и его показатели в Himetrica. Только чтение.</string>
     <string name="mexerica_official_mcp_text_dinzo">Личные расходы и остатки на счетах в Dinzo. Только чтение.</string>
     <string name="mexerica_official_mcp_disconnect_dinzo">Bot сразу потеряют доступ. Чтобы отозвать доступ и в Dinzo, отключите Mexerica в настройках Dinzo.</string>
-    <string name="mexerica_official_mcp_text_rankagents">Обзоры и рейтинги ИИ-агентов и инструментов в Rank Agents. Только чтение.</string>
+    <string name="mexerica_official_mcp_text_rankagents">Обзоры и рейтинги ИИ-инструментов. Только чтение.</string>
 </resources>

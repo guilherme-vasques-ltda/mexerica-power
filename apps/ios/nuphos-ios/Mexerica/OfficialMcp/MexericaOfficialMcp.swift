@@ -132,7 +132,7 @@ enum MexericaOfficialMcp {
         case "conty": String(localized: "Creator campaigns and results in Conty. Read only.")
         case "himetrica": String(localized: "Website traffic and results in Himetrica. Read only.")
         case "dinzo": String(localized: "Personal spending and balances in Dinzo. Read only.")
-        case "rankagents": String(localized: "Reviews and rankings of AI agents and tools on Rank Agents. Read only.")
+        case "rankagents": String(localized: "Reviews and rankings of AI tools. Read only.")
         default: ""
         }
     }
