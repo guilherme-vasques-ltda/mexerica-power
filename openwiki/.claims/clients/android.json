@@ -184,7 +184,7 @@
         },
         {
           "resource": "repo://apps/android/app/src/test/java/ai/nuphos/android/mexerica/berga/BergaTest.kt",
-          "version": "repo-file-v1:sha256:d62776164be2f44e11d92bffeaf2de0530228c6e63670e8c1900b5c70e05ec04"
+          "version": "repo-file-v1:sha256:7a5ad94ab68243bb8259a0cc84cac33d7e2534f9f184ce00a8dd4552d3b090b8"
         },
         {
           "resource": "repo://apps/android/app/src/androidTest/java/ai/nuphos/android/mexerica/berga/BergaRowDeviceTest.kt",
@@ -252,7 +252,7 @@
         },
         {
           "resource": "repo://apps/android/app/src/test/java/ai/nuphos/android/mexerica/berga/BergaTest.kt",
-          "version": "repo-file-v1:sha256:d62776164be2f44e11d92bffeaf2de0530228c6e63670e8c1900b5c70e05ec04"
+          "version": "repo-file-v1:sha256:7a5ad94ab68243bb8259a0cc84cac33d7e2534f9f184ce00a8dd4552d3b090b8"
         },
         {
           "resource": "repo://apps/android/app/src/androidTest/java/ai/nuphos/android/mexerica/berga/BergaRowDeviceTest.kt",
@@ -390,11 +390,11 @@
       "evidence": [
         {
           "resource": "repo://apps/android/app/src/main/java/ai/nuphos/android/ui/home/HomeScreen.kt",
-          "version": "repo-file-v1:sha256:a594c8bec348739753e5b1b7603403dd8e39442da7a8d47025d686f28d99dc1e"
+          "version": "repo-file-v1:sha256:84d6ef28cf2ae305d096ed3d522bb3d15179ad1204507cbf6463ff8624501738"
         },
         {
           "resource": "repo://apps/android/app/src/androidTest/java/ai/nuphos/android/HomeNavigationFixtureDeviceTest.kt",
-          "version": "repo-file-v1:sha256:82efad584b93fa0c233bb1bdc2961573acd5114865f4487707782b17375cb57e"
+          "version": "repo-file-v1:sha256:438be6822a78959e3a6da984b9b4b72e825beefd5da0bc4c7b2467cf99f047ce"
         }
       ]
     },
@@ -408,7 +408,7 @@
         },
         {
           "resource": "repo://apps/android/app/src/main/java/ai/nuphos/android/ui/home/HomeScreen.kt",
-          "version": "repo-file-v1:sha256:a594c8bec348739753e5b1b7603403dd8e39442da7a8d47025d686f28d99dc1e"
+          "version": "repo-file-v1:sha256:84d6ef28cf2ae305d096ed3d522bb3d15179ad1204507cbf6463ff8624501738"
         },
         {
           "resource": "repo://apps/android/app/src/androidTest/java/ai/nuphos/android/ConversationLinksFixtureDeviceTest.kt",

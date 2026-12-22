@@ -151,9 +151,12 @@ export async function runMessageSearchBackfillBatch(
     {
       $set: {
         ...(nextWatermark ? { lastMessageObjectId: nextWatermark } : {}),
-        ...(completed ? { completedAt: now } : {}),
-        leaseOwner: deps.leaseOwner,
-        leaseUntil: new Date(now.getTime() + BACKFILL_LEASE_MS),
+        ...(completed
+          ? { completedAt: now }
+          : {
+              leaseOwner: deps.leaseOwner,
+              leaseUntil: new Date(now.getTime() + BACKFILL_LEASE_MS),
+            }),
         updatedAt: now,
       },
       ...(completed ? { $unset: { leaseOwner: '', leaseUntil: '' } } : {}),
