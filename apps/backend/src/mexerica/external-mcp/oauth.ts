@@ -1,6 +1,6 @@
+import { isAllowedRedirectUri, isLoopbackHost } from '@/lib/oauth/redirect-uri'
 import { verifyPkceS256 } from '@/lib/oauth/tokens'
 import { logEvent } from '@/lib/observability'
-import { isAllowedRedirectUri, isLoopbackHost } from '@/routes/oauth/shared'
 
 import { CONSENT_PATH, issuerUrl, resourceUrl, SCOPE } from './contract'
 import { callerOverLimit } from './limits'

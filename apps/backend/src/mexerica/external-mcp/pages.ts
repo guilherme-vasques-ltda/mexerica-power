@@ -1,8 +1,9 @@
+import { escapeHtml } from '@/lib/html'
+import { isLoopbackHost } from '@/lib/oauth/redirect-uri'
 import { BRAND_NAME } from '@/mexerica/brand'
 import { browserFavicon } from '@/mexerica/browser-brand'
 import { browserPage, providerButton } from '@/mexerica/browser-page'
 import { languageFromAcceptLanguage, normalizeLanguage } from '@/mexerica/error-copy'
-import { escapeHtml, isLoopbackHost } from '@/routes/oauth/shared'
 
 import { CONSENT_PATH, DURATIONS, MANAGE_PATH, SIGN_IN_PATH } from './contract'
 import copyJson from './copy.json'

@@ -8,7 +8,7 @@ import { AppError } from '@/lib/errors'
 import { authenticateSession } from '@/lib/identity/auth'
 import { decideDeviceLogin, findPendingDeviceLogin } from '@/lib/identity/device-login'
 import { deviceGuessQuota, redisQuota } from '@/lib/identity/device-login-quota'
-import { providerSettings, SOCIAL_PROVIDERS } from '@/lib/identity/social'
+import { providerName, providerSettings, SOCIAL_PROVIDERS } from '@/lib/identity/social'
 import { browserCopy, browserLanguage } from '@/mexerica/browser-brand'
 import { browserPage, providerButton } from '@/mexerica/browser-page'
 import { CONSENT_PATH, MANAGE_PATH } from '@/mexerica/external-mcp/contract'
@@ -33,11 +33,7 @@ function page(body: string) {
   })
 }
 
-export function providerName(provider: SocialProvider) {
-  if (provider === 'oidc') return config.auth.oidc.name
-
-  return provider === 'google' ? 'Google' : 'Apple'
-}
+export { providerName }
 
 async function signedInUser(c: Context) {
   const token = getCookie(c, '__Host-nuphos-social')
