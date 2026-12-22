@@ -43,7 +43,7 @@ export function useDriveUpload({ teamId, userId, target, folder }: Place) {
 
   return {
     uploading: upload.isPending,
-    send(files: File[]) {
+    send: (files: File[]) => {
       if (!target || !files.length || upload.isPending) return
       if (files.some((file) => file.size > MAX_DRIVE_UPLOAD)) {
         toast.error(t('Choose a file up to 100 MiB.'))

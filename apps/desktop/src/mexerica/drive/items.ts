@@ -117,6 +117,7 @@ export function itemErrorOf(error: unknown) {
       return t('You do not have permission to change everything in here.')
     case 'drive_version_conflict':
       return t('Someone changed this at the same time. Try again.')
+    case undefined:
     default:
       return placeErrorOf(error)
   }
