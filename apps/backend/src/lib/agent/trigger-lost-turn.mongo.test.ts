@@ -18,7 +18,7 @@ import { useIdentity } from '@/lib/test/doubles/identity'
 import { usePushNotify } from '@/lib/test/doubles/push-notify'
 import { useRedis } from '@/lib/test/doubles/redis'
 
-import { startConversationTurn } from './conversation-turn'
+import { runTurn, startConversationTurn } from './conversation-turn'
 import { systemSender } from './message-metadata'
 import { clearPendingUserMessages } from './pending-messages'
 import { listPendingUserMessages } from './pending-queue'
@@ -520,6 +520,45 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('MEP-781: a lost turn settles its
       reattach(back)
       await lateFire(id)
       expect({ back, good: !!(await goodRun(id)) }).toEqual({ back, good: back === 'finished' })
+    }
+  })
+
+  test('a fire answered in a turn another conversation started is a good run too', async () => {
+    for (const answer of ['end_turn', 'max_tokens'] as const) {
+      const id = await missedRoutine()
+      const receivedAt = new Date().toISOString()
+
+      answers = answer
+      await runTurn(
+        { userId: 'owner', teamId: TEAM, targetSessionId: 'task', locale: 'en' },
+        conversation,
+        'agent.thread',
+        [
+          {
+            id: `asked-${id}`,
+            source: 'agent.thread',
+            metadata: systemSender('nuphos', 'Nuphos'),
+            renderedText: 'Check the records',
+            receivedAt,
+          },
+          {
+            id: `fire-${id}`,
+            source: 'agent.resource',
+            metadata: systemSender(`trigger:${id}`, 'Nightly'),
+            renderedText: 'Nightly check',
+            receivedAt,
+            scheduledTriggerId: id,
+            scheduledFor: SLOT.toISOString(),
+          },
+        ],
+      )
+      const row = (await agentTriggers().findOne({ _id: new ObjectId(id) }))!
+
+      expect({ answer, ran: !!row.lastRunAt, good: !!row.lastGoodRun }).toEqual({
+        answer,
+        ran: true,
+        good: answer === 'end_turn',
+      })
     }
   })
 
