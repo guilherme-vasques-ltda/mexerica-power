@@ -2,7 +2,6 @@ import { ObjectId } from 'mongodb'
 
 import { logError } from '@/lib/observability'
 import { notifyNudge } from '@/lib/push/notify-entry'
-import { ranNow } from '@/mexerica/trigger-ran'
 
 import { agentTriggers, liveTriggerShapeFilter, triggerConfigRevisionFilter } from './trigger-db'
 import { alertMissedRun } from './trigger-missed-alert'
@@ -144,9 +143,8 @@ export type TriggerRunDeps = {
 export const runDeps = (): TriggerRunDeps => ({ triggers: agentTriggers(), notify: notifyNudge })
 
 /**
- * A fire's turn ran: the Trigger ran and a run of failures is over. Apart from that, its slot
- * and outage are settled (writeRunSettled): an outage ends unless it began after the fire
- * arrived (`startedAt`). Each write stands alone, so either may fail without the other.
+ * A fire's turn ran, so a run of failures is over. Apart from that, its slot and outage are
+ * settled: an outage ends unless it began after the fire arrived (`startedAt`). Either may fail.
  */
 export async function recordTriggerRan(
   triggerId: string,
@@ -154,9 +152,11 @@ export async function recordTriggerRan(
   dueAt?: Date,
   startedAt = new Date(),
 ): Promise<void> {
+  const ran = { startedAt, endedAt: new Date() }
+
   await deps.triggers.updateOne(
     { _id: new ObjectId(triggerId) },
-    { $set: ranNow(startedAt), $unset: { failedRunCount: '' } },
+    { $set: { lastRunAt: ran.endedAt, lastGoodRun: ran }, $unset: { failedRunCount: '' } },
   )
   await writeRunSettled(deps.triggers, triggerId, startedAt, dueAt)
 }
