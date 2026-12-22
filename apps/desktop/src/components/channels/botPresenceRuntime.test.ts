@@ -21,6 +21,11 @@ const said = (message?: string) => failedReplyNotice(failed(message), false)?.te
 
 test("a Bot's own chat names why its last reply failed, never in the provider's words", () => {
   const cases: [string | undefined, string][] = [
+    // DeepSeek Harness with no API key for the provider route it was set to use.
+    [
+      '**Internal Error** (code: -32603)\nInternal error: turn failed: llm-deepseek: no API key for provider route "deepseek-official"; store DEEPSEEK_API_KEY through the credentials service (the web Models page writes it), or export DEEPSEEK_API_KEY in the launching environment',
+      'The provider rejected the access key or the sign-in',
+    ],
     [
       'API Error: 400 {"type":"error","error":{"type":"invalid_request_error","message":"prompt is too long: 210000 tokens > 200000 maximum"}}',
       'The conversation is too long for the model',

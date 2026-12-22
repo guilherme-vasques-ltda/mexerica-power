@@ -67,6 +67,8 @@ test('personal data and unknown text never leave, even beside a known word', () 
       'Cari',
       'Ton',
       'Eike',
+      'マイク',
+      '마이크',
       '山田太郎',
       '김민수',
       '王伟',
