@@ -12,6 +12,8 @@ import type { TeamMember } from '../../types'
 export type Pickable = Pick<TeamMember, 'id' | 'name' | 'email' | 'avatarURL'> & {
   agent?: AgentFace
   externalLinkId?: string
+  /** A teammate's public Bot, whose owner can read the chat it is added to (MEP-207). */
+  guest?: true
   removed?: true
 }
 

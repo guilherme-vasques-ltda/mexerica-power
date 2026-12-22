@@ -13,6 +13,10 @@ export type DirectoryMember = {
   bots: DirectoryBot[]
 }
 
+/** The directory as an app that cannot show the guest notice gets it: the viewer's own Bots only. */
+export const withoutTeammatesBots = (members: DirectoryMember[], viewerId: string) =>
+  members.map((member) => (member.id === viewerId ? member : { ...member, bots: [] }))
+
 const matches = (query: string, ...fields: string[]) =>
   fields.some((field) => field.toLowerCase().includes(query))
 

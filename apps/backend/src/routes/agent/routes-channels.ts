@@ -28,9 +28,11 @@ import { steerMembershipNotice } from '@/lib/agent/channel-membership-notice'
 import { replyQuote } from '@/lib/agent/channel-reply'
 import { resolveMentions } from '@/lib/agent/mentions'
 import { createMessageMetadata } from '@/lib/agent/message-attribution'
-import { teamDirectory } from '@/lib/agent/team-directory'
+import { teamDirectory, withoutTeammatesBots } from '@/lib/agent/team-directory'
 import { AppError } from '@/lib/errors'
+import { isAgentCaller } from '@/mexerica/berga/guard'
 import { ownerTopicReply } from '@/mexerica/bot-topics/human-answer'
+import { guestNoticeRequired } from '@/mexerica/public-bots'
 
 import { buildConversationOwnerMap } from './conversation-view'
 import { postAsBot, readAsBot } from './routes-channels-bot'
@@ -117,7 +119,13 @@ channelRoutes.post('/channels', async (c) => {
 channelRoutes.get('/team-directory', async (c) => {
   const teamId = await requireTeam(c)
 
-  return c.json({ members: await teamDirectory(teamId, c.get('userId'), c.req.query('q') ?? '') })
+  const members = await teamDirectory(teamId, c.get('userId'), c.req.query('q') ?? '')
+
+  // Mexerica: an app that shows who can read the chat asks for teammates' Bots; an older one adds none.
+  return c.json({
+    members:
+      c.req.query('guests') === '1' ? members : withoutTeammatesBots(members, c.get('userId')),
+  })
 })
 
 // The Inbox's channel entries: posts that @mention the viewer, until they reply there.
@@ -177,6 +185,12 @@ channelRoutes.post('/conversations/:sessionId/agents', async (c) => {
     throw new AppError(400, 'invalid_request', 'sessionId must name the agent’s conversation')
   if (!(await mayAddChannelAgent(agentSessionId, userId, teamId)))
     throw new AppError(403, 'forbidden', 'Only its owner can add this private Bot')
+  // Mexerica: a person sees first that the Bot's owner can read the chat meanwhile (MEP-207).
+  if (
+    !(await ownsChannelAgent(agentSessionId, userId, teamId)) &&
+    (isAgentCaller(c) || body.ownerReadsNoticed !== true)
+  )
+    throw guestNoticeRequired()
 
   const joins = !found.agentSessionIds?.includes(agentSessionId)
 

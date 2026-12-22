@@ -295,4 +295,4 @@ async function startNotice(
   return status === 'queued' ? messageId : undefined
 }
 
-installGuestChat({ post: postAsAgent, wake: wakeChannelAgents })
+installGuestChat({ post: postAsAgent, wake: wakeChannelAgents, failed: noteReplyFailed })

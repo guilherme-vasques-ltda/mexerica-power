@@ -26,7 +26,7 @@ export const guestOf = (
   ownerId: string,
 ) => Boolean(chat.guestAgentIds?.includes(agentSessionId)) && ownerAbsent(chat, ownerId)
 
-type GuestChat = Pick<
+export type GuestChat = Pick<
   AgentConversation,
   'userId' | 'participantIds' | 'guestAgentIds' | 'guestSpans'
 >
@@ -44,6 +44,17 @@ export const guestChat = (chat: GuestChat, agentSessionId: string, ownerId: stri
   guestOf(chat, agentSessionId, ownerId) ||
   (Boolean(chat.guestSpans?.some((span) => span.agentSessionId === agentSessionId)) &&
     ownerAbsent(chat, ownerId))
+
+/** Of the chats a Bot is in, those its own turns may know of: none it is only a guest in. */
+export async function ownChats<T extends GuestChat>(chats: T[], agentSessionId: string) {
+  if (!chats.some((chat) => chat.guestAgentIds?.length || chat.guestSpans?.length)) return chats
+  const bot = await agentConversations().findOne(
+    { sessionId: agentSessionId },
+    { projection: { userId: 1 } },
+  )
+
+  return chats.filter((chat) => bot && !guestChat(chat, agentSessionId, bot.userId))
+}
 
 /**
  * Where a Bot is or was only a guest, the posts it never reads, whatever its read cursor says: all
