@@ -126,6 +126,7 @@ export function VoiceKeyRow<P extends string>({
   bare = false,
   hideKeySuffix = false,
   testFeedback,
+  onSaved,
 }: {
   userId: string
   provider: P
@@ -136,6 +137,7 @@ export function VoiceKeyRow<P extends string>({
   /** Inside a card that already names the provider: no frame and no name. */
   bare?: boolean
   hideKeySuffix?: boolean
+  onSaved?: () => void
   testFeedback?: {
     result: VoiceKeyTestResult | null
     setResult: (result: VoiceKeyTestResult | null) => void
@@ -164,11 +166,14 @@ export function VoiceKeyRow<P extends string>({
     if (!value || change.isBusy()) return
     setDraft('')
     setTested(null)
-    change.mutate({
-      kind: 'save',
-      provider,
-      sent: vault.save(provider, value),
-    })
+    change.mutate(
+      { kind: 'save', provider, sent: vault.save(provider, value) },
+      {
+        onSuccess: (savedKey) => {
+          if (savedKey?.status === 'ok') onSaved?.()
+        },
+      },
+    )
   }
 
   return (

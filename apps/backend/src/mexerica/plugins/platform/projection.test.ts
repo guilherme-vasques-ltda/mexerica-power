@@ -1,0 +1,86 @@
+import { describe, expect, test } from 'bun:test'
+
+import { projectPlugins } from './projection'
+import { GMAIL_ID, officialRegistry, WHATSAPP_ID } from './registry'
+
+import type { Sources } from './projection'
+
+const scope = { teamId: 'team-1', userId: 'user-1' }
+const sources = (over: Partial<Sources> = {}): Sources => ({
+  delegations: () => ['capy', 'devin'],
+  whatsapp: () => ({ version: 1 }),
+  gmail: () => true,
+  ...over,
+})
+const stateOf = (list: ReturnType<typeof projectPlugins>, id: string) =>
+  list.find((item) => item.id === id)?.state
+
+describe('projectPlugins', () => {
+  test('reflects existing state without duplicates', () => {
+    const list = projectPlugins(officialRegistry(), scope, sources())
+
+    expect(list).toHaveLength(8)
+    expect(new Set(list.map((i) => i.id)).size).toBe(8)
+    expect(stateOf(list, 'mexerica.capy')).toBe('available')
+    expect(stateOf(list, 'mexerica.cursor')).toBe('unavailable')
+    expect(stateOf(list, WHATSAPP_ID)).toBe('available')
+    expect(stateOf(list, GMAIL_ID)).toBe('available')
+  })
+
+  test('off sources project as unavailable', () => {
+    const list = projectPlugins(
+      officialRegistry(),
+      scope,
+      sources({ whatsapp: () => false, gmail: () => false }),
+    )
+
+    expect(stateOf(list, WHATSAPP_ID)).toBe('unavailable')
+    expect(stateOf(list, GMAIL_ID)).toBe('unavailable')
+  })
+
+  test('a source that throws marks only its own items', () => {
+    const list = projectPlugins(
+      officialRegistry(),
+      scope,
+      sources({
+        gmail: () => {
+          throw new Error('boom')
+        },
+      }),
+    )
+
+    expect(list).toHaveLength(8)
+    expect(stateOf(list, GMAIL_ID)).toBe('error')
+    expect(stateOf(list, WHATSAPP_ID)).toBe('available')
+    expect(JSON.stringify(list)).not.toContain('boom')
+  })
+
+  test('is read only: the registry and the scope are untouched and sources are called with the scope', () => {
+    const registry = officialRegistry()
+    const before = JSON.stringify(registry)
+    const seen: unknown[] = []
+    const delegations: Sources['delegations'] = (s) => {
+      seen.push(s)
+
+      return []
+    }
+
+    projectPlugins(registry, scope, sources({ delegations }))
+    expect(JSON.stringify(registry)).toBe(before)
+    expect(seen.every((s) => s === scope)).toBe(true)
+  })
+
+  test('exposes no entry, secret or permission detail', () => {
+    const [item] = projectPlugins(officialRegistry(), scope, sources())
+
+    expect(Object.keys(item!).toSorted((a, b) => a.localeCompare(b))).toEqual([
+      'description',
+      'id',
+      'kind',
+      'name',
+      'origin',
+      'state',
+      'version',
+    ])
+  })
+})

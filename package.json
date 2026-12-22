@@ -45,6 +45,7 @@
     "dev:login": "bun scripts/dev-stack-cli.ts login",
     "dev:join": "bun scripts/dev-stack-cli.ts join",
     "dev:instances": "bun scripts/dev-stack-cli.ts instances",
+    "measure:idle": "node scripts/measure-idle.mjs",
     "test": "node --test --experimental-strip-types brand/*.test.ts scripts/*.test.mjs scripts/*.test.ts eslint-rules/*.test.mjs packages/*/src/*.test.mjs 'packages/!(skyberga)/src/*.test.ts' && bun test packages/skyberga/src",
     "lint": "eslint scripts eslint-rules",
     "check:cycles": "node scripts/check-import-cycles.mjs",

@@ -187,6 +187,14 @@ async function refusal(
   return (await card.ask(summary)) ? undefined : `Not run: ${title} was not approved.`
 }
 
+/** Asks on the approval card before one call; undefined once it may run. For tools that approve themselves. */
+export const askBeforeRunning = (
+  ctx: PreviewToolContext,
+  name: string,
+  args: Record<string, unknown>,
+  deps: AppApprovalDeps = defaultDeps,
+) => refusal(ctx, name, args, deps)
+
 /**
  * `module` with the tools in `names` approved before they run, on a runtime that does not
  * ask about them itself: Full Access runs them, an automatic turn is refused, and anyone

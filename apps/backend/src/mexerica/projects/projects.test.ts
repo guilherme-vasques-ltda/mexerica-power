@@ -12,6 +12,7 @@ import { createProjectRoutes } from './routes'
 import { folderFor, isBranchName } from './schema'
 
 import type { ProjectDoc } from './schema'
+import type { serializeProject } from './service'
 import type { ProjectStore } from './store'
 import type { NuphosTeamRole } from '@/lib/identity/types'
 import type { TeamAuthVariables } from '@/middleware/auth'
@@ -40,7 +41,11 @@ function memoryStore(): ProjectStore & { docs: ProjectDoc[] } {
       const doc = docs.find((d) => d.teamId === teamId && d._id === id)
 
       if (!doc || doc.revision !== expectedRevision) return null
-      Object.assign(doc, changes, { updatedAt: now, revision: doc.revision + 1 })
+      const { category, ...fields } = changes
+
+      Object.assign(doc, fields, { updatedAt: now, revision: doc.revision + 1 })
+      if (category === null) delete doc.category
+      else if (category !== undefined) doc.category = category
 
       return structuredClone(doc)
     },
@@ -123,13 +128,119 @@ const power = {
   instructions: 'Fale em português.',
 }
 
+type ProjectReply = ReturnType<typeof serializeProject>
+
+const categoryProject = async (response: Response | Promise<Response>) =>
+  (await (await response).json()) as ProjectReply
+
+const categoryProjects = async (response: Response | Promise<Response>) =>
+  ((await (await response).json()) as { projects: ProjectReply[] }).projects
+
+describe('project categories', () => {
+  test('legacy records stay unclassified; create, edit and clear use the existing project', async () => {
+    const { call, store } = harness()
+    const legacy = await categoryProject(call('POST', '/', { name: 'Legacy' }))
+    const created = await categoryProject(call('POST', '/', { ...power, category: 'personal' }))
+    const path = `/${created.id}`
+
+    expect(created.category).toBe('personal')
+    expect(created.visibility).toBe('team')
+    expect(legacy).not.toHaveProperty('category')
+    expect(store.docs.find((doc) => doc._id === legacy.id)).not.toHaveProperty('category')
+    expect(
+      (
+        await categoryProject(
+          call('PATCH', path, { expectedRevision: 1, name: 'Renamed by older app' }),
+        )
+      ).category,
+    ).toBe('personal')
+    const edited = await categoryProject(
+      call('PATCH', path, { expectedRevision: 2, category: { name: '  Parcerias  ' } }),
+    )
+
+    expect(edited.category).toEqual({ name: 'Parcerias' })
+    expect((await categoryProjects(call('GET', '/')))[1]?.category).toEqual(edited.category)
+    expect((await call('PATCH', path, { expectedRevision: 2, category: null })).status).toBe(409)
+
+    const cleared = await categoryProject(
+      call('PATCH', path, { expectedRevision: 3, category: null }),
+    )
+    const { category: _, ...unchanged } = edited
+
+    expect(cleared).toEqual({ ...unchanged, revision: 4 })
+    expect((await categoryProject(call('GET', path))).category).toBeUndefined()
+  })
+
+  test('invalid values and actors without rights cannot change or disclose categories', async () => {
+    const { call, as, store } = harness()
+    const hidden = await categoryProject(
+      call('POST', '/', {
+        name: 'Hidden',
+        category: { name: 'Reservado' },
+        visibility: 'private',
+      }),
+    )
+    const shared = await categoryProject(
+      call('POST', '/', { name: 'Shared', category: 'education' }),
+    )
+    const otherTeamId = '00000000-0000-4000-8000-000000000111'
+    const teamProject = store.docs.find((doc) => doc._id === shared.id)
+
+    if (!teamProject) throw new Error('Missing shared project fixture')
+    await store.insert({
+      ...teamProject,
+      _id: otherTeamId,
+      teamId: 'another-team',
+      category: { name: 'Outra equipe' },
+    })
+
+    for (const category of [
+      false,
+      1,
+      ['sales'],
+      'unknown',
+      {},
+      { name: 2 },
+      { name: ' ' },
+      { name: 'x'.repeat(41) },
+      { name: 'two\nlines' },
+      { name: 'OK', extra: true },
+    ]) {
+      expect((await call('POST', '/', { name: 'Invalid', category })).status).toBe(400)
+      expect((await call('PATCH', `/${shared.id}`, { expectedRevision: 1, category })).status).toBe(
+        400,
+      )
+    }
+    as(BIA, 'VIEWER')
+    expect((await call('POST', '/', { name: 'Forbidden', category: 'sales' })).status).toBe(403)
+    as(BIA)
+    expect(
+      (await call('PATCH', `/${shared.id}`, { expectedRevision: 1, category: 'sales' })).status,
+    ).toBe(403)
+    expect((await call('GET', `/${hidden.id}`)).status).toBe(404)
+    expect((await call('GET', `/${otherTeamId}`)).status).toBe(404)
+    expect(
+      (await call('PATCH', `/${hidden.id}`, { expectedRevision: 1, category: 'sales' })).status,
+    ).toBe(404)
+    const projects = await categoryProjects(call('GET', '/'))
+
+    expect(projects.map((project) => project.category)).toEqual(['education'])
+    expect(store.docs.map((doc) => doc.revision)).toEqual([1, 1, 1])
+  })
+})
+
 describe('contract', () => {
   test('the server announces projects; an app reads only the keys it knows', async () => {
     const { call } = harness()
     const res = await call('GET', '/capabilities')
 
     expect(res.status).toBe(200)
-    expect(await res.json()).toEqual({ projects: 1, botProjects: 1, reposForBots: 1 })
+    expect(await res.json()).toEqual({
+      projects: 1,
+      botProjects: 1,
+      reposForBots: 1,
+      projectCategories: 1,
+    })
     expect(MEXERICA_PROJECTS_CAPABILITIES.projects).toBe(1)
   })
 
@@ -141,11 +252,13 @@ describe('contract', () => {
       projects: 1,
       botProjects: 1,
       reposForBots: 1,
+      projectCategories: 1,
     })
     expect(await (await on.call('GET', '/capabilities')).json()).toEqual({
       projects: 1,
       botProjects: 1,
       reposForBots: 1,
+      projectCategories: 1,
       projectManagement: 1,
       projectFolders: 1,
     })
@@ -173,11 +286,13 @@ describe('contract', () => {
       projects: 1,
       botProjects: 1,
       reposForBots: 1,
+      projectCategories: 1,
     })
     expect(await (await on.call('GET', '/capabilities')).json()).toEqual({
       projects: 1,
       botProjects: 1,
       reposForBots: 1,
+      projectCategories: 1,
       deliverables: 1,
       deliverableMentions: 1,
       deliverableHistory: 1,
@@ -192,17 +307,19 @@ describe('contract', () => {
       projects: 1,
       botProjects: 1,
       reposForBots: 1,
+      projectCategories: 1,
     })
     expect(await (await on.call('GET', '/capabilities')).json()).toEqual({
       projects: 1,
       botProjects: 1,
       reposForBots: 1,
+      projectCategories: 1,
       projectWorkflows: 1,
     })
   })
 
   test('comments on deliverables are announced only with deliverables and their own switch on', async () => {
-    const base = { projects: 1, botProjects: 1, reposForBots: 1 }
+    const base = { projects: 1, botProjects: 1, reposForBots: 1, projectCategories: 1 }
 
     expect(
       await (await harness(false, false, true, true).call('GET', '/capabilities')).json(),
@@ -230,11 +347,13 @@ describe('contract', () => {
       projects: 1,
       botProjects: 1,
       reposForBots: 1,
+      projectCategories: 1,
     })
     expect(await (await on.call('GET', '/capabilities')).json()).toEqual({
       projects: 1,
       botProjects: 1,
       reposForBots: 1,
+      projectCategories: 1,
       projectNotes: 1,
       sealedProjectNotes: 1,
     })

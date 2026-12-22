@@ -1,4 +1,3 @@
-import clsx from 'clsx'
 import { Archive, ArchiveRestore, Loader2 } from 'lucide-react'
 import { Fragment, useEffect } from 'react'
 
@@ -9,13 +8,15 @@ import { GroupLabel } from '../components/session-search/searchResultParts'
 import { onBotsPage } from '../components/sidebar/chat-item'
 import { Button } from '../components/ui/button'
 import { t } from '../i18n'
+import { size } from '../mexerica/files/labels'
 
-import { archivedAtLabel } from './archived-chats/archivedChatsList'
+import { archivedAtLabel, knownSubtotal } from './archived-chats/archivedChatsList'
 import { useArchivedChats } from './archived-chats/useArchivedChats'
 import { LoadFailed } from './settings/shared'
 
 type Props = {
   teamId: string
+  userId: string
   filter: string
   refreshKey: number
   onCount?: (n: number) => void
@@ -25,6 +26,7 @@ type Props = {
 
 export function ArchivedChatsView({
   teamId,
+  userId,
   filter,
   refreshKey,
   onCount,
@@ -32,34 +34,36 @@ export function ArchivedChatsView({
   onOpenConversation,
 }: Props) {
   const {
-    items,
+    rows,
     loading,
     failed,
     reload,
     loadingMore,
     hasMore,
+    pageFailed,
     search,
-    restoringIds,
+    restoring,
     loadMore,
     unarchive,
-  } = useArchivedChats({ teamId, filter, refreshKey, onLoading })
-  const { scrollRef, sentinelRef } = useSentinelAutoLoad(hasMore, loadMore)
+  } = useArchivedChats({ teamId, userId, filter, refreshKey, onLoading, includeStorage: true })
+  const { scrollRef, sentinelRef } = useSentinelAutoLoad(hasMore && !pageFailed, loadMore)
+  const subtotal = knownSubtotal(rows)
   const groups = [
-    [t('Bots'), items.filter(onBotsPage)],
-    [t('Tasks'), items.filter((conversation) => !onBotsPage(conversation))],
+    [t('Bots'), rows.filter(({ conversation }) => onBotsPage(conversation))],
+    [t('Tasks'), rows.filter(({ conversation }) => !onBotsPage(conversation))],
   ] as const
 
   useEffect(() => {
-    onCount?.(items.length)
-  }, [items.length, onCount])
+    onCount?.(rows.length)
+  }, [rows.length, onCount])
 
-  if (!loading && failed && items.length === 0)
+  if (!loading && failed && rows.length === 0)
     return (
       <div className="mx-auto w-full max-w-[820px] px-9 pt-6">
         <LoadFailed message={t('Couldn’t load archived Bots and tasks.')} onRetry={reload} />
       </div>
     )
-  if (!loading && items.length === 0 && !search) {
+  if (!loading && rows.length === 0 && !search) {
     return (
       <EmptyState
         icon={Archive}
@@ -77,41 +81,58 @@ export function ArchivedChatsView({
         ref={scrollRef}
         className="h-full min-h-0 overflow-y-auto overflow-x-hidden scrollbar-thin px-6 pt-4"
       >
-        <div
-          className={clsx(
-            'mx-auto w-full max-w-[820px] sketch-line-h pt-px transition-all duration-150',
-            loading && items.length > 0 && 'opacity-50 blur-[1.5px] pointer-events-none',
-          )}
-        >
-          {items.length === 0 && (
+        <div className="mx-auto w-full max-w-[820px] sketch-line-h pt-px">
+          {rows.length === 0 && (
             <div className="px-3 py-4 text-[12.5px] text-tertiary">
               {loading ? t('Loading…') : t('No archived Bots or tasks match your search.')}
             </div>
+          )}
+          {rows.length > 0 && (
+            <section className="mb-4 px-3 py-2 text-[13px]" aria-label={t('Storage')}>
+              <h3 className="text-[14px] font-semibold">
+                {subtotal === undefined
+                  ? t('Storage unavailable')
+                  : t('Known subtotal for listed items: {size}', { size: size(subtotal) })}
+              </h3>
+              <p className="mt-1 text-secondary">
+                {t(
+                  'Only files recorded in your Bots’ private storage count. Tasks and shared items aren’t measured.',
+                )}
+              </p>
+              <p className="mt-1 text-tertiary">{t('Deleting archived items isn’t available.')}</p>
+            </section>
           )}
           {groups.map(([label, group]) =>
             group.length > 0 ? (
               <Fragment key={label}>
                 <GroupLabel text={label} />
-                {group.map((conversation) => (
+                {group.map(({ conversation, usage }) => (
                   <HistoryConversationRow
                     key={conversation.sessionId}
                     conversation={conversation}
                     opening={false}
-                    className="sketch-divider-bottom"
+                    className="sketch-divider-bottom flex-wrap"
                     titleClassName="text-[13px]"
                     timeClassName="mt-1"
                     avatarSize={28}
                     onOpenConversation={onOpenConversation}
                     trailing={
-                      <div className="mr-3 flex flex-shrink-0 items-center gap-3">
-                        <span className="text-[11.5px] text-tertiary">
-                          {archivedAtLabel(conversation.archivedAt)}
-                        </span>
+                      <div className="mx-3 flex flex-wrap items-center gap-x-3 gap-y-1 py-1">
+                        <div className="text-[12px] text-tertiary">
+                          <div>{archivedAtLabel(conversation.archivedAt)}</div>
+                          <div className="tabular-nums">
+                            {usage
+                              ? usage.partial
+                                ? t('Partial: {size}', { size: size(usage.bytes) })
+                                : size(usage.bytes)
+                              : t('Storage unavailable')}
+                          </div>
+                        </div>
                         <Button
                           variant="secondary"
                           size="sm"
-                          disabled={restoringIds.has(conversation.sessionId)}
-                          onClick={() => void unarchive(conversation)}
+                          disabled={restoring}
+                          onClick={() => unarchive(conversation)}
                         >
                           <ArchiveRestore className="h-3.5 w-3.5" strokeWidth={1.8} />
                           {conversation.kind === 'channel'
@@ -120,6 +141,9 @@ export function ArchivedChatsView({
                               ? t('Unarchive Bot')
                               : t('Unarchive Task')}
                         </Button>
+                        <Button variant="ghost" size="sm" disabled>
+                          {t('Delete…')}
+                        </Button>
                       </div>
                     }
                   />
@@ -127,10 +151,23 @@ export function ArchivedChatsView({
               </Fragment>
             ) : null,
           )}
-          {hasMore && (
-            <div ref={sentinelRef} className="flex items-center justify-center py-3">
-              {loadingMore && <Loader2 className="h-4 w-4 animate-spin text-primary" />}
+          {pageFailed ? (
+            <div className="flex justify-center py-3">
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={() => void loadMore()}
+                disabled={loadingMore}
+              >
+                {t('Retry')}
+              </Button>
             </div>
+          ) : (
+            hasMore && (
+              <div ref={sentinelRef} className="flex items-center justify-center py-3">
+                {loadingMore && <Loader2 className="h-4 w-4 animate-spin text-primary" />}
+              </div>
+            )
           )}
         </div>
       </div>

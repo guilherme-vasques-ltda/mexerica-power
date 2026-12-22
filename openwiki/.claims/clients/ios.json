@@ -174,15 +174,15 @@
       "evidence": [
         {
           "resource": "repo://apps/ios/nuphos-ios/Mexerica/Berga/MexericaBergaViews.swift",
-          "version": "repo-file-v1:sha256:b635527a91ff71ad27ff04a0c6dcdde9638857614252ef7f508584ec3e777498"
+          "version": "repo-file-v1:sha256:7a43be0bebe0ba55ef242a84558e497b055d53a5e99443cfda706c36ada3d05c"
         },
         {
           "resource": "repo://apps/ios/tests/MexericaBergaTests.swift",
-          "version": "repo-file-v1:sha256:e27a335f01cd100285bb35cb5facd904766d5b920a157ac1a0a3b4ee5475929a"
+          "version": "repo-file-v1:sha256:1bdff9e1a49c80eb1246519e5566fe537a63c1d5df8250d18335d23c47e92a9f"
         },
         {
           "resource": "repo://apps/ios/UITests/BergaRowUITests.swift",
-          "version": "repo-file-v1:sha256:186a6234c14440890c03baf33fdbc7c000e9729b47d0a5d42bdfbb0cc4a06da0"
+          "version": "repo-file-v1:sha256:ef0d10eaf6d20d94810a91eab2273fa7be7419a965b2c2e16934f56d316f3c9a"
         }
       ]
     },
@@ -256,15 +256,15 @@
       "evidence": [
         {
           "resource": "repo://apps/ios/tests/MexericaBergaTests.swift",
-          "version": "repo-file-v1:sha256:e27a335f01cd100285bb35cb5facd904766d5b920a157ac1a0a3b4ee5475929a"
+          "version": "repo-file-v1:sha256:1bdff9e1a49c80eb1246519e5566fe537a63c1d5df8250d18335d23c47e92a9f"
         },
         {
           "resource": "repo://apps/ios/UITests/BergaRowUITests.swift",
-          "version": "repo-file-v1:sha256:186a6234c14440890c03baf33fdbc7c000e9729b47d0a5d42bdfbb0cc4a06da0"
+          "version": "repo-file-v1:sha256:ef0d10eaf6d20d94810a91eab2273fa7be7419a965b2c2e16934f56d316f3c9a"
         },
         {
           "resource": "repo://apps/ios/nuphos-ios/Mexerica/Berga/MexericaBergaViews.swift",
-          "version": "repo-file-v1:sha256:b635527a91ff71ad27ff04a0c6dcdde9638857614252ef7f508584ec3e777498"
+          "version": "repo-file-v1:sha256:7a43be0bebe0ba55ef242a84558e497b055d53a5e99443cfda706c36ada3d05c"
         }
       ]
     },
@@ -356,7 +356,7 @@
       "evidence": [
         {
           "resource": "repo://apps/ios/nuphos-ios/Views/Home/HomeView.swift",
-          "version": "repo-file-v1:sha256:8abb993ef245f46a9e1f15ac523efc2c59ae0b60ef51d39b936992f6d1fe87c5"
+          "version": "repo-file-v1:sha256:0df624b3dbfc9eb477823e4e4e07cb4e8799b464dda6c9128ffac5b1ca23c830"
         },
         {
           "resource": "repo://apps/ios/UITests/MobileOnboardingReleaseUITests.swift",

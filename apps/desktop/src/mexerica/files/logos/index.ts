@@ -5,14 +5,12 @@ import cloudflare from '../../connect-ai/logos/lobe/cloudflare-color.svg?url'
 import aws from './aws-color.svg?url'
 import backblaze from './backblaze.svg?url'
 import bunny from './bunny.svg?url'
-import mamute from './mamute.png?url'
 
 import type { ServiceId } from '../connect'
 
-export const SERVICE_LOGOS: Record<ServiceId, string> = {
+export const SERVICE_LOGOS: Partial<Record<ServiceId, string>> = {
   r2: cloudflare,
   aws,
   b2: backblaze,
   bunny,
-  mamute,
 }

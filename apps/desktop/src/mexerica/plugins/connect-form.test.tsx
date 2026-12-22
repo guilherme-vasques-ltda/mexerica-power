@@ -46,6 +46,7 @@ let snapshot: Snapshot | undefined = { destinations: [], plans: [], providers: [
 const ops: PluginOp[] = []
 
 mock.module('./queries', () => ({
+  usePluginCatalog: () => ({ data: { available: false }, isPending: false, isError: false }),
   usePlugins: () => ({
     data: snapshot,
     error: null,

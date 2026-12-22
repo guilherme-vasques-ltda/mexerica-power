@@ -58,7 +58,7 @@ export function SettingsNav({
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           onKeyDown={(e) => {
-            if (e.key === 'Enter' && firstMatch) onSelect(firstMatch.key)
+            if (e.key === 'Enter' && firstMatch) onSelect(firstMatch.searchTarget ?? firstMatch.key)
             if (e.key === 'Escape' && query) {
               e.stopPropagation()
               setQuery('')
@@ -78,7 +78,7 @@ export function SettingsNav({
                 <SidebarNavItem
                   key={item.key}
                   active={section === item.key}
-                  onClick={() => onSelect(item.key)}
+                  onClick={() => onSelect(item.searchTarget ?? item.key)}
                   label={item.label}
                   icon={<SidebarNavIcon icon={item.icon} />}
                 />

@@ -94,6 +94,7 @@ export function syncQueued(
       // The server holds it, so it was sent after all (a request that threw can still arrive).
       const {
         failed: _failed,
+        deliveryUnconfirmed: _unconfirmed,
         pendingComputerWait: _pending,
         ...waits
       } = local.get(item.id) ??
@@ -284,13 +285,12 @@ export function movedUp(tab: Tab, queuedId: string): Tab {
   return { ...tab, queued }
 }
 
-/** A message the server never took: it stays in the strip with why. */
-export function failQueued(tab: Tab, queuedId: string, why: unknown): Tab {
-  const failed = parseAtlasError(why).message
+export function failQueued(tab: Tab, queuedId: string, why: unknown, unconfirmed = false): Tab {
+  const failure = { failed: parseAtlasError(why).message, deliveryUnconfirmed: unconfirmed }
 
   return {
     ...tab,
-    queued: tab.queued?.map((item) => (item.id === queuedId ? { ...item, failed } : item)),
+    queued: tab.queued?.map((item) => (item.id === queuedId ? { ...item, ...failure } : item)),
   }
 }
 

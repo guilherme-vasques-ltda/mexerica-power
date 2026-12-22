@@ -36,6 +36,8 @@ class BergaState(private val source: BergaSource?, private val locale: () -> Str
         private set
     var waiting by mutableStateOf(BergaWaiting.None)
         private set
+    var lastReadFailed by mutableStateOf(false)
+        private set
     var needsComputer by mutableStateOf(false)
         private set
     var opening by mutableStateOf(false)
@@ -58,24 +60,42 @@ class BergaState(private val source: BergaSource?, private val locale: () -> Str
         readWaiting()
     }
 
-    private suspend fun readWaiting() {
+    suspend fun loadMore() {
+        if (changing || !enabled) return
+        readWaiting(waiting.nextCursor ?: return)
+    }
+
+    private suspend fun readWaiting(cursor: String? = null) {
         val api = source ?: return
         val read = ++generation
-        if (!enabled) enabled = api.supported()
-        if (!enabled || read != generation) return
         try {
-            val next = api.waiting()
+            if (!enabled) {
+                val supported = api.supported()
+                if (read != generation) return
+                lastReadFailed = false
+                enabled = supported
+                if (!enabled) return
+            }
+            val next = api.waiting(cursor)
             if (read != generation) return
-            waiting = next
+            waiting = if (cursor == null) next else waiting.appending(next)
+            lastReadFailed = false
         } catch (e: CancellationException) {
             throw e
         } catch (e: AgentChatApi.Conflict.Other) {
             if (read != generation) return
-            if (e.status == 404 || e.status == 403) { enabled = false; waiting = BergaWaiting.None }
-            else waiting = waiting.copy(requests = emptyList())
+            if (e.status == 404 || e.status == 403) {
+                enabled = false
+                waiting = BergaWaiting.None
+                lastReadFailed = false
+            } else {
+                waiting = waiting.copy(requests = emptyList())
+                lastReadFailed = true
+            }
         } catch (_: Exception) {
             if (read != generation) return
             waiting = waiting.copy(requests = emptyList())
+            lastReadFailed = true
         }
         if (!waiting.hasContent) requestsOpen = false
     }

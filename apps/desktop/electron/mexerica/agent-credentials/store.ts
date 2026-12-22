@@ -104,8 +104,16 @@ export function createCredentialStore(dir: () => string, keys: KeyStore, scopeOf
 
   let queue: Promise<unknown> = Promise.resolve()
   /** One change at a time, each reading the state the one before left. */
-  const serial = <T>(task: () => Promise<T>): Promise<T> => {
-    const run = queue.then(task, task)
+  const serial = <T>(task: (scope: string) => Promise<T>): Promise<T> => {
+    const asked = scopeOf()
+    const step = () => {
+      const scope = required()
+
+      if (scope !== asked) throw new Error('Sign in first.')
+
+      return task(scope)
+    }
+    const run = queue.then(step, step)
 
     queue = run.catch(() => undefined)
 
@@ -118,8 +126,7 @@ export function createCredentialStore(dir: () => string, keys: KeyStore, scopeOf
     find: (name: string) => list().find((item) => item.name === name),
     /** Saves the rules, and the value when one is given; a rule change alone keeps the value. */
     save: (input: CredentialInput): Promise<void> =>
-      serial(async () => {
-        const scope = required()
+      serial(async (scope) => {
         const items = listFor(scope)
         const previous = await readItem(scope, input.name)
         const meta = parseCredentialMeta(input, previous?.meta.active ?? true)
@@ -136,8 +143,7 @@ export function createCredentialStore(dir: () => string, keys: KeyStore, scopeOf
         write(scope, [...items.filter((item) => item.name !== meta.name), meta])
       }),
     setActive: (name: string, active: boolean): Promise<void> =>
-      serial(async () => {
-        const scope = required()
+      serial(async (scope) => {
         const bound = await readItem(scope, name)
 
         if (!bound) throw new Error('Credential not found.')
@@ -148,9 +154,7 @@ export function createCredentialStore(dir: () => string, keys: KeyStore, scopeOf
       }),
     /** Removes the value first: one the store will not delete keeps the entry listed. */
     remove: (name: string): Promise<void> =>
-      serial(async () => {
-        const scope = required()
-
+      serial(async (scope) => {
         if (!CREDENTIAL_NAME.test(name)) throw new Error('Credential not found.')
         await keys.delete(credentialAccount(scope, name))
         write(

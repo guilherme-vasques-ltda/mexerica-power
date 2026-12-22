@@ -209,4 +209,45 @@ describe('authorized credentials', () => {
     assert.equal((await store.readBound('BILLING_API'))?.value, 'rotated-fake-value-0987654321')
     rmSync(dirs.path, { recursive: true, force: true })
   })
+
+  it('drops what was queued in one account once another is signed in', async () => {
+    const { store, keys, scope, dirs } = fresh()
+    const SCOPE_B = 'user-b@https://api.exemplo.test'
+
+    scope.current = SCOPE_B
+    await store.save(input())
+    scope.current = SCOPE_A
+    await store.save(input())
+    const ofB = keys.items.get(credentialAccount(SCOPE_B, 'BILLING_API'))
+    const set = keys.set
+    let open = () => {}
+    const gate = new Promise<void>((resolve) => {
+      open = resolve
+    })
+
+    keys.set = async (account, key) => {
+      await gate
+      await set(account, key)
+    }
+    const running = store.save(input({ name: 'FIRST_API' }))
+    const queued = [
+      store.save(input({ name: 'SECOND_API' })),
+      store.setActive('BILLING_API', false),
+      store.remove('BILLING_API'),
+    ]
+    const settled = Promise.allSettled(queued)
+
+    await new Promise((resolve) => setImmediate(resolve))
+    scope.current = SCOPE_B
+    open()
+    await running
+    assert.deepEqual(
+      (await settled).map((one) => one.status),
+      ['rejected', 'rejected', 'rejected'],
+    )
+    assert.ok(keys.items.has(credentialAccount(SCOPE_A, 'FIRST_API')))
+    assert.equal(keys.items.has(credentialAccount(SCOPE_B, 'SECOND_API')), false)
+    assert.equal(keys.items.get(credentialAccount(SCOPE_B, 'BILLING_API')), ofB)
+    rmSync(dirs.path, { recursive: true, force: true })
+  })
 })

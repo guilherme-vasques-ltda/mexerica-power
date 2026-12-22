@@ -147,11 +147,18 @@ struct MexericaBergaRequests: View {
                 Button(proposal.handoff ? String(localized: "Approve handoff") : String(localized: "Create without connections")) {
                     if proposal.handoff { Task { await berga.answer(proposal, accept: true) } } else { berga.confirming = proposal }
                 }
-                .buttonStyle(.borderedProminent)
+                .prominentButton()
                 .accessibilityIdentifier("berga.approve.\(proposal.id)")
-                Button("Not now") { Task { await berga.answer(proposal, accept: false) } }
-                    .buttonStyle(.bordered)
-                    .accessibilityIdentifier("berga.decline.\(proposal.id)")
+                Button { Task { await berga.answer(proposal, accept: false) } } label: {
+                    Text("Not now")
+                        .font(.callout.weight(.medium))
+                        .padding(.horizontal, 14)
+                        .frame(minHeight: 48)
+                        .foregroundStyle(Theme.heading)
+                        .background(Theme.sunken, in: RoundedRectangle(cornerRadius: Theme.Radius.button))
+                }
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("berga.decline.\(proposal.id)")
             }
             .disabled(busy)
             .padding(.top, 6)
@@ -165,7 +172,7 @@ struct MexericaBergaRequests: View {
     }
 }
 
-private struct BergaRequestCard: View {
+struct BergaRequestCard: View {
     let request: BergaRequest
     let berga: MexericaBergaStore
     @State private var confirming: BergaAction?
@@ -196,10 +203,10 @@ private struct BergaRequestCard: View {
                     if request.pending == 0 { Text("All steps have already been dispatched.") }
                 }
                 if request.allows(.pause) {
-                    Button("Pause next steps") { change(.pause) }.buttonStyle(.borderedProminent)
+                    Button("Pause next steps") { change(.pause) }.prominentButton()
                 }
                 if request.allows(.resume) {
-                    Button("Resume request") { confirming = .resume }.buttonStyle(.borderedProminent)
+                    Button("Resume request") { confirming = .resume }.prominentButton()
                 }
                 Button("Cancel request", role: .destructive) { confirming = .stop }.buttonStyle(.borderless)
             }
@@ -259,14 +266,10 @@ struct MexericaBergaOverlays: ViewModifier {
                 }
                 .presentationDetents([.medium, .large])
                 .modifier(failureAlert(inSheet: true))
-                .alert(confirmTitle, isPresented: confirming, presenting: berga.confirming) { proposal in
-                    Button("Cancel", role: .cancel) { berga.confirming = nil }
-                    Button("Create Bot") { Task { await berga.answer(proposal, accept: true) } }
-                } message: { _ in
-                    Text("The Bot is created with no connections. You choose what it may reach later, in its settings.")
-                }
+                .modifier(confirmAlert(inSheet: true))
             }
             .modifier(failureAlert(inSheet: false))
+            .modifier(confirmAlert(inSheet: false))
             .onChange(of: berga.notice) { _, notice in
                 guard let notice else { return }
                 berga.notice = nil
@@ -293,9 +296,32 @@ struct MexericaBergaOverlays: ViewModifier {
         }
     }
 
+    private func confirmAlert(inSheet: Bool) -> ConfirmProposalAlert {
+        ConfirmProposalAlert(berga: berga, title: confirmTitle, active: inSheet == berga.requestsOpen)
+    }
+
     /// A failure while the list of requests is up shows over it; else over the Bots list.
     private func failureAlert(inSheet: Bool) -> FailureAlert {
         FailureAlert(berga: berga, title: failureTitle, active: inSheet == berga.requestsOpen)
+    }
+}
+
+private struct ConfirmProposalAlert: ViewModifier {
+    let berga: MexericaBergaStore
+    let title: String
+    let active: Bool
+
+    func body(content: Content) -> some View {
+        content.alert(
+            title,
+            isPresented: Binding(get: { active && berga.confirming != nil }, set: { if !$0 { berga.confirming = nil } }),
+            presenting: berga.confirming
+        ) { proposal in
+            Button("Cancel", role: .cancel) { berga.confirming = nil }
+            Button("Create Bot") { Task { await berga.answer(proposal, accept: true) } }
+        } message: { _ in
+            Text("The Bot is created with no connections. You choose what it may reach later, in its settings.")
+        }
     }
 }
 

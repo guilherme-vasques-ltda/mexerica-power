@@ -37,6 +37,7 @@ struct BergaAttention: Equatable, Identifiable, Sendable {
     let id: String
     let title: String
     let sessionId: String
+    var pagedItem = false
 }
 
 /// What the Bots list shows of Berga: the proposals to answer and the work that needs the person.
@@ -44,7 +45,18 @@ struct BergaWaiting: Equatable, Sendable {
     var proposals: [BergaProposal] = []
     var attention: [BergaAttention] = []
     var requests: [BergaRequest] = []
+    var nextCursor: String?
+    var hasMore: Bool { nextCursor != nil }
     var hasContent: Bool { count > 0 || !requests.isEmpty }
+
+    func appending(_ page: BergaWaiting) throws -> BergaWaiting {
+        guard page.nextCursor != nextCursor else { throw BergaContract.Invalid() }
+        var result = page
+        let current = Set(page.attention.map(\.id))
+        let tasks = attention.filter { $0.pagedItem && !current.contains($0.id) }
+        result.attention = tasks + page.attention
+        return result
+    }
 
     /// The count Desktop's Berga row shows: proposals, plus work and requests that need the person.
     var count: Int { proposals.count + attention.count }
@@ -123,7 +135,7 @@ enum BergaContract {
         let steps = Set(requests.flatMap { rows($0["steps"]).compactMap { text($0, "sessionId") } })
         let items = rows(json["items"]).compactMap { raw -> BergaAttention? in
             guard let sessionId = text(raw, "sessionId"), raw["status"] as? String == attention, !steps.contains(sessionId) else { return nil }
-            return BergaAttention(id: "task:\(sessionId)", title: text(raw, "title") ?? "", sessionId: sessionId)
+            return BergaAttention(id: "task:\(sessionId)", title: text(raw, "title") ?? "", sessionId: sessionId, pagedItem: true)
         }
         let waitingRequests = requests.compactMap { raw -> BergaAttention? in
             guard let id = text(raw, "id"), raw["status"] as? String == attention else { return nil }
@@ -134,8 +146,16 @@ enum BergaContract {
                 ?? text(raw, "originSessionId") else { return nil }
             return BergaAttention(id: "request:\(id)", title: text(raw, "title") ?? "", sessionId: open)
         }
+        let interruptedSteps = requests.flatMap { rows($0["steps"]) }.compactMap { raw -> BergaAttention? in
+            guard let canOpen = raw["canOpenInterruptedTask"] as? NSNumber,
+                  CFGetTypeID(canOpen) == CFBooleanGetTypeID(), canOpen.boolValue,
+                  let sessionId = text(raw, "sessionId"), validId(sessionId), sessionId != ".", sessionId != ".." else { return nil }
+            return BergaAttention(id: "task:\(sessionId)", title: text(raw, "title") ?? "", sessionId: sessionId)
+        }
         let controlled = allowPause && count(json["requestPause"]) == 1 ? requests.compactMap(request) : []
-        return BergaWaiting(proposals: proposals, attention: items + waitingRequests, requests: controlled)
+        var seen = Set<String>()
+        let unique = (items + waitingRequests + interruptedSteps).filter { seen.insert($0.id).inserted }
+        return BergaWaiting(proposals: proposals, attention: unique, requests: controlled, nextCursor: text(json, "nextCursor"))
     }
 
     static func sessionId(_ data: Data) -> String? {
@@ -147,8 +167,8 @@ enum BergaContract {
 
 /// What the store asks of the server; the app's transport, or a test's fake.
 protocol BergaSource: Sendable {
-    func supported() async -> Bool
-    func waiting() async throws -> BergaWaiting
+    func checkSupport() async throws -> Bool
+    func waiting(cursor: String?) async throws -> BergaWaiting
     /// The person's private Berga conversation, made on the first open.
     func openChat(locale: String) async throws -> String
     func answer(_ proposalId: String, accept: Bool) async throws
@@ -178,6 +198,7 @@ final class MexericaBergaStore {
 
     private(set) var enabled = false
     private(set) var waiting = BergaWaiting.none
+    private(set) var lastReadFailed = false
     private(set) var needsComputer = false
     private(set) var opening = false
     /// The proposal being answered, so its buttons wait.
@@ -202,6 +223,7 @@ final class MexericaBergaStore {
         changing = false
         enabled = false
         waiting = .none
+        lastReadFailed = false
         needsComputer = false
         opening = false
         answering = nil
@@ -217,27 +239,36 @@ final class MexericaBergaStore {
         await readWaiting()
     }
 
-    private func readWaiting() async {
+    func loadMore() async {
+        guard enabled, !changing, let cursor = waiting.nextCursor else { return }
+        await readWaiting(cursor: cursor)
+    }
+
+    private func readWaiting(cursor: String? = nil) async {
         guard let source else { return }
         generation += 1
         let readGeneration = generation
-        if !enabled {
-            let supported = await source.supported()
-            guard readGeneration == generation else { return }
-            enabled = supported
-        }
-        guard enabled else { return }
         do {
-            let read = try await source.waiting()
+            if !enabled {
+                let supported = try await source.checkSupport()
+                guard readGeneration == generation else { return }
+                lastReadFailed = false
+                enabled = supported
+                guard enabled else { return }
+            }
+            let read = try await source.waiting(cursor: cursor)
             guard readGeneration == generation else { return }
-            waiting = read
+            waiting = cursor == nil ? read : try waiting.appending(read)
+            lastReadFailed = false
         } catch BergaSourceError.unavailable {
             guard readGeneration == generation else { return }
             enabled = false
             waiting = .none
+            lastReadFailed = false
         } catch {
             guard readGeneration == generation else { return }
             waiting.requests = []
+            lastReadFailed = true
         }
         if !waiting.hasContent { requestsOpen = false }
     }

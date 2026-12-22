@@ -14,6 +14,7 @@ import { t } from '../../i18n'
 import { renderTeamIcon } from '../../mexerica/renderTeamIcon'
 import { ChatPreviewsCard } from '../../mexerica/chat-ui/ChatPreviewsCard'
 import { RecallByokCard } from '../../mexerica/meetings/RecallByokCard'
+import { CHAT_SETTINGS_ENTRY } from '../../mexerica/settings/chat-settings-entry'
 import { TeamIconPicker } from '../../mexerica/TeamIconPicker'
 
 import { AllowedEmailDomainCard } from './AllowedEmailDomainCard'
@@ -66,11 +67,13 @@ function CopyableTeamId({ id }: { id: string }) {
 }
 
 export function GeneralSection({
+  anchor,
   team,
   userEmail,
   onTeamUpdated,
   onTeamRemoved,
 }: {
+  anchor?: string
   team: AtlasTeam | undefined
   userEmail: string
   onTeamUpdated: (team: AtlasTeam) => void
@@ -219,7 +222,11 @@ export function GeneralSection({
           <AllowedEmailDomainCard team={team} userEmail={userEmail} onTeamUpdated={onTeamUpdated} />
           <GoogleOAuthClientCard key={team.id} team={team} />
           <RecallByokCard key={`recall:${team.id}`} team={team} />
-          <ChatPreviewsCard key={`previews:${team.id}`} team={team} />
+          <ChatPreviewsCard
+            key={`previews:${team.id}`}
+            team={team}
+            focusOnOpen={anchor === CHAT_SETTINGS_ENTRY}
+          />
 
           <DataMigrationCard team={team} />
 

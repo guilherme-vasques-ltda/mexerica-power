@@ -21,6 +21,7 @@ import { CapStatus, VoiceCostCard } from './VoiceCostCard'
 
 import type { VoiceCapabilities, VoiceKey } from '../contract'
 import type { VoiceTab } from './BotVoiceWorkspace'
+import type { ConnectionDialog } from './ConnectedAccounts'
 import type { ReactNode } from 'react'
 
 const tabClass =
@@ -65,6 +66,9 @@ export function VoiceBlocksScreen({
   keys,
   intro,
   removable,
+  onOpenBots,
+  botCardRef,
+  canConnectElevenLabs,
 }: {
   userId: string
   teamId: string | undefined
@@ -73,6 +77,9 @@ export function VoiceBlocksScreen({
   intro: ReactNode
   /** Keys saved while voice was on, where this server now takes none: only to remove them. */
   removable: ReactNode
+  onOpenBots?: () => void
+  botCardRef?: (card: HTMLButtonElement | null) => void
+  canConnectElevenLabs?: boolean
 }) {
   const [voices] = useState(() =>
     deviceVoiceStore(typeof window === 'undefined' ? undefined : window.speechSynthesis),
@@ -83,6 +90,7 @@ export function VoiceBlocksScreen({
   const liveCostId = useId()
   const [tab, setTab] = useState<VoiceTab | 'audio'>('reading')
   const [accountLiveOpen, setAccountLiveOpen] = useState(false)
+  const [connection, setConnection] = useState<ConnectionDialog>({ open: false })
   const scoped = Boolean(teamId && voice.botVoiceAreas)
   const reading = (
     <>
@@ -104,7 +112,7 @@ export function VoiceBlocksScreen({
       ) : (
         <GlobalDictationCard />
       )}
-      {voice.botVoice && !scoped && <BotVoicesRow />}
+      {voice.botVoice && !scoped && <BotVoicesRow onOpen={onOpenBots} buttonRef={botCardRef} />}
     </>
   )
   const live = (
@@ -133,7 +141,17 @@ export function VoiceBlocksScreen({
   )
   const audioTools = (
     <>
-      <AudioToolsBlock userId={userId} teamId={teamId} offer={voice.audioTools} keys={keys} />
+      <AudioToolsBlock
+        userId={userId}
+        teamId={teamId}
+        offer={voice.audioTools}
+        keys={keys}
+        onConnectElevenLabs={
+          canConnectElevenLabs
+            ? () => setConnection({ open: true, selected: 'elevenlabs', fromAudioTools: true })
+            : undefined
+        }
+      />
       {voice.audioTools && <CostLine block="audioTools" cost={cost} />}
     </>
   )
@@ -147,7 +165,14 @@ export function VoiceBlocksScreen({
           </h1>
           <div className="mt-1.5 max-w-prose">{intro}</div>
         </div>
-        <ConnectedAccounts userId={userId} voice={voice} removable={removable} showMarks={scoped} />
+        <ConnectedAccounts
+          userId={userId}
+          voice={voice}
+          removable={removable}
+          showMarks={scoped}
+          connection={connection}
+          setConnection={setConnection}
+        />
       </header>
       <Tabs.Root
         value={tab}
