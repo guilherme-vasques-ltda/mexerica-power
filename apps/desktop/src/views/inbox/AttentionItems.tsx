@@ -93,7 +93,9 @@ export function AttentionItems({
                 strokeWidth={1.75}
               />
               <span className="min-w-0 flex-1">
-                <span className="block truncate text-main">{attentionHeadline(item)}</span>
+                <span className={`block text-main ${review ? '' : 'truncate'}`}>
+                  {attentionHeadline(item)}
+                </span>
                 {detail && (
                   <span className={`block text-tertiary ${review ? '' : 'truncate'}`}>
                     {detail}
