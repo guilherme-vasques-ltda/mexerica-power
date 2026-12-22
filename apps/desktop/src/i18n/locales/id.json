@@ -254,7 +254,7 @@
   "A short guide that teaches the Bot when to use these tools, their limits and to ask before long work.": "Panduan singkat yang mengajari Bot kapan memakai alat ini, batasnya, dan untuk bertanya sebelum pekerjaan panjang.",
   "A short label, e.g. prod or staging": "Label singkat, mis. prod atau staging",
   "A short name such as security or staging": "Nama singkat seperti security atau staging",
-  "A shortcut to a folder in the team's Drive. It does not change who can open it.": "Pintasan ke folder di Drive tim. Ini tidak mengubah siapa yang dapat membukanya.",
+  "A shortcut to a folder path in the team's Drive. If the folder is renamed, choose it again. It does not change who can open it.": "Pintasan ke jalur folder di Drive tim. Jika nama folder berubah, pilih lagi. Ini tidak mengubah siapa yang dapat membukanya.",
   "A skill with this name already exists.": "Skill dengan nama ini sudah ada.",
   "A tab is open on a team this account can’t access. Pick one below to continue.": "Ada tab yang terbuka pada tim yang tidak dapat diakses akun ini. Pilih salah satu di bawah untuk melanjutkan.",
   "A task clones it the first time it needs it.": "Sebuah tugas mengkloningnya saat pertama kali membutuhkannya.",

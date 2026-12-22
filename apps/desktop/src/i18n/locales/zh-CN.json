@@ -254,7 +254,7 @@
   "A short guide that teaches the Bot when to use these tools, their limits and to ask before long work.": "一份简短指南,教 Bot 何时使用这些工具、它们的限制,以及在长时间工作前先询问。",
   "A short label, e.g. prod or staging": "简短标签，例如 prod 或 staging",
   "A short name such as security or staging": "简短名称，例如 security 或 staging",
-  "A shortcut to a folder in the team's Drive. It does not change who can open it.": "指向团队 Drive 中某个文件夹的快捷方式。它不会改变谁可以打开该文件夹。",
+  "A shortcut to a folder path in the team's Drive. If the folder is renamed, choose it again. It does not change who can open it.": "指向团队 Drive 中某个文件夹路径的快捷方式。如果文件夹被重命名，请重新选择。它不会改变谁可以打开该文件夹。",
   "A skill with this name already exists.": "已存在同名技能。",
   "A tab is open on a team this account can’t access. Pick one below to continue.": "有标签页打开了此账号无权访问的团队。请在下方选择一个继续。",
   "A task clones it the first time it needs it.": "任务在首次需要时会克隆它。",

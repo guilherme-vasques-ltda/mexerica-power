@@ -254,7 +254,7 @@
   "A short guide that teaches the Bot when to use these tools, their limits and to ask before long work.": "これらのツールを使う場面、制限、長い作業の前に確認することをBotに教える短いガイドです。",
   "A short label, e.g. prod or staging": "短いラベル（例：prod、staging）",
   "A short name such as security or staging": "短い名前（例：security、staging）",
-  "A shortcut to a folder in the team's Drive. It does not change who can open it.": "チームの Drive にあるフォルダへのショートカットです。開ける人は変わりません。",
+  "A shortcut to a folder path in the team's Drive. If the folder is renamed, choose it again. It does not change who can open it.": "チームの Drive にあるフォルダのパスへのショートカットです。フォルダ名が変わったら、選び直してください。開ける人は変わりません。",
   "A skill with this name already exists.": "この名前のスキルはすでにあります。",
   "A tab is open on a team this account can’t access. Pick one below to continue.": "このアカウントでアクセスできないチームのタブが開いています。続行するには、下から選択してください。",
   "A task clones it the first time it needs it.": "タスクが初めて必要になったときにクローンします。",

@@ -31,7 +31,9 @@ export function DriveFolderField({ teamId, userId, folder, editable, disabled, o
     <div role="group" aria-label={t('Drive folder')} className="mt-4 text-[13px] text-main">
       <p>{t('Drive folder')}</p>
       <p className="mt-0.5 text-[12px] text-secondary">
-        {t("A shortcut to a folder in the team's Drive. It does not change who can open it.")}
+        {t(
+          "A shortcut to a folder path in the team's Drive. If the folder is renamed, choose it again. It does not change who can open it.",
+        )}
       </p>
       <div className="mt-1.5 flex flex-wrap items-center gap-2">
         {folder && (

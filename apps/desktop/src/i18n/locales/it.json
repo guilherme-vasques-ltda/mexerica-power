@@ -254,7 +254,7 @@
   "A short guide that teaches the Bot when to use these tools, their limits and to ask before long work.": "Una breve guida che insegna all'Bot quando utilizzare questi strumenti, i loro limiti e come porsi prima di lavorare a lungo.",
   "A short label, e.g. prod or staging": "Un'etichetta breve, ad es. produzione o messa in scena",
   "A short name such as security or staging": "Un nome breve come sicurezza o staging",
-  "A shortcut to a folder in the team's Drive. It does not change who can open it.": "Un collegamento a una cartella del Drive del team. Non cambia chi può aprirla.",
+  "A shortcut to a folder path in the team's Drive. If the folder is renamed, choose it again. It does not change who can open it.": "Un collegamento al percorso di una cartella nel Drive del team. Se la cartella viene rinominata, sceglila di nuovo. Non cambia chi può aprirla.",
   "A skill with this name already exists.": "Esiste già una competenza con questo nome.",
   "A tab is open on a team this account can’t access. Pick one below to continue.": "È aperta una scheda su un team a cui questo account non può accedere. Scegline uno qui sotto per continuare.",
   "A task clones it the first time it needs it.": "Un'attività lo clona la prima volta che ne ha bisogno.",

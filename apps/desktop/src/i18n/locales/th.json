@@ -254,7 +254,7 @@
   "A short guide that teaches the Bot when to use these tools, their limits and to ask before long work.": "คู่มือสั้นๆ ที่สอน Bot ว่าควรใช้เครื่องมือเหล่านี้เมื่อใด ขีดจำกัด และให้ถามก่อนงานที่ใช้เวลานาน",
   "A short label, e.g. prod or staging": "ป้ายกำกับสั้นๆ เช่น prod หรือ staging",
   "A short name such as security or staging": "ชื่อสั้นๆ เช่น security หรือ staging",
-  "A shortcut to a folder in the team's Drive. It does not change who can open it.": "ทางลัดไปยังโฟลเดอร์ใน Drive ของทีม โดยไม่เปลี่ยนว่าใครเปิดได้",
+  "A shortcut to a folder path in the team's Drive. If the folder is renamed, choose it again. It does not change who can open it.": "ทางลัดไปยังเส้นทางของโฟลเดอร์ใน Drive ของทีม หากโฟลเดอร์ถูกเปลี่ยนชื่อ ให้เลือกใหม่อีกครั้ง โดยไม่เปลี่ยนว่าใครเปิดได้",
   "A skill with this name already exists.": "มีสกิลชื่อนี้อยู่แล้ว",
   "A tab is open on a team this account can’t access. Pick one below to continue.": "มีแท็บเปิดอยู่บนทีมที่บัญชีนี้เข้าถึงไม่ได้ เลือกทีมด้านล่างเพื่อดำเนินการต่อ",
   "A task clones it the first time it needs it.": "งานจะโคลนให้เมื่อต้องการใช้ครั้งแรก",

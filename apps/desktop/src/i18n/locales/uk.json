@@ -254,7 +254,7 @@
   "A short guide that teaches the Bot when to use these tools, their limits and to ask before long work.": "Короткий посібник, який навчає Bot, коли використовувати ці інструменти, їхні обмеження та запитувати перед довгою роботою.",
   "A short label, e.g. prod or staging": "Коротка мітка, напр. прод або постановка",
   "A short name such as security or staging": "Коротка назва, як-от безпека або проміжний",
-  "A shortcut to a folder in the team's Drive. It does not change who can open it.": "Ярлик папки в Drive команди. Він не змінює, хто може її відкрити.",
+  "A shortcut to a folder path in the team's Drive. If the folder is renamed, choose it again. It does not change who can open it.": "Ярлик шляху до папки в Drive команди. Якщо папку перейменують, виберіть її знову. Він не змінює, хто може її відкрити.",
   "A skill with this name already exists.": "Навички з такою назвою вже існують.",
   "A tab is open on a team this account can’t access. Pick one below to continue.": "Відкрито вкладку в команді, до якої цей обліковий запис не має доступу. Щоб продовжити, виберіть один із них нижче.",
   "A task clones it the first time it needs it.": "Завдання клонує його за першої потреби.",

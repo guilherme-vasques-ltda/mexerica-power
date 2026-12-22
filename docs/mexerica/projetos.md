@@ -30,6 +30,7 @@ Quem pode editar o projeto escolhe uma pasta já existente do Drive da equipe, t
 
 - O atalho guarda só o caminho. Ele não cria, move nem compartilha nada, e não dá acesso: ao abrir, o servidor confere o acesso da própria pessoa ao Drive.
 - Se a pasta for renomeada ou esvaziada, a página avisa. Escolha outra ou remova o atalho.
+- O atalho não acompanha a pasta. Se outra pasta passar a usar o mesmo caminho, ele abre essa outra.
 - Pastas pessoais, de grupos e de Bots não podem ser escolhidas. Os Bots do projeto não recebem a pasta.
 
 ## Trabalhar no projeto

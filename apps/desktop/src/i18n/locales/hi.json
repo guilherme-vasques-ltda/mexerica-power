@@ -254,7 +254,7 @@
   "A short guide that teaches the Bot when to use these tools, their limits and to ask before long work.": "एक संक्षिप्त मार्गदर्शिका जो Bot को सिखाती है कि इन उपकरणों का उपयोग कब करना है, उनकी सीमाएं क्या हैं और लंबे समय तक काम करने से पहले क्या पूछना है।",
   "A short label, e.g. prod or staging": "एक लघु लेबल, उदा. उत्पादन या मंचन",
   "A short name such as security or staging": "सुरक्षा या स्टेजिंग जैसा संक्षिप्त नाम",
-  "A shortcut to a folder in the team's Drive. It does not change who can open it.": "टीम के Drive के किसी फ़ोल्डर का शॉर्टकट। इससे यह नहीं बदलता कि उसे कौन खोल सकता है।",
+  "A shortcut to a folder path in the team's Drive. If the folder is renamed, choose it again. It does not change who can open it.": "टीम के Drive में किसी फ़ोल्डर के पाथ का शॉर्टकट। अगर फ़ोल्डर का नाम बदल जाए, तो उसे फिर से चुनें। इससे यह नहीं बदलता कि उसे कौन खोल सकता है।",
   "A skill with this name already exists.": "इस नाम का एक skill पहले से मौजूद है।",
   "A tab is open on a team this account can’t access. Pick one below to continue.": "उस टीम पर एक टैब खुला है जिस तक यह खाता नहीं पहुंच सकता है। जारी रखने के लिए नीचे से एक चुनें।",
   "A task clones it the first time it needs it.": "कोई कार्य इसे पहली बार ज़रूरत पड़ने पर क्लोन करता है।",

@@ -254,7 +254,7 @@
   "A short guide that teaches the Bot when to use these tools, their limits and to ask before long work.": "이 도구를 언제 쓰는지, 한도, 긴 작업 전에 물어보는 법을 Bot에게 알려 주는 짧은 안내입니다.",
   "A short label, e.g. prod or staging": "짧은 레이블(예: prod 또는 staging)",
   "A short name such as security or staging": "짧은 이름(예: security 또는 staging)",
-  "A shortcut to a folder in the team's Drive. It does not change who can open it.": "팀 Drive에 있는 폴더의 바로가기입니다. 폴더를 열 수 있는 사람은 바뀌지 않습니다.",
+  "A shortcut to a folder path in the team's Drive. If the folder is renamed, choose it again. It does not change who can open it.": "팀 Drive에 있는 폴더 경로의 바로가기입니다. 폴더 이름이 바뀌면 다시 선택하세요. 폴더를 열 수 있는 사람은 바뀌지 않습니다.",
   "A skill with this name already exists.": "이 이름의 스킬이 이미 있습니다.",
   "A tab is open on a team this account can’t access. Pick one below to continue.": "이 계정으로 접근할 수 없는 팀에 탭이 열려 있습니다. 계속하려면 아래에서 하나를 선택하세요.",
   "A task clones it the first time it needs it.": "작업이 처음 필요할 때 클론합니다.",
