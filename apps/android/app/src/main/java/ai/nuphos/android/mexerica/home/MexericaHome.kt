@@ -26,6 +26,8 @@ class MexericaHome(
     val sections: BotSectionsStore?,
     /** The team's projects with GitHub repositories (MEP-500); null when signed out or without AI access. */
     val projects: ai.nuphos.android.mexerica.projects.ProjectsState? = null,
+    /** The person's E-mail (MEP-1722); its state stays null on a server without it. */
+    val mail: ai.nuphos.android.mexerica.mail.MailStore? = null,
 ) {
     var capabilities by mutableStateOf(MexericaHomeCapabilities.None)
         internal set
@@ -35,6 +37,7 @@ class MexericaHome(
     var pluginsOpen by mutableStateOf(false)
     var mcpOpen by mutableStateOf(false)
     var notesOpen by mutableStateOf(false)
+    var mailOpen by mutableStateOf(false)
     var peopleOpen by mutableStateOf(false)
     var towerOpen by mutableStateOf(false)
     var vaultOpen by mutableStateOf(false)
@@ -122,7 +125,8 @@ fun rememberMexericaHome(token: String, teamId: String?, allowed: Boolean): Mexe
     val home = remember(token, teamId, allowed) {
         val api = teamId?.takeIf { allowed && token.isNotEmpty() }?.let { MexericaHomeApi(token, it) }
         MexericaHome(token, teamId.takeIf { api != null }, api?.let { BotSectionsStore(it, scope) },
-            teamId?.takeIf { api != null }?.let { ai.nuphos.android.mexerica.projects.ProjectsState(ai.nuphos.android.mexerica.projects.ProjectsApi(token, it)) })
+            teamId?.takeIf { api != null }?.let { ai.nuphos.android.mexerica.projects.ProjectsState(ai.nuphos.android.mexerica.projects.ProjectsApi(token, it)) },
+            teamId?.takeIf { api != null }?.let { ai.nuphos.android.mexerica.mail.MailStore(ai.nuphos.android.mexerica.mail.MailApi(token, it), scope) })
             .also { it.hintDismissed = MexericaHome.hintDismissed(context) }
     }
     val lifecycle = LocalLifecycleOwner.current.lifecycle
@@ -133,6 +137,7 @@ fun rememberMexericaHome(token: String, teamId: String?, allowed: Boolean): Mexe
             home.capabilities = api.capabilities()
             if (home.capabilities.botSections) home.sections?.load()
             home.projects?.load()
+            home.mail?.refresh()
         }
     }
     return home

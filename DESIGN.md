@@ -89,7 +89,7 @@ Onde o claro é espelhado: `apps/android/.../ui/theme/Color.kt` e `Theme.kt` (`L
 
 **Botão revelado ao deslizar uma linha** (iOS e Android): ícone e texto brancos sobre o `text.tertiary` claro (`#5E6064`, 6,3:1) no tema claro e o `surface.hover` escuro (`#30353B`, 12:1) no escuro (`Theme.swipeAction`, `IosColor.swipeAction`). O destrutivo segue `status.danger`.
 
-Cores das contas de e-mail (`apps/desktop/src/mexerica/mail/mail.css`, `data-mail-color`): um ponto de 8 px que só distingue uma conta da outra, sempre ao lado do endereço escrito, nunca sozinho. Laranja usa `action.primary`, verde `status.success`, azul `data.1` e cinza `text.tertiary`; roxo (`#B79AE0` no escuro, `#6B3FA0` no claro), rosa (`#EA8FBD`, `#AD2E6B`) e amarelo (`#E3C34A`, `#8A6A00`) são valores próprios desse arquivo. Não use essas cores para estado, botão ou texto.
+Cores das contas de e-mail (`apps/desktop/src/mexerica/mail/mail.css`, `data-mail-color`; no Android, `AccountDot` em `mexerica/mail/MailText.kt`): um ponto de 8 px que só distingue uma conta da outra, sempre ao lado do endereço escrito, nunca sozinho. Laranja usa `action.primary`, verde `status.success`, azul `data.1` e cinza `text.tertiary`; roxo (`#B79AE0` no escuro, `#6B3FA0` no claro), rosa (`#EA8FBD`, `#AD2E6B`) e amarelo (`#E3C34A`, `#8A6A00`) são valores próprios desse arquivo. Não use essas cores para estado, botão ou texto.
 
 Fundos de avatar dos Bots (iguais nos dois temas, porque a arte foi feita para discos claros): `avatar.white #FFFFFF`, `sand #F2E7D3`, `peach #F8DCCB`, `rose #F6D5DE`, `lilac #E5DCF5`, `sky #D6E6F7`, `mint #D3EEDF`, `sage #E1E9D1`, `slate #E1E4EA`.
 
@@ -698,6 +698,16 @@ Com conta, três colunas: navegação (`surface.panel`: **Novo e-mail**, **Todas
 O HTML de uma mensagem fica num quadro isolado, sem script, sempre em fundo branco. Imagens externas começam bloqueadas, com uma faixa `surface.muted` e **Mostrar imagens**, que vale só para aquela mensagem. Links abrem fora do app.
 
 Escrever e responder usam o painel da direita, nunca janela: De, Para, **Adicionar Cc e Cco**, assunto, texto e anexos. O rascunho se salva sozinho e o estado aparece em palavras. Só **Enviar** envia. Quando não há certeza de que saiu, um aviso em `status.warning` pede para conferir os Enviados e não há reenvio num clique: **Tentar de novo** devolve a mensagem a rascunho, e ela só sai com um novo clique em **Enviar**. Um rascunho que está sendo enviado fica bloqueado para editar, apagar e enviar. Descartar, remover conta e desligar o E-mail passam por `ConfirmDialog`; a frase de desligar diz que contas e rascunhos ficam guardados. Falhas vão por `toast.apiError` com texto próprio por motivo, nunca o texto do servidor.
+
+### E-mail no Android
+
+`apps/android/.../mexerica/mail/`. Mesmas contas, pastas, rascunhos e textos do Desktop. **E-mail** aparece na gaveta de Atalhos e na folha da conta (ícone `mexerica_home_mail`) só quando o servidor oferece o recurso; sem ele não há botão nem tela.
+
+Uma tela por vez: lista, mensagem, escrever, contas. No topo da lista, o nome do lugar abre uma folha inferior com **Todas as contas** (com duas ou mais), **Rascunhos**, cada conta com seu ponto de cor e endereço, as pastas da conta aberta e **Contas**. Toque longo numa linha começa a seleção, que troca a barra do lugar por selecionar tudo, lida, arquivar e lixeira. Puxar a lista atualiza. Não lida leva peso no nome e o estado para leitor de tela.
+
+A mensagem mostra sempre o endereço do remetente, não só o nome. O HTML fica numa WebView sem script, sem cache e sem rede, em fundo branco nos dois temas; a faixa das imagens externas e **Mostrar imagens** seguem o Desktop. Um anexo só é gravado no lugar que a pessoa escolher.
+
+**Enviar** abre uma confirmação com De, Para, Cc, Cco, assunto e anexos da versão salva; qualquer mudança depois dela impede o envio. A senha de app fica só no campo e some assim que o pedido volta. Nome mostrado e cor da conta se mudam no Desktop.
 
 ### Biblioteca privada do Titanos
 
