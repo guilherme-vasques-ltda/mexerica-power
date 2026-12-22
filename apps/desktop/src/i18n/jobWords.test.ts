@@ -82,7 +82,7 @@ const PERSONAL: Record<string, string[]> = {
     'Notes or Tasks are turned off for you.',
     'Only you and the person you choose can see this task.',
     'Projects & tasks',
-    'Quick task: type it and press Enter. It goes to the Inbox.',
+    'Quick task, for example: Call Ana tomorrow 15:00. Enter saves it to the Inbox.',
     'Reconnect to view shared tasks.',
     'Shared tasks',
     'Shared tasks are unavailable.',
