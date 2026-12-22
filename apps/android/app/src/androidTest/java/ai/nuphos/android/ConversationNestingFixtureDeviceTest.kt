@@ -168,7 +168,7 @@ class ConversationNestingFixtureDeviceTest {
             AgentStore::class.java.getDeclaredField("nextCursor").also { it.isAccessible = true }.set(store, "next")
         }
         shot("load-more")
-        compose.onNodeWithText("Load more tasks").performClick()
+        compose.onNodeWithText("Load more jobs").performClick()
         compose.waitUntil(5_000) { requests.any { it.url.queryParameter("cursor") == "next" } && !store.hasMore }
         assertTrue(requests.none { it.method != "GET" })
     }

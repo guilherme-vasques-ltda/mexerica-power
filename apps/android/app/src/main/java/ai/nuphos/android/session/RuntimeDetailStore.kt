@@ -86,6 +86,6 @@ class RuntimeDetailStore(
         selection.saveCatalog(if (deleting) selection.catalog.map { if (it.id == runtimeId) it.copy(deleting = true) else it }
             else selection.catalog.filterNot { it.id == runtimeId })
         removed = !deleting; selection.managementReview.remove(runtimeId); reconciled = true
-        message = if (deleting) "Removal requested. The runtime is being deleted; task history stays in Mexerica." else "Runtime disconnected. Task history stays in Mexerica."
+        message = if (deleting) "Removal requested. The runtime is being deleted; job history stays in Mexerica." else "Runtime disconnected. Task history stays in Mexerica."
     }
 }

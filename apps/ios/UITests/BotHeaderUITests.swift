@@ -51,7 +51,7 @@ final class BotHeaderUITests: XCTestCase {
 
     func testMoreReachesTheBotsTask() {
         open("Trip planner")
-        XCTAssertFalse(app.buttons["Task"].exists, "Task is still on the bar")
+        XCTAssertFalse(app.buttons["Job"].exists, "Task is still on the bar")
         let task = moreItem("Task")
         shot("bot-header-more")
         task.tap()

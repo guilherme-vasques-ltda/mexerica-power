@@ -12,7 +12,7 @@ final class HomeTabsUITests: XCTestCase {
         let tabs = app.tabBars.firstMatch
         XCTAssertTrue(tabs.waitForExistence(timeout: 10), "The home pages need a system tab bar")
         XCTAssertTrue(tabs.buttons["Bots"].exists)
-        XCTAssertTrue(tabs.buttons["Tasks"].isSelected)
+        XCTAssertTrue(tabs.buttons["Jobs"].isSelected)
         XCTAssertTrue(tabs.buttons["Inbox"].exists)
         shot("native-tabs-tasks")
         tabs.buttons["Bots"].tap()
@@ -24,7 +24,7 @@ final class HomeTabsUITests: XCTestCase {
         shot("native-tabs-bots")
         tabs.buttons["Inbox"].tap()
         XCTAssertTrue(tabs.buttons["Inbox"].isSelected)
-        tabs.buttons["Tasks"].tap()
+        tabs.buttons["Jobs"].tap()
         XCTAssertTrue(app.buttons["Account"].exists)
         app.buttons["Account"].tap()
         XCTAssertTrue(app.buttons["Connectors"].waitForExistence(timeout: 5))
@@ -36,7 +36,7 @@ final class HomeTabsUITests: XCTestCase {
         app.buttons["Computers & AI"].tap()
         XCTAssertTrue(app.navigationBars["Computers & AI"].waitForExistence(timeout: 5))
         app.buttons["Close"].tap()
-        XCTAssertTrue(tabs.buttons["Tasks"].isSelected)
+        XCTAssertTrue(tabs.buttons["Jobs"].isSelected)
         tabs.buttons["Bots"].tap()
         app.staticTexts["design-review"].firstMatch.tap()
         XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label BEGINSWITH %@", "Everyone here sees each message")).firstMatch.waitForExistence(timeout: 5))
@@ -47,8 +47,8 @@ final class HomeTabsUITests: XCTestCase {
         if app.keyboards.buttons["Hide keyboard"].exists {
             app.keyboards.buttons["Hide keyboard"].tap()
         }
-        tabs.buttons["Tasks"].tap()
-        XCTAssertTrue(tabs.buttons["Tasks"].isSelected)
+        tabs.buttons["Jobs"].tap()
+        XCTAssertTrue(tabs.buttons["Jobs"].isSelected)
     }
 
     /// Opening a Bot or a Task leaves the keyboard down until the composer is tapped (#3591).
@@ -86,7 +86,7 @@ final class HomeTabsUITests: XCTestCase {
         task.tap()
         XCTAssertTrue(app.textViews.firstMatch.waitForExistence(timeout: 5))
         XCTAssertFalse(app.keyboards.firstMatch.waitForExistence(timeout: 2), "Opening a Task raised the keyboard")
-        XCTAssertFalse(app.staticTexts["Couldn't load this task"].exists)
+        XCTAssertFalse(app.staticTexts["Couldn't load this job"].exists)
         shot("existing-task-keyboard-hidden")
     }
 
@@ -98,7 +98,7 @@ final class HomeTabsUITests: XCTestCase {
         app.launchEnvironment = ["NUPHOS_PREVIEW_RESPONSES": fixture.path]
         app.launch()
         XCTAssertTrue(app.tabBars.firstMatch.waitForExistence(timeout: 10))
-        app.buttons["New Task"].tap()
+        app.buttons["New Job"].tap()
         let composer = app.textViews.firstMatch
         XCTAssertTrue(composer.waitForExistence(timeout: 5))
         composer.tap()
@@ -106,8 +106,8 @@ final class HomeTabsUITests: XCTestCase {
         app.navigationBars.buttons["Cancel"].tap()
         app.tabBars.buttons["Bots"].tap()
         XCTAssertTrue(app.buttons["Create"].waitForExistence(timeout: 5))
-        app.tabBars.buttons["Tasks"].tap()
-        app.buttons["New Task"].tap()
+        app.tabBars.buttons["Jobs"].tap()
+        app.buttons["New Job"].tap()
         XCTAssertTrue(composer.waitForExistence(timeout: 5))
         XCTAssertTrue(String(describing: composer.value).contains("Keep this unsent task"))
     }
@@ -143,10 +143,10 @@ final class HomeTabsUITests: XCTestCase {
         XCTAssertTrue(app.navigationBars["Computers & AI"].waitForExistence(timeout: 5))
         shot("review-connectors")
         app.buttons["Close"].tap()
-        tabs.buttons["Tasks"].tap()
+        tabs.buttons["Jobs"].tap()
         let wide = app.windows.firstMatch.horizontalSizeClass == .regular
         XCTAssertFalse(app.textFields.firstMatch.exists)
-        app.buttons["New Task"].tap()
+        app.buttons["New Job"].tap()
         let composer = app.textViews.firstMatch
         XCTAssertTrue(composer.waitForExistence(timeout: 5))
         composer.tap()
@@ -159,11 +159,11 @@ final class HomeTabsUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label BEGINSWITH %@", "Everyone here sees each message")).firstMatch.waitForExistence(timeout: 5))
         shot("review-bot-conversation")
         if !wide { app.navigationBars.buttons["BackButton"].tap() }
-        tabs.buttons["Tasks"].tap()
-        XCTAssertTrue(tabs.buttons["Tasks"].isSelected)
+        tabs.buttons["Jobs"].tap()
+        XCTAssertTrue(tabs.buttons["Jobs"].isSelected)
         XCTAssertTrue(app.otherElements["chat.empty"].waitForNonExistence(timeout: 5), "The Bot conversation leaked into Tasks")
         XCTAssertFalse(composer.exists)
-        app.buttons["New Task"].tap()
+        app.buttons["New Job"].tap()
         XCTAssertTrue(composer.waitForExistence(timeout: 5))
         XCTAssertTrue(String(describing: composer.value).contains("Review unsent task"))
         shot("review-new-task-restored")
@@ -179,8 +179,8 @@ final class HomeTabsUITests: XCTestCase {
         app.launch()
         XCTAssertTrue(app.tabBars.firstMatch.waitForExistence(timeout: 10))
         XCTAssertFalse(app.textFields.firstMatch.exists, "The task list must not have a persistent composer")
-        app.buttons["New Task"].tap()
-        XCTAssertTrue(app.navigationBars["New Task"].waitForExistence(timeout: 5))
+        app.buttons["New Job"].tap()
+        XCTAssertTrue(app.navigationBars["New Job"].waitForExistence(timeout: 5))
         let composer = app.textViews.firstMatch
         XCTAssertTrue(composer.waitForExistence(timeout: 5))
         XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 5), "New Task should focus the composer without a tap")
@@ -189,7 +189,7 @@ final class HomeTabsUITests: XCTestCase {
         app.navigationBars.buttons["Cancel"].tap()
         XCTAssertTrue(app.tabBars.firstMatch.waitForExistence(timeout: 5))
         XCTAssertFalse(app.textFields.firstMatch.exists)
-        app.buttons["New Task"].tap()
+        app.buttons["New Job"].tap()
         XCTAssertTrue(String(describing: composer.value).contains("Keep my new task draft"))
         shot("new-task-sheet-restored")
     }
@@ -203,15 +203,15 @@ final class HomeTabsUITests: XCTestCase {
         app.launchEnvironment = ["NUPHOS_PREVIEW_RESPONSES": fixture.path]
         app.launch()
         XCTAssertTrue(app.tabBars.firstMatch.waitForExistence(timeout: 10))
-        app.buttons["New Task"].tap()
-        XCTAssertTrue(app.navigationBars["New Task"].waitForExistence(timeout: 5))
+        app.buttons["New Job"].tap()
+        XCTAssertTrue(app.navigationBars["New Job"].waitForExistence(timeout: 5))
         let composer = app.textViews.firstMatch
         composer.tap()
         composer.typeText("Summarize the release checklist")
         let send = app.buttons["Send"].firstMatch
         XCTAssertTrue(send.isEnabled)
         send.tap()
-        XCTAssertTrue(app.navigationBars["New Task"].waitForNonExistence(timeout: 10))
+        XCTAssertTrue(app.navigationBars["New Job"].waitForNonExistence(timeout: 10))
         XCTAssertTrue(app.buttons["conversation-trigger-entry"].waitForExistence(timeout: 10), "Submission must open the conversation after the sheet closes")
         shot("new-task-submitted")
     }

@@ -209,7 +209,7 @@ export async function checkProgress(doc: BergaRequestDoc, step: StoredStep) {
   if (!task || task.archivedAt || task.parentSessionId !== step.botId)
     return setStep(doc, step, [step.status], {
       status: 'failed',
-      reason: 'The Task was archived or moved before it reported.',
+      reason: 'The job was archived or moved before it reported.',
     })
   const report = task.taskReport
 
@@ -228,7 +228,7 @@ export async function checkProgress(doc: BergaRequestDoc, step: StoredStep) {
 
   return setStep(doc, step, ['running'], {
     status: 'failed',
-    reason: 'The Task stopped twice without reporting a result, even after one automatic retry.',
+    reason: 'The job stopped twice without reporting a result, even after one automatic retry.',
     reasonCode: 'stalled_after_retry',
   })
 }
