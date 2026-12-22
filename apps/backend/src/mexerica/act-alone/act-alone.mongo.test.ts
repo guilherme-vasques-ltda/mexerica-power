@@ -320,8 +320,6 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('what can be undone needs no card
     expect(await all(turn(BOT, { turnKey: undefined }))).toEqual(every(false))
     // The real check of who started the turn: nobody is live here, so nobody is the owner.
     expect(await mayActAlone(turn(BOT), 'note')).toBe(false)
-    await agentConversations().updateOne({ sessionId: BOT }, { $set: { voiceTurn: true } as never })
-    expect(await all(turn(BOT))).toEqual(every(false))
   })
 
   test('a turn that read something from outside asks, and only that turn', async () => {

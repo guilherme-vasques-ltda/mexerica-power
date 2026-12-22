@@ -33,7 +33,7 @@ export const SAID = {
     'The Bot finished without an answer to say. Tell the person the result is in the chat.',
   ),
   queued: fixedText(
-    'The Bot is busy with another task, so the request waits in its queue. Tell the person; its answer comes once the Bot gets to it.',
+    'The Bot is busy with another job, so the request waits in its queue. Tell the person; its answer comes once the Bot gets to it.',
   ),
   appLater: fixedText('The request is with the Bot, which is busy. Its answer will be in the app.'),
   notSent: fixedText(
