@@ -3,6 +3,7 @@
 All three areas are **strictly private per person and team**, synced across your devices when online (no offline write queue). Each area can be enabled or hidden in **Plugins** / settings (availability also depends on server flags).
 
 ## My Tasks (*Minhas tarefas*)
+- What the person does. Work done by a Bot is a **job** (*trabalho*) and stays in **Jobs**, never in this list. If someone asks for a "task" and it is not clear who does it, ask before creating it.
 - Custom lists plus a default **Inbox** list (pressing Enter in quick-add sends items there).
 - Views: **Overdue**, **Scheduled**, **Whenever**, **Later**, **Completed**, **Archived**, **Next 7 days**, and **Today's progress**.
 - Supports priority, due date/time with time zone, and recurrence (completing a recurring item generates the next one).

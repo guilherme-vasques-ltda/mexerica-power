@@ -31,8 +31,8 @@
         <item quantity="other">%1$d مراحل</item>
     </plurals>
     <plurals name="plans_job_count">
-        <item quantity="one">%1$d کام</item>
-        <item quantity="other">%1$d کام</item>
+        <item quantity="one">%1$d ٹاسک</item>
+        <item quantity="other">%1$d ٹاسکس</item>
     </plurals>
     <plurals name="plans_command_count">
         <item quantity="one">%1$d کمانڈ</item>
