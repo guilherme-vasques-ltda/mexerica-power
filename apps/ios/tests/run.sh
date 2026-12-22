@@ -42,6 +42,9 @@ swiftc nuphos-ios/Mexerica/Voice/VoiceCapabilities.swift nuphos-ios/Mexerica/Voi
 swiftc -parse-as-library nuphos-ios/Mexerica/Voice/LiveCallProtocol.swift nuphos-ios/Mexerica/Voice/LiveCallInputFrames.swift \
   tests/support/LinuxLocalized.swift tests/support/LinuxCoreFoundation.swift tests/LiveCallInputFramesTests.swift -o "$test_dir/live-call-input-frames-tests"
 "$test_dir/live-call-input-frames-tests"
+# A call hung up while its place is asked for gives it back before the next call asks (MEP-240).
+swiftc -parse-as-library nuphos-ios/Mexerica/Voice/LiveCallPlaces.swift tests/LiveCallPlacesTests.swift -o "$test_dir/live-call-places-tests"
+"$test_dir/live-call-places-tests"
 # What a person lets Berga do by voice in one call: read strictly, shown while in force, sent only whole (MEP-1179).
 swiftc -parse-as-library nuphos-ios/Mexerica/Voice/BergaDriveModel.swift tests/support/LinuxLocalized.swift tests/support/LinuxCoreFoundation.swift \
   tests/BergaDriveModelTests.swift -o "$test_dir/berga-drive-model-tests"
