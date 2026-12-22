@@ -4,6 +4,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:tes
 import { randomBytes, randomUUID } from 'node:crypto'
 import { Hono } from 'hono'
 
+import { updateInputRequest } from '@/lib/agent/db/pending-decision'
 import { agentConversations } from '@/lib/agent/db/shared'
 import { decisionToolModule } from '@/lib/claude-code-preview/preview-tools/decisions'
 import { closeDb, connectDb } from '@/lib/db'
@@ -184,6 +185,34 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('a question asked for in other wo
     expect((await question())?.options).toEqual(['Publish', 'Wait'])
     await explain()
     expect((await bot().update_user_decision!(change)).isError).toBeFalsy()
+  })
+
+  test('a changed question drops the explanation of the one before, and can be explained anew', async () => {
+    for (let round = 1; round <= EXPLANATIONS_MAX; round += 1) {
+      await post('explain')
+      await explain('Nothing is deleted.')
+    }
+    const change = { label: 'x', requestId: 'q1', question: 'Delete the price history?' }
+
+    expect((await bot().update_user_decision!(change)).isError).toBeFalsy()
+    expect((await question())?.question).toBe('Delete the price history?')
+    expect(await shown()).toEqual({ status: 'available' })
+
+    await post('explain')
+    expect(woken.at(-1)!.text).not.toContain('Nothing is deleted.')
+    await explain('The old prices are gone for good.')
+    expect(await shown()).toEqual({
+      status: 'available',
+      text: 'The old prices are gone for good.',
+    })
+    expect((await question())?.status).toBe('open')
+  })
+
+  test('a change that lands as a person asks keeps the asking', async () => {
+    await post('explain')
+    await updateInputRequest(sessionId, OWNER, 'q1', { question: 'Delete the price history?' })
+    expect(await shown()).toEqual({ status: 'pending' })
+    expect((await explain()).isError).toBeFalsy()
   })
 
   test('an explanation nobody asked for is refused', async () => {

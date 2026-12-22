@@ -192,7 +192,12 @@ export async function updateInputRequest(
   )
   const result = await agentConversations().updateOne(
     { sessionId, userId, 'inputRequests.id': id },
-    { $set: set, $inc: { 'inputRequests.$.revision': 1 } },
+    {
+      $set: set,
+      $inc: { 'inputRequests.$.revision': 1 },
+      // Mexerica (MEP-1808): an explanation is about the question as it was. One asked for stays asked.
+      $unset: { 'inputRequests.$.explain.text': '', 'inputRequests.$.explain.written': '' },
+    },
   )
 
   return result.matchedCount > 0

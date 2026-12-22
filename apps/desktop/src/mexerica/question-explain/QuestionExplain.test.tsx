@@ -135,6 +135,10 @@ for (const surface of ['chat', 'inbox'] as const) {
     assert.match(card.text(), /Publish.*Wait/)
     assert.ok(card.button())
 
+    await card.show({ status: 'available' })
+    assert.doesNotMatch(card.text(), /In other words|price tags/)
+    assert.ok(card.button())
+
     await card.show({ status: 'used', text: 'Like changing the price tags on a shelf.' })
     assert.match(card.text(), /price tags/)
     assert.equal(card.button(), undefined)
