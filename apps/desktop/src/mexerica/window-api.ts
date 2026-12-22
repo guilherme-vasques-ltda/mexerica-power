@@ -48,6 +48,7 @@ import type {
 import type { ConnectionPolicies, ConnectionPolicyChange } from './connection-policy-contract'
 import type { ConversationLifecycleWindowApi } from './conversation-lifecycle/window-api'
 import type {
+  AccountDevice,
   DeviceAppAccess,
   DeviceAppDecision,
   DeviceAppGrant,
@@ -401,6 +402,7 @@ type MexericaBridge = AiBridge & {
   mexericaSetBotReactions(on: boolean): Promise<BotReactionsPreference>
   mexericaDeviceAppsCapabilities(): Promise<DeviceAppsCapabilities>
   mexericaDeviceAppsPersonalComputers(teamId: string, userId: string): Promise<PersonalComputer[]>
+  mexericaDeviceAppsAccountDevices(teamId: string, userId: string): Promise<AccountDevice[]>
   mexericaDeviceAppsGrants(botId: string): Promise<DeviceAppGrant[]>
   mexericaDeviceAppsSetGrant(input: {
     botId: string

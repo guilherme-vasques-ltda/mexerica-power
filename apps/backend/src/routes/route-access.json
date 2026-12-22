@@ -299,6 +299,7 @@
   "GET /agent/memories/attribution/:sessionId": "user",
   "GET /agent/memories/ingest/:sessionId": "user",
   "GET /agent/memories/scorecard": "user",
+  "GET /agent/mexerica-device-apps/account-devices": "user",
   "GET /agent/mexerica-device-apps/capabilities": "user",
   "GET /agent/mexerica-device-apps/grants": "user",
   "GET /agent/mexerica-device-apps/installations": "user",
