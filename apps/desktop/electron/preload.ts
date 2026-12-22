@@ -8,7 +8,6 @@ import { metaPdfApi } from './mexerica/meta-pdf-preload'
 import { resourceMonitorApi } from './mexerica/resource-monitor-preload'
 import { responsesAttachmentApi } from './mexerica/responses-attachment-preload'
 import { showOnScreenApi } from './mexerica/show-on-screen-preload'
-import { windowCaptureApi } from './mexerica/window-capture-preload'
 import { agentApi } from './preload-parts/api-agent'
 import { appConfigApi } from './preload-parts/api-app-config'
 import { awsApi } from './preload-parts/api-aws'
@@ -63,7 +62,6 @@ const api = {
   ...responsesAttachmentApi,
   ...teamApi,
   ...voiceApi,
-  ...windowCaptureApi,
   ...showOnScreenApi,
   ...cloudflareApi,
   ...cloudAccountsApi,

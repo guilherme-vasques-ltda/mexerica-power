@@ -108,6 +108,8 @@ export type ShowOnScreenWindowApi = {
   showOnScreenSave?(bytes: Uint8Array): Promise<string | null>
   showOnScreenDiscard?(path: string): Promise<void>
   showOnScreenRaise?(): Promise<void>
+  /** Asks the system for screen recording, where it needs permission. */
+  showOnScreenAllowScreen?(): Promise<void>
   onShowOnScreenTriggered?(listener: (press: { meeting: boolean }) => void): () => void
   onShowOnScreenAction?(listener: (action: PanelAction) => void): () => void
 }

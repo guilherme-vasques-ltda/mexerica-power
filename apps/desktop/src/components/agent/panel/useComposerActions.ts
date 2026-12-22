@@ -12,8 +12,7 @@ import { usePastedSecretGuard } from '../../../mexerica/paste-secret/usePastedSe
 import { runSendAndNext } from '../../../mexerica/quick-send/nextPendingConversation'
 import { handleQuickSendKeyDown } from '../../../mexerica/quick-send/shortcuts'
 import { askInConversation } from '../../../mexerica/show-on-screen/askInConversation'
-import { registerWindowCaptureTarget } from '../../../mexerica/window-capture/composerTarget'
-import { insertWindowCapture } from '../../../mexerica/window-capture/insertCapture'
+import { registerComposerTarget } from '../../../mexerica/show-on-screen/composerTarget'
 import { toast } from '../../ui/toast'
 
 import { dropAttachmentPaths } from './composerClipboard'
@@ -32,7 +31,6 @@ import { useOfflineSubmit } from './useOfflineSubmit.ts'
 
 import type { LocalAgentSessionInfo, LocalSessionSource } from '../../../api'
 import type { AgentMessageMention } from '../../../api/agent-types'
-import type { WindowCaptureInsert } from '../../../mexerica/window-capture/composerTarget'
 import type { ComposerSend, ComposerSendMode } from './composerMentionChips'
 import type { ComposerRecall } from './composerRecall'
 import type { AgentPromptSeed } from './model'
@@ -292,19 +290,6 @@ export function useComposerActions(
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [dropRegisterRef, readOnly])
 
-  const insertCapture = useStableCallback(async (input: WindowCaptureInsert) => {
-    if (readOnly) return
-    try {
-      await insertWindowCapture(input, {
-        editor: state.ref.current,
-        addFiles: attachPaths,
-        syncEmpty: state.syncEmpty,
-      })
-    } catch (err) {
-      toast.apiError(t('Could not attach the window'), err)
-    }
-  })
-
   const destination = useStableCallback(() =>
     readOnly || !draftKey
       ? null
@@ -323,8 +308,7 @@ export function useComposerActions(
 
   useEffect(
     () =>
-      registerWindowCaptureTarget({
-        insert: insertCapture,
+      registerComposerTarget({
         destination,
         ask,
         active: () => {
@@ -338,7 +322,7 @@ export function useComposerActions(
         },
       }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [insertCapture, destination, ask],
+    [destination, ask],
   )
 
   function onPaste(e: React.ClipboardEvent<HTMLDivElement>) {

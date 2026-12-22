@@ -9,7 +9,6 @@ import { NextPromptPreference } from '../next-prompt/NextPromptPreference'
 import { BotReactionsSection } from '../reactions/BotReactionsSection'
 import { BOT_REACTIONS_SECTION } from '../reactions/settings-nav'
 import { TurnChangesPreference } from '../turn-changes/TurnChangesPreference'
-import { WindowCapturePreference } from '../window-capture/WindowCapturePreference'
 
 import { ActivityDetailPreference } from './ActivityDetailPreference'
 import { BotFixPreference } from './BotFixPreference'
@@ -85,7 +84,6 @@ export function AppearanceWithParts({
         <TurnChangesPreference />
         <ActivityDetailPreference />
         <NextPromptPreference />
-        <WindowCapturePreference />
         <BotFixPreference />
         <PromptLinkPreference />
       </div>

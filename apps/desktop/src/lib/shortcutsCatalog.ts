@@ -123,7 +123,6 @@ export const getShortcutGroups = (
       { label: t('Raise effort'), combos: [effortStepCombos(mac)[1]] },
       { label: t('Recall sent message'), combos: ['up', 'down'] },
       { label: t('Voice input'), combos: ['mod+shift+u'] },
-      { label: t('Capture window'), combos: ['mod+shift+2'] },
       sendNowShortcut(mode),
       { label: t('Send and go to next pending'), combos: [SEND_AND_NEXT_COMBO] },
       { label: t('Deny tool'), combos: ['mod+backspace'] },

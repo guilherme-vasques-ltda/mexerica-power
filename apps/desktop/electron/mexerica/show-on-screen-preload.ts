@@ -15,6 +15,7 @@ export const showOnScreenApi: Required<ShowOnScreenWindowApi> = {
   showOnScreenSave: (bytes) => ipcRenderer.invoke('show-on-screen:save', bytes),
   showOnScreenDiscard: (path) => ipcRenderer.invoke('show-on-screen:discard', path),
   showOnScreenRaise: () => ipcRenderer.invoke('show-on-screen:raise'),
+  showOnScreenAllowScreen: () => ipcRenderer.invoke('show-on-screen:allow-screen'),
   onShowOnScreenTriggered: (listener) => {
     const handler = (_event: unknown, press: { meeting: boolean }) => listener(press)
 

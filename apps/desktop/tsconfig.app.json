@@ -71,7 +71,6 @@
     "test-fixtures/mobile-simulator/*.tsx",
     "test-fixtures/effort-shortcuts/*.tsx",
     "test-fixtures/composer-send/*.tsx",
-    "test-fixtures/window-capture/*.tsx",
     "test-fixtures/next-prompt/*.tsx",
     "test-fixtures/method-proposal/*.tsx",
     "test-fixtures/responses-attachments/*.tsx",

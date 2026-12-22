@@ -1,6 +1,6 @@
 // The frozen picture of one screen that the person frames an area of. It lives in memory only.
 import { isRegion } from '../../../../shared/mexerica/show-on-screen.ts'
-import { isProtectedWindowName } from '../window-capture/sources.ts'
+import { isProtectedWindowName } from '../screen-guard/protected.ts'
 
 import type { Region, RegionFailure } from '../../../../shared/mexerica/show-on-screen.ts'
 import type { DesktopCapturerSource, Display, NativeImage, SourcesOptions } from 'electron'

@@ -161,9 +161,9 @@ Open **Bot resource use** near the bottom of the sidebar to see the processor an
 
 The first version does not show work started by separately installed programs or on other computers, even if they belong to the same team. It never acts on either. It is offered by servers that support it and can be turned off by the server administrator. The readings stay on this computer.
 
-## Window capture (Desktop)
+## Screenshots in the chat (Desktop)
 
-In a Task, Project or Bot chat, open the attachment menu and choose **Capture window**, or press **⌘⇧2** (Ctrl+Shift+2 on Windows and Linux). On macOS, Mexerica steps aside and captures the window right behind it; pressing the shortcut while another app is in front captures that app's window. On macOS the window's on-screen text also arrives as a removable **Window text** chip, with secrets replaced by `[redacted]`. On Windows and Linux a picker shows the open windows, and the chosen one arrives as an image only. The picture is a normal image attachment, so you can draw on it before sending. Nothing is sent automatically: review the draft and send it yourself. Mexerica windows, payment and bank apps or pages, password managers, System Settings and the apps you protected in the screen assistant settings are never captured. If macOS Screen Recording is off, Mexerica tells you and offers **Allow screen recording**. Turn the feature off in **Settings → Appearance → Window capture** (on by default); that also turns off the shortcut and the menu item.
+Take the picture with your system's own screenshot shortcut or the tool you already use, then paste it into the message box. Mexerica does not take over screenshot shortcuts. The old **Capture window** menu item, its ⌘⇧2 (Ctrl+Shift+2) shortcut and its switch in Settings → Appearance were removed. To frame part of the screen and ask about it by voice, use **Show on screen** (see the voice guide).
 
 ## Sidebar counters (Desktop)
 

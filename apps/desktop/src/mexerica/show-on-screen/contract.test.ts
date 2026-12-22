@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
 import test from 'node:test'
 
 import { DEFAULT_GLOBAL_DICTATION_SHORTCUT } from '../../../../../packages/personal-areas/src/global-dictation.ts'
@@ -33,4 +34,16 @@ test('only the known panel actions reach the session', () => {
   assert.equal(isPanelAction({ kind: 'cancel' }), true)
   for (const bad of [null, 'send', { kind: 'send' }, { kind: 'send', text: 'Oi' }, { kind: 'run' }])
     assert.equal(isPanelAction(bad), false)
+})
+
+test('the main process answers every channel the window calls', () => {
+  const read = (file: string) => readFileSync(new URL(file, import.meta.url), 'utf8')
+  const called = read('../../../electron/mexerica/show-on-screen-preload.ts').matchAll(
+    /invoke\('(show-on-screen:[a-z-]+)'/g,
+  )
+  const answered = read('../../../electron/main/mexerica/show-on-screen/bridge.ts')
+  const channels = [...called].map(([, channel]) => channel)
+
+  assert.ok(channels.includes('show-on-screen:allow-screen'))
+  for (const channel of channels) assert.ok(answered.includes(`'${channel}':`), channel)
 })
