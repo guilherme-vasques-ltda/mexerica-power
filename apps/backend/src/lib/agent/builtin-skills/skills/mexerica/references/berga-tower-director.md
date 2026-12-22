@@ -16,6 +16,7 @@ Open from Berga's chat header. Shows **Overview** and **Work** with status filte
 - Lists **Requests**, **Tasks**, **Bot chats**, **Proposals** (new Bots and Bot-to-Bot handoffs), **Specialists**, **Automatic approvals**, **Stalled tasks**, and **Director mode**.
 - Each delegated step shows its outcome in words (Completed, Blocked, Incomplete, Needs handoff, or Awaiting review) and an expandable **Outcome details** section with **Summary**, **Evidence** and **Next steps** as plain text. Blocked and failed steps appear in **Needs a look** before routine results.
 - **Workflow approvals:** a workflow run waiting for a human approval appears in Inbox → Needs a look with the workflow name and approval prompt, plus **Approve** and **Open workflow** (and **Dismiss** sets it aside on this device). A repair of a stopped automation appears only for its owner and has no **Approve** there: it is approved on the workflow page, where the change is shown.
+- **Workflow with a failed step:** it appears once in Inbox → Needs a look for the people who can act on it, with **Open workflow**, where they choose how the run goes on.
 - **Route limits** (per specialist): choose computers, models, effort, monthly run cap, and monthly spend cap (USD). The spend cap uses only measured costs. If a turn has only an estimate or an unverified amount, Berga blocks new delegated work under that cap; use a run cap instead.
 
 ## History

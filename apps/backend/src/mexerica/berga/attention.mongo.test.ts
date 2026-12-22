@@ -411,6 +411,34 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('BERGA attention', () => {
     expect(await listBergaAttention(scope, 'NOT_A_ROLE' as unknown as NuphosTeamRole)).toEqual([])
   })
 
+  test('a run whose step failed is listed once, until a person chooses how to go on', async () => {
+    const place = project()
+    const definition = workflow(place._id)
+    const at = minutesAgo(4)
+    const failedRun = waitingRun(definition, {
+      status: 'paused',
+      reason: 'stage_failed',
+      stageIndex: 0,
+      failure: { stageKey: 'work', cause: 'reported', at },
+    })
+    const pausedByHand = waitingRun(definition, { status: 'paused', reason: 'paused' })
+
+    await projects().insertOne(place)
+    await workflows().insertOne(definition)
+    await workflowRuns().insertMany([failedRun, pausedByHand])
+    expect(await listBergaAttention(scope, 'EDITOR')).toMatchObject([
+      {
+        key: `workflow-failed:${failedRun._id.toHexString()}:${at.toISOString()}`,
+        kind: 'workflow_failed',
+        title: 'Corrigir PR',
+        projectId: place._id,
+        runId: failedRun._id.toHexString(),
+        at: at.toISOString(),
+      },
+    ])
+    expect(await listBergaAttention(scope, 'VIEWER')).toEqual([])
+  })
+
   test('the route answers the member’s own list and nothing from anyone else', async () => {
     await agentTriggers().insertMany([trigger('Minha'), trigger('Dela', { userId: stranger })])
     const response = await appFor().request('/berga/attention')

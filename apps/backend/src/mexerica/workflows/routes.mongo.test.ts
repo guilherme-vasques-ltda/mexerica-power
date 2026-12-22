@@ -10,7 +10,7 @@ import { closeDb, connectDb } from '@/lib/db'
 import { errorHandler } from '@/lib/errors'
 import { createProjectRoutes } from '@/mexerica/projects/routes'
 
-import { startRun } from './service'
+import { reportAgentResult, startRun } from './service'
 import { setupWorkflowIndexes, workflowRuns, workflows } from './store'
 
 import type { NuphosTeamRole } from '@/lib/identity/types'
@@ -91,6 +91,7 @@ const stage = {
 async function harness() {
   const store = memoryStore()
   let enabled = true
+  let agent = false
   const app = new Hono<{ Variables: TeamAuthVariables }>()
   let who: { teamId: string; userId: string; role: NuphosTeamRole } = {
     teamId: teamA,
@@ -134,6 +135,7 @@ async function harness() {
     c.set('teamId', who.teamId)
     c.set('userId', who.userId)
     c.set('teamRole', who.role)
+    if (agent) c.set('agentRun' as never, true as never)
     await next()
   })
   app.route('/', createProjectRoutes(deps))
@@ -149,6 +151,9 @@ async function harness() {
     call,
     as: (userId: string, role: NuphosTeamRole = 'EDITOR', teamId = teamA) => {
       who = { teamId, userId, role }
+    },
+    asAgent: (value: boolean) => {
+      agent = value
     },
     setEnabled: (value: boolean) => {
       enabled = value
@@ -331,6 +336,87 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('workflow routes', () => {
     expect(await cancelledStageOf()).toBe('may_finish')
     await workflowRuns().updateOne({ _id: run._id }, { $set: { 'cancelledStage.until': NOW } })
     expect(await cancelledStageOf()).toBe('no_answer')
+  })
+
+  test('contract: a failed step tells who may choose, and takes one choice for the version seen', async () => {
+    const h = await harness()
+    const created = await h.call('POST', `/${projectA}/workflows`, createBody())
+    const workflowId = ((await created.json()) as { id: string }).id
+    const started = await startRun(
+      { teamId: teamA, projectId: projectA, workflowId, startedBy: ANA },
+      NOW,
+    )
+    const id = started._id.toHexString()
+
+    await workflowRuns().updateOne(
+      { _id: started._id },
+      { $set: { status: 'running', pendingEffectKey: started.idempotencyKey } },
+    )
+    await reportAgentResult(
+      teamA,
+      id,
+      started.idempotencyKey,
+      'fail',
+      'No access',
+      1,
+      undefined,
+      NOW,
+    )
+    const listed = async () => {
+      const list = (await (await h.call('GET', `/${projectA}/workflows`)).json()) as {
+        runs: { status: string; reason: string; failure: { version: number; choices: string[] } }[]
+      }
+
+      return list.runs[0]!
+    }
+    const recover = (body: unknown) =>
+      h.call('POST', `/${projectA}/workflows/runs/${id}/recover`, body)
+    const run = await listed()
+    const { version } = run.failure
+
+    expect(run).toMatchObject({
+      status: 'paused',
+      reason: 'stage_failed',
+      setAside: [],
+      failure: {
+        stageKey: 'work',
+        cause: 'reported',
+        said: 'No access',
+        choices: ['retry', 'skip', 'confirm', 'cancel'],
+      },
+    })
+    h.as(CAIO, 'VIEWER')
+    expect((await listed()).failure.choices).toEqual([])
+    expect((await recover({ choice: 'skip', version })).status).toBe(403)
+    h.as(ANA)
+    expect((await recover({ choice: 'skip' })).status).toBe(400)
+    expect((await recover({ choice: 'skip', version, guidance: 'x' })).status).toBe(400)
+    expect((await recover({ choice: 'retry', version, guidance: 'x'.repeat(501) })).status).toBe(
+      400,
+    )
+    const stale = await recover({ choice: 'retry', version: version - 1 })
+
+    expect(stale.status).toBe(409)
+    expect(await stale.json()).toMatchObject({ error: { code: 'conflict' } })
+    h.asAgent(true)
+    for (const path of ['recover', 'resume']) {
+      const byBot = await h.call('POST', `/${projectA}/workflows/runs/${id}/${path}`, {
+        choice: 'skip',
+        version,
+      })
+
+      expect(byBot.status).toBe(403)
+      expect(await byBot.json()).toMatchObject({ error: { code: 'project_people_only' } })
+    }
+    h.asAgent(false)
+    const done = await recover({ choice: 'confirm', version })
+
+    expect(await done.json()).toMatchObject({
+      status: 'completed',
+      failure: null,
+      setAside: [{ stageKey: 'work', choice: 'confirm' }],
+    })
+    expect((await recover({ choice: 'confirm', version })).status).toBe(409)
   })
 
   test('removing a workflow is refused while it has an open run, then works', async () => {

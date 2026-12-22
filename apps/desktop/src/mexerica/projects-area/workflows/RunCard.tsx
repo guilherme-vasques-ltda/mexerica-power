@@ -10,6 +10,7 @@ import { formatTokens } from '../../loops/contract'
 
 import { cancelWorkflowRun, decideWorkflowRun, pauseWorkflowRun, resumeWorkflowRun } from './client'
 import { notifyWorkflowError } from './errors'
+import { FailurePanel } from './FailurePanel'
 import { runDateLabel } from './labels'
 import { isOpenRun } from './model'
 import { refreshWorkflows } from './queries'
@@ -91,23 +92,32 @@ export function RunCard({
   const waitsForOther = run.repair?.mine === false && run.status === 'waiting_approval'
   const approvalPrompt =
     current?.kind === 'human_approval' && run.status === 'waiting_approval' ? current.prompt : null
+  const { failure } = run
   const open = isOpenRun(run.status)
   const when = runDateLabel(run.createdAt)
 
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap items-center gap-2">
-        <RunStatusChip
-          status={run.status}
-          label={waitsForOther ? t('Waiting for approval') : undefined}
-        />
+        {failure ? (
+          <RunStatusChip
+            status={run.status}
+            label={t('A step failed')}
+            tone="text-status-attention"
+          />
+        ) : (
+          <RunStatusChip
+            status={run.status}
+            label={waitsForOther ? t('Waiting for approval') : undefined}
+          />
+        )}
         {when && <span className="text-[12px] text-tertiary">{when}</span>}
         {run.cancelledStage === 'finished' && run.tokens > 0 && (
           <span className="text-[12px] text-tertiary">
             {t('{tokens} tokens', { tokens: formatTokens(run.tokens, locale) })}
           </span>
         )}
-        {open && (
+        {open && !failure && (
           <div className="ml-auto flex items-center gap-1">
             {run.status === 'paused' ? (
               <Button size="xs" variant="ghost" disabled={busy} onClick={() => resume.mutate()}>
@@ -138,6 +148,18 @@ export function RunCard({
             'Other people can now read the conversation of this workflow, so the Bot was not called. Make it only yours again and resume, or cancel the run.',
           )}
         </p>
+      )}
+      {failure && (
+        <FailurePanel
+          teamId={teamId}
+          userId={userId}
+          projectId={projectId}
+          workflow={workflow}
+          run={run}
+          failure={failure}
+          busy={busy}
+          onCancel={() => setConfirmCancel(true)}
+        />
       )}
       {approvalPrompt && (
         <div className="space-y-2">

@@ -94,6 +94,34 @@ test('stage states follow the run status and current stage', () => {
   )
 })
 
+test('a failed step, a skipped one and one a person checked are told apart', () => {
+  const failure = {
+    stageKey: 'announce',
+    cause: 'reported' as const,
+    said: null,
+    version: 1,
+    choices: [],
+  }
+  const setAside = [
+    { stageKey: 'work', choice: 'skip' as const },
+    { stageKey: 'approve', choice: 'confirm' as const },
+  ]
+
+  assert.deepEqual(stageStates(stages, { status: 'paused', stageIndex: 2, failure, setAside }), [
+    'set_aside',
+    'confirmed',
+    'failed',
+  ])
+  assert.deepEqual(stageStates(stages, { status: 'completed', stageIndex: 2, setAside }), [
+    'set_aside',
+    'confirmed',
+    'done',
+  ])
+  assert.equal(stageStateLabel('set_aside', false), 'Pulada por uma pessoa')
+  assert.equal(stageStateLabel('confirmed', false), 'Conferida por uma pessoa')
+  assert.equal(stageStateLabel('failed', true), 'Falhou')
+})
+
 test('a repair stage says how far the change got, never calling "on" fixed', () => {
   const line: WorkflowStage[] = [
     { key: 'look', title: 'Causa', kind: 'agent_step', timeoutMinutes: 60, instructions: 'Look' },

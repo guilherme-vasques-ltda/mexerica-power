@@ -2,6 +2,7 @@
 import { sanitizeScheduledGateForRead } from '@/mexerica/scheduled-gate'
 
 import { cancelledStageView } from './cancel'
+import { failureView } from './recovery'
 import { isRepairPrivate, repairView } from './repair/view'
 
 import type { StageDef, WorkflowDefinition } from './policy'
@@ -31,7 +32,12 @@ export function presentWorkflow(definition: WorkflowDefinition) {
   }
 }
 
-export function presentRun(workflowRun: WorkflowRun, now: Date, viewerId: string) {
+export function presentRun(
+  workflowRun: WorkflowRun,
+  now: Date,
+  viewer: { userId: string; canDecide: boolean },
+) {
+  const viewerId = viewer.userId
   const hidden = isRepairPrivate(workflowRun, viewerId)
 
   return {
@@ -47,6 +53,8 @@ export function presentRun(workflowRun: WorkflowRun, now: Date, viewerId: string
     tokens: workflowRun.tokens,
     reason: workflowRun.reason ?? null,
     cancelledStage: cancelledStageView(workflowRun.cancelledStage, now),
+    failure: failureView(workflowRun, viewer),
+    setAside: (workflowRun.setAside ?? []).map(({ stageKey, choice }) => ({ stageKey, choice })),
     repair: repairView(workflowRun, viewerId),
     queuedAt: workflowRun.queuedAt.toISOString(),
     stageStartedAt: workflowRun.stageStartedAt.toISOString(),

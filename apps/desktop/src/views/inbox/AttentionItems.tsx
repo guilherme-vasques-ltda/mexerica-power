@@ -21,7 +21,7 @@ import { refreshWorkflows } from '../../mexerica/projects-area/workflows/queries
 import type { BergaAttentionItem } from '../../mexerica/berga/contract'
 
 function iconFor(kind: BergaAttentionItem['kind']) {
-  if (kind === 'task_failed') return CircleX
+  if (kind === 'task_failed' || kind === 'workflow_failed') return CircleX
   if (kind === 'step_blocked') return CircleMinus
   if (kind === 'workflow_waiting' || kind === 'workflow_repair') return UserCheck
   if (kind === 'autopilot_review') return CircleQuestionMark
@@ -80,7 +80,8 @@ export function AttentionItems({
           const detail = attentionDetail(item)
           const { projectId, runId, sessionId } = item
           const repair = item.kind === 'workflow_repair'
-          const workflowWaiting = repair || item.kind === 'workflow_waiting'
+          const stepFailed = item.kind === 'workflow_failed'
+          const workflowWaiting = repair || stepFailed || item.kind === 'workflow_waiting'
           const autopilotPaused = item.kind === 'autopilot_paused'
           const review = item.kind === 'autopilot_review'
           const Icon = iconFor(item.kind)
@@ -105,7 +106,7 @@ export function AttentionItems({
               </span>
               {workflowWaiting ? (
                 <>
-                  {projectId && runId && !repair && (
+                  {projectId && runId && !repair && !stepFailed && (
                     <Button
                       size="xs"
                       variant="primary"

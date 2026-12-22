@@ -52,6 +52,9 @@ export const DEFAULT_TIMEOUT_MINUTES: Record<StageKind, number> = {
 
 export type StageOutcome = 'advance' | 'retry' | 'block' | 'fail' | 'wait'
 export type Decision = 'approve' | 'reject' | 'cancel'
+/** How a person goes on after a failed agent step; ending the run is the usual cancel. */
+export const RECOVER_CHOICES = ['retry', 'skip', 'confirm'] as const
+export type RecoverChoice = (typeof RECOVER_CHOICES)[number]
 export type RunStatus =
   'queued' | 'running' | 'waiting_approval' | 'paused' | 'completed' | 'failed' | 'cancelled'
 
@@ -116,7 +119,7 @@ export type RunHistoryEntry = {
   to: RunStatus
   stageKey?: string
   outcome?: StageOutcome
-  decision?: Decision | RepairDecision
+  decision?: Decision | RepairDecision | RecoverChoice
   by?: string
 }
 
@@ -125,6 +128,22 @@ export type CancelledStage = {
   effectKey: string
   until: Date
   settled?: 'not_started' | 'finished'
+}
+
+/** Why the current agent step failed. `said` is what its Bot reported, when it reported anything. */
+export type StageFailure = {
+  stageKey: string
+  cause: 'attempts_exhausted' | 'no_answer' | 'reported'
+  said?: string
+  at: Date
+}
+
+/** A failed step the run went past because a person said so, never because its Bot finished. */
+export type SetAside = {
+  stageKey: string
+  choice: Exclude<RecoverChoice, 'retry'>
+  by: string
+  at: Date
 }
 
 export { MAX_STAGE_PROMPT, stagePrompt } from './stage-prompt'

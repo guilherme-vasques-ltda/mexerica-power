@@ -247,6 +247,14 @@ Object.assign(dom, {
 
         return { ok: true, value: found }
       }
+      if (op.kind === 'recoverWorkflowRun') {
+        const found = runs.find((item) => item.id === op.runId)
+
+        assert.ok(found)
+        Object.assign(found, { status: 'queued', failure: undefined })
+
+        return { ok: true, value: found }
+      }
       if (
         op.kind === 'pauseWorkflowRun' ||
         op.kind === 'resumeWorkflowRun' ||
@@ -534,6 +542,151 @@ test('a run paused because its conversation was shared says why and what to do',
   }
 })
 
+const failedStep = (over: Partial<NonNullable<WorkflowRun['failure']>> = {}) => {
+  runs = [
+    makeRun(runPaused, w1, {
+      status: 'paused',
+      stageIndex: 1,
+      reason: 'stage_failed',
+      failure: {
+        stageKey: 'publish',
+        cause: 'reported',
+        said: 'A página saiu do ar',
+        version: 7,
+        choices: ['retry', 'skip', 'confirm', 'cancel'],
+        ...over,
+      },
+    }),
+  ]
+  workflows = [
+    makeWorkflow(w1, 'Corrigir PR', {
+      stages: [stageAgent, { ...stageAgent, key: 'publish', title: 'Publicar' }],
+    }),
+  ]
+}
+const recoveries = () => ops.filter((op) => op.kind === 'recoverWorkflowRun')
+const write = async (root: ParentNode, value: string) => {
+  const field = root.querySelector('textarea')
+
+  assert.ok(field)
+  await act(async () => {
+    Object.getOwnPropertyDescriptor(Object.getPrototypeOf(field), 'value')?.set?.call(field, value)
+    field.dispatchEvent(new dom.Event('input', { bubbles: true }) as never)
+  })
+}
+
+test('each cause of a failed step is told in words, and only a clear one suggests a way on', async () => {
+  for (const [cause, words, suggested] of [
+    ['reported', 'O Bot disse que não conseguiu terminar esta etapa.', true],
+    ['attempts_exhausted', 'O Bot tentou esta etapa várias vezes', true],
+    ['no_answer', 'O Bot não respondeu a tempo.', false],
+    ['unknown', 'Esta etapa não terminou.', false],
+  ] as const) {
+    queryClient.clear()
+    failedStep({ cause })
+    const view = await mount()
+
+    try {
+      await settle(() => view.container.textContent?.includes(words) === true, words)
+      const text = view.container.textContent ?? ''
+
+      assert.match(text, /Uma etapa falhou/)
+      assert.match(text, /A página saiu do ar/)
+      assert.match(text, /Já está pronto e continua valendo: Trabalho/)
+      assert.match(text, /confira se já foi enviado antes de tentar de novo/)
+      const plain = button(view.container, 'Pular esta etapa')?.className
+
+      assert.equal(button(view.container, 'Tentar de novo')?.className !== plain, suggested)
+      assert.equal(button(view.container, 'Retomar'), undefined)
+      assert.equal(button(view.container, 'Cancelar'), undefined)
+    } finally {
+      await view.close()
+    }
+  }
+})
+
+test('every way on sends the choice for the version seen, and cancelling still asks first', async () => {
+  for (const [label, sent] of [
+    ['Tentar de novo', { choice: 'retry' }],
+    ['Eu conferi, pode seguir', { choice: 'confirm' }],
+    ['Pular esta etapa', { choice: 'skip' }],
+  ] as const) {
+    queryClient.clear()
+    reset()
+    failedStep()
+    const view = await mount()
+
+    try {
+      await settle(() => button(view.container, label) !== undefined, label)
+      await click(button(view.container, label))
+      await settle(() => recoveries().length === 1, 'the choice')
+      assert.deepEqual(recoveries(), [
+        { kind: 'recoverWorkflowRun', projectId, runId: runPaused, version: 7, ...sent },
+      ])
+    } finally {
+      await view.close()
+    }
+  }
+  queryClient.clear()
+  failedStep()
+  const view = await mount()
+
+  try {
+    await settle(() => button(view.container, 'Cancelar execução') !== undefined, 'cancel')
+    await click(button(view.container, 'Cancelar execução'))
+    assert.equal(
+      ops.some((op) => op.kind === 'cancelWorkflowRun'),
+      false,
+    )
+    await click(button(view.container.querySelector('[data-alert]')!, 'Cancelar execução'))
+    await settle(() => ops.some((op) => op.kind === 'cancelWorkflowRun'), 'cancel request')
+  } finally {
+    await view.close()
+  }
+})
+
+test('a choice that could not be sent keeps the guidance to send again', async () => {
+  failedStep()
+  const view = await mount()
+  const label = 'Tentar de novo com esta orientação'
+
+  try {
+    await settle(() => view.container.querySelector('textarea') !== null, 'the guidance field')
+    const field = view.container.querySelector('textarea')
+
+    assert.equal(field?.getAttribute('maxlength'), '500')
+    assert.ok(view.container.querySelector(`label[for="${field?.id ?? ''}"]`))
+    await write(view.container as unknown as ParentNode, '  Só o resumo ')
+    failures = { recoverWorkflowRun: { status: 409, code: 'conflict', message: 'changed' } }
+    await click(button(view.container, label))
+    await settle(() => messages.length === 1, 'the notice')
+    await settle(() => button(view.container, label)?.hasAttribute('disabled') === false, 'retry')
+    assert.equal(view.container.querySelector('textarea')?.value, '  Só o resumo ')
+    await click(button(view.container, label))
+    await settle(() => recoveries().length === 2, 'the second try')
+    assert.equal((recoveries()[1] as { guidance?: string }).guidance, 'Só o resumo')
+  } finally {
+    await view.close()
+  }
+})
+
+test('who only looks sees why the step failed and no buttons', async () => {
+  failedStep({ choices: [] })
+  const view = await mount()
+
+  try {
+    await settle(
+      () => view.container.textContent?.includes('Aguardando alguém que possa executar') === true,
+      'who it waits for',
+    )
+    assert.equal(view.container.querySelector('textarea'), null)
+    for (const label of ['Tentar de novo', 'Pular esta etapa', 'Retomar', 'Cancelar execução'])
+      assert.equal(button(view.container, label), undefined, label)
+  } finally {
+    await view.close()
+  }
+})
+
 test('removes a workflow after confirmation and explains open runs', async () => {
   const view = await mount()
 
@@ -575,7 +728,7 @@ test('maps start and toggle errors to hand-written toasts', async () => {
     await settle(
       () =>
         messages.includes(
-          'Este fluxo de trabalho já tem execuções abertas demais. Finalize ou cancele uma primeiro.',
+          'Este fluxo de trabalho já tem execuções abertas demais, contando as que esperam por você. Finalize ou cancele uma primeiro.',
         ),
       'too many runs toast',
     )

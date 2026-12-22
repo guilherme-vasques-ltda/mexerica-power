@@ -459,7 +459,7 @@ describe('applyStageOutcome', () => {
     ).toBeUndefined()
   })
 
-  test('retry increments the attempt and fails once attempts are exhausted', () => {
+  test('retry increments the attempt and waits for a person once attempts are exhausted', () => {
     const stages = [agent()]
     const stageRules = rules(stages, { maxAttemptsPerStage: 2 })
     const first = stateOf(applyStageOutcome(runAt(stages[0]!), stageRules, 'retry', NOW))
@@ -475,7 +475,13 @@ describe('applyStageOutcome', () => {
       ),
     )
 
-    expect(exhausted).toMatchObject({ status: 'failed', reason: 'attempts_exhausted' })
+    expect(exhausted).toMatchObject({
+      status: 'paused',
+      reason: 'stage_failed',
+      failure: { stageKey: 'work', cause: 'attempts_exhausted' },
+      endedAt: null,
+      expireAt: null,
+    })
   })
 
   test('tokens over the run cap fail the run', () => {
@@ -492,11 +498,15 @@ describe('applyStageOutcome', () => {
     expect(state).toMatchObject({ status: 'failed', reason: 'token_cap' })
   })
 
-  test('a fail outcome ends the run with its reason', () => {
+  test('a fail outcome of an agent step waits for a person', () => {
     const stages = [agent()]
     const state = stateOf(applyStageOutcome(runAt(stages[0]!), rules(stages), 'fail', NOW, 'boom'))
 
-    expect(state).toMatchObject({ status: 'failed', reason: 'boom' })
+    expect(state).toMatchObject({
+      status: 'paused',
+      reason: 'stage_failed',
+      failure: { cause: 'reported' },
+    })
   })
 
   test('wait keeps the attempt, schedules the next poll and leaves the effect key reusable', () => {

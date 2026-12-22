@@ -10,6 +10,10 @@ export type StagePromptInput = {
   instructions: string
   input?: string
   previousOutput?: string
+  /** What a person asked for when they sent the Bot over a failed step again. */
+  guidance?: string
+  /** The steps before this one that no Bot finished. */
+  notes?: string
 }
 
 function clip(value: string, max: number): string {
@@ -25,6 +29,12 @@ export function stagePrompt(stage: StagePromptInput): string {
   const instructions = stage.instructions.trim()
   const input = (stage.input ?? '').trim() || '(none)'
   const previous = (stage.previousOutput ?? '').trim() || '(none)'
+  const said = [
+    ...(stage.guidance
+      ? [`A person asks you to try this stage again like this:\n${stage.guidance}`]
+      : []),
+    ...(stage.notes ? [stage.notes] : []),
+  ]
   const render = ([instructionLimit, inputLimit, previousLimit]: readonly [
     number,
     number,
@@ -32,6 +42,7 @@ export function stagePrompt(stage: StagePromptInput): string {
   ]) => {
     const body = [
       `Instructions:\n${clip(instructions, instructionLimit)}`,
+      ...said,
       `Input:\n${fenceUntrusted('workflow-input', clip(input, inputLimit), UNTRUSTED_NOTE)}`,
       `Previous stage output:\n${fenceUntrusted('workflow-previous-output', clip(previous, previousLimit), UNTRUSTED_NOTE)}`,
     ].join('\n\n')

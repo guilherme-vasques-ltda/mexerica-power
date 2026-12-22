@@ -1,13 +1,10 @@
 // Workflows (MEP-1389), under the project routes: list, create, enable, remove, start runs and
 // settle them. Only while the operator keeps Workflows on; a project the caller cannot see is 404.
 import { Hono } from 'hono'
-import { z } from 'zod'
 
 import { AppError } from '@/lib/errors'
 import { config } from '@/config'
-import { zv } from '@/lib/validate'
 import { canEditProject } from '@/mexerica/projects/access'
-import { PROJECT_ID } from '@/mexerica/projects/schema'
 import { readProject } from '@/mexerica/projects/service'
 import { agentCallerOf } from '@/mexerica/trigger-guard'
 
@@ -18,17 +15,19 @@ import {
   listProjectWorkflows,
   setWorkflowEnabled,
 } from './management'
-import {
-  MAX_ATTEMPTS_PER_STAGE,
-  MAX_CONCURRENT_RUNS,
-  MAX_INPUT,
-  MAX_NAME,
-  MAX_SESSION,
-  MAX_STAGES,
-  MAX_TOKENS_PER_RUN,
-} from './policy'
 import { presentRun, presentWorkflow } from './present'
+import { recover } from './recovery'
 import { stoppedAutomations } from './repair/automation-resume'
+import {
+  createBody,
+  decideBody,
+  patchBody,
+  project,
+  recoverBody,
+  run,
+  startBody,
+  workflow,
+} from './route-schemas'
 import { cancelRun, createWorkflow, decide, pauseRun, resumeRun, startRun } from './service'
 import { workflowTemplates } from './templates'
 
@@ -38,52 +37,6 @@ import type { ProjectActor, ProjectDeps } from '@/mexerica/projects/service'
 import type { Context } from 'hono'
 
 type Env = { Variables: TeamAuthVariables }
-
-const WORKFLOW_ID = /^[a-f0-9]{24}$/iu
-
-const project = zv('param', z.object({ projectId: z.string().regex(PROJECT_ID) }))
-const workflow = zv(
-  'param',
-  z.object({ projectId: z.string().regex(PROJECT_ID), workflowId: z.string().regex(WORKFLOW_ID) }),
-)
-const run = zv(
-  'param',
-  z.object({ projectId: z.string().regex(PROJECT_ID), runId: z.string().regex(WORKFLOW_ID) }),
-)
-
-const createBody = zv(
-  'json',
-  z
-    .object({
-      name: z.string().trim().min(1).max(MAX_NAME),
-      sessionId: z.string().trim().min(1).max(MAX_SESSION),
-      stages: z.array(z.unknown()).min(1).max(MAX_STAGES),
-      maxConcurrentRuns: z.number().int().min(1).max(MAX_CONCURRENT_RUNS).optional(),
-      maxAttemptsPerStage: z.number().int().min(1).max(MAX_ATTEMPTS_PER_STAGE).optional(),
-      maxTokensPerRun: z.number().int().min(1).max(MAX_TOKENS_PER_RUN).optional(),
-      enabled: z.boolean().optional(),
-    })
-    .strict(),
-)
-const patchBody = zv('json', z.object({ enabled: z.boolean() }).strict())
-const startBody = zv(
-  'json',
-  z
-    .object({
-      input: z.string().max(MAX_INPUT).optional(),
-      automationId: z.string().regex(WORKFLOW_ID).optional(),
-    })
-    .strict(),
-)
-const decideBody = zv(
-  'json',
-  z
-    .object({
-      decision: z.enum(['approve', 'reject', 'cancel', 'undo', 'keep']),
-      version: z.number().int().min(0).optional(),
-    })
-    .strict(),
-)
 
 const actor = (c: Context<Env>): ProjectActor => ({
   teamId: c.get('teamId'),
@@ -126,18 +79,19 @@ export function createWorkflowRoutes(live: ProjectDeps, on: () => boolean) {
     return workflowRun
   }
   const present = (c: Context<Env>, workflowRun: WorkflowRun) =>
-    presentRun(workflowRun, live.now(), c.get('userId'))
+    presentRun(workflowRun, live.now(), { userId: c.get('userId'), canDecide: true })
   const app = new Hono<Env>()
 
   app.get('/:projectId/workflows', workflowOnly, project, async (c) => {
     const projectId = c.req.valid('param').projectId
-    const { who } = await visible(c, projectId)
+    const { who, doc } = await visible(c, projectId)
+    const viewer = { userId: who.userId, canDecide: canDecideOnRun(doc, who.userId, who.role) }
     const now = live.now()
     const list = await listProjectWorkflows(who.teamId, projectId, now)
 
     return c.json({
       workflows: list.workflows.map(presentWorkflow),
-      runs: list.runs.map((row) => presentRun(row, now, who.userId)),
+      runs: list.runs.map((row) => presentRun(row, now, viewer)),
     })
   })
   app.post('/:projectId/workflows', workflowOnly, project, createBody, async (c) => {
@@ -258,6 +212,22 @@ export function createWorkflowRoutes(live: ProjectDeps, on: () => boolean) {
 
     return c.json(present(c, await resumeRun(who.teamId, runId, live.now(), who.userId)))
   })
+  app.post(
+    '/:projectId/workflows/runs/:runId/recover',
+    workflowOnly,
+    run,
+    recoverBody,
+    async (c) => {
+      const { projectId, runId } = c.req.valid('param')
+      const who = await decideable(c, projectId)
+
+      await runInProject(c, projectId, runId)
+
+      return c.json(
+        present(c, await recover(who.teamId, runId, who.userId, c.req.valid('json'), live.now())),
+      )
+    },
+  )
   app.post('/:projectId/workflows/runs/:runId/cancel', workflowOnly, run, async (c) => {
     const { projectId, runId } = c.req.valid('param')
     const who = await decideable(c, projectId)

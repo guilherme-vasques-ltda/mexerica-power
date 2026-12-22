@@ -73,6 +73,7 @@ mock.module('../../app/workspace/openInApp', () => ({
 const { AttentionItems } = await import('./AttentionItems')
 const { createRoot } = await import('react-dom/client')
 const { queryClient } = await import('../../lib/query/client')
+const { parseAttention } = await import('../../mexerica/berga/parse-attention')
 const { bergaKeys } = await import('../../mexerica/berga/queries')
 const { workflowKeys } = await import('../../mexerica/projects-area/workflows/queries')
 
@@ -251,6 +252,42 @@ test('automatic checks paused over unread notices say why and lead to the Contro
   assert.ok(open)
   await act(async () => open.click())
   assert.deepEqual(openedHrefs, [`/teams/${teamId}/berga`])
+  await act(async () => root.unmount())
+})
+
+test('a workflow whose step failed is opened from the Inbox to choose how to go on', async () => {
+  openedHrefs.length = 0
+  const container = dom.document.createElement('div')
+
+  dom.document.body.append(container)
+  const root = createRoot(container as unknown as Element)
+  const item = {
+    key: `workflow-failed:${runId}:${at}`,
+    kind: 'workflow_failed' as const,
+    title: 'Corrigir PR',
+    detail: 'Publicar',
+    projectId,
+    runId,
+    at,
+  }
+
+  assert.deepEqual(parseAttention({ items: [item] }), [item])
+  await act(async () =>
+    root.render(
+      createElement(AttentionItems, {
+        teamId,
+        items: [item],
+        onOpen: () => assert.fail('the choice is on the workflow'),
+        onDismiss: () => void 0,
+      }),
+    ),
+  )
+  assert.match(container.textContent ?? '', /A step failed, choose how to go on: Corrigir PR/)
+  const labels = [...container.querySelectorAll('button')].map((node) => node.textContent)
+
+  assert.deepEqual(labels, ['Open workflow', 'Dismiss'])
+  await act(async () => container.querySelector('button')?.click())
+  assert.match(openedHrefs[0] ?? '', /\/workflows$/)
   await act(async () => root.unmount())
 })
 

@@ -1,5 +1,9 @@
 // Project workflows (MEP-1389) as the server sends them: a sequence of stages a Bot runs in the
 // project's conversation, with human approvals, gates and notices. Unknown fields are ignored.
+import type { RecoverAnswer, WorkflowFailure, WorkflowSetAside } from './recovery.ts'
+
+export * from './recovery.ts'
+
 export const WORKFLOW_STAGE_KINDS = [
   'agent_step',
   'gate_check',
@@ -160,6 +164,9 @@ export type WorkflowRun = {
   cancelledStage?: WorkflowCancelledStage
   /** Only on a run that repairs an automation. */
   repair?: WorkflowRepair
+  /** Only while an agent step that failed waits for a person; absent from older servers. */
+  failure?: WorkflowFailure
+  setAside?: WorkflowSetAside[]
   queuedAt: string
   stageStartedAt: string
   stageDeadlineAt: string | null
@@ -217,6 +224,7 @@ export type WorkflowsOperation =
       decision: RunDecision
       version?: number
     }
+  | ({ kind: 'recoverWorkflowRun'; projectId: string; runId: string } & RecoverAnswer)
   | { kind: 'pauseWorkflowRun'; projectId: string; runId: string }
   | { kind: 'resumeWorkflowRun'; projectId: string; runId: string }
   | { kind: 'cancelWorkflowRun'; projectId: string; runId: string }
@@ -230,6 +238,7 @@ const OPERATION_KINDS = new Set<string>([
   'stoppedAutomations',
   'startWorkflowRun',
   'decideWorkflowRun',
+  'recoverWorkflowRun',
   'pauseWorkflowRun',
   'resumeWorkflowRun',
   'cancelWorkflowRun',

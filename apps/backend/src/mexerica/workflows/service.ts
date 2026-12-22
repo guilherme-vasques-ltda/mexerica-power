@@ -246,7 +246,20 @@ export async function reportAgentResult(
   )
 
   if (!result.ok) return run
-  const lastOutput = output === undefined ? undefined : output.slice(0, MAX_OUTPUT)
+  const text = output === undefined ? undefined : output.slice(0, MAX_OUTPUT)
+  const { failure } = result.state
+  // What a failed step said is kept with its failure: the output of the step before it still counts.
+  const state =
+    failure && text?.trim()
+      ? { ...result.state, failure: { ...failure, said: text } }
+      : result.state
+  const written =
+    failure || text === undefined
+      ? {}
+      : {
+          lastOutput: text,
+          lastOutputStage: run.definitionSnapshot.stages[run.stageIndex]?.key,
+        }
   const updated = await workflowRuns().findOneAndUpdate(
     {
       _id: run._id,
@@ -255,7 +268,7 @@ export async function reportAgentResult(
       status: 'running',
       pendingEffectKey: effectKey,
     },
-    transitionUpdate(result.state, now, { tokens: nextTokens, lastOutput, lastVerdict }),
+    transitionUpdate(state, now, { tokens: nextTokens, ...written, lastVerdict }),
     { returnDocument: 'after' },
   )
 

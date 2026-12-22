@@ -15,13 +15,18 @@ export type StageState =
   | 'failed'
   | 'stopped'
   | 'skipped'
+  | 'set_aside'
+  | 'confirmed'
   | WorkflowCancelledStage
   | `repair_${WorkflowRepairPhase}`
 
 /** The state of each stage of a run, from its status and current stage index. */
 export function stageStates(
   stages: readonly WorkflowStage[],
-  run: Pick<WorkflowRun, 'status' | 'stageIndex' | 'cancelledStage' | 'repair'>,
+  run: Pick<
+    WorkflowRun,
+    'status' | 'stageIndex' | 'cancelledStage' | 'repair' | 'failure' | 'setAside'
+  >,
 ): StageState[] {
   return stages.map((stage, index): StageState => {
     const step = run.status === 'paused' ? undefined : repairStepOf(run, stage.key)
@@ -29,6 +34,10 @@ export function stageStates(
 
     if (phase) return `repair_${phase}`
 
+    const aside = run.setAside?.find((row) => row.stageKey === stage.key)
+
+    if (aside) return aside.choice === 'skip' ? 'set_aside' : 'confirmed'
+    if (run.failure && index === run.stageIndex) return 'failed'
     if (run.status === 'completed') return 'done'
     if (run.status === 'cancelled') {
       if (index < run.stageIndex) return 'done'

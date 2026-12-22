@@ -12,6 +12,7 @@ import type { UpdateFilter } from 'mongodb'
 type TransitionExtra = {
   tokens?: number
   lastOutput?: string
+  lastOutputStage?: string
   lastVerdict?: LoopVerdictRecord
   repair?: RepairState
 }
@@ -38,8 +39,12 @@ export function transitionUpdate(
     ...(state.notBefore === null ? {} : { notBefore: state.notBefore }),
     ...(state.round === undefined ? {} : { round: state.round }),
     ...(state.cancelledStage ? { cancelledStage: state.cancelledStage } : {}),
+    ...(state.failure ? { failure: state.failure } : {}),
+    ...(state.setAside ? { setAside: state.setAside } : {}),
+    ...(typeof state.guidance === 'string' ? { guidance: state.guidance } : {}),
     ...(extra.tokens === undefined ? {} : { tokens: extra.tokens }),
     ...(extra.lastOutput === undefined ? {} : { lastOutput: extra.lastOutput }),
+    ...(extra.lastOutputStage === undefined ? {} : { lastOutputStage: extra.lastOutputStage }),
     ...(extra.lastVerdict === undefined ? {} : { lastVerdict: extra.lastVerdict }),
     ...(extra.repair === undefined ? {} : { repair: extra.repair }),
   }
@@ -52,6 +57,8 @@ export function transitionUpdate(
   if (state.pendingEffectKey === null) unset.pendingEffectKey = ''
   if (state.notBefore === null) unset.notBefore = ''
   if (state.endedAt !== null) unset.openSlot = ''
+  if (!state.failure) unset.failure = ''
+  if (state.guidance === null) unset.guidance = ''
 
   return { $set: set, $unset: unset, $inc: { version: 1 } }
 }
@@ -73,8 +80,9 @@ export async function saveTransition(
   run: WorkflowRun,
   state: RunState,
   now: Date,
+  extra: TransitionExtra = {},
 ): Promise<WorkflowRun> {
-  const updated = await applyTransition(run, state, now)
+  const updated = await applyTransition(run, state, now, extra)
 
   if (!updated) throw new AppError(409, 'conflict', 'The run changed; try again')
 

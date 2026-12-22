@@ -192,6 +192,10 @@ export function stageStateLabel(state: StageState, paused: boolean): string {
       return t('No answer')
     case 'stopped':
       return t('Stopped|step')
+    case 'set_aside':
+      return t('Skipped by a person')
+    case 'confirmed':
+      return t('Checked by a person')
     case 'skipped':
       return t('Will not start')
   }

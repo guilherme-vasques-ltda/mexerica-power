@@ -123,6 +123,30 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('workflow runners', () => {
     expect(rows[0]!.text).toContain('workflow_stage_report')
   })
 
+  test('the wake-up carries the guidance and says which step before it was skipped', async () => {
+    const definition = await create([agent('first'), agent('second')])
+    const run = await start(definition._id)
+    const effectKey = `${run._id.toHexString()}:second:0`
+
+    await workflowStageRunners().agentStep(
+      {
+        ...run,
+        stageIndex: 1,
+        guidance: 'Only the summary',
+        lastOutput: 'broken draft',
+        lastOutputStage: 'first',
+        setAside: [{ stageKey: 'first', choice: 'skip', by: userId, at: T0 }],
+      },
+      definition.stages[1] as AgentStepStage,
+      effectKey,
+    )
+    const row = await reminders().findOne({ userId, dedupeKey: `wf-${effectKey}` })
+
+    expect(row?.text).toContain('Only the summary')
+    expect(row?.text).toContain('Skipped by a person, so there is no result: "Work".')
+    expect(row?.text).not.toContain('broken draft')
+  })
+
   test('notify writes a stable system message without waking the Bot', async () => {
     const definition = await create([notify('tell')])
     const run = await start(definition._id)
