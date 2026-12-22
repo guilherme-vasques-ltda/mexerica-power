@@ -116,3 +116,47 @@ test('malformed steering is ignored and an unattributed receipt names no sender'
   expect(line).toContain('Sent during this turn:\nCheck the narrow layout too.')
   expect(line).not.toContain('123')
 })
+
+test('a live turn marks the plan the agent reported as a plan, and keeps a legitimate TodoWrite a tool', () => {
+  const todos = (...statuses: string[]) =>
+    statuses.map((status, i) => ({ content: `Passo ${String(i + 1)}`, status }))
+  const frame = (event: object) => `data: ${JSON.stringify(event)}\n\n`
+  const events = [
+    { type: 'text-delta', delta: 'Vou conferir.' },
+    {
+      type: 'tool-input-available',
+      toolCallId: 'acp-plan-1',
+      toolName: 'TodoWrite',
+      input: { todos: todos('in_progress', 'pending') },
+    },
+    { type: 'tool-output-available', toolCallId: 'acp-plan-1', output: 'ok' },
+    {
+      type: 'tool-input-available',
+      toolCallId: 'acp-plan-1',
+      toolName: 'TodoWrite',
+      input: { todos: todos('completed', 'in_progress') },
+    },
+    {
+      type: 'tool-input-available',
+      toolCallId: 'toolu-1',
+      toolName: 'TodoWrite',
+      input: { todos: todos('pending') },
+    },
+    { type: 'tool-output-available', toolCallId: 'toolu-1', output: 'ok' },
+  ]
+  const parts = liveTurnParts(events.map(frame))
+  const turn = { startedAt: null, updatedAt: null, parts: parts ?? [] }
+  const line = liveTurnTranscriptLine(4, turn)
+  const detailed = liveTurnTranscriptLine(4, turn, { includeToolDetails: true })
+
+  expect(line).toContain(
+    '[reported plan, not a tool run: Passo 1 (completed); Passo 2 (in_progress)]',
+  )
+  expect(line.match(/\[tool: TodoWrite\]/g)).toHaveLength(1)
+  expect(line).not.toContain('(pending)')
+  expect(detailed).toContain(
+    '[tool: TodoWrite]\n  input: {"todos":[{"content":"Passo 1","status":"pending"}]}',
+  )
+  expect(detailed.match(/\[tool: TodoWrite\]/g)).toHaveLength(1)
+  expect(detailed).toContain('[reported plan, not a tool run: Passo 1 (completed)')
+})
