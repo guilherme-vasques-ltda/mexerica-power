@@ -28,7 +28,13 @@ import {
 } from './decision-http.ts'
 import type { createStageTelemetry } from './stage-telemetry.ts'
 export { createStageTelemetry } from './stage-telemetry.ts'
-export { redactAxLabel, exportAxLabel, isExportableRole } from './decision-redaction.ts'
+export {
+  redactAxLabel,
+  exportAxLabel,
+  exportAxNode,
+  isExportableRole,
+  looksSame,
+} from './decision-redaction.ts'
 export {
   jevKeyAccount,
   OPENROUTER_KEY_ACCOUNT,

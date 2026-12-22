@@ -14,6 +14,7 @@ import {
   startAutopilotScheduler,
   stopAutopilotScheduler,
 } from '@/mexerica/berga/autopilot-scheduler'
+import { noteBergaRunEnd } from '@/mexerica/berga/run-crash-hook'
 import { createBotBridge, GROK_BRIDGE_PATH } from '@/mexerica/bot-bridge/routes'
 import { startBridgeSweeps } from '@/mexerica/bot-bridge/sweeps'
 import { createBotStorageObjectRoutes } from '@/mexerica/bot-storage/routes'
@@ -64,11 +65,14 @@ import { startSlackDecisionReconcileSweep } from '@/mexerica/slack-decision-retr
 import { registerSlackDecisionCardHooks } from '@/mexerica/slack-decision-wiring'
 import { startMexericaDataErasure } from '@/mexerica/team-data/erasure'
 import { createTranscriptionLedgerRoutes } from '@/mexerica/transcription/ledger-routes'
+import { installPauseEnded } from '@/mexerica/turn-pause/ended'
 import { UPSTREAM_TELEGRAM_ENABLED } from '@/mexerica/upstream-telegram'
 import { UPSTREAM_WHATSAPP_ENABLED } from '@/mexerica/upstream-whatsapp'
 import { createVaultEntryRoutes } from '@/mexerica/vault-entries/routes'
 import { createOutsideCheckRoutes } from '@/mexerica/outside-check/routes'
 import { outsideCheckRouteDeps } from '@/mexerica/outside-check/wiring'
+import { createImageRoutes } from '@/mexerica/images/routes'
+import { imageRouteDeps, startImageSweep } from '@/mexerica/images/wiring'
 import { createResearchRoutes } from '@/mexerica/research/routes'
 import { researchRouteDeps } from '@/mexerica/research/wiring'
 import { createMexericaVoiceRoutes } from '@/mexerica/voice/routes'
@@ -138,6 +142,9 @@ export { websocket } from 'hono/bun'
 
 configureTurnRunner(agentRoutes)
 registerSlackDecisionCardHooks()
+installPauseEnded((task) => {
+  noteBergaRunEnd(task, 'cancelled')
+})
 
 export const app = new Hono()
 
@@ -225,6 +232,7 @@ app.route(
 app.route('/mexerica-voice', createMexericaVoiceRoutes())
 app.route('/mexerica-research', createResearchRoutes(researchRouteDeps(), requireAuth))
 app.route('/mexerica-outside-check', createOutsideCheckRoutes(outsideCheckRouteDeps(), requireAuth))
+app.route('/mexerica-images', createImageRoutes(imageRouteDeps(), requireAuth))
 app.route('/mexerica-storage', createBotStorageObjectRoutes())
 app.route('/mexerica-private', createPrivateRoomRoutes())
 app.route('/mexerica-areas', createAreaPreferenceRoutes())
@@ -314,6 +322,7 @@ let stopComputerWaitSweep: (() => void) | undefined
 let stopBellSweep: (() => void) | undefined
 let stopSlackDecisionReconcileSweep: (() => Promise<void>) | undefined
 let stopIdleReplaySweep: (() => void) | undefined
+let stopImageSweep: (() => void) | undefined
 let stopModelCatalogRefresh: (() => void) | undefined
 
 export async function startMexericaJobs(): Promise<void> {
@@ -339,6 +348,7 @@ export async function startMexericaJobs(): Promise<void> {
   stopModelCatalogRefresh = startModelCatalogRefresh()
   startMessageSearchBackfill()
   startConversationFileMoveSweep()
+  stopImageSweep ??= startImageSweep()
 }
 
 export async function stopMexericaJobs(): Promise<void> {
@@ -349,6 +359,8 @@ export async function stopMexericaJobs(): Promise<void> {
   stopIdleCompactionSweeper()
   stopIdleReplaySweep?.()
   stopIdleReplaySweep = undefined
+  stopImageSweep?.()
+  stopImageSweep = undefined
   stopModelCatalogRefresh?.()
   await Promise.allSettled([
     stopMessageSearchBackfill(),

@@ -38,6 +38,7 @@ import { EXTERNAL_MCP_TEAM_DATA } from './external-mcp-data'
 import { FEATURE_TEAM_DATA } from './feature-data'
 import { GITHUB_ACCOUNT_RULES_TEAM_DATA } from './github-account-rules-data'
 import { GOOGLE_LINK_TEAM_DATA } from './google-link-data'
+import { IMAGES_TEAM_DATA } from './images-data'
 import { LINEAR_TEAM_DATA } from './linear-data'
 import { MCP_CALL_AUDIT_TEAM_DATA } from './mcp-call-audit-data'
 import { MCP_ICONS_TEAM_DATA } from './mcp-icons-data'
@@ -325,6 +326,7 @@ export const MEXERICA_TEAM_DATA: TeamDataEntry[] = [
   ...VOICE_TEAM_DATA,
   ...RESEARCH_TEAM_DATA,
   ...OUTSIDE_CHECK_DATA,
+  ...IMAGES_TEAM_DATA,
   ...X_BOT_TEAM_DATA,
   ...WHATSAPP_TEAM_DATA,
   ...WORKFLOWS_TEAM_DATA,

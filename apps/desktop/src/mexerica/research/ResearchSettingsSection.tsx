@@ -1,10 +1,8 @@
-import clsx from 'clsx'
-
 import { Button } from '../../components/ui/button'
 import { AppSelect } from '../../components/ui/select'
 import { t } from '../../i18n'
 import { SectionHeader } from '../../views/settings/shared'
-import { useOwnBots } from '../voice/blocks/use-own-bots'
+import { OwnBotPicker } from '../voice/blocks/OwnBotPicker'
 import { VoiceTag } from '../voice/blocks/VoiceTag'
 import { SettingsCard, SettingsRow } from '../voice/SettingsCard'
 import { VoiceKeyRow } from '../voice/VoiceKeys'
@@ -72,69 +70,18 @@ function ActiveService({
             className="w-40"
             value={state.active ?? NONE}
             options={options}
-            disabled={change.isPending || (!ready.length && !state.active)}
+            disabled={!ready.length && !state.active}
             onValueChange={(value) => {
               const service = offer.services.find((one) => one === value) ?? null
 
-              if (service !== state.active) change.mutate({ kind: 'active', service })
+              if (!change.isPending && service !== state.active)
+                change.mutate({ kind: 'active', service })
             }}
             ariaLabel={t('Service in use')}
           />
         }
       />
     </SettingsCard>
-  )
-}
-
-function BotPicker({
-  userId,
-  teamId,
-  service,
-  picked,
-}: {
-  userId: string
-  teamId: string
-  service: ResearchService
-  picked: string[]
-}) {
-  const bots = useOwnBots(teamId, true)
-  const change = useResearchChange(userId)
-
-  return (
-    <SettingsRow
-      label={t('Which Bots can use it')}
-      description={
-        bots.length ? t('Only in messages you send to the Bot yourself.') : t('No Bots yet')
-      }
-    >
-      {bots.length > 0 && (
-        <div className="flex flex-wrap gap-1.5">
-          {bots.map((bot) => {
-            const on = picked.includes(bot.sessionId)
-
-            return (
-              <button
-                key={bot.sessionId}
-                type="button"
-                aria-pressed={on}
-                disabled={change.isPending}
-                onClick={() =>
-                  change.mutate({ kind: 'bot', botId: bot.sessionId, services: { [service]: !on } })
-                }
-                className={clsx(
-                  'max-w-48 truncate rounded-full border px-2.5 py-1 text-[12px] outline-none focus-visible:ring-1 focus-visible:ring-line-focus',
-                  on
-                    ? 'border-action-primary bg-action-primary/10 text-main'
-                    : 'border-line-control bg-surface-muted text-secondary',
-                )}
-              >
-                {bot.title || t('Bot|deviceApps')}
-              </button>
-            )
-          })}
-        </div>
-      )}
-    </SettingsRow>
   )
 }
 
@@ -151,6 +98,7 @@ function ServiceCard({
 }) {
   const { name, keysUrl } = RESEARCH_SERVICE_INFO[service]
   const saved = state.keys.find((key) => key.provider === service)
+  const change = useResearchChange(userId)
 
   return (
     <SettingsCard
@@ -173,7 +121,14 @@ function ServiceCard({
         />
       </div>
       {saved && teamId && (
-        <BotPicker userId={userId} teamId={teamId} service={service} picked={state.bots[service]} />
+        <OwnBotPicker
+          teamId={teamId}
+          picked={state.bots[service]}
+          disabled={change.isPending}
+          onToggle={(botId, on) =>
+            change.mutate({ kind: 'bot', botId, services: { [service]: on } })
+          }
+        />
       )}
     </SettingsCard>
   )

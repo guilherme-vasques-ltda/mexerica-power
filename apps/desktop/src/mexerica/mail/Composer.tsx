@@ -124,7 +124,7 @@ export function Composer({
       aria-label={isReply ? t('Reply') : t('New email')}
       className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto p-4"
     >
-      <div className="flex shrink-0 items-center gap-2">
+      <div className="flex shrink-0 items-center gap-2 pr-[calc(var(--dock-toggle-pad)-1rem)]">
         <h2 className="min-w-0 flex-1 truncate text-[15px] font-semibold text-primary">
           {isReply ? t('Reply') : t('New email')}
         </h2>

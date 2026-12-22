@@ -52,11 +52,14 @@ async function descendantRunning(doc: BergaRequestDoc, step: StoredStep) {
   return false
 }
 
-/** Whether the Task, or a thread under it, has a run or a message waiting to run. */
+/** Whether the Task, or a thread under it, has a run or a message waiting to run, or its paused turn waits for a person. */
 export async function isBusy(doc: BergaRequestDoc, step: StoredStep) {
   const { hasPendingUserMessages } = await import('@/lib/agent/pending-messages')
 
   if (await hasPendingUserMessages(doc.userId, step.sessionId)) return true
+  const { pauseGate } = await import('@/mexerica/turn-pause/admission')
+
+  if (await pauseGate(step.sessionId)) return true
   const { getActiveAgentRunForSession } = await import('@/lib/agent/run-store')
 
   if (await getActiveAgentRunForSession(doc.userId, step.sessionId)) return true

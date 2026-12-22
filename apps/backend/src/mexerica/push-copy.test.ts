@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 
+import { SUPPORTED_LANGUAGES } from './error-copy'
 import { accountLanguage, fillTemplate, pushCopy, pushTemplate } from './push-copy'
 
 describe('push templates (MEP-402)', () => {
@@ -37,6 +38,15 @@ describe('push templates (MEP-402)', () => {
     expect(pushTemplate('bn', 'triggerPausedTitle')).toBe('ট্রিগার বিরত রাখা হয়েছে')
     expect(pushTemplate('ur', 'triggerPausedTitle')).toBe('ٹرگر روک دیا گیا')
     expect(pushTemplate('gn', 'triggerPausedTitle')).toBe('Trigger opyta sapy’a')
+  })
+
+  test('a Task without an answer is said in every language the apps ship', () => {
+    for (const name of ['noReplyAsk', 'noReplyNotice']) {
+      const said = SUPPORTED_LANGUAGES.map((language) => pushTemplate(language, name))
+
+      expect(said.filter((line) => line === said[0])).toHaveLength(1)
+      expect(said.every((line) => line.includes('Bot') && !line.includes('\n'))).toBe(true)
+    }
   })
 
   test('turn copy keeps the English tool name only in English', () => {

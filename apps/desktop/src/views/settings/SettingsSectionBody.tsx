@@ -6,6 +6,7 @@ import { ChatSettingsShortcut } from '../../mexerica/chat-ui/ChatSettingsShortcu
 import { ConnectAiSection } from '../../mexerica/connect-ai/ConnectAiSection'
 import { MoveFilesPreference } from '../../mexerica/conversation-move/MoveFilesPreference'
 import { OutsideCheckSection } from '../../mexerica/outside-check/OutsideCheckSection'
+import { ImageSettingsSection } from '../../mexerica/images/ImageSettingsSection'
 import { ResearchSettingsSection } from '../../mexerica/research/ResearchSettingsSection'
 import { SecuritySection } from '../../mexerica/security/SecuritySection'
 import { DeviceAppsSection } from '../../mexerica/device-apps/DeviceAppsSection'
@@ -73,6 +74,7 @@ const SECTIONS: Partial<Record<string, (props: SectionProps) => ReactNode>> = {
   'account.research': ({ user, team }) => (
     <ResearchSettingsSection userId={user.id} teamId={team?.id} />
   ),
+  'account.images': ({ user, team }) => <ImageSettingsSection userId={user.id} teamId={team?.id} />,
   'device.appearance': ({ team, user, onUserUpdated, onSelect }) => (
     <AppearanceSection user={user} onUserUpdated={onUserUpdated}>
       <ChatSettingsShortcut teamId={team?.id} onSelect={onSelect} />

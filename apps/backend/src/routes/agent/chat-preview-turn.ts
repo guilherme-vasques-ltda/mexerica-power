@@ -55,11 +55,8 @@ import { runTurnKey } from '@/mexerica/turn-undo/reply-key'
 import { promptRestrictedVoice } from '@/mexerica/voice/relay/restricted-session'
 
 import { previewTurnAccess, renewPreviewTurnEnv } from './chat-preview-access'
-import {
-  finishPreviewTurn,
-  persistHandedOffPreviewTurn,
-  persistInterruptedPreviewTurn,
-} from './chat-preview-finish'
+import { finishAnsweredTurn } from './chat-preview-empty-reply'
+import { persistHandedOffPreviewTurn, persistInterruptedPreviewTurn } from './chat-preview-finish'
 import { installPreviewFrameConsumer } from './chat-preview-frame-consumer'
 import {
   CONNECTION_LOST_TOOL_ERROR,
@@ -541,7 +538,7 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
 
   await nativeReads.settled()
   try {
-    await finishPreviewTurn({
+    await finishAnsweredTurn({
       ...args,
       requestId,
       text: acc.text,
@@ -553,6 +550,14 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
       memory: prepared.memory,
       emit: state.emit,
       onRuntimeComplete: state.finish,
+      ...(completed.stopReason === 'end_turn' &&
+      !compact &&
+      !isolated &&
+      !args.channelTurn &&
+      !args.isolatedAutomation &&
+      !isCompactCommandText(prepared.text)
+        ? { answersPerson: { actorUserId } }
+        : {}),
       provider: args.endpoint.provider ?? 'claude-code',
       ...(compact ? { messages: args.messages.slice(0, -1) } : {}),
       ...(input && completed.completionSnapshot && completed.stopReason === 'end_turn'

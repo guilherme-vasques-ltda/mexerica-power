@@ -11,6 +11,7 @@ import { withDeviceAppsSettings } from '../device-apps/settings-nav.ts'
 import { OUTSIDE_CHECK_SECTION, withOutsideCheckSettings } from '../outside-check/settings-nav.ts'
 import { BOT_REACTIONS_SECTION, withReactionSettings } from '../reactions/settings-nav.ts'
 import { withResearchSettings } from '../research/settings-nav.ts'
+import { withImageSettings } from '../images/settings-nav.ts'
 import { withVoiceSettings } from '../voice/settings-nav.ts'
 
 import {
@@ -40,9 +41,12 @@ function everything(): SettingsNavGroup[] {
   return withManagementSettings(
     withDeviceAppsSettings(
       withConnectAiSettings(
-        withReactionSettings(withResearchSettings(withVoiceSettings(base, null, true), true), {
-          botReactionsSetting: true,
-        } as ReactionCapabilities),
+        withReactionSettings(
+          withImageSettings(withResearchSettings(withVoiceSettings(base, null, true), true), true),
+          {
+            botReactionsSetting: true,
+          } as ReactionCapabilities,
+        ),
       ),
     ),
     true,
@@ -93,6 +97,7 @@ test('what moved: preferences into You, AI for Bots with voice, the computers to
   assert.equal(groupOf('device.connectAi'), 'AI and voice')
   assert.equal(groupOf('account.voice'), 'AI and voice')
   assert.equal(groupOf('account.research'), 'AI and voice')
+  assert.equal(groupOf('account.images'), 'AI and voice')
   assert.equal(groupOf('device.localExec'), 'Computers')
   assert.equal(groupOf('workspace.computers'), 'Computers')
   assert.equal(groupOf(CONNECTORS_SECTION), undefined, 'Connectors open from the sidebar only')

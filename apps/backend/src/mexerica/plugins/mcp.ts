@@ -265,7 +265,9 @@ export function createParadevAdapter(transport: McpTransport = createMcpTranspor
 
           status = state(wait.state)
         } catch {
-          status = 'unknown'
+          // The wait can fail while the agent works, so what the workspace itself says stands.
+          // It does not say this agent finished, so anything else stays uncertain.
+          if (status !== 'running' && status !== 'waiting') status = 'unknown'
         }
         if (includeResult && match[1] === 'terminal') {
           const transcript = parse(

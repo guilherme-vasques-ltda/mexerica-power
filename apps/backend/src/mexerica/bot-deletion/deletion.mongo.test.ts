@@ -140,6 +140,8 @@ const addSpace = (ref: string, kind: 'bot' | 'group' = 'bot') =>
     createdAt: at,
     updatedAt: at,
   })
+
+type Row = { _id: string } & Record<string, unknown>
 const names = { chat: '', topic: '', task: '', group: '' }
 const deletion = () => botDeletions().findOne({ _id: bot })
 const bytesUsed = async () => (await storageUsage().findOne({ _id: OWNER }))?.bytes
@@ -400,6 +402,52 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('deleting an archived Bot', () =>
       'parentSessionId',
     )
     await db().collection('mexerica_otto_connections').deleteOne({ _id: connection })
+  })
+
+  test('takes the image requests, the permission and the count of the Bot alone', async () => {
+    const other = `${bot}-2`
+    const orders = db().collection<Row>('mexerica_image_orders')
+    const usage = db().collection<Row>('mexerica_image_usage')
+    const choices = db().collection<Row>('mexerica_image_choices')
+    const day = '2026-12-22'
+
+    try {
+      await orders.insertMany(
+        [
+          [bot, 'waiting'],
+          [bot, 'running'],
+          [bot, 'ready'],
+          [other, 'ready'],
+        ].map(([botId, state], index) => ({
+          _id: `order-${bot}-${String(index)}`,
+          teamId: TEAM,
+          ownerUserId: OWNER,
+          botId,
+          sessionId: names.task,
+          turnKey: `${bot}-${String(index)}`,
+          prompt: 'uma casa azul',
+          state,
+        })),
+      )
+      await usage.insertMany(
+        [bot, other].map((id) => ({
+          _id: `${id}:${day}`,
+          teamId: TEAM,
+          payerUserId: OWNER,
+          count: 1,
+        })),
+      )
+      await choices.insertOne({ _id: OWNER, bots: [bot, other], updatedAt: at })
+      expect((await confirm()).status).toBe(202)
+      await finished()
+      expect(await orders.distinct('botId', { teamId: TEAM })).toEqual([other])
+      expect(await usage.distinct('_id', { teamId: TEAM })).toEqual([`${other}:${day}`])
+      expect(await choices.findOne({ _id: OWNER })).toMatchObject({ bots: [other] })
+    } finally {
+      await orders.deleteMany({ teamId: TEAM })
+      await usage.deleteMany({ teamId: TEAM })
+      await choices.deleteOne({ _id: OWNER })
+    }
   })
 
   test('stopped half way, it goes on without taking or counting anything twice', async () => {
