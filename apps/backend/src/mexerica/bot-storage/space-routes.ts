@@ -2,6 +2,9 @@ import { z } from 'zod'
 
 import { AppError } from '@/lib/errors'
 
+import { createFolder, deleteFolder, keepFolder, renameFolder } from '../drive/folders'
+import { seedDefaultFolders } from '../drive/default-folders'
+
 import { createPendingFile, fileInSpace, listFiles, moveFile, publicFile } from './files'
 import { failed, json, nameOf, parsed, personOnly } from './http'
 import { objectUrl, signStorageTicket } from './ticket'
@@ -32,6 +35,8 @@ const uploadBody = z.object({
 const moveBody = z
   .object({ folder: z.string().max(1024).optional(), name: z.string().max(1024).optional() })
   .refine((body) => body.folder !== undefined || body.name !== undefined)
+const folderBody = z.object({ folder: z.string().min(1).max(1024) }).strict()
+const renameBody = folderBody.extend({ to: z.string().min(1).max(1024) }).strict()
 
 function folderIn(access: SpaceAccess, value: unknown): string {
   const folder = access.folder(value)
@@ -45,6 +50,16 @@ function writable(access: SpaceAccess): SpaceAccess {
   if (!access.write) throw new AppError(403, 'storage_read_only', 'You can only view these files')
 
   return access
+}
+
+/** A folder that can be made, renamed or deleted: never the top, nor a Bot's fixed folders. */
+function ownFolder(access: SpaceAccess, value: string): string {
+  const folder = folderIn(access, value)
+
+  if (access.space.kind === 'bot' && !folder.includes('/'))
+    throw new AppError(400, 'storage_invalid_folder', 'Invalid folder')
+
+  return folder
 }
 
 /**
@@ -71,7 +86,40 @@ export function registerSpaceRoutes(
     const trash = c.req.query('trash') === 'true'
     const folder = trash ? '' : folderIn(access, c.req.query('folder') ?? access.top)
 
-    return c.json({ ...(await listFiles(access.space, folder, trash)), canWrite: access.write })
+    const space = trash ? access.space : await seedDefaultFolders(access.space, c)
+
+    return c.json({ ...(await listFiles(space, folder, trash)), canWrite: access.write })
+  })
+
+  app.post(`${base}/folders`, async (c) => {
+    const { access } = await enter(c)
+    const { folder } = parsed(folderBody, await json(c))
+    const made = await createFolder(writable(access).space, ownFolder(access, folder)).catch(failed)
+
+    return c.json(made, made.created ? 201 : 200)
+  })
+
+  // Both reach the documents in the folder, which only a person signed in to the app may change.
+  app.patch(`${base}/folders`, async (c) => {
+    personOnly(c)
+    const { access } = await enter(c)
+    const { folder, to } = parsed(renameBody, await json(c))
+
+    return c.json(
+      await renameFolder(writable(access), ownFolder(access, folder), ownFolder(access, to)).catch(
+        failed,
+      ),
+    )
+  })
+
+  app.delete(`${base}/folders`, async (c) => {
+    personOnly(c)
+    const { ctx, access } = await enter(c)
+    const folder = ownFolder(writable(access), c.req.query('folder') ?? '')
+
+    if (!folder) throw new AppError(400, 'storage_invalid_folder', 'Invalid folder')
+
+    return c.json(await deleteFolder(ctx, access, folder).catch(failed))
   })
 
   app.get(`${base}/usage`, async (c) => {
@@ -116,10 +164,13 @@ export function registerSpaceRoutes(
   app.patch(`${base}/files/:fileId`, async (c) => {
     const { ctx, access } = await enter(c)
     const body = parsed(moveBody, await json(c))
-    const moved = await moveFile(ctx, await file(writable(access), c), {
+    const before = await file(writable(access), c)
+    const moved = await moveFile(ctx, before, {
       ...(body.folder === undefined ? {} : { folder: folderIn(access, body.folder) }),
       ...(body.name === undefined ? {} : { name: nameOf(body.name) }),
     }).catch(failed)
+
+    if (moved.folder !== before.folder) await keepFolder(access.space, before.folder)
 
     return c.json({ file: publicFile(moved) })
   })
@@ -127,9 +178,11 @@ export function registerSpaceRoutes(
   app.post(`${base}/files/:fileId/trash`, async (c) => {
     const { ctx, access } = await enter(c)
 
-    return c.json({
-      file: publicFile(await trashFile(ctx, await file(writable(access), c)).catch(failed)),
-    })
+    const trashed = await trashFile(ctx, await file(writable(access), c)).catch(failed)
+
+    await keepFolder(access.space, trashed.folder)
+
+    return c.json({ file: publicFile(trashed) })
   })
 
   app.post(`${base}/files/:fileId/restore`, async (c) => {

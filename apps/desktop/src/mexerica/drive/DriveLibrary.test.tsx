@@ -78,9 +78,13 @@ let readFailure: string | undefined
 let createFailure: string | undefined
 let account = 'owner'
 let browserFailure = 0
-let browserFilesFailure = false
+let filesFailure = false
+let folders = false
+let railListing = false
+let writable = false
+let refused: string | undefined
 let browserMissing = false
-let pendingBrowserFiles: Promise<unknown> | undefined
+let pendingFiles: Promise<unknown> | undefined
 
 const refusal = (code: string) =>
   `__ATLAS_API_ERROR__${JSON.stringify({ message: 'refused', code })}`
@@ -88,22 +92,13 @@ const refusal = (code: string) =>
 function respond(op: DriveOperation) {
   switch (op.kind) {
     case 'capabilities':
-      return { botStorageDocuments: enabled, ...(ownPlace ? { driveOwnPlace: true } : {}) }
+      return {
+        botStorageDocuments: enabled,
+        ...(ownPlace ? { driveOwnPlace: true } : {}),
+        ...(folders ? { driveFolders: true } : {}),
+      }
     case 'browser':
       return { available: true }
-    case 'browserFiles':
-      return {
-        canWrite: false,
-        folders:
-          op.folder === ''
-            ? ['Empty folder', 'Projects']
-            : op.folder === 'Projects'
-              ? ['2026']
-              : [],
-        files: op.folder === 'Projects/2026' ? [file] : [],
-      }
-    case 'browserDocuments':
-      return [doc]
     case 'hosts':
       return {
         hosts: [
@@ -137,6 +132,18 @@ function respond(op: DriveOperation) {
     case 'create':
       return { ...doc, ...op.input, id: 'new' }
     case 'files':
+      if (railListing)
+        return {
+          canWrite: writable,
+          folders:
+            op.folder === ''
+              ? ['Empty folder', 'Projects']
+              : op.folder === 'Projects'
+                ? ['2026']
+                : [],
+          files: op.folder === 'Projects/2026' ? [file] : [],
+        }
+
       return op.folder
         ? { canWrite: true, folders: [], files: uploaded ? [file] : [] }
         : {
@@ -144,6 +151,19 @@ function respond(op: DriveOperation) {
             folders: ['Projects'],
             files: [{ ...file, folder: '', state: 'unavailable' }],
           }
+    case 'trash':
+      return {
+        canWrite: writable,
+        folders: [],
+        files: [{ ...file, trashedAt: '2026-01-03', purgeAfter: '2026-02-02' }],
+      }
+    case 'changeFile':
+    case 'trashFile':
+    case 'restoreFile':
+    case 'createFolder':
+    case 'renameFolder':
+    case 'deleteFolder':
+      return {}
     case 'upload':
       uploaded = true
 
@@ -162,10 +182,11 @@ Object.assign(dom, {
       calls.push(op)
       if (op.kind === 'browser' && (browserFailure || browserMissing || teamId === 'other'))
         return { ok: false, status: browserFailure || 404, message: 'unavailable' }
-      if (op.kind === 'browserFiles' && browserFilesFailure)
+      if (op.kind === 'files' && filesFailure)
         return { ok: false, status: 503, message: 'unavailable' }
-      if (op.kind === 'browserFiles' && pendingBrowserFiles)
-        return { ok: true, value: await pendingBrowserFiles }
+      if (refused && op.kind === 'renameFolder')
+        return { ok: false, status: 409, message: refusal(refused) }
+      if (op.kind === 'files' && pendingFiles) return { ok: true, value: await pendingFiles }
       if (outage && op.kind === 'read') return { ok: false, status: 503, message: 'unavailable' }
       if (readFailure && op.kind === 'read')
         return { ok: false, status: 503, message: refusal(readFailure) }
@@ -244,12 +265,12 @@ let root: ReturnType<typeof createRoot>
 
 function Pane({
   initial,
-  browseOnly,
+  rail,
   teamId = 'team',
   userId = 'owner',
 }: {
   initial: DrivePage
-  browseOnly?: boolean
+  rail?: boolean
   teamId?: string
   userId?: string
 }) {
@@ -260,7 +281,7 @@ function Pane({
       teamId={teamId}
       userId={userId}
       page={route.page}
-      browseOnly={browseOnly}
+      rail={rail}
       documentId={route.id}
       onNavigate={(page, id = '') => navigate({ page, id })}
       onOpenConversation={(id) => chats.push(id)}
@@ -290,9 +311,13 @@ afterEach(async () => {
   createFailure = undefined
   account = 'owner'
   browserFailure = 0
-  browserFilesFailure = false
+  filesFailure = false
+  folders = false
+  railListing = false
+  writable = false
+  refused = undefined
   browserMissing = false
-  pendingBrowserFiles = undefined
+  pendingFiles = undefined
   calls.length = 0
   messages.length = 0
   chats.length = 0
@@ -314,49 +339,220 @@ function Browser({ teamId = 'team', userId = 'owner' }: { teamId?: string; userI
   return (
     <>
       {available && <button aria-label="Drive" />}
-      <Pane initial="team.drive" browseOnly teamId={teamId} userId={userId} />
+      <Pane initial="team.drive" rail teamId={teamId} userId={userId} />
     </>
   )
 }
 
-test('the rail and deep link are unavailable until the scoped browser is confirmed', async () => {
-  browserMissing = true
+async function openRail() {
+  railListing = true
   root = createRoot(container as unknown as HTMLElement)
   await act(async () => root.render(<Browser />))
+}
+
+const inPage = <T extends Element = HTMLElement>(selector: string) => [
+  ...(dom.document.querySelectorAll(selector) as unknown as T[]),
+]
+
+async function menu(name: string) {
+  const trigger = inPage(`[aria-label="Actions for ${name}"]`)[0]
+
+  assert.ok(trigger, `Missing menu of ${name}`)
+  await act(async () => trigger.click())
+
+  return inPage('[role="menuitem"]').map((item) => item.textContent)
+}
+
+async function pick(label: string) {
+  const item = inPage('[role="menuitem"]').find((entry) => entry.textContent === label)
+
+  assert.ok(item, `Missing ${label}`)
+  await act(async () => item.click())
+}
+
+async function type(value: string) {
+  const input = inPage<HTMLInputElement>('input[aria-invalid]')[0]!
+
+  await act(async () => {
+    Object.getOwnPropertyDescriptor(dom.HTMLInputElement.prototype, 'value')!.set!.call(
+      input,
+      value,
+    )
+    input.dispatchEvent(new dom.Event('input', { bubbles: true }) as unknown as Event)
+  })
+}
+
+const changes = () =>
+  calls.filter((op) => /Folder$|File$|^change$|^upload$/u.test(op.kind)) as unknown[]
+
+test('the rail and deep link are unavailable until the scoped browser is confirmed', async () => {
+  browserMissing = true
+  await openRail()
   assert.equal(container.querySelector('button[aria-label="Drive"]'), null)
   assert.match(container.textContent, /Drive is unavailable/)
-  assert.ok(!calls.some((op) => ['browserFiles', 'browserDocuments', 'list'].includes(op.kind)))
+  assert.ok(!calls.some((op) => ['files', 'list'].includes(op.kind)))
   browserMissing = false
   await click('Retry')
   assert.ok(container.querySelector('button[aria-label="Drive"]'))
   assert.ok(button('Projects'))
 })
 
-test('the browser opens authorized documents and drills down only through read-only file routes', async () => {
-  root = createRoot(container as unknown as HTMLElement)
-  await act(async () => root.render(<Browser />))
-  assert.equal(button('New document'), undefined)
-  assert.equal(button('Upload file'), undefined)
-  assert.equal(button('Use template'), undefined)
+test('from the rail, documents open in the editor and the path is walked by keyboard focus', async () => {
+  await openRail()
   await click('Draft')
-  assert.match(container.textContent, /# One/)
-  assert.equal(dom.document.activeElement?.textContent, 'Draft')
-  await click('Back')
+  assert.match(container.textContent, /Document Draft/)
+  await click('Close')
   await click('Projects')
   assert.equal(dom.document.activeElement?.textContent, 'Projects')
   await click('2026')
   assert.equal(dom.document.activeElement?.textContent, '2026')
-  assert.match(container.textContent, /Plan\.pdf/)
-  assert.equal(container.querySelector('button[aria-label="Download Plan.pdf"]'), null)
-  assert.ok(calls.some((op) => op.kind === 'browserDocuments'))
+  assert.ok(container.querySelector('button[aria-label="Download Plan.pdf"]'))
   await click('Back')
   await click('All folders')
   assert.ok(button('Projects'))
-  assert.ok(
-    !calls.some((op) =>
-      ['list', 'files', 'download', 'upload', 'create', 'change'].includes(op.kind),
-    ),
+})
+
+test('someone who can only read sees no way to change the place', async () => {
+  folders = true
+  await openRail()
+  for (const action of ['New folder', 'Upload file', 'New document', 'Import'])
+    assert.equal(button(action), undefined, action)
+  assert.equal(inPage('[aria-label="Actions for Projects"]').length, 0)
+  await click('Empty folder')
+  assert.match(container.textContent, /Nothing in this folder/)
+  assert.equal(button('New folder'), undefined)
+  await click('Back')
+  await click('Projects')
+  await click('2026')
+  assert.equal(inPage('[aria-label="Actions for Plan.pdf"]').length, 0)
+})
+
+test('a server from before folders shows files actions, and nothing about folders', async () => {
+  writable = true
+  await openRail()
+  assert.ok(button('Upload file'))
+  assert.equal(button('New folder'), undefined)
+  assert.equal(inPage('[aria-label="Actions for Projects"]').length, 0)
+  await click('Projects')
+  await click('2026')
+  assert.deepEqual(await menu('Plan.pdf'), ['Download', 'Rename', 'Move', 'Move to the trash'])
+})
+
+test('a new folder is made in the open one, and a taken or invalid name is refused first', async () => {
+  folders = true
+  writable = true
+  await openRail()
+  await click('Projects')
+  await click('New folder')
+  await type('2026')
+  assert.match(container.textContent, /already exists here/)
+  assert.equal(button('Create')?.disabled, true)
+  await type('a/b')
+  assert.equal(button('Create')?.disabled, true)
+  await type(' Clientes ')
+  await click('Create')
+  assert.deepEqual(changes(), [
+    { kind: 'createFolder', target: { scope: 'personal' }, folder: 'Projects/Clientes' },
+  ])
+  assert.equal(calls.filter((op) => op.kind === 'files' && op.folder === 'Projects').length, 2)
+})
+
+test('a folder is renamed, says why it could not be, moves and is deleted after a yes', async () => {
+  folders = true
+  writable = true
+  const target = { scope: 'personal' }
+
+  await openRail()
+  await click('Projects')
+  assert.deepEqual(await menu('2026'), ['Open', 'Rename', 'Move', 'Delete'])
+  refused = 'storage_folder_exists'
+  await pick('Rename')
+  await type('2027')
+  await click('Save')
+  assert.match(container.textContent, /already exists here/)
+  refused = undefined
+  await type('2028')
+  await click('Save')
+  await menu('2026')
+  await pick('Move')
+  assert.equal(button('Move here')?.disabled, false)
+  await click('Move here')
+  await menu('2026')
+  await pick('Delete')
+  assert.match(container.textContent, /files go to the trash and its documents are archived/)
+  assert.equal(changes().length, 3)
+  await click('Confirm')
+  assert.deepEqual(changes(), [
+    { kind: 'renameFolder', target, folder: 'Projects/2026', to: 'Projects/2027' },
+    { kind: 'renameFolder', target, folder: 'Projects/2026', to: 'Projects/2028' },
+    { kind: 'renameFolder', target, folder: 'Projects/2026', to: '2026' },
+    { kind: 'deleteFolder', target, folder: 'Projects/2026' },
+  ])
+})
+
+test('a document keeps its text when renamed, and is archived at the sequence just read', async () => {
+  await openRail()
+  assert.deepEqual(await menu('Draft'), [
+    'Open',
+    'Export Markdown (.md)',
+    'Rename',
+    'Move',
+    'Share',
+    'Archive',
+  ])
+  await pick('Rename')
+  await type('Final')
+  await click('Save')
+  await menu('Draft')
+  await pick('Archive')
+  await click('Confirm')
+  assert.deepEqual(changes(), [
+    {
+      kind: 'change',
+      id: 'doc',
+      version: 2,
+      change: { action: 'edit', title: 'Final', folder: '', template: true, content: '# One' },
+    },
+    { kind: 'change', id: 'doc', version: 2, change: { action: 'archive', expectedSequence: 7 } },
+  ])
+})
+
+test('files dropped from the computer go to the open folder', async () => {
+  writable = true
+  await openRail()
+  await click('Projects')
+  const drop = new dom.Event('drop', { bubbles: true, cancelable: true })
+  const files = [new File(['a'], 'a.txt'), new File(['b'], 'b.txt')]
+
+  Object.defineProperty(drop, 'dataTransfer', { value: { types: ['Files'], items: [], files } })
+  await act(async () => {
+    button('2026')!.dispatchEvent(drop as unknown as Event)
+  })
+  assert.deepEqual(
+    calls.flatMap((op) => (op.kind === 'upload' ? [[op.folder, op.name]] : [])),
+    [
+      ['Projects', 'a.txt'],
+      ['Projects', 'b.txt'],
+    ],
   )
+  assert.deepEqual(messages, ['2 files uploaded'])
+})
+
+test('the trash of a place lists its files with Restore', async () => {
+  writable = true
+  await openRail()
+  await act(async () => inPage('[role="combobox"]')[1]!.click())
+  await act(async () =>
+    inPage('[role="option"]')
+      .find((option) => option.textContent === 'Trash')!
+      .click(),
+  )
+  assert.match(container.textContent, /Plan\.pdf/)
+  assert.doesNotMatch(container.textContent, /Draft/)
+  assert.equal(button('Upload file'), undefined)
+  await click('Restore')
+  assert.deepEqual(changes(), [{ kind: 'restoreFile', target: { scope: 'personal' }, id: 'file' }])
+  assert.deepEqual(messages, ['File restored'])
 })
 
 test('a shortcut opens its team folder, keeps the path walked, and follows a new one', async () => {
@@ -365,7 +561,7 @@ test('a shortcut opens its team folder, keeps the path walked, and follows a new
       teamId="team"
       userId="owner"
       page="team.drive"
-      browseOnly
+      rail
       documentId=""
       folder={folder}
       onNavigate={() => {}}
@@ -374,11 +570,12 @@ test('a shortcut opens its team folder, keeps the path walked, and follows a new
   )
   const current = () => container.querySelector('[aria-current="location"]')?.textContent
 
+  railListing = true
   root = createRoot(container as unknown as HTMLElement)
   await act(async () => root.render(view('Projects')))
   assert.equal(current(), 'Projects')
   assert.deepEqual(
-    calls.filter((op) => op.kind === 'browserFiles').map((op) => [op.target, op.folder]),
+    calls.filter((op) => op.kind === 'files').map((op) => [op.target, op.folder]),
     [[{ scope: 'team' }, 'Projects']],
   )
   await click('2026')
@@ -387,21 +584,20 @@ test('a shortcut opens its team folder, keeps the path walked, and follows a new
   await act(async () => root.render(view('Empty folder')))
   assert.equal(current(), 'Empty folder')
   assert.match(container.textContent, /Nothing in this folder/)
-  assert.ok(!calls.some((op) => ['list', 'files', 'create', 'upload', 'change'].includes(op.kind)))
+  assert.deepEqual(changes(), [])
 })
 
 test('empty folders and failures differ, and revocation removes rows and the rail entry', async () => {
-  root = createRoot(container as unknown as HTMLElement)
-  await act(async () => root.render(<Browser />))
+  await openRail()
   await click('Empty folder')
   assert.match(container.textContent, /Nothing in this folder/)
   await click('Back')
-  browserFilesFailure = true
+  filesFailure = true
   await click('Projects')
   assert.match(container.textContent, /Some items could not be loaded/)
   assert.doesNotMatch(container.textContent, /Nothing in this folder/)
   assert.equal(button('2026'), undefined)
-  browserFilesFailure = false
+  filesFailure = false
   await click('Retry')
   await click('2026')
   assert.match(container.textContent, /Plan\.pdf/)
@@ -417,8 +613,7 @@ test('empty folders and failures differ, and revocation removes rows and the rai
 })
 
 test('changing team or account never paints the last location, and sign-out removes access', async () => {
-  root = createRoot(container as unknown as HTMLElement)
-  await act(async () => root.render(<Browser />))
+  await openRail()
   await click('Projects')
   assert.ok(button('2026'))
   await act(async () => root.render(<Browser teamId="other" />))
@@ -434,11 +629,10 @@ test('changing team or account never paints the last location, and sign-out remo
 })
 
 test('a successful reply from the previous team cannot restore its folders', async () => {
-  root = createRoot(container as unknown as HTMLElement)
-  await act(async () => root.render(<Browser />))
+  await openRail()
   let resolveFiles: (value: unknown) => void = () => {}
 
-  pendingBrowserFiles = new Promise((resolve) => {
+  pendingFiles = new Promise((resolve) => {
     resolveFiles = resolve
   })
   await click('Projects')
@@ -758,10 +952,9 @@ test('a document on a computer that is off says so', async () => {
   assert.match(container.textContent, /The computer that keeps this document is off/)
 })
 
-test('the Drive browser says the computer is off, and opens the document once it is on', async () => {
+test('the rail says the computer is off, and opens the document once it is on', async () => {
   readFailure = 'drive_host_offline'
-  root = createRoot(container as unknown as HTMLElement)
-  await act(async () => root.render(<Browser />))
+  await openRail()
   await click('Draft')
   assert.match(
     container.querySelector('[role="alert"]')?.textContent ?? '',
@@ -770,18 +963,17 @@ test('the Drive browser says the computer is off, and opens the document once it
   readFailure = undefined
   await click('Retry')
   assert.equal(container.querySelector('[role="alert"]'), null)
-  assert.match(container.textContent, /# One/)
+  assert.match(container.textContent, /Document Draft/)
 })
 
-test('the Drive browser keeps the general message for any other failure', async () => {
+test('the rail keeps the general message for any other failure', async () => {
   readFailure = 'drive_missing_revision'
-  root = createRoot(container as unknown as HTMLElement)
-  await act(async () => root.render(<Browser />))
+  await openRail()
   await click('Draft')
-  assert.equal(
-    container.querySelector('[role="alert"]')?.textContent,
-    'Could not open this document.',
-  )
+  const alert = container.querySelector('[role="alert"]')?.textContent ?? ''
+
+  assert.match(alert, /^Could not open this document\./)
+  assert.doesNotMatch(alert, /computer|drive_missing_revision/)
 })
 
 test('creating a document says when the computer that keeps it is off', async () => {

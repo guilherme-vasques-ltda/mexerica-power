@@ -10,7 +10,7 @@ import { logEvent } from '@/lib/observability'
 import { users } from '@/lib/identity/shared'
 import { resolveLanguage } from '@/mexerica/error-copy'
 
-const SIGNUP_DEFAULT = 'en-US'
+export const SIGNUP_DEFAULT = 'en-US'
 
 export function languageToAdopt(
   accountLanguage: string | null | undefined,
