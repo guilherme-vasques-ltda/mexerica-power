@@ -2,7 +2,6 @@
 import { z } from 'zod'
 
 import { AppError } from '@/lib/errors'
-import { zv } from '@/lib/validate'
 
 import { PAUSE_REASON_UNSET } from './autopilot-guards-policy'
 import { REVIEW_CLOSED } from './autopilot-review-policy'
@@ -13,14 +12,12 @@ import { autopilotProposals } from './autopilot-store'
 
 import type { AutopilotProposalView } from './autopilot-store'
 import type { Scope } from './proposal-store'
-import type { TeamAuthVariables } from '@/middleware/auth'
-import type { Hono } from 'hono'
 
-const reviewAnswer = z
+export const autopilotReviewAnswer = z
   .object({ askedAt: z.string().datetime(), decision: z.enum(['keep', 'pause']) })
   .strict()
 
-export type AutopilotReviewAnswer = z.infer<typeof reviewAnswer>
+export type AutopilotReviewAnswer = z.infer<typeof autopilotReviewAnswer>
 
 /** Adds the scheduled notices shown for the first time to the period's count. */
 export async function countOpenedNotices(
@@ -82,15 +79,4 @@ export async function answerAutopilotReview(
   await recordScheduleEvent(scope, { event: pause ? 'review_paused' : 'review_kept' }, now)
 
   return { ok: true }
-}
-
-export function registerAutopilotReview(app: Hono<{ Variables: TeamAuthVariables }>) {
-  app.post('/autopilot/review', zv('json', reviewAnswer), async (c) =>
-    c.json(
-      await answerAutopilotReview(
-        { teamId: c.get('teamId'), userId: c.get('userId') },
-        c.req.valid('json'),
-      ),
-    ),
-  )
 }
