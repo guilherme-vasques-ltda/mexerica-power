@@ -1,7 +1,13 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { z } from 'zod'
 
-import { controls, preferences, updatePreferences } from '@/lib/agent/memory-slots/controls'
+import {
+  controls,
+  preferences,
+  semanticStatus,
+  shelfLife,
+  updatePreferences,
+} from '@/lib/agent/memory-slots/controls'
 import { AppError } from '@/lib/errors'
 
 import { agent } from './router'
@@ -75,7 +81,13 @@ async function body<T>(c: Request, schema: z.ZodType<T>) {
   return result.data
 }
 
-agent.get('/memory-settings', async (c) => c.json(await preferences(await owner(c))))
+agent.get('/memory-settings', async (c) =>
+  c.json({
+    ...(await preferences(await owner(c))),
+    semantic: { status: semanticStatus() },
+    shelfLife: shelfLife(),
+  }),
+)
 agent.put('/memory-settings', async (c) =>
   c.json(await updatePreferences(await owner(c), await body(c, patch))),
 )

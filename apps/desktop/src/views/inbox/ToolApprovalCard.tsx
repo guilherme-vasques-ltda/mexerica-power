@@ -38,7 +38,9 @@ export function ToolApprovalCard({
     <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
       <article
         data-tool-approval={request.toolCallId}
-        className="mx-auto flex w-full max-w-[640px] flex-col px-6 pb-10 pt-12"
+        data-inbox-card={request.id}
+        tabIndex={-1}
+        className="mx-auto flex w-full max-w-[640px] flex-col px-6 pb-10 pt-12 outline-none"
       >
         <QuestionSource
           conversation={source}
