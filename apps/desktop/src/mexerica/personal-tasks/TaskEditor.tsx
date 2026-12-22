@@ -9,12 +9,15 @@ import { dayIn } from './groups'
 import { fieldText } from './inputs'
 import { Panel } from './Panel'
 import { RepeatFields } from './RepeatFields'
+import { ReservedTime } from './ReservedTime'
 import { TaskAside, TaskFooter } from './TaskActions'
 import { DeadlineProperty, OrganizeProperties, Property } from './TaskProperties'
 
 import type { Every } from './RepeatFields'
 import type {
   Area,
+  Block,
+  BlockCommand,
   Command,
   DueInput,
   Feature,
@@ -31,6 +34,7 @@ export function TaskEditor({
   initialList,
   initialDate = '',
   lists,
+  blocks,
   zone,
   busy,
   blocked,
@@ -38,6 +42,7 @@ export function TaskEditor({
   notice,
   features,
   submit,
+  reserve,
   close,
   remove,
 }: {
@@ -45,6 +50,7 @@ export function TaskEditor({
   initialList: string
   initialDate?: string
   lists: readonly List[]
+  blocks: readonly Block[]
   zone: string
   busy: boolean
   blocked: boolean
@@ -52,6 +58,8 @@ export function TaskEditor({
   notice: ReactNode
   features: ReadonlySet<Feature>
   submit: (command: Command) => void
+  /** Saves time in the Agenda at once and leaves the editor, and what is being typed, as they are. */
+  reserve: (command: BlockCommand) => Promise<boolean>
   close: () => void
   remove: (item: Item) => void
 }) {
@@ -225,6 +233,9 @@ export function TaskEditor({
           </p>
         )}
       </fieldset>
+      {item && features.has('blocks') && !item.completedAt && !item.archivedAt && (
+        <ReservedTime task={item} blocks={blocks} zone={zone} disabled={blocked} submit={reserve} />
+      )}
       {notice}
       {item && (
         <TaskAside

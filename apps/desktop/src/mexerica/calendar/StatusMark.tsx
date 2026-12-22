@@ -1,6 +1,7 @@
 import clsx from 'clsx'
 import {
   Bell,
+  CalendarClock,
   CalendarDays,
   Check,
   Link2,
@@ -18,6 +19,7 @@ import {
   isLoopEvent,
   isOttoEvent,
   isReminderEvent,
+  isTaskEvent,
 } from './calendarData'
 
 import type { CalendarEvent, CalendarOccurrence } from './calendarData'
@@ -31,23 +33,7 @@ const colors = {
   scheduled: '',
 }
 
-/**
- * An automation's run carries its status; a loop check, a reminder or a task, its own mark. The
- * legend passes a bare status.
- */
-export function StatusMark(
-  props: { row: CalendarEvent } | { status: CalendarOccurrence['status'] },
-) {
-  if ('row' in props && !isAutomationEvent(props.row)) {
-    const { row } = props
-    let Kind = isLoopEvent(row) ? Repeat : isReminderEvent(row) ? Bell : ListTodo
-
-    if (isGoogleEvent(row)) Kind = row.google.source === 'feed' ? Link2 : CalendarDays
-    if (isOttoEvent(row)) Kind = Send
-
-    return <Kind aria-hidden strokeWidth={2.5} className="size-3 shrink-0 text-secondary" />
-  }
-  const status = 'row' in props ? props.row.status : props.status
+function RunMark({ status }: { status: CalendarOccurrence['status'] }) {
   const Icon = icons[status]
 
   return (
@@ -55,4 +41,24 @@ export function StatusMark(
       <Icon aria-hidden strokeWidth={2.5} className={clsx('size-3 shrink-0', colors[status])} />
     )
   )
+}
+
+/**
+ * An automation's run carries its status; a loop check, a reminder or a task, its own mark. The
+ * legend passes a bare status.
+ */
+export function StatusMark(
+  props: { row: CalendarEvent } | { status: CalendarOccurrence['status'] },
+) {
+  if ('status' in props) return <RunMark status={props.status} />
+  const { row } = props
+
+  if (isAutomationEvent(row)) return <RunMark status={row.status} />
+  let Kind = isLoopEvent(row) ? Repeat : isReminderEvent(row) ? Bell : ListTodo
+
+  if (isGoogleEvent(row)) Kind = row.google.source === 'feed' ? Link2 : CalendarDays
+  if (isOttoEvent(row)) Kind = Send
+  if (isTaskEvent(row) && row.block) Kind = row.status === 'done' ? Check : CalendarClock
+
+  return <Kind aria-hidden strokeWidth={2.5} className="size-3 shrink-0 text-secondary" />
 }

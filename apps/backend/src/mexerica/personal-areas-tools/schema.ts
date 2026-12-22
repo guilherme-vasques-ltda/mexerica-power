@@ -109,7 +109,7 @@ const AUTO =
 
 export const DESCRIPTIONS: Record<PersonalAreaTool, string> = {
   personal_tasks_list:
-    "List the person's open tasks and appointments in My tasks (title, date, list), optionally filtered by words in the title.",
+    "List the person's open tasks and appointments in My tasks (title, date, list, and the time they reserved to work on it), optionally filtered by words in the title.",
   personal_task_create:
     "Create a task or reminder in My tasks, in the Inbox list, right away. Use date (YYYY-MM-DD) for a day; add time (HH:MM) only with the person's IANA timeZone.",
   personal_people_find:

@@ -4,7 +4,8 @@ import { bodyLimit } from 'hono/body-limit'
 import { config } from '@/config'
 import { AppError } from '@/lib/errors'
 
-import { notFound, operation } from './model'
+import { notFound } from './errors'
+import { operation } from './model'
 import { createPersonalTasksService, mongoPersonalTasks } from './store'
 
 import type { Owner } from './store'
@@ -13,6 +14,8 @@ import type { TeamAuthVariables } from '@/lib/identity/request-variables'
 type Env = { Variables: TeamAuthVariables & { personalTasksOwner: Owner } }
 type Deps = {
   enabled: (owner: Owner) => boolean
+  /** Time set aside in the Agenda; off, it is neither offered nor read nor written. */
+  blocks?: () => boolean
   server: string
   service: ReturnType<typeof createPersonalTasksService>
 }
@@ -24,11 +27,13 @@ export function createPersonalTasksRoutes(
       config.mexericaPersonalTasks.enabled &&
       (config.mexericaPersonalTasks.pilot.size === 0 ||
         config.mexericaPersonalTasks.pilot.has(`${teamId}:${userId}`)),
+    blocks: () => config.mexericaPersonalTasks.blocks,
     server: config.auth.publicBaseUrl,
     service: createPersonalTasksService(mongoPersonalTasks, config.auth.jwtSecret ?? ''),
   },
 ) {
   const app = new Hono<Env>()
+  const blocksOn = () => deps.blocks?.() ?? true
 
   app.use('*', async (c, next) => {
     c.header('Cache-Control', 'private, no-store')
@@ -57,19 +62,27 @@ export function createPersonalTasksRoutes(
     c.json({
       personalTasks: true,
       version: 1,
-      features: ['details', 'repeat', 'archive'],
+      features: ['details', 'repeat', 'archive', ...(blocksOn() ? ['blocks'] : [])],
       teamName: c.get('team').name,
     }),
   )
-  app.get('/snapshot', async (c) =>
-    c.json(await deps.service.snapshot(c.get('personalTasksOwner'))),
-  )
+  app.get('/snapshot', async (c) => {
+    const { blocks, ...snapshot } = await deps.service.snapshot(c.get('personalTasksOwner'))
+
+    return c.json(blocks && blocksOn() ? { ...snapshot, blocks } : snapshot)
+  })
   app.post('/apply', bodyLimit({ maxSize: 16_384 }), async (c) => {
     const body: unknown = await c.req.json().catch(() => null)
     const parsed = operation.safeParse(body)
 
     if (!parsed.success)
       throw new AppError(400, 'invalid_request', 'Invalid personal tasks operation.')
+    if (parsed.data.kind.startsWith('block.') && !blocksOn())
+      throw new AppError(
+        409,
+        'personal_tasks_blocks_off',
+        'Setting time aside is turned off on this server.',
+      )
 
     return c.json(await deps.service.apply(c.get('personalTasksOwner'), parsed.data))
   })

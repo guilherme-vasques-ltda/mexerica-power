@@ -4,6 +4,7 @@
 // here deletes: a write returns what the person's app needs to undo it.
 import { randomUUID } from 'node:crypto'
 
+import { config } from '@/config'
 import { toolInputJsonSchema } from '@/lib/claude-code-preview/preview-tools/ai-sdk-adapter'
 import { AppError } from '@/lib/errors'
 import { toolError, toolResult } from '@/lib/mcp/protocol'
@@ -42,18 +43,27 @@ export const AUTOSAVE_KEY = 'autosave'
 
 export const RUN: Record<PersonalAreaTool, Run> = {
   async personal_tasks_list(owner, data, store) {
-    const { items, lists } = await store.tasks.snapshot(owner)
+    const { items, lists, blocks = [] } = await store.tasks.snapshot(owner)
     const listName = new Map(lists.map((list) => [list.id, list.name]))
     const open = items
       .filter((item) => !item.completedAt && !item.archivedAt)
       .filter((item) => matches(data.query as string | undefined, item.title))
       .sort((a, b) => (a.due?.date ?? '9999').localeCompare(b.due?.date ?? '9999'))
 
+    const planned = (id: string) =>
+      blocks
+        .filter((block) => block.taskId === id && block.status === 'open')
+        .sort((a, b) => a.instant.localeCompare(b.instant))
+        .map(({ date, time, zone, minutes }) => ({ date, time, timeZone: zone, minutes }))
+
     return {
       note: DATA_NOTE,
       tasks: open.slice(0, MAX_LISTED).map((item) => ({
         title: item.title,
         ...(item.due ? { due: item.due } : {}),
+        ...(config.mexericaPersonalTasks.blocks && planned(item.id).length > 0
+          ? { reserved: planned(item.id) }
+          : {}),
         list: item.listId === INBOX ? 'Inbox' : (listName.get(item.listId) ?? ''),
       })),
       more: open.length > MAX_LISTED,

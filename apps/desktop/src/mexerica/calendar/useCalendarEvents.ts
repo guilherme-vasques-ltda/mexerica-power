@@ -6,7 +6,6 @@ import { useCallback, useMemo, useState } from 'react'
 
 import { t } from '../../i18n'
 import { isBotRow, useAgentAvatarPicks } from '../../lib/agentAvatarChoices'
-import { queryKeys } from '../../lib/query/keys'
 import { addDays, dayKey } from '../../views/triggers/calendar/model'
 import { loopsQuery } from '../loops/queries'
 import { ottoKey, useOtto } from '../otto/use-otto'
@@ -25,6 +24,7 @@ import { googleFilterSources, googleOccurrences, googleSourceKey } from './calen
 import { loopOccurrences, loopSourceId, loopSourceItems } from './calendarLoops'
 import { OTTO_SOURCE, ottoOccurrences } from './calendarOtto'
 import {
+  blockOccurrences,
   PERSONAL_SOURCE,
   reminderOccurrences,
   reminderSourceId,
@@ -32,7 +32,7 @@ import {
   taskOccurrences,
 } from './calendarPersonal'
 import { calendarSources, readHiddenLayers, writeHiddenLayers } from './calendarSources'
-import { readPersonalTasks, readReminders } from './personalClient'
+import { personalItemsKey, readPersonalTasks, readReminders } from './personalClient'
 import { useGoogleCalendarLayer } from './useGoogleCalendar'
 
 import type { AgentTrigger } from '../../api/agent-trigger-types'
@@ -54,7 +54,7 @@ function layerOf(row: CalendarEvent): CalendarLayer {
 
 /** The person's reminders and tasks, read only and kept under the team and the person. */
 function usePersonalItems(teamId: string, userId: string) {
-  const base = [...queryKeys.team(teamId), 'calendar-personal', userId] as const
+  const base = personalItemsKey(teamId, userId)
   const enabled = Boolean(teamId && userId)
   const reminders = useQuery({
     queryKey: [...base, 'reminders'],
@@ -123,7 +123,13 @@ export function useCalendarEvents({
   const reminders = useMemo(() => personal.reminders ?? [], [personal.reminders])
   const tasks = useMemo(
     () =>
-      (personal.tasks ?? []).filter((task) => task.due && !task.completedAt && !task.archivedAt),
+      (personal.tasks?.items ?? []).filter(
+        (task) => task.due && !task.completedAt && !task.archivedAt,
+      ),
+    [personal.tasks],
+  )
+  const blocks = useMemo(
+    () => (personal.tasks?.blocks ?? []).filter(({ status }) => status !== 'skipped'),
     [personal.tasks],
   )
   const google = useGoogleCalendarLayer(teamId, days)
@@ -133,12 +139,22 @@ export function useCalendarEvents({
       [...triggers, ...loopSourceItems(loops), ...reminderSourceItems(reminders)],
       sessions,
       (row) => isBotRow(row, picks.get(row.sessionId)),
-      tasks.length,
+      tasks.length + blocks.length,
     )
     const calendars = googleFilterSources(google.events, google.sources)
 
     return { ...own, sources: [...own.sources, ...calendars] }
-  }, [triggers, loops, reminders, tasks.length, sessions, picks, google.events, google.sources])
+  }, [
+    triggers,
+    loops,
+    reminders,
+    tasks.length,
+    blocks.length,
+    sessions,
+    picks,
+    google.events,
+    google.sources,
+  ])
   const allIn = useCallback(
     (start: Date, end: Date): CalendarEvent[] =>
       [
@@ -148,10 +164,28 @@ export function useCalendarEvents({
           colorOf({ id: reminderSourceId(row) }),
         ),
         ...taskOccurrences(tasks, start, end, colorOf({ id: PERSONAL_SOURCE })),
+        ...blockOccurrences(
+          blocks,
+          personal.tasks?.items ?? [],
+          start,
+          end,
+          colorOf({ id: PERSONAL_SOURCE }),
+        ),
         ...googleOccurrences(google.events, start, end),
         ...ottoOccurrences(otto.posts, start, end, colorOf({ id: OTTO_SOURCE })),
       ].sort(byStart),
-    [triggers, loops, reminders, tasks, google.events, otto.posts, now, colorOf],
+    [
+      triggers,
+      loops,
+      reminders,
+      tasks,
+      blocks,
+      personal.tasks,
+      google.events,
+      otto.posts,
+      now,
+      colorOf,
+    ],
   )
   const shown = useCallback(
     (row: CalendarEvent) => {
@@ -198,7 +232,11 @@ export function useCalendarEvents({
       title: t('Reminders'),
       count: reminders.length,
     },
-    Boolean(personal.tasks) && { layer: 'tasks', title: t('My tasks'), count: tasks.length },
+    Boolean(personal.tasks) && {
+      layer: 'tasks',
+      title: t('My tasks'),
+      count: tasks.length + blocks.length,
+    },
     google.available && { layer: 'google', title: t('Calendars'), count: google.events.length },
     otto.connected && { layer: 'posts', title: t('Scheduled posts'), count: otto.posts.length },
   ]
@@ -218,5 +256,6 @@ export function useCalendarEvents({
     hiddenLayers,
     changeLayers,
     google: google.state,
+    personalTasks: personal.tasks ?? undefined,
   }
 }

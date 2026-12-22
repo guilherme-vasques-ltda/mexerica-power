@@ -167,6 +167,37 @@ describe.skipIf(!hasMongo)('personal tasks with real sessions, membership, and M
     expect((await owner('snapshot')).status).toBe(401)
   })
 
+  test('time set aside is saved with its task and closes in the same write', async () => {
+    const owner = await signIn(second)
+    const read = async () =>
+      (await (await owner('snapshot')).json()) as {
+        items: { id: string; rev: number }[]
+        blocks?: { id: string; status: string }[]
+      }
+    const id = crypto.randomUUID()
+    const block = crypto.randomUUID()
+    const start = { date: '2020-01-02', time: '10:00', zone: 'America/Sao_Paulo' }
+
+    for (const command of [
+      {
+        kind: 'item.create',
+        id,
+        fields: { title: 'Synthetic plan', listId: 'inbox', priority: 'none', due: null },
+      },
+      { kind: 'block.create', id: block, taskId: id, start, minutes: 45 },
+    ])
+      expect((await owner('apply', { opId: op(), ...command })).status).toBe(200)
+    const planned = await read()
+
+    expect(planned.blocks).toMatchObject([{ id: block, status: 'open' }])
+    const baseRev = planned.items.find((item) => item.id === id)?.rev
+
+    expect((await owner('apply', { opId: op(), kind: 'item.complete', id, baseRev })).status).toBe(
+      200,
+    )
+    expect((await read()).blocks).toMatchObject([{ id: block, status: 'done' }])
+  })
+
   test('rechecks expiration at the transaction write boundary', async () => {
     const owner = {
       server: 'synthetic-transaction-clock',
