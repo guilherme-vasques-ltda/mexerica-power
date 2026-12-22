@@ -8,7 +8,7 @@
     <string name="mx_tool_transcribe_media">Embohasa audio térã video</string>
     <string name="mx_tool_translate_text">Ombohasa jehaipyre</string>
     <string name="mx_tool_render_ui">Ohechauka peteĩ bloque ojehecháva</string>
-    <string name="mx_step_naming_this_task">Ombohéra ko tembiaporã</string>
+    <string name="mx_step_naming_this_task">Ombohéra ko tembiapo</string>
     <string name="mx_tool_failed">%1$s ndoikói</string>
     <string name="mx_tool_method_propose">Eikuave’ẽ peteĩ tembiapo rape</string>
 </resources>

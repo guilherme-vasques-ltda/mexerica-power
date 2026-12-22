@@ -30,21 +30,21 @@
     <string name="agent_unwatch">Anive eñangareko</string>
     <string name="agent_unlink">Desvinculación rehegua</string>
     <string name="agent_unlinking">Ojepe’a hína joaju…</string>
-    <string name="agent_turn_into_task">Ojere peteĩ Tembiaporãme</string>
+    <string name="agent_turn_into_task">Ojere peteĩ Tembiapópe</string>
     <string name="agent_make_bot">Ejapo kóvagui peteĩ Bot.</string>
     <string name="agent_archive_bot">Archivo Bot rehegua.</string>
     <string name="agent_collapsed">Oñemomichĩ</string>
     <string name="agent_expanded">Oñemyasãi</string>
     <plurals name="agent_show_sub_agents">
-        <item quantity="one">Ehechauka %1$d tembiapo’i</item>
-        <item quantity="other">Ehechauka %1$d tembiapo’i</item>
+        <item quantity="one">Ehechauka %1$d tembiapo pytyvõrã</item>
+        <item quantity="other">Ehechauka %1$d tembiapo pytyvõrã</item>
     </plurals>
     <plurals name="agent_hide_sub_agents">
-        <item quantity="one">Emoñemi %1$d tembiapo’i</item>
-        <item quantity="other">Emoñemi %1$d tembiapo’i</item>
+        <item quantity="one">Emoñemi %1$d tembiapo pytyvõrã</item>
+        <item quantity="other">Emoñemi %1$d tembiapo pytyvõrã</item>
     </plurals>
     <string name="agent_needs_your_input">Oikotevê nde input</string>
-    <string name="agent_background_task_running">Tembiaporã fondo rehegua oñemboguatáva</string>
+    <string name="agent_background_task_running">Tembiapo fondo rehegua oñemboguatáva</string>
     <string name="agent_unread_reply">Ñembohovái noñemoñe’ẽiva</string>
     <string name="agent_archived">Ojearchiva</string>
     <string name="agent_no_project">Ndaipóri proyecto</string>
@@ -140,8 +140,8 @@
     <string name="agent_unreconciled">Peteĩ jerure ikatu og̃uahẽ servidor-pe. Embopyahu estado remoambue jey mboyve.</string>
     <string name="agent_refresh_runtime">Embopyahu motor IA</string>
     <string name="agent_remove_named">¿Oipe\'a %1$s?</string>
-    <string name="agent_remove_managed_body">Kóva omopytáta motor IA ha omboguéta opa árape imarandurenda ha ijeike. Ne tembiapo tembiasakue opyta Nuphos-pe.</string>
-    <string name="agent_remove_body">Kóva oipe’áta motor IA joaju. Ne tembiapokuéra opyta Nuphos-pe.</string>
+    <string name="agent_remove_managed_body">Kóva omopytáta motor IA ha omboguéta opa árape imarandurenda ha ijeike. Ne rembiapo rembiasakue opyta Nuphos-pe.</string>
+    <string name="agent_remove_body">Kóva oipe’áta motor IA joaju. Ne rembiapokuéra opyta Nuphos-pe.</string>
     <string name="agent_runtime_details">AI tembipuru detalle rehegua</string>
     <string name="agent_manage_runtimes">Emohenda tembipuru AI rehegua</string>
     <string name="agent_for_new_tasks">Tembiapo pyahúpe g̃uarã. Tembiapo ko’ag̃agua opyta imotor IA ndive.</string>

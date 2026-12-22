@@ -256,7 +256,7 @@ class ConversationLinksFixtureDeviceTest {
         val seen = mutableSetOf<String>()
         compose.waitUntil(20_000) {
             runCatching {
-                if (compose.onAllNodesWithText("Task").fetchSemanticsNodes().isNotEmpty()) seen += "Task title"
+                if (compose.onAllNodesWithText("Job").fetchSemanticsNodes().isNotEmpty()) seen += "Task title"
                 if (compose.onAllNodesWithText("Ask Nuphos anything", substring = true).fetchSemanticsNodes().isNotEmpty()) seen += "Task composer"
                 compose.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty()
             }.getOrDefault(false)
@@ -283,7 +283,7 @@ class ConversationLinksFixtureDeviceTest {
         awaitText("Fixture content: fixture-chat")
         snapshot("selected-chat")
         val wide = activity!!.resources.configuration.screenWidthDp >= 600
-        if (wide) compose.onNodeWithText("New task").performClick()
+        if (wide) compose.onNodeWithText("New job").performClick()
         else compose.onNodeWithContentDescription("Back").performClick()
         compose.waitUntil(8_000) {
             compose.onAllNodes(androidx.compose.ui.test.hasTestTag("home-tab-agent")).fetchSemanticsNodes().isNotEmpty()

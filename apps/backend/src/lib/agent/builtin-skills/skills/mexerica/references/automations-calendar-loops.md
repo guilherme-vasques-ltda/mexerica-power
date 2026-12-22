@@ -17,7 +17,7 @@ Open **Automation calendar** from the sidebar to see scheduled work across **Day
 
 ## Triggers (Automations)
 
-Triggers wake an existing Bot or Task conversation automatically without anyone typing at that moment. Every trigger belongs to **one conversation** — readers of the conversation can see its triggers, and only the owner can edit them.
+Triggers wake an existing Bot or Job conversation automatically without anyone typing at that moment. Every trigger belongs to **one conversation** — readers of the conversation can see its triggers, and only the owner can edit them.
 
 ### Three trigger types
 
@@ -40,7 +40,7 @@ Open the automation in the conversation's side panel, in **Edit Bot → Advanced
 
 A scheduled automation can look at your own data first and wake the Bot only if something changed. When nothing changed, the Bot is not woken, no turn starts and no tokens are spent. It is part of **Edit**, under **Check before waking**, and appears only when the server has it turned on (it is off by default, and a server that does not have it simply hides the option).
 
-- **What it can look at (up to 4 steps):** new messages in one of your own conversations, notes you added or changed (optionally in one category), and a task of yours that changed status (optionally to one status). It reads only what you own, and only reads: it never changes anything and it runs no code, written by you or by a Bot.
+- **What it can look at (up to 4 steps):** new messages in one of your own conversations, notes you added or changed (optionally in one category), and an entry of **My tasks** that changed status (optionally to one status). It reads only what you own, and only reads: it never changes anything and it runs no code, written by you or by a Bot.
 - **How steps combine:** wake the Bot when any step matches (default) or only when every step matches. The first check only notes where things stand and never wakes the Bot.
 - **Your permission:** you must tick the permission box when you save the check. Only you can set, change, take back or remove it, not a Bot or another member, even on a draft. If you untick it on a saved check and save, the check stays but stops: it reads nothing and the Bot is not woken until you tick it and save again. Only choosing **None** and saving removes the check, and the editor then warns that every scheduled run will wake the Bot.
 - **Where it wakes the Bot:** only a conversation that is yours alone (not shared, not a team chat, not a Slack channel and not linked to any outside channel or bridge). If the conversation is shared or linked later, the check stops until you fix it. If that conversation is busy with another turn when the check passes, that wake is skipped instead of waiting in line, and the next change wakes the Bot. The waking message carries one fixed sentence, never what was read, and only you see what the check watches.

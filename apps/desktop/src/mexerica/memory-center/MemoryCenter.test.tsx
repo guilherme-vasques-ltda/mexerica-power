@@ -354,7 +354,7 @@ test('disabled provider leaves every tab accessible, with revisioned private tas
   await click('Pause personal memory')
   assert.equal(button('Pause personal memory').getAttribute('aria-checked'), 'true')
   assert.equal(button('Block source').disabled, true)
-  const options = await open('Private task')
+  const options = await open('Private job')
 
   assert.equal(options.length, 1)
   assert.match(options[0], /Private work/)
