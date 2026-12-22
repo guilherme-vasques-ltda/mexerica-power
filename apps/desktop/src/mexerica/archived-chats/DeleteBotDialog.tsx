@@ -23,6 +23,7 @@ function refusal(error: unknown): string {
     case 'bot_changed':
     case 'not_found':
       return t('This Bot changed. Close this window and open it again.')
+    case undefined:
     default:
       return t('Could not delete the Bot. Try again.')
   }

@@ -22,7 +22,7 @@ export function useBotDeletions(teamId: string, userId: string) {
       refetchInterval: ({ state }) => {
         const running = state.data?.filter((deletion) => deletion.state === 'running') ?? []
 
-        if (running.length === 0) return false
+        if (running.length === 0) return 0
 
         return running.some((deletion) => !deletion.waiting) ? RUNNING_MS : WAITING_MS
       },

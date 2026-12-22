@@ -1,5 +1,4 @@
-// The bot's files (MEP-180), as the server announces and answers them. An app shows nothing of it
-// unless /agent/mexerica-storage/capabilities says botStorage: an old server answers 404 or {}.
+// The bot's files (MEP-180): shown only when the server says botStorage (an old one: 404 or {}).
 import { parseWhatsappOrigin, removalIds } from './whatsapp-media.ts'
 
 export type StorageCapabilities = {
@@ -10,7 +9,6 @@ export type StorageCapabilities = {
   move?: true
   backup?: true
   device?: true
-  /** Deleting one's own archived Bot for good, with its files (MEP-1606). */
   botDeletion?: true
 }
 

@@ -22,7 +22,11 @@ function outcome(deletion: BotDeletion): string | undefined {
 /** How each confirmed deletion is going. The space freed is told only once it is over. */
 export function BotDeletions({ deletions }: { deletions: BotDeletion[] }) {
   return (
-    <ul role="status" aria-label={t('Deleted Bots')} className="mb-4 space-y-2 px-3 py-2 text-[13px]">
+    <ul
+      role="status"
+      aria-label={t('Deleted Bots')}
+      className="mb-4 space-y-2 px-3 py-2 text-[13px]"
+    >
       {deletions.map((deletion) => (
         <li key={deletion.id}>
           <div className="flex items-center gap-1.5 text-main">
