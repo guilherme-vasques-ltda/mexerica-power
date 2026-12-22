@@ -32,6 +32,17 @@ describe('BERGA brief rules', () => {
     expect(mayInterrupt(prefs, lateNight)).toBe(false)
   })
 
+  test('a silence holds interruptions too, and its end leaves focus as it was', () => {
+    const silencedUntil = new Date(afternoon.getTime() + 3_600_000).toISOString()
+    const after = new Date(afternoon.getTime() + 3_600_000)
+    const focused = { ...prefs, focus: true }
+
+    expect(mayInterrupt(prefs, afternoon, silencedUntil)).toBe(false)
+    expect(mayInterrupt(focused, afternoon, silencedUntil)).toBe(false)
+    expect(mayInterrupt(prefs, after, silencedUntil)).toBe(true)
+    expect(mayInterrupt(focused, after, silencedUntil)).toBe(false)
+  })
+
   test('the local day is the person’s, not the server’s', () => {
     expect(localDay(lateNight, 'America/Sao_Paulo')).toBe('2026-12-11')
     expect(localDay(lateNight, 'UTC')).toBe('2026-12-12')
