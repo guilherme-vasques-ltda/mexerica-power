@@ -5,8 +5,27 @@ import { isEmptyTurnText } from '@/lib/claude-code-preview/empty-turn'
 type ToolCall = { state?: string; input?: unknown; errorText?: string }
 
 /** Tools that already put something before someone, or leave the turn waiting for what comes back. */
-const HANDS_OVER =
-  /(?:^|[^a-z])(?:send_message_to_thread|report_task|channel_post|send_to_bot|ask_bot|create_thread|send_chat_message|(?:slack|lark|discord|telegram|whatsapp)_(?:post|reply|send)\w*|render_(?:ui|chart|artifact)|plan_create|database_change_propose|propose_permission_grant|request_user_decision|loop_schedule|schedulewakeup|monitor)$/iu
+const HANDS_OVER = new RegExp(
+  `(?:^|[^a-z])(?:${[
+    'send_message_to_thread',
+    'report_task',
+    'channel_post',
+    'send_to_bot',
+    'ask_bot',
+    'create_thread',
+    'send_chat_message',
+    String.raw`(?:slack|lark|discord|telegram|whatsapp)_(?:post|reply|send)\w*`,
+    'render_(?:ui|chart|artifact)',
+    'plan_create',
+    'database_change_propose',
+    'propose_permission_grant',
+    'request_user_decision',
+    'loop_schedule',
+    'schedulewakeup',
+    'monitor',
+  ].join('|')})$`,
+  'iu',
+)
 /** The agent's own bookkeeping: no work a person would wait to hear about. */
 const BOOKKEEPING = /(?:^|[^a-z])(?:skill|plan_update|plan_get|todowrite)$/iu
 /** How a restart or a dropped connection leaves a call: it may have gone through. */

@@ -21,7 +21,6 @@ import {
 } from '@/mexerica/local-turn-disconnect'
 import { noteBergaRunEnd } from '@/mexerica/berga/run-crash-hook'
 import { scheduleContextCompactionAfterTurn } from '@/mexerica/auto-compaction/schedule'
-import { settleEmptyReply } from '@/mexerica/empty-reply/settle'
 import { withTurnSticker } from '@/mexerica/reactions/sticker'
 import { withRunTurnKey } from '@/mexerica/turn-undo/reply-key'
 
@@ -70,8 +69,6 @@ export async function finishPreviewTurn(args: {
   memory: PreviewTurnMemory | null
   emit: (frame: Record<string, unknown>) => void
   onRuntimeComplete?: () => void
-  /** Mexerica (MEP-1739): the turn ran to its end and a person reads it, so silence is settled. */
-  answersPerson?: { actorUserId: string }
   compaction?: Pick<CompletedCompactionTurn, 'turnId' | 'lastTurnText' | 'synthetic' | 'snapshot'>
 }): Promise<void> {
   const { run, sessionId, teamId, userId } = args
@@ -81,17 +78,6 @@ export async function finishPreviewTurn(args: {
     toolSteps: args.toolSteps.slice(args.finalStepStart),
   })
   const { parts, steered } = completedTurnOutput(args.orderedParts ?? fallbackParts, args.steered)
-  const empty = args.answersPerson
-    ? await settleEmptyReply({ sessionId, ownerUserId: userId, ...args.answersPerson }, [
-        ...steered.flatMap((message) => (message.role === 'assistant' ? message.parts : [])),
-        ...parts,
-      ])
-    : {}
-
-  if (empty.notice) {
-    args.emit(empty.notice)
-    parts.push(empty.notice as unknown as UIMessage['parts'][number])
-  }
 
   const tail = [
     ...steered,
@@ -141,8 +127,6 @@ export async function finishPreviewTurn(args: {
   // The durable answer is now available to every replica. Memory enrichment
   // must not prolong runtime execution in the UI.
   args.onRuntimeComplete?.()
-  // Queued behind this turn, which still holds the session.
-  await empty.ask?.()
   // The agent can run again: an answer that waited for it goes next.
   void deliverWaitingAnswers(sessionId)
   if (args.memory) {

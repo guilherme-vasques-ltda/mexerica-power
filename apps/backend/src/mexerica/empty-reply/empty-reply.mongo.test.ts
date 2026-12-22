@@ -17,7 +17,7 @@ import { installTurnRunner, resetTurnRunner } from '@/lib/agent/turn-runner'
 import * as runtime from '@/lib/claude-code-preview/session-execution-state'
 import { closeDb, connectDb } from '@/lib/db'
 import { classifyTurn, outcomeBody } from '@/lib/push/turn-outcome'
-import { finishPreviewTurn } from '@/routes/agent/chat-preview-finish'
+import { finishAnsweredTurn } from '@/routes/agent/chat-preview-empty-reply'
 import { createClaudeCodeAutonomousUpdateHandler } from '@/routes/agent/chat-preview-autonomous'
 import { claimAgentRunOrEnqueue } from '@/routes/agent/claim-or-enqueue'
 import { claimAgentRunForSession } from '@/routes/agent/run-registry'
@@ -26,6 +26,7 @@ import { EMPTY_REPLY_SENDER, emptyReplyNoteId } from './note'
 
 import type { AgentConversation } from '@/lib/agent/db'
 import type { TriggerRunParams } from '@/lib/agent/turn-runner'
+import type { Mock } from 'bun:test'
 import type { AgentRun } from '@/routes/agent/types'
 import type { UIMessage } from 'ai'
 
@@ -54,7 +55,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('a Task that ends without an answ
   let sessionId = ''
   let release: (() => void) | null = null
   let runs: TriggerRunParams[] = []
-  let state: ReturnType<typeof spyOn> | undefined
+  let state: Mock<typeof runtime.conversationExecutionState> | undefined
 
   const conversation = async () =>
     (await agentConversations().findOne({ sessionId })) as AgentConversation
@@ -102,7 +103,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('a Task that ends without an answ
   ) {
     const frames: Record<string, unknown>[] = []
 
-    await finishPreviewTurn({
+    await finishAnsweredTurn({
       run: { streamId: stream, abortController: new AbortController() } as unknown as AgentRun,
       sessionId,
       teamId,
