@@ -11,6 +11,8 @@ export const queryKeys = {
     [...queryKeys.team(teamId), 'default-model', userId, epoch, visit] as const,
   defaultModelCatalog: (setting: readonly unknown[], revision: number, runtimeId: string) =>
     [...setting, 'catalog', revision, runtimeId] as const,
+  /** The server's public model catalog: what is new, retired and its successor. */
+  modelCatalog: (teamId: string) => [...queryKeys.team(teamId), 'model-catalog'] as const,
   autoCompaction: (teamId: string, userId: string) =>
     [...queryKeys.team(teamId), 'auto-compaction', userId] as const,
   answerSuggestion: (teamId: string, sessionId: string, requestId: string, updatedAt?: string) =>

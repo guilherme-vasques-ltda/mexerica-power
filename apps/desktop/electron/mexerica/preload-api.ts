@@ -21,6 +21,7 @@ import { deviceAppsPreloadApi } from './device-apps-preload'
 import { enginePreload } from './engine-preload'
 import { engineUpdatesPreloadApi } from './engine-updates-preload'
 import { equivalentModelPreloadApi } from './equivalent-models-preload'
+import { modelCatalogPreloadApi } from './model-catalog-preload'
 import { autoCompactionPreloadApi } from './auto-compaction-preload'
 import { responseStylePreloadApi } from './response-style-preload'
 import { gmailReviewPreloadApi } from './gmail-review-preload'
@@ -76,6 +77,7 @@ export function mexericaPreloadApi(subscribeDeepLink: Subscribe) {
       return () => ipcRenderer.off(BROWSER_AUDIBILITY_CHANNEL, listener)
     },
     ...equivalentModelPreloadApi,
+    ...modelCatalogPreloadApi,
     ...autoCompactionPreloadApi,
     ...responseStylePreloadApi,
     ...approvalDefaultPreloadApi,
