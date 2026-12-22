@@ -62,7 +62,7 @@
     <string name="connectors_error_need_token_or_login">token অথবা ব্যবহারকারীর নাম ও পাসওয়ার্ড দিন।</string>
     <string name="connectors_personal_title">আমার সংযোগ</string>
     <string name="connectors_shared_title">দলের সাথে শেয়ার করা হয়েছে</string>
-    <string name="connectors_personal_intro">আপনার নিজের অ্যাকাউন্টগুলি সংযুক্ত করুন যাতে আপনার Bots এবং কাজগুলি আপনার মতো কাজ করে৷</string>
+    <string name="connectors_personal_intro">আপনার নিজের অ্যাকাউন্টগুলি সংযুক্ত করুন যাতে আপনার Bots এবং জবগুলি আপনার মতো কাজ করে৷</string>
     <string name="connectors_personal_summary_github">প্রতিশ্রুতি, PR এবং আপনার দ্বারা রচিত মন্তব্য.</string>
     <string name="connectors_personal_summary_linear">আপনার দ্বারা রচিত সমস্যা এবং মন্তব্য.</string>
     <string name="connectors_personal_summary_gmail">পড়ুন, খসড়া করুন এবং আপনার মেইল পাঠান.</string>
@@ -80,9 +80,9 @@
     <string name="connectors_personal_connect_another">অন্য অ্যাকাউন্ট সংযোগ করুন</string>
     <string name="connectors_personal_disconnect_failed">%1$s বিচ্ছিন্ন করা যায়নি</string>
     <string name="connectors_personal_google_client">টিম সেটিংসে একটি Google OAuth ক্লায়েন্ট প্রয়োজন৷</string>
-    <string name="connectors_personal_disconnect_account">%1$s বিচ্ছিন্ন হয়েছে এবং প্রদানকারীর কাছে অনুমতি বাতিল করা হয়েছে। আপনার অন্য অ্যাকাউন্টগুলো যুক্ত থাকবে। %1$s ব্যবহার করা Bots ও কাজগুলোকে অন্য অ্যাকাউন্ট বাছতে হতে পারে।</string>
-    <string name="connectors_personal_disconnect_google">আপনার Bots এবং কার্যগুলির আর অ্যাক্সেস থাকবে না৷ Gmail বা Google ড্রাইভ সংযুক্ত না হলে Google অনুদান প্রত্যাহার করে।</string>
-    <string name="connectors_personal_disconnect_neutral">%1$s সংযোগ বিচ্ছিন্ন হয়েছে৷ Bots এবং এটি ব্যবহার করা কাজগুলি অ্যাক্সেস হারায়।</string>
+    <string name="connectors_personal_disconnect_account">%1$s বিচ্ছিন্ন হয়েছে এবং প্রদানকারীর কাছে অনুমতি বাতিল করা হয়েছে। আপনার অন্য অ্যাকাউন্টগুলো যুক্ত থাকবে। %1$s ব্যবহার করা Bots ও জবগুলোকে অন্য অ্যাকাউন্ট বাছতে হতে পারে।</string>
+    <string name="connectors_personal_disconnect_google">আপনার Bots এবং জবগুলির আর অ্যাক্সেস থাকবে না৷ Gmail বা Google ড্রাইভ কোনোটিই সংযুক্ত না থাকলে Google অনুদান প্রত্যাহার করে।</string>
+    <string name="connectors_personal_disconnect_neutral">%1$s সংযোগ বিচ্ছিন্ন হয়েছে৷ Bots এবং এটি ব্যবহার করা জবগুলি অ্যাক্সেস হারায়।</string>
     <string name="connectors_category_all">সব</string>
     <string name="connectors_status_connected">সংযুক্ত</string>
     <string name="connectors_available_title">পাওয়া যায়</string>
