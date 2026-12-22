@@ -1,8 +1,10 @@
 import assert from 'node:assert/strict'
 import { test } from 'bun:test'
+import { renderToStaticMarkup } from 'react-dom/server'
 
 import { followSideSend } from './agentEvents'
 import { retractTarget } from './composerRecall'
+import { QueuedStrip } from './QueuedStrip'
 import {
   failQueued,
   rememberDispatchedDraft,
@@ -52,6 +54,29 @@ test('a refused side send stays in the strip with the reason', () => {
 
 test('a side send that is not ready still names a reason', () => {
   assert.ok(sideSend({ type: 'runtime-not-ready' }).queued?.[0]?.failed)
+})
+
+test('a side send with uncertain delivery keeps its text but never offers to resend it', () => {
+  const current = sideSend({ type: 'chat-unconfirmed' })
+  const noop = () => {}
+  const markup = renderToStaticMarkup(
+    <QueuedStrip
+      items={waitingMessages(current)}
+      onMoveUp={noop}
+      onRemove={noop}
+      onSteer={noop}
+      onRetry={() => assert.fail('Resent an unconfirmed message')}
+    />,
+  )
+
+  assert.equal(current.streamId, 'running', 'the current task keeps its stream')
+  assert.match(markup, /Delivery could not be confirmed\./)
+  assert.doesNotMatch(markup, /Your message was not sent|aria-label="Retry"/)
+  assert.equal(
+    syncQueued(current, [{ id: 'q1', mine: true, text: 'Fixture' }]).queued?.[0]
+      ?.deliveryUnconfirmed,
+    undefined,
+  )
 })
 
 test('a server sync keeps a message the server never held', () => {

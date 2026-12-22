@@ -1,17 +1,17 @@
 # Memories & Skills
 
-## Memories (`Settings → Memories`)
-Organized into **7 tabs**:
-1. **Personal:** private facts and preferences stored only for you in this team.
-2. **Team shared:** shared team knowledge visible across the team.
-3. **Notebooks:** structured private Bot notebooks or shared channel notebooks (`Note`, `Decision`, `Summary`, `Deadline`, `Responsibility`, `Pending item`). States: `Active`, `Expired`, `Forgotten` (supports Restore or Erase permanently). Channel notebooks let you share with current members and show reader count.
-4. **Reviews:** personal cleanup suggestions (`stale`, `duplicate`, `conflict`, `correction`, `recurring`). Nothing changes until you explicitly accept or dismiss each suggestion.
-5. **Methods:** reusable personal workflows from Team Playbooks or repeated patterns accepted in Reviews. Requires **3 confirmations on completed private tasks** before approval, after which you can turn a Method into a **Personal Skill** (or revoke it later).
-6. **Projects:** project memories synced across devices with explicit owner/reader controls and manual selection of what text goes to the server.
-7. **Preferences:**
-   - **Pause personal memory:** stops recording, recall, and reviews in this team (also pauses Autopilot operational rule suggestions).
-   - **Periodic reviews:** toggles suggestions in the Reviews tab.
-   - **Private tasks:** up to **100 blocked sources** and **100 temporary tasks** that neither read nor save memories.
+## Memories and instructions (`Desktop → Settings → Memories and instructions`)
+Memories are what Bots remember. Instructions are rules they should follow. The settings are in one place, but memories and instructions keep their own access and controls.
+
+- **Personal → Memories:** private facts and preferences used for you in this team. **Personal instructions** are your own rules for your Bots and tasks in this team. If you use **Sync my setup**, the instructions from `CLAUDE.md` also appear here; a later sync can update them. Account information is still in **Profile**.
+- **Personal → Preferences:** **Pause personal memory** stops recording, recall, and reviews in this team (also pauses Autopilot operational rule suggestions). **Periodic reviews** toggles suggestions in **Reviews**. **Private tasks** supports up to **100 blocked sources** and **100 temporary tasks** that neither read nor save memories.
+- **Team → Memories:** knowledge visible to the team; who can change a memory depends on their access. Members can read **Team instructions**, but only administrators and editors can change them.
+- **Notebooks:** structured private Bot notebooks or shared channel notebooks (`Note`, `Decision`, `Summary`, `Deadline`, `Responsibility`, `Pending item`). States: `Active`, `Expired`, `Forgotten` (supports Restore or Erase permanently). Channel notebooks let you share with current members and show reader count.
+- **Reviews:** personal cleanup suggestions (`stale`, `duplicate`, `conflict`, `correction`, `recurring`). Nothing changes until you explicitly accept or dismiss each suggestion.
+- **Methods:** reusable personal workflows from Team Playbooks or repeated patterns accepted in Reviews. Requires **3 confirmations on completed private tasks** before approval, after which you can turn a Method into a **Personal Skill** (or revoke it later).
+- **Projects:** project memories synced across devices with explicit owner/reader controls and manual selection of what text goes to the server.
+
+In **Personal → Memories** and **Team → Memories**, switch from **Active** to **Removed** to find removed memories in that scope. Older clients may still show separate settings entries.
 
 ### Memory governance
 On any memory entry you can mark it **Useful** or **Incorrect**, **Correct** its text (up to 2,000 chars — turns off automatic recall for corrected personal memories), set a future **Validity** date, view **Version history**, **Remove** reversibly (with optional reason up to 300 chars), or **Forget permanently** (erases memory + history and blocks automatic re-entry).

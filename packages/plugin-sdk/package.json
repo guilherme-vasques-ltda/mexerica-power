@@ -1,0 +1,19 @@
+{
+  "name": "@mexerica/plugin-sdk",
+  "private": true,
+  "version": "0.0.0",
+  "description": "Plugin manifest schema (v1), validation and test helpers for the Mexerica plugin platform. Pure TypeScript and Zod.",
+  "license": "Apache-2.0",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./testing": "./src/testing.ts",
+    "./examples/notes-digest": "./examples/notes-digest/index.ts"
+  },
+  "scripts": {
+    "test": "bun test ./src/ ./examples/ ./guide/"
+  },
+  "dependencies": {
+    "zod": "^3.23.8"
+  }
+}

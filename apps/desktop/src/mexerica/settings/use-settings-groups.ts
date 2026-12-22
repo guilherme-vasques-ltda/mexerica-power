@@ -33,5 +33,6 @@ export function useSettingsGroups(userId: string, teamId: string | undefined): S
     berga,
     files: files.quota || Boolean(files.move),
     projects,
+    teamChatSettings: Boolean(teamId),
   })
 }

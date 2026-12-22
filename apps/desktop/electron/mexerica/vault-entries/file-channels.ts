@@ -1,21 +1,24 @@
 // The IPC for a typed Vault document's file (MEP-561). Picking one opens the system dialog here,
 // checks, seals and uploads the file, and hands the window a token; saving a copy asks first.
+import { randomUUID } from 'node:crypto'
 import { chmod, mkdir, readFile, writeFile } from 'node:fs/promises'
 import { basename, join } from 'node:path'
-import { randomUUID } from 'node:crypto'
 
 import { app, dialog } from 'electron'
 
+import { signedIn } from '../../account-request.ts'
 import { requireMainProcessConsent } from '../../consent.ts'
-
 import { t } from '../../main/i18n.ts'
 
 import { createEntryClient } from './client.ts'
 import { FileRefused } from './files.ts'
 
-import type { IpcMainInvokeEvent, WebContents } from 'electron'
 import type { PickedFile } from '../../../src/mexerica/vault-entries/contract'
+import type { SignedIn } from '../../account-request.ts'
+import type { EntryConfirmKind } from '../vault-confirm-live.ts'
+import type { Still } from '../vault-confirm.ts'
 import type { FileRef } from './file.ts'
+import type { IpcMainInvokeEvent, WebContents } from 'electron'
 
 export const PICKED_TTL_MS = 60 * 60_000
 
@@ -50,6 +53,15 @@ export type FileChannelDeps = {
   saveTo: (name: string, sender: WebContents) => Promise<string | null>
   read: (path: string) => Promise<Buffer>
   write: (path: string, bytes: Buffer) => Promise<void>
+  /** Resolves when the person confirmed on this device; rejects with the declined marker.
+   *  `since`: the account read before the entry was. */
+  confirm: (
+    sender: number,
+    kind: EntryConfirmKind,
+    title: string,
+    since?: SignedIn,
+  ) => Promise<Still>
+  account: () => Promise<SignedIn>
 }
 
 // Under the e2e harness the system dialogs are skipped, as channels-file-transfer.ts does: the
@@ -89,6 +101,9 @@ const liveDeps = (): FileChannelDeps => ({
     return result.canceled ? null : (result.filePath ?? null)
   },
   read: (path) => readFile(path),
+  confirm: async (sender, kind, title, since) =>
+    (await import('../vault-confirm-live.ts')).entryConfirm(sender, kind, title, since),
+  account: signedIn,
   write: async (path, bytes) => {
     await writeFile(path, bytes, { mode: 0o600 })
     // A file written over keeps its old mode: this one is readable by its owner alone.
@@ -116,10 +131,14 @@ export function vaultFileChannels(deps: Partial<FileChannelDeps> = {}) {
       }
     },
     'vaultEntries:saveFileCopy': async (e: IpcMainInvokeEvent, id: string): Promise<boolean> => {
+      const since = await d.account()
+      const { entry } = await d.client.read(id)
+      const still = await d.confirm(e.sender.id, 'copy', entry.title, since)
       const { name, bytes } = await d.client.fileOf(id)
       const path = await d.saveTo(name, e.sender)
 
       if (!path) return false
+      await still()
       await d.write(path, bytes)
 
       return true

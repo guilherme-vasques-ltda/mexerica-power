@@ -67,16 +67,21 @@ async function file(forUser?: string) {
 
 let saving: Promise<unknown> = Promise.resolve()
 
-/** One change at a time, on what the file holds now. */
+/** Rejects when the device's yes no longer holds; else the account it was given to (MEP-1568). */
+type Ready = () => Promise<{ userId: string | null } | undefined>
+
+/** One change at a time, on what the file holds now. With `ready`, the file is that account's and
+ *  the yes is checked again once the new content is ready, right before it takes the file's place. */
 function update<T>(
   change: (now: TrustRecord) => { next: TrustRecord; out: T },
   forUser?: string,
+  ready?: Ready,
 ): Promise<T> {
   const done = saving.then(async () => {
-    const at = await file(forUser)
+    const at = await file(forUser ?? (await ready?.())?.userId ?? undefined)
     const { next, out } = change((await readYaml<TrustRecord>(at)) ?? {})
 
-    await writeYaml(at, next)
+    await writeYaml(at, next, ready)
 
     return out
   })
@@ -93,25 +98,38 @@ export async function trustedPairs(): Promise<Set<string>> {
   return new Set(Object.entries(bound).flatMap(([id, prints]) => prints.map((p) => `${id}\t${p}`)))
 }
 
-export const trustPrint = (print: string, deviceId: string) =>
-  update((now) => {
-    const bound = { ...now.bound }
+export const trustPrint = (print: string, deviceId: string, ready?: Ready) =>
+  update(
+    (now) => {
+      const bound = { ...now.bound }
 
-    bound[deviceId] = [...new Set([...(bound[deviceId] ?? []), print])]
+      bound[deviceId] = [...new Set([...(bound[deviceId] ?? []), print])]
+
+      return {
+        next: { ...now, trusted: [...new Set([...(now.trusted ?? []), print])], bound },
+        out: undefined,
+      }
+    },
+    undefined,
+    ready,
+  )
+
+/** What `deviceId` missed while it was not confirmed here. */
+export async function waitingFor(deviceId: string, forUser?: string): Promise<string[]> {
+  return ((await readYaml<TrustRecord>(await file(forUser))) ?? {}).waiting?.[deviceId] ?? []
+}
+
+/** Takes `refs` off what `deviceId` missed: the ones handed over, or no longer there to hand. */
+export const doneWaiting = (deviceId: string, refs: string[], forUser?: string) =>
+  update((now) => {
+    const { [deviceId]: was = [], ...rest } = now.waiting ?? {}
+    const left = was.filter((ref) => !refs.includes(ref))
 
     return {
-      next: { ...now, trusted: [...new Set([...(now.trusted ?? []), print])], bound },
+      next: { ...now, waiting: left.length ? { ...rest, [deviceId]: left } : rest },
       out: undefined,
     }
-  })
-
-/** What `deviceId` missed while it was not confirmed here, taken off the list. */
-export const takeWaiting = (deviceId: string) =>
-  update((now) => {
-    const { [deviceId]: out = [], ...rest } = now.waiting ?? {}
-
-    return { next: { ...now, waiting: rest }, out }
-  })
+  }, forUser)
 
 const addWaiting = (deviceIds: string[], ref: string) =>
   update((now) => {

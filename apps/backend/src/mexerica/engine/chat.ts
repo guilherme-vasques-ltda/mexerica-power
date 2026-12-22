@@ -11,7 +11,7 @@ import { chatSettingsToolModule, PROPOSE_TOOL } from '@/mexerica/chat-settings/t
 import { langOf } from '@/mexerica/chat-settings/words'
 
 import { engineActions } from './actions'
-import { ownDirectTurn } from './direct-turn'
+import { ownTurn } from './direct-turn'
 import { nativePlanTools } from './plan-turn'
 import { authorizePublicSearch, consumePublicSearchPost } from './public-search'
 import { publicSearchUnavailable } from './public-search-policy'
@@ -40,14 +40,12 @@ export async function chatTools(ctx: PreviewToolContext, payload: unknown, grant
     if (grant?.botTopicRelay && grant.botTopicRelay.scope !== 'root')
       return scopedEngineChat(ctx, grant, call, () => engineChat(ctx, undefined, call))
 
-    const ownerTurn =
-      ctx.bergaRole === 'specialist' &&
-      call &&
-      grant &&
-      config.mexericaEngineEnabled &&
-      (await ownDirectTurn(ctx, grant))
+    const own =
+      ctx.bergaRole === 'specialist' && call && grant && config.mexericaEngineEnabled
+        ? await ownTurn(ctx, grant)
+        : undefined
 
-    const base = () => engineChat(ctx, grant, call, Boolean(ownerTurn), payload)
+    const base = () => engineChat(ctx, grant, call, own === 'direct', payload, own === 'chat')
 
     return grant?.botTopicRelay ? scopedEngineChat(ctx, grant, call, base) : base()
   }
@@ -76,6 +74,7 @@ export function engineChat(
   call?: string,
   direct = false,
   payload?: unknown,
+  reply = false,
 ): { surface: McpSurface; tools: Record<string, ToolHandler> } {
   const surface = {
     serverName: 'mexerica-engine',
@@ -94,7 +93,8 @@ export function engineChat(
   if (grant.publicSearch === 'blocked') return empty
   const search = grant.publicSearch === true
 
-  if (ctx.bergaRole && !direct && !(search && ctx.bergaRole === 'specialist')) return empty
+  if (ctx.bergaRole && !direct && !reply && !(search && ctx.bergaRole === 'specialist'))
+    return empty
   if (search && call === 'engine_public_search')
     return { surface, tools: { engine_public_search: authorizePublicSearch(ctx, grant) } }
   // Only the host asks about the active turn. Keep it out of the model's four actions.
@@ -148,7 +148,7 @@ export function engineChat(
         self.agentRuntime === 'mexerica-engine' &&
         self.runtimeId === grant.runtime &&
         self.claudeCodePreviewContext?.activeTurnKey === grant.turn &&
-        (!privateOnly ||
+        (!(privateOnly || reply) ||
           (ctx.userId === self.userId && channel.userId === self.userId && isBotChat(channel)))
       )
     },
@@ -178,6 +178,13 @@ export function engineChat(
       return ask(question, instructions, options, proposalId)
     },
   })
+
+  // The answer to a question card is not the owner's own post, so no card is offered here.
+  if (reply) {
+    const { channel_read, channel_post } = tools
+
+    return { surface, tools: { channel_read, channel_post } as Record<string, ToolHandler> }
+  }
 
   return { surface, tools }
 }

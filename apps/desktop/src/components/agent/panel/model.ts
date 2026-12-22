@@ -229,6 +229,7 @@ export type QueuedMessage = {
   turnKind?: Message['turnKind']
   /** Why it was not sent: the server never held it, so it waits here to be sent again. */
   failed?: string
+  deliveryUnconfirmed?: boolean
   /** Held on the server for its offline computer, until `expiresAt` on this computer's clock (MEP-796). */
   computerWait?: ComputerWaitRef
   pendingComputerWait?: boolean

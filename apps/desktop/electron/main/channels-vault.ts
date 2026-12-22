@@ -1,8 +1,11 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import * as vault from '../vault/vault'
-import { vaultApproval } from '../mexerica/vault-approval'
+import { vaultApproval } from '../mexerica/vault-approval.ts'
+import { vaultConfirmGate } from '../mexerica/vault-confirm-live.ts'
+import * as vault from '../vault/vault.ts'
 
 const approval = vaultApproval()
+
+type Sender = { sender: { id: number } }
 
 export const vaultChannels = {
   'vault:status': () => vault.status(),
@@ -13,15 +16,29 @@ export const vaultChannels = {
     vault.addComputer(deviceId, teamId),
   'vault:removeDevice': (_e: unknown, deviceId: string) => approval.removeDevice(deviceId),
   'vault:items': () => vault.items(),
-  'vault:get': (_e: unknown, name: string) => vault.getItem(name),
-  'vault:set': (
-    _e: unknown,
+  'vault:get': async (e: Sender, name: string) => {
+    const still = await vaultConfirmGate.beforeShow(e.sender.id, vault.checkName(name))
+    const value = await vault.getItem(name)
+
+    await still()
+
+    return value
+  },
+  'vault:set': async (
+    e: Sender,
     name: string,
     value: string,
     deviceIds: string[],
     updatedAt: string | null,
-  ) => vault.setItem(name, value, deviceIds, updatedAt),
-  'vault:share': (_e: unknown, name: string, deviceIds: string[], updatedAt: string) =>
-    vault.shareItem(name, deviceIds, updatedAt),
+  ) => {
+    const still = await vaultConfirmGate.beforeShare(e.sender.id, vault.checkName(name), deviceIds)
+
+    return vault.setItem(name, value, deviceIds, updatedAt, still)
+  },
+  'vault:share': async (e: Sender, name: string, deviceIds: string[], updatedAt: string) => {
+    const still = await vaultConfirmGate.beforeShare(e.sender.id, vault.checkName(name), deviceIds)
+
+    return vault.shareItem(name, deviceIds, updatedAt, still)
+  },
   'vault:delete': (_e: unknown, name: string) => vault.deleteItem(name),
 }

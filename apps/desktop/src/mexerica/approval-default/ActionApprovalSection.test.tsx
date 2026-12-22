@@ -78,3 +78,12 @@ test('on an older server, nothing saved stays on Ask first, and a pick is kept',
   assert.ok(!container.textContent?.includes('Dangerous commands'))
   await act(() => root.unmount())
 })
+
+test('opening Action approval does not save a mode or consume the notice', async () => {
+  const { container, root } = await render(true)
+
+  assert.match(container.textContent ?? '', /Ask first/)
+  assert.equal(dom.localStorage.getItem(PERMISSION_MODE_KEY), null)
+  assert.equal(dom.localStorage.getItem(APPROVAL_NOTICE_KEY), null)
+  await act(() => root.unmount())
+})

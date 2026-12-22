@@ -3,7 +3,7 @@
 # Plugins preview
 
 From `apps/desktop`, run `node_modules/.bin/vite --config vite.plugins-preview.config.mjs`.
-Open `http://127.0.0.1:52388` for the editable plan or `http://127.0.0.1:52388/?page=plugins` for the Plugins page. These are the production components, PT-BR, with fictional destinations and an in-memory IPC stand-in. No real service receives any work. The form opens from **Adicionar serviço**. T3 switches to OAuth copy and removes the token field. Cloudroom asks for the server address, the key and the workspace.
+Add `&catalog=list` (or `suspended`, `empty`, `error`, `slow`) to the Plugins page URL to play a server that announces Mexerica Plugins; without it the server is an older one. Open `http://127.0.0.1:52388` for the editable plan or `http://127.0.0.1:52388/?page=plugins` for the Plugins page. These are the production components, PT-BR, with fictional destinations and an in-memory IPC stand-in. No real service receives any work. The form opens from **Adicionar serviço**. T3 switches to OAuth copy and removes the token field. Cloudroom asks for the server address, the key and the workspace.
 
 Open http://127.0.0.1:52388/?single for one Capy task. Open http://127.0.0.1:52388/?page=chat for the Bot chat with sent plans as collapsed lines; add `&single&draft` for a plan waiting for confirmation and `&theme=light` for the light theme. Stop the preview process after capture.
 

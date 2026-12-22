@@ -17,12 +17,18 @@ import { clockChannels } from './clock-format'
 import { listCatalogPage, readCatalogCounts } from './composio-catalog-reads'
 import * as catalog from './composio-connections'
 import { readConnectionNames, renameConnection } from './connection-names'
-import { readTeamDefaultModel, saveTeamDefaultModel } from './team-default-model'
+import { appWindow } from './app-window'
+import {
+  readDefaultModelCatalog,
+  readTeamDefaultModel,
+  saveTeamDefaultModel,
+} from './team-default-model'
 import { readConnectionPolicies, writeConnectionPolicy } from './connection-policies'
 import { deliverablesExportChannels } from './deliverables-export'
 import { engineUpdatesChannels } from './engine-updates-electron'
 import { equivalentModelChannels } from './equivalent-models'
 import { autoCompactionChannels } from './auto-compaction'
+import { responseStyleChannels } from './response-style'
 import { readGithubAccountRules, writeGithubAccountRules } from './github-account-rules'
 import { readGmailAccounts, writeGmailAccount } from './gmail-accounts'
 import { gmailReviewChannels } from './gmail-reviews'
@@ -57,6 +63,7 @@ import { vaultPasswordChannels } from './vault-password/channels'
 import { vaultRestartChannels } from './vault-restart'
 import { vaultTotpChannels } from './vault-totp/channels'
 import { vaultTrustChannels } from './vault-trust-channels'
+import { mcpCallAuditChannels } from './mcp-call-audit'
 import { searchChannels } from './search'
 import { voiceChannels } from './voice-realtime'
 import { taskCompletionChannels } from './task-completion'
@@ -66,7 +73,9 @@ import type {
   ConnectionRenameChange,
 } from '../../src/mexerica/connection-names'
 import type { ConnectionPolicyChange } from '../../src/mexerica/connection-policy-contract'
+import type { ModelScope, TeamDefaultModel } from '../../shared/mexerica/team-default-model'
 import type { GmailChange } from '../../src/mexerica/gmail-contract'
+import type { IpcMainInvokeEvent } from 'electron'
 
 /** The app-level IPC channels Mexerica adds to the Desktop main process. */
 export const mexericaAppChannels = {
@@ -74,6 +83,7 @@ export const mexericaAppChannels = {
   ...approvalDefaultChannels,
   ...equivalentModelChannels,
   ...autoCompactionChannels,
+  ...responseStyleChannels,
   ...memoryCenterChannels,
   ...memoryMethodChannels,
   ...projectMemoryChannels,
@@ -94,6 +104,7 @@ export const mexericaAppChannels = {
   ...areaPreferenceChannels,
   ...taskCompletionChannels,
   ...searchChannels,
+  ...mcpCallAuditChannels,
   ...privateRoomChannels,
   ...vaultEntryChannels(),
   ...vaultRestartChannels(),
@@ -155,9 +166,18 @@ export const mexericaAppChannels = {
   'atlas:githubAccountRules': (_e: unknown, teamId: string) => readGithubAccountRules(teamId),
   'atlas:writeGithubAccountRules': (_e: unknown, teamId: string, input: unknown) =>
     writeGithubAccountRules(teamId, input),
-  'mexerica:teamDefaultModel': (_e: unknown, teamId: string) => readTeamDefaultModel(teamId),
-  'mexerica:saveTeamDefaultModel': (_e: unknown, teamId: string, value: unknown) =>
-    saveTeamDefaultModel(teamId, value),
+  'mexerica:teamDefaultModel': (event: IpcMainInvokeEvent, scope: ModelScope) =>
+    appWindow(event) ? readTeamDefaultModel(scope) : { state: 'ended' },
+  'mexerica:defaultModelCatalog': (
+    event: IpcMainInvokeEvent,
+    scope: ModelScope,
+    runtimeId: string,
+  ) => (appWindow(event) ? readDefaultModelCatalog(scope, runtimeId) : { state: 'ended' }),
+  'mexerica:saveTeamDefaultModel': (
+    event: IpcMainInvokeEvent,
+    scope: ModelScope,
+    value: TeamDefaultModel | null,
+  ) => (appWindow(event) ? saveTeamDefaultModel(scope, value) : { state: 'ended' }),
   'atlas:connectionPolicies': (_e: unknown, teamId: string, botId: string) =>
     readConnectionPolicies(teamId, botId),
   'atlas:writeConnectionPolicy': (_e: unknown, teamId: string, change: ConnectionPolicyChange) =>

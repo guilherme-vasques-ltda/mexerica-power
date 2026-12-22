@@ -1,7 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">
-    <path android:pathData="M4.60,13.60a7.40,7.40 0 1,0 14.80,0a7.40,7.40 0 1,0 -14.80,0" android:strokeColor="#FF000000" android:strokeWidth="1.5" android:strokeLineCap="round" android:strokeLineJoin="round" android:fillColor="#00000000" />
-    <path android:pathData="M12 6.2c.2-2 1.7-3.4 3.9-3.5-.1 2.1-1.6 3.4-3.9 3.5z" android:strokeColor="#FF000000" android:strokeWidth="1.5" android:strokeLineCap="round" android:strokeLineJoin="round" android:fillColor="#00000000" />
-    <path android:pathData="M9.4 12.8v.6M14.6 12.8v.6" android:strokeColor="#FF000000" android:strokeWidth="1.5" android:strokeLineCap="round" android:strokeLineJoin="round" android:fillColor="#00000000" />
-    <path android:pathData="M10.2 16.2c1 .8 2.6.8 3.6 0" android:strokeColor="#FF000000" android:strokeWidth="1.5" android:strokeLineCap="round" android:strokeLineJoin="round" android:fillColor="#00000000" />
+    <path android:pathData="M3.9,14a7.6,6.8 0 1,0 15.2,0a7.6,6.8 0 1,0 -15.2,0" android:fillColor="#FF000000" android:fillAlpha="0.12" />
+    <path android:pathData="M11.7,7.1C12.5,3.6 15.8,2.2 18.8,3.2C18.0,6.4 14.9,7.8 11.7,7.1Z" android:fillColor="#FF000000" android:fillAlpha="0.16" />
+    <path android:pathData="M3.9,14a7.6,6.8 0 1,0 15.2,0a7.6,6.8 0 1,0 -15.2,0" android:fillColor="#00000000" android:strokeColor="#FF000000" android:strokeWidth="1.7" android:strokeLineCap="round" android:strokeLineJoin="round" />
+    <path android:pathData="M11.7,7.1C12.5,3.6 15.8,2.2 18.8,3.2C18.0,6.4 14.9,7.8 11.7,7.1Z" android:fillColor="#00000000" android:strokeColor="#FF000000" android:strokeWidth="1.7" android:strokeLineCap="round" android:strokeLineJoin="round" />
+    <path android:pathData="M7.85,14a1.25,1.25 0 1,0 2.5,0a1.25,1.25 0 1,0 -2.5,0" android:fillColor="#FF000000" />
+    <path android:pathData="M12.65,14a1.25,1.25 0 1,0 2.5,0a1.25,1.25 0 1,0 -2.5,0" android:fillColor="#FF000000" />
 </vector>

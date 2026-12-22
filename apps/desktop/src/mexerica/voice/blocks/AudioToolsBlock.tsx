@@ -16,11 +16,13 @@ export function AudioToolsBlock({
   teamId,
   offer,
   keys,
+  onConnectElevenLabs,
 }: {
   userId: string
   teamId: string | undefined
   offer: AudioToolsOffer | undefined
   keys: VoiceKey[] | undefined
+  onConnectElevenLabs?: () => void
 }) {
   if (!offer || !teamId)
     return (
@@ -56,6 +58,7 @@ export function AudioToolsBlock({
           service={service}
           offer={offer}
           keys={keys}
+          onConnect={service === 'elevenlabs' ? onConnectElevenLabs : undefined}
         />
       ))}
     </SettingsCard>

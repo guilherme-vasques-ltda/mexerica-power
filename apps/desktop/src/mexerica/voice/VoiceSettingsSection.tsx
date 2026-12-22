@@ -12,7 +12,7 @@ import { LIVE_CALL_PROVIDERS, saveLiveCallPicks, savedLiveCallPicks } from './re
 import { SettingsCard, SettingsRow } from './SettingsCard'
 import { TranscriptionSettings } from './TranscriptionSettings'
 import { useModelSelection } from './use-model-selection'
-import { useSavedVoiceKeys, useVoiceCapabilities, useVoiceKeys } from './use-voice'
+import { useSavedVoiceKeys, useVoiceCapabilities, useVoiceKeysQuery } from './use-voice'
 import { liveVoiceState, saveVoiceEngine, savedVoiceEngine, shownVoiceEngine } from './voice-engine'
 import { currentVoiceToTextAccount, pickedVoiceProvider, savedVoiceToText } from './voice-to-text'
 import { SavedVoiceKeys, VoiceKeys } from './VoiceKeys'
@@ -136,10 +136,20 @@ function LiveVoiceRow({
   )
 }
 
-export function VoiceSettingsSection({ userId, teamId }: { userId: string; teamId?: string }) {
+export function VoiceSettingsSection({
+  userId,
+  teamId,
+  onOpenBots,
+  botCardRef,
+}: {
+  userId: string
+  teamId?: string
+  onOpenBots?: () => void
+  botCardRef?: (card: HTMLButtonElement | null) => void
+}) {
   const voice = useVoiceCapabilities(userId, teamId)
   const hasKeys = availableVoiceKeyProviders(voice).length > 0
-  const keys = useVoiceKeys(userId, hasKeys)
+  const { data: keys, isSuccess: keysReady } = useVoiceKeysQuery(userId, hasKeys)
   const saved = useSavedVoiceKeys(userId, !hasKeys)
   const account = currentVoiceToTextAccount(userId)
   const explicitDictation = useModelSelection(account, 'stt')
@@ -164,8 +174,11 @@ export function VoiceSettingsSection({ userId, teamId }: { userId: string; teamI
         teamId={teamId}
         voice={voice}
         keys={keys}
+        canConnectElevenLabs={keysReady && availableVoiceKeyProviders(voice).includes('elevenlabs')}
         intro={<VoiceIntro voice={voice} compact />}
         removable={removable}
+        onOpenBots={onOpenBots}
+        botCardRef={botCardRef}
       />
     )
 

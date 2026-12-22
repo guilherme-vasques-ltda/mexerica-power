@@ -15,6 +15,7 @@ import { useCurrentUser } from '../../hooks/useCurrentUser'
 import { t } from '../../i18n'
 import { vaultItemsQuery, vaultStatusQuery } from '../../lib/query/vault'
 import { requestSettingsSection } from '../settings-link/openSettings'
+import { isVaultConfirmDeclined } from '../vault-confirm-contract'
 
 import { existingVaultItem, vaultIsOn, vaultSavedReply, vaultSaveTarget } from './vaultSecretModel'
 
@@ -72,7 +73,9 @@ export function VaultSecretCard({
     },
     // Every Vault list on screen (queryKeys.vault) reads the new item.
     onSettled: () => queryClient.invalidateQueries({ predicate: (q) => q.queryKey[2] === 'vault' }),
-    onError: (err) => toast.apiError(t('Could not save it to the Vault'), err),
+    onError: (err) => {
+      if (!isVaultConfirmDeclined(err)) toast.apiError(t('Could not save it to the Vault'), err)
+    },
   })
   const interactive = Boolean(ctx?.send) && state === 'open' && cancelled === 'no'
   const canType = interactive && !vaultOff

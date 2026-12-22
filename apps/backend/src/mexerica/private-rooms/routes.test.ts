@@ -24,6 +24,7 @@ let maxPackets = 100000
 let runtimeOwner = OWNER
 /** The computer the host vault device is linked to; the bot's own, unless a test says otherwise. */
 let vaultLink: { userId: string; deviceId: string } | undefined = { userId: OWNER, deviceId: HOST }
+let vaultState = 'enrolled'
 /** What the bot's computer answers; off unless a test says otherwise. */
 let hostAnswer: () => Promise<string> = async () => {
   throw new Error('offline')
@@ -71,7 +72,7 @@ const routes = new Hono()
     (await import('./routes')).createPrivateRoomRoutes({
       settings,
       vaultDevices: async (userId) =>
-        userId === OWNER ? [{ id: VAULT_HOST, state: 'enrolled', computer: vaultLink }] : [],
+        userId === OWNER ? [{ id: VAULT_HOST, state: vaultState, computer: vaultLink }] : [],
       deliver: async (room, packet) => {
         delivered.push({ room: room.roomId, hostDeviceId: room.hostDeviceId, packet })
 
@@ -87,6 +88,7 @@ beforeEach(() => {
   maxPackets = 100000
   runtimeOwner = OWNER
   vaultLink = { userId: OWNER, deviceId: HOST }
+  vaultState = 'enrolled'
   hostAnswer = async () => {
     throw new Error('offline')
   }
@@ -124,6 +126,24 @@ const createRoom = async (
 
   return { response, body: (await response.json()) as { roomId: string } }
 }
+
+test('creation rechecks the host enrollment and the signed-in owner on each request', async () => {
+  const authorized = await createRoom()
+
+  expect(authorized.response.status).toBe(201)
+  vaultState = 'pending'
+  const pending = await createRoom()
+
+  vaultState = 'enrolled'
+  const changedAccount = await createRoom('other-token')
+
+  for (const refused of [pending, changedAccount]) {
+    expect(refused.response.status).toBe(404)
+    expect(refused.body).not.toHaveProperty('roomId')
+  }
+  expect(pending.body).toEqual(changedAccount.body)
+  expect(delivered).toEqual([])
+})
 
 test('capabilities announce nothing while the flag is off', async () => {
   enabled = false

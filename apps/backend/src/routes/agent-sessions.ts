@@ -32,6 +32,7 @@ import {
 } from '@/lib/mcp/protocol'
 import { createTeamMcpProxyHandler } from '@/lib/mcp/proxy'
 import { chatTools } from '@/mexerica/engine/chat'
+import { auditNativeTools } from '@/mexerica/mcp-call-audit/native'
 import { runtimeMcpCatalog } from '@/mexerica/mcp-discovery/runtime-catalog'
 import { requireAuth, requireTeamMember } from '@/middleware/auth'
 import { accountScoped } from '@/routes/agent-sessions/aws'
@@ -178,66 +179,76 @@ teamScoped.post('/mcp', async (c) => {
     return { status: response.status, body: await response.text() }
   }
 
-  return serveMcp(c, async () => ({
-    surface: CREDENTIALS_MCP_SURFACE,
-    tools: credentialsMcpTools(agent, teamId, vend),
-  }))
+  return serveMcp(
+    c,
+    async () => ({
+      surface: CREDENTIALS_MCP_SURFACE,
+      tools: credentialsMcpTools(agent, teamId, vend),
+    }),
+    'credentials',
+  )
 })
 
 // Nuphos's native tools (memory, dashboards, diagrams, triggers, …) as a second MCP
 // server, rendered as cards via the run-frame bridge. Agents await initialize, so it skips the tools.
 teamScoped.post('/mcp-tools', (c) =>
-  serveMcp(c, async (payload) => {
-    const agent = c.get('agent')
-    const ctx = await resolvePreviewToolContext({
-      userId: agent.userId,
-      conversationOwnerUserId: agent.conversationOwnerUserId,
-      teamId: c.get('teamId'),
-      sessionId: agent.sessionId,
-      tokenTurnKey: c.get('previewTurnKey'),
-      tokenTurnOrigin: c.get('previewTurnOrigin'),
-    })
+  serveMcp(
+    c,
+    async (payload) => {
+      const agent = c.get('agent')
+      const ctx = await resolvePreviewToolContext({
+        userId: agent.userId,
+        conversationOwnerUserId: agent.conversationOwnerUserId,
+        teamId: c.get('teamId'),
+        sessionId: agent.sessionId,
+        tokenTurnKey: c.get('previewTurnKey'),
+        tokenTurnOrigin: c.get('previewTurnOrigin'),
+      })
 
-    const requireActiveTurn = callsToolNamed(payload, 'update_session_checkpoint')
+      const requireActiveTurn = callsToolNamed(payload, 'update_session_checkpoint')
 
-    if (callsTools(payload) && isStaleTurnBoundContext(ctx, { requireActiveTurn }))
-      throw new AppError(403, 'stale_turn_token', 'Turn token no longer matches the active turn')
+      if (callsTools(payload) && isStaleTurnBoundContext(ctx, { requireActiveTurn }))
+        throw new AppError(403, 'stale_turn_token', 'Turn token no longer matches the active turn')
 
-    const current = { ...ctx, blockCodingPlugins: !c.get('previewConversationOwnerUserId') }
-    const loadTools = (context: typeof current) => chatTools(context, payload, c.get('engineGrant'))
-    const base = await loadTools(current)
+      const current = { ...ctx, blockCodingPlugins: !c.get('previewConversationOwnerUserId') }
+      const loadTools = (context: typeof current) =>
+        chatTools(context, payload, c.get('engineGrant'))
+      const base = await loadTools(current)
 
-    if (current.botTopicAnswerOnly || !config.readBatchTest) return base
-    const { addReadBatch } = await import('@/mexerica/read-batch/tool')
+      if (current.botTopicAnswerOnly || !config.readBatchTest) return base
+      const { addReadBatch } = await import('@/mexerica/read-batch/tool')
 
-    return addReadBatch(base, current, payload, {
-      signal: c.req.raw.signal,
-      loadTools: async (context) =>
-        loadTools({ ...context, blockCodingPlugins: current.blockCodingPlugins }),
-      async checkToken() {
-        const bearer = bearerOf(c.req.header('Authorization'))
-        const claims = bearer ? verifyPreviewMcpToken(bearer, c.req.path) : null
+      return addReadBatch(base, current, payload, {
+        signal: c.req.raw.signal,
+        loadTools: async (context) =>
+          loadTools({ ...context, blockCodingPlugins: current.blockCodingPlugins }),
+        async checkToken() {
+          const bearer = bearerOf(c.req.header('Authorization'))
+          const claims = bearer ? verifyPreviewMcpToken(bearer, c.req.path) : null
 
-        return Boolean(
-          claims?.aud === 'nuphos-preview-mcp' &&
-          claims.hum &&
-          claims.sub === current.userId &&
-          claims.own === current.userId &&
-          claims.tky === current.turnKey &&
-          claims.tor === 'user' &&
-          !claims.act &&
-          !claims.lim &&
-          scopedPathAllowed(c.req.path, claims) &&
-          !(await isTokenRevoked(claims, true)),
-        )
-      },
-    })
-  }),
+          return Boolean(
+            claims?.aud === 'nuphos-preview-mcp' &&
+            claims.hum &&
+            claims.sub === current.userId &&
+            claims.own === current.userId &&
+            claims.tky === current.turnKey &&
+            claims.tor === 'user' &&
+            !claims.act &&
+            !claims.lim &&
+            scopedPathAllowed(c.req.path, claims) &&
+            !(await isTokenRevoked(claims, true)),
+          )
+        },
+      })
+    },
+    'tools',
+  ),
 )
 
 async function serveMcp(
   c: Context<{ Variables: AgentVars & TeamAuthVariables }>,
   load: (payload: unknown) => Promise<{ surface: McpSurface; tools: Record<string, ToolHandler> }>,
+  nativeServer: 'credentials' | 'tools',
 ) {
   let payload: unknown
 
@@ -249,8 +260,16 @@ async function serveMcp(
   // Every tool is called on the same path, so the access log needs its name.
   c.set('toolName', calledToolName(payload))
   const { surface, tools } = await load(payload)
+  const audited = callsTools(payload)
+    ? auditNativeTools(tools, {
+        teamId: c.get('teamId'),
+        sessionId: c.get('agent').sessionId,
+        serverKind: 'native',
+        serverId: `native-${nativeServer}`,
+      })
+    : tools
 
-  return answerMcp(c, handleMcpHttpPayload(payload, tools, surface))
+  return answerMcp(c, handleMcpHttpPayload(payload, audited, surface))
 }
 
 // No server->client SSE stream; JSON-response mode only.

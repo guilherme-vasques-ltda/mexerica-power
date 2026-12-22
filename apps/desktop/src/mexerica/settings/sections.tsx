@@ -1,5 +1,5 @@
 import { useInfiniteQuery } from '@tanstack/react-query'
-import { useEffect, useState } from 'react'
+import { useEffect } from 'react'
 
 import { api } from '../../api'
 import { useHelpMenu } from '../../components/sidebar/useHelpMenu'
@@ -18,17 +18,14 @@ import { towerQuery } from '../berga/queries'
 import { mergePages } from '../berga/tower-model'
 import { BotsSettings } from '../bot-settings/BotsSettings'
 import { CONNECT_AI_SECTION } from '../connect-ai/settings-nav'
-import { ConnectStoragePage } from '../files/ConnectStorage'
-import { StoragePlace } from '../files/StoragePlace'
-import { StorageUsageBar } from '../files/StorageUsageBar'
-import { useStorageCapabilities, useStorageQuota } from '../files/use-bot-files'
+import { FilesSettings } from '../files/FilesSettings'
+import { STORAGE_CONNECT_ANCHOR } from '../files/settings-link'
 import { ProjectManagement } from '../projects/ProjectManagement'
 import { SKYBERGA_SECTION } from '../skyberga/desktop-bridge.ts'
 import { DesktopSettings } from '../skyberga/DesktopSettings'
 
 import { AppearanceWithParts } from './AppearanceParts'
 import {
-  STORAGE_CONNECT_ANCHOR,
   APPROVALS_SECTION,
   BOTS_SECTION,
   ENGINES_SECTION,
@@ -81,32 +78,12 @@ function ApprovalsSection({
 }
 
 function FilesSection({ teamId, anchor }: { teamId: string; anchor?: string }) {
-  const capabilities = useStorageCapabilities()
-  const quota = useStorageQuota(capabilities.quota)
-  const [connecting, setConnecting] = useState(anchor === STORAGE_CONNECT_ANCHOR)
-
-  if (connecting && capabilities.move)
-    return <ConnectStoragePage teamId={teamId} onBack={() => setConnecting(false)} />
-
   return (
-    <div className="space-y-5">
-      <SectionHeader
-        title={t('Files and storage')}
-        description={t('How much space your files take and where new ones go.')}
-      />
-      {typeof quota?.limitBytes === 'number' && <StorageUsageBar quota={quota} usage={undefined} />}
-      {capabilities.move && <StoragePlace teamId={teamId} />}
-      {capabilities.move && (
-        <div className={`${ROW} border-t border-line-control`}>
-          <span className="text-[13px] text-secondary">
-            {t('Use a bucket of your own: Cloudflare R2, Amazon S3, Backblaze B2 or Bunny.')}
-          </span>
-          <Button size="sm" variant="secondary" onClick={() => setConnecting(true)}>
-            {t('Connect my storage')}
-          </Button>
-        </div>
-      )}
-    </div>
+    <FilesSettings
+      key={`${teamId}:${anchor ?? ''}`}
+      teamId={teamId}
+      startConnecting={anchor === STORAGE_CONNECT_ANCHOR}
+    />
   )
 }
 

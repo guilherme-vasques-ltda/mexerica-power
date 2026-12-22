@@ -87,6 +87,16 @@ beforeEach(() => {
 })
 
 describe('instructions API', () => {
+  test('the listing carries the effective team response style, the default when none is saved', async () => {
+    as('viewer-user', 'VIEWER')
+    const listing = (await (await app.request('/')).json()) as {
+      responseStyle: { text: string; maxChars: number; isDefault: boolean }
+    }
+
+    expect(listing.responseStyle).toMatchObject({ maxChars: 1_200, isDefault: true })
+    expect(listing.responseStyle.text).toContain('Do not use exclamation marks.')
+  })
+
   test('administrators create team instructions that every member can read', async () => {
     const created = await create({ scope: 'team', title: 'Style', content: 'Use British English.' })
 

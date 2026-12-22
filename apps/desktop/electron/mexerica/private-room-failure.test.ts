@@ -7,10 +7,10 @@ import { asFailure, fail } from './private-room-failure.ts'
 
 const codeOf = (error: unknown) => atlasErrorInfo(error).code
 
-test('the server "Room not found" on create reads as the Bot computer not being linked', () => {
+test('a masked server refusal does not claim the Bot computer is missing a Vault link', () => {
   const notFound = buildAtlasError('Room not found', 'not_found')
 
-  assert.equal(codeOf(asFailure(notFound, 'private_no_host')), 'private_no_host')
+  assert.equal(codeOf(asFailure(notFound, 'private_bot_unavailable')), 'private_bot_unavailable')
   assert.equal(codeOf(asFailure(notFound)), 'private_failed')
 })
 

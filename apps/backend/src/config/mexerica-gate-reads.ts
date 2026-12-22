@@ -1,0 +1,12 @@
+import { bool } from './env'
+
+/**
+ * Checks by declarative reads (MEP-1574, slice 7): a scheduled gate that reads a short, closed
+ * list of the owner's own product data and wakes the Bot only on a match. Off by default, for
+ * new gates and for ones already stored.
+ */
+export function mexericaGateReadsConfig() {
+  return {
+    enabled: bool('MEXERICA_SCHEDULED_READS_GATES', false),
+  }
+}

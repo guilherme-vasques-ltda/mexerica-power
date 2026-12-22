@@ -8,7 +8,7 @@
       "evidence": [
         {
           "resource": "repo://README.md",
-          "version": "repo-file-v1:sha256:69c112e0b5adb0b702b30f91e4387ba16f21c50f4542c065a702b9c7093d64de"
+          "version": "repo-file-v1:sha256:f6e6868ae8dc9a5f0020233027ab1c178fc15fdefb480a7457a32a4200a3481e"
         }
       ]
     },
@@ -18,7 +18,7 @@
       "evidence": [
         {
           "resource": "repo://README.md",
-          "version": "repo-file-v1:sha256:69c112e0b5adb0b702b30f91e4387ba16f21c50f4542c065a702b9c7093d64de"
+          "version": "repo-file-v1:sha256:f6e6868ae8dc9a5f0020233027ab1c178fc15fdefb480a7457a32a4200a3481e"
         }
       ]
     },
@@ -28,7 +28,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/mexerica/projects/schema.ts",
-          "version": "repo-file-v1:sha256:a792b01f58968117cfc07114b4e894870f8c847f73fa4e24952984d622ef749d"
+          "version": "repo-file-v1:sha256:1bb0b2d20db22b7492e9289020c63098c1bef4e371cf7b19bdb2e1bbb760c631"
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/home/BotSessionGroups.tsx",
@@ -46,11 +46,11 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/src/mexerica/plugins/PluginsPage.tsx",
-          "version": "repo-file-v1:sha256:d8da3f9dc89be58a453ac2f96201416a8df4a22afd03bb0919b1b0c84d4d7a13"
+          "version": "repo-file-v1:sha256:87e37bdaa7df3e38acca85a74af2f99af2c27b008e9c6d06d817527afe56ed36"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/plugins/README.md",
-          "version": "repo-file-v1:sha256:b50d295c53c71acd2fe4dc2edcb406dadc9038706d0ca9a9f45b7ab29172a13c"
+          "version": "repo-file-v1:sha256:cdfc9a127c1ba11d88cf02fccf87823187c755c38ae54f325dce44e6f7dbbe5b"
         }
       ]
     },
@@ -108,7 +108,7 @@
         },
         {
           "resource": "repo://apps/desktop/electron/main/mexerica/skyberga/README.md",
-          "version": "repo-file-v1:sha256:bea885461291d30b1a9a175b2043a359b6d44d9f4d330d9ba7e6539bfda1edd2"
+          "version": "repo-file-v1:sha256:b60b49468bb6b2dbc31a95fff24cefcddf33f87d6d7ffb739528c2d8066a2281"
         }
       ]
     },
@@ -174,7 +174,7 @@
       "evidence": [
         {
           "resource": "repo://README.md",
-          "version": "repo-file-v1:sha256:69c112e0b5adb0b702b30f91e4387ba16f21c50f4542c065a702b9c7093d64de"
+          "version": "repo-file-v1:sha256:f6e6868ae8dc9a5f0020233027ab1c178fc15fdefb480a7457a32a4200a3481e"
         }
       ]
     },
@@ -184,7 +184,7 @@
       "evidence": [
         {
           "resource": "repo://README.md",
-          "version": "repo-file-v1:sha256:69c112e0b5adb0b702b30f91e4387ba16f21c50f4542c065a702b9c7093d64de"
+          "version": "repo-file-v1:sha256:f6e6868ae8dc9a5f0020233027ab1c178fc15fdefb480a7457a32a4200a3481e"
         }
       ]
     },

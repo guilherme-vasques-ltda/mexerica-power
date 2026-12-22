@@ -170,6 +170,8 @@ export async function requeuePendingAtHead(
   waiting = false,
   expectedEpoch?: number,
 ): Promise<void> {
+  // Mexerica (MEP-1574): a fire a reads check let through is never put back for another consumer.
+  messages = messages.filter((message) => !message.gateConsent)
   if (messages.length === 0) return
   const key = pendingKey(userId, sessionId)
   const head = waiting ? messages[0] : undefined
