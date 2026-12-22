@@ -182,6 +182,8 @@ async function inComposer(
     type: (text: string) => Promise<string>,
     composer: {
       selectFirst: () => Promise<void>
+      /** Presses a key; true when the menu took it. */
+      keys: (name: string) => Promise<boolean>
       send: (text: string) => Promise<unknown>
       editor: HTMLDivElement
     },
@@ -234,7 +236,11 @@ async function inComposer(
   }
   /** Types `text` into the composer, caret at its end. */
   const type = async (text: string) => {
-    editor.textContent = text
+    // As typing does, keep the caret's own text node while there is only one.
+    const only = editor.childNodes.length === 1 && editor.firstChild?.nodeType === Node.TEXT_NODE
+
+    if (only) (editor.firstChild as Text).data = text
+    else editor.textContent = text
     const node = editor.firstChild as Text
 
     window.getSelection()?.collapse(node, text.length)
@@ -251,6 +257,15 @@ async function inComposer(
         preventDefault() {},
       })
     })
+  }
+  const keys = async (name: string) => {
+    let taken = false
+
+    await act(async () => {
+      taken = onKeyDown(key(name))
+    })
+
+    return taken
   }
   const send = async (text: string) => {
     let sent: unknown
@@ -277,7 +292,7 @@ async function inComposer(
     )
     // The composer reads what the menu offers as it opens, before any @.
     await wait(200)
-    await check(type, { selectFirst, send, editor })
+    await check(type, { selectFirst, keys, send, editor })
   } finally {
     await act(() => root.unmount())
     await dom.happyDOM.close()
@@ -441,4 +456,43 @@ test('outside a project, @ offers no deliverables', async () => {
     },
     (dom) => Object.assign(dom, { api: { mexericaProjects: projectsApi } }),
   )
+})
+
+const key = (name: string) => ({
+  key: name,
+  shiftKey: false,
+  nativeEvent: { isComposing: false },
+  preventDefault() {},
+})
+
+test('a name with a space narrows the menu, and ordinary text closes it', async () => {
+  await inComposer({ teamId: 'team', sessionId: 'here' }, async (type) => {
+    assert.match(await type('oi @alice ch'), /Alice Chen/)
+    assert.doesNotMatch(await type('oi @alice tudo bem?'), /Alice Chen/)
+    assert.match(await type('oi @alice tudo bem? @ali'), /Alice Chen/)
+  })
+})
+
+test('Enter after a trailing space sends as typed, unless a row was chosen', async () => {
+  await inComposer({ teamId: 'team', sessionId: 'here' }, async (type, { keys, editor }) => {
+    assert.match(await type('@alice '), /Alice Chen/)
+    assert.equal(await keys('Enter'), false, 'the composer keeps Enter and sends')
+    assert.equal(editor.textContent, '@alice ')
+
+    await type('@alice ')
+    assert.equal(await keys('ArrowDown'), true)
+    assert.equal(await keys('Enter'), true)
+    assert.equal(editor.textContent, '@Alice Chen ')
+  })
+})
+
+test('Escape closes the menu until another @ is typed, and Enter then sends', async () => {
+  await inComposer({ teamId: 'team', sessionId: 'here' }, async (type, { keys, editor }) => {
+    await type('@ali')
+    assert.equal(await keys('Escape'), true)
+    assert.doesNotMatch(await type('@alice'), /Alice Chen/)
+    assert.equal(await keys('Enter'), false)
+    assert.equal(editor.querySelector('[data-mention-user-id]'), null)
+    assert.match(await type('@alice @ali'), /Alice Chen/)
+  })
 })

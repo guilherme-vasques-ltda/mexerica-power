@@ -123,6 +123,7 @@ For a built-in provider, both the server and the connected Desktop must support 
 
 ## Mentions and choosing a model in a request
 
+- **Finding who to mention (Desktop):** after `@`, type a first name, a surname or the full name, with spaces; accents are optional. The menu stays open while something matches and closes once you are just writing. Right after a space nothing is highlighted, so **Enter** sends the message as typed; use the arrows or click to pick. **Esc** closes the menu until you type another `@`. Text you do not pick from the menu is sent as plain text and mentions nobody.
 - **Models in `@`:** in a Task or Project composer, type `@` and part of a model name to see **Models** from the team's active, connected providers. Picking one inserts a clean `@Model name` chip; the conversation's own model stays the same.
 - **Only for that request:** when you send, the Bot or Berga reads that choice for the subtasks it delegates for this request. It takes precedence over the normal delegation guide, and still obeys the team's permissions: a model that is unavailable or not allowed is refused, and the Bot falls back to the normal guide and tells you.
 - **Switch:** **Settings → You → Suggest models in @** turns the Models section off or on (on by default). With an older server the chip still goes as plain `@Model name` text.
