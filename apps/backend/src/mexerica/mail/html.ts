@@ -19,6 +19,8 @@ const SIZED = ['align', 'valign', 'width', 'height', 'bgcolor']
 const TAGS = 30_000
 /** A longer style is dropped whole. */
 const STYLE_CHARS = 4000
+/** A longer address of a link or an image is dropped whole. */
+const ADDRESS_CHARS = 8000
 /** The same image can be shown many times, and each time it is written out again. */
 const INLINE_CHARS = 32 * 1024 * 1024
 
@@ -67,7 +69,7 @@ export function cleanHtml(
 
       return inlineChars > INLINE_CHARS ? undefined : image
     }
-    if (!/^(https?:)?\/\//iu.test(src)) return undefined
+    if (src.length > ADDRESS_CHARS || !/^(https?:)?\/\//iu.test(src)) return undefined
     if (!images) {
       blockedImages++
 
@@ -118,9 +120,14 @@ export function cleanHtml(
             : {}),
         },
       }),
-      a: (tagName, attribs) => ({
+      a: (tagName, { href = '', ...attribs }) => ({
         tagName,
-        attribs: { ...attribs, target: '_blank', rel: 'noopener noreferrer' },
+        attribs: {
+          ...(href && href.length <= ADDRESS_CHARS ? { href } : {}),
+          ...attribs,
+          target: '_blank',
+          rel: 'noopener noreferrer',
+        },
       }),
       img: (tagName, { src = '', ...attribs }) => {
         const shown = source(src.trim())
