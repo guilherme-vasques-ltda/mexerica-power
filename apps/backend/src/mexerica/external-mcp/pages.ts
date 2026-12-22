@@ -20,14 +20,25 @@ const copies: Record<SupportedLanguage, Record<CopyKey, string>> = copyJson
 export const pageLanguage = (c: Context, account?: string | null): SupportedLanguage =>
   normalizeLanguage(account) ?? languageFromAcceptLanguage(c.req.header('Accept-Language')) ?? 'en'
 
-/** One text as HTML. What fills it comes from outside, so it is escaped and shown in bold. */
-function say(lang: SupportedLanguage, key: CopyKey, values: Record<string, string> = {}) {
+type Values = Record<string, string>
+
+/** One text as HTML with no tags of its own. What fills it comes from outside, so it is escaped. */
+function plain(
+  lang: SupportedLanguage,
+  key: CopyKey,
+  values: Values = {},
+  show = (escaped: string) => escaped,
+) {
   return escapeHtml(copies[lang][key]).replace(/\{(\w+)\}/gu, (whole, name: string) => {
     const value = values[name]
 
-    return value === undefined ? whole : `<b><bdi>${escapeHtml(value)}</bdi></b>`
+    return value === undefined ? whole : show(escapeHtml(value))
   })
 }
+
+/** The same text for the body of a page, with what fills it in bold. */
+const say = (lang: SupportedLanguage, key: CopyKey, values?: Values) =>
+  plain(lang, key, values, (escaped) => `<b><bdi>${escaped}</bdi></b>`)
 
 // Cloudflare's Email Obfuscation would swap the address for a script this page's CSP blocks.
 const sayEmail = (lang: SupportedLanguage, key: 'codeSent' | 'signedInAs', email: string) =>
@@ -46,11 +57,11 @@ export function pageHeaders(c: Context, redirectUri?: string) {
   )
 }
 
-function page(lang: SupportedLanguage, heading: string, body: string) {
+function page(lang: SupportedLanguage, heading: CopyKey, body: string, values?: Values) {
   return browserPage({
     lang,
-    title: `${heading.replace(/<\/?[a-z]+>/gu, '')} · ${BRAND_NAME}`,
-    heading,
+    title: `${plain(lang, heading, values)} · ${BRAND_NAME}`,
+    heading: say(lang, heading, values),
     body,
     favicon: browserFavicon,
   })
@@ -62,7 +73,7 @@ const hidden = (name: string, value: string) =>
   `<input type="hidden" name="${name}" value="${escapeHtml(value)}">`
 
 export const messagePage = (lang: SupportedLanguage, key: 'invalid' | 'tooMany') =>
-  page(lang, say(lang, 'title'), alert(lang, key))
+  page(lang, 'title', alert(lang, key))
 
 /** Who asks, as the app calls itself, and where the access goes. */
 export type Asker = { handle: string; name: string | null; redirectUri: string }
@@ -137,7 +148,7 @@ export function signInPage(
 
   return page(
     lang,
-    say(lang, 'signIn'),
+    'signIn',
     `${why}${offered}<form method="post" action="${SIGN_IN_PATH}">${hidden('request', asker?.handle ?? '')}${signInFields(lang, state)}</form>${again}`,
   )
 }
@@ -179,8 +190,9 @@ export function choicePage(
 
   return page(
     lang,
-    say(lang, 'heading', { app: appName(lang, asker.name) }),
+    'heading',
     `${askerNotice(lang, asker)}<div class="scope">${say(lang, 'reads')}</div><form method="post" action="${CONSENT_PATH}">${hidden('request', asker.handle)}${hidden('account', user.id)}${body}</form><p class="switch">${sayEmail(lang, 'signedInAs', user.email)}<br><a href="${here}&amp;switch=1">${say(lang, 'switchAccount')}</a></p>`,
+    { app: appName(lang, asker.name) },
   )
 }
 
@@ -213,7 +225,7 @@ export function connectionsPage(
 
   return page(
     lang,
-    say(lang, 'apps'),
+    'apps',
     `${list}<p class="muted">${say(lang, 'after')}</p><p class="switch">${sayEmail(lang, 'signedInAs', email)}<br><a href="${MANAGE_PATH}?switch=1">${say(lang, 'switchAccount')}</a></p>`,
   )
 }
