@@ -222,6 +222,7 @@ pub fn apply(message: &mut Value, frame: &Value) -> Outcome {
         "tool-input-error" | "tool-output-error" => update_tool(message, frame, |t| {
             t.insert("state".into(), json!("output-error"));
             copy(t, frame, "errorText");
+            copy(t, frame, "outsideSignals");
         }),
         "tool-approval-request" => update_tool(message, frame, |t| {
             t.insert("state".into(), json!("approval-requested"));
@@ -233,6 +234,7 @@ pub fn apply(message: &mut Value, frame: &Value) -> Outcome {
             t.insert("state".into(), json!("output-available"));
             t.insert("output".into(), frame["output"].clone());
             copy(t, frame, "providerExecuted");
+            copy(t, frame, "outsideSignals");
         }),
         "tool-output-denied" => update_tool(message, frame, |t| {
             t.insert("state".into(), json!("output-denied"));

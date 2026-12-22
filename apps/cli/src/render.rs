@@ -314,6 +314,7 @@ pub fn tool(part: &Value) -> Vec<Line<'static>> {
     if detail_lines.len() > 4 {
         lines.push(Line::from(Span::styled(format!("    … +{} lines", detail_lines.len() - 4), dim())));
     }
+    lines.extend(crate::mexerica::outside_signals::lines(part));
     lines
 }
 
