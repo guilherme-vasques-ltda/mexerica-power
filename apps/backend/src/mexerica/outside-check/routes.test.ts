@@ -41,7 +41,7 @@ beforeEach(() => {
         return Promise.resolve()
       },
       mark(_userId, provider, _revision, status) {
-        world.keys.set(provider, { ...(world.keys.get(provider)!), status })
+        world.keys.set(provider, { ...world.keys.get(provider)!, status })
 
         return Promise.resolve(true)
       },
