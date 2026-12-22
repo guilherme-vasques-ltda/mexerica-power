@@ -30,4 +30,5 @@
     <string name="mexerica_official_mcp_text_himetrica">Himetrica में वेबसाइट का ट्रैफ़िक और नतीजे। सिर्फ़ पढ़ने की अनुमति।</string>
     <string name="mexerica_official_mcp_text_dinzo">Dinzo में निजी खर्च और खाते की शेष राशि। सिर्फ़ पढ़ने की अनुमति।</string>
     <string name="mexerica_official_mcp_disconnect_dinzo">Bot की पहुँच तुरंत हट जाती है। Dinzo में भी पहुँच हटाने के लिए, Dinzo की सेटिंग में Mexerica का कनेक्शन हटाएँ।</string>
+    <string name="mexerica_official_mcp_text_rankagents">AI टूल की समीक्षाएँ और रैंकिंग। सिर्फ़ पढ़ने की अनुमति।</string>
 </resources>

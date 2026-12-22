@@ -90,14 +90,19 @@ export async function getWorkPlan(sessionId: string, teamId: string): Promise<un
   return callJson('GET', `${at(sessionId)}/work-plan${teamQuery(teamId)}`)
 }
 
-/** Only the agent's owner can add it: their word that the channel may talk to it. */
+/**
+ * Its owner adds it, or a teammate while it is public: `ownerReadsNoticed` says the person was
+ * shown first that the Bot's owner can read the chat, which the server requires of them (MEP-207).
+ */
 export async function addChannelAgent(
   channelId: string,
   teamId: string,
   agentSessionId: string,
+  ownerReadsNoticed = false,
 ): Promise<{ agents: ChannelAgent[] }> {
   return callJson('POST', `${at(channelId)}/agents${teamQuery(teamId)}`, {
     sessionId: agentSessionId,
+    ...(ownerReadsNoticed ? { ownerReadsNoticed: true } : {}),
   })
 }
 
@@ -173,7 +178,8 @@ export function startBotOnboarding(
 export async function getTeamDirectory(
   teamId: string,
 ): Promise<{ members: TeamDirectoryMember[] }> {
-  return callJson('GET', `/agent/team-directory${teamQuery(teamId)}`)
+  // `guests`: this app says who can read the chat before adding a teammate's Bot (MEP-207).
+  return callJson('GET', `/agent/team-directory${teamQuery(teamId)}&guests=1`)
 }
 
 /** What the objects posts point to are now, for the viewer (#6602). */

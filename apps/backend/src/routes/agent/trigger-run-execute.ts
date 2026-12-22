@@ -19,6 +19,7 @@ import { runRestrictedTopicAnswer } from '@/mexerica/bot-topics/restricted-answe
 import { publicSearchUnavailable } from '@/mexerica/engine/public-search-policy'
 import { IDLE_COMPACTION_SOURCE } from '@/mexerica/idle-compaction/policy'
 import { triggerTurnLimits } from '@/mexerica/trigger-timeout'
+import { isPauseNote } from '@/mexerica/turn-pause/actor'
 
 import { ensurePreviewChannelCredentialsSafe } from './chat-preview-credentials'
 import { isHeadlessPublicSearch, runClaudeCodePreviewChatTurn } from './chat-preview-turn'
@@ -36,6 +37,7 @@ import { acceptAgentRun, turnInputMessages } from './turn-start-frame'
 import { restoreArchivedForTurn } from './turn-unarchive'
 
 import type { AgentRun, AgentRunTrace } from './types'
+import type { MessageMetadata } from '@/lib/agent/message-metadata'
 import type { AgentRunOutcome, TriggerRunParams } from '@/lib/agent/turn-runner'
 
 export type { AgentRunFrameSink, TriggerRunParams } from '@/lib/agent/turn-runner'
@@ -65,6 +67,12 @@ export async function executeAgentForTrigger(params: TriggerRunParams): Promise<
   const channelDefaults = source === 'discord.agent' || source === 'slack.agent'
   const fullAccessDefault =
     source !== 'agent.resource' && (channelDefaults || (params.origin ?? 'user') !== 'user')
+  // A resource turn that runs as someone other than the owner was started by that person: the
+  // button of a paused turn (MEP-1574), or an answer to a question. It acts as them, as a message
+  // of theirs would.
+  const humanTurn =
+    HUMAN_SENDER_SOURCES.has(source) ||
+    (source === 'agent.resource' && userId !== conversationOwnerUserId)
   const locale = params.locale ?? 'en-US'
   const requestId = randomUUID()
   const streamId = randomUUID()
@@ -268,7 +276,12 @@ export async function executeAgentForTrigger(params: TriggerRunParams): Promise<
       observeRepeatedFailures: observeRepeatedFailures(source, params),
       // Only bridges whose actor is the verified human sender act as that sender;
       // triggers, agent threads and resource events act as the session owner.
-      humanTurn: HUMAN_SENDER_SOURCES.has(source),
+      humanTurn,
+      // The app that pressed a pause's button draws the card, so the same loop can pause again.
+      turnPauseClient: isPauseNote({
+        source,
+        metadata: messages.at(-1)?.metadata as MessageMetadata | undefined,
+      }),
       messages,
       firstMessage,
       locale,
@@ -281,7 +294,7 @@ export async function executeAgentForTrigger(params: TriggerRunParams): Promise<
           teamId,
           provider: chatRuntime.endpoint.provider ?? 'claude-code',
           ...report,
-          actorUserId: HUMAN_SENDER_SOURCES.has(source) ? userId : conversationOwnerUserId,
+          actorUserId: humanTurn ? userId : conversationOwnerUserId,
           turnSource: source,
           runtimeId: chatRuntime.endpoint.runtimeId,
           deviceId: chatRuntime.endpoint.local?.deviceId,

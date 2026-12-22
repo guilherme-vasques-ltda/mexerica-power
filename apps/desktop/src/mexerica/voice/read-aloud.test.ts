@@ -63,6 +63,14 @@ test('code fenced with tildes, longer fences or left open is never heard', () =>
   assert.equal(speakableText('> ~~~sh\n> echo oi\n> ~~~'), '')
 })
 
+test('a lone tilde is kept, and only the marks of a pair are dropped', () => {
+  assert.equal(
+    speakableText('Copiei ~/a e~/b, de ~3 GB a~5 GB.'),
+    'Copiei ~/a e~/b, de ~3 GB a~5 GB.',
+  )
+  assert.equal(speakableText('**~3 GB** e ~~antigo~~, **~~fim~~**'), '~3 GB e antigo, fim')
+})
+
 test('a fence closes only on a line of its own kind, and a lone fence line stays text', () => {
   assert.equal(speakableText('A\n```\nx\n~~~\ny\n```\nB'), 'A\nB')
   assert.equal(speakableText('A\n   ```\nx\n   ```  \nB'), 'A\nB')

@@ -62,6 +62,7 @@ import { setupComputerWaitIndexes } from '@/mexerica/computer-wait/store'
 import { setupConversationFileMoveIndexes } from '@/mexerica/conversation-move/store'
 import { setupExternalMcpIndexes } from '@/mexerica/external-mcp/store'
 import { setupIdleCompactionIndexes } from '@/mexerica/idle-compaction/store'
+import { setupTurnPauseIndexes } from '@/mexerica/turn-pause/store'
 import { setupHeldMessageIndexes } from '@/mexerica/held-messages/store'
 import { setupLoopIndexes } from '@/mexerica/loops/store'
 import { setupScheduledCheckIndexes } from '@/mexerica/scheduled-gate/once/store'
@@ -128,6 +129,7 @@ export async function setupIndexes(): Promise<void> {
     ['berga', setupBergaIndexes],
     ['bot-dispatch', setupBotDispatchIndexes],
     ['mexerica-idle-compactions', setupIdleCompactionIndexes],
+    ['mexerica-turn-pauses', setupTurnPauseIndexes],
     ['mexerica-loops', setupLoopIndexes],
     ['mexerica-held-messages', setupHeldMessageIndexes],
     ['mexerica-scheduled-checks', setupScheduledCheckIndexes],
