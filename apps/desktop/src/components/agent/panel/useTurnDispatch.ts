@@ -202,8 +202,8 @@ export function useTurnDispatch(acc: Acc) {
       // toast says so.
       void awaitListedAgent(newConversationRuntime.id, () =>
         api.atlasListRuntimeInstances(teamId),
-      ).then((listed) => {
-        if (listed) void start(listed)
+      ).then(async (listed) => {
+        if (listed) await start(listed)
         else
           toast.error(
             t('The local runtime is still starting'),
