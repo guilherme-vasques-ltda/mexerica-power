@@ -59,11 +59,11 @@ async function suspect({ _id, turnKey, at }: SuspectDoc): Promise<boolean> {
 
 /** Whether the current turn of any of these conversations read something suspicious. */
 export async function inSuspectTurn(...sessionIds: string[]): Promise<boolean> {
-  const marks = await suspectTurns()
-    .find({ _id: { $in: [...new Set(sessionIds)] } })
-    .toArray()
+  for (const _id of new Set(sessionIds)) {
+    const mark = await suspectTurns().findOne({ _id })
 
-  for (const mark of marks) if (await suspect(mark)) return true
+    if (mark && (await suspect(mark))) return true
+  }
 
   return false
 }

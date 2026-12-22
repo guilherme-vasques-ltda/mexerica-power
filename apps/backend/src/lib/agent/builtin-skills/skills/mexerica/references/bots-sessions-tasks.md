@@ -61,7 +61,7 @@ For a built-in provider, both the server and the connected Desktop must support 
 - **What it covers:** web search and pages, web research, connected MCP services, e-mail and other connected accounts the Bot reads, and what a webhook delivers.
 - **When it finds an order:** the reply shows the same warning, and the Bot stops acting on its own until that reply ends, even with Full Access. A webhook message is held for you, like the other held messages. It never allows something that would ask you, and "nothing found" does not mean the text is safe.
 - **Groups and webhooks:** the choice and the keys of the Bot's owner count, whoever is talking to it.
-- **Cost:** Google and OpenAI charge your accounts; the estimate is US$0.20 to US$0.60 a month for about 900 texts. Up to 2,000 texts per person per day by default (a server administrator can change it).
+- **Cost:** Google and OpenAI charge your accounts; the estimate is 20 to 60 US cents a month for about 900 texts. Up to 2,000 texts per person per day by default (a server administrator can change it).
 - **If a key is refused, has no credit, or the AI does not answer in time,** the Bot does not wait: the free check continues alone, and the screen says which key needs attention. Removing the Google key turns the check off.
 
 ## Bots editing in the same folder
