@@ -3087,7 +3087,7 @@
   "Decline": "Recusar",
   "Decline {name}?": "Recusar {name}?",
   "Declined": "Recusou",
-  "Declining starts the count again. The full request appears when I make the offer.": "Recusar recomeça a contagem. O pedido completo aparece quando eu fizer a proposta.",
+  "Declining or changing one of the Bots starts the count again. The full request appears when I make the offer.": "Recusar ou alterar um dos Bots recomeça a contagem. O pedido completo aparece quando eu fizer a proposta.",
   "Decoded value": "Valor decodificado",
   "Decompressed Helm release exceeds the supported size limit": "A release do Helm descompactada excede o limite de tamanho compatível",
   "Deepgram Nova-3 (multilingual)": "Deepgram Nova-3 (multilíngue)",

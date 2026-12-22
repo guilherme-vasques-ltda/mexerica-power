@@ -136,12 +136,24 @@ export async function listAutonomy(scope: Scope) {
     // Every Bot with a record, even one the limits above leave out.
     rules().distinct('originSessionId', filter),
   ])
+  const latest = new Map<string, Rule>()
+
+  // An answer between these reads can return one record twice; its newest revision wins.
+  for (const row of [...live, ...history, ...learning]) {
+    const known = latest.get(row._id)
+
+    if (!known || known.revision < row.revision) latest.set(row._id, row)
+  }
+  const shown = [...latest.values()]
   const isLearning = (row: Rule) => remainingStatus(row, now) === 'learning'
 
   return {
     ...LIMITS,
-    rules: [...live, ...history].filter((row) => !isLearning(row)).map((row) => view(row, now)),
-    learning: [...live.filter(isLearning), ...learning].map((row) => learningView(row, now)),
+    rules: shown.filter((row) => !isLearning(row)).map((row) => view(row, now)),
+    learning: shown
+      .filter(isLearning)
+      .slice(0, 50)
+      .map((row) => learningView(row, now)),
     originIds,
   }
 }

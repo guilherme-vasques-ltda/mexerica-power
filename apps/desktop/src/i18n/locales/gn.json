@@ -3087,7 +3087,7 @@
   "Decline": "Oguejy",
   "Decline {name}?": "¿Emboyke {name}?",
   "Declined": "Ombotove",
-  "Declining starts the count again. The full request appears when I make the offer.": "Rembotovérõ oñepyrũ jey pe papapy. Pe pedido tuichakue ojehechaukáta ajapo vove pe propuesta.",
+  "Declining or changing one of the Bots starts the count again. The full request appears when I make the offer.": "Rembotovérõ térã iñambuérõ peteĩ Bot, oñepyrũ jey pe papapy. Pe pedido tuichakue ojehechaukáta ajapo vove pe propuesta.",
   "Decoded value": "Valor descodificado rehegua",
   "Decompressed Helm release exceeds the supported size limit": "Pe liberación Helm descomprimido ohasa pe límite tamaño oipytyvõva",
   "Deepgram Nova-3 (multilingual)": "Deepgram Nova-3 (heta ñe’ẽme).",

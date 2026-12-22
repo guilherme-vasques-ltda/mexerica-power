@@ -3087,7 +3087,7 @@
   "Decline": "拒绝",
   "Decline {name}?": "拒绝 {name}？",
   "Declined": "已拒绝",
-  "Declining starts the count again. The full request appears when I make the offer.": "拒绝后会重新计数。我提出建议时，会显示完整的请求内容。",
+  "Declining or changing one of the Bots starts the count again. The full request appears when I make the offer.": "拒绝或其中一个 Bot 有变化后，会重新计数。我提出建议时，会显示完整的请求内容。",
   "Decoded value": "解码后的值",
   "Decompressed Helm release exceeds the supported size limit": "解压后的 Helm release 超出支持的大小上限",
   "Deepgram Nova-3 (multilingual)": "Deepgram Nova-3（多语言）",

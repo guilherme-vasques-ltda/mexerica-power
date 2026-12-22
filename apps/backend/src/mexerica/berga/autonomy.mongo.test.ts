@@ -419,6 +419,8 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('BERGA progressive autonomy', () 
     expect(learning).toHaveLength(50)
     expect(learning.some((entry) => entry.originSessionId === originSessionId)).toBe(false)
     expect(new Set(originIds)).toEqual(new Set([originSessionId, 'busy']))
+    await rules().updateOne({ _id: sample._id }, { $set: { status: 'suggested' } })
+    expect((await listAutonomy(scope)).learning).toHaveLength(50)
   })
   test('a removed account erases all observations, rules and use receipts', async () => {
     await sequence()

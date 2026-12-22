@@ -3087,7 +3087,7 @@
   "Decline": "거절",
   "Decline {name}?": "{name}을(를) 거절할까요?",
   "Declined": "거절",
-  "Declining starts the count again. The full request appears when I make the offer.": "거절하면 처음부터 다시 세요. 전체 요청 내용은 제가 제안할 때 표시돼요.",
+  "Declining or changing one of the Bots starts the count again. The full request appears when I make the offer.": "거절하거나 두 Bot 중 하나가 바뀌면 처음부터 다시 세요. 전체 요청 내용은 제가 제안할 때 표시돼요.",
   "Decoded value": "디코딩된 값",
   "Decompressed Helm release exceeds the supported size limit": "압축을 푼 Helm 릴리스가 지원되는 크기 제한을 초과합니다",
   "Deepgram Nova-3 (multilingual)": "Deepgram Nova-3 (다국어)",

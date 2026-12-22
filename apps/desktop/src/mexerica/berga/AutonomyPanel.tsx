@@ -231,7 +231,9 @@ export function AutonomyPanel({ bots, ...props }: Props) {
         <AutonomyIntro empty={groups.length === 0} uses={maxUses} days={days} />
         {autonomy.learning && autonomy.learning.length > 0 && (
           <p className="text-[12.5px] text-secondary">
-            {t('Declining starts the count again. The full request appears when I make the offer.')}
+            {t(
+              'Declining or changing one of the Bots starts the count again. The full request appears when I make the offer.',
+            )}
           </p>
         )}
       </div>

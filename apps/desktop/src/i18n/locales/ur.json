@@ -3087,7 +3087,7 @@
   "Decline": "رد کرنا",
   "Decline {name}?": "{name} مسترد کریں؟",
   "Declined": "انکار کر دیا",
-  "Declining starts the count again. The full request appears when I make the offer.": "مسترد کرنے پر گنتی دوبارہ شروع ہوتی ہے۔ مکمل درخواست تب نظر آتی ہے جب میں تجویز پیش کرتا ہوں۔",
+  "Declining or changing one of the Bots starts the count again. The full request appears when I make the offer.": "مسترد کرنے یا کسی ایک Bot کے بدلنے پر گنتی دوبارہ شروع ہوتی ہے۔ مکمل درخواست تب نظر آتی ہے جب میں تجویز پیش کرتا ہوں۔",
   "Decoded value": "ڈی کوڈ شدہ قدر",
   "Decompressed Helm release exceeds the supported size limit": "Decompressed Helm ریلیز تعاون یافتہ سائز کی حد سے زیادہ ہے",
   "Deepgram Nova-3 (multilingual)": "Deepgram Nova-3 (کثیر لسانی)",

@@ -3087,7 +3087,7 @@
   "Decline": "ปฏิเสธ",
   "Decline {name}?": "ปฏิเสธ {name} ไหม",
   "Declined": "ปฏิเสธ",
-  "Declining starts the count again. The full request appears when I make the offer.": "หากปฏิเสธจะเริ่มนับใหม่ คำขอฉบับเต็มจะแสดงเมื่อฉันยื่นข้อเสนอ",
+  "Declining or changing one of the Bots starts the count again. The full request appears when I make the offer.": "หากปฏิเสธหรือ Bot ตัวใดตัวหนึ่งเปลี่ยนไป จะเริ่มนับใหม่ คำขอฉบับเต็มจะแสดงเมื่อฉันยื่นข้อเสนอ",
   "Decoded value": "ค่าที่ถอดรหัสแล้ว",
   "Decompressed Helm release exceeds the supported size limit": "Helm release ที่แตกไฟล์แล้วมีขนาดเกินขีดจำกัดที่รองรับ",
   "Deepgram Nova-3 (multilingual)": "Deepgram Nova-3 (หลายภาษา)",

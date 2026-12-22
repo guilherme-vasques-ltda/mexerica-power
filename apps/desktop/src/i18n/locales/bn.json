@@ -3087,7 +3087,7 @@
   "Decline": "প্রত্যাখ্যান",
   "Decline {name}?": "{name} প্রত্যাখ্যান করবেন?",
   "Declined": "অস্বীকার করেছে",
-  "Declining starts the count again. The full request appears when I make the offer.": "প্রত্যাখ্যান করলে গণনা আবার শুরু হয়। আমি প্রস্তাব দেওয়ার সময় সম্পূর্ণ অনুরোধটি দেখা যাবে।",
+  "Declining or changing one of the Bots starts the count again. The full request appears when I make the offer.": "প্রত্যাখ্যান করলে বা কোনো একটি Bot বদলালে গণনা আবার শুরু হয়। আমি প্রস্তাব দেওয়ার সময় সম্পূর্ণ অনুরোধটি দেখা যাবে।",
   "Decoded value": "ডিকোড করা মান",
   "Decompressed Helm release exceeds the supported size limit": "ডিকম্প্রেসড Helm রিলিজ সমর্থিত আকারের সীমা ছাড়িয়ে গেছে",
   "Deepgram Nova-3 (multilingual)": "ডিপগ্রাম নোভা-৩ (বহুভাষিক)",
