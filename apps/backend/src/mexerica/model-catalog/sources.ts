@@ -11,6 +11,7 @@ export const MODELS_DEV_URL = 'https://models.dev/api.json'
 export const OPENROUTER_URL = 'https://openrouter.ai/api/v1/models'
 
 const MODELS_DEV_PROVIDERS = ['anthropic', 'openai', 'google'] as const
+
 /** OpenRouter lists hundreds of models; only these makers' are kept. */
 export const OPENROUTER_AUTHORS: ReadonlySet<string> = new Set([
   'anthropic',
@@ -115,7 +116,7 @@ function perMillion(value: string | undefined) {
 function onePerModel(rows: { raw: string; facts: ModelFacts }[]) {
   const models = new Map<string, ModelFacts>()
 
-  for (const { facts } of rows.sort((a, b) => a.raw.length - b.raw.length))
+  for (const { facts } of rows.toSorted((a, b) => a.raw.length - b.raw.length))
     if (!models.has(facts.id)) models.set(facts.id, facts)
 
   return [...models.values()]
@@ -190,7 +191,11 @@ export function parseOpenRouter(raw: unknown): SourceReading {
         facts: {
           id: `${provider}/${name}`,
           provider,
-          name: facts?.name?.replace(/^[^:]+:\s*/u, '').replace(/\s*\([a-z]+\)$/u, '') || model,
+          name:
+            facts?.name
+              ?.replace(/^[^:]+:/u, '')
+              .replace(/\([a-z]+\)$/u, '')
+              .trim() || model,
           contextWindow: facts?.context_length,
           price: priceOf(
             perMillion(pricing?.prompt),

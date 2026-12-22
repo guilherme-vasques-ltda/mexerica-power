@@ -43,7 +43,7 @@ function matchChoice({ byId, byName }: CatalogIndex, choice: ModelChoice): Match
   const parts = choice.value.split('/')
   const last = parts.pop() ?? ''
   const route = parts.join('/')
-  const variant = /(?:\[[^\]]*\]|:.*)$/u.exec(last)?.[0] ?? ''
+  const variant = /(?::.*)|(?:\[[^[\]]*\]$)/u.exec(last)?.[0] ?? ''
   const found = (model: CatalogModel | null | undefined, retired: boolean) =>
     model ? { model, route, variant, retired: retired && model.retired } : undefined
 

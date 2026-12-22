@@ -61,8 +61,8 @@ export function normalizeModel(model: string) {
   return model
     .trim()
     .toLowerCase()
-    .replace(/\[[^\]]*\]$/u, '')
-    .replace(/:.*$/u, '')
+    .replace(/\[[^[\]]*\]$/u, '')
+    .replace(/:.*/u, '')
     .replaceAll('.', '-')
     .replace(/-(?:20\d{6}|20\d{2}-\d{2}-\d{2})$/u, '')
 }
@@ -155,7 +155,7 @@ export function planReading(
   return {
     version: (previous?.version ?? 0) + 1,
     readAt: now,
-    lists: [...readLists].sort(),
+    lists: [...readLists].sort((a, b) => a.localeCompare(b)),
     models: [...kept, ...added],
   }
 }
@@ -173,7 +173,7 @@ export function lineOf(id: string) {
   const words = id
     .slice(slash + 1)
     .split('-')
-    .map((word) => word.replace(/\d.*$/u, ''))
+    .map((word) => word.replace(/\d.*/u, ''))
     .filter((word) => word && !NOT_IN_NAME.has(word))
   const names = words.filter((word) => word.length > 1)
 

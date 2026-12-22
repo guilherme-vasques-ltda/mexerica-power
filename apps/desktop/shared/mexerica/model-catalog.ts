@@ -55,8 +55,8 @@ export function normalizeModel(model: string) {
   return model
     .trim()
     .toLowerCase()
-    .replace(/\[[^\]]*\]$/u, '')
-    .replace(/:.*$/u, '')
+    .replace(/\[[^[\]]*\]$/u, '')
+    .replace(/:.*/u, '')
     .replaceAll('.', '-')
     .replace(/-(?:20\d{6}|20\d{2}-\d{2}-\d{2})$/u, '')
 }

@@ -20,7 +20,7 @@ export function useModelCatalog(teamId: string | undefined): CatalogIndex | null
 
         return models.length > 0 ? indexCatalog(models) : null
       },
-      enabled: Boolean(teamId && window.api?.mexericaModelCatalog),
+      enabled: Boolean(teamId && window.api && 'mexericaModelCatalog' in window.api),
       staleTime: HOUR_MS,
       retry: false,
     },

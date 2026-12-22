@@ -127,7 +127,7 @@ test('one list that keeps failing, times out or answers garbage fails the whole 
   ]
 
   for (const fail of broken)
-    expect(
+    await expect(
       readModelSources(
         (url) => (url === OPENROUTER_URL ? fail() : Promise.resolve(answer(modelsDev))),
         noWait,

@@ -687,7 +687,7 @@ test('a retired default is only announced to administrators, and only their clic
       queryKeys.modelCatalog('team'),
       indexCatalog([publicModel('gpt-5-4', ['openai/gpt-6-2-sol']), publicModel('gpt-6-2-sol')]),
     )
-  const use = (node: HTMLElement) =>
+  const successorButton = (node: HTMLElement) =>
     [...node.querySelectorAll('button')].find((button) => button.textContent === 'Use GPT-6.2 Sol')
 
   catalog = 'retired'
@@ -698,7 +698,7 @@ test('a retired default is only announced to administrators, and only their clic
     lists()
     await show(async (node) => {
       assert.doesNotMatch(node.textContent ?? '', /public model lists/u)
-      assert.equal(use(node), undefined)
+      assert.equal(successorButton(node), undefined)
     })
     role = 'ADMINISTRATOR'
     lists()
@@ -706,7 +706,7 @@ test('a retired default is only announced to administrators, and only their clic
       assert.match(node.textContent ?? '', /GPT-5\.4 is no longer in the public model lists/u)
       assert.equal(select(node)?.selectedOptions[0]?.textContent, 'Codex · GPT-5.4')
       assert.deepEqual(saves, [])
-      await act(async () => use(node)?.click())
+      await act(async () => successorButton(node)?.click())
       await tick()
       await tick()
       assert.deepEqual(saves, [{ runtimeId: 'rt-codex', model: 'gpt-6.2-sol' }])

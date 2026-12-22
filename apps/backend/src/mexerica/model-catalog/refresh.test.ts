@@ -45,14 +45,13 @@ test('a failed reading keeps the last good catalog and counts nothing missing', 
   const later = new Date(start.getTime() + 5 * DAILY_REFRESH_MS)
 
   for (let attempt = 0; attempt < 5; attempt++)
-    expect(
+    await expect(
       refreshModelCatalog({
         store,
         read: () => Promise.reject(new Error('down')),
         now: () => later,
       }),
     ).rejects.toThrow('down')
-  await Promise.resolve()
   expect(store.state).toBe(kept)
 })
 
