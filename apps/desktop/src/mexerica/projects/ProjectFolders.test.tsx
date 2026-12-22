@@ -231,7 +231,7 @@ test('the default folder shows the path, the tag and each repository state', asy
   assert.match(text, /acme\/site.*Ready/)
   assert.match(text, /acme\/api.*Not cloned here yet/)
   assert.equal(
-    body.querySelector('[title="Clone it now, or a task clones it the first time it needs it."]')
+    body.querySelector('[title="Clone it now, or a job clones it the first time it needs it."]')
       ?.textContent,
     'Not cloned here yet',
   )
@@ -452,7 +452,7 @@ test('turning Git from the app off hides Clone now, Clone by link and Publish to
     ),
     false,
   )
-  assert.ok(body.querySelector('[title="A task clones it the first time it needs it."]'))
+  assert.ok(body.querySelector('[title="A job clones it the first time it needs it."]'))
 })
 
 test('local folders not on GitHub offer Publish to GitHub, private by default', async () => {

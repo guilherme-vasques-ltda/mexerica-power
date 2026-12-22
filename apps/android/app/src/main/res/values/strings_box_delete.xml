@@ -2,5 +2,5 @@
     <string name="box_delete">Delete computer</string>
     <string name="box_delete_named">Delete %1$s?</string>
     <string name="box_delete_failed">Could not delete computer</string>
-    <string name="box_delete_body">This permanently deletes the computer, its files and its runtimes\' sign-ins, and stops tasks running on it. Your task history stays in Nuphos.</string>
+    <string name="box_delete_body">This permanently deletes the computer, its files and its runtimes\' sign-ins, and stops jobs running on it. Your job history stays in Nuphos.</string>
 </resources>

@@ -25,7 +25,7 @@
     <string name="storetext_models_load_failed">Impossibile caricare le impostazioni del modello.</string>
     <string name="storetext_models_change_failed">Impossibile cambiare le impostazioni del modello.</string>
     <string name="storetext_models_apply_failed">Impossibile applicare le impostazioni del modello.</string>
-    <string name="storetext_runtime_selected">Motore IA selezionato per le nuove attività.</string>
+    <string name="storetext_runtime_selected">Motore IA selezionato per i nuovi lavori.</string>
     <string name="storetext_runtime_signin_maybe_started">L’accesso potrebbe essere iniziato. Controlla lo stato.</string>
     <string name="storetext_runtime_signin_other_saved">È salvato un altro accesso.</string>
     <string name="storetext_runtime_signin_invalid_answer">Inserisci una risposta valida per questo passaggio.</string>

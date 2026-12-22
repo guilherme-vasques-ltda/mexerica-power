@@ -27,7 +27,7 @@
     <string name="storetext_models_load_failed">Не вдалося завантажити налаштування моделі.</string>
     <string name="storetext_models_change_failed">Не вдалося змінити налаштування моделі.</string>
     <string name="storetext_models_apply_failed">Не вдалося застосувати налаштування моделі.</string>
-    <string name="storetext_runtime_selected">Рушій ШІ вибрано для нових завдань.</string>
+    <string name="storetext_runtime_selected">Рушій ШІ вибрано для нових доручень.</string>
     <string name="storetext_runtime_signin_maybe_started">Вхід міг початися. Перевірте статус.</string>
     <string name="storetext_runtime_signin_other_saved">Збережено інший вхід.</string>
     <string name="storetext_runtime_signin_invalid_answer">Введіть правильну відповідь для цього кроку.</string>

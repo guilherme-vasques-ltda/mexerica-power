@@ -8,7 +8,7 @@
     <string name="mx_tool_transcribe_media">آڈیو یا ویڈیو کو نقل کریں</string>
     <string name="mx_tool_translate_text">متن کا ترجمہ کریں</string>
     <string name="mx_tool_render_ui">ایک بصری بلاک دکھائیں</string>
-    <string name="mx_step_naming_this_task">اس کام کو نام دینا</string>
+    <string name="mx_step_naming_this_task">اس ٹاسک کو نام دینا</string>
     <string name="mx_tool_failed">%1$s ناکام ہو گیا</string>
     <string name="mx_tool_method_propose">کام کرنے کا انداز تجویز کریں</string>
 </resources>

@@ -62,7 +62,7 @@
     <string name="connectors_error_need_token_or_login">Podaj token lub nazwę użytkownika i hasło.</string>
     <string name="connectors_personal_title">Moje połączenia</string>
     <string name="connectors_shared_title">Udostępnione zespołowi</string>
-    <string name="connectors_personal_intro">Połącz swoje własne konta, aby Twoje Bots i zadania działały jak Ty.</string>
+    <string name="connectors_personal_intro">Połącz swoje własne konta, aby Twoje Bots i zlecenia działały jak Ty.</string>
     <string name="connectors_personal_summary_github">Zatwierdzenia, PR i komentarze Twojego autorstwa.</string>
     <string name="connectors_personal_summary_linear">Problemy i komentarze Twojego autorstwa.</string>
     <string name="connectors_personal_summary_gmail">Przeczytaj, przygotuj i wyślij swoją pocztę.</string>
@@ -80,9 +80,9 @@
     <string name="connectors_personal_connect_another">Połącz kolejne konto</string>
     <string name="connectors_personal_disconnect_failed">Nie udało się odłączyć %1$s</string>
     <string name="connectors_personal_google_client">Potrzebuje klienta Google OAuth w ustawieniach zespołu.</string>
-    <string name="connectors_personal_disconnect_account">%1$s zostało odłączone, a dostęp cofnięty u dostawcy. Pozostałe konta działają nadal. Boty i zadania używające %1$s mogą wymagać wyboru innego konta.</string>
-    <string name="connectors_personal_disconnect_google">Twoje Bots i zadania nie będą już miały dostępu. Google cofa zgodę, gdy nie jest podłączony Gmail ani Dysk Google.</string>
-    <string name="connectors_personal_disconnect_neutral">%1$s jest odłączony. Bots i zadania, które go używały, stracą dostęp.</string>
+    <string name="connectors_personal_disconnect_account">%1$s zostało odłączone, a dostęp cofnięty u dostawcy. Pozostałe konta działają nadal. Boty i zlecenia używające %1$s mogą wymagać wyboru innego konta.</string>
+    <string name="connectors_personal_disconnect_google">Twoje Bots i zlecenia nie będą już miały dostępu. Google cofa zgodę, gdy nie jest podłączony Gmail ani Dysk Google.</string>
+    <string name="connectors_personal_disconnect_neutral">%1$s jest odłączony. Bots i zlecenia, które go używały, stracą dostęp.</string>
     <string name="connectors_category_all">Wszystko</string>
     <string name="connectors_status_connected">Połączono</string>
     <string name="connectors_available_title">Dostępne</string>
