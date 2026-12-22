@@ -135,7 +135,7 @@ if (process.platform === 'darwin') {
 // the renderer. `bun run dev` claims a free one per instance and records it in
 // `bun run dev:instances`. Gated behind ATLAS_DEV_CDP_PORT so prod is
 // unaffected. Runs before app.whenReady() below; appendSwitch is a no-op after ready.
-if (process.env.ATLAS_DEV_CDP_PORT) {
+if (!app.isPackaged && process.env.ATLAS_DEV_CDP_PORT) {
   app.commandLine.appendSwitch('remote-debugging-port', process.env.ATLAS_DEV_CDP_PORT)
 }
 
