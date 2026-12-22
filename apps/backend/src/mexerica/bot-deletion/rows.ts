@@ -20,6 +20,7 @@ import { privatePackets, privateRooms } from '../private-rooms/store'
 import { sharedWithBot } from './documents'
 
 import type { BotDeletion } from './store'
+import type { ObjectId } from 'mongodb'
 
 type Ids = Pick<BotDeletion, '_id' | 'teamId' | 'userId' | 'sessionIds'>
 type Row = Record<string, unknown>
@@ -27,6 +28,8 @@ type Row = Record<string, unknown>
 /** Rows of the conversations themselves, by the field that names the conversation. */
 export const BY_SESSION: Record<string, string> = {
   agent_messages: 'sessionId',
+  // Only the memories kept for one conversation name it; the person's own do not, and stay.
+  agent_memories: 'restrictedToSessionId',
   agent_events: 'conversationId',
   agent_reminders: 'sessionId',
   agent_resource_links: 'sessionId',
@@ -183,6 +186,35 @@ async function unlink(ids: Ids) {
   )
 }
 
+/** The record of an import keeps each Bot whole: its instructions, memories and schedules. */
+async function eraseImported({ teamId, userId, sessionIds }: Ids) {
+  const imports = rows('agent_bot_imports')
+  const found = await imports
+    .find({ teamId, userId, 'items.sessionId': { $in: sessionIds } })
+    .project<{ _id: ObjectId; items: { key: string; kind: string; sessionId: string }[] }>({
+      items: 1,
+    })
+    .toArray()
+
+  for (const { _id, items } of found)
+    for (const { key } of items.filter(
+      (item) => item.kind === 'bot' && sessionIds.includes(item.sessionId),
+    ))
+      await imports.updateOne({ _id }, {
+        $pull: { 'manifest.bots': { key }, items: { kind: 'bot', key } },
+        $unset: { [`avatars.${key}`]: '' },
+      } as never)
+  // A group that came along lists the Bots it was made with.
+  await imports.updateMany(
+    { teamId, userId, 'items.members': { $in: sessionIds } },
+    {
+      $pull: { 'items.$[].members': { $in: sessionIds } },
+      $unset: { 'items.$[led].lead': '' },
+    } as never,
+    { arrayFilters: [{ 'led.lead': { $in: sessionIds } }] },
+  )
+}
+
 /** The conversations' rows and the Bot's settings. Their files and triggers go before. */
 export async function eraseRows(ids: Ids) {
   const sessions = { $in: ids.sessionIds }
@@ -191,6 +223,7 @@ export async function eraseRows(ids: Ids) {
   for (const wait of await computerWaits().find({ sessionId: sessions }).toArray())
     await releaseAttachments(wait)
   await unlink(ids)
+  await eraseImported(ids)
   for (const sessionId of ids.sessionIds) {
     await purgeConversationTraces(sessionId)
     await purgeConversationAttribution(sessionId)

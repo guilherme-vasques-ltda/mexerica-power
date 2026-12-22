@@ -120,6 +120,14 @@ export function collectionsNamingOne(root: string): Map<string, string[]> {
     return undefined
   }
 
+  /** The name itself, through as many constants as it passes. */
+  const nameOf = (path: string, node: ts.Node): ts.Node | undefined => {
+    if (!ts.isIdentifier(node)) return node
+    const value = find(path, node.text, 'values')
+
+    return value && nameOf(value.path, value.node)
+  }
+
   const collect = (path: string, node: ts.Node, seen: Set<ts.Node>): string[] => {
     if (seen.has(node)) return []
     seen.add(node)
@@ -169,7 +177,7 @@ export function collectionsNamingOne(root: string): Map<string, string[]> {
       const [argument] = node.arguments
 
       if (node.expression.name.text !== 'collection' || !argument) return
-      const value = ts.isIdentifier(argument) ? find(path, argument.text, 'values')?.node : argument
+      const value = nameOf(path, argument)
 
       if (!value || !ts.isStringLiteralLike(value)) return
       const entry = opened.get(value.text) ?? { fields: new Set(), typed: false }

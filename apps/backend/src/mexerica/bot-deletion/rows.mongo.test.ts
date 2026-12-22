@@ -93,6 +93,45 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('the rows of a deleted Bot', () =
     ])
   })
 
+  test('the memories kept for the Bot go, and the ones of the person stay', async () => {
+    await rows('agent_memories').insertMany([
+      { ...run, restrictedToSessionId: bot, content: 'goes' },
+      { ...run, restrictedToSessionId: other, content: 'of another Bot' },
+      { ...run, content: 'of the person' },
+    ])
+    await eraseRows(deletion)
+
+    expect((await left('agent_memories', 'content')).toSorted()).toEqual([
+      'of another Bot',
+      'of the person',
+    ])
+  })
+
+  test('the record of an import forgets the Bot and keeps what else came with it', async () => {
+    const entry = (key: string) => ({ key, instructions: `about ${key}` })
+    const group = { key: 'one', kind: 'chat', sessionId: 'a-group' }
+
+    await rows('agent_bot_imports').insertOne({
+      ...run,
+      manifest: { bots: [entry('one'), entry('two')], chats: [entry('one')] },
+      items: [
+        { key: 'one', kind: 'bot', sessionId: bot, privateChatId: chat },
+        { key: 'two', kind: 'bot', sessionId: other },
+        { ...group, members: [bot, other], lead: bot },
+      ],
+      avatars: { one: 'picture', two: 'picture' },
+    })
+    await eraseRows(deletion)
+    const [kept] = await rows('agent_bot_imports').find({ fixture: TEAM }).toArray()
+
+    expect(kept?.manifest).toEqual({ bots: [entry('two')], chats: [entry('one')] })
+    expect(kept?.items).toEqual([
+      { key: 'two', kind: 'bot', sessionId: other },
+      { ...group, members: [other] },
+    ])
+    expect(kept?.avatars).toEqual({ two: 'picture' })
+  })
+
   test('a private room goes with its packets, and a linked bot forgets only that chat', async () => {
     for (const [id, roomId] of [
       [bot, `room-${bot}`],

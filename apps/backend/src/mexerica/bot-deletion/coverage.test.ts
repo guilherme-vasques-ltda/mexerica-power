@@ -11,6 +11,7 @@ import { BY_BOT, BY_SESSION } from './rows'
 
 /** Not in the two lists, but the deletion takes them, or the Bot's part of them, in a step of its own. */
 const OWN_STEP = [
+  'agent_bot_imports',
   'agent_conversations',
   'agent_journal',
   'agent_triggers',
@@ -49,7 +50,6 @@ const STAYS: Record<string, string[]> = {
     'vault_devices',
   ],
   'it is the team’s or the person’s own work, which only says where it came from': [
-    'agent_bot_imports',
     'agent_team_memories',
     'agent_team_memory_proposals',
     'boards',
@@ -104,7 +104,9 @@ const STAYS: Record<string, string[]> = {
   'it is the receipt of a team brought from another server': ['team_migration_receipts'],
 }
 
-const goes = [...Object.keys(BY_SESSION), ...Object.keys(BY_BOT), ...OWN_STEP]
+/** One may name both, and is then emptied by either. */
+const listed = new Set([...Object.keys(BY_SESSION), ...Object.keys(BY_BOT)])
+const goes = [...listed, ...OWN_STEP]
 const decided = [...goes, ...Object.values(STAYS).flat()]
 const undecided = (root: string) =>
   [...collectionsNamingOne(root)].filter(([name]) => !decided.includes(name))
@@ -129,12 +131,14 @@ test('a new one is found however it names the conversation', () => {
     writeFileSync(
       join(root, 'names.ts'),
       `export const NOTES = 'new_by_constant'
+       export const FIRST = 'new_by_two_constants'
        export type Owner = { place: { sessionId: string } }`,
     )
     writeFileSync(
       join(root, 'store.ts'),
-      `import { NOTES, type Owner } from './names'
+      `import { FIRST, NOTES, type Owner } from './names'
        type Note = Owner & { text: string }
+       const SECOND = FIRST
        type Kept = {
          /** The Bot's conversation id. */
          _id: string
@@ -144,6 +148,7 @@ test('a new one is found however it names the conversation', () => {
        type Person = { _id: string; userId: string }
        type Without = Omit<{ botId: string; text: string }, 'botId'>
        export const notes = () => db().collection<Note>(NOTES)
+       export const twice = () => db().collection<Note>(SECOND)
        export const kept = () => db().collection<Kept>('new_by_id')
        export const parsed = () => db().collection<Parsed>('new_by_schema')
        export const told = (): Collection<Note> => db().collection('new_by_return')
@@ -154,6 +159,7 @@ test('a new one is found however it names the conversation', () => {
     expect(new Map(undecided(root))).toEqual(
       new Map([
         ['new_by_constant', ['sessionId']],
+        ['new_by_two_constants', ['sessionId']],
         ['new_by_id', ['_id']],
         ['new_by_schema', ['botId']],
         ['new_by_return', ['sessionId']],
