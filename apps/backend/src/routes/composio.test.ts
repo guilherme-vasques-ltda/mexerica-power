@@ -817,10 +817,6 @@ describe('agents running tools through Composio', () => {
           'Could not fetch the arguments this tool takes; nothing was run, so it is safe to retry',
       },
     })
-    // The provider answered, but without the list: that is no proof either.
-    const unlisted = await execute(token, { tool: 'GMAIL_UNLISTED', arguments: { query: 'x' } })
-
-    expect(unlisted.status).toBe(502)
     expect(requests.some((r) => r.path.startsWith('/tools/execute/'))).toBe(false)
 
     // The failure is not remembered: the same call runs once the list can be read.
@@ -829,6 +825,30 @@ describe('agents running tools through Composio', () => {
 
     expect(retried.status).toBe(200)
     toolSchemas.delete('GMAIL_SCHEMA_DOWN')
+  })
+
+  test('a tool the provider lists no arguments for is not run, and the agent is not told to retry', async () => {
+    // GMAIL_CREATE_EMAIL_DRAFT is stamped in an automation, which checks the list on its own.
+    const draft = toolSchemas.get('GMAIL_CREATE_EMAIL_DRAFT')!
+
+    toolSchemas.delete('GMAIL_CREATE_EMAIL_DRAFT')
+    for (const [token, tool] of [
+      [await turn('owner', true), 'GMAIL_UNLISTED'],
+      [await turn('owner', false), 'GMAIL_CREATE_EMAIL_DRAFT'],
+    ] as const) {
+      const res = await execute(token, { tool, arguments: { subject: 'x', body: 'y' } }, realErrors)
+
+      expect(res.status).toBe(422)
+      expect(await res.json()).toMatchObject({
+        error: {
+          code: 'tool_schema_missing',
+          message:
+            'This action is not available right now: the provider does not say which arguments it takes. Nothing was run; tell the person instead of trying again',
+        },
+      })
+    }
+    expect(requests.some((r) => r.path.startsWith('/tools/execute/'))).toBe(false)
+    toolSchemas.set('GMAIL_CREATE_EMAIL_DRAFT', draft)
   })
 
   test('a tool called without arguments runs even when they cannot be fetched', async () => {
@@ -1679,6 +1699,15 @@ describe('deterministic provenance stamps on external writes (MEP-900)', () => {
 
     expect(noSchema.status).toBe(503)
     expect(await noSchema.json()).toEqual({ code: 'provenance_schema_unavailable' })
+    const told = await execute(
+      token,
+      { tool: 'GMAIL_UPDATE_DRAFT', arguments: { draft_id: 'd1', body: 'Updated' } },
+      realErrors,
+    )
+
+    expect(await told.json()).toMatchObject({
+      error: { message: 'Could not check the arguments this action takes, so nothing was run' },
+    })
     toolSchemas.delete('GMAIL_UPDATE_DRAFT')
 
     // Schema that omits the stamped field fails closed with 403 provenance_stamp_required.

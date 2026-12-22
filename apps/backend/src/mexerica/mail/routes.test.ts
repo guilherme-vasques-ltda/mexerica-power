@@ -22,7 +22,7 @@ useIdentity({
     teamId === TEAM ? ({ role: 'member', team: { _id: teamId } } as never) : null,
 })
 
-const { createMailRoutes } = await import('./routes')
+const { createMailRoutes, stateView } = await import('./routes')
 const { requirePerson } = await import('../plugins/routes')
 const { requireAuth, requireTeamMember } = await import('@/middleware/auth/core')
 const calls: string[] = []
@@ -68,6 +68,10 @@ describe('mail routes', () => {
     expect(await answer.json()).toEqual({ accounts: [] })
     expect(answer.headers.get('cache-control')).toBe('no-store')
     expect(calls).toEqual([`${TEAM}:64b5f1c2e4b0a1d2c3e4f5aa`])
+  })
+
+  test('say what an app may offer, so an older server offers nothing', () => {
+    expect(stateView(true)).toMatchObject({ active: true, mail: { features: ['forward'] } })
   })
 
   test('are offered by default, but not on a server without its credential key', async () => {

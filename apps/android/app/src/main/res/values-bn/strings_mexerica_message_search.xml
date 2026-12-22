@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Search inside messages and the Unread filter (MEP-1743). -->
+<resources>
+    <string name="mexerica_home_filter_messages">বার্তা</string>
+    <string name="mexerica_home_filter_unread">অপঠিত</string>
+    <string name="mexerica_home_search_placeholder_messages">Bot, কাজ ও বার্তা খুঁজুন</string>
+    <string name="mexerica_home_nothing_body_messages">“%1$s” আছে এমন কোনো Bot, কাজ, প্রশ্ন বা বার্তা নেই</string>
+    <string name="mexerica_search_failed">বার্তায় খোঁজা যায়নি। আপনার সংযোগ দেখুন।</string>
+    <string name="mexerica_search_indexing">পুরোনো বার্তা এখনও অনুসন্ধানে যোগ হচ্ছে।</string>
+    <string name="mexerica_search_opening">বার্তাটি খোঁজা হচ্ছে…</string>
+    <string name="mexerica_search_gone">এই বার্তাটি আর কথোপকথনে নেই।</string>
+    <string name="mexerica_search_open_failed">এই বার্তাটি খোলা যায়নি। আপনার সংযোগ দেখে আবার চেষ্টা করুন।</string>
+    <string name="mexerica_home_unread_empty">অপঠিত কিছু নেই</string>
+    <string name="mexerica_home_unread_empty_body">নতুন কিছু থাকা কথোপকথন এখানে দেখা যায়।</string>
+    <string name="mexerica_search_loading_more">লোড হচ্ছে…</string>
+</resources>

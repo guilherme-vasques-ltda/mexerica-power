@@ -53,6 +53,9 @@ struct ConversationView: View {
     /// The dock shows the owner's own computer, so only the owner gets it.
     private var hasDock: Bool { !session.isNew && session.ownsChat }
     @State private var referencedAgents = ReferencedAgents()
+    /// Mexerica (MEP-1743): the message a search asked to open at.
+    @State private var reveal = MessageReveal()
+    @State private var jump: TranscriptJump?
 
     private var taskOptions: some View {
         Menu {
@@ -289,7 +292,7 @@ struct ConversationView: View {
         .sheet(item: $toolDetail) { ToolDetailSheet(part: $0, session: session) }
         .sheet(item: $reactingTo) { target in
             ReactionPicker { emoji in
-                let server = session.messages.last { $0.id == target.id }?.reactions ?? []
+                let server = session.shownMessages.last { $0.id == target.id }?.reactions ?? []
                 Task { await session.reactions.pick(emoji, on: target.id, server: server) }
             }
         }
@@ -510,8 +513,9 @@ struct ConversationView: View {
     private var transcript: some View {
         #if os(iOS)
         TranscriptList(rows: showsTranscript ? rows : [], submittedRowID: session.lastSubmittedRowID, sessionID: session.sessionId,
-                       composer: AnyView(composer.environment(store).readableWidth()), placeholder: AnyView(placeholder)) { row in
+                       composer: AnyView(composer.environment(store).readableWidth()), placeholder: AnyView(placeholder), jump: jump) { row in
             AnyView(rowView(row)
+                .overlay(MessageRevealMark(reveal: reveal, row: row.id))
                 .padding(.horizontal, 16)
                 .padding(.bottom, rowSpacing(row))
                 .readableWidth())
@@ -520,6 +524,12 @@ struct ConversationView: View {
         // and rows scroll beneath the bar's edge effect rather than being cut.
         .ignoresSafeArea(.all, edges: .bottom)
         .ignoresSafeArea(.container, edges: .top)
+        .onChange(of: [session.baseIndex, session.messages.count]) { session.earlier.follow(session.messages, base: session.baseIndex) }
+        .mexericaMessageReveal(reveal, sessionId: session.sessionId, ready: showsTranscript && !session.fromDevice, reach: session.reach) { target in
+            let row = rows.row(of: target)
+            if let row { jump = TranscriptJump(rowID: row, direct: true) }
+            return row
+        }
         #else
         ScrollView {
             LazyVStack(alignment: .leading, spacing: 0) {
@@ -545,7 +555,7 @@ struct ConversationView: View {
 
     /// Whether the row is the message's last text, where its reactions go.
     private func isLastText(_ rowId: String, of messageId: String) -> Bool {
-        guard let message = session.messages.last(where: { $0.id == messageId }),
+        guard let message = session.shownMessages.last(where: { $0.id == messageId }),
               let last = message.parts.lastIndex(where: {
                   if case .text(let p) = $0 { return !p.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
                   return false
@@ -556,8 +566,8 @@ struct ConversationView: View {
     /// Whether the agent is still on the message: its turn runs, or a step waits
     /// for approval. Until it is done, the message takes no reactions.
     private func inProgress(_ messageId: String) -> Bool {
-        guard let message = session.messages.last(where: { $0.id == messageId }) else { return false }
-        if session.isStreaming, message.id == session.messages.last?.id { return true }
+        guard let message = session.shownMessages.last(where: { $0.id == messageId }) else { return false }
+        if session.isStreaming, message.id == session.shownMessages.last?.id { return true }
         return message.parts.contains {
             if case .tool(let t) = $0 { return t.state == .approvalRequested }
             return false
@@ -572,7 +582,7 @@ struct ConversationView: View {
 
     /// A message's reactions, with a button to add one next to them.
     private func reactions(on messageId: String, trailing: Bool) -> some View {
-        let server = session.messages.last { $0.id == messageId }?.reactions ?? []
+        let server = session.shownMessages.last { $0.id == messageId }?.reactions ?? []
         return MessageReactionsView(reactions: session.reactions, messageId: messageId, server: server,
                                     trailing: trailing, onAdd: addReaction(to: messageId))
     }
@@ -605,12 +615,12 @@ struct ConversationView: View {
                 let reacts = !id.hasPrefix("steering.")
                 UserBubble(text: text, images: images, sender: sender, transfers: transfers, session: session)
                     .environment(\.addReaction, reacts ? addReaction(to: messageId) : nil)
-                MexericaVoiceMarkLabel(mark: MexericaVoiceMark.of(row: id, in: session.messages))
+                MexericaVoiceMarkLabel(mark: MexericaVoiceMark.of(row: id, in: session.shownMessages))
                 if reacts { reactions(on: messageId, trailing: true) }
             }
         case .assistantText(let id, let messageId, _, let streaming)
-            where BotSticker.closing(row: id, message: session.messages.first { $0.id == messageId }) != nil:
-            let closing = BotSticker.closing(row: id, message: session.messages.first { $0.id == messageId })!
+            where BotSticker.closing(row: id, message: session.shownMessages.first { $0.id == messageId }) != nil:
+            let closing = BotSticker.closing(row: id, message: session.shownMessages.first { $0.id == messageId })!
             let done = !inProgress(messageId)
             VStack(alignment: .leading, spacing: 6) {
                 if !closing.text.isEmpty {
@@ -690,12 +700,12 @@ struct ConversationView: View {
                 onSwitchRuntime: session.canManage && AgentChatAPI.switchRuntimeErrors.contains(text) ? { showRuntimes = true } : nil,
                 ask: signInAskRow(for: row),
                 onRetry: session.failedTurn?.rowId == id ? { session.retryFailedTurn() } : nil,
-                copyText: isError ? ChatRow.failureReport(rowId: id, in: session.messages) : nil
+                copyText: isError ? ChatRow.failureReport(rowId: id, in: session.shownMessages) : nil
             )
         case .event(let id, let event):
             VStack(alignment: .leading, spacing: 4) {
                 EventLine(event: event, onLink: open(link:), teamId: session.teamId)
-                MexericaVoiceMarkLabel(mark: MexericaVoiceMark.of(row: id, in: session.messages))
+                MexericaVoiceMarkLabel(mark: MexericaVoiceMark.of(row: id, in: session.shownMessages))
             }
         case .answered(_, let question):
             AnsweredLine(question: question, onLink: open(link:), resolveTransfer: { try await session.transferGroup($0) })
