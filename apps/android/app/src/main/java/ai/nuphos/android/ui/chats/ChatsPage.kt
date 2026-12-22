@@ -239,10 +239,12 @@ internal fun ChatsPage(nav: NavHostController, selectedSessionId: String? = null
                         val rowActions = actions(bot)
                         val pinned = store.isPinned(row)
                         val pinLabel = pinActionLabel(row, pinned)
+                        // Mexerica (MEP-1435): the swipe button is narrow and says what the swipe settings say.
+                        val swipePinLabel = stringResource(if (pinned) R.string.pins_unpin else R.string.pins_pin)
                         val archive = rowActions.firstOrNull { it.id == "archive" }
                         val swipeRow = ConversationSwipeRow(canPin = true, canArchive = archive != null, isBot = bot != null)
                         fun swipeAction(command: ConversationSwipeCommand?): BotSwipeAction? = when (command) {
-                            ConversationSwipeCommand.Pin -> BotSwipeAction("pin", pinLabel, if (pinned) pinOff else pinOn, !store.savingPins) { pin(row, !pinned) }
+                            ConversationSwipeCommand.Pin -> BotSwipeAction("pin", swipePinLabel, if (pinned) pinOff else pinOn, !store.savingPins) { pin(row, !pinned) }
                             is ConversationSwipeCommand.Archive -> archive?.let { BotSwipeAction("archive", it.label, archiveIcon, it.enabled, invoke = it.invoke) }
                             null -> null
                         }

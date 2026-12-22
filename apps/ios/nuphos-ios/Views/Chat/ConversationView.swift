@@ -266,11 +266,11 @@ struct ConversationView: View {
                 }
             }
         }
-        .alert("This is a Bot. Archive the Bot?", isPresented: $confirmBotArchive) {
+        .alert("Archive Bot?", isPresented: $confirmBotArchive) {
             Button("Cancel", role: .cancel) {}
             Button("Archive Bot", role: .destructive, action: archiveTask)
         } message: {
-            Text("Its chat is archived with it. Unarchive either one to bring both back.")
+            Text("“\(session.title)” and your chats with it are archived together.")
         }
         .alert("Couldn't update task", isPresented: Binding(get: { archiveError != nil }, set: { if !$0 { archiveError = nil } })) {
             Button("OK") { archiveError = nil }

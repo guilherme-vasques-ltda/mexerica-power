@@ -90,13 +90,14 @@ private struct ConversationSwipeActionsModifier<Pin: View>: ViewModifier {
     private func action(_ command: ConversationSwipeCommand) -> some View {
         switch command {
         case .pin:
-            pin()
+            pin().tint(Theme.swipeAction)
         case .archive(let confirm):
             Button {
                 archive(confirm)
             } label: {
                 Label("Archive", image: "lucide-archive")
             }
+            .tint(Theme.swipeAction)
         }
     }
 }
