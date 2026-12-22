@@ -34,6 +34,8 @@ export const mailErrors = {
       'mail_move_unsupported',
       'This mail server cannot move only the selected messages. Nothing was changed.',
     ),
+  searchUnsupported: () =>
+    new AppError(422, 'mail_search_unsupported', 'This mail server cannot do this search.'),
   inactive: () => new AppError(409, 'mail_inactive', 'Turn on E-mail to continue.'),
   notFound: () => new AppError(404, 'mail_not_found', 'This item is no longer available.'),
   changed: () =>

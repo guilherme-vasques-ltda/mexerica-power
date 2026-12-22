@@ -101,7 +101,7 @@ export function TaskEditor({
   return (
     <Panel
       side
-      title={item ? t('Task details') : t('New task')}
+      title={item ? t('Task details') : t('New task|personalTasks')}
       busy={busy}
       close={guardedClose}
       submit={(event) => {

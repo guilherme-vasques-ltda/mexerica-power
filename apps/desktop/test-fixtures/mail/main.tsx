@@ -165,7 +165,11 @@ const kept: Draft = {
 let draft: Draft | null = scene === 'sending' || scene === 'uncertain' ? kept : null
 const gmail = scene?.startsWith('gmail')
 const state = () => ({
-  mail: { version: 1, providers: gmail ? ['imap', 'gmail'] : ['imap'], features: ['forward'] },
+  mail: {
+    version: 1,
+    providers: gmail ? ['imap', 'gmail'] : ['imap'],
+    features: ['forward', 'search'],
+  },
   active,
 })
 
@@ -189,6 +193,9 @@ function answer(op: MailOp): unknown {
     case 'folders':
       return { folders }
     case 'messages':
+      if (op.q?.includes('has:') && op.accountId === 'work')
+        throw buildAtlasError('No', 'mail_search_unsupported')
+
       return {
         messages:
           op.folder === 'INBOX' ? messages.filter((item) => item.accountId === op.accountId) : [],

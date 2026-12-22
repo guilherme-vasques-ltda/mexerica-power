@@ -66,6 +66,8 @@ export type AgentChatBody = {
     chartTypes?: string[]
     /** Chat UI blocks this client draws, as catalog ids (e.g. `['callout@1']`); MEP-1091. */
     uiCatalog?: string[]
+    /** The client shows what was done without asking, with its undo (MEP-1707). */
+    actionUndo?: boolean
     /** The client draws the card of a paused turn and sends Continue, Reassign and Cancel (MEP-1574). */
     turnPause?: boolean
   }
@@ -86,6 +88,7 @@ export type InternalChatCtx = {
   currentUrl: string | null
   localToolsEnabled: boolean
   secretCardEnabled?: boolean
+  actionUndo?: boolean
   chartTypes?: string[]
   uiCatalog?: string[]
   turnPauseClient?: boolean
