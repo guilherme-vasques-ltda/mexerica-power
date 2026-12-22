@@ -40,7 +40,7 @@ class FakeSocket implements SocketLike {
   }
 }
 
-const tick = () => new Promise((resolve) => setTimeout(resolve, 10))
+const tick = () => new Promise((resolve) => setTimeout(resolve, 50))
 const bytes = (text: string) => new TextEncoder().encode(text)
 const NOTICE_KEY = Buffer.alloc(32, 7)
 
@@ -234,5 +234,90 @@ describe('host bridge', () => {
     expect(readdirSync(dir).length).toBeGreaterThan(0)
     await keys.clear()
     expect(readdirSync(dir)).toEqual([])
+  })
+
+  test('a received audio is fetched by chat key and its transcript stays beside the message', async () => {
+    const chat = '55118888888@s.whatsapp.net'
+    const socket = Object.assign(new FakeSocket(), {
+      downloadMedia: async () => new Uint8Array([1, 2, 3]),
+    })
+    const { feed, frames } = host(socket)
+    let id = 0
+    const seen: ReturnType<typeof frames> = []
+    const until = async <T>(find: () => T | undefined): Promise<T> => {
+      for (let tries = 0; tries < 300; tries++) {
+        seen.push(...frames())
+        const found = find()
+
+        if (found !== undefined) return found
+        await tick()
+      }
+      throw new Error('no answer')
+    }
+    const ask = (m: string, p: Record<string, unknown> = {}) => {
+      const mine = ++id
+
+      feed(
+        bytes(encodeFrame({ t: 'req', id: mine, m, p: { account: 'bot_1', generation: 1, ...p } })),
+      )
+
+      return until(() =>
+        seen.flatMap((frame) => (frame.t === 'res' && frame.id === mine ? [frame] : [])).at(0),
+      )
+    }
+    const code = (answer: Awaited<ReturnType<typeof ask>>) => (answer.ok ? 'ok' : answer.e.code)
+    const result = (answer: Awaited<ReturnType<typeof ask>>) =>
+      (answer.ok ? answer.r : {}) as Record<string, unknown>
+
+    expect(result(await ask('host.features')).features).toContain('inbox.transcript')
+    await ask('account.start')
+    socket.fire('connection.update', { connection: 'open' })
+    await ask('account.media', { types: ['audio'], rev: 1 })
+    socket.fire('messages.upsert', {
+      type: 'notify',
+      messages: [
+        {
+          key: { remoteJid: chat, id: 'AUDIO1', fromMe: false },
+          messageTimestamp: 1700000000,
+          message: {
+            audioMessage: { seconds: 4, fileLength: 3, mimetype: 'audio/ogg', mediaKey: 'k' },
+          },
+        },
+      ],
+    })
+    const notice = await until(() =>
+      seen
+        .flatMap((frame) => (frame.t === 'evt' && frame.e === 'message.received' ? [frame.p] : []))
+        .at(0),
+    )
+    const chatKey = chatKeyOf(NOTICE_KEY, chat)
+
+    // The notice says there is an audio, never its type nor the address.
+    expect(notice).toMatchObject({ chatKey, media: { type: 'audio', seconds: 4, bytes: 3 } })
+    expect(JSON.stringify(notice)).not.toContain('ogg')
+    expect(JSON.stringify(notice)).not.toContain('5511')
+
+    // The address is resolved here: one the server names is ignored.
+    const media = { id: 'AUDIO1', maxBytes: 100 }
+
+    expect(code(await ask('media.fetch', { ...media, chat }))).toBe('unknown_chat')
+    const held = result(await ask('media.fetch', { ...media, chatKey, chat: chatKey }))
+
+    expect(held.bytes).toBe(3)
+    expect(code(await ask('media.drop', { token: held.token }))).toBe('ok')
+
+    const keep = (p: Record<string, unknown>) => ask('inbox.keepTranscript', { chatKey, ...p })
+    const read = async () =>
+      (result(await ask('inbox.read', { chatKey, ids: ['AUDIO1'] })).items as unknown[])[0]
+
+    expect(code(await keep({ id: 'AUDIO1', text: 'bom dia' }))).toBe('ok')
+    expect(await read()).toMatchObject({ transcript: 'bom dia', media: { mimetype: 'audio/ogg' } })
+    expect(code(await keep({ id: 'NOPE', text: 'x' }))).toBe('unknown_message')
+    expect(code(await keep({ id: 'AUDIO1', text: 7 }))).toBe('bad_request')
+    expect(code(await keep({ id: 'AUDIO1', text: 'x', chatKey: 'f'.repeat(64) }))).toBe(
+      'unknown_chat',
+    )
+    expect(code(await keep({ id: 'AUDIO1', text: null }))).toBe('ok')
+    expect(await read()).not.toHaveProperty('transcript')
   })
 })
