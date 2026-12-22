@@ -2,6 +2,7 @@
 import { instructionsShownTo } from '@/mexerica/chat-settings/instructions-privacy'
 import { carriesOutsideSpans, renderStoredMessage } from '@/mexerica/stored-message-text'
 
+import { isReportedPlanId, isReportedPlanPart, reportedPlanText } from '../reported-plan'
 import { steeringHistoryText } from '../steering-history'
 
 import { getReadableConversation } from './conversations'
@@ -66,6 +67,7 @@ function historyPart(part: unknown, includeDetails: boolean, asStored = false): 
   if (value.type === 'text' && typeof value.text === 'string')
     return asStored ? value.text : value.text.trim()
   if (value.type === 'data-steering') return steeringHistoryText(value.data) ?? ''
+  if (isReportedPlanPart(part)) return reportedPlanText(part)
   const tool = messageToolParts([part])[0]
 
   return tool ? toolLine(tool, includeDetails) : ''
@@ -94,7 +96,11 @@ export function liveTurnTranscriptLine(
 ) {
   const body = turn.parts
     .map((part) => {
-      if (part.type === 'tool') return toolLine(part, options.includeToolDetails ?? false)
+      if (part.type === 'tool') {
+        if (isReportedPlanId(part.id)) return reportedPlanText(part)
+
+        return toolLine(part, options.includeToolDetails ?? false)
+      }
 
       return part.text.trim()
     })

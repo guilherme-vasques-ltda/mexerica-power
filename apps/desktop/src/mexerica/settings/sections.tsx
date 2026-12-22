@@ -54,7 +54,7 @@ function ApprovalsSection({
   onOpenConversation,
 }: SectionContext & { teamId: string }) {
   const tower = useInfiniteQuery(towerQuery(teamId, userId), queryClient)
-  const autonomy = tower.data ? mergePages(tower.data.pages)?.autonomy : undefined
+  const page = tower.data && mergePages(tower.data.pages)
 
   return (
     <div>
@@ -65,9 +65,10 @@ function ApprovalsSection({
           onRetry={() => void tower.refetch()}
         />
       )}
-      {autonomy && (
+      {page?.autonomy && (
         <AutonomyPanel
-          autonomy={autonomy}
+          autonomy={page.autonomy}
+          bots={page.bots}
           teamId={teamId}
           userId={userId}
           onOpenSession={(sessionId) => onOpenConversation?.(sessionId)}

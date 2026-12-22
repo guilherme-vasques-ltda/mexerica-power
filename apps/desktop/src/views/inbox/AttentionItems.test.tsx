@@ -210,3 +210,40 @@ test('a workflow waiting for approval can be approved or opened from the Inbox',
   assert.deepEqual(dismissed, [item.key])
   await act(async () => root.unmount())
 })
+
+test('automatic checks paused over unread notices say why and lead to the Control tower', async () => {
+  openedHrefs.length = 0
+  const container = dom.document.createElement('div')
+
+  dom.document.body.append(container)
+  const root = createRoot(container as unknown as Element)
+
+  await act(async () =>
+    root.render(
+      createElement(AttentionItems, {
+        teamId,
+        items: [
+          {
+            key: 'autopilot:x',
+            kind: 'autopilot_paused',
+            title: 'Automatic checks',
+            unread: 5,
+            at,
+          },
+        ],
+        onOpen: () => assert.fail('there is no conversation to open'),
+        onDismiss: () => void 0,
+      }),
+    ),
+  )
+  assert.match(container.textContent ?? '', /Automatic checks are paused\./)
+  assert.match(container.textContent ?? '', /Unread notices: 5/)
+  const open = [...container.querySelectorAll('button')].find(
+    (node) => node.textContent === 'Open Control tower',
+  )
+
+  assert.ok(open)
+  await act(async () => open.click())
+  assert.deepEqual(openedHrefs, [`/teams/${teamId}/berga`])
+  await act(async () => root.unmount())
+})

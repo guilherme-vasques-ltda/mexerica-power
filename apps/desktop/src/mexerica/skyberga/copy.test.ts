@@ -14,6 +14,7 @@ import {
   LIVE_VOICE_CONNECTION_STATE_EN,
 } from './copy.live-voice-connection.ts'
 import { LOCK_LOCALES, LOCK_PT_BR } from './copy.lock.ts'
+import { OPEN_LOCALES, OPEN_PT_BR } from './copy.open.ts'
 import { QUICK_LOCALES, QUICK_PT_BR } from './copy.quick.ts'
 import { SETTINGS_KEYS, SETTINGS_LOCALES } from './copy.settings-locales.ts'
 import { sky, SKY_PT_BR, skyCount } from './copy.ts'
@@ -142,6 +143,20 @@ test('why the card asks at the fixed lock reads in all 21 app locales (MEP-1220)
     }
   }
   assert.equal(sky('Payment|lock', undefined, 'en'), 'Payment')
+})
+
+test('why Skyberga did not open, and what helps, reads in all 21 app locales (MEP-1614)', () => {
+  const keys = Object.keys(OPEN_PT_BR) as (keyof typeof OPEN_PT_BR)[]
+
+  for (const { code } of LOCALES.filter((item) => item.code !== 'en')) {
+    const table = OPEN_LOCALES[code as keyof typeof OPEN_LOCALES]
+
+    assert.ok(table, `Missing open notice locale table for ${code}`)
+    for (const key of [...keys, 'Try again', 'Close'] as const)
+      assert.notEqual(sky(key, undefined, code), key, `${code}: ${key}`)
+    for (const key of keys) assert.equal(sky(key, undefined, code), table[key])
+    assert.equal(new Set(keys.map((key) => table[key])).size, keys.length, code)
+  }
 })
 
 test('the Live caption labels exist in all 21 app locales and name no internal part', () => {

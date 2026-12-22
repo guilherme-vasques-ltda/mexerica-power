@@ -122,6 +122,9 @@ impl ChatAdapter for RecordingAdapter {
                 update["content"]["text"].as_str().unwrap_or("")
             );
         }
+        if kind == "plan" {
+            kind = format!("{kind}:{}", update["entries"]);
+        }
         self.calls.lock().unwrap().push(Call::Update(kind));
         Ok(())
     }
@@ -510,6 +513,59 @@ async fn acp_streaming_relays_text_inline_in_arrival_order() {
         calls, expected,
         "ACP streaming must relay text in arrival order and finish with a \
          terminal send carrying the full text"
+    );
+}
+
+/// Reports its checklist the way claude-agent-acp and codex-acp do: a `plan` update
+/// with every entry each time, around a tool call.
+const PLAN_AGENT: &str = r##"#!/bin/sh
+while IFS= read -r line; do
+  id=$(printf '%s' "$line" | sed -n 's/.*"id":\([0-9][0-9]*\).*/\1/p')
+  case "$line" in
+    *'"initialize"'*)
+      printf '{"jsonrpc":"2.0","id":%s,"result":{"agentInfo":{"name":"fake","version":"0"},"agentCapabilities":{}}}\n' "$id"
+      ;;
+    *'"session/new"'*)
+      printf '{"jsonrpc":"2.0","id":%s,"result":{"sessionId":"sess_fake"}}\n' "$id"
+      ;;
+    *'"session/prompt"'*)
+      printf '{"jsonrpc":"2.0","method":"session/update","params":{"sessionId":"sess_fake","update":{"sessionUpdate":"plan","entries":[{"content":"Read the file","status":"in_progress","priority":"high"},{"content":"Write the summary","status":"pending","priority":"medium"}]}}}\n'
+      printf '{"jsonrpc":"2.0","method":"session/update","params":{"sessionId":"sess_fake","update":{"sessionUpdate":"tool_call","toolCallId":"t1","title":"read","status":"pending"}}}\n'
+      printf '{"jsonrpc":"2.0","method":"session/update","params":{"sessionId":"sess_fake","update":{"sessionUpdate":"plan","entries":[{"content":"Read the file","status":"completed","priority":"high"},{"content":"Write the summary","status":"in_progress","priority":"medium"}]}}}\n'
+      printf '{"jsonrpc":"2.0","method":"session/update","params":{"sessionId":"sess_fake","update":{"sessionUpdate":"plan","entries":[]}}}\n'
+      printf '{"jsonrpc":"2.0","method":"session/update","params":{"sessionId":"sess_fake","update":{"sessionUpdate":"agent_message_chunk","content":{"type":"text","text":"done"}}}}\n'
+      printf '{"jsonrpc":"2.0","id":%s,"result":{"stopReason":"end_turn"}}\n' "$id"
+      ;;
+  esac
+done
+"##;
+
+// The agent's `plan` is data to show, not a tool call: an ACP client receives each one,
+// whole and in arrival order between the other updates, so the checklist reaches the
+// backend. The terminal send still carries only the text.
+#[tokio::test(flavor = "multi_thread")]
+async fn acp_relays_the_agent_plan_in_arrival_order() {
+    let _guard = env_lock();
+    let fx = setup_with_agent("acp", "acp:plan", PLAN_AGENT).await;
+    let recorder = Arc::new(RecordingAdapter::new(false));
+    let adapter: Arc<dyn ChatAdapter> = recorder.clone();
+    run_turn(&fx, &adapter, "acp:plan").await;
+
+    let first = r#"[{"content":"Read the file","priority":"high","status":"in_progress"},{"content":"Write the summary","priority":"medium","status":"pending"}]"#;
+    let second = r#"[{"content":"Read the file","priority":"high","status":"completed"},{"content":"Write the summary","priority":"medium","status":"in_progress"}]"#;
+    assert_eq!(
+        recorder.calls(),
+        vec![
+            Call::Update(format!("plan:{first}")),
+            Call::Update("tool_call".into()),
+            Call::Update(format!("plan:{second}")),
+            Call::Update("plan:[]".into()),
+            Call::Update("agent_message_chunk:done".into()),
+            Call::Terminal {
+                content: "done".into(),
+                stop_reason: Some("end_turn".into()),
+            },
+        ]
     );
 }
 

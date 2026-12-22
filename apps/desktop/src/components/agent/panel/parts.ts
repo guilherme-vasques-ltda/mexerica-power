@@ -137,6 +137,9 @@ export type ToolPart = {
     | 'output-error'
   startedAt?: number
   completedAt?: number
+  /** The call that spawned a helper's step; set when a helper, not the Bot, made this call. */
+  parentToolUseId?: string
+  subagent?: true
   input?: unknown
   output?: unknown
   /** Transient stdout/stderr received while a command is still running. The
