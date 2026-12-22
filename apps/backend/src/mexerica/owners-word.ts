@@ -2,9 +2,10 @@ import { getConversationBySessionId } from '@/lib/agent/db'
 import { answeringTeammate } from '@/lib/claude-code-preview/preview-tools/channel-members'
 import { AppError } from '@/lib/errors'
 
-import type { AuthVariables } from '@/middleware/auth'
-import type { ConversationTeamAuthVariables } from '@/routes/teams/conversation-auth'
 import type { Context } from 'hono'
+
+/** Set by the team routes' auth when a turn's own credential made the call. */
+type TurnEnv = { Variables: { conversationAgent?: { sessionId: string } } }
 
 const REFUSAL =
   'This turn answers a chat your owner is not in, so you cannot do this for them. ' +
@@ -24,11 +25,8 @@ export async function ownersWordMissing(turn: {
 }
 
 /** The same rule on a route a turn may call: a person calling it themselves always passes. */
-export async function assertOwnersWordOnTurn(
-  c: Context<{ Variables: AuthVariables }>,
-  teamId: string,
-): Promise<void> {
-  const turn = (c as Context<{ Variables: ConversationTeamAuthVariables }>).get('conversationAgent')
+export async function assertOwnersWordOnTurn(c: Context, teamId: string): Promise<void> {
+  const { conversationAgent: turn } = (c as Context<TurnEnv>).var
   const refused = turn && (await ownersWordMissing({ sessionId: turn.sessionId, teamId }))
 
   if (refused) throw new AppError(403, 'owners_word_required', refused)
