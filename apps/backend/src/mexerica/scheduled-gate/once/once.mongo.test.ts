@@ -338,8 +338,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('one-time checks', () => {
       { kind: 'plugin' },
     ]
 
-    for (const check of refused)
-      await expect(create(check)).rejects.toBeInstanceOf(AppError)
+    for (const check of refused) await expect(create(check)).rejects.toBeInstanceOf(AppError)
     await expect(
       create({ kind: 'exec', command: '/bin/date', ownerConsent: true }, true),
     ).rejects.toMatchObject({ status: 403 })
