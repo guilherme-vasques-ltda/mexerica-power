@@ -809,6 +809,34 @@ test('Live keys pass the broad list under the same watchdog, and lock or logout 
   }
 })
 
+test('Live keys spelling a refused command stop at the runtime, before anything is prepared', async () => {
+  const f = quickFixture({
+    verification: 'unknown',
+    evidence: { verified: false, via: 'pid-events', observedSummary: 'unconfirmed' },
+  })
+
+  try {
+    await f.start()
+    await f.command('setMode', { mode: 'act' })
+    await tick()
+    const act = f.runtime.controller.grant()!
+    const send = (keys: string) =>
+      f.runtime.quickInput(
+        act,
+        { action: 'live_keys', keys },
+        quickTarget,
+        new AbortController().signal,
+      )
+
+    for (const keys of ['s', 'u', 'd']) assert.equal(await send(keys), 'sent', keys)
+    assert.equal(f.runtime.checkKey(act, 'o', quickTarget).kind, 'policy_denied')
+    assert.equal(await send('o'), 'refused')
+    assert.equal(f.calls.prepared.length, 3)
+  } finally {
+    f.runtime.dispose()
+  }
+})
+
 test('Quick input with an uncertain executor outcome interrupts the driver instead of disarming', async () => {
   const f = quickFixture('unknown')
 

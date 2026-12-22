@@ -74,6 +74,7 @@ function live(
     direct: liveDirectTool({
       platform: 'darwin',
       current: () => true,
+      checkKey: () => ({ kind: 'allowed' }),
       checkCapture: () => ({ kind: 'allowed', surface }),
       surface: () => surface,
       focus: () => (options.focus === undefined ? field : options.focus),
