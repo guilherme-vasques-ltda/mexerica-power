@@ -82,6 +82,24 @@ test('Codex new/resume context keeps instructions, MCP, and shell credentials sc
   )
 })
 
+test('Codex shells keep the way to the credential counter, and nothing else of the adapter env', () => {
+  const counter = {
+    MEXERICA_CREDENTIAL_SOCKET: '/tmp/fake.sock',
+    MEXERICA_CREDENTIAL_KEY: 'fake-key',
+    MEXERICA_CREDENTIAL_HELPER: '/tmp/fake-helper',
+  }
+  const { shell_environment_policy: policy } = nuphosCodexSessionConfig(
+    config,
+    { 'ai.nuphos/codex': { env: { MEXERICA_CREDENTIAL_SOCKET: '/tmp/forged.sock' } } },
+    { ...runtimeEnv, ...counter, OPENAB_ACP_AUTH_KEY: 'blocked', OTHER_SECRET: 'blocked' },
+  )
+
+  assert.equal(policy.inherit, 'none')
+  for (const [key, value] of Object.entries(counter)) assert.equal(policy.set[key], value)
+  assert.equal(policy.set.OPENAB_ACP_AUTH_KEY, undefined)
+  assert.equal(policy.set.OTHER_SECRET, undefined)
+})
+
 test('Codex keeps an existing plugin default and still disables the Browser plugin', () => {
   const { plugins } = nuphosCodexSessionConfig(
     { plugins: { _default: { enabled: false }, 'sample@test': { enabled: true } } },

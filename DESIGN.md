@@ -483,6 +483,17 @@ Todo erro vira uma frase simples e traduzida; nome de peça interna e código cr
 
 O `RailButton` com `HardDrive` mantém a dica e o nome **Drive**, e só aparece depois de o servidor confirmar o acesso na conta e equipe atuais. Ele abre a navegação de leitura na folha principal, não os Ajustes. A folha usa o seletor `AppSelect` de localização, o caminho com **Voltar** e a lista de pastas, documentos e arquivos já existentes. O ancestral funciona por clique ou teclado; o nível atual não é um botão, recebe o foco ao mudar de pasta e indica a localização atual. As linhas reutilizam nomes, datas e tamanhos já informados, com prévia para documentos e metadados sem botão para os demais arquivos. Sem ações de edição, download ou busca nesta vista. Diferencie carregando, vazio, erro com **Tentar de novo** e acesso removido; não mostre a lista anterior nesses estados.
 
+### 5.26 Credenciais para integrações (Configurações → Este computador)
+
+`mexerica/agent-credentials/*` (Desktop): cartão "Credenciais para integrações" logo abaixo de "Execução local". Cada credencial é uma linha de cartão (`rounded-lg`, `border-line-control/70`, `bg-surface`) com o nome em fonte mono 13 px `text.main`, o endereço fixo com o caminho, os métodos e a forma de envio em 12 px `text.tertiary`, o estado em texto ("Ativa"/"Revogada"), um `Switch` com rótulo "NOME: Ativa", `IconButton` "Substituir chave" e "Remover". "Adicionar credencial" é `secondary` `sm`. Lista vazia é uma frase de uma linha, sem ilustração.
+
+- **Campo secreto que nunca reexibe:** a chave só existe no campo de senha do `Modal` de 520 px (`type="password"`, sem preenchimento automático nem correção ortográfica). Salvar limpa o campo antes de fechar. Ao substituir, o campo abre vazio e "Leave empty to keep the saved key" diz que vazio mantém a chave guardada. Nenhuma tela, toast, tooltip, cópia ou retorno do app devolve o valor; só o Chaveiro do computador o guarda.
+- **Destino fixo:** o endereço é uma origem https exata, sem curinga, sem http e sem endereço de rede interna; o nome não muda depois de criado. Trocar de destino é criar outra credencial.
+- **Escopo:** caixas de método (`Checkbox`, pelo menos uma) e prefixo de caminho. Forma de envio num `AppSelect`: "Authorization: Bearer" ou "Another header" com o nome do cabeçalho.
+- **Remover** abre `ConfirmDialog` destrutivo que nomeia a credencial e diz que a chave é apagada deste computador. Revogar não apaga a chave e não pede confirmação; ativar de novo vale na próxima chamada, sem reiniciar.
+- Erros só por `toast.apiError`; nunca texto de erro dentro do cartão. Chave de provedor de IA e itens do Cofre da equipe não entram aqui.
+- `AgentCredentialsCard.test.tsx` confere que o valor não reaparece e que cada ação chama só a operação certa.
+
 ## 6. Padrões de tela e estados
 
 - **Desktop › Equipe › Geral:** o bloco de domínios de e-mail não aparece para administradores de provedores públicos quando a lista de domínios está confirmada como vazia. Se houver domínio configurado, mantenha o domínio e o interruptor de desativação para administradores, independentemente do provedor da conta. Dados indisponíveis não equivalem a lista vazia. A busca continua levando à tela Geral, sem uma entrada separada para o bloco.

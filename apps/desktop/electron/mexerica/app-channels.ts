@@ -5,6 +5,7 @@ import { windowCaptureChannels } from '../main/mexerica/window-capture/bridge.ts
 import { openExternal } from '../main/open-external'
 import { projectMemoryChannels } from '../project-memory/service'
 
+import { agentCredentialChannels } from './agent-credentials/channels'
 import { approvalDefaultChannels } from './approval-default'
 import { areaPreferenceChannels } from './area-preferences'
 import { attachmentUploadChannels } from './attachment-upload'
@@ -81,6 +82,7 @@ import type { IpcMainInvokeEvent } from 'electron'
 export const mexericaAppChannels = {
   ...clockChannels,
   ...approvalDefaultChannels,
+  ...agentCredentialChannels,
   ...equivalentModelChannels,
   ...autoCompactionChannels,
   ...responseStyleChannels,
