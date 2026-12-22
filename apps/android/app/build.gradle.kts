@@ -97,6 +97,12 @@ android {
     androidResources {
         generateLocaleConfig = true
     }
+    // Mexerica: every install carries all languages, so the welcome screen can switch to any of them.
+    bundle {
+        language {
+            enableSplit = false
+        }
+    }
 
     buildFeatures {
         compose = true
