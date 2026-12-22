@@ -1,7 +1,9 @@
 import { useEffect, useRef } from 'react'
 
 import { api } from '../../api'
+import { useCurrentUser } from '../../hooks/useCurrentUser'
 import { t } from '../../i18n'
+import { currentVoiceToTextAccount } from '../../mexerica/voice/voice-to-text'
 
 import { freshMentions } from './mentionNotice'
 
@@ -15,6 +17,7 @@ export function useMentionNotifications(
   teamId: string,
   mentions: readonly ChannelMention[] | null,
 ) {
+  const userId = useCurrentUser()?.id
   const seen = useRef<{ teamId: string; ids: Set<string> } | null>(null)
 
   useEffect(() => {
@@ -33,6 +36,7 @@ export function useMentionNotifications(
           body: mention.text,
           sessionId: mention.channelId,
           teamId,
+          owner: currentVoiceToTextAccount(userId) ?? undefined,
         })
         .catch(() => {
           // Best effort: the Inbox still lists it.
@@ -42,5 +46,5 @@ export function useMentionNotifications(
       teamId,
       ids: new Set([...(known ?? []), ...mentions.map((mention) => mention.messageId)]),
     }
-  }, [mentions, teamId])
+  }, [mentions, teamId, userId])
 }

@@ -7,7 +7,13 @@ import { act } from 'react'
 
 import type { AppSelectOption } from '../../components/ui/select'
 import type { UserInfo } from '../../types'
-import type { DeviceAppGrant, LocalDeviceApps, PersonalComputer, ThisMac } from './contract'
+import type {
+  AccountDevice,
+  DeviceAppGrant,
+  LocalDeviceApps,
+  PersonalComputer,
+  ThisMac,
+} from './contract'
 
 const dom = new Window()
 
@@ -97,6 +103,8 @@ const access = (apps: ThisMac['apps'] = { calendar: 'authorized', contacts: 'uns
 const fixture = () => ({
   list: async (_teamId: string, _userId: string): Promise<PersonalComputer[]> => [],
   version: 1 as number | undefined,
+  devices: async (): Promise<AccountDevice[]> => [],
+  accountDevices: undefined as number | undefined,
   grants: async (bot: string) =>
     bot === 'first' ? [permission('here'), permission('studio')] : [],
   status: async (): Promise<LocalDeviceApps> => access(),
@@ -113,8 +121,14 @@ Object.assign(dom, {
 
       return stubs.list(teamId, userId)
     },
+    mexericaDeviceAppsAccountDevices: async (teamId: string, userId: string) => {
+      reads.push(`devices:${teamId}:${userId}`)
+
+      return stubs.devices()
+    },
     mexericaDeviceAppsCapabilities: async () => ({
       personalComputers: stubs.version,
+      accountDevices: stubs.accountDevices,
       apps: [
         { app: 'calendar', platforms: ['macos'], write: true },
         { app: 'contacts', platforms: ['macos'], write: false },
@@ -377,5 +391,42 @@ test('old and unknown servers keep the local controls without asking for compute
   await until(() => html().includes('Right now Planner can use: Calendar.'))
   assert.equal(computerAction('Load'), undefined)
   assert.deepEqual(reads, [])
+  assert.deepEqual(writes, [])
+})
+
+test('a server with phones lists every device, and what each can connect, none or not verified', async () => {
+  stubs.accountDevices = 1
+  stubs.devices = async () => [
+    { ...studio, platform: 'macos' },
+    { deviceId: 'pc', label: 'PC', platform: 'windows', online: false, apps: [] },
+    { deviceId: 'phone', label: 'iPhone', platform: 'ios', apps: ['calendar', 'contacts'] },
+    { deviceId: 'android', platform: 'android', apps: [] },
+  ]
+  await show()
+  await requestComputers()
+  await until(() => otherDevices().length === 4 && html().includes('Right now Planner'))
+  assert.deepEqual(otherDevices(), ['Studio', 'PC', 'iPhone', 'Android'])
+  const [mac, pc, phone, android] = [...dom.document.querySelectorAll('li')]
+    .filter((node) => node.querySelector('h3'))
+    .map((node) => node.textContent ?? '')
+
+  assert.match(mac, /Could not verify compatible apps/)
+  assert.match(pc, /Offline.*No compatible apps/)
+  assert.match(phone, /Can connect: Calendar and Contacts.*No app access for this Bot/)
+  assert.doesNotMatch(phone, /Offline|Online/)
+  assert.match(android, /No compatible apps/)
+  assert.doesNotMatch(pc + android, /No app access/)
+  assert.equal(computersGroup()?.querySelectorAll('li button, li select, li input').length, 0)
+  assert.deepEqual(reads, ['devices:team-a:account-a'])
+
+  stubs.devices = async () => {
+    throw new Error('fictitious failure')
+  }
+  await requestComputers('Refresh')
+  await until(() => html().includes('Could not load devices.'))
+  assert.deepEqual(otherDevices(), [])
+  stubs.devices = async () => []
+  await requestComputers('Retry')
+  await until(() => html().includes('No other devices.'))
   assert.deepEqual(writes, [])
 })

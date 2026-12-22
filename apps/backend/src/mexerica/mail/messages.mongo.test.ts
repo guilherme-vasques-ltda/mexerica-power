@@ -1,0 +1,204 @@
+// Reading a mailbox through the plugin, against a local IMAP server. Needs TEST_MONGODB_URI.
+import { afterAll, beforeAll, beforeEach, expect, test } from 'bun:test'
+import { ObjectId } from 'mongodb'
+
+import { config } from '@/config'
+import { closeDb, connectDb, db } from '@/lib/db'
+
+import { ACTIVITY_COLLECTION } from '../plugins/platform/activity'
+import { COLLECTION } from '../plugins/platform/store'
+
+import { LIMITS, connectBody, messagesQuery } from './contract'
+import { messageId, searchOf } from './message-view'
+import { activateMail, deactivateMail } from './plugin'
+import { createMailService } from './service'
+import { createTestMailbox, fakeMessage } from './test-mailbox'
+import { HOST, PASSWORD, USER, startMailServers } from './test-servers'
+
+import type { MailScope } from './plugin'
+import type { TestMailbox } from './test-mailbox'
+
+const KEY = 'LINEAR_TOKEN_ENCRYPTION_KEY'
+const savedKey = process.env[KEY]
+const many = LIMITS.page + 5
+let mailbox: TestMailbox
+let servers: Awaited<ReturnType<typeof startMailServers>>
+let service: ReturnType<typeof createMailService>
+let scope: MailScope
+let id: string
+
+const folder = (attributes: string, validity: number) => ({ attributes, validity, messages: [] })
+const query = (value: object = {}) => messagesQuery.parse(value)
+const codeOf = (work: Promise<unknown>) =>
+  work.then(
+    () => 'ok',
+    (error: { code?: string }) => error.code,
+  )
+const inbox = () => mailbox.folders.INBOX!.messages
+const at = (uid: number, validity = '7', path = 'INBOX') =>
+  messageId({ folder: path, validity, uid })
+
+beforeAll(async () => {
+  if (config.mongoUri !== process.env.TEST_MONGODB_URI || !/test/i.test(config.mongoDb))
+    throw new Error('Use an isolated test database')
+  process.env[KEY] = 'a'.repeat(64)
+  await connectDb()
+  mailbox = createTestMailbox({
+    INBOX: folder(String.raw`\HasNoChildren`, 7),
+    Sent: folder(String.raw`\Sent`, 1),
+    Bin: folder(String.raw`\Trash`, 1),
+    Everything: folder(String.raw`\All`, 1),
+    Labels: folder(String.raw`\Noselect`, 1),
+  })
+  servers = await startMailServers(mailbox)
+  service = createMailService(servers.dial)
+  scope = { teamId: new ObjectId().toHexString(), userId: new ObjectId().toHexString() }
+  await activateMail(scope)
+  const body = connectBody.parse({
+    address: USER,
+    password: PASSWORD,
+    imap: { host: HOST, port: 993, security: 'tls' },
+    smtp: { host: HOST, port: 465, security: 'tls' },
+  })
+
+  id = (await service.connect(scope, body)).id
+})
+beforeEach(async () => {
+  await activateMail(scope)
+  for (const each of Object.values(mailbox.folders)) each.messages.length = 0
+  mailbox.folders.INBOX!.validity = 7
+  for (let uid = 1; uid <= many; uid++) inbox().push(fakeMessage(uid, `Subject ${uid}`))
+  mailbox.log.length = 0
+})
+afterAll(async () => {
+  servers.close()
+  for (const name of [COLLECTION, ACTIVITY_COLLECTION, 'mexerica_mail_accounts'])
+    await db().collection(name).deleteMany({ teamId: scope.teamId })
+  await closeDb()
+  if (savedKey === undefined) delete process.env[KEY]
+  else process.env[KEY] = savedKey
+})
+
+test('folders say what they are for and how much is unread', async () => {
+  const folders = await service.folders(scope, id)
+
+  expect(folders.find(({ role }) => role === 'inbox')).toEqual({
+    path: 'INBOX',
+    name: 'INBOX',
+    role: 'inbox',
+    unread: many,
+  })
+  expect(folders.map(({ path, role }) => [path, role])).toEqual(
+    expect.arrayContaining([
+      ['Sent', 'sent'],
+      ['Bin', 'trash'],
+      ['Everything', 'archive'],
+    ]),
+  )
+  expect(folders.some(({ path }) => path === 'Labels')).toBe(false)
+})
+
+test('pages run from newest to oldest without repeating, and restart when the mailbox is rebuilt', async () => {
+  const first = await service.messages(scope, id, query())
+
+  expect(first.messages).toHaveLength(LIMITS.page)
+  expect(first.messages[0]).toMatchObject({
+    subject: `Subject ${many}`,
+    from: [{ name: 'bia', address: 'bia@example.com' }],
+    read: false,
+    hasAttachments: true,
+  })
+  const second = await service.messages(scope, id, query({ cursor: first.nextCursor }))
+
+  expect(second.messages.map(({ subject }) => subject)).toEqual(
+    [5, 4, 3, 2, 1].map((uid) => `Subject ${uid}`),
+  )
+  expect(second.nextCursor).toBeNull()
+  mailbox.folders.INBOX!.validity = 8
+  const again = await service.messages(scope, id, query({ cursor: first.nextCursor }))
+
+  expect(again.messages[0]?.subject).toBe(`Subject ${many}`)
+})
+
+test('search asks the server and shows only what it found', async () => {
+  const { messages } = await service.messages(scope, id, query({ q: '"Subject 12"' }))
+
+  expect(messages.map(({ subject }) => subject)).toEqual(['Subject 12'])
+  expect(searchOf('from:bia is:unread subject:"two words" plan b')).toEqual({
+    from: 'bia',
+    seen: false,
+    subject: 'two words',
+    text: 'plan b',
+  })
+  expect(searchOf(' ')).toEqual({ all: true })
+})
+
+test('opening a message shows it clean and leaves it unread', async () => {
+  inbox().push(
+    fakeMessage(200, 'Report', {
+      text: 'olá',
+      html: '<p onclick="x()">olá</p><img src="cid:logo@x"><img src="https://t.example/a.png"><script>x()</script>',
+    }),
+  )
+  const message = await service.message(scope, id, at(200), false)
+
+  expect(message).toMatchObject({ text: 'olá', blockedImages: 1, truncated: false, read: false })
+  expect(message.html).toBe('<p>olá</p><img src="data:image/png;base64,aW1hZ2U=" />')
+  expect(message.attachments).toEqual([
+    { id: '4', name: 'plan.pdf', type: 'application/pdf', bytes: expect.any(Number) },
+  ])
+  expect((await service.message(scope, id, at(200), true)).html).toContain('https://t.example')
+  expect(inbox().at(-1)?.flags.size).toBe(0)
+  expect(mailbox.log.some((line) => /STORE|^SELECT/u.test(line))).toBe(false)
+})
+
+test('an attachment comes whole, and only a real one', async () => {
+  const { file, bytes } = await service.attachment(scope, id, at(3), '4')
+
+  expect(file.name).toBe('plan.pdf')
+  expect(bytes.toString()).toBe('file bytes')
+  for (const part of ['1', '3', '9', 'HEADER'])
+    expect(await codeOf(service.attachment(scope, id, at(3), part))).toBe('mail_not_found')
+})
+
+test('a made-up, old or missing message is not found', async () => {
+  for (const wrong of ['x', at(3, '6'), at(999), at(3, '7', 'Nowhere')])
+    expect(await codeOf(service.message(scope, id, wrong, false))).toBe('mail_not_found')
+})
+
+test('marks, archives and moves to the trash only what was selected', async () => {
+  const act = (action: 'read' | 'unread' | 'star' | 'archive' | 'trash', ...uids: number[]) =>
+    service.act(scope, id, { messageIds: uids.map((uid) => at(uid)), action })
+
+  await act('read', 1, 2)
+  await act('star', 2)
+  await act('unread', 1)
+  expect(inbox().map(({ flags }) => [...flags])).toEqual([
+    [],
+    [String.raw`\Seen`, String.raw`\Flagged`],
+    ...Array.from({ length: many - 2 }, () => []),
+  ])
+  await act('archive', 3)
+  await act('trash', 4, 5)
+  expect(mailbox.folders.Everything!.messages.map(({ uid }) => uid)).toEqual([3])
+  expect(mailbox.folders.Bin!.messages.map(({ uid }) => uid)).toEqual([4, 5])
+  expect(inbox()).toHaveLength(many - 3)
+})
+
+test('nobody else reads or changes the mailbox, and switched off nobody does', async () => {
+  const other = { ...scope, userId: new ObjectId().toHexString() }
+  const each = (who: MailScope) => [
+    service.folders(who, id),
+    service.messages(who, id, query()),
+    service.message(who, id, at(1), false),
+    service.attachment(who, id, at(1), '4'),
+    service.act(who, id, { messageIds: [at(1)], action: 'trash' }),
+  ]
+
+  await activateMail(other)
+  expect(await Promise.all(each(other).map(codeOf))).toEqual(Array(5).fill('mail_not_found'))
+  await deactivateMail(scope)
+  expect(await Promise.all(each(scope).map(codeOf))).toEqual(Array(5).fill('mail_inactive'))
+  expect(mailbox.log).toEqual([])
+  expect(inbox()).toHaveLength(many)
+})

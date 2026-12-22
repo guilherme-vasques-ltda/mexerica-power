@@ -42,7 +42,8 @@ export function redactedPromptUpdates(
       live.deliver({ kind: 'text', text: delta, ...metadata })
     },
     onAgentUpdate: (update: PreviewAgentUpdate) => {
-      if (update.kind === 'thought' || update.kind === 'tool') firstOutput()
+      if (update.kind === 'thought' || update.kind === 'tool' || update.kind === 'plan')
+        firstOutput()
       live.deliver({ kind: 'agent', update })
     },
   }

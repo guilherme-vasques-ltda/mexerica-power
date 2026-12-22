@@ -1,6 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import type { AgentConversationParticipant, GeneralAccess } from './agent-types.ts'
 import type { SessionResource, SessionResourcesResponse } from './session-resource-types'
+import type { AnswerSuggestion } from '../../shared/mexerica/answer-suggestion'
 import type { NextPromptGeneration } from '../../shared/mexerica/next-prompt'
 
 export type ConversationAccessState = {
@@ -18,6 +19,17 @@ export type WindowSessionAccessApi = {
     teamId: string,
     generationEnabled: boolean,
   ): Promise<NextPromptGeneration>
+  agentAnswerSuggestion(
+    sessionId: string,
+    requestId: string,
+    teamId: string,
+  ): Promise<AnswerSuggestion | null>
+  agentMuteAnswerSuggestion(
+    sessionId: string,
+    requestId: string,
+    teamId: string,
+    muted: boolean,
+  ): Promise<{ ok: boolean; muted: boolean }>
   agentGetSessionResources(sessionId: string, teamId: string): Promise<SessionResourcesResponse>
   /** Writes a secret to a file on the session's runtime; only the path comes back. */
   agentSaveSecret(

@@ -1,6 +1,6 @@
 import {
   parseAttention,
-  parseAutopilotAudit,
+  parseAutopilotActivity,
   parseAutopilotDiagnose,
   parseAutopilotProposals,
   parseAutopilotRuleAnswer,
@@ -60,6 +60,8 @@ export type BergaCapabilities = {
   /** The Director mode window, and its lessons. */
   director: boolean
   directorLessons: boolean
+  /** What was done in the person's name can be listed. */
+  history: boolean
   /** The guide for choosing an AI when Berga delegates, in Settings › AI for Bots. */
   delegationGuide: boolean
 }
@@ -67,19 +69,9 @@ export type BergaCapabilities = {
 /** BERGA capabilities on this server; an old server answers 404 and hides BERGA cleanly. */
 export async function bergaCapabilities(teamId: string): Promise<BergaCapabilities> {
   try {
-    const value = (await request(teamId, { kind: 'capabilities' })) as {
-      berga?: unknown
-      requestPause?: unknown
-      autopilot?: unknown
-      autopilotAssisted?: unknown
-      autopilotSchedule?: unknown
-      autopilotAuto?: unknown
-      autopilotRules?: unknown
-      botSections?: unknown
-      director?: unknown
-      directorLessons?: unknown
-      delegationGuide?: unknown
-    } | null
+    const value = (await request(teamId, { kind: 'capabilities' })) as Partial<
+      Record<keyof BergaCapabilities, unknown>
+    > | null
     const berga = value?.berga === 1
     const autopilot = berga && value.autopilot === 1
     const autopilotSchedule = autopilot && value.autopilotSchedule === 1
@@ -96,6 +88,7 @@ export async function bergaCapabilities(teamId: string): Promise<BergaCapabiliti
       botSections: berga && value.botSections === 1,
       director,
       directorLessons: director && value.directorLessons === 1,
+      history: berga && value.history === 1,
       delegationGuide: berga && value.delegationGuide === 1,
     }
   } catch (error) {
@@ -111,6 +104,7 @@ export async function bergaCapabilities(teamId: string): Promise<BergaCapabiliti
         botSections: false,
         director: false,
         directorLessons: false,
+        history: false,
         delegationGuide: false,
       }
     throw error
@@ -259,9 +253,9 @@ export const sendAutopilotReply = async (
 
 export async function readAutopilotAudit(teamId: string) {
   try {
-    return parseAutopilotAudit(await request(teamId, { kind: 'autopilotAudit' }))
+    return parseAutopilotActivity(await request(teamId, { kind: 'autopilotAudit' }))
   } catch (error) {
-    if (error instanceof BergaError && error.status === 404) return []
+    if (error instanceof BergaError && error.status === 404) return { entries: [], events: [] }
     throw error
   }
 }

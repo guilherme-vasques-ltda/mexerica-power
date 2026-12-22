@@ -110,8 +110,9 @@ export function computePanelRenderState(acc: Acc): PanelRenderState {
   const visibleConversationCredentialSelector = activeTab?.credentialSource
     ? undefined
     : conversationCredentialSelector
+  const elsewhere = pendingPrompt?.sessionId && pendingPrompt.sessionId !== activeTab?.sessionId
   const pendingPromptReady =
-    pendingPrompt?.newChat && activeId !== HOME_TAB_ID ? null : pendingPrompt
+    elsewhere || (pendingPrompt?.newChat && activeId !== HOME_TAB_ID) ? null : pendingPrompt
   // Switching conversations must not leave the previous transcript on screen
   // while the next one loads — in the Chats reader that reads as the click
   // having done nothing. The open lands `setTabs`, which clears this.

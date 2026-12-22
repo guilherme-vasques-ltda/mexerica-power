@@ -12,7 +12,7 @@ function noop() {
   // Nothing is saved, loaded or dropped in this test.
 }
 
-function render(credentialSource?: { sessionId: string }) {
+function render(credentialSource?: { sessionId: string }, pendingPrompt: unknown = null) {
   return computePanelRenderState({
     activeId: 'task',
     activeTab: {
@@ -29,7 +29,7 @@ function render(credentialSource?: { sessionId: string }) {
     effectiveCredentialAccess: {},
     homeDropRef: { current: null },
     openingConversation: null,
-    pendingPrompt: null,
+    pendingPrompt,
     refreshCredentialOptions: noop,
     visible: true,
     sessionIdProp: undefined,
@@ -52,4 +52,12 @@ test('any other conversation shows the same selection in its picker and its card
 
   assert.ok(chat.visibleConversationCredentialSelector)
   assert.ok(chat.conversationCredentialSelector)
+})
+
+test('a seed for one conversation waits for it instead of landing in the one on screen', () => {
+  const seed = { text: 'férias', nonce: 1, mode: 'text' }
+
+  assert.equal(render(undefined, { ...seed, sessionId: 'berga' }).pendingPromptReady, null)
+  assert.ok(render(undefined, { ...seed, sessionId: 'task' }).pendingPromptReady)
+  assert.ok(render(undefined, seed).pendingPromptReady)
 })

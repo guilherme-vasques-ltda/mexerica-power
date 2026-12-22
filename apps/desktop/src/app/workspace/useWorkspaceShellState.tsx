@@ -168,6 +168,7 @@ export function useWorkspaceShellState() {
   const [auditChatLocate, setAuditChatLocate] = useState<{
     sessionId: string
     target: JournalChatTarget
+    missingNotice?: string
   } | null>(null)
   const [sidebarAgentPagePendingImport, setSidebarAgentPagePendingImport] = useState<{
     tabId: string

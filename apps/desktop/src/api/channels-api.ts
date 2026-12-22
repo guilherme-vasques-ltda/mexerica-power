@@ -41,6 +41,8 @@ export const channelsApi = {
 
     return listed
   },
+  agentGetBotChatPlan: (channelId: string, teamId: string) =>
+    window.api.agentGetBotChatPlan(channelId, teamId),
   agentAddChannelAgent: (channelId: string, teamId: string, agentSessionId: string) =>
     window.api.agentAddChannelAgent(channelId, teamId, agentSessionId),
   agentRemoveChannelAgent: (channelId: string, teamId: string, agentSessionId: string) =>

@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Mexerica: Account → Device apps (MEP-1615), the same words as Desktop. -->
+<resources>
+    <string name="mexerica_device_apps_title">App perangkat</string>
+    <string name="mexerica_device_apps_private">Akses aplikasi hanya berfungsi di chat pribadi Anda dengan Bot.</string>
+    <string name="mexerica_device_apps_can_connect">Dapat menghubungkan: %1$s</string>
+    <string name="mexerica_device_apps_no_apps">Tidak ada aplikasi yang kompatibel.</string>
+    <string name="mexerica_device_apps_not_verified">Aplikasi yang kompatibel tidak dapat diperiksa.</string>
+    <string name="mexerica_device_apps_load_failed">Tidak dapat memuat perangkat.</string>
+    <string name="mexerica_device_apps_none">Tidak ada perangkat lain.</string>
+    <string name="mexerica_device_apps_calendar">Kalender</string>
+    <string name="mexerica_device_apps_reminders">Pengingat</string>
+    <string name="mexerica_device_apps_notes">Catatan</string>
+    <string name="mexerica_device_apps_contacts">Kontak</string>
+    <string name="mexerica_device_apps_location">Lokasi</string>
+</resources>

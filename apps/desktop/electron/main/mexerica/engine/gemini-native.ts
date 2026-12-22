@@ -5,6 +5,7 @@ import { validateToolSchema } from '../../../../shared/mexerica/model-profile/to
 import { GEMINI_NATIVE_REVISION, geminiAccess } from './gemini-native-access.ts'
 import { functionName, geminiFailure, postGemini } from './gemini-native-stream.ts'
 import { nativeOutputGuard, nativeVisibleGuard } from './native-output-guard.ts'
+import { videoInstructions } from './selected-video-admission.ts'
 import { TOOL_EXCHANGE_VERSION } from './tool-exchange-contract.ts'
 import { validOutput } from './tool-exchange-record.ts'
 
@@ -176,7 +177,7 @@ export function createGeminiNativeTurn(input: GeminiNativeOptions) {
       try {
         if (used || connection.model !== model) throw geminiFailure()
         used = true
-        systemInstruction = Boolean(request.systemPrompt)
+        systemInstruction = Boolean(request.systemPrompt || request.selectedVideo)
         check()
         const url = target(model, connection.baseUrl)
         const key = await connection.key()
@@ -191,7 +192,16 @@ export function createGeminiNativeTurn(input: GeminiNativeOptions) {
           parts: [{ text }],
         }))
 
-        contents.push({ role: 'user', parts: [{ text: request.prompt }] })
+        if (request.selectedVideo && declared.length > 0) throw geminiFailure()
+        const approved = request.selectedVideo?.()
+        const system = approved
+          ? [request.systemPrompt, videoInstructions].filter(Boolean).join('\n\n')
+          : request.systemPrompt
+
+        contents.push({
+          role: 'user',
+          parts: [...(approved?.parts ?? []), { text: request.prompt }],
+        })
         const seen = new Set<string>()
         const visible: string[] = []
         const checkKey = async () => {
@@ -201,6 +211,10 @@ export function createGeminiNativeTurn(input: GeminiNativeOptions) {
 
         for (let index = 0; index < maxPosts; index++) {
           await checkKey()
+          if (approved && index !== 0) throw geminiFailure()
+          const body = requestBody(contents, declared, system)
+
+          if (approved && Buffer.byteLength(body) > 20_000_000) throw geminiFailure()
           const result = await postGemini({
             transport: options.transport,
             onUsage: options.onUsage,
@@ -208,9 +222,11 @@ export function createGeminiNativeTurn(input: GeminiNativeOptions) {
             url,
             key,
             reflectsKey,
-            body: requestBody(contents, declared, request.systemPrompt),
+            body,
             check,
             dispatched: () => {
+              approved?.check()
+              approved?.dispatched?.()
               sent = true
             },
           })
@@ -225,6 +241,7 @@ export function createGeminiNativeTurn(input: GeminiNativeOptions) {
 
             return
           }
+          if (approved) throw geminiFailure()
           if (index === maxPosts - 1) throw geminiFailure()
           validateSignatures(returnedModel ?? model, result.parts)
           const parts = await runCalls(run, result.calls, seen, checkKey)

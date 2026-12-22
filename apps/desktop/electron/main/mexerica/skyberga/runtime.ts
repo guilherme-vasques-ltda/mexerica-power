@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 570] -- Keep interruption and input cleanup under one executor owner. */
+/* eslint max-lines: ["error", 600] -- Keep interruption and input cleanup under one executor owner. */
 import {
   isActionIntent,
   isPointPasteFacts,
@@ -427,6 +427,13 @@ export function createSkybergaRuntime(options: Options) {
     }
   }
 
+  /** Whether a Live key may go to the front window, by the rules for typed text. */
+  function checkKey(grant: SkybergaGrant, keys: string, target: PointWindow): CuaGateResult {
+    if (!connected() || inputCleanup.blocked) return offline
+
+    return options.grantAllowed(grant) ? gate.key(grant, keys, target) : denied
+  }
+
   /** Sends one closed Quick input with the watchdog armed for its tag, like the protected paste. */
   async function quickInput(
     grant: SkybergaGrant,
@@ -436,7 +443,13 @@ export function createSkybergaRuntime(options: Options) {
   ): Promise<QuickInputOutcome> {
     const watchdog = guard
     const allowed = () =>
-      !signal.aborted && grant.mode === 'act' && checkCapture(grant).kind === 'allowed'
+      !signal.aborted &&
+      grant.mode === 'act' &&
+      (input.action === 'live_keys' ? checkKey(grant, input.keys, target) : checkCapture(grant))
+        .kind === 'allowed'
+    const record = (certain: boolean) => {
+      if (input.action !== 'window_scroll') gate.recordKey(input.keys, target, certain)
+    }
 
     if (!options.prepareQuickInput || !watchdog || activeExecutor || !isWindowInput(input))
       return 'refused'
@@ -466,9 +479,17 @@ export function createSkybergaRuntime(options: Options) {
 
       return 'refused'
     }
-    const result = await pending.send()
+    let result: DriverResult
+
+    try {
+      result = await pending.send()
+    } catch (error) {
+      record(false)
+      throw error
+    }
 
     if (typeof result === 'object' && result.evidence.via === 'pid-events') {
+      record(true)
       await release()
 
       return 'sent'
@@ -478,6 +499,7 @@ export function createSkybergaRuntime(options: Options) {
 
       return 'refused'
     }
+    record(false)
     await interruptDriver()
 
     return 'unknown'
@@ -488,6 +510,7 @@ export function createSkybergaRuntime(options: Options) {
     checkCapture,
     checkSight,
     sightBlocked,
+    checkKey,
     quickInput,
     checkAction(intent: unknown) {
       if (

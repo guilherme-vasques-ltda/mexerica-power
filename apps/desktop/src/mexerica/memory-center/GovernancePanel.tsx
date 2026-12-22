@@ -9,6 +9,7 @@ import { DetailBlock } from '../../views/memories/DetailBlocks'
 
 import { Expiry, ReadStatus } from './Controls'
 import { expiration, localTime } from './dates'
+import { needsCheck } from './freshness'
 import { useCenterRead, useCenterWrite } from './queries'
 
 import type { CenterCommand, Governance, MemoryChange } from './contract'
@@ -58,7 +59,9 @@ function GovernanceActions({ owner, scope, memory, governance, removed }: Props)
   const [text, setText] = useState(memory.text)
   const [until, setUntil] = useState(localTime(governance.validUntil))
   const write = useCenterWrite<Extract<CenterCommand, { op: 'manage' }>>(owner)
-  const { revision, feedback } = governance
+  const { revision } = governance
+  // An old "Useful" no longer counts, so pressing it again renews instead of clearing it.
+  const feedback = needsCheck(governance) ? null : governance.feedback
   const send = (change: MemoryChange) =>
     write.mutate(
       { op: 'manage', scope, id: memory.id, revision, change },
@@ -187,7 +190,7 @@ function GovernanceActions({ owner, scope, memory, governance, removed }: Props)
 }
 
 export function GovernancePanel(props: Props) {
-  const { governance, owner, scope, memory, canManage } = props
+  const { governance, owner, scope, memory, canManage, removed } = props
   const [history, setHistory] = useState(false)
   const confidence = { confirmed: t('Confirmed'), contested: t('Contested'), unrated: t('Unrated') }
   const until = governance.validUntil
@@ -201,6 +204,17 @@ export function GovernancePanel(props: Props) {
         <p className="text-secondary">
           {governance.expired ? t('Expired') : t('Valid until')} ·{' '}
           {new Date(until).toLocaleString(locale)}
+        </p>
+      )}
+      {!removed && needsCheck(governance) && (
+        <p className="text-status-warning">
+          {t('Not confirmed for more than {days} days.', {
+            days: String(governance.staleAfterDays),
+          })}{' '}
+          {canManage &&
+            t('If it still holds, mark it “{useful}”. Otherwise, correct it or set a validity.', {
+              useful: t('Useful'),
+            })}
         </p>
       )}
       {canManage && (

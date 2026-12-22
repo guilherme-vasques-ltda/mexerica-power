@@ -267,6 +267,11 @@ export type AgentMessage = {
   turnOrigin?: 'autonomous'
   /** Bound to the exact post on a signed-in owner's private Bot chat. */
   signedInPostId?: string
+  /**
+   * Server-only: the Bot's reply post in its owner's private 1:1 chat, stamped by channel_post from the
+   * verified turn it ran in and the messages that opened that turn. Never sent to a client or a model.
+   */
+  botReplyTurn?: { botSessionId: string; turnKey: string; openingIds: string[] }
   publicSearchConsent?: import('@/mexerica/engine/public-search-policy').SearchConsent
   publicSearchClaimed?: true
   publicSearchClaimedTurn?: string

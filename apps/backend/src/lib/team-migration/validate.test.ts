@@ -5,7 +5,7 @@ import { expect, test } from 'bun:test'
 import { unzipSync, zipSync } from 'fflate'
 
 import { createMigrationArchive } from './archive'
-import { MIGRATION_PARTS } from './format'
+import { MIGRATION_PARTS, portableSchemas } from './format'
 import { validateTeamArchive } from './validate'
 import { inspectTeamZip } from './zip'
 
@@ -235,6 +235,25 @@ test('team knowledge records round-trip without provider credentials or embeddin
   } finally {
     result.dispose()
   }
+})
+
+test('a confirmation date stays out of the archive, so servers without it still import the team', () => {
+  const memory = {
+    _id: source,
+    scope: 'team',
+    type: 'fact',
+    text: 'Team knowledge',
+    categories: [],
+    source: 'save_memory',
+    conversationId: null,
+    createdAt: now,
+    updatedAt: now,
+    feedback: 'useful',
+  }
+
+  expect(portableSchemas.memory.parse({ ...memory, lastVerifiedAt: new Date(now) })).toEqual(
+    portableSchemas.memory.parse(memory),
+  )
 })
 
 test('conversation parent cycles are refused before any destination write', async () => {

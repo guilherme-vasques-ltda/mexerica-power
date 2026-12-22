@@ -9,12 +9,12 @@ import { inMemoryPool } from './pool'
 import { proposalId, propose } from './proposals-review'
 import { agentMemories, LIVE_RECORD_FILTER } from './shared'
 
-import type { Proposal } from './proposals-review'
+import type { Draft, Proposal, SimilarDraft } from './proposals-review'
 import type { AgentMemoryRecord } from '../types'
 import type { ScanFence } from '@/lib/agent/memory-slots/types-records'
 import type { Quote } from '@/mexerica/memory-control/evidence'
 import type { Owner } from '@/mexerica/memory-control/settings'
-import type { ClientSession } from 'mongodb'
+import type { ClientSession, Filter } from 'mongodb'
 
 const PAGE = 8
 
@@ -113,6 +113,24 @@ async function clearPendingForRow(
   )
 }
 
+/** A closed item with the same key, or the same kind and evidence, stays closed. */
+export async function wasClosed(
+  { deps, owner, session }: Pick<ReconcileContext, 'deps' | 'owner' | 'session'>,
+  item: Draft | SimilarDraft,
+): Promise<boolean> {
+  const filter: Filter<{ _id: string }> = {
+    userId: owner.userId,
+    teamId: owner.teamId,
+    memoryId: item.memoryId,
+    state: { $ne: 'pending' },
+    $or: [{ _id: proposalId(owner, item) }, { kind: item.kind, refs: item.refs }],
+  }
+
+  return Boolean(
+    await deps.queue().findOne(filter as Filter<Proposal>, { session, projection: { _id: 1 } }),
+  )
+}
+
 async function reconcileRow(ctx: ReconcileContext, row: AgentMemoryRecord): Promise<void> {
   const { deps, now, owner, quotes, rows, session } = ctx
   const memoryId = row._id.toHexString()
@@ -176,18 +194,8 @@ async function reconcileRow(ctx: ReconcileContext, row: AgentMemoryRecord): Prom
   }
   if (item.otherId && !(await verifyOther(ctx, item.otherId))) return
   const _id = proposalId(owner, item)
-  const closed = await deps.queue().findOne(
-    {
-      userId: owner.userId,
-      teamId: owner.teamId,
-      memoryId: item.memoryId,
-      state: { $ne: 'pending' },
-      $or: [{ _id }, { kind: item.kind, refs: item.refs }],
-    },
-    { session, projection: { _id: 1 } },
-  )
 
-  if (closed) {
+  if (await wasClosed(ctx, item)) {
     await deps.queue().deleteMany(
       {
         userId: owner.userId,

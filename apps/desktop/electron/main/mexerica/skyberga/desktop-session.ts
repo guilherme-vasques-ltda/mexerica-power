@@ -15,6 +15,7 @@ import { accountKeyOf } from '../../window-session-core.ts'
 import { activeWindowPane } from '../../window-session.ts'
 import { describeSensitiveAction } from './action-description.ts'
 import { createActionRunner } from './action-runner.ts'
+import { cloudAvailability } from './availability.ts'
 import { createAxResolver } from './ax-resolver.ts'
 import { createDecisionClient } from './decision-client.ts'
 import { desktopDriver } from './driver.ts'
@@ -132,16 +133,8 @@ export function createDesktopSession(state: PanelState) {
     (grant.mode === 'show' || hasExecutionGrant(live, grant, values().allowAct))
   const decision = (): DecisionConfig => ownDecision(values(), desktopFeatures.jev)
 
-  async function available(b: Binding) {
-    const response = await cloudRequest(b, connected())
-
-    if (!response.ok) return false
-    const result = (await response.json()) as { enabled?: boolean; liveProviders?: unknown }
-
-    setLiveOffer(result.liveProviders)
-
-    return result.enabled === true
-  }
+  const available = (b: Binding) =>
+    cloudAvailability({ connected, request: () => cloudRequest(b, true), offer: setLiveOffer })
   const capture: ReturnType<typeof createCaptureAdapter> = createCaptureAdapter({
     executable: join(root, 'skyberga-capture'),
     surface: () => driver.surface(),

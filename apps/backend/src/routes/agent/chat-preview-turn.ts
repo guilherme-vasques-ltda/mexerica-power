@@ -67,6 +67,7 @@ import {
   lostToReattach,
 } from './chat-preview-handoff'
 import { turnPermissions } from './chat-preview-permission'
+import { createPreviewPlanDisplay, isPlanStep, ranToolCount } from './chat-preview-plan'
 import { carriedUserMessages, preparePreviewTurn } from './chat-preview-prepare'
 import { createPreviewRunState, createPreviewToolLog, queuedHandOff } from './chat-preview-run'
 import { handlePreviewToolUpdate, trackSteerCutOff } from './chat-preview-tool-update'
@@ -130,7 +131,7 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
     { streamId: run.streamId, startedAt, runtimeId: args.endpoint.runtimeId },
     () => ({
       ...previewRuntimeObservability(teamId, args.endpoint.provider, [args.endpoint.url]),
-      toolSteps: () => toolLog.list(),
+      toolSteps: () => toolLog.list().filter((step) => !isPlanStep(step)),
       aborted: state.signal.aborted,
     }),
   )
@@ -190,6 +191,7 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
     },
   })
 
+  const showPlan = createPreviewPlanDisplay(state.emit, toolLog)
   const handleTool = (update: Parameters<typeof handlePreviewToolUpdate>[2]) => {
     repeats.tool(update)
     todoAdoption?.observe(update)
@@ -331,6 +333,12 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
         }
         diagnostic.progress()
         handOff.take()
+        if (update.kind === 'plan') {
+          todoAdoption?.plan()
+          orderedParts.appendTool(showPlan(update))
+
+          return
+        }
         if (update.kind === 'thought') {
           acc.reasoning += update.text
           orderedParts.appendReasoning(update.text)
@@ -416,7 +424,7 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
 
       if (args.endpoint.local) return 'local-connection-lost'
 
-      return toolLog.list().length ? 'connection-lost-after-tools' : 'connection-lost'
+      return ranToolCount(toolLog.list()) ? 'connection-lost-after-tools' : 'connection-lost'
     }
     await noteOutdated(err, args.endpoint.local)
     const timedOut = err instanceof TriggerTimedOut
@@ -430,7 +438,7 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
         Date.now() < Date.parse(wait.expiresAt) &&
         (agentHostAway(err) || err instanceof OpenAbConnectionLostError),
       ) ||
-        resentAfter(err, args, { ...acc, tools: toolLog.list().length }))
+        resentAfter(err, args, { ...acc, tools: ranToolCount(toolLog.list()) }))
     const requeued = resent && (await handOff.requeue(prepared.carried, steered, false, err))
 
     if (!compact && !resent && (!wait || receipt.accepted)) await persistInterrupted(err)
