@@ -130,12 +130,13 @@ export function botDataToolModule(overrides: Partial<Deps> = {}): PreviewToolMod
 
         if (!bot) return toolError("This works only in the person's private chat with their Bot.")
         const computers = await deps.computers(ctx.userId)
+        const choices = computers.map(({ deviceId, label }) => `${label} = ${deviceId}`).join('; ')
         const computer = pick(computers, computerOfRuntime(ctx.userId, bot.runtimeId), device)
 
         if (!computer)
           return toolError(
             computers.length > 1 && !device
-              ? `Ask the person which computer keeps these records, then pass device: ${computers.map(({ deviceId, label }) => `${label} = ${deviceId}`).join('; ')}.`
+              ? `Ask the person which computer keeps these records, then pass device: ${choices}.`
               : 'The computer that keeps these records is off, or needs the latest Mexerica Desktop open and signed in. Nothing was read or saved.',
           )
         if (request.op === 'create' || request.op === 'extend') {

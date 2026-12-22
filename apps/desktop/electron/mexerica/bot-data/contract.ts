@@ -1,5 +1,12 @@
 import { createHash } from 'node:crypto'
 
+export type {
+  BotDataOp,
+  BotDataView,
+  SavedRecord,
+  Usage,
+} from '../../../src/mexerica/bot-data/records.ts'
+
 export type Dataset = {
   id: string
   name: string

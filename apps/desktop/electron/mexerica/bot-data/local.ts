@@ -6,7 +6,7 @@ import { describeDataset, digest, extendsDataset, parseRequest, requireValue } f
 import { parameters } from './guidance.ts'
 import { createFile, disposalPlan, privateRoot, sizes } from './private-files.ts'
 
-import type { SavedRecord } from '../../../src/mexerica/bot-data/records.ts'
+import type { SavedRecord } from './contract.ts'
 import type { Context, Dataset, Right } from './contract.ts'
 
 type Row = { key: string; date: string; value: number; updated: number; revision: number }

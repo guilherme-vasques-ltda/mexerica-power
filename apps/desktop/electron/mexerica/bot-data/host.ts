@@ -19,7 +19,7 @@ import { describeDataset, digest, requireValue } from './contract.ts'
 import { localData } from './local.ts'
 import { createPrivateRoot, privateRoot } from './private-files.ts'
 
-import type { BotDataView, Usage } from '../../../src/mexerica/bot-data/records.ts'
+import type { BotDataView, Usage } from './contract.ts'
 import type { Context, Dataset, Right } from './contract.ts'
 
 /** The signed-in person and the server they are signed in to; null while signed out. */

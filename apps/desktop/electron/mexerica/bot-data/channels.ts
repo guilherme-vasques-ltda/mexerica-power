@@ -4,7 +4,7 @@ import { authSession } from '../../auth-session.ts'
 import { BotDataDeviceStream } from './device.ts'
 import { botDataHost } from './host.ts'
 
-import type { BotDataOp } from '../../../src/mexerica/bot-data/records.ts'
+import type { BotDataOp } from './contract.ts'
 import type { Account } from './host.ts'
 
 const account = (): Account => {

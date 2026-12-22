@@ -1,7 +1,7 @@
 import { ipcRenderer } from 'electron'
 
 import type { BotDeletionOp } from '../../shared/mexerica/bot-deletion'
-import type { BotDataOp } from '../../src/mexerica/bot-data/records'
+import type { BotDataOp } from './bot-data/contract'
 import type { DriveOperation } from '../../src/mexerica/drive/contract'
 import type { BotStorageOp } from '../../src/mexerica/files/contract'
 import type { StoragePlaceOp } from '../../src/mexerica/files/places'
