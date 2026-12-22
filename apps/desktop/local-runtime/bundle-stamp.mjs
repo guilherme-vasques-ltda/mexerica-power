@@ -15,6 +15,7 @@ export const PATCH_SOURCES = [
   'skills-plugin.mjs',
   'skills-reload.mjs',
   'claude-session-env.mjs',
+  'terminal-key-turn.mjs',
   'computer-use-permission.mjs',
 ]
 export const STAMP_SOURCES = [

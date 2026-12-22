@@ -75,6 +75,7 @@ async function render(element: ReturnType<typeof createElement>) {
 
   Object.assign(dom, {
     api: {
+      mexericaTerminalKeyGet: () => Promise.resolve({ found: [] }),
       deviceSetAutoInstall: async (...args: unknown[]) => {
         calls.push(args)
 

@@ -140,14 +140,20 @@ export function syncBotMedia(
 /** Retries every linked number whose last choice the bridge has not confirmed. */
 export async function resyncBridgeMedia(
   deps: BotSyncDeps & { unsynced?: (after?: string) => Promise<string[]> },
-  bridge: Bridge,
+  bridge: Bridge | ((botId: string) => Bridge | null | Promise<Bridge | null>),
 ): Promise<void> {
+  const send = async (botId: string) => {
+    const link = typeof bridge === 'function' ? await bridge(botId) : bridge
+
+    if (link) await syncBotMedia(deps, link, botId)
+  }
+
   await markStorage(deps)
   // Page by id, so numbers that keep failing never hide the ones after them.
   for (let after: string | undefined; ;) {
     const page = await (deps.unsynced ?? unsyncedBots)(after)
 
-    for (const botId of page) await syncBotMedia(deps, bridge, botId).catch(() => undefined)
+    for (const botId of page) await send(botId).catch(() => undefined)
     if (page.length < UNSYNCED_PAGE) return
     after = page.at(-1)
   }

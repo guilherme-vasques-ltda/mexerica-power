@@ -16,6 +16,7 @@ import { botTopicsPreloadApi } from './bot-topics-preload'
 import { catalogPreloadApi } from './catalog-preload'
 import { chatPreviewsPreloadApi } from './chat-previews-preload'
 import { checkpointsPreloadApi } from './checkpoints-preload'
+import { terminalKeyPreloadApi } from './terminal-key-preload'
 import { computerUsePreloadApi } from './computer-use-preload'
 import { computerWaitPreloadApi } from './computer-wait-preload'
 import { connectedAppsPreloadApi } from './connected-apps-preload'
@@ -33,6 +34,7 @@ import { machineMemoryPreloadApi } from './machine-memory-preload'
 import { mcpExtrasPreloadApi } from './mcp-extras-preload'
 import { mcpIconsPreloadApi } from './mcp-icons-preload'
 import { memoryPreloadApi } from './memory-preload'
+import { noticeSilencePreloadApi } from './notice-silence-preload'
 import { personalAreasPreloadApi } from './personal-areas-preload'
 import { pluginComponentsPreloadApi } from './plugin-components-preload'
 import { mailPreloadApi } from './mail-preload'
@@ -374,7 +376,9 @@ export function mexericaPreloadApi(subscribeDeepLink: Subscribe) {
     mexericaTaskPlan: (...args: PlanArgs) => ipcRenderer.invoke('agent:mexericaTaskPlan', ...args),
     ...sharedTasksPreloadApi,
     ...personalAreasPreloadApi,
+    ...noticeSilencePreloadApi,
     ...checkpointsPreloadApi,
+    ...terminalKeyPreloadApi,
     mexericaQueueCapabilities: () => ipcRenderer.invoke('agent:mexericaQueueCapabilities'),
     mexericaReorderQueue: (sessionId: string, ids: string[], teamId?: string) =>
       ipcRenderer.invoke('agent:mexericaReorderQueue', sessionId, ids, teamId),

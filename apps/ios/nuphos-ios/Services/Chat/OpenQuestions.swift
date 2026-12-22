@@ -167,6 +167,30 @@ final class OpenQuestions {
         await refresh()
     }
 
+    /// Mexerica (MEP-1740): asks the Bot for a question in other words. It stays listed, open and
+    /// unanswered. A tap while one is on its way asks nothing.
+    func explain(_ question: BotQuestion) async {
+        guard let explain = listed.first(where: { $0.id == question.id })?.request.explain, explain.canAsk else { return }
+        explaining(question.id, QuestionExplanation.pending)
+        do {
+            try await AgentChatAPI.explainDecision(
+                token: token, teamId: teamId, sessionId: question.sessionId, requestId: question.request.id)
+        } catch {
+            explaining(question.id, QuestionExplanation.failed)
+            return
+        }
+        await refresh()
+    }
+
+    private func explaining(_ id: String, _ status: String) {
+        listed = listed.map { item in
+            guard item.id == id, item.request.explain != nil else { return item }
+            var request = item.request
+            request.explain?.status = status
+            return BotQuestion(sessionId: item.sessionId, title: item.title, request: request, runtime: item.runtime, bot: item.bot)
+        }
+    }
+
     /// Hides the question and, in the Inbox, opens the next one, then sends the reply.
     private func close(_ question: BotQuestion, _ request: () async throws -> Void) async {
         if selected == question.id { selected = next(after: question.id) }

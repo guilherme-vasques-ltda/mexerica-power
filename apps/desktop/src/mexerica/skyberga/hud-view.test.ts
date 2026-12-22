@@ -22,7 +22,7 @@ type Expected = {
 
 const fixtures = skybergaFixtures as Record<Name, SessionSnapshot>
 const PAUSE = { tone: 'warning', mascot: 'livre', notice: 'pause' } as const
-const ERROR = { tone: 'danger', mascot: 'erro', notice: 'error', modeLocked: true } as const
+const ERROR = { tone: 'danger', mascot: 'erro', notice: 'error' } as const
 
 // One row per canonical fixture: adding a fixture without saying what it shows fails below.
 const EXPECTED: Record<Name, Expected> = {

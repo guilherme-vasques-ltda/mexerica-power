@@ -185,8 +185,9 @@ export async function stopAtFal(
   deps: Pick<ImageDeps, 'keys' | 'sealer' | 'http'>,
   order: ImageOrder,
   requestId: string,
+  sentWith?: StoredVoiceKey,
 ) {
-  const key = await deps.keys.get(order.ownerUserId, 'fal')
+  const key = sentWith ?? (await deps.keys.get(order.ownerUserId, 'fal'))
 
   if (key) await deps.http(falCancel(deps.sealer.open(key.secret), requestId))
 }
@@ -195,19 +196,23 @@ export async function stopAtFal(
 async function send(deps: ImageDeps, order: ImageOrder, day: string): Promise<ImageOrder | null> {
   const bot = botOf(order)
   const access = await imageAccess(deps, bot)
-  const outcome =
-    typeof access === 'string'
-      ? ({ state: 'failed', problem: 'revoked', unsent: true } satisfies ImageEnd)
-      : sendOutcome(await deps.http(falSubmit(deps.sealer.open(access.secret), order)))
+
+  if (typeof access === 'string') {
+    await deps.usage.release(bot, day)
+
+    return ended(deps, order, ['sending'], { state: 'failed', problem: 'revoked', unsent: true })
+  }
+  const outcome = sendOutcome(await deps.http(falSubmit(deps.sealer.open(access.secret), order)))
 
   if ('requestId' in outcome) {
     const running = await deps.orders.accepted(order._id, outcome.requestId, deps.now())
 
-    if (!running) await stopAtFal(deps, order, outcome.requestId).catch(() => undefined)
+    // With the key it was sent with: an account deleted meanwhile no longer keeps one.
+    if (!running) await stopAtFal(deps, order, outcome.requestId, access).catch(() => undefined)
 
     return running
   }
-  if (outcome.problem === 'key_refused' && typeof access !== 'string')
+  if (outcome.problem === 'key_refused')
     await deps.keys.mark(order.ownerUserId, 'fal', access.revision, 'invalid', deps.now())
   if (outcome.unsent) await deps.usage.release(bot, day)
 

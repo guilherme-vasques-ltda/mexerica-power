@@ -444,11 +444,7 @@ pub async fn save(link: url::Url, path: &Path, language: Option<&str>) -> Result
     let response = client.get(link).send().await.map_err(|e| transport(e, language))?;
     if !response.status().is_success() {
         let status = response.status().as_u16().to_string();
-        bail!(lang::tr_in(
-            language,
-            "Could not download the file. Try again. (error {status})",
-            &[("status", &status)]
-        ));
+        bail!(lang::tr_in(language, "Could not download the file. Try again. (error {status})", &[("status", &status)]));
     }
     if tokio::fs::try_exists(path).await.unwrap_or(false) {
         bail!(lang::tr_in(language, "{path} already exists.", &[("path", &path.display().to_string())]));
@@ -474,30 +470,19 @@ async fn write_then_publish(
     // Private from the first byte: the published name is a hard link, so it keeps this mode.
     #[cfg(unix)]
     options.mode(0o600);
-    let mut out = options
-        .open(temporary)
-        .await
-        .map_err(|e| at("Could not create {path}. Check the folder and try again. Details: {error}", temporary, &e))?;
+    let mut out = options.open(temporary).await.map_err(|e| at("Could not create {path}. Check the folder and try again. Details: {error}", temporary, &e))?;
     let mut stream = response.bytes_stream();
     let mut written = 0u64;
     while let Some(chunk) = stream.next().await {
         let chunk = chunk.map_err(|e| transport(e, language))?;
-        out.write_all(&chunk)
-            .await
-            .map_err(|e| at("Could not save {path}. Check the folder and try again. Details: {error}", path, &e))?;
+        out.write_all(&chunk).await.map_err(|e| at("Could not save {path}. Check the folder and try again. Details: {error}", path, &e))?;
         written += chunk.len() as u64;
     }
-    out.flush()
-        .await
-        .map_err(|e| at("Could not save {path}. Check the folder and try again. Details: {error}", path, &e))?;
-    out.sync_all()
-        .await
-        .map_err(|e| at("Could not save {path}. Check the folder and try again. Details: {error}", path, &e))?;
+    out.flush().await.map_err(|e| at("Could not save {path}. Check the folder and try again. Details: {error}", path, &e))?;
+    out.sync_all().await.map_err(|e| at("Could not save {path}. Check the folder and try again. Details: {error}", path, &e))?;
     drop(out);
     // A hard link publishes the whole file at once and fails if the name was taken meanwhile.
-    tokio::fs::hard_link(temporary, path)
-        .await
-        .map_err(|e| at("Could not save {path}. Check the folder and try again. Details: {error}", path, &e))?;
+    tokio::fs::hard_link(temporary, path).await.map_err(|e| at("Could not save {path}. Check the folder and try again. Details: {error}", path, &e))?;
     Ok(written)
 }
 
