@@ -2,8 +2,8 @@
 // each, waiting for the owner of the conversation to run it or mark it as read.
 import { ObjectId } from 'mongodb'
 
-import { config } from '@/config'
 import { agentConversations, agentMessages } from '@/lib/agent/db/shared'
+import { readPendingUserMessages } from '@/lib/agent/pending-queue'
 import { db } from '@/lib/db'
 
 import type { OutsideSpan } from '../outside-content'
@@ -14,6 +14,8 @@ const HOUR_MS = 3_600_000
 export const DECIDED_RETENTION_MS = 30 * 24 * HOUR_MS
 /** A run that never said how it ended may be taken again; its fire id keeps it from running twice. */
 export const RELEASE_LEASE_MS = 2 * 60_000
+/** How long a released message may be in neither the queue nor its conversation. */
+export const LOST_AFTER_MS = 10 * 60_000
 const LIST_MAX = 100
 
 export type HeldMessageState = 'held' | 'releasing' | 'released' | 'read'
@@ -41,7 +43,9 @@ export type HeldMessage = {
   claimedAt?: Date
   heldAt: Date
   decidedAt?: Date
-  /** Decided ones are removed by a TTL index at this time; an undecided one never is. */
+  /** When a released one was first found in neither the queue nor its conversation. */
+  missingSince?: Date
+  /** One read or delivered is removed by a TTL index at this time; any other never is. */
   expireAt?: Date
 }
 
@@ -76,7 +80,6 @@ export async function setupHeldMessageIndexes(): Promise<void> {
     { expireAt: 1 },
     { name: 'held_message_rate_expire', expireAfterSeconds: 0 },
   )
-  await reopenLostReleases()
 }
 
 export const isDuplicateKey = (error: unknown) =>
@@ -150,7 +153,7 @@ export async function listHeldMessages(owner: HeldOwner, now: Date): Promise<Hel
     owner,
     await heldMessages().distinct('sessionId', {
       teamId,
-      state: { $in: ['held', 'releasing', 'read'] },
+      $or: [{ state: { $ne: 'released' } }, { expireAt: { $exists: false } }],
     }),
   )
 
@@ -159,6 +162,7 @@ export async function listHeldMessages(owner: HeldOwner, now: Date): Promise<Hel
 
   // Its records go with the account of who owns the conversation now.
   await heldMessages().updateMany({ ...mine, userId: { $ne: userId } }, { $set: { userId } })
+  await followReleased(owner, mine, now)
   const read = (filter: object) =>
     heldMessages()
       .find({ ...mine, ...filter })
@@ -167,7 +171,10 @@ export async function listHeldMessages(owner: HeldOwner, now: Date): Promise<Hel
       .toArray()
   const [waiting, seen] = await Promise.all([read(undecided(now)), read({ state: 'read' })])
 
-  return [...waiting, ...seen]
+  // Asked again after reading: whoever just handed the chat over gets nothing that came since.
+  const still = new Set(await ownedSessions(owner, sessionIds))
+
+  return [...waiting, ...seen].filter((row) => still.has(row.sessionId))
 }
 
 export async function findHeldMessage(owner: HeldOwner, _id: ObjectId) {
@@ -184,18 +191,11 @@ export const claimHeldMessage = (_id: ObjectId, now: Date) =>
     { returnDocument: 'after' },
   )
 
-/** It was handed to the Bot. Its text stays for 30 days, in case the queue cannot deliver it. */
+/** It was handed to the Bot. Its text stays until the conversation has it (`followReleased`). */
 export const settleReleased = (row: HeldMessage, now: Date) =>
   heldMessages().updateOne(
     { _id: row._id, claimId: row.claimId },
-    {
-      $set: {
-        state: 'released',
-        decidedAt: now,
-        expireAt: new Date(now.getTime() + DECIDED_RETENTION_MS),
-      },
-      $unset: { claimId: '', claimedAt: '' },
-    },
+    { $set: { state: 'released', decidedAt: now }, $unset: { claimId: '', claimedAt: '' } },
   )
 
 /** It could not be handed over: it goes back to waiting, as it was. */
@@ -226,19 +226,46 @@ export const reopenHeld = (messageId: string) =>
     { messageId, state: { $in: ['releasing', 'released'] } },
     {
       $set: { state: 'held' },
-      $unset: { claimId: '', claimedAt: '', decidedAt: '', expireAt: '' },
+      $unset: { claimId: '', claimedAt: '', decidedAt: '', expireAt: '', missingSince: '' },
     },
   )
 
-/** Without Redis the queue ends with the process: at start, what it had not delivered waits again. */
-export async function reopenLostReleases(): Promise<void> {
-  if (config.redis.enabled) return
-  const released = heldMessages().find(
-    { state: 'released' },
-    { projection: { messageId: 1, sessionId: 1 } },
-  )
+/**
+ * Follows what was released until it reaches its conversation. One that is there is done with. One
+ * neither there nor in the queue for a while was lost with a server that stopped: it waits again.
+ */
+async function followReleased(
+  { userId }: HeldOwner,
+  mine: { teamId: string; sessionId: { $in: string[] } },
+  now: Date,
+): Promise<void> {
+  const rows = await heldMessages()
+    .find({ ...mine, state: 'released', expireAt: { $exists: false } })
+    .limit(LIST_MAX)
+    .toArray()
 
-  for await (const { messageId, sessionId } of released)
-    if (!(await agentMessages().findOne({ sessionId, messageId }, { projection: { _id: 1 } })))
-      await reopenHeld(messageId)
+  for (const { _id, sessionId, messageId, missingSince } of rows) {
+    if (await agentMessages().findOne({ sessionId, messageId }, { projection: { _id: 1 } })) {
+      await heldMessages().updateOne(
+        { _id, state: 'released' },
+        {
+          $set: { expireAt: new Date(now.getTime() + DECIDED_RETENTION_MS) },
+          $unset: { text: '', spans: '', excerpt: '', missingSince: '' },
+        },
+      )
+      continue
+    }
+    const queued = await readPendingUserMessages(userId, sessionId)
+
+    // Redis did not answer: nothing is known, so nothing changes.
+    if (queued === null) continue
+    if (queued.some((message) => message.id === messageId)) {
+      if (missingSince) await heldMessages().updateOne({ _id }, { $unset: { missingSince: '' } })
+      continue
+    }
+    // Between leaving the queue and reaching the conversation it is in neither for a moment.
+    if (!missingSince)
+      await heldMessages().updateOne({ _id, state: 'released' }, { $set: { missingSince: now } })
+    else if (now.getTime() - missingSince.getTime() >= LOST_AFTER_MS) await reopenHeld(messageId)
+  }
 }

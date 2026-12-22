@@ -1,23 +1,33 @@
 // Holding, the hourly limit and the decisions, through real MongoDB updates.
-// Runs when TEST_MONGODB_URI is set, with MONGODB_URI pointing at the same server.
+// Runs when TEST_MONGODB_URI is set, with MONGODB_URI pointing at the same server. With
+// TEST_REDIS_URL too, the queue is the real one in Redis.
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:test'
+import { Redis } from 'ioredis'
 import { ObjectId } from 'mongodb'
 
+import { config } from '@/config'
 import { agentConversations, agentMessages } from '@/lib/agent/db/shared'
+import {
+  buildPendingUserMessage,
+  clearPendingUserMessages,
+  enqueuePendingUserMessage,
+} from '@/lib/agent/pending-messages'
+import { readPendingUserMessages } from '@/lib/agent/pending-queue'
 import { agentTriggers } from '@/lib/agent/trigger-db'
 import { closeDb, connectDb } from '@/lib/db'
 import { AppError } from '@/lib/errors'
 import { usePushNotify } from '@/lib/test/doubles/push-notify'
+import { useRedis } from '@/lib/test/doubles/redis'
 import { useTriggerExecutor } from '@/lib/test/doubles/trigger-executor'
 
 import {
+  LOST_AFTER_MS,
   RELEASE_LEASE_MS,
   claimHeldMessage,
   heldMessageRates,
   heldMessages,
   listHeldMessages,
   reopenHeld,
-  reopenLostReleases,
   setupHeldMessageIndexes,
 } from './store'
 
@@ -26,6 +36,12 @@ import type { AgentTrigger } from '@/lib/agent/trigger-db'
 const fires: { text: string; fireId: string; ownerId: string }[] = []
 let refusal: Error | undefined
 
+const redis = process.env.TEST_REDIS_URL ? new Redis(process.env.TEST_REDIS_URL) : null
+const redisEnabled = config.redis.enabled
+
+useRedis({
+  withRedis: (async (op: (client: unknown) => unknown) => (redis ? op(redis) : null)) as never,
+})
 usePushNotify({})
 useTriggerExecutor({
   fireHeldMessage: (_trigger, message, fireId, ownerId) => {
@@ -56,12 +72,14 @@ const code = (promise: Promise<unknown>) =>
 describe.skipIf(!process.env.TEST_MONGODB_URI)('held messages', () => {
   const clean = async () => {
     await agentConversations().deleteMany({ sessionId })
+    await agentMessages().deleteMany({ sessionId })
     await heldMessages().deleteMany({ sessionId })
     await heldMessageRates().deleteMany({ teamId: owner.teamId })
     await agentTriggers().deleteMany({ userId })
   }
 
   beforeAll(async () => {
+    config.redis.enabled = Boolean(redis)
     await connectDb()
     await setupHeldMessageIndexes()
   })
@@ -84,6 +102,8 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('held messages', () => {
   afterAll(async () => {
     await clean()
     await closeDb()
+    config.redis.enabled = redisEnabled
+    redis?.disconnect()
   })
 
   const hold = async () => {
@@ -207,7 +227,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('held messages', () => {
     expect(new Set(fires.map((fire) => fire.fireId)).size).toBe(1)
   })
 
-  test('without Redis, a restart brings back what was queued and not what was delivered', async () => {
+  test('one lost between the queue and the conversation waits again; one delivered does not', async () => {
     const lost = await hold()
 
     await decideHeldMessage(owner, lost._id, { action: 'run' })
@@ -215,10 +235,59 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('held messages', () => {
 
     await decideHeldMessage(owner, delivered._id, { action: 'run' })
     await agentMessages().insertOne({ sessionId, messageId: delivered.messageId } as never)
-    await reopenLostReleases()
-    await agentMessages().deleteMany({ sessionId })
+    const now = Date.now()
 
-    expect((await waiting()).map((row) => row.messageId)).toEqual([lost.messageId])
+    expect(await waiting(new Date(now))).toEqual([])
+    expect(await waiting(new Date(now + LOST_AFTER_MS - 60_000))).toEqual([])
+    const back = await waiting(new Date(now + LOST_AFTER_MS))
+
+    expect(back.map((row) => row.messageId)).toEqual([lost.messageId])
+    expect(back[0]!.text).toBe(`New message: ${ORDER.body}`)
+    const done = await heldMessages().findOne({ _id: delivered._id })
+
+    expect(done!.text).toBeUndefined()
+    expect(done!.expireAt).toBeInstanceOf(Date)
+  })
+
+  test('one still in the queue is not lost, however long it waits', async () => {
+    const { _id, messageId } = await hold()
+
+    await decideHeldMessage(owner, _id, { action: 'run' })
+    await enqueuePendingUserMessage(userId, sessionId, {
+      ...buildPendingUserMessage({ renderedText: 'x', source: 'agent.resource' }),
+      id: messageId,
+      heldMessage: true,
+    })
+    const now = Date.now()
+
+    await waiting(new Date(now))
+    expect(await waiting(new Date(now + 10 * LOST_AFTER_MS))).toEqual([])
+    await clearPendingUserMessages(userId, sessionId)
+  })
+
+  test('in the queue it stands apart from every other message with its text, and never twice', async () => {
+    const queued = (id: string, heldMessage?: true) => ({
+      ...buildPendingUserMessage({
+        renderedText: 'same',
+        source: 'agent.resource',
+        metadata: { sender: { type: 'system', id: 't' }, resourceUrl: '/t' } as never,
+      }),
+      id,
+      ...(heldMessage ? { heldMessage } : {}),
+    })
+
+    for (const message of [
+      queued('held-1', true),
+      queued('held-2', true),
+      queued('held-1', true),
+      queued('plain-1'),
+      queued('plain-2'),
+    ])
+      expect(await enqueuePendingUserMessage(userId, sessionId, message)).toBe(true)
+    const waitingIds = (await readPendingUserMessages(userId, sessionId))!.map(({ id }) => id)
+
+    await clearPendingUserMessages(userId, sessionId)
+    expect(waitingIds).toEqual(['held-1', 'held-2', 'plain-1'])
   })
 
   test('one marked as read never comes back', async () => {
