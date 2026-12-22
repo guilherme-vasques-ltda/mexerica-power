@@ -6,6 +6,26 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class BergaCrashContractTest {
+    @Test fun paginationKeepsTasksButRefreshesInterruptedSteps() {
+        val step = """{"sessionId":"original","title":"Review","canOpenInterruptedTask":true}"""
+        val first = BergaContract.parseTower(JsonValue.parse("""{
+            "items":[{"sessionId":"approval","status":"attention"}],
+            "requests":[{"id":"r1","steps":[$step,$step]}],"nextCursor":"second"}"""))
+        assertEquals("second", first.nextCursor)
+        assertEquals(listOf("approval", "original"), first.attention.map { it.sessionId })
+
+        val second = first.appending(BergaContract.parseTower(JsonValue.parse("""{
+            "items":[{"sessionId":"more","status":"attention"}],
+            "requests":[{"id":"r1","steps":[$step]}],"nextCursor":"last"}""")))
+        assertEquals(listOf("approval", "more", "original"), second.attention.map { it.sessionId })
+        assertEquals("last", second.nextCursor)
+
+        val last = second.appending(BergaContract.parseTower(JsonValue.parse("""{
+            "items":[],"requests":[{"id":"r1","steps":[{"sessionId":"original"}]}]}""")))
+        assertEquals(listOf("approval", "more"), last.attention.map { it.sessionId })
+        assertEquals(null, last.nextCursor)
+    }
+
     @Test fun interruptedStepOffersItsOriginalTaskWithoutChangingOtherAttention() {
         val data = """{"items":[{"sessionId":"original-task","title":"Some item","status":"attention"},
                     {"sessionId":"approval-task","title":"Approval","status":"attention"}],

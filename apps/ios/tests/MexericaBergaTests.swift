@@ -31,6 +31,7 @@ struct MexericaBergaTests {
         capabilities()
         count()
         interruptedSteps()
+        pagedInterruptions()
         await requests()
         await store()
         print("MexericaBergaTests passed")
@@ -81,6 +82,27 @@ struct MexericaBergaTests {
         check(waiting.attention.contains { $0.sessionId == "approval-task" }, "an existing approval retains its link")
     }
 
+    static func pagedInterruptions() {
+        let step = #"{"sessionId":"original","title":"Review","canOpenInterruptedTask":true}"#
+        let first = try! BergaContract.waiting(Data("""
+        {"items":[{"sessionId":"approval","status":"attention"}],
+         "requests":[{"id":"r1","steps":[\(step),\(step)]}],"nextCursor":"second"}
+        """.utf8))
+        check(first.nextCursor == "second" && first.attention.map(\.sessionId) == ["approval", "original"],
+              "a paged response offers the original interrupted task once")
+        let second = try! first.appending(BergaContract.waiting(Data("""
+        {"items":[{"sessionId":"more","status":"attention"}],
+         "requests":[{"id":"r1","steps":[\(step)]}],"nextCursor":"last"}
+        """.utf8)))
+        check(second.nextCursor == "last" && second.attention.map(\.sessionId) == ["approval", "more", "original"],
+              "the next page keeps old work, new work and a single interrupted task")
+        let last = try! second.appending(BergaContract.waiting(Data("""
+        {"items":[],"requests":[{"id":"r1","steps":[{"sessionId":"original"}]}]}
+        """.utf8)))
+        check(!last.hasMore && last.attention.map(\.sessionId) == ["approval", "more"],
+              "a withdrawn interruption is not carried into the final page")
+    }
+
     final class Fake: BergaSource, @unchecked Sendable {
         var changes: [BergaAction] = []
         func change(_ request: BergaRequest, action: BergaAction) async throws -> Bool {
@@ -94,8 +116,8 @@ struct MexericaBergaTests {
         var answers: [(String, Bool)] = []
         var reads = 0
 
-        func supported() async -> Bool { supports }
-        func waiting() async throws -> BergaWaiting { reads += 1; return waitingNow }
+        func checkSupport() async -> Bool { supports }
+        func waiting(cursor: String?) async throws -> BergaWaiting { reads += 1; return waitingNow }
         func openChat(locale: String) async throws -> String { try chat.get() }
         func answer(_ proposalId: String, accept: Bool) async throws {
             if refuse { throw BergaSourceError.unavailable }
