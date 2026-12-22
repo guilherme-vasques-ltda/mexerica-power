@@ -5,6 +5,7 @@ import { claimWindow } from '@/lib/agent/trigger-held-claim'
 import { holdDelivery } from '@/lib/agent/trigger-held-deliveries'
 import { AppError } from '@/lib/errors'
 import { logError, logEvent } from '@/lib/observability'
+import { holdSuspicious } from '@/mexerica/held-messages/hold'
 
 import type { AgentTrigger } from '@/lib/agent/trigger-db'
 import type { WebhookDeliveryMeta } from '@/mexerica/webhook-inbound'
@@ -15,6 +16,7 @@ const QUEUE_RETRY_SECONDS = 30
 export type DeliveryOutcome =
   | { kind: 'fired' }
   | { kind: 'held'; firesInSeconds: number }
+  | { kind: 'review' }
   | { kind: 'paused'; reason: string }
   | { kind: 'retry'; reason: string; retryAfterSeconds: number }
 
@@ -30,6 +32,10 @@ export async function deliverToTrigger(
   meta?: WebhookDeliveryMeta,
 ): Promise<DeliveryOutcome> {
   const triggerId = String(trigger._id)
+  // Mexerica (MEP-1558): one that reads like a planted order waits for its owner, outside the window.
+  const review = await holdSuspicious(trigger, payload, meta)
+
+  if (review) return review
   let fired = payload
   let metaOptions: {
     deliveryId?: string
@@ -96,6 +102,8 @@ export function deliveryResponse(c: Context, outcome: DeliveryOutcome) {
       return c.json({ ok: true })
     case 'held':
       return c.json({ ok: true, held: true, firesInSeconds: outcome.firesInSeconds }, 202)
+    case 'review':
+      return c.json({ ok: true, held: true, reason: 'needs_review' }, 202)
     case 'paused':
       return c.json({ ok: false, reason: outcome.reason }, 200)
     case 'retry':

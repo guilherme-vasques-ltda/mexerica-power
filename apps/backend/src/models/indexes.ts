@@ -61,6 +61,7 @@ import { setupBotDispatchIndexes } from '@/mexerica/bot-dispatch/idempotency'
 import { setupComputerWaitIndexes } from '@/mexerica/computer-wait/store'
 import { setupConversationFileMoveIndexes } from '@/mexerica/conversation-move/store'
 import { setupIdleCompactionIndexes } from '@/mexerica/idle-compaction/store'
+import { setupHeldMessageIndexes } from '@/mexerica/held-messages/store'
 import { setupLoopIndexes } from '@/mexerica/loops/store'
 import { setupGateReadsStateIndexes } from '@/mexerica/scheduled-gate/reads/state'
 import { setupOpenAIAsyncIndexes } from '@/mexerica/openai-async/store'
@@ -125,6 +126,7 @@ export async function setupIndexes(): Promise<void> {
     ['bot-dispatch', setupBotDispatchIndexes],
     ['mexerica-idle-compactions', setupIdleCompactionIndexes],
     ['mexerica-loops', setupLoopIndexes],
+    ['mexerica-held-messages', setupHeldMessageIndexes],
     ['mexerica-gate-reads-state', setupGateReadsStateIndexes],
     ['mexerica-workflows', setupWorkflowIndexes],
     ['personal-tasks', setupPersonalTasksIndexes],

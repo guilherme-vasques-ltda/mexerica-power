@@ -61,6 +61,7 @@ type ConversationTurn = {
   | 'scheduledFor'
   | 'triggerTimeoutSeconds'
   | 'gateConsent'
+  | 'heldMessage'
 >
 
 type TurnArgs = [
@@ -85,6 +86,7 @@ export async function startConversationTurn(
     id: data.messageId,
     ...scheduledFireStamp(data.trigger, data.scheduledFor),
     ...(data.gateConsent ? { gateConsent: data.gateConsent } : {}),
+    ...(data.heldMessage ? { heldMessage: data.heldMessage } : {}),
     ...(data.triggerTimeoutSeconds !== undefined
       ? { triggerTimeoutSeconds: data.triggerTimeoutSeconds }
       : {}),

@@ -216,7 +216,9 @@
       "prWatchGreenTitle": "Ready to approve",
       "prWatchGreenBody": "{title}: all checks passed.",
       "prWatchPausedTitle": "Review watch paused",
-      "prWatchPausedBody": "{title}: still failing after {count} automatic fixes. Take a look."
+      "prWatchPausedBody": "{title}: still failing after {count} automatic fixes. Take a look.",
+      "heldMessageTitle": "Message held for your review",
+      "heldMessageBody": "The message from “{name}” seems to hide an order for the Bot. Decide in the Inbox of the desktop app."
     },
     "pt-BR": {
       "presenceOnlineTitle": "{device} voltou a ficar online",
@@ -243,7 +245,9 @@
       "prWatchGreenTitle": "Pronto para aprovar",
       "prWatchGreenBody": "{title}: todos os testes passaram.",
       "prWatchPausedTitle": "Vigia da revisão pausado",
-      "prWatchPausedBody": "{title}: continua falhando depois de {count} correções automáticas. Dê uma olhada."
+      "prWatchPausedBody": "{title}: continua falhando depois de {count} correções automáticas. Dê uma olhada.",
+      "heldMessageTitle": "Mensagem retida para você revisar",
+      "heldMessageBody": "A mensagem de “{name}” parece esconder uma ordem para o Bot. Decida na Caixa de entrada do app para computador."
     },
     "es": {
       "presenceOnlineTitle": "{device} volvió a conectarse",
@@ -270,7 +274,9 @@
       "prWatchGreenTitle": "Listo para aprobar",
       "prWatchGreenBody": "{title}: todas las comprobaciones pasaron.",
       "prWatchPausedTitle": "Vigilancia de revisión en pausa",
-      "prWatchPausedBody": "{title}: sigue fallando tras {count} correcciones automáticas. Échale un vistazo."
+      "prWatchPausedBody": "{title}: sigue fallando tras {count} correcciones automáticas. Échale un vistazo.",
+      "heldMessageTitle": "Mensaje retenido para que lo revises",
+      "heldMessageBody": "El mensaje de «{name}» parece esconder una orden para el Bot. Decide en la Bandeja de entrada de la app de escritorio."
     },
     "fr": {
       "presenceOnlineTitle": "{device} est de nouveau en ligne",
@@ -297,7 +303,9 @@
       "prWatchGreenTitle": "Prêt à approuver",
       "prWatchGreenBody": "{title} : toutes les vérifications sont passées.",
       "prWatchPausedTitle": "Surveillance de la revue en pause",
-      "prWatchPausedBody": "{title} : échoue toujours après {count} corrections automatiques. Jette un œil."
+      "prWatchPausedBody": "{title} : échoue toujours après {count} corrections automatiques. Jette un œil.",
+      "heldMessageTitle": "Message retenu pour vérification",
+      "heldMessageBody": "Le message de « {name} » semble cacher un ordre pour le Bot. Décidez dans la Boîte de réception de l’app pour ordinateur."
     },
     "id": {
       "presenceOnlineTitle": "{device} kembali online",
@@ -324,7 +332,9 @@
       "prWatchGreenTitle": "Siap disetujui",
       "prWatchGreenBody": "{title}: semua pemeriksaan lulus.",
       "prWatchPausedTitle": "Pantauan tinjauan dijeda",
-      "prWatchPausedBody": "{title}: masih gagal setelah {count} perbaikan otomatis. Coba periksa."
+      "prWatchPausedBody": "{title}: masih gagal setelah {count} perbaikan otomatis. Coba periksa.",
+      "heldMessageTitle": "Pesan ditahan untuk Anda tinjau",
+      "heldMessageBody": "Pesan dari “{name}” tampaknya menyembunyikan perintah untuk Bot. Putuskan di Kotak Masuk aplikasi desktop."
     },
     "ja": {
       "presenceOnlineTitle": "{device} が再びオンラインになりました",
@@ -351,7 +361,9 @@
       "prWatchGreenTitle": "承認の準備ができました",
       "prWatchGreenBody": "{title}: すべてのチェックに合格しました。",
       "prWatchPausedTitle": "レビューの監視を一時停止しました",
-      "prWatchPausedBody": "{title}: {count} 回の自動修正後も失敗しています。確認してください。"
+      "prWatchPausedBody": "{title}: {count} 回の自動修正後も失敗しています。確認してください。",
+      "heldMessageTitle": "確認のためメッセージを保留しました",
+      "heldMessageBody": "「{name}」からのメッセージに Bot への指示が隠れている可能性があります。デスクトップアプリの受信トレイで対応を選んでください。"
     },
     "ko": {
       "presenceOnlineTitle": "{device}이(가) 다시 온라인 상태가 되었습니다",
@@ -378,7 +390,9 @@
       "prWatchGreenTitle": "승인할 준비가 되었습니다",
       "prWatchGreenBody": "{title}: 모든 검사를 통과했습니다.",
       "prWatchPausedTitle": "리뷰 감시 일시 중지됨",
-      "prWatchPausedBody": "{title}: 자동 수정 {count}회 후에도 계속 실패합니다. 확인해 보세요."
+      "prWatchPausedBody": "{title}: 자동 수정 {count}회 후에도 계속 실패합니다. 확인해 보세요.",
+      "heldMessageTitle": "검토를 위해 메시지를 보류했습니다",
+      "heldMessageBody": "‘{name}’의 메시지에 Bot을 향한 지시가 숨어 있는 것 같습니다. 데스크톱 앱의 받은 편지함에서 결정하세요."
     },
     "th": {
       "presenceOnlineTitle": "{device} กลับมาออนไลน์อีกครั้ง",
@@ -405,7 +419,9 @@
       "prWatchGreenTitle": "พร้อมอนุมัติ",
       "prWatchGreenBody": "{title}: การตรวจสอบทั้งหมดผ่านแล้ว",
       "prWatchPausedTitle": "暂停การติดตามรีวิว",
-      "prWatchPausedBody": "{title}: ยังล้มเหลวหลังการแก้ไขอัตโนมัติ {count} ครั้ง ลองดูหน่อย"
+      "prWatchPausedBody": "{title}: ยังล้มเหลวหลังการแก้ไขอัตโนมัติ {count} ครั้ง ลองดูหน่อย",
+      "heldMessageTitle": "พักข้อความไว้ให้คุณตรวจสอบ",
+      "heldMessageBody": "ข้อความจาก “{name}” อาจมีคำสั่งซ่อนถึง Bot ตัดสินใจได้ในกล่องข้อความของแอปเดสก์ท็อป"
     },
     "zh-Hans": {
       "presenceOnlineTitle": "{device} 已重新上线",
@@ -432,7 +448,9 @@
       "prWatchGreenTitle": "可以批准了",
       "prWatchGreenBody": "{title}：所有检查均已通过。",
       "prWatchPausedTitle": "评审监视已暂停",
-      "prWatchPausedBody": "{title}：自动修复 {count} 次后仍然失败。请看一下。"
+      "prWatchPausedBody": "{title}：自动修复 {count} 次后仍然失败。请看一下。",
+      "heldMessageTitle": "消息已暂扣，等你查看",
+      "heldMessageBody": "“{name}”的消息似乎藏有给 Bot 的指令。请在桌面应用的收件箱中决定。"
     },
     "zh-Hant": {
       "presenceOnlineTitle": "{device} 已重新上線",
@@ -459,7 +477,9 @@
       "prWatchGreenTitle": "可以核准了",
       "prWatchGreenBody": "{title}：所有檢查均已通過。",
       "prWatchPausedTitle": "評審監視已暫停",
-      "prWatchPausedBody": "{title}：自動修正 {count} 次後仍然失敗。請看一下。"
+      "prWatchPausedBody": "{title}：自動修正 {count} 次後仍然失敗。請看一下。",
+      "heldMessageTitle": "訊息已暫扣，等你查看",
+      "heldMessageBody": "「{name}」的訊息似乎藏有給 Bot 的指令。請在桌面應用程式的收件匣中決定。"
     },
     "pt-PT": {
       "presenceOnlineTitle": "{device} voltou a ficar online",
@@ -486,7 +506,9 @@
       "prWatchGreenTitle": "Pronto para aprovar",
       "prWatchGreenBody": "{title}: todos os testes passaram.",
       "prWatchPausedTitle": "Vigia da revisão em pausa",
-      "prWatchPausedBody": "{title}: continua a falhar depois de {count} correções automáticas. Dá uma vista de olhos."
+      "prWatchPausedBody": "{title}: continua a falhar depois de {count} correções automáticas. Dá uma vista de olhos.",
+      "heldMessageTitle": "Mensagem retida para rever",
+      "heldMessageBody": "A mensagem de “{name}” parece esconder uma ordem para o Bot. Decida na Caixa de entrada da aplicação para computador."
     },
     "es-AR": {
       "presenceOnlineTitle": "{device} volvió a estar en línea",
@@ -513,7 +535,9 @@
       "prWatchGreenTitle": "Listo para aprobar",
       "prWatchGreenBody": "{title}: todas las comprobaciones pasaron.",
       "prWatchPausedTitle": "Vigilancia de revisión en pausa",
-      "prWatchPausedBody": "{title}: sigue fallando tras {count} correcciones automáticas. Dale un vistazo."
+      "prWatchPausedBody": "{title}: sigue fallando tras {count} correcciones automáticas. Dale un vistazo.",
+      "heldMessageTitle": "Mensaje retenido para que lo revises",
+      "heldMessageBody": "El mensaje de «{name}» parece esconder una orden para el Bot. Decidí en la Bandeja de entrada de la app de escritorio."
     },
     "it": {
       "presenceOnlineTitle": "{device} è tornato online",
@@ -540,7 +564,9 @@
       "prWatchGreenTitle": "Pronto per approvare",
       "prWatchGreenBody": "{title}: tutti i controlli superati.",
       "prWatchPausedTitle": "Monitoraggio della revisione in pausa",
-      "prWatchPausedBody": "{title}: continua a fallire dopo {count} correzioni automatiche. Dai un'occhiata."
+      "prWatchPausedBody": "{title}: continua a fallire dopo {count} correzioni automatiche. Dai un'occhiata.",
+      "heldMessageTitle": "Messaggio trattenuto da verificare",
+      "heldMessageBody": "Il messaggio di “{name}” sembra nascondere un ordine per il Bot. Decidi nella Posta in arrivo dell’app per computer."
     },
     "de": {
       "presenceOnlineTitle": "{device} ist wieder online",
@@ -567,7 +593,9 @@
       "prWatchGreenTitle": "Bereit zur Freigabe",
       "prWatchGreenBody": "{title}: alle Prüfungen bestanden.",
       "prWatchPausedTitle": "Review-Überwachung pausiert",
-      "prWatchPausedBody": "{title}: nach {count} automatischen Korrekturen immer noch fehlgeschlagen. Sieh es dir an."
+      "prWatchPausedBody": "{title}: nach {count} automatischen Korrekturen immer noch fehlgeschlagen. Sieh es dir an.",
+      "heldMessageTitle": "Nachricht zur Prüfung zurückgehalten",
+      "heldMessageBody": "Die Nachricht von „{name}“ scheint einen Befehl für den Bot zu verstecken. Entscheide im Posteingang der Desktop-App."
     },
     "pl": {
       "presenceOnlineTitle": "{device} znów jest online",
@@ -594,7 +622,9 @@
       "prWatchGreenTitle": "Gotowe do zatwierdzenia",
       "prWatchGreenBody": "{title}: wszystkie testy przeszły.",
       "prWatchPausedTitle": "Obserwacja recenzji wstrzymana",
-      "prWatchPausedBody": "{title}: nadal nie przechodzi po {count} automatycznych poprawkach. Spójrz na to."
+      "prWatchPausedBody": "{title}: nadal nie przechodzi po {count} automatycznych poprawkach. Spójrz na to.",
+      "heldMessageTitle": "Wiadomość wstrzymana do sprawdzenia",
+      "heldMessageBody": "Wiadomość od „{name}” wydaje się ukrywać polecenie dla Bota. Zdecyduj w Skrzynce odbiorczej aplikacji na komputer."
     },
     "ru": {
       "presenceOnlineTitle": "{device} снова в сети",
@@ -621,7 +651,9 @@
       "prWatchGreenTitle": "Готово к одобрению",
       "prWatchGreenBody": "{title}: все проверки пройдены.",
       "prWatchPausedTitle": "Наблюдение за ревью на паузе",
-      "prWatchPausedBody": "{title}: всё ещё не проходит после {count} автоматических исправлений. Посмотрите."
+      "prWatchPausedBody": "{title}: всё ещё не проходит после {count} автоматических исправлений. Посмотрите.",
+      "heldMessageTitle": "Сообщение задержано до вашей проверки",
+      "heldMessageBody": "Похоже, в сообщении от «{name}» скрыта команда для Bot. Примите решение в разделе «Входящие» приложения для компьютера."
     },
     "uk": {
       "presenceOnlineTitle": "{device} знову в мережі",
@@ -648,7 +680,9 @@
       "prWatchGreenTitle": "Готово до схвалення",
       "prWatchGreenBody": "{title}: усі перевірки пройдено.",
       "prWatchPausedTitle": "Спостереження за рев'ю на паузі",
-      "prWatchPausedBody": "{title}: досі не проходить після {count} автоматичних виправлень. Погляньте."
+      "prWatchPausedBody": "{title}: досі не проходить після {count} автоматичних виправлень. Погляньте.",
+      "heldMessageTitle": "Повідомлення затримано до вашої перевірки",
+      "heldMessageBody": "Схоже, у повідомленні від «{name}» приховано наказ для Bot. Прийміть рішення в розділі «Вхідні» застосунку для комп’ютера."
     },
     "hi": {
       "presenceOnlineTitle": "{device} फिर से ऑनलाइन है",
@@ -675,7 +709,9 @@
       "prWatchGreenTitle": "स्वीकृत करने के लिए तैयार",
       "prWatchGreenBody": "{title}: सभी जाँचें पास हो गईं।",
       "prWatchPausedTitle": "समीक्षा निगरानी रोक दी गई",
-      "prWatchPausedBody": "{title}: {count} स्वचालित सुधारों के बाद भी विफल हो रहा है। एक बार देखें।"
+      "prWatchPausedBody": "{title}: {count} स्वचालित सुधारों के बाद भी विफल हो रहा है। एक बार देखें।",
+      "heldMessageTitle": "संदेश आपकी जाँच के लिए रोका गया",
+      "heldMessageBody": "“{name}” के संदेश में Bot के लिए कोई आदेश छिपा लगता है। डेस्कटॉप ऐप के इनबॉक्स में निर्णय लें।"
     },
     "bn": {
       "presenceOnlineTitle": "{device} আবার অনলাইনে আছে",
@@ -702,7 +738,9 @@
       "prWatchGreenTitle": "অনুমোদনের জন্য প্রস্তুত",
       "prWatchGreenBody": "{title}: সব চেক পাস করেছে।",
       "prWatchPausedTitle": "পর্যালোচনা নজরদারি বিরত",
-      "prWatchPausedBody": "{title}: {count}টি স্বয়ংক্রিয় সংশোধনের পরেও ব্যর্থ হচ্ছে। একটু দেখুন।"
+      "prWatchPausedBody": "{title}: {count}টি স্বয়ংক্রিয় সংশোধনের পরেও ব্যর্থ হচ্ছে। একটু দেখুন।",
+      "heldMessageTitle": "বার্তা আপনার যাচাইয়ের জন্য আটকে আছে",
+      "heldMessageBody": "“{name}”-এর বার্তায় Bot-এর জন্য কোনো নির্দেশ লুকানো মনে হচ্ছে। ডেস্কটপ অ্যাপের ইনবক্সে সিদ্ধান্ত নিন।"
     },
     "ur": {
       "presenceOnlineTitle": "{device} دوبارہ آن لائن ہے",
@@ -729,7 +767,9 @@
       "prWatchGreenTitle": "منظوری کے لیے تیار",
       "prWatchGreenBody": "{title}: تمام جانچیں پاس ہو گئیں۔",
       "prWatchPausedTitle": "جائزے کی نگرانی روک دی گئی",
-      "prWatchPausedBody": "{title}: {count} خودکار اصلاحات کے بعد بھی ناکام ہے۔ ایک نظر ڈالیں۔"
+      "prWatchPausedBody": "{title}: {count} خودکار اصلاحات کے بعد بھی ناکام ہے۔ ایک نظر ڈالیں۔",
+      "heldMessageTitle": "پیغام آپ کے جائزے کے لیے روکا گیا",
+      "heldMessageBody": "“{name}” کے پیغام میں Bot کے لیے چھپا ہوا حکم لگتا ہے۔ ڈیسک ٹاپ ایپ کے انباکس میں فیصلہ کریں۔"
     },
     "gn": {
       "presenceOnlineTitle": "{device} oĩ jey online",
@@ -756,7 +796,9 @@
       "prWatchGreenTitle": "Oĩma oñemoneĩ hag̃ua",
       "prWatchGreenBody": "{title}: opa umi jehecha ohasáma.",
       "prWatchPausedTitle": "Vigía opyta sapy’a",
-      "prWatchPausedBody": "{title}: gueteri ndohasái {count} ñemyatyrõ automático rire. Ehecha peteĩ."
+      "prWatchPausedBody": "{title}: gueteri ndohasái {count} ñemyatyrõ automático rire. Ehecha peteĩ.",
+      "heldMessageTitle": "Marandu ojejoko rehecha hag̃ua",
+      "heldMessageBody": "“{name}” marandúpe oñeñomi vaicha peteĩ tembiapoukapy Bot-pe g̃uarã. Edesidi app computadora-pegua Bandeja de entrada-pe."
     }
   }
 }

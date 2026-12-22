@@ -20,6 +20,7 @@ import { GmailReviewPanel } from '../../../mexerica/gmail-review/GmailReviewPane
 import { McpCatalogApproval } from '../../../mexerica/McpCatalogApproval'
 import { heldInFull } from '../../../mexerica/queue/held'
 import { McpElicitationPanel } from '../../../mexerica/mcp-extras/McpElicitationPanel'
+import { ConversationHeldMessages } from '../../../mexerica/held-messages/HeldMessages'
 import { MexericaQueuedStrip } from '../../../mexerica/queue/MexericaQueuedStrip'
 import { firstSteerableQueuedId } from '../../../mexerica/queue/sendFirstQueued'
 import { useQueueCapabilities } from '../../../mexerica/queue/state'
@@ -345,6 +346,9 @@ export function PanelConversationPage({ c }: { c: PanelViewCtx }) {
         insert={prompt.actions?.insert}
       />
     ) : null
+  const heldMessages = shown && !shown.readOnly && teamId && (
+    <ConversationHeldMessages teamId={teamId} sessionId={shown.sessionId} />
+  )
   const queued = offline.items.length ? (
     <>
       <OfflineQueuedStrip
@@ -356,12 +360,14 @@ export function PanelConversationPage({ c }: { c: PanelViewCtx }) {
       />
       {serverQueue}
       {heldRecovery}
+      {heldMessages}
       {voiceHeld}
     </>
   ) : (
     <>
       {serverQueue}
       {heldRecovery}
+      {heldMessages}
       {voiceHeld}
     </>
   )
