@@ -310,6 +310,25 @@ describe.skipIf(!database)('search inside PDFs on MongoDB', () => {
     expect(await indexedText()).not.toContain('rescisao')
   })
 
+  test('a message set aside leaves the search and comes back with its file, until all is deleted', async () => {
+    const sessionId = await chat()
+    const file = await upload({ 'contrato.pdf': contract() }, { sessionId })
+    const messageId = await send(sessionId, file)
+    const message = await agentMessages().findOne({ sessionId, messageId })
+
+    await deleteIndexedMessages({ sessionId, messageIds: [messageId], keepTexts: true })
+    expect(await finds('rescisao')).toBe(0)
+    await indexMessageBatch({
+      teamId: team,
+      sessionId,
+      ownerUserId: ana,
+      messages: message ? [message] : [],
+    })
+    expect(await finds('rescisao')).toBe(1)
+    await deleteIndexedMessages({ sessionId })
+    expect(await texts()).toEqual([])
+  })
+
   test('deleting the conversation takes the text', async () => {
     const sessionId = await chat()
 

@@ -4,7 +4,7 @@ import {
   memorySearchPath,
   messageSearchRequest,
 } from '../../shared/mexerica/message-search.ts'
-import { downloadUrl } from '../../src/mexerica/files/download-url.ts'
+import { downloadUrl } from '../../shared/mexerica/download-url.ts'
 import { agentAccount, AtlasHttpError, callJson } from '../agent/http.ts'
 
 import { readDownload } from './bot-download.ts'

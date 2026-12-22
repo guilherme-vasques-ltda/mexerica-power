@@ -67,6 +67,8 @@ export async function deleteIndexedMessages(args: {
   messageIds?: readonly string[]
   /** Files the conversation still has: a message rewritten under another id keeps their text. */
   keptGroupIds?: readonly string[]
+  /** The messages were only set aside and can come back. */
+  keepTexts?: boolean
 }): Promise<void> {
   const filter: Record<string, unknown> = {
     sessionId: args.sessionId,
@@ -90,7 +92,7 @@ export async function deleteIndexedMessages(args: {
   const gone: string[] = await index.distinct('attachments.groupId', filter)
 
   await index.deleteMany(filter)
-  if (!gone.length) return
+  if (!gone.length || args.keepTexts) return
   // A file still sent by another message of the conversation keeps its text.
   const still: string[] = await index.distinct('attachments.groupId', {
     sessionId,
