@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_folders_new">Neuer Ordner</string>
+    <string name="mexerica_folders_taken">Hier gibt es bereits einen Ordner mit diesem Namen.</string>
+    <string name="mexerica_folders_forbidden">Du hast keine Berechtigung, alles hier zu ändern.</string>
+    <string name="mexerica_folders_invalid">Dieser Name enthält ein Zeichen, das nicht verwendet werden kann.</string>
+    <string name="mexerica_folders_delete_title">Ordner „%1$s“ löschen?</string>
+    <string name="mexerica_folders_delete_body">Die Dateien kommen in den Papierkorb und die Dokumente werden archiviert. Beides kannst du wiederherstellen. Daraus veröffentlichte Seiten verschwinden aus dem Wiki.</string>
+    <string name="mexerica_folders_move_title">Verschiebe %1$s</string>
+    <string name="mexerica_folders_move_here">Hierher verschieben</string>
+</resources>

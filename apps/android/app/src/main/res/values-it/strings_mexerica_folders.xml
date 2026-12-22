@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_folders_new">Nuova cartella</string>
+    <string name="mexerica_folders_taken">Qui esiste già una cartella con questo nome.</string>
+    <string name="mexerica_folders_forbidden">Non hai il permesso di modificare tutto ciò che si trova qui.</string>
+    <string name="mexerica_folders_invalid">Questo nome contiene un carattere che non si può usare.</string>
+    <string name="mexerica_folders_delete_title">Eliminare la cartella “%1$s”?</string>
+    <string name="mexerica_folders_delete_body">I suoi file vanno nel cestino e i suoi documenti vengono archiviati. Puoi ripristinare entrambi. Le pagine pubblicate da questa cartella escono dal Wiki.</string>
+    <string name="mexerica_folders_move_title">Sposta %1$s</string>
+    <string name="mexerica_folders_move_here">Sposta qui</string>
+</resources>

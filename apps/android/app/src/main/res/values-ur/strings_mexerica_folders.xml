@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_folders_new">نیا فولڈر</string>
+    <string name="mexerica_folders_taken">یہاں اس نام کا فولڈر پہلے سے موجود ہے۔</string>
+    <string name="mexerica_folders_forbidden">آپ کو یہاں کی ہر چیز تبدیل کرنے کی اجازت نہیں ہے۔</string>
+    <string name="mexerica_folders_invalid">اس نام میں ایسا حرف ہے جو استعمال نہیں ہو سکتا۔</string>
+    <string name="mexerica_folders_delete_title">فولڈر “%1$s” حذف کریں؟</string>
+    <string name="mexerica_folders_delete_body">اس کی فائلیں کوڑے دان میں جاتی ہیں اور دستاویزات محفوظ شدہ میں چلی جاتی ہیں۔ آپ دونوں کو بحال کر سکتے ہیں۔ اس سے شائع شدہ صفحات ویکی سے ہٹ جاتے ہیں۔</string>
+    <string name="mexerica_folders_move_title">%1$s منتقل کریں</string>
+    <string name="mexerica_folders_move_here">یہاں منتقل کریں</string>
+</resources>

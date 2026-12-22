@@ -71,6 +71,9 @@ class BotStorageApi(
         }
     }
 
+    private fun jsonOf(vararg fields: Pair<String, String?>) =
+        buildJsonObject { fields.forEach { (key, value) -> value?.let { put(key, it) } } }.toString()
+
     private fun at(rest: String, vararg extra: Pair<String, String?>) = BotStoragePaths.at(bot, teamId, rest, *extra)
 
     private suspend fun send(method: String, path: String, body: String? = null): String {
@@ -91,6 +94,15 @@ class BotStorageApi(
     suspend fun trash(fileId: String) { send("POST", at(BotStoragePaths.file(fileId) + "/trash")) }
     suspend fun restore(fileId: String) { send("POST", at(BotStoragePaths.file(fileId) + "/restore")) }
     suspend fun delete(fileId: String) { send("DELETE", at(BotStoragePaths.file(fileId))) }
+    /** Renames or moves a file; only what is given changes. */
+    suspend fun changeFile(fileId: String, name: String? = null, folder: String? = null) {
+        send("PATCH", at(BotStoragePaths.file(fileId)), jsonOf("name" to name, "folder" to folder))
+    }
+    suspend fun createFolder(folder: String) { send("POST", at("folders"), jsonOf("folder" to folder)) }
+    /** Renames or moves a folder with everything in it. */
+    suspend fun renameFolder(folder: String, to: String) { send("PATCH", at("folders"), jsonOf("folder" to folder, "to" to to)) }
+    /** Its files go to the trash and its documents are archived. */
+    suspend fun deleteFolder(folder: String) { send("DELETE", at("folders", "folder" to folder)) }
     suspend fun confirmDeletion(requestId: String) { send("POST", at(BotStoragePaths.deletion(requestId) + "/confirm")) }
     suspend fun dismissDeletion(requestId: String) { send("POST", at(BotStoragePaths.deletion(requestId) + "/dismiss")) }
 

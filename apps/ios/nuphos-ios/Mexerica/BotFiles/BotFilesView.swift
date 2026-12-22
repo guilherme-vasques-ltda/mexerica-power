@@ -112,6 +112,7 @@ struct MexericaBotFilesView: View {
     @State private var busy = false
     @State private var version = 0
     @State private var ask: BotFilesAsk?
+    @State private var folderAsk: BotFolderAsk?
     @State private var running: [BotExport] = []
     @State private var ready: [BotExport] = []
 
@@ -147,6 +148,9 @@ struct MexericaBotFilesView: View {
         .task(id: "\(place ?? "trash")-\(version)") { await load() }
         .refreshable { await load() }
         .alert(item: $ask) { asked in alert(asked) }
+        .sheet(item: $folderAsk) { asked in
+            MexericaFolderSheet(api: api, ask: asked, siblings: siblings(of: asked)) { version += 1 }
+        }
         .sheet(item: Binding(get: { ready.first }, set: { if $0 == nil, !ready.isEmpty { ready.removeFirst().discard() } })) { export in
             if let file = export.file { ShareFile(url: file).onDisappear { export.discard() } }
         }
@@ -261,6 +265,13 @@ struct MexericaBotFilesView: View {
             if let here = place, listing?.canWrite == true, botUploadFolderAllowed(here) {
                 MexericaUploadFile(api: api, folder: here) { version += 1 }
             }
+            if let here = place, holdsFolders {
+                Button { folderAsk = .create(inside: here) } label: {
+                    Label { Text("New folder") } icon: { Image(systemName: "folder.badge.plus") }.frame(minHeight: 44)
+                }
+                .disabled(busy)
+                .accessibilityIdentifier("mexerica-folders-new")
+            }
             if let here = place, here.contains("/") {
                 Button { place = String(here[..<here.lastIndex(of: "/")!]) } label: {
                     Label { Text("Back") } icon: { Image(systemName: "chevron.left") }
@@ -269,9 +280,8 @@ struct MexericaBotFilesView: View {
             }
             if let here = place {
                 ForEach(listing?.folders ?? [], id: \.self) { name in
-                    Button { place = "\(here)/\(name)" } label: {
-                        Label { Text(name) } icon: { Image(systemName: "folder") }
-                    }
+                    MexericaFolderRow(path: "\(here)/\(name)", onOpen: { place = "\(here)/\(name)" },
+                                      onAsk: holdsFolders ? { folderAsk = $0 } : nil)
                 }
             }
             ForEach(listing?.files ?? []) { file in fileRow(file, inTrash: inTrash) }
@@ -279,6 +289,13 @@ struct MexericaBotFilesView: View {
                 Text(inTrash ? LocalizedStringKey("The trash is empty") : LocalizedStringKey("Nothing in this folder")).foregroundStyle(.secondary)
             }
         }
+    }
+
+    private var holdsFolders: Bool { botCanHoldFolders(place, canWrite: listing?.canWrite == true, capabilities: capabilities) }
+
+    /// The folders beside the one being named; a file may share a folder's name.
+    private func siblings(of asked: BotFolderAsk) -> [String] {
+        if case .renameFile = asked { [] } else { listing?.folders ?? [] }
     }
 
     private func fileRow(_ file: StoredFile, inTrash: Bool) -> some View {
@@ -307,6 +324,10 @@ struct MexericaBotFilesView: View {
                 Button("Delete for good", role: .destructive) { ask = .file(file) }
             } else {
                 if file.ready { Button("Download") { download(file) } }
+                if canWrite {
+                    Button("Rename") { folderAsk = .renameFile(file) }
+                    Button("Move") { folderAsk = .moveFile(file) }
+                }
                 if canWrite { Button("Move to trash", role: .destructive) { change { try await api.trash(file.id) } } }
             }
         }

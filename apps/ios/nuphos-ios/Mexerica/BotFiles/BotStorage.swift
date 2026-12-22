@@ -12,6 +12,8 @@ nonisolated struct StorageCapabilities: Equatable, Sendable {
     var device = false
     /// Connecting a bucket of the person's own from the app (MEP-1270).
     var s3 = false
+    /// Folders made, renamed and deleted on their own (MEP-1805).
+    var folders = false
 
     static let none = StorageCapabilities(botStorage: false, shared: false, quota: false)
 
@@ -22,7 +24,8 @@ nonisolated struct StorageCapabilities: Equatable, Sendable {
                                    move: BotStorageJSON.isTrue(root["botStorageMove"]),
                                    backup: BotStorageJSON.isTrue(root["botStorageBackup"]),
                                    device: BotStorageJSON.isTrue(root["botStorageDevice"]),
-                                   s3: BotStorageJSON.isTrue(root["botStorageS3"]))
+                                   s3: BotStorageJSON.isTrue(root["botStorageS3"]),
+                                   folders: BotStorageJSON.isTrue(root["driveFolders"]))
     }
 }
 

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_folders_new">Nouveau dossier</string>
+    <string name="mexerica_folders_taken">Un dossier portant ce nom existe déjà ici.</string>
+    <string name="mexerica_folders_forbidden">Vous n’avez pas l’autorisation de modifier tout ce qui se trouve ici.</string>
+    <string name="mexerica_folders_invalid">Ce nom contient un caractère qui ne peut pas être utilisé.</string>
+    <string name="mexerica_folders_delete_title">Supprimer le dossier « %1$s » ?</string>
+    <string name="mexerica_folders_delete_body">Ses fichiers vont à la corbeille et ses documents sont archivés. Vous pouvez restaurer les deux. Les pages publiées depuis ce dossier quittent le Wiki.</string>
+    <string name="mexerica_folders_move_title">Déplacer %1$s</string>
+    <string name="mexerica_folders_move_here">Déplacer ici</string>
+</resources>

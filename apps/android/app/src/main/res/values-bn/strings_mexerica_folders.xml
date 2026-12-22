@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_folders_new">নতুন ফোল্ডার</string>
+    <string name="mexerica_folders_taken">এখানে এই নামে একটি ফোল্ডার আগে থেকেই আছে।</string>
+    <string name="mexerica_folders_forbidden">এখানকার সবকিছু পরিবর্তন করার অনুমতি আপনার নেই।</string>
+    <string name="mexerica_folders_invalid">এই নামে এমন একটি অক্ষর আছে যা ব্যবহার করা যায় না।</string>
+    <string name="mexerica_folders_delete_title">“%1$s” ফোল্ডারটি মুছবেন?</string>
+    <string name="mexerica_folders_delete_body">এর ফাইলগুলো ট্র্যাশে যায় এবং নথিগুলো আর্কাইভ হয়। আপনি দুটোই পুনরুদ্ধার করতে পারবেন। এখান থেকে প্রকাশিত পাতাগুলো উইকি থেকে সরে যায়।</string>
+    <string name="mexerica_folders_move_title">%1$s সরান</string>
+    <string name="mexerica_folders_move_here">এখানে সরান</string>
+</resources>

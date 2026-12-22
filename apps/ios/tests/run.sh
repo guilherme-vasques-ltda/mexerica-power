@@ -197,6 +197,11 @@ swiftc -parse-as-library -default-isolation MainActor nuphos-ios/Mexerica/Mexeri
 swiftc -parse-as-library -default-isolation MainActor nuphos-ios/Mexerica/MexericaNoRedirect.swift nuphos-ios/Mexerica/BotFiles/BotStorage.swift \
   nuphos-ios/Mexerica/BotFiles/BotStorageAPI.swift nuphos-ios/Mexerica/BotFiles/StoragePlaces.swift nuphos-ios/Mexerica/BotFiles/MyStorage.swift \
   tests/MyStorageTests.swift -o "$test_dir/my-storage-tests"
+# Folders of a Bot's files, and renaming and moving what is in them, both ways (MEP-1805).
+swiftc -parse-as-library -default-isolation MainActor nuphos-ios/Mexerica/MexericaNoRedirect.swift nuphos-ios/Mexerica/BotFiles/BotStorage.swift \
+  nuphos-ios/Mexerica/BotFiles/BotStorageAPI.swift nuphos-ios/Mexerica/BotFiles/StoragePlaces.swift nuphos-ios/Mexerica/BotFiles/MyStorage.swift \
+  nuphos-ios/Mexerica/BotFiles/BotFolders.swift tests/BotFoldersTests.swift -o "$test_dir/bot-folders-tests"
+"$test_dir/bot-folders-tests"
 "$test_dir/my-storage-tests"
 # The iPhone's side of the device apps contract, both ways (MEP-194).
 swiftc -parse-as-library -default-isolation MainActor nuphos-ios/Mexerica/DeviceApps/MexericaDeviceAppsWire.swift \

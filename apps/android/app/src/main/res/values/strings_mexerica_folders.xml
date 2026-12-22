@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_folders_new">New folder</string>
+    <string name="mexerica_folders_taken">A folder with this name already exists here.</string>
+    <string name="mexerica_folders_forbidden">You do not have permission to change everything in here.</string>
+    <string name="mexerica_folders_invalid">This name has a character that cannot be used.</string>
+    <string name="mexerica_folders_delete_title">Delete the folder “%1$s”?</string>
+    <string name="mexerica_folders_delete_body">Its files go to the trash and its documents are archived. You can restore both. Pages published from it leave the Wiki.</string>
+    <string name="mexerica_folders_move_title">Move %1$s</string>
+    <string name="mexerica_folders_move_here">Move here</string>
+</resources>

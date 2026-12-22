@@ -128,7 +128,7 @@ fun canUpload(place: String?, canWrite: Boolean): Boolean {
     if (place == null || !canWrite) return false
     val parts = place.split('/')
     if (parts.any { it.isEmpty() } || parts.first() !in BOT_FOLDERS) return false
-    return parts.size == 1 || (parts[0] == "gerados" && parts[1] == "artifacts")
+    return parts.size == 1 || parts[0] == "gerados"
 }
 
 /** The server's answer to a new file: the file and where its bytes go, only to this app's own server. */

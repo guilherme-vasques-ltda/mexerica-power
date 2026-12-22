@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_folders_new">Folder baru</string>
+    <string name="mexerica_folders_taken">Folder dengan nama ini sudah ada di sini.</string>
+    <string name="mexerica_folders_forbidden">Anda tidak memiliki izin untuk mengubah semua yang ada di sini.</string>
+    <string name="mexerica_folders_invalid">Nama ini berisi karakter yang tidak dapat digunakan.</string>
+    <string name="mexerica_folders_delete_title">Hapus folder “%1$s”?</string>
+    <string name="mexerica_folders_delete_body">File di dalamnya masuk ke tempat sampah dan dokumennya diarsipkan. Anda dapat memulihkan keduanya. Halaman yang diterbitkan dari folder ini keluar dari Wiki.</string>
+    <string name="mexerica_folders_move_title">Pindahkan %1$s</string>
+    <string name="mexerica_folders_move_here">Pindahkan ke sini</string>
+</resources>

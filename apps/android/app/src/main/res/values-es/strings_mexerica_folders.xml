@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_folders_new">Nueva carpeta</string>
+    <string name="mexerica_folders_taken">Ya existe una carpeta con este nombre aquí.</string>
+    <string name="mexerica_folders_forbidden">No tienes permiso para cambiar todo lo que hay aquí.</string>
+    <string name="mexerica_folders_invalid">Este nombre tiene un carácter que no se puede usar.</string>
+    <string name="mexerica_folders_delete_title">¿Eliminar la carpeta “%1$s”?</string>
+    <string name="mexerica_folders_delete_body">Sus archivos van a la papelera y sus documentos se archivan. Puedes restaurar ambos. Las páginas publicadas desde ella salen de la Wiki.</string>
+    <string name="mexerica_folders_move_title">Mover %1$s</string>
+    <string name="mexerica_folders_move_here">Mover aquí</string>
+</resources>

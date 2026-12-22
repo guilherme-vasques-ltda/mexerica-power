@@ -301,11 +301,11 @@ class MyStorageTest {
     }
 
     @Test fun filesGoOnlyIntoAnOpenFolderTheBotCanWrite() {
-        listOf("recebidos", "gerados", "whatsapp", "conversas", "backups", "exportacoes", "gerados/artifacts", "gerados/artifacts/relatorio")
+        listOf("recebidos", "gerados", "whatsapp", "conversas", "backups", "exportacoes", "gerados/artifacts", "gerados/artifacts/relatorio", "gerados/outra")
             .forEach { assertTrue(it, canUpload(it, canWrite = true)) }
         assertFalse(canUpload("recebidos", canWrite = false))
         assertFalse(canUpload(null, canWrite = true))
-        listOf("outra", "recebidos/sub", "gerados/outra", "gerados/", "/recebidos", "gerados//artifacts", "")
+        listOf("outra", "recebidos/sub", "gerados/", "/recebidos", "gerados//artifacts", "")
             .forEach { assertFalse(it, canUpload(it, canWrite = true)) }
     }
 }
