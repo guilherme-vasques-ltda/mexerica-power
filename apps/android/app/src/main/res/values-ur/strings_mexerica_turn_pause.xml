@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_turn_pause_repeat">بوٹ نے ایک ہی عمل %1$s بار دہرایا اور رک گیا۔</string>
+    <string name="mexerica_turn_pause_cycle">بوٹ ایک ہی مراحل کے درمیان %1$s بار آگے پیچھے گیا اور رک گیا۔</string>
+    <string name="mexerica_turn_pause_error">بوٹ کو ایک ہی مسئلہ %1$s بار پیش آیا اور وہ رک گیا۔</string>
+    <string name="mexerica_turn_pause_label">بوٹ رک گیا ہے اور اسے آپ کی ضرورت ہے</string>
+    <string name="mexerica_turn_pause_nothing_lost">کچھ ضائع نہیں ہوا۔ چنیں کہ آگے کیا ہو۔</string>
+    <string name="mexerica_turn_pause_others_decide">جو اس Bot کی دیکھ بھال کرتا ہے وہی فیصلہ کرتا ہے۔ آپ کا نیا پیغام بھی اسے دوبارہ چلا دیتا ہے۔</string>
+    <string name="mexerica_turn_pause_pick">وہ Bot چنیں جو یہ کام سنبھالے</string>
+    <string name="mexerica_turn_pause_back">پیچھے</string>
+    <string name="mexerica_turn_pause_continue">جاری رکھیں</string>
+    <string name="mexerica_turn_pause_reassign">دوبارہ تفویض کریں</string>
+    <string name="mexerica_turn_pause_cancel">منسوخ کریں</string>
+    <string name="mexerica_turn_pause_continuing">جاری رکھا جا رہا ہے…</string>
+    <string name="mexerica_turn_pause_cancelling">منسوخ کیا جا رہا ہے…</string>
+    <string name="mexerica_turn_pause_reassigning">دوبارہ تفویض کیا جا رہا ہے…</string>
+    <string name="mexerica_turn_pause_cancelled">کام منسوخ کر دیا گیا۔</string>
+    <string name="mexerica_turn_pause_reassigned">کام %1$s کو دے دیا گیا۔</string>
+    <string name="mexerica_turn_pause_settled">یہ پہلے ہی کسی اور جگہ نمٹا دیا گیا ہے۔</string>
+    <string name="mexerica_turn_pause_expired">یہ بہت دیر تک رکا رہا اور بند کر دیا گیا۔ جاری رکھنے کے لیے نیا پیغام بھیجیں۔</string>
+    <string name="mexerica_turn_pause_gone">یہ وقفہ اب یہاں نہیں ہے۔</string>
+    <string name="mexerica_turn_pause_refused">آپ یہ یہاں نہیں کر سکتے۔</string>
+    <string name="mexerica_turn_pause_failed">آپ کا جواب نہیں بھیجا جا سکا۔ دوبارہ کوشش کریں۔</string>
+</resources>

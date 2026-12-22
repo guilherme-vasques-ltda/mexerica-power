@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_turn_pause_repeat">Der Bot hat dieselbe Aktion %1$s-mal wiederholt und hat angehalten.</string>
+    <string name="mexerica_turn_pause_cycle">Der Bot ist %1$s-mal zwischen denselben Schritten hin und her gesprungen und hat angehalten.</string>
+    <string name="mexerica_turn_pause_error">Der Bot ist %1$s-mal auf dasselbe Problem gestoßen und hat angehalten.</string>
+    <string name="mexerica_turn_pause_label">Der Bot hat angehalten und braucht Sie</string>
+    <string name="mexerica_turn_pause_nothing_lost">Nichts geht verloren. Wählen Sie, wie es weitergeht.</string>
+    <string name="mexerica_turn_pause_others_decide">Wer sich um diesen Bot kümmert, entscheidet. Auch eine neue Nachricht von Ihnen bringt ihn wieder in Gang.</string>
+    <string name="mexerica_turn_pause_pick">Wählen Sie den Bot, der diese Aufgabe übernimmt</string>
+    <string name="mexerica_turn_pause_back">Zurück</string>
+    <string name="mexerica_turn_pause_continue">Weiter</string>
+    <string name="mexerica_turn_pause_reassign">Neu zuweisen</string>
+    <string name="mexerica_turn_pause_cancel">Abbrechen</string>
+    <string name="mexerica_turn_pause_continuing">Wird fortgesetzt…</string>
+    <string name="mexerica_turn_pause_cancelling">Wird abgebrochen…</string>
+    <string name="mexerica_turn_pause_reassigning">Wird neu zugewiesen…</string>
+    <string name="mexerica_turn_pause_cancelled">Die Aufgabe wurde abgebrochen.</string>
+    <string name="mexerica_turn_pause_reassigned">Die Aufgabe ging an %1$s.</string>
+    <string name="mexerica_turn_pause_settled">Das wurde schon an anderer Stelle erledigt.</string>
+    <string name="mexerica_turn_pause_expired">Das hat zu lange gewartet und wurde beendet. Senden Sie eine neue Nachricht, um fortzufahren.</string>
+    <string name="mexerica_turn_pause_gone">Diese Pause gibt es nicht mehr.</string>
+    <string name="mexerica_turn_pause_refused">Das können Sie hier nicht tun.</string>
+    <string name="mexerica_turn_pause_failed">Ihre Antwort konnte nicht gesendet werden. Versuchen Sie es erneut.</string>
+</resources>

@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_turn_pause_repeat">봇이 같은 작업을 %1$s번 반복하다가 멈췄습니다.</string>
+    <string name="mexerica_turn_pause_cycle">봇이 같은 단계를 %1$s번 오가다가 멈췄습니다.</string>
+    <string name="mexerica_turn_pause_error">봇이 같은 문제를 %1$s번 만나 멈췄습니다.</string>
+    <string name="mexerica_turn_pause_label">봇이 멈추고 당신을 기다립니다</string>
+    <string name="mexerica_turn_pause_nothing_lost">잃은 것은 없습니다. 다음에 할 일을 선택하세요.</string>
+    <string name="mexerica_turn_pause_others_decide">이 Bot을 관리하는 사람이 결정합니다. 새 메시지를 보내도 다시 진행됩니다.</string>
+    <string name="mexerica_turn_pause_pick">이 작업을 맡을 Bot을 선택하세요</string>
+    <string name="mexerica_turn_pause_back">뒤로</string>
+    <string name="mexerica_turn_pause_continue">계속</string>
+    <string name="mexerica_turn_pause_reassign">다시 지정</string>
+    <string name="mexerica_turn_pause_cancel">취소</string>
+    <string name="mexerica_turn_pause_continuing">계속하는 중…</string>
+    <string name="mexerica_turn_pause_cancelling">취소하는 중…</string>
+    <string name="mexerica_turn_pause_reassigning">다시 지정하는 중…</string>
+    <string name="mexerica_turn_pause_cancelled">작업이 취소되었습니다.</string>
+    <string name="mexerica_turn_pause_reassigned">작업이 %1$s에게 넘어갔습니다.</string>
+    <string name="mexerica_turn_pause_settled">이미 다른 곳에서 처리되었습니다.</string>
+    <string name="mexerica_turn_pause_expired">너무 오래 기다려서 종료되었습니다. 계속하려면 새 메시지를 보내세요.</string>
+    <string name="mexerica_turn_pause_gone">이 일시 중지는 더 이상 없습니다.</string>
+    <string name="mexerica_turn_pause_refused">여기서는 할 수 없습니다.</string>
+    <string name="mexerica_turn_pause_failed">답변을 보내지 못했습니다. 다시 시도하세요.</string>
+</resources>

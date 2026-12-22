@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_turn_pause_repeat">Bot %1$s razy powtórzył to samo działanie i się zatrzymał.</string>
+    <string name="mexerica_turn_pause_cycle">Bot %1$s razy wracał między tymi samymi krokami i się zatrzymał.</string>
+    <string name="mexerica_turn_pause_error">Bot %1$s razy trafił na ten sam problem i się zatrzymał.</string>
+    <string name="mexerica_turn_pause_label">Bot się zatrzymał i potrzebuje Ciebie</string>
+    <string name="mexerica_turn_pause_nothing_lost">Nic nie zginęło. Wybierz, co dalej.</string>
+    <string name="mexerica_turn_pause_others_decide">Decyduje osoba, która opiekuje się tym Botem. Twoja nowa wiadomość też sprawi, że ruszy dalej.</string>
+    <string name="mexerica_turn_pause_pick">Wybierz Bota, który przejmie to zadanie</string>
+    <string name="mexerica_turn_pause_back">Powrót</string>
+    <string name="mexerica_turn_pause_continue">Kontynuuj</string>
+    <string name="mexerica_turn_pause_reassign">Przypisz ponownie</string>
+    <string name="mexerica_turn_pause_cancel">Anuluj</string>
+    <string name="mexerica_turn_pause_continuing">Kontynuowanie…</string>
+    <string name="mexerica_turn_pause_cancelling">Anulowanie…</string>
+    <string name="mexerica_turn_pause_reassigning">Przypisywanie na nowo…</string>
+    <string name="mexerica_turn_pause_cancelled">Zadanie zostało anulowane.</string>
+    <string name="mexerica_turn_pause_reassigned">Zadanie trafiło do: %1$s.</string>
+    <string name="mexerica_turn_pause_settled">To zostało już załatwione gdzie indziej.</string>
+    <string name="mexerica_turn_pause_expired">To czekało zbyt długo i zostało zamknięte. Wyślij nową wiadomość, aby kontynuować.</string>
+    <string name="mexerica_turn_pause_gone">Tej pauzy już nie ma.</string>
+    <string name="mexerica_turn_pause_refused">Nie możesz tego zrobić tutaj.</string>
+    <string name="mexerica_turn_pause_failed">Nie udało się wysłać odpowiedzi. Spróbuj ponownie.</string>
+</resources>

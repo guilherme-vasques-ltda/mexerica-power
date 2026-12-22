@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_turn_pause_repeat">บอตทำการเดิมซ้ำ %1$s ครั้งแล้วหยุด</string>
+    <string name="mexerica_turn_pause_cycle">บอตวนไปมาระหว่างขั้นตอนเดิม %1$s ครั้งแล้วหยุด</string>
+    <string name="mexerica_turn_pause_error">บอตเจอปัญหาเดิม %1$s ครั้งแล้วหยุด</string>
+    <string name="mexerica_turn_pause_label">บอตหยุดและต้องการคุณ</string>
+    <string name="mexerica_turn_pause_nothing_lost">ไม่มีอะไรหาย เลือกสิ่งที่จะเกิดขึ้นต่อ</string>
+    <string name="mexerica_turn_pause_others_decide">ผู้ที่ดูแล Bot นี้เป็นคนตัดสินใจ ข้อความใหม่จากคุณก็ทำให้ Bot ทำงานต่อได้เช่นกัน</string>
+    <string name="mexerica_turn_pause_pick">เลือก Bot ที่จะรับงานนี้</string>
+    <string name="mexerica_turn_pause_back">ย้อนกลับ</string>
+    <string name="mexerica_turn_pause_continue">ดำเนินการต่อ</string>
+    <string name="mexerica_turn_pause_reassign">มอบหมายใหม่</string>
+    <string name="mexerica_turn_pause_cancel">ยกเลิก</string>
+    <string name="mexerica_turn_pause_continuing">กำลังดำเนินการต่อ…</string>
+    <string name="mexerica_turn_pause_cancelling">กำลังยกเลิก…</string>
+    <string name="mexerica_turn_pause_reassigning">กำลังมอบหมายใหม่…</string>
+    <string name="mexerica_turn_pause_cancelled">ยกเลิกงานแล้ว</string>
+    <string name="mexerica_turn_pause_reassigned">งานถูกส่งให้ %1$s แล้ว</string>
+    <string name="mexerica_turn_pause_settled">เรื่องนี้ถูกจัดการไปแล้วที่อื่น</string>
+    <string name="mexerica_turn_pause_expired">รอนานเกินไปจึงปิดไปแล้ว ส่งข้อความใหม่เพื่อดำเนินการต่อ</string>
+    <string name="mexerica_turn_pause_gone">การหยุดชั่วคราวนี้ไม่อยู่แล้ว</string>
+    <string name="mexerica_turn_pause_refused">คุณทำสิ่งนี้ที่นี่ไม่ได้</string>
+    <string name="mexerica_turn_pause_failed">ส่งคำตอบของคุณไม่ได้ ลองอีกครั้ง</string>
+</resources>

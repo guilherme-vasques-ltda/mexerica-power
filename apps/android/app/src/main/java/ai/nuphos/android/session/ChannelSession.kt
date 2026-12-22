@@ -90,6 +90,7 @@ class ChannelSession(
                 add("text" to JsonValue.Str(text)); add("id" to JsonValue.Str(id))
                 if (upload != null) add("upload" to JsonValue.Str(upload))
                 if (replyTo != null) add("replyTo" to JsonValue.Str(replyTo))
+                add("clientCapabilities" to JsonValue.obj(ai.nuphos.android.mexerica.turnpause.TurnPauses.ANNOUNCED))
             }
             AgentChatApi.send("POST", "agent/conversations/${android.net.Uri.encode(channelId)}/channel-messages", token,
                 query = listOf("teamId" to teamId), body = JsonValue.obj(*body.toTypedArray()))
@@ -174,6 +175,9 @@ class ChannelSession(
     var activitySeq by mutableStateOf<Long?>(null)
     /** Bumped after every read of the chat, so a failed read marker retries with the next poll. */
     var reads by mutableStateOf(0L)
+        private set
+    /** Bumped by every change the server pushed for this chat, read or not: a Bot that paused posts nothing. */
+    var pushes by mutableStateOf(0)
         private set
     private var markedSeq: Long? = null
         private set
@@ -464,7 +468,7 @@ class ChannelSession(
                 for (wake in wakes) when (wake) {
                     Wake.UP -> { pushed = true; if (refresh(force = true)) returning = false }
                     Wake.DOWN -> pushed = false
-                    Wake.CHANGED -> { changePending.set(false); if (refresh(force = true)) returning = false }
+                    Wake.CHANGED -> { changePending.set(false); pushes++; if (refresh(force = true)) returning = false }
                     // A pushed chat's posts are read only when it changes; who is here still is.
                     Wake.TICK -> { if (refresh(force = !loaded, probe = !pushed) && !pushed) returning = false; refreshQuestions(); resolveEntities() }
                 }

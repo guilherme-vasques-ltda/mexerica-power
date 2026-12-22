@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_turn_pause_repeat">Pe bot ojapo jey pe mba’e peteĩchagua %1$s jey ha opyta.</string>
+    <string name="mexerica_turn_pause_cycle">Pe bot oho ha ou umi mba’e ojoguáva mbytépe %1$s jey ha opyta.</string>
+    <string name="mexerica_turn_pause_error">Pe bot ojuhu pe mba’e vai peteĩchagua %1$s jey ha opyta.</string>
+    <string name="mexerica_turn_pause_label">Pe bot opyta ha oikotevẽ ndéve</string>
+    <string name="mexerica_turn_pause_nothing_lost">Mba’eve ndojepeve’ẽi. Eiporavo mba’épa oikóta.</string>
+    <string name="mexerica_turn_pause_others_decide">Pe oñangarekóva ko Bot rehe oiporavo. Peteĩ ne mensáje pyahu avei omongu’ejey chupe.</string>
+    <string name="mexerica_turn_pause_pick">Eiporavo pe Bot ojapóva ko tembiapo</string>
+    <string name="mexerica_turn_pause_back">Ojevy jey</string>
+    <string name="mexerica_turn_pause_continue">Esegíkena</string>
+    <string name="mexerica_turn_pause_reassign">Emoĩjey</string>
+    <string name="mexerica_turn_pause_cancel">Ombogue</string>
+    <string name="mexerica_turn_pause_continuing">Osegíhína…</string>
+    <string name="mexerica_turn_pause_cancelling">Oñembogue…</string>
+    <string name="mexerica_turn_pause_reassigning">Oñemoĩjey…</string>
+    <string name="mexerica_turn_pause_cancelled">Pe tembiapo oñembogue.</string>
+    <string name="mexerica_turn_pause_reassigned">Pe tembiapo ojúri %1$s gotyo.</string>
+    <string name="mexerica_turn_pause_settled">Kóva ojapo ra’e ambue hendápe.</string>
+    <string name="mexerica_turn_pause_expired">Kóva oha’arõ hetáicha ha oñemboty. Emondo mensáje pyahu eku’ejey hag̃ua.</string>
+    <string name="mexerica_turn_pause_gone">Ko mombyky ndaipevéima ápe.</string>
+    <string name="mexerica_turn_pause_refused">Ndaikatúi rejapo kóva ápe.</string>
+    <string name="mexerica_turn_pause_failed">Ndaikatúi oñemondo nde rembohovái. Eha’ãjey.</string>
+</resources>

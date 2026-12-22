@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_turn_pause_repeat">বট একই কাজ %1$s বার পুনরাবৃত্তি করে থেমে গেছে।</string>
+    <string name="mexerica_turn_pause_cycle">বট একই ধাপগুলোর মধ্যে %1$s বার আসা-যাওয়া করে থেমে গেছে।</string>
+    <string name="mexerica_turn_pause_error">বট একই সমস্যায় %1$s বার পড়ে থেমে গেছে।</string>
+    <string name="mexerica_turn_pause_label">বট থেমে গেছে এবং আপনাকে দরকার</string>
+    <string name="mexerica_turn_pause_nothing_lost">কিছুই হারায়নি। এরপর কী হবে বেছে নিন।</string>
+    <string name="mexerica_turn_pause_others_decide">যিনি এই Bot-এর দেখাশোনা করেন, তিনিই সিদ্ধান্ত নেন। আপনার নতুন বার্তাতেও এটি আবার চলতে শুরু করে।</string>
+    <string name="mexerica_turn_pause_pick">যে Bot এই কাজ নেবে তাকে বেছে নিন</string>
+    <string name="mexerica_turn_pause_back">ফিরে</string>
+    <string name="mexerica_turn_pause_continue">চালিয়ে যান</string>
+    <string name="mexerica_turn_pause_reassign">নতুন করে দিন</string>
+    <string name="mexerica_turn_pause_cancel">বাতিল করুন</string>
+    <string name="mexerica_turn_pause_continuing">চালিয়ে যাওয়া হচ্ছে…</string>
+    <string name="mexerica_turn_pause_cancelling">বাতিল করা হচ্ছে…</string>
+    <string name="mexerica_turn_pause_reassigning">নতুন করে দেওয়া হচ্ছে…</string>
+    <string name="mexerica_turn_pause_cancelled">কাজটি বাতিল করা হয়েছে।</string>
+    <string name="mexerica_turn_pause_reassigned">কাজটি %1$s-কে দেওয়া হয়েছে।</string>
+    <string name="mexerica_turn_pause_settled">এটি আগেই অন্য জায়গায় সামলানো হয়েছে।</string>
+    <string name="mexerica_turn_pause_expired">এটি অনেকক্ষণ অপেক্ষা করেছিল এবং বন্ধ করা হয়েছে। চালিয়ে যেতে নতুন বার্তা পাঠান।</string>
+    <string name="mexerica_turn_pause_gone">এই বিরতি আর নেই।</string>
+    <string name="mexerica_turn_pause_refused">আপনি এখানে এটি করতে পারবেন না।</string>
+    <string name="mexerica_turn_pause_failed">আপনার উত্তর পাঠানো গেল না। আবার চেষ্টা করুন।</string>
+</resources>
