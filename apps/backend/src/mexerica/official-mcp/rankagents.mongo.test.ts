@@ -269,15 +269,18 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Rank Agents on MongoDB', () => {
 
   describe('offer and sign-in', () => {
     test('it is on without being listed, and its own switch turns it off', async () => {
-      expect(officialMcpProviders()).toEqual(['rankagents'])
+      expect(officialMcpProviders()).toEqual(['rankagents', 'bling'])
       expect((await listForPerson({ teamId, userId })).find(({ available }) => available)?.id).toBe(
         'rankagents',
       )
       config.mexericaOfficialMcp = { ...config.mexericaOfficialMcp, rankAgents: false }
+      expect(officialMcpProviders()).toEqual(['bling'])
+      config.mexericaOfficialMcp = { ...config.mexericaOfficialMcp, bling: false }
       expect(officialMcpProviders()).toEqual([])
       config.mexericaOfficialMcp = {
         ...config.mexericaOfficialMcp,
         rankAgents: true,
+        bling: true,
         enabled: false,
       }
       expect(officialMcpProviders()).toEqual([])

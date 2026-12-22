@@ -378,6 +378,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('official MCP sign-in on MongoDB'
 
         expect(listed.filter((row) => 'desktopOnly' in row).map(({ id }) => id)).toEqual([
           'helium10',
+          'bling',
         ])
       })
     })
