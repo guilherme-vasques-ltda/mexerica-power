@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 305] -- The engine card (MEP-1078) is wired with the other settings. */
+/* eslint max-lines: ["error", 310] -- The engine card (MEP-1078) is wired with the other settings. */
 import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { BrowserWindow, dialog, globalShortcut, ipcMain, session } from 'electron'

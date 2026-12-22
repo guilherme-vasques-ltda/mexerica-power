@@ -118,6 +118,7 @@ test('a control that is not found does not stop the next one', async () => {
   })
   const failed = await resolved.click('missing')
 
+  assert.ok(failed.status === 'failed')
   assert.equal(failed.error, 'target_changed')
   assert.equal(failed.uncertainExecution, false)
   assert.equal(resolved.state(), 'error')

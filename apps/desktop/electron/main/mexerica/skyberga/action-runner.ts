@@ -1,4 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+/* eslint max-lines: ["error", 330] -- Reading, choosing and writing share the same freshness rules. */
 import { isActionIntent } from '../../../../../../packages/skyberga/src/v1.3.ts'
 import type { ActionIntent, SkybergaGrant } from '../../../../../../packages/skyberga/src/v1.3.ts'
 import type { ChildProcess } from 'node:child_process'
@@ -211,8 +212,10 @@ export function createActionRunner(options: Options) {
       let found = answer.target
 
       // Choosing between similar controls can outlast the read it was based on.
-      for (let reads = 0; found.geometryExpiresAt - now() < MIN_WRITE_MS; reads++) {
-        const again = reads < MAX_REREADS ? await snapshot(intent, signal) : null
+      let reads = 0
+
+      while (found.geometryExpiresAt - now() < MIN_WRITE_MS) {
+        const again = reads++ < MAX_REREADS ? await snapshot(intent, signal) : null
         const same = again && options.resolver.reobserve(again, found)
 
         if (!same || !ready(intent, signal)) return null
