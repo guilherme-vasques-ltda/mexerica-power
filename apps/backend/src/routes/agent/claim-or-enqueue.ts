@@ -8,6 +8,7 @@ import { activeRunForSession, claimAgentRunForSession } from '@/lib/agent/run-ad
 import { sessionReleased } from '@/lib/agent/session-released'
 import { logEvent } from '@/lib/observability'
 import { computerWaitBarrier } from '@/mexerica/computer-wait/barrier'
+import { heldByPause, pauseGate } from '@/mexerica/turn-pause/admission'
 import { liveWorkflowSteps } from '@/mexerica/workflows/withdraw'
 
 import type { PendingUserMessage } from '@/lib/agent/pending-messages'
@@ -24,13 +25,26 @@ export async function claimAgentRunOrEnqueue(
 ): Promise<ClaimOrEnqueueResult> {
   // A transcript message never overtakes one already waiting in the queue.
   const fifo = (TRANSCRIPT_SOURCES as readonly string[]).includes(args.message.source)
-  const barrier = await computerWaitBarrier(args.userId, args.sessionId)
+  // While a turn is paused, only what the pause admits goes on, ahead of what it holds (MEP-1574).
+  const gate = await pauseGate(args.sessionId)
+  const barrier =
+    (await computerWaitBarrier(args.userId, args.sessionId)) ||
+    (gate !== null && !gate.admits(args.message))
   const claim =
-    barrier || (fifo && (await hasQueuedTranscriptMessage(args.userId, args.sessionId)))
+    barrier || (fifo && !gate && (await hasQueuedTranscriptMessage(args.userId, args.sessionId)))
       ? null
       : await claimAgentRunForSession(args.userId, args.sessionId)
 
-  if (claim) return { mode: 'run', release: claim, carried: [] }
+  if (claim) {
+    // The turn that held the session until now may have ended in a pause.
+    const held = await heldByPause(args.sessionId, args.message).catch((error: unknown) => {
+      claim()
+      throw error
+    })
+
+    if (!held) return { mode: 'run', release: claim, carried: [] }
+    claim()
+  }
   const queuedMessage: PendingUserMessage = {
     ...args.message,
     actorUserId: args.message.actorUserId ?? args.actorUserId ?? args.userId,
@@ -70,8 +84,17 @@ export async function claimAgentRunOrEnqueue(
 
     return { mode: 'queued' }
   }
+  const paused = await pauseGate(args.sessionId).catch((error: unknown) => {
+    recovered()
+    throw error
+  })
   const carried = await liveWorkflowSteps(
-    await drainPendingUserMessages(args.userId, args.sessionId, queuedMessage.actorUserId),
+    await drainPendingUserMessages(
+      args.userId,
+      args.sessionId,
+      queuedMessage.actorUserId,
+      paused?.sources,
+    ),
   )
 
   if (carried.length === 0) {
