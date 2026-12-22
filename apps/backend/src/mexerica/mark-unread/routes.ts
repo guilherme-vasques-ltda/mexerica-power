@@ -18,6 +18,7 @@ const body = z.object({
 /** Apart from the read route, whose marker only ever moves forward. */
 export function createMarkUnreadRoutes<E extends Env>(
   resolveTeam: (c: Context<E>, bodyTeamId?: string) => Promise<string | undefined>,
+  deps = { mark: markConversationUnread, badgeChanged: notifyBadgeChanged },
 ) {
   const routes = new Hono<E>()
 
@@ -26,7 +27,7 @@ export function createMarkUnreadRoutes<E extends Env>(
 
     if (!parsed.success) throw new AppError(400, 'invalid_request', 'Invalid request body')
     const userId = c.get('userId')
-    const state = await markConversationUnread(
+    const state = await deps.mark(
       c.req.param('sessionId'),
       userId,
       await resolveTeam(c, parsed.data.teamId),
@@ -34,7 +35,7 @@ export function createMarkUnreadRoutes<E extends Env>(
     )
 
     if (!state) throw new AppError(404, 'not_found', 'Conversation not found')
-    notifyBadgeChanged(userId)
+    deps.badgeChanged(userId)
 
     return c.json(state)
   })

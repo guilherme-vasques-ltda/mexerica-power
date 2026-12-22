@@ -1,24 +1,21 @@
-import { afterAll, beforeEach, expect, mock, test } from 'bun:test'
+import { beforeEach, expect, test } from 'bun:test'
 import { Hono } from 'hono'
 
 import { AppError } from '@/lib/errors'
 
+import { createMarkUnreadRoutes } from './routes'
+
+import type { ConversationReadState } from '@/lib/agent/db/read-state'
+
 const marked: unknown[][] = []
 const badges: string[] = []
-let state: object | null = { activitySeq: 1, readSeq: 0, unread: true, readMarkVersion: 1 }
+let state: ConversationReadState | null = {
+  activitySeq: 1,
+  readSeq: 0,
+  unread: true,
+  readMarkVersion: 1,
+}
 
-void mock.module('./service', () => ({
-  markConversationUnread: async (...args: unknown[]) => {
-    marked.push(args)
-
-    return state
-  },
-}))
-void mock.module('@/lib/push/notify-entry', () => ({
-  notifyBadgeChanged: (userId: string) => badges.push(userId),
-}))
-
-const { createMarkUnreadRoutes } = await import('./routes')
 const app = new Hono<{ Variables: { userId: string } }>()
 
 app.onError((error, c) => c.json({}, error instanceof AppError ? (error.status as 400) : 500))
@@ -28,7 +25,16 @@ app.use(async (c, next) => {
 })
 app.route(
   '/',
-  createMarkUnreadRoutes(async (_c, teamId) => teamId),
+  createMarkUnreadRoutes(async (_c, teamId) => teamId, {
+    mark: async (...args) => {
+      marked.push(args)
+
+      return state
+    },
+    badgeChanged: (userId) => {
+      badges.push(userId)
+    },
+  }),
 )
 const post = (body: unknown) =>
   app.request('/conversations/s/unread', { method: 'POST', body: JSON.stringify(body) })
@@ -37,7 +43,6 @@ beforeEach(() => {
   marked.length = 0
   badges.length = 0
 })
-afterAll(() => mock.restore())
 
 test('marks for the caller, with or without a reply, and only their badge changes', async () => {
   expect((await post({ teamId: 't', messageId: 'reply' })).status).toBe(200)
