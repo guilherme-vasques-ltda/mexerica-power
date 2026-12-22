@@ -1,11 +1,13 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { BrowserWindow, Notification } from 'electron'
 
+import { noticeKindOf } from '../../shared/mexerica/notice-silence.ts'
 import { parseNotificationTarget } from '../../shared/mexerica/notification-target.ts'
 import { authSession } from '../auth-session.ts'
 import { openAsAccount } from '../main/account-for-link.ts'
 import { accountOf } from '../main/account-leave-core.ts'
 import { openAppPath } from '../main/deep-links.ts'
+import { openNotice } from '../mexerica/notice-gate.ts'
 import { raiseWindow } from '../window-raise.ts'
 
 import type { WebContents } from 'electron'
@@ -73,6 +75,7 @@ export function notifyMention(args: {
   }
   notifyAgentStopped({
     ...args,
+    kind: 'mention',
     target: { kind: 'mention', messageId: args.messageId },
   })
 }
@@ -87,6 +90,8 @@ export function notifyAgentStopped(args: {
   sessionId: string
   teamId?: string
   target?: unknown
+  /** What it is about (notice-rule.ts): decides whether it rings while notices are silenced. */
+  kind?: unknown
   /** The account the asking window is in; only believed when it is the one in use now. */
   owner?: unknown
   parentWindow?: BrowserWindow | null
@@ -101,11 +106,12 @@ export function notifyAgentStopped(args: {
   // no provenance, and its click is not followed.
   const owner = current !== null && args.owner === current ? current : null
 
-  if (!Notification.isSupported()) return
   const focused = BrowserWindow.getFocusedWindow()
 
   if (focused && visibleSessions.get(focused.webContents)?.has(sessionId)) return
-  const n = new Notification({ title, body })
+  const n = openNotice(noticeKindOf(args.kind), { title, body })
+
+  if (!n) return
   const release = retainNotification(n)
 
   n.on('close', release)
@@ -150,7 +156,7 @@ export function notifyComputerShared(args: {
   body: string
   teamId: string
   parentWindow?: BrowserWindow | null
-}): 'notification' | 'in-app' | 'duplicate' {
+}): 'notification' | 'in-app' | 'duplicate' | 'silenced' {
   const { key, teamId, parentWindow } = args
   const title = clip(args.title, MAX_SHARE_TITLE)
   const body = clip(args.body, MAX_SHARE_BODY)
@@ -170,7 +176,9 @@ export function notifyComputerShared(args: {
   if (!Notification.isSupported()) return 'in-app'
   // Only the asking window shows its toast: another focused window would never see it.
   if (parentWindow?.isFocused()) return 'in-app'
-  const n = new Notification({ title, body })
+  const n = openNotice('computer', { title, body })
+
+  if (!n) return 'silenced'
   const release = retainNotification(n)
 
   n.on('close', release)
