@@ -21,6 +21,8 @@ export type AgentRef = {
    * vend, per selection field. Applied on top of the conversation's selection.
    */
   credentialLimit?: Readonly<Record<string, readonly string[]>>
+  /** From an exchanged conversation token: the turn it was minted for. */
+  turnKey?: string
 }
 
 export function agentSubjectId(ref: AgentRef): string {

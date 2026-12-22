@@ -118,3 +118,47 @@ readline.createInterface({ input: process.stdin }).on('line', line => {
     rmSync(dir, { recursive: true, force: true })
   }
 })
+
+test('model discovery reads grouped models and efforts', () => {
+  const choice = (value: string) => ({ value, name: value.toUpperCase() })
+  const grouped = [
+    { group: 'first', name: 'First', options: [choice('a'), choice('b')] },
+    { group: 'second', name: 'Second', options: [choice('c')] },
+  ]
+  const dir = mkdtempSync(join(tmpdir(), 'runtime-models-'))
+
+  try {
+    const configOptions = [
+      { id: 'model', currentValue: 'a', options: grouped },
+      {
+        id: 'effort',
+        currentValue: 'high',
+        options: [{ group: 'g', name: 'G', options: [choice('low'), choice('high')] }],
+      },
+    ]
+
+    writeFileSync(
+      join(dir, 'codex-acp'),
+      `#!/usr/bin/env node
+require('node:readline').createInterface({ input: process.stdin }).on('line', line => {
+const { id, method } = JSON.parse(line);
+const result = method === 'initialize' ? {} : { sessionId: 's', configOptions: ${JSON.stringify(configOptions)} };
+process.stdout.write(JSON.stringify({ jsonrpc: '2.0', id, result }) + '\\n');
+});`,
+      { mode: 0o700 },
+    )
+    const program = RUNTIME_MODEL_PROBE.replaceAll("'/workspace'", JSON.stringify(dir))
+    const result = JSON.parse(
+      execFileSync('node', ['--input-type=module', '-e', program, 'codex'], {
+        env: { ...process.env, PATH: `${dir}:${process.env.PATH}` },
+        encoding: 'utf8',
+        timeout: 5000,
+      }),
+    ) as { models: { id: string }[]; controls: { effort: { value: string }[] } }
+
+    expect(result.models.map((model) => model.id)).toEqual(['a', 'b', 'c'])
+    expect(result.controls.effort.map((effort) => effort.value)).toEqual(['low', 'high'])
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
+})

@@ -8,6 +8,7 @@ import { activeRunForSession, claimAgentRunForSession } from '@/lib/agent/run-ad
 import { sessionReleased } from '@/lib/agent/session-released'
 import { logEvent } from '@/lib/observability'
 import { computerWaitBarrier } from '@/mexerica/computer-wait/barrier'
+import { liveWorkflowSteps } from '@/mexerica/workflows/withdraw'
 
 import type { PendingUserMessage } from '@/lib/agent/pending-messages'
 import type { ClaimOrEnqueueArgs, ClaimOrEnqueueResult } from '@/lib/agent/turn-runner'
@@ -69,10 +70,8 @@ export async function claimAgentRunOrEnqueue(
 
     return { mode: 'queued' }
   }
-  const carried = await drainPendingUserMessages(
-    args.userId,
-    args.sessionId,
-    queuedMessage.actorUserId,
+  const carried = await liveWorkflowSteps(
+    await drainPendingUserMessages(args.userId, args.sessionId, queuedMessage.actorUserId),
   )
 
   if (carried.length === 0) {

@@ -1,6 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { isBot } from '@/lib/agent/db/read-state'
 import { appendMcpServerNotices } from '@/lib/mcp/declaration-budget'
+import { appendPackCatalog } from '@/mexerica/bot-packs/prompt'
 import { coordinationOnlyFor } from '@/mexerica/berga/full-access'
 import { brandSystemPrompt } from '@/mexerica/model-brand'
 
@@ -38,7 +39,7 @@ export async function sessionConfigRestoreContext(
       agentRuntime: provider,
     },
   )
-  const systemPrompt = appendMcpServerNotices(
+  const withNotices = appendMcpServerNotices(
     await buildPreviewSystemPrompt({
       provider,
       coordinationOnly: coordinationOnlyFor(conversation),
@@ -52,6 +53,7 @@ export async function sessionConfigRestoreContext(
     }).then(brandSystemPrompt),
     access.notices,
   )
+  const systemPrompt = appendPackCatalog(withNotices, access.packCatalog)
 
   return {
     cwd: RUNTIME_CWD,

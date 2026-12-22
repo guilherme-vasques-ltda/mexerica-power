@@ -113,6 +113,8 @@ type Turn = {
   origin?: string
   channelTurn?: boolean
   isolatedAutomation?: boolean
+  run?: { channelWoken?: boolean }
+  endpoint?: { provider?: string }
 }
 
 /** A send the server authenticated as typed by the conversation's owner in a signed-in app. */
@@ -127,10 +129,13 @@ export const typedByOwner = (turn: Turn) =>
  * What a starting turn takes from the queue. The owner's typed request takes nothing: what waits
  * there came in another way (a live call, MCP) and runs after it, in arrival order, as a turn of
  * its own that the queue starts when this one ends. So the typed request keeps its stamp, and
- * nothing that waited is lost or answered twice. Any other turn folds its sender's messages in.
+ * nothing that waited is lost or answered twice. A chat's wake of the built-in AI takes nothing
+ * either: only alone may it answer there. Any other turn folds its sender's messages in.
  */
 export function turnQueue(turn: Turn, actorUserId: string): Promise<PendingUserMessage[]> {
-  if (turn.isolatedAutomation || typedByOwner(turn)) return Promise.resolve([])
+  const engineWake = turn.run?.channelWoken && turn.endpoint?.provider === 'mexerica-engine'
+
+  if (turn.isolatedAutomation || typedByOwner(turn) || engineWake) return Promise.resolve([])
 
   return takeTurnQueue(turn.userId, turn.sessionId, actorUserId, turn.channelTurn)
 }

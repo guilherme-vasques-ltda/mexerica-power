@@ -12,8 +12,11 @@ const USER_ID = '64b5f1c2e4b0a1d2c3e4f502'
 
 useIdentity({
   authenticateToken: async (token: string) =>
-    token === 'valid-token'
-      ? ({ user: { id: USER_ID, email: 'ana@example.com', name: 'Ana' } } as never)
+    token === 'valid-token' || token === 'signed-in'
+      ? ({
+          user: { id: USER_ID, email: 'ana@example.com', name: 'Ana' },
+          ...(token === 'signed-in' ? { sessionId: 's1' } : {}),
+        } as never)
       : null,
   authenticateSession: async (token: string) =>
     token === 'valid-token'
@@ -26,13 +29,18 @@ useIdentity({
 const { createMessageSearchRoutes } = await import('./routes')
 const { resolveVerifiedTeamId } = await import('@/routes/agent/team-scope')
 
-function buildApp(captured?: MessageSearchQuery[]) {
+function buildApp(captured?: MessageSearchQuery[], memories?: unknown[]) {
   const app = new Hono()
 
   app.route(
     '/mexerica-search',
     createMessageSearchRoutes({
       verifyTeamId: resolveVerifiedTeamId,
+      searchMemories: async (viewer, query) => {
+        memories?.push({ ...viewer, query })
+
+        return { items: [], hasMore: false }
+      },
       search: async (query) => {
         captured?.push(query)
 
@@ -124,5 +132,35 @@ describe('GET /mexerica-search/messages', () => {
         cursor: undefined,
       },
     ])
+  })
+})
+
+describe('GET /mexerica-search/memories', () => {
+  const headers = { Authorization: 'Bearer signed-in' }
+  const path = (teamId: string, q: string) =>
+    `/mexerica-search/memories?teamId=${teamId}&q=${encodeURIComponent(q)}`
+
+  test('searches as the signed-in person in a team of theirs, and is never cached', async () => {
+    const asked: unknown[] = []
+    const res = await buildApp([], asked).request(path(TEAM_ID, ' frete '), { headers })
+
+    expect(res.status).toBe(200)
+    expect(res.headers.get('Cache-Control')).toBe('no-store')
+    expect(asked).toEqual([{ teamId: TEAM_ID, userId: USER_ID, query: 'frete' }])
+  })
+
+  test('refuses no sign-in, a token that is not the person, another team and fewer than 2 characters without searching', async () => {
+    const asked: unknown[] = []
+    const app = buildApp([], asked)
+
+    const bot = { Authorization: 'Bearer valid-token' }
+
+    expect((await app.request(path(TEAM_ID, 'frete'))).status).toBe(401)
+    expect((await app.request(path(TEAM_ID, 'frete'), { headers: bot })).status).toBe(403)
+    expect((await app.request(path('64b5f1c2e4b0a1d2c3e4f599', 'frete'), { headers })).status).toBe(
+      403,
+    )
+    expect((await app.request(path(TEAM_ID, 'f'), { headers })).status).toBe(400)
+    expect(asked).toEqual([])
   })
 })

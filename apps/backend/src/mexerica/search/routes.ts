@@ -6,15 +6,21 @@ import { AppError } from '@/lib/errors'
 import { isTeamIdShape } from '@/lib/team-id'
 import { requireAuth } from '@/middleware/auth'
 
+import { personOnly } from '../bot-storage/http'
+
+import { searchMemoryList } from './memories'
 import { MAX_CURSOR_LENGTH, MAX_QUERY_CHARS } from './query-sanitize'
 import { searchTeamMessages } from './service'
 
+import type { MemorySearchResponse } from './memories'
 import type { MessageSearchQuery, MessageSearchResponse } from './types'
 import type { AuthVariables } from '@/lib/identity/request-variables'
 import type { Context } from 'hono'
 
 const DEFAULT_LIMIT = 20
 const MAX_LIMIT = 50
+
+const memoryQuery = z.string().trim().min(2).max(MAX_QUERY_CHARS)
 
 const querySchema = z.object({
   teamId: z.string().trim().min(1),
@@ -28,6 +34,10 @@ const querySchema = z.object({
 
 export type MessageSearchRouteDeps = {
   search?: (query: MessageSearchQuery) => Promise<MessageSearchResponse>
+  searchMemories?: (
+    viewer: { userId: string; teamId: string },
+    query: string,
+  ) => Promise<MemorySearchResponse>
   /** How the route layer verifies the asked team (`resolveVerifiedTeamId`). */
   verifyTeamId: (
     c: Context<{ Variables: AuthVariables }>,
@@ -103,6 +113,26 @@ export function createMessageSearchRoutes(deps: MessageSearchRouteDeps) {
     c.header('Cache-Control', 'no-store')
 
     return c.json(result)
+  })
+
+  app.get('/memories', async (c) => {
+    personOnly(c)
+    const asked = c.req.query('teamId')
+    const query = memoryQuery.safeParse(c.req.query('q'))
+
+    if (!asked || !isTeamIdShape(asked) || !query.success)
+      throw new AppError(400, 'invalid_request', 'Invalid memory search parameters')
+    const teamId = await deps.verifyTeamId(c, asked)
+
+    if (!teamId) throw new AppError(403, 'forbidden', 'You are not a member of this team')
+    c.header('Cache-Control', 'no-store')
+
+    return c.json(
+      await (deps.searchMemories ?? searchMemoryList)(
+        { teamId, userId: c.get('userId') },
+        query.data,
+      ),
+    )
   })
 
   return app

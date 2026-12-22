@@ -49,7 +49,12 @@ export async function evaluateScheduledGate(
       const httpEnabled = ctx.httpGatesEnabled ?? config.mexericaScheduledGate.httpGatesEnabled
 
       result = httpEnabled
-        ? await runHttpGate(gate, { maxConcurrent, lookup: ctx.lookup, request: ctx.request })
+        ? await runHttpGate(gate, {
+            maxConcurrent,
+            lookup: ctx.lookup,
+            request: ctx.request,
+            excerptChars: ctx.excerptChars,
+          })
         : {
             decision: 'skip',
             kind: 'http',

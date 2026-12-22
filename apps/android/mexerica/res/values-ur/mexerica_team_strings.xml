@@ -21,6 +21,7 @@
     <string name="mexerica_team_share_confirm">شیئر کرنے کو کہیں</string>
     <string name="mexerica_team_share_sent">درخواست بھیج دی گئی۔ ٹیم کا ایک منتظم اس کا جائزہ لے رہا ہے۔</string>
     <string name="mexerica_team_requests">شیئر کرنے کی درخواست ہے</string>
+    <string name="mexerica_team_requests_failed">شیئر کرنے کی درخواستیں لوڈ نہیں ہو سکیں۔</string>
     <string name="mexerica_team_requested_by_name">%1$s کے ذریعہ درخواست کردہ</string>
     <string name="mexerica_team_review">جائزہ لیں</string>
     <string name="mexerica_team_a_member">ایک رکن</string>

@@ -17,6 +17,7 @@ import {
 
 import type { PlaybookViewer } from './availability'
 import type { AgentMemoryRecord, AgentTeamMemory, PlaybookStatus } from '../types'
+import type { MemoryMatch } from '@/lib/agent/memory-slots/types-events'
 
 // Mongo interprets free text as OR. In hybrid mode avoid promoting rows
 // solely because a common Portuguese or English function word matched.
@@ -49,7 +50,7 @@ export async function searchMemoryRecords(
   // ADR-0008 rung 2: optional narrowing at recall time. tags = ALL must be
   // present on the record; scope restricts within what access already allows.
   filters?: { tags?: string[]; scope?: 'personal' | 'team'; sessionId?: string },
-): Promise<(AgentMemoryRecord & { score: number })[]> {
+): Promise<(AgentMemoryRecord & { score: number; matchedBy: MemoryMatch })[]> {
   const trimmed = query.trim()
 
   if (!trimmed) return []
@@ -82,7 +83,7 @@ export async function searchMemoryRecords(
         .sort({ score: { $meta: 'textScore' } })
         .limit(limit)
         .toArray(),
-  }) as Promise<(AgentMemoryRecord & { score: number })[]>
+  }) as Promise<(AgentMemoryRecord & { score: number; matchedBy: MemoryMatch })[]>
 }
 
 export type PlaybookSearchHit = {

@@ -42,7 +42,7 @@ export function useCenterWrite<C extends Write>(owner: Owner) {
     onError: () =>
       toast.error(t('Change not saved. Check access and the latest version before trying again.')),
     onSettled: async (_result, _error, cmd) => {
-      if (cmd.op === 'manage' || cmd.op === 'decide') {
+      if (cmd.op === 'manage' || cmd.op === 'decide' || cmd.op === 'batch') {
         const scope = cmd.op === 'manage' ? cmd.scope : 'personal'
 
         await client.invalidateQueries({ queryKey: queryKeys.memoryScope(owner.teamId, scope) })

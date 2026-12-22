@@ -120,6 +120,7 @@ export function createProjectRoutes(
     deliverables?: () => boolean
     deliverableComments?: () => boolean
     workflows?: () => boolean
+    drive?: () => boolean
     owns?: OwnsThread
   } = {},
 ) {
@@ -166,6 +167,7 @@ export function createProjectRoutes(
         deliverablesOn(),
         commentsOn(),
         workflowsOn(),
+        (deps.drive ?? (() => config.mexericaBotStorage.shared))(),
       ),
     ),
   )

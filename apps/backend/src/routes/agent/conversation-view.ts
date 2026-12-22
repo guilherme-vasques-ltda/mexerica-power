@@ -13,6 +13,7 @@ import { logError, logEvent } from '@/lib/observability'
 import { isBerga } from '@/mexerica/berga/marker'
 import { instructionsShownTo } from '@/mexerica/chat-settings/instructions-privacy'
 import { lifecycleOf } from '@/mexerica/conversation-lifecycle/lifecycle'
+import { rewindFields } from '@/mexerica/rewind/view'
 
 import { serializeConversationDoc } from './transcript'
 
@@ -228,6 +229,7 @@ export function serializeConversationForViewer(
       slackThread,
     ),
     ...(triggerRun ? { triggerRun } : {}),
+    ...rewindFields(grants, isOwner, Boolean(slackThread)),
     owner,
     isOwner,
     watching: grants.watcherIds?.includes(viewer.id) ?? false,

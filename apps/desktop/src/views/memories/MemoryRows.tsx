@@ -9,8 +9,10 @@ import { buildMemoryColumns } from './memoryColumns'
 
 import type { useMemoriesList } from './useMemoriesList'
 import type { AgentMemoryItem, AgentMemoryScope, AgentMemoryScore } from '../../api'
+import type { Freshness } from '../../mexerica/memory-center/ReviewBar'
 
-function emptyMessage(filter: string, hasMore: boolean) {
+function emptyMessage(filter: string, hasMore: boolean, freshness: Freshness | null) {
+  if (!filter && freshness) return t('Nothing to check here.')
   if (!filter) return t('No removed memories yet — memories you remove can be restored from here.')
   if (hasMore)
     return t(
@@ -27,6 +29,7 @@ export function MemoryRows({
   rows,
   scores,
   filter,
+  selectable,
   onOpenAgentChat,
 }: {
   list: ReturnType<typeof useMemoriesList>
@@ -35,8 +38,10 @@ export function MemoryRows({
   rows: AgentMemoryItem[]
   scores: Record<string, AgentMemoryScore>
   filter: string
+  selectable: boolean
   onOpenAgentChat?: (prompt: string, options?: { send?: boolean }) => void
 }) {
+  const { freshness, checkedIds, setCheckedIds } = list
   const { state, stateFilter, selectedId, reload, loadMore, loadingMore, setMenu } = list
   const hasMore = state.kind === 'ready' && state.hasMore
 
@@ -60,7 +65,7 @@ export function MemoryRows({
         )}
       />
     )
-  if (state.kind === 'ready' && !rows.length && !filter && stateFilter === 'live')
+  if (state.kind === 'ready' && !rows.length && !filter && stateFilter === 'live' && !freshness)
     return (
       <EmptyState
         icon={Brain}
@@ -85,10 +90,13 @@ export function MemoryRows({
         rows={rows}
         rowKey={(r) => r.id}
         selectedKey={selectedId}
+        selectable={selectable}
+        selectedKeys={checkedIds}
+        onSelectedKeysChange={setCheckedIds}
         onPrimaryAction={(r) => void openMemory(r)}
         onRowContextMenu={(r, e) => setMenu({ memory: r, x: e.clientX, y: e.clientY })}
         storageKey={`agent-memories-${scope}`}
-        empty={emptyMessage(filter, hasMore)}
+        empty={emptyMessage(filter, hasMore, freshness)}
         columns={buildMemoryColumns(stateFilter, scores)}
       />
       {hasMore && (

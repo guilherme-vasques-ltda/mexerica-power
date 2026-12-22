@@ -7,6 +7,7 @@ import { developmentRuntimeEndpoint } from '@/lib/claude-code-preview/runtime-ca
 import { storedPick } from '@/lib/claude-code-preview/session-config-options'
 import { ENGINE } from '@/mexerica/engine/report'
 import { liveNativeTopicProfile } from '@/mexerica/engine/topic-host'
+import { assertNoSecretInInstructions } from '@/mexerica/instruction-secrets'
 
 import { visibleTopicDecisions } from './decisions'
 import { topicModelRuntime, topicModelUnavailable } from './model'
@@ -54,6 +55,7 @@ export async function createBotTopic(
     instructions?: string
   } = {},
 ): Promise<BotTopicSummary> {
+  await assertNoSecretInInstructions(instructions)
   const sessionId = randomUUID()
   const pick = model ?? (await botModelPick(bot))
   const instance = pick ? await topicModelRuntime(bot, pick) : undefined

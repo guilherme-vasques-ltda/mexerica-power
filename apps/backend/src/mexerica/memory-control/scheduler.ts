@@ -4,6 +4,7 @@ import { db } from '@/lib/db'
 import { logError } from '@/lib/observability'
 
 import { sweepPlaybookMethods } from '../memory-methods/cleanup'
+import { indexMethodProposals } from '../memory-methods/proposals'
 import { flushRevokedSkills } from '../memory-methods/revoke'
 import { sweepOrphanNotebooks } from '../notebooks/cleanup'
 
@@ -81,6 +82,7 @@ export function startMemoryReview() {
     settings().createIndex({ userId: 1, teamId: 1 }, { unique: true }),
     settings().createIndex({ reviewEnabled: 1, paused: 1, nextReview: 1 }),
     db().collection('mexerica_memory_skill_cleanup').createIndex({ dueAt: 1 }),
+    indexMethodProposals(),
     db()
       .collection('mexerica_memory_reviews')
       .createIndex({ userId: 1, teamId: 1, state: 1, createdAt: -1, _id: -1 }),

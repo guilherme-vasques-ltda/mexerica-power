@@ -4,6 +4,7 @@ import { Plus } from 'lucide-react'
 import { useRef } from 'react'
 
 import { t } from '../../i18n'
+import { PersonalCapy } from '../../mexerica/bot-bridge/PersonalCapy'
 import { LifecycleFilterSwitch } from '../../mexerica/conversation-lifecycle/LifecycleFilterSwitch'
 import { botSubtasksOf } from '../../mexerica/home/bot-subtasks'
 import { BotSessionGroups, NewSessionButton } from '../../mexerica/home/BotSessionGroups'
@@ -29,12 +30,14 @@ export function SidebarPageList({
   listProps,
   onScroll,
   lifecycle,
+  activePage = true,
 }: {
   page: 0 | 1
   sections: Section[]
   listProps: Omit<ComponentProps<typeof SidebarSectionList>, 'sections'>
   onScroll: UIEventHandler<HTMLElement>
   lifecycle?: SidebarLifecycle
+  activePage?: boolean
 }) {
   const taskList = useRef<HTMLElement | null>(null)
   const sessions = useBotSections(listProps.scope.teamId)
@@ -99,7 +102,13 @@ export function SidebarPageList({
       ready={!loading}
       skeleton={<SidebarSectionSkeleton />}
     >
-      {filled ? list : <p className="px-3 py-6 text-center text-[12px] text-tertiary">{message}</p>}
+      {filled ? (
+        list
+      ) : (
+        <p className="px-3 py-6 text-center text-[12px] text-tertiary group-has-[[data-capy-item]]/page:hidden">
+          {message}
+        </p>
+      )}
     </SkeletonReveal>
   )
 
@@ -141,7 +150,7 @@ export function SidebarPageList({
         ref={taskList}
         onScroll={onScroll}
         className={clsx(
-          'px-2.5 pb-2',
+          'group/page px-2.5 pb-2',
           'flex flex-col',
           'sidebar-page-list t-scroll-fade min-h-0 flex-1 overflow-y-auto overflow-x-hidden scrollbar-thin scrollbar-overlay',
         )}
@@ -157,6 +166,7 @@ export function SidebarPageList({
             onSelect={listProps.onSelect}
             teamId={listProps.scope.teamId}
           >
+            <PersonalCapy teamId={listProps.scope.teamId} active={activePage} />
             {content(
               lifecycle?.enabled && lifecycle.filter !== 'active'
                 ? t('No conversations to show.')
@@ -166,6 +176,7 @@ export function SidebarPageList({
           </SidebarBotPins>
         ) : (
           <div className="shrink-0">
+            <PersonalCapy teamId={listProps.scope.teamId} active={activePage} tasks />
             <BotSubtasks
               key={listProps.scope.teamId}
               items={subtasks}

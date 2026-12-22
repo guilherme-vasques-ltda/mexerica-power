@@ -1,8 +1,10 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 /* eslint-disable max-lines -- the Mexerica computer access field (MEP-393) adds one line */
 import { ObjectId } from 'mongodb'
 
 import { db, withTransaction } from '@/lib/db'
 import { AppError } from '@/lib/errors'
+import { releaseBoxKeys } from '@/mexerica/vault-readers'
 
 import * as forgotten from './forgotten-devices'
 
@@ -294,7 +296,11 @@ export async function teamOrderingVcpus(teamId: string): Promise<number> {
 }
 
 export async function deleteAgentDevice(userId: string, deviceId: string): Promise<boolean> {
-  return forgotten.keep(await agentDevices().findOneAndDelete({ userId, deviceId }))
+  const removed = await agentDevices().findOneAndDelete({ userId, deviceId })
+
+  if (removed?.box) await releaseBoxKeys(userId, deviceId)
+
+  return forgotten.keep(removed)
 }
 
 /** Never infer a legacy Box's team from its owner. */

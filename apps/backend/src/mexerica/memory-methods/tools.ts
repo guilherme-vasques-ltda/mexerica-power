@@ -13,6 +13,7 @@ import { fuse } from '@/mexerica/memory-hybrid/rank'
 import { turnGrant } from '@/mexerica/notebooks/turn'
 
 import { verifiedProofs } from './evidence'
+import { propose, proposeDefinition } from './propose-tool'
 import { liveMethods } from './sources'
 import { decisions } from './store'
 
@@ -40,7 +41,8 @@ const definition = {
 
 // 'user' also covers CLI and thread sends. Only the server stamps a
 // direct signed-in request or the exact owner post that woke a Bot.
-async function allowed(ctx: PreviewToolContext) {
+// Answers with the conversation the owner is in.
+async function allowed(ctx: PreviewToolContext): Promise<string | false> {
   const { userId, teamId, sessionId, turnKey } = ctx
 
   if (!turnKey || ctx.slackThread || (ctx.conversationOwnerUserId ?? userId) !== userId)
@@ -63,7 +65,11 @@ async function allowed(ctx: PreviewToolContext) {
   const provider = await resolveTurnProvider(task, { teamId })
 
   if (provider.kind !== 'active' || provider.providerId !== 'native') return false
-  if (isBot(task)) return (await turnGrant(ctx))?.scope === 'bot'
+  if (isBot(task)) {
+    const grant = await turnGrant(ctx)
+
+    return grant?.scope === 'bot' && (grant.source?.sessionId ?? sessionId)
+  }
   if (ctx.turnOrigin !== 'user' || source.channelId) return false
   const current = await privateTaskForTurn({
     userId,
@@ -80,7 +86,8 @@ async function allowed(ctx: PreviewToolContext) {
     active?.ownerRequestId === source.messageId &&
     active.notebookSource?.messageId === source.messageId &&
     active.notebookSource.streamId === source.streamId &&
-    !active.notebookSource.channelId
+    !active.notebookSource.channelId &&
+    sessionId
   )
 }
 
@@ -173,7 +180,7 @@ export async function methodToolModule(ctx: PreviewToolContext): Promise<Preview
   if (!(await allowed(ctx).catch(() => false))) return { definitions: [], handlers: () => ({}) }
 
   return {
-    definitions: [definition],
+    definitions: [definition, proposeDefinition],
     handlers: (bound): Record<string, ToolHandler> => {
       if (
         bound.userId !== ctx.userId ||
@@ -184,7 +191,10 @@ export async function methodToolModule(ctx: PreviewToolContext): Promise<Preview
       )
         return {}
 
-      return { method_search: (args) => search(bound, args) }
+      return {
+        method_search: (args) => search(bound, args),
+        method_propose: (args) => propose(bound, args, () => allowed(bound)),
+      }
     },
   }
 }

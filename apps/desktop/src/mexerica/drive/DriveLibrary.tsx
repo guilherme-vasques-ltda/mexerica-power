@@ -1,6 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import { ChevronRight, RefreshCw, Search } from 'lucide-react'
-import { Fragment, useLayoutEffect, useRef, useState } from 'react'
+import { RefreshCw, Search } from 'lucide-react'
+import { useLayoutEffect, useRef, useState } from 'react'
 
 import { Button } from '../../components/ui/button'
 import { IconButton } from '../../components/ui/icon-button'
@@ -8,10 +8,10 @@ import { InputGroup, InputGroupInput } from '../../components/ui/input-group'
 import { AppSelect } from '../../components/ui/select'
 import { t } from '../../i18n'
 import { DRIVE_NAV_ITEMS } from '../../lib/teamOverviewNav'
-import { folderLabel } from '../files/labels'
 
 import { CreateDocument } from './CreateDocument'
 import { TeamPlaceNotice } from './DrivePlace'
+import { FolderPath } from './FolderPath'
 import { scopeOptions, targetKey } from './library'
 import { LibraryActions } from './LibraryActions'
 import { Empty, LibraryRows } from './LibraryRows'
@@ -45,25 +45,6 @@ function Filters({
 }: Pick<Props, 'choices' | 'location' | 'page' | 'onLocation' | 'browseOnly'>) {
   const { target, folder, search, category } = location
   const options = scopeOptions(choices)
-  const path = folder ? folder.split('/') : []
-  const crumbs = [
-    { label: t('All folders'), folder: '' },
-    ...path.map((name, index) => ({
-      label: index === 0 && target?.scope === 'bot' ? folderLabel(name) : name,
-      folder: path.slice(0, index + 1).join('/'),
-    })),
-  ]
-  const currentFolder = useRef<HTMLSpanElement>(null)
-  const previousFolder = useRef(folder)
-
-  function goTo(folder: string) {
-    onLocation({ ...location, folder, search: '' })
-  }
-
-  useLayoutEffect(() => {
-    if (browseOnly && folder !== previousFolder.current) currentFolder.current?.focus()
-    previousFolder.current = folder
-  }, [browseOnly, folder])
   const categories = [
     { value: 'active', label: t('Active') },
     { value: 'templates', label: t('Templates') },
@@ -129,41 +110,12 @@ function Filters({
           </InputGroup>
         )}
       </div>
-      {(browseOnly || path.length > 0) && (
-        <nav aria-label={t('Folders')} className="mt-3 flex flex-wrap items-center gap-1">
-          {browseOnly && folder && (
-            <Button size="xs" variant="ghost" onClick={() => goTo(path.slice(0, -1).join('/'))}>
-              {t('Back')}
-            </Button>
-          )}
-          {crumbs.map((crumb, index) => (
-            <Fragment key={crumb.folder}>
-              {index > 0 && (
-                <ChevronRight aria-hidden className="size-3 text-tertiary rtl:rotate-180" />
-              )}
-              {browseOnly && crumb.folder === folder ? (
-                <span
-                  ref={currentFolder}
-                  aria-current="location"
-                  tabIndex={-1}
-                  className="rounded px-2 py-1 font-medium break-all focus-visible:ring-2 focus-visible:ring-line-focus"
-                >
-                  {crumb.label}
-                </span>
-              ) : (
-                <Button
-                  size="xs"
-                  className="max-w-full truncate"
-                  variant="ghost"
-                  onClick={() => goTo(crumb.folder)}
-                >
-                  {crumb.label}
-                </Button>
-              )}
-            </Fragment>
-          ))}
-        </nav>
-      )}
+      <FolderPath
+        folder={folder}
+        bot={target?.scope === 'bot'}
+        browseOnly={browseOnly}
+        onFolder={(folder) => onLocation({ ...location, folder, search: '' })}
+      />
     </>
   )
 }

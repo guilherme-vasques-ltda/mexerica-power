@@ -22,6 +22,7 @@
     <string name="mexerica_team_share_confirm">ขอแชร์</string>
     <string name="mexerica_team_share_sent">ส่งคำขอแล้ว ผู้ดูแลระบบของทีมจะตรวจสอบ</string>
     <string name="mexerica_team_requests">คำขอแชร์</string>
+    <string name="mexerica_team_requests_failed">โหลดคำขอแชร์ไม่ได้</string>
     <string name="mexerica_team_requested_by_name">ขอโดย %1$s</string>
     <string name="mexerica_team_review">ตรวจสอบ</string>
     <string name="mexerica_team_a_member">สมาชิกคนหนึ่ง</string>

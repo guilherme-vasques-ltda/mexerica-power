@@ -1,9 +1,9 @@
 import { AsyncLocalStorage } from 'node:async_hooks'
 import { createHash } from 'node:crypto'
 
-import { forwardOrdinaryMcp } from './ordinary-transport'
+import { pinnedFetch } from '@/lib/net/safe-outbound'
 
-import type { pinnedFetch } from '@/lib/net/safe-outbound'
+import { forwardOrdinaryMcp } from './ordinary-transport'
 
 type Guard = { serverId: string; check: () => Promise<boolean>; bodyDigest?: string }
 const scopes = new AsyncLocalStorage<Guard>()
@@ -36,13 +36,32 @@ export function isOrdinaryCatalogForward() {
   return Boolean(scopes.getStore()?.bodyDigest)
 }
 
+/** The fetch for a send. `last` runs after every other wait, right before the request leaves. */
 export function catalogFetch(
   fallback: typeof pinnedFetch,
   ordinaryTransport?: Parameters<typeof forwardOrdinaryMcp>[3],
+  last: () => Promise<void> = () => Promise.resolve(),
 ): typeof pinnedFetch {
   const guard = scopes.getStore()
+  const check = guard?.bodyDigest ? guard.check : () => Promise.resolve(true)
 
-  return guard?.bodyDigest
-    ? (url, init) => forwardOrdinaryMcp(url, init ?? {}, guard.check, ordinaryTransport)
-    : fallback
+  if (guard?.bodyDigest || fallback === pinnedFetch)
+    return (url, init) =>
+      forwardOrdinaryMcp(
+        url,
+        init ?? {},
+        async () => {
+          if (!(await check())) return false
+          await last()
+
+          return true
+        },
+        ordinaryTransport,
+      )
+
+  return async (url, init) => {
+    await last()
+
+    return fallback(url, init)
+  }
 }

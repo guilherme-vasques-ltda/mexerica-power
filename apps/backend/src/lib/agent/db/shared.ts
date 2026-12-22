@@ -159,6 +159,10 @@ export type AgentConversation = ConversationTaskState & {
   readSeq?: number
   compactionSummary?: string
   compactionMessageCount?: number
+  /** Mexerica (MEP-1551): every cut not undone, whose messages are kept apart (rewind/store.ts). */
+  mexericaRewinds?: import('@/mexerica/rewind/store').RewindMark[]
+  /** Mexerica (MEP-1551): when a rewind, or its undo, last ended the agent's session here. */
+  mexericaRewoundAt?: Date
   parentSessionId?: string // The managing conversation: create_thread's opener or set_thread_parent's choice.
   botTopicOf?: string
   botTopicInstructions?: string

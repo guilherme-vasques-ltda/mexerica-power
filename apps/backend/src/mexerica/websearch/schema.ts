@@ -1,5 +1,7 @@
 import { z } from 'zod'
 
+import type { OutsideSignal } from '@/mexerica/outside-signals/detect'
+
 export const RECIPE_KINDS = ['search', 'fetch', 'social'] as const
 export const RECIPE_TIERS = ['free', 'paid'] as const
 export const SOCIAL_PLATFORMS = ['x', 'reddit', 'hn'] as const
@@ -201,6 +203,8 @@ export type WebSearchResponse = {
   attempts: ChainAttempt[]
   costUsd: number
   injectionSignalsDetected: boolean
+  /** Why, in a closed list; absent when there is nothing to say. The app shows it to the person. */
+  outsideSignals?: OutsideSignal[]
   note: string
 }
 
@@ -211,5 +215,7 @@ export type WebFetchResponse = {
   attempts: ChainAttempt[]
   costUsd: number
   injectionSignalsDetected: boolean
+  /** Why, in a closed list; absent when there is nothing to say. The app shows it to the person. */
+  outsideSignals?: OutsideSignal[]
   note: string
 }

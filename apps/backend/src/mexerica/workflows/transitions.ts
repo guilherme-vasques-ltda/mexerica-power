@@ -14,9 +14,31 @@ import {
 import { OPEN_RUN_STATUSES } from './policy'
 
 import type { MachineRun, TransitionResult, WorkflowRules } from './machine-shared'
-import type { Decision, RunHistoryEntry } from './policy'
+import type { CancelledStage, Decision, RunHistoryEntry, StageDef } from './policy'
 
 const MINUTE = 60_000
+
+/** True when no Bot was ever woken for the current stage before the wake-up being taken back. */
+export const isFirstWakeUp = (run: Pick<MachineRun, 'attempt' | 'round'>): boolean =>
+  run.attempt === 0 && !run.round
+
+/** What a cancel meets on an agent step: a pause drops the pending key, not the Bot's turn. */
+function cancelledStage(run: MachineRun, stage?: StageDef): CancelledStage | undefined {
+  if (stage?.kind !== 'agent_step' || !run.stageDeadlineAt) return undefined
+  const paused = run.status === 'paused'
+
+  if (paused && run.reason !== 'paused') return undefined
+  const met = {
+    effectKey: run.pendingEffectKey ?? run.idempotencyKey,
+    until: run.stageDeadlineAt,
+  }
+
+  if (paused || run.pendingEffectKey) return met
+
+  return isFirstWakeUp(run) ? { ...met, settled: 'not_started' } : undefined
+}
+
+const nextRound = (run: MachineRun) => (run.round ?? 0) + 1
 
 /** Applies a human decision (approve, reject or cancel) to a run. */
 export function applyDecision(
@@ -36,7 +58,7 @@ export function applyDecision(
   if (decision === 'cancel') {
     if (!OPEN_RUN_STATUSES.includes(run.status)) return fail('illegal_transition')
 
-    return terminal(
+    const result = terminal(
       run,
       'cancelled',
       'cancelled',
@@ -44,6 +66,9 @@ export function applyDecision(
       run.completedEffects,
       push(run, { at: now, from: run.status, to: 'cancelled', ...entry }),
     )
+    const met = cancelledStage(run, stage)
+
+    return result.ok && met ? ok({ ...result.state, cancelledStage: met }) : result
   }
   if (run.status !== 'waiting_approval' || stage?.kind !== 'human_approval')
     return fail('illegal_transition')
@@ -71,6 +96,11 @@ export function applyDecision(
 
   if (!target) return fail('unknown_stage')
   const status = statusForStage(target, run.status)
+  const used = rules.stages
+    .slice(targetIndex, run.stageIndex)
+    .some((row) =>
+      run.completedEffects.includes(idempotencyKeyFor(runIdOf(run), row.key, 0, run.round)),
+    )
 
   return ok(
     enterStage(
@@ -82,6 +112,7 @@ export function applyDecision(
       push(run, { at: now, from: run.status, to: status, ...entry }),
       now,
       run.status,
+      used ? nextRound(run) : run.round,
     ),
   )
 }
@@ -99,7 +130,7 @@ export function pauseRun(run: MachineRun, now: Date, by?: string): TransitionRes
   )
 }
 
-/** Resumes a paused run on its current stage, giving the stage a fresh timeout. */
+/** Resumes a paused run on its current stage: a fresh timeout and a new wake-up, same attempt. */
 export function resumeRun(
   run: MachineRun,
   rules: WorkflowRules,
@@ -111,6 +142,7 @@ export function resumeRun(
 
   if (!stage) return fail('unknown_stage')
   const status = statusForStage(stage, run.status)
+  const round = nextRound(run)
   const history = push(run, {
     at: now,
     from: run.status,
@@ -124,7 +156,8 @@ export function resumeRun(
       status,
       stageStartedAt: now,
       stageDeadlineAt: new Date(now.getTime() + stage.timeoutMinutes * MINUTE),
-      idempotencyKey: idempotencyKeyFor(runIdOf(run), stage.key, run.attempt),
+      idempotencyKey: idempotencyKeyFor(runIdOf(run), stage.key, run.attempt, round),
+      round,
     }),
   )
 }

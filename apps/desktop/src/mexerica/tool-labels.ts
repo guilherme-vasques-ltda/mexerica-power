@@ -52,6 +52,8 @@ function known(tool: string): string | null {
       return t('Transcribe audio or video')
     case 'translate_text':
       return t('Translate text')
+    case 'method_propose':
+      return t('Suggest a way of working')
     case 'render_ui':
       return t('Show a visual block')
     default:

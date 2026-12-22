@@ -12,6 +12,10 @@ export const semanticStatus = () => encoderStatus(config.memoryEncoderDir)
 
 export const shelfLife = () => resolveRecordsProvider()?.provider.records?.shelfLifeDays
 
+/** Undefined when the provider has no review lists: the app then hides them. */
+export const checks = (owner: { userId: string; teamId: string }) =>
+  resolveRecordsProvider()?.provider.records?.controls?.checks(owner)
+
 export function controls() {
   const surface = resolveRecordsProvider()?.provider.records?.controls
 

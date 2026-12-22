@@ -31,6 +31,7 @@ import './agent/routes-group-photo'
 
 import { createNotebookRoutes, createMethodRoutes } from '@/lib/agent/memory-slots/routes'
 import { createAnswerSuggestionRoutes } from '@/mexerica/berga/answer-suggestion-routes'
+import { isAgentCaller } from '@/mexerica/berga/guard'
 import { createBotStorageRoutes } from '@/mexerica/bot-storage/routes'
 import { createComputerWaitRoutes } from '@/mexerica/computer-wait/routes'
 import { createDeviceAppsRoutes } from '@/mexerica/device-apps/routes'
@@ -41,9 +42,11 @@ import { createReactionRoutes } from '@/mexerica/reactions/routes'
 import { createChatUiRoutes } from '@/mexerica/chat-ui/ui-catalog-capabilities'
 import { createConversationLifecycleRoutes } from '@/mexerica/conversation-lifecycle/routes'
 import { createNextPromptRoutes } from '@/mexerica/next-prompt/routes'
+import { createRewindRoutes } from '@/mexerica/rewind/routes'
 import { createSessionRecentsRoutes } from '@/mexerica/session-recents/routes'
 import { createSharedProjectRoutes } from '@/mexerica/shared-projects/routes'
 import { createSupportTicketRoutes } from '@/mexerica/support-tickets/routes'
+import { createBotPackRoutes } from '@/mexerica/bot-packs/routes'
 import { createTranscriptionRoutes } from '@/mexerica/transcription/routes'
 
 import { resolveMcpExtrasScope } from './agent/mcp-extras-scope'
@@ -93,8 +96,16 @@ agent.route(
   '/',
   createAnswerSuggestionRoutes((c) => resolveVerifiedTeamId(c, readTeamIdCandidate(c))),
 )
+agent.route(
+  '/',
+  createRewindRoutes<{ Variables: AuthVariables }>({
+    resolveTeam: (c, teamId) => resolveVerifiedTeamId(c, readTeamIdCandidate(c, teamId)),
+    isAgent: isAgentCaller,
+  }),
+)
 agent.route('/', createSessionRecentsRoutes())
 agent.route('/', createTranscriptionRoutes())
+agent.route('/', createBotPackRoutes())
 agent.route('/', createGmailReviewRoutes())
 agent.route('/', createSupportTicketRoutes())
 agent.route('/', createMcpExtrasRoutes(liveMcpExtrasDeps(resolveMcpExtrasScope)))

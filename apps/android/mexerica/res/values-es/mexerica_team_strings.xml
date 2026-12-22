@@ -22,6 +22,7 @@
     <string name="mexerica_team_share_confirm">Pedir compartir</string>
     <string name="mexerica_team_share_sent">Pedido enviado. Un administrador del equipo lo revisa.</string>
     <string name="mexerica_team_requests">Pedidos para compartir</string>
+    <string name="mexerica_team_requests_failed">No se pudieron cargar los pedidos para compartir.</string>
     <string name="mexerica_team_requested_by_name">Pedido por %1$s</string>
     <string name="mexerica_team_review">Revisar</string>
     <string name="mexerica_team_a_member">Un miembro</string>

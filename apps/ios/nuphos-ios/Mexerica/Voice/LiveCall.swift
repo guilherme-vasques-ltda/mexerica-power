@@ -44,6 +44,7 @@ final class LiveCall: Identifiable {
     private var tasks: [Task<Void, Never>] = []
     private var owedScheduled = false
     private var readyReceived = false
+    private static let places = LiveCallPlaces()
     private var openingAudio: LiveCallOpeningBuffer?
     private let clock = ContinuousClock.now
 
@@ -181,23 +182,21 @@ final class LiveCall: Identifiable {
         guard !state.ended, !Task.isCancelled else { return }
         carPlayAttempt?.advance(.post)
         if let attempt = carPlayAttempt { readPath(for: attempt) }
-        let callId: String
+        let claimed: String?
         do {
-            if let botSettings {
-                callId = try await openCall(model: botSettings.model ?? saved.model, voice: botSettings.voice ?? saved.voice)
-            } else {
-                do {
-                    callId = try await openCall(model: saved.model, voice: saved.voice)
-                } catch let refusal as LiveCallRefusal where ["voice_model_unavailable", "voice_voice_unavailable"].contains(refusal.code) {
-                    guard !state.ended, !Task.isCancelled else { return }
-                    callId = try await openCall(model: nil, voice: nil)
-                }
-            }
+            claimed = try await Self.places.claim(abandoned: { self.state.ended },
+                                                  ask: { try await self.askForPlace(saved) },
+                                                  giveBack: { await self.giveBack($0) })
         } catch {
+            guard !state.ended else { return }
             if LiveCallModel.asksForGeminiTerms(error) { needsTerms = true } else { fail(error, at: .post) }
             return
         }
-        guard !state.ended, !Task.isCancelled else { return }
+        guard let callId = claimed else { return }
+        guard !state.ended, !Task.isCancelled else {
+            Self.places.release(callId) { await self.giveBack($0) }
+            return
+        }
         carPlayAttempt?.advance(.socket)
         do {
             let onOpen: (@Sendable () -> Void)?
@@ -234,6 +233,34 @@ final class LiveCall: Identifiable {
         }
         pathMonitor = monitor
         monitor.start(queue: .global(qos: .utility))
+    }
+
+    /// Nil when the person hung up before a second request, without the saved picks, was made.
+    private func askForPlace(_ saved: LiveCallChoice) async throws -> String? {
+        if let botSettings {
+            return try await openCall(model: botSettings.model ?? saved.model, voice: botSettings.voice ?? saved.voice)
+        }
+        do {
+            return try await openCall(model: saved.model, voice: saved.voice)
+        } catch let refusal as LiveCallRefusal where ["voice_model_unavailable", "voice_voice_unavailable"].contains(refusal.code) {
+            guard !state.ended else { return nil }
+            return try await openCall(model: nil, voice: nil)
+        }
+    }
+
+    /// Connecting to an unused place and hanging up at once is what releases it, on any server.
+    private func giveBack(_ callId: String) async {
+        guard let opened = try? LiveCallAPI.socket(callId: callId, teamId: chat.teamId, token: token) else { return }
+        let (session, unused) = opened
+        unused.resume()
+        let limit = Task {
+            try? await Task.sleep(for: .seconds(5))
+            if !Task.isCancelled { unused.cancel(with: .normalClosure, reason: nil) }
+        }
+        try? await unused.send(.string(LiveCallAppMessage.hangup))
+        while (try? await unused.receive()) != nil {}
+        limit.cancel()
+        session.finishTasksAndInvalidate()
     }
 
     private func openCall(model: String?, voice: String?) async throws -> String {

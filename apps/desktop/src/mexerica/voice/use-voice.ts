@@ -118,6 +118,8 @@ export type KeyVault<P extends string> = {
   test: (provider: P) => Promise<SavedKey<P>>
   remove: (provider: P) => Promise<void>
   failed: () => string
+  /** What a refused change says, by its code; without it, the server's own text shows. */
+  problem?: (code: string | undefined) => string
   /** Reads that depend on this key, read again once it is saved or removed. */
   dependents?: () => Promise<unknown>
 }
@@ -176,9 +178,13 @@ export function useVoiceKeyChange<P extends string>(userId: string, vault: KeyVa
       // outcome next to the key.
       onError: (err, change) => {
         if (change.kind === 'test') return
-        toast.apiError(vault.failed(), err, {
-          fallback: t('Something went wrong'),
-        })
+        toast.apiError(
+          vault.failed(),
+          err,
+          vault.problem
+            ? { safeDescription: vault.problem }
+            : { fallback: t('Something went wrong') },
+        )
       },
       // The confirmed answer shows at once, even if reading the list again fails.
       onSuccess: (key, change) =>

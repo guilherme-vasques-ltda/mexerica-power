@@ -36,6 +36,11 @@ describe('conversation team API capabilities', () => {
       false,
     )
     expect(conversationTeamApiPathAllowed('POST', '/mcp')).toBe(false)
+    expect(conversationTeamApiPathAllowed('GET', '/mexerica-home/status-summary')).toBe(false)
+    expect(conversationCanonicalTeamApiPathAllowed('GET', '/mexerica-home/status-summary')).toBe(
+      false,
+    )
+    expect(conversationTeamApiRoute('GET', '/mexerica-home/status-summary')).toBeNull()
   })
 
   test('routes domain APIs through their canonical team handlers', () => {
