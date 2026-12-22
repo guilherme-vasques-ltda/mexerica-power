@@ -50,6 +50,8 @@ export const appApi = {
     window.api.mexericaLegalConsentSave(input),
   mexericaLegalDocumentRead: (doc: LegalDocId, lang?: string) =>
     window.api.mexericaLegalDocumentRead(doc, lang),
+  onMexericaLegalConsentChanged: (listener: () => void) =>
+    window.api?.onMexericaLegalConsentChanged?.(listener) ?? (() => undefined),
   appRequestNotifications: () => window.api.appRequestNotifications(),
   appOpenNotificationSettings: () => window.api.appOpenNotificationSettings(),
   appMacPermissions: () => window.api.appMacPermissions(),
