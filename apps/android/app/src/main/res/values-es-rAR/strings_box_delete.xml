@@ -3,5 +3,5 @@
     <string name="box_delete">Eliminar computadora</string>
     <string name="box_delete_named">¿Eliminar %1$s?</string>
     <string name="box_delete_failed">No se pudo eliminar la computadora</string>
-    <string name="box_delete_body">Esto elimina de forma permanente la computadora, sus archivos y los inicios de sesión de sus IA, y detiene las tareas que se ejecutan en ella. Tu historial de tareas se conserva en Nuphos.</string>
+    <string name="box_delete_body">Esto elimina de forma permanente la computadora, sus archivos y los inicios de sesión de sus IA, y detiene los trabajos que se ejecutan en ella. Tu historial de trabajos se conserva en Nuphos.</string>
 </resources>

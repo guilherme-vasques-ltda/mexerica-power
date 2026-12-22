@@ -3,8 +3,8 @@
 <resources>
     <string name="mexerica_home_filter_messages">Повідомлення</string>
     <string name="mexerica_home_filter_unread">Непрочитаний</string>
-    <string name="mexerica_home_search_placeholder_messages">Пошук Ботів, завдань і повідомлень</string>
-    <string name="mexerica_home_nothing_body_messages">Немає Бота, завдання, питання чи повідомлення з «%1$s»</string>
+    <string name="mexerica_home_search_placeholder_messages">Пошук Ботів, доручень і повідомлень</string>
+    <string name="mexerica_home_nothing_body_messages">Немає Бота, доручення, питання чи повідомлення з «%1$s»</string>
     <string name="mexerica_search_failed">Не вдалося виконати пошук у повідомленнях. Перевірте з’єднання.</string>
     <string name="mexerica_search_indexing">Старіші повідомлення ще додаються до пошуку.</string>
     <string name="mexerica_search_opening">Шукаємо повідомлення…</string>

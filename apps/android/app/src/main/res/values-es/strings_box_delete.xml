@@ -2,5 +2,5 @@
     <string name="box_delete">Eliminar computadora</string>
     <string name="box_delete_named">¿Eliminar %1$s?</string>
     <string name="box_delete_failed">No se pudo eliminar la computadora</string>
-    <string name="box_delete_body">Esto elimina para siempre la computadora, sus archivos y los inicios de sesión de sus IA, y detiene las tareas en curso. El historial de tareas se conserva en Mexerica.</string>
+    <string name="box_delete_body">Esto elimina para siempre la computadora, sus archivos y los inicios de sesión de sus IA, y detiene los trabajos en curso. El historial de trabajos se conserva en Mexerica.</string>
 </resources>

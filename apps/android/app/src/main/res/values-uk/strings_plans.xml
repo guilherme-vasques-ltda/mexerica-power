@@ -33,10 +33,10 @@
         <item quantity="other">%1$d кроку</item>
     </plurals>
     <plurals name="plans_job_count">
-        <item quantity="one">%1$d завдання</item>
-        <item quantity="few">%1$d завдання</item>
-        <item quantity="many">%1$d завдань</item>
-        <item quantity="other">%1$d завдання</item>
+        <item quantity="one">%1$d доручення</item>
+        <item quantity="few">%1$d доручення</item>
+        <item quantity="many">%1$d доручень</item>
+        <item quantity="other">%1$d доручення</item>
     </plurals>
     <plurals name="plans_command_count">
         <item quantity="one">%1$d команда</item>

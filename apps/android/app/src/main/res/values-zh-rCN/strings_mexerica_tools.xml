@@ -8,7 +8,7 @@
     <string name="mx_tool_transcribe_media">转写音频或视频</string>
     <string name="mx_tool_translate_text">翻译文本</string>
     <string name="mx_tool_render_ui">显示可视化块</string>
-    <string name="mx_step_naming_this_task">正在为此任务命名</string>
+    <string name="mx_step_naming_this_task">正在为此工作命名</string>
     <string name="mx_tool_failed">%1$s失败</string>
     <string name="mx_tool_method_propose">建议一种工作方式</string>
 </resources>

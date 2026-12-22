@@ -93,13 +93,13 @@ test('Bots shows the skeleton, not "No Bots yet", before the first listing arriv
 test('Tasks shows the skeleton, not "No tasks yet", before the first listing arrives', async () => {
   const text = await render(1, undefined)
 
-  assert.ok(!text.includes('No tasks yet'), text)
+  assert.ok(!text.includes('No jobs yet'), text)
   assert.ok(text.includes('skeleton'), text)
 })
 
 test('a listing that arrived empty says so on both pages', async () => {
   assert.ok((await render(0, [])).includes('No Bots yet'))
-  assert.ok((await render(1, [])).includes('No tasks yet'))
+  assert.ok((await render(1, [])).includes('No jobs yet'))
 })
 
 test('a listing with a Bot shows its rows', async () => {
