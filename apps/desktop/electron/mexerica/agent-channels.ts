@@ -7,6 +7,7 @@ import { deviceAppsChannels } from './device-apps'
 import { deviceAppsLocalChannels } from './device-apps-local'
 import { engineChannels } from './engine-choice'
 import { googleAccessChannels } from './google-access-ipc'
+import { boxIdleChannels } from './box-idle'
 import { machineMemoryChannels } from './machine-memory'
 import { messageQueueChannels } from './message-queue'
 import { metaImageChannels } from './meta-image-ipc'
@@ -28,6 +29,7 @@ export const mexericaAgentChannels = {
   ...messageQueueChannels,
   ...turnPauseChannels,
   ...machineMemoryChannels,
+  ...boxIdleChannels,
   ...taskPlanChannels,
   ...sharedTaskChannels,
   ...adminChannels,

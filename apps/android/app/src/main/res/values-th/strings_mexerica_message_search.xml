@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Search inside messages and the Unread filter (MEP-1743). -->
+<resources>
+    <string name="mexerica_home_filter_messages">ข้อความ</string>
+    <string name="mexerica_home_filter_unread">ยังไม่ได้อ่าน</string>
+    <string name="mexerica_home_search_placeholder_messages">ค้นหา Bot งาน และข้อความ</string>
+    <string name="mexerica_home_nothing_body_messages">ไม่มี Bot งาน คำถาม หรือข้อความที่มี “%1$s”</string>
+    <string name="mexerica_search_failed">ค้นหาข้อความไม่ได้ ตรวจสอบการเชื่อมต่อของคุณ</string>
+    <string name="mexerica_search_indexing">ข้อความเก่ายังกำลังถูกเพิ่มลงในการค้นหา</string>
+    <string name="mexerica_search_opening">กำลังค้นหาข้อความ…</string>
+    <string name="mexerica_search_gone">ข้อความนี้ไม่อยู่ในการสนทนาแล้ว</string>
+    <string name="mexerica_search_open_failed">เปิดข้อความนี้ไม่ได้ ตรวจสอบการเชื่อมต่อแล้วลองอีกครั้ง</string>
+    <string name="mexerica_home_unread_empty">ไม่มีรายการที่ยังไม่ได้อ่าน</string>
+    <string name="mexerica_home_unread_empty_body">การสนทนาที่มีสิ่งใหม่จะแสดงที่นี่</string>
+    <string name="mexerica_search_loading_more">กำลังโหลด…</string>
+</resources>

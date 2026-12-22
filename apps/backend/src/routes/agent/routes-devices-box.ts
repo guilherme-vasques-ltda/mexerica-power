@@ -15,9 +15,11 @@ import { requireBoxesAvailable } from '@/lib/agent/devices/box-instabox-client'
 import { resumeAdmitted } from '@/lib/agent/devices/box-start-admission'
 import { AppError } from '@/lib/errors'
 import { zv } from '@/lib/validate'
+import { startIdleNotice } from '@/mexerica/box-idle/store'
 import { boxListFlags } from '@/mexerica/box-team-account'
 
 import { deviceView } from './device-view'
+import { registerBoxIdleRoute } from './routes-devices-box-idle'
 import { readTeamIdCandidate } from './team-scope'
 
 import type { AgentDeviceRouteDependencies } from './routes-devices'
@@ -75,14 +77,17 @@ export function createAgentDeviceBoxRoutes(deps: AgentDeviceRouteDependencies) {
     const devices = await listAccessibleDevices(userId, teamId, deps.access)
     const role = teamId ? await deps.access.role(userId, teamId) : null
     const demand = c.req.query('metrics') === 'true'
+    // Only an app that shows the notice starts it (mexerica/box-idle).
+    const showsIdle = c.req.query('idle') === 'true'
 
     return c.json({
       ...boxListFlags(deps.box?.available() ?? false),
       canCreateBox: role === 'ADMINISTRATOR',
       devices: (
         await Promise.all(
-          devices.map(async (device) => {
-            const level = deviceAccess(device, userId, teamId) ?? 'use'
+          devices.map(async (listed) => {
+            const level = deviceAccess(listed, userId, teamId) ?? 'use'
+            const device = showsIdle && level !== 'use' ? await startIdleNotice(listed) : listed
             const view = await deviceView(deps, device, level)
 
             return view
@@ -244,6 +249,8 @@ export function createAgentDeviceBoxRoutes(deps: AgentDeviceRouteDependencies) {
       return c.json({ access })
     },
   )
+
+  registerBoxIdleRoute(routes, deps)
 
   routes.delete('/devices/:deviceId/box', zv('param', deviceParam), async (c) => {
     const { deviceId } = c.req.valid('param')

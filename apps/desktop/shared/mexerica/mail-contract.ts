@@ -58,7 +58,13 @@ export type ConnectBody = {
 export type ConnectGmailBody = { address: string; displayName: string }
 export type UpdateAccountBody = { displayName?: string; color?: AccountColor; password?: string }
 
-export type MailState = { mail: { version: number; providers: string[] }; active: boolean }
+/** What this app offers only when the server names it; an older server names none. */
+export const MAIL_FEATURES = ['forward', 'search'] as const
+export type MailFeature = (typeof MAIL_FEATURES)[number]
+export type MailState = {
+  mail: { version: number; providers: string[]; features?: string[] }
+  active: boolean
+}
 export type MailAccount = {
   id: string
   provider: string
@@ -104,6 +110,10 @@ export type DraftInput = {
   /** The message being answered. The server takes the thread headers from it. */
   replyTo?: string
 }
+/** `forward` is the message being passed on. The server copies its files into the draft. */
+export type ForwardInput = Omit<DraftInput, 'replyTo'> & { forward: string }
+/** `leftOut` names the files that did not fit in the draft. */
+export type CreatedDraft = { draft: Draft; leftOut: string[] }
 export type DraftState = 'draft' | 'sending' | 'uncertain'
 export type Draft = Omit<DraftInput, 'replyTo'> & {
   id: string
@@ -129,6 +139,7 @@ export type MailOp =
   | { kind: 'message'; accountId: string; messageId: string; images?: boolean }
   | { kind: 'act'; accountId: string; messageIds: string[]; action: MessageAction }
   | { kind: 'createDraft'; body: DraftInput }
+  | { kind: 'forward'; body: ForwardInput }
   | { kind: 'updateDraft'; draftId: string; revision: number; body: DraftInput }
   | { kind: 'deleteDraft'; draftId: string }
   | { kind: 'send'; draftId: string; revision: number; digest: string }
