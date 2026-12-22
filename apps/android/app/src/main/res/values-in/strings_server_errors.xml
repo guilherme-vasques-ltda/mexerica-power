@@ -34,4 +34,5 @@
     <string name="mx_server_error_timeout">Server terlalu lama merespons. Coba lagi.</string>
     <string name="mx_server_error_unreachable">Tidak dapat menjangkau server. Coba lagi.</string>
     <string name="mx_server_error_credential_key_unavailable">Penyimpanan aman tidak tersedia di server ini. Beri tahu pengelolanya.</string>
+    <string name="mx_server_error_owns_shared_team">Anda memiliki tim yang masih berisi orang lain. Keluarkan mereka dulu di Anggota, atau hapus tim di Pengaturan → Umum di komputer. Setelah itu, minta penghapusan akun lagi.</string>
 </resources>

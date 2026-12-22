@@ -228,6 +228,35 @@
 .personal-task-quick input::placeholder {
   color: var(--pt-faint);
 }
+.personal-task-quick-date {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  inline-size: fit-content;
+  margin-block: -0.75rem 1rem;
+  padding-inline-start: 0.7rem;
+  color: var(--pt-ink);
+  font-size: 0.8rem;
+  background: var(--pt-fill);
+  border-radius: 0.5rem;
+}
+.personal-task-quick-date[data-empty] {
+  margin: 0;
+  padding: 0;
+}
+.personal-task-quick-date span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+.personal-task-quick-date span svg {
+  flex-shrink: 0;
+  color: var(--pt-muted);
+}
+.personal-tasks .personal-task-quick-date button {
+  min-block-size: 1.5rem;
+  padding: 0;
+}
 .personal-task-saved {
   color: var(--pt-muted);
   font-size: 0.8rem;
