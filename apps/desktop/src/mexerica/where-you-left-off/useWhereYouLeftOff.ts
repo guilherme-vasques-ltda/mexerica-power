@@ -103,9 +103,8 @@ export function useWhereYouLeftOff({
 
   const arrival = sessionId ? arrivals[sessionId] : undefined
 
-  useEffect(() => {
-    if (arrival && sessionId && busy) end(sessionId)
-  }, [arrival, sessionId, busy])
+  // A turn that starts ends the return for good: the card does not come back after it.
+  if (arrival && sessionId && busy) end(sessionId)
 
   if (!arrival || !userId || !sessionId || !onScreen || busy || unavailable) return null
   const brief = briefOf(arrival, messages, asks, hasEarlier)
