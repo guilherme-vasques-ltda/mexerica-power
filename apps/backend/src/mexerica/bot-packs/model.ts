@@ -1,11 +1,23 @@
-// Packs per Bot (MEP-1574). Pure rules: which already-authorized connected servers
-// a Bot shows always, lists in a short catalog, or hides. Nothing here grants access: it only
+// Packs per Bot (MEP-1574, MEP-1597). Pure rules: which already-authorized servers, connections
+// and team skills a Bot shows always, lists in a short catalog, or hides. Nothing here grants access: it only
 // narrows what the Bot is already allowed to use.
 export const PACK_STATES = ['always', 'catalog', 'off'] as const
 
 export type PackState = (typeof PACK_STATES)[number]
 
-export type PackItem = { id: string; kind: 'mcp'; name: string; description: string }
+/** A team MCP server, a Mexerica Plugins connection, an official connector account, a team skill. */
+export const PACK_KINDS = ['mcp', 'plugin', 'connector', 'skill'] as const
+
+export type PackKind = (typeof PACK_KINDS)[number]
+
+/** `name` is what the model reads and asks for; `title`, when set, is what the owner reads instead. */
+export type PackItem = {
+  id: string
+  kind: PackKind
+  name: string
+  description: string
+  title?: string
+}
 
 /** Only `catalog` and `off` are stored: a pack with no entry is `always`, as before this feature. */
 export type PackStates = Record<string, 'catalog' | 'off'>
@@ -27,12 +39,20 @@ export const CATALOG_MAX_ITEMS = 40
 export const CATALOG_MAX_BYTES = 4096
 export const MAX_LOADED = 100
 const LINE_DESCRIPTION = 120
-const ID = /^mcp:[a-f0-9]{24}$/u
+const ID = /^(?:(?:mcp|plugin|connector):[a-f0-9]{24}|skill:[a-zA-Z0-9][a-zA-Z0-9._-]{0,127})$/u
 const CONTROL = /[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/gu
 
 const byCodeUnit = (a: string, b: string) => (a < b ? -1 : Number(a > b))
 
-export const packId = (kind: PackItem['kind'], key: string) => `${kind}:${key}`
+export const packId = (kind: PackKind, key: string) => `${kind}:${key}`
+
+export const isPackId = (id: string) => ID.test(id)
+
+export const kindOf = (id: string) => id.slice(0, id.indexOf(':')) as PackKind
+
+/** The kinds with a saved choice: the only ones a turn has to look up. */
+export const chosenKinds = (states: PackStates): ReadonlySet<PackKind> =>
+  new Set(Object.keys(states).map(kindOf))
 
 /** The saved states from a request body: ids that look like packs, `always` left out. Null when malformed. */
 export function parsePackStates(value: unknown): PackStates | null {
@@ -43,7 +63,7 @@ export function parsePackStates(value: unknown): PackStates | null {
   const states: PackStates = Object.create(null) as PackStates
 
   for (const [id, state] of entries) {
-    if (!ID.test(id) || !PACK_STATES.includes(state as PackState)) return null
+    if (!isPackId(id) || !PACK_STATES.includes(state as PackState)) return null
     if (state !== 'always') states[id] = state as 'catalog' | 'off'
   }
 

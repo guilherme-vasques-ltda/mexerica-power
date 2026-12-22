@@ -8,7 +8,9 @@ import { agentConversations } from '@/lib/agent/db'
 import { closeDb, connectDb, db } from '@/lib/db'
 import { AppError, errorHandler, notFoundHandler } from '@/lib/errors'
 import { teams } from '@/lib/identity/shared'
+import { personalCredentials } from '@/models/personal-credentials'
 
+import { livePackItems } from './bot-packs/items'
 import { createComposioActionRoutes } from './composio-action-routes'
 import {
   RATE_LIMIT_PER_MINUTE,
@@ -972,6 +974,67 @@ describe.skipIf(!mongoEnabled)('catalog actions (C3) with MongoDB', () => {
       .catch((error: unknown) => error)
 
     expect(refused).toMatchObject({ status: 403 })
+    expect(executed).toHaveLength(0)
+    expect(await log.find({ teamId: team }).toArray()).toMatchObject([{ outcome: 'denied' }])
+  })
+
+  test('a pack is a granted connection, but not one the older path still reaches', async () => {
+    const row = await connection(alice, 'notion')
+    const moved = await connection(alice, 'notion', {
+      migratedFrom: { kind: 'personal', id: new ObjectId() },
+    })
+    const { byos } = config
+    const older = { _id: moved.migratedFrom!.id, composioAccountId: moved.composioAccountId }
+
+    await personalCredentials().insertOne(older as never)
+    await grant(row, 'all')
+    await grant(moved, 'all')
+    config.byos = {
+      ...byos,
+      mexericaComposioCatalog: true,
+      composio: { ...byos.composio, apiKey: 'test-key' },
+    }
+    try {
+      const source = { sessionId: bot.botId, teamId: team, userId: alice, mcpServerIds: [] }
+      const id = row._id.toHexString()
+
+      expect(await livePackItems(source, new Set(['plugin'] as const))).toMatchObject([
+        { id: `plugin:${id}`, kind: 'plugin', name: `notion-${id.slice(-6)}` },
+      ])
+      expect(await actions.granted(bot)).toHaveLength(2)
+    } finally {
+      await personalCredentials().deleteOne({ _id: older._id })
+      config.byos = byos
+    }
+  })
+
+  test("a connection the Bot's packs turned off is not listed and is refused, also after the record", async () => {
+    const row = await connection(alice, 'notion')
+
+    await grant(row, 'all')
+    const log = db().collection('mexerica_composio_action_log')
+    const request = {
+      connection: row._id.toHexString(),
+      action: 'NOTION_SEARCH',
+      arguments: {},
+    }
+    const closed: CatalogBot = { ...bot, packGate: () => Promise.resolve(() => false) }
+    const closing: CatalogBot = {
+      ...bot,
+      packGate: async () => {
+        const started = await log.countDocuments({ teamId: team, outcome: 'started' })
+
+        return () => started === 0
+      },
+    }
+
+    expect((await actions.granted(bot)).map(({ _id }) => _id)).toContainEqual(row._id)
+    expect(await actions.granted(closed)).toEqual([])
+    for (const refusedBot of [closed, closing]) {
+      const refused = await actions.execute(refusedBot, request).catch((error: unknown) => error)
+
+      expect(refused).toMatchObject({ status: 403, code: 'connection_policy_denied' })
+    }
     expect(executed).toHaveLength(0)
     expect(await log.find({ teamId: team }).toArray()).toMatchObject([{ outcome: 'denied' }])
   })

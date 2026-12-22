@@ -1,13 +1,34 @@
 import { MAX_LOADED, NO_SESSION_PACKS } from './model'
 
 import type { PackDeps, PackSource } from './context'
-import type { LoadedPack, PackStates } from './model'
+import type { LoadedPack, PackItem, PackStates } from './model'
 
 const HEX = (n: number) => n.toString(16).padStart(24, '0')
 
 export const SERVER_A = HEX(1)
 export const SERVER_B = HEX(2)
 export const SERVER_C = HEX(3)
+export const PLUGIN = HEX(4)
+export const CONNECTOR = HEX(5)
+
+/** One pack of each kind beyond servers. */
+export const OTHER_PACKS: PackItem[] = [
+  {
+    id: `plugin:${PLUGIN}`,
+    kind: 'plugin',
+    name: 'notion-000004',
+    title: 'Notion da equipe',
+    description: 'A notion connection of this Bot.',
+  },
+  {
+    id: `connector:${CONNECTOR}`,
+    kind: 'connector',
+    name: 'mexerica-titanos',
+    title: 'Titanos',
+    description: 'Tools from Titanos.',
+  },
+  { id: 'skill:release-notes', kind: 'skill', name: 'release-notes', description: 'Writes notes.' },
+]
 
 type Row = { generation: number; seq: number; turns: Map<string, number>; packs: LoadedPack[] }
 
@@ -17,6 +38,7 @@ export function fakePackDeps(
     enabled?: boolean
     sources?: Record<string, PackSource | null | undefined>
     servers?: { id: string; name: string }[]
+    others?: PackItem[]
     states?: Record<string, PackStates>
   } = {},
 ) {
@@ -59,6 +81,8 @@ export function fakePackDeps(
             },
       ),
     servers: (_team, ids) => Promise.resolve(servers.filter((s) => ids.includes(s.id))),
+    others: (_source, kinds) =>
+      Promise.resolve((input.others ?? []).filter((item) => kinds.has(item.kind))),
     store: {
       bot: ({ botId }) =>
         Promise.resolve({
