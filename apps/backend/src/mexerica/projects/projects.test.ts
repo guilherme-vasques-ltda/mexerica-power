@@ -41,11 +41,13 @@ function memoryStore(): ProjectStore & { docs: ProjectDoc[] } {
       const doc = docs.find((d) => d.teamId === teamId && d._id === id)
 
       if (!doc || doc.revision !== expectedRevision) return null
-      const { category, ...fields } = changes
+      const { category, driveFolder, ...fields } = changes
 
       Object.assign(doc, fields, { updatedAt: now, revision: doc.revision + 1 })
       if (category === null) delete doc.category
       else if (category !== undefined) doc.category = category
+      if (driveFolder === null) delete doc.driveFolder
+      else if (driveFolder !== undefined) doc.driveFolder = driveFolder
 
       return structuredClone(doc)
     },
@@ -66,6 +68,7 @@ function harness(
   deliverables = false,
   comments = false,
   workflows = false,
+  drive = false,
 ) {
   const store = memoryStore()
   const moves: unknown[] = []
@@ -95,6 +98,7 @@ function harness(
       deliverables: () => deliverables,
       deliverableComments: () => comments,
       workflows: () => workflows,
+      drive: () => drive,
       removeNotes: async () => {},
       move: async (move) => {
         moves.push(move)
@@ -226,6 +230,87 @@ describe('project categories', () => {
 
     expect(projects.map((project) => project.category)).toEqual(['education'])
     expect(store.docs.map((doc) => doc.revision)).toEqual([1, 1, 1])
+  })
+})
+
+describe('project Drive folder', () => {
+  test('it is announced only while the team Drive is on', async () => {
+    const off = harness()
+    const on = harness(false, false, false, false, false, true)
+
+    expect(await (await off.call('GET', '/capabilities')).json()).not.toHaveProperty(
+      'projectDriveFolder',
+    )
+    expect(await (await on.call('GET', '/capabilities')).json()).toMatchObject({
+      projectDriveFolder: 1,
+    })
+  })
+
+  test('the editor sets, changes and removes it; an older app keeps it', async () => {
+    const { call, store } = harness()
+    const plain = await categoryProject(call('POST', '/', { name: 'Plain' }))
+    const created = await categoryProject(
+      call('POST', '/', { ...power, driveFolder: 'Clientes/Aurora' }),
+    )
+    const path = `/${created.id}`
+
+    expect(plain).not.toHaveProperty('driveFolder')
+    expect(created.driveFolder).toBe('Clientes/Aurora')
+    const renamed = await categoryProject(
+      call('PATCH', path, { expectedRevision: 1, name: 'Renamed by older app' }),
+    )
+
+    expect(renamed.driveFolder).toBe('Clientes/Aurora')
+    const changed = await categoryProject(
+      call('PATCH', path, { expectedRevision: 2, driveFolder: 'Clientes/Joa\u0303o' }),
+    )
+
+    expect(changed.driveFolder).toBe('Clientes/Jo\u00e3o')
+    expect((await call('PATCH', path, { expectedRevision: 2, driveFolder: null })).status).toBe(409)
+    const cleared = await categoryProject(
+      call('PATCH', path, { expectedRevision: 3, driveFolder: null }),
+    )
+
+    expect(cleared).not.toHaveProperty('driveFolder')
+    expect(store.docs.find((doc) => doc._id === created.id)).not.toHaveProperty('driveFolder')
+  })
+
+  test('a bad path is refused, and only who edits the project changes it', async () => {
+    const { call, as, store } = harness()
+    const shared = await categoryProject(call('POST', '/', { ...power, driveFolder: 'Marca' }))
+    const hidden = await categoryProject(
+      call('POST', '/', { name: 'Hidden', visibility: 'private', driveFolder: 'Reservado' }),
+    )
+
+    for (const driveFolder of [
+      '',
+      1,
+      '/',
+      '../x',
+      'a//b',
+      'a/',
+      '/a',
+      'a\\b',
+      'a\nb',
+      'x/'.repeat(8) + 'x',
+      'x'.repeat(1_025),
+    ]) {
+      expect((await call('POST', '/', { name: 'Bad', driveFolder })).status).toBe(400)
+      expect(
+        (await call('PATCH', `/${shared.id}`, { expectedRevision: 1, driveFolder })).status,
+      ).toBe(400)
+    }
+    as(BIA)
+    expect(
+      (await call('PATCH', `/${shared.id}`, { expectedRevision: 1, driveFolder: 'Outra' })).status,
+    ).toBe(403)
+    expect(
+      (await call('PATCH', `/${hidden.id}`, { expectedRevision: 1, driveFolder: null })).status,
+    ).toBe(404)
+    expect((await categoryProjects(call('GET', '/'))).map((item) => item.driveFolder)).toEqual([
+      'Marca',
+    ])
+    expect(store.docs.map((doc) => doc.revision)).toEqual([1, 1])
   })
 })
 
