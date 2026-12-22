@@ -1,0 +1,151 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+// What the server and the E-mail page agree on (MEP-1587). The source of truth is
+// apps/backend/src/mexerica/mail/contract.ts; contract.test.ts fails when the two drift.
+
+export const MAIL_LIMITS = {
+  accounts: 10,
+  drafts: 200,
+  page: 50,
+  recipients: 100,
+  bulk: 200,
+  subjectChars: 998,
+  bodyChars: 200_000,
+  attachmentBytes: 8 * 1024 * 1024,
+  attachmentsBytes: 20 * 1024 * 1024,
+  attachments: 20,
+  downloadBytes: 25 * 1024 * 1024,
+} as const
+
+export const ACCOUNT_COLORS = [
+  'orange',
+  'green',
+  'blue',
+  'purple',
+  'pink',
+  'yellow',
+  'gray',
+] as const
+export const FOLDER_ROLES = [
+  'inbox',
+  'sent',
+  'drafts',
+  'archive',
+  'trash',
+  'junk',
+  'other',
+] as const
+export const MESSAGE_ACTIONS = ['read', 'unread', 'star', 'unstar', 'archive', 'trash'] as const
+
+export type AccountColor = (typeof ACCOUNT_COLORS)[number]
+export type FolderRole = (typeof FOLDER_ROLES)[number]
+export type MessageAction = (typeof MESSAGE_ACTIONS)[number]
+
+export type MailEndpoint =
+  | { host: string; port: 993 | 465; security: 'tls' }
+  | { host: string; port: 143 | 587; security: 'starttls' }
+
+export type ConnectBody = {
+  address: string
+  displayName: string
+  username?: string
+  password: string
+  imap: MailEndpoint
+  smtp: MailEndpoint
+}
+export type UpdateAccountBody = { displayName?: string; color?: AccountColor; password?: string }
+
+export type MailState = { mail: { version: number; providers: string[] }; active: boolean }
+export type MailAccount = {
+  id: string
+  provider: string
+  address: string
+  displayName: string
+  color: AccountColor
+  status: 'connected' | 'reconnect'
+}
+export type MailFolder = { path: string; name: string; role: FolderRole; unread: number }
+export type MailPerson = { name: string; address: string }
+export type MessageSummary = {
+  id: string
+  accountId: string
+  from: MailPerson[]
+  to: MailPerson[]
+  subject: string
+  date: string
+  read: boolean
+  starred: boolean
+  answered: boolean
+  hasAttachments: boolean
+}
+export type MessagePage = { messages: MessageSummary[]; nextCursor: string | null }
+export type MailAttachment = { id: string; name: string; type: string; bytes: number }
+export type Message = MessageSummary & {
+  cc: MailPerson[]
+  replyTo: MailPerson[]
+  text: string
+  html: string | null
+  blockedImages: number
+  truncated: boolean
+  attachments: MailAttachment[]
+}
+export type DraftInput = {
+  accountId: string
+  to: MailPerson[]
+  cc: MailPerson[]
+  bcc: MailPerson[]
+  subject: string
+  text: string
+  /** The message being answered. The server takes the thread headers from it. */
+  replyTo?: string
+}
+export type DraftState = 'draft' | 'sending' | 'uncertain'
+export type Draft = Omit<DraftInput, 'replyTo'> & {
+  id: string
+  isReply: boolean
+  attachments: MailAttachment[]
+  state: DraftState
+  revision: number
+  digest: string
+  updatedAt: string
+}
+export type SendResult =
+  { state: 'sent'; rejected: string[]; savedToSent: boolean } | { state: 'uncertain'; draft: Draft }
+
+/** Everything the page may ask the server for; request.ts turns each into one allowed route. */
+export type MailOp =
+  | { kind: 'state' | 'activate' | 'deactivate' | 'accounts' | 'drafts' }
+  | { kind: 'connect'; body: ConnectBody }
+  | { kind: 'updateAccount'; accountId: string; body: UpdateAccountBody }
+  | { kind: 'removeAccount'; accountId: string }
+  | { kind: 'folders'; accountId: string }
+  | { kind: 'messages'; accountId: string; folder: string; q?: string; cursor?: string }
+  | { kind: 'message'; accountId: string; messageId: string; images?: boolean }
+  | { kind: 'act'; accountId: string; messageIds: string[]; action: MessageAction }
+  | { kind: 'createDraft'; body: DraftInput }
+  | { kind: 'updateDraft'; draftId: string; revision: number; body: DraftInput }
+  | { kind: 'deleteDraft'; draftId: string }
+  | { kind: 'send'; draftId: string; revision: number; digest: string }
+  | { kind: 'reopen'; draftId: string; revision: number }
+  | { kind: 'removeAttachment'; draftId: string; attachmentId: string; revision: number }
+
+export type MailUpload = {
+  draftId: string
+  revision: number
+  name: string
+  type: string
+  bytes: Uint8Array
+}
+export type MailDownload = {
+  accountId: string
+  messageId: string
+  attachmentId: string
+  name: string
+}
+
+export type MailWindowApi = {
+  /** `null` for `state` when the server has no E-mail. */
+  mexericaMail(userId: string, teamId: string, op: MailOp): Promise<unknown>
+  mexericaMailAttach(userId: string, teamId: string, file: MailUpload): Promise<{ draft: Draft }>
+  /** Asks where to save, then writes the file there; false when the person cancelled. */
+  mexericaMailDownload(userId: string, teamId: string, file: MailDownload): Promise<boolean>
+}

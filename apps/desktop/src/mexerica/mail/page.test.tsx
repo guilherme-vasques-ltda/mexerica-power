@@ -1,0 +1,417 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+// The page against a pretend server: turning on, connecting, reading, selecting and sending.
+import assert from 'node:assert/strict'
+
+import { afterEach, beforeEach, mock, test } from 'bun:test'
+import { Window } from 'happy-dom'
+import { act, createElement } from 'react'
+
+import type {
+  Draft,
+  MailAccount,
+  MailOp,
+  Message,
+  MessageSummary,
+} from '../../../shared/mexerica/mail-contract'
+
+const dom = new Window({ settings: { disableIframePageLoading: true } })
+
+for (const key of Object.getOwnPropertyNames(dom)) {
+  if (!(key in globalThis))
+    Object.defineProperty(globalThis, key, {
+      configurable: true,
+      writable: true,
+      value: Reflect.get(dom, key),
+    })
+}
+Object.defineProperty(globalThis, 'window', { configurable: true, writable: true, value: dom })
+Object.defineProperty(globalThis, 'navigator', { configurable: true, value: dom.navigator })
+dom.localStorage.setItem('nuphos.locale', 'en')
+Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true })
+
+mock.module('../../components/ui/select', () => ({
+  AppSelect: (props: {
+    ariaLabel: string
+    value: string
+    options: { value: string; label: unknown }[]
+    onValueChange: (value: string) => void
+  }) =>
+    createElement(
+      'select',
+      {
+        'aria-label': props.ariaLabel,
+        value: props.value,
+        onChange: (event: { target: { value: string } }) => props.onValueChange(event.target.value),
+      },
+      props.options.map((o) => createElement('option', { key: o.value, value: o.value }, o.value)),
+    ),
+}))
+
+const account = (id: string, address: string): MailAccount => ({
+  id,
+  provider: 'imap',
+  address,
+  displayName: 'Ana',
+  color: 'blue',
+  status: 'connected',
+})
+const summary = (accountId: string, id: string, day: number): MessageSummary => ({
+  id,
+  accountId,
+  from: [{ name: 'Bo Lima', address: 'bo@example.com' }],
+  to: [{ name: '', address: 'ana@example.com' }],
+  subject: `Subject ${id}`,
+  date: `2026-01-0${String(day)}T12:00:00.000Z`,
+  read: false,
+  starred: false,
+  answered: false,
+  hasAttachments: false,
+})
+
+type Server = {
+  present: boolean
+  active: boolean
+  accounts: MailAccount[]
+  messages: Record<string, MessageSummary[]>
+  drafts: Draft[]
+}
+let server: Server
+let ops: MailOp[]
+
+const state = () => ({ mail: { version: 1, providers: ['imap'] }, active: server.active })
+const message = (op: Extract<MailOp, { kind: 'message' }>): Message => ({
+  ...(server.messages[op.accountId].find((item) => item.id === op.messageId) as MessageSummary),
+  cc: [],
+  replyTo: [],
+  text: 'Plain body',
+  html: '<p>Hello <img src="https://img.example.com/a.png"></p>',
+  blockedImages: op.images ? 0 : 1,
+  truncated: false,
+  attachments: [],
+})
+let draft: Draft
+
+function answer(op: MailOp): unknown {
+  switch (op.kind) {
+    case 'state':
+      return server.present ? state() : null
+    case 'activate':
+      server.active = true
+
+      return state()
+    case 'accounts':
+      return { accounts: server.accounts }
+    case 'connect': {
+      const added = account('new', op.body.address)
+
+      server.accounts = [added]
+      server.messages.new = []
+
+      return { account: added }
+    }
+    case 'folders':
+      return { folders: [{ path: 'INBOX', name: 'INBOX', role: 'inbox', unread: 0 }] }
+    case 'messages':
+      return { messages: server.messages[op.accountId], nextCursor: null }
+    case 'message':
+      return { message: message(op) }
+    case 'drafts':
+      return { drafts: server.drafts }
+    case 'reopen':
+      server.drafts = server.drafts.map((item) => ({ ...item, state: 'draft', revision: 2 }))
+
+      return { draft: server.drafts[0] }
+    case 'createDraft':
+      draft = {
+        ...op.body,
+        id: 'draft-1',
+        isReply: Boolean(op.body.replyTo),
+        attachments: [],
+        state: 'draft',
+        revision: 1,
+        digest: 'a'.repeat(64),
+        updatedAt: '2026-01-01T00:00:00.000Z',
+      }
+
+      return { draft }
+    case 'send':
+      return { state: 'sent', rejected: [], savedToSent: true }
+    default:
+      return undefined
+  }
+}
+
+Object.assign(dom, {
+  api: {
+    mexericaMail: async (_userId: string, _teamId: string, op: MailOp) => {
+      ops.push(op)
+
+      return answer(op)
+    },
+  },
+})
+
+const { createRoot } = await import('react-dom/client')
+const { queryClient } = await import('../../lib/query/client')
+const { MailPage } = await import('./MailPage')
+
+const mounted: (() => Promise<void>)[] = []
+
+afterEach(async () => {
+  for (const close of mounted.splice(0)) await close()
+})
+beforeEach(() => {
+  queryClient.clear()
+  ops = []
+  server = { present: true, active: true, accounts: [], messages: {}, drafts: [] }
+})
+
+const tick = () => act(() => new Promise<void>((resolve) => setTimeout(resolve, 5)))
+
+async function until<T>(read: () => T | null | undefined | false): Promise<T> {
+  for (let attempt = 0; attempt < 200; attempt++) {
+    const found = read()
+
+    if (found) return found
+    await tick()
+  }
+  throw new Error(`never appeared: ${dom.document.body.textContent ?? ''}`)
+}
+
+async function render() {
+  const container = dom.document.createElement('div')
+
+  dom.document.body.append(container)
+  const root = createRoot(container as unknown as HTMLElement)
+
+  await act(() => root.render(createElement(MailPage, { teamId: 'team', userId: 'ana' })))
+  mounted.push(async () => {
+    await act(() => root.unmount())
+    container.remove()
+  })
+  await tick()
+
+  return container as unknown as HTMLElement
+}
+
+const all = <T extends Element>(selector: string) => [
+  ...(dom.document.body.querySelectorAll(selector) as unknown as Iterable<T>),
+]
+const button = (label: string) =>
+  until(() =>
+    all<HTMLButtonElement>('button').find(
+      (item) => item.textContent === label || item.getAttribute('aria-label') === label,
+    ),
+  )
+const checkbox = (label: string) =>
+  until(() => all<HTMLElement>(`[role="checkbox"][aria-label="${label}"]`)[0])
+const click = async (element: HTMLElement) => {
+  await act(() => element.click())
+  await tick()
+}
+const field = (label: string) =>
+  until(() =>
+    all<HTMLLabelElement>('label')
+      .find((item) => item.textContent?.startsWith(label))
+      ?.querySelector('input'),
+  )
+
+async function type(input: HTMLInputElement, value: string) {
+  await act(() => {
+    const setter = Object.getOwnPropertyDescriptor(dom.HTMLInputElement.prototype, 'value')!.set!
+
+    setter.call(input, value)
+    input.dispatchEvent(new dom.Event('input', { bubbles: true }) as never)
+  })
+}
+const text = () => dom.document.body.textContent ?? ''
+
+test('a server without E-mail shows nothing', async () => {
+  server.present = false
+  const page = await render()
+
+  await until(() => ops.length > 0)
+  await tick()
+  assert.equal(page.textContent, '')
+})
+
+test('turning on, then connecting an account without keeping its password', async () => {
+  server.active = false
+  await render()
+
+  await click(await button('Turn on Email'))
+  const password = await field('App password')
+
+  await type(await field('Email address'), 'ana@icloud.example.com')
+  await type(password, 'app-password')
+  await click(await button('Connect account'))
+  await until(() => text().includes('No messages here.'))
+
+  const connect = ops.find((op) => op.kind === 'connect')
+
+  assert.ok(connect?.kind === 'connect')
+  assert.equal(connect.body.imap.host, 'imap.mail.me.com')
+  assert.deepEqual(connect.body.smtp, {
+    host: 'smtp.mail.me.com',
+    port: 587,
+    security: 'starttls',
+  })
+  const cached = queryClient
+    .getQueryCache()
+    .getAll()
+    .map((query) => JSON.stringify([query.queryKey, query.state.data]))
+
+  assert.equal(cached.join('').includes('app-password'), false)
+  assert.equal(JSON.stringify({ ...dom.localStorage }).includes('app-password'), false)
+})
+
+test('a message opens sandboxed, and remote images load only after the person asks', async () => {
+  server.accounts = [account('a', 'ana@example.com')]
+  server.messages.a = [summary('a', 'm1', 1)]
+  await render()
+
+  await click(await until(() => all<HTMLElement>('li button:not([role])').at(-1)))
+  const frame = await until(() => all<HTMLIFrameElement>('iframe')[0])
+
+  assert.equal(frame.getAttribute('sandbox'), 'allow-popups')
+  assert.equal(frame.getAttribute('name'), 'nuphos-file-preview')
+  assert.match(frame.getAttribute('srcdoc') ?? '', /img-src data:;/u)
+  assert.equal(ops.filter((op) => op.kind === 'act').length, 0)
+  await click(await button('Show images'))
+  await until(() => all('iframe')[0]?.getAttribute('srcdoc')?.includes('img-src data: https:'))
+  assert.deepEqual(
+    ops.flatMap((op) => (op.kind === 'message' ? [Boolean(op.images)] : [])),
+    [false, true],
+  )
+})
+
+test('all accounts are merged, and a selection is archived account by account', async () => {
+  server.accounts = [account('a', 'ana@example.com'), account('b', 'ana@example.test')]
+  server.messages.a = [summary('a', 'a3', 3), summary('a', 'a1', 1)]
+  server.messages.b = [summary('b', 'b2', 2)]
+  await render()
+
+  await until(() => text().includes('Subject b2'))
+  const order = [...text().matchAll(/Subject (\w\d)/gu)].map((match) => match[1])
+
+  assert.deepEqual(order, ['a3', 'b2', 'a1'])
+  await click(await checkbox('Select message: Subject a3'))
+  await click(await checkbox('Select message: Subject b2'))
+  await until(() => text().includes('2 selected'))
+  await click(await button('Archive'))
+
+  assert.deepEqual(
+    ops.flatMap((op) => (op.kind === 'act' ? [[op.accountId, op.messageIds, op.action]] : [])),
+    [
+      ['a', ['a3'], 'archive'],
+      ['b', ['b2'], 'archive'],
+    ],
+  )
+})
+
+test('nothing is sent until Send, which carries the saved revision and digest', async () => {
+  server.accounts = [account('a', 'ana@example.com')]
+  server.messages.a = []
+  await render()
+
+  await click(await button('New email'))
+  const send = await button('Send')
+
+  assert.equal(send.disabled, true)
+  await type(await field('To'), 'bo@example.com')
+  assert.equal(
+    ops.some((op) => op.kind === 'createDraft' || op.kind === 'send'),
+    false,
+  )
+  await click(await button('Send'))
+  await until(() => !text().includes('Discard draft'))
+
+  assert.deepEqual(
+    ops.flatMap((op) => (op.kind === 'createDraft' || op.kind === 'send' ? [op.kind] : [])),
+    ['createDraft', 'send'],
+  )
+  assert.deepEqual(
+    ops.find((op) => op.kind === 'send'),
+    { kind: 'send', draftId: 'draft-1', revision: 1, digest: 'a'.repeat(64) },
+  )
+})
+
+const kept = (state: Draft['state']): Draft => ({
+  id: 'draft-9',
+  accountId: 'a',
+  to: [{ name: '', address: 'bo@example.com' }],
+  cc: [],
+  bcc: [],
+  subject: 'Kept',
+  text: 'Hi',
+  isReply: false,
+  attachments: [],
+  state,
+  revision: 1,
+  digest: 'c'.repeat(64),
+  updatedAt: '2026-01-01T00:00:00.000Z',
+})
+
+async function openKeptDraft(state: Draft['state']) {
+  server.accounts = [account('a', 'ana@example.com')]
+  server.messages.a = []
+  server.drafts = [kept(state)]
+  await render()
+  await click(
+    await until(() =>
+      all<HTMLButtonElement>('button').find((b) => /Drafts/u.test(b.textContent ?? '')),
+    ),
+  )
+  await click(
+    await until(() => all<HTMLElement>('li button').find((b) => b.textContent?.includes('Kept'))),
+  )
+  await button('Discard draft')
+}
+
+test('a draft that may have gone out is only sent after Try again and another Send', async () => {
+  await openKeptDraft('uncertain')
+
+  await until(() => text().includes('This email may have been sent.'))
+  assert.equal(
+    all('button').some((item) => item.textContent === 'Send'),
+    false,
+  )
+  await click(await button('Try again'))
+  const send = await button('Send')
+
+  assert.equal(ops.filter((op) => op.kind === 'send').length, 0)
+  await click(send)
+  assert.deepEqual(
+    ops.flatMap((op) =>
+      op.kind === 'reopen' || op.kind === 'send' ? [[op.kind, op.revision]] : [],
+    ),
+    [
+      ['reopen', 1],
+      ['send', 2],
+    ],
+  )
+})
+
+test('a draft that is being sent is locked', async () => {
+  await openKeptDraft('sending')
+
+  await until(() => text().includes('This email is being sent.'))
+  assert.equal(
+    all('button').some((item) => item.textContent === 'Send'),
+    false,
+  )
+  assert.equal((await button('Discard draft')).disabled, true)
+  assert.equal((await field('Subject')).readOnly, true)
+  server.drafts = []
+  await click(await button('Refresh'))
+  await until(() => !text().includes('Discard draft'))
+})
+
+test('the draft limit has its own words', async () => {
+  const { describeMailError } = await import('./errors')
+
+  assert.equal(
+    describeMailError('mail_draft_limit'),
+    'You have too many drafts. Delete some and try again.',
+  )
+})
