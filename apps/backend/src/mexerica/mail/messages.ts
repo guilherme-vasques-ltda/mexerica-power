@@ -19,7 +19,7 @@ import {
   summaryOf,
 } from './message-view'
 
-import type { AccountRow } from './accounts'
+import type { ImapRow } from './accounts'
 import type {
   FolderRole,
   MailAttachment,
@@ -28,6 +28,7 @@ import type {
   MessageAction,
   MessagePage,
 } from './contract'
+import type { ReplySource } from './drafts'
 import type { ImapPool } from './imap-pool'
 import type { Place } from './message-view'
 import type { MailRun } from './plugin'
@@ -76,7 +77,7 @@ export function createMailbox(pool: ImapPool) {
     return item
   }
   const at = <T>(
-    row: AccountRow,
+    row: ImapRow,
     { signal }: MailRun,
     id: string,
     work: (client: ImapFlow, place: Place) => Promise<T>,
@@ -93,7 +94,7 @@ export function createMailbox(pool: ImapPool) {
   }
 
   return {
-    folders: (row: AccountRow, { signal }: MailRun): Promise<MailFolder[]> =>
+    folders: (row: ImapRow, { signal }: MailRun): Promise<MailFolder[]> =>
       pool.use(row, signal, async (client) => {
         const folders = await client.list({ statusQuery: { unseen: true } })
         const archive = archiveOf(folders)
@@ -114,7 +115,7 @@ export function createMailbox(pool: ImapPool) {
       }),
 
     page: (
-      row: AccountRow,
+      row: ImapRow,
       { signal }: MailRun,
       { folder, q, cursor }: { folder: string; q?: string; cursor?: string },
     ): Promise<MessagePage> =>
@@ -146,7 +147,7 @@ export function createMailbox(pool: ImapPool) {
         }),
       ),
 
-    message: (row: AccountRow, run: MailRun, id: string, images: boolean): Promise<Message> =>
+    message: (row: ImapRow, run: MailRun, id: string, images: boolean): Promise<Message> =>
       at(row, run, id, async (client, place) => {
         const item = await open(client, place)
         const parts = partsOf(item.bodyStructure)
@@ -160,7 +161,11 @@ export function createMailbox(pool: ImapPool) {
           source === undefined
             ? undefined
             : cleanHtml(source, {
-                inline: await inlineImages(client, place.uid, parts, source),
+                inline: await inlineImages(
+                  (part, max) => read(client, place.uid, part, max),
+                  parts,
+                  source,
+                ),
                 images,
               })
         const words = text?.bytes.toString('utf8') ?? ''
@@ -178,7 +183,7 @@ export function createMailbox(pool: ImapPool) {
       }),
 
     attachment: (
-      row: AccountRow,
+      row: ImapRow,
       run: MailRun,
       id: string,
       attachmentId: string,
@@ -199,11 +204,7 @@ export function createMailbox(pool: ImapPool) {
       }),
 
     /** The headers a reply needs from the message it answers. */
-    original: (
-      row: AccountRow,
-      run: MailRun,
-      id: string,
-    ): Promise<{ messageId?: string; references: string[] }> =>
+    original: (row: ImapRow, run: MailRun, id: string): Promise<Omit<ReplySource, 'id'>> =>
       at(row, run, id, async (client, place) => {
         const item = await open(client, place, ['references'])
         const ids = (text: string | undefined) => text?.match(/<[^<>\s]{1,900}>/gu) ?? []
@@ -215,7 +216,7 @@ export function createMailbox(pool: ImapPool) {
       }),
 
     /** Keeps a copy of what was sent. Gmail does it by itself, and a second one would show twice. */
-    keepSent: async (row: AccountRow, { signal }: MailRun, raw: Buffer): Promise<boolean> =>
+    keepSent: async (row: ImapRow, { signal }: MailRun, raw: Buffer): Promise<boolean> =>
       row.smtp.host === 'smtp.gmail.com' ||
       pool.use(row, signal, async (client) => {
         const sent = withRole(await client.list(), 'sent')
@@ -223,7 +224,7 @@ export function createMailbox(pool: ImapPool) {
         return !!sent && !!(await client.append(sent.path, raw, ['\\Seen']))
       }),
 
-    markAnswered: async (row: AccountRow, { signal }: MailRun, id: string): Promise<void> => {
+    markAnswered: async (row: ImapRow, { signal }: MailRun, id: string): Promise<void> => {
       const { folder, validity, uid } = placeOf(id)
 
       await pool.use(row, signal, (client) =>
@@ -240,7 +241,7 @@ export function createMailbox(pool: ImapPool) {
     },
 
     act: async (
-      row: AccountRow,
+      row: ImapRow,
       { signal, guard }: MailRun,
       ids: string[],
       action: MessageAction,
@@ -295,5 +296,3 @@ const refuse = (): never => {
     'The mail server did not make this change. Try again.',
   )
 }
-
-export type Mailbox = ReturnType<typeof createMailbox>

@@ -74,11 +74,16 @@ type Server = {
   accounts: MailAccount[]
   messages: Record<string, MessageSummary[]>
   drafts: Draft[]
+  /** What the server offers; `gmail` lists the addresses not in E-mail yet. */
+  gmail?: string[]
 }
 let server: Server
 let ops: MailOp[]
 
-const state = () => ({ mail: { version: 1, providers: ['imap'] }, active: server.active })
+const state = () => ({
+  mail: { version: 1, providers: server.gmail ? ['imap', 'gmail'] : ['imap'] },
+  active: server.active,
+})
 const message = (op: Extract<MailOp, { kind: 'message' }>): Message => ({
   ...(server.messages[op.accountId].find((item) => item.id === op.messageId) as MessageSummary),
   cc: [],
@@ -106,6 +111,16 @@ function answer(op: MailOp): unknown {
 
       server.accounts = [added]
       server.messages.new = []
+
+      return { account: added }
+    }
+    case 'gmailChoices':
+      return { addresses: server.gmail }
+    case 'connectGmail': {
+      const added = { ...account('g', op.body.address), provider: 'gmail' }
+
+      server.accounts = [added]
+      server.messages.g = []
 
       return { account: added }
     }
@@ -333,6 +348,47 @@ test('nothing is sent until Send, which carries the saved revision and digest', 
   assert.deepEqual(
     ops.find((op) => op.kind === 'send'),
     { kind: 'send', draftId: 'draft-1', revision: 1, digest: 'a'.repeat(64) },
+  )
+})
+
+test('Gmail connects with the connection already made, and asks for no password', async () => {
+  server.gmail = ['ana@gmail.com']
+  await render()
+
+  await until(() => text().includes('No password is needed.'))
+  assert.equal(all('input[type="password"]').length, 0)
+  await click(await button('Connect account'))
+  await until(() => text().includes('No messages here.'))
+  assert.deepEqual(
+    ops.find((op) => op.kind === 'connectGmail'),
+    { kind: 'connectGmail', body: { address: 'ana@gmail.com', displayName: '' } },
+  )
+})
+
+test('without a Gmail connection the form leads to Connectors and cannot be sent', async () => {
+  server.gmail = []
+  await render()
+
+  await until(() => text().includes('Connect a Gmail account in Connectors first.'))
+  await button('Open connectors')
+  assert.equal((await button('Connect account')).disabled, true)
+})
+
+test('a Gmail account to connect again leads to Connectors, never to a password', async () => {
+  server.gmail = []
+  server.accounts = [
+    { ...account('g', 'ana@gmail.com'), provider: 'gmail', status: 'reconnect' as const },
+  ]
+  server.messages.g = []
+  await render()
+
+  await click(await button('Accounts'))
+  await until(() => text().includes('Connect it again in Connectors.'))
+  await button('Open connectors')
+  assert.equal(all('input[type="password"]').length, 0)
+  assert.equal(
+    all('button').some((item) => item.textContent === 'Change password'),
+    false,
   )
 })
 

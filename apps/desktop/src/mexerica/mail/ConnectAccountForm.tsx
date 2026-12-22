@@ -10,14 +10,16 @@ import { queryClient } from '../../lib/query/client'
 
 import { mailClient } from './client'
 import { mailError } from './errors'
+import { GmailFields } from './GmailFields'
 import { isAddress, isHost, MAIL_PRESETS } from './model'
-import { mailKeys } from './queries'
+import { mailKeys, useMailState } from './queries'
 
 import type { MailScope } from './client'
 import type { MailAccount, MailEndpoint } from '../../../shared/mexerica/mail-contract'
 import type { FormEvent, ReactNode } from 'react'
 
 const OTHER = 'other'
+const GMAIL = 'gmail'
 
 const imapEndpoint = (host: string, port: string): MailEndpoint =>
   port === '143' ? { host, port: 143, security: 'starttls' } : { host, port: 993, security: 'tls' }
@@ -93,7 +95,8 @@ export function ConnectAccountForm({
   onConnected: (account: MailAccount) => void
   onCancel?: () => void
 }) {
-  const [preset, setPreset] = useState(MAIL_PRESETS[0].id)
+  const gmailOffered = useMailState(scope).data?.mail.providers.includes(GMAIL) ?? false
+  const [preset, setPreset] = useState(gmailOffered ? GMAIL : MAIL_PRESETS[0].id)
   const [address, setAddress] = useState('')
   const [displayName, setDisplayName] = useState('')
   const [password, setPassword] = useState('')
@@ -101,34 +104,13 @@ export function ConnectAccountForm({
   const [imap, setImap] = useState<Server>({ host: '', port: '993' })
   const [smtp, setSmtp] = useState<Server>({ host: '', port: '465' })
   const [busy, setBusy] = useState(false)
+  const gmail = preset === GMAIL
   const chosen = MAIL_PRESETS.find((item) => item.id === preset)
 
-  const submit = async (event: FormEvent) => {
-    event.preventDefault()
-    if (busy) return
-    const email = address.trim()
-    const servers = chosen ?? {
-      imap: imapEndpoint(imap.host.trim().toLowerCase(), imap.port),
-      smtp: smtpEndpoint(smtp.host.trim().toLowerCase(), smtp.port),
-    }
-
-    const problem = formProblem(email, password, [servers.imap.host, servers.smtp.host])
-
-    if (problem) {
-      toast.error(problem)
-
-      return
-    }
+  const connect = async (request: () => Promise<MailAccount>) => {
     setBusy(true)
     try {
-      const account = await mailClient(scope).connect({
-        address: email,
-        displayName: displayName.trim(),
-        ...(!chosen && username.trim() ? { username: username.trim() } : {}),
-        password,
-        imap: servers.imap,
-        smtp: servers.smtp,
-      })
+      const account = await request()
 
       queryClient.setQueryData<MailAccount[]>(mailKeys.accounts(scope), (current) => [
         ...(current ?? []).filter((item) => item.id !== account.id),
@@ -143,6 +125,43 @@ export function ConnectAccountForm({
     }
   }
 
+  const submit = async (event: FormEvent) => {
+    event.preventDefault()
+    if (busy) return
+    const email = address.trim()
+
+    if (gmail) {
+      if (email)
+        await connect(() =>
+          mailClient(scope).connectGmail({ address: email, displayName: displayName.trim() }),
+        )
+
+      return
+    }
+    const servers = chosen ?? {
+      imap: imapEndpoint(imap.host.trim().toLowerCase(), imap.port),
+      smtp: smtpEndpoint(smtp.host.trim().toLowerCase(), smtp.port),
+    }
+
+    const problem = formProblem(email, password, [servers.imap.host, servers.smtp.host])
+
+    if (problem) {
+      toast.error(problem)
+
+      return
+    }
+    await connect(() =>
+      mailClient(scope).connect({
+        address: email,
+        displayName: displayName.trim(),
+        ...(!chosen && username.trim() ? { username: username.trim() } : {}),
+        password,
+        imap: servers.imap,
+        smtp: servers.smtp,
+      }),
+    )
+  }
+
   return (
     <form className="flex max-w-md flex-col gap-4" onSubmit={(event) => void submit(event)}>
       <div className="flex flex-col items-start gap-1.5">
@@ -153,22 +172,30 @@ export function ConnectAccountForm({
           triggerClassName="w-full"
           value={preset}
           options={[
+            ...(gmailOffered ? [{ value: GMAIL, label: 'Gmail' }] : []),
             ...MAIL_PRESETS.map((item) => ({ value: item.id, label: item.label })),
             { value: OTHER, label: t('Other provider') },
           ]}
-          onValueChange={setPreset}
+          onValueChange={(next) => {
+            setPreset(next)
+            setAddress('')
+          }}
         />
       </div>
-      <Field label={t('Email address')}>
-        <input
-          className={inputClass}
-          type="email"
-          value={address}
-          placeholder="ana@example.com"
-          autoComplete="off"
-          onChange={(event) => setAddress(event.target.value)}
-        />
-      </Field>
+      {gmail ? (
+        <GmailFields scope={scope} value={address} onChange={setAddress} />
+      ) : (
+        <Field label={t('Email address')}>
+          <input
+            className={inputClass}
+            type="email"
+            value={address}
+            placeholder="ana@example.com"
+            autoComplete="off"
+            onChange={(event) => setAddress(event.target.value)}
+          />
+        </Field>
+      )}
       <Field label={t('Your name, as recipients see it')}>
         <input
           className={inputClass}
@@ -177,22 +204,26 @@ export function ConnectAccountForm({
           onChange={(event) => setDisplayName(event.target.value.replace(/[\r\n]/gu, ' '))}
         />
       </Field>
-      <Field label={t('App password')}>
-        <input
-          className={inputClass}
-          type="password"
-          value={password}
-          maxLength={1024}
-          autoComplete="new-password"
-          onChange={(event) => setPassword(event.target.value)}
-        />
-      </Field>
-      <p className="-mt-2 text-[12px] text-tertiary">
-        {t(
-          "Create an app password in your provider's security settings. It is not the password you sign in with.",
-        )}
-      </p>
-      {!chosen && (
+      {!gmail && (
+        <>
+          <Field label={t('App password')}>
+            <input
+              className={inputClass}
+              type="password"
+              value={password}
+              maxLength={1024}
+              autoComplete="new-password"
+              onChange={(event) => setPassword(event.target.value)}
+            />
+          </Field>
+          <p className="-mt-2 text-[12px] text-tertiary">
+            {t(
+              "Create an app password in your provider's security settings. It is not the password you sign in with.",
+            )}
+          </p>
+        </>
+      )}
+      {!chosen && !gmail && (
         <>
           <ServerFields
             title={t('Incoming server (IMAP)')}
@@ -227,7 +258,7 @@ export function ConnectAccountForm({
         </>
       )}
       <div className="flex gap-2">
-        <Button type="submit" disabled={busy}>
+        <Button type="submit" disabled={busy || (gmail && !address)}>
           {busy ? t('Connecting…') : t('Connect account')}
         </Button>
         {onCancel && (

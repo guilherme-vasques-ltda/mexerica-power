@@ -140,6 +140,7 @@ describe('route access table', () => {
       '/mexerica-mail/v1/:teamId/activate',
       '/mexerica-mail/v1/:teamId/deactivate',
       '/mexerica-mail/v1/:teamId/accounts',
+      '/mexerica-mail/v1/:teamId/accounts/gmail',
       '/mexerica-mail/v1/:teamId/accounts/:id',
       '/mexerica-mail/v1/:teamId/accounts/:id/folders',
       '/mexerica-mail/v1/:teamId/accounts/:id/messages',

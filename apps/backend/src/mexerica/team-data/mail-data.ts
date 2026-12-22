@@ -13,7 +13,7 @@ export const MAIL_TEAM_DATA: TeamDataEntry[] = [
   {
     collection: ACCOUNTS,
     holds:
-      "Each person's own mail accounts in a team: address, name and color shown in the app, mail servers, user name, the password sealed with the server key and whether it needs reconnecting",
+      "Each person's own mail accounts in a team: address, name and color shown in the app, mail servers, user name, the password sealed with the server key and whether it needs reconnecting; for Gmail, only the address, name and color",
     exported: false,
     why: 'A connection to another service is a credential; the person connects it again',
     eraseTeam: (teamId) => eraseMailAccounts({ teamId: sameTeam(teamId) }),

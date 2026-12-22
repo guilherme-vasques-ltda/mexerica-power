@@ -18,6 +18,7 @@ import { activateMail, deactivateMail, mailActive } from './plugin'
 import { createMailService } from './service'
 import { HOST, PASSWORD, USER, startMailServers, startPlain } from './test-servers'
 
+import type { ImapRow } from './accounts'
 import type { MailScope } from './plugin'
 
 const KEY = 'LINEAR_TOKEN_ENCRYPTION_KEY'
@@ -35,6 +36,7 @@ const body = (change: object = {}) =>
     smtp: { host: HOST, port: 465, security: 'tls' },
     ...change,
   })
+const imapAccount = async (scope: MailScope, id: string) => (await getAccount(scope, id)) as ImapRow
 const codeOf = (work: Promise<unknown>) =>
   work.then(
     () => 'ok',
@@ -90,7 +92,7 @@ test('connecting signs in to both servers and stores the password sealed', async
 
   expect(JSON.stringify(stored)).not.toContain(PASSWORD)
   expect(JSON.stringify(await service.accounts(scope))).not.toMatch(/password|secret|username/iu)
-  expect(passwordOf(stored!)).toBe(PASSWORD)
+  expect(passwordOf(stored as ImapRow)).toBe(PASSWORD)
 })
 
 test('a refused password stores nothing', async () => {
@@ -114,7 +116,7 @@ test("nobody else lists, changes, removes or opens a person's account", async ()
     expect(await codeOf(service.update(other, id, { displayName: 'x' }))).toBe('mail_not_found')
     expect(await codeOf(service.update(other, id, { password: WRONG }))).toBe('mail_not_found')
     expect(await codeOf(service.remove(other, id))).toBe('mail_not_found')
-    const { secret } = await getAccount(owner, id)
+    const { secret } = await imapAccount(owner, id)
 
     expect(() => openFor(other, id, secret)).toThrow()
     expect(() => openFor(owner, 'another-account', secret)).toThrow()
@@ -139,10 +141,10 @@ test('a new password is tried before it replaces the old one', async () => {
   const { id } = await service.connect(scope, body())
 
   expect(await codeOf(service.update(scope, id, { password: WRONG }))).toBe('mail_sign_in_failed')
-  expect(passwordOf(await getAccount(scope, id))).toBe(PASSWORD)
+  expect(passwordOf(await imapAccount(scope, id))).toBe(PASSWORD)
   servers.account.password = NEXT
   await service.update(scope, id, { password: NEXT })
-  expect(passwordOf(await getAccount(scope, id))).toBe(NEXT)
+  expect(passwordOf(await imapAccount(scope, id))).toBe(NEXT)
 })
 
 test('a private address is refused before any connection', async () => {
@@ -262,5 +264,5 @@ test('a key rotation reseals the password', async () => {
   expect(counts.rewrapped).toBeGreaterThan(0)
   expect(counts).toMatchObject({ failed: 0, unmapped: 0 })
   delete process.env[`${KEY}_PREVIOUS`]
-  expect(passwordOf(await getAccount(scope, id))).toBe(PASSWORD)
+  expect(passwordOf(await imapAccount(scope, id))).toBe(PASSWORD)
 })

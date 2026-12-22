@@ -9,8 +9,10 @@ import { passwordOf } from './accounts'
 import { mailErrors } from './errors'
 import { NETWORK_TIMEOUT_MS, dialPublic, openSocket } from './network'
 
-import type { AccountRow } from './accounts'
+import type { ImapRow } from './accounts'
+import type { ReplySource } from './drafts'
 import type { MailDial } from './network'
+import type { MailRun } from './plugin'
 
 type SmtpError = { code?: string; responseCode?: number }
 
@@ -24,10 +26,22 @@ export const SEND_TIMEOUT_MS = 5 * 60_000
 export type SmtpOutcome =
   { state: 'sent'; rejected: string[] } | { state: 'refused' } | { state: 'uncertain' }
 
+export type Sender<Row> = {
+  /** Checked before the draft is taken, so a failure here leaves it as it was. */
+  ready: (row: Row, run: MailRun) => Promise<void>
+  send: (
+    row: Row,
+    raw: Buffer,
+    to: string[],
+    signal: AbortSignal,
+    reply?: ReplySource,
+  ) => Promise<SmtpOutcome>
+}
+
 export function createSmtp(dial: MailDial = dialPublic) {
   /** Signs in and runs `work`. The connection closes at the end, or as soon as `signal` aborts. */
   async function session<T>(
-    row: AccountRow,
+    row: ImapRow,
     signal: AbortSignal,
     work: (client: SMTPConnection) => Promise<T>,
   ): Promise<T> {
@@ -71,7 +85,7 @@ export function createSmtp(dial: MailDial = dialPublic) {
   }
 
   return {
-    async verify(row: AccountRow, signal: AbortSignal): Promise<void> {
+    async verify(row: ImapRow, signal: AbortSignal): Promise<void> {
       try {
         await session(row, signal, async () => {})
       } catch (error) {
@@ -80,12 +94,7 @@ export function createSmtp(dial: MailDial = dialPublic) {
       }
     },
 
-    async send(
-      row: AccountRow,
-      raw: Buffer,
-      to: string[],
-      signal: AbortSignal,
-    ): Promise<SmtpOutcome> {
+    async send(row: ImapRow, raw: Buffer, to: string[], signal: AbortSignal): Promise<SmtpOutcome> {
       let started = false
       // The client reads this only after the server accepted sender, recipients and DATA.
       const message = new Readable({
@@ -116,5 +125,3 @@ export function createSmtp(dial: MailDial = dialPublic) {
     },
   }
 }
-
-export type Smtp = ReturnType<typeof createSmtp>

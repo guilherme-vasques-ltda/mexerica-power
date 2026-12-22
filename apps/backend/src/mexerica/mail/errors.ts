@@ -9,6 +9,11 @@ export const mailErrors = {
     ),
   unreachable: () =>
     new AppError(502, 'mail_unreachable', 'The mail server did not answer. Try again in a moment.'),
+  gmailReconnect: () =>
+    new AppError(409, 'mail_gmail_reconnect', 'Connect this Gmail account again to continue.'),
+  gmailOff: () => new AppError(403, 'mail_gmail_off', 'Gmail is switched off here.'),
+  exists: () =>
+    new AppError(409, 'mail_account_exists', 'This address is already connected in another way.'),
   host: () => new AppError(400, 'mail_host_not_allowed', 'This mail server cannot be used.'),
   limit: () => new AppError(409, 'mail_account_limit', 'You reached the limit of mail accounts.'),
   draftLimit: () =>

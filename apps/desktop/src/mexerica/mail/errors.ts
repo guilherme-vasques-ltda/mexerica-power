@@ -11,6 +11,11 @@ const TEXT: Record<string, () => string> = {
     t('We could not reach the email server. Check the server address and port.'),
   mail_host_not_allowed: () =>
     t('This server address is not allowed. Use the public server of your provider.'),
+  mail_gmail_reconnect: () =>
+    t('Gmail no longer accepts this connection. Connect it again in Connectors.'),
+  mail_gmail_off: () => t('Gmail is turned off for you in this team.'),
+  mail_account_exists: () =>
+    t('This address is already connected another way. Remove that account first.'),
   mail_account_limit: () => t('You already connected the maximum number of accounts.'),
   mail_inactive: () => t('Email is turned off. Turn it on again to continue.'),
   mail_not_found: () => t('This no longer exists. Refresh the list.'),

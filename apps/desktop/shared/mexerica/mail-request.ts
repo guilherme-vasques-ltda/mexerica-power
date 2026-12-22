@@ -108,6 +108,12 @@ const REQUESTS: { [K in MailOp['kind']]: Builder<K> } = {
       smtp: endpoint(smtp),
     })
   },
+  gmailChoices: (base) => read(`${base}/accounts/gmail`),
+  connectGmail: (base, op) =>
+    write('POST', `${base}/accounts/gmail`, {
+      address: text(op.body.address, 254, 3),
+      displayName: text(op.body.displayName, 80),
+    }),
   updateAccount: (base, op) => {
     const { displayName, color, password } = op.body
 
@@ -123,7 +129,7 @@ const REQUESTS: { [K in MailOp['kind']]: Builder<K> } = {
     const query = new URLSearchParams({ folder: text(op.folder, 512, 1) })
 
     if (op.q) query.set('q', text(op.q, 300))
-    if (op.cursor) query.set('cursor', text(op.cursor, 64))
+    if (op.cursor) query.set('cursor', text(op.cursor, 512))
 
     return read(`${account(base, op.accountId)}/messages?${query.toString()}`)
   },
