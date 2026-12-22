@@ -1084,7 +1084,9 @@ struct EventLine: View {
         if let channelId = event.channelId {
             channelNotice(channelId)
         } else if event.botStart {
-            botStartLine
+            labelLine("Getting started")
+        } else if event.explainAsked {
+            labelLine("Asked for the question in other words")
         } else {
             disclosure
         }
@@ -1156,11 +1158,11 @@ struct EventLine: View {
             .background(Theme.muted, in: Circle())
     }
 
-    private var botStartLine: some View {
+    private func labelLine(_ label: LocalizedStringKey) -> some View {
         HStack(spacing: 5) {
             initialMark.accessibilityHidden(true)
             Text(event.name).fontWeight(.medium).foregroundStyle(Theme.heading).layoutPriority(1)
-            Text("Getting started")
+            Text(label)
         }
         .font(Theme.Text.caption)
         .foregroundStyle(Theme.muted)

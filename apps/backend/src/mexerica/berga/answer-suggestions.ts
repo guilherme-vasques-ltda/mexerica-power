@@ -57,6 +57,7 @@ const PLAIN_FIELDS = new Set([
   'revision',
   'slackMessages',
   'slackPublishPending',
+  'explain',
 ])
 
 // The key is stored, so its order must not follow the machine's language.
