@@ -5,6 +5,7 @@ import { ObjectId } from 'mongodb'
 import { getNuphosUserForCredential } from '@/lib/identity/auth'
 import { teams } from '@/lib/identity/shared'
 import { generateOpaqueToken, hashToken } from '@/lib/oauth/tokens'
+import { accountDeletionRequested } from '@/mexerica/voice/key-store'
 
 import { externalClients, externalConnections, externalKeys, externalRequests } from './collections'
 
@@ -36,6 +37,7 @@ export async function setupExternalMcpIndexes() {
     ),
     externalKeys().createIndex({ expiresAt: 1 }, ttl),
     externalKeys().createIndex({ connectionId: 1 }, { name: 'external_mcp_connection' }),
+    externalKeys().createIndex({ userId: 1 }, { name: 'external_mcp_person' }),
   ])
 }
 
@@ -208,11 +210,12 @@ async function inTeamSince(userId: string, teamId: string, grantedAt: Date) {
   return team !== null
 }
 
-/** Whether the person behind a grant still stands: account, sign-ins and team, read now. */
+/** Whether the person behind a grant still stands: account, not being deleted, sign-ins and team, read now. */
 export async function grantHolder(grant: ExternalConnection): Promise<NuphosUser | null> {
   const user = await getNuphosUserForCredential(grant.userId, grant.grantedAt)
 
-  if (!user || !(await inTeamSince(grant.userId, grant.teamId, grant.grantedAt))) return null
+  if (!user || (await accountDeletionRequested(grant.userId))) return null
+  if (!(await inTeamSince(grant.userId, grant.teamId, grant.grantedAt))) return null
 
   return user
 }
