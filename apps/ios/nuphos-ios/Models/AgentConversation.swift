@@ -194,6 +194,8 @@ struct AgentConversation: Codable, Identifiable, Equatable, Hashable, Sendable {
     var avatar: String?
     /// The tint a Bot's face sits on, e.g. `sky`; nil for none (#3504).
     var avatarBackground: String?
+    /// The face was picked for its looks: it says nothing of what the Bot does.
+    var visualOnlyAvatar: Bool?
     /// Absent when the chat has no post yet, or from an older backend.
     var lastMessage: LastMessage?
     /// Open questions, oldest first; absent when there are none.
@@ -288,6 +290,7 @@ struct AgentConversation: Codable, Identifiable, Equatable, Hashable, Sendable {
         workspace = try? c.decodeIfPresent(Workspace.self, forKey: .workspace)
         avatar = try? c.decodeIfPresent(String.self, forKey: .avatar)
         avatarBackground = try? c.decodeIfPresent(String.self, forKey: .avatarBackground)
+        visualOnlyAvatar = try? c.decodeIfPresent(Bool.self, forKey: .visualOnlyAvatar)
         lastMessage = try? c.decodeIfPresent(LastMessage.self, forKey: .lastMessage)
         inputRequests = try? c.decodeIfPresent([InputRequest].self, forKey: .inputRequests)
         botOnboarding = try? c.decodeIfPresent(String.self, forKey: .botOnboarding)

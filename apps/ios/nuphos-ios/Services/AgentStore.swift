@@ -434,7 +434,7 @@ final class AgentStore {
     private func refreshBotRows() {
         let rows = Dictionary(botsList.map { ($0.sessionId, $0) }, uniquingKeysWith: { first, _ in first })
         pins = pinnedIds.compactMap { rows[$0] }
-        nestedBots = ConversationNesting.nest(search.isEmpty ? botsList.filter { !pinnedSet.contains($0.sessionId) } : botsList)
+        nestedBots = ConversationNesting.nest(botsList)
     }
 
     func loadFavorites() async {

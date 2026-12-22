@@ -131,9 +131,17 @@ enum BotSections {
         sections.first { $0.sessionIds.contains(sessionId) }
     }
 
+    /// Each top-level row with the rows below it, in order.
+    static func families<Row>(_ rows: [Row], isTopLevel: (Row) -> Bool) -> [[Row]] {
+        rows.reduce(into: []) { families, row in
+            if isTopLevel(row) || families.isEmpty { families.append([row]) }
+            else { families[families.count - 1].append(row) }
+        }
+    }
+
     /// Rows grouped as the Bots page shows them: each Session with its listed Bots in its order, then
     /// the Bots in none. A row below the top level (a thread a Bot opened) follows the row above it.
-    /// A Bot listed in a Session but not on screen (archived, pinned) is left out of the group.
+    /// A Bot listed in a Session but not on screen (archived) is left out of the group.
     static func group<Row>(
         _ rows: [Row], in sections: [BotSection], id: (Row) -> String, isTopLevel: (Row) -> Bool
     ) -> (sections: [(section: BotSection, rows: [Row])], loose: [Row]) {

@@ -24,6 +24,9 @@ enum Theme {
     static let actionPrimary = adaptive(light: 0xB4530A, dark: 0xF2F3F5)
     /// Accessible text on `actionPrimary` and `danger` (`text.inverse` in DESIGN.md).
     static let textInverse = adaptive(light: 0xFFF8EE, dark: 0x151618)
+    /// Berga's card: the brand orange under dark ink in light, plain graphite in dark.
+    static let bergaCard = adaptive(light: 0xF58A1F, dark: 0x1F2124)
+    static let bergaInk = adaptive(light: 0x2A1C14, dark: 0xF2F3F5)
     static let success = adaptive(light: 0x3A7023, dark: 0x8CC56E)
     static let warning = adaptive(light: 0xA04606, dark: 0xF5A623)
     static let danger = adaptive(light: 0xB91C1C, dark: 0xF06757)

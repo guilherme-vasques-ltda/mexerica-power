@@ -592,6 +592,14 @@ struct AgentPage: View {
                 }
                 .listRowInsets(EdgeInsets())
             }
+            if page == .chats, store.search.isEmpty, !unreadOnly, !store.nestedBots.isEmpty {
+                Section {
+                    BotsHeader(canSection: home?.showsSections == true)
+                        .listRowInsets(EdgeInsets())
+                        .listRowBackground(Color.clear)
+                        .listRowSeparator(.hidden)
+                }
+            }
             if page == .chats {
                 if privateRoomEnabled, !unreadOnly {
                     Section {
@@ -698,9 +706,10 @@ struct AgentPage: View {
 
 /// A row under Bots: a chat, or a Bot with no chat yet, by its face. A Bot's
 /// chat is named after the Bot. A chat shows its newest post (`lastMessage`),
-/// on up to two lines, and when it last moved. The row shows the chat's typing
-/// dots exactly while the chat shows them (#3522). A question from the Bot stays
-/// in the Inbox (#4508), and a Bot at work adds nothing else here.
+/// on one line, and when it last moved, with the Bot's function beside its name. The
+/// row shows the chat's typing dots exactly while the chat shows them (#3522), dots while
+/// the Bot works elsewhere, and a check once there is something new to see. A question
+/// from the Bot stays in the Inbox (#4508).
 struct ChannelRow: View {
     let channel: AgentConversation
     var busy = false
@@ -711,10 +720,9 @@ struct ChannelRow: View {
         let team = channel.teamId ?? store.selectedTeam?.id ?? ""
         let title = store.title(of: channel)
         let typing = channel.botTyping(in: store.observations, team: team)
-        ListRow(title: title, time: channel.lastActiveAt, busy: busy) {
-            if store.unread.contains(team: team, session: channel.sessionId) {
-                ListRowMetrics.dot().accessibilityLabel("Unread posts")
-            }
+        let activity = store.activity(of: channel)
+        ListRow(title: title, tag: BotRole.title(of: store.bot(of: channel)), time: channel.lastActiveAt, busy: busy) {
+            EmptyView()
         } avatar: {
             // Every Bot sits on a disc, its tint or white; a group's faces keep their cluster.
             let group = (channel.faces?.count ?? 0) >= 2
@@ -733,11 +741,9 @@ struct ChannelRow: View {
                 }
             }
         } detail: {
-            // Two lines held even for a short post, so every row keeps one pitch.
             Text(channel.previewLine ?? "")
                 .foregroundStyle(Theme.preview)
-                .lineSpacing(2)
-                .lineLimit(2, reservesSpace: true)
+                .lineLimit(1, reservesSpace: true)
                 .opacity(typing ? 0 : 1)
                 .overlay(alignment: .topLeading) {
                     if typing {
@@ -748,7 +754,17 @@ struct ChannelRow: View {
                     }
                 }
         } accessory: {
-            MexericaProjectTag(projectId: store.bot(of: channel)?.mexericaProjectId)
+            HStack(spacing: 8) {
+                MexericaProjectTag(projectId: store.bot(of: channel)?.mexericaProjectId)
+                switch activity {
+                case .working:
+                    if !typing { TypingDots(size: 5).accessibilityLabel("Running") }
+                case .ready:
+                    MexericaIcon("check", size: 18).foregroundStyle(Theme.success).accessibilityLabel("Unread posts")
+                case .quiet:
+                    EmptyView()
+                }
+            }
         }
     }
 }

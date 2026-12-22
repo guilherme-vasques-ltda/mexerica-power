@@ -3,13 +3,16 @@ import SwiftUI
 /// The Bots list grouped into the viewer's Sessions (MEP-413), inside the Bots page's `List`: each
 /// Session with its Bots, then "My Bots". A Bot is dragged onto a Session (its name or one of its
 /// Bots) or onto "My Bots"; "Move to" in its menu does the same without dragging. On a server
-/// without Sessions, and while searching, the rows list as before.
+/// without Sessions, and while searching, the rows list as before. By status, they list as working,
+/// ready to see and the rest, which nobody arranges by hand.
 struct BotSectionsList<Row: View>: View {
     let rows: [NestedConversation]
     let title: (AgentConversation) -> String
     var searching = false
     @ViewBuilder let row: (NestedConversation) -> Row
     @Environment(MexericaHome.self) private var home: MexericaHome?
+    @Environment(AgentStore.self) private var store
+    @AppStorage(BotGrouping.key) private var grouping = BotGrouping.section
 
     private struct Group: Identifiable {
         let section: BotSection
@@ -20,10 +23,31 @@ struct BotSectionsList<Row: View>: View {
 
     var body: some View {
         if let home, home.showsSections, !searching {
-            grouped(home)
+            if grouping == .status { byStatus } else { grouped(home) }
         } else {
             Section {
                 ForEach(rows) { item in row(item) }
+            }
+        }
+    }
+
+    /// Each Bot under its own state, with the threads it opened after it.
+    @ViewBuilder
+    private var byStatus: some View {
+        let groups = BotSections.families(rows, isTopLevel: { $0.depth == 0 })
+        let states = groups.map { store.activity(of: $0[0].conversation) }
+        ForEach(BotActivity.allCases, id: \.self) { state in
+            let members = zip(groups, states).filter { $0.1 == state }.flatMap { $0.0 }
+            if !members.isEmpty {
+                Section {
+                    ForEach(members) { item in row(item) }
+                } header: {
+                    Text(state.title)
+                        .font(.body.weight(.medium))
+                        .foregroundStyle(Theme.heading)
+                        .frame(maxWidth: .infinity, minHeight: 36, alignment: .leading)
+                        .textCase(nil)
+                }
             }
         }
     }

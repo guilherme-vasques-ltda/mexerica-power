@@ -88,6 +88,8 @@ extension ConversationRow where Accessory == EmptyView {
 /// with its time and chevron over the detail. Bots and Tasks share its columns.
 struct ListRow<Gutter: View, Avatar: View, Detail: View, Accessory: View>: View {
     let title: String
+    /// A Bot's function, as a tag after its name.
+    var tag: String?
     let time: Date
     var depth = 0
     /// A spinner in place of the chevron while the row's chat is made.
@@ -116,6 +118,7 @@ struct ListRow<Gutter: View, Avatar: View, Detail: View, Accessory: View>: View 
                                 .font(.headline)
                                 .foregroundStyle(Theme.heading)
                                 .fixedSize(horizontal: false, vertical: true)
+                            if let tag { BotRoleTag(title: tag) }
                             HStack(spacing: 6) {
                                 Text(HistoryTime.stamp(time))
                                     .font(.footnote.monospacedDigit())
@@ -135,6 +138,8 @@ struct ListRow<Gutter: View, Avatar: View, Detail: View, Accessory: View>: View 
                                 .font(.headline)
                                 .foregroundStyle(Theme.heading)
                                 .lineLimit(1)
+                                .layoutPriority(1)
+                            if let tag { BotRoleTag(title: tag).padding(.leading, 7) }
                             Spacer(minLength: 8)
                             Text(HistoryTime.stamp(time))
                                 .font(.footnote.monospacedDigit())

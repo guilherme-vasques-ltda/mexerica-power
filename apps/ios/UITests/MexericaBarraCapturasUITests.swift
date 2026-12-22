@@ -22,7 +22,10 @@ final class MexericaBarraCapturasUITests: XCTestCase {
         app = XCUIApplication()
         app.launchArguments = ["-AppleLanguages", "(pt-BR)", "-AppleLocale", "pt_BR", "-previewUserName", "Ana Souza",
                                "-preview-home", "-preview-no-push", "-no-animations", "-preview-saved-account", "-page", "chats"]
-        app.launchEnvironment = ["NUPHOS_PREVIEW_RESPONSES": fixture.path]
+        let live = URL.temporaryDirectory.appending(path: "barra-\(UUID()).json")
+        try team(from: fixture).write(to: live)
+        addTeardownBlock { try? FileManager.default.removeItem(at: live) }
+        app.launchEnvironment = ["NUPHOS_PREVIEW_RESPONSES": live.path]
         app.launch()
     }
 
@@ -50,6 +53,59 @@ final class MexericaBarraCapturasUITests: XCTestCase {
         settings.tap()
         XCTAssertTrue(app.buttons["Fechar conta"].waitForExistence(timeout: 15), "Settings did not open")
         shot("ajustes-\(style)")
+    }
+
+    func testTheBotsPageGroupsPinsAndFolds() {
+        let berga = app.buttons["berga.toggle"]
+        XCTAssertTrue(berga.waitForExistence(timeout: 25), "Berga is not on the Bots page")
+        berga.tap()
+        XCTAssertTrue(app.buttons["berga.row"].exists, "Folded, Berga can no longer be asked")
+        shot("bots-recolhido-\(style)")
+        berga.tap()
+        app.buttons["bots.grouping"].tap()
+        app.buttons["Por status"].tap()
+        for state in ["Trabalhando agora", "Prontos para ver", "Sem novidade"] {
+            XCTAssertTrue(app.staticTexts[state].waitForExistence(timeout: 5), "No group for \(state)")
+        }
+        XCTAssertTrue(app.staticTexts["CFO"].exists || app.staticTexts["Compras e fornecedores"].exists, "No Bot shows its function")
+        shot("bots-status-\(style)")
+        app.buttons["bots.grouping"].tap()
+        app.buttons["Por seção"].tap()
+        XCTAssertTrue(app.staticTexts["Loja"].firstMatch.waitForExistence(timeout: 5), "The sections did not come back")
+    }
+
+    /// The fixture with a function on each Bot's face, two pins, one Bot at work and one with news.
+    private func team(from fixture: URL) throws -> Data {
+        var all = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(contentsOf: fixture)) as? [String: Any])
+        let roles = ["bling": "feirinha", "titatinos": "amazoja", "estoque": "feirante", "redatora": "lancafruta",
+                     "financeiro": "tesourango", "suporte": "gentileza"]
+        func edit(_ key: String, _ change: (inout [String: Any]) -> Void) throws {
+            var response = try XCTUnwrap(all[key] as? [String: Any])
+            var body = try XCTUnwrap(response["body"] as? [String: Any])
+            var rows = try XCTUnwrap(body["conversations"] as? [[String: Any]])
+            for i in rows.indices { change(&rows[i]) }
+            body["conversations"] = rows
+            response["body"] = body
+            all[key] = response
+        }
+        try edit("GET /agent/conversations") { row in
+            guard let id = row["sessionId"] as? String, let role = roles[id] else { return }
+            row["avatar"] = role
+            if id == "estoque" {
+                row["runtimeState"] = ["schemaVersion": 2, "epoch": "test", "revision": 1, "state": "active", "phase": "working",
+                                       "channelIds": ["chat-estoque"]]
+            }
+        }
+        try edit("GET /agent/conversations?kind=channel") { row in
+            if row["sessionId"] as? String == "chat-suporte" { row["readSeq"] = 9 }
+        }
+        let favorites = try XCTUnwrap(all.keys.first { $0.hasPrefix("GET /teams/") && $0.hasSuffix("/favorites") })
+        let path = favorites.dropFirst(4).dropLast("/favorites".count)
+        let pinned: [String: Any] = ["status": 200, "body": ["revision": 1, "entries": [
+            ["label": "Bling Pedidos", "href": "\(path)/agent/chat-bling"], ["label": "Estoque", "href": "\(path)/agent/chat-estoque"]]]]
+        all[favorites] = pinned
+        all["PUT" + favorites.dropFirst(3)] = pinned
+        return try JSONSerialization.data(withJSONObject: all)
     }
 
     private func item(_ id: String) -> XCUIElement { app.buttons["home.dock.\(id)"] }

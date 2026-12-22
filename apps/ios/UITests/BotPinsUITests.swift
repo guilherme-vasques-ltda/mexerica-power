@@ -3,7 +3,7 @@ import XCTest
 final class BotPinsUITests: XCTestCase {
     override func setUpWithError() throws { continueAfterFailure = false }
 
-    func testPinnedRowLeavesTheListAndUnpinBringsItBack() throws {
+    func testPinnedRowStaysInTheListAndUnpins() throws {
         let fixture = URL(filePath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
             .appending(path: "tests/fixtures/channel-responses.json")
         var responses = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(contentsOf: fixture)) as? [String: Any])
@@ -30,12 +30,12 @@ final class BotPinsUITests: XCTestCase {
         let pin = shelf.buttons.firstMatch
         XCTAssertTrue(pin.exists)
         XCTAssertFalse(pin.label.isEmpty, "VoiceOver needs the pinned conversation title")
-        // As on Desktop, the pinned chat sits only in the shelf, not in the list below it.
+        // The pinned chat stays in the list below the shelf too.
         let pinnedTitle = app.staticTexts.matching(identifier: "release-planning")
         XCTAssertTrue(app.staticTexts["design-review"].waitForExistence(timeout: 5))
-        XCTAssertEqual(pinnedTitle.count, shelf.staticTexts.matching(identifier: "release-planning").count,
-                       "A pinned chat must leave the Bots list")
-        shot("pinned-row-leaves-list")
+        XCTAssertGreaterThan(pinnedTitle.count, shelf.staticTexts.matching(identifier: "release-planning").count,
+                             "A pinned chat must stay in the Bots list")
+        shot("pinned-row-stays-in-list")
         pin.press(forDuration: 1)
         let unpin = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Unpin'")).firstMatch
         XCTAssertTrue(unpin.waitForExistence(timeout: 5))
@@ -45,8 +45,8 @@ final class BotPinsUITests: XCTestCase {
         responses["GET /teams/\(team)/favorites"] = ["status": 200, "body": ["entries": [], "revision": 2]]
         try JSONSerialization.data(withJSONObject: responses).write(to: live, options: .atomic)
         XCTAssertTrue(shelf.waitForNonExistence(timeout: 3))
-        XCTAssertTrue(pinnedTitle.firstMatch.waitForExistence(timeout: 5), "Unpinning returns the chat to the list")
-        shot("unpinned-row-returns")
+        XCTAssertTrue(pinnedTitle.firstMatch.waitForExistence(timeout: 5), "Unpinning took the chat out of the list")
+        shot("unpinned-row")
         let row = app.staticTexts["design-review"].firstMatch
         XCTAssertTrue(row.exists)
         row.press(forDuration: 1)
@@ -57,8 +57,8 @@ final class BotPinsUITests: XCTestCase {
         shot("bot-row-preview")
         pinAction.tap()
         XCTAssertTrue(shelf.waitForExistence(timeout: 5))
-        XCTAssertEqual(app.staticTexts.matching(identifier: "design-review").count,
-                       shelf.staticTexts.matching(identifier: "design-review").count, "Pinning a chat takes it out of the list")
+        XCTAssertGreaterThan(app.staticTexts.matching(identifier: "design-review").count,
+                             shelf.staticTexts.matching(identifier: "design-review").count, "Pinning a chat took it out of the list")
     }
     func testLongPressingSecondPinUsesItsOwnConversation() throws {
         let fixture = URL(filePath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
@@ -304,79 +304,21 @@ final class BotPinsUITests: XCTestCase {
         shot("bot-task-runtime-model-in-view")
     }
 
-    /// An unread pin says its newest post in a bubble over its face, borrowing a
-    /// free neighbour's tile. A question waits in the Inbox, so a waiting pin says
-    /// nothing; neither does a Bot at work with nothing unread, or an unread pin with
-    /// no newest post, so each lends its tile too. A Bot at work still says an unread post.
-    func testUnreadPinsSayTheirNewestPost() throws {
-        let long = "I checked all three pricing pages and the annual discount is wrong on two of them."
-        let cases: [(String, [String: (state: String, text: String)])] = [
-            ("pin-bubble-single", ["atlas": ("unread", "Prices updated on all three plans.")]),
-            ("pin-bubble-long", ["atlas": ("unread", long)]),
-            ("pin-bubble-edges", ["desk": ("unread", long), "herald": ("unread", "Found 3 competitor launches this week.")]),
-            ("pin-bubble-waiting-running", ["desk": ("waiting", "Approve the v2.4 release notes?"), "scout": ("running", "Still checking the pricing pages.")]),
-            ("pin-bubble-beside-running", ["desk": ("unread", "Ready to tag v2.4 when you are."), "atlas": ("running", "Still checking the pricing pages."),
-                                           "scout": ("quiet", "")]),
-            ("pin-bubble-running-unread", ["scout": ("running-unread", "Found 3 competitor launches this week.")]),
-            ("pin-bubble-attachment", ["herald": ("unread", "")]),
-            ("pin-bubble-full-row", ["desk": ("unread", "Ready to tag v2.4 when you are."), "atlas": ("unread", "Prices updated on all three plans."),
-                                     "scout": ("unread", "Found 3 competitor launches this week."), "herald": ("unread", "")]),
-        ]
-        for (name, states) in cases {
-            let app = try launchPins(states)
-            let shelf = app.scrollViews["PinnedBotsShelf"]
-            XCTAssertTrue(shelf.waitForExistence(timeout: 15))
-            for (_, state) in states where !["running", "waiting"].contains(state.state) && !state.text.isEmpty {
-                XCTAssertTrue(app.staticTexts[state.text].firstMatch.waitForExistence(timeout: 5), "\(name): no bubble says the newest post")
-            }
-            for (id, state) in states where state.state == "waiting" {
-                XCTAssertEqual(app.buttons["PinnedBot-\(id)"].value as? String, "Needs your input", "A waiting Bot still says so to VoiceOver")
-                XCTAssertFalse(app.staticTexts[state.text].exists, "A waiting Bot says its question over its face")
-            }
-            for (id, state) in states where state.state.hasPrefix("running") {
-                XCTAssertEqual(app.buttons["PinnedBot-\(id)"].value as? String, "Running", "A Bot at work still says so to VoiceOver")
-            }
-            for (_, state) in states where state.state == "running" {
-                XCTAssertFalse(app.staticTexts[state.text].exists, "A Bot at work with nothing unread says something over its face")
-            }
-            for (id, state) in states where state.state == "quiet" {
-                XCTAssertEqual(app.buttons["PinnedBot-\(id)"].value as? String, "Unread posts", "A quiet pin still says so to VoiceOver")
-            }
-            if name == "pin-bubble-attachment" {
-                XCTAssertTrue(app.staticTexts["Attachment"].firstMatch.waitForExistence(timeout: 5), "A free neighbour leaves room to name the attachment")
-            }
-            shot(name)
-            app.terminate()
-        }
-    }
-
-    /// A pin whose newest post is the viewer's own never says it back to them,
-    /// whether the Bot waits on them or the chat is unread (#5788).
-    func testAPinNeverBubblesTheViewersOwnPost() throws {
-        let asked = "Use the Tokyo region for the staging deploy."
-        let unread = "Ship the v2.4 notes after lunch."
-        let app = try launchPins(["desk": ("mine", asked), "atlas": ("mine-unread", unread)])
-        XCTAssertTrue(app.scrollViews["PinnedBotsShelf"].waitForExistence(timeout: 15))
-        XCTAssertEqual(app.buttons["PinnedBot-desk"].value as? String, "Needs your input")
-        XCTAssertEqual(app.buttons["PinnedBot-atlas"].value as? String, "Unread posts")
-        shot("pin-own-post")
-        XCTAssertFalse(app.staticTexts[asked].exists, "A waiting pin says the viewer's own post")
-        XCTAssertFalse(app.staticTexts[unread].exists, "An unread pin says the viewer's own post")
-    }
-
-    /// A question waits in the Inbox, so it says nothing over the face, yet it never
-    /// hides an unread reply: a Bot that asks and posts again still bubbles that post.
-    func testAQuestionLeavesTheBubbleToUnreadReplies() throws {
+    /// A pin says its state to VoiceOver, and a question or a reply never spills its words over the face.
+    func testPinsSayTheirStateAndNoWords() throws {
         let asked = "Approve the v2.4 release notes?"
-        let unread = "Prices updated on all three plans."
-        let app = try launchPins(["desk": ("waiting", asked), "atlas": ("waiting-unread", unread)])
-        XCTAssertTrue(app.scrollViews["PinnedBotsShelf"].waitForExistence(timeout: 15))
-        XCTAssertTrue(app.staticTexts[unread].firstMatch.waitForExistence(timeout: 5), "A question hides the unread reply")
-        XCTAssertFalse(app.staticTexts[asked].exists, "A read, waiting pin says its question over its face")
-        for id in ["desk", "atlas"] {
-            XCTAssertEqual(app.buttons["PinnedBot-\(id)"].value as? String, "Needs your input", "\(id) no longer says it waits")
+        let app = try launchPins(["desk": ("waiting", asked), "atlas": ("unread", "Prices updated on all three plans."),
+                                  "scout": ("running", "Still checking the pricing pages.")])
+        let shelf = app.scrollViews["PinnedBotsShelf"]
+        XCTAssertTrue(shelf.waitForExistence(timeout: 15))
+        for (id, value) in [("desk", "Needs your input"), ("atlas", "Unread posts"), ("scout", "Running")] {
+            let pin = app.buttons["PinnedBot-\(id)"]
+            let says = expectation(for: NSPredicate(format: "value == %@", value), evaluatedWith: pin)
+            XCTAssertEqual(XCTWaiter().wait(for: [says], timeout: 5), .completed, "\(id) does not say \(value)")
+            XCTAssertGreaterThanOrEqual(pin.frame.width, 72)
         }
-        shot("pin-waiting-unread")
+        XCTAssertFalse(shelf.staticTexts[asked].exists, "A question belongs to the Inbox")
+        shot("pin-states")
     }
 
     /// Opening an unread pin and going back leaves it read, as the list's rows are.
@@ -471,48 +413,11 @@ final class BotPinsUITests: XCTestCase {
         XCTAssertFalse(app.descendants(matching: .any)["Unread posts"].exists, "Something still reads as unread")
     }
 
-    /// Adjacent pinned Bots each say their newest post above their own face. A bubble
-    /// never drops over a face, its own or a neighbour's, and two bubbles never overlap.
-    func testAdjacentPinBubblesStayAboveTheirOwnFace() throws {
-        let desk = "Ready to tag v2.4 when CI is green.", atlas = "Prices updated on all three plans."
-        let scout = "Found 3 competitor launches this week.", herald = "Weekly digest sent to 12 subscribers."
-        let cases: [(name: String, states: [String: (state: String, text: String)])] = [
-            ("pin-adjacent-two", ["desk": ("unread", desk), "atlas": ("unread", atlas)]),
-            ("pin-adjacent-edges", ["scout": ("unread", scout), "herald": ("unread", herald)]),
-            ("pin-adjacent-full-row", ["desk": ("unread", desk), "atlas": ("unread", atlas), "scout": ("unread", scout),
-                                       "herald": ("unread", herald)]),
-            ("pin-adjacent-waiting", ["desk": ("unread", desk), "atlas": ("waiting-unread", "Approve the v2.4 release notes?")]),
-        ]
-        var height: CGFloat?
-        for (name, states) in cases {
-            let app = try launchPins(states)
-            let shelf = app.scrollViews["PinnedBotsShelf"]
-            XCTAssertTrue(shelf.waitForExistence(timeout: 15))
-            var bubbles: [(id: String, frame: CGRect)] = []
-            for (id, state) in states {
-                let text = app.staticTexts[state.text].firstMatch
-                XCTAssertTrue(text.waitForExistence(timeout: 5), "\(name): \(id) has no bubble")
-                // A face starts 22pt into its tile; a bubble ends above the face's top 21pt.
-                let line = app.buttons["PinnedBot-\(id)"].frame.minY + 43
-                XCTAssertLessThan(text.frame.maxY, line, "\(name): \(id) should sit above its face")
-                bubbles.append((id, text.frame))
-            }
-            for (i, one) in bubbles.enumerated() {
-                for two in bubbles[(i + 1)...] {
-                    XCTAssertFalse(one.frame.intersects(two.frame), "\(name): \(one.id) and \(two.id) overlap")
-                }
-            }
-            height = height ?? shelf.frame.height
-            XCTAssertEqual(shelf.frame.height, height, "\(name): the shelf must not grow")
-            shot(name)
-            app.terminate()
-        }
-    }
-
+    /// A pinned Bot that starts a reply says so on its square, and stops when the turn ends.
     /// A pinned Bot leaves the list, so its face says what its row would have:
     /// once its chat types, the face's bubble shows the typing dots, and they
     /// go when the turn ends.
-    func testAPinnedBotThatStartsAReplyTypesOverItsFace() throws {
+    func testAPinnedBotThatStartsAReplySaysSo() throws {
         let fixture = URL(filePath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
             .appending(path: "tests/fixtures/bot-desktop-responses.json")
         var responses = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(contentsOf: fixture)) as? [String: Any])
@@ -543,19 +448,19 @@ final class BotPinsUITests: XCTestCase {
         app.launchArguments = ["-preview-home", "-preview-no-push", "-page", "chats"]
         app.launchEnvironment = ["NUPHOS_PREVIEW_RESPONSES": live.path]
         app.launch()
-        XCTAssertTrue(app.buttons["PinnedBot-chat-bot-plain"].waitForExistence(timeout: 15))
-        let typing = app.descendants(matching: .any)["Release notes is thinking"].firstMatch
-        XCTAssertFalse(typing.exists, "An idle pin types")
-        shot("pin-typing-idle")
+        let pin = app.buttons["PinnedBot-chat-bot-plain"]
+        XCTAssertTrue(pin.waitForExistence(timeout: 15))
+        XCTAssertNotEqual(pin.value as? String, "Running", "An idle pin works")
 
         try write(working: true, revision: 2)
-        XCTAssertTrue(typing.waitForExistence(timeout: 15), "A pinned Bot that starts a reply shows no typing over its face")
-        let face = app.buttons["PinnedBot-chat-bot-plain"].frame
-        XCTAssertLessThan(typing.frame.maxY, face.minY + 43, "The typing bubble sits over its face")
-        shot("pin-typing-working")
+        let running = NSPredicate(format: "value == 'Running'")
+        XCTAssertEqual(XCTWaiter().wait(for: [expectation(for: running, evaluatedWith: pin)], timeout: 15), .completed,
+                       "A pinned Bot that starts a reply does not say so")
+        shot("pin-working")
 
         try write(working: false, revision: 3)
-        XCTAssertTrue(typing.waitForNonExistence(timeout: 15), "The typing stays after the turn ends")
+        XCTAssertEqual(XCTWaiter().wait(for: [expectation(for: NSCompoundPredicate(notPredicateWithSubpredicate: running), evaluatedWith: pin)], timeout: 15),
+                       .completed, "The pin keeps working after the turn ends")
         app.terminate()
     }
 
