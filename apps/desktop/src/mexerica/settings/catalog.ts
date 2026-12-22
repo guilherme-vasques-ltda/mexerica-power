@@ -212,6 +212,8 @@ const KEYWORDS: Partial<Record<string, string[]>> = {
     t('Workspace folder'),
     t('Prevent Mac auto-sleep'),
     t('Protect against low memory'),
+    t('Token usage'),
+    t('Tell me when my use is far above my normal'),
     'vCPU',
   ],
   'device.updates': [

@@ -78,6 +78,7 @@
     "test-fixtures/search-palette/*.tsx",
     "test-fixtures/berga-history/*.tsx",
     "test-fixtures/team-status/*.tsx",
+    "test-fixtures/usage-spike/*.tsx",
     "test-fixtures/personal-capy/*.tsx"
   ],
   // Unit tests run under `node --test` (pnpm test), not the renderer build, and
