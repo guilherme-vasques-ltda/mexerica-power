@@ -100,13 +100,42 @@ test('every server message of protocol 1 is read; one this app does not know is 
     inSeconds: 60,
   })
   assert.deepEqual(read({ type: 'ended', reason: 'consent' }), { type: 'ended', reason: 'consent' })
+  assert.deepEqual(read({ type: 'pace', value: 'slow', applied: true }), {
+    type: 'pace',
+    value: 'slow',
+    applied: true,
+  })
+  assert.deepEqual(read({ type: 'pace', value: 'fast' }), {
+    type: 'pace',
+    value: 'fast',
+    applied: false,
+  })
+  assert.equal(read({ type: 'pace', value: '1.5x', applied: true }), undefined)
   assert.equal(read({ type: 'notice', code: 'something' }), undefined)
   assert.equal(read({ type: 'subtitle', text: 'hi' }), undefined)
   assert.equal(read({ type: 'phase', name: 'dancing' }), undefined)
   assert.equal(parseRelayText('null'), undefined)
 })
 
+test('the pace of a call is read only from a server that offers it', () => {
+  const ready = { type: 'ready', protocol: 1, audio: 'pcm16-24k', limits: { maxCallSeconds: 1800 } }
+  const read = (message: unknown) => parseRelayText(JSON.stringify(message))
+
+  assert.deepEqual(read(ready), { type: 'ready', maxCallSeconds: 1800 })
+  assert.deepEqual(read({ ...ready, pace: 'slow' }), {
+    type: 'ready',
+    maxCallSeconds: 1800,
+    pace: 'slow',
+  })
+  assert.deepEqual(read({ ...ready, pace: 'warp' }), { type: 'ready', maxCallSeconds: 1800 })
+})
+
 test('what this app sends matches the server allowlist exactly', () => {
+  assert.equal(
+    relayWire({ type: 'pace', value: 'slow', text: 'x' }),
+    '{"type":"pace","value":"slow"}',
+  )
+  assert.equal(relayWire({ type: 'pace', value: 'as I say' }), undefined)
   assert.equal(relayWire({ type: 'hangup', why: 'x' }), '{"type":"hangup"}')
   assert.equal(relayWire({ type: 'mute', on: 'yes' }), undefined)
   assert.equal(relayWire({ type: 'pong', n: 1 }), undefined)

@@ -7,7 +7,7 @@ import { consentVersionHeader } from '@/lib/identity/ai-consent'
 import { voiceCapabilities } from '../capabilities'
 import { holdLiveCall } from '../live-calls'
 import { listRealtimeModels } from '../realtime'
-import { withDelivery } from '../voice-tuning'
+import { livePace, withDelivery } from '../voice-tuning'
 
 import { botCallSettings } from './bot-call-settings'
 import { RelayCall } from './call'
@@ -271,6 +271,7 @@ export function mountRelayRoutes(
           shuttingDown: relay.shuttingDown,
           allowed,
           silenceSeconds: ticket.silenceSeconds,
+          pace: livePace(ticket.provider, ticket.delivery),
           watch: operator ? watchAll(operator, silence) : silence,
         })
         releaseLive = holdLiveCall(ticket.userId, () => call?.end('consent'))

@@ -1,10 +1,12 @@
 import { CallAudio } from './call-audio'
 import { warning } from './ending'
 import { MessageRate } from './limits'
+import { CallPace } from './pace'
 import { RELAY_AUDIO, RELAY_PROTOCOL, RELAY_RATE, parseAppMessage, serverText } from './protocol'
 
-import type { AppSocket, CallSummary, EndReason, ServerMessage } from './protocol'
-import type { CallWatch, Upstream, UpstreamEvent, UpstreamListener } from './upstream/types'
+import type { RelayCallOptions } from './call-options'
+import type { CallSummary, EndReason, ServerMessage } from './protocol'
+import type { Upstream, UpstreamEvent } from './upstream/types'
 
 export type { AppSocket, CallSummary } from './protocol'
 export { OUT_QUEUE_BYTES } from './call-audio'
@@ -23,24 +25,6 @@ const WARN_SECONDS = 60
 const DRAIN_SECONDS = 5
 /** Every this many ticks the server checks consent, the account and the sign-in again. */
 const ALLOWED_TICKS = 5
-
-export type RelayCallOptions = {
-  socket: AppSocket
-  maxCallSeconds: number
-  /** Silence before the call ends, told to the app in \`ready\`. */
-  silenceSeconds?: number
-  /** Opens the provider session; its events come to `onEvent`. */
-  connect: (onEvent: UpstreamListener, signal: AbortSignal) => Promise<Upstream>
-  /** How a failure to open ends the call: `key`, `busy` or `provider`. */
-  failed: (error: unknown) => Promise<EndReason>
-  /** Once, when the call is over on both sides. */
-  onEnd: (summary: CallSummary, audio: CallAudio['evidence']) => void
-  shuttingDown: () => boolean
-  /** Whether consent, the account and the sign-in still hold; false or a failure ends the call. */
-  allowed?: () => Promise<boolean>
-  watch?: CallWatch
-  now?: () => number
-}
 
 /**
  * One live call between an app and a provider. The app's messages go through the allowlist and
@@ -74,12 +58,14 @@ export class RelayCall {
   private reported = false
   /** How a provider's own close ends the call: a refused key, or any other failure. */
   private failure: EndReason = 'provider'
+  private readonly pace: CallPace
   private readonly rate = new MessageRate()
   private ticks = 0
   private readonly now: () => number
 
   constructor(private readonly options: RelayCallOptions) {
     this.now = options.now ?? Date.now
+    this.pace = new CallPace(options.pace, (message) => this.send(message))
     this.startedAt = this.now()
     this.lastPong = this.startedAt
     this.refilled = this.startedAt
@@ -120,6 +106,7 @@ export class RelayCall {
       protocol: RELAY_PROTOCOL,
       audio: RELAY_AUDIO,
       limits: { maxCallSeconds: seconds, silenceSeconds: this.options.silenceSeconds },
+      ...this.pace.offer(upstream),
     })
     this.send({ type: 'phase', name: 'live' })
   }
@@ -150,6 +137,7 @@ export class RelayCall {
       this.pongN = message.n
       this.lastPong = this.now()
     } else if (message.type === 'hangup') this.end('hangup')
+    else if (message.type === 'pace') this.pace.ask(message.value, this.upstream, this.now())
     else {
       this.audio.played(message.seq)
       this.options.watch?.played(message.seq)
@@ -212,6 +200,7 @@ export class RelayCall {
       if (!this.ended) this.end(event.reason === 'client' ? 'provider' : closed)
       this.report()
     }
+    this.pace.upstream(event)
     this.options.watch?.upstream(event, this.seq)
   }
 
@@ -251,6 +240,7 @@ export class RelayCall {
           inSeconds: Math.max(0, Math.round((this.limitAt - now) / 1000)),
         })
       }
+      this.pace.tick(now)
       if (this.live) this.options.watch?.tick?.()
       if (now - this.startedAt >= (this.pingN + 1) * PING_MS) {
         this.pingN++

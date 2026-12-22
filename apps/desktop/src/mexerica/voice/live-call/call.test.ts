@@ -8,7 +8,7 @@ import type { RelayAppMessage, RelayEvent } from '../relay-contract.ts'
 import type { PlayerContext } from './audio.ts'
 import type { CallState } from './state.ts'
 
-function harness({ openFails = false, startFails = false } = {}) {
+function harness({ openFails = false, startFails = false, sendFails = false } = {}) {
   const sent: RelayAppMessage[] = []
   const played: [string, number][] = []
   const states: CallState[] = []
@@ -25,6 +25,7 @@ function harness({ openFails = false, startFails = false } = {}) {
         if (startFails) throw new Error('voice_relay_busy')
       },
       send: async (_key, message) => {
+        if (sendFails) throw new Error('gone')
         sent.push(message)
       },
       hangup: async () => {
@@ -157,6 +158,54 @@ test("the Bot's voice plays and flushes; a warning shows, then clears; another c
   assert.equal(h.call.current.phase, 'ended')
   assert.equal(h.call.current.ended, 'goodbye')
   assert.equal(h.closed(), 1)
+})
+
+test('a pace is in use only once the server says so; a refused one goes back', async () => {
+  const h = harness()
+  const kept: string[] = []
+
+  await h.call.start()
+  h.call.setPace('slow')
+  h.say({ type: 'ready', maxCallSeconds: 1800, pace: 'normal' })
+  h.say({ type: 'phase', name: 'live' })
+  h.call.setPace('normal')
+  assert.deepEqual(h.sent, [])
+  h.call.setPace('slow', () => kept.push('slow'))
+  h.call.setPace('fast', () => kept.push('fast'))
+  assert.deepEqual(h.sent, [{ type: 'pace', value: 'slow' }])
+  assert.deepEqual(h.call.current.pace, { current: 'normal', asked: 'slow' })
+  assert.deepEqual(kept, [])
+  h.say({ type: 'pace', value: 'slow', applied: true })
+  assert.deepEqual(h.call.current.pace, { current: 'slow' })
+  assert.deepEqual(kept, ['slow'])
+  h.call.setPace('fast', () => kept.push('fast'))
+  h.say({ type: 'pace', value: 'fast', applied: false })
+  assert.deepEqual(h.call.current.pace, { current: 'slow', refused: true })
+  assert.deepEqual(kept, ['slow'])
+  assert.equal(h.call.current.phase, 'live')
+})
+
+test('a server that offers no pace is never sent one', async () => {
+  const h = harness()
+
+  await h.call.start()
+  await h.ready()
+  h.say({ type: 'phase', name: 'live' })
+  h.call.setPace('slow')
+  assert.deepEqual(h.sent, [])
+  assert.equal(h.call.current.pace, undefined)
+})
+
+test('a pace that could not be sent goes back, and the call goes on', async () => {
+  const h = harness({ sendFails: true })
+
+  await h.call.start()
+  h.say({ type: 'ready', maxCallSeconds: 1800, pace: 'normal' })
+  h.say({ type: 'phase', name: 'live' })
+  h.call.setPace('slow')
+  await new Promise((resolve) => setImmediate(resolve))
+  assert.deepEqual(h.call.current.pace, { current: 'normal', refused: true })
+  assert.equal(h.call.current.phase, 'live')
 })
 
 test('hanging up tells the server and stops here at once', async () => {

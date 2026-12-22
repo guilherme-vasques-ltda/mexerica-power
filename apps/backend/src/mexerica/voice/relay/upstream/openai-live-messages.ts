@@ -8,7 +8,6 @@ export const OPENAI_LIVE_FRAME_MAX = 1024 * 1024
 /** Events the relay reads or knowingly skips; anything else is counted and skipped too. */
 export const SKIPPED = new Set([
   'info',
-  'session.instructions.appended',
   'session.input_audio.muted',
   'session.input_audio.unmuted',
   'session.updated',
@@ -18,6 +17,10 @@ export const SKIPPED = new Set([
 ])
 
 export type LiveEvent = Record<string, unknown>
+
+/** The id of the command an answer or a refusal is about, when the provider names one. */
+export const commandOf = (event: LiveEvent): unknown =>
+  event.client_event_id ?? objectOf(event.error)?.client_event_id
 
 /** A note to the voice model: said, kept in mind, or a fixed server instruction. */
 export type Note = 'commentary' | 'thinking' | 'instructions'

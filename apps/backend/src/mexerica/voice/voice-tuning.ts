@@ -6,7 +6,7 @@ const TONES = ['natural', 'calm', 'animated', 'formal'] as const
 const PACES = ['slow', 'normal', 'fast'] as const
 
 type Tone = (typeof TONES)[number]
-type Pace = (typeof PACES)[number]
+export type Pace = (typeof PACES)[number]
 
 export type Delivery = { tone?: Tone; pace?: Pace }
 export type ReadTuning = Delivery & {
@@ -111,14 +111,42 @@ const PACE_TEXT: Record<Pace, string> = {
   fast: 'Speak briskly, while staying clear.',
 }
 
+/**
+ * A live call needs firmer words than a reading for the change to be heard, and to hold for the
+ * replies after it.
+ */
+const LIVE_PACE_TEXT: Record<Pace, string> = {
+  slow: 'From now on speak very slowly and deliberately, at about half your usual speaking speed. Lengthen the spoken syllables while keeping the voice natural. Use only brief sentence pauses; do not get slower by inserting long silences.',
+  normal:
+    'From now on speak at your usual, natural speaking speed, neither slowed down nor hurried.',
+  fast: 'From now on speak very fast, at about one and a half times your usual speaking speed, with almost no pauses, while staying clear.',
+}
+
+export const livePaceText = (pace: Pace) =>
+  `${LIVE_PACE_TEXT[pace]} Keep this pace in every reply until told otherwise.`
+
+export const paceOf = (value: unknown): Pace | undefined => PACES.find((pace) => pace === value)
+
+/** The pace a live call starts with, or nothing when its provider does not take one. */
+export const livePace = (provider: VoiceProvider, choice?: Delivery): Pace | undefined =>
+  LIVE.some((row) => row.provider === provider && row.controls.pace)
+    ? (choice?.pace ?? 'normal')
+    : undefined
+
 export function deliveryText(choice?: Delivery): string {
   return [choice?.tone ? TONE_TEXT[choice.tone] : '', choice?.pace ? PACE_TEXT[choice.pace] : '']
     .filter(Boolean)
     .join(' ')
 }
 
+/** A live session's instructions with the tone and pace it starts with. */
 export function withDelivery(instructions: string, choice?: Delivery): string {
-  const delivery = deliveryText(choice)
+  const delivery = [
+    deliveryText({ tone: choice?.tone }),
+    choice?.pace ? livePaceText(choice.pace) : '',
+  ]
+    .filter(Boolean)
+    .join(' ')
 
   return delivery ? `${instructions}\n${delivery}` : instructions
 }
