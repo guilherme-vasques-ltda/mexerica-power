@@ -1,0 +1,265 @@
+import assert from 'node:assert/strict'
+import { test } from 'node:test'
+
+import { grantedAppOfPid, listedApp } from './cua-app-identity.ts'
+import { actionRefusal, appRefusal } from './cua-destination.ts'
+import { localFile, lockManifest, lockPolicy, planInput } from './cua-lock.ts'
+
+import type { SeenWindow } from './cua-destination.ts'
+import type { Action } from './cua-lock.ts'
+
+const at = { pid: 7, window_id: 9 }
+const refused = (tool: string | undefined, args?: Record<string, unknown>) => {
+  const result = planInput({ tool, arguments: args })
+
+  return 'refusal' in result ? result.refusal : undefined
+}
+
+test('an action names its process, its window and what in it', () => {
+  assert.equal(refused('click', { ...at, element_token: 's0a:1' }), undefined)
+  assert.equal(refused('click', { ...at, x: 1, y: 2 }), undefined)
+  assert.equal(refused('drag', { ...at, from_x: 1, from_y: 2, to_x: 3, to_y: 4 }), undefined)
+  for (const [tool, args] of [
+    ['click', { pid: 7, element_token: 's0a:1' }],
+    ['click', { window_id: 9, x: 1, y: 2 }],
+    ['click', at],
+    ['click', { ...at, x: 1 }],
+    ['click', { ...at, element_token: 'made up' }],
+    ['click', { ...at, x: 1, y: 2, target: { kind: 'desktop' } }],
+    ['set_value', { ...at, value: 'x' }],
+    ['run_script', { script: 'return 1' }],
+    ['clipboard_read', {}],
+    ['kill_app', { pid: 7 }],
+  ] as const)
+    assert.match(refused(tool, args) ?? '', /destination cannot be verified/, tool)
+  assert.match(refused(undefined) ?? '', /destination cannot be verified/)
+})
+
+test('a batch is held to the same rule in every step, with nothing left to guess', () => {
+  const step = { tool: 'click', args: { element_token: 's0a:1' } }
+  const planned = planInput({ tool: 'run_steps', arguments: { ...at, steps: [step], observe: {} } })
+
+  assert.ok('plan' in planned && planned.plan.kind === 'act')
+  assert.deepEqual(planned.plan.args, {
+    observe: {},
+    steps: [{ tool: 'click', args: { ...at, element_token: 's0a:1' } }],
+  })
+  for (const steps of [
+    [],
+    [step, { type_text: { window: 'Other', text: 'x' } }],
+    [{ tool: 'type_text', args: { text: 'x', window: 'Other' }, expect: [] }],
+    [{ tool: 'run_steps', args: { steps: [step] } }],
+    Array.from({ length: 51 }, () => step),
+  ])
+    assert.match(refused('run_steps', { ...at, steps }) ?? '', /cannot be verified/)
+  assert.match(refused('run_steps', { steps: [step] }) ?? '', /cannot be verified/)
+  assert.match(refused('run_steps', { ...at, app: 'Other', steps: [step] }) ?? '', /cannot be/)
+})
+
+test('a launch opens one app and only documents', () => {
+  assert.equal(refused('launch_app', { name: 'TextEdit', urls: ['/Users/a/nota.txt'] }), undefined)
+  for (const args of [
+    {},
+    { name: 'A', bundle_id: 'b' },
+    { name: 'A', additional_arguments: ['-c', 'x'] },
+    { name: 'A', urls: ['https://example.com'] },
+    { name: 'A', urls: ['/Users/a/x.command'] },
+  ])
+    assert.match(refused('launch_app', args) ?? '', /cannot be verified/)
+  assert.equal(localFile('file:///Users/a/caf%C3%A9.txt'), '/Users/a/café.txt')
+  assert.equal(localFile('file:///C:/a/b.txt'), 'C:/a/b.txt')
+  for (const url of [
+    'file://host/a.txt',
+    '//host/a.txt',
+    '\\\\host\\a.txt',
+    'a.txt',
+    '/a/b.app/',
+    '/a/b.EXE',
+  ])
+    assert.equal(localFile(url), null, url)
+})
+
+test('the two files of the lock hold what was proven together', () => {
+  const manifest = lockManifest([{ bundle_id: 'com.apple.TextEdit' }], ['/Users/a/n.txt'])
+
+  assert.match(manifest, /bundle_id: "com.apple.TextEdit"/)
+  assert.match(manifest, /files:\n {4}read:\n {6}- "\/Users\/a\/n.txt"/)
+  assert.match(manifest, /display: false/)
+  assert.doesNotMatch(manifest, /clipboard|run_script/)
+  assert.match(lockManifest([{ executable: 'C:\\a "b".exe' }]), /"C:\\\\a \\"b\\".exe"/)
+  assert.doesNotMatch(lockPolicy(false), /window_id/)
+  assert.match(lockPolicy(true), /window_id/)
+  assert.match(lockPolicy(false), /tool: type_text[\s\S]*element_token/)
+})
+
+const seen = (
+  elements: Record<string, object> = {},
+  facts: Partial<SeenWindow> = {},
+): SeenWindow => ({
+  elements: new Map(Object.entries(elements)),
+  complete: true,
+  noFocus: false,
+  ...facts,
+})
+const editor = { pid: 7, bundleId: 'com.apple.TextEdit', name: 'TextEdit', title: 'nota.txt' }
+const judge = (
+  tool: string,
+  args: Record<string, unknown>,
+  window?: SeenWindow,
+  place = editor,
+  front = false,
+  platform: NodeJS.Platform = 'darwin',
+) =>
+  actionRefusal(
+    {
+      tool,
+      args: { ...at, ...args },
+      ...at,
+      ...(args.element_token ? { token: args.element_token as string } : {}),
+    } as Action,
+    place,
+    window,
+    { front, platform },
+  )
+
+test('password, vault and payment places are left to the person', () => {
+  const field = { element_token: 's1:1', text: 'x' }
+
+  assert.equal(judge('type_text', field, seen({ 's1:1': { role: 'AXTextArea' } })), undefined)
+  for (const element of [
+    { role: 'AXTextField', subrole: 'AXSecureTextField' },
+    { role: 'Edit', is_password: true },
+    { role: 'AXTextField', label: 'Senha' },
+    { role: 'AXTextField', placeholder: 'Card number' },
+  ])
+    assert.match(judge('type_text', field, seen({ 's1:1': element })) ?? '', /only the person/)
+  assert.match(
+    judge('click', { x: 1, y: 1 }, seen(), { ...editor, title: 'PayPal' }) ?? '',
+    /only the/,
+  )
+})
+
+test('an element nobody read, or typing with none, does not run', () => {
+  assert.match(judge('click', { element_token: 's9:1' }, seen()) ?? '', /get_window_state/)
+  assert.match(judge('type_text', { text: 'x' }) ?? '', /get_window_state/)
+  assert.match(judge('type_text', { text: 'x' }, seen({}, { complete: false })) ?? '', /get_window/)
+  assert.match(judge('type_text', { text: 'x' }, seen(), editor, true) ?? '', /get_window_state/)
+  assert.equal(judge('type_text', { text: 'x' }, seen()), undefined)
+  assert.equal(
+    judge('type_text', { text: 'x' }, seen({}, { complete: false, noFocus: true }), editor, true),
+    undefined,
+  )
+})
+
+test('a tab in the text cannot walk into a password field', () => {
+  const args = { element_token: 's1:1', text: 'nome\tsegredo' }
+  const open = { 's1:1': { role: 'AXTextField', label: 'Nome' } }
+
+  assert.equal(judge('type_text', args, seen(open)), undefined)
+  assert.match(
+    judge('type_text', args, seen({ ...open, 's1:2': { role: 'Edit', is_password: true } })) ?? '',
+    /only the person/,
+  )
+})
+
+test('shells, settings and Mexerica itself take no input', () => {
+  for (const app of [
+    { bundleId: 'com.apple.Terminal', name: 'Terminal' },
+    { bundleId: 'com.microsoft.VSCode', name: 'Visual Studio Code' },
+    { name: 'powershell.exe', path: 'C:\\Windows\\System32\\powershell.exe' },
+    { name: 'explorer.exe' },
+  ])
+    assert.match(appRefusal(app) ?? '', /local_exec/, app.name)
+  for (const app of [
+    { bundleId: 'com.apple.systempreferences', name: 'System Settings' },
+    { name: 'SystemSettings.exe' },
+    { bundleId: 'com.apple.Passwords' },
+    { bundleId: 'computer.mexerica.desktop', name: 'Mexerica' },
+  ])
+    assert.match(appRefusal(app) ?? '', /never changes/, app.name ?? app.bundleId)
+  assert.equal(appRefusal({ bundleId: 'com.apple.TextEdit', name: 'TextEdit' }), undefined)
+  assert.equal(appRefusal({ name: 'notepad.exe' }, 'Untitled - Notepad'), undefined)
+})
+
+test('system shortcuts are refused and a browser window only changes tabs', () => {
+  const chrome = { pid: 7, bundleId: 'com.google.Chrome', name: 'Google Chrome', title: 'Chat' }
+  const window = seen({ 's1:1': { role: 'AXTextField', label: 'Address' } })
+  const token = { element_token: 's1:1' }
+
+  for (const args of [
+    { keys: ['cmd', 'space'] },
+    { keys: ['win', 'r'] },
+    { keys: ['alt', 'tab'] },
+    { keys: ['ctrl', 'super', 'x'] },
+    {},
+  ])
+    assert.match(judge('hotkey', { ...token, ...args }, window) ?? '', /belongs to the system/)
+  assert.match(
+    judge('press_key', { ...token, key: 'r', modifiers: ['win'] }, window) ?? '',
+    /system/,
+  )
+  assert.equal(judge('hotkey', { ...token, keys: ['cmd', 's'] }, window), undefined)
+  assert.equal(judge('hotkey', { ...token, keys: ['cmd', '1'] }, window, chrome), undefined)
+  assert.equal(judge('hotkey', { ...token, keys: ['command', 't'] }, window, chrome), undefined)
+  assert.equal(
+    judge('hotkey', { ...token, keys: ['ctrl', 't'] }, window, chrome, true, 'win32'),
+    undefined,
+  )
+  for (const [tool, args] of [
+    ['click', token],
+    ['type_text', { ...token, text: 'x' }],
+    ['press_key', { ...token, key: 'enter' }],
+    ['hotkey', { ...token, keys: ['cmd', 'v'] }],
+  ] as const)
+    assert.match(judge(tool, args, window, chrome) ?? '', /only changes tabs/)
+})
+
+test('an app is named by what the system says of its process', async () => {
+  const mac = async (command: string) =>
+    command === 'ps'
+      ? '/System/Applications/TextEdit.app/Contents/MacOS/TextEdit'
+      : 'com.apple.TextEdit'
+
+  assert.deepEqual((await grantedAppOfPid(7, 'darwin', mac))?.grant, {
+    bundle_id: 'com.apple.TextEdit',
+  })
+  assert.deepEqual(
+    (await grantedAppOfPid(7, 'win32', async () => 'C:\\Windows\\System32\\notepad.exe'))?.grant,
+    { executable: 'C:\\Windows\\System32\\notepad.exe' },
+  )
+  assert.equal(await grantedAppOfPid(7, 'darwin', async () => '/usr/bin/login'), null)
+  assert.equal(await grantedAppOfPid(7, 'win32', async () => ''), null)
+  assert.equal(
+    await grantedAppOfPid(7, 'win32', async () => {
+      throw new Error('gone')
+    }),
+    null,
+  )
+})
+
+test('a launch is resolved against the installed apps', () => {
+  const apps = [
+    {
+      name: 'Notepad',
+      launch_path: 'C:\\Windows\\notepad.exe',
+      bundle_id: 'C:\\Windows\\notepad.exe',
+    },
+    { name: 'Calculator', bundle_id: 'Microsoft.Calc_8wek!App', launch_path: 'shell:AppsFolder' },
+  ]
+
+  assert.deepEqual(listedApp({ name: 'notepad' }, apps, 'win32')?.launch, {
+    path: 'C:\\Windows\\notepad.exe',
+  })
+  assert.deepEqual(listedApp({ name: 'Calculator' }, apps, 'win32')?.launch, {
+    bundle_id: 'Microsoft.Calc_8wek!App',
+  })
+  assert.equal(listedApp({ name: 'Nope' }, apps, 'win32'), null)
+  assert.deepEqual(
+    listedApp(
+      { name: 'TextEdit' },
+      [{ name: 'TextEdit', bundle_id: 'com.apple.TextEdit' }],
+      'darwin',
+    )?.launch,
+    { bundle_id: 'com.apple.TextEdit' },
+  )
+})

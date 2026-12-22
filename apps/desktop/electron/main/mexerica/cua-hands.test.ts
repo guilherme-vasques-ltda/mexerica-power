@@ -1,0 +1,163 @@
+import assert from 'node:assert/strict'
+import { existsSync, readFileSync } from 'node:fs'
+import { test } from 'node:test'
+
+import { CuaHands } from './cua-hands.ts'
+
+import type { CuaCall, CuaToolResult, ServerConfig } from '../local-runtime/cua-host.ts'
+
+const EDITOR = { pid: 7, window_id: 9 }
+const SHEET = { pid: 8, window_id: 10 }
+const text = (value: string) => [{ type: 'text', text: value }]
+const reply = (structuredContent: object, value = 'ok') =>
+  ({ content: text(value), structuredContent }) as CuaToolResult
+const said = (result: CuaToolResult) => JSON.stringify(result.content)
+
+function setup() {
+  const started: { env: Record<string, string>; manifest: string; calls: CuaCall[] }[] = []
+  let closed = 0
+  const hands = new CuaHands('s1', {
+    platform: 'darwin',
+    appOf: async (pid) => {
+      const id = { 7: 'com.apple.TextEdit', 8: 'org.libreoffice.script' }[pid]
+
+      return id ? { app: { bundleId: id, name: id }, grant: { bundle_id: id } } : null
+    },
+    host: (_session, config: ServerConfig, onExit) => {
+      const calls: CuaCall[] = []
+      const { env } = config
+
+      started.push({
+        env,
+        manifest: readFileSync(env.CUA_DRIVER_CAPABILITY_MANIFEST_FILE ?? '', 'utf8'),
+        calls,
+      })
+
+      return {
+        run: async (call: CuaCall) => {
+          calls.push(call)
+          if (call.tool !== 'get_window_state') return reply({}, 'did ' + String(call.tool))
+
+          return reply({
+            elements: [{ element_token: `s${String(started.length)}:1`, role: 'AXTextArea' }],
+            tree_markdown: 'tree',
+            window_id: call.arguments?.window_id,
+          })
+        },
+        close: async () => {
+          closed++
+          onExit()
+        },
+      }
+    },
+  })
+  const looked: string[] = []
+  const run = (tool: string, args: Record<string, unknown>, allowed = true) =>
+    hands.run({
+      call: { session: 's1', turn: 't', tool, arguments: args, computerAccess: 'apps' },
+      signal: new AbortController().signal,
+      elicit: async () => false,
+      allowed: () => allowed,
+      config: { command: 'driver', args: [], env: { A: '1' } },
+      look: async (name) => {
+        looked.push(name)
+
+        return name === 'list_apps'
+          ? reply({ apps: [{ name: 'TextEdit', bundle_id: 'com.apple.TextEdit' }] })
+          : reply({
+              windows: [
+                { ...EDITOR, title: 'nota.txt' },
+                { ...SHEET, title: 'conta.ods' },
+              ],
+            })
+      },
+    })
+
+  return { hands, run, started, looked, closed: () => closed }
+}
+
+test('a window is read and acted on through one locked driver, named by its conversation', async () => {
+  const { run, started, hands } = setup()
+  const read = await run('get_window_state', {
+    ...EDITOR,
+    since: 'latest',
+    screenshot_out_file: '/x',
+  })
+
+  assert.deepEqual((read as { structuredContent?: object }).structuredContent, { window_id: 9 })
+  const typed = await run('type_text', { ...EDITOR, element_token: 's1:1', text: 'Olá' })
+
+  assert.match(said(typed), /did type_text/)
+  assert.equal(started.length, 1)
+  const [driver] = started
+
+  assert.ok(driver)
+  assert.equal(driver.env.A, '1')
+  assert.equal(driver.env.CUA_DRIVER_PERMISSION_MODE, 'bounded')
+  assert.match(driver.manifest, /com.apple.TextEdit/)
+  assert.deepEqual(
+    driver.calls.map((call) => call.arguments),
+    [
+      { ...EDITOR, tree_format: 'both', session: 's1' },
+      { ...EDITOR, element_token: 's1:1', text: 'Olá', session: 's1' },
+    ],
+  )
+  await hands.close()
+  assert.equal(existsSync(driver.env.CUA_DRIVER_POLICY_FILE ?? ''), false)
+})
+
+test('a new app restarts the driver with both apps, and old elements must be read again', async () => {
+  const { run, started, closed } = setup()
+
+  await run('get_window_state', EDITOR)
+  await run('get_window_state', SHEET)
+  assert.equal(started.length, 2)
+  assert.equal(closed(), 1)
+  assert.match(started[1]?.manifest ?? '', /TextEdit[\s\S]*libreoffice/)
+  assert.match(said(await run('click', { ...EDITOR, element_token: 's1:1' })), /get_window_state/)
+  await run('get_window_state', EDITOR)
+  assert.match(said(await run('click', { ...EDITOR, element_token: 's2:1' })), /did click/)
+  assert.equal(started.length, 2)
+})
+
+test('one bad step stops the whole batch before anything is sent', async () => {
+  const { run, started } = setup()
+
+  await run('get_window_state', EDITOR)
+  const good = { tool: 'type_text', args: { ...EDITOR, element_token: 's1:1', text: 'a' } }
+  const batch = await run('run_steps', {
+    steps: [good, { tool: 'click', args: { ...EDITOR, element_token: 's1:2' } }],
+  })
+
+  assert.equal(batch.isError, true)
+  assert.equal(started[0]?.calls.length, 1)
+  const done = await run('run_steps', { steps: [good, good], observe: {} })
+
+  assert.match(said(done), /did run_steps.*ok/)
+  assert.deepEqual(
+    started[0]?.calls.map((call) => call.tool),
+    ['get_window_state', 'run_steps', 'get_window_state'],
+  )
+})
+
+test('a window that is gone, an unknown process and a revoked access send nothing', async () => {
+  const { run, started } = setup()
+
+  assert.match(said(await run('click', { pid: 7, window_id: 99, x: 1, y: 1 })), /no longer there/)
+  assert.match(said(await run('get_window_state', { pid: 99, window_id: 1 })), /cannot be verified/)
+  assert.match(said(await run('click', { ...EDITOR, x: 1, y: 1 }, false)), /cancelled/)
+  assert.equal(started.length, 0)
+})
+
+test('a launch names an installed app and reaches only the document it opens', async () => {
+  const { run, started } = setup()
+
+  assert.match(said(await run('launch_app', { name: 'Nope' })), /No installed app/)
+  await run('launch_app', { name: 'TextEdit', urls: ['/Users/a/nota.txt'] })
+  assert.match(started[0]?.manifest ?? '', /"\/Users\/a\/nota.txt"/)
+  assert.deepEqual(started[0]?.calls[0]?.arguments, {
+    bundle_id: 'com.apple.TextEdit',
+    urls: ['/Users/a/nota.txt'],
+    session: 's1',
+  })
+})
