@@ -24,6 +24,7 @@ import {
 } from '../memory-native/store/personal-recall'
 import { retiredPlaybooks } from '../memory-native/store/playbook-lifecycle'
 import { controls } from '../memory-native/store/reviews'
+import { searchMemoryRows } from '../memory-native/store/word-search'
 import { createTeamMemoryTools } from '../memory-native/tools'
 
 import { MEMORY_SPI_VERSION } from './types'
@@ -180,6 +181,7 @@ export const nativeMemoryProvider: MemoryProvider = {
     hasPersonalRecall,
     personalRecall,
     retiredPlaybooks,
+    search: searchMemoryRows,
     setPersonalRecall,
     importFacts: async ({ userId, teamId, conversationId, facts }) => {
       for (const text of facts) {

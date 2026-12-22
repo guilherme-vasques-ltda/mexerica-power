@@ -1,6 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // Preview of ⌘K in pt-BR with made-up conversations: ?theme=light|dark and ?berga=no-computer|slow.
-// Type "férias" for results, "xyz" for none.
+// Type "férias" for results, "xyz" for none; ?sources=off has one source not answering.
 import { QueryClientProvider } from '@tanstack/react-query'
 import { createRoot } from 'react-dom/client'
 
@@ -10,7 +10,9 @@ import { ThemeProvider } from '../../src/hooks/ThemeProvider'
 import { CurrentUserContext } from '../../src/hooks/useCurrentUser'
 import { queryClient } from '../../src/lib/query/client'
 
-const berga = new URLSearchParams(location.search).get('berga')
+const params = new URLSearchParams(location.search)
+const berga = params.get('berga')
+const wikiOff = params.get('sources') === 'off'
 const at = '2026-12-21T12:00:00Z'
 const conversation = (sessionId: string, title: string, firstMessage: string) => ({
   sessionId,
@@ -35,7 +37,79 @@ async function askBerga(op: { kind: string }) {
   return { ok: true, value: { sessionId: 'berga' } }
 }
 
+const ok = (value: unknown) => Promise.resolve({ ok: true, value })
+const page = (id: string, title: string, folder: string) => ({ id, title, folder, updatedAt: at })
+const hits = (query: string, items: unknown[]) => (query.startsWith('f') ? items : [])
+
+function drive(op: { kind: string; wiki?: boolean; query?: string }) {
+  if (op.kind === 'capabilities') return ok({ botStorageDocuments: true })
+  if (op.wiki && wikiOff) return Promise.resolve({ ok: false, status: 503, message: 'offline' })
+  const items = hits(
+    op.query ?? '',
+    op.wiki
+      ? [page('w1', 'Como pedir férias', 'Pessoas')]
+      : [
+          page('d1', 'Férias 2027: calendário do time', 'Pessoas'),
+          page('d2', 'Modelo de aviso de férias', 'Modelos'),
+        ],
+  )
+
+  return ok({ total: items.length, unread: op.wiki ? 4 : 0, items })
+}
+
 const known: Record<string, unknown> = {
+  apiUrlSync: () => 'https://example.invalid',
+  mexericaDrive: (_team: string, op: { kind: string }) => drive(op),
+  mexericaSearchMemories: (_team: string, query: string) =>
+    ok({
+      items: hits(query, [
+        {
+          id: 'm1',
+          scope: 'team',
+          title: '',
+          snippet: 'As férias precisam ser pedidas com 30 dias de antecedência',
+          updatedAt: at,
+        },
+      ]),
+      hasMore: false,
+    }),
+  mexericaProjects: (_team: string, op: { query?: string }) =>
+    ok({
+      hits: hits(op.query ?? '', [
+        {
+          projectId: 'p1',
+          project: 'Site da loja',
+          path: 'conteudo/avisos.md',
+          line: 12,
+          text: 'Entregas nas férias coletivas de janeiro',
+        },
+      ]),
+      more: false,
+      partial: false,
+      away: ['App de entregas'],
+    }),
+  mexericaPersonalNotes: (_scope: unknown, op: { kind: string; query?: string }) =>
+    ok(
+      op.kind === 'capability'
+        ? { personalNotes: true, version: 1 }
+        : {
+            notes: hits(op.query ?? '', [
+              {
+                id: 'n1',
+                title: 'Ideias para as férias',
+                preview: 'Praia ou serra?',
+                updatedAt: at,
+              },
+            ]),
+          },
+    ),
+  teamSkillsGetManifest: (_team: string, scope: string) =>
+    Promise.resolve({
+      skills:
+        scope === 'team'
+          ? [{ name: 'escala-de-ferias', description: 'Monta a escala de férias do time' }]
+          : [],
+    }),
   mexericaBerga: (_team: string, op: { kind: string }) => askBerga(op),
   mexericaSearchMessages: () => Promise.resolve({ ok: false, status: 404, message: 'Not Found' }),
   agentListConversations: (_team: string, options?: { search?: string }) =>
