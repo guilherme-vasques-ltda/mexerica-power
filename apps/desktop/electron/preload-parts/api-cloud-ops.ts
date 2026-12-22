@@ -236,7 +236,7 @@ export const cloudOpsApi = {
       zeaburIds: string[]
     }
   }) => ipcRenderer.invoke('agent:start', withTranscriptTail(args)),
-  agentNotifyStopped: (args: { title: string; body: string; sessionId: string; teamId?: string }) =>
+  agentNotifyStopped: (args: Record<string, unknown>) =>
     ipcRenderer.invoke('agent:notifyStopped', args),
   agentAbort: (streamId: string) => ipcRenderer.invoke('agent:abort', streamId),
   agentReportFailure: (streamId: string, payload: Record<string, unknown>) =>

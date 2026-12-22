@@ -33,7 +33,7 @@ import {
 
 import type { AutopilotNotice } from './autopilot-notices'
 import type { AutopilotDrawer } from './AutopilotHeader'
-import type { AutopilotAuditEntry, AutopilotRulesList, AutopilotSettings } from './contract'
+import type { AutopilotActivity, AutopilotRulesList, AutopilotSettings } from './contract'
 
 type Props = {
   teamId: string
@@ -65,7 +65,7 @@ function AutopilotDrawerBody({
   autoSupported: boolean
   rules: QuerySlice<AutopilotRulesList>
   settings: QuerySlice<AutopilotSettings>
-  audit: QuerySlice<AutopilotAuditEntry[]>
+  audit: QuerySlice<AutopilotActivity>
   onStatus: (message: string) => void
   onOpenSession: (sessionId: string) => void
 }) {
@@ -100,7 +100,7 @@ function AutopilotDrawerBody({
   if (drawer === 'activity') {
     return (
       <AutopilotActivityList
-        entries={audit.data}
+        activity={audit.data}
         isPending={audit.isPending}
         isError={audit.isError}
         onRetry={() => void audit.refetch()}
@@ -150,7 +150,6 @@ export function AutopilotPanel({ teamId, userId, onOpenSession }: Props) {
   const scheduleSupported = useBergaAutopilotScheduleEnabled(teamId)
   const autoSupported = useBergaAutopilotAutoEnabled(teamId)
   const rulesSupported = useBergaAutopilotRulesEnabled(teamId)
-  const activitySupported = assistedEnabled || autoSupported
   const [statusMessage, setStatusMessage] = useState('')
   const [drawer, setDrawer] = useState<AutopilotDrawer>('none')
   const list = useQuery({ ...autopilotProposalsQuery(teamId, userId), enabled }, queryClient)
@@ -158,6 +157,8 @@ export function AutopilotPanel({ teamId, userId, onOpenSession }: Props) {
     { ...autopilotSettingsQuery(teamId, userId), enabled: enabled && scheduleSupported },
     queryClient,
   )
+  const activitySupported =
+    assistedEnabled || autoSupported || settings.data?.unreadPauseLimit !== undefined
   const audit = useQuery(
     {
       ...autopilotAuditQuery(teamId, userId),
@@ -192,21 +193,24 @@ export function AutopilotPanel({ teamId, userId, onOpenSession }: Props) {
     },
     queryClient,
   )
-  const quickPause = useMutation(
+  const setPaused = useMutation(
     {
-      mutationFn: () => {
+      mutationFn: (paused: boolean) => {
         if (!settings.data) throw new Error('Missing settings')
 
         return saveAutopilotSettings(teamId, {
           revision: settings.data.revision,
-          paused: true,
+          paused,
           locale,
         })
       },
       networkMode: 'always',
       onSuccess: (updated) => {
         queryClient.setQueryData(bergaKeys.autopilotSettings(teamId, userId), updated)
-        const message = t('Automatic checks are paused.')
+        void queryClient.invalidateQueries({ queryKey: bergaKeys.attention(teamId, userId) })
+        const message = updated.paused
+          ? t('Automatic checks are paused.')
+          : t('Automatic checks resumed.')
 
         setStatusMessage(message)
         toast.info(message)
@@ -249,9 +253,10 @@ export function AutopilotPanel({ teamId, userId, onOpenSession }: Props) {
       />
       <AutopilotSummaryBar
         summaryLine={summaryLine}
+        settings={settings.data}
         showQuickPause={showQuickPause}
-        pausing={quickPause.isPending}
-        onPause={() => quickPause.mutate()}
+        saving={setPaused.isPending}
+        onSetPaused={(paused) => setPaused.mutate(paused)}
       />
       <AutopilotDrawerBody
         drawer={activeDrawer}

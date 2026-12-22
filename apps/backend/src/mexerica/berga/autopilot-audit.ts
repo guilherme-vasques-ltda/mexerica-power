@@ -44,6 +44,7 @@ export type AutopilotAuditDoc = Scope & {
   replyChars?: number
   createdAt: Date
   purgeAt: Date
+  event?: never
 }
 
 export type AutopilotAuditView = {
@@ -59,8 +60,8 @@ export type AutopilotAuditView = {
   createdAt: string
 }
 
-const DAY_MS = 86_400_000
-const AUDIT_RETENTION_MS = 90 * DAY_MS
+export const AUDIT_RETENTION_MS = 90 * 86_400_000
+
 const SEND_LEASE_MS = 2 * 60_000
 const MAX_AUDIT_LISTED = 20
 
@@ -134,7 +135,7 @@ export async function listAutopilotAudit(
 ): Promise<AutopilotAuditView[]> {
   const normalized = normalizeAutopilotScope(scope)
   const rows = await autopilotAudit()
-    .find({ teamId: normalized.teamId, userId: normalized.userId, purgeAt: { $gt: now } })
+    .find({ ...normalized, event: { $exists: false }, purgeAt: { $gt: now } })
     .sort({ createdAt: -1 })
     .limit(MAX_AUDIT_LISTED)
     .toArray()

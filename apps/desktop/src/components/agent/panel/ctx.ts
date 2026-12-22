@@ -1,4 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import type { NotificationTarget } from '../../../../shared/mexerica/notification-target.ts'
 import type {
   AgentConversation,
   AgentMessageMention,
@@ -47,7 +48,11 @@ export type PanelCtx = {
   onImportConsumed?: () => void
   pendingForkSessionId?: string | WorktreeForkRequest | null
   onForkConsumed?: () => void
-  pendingLocate?: { sessionId: string; target: JournalChatTarget } | null
+  pendingLocate?: {
+    sessionId: string
+    target: JournalChatTarget
+    missingNotice?: string
+  } | null
   onLocateConsumed?: () => void
   pendingPrompt?: AgentPromptSeed | null
   onPromptConsumed?: () => void
@@ -173,7 +178,10 @@ export type PanelCtx = {
   enqueueTextDelta: (streamId: string, delta: string) => void
   flushTextBuffer: (streamId: string) => void
   deferEndUntilTextDrained: (streamId: string, onDrained: () => void) => boolean
-  fireStopNotification: (notification: { title: string; body: string }, sessionId: string) => void
+  fireStopNotification: (
+    notification: { title: string; body: string; target?: NotificationTarget },
+    sessionId: string,
+  ) => void
   continueTurnAfterClientTools: (payload: {
     tabId: string
     sessionId: string

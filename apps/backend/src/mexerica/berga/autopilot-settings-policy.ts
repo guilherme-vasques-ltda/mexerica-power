@@ -5,8 +5,10 @@ import { AppError } from '@/lib/errors'
 
 import { normalizeId } from '../composio-departure-marks'
 
+import { guardPatchShape, guardView, oneOf } from './autopilot-guards-policy'
 import { inQuietHours, localDay, localMinutes, MINUTE } from './brief-policy'
 
+import type { AutopilotGuardFields, AutopilotGuardView } from './autopilot-guards-policy'
 import type { BriefPreferences } from './brief-policy'
 import type { Scope } from './proposal-store'
 
@@ -35,31 +37,32 @@ export const AUTOPILOT_SKIP_REASONS = [
 ] as const
 export type AutopilotSkipReason = (typeof AUTOPILOT_SKIP_REASONS)[number]
 
-export type AutopilotSettingsDoc = Scope & {
-  scheduleEnabled: boolean
-  paused: boolean
-  intervalMinutes: AutopilotIntervalMinutes
-  dailyScanLimit: number
-  autonomousEnabled?: boolean
-  autonomousEnabledAt?: Date
-  dailyAutoSendLimit?: number
-  cooldownMinutes?: AutopilotCooldownMinutes
-  autoSendsDay?: string
-  autoSendsToday?: number
-  lastAutoSendAt?: Date
-  locale: string
-  scansDay?: string
-  scansToday: number
-  nextScanAt?: Date
-  lastScanAt?: Date
-  lastSkipReason?: AutopilotSkipReason
-  lastSkipAt?: Date
-  scanLeaseId?: string
-  revision: number
-  updatedAt: Date
-}
+export type AutopilotSettingsDoc = Scope &
+  AutopilotGuardFields & {
+    scheduleEnabled: boolean
+    paused: boolean
+    intervalMinutes: AutopilotIntervalMinutes
+    dailyScanLimit: number
+    autonomousEnabled?: boolean
+    autonomousEnabledAt?: Date
+    dailyAutoSendLimit?: number
+    cooldownMinutes?: AutopilotCooldownMinutes
+    autoSendsDay?: string
+    autoSendsToday?: number
+    lastAutoSendAt?: Date
+    locale: string
+    scansDay?: string
+    scansToday: number
+    nextScanAt?: Date
+    lastScanAt?: Date
+    lastSkipReason?: AutopilotSkipReason
+    lastSkipAt?: Date
+    scanLeaseId?: string
+    revision: number
+    updatedAt: Date
+  }
 
-export type AutopilotSettingsView = {
+export type AutopilotSettingsView = AutopilotGuardView & {
   scheduleEnabled: boolean
   paused: boolean
   intervalMinutes: AutopilotIntervalMinutes
@@ -81,14 +84,8 @@ export type AutopilotSettingsView = {
   lastSkipAt?: string
 }
 
-const intervalSchema = z.union([z.literal(15), z.literal(30), z.literal(60), z.literal(120)])
-const cooldownSchema = z.union([
-  z.literal(15),
-  z.literal(30),
-  z.literal(60),
-  z.literal(120),
-  z.literal(360),
-])
+const intervalSchema = oneOf(AUTOPILOT_INTERVAL_OPTIONS)
+const cooldownSchema = oneOf(AUTOPILOT_COOLDOWN_OPTIONS)
 const localeSchema = z.string().regex(/^[a-zA-Z0-9_-]{1,35}$/u)
 
 const settingsPatchSchema = z
@@ -107,6 +104,7 @@ const settingsPatchSchema = z
       .optional(),
     cooldownMinutes: cooldownSchema.optional(),
     locale: localeSchema.optional(),
+    ...guardPatchShape,
   })
   .strict()
   .refine(
@@ -134,6 +132,8 @@ export function isRestrictiveKillSwitchPatch(patch: AutopilotSettingsPatch): boo
     patch.dailyScanLimit,
     patch.dailyAutoSendLimit,
     patch.cooldownMinutes,
+    patch.unreadPauseLimit,
+    patch.unreadPauseDays,
   ].some((value) => value !== undefined)
 
   return restricts && !expands && !configures
@@ -225,6 +225,7 @@ export function toSettingsView(
     quietNow: inQuietHours(briefPrefs, now),
     focusNow: briefPrefs.focus,
     ...optionalScheduleMeta(doc, scheduleEnabled && !paused),
+    ...guardView(doc),
   }
 }
 

@@ -452,6 +452,25 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Native memory controls', () => {
     expect((await teamWrite()).ok).toBe(true)
   })
 
+  test('settings report search by meaning without leaking where it is installed', async () => {
+    const saved = config.memoryEncoderDir
+
+    try {
+      config.memoryEncoderDir = undefined
+      const off = (await (await call('memory-settings')).json()) as Record<string, unknown>
+
+      expect(off).toMatchObject({ revision: 0, paused: false, semantic: { status: 'off' } })
+      expect(off).toMatchObject({ shelfLife: { fact: 90, artifact: 30, episode: 14 } })
+      config.memoryEncoderDir = 'secret-folder/encoder'
+      const response = await (await call('memory-settings')).text()
+
+      expect(JSON.parse(response)).toHaveProperty('semantic', { status: 'failed' })
+      expect(response).not.toContain('secret-folder')
+    } finally {
+      config.memoryEncoderDir = saved
+    }
+  })
+
   test('query synonym expansion preserves the original personal recall index', async () => {
     const key = await fact('Reuniões curtas funcionam melhor')
 
@@ -688,6 +707,38 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Native memory controls', () => {
     expect(await (await decide(duplicate!)).json()).toEqual({ ok: true, outcome: 'archived' })
     expect(await get(first)).toBeNull()
     expect(await get(next)).not.toBeNull()
+  })
+  test('Useful renews the check without counting as an edit, and unmarking takes it back', async () => {
+    const old = new Date(Date.now() - 100 * 86_400_000)
+    const key = await fact('Prazo do contrato', { createdAt: old, updatedAt: old })
+    const freshness = async () =>
+      ((await (await call(`memories/${key}`)).json()) as { governance: object }).governance
+
+    expect(await freshness()).toMatchObject({ stale: true, staleAfterDays: 90 })
+    expect((await change(key, 0, { action: 'feedback', feedback: 'useful' })).status).toBe(200)
+    expect(await freshness()).toMatchObject({ stale: false, confidence: 'confirmed' })
+    expect((await item(key))?.updatedAt).toEqual(old)
+    expect((await item(key))?.lastVerifiedAt?.getTime()).toBeGreaterThan(old.getTime())
+    expect((await change(key, 1, { action: 'feedback', feedback: null })).status).toBe(200)
+    expect(await item(key)).not.toHaveProperty('lastVerifiedAt')
+    expect(await freshness()).toMatchObject({ stale: true })
+    expect((await change(key, 2, { action: 'correct', text: 'Prazo novo' })).status).toBe(200)
+    expect(await freshness()).toMatchObject({ stale: false })
+    expect((await item(key))!.updatedAt.getTime()).toBeGreaterThan(old.getTime())
+  })
+  test('a memory confirmed as Useful does not bring back a suggestion older than the mark', async () => {
+    const old = new Date(Date.now() - 200 * 86_400_000)
+    const later = new Date(old.getTime() + 1000)
+
+    await task(sessionId)
+    await update(0, { reviewEnabled: true })
+    const key = await fact('Idioma: inglês', { createdAt: old, updatedAt: old })
+
+    await said(sessionId, 'Idioma: inglês', { createdAt: old, updatedAt: old })
+    await said(sessionId, 'Idioma: português', { createdAt: later, updatedAt: later })
+    expect(await list()).toMatchObject([{ kind: 'conflict', memoryId: key }])
+    expect((await change(key, 0, { action: 'feedback', feedback: 'useful' })).status).toBe(200)
+    expect(await list()).toEqual([])
   })
   test('wrong feedback, routine revisions and concurrent personal delete fence review proposals (MEP-908)', async () => {
     const t0 = Date.now()

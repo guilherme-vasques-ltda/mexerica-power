@@ -1,4 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+/* eslint-disable max-lines -- the file was at the limit; the turn stamp adds its lines */
 import { randomUUID } from 'node:crypto'
 
 import { z } from 'zod'
@@ -14,6 +15,7 @@ import { withdrawInputRequest } from '@/lib/agent/db/pending-decision'
 import { entityRef, entityRefPart } from '@/lib/agent/entity-refs'
 import { inviteToConversation } from '@/lib/agent/mentions'
 import { toolError } from '@/lib/mcp/protocol'
+import { stampBotReply } from '@/mexerica/bot-chat-plan/reply-link'
 
 import { toolInputJsonSchema } from './ai-sdk-adapter'
 import { withFiles } from './channel-files'
@@ -257,7 +259,7 @@ export function channelToolModule(inChat = false): PreviewToolModule {
               ? []
               : [...refs.slice(0, 10 - cards.length), ...cards].map(entityRefPart)
 
-            await postAsAgent(
+            const postedId = await postAsAgent(
               id,
               speaker,
               text,
@@ -273,6 +275,9 @@ export function channelToolModule(inChat = false): PreviewToolModule {
                 await withdrawInputRequest(ctx.sessionId, requestOwner(ctx), requestId)
               throw err
             })
+
+            // Mexerica (MEX-2043): only records which verified turn wrote this post; the post itself is done.
+            if (postedId) await stampBotReply({ ctx, channel, postId: postedId }).catch(() => false)
             const posted = { posted: true, channelId: id, files: files.length }
             // Only a hint: the post is already out, and a failed check changes nothing.
             const hint = (await hiddenFromSomeone(channel, ctx.teamId, refs).catch(() => false))

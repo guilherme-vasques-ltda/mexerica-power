@@ -1,6 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { t } from '../../i18n'
 
+import { pausedText } from './autopilot-guard-texts'
 import { BergaError } from './client'
 import { shortTime } from './labels'
 
@@ -137,7 +138,7 @@ export function sendErrorNotice(error: unknown): AutopilotNotice {
 
 export function scheduleStatusText(settings: AutopilotSettings): string | null {
   if (!settings.scheduleEnabled) return null
-  if (settings.paused) return t('Automatic checks are paused.')
+  if (settings.paused) return pausedText(settings)
   if (settings.focusNow) return t('Waiting for Focus mode to end.')
   if (settings.quietNow) return t('Waiting for quiet hours to end.')
   if (settings.scansRemainingToday === 0) {

@@ -1,6 +1,11 @@
 import { describe, expect, test } from 'bun:test'
 
-import { DEFAULT_SHELF_LIFE_DAYS, memoryFreshness, memoryShelfLifeDays } from './freshness'
+import {
+  DEFAULT_SHELF_LIFE_DAYS,
+  isProtectedMemory,
+  memoryFreshness,
+  memoryShelfLifeDays,
+} from './freshness'
 
 const NOW = new Date('2026-12-19T12:00:00Z')
 const daysAgo = (days: number) => new Date(NOW.getTime() - days * 86_400_000)
@@ -26,6 +31,14 @@ describe('memory default shelf life', () => {
     ).toEqual({ stale: false, staleAfterDays: null })
   })
 
+  test('protects profile slots, including the first, and folded categories', () => {
+    expect(isProtectedMemory({ profileSlot: 0 })).toBe(true)
+    expect(isProtectedMemory({ categories: ['projeto', ' REGRAS '] })).toBe(true)
+    expect(isProtectedMemory({ categories: ['Preferência'], profileSlot: null })).toBe(true)
+    expect(isProtectedMemory({ categories: ['projeto'], profileSlot: null })).toBe(false)
+    expect(isProtectedMemory({})).toBe(false)
+  })
+
   test('flags records strictly past their shelf life and respects lastVerifiedAt', () => {
     expect(memoryFreshness({ type: 'episode', updatedAt: daysAgo(14) }, NOW)).toEqual({
       stale: false,
@@ -47,6 +60,13 @@ describe('memory default shelf life', () => {
     })
   })
 
+  test('an edit after the last confirmation counts from the edit', () => {
+    expect(
+      memoryFreshness({ type: 'fact', updatedAt: daysAgo(1), lastVerifiedAt: daysAgo(100) }, NOW)
+        .stale,
+    ).toBe(false)
+  })
+
   test('manual validUntil marks a record stale even when category never expires', () => {
     expect(
       memoryFreshness(
@@ -59,6 +79,12 @@ describe('memory default shelf life', () => {
         NOW,
       ),
     ).toEqual({ stale: true, staleAfterDays: null })
+  })
+
+  test('a future validity date replaces the default period', () => {
+    expect(
+      memoryFreshness({ type: 'fact', updatedAt: daysAgo(100), validUntil: daysAgo(-300) }, NOW),
+    ).toEqual({ stale: false, staleAfterDays: 90 })
   })
 
   test('wrong feedback keeps a memory flagged as stale even if updated recently', () => {

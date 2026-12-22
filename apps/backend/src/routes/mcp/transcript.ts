@@ -2,6 +2,7 @@
 import { getLatestAssistantMessage, getReadableConversation } from '@/lib/agent/db'
 import { parseMessageMetadata } from '@/lib/agent/message-metadata'
 import { parseAgentMessageOrigin } from '@/lib/agent/message-origin'
+import { isReportedPlanPart } from '@/lib/agent/reported-plan'
 import { MODEL_CONTEXT_PART, modelContextText } from '@/mexerica/model-context'
 
 import type { UIMessage } from 'ai'
@@ -27,6 +28,7 @@ export function persistedPartToUiMessagePart(part: unknown): unknown[] {
   if (!part || typeof part !== 'object') return []
   const value = part as Record<string, unknown>
 
+  if (isReportedPlanPart(part)) return []
   if (value.type === 'text' && typeof value.text === 'string') {
     return [{ type: 'text', text: value.text }]
   }
