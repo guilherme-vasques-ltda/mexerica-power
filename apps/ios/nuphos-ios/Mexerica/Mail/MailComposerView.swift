@@ -257,7 +257,7 @@ struct MailComposerView: View {
             LucideIcon("paperclip", size: 16).foregroundStyle(Theme.muted)
             VStack(alignment: .leading, spacing: 0) {
                 Text(verbatim: file.name).font(.subheadline).foregroundStyle(Theme.heading).lineLimit(1).truncationMode(.middle)
-                Text(file.bytes, format: .byteCount(style: .file)).font(Theme.Text.caption).foregroundStyle(Theme.muted)
+                Text(verbatim: file.bytes.formatted(.byteCount(style: .file))).font(Theme.Text.caption).foregroundStyle(Theme.muted)
             }
             Spacer(minLength: 8)
             Button { attempt(MailText.s("remove_file_failed")) { try await session.detach(file.id) } } label: {

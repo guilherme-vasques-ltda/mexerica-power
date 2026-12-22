@@ -49,7 +49,8 @@ struct MexericaMailFrameTests {
         let html = "<p id=\"hello\">Hello</p><img src=\"\(address)/a.png\"><link rel=\"stylesheet\" href=\"\(address)/b.css\">"
             + "<iframe src=\"\(address)/c\"></iframe><script>document.title = 'ran'</script>"
 
-        let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 390, height: 600))
+        let scene = try #require(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
+        let window = UIWindow(windowScene: scene)
         let plain = WKWebView(frame: window.bounds)
         window.addSubview(plain)
         window.isHidden = false
@@ -64,11 +65,13 @@ struct MexericaMailFrameTests {
             var failed = false
             window.rootViewController = UIHostingController(rootView: MailMessageFrame(html: html, images: images, open: { _ in }, failed: { failed = true }))
             var page: WKWebView?
+            var seen = ""
             let drawn = try await wait(15) {
                 page = webView(in: window)
-                return (try? await page?.evaluateJavaScript("document.getElementById('hello')?.innerText") as? String) == "Hello"
+                do { seen = "\(try await page?.callAsyncJavaScript("return document.body.innerText", contentWorld: .defaultClient) ?? "nothing")" } catch { seen = "\(error)" }
+                return seen.contains("Hello")
             }
-            #expect(drawn && !failed, "the message is drawn")
+            #expect(drawn && !failed, "the message is drawn: \(seen)")
             try await Task.sleep(for: .seconds(2))
             #expect(probe.hits == before, "nothing is asked for")
             #expect(page?.title != "ran", "no script runs")

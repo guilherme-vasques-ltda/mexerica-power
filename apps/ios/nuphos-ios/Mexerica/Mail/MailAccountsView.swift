@@ -77,7 +77,6 @@ struct MailConnectView: View {
                 Button(busy ? MailText.s("connecting") : MailText.s("connect_account"), action: connect)
                     .prominentButton()
                     .disabled(busy || (isGmail && address.isEmpty))
-                    .listRowInsets(EdgeInsets())
                     .accessibilityIdentifier("mail-connect")
             }
             .listRowBackground(Color.clear)

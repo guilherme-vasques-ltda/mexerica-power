@@ -27,8 +27,9 @@ enum MailFrame {
         let all = #"{"trigger":{"url-filter":".*"},"action":{"type":"block"}}"#
         let https = #"{"trigger":{"url-filter":"^https:","resource-type":["image"]},"action":{"type":"ignore-previous-rules"}}"#
         let marker = #"{"trigger":{"url-filter":"^https://([^/]*\\.)?nuphos\\.ai[.:/]"},"action":{"type":"block"}}"#
-        let own = #"{"trigger":{"url-filter":"^(about|data):"},"action":{"type":"ignore-previous-rules"}}"#
-        return "[" + (images ? [all, own, https, marker] : [all, own]).joined(separator: ",") + "]"
+        // WebKit refuses a whole list for one "|".
+        let own = ["about", "data"].map { #"{"trigger":{"url-filter":"^\#($0):"},"action":{"type":"ignore-previous-rules"}}"# }
+        return "[" + ([all] + own + (images ? [https, marker] : [])).joined(separator: ",") + "]"
     }
 
     /// A link opens outside the app, and only from the person's own tap.

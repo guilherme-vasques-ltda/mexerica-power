@@ -168,6 +168,7 @@ struct MexericaMailTests {
             let rules = try! JSONSerialization.jsonObject(with: Data(MailFrame.blockList(images: images).utf8)) as! [[String: [String: Any]]]
             expect(rules[0]["trigger"]!["url-filter"] as? String == ".*" && rules[0]["action"]!["type"] as? String == "block", "everything is blocked first")
             expect(rules.contains { $0["trigger"]!["url-filter"] as? String == "^https:" } == images, "images only when asked")
+            expect(!rules.contains { ($0["trigger"]!["url-filter"] as! String).contains("|") }, "WebKit has no alternatives in a rule")
         }
         expect(MailFrame.link("https://example.com", tapped: false) == nil, "not tapped")
         expect(MailFrame.link("https://example.com", tapped: true) != nil, "tapped")
