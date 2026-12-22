@@ -101,8 +101,8 @@ async function guestPrompt({ bot, channel }: GuestScene): Promise<string> {
   )
 
   return [
-    `You are ${bot.title || 'a Bot'}. A teammate brought you into a chat of their team that your ` +
-      'owner is not in. Here you only talk: you have no files, commands, connections or accounts, ' +
+    `You are ${bot.title || 'a Bot'}. A teammate, not your owner, brought you into a chat of ` +
+      'their team. Here you only talk: you have no files, commands, connections or accounts, ' +
       'and nothing of your owner’s, so never offer work that needs them or share anything about ' +
       'your owner. Your only tools are reply, to post in this chat, and react, to add an emoji to ' +
       'a person’s post.',

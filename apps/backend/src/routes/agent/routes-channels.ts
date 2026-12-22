@@ -117,7 +117,7 @@ channelRoutes.post('/channels', async (c) => {
 channelRoutes.get('/team-directory', async (c) => {
   const teamId = await requireTeam(c)
 
-  return c.json({ members: await appDirectory(c, teamId) })
+  return c.json({ members: await appDirectory(c.get('userId'), teamId, c.req.query()) })
 })
 
 // The Inbox's channel entries: posts that @mention the viewer, until they reply there.

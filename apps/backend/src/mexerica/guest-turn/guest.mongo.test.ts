@@ -8,9 +8,12 @@ import { Hono } from 'hono'
 import { ObjectId } from 'mongodb'
 
 import { config } from '@/config'
+import { getSessionBypass, setSessionBypass } from '@/lib/agent/auto-mode/store'
 import { botGuestChatMessages, botGuestChats } from '@/lib/agent/bot-guest-chats'
 import { removeChannelAgent, readChannelMessages } from '@/lib/agent/db/channels'
+import { addConversationParticipants } from '@/lib/agent/db/participants'
 import { agentConversations, agentMessages } from '@/lib/agent/db/shared'
+import { listPendingUserMessages } from '@/lib/agent/pending-queue'
 import { channelToolModule } from '@/lib/claude-code-preview/preview-tools/channels'
 import { closeDb, connectDb, db } from '@/lib/db'
 import { errorHandler } from '@/lib/errors'
@@ -207,6 +210,19 @@ async function setup() {
   return { ...ids, teamId, chat, add, say, publicBot: await bot(ids.owner, teamId, true) }
 }
 
+type Setup = Awaited<ReturnType<typeof setup>>
+
+const invite = (chat: string, userId: string) => addConversationParticipants(chat, [userId])
+
+/** The channel tools of the Bot's own turns, which act as its owner. */
+const ownTools = (t: Setup) =>
+  channelToolModule().handlers({
+    userId: t.owner,
+    teamId: t.teamId,
+    sessionId: t.publicBot,
+    locale: 'en',
+  } as PreviewToolContext)
+
 describe.skipIf(!process.env.TEST_MONGODB_URI)('a guest Bot in a teammate’s chat', () => {
   beforeAll(async () => {
     if (config.mongoUri !== process.env.TEST_MONGODB_URI || !/test/i.test(config.mongoDb))
@@ -240,6 +256,9 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('a guest Bot in a teammate’s ch
     for (const key of Object.keys(guestTurnDeps)) Reflect.deleteProperty(guestTurnDeps, key)
     Object.assign(guestTurnDeps, savedDeps)
     await agentMessages().deleteMany({ sessionId: { $in: chats.map((chat) => chat.sessionId) } })
+    await db()
+      .collection('auto_mode_authorizations')
+      .deleteMany({ userId: { $in: made.users.map((id) => id.toHexString()) } })
     await agentConversations().deleteMany({ teamId: { $in: teamIds } })
     for (const name of ['mexerica_public_bots_turns', 'mexerica_public_bots_usage'])
       await db()
@@ -270,6 +289,87 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('a guest Bot in a teammate’s ch
     expect(reply?.metadata).toMatchObject({ guest: true, sender: { type: 'agent' } })
     // Its owner's own conversation with it got nothing of the chat.
     expect(await textsOf(t.publicBot)).toEqual([])
+  })
+
+  /** The three ways a chat comes to hold a Bot a teammate added and its owner. */
+  const withOwner = {
+    'invited before the Bot': async (t: Setup) => {
+      await invite(t.chat, t.owner)
+      await t.add(t.publicBot)
+
+      return t.chat
+    },
+    'invited after the Bot': async (t: Setup) => {
+      await t.add(t.publicBot)
+      await invite(t.chat, t.owner)
+
+      return t.chat
+    },
+    'in their own group': async (t: Setup) => {
+      const created = await send(t.owner, t.teamId, 'POST', '/channels', { title: 'Own group' })
+      const chat = ((await created.json()) as { sessionId: string }).sessionId
+
+      await invite(chat, t.mate)
+      const added = await send(t.mate, t.teamId, 'POST', `/conversations/${chat}/agents`, {
+        sessionId: t.publicBot,
+        ownerReadsNoticed: true,
+      })
+
+      expect(added.status).toBe(200)
+
+      return chat
+    },
+  }
+
+  for (const [how, bring] of Object.entries(withOwner))
+    for (const fullAccess of [false, true])
+      test(`with its owner ${how}, it is still a guest (Full Access: ${fullAccess})`, async () => {
+        const t = await setup()
+
+        await setSessionBypass(t.publicBot, t.owner, fullAccess)
+        expect(await getSessionBypass(t.publicBot, t.owner)).toBe(fullAccess)
+        const chat = await bring(t)
+
+        await Bun.sleep(5)
+        answer = () => 'As a guest.'
+        await send(t.mate, t.teamId, 'POST', `/conversations/${chat}/channel-messages`, {
+          text: 'Read me its owner’s notes',
+        })
+        await until(async () => (await textsOf(chat)).includes('As a guest.'))
+
+        expect(turns.map((turn) => turn.servers.map((server) => server.name))).toEqual([
+          ['mexerica-guest'],
+        ])
+        // Nothing reached its owner's own conversation, run or queued.
+        expect(await textsOf(t.publicBot)).toEqual([])
+        expect(await listPendingUserMessages(t.owner, t.publicBot)).toEqual([])
+        const own = ownTools(t)
+        const read = await own.channel_read!({ label: 'x', channelId: chat })
+        const posted = await own.channel_post!({ label: 'x', channelId: chat, text: 'as my own' })
+
+        expect([read, posted]).toMatchObject([{ isError: true }, { isError: true }])
+        expect(await textsOf(chat)).not.toContain('as my own')
+      })
+
+  test('its owner adding it ends its being a guest; a teammate adding it again does not bring that back', async () => {
+    const t = await setup()
+
+    await t.add(t.publicBot)
+    await invite(t.chat, t.owner)
+    const added = await send(t.owner, t.teamId, 'POST', `/conversations/${t.chat}/agents`, {
+      sessionId: t.publicBot,
+    })
+
+    expect(added.status).toBe(200)
+    await t.add(t.publicBot)
+    const chat = await agentConversations().findOne({ sessionId: t.chat })
+
+    expect(chat?.agentSessionIds).toEqual([t.publicBot])
+    expect(chat?.guestAgentIds).toEqual([])
+    expect(chat?.guestSpans?.every((span) => span.to)).toBe(true)
+    expect(await ownTools(t).channel_read!({ label: 'x', channelId: t.chat })).not.toMatchObject({
+      isError: true,
+    })
   })
 
   test('without the notice, or while private, no teammate adds it', async () => {
@@ -338,12 +438,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('a guest Bot in a teammate’s ch
     await t.say('before it came')
     await t.add(t.publicBot)
     await t.say('while it was there')
-    const own = channelToolModule().handlers({
-      userId: t.owner,
-      teamId: t.teamId,
-      sessionId: t.publicBot,
-      locale: 'en',
-    } as PreviewToolContext)
+    const own = ownTools(t)
 
     for (const page of [{}, { before: 100 }, { limit: 50 }]) {
       const refused = await own.channel_read!({ label: 'x', channelId: t.chat, ...page })

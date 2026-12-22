@@ -6,24 +6,24 @@ import { AppError } from '@/lib/errors'
 
 import { isAgentCaller } from '../berga/guard'
 
-import type { AuthVariables } from '@/middleware/auth'
-import type { Context } from 'hono'
-
-type Caller = Context<{ Variables: AuthVariables }>
+import type { AgentCaller } from '../berga/guard'
 
 /** The team's people and Bots; teammates' Bots only for an app that says it shows the notice. */
-export async function appDirectory(c: Caller, teamId: string) {
-  const viewerId = c.get('userId')
-  const members = await teamDirectory(teamId, viewerId, c.req.query('q') ?? '')
+export async function appDirectory(
+  viewerId: string,
+  teamId: string,
+  query: { q?: string; guests?: string },
+) {
+  const members = await teamDirectory(teamId, viewerId, query.q ?? '')
 
-  if (c.req.query('guests') === '1') return members
+  if (query.guests === '1') return members
 
   return members.map((member) => (member.id === viewerId ? member : { ...member, bots: [] }))
 }
 
 /** Refuses a teammate's Bot unless a person asks for it, after the notice. */
 export async function assertGuestNoticed(
-  c: Caller,
+  c: AgentCaller,
   agentSessionId: string,
   teamId: string,
   noticed: unknown,
