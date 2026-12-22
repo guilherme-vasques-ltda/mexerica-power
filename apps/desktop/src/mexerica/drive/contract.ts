@@ -1,5 +1,17 @@
 export const DRIVE_BROWSER = 'browse:'
 
+const TEAM_FOLDER = `${DRIVE_BROWSER}folder:`
+
+/** The read-only browser opened at a folder of the team's Drive. */
+export const driveFolderFilter = (folder: string) => `${TEAM_FOLDER}${folder}`
+
+/** What an address of the read-only browser opens: a team folder, a document, or neither. */
+export function driveBrowserIntent(filter: string): { documentId: string; folder?: string } {
+  return filter.startsWith(TEAM_FOLDER)
+    ? { documentId: '', folder: filter.slice(TEAM_FOLDER.length) }
+    : { documentId: filter.slice(DRIVE_BROWSER.length) }
+}
+
 export type DriveScope = 'personal' | 'team' | 'group' | 'bot'
 export type DriveTarget = { scope: DriveScope; ref?: string }
 export type DriveGrant = { kind: 'user' | 'bot'; id: string; role: 'reader' | 'editor' }

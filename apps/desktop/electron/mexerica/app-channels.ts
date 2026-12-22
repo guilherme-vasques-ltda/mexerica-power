@@ -45,6 +45,7 @@ import {
 } from './google-link'
 import { homeChannels } from './home'
 import { legalConsentChannels } from './legal-consent'
+import { mailChannels } from './mail'
 import { mcpExtrasChannels } from './mcp-extras'
 import { mcpIconChannels } from './mcp-icons'
 import { memoryCenterChannels } from './memory-center'
@@ -100,6 +101,7 @@ export const mexericaAppChannels = {
   ...botStorageChannels,
   ...bergaChannels,
   ...pluginChannels,
+  ...mailChannels,
   ...botBridgeChannels,
   ...homeChannels,
   ...legalConsentChannels,

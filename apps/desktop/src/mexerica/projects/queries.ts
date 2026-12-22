@@ -87,6 +87,11 @@ export function useProjectCategoriesEnabled(teamId: string): boolean {
   return useCapability(teamId, 'categories')
 }
 
+/** Whether a project may point to a folder of the team's Drive; an older server says no. */
+export function useProjectDriveFolderEnabled(teamId: string): boolean {
+  return useCapability(teamId, 'driveFolder')
+}
+
 /** Whether this server keeps project notes (MEP-501); an older one or the flag off says no. */
 export function useProjectNotesEnabled(teamId: string | undefined): boolean {
   return useCapability(teamId, 'notes')

@@ -1,6 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // Preview of the project management list with made-up projects: /gerenciar.html, ?dark, ?empty,
-// and ?projeto for one project's page.
+// and ?projeto for one project's page (?semPasta, ?renomeada for its Drive folder).
 import { QueryClientProvider } from '@tanstack/react-query'
 import { createRoot } from 'react-dom/client'
 
@@ -44,6 +44,7 @@ const projects = [
   }),
   project(3, {
     name: 'Site Institucional',
+    ...(params.has('semPasta') ? {} : { driveFolder: 'Clientes/Aurora' }),
     category: { name: 'Marca da Aurora' },
     repos: [{ fullName: 'exemplo-ltda/site', branch: 'main' }],
     visibility: 'private',
@@ -84,6 +85,7 @@ Object.assign(window, {
           projectManagement: 1,
           reposForBots: 1,
           projectFolders: 1,
+          projectDriveFolder: 1,
           ...(!params.has('antigo') ? { projectCategories: 1 } : {}),
         },
         list: {
@@ -116,6 +118,25 @@ Object.assign(window, {
       }
 
       return Promise.resolve({ ok: true, value: answers[op.kind] ?? null })
+    },
+    mexericaDrive: (_team: string, op: { kind: string; folder?: string }) => {
+      const folders: Record<string, string[]> = params.has('renomeada')
+        ? {}
+        : {
+            '': ['Clientes', 'Marca'],
+            Clientes: ['Aurora', 'Estrela'],
+            'Clientes/Aurora': ['Fotos'],
+          }
+
+      return Promise.resolve({
+        ok: true,
+        value:
+          op.kind === 'browser'
+            ? { available: true }
+            : op.kind === 'browserFiles'
+              ? { canWrite: false, files: [], folders: folders[op.folder ?? ''] ?? [] }
+              : [],
+      })
     },
     atlasListGithubInstallations: () => Promise.resolve([{ installationId: 1 }]),
     atlasListGithubRepositories: () =>

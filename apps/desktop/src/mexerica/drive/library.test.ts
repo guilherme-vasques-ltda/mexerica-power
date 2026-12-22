@@ -14,7 +14,7 @@ import { isFullWidthTeamPage, teamOverviewNavItemFor } from '../../lib/teamOverv
 import { WEB_BASE_URL } from '../../lib/webBaseUrl.ts'
 import { BOT_FOLDERS } from '../files/contract.ts'
 
-import { DRIVE_BROWSER } from './contract.ts'
+import { DRIVE_BROWSER, driveBrowserIntent, driveFolderFilter } from './contract.ts'
 import { browse, canListFiles, importText, scopeOptions, start } from './library.ts'
 import { openDriveDocument, openDrivePage } from './open.ts'
 
@@ -97,7 +97,11 @@ test('opening a saved document targets the focused main pane and history restore
 test('the browser keeps its read-only intent and team in the existing Drive route', () => {
   const scope = { kind: 'team', teamId: 'team-1' } as const
 
-  for (const filter of [DRIVE_BROWSER, `${DRIVE_BROWSER}doc`]) {
+  for (const filter of [
+    DRIVE_BROWSER,
+    `${DRIVE_BROWSER}doc`,
+    driveFolderFilter('Clientes/São José #1?'),
+  ]) {
     const { href } = pageLocationForNavigation(emptyNavigation(scope, 'team.drive', { filter }))
     const parsed = navigationFromAppPath(new URL(href, WEB_BASE_URL).href)
 
@@ -105,6 +109,17 @@ test('the browser keeps its read-only intent and team in the existing Drive rout
     assert.equal(parsed?.active, 'team.drive')
     assert.equal(parsed?.filter, filter)
   }
+})
+
+test('an address of the browser opens a document, a team folder, or neither', () => {
+  assert.deepEqual(driveBrowserIntent(DRIVE_BROWSER), { documentId: '' })
+  assert.deepEqual(driveBrowserIntent(`${DRIVE_BROWSER}doc`), { documentId: 'doc' })
+  assert.deepEqual(driveBrowserIntent(driveFolderFilter('Clientes/Aurora')), {
+    documentId: '',
+    folder: 'Clientes/Aurora',
+  })
+  assert.deepEqual(start('team.drive', 'Clientes').target, { scope: 'team' })
+  assert.deepEqual(start('team.drive').target, { scope: 'personal' })
 })
 
 test('personal and team omit ref, while groups and owned Bots keep distinct scopes', () => {

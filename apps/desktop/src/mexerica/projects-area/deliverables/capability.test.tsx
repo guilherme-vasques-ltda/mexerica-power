@@ -99,6 +99,7 @@ mock.module('../../projects/queries', () => ({
   useProjectsAreaEnabled: () => true,
   useProjectManagementEnabled: () => false,
   useProjectCategoriesEnabled: () => false,
+  useProjectDriveFolderEnabled: () => false,
   useProjectNotesEnabled: () => false,
   refreshProjects: async () => undefined,
 }))
