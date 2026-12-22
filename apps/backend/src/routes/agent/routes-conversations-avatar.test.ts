@@ -237,7 +237,27 @@ test('advertises support for role avatars', async () => {
     turnUndo: 2,
     catastropheGuard: 1,
     instructionReview: 1,
+    publicBots: 1,
   })
+})
+
+test('public Bots are announced only while the server has them on', async () => {
+  const previous = config.mexericaPublicBots.enabled
+  const get = async () =>
+    (await (
+      await app.request('/agent/bots/capabilities', {
+        headers: { authorization: 'Bearer test-token' },
+      })
+    ).json()) as Record<string, unknown>
+
+  try {
+    config.mexericaPublicBots.enabled = false
+    expect(await get()).not.toHaveProperty('publicBots')
+    config.mexericaPublicBots.enabled = true
+    expect(await get()).toHaveProperty('publicBots', 1)
+  } finally {
+    config.mexericaPublicBots.enabled = previous
+  }
 })
 
 test('the automatic summary offer is additive and absent when switched off', async () => {

@@ -19,14 +19,14 @@ export const ownerAbsent = (
   ownerId: string,
 ) => chat.userId !== ownerId && !(chat.participantIds ?? []).includes(ownerId)
 
-/** A Bot a teammate brought into a chat its owner is not in: it answers there only while public (#5683). */
-export const guestOf = (
-  chat: Pick<AgentConversation, 'userId' | 'participantIds' | 'guestAgentIds'>,
-  agentSessionId: string,
-  ownerId: string,
-) => Boolean(chat.guestAgentIds?.includes(agentSessionId)) && ownerAbsent(chat, ownerId)
+/**
+ * A Bot a teammate brought into a chat: it answers there only while public (#5683), and as a guest
+ * even with its owner there, until its owner adds it themselves (MEP-207).
+ */
+export const guestOf = (chat: Pick<AgentConversation, 'guestAgentIds'>, agentSessionId: string) =>
+  Boolean(chat.guestAgentIds?.includes(agentSessionId))
 
-type GuestChat = Pick<
+export type GuestChat = Pick<
   AgentConversation,
   'userId' | 'participantIds' | 'guestAgentIds' | 'guestSpans'
 >
@@ -39,11 +39,25 @@ export async function guestShutOut(chat: GuestChat, agentSessionId: string, owne
   return guestChat(chat, agentSessionId, ownerId) && !(await guestBotsOpen())
 }
 
-/** Where a Bot is or was only a guest: only its guest turn goes there, never its own turns (MEP-207). */
+/**
+ * Where a Bot is only a guest, or was one and its owner is not there: only its guest turn goes
+ * there, never its own turns (MEP-207).
+ */
 export const guestChat = (chat: GuestChat, agentSessionId: string, ownerId: string) =>
-  guestOf(chat, agentSessionId, ownerId) ||
+  guestOf(chat, agentSessionId) ||
   (Boolean(chat.guestSpans?.some((span) => span.agentSessionId === agentSessionId)) &&
     ownerAbsent(chat, ownerId))
+
+/** Of the chats a Bot is in, those its own turns may know of: none it is only a guest in. */
+export async function ownChats<T extends GuestChat>(chats: T[], agentSessionId: string) {
+  if (!chats.some((chat) => chat.guestAgentIds?.length || chat.guestSpans?.length)) return chats
+  const bot = await agentConversations().findOne(
+    { sessionId: agentSessionId },
+    { projection: { userId: 1 } },
+  )
+
+  return chats.filter((chat) => bot && !guestChat(chat, agentSessionId, bot.userId))
+}
 
 /**
  * Where a Bot is or was only a guest, the posts it never reads, whatever its read cursor says: all
@@ -76,7 +90,7 @@ export async function assertGuestPostAllowed(
 
 /**
  * The posts a reader gets, oldest first, and whether it gets none: its own session, where it is only
- * a guest as the chat stands now. Judged once the posts are in hand, so an owner leaving meanwhile
+ * a guest as the chat stands now. Judged once the posts are in hand, so a change made meanwhile
  * still yields nothing; a chat gone counts as one. Only a guest turn reads there (MEP-207).
  */
 export async function ownRead<T>(
