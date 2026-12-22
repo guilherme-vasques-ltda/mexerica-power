@@ -38,8 +38,8 @@ export function liveServerFlags(): Record<string, boolean> {
   return {
     'Berga with Bot tools (approval cards still apply)': config.mexericaBergaFullAccess,
     'Director mode': config.mexericaBergaAutopilot.directorEnabled,
-    'Stalled tasks: automatic checks': config.mexericaBergaAutopilot.schedulerEnabled,
-    'Stalled tasks: limited automatic replies': config.mexericaBergaAutopilot.autonomousEnabled,
+    'Stalled jobs: automatic checks': config.mexericaBergaAutopilot.schedulerEnabled,
+    'Stalled jobs: limited automatic replies': config.mexericaBergaAutopilot.autonomousEnabled,
     'AI built into Desktop': config.mexericaEngineEnabled,
     'Mexerica AI': config.mexericaAiGateway.enabled,
     Skyberga: config.mexericaSkyberga.enabled,

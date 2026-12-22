@@ -2,10 +2,10 @@
 <resources>
     <string name="fixed_use_passkey">Usar uma passkey</string>
     <string name="fixed_bot_make_failed">Não deu para transformar em Bot. Tente de novo.</string>
-    <string name="fixed_bot_turn_task_failed">Não deu para transformar em Tarefa. Tente de novo.</string>
+    <string name="fixed_bot_turn_task_failed">Não deu para transformar em Trabalho. Tente de novo.</string>
     <string name="fixed_bot_open_failed">Não deu para abrir este Bot. Tente de novo.</string>
     <string name="fixed_agent_rename_owner_only">Só quem criou pode renomear.</string>
-    <string name="fixed_agent_archive_participant_only">Só quem participa desta tarefa pode arquivá-la.</string>
+    <string name="fixed_agent_archive_participant_only">Só quem participa deste trabalho pode arquivá-lo.</string>
     <string name="fixed_title_length">O título precisa ter de 1 a 120 caracteres.</string>
     <string name="fixed_attachment_batch_limit">Os anexos passam do limite de tamanho.</string>
     <string name="fixed_attachment_file_limit">Um anexo passa do tamanho máximo.</string>

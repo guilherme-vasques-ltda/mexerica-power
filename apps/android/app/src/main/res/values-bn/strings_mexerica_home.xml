@@ -37,14 +37,14 @@
     <string name="mexerica_home_settings">সেটিংস</string>
     <string name="mexerica_home_sign_out_confirm">এই অ্যাকাউন্ট থেকে সাইন আউট করবেন?</string>
     <string name="mexerica_home_search_label">অনুসন্ধান করুন</string>
-    <string name="mexerica_home_search_placeholder">Bots, কাজ ও ইনবক্স খুঁজুন</string>
+    <string name="mexerica_home_search_placeholder">Bots, জব ও ইনবক্স খুঁজুন</string>
     <string name="mexerica_home_search_clear">সাফ অনুসন্ধান</string>
     <string name="mexerica_home_filter_all">সব</string>
     <string name="mexerica_home_recent">সাম্প্রতিক অনুসন্ধান</string>
     <string name="mexerica_home_searching">খোঁজা হচ্ছে</string>
     <string name="mexerica_home_nothing">কিছু পাওয়া যায়নি</string>
-    <string name="mexerica_home_nothing_body">“%1$s” দিয়ে কোনো Bot, কাজ বা প্রশ্ন নেই</string>
-    <string name="mexerica_home_search_failed">কাজ খোঁজা যায়নি</string>
+    <string name="mexerica_home_nothing_body">“%1$s” দিয়ে কোনো Bot, জব বা প্রশ্ন নেই</string>
+    <string name="mexerica_home_search_failed">জব খোঁজা যায়নি</string>
     <string name="mexerica_home_list">তালিকা</string>
     <string name="mexerica_home_agenda">সময়সূচী</string>
     <string name="mexerica_home_month">মাস</string>

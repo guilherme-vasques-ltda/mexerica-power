@@ -27,7 +27,7 @@ final class DockPanelUITests: XCTestCase {
     /// in. Waiting for the search field is what makes a tab tappable with its page ready, so a
     /// caller does not have to guess how long the launch took.
     private func openWorkTools(_ app: XCUIApplication) {
-        let options = app.buttons["Task options"]
+        let options = app.buttons["Job options"]
         XCTAssertTrue(options.waitForExistence(timeout: 10), "The chat has no Task options")
         options.tap()
         let workTools = app.buttons["Work tools"]
@@ -52,7 +52,7 @@ final class DockPanelUITests: XCTestCase {
     /// the runner process that raises iOS's paste prompt. Saves a screenshot to `NUPHOS_SHOTS` when set.
     func testTaskOptionsCopiesLinkAndTaskID() {
         let app = launch()
-        let options = app.buttons["Task options"]
+        let options = app.buttons["Job options"]
         XCTAssertTrue(options.waitForExistence(timeout: 10))
         options.tap()
         XCTAssertTrue(app.buttons["Work tools"].waitForExistence(timeout: 10))
@@ -64,7 +64,7 @@ final class DockPanelUITests: XCTestCase {
         if let dir = ProcessInfo.processInfo.environment["NUPHOS_SHOTS"] {
             try? screenshot.pngRepresentation.write(to: URL(filePath: dir).appending(path: "task-options.png"))
         }
-        for item in ["Copy link", "Copy task ID"] {
+        for item in ["Copy link", "Copy job ID"] {
             let button = app.descendants(matching: .any).matching(identifier: item).firstMatch
             XCTAssertTrue(button.waitForExistence(timeout: 5), item)
             button.tap()
