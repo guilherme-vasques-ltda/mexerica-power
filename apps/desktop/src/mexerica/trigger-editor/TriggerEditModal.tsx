@@ -20,6 +20,7 @@ import {
   triggerEditPatch,
 } from './editorState'
 import { triggerQuery, useUpdateTrigger } from './queries'
+import { RunTriggerButton } from './RunTriggerButton'
 import { TriggerExpiryFields } from './TriggerExpiryFields'
 import { TriggerScheduleFields } from './TriggerScheduleFields'
 import { useReadsGateEditor } from './useReadsGateEditor'
@@ -56,10 +57,12 @@ const invalidMessage = {
 export function TriggerEditModal({
   teamId,
   triggerId,
+  onOpenConversation,
   onClose,
 }: {
   teamId: string
   triggerId: string
+  onOpenConversation?: (sessionId: string) => void
   onClose: () => void
 }) {
   const query = useQuery(triggerQuery(teamId, triggerId))
@@ -69,7 +72,14 @@ export function TriggerEditModal({
   }, [query.error])
 
   if (query.isFetchedAfterMount && query.data?.canManage) {
-    return <TriggerEditForm teamId={teamId} initial={query.data} onClose={onClose} />
+    return (
+      <TriggerEditForm
+        teamId={teamId}
+        initial={query.data}
+        onOpenConversation={onOpenConversation}
+        onClose={onClose}
+      />
+    )
   }
 
   return (
@@ -92,10 +102,12 @@ export function TriggerEditModal({
 function TriggerEditForm({
   teamId,
   initial,
+  onOpenConversation,
   onClose,
 }: {
   teamId: string
   initial: AgentTrigger
+  onOpenConversation?: (sessionId: string) => void
   onClose: () => void
 }) {
   useClockPresentation()
@@ -292,6 +304,17 @@ function TriggerEditForm({
                   {clockLabel(latestAnomaly.at, dateTime)} ·{' '}
                   {triggerAnomalyLabel(latestAnomaly.reason)}
                 </p>
+              )}
+              {trigger.canRunNow && (
+                <div className="flex flex-wrap items-center gap-2 pt-1">
+                  <RunTriggerButton
+                    teamId={teamId}
+                    trigger={trigger}
+                    disabled={changed}
+                    onOpenConversation={onOpenConversation}
+                  />
+                  {changed && <span role="status">{t('Save before running.')}</span>}
+                </div>
               )}
             </div>
           </fieldset>
