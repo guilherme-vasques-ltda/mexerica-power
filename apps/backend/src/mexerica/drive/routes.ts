@@ -1,4 +1,7 @@
+import { ObjectId } from 'mongodb'
+
 import { AppError } from '@/lib/errors'
+import { userSessions } from '@/lib/identity/sessions'
 
 import { documentHosts } from '../bot-storage/device'
 import { ensureSpace } from '../bot-storage/files'
@@ -7,7 +10,12 @@ import { sharedFolder } from '../bot-storage/names'
 import { registerSpaceRoutes } from '../bot-storage/space-routes'
 
 import { actorFor, choices } from './access'
+<<<<<<< HEAD
 import { listFor, recoveryFor, searchFor } from './catalog'
+=======
+import { registerDriveBrowser } from './browser'
+import { listFor, recoveryFor } from './catalog'
+>>>>>>> origin/main
 import { confirmMoveFor, moveFor } from './move'
 import { changeFor, createFor, readFor, withdrawPublication } from './service'
 
@@ -17,17 +25,45 @@ import type { Context, Hono } from 'hono'
 
 type Env = { Variables: AuthVariables }
 
-export function registerDrive(app: Hono<Env>, ready: () => BotStorageContext) {
+export function registerDrive(
+  app: Hono<Env>,
+  ready: () => BotStorageContext,
+  requireShared: () => void,
+) {
   const base = '/teams/:teamId/drive'
-  const enter = async (c: Context<Env>) => {
-    const ctx = ready()
-
+  const authorize = (c: Context<Env>) => {
     personOnly(c)
     c.header('Cache-Control', 'private, no-store')
-    const actor = await actorFor(c.req.param('teamId') ?? '', c.get('userId'))
+
+    return actorFor(c.req.param('teamId') ?? '', c.get('userId'))
+  }
+  const enter = async (c: Context<Env>) => {
+    const ctx = ready()
+    const actor = await authorize(c)
 
     return { ctx, actor }
   }
+
+  registerDriveBrowser(app, base, async (c) => {
+    requireShared()
+    const [actor, session] = await Promise.all([
+      authorize(c),
+      userSessions().findOne(
+        {
+          _id: new ObjectId(c.get('sessionId')),
+          userId: c.get('userId'),
+          expiresAt: { $gt: new Date() },
+        },
+        { projection: { _id: 1, expiresAt: 1 } },
+      ),
+    ])
+
+    if (!session || session.expiresAt.getTime() <= Date.now())
+      throw new AppError(401, 'unauthorized', 'Sign in again')
+    requireShared()
+
+    return actor
+  })
 
   registerSpaceRoutes(
     app,

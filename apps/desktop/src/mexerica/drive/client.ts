@@ -53,11 +53,17 @@ export async function driveHosts(teamId: string) {
 export function driveChoices(teamId: string) {
   return request<DriveChoices>(teamId, { kind: 'choices' })
 }
+export async function driveBrowserAvailable(teamId: string) {
+  return (await request<{ available?: boolean }>(teamId, { kind: 'browser' }))?.available === true
+}
 export function listDocuments(teamId: string, wiki = false, query = '') {
   return request<DriveEntry[]>(teamId, { kind: 'list', wiki, ...(wiki && query ? { query } : {}) })
 }
 export function searchDocuments(teamId: string, wiki: boolean, query: string) {
   return request<DriveFound>(teamId, { kind: 'search', wiki, query })
+}
+export function listBrowserDocuments(teamId: string) {
+  return request<DriveEntry[]>(teamId, { kind: 'browserDocuments' })
 }
 export function readRecovery(teamId: string, id: string, wiki: boolean) {
   return request<DriveRecovery>(teamId, { kind: 'access', id, wiki })
@@ -91,11 +97,23 @@ export function changeDocument(teamId: string, id: string, version: number, chan
     change,
   })
 }
-export async function listDriveFiles(teamId: string, target: DriveTarget, folder: string) {
-  return parseFileListing(await request(teamId, { kind: 'files', target, folder }))
+export async function listDriveFiles(
+  teamId: string,
+  target: DriveTarget,
+  folder: string,
+  browseOnly = false,
+) {
+  return parseFileListing(
+    await request(teamId, { kind: browseOnly ? 'browserFiles' : 'files', target, folder }),
+  )
 }
 export function downloadDriveFile(teamId: string, target: DriveTarget, file: StoredFile) {
-  return request<boolean>(teamId, { kind: 'download', target, id: file.id, name: file.name })
+  return request<boolean>(teamId, {
+    kind: 'download',
+    target,
+    id: file.id,
+    name: file.name,
+  })
 }
 export async function uploadDriveFile(
   teamId: string,

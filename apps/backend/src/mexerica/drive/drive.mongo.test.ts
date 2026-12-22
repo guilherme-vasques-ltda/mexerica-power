@@ -5,7 +5,7 @@ import { join } from 'node:path'
 
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, spyOn, test } from 'bun:test'
 import { Hono } from 'hono'
-import { Collection, ObjectId } from 'mongodb'
+import { AbstractCursor, Collection, FindCursor, ObjectId } from 'mongodb'
 
 import { config } from '@/config'
 import { agentConversations } from '@/lib/agent/db/shared'
@@ -24,7 +24,15 @@ import { requireAuth } from '@/middleware/auth'
 import { storageContext } from '../bot-storage/context'
 import { createPendingFile, ensureSpace, receiveFile } from '../bot-storage/files'
 import { createBotStorageObjectRoutes, createBotStorageRoutes } from '../bot-storage/routes'
-import { storageFiles, storageQuotas, storageSpaces, storageUsage } from '../bot-storage/store'
+import { headId } from '../bot-storage/connections'
+import {
+  storageConnectionHeads,
+  storageConnections,
+  storageFiles,
+  storageQuotas,
+  storageSpaces,
+  storageUsage,
+} from '../bot-storage/store'
 import { purgeExpiredTrash } from '../bot-storage/trash'
 
 import { createBotDocument, editBotDocument, listBotDocuments, readBotDocument } from './service'
@@ -225,6 +233,102 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Drive on MongoDB', () => {
     await users().deleteMany({ _id: { $in: people.map((user) => new ObjectId(user)) } })
     await closeDb()
     await rm(root, { recursive: true, force: true })
+  })
+
+  test('the first browser catalog read only returns existing personal and team documents', async () => {
+    const browserDocs = `${base}/drive/browser/documents`
+    const doc = {
+      teamId: team,
+      ownerId: editor,
+      head: {
+        version: 1,
+        title: 'Document',
+        author: editor,
+        createdAt: new Date().toISOString(),
+        fileId: id(),
+        folder: '',
+        template: false,
+      },
+      comments: [],
+      history: [],
+      grants: [],
+      archived: false,
+      sequence: 1,
+    }
+    const [personalId, sharedId, teamId] = [id(), id(), id()]
+
+    await documents().insertMany([
+      { ...doc, _id: personalId, scope: 'personal' },
+      { ...doc, _id: sharedId, scope: 'personal', grants: [reader] },
+      { ...doc, _id: teamId, scope: 'team' },
+      { ...doc, _id: id(), scope: 'group' },
+      { ...doc, _id: id(), scope: 'team', archived: true },
+    ])
+    const creates = spyOn(Collection.prototype, 'createIndex')
+    const drops = spyOn(Collection.prototype, 'dropIndex')
+    const upserts = spyOn(Collection.prototype, 'findOneAndUpdate')
+    const inserts = spyOn(Collection.prototype, 'insertOne')
+    const updates = spyOn(Collection.prototype, 'updateOne')
+    const bulkUpdates = spyOn(Collection.prototype, 'updateMany')
+
+    try {
+      const member = await json<DriveEntry[]>(call(viewer, browserDocs))
+      const author = await json<DriveEntry[]>(call(editor, browserDocs))
+
+      expect(new Set(member.map((d) => d.id))).toEqual(new Set([sharedId, teamId]))
+      expect(new Set(author.map((d) => d.id))).toEqual(new Set([personalId, sharedId, teamId]))
+      expect(member.every((d) => !d.canEdit && !d.canPublish && !d.canManage)).toBe(true)
+      await rejects(call(outsider, browserDocs), 404, 'not_found')
+      for (const write of [creates, drops, upserts, inserts, updates, bulkUpdates])
+        expect(write).not.toHaveBeenCalled()
+    } finally {
+      for (const write of [creates, drops, upserts, inserts, updates, bulkUpdates])
+        write.mockRestore()
+    }
+  })
+
+  test('browser responses recheck the person before returning a listing', async () => {
+    const browser = `${base}/drive/browser`
+    const member = await teams().findOne({ _id: new ObjectId(team) })
+    const session = await userSessions().findOne({ userId: viewer })
+
+    if (!member || !session) throw new Error('Missing person fixture')
+
+    for (const revoke of ['membership', 'session'] as const) {
+      const waiting = Promise.withResolvers<boolean>()
+      const resume = Promise.withResolvers<void>()
+      const cursor = spyOn(FindCursor.prototype, 'toArray').mockImplementationOnce(async function (
+        this: FindCursor,
+      ) {
+        const docs = await AbstractCursor.prototype.toArray.call(this)
+
+        waiting.resolve(true)
+        await resume.promise
+
+        return docs
+      })
+      const listing = call(viewer, `${browser}/documents`)
+
+      try {
+        expect(await Promise.race([waiting.promise, listing.then(() => false)])).toBe(true)
+        if (revoke === 'membership')
+          await teams().updateOne(
+            { _id: member._id },
+            { $pull: { members: { userId: new ObjectId(viewer) } } },
+          )
+        else await userSessions().deleteOne({ _id: session._id })
+        resume.resolve()
+        await (revoke === 'membership'
+          ? rejects(listing, 404, 'not_found')
+          : rejects(listing, 401, 'unauthorized'))
+      } finally {
+        resume.resolve()
+        cursor.mockRestore()
+        if (revoke === 'membership')
+          await teams().updateOne({ _id: member._id }, { $set: { members: member.members } })
+        else await userSessions().replaceOne({ _id: session._id }, session, { upsert: true })
+      }
+    }
   })
 
   test('keeps exact Markdown, quoted comments and immutable versions through archive and restore', async () => {
@@ -829,6 +933,126 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Drive on MongoDB', () => {
     expect((await download()).status).toBe(404)
     await usage(editor, size)
     expect(await read(editor, first.id)).toEqual(first)
+  })
+
+  test('the Drive browser authorizes each read without creating a space or changing its payer', async () => {
+    const at = new Date()
+    const browser = `${base}/drive/browser`
+    const personalFiles = `${browser}/personal/files`
+    const teamFiles = `${browser}/team/files`
+    const connectionId = id()
+    const connectionHead = headId(team, viewer)
+
+    config.mexericaBotStorage.s3 = true
+    await storageConnections().insertOne({
+      _id: connectionId,
+      teamId: team,
+      userId: viewer,
+      service: 's3',
+      bucket: 'fixture-only',
+      region: 'auto',
+      state: 'ok',
+      accessKeyIdTail: '0000',
+      createdAt: at,
+      updatedAt: at,
+      secret: { v: 1, alg: 'A256GCM', keyId: 'fixture', iv: '', authTag: '', ciphertext: '' },
+    })
+    await storageConnectionHeads().insertOne({
+      _id: connectionHead,
+      teamId: team,
+      userId: viewer,
+      connectionId,
+      updatedAt: at,
+    })
+    const upload = await json<{ file: { id: string }; upload: { url: string } }>(
+      call(editor, `${base}/mexerica-storage/files`, 'POST', {
+        folder: 'Projetos/2026',
+        name: 'Exemplo.txt',
+        size: 3,
+      }),
+      201,
+    )
+
+    expect(
+      (await app.request(new URL(upload.upload.url).pathname, { method: 'PUT', body: 'abc' }))
+        .status,
+    ).toBe(200)
+    await storageSpaces().updateOne(
+      { teamId: team, kind: 'team' },
+      { $set: { payerUserId: editor } },
+    )
+    const before = await storageSpaces().find({ teamId: team }).toArray()
+    const teamDoc = await teams().findOne({ _id: new ObjectId(team) })
+
+    const upserts = spyOn(Collection.prototype, 'findOneAndUpdate')
+    const inserts = spyOn(Collection.prototype, 'insertOne')
+    const updates = spyOn(Collection.prototype, 'updateOne')
+
+    try {
+      const available = await call(viewer, browser)
+
+      expect(available.headers.get('Cache-Control')).toBe('private, no-store')
+      expect(await json<{ available: boolean }>(Promise.resolve(available))).toEqual({
+        available: true,
+      })
+      expect(await json<Record<string, unknown>>(call(viewer, personalFiles))).toEqual({
+        folders: [],
+        files: [],
+        canWrite: false,
+      })
+      expect(await json<Record<string, unknown>>(call(viewer, teamFiles))).toEqual({
+        folders: ['Projetos'],
+        files: [],
+        canWrite: false,
+      })
+      expect(
+        await json<Record<string, unknown>>(call(viewer, `${teamFiles}?folder=Projetos`)),
+      ).toEqual({
+        folders: ['2026'],
+        files: [],
+        canWrite: false,
+      })
+      expect(await json(call(viewer, `${teamFiles}?folder=Projetos/2026`))).toMatchObject({
+        folders: [],
+        canWrite: false,
+        files: [{ id: upload.file.id, name: 'Exemplo.txt', size: 3 }],
+      })
+      const download = `${teamFiles}/${upload.file.id}/download`
+
+      expect((await call(viewer, download)).status).toBe(404)
+      expect((await call(viewer, `${personalFiles}/${upload.file.id}/download`)).status).toBe(404)
+      await rejects(call(outsider, browser), 404, 'not_found')
+      await rejects(call(viewer, `/teams/${otherTeam}/drive/browser`), 404, 'not_found')
+      expect(upserts).toHaveBeenCalledTimes(0)
+      expect(inserts).toHaveBeenCalledTimes(0)
+      expect(updates).toHaveBeenCalledTimes(0)
+      expect(await storageSpaces().find({ teamId: team }).toArray()).toEqual(before)
+
+      await teams().updateOne(
+        { _id: new ObjectId(team) },
+        { $pull: { members: { userId: new ObjectId(viewer) } } },
+      )
+      updates.mockClear()
+      await rejects(call(viewer, browser), 404, 'not_found')
+      await rejects(call(viewer, teamFiles), 404, 'not_found')
+      expect((await call(viewer, download)).status).toBe(404)
+      expect(await storageConnectionHeads().findOne({ _id: connectionHead })).not.toBeNull()
+      expect(upserts).toHaveBeenCalledTimes(0)
+      expect(inserts).toHaveBeenCalledTimes(0)
+      expect(updates).toHaveBeenCalledTimes(0)
+    } finally {
+      upserts.mockRestore()
+      inserts.mockRestore()
+      updates.mockRestore()
+      await teams().updateOne(
+        { _id: new ObjectId(team) },
+        { $set: { members: teamDoc?.members ?? [] } },
+      )
+      await storageConnectionHeads().deleteOne({ _id: connectionHead })
+      await storageConnections().deleteOne({ _id: connectionId })
+    }
+    config.mexericaBotStorage.shared = false
+    await rejects(call(owner, browser), 404, 'mexerica_storage_disabled')
   })
 
   test('counts UTF-8 bytes, reservations and retained revisions and rolls back quota and size failures', async () => {

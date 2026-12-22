@@ -81,6 +81,7 @@ export async function listFor(
   return entries.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
 }
 
+<<<<<<< HEAD
 /** How many documents or Wiki pages one search of ⌘K answers with. */
 const FOUND_LIMIT = 20
 
@@ -103,6 +104,24 @@ export async function searchFor(
       .slice(0, FOUND_LIMIT)
       .map(({ id, title, folder, updatedAt }) => ({ id, title, folder, updatedAt })),
   }
+=======
+export async function browseDocuments(actor: Actor) {
+  const rows = await documents()
+    .find(
+      {
+        teamId: actor.teamId,
+        archived: false,
+        scope: { $in: ['personal', 'team'] },
+        ...listingFilter(actor, false),
+      },
+      { projection: { history: 0 } },
+    )
+    .toArray()
+
+  return rows
+    .flatMap((row) => (row.head ? [summary(row, row.head, readonly, false)] : []))
+    .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
+>>>>>>> origin/main
 }
 
 function listingFilter(actor: Actor, wiki: boolean) {
