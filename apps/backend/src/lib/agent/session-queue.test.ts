@@ -48,7 +48,6 @@ import {
   requeuePendingAtHead,
   takeLaunched,
   takePendingUserMessages,
-  takeTurnQueue,
 } from './pending-queue'
 import {
   installQueuedTurnStarter,
