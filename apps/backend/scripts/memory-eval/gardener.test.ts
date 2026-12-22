@@ -265,6 +265,71 @@ test('drops obsolete drafts after either row is edited or the authorized head mo
   }
 })
 
+test('human, pinned, preference and rule memories are never eligible', async () => {
+  const protections: Partial<FixtureRow>[] = [
+    { origin: 'human' },
+    { profileSlot: 0 },
+    { categories: ['regra'] },
+    { categories: ['Preferências'] },
+  ]
+
+  for (const id of ['a', 'f']) {
+    for (const protection of protections) {
+      const { snapshot, readPath } = fixture()
+
+      Object.assign(
+        snapshot.rows.find((row) => row.id === id)!,
+        protection,
+      )
+      // 'e' repeats 'a' word for word and would take its place in the pair.
+      snapshot.rows = snapshot.rows.filter((row) => row.id !== 'e')
+      const result = await runGardener({
+        load: async () => snapshot,
+        readPath,
+        signal: new AbortController().signal,
+      })
+
+      expect(result.map(({ kind }) => kind)).toEqual([id === 'a' ? 'missing-file' : 'similar'])
+    }
+  }
+})
+
+test('an edit, a new review pass or a human turn at any later load leaves no pair', async () => {
+  for (const change of ['none', 'text', 'revision', 'human', 'reviewSeq', 'abort'] as const) {
+    for (const at of [2, 3]) {
+      const { snapshot, readPath } = fixture()
+      const controller = new AbortController()
+      let loads = 0
+
+      snapshot.rows = snapshot.rows.filter(({ id }) => id === 'a' || id === 'b')
+      const result = await runGardener({
+        load: async () => {
+          if (++loads === at) {
+            const row = snapshot.rows[0]!
+
+            if (change === 'text') row.text = 'Prefiro organizar as tarefas por data'
+            if (change === 'revision') row.revision = 2
+            if (change === 'human') row.origin = 'human'
+            if (change === 'reviewSeq') snapshot.reviewSeq++
+            if (change === 'abort') controller.abort()
+          }
+
+          return snapshot
+        },
+        readPath,
+        signal: controller.signal,
+      })
+
+      expect(loads).toBeGreaterThanOrEqual(at)
+      expect({ change, at, pairs: result.length }).toEqual({
+        change,
+        at,
+        pairs: change === 'none' ? 1 : 0,
+      })
+    }
+  }
+})
+
 test('two fixture workers share a single lease; a human turn in another session aborts the read', async () => {
   const { snapshot, readPath } = fixture()
   const { cycle, humanStarts } = fixtureWorkers()
