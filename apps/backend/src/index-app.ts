@@ -66,6 +66,8 @@ import { createTranscriptionLedgerRoutes } from '@/mexerica/transcription/ledger
 import { UPSTREAM_TELEGRAM_ENABLED } from '@/mexerica/upstream-telegram'
 import { UPSTREAM_WHATSAPP_ENABLED } from '@/mexerica/upstream-whatsapp'
 import { createVaultEntryRoutes } from '@/mexerica/vault-entries/routes'
+import { createResearchRoutes } from '@/mexerica/research/routes'
+import { researchRouteDeps } from '@/mexerica/research/wiring'
 import { createMexericaVoiceRoutes } from '@/mexerica/voice/routes'
 import { createWhatsappRoutes, createWhatsappTurnRoutes } from '@/mexerica/whatsapp'
 import { analyticsMiddleware } from '@/middleware/analytics'
@@ -217,6 +219,7 @@ app.route(
   }),
 )
 app.route('/mexerica-voice', createMexericaVoiceRoutes())
+app.route('/mexerica-research', createResearchRoutes(researchRouteDeps(), requireAuth))
 app.route('/mexerica-storage', createBotStorageObjectRoutes())
 app.route('/mexerica-private', createPrivateRoomRoutes())
 app.route('/mexerica-areas', createAreaPreferenceRoutes())
