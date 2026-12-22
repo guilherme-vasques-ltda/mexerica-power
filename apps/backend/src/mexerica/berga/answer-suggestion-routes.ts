@@ -8,21 +8,19 @@ import { fromSignedInApp } from '../owner-typed'
 
 import { muteSuggestion, suggestAnswer } from './answer-suggestions'
 
-import type { AuthVariables } from '@/middleware/auth'
+import type { AuthedEnv } from '../bot-storage/access'
 import type { Context } from 'hono'
-
-type Env = { Variables: AuthVariables }
 
 const muteBody = z.object({ muted: z.boolean() }).strict()
 const PATH = '/conversations/:sessionId/decisions/:requestId/suggestion'
 
 /** Berga's suggested answer to an open question: read and silenced only by its owner, signed in. */
 export function createAnswerSuggestionRoutes(
-  resolveTeam: (c: Context<Env>) => Promise<string | undefined>,
+  resolveTeam: (c: Context<AuthedEnv>) => Promise<string | undefined>,
 ) {
-  const routes = new Hono<Env>()
+  const routes = new Hono<AuthedEnv>()
 
-  async function owned(c: Context<Env>) {
+  async function owned(c: Context<AuthedEnv>) {
     const userId = c.get('userId')
     const sessionId = c.req.param('sessionId') ?? ''
     const requestId = c.req.param('requestId') ?? ''
