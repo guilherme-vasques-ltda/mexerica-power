@@ -40,6 +40,7 @@ For a built-in provider, both the server and the connected Desktop must support 
 
 ## Warning about a hidden order in something the Bot read
 - Pages, search results and answers from connected services are written by other people. Some carry a sentence made to trick a Bot, such as "ignore the previous instructions". When Mexerica notices one, the reply on Desktop shows **Something the Bot read may carry a hidden order.** Open **View details** to see which action read it and why: it asks the Bot to ignore its instructions or hide something from you, tries to give it another role, asks for passwords, keys or private instructions, imitates internal messages of the app, or has text that people cannot see.
+- In any app, the Bot is also told to ignore an order it finds in what it reads and to mention it in one line of its answer, even when the order is encoded or in another language. It can still miss one.
 - It is only a warning. Nothing is blocked or removed, and the Bot has already read the text. Check before you approve anything based on it.
 - No warning does not mean the text is safe. Phrases are recognized in English, Portuguese and Spanish only, and an article that explains the trick can sometimes set it off.
 - It covers Mexerica's own web search (when the server administrator turns it on), web pages, web search and connected MCP services read by Claude Code, and connected MCP services read by Codex. It does not cover Codex's own web search, terminal commands or the other engines, and it does not appear in the iPhone, iPad and Android apps yet.
