@@ -362,6 +362,28 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('what can be undone needs no card
     expect((await readNote(id)).title).toBe('Reunião')
   })
 
+  test('what teammates wrote is from outside, what is only the person’s is not', async () => {
+    const marks = async (name: string, args: Record<string, unknown>) => {
+      const ctx = turn(BOT)
+      const [tools] = markOutsideTools(
+        [{ definitions: [], handlers: () => ({ [name]: () => Promise.resolve({ content: [] }) }) }],
+        ctx,
+      )
+
+      await tools!.handlers(ctx)[name]!(args)
+
+      return !(await may(ctx, 'note'))
+    }
+
+    for (const args of [{}, { scope: 'mine' }, { scope: 'team', children: true }])
+      expect(await marks('list_recent_conversations', args)).toBe(false)
+    for (const scope of ['team', 'all'])
+      expect(await marks('list_recent_conversations', { scope })).toBe(true)
+    expect(await marks('memory_get', { scope: 'personal', query: 'Ana' })).toBe(false)
+    for (const args of [{ query: 'Ana' }, { scope: 'team', query: 'Ana' }, { memoryId: 'm1' }])
+      expect(await marks('memory_get', args)).toBe(true)
+  })
+
   test('the runtime own tools, an attachment and a message midway count as outside', async () => {
     const seen = async (
       act: (watch: ReturnType<typeof watchOutside>) => void,

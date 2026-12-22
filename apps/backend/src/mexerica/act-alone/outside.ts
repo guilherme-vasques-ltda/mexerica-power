@@ -3,6 +3,7 @@
 import { nuphosToolName } from '@/lib/claude-code-preview/preview-agent-update'
 import { logError } from '@/lib/observability'
 
+import { personalLookup } from '../berga/memory'
 import { PERSONAL_AREA_TOOLS } from '../personal-areas-tools/schema'
 import { autoStore } from '../plugins/auto-store'
 
@@ -16,8 +17,6 @@ import type { ToolHandler } from '@/lib/mcp/protocol'
 const OWN: ReadonlySet<string> = new Set([
   ...Object.keys(PERSONAL_AREA_TOOLS),
   'list_agent_runtimes',
-  'list_recent_conversations',
-  'memory_get',
   'mexerica_docs',
   'mexerica_settings_propose',
   'mexerica_settings_read',
@@ -25,6 +24,13 @@ const OWN: ReadonlySet<string> = new Set([
   'request_user_decision',
   'save_memory',
 ])
+
+/** Tools that also reach what teammates wrote: own only when the call keeps to the person. */
+const OWN_WHEN: Record<string, (args: Record<string, unknown>) => boolean> = {
+  list_recent_conversations: ({ scope, children }) =>
+    children === true || scope === undefined || scope === 'mine',
+  memory_get: personalLookup,
+}
 
 /** Claude Code's lookup of the tools it was given; it reads nothing else. */
 const TOOL_SEARCH = 'ToolSearch'
@@ -50,7 +56,7 @@ export function markOutsideTools(
       : [
           name,
           async (args) => {
-            await mark({ teamId, userId, turnKey })
+            if (!OWN_WHEN[name]?.(args)) await mark({ teamId, userId, turnKey })
 
             return handler(args)
           },
@@ -65,10 +71,11 @@ export function markOutsideTools(
 type Seen = { toolCallId: string; status: string; acpCall?: { tool?: string } }
 
 /**
- * The runtime's own tools and other MCP servers, seen as their results arrive, a message that
- * came in meanwhile and an attached file. Told by the tool's own name, never by its title.
+ * The runtime's own tools and other MCP servers, a message that came in meanwhile, and what the
+ * turn started with besides the person's words: a file, a message that waited in the queue, or a
+ * turn it goes on from. Told by the tool's own name, never by its title.
  */
-export function watchOutside(turn: Turn, attached: boolean) {
+export function watchOutside(turn: Turn, startedWithMore: boolean) {
   const names = new Map<string, string>()
   let marked = false
   const once = () => {
@@ -80,15 +87,16 @@ export function watchOutside(turn: Turn, attached: boolean) {
     })
   }
 
-  if (attached) once()
+  if (startedWithMore) once()
 
   return {
     message: once,
     tool({ toolCallId, status, acpCall }: Seen) {
       if (acpCall?.tool) names.set(toolCallId, acpCall.tool)
-      if (status !== 'completed' && status !== 'failed') return
       const name = names.get(toolCallId)
 
+      // Marked as soon as the tool is known; one that never says its name, when it ends.
+      if (!name && status !== 'completed' && status !== 'failed') return
       if (name !== TOOL_SEARCH && !nuphosToolName(name)) once()
     },
   }

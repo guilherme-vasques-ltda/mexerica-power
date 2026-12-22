@@ -68,6 +68,8 @@ export type AgentChatBody = {
     uiCatalog?: string[]
     /** The client shows what was done without asking, with its undo (MEP-1707). */
     actionUndo?: boolean
+    /** The client draws the card of a paused turn and sends Continue, Reassign and Cancel (MEP-1574). */
+    turnPause?: boolean
   }
 }
 
@@ -89,6 +91,7 @@ export type InternalChatCtx = {
   actionUndo?: boolean
   chartTypes?: string[]
   uiCatalog?: string[]
+  turnPauseClient?: boolean
   /** The app that sent the turn (requestClient), for the record of settings it picks. */
   client?: string
   // Kubeconfig context the desktop's current workspace tab is bound to (sent

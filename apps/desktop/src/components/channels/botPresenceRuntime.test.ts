@@ -32,6 +32,14 @@ test("a Bot's own chat names why its last reply failed, never in the provider's 
       'The model isn’t available',
     ],
     ['spawn /usr/local/bin/claude ENOENT', 'The AI couldn’t start'],
+    [
+      '**Agent Output**\nError: Standalone server exited before reporting readiness\n    at <anonymous> (B:/~BUN/root/chunk-6ba1690c.js:2:1020)',
+      'The AI couldn’t start',
+    ],
+    [
+      'OpenCode could not start. Send your message again. If it keeps failing, update OpenCode on the computer or choose another AI for the Bot.',
+      'The AI couldn’t start',
+    ],
     ["Internal error: You've hit your 5-hour limit · resets 3pm", 'Usage limit reached'],
     ['Insufficient Balance', 'Usage limit reached'],
     [

@@ -245,6 +245,7 @@ export function launchAcceptedChatTurn(args: {
         actionUndo: chatCtx.actionUndo,
         chartTypes: chatCtx.chartTypes,
         uiCatalog: chatCtx.uiCatalog,
+        turnPauseClient: chatCtx.turnPauseClient,
         decisionReplyTo: decisionReplyOf(body),
         ...(args.queued ? { queued: args.queued, direct: args.direct } : {}),
         ...(body.continueAfterInterruption

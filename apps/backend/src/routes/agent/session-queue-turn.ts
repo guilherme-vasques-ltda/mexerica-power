@@ -22,6 +22,7 @@ import { computerWaitBarrier } from '@/mexerica/computer-wait/barrier'
 import { heldMessageExists, queuedComputerWaitInput } from '@/mexerica/computer-wait/queries'
 import { inDurableOrder } from '@/mexerica/computer-wait/sequence'
 import { closeCardsForAcceptedSend } from '@/mexerica/decision-cards/chat-reply'
+import { endPauseByMessage, sendHeldByPause } from '@/mexerica/turn-pause/admission'
 
 import { launchAcceptedChatTurn } from './chat-post-run'
 import { buildSlackBoundTurnPlan, findSlackBoundThread } from './chat-slack-bound'
@@ -102,7 +103,11 @@ export async function admitQueueableChat(
 
   const owner = args.runOwnerUserId
   const sessionId = args.body.id
-  const barrier = conversation && (await computerWaitBarrier(owner, sessionId))
+  const computerBarrier = conversation && (await computerWaitBarrier(owner, sessionId))
+  // A paused turn holds what anything but a person in the signed-in app sends (MEP-1574).
+  const signedIn = args.context.signedIn === true
+  const barrier =
+    computerBarrier || (conversation !== null && (await sendHeldByPause(sessionId, signedIn)))
 
   if (
     conversation?.claudeCodePreview &&
@@ -147,7 +152,12 @@ export async function admitQueueableChat(
 
   try {
     // Recheck after the claim: a replica may have accepted a wait since the first read.
-    if (release && !runtimeBusy && !(await computerWaitBarrier(owner, sessionId)))
+    if (
+      release &&
+      !runtimeBusy &&
+      !(await computerWaitBarrier(owner, sessionId)) &&
+      !(await sendHeldByPause(sessionId, signedIn))
+    )
       return { mode: 'run', release, item }
     queued = await enqueuePendingUserMessage(
       owner,
@@ -160,6 +170,8 @@ export async function admitQueueableChat(
         messageId: message.id,
         acceptedAt: new Date(item.receivedAt),
       })
+    // Behind others in the queue, a person's message still ends the pause that holds them all.
+    if (queued && signedIn) await endPauseByMessage(sessionId, args.userId)
   } catch (error) {
     release?.()
     throw error
@@ -255,6 +267,7 @@ export async function launchQueuedChatTurn(
     actionUndo: chat.actionUndo,
     chartTypes: chat.chartTypes,
     uiCatalog: chat.uiCatalog,
+    turnPauseClient: chat.turnPause,
     kubeContext: chat.kubeContext,
     canvasContext: chat.canvasContext,
     diagramId: chat.diagramId,

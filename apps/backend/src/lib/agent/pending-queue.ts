@@ -4,6 +4,7 @@ import { config } from '@/config'
 import { answeringMessages } from '@/mexerica/chat-connect-reply'
 import { stabilizeBeforeComputerWait } from '@/mexerica/computer-wait/barrier'
 import { readQueueAndEpochs, requeueLocalAtHead } from '@/mexerica/message-queue-snapshot'
+import { isPauseNote } from '@/mexerica/turn-pause/actor'
 
 import { requiresOwnTurn, TRANSCRIPT_SOURCES } from './pending-message-types'
 import {
@@ -80,7 +81,9 @@ export function queueHead(
   const waiting = queue.filter(
     (message) =>
       isTranscriptMessage(message) &&
-      (message.chat !== undefined || (message.actorUserId ?? ownerUserId) === ownerUserId),
+      (message.chat !== undefined ||
+        isPauseNote(message) ||
+        (message.actorUserId ?? ownerUserId) === ownerUserId),
   )
   const chat = waiting.findIndex(requiresOwnTurn)
 
@@ -230,6 +233,7 @@ export async function takeTurnQueue(
   sessionId: string,
   actorUserId: string,
   channelTurn?: boolean,
+  admits: (message: PendingUserMessage) => boolean = () => true,
 ): Promise<PendingUserMessage[]> {
   const queue = await runnableQueue(userId, sessionId)
   const heldAt = queue.findIndex((message) => message.computerWait || message.ownTurn)
@@ -241,11 +245,10 @@ export async function takeTurnQueue(
       (channelTurn || isTranscriptMessage(message)),
   )
 
-  return takePendingUserMessages(userId, sessionId, own)
+  return takePendingUserMessages(userId, sessionId, own.filter(admits))
 }
 
 const PENDING_PREFIX = 'atlas:agentrun-pending:'
-
 const REMOVE_EMPTY_SESSION = `if redis.call('EXISTS', KEYS[1]) == 0 then return redis.call('SREM', KEYS[2], ARGV[1]) end return 0`
 
 export async function scanQueuedSessions(

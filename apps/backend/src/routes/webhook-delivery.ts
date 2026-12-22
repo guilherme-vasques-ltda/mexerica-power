@@ -74,6 +74,7 @@ export async function deliverToTrigger(
     const { run } = await fireTrigger(trigger, fired, {
       runKind: deliveryRunKind(trigger.triggerType),
       ...metaOptions,
+      ...(meta?.fireId ? { fireId: meta.fireId } : {}),
     })
 
     // Accepted: the turn runs in the background, after the sender has its answer.

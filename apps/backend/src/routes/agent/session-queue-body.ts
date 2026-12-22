@@ -30,6 +30,7 @@ export function queuedChatBody(
       actionUndo: chat.actionUndo,
       ...(chat.chartTypes?.length ? { chartTypes: chat.chartTypes } : {}),
       ...(chat.uiCatalog?.length ? { uiCatalog: chat.uiCatalog } : {}),
+      ...(chat.turnPause ? { turnPause: true } : {}),
     },
     ...(chat.decisionReplyTo ? { decisionReplyTo: chat.decisionReplyTo } : {}),
   }
@@ -74,6 +75,7 @@ export function queuedChatContext(
     ...(capabilities?.actionUndo === true ? { actionUndo: true } : {}),
     ...(chartTypes ? { chartTypes } : {}),
     ...(uiCatalog ? { uiCatalog } : {}),
+    ...(capabilities?.turnPause === true ? { turnPause: true as const } : {}),
     ...(decisionReplyTo ? { decisionReplyTo } : {}),
     currentUrl:
       c.req.header('X-Atlas-Url') ?? c.req.header('referer') ?? c.req.header('origin') ?? null,
