@@ -30,6 +30,7 @@ import './agent/routes-device-runtime'
 import './agent/routes-group-photo'
 
 import { createNotebookRoutes, createMethodRoutes } from '@/lib/agent/memory-slots/routes'
+import { isAgentCaller } from '@/mexerica/berga/guard'
 import { createBotStorageRoutes } from '@/mexerica/bot-storage/routes'
 import { createComputerWaitRoutes } from '@/mexerica/computer-wait/routes'
 import { createDeviceAppsRoutes } from '@/mexerica/device-apps/routes'
@@ -89,7 +90,10 @@ agent.route(
 )
 agent.route(
   '/',
-  createRewindRoutes((c, teamId) => resolveVerifiedTeamId(c, readTeamIdCandidate(c, teamId))),
+  createRewindRoutes<{ Variables: AuthVariables }>({
+    resolveTeam: (c, teamId) => resolveVerifiedTeamId(c, readTeamIdCandidate(c, teamId)),
+    isAgent: isAgentCaller,
+  }),
 )
 agent.route('/', createSessionRecentsRoutes())
 agent.route('/', createTranscriptionRoutes())
