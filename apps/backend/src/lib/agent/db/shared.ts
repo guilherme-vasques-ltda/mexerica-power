@@ -280,7 +280,6 @@ export type AgentMessage = {
   publicSearchClaimed?: true
   publicSearchClaimedTurn?: string
   publicSearchPostConsumed?: true
-  receiptExecution?: { runtime: string; runtimeId?: string; model: string; mode: string }
   /** A user turn a surface generated for a plan approval, not typed text. */
   turnKind?: 'plan-approval'
   // Where this specific message came in from, for messages that arrived over an

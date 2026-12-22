@@ -1,14 +1,28 @@
+import { isUploadOffline } from '../../src/mexerica/files/upload-offline'
 import { signedIn, stillCurrent } from '../account-request'
 import { postFileTransfer } from '../atlas/misc'
 import { uploadFiles } from '../fileTransfer/upload'
 
 import { attachmentScope } from './draft-scope'
+import { offlineSendAnnounced } from './offline-announced'
+import { resumableTransfer } from './resumable'
 
 import type { AttachmentUpload } from '../../src/mexerica/files/attachment-upload'
 import type { IpcMainInvokeEvent, WebContents } from 'electron'
 
 const active = new WeakMap<WebContents, Map<string, AbortController>>()
 const UUID = /^[0-9a-f-]{36}$/u
+
+/** The first message's files, sent before its conversation exists. */
+export async function uploadResumable(args: Parameters<typeof uploadFiles>[0]) {
+  const account = await signedIn()
+
+  return uploadFiles(
+    args,
+    undefined,
+    offlineSendAnnounced(account) ? resumableTransfer(account) : undefined,
+  )
+}
 
 export const attachmentUploadChannels = {
   'mexerica:attachmentScope': async (_: unknown, userId: string) => {
@@ -43,6 +57,10 @@ export const attachmentUploadChannels = {
       )
         throw new Error('Attachment scope changed')
       const signal = AbortSignal.any([account.signal, controller.signal])
+      const progress = (percent: number) => {
+        if (!signal.aborted && !sender.isDestroyed())
+          sender.send('mexerica:attachmentProgress', { uploadId: request.uploadId, percent })
+      }
       const result = await uploadFiles(
         { teamId: request.teamId, sessionId: request.sessionId, filePaths: [request.path] },
         {
@@ -52,11 +70,11 @@ export const attachmentUploadChannels = {
 
             return postFileTransfer(teamId, sessionId, suffix, body, account)
           },
-          progress: (percent) => {
-            if (!signal.aborted && !sender.isDestroyed())
-              sender.send('mexerica:attachmentProgress', { uploadId: request.uploadId, percent })
-          },
+          progress,
         },
+        offlineSendAnnounced(account)
+          ? resumableTransfer(account, { signal, progress })
+          : undefined,
       )
 
       stillCurrent(account)
@@ -71,7 +89,8 @@ export const attachmentUploadChannels = {
         archiveEntryCount: result.archiveEntryCount,
         files: result.files.map(({ fileName, size, status }) => ({ fileName, size, status })),
       }
-    } catch {
+    } catch (error) {
+      if (isUploadOffline(error)) throw error
       throw new Error('Attachment upload did not complete')
     } finally {
       jobs.delete(request.uploadId)

@@ -5,10 +5,13 @@ import { AGENT_PROVIDERS } from '../../../types/runtime.ts'
 
 import type { WindowAgentApi } from '../../../api/window-agent'
 import type { AgentProvider } from '../../../types/runtime.ts'
-import type { Tab } from './model'
+import type { Message, Tab } from './model'
 import type { TransferUploadPart } from './parts'
 import type { StartChatCtx } from './startChat.ts'
 
+// What the device was asked to keep, and whether it has a connection.
+const kept: { sessionId: string; filePaths: string[]; request: Record<string, unknown> }[] = []
+let offline = false
 let runStartChatWith: typeof import('./startChat.ts').runStartChatWith
 const requests: Parameters<WindowAgentApi['agentStart']>[0][] = []
 
@@ -23,6 +26,21 @@ before(async () => {
   })
   mock.module('../../ui/toast.ts', {
     namedExports: { toast: { apiError: () => {}, error: () => {} } },
+  })
+  mock.module('../../../mexerica/files/keep-send.ts', {
+    namedExports: {
+      keepsNow: () => offline,
+      keepSend: async (
+        { sessionId }: { sessionId: string },
+        _message: Message,
+        filePaths: string[],
+        request: Record<string, unknown>,
+      ) => {
+        kept.push({ sessionId, filePaths, request })
+
+        return true
+      },
+    },
   })
   mock.module('./credentialAccess.ts', {
     namedExports: { credentialSelectionSignature: JSON.stringify },
@@ -103,6 +121,43 @@ test('each new conversation sends its chosen runtime and stamps the first transc
   }
   assert.notEqual(requests[0].sessionId, requests[1].sessionId)
   assert.equal(requests[0].teamId, requests[1].teamId)
+})
+
+test('offline, the first message is kept with what creates its conversation, and none opens', async () => {
+  requests.length = 0
+  kept.length = 0
+  offline = true
+  try {
+    const state = context('codex')
+
+    assert.equal(await runStartChatWith(state.ctx, 'hello'), true)
+    assert.equal(kept[0]?.request.runtimeId, 'instance-codex')
+    assert.equal(kept[0]?.request.permissionMode, 'auto')
+    assert.deepEqual(state.tabs(), [])
+    assert.deepEqual(requests, [])
+  } finally {
+    offline = false
+  }
+})
+
+test('a connection lost mid-file keeps the message and its files on this device', async () => {
+  kept.length = 0
+  const state = context('codex')
+  const message: Message = {
+    id: 'm1',
+    role: 'user',
+    parts: [{ type: 'transfer-upload', groupId: '', status: 'uploading', files: [] }],
+  }
+
+  runStartChatWith(state.ctx, 'big file', message, {
+    messageId: 'm1',
+    run: () => Promise.reject(new Error('Error invoking remote: mexerica_upload_offline')),
+    filePaths: ['/big.mov'],
+  })
+  await new Promise((resolve) => setImmediate(resolve))
+  assert.deepEqual(kept[0]?.filePaths, ['/big.mov'])
+  assert.equal(kept[0]?.sessionId, state.tabs()[0]?.sessionId)
+  assert.deepEqual(state.tabs()[0]?.messages, [])
 })
 
 test('an upload retains the runtime captured at send time even when the next draft changes', async () => {

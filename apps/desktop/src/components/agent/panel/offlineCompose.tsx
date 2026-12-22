@@ -10,21 +10,21 @@ import { selectedAgentReachability } from './runtimeControlSignOut'
 
 import type { RuntimeControl } from './RuntimeSelector'
 import type { useComposerActions } from './useComposerActions'
-import type { OfflineComposer } from './useOfflineSubmit'
+import type { OfflineComposer as KeptComposer } from './useOfflineOutbox'
+import type { OfferedSendActions } from '../../../mexerica/computer-wait/ComputerWaitOfferCard'
 
-export function OfflineComposeAction({ submit }: { submit: () => void }) {
-  return (
-    <Button size="sm" variant="secondary" className="mb-2" onClick={submit}>
-      {t('Send when online')}
-    </Button>
-  )
+export type OfflineComposer = KeptComposer & {
+  /** Mexerica (MEP-796): the server can hold a send for an offline computer here. */
+  computerWait?: boolean
+  /** A send the server refused because its computer is offline, offering to hold it. */
+  offered?: OfferedSendActions
 }
 
 /**
- * What the composer offers when a message cannot go now. This device offline (MEP-725): keep
- * it here and send it when back online. This device online but the agent's computer offline
- * (MEP-796): only when the person asks, the server holds it up to 24 hours and sends it when
- * the computer comes back. The two never merge: one is not consent to the other.
+ * What the composer offers when a message cannot go now. With this device offline (MEP-725) Send
+ * itself keeps the message here, so nothing is offered. This device online but the agent's
+ * computer offline (MEP-796): only when the person asks, the server holds it up to 24 hours and
+ * sends it when the computer comes back. The two never merge: one is not consent to the other.
  */
 export function OfflineComposeActions({
   outbox,
@@ -42,17 +42,18 @@ export function OfflineComposeActions({
   filePaths?: readonly string[]
   /** A pasted file still being read, or that failed: treated as an attached file. */
   hasPendingPaste?: boolean
-  actions: Pick<ReturnType<typeof useComposerActions>, 'submit' | 'submitOffline'>
+  actions: Pick<ReturnType<typeof useComposerActions>, 'submit'>
 }) {
   if (outbox?.offered) return <ComputerWaitOfferCard {...outbox.offered} />
   const hasFiles = filePaths.length > 0 || hasPendingPaste
 
   if (isEmpty && !hasFiles) return null
-  if (outbox?.isOffline)
-    return outbox.queue && !hasFiles ? (
-      <OfflineComposeAction submit={actions.submitOffline} />
-    ) : null
-  if (waitBlocked || !outbox?.computerWait || selectedAgentReachability(control) !== 'offline')
+  if (
+    outbox?.isOffline ||
+    waitBlocked ||
+    !outbox?.computerWait ||
+    selectedAgentReachability(control) !== 'offline'
+  )
     return null
 
   return <ComputerWaitOffer submit={() => actions.submit('computerWait')} />

@@ -8,6 +8,15 @@ export const draftPreloadApi = {
     ipcRenderer.invoke('mexerica:attachmentScope', userId),
   mexericaOfflineOutbox: (location: OutboxLocation, command: OutboxCommand, scope: string) =>
     ipcRenderer.invoke('mexerica:offlineOutbox', location, command, scope),
+  onMexericaOutboxDelivered: (cb: (payload: unknown) => void) => {
+    const listener = (_: unknown, payload: unknown) => cb(payload)
+
+    ipcRenderer.on('mexerica:outboxDelivered', listener)
+
+    return () => {
+      ipcRenderer.removeListener('mexerica:outboxDelivered', listener)
+    }
+  },
   mexericaUploadAttachment: (request: AttachmentUpload) =>
     ipcRenderer.invoke('mexerica:uploadAttachment', request),
   mexericaCancelAttachment: (id: string) => ipcRenderer.invoke('mexerica:cancelAttachment', id),

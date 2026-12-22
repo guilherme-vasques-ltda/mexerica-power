@@ -1,6 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { useContext, useEffect } from 'react'
 
+import { useCurrentUser } from '../../../hooks/useCurrentUser'
 import { useThisComputer } from '../../../hooks/useThisComputer'
 import { t } from '../../../i18n'
 import { agentTier } from '../../../lib/agentName'
@@ -25,8 +26,10 @@ import { newChatDraftKey } from './composerDrafts'
 import { currentModel } from './creditNotice'
 import { Welcome } from './homeAnimation'
 import { useLocalSessionImport } from './importLocalSession'
+import { OfflineQueuedStrip } from './OfflineQueuedStrip'
 import { noAgentToRun } from './runtimeControlSignOut'
 import { useAddAgent } from './useAddAgent'
+import { useOfflineOutbox } from './useOfflineOutbox'
 import { useRuntimeModelConfig } from './useRuntimeModelConfig'
 
 import type { RuntimeInstance } from '../../../types/runtime'
@@ -136,8 +139,20 @@ export function PanelHomePage({ c }: { c: PanelViewCtx }) {
 
   // A first message may wait for its offline computer, when the server holds sends (MEP-796).
   // A project task also needs this computer to open its workspace.
+  const offline = useOfflineOutbox(c, useCurrentUser()?.id, 'home')
+  // First messages this device keeps until it has a connection again (MEP-725).
+  const queued = offline.items.length ? (
+    <OfflineQueuedStrip
+      items={offline.items}
+      offline={offline.isOffline}
+      busy={offline.busy}
+      onTry={offline.retry}
+      onDiscard={offline.discard}
+    />
+  ) : undefined
   const homeDelivery = {
-    isOffline: false,
+    isOffline: offline.isOffline,
+    keeps: offline.keeps,
     computerWait:
       queueCapabilities.computerWait &&
       newConversationRuntime?.status === 'active' &&
@@ -179,6 +194,7 @@ export function PanelHomePage({ c }: { c: PanelViewCtx }) {
         workspaceControl={workspaceControl}
         onSend={homeSend}
         outbox={homeDelivery}
+        queued={queued}
         onStop={stopActive}
         credentialSelector={visibleHomeCredentialSelector}
         runtimeControl={runtimeControl}
@@ -210,6 +226,7 @@ export function PanelHomePage({ c }: { c: PanelViewCtx }) {
           workspaceControl={workspaceControl}
           onSend={homeSend}
           outbox={homeDelivery}
+          queued={queued}
           onStop={stopActive}
           credentialSelector={visibleHomeCredentialSelector}
           runtimeControl={runtimeControl}

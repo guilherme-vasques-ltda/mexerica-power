@@ -10,6 +10,7 @@ import { runtimeAllows } from '../../../lib/runtimeExecution.ts'
 import { markTaskWorkspacePreparing, nextTaskIntent } from '../../../lib/taskProjects.ts'
 import { shownRuntimeStateLabel } from '../../../mexerica/chat/runtime-labels.ts'
 import { onLocalRuntime } from '../../../mexerica/computer-wait/sendFields.ts'
+import { keepSend, keepsNow, keepsTurns } from '../../../mexerica/files/keep-send.ts'
 import { prepareWorkspace } from '../../../mexerica/project-workspaces/prepare-turn.ts'
 import {
   knownConversationWorktree,
@@ -27,7 +28,7 @@ import { runtimeMayAcceptLater } from './queuedAutoSend.ts'
 import { canQueuePastApproval, routeSend } from './sendRouting.ts'
 import { uid } from './stall.ts'
 import { runStartChatWith } from './startChat.ts'
-import { fileNameFromPath } from './textUtils.ts'
+import { fileNameFromPath, getAgentLocale } from './textUtils.ts'
 import { useQueueActions } from './useQueueActions.ts'
 import { useSteering } from './useSteering.ts'
 
@@ -39,7 +40,6 @@ import type {
 import type { CloudSetupHandoffPart } from '../../../mexerica/cloud-setup-handoff.ts'
 import type { ComposerSendMode } from './composerMentionChips'
 import type { PanelCtx } from './ctx'
-import type { OutboxDelivery } from './dispatchTurn'
 import type { Message } from './model'
 import type { TransferUploadPart } from './parts'
 
@@ -254,7 +254,6 @@ export function useTurnDispatch(acc: Acc) {
       turnKind?: Message['turnKind'],
       questionId?: string,
       mentions?: AgentMessageMention[],
-      outbox?: OutboxDelivery,
       completeWait?: (accepted: boolean) => void,
       replyTo?: AgentMessageReply,
       onSendFailed?: () => void,
@@ -265,7 +264,6 @@ export function useTurnDispatch(acc: Acc) {
           currentUser,
           decisionReplyTo: questionId,
           replyTo,
-          outbox,
           completeWait,
           onSendFailed,
           teamId,
@@ -383,7 +381,6 @@ export function useTurnDispatch(acc: Acc) {
           undefined,
           undefined,
           mentions,
-          undefined,
           (accepted) => {
             completeWait(accepted)
             const activate =
@@ -427,6 +424,41 @@ export function useTurnDispatch(acc: Acc) {
         (!completeWait || !onLocalRuntime(tab.runtimeId) || tab.unsaved || turnKind || questionId)
       )
         return false
+      const kept = {
+        userId: currentUser?.id,
+        teamId,
+        sessionId: tab.sessionId,
+        first: false,
+        hasFiles: filePaths.length > 0,
+      }
+
+      // Mexerica (MEP-725): no connection, so this device keeps the message and sends it later.
+      if (
+        !turnKind &&
+        !questionId &&
+        !handoff &&
+        !video &&
+        mode !== 'computerWait' &&
+        mode !== 'steer' &&
+        keepsTurns(tab) &&
+        keepsNow(kept)
+      ) {
+        const { buildUserMsg } = makeAttachmentTurn(text, [], teamId!, {
+          currentUser,
+          mentions,
+          replyTo,
+          modelHint,
+        })
+
+        return keepSend(kept, buildUserMsg(null), filePaths, {
+          locale: getAgentLocale(),
+          agentRuntime: tab.agentRuntime,
+          runtimeId: tab.runtimeId,
+          credentialAccess: sendableCredentialAccess(
+            credentialAccessRef.current.get(tab.sessionId) ?? tab.credentialAccess,
+          ),
+        })
+      }
       const send = () => {
         // A send held for an offline computer (MEP-796) or carrying a quote waits its own turn so /chat persists it.
         const route = routeSend(
@@ -476,7 +508,6 @@ export function useTurnDispatch(acc: Acc) {
           turnKind,
           route.decisionReplyTo,
           mentions,
-          undefined,
           completeWait,
           replyTo,
           onSendFailed,

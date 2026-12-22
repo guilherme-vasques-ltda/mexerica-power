@@ -16,7 +16,7 @@ import type { CredentialSelectorControl } from './credentialSections'
 import type { AgentPromptSeed } from './model'
 import type { ModelControl } from './ModelSelector'
 import type { RuntimeControl } from './RuntimeSelector'
-import type { OfflineComposer } from './useOfflineSubmit'
+import type { OfflineComposer } from './offlineCompose'
 import type { ReactNode } from 'react'
 
 export function AgentHomePage({
@@ -43,11 +43,14 @@ export function AgentHomePage({
   onImportSession,
   isTeamAdmin = false,
   outbox,
+  queued,
 }: {
   onSend: ComposerSend
   onStop: () => void
   /** Mexerica (MEP-796): whether a first message may be held for its offline computer. */
   outbox?: OfflineComposer
+  /** First messages waiting on this device, above the composer (MEP-725). */
+  queued?: ReactNode
   credentialSelector?: CredentialSelectorControl
   runtimeControl?: RuntimeControl
   /** Default-model picker for the runtime this conversation will start on —
@@ -120,6 +123,7 @@ export function AgentHomePage({
                   workspaceControl={workspaceControl}
                   onSend={onSend}
                   outbox={outbox}
+                  queued={queued}
                   onStop={onStop}
                   credentialSelector={credentialSelector}
                   runtimeControl={runtimeControl}

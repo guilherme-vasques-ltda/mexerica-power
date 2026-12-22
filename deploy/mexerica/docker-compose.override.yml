@@ -359,6 +359,8 @@ services:
       MEETING_GOOGLE_TTS_API_KEY: ${MEETING_GOOGLE_TTS_API_KEY:-}
       MEXERICA_BERGA_AUTOPILOT_SCHEDULER: ${MEXERICA_BERGA_AUTOPILOT_SCHEDULER:-true}
       MEXERICA_BERGA_AUTOPILOT_AUTO: ${MEXERICA_BERGA_AUTOPILOT_AUTO:-false}
+      # Mensagem guardada sem internet: entrega uma vez so, e arquivo que retoma (MEP-725).
+      MEXERICA_OFFLINE_SEND: ${MEXERICA_OFFLINE_SEND:-true}
       MEXERICA_LOOPS: ${MEXERICA_LOOPS:-true}
       # Mensagem suspeita de webhook espera a pessoa decidir antes de acordar o Bot (MEP-1558).
       MEXERICA_HELD_MESSAGES: ${MEXERICA_HELD_MESSAGES:-true}

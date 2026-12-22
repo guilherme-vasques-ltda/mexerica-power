@@ -4,7 +4,9 @@ import { canvasAtSend } from '../../../activeCanvas.ts'
 import { t } from '../../../i18n/index.ts'
 import { track, trackError } from '../../../lib/analytics.ts'
 import { computerWaitFields } from '../../../mexerica/computer-wait/sendFields.ts'
+import { keepsTurns } from '../../../mexerica/files/keep-send.ts'
 import { receiptTurn } from '../../../mexerica/responses-attachments/handoff.ts'
+import { takesOfflineSends } from '../../../mexerica/queue/queue-first.ts'
 import { answeringInbox } from '../../../views/inbox/useInbox.ts'
 import { toast } from '../../ui/toast.ts'
 
@@ -37,11 +39,9 @@ const forkImports = new Map<string, Promise<void>>()
 export const forkImport = (tabId: string) => forkImports.get(tabId)
 
 /** `decisionReplyTo`: the question a card's answer names. `computerWait`: held for an offline computer (MEP-796). */
-export type OutboxDelivery = { id: string; scope: string; sessionId: string }
 export type DispatchTurnCtx = {
   decisionReplyTo?: string
   replyTo?: AgentMessageReply
-  outbox?: OutboxDelivery
   completeWait?: (accepted: boolean) => void
   onSendFailed?: () => void
   confirmedCrop?: { chat: string; part: TransferUploadPart; accepted: () => void }
@@ -86,25 +86,11 @@ export async function runDispatchTurn(
   const badCrop =
     crop &&
     (!ctx.teamId ||
-      ctx.outbox ||
       busyOrBlocked ||
       tab?.sessionId !== crop.chat ||
       ctx.uploadingTabsRef.current.has(tabId))
-  const badOutbox =
-    ctx.outbox &&
-    (busyOrBlocked ||
-      ctx.outbox.sessionId !== tab?.sessionId ||
-      !tab?.agentRuntime ||
-      turnKind ||
-      ctx.decisionReplyTo)
 
-  if (
-    (!trimmed && filePaths.length === 0 && !crop) ||
-    !tab ||
-    tab.readOnly ||
-    badCrop ||
-    badOutbox
-  ) {
+  if ((!trimmed && filePaths.length === 0 && !crop) || !tab || tab.readOnly || badCrop) {
     ctx.onSendFailed?.()
 
     return
@@ -131,16 +117,26 @@ export async function runDispatchTurn(
     mentions,
     replyTo: ctx.replyTo,
     modelHint,
-    draftMessageId: ctx.outbox?.id ?? videoMessageId,
+    draftMessageId: videoMessageId,
   })
   const { messageId, buildUserMsg } = draft
   const baseMessages =
     tab.claudeCodeRuntimeAttached || tab.runtimeState?.schemaVersion === 2
       ? tab.messages
       : supersedePendingApprovals(finalizeIncompleteTools(tab.messages, INTERRUPTED_TOOL_MESSAGE))
+  const keepable =
+    keepsTurns(tab) &&
+    takesOfflineSends() &&
+    !crop &&
+    !receipt &&
+    !turnKind &&
+    !ctx.decisionReplyTo &&
+    !ctx.completeWait
   const prepared = sentPaths.length
-    ? await prepareAttachmentTurn(ctx, tab, baseMessages, draft, sentPaths, trimmed)
+    ? await prepareAttachmentTurn(ctx, tab, baseMessages, draft, sentPaths, trimmed, keepable)
     : null
+
+  if (prepared === 'kept') return
 
   if (sentPaths.length && !prepared) {
     ctx.completeWait?.(false)
@@ -148,7 +144,7 @@ export async function runDispatchTurn(
 
     return
   }
-  const attachmentScope = prepared?.attachmentScope ?? ctx.outbox?.scope
+  const attachmentScope = prepared?.attachmentScope
 
   track('agent_message_sent', {
     message_length: trimmed.length,
@@ -157,13 +153,13 @@ export async function runDispatchTurn(
     turn_index: tab.messages.length,
   })
   const userMsg = buildUserMsg(crop?.part ?? prepared?.uploadPart ?? null)
-  const streamId = ctx.outbox?.id ?? newAgentStreamId()
+  const streamId = newAgentStreamId()
   const streamStartedAt = Date.now()
 
   const wait = ctx.completeWait && { pendingComputerWait: true, completeWait: ctx.completeWait }
   const sendDraft = { id: messageId, text, filePaths: sentPaths, turnKind, ...wait }
 
-  if (!crop && !ctx.outbox && !receipt) rememberDispatchedDraft(streamId, sendDraft)
+  if (!crop && !receipt) rememberDispatchedDraft(streamId, sendDraft)
   // Patch the optimistic message (already rendered for uploads), or append it.
   const current = ctx.tabsRef.current.find((t) => t.id === tabId) ?? tab
   const nextMessages = current.messages.some((m) => m.id === messageId)
@@ -197,7 +193,7 @@ export async function runDispatchTurn(
         credentialAccess,
         ...fields,
         ...(attachmentScope ? { attachmentScope } : {}),
-        ...(ctx.outbox ? { noFreshReplay: true } : {}),
+        ...(keepable ? { keepUnsent: 'turn' as const } : {}),
         ...computerWaitFields(messageId, tab, held ? 'held' : sideSend ? 'side' : 'turn'),
       }),
     )
@@ -256,7 +252,7 @@ export async function runDispatchTurn(
       return { ...t, ...running, bootQuiet: false, promptSuggestion: null, unsaved }
     }),
   )
-  if (!forkHistory && !ctx.outbox) ctx.syncTranscriptNow({ ...tab, ...running })
+  if (!forkHistory) ctx.syncTranscriptNow({ ...tab, ...running })
   const importForkHistory = forkHistory
     ? window.api.agentSyncConversationTranscript({
         sessionId: tab.sessionId,

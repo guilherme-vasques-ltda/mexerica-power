@@ -1,8 +1,10 @@
 import { t } from '../../../i18n/index.ts'
+import { canKeep, keepSend } from '../../../mexerica/files/keep-send.ts'
+import { isUploadOffline } from '../../../mexerica/files/upload-offline.ts'
 import { toast } from '../../ui/toast.ts'
 
 import { runAttachmentDraft } from './attachmentDraft.ts'
-import { fileNameFromPath } from './textUtils.ts'
+import { fileNameFromPath, getAgentLocale } from './textUtils.ts'
 
 import type { makeAttachmentTurn } from './attachments.ts'
 import type { DispatchTurnCtx } from './dispatchTurn.ts'
@@ -16,6 +18,8 @@ export async function prepareAttachmentTurn(
   draft: ReturnType<typeof makeAttachmentTurn>,
   filePaths: string[],
   trimmed: string,
+  // An ordinary send of this person's own conversation, which this device may keep (MEP-725).
+  keepable = false,
 ) {
   const { currentUser, setTabs, syncTranscriptNow, tabsRef, teamId, uploadingTabsRef } = ctx
   const { id: tabId } = tab
@@ -87,6 +91,36 @@ export async function prepareAttachmentTurn(
       } else uploadPart = await runUpload()
     } catch (err) {
       uploadingTabsRef.current.delete(tabId)
+      const kept = {
+        userId: currentUser?.id,
+        teamId,
+        sessionId: tab.sessionId,
+        first: false,
+        hasFiles: true,
+      }
+
+      // The connection dropped mid-file: this device keeps the message and goes on from there.
+      if (
+        isUploadOffline(err) &&
+        keepable &&
+        canKeep(kept) &&
+        (await keepSend(kept, buildUserMsg(null), filePaths, {
+          locale: getAgentLocale(),
+          agentRuntime: tab.agentRuntime,
+          runtimeId: tab.runtimeId,
+          credentialAccess: ctx.sendableCredentialAccess(
+            ctx.credentialAccessRef.current.get(tab.sessionId) ?? tab.credentialAccess,
+          ),
+        }))
+      ) {
+        setTabs((prev) =>
+          prev.map((t) =>
+            t.id === tabId ? { ...t, messages: t.messages.filter((m) => m.id !== messageId) } : t,
+          ),
+        )
+
+        return 'kept' as const
+      }
       // Patch the card to error against the latest tab state, then persist so
       // a reopened conversation doesn't show a stale uploading card.
       const current = tabsRef.current.find((t) => t.id === tabId)

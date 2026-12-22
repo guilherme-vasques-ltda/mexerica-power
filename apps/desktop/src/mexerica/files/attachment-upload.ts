@@ -26,6 +26,7 @@ export type DraftWindowApi = {
     command: OutboxCommand,
     scope: string,
   ): Promise<OutboxReply>
+  onMexericaOutboxDelivered(cb: (payload: unknown) => void): () => void
   mexericaUploadAttachment(request: AttachmentUpload): Promise<AttachmentReference>
   mexericaCancelAttachment(id: string): Promise<void>
   onMexericaAttachmentProgress(cb: (payload: unknown) => void): () => void

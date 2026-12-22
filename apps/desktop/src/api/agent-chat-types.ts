@@ -24,7 +24,7 @@ export type AgentStartArgs = {
   attachmentScope?: string
   /** Mexerica (MEP-1447): one-time receipt for the PDF and WAV parts the person confirmed; never stored. */
   responsesAttachments?: SendMeta
-  noFreshReplay?: boolean
+  keepUnsent?: 'first' | 'turn'
   decisionReplyTo?: string
   streamId: string
   sessionId: string

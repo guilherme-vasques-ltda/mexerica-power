@@ -3,6 +3,8 @@ import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
 import { before, mock, test } from 'node:test'
 
+import { NO_QUEUE_CAPABILITIES } from '../../../mexerica/queue/contract.ts'
+import { rememberQueueCapabilities } from '../../../mexerica/queue/queue-first.ts'
 import { inboxCount } from '../../../views/inbox/inboxItems.ts'
 
 import type { DispatchTurnCtx } from './dispatchTurn.ts'
@@ -234,22 +236,27 @@ test('a confirmed Skyberga crop reaches only a saved, writable conversation as o
   assert.deepEqual(turn.messages.at(-1)?.parts, [{ type: 'data-attachment', data: part }])
 })
 
-test('a local outbox sends the original message id without creating its own delivery receipt', async () => {
-  calls.length = 0
-  const state = context({ unsaved: false, agentRuntime: 'codex' })
+test('only an ordinary send, to a server that takes it once, may be kept by this device', async () => {
+  const kept = async (tab: Partial<Tab>, more: Partial<DispatchTurnCtx> = {}) => {
+    calls.length = 0
+    const state = context({ unsaved: false, agentRuntime: 'codex', ...tab })
 
-  state.ctx.outbox = { id: 'offline-id', scope: 'scope-fixture', sessionId: 'fork' }
-  await runDispatchTurn(state.ctx, 'tab', 'Saved offline', [])
-  await settle()
+    await runDispatchTurn({ ...state.ctx, ...more }, 'tab', 'hello', [])
+    await settle()
 
-  assert.equal(state.synced.length, 0)
-  const request = calls[0]?.[1] as StartArgs
+    return (calls.find(([kind]) => kind === 'start')?.[1] as StartArgs).keepUnsent
+  }
 
-  assert.equal(request.messages.at(-1)?.id, 'offline-id')
-  assert.equal(request.streamId, 'offline-id')
-  assert.equal(request.noFreshReplay, true)
-  assert.equal(request.attachmentScope, 'scope-fixture')
-  assert.equal(request.decisionReplyTo, undefined)
+  assert.equal(await kept({}), undefined, 'an older server never announced it')
+  rememberQueueCapabilities({ ...NO_QUEUE_CAPABILITIES, offlineSend: true })
+  try {
+    assert.equal(await kept({}), 'turn')
+    assert.equal(await kept({}, { decisionReplyTo: 'question-7' }), undefined)
+    assert.equal(await kept({ agentRuntime: undefined }), undefined)
+    assert.equal(await kept({ foreign: true }), undefined)
+  } finally {
+    rememberQueueCapabilities(NO_QUEUE_CAPABILITIES)
+  }
 })
 
 test('an explicit answer carries the question id to the agent turn', async () => {
@@ -614,34 +621,19 @@ test('runDispatchTurn calls onSendFailed when aborted at early validation guards
   assert.equal(failures, 3)
   assert.equal(cropAccepted, 0)
 
+  // Control: an ordinary send proceeds cleanly without calling onSendFailed.
   await runDispatchTurn(
     {
       ...writableTab.ctx,
-      outbox: { id: 'out-1', scope: 's1', sessionId: 'wrong-sess' },
       onSendFailed: () => {
         failures++
       },
     },
     'ok-tab',
-    'Mismatched outbox',
-    [],
-  )
-  assert.equal(failures, 4)
-
-  // Control: matching outbox sessionId proceeds cleanly without calling onSendFailed.
-  await runDispatchTurn(
-    {
-      ...writableTab.ctx,
-      outbox: { id: 'out-2', scope: 's1', sessionId: 'ok-sess' },
-      onSendFailed: () => {
-        failures++
-      },
-    },
-    'ok-tab',
-    'Matching outbox',
+    'Ordinary send',
     [],
   )
   await settle()
-  assert.equal(failures, 4)
+  assert.equal(failures, 3)
   assert.equal(calls.length, 1)
 })

@@ -17,6 +17,8 @@ import * as fileTransfer from '../fileTransfer'
 import { readImageAttachment, readOriginalImageAttachment } from '../imageAttachment'
 import { selectAsciiInputSource } from '../input-source'
 import { mexericaAppChannels } from '../mexerica/app-channels'
+import { uploadResumable } from '../mexerica/attachment-upload'
+import { forgetSignedOutMessages } from '../mexerica/offline-outbox-channels'
 import { raiseWindow } from '../window-raise'
 
 import { readAppIcon, setAppIcon, setDockBadge } from './app-icon'
@@ -107,13 +109,14 @@ export const appChannels = {
   'auth:login': (_e: unknown, provider: auth.SocialProvider) => auth.login(provider),
   // The analytics identity is reset when the account is left (account-leave.ts),
   // not when these return: a slow revoke must not clear the next account's.
-  'auth:logout': () => auth.logout(),
+  'auth:logout': () => auth.logout().finally(forgetSignedOutMessages),
   'auth:cancel': () => auth.cancelPendingLogin(),
   // Leaving the active account reloads every window (account-leave.ts).
   'auth:listAccounts': () => auth.listAccounts(),
   'auth:switchAccount': (_e: unknown, key: string) => auth.switchAccount(key),
-  'auth:signOutAccount': (_e: unknown, key: string) => auth.signOutAccount(key),
-  'auth:signOutAllAccounts': () => auth.signOutAllAccounts(),
+  'auth:signOutAccount': (_e: unknown, key: string) =>
+    auth.signOutAccount(key).finally(forgetSignedOutMessages),
+  'auth:signOutAllAccounts': () => auth.signOutAllAccounts().finally(forgetSignedOutMessages),
   'auth:emailRequestCode': (_e: unknown, email: string) => auth.requestEmailCode(email),
   'auth:emailVerifyCode': (_e: unknown, email: string, code: string) =>
     auth.verifyEmailCode(email, code),
@@ -241,7 +244,7 @@ export const appChannels = {
   'fileTransfer:upload': (
     _e: IpcMainInvokeEvent,
     args: { teamId: string; sessionId?: string; filePaths: string[]; label?: string },
-  ) => fileTransfer.uploadFiles(args),
+  ) => uploadResumable(args),
   'fileTransfer:resolve': (
     _e: IpcMainInvokeEvent,
     args: { teamId: string; sessionId?: string; groupId: string; channelId?: string },

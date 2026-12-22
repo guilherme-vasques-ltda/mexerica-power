@@ -3,12 +3,19 @@ import { useMutation, useQuery } from '@tanstack/react-query'
 
 import { useStableCallback } from '../../../hooks/useStableCallback'
 import { t } from '../../../i18n'
-import { runtimeAllows } from '../../../lib/runtimeExecution'
 import { queryClient } from '../../../lib/query/client'
+import { hasOutbox, OUTBOX_KEY, refreshOutbox } from '../../../mexerica/files/keep-send'
+import { useQueueCapabilities } from '../../../mexerica/queue/state'
 import { toast } from '../../ui/toast'
 
+import { announceTimelineChange } from './timelineEvents'
+
 import type { PanelViewCtx } from './ctx'
-import type { OutboxCommand, OutboxItem } from '../../../mexerica/files/offline-outbox'
+import type {
+  OutboxCommand,
+  OutboxDelivered,
+  OutboxItem,
+} from '../../../mexerica/files/offline-outbox'
 
 const offline = () => !navigator.onLine
 const subscribe = (change: () => void) => {
@@ -22,21 +29,35 @@ const subscribe = (change: () => void) => {
 }
 const empty: OutboxItem[] = []
 
-export function useOfflineOutbox(panel: PanelViewCtx, userId: string | undefined) {
+/** What a composer may do with no connection: keep any send, or, on an older server, only text. */
+export type OfflineComposer = {
+  isOffline: boolean
+  keeps?: 'all' | 'text'
+}
+
+/**
+ * The messages this device keeps for the page on screen (MEP-725): one conversation's, or, on the
+ * new conversation page, the first messages of the ones not started yet. The main process sends
+ * them; this only shows them and passes on what their person asks.
+ */
+export function useOfflineOutbox(
+  panel: Pick<
+    PanelViewCtx,
+    'activeTab' | 'refreshHistory' | 'setTabs' | 'switchingConversation' | 'teamId'
+  >,
+  userId: string | undefined,
+  page: 'home' | 'conversation',
+) {
   const tab = panel.switchingConversation ? null : panel.activeTab
   const { teamId } = panel
   const isOffline = useSyncExternalStore(subscribe, offline, () => false)
+  const { offlineSend } = useQueueCapabilities()
+  const own =
+    page === 'home' ||
+    Boolean(tab?.agentRuntime && !tab.unsaved && !tab.readOnly && !tab.foreign && !tab.slackThread)
   const location =
-    userId &&
-    teamId &&
-    tab?.agentRuntime &&
-    !tab.unsaved &&
-    !tab.readOnly &&
-    !tab.foreign &&
-    !tab.slackThread &&
-    typeof window !== 'undefined' &&
-    typeof window.api?.mexericaOfflineOutbox === 'function'
-      ? { userId, teamId, sessionId: tab.sessionId }
+    userId && teamId && own && hasOutbox()
+      ? { userId, teamId, sessionId: page === 'home' ? null : tab!.sessionId }
       : null
   const scope = useQuery(
     {
@@ -50,14 +71,15 @@ export function useOfflineOutbox(panel: PanelViewCtx, userId: string | undefined
     },
     queryClient,
   )
-  const key = ['offline-draft', scope.data, teamId, tab?.sessionId]
+  const key = [OUTBOX_KEY, scope.data, teamId, location?.sessionId]
   const list = useQuery(
     {
       queryKey: key,
       queryFn: () => window.api.mexericaOfflineOutbox(location!, { type: 'list' }, scope.data!),
       enabled: Boolean(location && scope.data),
       networkMode: 'always',
-      refetchInterval: 3500,
+      // Close enough to follow a file going up; idle, it only notices what another window kept.
+      refetchInterval: (query) => (query.state.data?.items.length ? 1000 : 3500),
       retry: false,
       gcTime: 0,
     },
@@ -68,70 +90,55 @@ export function useOfflineOutbox(panel: PanelViewCtx, userId: string | undefined
       mutationFn: (operation: OutboxCommand) =>
         window.api.mexericaOfflineOutbox(location!, operation, scope.data!),
       onSuccess: (response) => queryClient.setQueryData(key, response),
+      onError: () => toast.error(t('Request failed.')),
       networkMode: 'always',
       retry: false,
     },
     queryClient,
   )
+  const delivered = useStableCallback((payload: unknown) => {
+    const { sessionId } = payload as OutboxDelivered
 
+    void refreshOutbox()
+    void panel.refreshHistory()
+    // The server has the conversation now, even one this message opened.
+    panel.setTabs((tabs) =>
+      tabs.map((item) =>
+        item.sessionId === sessionId && !item.stored ? { ...item, stored: true } : item,
+      ),
+    )
+    announceTimelineChange(sessionId)
+  })
+
+  useEffect(() => {
+    if (!hasOutbox()) return
+
+    return window.api.onMexericaOutboxDelivered(delivered)
+  }, [delivered])
   useEffect(() => {
     if (list.error instanceof Error && list.error.message.includes('Offline draft recovery failed'))
       toast.error(t('Request failed.'))
   }, [list.error])
-  const ready = Boolean(
-    location && !isOffline && tab && !tab.streaming && runtimeAllows(tab.runtimeState, 'reply'),
-  )
-  const head = list.data?.items[0]
-  const tryHead = useStableCallback(async (item: OutboxItem) => {
-    if (!location || isOffline || command.isPending || item.id !== head?.id) return
-    if (item.state === 'unconfirmed') {
-      await command.mutateAsync({ type: 'reconcile', id: item.id }).catch(() => {})
-
-      return
-    }
-    if (!ready || !tab) return
-    const result = await command.mutateAsync({ type: 'claim', id: item.id }).catch(() => null)
-    const claim = result?.claimed
-
-    if (claim)
-      await panel.dispatchTurn(tab.id, claim.item.text, [], undefined, undefined, undefined, {
-        id: claim.item.id,
-        scope: claim.scope,
-        sessionId: location.sessionId,
-      })
-  })
-
-  useEffect(() => {
-    if (ready && head?.state === 'offline') void tryHead(head)
-    if (!isOffline && head?.state === 'unconfirmed') {
-      const timer = setInterval(() => void tryHead(head), 5000)
-
-      return () => clearInterval(timer)
-    }
-  }, [head?.id, head?.state, ready, isOffline, tryHead])
+  const keeps: OfflineComposer['keeps'] = !location
+    ? undefined
+    : offlineSend
+      ? 'all'
+      : page === 'conversation'
+        ? 'text'
+        : undefined
 
   return {
     isOffline,
+    keeps,
     busy: command.isPending,
     items:
       location && scope.data && !scope.isError && !list.isError
         ? (list.data?.items ?? empty)
         : empty,
-    canQueue: Boolean(location && scope.data && list.isSuccess),
-    async queue(text: string) {
-      if (!location || !isOffline || command.isPending) return false
-      try {
-        await command.mutateAsync({ type: 'enqueue', text })
-
-        return true
-      } catch {
-        toast.error(t('Message not sent'))
-
-        return false
-      }
+    retry: (id: string) => {
+      if (location) command.mutate({ type: 'retry', id })
     },
-    tryHead,
-    discard(id: string) {
+    discard: (id: string) => {
       if (location) command.mutate({ type: 'discard', id })
     },
   }

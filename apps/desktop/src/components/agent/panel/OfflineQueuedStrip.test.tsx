@@ -1,26 +1,43 @@
 import { expect, test } from 'bun:test'
 import { renderToStaticMarkup } from 'react-dom/server'
 
-test('the local queue distinguishes waiting messages from uncertain delivery', async () => {
-  const loaded = await import('./OfflineQueuedStrip').catch(() => null)
+import { OfflineQueuedStrip } from './OfflineQueuedStrip'
 
-  expect(loaded).not.toBeNull()
-  const Strip = loaded!.OfflineQueuedStrip
-  const html = renderToStaticMarkup(
-    <Strip
-      offline={false}
-      items={[
-        { id: 'one', text: 'First fixture', state: 'unconfirmed' },
-        { id: 'two', text: 'Second fixture', state: 'offline' },
-      ]}
-      onDiscard={() => {}}
-      onTry={() => {}}
-    />,
+import type { OutboxItem } from '../../../mexerica/files/offline-outbox'
+
+const item = (id: string, more: Partial<OutboxItem> = {}): OutboxItem => ({
+  id,
+  sessionId: 's1',
+  text: `Fixture ${id}`,
+  files: [],
+  state: 'offline',
+  ...more,
+})
+const show = (items: OutboxItem[], offline = false) =>
+  renderToStaticMarkup(
+    <OfflineQueuedStrip items={items} offline={offline} onDiscard={() => {}} onTry={() => {}} />,
   )
 
+test('the local queue distinguishes waiting messages from uncertain delivery', () => {
+  const html = show([item('one', { state: 'unconfirmed' }), item('two')])
+
   expect(html).toContain('Delivery unconfirmed')
+  expect(html).toContain('Waiting for connection')
   expect(html).toContain('Queued on this device')
-  expect(html).toContain('Check delivery')
   expect(html).toContain('Try now')
   expect(html).toContain('Cancel')
+})
+
+test('files show their names and how much of them is up', () => {
+  const html = show([item('one', { text: '', files: ['plan.pdf', 'demo.mov'], progress: 42 })])
+
+  expect(html).toContain('plan.pdf, demo.mov')
+  expect(html).toContain('42%')
+})
+
+test('a refused message says so, and offline only Cancel works', () => {
+  const html = show([item('one', { state: 'failed' })], true)
+
+  expect(html).toContain('Message not sent')
+  expect(html.match(/ disabled=""/g)?.length).toBe(1)
 })

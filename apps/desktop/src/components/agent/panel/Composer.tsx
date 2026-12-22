@@ -53,7 +53,7 @@ import type { CredentialSelectorControl } from './credentialSections'
 import type { AgentPromptSeed } from './model'
 import type { ModelControl } from './ModelSelector'
 import type { RuntimeControl } from './RuntimeSelector'
-import type { OfflineComposer } from './useOfflineSubmit'
+import type { OfflineComposer } from './offlineCompose'
 import type { ModelSession } from './useSessionConfig'
 import type { ViewOnlyNotice } from './viewOnlyNotice'
 import type { ReactNode } from 'react'
@@ -201,10 +201,11 @@ export function Composer({
   })
   const picker = modelSession ? modelControl : newConversationModelControl
   const retirement = useModelRetirementNotice(readOnly ? undefined : picker, Boolean(modelLocked))
-  const sendBlocked =
-    Boolean(runtimeSendBlock ?? agentSendBlock ?? memoryHold.reason ?? retirement.reason) ||
-    modelControl.saving ||
-    outbox?.isOffline === true
+  // Offline, what this window knows of the agent is old: the message waits here (MEP-725).
+  const sendBlocked = outbox?.isOffline
+    ? !(outbox.keeps === 'all' || (outbox.keeps === 'text' && !hasFiles))
+    : Boolean(runtimeSendBlock ?? agentSendBlock ?? memoryHold.reason ?? retirement.reason) ||
+      modelControl.saving
 
   const clearStoredDraft = useComposerDraft(state, readOnly ? undefined : draftKey)
   const sources = useDraftSources(state, readOnly, draftKey, mentionScope?.teamId, imageScope)
@@ -253,7 +254,6 @@ export function Composer({
     clearStoredDraft,
     onSend: mentions.wrapSend(slash.wrapSend(modelControl.wrapSend(attachments.wrapSend(send)))),
     onSendFirstQueued,
-    onSendWhenOnline: outbox?.queue,
     pendingSeed,
     onSeedConsumed,
     dropRegisterRef,

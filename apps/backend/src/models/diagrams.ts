@@ -128,6 +128,8 @@ export type FileTransferItem = {
   bucket: string
   region: string
   objectKey: string
+  /** Open upload in parts, so a dropped connection goes on where it stopped (MEP-725). */
+  multipart?: { uploadId: string; partSize: number }
   status: FileTransferItemStatus
   createdAt: Date
   finalizedAt?: Date

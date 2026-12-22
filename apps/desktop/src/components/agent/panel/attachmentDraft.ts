@@ -1,6 +1,8 @@
 import { attachmentBatch } from './attachmentBatch.ts'
 import { fileNameFromPath } from './textUtils.ts'
 
+import { isUploadOffline } from '../../../mexerica/files/upload-offline.ts'
+
 import type { TransferUploadPart } from './parts.ts'
 import type { AttachmentProgress } from '../../../mexerica/files/attachment-upload.ts'
 
@@ -19,6 +21,12 @@ export async function runAttachmentDraft(input: {
   changed: (part: TransferUploadPart) => void
 }) {
   const scope = await window.api.mexericaAttachmentScope(input.userId)
+  let lost: (error: unknown) => void = () => {}
+  const connectionLost = new Promise<never>((_, reject) => {
+    lost = reject
+  })
+
+  connectionLost.catch(() => {})
   const progressById = new Map<string, (n: number) => void>()
   const unsubscribe = window.api.onMexericaAttachmentProgress((value) => {
     const event = value as AttachmentProgress
@@ -42,6 +50,9 @@ export async function runAttachmentDraft(input: {
           scope,
           path,
         })
+      } catch (error) {
+        if (isUploadOffline(error)) lost(error)
+        throw error
       } finally {
         progressById.delete(uploadId)
         signal.removeEventListener('abort', cancel)
@@ -74,7 +85,7 @@ export async function runAttachmentDraft(input: {
 
   drafts.set(input.id, batch)
   try {
-    const references = await batch.start()
+    const references = await Promise.race([batch.start(), connectionLost])
 
     if ((await window.api.mexericaAttachmentScope(input.userId)) !== scope)
       throw new Error('Attachment scope changed')

@@ -15,7 +15,6 @@ import {
 import { sessionConfigPickSchema } from '@/lib/claude-code-preview/session-config-options'
 import { AppError } from '@/lib/errors'
 import { fromSignedInApp } from '@/mexerica/berga/guard'
-import { appReceiptReplay } from '@/mexerica/chat-receipts/chat-gate'
 import { hasComposerText } from '@/mexerica/decision-cards/chat-reply'
 import { withoutRewoundMessages } from '@/mexerica/rewind/client-tail'
 
@@ -104,16 +103,6 @@ export function validateChatBody(body: AgentChatBody): void {
   ) {
     throw new AppError(400, 'invalid_request', 'invalid resumeReason')
   }
-}
-
-export async function validateChatAdmission(
-  c: Context<{ Variables: AuthVariables }>,
-  body: AgentChatBody,
-  teamId: string | undefined,
-) {
-  validateChatBody(body)
-
-  return await appReceiptReplay(c, body, teamId)
 }
 
 function transcriptOutOfSync(stored: number, claimed: number): AppError {

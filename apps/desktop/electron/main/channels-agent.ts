@@ -40,7 +40,7 @@ export const agentChannels = {
       offlineComputerPolicy?: 'ask'
       attachmentScope?: string
       responsesAttachments?: { version: 1; receipt: string; turnId: string }
-      noFreshReplay?: boolean
+      keepUnsent?: 'first' | 'turn'
       baseIndex?: number
       locale?: string
       url?: string

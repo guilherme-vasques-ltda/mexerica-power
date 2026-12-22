@@ -1,4 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+/* eslint-disable max-lines -- the origin's file plus the Mexerica hooks */
 import { canvasAtSend } from '../../../activeCanvas.ts'
 import { t } from '../../../i18n/index.ts'
 import { track, trackError } from '../../../lib/analytics.ts'
@@ -9,6 +10,9 @@ import {
 } from '../../../lib/taskProjects.ts'
 import { confirmedModeApi } from '../../../mexerica/approval-default/confirm.ts'
 import { computerWaitFields } from '../../../mexerica/computer-wait/sendFields.ts'
+import { keepSend, keepsNow } from '../../../mexerica/files/keep-send.ts'
+import { isUploadOffline } from '../../../mexerica/files/upload-offline.ts'
+import { takesOfflineSends } from '../../../mexerica/queue/queue-first.ts'
 import { toast } from '../../ui/toast.ts'
 
 import { credentialSelectionSignature } from './credentialAccess.ts'
@@ -59,7 +63,9 @@ export function runStartChatWith(
     filePaths?: string[]
   },
   prepared?: PreparedWorkspace,
-): boolean {
+  // Kept for later (MEP-725), the draft is taken only once it is on disk.
+  // eslint-disable-next-line sonarjs/function-return-type
+): boolean | Promise<boolean> {
   const {
     currentUser,
     credentialAccessRef,
@@ -102,6 +108,52 @@ export function runStartChatWith(
     ? { kind: 'folder' as const, path: prepared.workspacePath }
     : selectedFolder
 
+  const title = prompt.length > 32 ? `${prompt.slice(0, 32)}…` : prompt
+  const createdAt = Date.now()
+  const userMsg: Message = initialMessage ?? {
+    id: uid(),
+    role: 'user',
+    parts: [{ type: 'text', text: prompt }],
+    createdAt,
+    metadata: optimisticSenderMetadata(currentUser, createdAt),
+  }
+  const credentialAccess = newConversationCredentialAccess
+  const credentialAccessForRequest = newConversationCredentialAccessForRequest(credentialAccess)
+  const initialConfig = Object.keys(newConversationSessionConfig).length
+    ? newConversationSessionConfig
+    : undefined
+  const creation = {
+    locale: getAgentLocale(),
+    credentialAccess: credentialAccessForRequest,
+    // Only here: this call is what creates the conversation, and the
+    // backend initializes it once on the first turn. Later turns must not
+    // resend it, or changing the mode mid-conversation would be undone
+    // by the next message.
+    permissionMode: defaultPermissionMode,
+    agentRuntime: newConversationRuntime.provider,
+    runtimeId: newConversationRuntime.id,
+    workspace,
+    mexericaProjectId,
+    ...(mexericaProjectGroupId && { mexericaProjectGroupId }),
+    ...(initialConfig ? { initialSessionConfig: initialConfig } : {}),
+  }
+  const kept = {
+    userId: currentUser?.id,
+    teamId,
+    sessionId,
+    first: true,
+    hasFiles: Boolean(deferredUpload),
+  }
+  const keep = () =>
+    keepSend(
+      kept,
+      { ...userMsg, parts: userMsg.parts.filter((part) => part.type !== 'transfer-upload') },
+      deferredUpload?.filePaths ?? [],
+      creation,
+    )
+
+  if (keepsNow(kept)) return keep()
+
   // Preserve the mode while transcript sync and the first turn initialize permissions.
   setBypassBySession((prev) => ({
     ...prev,
@@ -113,24 +165,10 @@ export function runStartChatWith(
     // The chosen mode: bypass is a standing hand-over, so its share reads as trust per team.
     permission_mode: defaultPermissionMode,
   })
-  const title = prompt.length > 32 ? `${prompt.slice(0, 32)}…` : prompt
-  const createdAt = Date.now()
-  const userMsg: Message = initialMessage ?? {
-    id: uid(),
-    role: 'user',
-    parts: [{ type: 'text', text: prompt }],
-    createdAt,
-    metadata: optimisticSenderMetadata(currentUser, createdAt),
-  }
 
   if (!initialMessage) markMessageSent(userMsg.id)
   const streamId = newAgentStreamId()
   const streamStartedAt = Date.now()
-  const credentialAccess = newConversationCredentialAccess
-  const credentialAccessForRequest = newConversationCredentialAccessForRequest(credentialAccess)
-  const initialConfig = Object.keys(newConversationSessionConfig).length
-    ? newConversationSessionConfig
-    : undefined
   const initial: Tab = {
     id,
     sessionId,
@@ -183,23 +221,12 @@ export function runStartChatWith(
         sessionId,
         teamId,
         messages: toUiMessages(messages),
-        locale: getAgentLocale(),
+        ...creation,
         url: urlRef.current,
         kubeContext: kubeContextRef.current ?? undefined,
         canvasContext,
-        credentialAccess: credentialAccessForRequest,
-        // Only here: this call is what creates the conversation, and the
-        // backend initializes it once on the first turn. Later turns must not
-        // resend it, or changing the mode mid-conversation would be undone
-        // by the next message.
-        permissionMode: defaultPermissionMode,
-        agentRuntime: newConversationRuntime.provider,
-        runtimeId: newConversationRuntime.id,
+        ...(takesOfflineSends() ? { keepUnsent: 'first' as const } : {}),
         ...computerWaitFields(userMsg.id, { runtimeId: newConversationRuntime.id }, 'turn'),
-        workspace,
-        mexericaProjectId,
-        ...(mexericaProjectGroupId && { mexericaProjectGroupId }),
-        ...(initialConfig ? { initialSessionConfig: initialConfig } : {}),
       })
       .catch((err: unknown) => {
         const message = err instanceof Error ? err.message : String(err)
@@ -253,8 +280,18 @@ export function runStartChatWith(
         syncTranscriptNow({ ...initial, messages: [patched], ...next })
         launch([patched], next.streamId)
       })
-      .catch((err: unknown) => {
+      .catch(async (err: unknown) => {
         uploadingTabsRef.current.delete(id)
+        // The connection dropped mid-file: this device keeps the message and goes on from there.
+        if (isUploadOffline(err) && (await keep())) {
+          setTabs((prev) =>
+            prev.map((t) =>
+              t.id === id ? { ...t, messages: t.messages.filter((m) => m.id !== userMsg.id) } : t,
+            ),
+          )
+
+          return
+        }
         const patched: Message = {
           ...userMsg,
           parts: userMsg.parts.map((p) =>

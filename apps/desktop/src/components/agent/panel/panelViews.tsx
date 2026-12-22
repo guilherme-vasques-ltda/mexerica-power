@@ -123,7 +123,7 @@ export function PanelConversationPage({ c }: { c: PanelViewCtx }) {
     activeTab && !activeTab.readOnly && !activeTab.unsaved ? activeTab.sessionId : undefined
   const foreignChat = Boolean(activeTab?.foreign)
   const currentUserId = useCurrentUser()?.id
-  const offline = useOfflineOutbox(c, currentUserId)
+  const offline = useOfflineOutbox(c, currentUserId, 'conversation')
   // Mexerica (MEP-796): a stored conversation can hold a send on the server for its offline computer.
   const queueCapabilities = useQueueCapabilities()
   const activeMessages = activeTab?.messages
@@ -142,7 +142,7 @@ export function PanelConversationPage({ c }: { c: PanelViewCtx }) {
   const offered = useOfferedSend(activeTab, setTabs, sendInActive, prompt.actions?.insert)
   const localDelivery = {
     isOffline: offline.isOffline,
-    queue: offline.canQueue ? (text: string) => offline.queue(text) : undefined,
+    keeps: offline.keeps,
     computerWait: Boolean(
       queueCapabilities.computerWait &&
       activeTab &&
@@ -357,8 +357,8 @@ export function PanelConversationPage({ c }: { c: PanelViewCtx }) {
         items={offline.items}
         offline={offline.isOffline}
         busy={offline.busy}
-        onTry={(item) => void offline.tryHead(item)}
-        onDiscard={(id) => offline.discard(id)}
+        onTry={offline.retry}
+        onDiscard={offline.discard}
       />
       {serverQueue}
       {heldRecovery}

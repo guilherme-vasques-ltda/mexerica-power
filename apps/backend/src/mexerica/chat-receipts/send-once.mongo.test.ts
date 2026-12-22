@@ -1,0 +1,177 @@
+import { afterAll, beforeAll, expect, test } from 'bun:test'
+import { Hono } from 'hono'
+import { ObjectId } from 'mongodb'
+
+import { agentMessages } from '@/lib/agent/db/shared'
+import { closeDb, connectDb } from '@/lib/db'
+import { AppError, errorHandler } from '@/lib/errors'
+import { useIdentity } from '@/lib/test/doubles/identity'
+
+import { sendOnce } from './send-once'
+import { chatReceipts, RECEIVING_LEASE_MS, takeDelivery } from './store'
+
+import type { AuthVariables } from '@/middleware/auth'
+
+const mongoTest = process.env.TEST_MONGODB_URI ? test : test.skip
+const teamId = new ObjectId().toHexString()
+const other = new ObjectId().toHexString()
+const owner = new ObjectId().toHexString()
+const guest = new ObjectId().toHexString()
+
+useIdentity({ getTeamMembership: async () => ({ role: 'member' }) as never })
+
+beforeAll(async () => {
+  if (process.env.TEST_MONGODB_URI) await connectDb()
+})
+afterAll(async () => {
+  if (!process.env.TEST_MONGODB_URI) return
+  await chatReceipts().deleteMany({ teamId: { $in: [teamId, other] } })
+  await agentMessages().deleteMany({ userId: owner })
+  await closeDb()
+})
+
+type Turn = 'store' | 'queue' | 'refuse' | 'lose' | 'never'
+
+/** The chat route in place of the real one: it counts what ran. */
+function server(turn: { now: Turn }, enabled = true) {
+  const ran: string[] = []
+  const app = new Hono<{ Variables: AuthVariables }>()
+
+  app.onError(errorHandler)
+  app.use('*', async (c, next) => {
+    c.set('userId', c.req.header('x-user') ?? owner)
+    if (c.req.header('x-token') === undefined) c.set('sessionId', 'signed-in')
+    await next()
+  })
+  app.use('/chat', sendOnce({ enabled: () => enabled, storedWithinMs: 400 }))
+  app.post('/chat', async (c) => {
+    const body = await c.req.json<{ id: string; messages: { id: string }[] }>()
+    const { id } = body.messages[0]!
+
+    if (turn.now === 'refuse') throw new AppError(409, 'runtime_offline', 'offline')
+    ran.push(id)
+    if (turn.now === 'queue') return c.json({ status: 'queued' }, 202)
+    if (turn.now === 'never') return new Response('data: x\n\n')
+    await agentMessages().insertOne({
+      sessionId: body.id,
+      userId: owner,
+      messageId: id,
+      index: ran.length,
+      role: 'user',
+      parts: [],
+      metadata: { sender: { id: c.get('userId') } },
+    } as never)
+    // The message is kept, and the answer never reaches the app.
+    if (turn.now === 'lose') throw new Error('connection reset')
+
+    return new Response('data: x\n\n')
+  })
+
+  return {
+    ran,
+    send: (
+      message = new ObjectId().toHexString(),
+      extra: object = {},
+      headers: Record<string, string> = {},
+    ) =>
+      app.request('/chat', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', ...headers },
+        body: JSON.stringify({
+          id: `chat-${teamId}`,
+          teamId,
+          sendOnce: true,
+          messages: [{ id: message, role: 'user', parts: [{ type: 'text', text: 'Oi' }] }],
+          ...extra,
+        }),
+      }),
+  }
+}
+
+mongoTest('a message sent again after its answer was lost runs once', async () => {
+  const turn: { now: Turn } = { now: 'lose' }
+  const { ran, send } = server(turn)
+  const first = await send('lost-answer')
+
+  expect(first.status).toBe(500)
+  turn.now = 'store'
+  const again = await send('lost-answer')
+
+  expect(again.status).toBe(202)
+  expect(await again.json()).toEqual({ status: 'accepted', messageId: 'lost-answer' })
+  expect((await send('lost-answer')).status).toBe(202)
+  expect(ran).toEqual(['lost-answer'])
+})
+
+mongoTest('two deliveries at the same moment run one turn', async () => {
+  const { ran, send } = server({ now: 'store' })
+  const answers = await Promise.all([send('twice'), send('twice'), send('twice')])
+
+  expect(ran).toEqual(['twice'])
+  expect(answers.map(({ status }) => status).filter((status) => status === 202)).not.toHaveLength(0)
+  expect(answers.every(({ status }) => status === 202 || status === 409)).toBe(true)
+  expect((await send('twice')).status).toBe(202)
+})
+
+mongoTest('a queued message is accepted, and not queued again', async () => {
+  const { ran, send } = server({ now: 'queue' })
+
+  expect((await send('queued')).status).toBe(202)
+  expect((await send('queued')).status).toBe(202)
+  expect(ran).toEqual(['queued'])
+})
+
+mongoTest('a refusal frees the message for the next try', async () => {
+  const turn: { now: Turn } = { now: 'refuse' }
+  const { ran, send } = server(turn)
+  const refused = await send('refused')
+
+  expect(refused.status).toBe(409)
+  expect(((await refused.json()) as { error: { code: string } }).error.code).toBe('runtime_offline')
+  turn.now = 'store'
+  expect((await send('refused')).status).toBe(202)
+  expect(ran).toEqual(['refused'])
+})
+
+mongoTest('a turn whose message was not kept yet is not confirmed nor run again', async () => {
+  const { ran, send } = server({ now: 'never' })
+
+  expect((await send('unconfirmed')).status).toBe(503)
+  expect((await send('unconfirmed')).status).toBe(409)
+  expect(ran).toEqual(['unconfirmed'])
+})
+
+mongoTest('the same id from another person or team is another message', async () => {
+  const { ran, send } = server({ now: 'queue' })
+
+  await send('shared')
+  await send('shared', {}, { 'x-user': guest })
+  await send('shared', { teamId: other })
+  expect(ran).toEqual(['shared', 'shared', 'shared'])
+})
+
+mongoTest('a delivery a stopped server left halfway is taken after its lease', async () => {
+  const scope = { teamId, actorUserId: owner, sessionId: `lease-${teamId}`, messageId: 'halfway' }
+  const start = new Date()
+
+  expect(await takeDelivery(scope, start)).toBeObject()
+  expect(await takeDelivery(scope, new Date(start.getTime() + 1000))).toBe('busy')
+  const later = new Date(start.getTime() + RECEIVING_LEASE_MS)
+  const both = await Promise.all([takeDelivery(scope, later), takeDelivery(scope, later)])
+
+  expect(both.filter((taken) => taken === 'busy')).toHaveLength(1)
+})
+
+mongoTest('without the field, off, from a token or with more than one message', async () => {
+  const on = server({ now: 'store' })
+
+  expect((await on.send('plain', { sendOnce: undefined })).status).toBe(200)
+  expect((await on.send('token', {}, { 'x-token': '1' })).status).toBe(409)
+  expect((await on.send('resume', { resume: true })).status).toBe(400)
+  expect((await on.send('empty', { messages: [] })).status).toBe(400)
+  expect(on.ran).toEqual(['plain'])
+  const off = server({ now: 'store' }, false)
+
+  expect((await off.send('off')).status).toBe(409)
+  expect(off.ran).toEqual([])
+})

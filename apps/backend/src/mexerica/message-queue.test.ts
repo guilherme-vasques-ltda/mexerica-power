@@ -32,6 +32,7 @@ const conversation = { sessionId: SESSION, userId: OWNER, teamId: 'team' } as Ag
 let caller = OWNER
 let flags: MessageQueueFlags = { queueFirst: true, reorder: true }
 let waitsAllowed = false
+let offlineSend = false
 
 useDb({ db: () => ({ collection: () => ({ findOne: async () => null }) }) })
 useIdentity({ authenticateToken: async () => ({ user: { id: caller } }) })
@@ -45,6 +46,7 @@ const routes = new Hono()
     createMessageQueueRoutes(
       () => flags,
       () => waitsAllowed,
+      () => offlineSend,
     ),
   )
   .onError(errorHandler)
@@ -80,6 +82,7 @@ beforeEach(async () => {
   caller = OWNER
   flags = { queueFirst: true, reorder: true }
   waitsAllowed = false
+  offlineSend = false
   await clearPendingUserMessages(OWNER, SESSION)
 })
 
@@ -121,6 +124,20 @@ test('capabilities are additive and absent by default, so an old app sees nothin
 
   expect(pausedAgain.headers.get('Cache-Control')).toBe('no-store')
   expect(await pausedAgain.json()).toEqual(paused)
+})
+
+test('keeping messages offline is on by default, and the server switch takes it away', async () => {
+  const path = '/mexerica-queue/capabilities'
+  const announced = { version: 1, resumeUploads: true }
+
+  expect(await (await call(path, 'GET', undefined, real)).json()).toHaveProperty(
+    'offlineSend',
+    announced,
+  )
+  offlineSend = true
+  expect(await (await call(path)).json()).toHaveProperty('offlineSend', announced)
+  offlineSend = false
+  expect(await (await call(path)).json()).not.toHaveProperty('offlineSend')
 })
 
 test('every route answers 404 while its flag is off, as an old server would', async () => {

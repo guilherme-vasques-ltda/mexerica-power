@@ -220,7 +220,6 @@ export type PanelCtx = {
     turnKind?: Message['turnKind'],
     decisionReplyTo?: string,
     mentions?: AgentMessageMention[],
-    outbox?: import('./dispatchTurn').OutboxDelivery,
     completeWait?: (accepted: boolean) => void,
     replyTo?: AgentMessageReply,
     onSendFailed?: () => void,

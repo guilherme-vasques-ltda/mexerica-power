@@ -14,6 +14,11 @@ export function queuesFirst(): boolean {
   return current.queueFirst
 }
 
+/** Outside React: whether the server takes a message this device kept once, files and all (MEP-725). */
+export function takesOfflineSends(): boolean {
+  return current.offlineSend === true
+}
+
 /** Outside React: whether the server holds sends for an offline computer (MEP-796, version 3). */
 export function holdsComputerWaits(): boolean {
   return current.computerWait

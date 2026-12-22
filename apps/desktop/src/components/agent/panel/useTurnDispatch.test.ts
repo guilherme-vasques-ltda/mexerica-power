@@ -13,6 +13,9 @@ const sent: { tabId: string; text: string; filePaths: string[] }[] = []
 const started: (RuntimeInstance | null | undefined)[] = []
 // A first send on a just-started local runtime waits on this, as the catalog does.
 let listed: (() => Promise<RuntimeInstance | null>) | null = null
+// What the device was asked to keep instead of sending, and whether it has a connection.
+const kept: { sessionId: string; filePaths: string[]; request: { runtimeId?: string } }[] = []
+let offline = false
 let useTurnDispatch: typeof import('./useTurnDispatch.ts').useTurnDispatch
 
 before(async () => {
@@ -25,7 +28,25 @@ before(async () => {
     namedExports: { useStableCallback: (fn: unknown) => fn },
   })
   mock.module('./model.ts', { namedExports: { HOME_TAB_ID: 'home' } })
-  mock.module('./textUtils.ts', { namedExports: { fileNameFromPath: (path: string) => path } })
+  mock.module('./textUtils.ts', {
+    namedExports: { fileNameFromPath: (path: string) => path, getAgentLocale: () => 'en' },
+  })
+  mock.module('../../../mexerica/files/keep-send.ts', {
+    namedExports: {
+      keepsTurns: () => true,
+      keepsNow: () => offline,
+      keepSend: async (
+        { sessionId }: { sessionId: string },
+        _message: Message,
+        filePaths: string[],
+        request: { runtimeId?: string },
+      ) => {
+        kept.push({ sessionId, filePaths, request })
+
+        return true
+      },
+    },
+  })
   mock.module('../../../hooks/useCurrentUser.ts', { namedExports: { useCurrentUser: () => null } })
   mock.module('../../ui/toast.ts', {
     namedExports: {
@@ -158,6 +179,27 @@ test('idle: a send the runtime takes is dispatched and accepted', () => {
 
   assert.equal(useTurnDispatch(acc).sendInActive('ship it', []), true)
   assert.deepEqual(sent, [{ tabId: 'open', text: 'ship it', filePaths: [] }])
+})
+
+test('offline: a message and its files stay on this device, a card answer does not', async () => {
+  sent.length = 0
+  kept.length = 0
+  offline = true
+  try {
+    const { acc } = panel({ runtimeState: busy, runtimeId: 'r1' })
+    const { sendInActive } = useTurnDispatch(acc)
+
+    assert.equal(await sendInActive('for later', ['/a.pdf']), true)
+    assert.equal(kept.length, 1)
+    assert.equal(kept[0]?.sessionId, 'session-1')
+    assert.deepEqual(kept[0]?.filePaths, ['/a.pdf'])
+    assert.equal(kept[0]?.request.runtimeId, 'r1')
+    assert.deepEqual(sent, [])
+    void sendInActive('yes', [], undefined, 'question-7')
+    assert.equal(kept.length, 1)
+  } finally {
+    offline = false
+  }
 })
 
 test('busy: a send into the running turn goes to the queue strip and is accepted', () => {

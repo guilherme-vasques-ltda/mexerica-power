@@ -10,6 +10,7 @@ import { requestClient } from '@/lib/request-origin'
 import { appClick } from '@/mexerica/berga/autonomy-read-click'
 import { fromSignedInApp, isAgentCaller, isBerga, withSessionProof } from '@/mexerica/berga/guard'
 import { assertNotHeldChat } from './chat-held-message'
+import { sendOnce } from '@/mexerica/chat-receipts/send-once'
 import { normalizeClientChartTypes } from '@/mexerica/chat-ui/chart-capabilities'
 import { normalizeClientUiCatalog } from '@/mexerica/chat-ui/ui-catalog-capabilities'
 import { closeCardsForAcceptedSend, hasComposerText } from '@/mexerica/decision-cards/chat-reply'
@@ -27,7 +28,7 @@ import {
   responsesAttachmentIntent,
 } from './chat-responses-attachments'
 import { buildSlackBoundTurnPlan, findSlackBoundThread } from './chat-slack-bound'
-import { acceptClientTail, normalizeIncomingChat, validateChatAdmission } from './chat-validate'
+import { acceptClientTail, normalizeIncomingChat, validateChatBody } from './chat-validate'
 import { resolveAgentCredentialAccess } from './credential-resolve'
 import { agent } from './router'
 import { agentRunKey, agentRuns, createAgentRun } from './run-registry'
@@ -40,6 +41,7 @@ import { acceptAgentRun } from './turn-start-frame'
 import type { IncomingChatBody } from './chat-validate'
 import type { AgentRunTrace, InternalChatCtx } from './types'
 
+agent.use('/chat', sendOnce())
 agent.post('/chat', async (c) => {
   const userId = c.get('userId')
   const requestId = c.get('requestId') ?? randomUUID()
@@ -51,9 +53,7 @@ agent.post('/chat', async (c) => {
   const { id } = body
   const teamId = await resolveVerifiedTeamId(c, readTeamIdCandidate(c, body.teamId))
 
-  const receipt = await validateChatAdmission(c, body, teamId)
-
-  if (receipt) return receipt
+  validateChatBody(body)
   await assertNotHeldChat(body, teamId)
   const localToolsEnabled = body.clientCapabilities?.localTools === true
   const conversationForResume = await resolveChatConversation(body, userId, teamId)

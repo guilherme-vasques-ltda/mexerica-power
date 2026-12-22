@@ -42,6 +42,13 @@ export type LocalEntry = {
   contentType: string | null
 }
 
+/** Mexerica (MEP-725): a transfer's place on the server, to go on from the parts already there. */
+export type TransferSlot = {
+  groupId: string
+  expiresAt: string
+  files: { id: string; relPath: string }[]
+}
+
 /** Internal create/finalize transport; capabilities never enter a tool result. */
 export type PostTransfer = <T>(
   teamId: string,

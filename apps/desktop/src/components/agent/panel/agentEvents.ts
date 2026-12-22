@@ -1,5 +1,6 @@
 import { t } from '../../../i18n/index.ts'
 import { noteInputRequestFrame } from '../../../lib/inputRequestRefresh.ts'
+import { refreshOutbox } from '../../../mexerica/files/keep-send'
 import { rememberTerminalRuntimeStream } from '../../../lib/runtimeWakeup'
 import { noteResponsesCoverage } from '../../../mexerica/responses-attachments/handoff.ts'
 
@@ -53,6 +54,17 @@ export function followSideSend(
     if (evType === 'queued' || evType === 'end') return
   }
   if (evType === 'queued' || evType === 'end') return
+  // This device keeps it and sends it later: it shows in that strip instead (MEP-725).
+  if (evType === 'kept') {
+    void refreshOutbox()
+    ctx.setTabs((tabs) =>
+      tabs.map((t) =>
+        t.id === tabId ? { ...t, queued: t.queued?.filter(({ id }) => id !== draft?.id) } : t,
+      ),
+    )
+
+    return
+  }
 
   // Not queued: the message stays in the strip with why, to be sent again (#5951).
   if (SIDE_SEND_FAILED.has(evType)) {

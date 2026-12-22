@@ -208,7 +208,7 @@ export const cloudOpsApi = {
     offlineComputerPolicy?: 'ask'
     attachmentScope?: string
     responsesAttachments?: { version: 1; receipt: string; turnId: string }
-    noFreshReplay?: boolean
+    keepUnsent?: 'first' | 'turn'
     agentRuntime?: AgentProvider
     runtimeId?: string
     streamId: string
