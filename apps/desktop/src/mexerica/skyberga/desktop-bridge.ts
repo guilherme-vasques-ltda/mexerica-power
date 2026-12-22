@@ -15,6 +15,7 @@ export function desktopBridge(source: unknown = globalThis.window) {
   if (
     !host ||
     typeof host.context !== 'function' ||
+    typeof host.availability !== 'function' ||
     typeof host.request !== 'function' ||
     typeof host.onRequest !== 'function' ||
     typeof host.voice !== 'function' ||
