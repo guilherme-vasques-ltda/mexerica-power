@@ -15,7 +15,6 @@ import type { AgentDecisionApi, AgentStartArgs } from './agent-chat-types.ts'
 import type { ComputerWaitRecovery, ComputerWaitRef } from '../mexerica/computer-wait/contract.ts'
 import type {
   AgentTrigger,
-  AgentTriggerRunApi,
   DeleteAgentTriggerResult,
   UpdateAgentTriggerInput,
 } from './agent-trigger-types.ts'
@@ -46,7 +45,7 @@ export type ArchiveResult = {
   botSessionId?: string
 }
 
-export type WindowAgentApi = AgentDecisionApi & AgentTriggerRunApi & {
+export type WindowAgentApi = AgentDecisionApi & {
   cloudProbeCliVersion(provider: CloudCliProvider, probeId?: string): Promise<string | null>
   cloudProbeCli(provider: CloudCliProvider): Promise<CloudCliProbe>
   agentCheckConversationMove(
