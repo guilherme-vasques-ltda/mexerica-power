@@ -2095,6 +2095,7 @@
   "Connected · no Bot allowed": "已连接 · 未允许任何 Bot",
   "Connected — waiting for Grok to fetch your message": "已连接 — 正在等 Grok 来取你的消息",
   "Connected, but this cluster hasn't authorized Nuphos yet": "已连接，但此集群尚未授权 Nuphos",
+  "Connected. Enabled for this Bot.": "已连接。已为此 Bot 启用。",
   "Connected. Enabled for {count} Bots, this one included.": "已连接。已为 {count} 个 Bot 启用，包括这个。",
   "Connected. This Bot is not enabled to use it.": "已连接。此 Bot 未被允许使用它。",
   "Connected:": "已连接：",

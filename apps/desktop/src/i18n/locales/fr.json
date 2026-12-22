@@ -2095,6 +2095,7 @@
   "Connected · no Bot allowed": "Connecté · aucun Bot autorisé",
   "Connected — waiting for Grok to fetch your message": "Connecté — en attente que Grok récupère votre message",
   "Connected, but this cluster hasn't authorized Nuphos yet": "Connecté, mais ce cluster n’a pas encore autorisé Nuphos",
+  "Connected. Enabled for this Bot.": "Connecté. Activé pour ce Bot.",
   "Connected. Enabled for {count} Bots, this one included.": "Connecté. Activé pour {count} Bots, celui-ci compris.",
   "Connected. This Bot is not enabled to use it.": "Connecté. Ce Bot n’est pas autorisé à l’utiliser.",
   "Connected:": "Connecté :",

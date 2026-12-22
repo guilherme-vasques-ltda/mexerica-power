@@ -2095,6 +2095,7 @@
   "Connected · no Bot allowed": "সংযুক্ত · কোনো Bot অনুমোদিত নয়",
   "Connected — waiting for Grok to fetch your message": "সংযুক্ত — Grok আপনার বার্তা আনার জন্য অপেক্ষা করছে",
   "Connected, but this cluster hasn't authorized Nuphos yet": "সংযুক্ত, কিন্তু এই ক্লাস্টারটি এখনও Nuphos অনুমোদন করেনি",
+  "Connected. Enabled for this Bot.": "সংযুক্ত হয়েছে। এই Bot-এর জন্য চালু।",
   "Connected. Enabled for {count} Bots, this one included.": "সংযুক্ত {count} Bots এর জন্য সক্ষম করা হয়েছে, এটি অন্তর্ভুক্ত।",
   "Connected. This Bot is not enabled to use it.": "সংযুক্ত এই Bot এটি ব্যবহার করার জন্য সক্রিয় করা হয় না.",
   "Connected:": "সংযুক্ত:",

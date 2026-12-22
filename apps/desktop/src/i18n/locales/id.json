@@ -2095,6 +2095,7 @@
   "Connected · no Bot allowed": "Terhubung · tidak ada Bot yang diizinkan",
   "Connected — waiting for Grok to fetch your message": "Terhubung — menunggu Grok mengambil pesan Anda",
   "Connected, but this cluster hasn't authorized Nuphos yet": "Terhubung, tetapi kluster ini belum memberi otorisasi kepada Nuphos",
+  "Connected. Enabled for this Bot.": "Terhubung. Diaktifkan untuk Bot ini.",
   "Connected. Enabled for {count} Bots, this one included.": "Terhubung. Diaktifkan untuk {count} Bot, termasuk yang ini.",
   "Connected. This Bot is not enabled to use it.": "Terhubung. Bot ini tidak diizinkan memakainya.",
   "Connected:": "Terhubung:",

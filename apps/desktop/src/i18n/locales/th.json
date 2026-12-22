@@ -2095,6 +2095,7 @@
   "Connected · no Bot allowed": "เชื่อมต่อแล้ว · ไม่มี Bot ที่อนุญาต",
   "Connected — waiting for Grok to fetch your message": "เชื่อมต่อแล้ว — รอ Grok มารับข้อความของคุณ",
   "Connected, but this cluster hasn't authorized Nuphos yet": "เชื่อมต่อแล้ว แต่คลัสเตอร์นี้ยังไม่ได้อนุญาต Nuphos",
+  "Connected. Enabled for this Bot.": "เชื่อมต่อแล้ว เปิดให้ Bot นี้ใช้",
   "Connected. Enabled for {count} Bots, this one included.": "เชื่อมต่อแล้ว เปิดให้ Bot {count} ตัวใช้ รวมถึงตัวนี้",
   "Connected. This Bot is not enabled to use it.": "เชื่อมต่อแล้ว Bot นี้ไม่ได้รับอนุญาตให้ใช้",
   "Connected:": "เชื่อมต่อแล้ว:",
