@@ -33,6 +33,9 @@ Opening a **New tab** alongside a Bot or Task chat gives access to:
 - **Screens** (*Telas* / Designs): clickable UI screen prototypes.
 - **Monitoring** (*Monitoramento*): uptime and health checks from connected providers (Better Stack, Grafana, etc.).
 
+### Coming back after a restart
+When the desktop app closes, crashes or restarts, it reopens on the same conversation in each pane and, if a task was open over that conversation, on that same task. The app first asks the server whether you can still open them. If a task was deleted or you lost access, the conversation opens without it. If the server cannot be reached, the app keeps trying and does not forget where you were. Coming back only reads: it sends no message, starts no Bot and repeats no work.
+
 ### Code & GitHub PR integration
 Inside repository views, inspect changed files, diffs, PR discussions, and check status, and submit **Approve**, **Request changes**, **Comment**, or **Merge** (merge commit, squash, or rebase) using your local `gh auth login` session.
 

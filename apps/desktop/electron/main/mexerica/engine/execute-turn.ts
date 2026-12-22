@@ -17,6 +17,7 @@ import type { NativeToolAdapter } from './native-tool-turn.ts'
 import type { OriginalPdfEngine } from './original-pdf-engine.ts'
 import type { Identity } from './profile.ts'
 import type { ResponsesAttachmentHost } from './responses-attachment-host.ts'
+import type { ReturnPoints } from './return-point.ts'
 import type { EngineTool, Turn } from './turn.ts'
 
 type Ready = {
@@ -40,6 +41,7 @@ type Hooks = {
   adapter?: NativeToolAdapter
   responsesAttachments?: ResponsesAttachmentHost
   originalPdf?: OriginalPdfEngine
+  returnPoints?: ReturnPoints
   currentBinding: () => Promise<{ revision: string }>
   monitorAccount: () => AbortSignal | undefined
 }
@@ -90,8 +92,15 @@ export async function executeTurn(ready: Ready, turn: Turn, hooks: Hooks) {
   }
 
   session.active.set(slot, controller)
+  const place = {
+    folder: ready.folder,
+    revision: binding.revision,
+    conversation: turn.conversation,
+  }
+
   try {
     current()
+    hooks.returnPoints?.drop(place)
     const search = turnPublicSearch(turn, ready.identity)
 
     if (search) {
@@ -250,6 +259,16 @@ export async function executeTurn(ready: Ready, turn: Turn, hooks: Hooks) {
     const usage = history.finish(reply)
 
     background?.finish(reply.preparation)
+    const finished = session.histories.get(history.id)
+    // An OpenAI history starts over when the Bot's instructions change, and a provider's own
+    // tools keep a transcript apart: both come back from the server's copy of the chat instead.
+    const exact = Array.isArray(finished) && !session.nativeTurns.has(turn.conversation)
+
+    if (access && exact && !turn.attachments)
+      hooks.returnPoints?.save(
+        { ...place, account, scope: JSON.stringify([access.team, access.chat]) },
+        { history: finished, toolCalls: [...(session.toolCalls.get(history.id) ?? [])] },
+      )
 
     return { coverage: reply.coverage, usage }
   } catch (error) {

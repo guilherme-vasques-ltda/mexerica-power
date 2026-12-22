@@ -56,6 +56,7 @@ When direct Google Gemini or Grok requests are available, usage is recorded sepa
 
 ## Computers (`Settings → Computers & AI`)
 
+- **Working context after an app restart (Desktop):** when the AI that is built into the desktop app finishes a reply, the app keeps that conversation's working context on this computer, encrypted with the system's secure storage, so the Bot can continue from the same point after a restart. It lasts up to 24 hours from the last finished reply and works only for the same account, server, computer, AI connection, app version, team and chat. It is not kept for an official OpenAI connection or for chats that use Grok or Gemini's own tools (the Bot rereads the chat from the server instead), when the system has no secure storage, for messages with attachments or images, for very long contexts, or when a reply was stopped or interrupted. It is erased when you sign out or switch accounts, disconnect or change the AI, close the session, or when the computer's access is removed while the app is running. Your chat history is not affected.
 - **Server memory:** the server can reduce the memory it uses for finished replies after 15 minutes of inactivity by default. Administrators can change the delay or turn it off. This does not pause the computer, move the conversation, or change how AI running on your computer keeps its working context.
 
 ### Moving a Conversation With Its Files (Desktop)
