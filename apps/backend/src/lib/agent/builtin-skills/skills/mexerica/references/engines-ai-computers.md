@@ -48,6 +48,8 @@ With a direct OpenAI API key in Desktop, the server records the usage OpenAI rep
 
 When direct Google Gemini or Grok requests are available, usage is recorded separately for each request, including requests that continue a reply after using a tool. Grok can report what the request cost, including tools that ran on its side. If the provider does not report a cost, Mexerica only estimates it when the request has enough usage details and a known rate, using the rate at the time of the request. A missing cost does not mean the request was free. These records do not change who pays or recalculate earlier requests. If Mexerica recognizes the connection key or a distinctive part of it in a provider reply, it stops the reply instead of showing that text in the conversation.
 
+**When OpenCode does not open:** the reply says so in one sentence instead of showing the program's own error. Send the message again; if it keeps failing, update OpenCode on that computer or choose another AI for the Bot. Desktop and the Mexerica CLI show it in the app's or terminal's language; iPhone and Android show the sentence in English for now.
+
 ### When a model changes or is retired
 
 - When signing in to a computer that asks you to choose a Google Gemini model, choose an available model. On Desktop, iOS and Android the question reads **Select model** in the app's language; the model names stay as the provider lists them. This sign-in does not offer Argon or Carbon: a list on the computer alone does not prove that your Google project has paid access to Carbon. If there is no choice, sign-in does not finish and leaves the previous connection intact.

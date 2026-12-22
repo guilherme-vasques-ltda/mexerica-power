@@ -6675,6 +6675,7 @@
   "OpenAI receives your text and the selected reference images.": "OpenAI को आपका टेक्स्ट और चुनी हुई रेफ़रेंस इमेज मिलेंगी।",
   "OpenAI refused this request. Change the text and try again.": "OpenAI ने यह अनुरोध अस्वीकार कर दिया। टेक्स्ट बदलें और फिर से कोशिश करें।",
   "OpenAI took too long to answer. You may still be charged.": "OpenAI ने जवाब देने में बहुत देर की। शुल्क फिर भी लग सकता है।",
+  "OpenCode could not start. Send your message again. If it keeps failing, update OpenCode on the computer or choose another AI for the Bot.": "OpenCode शुरू नहीं हो सका। अपना संदेश फिर से भेजें। अगर यह बार-बार विफल हो, तो कंप्यूटर पर OpenCode अपडेट करें या Bot के लिए कोई दूसरा AI चुनें।",
   "OpenCode providers": "OpenCode प्रदाता",
   "OpenCode — installed on this computer": "OpenCode - इस कंप्यूटर पर स्थापित है",
   "OpenCode — previous configuration": "OpenCode - पिछला कॉन्फ़िगरेशन",
