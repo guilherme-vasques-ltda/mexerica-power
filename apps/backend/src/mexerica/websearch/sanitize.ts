@@ -107,10 +107,15 @@ export function sanitizeWebText(
   const capped = truncateText(neutralized, options.maxChars)
   const truncated = preTruncated || capped.truncated
   // The person is warned only about what the Bot received, not about the part that was cut.
+  // Phrases are read in what is left; the signs that cleaning removes, in the original.
   const outsideSignals = truncated
     ? readOutsideSignals([
-        ...detectOutsideSignals(boundedInput.slice(0, options.maxChars)),
         ...detectOutsideSignals(capped.text),
+        ...detectOutsideSignals(boundedInput.slice(0, options.maxChars)).filter(
+          (signal) =>
+            signal === 'hidden_text' ||
+            (signal === 'fake_markup' && capped.text.includes('[neutralized-')),
+        ),
       ])
     : signals
 
