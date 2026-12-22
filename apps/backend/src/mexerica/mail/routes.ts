@@ -8,6 +8,7 @@ import { zv } from '@/lib/validate'
 import { mailSealingReady } from './accounts'
 import {
   LIMITS,
+  MAIL_FEATURES,
   MAIL_VERSION,
   actionBody,
   attachQuery,
@@ -23,6 +24,7 @@ import {
 } from './contract'
 import { mailErrors } from './errors'
 import { gmailOffered } from './gmail-connection'
+import { safeType } from './message-view'
 import { activateMail, deactivateMail, mailActive, mailEnabled } from './plugin'
 import { createMailService } from './service'
 
@@ -38,10 +40,11 @@ const scopeOf = (c: Context<Env>): MailScope => ({
   teamId: c.req.param('teamId')!.toLowerCase(),
   userId: c.get('userId'),
 })
-const stateView = (active: boolean): MailState => ({
+export const stateView = (active: boolean): MailState => ({
   mail: {
     version: MAIL_VERSION,
     providers: mailSealingReady() ? ['imap', ...(gmailOffered() ? (['gmail'] as const) : [])] : [],
+    features: [...MAIL_FEATURES],
   },
   active,
 })
@@ -127,7 +130,7 @@ export function createMailRoutes<V extends { userId: string }>(
 
   app.get(drafts, async (c) => c.json({ drafts: await service.drafts(scopeOf(c)) }))
   app.post(drafts, zv('json', createDraftBody), async (c) =>
-    c.json({ draft: await service.createDraft(scopeOf(c), c.req.valid('json')) }),
+    c.json(await service.createDraft(scopeOf(c), c.req.valid('json'))),
   )
   app.put(`${drafts}/:id`, zv('json', updateDraftBody), async (c) =>
     c.json({
@@ -153,7 +156,7 @@ export function createMailRoutes<V extends { userId: string }>(
       const type = c.req.header('content-type')?.split(';')[0]?.trim().toLowerCase() ?? ''
       const file = {
         name,
-        type: /^[a-z0-9]+\/[a-z0-9.+-]{1,100}$/u.test(type) ? type : 'application/octet-stream',
+        type: safeType(type),
         bytes: Buffer.from(await c.req.arrayBuffer()),
       }
 

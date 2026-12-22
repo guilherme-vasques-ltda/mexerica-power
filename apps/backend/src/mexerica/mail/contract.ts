@@ -37,6 +37,8 @@ export const FOLDER_ROLES = [
   'junk',
   'other',
 ] as const
+/** What an app has to ask about before it offers it; an older server names none. */
+export const MAIL_FEATURES = ['forward'] as const
 export const MESSAGE_ACTIONS = ['read', 'unread', 'star', 'unstar', 'archive', 'trash'] as const
 
 const host = z
@@ -109,7 +111,15 @@ const draftFields = {
 const fewEnough = (draft: { to: unknown[]; cc: unknown[]; bcc: unknown[] }) =>
   draft.to.length + draft.cc.length + draft.bcc.length <= LIMITS.recipients
 
-export const createDraftBody = z.object(draftFields).strict().refine(fewEnough)
+export const createDraftBody = z
+  .object({
+    ...draftFields,
+    /** The message being passed on. The server copies its files into the draft. */
+    forward: z.string().max(900).optional(),
+  })
+  .strict()
+  .refine(fewEnough)
+  .refine(({ replyTo, forward }) => !(replyTo && forward))
 export const updateDraftBody = z
   .object({ ...draftFields, revision: z.number().int().positive() })
   .strict()
@@ -136,11 +146,15 @@ export type DraftInput = z.infer<typeof createDraftBody>
 export type UpdateDraftBody = z.infer<typeof updateDraftBody>
 export type SendBody = z.infer<typeof sendBody>
 export type MessageAction = (typeof MESSAGE_ACTIONS)[number]
+export type MailFeature = (typeof MAIL_FEATURES)[number]
 export type FolderRole = (typeof FOLDER_ROLES)[number]
 export type AccountColor = (typeof ACCOUNT_COLORS)[number]
 
 /** GET /state, POST /activate and POST /deactivate. 404 while the server flag is off. */
-export type MailState = { mail: { version: number; providers: MailProvider[] }; active: boolean }
+export type MailState = {
+  mail: { version: number; providers: MailProvider[]; features: MailFeature[] }
+  active: boolean
+}
 export type MailProvider = 'imap' | 'gmail'
 
 export type MailAccount = {
@@ -174,6 +188,7 @@ export type MailAttachment = { id: string; name: string; type: string; bytes: nu
 export type Message = MessageSummary & {
   cc: MailPerson[]
   replyTo: MailPerson[]
+  /** The words of the message, taken from its HTML when it brings no plain text. */
   text: string
   /** Clean HTML for an isolated frame, or null when the message is plain text. */
   html: string | null
@@ -184,7 +199,7 @@ export type Message = MessageSummary & {
   attachments: MailAttachment[]
 }
 export type DraftState = 'draft' | 'sending' | 'uncertain'
-export type Draft = Omit<DraftInput, 'replyTo'> & {
+export type Draft = Omit<DraftInput, 'replyTo' | 'forward'> & {
   id: string
   isReply: boolean
   attachments: MailAttachment[]
@@ -194,6 +209,8 @@ export type Draft = Omit<DraftInput, 'replyTo'> & {
   digest: string
   updatedAt: string
 }
+/** POST /drafts. `leftOut` names the files of a forwarded message that did not fit in the draft. */
+export type CreatedDraft = { draft: Draft; leftOut: string[] }
 /** `uncertain`: it may have gone out; it is never sent again on its own. */
 export type SendResult =
   { state: 'sent'; rejected: string[]; savedToSent: boolean } | { state: 'uncertain'; draft: Draft }

@@ -91,6 +91,8 @@ Onde o claro é espelhado: `apps/android/.../ui/theme/Color.kt` e `Theme.kt` (`L
 
 Cores das contas de e-mail (`apps/desktop/src/mexerica/mail/mail.css`, `data-mail-color`): um ponto de 8 px que só distingue uma conta da outra, sempre ao lado do endereço escrito, nunca sozinho. Laranja usa `action.primary`, verde `status.success`, azul `data.1` e cinza `text.tertiary`; roxo (`#B79AE0` no escuro, `#6B3FA0` no claro), rosa (`#EA8FBD`, `#AD2E6B`) e amarelo (`#E3C34A`, `#8A6A00`) são valores próprios desse arquivo. Não use essas cores para estado, botão ou texto.
 
+Página de E-mail (`apps/desktop/src/mexerica/mail/`): na mensagem aberta, **Responder** é `secondary` e **Responder a todos** e **Encaminhar** são `ghost`, sempre com rótulo; Responder a todos só aparece com mais de um destinatário. O que a pessoa precisa saber antes de enviar (arquivo que não coube, possível cópia oculta) fica no alto do rascunho, em `surface.muted` com texto de aviso, e não num toast que some. Enviar espera os anexos copiados aparecerem.
+
 Fundos de avatar dos Bots (iguais nos dois temas, porque a arte foi feita para discos claros): `avatar.white #FFFFFF`, `sand #F2E7D3`, `peach #F8DCCB`, `rose #F6D5DE`, `lilac #E5DCF5`, `sky #D6E6F7`, `mint #D3EEDF`, `sage #E1E9D1`, `slate #E1E4EA`.
 
 Estados de tarefa do Desktop (`apps/desktop/src/mexerica/theme/states.css`): cada estado tem uma cor de **texto** (lida como palavra) e uma de **preenchimento** (barra e ponto). Feito, trabalhando, esperando, parado e falhou. Barra e ponto nunca levam o significado sozinhos: a contagem em palavras fica embaixo.

@@ -152,6 +152,17 @@ test('opening a message shows it clean and leaves it unread', async () => {
   expect(mailbox.log.some((line) => /STORE|^SELECT/u.test(line))).toBe(false)
 })
 
+test('a message with no plain text still gives its words', async () => {
+  const only = fakeMessage(200, 'Report', { html: '<p>first</p><p>second</p>' })
+
+  only.structure = only.structure.replace('("TEXT" "PLAIN"', '("TEXT" "CALENDAR"')
+  inbox().push(only)
+  expect(await service.message(scope, id, at(200), false)).toMatchObject({
+    text: 'first\nsecond',
+    html: '<p>first</p><p>second</p>',
+  })
+})
+
 test('an attachment comes whole, and only a real one', async () => {
   const { file, bytes } = await service.attachment(scope, id, at(3), '4')
 

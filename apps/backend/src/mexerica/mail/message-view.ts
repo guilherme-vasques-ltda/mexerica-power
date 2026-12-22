@@ -11,6 +11,8 @@ import type {
   SearchObject,
 } from 'imapflow'
 
+export type NewFile = { name: string; type: string; bytes: Buffer }
+export type ForwardedFiles = { files: NewFile[]; leftOut: string[] }
 export type Place = { folder: string; validity: string; uid: number }
 
 /** Names one message for good: a mailbox rebuilt by its server gets another `validity`. */
@@ -38,10 +40,15 @@ export function placeOf(id: string): Place {
 export const clean = (value: string | undefined, max: number) =>
   // eslint-disable-next-line no-control-regex -- header text is not trusted
   (value ?? '').replace(/[\u0000-\u001f\u007f]+/gu, ' ').slice(0, max)
+/** One more than a message may be sent to, so answering everyone never leaves somebody out unsaid. */
 export const people = (list: MessageAddressObject[] | undefined): MailPerson[] =>
   (list ?? [])
-    .slice(0, LIMITS.recipients)
+    .slice(0, LIMITS.recipients + 1)
     .map(({ name, address }) => ({ name: clean(name, 200), address: clean(address, 254) }))
+
+/** The type is written into the message that is sent, so only a plain one is kept. */
+export const safeType = (type: string) =>
+  /^[a-z0-9]+\/[a-z0-9.+-]{1,100}$/u.test(type) ? type : 'application/octet-stream'
 
 export const partsOf = (node: MessageStructureObject | undefined): MessageStructureObject[] =>
   !node
@@ -73,6 +80,32 @@ export const fileOf = (part: MessageStructureObject): MailAttachment => ({
   type: part.type,
   bytes: bytesOf(part),
 })
+
+/** The files of a message that fit in one draft, in order; the others are only named. */
+export async function filesThatFit(
+  parts: MessageStructureObject[],
+  read: (part: MessageStructureObject, max: number) => Promise<{ bytes: Buffer; over: boolean }>,
+): Promise<ForwardedFiles> {
+  const files: ForwardedFiles['files'] = []
+  const leftOut: string[] = []
+  let room: number = LIMITS.attachmentsBytes
+
+  for (const part of parts.filter(isFile)) {
+    const { name, type, bytes: expected } = fileOf(part)
+    const max = Math.min(LIMITS.attachmentBytes, room)
+    const found =
+      files.length < LIMITS.attachments && expected <= max ? await read(part, max) : undefined
+
+    if (!found || found.over) {
+      leftOut.push(name)
+      continue
+    }
+    files.push({ name, type: safeType(type), bytes: found.bytes })
+    room -= found.bytes.length
+  }
+
+  return { files, leftOut }
+}
 
 export function summaryOf(
   row: AccountRow,

@@ -1,13 +1,14 @@
 // Reading a mailbox: folders, pages, search, one message, its attachments, and what the person marks.
 import { LIMITS } from './contract'
 import { mailErrors } from './errors'
-import { cleanHtml } from './html'
+import { cleanHtml, textOfHtml } from './html'
 import { CONTENT_BYTES } from './imap-pool'
 import { canMoveOnly, inFolder, inlineImages, read } from './message-fetch'
 import {
   bytesOf,
   clean,
   fileOf,
+  filesThatFit,
   isFile,
   isText,
   numberOf,
@@ -29,7 +30,7 @@ import type {
 } from './contract'
 import type { ReplySource } from './drafts'
 import type { ImapPool } from './imap-pool'
-import type { Place } from './message-view'
+import type { ForwardedFiles, Place } from './message-view'
 import type { MailRun } from './plugin'
 import type { ImapFlow, ListResponse } from 'imapflow'
 
@@ -171,7 +172,7 @@ export function createMailbox(pool: ImapPool) {
                 ),
                 images,
               })
-        const words = text?.bytes.toString('utf8') ?? ''
+        const words = text?.bytes.toString('utf8') ?? textOfHtml(shown?.html ?? '')
 
         return {
           ...summaryOf(row, place.folder, place.validity, item),
@@ -205,6 +206,16 @@ export function createMailbox(pool: ImapPool) {
         if (over) throw mailErrors.tooLarge()
 
         return { file: fileOf(part), bytes }
+      }),
+
+    /** The files that go along when the message is passed on. */
+    files: (row: ImapRow, run: MailRun, id: string): Promise<ForwardedFiles> =>
+      at(row, run, id, async (client, place) => {
+        const item = await open(client, place)
+
+        return filesThatFit(partsOf(item.bodyStructure), (part, max) =>
+          read(client, place.uid, numberOf(part), max),
+        )
       }),
 
     /** The headers a reply needs from the message it answers. */

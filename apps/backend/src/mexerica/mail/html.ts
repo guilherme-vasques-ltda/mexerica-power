@@ -38,6 +38,26 @@ function firstTags(html: string) {
   return html.slice(0, end)
 }
 
+/** The words of HTML that `cleanHtml` already cleaned, one line for each block. */
+export function textOfHtml(clean: string): string {
+  const lines = clean
+    .replace(/\s+/gu, ' ')
+    .replace(/<br\b[^>]*>|<\/(?:blockquote|caption|center|d[dlt]|div|h[1-6]|li|p|pre|tr)>/gu, '\n')
+    .replace(/<\/t[dh]>/gu, ' ')
+    .replace(/<[^>]*>/gu, '')
+    .replaceAll('&lt;', '<')
+    .replaceAll('&gt;', '>')
+    .replaceAll('&quot;', '"')
+    .replaceAll('&amp;', '&')
+    .split('\n')
+    .map((line) => line.replace(/\s+/gu, ' ').trim())
+
+  return lines
+    .filter((line, index) => line || lines[index - 1])
+    .join('\n')
+    .trim()
+}
+
 /** The `cid:` names an HTML body shows, so only those parts are read. */
 export const inlineImageIds = (html: string): string[] => [
   ...new Set(

@@ -10,9 +10,18 @@ import {
   structureOf,
   textOf,
 } from './gmail-message'
-import { cleanHtml } from './html'
+import { cleanHtml, textOfHtml } from './html'
 import { inlineImages } from './message-fetch'
-import { bytesOf, clean, fileOf, isFile, isText, numberOf, partsOf } from './message-view'
+import {
+  bytesOf,
+  clean,
+  fileOf,
+  filesThatFit,
+  isFile,
+  isText,
+  numberOf,
+  partsOf,
+} from './message-view'
 import { SEND_TIMEOUT_MS } from './smtp'
 
 import type { GmailRow } from './accounts'
@@ -94,6 +103,18 @@ export function createGmailMailbox({ request, ask, verify }: GmailConnection) {
     return { bytes: bytes.subarray(0, max), over: bytes.length > max }
   }
 
+  const reader = (row: GmailRow, run: MailRun, { id, payload }: GmailMessage) => {
+    const all = flatParts(payload)
+
+    return (number: string, max: number) => {
+      const part = all.find((each) => partNumber(each) === number)
+
+      if (!part) throw mailErrors.notFound()
+
+      return bytesOfPart(row, run, id, part, max)
+    }
+  }
+
   const mailbox: MailboxOf<GmailRow> = {
     async folders(row, run): Promise<MailFolder[]> {
       const [{ labels }, inbox] = await Promise.all([
@@ -156,13 +177,7 @@ export function createGmailMailbox({ request, ask, verify }: GmailConnection) {
       const message = await one(row, run, id)
       const all = flatParts(message.payload)
       const parts = message.payload ? partsOf(structureOf(message.payload)) : []
-      const read = (number: string, max: number) => {
-        const part = all.find((each) => partNumber(each) === number)
-
-        if (!part) throw mailErrors.notFound()
-
-        return bytesOfPart(row, run, id, part, max)
-      }
+      const read = reader(row, run, message)
       const body = async (type: string) => {
         const part = parts.find((each) => isText(each, type))
 
@@ -176,7 +191,7 @@ export function createGmailMailbox({ request, ask, verify }: GmailConnection) {
       const rich = await body('text/html')
       const shown =
         rich && cleanHtml(rich.text, { inline: await inlineImages(read, parts, rich.text), images })
-      const words = plain?.text ?? ''
+      const words = plain?.text ?? textOfHtml(shown?.html ?? '')
 
       return {
         ...gmailSummary(row, message),
@@ -213,6 +228,16 @@ export function createGmailMailbox({ request, ask, verify }: GmailConnection) {
       if (over) throw mailErrors.tooLarge()
 
       return { file: fileOf(file), bytes }
+    },
+
+    async files(row, run, id) {
+      const message = await one(row, run, id)
+      const read = reader(row, run, message)
+
+      return filesThatFit(
+        message.payload ? partsOf(structureOf(message.payload)) : [],
+        (part, max) => read(numberOf(part), max),
+      )
     },
 
     async original(row, run, id): Promise<Omit<ReplySource, 'id'>> {

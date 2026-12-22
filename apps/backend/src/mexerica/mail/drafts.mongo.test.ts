@@ -42,11 +42,12 @@ const codeOf = (work: Promise<unknown>) =>
     (error: { code?: string }) => error.code,
   )
 const yes = ({ revision, digest }: Draft) => ({ revision, digest })
-const write = (change: object = {}, who = scope) =>
+const create = (change: object = {}, who = scope) =>
   service.createDraft(
     who,
     createDraftBody.parse({ accountId, to: [bia], subject: 'Plan', text: 'Hello', ...change }),
   )
+const write = async (change: object = {}, who = scope) => (await create(change, who)).draft
 const only = async (who = scope) => (await service.drafts(who))[0]
 const folder = (attributes: string) => ({ attributes, validity: 7, messages: [] })
 
@@ -339,6 +340,73 @@ test('the files of all the drafts together have a limit, also for two at once', 
   const theirs = await write({ accountId: account }, who)
 
   expect(await codeOf(service.attach(who, theirs.id, 1, file))).toBe('ok')
+})
+
+test('a forwarded message takes its files along and starts no reply', async () => {
+  mailbox.folders.INBOX!.messages.push(fakeMessage(5, 'Plan'))
+  const forward = messageId({ folder: 'INBOX', validity: '7', uid: 5 })
+  const { draft, leftOut } = await create({
+    to: [caio],
+    bcc: [dani],
+    subject: 'Fwd: Plan',
+    forward,
+  })
+
+  expect(leftOut).toEqual([])
+  expect(draft).toMatchObject({
+    isReply: false,
+    attachments: [{ name: 'plan.pdf', type: 'application/pdf', bytes: 10 }],
+  })
+  expect(await only()).toEqual(draft)
+  expect(await service.send(scope, draft.id, yes(draft))).toMatchObject({ state: 'sent' })
+  const [{ to, raw }] = servers.received as [{ to: string[]; raw: string }]
+
+  expect(to).toEqual([caio.address, dani.address])
+  expect(raw).toContain('plan.pdf')
+  expect(raw).toContain(Buffer.from('file bytes').toString('base64'))
+  expect(raw).not.toMatch(/dani|^(?:bcc|in-reply-to|references):/imu)
+  expect(mailbox.folders.INBOX!.messages[0]!.flags.size).toBe(0)
+})
+
+test('what cannot be forwarded whole is named, refused or not found, and leaves no draft', async () => {
+  const large = fakeMessage(6, 'Large')
+  const body = Buffer.alloc(LIMITS.attachmentBytes + 57, 7).toString('base64')
+
+  large.structure = large.structure.replace(
+    `"BASE64" ${large.parts['4']!.body.length} NIL ("ATTACHMENT"`,
+    `"BASE64" ${body.length} NIL ("ATTACHMENT"`,
+  )
+  large.parts['4']!.body = body
+  mailbox.folders.INBOX!.messages.push(fakeMessage(5, 'Plan'), large)
+  const at = (uid: number) => messageId({ folder: 'INBOX', validity: '7', uid })
+  const { draft, leftOut } = await create({ forward: at(6) })
+
+  expect(leftOut).toEqual(['plan.pdf'])
+  expect(draft.attachments).toEqual([])
+  await service.removeDraft(scope, draft.id)
+
+  expect(await codeOf(create({ forward: at(9) }))).toBe('mail_not_found')
+  const { who, account } = await person(scope.teamId)
+
+  expect(await codeOf(create({ forward: at(5) }, who))).toBe('mail_not_found')
+  const id = new ObjectId().toHexString()
+
+  await mailDraftFiles().insertOne({
+    _id: id,
+    teamId: scope.teamId,
+    ownerUserId: scope.userId,
+    draftId: 'other',
+    bytes: LIMITS.draftFilesBytes,
+    content: {} as never,
+  })
+  expect(await codeOf(create({ forward: at(5) }))).toBe('mail_draft_space')
+  expect(await codeOf(create({ accountId: account, forward: at(5) }, who))).toBe('ok')
+  expect(await service.drafts(scope)).toEqual([])
+  expect(await mailDraftFiles().countDocuments({ ownerUserId: scope.userId })).toBe(1)
+  expect(
+    createDraftBody.safeParse({ accountId: crypto.randomUUID(), replyTo: 'a', forward: 'b' })
+      .success,
+  ).toBe(false)
 })
 
 test('drafts wait while switched off and after their account is removed', async () => {
