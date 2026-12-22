@@ -548,6 +548,7 @@
     "POST /teams/:teamId/mexerica-projects/:projectId/workflows/runs/:runId/decide",
     "POST /teams/:teamId/mexerica-projects/:projectId/workflows/runs/:runId/pause",
     "POST /teams/:teamId/mexerica-projects/:projectId/workflows/runs/:runId/resume",
+    "GET /teams/:teamId/mexerica-projects/:projectId/workflows/stopped-automations",
     "GET /teams/:teamId/mexerica-projects/:projectId/workflows/workflow-templates",
     "PUT /teams/:teamId/mexerica-projects/bots/:sessionId",
     "GET /teams/:teamId/mexerica-projects/capabilities",
