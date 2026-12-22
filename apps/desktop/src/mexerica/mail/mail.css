@@ -1,0 +1,40 @@
+/* Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE. */
+/* One hue per account, only to tell accounts apart; the address is always written beside it. */
+[data-mail-color] {
+  --mail-color: rgb(var(--color-text-tertiary));
+}
+[data-mail-color='orange'] {
+  --mail-color: rgb(var(--color-action-primary));
+}
+[data-mail-color='green'] {
+  --mail-color: rgb(var(--color-status-success));
+}
+[data-mail-color='blue'] {
+  --mail-color: rgb(var(--color-data-1));
+}
+[data-mail-color='purple'] {
+  --mail-color: #b79ae0;
+}
+[data-mail-color='pink'] {
+  --mail-color: #ea8fbd;
+}
+[data-mail-color='yellow'] {
+  --mail-color: #e3c34a;
+}
+html.light [data-mail-color='purple'] {
+  --mail-color: #6b3fa0;
+}
+html.light [data-mail-color='pink'] {
+  --mail-color: #ad2e6b;
+}
+html.light [data-mail-color='yellow'] {
+  --mail-color: #8a6a00;
+}
+.mail-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  flex: none;
+  border-radius: 9999px;
+  background: var(--mail-color);
+}
