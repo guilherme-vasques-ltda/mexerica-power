@@ -7,6 +7,7 @@ import { before, test, mock } from 'node:test'
 
 import { fixture, guard } from '../../project-workspaces/worktree-set-fixture.ts'
 
+import type { WorktreeRecord } from '../../../src/mexerica/project-workspaces/contract.ts'
 import type { IpcMainInvokeEvent } from 'electron'
 
 let currentStore: unknown = {}
@@ -106,5 +107,35 @@ test('a valid request measures one authorized copy; a bad one is refused and cha
     await assert.rejects(run(event(), 'team', bad as never))
   assert.deepEqual(snapshot(store.directory), before)
   assert.equal(JSON.stringify(store.registry.read()), registry)
+  assert.deepEqual(stopped, [])
+})
+
+test('listing the copies returns what was recorded without checking folders or writing', async (t) => {
+  const { store, projects } = await fixture(t)
+  const record = await store.create(
+    {
+      projectId: projects[0].id,
+      sessionId: crypto.randomUUID(),
+      runtimeId: 'local-runtime',
+      branchSlug: 'task',
+    },
+    guard,
+  )
+
+  t.mock.method(store, 'reconcile', forbid('reconcile'))
+  currentStore = store
+  const before = snapshot(store.directory)
+  const listed = (await projectUsageChannels['project-workspaces:copies'](
+    event(),
+    'team',
+    {},
+  )) as WorktreeRecord[]
+
+  assert.deepEqual(
+    listed.map((copy) => copy.id),
+    [record.id],
+  )
+  assert.equal('identity' in listed[0], false)
+  assert.deepEqual(snapshot(store.directory), before)
   assert.deepEqual(stopped, [])
 })

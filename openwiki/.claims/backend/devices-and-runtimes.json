@@ -110,7 +110,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/lib/agent/devices/box-wake.ts",
-          "version": "repo-file-v1:sha256:d4f50b2f88021134809e25d1b45545ce1bdc2c5384a6d1b2418fc26ccd0d7cfb"
+          "version": "repo-file-v1:sha256:591f22a5e68dacf4a3c89f52a836f43f6f50e89c18663f29993f2de1ed7de25c"
         }
       ]
     },
@@ -337,6 +337,16 @@
         {
           "resource": "repo://apps/backend/src/routes/agent/router.ts",
           "version": "repo-file-v1:sha256:c768f71e397ce9f01cb7541d3d4a15fc698ebd7ca362e778164e3c30de8b9a57"
+        }
+      ]
+    },
+    {
+      "id": "claim_3a3fefeb42f59bc9ea1518e3d9a33fe6",
+      "statement": "A send to an offline Box queues while the Box is resumed in the background at most once a minute, and a Box the team's vCPU limit cannot resume is refused with a 402.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/lib/agent/devices/box-wake.ts",
+          "version": "repo-file-v1:sha256:591f22a5e68dacf4a3c89f52a836f43f6f50e89c18663f29993f2de1ed7de25c"
         }
       ]
     }

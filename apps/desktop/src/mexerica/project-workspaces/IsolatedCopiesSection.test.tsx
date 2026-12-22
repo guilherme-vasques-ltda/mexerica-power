@@ -37,7 +37,7 @@ function backend(records: unknown[], opts: { statuses?: Record<string, unknown> 
     const id = (input as { id?: string; setId?: string } | null)?.id
     const group = (input as { setId?: string } | null)?.setId
 
-    if (channel === 'project-workspaces:list') return Promise.resolve(records)
+    if (channel === 'project-workspaces:copies') return Promise.resolve(records)
     if (channel === 'project-workspaces:sets') return Promise.resolve([set])
     if (channel === 'project-workspaces:status')
       return Promise.resolve(opts.statuses?.[id!] ?? { ...clean, id })
@@ -154,6 +154,7 @@ test('the central only lists, inspects and opens: no button can remove anything'
       assert.doesNotMatch(label ?? '', /Delete|Discard|Finish|Remove|branch/i)
     assert.doesNotMatch(body.textContent, /projects\/old/)
     assert.equal(mutates(calls).length, 0)
+    assert.equal(calls.filter(([c]) => c === 'project-workspaces:list').length, 0)
   })
 })
 

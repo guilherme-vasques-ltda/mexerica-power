@@ -99,6 +99,7 @@ export type ConversationsPage = {
   conversations: Conversation[]
   nextCursor: string | null
   hasMore: boolean
+  archivedStorage?: Record<string, { bytes: number; partial: boolean }>
 }
 
 export type ConversationDetail = Conversation & {

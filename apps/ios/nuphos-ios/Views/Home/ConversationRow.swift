@@ -167,9 +167,9 @@ struct ListRow<Gutter: View, Avatar: View, Detail: View, Accessory: View>: View 
 }
 
 enum ListRowMetrics {
-    static let avatar: CGFloat = 45
+    static let avatar: CGFloat = 40
     /// The state's column, before the avatar.
-    static let gutter: CGFloat = 26
+    static let gutter: CGFloat = 24
 
     /// A state in the gutter: unread, waiting, or a background task. Always plain
     /// ink; a Bot list carries no red, and the label names the state.

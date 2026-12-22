@@ -10,6 +10,7 @@ struct ConnectorsPage: View {
 
     @State private var adding = false
     @State private var catalog = MexericaCatalogModel()
+    @State private var platform = MexericaPlatformModel()
 
     private var team: Team? { store.selectedTeam }
     private var canConnect: Bool { team?.isAdministrator == true }
@@ -41,11 +42,15 @@ struct ConnectorsPage: View {
             .task(id: team?.id) {
                 if let id = team?.id { await catalog.load(token: store.token, teamId: id, isAdministrator: canConnect) }
             }
+            .task(id: team?.id) {
+                if let id = team?.id { await platform.load(token: store.token, teamId: id) }
+            }
             .mexericaCatalogPrompts(catalog, teamId: team?.id ?? "")
             .mexericaCatalogServices(catalog, teamId: team?.id ?? "")
             .refreshable {
                 if let id = team?.id { await connectors.load(teamId: id, force: true) }
                 await catalog.reload()
+                if let id = team?.id { await platform.load(token: store.token, teamId: id) }
             }
     }
 
@@ -121,6 +126,7 @@ struct ConnectorsPage: View {
                 }
 
                 MexericaCatalogSections(model: catalog)
+                MexericaPlatformSection(model: platform)
             }
             .scrollContentBackground(.hidden)
         }

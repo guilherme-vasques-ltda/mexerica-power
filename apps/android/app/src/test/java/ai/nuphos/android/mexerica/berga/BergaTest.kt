@@ -65,7 +65,7 @@ class BergaTest {
     }
 
     private fun api(calls: MutableList<Call>, answer: (Call) -> String) =
-        BergaApi("team1") { method, path, body -> Call(method, path, body?.toString()).also(calls::add).let(answer) }
+        BergaApi("team1") { method, path, body, _ -> Call(method, path, body?.toString()).also(calls::add).let(answer) }
 
     @Test fun theRoutesAreDesktops() = runTest {
         val calls = mutableListOf<Call>()
@@ -108,7 +108,7 @@ class BergaTest {
         val answers = mutableListOf<Pair<String, Boolean>>()
         var failAnswer = false
         override suspend fun supported() = true
-        override suspend fun waiting() = waiting
+        override suspend fun waiting(cursor: String?) = waiting
         override suspend fun openChat(locale: String) = chat()
         override suspend fun answer(proposalId: String, accept: Boolean): String? {
             if (failAnswer) throw AgentChatApi.Conflict.Other("proposal_gone", "Gone", 409)

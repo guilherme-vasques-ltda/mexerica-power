@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
-import { failedTurn } from './turnRetry.ts'
+import { latestFailedPart } from './turnRetry.ts'
 
 import type { Message } from './model.ts'
 import type { TurnInterruptedPart } from './parts.ts'
@@ -20,28 +20,22 @@ const failed = (reason: TurnInterruptedPart['reason']): Message => ({
   ],
 })
 
-test('a failed or timed-out latest turn offers its prompt again, on its own line', () => {
+test('a failed or timed-out latest turn offers to refresh on its own line', () => {
   for (const reason of ['error', 'timeout'] as const) {
-    assert.deepEqual(failedTurn([asked('fix it'), failed(reason)], undefined, false), {
-      partId: 'i',
-      prompt: 'fix it',
-    })
+    assert.equal(latestFailedPart([asked('fix it'), failed(reason)]), 'i')
   }
 })
 
 test('a stopped, finished or earlier turn offers nothing', () => {
   const answered: Message = { id: 'a', role: 'assistant', parts: [{ type: 'text', text: 'done' }] }
 
-  assert.equal(failedTurn([asked('fix it'), failed('cancelled')], undefined, false), undefined)
-  assert.equal(failedTurn([asked('fix it'), answered], undefined, false), undefined)
-  assert.equal(
-    failedTurn([asked('one'), failed('error'), asked('two'), answered], undefined, false),
-    undefined,
-  )
-  assert.equal(failedTurn([asked('pending')], undefined, false), undefined)
+  assert.equal(latestFailedPart([asked('fix it'), failed('cancelled')]), undefined)
+  assert.equal(latestFailedPart([asked('fix it'), answered]), undefined)
+  assert.equal(latestFailedPart([asked('one'), failed('error'), asked('two'), answered]), undefined)
+  assert.equal(latestFailedPart([asked('pending')]), undefined)
 })
 
-test('a prompt with an attachment is not resent as text alone', () => {
+test('refresh exposes only the failure line, not text or attachments to resend', () => {
   const withFile: Message = {
     id: 'u',
     role: 'user',
@@ -51,10 +45,10 @@ test('a prompt with an attachment is not resent as text alone', () => {
     ],
   }
 
-  assert.equal(failedTurn([withFile, failed('error')], undefined, false), undefined)
+  assert.equal(latestFailedPart([withFile, failed('error')]), 'i')
 })
 
-test('someone else’s prompt in a shared chat is not resent by the viewer', () => {
+test('the refresh action exposes no prompt or sender in a shared chat', () => {
   const theirs: Message = {
     ...asked('their prompt'),
     metadata: {
@@ -65,11 +59,10 @@ test('someone else’s prompt in a shared chat is not resent by the viewer', () 
     } as Message['metadata'],
   }
 
-  assert.equal(failedTurn([theirs, failed('error')], 'me', true), undefined)
-  assert.equal(failedTurn([theirs, failed('error')], 'teammate', true)?.prompt, 'their prompt')
+  assert.equal(latestFailedPart([theirs, failed('error')]), 'i')
 })
 
-test('a resend keeps the teammates the prompt mentioned', () => {
+test('mentions never travel as input to the refresh action', () => {
   const mentions = [{ id: 'alex-chen', displayName: 'Alex Chen' }]
   const mentioned: Message = {
     ...asked('@Alex Chen please check'),
@@ -82,6 +75,6 @@ test('a resend keeps the teammates the prompt mentioned', () => {
     } as Message['metadata'],
   }
 
-  assert.deepEqual(failedTurn([mentioned, failed('error')], 'me', false)?.mentions, mentions)
-  assert.equal(failedTurn([asked('plain'), failed('error')], 'me', false)?.mentions, undefined)
+  assert.equal(latestFailedPart([mentioned, failed('error')]), 'i')
+  assert.equal(latestFailedPart([asked('plain'), failed('error')]), 'i')
 })

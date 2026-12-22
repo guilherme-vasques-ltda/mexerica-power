@@ -23,6 +23,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.width
 import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.input.key.Key
 import android.graphics.Bitmap
@@ -68,6 +70,7 @@ class HomeNavigationFixtureDeviceTest {
     private val token = "workspace-synthetic-no-credentials"
     private val requests = CopyOnWriteArrayList<Request>()
     private val unexpected = CopyOnWriteArrayList<Request>()
+    @Volatile private var journey: MobileJourneyFixture? = null
     @Volatile private var memberships = emptyList<Team>()
     private lateinit var savedConfiguration: Configuration
     private lateinit var savedMetrics: DisplayMetrics
@@ -117,6 +120,12 @@ class HomeNavigationFixtureDeviceTest {
                 if (ChatsFixture.isListing(request)) return@addInterceptor ChatsFixture.empty(request)
                 requests += request
                 val path = request.url.encodedPath
+                journey?.let { fixture ->
+                    val result = fixture.respond(request)
+                    if (result == null) unexpected += request
+                    return@addInterceptor Response.Builder().request(request).protocol(Protocol.HTTP_1_1)
+                        .code(result?.first ?: 500).message("fixture").body((result?.second ?: "{}").toResponseBody(Http.jsonMedia)).build()
+                }
                 val runtimeCatalog = request.method == "GET" && path in setOf("/teams/${a.id}/agent-runtimes", "/teams/${b.id}/agent-runtimes")
                 val runtimeQuotas = request.method == "GET" && path in setOf("/teams/${a.id}/agent-runtimes/quota", "/teams/${b.id}/agent-runtimes/quota")
                 val devices = request.method == "GET" && path == "/agent/devices" && request.url.queryParameter("teamId") in setOf(a.id,b.id)
@@ -284,6 +293,14 @@ class HomeNavigationFixtureDeviceTest {
                                 androidx.compose.material3.Text("Synthetic task destination")
                             }
                             composable("channel/{id}") { androidx.compose.material3.Text("Synthetic Bot chat") }
+                        } else if (journey != null) NavHost(nav, startDestination = "fixture-home") {
+                            composable("fixture-home") { HomeScreen(NuphosUser.preview, nav, showComposer = false) }
+                            composable("conversation/{id}") { entry ->
+                                ai.nuphos.android.ui.chat.ConversationScreen(
+                                    sessionId = checkNotNull(entry.arguments?.getString("id")), fresh = false,
+                                    onBack = { nav.popBackStack() }, nav = nav,
+                                )
+                            }
                         } else HomeScreen(NuphosUser.preview, nav, showComposer = false)
                     } }
                 }
@@ -291,8 +308,8 @@ class HomeNavigationFixtureDeviceTest {
             if (restoration != null) restoration.setContent(content) else compose.setContent(content)
         }
         if (teams.isEmpty()) return
-        compose.waitUntil(8_000) { compose.onAllNodesWithTag("home-workspace-picker").fetchSemanticsNodes().isNotEmpty() }
-        compose.onNodeWithTag("home-workspace-picker").assertIsDisplayed()
+        compose.waitUntil(15_000) { compose.onAllNodesWithTag("home-drawer-open").fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithTag("home-drawer-open").assertIsDisplayed()
     }
     private fun pressSystemBack() {
         InstrumentationRegistry.getInstrumentation().sendKeyDownUpSync(android.view.KeyEvent.KEYCODE_BACK)
@@ -317,6 +334,84 @@ class HomeNavigationFixtureDeviceTest {
         val bitmap = InstrumentationRegistry.getInstrumentation().uiAutomation.takeScreenshot()
         try { file.outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) } } finally { bitmap.recycle() }
     }
+    @Test fun mobileDrawerListsEditsRetriesAndOpensTowerTask() {
+        val fixture = MobileJourneyFixture(a.id, """{"teams":${Http.json.encodeToString(ListSerializer(Team.serializer()), listOf(a))}}""")
+        journey = fixture
+        render(teams = listOf(a))
+        fun drawer(label: Int) {
+            compose.onNodeWithTag("home-drawer-open").performClick()
+            compose.waitUntil(10_000) { compose.onAllNodesWithTag("mexerica-atalhos-drawer").fetchSemanticsNodes().isNotEmpty() }
+            val item = compose.onNode(hasText(app.getString(label)) and hasAnyAncestor(hasTestTag("mexerica-atalhos-drawer")))
+            item.performScrollTo().assertIsEnabled()
+            if (label == R.string.mexerica_drawer_notes) {
+                val inbox = compose.onNode(hasText(app.getString(R.string.shell_page_inbox)) and
+                    hasAnyAncestor(hasTestTag("mexerica-atalhos-drawer")), useUnmergedTree = true)
+                val layouts = mutableListOf<TextLayoutResult>()
+                inbox.fetchSemanticsNode().config[SemanticsActions.GetTextLayoutResult].action!!.invoke(layouts)
+                val layout = layouts.single()
+                assertFalse(layout.hasVisualOverflow)
+                assertFalse(layout.isLineEllipsized(layout.lineCount - 1))
+                shot("atalhos")
+            }
+            item.performClick()
+        }
+        fun back() = compose.onNodeWithTag("account-page-back").performClick()
+        fun save() = compose.onNodeWithText(app.getString(R.string.mexerica_save)).performClick()
+        drawer(R.string.mexerica_drawer_notes)
+        waitText(fixture.note)
+        shot("notas")
+        compose.onNodeWithText(fixture.note).performClick()
+        waitText("Comprar frutas e flores")
+        compose.onNode(hasSetTextAction() and hasText(fixture.note)).performTextReplacement("Feira de sábado")
+        fixture.offline = true
+        save()
+        waitText(app.getString(R.string.mexerica_notes_save_error))
+        compose.onNodeWithText("Feira de sábado").assertExists()
+        shot("notas-falha")
+        fixture.offline = false
+        save()
+        compose.waitUntil(10_000) { compose.onAllNodesWithTag("notes-add").fetchSemanticsNodes().isNotEmpty() }
+        waitText("Feira de sábado")
+        assertEquals("Feira de sábado", fixture.note)
+        shot("notas-salva")
+        back()
+        fixture.offline = true
+        drawer(R.string.mexerica_drawer_people)
+        waitText(app.getString(R.string.mexerica_people_load_error))
+        shot("pessoas-falha")
+        fixture.offline = false
+        compose.onNodeWithText(app.getString(R.string.try_again)).performClick()
+        waitText(fixture.person)
+        shot("pessoas")
+        compose.onNodeWithText(fixture.person).performClick()
+        waitText("Confirmar o local")
+        shot("pessoa")
+        compose.onNodeWithContentDescription(app.getString(R.string.mexerica_edit)).performClick()
+        compose.onNode(hasSetTextAction() and hasText(fixture.person)).performTextReplacement("Contato da feira")
+        shot("pessoa-edicao")
+        save()
+        waitText("Confirmar o local")
+        assertEquals("Contato da feira", fixture.person)
+        back()
+        waitText("Contato da feira")
+        back()
+        fixture.offline = true
+        drawer(R.string.mexerica_drawer_tower)
+        waitText(app.getString(R.string.mexerica_tower_load_error))
+        shot("torre-falha")
+        fixture.offline = false
+        compose.onNodeWithText(app.getString(R.string.try_again)).performClick()
+        val more = app.getString(R.string.agent_load_more)
+        waitText(more)
+        compose.onNodeWithText(app.getString(R.string.mexerica_tower_all_clear_title)).assertDoesNotExist()
+        compose.onNodeWithText(more).performScrollTo().performClick()
+        waitText("Revisar o roteiro")
+        shot("torre")
+        compose.onNodeWithText("Revisar o roteiro").performClick()
+        waitText("O roteiro está pronto para revisão.")
+        shot("torre-tarefa")
+    }
+
     @Test fun newTaskComposerMeetsKeyboardAndGreetingFits() {
         app.incomingShares.identityReset()
         kotlinx.coroutines.runBlocking { app.incomingShares.bindAccount(NuphosUser.preview.id) }
@@ -845,6 +940,7 @@ class HomeNavigationFixtureDeviceTest {
     /** `TeamSwitcherPopover`'s rows, avatar, divider and last row, read back from the layout. */
     @Test fun teamSwitcherUsesTheIosMeasures() {
         render(); select("agent"); waitText("Synthetic active conversation")
+        compose.onNodeWithTag("home-drawer-open").performClick()
         compose.onNodeWithTag("home-workspace-picker").performClick()
         compose.waitUntil(8_000) { compose.onAllNodesWithTag("team-switcher").fetchSemanticsNodes().isNotEmpty() }
         compose.waitForIdle()
@@ -892,6 +988,7 @@ class HomeNavigationFixtureDeviceTest {
 
     @Test fun teamSwitchKeepsTheFixedListSelectors() {
         render(); select("agent"); waitText("Synthetic active conversation")
+        compose.onNodeWithTag("home-drawer-open").performClick()
         compose.onNodeWithTag("home-workspace-picker").performClick()
         compose.onNodeWithText(b.name).performScrollTo().performClick()
         compose.waitUntil(8_000) { requests.any { it.url.encodedPath == "/agent/conversations" && it.url.queryParameter("teamId") == b.id } }
@@ -1039,7 +1136,7 @@ class HomeNavigationFixtureDeviceTest {
         compose.runOnIdle { auth.signOut() }
         compose.waitUntil(8_000) { auth.state is AuthSession.State.SignedOut }
         signIn()
-        compose.waitUntil(8_000) { compose.onAllNodesWithTag("home-workspace-picker").fetchSemanticsNodes().isNotEmpty() }
+        compose.waitUntil(8_000) { compose.onAllNodesWithTag("home-drawer-open").fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithTag("account-sheet-title").assertDoesNotExist()
         compose.onNodeWithText("Turn on").assertDoesNotExist()
     }

@@ -1,0 +1,22 @@
+<resources>
+    <string name="mexerica_platform_empty">表示できるMexerica Pluginsはまだありません。</string>
+    <string name="mexerica_platform_off">オフ</string>
+    <string name="mexerica_platform_unavailable">利用不可</string>
+    <string name="mexerica_platform_reason_active">使える状態です。</string>
+    <string name="mexerica_platform_reason_off">チーム、アカウント、またはこのBotでオンになっていないか、まだ接続されていません。</string>
+    <string name="mexerica_platform_reason_unavailable">いまはこのプラグインを確認できません。少し待ってからもう一度お試しください。</string>
+    <string name="mexerica_platform_origin_builtin">アプリに付属</string>
+    <string name="mexerica_platform_origin_official">公式</string>
+    <string name="mexerica_platform_origin_third_party">サードパーティ</string>
+    <string name="mexerica_platform_gmail">Botは、許可したGmailアカウントのメールを読み、送信します。</string>
+    <string name="mexerica_platform_refusal_suspended">このプラグインは一時停止中です。設定はそのまま残ります。</string>
+    <string name="mexerica_platform_refusal_team">チームがこのプラグインをオンにしていません。</string>
+    <string name="mexerica_platform_refusal_holder">アカウントの持ち主がこのプラグインを許可していません。</string>
+    <string name="mexerica_platform_refusal_bot">このBotはこのプラグインを使えません。</string>
+    <string name="mexerica_platform_refusal_channel">この接続はこのプラグインを使えません。</string>
+    <string name="mexerica_platform_refusal_server">このプラグインはこのサーバーでオフになっています。</string>
+    <string name="mexerica_platform_refusal_service">このプラグインは、サービス側の設定でオフになっています。</string>
+    <string name="mexerica_platform_refusal_cannot">このプラグインではそれはできません。</string>
+    <string name="mexerica_platform_refusal_default">この操作は許可されませんでした。</string>
+    <string name="mexerica_platform_active">有効</string>
+</resources>

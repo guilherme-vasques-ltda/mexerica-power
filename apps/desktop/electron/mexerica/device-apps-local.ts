@@ -21,7 +21,7 @@ import { readDeviceAppsCapabilities } from './device-apps.ts'
 import type {
   DeviceDestinationApp,
   DeviceDestinations,
-  ThisMac,
+  LocalDeviceApps,
 } from '../../src/mexerica/device-apps/contract.ts'
 import type { AccessApp } from '../main/mexerica/device-apps/index.ts'
 
@@ -114,14 +114,16 @@ export function deviceAppsLocalChannels(deps: LocalDeps = liveDeps) {
   }
 
   return {
-    /** Null on Windows, Linux, an older macOS or before the local runtime started. */
-    'agent:mexericaDeviceAppsThisMac': async (): Promise<ThisMac | null> => {
+    /** Null before the local runtime starts; unsupported only when the app knows it is. */
+    'agent:mexericaDeviceAppsThisMac': async (): Promise<LocalDeviceApps> => {
+      if (deps.platform() !== 'darwin') return { unsupported: true }
+
       const root = deps.bundleRoot()
 
-      if (deps.platform() !== 'darwin' || !root) return null
+      if (!root) return null
       const apps = await deps.readAccess(root)
 
-      return apps ? { deviceId: deps.deviceId(), apps } : null
+      return apps ? { deviceId: deps.deviceId(), apps } : { unsupported: true }
     },
     /**
      * The system prompt, only for a window in front, an app the server offers that macOS has not

@@ -1,3 +1,6 @@
+import { categoryChoice } from './category-contract'
+
+import type { CategoryChoice } from './category-contract'
 import type { ServerProject } from './contract'
 
 const plain = (text: string) =>
@@ -7,11 +10,16 @@ const plain = (text: string) =>
     .toLowerCase()
 
 /** Projects whose name or a repository matches the search, newest change first. */
-export function matchingProjects(projects: ServerProject[], query: string): ServerProject[] {
+export function matchingProjects(
+  projects: ServerProject[],
+  query: string,
+  category?: CategoryChoice,
+): ServerProject[] {
   const words = plain(query).split(/\s+/u).filter(Boolean)
 
   return projects
     .filter((project) => {
+      if (category && categoryChoice(project.category) !== category) return false
       const text = plain([project.name, ...project.repos.map((repo) => repo.fullName)].join(' '))
 
       return words.every((word) => text.includes(word))

@@ -19,6 +19,7 @@ import { useSlackAgentBot } from '@/lib/test/doubles/slack-agent-bot'
 import { portabilityDb } from '@/lib/test/runtime-portability-db'
 import { agent } from '@/routes/agent/router'
 import { registerAgentRuntimeRoutes } from '@/routes/teams/agent-runtimes'
+import { readTeamDefaultModel } from '@/mexerica/default-model/store'
 
 import { ENGINE } from './report'
 import { useEnabledEngine } from './test-enabled'
@@ -143,6 +144,33 @@ test('a new Bot starts on a visible model, and an empty list never chooses a hid
   expect((await request(selected)).status).toBe(409)
   expect(shells).toHaveLength(1)
 })
+
+test.each([
+  { choice: selected, expectedModel: 'team-model' },
+  { choice: { teamId, runtimeId: 'previous', agentRuntime: 'pi' }, expectedModel: undefined },
+])(
+  'the saved team model applies only to a new Bot on its connection ($choice.agentRuntime)',
+  async ({ choice, expectedModel }) => {
+    visible = ['sample', 'team-model']
+    const preset = { runtimeId: id, model: 'team-model' }
+
+    await agentConversations().insertOne({
+      ...stored,
+      initialSessionConfig: { model: 'explicit-model' },
+    })
+    await memory.collection('mexerica_team_default_models').insertOne({ _id: teamId, ...preset })
+    expect(await readTeamDefaultModel(teamId)).toEqual(preset)
+    expect(await readTeamDefaultModel('another-team')).toBeNull()
+
+    expect((await request(choice)).status).toBe(201)
+    expect(shells.at(-1)).toMatchObject({ runtimeId: choice.runtimeId })
+    if (expectedModel) expect(shells.at(-1)).toMatchObject({ initialModel: expectedModel })
+    else expect(shells.at(-1)).not.toHaveProperty('initialModel')
+    expect(await agentConversations().findOne({ sessionId: 'saved' })).toMatchObject({
+      initialSessionConfig: { model: 'explicit-model' },
+    })
+  },
+)
 
 test('disabled servers reject direct placement, switches and saved sessions without fallback', async () => {
   config.mexericaEngineEnabled = false

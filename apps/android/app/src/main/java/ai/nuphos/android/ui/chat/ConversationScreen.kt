@@ -1201,25 +1201,25 @@ private fun ApprovalActions(part: ChatPart.Tool, enabled: Boolean, session: Chat
         if (enabled) {
             val canAnswer = !session.readOnly && (if (session.isNative) session.canReply else session.canSubmit)
             val heading = MaterialTheme.colorScheme.primary
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                // iOS `DesignPrimaryButtonStyle`: 48 pt tall, 16 pt sides, radius 10, callout medium in the heading fill.
-                Button(onClick = { session.decide(part.toolCallId, ChatSession.ApprovalDecision.Once) }, enabled = canAnswer,
-                    modifier = Modifier.heightIn(min = 48.dp).testTag("approve-once:${part.toolCallId}"), shape = NuphosRadius.button,
-                    contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 16.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = heading, contentColor = MaterialTheme.colorScheme.surface,
-                        disabledContainerColor = MaterialTheme.colorScheme.primaryContainer, disabledContentColor = LocalMuted.current)) {
-                    Text(stringResource(R.string.approve_once), fontSize = 16.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Medium)
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                androidx.compose.material3.FilledTonalButton(
+                    onClick = { session.decide(part.toolCallId, ChatSession.ApprovalDecision.Deny) },
+                    enabled = canAnswer,
+                    modifier = Modifier.weight(1f).heightIn(min = 48.dp).testTag("deny:${part.toolCallId}"),
+                    shape = NuphosRadius.button,
+                    colors = ButtonDefaults.filledTonalButtonColors(
+                        containerColor = MaterialTheme.colorScheme.surfaceVariant,
+                        contentColor = MaterialTheme.colorScheme.onSurface,
+                    ),
+                ) {
+                    Text(stringResource(R.string.deny), fontSize = 15.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Medium)
                 }
-                // iOS `.bordered` at `.controlSize(.small)`: a 28 pt capsule with 10 pt sides and a tinted fill.
-                // Material's Button holds 40 dp at least, so the capsule is drawn here.
-                androidx.compose.material3.Surface(onClick = { session.decide(part.toolCallId, ChatSession.ApprovalDecision.Deny) },
-                    enabled = canAnswer, shape = androidx.compose.foundation.shape.CircleShape,
-                    color = heading.copy(alpha = if (canAnswer) 0.12f else 0.06f),
-                    contentColor = if (canAnswer) heading else LocalMuted.current,
-                    modifier = Modifier.testTag("deny:${part.toolCallId}")) {
-                    Box(Modifier.heightIn(min = 28.dp).padding(horizontal = 10.dp), contentAlignment = Alignment.Center) {
-                        Text(stringResource(R.string.deny), style = IosText.footnote.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Medium))
-                    }
+                Button(onClick = { session.decide(part.toolCallId, ChatSession.ApprovalDecision.Once) }, enabled = canAnswer,
+                    modifier = Modifier.weight(1f).heightIn(min = 48.dp).testTag("approve-once:${part.toolCallId}"), shape = NuphosRadius.button,
+                    contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 16.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = heading, contentColor = MaterialTheme.colorScheme.onPrimary,
+                        disabledContainerColor = MaterialTheme.colorScheme.surfaceVariant, disabledContentColor = LocalMuted.current)) {
+                    Text(stringResource(R.string.approve_once), fontSize = 15.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Medium)
                 }
             }
         } else Text(stringResource(R.string.chat_approval_waiting_newer), style = IosText.caption, color = LocalMuted.current)
@@ -1361,8 +1361,8 @@ internal fun UserMessageBubble(text: String, selectable: Boolean = true) {
     Surface(
         modifier = Modifier.padding(start = 56.dp).widthIn(max = 640.dp).testTag("user-bubble"),
         shape = RoundedCornerShape(18.dp),
-        // iOS `Theme.sunken`.
-        color = MaterialTheme.colorScheme.primaryContainer,
+        // Neutral user bubble aligned with DESIGN.md §12 (`#EEEFF1` light / `#282C31` dark).
+        color = MaterialTheme.colorScheme.surfaceVariant,
     ) {
         Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             // Selection must never copy an abbreviated preview as the full message.

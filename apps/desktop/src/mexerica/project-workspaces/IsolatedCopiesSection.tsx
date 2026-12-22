@@ -9,9 +9,8 @@ import { LoadFailed } from '../../views/settings/shared.tsx'
 import { CopyItem } from './CopyItem.tsx'
 import { copyRows, runLimited, summarize } from './isolated-copies.ts'
 import { workspaceRequest } from './projectWorkspaceClient.ts'
-import { useProjectWorkspaces } from './useProjectWorkspaces.ts'
 
-import type { WorkspaceSetRecord } from './contract.ts'
+import type { WorkspaceSetRecord, WorktreeRecord } from './contract.ts'
 import type { RowState } from './CopyItem.tsx'
 import type { CopyRow } from './isolated-copies.ts'
 
@@ -37,8 +36,10 @@ export function IsolatedCopiesSection({
   onOpenConversation?: (sessionId: string) => void
   isActive?: (sessionId: string, teamId: string) => Promise<boolean>
 }) {
-  const records = useProjectWorkspaces(teamId)
-  const [sets, setSets] = useState<WorkspaceSetRecord[] | null>(null)
+  const [copies, setCopies] = useState<{
+    records: WorktreeRecord[]
+    sets: WorkspaceSetRecord[]
+  } | null>(null)
   const [failed, setFailed] = useState(false)
   const [attempt, setAttempt] = useState(0)
   const [states, setStates] = useState<Record<string, RowState>>({})
@@ -54,25 +55,33 @@ export function IsolatedCopiesSection({
 
   useEffect(() => {
     let cancelled = false
+    const load = () => {
+      void Promise.all([
+        workspaceRequest('project-workspaces:copies', teamId, {}),
+        workspaceRequest('project-workspaces:sets', teamId, null),
+      ])
+        .then(([records, sets]) => {
+          if (cancelled) return
+          setCopies({ records, sets })
+          setFailed(false)
+        })
+        .catch((err: unknown) => {
+          if (cancelled) return
+          setFailed(true)
+          toast.apiError(t('Could not load isolated copies'), err)
+        })
+    }
 
-    void workspaceRequest('project-workspaces:sets', teamId, null)
-      .then((next) => {
-        if (cancelled) return
-        setSets(next)
-        setFailed(false)
-      })
-      .catch((err: unknown) => {
-        if (cancelled) return
-        setFailed(true)
-        toast.apiError(t('Could not load isolated copies'), err)
-      })
+    load()
+    window.addEventListener('focus', load)
 
     return () => {
       cancelled = true
+      window.removeEventListener('focus', load)
     }
-  }, [teamId, attempt, records])
+  }, [teamId, attempt])
 
-  const rows = sets ? copyRows(records, sets) : []
+  const rows = copies ? copyRows(copies.records, copies.sets) : []
   const shape = rows
     .map((row) => `${row.key}:${row.members.map((m) => m.state).join(',')}`)
     .join('|')
@@ -154,7 +163,7 @@ export function IsolatedCopiesSection({
   let body
   const visible = rows.filter((row) => !row.finished)
 
-  if (!sets) {
+  if (!copies) {
     body = failed ? (
       <LoadFailed
         message={t('Couldn’t load isolated copies.')}

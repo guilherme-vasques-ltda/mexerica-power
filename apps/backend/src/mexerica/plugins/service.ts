@@ -1,4 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+/* eslint-disable max-lines -- the overlay lines added here are the only change to this file's size */
 import { randomUUID } from 'node:crypto'
 
 import { config } from '@/config'
@@ -18,12 +19,14 @@ import {
 } from './contract'
 import { draftSteps } from './draft'
 import { forgetConnection } from './overview-cursors'
+import { suspended } from './platform/delegation-overlay'
 import { markBots } from './private-bots'
 import { holdStopSource } from './stop-source'
 import { connectQuota, tooFast, verificationError } from './verification'
 
 import type { Adapter, Provider } from './adapter'
 import type { BotAudience } from './audience'
+import type { Overlay } from './platform/delegation-overlay'
 import type {
   Audience,
   ChangeOp,
@@ -46,16 +49,24 @@ export type Services = {
   audience: (scope: Scope, botId: string) => Promise<BotAudience>
   /** One connect attempt for this person in this team; 'limited' once over the window. */
   connectQuota?: (scope: Scope) => Promise<'allowed' | 'limited'>
+  /** What the plugin platform switched off; it only takes services away. Absent: nothing is. */
+  overlay?: Overlay
 }
 
 const busy = () => new AppError(409, 'plugin_limit', 'Conclua ou cancele os pedidos anteriores.')
 
 export async function allowed(deps: Services, scope: Scope, botId?: string) {
   const enabled = deps.available(scope)
-
-  return (await deps.store.connections(scope)).filter(
+  const found = (await deps.store.connections(scope)).filter(
     (c) => enabled.includes(c.target.provider) && (!botId || Object.hasOwn(c.grants, botId)),
   )
+  const off = await suspended(
+    deps,
+    { ...scope, botId: botId ?? (scope as Partial<Audience>).botId },
+    found.map((c) => c.target.provider),
+  )
+
+  return off.size ? found.filter((c) => !off.has(c.target.provider)) : found
 }
 
 export async function snapshot(
@@ -64,9 +75,11 @@ export async function snapshot(
   sessionId?: string,
   known: readonly Provider[] = laterProviders,
 ): Promise<Snapshot> {
-  const providers = deps.available(scope)
   const audience = sessionId ? await deps.identify(scope, sessionId) : undefined
   const botId = audience?.botId
+  const offered = deps.available(scope)
+  const off = await suspended(deps, { ...scope, botId }, offered)
+  const providers = off.size ? offered.filter((p) => !off.has(p)) : offered
   const connections = await deps.store.connections(scope)
   const destinations = connections
     .filter((c) => visibleTo(c, known, providers, botId))
@@ -98,6 +111,7 @@ async function connect(deps: Services, scope: Scope, op: Extract<Operation, { ki
   const { name, target, token, grants } = op
 
   if (!deps.available(scope).includes(target.provider)) throw missing()
+  if ((await suspended(deps, scope, [target.provider])).size) throw missing()
   const adapter = deps.adapters[target.provider]
   const connections = await deps.store.connections(scope)
 

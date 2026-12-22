@@ -28,6 +28,7 @@ import { AppError } from '@/lib/errors'
 import { logError } from '@/lib/observability'
 import { getSlackAgentThreadBySessionId } from '@/lib/slack/agent-bot'
 import { isTeamIdShape } from '@/lib/team-id'
+import { withArchivedStorage } from '@/mexerica/bot-storage/archived-usage'
 import { parseLifecycleParam } from '@/mexerica/conversation-lifecycle/params'
 import { nextPromptDetail } from '@/mexerica/next-prompt/policy'
 import { replyFailureLines, wantsReplyFailures } from '@/mexerica/reply-failure/timeline'
@@ -143,7 +144,7 @@ agent.get('/conversations', async (c) => {
   // `parents`: the page's threads' parents that sit on another page, so a
   // client that pages can nest them now. Clients that load every page ignore it.
   return c.json({
-    ...result,
+    ...(await withArchivedStorage(c, result, { sort, scope, limit, teamId })),
     conversations: rows.slice(0, result.conversations.length),
     parents: rows.slice(result.conversations.length),
   })

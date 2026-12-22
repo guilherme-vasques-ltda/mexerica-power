@@ -5,10 +5,17 @@ import { runInNewContext } from 'node:vm'
 
 import ts from 'typescript'
 
+import {
+  openStorageSetupLink,
+  STORAGE_CONNECT_ANCHOR,
+  STORAGE_CONNECT_LINK,
+} from '../../mexerica/files/settings-link.ts'
+
 // Execute the real hook with synchronous hooks and navigation boundary spies.
-function setup() {
+function setup(teamId: string | null = 'team') {
   const opened: { href: string; beside?: boolean }[] = []
   const external: string[] = []
+  const settings: string[] = []
   const source = readFileSync(new URL('./useWorkspaceChatLinks.tsx', import.meta.url), 'utf8')
   const exports: Record<
     string,
@@ -63,13 +70,15 @@ function setup() {
         if (name.endsWith('/WorkspacePaneContext'))
           return { useWorkspacePane: () => ({ active: true }) }
         if (name.endsWith('/useChatLinkMenuActions')) return { useChatLinkMenuActions: () => ({}) }
+        if (name.endsWith('/files/settings-link')) return { openStorageSetupLink }
 
         return {}
       },
     },
   )
   const links = exports.useWorkspaceChatLinks({
-    teamId: 'team',
+    teamId,
+    openSettingsSection: (section: string) => settings.push(section),
     accountsByTeam: {},
     githubInstallationsByTeam: {},
     grafanaInstancesByTeam: {},
@@ -80,10 +89,29 @@ function setup() {
     },
   })
 
-  return { links, opened, external }
+  return { links, opened, external, settings }
 }
 
 const url = 'https://github.com/acme/app/pull/42/files#diff-1'
+
+test('the storage help link only opens its native settings after a click in a team', () => {
+  const { links, settings, opened, external } = setup()
+
+  assert.deepEqual(settings, [])
+  assert.equal(links.openNuphosLinkFromChat(`${STORAGE_CONNECT_LINK}?team=other`), true)
+  assert.deepEqual(settings, [])
+  opened.length = 0
+  assert.equal(links.openNuphosLinkFromChat(STORAGE_CONNECT_LINK), true)
+  assert.deepEqual(settings, [STORAGE_CONNECT_ANCHOR])
+  assert.deepEqual(opened, [])
+  assert.deepEqual(external, [])
+
+  const noTeam = setup(null)
+
+  assert.equal(noTeam.links.openNuphosLinkFromChat(STORAGE_CONNECT_LINK), true)
+  assert.deepEqual(noTeam.settings, [])
+  assert.deepEqual(noTeam.external, [])
+})
 
 test('GitHub chat badges open the browser tab and retain deep links', () => {
   const { links, opened, external } = setup()

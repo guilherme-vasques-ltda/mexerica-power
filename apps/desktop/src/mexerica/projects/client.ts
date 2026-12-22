@@ -53,6 +53,7 @@ export type ProjectCapabilities = {
   folders: boolean
   /** A repository can stay linked while Bots stop getting it. */
   reposForBots: boolean
+  categories: boolean
 }
 
 export async function projectCapabilities(teamId: string): Promise<ProjectCapabilities> {
@@ -65,6 +66,7 @@ export async function projectCapabilities(teamId: string): Promise<ProjectCapabi
       projectManagement?: unknown
       projectFolders?: unknown
       reposForBots?: unknown
+      projectCategories?: unknown
     } | null
 
     return {
@@ -75,6 +77,7 @@ export async function projectCapabilities(teamId: string): Promise<ProjectCapabi
       management: value?.projectManagement === 1,
       folders: value?.projectFolders === 1,
       reposForBots: value?.reposForBots === 1,
+      categories: value?.projectCategories === 1,
     }
   } catch (error) {
     if (error instanceof ProjectError && error.status === 404)
@@ -86,6 +89,7 @@ export async function projectCapabilities(teamId: string): Promise<ProjectCapabi
         management: false,
         folders: false,
         reposForBots: false,
+        categories: false,
       }
     throw error
   }
