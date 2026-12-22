@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Mexerica: Account → Device apps (MEP-1615), the same words as Desktop. -->
+<resources>
+    <string name="mexerica_device_apps_title">Програми пристрою</string>
+    <string name="mexerica_device_apps_private">Доступ до застосунків працює лише у вашій приватній розмові з Bot.</string>
+    <string name="mexerica_device_apps_can_connect">Можна підключити: %1$s</string>
+    <string name="mexerica_device_apps_no_apps">Немає сумісних застосунків.</string>
+    <string name="mexerica_device_apps_not_verified">Не вдалося перевірити, які застосунки сумісні.</string>
+    <string name="mexerica_device_apps_load_failed">Не вдалося завантажити пристрої.</string>
+    <string name="mexerica_device_apps_none">Інших пристроїв немає.</string>
+    <string name="mexerica_device_apps_calendar">Календар</string>
+    <string name="mexerica_device_apps_reminders">Нагадування</string>
+    <string name="mexerica_device_apps_notes">Примітки</string>
+    <string name="mexerica_device_apps_contacts">Контакти</string>
+    <string name="mexerica_device_apps_location">Розташування</string>
+</resources>

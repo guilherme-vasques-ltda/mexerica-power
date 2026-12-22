@@ -8,6 +8,7 @@ import { showBotTrigger } from '../../lib/botDetailsPanel'
 import { useClockPresentation } from '../../mexerica/clock-format/preference'
 import { readableRefText } from '../../mexerica/entity-refs/text'
 import { useTakeHome } from '../../mexerica/notebooks/useTakeHome'
+import { useChannelLocalVideo } from '../../mexerica/video-attachments/useChannelLocalVideo'
 import { copyTransferImage } from '../agent/panel/copyTransferImage'
 import { renderAtlasMentionLink, renderMemberMentionLink } from '../agent/panel/messageInlineLinks'
 import { AGENT_MENTION } from '../agent/panel/messageMentionText'
@@ -120,6 +121,7 @@ export function ChannelMessages({
 }) {
   useClockPresentation()
   const renderAgentLink = useAgentLinks(teamId, onOpenNuphosLink)
+  const localVideo = useChannelLocalVideo(teamId, channelId, messages.at(-1)?.id, viewerId)
 
   useOpenAtPost(channelId)
   // A to-do or Inbox card a post names opens over the chat.
@@ -245,6 +247,7 @@ export function ChannelMessages({
                 onMenu={handleMenu}
                 onReply={canReply ? handleReply : undefined}
               />
+              {localVideo(message.id, senderOf(message))}
             </div>
           </>
         ),

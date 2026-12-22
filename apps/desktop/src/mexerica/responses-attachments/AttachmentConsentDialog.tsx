@@ -3,25 +3,24 @@ import { useState } from 'react'
 
 import { Modal } from '../../components/Modal'
 import { Button } from '../../components/ui/button'
-import { locale } from '../../i18n'
+import { locale, t } from '../../i18n'
 import { ModalBody, ModalFooter } from '../dialog/ModalLayout'
 import { formatSize } from '../files/contract'
+import { VideoAttachmentDetails } from '../video-attachments/details'
 
 import { AttachmentRangeRow } from './AttachmentRangeRow'
 import { consentCopy, destinationCopy, inspectIssueText, totalIssueText } from './copy.ts'
 import { rangeIssue, sentBytes, totalIssue } from './selection.ts'
 
-import type { Offer } from './consent-flow.ts'
-import type { Destination } from './contract.ts'
+import type { Offer, SkipIssue } from './consent-flow.ts'
 import type { Picked } from './selection.ts'
 
 /** Who receives the PDF and whose account pays, for the selected Claude or Google connection. */
-function DestinationSummary({ destination, model }: { destination: Destination; model: string }) {
-  const copy = destinationCopy(destination)
+function DestinationSummary({ provider, model }: { provider: string; model: string }) {
   const rows = [
-    [copy.providerLabel, copy.provider],
-    [copy.modelLabel, model],
-    [copy.payerLabel, copy.payer],
+    [t('Provider'), provider],
+    [t('Model'), model],
+    [t('Billed to'), t('The account on your {provider} connection', { provider })],
   ] as const
 
   return (
@@ -48,22 +47,41 @@ export function AttachmentConsentDialog({
   provider: string
   model: string
   onCancel: () => void
-  onWithoutReading: () => void
+  onWithoutReading?: () => void
   onConfirm: (picked: Picked[]) => Promise<void>
 }) {
   const copy = consentCopy()
-  const { limits, skipped, destination } = offer
+  const { limits, skipped, destination, video } = offer
   const selected = destination && destinationCopy(destination)
-  const shownProvider = selected?.provider ?? provider
+  const shownProvider = video?.provider ?? selected?.provider ?? provider
   const [picked, setPicked] = useState(offer.picked)
   const [busy, setBusy] = useState(false)
   const total = totalIssue(picked, limits)
   const blocked =
     total !== null ||
     skipped.length > 0 ||
-    picked.some((item) => rangeIssue(item.range, limits) !== null)
+    picked.some((item) => item.range.kind !== 'video' && rangeIssue(item.range, limits) !== null)
   const used = picked.reduce((sum, item) => sum + sentBytes(item), 0)
   const size = (bytes: number) => formatSize(bytes, locale)
+  const send = video ? t('Send message') : copy.send
+  const unreadable = video ? t('Remove the files that cannot be read.') : copy.unreadable
+  const alert = total
+    ? totalIssueText(total, { count: limits.count, size: size(limits.bytes) })
+    : skipped.length > 0 && unreadable
+  const status = alert ? (
+    <span role="alert" className="text-status-danger">
+      {alert}
+    </span>
+  ) : (
+    !video && <span className="tabular-nums">{copy.used(size(used), size(limits.bytes))}</span>
+  )
+
+  function skippedText(issue: SkipIssue) {
+    if (!video) return inspectIssueText(issue)
+    if (issue === 'limit') return t('Choose a video of up to 16 MB and 60 seconds.')
+
+    return t('An attachment cannot be read. Remove it and try again.')
+  }
 
   async function confirm() {
     setBusy(true)
@@ -78,71 +96,74 @@ export function AttachmentConsentDialog({
     <Modal
       open
       onClose={busy ? undefined : onCancel}
-      title={copy.title(shownProvider)}
-      description={copy.description(shownProvider, model)}
+      title={video ? t('Review video attachment') : copy.title(shownProvider)}
+      description={video ? undefined : copy.description(shownProvider, model)}
       width={520}
       footer={
-        <ModalFooter
-          status={
-            total ? (
-              <span role="alert" className="text-status-danger">
-                {totalIssueText(total, { count: limits.count, size: size(limits.bytes) })}
-              </span>
-            ) : skipped.length > 0 ? (
-              <span role="alert" className="text-status-danger">
-                {copy.unreadable}
-              </span>
-            ) : (
-              <span className="tabular-nums">{copy.used(size(used), size(limits.bytes))}</span>
-            )
-          }
-        >
+        <ModalFooter status={status}>
           <Button size="sm" type="button" variant="ghost" disabled={busy} onClick={onCancel}>
             {copy.cancel}
           </Button>
-          <Button
-            size="sm"
-            type="button"
-            variant="secondary"
-            disabled={busy}
-            onClick={onWithoutReading}
-          >
-            {copy.withoutReading}
-          </Button>
+          {onWithoutReading && !video && (
+            <Button
+              size="sm"
+              type="button"
+              variant="secondary"
+              disabled={busy}
+              onClick={onWithoutReading}
+            >
+              {copy.withoutReading}
+            </Button>
+          )}
           <Button size="sm" type="button" disabled={busy || blocked} onClick={() => void confirm()}>
-            {busy ? copy.preparing : copy.send}
+            {busy ? copy.preparing : send}
           </Button>
         </ModalFooter>
       }
     >
       <ModalBody>
-        {destination && selected ? (
+        {video?.provider && video.review && video.review.mode !== 'omitted' && (
+          <DestinationSummary provider={video.provider} model={model} />
+        )}
+        {!video && selected && (
           <>
-            <DestinationSummary destination={destination} model={model} />
+            <DestinationSummary provider={selected.provider} model={model} />
             <p className="text-[12px] text-secondary">
               {selected.coverage} {selected.citations}
             </p>
           </>
-        ) : (
-          <p className="text-[12px] text-secondary">{copy.coverage}</p>
         )}
+        {!video && !selected && <p className="text-[12px] text-secondary">{copy.coverage}</p>}
         <ul className="divide-y divide-line-control">
-          {picked.map((item, index) => (
-            <AttachmentRangeRow
-              key={item.path}
-              item={item}
-              limits={limits}
-              onChange={(next) =>
-                setPicked((list) => list.map((old, i) => (i === index ? next : old)))
-              }
-            />
-          ))}
+          {picked.map((item, index) =>
+            item.range.kind === 'video' ? (
+              video?.review && (
+                <li key={item.path}>
+                  <VideoAttachmentDetails
+                    name={item.file.name}
+                    size={item.file.size}
+                    review={video.review}
+                    provider={video.provider ?? undefined}
+                  />
+                </li>
+              )
+            ) : (
+              <AttachmentRangeRow
+                key={item.path}
+                item={item}
+                limits={limits}
+                onChange={(next) =>
+                  setPicked((list) => list.map((old, i) => (i === index ? next : old)))
+                }
+              />
+            ),
+          )}
           {skipped.map((item) => (
             <li key={item.path} className="flex min-w-0 items-start gap-2 py-3">
               <FileX aria-hidden className="mt-0.5 h-4 w-4 shrink-0 text-tertiary" />
               <div className="min-w-0">
                 <p className="truncate text-[13px] text-main">{item.name}</p>
-                <p className="text-[12px] text-tertiary">{inspectIssueText(item.issue)}</p>
+                <p className="text-[12px] text-tertiary">{skippedText(item.issue)}</p>
               </div>
             </li>
           ))}

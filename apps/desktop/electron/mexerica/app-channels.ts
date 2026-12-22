@@ -5,6 +5,7 @@ import { windowCaptureChannels } from '../main/mexerica/window-capture/bridge.ts
 import { openExternal } from '../main/open-external'
 import { projectMemoryChannels } from '../project-memory/service'
 
+import { agentCredentialChannels } from './agent-credentials/channels'
 import { approvalDefaultChannels } from './approval-default'
 import { areaPreferenceChannels } from './area-preferences'
 import { attachmentUploadChannels } from './attachment-upload'
@@ -66,6 +67,7 @@ import { vaultTotpChannels } from './vault-totp/channels'
 import { vaultTrustChannels } from './vault-trust-channels'
 import { mcpCallAuditChannels } from './mcp-call-audit'
 import { searchChannels } from './search'
+import { selectedVideoHistoryChannels } from './video-attachments/history'
 import { voiceChannels } from './voice-realtime'
 import { taskCompletionChannels } from './task-completion'
 
@@ -82,6 +84,7 @@ import type { IpcMainInvokeEvent } from 'electron'
 export const mexericaAppChannels = {
   ...clockChannels,
   ...approvalDefaultChannels,
+  ...agentCredentialChannels,
   ...equivalentModelChannels,
   ...autoCompactionChannels,
   ...responseStyleChannels,
@@ -140,6 +143,7 @@ export const mexericaAppChannels = {
   ...attachmentUploadChannels,
   ...checkpointChannels,
   ...responsesAttachmentChannels,
+  ...selectedVideoHistoryChannels,
   ...metaPdfChannels,
   ...offlineOutboxChannels,
   'atlas:googleLinkStatus': () => googleLinkStatus(),

@@ -30,7 +30,9 @@ export type NativeToolAdapter = Readonly<{
     input: Readonly<{
       connection: NativeConnection
       exchange: ToolTurn
-      request: Readonly<Pick<Turn, 'prompt' | 'systemPrompt' | 'text' | 'history' | 'postedText'>>
+      request: Readonly<
+        Pick<Turn, 'prompt' | 'systemPrompt' | 'text' | 'history' | 'postedText' | 'selectedVideo'>
+      >
       signal: AbortSignal
     }>,
   ) => Promise<void>
@@ -105,6 +107,7 @@ export async function runNativeToolTurn(
       text: turn.text,
       history: turn.history,
       postedText: turn.postedText,
+      ...(turn.selectedVideo && { selectedVideo: turn.selectedVideo }),
     },
     signal: launch.signal,
   })

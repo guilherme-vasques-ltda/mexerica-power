@@ -26,6 +26,7 @@ import { MexeriquinhaImage } from '../MexeriquinhaImage'
 import { SwitchRow } from '../whatsapp/WhatsappTranscription'
 
 import { DirectorEntry } from './director/DirectorEntry'
+import { HistoryEntryButton } from './history/HistoryEntryButton'
 import { BERGA_NAME } from './name'
 import { useBergaBotSections } from './queries'
 import { reopenVisualGuide } from './visualGuideStore'
@@ -90,7 +91,10 @@ export function BergaDetails({
           {BERGA_NAME}
         </p>
         {onOpenSession && (
-          <DirectorEntry teamId={teamId} className="mt-2" onOpenSession={onOpenSession} />
+          <div className="flex flex-wrap justify-center gap-x-2">
+            <DirectorEntry teamId={teamId} className="mt-2" onOpenSession={onOpenSession} />
+            <HistoryEntryButton teamId={teamId} className="mt-2" onOpenSession={onOpenSession} />
+          </div>
         )}
         <Button
           variant="ghost"
