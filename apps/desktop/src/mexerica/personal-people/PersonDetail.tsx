@@ -1,4 +1,13 @@
-import { CalendarHeart, Pencil, Plus, Repeat, SearchCheck, StickyNote, Users } from 'lucide-react'
+import {
+  CalendarHeart,
+  MailSearch,
+  Pencil,
+  Plus,
+  Repeat,
+  SearchCheck,
+  StickyNote,
+  Users,
+} from 'lucide-react'
 
 import { EmptyState } from '../../components/EmptyState'
 import { Button } from '../../components/ui/button'
@@ -191,10 +200,12 @@ export function PeopleEmpty({
   none,
   offline,
   onAdd,
+  onMail,
 }: {
   none: boolean
   offline: boolean
   onAdd: () => void
+  onMail?: () => void
 }) {
   return (
     <EmptyState
@@ -209,12 +220,19 @@ export function PeopleEmpty({
       }
       primaryAction={
         none
-          ? {
-              label: t('New person'),
-              icon: Plus,
-              disabled: offline,
-              onClick: onAdd,
-            }
+          ? onMail
+            ? {
+                label: t('Find people in email'),
+                icon: MailSearch,
+                disabled: offline,
+                onClick: onMail,
+              }
+            : {
+                label: t('New person'),
+                icon: Plus,
+                disabled: offline,
+                onClick: onAdd,
+              }
           : undefined
       }
     />

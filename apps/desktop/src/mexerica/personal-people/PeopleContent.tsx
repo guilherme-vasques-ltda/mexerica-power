@@ -17,6 +17,7 @@ import { civilToday, normalized } from './dates'
 import { discardDraft, draftKey } from './drafts'
 import { blocked, failure, fieldsOf, initials, rowSummary, transient } from './labels'
 import { NewPersonModal } from './NewPersonModal'
+import { usePeopleFromMail } from './usePeopleFromMail'
 import { PeopleEmpty, PersonDetail } from './PersonDetail'
 import { PersonEditor } from './PersonEditor'
 
@@ -43,6 +44,7 @@ export function PeopleContent({
   const [filter, setFilter] = useState('')
   const [category, setCategory] = useState('')
   const [adding, setAdding] = useState(false)
+  const { findButton, findPeople, findDialog } = usePeopleFromMail(scope, people, offline, extras)
   const [editing, setEditing] = useState(false)
   const [selected, setSelected] = useState<string>()
   const [leaving, setLeaving] = useState(false)
@@ -120,16 +122,10 @@ export function PeopleContent({
 
   function moveFocus(event: React.KeyboardEvent, id: string) {
     const index = shown.findIndex((row) => row.id === id)
-    const next =
-      event.key === 'ArrowDown'
-        ? shown[index + 1]
-        : event.key === 'ArrowUp'
-          ? shown[index - 1]
-          : event.key === 'Home'
-            ? shown[0]
-            : event.key === 'End'
-              ? shown.at(-1)
-              : undefined
+    const target = { ArrowDown: index + 1, ArrowUp: index - 1, Home: 0, End: shown.length - 1 }[
+      event.key
+    ]
+    const next = target === undefined ? undefined : shown[target]
 
     if (!next) return
     event.preventDefault()
@@ -154,6 +150,7 @@ export function PeopleContent({
               </p>
             )}
           </div>
+          {findButton}
           <Button size="sm" disabled={offline} onClick={() => setAdding(true)}>
             <Plus className="size-4" aria-hidden />
             {t('New person')}
@@ -260,9 +257,15 @@ export function PeopleContent({
             }}
           />
         ) : (
-          <PeopleEmpty none={people.length === 0} offline={offline} onAdd={() => setAdding(true)} />
+          <PeopleEmpty
+            none={people.length === 0}
+            offline={offline}
+            onAdd={() => setAdding(true)}
+            onMail={findPeople}
+          />
         )}
       </section>
+      {findDialog}
       {adding && (
         <NewPersonModal
           categories={categories}
