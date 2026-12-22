@@ -1,4 +1,4 @@
-import { isWorkflowStageKind, WORKFLOW_LIMITS } from './model.ts'
+import { isWorkflowRepairAction, isWorkflowStageKind, WORKFLOW_LIMITS } from './model.ts'
 
 import type { WorkflowDraft, WorkflowStage } from './model.ts'
 
@@ -52,6 +52,10 @@ function stageValue(value: unknown): WorkflowStage {
       kind,
       message: boundedText(stage.message, WORKFLOW_LIMITS.message, 'message'),
     }
+  if (kind === 'repair_action')
+    return isWorkflowRepairAction(stage.action)
+      ? { ...base, kind, action: stage.action }
+      : fail('Invalid stage')
   if (kind === 'human_approval') {
     const prompt = boundedText(stage.prompt, WORKFLOW_LIMITS.prompt, 'prompt')
 

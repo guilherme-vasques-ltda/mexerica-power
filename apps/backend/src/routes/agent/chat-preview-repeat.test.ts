@@ -144,7 +144,12 @@ async function headless(
     },
   })
 
-  expect(outcome).toEqual({ status: 'completed', finishReason: 'stop' })
+  // A turn that asked for an approval did not run to its end.
+  expect(outcome).toEqual({
+    status: 'completed',
+    finishReason: 'stop',
+    ...(frames.some((raw) => raw.includes('tool-approval-request')) ? {} : { ranToEnd: true }),
+  })
   expect(closed).toBe(true)
   expect(sent.some((raw) => raw.includes('session/cancel'))).toBe(false)
   const parsed = framesFrom(frames)

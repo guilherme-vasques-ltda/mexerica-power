@@ -17,7 +17,9 @@ export function noticeText(notice: ShowOnScreenNotice): string {
     case 'team_changed':
       return t('You changed teams, so the picture and the question were discarded.')
     case 'voice_failed':
-      return t('Your voice could not be turned into text. Nothing was sent. Try again.')
+      return t(
+        'Your voice could not be turned into text. The picture and the question were not sent. Try again.',
+      )
     case 'permission':
       return t('Screen recording is off. Allow it to frame part of the screen.')
     case 'protected':
@@ -32,6 +34,10 @@ export function noticeText(notice: ShowOnScreenNotice): string {
       return t('The screen could not be read. Try again.')
     case 'sent':
       return t('Picture and question sent.')
+    case 'handed':
+      return t(
+        'The conversation is sending the picture and the question. Check there that they went out.',
+      )
     case 'saved_draft':
       return t('Not sent yet. The picture and the question are in the conversation draft.')
   }

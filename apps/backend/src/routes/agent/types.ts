@@ -141,6 +141,8 @@ export type AgentRun = {
   // when the run aborts/errors before onFinish fires, which is exactly the
   // signal pumpAgentResponseToRun uses to suppress the turn-complete frame.
   lastFinishReason?: string
+  /** Mexerica (MEP-1627): the provider itself ended the turn, not a limit, a refusal or a Stop. */
+  ranToEnd?: true
   /** The turn ended because a command needs the user's authorization. The pump
    *  emits a clean turn-complete (NOT turn-paused) so the desktop does NOT
    *  auto-resume — it must wait for the user's approve/deny. */

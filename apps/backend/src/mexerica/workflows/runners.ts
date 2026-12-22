@@ -8,6 +8,7 @@ import { BRAND_NAME } from '@/mexerica/brand'
 
 import { stagePrompt } from './policy'
 import { defaultStageRunners } from './ports'
+import { onlyOwnerReads } from './repair/audience'
 import { stageReminderKey } from './withdraw'
 
 import type { StageRunners } from './ports'
@@ -20,6 +21,10 @@ export function workflowStageRunners(): StageRunners {
       const sessionId = run.definitionSnapshot.sessionId
       const userId = run.definitionSnapshot.createdBy
       const dueAt = new Date(Date.now() + REMINDER_DELAY_MS).toISOString()
+
+      // It may have been shared since the start, while the run waited for its turn.
+      if (run.repair && !(await onlyOwnerReads({ teamId: run.teamId, userId, sessionId })))
+        return { outcome: 'block', reason: 'conversation_shared' }
 
       try {
         await createReminder({
@@ -47,6 +52,7 @@ export function workflowStageRunners(): StageRunners {
       return { started: true }
     },
     gateCheck: defaultStageRunners.gateCheck,
+    repairAction: defaultStageRunners.repairAction,
     notify: async (run, stage, effectKey) => {
       const saved = await appendConversationMessages({
         sessionId: run.definitionSnapshot.sessionId,

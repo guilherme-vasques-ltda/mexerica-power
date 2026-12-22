@@ -1,8 +1,10 @@
 import { locale, t } from '../../../i18n/index.ts'
 
 import { isOpenRun } from './model.ts'
+import { repairPhaseLabel } from './repair.ts'
 
 import type {
+  WorkflowRepairPhase,
   WorkflowRun,
   WorkflowRunStatus,
   WorkflowStage,
@@ -11,8 +13,12 @@ import type {
 } from './model.ts'
 import type { StageState } from './stage-state.ts'
 
-const isKnownTemplate = (id: string) =>
-  id === 'triage-fix-approve-pr' || id === 'incident-triage' || id === 'review-and-publish'
+const KNOWN_TEMPLATES = new Set([
+  'triage-fix-approve-pr',
+  'incident-triage',
+  'review-and-publish',
+  'stopped-automation',
+])
 
 export function templateTitle(template: WorkflowTemplate): string {
   switch (template.id) {
@@ -22,6 +28,8 @@ export function templateTitle(template: WorkflowTemplate): string {
       return t('Triage an incident')
     case 'review-and-publish':
       return t('Review and publish')
+    case 'stopped-automation':
+      return t('Stopped automation')
     default:
       return template.title
   }
@@ -38,6 +46,10 @@ export function templateDescription(template: WorkflowTemplate): string {
     case 'review-and-publish':
       return t(
         'Review the changes, wait for a person to approve, then post that they are ready to publish.',
+      )
+    case 'stopped-automation':
+      return t(
+        'A Bot finds out why your automation stopped, you approve turning it back on, and its next run shows whether it is fixed.',
       )
     default:
       return ''
@@ -60,13 +72,17 @@ function knownStageTitle(key: string): string | null {
       return t('Review')
     case 'publish':
       return t('Publish')
+    case 'diagnose':
+      return t('Find the cause')
+    case 'resume':
+      return t('Turn the automation back on')
     default:
       return null
   }
 }
 
 export function templateStageTitle(templateId: string, stage: WorkflowTemplateStage): string {
-  if (!isKnownTemplate(templateId)) return stage.title
+  if (!KNOWN_TEMPLATES.has(templateId)) return stage.title
 
   return knownStageTitle(stage.key) ?? stage.title
 }
@@ -86,10 +102,15 @@ export function workflowStagesFromTemplate(template: WorkflowTemplate): Workflow
         {
           ...base,
           kind: 'agent_step',
-          instructions: t(
-            'Do the “{stage}” step in this workflow. Use the project and conversation context, then report the result.',
-            { stage: title },
-          ),
+          instructions:
+            stage.key === 'diagnose'
+              ? t(
+                  'Find out why the automation in the run input stopped: read its settings and its latest runs. Only read, change nothing. Report the likely cause and what to correct, in plain words.',
+                )
+              : t(
+                  'Do the “{stage}” step in this workflow. Use the project and conversation context, then report the result.',
+                  { stage: title },
+                ),
         },
       ]
     if (stage.kind === 'human_approval')
@@ -100,6 +121,8 @@ export function workflowStagesFromTemplate(template: WorkflowTemplate): Workflow
           prompt: t('Approve “{stage}” to continue this workflow?', { stage: title }),
         },
       ]
+    if (stage.kind === 'repair_action' && stage.action)
+      return [{ ...base, kind: 'repair_action', action: stage.action }]
     if (stage.kind === 'notify')
       return [
         {
@@ -142,7 +165,12 @@ export const RUN_STATUS_TONE: Record<WorkflowRunStatus, string> = {
   cancelled: 'text-tertiary',
 }
 
+const isRepairState = (state: StageState): state is `repair_${WorkflowRepairPhase}` =>
+  state.startsWith('repair_')
+
 export function stageStateLabel(state: StageState, paused: boolean): string {
+  if (isRepairState(state))
+    return repairPhaseLabel(state.slice('repair_'.length) as WorkflowRepairPhase)
   switch (state) {
     case 'done':
       return t('Done')

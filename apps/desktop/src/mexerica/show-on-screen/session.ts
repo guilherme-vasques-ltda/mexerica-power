@@ -17,8 +17,9 @@ export type Destination = { key: string; label: string }
 
 export type Question = { bytes: Uint8Array; text: string }
 
-/** `sent` went out, `draft` waits in the conversation, `moved` means another one is open now. */
-export type AskResult = 'sent' | 'draft' | 'moved'
+/** `sent` went out, `handed` is being sent by the conversation, which tells how it went, `draft`
+ *  waits in the conversation, `moved` means another one is open now. */
+export type AskResult = 'sent' | 'handed' | 'draft' | 'moved'
 
 type Voice = {
   phase(): DictationPhase
@@ -151,6 +152,8 @@ export function createShowOnScreen(deps: ShowOnScreenDeps) {
   }
 
   function watch(): void {
+    // A message on its way is told by its own result; `ask` checks the team before it leaves.
+    if (phase === 'sending') return
     if (deps.activeTeam() !== teamId) return end('team_changed')
     if (phase !== 'ready') return
     const current = deps.destination()
@@ -230,7 +233,7 @@ export function createShowOnScreen(deps: ShowOnScreenDeps) {
 
         return
       }
-      end(result === 'sent' ? 'sent' : 'saved_draft')
+      end(result === 'draft' ? 'saved_draft' : result)
     } catch {
       if (mine !== generation) return
       phase = 'ready'
@@ -249,6 +252,8 @@ export function createShowOnScreen(deps: ShowOnScreenDeps) {
     async act(action: PanelAction): Promise<void> {
       if (action.kind === 'stop') return voice.stop()
       if (action.kind === 'send') return send(action.text, action.revision)
+      // Too late to take it back: the panel stays and says whether it went out.
+      if (phase === 'sending') return
       if (action.kind === 'allow') deps.allowScreen()
       end(null)
     },

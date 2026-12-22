@@ -302,23 +302,34 @@ export async function executeAgentForTrigger(params: TriggerRunParams): Promise<
     })
 
     chatSpan.end()
-    if (source === 'agent.resource') {
-      await activeRun.activityRecorded
-      const aborted = activeRun.abortController.signal.aborted
-      const outcome = classifyTurn({
+    if (source === 'agent.resource') await activeRun.activityRecorded
+    const aborted = activeRun.abortController.signal.aborted
+    const finished =
+      !aborted &&
+      classifyTurn({
         frames: activeRun.frames,
         aborted,
         awaitingAuthorization: activeRun.awaitingAuthorization,
         awaitingDecision: activeRun.awaitingDecision,
-      })
+      })?.kind === 'finished'
+    // Mexerica (MEP-1627): a turn another conversation started may answer a queued fire too.
+    const ranToEnd = finished && run.ranToEnd ? { ranToEnd: true as const } : {}
 
-      if (!ended && (aborted || outcome?.kind !== 'finished'))
-        return { status: 'completed', finishReason: 'incomplete' }
+    if (source === 'agent.resource') {
+      if (!ended && !finished) return { status: 'completed', finishReason: 'incomplete' }
 
-      return { status: 'completed', finishReason: ended ?? activeRun.lastFinishReason ?? 'stop' }
+      return {
+        status: 'completed',
+        finishReason: ended ?? activeRun.lastFinishReason ?? 'stop',
+        ...ranToEnd,
+      }
     }
 
-    return { status: compact && ended ? 'failed' : 'completed', finishReason: ended ?? 'stop' }
+    return {
+      status: compact && ended ? 'failed' : 'completed',
+      finishReason: ended ?? 'stop',
+      ...ranToEnd,
+    }
   } catch (err) {
     const failed = recordTriggerRunFailure(
       err,

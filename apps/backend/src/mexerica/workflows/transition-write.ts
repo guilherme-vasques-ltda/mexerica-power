@@ -4,14 +4,22 @@ import { AppError } from '@/lib/errors'
 import { workflowRuns } from './store'
 
 import type { RunState } from './machine'
+import type { RepairState } from './repair/types'
 import type { WorkflowRun } from './store'
 import type { LoopVerdictRecord } from '@/mexerica/loops/verdict'
 import type { UpdateFilter } from 'mongodb'
 
+type TransitionExtra = {
+  tokens?: number
+  lastOutput?: string
+  lastVerdict?: LoopVerdictRecord
+  repair?: RepairState
+}
+
 export function transitionUpdate(
   state: RunState,
   now: Date,
-  extra: { tokens?: number; lastOutput?: string; lastVerdict?: LoopVerdictRecord } = {},
+  extra: TransitionExtra = {},
 ): UpdateFilter<WorkflowRun> {
   const set: Record<string, unknown> = {
     status: state.status,
@@ -33,6 +41,7 @@ export function transitionUpdate(
     ...(extra.tokens === undefined ? {} : { tokens: extra.tokens }),
     ...(extra.lastOutput === undefined ? {} : { lastOutput: extra.lastOutput }),
     ...(extra.lastVerdict === undefined ? {} : { lastVerdict: extra.lastVerdict }),
+    ...(extra.repair === undefined ? {} : { repair: extra.repair }),
   }
   const unset: Record<string, ''> = {}
 
@@ -51,7 +60,7 @@ export async function applyTransition(
   run: WorkflowRun,
   state: RunState,
   now: Date,
-  extra: { tokens?: number; lastOutput?: string; lastVerdict?: LoopVerdictRecord } = {},
+  extra: TransitionExtra = {},
 ): Promise<WorkflowRun | null> {
   return workflowRuns().findOneAndUpdate(
     { _id: run._id, teamId: run.teamId, version: run.version, status: run.status },
