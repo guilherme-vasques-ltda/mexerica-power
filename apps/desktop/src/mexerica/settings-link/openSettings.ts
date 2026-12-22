@@ -4,18 +4,24 @@ import { useEffect } from 'react'
 const OPEN_SETTINGS = 'mexerica:open-settings'
 
 /** Opens Settings on `section` in the window's active pane. */
-export function requestSettingsSection(section: string) {
-  window.dispatchEvent(new CustomEvent(OPEN_SETTINGS, { detail: section }))
+export function requestSettingsSection(section: string, filter?: string) {
+  window.dispatchEvent(
+    new CustomEvent(OPEN_SETTINGS, { detail: filter ? { section, filter } : section }),
+  )
 }
 
 /** The pane's side: only the active one opens, so a request opens Settings once. */
-export function useSettingsRequests(open: (section: string) => void, active: boolean) {
+export function useSettingsRequests(
+  open: (section: string, filter?: string) => void,
+  active: boolean,
+) {
   useEffect(() => {
     if (!active) return
     const listener = (event: Event) => {
-      const section = (event as CustomEvent<unknown>).detail
+      const { detail } = event as CustomEvent<string | { section: string; filter: string }>
 
-      if (typeof section === 'string') open(section)
+      if (typeof detail === 'string') open(detail)
+      else open(detail.section, detail.filter)
     }
 
     window.addEventListener(OPEN_SETTINGS, listener)

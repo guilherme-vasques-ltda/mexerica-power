@@ -1191,6 +1191,41 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Drive on MongoDB', () => {
     expect(await hits('reunião contrato')).toEqual([])
   })
 
+  test('⌘K finds only the documents the person can open, never a private draft', async () => {
+    type Found = { total: number; unread: number; items: { id: string; title: string }[] }
+    const find = (user: string, query: string, wiki = false) =>
+      json<Found>(
+        call(
+          user,
+          `${base}/drive/search?q=${encodeURIComponent(query)}${wiki ? '&wiki=true' : ''}`,
+        ),
+      )
+    const secret = await create(editor, { title: 'Zimbro privado', content: 'groselha' })
+    const team = await create(editor, { scope: 'team', title: 'Zimbro da equipe' })
+
+    expect(new Set((await find(editor, 'zimbro')).items.map(({ id }) => id))).toEqual(
+      new Set([secret.id, team.id]),
+    )
+    expect((await find(viewer, 'zimbro')).items.map(({ id }) => id)).toEqual([team.id])
+    expect(await find(viewer, 'groselha', true)).toEqual({ total: 0, unread: 0, items: [] })
+    await share(secret.id, [reader])
+    expect((await find(viewer, 'zimbro')).total).toBe(2)
+    expect((await call(viewer, `${base}/drive/search?q=z`)).status).toBe(400)
+    expect((await call(outsider, `${base}/drive/search?q=zimbro`)).status).toBe(404)
+    await documents().updateOne({ _id: team.id }, { $set: { archived: true } })
+    expect((await find(viewer, 'zimbro')).items.map(({ id }) => id)).toEqual([secret.id])
+  })
+
+  test('⌘K says how many Wiki pages were judged by title alone', async () => {
+    const { id: key } = await create(editor, { title: 'Pitanga', content: 'cajuína' })
+
+    await change(editor, key, 1, { action: 'publish' })
+    await documents().updateOne({ _id: key }, { $set: { 'published.fileId': 'missing' } })
+    const found = await json(call(viewer, `${base}/drive/search?q=caju%C3%ADna&wiki=true`))
+
+    expect(found).toEqual({ total: 0, unread: 1, items: [] })
+  })
+
   test('neither a private bot nor its owner DM can disclose data to an external link', async () => {
     const chat = crypto.randomUUID()
 

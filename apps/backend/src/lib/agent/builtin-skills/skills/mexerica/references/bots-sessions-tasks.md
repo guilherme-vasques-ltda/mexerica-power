@@ -190,6 +190,16 @@ Search (**⌘K** / **Ctrl+K**) also finds words inside messages, not only Bot an
 - **Indexing older messages…:** right after a server update, older messages are still being added. The search already works, but some older results may be missing until it finishes.
 - On an older server, the **Messages** filter shows nothing and the rest of search works as before.
 
+## Search documents, files, memories, skills and notes (Desktop)
+With **2 characters or more**, Search (**⌘K** / **Ctrl+K**) also looks in the places below. Each one that finds something gets its own group and a filter with how many it found. **Show all** or the filter lists up to **20**; a **+** after the number means there are more.
+
+- **Documents:** by title and folder. **Wiki:** by title and published text. You find only what you can already open.
+- **Files:** names and text of the files in your projects' folders **on this computer**. The search runs on your computer and nothing is sent to the server. Choosing a file shows it in its folder. Links, very large folders, files over 1 MB and the content of files that usually hold passwords (such as `.env`) are not read.
+- **Memories:** your own memories in this team and the team's. **Skills:** the team's and your personal ones, by name and description. **Notes:** only yours, without archived ones; if you turned Notes off, they are not searched.
+- **Keyboard:** with something typed, **Tab** moves through the filters and then People, and **Shift+Tab** goes back. With the field empty, Tab switches to People as before.
+- **What was not searched** is written at the end of the list: a place that did not answer (with **Retry**), Wiki pages seen only by title, projects whose folder is not on this computer, or files left out.
+- Tables and the public skills catalog are not searched. On an older server, some of these places do not appear.
+
 ## Creating and editing images (Desktop)
 - In a conversation you own, open the attachment menu and choose **Create or edit images**. The studio offers only models your saved connection is authorized to use for the selected action. Signing in to ChatGPT alone does not enable image creation or charge anything.
 - Use a supported OpenAI, Gemini, or Grok API connection on this computer. Gemini requires the professional access declaration for that connection. For Meta Image 2, connect a Meta Model API key that you are authorized to use for the billing account you name. That connection is only for images, is saved in this computer's secure storage for your account and team, and can be disconnected from the studio. The studio does not use your voice connection. The Meta billing account name is your declaration; Mexerica does not verify it with Meta. To invalidate the key itself, revoke it in the Meta dashboard.

@@ -125,7 +125,24 @@ export type PlaybookStamp = {
   sourceUpdatedAt?: string
 }
 
+/** One memory found by word, with only what a search result shows. */
+export type FoundMemory = {
+  id: string
+  scope: MemoryScope
+  title: string
+  text: string
+  updatedAt: string // ISO
+}
+
 export type RecordsSurface = {
+  /** Optional word search over what `list` serves this person in this team, newest first.
+   * Every word must match; a memory restricted to one conversation is never returned. */
+  search?(input: {
+    userId: string
+    teamId: string
+    words: string[]
+    limit: number
+  }): Promise<FoundMemory[]>
   controls?: MemoryControls
   /** Days without confirmation after which each type asks for a check. */
   shelfLifeDays?: Record<'fact' | 'artifact' | 'episode', number>
