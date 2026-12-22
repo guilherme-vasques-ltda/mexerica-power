@@ -3,6 +3,7 @@ import {
   DEVICE_APP_IDS,
   NO_DEVICE_APPS,
   otherComputers,
+  parseAccountDevices,
   parseDeviceAppGrants,
   parseDeviceAppsCapabilities,
   parsePersonalComputers,
@@ -11,6 +12,7 @@ import { agentAccount, AtlasHttpError, callJson } from '../agent/http.ts'
 import { initializedMachineDeviceIds } from '../main/device-identity.ts'
 
 import type {
+  AccountDevice,
   DeviceAppAccess,
   DeviceAppGrant,
   DeviceAppId,
@@ -33,10 +35,13 @@ export async function readDeviceAppsCapabilities(): Promise<DeviceAppsCapabiliti
 const text = (value: unknown, max: number) =>
   typeof value === 'string' && value.length > 0 && value.length <= max ? value : null
 
-export async function readPersonalComputers(
+/** One of the person's own lists, as the account on screen, without this computer. */
+async function readOwn<T extends { deviceId: string }>(
+  list: string,
+  parse: (response: unknown) => T[],
   teamId: unknown,
   userId: unknown,
-): Promise<PersonalComputer[]> {
+): Promise<T[]> {
   if (typeof teamId !== 'string' || !/^[a-f0-9]{24}$/i.test(teamId)) throw new Error('Invalid team')
   const account = await agentAccount()
 
@@ -46,14 +51,23 @@ export async function readPersonalComputers(
   if (!localIds) throw new Error('Missing computer identity')
   const response = await callJson(
     'GET',
-    `${ROOT}/personal-computers?teamId=${encodeURIComponent(teamId)}`,
+    `${ROOT}/${list}?teamId=${encodeURIComponent(teamId)}`,
     undefined,
     10_000,
     account,
   )
 
-  return otherComputers(parsePersonalComputers(response), localIds)
+  return otherComputers(parse(response), localIds)
 }
+
+export const readPersonalComputers = (
+  teamId: unknown,
+  userId: unknown,
+): Promise<PersonalComputer[]> =>
+  readOwn('personal-computers', parsePersonalComputers, teamId, userId)
+
+export const readAccountDevices = (teamId: unknown, userId: unknown): Promise<AccountDevice[]> =>
+  readOwn('account-devices', parseAccountDevices, teamId, userId)
 
 /** The person's grants for one bot; the server answers only their own. */
 export async function readDeviceAppGrants(botId: unknown): Promise<DeviceAppGrant[]> {
@@ -108,6 +122,8 @@ export const deviceAppsChannels = {
   'agent:mexericaDeviceAppsCapabilities': () => readDeviceAppsCapabilities(),
   'agent:mexericaDeviceAppsPersonalComputers': (_e: unknown, teamId: unknown, userId: unknown) =>
     readPersonalComputers(teamId, userId),
+  'agent:mexericaDeviceAppsAccountDevices': (_e: unknown, teamId: unknown, userId: unknown) =>
+    readAccountDevices(teamId, userId),
   'agent:mexericaDeviceAppsGrants': (_e: unknown, botId: unknown) => readDeviceAppGrants(botId),
   'agent:mexericaDeviceAppsSetGrant': (_e: unknown, input: unknown) => setDeviceAppGrant(input),
   'agent:mexericaDeviceAppsDecide': (_e: unknown, cardId: unknown, decision: unknown) =>
