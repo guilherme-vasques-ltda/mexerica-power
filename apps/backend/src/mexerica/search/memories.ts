@@ -16,7 +16,7 @@ import { literalPattern } from '../personal-notes/model'
 
 import { buildSafeSnippet } from './snippet'
 
-import type { MemoryScope } from '@/lib/agent/memory-native/types'
+import type { MemoryScope } from '@/lib/agent/memory-native/records-api-types'
 
 export type MemorySearchItem = {
   id: string
