@@ -37,6 +37,9 @@
 ## Signed-in Devices (`Settings → Signed-in devices`)
 Lists every device signed in to your account with name, approximate city/country (IP on hover), and last activity. Tokens expire after **14 days idle** or **30 days absolute**. **Sign out** or **Sign out all other devices** revokes sessions and closes tunnels immediately.
 
+## Who can share for you
+Only you, signed in to the app or the CLI, invite people to a conversation, open it to the team, make a Bot public, link a Slack, Lark or Discord account to you, or give a teammate use of your computer. Agent keys and a Bot's own turns cannot do any of that; a Bot can still invite teammates to a group chat, bring your Bot into a connected Slack channel or create a public Bot when you ask it to, but not while it answers a chat you are not in. Revoking an agent key does not undo what you shared yourself: review it in the conversation's **Share** and in the computer's access settings.
+
 ## Action approval for new conversations
 Choose how new conversations on this device start: **Approve automatically** (Full Access: the Bot acts without asking) or **Ask first** (Auto Mode: the Bot asks before actions that change something). Each conversation can still switch with the toggle in its composer.
 - **Where:** on the Desktop in `Settings → Privacy and security → Action approval`; on the iPhone and Android in `Account → Action approval` (tap your avatar, then **Settings** if the account menu appears); in the CLI with `/full-access`, which switches between approving automatically and asking first.

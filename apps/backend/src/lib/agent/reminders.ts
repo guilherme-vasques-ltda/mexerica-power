@@ -3,6 +3,7 @@ import { ObjectId } from 'mongodb'
 import { db } from '@/lib/db'
 import { AppError } from '@/lib/errors'
 import { getTeamMembership } from '@/lib/identity'
+import { tokenTeamFilter } from '@/lib/identity/token-team-scope'
 
 import { getConversationBySessionId } from './db'
 import { isTimeZone, parseDueAt } from './reminder-time'
@@ -183,10 +184,23 @@ export async function createReminder(
 
     return { reminder, created: true }
   } catch (error) {
+    const tokenTeam = tokenTeamFilter(undefined)
     const existing = input.dedupeKey
-      ? await reminders().findOne({ userId: input.userId, dedupeKey: input.dedupeKey })
+      ? await reminders().findOne({
+          userId: input.userId,
+          dedupeKey: input.dedupeKey,
+          ...(tokenTeam ? { teamId: tokenTeam } : {}),
+          ...(input.callerSessionId ? { sessionId: input.callerSessionId } : {}),
+        })
       : null
 
+    // The key belongs to a reminder this token or conversation may not see.
+    if (
+      !existing &&
+      (tokenTeam || input.callerSessionId) &&
+      (error as { code?: unknown }).code === 11000
+    )
+      throw new AppError(409, 'dedupe_key_in_use', 'dedupeKey is already in use; choose another')
     if (!existing) throw error
 
     return { reminder: existing, created: false }
@@ -216,11 +230,13 @@ export async function listReminders(
 }
 
 export async function getReminder(scope: ReminderScope, id: string): Promise<Reminder> {
+  const tokenTeam = tokenTeamFilter(undefined)
   const found = ObjectId.isValid(id)
     ? await reminders().findOne({
         ...notACheck,
         _id: new ObjectId(id),
         userId: scope.userId,
+        ...(tokenTeam ? { teamId: tokenTeam } : {}),
         ...(scope.sessionId ? { sessionId: scope.sessionId } : {}),
       })
     : null
