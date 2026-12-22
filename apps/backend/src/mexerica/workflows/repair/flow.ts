@@ -22,7 +22,7 @@ import {
   undoing,
   undone,
 } from './machine'
-import { versionAfter } from './types'
+import { LIVE_PHASES, versionAfter } from './types'
 
 import type { RepairActionStage } from '../policy'
 import type { WorkflowRun } from '../store'
@@ -43,7 +43,14 @@ const targetOf = (run: WorkflowRun): RepairTarget => {
 const save = (run: WorkflowRun, move: RepairMove, now: Date) =>
   applyTransition(run, move.state, now, { repair: move.repair })
 
-const changed = (error: unknown) => error instanceof AppError && error.code === 'trigger_changed'
+/** Why the target's own rules said no; undefined when it changed meanwhile or the call just broke. */
+const refusal = (error: unknown): string | undefined =>
+  error instanceof AppError && error.code !== 'trigger_changed' ? error.code : undefined
+
+function logUncertain(run: WorkflowRun, error: unknown): void {
+  if (error instanceof AppError) return
+  logError('mexerica.workflow.repair_uncertain', error, { run_id: run._id.toHexString() })
+}
 
 /** Shows the owner what the action would change as things stand now, or ends the run. */
 async function offer(run: WorkflowRun, step: RepairStep, now: Date): Promise<WorkflowRun | null> {
@@ -69,11 +76,12 @@ export async function openRepair(
   )
 }
 
-/** Settles a change whose result is unknown from the target's real state. */
+/** Settles a change that did not answer cleanly from the target's real state, never from the error. */
 async function settleChange(
   run: WorkflowRun,
   step: RepairStep,
   now: Date,
+  refused?: string,
 ): Promise<WorkflowRun | null> {
   const version = step.preview?.version ?? 0
   const found = await repairAction(step.action).read(targetOf(run))
@@ -81,6 +89,8 @@ async function settleChange(
   if (!found) return save(run, troubled(run, { ...step, phase: 'failed', reason: 'gone' }, now), now)
   if (found.at === 'after' && found.version === versionAfter(version))
     return save(run, applied(run, step, now), now)
+  if (refused && found.at === 'before')
+    return save(run, troubled(run, { ...step, phase: 'failed', reason: refused }, now), now)
   const untouched = found.at === 'before' && found.version === version
   const waited = now.getTime() - (step.startedAt?.getTime() ?? 0)
 
@@ -97,12 +107,9 @@ async function apply(run: WorkflowRun, step: RepairStep, now: Date): Promise<Wor
   try {
     await repairAction(step.action).execute(targetOf(run), step.preview?.version ?? 0, actor)
   } catch (error) {
-    if (error instanceof AppError && !changed(error))
-      return save(run, troubled(run, { ...step, phase: 'failed', reason: error.code }, now), now)
-    if (!changed(error))
-      logError('mexerica.workflow.repair_uncertain', error, { run_id: run._id.toHexString() })
+    logUncertain(run, error)
 
-    return settleChange(run, step, now)
+    return settleChange(run, step, now, refusal(error))
   }
 
   return save(run, applied(run, step, now), now)
@@ -113,10 +120,12 @@ async function settleUndo(
   run: WorkflowRun,
   step: RepairStep,
   now: Date,
+  refused?: string,
 ): Promise<WorkflowRun | null> {
   const found = await repairAction(step.action).read(targetOf(run))
 
   if (found?.at === 'before') return followUndo(run, step, now)
+  if (found && refused) return failUndo(run, step, refused, now)
   if (found && found.version === step.leftVersion) {
     const phase = step.stageKey === currentStep(run)?.stageKey ? 'broken' : 'confirmed'
 
@@ -142,24 +151,25 @@ async function followUndo(
   return saved && next ? takeBack(saved, next, now) : saved
 }
 
+const failUndo = (run: WorkflowRun, step: RepairStep, reason: string, now: Date) =>
+  save(
+    run,
+    end(run, { ...step, phase: 'undo_failed', reason }, 'failed', 'repair_undo_failed', now),
+    now,
+  )
+
 async function takeBack(run: WorkflowRun, step: RepairStep, now: Date): Promise<WorkflowRun | null> {
   const { undo } = repairAction(step.action)
-  const failed = (reason: string) =>
-    save(
-      run,
-      end(run, { ...step, phase: 'undo_failed', reason }, 'failed', 'repair_undo_failed', now),
-      now,
-    )
 
-  if (!undo) return failed('not_undoable')
+  if (!undo) return failUndo(run, step, 'not_undoable', now)
   const actor = { userId: repairOf(run).ownerUserId, teamId: run.teamId }
 
   try {
     await undo(targetOf(run), step.leftVersion ?? 0, actor)
   } catch (error) {
-    if (error instanceof AppError && !changed(error)) return failed(error.code)
+    logUncertain(run, error)
 
-    return settleUndo(run, step, now)
+    return settleUndo(run, step, now, refusal(error))
   }
 
   return followUndo(run, step, now)
@@ -255,4 +265,18 @@ export async function followRepair(run: WorkflowRun, now: Date): Promise<Workflo
   return run
 }
 
-export const readRun = (run: WorkflowRun) => workflowRuns().findOne({ _id: run._id })
+/** Looks at every repair that waits for its owner, for proof or for a cut-off change. */
+export async function followRepairs(now: Date): Promise<void> {
+  const open = workflowRuns().find({
+    status: { $in: ['running', 'waiting_approval'] },
+    'repair.steps.phase': { $in: [...LIVE_PHASES] },
+  })
+
+  for await (const run of open) {
+    try {
+      await followRepair(run, now)
+    } catch (error) {
+      logError('mexerica.workflow.repair_failed', error, { run_id: run._id.toHexString() })
+    }
+  }
+}

@@ -47,6 +47,7 @@ export function workflowStageRunners(): StageRunners {
       return { started: true }
     },
     gateCheck: defaultStageRunners.gateCheck,
+    repairAction: defaultStageRunners.repairAction,
     notify: async (run, stage, effectKey) => {
       const saved = await appendConversationMessages({
         sessionId: run.definitionSnapshot.sessionId,

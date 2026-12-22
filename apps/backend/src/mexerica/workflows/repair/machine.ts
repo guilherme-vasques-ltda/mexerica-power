@@ -2,7 +2,7 @@
 // and its repair record; the flow saves both in one conditional write.
 import { addEffect, advanceFrom, push, runIdOf, stateFrom, terminal } from '../machine-shared'
 
-import { APPLIED_PHASES, versionAfter } from './types'
+import { APPLIED_PHASES, BUSY_PHASES, versionAfter } from './types'
 
 import type { RunState, TransitionResult } from '../machine-shared'
 import type { RunHistoryEntry, RunStatus } from '../policy'
@@ -109,24 +109,37 @@ export function applied(run: WorkflowRun, step: RepairStep, now: Date): RepairMo
   )
 }
 
+/** Proved. The wait held no running slot, so a next stage lines up for one again. */
 export function confirmed(run: WorkflowRun, step: RepairStep, at: Date, now: Date): RepairMove {
+  const state = settled(
+    advanceFrom(
+      runIdOf(run),
+      run,
+      run.definitionSnapshot,
+      {
+        history: run.history,
+        from: run.status,
+        entry: { stageKey: step.stageKey, outcome: 'advance' },
+      },
+      addEffect(run.completedEffects, run.idempotencyKey),
+      now,
+    ),
+  )
+
   return {
     repair: withStep(repairOf(run), { ...step, phase: 'confirmed', proofAt: at }),
-    state: settled(
-      advanceFrom(
-        runIdOf(run),
-        run,
-        run.definitionSnapshot,
-        {
-          history: run.history,
-          from: run.status,
-          entry: { stageKey: step.stageKey, outcome: 'advance' },
-        },
-        addEffect(run.completedEffects, run.idempotencyKey),
-        now,
-      ),
-    ),
+    state: state.status === 'running' ? { ...state, status: 'queued' } : state,
   }
+}
+
+/** Whether the repair holds the run: only an offer nobody answered can be paused. */
+export function repairHolds(run: WorkflowRun, wish: 'cancel' | 'pause'): boolean {
+  if (run.repair?.steps.some((step) => step.phase === 'undoing')) return true
+  const phase = currentStep(run)?.phase
+
+  if (phase === undefined) return false
+
+  return wish === 'cancel' ? BUSY_PHASES.includes(phase) : phase !== 'awaiting'
 }
 
 export const lastApplied = (repair: RepairState): RepairStep | undefined =>

@@ -4,6 +4,7 @@ import { agentConversations } from '@/lib/agent/db/shared'
 import { agentTriggers } from '@/lib/agent/trigger-db'
 import { projects } from '@/mexerica/projects/store'
 import { canDecideOnRun } from '@/mexerica/workflows/management'
+import { currentStep } from '@/mexerica/workflows/repair/machine'
 import { workflowRuns, workflows } from '@/mexerica/workflows/store'
 
 import { bergaRequests, clip } from './dispatch-store'
@@ -30,6 +31,8 @@ export type BergaAttentionItem = {
   projectId?: string
   /** The workflow run waiting for approval. */
   runId?: string
+  /** A repair of the person's own automation: it is approved on its card, never from a list. */
+  repair?: true
   at: string
 }
 
@@ -142,7 +145,12 @@ async function waitingWorkflowRuns(
 
   if (allowed.length === 0) return []
   const relevant = await workflowRuns()
-    .find({ teamId: scope.teamId, status: 'waiting_approval', projectId: { $in: allowed } })
+    .find({
+      teamId: scope.teamId,
+      status: 'waiting_approval',
+      projectId: { $in: allowed },
+      $or: [{ repair: { $exists: false } }, { 'repair.ownerUserId': scope.userId }],
+    })
     .sort({ stageStartedAt: -1, _id: -1 })
     .limit(KEPT)
     .toArray()
@@ -161,12 +169,15 @@ async function waitingWorkflowRuns(
 
     if (!definition) return []
     const stage = run.definitionSnapshot.stages[run.stageIndex]
-    const prompt = stage?.kind === 'human_approval' ? stage.prompt : undefined
+    const step = run.repair && currentStep(run)
+    const prompt = stage?.kind === 'human_approval' ? stage.prompt : step?.preview?.name
+    const round = step ? `:${step.phase}:${String(step.preview?.version ?? 0)}` : ''
 
     return [
       {
-        key: `workflow:${run._id.toHexString()}:${String(run.stageIndex)}:${String(run.attempt)}`,
+        key: `workflow:${run._id.toHexString()}:${String(run.stageIndex)}:${String(run.attempt)}${round}`,
         kind: 'workflow_waiting' as const,
+        ...(run.repair ? { repair: true as const } : {}),
         title: definition.name,
         ...(prompt ? { detail: clip(prompt, DETAIL) } : {}),
         sessionId: definition.sessionId,

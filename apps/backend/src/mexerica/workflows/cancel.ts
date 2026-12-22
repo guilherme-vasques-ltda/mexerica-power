@@ -6,6 +6,7 @@ import { applyDecision } from './machine'
 import { push } from './machine-shared'
 import { getWorkflowRun } from './management'
 import { MAX_OUTPUT } from './policy'
+import { repairHolds } from './repair/machine'
 import { workflowRuns } from './store'
 import { saveTransition } from './transition-write'
 import { settleNotStarted, withdrawStageReminder } from './withdraw'
@@ -21,6 +22,9 @@ export async function cancelRun(
   by?: string,
 ): Promise<WorkflowRun> {
   const run = await getWorkflowRun(teamId, runId)
+
+  if (repairHolds(run, 'cancel'))
+    throw new AppError(409, 'repair_busy', 'The repair is being settled; try again in a moment')
   const result = applyDecision(run, run.definitionSnapshot, 'cancel', now, by)
 
   if (!result.ok) throw new AppError(409, result.error, `Illegal transition: ${result.error}`)

@@ -1679,6 +1679,7 @@
   "POST /agent-sessions/:sessionId/teams/:teamId/personal-credentials/google/read": "user",
   "GET /teams/:teamId/mexerica-projects/:projectId/workflows": "member",
   "POST /teams/:teamId/mexerica-projects/:projectId/workflows": "member",
+  "GET /teams/:teamId/mexerica-projects/:projectId/workflows/stopped-automations": "member",
   "GET /teams/:teamId/mexerica-projects/:projectId/workflows/workflow-templates": "member",
   "PATCH /teams/:teamId/mexerica-projects/:projectId/workflows/:workflowId": "member",
   "DELETE /teams/:teamId/mexerica-projects/:projectId/workflows/:workflowId": "member",

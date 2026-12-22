@@ -51,6 +51,8 @@ export function liveServerFlags(): Record<string, boolean> {
     'Audio and video transcription': config.mexericaTranscription.enabled,
     Loops: config.mexericaLoops,
     Workflows: config.mexericaWorkflows,
+    'Workflows: repair a stopped automation':
+      config.mexericaWorkflows && config.mexericaWorkflowRepairs,
     'Incognito conversations': config.mexericaPrivateRooms.enabled,
     'Shared tasks': config.mexericaSharedTasks.read || config.mexericaSharedTasks.write,
     'My tasks': config.mexericaPersonalTasks.enabled,

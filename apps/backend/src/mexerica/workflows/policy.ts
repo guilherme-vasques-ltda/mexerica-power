@@ -1,6 +1,9 @@
 // Workflows (MEP-1389): definitions, stages and validation. Pure: no clock, no storage.
 import { parseScheduledGate } from '@/mexerica/scheduled-gate'
 
+import { REPAIR_ACTIONS } from './repair/types'
+
+import type { RepairActionCode, RepairDecision } from './repair/types'
 import type { ScheduledGate } from '@/mexerica/scheduled-gate'
 import type { ObjectId } from 'mongodb'
 
@@ -33,7 +36,14 @@ export const GATE_POLL_MS = 5 * MINUTE
 
 export const STAGE_KEY = /^[a-z0-9][a-z0-9_-]{0,31}$/u
 
-export const STAGE_KINDS = ['agent_step', 'gate_check', 'human_approval', 'notify'] as const
+/** A new kind needs an entry here, its default timeout, its fields in `parseStage` and its runner. */
+export const STAGE_KINDS = [
+  'agent_step',
+  'gate_check',
+  'human_approval',
+  'notify',
+  'repair_action',
+] as const
 export type StageKind = (typeof STAGE_KINDS)[number]
 
 export const DEFAULT_TIMEOUT_MINUTES: Record<StageKind, number> = {
@@ -41,6 +51,7 @@ export const DEFAULT_TIMEOUT_MINUTES: Record<StageKind, number> = {
   gate_check: 5,
   human_approval: 1440,
   notify: 5,
+  repair_action: 5,
 }
 
 export type StageOutcome = 'advance' | 'retry' | 'block' | 'fail' | 'wait'
@@ -72,7 +83,10 @@ export type HumanApprovalStage = StageBase & {
   onReject?: string
 }
 export type NotifyStage = StageBase & { kind: 'notify'; message: string }
-export type StageDef = AgentStepStage | GateCheckStage | HumanApprovalStage | NotifyStage
+/** Only a code of the server's closed list: it carries no command, target or text of a Bot. */
+export type RepairActionStage = StageBase & { kind: 'repair_action'; action: RepairActionCode }
+export type StageDef =
+  AgentStepStage | GateCheckStage | HumanApprovalStage | NotifyStage | RepairActionStage
 
 export type WorkflowDefinition = {
   _id: ObjectId
@@ -106,7 +120,7 @@ export type RunHistoryEntry = {
   to: RunStatus
   stageKey?: string
   outcome?: StageOutcome
-  decision?: Decision
+  decision?: Decision | RepairDecision
   by?: string
 }
 
@@ -199,6 +213,13 @@ function parseStage(raw: unknown, ownerUserId: string): StageResult {
 
     return { ok: true, stage }
   }
+  if (kind === 'repair_action') {
+    const action = REPAIR_ACTIONS.find((code) => code === raw.action)
+
+    return action === undefined
+      ? { ok: false, error: 'invalid_stage' }
+      : { ok: true, stage: { ...base, kind, action } }
+  }
   const message = parseText(raw.message, MAX_MESSAGE)
 
   return message === null
@@ -225,6 +246,9 @@ function parseStages(raw: unknown, owner: string): StagesResult {
       const target = stages.findIndex((candidate) => candidate.key === stage.onReject)
 
       if (target === -1) return { ok: false, error: 'invalid_on_reject' }
+      // A repair is never run over again: its record says what is in place and what can be undone.
+      if (stages.slice(target).some((row) => row.kind === 'repair_action'))
+        return { ok: false, error: 'invalid_on_reject' }
     }
     seen.add(stage.key)
     stages.push(stage)

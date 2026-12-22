@@ -77,8 +77,8 @@ export const APPLIED_PHASES: readonly RepairPhase[] = [
 /** Running, but only waiting for the world: these hold none of the running slots. */
 export const SLOTLESS_PHASES: readonly RepairPhase[] = ['uncertain', 'watching']
 
-/** A change or its undo is in flight: the run cannot be cancelled or paused under it. */
-export const BUSY_PHASES: readonly RepairPhase[] = ['executing', 'undoing']
+/** Nobody knows yet what the target looks like: the run cannot be cancelled under it. */
+export const BUSY_PHASES: readonly RepairPhase[] = ['executing', 'uncertain', 'undoing']
 
 /** What the sweep looks at again. */
-export const LIVE_PHASES: readonly RepairPhase[] = ['awaiting', ...SLOTLESS_PHASES, ...BUSY_PHASES]
+export const LIVE_PHASES: readonly RepairPhase[] = ['awaiting', 'watching', ...BUSY_PHASES]

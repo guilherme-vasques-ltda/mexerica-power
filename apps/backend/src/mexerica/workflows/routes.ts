@@ -4,11 +4,13 @@ import { Hono } from 'hono'
 import { z } from 'zod'
 
 import { AppError } from '@/lib/errors'
+import { config } from '@/config'
 import { zv } from '@/lib/validate'
 import { canEditProject } from '@/mexerica/projects/access'
 import { PROJECT_ID } from '@/mexerica/projects/schema'
 import { readProject } from '@/mexerica/projects/service'
 import { sanitizeScheduledGateForRead } from '@/mexerica/scheduled-gate'
+import { agentCallerOf } from '@/mexerica/trigger-guard'
 
 import { cancelledStageView } from './cancel'
 import {
@@ -27,8 +29,10 @@ import {
   MAX_STAGES,
   MAX_TOKENS_PER_RUN,
 } from './policy'
+import { stoppedAutomations } from './repair/automation-resume'
+import { isRepairPrivate, repairView } from './repair/view'
 import { cancelRun, createWorkflow, decide, pauseRun, resumeRun, startRun } from './service'
-import { WORKFLOW_TEMPLATES } from './templates'
+import { workflowTemplates } from './templates'
 
 import type { StageDef, WorkflowDefinition } from './policy'
 import type { WorkflowRun } from './store'
@@ -65,10 +69,23 @@ const createBody = zv(
     .strict(),
 )
 const patchBody = zv('json', z.object({ enabled: z.boolean() }).strict())
-const startBody = zv('json', z.object({ input: z.string().max(MAX_INPUT).optional() }).strict())
+const startBody = zv(
+  'json',
+  z
+    .object({
+      input: z.string().max(MAX_INPUT).optional(),
+      automationId: z.string().regex(WORKFLOW_ID).optional(),
+    })
+    .strict(),
+)
 const decideBody = zv(
   'json',
-  z.object({ decision: z.enum(['approve', 'reject', 'cancel']) }).strict(),
+  z
+    .object({
+      decision: z.enum(['approve', 'reject', 'cancel', 'undo', 'keep']),
+      version: z.number().int().min(0).optional(),
+    })
+    .strict(),
 )
 
 function presentStage(stage: StageDef) {
@@ -95,7 +112,9 @@ function presentWorkflow(definition: WorkflowDefinition) {
   }
 }
 
-function presentRun(workflowRun: WorkflowRun, now: Date) {
+function presentRun(workflowRun: WorkflowRun, now: Date, viewerId: string) {
+  const hidden = isRepairPrivate(workflowRun, viewerId)
+
   return {
     id: workflowRun._id.toHexString(),
     projectId: workflowRun.projectId,
@@ -103,12 +122,13 @@ function presentRun(workflowRun: WorkflowRun, now: Date) {
     status: workflowRun.status,
     stageIndex: workflowRun.stageIndex,
     attempt: workflowRun.attempt,
-    input: workflowRun.input ?? null,
-    lastOutput: workflowRun.lastOutput ?? null,
-    lastVerdict: workflowRun.lastVerdict ?? null,
+    input: hidden ? null : (workflowRun.input ?? null),
+    lastOutput: hidden ? null : (workflowRun.lastOutput ?? null),
+    lastVerdict: hidden ? null : (workflowRun.lastVerdict ?? null),
     tokens: workflowRun.tokens,
     reason: workflowRun.reason ?? null,
     cancelledStage: cancelledStageView(workflowRun.cancelledStage, now),
+    repair: repairView(workflowRun, viewerId),
     queuedAt: workflowRun.queuedAt.toISOString(),
     stageStartedAt: workflowRun.stageStartedAt.toISOString(),
     stageDeadlineAt: workflowRun.stageDeadlineAt?.toISOString() ?? null,
@@ -158,7 +178,8 @@ export function createWorkflowRoutes(live: ProjectDeps, on: () => boolean) {
 
     return workflowRun
   }
-  const present = (workflowRun: WorkflowRun) => presentRun(workflowRun, live.now())
+  const present = (c: Context<Env>, workflowRun: WorkflowRun) =>
+    presentRun(workflowRun, live.now(), c.get('userId'))
   const app = new Hono<Env>()
 
   app.get('/:projectId/workflows', workflowOnly, project, async (c) => {
@@ -169,7 +190,7 @@ export function createWorkflowRoutes(live: ProjectDeps, on: () => boolean) {
 
     return c.json({
       workflows: list.workflows.map(presentWorkflow),
-      runs: list.runs.map((row) => presentRun(row, now)),
+      runs: list.runs.map((row) => presentRun(row, now, who.userId)),
     })
   })
   app.post('/:projectId/workflows', workflowOnly, project, createBody, async (c) => {
@@ -186,7 +207,21 @@ export function createWorkflowRoutes(live: ProjectDeps, on: () => boolean) {
   app.get('/:projectId/workflows/workflow-templates', workflowOnly, project, async (c) => {
     await visible(c, c.req.valid('param').projectId)
 
-    return c.json({ templates: WORKFLOW_TEMPLATES })
+    return c.json({ templates: workflowTemplates(config.mexericaWorkflowRepairs) })
+  })
+  app.get('/:projectId/workflows/stopped-automations', workflowOnly, project, async (c) => {
+    const projectId = c.req.valid('param').projectId
+    const { who } = await visible(c, projectId)
+    const found = await stoppedAutomations({ ...who, projectId }, live.now())
+
+    return c.json({
+      automations: found.map((row) => ({
+        id: row.id,
+        name: row.name,
+        failures: row.failures,
+        stoppedAt: row.stoppedAt?.toISOString() ?? null,
+      })),
+    })
   })
   app.patch('/:projectId/workflows/:workflowId', workflowOnly, workflow, patchBody, async (c) => {
     const { projectId, workflowId } = c.req.valid('param')
@@ -220,10 +255,11 @@ export function createWorkflowRoutes(live: ProjectDeps, on: () => boolean) {
     async (c) => {
       const { projectId, workflowId } = c.req.valid('param')
       const who = await decideable(c, projectId)
-      const input = c.req.valid('json').input
+      const { input, automationId } = c.req.valid('json')
 
       return c.json(
         present(
+          c,
           await startRun(
             {
               teamId: who.teamId,
@@ -232,6 +268,7 @@ export function createWorkflowRoutes(live: ProjectDeps, on: () => boolean) {
               startedBy: who.userId,
               trigger: { kind: 'manual' },
               ...(input === undefined ? {} : { input }),
+              ...(automationId === undefined ? {} : { automationId }),
             },
             live.now(),
           ),
@@ -244,11 +281,17 @@ export function createWorkflowRoutes(live: ProjectDeps, on: () => boolean) {
     const { projectId, runId } = c.req.valid('param')
     const who = await decideable(c, projectId)
 
+    const { decision, version } = c.req.valid('json')
+
     await runInProject(c, projectId, runId)
 
     return c.json(
       present(
-        await decide(who.teamId, runId, who.userId, c.req.valid('json').decision, true, live.now()),
+        c,
+        await decide(who.teamId, runId, who.userId, decision, true, live.now(), {
+          ...agentCallerOf(c as never),
+          ...(version === undefined ? {} : { version }),
+        }),
       ),
     )
   })
@@ -258,7 +301,7 @@ export function createWorkflowRoutes(live: ProjectDeps, on: () => boolean) {
 
     await runInProject(c, projectId, runId)
 
-    return c.json(present(await pauseRun(who.teamId, runId, live.now(), who.userId)))
+    return c.json(present(c, await pauseRun(who.teamId, runId, live.now(), who.userId)))
   })
   app.post('/:projectId/workflows/runs/:runId/resume', workflowOnly, run, async (c) => {
     const { projectId, runId } = c.req.valid('param')
@@ -266,7 +309,7 @@ export function createWorkflowRoutes(live: ProjectDeps, on: () => boolean) {
 
     await runInProject(c, projectId, runId)
 
-    return c.json(present(await resumeRun(who.teamId, runId, live.now(), who.userId)))
+    return c.json(present(c, await resumeRun(who.teamId, runId, live.now(), who.userId)))
   })
   app.post('/:projectId/workflows/runs/:runId/cancel', workflowOnly, run, async (c) => {
     const { projectId, runId } = c.req.valid('param')
@@ -274,7 +317,7 @@ export function createWorkflowRoutes(live: ProjectDeps, on: () => boolean) {
 
     await runInProject(c, projectId, runId)
 
-    return c.json(present(await cancelRun(who.teamId, runId, live.now(), who.userId)))
+    return c.json(present(c, await cancelRun(who.teamId, runId, live.now(), who.userId)))
   })
 
   return app
