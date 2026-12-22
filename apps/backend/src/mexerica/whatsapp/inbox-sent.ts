@@ -13,11 +13,14 @@ import { sealSessionValue } from './session-crypto'
 
 import type { MessageSecret } from './inbox-docs'
 import type { SessionSealKeys } from './session-crypto'
+import type { MessageMedia } from './transcript-field'
 
 /** A reply the bot sent: the bridge's id, or none when it never confirmed it went out. */
 export type SentReply = {
   id?: string
   text: string
+  /** Of a file sent; only the bot computer's inbox sends any. */
+  media?: MessageMedia
   at: Date
   /** Asked again after the write: the number is still the one the reply went out on. */
   stillLive: () => Promise<boolean>

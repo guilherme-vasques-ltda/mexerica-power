@@ -149,6 +149,19 @@ describe('turn MCP', () => {
     expect(JSON.stringify(listed)).not.toContain('c2')
   })
 
+  test('a turn outsiders woke never sends the bot’s files', async () => {
+    const { deps, sent } = setup()
+    const file = async () => {
+      throw new Error('never asked')
+    }
+    const turn = await turnMcp({ ...deps, file }, mintTurnCredential(keys, claims()))
+    const args = { label: 'step', contactId: 'c1', text: 'oi', fileId: 'f1' }
+
+    expect(JSON.stringify(turn?.surface.toolDefinitions)).not.toContain('fileId')
+    expect(await turn?.tools.whatsapp_reply?.(args)).toMatchObject({ isError: true })
+    expect(sent).toEqual([])
+  })
+
   test('refuses to read or answer a contact outside the batch', async () => {
     const { deps, sent } = setup()
     const turn = await turnMcp(deps, mintTurnCredential(keys, claims()))

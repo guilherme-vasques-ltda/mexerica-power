@@ -161,6 +161,8 @@ export class HostBridge {
         return result
       },
       'message.replyTo': (p: unknown) => this.replyTo(p),
+      'message.fileTo': async (p: unknown) =>
+        this.accounts.sendFile({ ...(p as object), to: await this.chatFor(p) }),
       'inbox.read': async (p: unknown) => {
         const params = (p ?? {}) as Record<string, unknown>
 

@@ -11,9 +11,13 @@ import {
   type IncomingMessage,
 } from './protocol'
 import {
+  documentName,
   downloadableOf,
+  fileContent,
+  getFile,
   MAX_UPLOAD_BYTES,
   MAX_UPLOADS,
+  MEDIA_TYPES,
   MediaCache,
   mediaOf,
   mediaTypesOf,
@@ -33,7 +37,11 @@ export type SocketLike = {
   requestPairingCode(phone: string): Promise<string>
   logout(): Promise<void>
   end(error: Error | undefined): void | Promise<void>
-  sendMessage(jid: string, content: { text: string }, options?: { quoted?: unknown }): Promise<any>
+  sendMessage(
+    jid: string,
+    content: { text: string } | Record<string, unknown>,
+    options?: { quoted?: unknown },
+  ): Promise<any>
   /** Downloads and decrypts a received media in memory, refusing more than \`maxBytes\`. */
   downloadMedia?(message: unknown, maxBytes: number, signal: AbortSignal): Promise<Uint8Array>
   /** A chat's small profile picture; null when it has none or its privacy hides it. */
@@ -57,7 +65,8 @@ const PICTURE_TIMEOUT_MS = 15_000
 
 type Upload = {
   account: Account
-  type: MediaType
+  /** Of a received media; a file the bot sends has none, and no choice of types stops it. */
+  type?: MediaType
   bytes: number
   controller: AbortController
 }
@@ -394,6 +403,72 @@ export class Accounts {
   }
 
   /**
+   * Sends one of the bot's files to a chat, bound to one pairing attempt like `reply`. The bytes
+   * come from the one-time https address the server gives; until they are all here nothing leaves,
+   * and a number stopped or paired again meanwhile sends nothing.
+   */
+  async sendFile(params: unknown): Promise<{ id: string }> {
+    const p = (params ?? {}) as Record<string, unknown>
+    const { to, type, mimetype, bytes, caption, generation } = p
+
+    if (typeof generation !== 'number')
+      throw new ProtocolError('bad_request', 'generation required')
+    const account = this.running(p.account, generation)
+    const kind = MEDIA_TYPES.find((known) => known === type)
+    const name = documentName(p.name)
+
+    if (!isJid(to)) throw new ProtocolError('bad_request', 'invalid recipient')
+    if (
+      !kind ||
+      !name ||
+      typeof mimetype !== 'string' ||
+      !/^[\w.+-]+\/[\w.+-]+$/.test(mimetype) ||
+      mimetype.length > 128 ||
+      typeof bytes !== 'number' ||
+      !Number.isSafeInteger(bytes) ||
+      bytes < 1 ||
+      bytes > MAX_UPLOAD_BYTES
+    ) {
+      throw new ProtocolError('bad_request', 'invalid file')
+    }
+    if (
+      caption !== undefined &&
+      (typeof caption !== 'string' || caption.length > MAX_TEXT_LENGTH || kind === 'audio')
+    ) {
+      throw new ProtocolError('bad_request', 'invalid caption')
+    }
+    const url = uploadUrlOf(p.url)
+    const quoted = quoteOf(to, p.quote)
+
+    if (account.state !== 'open') throw new ProtocolError('not_connected', 'not connected')
+    this.roomFor(bytes)
+    const upload: Upload = { account, bytes: bytes * 2, controller: new AbortController() }
+    const signal = AbortSignal.any([
+      upload.controller.signal,
+      AbortSignal.timeout(UPLOAD_DEADLINE_MS),
+    ])
+
+    this.uploads.add(upload)
+    try {
+      const data = await getFile(url, bytes, signal, this.put)
+
+      if (signal.aborted || this.running(p.account, generation) !== account)
+        throw new ProtocolError('cancelled', 'file transfer cancelled')
+      if (account.state !== 'open' || !account.socket)
+        throw new ProtocolError('not_connected', 'account is not connected')
+      const content = fileContent(kind, data, { mimetype, name, caption })
+      const sent = await account.socket.sendMessage(to, content, quoted ? { quoted } : undefined)
+      const id = sent?.key?.id
+
+      if (typeof id !== 'string') throw new ProtocolError('send_unconfirmed', 'no message id')
+
+      return { id }
+    } finally {
+      this.uploads.delete(upload)
+    }
+  }
+
+  /**
    * Which received media of this number the server may later ask for. Until it says so, and after
    * the number stops, no media reference is kept and nothing can be downloaded. Every choice carries
    * its revision: an older one changes nothing and a different list under the same one is refused,
@@ -431,7 +506,7 @@ export class Accounts {
     if (allowed.size) this.mediaTypes.set(account.id, allowed)
     else this.mediaTypes.delete(account.id)
     this.mediaCache.forget(account.id, (media) => allowed.has(media.type))
-    this.cancelUploads(account, (upload) => !allowed.has(upload.type))
+    this.cancelUploads(account, (upload) => Boolean(upload.type && !allowed.has(upload.type)))
 
     return { types: [...allowed], rev }
   }
@@ -465,12 +540,7 @@ export class Accounts {
     ) {
       throw new ProtocolError('bad_request', 'invalid size limit')
     }
-    let reserved = 0
-
-    for (const upload of this.uploads) reserved += upload.bytes
-    if (this.uploads.size >= MAX_UPLOADS || reserved + maxBytes * 2 > UPLOAD_MEMORY_BYTES) {
-      throw new ProtocolError('busy', 'too many media transfers')
-    }
+    this.roomFor(maxBytes)
     const socket = account.socket
 
     // Checked before the media is taken, so a number that is reconnecting keeps it for a retry.
@@ -580,6 +650,16 @@ export class Accounts {
     this.uploads.delete(held.upload)
   }
 
+  /** Refuses a transfer past how many may run, or the memory they may take, together. */
+  private roomFor(bytes: number): void {
+    let reserved = 0
+
+    for (const upload of this.uploads) reserved += upload.bytes
+    if (this.uploads.size >= MAX_UPLOADS || reserved + bytes * 2 > UPLOAD_MEMORY_BYTES) {
+      throw new ProtocolError('busy', 'too many media transfers')
+    }
+  }
+
   /** Right before and after the PUT: the number, its attempt and its permission still hold. */
   private stillAllowed(upload: Upload, generation: number, signal: AbortSignal): void {
     const { account } = upload
@@ -589,6 +669,7 @@ export class Accounts {
       account.stopped ||
       this.accounts.get(account.id) !== account ||
       account.generation !== generation ||
+      !upload.type ||
       !this.mediaTypes.get(account.id)?.has(upload.type)
     ) {
       throw new ProtocolError('cancelled', 'media transfer cancelled')

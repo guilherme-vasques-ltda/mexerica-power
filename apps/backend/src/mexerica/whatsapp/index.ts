@@ -34,6 +34,7 @@ import { botTurnRuntime, noteTurnRefusal } from './turn-runtime'
 import { turnsOn, turnsOnFor } from './turn-gate'
 import { whatsappSuspended } from './suspension'
 import { runWakeTurn } from './wake-turn'
+import { fileParams, replyMedia, SEND_FILE_TIMEOUT_MS } from './reply-media'
 import { forgetPace, reserveReply } from './reply-pace'
 import { mongoSealedRows } from './session-rows'
 import { sealedSessionVault } from './session-vault'
@@ -416,14 +417,25 @@ function botToolDeps(settings: MexericaWhatsappSettings): BotToolDeps {
           throw Object.assign(new Error('no chat on this computer'), { code: 'unknown_chat' })
         }
 
-        return client.request('message.replyTo', {
+        const to = {
           account: params.account,
           generation: params.generation,
           chatKey: params.chatKey,
-          text: params.text,
           ...(params.quote ? { quote: params.quote } : {}),
-        })
+        }
+
+        return params.file
+          ? client.request(
+              'message.fileTo',
+              { ...to, ...fileParams(params.file, params.text) },
+              SEND_FILE_TIMEOUT_MS,
+            )
+          : client.request('message.replyTo', { ...to, text: params.text })
       },
+      file: replyMedia({
+        context: () => (config.mexericaBotStorage.enabled ? storageContext() : null),
+        bridge: async (botId) => (await whatsappHostService(settings)?.mediaBridge(botId)) ?? null,
+      }),
     }
   }
 

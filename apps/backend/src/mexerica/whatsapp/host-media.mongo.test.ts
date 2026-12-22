@@ -96,7 +96,7 @@ async function linked() {
     return (await store.messages(botId, contact!.id))!.messages
   }
 
-  return { botId, number, computer, deps, receive, shown }
+  return { botId, number, computer, deps, store, receive, shown }
 }
 
 describe.skipIf(!mongoEnabled)('transcripts of the bot computer with MongoDB', () => {
@@ -194,6 +194,21 @@ describe.skipIf(!mongoEnabled)('transcripts of the bot computer with MongoDB', (
 
     expect(offline?.media).toEqual(media)
     expect(offline).not.toHaveProperty('transcript')
+  })
+
+  test('a file the bot sent shows as media, with no text of its own', async () => {
+    const bot = await linked()
+
+    await bot.receive('A1')
+    const [contact] = (await bot.store.contacts(bot.botId)).contacts
+    const sent = { id: 'S1', text: '', media: { type: 'image' as const, seconds: 0 }, at: now }
+
+    expect(
+      await bot.store.keepSent(bot.botId, contact!.id, { ...sent, stillLive: async () => true }),
+    ).toBe(true)
+    const [shown] = await bot.shown()
+
+    expect(shown).toMatchObject({ fromMe: true, by: 'bot', text: null, media: sent.media })
   })
 
   test('a computer that is away is waited for, then the transcript ends as failed', async () => {
