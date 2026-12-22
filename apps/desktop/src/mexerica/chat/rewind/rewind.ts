@@ -18,6 +18,7 @@ export function rewindErrorText(code: string | undefined): string {
     case 'rewind_not_found':
     case 'message_not_found':
       return t('The conversation changed. Try again.')
+    case undefined:
     default:
       return t('Check your connection and try again.')
   }

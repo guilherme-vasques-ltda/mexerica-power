@@ -99,7 +99,11 @@ function openSession(sessionId: string) {
     teamId: team,
     conversationId: sessionId,
     openabSessionId: 'sess_old',
-    client: { closeSession: async (id: string) => void closed.push(id) },
+    client: {
+      closeSession: async (id: string) => {
+        closed.push(id)
+      },
+    },
   } as never)
 }
 
@@ -351,7 +355,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('rewinding a conversation (MEP-15
     const sessionId = await conversation()
 
     await rewindTo(sessionId, 3)
-    for (const entry of REWIND_TEAM_DATA) await entry.eraseAccount?.(owner, {} as never)
+    for (const entry of REWIND_TEAM_DATA) await entry.eraseAccount?.(owner)
     expect(await rewoundMessages().countDocuments({ userId: owner })).toBe(0)
     expect(await conversationRewinds().countDocuments({ userId: owner })).toBe(0)
   })

@@ -9,6 +9,7 @@ import { fromPersistedMessages } from './persistence.ts'
 import { CONVERSATION_TAIL_LIMIT } from './taskTranscript.ts'
 
 import type { AgentConversationDetail } from '../../../api/agent-types.ts'
+import type { ConversationRewind } from '../../../../shared/mexerica/rewind.ts'
 import type { Message } from './model.ts'
 
 export async function readStoredReply<
@@ -17,6 +18,7 @@ export async function readStoredReply<
     historyBaseIndex?: number
     messages: Message[]
     error: string | null
+    rewind?: ConversationRewind
   },
 >(options: {
   current: T
@@ -29,10 +31,12 @@ export async function readStoredReply<
   messageCount: number
   contentChanged: boolean
   manual: boolean
-  /** The conversation was cut or restored elsewhere: what is loaded may no longer be in it. */
-  rewound?: boolean
+  /** The rewind in effect on the server. When the tab shows another one, the conversation was cut
+   *  or restored since: what is loaded may no longer be in it. */
+  rewind?: ConversationRewind
 }) {
-  const { current, readTab, load, messageCount, contentChanged, manual, rewound } = options
+  const { current, readTab, load, messageCount, contentChanged, manual, rewind } = options
+  const rewound = rewind?.id !== current.rewind?.id
   const tail =
     manual || rewound
       ? CONVERSATION_TAIL_LIMIT
@@ -71,6 +75,7 @@ export async function readStoredReply<
         ? [...latest.messages.slice(0, retainedPrefixCount), ...serverTail]
         : serverTail,
       historyBaseIndex: keepPrefix ? currentBase : serverBase,
+      rewind,
     },
   }
 }

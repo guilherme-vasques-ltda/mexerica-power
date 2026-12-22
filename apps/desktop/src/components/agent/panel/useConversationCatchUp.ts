@@ -217,7 +217,6 @@ export function useConversationCatchUp(acc: Acc) {
           return
         }
         const revision = probe?.transcriptUpdatedAt
-        const rewound = Boolean(probe && probe.rewind?.id !== current.rewind?.id)
         const result = await readStoredReply({
           current,
           readTab,
@@ -228,7 +227,7 @@ export function useConversationCatchUp(acc: Acc) {
           messageCount: probe?.messageCount ?? 0,
           contentChanged: Boolean(revision && revisions.current.get(sessionId) !== revision),
           manual,
-          rewound,
+          rewind: probe ? probe.rewind : current.rewind,
         })
 
         if (!result || !currentScope()) return
@@ -251,10 +250,7 @@ export function useConversationCatchUp(acc: Acc) {
             )
               return tab
             if (result.revision) revisions.current.set(sessionId, result.revision)
-            const next = {
-              ...adoptStoredTranscript(tab, transcript),
-              ...(rewound && { rewind: probe?.rewind }),
-            }
+            const next = adoptStoredTranscript(tab, transcript)
 
             lastSyncedRef.current.set(sessionId, transcriptSignature(next))
 

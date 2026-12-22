@@ -9,19 +9,16 @@ import { getActiveAgentRunForSession } from '@/lib/agent/run-store'
 import { storedPick } from '@/lib/claude-code-preview/session-config-options'
 import { withTransaction } from '@/lib/db'
 import { AppError } from '@/lib/errors'
-import { logError, logEvent } from '@/lib/observability'
+import { logEvent } from '@/lib/observability'
 import { computerWaitBarrier } from '@/mexerica/computer-wait/barrier'
-import { deleteIndexedMessages, indexMessageBatch } from '@/mexerica/search/indexer'
 
+import { keptMessages, putBack, scopeOf, stateAfter, syncSearch, takeOut } from './messages'
 import { agentWorking, endAgentSession } from './session'
-import { conversationRewinds, rewoundMessages } from './store'
+import { conversationRewinds } from './store'
 
-import type { AgentConversation, AgentMessage } from '@/lib/agent/db/shared'
 import type { ClientSession } from 'mongodb'
 import type { Rewindable } from './rules'
 import type { AsideState, ConversationRewind, RewindMark } from './store'
-
-const BATCH = 200
 
 const busy = () =>
   new AppError(409, 'conversation_busy', 'Wait for the current response to end, or stop it first')
@@ -66,24 +63,6 @@ async function whileSettled(
     })
   } finally {
     release()
-  }
-}
-
-/** The summary and checkpoint that cover messages after the kept ones. */
-export function stateAfter(
-  conversation: AsideState,
-  kept: { count: number; at: Date },
-): AsideState {
-  const { compactionSummary, compactionMessageCount, checkpoint } = conversation
-
-  return {
-    ...(compactionSummary !== undefined && (compactionMessageCount ?? Infinity) > kept.count
-      ? {
-          compactionSummary,
-          ...(compactionMessageCount === undefined ? {} : { compactionMessageCount }),
-        }
-      : {}),
-    ...(checkpoint && checkpoint.updatedAt > kept.at ? { checkpoint } : {}),
   }
 }
 
@@ -134,109 +113,6 @@ async function applyToConversation(
 
   if (!result.matchedCount)
     throw new AppError(409, 'rewind_changed', 'The conversation changed. Reload it and try again.')
-}
-
-const scopeOf = ({ sessionId, userId }: Rewindable) => ({ sessionId, userId })
-
-/** Moves every message after `anchorIndex` out, under `rewindId`. Returns their ids. */
-async function takeOut(
-  current: Rewindable,
-  anchorIndex: number,
-  rewindId: string,
-  session: ClientSession,
-): Promise<string[]> {
-  const after = { ...scopeOf(current), index: { $gt: anchorIndex } }
-  const ids: string[] = []
-  let batch: AgentMessage[] = []
-  const flush = async () => {
-    if (batch.length === 0) return
-    await rewoundMessages().insertMany(
-      batch.map((message) => ({ ...message, rewindId, teamId: current.teamId })),
-      { session },
-    )
-    ids.push(...batch.map((message) => message.messageId))
-    batch = []
-  }
-
-  for await (const message of agentMessages().find(after, { session }).sort({ index: 1 })) {
-    batch.push(message)
-    if (batch.length >= BATCH) await flush()
-  }
-  await flush()
-  await agentMessages().deleteMany(after, { session })
-
-  return ids
-}
-
-/** Moves the messages of `rewindId` back, exactly as they were. */
-async function putBack(rewindId: string, session: ClientSession): Promise<number> {
-  let count = 0
-  let batch: AgentMessage[] = []
-  const flush = async () => {
-    if (batch.length === 0) return
-    await agentMessages().insertMany(batch, { session })
-    count += batch.length
-    batch = []
-  }
-
-  for await (const row of rewoundMessages().find({ rewindId }, { session }).sort({ index: 1 })) {
-    const { rewindId: _rewindId, teamId: _teamId, ...message } = row
-
-    batch.push(message)
-    if (batch.length >= BATCH) await flush()
-  }
-  await flush()
-  await rewoundMessages().deleteMany({ rewindId }, { session })
-
-  return count
-}
-
-async function keptMessages(current: Rewindable, anchorIndex: number, session: ClientSession) {
-  const kept = { ...scopeOf(current), index: { $lte: anchorIndex } }
-  const last = await agentMessages().findOne(kept, {
-    sort: { index: -1 },
-    projection: { createdAt: 1 },
-    session,
-  })
-
-  return {
-    count: await agentMessages().countDocuments(kept, { session }),
-    at: last?.createdAt ?? new Date(0),
-  }
-}
-
-/** The index only speeds the search up, so it never fails the change that already landed. */
-async function syncSearch(current: Rewindable, gone: string[], backAfter?: number) {
-  const { sessionId, teamId, userId } = current
-
-  try {
-    if (gone.length > 0) await deleteIndexedMessages({ sessionId, teamId, messageIds: gone })
-    if (backAfter === undefined) return
-    const { source, trigger } = (current.metadata ?? {}) as { source?: string; trigger?: object }
-    const index = (messages: AgentMessage[]) =>
-      indexMessageBatch({
-        teamId,
-        sessionId,
-        ownerUserId: userId,
-        messages,
-        source,
-        hasTrigger: Boolean(trigger),
-      })
-    let batch: AgentMessage[] = []
-
-    for await (const message of agentMessages().find({
-      ...scopeOf(current),
-      index: { $gt: backAfter },
-    })) {
-      batch.push(message)
-      if (batch.length < BATCH) continue
-      await index(batch)
-      batch = []
-    }
-    await index(batch)
-  } catch (error) {
-    logError('mexerica.rewind.search_sync_failed', error, { session_id: sessionId })
-  }
 }
 
 /**

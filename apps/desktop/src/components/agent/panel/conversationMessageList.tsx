@@ -1,4 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+/* eslint-disable max-lines -- at the limit; the rewind mark adds its lines */
 import { AlarmClock, Loader2 } from 'lucide-react'
 import { Fragment, useMemo } from 'react'
 

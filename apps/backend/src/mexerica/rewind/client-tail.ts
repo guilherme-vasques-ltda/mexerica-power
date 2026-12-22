@@ -19,7 +19,7 @@ export async function withoutRewoundMessages(
     .find(
       {
         sessionId: conversation.sessionId,
-        messageId: { $in: messages.map((message) => String(message.id)) },
+        messageId: { $in: messages.map((message) => message.id) },
       },
       { projection: { messageId: 1 } },
     )
