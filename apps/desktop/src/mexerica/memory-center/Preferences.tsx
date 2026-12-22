@@ -8,6 +8,7 @@ import { Switch } from '../../components/ui/Switch'
 import { locale, t } from '../../i18n'
 
 import { ReadStatus } from './Controls'
+import { MemoryHealth } from './MemoryHealth'
 import { centerKey, useCenterRead, useCenterWrite } from './queries'
 
 import type { CenterCommand, PreferenceChange, Preferences } from './contract'
@@ -232,6 +233,7 @@ export function MemoryPreferences({ owner }: { owner: Owner }) {
           </div>
         ))}
       </div>
+      <MemoryHealth status={settings.semantic?.status} />
       <TaskPicker owner={owner} settings={settings} pending={write.isPending} update={update} />
     </>
   )
