@@ -13030,5 +13030,11 @@
   "≈ {amount}": "≈ {amount}",
   "≥ at least": "≥ 至少",
   "≥ {pct}% of Limit": "≥ 限制的 {pct}%",
-  "✓ used": "✓ 已使用"
+  "✓ used": "✓ 已使用",
+  "Text ready to send": "可以发送的文字",
+  "Subject|email": "主题",
+  "The button copies only the message. Nothing is sent.": "此按钮只复制消息内容，不会发送任何内容。",
+  "Failed|item": "失败",
+  "Waiting|item": "等待中",
+  "Done|item": "已完成"
 }

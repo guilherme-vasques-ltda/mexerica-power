@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_draft_title">भेजने के लिए तैयार टेक्स्ट</string>
+    <string name="mexerica_draft_to">प्रति</string>
+    <string name="mexerica_draft_subject">विषय</string>
+    <string name="mexerica_draft_hint">यह बटन सिर्फ़ संदेश कॉपी करता है। कुछ भी भेजा नहीं जाता।</string>
+    <string name="mexerica_item_failed">विफल</string>
+    <string name="mexerica_item_waiting">प्रतीक्षा में</string>
+    <string name="mexerica_item_done">पूरा हुआ</string>
+</resources>

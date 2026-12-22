@@ -86,7 +86,10 @@ export function createRenderUiTool(options: {
       'Use it when a block says more than prose: a callout for a warning or tip, an info-card for ' +
       'a few headline numbers, a data-table for rows people will sort or export, sources for the ' +
       'pages and files an answer is based on, a link-preview for one page you point people to, a map for places with known ' +
-      'coordinates (up to 50 pins). ' +
+      'coordinates (up to 50 pins), a message-draft for a text the person will send themselves, such as ' +
+      'an email or a WhatsApp message (recipient, subject and the full body, all plain text; the card ' +
+      'only copies, it never sends), a status-list for several items that are each done, failed or ' +
+      'waiting (the app shows problems first). ' +
       'Keep your text as the answer; the block illustrates it. ' +
       `At most ${String(MAX_BLOCKS_PER_MESSAGE)} blocks per message. ` +
       'Optionally pass fallback: Markdown that says the same for apps that cannot draw it; when ' +

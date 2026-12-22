@@ -45,6 +45,8 @@ val LocalVisualizeUiBlocks = staticCompositionLocalOf { false }
 fun UiBlockView(block: UiBlock, onLink: ((String) -> Unit)? = null) {
     when (block) {
         is UiBlock.Card -> InfoCardView(block.card)
+        is UiBlock.Draft -> MessageDraftView(block.draft)
+        is UiBlock.Statuses -> StatusListView(block.list)
         is UiBlock.Fallback -> CompositionLocalProvider(LocalVisualizeUiBlocks provides false) {
             MarkdownText(block.markdown, onLink = onLink)
         }

@@ -10,7 +10,9 @@
     "data-table@1",
     "sources@1",
     "link-preview@1",
-    "map@1"
+    "map@1",
+    "message-draft@1",
+    "status-list@1"
   ],
   "x-limits": {
     "catalogVersion": 1,
@@ -41,6 +43,12 @@
     },
     {
       "$ref": "#/definitions/map@1"
+    },
+    {
+      "$ref": "#/definitions/message-draft@1"
+    },
+    {
+      "$ref": "#/definitions/status-list@1"
     }
   ],
   "definitions": {
@@ -60,7 +68,14 @@
           "properties": {
             "tone": {
               "type": "string",
-              "enum": ["note", "tip", "important", "warning", "caution", "success"]
+              "enum": [
+                "note",
+                "tip",
+                "important",
+                "warning",
+                "caution",
+                "success"
+              ]
             },
             "title": {
               "type": "string",
@@ -86,11 +101,17 @@
                   "maxLength": 2048
                 }
               },
-              "required": ["label", "url"],
+              "required": [
+                "label",
+                "url"
+              ],
               "additionalProperties": false
             }
           },
-          "required": ["tone", "body"],
+          "required": [
+            "tone",
+            "body"
+          ],
           "additionalProperties": false
         },
         "fallback": {
@@ -98,7 +119,11 @@
           "maxLength": 8000
         }
       },
-      "required": ["v", "type", "props"],
+      "required": [
+        "v",
+        "type",
+        "props"
+      ],
       "additionalProperties": false,
       "x-block-id": "callout@1",
       "x-block-version": 1,
@@ -170,18 +195,31 @@
                       },
                       "direction": {
                         "type": "string",
-                        "enum": ["up", "down", "flat"]
+                        "enum": [
+                          "up",
+                          "down",
+                          "flat"
+                        ]
                       },
                       "good": {
                         "type": "string",
-                        "enum": ["up", "down"]
+                        "enum": [
+                          "up",
+                          "down"
+                        ]
                       }
                     },
-                    "required": ["value", "direction"],
+                    "required": [
+                      "value",
+                      "direction"
+                    ],
                     "additionalProperties": false
                   }
                 },
-                "required": ["label", "value"],
+                "required": [
+                  "label",
+                  "value"
+                ],
                 "additionalProperties": false
               },
               "minItems": 1,
@@ -198,7 +236,10 @@
               "maxLength": 40
             }
           },
-          "required": ["title", "stats"],
+          "required": [
+            "title",
+            "stats"
+          ],
           "additionalProperties": false
         },
         "fallback": {
@@ -206,7 +247,11 @@
           "maxLength": 8000
         }
       },
-      "required": ["v", "type", "props"],
+      "required": [
+        "v",
+        "type",
+        "props"
+      ],
       "additionalProperties": false,
       "x-block-id": "info-card@1",
       "x-block-version": 1,
@@ -253,14 +298,29 @@
                   },
                   "type": {
                     "type": "string",
-                    "enum": ["text", "number", "currency", "percent", "date", "link"]
+                    "enum": [
+                      "text",
+                      "number",
+                      "currency",
+                      "percent",
+                      "date",
+                      "link"
+                    ]
                   },
                   "align": {
                     "type": "string",
-                    "enum": ["left", "center", "right"]
+                    "enum": [
+                      "left",
+                      "center",
+                      "right"
+                    ]
                   }
                 },
-                "required": ["key", "label", "type"],
+                "required": [
+                  "key",
+                  "label",
+                  "type"
+                ],
                 "additionalProperties": false
               },
               "minItems": 1,
@@ -299,7 +359,10 @@
                           "maxLength": 2048
                         }
                       },
-                      "required": ["label", "url"],
+                      "required": [
+                        "label",
+                        "url"
+                      ],
                       "additionalProperties": false
                     }
                   ]
@@ -317,7 +380,10 @@
               "maxLength": 500
             }
           },
-          "required": ["columns", "rows"],
+          "required": [
+            "columns",
+            "rows"
+          ],
           "additionalProperties": false
         },
         "fallback": {
@@ -325,7 +391,11 @@
           "maxLength": 8000
         }
       },
-      "required": ["v", "type", "props"],
+      "required": [
+        "v",
+        "type",
+        "props"
+      ],
       "additionalProperties": false,
       "x-block-id": "data-table@1",
       "x-block-version": 1,
@@ -395,7 +465,9 @@
                         "exclusiveMinimum": 0
                       }
                     },
-                    "required": ["name"],
+                    "required": [
+                      "name"
+                    ],
                     "additionalProperties": false
                   },
                   "snippet": {
@@ -404,14 +476,19 @@
                     "maxLength": 300
                   }
                 },
-                "required": ["id", "title"],
+                "required": [
+                  "id",
+                  "title"
+                ],
                 "additionalProperties": false
               },
               "minItems": 1,
               "maxItems": 20
             }
           },
-          "required": ["items"],
+          "required": [
+            "items"
+          ],
           "additionalProperties": false
         },
         "fallback": {
@@ -419,7 +496,11 @@
           "maxLength": 8000
         }
       },
-      "required": ["v", "type", "props"],
+      "required": [
+        "v",
+        "type",
+        "props"
+      ],
       "additionalProperties": false,
       "x-block-id": "sources@1",
       "x-block-version": 1,
@@ -461,7 +542,9 @@
               "maxLength": 500
             }
           },
-          "required": ["url"],
+          "required": [
+            "url"
+          ],
           "additionalProperties": false
         },
         "fallback": {
@@ -469,7 +552,11 @@
           "maxLength": 8000
         }
       },
-      "required": ["v", "type", "props"],
+      "required": [
+        "v",
+        "type",
+        "props"
+      ],
       "additionalProperties": false,
       "x-block-id": "link-preview@1",
       "x-block-version": 1,
@@ -514,7 +601,11 @@
                     "maxLength": 60
                   }
                 },
-                "required": ["lat", "lng", "label"],
+                "required": [
+                  "lat",
+                  "lng",
+                  "label"
+                ],
                 "additionalProperties": false
               },
               "minItems": 1,
@@ -531,7 +622,9 @@
               "maxLength": 120
             }
           },
-          "required": ["pins"],
+          "required": [
+            "pins"
+          ],
           "additionalProperties": false
         },
         "fallback": {
@@ -539,7 +632,11 @@
           "maxLength": 8000
         }
       },
-      "required": ["v", "type", "props"],
+      "required": [
+        "v",
+        "type",
+        "props"
+      ],
       "additionalProperties": false,
       "x-block-id": "map@1",
       "x-block-version": 1,
@@ -550,6 +647,140 @@
         "maxTitleLength": 120,
         "minZoom": 1,
         "maxZoom": 18
+      }
+    },
+    "message-draft@1": {
+      "type": "object",
+      "properties": {
+        "v": {
+          "type": "number",
+          "const": 1
+        },
+        "type": {
+          "type": "string",
+          "const": "message-draft"
+        },
+        "props": {
+          "type": "object",
+          "properties": {
+            "to": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 300
+            },
+            "subject": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            },
+            "body": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 4000
+            }
+          },
+          "required": [
+            "body"
+          ],
+          "additionalProperties": false
+        },
+        "fallback": {
+          "type": "string",
+          "maxLength": 8000
+        }
+      },
+      "required": [
+        "v",
+        "type",
+        "props"
+      ],
+      "additionalProperties": false,
+      "x-block-id": "message-draft@1",
+      "x-block-version": 1,
+      "x-limits": {
+        "maxRecipientLength": 300,
+        "maxSubjectLength": 200,
+        "maxBodyLength": 4000
+      }
+    },
+    "status-list@1": {
+      "type": "object",
+      "properties": {
+        "v": {
+          "type": "number",
+          "const": 1
+        },
+        "type": {
+          "type": "string",
+          "const": "status-list"
+        },
+        "props": {
+          "type": "object",
+          "properties": {
+            "title": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 120
+            },
+            "items": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "label": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  },
+                  "status": {
+                    "type": "string",
+                    "enum": [
+                      "failed",
+                      "waiting",
+                      "done"
+                    ]
+                  },
+                  "detail": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 300
+                  }
+                },
+                "required": [
+                  "label",
+                  "status"
+                ],
+                "additionalProperties": false
+              },
+              "minItems": 1,
+              "maxItems": 50
+            }
+          },
+          "required": [
+            "title",
+            "items"
+          ],
+          "additionalProperties": false
+        },
+        "fallback": {
+          "type": "string",
+          "maxLength": 8000
+        }
+      },
+      "required": [
+        "v",
+        "type",
+        "props"
+      ],
+      "additionalProperties": false,
+      "x-block-id": "status-list@1",
+      "x-block-version": 1,
+      "x-limits": {
+        "maxTitleLength": 120,
+        "minItems": 1,
+        "maxItems": 50,
+        "maxLabelLength": 200,
+        "maxDetailLength": 300
       }
     }
   }

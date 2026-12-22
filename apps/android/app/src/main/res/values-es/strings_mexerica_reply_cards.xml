@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_draft_title">Texto listo para enviar</string>
+    <string name="mexerica_draft_to">Para</string>
+    <string name="mexerica_draft_subject">Asunto</string>
+    <string name="mexerica_draft_hint">El botón copia solo el mensaje. No se envía nada.</string>
+    <string name="mexerica_item_failed">Falló</string>
+    <string name="mexerica_item_waiting">En espera</string>
+    <string name="mexerica_item_done">Listo</string>
+</resources>

@@ -6,5 +6,5 @@ package ai.nuphos.android.mexerica.chatui
  * A block joins the list in the same change that ships its Compose view.
  */
 object MexericaUiCatalog {
-    val announced: List<String> = listOf("info-card@1")
+    val announced: List<String> = listOf("info-card@1", "message-draft@1", "status-list@1")
 }

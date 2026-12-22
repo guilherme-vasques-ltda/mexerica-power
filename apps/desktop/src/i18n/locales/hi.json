@@ -13030,5 +13030,11 @@
   "≈ {amount}": "≈ {amount}",
   "≥ at least": "≥ कम से कम",
   "≥ {pct}% of Limit": "≥ सीमा का {pct}%",
-  "✓ used": "✓ प्रयोग किया गया"
+  "✓ used": "✓ प्रयोग किया गया",
+  "Text ready to send": "भेजने के लिए तैयार टेक्स्ट",
+  "Subject|email": "विषय",
+  "The button copies only the message. Nothing is sent.": "यह बटन सिर्फ़ संदेश कॉपी करता है। कुछ भी भेजा नहीं जाता।",
+  "Failed|item": "विफल",
+  "Waiting|item": "प्रतीक्षा में",
+  "Done|item": "पूरा हुआ"
 }

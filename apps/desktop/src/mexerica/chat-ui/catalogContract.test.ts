@@ -14,6 +14,8 @@ describe('@mexerica/chat-ui desktop contract', () => {
       'sources@1',
       'link-preview@1',
       'map@1',
+      'message-draft@1',
+      'status-list@1',
     ])
 
     const res = parseBlock({

@@ -42,6 +42,19 @@ describe('render_ui', () => {
     expect(output.fallback).toBe('Aviso: backup pendente')
   })
 
+  test("a text to send never takes the Bot's own fallback, nor invisible characters", async () => {
+    const tool = createRenderUiTool({ allowedIds: ['message-draft@1'] })
+    const draft = { v: 1, type: 'message-draft', props: { to: 'ana@exemplo.com', body: 'Oi, Ana!' } }
+    const output = (await run(tool, { ...draft, fallback: '[Oi](https://exemplo.com)' })) as {
+      fallback: string
+    }
+
+    expect(output.fallback).toBe('→ ana@exemplo.com\n\nOi, Ana!')
+    const hidden = { ...draft, props: { body: `Oi${String.fromCodePoint(0x202e)}` } }
+
+    await expect(run(tool, hidden)).rejects.toThrow('invisible characters')
+  })
+
   test('an invalid block is refused with a reason the Bot can act on', async () => {
     const tool = createRenderUiTool({ allowedIds: ['callout@1'] })
     const unsafe = {

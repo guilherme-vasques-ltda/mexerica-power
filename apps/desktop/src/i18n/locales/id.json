@@ -13030,5 +13030,11 @@
   "≈ {amount}": "≈ {amount}",
   "≥ at least": "≥ minimal",
   "≥ {pct}% of Limit": "≥ {pct}% dari batas",
-  "✓ used": "✓ dipakai"
+  "✓ used": "✓ dipakai",
+  "Text ready to send": "Teks siap dikirim",
+  "Subject|email": "Subjek",
+  "The button copies only the message. Nothing is sent.": "Tombol ini hanya menyalin pesan. Tidak ada yang dikirim.",
+  "Failed|item": "Gagal",
+  "Waiting|item": "Menunggu",
+  "Done|item": "Selesai"
 }

@@ -1,0 +1,781 @@
+{
+  "description": "message-draft@1 and status-list@1 contract cases shared by packages/chat-ui, Android and iOS: `drawn` is the card every app draws (null: none), and `order` the labels in the order a list shows them.",
+  "cases": [
+    {
+      "name": "full draft",
+      "block": {
+        "v": 1,
+        "type": "message-draft",
+        "props": {
+          "to": "ana@exemplo.com",
+          "subject": "Reuni\u00e3o de quinta",
+          "body": "Oi, Ana!\n\nPodemos conversar na quinta, \u00e0s 10h?\n\nAbra\u00e7o,\nBruno"
+        },
+        "fallback": "Texto"
+      },
+      "drawn": "message-draft"
+    },
+    {
+      "name": "body only",
+      "block": {
+        "v": 1,
+        "type": "message-draft",
+        "props": {
+          "body": "Oi!"
+        }
+      },
+      "drawn": "message-draft"
+    },
+    {
+      "name": "draft text is trimmed",
+      "block": {
+        "v": 1,
+        "type": "message-draft",
+        "props": {
+          "body": "  Oi!\n"
+        }
+      },
+      "drawn": "message-draft"
+    },
+    {
+      "name": "markup stays text",
+      "block": {
+        "v": 1,
+        "type": "message-draft",
+        "props": {
+          "body": "[clique](https://exemplo.com) <b>oi</b> ```js\nx\n```"
+        }
+      },
+      "drawn": "message-draft"
+    },
+    {
+      "name": "emoji and joiners are kept",
+      "block": {
+        "v": 1,
+        "type": "message-draft",
+        "props": {
+          "body": "Fam\u00edlia \ud83d\udc68\u200d\ud83d\udc69\u200d\ud83d\udc67 \u0928\u092e\u0938\u094d\u0924\u0947 \u0915\u094d\u200d\u0937"
+        }
+      },
+      "drawn": "message-draft"
+    },
+    {
+      "name": "no body",
+      "block": {
+        "v": 1,
+        "type": "message-draft",
+        "props": {
+          "to": "ana@exemplo.com"
+        }
+      },
+      "drawn": null
+    },
+    {
+      "name": "blank body",
+      "block": {
+        "v": 1,
+        "type": "message-draft",
+        "props": {
+          "body": " \n "
+        }
+      },
+      "drawn": null
+    },
+    {
+      "name": "empty recipient",
+      "block": {
+        "v": 1,
+        "type": "message-draft",
+        "props": {
+          "to": "",
+          "body": "Oi"
+        }
+      },
+      "drawn": null
+    },
+    {
+      "name": "recipient with a line break",
+      "block": {
+        "v": 1,
+        "type": "message-draft",
+        "props": {
+          "to": "ana@exemplo.com\nBcc: x@exemplo.com",
+          "body": "Oi"
+        }
+      },
+      "drawn": null
+    },
+    {
+      "name": "subject too long",
+      "block": {
+        "v": 1,
+        "type": "message-draft",
+        "props": {
+          "subject": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "body": "Oi"
+        }
+      },
+      "drawn": null
+    },
+    {
+      "name": "body at the limit",
+      "block": {
+        "v": 1,
+        "type": "message-draft",
+        "props": {
+          "body": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        }
+      },
+      "drawn": "message-draft"
+    },
+    {
+      "name": "body too long",
+      "block": {
+        "v": 1,
+        "type": "message-draft",
+        "props": {
+          "body": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        }
+      },
+      "drawn": null
+    },
+    {
+      "name": "direction override",
+      "block": {
+        "v": 1,
+        "type": "message-draft",
+        "props": {
+          "body": "Pague para \u202eabc"
+        }
+      },
+      "drawn": null
+    },
+    {
+      "name": "zero-width space",
+      "block": {
+        "v": 1,
+        "type": "message-draft",
+        "props": {
+          "to": "ana\u200b@exemplo.com",
+          "body": "Oi"
+        }
+      },
+      "drawn": null
+    },
+    {
+      "name": "tag characters",
+      "block": {
+        "v": 1,
+        "type": "message-draft",
+        "props": {
+          "body": "Oi\udb40\udc41"
+        }
+      },
+      "drawn": null
+    },
+    {
+      "name": "control character",
+      "block": {
+        "v": 1,
+        "type": "message-draft",
+        "props": {
+          "body": "Oi\u001b[31m"
+        }
+      },
+      "drawn": null
+    },
+    {
+      "name": "draft with a link prop",
+      "block": {
+        "v": 1,
+        "type": "message-draft",
+        "props": {
+          "body": "Oi",
+          "url": "https://exemplo.com"
+        }
+      },
+      "drawn": null
+    },
+    {
+      "name": "draft of a later version",
+      "block": {
+        "v": 2,
+        "type": "message-draft",
+        "props": {
+          "body": "Oi"
+        }
+      },
+      "drawn": null
+    },
+    {
+      "name": "mixed list",
+      "block": {
+        "v": 1,
+        "type": "status-list",
+        "props": {
+          "title": "Envio das notas",
+          "items": [
+            {
+              "label": "Loja Centro",
+              "status": "done"
+            },
+            {
+              "label": "Loja Norte",
+              "status": "waiting",
+              "detail": "Falta a aprova\u00e7\u00e3o"
+            },
+            {
+              "label": "Loja Sul",
+              "status": "failed",
+              "detail": "Senha recusada"
+            },
+            {
+              "label": "Loja Leste",
+              "status": "done"
+            },
+            {
+              "label": "Loja Oeste",
+              "status": "failed"
+            }
+          ]
+        }
+      },
+      "drawn": "status-list",
+      "order": [
+        "Loja Sul",
+        "Loja Oeste",
+        "Loja Norte",
+        "Loja Centro",
+        "Loja Leste"
+      ]
+    },
+    {
+      "name": "fifty items",
+      "block": {
+        "v": 1,
+        "type": "status-list",
+        "props": {
+          "title": "x",
+          "items": [
+            {
+              "label": "Item 0",
+              "status": "done"
+            },
+            {
+              "label": "Item 1",
+              "status": "done"
+            },
+            {
+              "label": "Item 2",
+              "status": "done"
+            },
+            {
+              "label": "Item 3",
+              "status": "done"
+            },
+            {
+              "label": "Item 4",
+              "status": "done"
+            },
+            {
+              "label": "Item 5",
+              "status": "done"
+            },
+            {
+              "label": "Item 6",
+              "status": "done"
+            },
+            {
+              "label": "Item 7",
+              "status": "done"
+            },
+            {
+              "label": "Item 8",
+              "status": "done"
+            },
+            {
+              "label": "Item 9",
+              "status": "done"
+            },
+            {
+              "label": "Item 10",
+              "status": "done"
+            },
+            {
+              "label": "Item 11",
+              "status": "done"
+            },
+            {
+              "label": "Item 12",
+              "status": "done"
+            },
+            {
+              "label": "Item 13",
+              "status": "done"
+            },
+            {
+              "label": "Item 14",
+              "status": "done"
+            },
+            {
+              "label": "Item 15",
+              "status": "done"
+            },
+            {
+              "label": "Item 16",
+              "status": "done"
+            },
+            {
+              "label": "Item 17",
+              "status": "done"
+            },
+            {
+              "label": "Item 18",
+              "status": "done"
+            },
+            {
+              "label": "Item 19",
+              "status": "done"
+            },
+            {
+              "label": "Item 20",
+              "status": "done"
+            },
+            {
+              "label": "Item 21",
+              "status": "done"
+            },
+            {
+              "label": "Item 22",
+              "status": "done"
+            },
+            {
+              "label": "Item 23",
+              "status": "done"
+            },
+            {
+              "label": "Item 24",
+              "status": "done"
+            },
+            {
+              "label": "Item 25",
+              "status": "done"
+            },
+            {
+              "label": "Item 26",
+              "status": "done"
+            },
+            {
+              "label": "Item 27",
+              "status": "done"
+            },
+            {
+              "label": "Item 28",
+              "status": "done"
+            },
+            {
+              "label": "Item 29",
+              "status": "done"
+            },
+            {
+              "label": "Item 30",
+              "status": "done"
+            },
+            {
+              "label": "Item 31",
+              "status": "done"
+            },
+            {
+              "label": "Item 32",
+              "status": "done"
+            },
+            {
+              "label": "Item 33",
+              "status": "done"
+            },
+            {
+              "label": "Item 34",
+              "status": "done"
+            },
+            {
+              "label": "Item 35",
+              "status": "done"
+            },
+            {
+              "label": "Item 36",
+              "status": "done"
+            },
+            {
+              "label": "Item 37",
+              "status": "done"
+            },
+            {
+              "label": "Item 38",
+              "status": "done"
+            },
+            {
+              "label": "Item 39",
+              "status": "done"
+            },
+            {
+              "label": "Item 40",
+              "status": "done"
+            },
+            {
+              "label": "Item 41",
+              "status": "done"
+            },
+            {
+              "label": "Item 42",
+              "status": "done"
+            },
+            {
+              "label": "Item 43",
+              "status": "done"
+            },
+            {
+              "label": "Item 44",
+              "status": "done"
+            },
+            {
+              "label": "Item 45",
+              "status": "done"
+            },
+            {
+              "label": "Item 46",
+              "status": "done"
+            },
+            {
+              "label": "Item 47",
+              "status": "done"
+            },
+            {
+              "label": "Item 48",
+              "status": "done"
+            },
+            {
+              "label": "Item 49",
+              "status": "done"
+            }
+          ]
+        }
+      },
+      "drawn": "status-list"
+    },
+    {
+      "name": "fifty-one items",
+      "block": {
+        "v": 1,
+        "type": "status-list",
+        "props": {
+          "title": "x",
+          "items": [
+            {
+              "label": "Item 0",
+              "status": "done"
+            },
+            {
+              "label": "Item 1",
+              "status": "done"
+            },
+            {
+              "label": "Item 2",
+              "status": "done"
+            },
+            {
+              "label": "Item 3",
+              "status": "done"
+            },
+            {
+              "label": "Item 4",
+              "status": "done"
+            },
+            {
+              "label": "Item 5",
+              "status": "done"
+            },
+            {
+              "label": "Item 6",
+              "status": "done"
+            },
+            {
+              "label": "Item 7",
+              "status": "done"
+            },
+            {
+              "label": "Item 8",
+              "status": "done"
+            },
+            {
+              "label": "Item 9",
+              "status": "done"
+            },
+            {
+              "label": "Item 10",
+              "status": "done"
+            },
+            {
+              "label": "Item 11",
+              "status": "done"
+            },
+            {
+              "label": "Item 12",
+              "status": "done"
+            },
+            {
+              "label": "Item 13",
+              "status": "done"
+            },
+            {
+              "label": "Item 14",
+              "status": "done"
+            },
+            {
+              "label": "Item 15",
+              "status": "done"
+            },
+            {
+              "label": "Item 16",
+              "status": "done"
+            },
+            {
+              "label": "Item 17",
+              "status": "done"
+            },
+            {
+              "label": "Item 18",
+              "status": "done"
+            },
+            {
+              "label": "Item 19",
+              "status": "done"
+            },
+            {
+              "label": "Item 20",
+              "status": "done"
+            },
+            {
+              "label": "Item 21",
+              "status": "done"
+            },
+            {
+              "label": "Item 22",
+              "status": "done"
+            },
+            {
+              "label": "Item 23",
+              "status": "done"
+            },
+            {
+              "label": "Item 24",
+              "status": "done"
+            },
+            {
+              "label": "Item 25",
+              "status": "done"
+            },
+            {
+              "label": "Item 26",
+              "status": "done"
+            },
+            {
+              "label": "Item 27",
+              "status": "done"
+            },
+            {
+              "label": "Item 28",
+              "status": "done"
+            },
+            {
+              "label": "Item 29",
+              "status": "done"
+            },
+            {
+              "label": "Item 30",
+              "status": "done"
+            },
+            {
+              "label": "Item 31",
+              "status": "done"
+            },
+            {
+              "label": "Item 32",
+              "status": "done"
+            },
+            {
+              "label": "Item 33",
+              "status": "done"
+            },
+            {
+              "label": "Item 34",
+              "status": "done"
+            },
+            {
+              "label": "Item 35",
+              "status": "done"
+            },
+            {
+              "label": "Item 36",
+              "status": "done"
+            },
+            {
+              "label": "Item 37",
+              "status": "done"
+            },
+            {
+              "label": "Item 38",
+              "status": "done"
+            },
+            {
+              "label": "Item 39",
+              "status": "done"
+            },
+            {
+              "label": "Item 40",
+              "status": "done"
+            },
+            {
+              "label": "Item 41",
+              "status": "done"
+            },
+            {
+              "label": "Item 42",
+              "status": "done"
+            },
+            {
+              "label": "Item 43",
+              "status": "done"
+            },
+            {
+              "label": "Item 44",
+              "status": "done"
+            },
+            {
+              "label": "Item 45",
+              "status": "done"
+            },
+            {
+              "label": "Item 46",
+              "status": "done"
+            },
+            {
+              "label": "Item 47",
+              "status": "done"
+            },
+            {
+              "label": "Item 48",
+              "status": "done"
+            },
+            {
+              "label": "Item 49",
+              "status": "done"
+            },
+            {
+              "label": "Item 50",
+              "status": "done"
+            }
+          ]
+        }
+      },
+      "drawn": null
+    },
+    {
+      "name": "no items",
+      "block": {
+        "v": 1,
+        "type": "status-list",
+        "props": {
+          "title": "x",
+          "items": []
+        }
+      },
+      "drawn": null
+    },
+    {
+      "name": "no title",
+      "block": {
+        "v": 1,
+        "type": "status-list",
+        "props": {
+          "items": [
+            {
+              "label": "a",
+              "status": "done"
+            }
+          ]
+        }
+      },
+      "drawn": null
+    },
+    {
+      "name": "unknown status",
+      "block": {
+        "v": 1,
+        "type": "status-list",
+        "props": {
+          "title": "x",
+          "items": [
+            {
+              "label": "a",
+              "status": "running"
+            }
+          ]
+        }
+      },
+      "drawn": null
+    },
+    {
+      "name": "item with an unknown key",
+      "block": {
+        "v": 1,
+        "type": "status-list",
+        "props": {
+          "title": "x",
+          "items": [
+            {
+              "label": "a",
+              "status": "done",
+              "url": "https://exemplo.com"
+            }
+          ]
+        }
+      },
+      "drawn": null
+    },
+    {
+      "name": "item with a line break",
+      "block": {
+        "v": 1,
+        "type": "status-list",
+        "props": {
+          "title": "x",
+          "items": [
+            {
+              "label": "a\nb",
+              "status": "done"
+            }
+          ]
+        }
+      },
+      "drawn": null
+    },
+    {
+      "name": "hidden character in a detail",
+      "block": {
+        "v": 1,
+        "type": "status-list",
+        "props": {
+          "title": "x",
+          "items": [
+            {
+              "label": "a",
+              "status": "done",
+              "detail": "b\u2066c"
+            }
+          ]
+        }
+      },
+      "drawn": null
+    }
+  ]
+}

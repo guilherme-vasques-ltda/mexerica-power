@@ -26,9 +26,11 @@ data class InfoCard(
     enum class Tone { Good, Bad, Neutral }
 }
 
-/** What the chat shows for a block: the card this app draws, its Markdown fallback, or nothing. */
+/** What the chat shows for a block: a card this app draws, its Markdown fallback, or nothing. */
 sealed class UiBlock {
     data class Card(val card: InfoCard) : UiBlock()
+    data class Draft(val draft: MessageDraft) : UiBlock()
+    data class Statuses(val list: StatusList) : UiBlock()
     data class Fallback(val markdown: String) : UiBlock()
 
     companion object {
@@ -44,11 +46,13 @@ sealed class UiBlock {
         private val DELTA = setOf("value", "direction", "good")
 
         /**
-         * The block is validated again here against the catalog's limits; only an `info-card`
-         * is drawn. Any other block, or an invalid one, shows the fallback the server stored.
+         * The block is validated again here against the catalog's limits; only the blocks in
+         * [MexericaUiCatalog] are drawn. Any other block, or an invalid one, shows the fallback the server stored.
          */
         fun resolve(value: JsonValue?): UiBlock? {
             infoCard(value)?.let { return Card(it) }
+            MessageDraft.from(value)?.let { return Draft(it) }
+            StatusList.from(value)?.let { return Statuses(it) }
             val fallback = value?.get("fallback")?.stringValue?.trim()?.take(MAX_FALLBACK)
             return fallback?.takeIf { it.isNotEmpty() }?.let(::Fallback)
         }
@@ -63,7 +67,7 @@ sealed class UiBlock {
          */
         fun capped(parts: List<ChatPart>): List<ChatPart> {
             var drawn = 0
-            fun admit(block: UiBlock?) = block !is Card || drawn++ < MAX_BLOCKS_PER_MESSAGE
+            fun admit(block: UiBlock?) = block == null || block is Fallback || drawn++ < MAX_BLOCKS_PER_MESSAGE
             return parts.map { part ->
                 when {
                     part is ChatPart.Text && part.text.contains(FENCE) -> {
@@ -93,13 +97,17 @@ sealed class UiBlock {
             return resolve(JsonValue.Obj(output - "label"))
         }
 
-        fun infoCard(value: JsonValue?): InfoCard? {
+        /** The props of a block of [type] in a valid envelope, with no key the catalog does not know. */
+        internal fun props(value: JsonValue?, type: String, keys: Set<String>): Map<String, JsonValue>? {
             val block = value?.objectValue ?: return null
             if (!ENVELOPE.containsAll(block.keys)) return null
-            if (block["v"]?.numberValue != 1.0 || block["type"]?.stringValue != "info-card") return null
+            if (block["v"]?.numberValue != 1.0 || block["type"]?.stringValue != type) return null
             if (block["fallback"]?.let { it.stringValue == null || it.stringValue!!.length > MAX_FALLBACK } == true) return null
-            val props = block["props"]?.objectValue ?: return null
-            if (!PROPS.containsAll(props.keys)) return null
+            return block["props"]?.objectValue?.takeIf { keys.containsAll(it.keys) }
+        }
+
+        fun infoCard(value: JsonValue?): InfoCard? {
+            val props = props(value, "info-card", PROPS) ?: return null
             val stats = props["stats"]?.arrayValue ?: return null
             if (stats.size !in 1..6) return null
             return InfoCard(
@@ -142,7 +150,7 @@ sealed class UiBlock {
         }
 
         /** Trimmed before it is measured, as the catalog does; blank is invalid. */
-        private fun text(value: JsonValue?, max: Int): String? =
+        internal fun text(value: JsonValue?, max: Int): String? =
             value?.stringValue?.trim()?.takeIf { it.length in 1..max }
 
         private inline fun optional(value: JsonValue?, max: Int, invalid: () -> Nothing): String? =

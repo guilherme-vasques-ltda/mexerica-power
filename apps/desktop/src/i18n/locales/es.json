@@ -13030,5 +13030,11 @@
   "≈ {amount}": "≈ {amount}",
   "≥ at least": "≥ al menos",
   "≥ {pct}% of Limit": "≥ {pct}% del límite",
-  "✓ used": "✓ usada"
+  "✓ used": "✓ usada",
+  "Text ready to send": "Texto listo para enviar",
+  "Subject|email": "Asunto",
+  "The button copies only the message. Nothing is sent.": "El botón copia solo el mensaje. No se envía nada.",
+  "Failed|item": "Falló",
+  "Waiting|item": "En espera",
+  "Done|item": "Listo"
 }

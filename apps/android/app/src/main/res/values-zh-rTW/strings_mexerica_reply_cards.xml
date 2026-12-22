@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_draft_title">可以傳送的文字</string>
+    <string name="mexerica_draft_to">收件者</string>
+    <string name="mexerica_draft_subject">主旨</string>
+    <string name="mexerica_draft_hint">此按鈕只會複製訊息內容，不會傳送任何內容。</string>
+    <string name="mexerica_item_failed">失敗</string>
+    <string name="mexerica_item_waiting">等待中</string>
+    <string name="mexerica_item_done">已完成</string>
+</resources>

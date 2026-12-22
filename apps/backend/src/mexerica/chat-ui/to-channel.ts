@@ -54,8 +54,10 @@ function shorten(text: string, max: number, language?: string | null): string {
 export function blockText(value: unknown, max?: number, language?: string | null): string {
   const valid = renderUiBlock(value, CATALOG_IDS)
   const text = (valid.ok ? valid.block.fallback : ownFallback(value)) ?? ''
+  // A text written to be copied is no use in half.
+  const whole = max === undefined || (valid.ok && valid.block.type === 'message-draft')
 
-  return max === undefined ? text.trim() : shorten(text.trim(), max, language)
+  return whole ? text.trim() : shorten(text.trim(), max, language)
 }
 
 /**

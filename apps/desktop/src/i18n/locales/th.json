@@ -13030,5 +13030,11 @@
   "≈ {amount}": "≈ {amount}",
   "≥ at least": "≥ อย่างน้อย",
   "≥ {pct}% of Limit": "≥ {pct}% ของขีดจำกัด",
-  "✓ used": "✓ ใช้แล้ว"
+  "✓ used": "✓ ใช้แล้ว",
+  "Text ready to send": "ข้อความพร้อมส่ง",
+  "Subject|email": "หัวเรื่อง",
+  "The button copies only the message. Nothing is sent.": "ปุ่มนี้คัดลอกเฉพาะข้อความ ไม่มีการส่งอะไรออกไป",
+  "Failed|item": "ล้มเหลว",
+  "Waiting|item": "กำลังรอ",
+  "Done|item": "เสร็จแล้ว"
 }

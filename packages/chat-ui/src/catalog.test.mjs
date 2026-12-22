@@ -149,6 +149,8 @@ describe('@mexerica/chat-ui catalog metadata and registry', () => {
       'sources@1',
       'link-preview@1',
       'map@1',
+      'message-draft@1',
+      'status-list@1',
     ])
     assert.equal(formatBlockId('info-card', 1), 'info-card@1')
     assert.deepEqual(parseBlockId('data-table@1'), { type: 'data-table', version: 1 })

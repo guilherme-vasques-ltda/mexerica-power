@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_draft_title">Текст готовий до надсилання</string>
+    <string name="mexerica_draft_to">Кому</string>
+    <string name="mexerica_draft_subject">Тема</string>
+    <string name="mexerica_draft_hint">Кнопка копіює лише повідомлення. Нічого не надсилається.</string>
+    <string name="mexerica_item_failed">Не вдалося</string>
+    <string name="mexerica_item_waiting">Очікує</string>
+    <string name="mexerica_item_done">Готово</string>
+</resources>

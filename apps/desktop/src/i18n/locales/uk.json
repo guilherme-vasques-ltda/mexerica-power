@@ -13030,5 +13030,11 @@
   "≈ {amount}": "≈ {amount}",
   "≥ at least": "≥ принаймні",
   "≥ {pct}% of Limit": "≥ {pct}% ліміту",
-  "✓ used": "✓ б/в"
+  "✓ used": "✓ б/в",
+  "Text ready to send": "Текст готовий до надсилання",
+  "Subject|email": "Тема",
+  "The button copies only the message. Nothing is sent.": "Кнопка копіює лише повідомлення. Нічого не надсилається.",
+  "Failed|item": "Не вдалося",
+  "Waiting|item": "Очікує",
+  "Done|item": "Готово"
 }

@@ -13030,5 +13030,11 @@
   "≈ {amount}": "≈ {amount}",
   "≥ at least": "≥ 이상",
   "≥ {pct}% of Limit": "제한의 {pct}% 이상",
-  "✓ used": "✓ 사용됨"
+  "✓ used": "✓ 사용됨",
+  "Text ready to send": "보낼 준비가 된 글",
+  "Subject|email": "제목",
+  "The button copies only the message. Nothing is sent.": "버튼은 메시지만 복사합니다. 아무것도 전송되지 않습니다.",
+  "Failed|item": "실패",
+  "Waiting|item": "대기 중",
+  "Done|item": "완료"
 }

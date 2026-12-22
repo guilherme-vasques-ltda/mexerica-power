@@ -13030,5 +13030,11 @@
   "≈ {amount}": "≈ {amount}",
   "≥ at least": "≥ michĩvéramo",
   "≥ {pct}% of Limit": "≥ {pct}% límite-gui",
-  "✓ used": "✓ ojeipuru"
+  "✓ used": "✓ ojeipuru",
+  "Text ready to send": "Moñe’ẽrã oĩma oñemondo hag̃ua",
+  "Subject|email": "Mba’erehegua",
+  "The button copies only the message. Nothing is sent.": "Pe votõ okopia ñe’ẽmondo añónte. Ndojeguerahaukái mba’eve.",
+  "Failed|item": "Ndoikói",
+  "Waiting|item": "Oha’arõ",
+  "Done|item": "Oĩma"
 }

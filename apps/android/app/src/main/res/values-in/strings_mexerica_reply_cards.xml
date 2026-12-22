@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_draft_title">Teks siap dikirim</string>
+    <string name="mexerica_draft_to">Kepada</string>
+    <string name="mexerica_draft_subject">Subjek</string>
+    <string name="mexerica_draft_hint">Tombol ini hanya menyalin pesan. Tidak ada yang dikirim.</string>
+    <string name="mexerica_item_failed">Gagal</string>
+    <string name="mexerica_item_waiting">Menunggu</string>
+    <string name="mexerica_item_done">Selesai</string>
+</resources>

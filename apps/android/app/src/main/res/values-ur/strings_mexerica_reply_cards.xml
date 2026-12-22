@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_draft_title">بھیجنے کے لیے تیار متن</string>
+    <string name="mexerica_draft_to">بنام</string>
+    <string name="mexerica_draft_subject">موضوع</string>
+    <string name="mexerica_draft_hint">یہ بٹن صرف پیغام کاپی کرتا ہے۔ کچھ بھی بھیجا نہیں جاتا۔</string>
+    <string name="mexerica_item_failed">ناکام</string>
+    <string name="mexerica_item_waiting">انتظار میں</string>
+    <string name="mexerica_item_done">مکمل</string>
+</resources>

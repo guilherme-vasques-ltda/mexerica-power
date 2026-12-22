@@ -58,6 +58,7 @@ export function createBlockDefinition(spec) {
     envelopeSchema,
     toMarkdown: spec.toMarkdown,
     limits: Object.freeze({ ...(spec.limits ?? {}) }),
+    generatedFallbackOnly: spec.generatedFallbackOnly === true,
   })
 }
 
@@ -238,7 +239,8 @@ export function createCatalog(specs) {
   }
 
   function fallbackOf(block) {
-    if (typeof block?.fallback === 'string' && block.fallback.trim().length > 0) {
+    const generated = byType.get(block?.type)?.generatedFallbackOnly === true
+    if (!generated && typeof block?.fallback === 'string' && block.fallback.trim().length > 0) {
       return block.fallback
     }
     return toMarkdown(block)

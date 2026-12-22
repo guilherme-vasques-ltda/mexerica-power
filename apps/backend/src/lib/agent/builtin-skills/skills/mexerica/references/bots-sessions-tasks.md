@@ -279,6 +279,15 @@ Select some text inside one message (in a Task or Bot conversation, or in a team
 
 Bots can show places on a **map in the chat**: a static map drawn by the Mexerica server from OpenStreetMap images (1 to 50 numbered places), with the list of places and an **Open in map** button that opens openstreetmap.org in your browser. Your device does not contact the map service when the message opens. A team administrator can turn it off in **Settings → Team → General → In chat → Maps in chat** (on by default); when off, on an older server, or if the map cannot be drawn, only the list of places appears. On Desktop, **Appearance → In chat** has a shortcut to these team settings.
 
+## Text to Send and Status List Cards
+
+On Desktop, iPhone and Android, Bots can answer with two kinds of card:
+
+- **Text ready to send:** an email, a WhatsApp message or another text written for you, with who it is for and the subject when there is one. **Copy** copies only the message. The card never sends anything and never opens another app: you paste the text where you want and send it yourself.
+- **Status list:** several items, each marked **Failed**, **Waiting** or **Done**, with the total of each. Problems always come first, then what is waiting, then what is done. Up to 50 items. It is a picture of that moment and does not update by itself; ask the Bot for a new one.
+
+What is inside these cards is plain text: nothing in them is a link or runs. You can ask for one ("write the email so I can copy it", "show me what failed"). An older app, the command line and connected chat apps such as WhatsApp or Slack show the same content as ordinary text, without the button.
+
 ## Visuals in Answers
 
 When a picture explains an idea better than words (a UI change, a new screen, a before-and-after comparison, a complex flow), Bots and Berga add one to the answer:

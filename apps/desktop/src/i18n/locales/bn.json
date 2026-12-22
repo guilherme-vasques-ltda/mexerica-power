@@ -13030,5 +13030,11 @@
   "≈ {amount}": "≈ {amount}",
   "≥ at least": "≥ অন্তত",
   "≥ {pct}% of Limit": "≥ {pct}% সীমা",
-  "✓ used": "✓ ব্যবহৃত"
+  "✓ used": "✓ ব্যবহৃত",
+  "Text ready to send": "পাঠানোর জন্য প্রস্তুত লেখা",
+  "Subject|email": "বিষয়",
+  "The button copies only the message. Nothing is sent.": "বোতামটি শুধু বার্তাটি কপি করে। কিছুই পাঠানো হয় না।",
+  "Failed|item": "ব্যর্থ",
+  "Waiting|item": "অপেক্ষায়",
+  "Done|item": "সম্পন্ন"
 }

@@ -41,6 +41,8 @@ object IosColor {
     private val dark @Composable @ReadOnlyComposable get() = MaterialTheme.colorScheme.background.luminance() < 0.5f
     /** `Theme.success`: a Bot that can reply now. */
     val success: Color @Composable @ReadOnlyComposable get() = if (dark) SuccessDark else SuccessLight
+    /** `Theme.warning` (`status.warning`): waiting, with no urgency. */
+    val warning: Color @Composable @ReadOnlyComposable get() = if (dark) WarningDark else WarningLight
     /** `Theme.attention`: waiting, and leaving. */
     val attention: Color @Composable @ReadOnlyComposable get() = if (dark) AttentionDark else AttentionLight
     /** `Theme.swipeAction`: behind a row's swipe button, whose icon and word are white. */
