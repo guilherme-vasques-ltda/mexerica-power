@@ -1436,6 +1436,27 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Linear native write tools on Mon
     expect(JSON.stringify(second)).not.toContain(TOKEN)
   })
 
+  test('an issue linked with the own account goes to the team one only when that account is named', async () => {
+    const fake = fakeFetch()
+    const own = ownerAccount()
+    const team = ownerAccount('workspace')
+    const link = async (account: LinearAccessAccount, args: Record<string, unknown>) =>
+      (await linearToolModuleFor(ctx(), deps(fake, account))).handlers(ctx())[
+        LINEAR_TOOLS.linkConversation
+      ]!({ issue: 'MEX-123', ...args })
+    const stored = () =>
+      findConversationItemLink({ teamId, sessionId, orgId: 'org-1', issueId: 'uuid-1' })
+
+    expect((await link(own, {})).isError).toBeUndefined()
+    const refused = await link(team, {})
+
+    expect(refused.isError).toBe(true)
+    expect(JSON.stringify(refused)).toContain(team.id)
+    expect((await stored())?.account).toBe(own.id)
+    expect((await link(team, { accountId: team.id })).isError).toBeUndefined()
+    expect((await stored())?.account).toBe(team.id)
+  })
+
   test('a workspace account write without a verified actor does not reach Linear', async () => {
     const fake = fakeFetch()
     const account = ownerAccount('workspace')
