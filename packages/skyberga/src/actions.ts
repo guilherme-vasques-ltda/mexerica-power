@@ -51,6 +51,7 @@ export const isErrorCode = literal(
   'approval_expired',
   'approval_invalid',
   'target_changed',
+  'target_ambiguous',
   'cancelled',
   'driver_error',
   'verification_failed',
