@@ -59,6 +59,7 @@ export function redactAxLabel(text: string): string {
 // distinguish a person's name, a spelled-out date or a street address from a UI label.
 const plain = (text: string) =>
   text.normalize('NFKC').toLowerCase().replaceAll('’', "'").replace(/\s+/gu, ' ').trim()
+const ellipsis = /(?<=[^.\s])\s*\.{3}$/u
 const vocabulary = Object.values(BUTTON_LABELS)
   .flatMap((labels) => labels.split(/[,\n]/u))
   .map(plain)
@@ -70,7 +71,7 @@ const mixedLabels = vocabulary
 
 /** The known part of a label. Everything else leaves as "[redacted]", never as it was. */
 export function exportAxLabel(text: string): string {
-  const clean = plain(redactAxLabel(text)).replace(/(?<=[^.\s])\s*\.{3}$/u, '')
+  const clean = plain(redactAxLabel(text)).replace(ellipsis, '')
 
   if (!clean || knownLabels.has(clean)) return clean
   const mixed = mixedLabels.find(
@@ -93,9 +94,53 @@ export const exportAxNode = ({ role, label, title, description }: AxText) => ({
   title: exportAxLabel(title ?? ''),
 })
 
-/** Two controls that read the same to the provider: choosing between them would be a guess. */
-export const looksSame = (a: AxText, b: AxText) =>
-  isDeepStrictEqual(exportAxNode(a), exportAxNode(b))
+/** The words exportAxLabel covers, as they were. They are compared on this Mac and never leave it. */
+function coveredWords(text: string): string | null {
+  const shown = exportAxLabel(text)
+
+  if (!shown.includes('[redacted]')) return null
+  const [before = '', after = ''] = shown.split('[redacted]')
+  const clean = plain(text).replace(ellipsis, '')
+  const covered =
+    clean.length >= before.length + after.length &&
+    clean.startsWith(before) &&
+    clean.endsWith(after)
+      ? clean.slice(before.length, clean.length - after.length)
+      : clean
+
+  const words = covered.split(/[^\p{L}\p{M}\p{N}]+/u).filter(Boolean)
+
+  return ` ${words.join(' ') || covered} `
+}
+
+const nameOf = ({ label, title, description }: AxText) => label || title || description || ''
+
+/**
+ * Why the provider's choice cannot be trusted, or null. It saw covered text, so a control that
+ * read the same as another, or that lacks the words the request had covered, was only a guess.
+ */
+export function choiceDoubt(
+  request: string,
+  chosen: AxText,
+  all: readonly AxText[],
+): 'target_ambiguous' | 'target_not_found' | null {
+  const others = all.filter((node) => node !== chosen)
+  const seen = exportAxNode(chosen)
+
+  if (others.some((node) => isDeepStrictEqual(exportAxNode(node), seen))) return 'target_ambiguous'
+  const asked = coveredWords(request)
+
+  if (asked === null) return null
+  const carries = (node: AxText) => !!coveredWords(nameOf(node))?.includes(asked)
+
+  if (!carries(chosen)) return 'target_not_found'
+  const name = exportAxLabel(nameOf(chosen))
+
+  return others.some((node) => carries(node) && exportAxLabel(nameOf(node)) === name)
+    ? 'target_ambiguous'
+    : null
+}
+
 const exportableRoles = new Set([
   'AXButton',
   'AXCheckBox',

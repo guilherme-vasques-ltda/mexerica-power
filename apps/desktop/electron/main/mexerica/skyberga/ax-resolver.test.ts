@@ -144,10 +144,9 @@ test('two recipients that read the same once covered are never picked for the pe
     })
     assert.equal(resolver.history().length, 0)
   }
-  const other = await choosing('c3').resolve(recipients, ask, signal())
-
-  assert.ok('target' in other)
-  assert.equal(other.target.token, 's1:3')
+  assert.deepEqual(await choosing('c3').resolve(recipients, ask, signal()), {
+    error: 'target_not_found',
+  })
   assert.equal(calls, 4)
   const named = await choosing(null).resolve(
     recipients,
@@ -178,6 +177,53 @@ test('two recipients that read the same once covered are never picked for the pe
     ),
     { error: 'target_ambiguous' },
   )
+})
+
+test('a covered name in the request must be on the chosen control', async () => {
+  const screen = (...nodes: { label?: string; title?: string; description?: string }[]) => ({
+    ...snapshot,
+    nodes: [
+      snapshot.nodes[0]!,
+      ...nodes.map((node, i) => ({
+        ...snapshot.nodes[1]!,
+        label: undefined,
+        ...node,
+        index: i + 1,
+        element_token: 's1:' + String(i + 1),
+      })),
+    ],
+  })
+  const first = createAxResolver(async () => ({ ok: true, risk: 'allow', candidateId: 'c1' }))
+  const cancel = { label: 'Cancelar' }
+
+  for (const [label, nodes, expected] of [
+    ['Enviar para Bruno', [{ label: 'Enviar para Ana Souza' }, cancel], 'target_not_found'],
+    ['Enviar para bruno@a.com', [{ label: 'Enviar para ana@a.com' }, cancel], 'target_not_found'],
+    ['Enviar para Ana', [{ label: 'Send to Mariana' }, cancel], 'target_not_found'],
+    ['Bruno', [{ label: 'Ana' }, cancel], 'target_not_found'],
+    ['🎉', [{ label: '🎂' }, cancel], 'target_not_found'],
+    ['Enviar para Bruno', [cancel, { label: 'Fechar' }], 'target_not_found'],
+    [
+      'Enviar para Ana',
+      [
+        { label: 'Send to Ana Souza', description: 'copy' },
+        { label: 'Send to Ana Lima', description: 'paste' },
+      ],
+      'target_ambiguous',
+    ],
+    ['Enviar para Ana', [{ label: 'Send to Ana Souza' }, { label: 'Reply to Bruno' }], null],
+    ['Enviar para Ana', [{ label: 'Send to “Ana” Souza…' }, cancel], null],
+    ['Enviar para Ana', [{ label: '', description: 'Send to Ana' }, cancel], null],
+    ['Responder', [{ label: 'Reply' }, cancel], null],
+  ] as const) {
+    const result = await first.resolve(screen(...nodes), { ...query, label }, signal())
+
+    if (expected) assert.deepEqual(result, { error: expected }, label)
+    else {
+      assert.ok('target' in result, label + ': ' + JSON.stringify(result))
+      assert.equal(result.target.token, 's1:1')
+    }
+  }
 })
 
 test('pointing picks the deepest element, abstains on overlaps and does not resolve secure fields', () => {
