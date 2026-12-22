@@ -135,6 +135,8 @@ export type SessionDependencies = {
   ) => Promise<DriverResult>
   /** Synchronously request termination. Resolve only after the actual executor is reaped and input is released. */
   interrupt: () => Promise<boolean>
+  /** Retire only an executor whose outcome is unknown. Resolves once its input is released. */
+  settle?: () => Promise<boolean>
   cleanupBlocked?: () => boolean
   recover?: (signal: AbortSignal) => Promise<boolean>
   generationChanged?: (grant: SkybergaGrant | null) => void
@@ -182,6 +184,13 @@ const blockerError = (reason: PauseReason): SkybergaErrorCode =>
       : reason === 'disconnected'
         ? 'comm_error'
         : 'busy_human'
+/** Only a pause the person caused reads as "you are using the Mac". */
+const pauseError = (reason: PauseReason): SkybergaErrorCode =>
+  reason === 'approvalExpired'
+    ? 'approval_expired'
+    : reason === 'approvalDeclined'
+      ? 'cancelled'
+      : blockerError(reason)
 
 /** A gate answer, or a blocker on this Mac named by its own cause. */
 type Admission = CuaGateResult | { kind: 'blocked'; error: SkybergaErrorCode }
@@ -296,7 +305,9 @@ export class SkybergaSessionController {
       !this.pasting &&
       !this.cleanup &&
       !this.cleanupFailed &&
-      (this.state?.state === 'idle' || this.state?.state === 'observing') &&
+      (this.state?.state === 'idle' ||
+        this.state?.state === 'observing' ||
+        this.state?.state === 'error') &&
       !this.reason()
     )
   }
@@ -413,7 +424,8 @@ export class SkybergaSessionController {
     const pinBlocker = this.reason()
 
     if (pinBlocker) return denied(blockerError(pinBlocker))
-    if (this.pendingPin || this.cleanup || this.cleanupFailed) return denied('busy_human')
+    if (this.pendingPin) return denied('busy_human')
+    if (this.cleanup || this.cleanupFailed) return denied('comm_error')
 
     const job = new AbortController()
 
@@ -823,7 +835,7 @@ export class SkybergaSessionController {
       case 'resume': {
         if (this.state?.state !== 'paused_human' && this.state?.state !== 'error')
           return denied('invalid_command')
-        // An error has no Resume button. Preserve explicit recovery for that command.
+        // The next request works after an error. Preserve explicit recovery for this command.
         if (this.state.state === 'error' && (this.cleanupFailed || this.reason() === 'tapLost')) {
           await this.recoverForResume()
           if (!this.current(input)) return denied('stale_generation')
@@ -847,7 +859,7 @@ export class SkybergaSessionController {
 
         if (modeBlocker) return denied(blockerError(modeBlocker))
         if (isExecutionMode(input.mode) && (this.cleanup || this.cleanupFailed))
-          return denied('busy_human')
+          return denied('comm_error')
         const previous = this.state
 
         this.invalidate()
@@ -863,7 +875,7 @@ export class SkybergaSessionController {
         const blocker = this.reason()
 
         if (blocker) return denied(blockerError(blocker))
-        if (this.cleanupFailed) return denied('busy_human')
+        if (this.cleanupFailed) return denied('comm_error')
         this.beginPointing()
         break
       }
@@ -909,12 +921,9 @@ export class SkybergaSessionController {
     const blocker = this.reason()
 
     if (blocker) return Promise.resolve(this.actionFailure(intent, blockerError(blocker), false))
-    if (
-      this.state?.state === 'paused_human' ||
-      this.state?.state === 'pointing' ||
-      this.state?.state === 'confirming_crop' ||
-      this.state?.state === 'error'
-    )
+    if (this.state?.state === 'paused_human')
+      return Promise.resolve(this.actionFailure(intent, pauseError(this.state.pauseReason), false))
+    if (this.state?.state === 'pointing' || this.state?.state === 'confirming_crop')
       return Promise.resolve(this.actionFailure(intent, 'busy_human', false))
     const gate = this.admit(intent)
 
@@ -1144,6 +1153,7 @@ export class SkybergaSessionController {
     this.overlayExpiresAt = displayExpiresAt
     const authorizing =
       snapshot.state === 'idle' ||
+      snapshot.state === 'error' ||
       snapshot.state === 'observing' ||
       snapshot.state === 'acting' ||
       snapshot.state === 'awaiting_approval' ||
@@ -1426,11 +1436,12 @@ export class SkybergaSessionController {
     this.active = job
     void this.execute(job, this.generationAbort.signal)
       .catch(() => {
-        if (!job.done) {
-          this.complete(job, this.actionFailure(job.intent, 'driver_error', job.dispatched))
-          this.invalidate()
-          this.publish('error', 'none', { error: 'driver_error' })
-        }
+        if (job.done) return
+        const result = this.actionFailure(job.intent, 'driver_error', job.dispatched)
+
+        return job.dispatched
+          ? this.endUncertain(job, result, 'driver_error')
+          : this.endFailed(job, result, 'driver_error')
       })
       .finally(() => {
         if (this.active === job) this.active = undefined
@@ -1633,30 +1644,24 @@ export class SkybergaSessionController {
       } as const
       const validated = isActionResultFor(job.intent, result)
 
-      this.complete(
+      return this.endUncertain(
         job,
         validated ? result : this.actionFailure(job.intent, 'verification_failed', true),
+        'verification_failed',
+        validated ? evidence : {},
       )
-      this.invalidate()
-      this.publish('error', 'none', {
-        error: 'verification_failed',
-        ...(validated ? evidence : {}),
-      })
-
-      return
     }
     if (!observing)
       this.publish('acting', 'verifying', { action, overlay: target }, observed.geometryExpiresAt)
     if (signal.aborted || job.done) return
     const result = { ...this.verified(job), ...evidence }
 
-    if (!isActionResultFor(job.intent, result)) {
-      this.complete(job, this.actionFailure(job.intent, 'verification_failed', true))
-      this.invalidate()
-      this.publish('error', 'none', { error: 'verification_failed' })
-
-      return
-    }
+    if (!isActionResultFor(job.intent, result))
+      return this.endUncertain(
+        job,
+        this.actionFailure(job.intent, 'verification_failed', true),
+        'verification_failed',
+      )
     this.complete(job, result)
     this.publish(
       observing ? 'observing' : 'idle',
@@ -1679,18 +1684,47 @@ export class SkybergaSessionController {
     return decisionErrorFor(source, reason)
   }
 
-  private failJob(job: Job, error: SkybergaErrorCode): void {
+  /** A step that failed ends alone. The session keeps its generation, so the next one can run. */
+  private endFailed(
+    job: Job,
+    result: ActionResult,
+    error: SkybergaErrorCode,
+    evidence: ActionEvidence = {},
+  ): void {
     this.slot.revoke()
     this.clearApproval()
+    this.complete(job, result)
+    // Steps already waiting were planned on the screen before this failure.
+    for (const queued of this.queue.splice(0)) this.finishInterrupted(queued)
+    this.publish('error', 'none', { error, ...evidence })
+  }
+
+  /** The write left this process, so its executor must be gone before another step runs. */
+  private async endUncertain(
+    job: Job,
+    result: ActionResult,
+    error: SkybergaErrorCode,
+    evidence: ActionEvidence = {},
+  ): Promise<void> {
+    const released = await (this.deps.settle?.().catch(() => false) ?? true)
+
+    if (job.done) return
+    if (released) return this.endFailed(job, result, error, evidence)
+    this.complete(job, result)
+    this.cleanupFailed = true
+    this.pause('tapLost')
+  }
+
+  private failJob(job: Job, error: SkybergaErrorCode): void {
     // A server one version behind rejects a code it does not know, so only the panel gets the others.
     const reported = error.startsWith('target_') ? 'target_changed' : error
 
-    this.complete(job, this.actionFailure(job.intent, reported, false))
-    if (error === 'approval_expired') this.pause('approvalExpired')
-    else {
-      this.invalidate()
-      this.publish('error', 'none', { error })
-    }
+    const result = this.actionFailure(job.intent, reported, false)
+
+    if (error === 'approval_expired') {
+      this.complete(job, result)
+      this.pause('approvalExpired')
+    } else this.endFailed(job, result, error)
   }
 
   private resultFields(intent: ActionIntent) {

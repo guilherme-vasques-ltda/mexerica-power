@@ -15,6 +15,7 @@ import { attachSkyberga, skybergaEnabled } from './entry.ts'
 import { registerPanelHost } from './host-ipc.ts'
 import { createQuickHostHooks } from './quick-host.ts'
 import { HUD_URL, createSkybergaHudWindow } from './hud-window.ts'
+import { createIdleStop } from './idle-stop.ts'
 import { registerSkybergaIpc } from './ipc.ts'
 import { liveKeyStatus } from '../../skyberga/live/live-key-prompt.ts'
 import { SETTINGS_IPC } from './settings-wire.ts'
@@ -41,7 +42,7 @@ export function startSkyberga({ stopLive }: { stopLive?: () => void } = {}) {
   const { connected, stop, values, pane, active, decision } = core
   let activation = 0
   let accelerator: string | undefined
-  let ttl: ReturnType<typeof setTimeout> | undefined
+  const idle = createIdleStop(stop)
 
   function trusted(sender: WebContents): TrustedFrame | undefined {
     const win = BrowserWindow.fromWebContents(sender)
@@ -207,8 +208,7 @@ export function startSkyberga({ stopLive }: { stopLive?: () => void } = {}) {
     }
   }
   function release() {
-    clearTimeout(ttl)
-    ttl = undefined
+    idle.clear()
     state.source?.off('closed', stop)
     state.source = null
     state.binding = null
@@ -220,6 +220,7 @@ export function startSkyberga({ stopLive }: { stopLive?: () => void } = {}) {
     if (old && !old.win.isDestroyed()) old.win.destroy()
     overlay.dispose()
   }
+  const offUse = live.onUse?.(idle.used)
   const offVisual = controller.subscribe((snapshot, expiresAt, points) =>
     overlay.render(snapshot, expiresAt, points),
   )
@@ -235,7 +236,7 @@ export function startSkyberga({ stopLive }: { stopLive?: () => void } = {}) {
     if (!state.hud && state.source && state.binding && !state.closed) {
       controller.setPointingRecipient({ id: state.binding.conversationId, name: 'Conversa atual' })
       state.source.once('closed', stop)
-      ttl = setTimeout(stop, 5 * 60_000)
+      idle.start()
       bindShortcut()
       const panel = createSkybergaHudWindow(BrowserWindow, {
         anchor: true,
@@ -257,6 +258,7 @@ export function startSkyberga({ stopLive }: { stopLive?: () => void } = {}) {
           if (state.hud === panel) stop()
         })
     }
+    idle.used()
     state.hud?.setClickThrough(!state.measured || snapshot.state === 'pointing')
   })
   const detach = attachSkyberga({
@@ -291,6 +293,7 @@ export function startSkyberga({ stopLive }: { stopLive?: () => void } = {}) {
       removeHost()
       void core.ink.dispose()
       offHud()
+      offUse?.()
       offVisual()
       const pending = controller.shutdown()
 

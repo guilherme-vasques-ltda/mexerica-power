@@ -15,6 +15,10 @@ import type { VisualConfirmation } from './overlay-host.ts'
 
 import { AX_GEOMETRY_TTL_MS, isFreshGeometry } from './geometry.ts'
 
+/** What is left for the executor to start and write. With less, the control is read again. */
+const MIN_WRITE_MS = 150
+const MAX_REREADS = 2
+
 type Mutation = Exclude<ActionIntent, { action: 'show' | 'get_browser_state' }>
 type DriverCall = {
   tool:
@@ -111,7 +115,7 @@ type Options = {
     geometryExpiresAt: number,
     controlIdentity: ControlIdentity | undefined,
   ) => Prepared | null
-  /** Resolve only after the native pre-click completes. Recheck the receipt at the write boundary. */
+  /** Draws the pre-click mark. Null when the target could not be marked. */
   highlight: (
     intent: Mutation,
     signal: AbortSignal,
@@ -204,7 +208,19 @@ export function createActionRunner(options: Options) {
         pending.set(signal, { id: key(intent), target: answer.target })
       }
 
-      return observation(intent, answer.target)
+      let found = answer.target
+
+      // Choosing between similar controls can outlast the read it was based on.
+      for (let reads = 0; found.geometryExpiresAt - now() < MIN_WRITE_MS; reads++) {
+        const again = reads < MAX_REREADS ? await snapshot(intent, signal) : null
+        const same = again && options.resolver.reobserve(again, found)
+
+        if (!same || !ready(intent, signal)) return null
+        found = same
+      }
+      if (pending.has(signal)) pending.set(signal, { id: key(intent), target: found })
+
+      return observation(intent, found)
     },
     async observe(intent: ActionIntent, signal: AbortSignal): Promise<Observation | null> {
       const initial = pending.get(signal)
@@ -222,13 +238,24 @@ export function createActionRunner(options: Options) {
 
       if (intent.action === 'show' || !elementToken || !ready(intent, signal) || !fresh())
         return null
+      // The mark runs alongside the click. Only a mark that could not be drawn stops it.
+      let marked = true
       let visual: VisualConfirmation | null = null
       const ax = handles.get(intent)
 
       if (intent.action !== 'get_browser_state') {
         if (ax?.token !== elementToken) return null
-        visual = await options.highlight(intent, signal, geometryExpiresAt)
-        if (!visual?.() || !ready(intent, signal) || !fresh()) return null
+        void options.highlight(intent, signal, geometryExpiresAt).then(
+          (receipt) => {
+            visual = receipt
+            marked = receipt !== null
+          },
+          () => {
+            marked = false
+          },
+        )
+        await new Promise((resolve) => setImmediate(resolve))
+        if (!marked || !ready(intent, signal) || !fresh()) return null
       }
       let prepared: Prepared | null
 
@@ -258,7 +285,7 @@ export function createActionRunner(options: Options) {
           : intent
 
       if (!prepared) return null
-      const canWrite = () => fresh() && (!visual || visual())
+      const canWrite = () => fresh() && marked && (!visual || visual())
 
       if (!canWrite()) {
         prepared.discard()
