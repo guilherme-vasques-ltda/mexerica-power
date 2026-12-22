@@ -68,7 +68,7 @@ final class ChatReopenUITests: XCTestCase {
         try serve(detail, status: 500)
         open("Preview push-a")
         XCTAssertTrue(cells.firstMatch.waitForExistence(timeout: 2), "The reopened chat lost its transcript")
-        XCTAssertFalse(app.staticTexts["Couldn't load this task"].waitForExistence(timeout: 4), "A failed reread covered the transcript")
+        XCTAssertFalse(app.staticTexts["Couldn't load this job"].waitForExistence(timeout: 4), "A failed reread covered the transcript")
         XCTAssertEqual(cells.count, 2, "A failed reread changed the transcript")
         attach("reopened-failed-reread")
     }
@@ -78,7 +78,7 @@ final class ChatReopenUITests: XCTestCase {
         try serve(detail, status: 500)
         try launch()
         open("Preview push-a")
-        XCTAssertTrue(app.staticTexts["Couldn't load this task"].waitForExistence(timeout: 10), "The failed read was not shown")
+        XCTAssertTrue(app.staticTexts["Couldn't load this job"].waitForExistence(timeout: 10), "The failed read was not shown")
         attach("failed-first-read")
         app.navigationBars.buttons["BackButton"].tap()
 
@@ -121,7 +121,7 @@ final class ChatReopenUITests: XCTestCase {
         app.launchArguments = ["-preview-home", "-preview-no-push"]
         app.launchEnvironment = ["NUPHOS_PREVIEW_RESPONSES": live.path]
         app.launch()
-        let tasks = app.tabBars.buttons["Tasks"].firstMatch
+        let tasks = app.tabBars.buttons["Jobs"].firstMatch
         XCTAssertTrue(tasks.waitForExistence(timeout: 15))
         tasks.tap()
     }

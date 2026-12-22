@@ -202,7 +202,7 @@ test('the task menu marks Done for now and hides without the local switch', asyn
     await act(() => Promise.resolve())
     assert.ok(menuItem('Done for now'))
     assert.ok(menuItem('Snooze'))
-    assert.ok(menuItem('Archive Task'))
+    assert.ok(menuItem('Archive Job'))
     await act(() => (menuItem('Done for now') as HTMLElement).click())
     await act(() => Promise.resolve())
     assert.deepEqual(calls.at(-1)?.value, { state: 'settled' })
@@ -236,7 +236,7 @@ test('archiving reads lifecycle first and warns when Loops or routines are activ
   )
 
   try {
-    await act(() => button(view.container, 'Archive Task')!.click())
+    await act(() => button(view.container, 'Archive Job')!.click())
     await act(() => Promise.resolve())
     assert.deepEqual(
       calls.map((call) => call.kind),
@@ -274,7 +274,7 @@ test('archiving reads lifecycle first and warns when Loops or routines are activ
   )
 
   try {
-    await act(() => button(anyway.container, 'Archive Task')!.click())
+    await act(() => button(anyway.container, 'Archive Job')!.click())
     await act(() => Promise.resolve())
     const dialog = dom.document.querySelector('[role="dialog"]') as HTMLElement
 
@@ -301,7 +301,7 @@ test('with no active automations Archive goes straight through, and an older ser
   )
 
   try {
-    await act(() => button(view.container, 'Archive Task')!.click())
+    await act(() => button(view.container, 'Archive Job')!.click())
     await act(() => Promise.resolve())
     assert.deepEqual(
       calls.map((call) => call.kind),
