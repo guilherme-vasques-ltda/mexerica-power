@@ -109,27 +109,40 @@ export type ComposioResult = { successful: boolean; data: unknown; error: string
 // Composio drops an argument a tool does not declare and still reports success, so a
 // misnamed field (`body` for GMAIL_REPLY_TO_THREAD, which takes `message_body`) sent an empty mail.
 // Every tool's declared arguments come from its own schema, fetched once per process.
-const declaredArguments = new Map<string, Promise<Set<string> | null>>()
+const declaredArguments = new Map<string, Promise<Set<string>>>()
 
-function toolArguments(tool: string): Promise<Set<string> | null> {
+function toolArguments(tool: string): Promise<Set<string>> {
   let known = declaredArguments.get(tool)
 
   if (!known) {
     known = call<{ input_parameters?: { properties?: Record<string, unknown> } }>(
       'GET',
       `/tools/${tool}`,
-    ).then((res) =>
-      res.input_parameters?.properties
-        ? new Set(Object.keys(res.input_parameters.properties))
-        : null,
-    )
-    // A failed lookup is not remembered, and does not block the run: execute reports its own error.
+    ).then((res) => {
+      const properties = res.input_parameters?.properties
+
+      if (!properties) throw schemaUnavailable()
+
+      return new Set(Object.keys(properties))
+    })
+    // A failed lookup is not remembered, and it stops the run: arguments that cannot be checked are not sent.
     known.catch(() => declaredArguments.delete(tool))
     declaredArguments.set(tool, known)
   }
 
-  return known.catch(() => null)
+  return known.catch((error: unknown) => {
+    // A refusal of the tool itself (unknown tool) keeps Composio's reason; any other failure says nothing ran.
+    throw error instanceof AppError && error.status < 500 ? error : schemaUnavailable()
+  })
 }
+
+// Names no tool: a 5xx message with a name in capitals is replaced as if it were a server setting.
+const schemaUnavailable = () =>
+  new AppError(
+    502,
+    'tool_schema_unavailable',
+    'Could not fetch the arguments this tool takes; nothing was run, so it is safe to retry',
+  )
 
 export async function executeComposioTool(args: {
   tool: string
@@ -140,7 +153,11 @@ export async function executeComposioTool(args: {
   requiredDeclaredFields?: readonly string[]
   beforeDispatch?: () => Promise<void>
 }): Promise<ComposioResult> {
-  const declared = await toolArguments(args.tool)
+  const declared = await toolArguments(args.tool).catch((error: unknown) => {
+    // Without arguments there is nothing to check, and `requireSchema` refuses the run below.
+    if (args.requireSchema || Object.keys(args.arguments).length === 0) return null
+    throw error
+  })
 
   validateComposioExecutionArguments({
     tool: args.tool,
