@@ -478,13 +478,13 @@ Todo erro vira uma frase simples e traduzida; nome de peça interna e código cr
 
 O `RailButton` com `HardDrive` mantém a dica e o nome **Drive**, e só aparece depois de o servidor confirmar o acesso na conta e equipe atuais. Ele abre a navegação de leitura na folha principal, não os Ajustes. A folha usa o seletor `AppSelect` de localização, o caminho com **Voltar** e a lista de pastas, documentos e arquivos já existentes. O ancestral funciona por clique ou teclado; o nível atual não é um botão, recebe o foco ao mudar de pasta e indica a localização atual. As linhas reutilizam nomes, datas e tamanhos já informados, com prévia para documentos e metadados sem botão para os demais arquivos. Sem ações de edição, download ou busca nesta vista. Diferencie carregando, vazio, erro com **Tentar de novo** e acesso removido; não mostre a lista anterior nesses estados.
 
-### 5.26 Servidores conectados do Bot
+### 5.26 Conexões e skills do Bot
 
-`mexerica/bot-packs/*` (Desktop): o cartão "Connected servers" nas configurações do Bot (`BotSettingsSections`, depois de "Bot tools"), só para o dono e só quando o servidor anuncia `botPacks` versão 1. Servidor antigo, 404, Bot de outra pessoa ou função desligada escondem o cartão, sem aviso.
+`mexerica/bot-packs/*` (Desktop): o cartão "Connections and skills" nas configurações do Bot (`BotSettingsSections`, depois de "Bot tools"), só para o dono e só quando o servidor anuncia `botPacks` versão 1. Servidor antigo, 404, Bot de outra pessoa ou função desligada escondem o cartão, sem aviso.
 
-- Texto de ajuda curto no topo explica os três estados e que isso nunca dá acesso novo ao Bot. Quando não há nada a escolher, mostra "Nothing to choose yet", sem busca.
+- Texto de ajuda curto no topo explica os três estados e que isso nunca dá acesso novo ao Bot. Quando há alguma skill na lista, uma segunda frase diz que **On request** e **Off** só deixam de oferecê-la e não bloqueiam os arquivos. Servidor que só conhece servidores conectados mostra só eles. Quando não há nada a escolher, mostra "Nothing to choose yet", sem busca.
 - Campo de busca (`InputGroupInput`, 32 px) filtra por nome e descrição; sem resultado mostra "No pack matches your search".
-- Cada linha é uma lista simples: nome (`truncate`, `text-primary`), tipo ("Connected server", `text-secondary`; o cartão cobre só servidores conectados da equipe, skills ficam fora) e um `AppSelect` `sm` com **Always**, **On request** e **Off**. A troca vale na hora e volta atrás com um toast traduzido se o servidor recusa.
+- Cada linha é uma lista simples: nome (`truncate`, `text-primary`), tipo ("Connected server", "Mexerica Plugins", "Connection" ou "Team skill", `text-secondary`) e um `AppSelect` `sm` com **Always**, **On request** e **Off**. A troca vale na hora e volta atrás com um toast traduzido se o servidor recusa.
 - Sem ícone novo, cor nova nem token novo; claro e escuro vêm dos tokens do cartão.
 
 ## 6. Padrões de tela e estados

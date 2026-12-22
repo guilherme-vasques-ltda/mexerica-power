@@ -16,6 +16,7 @@ import {
   withOrdinaryCatalogForward,
 } from '@/mexerica/mcp-discovery/forward-scope'
 import { readOrdinaryReply } from '@/mexerica/mcp-discovery/ordinary-reply'
+import { useNoBotPacks } from '@/lib/test/no-bot-packs'
 
 import { createTeamMcpProxyHandler } from './proxy'
 
@@ -117,6 +118,8 @@ beforeEach(() => {
 afterAll(() => {
   config.byos.outbound.allowPrivateHosts = allowPrivateHosts
 })
+
+useNoBotPacks()
 
 describe('createTeamMcpProxyHandler', () => {
   test('only the eager lane projects connector diagnostics; the scoped catalog keeps its own bounded reader', async () => {

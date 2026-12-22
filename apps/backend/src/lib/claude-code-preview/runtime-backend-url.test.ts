@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, spyOn, test } from 'bun:test'
 
 import { config } from '@/config'
+import { useNoBotPacks } from '@/lib/test/no-bot-packs'
 
 import { previewSessionAccess, resetNoPublicBackendUrlWarningForTest } from './credentials-mcp'
 import {
@@ -16,6 +17,8 @@ const inCluster = {
   backendUrl: 'http://nuphos-backend.nuphos.svc.cluster.local:3000',
   publicBackendUrl: 'https://api.nuphos.ai',
 }
+
+useNoBotPacks()
 
 describe('runtime backend url', () => {
   test('keeps a managed runtime on the in-cluster Service', async () => {

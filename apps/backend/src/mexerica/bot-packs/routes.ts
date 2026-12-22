@@ -1,5 +1,5 @@
-// `/agent/mexerica-bot-packs` (MEP-1574): the Bot's owner chooses, for each connected server
-// the Bot may already use, `always`, `catalog` or `off`. Announced at `capabilities`; with the
+// `/agent/mexerica-bot-packs` (MEP-1574): the Bot's owner chooses, for each server,
+// connection and team skill the Bot may already use, `always`, `catalog` or `off`. Announced at `capabilities`; with the
 // feature off every route answers 404, as an older server does.
 import { Hono } from 'hono'
 import { z } from 'zod'
@@ -10,11 +10,57 @@ import { ownBot } from '@/mexerica/transcription/bot-tools-routes'
 import { requireKeyOwner } from '@/mexerica/voice/key-owner'
 
 import { livePackDeps, readPackContext, saveBotStates } from './context'
-import { CATALOG_MAX_BYTES, CATALOG_MAX_ITEMS, MAX_STATES, parsePackStates, stateOf } from './model'
+import {
+  CATALOG_MAX_BYTES,
+  CATALOG_MAX_ITEMS,
+  MAX_STATES,
+  PACK_KINDS,
+  kindOf,
+  parsePackStates,
+  stateOf,
+} from './model'
 
-import type { PackDeps } from './context'
+import type { PackContext, PackDeps } from './context'
+import type { PackItem, PackKind, PackStates } from './model'
 
-const body = z.object({ states: z.record(z.string(), z.string()) }).strict()
+/**
+ * `kinds` names what the app shows, so its choice replaces only that. An app from before the other
+ * kinds sends none and shows servers only: what the owner chose for the rest is kept.
+ */
+const body = z
+  .object({
+    states: z.record(z.string(), z.string()),
+    kinds: z.array(z.enum(PACK_KINDS)).max(PACK_KINDS.length).default(['mcp']),
+  })
+  .strict()
+
+/** The choice to save, or null when it names a pack the app did not say it shows. */
+export function mergedStates(
+  saved: PackStates,
+  sent: PackStates,
+  kinds: readonly PackKind[],
+): PackStates | null {
+  if (Object.keys(sent).some((id) => !kinds.includes(kindOf(id)))) return null
+  const kept = Object.entries(saved).filter(([id]) => !kinds.includes(kindOf(id)))
+
+  return { ...Object.fromEntries(kept), ...sent }
+}
+
+/** An app from before the other kinds refuses a list with one it does not know, so they go apart. */
+export function packView({ items, states }: Pick<PackContext, 'items' | 'states'>) {
+  const shown = (item: PackItem) => ({
+    id: item.id,
+    kind: item.kind,
+    name: item.title ?? item.name,
+    description: item.description,
+    state: stateOf(states, item.id),
+  })
+
+  return {
+    packs: items.filter((item) => item.kind === 'mcp').map(shown),
+    otherPacks: items.filter((item) => item.kind !== 'mcp').map(shown),
+  }
+}
 
 export function createBotPackRoutes(deps: PackDeps = livePackDeps) {
   const app = new Hono<{ Variables: { userId: string } }>()
@@ -43,15 +89,7 @@ export function createBotPackRoutes(deps: PackDeps = livePackDeps) {
 
     if (!context) throw new AppError(404, 'not_found', 'Bot not found')
 
-    return {
-      packs: context.items.map((item) => ({
-        id: item.id,
-        kind: item.kind,
-        name: item.name,
-        description: item.description,
-        state: stateOf(context.states, item.id),
-      })),
-    }
+    return packView(context)
   }
 
   app.get(`${base}/bots/:botId/packs`, requireKeyOwner, async (c) => {
@@ -62,7 +100,8 @@ export function createBotPackRoutes(deps: PackDeps = livePackDeps) {
 
   app.put(`${base}/bots/:botId/packs`, requireKeyOwner, zv('json', body), async (c) => {
     const bot = await ownBot(c)
-    const states = parsePackStates(c.req.valid('json').states)
+    const { states: sent, kinds } = c.req.valid('json')
+    const states = parsePackStates(sent)
 
     if (!states) throw new AppError(400, 'packs_invalid', 'These pack choices are not valid')
     const context = await readPackContext(bot.botId, bot.teamId, deps)
@@ -72,7 +111,11 @@ export function createBotPackRoutes(deps: PackDeps = livePackDeps) {
 
     if (Object.keys(states).some((id) => !known.has(id)))
       throw new AppError(400, 'packs_unknown', 'A pack is not one this Bot may use')
-    await saveBotStates(bot, states, deps)
+    const merged = mergedStates(context.states, states, kinds)
+
+    if (!merged || Object.keys(merged).length > MAX_STATES)
+      throw new AppError(400, 'packs_invalid', 'These pack choices are not valid')
+    await saveBotStates(bot, merged, deps)
 
     return c.json(await view(bot.botId, bot.teamId))
   })

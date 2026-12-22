@@ -8,7 +8,9 @@ import { getTeamMembership } from '@/lib/identity'
 import { OutboundBlockedError, pinnedFetch } from '@/lib/net/safe-outbound'
 import { logEvent } from '@/lib/observability'
 
+import { assertConnectorAllowed } from '../bot-packs/call-guard'
 import { enforceConfiguredConnectionPolicy } from '../connection-policy-store'
+import { catalogFetch } from '../mcp-discovery/forward-scope'
 
 import { providerAvailable } from './availability'
 import { eraseWhere } from './connections'
@@ -20,6 +22,7 @@ import { officialMcpConnections, ready } from './store'
 import { studioResponse } from './titanos-studio'
 import { accessTokenFor } from './tokens'
 
+import type { GuardDeps } from '../bot-packs/call-guard'
 import type { TokenDeps } from './tokens'
 import type { AgentRef } from '@/lib/agents/identity'
 import type { McpProxyFetch } from '@/lib/mcp/proxy'
@@ -77,6 +80,7 @@ export type OfficialProxyDeps = TokenDeps & {
   upstream?: McpProxyFetch
   membership?: typeof getTeamMembership
   source?: typeof credentialSourceOf
+  packs?: GuardDeps
 }
 
 /**
@@ -216,10 +220,19 @@ export function createOfficialMcpProxyHandler(deps: OfficialProxyDeps = {}) {
         operation: check.studio.name,
       })
     }
+    // The Bot's packs are read last, after the address is resolved, so a drop or `off` made meanwhile wins.
+    const send = catalogFetch(upstream, undefined, () =>
+      assertConnectorAllowed(
+        c.get('agent'),
+        teamId,
+        usable.connection._id.toHexString(),
+        deps.packs,
+      ),
+    )
     let response: Response
 
     try {
-      response = await upstream(provider.resource, {
+      response = await send(provider.resource, {
         method,
         headers,
         body,
@@ -229,6 +242,7 @@ export function createOfficialMcpProxyHandler(deps: OfficialProxyDeps = {}) {
       if (error instanceof OutboundBlockedError) {
         throw new AppError(error.status, 'outbound_blocked', error.message)
       }
+      if (error instanceof AppError) throw error
       throw new AppError(502, 'mcp_upstream_error', 'Remote MCP server request failed.')
     }
     if (response.status >= 300 && response.status < 400) {

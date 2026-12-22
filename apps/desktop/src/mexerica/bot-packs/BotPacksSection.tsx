@@ -12,7 +12,7 @@ import { useBotPacks, useBotPacksChange, useBotPacksOffer } from './use-bot-pack
 import type { PackState } from './client'
 
 /**
- * The Bot panel's "Connected servers" card, for the Bot's owner only and only where the server
+ * The Bot panel's "Connections and skills" card, for the Bot's owner only and only where the server
  * announces it; an older server, a 404 on the bot's route or someone else's Bot shows nothing.
  */
 export function BotPacksSection({
@@ -28,11 +28,16 @@ export function BotPacksSection({
   const read = useBotPacks(teamId, bot, owned && offered)
   const change = useBotPacksChange(teamId, bot)
   const [query, setQuery] = useState('')
-  const packs = read.data
+  const list = read.data
+  const packs = list?.packs
 
   if (!owned || !offered || (!packs && !read.isError)) return null
   const save = (id: string, state: PackState) =>
-    packs && change.mutate(packs.map((pack) => (pack.id === id ? { ...pack, state } : pack)))
+    list &&
+    change.mutate({
+      ...list,
+      packs: list.packs.map((pack) => (pack.id === id ? { ...pack, state } : pack)),
+    })
   const shown = packs?.filter((pack) => matchesPack(pack, query)) ?? []
   const options = [
     { value: 'always', label: botPacksText.always() },
@@ -45,6 +50,9 @@ export function BotPacksSection({
       {packs ? (
         <div className="space-y-3">
           <p className="text-xs text-secondary">{botPacksText.explain()}</p>
+          {packs.some((pack) => pack.kind === 'skill') && (
+            <p className="text-xs text-secondary">{botPacksText.skillNote()}</p>
+          )}
           {packs.length === 0 ? (
             <p className="text-xs text-secondary">{botPacksText.empty()}</p>
           ) : (
@@ -66,7 +74,9 @@ export function BotPacksSection({
                   <li key={pack.id} className="flex items-center justify-between gap-3">
                     <div className="min-w-0 space-y-0.5">
                       <div className="truncate text-sm text-primary">{pack.name}</div>
-                      <div className="truncate text-xs text-secondary">{botPacksText.server()}</div>
+                      <div className="truncate text-xs text-secondary">
+                        {botPacksText.kind(pack.kind)}
+                      </div>
                     </div>
                     <AppSelect
                       size="sm"
