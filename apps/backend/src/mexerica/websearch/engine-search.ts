@@ -1,7 +1,7 @@
 import { classifyHttpStatus, emitSearchMeter, failedAttempt } from './engine-fetch'
 import { parseDuckDuckGoHtml, parseExaMcpResult, parseJsonRecipeItems } from './parsers'
 import { evaluateDomainPolicy } from './policy'
-import { sanitizeSearchItems, WEB_OUTSIDE_WARNING } from './sanitize'
+import { sanitizeSearchItems, WEB_OUTSIDE_WARNING, webSignalFields } from './sanitize'
 
 import type { BudgetReservation } from './budget'
 import type { ExecutionScope, WebSearchMeterFn } from './engine-types'
@@ -219,7 +219,7 @@ export async function settleSearchResponse(opts: {
       items: sanitized.items,
       attempts: [],
       costUsd: actualUsd,
-      injectionSignalsDetected: sanitized.injectionSignalsDetected,
+      ...webSignalFields(sanitized),
       note: WEB_OUTSIDE_WARNING,
     },
   }

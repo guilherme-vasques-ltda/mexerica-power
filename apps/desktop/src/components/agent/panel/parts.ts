@@ -6,6 +6,7 @@ import { t } from '../../../i18n/index.ts'
 import type { AgentMemoryIngestEventItem } from '../../../api'
 import type { TurnPart } from '../../../mexerica/chat/checkpoints/turnPart.ts'
 import type { CloudSetupHandoffPart } from '../../../mexerica/cloud-setup-handoff.ts'
+import type { OutsideSignal } from '../../../mexerica/outside-signals/signals.ts'
 import type { StickerPart } from '../../../mexerica/reactions/sticker.ts'
 import type { AgentMessageMetadata } from '../../../api/agent-types'
 
@@ -157,6 +158,8 @@ export type ToolPart = {
   }
   // Auto Mode: which policy authorized (or required auth for) this call.
   authorization?: ToolAuthorization
+  /** Mexerica: why the outside text this call read may carry an order for the Bot. */
+  outsideSignals?: OutsideSignal[]
 }
 export function describeAutoAuthorization(
   trigger: NonNullable<ToolAuthorization['triggeredBy']>,

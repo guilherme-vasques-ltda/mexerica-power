@@ -1,11 +1,13 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { asNuphosToolCall } from '@/mexerica/dispatched-tool/call-shape'
 import { fileToolEvidence } from '@/mexerica/file-touch/activity'
+import { outsideResultSignals } from '@/mexerica/outside-signals/tool-result'
 
 import { bashTerminalEvidence } from './bash-terminal-evidence'
 import { DISPATCH_TOOL } from './preview-tools/antigravity-dispatcher'
 
 import type { BashTerminalEvidence } from './bash-terminal-evidence'
+import type { OutsideSignal } from '@/mexerica/outside-signals/detect'
 
 export type PreviewTextMetadata = {
   messageId?: string
@@ -48,6 +50,8 @@ export type PreviewAgentUpdate =
        * `runtime-state` snapshot's `tools[].terminal` (openab#41), not this field.
        */
       terminalId?: string
+      /** Mexerica: why the outside text this call read may carry an order for the Bot. */
+      outsideSignals?: OutsideSignal[]
     }
   // The provider's reported usage for a finished turn. The runtime relays it as
   // a non-schema `turn_usage` session update carrying ACP `PromptResponse.usage`
@@ -247,6 +251,7 @@ export function parseToolUpdate(
     ...(terminalId ? { terminalId } : {}),
     ...(parentToolUseId ? { parentToolUseId } : {}),
     ...(meta.subagent === true ? { subagent: true as const } : {}),
+    ...outsideResultSignals(codexOrClaudeUpdate),
   }
 }
 

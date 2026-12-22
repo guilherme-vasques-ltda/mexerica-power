@@ -1,4 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { outsideSignalsField } from '../../../mexerica/outside-signals/signals.ts'
+
 import { eventEmittedAt } from './sessionContinuity.ts'
 import { normalizeAgentError, uid } from './stall.ts'
 import { appendTextDelta } from './streamText.ts'
@@ -187,6 +189,7 @@ export function applyEvent(parts: Part[], event: Record<string, unknown>): Part[
             output: event.output,
             liveOutput: undefined,
             completedAt: p.completedAt ?? emittedAt,
+            ...outsideSignalsField(event.outsideSignals),
           }
         : p,
     )
@@ -203,6 +206,7 @@ export function applyEvent(parts: Part[], event: Record<string, unknown>): Part[
             liveOutput: undefined,
             completedAt: p.completedAt ?? emittedAt,
             errorText,
+            ...outsideSignalsField(event.outsideSignals),
           }
         : p,
     )
