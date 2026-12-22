@@ -14,6 +14,7 @@ import { StatusMark } from './StatusMark'
 
 import type { ScheduleViewMode } from '../../views/triggers/calendar/model'
 import type { CalendarEvent } from './calendarData'
+import type { PickSlot } from './CalendarSlots'
 import type { ReactNode } from 'react'
 
 const weekFormat = new Intl.DateTimeFormat(locale, { dateStyle: 'medium' })
@@ -38,6 +39,7 @@ export function CalendarPeriod({
   botName,
   openDay,
   openOccurrence,
+  pickSlot,
   step,
   goToday,
 }: {
@@ -52,6 +54,7 @@ export function CalendarPeriod({
   botName: (row: CalendarEvent) => string | undefined
   openDay: (date: Date) => void
   openOccurrence: (key: string) => void
+  pickSlot: PickSlot
   step: (direction: -1 | 1) => void
   goToday: () => void
 }) {
@@ -158,7 +161,11 @@ export function CalendarPeriod({
         </ul>
       </div>
       {notice ??
-        (mode === 'month' ? <CalendarMonth {...grid} day={day} /> : <CalendarTimeGrid {...grid} />)}
+        (mode === 'month' ? (
+          <CalendarMonth {...grid} day={day} />
+        ) : (
+          <CalendarTimeGrid {...grid} pickSlot={pickSlot} />
+        ))}
     </section>
   )
 }

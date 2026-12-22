@@ -11,6 +11,8 @@ export const agentTriggerChannels = {
     patch: agent.UpdateAgentTriggerInput,
     teamId?: string,
   ) => agent.updateAgentTrigger(triggerId, patch, teamId),
+  'agent:createTrigger': (_e: unknown, input: agent.CreateAgentTriggerInput, teamId: string) =>
+    agent.createAgentTrigger(input, teamId),
   'agent:runTrigger': (_e: unknown, triggerId: string, requestId: string, teamId?: string) =>
     agent.runAgentTrigger(triggerId, requestId, teamId),
   'agent:deleteTrigger': (_e: unknown, triggerId: string, teamId?: string) =>

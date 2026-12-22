@@ -145,7 +145,19 @@ export type UpdateAgentTriggerInput = {
 /** `duplicate`: the same press had already started it, so nothing ran twice. */
 export type RunAgentTriggerResult = { ok: true; fired: string; duplicate?: true }
 
-export type AgentTriggerRunApi = {
+/** A new scheduled automation. The same `dedupeKey` sent again answers with the one already made. */
+export type CreateAgentTriggerInput = {
+  triggerType: 'cron'
+  name: string
+  messageTemplate: string
+  targetSessionId: string
+  cronExpression: string
+  timeZone: string
+  dedupeKey: string
+}
+
+export type AgentTriggerActionsApi = {
+  agentCreateTrigger(input: CreateAgentTriggerInput, teamId: string): Promise<AgentTrigger>
   agentRunTrigger(
     triggerId: string,
     requestId: string,

@@ -11,7 +11,7 @@ import type { CloudCliProvider } from '../lib/cloudCli.ts'
 import type { AgentProvider } from '../types/runtime.ts'
 import type { AgentAuditListArgs, AgentMemoryScope } from './agent-audit-types.ts'
 import type { ToolApprovalIdentity, DecisionAnswer } from './agent-chat-types'
-import type { UpdateAgentTriggerInput } from './agent-trigger-types.ts'
+import type { CreateAgentTriggerInput, UpdateAgentTriggerInput } from './agent-trigger-types.ts'
 import type {
   AgentCredentialSelection,
   AgentPersistedMessage,
@@ -284,6 +284,8 @@ export const agentApi = {
     window.api.agentGetTrigger(triggerId, teamId),
   agentUpdateTrigger: (triggerId: string, patch: UpdateAgentTriggerInput, teamId?: string) =>
     window.api.agentUpdateTrigger(triggerId, patch, teamId),
+  agentCreateTrigger: (input: CreateAgentTriggerInput, teamId: string) =>
+    window.api.agentCreateTrigger(input, teamId),
   agentRunTrigger: (triggerId: string, requestId: string, teamId?: string) =>
     window.api.agentRunTrigger(triggerId, requestId, teamId),
   agentDeleteTrigger: (triggerId: string, teamId?: string) =>

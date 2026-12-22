@@ -50,9 +50,15 @@ export const otherGuests = (event: Pick<GoogleCalendarEvent, 'attendees'>) =>
     .filter((attendee) => !attendee.self)
     .map((attendee) => attendee.email.toLowerCase())
 
+/** The next full hour of the clock, on this day. */
+export const nextHourOn = (day: Date, now = new Date()) =>
+  new Date(day.getFullYear(), day.getMonth(), day.getDate(), now.getHours() + 1)
+
 /** A new event on a day, from the next full hour, an hour long. */
-export function blankForm(day: Date, now = new Date()): GoogleEventForm {
-  const start = new Date(day.getFullYear(), day.getMonth(), day.getDate(), now.getHours() + 1)
+export const blankForm = (day: Date, now = new Date()) => formFrom(nextHourOn(day, now))
+
+/** A new event an hour long from this moment. */
+export function formFrom(start: Date): GoogleEventForm {
   const end = new Date(start.getTime() + 60 * 60 * 1000)
 
   return {

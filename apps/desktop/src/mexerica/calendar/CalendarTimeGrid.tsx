@@ -22,9 +22,11 @@ import {
   occurrenceLabel,
 } from './calendarData'
 import { BLOCK_HEIGHT, timeGrid } from './calendarPeriod'
+import { CalendarSlots } from './CalendarSlots'
 import { StatusMark } from './StatusMark'
 
 import type { CalendarEvent } from './calendarData'
+import type { PickSlot } from './CalendarSlots'
 import type { ReactNode } from 'react'
 
 const weekdayFormat = new Intl.DateTimeFormat(locale, { weekday: 'short' })
@@ -36,6 +38,7 @@ export function CalendarTimeGrid({
   botName,
   openDay,
   openOccurrence,
+  pickSlot,
   empty,
 }: {
   days: Date[]
@@ -44,6 +47,7 @@ export function CalendarTimeGrid({
   botName: (row: CalendarEvent) => string | undefined
   openDay: (date: Date) => void
   openOccurrence: (key: string) => void
+  pickSlot: PickSlot
   empty?: ReactNode
 }) {
   const single = days.length === 1
@@ -86,13 +90,14 @@ export function CalendarTimeGrid({
             </span>
           ))}
         </div>
+        <CalendarSlots days={days} hours={grid.hours} height={grid.height} onPick={pickSlot} />
         {days.map((date, index) => (
           <div
             key={dayKey(date)}
             role="list"
             aria-label={dayFormat.format(date)}
             className={clsx(
-              'relative min-w-0 border-l border-line-control/70',
+              'pointer-events-none relative min-w-0 border-l border-line-control/70',
               sameDay(date, now) && 'bg-action-primary/[0.04]',
             )}
           >
@@ -218,7 +223,7 @@ function Occurrence({
     <div
       role="listitem"
       style={{ top, height: BLOCK_HEIGHT }}
-      className="absolute inset-x-0.5 z-[1] rounded-md bg-surface-sheet @2xl:inset-x-1"
+      className="pointer-events-auto absolute inset-x-0.5 z-[1] rounded-md bg-surface-sheet @2xl:inset-x-1"
     >
       <BaseButton
         aria-label={label}
