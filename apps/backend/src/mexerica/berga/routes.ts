@@ -6,10 +6,9 @@ import { config } from '@/config'
 import { AppError } from '@/lib/errors'
 import { zv } from '@/lib/validate'
 
-import { createAloneRoutes } from '../act-alone/routes'
 import * as delegationGuide from '../delegation-guide/routes'
 
-import { createActionHistoryRoutes } from './action-history'
+import { createActionHistoryRoutes, historyCapabilities } from './action-history'
 import { listBergaAttention } from './attention'
 import { answerAutonomy, hasSuggestion, listAutonomy } from './autonomy-actions'
 import { dismissAutopilot, listAutopilotHistory, sendAutopilotReply } from './autopilot'
@@ -138,8 +137,7 @@ export function createBergaRoutes(options?: {
       autopilotSchedule: 1,
       ...(config.mexericaBergaAutopilot.autonomousEnabled ? { autopilotAuto: 1 } : {}),
       autopilotRules: 1,
-      history: 1,
-      actAlone: 1,
+      ...historyCapabilities,
       ...(bergaFullAccess() ? { botSections: 1 } : {}),
       ...directorCapabilities(),
       ...delegationGuide.delegationGuideCapabilities(),
@@ -147,7 +145,6 @@ export function createBergaRoutes(options?: {
   )
   app.route('/', createDirectorRoutes())
   app.route('/', createActionHistoryRoutes())
-  app.route('/', createAloneRoutes())
   app.route('/delegation-guide', delegationGuide.createDelegationGuideRoutes())
   app.post('/chat', zv('json', chat), async (c) =>
     c.json(await openBerga(scope(c), c.req.valid('json').locale ?? 'en')),

@@ -11,6 +11,7 @@ import { zv } from '@/lib/validate'
 
 import { changes } from '../act-alone/history'
 import { ALONE_DAYS } from '../act-alone/kinds'
+import { createAloneRoutes } from '../act-alone/routes'
 
 import {
   delegations,
@@ -142,6 +143,9 @@ export async function readActionHistory(scope: Scope, input: HistoryInput): Prom
   }
 }
 
+/** What this server announces: the page, and what is done without asking with its undo. */
+export const historyCapabilities = { history: 1, actAlone: 1 }
+
 /** Mounted inside Berga's routes, after their sign-in checks. */
 export function createActionHistoryRoutes() {
   const app = new Hono<{ Variables: { userId: string; teamId: string } }>()
@@ -154,6 +158,7 @@ export function createActionHistoryRoutes() {
       ),
     ),
   )
+  app.route('/', createAloneRoutes())
 
   return app
 }
