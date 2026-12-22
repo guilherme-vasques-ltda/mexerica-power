@@ -1,5 +1,5 @@
 // One pass of the public Bots sweep over every chat with guest spans (MEP-207).
-import { guestOf } from '@/lib/agent/db/bot-guests'
+import { ownerAbsent } from '@/lib/agent/db/bot-guests'
 import { agentConversations, agentMessages } from '@/lib/agent/db/shared'
 
 import { endBy } from './public-bots-state'
@@ -111,7 +111,7 @@ export async function cutOnce({ cycle, cutAt, drop = false, reopenFrom }: Pass) 
     const leaving = (drop ? (chat.guestAgentIds ?? []) : []).filter((id) => {
       const owner = owners.get(id)
 
-      return !owner || guestOf(chat, id, owner)
+      return !owner || ownerAbsent(chat, owner)
     })
     const cut = (chat.guestSpans ?? []).map((span) =>
       cutAt ? { ...span, to: endBy(span, cutAt) } : span,

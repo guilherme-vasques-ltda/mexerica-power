@@ -17,7 +17,7 @@ import { announceChatTitle } from '../../lib/chatTitleEvents'
 import { queryClient } from '../../lib/query/client'
 import { queryKeys } from '../../lib/query/keys'
 import { saveBotIdentity } from '../../lib/saveBotIdentity'
-import { PUBLIC_BOTS_ENABLED } from '../../mexerica/availability'
+import { usePublicBots } from '../../mexerica/guest-bot/usePublicBots'
 import { derivedMexeriquinha, isMexeriquinha, mexeriquinhaArt } from '../../mexerica/mexeriquinhas'
 import { SubHeader } from '../../views/settings/shared'
 import { listedConversation } from '../channels/channelShared'
@@ -121,6 +121,7 @@ export function EditBotDialog({
   const [instructions, setInstructions] = useState(savedInstructions)
   // Whether teammates may add this Bot to their chats, as the team directory has it for its owner.
   const viewerId = useCurrentUser()?.id
+  const publicBots = usePublicBots()
   const directory = useTeamDirectory(teamId)
   const savedPublic = directory
     ?.find((member) => member.id === viewerId)
@@ -228,7 +229,7 @@ export function EditBotDialog({
                 background={background}
                 onBackgroundChange={setBackground}
                 photo={photo}
-                {...(PUBLIC_BOTS_ENABLED ? { isPublic, onPublicChange: setPublicDraft } : {})}
+                {...(publicBots ? { isPublic, onPublicChange: setPublicDraft } : {})}
                 runtime={runtime}
               />
             ) : (

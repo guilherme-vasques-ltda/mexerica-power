@@ -135,8 +135,7 @@ export async function readChannelMessages(
   const replyIds = page.flatMap((doc) => parseMessageMetadata(doc.metadata)?.replyTo?.id ?? [])
   const quotable = hidden && (await readableQuotes(channel, replyIds, hidden))
   // A teammate's direct chat with this Bot, even once others join: their posts ask it for work (#5683).
-  const requester =
-    guestOf(channel, agentSessionId, ownerId) && !channel.group ? channel.userId : undefined
+  const requester = guestOf(channel, agentSessionId) && !channel.group ? channel.userId : undefined
   const last = page.at(-1)
 
   if (last && !peek && !history)
