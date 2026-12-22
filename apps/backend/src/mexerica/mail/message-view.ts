@@ -175,8 +175,10 @@ const FILTERS: Record<string, (value: string) => SearchObject | undefined> = {
   newer_than: (value) => ({ since: daysBack(value.toLowerCase()) }),
 }
 /** Filters people know from Gmail that IMAP has no answer for. */
-const ELSEWHERE =
-  /^-?(?:has|in|label|category|filename|larger|smaller|size|older|newer|older_than|bcc|list|deliveredto):|^-(?:from|to|cc|subject|is|before|after|newer_than):/iu
+const ELSEWHERE = new Set([
+  ...['has', 'in', 'label', 'category', 'filename', 'larger', 'smaller', 'size', 'older', 'newer'],
+  ...['older_than', 'bcc', 'list', 'deliveredto'],
+])
 
 /**
  * The names Gmail uses. A filter this kind of account cannot apply is refused, never looked for as
@@ -186,15 +188,18 @@ export function searchOf(q: string): SearchObject {
   const query: SearchObject = {}
   const words: string[] = []
 
-  for (const [token] of q.matchAll(/(?:-?[a-z_]+:)?"[^"]*"|\S+/giu)) {
-    const [, name = '', rest = ''] = /^([a-z_]+):(.*)$/iu.exec(token) ?? []
-    const filter = Object.hasOwn(FILTERS, name.toLowerCase()) && FILTERS[name.toLowerCase()]
-    const value = (filter ? rest : token).replaceAll('"', '').trim()
+  for (const [token] of q.matchAll(/(?:-?[a-z_]{1,20}:)?"[^"]*"|\S+/giu)) {
+    const colon = token.indexOf(':')
+    const name = token.slice(0, Math.max(colon, 0)).toLowerCase()
+    const known = Object.hasOwn(FILTERS, name)
+    const value = (known ? token.slice(colon + 1) : token).replaceAll('"', '').trim()
+    const left = name.replace(/^-/u, '')
 
-    if (ELSEWHERE.test(token)) throw mailErrors.searchUnsupported()
+    if (ELSEWHERE.has(left) || (left !== name && Object.hasOwn(FILTERS, left)))
+      throw mailErrors.searchUnsupported()
     if (!value) continue
-    if (filter) {
-      const part = filter(value)
+    if (known) {
+      const part = FILTERS[name]!(value)
 
       if (!part) throw mailErrors.searchUnsupported()
       Object.assign(query, part)
