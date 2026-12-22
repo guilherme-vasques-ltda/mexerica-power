@@ -11,7 +11,9 @@ import {
   parseSearchQuery,
   querySignature,
 } from './query-sanitize'
+import { fileText, textForViewer, unreadFiles } from './file-text'
 import { classifySearchMatch, rankCandidatesByRrf, toMessageSearchHit } from './ranking'
+import { textHasAnyToken } from './snippet'
 import { messageSearchIndex } from './store'
 
 import type { ClassifiedSearchCandidate, ScoredSearchDoc, SearchConvDoc } from './ranking'
@@ -27,6 +29,7 @@ export type MessageSearchServiceDeps = {
   messagesCollection?: () => ReturnType<typeof agentMessages>
   messageSearchIndexCollection?: () => ReturnType<typeof messageSearchIndex>
   isBackfillPending?: () => Promise<boolean>
+  unreadFiles?: typeof unreadFiles
   scheduleDelete?: (args: { sessionId: string; teamId?: string; messageIds?: string[] }) => void
 }
 
@@ -85,7 +88,7 @@ async function fetchCandidates(args: {
           $text: { $search: args.mongoSearch },
         },
         {
-          projection: { score: { $meta: 'textScore' } },
+          projection: { ...fileText(args.query), score: { $meta: 'textScore' } },
           maxTimeMS: MONGO_SEARCH_MAX_TIME_MS,
         },
       )
@@ -109,7 +112,7 @@ async function fetchCandidates(args: {
           $text: { $search: args.mongoSearch },
         },
         {
-          projection: { score: { $meta: 'textScore' } },
+          projection: { ...fileText(args.query), score: { $meta: 'textScore' } },
           maxTimeMS: MONGO_SEARCH_MAX_TIME_MS,
         },
       )
@@ -185,6 +188,7 @@ export async function searchTeamMessages(
     match: query.match,
     archived: query.archived,
     ownerId: query.ownerId,
+    inFiles: query.inFiles,
   })
   const offset = query.cursor ? decodeSearchCursor(query.cursor, qh) : 0
   const checkPending = deps?.isBackfillPending ?? isSearchBackfillPending
@@ -212,10 +216,20 @@ export async function searchTeamMessages(
     const conv = convBySession.get(doc.sessionId)
 
     if (!conv || !readsConversation(conv, query.viewerUserId)) continue
-    const match = classifySearchMatch(doc, parsed.tokens, query.match)
+    const seen = textForViewer(doc, conv, query)
+    // The words may be only in a file's text this search leaves out.
+    if (
+      seen.hidden &&
+      !textHasAnyToken(
+        `${doc.messageText}\n${doc.attachmentNames}\n${seen.doc.attachmentText}`,
+        parsed.tokens,
+      )
+    )
+      continue
+    const match = classifySearchMatch(seen.doc, parsed.tokens, query.match)
 
     if (!match) continue
-    classified.push({ doc, conv, match })
+    classified.push({ doc: seen.doc, conv, match })
   }
 
   const ranked = rankCandidatesByRrf(classified)
@@ -235,5 +249,8 @@ export async function searchTeamMessages(
     nextCursor,
     hasMore,
     indexingPending: await checkPending(),
+    ...(query.inFiles && !query.cursor
+      ? { files: { unread: await (deps?.unreadFiles ?? unreadFiles)(query, convBySession) } }
+      : {}),
   }
 }

@@ -342,7 +342,7 @@ export function SearchResults({
         count={count}
         hasMore={results.hasMore}
         loadingMore={results.loadingMore}
-        incomplete={found.incomplete}
+        incomplete={found.incomplete || messages.unread.length > 0}
         oneSource={isSource(filter)}
         onRetry={results.retry}
         onLoadMore={() => void results.loadMore()}

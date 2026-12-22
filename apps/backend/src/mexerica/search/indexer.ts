@@ -5,10 +5,9 @@ import { isBerga } from '@/mexerica/berga/marker'
 
 import { loadAttachmentTextsForGroups, mergeAttachmentTexts } from './attachment-text-contract'
 import { extractPartsForSearch, extractSenderName } from './extract-parts'
-import { messageSearchIndex } from './store'
+import { attachmentTexts, messageSearchIndex } from './store'
 import { MESSAGE_SEARCH_INDEX_VERSION } from './types'
 
-import type { attachmentTexts } from './store'
 import type { AttachmentTextDoc, MessageSearchDoc } from './types'
 import type { AgentMessage } from '@/lib/agent/db/shared'
 
@@ -120,9 +119,12 @@ export async function indexMessageBatch(
     }
   }
 
-  const storedTexts = await loadAttachmentTextsForGroups(teamId, groupIds, {
-    attachmentTextsCollection: deps?.attachmentTextsCollection,
-  })
+  // A text belongs to the conversation it was read for: naming another's group brings nothing.
+  const storedTexts = (
+    await loadAttachmentTextsForGroups(teamId, groupIds, {
+      attachmentTextsCollection: deps?.attachmentTextsCollection,
+    })
+  ).filter((stored) => !stored.sessionId || stored.sessionId === args.sessionId)
   const now = (deps?.now ?? (() => new Date()))()
   const operations = args.messages.map((message) => {
     const doc = buildMessageSearchDoc({
@@ -160,6 +162,8 @@ export async function deleteIndexedMessages(
     sessionId: string
     teamId?: string
     messageIds?: readonly string[]
+    /** Files the conversation still has: a message rewritten under another id keeps their text. */
+    keptGroupIds?: readonly string[]
   },
   deps?: IndexerDeps,
 ): Promise<void> {
@@ -171,7 +175,40 @@ export async function deleteIndexedMessages(
       : {}),
   }
 
-  await (deps?.messageSearchIndexCollection ?? messageSearchIndex)().deleteMany(filter)
+  const index = (deps?.messageSearchIndexCollection ?? messageSearchIndex)()
+  const texts = (deps?.attachmentTextsCollection ?? attachmentTexts)()
+  const { sessionId } = args
+  const kept = [...(args.keptGroupIds ?? [])]
+
+  if (!args.messageIds?.length) {
+    await index.deleteMany(filter)
+    await texts.deleteMany({ sessionId, groupId: { $nin: kept } })
+
+    return
+  }
+  const gone: string[] = await index.distinct('attachments.groupId', filter)
+
+  await index.deleteMany(filter)
+  if (!gone.length) return
+  // A file still sent by another message of the conversation keeps its text.
+  const still: string[] = await index.distinct('attachments.groupId', {
+    sessionId,
+    'attachments.groupId': { $in: gone },
+  })
+
+  await texts.deleteMany({
+    sessionId,
+    groupId: { $in: gone.filter((id) => !still.includes(id) && !kept.includes(id)) },
+  })
+}
+
+type IndexedMessages = { sessionId: string; messages: readonly IndexableMessage[] }
+
+let messagesIndexed: ((args: IndexedMessages) => void) | undefined
+
+/** Who is told of messages just written and indexed; the history the backfill indexes is not told. */
+export function onMessagesIndexed(listener: typeof messagesIndexed): void {
+  messagesIndexed = listener
 }
 
 export function scheduleMessagesIndexSync(args: {
@@ -185,6 +222,7 @@ export function scheduleMessagesIndexSync(args: {
   if (args.messages.length === 0) return
   void Promise.resolve()
     .then(() => indexMessageBatch(args))
+    .then(() => messagesIndexed?.(args))
     .catch((error: unknown) => {
       logError('mexerica.search.index_sync_failed', error, { sessionId: args.sessionId })
     })
@@ -194,6 +232,7 @@ export function scheduleSessionMessagesDelete(args: {
   sessionId: string
   teamId?: string
   messageIds?: readonly string[]
+  keptGroupIds?: readonly string[]
 }): void {
   if (args.messageIds?.length === 0) return
   void Promise.resolve()
@@ -204,12 +243,25 @@ export function scheduleSessionMessagesDelete(args: {
 }
 
 export function scheduleSearchDelete(
-  data: { sessionId: string; teamId?: string },
+  data: {
+    sessionId: string
+    teamId?: string
+    messages?: readonly { parts: readonly unknown[] }[]
+  },
   staleMessages?: readonly { messageId: string }[],
 ): void {
   const messageIds = staleMessages?.map((message) => message.messageId)
 
-  scheduleSessionMessagesDelete({ sessionId: data.sessionId, teamId: data.teamId, messageIds })
+  const keptGroupIds = data.messages?.flatMap(({ parts }) =>
+    extractPartsForSearch(parts).attachments.flatMap(({ groupId }) => groupId ?? []),
+  )
+
+  scheduleSessionMessagesDelete({
+    sessionId: data.sessionId,
+    teamId: data.teamId,
+    messageIds,
+    keptGroupIds,
+  })
 }
 
 type TranscriptWriteOp = {

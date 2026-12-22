@@ -1,8 +1,17 @@
 // Original clean-room implementation for Mexerica (MEP-898).
-import { memorySearchPath, messageSearchRequest } from '../../shared/mexerica/message-search.ts'
+import {
+  foundFilePath,
+  memorySearchPath,
+  messageSearchRequest,
+} from '../../shared/mexerica/message-search.ts'
+import { downloadUrl } from '../../src/mexerica/files/download-url.ts'
 import { agentAccount, AtlasHttpError, callJson } from '../agent/http.ts'
 
+import { readDownload } from './bot-download.ts'
+
+import type { FileBytesArgs } from '../fileTransfer/read.ts'
 import type {
+  FoundFile,
   MemorySearchIpcResponse,
   MemorySearchResponse,
   MessageSearchIpcResponse,
@@ -62,7 +71,44 @@ export async function runMessageSearch(
   }
 }
 
+const FOUND_FILE_BYTES_MAX = 25 * 1024 * 1024
+
+export type FoundFileDeps = SearchIpcDeps<unknown> & {
+  readUpload?: (args: FileBytesArgs) => Promise<Uint8Array | null>
+  readLink?: typeof readDownload
+}
+
+/** The found file's bytes: from its upload while it lasts, then from the copy kept; null when gone. */
+export async function readFoundFile(
+  teamId: string,
+  file: FoundFile,
+  deps: FoundFileDeps = {},
+): Promise<Uint8Array | null> {
+  const path = foundFilePath(teamId, file)
+  const readUpload = deps.readUpload ?? (await import('../fileTransfer/download.ts')).readOne
+  const upload = await readUpload({
+    teamId,
+    groupId: file.groupId,
+    fileId: file.fileId,
+    ...(file.channel ? { channelId: file.sessionId } : {}),
+    maxBytes: FOUND_FILE_BYTES_MAX,
+  }).catch(() => null)
+
+  if (upload) return upload
+  try {
+    const account = await (deps.getAccount ?? agentAccount)()
+    const answer = await (deps.callApi ?? callJson)('GET', path, undefined, 15_000, account)
+    const url = downloadUrl(answer, account.api)
+
+    return url ? await (deps.readLink ?? readDownload)(account, url, FOUND_FILE_BYTES_MAX) : null
+  } catch {
+    return null
+  }
+}
+
 export const searchChannels = {
+  'mexerica:readFoundFile': (_e: unknown, teamId: string, file: FoundFile) =>
+    readFoundFile(teamId, file),
   'mexerica:searchMemories': (_e: unknown, teamId: string, query: string) =>
     runMemorySearch(teamId, query),
   'mexerica:searchMessages': (_e: unknown, teamId: string, params: MessageSearchParams) =>

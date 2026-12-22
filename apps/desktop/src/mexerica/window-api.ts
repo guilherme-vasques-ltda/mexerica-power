@@ -13,6 +13,7 @@ import type { LegalConsentWindowApi } from '../../shared/mexerica/legal-consent'
 import type { MemoryLimit } from '../../shared/mexerica/machine-memory'
 import type { McpIconWindowApi } from '../../shared/mexerica/mcp-icons'
 import type {
+  FoundFile,
   MemorySearchIpcResponse,
   MessageSearchIpcResponse,
   MessageSearchParams,
@@ -439,6 +440,7 @@ type MexericaBridge = AiBridge & {
   /** Null on a 404: the card is not shown. */
   mexericaBotTools(botId: string): Promise<BotTools | null>
   mexericaSaveBotTools(botId: string, tools: BotTools): Promise<BotTools>
+  mexericaReadFoundFile(teamId: string, file: FoundFile): Promise<Uint8Array<ArrayBuffer> | null>
   mexericaSearchMemories(teamId: string, query: string): Promise<MemorySearchIpcResponse>
   mexericaSearchMessages(
     teamId: string,

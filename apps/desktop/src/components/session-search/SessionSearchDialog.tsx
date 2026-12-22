@@ -10,8 +10,10 @@ import { t } from '../../i18n'
 import { teamMembersQuery } from '../../lib/query/team'
 import { trackSearch } from '../../lib/searchAnalytics'
 import { ASK_BERGA_ID } from '../../mexerica/search/askBergaCommand'
+import { FoundPdfViewer } from '../../mexerica/search/FoundPdfViewer'
 import { nextStop, shownFilters } from '../../mexerica/search/searchFilter'
 import { SearchFilterChips } from '../../mexerica/search/SearchFilterChips'
+import { SearchInFilesOption } from '../../mexerica/search/SearchInFilesOption'
 import { openSource } from '../../mexerica/search/sources/openSource'
 import { useSearchSources } from '../../mexerica/search/useSearchSources'
 import { useAskBerga } from '../../mexerica/search/useAskBerga'
@@ -255,6 +257,7 @@ export function SessionSearchDialog({
             {mode === 'sessions' && !owner && (
               <SearchFilterChips filter={filter} tallies={tallies} onFilter={chooseFilter} />
             )}
+            {mode === 'sessions' && query.trim() && <SearchInFilesOption />}
             <SearchResults
               key={JSON.stringify([teamId, mode, owner?.id, searchQuery])}
               teamId={teamId}
@@ -286,6 +289,13 @@ export function SessionSearchDialog({
                 if (id === ASK_BERGA_ID) return berga.run()
                 navigated.current = true
                 onCommand(id)
+              }}
+            />
+            <FoundPdfViewer
+              teamId={teamId}
+              onGone={(sessionId) => {
+                navigated.current = true
+                onOpen(sessionId, false)
               }}
             />
           </Dialog.Popup>

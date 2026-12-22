@@ -446,6 +446,7 @@
   "DELETE /mexerica-vault/entries/:id": "user",
   "PUT /mexerica-vault/files/:id": "user",
   "GET /mexerica-vault/files/:id": "user",
+  "GET /mexerica-search/file": "user",
   "GET /mexerica-search/memories": "user",
   "GET /mexerica-search/messages": "user",
   "GET /mexerica-mcp-calls/calls": "user",

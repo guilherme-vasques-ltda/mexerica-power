@@ -19,12 +19,16 @@ export type AttachmentTextContractDeps = {
   now?: () => Date
 }
 
+/** Blank edges, but not the form feeds: an empty first page still counts. */
+const EDGES = /^[^\S\f]+|[^\S\f]+$/gu
+
 function stripDisallowedControlChars(raw: string): string {
   let out = ''
 
   for (let i = 0; i < raw.length; i += 1) {
     const code = raw.charCodeAt(i)
-    const isKeepWhitespace = code === 0x09 || code === 0x0a || code === 0x0d
+    // A form feed ends a page.
+    const isKeepWhitespace = code === 0x09 || code === 0x0a || code === 0x0c || code === 0x0d
     const isCtrl = (code >= 0 && code <= 0x1f) || (code >= 0x7f && code <= 0x9f)
 
     if (isCtrl && !isKeepWhitespace) continue
@@ -37,7 +41,7 @@ function stripDisallowedControlChars(raw: string): string {
 export async function sanitizeExtractedAttachmentText(
   raw: string,
 ): Promise<{ text: string; truncated: boolean }> {
-  const cleaned = stripDisallowedControlChars(raw).trim()
+  const cleaned = stripDisallowedControlChars(raw).replace(EDGES, '')
   const truncated = cleaned.length > MAX_PER_ATTACHMENT_CHARS
   const bounded = cleaned.slice(0, MAX_PER_ATTACHMENT_CHARS * 2)
   const signedRedacted = redactSignedTokens(bounded)
@@ -55,12 +59,13 @@ export function attachmentTextId(
   groupId: string,
   fileId?: string,
   fileName?: string,
+  sessionId?: string,
 ): string {
   const cleanId = fileId?.trim() ?? ''
   const cleanName = fileName?.trim() ?? ''
   const key = (cleanId || cleanName || 'file').slice(0, 200)
 
-  return `${teamId}:${groupId}:${key}`
+  return [teamId, ...(sessionId ? [sessionId] : []), groupId, key].join(':')
 }
 
 function matchesAttachmentEntry(
@@ -82,8 +87,9 @@ export function mergeAttachmentTexts(
   attachmentNames: string
   attachmentText: string
 } {
-  const merged = entries.map((entry) => {
-    const match = storedTexts.find((stored) => matchesAttachmentEntry(entry, stored))
+  const read = storedTexts.filter((stored) => (stored.state ?? 'read') === 'read')
+  const merged: MessageSearchAttachmentEntry[] = entries.map((entry) => {
+    const match = read.find((stored) => matchesAttachmentEntry(entry, stored))
 
     if (!match) return entry
 
@@ -94,10 +100,12 @@ export function mergeAttachmentTexts(
       extractedText: match.extractedText,
       extractedAt: match.extractedAt,
       extractorVersion: match.extractorVersion,
+      ...(match.fileId && !entry.fileId ? { fileId: match.fileId } : {}),
+      ...(match.uploadedBy ? { uploadedBy: match.uploadedBy } : {}),
     }
   })
 
-  for (const stored of storedTexts) {
+  for (const stored of read) {
     const alreadyCovered = merged.some((entry) => matchesAttachmentEntry(entry, stored))
 
     if (alreadyCovered) continue
@@ -109,6 +117,7 @@ export function mergeAttachmentTexts(
       extractedText: stored.extractedText,
       extractedAt: stored.extractedAt,
       extractorVersion: stored.extractorVersion,
+      ...(stored.uploadedBy ? { uploadedBy: stored.uploadedBy } : {}),
     })
   }
 
@@ -153,9 +162,10 @@ export async function recordAttachmentExtractedText(
   const { text: extractedText, truncated } = await sanitizeExtractedAttachmentText(
     record.extractedText,
   )
-  const docId = attachmentTextId(teamId, groupId, record.fileId, fileName)
+  const docId = attachmentTextId(teamId, groupId, record.fileId, fileName, record.sessionId)
   const storedDoc: AttachmentTextDoc = {
     _id: docId,
+    state: 'read',
     teamId,
     ...(record.sessionId ? { sessionId: record.sessionId } : {}),
     groupId,
@@ -163,7 +173,7 @@ export async function recordAttachmentExtractedText(
     fileName,
     ...(record.mimeType ? { mimeType: record.mimeType } : {}),
     extractedText,
-    truncated,
+    truncated: truncated || record.partial === true,
     extractorVersion,
     extractedAt,
     updatedAt: now,
@@ -171,9 +181,26 @@ export async function recordAttachmentExtractedText(
   const attCol = (deps?.attachmentTextsCollection ?? attachmentTexts)()
   const idxCol = (deps?.messageSearchIndexCollection ?? messageSearchIndex)()
 
-  await attCol.updateOne({ _id: docId }, { $set: storedDoc }, { upsert: true })
+  if (record.queued) {
+    const waiting = await attCol.findOneAndUpdate(
+      { _id: docId, state: 'pending' },
+      { $set: storedDoc, $unset: { retryAt: '', attempts: '' } },
+      { returnDocument: 'after' },
+    )
 
-  const matchingDocs = await idxCol.find({ teamId, 'attachments.groupId': groupId }).toArray()
+    if (!waiting) return { updatedMessages: 0 }
+    Object.assign(storedDoc, waiting)
+  } else {
+    await attCol.updateOne({ _id: docId }, { $set: storedDoc }, { upsert: true })
+  }
+
+  const matchingDocs = await idxCol
+    .find({
+      teamId,
+      ...(record.sessionId ? { sessionId: record.sessionId } : {}),
+      'attachments.groupId': groupId,
+    })
+    .toArray()
   let updatedMessages = 0
 
   for (const doc of matchingDocs) {

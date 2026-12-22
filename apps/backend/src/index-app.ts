@@ -50,6 +50,7 @@ import { createPluginRoutes, startPluginWorker } from '@/mexerica/plugins/routes
 import { createPrivateRoomRoutes } from '@/mexerica/private-rooms/routes'
 import { persistedMessageToUiMessage } from '@/routes/mcp/transcript'
 import { startMessageSearchBackfill, stopMessageSearchBackfill } from '@/mexerica/search/backfill'
+import { startPdfReading, stopPdfReading } from '@/mexerica/search/pdf-queue'
 import { createMessageSearchRoutes } from '@/mexerica/search/routes'
 import { startGmailReviewSweep } from '@/mexerica/gmail-review-live'
 import { startGoogleRevocationSweep } from '@/mexerica/google-direct-revocations'
@@ -313,6 +314,7 @@ export async function startMexericaJobs(): Promise<void> {
   stopIdleReplaySweep ??= startIdleReplaySweeper()
   startComposioCatalogRefresh()
   startMessageSearchBackfill()
+  startPdfReading()
   startConversationFileMoveSweep()
 }
 
@@ -326,6 +328,7 @@ export async function stopMexericaJobs(): Promise<void> {
   stopIdleReplaySweep = undefined
   await Promise.allSettled([
     stopMessageSearchBackfill(),
+    stopPdfReading(),
     stopSlackDecisionReconcileSweep?.(),
     stopAutopilotScheduler(),
   ])

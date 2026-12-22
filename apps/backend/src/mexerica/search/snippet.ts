@@ -3,6 +3,9 @@ import type { HighlightRange } from './types'
 
 const DEFAULT_SNIPPET_LENGTH = 180
 const MAX_RANGES = 16
+/** What separates the pages of a file's stored text. */
+export const PAGE_BREAK = '\f'
+const COMBINING = /[\u0300-\u036f\u1ab0-\u1aff\ufe20-\ufe2f]/gu
 
 function isControlChar(code: number): boolean {
   return (code >= 0 && code <= 0x1f) || (code >= 0x7f && code <= 0x9f)
@@ -79,14 +82,7 @@ export function foldTextWithMap(text: string): {
 }
 
 function foldToken(token: string): string {
-  let out = ''
-  const decomposed = token.normalize('NFD').toLowerCase()
-
-  for (const ch of decomposed) {
-    if (!isCombiningDiacritic(ch.charCodeAt(0))) out += ch
-  }
-
-  return out
+  return token.normalize('NFD').toLowerCase().replace(COMBINING, '')
 }
 
 function mergeRanges(ranges: HighlightRange[]): HighlightRange[] {
@@ -144,15 +140,36 @@ export function findLinearMatchRanges(
 
 export function textHasAnyToken(text: string, tokens: readonly string[]): boolean {
   if (!text || tokens.length === 0) return false
-  const { folded } = foldTextWithMap(text)
 
-  if (!folded) return false
+  return countTokens(foldToken(text), tokens) > 0
+}
 
-  return tokens.some((token) => {
+function countTokens(folded: string, tokens: readonly string[]): number {
+  return tokens.filter((token) => {
     const foldedToken = foldToken(token)
 
     return foldedToken.length > 0 && folded.includes(foldedToken)
-  })
+  }).length
+}
+
+/** The page with most of the words searched, the first of them on a tie; pages end in a form feed. */
+export function bestPage(
+  text: string,
+  tokens: readonly string[],
+): { page: number; text: string } | null {
+  let best: { page: number; text: string } | null = null
+  let most = 0
+
+  for (const [index, page] of text.split(PAGE_BREAK).entries()) {
+    const found = countTokens(foldToken(page), tokens)
+
+    if (found > most) {
+      most = found
+      best = { page: index + 1, text: page }
+    }
+  }
+
+  return best
 }
 
 export function buildSafeSnippet(

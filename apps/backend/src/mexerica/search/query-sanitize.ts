@@ -120,10 +120,17 @@ export function querySignature(params: {
   match: MessageSearchMatchFilter
   archived: MessageSearchArchivedFilter
   ownerId?: string
+  inFiles?: boolean
 }): string {
   return createHash('sha256')
     .update(
-      JSON.stringify([params.normalized, params.match, params.archived, params.ownerId ?? '']),
+      JSON.stringify([
+        params.normalized,
+        params.match,
+        params.archived,
+        params.ownerId ?? '',
+        ...(params.inFiles ? ['files'] : []),
+      ]),
     )
     .digest('hex')
     .slice(0, 16)

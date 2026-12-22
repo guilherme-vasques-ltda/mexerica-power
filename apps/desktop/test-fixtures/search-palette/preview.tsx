@@ -1,6 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // Preview of ⌘K in pt-BR with made-up conversations: ?theme=light|dark and ?berga=no-computer|slow.
 // Type "férias" for results, "xyz" for none; ?sources=off has one source not answering.
+// "multa" is only inside a PDF: found once the option to search inside PDFs is on.
 import { QueryClientProvider } from '@tanstack/react-query'
 import { createRoot } from 'react-dom/client'
 
@@ -28,6 +29,23 @@ const conversations = [
   conversation('ferias', 'Escala de férias de janeiro', 'Monte a escala de férias do time'),
   conversation('politica', 'Política de férias', 'Resuma a política de férias em uma página'),
 ]
+
+const excerpt = 'Em caso de rescisão, a multa será de 10% do valor restante do contrato.'
+const insidePdf = {
+  sessionId: 'contrato',
+  conversationTitle: 'Contrato do aluguel da loja',
+  conversationKind: 'agent',
+  isBot: false,
+  messageId: 'c1',
+  messageIndex: 0,
+  role: 'user',
+  senderName: 'Ana',
+  createdAt: at,
+  matchSource: 'attachment',
+  attachment: { fileName: 'Contrato de aluguel.pdf', groupId: 'g1', fileId: 'f1', page: 4 },
+  snippet: excerpt,
+  matchRanges: [{ start: excerpt.indexOf('multa'), end: excerpt.indexOf('multa') + 5 }],
+}
 
 async function askBerga(op: { kind: string }) {
   if (op.kind === 'capabilities') return { ok: true, value: { berga: 1 } }
@@ -111,7 +129,14 @@ const known: Record<string, unknown> = {
           : [],
     }),
   mexericaBerga: (_team: string, op: { kind: string }) => askBerga(op),
-  mexericaSearchMessages: () => Promise.resolve({ ok: false, status: 404, message: 'Not Found' }),
+  mexericaSearchMessages: (_team: string, op: { q: string; inFiles?: boolean }) =>
+    ok({
+      hits: op.inFiles && op.q.startsWith('multa') ? [insidePdf] : [],
+      nextCursor: null,
+      hasMore: false,
+      indexingPending: false,
+      files: { unread: op.inFiles ? ['Recibo escaneado.pdf'] : [] },
+    }),
   agentListConversations: (_team: string, options?: { search?: string }) =>
     Promise.resolve({
       conversations: options?.search?.startsWith('f') ? conversations : [],

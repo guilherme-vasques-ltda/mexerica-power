@@ -13,6 +13,7 @@ import { getStorageProvider } from '@/lib/storage'
 import { fileTransferGroups, fileTransferItems } from '@/models'
 
 import { sweepStagedDocuments } from '../drive/storage'
+import { forgetFileText } from '../search/forget-texts'
 
 import { dropRetiredConnections } from './connection-cleanup'
 import { storageContext } from './context'
@@ -102,6 +103,8 @@ async function copyItem(
     throw error
   }
   try {
+    // A file kept on the person's own computer leaves no text on the server.
+    if (file.location.provider === 'device') await forgetFileText(item._id.toHexString())
     const link = await deps
       .source()
       .presignDownload(

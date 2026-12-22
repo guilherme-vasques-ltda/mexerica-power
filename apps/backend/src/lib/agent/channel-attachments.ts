@@ -33,6 +33,20 @@ export async function channelUploadPart(teamId: string, userId: string, groupId:
   }
 }
 
+/** Whose files a post carries: its author's, or its agent's owner's. */
+export async function posterUserId(channel: Pick<Channel, 'teamId'>, stored: unknown) {
+  const metadata = parseMessageMetadata(stored)
+
+  if (metadata?.sender.type === 'user') return metadata.sender.id
+  if (metadata?.sender.type !== 'agent') return undefined
+  const agent = await agentConversations().findOne(
+    { sessionId: metadata.sourceSessionId ?? metadata.sender.id, teamId: channel.teamId },
+    { projection: { userId: 1 } },
+  )
+
+  return agent?.userId
+}
+
 /**
  * A chat's files are only ever read through the chat they were posted to, under
  * their poster's scope: a person's upload as that person, an agent's pushed files
@@ -48,15 +62,7 @@ async function posterScope(channel: Channel, groupId: string): Promise<TransferS
     },
     { projection: { metadata: 1 } },
   )
-  const metadata = parseMessageMetadata(doc?.metadata)
-  const agent =
-    metadata?.sender.type === 'agent'
-      ? await agentConversations().findOne(
-          { sessionId: metadata.sourceSessionId ?? metadata.sender.id, teamId: channel.teamId },
-          { projection: { userId: 1 } },
-        )
-      : null
-  const userId = metadata?.sender.type === 'user' ? metadata.sender.id : agent?.userId
+  const userId = await posterUserId(channel, doc?.metadata)
 
   if (!channel.teamId || !userId) throw new AppError(404, 'not_found', 'Attachment not found')
 
