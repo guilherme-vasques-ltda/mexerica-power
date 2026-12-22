@@ -216,6 +216,32 @@ export function readMeetingPreview(preview: string, cut = false): MeetingCardPre
   }
 }
 
+/** The text under one heading of a note, up to the next blank line or, with `rest`, to the end. */
+export function meetingSection(body: string, heading: string, rest = false): string | null {
+  const whole = `\n\n${body}`
+  const mark = `\n\n${heading}\n`
+  const at = whole.indexOf(mark)
+
+  if (at < 0) return null
+  const text = whole.slice(at + mark.length)
+  const end = rest ? -1 : text.indexOf('\n\n')
+
+  return (end < 0 ? text : text.slice(0, end)).trim()
+}
+
+/** The next steps a note lists, each with the words that prove it when they are still there. */
+export function readMeetingSteps(body: string, heading: string): { text: string; quote: string }[] {
+  return `\n${meetingSection(body, heading) ?? ''}`
+    .split(/\n[-*•] /u)
+    .slice(1)
+    .map((entry) => {
+      const [text = '', ...below] = entry.split('\n').map((line) => line.trim())
+
+      return { text, quote: below.filter(Boolean).join(' ') }
+    })
+    .filter(({ text }) => text)
+}
+
 type SummaryParts = Pick<MeetingNoteInput, 'summaryBullets' | 'decisions' | 'actionItems'>
 
 /** The summary, decisions and next steps as note text; a part with nothing in it is left out. */

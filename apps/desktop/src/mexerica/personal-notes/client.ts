@@ -95,14 +95,20 @@ export const notesKeys = {
   note: (scope: NotesScope, id: string) => [...notesKeys.all(scope), 'note', id] as const,
 }
 
-/** `extras`: the server keeps color, pin and archive; an older one would refuse them. */
-export function capability(value: unknown): { teamName?: string; extras: boolean } | null {
+/**
+ * `extras`: the server keeps color, pin and archive; an older one would refuse them.
+ * `summary`: it can turn a recording into summary, decisions and next steps.
+ */
+export function capability(
+  value: unknown,
+): { teamName?: string; extras: boolean; summary: boolean } | null {
   if (!value || typeof value !== 'object') return null
   const flags = value as {
     personalNotes?: unknown
     version?: unknown
     teamName?: unknown
     noteExtras?: unknown
+    meetingSummary?: unknown
   }
 
   if (flags.personalNotes !== true || flags.version !== 1) return null
@@ -110,6 +116,7 @@ export function capability(value: unknown): { teamName?: string; extras: boolean
   return {
     teamName: typeof flags.teamName === 'string' ? flags.teamName : undefined,
     extras: typeof flags.noteExtras === 'number' && flags.noteExtras >= 1,
+    summary: typeof flags.meetingSummary === 'number' && flags.meetingSummary >= 1,
   }
 }
 

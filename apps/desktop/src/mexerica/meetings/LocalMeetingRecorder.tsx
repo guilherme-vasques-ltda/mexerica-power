@@ -7,6 +7,7 @@ import { t } from '../../i18n'
 
 import { useLocalMeetingPhase } from './localMeetingHooks'
 import { cancelLocalMeeting, startLocalMeeting } from './localMeetingSession'
+import { readMeetingSummaryPref, saveMeetingSummaryPref } from './meetingSummaryPref'
 
 import type { NotesScope } from '../personal-notes/contract'
 
@@ -20,17 +21,21 @@ const fieldClass =
 export function LocalMeetingSetup({
   scope,
   disabled,
+  summary,
   onClose,
   onSaved,
 }: {
   scope: NotesScope
   disabled?: boolean
+  /** The server can summarize a recording; an older one hides the choice. */
+  summary: boolean
   onClose: () => void
   onSaved?: (noteId: string) => void
 }) {
   const [title, setTitle] = useState('')
   const [participants, setParticipants] = useState('')
   const [consent, setConsent] = useState(false)
+  const [summarize, setSummarize] = useState(readMeetingSummaryPref)
   const phase = useLocalMeetingPhase()
   const close = () => {
     if (phase === 'starting') cancelLocalMeeting()
@@ -47,6 +52,7 @@ export function LocalMeetingSetup({
         .map((entry) => entry.trim())
         .filter(Boolean),
       consentConfirmed: true,
+      summarize: summary && summarize,
       onSaved,
     })
 
@@ -106,6 +112,25 @@ export function LocalMeetingSetup({
           {t('I have notified participants that this meeting will be recorded.')}
         </label>
       </div>
+      {summary && (
+        <div className="flex items-start gap-2">
+          <Checkbox
+            id="local-meeting-summary"
+            className="mt-0.5"
+            checked={summarize}
+            onCheckedChange={(checked) => {
+              setSummarize(checked)
+              saveMeetingSummaryPref(checked)
+            }}
+          />
+          <label htmlFor="local-meeting-summary" className="cursor-pointer text-[13px] text-main">
+            {t('Create the summary when it ends')}
+            <span className="block text-[12px] text-secondary">
+              {t('Your AI reads the transcript and writes the summary, decisions and next steps.')}
+            </span>
+          </label>
+        </div>
+      )}
       <div className="flex justify-end gap-2">
         <Button size="sm" variant="ghost" onClick={close}>
           {t('Cancel')}

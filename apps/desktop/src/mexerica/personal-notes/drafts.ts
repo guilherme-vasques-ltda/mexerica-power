@@ -16,6 +16,8 @@ export function keepDraft(key: string, value: unknown) {
   drafts.set(key, value)
 }
 
+export const hasDraft = (key: string) => drafts.has(key)
+
 export function takeDraft<T>(key: string): T | undefined {
   discarded.delete(key)
   const value = drafts.get(key) as T | undefined

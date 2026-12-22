@@ -22,6 +22,8 @@ export type MeetingRecoverySource = {
   durationMs: number
   participants: string[]
   mimeType: string
+  /** The person left the summary on for this recording. */
+  summarize: boolean
 }
 
 export type PendingMeetingRecovery = {

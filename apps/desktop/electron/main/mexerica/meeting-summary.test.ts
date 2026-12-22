@@ -17,7 +17,7 @@ const session = { userId: 'u1', api: 'https://exemplo.invalid', epoch: 1 }
 
 function setup(change: { key?: string | null; reply?: unknown; type?: string } = {}) {
   const sent: { url: string; body: Record<string, unknown> }[] = []
-  const type = (change.type ?? 'openai-chat-completions') as 'anthropic-messages'
+  const type = (change.type ?? 'openai-chat') as 'anthropic-messages'
   const reply = change.reply ?? { choices: [{ message: { content: answer } }] }
   const summarize = createMeetingSummary({
     session: () => ({ ...session, signal: new AbortController().signal }),

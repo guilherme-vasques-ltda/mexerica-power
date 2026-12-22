@@ -34,6 +34,7 @@ const micHeld: string[] = []
 let saveFails = true
 let transcribed = 0
 const teamsSent: string[] = []
+const summarized: string[] = []
 
 class FakeRecorder {
   state = 'inactive'
@@ -95,11 +96,17 @@ Object.assign(window, {
   },
 })
 mock.module('../personal-notes/actions', () => ({
+  fieldsOf: (note: unknown) => note,
   apply: async (_: unknown, command: NotesCommand) => {
     if (saveFails) throw new Error('offline')
     if (command.kind === 'note.create') saved.push(command.fields.body)
 
     return { rev: 1 }
+  },
+}))
+mock.module('./meetingSummaryStore', () => ({
+  summarizeMeetingNote: async (_: unknown, note: { id: string; body: string }) => {
+    summarized.push(note.body)
   },
 }))
 mock.module('../../lib/analytics', () => ({ activeTeam: () => team }))
@@ -109,12 +116,13 @@ mock.module('../../components/ui/toast', () => ({
 
 const session = await import('./localMeetingSession')
 const scope = (teamId: string) => ({ server: 'https://exemplo.invalid', teamId, userId: 'u1' })
-const start = (teamId: string) =>
+const start = (teamId: string, summarize?: boolean) =>
   session.startLocalMeeting({
     scope: scope(teamId),
     title: 'Pedido de janeiro',
     participants: ['Ana'],
     consentConfirmed: true,
+    summarize,
   })
 
 beforeEach(() => {
@@ -123,6 +131,7 @@ beforeEach(() => {
   recorders.length = 0
   saved.length = 0
   teamsSent.length = 0
+  summarized.length = 0
   transcribed = 0
   transcribeFails = true
   saveFails = true
@@ -296,4 +305,21 @@ test('a recorder that stops by itself saves what was recorded and lets the micro
   assert.deepEqual(micHeld, [])
   assert.equal(saved.length, 1)
   assert.equal(session.getLocalMeetingSnapshot().phase, 'idle')
+})
+
+test('the summary is asked for only after the note is saved, and only when it was left on', async () => {
+  for (const summarize of [true, false]) {
+    const pending = start('team-a', summarize)
+
+    await flush()
+    grants.at(-1)!({ getTracks: () => [track()] })
+    await pending
+    transcribeFails = false
+    saveFails = true
+    await session.stopAndSaveLocalMeeting()
+    assert.equal(summarized.length, summarize ? 0 : 1)
+    saveFails = false
+    await session.retrySaveMeetingRecovery()
+    assert.deepEqual(summarized, [saved[0]])
+  }
 })

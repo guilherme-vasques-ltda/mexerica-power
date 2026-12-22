@@ -4,6 +4,8 @@ import test from 'node:test'
 import {
   addMeetingSummary,
   buildMeetingNote,
+  meetingSection,
+  readMeetingSteps,
   readMeetingPreview,
   formatMeetingDuration,
   formatTranscriptOffset,
@@ -236,4 +238,19 @@ test('adds the summary to a note the person changed without losing a word of it'
   assert.equal(readMeetingPreview(added ?? '')?.excerpt, 'Fechado')
   assert.equal(addMeetingSummary('só texto', ['Summary\n- A']), 'Summary\n- A\n\nsó texto')
   assert.equal(addMeetingSummary('a'.repeat(MAX_MEETING_NOTE_BODY), ['Summary\n- A']), null)
+})
+
+test('reads one part of a note back, and each next step with its quote', () => {
+  const { body } = buildMeetingNote({
+    ...summarized,
+    actionItems: ['Enviar a planilha\n  “eu envio a planilha”', 'Ligar para a Ana'],
+  })
+
+  assert.deepEqual(readMeetingSteps(body, 'Action items'), [
+    { text: 'Enviar a planilha', quote: '“eu envio a planilha”' },
+    { text: 'Ligar para a Ana', quote: '' },
+  ])
+  assert.deepEqual(readMeetingSteps(body, 'Outro título'), [])
+  assert.equal(meetingSection(body, 'Summary'), '- O pedido foi fechado.')
+  assert.equal(meetingSection(`${body}\n\nfim`, 'Transcript', true)?.endsWith('fim'), true)
 })
