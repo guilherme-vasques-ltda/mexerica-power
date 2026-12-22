@@ -1,0 +1,82 @@
+[
+  {
+    "name": "sender and To go to To, Cc stays in Cc, the person is left out",
+    "own": ["ana@example.com"],
+    "from": ["bo@example.com"],
+    "replyTo": [],
+    "to": ["Ana@Example.com", "caio@example.com"],
+    "cc": ["dani@example.com"],
+    "expect": {
+      "to": ["bo@example.com", "caio@example.com"],
+      "cc": ["dani@example.com"],
+      "hiddenCopy": false
+    }
+  },
+  {
+    "name": "Reply-To takes the place of the sender",
+    "own": ["ana@example.com"],
+    "from": ["bo@example.com"],
+    "replyTo": ["list@example.com"],
+    "to": ["ana@example.com"],
+    "cc": ["caio@example.com"],
+    "expect": { "to": ["list@example.com"], "cc": ["caio@example.com"], "hiddenCopy": false }
+  },
+  {
+    "name": "nobody is written to twice, whatever the capitals",
+    "own": ["ana@example.com"],
+    "from": ["bo@example.com"],
+    "replyTo": [],
+    "to": ["ana@example.com", "BO@example.com", "caio@example.com"],
+    "cc": ["Caio@example.com", "dani@example.com", "dani@example.com"],
+    "expect": {
+      "to": ["bo@example.com", "caio@example.com"],
+      "cc": ["dani@example.com"],
+      "hiddenCopy": false
+    }
+  },
+  {
+    "name": "every address the person connected is theirs",
+    "own": ["ana@example.com", "ana@example.test"],
+    "from": ["bo@example.com"],
+    "replyTo": [],
+    "to": ["ana@example.com"],
+    "cc": ["ana@example.test", "caio@example.com"],
+    "expect": { "to": ["bo@example.com"], "cc": ["caio@example.com"], "hiddenCopy": false }
+  },
+  {
+    "name": "answering one's own message goes on to the people it was sent to",
+    "own": ["ana@example.com"],
+    "from": ["ana@example.com"],
+    "replyTo": ["ana@example.com"],
+    "to": ["bo@example.com"],
+    "cc": ["caio@example.com"],
+    "expect": { "to": ["bo@example.com"], "cc": ["caio@example.com"], "hiddenCopy": false }
+  },
+  {
+    "name": "a hidden recipient is told so",
+    "own": ["ana@example.com"],
+    "from": ["bo@example.com"],
+    "replyTo": [],
+    "to": ["caio@example.com"],
+    "cc": [],
+    "expect": { "to": ["bo@example.com", "caio@example.com"], "cc": [], "hiddenCopy": true }
+  },
+  {
+    "name": "what is not an address is left out",
+    "own": ["ana@example.com"],
+    "from": ["bo@example.com"],
+    "replyTo": [],
+    "to": ["undisclosed-recipients", "", "ana@example.com"],
+    "cc": ["caio@example.com"],
+    "expect": { "to": ["bo@example.com"], "cc": ["caio@example.com"], "hiddenCopy": false }
+  },
+  {
+    "name": "with nobody left in To, Cc moves up",
+    "own": ["ana@example.com"],
+    "from": ["ana@example.com"],
+    "replyTo": [],
+    "to": ["ana@example.com"],
+    "cc": ["caio@example.com"],
+    "expect": { "to": ["caio@example.com"], "cc": [], "hiddenCopy": false }
+  }
+]
