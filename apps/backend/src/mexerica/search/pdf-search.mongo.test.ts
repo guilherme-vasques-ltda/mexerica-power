@@ -8,7 +8,8 @@ import { closeDb, connectDb } from '@/lib/db'
 import { SEARCH_TEAM_DATA } from '@/mexerica/team-data/search-data'
 import { fileTransferGroups, fileTransferItems } from '@/models'
 
-import { storageFiles } from '../bot-storage/store'
+import { swap } from '../bot-storage/move-swap'
+import { storageFiles, storageMoveItems, storageSpaces } from '../bot-storage/store'
 import { trashFile } from '../bot-storage/trash'
 
 import { deleteIndexedMessages, forgetFileText } from './forget-texts'
@@ -21,7 +22,7 @@ import { makePdf } from './test-pdf'
 
 import type { PdfQueueDeps } from './pdf-queue'
 import type { BotStorageContext } from '../bot-storage/files'
-import type { StorageFile } from '../bot-storage/types'
+import type { StorageFile, StorageMoveItem } from '../bot-storage/types'
 import type { AgentConversation } from '@/lib/agent/db/shared'
 
 const database = Boolean(process.env.TEST_MONGODB_URI)
@@ -379,6 +380,49 @@ describe.skipIf(!database)('search inside PDFs on MongoDB', () => {
     await send(sessionId, file)
     expect(await texts()).toEqual([])
     expect(await finds('rescisao')).toBe(0)
+  })
+
+  test('moving the kept file to the computer of its person takes the text', async () => {
+    const sessionId = await chat()
+    const file = await upload({ 'contrato.pdf': contract() }, { sessionId })
+    const spaceId = crypto.randomUUID()
+    const place = { provider: 's3', connectionId: 'c', bucket: 'b' }
+    const copy = {
+      _id: crypto.randomUUID(),
+      spaceId,
+      teamId: team,
+      size: 1,
+      objectKey: 'old',
+      location: place,
+      origin: { kind: 'transfer', transferGroupId: file.groupId, transferItemId: file.fileId },
+      state: 'ready',
+    } as unknown as StorageFile
+    const item = {
+      _id: crypto.randomUUID(),
+      teamId: team,
+      payerUserId: ana,
+      fileId: copy._id,
+      size: 1,
+      from: place,
+      fromKey: 'old',
+      to: { provider: 'device', teamId: team, spaceId, userId: ana, deviceId: 'd' },
+      toKey: 'new',
+      state: 'copying',
+      attempt: 1,
+    } as unknown as StorageMoveItem
+
+    await send(sessionId, file)
+    expect(await finds('rescisao')).toBe(1)
+
+    await storageSpaces().insertOne({ _id: spaceId, teamId: team, payerUserId: ana } as never)
+    await storageFiles().insertOne(copy)
+    await storageMoveItems().insertOne(item)
+    await swap({} as BotStorageContext, item, copy, new Date())
+
+    expect((await storageFiles().findOne({ _id: copy._id }))?.location.provider).toBe('device')
+    expect(await finds('rescisao')).toBe(0)
+    expect(await indexedText()).not.toContain('rescisao')
+    expect((await texts()).map((text) => text.extractedText)).toEqual([''])
   })
 
   test('a file deleted while it is read stays deleted', async () => {
