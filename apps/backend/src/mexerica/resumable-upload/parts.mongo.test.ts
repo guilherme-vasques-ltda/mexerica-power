@@ -8,8 +8,9 @@ import { fileTransferAdmissions, fileTransferGroups, fileTransferItems } from '@
 
 import { missingParts, partSizeFor, planParts } from './parts'
 
+import type { StorageProvider } from '@/lib/storage'
+
 const MIB = 1024 * 1024
-const mongoTest = process.env.TEST_MONGODB_URI ? test : test.skip
 const teamId = new ObjectId()
 const scope = { teamId, userId: 'owner' }
 const link = async (url: string) => ({ url, expiresAt: new Date() })
@@ -19,39 +20,43 @@ let uploads = new Map<string, Map<number, number>>()
 let objects = new Map<string, number>()
 let started = 0
 
-useStorage({
-  getStorageProvider: () => ({
-    id: 'test',
-    bucket: 'test',
-    region: 'test',
-    presignUpload: (key) => link(`https://store.test/${key}`),
-    presignDownload: (ref) => link(`https://store.test/${ref.key}`),
-    headObject: async ({ key }) =>
-      objects.has(key) ? { size: objects.get(key)!, contentType: null } : null,
-    deleteObject: async ({ key }) => void objects.delete(key),
-    startParts: async () => {
-      uploads.set(`upload-${String(++started)}`, new Map())
+const provider: StorageProvider = {
+  id: 'test',
+  bucket: 'test',
+  region: 'test',
+  presignUpload: (key) => link(`https://store.test/${key}`),
+  presignDownload: (ref) => link(`https://store.test/${ref.key}`),
+  headObject: async ({ key }) =>
+    objects.has(key) ? { size: objects.get(key)!, contentType: null } : null,
+  deleteObject: async ({ key }) => {
+    objects.delete(key)
+  },
+  startParts: async () => {
+    uploads.set(`upload-${String(++started)}`, new Map())
 
-      return `upload-${String(started)}`
-    },
-    presignPart: (_ref, uploadId, number) => link(`${uploadId}#${String(number)}`),
-    listParts: async (_ref, uploadId) => {
-      const held = uploads.get(uploadId)
+    return `upload-${String(started)}`
+  },
+  presignPart: (_ref, uploadId, number) => link(`${uploadId}#${String(number)}`),
+  listParts: async (_ref, uploadId) => {
+    const held = uploads.get(uploadId)
 
-      return held
-        ? [...held].map(([number, size]) => ({ number, size, etag: `e${String(number)}` }))
-        : null
-    },
-    joinParts: async ({ key }, uploadId, parts) => {
-      objects.set(
-        key,
-        parts.reduce((sum, { size }) => sum + size, 0),
-      )
-      uploads.delete(uploadId)
-    },
-    abortParts: async (_ref, uploadId) => void uploads.delete(uploadId),
-  }),
-})
+    return held
+      ? [...held].map(([number, size]) => ({ number, size, etag: `e${String(number)}` }))
+      : null
+  },
+  joinParts: async ({ key }, uploadId, parts) => {
+    objects.set(
+      key,
+      parts.reduce((sum, { size }) => sum + size, 0),
+    )
+    uploads.delete(uploadId)
+  },
+  abortParts: async (_ref, uploadId) => {
+    uploads.delete(uploadId)
+  },
+}
+
+useStorage({ getStorageProvider: () => provider })
 
 beforeAll(async () => {
   if (process.env.TEST_MONGODB_URI) await connectDb()
@@ -91,26 +96,29 @@ test('parts cover the file exactly, within what the store takes', () => {
   }
 })
 
-mongoTest('a large file goes on from the parts that arrived', async () => {
-  const [group, file] = await open(20 * MIB)
-  const first = await missingParts(scope, group, file)
+test.skipIf(!process.env.TEST_MONGODB_URI)(
+  'a large file goes on from the parts that arrived',
+  async () => {
+    const [group, file] = await open(20 * MIB)
+    const first = await missingParts(scope, group, file)
 
-  expect(first.parts.map(({ size }) => size / MIB)).toEqual([8, 8, 4])
-  arrive(first.parts[0]!.uploadUrl!, 8 * MIB)
-  // The connection dropped in the middle: nothing is lost and nothing is ready.
-  expect((await finalizeTransfer(scope, group)).status).toBe('failed')
-  const next = await missingParts(scope, group, file)
+    expect(first.parts.map(({ size }) => size / MIB)).toEqual([8, 8, 4])
+    arrive(first.parts[0]!.uploadUrl!, 8 * MIB)
+    // The connection dropped in the middle: nothing is lost and nothing is ready.
+    expect((await finalizeTransfer(scope, group)).status).toBe('failed')
+    const next = await missingParts(scope, group, file)
 
-  expect(next.parts.map(({ uploadUrl }) => Boolean(uploadUrl))).toEqual([false, true, true])
-  for (const part of next.parts) if (part.uploadUrl) arrive(part.uploadUrl, part.size)
-  expect((await finalizeTransfer(scope, group)).status).toBe('ready')
-  expect(started).toBe(1)
-  const done = await missingParts(scope, group, file)
+    expect(next.parts.map(({ uploadUrl }) => Boolean(uploadUrl))).toEqual([false, true, true])
+    for (const part of next.parts) if (part.uploadUrl) arrive(part.uploadUrl, part.size)
+    expect((await finalizeTransfer(scope, group)).status).toBe('ready')
+    expect(started).toBe(1)
+    const done = await missingParts(scope, group, file)
 
-  expect(done.parts.every(({ uploadUrl }) => !uploadUrl)).toBe(true)
-})
+    expect(done.parts.every(({ uploadUrl }) => !uploadUrl)).toBe(true)
+  },
+)
 
-mongoTest('two callers at once share one upload', async () => {
+test.skipIf(!process.env.TEST_MONGODB_URI)('two callers at once share one upload', async () => {
   const [group, file] = await open(20 * MIB)
   const [a, b] = await Promise.all([
     missingParts(scope, group, file),
@@ -121,17 +129,20 @@ mongoTest('two callers at once share one upload', async () => {
   expect(uploads.size).toBe(1)
 })
 
-mongoTest('an upload the store dropped starts over instead of failing', async () => {
-  const [group, file] = await open(20 * MIB)
+test.skipIf(!process.env.TEST_MONGODB_URI)(
+  'an upload the store dropped starts over instead of failing',
+  async () => {
+    const [group, file] = await open(20 * MIB)
 
-  await missingParts(scope, group, file)
-  uploads.clear()
-  const again = await missingParts(scope, group, file)
+    await missingParts(scope, group, file)
+    uploads.clear()
+    const again = await missingParts(scope, group, file)
 
-  expect(again.parts.every(({ uploadUrl }) => uploadUrl?.startsWith('upload-2'))).toBe(true)
-})
+    expect(again.parts.every(({ uploadUrl }) => uploadUrl?.startsWith('upload-2'))).toBe(true)
+  },
+)
 
-mongoTest('a small file is one part, sent whole', async () => {
+test.skipIf(!process.env.TEST_MONGODB_URI)('a small file is one part, sent whole', async () => {
   const [group, file] = await open(1000)
   const { parts } = await missingParts(scope, group, file)
 
@@ -140,18 +151,21 @@ mongoTest('a small file is one part, sent whole', async () => {
   expect(started).toBe(0)
 })
 
-mongoTest('only who opened the transfer sends its bytes, and not after it expired', async () => {
-  const [group, file] = await open(20 * MIB)
+test.skipIf(!process.env.TEST_MONGODB_URI)(
+  'only who opened the transfer sends its bytes, and not after it expired',
+  async () => {
+    const [group, file] = await open(20 * MIB)
 
-  await expect(missingParts({ teamId, userId: 'mate' }, group, file)).rejects.toMatchObject({
-    status: 404,
-  })
-  await expect(
-    missingParts({ teamId: new ObjectId(), userId: 'owner' }, group, file),
-  ).rejects.toMatchObject({ status: 404 })
-  await fileTransferGroups().updateOne(
-    { _id: new ObjectId(group) },
-    { $set: { expiresAt: new Date(0) } },
-  )
-  await expect(missingParts(scope, group, file)).rejects.toMatchObject({ status: 410 })
-})
+    await expect(missingParts({ teamId, userId: 'mate' }, group, file)).rejects.toMatchObject({
+      status: 404,
+    })
+    await expect(
+      missingParts({ teamId: new ObjectId(), userId: 'owner' }, group, file),
+    ).rejects.toMatchObject({ status: 404 })
+    await fileTransferGroups().updateOne(
+      { _id: new ObjectId(group) },
+      { $set: { expiresAt: new Date(0) } },
+    )
+    await expect(missingParts(scope, group, file)).rejects.toMatchObject({ status: 410 })
+  },
+)

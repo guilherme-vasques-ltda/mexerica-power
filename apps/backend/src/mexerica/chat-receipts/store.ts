@@ -31,14 +31,17 @@ export const chatReceipts = () => db().collection<Receipt>('mexerica_chat_receip
 
 let indexed: Promise<unknown> | undefined
 
-const ensureIndexes = () =>
-  (indexed ??= Promise.all([
+function ensureIndexes() {
+  indexed ??= Promise.all([
     chatReceipts().createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 }),
     chatReceipts().createIndex({ sessionId: 1 }),
   ]).catch((error: unknown) => {
     indexed = undefined
     throw error
-  }))
+  })
+
+  return indexed
+}
 
 const receiptId = ({ teamId, actorUserId, sessionId, messageId }: ReceiptScope) =>
   createHash('sha256')
