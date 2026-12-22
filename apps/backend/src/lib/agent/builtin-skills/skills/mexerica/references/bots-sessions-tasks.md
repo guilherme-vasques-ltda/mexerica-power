@@ -171,6 +171,9 @@ To go back to an earlier point, hover one of the Bot's earlier replies and choos
 - **Phones:** the iPhone and Android apps show the conversation already rewound when it is reopened, but do not offer the action yet. An app that still shows the old messages cannot bring them back by sending.
 - **Older servers:** the action does not appear. A server administrator can also turn it off.
 
+## Effort when the model or AI changes
+A saved effort level that the new model or AI does not offer is carried to the closest level it does offer (the higher one when two are equally close, so `xhigh` can become `max`), instead of going back to the default. A level you choose now is never swapped: if it is not offered, the choice is refused.
+
 ## Effort shortcuts (Desktop)
 
 In an open conversation, lower or raise the AI effort by one step without opening model settings: `Ctrl+Shift+,` and `Ctrl+Shift+.` on macOS, `Alt+Shift+,` and `Alt+Shift+.` on Windows and Linux. A short notice shows the new level; at the lowest or highest level, it says the effort is already at that level. The shortcuts are on by default and can be turned off with the **Effort shortcuts** switch at the bottom of the keyboard shortcuts sheet (`⌘/` on macOS, `Ctrl+/` elsewhere). While the switch is off, the two effort rows are hidden from the sheet.
