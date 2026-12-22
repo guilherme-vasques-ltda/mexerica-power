@@ -43,6 +43,9 @@ Opening a **New tab** alongside a Bot or Task chat gives access to:
 ### Clicking a notification
 On the computer, clicking a Mexerica notification opens exactly what it was about and briefly outlines it: a mention opens the channel at that message; a Bot waiting for your approval or answer opens its card in the Inbox; a finished or failed task opens the conversation at its last reply or at the error. The click only works in the account and the team that are already open in the window that showed the notification: it never switches account or team, and it needs you to still have access to that conversation, which the app checks with the server before showing anything; if you change account or team while it is opening, it stops there. Otherwise nothing opens (the app tells you so when the team is not the open one). If the approval or question was already answered or expired, the app only tells you so, and the message that is gone is reported the same way. The click works while the app has a window open: with the app closed, it is not kept for later. When you click several notifications, the last click wins.
 
+### Coming back after a restart
+When the desktop app closes, crashes or restarts, it reopens on the same conversation in each pane and, if a task was open over that conversation, on that same task. The app first asks the server whether you can still open them. If a task was deleted or you lost access, the conversation opens without it. If the server cannot be reached, the app keeps trying and does not forget where you were. Coming back only reads: it sends no message, starts no Bot and repeats no work.
+
 ### Code & GitHub PR integration
 Inside repository views, inspect changed files, diffs, PR discussions, and check status, and submit **Approve**, **Request changes**, **Comment**, or **Merge** (merge commit, squash, or rebase) using your local `gh auth login` session.
 

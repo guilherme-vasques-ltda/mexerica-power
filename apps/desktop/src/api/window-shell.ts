@@ -55,6 +55,8 @@ export type PaneSurface = {
   teamId: string | null
   mainPageOpen: boolean
   dockOpen: boolean
+  /** The Task open over the conversation; absent when none is. */
+  taskSessionId?: string
 }
 
 /** The same tree as the workspace's split layout. */

@@ -23,6 +23,7 @@ import { projectPromptMemory } from '../../project-memory/service.ts'
 import { resolveShellEnv } from '../../shell-env.ts'
 import { readAutoInstall, writeAutoInstall } from '../auto-update-electron.ts'
 import { dialDeviceTunnel, syncDeviceRegistration } from '../device-controller.ts'
+import { leaves } from '../account-leave-core.ts'
 import { readDeviceIdentity, thisMachineDeviceIds } from '../device-identity.ts'
 import { readDeviceMetrics } from '../device-metrics.ts'
 import { isDev } from '../env.ts'
@@ -44,6 +45,8 @@ import { EngineHost } from '../mexerica/engine/host.ts'
 import { engineDirectory } from '../mexerica/engine/location.ts'
 import { linuxEngineIssue } from '../mexerica/engine/platform.ts'
 import { engineManaged } from '../mexerica/engine/managed.ts'
+import { returnPoints } from '../mexerica/engine/return-point.ts'
+import { scopeOf } from '../mexerica/engine/profile.ts'
 import { nativeObservations } from '../mexerica/engine/native-observations.ts'
 import { providerChecks } from '../mexerica/engine/provider-checks.ts'
 import { getUpdaterState, installUpdate, readyUpdate, watchUpdater } from '../updater.ts'
@@ -151,6 +154,17 @@ function imageSession() {
   return { userId, token, signal, epoch, api }
 }
 
+const sealed = {
+  available: () =>
+    electron.safeStorage.isEncryptionAvailable() &&
+    !(
+      process.platform === 'linux' &&
+      electron.safeStorage.getSelectedStorageBackend() === 'basic_text'
+    ),
+  seal: (value: string) => electron.safeStorage.encryptString(value),
+  open: (value: Buffer) => electron.safeStorage.decryptString(value),
+}
+
 export const vision = createVisionService({
   connections: imageConnections,
   root: dataDir(),
@@ -170,16 +184,7 @@ export const chatImages = createChatImageService({
   metaImageConnection: metaImages,
   authorize: chatImageAccess,
   discover: (input, signal) => providerChecks('discover', input, signal),
-  store: createChatImageStore(path.join(app.getPath('userData'), 'chat-images-v1'), {
-    available: () =>
-      electron.safeStorage.isEncryptionAvailable() &&
-      !(
-        process.platform === 'linux' &&
-        electron.safeStorage.getSelectedStorageBackend() === 'basic_text'
-      ),
-    seal: (value) => electron.safeStorage.encryptString(value),
-    open: (value) => electron.safeStorage.decryptString(value),
-  }),
+  store: createChatImageStore(path.join(app.getPath('userData'), 'chat-images-v1'), sealed),
 })
 imageConnections.changed = () => {
   vision.refresh()
@@ -269,6 +274,8 @@ const controller: LocalRuntimeController = new LocalRuntimeController({
 
     tunnel = new RuntimeTunnelClient({
       onRevoked: () => {
+        embeddedEngine?.close()
+        enginePoints?.forget(dataDir())
         resetNativeControl()
         stopAllComputerAccess(dataDir())
       },
@@ -350,6 +357,14 @@ const legacyCards =
       )
     : undefined
 
+// A development build keeps the AI's keys in memory only, so nothing could return to them.
+const enginePoints = secureStorageEnabled()
+  ? returnPoints({
+      build: app.getVersion(),
+      cipher: () => (sealed.available() ? sealed : null),
+    })
+  : undefined
+
 export const embeddedEngine: EngineHost | undefined =
   !engineFile || engineIssue
     ? undefined
@@ -357,6 +372,7 @@ export const embeddedEngine: EngineHost | undefined =
         root: dataDir(),
         file: engineFile,
         keys: engineKeys,
+        returnPoints: enginePoints,
         cards: legacyCards,
         managed: engineManaged(() => authSession.context()),
         identity: engineIdentity,
@@ -518,7 +534,7 @@ export function initLocalRuntime(): void {
   })
   // A new backend always comes with a new session, so this one subscription
   // also follows the endpoint.
-  const follow = (account: AccountContext) => {
+  const follow = (account: AccountContext, previous?: AccountContext) => {
     resetNativeControl()
     const userId = account.token && deviceRegistrationAllowed(isDev) ? account.userId : null
 
@@ -527,6 +543,16 @@ export function initLocalRuntime(): void {
       cancelLocalCodexLogin()
     }
     closeEngine()
+    if (account.token && account.userId)
+      enginePoints?.forget(
+        dataDir(),
+        scopeOf({
+          owner: account.userId,
+          device: readDeviceIdentity().deviceId,
+          server: account.api,
+        }),
+      )
+    else if (previous && leaves(account, previous)) enginePoints?.forget(dataDir())
     mexericaAi.follow(account.token ? account.userId : null)
     const ready = controller.setUser(userId)
 
@@ -545,6 +571,7 @@ export function initLocalRuntime(): void {
     }
   }
 
+  enginePoints?.keepSwept(dataDir())
   authSession.subscribe(follow)
   follow(authSession.context())
   if (devBuild()) watchDevBundle(bundleRoot(), () => void controller.refresh(true))

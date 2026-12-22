@@ -8,7 +8,17 @@ import { delimiter, join, resolve } from 'node:path'
 import { chromium } from 'playwright-core'
 
 import { AZURE_STAND_IN_PORT } from './agent-provider-stubs.ts'
-import { artifacts, bin, freePorts, home, logPath, spawn, stop, until } from './processes.ts'
+import {
+  artifacts,
+  bin,
+  freePorts,
+  home,
+  logPath,
+  signalGroup,
+  spawn,
+  stop,
+  until,
+} from './processes.ts'
 
 import type { Page } from 'playwright-core'
 
@@ -47,6 +57,8 @@ export type Desktop = {
   openDeepLink: (url: string) => Promise<void>
   /** Quits the app, for one started beside the suite's own. */
   stop: () => Promise<void>
+  /** Ends the app at once, as a crash or a power cut does, with nothing left to save. */
+  crash: () => Promise<void>
 }
 
 /** `name` keeps another app's logs and sign-in apart from the suite's; `env` adds a system proxy, say. */
@@ -150,6 +162,11 @@ export async function startDesktop(
     stop: async () => {
       await browser.close().catch(() => {})
       await stop(child)
+    },
+    crash: async () => {
+      signalGroup(child, 'SIGKILL')
+      await until('the app to be gone', async () => !signalGroup(child, 0))
+      await browser.close().catch(() => {})
     },
   }
 }
