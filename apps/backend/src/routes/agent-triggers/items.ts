@@ -120,7 +120,7 @@ export function registerTriggerItemRoutes(agentTriggersRoutes: Hono<{ Variables:
       throw new AppError(
         400,
         'invalid_target_session',
-        'A Trigger stays in the Task it was created in; create a new one in the other Task',
+        'A Trigger stays in the job it was created in; create a new one in the other job',
       )
     }
     const { expiresAt } = body

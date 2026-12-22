@@ -34,4 +34,5 @@
     <string name="mx_server_error_timeout">服务器响应超时。请重试。</string>
     <string name="mx_server_error_unreachable">无法连接到服务器。请重试。</string>
     <string name="mx_server_error_credential_key_unavailable">此服务器无法使用安全存储。请告知管理员。</string>
+    <string name="mx_server_error_owns_shared_team">你拥有一个还有其他人的团队。请先在“成员”中移除他们，或在电脑上的“设置 → 通用”中删除该团队，然后再次申请删除账号。</string>
 </resources>

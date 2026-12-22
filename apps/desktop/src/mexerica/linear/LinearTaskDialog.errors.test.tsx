@@ -15,7 +15,7 @@ test('a busy issue keeps the form and lets the person try again', async () => {
     ],
   })
 
-  await view.click('Start task')
+  await view.click('Start job')
   await view.change(view.textarea(), 'Pedido escrito')
   await view.submit()
   const alert = view.doc.querySelector('[role="alert"]')
@@ -44,7 +44,7 @@ for (const code of [
       ],
     })
 
-    await view.click('Start task')
+    await view.click('Start job')
     await view.change(view.textarea(), 'Meu pedido')
     await view.submit()
     assert.doesNotMatch(view.text(), new RegExp(code))
@@ -65,7 +65,7 @@ test('an issue the account can no longer see stops with a sentence and no retry'
     ],
   })
 
-  await view.click('Start task')
+  await view.click('Start job')
   assert.match(view.text(), /This Linear account can no longer see this issue/)
   assert.equal(view.button('Check again'), undefined)
   assert.ok(view.button('Close'))
@@ -81,7 +81,7 @@ test('an unknown failure never shows the raw message', async () => {
     ],
   })
 
-  await view.click('Start task')
+  await view.click('Start job')
   assert.doesNotMatch(view.text(), /Room not found/)
   assert.match(view.text(), /Try again in a moment/)
   await view.unmount()

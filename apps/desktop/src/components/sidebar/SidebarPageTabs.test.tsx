@@ -18,7 +18,7 @@ test('Bots, Tasks and Inbox each expose their own count, with no zero badge', ()
     )
 
   assert.match(view(2), /aria-label="Bots · 2"/)
-  assert.match(view(2), /aria-label="Tasks · 3"/)
+  assert.match(view(2), /aria-label="Jobs · 3"/)
   assert.match(view(2), /aria-label="Inbox · 5"/)
   assert.match(view(0), /aria-label="Bots"/)
   assert.doesNotMatch(view(0), /Bots · 0/)

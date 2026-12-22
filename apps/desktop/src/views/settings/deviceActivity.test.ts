@@ -46,7 +46,7 @@ test('unfinished operations are not displayed as successful or failed executions
 test('originLabel names who started the turn', () => {
   assert.equal(originLabel('user'), 'You')
   assert.equal(originLabel('trigger'), 'Trigger')
-  assert.equal(originLabel('automation'), 'Scheduled task')
+  assert.equal(originLabel('automation'), 'Scheduled job')
   assert.equal(originLabel('database-alert'), 'Database alert')
 })
 

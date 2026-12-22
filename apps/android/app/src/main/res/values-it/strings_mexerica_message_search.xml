@@ -3,8 +3,8 @@
 <resources>
     <string name="mexerica_home_filter_messages">Messaggi</string>
     <string name="mexerica_home_filter_unread">Non letto</string>
-    <string name="mexerica_home_search_placeholder_messages">Cerca Bot, attività e messaggi</string>
-    <string name="mexerica_home_nothing_body_messages">Nessun Bot, attività, domanda o messaggio con “%1$s”</string>
+    <string name="mexerica_home_search_placeholder_messages">Cerca Bot, lavori e messaggi</string>
+    <string name="mexerica_home_nothing_body_messages">Nessun Bot, lavoro, domanda o messaggio con “%1$s”</string>
     <string name="mexerica_search_failed">Impossibile cercare nei messaggi. Controlla la connessione.</string>
     <string name="mexerica_search_indexing">I messaggi meno recenti sono ancora in fase di aggiunta alla ricerca.</string>
     <string name="mexerica_search_opening">Ricerca del messaggio…</string>

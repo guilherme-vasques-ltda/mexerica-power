@@ -4,7 +4,7 @@
     <string name="mexerica_projects_title">Projets</string>
     <string name="mexerica_projects_leave">Quitter le projet</string>
     <string name="mexerica_projects_failed">Impossible d’enregistrer. Réessayez.</string>
-    <string name="mexerica_projects_empty">Aucun projet pour l’instant. Un projet regroupe les dépôts GitHub de l’équipe, chacun sur une branche, avec des instructions pour chaque tâche.</string>
+    <string name="mexerica_projects_empty">Aucun projet pour l’instant. Un projet regroupe les dépôts GitHub de l’équipe, chacun sur une branche, avec des instructions pour chaque travail.</string>
     <plurals name="mexerica_projects_repos_count">
         <item quantity="one">%1$d dépôt</item>
         <item quantity="other">%1$d dépôts</item>
@@ -18,9 +18,9 @@
     <string name="mexerica_projects_repos">Dépôts GitHub</string>
     <string name="mexerica_projects_no_repos">Aucun dépôt pour l’instant.</string>
     <string name="mexerica_projects_instructions">Instructions du projet</string>
-    <string name="mexerica_projects_inside">Tâches et Bots du projet</string>
+    <string name="mexerica_projects_inside">Travaux et Bots du projet</string>
     <string name="mexerica_projects_inside_empty">Rien n’est encore ouvert dans ce projet.</string>
-    <string name="mexerica_projects_new_task">Nouvelle tâche dans ce projet</string>
+    <string name="mexerica_projects_new_task">Nouveau travail dans ce projet</string>
     <string name="mexerica_projects_name">Nom du projet</string>
     <string name="mexerica_projects_branch">Branche</string>
     <string name="mexerica_projects_remove_repo">Retirer %1$s</string>
@@ -33,7 +33,7 @@
     <string name="mexerica_projects_create">Créer le projet</string>
     <string name="mexerica_projects_save">Enregistrer</string>
     <string name="mexerica_projects_delete_title">Supprimer %1$s ?</string>
-    <string name="mexerica_projects_delete_body">Ses tâches et ses Bots restent, sans le projet. Les clones déjà présents sur les ordinateurs ne sont pas supprimés.</string>
+    <string name="mexerica_projects_delete_body">Ses travaux et ses Bots restent, sans le projet. Les clones déjà présents sur les ordinateurs ne sont pas supprimés.</string>
     <string name="mexerica_projects_bot_menu">Projet</string>
     <string name="mexerica_projects_bot_title">Projet de %1$s</string>
     <string name="mexerica_projects_none">Aucun projet</string>
