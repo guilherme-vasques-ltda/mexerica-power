@@ -5,6 +5,10 @@ import { redactSecretsSync } from '@/lib/secrets/scan'
 
 import { REDACTED, redactText } from '../../../../../packages/redaction/src/redact.ts'
 
+export {
+  CREDENTIAL_HIDDEN,
+  carriesCredential,
+} from '../../../../../packages/redaction/src/credential-cues.ts'
 export { redactDeep, redactText } from '../../../../../packages/redaction/src/redact.ts'
 
 // The scanner leaves its own placeholder alone; ours rides as one through it, so cleaning a

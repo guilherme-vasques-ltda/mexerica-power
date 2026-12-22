@@ -3,6 +3,8 @@ import { randomUUID } from 'node:crypto'
 
 import { db } from '@/lib/db'
 
+import { PAUSE_REASON_UNSET } from './autopilot-guards-policy'
+import { recordScheduleEvent } from './autopilot-schedule-events'
 import { DEFAULT_DAILY_AUTO_SEND_LIMIT, normalizeAutopilotScope } from './autopilot-settings-policy'
 import { MINUTE } from './brief-policy'
 
@@ -27,6 +29,8 @@ export type FinishClaimInput = {
   consumedBudget: boolean
   scanned: boolean
   skipReason?: AutopilotSkipReason
+  /** When this round was due, if it ran at least one whole interval late. */
+  lateDueAt?: Date
 }
 
 export const autopilotSettings = () =>
@@ -52,7 +56,8 @@ export async function applyAutopilotKillSwitch(
         ...(patch.locale ? { locale: patch.locale } : {}),
       },
       $unset: {
-        ...(disable || pause ? { nextScanAt: '', scanLeaseId: '' } : {}),
+        ...(disable || pause ? { nextScanAt: '', scanLeaseId: '', scanDueAt: '' } : {}),
+        ...(pause ? PAUSE_REASON_UNSET : {}),
         ...(revoke ? { autonomousEnabledAt: '' } : {}),
       },
       $inc: { revision: 1 },
@@ -67,7 +72,11 @@ export async function claimDueAutopilotSchedule(now = new Date()): Promise<Claim
   const leaseUntil = new Date(now.getTime() + CLAIM_LEASE_MS)
   const account = await autopilotSettings().findOneAndUpdate(
     { scheduleEnabled: true, paused: false, nextScanAt: { $lte: now } },
-    { $set: { nextScanAt: leaseUntil, scanLeaseId, updatedAt: now } },
+    [
+      // A round that never ran, for a crash or an offline computer, keeps its first due time.
+      { $set: { scanDueAt: { $ifNull: ['$scanDueAt', '$nextScanAt'] } } },
+      { $set: { nextScanAt: leaseUntil, scanLeaseId, updatedAt: now } },
+    ],
     { sort: { nextScanAt: 1 }, returnDocument: 'after' },
   )
 
@@ -85,7 +94,7 @@ export async function disableDepartedAccount(
     { teamId, userId, scanLeaseId },
     {
       $set: { scheduleEnabled: false, autonomousEnabled: false, updatedAt: now },
-      $unset: { nextScanAt: '', scanLeaseId: '', autonomousEnabledAt: '' },
+      $unset: { nextScanAt: '', scanLeaseId: '', scanDueAt: '', autonomousEnabledAt: '' },
     },
   )
 }
@@ -125,7 +134,13 @@ export async function finishScheduledClaim(input: FinishClaimInput): Promise<voi
   const set: Record<string, unknown> = { nextScanAt, scansDay, updatedAt: now }
   const unsetFields = ['scanLeaseId']
 
-  if (scanned) set.lastScanAt = now
+  if (scanned) {
+    set.lastScanAt = now
+    if (input.lateDueAt) set.lastScanDueAt = input.lateDueAt
+    else unsetFields.push('lastScanDueAt')
+  }
+  // The member's own limits move a round; only an outside cause leaves it overdue.
+  if (scanned || (skipReason && skipReason !== 'runtime_unavailable')) unsetFields.push('scanDueAt')
   if (skipReason) {
     set.lastSkipReason = skipReason
     set.lastSkipAt = now
@@ -140,6 +155,10 @@ export async function finishScheduledClaim(input: FinishClaimInput): Promise<voi
       { $unset: unsetFields },
     ],
   )
+
+  if (updated.modifiedCount === 1 && scanned && input.lateDueAt) {
+    await recordScheduleEvent(input.scope, { event: 'late_round', dueAt: input.lateDueAt }, now)
+  }
 
   // If the user changed settings mid-scan, keep their schedule intact while still counting spend.
   if (updated.modifiedCount === 0 && consumedBudget) {
