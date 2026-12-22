@@ -38,7 +38,7 @@ export const FOLDER_ROLES = [
   'other',
 ] as const
 /** What an app has to ask about before it offers it; an older server names none. */
-export const MAIL_FEATURES = ['forward'] as const
+export const MAIL_FEATURES = ['forward', 'search'] as const
 export const MESSAGE_ACTIONS = ['read', 'unread', 'star', 'unstar', 'archive', 'trash'] as const
 
 const host = z

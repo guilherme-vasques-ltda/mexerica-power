@@ -133,6 +133,53 @@ test('search asks the server and shows only what it found', async () => {
   expect(searchOf(' ')).toEqual({ all: true })
 })
 
+test('search knows Cc, read, and dates by the day', async () => {
+  const day = (text: string) => new Date(`${text}T00:00:00.000Z`)
+
+  expect(searchOf('cc:caio is:read after:2026/12/01 before:2026-12-24 plan')).toEqual({
+    cc: 'caio',
+    seen: true,
+    since: day('2026-12-01'),
+    before: day('2026-12-24'),
+    text: 'plan',
+  })
+  const { since } = searchOf('newer_than:7d') as { since: Date }
+  const days = (Date.now() - since.getTime()) / 86_400_000
+
+  expect(since.toISOString()).toEndWith('T00:00:00.000Z')
+  expect(days >= 7 && days < 8.01).toBe(true)
+  // A filter still being typed changes nothing, and a word with a colon stays a word.
+  expect(searchOf('from: cc:""')).toEqual({ all: true })
+  expect(searchOf('10:30 https://example.com "has:attachment"')).toEqual({
+    text: '10:30 https://example.com has:attachment',
+  })
+  await service.messages(
+    scope,
+    id,
+    query({ q: 'cc:caio is:read after:2026/12/01 before:2026/12/24' }),
+  )
+  const asked = mailbox.log.findLast((line) => line.includes('SEARCH'))
+
+  for (const part of ['CC caio', 'SEEN', 'SINCE 01-Dec-2026', 'BEFORE 24-Dec-2026'])
+    expect(asked).toContain(part)
+})
+
+test('a search the server cannot do is refused before asking it', async () => {
+  mailbox.log.length = 0
+  for (const q of [
+    'has:attachment',
+    'plan HAS:attachment',
+    '-from:bia',
+    'in:"all mail"',
+    'is:important',
+    'before:yesterday',
+    'after:2026/02/31',
+    'newer_than:7',
+  ])
+    expect(await codeOf(service.messages(scope, id, query({ q })))).toBe('mail_search_unsupported')
+  expect(mailbox.log.some((line) => line.includes('SEARCH'))).toBe(false)
+})
+
 test('opening a message shows it clean and leaves it unread', async () => {
   inbox().push(
     fakeMessage(200, 'Report', {

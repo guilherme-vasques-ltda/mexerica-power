@@ -118,18 +118,19 @@ export function createMailbox(pool: ImapPool) {
           }))
       }),
 
-    page: (
+    page: async (
       row: ImapRow,
       { signal }: MailRun,
       { folder, q, cursor }: { folder: string; q?: string; cursor?: string },
-    ): Promise<MessagePage> =>
-      pool.use(row, signal, (client) =>
+    ): Promise<MessagePage> => {
+      const query = searchOf(q ?? '')
+
+      return pool.use(row, signal, (client) =>
         inFolder(client, folder, async (validity) => {
           const [from, before] = (cursor ?? '').split('.')
 
           // The mailbox was rebuilt since the page before: start over instead of mixing both.
           const limit = cursor && from === validity ? Number(before) || 1 : undefined
-          const query = q?.trim() ? searchOf(q) : { all: true }
 
           if (limit !== undefined && limit <= 1) return { messages: [], nextCursor: null }
           const found = await client.search(
@@ -149,7 +150,8 @@ export function createMailbox(pool: ImapPool) {
             nextCursor: uids.length > shown.length ? `${validity}.${shown.at(-1)}` : null,
           }
         }),
-      ),
+      )
+    },
 
     message: (row: ImapRow, run: MailRun, id: string, images: boolean): Promise<Message> =>
       at(row, run, id, async (client, place) => {

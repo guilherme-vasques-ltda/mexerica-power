@@ -6,6 +6,8 @@ import { afterEach, beforeEach, mock, test } from 'bun:test'
 import { Window } from 'happy-dom'
 import { act, createElement } from 'react'
 
+import { buildAtlasError } from '../../../electron/atlas/error'
+
 import type {
   Draft,
   MailAccount,
@@ -77,6 +79,8 @@ type Server = {
   /** What the server offers; `gmail` lists the addresses not in E-mail yet. */
   gmail?: string[]
   features?: string[]
+  /** Accounts that refuse every search. */
+  noSearch?: string[]
 }
 let server: Server
 let ops: MailOp[]
@@ -132,6 +136,9 @@ function answer(op: MailOp): unknown {
     case 'folders':
       return { folders: [{ path: 'INBOX', name: 'INBOX', role: 'inbox', unread: 0 }] }
     case 'messages':
+      if (op.q && server.noSearch?.includes(op.accountId))
+        throw buildAtlasError('No', 'mail_search_unsupported')
+
       return { messages: server.messages[op.accountId], nextCursor: null }
     case 'message':
       return { message: message(op) }
@@ -330,6 +337,46 @@ test('all accounts are merged, and a selection is archived account by account', 
       ['a', ['a3'], 'archive'],
       ['b', ['b2'], 'archive'],
     ],
+  )
+})
+
+test('a filter is written in the search, and an account that cannot do it is named', async () => {
+  server.features = ['search']
+  server.noSearch = ['b']
+  server.accounts = [account('a', 'ana@example.com'), account('b', 'ana@example.test')]
+  server.messages.a = [summary('a', 'a1', 1)]
+  server.messages.b = [summary('b', 'b2', 2)]
+  await render()
+
+  await until(() => text().includes('Subject b2'))
+  await click(await button('Search filters'))
+  await click(
+    await until(() =>
+      all<HTMLElement>('[role="menuitem"]').find((item) => item.textContent === 'Last 7 days'),
+    ),
+  )
+  await until(() => text().includes('This search does not work in: ana@example.test'))
+  assert.equal(text().includes("Couldn't load"), false)
+  assert.ok(text().includes('Subject a1'))
+  assert.deepEqual(
+    ops.flatMap((op) => (op.kind === 'messages' && op.q ? [op.q] : [])),
+    ['newer_than:7d', 'newer_than:7d'],
+  )
+})
+
+test('an older server offers no filters, and a refused search says why', async () => {
+  server.noSearch = ['a']
+  server.accounts = [account('a', 'ana@example.com')]
+  server.messages.a = [summary('a', 'a1', 1)]
+  await render()
+
+  await until(() => text().includes('Subject a1'))
+  assert.equal(all('[aria-label="Search filters"]').length, 0)
+  await type(all<HTMLInputElement>('input[aria-label="Search email"]')[0], 'has:attachment')
+  await until(() => text().includes('This account cannot do this search.'))
+  assert.equal(
+    all('button').some((item) => item.textContent === 'Try again'),
+    false,
   )
 })
 

@@ -71,6 +71,9 @@ describe('mail routes', () => {
   })
 
   test('say what an app may offer, so an older server offers nothing', () => {
-    expect(stateView(true)).toMatchObject({ active: true, mail: { features: ['forward'] } })
+    expect(stateView(true)).toMatchObject({
+      active: true,
+      mail: { features: ['forward', 'search'] },
+    })
   })
 })
