@@ -2,8 +2,11 @@
 // conversation may already use. Nothing a Bot says enters this reading.
 import { createHash } from 'node:crypto'
 
+import { ObjectId } from 'mongodb'
+
 import { getInstallationToken } from '@/lib/byos/github'
 import { GITHUB_API, githubFetch } from '@/lib/byos/github-http'
+import { teamByosBindings } from '@/models'
 
 import { pullOf, UNTIL_LIMITS } from './types'
 
@@ -142,10 +145,13 @@ export async function findConnection(
   bot: AgentConversation,
   until: BergaUntil,
 ): Promise<number | null> {
-  const { effectiveCredentialAccess } = await import('@/routes/agent/credential-access')
-  const access = await effectiveCredentialAccess(bot)
+  if (!bot.teamId) return null
+  const team = await teamByosBindings().findOne(
+    { _id: new ObjectId(bot.teamId) },
+    { projection: { githubInstallations: 1 } },
+  )
 
-  for (const id of (access?.githubInstallationIds ?? []).map(Number)) {
+  for (const { installationId: id } of team?.githubInstallations ?? []) {
     if (!(await mayRead(bot, id))) continue
     try {
       await readChecks(id, until)
