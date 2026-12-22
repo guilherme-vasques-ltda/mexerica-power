@@ -49,6 +49,7 @@ A scheduled automation can look at your own data first and wake the Bot only if 
 
 ### Safety rules & limits
 
+- **Check the day before switching on (Desktop):** the confirmation you get when you switch an automation on from its card in the conversation names the next run with weekday, date, time and your time zone.
 - **Draft off by default:** any trigger created by a Bot (or shipped with a Bot template) starts as a **disabled draft** (`enabled: false`). A Bot can **never** enable a trigger on its own, and once you arm a trigger it becomes read-only to Bots.
 - **No user-editable gate scripts:** gating is declarative only (see also **Check before waking**, above):
   - **Payload filters** (webhook and connected account event triggers): `{ path, in, notIn }` dot-path exact string checks; non-matching payloads return `200 skipped`.

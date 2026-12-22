@@ -330,6 +330,7 @@ Exceção à escala (pedido do dono, 18/12/2026): o selo de origem "Mexerica Nat
 `views/inbox/ToolApprovalCard.tsx`, o cartão de aprovação da conversa, `mexerica/skyberga/ApprovalCard.tsx`, os cartões de pergunta, segredo e plano do iOS. Regras:
 
 - Título diz o que o agente quer fazer, em linguagem da pessoa ("Enviar e-mail para 3 pessoas"), e o detalhe técnico fica recolhido.
+- **Conferir data antes de confirmar** (Desktop): o cartão de app do dispositivo mostra, enquanto aberto, uma linha por aviso de data com o ícone `TriangleAlert` 14 px em `warning` e o texto em `text.primary`, entre os dados e os botões; o aviso nunca desabilita aprovar. Ao ligar uma automação pelo cartão da conversa, a confirmação diz a próxima execução com dia da semana, data, hora e fuso da pessoa (`mexerica/calendar/nextRunLine.ts`).
 - Duas ações: aprovar (primária) e negar (`secondary` ou `ghost`). Se houver "aprovar sempre", ele é a terceira e menos destacada.
 - Enter só confirma depois que o cartão recebeu o foco de propósito; um Enter que já vinha da digitação não aprova nada.
 - O cartão sai da lista quando o pedido acaba, e a pessoa vê o resultado em palavras.

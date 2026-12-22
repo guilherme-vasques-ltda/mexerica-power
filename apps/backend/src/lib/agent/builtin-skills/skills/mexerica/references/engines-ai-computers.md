@@ -128,6 +128,7 @@ On Desktop, choose a Bot to see its app access. **This computer** is where you c
 - **Contacts** (macOS, iOS): None / Read only.
 - **Notes** (macOS only): None / Read / Read & write (`search`, `read`, `create` — cannot edit or delete).
 - **Location** (iOS only): None / Read (**always** asks approval; response sealed).
+- **Date check on the card (Desktop):** when a change sets a new date or time, the card warns if it has already passed, the end is not after the start, it is more than a year away without a year in your message, or it falls outside the period you named (today, tomorrow, this week, next week, this month; recognised in Portuguese and English only). It is only a warning: check the date and approve or decline. Creating an event or reminder with write access still runs without a card. The iPhone card and older apps do not show the warnings.
 - Messages, Mail, Home, Alarms, Finder, and Shortcuts are **not** available. Approval cards expire in **2 min** and can only be answered by the authenticated human owner.
 
 ### Connecting Another Computer or Phone (Mac, Windows, Linux, iOS, Android)
