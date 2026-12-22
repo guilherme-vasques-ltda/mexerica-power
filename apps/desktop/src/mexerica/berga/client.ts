@@ -63,51 +63,46 @@ export type BergaCapabilities = {
   directorLessons: boolean
   /** What was done in the person's name can be listed. */
   history: boolean
+  /** What can be undone is done without asking, and the person may turn that off. */
+  actAlone: boolean
   /** The guide for choosing an AI when Berga delegates, in Settings › AI for Bots. */
   delegationGuide: boolean
+}
+
+/** Everything is off without `berga`, so an empty answer turns the whole of it off. */
+function capabilitiesOf(
+  value: Partial<Record<keyof BergaCapabilities, unknown>> | null,
+): BergaCapabilities {
+  const berga = value?.berga === 1
+  const autopilot = berga && value.autopilot === 1
+  const autopilotSchedule = autopilot && value.autopilotSchedule === 1
+  const director = berga && value.director === 1
+
+  return {
+    berga,
+    requestPause: berga && value.requestPause === 1,
+    autopilot,
+    autopilotAssisted: autopilot && value.autopilotAssisted === 1,
+    autopilotSchedule,
+    autopilotAuto: autopilotSchedule && value.autopilotAuto === 1,
+    autopilotRules: autopilot && value.autopilotRules === 1,
+    botSections: berga && value.botSections === 1,
+    director,
+    directorLessons: director && value.directorLessons === 1,
+    history: berga && value.history === 1,
+    actAlone: berga && value.actAlone === 1,
+    delegationGuide: berga && value.delegationGuide === 1,
+  }
 }
 
 /** BERGA capabilities on this server; an old server answers 404 and hides BERGA cleanly. */
 export async function bergaCapabilities(teamId: string): Promise<BergaCapabilities> {
   try {
-    const value = (await request(teamId, { kind: 'capabilities' })) as Partial<
-      Record<keyof BergaCapabilities, unknown>
-    > | null
-    const berga = value?.berga === 1
-    const autopilot = berga && value.autopilot === 1
-    const autopilotSchedule = autopilot && value.autopilotSchedule === 1
-    const director = berga && value.director === 1
-
-    return {
-      berga,
-      requestPause: berga && value.requestPause === 1,
-      autopilot,
-      autopilotAssisted: autopilot && value.autopilotAssisted === 1,
-      autopilotSchedule,
-      autopilotAuto: autopilotSchedule && value.autopilotAuto === 1,
-      autopilotRules: autopilot && value.autopilotRules === 1,
-      botSections: berga && value.botSections === 1,
-      director,
-      directorLessons: director && value.directorLessons === 1,
-      history: berga && value.history === 1,
-      delegationGuide: berga && value.delegationGuide === 1,
-    }
+    return capabilitiesOf(
+      (await request(teamId, { kind: 'capabilities' })) as Parameters<typeof capabilitiesOf>[0],
+    )
   } catch (error) {
-    if (error instanceof BergaError && error.status === 404)
-      return {
-        berga: false,
-        requestPause: false,
-        autopilot: false,
-        autopilotAssisted: false,
-        autopilotSchedule: false,
-        autopilotAuto: false,
-        autopilotRules: false,
-        botSections: false,
-        director: false,
-        directorLessons: false,
-        history: false,
-        delegationGuide: false,
-      }
+    if (error instanceof BergaError && error.status === 404) return capabilitiesOf(null)
     throw error
   }
 }

@@ -150,6 +150,12 @@ const REQUESTS: { [K in MailOp['kind']]: Builder<K> } = {
   },
   drafts: (base) => read(`${base}/drafts`),
   createDraft: (base, op) => write('POST', `${base}/drafts`, draftBody(op.body)),
+  forward: (base, op) => {
+    const body = { ...draftBody(op.body), forward: text(op.body.forward, 900, 1) }
+
+    // The server reads every file of the message before it answers.
+    return { ...write('POST', `${base}/drafts`, body), timeoutMs: 120_000 }
+  },
   updateDraft: (base, op) =>
     write('PUT', draft(base, op.draftId), {
       ...draftBody(op.body),

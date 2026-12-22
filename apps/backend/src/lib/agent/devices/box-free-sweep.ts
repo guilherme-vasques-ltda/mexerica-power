@@ -71,19 +71,22 @@ async function subscribedTeams(teamIds: string[]): Promise<Set<string>> {
   return new Set(found.map((team) => team._id.toHexString()))
 }
 
+/** Whether one of the Box's agents is mid-turn. */
+export async function boxBusy(teamId: string, userId: string, deviceId: string): Promise<boolean> {
+  const status = (await runtimePresenceStore().get(userId, deviceId))?.status
+
+  for (const id of status ? hostAgents({ userId, deviceId }, status) : [])
+    if (await boxAgentBusy(teamId, id, userId)) return true
+
+  return false
+}
+
 const defaultDeps: FreeSweepDeps = {
   running: runningBoxes,
   subscribed: subscribedTeams,
   monthVcpuHours,
   usedAt: async (userId, deviceId) => (await runtimePresenceStore().get(userId, deviceId))?.usedAt,
-  busy: async (teamId, userId, deviceId) => {
-    const status = (await runtimePresenceStore().get(userId, deviceId))?.status
-
-    for (const id of status ? hostAgents({ userId, deviceId }, status) : [])
-      if (await boxAgentBusy(teamId, id, userId)) return true
-
-    return false
-  },
+  busy: boxBusy,
   pause: pauseBox,
   noteUsage: noteBoxUsage,
 }
