@@ -24,7 +24,20 @@ export type TranscriptTarget = {
   marked: boolean
   /** The message's own id, as the app sees it. */
   messageId?: ObjectId
+  /** Host mode: the chat's notice key, which names it on the bot's computer. */
+  chatKey?: string
 }
+
+/** `since`: when the transcript was asked for. */
+type WriteOptions = { onlyIfAbsent?: boolean; fence?: number; since?: Date }
+
+/** Sets a message's media and transcript wherever this mode keeps the text. */
+export type WriteTranscript = (
+  target: TranscriptTarget,
+  media: MessageMedia,
+  transcript: { state: TranscriptState; language?: string | null; text?: string },
+  options?: WriteOptions,
+) => Promise<boolean>
 
 export { transcriptContext }
 
@@ -37,22 +50,31 @@ export async function findTranscriptTarget(
 ): Promise<TranscriptTarget | null> {
   const inbox = await liveInbox(keys, botId, false)
 
-  if (!inbox) return null
+  return inbox && targetIn(inbox.id, botId, contactKey(inbox.key, chat), waId)
+}
+
+/** The received message of the contact with this key in one inbox, or null when it is gone. */
+export async function targetIn(
+  inboxId: ObjectId,
+  botId: string,
+  key: string,
+  waId: string,
+): Promise<TranscriptTarget | null> {
   const contact = await inboxContacts().findOne(
-    { inboxId: inbox.id, key: contactKey(inbox.key, chat) },
+    { inboxId, key },
     { projection: { _id: 1, marked: 1 } },
   )
 
   if (!contact) return null
   const message = await inboxMessages().findOne(
-    { inboxId: inbox.id, contactId: contact._id, fromMe: false, waId },
+    { inboxId, contactId: contact._id, fromMe: false, waId },
     { projection: { _id: 1 } },
   )
 
   return message
     ? {
         botId,
-        inboxId: inbox.id,
+        inboxId,
         contactId: contact._id,
         waId,
         marked: contact.marked,
@@ -73,7 +95,7 @@ export async function writeTranscript(
   media: MessageMedia,
   transcript: { state: TranscriptState; language?: string | null; text?: string },
   now: Date,
-  options: { onlyIfAbsent?: boolean; fence?: number } = {},
+  options: WriteOptions = {},
 ): Promise<boolean> {
   const field: TranscriptField = {
     state: transcript.state,
@@ -87,8 +109,22 @@ export async function writeTranscript(
           ),
         }
       : {}),
-    ...(options.fence === undefined ? {} : { fence: options.fence }),
     at: now,
+  }
+
+  return setTranscript(target, media, field, options)
+}
+
+/** Sets the media and the transcript field, under `writeTranscript`'s conditions. */
+export async function setTranscript(
+  target: TranscriptTarget,
+  media: MessageMedia,
+  field: TranscriptField,
+  options: WriteOptions = {},
+): Promise<boolean> {
+  const transcript: TranscriptField = {
+    ...field,
+    ...(options.fence === undefined ? {} : { fence: options.fence }),
   }
   const { matchedCount } = await inboxMessages().updateOne(
     {
@@ -107,7 +143,7 @@ export async function writeTranscript(
             ],
           }),
     },
-    { $set: { media, transcript: field } },
+    { $set: { media, transcript } },
   )
 
   return matchedCount > 0
@@ -142,14 +178,17 @@ export function transcriptView(
   const language = field.language ?? null
 
   if (field.state !== 'done') return { media, transcript: { state: field.state, language } }
-  const text = openTranscript(keys, botId, contactId, doc.waId, field)
 
-  // A text that no longer opens shows as failed, never as an empty transcript.
   return {
     media,
-    transcript:
-      text === null ? { state: 'failed', language: null } : { state: 'done', language, text },
+    transcript: doneView(openTranscript(keys, botId, contactId, doc.waId, field), language),
   }
+}
+
+/** A finished transcript as shown. */
+export function doneView(text: string | null, language: string | null): MessageView['transcript'] {
+  // A text that no longer opens shows as failed, never as an empty transcript.
+  return text === null ? { state: 'failed', language: null } : { state: 'done', language, text }
 }
 
 /** The most transcript text one page carries; the rest comes with `next`. */
@@ -160,19 +199,30 @@ export const PAGE_READ_BATCH = 10
 
 type PageDoc = Pick<MessageDoc, '_id' | 'at' | 'waId' | 'media' | 'transcript'>
 
-/**
- * A page of messages, newest first, with their media and transcripts, holding at most
- * `PAGE_TRANSCRIPT_CHARS` of transcript text. Messages are read only until the page is full, and
- * a transcript is opened only while it has room; one too long goes on in the next page from where
- * this one stopped, then the older messages, so following `next` gives every text once, whole.
- */
-export async function transcriptPage<T extends PageDoc>(
+/** `pageOf` over messages whose transcripts are sealed on this server. */
+export const transcriptPage = <T extends PageDoc>(
   keys: SessionSealKeys,
   botId: string,
   contactId: ObjectId,
   docs: AsyncIterable<T>,
   cursor: Cursor | undefined,
   base: (doc: T) => MessageView,
+) =>
+  pageOf(docs, cursor, (doc) => ({
+    ...base(doc),
+    ...(doc.media ? transcriptView(keys, botId, contactId, doc) : {}),
+  }))
+
+/**
+ * A page of messages, newest first, with their media and transcripts, holding at most
+ * `PAGE_TRANSCRIPT_CHARS` of transcript text. Messages are read only until the page is full, and
+ * a transcript is opened only while it has room; one too long goes on in the next page from where
+ * this one stopped, then the older messages, so following `next` gives every text once, whole.
+ */
+export async function pageOf<T extends PageDoc>(
+  docs: AsyncIterable<T> | Iterable<T>,
+  cursor: Cursor | undefined,
+  viewOf: (doc: T) => MessageView,
 ): Promise<{ messages: MessageView[]; next: string | null }> {
   const page: MessageView[] = []
   let left = PAGE_TRANSCRIPT_CHARS
@@ -182,8 +232,7 @@ export async function transcriptPage<T extends PageDoc>(
   // Leaving the loop early closes the database cursor.
   for await (const doc of docs) {
     const first = read++ === 0
-    const media = doc.media ? transcriptView(keys, botId, contactId, doc) : {}
-    const view: MessageView = { ...base(doc), ...media }
+    const view = viewOf(doc)
     const { transcript } = view
     const text = transcript?.text
 

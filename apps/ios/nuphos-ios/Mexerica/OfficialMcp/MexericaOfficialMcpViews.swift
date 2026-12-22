@@ -55,7 +55,7 @@ struct MexericaOfficialMcpRow: View {
         case .connect: "Connect"
         case .reconnect: "Sign in again"
         case .manage: "Manage"
-        case .unavailable, .closing: nil
+        case .unavailable, .computer, .closing: nil
         }
     }
 }

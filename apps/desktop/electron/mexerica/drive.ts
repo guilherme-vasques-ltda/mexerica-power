@@ -1,7 +1,7 @@
 import { BrowserWindow, dialog } from 'electron'
 
 import { driveRequest } from '../../src/mexerica/drive/paths.ts'
-import { downloadUrl } from '../../src/mexerica/files/download-url.ts'
+import { downloadUrl } from '../../shared/mexerica/download-url.ts'
 import { accountSignal, stillCurrent } from '../account-request.ts'
 import { agentAccount, AtlasHttpError, callJson } from '../agent/http.ts'
 

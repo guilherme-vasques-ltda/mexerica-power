@@ -90,6 +90,7 @@ struct BotQuestionCard: View {
             if let body = question.ownBody {
                 questionBody(body).padding(.top, 4)
             }
+            QuestionExplainView(question: question, questions: questions).padding(.top, 4)
             if let files = question.request.files, !files.isEmpty {
                 TransferCard(groupIds: files, fromUser: false, resolve: questions.transferGroup)
                     .padding(.top, 12)

@@ -219,6 +219,17 @@ test('Notices and focus and Bot reactions are no longer in the list, and nothing
     assert.ok(!keys.includes(key), `${key} left the list`)
 })
 
+test('a search for Do not disturb finds Appearance when the server keeps it, even without Berga', () => {
+  const words = (silence: boolean) =>
+    unifiedSettingsGroups(everything(), { berga: false, files: false, silence })
+      .flatMap((group) => group.items)
+      .find((item) => item.key === APPEARANCE_SECTION)?.keywords ?? []
+
+  assert.ok(words(true).includes('Do not disturb'))
+  assert.ok(!words(true).includes('Daily summary'))
+  assert.ok(!words(false).includes('Do not disturb'))
+})
+
 test('an old link to those sections lands on Appearance, at the right part', () => {
   assert.deepEqual(resolveSection(NOTICES_SECTION), {
     section: APPEARANCE_SECTION,
