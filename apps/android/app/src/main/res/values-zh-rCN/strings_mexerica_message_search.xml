@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Search inside messages and the Unread filter (MEP-1743). -->
+<resources>
+    <string name="mexerica_home_filter_messages">消息</string>
+    <string name="mexerica_home_filter_unread">未读</string>
+    <string name="mexerica_home_search_placeholder_messages">搜索 Bot、任务和消息</string>
+    <string name="mexerica_home_nothing_body_messages">没有包含“%1$s”的 Bot、任务、问题或消息</string>
+    <string name="mexerica_search_failed">无法搜索消息。请检查网络连接。</string>
+    <string name="mexerica_search_indexing">较早的消息仍在加入搜索。</string>
+    <string name="mexerica_search_opening">正在查找消息…</string>
+    <string name="mexerica_search_gone">此消息已不在对话中。</string>
+    <string name="mexerica_search_open_failed">无法打开此消息。请检查网络连接后重试。</string>
+    <string name="mexerica_home_unread_empty">没有未读内容</string>
+    <string name="mexerica_home_unread_empty_body">有新内容的对话会显示在这里。</string>
+    <string name="mexerica_search_loading_more">正在加载…</string>
+</resources>

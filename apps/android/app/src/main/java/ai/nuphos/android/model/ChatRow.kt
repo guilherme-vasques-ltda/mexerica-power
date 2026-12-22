@@ -91,7 +91,7 @@ sealed class ChatRow {
 
         /** `presence`: how the conversation's computer stands right now. */
         fun rows(session: ChatSession, presence: ComputerPresence = ComputerPresence.Online): List<ChatRow> = rows(
-            messages = session.messages,
+            messages = session.shownMessages,
             isStreaming = session.isStreaming,
             phaseLabel = session.phaseLabel,
             runtimeStatus = session.runtimeLabel,
@@ -102,7 +102,7 @@ sealed class ChatRow {
             downloads = if (session.canReadDownloads) session.downloads else emptyList(),
             timeline = session.timelineEvents,
             waiting = session.waitingAnswers,
-            hasEarlier = session.baseIndex > 0,
+            hasEarlier = session.hasEarlierMessages,
             localSender = session::localSender,
             presence = presence,
             sendQueued = session.serverQueue.items.isNotEmpty(),
