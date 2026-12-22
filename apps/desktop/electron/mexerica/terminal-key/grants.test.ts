@@ -19,11 +19,16 @@ const folder = sessionFolder('sess_1')
 function follow(account: () => string | null = () => OWNER, active = () => true) {
   const sent: string[] = []
   const heard: string[] = []
+  const runtime: ((event: SocketEvent) => void)[] = []
+  const closed: ((event: SocketEvent) => void)[] = []
   const inner: SocketLike = {
     readyState: 1,
     send: (data) => void sent.push(String(data)),
     close() {},
-    addEventListener() {},
+    addEventListener: (type, listener) => {
+      if (type === 'message') runtime.push(listener)
+      if (type === 'close') closed.push(listener)
+    },
   }
   const grants = new TerminalKeyGrants()
   const socket = followOwnRequests(inner, grants, account, active)
@@ -39,20 +44,72 @@ function follow(account: () => string | null = () => OWNER, active = () => true)
       }),
     )
 
-  return { sent, heard, grants, socket, say }
+  const answer = (frame: Record<string, unknown>) => {
+    for (const listener of runtime) listener({ data: JSON.stringify({ jsonrpc: '2.0', ...frame }) })
+  }
+  const accept = (requestId = 7) => {
+    answer({
+      method: '_openab/session/prompt_accepted',
+      params: { sessionId: 'sess_1', requestId },
+    })
+  }
+  const close = () => {
+    for (const listener of closed) listener({})
+  }
+
+  return { sent, heard, grants, socket, say, answer, accept, close }
 }
 
-test("the owner's prompt opens the key, and the next prompt decides again", () => {
-  const { grants, say, sent } = follow()
+test("the owner's prompt opens the key, and the next prompt decides again", async () => {
+  const { accept, grants, say, sent } = follow()
 
   say('session/prompt', { ...mark, other: 1 })
-  assert.ok(grants.has(folder))
+  accept()
+  assert.ok(await grants.may(folder))
   assert.deepEqual((JSON.parse(sent[0]!) as { params: unknown }).params, {
     sessionId: 'sess_1',
-    _meta: { other: 1 },
+    _meta: { other: 1, 'ai.nuphos/acknowledgePrompt': true },
   })
   say('session/prompt', { other: 1 })
+  assert.ok(!(await grants.may(folder)))
+})
+
+test('a prompt refused as busy does not pay for the turn that is running', async () => {
+  const { answer, grants, say } = follow()
+
+  say('session/prompt')
+  say('session/prompt', mark)
+  const request = grants.may(folder)
+
+  answer({ id: 7, error: { code: -32001, message: 'Runtime session is busy' } })
+  assert.equal(await request, false)
   assert.ok(!grants.has(folder))
+})
+
+test('a request waits for the prompt on its way, and a lost connection opens nothing', async () => {
+  const { accept, close, grants, say } = follow()
+
+  say('session/prompt', mark)
+  const early = grants.may(folder)
+
+  accept(8)
+  accept()
+  assert.equal(await early, true)
+  say('session/prompt')
+  say('session/prompt', mark)
+  const lost = grants.may(folder)
+
+  close()
+  assert.equal(await lost, false)
+})
+
+test('a teammate in between takes the key back before it opens', async () => {
+  const { accept, grants, say } = follow()
+
+  say('session/prompt', mark)
+  say('session/prompt')
+  accept()
+  assert.equal(await grants.may(folder), false)
 })
 
 test('no mark, a mark for someone else, a malformed one or no account keeps it closed', () => {

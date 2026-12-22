@@ -24,6 +24,7 @@ import type {
   LocalRuntimeControllerDeps,
   OpenabProcessOptions,
 } from '../../main/local-runtime/controller-types.ts'
+import type { SocketEvent } from '../../main/local-runtime/tunnel-streams.ts'
 import type { AddressInfo } from 'node:net'
 import type { TestContext } from 'node:test'
 
@@ -110,12 +111,24 @@ async function setup(t: TestContext, status: Partial<AgentCliStatus> = {}) {
 
     return { cli, home, process, secretEnv: started.at(-1)?.secretEnv }
   }
-  const socket = key.wrapConnect(() => ({
-    readyState: 1,
-    send() {},
-    close() {},
-    addEventListener() {},
-  }))
+  // A runtime that takes every prompt.
+  const socket = key.wrapConnect(() => {
+    const listeners: ((event: SocketEvent) => void)[] = []
+
+    return {
+      readyState: 1,
+      send: () => {
+        const params = { sessionId: 'sess_1', requestId: 1 }
+
+        for (const listener of listeners)
+          listener({ data: JSON.stringify({ method: '_openab/session/prompt_accepted', params }) })
+      },
+      close: () => {},
+      addEventListener: (type, listener) => {
+        if (type === 'message') listeners.push(listener)
+      },
+    }
+  })
   const prompt = (agent: 'claude-code' | 'codex' | 'pi', owner?: string) =>
     socket('transport', agent)!.send(
       JSON.stringify({
@@ -205,7 +218,7 @@ test('refused: never used, never asked again, and changed in settings', async (t
   prompt('claude-code', OWNER)
   assert.equal((await key.choose(false)).choice, 'deny')
   // What was running loses it at once, before it starts again.
-  assert.equal((await ask(first.secretEnv)).status, 403)
+  assert.equal((await ask(first.secretEnv)).status, 400)
   const { cli, secretEnv } = await launch('claude-code')
 
   assert.equal(cli.installed && cli.loggedIn, false)

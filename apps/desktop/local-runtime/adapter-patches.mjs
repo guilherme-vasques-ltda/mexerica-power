@@ -4,7 +4,7 @@ import { nuphosDesktopClaudeEnv } from './claude-session-env.mjs'
 import { nuphosOfferTeamSkills, nuphosSkillsTreeIntact } from './skills-plugin.mjs'
 import { nuphosReloadSkillPlugins } from './skills-reload.mjs'
 import { nuphosLocalSyncSkills } from './skills-sync.mjs'
-import { withTerminalKeyTurn } from './terminal-key-turn.mjs'
+import { withCodexNoAi, withTerminalKeyTurn } from './terminal-key-turn.mjs'
 
 const CODEX_HANDOFF = /nuphosBridgeMcpServers\(request\.mcpServers( \?\? \[\])?\)/gu
 
@@ -99,6 +99,7 @@ export function patchDesktopAdapter(source, provider) {
         `nuphosBoxDesktopMcpServers(nuphosBridgeMcpServers(request.mcpServers${fallback}), request._meta?.['ai.nuphos/codex']?.env, process.env)`,
     )
   }
+  if (provider === 'codex') patched = withCodexNoAi(patched)
   const shebang = /^#![^\n]*\n/u.exec(patched)?.[0] ?? ''
 
   const claudeEnv =
@@ -111,7 +112,7 @@ export function patchDesktopAdapter(source, provider) {
       ? `${nuphosAuthorizeComputerUse.toString()}\n${nuphosBoxDesktopMcpServers.toString()}\n`
       : ''
 
-  return withTerminalKeyTurn(
-    `${shebang}${computerUse}${claudeEnv}${nuphosLocalSyncSkills.toString()}\n${patched.slice(shebang.length)}`,
-  )
+  const out = `${shebang}${computerUse}${claudeEnv}${nuphosLocalSyncSkills.toString()}\n${patched.slice(shebang.length)}`
+
+  return provider === 'claude-code' || provider === 'codex' ? withTerminalKeyTurn(out) : out
 }

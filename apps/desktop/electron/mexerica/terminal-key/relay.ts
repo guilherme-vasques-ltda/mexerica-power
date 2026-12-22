@@ -92,7 +92,7 @@ export function headersFor(
 }
 
 export function createTerminalKeyRelay(
-  grants: Pick<TerminalKeyGrants, 'has'>,
+  grants: Pick<TerminalKeyGrants, 'may'>,
   fetchImpl: typeof fetch = fetch,
 ) {
   const holders = new Map<string, Holder>()
@@ -105,12 +105,13 @@ export function createTerminalKeyRelay(
     const key = [...holders.keys()].find((each) => sameKey(given, each))
     const holder = key ? holders.get(key) : undefined
 
-    if (!LOOPBACK.has(req.socket.remoteAddress ?? '') || !key || !holder)
-      return refuse(res, 403, 'permission_error', 'Unknown caller')
     const turn = req.headers[TURN_HEADER]
 
     // Not 401 or 403: those would tell the server this computer's sign-in was refused.
-    if (typeof turn !== 'string' || !grants.has(turn))
+    if (!LOOPBACK.has(req.socket.remoteAddress ?? '') || !key || !holder)
+      return refuse(res, 400, 'invalid_request_error', NO_AI)
+    // Asked again after the wait: the key may have been taken back meanwhile.
+    if (typeof turn !== 'string' || !(await grants.may(turn)) || !holders.has(key))
       return refuse(res, 400, 'invalid_request_error', NO_AI)
     const [, id = '', rest = ''] = /^\/([^/?]+)(\/.*)$/su.exec(req.url ?? '') ?? []
     const upstream = Object.hasOwn(holder.login.upstreams, id)

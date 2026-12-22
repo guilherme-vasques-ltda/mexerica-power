@@ -28,7 +28,7 @@ async function setup(t: TestContext, answer?: Parameters<typeof createServer>[1]
 
   await new Promise<void>((resolve) => provider.listen(0, '127.0.0.1', resolve))
   const open = new Set([TURN])
-  const relay = createTerminalKeyRelay(open)
+  const relay = createTerminalKeyRelay({ may: (turn) => Promise.resolve(open.has(turn)) })
   const base = `http://127.0.0.1:${String((provider.address() as AddressInfo).port)}/v1`
   const held = await relay.hold({ upstreams: { codex: { base, key: SECRET } } })
 
@@ -77,10 +77,10 @@ test('any other turn, or none, spends nothing', async (t) => {
 test('an unknown or ended relay key is refused', async (t) => {
   const { ask, held, seen } = await setup(t)
 
-  assert.equal((await ask({ authorization: `Bearer mxt_${'x'.repeat(43)}` })).status, 403)
-  assert.equal((await ask({ authorization: 'nothing' })).status, 403)
+  assert.equal((await ask({ authorization: `Bearer mxt_${'x'.repeat(43)}` })).status, 400)
+  assert.equal((await ask({ authorization: 'nothing' })).status, 400)
   held.release()
-  assert.equal((await ask()).status, 403)
+  assert.equal((await ask()).status, 400)
   assert.equal(seen.length, 0)
 })
 
