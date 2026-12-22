@@ -16,17 +16,18 @@ import {
 import { AppError } from '@/lib/errors'
 import { logError, logEvent } from '@/lib/observability'
 import {
+  acceptWebhookDelivery,
   authenticateWebhookRequest,
   buildWebhookFilterView,
-  claimWebhookDelivery,
-  releaseWebhookDelivery,
+  dropWebhookDelivery,
 } from '@/mexerica/webhook-inbound'
+import { takeWebhookDelivery, webhookFireId } from '@/mexerica/webhook-inbound/take-delivery'
 import {
   deliveryOutcomeStatus,
   isInvalidJsonBody,
   recordWebhookDelivery,
 } from '@/mexerica/webhook-delivery-status'
-import { deliverToTrigger, deliveryResponse } from '@/routes/webhook-delivery'
+import { deliverToTrigger, deliveryResponse, refuse } from '@/routes/webhook-delivery'
 import { composioWebhookRoutes } from '@/routes/webhooks-composio'
 
 import type { AgentTrigger } from '@/lib/agent/trigger-db'
@@ -227,25 +228,21 @@ async function deliverWithAntiReplay(
     receivedAt: Date
   },
 ) {
-  const { trigger, triggerId, payload, meta, replayKey, invalidJson, receivedAt } = input
+  const { trigger, triggerId, payload, replayKey, invalidJson, receivedAt } = input
+  const taken = await takeWebhookDelivery(trigger, input.meta.source, replayKey)
 
-  if (replayKey) {
-    const claim = await claimWebhookDelivery({
-      triggerId,
-      deliveryId: replayKey,
-      source: meta.source,
+  if (taken.state === 'duplicate') {
+    logEvent('info', 'webhook.replay_ignored', {
+      trigger_id: triggerId,
+      source: input.meta.source,
+      replay_key: replayKey,
     })
 
-    if (claim === 'duplicate') {
-      logEvent('info', 'webhook.replay_ignored', {
-        trigger_id: triggerId,
-        source: meta.source,
-        replay_key: replayKey,
-      })
-
-      return c.json({ ok: true, skipped: true, reason: 'duplicate' }, 200)
-    }
+    return c.json({ ok: true, skipped: true, reason: 'duplicate' }, 200)
   }
+  if (taken.state === 'wait') return refuse(c, taken.retryAfterSeconds, taken.reason)
+  const { delivery } = taken
+  const meta = delivery ? { ...input.meta, fireId: webhookFireId(delivery) } : input.meta
 
   let outcome: DeliveryOutcome
 
@@ -257,23 +254,25 @@ async function deliverWithAntiReplay(
       reason: 'unavailable',
       at: receivedAt,
     })
-    if (replayKey) {
-      await releaseWebhookDelivery(triggerId, replayKey).catch((releaseError: unknown) => {
+    if (delivery) {
+      await dropWebhookDelivery(delivery).catch((releaseError: unknown) => {
         logError('webhook.replay_release_failed', releaseError, { trigger_id: triggerId })
       })
     }
     throw error
   }
+  if (delivery) {
+    // A failed write here leaves a lease that ends; the retry then finds what was accepted.
+    const close = outcome.kind === 'retry' ? dropWebhookDelivery : acceptWebhookDelivery
+
+    await close(delivery).catch((closeError: unknown) => {
+      logError('webhook.replay_release_failed', closeError, { trigger_id: triggerId })
+    })
+  }
   await recordWebhookDelivery(
     trigger._id,
     deliveryOutcomeStatus(outcome, { invalidJson, at: receivedAt }),
   )
-
-  if (outcome.kind === 'retry' && replayKey) {
-    await releaseWebhookDelivery(triggerId, replayKey).catch((releaseError: unknown) => {
-      logError('webhook.replay_release_failed', releaseError, { trigger_id: triggerId })
-    })
-  }
 
   return deliveryResponse(c, outcome)
 }
