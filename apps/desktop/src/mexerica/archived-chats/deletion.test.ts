@@ -15,12 +15,13 @@ const PREVIEW = {
   busy: false,
   deletes: {
     files: { count: 3, bytes: 2_500_000, onComputer: 1 },
+    documents: { count: 2, bytes: 900, onComputer: 0 },
     messages: 12,
     topics: 1,
     triggers: 2,
     whatsapp: true,
   },
-  keeps: { tasks: 4, groups: 1 },
+  keeps: { tasks: 4, groups: 1, documents: 1 },
 }
 
 test('only a server that says botDeletion offers it', () => {
@@ -79,7 +80,13 @@ test('space freed is told only for a finished deletion', () => {
 
 test('a preview that cannot be read whole is refused', () => {
   assert.equal(parseBotDeletionPreview(PREVIEW).files.bytes, 2_500_000)
+  assert.equal(parseBotDeletionPreview(PREVIEW).documents.count, 2)
+  assert.equal(parseBotDeletionPreview(PREVIEW).keepsDocuments, 1)
   assert.throws(() => parseBotDeletionPreview({ ...PREVIEW, keeps: {} }))
+  // The person has to be told of the documents before confirming.
+  assert.throws(() =>
+    parseBotDeletionPreview({ ...PREVIEW, deletes: { ...PREVIEW.deletes, documents: undefined } }),
+  )
   assert.throws(() => parseBotDeletionPreview({ ...PREVIEW, name: '' }))
   const { busy: _busy, ...unknown } = PREVIEW
 

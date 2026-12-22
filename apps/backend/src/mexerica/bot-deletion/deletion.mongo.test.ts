@@ -8,6 +8,7 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test } fr
 import { Hono } from 'hono'
 import { ObjectId } from 'mongodb'
 
+import { credentialSourceOf } from '@/lib/agent/db/credential-source'
 import { agentConversations, agentMessages } from '@/lib/agent/db/shared'
 import { restoreArchivedConversation, setConversationArchived } from '@/lib/agent/db/archive'
 import { agentTriggers } from '@/lib/agent/trigger-db'
@@ -259,12 +260,13 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('deleting an archived Bot', () =>
       busy: false,
       deletes: {
         files: { count: 2, bytes: 300, onComputer: 0 },
+        documents: { count: 0, bytes: 0, onComputer: 0 },
         messages: 3,
         topics: 1,
         triggers: 0,
         whatsapp: false,
       },
-      keeps: { tasks: 1, groups: 1 },
+      keeps: { tasks: 1, groups: 1, documents: 0 },
     })
     expect(await deletion()).toBeNull()
     expect(await storageFiles().countDocuments({ teamId: TEAM })).toBe(3)
@@ -532,6 +534,32 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('deleting an archived Bot', () =>
     await sweepBotDeletions(deps)
     expect(await deletion()).toMatchObject({ homes: [] })
     expect(asked).toEqual([4, 4])
+  })
+
+  test('its Tasks keep the credentials and computers chosen for the Bot, and no more', async () => {
+    const chosen = { awsRoleIds: ['role'], notionIntegrationIds: [], deviceIds: ['computer'] }
+    const own = { awsRoleIds: ['other'] }
+    const nested = `${bot}-nested`
+    const theirs = `${bot}-theirs`
+    const set = (sessionId: string, credentialAccess: unknown) =>
+      agentConversations().updateOne({ sessionId }, { $set: { credentialAccess } } as never)
+
+    await agentConversations().insertMany([
+      conversation(nested, { parentSessionId: bot, avatar: '07-ada' }),
+      conversation(theirs, { parentSessionId: bot, userId: ADMIN }),
+    ])
+    await set(bot, chosen)
+    await set(nested, own)
+    const before = (await credentialSourceOf(names.task!))?.credentialAccess
+
+    expect(before).toMatchObject(chosen)
+    await confirmBotDeletion(owner, bot, NAME, clock)
+    // From the first moment, before anything else is taken.
+    expect((await credentialSourceOf(names.task!))?.credentialAccess).toEqual(before)
+    await runBotDeletion({ context: context() }, bot)
+    expect((await credentialSourceOf(names.task!))?.credentialAccess).toEqual(before)
+    expect((await credentialSourceOf(nested))?.credentialAccess).toEqual(own as never)
+    expect((await credentialSourceOf(theirs))?.credentialAccess).toBeUndefined()
   })
 
   test('erasing the team or the account waits for an open deletion', async () => {

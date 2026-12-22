@@ -5,6 +5,7 @@
 // this file (import cycle).
 import { resolveForNewSession } from '@/lib/agent/memory-slots/session-stamp'
 import { AppError } from '@/lib/errors'
+import { wasDeletedWithBot } from '@/mexerica/bot-deletion/store'
 import { bornMark } from '@/mexerica/voice/relay/origin'
 
 import { fallbackTitle } from '../title-fallback'
@@ -114,6 +115,12 @@ export async function upsertConversationShell(
 
   if (result.matchedCount === 0 && result.upsertedCount === 0)
     throw new AppError(409, 'runtime_required', 'Choose an agent before starting a conversation.')
+  // Mexerica: the id of a deleted Bot, or of what went with it, is never used again (MEP-1606).
+  // Asked after the write, so a deletion confirmed meanwhile is seen too.
+  if (result.upsertedId && (await wasDeletedWithBot(data.sessionId))) {
+    await agentConversations().deleteOne({ _id: result.upsertedId }, { session })
+    throw new AppError(409, 'bot_deleted', 'This Bot was deleted.')
+  }
 
   return { isNew: result.upsertedCount > 0 }
 }

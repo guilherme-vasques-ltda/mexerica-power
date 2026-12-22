@@ -10,16 +10,18 @@ import { deviceProvider } from '../bot-storage/device'
 import { BotStorageError } from '../bot-storage/errors'
 import { storageDeletions, storageFiles, storageSpaces } from '../bot-storage/store'
 import { deleteForever, trashFile } from '../bot-storage/trash'
+import { documents } from '../drive/storage'
 import { eraseBotWhatsapp } from '../team-data/whatsapp-data'
 import { whatsappNumberCollection } from '../whatsapp/numbers'
 
+import { botDocuments, documentFiles } from './documents'
 import { eraseRows, eraseTriggers, revokeAccess } from './rows'
 import { botDeletions, ensureBotDeletionIndexes } from './store'
 
 import type { BotStorageContext } from '../bot-storage/files'
-import type { StorageFile } from '../bot-storage/types'
+import type { StorageFile, StorageSpace } from '../bot-storage/types'
 import type { BotDeletion, BotDeletionHome, BotDeletionWait } from './store'
-import type { ClientSession } from 'mongodb'
+import type { ClientSession, Filter } from 'mongodb'
 
 const LEASE_MS = 5 * 60_000
 const RETRY_MS = 60_000
@@ -71,9 +73,8 @@ const place = ({ location }: StorageFile) =>
 
 async function eraseFiles(deps: RunDeps, deletion: BotDeletion, held: () => Promise<boolean>) {
   const ctx = contextFor(deps, deletion)
-  const spaces = await storageSpaces()
-    .find({ teamId: deletion.teamId, kind: 'bot', ref: deletion._id })
-    .toArray()
+  const { teamId } = deletion
+  const spaces = await storageSpaces().find({ teamId, kind: 'bot', ref: deletion._id }).toArray()
   const away = new Set<string>()
   let waiting: BotDeletionWait | undefined
   const count = async (file: StorageFile, session: ClientSession) => {
@@ -84,10 +85,11 @@ async function eraseFiles(deps: RunDeps, deletion: BotDeletion, held: () => Prom
     )
   }
 
-  for (const space of spaces) {
-    for (const file of await storageFiles().find({ spaceId: space._id }).toArray()) {
+  // Whether this pass may go on; what could not go now is told in `waiting`.
+  const take = async (filter: Filter<StorageFile>) => {
+    for (const file of await storageFiles().find(filter).toArray()) {
       if (away.has(place(file))) continue
-      if (!(await held())) return 'retry'
+      if (!(await held())) return false
       try {
         await deleteForever(ctx, await trashFile(ctx, file), count)
       } catch (error) {
@@ -101,12 +103,17 @@ async function eraseFiles(deps: RunDeps, deletion: BotDeletion, held: () => Prom
         waiting = file.location.provider === 'device' ? 'computer' : 'storage'
       }
     }
+
+    return true
+  }
+  const drop = async (space: StorageSpace) => {
     // Read before looking for files: one placed meanwhile bumps the revision, and the space stays.
     const { revision } = (await storageSpaces().findOne({ _id: space._id })) ?? {}
 
     if (await storageFiles().findOne({ spaceId: space._id }, { projection: { _id: 1 } })) {
       waiting ??= 'retry'
-      continue
+
+      return
     }
     await storageDeletions().deleteMany({ spaceId: space._id })
     const { deletedCount } = await storageSpaces().deleteOne({
@@ -115,6 +122,31 @@ async function eraseFiles(deps: RunDeps, deletion: BotDeletion, held: () => Prom
     })
 
     if (!deletedCount) waiting ??= 'retry'
+  }
+
+  for (const space of spaces) {
+    if (!(await take({ spaceId: space._id }))) return 'retry'
+    await drop(space)
+  }
+  // No save already under way lands on a document that is going.
+  await documents().updateMany(botDocuments(deletion), {
+    $set: { archived: true },
+    $inc: { sequence: 1 },
+  })
+  for (const doc of await documents().find(botDocuments(deletion)).toArray()) {
+    const files = documentFiles(teamId, [doc._id])
+
+    if (!(await take(files))) return 'retry'
+    // The document is what finds its files again, so it goes last.
+    if (await storageFiles().findOne(files, { projection: { _id: 1 } })) {
+      waiting ??= 'retry'
+      continue
+    }
+    for (const space of await storageSpaces()
+      .find({ teamId, kind: 'document', ref: doc._id })
+      .toArray())
+      await drop(space)
+    await documents().deleteOne({ _id: doc._id })
   }
 
   return waiting

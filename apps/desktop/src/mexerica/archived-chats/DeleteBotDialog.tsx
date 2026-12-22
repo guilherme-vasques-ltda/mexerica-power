@@ -47,11 +47,15 @@ function Lines({ title, lines }: { title: string; lines: Line[] }) {
   )
 }
 
-function deletedLines({ files, messages, topics, triggers, whatsapp }: BotDeletionPreview) {
-  const lines: Line[] = [
-    [t('Files'), files.count > 0 ? `${String(files.count)} · ${size(files.bytes)}` : 0],
-    [t('Messages'), messages],
-  ]
+const stored = ({ count, bytes }: BotDeletionPreview['files']) =>
+  count > 0 ? `${String(count)} · ${size(bytes)}` : 0
+
+function deletedLines(preview: BotDeletionPreview) {
+  const { files, documents, messages, topics, triggers, whatsapp } = preview
+  const lines: Line[] = [[t('Files'), stored(files)]]
+
+  if (documents.count > 0) lines.push([t('The Bot’s documents'), stored(documents)])
+  lines.push([t('Messages'), messages])
 
   if (topics > 0) lines.push([t('Topics'), topics])
   if (triggers > 0) lines.push([t('Triggers'), triggers])
@@ -61,11 +65,12 @@ function deletedLines({ files, messages, topics, triggers, whatsapp }: BotDeleti
   return lines
 }
 
-function keptLines({ keepsTasks, keepsGroups }: BotDeletionPreview) {
+function keptLines({ keepsTasks, keepsGroups, keepsDocuments }: BotDeletionPreview) {
   const lines: Line[] = []
 
   if (keepsTasks > 0) lines.push([t('Tasks'), keepsTasks])
   if (keepsGroups > 0) lines.push([t('Group chats'), keepsGroups])
+  if (keepsDocuments > 0) lines.push([t('Personal documents it could open'), keepsDocuments])
   lines.push([t('Files shared with groups or the team')])
 
   return lines
@@ -123,12 +128,12 @@ export function DeleteBotDialog({
           >
             <Lines title={t('Will be deleted')} lines={deletedLines(preview)} />
             <Lines title={t('Will stay')} lines={keptLines(preview)} />
-            {preview.files.onComputer > 0 && (
+            {preview.files.onComputer + preview.documents.onComputer > 0 && (
               <p className="text-[12.5px] text-secondary">
                 {t('Files kept on your computer are deleted when it is on.')}
               </p>
             )}
-            {preview.files.count > 0 && (
+            {preview.files.count + preview.documents.count > 0 && (
               <p className="text-[12.5px] text-secondary">
                 {t(
                   'If these files are in a bucket of your own, older versions and copies left there stay with whoever owns that bucket.',

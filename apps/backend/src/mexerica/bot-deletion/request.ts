@@ -12,10 +12,13 @@ import { AppError } from '@/lib/errors'
 
 import { member } from '../bot-bridge/store'
 import { storageFiles, storageSpaces } from '../bot-storage/store'
+import { documents } from '../drive/storage'
 import { whatsappNumberCollection } from '../whatsapp/numbers'
 
+import { botDocuments, documentFiles, sharedWithBot } from './documents'
 import { botDeletions, ensureBotDeletionIndexes } from './store'
 
+import type { StorageFile } from '../bot-storage/types'
 import type { BotDeletion, BotDeletionHome } from './store'
 import type { AgentConversation } from '@/lib/agent/db/shared'
 import type { ClientSession, Filter } from 'mongodb'
@@ -68,13 +71,10 @@ async function working(userId: string, sessionIds: string[]) {
   return false
 }
 
-async function filesOf({ teamId }: BotOwner, botId: string) {
-  const spaces = await storageSpaces()
-    .find({ teamId, kind: 'bot', ref: botId }, { projection: { _id: 1 } })
-    .toArray()
+async function filesOf(filter: Filter<StorageFile>) {
   const [found] = await storageFiles()
     .aggregate<{ count: number; bytes: number; onComputer: number }>([
-      { $match: { spaceId: { $in: spaces.map((space) => space._id) } } },
+      { $match: filter },
       {
         $group: {
           _id: null,
@@ -93,38 +93,73 @@ async function filesOf({ teamId }: BotOwner, botId: string) {
   }
 }
 
+async function privateFilesOf({ teamId }: BotOwner, botId: string) {
+  const spaces = await storageSpaces()
+    .find({ teamId, kind: 'bot', ref: botId }, { projection: { _id: 1 } })
+    .toArray()
+
+  return filesOf({ spaceId: { $in: spaces.map((space) => space._id) } })
+}
+
+/** The documents, not their revisions; the bytes are of everything kept for them. */
+async function documentsOf(ids: { teamId: string; sessionIds: string[] }) {
+  const found = await documents()
+    .find(botDocuments(ids), { projection: { _id: 1 } })
+    .toArray()
+  const kept = await filesOf(
+    documentFiles(
+      ids.teamId,
+      found.map((row) => row._id),
+    ),
+  )
+
+  return { ...kept, count: found.length }
+}
+
 export async function previewBotDeletion(owner: BotOwner, botId: string) {
   const bot = await agentConversations().findOne(deletable(owner, botId))
 
   if (!bot) throw notFound()
   const { chats, topics } = await partsOf(owner, botId)
   const sessionIds = [bot, ...chats, ...topics].map((row) => row.sessionId)
-  const [files, messages, triggers, tasks, groups, whatsapp, busy] = await Promise.all([
-    filesOf(owner, botId),
-    agentMessages().countDocuments({ sessionId: { $in: sessionIds } }),
-    agentTriggers().countDocuments({ targetSessionId: { $in: sessionIds } }),
-    agentConversations().countDocuments({
-      ...NOT_A_BOT,
-      teamId: owner.teamId,
-      userId: owner.userId,
-      parentSessionId: { $in: sessionIds },
-      sessionId: { $nin: sessionIds },
-    }),
-    agentConversations().countDocuments({
-      teamId: owner.teamId,
-      kind: 'channel',
-      agentSessionIds: botId,
-      sessionId: { $nin: sessionIds },
-    }),
-    whatsappNumberCollection().countDocuments({ _id: botId }, { limit: 1 }),
-    working(owner.userId, sessionIds),
-  ])
+  const ids = { teamId: owner.teamId, sessionIds }
+  const [files, own, shared, messages, triggers, tasks, groups, whatsapp, busy] = await Promise.all(
+    [
+      privateFilesOf(owner, botId),
+      documentsOf(ids),
+      documents().countDocuments(sharedWithBot(ids)),
+      agentMessages().countDocuments({ sessionId: { $in: sessionIds } }),
+      agentTriggers().countDocuments({ targetSessionId: { $in: sessionIds } }),
+      agentConversations().countDocuments({
+        ...NOT_A_BOT,
+        teamId: owner.teamId,
+        userId: owner.userId,
+        parentSessionId: { $in: sessionIds },
+        sessionId: { $nin: sessionIds },
+      }),
+      agentConversations().countDocuments({
+        teamId: owner.teamId,
+        kind: 'channel',
+        agentSessionIds: botId,
+        sessionId: { $nin: sessionIds },
+      }),
+      whatsappNumberCollection().countDocuments({ _id: botId }, { limit: 1 }),
+      working(owner.userId, sessionIds),
+    ],
+  )
 
   return {
     name: nameOf(bot),
     busy,
-    deletes: { files, messages, topics: topics.length, triggers, whatsapp: whatsapp > 0 },
-    keeps: { tasks, groups },
+    deletes: {
+      files,
+      documents: own,
+      messages,
+      topics: topics.length,
+      triggers,
+      whatsapp: whatsapp > 0,
+    },
+    keeps: { tasks, groups, documents: shared },
   }
 }
 
@@ -204,6 +239,19 @@ export async function confirmBotDeletion(
         createdAt: at,
         updatedAt: at,
       }
+      // Its Tasks used the Bot's selection (credentialSource); without it they keep the same one.
+      if (bot.credentialAccess)
+        await agentConversations().updateMany(
+          {
+            ...NOT_A_BOT,
+            teamId: owner.teamId,
+            userId: owner.userId,
+            parentSessionId: botId,
+            sessionId: { $nin: sessionIds },
+          },
+          { $set: { credentialAccess: bot.credentialAccess } },
+          { session },
+        )
       await botDeletions().insertOne(deletion, { session })
     })
   } catch (error) {

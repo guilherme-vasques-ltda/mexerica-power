@@ -4,18 +4,24 @@ import { safeId } from '../../src/mexerica/files/contract.ts'
 
 import type { StorageRequest } from '../../src/mexerica/files/client.ts'
 
+type StoredCount = { count: number; bytes: number; onComputer: number }
+
 /** What goes and what stays, read before the person confirms. */
 export type BotDeletionPreview = {
   /** The name to type. */
   name: string
   busy: boolean
-  files: { count: number; bytes: number; onComputer: number }
+  files: StoredCount
+  /** The Bot's own documents; the bytes are of every version kept. */
+  documents: StoredCount
   messages: number
   topics: number
   triggers: number
   whatsapp: boolean
   keepsTasks: number
   keepsGroups: number
+  /** Personal documents the Bot was allowed to open; only that permission goes. */
+  keepsDocuments: number
 }
 
 export type BotDeletion = { id: string; name: string } & (
@@ -58,31 +64,41 @@ export function parseBotDeletion(raw: unknown): BotDeletion | null {
   return isCount(bytes) && isCount(files) ? { id, name, state, freed: { bytes, files } } : null
 }
 
+function storedCount(raw: unknown): StoredCount | null {
+  if (!isObject(raw)) return null
+  const { count, bytes, onComputer } = raw
+
+  return isCount(count) && isCount(bytes) && isCount(onComputer)
+    ? { count, bytes, onComputer }
+    : null
+}
+
 /** Nothing is confirmed over a preview this app cannot read whole. */
 export function parseBotDeletionPreview(raw: unknown): BotDeletionPreview {
   const fail = () => new Error('The server answered with an unknown preview')
 
   if (!isObject(raw) || !isObject(raw.deletes) || !isObject(raw.keeps)) throw fail()
-  const { files, messages, topics, triggers, whatsapp } = raw.deletes
-  const { tasks, groups } = raw.keeps
+  const { messages, topics, triggers, whatsapp } = raw.deletes
+  const { tasks, groups, documents: shared } = raw.keeps
+  const files = storedCount(raw.deletes.files)
+  const documents = storedCount(raw.deletes.documents)
 
-  if (typeof raw.name !== 'string' || !raw.name || !isObject(files)) throw fail()
-  const { count, bytes, onComputer } = files
-
-  if (!isCount(count) || !isCount(bytes) || !isCount(onComputer)) throw fail()
+  if (typeof raw.name !== 'string' || !raw.name || !files || !documents) throw fail()
   if (!isCount(messages) || !isCount(topics) || !isCount(triggers)) throw fail()
-  if (!isCount(tasks) || !isCount(groups)) throw fail()
+  if (!isCount(tasks) || !isCount(groups) || !isCount(shared)) throw fail()
 
   return {
     name: raw.name,
     busy: raw.busy !== false,
-    files: { count, bytes, onComputer },
+    files,
+    documents,
     messages,
     topics,
     triggers,
     whatsapp: whatsapp === true,
     keepsTasks: tasks,
     keepsGroups: groups,
+    keepsDocuments: shared,
   }
 }
 

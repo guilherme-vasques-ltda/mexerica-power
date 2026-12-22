@@ -14,6 +14,9 @@ import { revokeSessionTokens } from '@/lib/internal-token/revocation'
 
 import { releaseAttachments } from '../computer-wait/attachments'
 import { computerWaits } from '../computer-wait/store'
+import { documents } from '../drive/storage'
+
+import { sharedWithBot } from './documents'
 
 import type { BotDeletion } from './store'
 
@@ -114,6 +117,11 @@ async function unlink(ids: Ids) {
     { teamId: ids.teamId, parentSessionId: { $in: ids.sessionIds } },
     { $unset: { parentSessionId: '' } },
   )
+  // The sequence moves on so a save already under way does not put the permission back.
+  await documents().updateMany(sharedWithBot(ids), {
+    $pull: { grants: { kind: 'bot', id: { $in: ids.sessionIds } } },
+    $inc: { sequence: 1 },
+  })
   await rows('mexerica_official_mcp_connections').updateMany({ botIds: botId }, {
     $pull: { botIds: botId },
   } as never)

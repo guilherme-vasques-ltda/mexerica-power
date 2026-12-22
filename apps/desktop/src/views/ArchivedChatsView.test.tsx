@@ -28,12 +28,14 @@ const PREVIEW = {
   name: 'Suporte',
   busy: false,
   files: { count: 3, bytes: 2_500_000, onComputer: 0 },
+  documents: { count: 2, bytes: 1_500_000, onComputer: 1 },
   messages: 12,
   topics: 1,
   triggers: 0,
   whatsapp: false,
   keepsTasks: 4,
   keepsGroups: 0,
+  keepsDocuments: 1,
 }
 
 let botDeletion: true | undefined
@@ -174,6 +176,9 @@ test('only the person’s own Bot can be deleted, once its name is typed', async
 
     assert.ok(dialog.textContent.includes('Delete Suporte?'))
     assert.ok(dialog.textContent.includes('3 · 2.5 MB'))
+    assert.ok(dialog.textContent.includes('The Bot’s documents2 · 1.5 MB'))
+    assert.ok(dialog.textContent.includes('Personal documents it could open1'))
+    assert.ok(dialog.textContent.includes('Files kept on your computer are deleted when it is on.'))
     assert.ok(dialog.querySelector('[aria-label="Will stay"]')!.textContent.includes('Tasks4'))
     assert.equal(buttons('Delete for good')[0]!.disabled, true)
     await type('suporte')
