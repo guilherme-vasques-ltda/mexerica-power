@@ -146,6 +146,12 @@ describe('route access table', () => {
       '/mexerica-mail/v1/:teamId/accounts/:id/messages/:messageId',
       '/mexerica-mail/v1/:teamId/accounts/:id/messages/:messageId/attachments/:attachmentId',
       '/mexerica-mail/v1/:teamId/accounts/:id/actions',
+      '/mexerica-mail/v1/:teamId/drafts',
+      '/mexerica-mail/v1/:teamId/drafts/:id',
+      '/mexerica-mail/v1/:teamId/drafts/:id/attachments',
+      '/mexerica-mail/v1/:teamId/drafts/:id/attachments/:fileId',
+      '/mexerica-mail/v1/:teamId/drafts/:id/reopen',
+      '/mexerica-mail/v1/:teamId/drafts/:id/send',
     ])
     const answered: string[] = []
 

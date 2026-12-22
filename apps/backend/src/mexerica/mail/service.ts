@@ -11,6 +11,7 @@ import {
   updateAccount,
   withPassword,
 } from './accounts'
+import { createDraftService } from './draft-service'
 import { mailErrors } from './errors'
 import { createImapPool } from './imap-pool'
 import { createMailbox } from './messages'
@@ -64,6 +65,8 @@ export function createMailService(dial: MailDial = dialPublic) {
   }
 
   return {
+    ...createDraftService(mailbox, smtp),
+
     accounts: (scope: MailScope): Promise<MailAccount[]> =>
       runMail(scope, async () => (await listAccounts(scope)).map(accountView)),
 

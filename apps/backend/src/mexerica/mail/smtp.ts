@@ -1,4 +1,6 @@
-// Signing in to the account's own sending server.
+// Sending through the account's own server. A message is handed over once and never retried here.
+import { Readable } from 'node:stream'
+
 import SMTPConnection from 'nodemailer/lib/smtp-connection'
 
 import { AppError } from '@/lib/errors'
@@ -10,7 +12,17 @@ import { NETWORK_TIMEOUT_MS, dialPublic, openSocket } from './network'
 import type { AccountRow } from './accounts'
 import type { MailDial } from './network'
 
-type SmtpError = { code?: string }
+type SmtpError = { code?: string; responseCode?: number }
+
+/** A send takes less than this, whatever the server does. */
+export const SEND_TIMEOUT_MS = 5 * 60_000
+
+/**
+ * `refused`: the server said no, or the message never started to go, so it did not go out.
+ * `uncertain`: the connection was lost after the message started to go, so it may have.
+ */
+export type SmtpOutcome =
+  { state: 'sent'; rejected: string[] } | { state: 'refused' } | { state: 'uncertain' }
 
 export function createSmtp(dial: MailDial = dialPublic) {
   /** Signs in and runs `work`. The connection closes at the end, or as soon as `signal` aborts. */
@@ -65,6 +77,41 @@ export function createSmtp(dial: MailDial = dialPublic) {
       } catch (error) {
         if (error instanceof AppError) throw error
         throw (error as SmtpError).code === 'EAUTH' ? mailErrors.signIn() : mailErrors.unreachable()
+      }
+    },
+
+    async send(
+      row: AccountRow,
+      raw: Buffer,
+      to: string[],
+      signal: AbortSignal,
+    ): Promise<SmtpOutcome> {
+      let started = false
+      // The client reads this only after the server accepted sender, recipients and DATA.
+      const message = new Readable({
+        read() {
+          started = true
+          this.push(raw)
+          this.push(null)
+        },
+      })
+
+      try {
+        return await session(
+          row,
+          AbortSignal.any([signal, AbortSignal.timeout(SEND_TIMEOUT_MS)]),
+          (client) =>
+            new Promise<SmtpOutcome>((resolve, reject) => {
+              client.send({ from: row.address, to, size: raw.length }, message, (error, info) => {
+                if (error) reject(error)
+                else resolve({ state: 'sent', rejected: info.rejected })
+              })
+            }),
+        )
+      } catch (error) {
+        const answered = ((error as SmtpError).responseCode ?? 0) >= 400
+
+        return { state: started && !answered ? 'uncertain' : 'refused' }
       }
     },
   }

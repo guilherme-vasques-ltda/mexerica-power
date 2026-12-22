@@ -1,11 +1,26 @@
 // The app's own routes for the E-mail plugin. Only a person signed in to an app reaches them.
 import { Hono } from 'hono'
+import { bodyLimit } from 'hono/body-limit'
 
 import { AppError } from '@/lib/errors'
 import { zv } from '@/lib/validate'
 
 import { mailSealingReady } from './accounts'
-import { MAIL_VERSION, actionBody, connectBody, messagesQuery, updateAccountBody } from './contract'
+import {
+  LIMITS,
+  MAIL_VERSION,
+  actionBody,
+  attachQuery,
+  connectBody,
+  createDraftBody,
+  messagesQuery,
+  reopenBody,
+  revisionQuery,
+  sendBody,
+  updateAccountBody,
+  updateDraftBody,
+} from './contract'
+import { mailErrors } from './errors'
 import { activateMail, deactivateMail, mailActive, mailEnabled } from './plugin'
 import { createMailService } from './service'
 
@@ -98,6 +113,60 @@ export function createMailRoutes<V extends { userId: string }>(
 
     return c.body(null, 204)
   })
+
+  const drafts = '/v1/:teamId/drafts'
+
+  app.get(drafts, async (c) => c.json({ drafts: await service.drafts(scopeOf(c)) }))
+  app.post(drafts, zv('json', createDraftBody), async (c) =>
+    c.json({ draft: await service.createDraft(scopeOf(c), c.req.valid('json')) }),
+  )
+  app.put(`${drafts}/:id`, zv('json', updateDraftBody), async (c) =>
+    c.json({
+      draft: await service.updateDraft(scopeOf(c), c.req.param('id'), c.req.valid('json')),
+    }),
+  )
+  app.delete(`${drafts}/:id`, async (c) => {
+    await service.removeDraft(scopeOf(c), c.req.param('id'))
+
+    return c.body(null, 204)
+  })
+  app.post(
+    `${drafts}/:id/attachments`,
+    bodyLimit({
+      maxSize: LIMITS.attachmentBytes,
+      onError: () => {
+        throw mailErrors.tooLarge()
+      },
+    }),
+    zv('query', attachQuery),
+    async (c) => {
+      const { name, revision } = c.req.valid('query')
+      const type = c.req.header('content-type')?.split(';')[0]?.trim().toLowerCase() ?? ''
+      const file = {
+        name,
+        type: /^[a-z0-9]+\/[a-z0-9.+-]{1,100}$/u.test(type) ? type : 'application/octet-stream',
+        bytes: Buffer.from(await c.req.arrayBuffer()),
+      }
+
+      return c.json({
+        draft: await service.attach(scopeOf(c), c.req.param('id'), revision, file),
+      })
+    },
+  )
+  app.delete(`${drafts}/:id/attachments/:fileId`, zv('query', revisionQuery), async (c) => {
+    const { id, fileId } = c.req.param()
+    const { revision } = c.req.valid('query')
+
+    return c.json({ draft: await service.detach(scopeOf(c), id, revision, fileId) })
+  })
+  app.post(`${drafts}/:id/reopen`, zv('json', reopenBody), async (c) => {
+    const { revision } = c.req.valid('json')
+
+    return c.json({ draft: await service.reopenDraft(scopeOf(c), c.req.param('id'), revision) })
+  })
+  app.post(`${drafts}/:id/send`, zv('json', sendBody), async (c) =>
+    c.json(await service.send(scopeOf(c), c.req.param('id'), c.req.valid('json'))),
+  )
 
   return app
 }

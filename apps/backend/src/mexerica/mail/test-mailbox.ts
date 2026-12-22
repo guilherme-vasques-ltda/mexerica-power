@@ -7,6 +7,7 @@ export type FakeMessage = {
   envelope: string
   structure: string
   parts: Record<string, Part>
+  references: string
   /** Words the search finds it by. */
   words: string
 }
@@ -26,6 +27,7 @@ function inRange(uid: number, set: string) {
 export function createTestMailbox(folders: Record<string, Folder>) {
   let open = ''
   const log: string[] = []
+  const kept: { folder: string; raw: string }[] = []
   const here = () => folders[open]!.messages
   const named = (args: string) => unquote(args.trim().split(' ')[0] ?? '')
 
@@ -41,7 +43,11 @@ export function createTestMailbox(folders: Record<string, Folder>) {
       /BODY\.PEEK\[([^\]]*)\](?:<(\d+)\.(\d+)>)?/gu,
     )) {
       const part = message.parts[section.replace('.MIME', '')]
-      const whole = section.endsWith('.MIME') ? part?.header : part?.body
+      const whole = section.startsWith('HEADER')
+        ? `References: ${message.references}\r\n\r\n`
+        : section.endsWith('.MIME')
+          ? part?.header
+          : part?.body
       const text = (whole ?? '').slice(Number(start ?? 0), Number(start ?? 0) + Number(size ?? 1e9))
 
       const from = start === undefined ? '' : `<${start}>`
@@ -88,6 +94,11 @@ export function createTestMailbox(folders: Record<string, Folder>) {
   return {
     folders,
     log,
+    /** Messages added by the client, by folder. */
+    kept,
+    keep(args: string, raw: string) {
+      kept.push({ folder: named(args), raw })
+    },
     capabilities: 'IMAP4rev1 UIDPLUS MOVE SPECIAL-USE',
     /** The untagged answer to one command; the caller adds the tagged OK. Undefined: not mail. */
     answer(command: string, args: string): string | undefined {
@@ -134,7 +145,7 @@ const person = (address: string) => {
 export function fakeMessage(
   uid: number,
   subject: string,
-  { html = '<p>hello</p>', text = 'hello', file = 'plan.pdf' } = {},
+  { html = '<p>hello</p>', text = 'hello', file = 'plan.pdf', references = '' } = {},
 ): FakeMessage {
   const base64 = (value: string) => Buffer.from(value).toString('base64')
   const [image, attached] = [base64('image'), base64('file bytes')]
@@ -146,6 +157,7 @@ export function fakeMessage(
 
   return {
     uid,
+    references,
     flags: new Set(),
     words: `${subject} ${text}`,
     envelope: `("Tue, 1 Dec 2026 10:00:00 +0000" ${quoted(subject)} ${person('bia@example.com')} ${person('bia@example.com')} ${person('bia@example.com')} ${person('ana@example.com')} NIL NIL NIL "<${uid}@example.com>")`,
