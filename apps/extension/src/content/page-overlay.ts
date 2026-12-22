@@ -64,6 +64,7 @@ export function applyMexericaPageOverlay(cmd: PageOverlayCommand): void {
     const host = document.createElement('div')
 
     host.setAttribute('popover', 'manual')
+    host.setAttribute('data-mexerica-overlay', '')
     host.style.cssText =
       'all:initial;position:fixed;top:12px;left:50%;transform:translateX(-50%);margin:0;padding:0;border:0;background:transparent;overflow:visible;z-index:2147483647;'
     const shadow = host.attachShadow({ mode: 'closed' })

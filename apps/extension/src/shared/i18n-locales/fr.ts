@@ -88,6 +88,23 @@ export const FR: Record<MessageKey, string> = {
   tabSwitchedError: 'Revenez sur l’onglet annoté avant de capturer.',
   pageAttached: 'Page jointe',
   annotationsAttached: '{n} annotations',
+  accessTitle: 'Laisser Mexerica utiliser votre Chrome ?',
+  accessBody:
+    'Il ouvre des sites, change d’onglet, remplit des formulaires et télécharge des fichiers sans demander à chaque étape.',
+  accessAccounts:
+    'Cela concerne tous les onglets et les comptes où vous êtes déjà connecté, comme l’e-mail et les réseaux sociaux. Ce qu’il y fait part en votre nom.',
+  accessAsks: 'Les mots de passe, le coffre et les paiements demandent toujours votre accord.',
+  accessRemove:
+    'Pour retirer l’autorisation, ouvrez les Réglages de l’extension et choisissez Désactiver sous « Utilisation de votre Chrome ».',
+  accessAllow: 'Utiliser mon Chrome',
+  accessLater: 'Pas maintenant',
+  accessSection: 'Utilisation de votre Chrome',
+  accessOn: 'Activé. Mexerica peut utiliser tous les onglets et comptes ouverts dans ce Chrome.',
+  accessOff: 'Désactivé. Mexerica n’utilise que l’onglet du panneau et ceux qu’il ouvre.',
+  accessTurnOff: 'Désactiver',
+  lockPassword: 'Cette étape utilise un mot de passe.',
+  lockVault: 'Cette étape touche au coffre ou à un code de sécurité.',
+  lockPayment: 'Cette étape peut effectuer un paiement.',
   driverAsk: 'Demander d’abord',
   driverAskDesc: 'Demande votre accord avant chaque clic ou saisie.',
   driverAuto: 'Automatique',

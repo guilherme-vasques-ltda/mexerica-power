@@ -87,6 +87,23 @@ export const KO: Record<MessageKey, string> = {
   tabSwitchedError: '캡처하기 전에 표시한 탭으로 돌아가세요.',
   pageAttached: '페이지 첨부됨',
   annotationsAttached: '표시 {n}개',
+  accessTitle: 'Mexerica가 내 Chrome을 사용하도록 허용할까요?',
+  accessBody:
+    '단계마다 묻지 않고 사이트를 열고, 탭을 바꾸고, 양식을 작성하고, 파일을 다운로드합니다.',
+  accessAccounts:
+    '이메일과 소셜 미디어처럼 이미 로그인한 모든 탭과 계정에 적용됩니다. 거기서 하는 일은 내 이름으로 처리됩니다.',
+  accessAsks: '비밀번호, 보관함, 결제는 계속 내 승인을 받습니다.',
+  accessRemove:
+    '권한을 해제하려면 확장 프로그램 설정을 열고 ‘내 Chrome 사용’에서 끄기를 선택하세요.',
+  accessAllow: '내 Chrome 사용하기',
+  accessLater: '나중에',
+  accessSection: '내 Chrome 사용',
+  accessOn: '켜짐. Mexerica가 이 Chrome에 열린 모든 탭과 계정을 사용할 수 있습니다.',
+  accessOff: '꺼짐. Mexerica는 패널의 탭과 직접 연 탭만 사용합니다.',
+  accessTurnOff: '끄기',
+  lockPassword: '이 단계는 비밀번호를 사용합니다.',
+  lockVault: '이 단계는 보관함이나 보안 코드와 관련됩니다.',
+  lockPayment: '이 단계에서 결제가 이루어질 수 있습니다.',
   driverAsk: '먼저 물어보기',
   driverAskDesc: '클릭하거나 입력하기 전에 매번 허락을 받습니다.',
   driverAuto: '자동',

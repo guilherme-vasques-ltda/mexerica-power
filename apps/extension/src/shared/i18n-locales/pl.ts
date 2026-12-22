@@ -87,6 +87,23 @@ export const PL: Record<MessageKey, string> = {
   tabSwitchedError: 'Wróć do zaznaczonej karty przed wykonaniem zrzutu.',
   pageAttached: 'Strona dołączona',
   annotationsAttached: '{n} zaznaczeń',
+  accessTitle: 'Pozwolić Mexerica używać Twojego Chrome?',
+  accessBody:
+    'Otwiera strony, przełącza karty, wypełnia formularze i pobiera pliki bez pytania na każdym kroku.',
+  accessAccounts:
+    'Obejmuje to wszystkie karty i konta, na których jesteś zalogowany, takie jak poczta i media społecznościowe. To, co tam zrobi, będzie w Twoim imieniu.',
+  accessAsks: 'Hasła, skarbiec i płatności nadal wymagają Twojej zgody.',
+  accessRemove:
+    'Aby cofnąć zgodę, otwórz Ustawienia rozszerzenia i wybierz Wyłącz w sekcji „Używanie Twojego Chrome”.',
+  accessAllow: 'Użyj mojego Chrome',
+  accessLater: 'Nie teraz',
+  accessSection: 'Używanie Twojego Chrome',
+  accessOn: 'Włączone. Mexerica może używać wszystkich kart i kont otwartych w tym Chrome.',
+  accessOff: 'Wyłączone. Mexerica używa tylko karty panelu i kart, które sama otworzy.',
+  accessTurnOff: 'Wyłącz',
+  lockPassword: 'Ten krok używa hasła.',
+  lockVault: 'Ten krok dotyczy skarbca lub kodu bezpieczeństwa.',
+  lockPayment: 'Ten krok może wykonać płatność.',
   driverAsk: 'Najpierw pytaj',
   driverAskDesc: 'Pyta o zgodę przed każdym kliknięciem lub wpisaniem danych.',
   driverAuto: 'Automatycznie',

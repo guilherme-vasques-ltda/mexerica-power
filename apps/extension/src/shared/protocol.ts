@@ -13,6 +13,7 @@ export type ExtensionOp =
   | 'focus_tab'
   | 'close_tab'
   | 'devtools'
+  | 'list_downloads'
   | 'handoff'
 
 export type ExtensionActionKind =
@@ -42,6 +43,7 @@ export type BrowserAction = {
   direction?: 'up' | 'down' | 'left' | 'right'
   pixels?: number
   ms?: number
+  dialog?: 'accept' | 'dismiss'
 }
 
 export type ExtensionCall = {

@@ -274,6 +274,14 @@ export async function listSessionTabs(
   return out
 }
 
+/** Keeps a tab that a session's own action opened, so the session can go on in it. */
+export async function adoptTab(sessionKey: string, title: string, tabId: number): Promise<void> {
+  if (tabOwner.has(tabId)) return
+  getOrCreateBucket(sessionKey, title).tabs.add(tabId)
+  tabOwner.set(tabId, sessionKey)
+  await persistBuckets()
+}
+
 export function isSessionManagedTab(sessionKey: string, tabId: number): boolean {
   return sessions.get(sessionKey)?.tabs.has(tabId) === true
 }

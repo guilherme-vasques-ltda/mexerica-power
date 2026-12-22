@@ -87,6 +87,23 @@ export const JA: Record<MessageKey, string> = {
   tabSwitchedError: 'キャプチャする前に注釈を付けたタブに戻ってください。',
   pageAttached: 'ページを添付しました',
   annotationsAttached: '注釈 {n} 件',
+  accessTitle: 'Mexerica にあなたの Chrome を使わせますか？',
+  accessBody:
+    'サイトを開く、タブを切り替える、フォームに入力する、ファイルをダウンロードする操作を、毎回確認せずに行います。',
+  accessAccounts:
+    'メールや SNS など、ログイン済みのすべてのタブとアカウントが対象です。そこでの操作はあなたの名前で行われます。',
+  accessAsks: 'パスワード、ボールト、支払いは、これまでどおりあなたの許可が必要です。',
+  accessRemove:
+    '許可を取り消すには、拡張機能の設定を開き、「あなたの Chrome の使用」で「オフにする」を選びます。',
+  accessAllow: '自分の Chrome を使う',
+  accessLater: '今はしない',
+  accessSection: 'あなたの Chrome の使用',
+  accessOn: 'オン。Mexerica はこの Chrome で開いているすべてのタブとアカウントを使えます。',
+  accessOff: 'オフ。Mexerica はパネルのタブと、自分で開いたタブだけを使います。',
+  accessTurnOff: 'オフにする',
+  lockPassword: 'この手順ではパスワードを使います。',
+  lockVault: 'この手順はボールトまたはセキュリティコードに関わります。',
+  lockPayment: 'この手順では支払いが行われる可能性があります。',
   driverAsk: '毎回確認する',
   driverAskDesc: 'クリックや入力のたびに許可を求めます。',
   driverAuto: '自動',

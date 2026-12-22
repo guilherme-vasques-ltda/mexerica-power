@@ -89,6 +89,23 @@ export const DE: Record<MessageKey, string> = {
   tabSwitchedError: 'Wechsle zurück zum markierten Tab, bevor du aufnimmst.',
   pageAttached: 'Seite angehängt',
   annotationsAttached: '{n} Markierungen',
+  accessTitle: 'Darf Mexerica dein Chrome benutzen?',
+  accessBody:
+    'Es öffnet Websites, wechselt Tabs, füllt Formulare aus und lädt Dateien herunter, ohne bei jedem Schritt zu fragen.',
+  accessAccounts:
+    'Das umfasst alle Tabs und alle Konten, in denen du angemeldet bist, etwa E-Mail und soziale Netzwerke. Was es dort tut, geschieht in deinem Namen.',
+  accessAsks: 'Passwörter, Tresor und Zahlungen brauchen weiterhin dein Ja.',
+  accessRemove:
+    'Um die Erlaubnis zu entziehen, öffne die Einstellungen der Erweiterung und wähle „Ausschalten“ unter „Nutzung deines Chrome“.',
+  accessAllow: 'Mein Chrome benutzen',
+  accessLater: 'Jetzt nicht',
+  accessSection: 'Nutzung deines Chrome',
+  accessOn: 'An. Mexerica kann alle in diesem Chrome geöffneten Tabs und Konten benutzen.',
+  accessOff: 'Aus. Mexerica benutzt nur den Tab der Seitenleiste und Tabs, die es selbst öffnet.',
+  accessTurnOff: 'Ausschalten',
+  lockPassword: 'Dieser Schritt verwendet ein Passwort.',
+  lockVault: 'Dieser Schritt betrifft den Tresor oder einen Sicherheitscode.',
+  lockPayment: 'Dieser Schritt kann eine Zahlung auslösen.',
   driverAsk: 'Vorher fragen',
   driverAskDesc: 'Fragt vor jedem Klick oder Formulareintrag nach deiner Freigabe.',
   driverAuto: 'Automatisch',

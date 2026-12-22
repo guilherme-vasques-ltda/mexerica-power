@@ -88,6 +88,23 @@ export const ES: Record<MessageKey, string> = {
   tabSwitchedError: 'Vuelve a la pestaña anotada antes de capturar.',
   pageAttached: 'Página adjuntada',
   annotationsAttached: '{n} anotaciones',
+  accessTitle: '¿Dejar que Mexerica use tu Chrome?',
+  accessBody:
+    'Abre sitios, cambia de pestaña, rellena formularios y descarga archivos sin preguntar en cada paso.',
+  accessAccounts:
+    'Esto alcanza todas las pestañas y las cuentas en las que ya has iniciado sesión, como el correo y las redes sociales. Lo que haga ahí sale en tu nombre.',
+  accessAsks: 'Las contraseñas, la bóveda y los pagos siguen pidiendo tu sí.',
+  accessRemove:
+    'Para quitar el permiso, abre los Ajustes de la extensión y elige Desactivar en «Uso de tu Chrome».',
+  accessAllow: 'Usar mi Chrome',
+  accessLater: 'Ahora no',
+  accessSection: 'Uso de tu Chrome',
+  accessOn: 'Activado. Mexerica puede usar todas las pestañas y cuentas abiertas en este Chrome.',
+  accessOff: 'Desactivado. Mexerica solo usa la pestaña del panel y las que abra.',
+  accessTurnOff: 'Desactivar',
+  lockPassword: 'Este paso usa una contraseña.',
+  lockVault: 'Este paso toca la bóveda o un código de seguridad.',
+  lockPayment: 'Este paso puede hacer un pago.',
   driverAsk: 'Preguntar antes',
   driverAskDesc: 'Pide tu aprobación antes de cada clic o relleno de formulario.',
   driverAuto: 'Automático',

@@ -616,3 +616,19 @@
   clip-path: inset(50%);
   white-space: nowrap;
 }
+
+#browser-access p {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--mx-text-secondary);
+}
+
+#browser-access .access-state {
+  font-weight: 700;
+  color: var(--mx-text);
+}
+
+.access-toggle {
+  align-self: flex-start;
+}

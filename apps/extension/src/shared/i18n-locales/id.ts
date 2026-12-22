@@ -88,6 +88,23 @@ export const ID: Record<MessageKey, string> = {
   tabSwitchedError: 'Kembali ke tab yang ditandai sebelum menangkap layar.',
   pageAttached: 'Halaman terlampir',
   annotationsAttached: '{n} catatan',
+  accessTitle: 'Izinkan Mexerica memakai Chrome Anda?',
+  accessBody:
+    'Mexerica membuka situs, berpindah tab, mengisi formulir, dan mengunduh file tanpa bertanya di setiap langkah.',
+  accessAccounts:
+    'Ini mencakup semua tab dan akun yang sudah Anda masuki, seperti email dan media sosial. Yang dilakukannya di sana atas nama Anda.',
+  accessAsks: 'Kata sandi, Vault, dan pembayaran tetap meminta persetujuan Anda.',
+  accessRemove:
+    'Untuk mencabut izin, buka Pengaturan ekstensi dan pilih Matikan di “Penggunaan Chrome Anda”.',
+  accessAllow: 'Pakai Chrome saya',
+  accessLater: 'Nanti saja',
+  accessSection: 'Penggunaan Chrome Anda',
+  accessOn: 'Aktif. Mexerica dapat memakai semua tab dan akun yang terbuka di Chrome ini.',
+  accessOff: 'Nonaktif. Mexerica hanya memakai tab panel dan tab yang dibukanya.',
+  accessTurnOff: 'Matikan',
+  lockPassword: 'Langkah ini memakai kata sandi.',
+  lockVault: 'Langkah ini menyentuh Vault atau kode keamanan.',
+  lockPayment: 'Langkah ini bisa melakukan pembayaran.',
   driverAsk: 'Tanya dulu',
   driverAskDesc: 'Meminta izin Anda sebelum setiap klik atau pengisian form.',
   driverAuto: 'Otomatis',

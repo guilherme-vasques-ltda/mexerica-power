@@ -1231,3 +1231,20 @@
   color: var(--mx-brand);
   font-weight: 600;
 }
+
+/* The one-time question about using this Chrome */
+.access-slot {
+  padding: 10px 10px 0;
+  max-height: 60%;
+  overflow-y: auto;
+  flex-shrink: 0;
+}
+
+.access-slot[hidden] {
+  display: none;
+}
+
+.access-card p,
+.access-card h2 {
+  margin: 0;
+}

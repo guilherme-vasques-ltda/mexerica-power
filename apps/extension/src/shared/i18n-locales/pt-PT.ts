@@ -87,6 +87,23 @@ export const PT_PT: Record<MessageKey, string> = {
   tabSwitchedError: 'Volte ao separador anotado antes de capturar.',
   pageAttached: 'Página anexada',
   annotationsAttached: '{n} anotações',
+  accessTitle: 'Deixar o Mexerica usar o seu Chrome?',
+  accessBody:
+    'Abre sites, muda de separador, preenche formulários e descarrega ficheiros sem perguntar a cada passo.',
+  accessAccounts:
+    'Isto abrange todos os separadores e as contas em que já iniciou sessão, como o e-mail e as redes sociais. O que ele fizer aí sai em seu nome.',
+  accessAsks: 'Palavras-passe, cofre e pagamentos continuam a pedir o seu sim.',
+  accessRemove:
+    'Para retirar a permissão, abra as Definições da extensão e escolha Desligar em “Utilização do seu Chrome”.',
+  accessAllow: 'Usar o meu Chrome',
+  accessLater: 'Agora não',
+  accessSection: 'Utilização do seu Chrome',
+  accessOn: 'Ligado. O Mexerica pode usar todos os separadores e contas abertos neste Chrome.',
+  accessOff: 'Desligado. O Mexerica usa apenas o separador do painel e os que ele abrir.',
+  accessTurnOff: 'Desligar',
+  lockPassword: 'Este passo usa uma palavra-passe.',
+  lockVault: 'Este passo mexe no cofre ou num código de segurança.',
+  lockPayment: 'Este passo pode fazer um pagamento.',
   driverAsk: 'Perguntar antes',
   driverAskDesc: 'Pede a sua aprovação antes de cada clique ou preenchimento.',
   driverAuto: 'Automático',

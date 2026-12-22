@@ -87,6 +87,23 @@ export const IT: Record<MessageKey, string> = {
   tabSwitchedError: 'Torna alla scheda annotata prima di acquisire.',
   pageAttached: 'Pagina allegata',
   annotationsAttached: '{n} annotazioni',
+  accessTitle: 'Permettere a Mexerica di usare il tuo Chrome?',
+  accessBody:
+    'Apre siti, cambia scheda, compila moduli e scarica file senza chiedere a ogni passo.',
+  accessAccounts:
+    'Riguarda tutte le schede e gli account in cui hai già effettuato l’accesso, come e-mail e social. Quello che fa lì risulta a tuo nome.',
+  accessAsks: 'Password, Volta e pagamenti chiedono sempre il tuo sì.',
+  accessRemove:
+    'Per togliere il permesso, apri le Impostazioni dell’estensione e scegli Disattiva in “Uso del tuo Chrome”.',
+  accessAllow: 'Usa il mio Chrome',
+  accessLater: 'Non ora',
+  accessSection: 'Uso del tuo Chrome',
+  accessOn: 'Attivo. Mexerica può usare tutte le schede e gli account aperti in questo Chrome.',
+  accessOff: 'Disattivato. Mexerica usa solo la scheda del pannello e quelle che apre.',
+  accessTurnOff: 'Disattiva',
+  lockPassword: 'Questo passo usa una password.',
+  lockVault: 'Questo passo riguarda la Volta o un codice di sicurezza.',
+  lockPayment: 'Questo passo può effettuare un pagamento.',
   driverAsk: 'Chiedi prima',
   driverAskDesc: 'Chiede conferma prima di ogni clic o compilazione.',
   driverAuto: 'Automatico',

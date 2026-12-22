@@ -87,6 +87,23 @@ export const GN: Record<MessageKey, string> = {
   tabSwitchedError: 'Ejevy pestaña oñemongurusúvape eñongatu mboyve.',
   pageAttached: 'Página ojoaju',
   annotationsAttached: '{n} maranduhai',
+  accessTitle: '¿Reheja Mexerica oipuru nde Chrome?',
+  accessBody:
+    'Oipe’a tenda, omoambue tendayke, omyenyhẽ formulario ha omboguejy marandurenda oporandu’ỹre káda paso-pe.',
+  accessAccounts:
+    'Kóva ohupyty opaite tendayke ha umi cuenta reikehague, correo ha redes sociales-icha. Ojapóva upépe osẽ nde rérape.',
+  accessAsks: 'Ñe’ẽñemi, bóveda ha jehepyme’ẽ ojerure gueteri ne moneĩ.',
+  accessRemove:
+    'Reipe’a hag̃ua ko moneĩ, eike extensión Configuración-pe ha eiporavo Mbogue “Nde Chrome jepuru” guýpe.',
+  accessAllow: 'Eipuru che Chrome',
+  accessLater: 'Ani ko’ág̃a',
+  accessSection: 'Nde Chrome jepuru',
+  accessOn: 'Hendy. Mexerica ikatu oipuru opaite tendayke ha cuenta ijurujáva ko Chrome-pe.',
+  accessOff: 'Ogue. Mexerica oipuru panel rendayke ha umi ha’e oipe’áva añónte.',
+  accessTurnOff: 'Mbogue',
+  lockPassword: 'Ko paso oipuru peteĩ ñe’ẽñemi.',
+  lockVault: 'Ko paso opoko bóveda térã peteĩ código de seguridad rehe.',
+  lockPayment: 'Ko paso ikatu ojapo peteĩ jehepyme’ẽ.',
   driverAsk: 'Eporandu raẽ',
   driverAskDesc: 'Ojerure ne moneĩ cada clic térã jehai mboyve.',
   driverAuto: 'Ijehegui',
