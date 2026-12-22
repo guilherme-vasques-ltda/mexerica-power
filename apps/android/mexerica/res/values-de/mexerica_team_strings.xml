@@ -21,6 +21,7 @@
     <string name="mexerica_team_share_confirm">Bitte um Weitergabe</string>
     <string name="mexerica_team_share_sent">Anfrage gesendet. Ein Administrator des Teams überprüft es.</string>
     <string name="mexerica_team_requests">Bitte teilen</string>
+    <string name="mexerica_team_requests_failed">Die Freigabeanfragen konnten nicht geladen werden.</string>
     <string name="mexerica_team_requested_by_name">Angefordert von %1$s</string>
     <string name="mexerica_team_review">Rezension</string>
     <string name="mexerica_team_a_member">Ein Mitglied</string>

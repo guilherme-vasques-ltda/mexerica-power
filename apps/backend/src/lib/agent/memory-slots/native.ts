@@ -24,6 +24,7 @@ import {
 } from '../memory-native/store/personal-recall'
 import { retiredPlaybooks } from '../memory-native/store/playbook-lifecycle'
 import { controls } from '../memory-native/store/reviews'
+import { searchMemoryRows } from '../memory-native/store/word-search'
 import { createTeamMemoryTools } from '../memory-native/tools'
 
 import { MEMORY_SPI_VERSION } from './types'
@@ -138,7 +139,7 @@ export const nativeMemoryProvider: MemoryProvider = {
         onMemorySavedItem: ({ scope, item, title }) => {
           ctx.observer.saved(savedEventFromItem(scope, item, title))
         },
-        onMemoryFetched: (memoryId, kind, scope, label) => {
+        onMemoryFetched: (memoryId, kind, scope, label, matchedBy) => {
           ctx.observer.fetched({
             id: memoryId,
             scope,
@@ -146,6 +147,7 @@ export const nativeMemoryProvider: MemoryProvider = {
             // Fetch-time snapshot: the attribution judge's candidate content
             // for fetched-only memories (A4① — never re-read from the store).
             label,
+            ...(matchedBy ? { matchedBy } : {}),
           })
         },
         // The tool layer fires supersede BEFORE the saved frame (and alone on
@@ -180,6 +182,7 @@ export const nativeMemoryProvider: MemoryProvider = {
     hasPersonalRecall,
     personalRecall,
     retiredPlaybooks,
+    search: searchMemoryRows,
     setPersonalRecall,
     importFacts: async ({ userId, teamId, conversationId, facts }) => {
       for (const text of facts) {
@@ -205,6 +208,7 @@ export const nativeMemoryProvider: MemoryProvider = {
         teamId: input.viewer.teamId ?? undefined,
         scope: input.viewer.scope,
         state: input.state,
+        freshness: input.freshness,
       })
 
       return {

@@ -9,6 +9,8 @@ export type Governance = {
   expired: boolean
   stale?: boolean
   staleAfterDays?: number | null
+  /** 1 just confirmed, 0 due for a check, null when it never asks. Absent on older servers. */
+  freshnessRatio?: number | null
 }
 
 export type MemoryChange =
@@ -17,6 +19,7 @@ export type MemoryChange =
   | { action: 'feedback'; feedback: Governance['feedback'] }
   | { action: 'forget' }
 
+export type CheckCounts = { stale: number; soon: number }
 export type SemanticStatus = 'off' | 'loading' | 'ready' | 'failed'
 export type Preferences = {
   revision: number
@@ -28,6 +31,8 @@ export type Preferences = {
   semantic?: { status: SemanticStatus }
   /** Days without confirmation before each type asks for a check. Absent on older servers. */
   shelfLife?: Record<'fact' | 'artifact' | 'episode', number>
+  /** Your memories to check now or within 15 days. Absent on servers without the filters. */
+  checks?: CheckCounts
 }
 
 type Toggle = { id: string; enabled: boolean }
@@ -90,6 +95,12 @@ export type CenterCommand =
   | { op: 'decide'; id: string; revision: number; action: 'accept' | 'dismiss' }
   | ({ op: 'history' } & RecordRef)
   | ({ op: 'manage'; revision: number; change: MemoryChange } & RecordRef)
+  | {
+      op: 'batch'
+      items: { id: string; revision: number }[]
+      action: 'verify' | 'validity' | 'remove'
+      validUntil?: string | null
+    }
   | { op: 'targets' }
   | { op: 'entries'; sessionId: string; state: NotebookState; query?: string }
   | { op: 'add'; sessionId: string; input: NotebookInput }
@@ -105,6 +116,7 @@ type Results = {
   decide: { ok: true; outcome: 'archived' | 'corrected' | 'candidate' | 'dismissed' }
   history: { history: { revision: number; text: string; at: string; origin: Origin }[] }
   manage: { ok: true }
+  batch: { ok: true; done: number; conflicts: string[] }
   /** `takeHome` is absent on servers that cannot copy a channel post into a Bot notebook. */
   targets: { targets: NotebookTarget[]; takeHome?: boolean }
   entries: { items: NotebookItem[] }

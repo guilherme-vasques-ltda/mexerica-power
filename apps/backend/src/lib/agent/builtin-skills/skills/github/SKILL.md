@@ -68,7 +68,7 @@ Permissions: `setup-credentials.sh` prints the session token's actual downscoped
 POST /teams/$TEAM/personal-credentials/github/write
 ```
 
-Pass `installationId` (and optionally `"identity": "personal"` or `"team"`) for a team GitHub App installation, or omit `installationId` for a personal GitHub credential so the server enforces provenance deterministically on every turn.
+Pass `installationId` (and optionally `"identity": "personal"` or `"team"`) for a team GitHub App installation, or omit `installationId` for a personal GitHub credential so the server enforces provenance deterministically on every turn. A 503 `personal_credential_unavailable` or 409 `personal_credential_reconnect_required` means the member's own account cannot be used now: retry the first, ask them to reconnect for the second, and pass `"identity": "team"` only if they agree.
 
 Without a team installation (`personal`): when `list_credentials` lists a selected `personal` / `github` entry, raw personal GitHub bearer tokens are never persisted in the runtime (`403 provenance_stamp_required`). Call the server-side proxies instead:
 - **Reads:** `POST /teams/$TEAM/personal-credentials/github/read` with `{"path":"/repos/OWNER/REPO"}` (plus `"connectionId"` when multiple personal accounts are connected and no account rules choose one).

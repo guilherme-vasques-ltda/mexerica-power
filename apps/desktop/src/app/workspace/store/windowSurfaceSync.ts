@@ -21,6 +21,7 @@ export function paneSurfaceOf(state: WorkspaceState): PaneSurface | null {
     teamId: mainPageTeam ?? state.teamScope?.teamId ?? null,
     mainPageOpen: state.mainPageOpen,
     dockOpen: selectCurrentBucket(state).dockOpen,
+    ...(state.taskSessionId && { taskSessionId: state.taskSessionId }),
   }
 }
 
@@ -68,6 +69,24 @@ export function applyPaneSurface(store: WorkspaceStore, saved: PaneSurface) {
   if (saved.dockOpen && selectCurrentBucket(store.getState()).tabs.length > 0) {
     store.actions.setDockOpen(true)
   }
+}
+
+/** Whether the pane still shows the saved conversation, with no other Task opened over it. */
+export function awaitsPaneTask(store: WorkspaceStore, saved: PaneSurface): boolean {
+  const { sessionId, mainPageOpen, taskSessionId, teamScope } = store.getState()
+
+  return (
+    !mainPageOpen &&
+    taskSessionId === null &&
+    sessionId === saved.sessionId &&
+    (teamScope?.teamId ?? null) === saved.teamId
+  )
+}
+
+/** Reopens the saved Task over its conversation, once the server confirmed both still open. */
+export function applyPaneTask(store: WorkspaceStore, saved: PaneSurface) {
+  if (saved.taskSessionId && awaitsPaneTask(store, saved))
+    store.actions.openTask(saved.taskSessionId)
 }
 
 /** The saved window, its first pane renamed to the pane that is already mounted. */

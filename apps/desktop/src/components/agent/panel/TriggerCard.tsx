@@ -5,6 +5,7 @@ import { useState } from 'react'
 
 import { api } from '../../../api'
 import { t } from '../../../i18n'
+import { nextRunLine } from '../../../mexerica/calendar/nextRunLine'
 import { sourceScheduleRule, viewerSchedule } from '../../../views/triggers/scheduleDisplay'
 import { ConfirmDialog } from '../../ConfirmDialog'
 import { Switch } from '../../ui/Switch'
@@ -122,7 +123,12 @@ export function TriggerCard({
         title={switching ? t('Resume trigger') : t('Pause trigger')}
         description={
           switching
-            ? t('“{name}” will run on its schedule again.', { name: trigger.name })
+            ? [
+                t('“{name}” will run on its schedule again.', { name: trigger.name }),
+                nextRunLine(trigger),
+              ]
+                .filter(Boolean)
+                .join(' ')
             : t('“{name}” will stop running until someone resumes it.', { name: trigger.name })
         }
         confirmLabel={switching ? t('Resume') : t('Pause')}

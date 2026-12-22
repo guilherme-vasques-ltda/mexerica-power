@@ -4,6 +4,7 @@ import { Toast } from '@base-ui/react/toast'
 import { decideErrorToast } from '../../api'
 import {
   isAccountGone,
+  isLegalConsentRequired,
   isNetworkError,
   parseAtlasError,
   safeApiErrorDescription,
@@ -110,6 +111,7 @@ export const toast = {
       safeDescription?: (code: string | undefined) => string
     },
   ) => {
+    if (isLegalConsentRequired(err)) return
     if (opts?.safeDescription) {
       const description = safeApiErrorDescription(
         err,

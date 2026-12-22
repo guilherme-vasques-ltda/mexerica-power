@@ -18,6 +18,7 @@ import {
   APPEARANCE_SECTION,
   APPROVALS_SECTION,
   BOTS_SECTION,
+  CONNECTED_APPS_SECTION,
   CONNECTORS_SECTION,
   ENGINES_SECTION,
   FILES_SECTION,
@@ -112,6 +113,16 @@ test("BERGA's sections and Files show only when the server offers them", () => {
     assert.ok(!none.includes(key), `${key} hidden`)
   for (const key of [BOTS_SECTION, 'device.connectAi', HELP_SECTION])
     assert.ok(none.includes(key), `${key} always there`)
+})
+
+test('connected apps sit with privacy, and only when the server offers them', () => {
+  const groups = unifiedSettingsGroups(everything(), { ...ALL_OFFERS, connectedApps: true })
+  const group = groups.find((g) => g.items.some((i) => i.key === CONNECTED_APPS_SECTION))
+
+  assert.equal(group?.title, 'Privacy and security')
+  assert.ok(
+    !keysOf(unifiedSettingsGroups(everything(), ALL_OFFERS)).includes(CONNECTED_APPS_SECTION),
+  )
 })
 
 test('the search finds a section by an option inside it and by its old place', () => {

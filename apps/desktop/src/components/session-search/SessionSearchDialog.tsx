@@ -10,7 +10,10 @@ import { t } from '../../i18n'
 import { teamMembersQuery } from '../../lib/query/team'
 import { trackSearch } from '../../lib/searchAnalytics'
 import { ASK_BERGA_ID } from '../../mexerica/search/askBergaCommand'
+import { nextStop, shownFilters } from '../../mexerica/search/searchFilter'
 import { SearchFilterChips } from '../../mexerica/search/SearchFilterChips'
+import { openSource } from '../../mexerica/search/sources/openSource'
+import { useSearchSources } from '../../mexerica/search/useSearchSources'
 import { useAskBerga } from '../../mexerica/search/useAskBerga'
 import { useDebouncedValue } from '../agent/panel/historyPageHooks'
 import { InputGroup, InputGroupInput } from '../ui/input-group'
@@ -61,7 +64,17 @@ export function SessionSearchDialog({
   const [filter, setFilter] = useState<SearchFilter>('all')
   const debouncedQuery = useDebouncedValue(query, 200)
   const searchQuery = query.trim() ? debouncedQuery : ''
+  const { sources, tallies, setTally } = useSearchSources({
+    teamId,
+    userId,
+    query: searchQuery,
+    enabled: open && !owner,
+  })
   const inputRef = useRef<HTMLInputElement>(null)
+  const chooseFilter = (next: SearchFilter) => {
+    setFilter(next)
+    inputRef.current?.focus()
+  }
   // Closing hands focus back to where it was, but not to the Search button
   // (its ring and tooltip would light up) and not once a result took the user elsewhere.
   const [focusedBefore] = useState(() =>
@@ -120,6 +133,15 @@ export function SessionSearchDialog({
     inputRef.current?.focus()
   }
 
+  // Empty, Tab switches to People and back; with something typed it walks the chips and keeps it.
+  function onTab(back: boolean) {
+    if (!query.trim() || owner) return switchMode(mode === 'people' ? 'sessions' : 'people')
+    const next = nextStop(shownFilters(filter, tallies), mode === 'people' ? mode : filter, back)
+
+    setMode(next === 'people' ? next : 'sessions')
+    if (next !== 'people') chooseFilter(next)
+  }
+
   function choosePerson(person: TeamMember) {
     setOwner(person)
     setMode('sessions')
@@ -145,11 +167,10 @@ export function SessionSearchDialog({
             finalFocus={finalFocus}
             className="flex h-[min(520px,100%)] w-full max-w-[640px] flex-col overflow-hidden rounded-[var(--sheet-radius)] bg-surface-raised text-main shadow-[shadow:var(--surface-shadow-raised)] outline-none transition-[opacity,transform] duration-[var(--modal-open-dur)] ease-[var(--modal-ease)] data-[ending-style]:scale-[var(--modal-scale-close)] data-[ending-style]:opacity-0 data-[ending-style]:duration-[var(--modal-close-dur)] data-[starting-style]:scale-[var(--modal-scale)] data-[starting-style]:opacity-0 motion-reduce:transition-none"
             onKeyDownCapture={(event) => {
-              // Tab switches between agents and people, so the keyboard reaches both.
               if (event.key === 'Tab' && !event.nativeEvent.isComposing) {
                 event.preventDefault()
                 event.stopPropagation()
-                switchMode(mode === 'people' ? 'sessions' : 'people')
+                onTab(event.shiftKey)
 
                 return
               }
@@ -209,7 +230,7 @@ export function SessionSearchDialog({
                   content={
                     <span className="inline-flex items-center gap-1.5">
                       {mode === 'people' ? t('Back to Bots and tasks') : t('Search people')}{' '}
-                      <Kbd combo="tab" />
+                      {!query.trim() && <Kbd combo="tab" />}
                     </span>
                   }
                 >
@@ -232,7 +253,7 @@ export function SessionSearchDialog({
               )}
             </InputGroup>
             {mode === 'sessions' && !owner && (
-              <SearchFilterChips filter={filter} onFilter={setFilter} />
+              <SearchFilterChips filter={filter} tallies={tallies} onFilter={chooseFilter} />
             )}
             <SearchResults
               key={JSON.stringify([teamId, mode, owner?.id, searchQuery])}
@@ -246,6 +267,14 @@ export function SessionSearchDialog({
               query={searchQuery}
               owner={owner}
               filter={filter}
+              sources={mode === 'sessions' ? sources : undefined}
+              onTally={setTally}
+              onFilter={chooseFilter}
+              onOpenSource={(target) => {
+                navigated.current = target.kind !== 'files'
+                if (target.kind !== 'files') onClose()
+                openSource(teamId, target, onCommand)
+              }}
               inputRef={inputRef}
               pending={query.trim() !== searchQuery}
               onChoosePerson={choosePerson}

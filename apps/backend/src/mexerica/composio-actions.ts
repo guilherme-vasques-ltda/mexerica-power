@@ -5,6 +5,7 @@ import { AppError } from '@/lib/errors'
 
 import { actionLog, actionRate, logReady } from './composio-action-log'
 import {
+  assertPackOpen,
   catalogConnectionKey,
   classifyTool,
   fetchCatalogTool,
@@ -31,6 +32,7 @@ import {
 } from './composio-team-connections'
 import { authorizeConnectionDispatch, mongoConnectionPolicyStore } from './connection-policy-store'
 import { enforceCatalogActionProvenance } from './connector-provenance-catalog'
+import { composioThreadReader } from './gmail-reply-source'
 
 import type { ActionLog } from './composio-action-log'
 import type { CatalogBot, CatalogTool } from './composio-action-parts'
@@ -136,8 +138,10 @@ async function runAuthorizedCatalogAction(params: {
           action,
           effects: classified.effects,
           arguments: args.arguments,
+          readThread: composioThreadReader(request, connection),
         })
 
+        await assertPackOpen(bot, connection)
         // Until Composio answers, whether the action ran is unknown.
         outcome = 'started'
         const call = () =>
@@ -231,6 +235,7 @@ export function createCatalogActions(
         'This connection is not enabled for this bot',
       )
     }
+    await assertPackOpen(bot, connection)
 
     return { connection, policy }
   }
@@ -259,7 +264,10 @@ export function createCatalogActions(
       }),
     )
 
-    return open.filter((row) => row !== null)
+    const allowed = await bot.packGate?.()
+    const enabled = open.filter((row) => row !== null)
+
+    return allowed ? enabled.filter((row) => allowed(row._id.toHexString())) : enabled
   }
 
   const tool = (slug: string) => fetchCatalogTool(request, slug)

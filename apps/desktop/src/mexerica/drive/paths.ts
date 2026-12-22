@@ -64,6 +64,11 @@ export function driveRequest(teamId: string, op: DriveOperation): Request {
 
       return { method: 'GET', path: `${docs}?${search.toString()}` }
     }
+    case 'search': {
+      const search = new URLSearchParams({ q: op.query, ...(op.wiki ? { wiki: 'true' } : {}) })
+
+      return { method: 'GET', path: `${base}/search?${search.toString()}` }
+    }
     case 'choices':
       return { method: 'GET', path: `${base}/choices` }
     case 'hosts':

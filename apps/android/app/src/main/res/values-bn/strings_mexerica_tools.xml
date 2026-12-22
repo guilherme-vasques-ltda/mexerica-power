@@ -10,4 +10,5 @@
     <string name="mx_tool_render_ui">একটি ভিজ্যুয়াল ব্লক দেখান</string>
     <string name="mx_step_naming_this_task">এই টাস্ক নামকরণ</string>
     <string name="mx_tool_failed">%1$s ব্যর্থ হয়েছে</string>
+    <string name="mx_tool_method_propose">কাজ করার একটি ধরন প্রস্তাব করুন</string>
 </resources>

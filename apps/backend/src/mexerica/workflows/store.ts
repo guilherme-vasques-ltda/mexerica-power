@@ -5,7 +5,7 @@ import { AppError } from '@/lib/errors'
 
 import { MAX_OPEN_RUNS_PER_WORKFLOW, OPEN_RUN_STATUSES } from './policy'
 
-import type { RunHistoryEntry, RunStatus, WorkflowDefinition } from './policy'
+import type { CancelledStage, RunHistoryEntry, RunStatus, WorkflowDefinition } from './policy'
 import type { LoopVerdictRecord } from '@/mexerica/loops/verdict'
 import type { ObjectId } from 'mongodb'
 
@@ -33,6 +33,10 @@ export type WorkflowRun = {
   stageDeadlineAt?: Date
   idempotencyKey: string
   pendingEffectKey?: string
+  /** Set only on a run cancelled on an agent step. */
+  cancelledStage?: CancelledStage
+  /** Absent on runs nobody resumed or sent back, and on runs older than this field. */
+  round?: number
   notBefore?: Date
   completedEffects: string[]
   openSlot?: number

@@ -61,6 +61,7 @@ function setup(over: Partial<DeviceAppToolDeps> = {}, approve = true) {
     hosts: () => Promise.resolve([MAC]),
     grants,
     liveTurn: () => liveIf(true),
+    asked: () => Promise.resolve(''),
     member: () => Promise.resolve(true),
     approve: (_ctx, _target, card) => {
       cards.push(card)
@@ -172,6 +173,59 @@ describe('the device_app tool', () => {
 
     expect(result.isError).toBe(true)
     expect(calls).toEqual([])
+  })
+
+  test('a change of date is checked against what was asked, and the card carries only codes', async () => {
+    const asked: string[] = []
+    const { deps, cards, calls, grants } = setup({
+      asked: (turn) => {
+        asked.push(turn.messageId)
+
+        return Promise.resolve('passa para hoje')
+      },
+    })
+
+    await grants.set(
+      { userId: ANA, teamId: 'team-1', botId: BOT, deviceId: MAC.deviceId, app: 'calendar' },
+      'readWrite',
+    )
+    await runDeviceApp(
+      ctx,
+      {
+        app: 'calendar',
+        operation: 'update_event',
+        arguments: { id: 'e', start: '2020-01-01T10:00:00-03:00' },
+      },
+      deps,
+    )
+    expect(asked).toHaveLength(1)
+    expect(cards).toEqual([
+      {
+        app: 'calendar',
+        operation: 'update_event',
+        device: 'Mac da Ana',
+        dateWarnings: ['in_past', 'outside_requested_window'],
+      },
+    ])
+    expect(calls).toHaveLength(1)
+  })
+
+  test('a message that cannot be read leaves the card and the change as before', async () => {
+    const { deps, cards, calls, grants } = setup({
+      asked: () => Promise.reject(new Error('database away')),
+    })
+
+    await grants.set(
+      { userId: ANA, teamId: 'team-1', botId: BOT, deviceId: MAC.deviceId, app: 'calendar' },
+      'readWrite',
+    )
+    await runDeviceApp(
+      ctx,
+      { app: 'calendar', operation: 'update_event', arguments: { id: 'e', title: 'New' } },
+      deps,
+    )
+    expect(cards).toEqual([{ app: 'calendar', operation: 'update_event', device: 'Mac da Ana' }])
+    expect(calls).toHaveLength(1)
   })
 
   test('a removal’s card names the title and date it deletes, nothing else of the call', async () => {

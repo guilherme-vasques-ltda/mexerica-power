@@ -3,6 +3,7 @@ package ai.nuphos.android.mexerica.replyfailure
 import ai.nuphos.android.R
 import ai.nuphos.android.data.AgentChatApi
 import ai.nuphos.android.data.JsonValue
+import ai.nuphos.android.model.Words
 import kotlinx.coroutines.CancellationException
 
 /**
@@ -25,6 +26,15 @@ object ReplyFailure {
         "chat_model_incompatible" -> R.string.reply_failed_chat_model_incompatible
         else -> R.string.reply_failed_unknown
     }
+
+    /**
+     * The Bot's own chat gets the runtime's English error instead of a reason code. The one the app can name,
+     * the same Desktop and the server look for, reads in the person's language; any other is null (MEP-511).
+     */
+    fun noModelWords(error: String?): String? =
+        if (error != null && NO_MODEL.containsMatchIn(error)) Words(R.string.reply_failed_no_model) else null
+
+    private val NO_MODEL = Regex("no model chosen: connect an ai or choose a model", RegexOption.IGNORE_CASE)
 
     /** What a chat read adds to its query: nothing unless the server announced the feature. */
     class Ask(private val call: suspend () -> String) {

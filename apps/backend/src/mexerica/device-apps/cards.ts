@@ -6,6 +6,7 @@
 import { db } from '@/lib/db'
 
 import type { DeviceAppId } from './types'
+import type { DateWarning } from '../calendar/date-checks'
 
 /** The one item a removal deletes, as the bot read it: its title and, for an event, its start. */
 export type DeviceAppCardItem = { title: string; start?: string }
@@ -15,6 +16,8 @@ export type DeviceAppCard = {
   operation: string
   device: string
   item?: DeviceAppCardItem
+  /** What to look at in a date being set (MEP-461): codes only, never the date itself. */
+  dateWarnings?: DateWarning[]
 }
 
 const REMOVALS = new Set(['delete_event', 'delete_reminder'])

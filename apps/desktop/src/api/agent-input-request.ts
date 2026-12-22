@@ -1,4 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import type { ToolRisk } from '../mexerica/outside-signals/tool-risk.ts'
 import type { PersonalCredentialProvider } from '../types/team.ts'
 
 /** The desktop a `computer` request hands over: its Box, its X display, and the title its card shows. */
@@ -38,6 +39,8 @@ export type AgentInputRequest = {
   approvalTimedOut?: boolean
   /** What that call was given, shown as in the Task panel. */
   input?: unknown
+  /** Mexerica: why the external tool that call uses deserves attention. */
+  risk?: ToolRisk
   /** The desktop a `computer` request hands over. */
   desktop?: ComputerDesktop
   /** A Mexerica Plugins card (`preference`): the service it connects, absent for an MCP server. */

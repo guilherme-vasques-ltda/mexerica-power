@@ -21,6 +21,9 @@ swiftc -parse-as-library nuphos-ios/Mexerica/McpDeviceBinding.swift tests/McpDev
 # A Bot's failed reply in its chat: the capability and the reasons, with and without it (MEP-430).
 swiftc -parse-as-library tests/support/LinuxLocalized.swift nuphos-ios/Mexerica/ReplyFailure/MexericaReplyFailure.swift tests/MexericaReplyFailureTests.swift -o "$test_dir/reply-failure-tests"
 "$test_dir/reply-failure-tests"
+# The remote's clipboard reaches the phone only while it holds control and asked for a copy (MEP-364).
+swiftc -parse-as-library nuphos-ios/Mexerica/RemoteClipboard/MexericaClipboardGate.swift tests/MexericaClipboardGateTests.swift -o "$test_dir/clipboard-gate-tests"
+"$test_dir/clipboard-gate-tests"
 swiftc -parse-as-library nuphos-ios/Mexerica/RemoteImages.swift nuphos-ios/Mexerica/SvgImage.swift tests/OriginHostGuardTests.swift -o "$test_dir/origin-host-guard-tests"
 # Which images the app fetches on its own, and which wait for a tap (MEP-479).
 swiftc -parse-as-library nuphos-ios/Mexerica/RemoteImages.swift nuphos-ios/Mexerica/SvgImage.swift nuphos-ios/Mexerica/ExternalImagePolicy.swift \
@@ -42,6 +45,9 @@ swiftc nuphos-ios/Mexerica/Voice/VoiceCapabilities.swift nuphos-ios/Mexerica/Voi
 swiftc -parse-as-library nuphos-ios/Mexerica/Voice/LiveCallProtocol.swift nuphos-ios/Mexerica/Voice/LiveCallInputFrames.swift \
   tests/support/LinuxLocalized.swift tests/support/LinuxCoreFoundation.swift tests/LiveCallInputFramesTests.swift -o "$test_dir/live-call-input-frames-tests"
 "$test_dir/live-call-input-frames-tests"
+# A call hung up while its place is asked for gives it back before the next call asks (MEP-240).
+swiftc -parse-as-library nuphos-ios/Mexerica/Voice/LiveCallPlaces.swift tests/LiveCallPlacesTests.swift -o "$test_dir/live-call-places-tests"
+"$test_dir/live-call-places-tests"
 # What a person lets Berga do by voice in one call: read strictly, shown while in force, sent only whole (MEP-1179).
 swiftc -parse-as-library nuphos-ios/Mexerica/Voice/BergaDriveModel.swift tests/support/LinuxLocalized.swift tests/support/LinuxCoreFoundation.swift \
   tests/BergaDriveModelTests.swift -o "$test_dir/berga-drive-model-tests"
@@ -323,6 +329,7 @@ swiftc -target arm64-apple-ios18.0-macabi -sdk "$macos_sdk" -Fsystem "$macos_sdk
   nuphos-ios/Services/Chat/BrowserTabs.swift \
   nuphos-ios/Services/Chat/AnsweredQuestion.swift \
   nuphos-ios/Services/Desktop/*.swift \
+  nuphos-ios/Mexerica/RemoteClipboard/MexericaClipboardGate.swift \
   nuphos-ios/Services/Terminal/TerminalSession.swift \
   nuphos-ios/Views/Chat/ChatRow.swift \
   nuphos-ios/Views/Chat/ShareSessionSheet.swift \

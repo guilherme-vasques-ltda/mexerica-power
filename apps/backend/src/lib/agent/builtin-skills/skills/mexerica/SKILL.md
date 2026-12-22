@@ -17,7 +17,7 @@ For public end-user guides (PT-BR and English) you can also link to `https://doc
 - `references/client-surfaces.md` — Desktop (workspace tabs: Browser, Files, Local/AI terminals, Maps, Screens, Monitoring, GitHub PRs), Mobile (iOS & Android), Chrome extension, and CLI.
 - `references/berga-tower-director.md` — Berga (CEO/coordinator), Control tower, automatic approvals (5-approval rule), Stalled tasks (Autopilot), Director mode, Lessons, Notices, and Focus mode.
 - `references/bots-sessions-tasks.md` — Bots vs Tasks, starter models, group chats, adding people & access, task fork, task plan, shared tasks, Inbox, Vault secret card, context usage/pruning, maps in chat, and Archived.
-- `references/automations-calendar-loops.md` — Automation calendar, Triggers (cron, webhook, Google events, draft-off rule, 5-failure auto-pause, payload filters), and Loops.
+- `references/automations-calendar-loops.md` — Automation calendar, Triggers (cron, webhook, Google events, draft-off rule, 5-failure auto-pause, payload filters), Loops, and One-time checks.
 - `references/personal-areas.md` — My tasks, People, and Notes: limits, privacy, and how Berga/Bots use them in private owner turns.
 - `references/projects-drive-files.md` — Projects, Drive/Documents/Wiki, Files & storage, and how to guide someone to their storage setup without handling their credentials.
 - `references/memories-and-skills.md` — Memories (all 7 tabs: Personal, Team shared, Notebooks, Reviews, Methods, Projects, Preferences, governance) and Skills (Team/Personal, GitHub links, Skill packs, Discover, import, security scan).

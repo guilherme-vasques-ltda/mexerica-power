@@ -190,7 +190,11 @@ test('a tool call a conversation waits on is a row of its owner, counted, and go
             waitId: 'w1',
             kind: 'agent-permission',
             ref: 'call-1',
-            toolCall: { title: 'Run command', input: { command: 'rm -rf build' } },
+            toolCall: {
+              title: 'Run command',
+              input: { command: 'rm -rf build' },
+              risk: { reasons: ['confusing_name'] },
+            },
             createdAt: 1,
           },
         ],
@@ -214,6 +218,7 @@ test('a tool call a conversation waits on is a row of its owner, counted, and go
       ['tool-approval', 'call-1', 'Clear the build cache', { command: 'rm -rf build' }],
     ],
   )
+  assert.deepEqual(rows[1]?.request.risk, { reasons: ['confusing_name'] })
   assert.equal(inboxCount([owned, shared], new Map(), Date.now(), approvals), 2)
   assert.equal(inboxCount([owned, shared], new Map()), 1)
   assert.deepEqual(

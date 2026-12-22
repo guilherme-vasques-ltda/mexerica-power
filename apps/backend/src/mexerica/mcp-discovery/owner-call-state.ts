@@ -45,9 +45,10 @@ const fields = new Map<string, ReadonlyMap<string, DisplayableArgument>>([
   ],
 ])
 
-export const agentOf = ({ actorId, sessionId }: DiscoveryAudience) => ({
+export const agentOf = ({ actorId, sessionId, turnId }: DiscoveryAudience) => ({
   userId: actorId,
   sessionId,
+  turnKey: turnId,
 })
 
 function protectedFor(row: TeamMcpServer) {

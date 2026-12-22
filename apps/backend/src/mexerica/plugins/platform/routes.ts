@@ -56,12 +56,12 @@ export function createPlatformRoutes<V extends { userId: string }>(
     c.json({ platform: { version: PLATFORM_VERSION, apiVersion: PLATFORM_API_VERSION } }),
   )
 
-  app.get('/:teamId/catalog', (c) => {
+  app.get('/:teamId/catalog', async (c) => {
     const scope = { userId: (c.var as V).userId, teamId: c.req.param('teamId').toLowerCase() }
 
     return c.json({
       version: PLATFORM_VERSION,
-      plugins: projectPlugins(deps.registry(), scope, deps.sources),
+      plugins: await projectPlugins(deps.registry(), scope, deps.sources),
     })
   })
 

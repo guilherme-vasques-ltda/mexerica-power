@@ -17,6 +17,7 @@ export const projectCapabilities = (
   deliverables = false,
   deliverableComments = false,
   workflows = false,
+  driveFolder = false,
 ) => ({
   ...MEXERICA_PROJECTS_CAPABILITIES,
   ...(notes ? { projectNotes: 1, sealedProjectNotes: 1 } : {}),
@@ -25,4 +26,5 @@ export const projectCapabilities = (
   ...(deliverables ? { deliverables: 1, deliverableMentions: 1, deliverableHistory: 1 } : {}),
   ...(deliverables && deliverableComments ? { deliverableComments: 1 } : {}),
   ...(workflows ? { projectWorkflows: 1 } : {}),
+  ...(driveFolder ? { projectDriveFolder: 1 } : {}),
 })

@@ -18,6 +18,11 @@ export async function deviceView(
   online?: boolean,
 ) {
   online ??= await deps.isOnline(device.userId, device.deviceId)
+  // Mexerica (MEP-1145): a phone offers "Stop bots" only when the computer says whether it is paused.
+  const computerPaused =
+    level !== 'use' && online
+      ? await deps.computerPaused?.(device.userId, device.deviceId)
+      : undefined
   const updating = boxUpdatingSince(device)
   const state = device.box && deps.box ? await deps.box.state(device, online) : undefined
   const pausedBy = state === 'paused' ? await deps.box?.pausedBy(device) : undefined
@@ -47,6 +52,7 @@ export async function deviceView(
           },
         }
       : {}),
+    ...(typeof computerPaused === 'boolean' ? { computerPaused } : {}),
     createdAt: device.createdAt.toISOString(),
     // The IP is personal data: only for those who manage the machine.
     ...(level !== 'use' && device.lastSeenAt

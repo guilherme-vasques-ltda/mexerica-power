@@ -9,6 +9,7 @@ import { comboText, isMac } from '../../../lib/platform'
 import { ReviewDraft } from '../../../mexerica/chat/ReviewDraft'
 import { EngineFeature } from '../../../mexerica/engine/EngineFeature'
 import { SaveDecision } from '../../../mexerica/project-memory/SaveDecision'
+import { RewindButton } from '../../../mexerica/chat/rewind/RewindButton'
 import { ReadAloudButton } from '../../../mexerica/voice/ReadAloudButton'
 import { AddReactionButton } from '../../reactions/MessageReactions'
 import { toast } from '../../ui/toast'
@@ -165,6 +166,7 @@ export function AssistantMessageActions({
         </EngineFeature>
       )}
       {decision && <SaveDecision key={decision.messageId} {...decision} text={text} />}
+      {decision && !alwaysVisible && <RewindButton messageId={decision.messageId} />}
       {onSelectRating && ratingButton('up')}
       {onSelectRating && ratingButton('down')}
       {reactTo && (

@@ -14,6 +14,14 @@ enum MexericaReplyFailure {
         return body?["channelReplyFailures"] as? Bool == true
     }
 
+    /// The Bot's own chat gets the runtime's English error instead of a reason code. The one the app can name,
+    /// the same Desktop and the server look for, reads in the person's language; any other is nil (MEP-511).
+    static func noModelText(_ error: String?) -> String? {
+        guard let error, error.range(of: "no model chosen: connect an ai or choose a model", options: .caseInsensitive) != nil
+        else { return nil }
+        return Reason.no_model.text
+    }
+
     /// The reason code the server sends; a code this app does not know reads as `unknown`.
     enum Reason: String, Equatable, Sendable {
         case tools, offline, auth, usage, timeout, opencode_config, no_model, chat_model_incompatible, unknown

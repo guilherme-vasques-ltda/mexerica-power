@@ -24,6 +24,14 @@ test('the routes are the ones the server mounts, per team', () => {
   )
 })
 
+test('the status summary is read from the team home route', () => {
+  assert.deepEqual(homeRequest('team1', { kind: 'statusSummary' }), {
+    method: 'GET',
+    path: '/teams/team1/mexerica-home/status-summary',
+  })
+  assert.throws(() => homeRequest('../x', { kind: 'statusSummary' }))
+})
+
 test('Loops: the list and one action per loop, on the routes the server mounts', () => {
   const id = 'a'.repeat(24)
 
@@ -45,6 +53,38 @@ test('Loops: the list and one action per loop, on the routes the server mounts',
   })
   for (const loopId of ['../x', 'a'.repeat(23), 'A'.repeat(24), 7, undefined])
     assert.throws(() => homeRequest('t', { kind: 'pauseLoop', loopId } as never))
+})
+
+test('one-time checks: only known fields and one check at a time cross', () => {
+  const checkId = 'b'.repeat(24)
+  const base = '/teams/team1/mexerica-home/scheduled-checks'
+  const check = {
+    sessionId: 's1',
+    label: 'Loja',
+    dueAt: '2026-12-22T12:00:00.000Z',
+    check: { kind: 'http' as const, url: 'https://loja.example/' },
+    ownerConsent: true as const,
+  }
+
+  assert.deepEqual(homeRequest('team1', { kind: 'checks' }), { method: 'GET', path: base })
+  assert.deepEqual(
+    homeRequest('team1', {
+      kind: 'createCheck',
+      check: { ...check, extra: 1, check: { ...check.check, method: 'POST' } } as never,
+    }),
+    { method: 'POST', path: base, body: check },
+  )
+  assert.deepEqual(homeRequest('team1', { kind: 'approveCheck', checkId }), {
+    method: 'POST',
+    path: `${base}/${checkId}/approve`,
+  })
+  assert.deepEqual(homeRequest('team1', { kind: 'cancelCheck', checkId }), {
+    method: 'DELETE',
+    path: `${base}/${checkId}`,
+  })
+  assert.throws(() => homeRequest('t', { kind: 'approveCheck', checkId: '../x' }))
+  for (const bad of [null, { ...check, ownerConsent: false }, { ...check, label: '' }])
+    assert.throws(() => homeRequest('t', { kind: 'createCheck', check: bad } as never))
 })
 
 test('the calendar reads only the person’s own reminders still to come, with no write', () => {
@@ -103,4 +143,29 @@ test('the check before waking: its status and a dry test, on the routes the serv
       scheduledGate: { steps: [{ op: 'x'.repeat(5000) }] },
     }),
   )
+})
+
+test('held messages: the list and the four decisions, on the routes the server mounts', () => {
+  const heldId = 'c'.repeat(24)
+  const decide = (decision: unknown, id: unknown = heldId) =>
+    homeRequest('team1', { kind: 'decideHeldMessage', heldId: id, decision } as never)
+
+  assert.deepEqual(homeRequest('team1', { kind: 'heldMessages' }), {
+    method: 'GET',
+    path: '/teams/team1/mexerica-home/held-messages',
+  })
+  for (const decision of [
+    { action: 'run' },
+    { action: 'read' },
+    { action: 'edit', text: 'Hello' },
+    { action: 'reply', text: 'Only say hello' },
+  ])
+    assert.deepEqual(decide(decision), {
+      method: 'POST',
+      path: `/teams/team1/mexerica-home/held-messages/${heldId}/decision`,
+      body: decision,
+    })
+  for (const decision of [null, {}, { action: 'delete' }, { action: 'edit' }])
+    assert.throws(() => decide(decision))
+  assert.throws(() => decide({ action: 'run' }, '../x'))
 })

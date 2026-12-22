@@ -1,3 +1,7 @@
+import { toolRiskField } from './outside-signals/tool-risk.ts'
+
+import type { ToolRisk } from './outside-signals/tool-risk.ts'
+
 export type CatalogChoice = 'allow' | 'reject'
 
 export type CatalogCard = {
@@ -10,6 +14,7 @@ export type CatalogCard = {
   afterRead: boolean
   externalRead?: boolean
   ordinary?: boolean
+  risk?: ToolRisk
 }
 
 const tools = new Set(['resolve-library-id', 'query-docs', 'firecrawl_search'])
@@ -56,7 +61,9 @@ export function catalogCardOf(value: unknown): CatalogCard | undefined {
   )
     return
 
-  return card as CatalogCard
+  const { risk, ...rest } = card as CatalogCard
+
+  return { ...rest, ...toolRiskField(risk) }
 }
 
 export const catalogDecision = (

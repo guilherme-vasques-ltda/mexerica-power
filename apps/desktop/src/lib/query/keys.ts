@@ -11,6 +11,8 @@ export const queryKeys = {
     [...queryKeys.team(teamId), 'default-model', userId, epoch, visit] as const,
   defaultModelCatalog: (setting: readonly unknown[], revision: number, runtimeId: string) =>
     [...setting, 'catalog', revision, runtimeId] as const,
+  /** The server's public model catalog: what is new, retired and its successor. */
+  modelCatalog: (teamId: string) => [...queryKeys.team(teamId), 'model-catalog'] as const,
   autoCompaction: (teamId: string, userId: string) =>
     [...queryKeys.team(teamId), 'auto-compaction', userId] as const,
   answerSuggestion: (teamId: string, sessionId: string, requestId: string, updatedAt?: string) =>
@@ -70,6 +72,9 @@ export const queryKeys = {
   /** The Bot's checklist in its owner's private chat. */
   botChatPlan: (teamId: string, channelId: string) =>
     [...queryKeys.team(teamId), 'bot-chat-plan', channelId] as const,
+  /** A conversation's last checklist, for the Work section beside it. */
+  workPlan: (teamId: string, sessionId: string) =>
+    [...queryKeys.team(teamId), 'work-plan', sessionId] as const,
   /** What the objects posts point to are now (#6602), each read once for every post naming it. */
   entityRefs: (teamId: string) => [...queryKeys.team(teamId), 'entity-ref'] as const,
   entityRef: (teamId: string, kind: string, id: string) =>

@@ -16,7 +16,8 @@ type Scope = Pick<AgentConversation, 'teamId' | 'userId' | 'sessionId'>
 type Message = Pick<AgentMessage, 'role' | 'parts' | 'metadata' | 'turnOrigin'>
 type IsFollowup = (input: Input) => boolean
 
-function alarmId(input: Input) {
+/** The reminder a message was delivered for, when it is scheduled work. */
+export function alarmId(input: Input) {
   const sender = input.metadata?.sender
 
   if (sender?.type !== 'system' || !sender.id.startsWith(SCHEDULED_WORK_SENDER)) return

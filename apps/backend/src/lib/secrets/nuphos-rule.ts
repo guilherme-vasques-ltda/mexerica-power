@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // A secretlint rule for what the recommended preset does not cover: Nuphos
 // tokens, the loose key shapes we redact even when the preset's checksum or
 // parse validation would let a fake-looking one through, and (in contextual
@@ -80,6 +81,14 @@ const TOKEN_SHAPES: Shape[] = [
   // Trailing -/_ segments belong to the key; stopping at the first one would
   // leave a suffix too short for the entropy sweep to catch.
   { kind: 'api-key', pattern: /\bsk-[A-Za-z0-9]{20,}(?:[-_][A-Za-z0-9]+)*/dg },
+  // Mexerica: OpenAI project keys, Google API keys and a pasted Bearer value.
+  { kind: 'openai', pattern: /\bsk-(?:proj|svcacct|admin)-[A-Za-z0-9_-]{32,}/dg },
+  { kind: 'google-api-key', pattern: /\bAIza[0-9A-Za-z_-]{35}(?![0-9A-Za-z_-])/dg },
+  {
+    kind: 'bearer-token',
+    pattern: /\bBearer\s+(?=[A-Za-z._~+/=-]{0,200}\d)([A-Za-z0-9._~+/=-]{24,})/dg,
+    group: 1,
+  },
 ]
 
 const PEM_HEADER: Shape = {
