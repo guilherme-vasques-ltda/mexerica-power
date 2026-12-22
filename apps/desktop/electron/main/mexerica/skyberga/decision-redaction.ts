@@ -156,7 +156,11 @@ export function standsIn(request: string): (text: string) => boolean {
         !sameVerb.test(before.slice(-3))
       )
         continue
-      if (first && hasWord.test(before)) continue
+      // Some languages put the verb last, "konto löschen". A longer text is a message, not a button.
+      const { deletes, undoes: reverts } = careOf(plain(after))
+      const verbLast = (deletes || reverts) && after.trim().split(/\s+/u).length <= 2
+
+      if (first && (known || hasWord.test(before) || verbLast)) continue
       if (care.denies && !careOf(plain(request + (restOfWord.exec(after)?.[0] ?? ''))).denies)
         continue
       if (!whole || (!joined(before, request) && !joined(request, after))) return true
