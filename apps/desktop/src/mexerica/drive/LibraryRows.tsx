@@ -28,9 +28,9 @@ type Props = {
   wiki: boolean
   onFolder: (name: string) => void
   onOpen: (id: string) => void
-  onTemplate: (doc: DriveEntry) => void
+  onTemplate?: (doc: DriveEntry) => void
   downloading?: string
-  onDownload: (file: StoredFile) => void
+  onDownload?: (file: StoredFile) => void
 }
 
 export function LibraryRows({
@@ -65,7 +65,7 @@ export function LibraryRows({
           <button
             type="button"
             onClick={() => onFolder(name)}
-            className="flex w-full items-center gap-3 rounded-lg px-3 py-3 text-left hover:bg-state-hover"
+            className="flex w-full cursor-pointer items-center gap-3 rounded-lg px-3 py-3 text-left hover:bg-state-hover focus-visible:ring-2 focus-visible:ring-line-focus focus-visible:ring-inset"
           >
             <Folder className="size-4 shrink-0 text-secondary" />
             <span className="flex-1 truncate font-medium">
@@ -82,7 +82,7 @@ export function LibraryRows({
           <li key={doc.id} className="flex items-center gap-2 rounded-lg px-3 hover:bg-state-hover">
             <button
               type="button"
-              className="flex min-w-0 flex-1 items-center gap-3 py-3 text-left"
+              className="flex min-w-0 flex-1 cursor-pointer items-center gap-3 rounded-lg py-3 text-left focus-visible:ring-2 focus-visible:ring-line-focus focus-visible:ring-inset"
               onClick={() => onOpen(doc.id)}
             >
               <Icon className="size-4 shrink-0 text-secondary" />
@@ -96,7 +96,7 @@ export function LibraryRows({
             {!wiki && doc.publishedVersion && (
               <span className="text-xs text-secondary">{t('Published')}</span>
             )}
-            {!wiki && !doc.archived && doc.template && (
+            {onTemplate && !wiki && !doc.archived && doc.template && (
               <Button size="xs" variant="secondary" onClick={() => onTemplate(doc)}>
                 <LayoutTemplate className="size-3.5" />
                 {t('Use template')}
@@ -105,16 +105,9 @@ export function LibraryRows({
           </li>
         )
       })}
-      {rows.files.map((file) => (
-        <li key={`file:${file.id}`}>
-          <button
-            type="button"
-            aria-label={t('Download {name}', { name: file.name })}
-            disabled={file.state !== 'ready' || downloading !== undefined}
-            aria-busy={downloading === file.id}
-            className="flex w-full items-center gap-3 rounded-lg px-3 py-3 text-left enabled:hover:bg-state-hover disabled:opacity-60"
-            onClick={() => onDownload(file)}
-          >
+      {rows.files.map((file) => {
+        const details = (
+          <>
             <File className="size-4 shrink-0 text-secondary" />
             <span className="min-w-0 flex-1">
               <span className="block truncate font-medium" title={file.name}>
@@ -125,14 +118,33 @@ export function LibraryRows({
                 {file.state !== 'ready' && ` · ${t('Not available')}`}
               </span>
             </span>
-            {downloading === file.id ? (
-              t('Downloading…')
+          </>
+        )
+
+        return (
+          <li key={`file:${file.id}`}>
+            {onDownload ? (
+              <button
+                type="button"
+                aria-label={t('Download {name}', { name: file.name })}
+                disabled={file.state !== 'ready' || downloading !== undefined}
+                aria-busy={downloading === file.id}
+                className="flex w-full items-center gap-3 rounded-lg px-3 py-3 text-left focus-visible:ring-2 focus-visible:ring-line-focus focus-visible:ring-inset enabled:cursor-pointer enabled:hover:bg-state-hover disabled:opacity-60"
+                onClick={() => onDownload(file)}
+              >
+                {details}
+                {downloading === file.id ? (
+                  t('Downloading…')
+                ) : (
+                  <Download className="size-4 text-secondary" />
+                )}
+              </button>
             ) : (
-              <Download className="size-4 text-secondary" />
+              <div className="flex items-center gap-3 px-3 py-3">{details}</div>
             )}
-          </button>
-        </li>
-      ))}
+          </li>
+        )
+      })}
     </ul>
   )
 }
