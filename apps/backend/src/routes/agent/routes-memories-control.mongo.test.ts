@@ -225,6 +225,35 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Native memory controls', () => {
     ).toBe(200)
     expect((await change(shared, 1, { action: 'forget' }, 'team')).status).toBe(200)
   })
+  test('opening one memory obeys its owner, its scope and its current state', async () => {
+    const open = async (key: string, scope = 'personal') => {
+      const response = await call(`memories/${key}`, 'GET', undefined, token, scope)
+
+      return { status: response.status, body: await response.text() }
+    }
+    const mine = await fact('My rule')
+    const shared = await fact('Team rule', { scope: 'team', ownerUserId: null })
+    const foreign = await fact('Private to someone else', { ownerUserId: id() })
+    const otherTeam = await fact('Elsewhere', { scope: 'team', ownerUserId: null, teamId: id() })
+    const removed = await fact('Removed rule', { disabledAt: now })
+
+    expect((await open(mine)).status).toBe(200)
+    expect((await open(shared, 'team')).status).toBe(200)
+    for (const [key, scope] of [
+      [foreign, 'personal'],
+      [foreign, 'team'],
+      [mine, 'team'],
+      [shared, 'personal'],
+      [otherTeam, 'team'],
+      [removed, 'personal'],
+    ] as const) {
+      const { status, body } = await open(key, scope)
+
+      expect(status).toBe(404)
+      expect(body).not.toMatch(/Private to someone else|My rule|Team rule|Elsewhere|Removed rule/)
+    }
+    await agentMemories().deleteOne({ _id: new ObjectId(otherTeam) })
+  })
   test('vector stays internal on reads and is discarded on supersede', async () => {
     const key = await fact('Old instructions', { hybridVector })
     const row = await get(key)

@@ -15,6 +15,15 @@ Memories are what Bots remember. Instructions are rules they should follow. The 
 
 In **Personal → Memories** and **Team → Memories**, switch from **Active** to **Removed** to find removed memories in that scope. Older clients may still show separate settings entries.
 
+### Why a memory appeared in the chat (Desktop)
+Under a reply, **Looked up N memories** lists the memories the Bot searched or opened. Each one can say why it appeared:
+- **same words:** the search found words you used. If search by meaning is not available on the server, every search result says this.
+- **same meaning:** the wording is different, but the subject is the same.
+- **words and meaning:** both.
+- **pinned to your profile** and **you marked it as useful:** the current state of your own personal memory.
+
+A memory the Bot opened directly, or one from an older conversation or server, has no search reason. Click a memory to open its details in **Memories and instructions**. If it was removed or you do not have access, the app says so and does not open it. Facts pinned to your profile are also given to the Bot automatically in private tasks; that automatic use is not listed in the chat. The iOS and Android apps and the CLI do not show these reasons yet.
+
 ### Memory governance
 On any memory entry you can mark it **Useful** or **Incorrect**, **Correct** its text (up to 2,000 chars — turns off automatic recall for corrected personal memories), set a future **Validity** date, view **Version history**, **Remove** reversibly (with optional reason up to 300 chars), or **Forget permanently** (erases memory + history and blocks automatic re-entry).
 - **Default freshness flags:** memories are never deleted automatically, but older records without a manual validity date are flagged as **stale** so you and Bots know to re-verify them first — **facts: 90 days**, **artifacts: 30 days**, **episodes: 14 days**. Pinned profile memories and preference/rule/policy memories never go stale by default. In the Desktop app these memories show **Needs a check** in the list, with an explanation when opened. Marking one **Useful** confirms it and restarts the period without changing its edit date; unmarking takes the confirmation back. Correcting it or setting a new validity also clears the flag. Before that, the **Validity** column shows a small bar that empties as the check gets closer (hover it for the days left, or the date you set); memories that never ask for a check keep it full, **Useful** adds a check mark, and expired or incorrect ones say so. The bar is only time, not a score of how true or used a memory is.

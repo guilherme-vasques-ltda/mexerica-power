@@ -3,6 +3,7 @@ import { createContext } from 'react'
 
 import { t } from '../../../i18n/index.ts'
 
+import type { MemoryMatch } from './memoryProvenanceLabels.ts'
 import type { AgentMemoryIngestEventItem } from '../../../api'
 import type { TurnPart } from '../../../mexerica/chat/checkpoints/turnPart.ts'
 import type { CloudSetupHandoffPart } from '../../../mexerica/cloud-setup-handoff.ts'
@@ -214,6 +215,8 @@ export type MemoryProvenancePart = {
   // what was remembered immediately. Absent on frames persisted before this
   // existed — the view still falls back to fetching each memory.
   labels?: Record<string, string>
+  // How the search found each memory. Absent from older servers and for memories opened by id.
+  matchedBy?: Record<string, MemoryMatch>
   teamId?: string
   createdAt: string
 }

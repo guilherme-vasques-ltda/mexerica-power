@@ -9,8 +9,10 @@ import { useCurrentUser } from '../hooks/useCurrentUser'
 import { useToolbarSlot } from '../hooks/useToolbarControls'
 import { t } from '../i18n'
 import { MemoryCenter } from '../mexerica/memory-center/MemoryCenter'
+import { MemoryOpeningNotice } from '../mexerica/memory-center/MemoryOpeningNotice'
 import { useCenterRead } from '../mexerica/memory-center/queries'
 import { ReviewBar } from '../mexerica/memory-center/ReviewBar'
+import { useMemoryOpening } from '../mexerica/memory-center/useMemoryOpening'
 
 import { applyFilter } from './cloud/shared'
 import { MemoryDetailPane } from './memories/MemoryDetailPane'
@@ -18,6 +20,7 @@ import { MemoryRows } from './memories/MemoryRows'
 import { useMemoriesList } from './memories/useMemoriesList'
 import { useMemoryActions } from './memories/useMemoryActions'
 import { useMemoryScorecard } from './memories/useMemoryScorecard'
+import { useResetOnKey } from './useResetOnKey'
 
 import type { AgentMemoryScope } from '../api'
 import type { MemoryTab } from '../mexerica/memory-center/MemoryCenter'
@@ -76,11 +79,17 @@ function MemoryList({
     detailRequestRef,
     reload,
   } = list
+  const opening = useMemoryOpening({ teamId, userId }, scope)
+
+  useResetOnKey(stateFilter, opening.close)
   const actions = useMemoryActions({
     teamId,
     scope,
     stateFilter,
-    removeFromList,
+    removeFromList: (id) => {
+      removeFromList(id)
+      opening.close()
+    },
     selectedId,
     setSelectedId,
     setSelectedMemory,
@@ -119,12 +128,13 @@ function MemoryList({
     scope === 'personal' && stateFilter === 'live' && usable ? settings?.checks : undefined
   const { scores } = useMemoryScorecard(teamId, rows)
   const row = rows.find((memory) => memory.id === selectedId)
-  const selected =
+  const chosen =
     row &&
     selectedMemory?.id === row.id &&
     (selectedMemory.governance?.revision ?? 0) >= (row.governance?.revision ?? 0)
       ? selectedMemory
       : row
+  const selected = chosen ?? opening.memory
   const { openMemory, restoreMemory, canAct, canManage } = actions
 
   return (
@@ -136,6 +146,7 @@ function MemoryList({
           selected ? 'flex-1 min-w-0 border-r border-line-control/60' : 'flex-1 min-w-0',
         )}
       >
+        <MemoryOpeningNotice opening={opening} />
         {checks && (
           <ReviewBar
             owner={{ teamId, userId }}
@@ -151,9 +162,13 @@ function MemoryList({
           />
         )}
         <MemoryRows
-          list={list}
+          list={{ ...list, selectedId: selected?.id ?? null }}
           selectable={Boolean(checks)}
-          openMemory={openMemory}
+          openMemory={(memory) => {
+            opening.close()
+
+            return openMemory(memory)
+          }}
           scope={scope}
           rows={rows}
           scores={scores}
@@ -190,6 +205,7 @@ function MemoryList({
           onClose={() => {
             setSelectedId(null)
             setSelectedMemory(null)
+            opening.close()
           }}
         />
       )}

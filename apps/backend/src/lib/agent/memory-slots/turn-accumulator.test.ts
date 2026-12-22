@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // T-Phase2: the per-turn accumulator that replaces agent.ts's loose observer
 // maps (fetchedMemoryIds / fetchedMemoryLabels / supersededMemoryIds) and the
 // inline memory.searched sink. Contract under test: exact telemetry payload
@@ -268,6 +269,18 @@ describe('fetched sink + view()', () => {
 
     expect(view.fetchedIds).toEqual(['g1'])
     expect(view.fetchedLabels.get('g1')).toBe('second')
+  })
+
+  test('matchedBy survives an open by id and widens when two searches differ', () => {
+    const { acc } = make()
+
+    acc.observer.fetched({ id: 'a', scope: 'personal', matchedBy: 'text' })
+    acc.observer.fetched({ id: 'a', scope: 'personal' })
+    acc.observer.fetched({ id: 'b', scope: 'team', matchedBy: 'meaning' })
+    acc.observer.fetched({ id: 'b', scope: 'team', matchedBy: 'text' })
+    acc.observer.fetched({ id: 'c', scope: 'team' })
+
+    expect(Object.fromEntries(acc.view().fetchedMatches)).toEqual({ a: 'text', b: 'both' })
   })
 
   test('view carries provider/turn identity for MemoryRef stamping downstream', () => {

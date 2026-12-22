@@ -17,6 +17,7 @@ const dom = new Window()
 const browser: Record<string, unknown> = {
   window: dom,
   navigator: dom.navigator,
+  CustomEvent: dom.CustomEvent,
   IS_REACT_ACT_ENVIRONMENT: true,
 }
 
@@ -37,6 +38,8 @@ let managesInstructions = false
 let offersResponseStyle = false
 let audience = 'a'.repeat(64)
 const memoryReads: string[] = []
+const memoryOpens: string[][] = []
+let openFailure: Error | undefined
 const instructionReads: string[] = []
 const instructionWrites: unknown[] = []
 let instructions: Instruction[]
@@ -192,7 +195,16 @@ Object.assign(dom, {
       instructionWrites.push({ teamId, id, input })
       instructions = instructions.map((item) => (item.id === id ? { ...item, ...input } : item))
     },
-    agentGetMemory: async () => structuredClone(memory),
+    agentGetMemory: async (id: string, teamId: string, scope: string) => {
+      memoryOpens.push([id, teamId, scope])
+      if (openFailure) throw openFailure
+
+      return {
+        ...structuredClone(memory),
+        id,
+        ...(id === 'm' ? {} : { text: 'A fact further down the list' }),
+      }
+    },
     agentGetMemoryScorecard: async () => ({ scores: {} }),
   },
 })
@@ -244,6 +256,7 @@ const body = dom.document.body
 const host = body.appendChild(dom.document.createElement('div'))
 const { MemorySettings } = await import('./MemorySettings')
 const { resolveMemorySettings } = await import('./settings-route')
+const { openMemory } = await import('./openMemory')
 const client = new QueryClient()
 let root: ReturnType<typeof createRoot>
 
@@ -252,6 +265,7 @@ beforeEach(() => {
   enabled = false
   revoked = false
   empty = false
+  openFailure = undefined
   listed = [memory]
   conflicts = []
   role = 'VIEWER'
@@ -283,6 +297,7 @@ afterEach(async () => {
   client.clear()
   commands.length = 0
   memoryReads.length = 0
+  memoryOpens.length = 0
   instructionReads.length = 0
   instructionWrites.length = 0
 })
@@ -845,4 +860,54 @@ test('empty native lists still expose the notebook and review tabs', async () =>
   assert.match(body.textContent, /t\/owner\/room/)
   await click('Reviews')
   assert.match(body.textContent, /Repeated evidence/)
+})
+
+test('a memory opened from a chat shows its existing detail, even off the loaded page', async () => {
+  enabled = true
+  openMemory({ id: 'far', scope: 'team' })
+  await render('t', 'workspace.memories#team')
+  assert.deepEqual(memoryOpens, [['far', 't', 'team']])
+  assert.match(body.textContent, /Team shared memory/)
+  assert.match(body.textContent, /A fact further down the list/)
+  await click('One fact')
+  assert.doesNotMatch(body.textContent, /A fact further down the list/)
+  await click('Personal')
+  await click('Team')
+  assert.doesNotMatch(body.textContent, /Team shared memory/)
+})
+
+test('a request for one scope never opens in the other', async () => {
+  enabled = true
+  openMemory({ id: 'far', scope: 'personal' })
+  await render('t', 'workspace.memories#team')
+  assert.deepEqual(memoryOpens, [])
+  assert.doesNotMatch(body.textContent, /A fact further down the list/)
+})
+
+test('a memory removed or not readable shows one plain sentence and no detail', async () => {
+  enabled = true
+  openFailure = new Error('__ATLAS_API_ERROR__{"message":"Memory not found","code":"not_found"}')
+  openMemory({ id: 'foreign', scope: 'personal' })
+  await render()
+  assert.match(body.textContent, /This memory was removed or you no longer have access to it\./)
+  assert.doesNotMatch(body.textContent, /not_found|ATLAS|Memory not found|Personal memory/)
+  await click('Close')
+  assert.doesNotMatch(body.textContent, /no longer have access/)
+  assert.match(body.textContent, /One fact/)
+})
+
+test('a detail that loses access while open closes, and a passing failure can be retried', async () => {
+  enabled = true
+  openFailure = new Error('fetch failed')
+  openMemory({ id: 'far', scope: 'personal' })
+  await render()
+  assert.match(body.textContent, /Could not open this memory\./)
+  assert.doesNotMatch(body.textContent, /fetch failed/)
+  openFailure = undefined
+  await click('Retry')
+  assert.match(body.textContent, /A fact further down the list/)
+  openFailure = new Error('__ATLAS_API_ERROR__{"message":"Memory not found","code":"not_found"}')
+  await act(async () => client.invalidateQueries())
+  assert.doesNotMatch(body.textContent, /A fact further down the list/)
+  assert.match(body.textContent, /no longer have access/)
 })
