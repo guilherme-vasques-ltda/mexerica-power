@@ -235,6 +235,8 @@ class AccountActions(
     val onTower: (() -> Unit)? = null,
     val onVault: (() -> Unit)? = null,
     val onMcp: (() -> Unit)? = null,
+    /** Null on a server without E-mail: nothing about it is shown. */
+    val onMail: (() -> Unit)? = null,
 )
 
 /** The sheet the Accounts tab opens: the person + every native mobile area. */
@@ -259,6 +261,7 @@ fun MexericaAccountSheet(user: NuphosUser, workspaceName: String?, actions: Acco
                 }
             }
             HorizontalDivider(Modifier.padding(vertical = 8.dp), color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f))
+            actions.onMail?.let { SheetAction(R.drawable.mexerica_home_mail, stringResource(R.string.mexerica_mail_title), "account-mail", it) }
             actions.onNotes?.let { SheetAction(R.drawable.mexerica_home_notes, stringResource(R.string.mexerica_drawer_notes), "account-notes", it) }
             actions.onPeople?.let { SheetAction(R.drawable.mexerica_home_people, stringResource(R.string.mexerica_drawer_people), "account-people", it) }
             actions.onTower?.let { SheetAction(R.drawable.mexerica_home_tower, stringResource(R.string.mexerica_tower_title), "account-tower", it) }
