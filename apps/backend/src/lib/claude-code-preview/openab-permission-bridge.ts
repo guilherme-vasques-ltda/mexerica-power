@@ -4,6 +4,7 @@ import { getSessionBypass } from '@/lib/agent/auto-mode/store'
 import { hasWaitingMessageFrom } from '@/lib/agent/pending-queue'
 import { requiresOwnerApprovalInMeeting } from '@/lib/meetings/restricted-profile'
 import { logEvent } from '@/lib/observability'
+import { renameAsks } from '@/mexerica/act-alone/rename'
 import { refuseExecution } from '@/mexerica/berga/permission'
 import { ANSWER_TOPIC_QUESTION_TOOL } from '@/mexerica/bot-topics/relay-types'
 import * as commandGuard from '@/mexerica/command-guard/guard'
@@ -48,6 +49,7 @@ const PERMISSION_SUPERSEDED_TEXT =
 
 type PermissionBridgeDeps = {
   refuseExecution?: typeof refuseExecution
+  renameAsks?: typeof renameAsks
   getSessionBypass: (conversationId: string, userId: string) => Promise<boolean>
   registerWait: (args: {
     userId: string
@@ -71,6 +73,7 @@ type PermissionBridgeDeps = {
 const defaultDeps: PermissionBridgeDeps = {
   getSessionBypass,
   refuseExecution,
+  renameAsks,
   registerWait: registerPreviewWait,
   awaitDecision: awaitPreviewDecision,
 }
@@ -147,6 +150,14 @@ export async function handleOpenAbPermissionRequest(
   const mustAsk =
     guarded ||
     isAlwaysAskTool(revealedTool) ||
+    (await deps
+      .renameAsks?.(
+        args.conversationId,
+        args.conversationOwnerUserId ?? args.userId,
+        revealedTool,
+        call.input,
+      )
+      .catch(() => true)) ||
     (await requiresOwnerApprovalInMeeting(args.conversationId, revealedTool))
   const effectiveBypass = bypass && !mustAsk
   const shownInput = shownCuaInput(revealedTool, guard.input)

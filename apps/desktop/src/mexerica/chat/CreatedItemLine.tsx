@@ -5,9 +5,14 @@ import { ChatLinkMenuContext } from '../../components/agent/chatLinkMenuContext'
 import { useCurrentUser } from '../../hooks/useCurrentUser'
 import { locale, t } from '../../i18n'
 
+import { changeText } from '../act-alone/labels'
+import { useActionUndo } from '../act-alone/queries'
+import { UndoAction } from '../act-alone/UndoAction'
+
 import { confirmSave, undoSave } from './undo-save'
 
-import type { CreatedItem, SaveChange } from './created-item'
+import type { Acted } from '../act-alone/acted'
+import type { CreatedItem } from './created-item'
 import type { UndoResult } from './undo-save'
 
 function when(due: NonNullable<CreatedItem['due']>): string {
@@ -34,22 +39,6 @@ const UNDO_NOTICE: Record<UndoResult, () => string> = {
   done: () => t('Undone'),
   changed: () => t('Changed since; open it to edit'),
   failed: () => t('Could not undo. Try again.'),
-}
-
-const FIELD: Record<string, () => string> = {
-  name: () => t('Name'),
-  relation: () => t('Category'),
-  category: () => t('Category'),
-  contact: () => t('Contact'),
-  notes: () => t('Notes'),
-  title: () => t('Title'),
-  body: () => t('Text'),
-}
-
-const clip = (text: string) => (text.length > 60 ? `${text.slice(0, 59)}…` : text) || '—'
-
-function changeText({ field, from, to }: SaveChange): string {
-  return `${FIELD[field]?.() ?? field}: ${clip(from)} → ${clip(to)}`
 }
 
 function suggestionSentence({ area, title, updated, proposal }: CreatedItem): string {
@@ -114,9 +103,46 @@ export function CreatedItemLine({ item }: { item: CreatedItem }) {
 
   return (
     <>
-      <SavedLine item={item} />
+      {item.acted ? <ActedItemLine item={item} acted={item.acted} /> : <SavedLine item={item} />}
       {item.proposal && <SuggestionLine item={item} />}
     </>
+  )
+}
+
+/** The same line where the server keeps the action: its undo is still there after a reload. */
+function ActedItemLine({ item, acted }: { item: CreatedItem; acted: Acted }) {
+  const links = useContext(ChatLinkMenuContext)
+  const kind = item.area === 'people' ? 'person' : 'note'
+  const undo = useActionUndo({ ...acted, kind })
+  const { open, changes } = item
+
+  return (
+    <div
+      className="flex min-w-0 max-w-full flex-wrap items-center gap-x-1.5 gap-y-1 text-[12.5px] text-secondary"
+      role="status"
+    >
+      <CircleCheck
+        aria-hidden
+        className="h-3.5 w-3.5 flex-shrink-0 text-status-success"
+        strokeWidth={2}
+      />
+      <span
+        className={`min-w-0 [overflow-wrap:anywhere]${undo.state === 'undone' ? ' line-through' : ''}`}
+      >
+        {sentence(item)}
+        {changes && <span className="text-tertiary"> · {changes.map(changeText).join(' · ')}</span>}
+      </span>
+      {open && links && (
+        <button
+          type="button"
+          onClick={() => links.open(open, false)}
+          className="flex-shrink-0 text-[12px] font-medium text-tertiary underline-offset-2 hover:text-main hover:underline"
+        >
+          {t('Open')}
+        </button>
+      )}
+      <UndoAction teamId={acted.teamId} kind={kind} undo={undo} />
+    </div>
   )
 }
 

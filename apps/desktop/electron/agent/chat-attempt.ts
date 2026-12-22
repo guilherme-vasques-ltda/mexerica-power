@@ -121,6 +121,7 @@ export async function postChatAttempt(
         clientCapabilities: {
           localTools: true,
           serverQueue: true,
+          actionUndo: true,
           chartTypes: ['area', 'bar', 'line', 'pie', 'donut'],
           uiCatalog: [...DESKTOP_UI_CATALOG],
         },

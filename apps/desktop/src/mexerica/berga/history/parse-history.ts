@@ -1,4 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { changesOf } from '../../act-alone/acted.ts'
+import { ALONE_KINDS } from '../../act-alone/types.ts'
 import { isRaw, list, optional, present, strings, text } from '../parse-raw.ts'
 
 import { HISTORY_KINDS, HISTORY_OUTCOMES } from './history-types.ts'
@@ -15,6 +17,8 @@ function parseEntry(raw: Raw): HistoryEntry | null {
 
   if (!id || !at || !kind || Number.isNaN(Date.parse(at))) return null
   const approval = APPROVALS.find((each) => each === raw.approval)
+  const subject = ALONE_KINDS.find((each) => each === raw.subject)
+  const changes = changesOf(raw.changes)
 
   return optional(
     {
@@ -25,9 +29,11 @@ function parseEntry(raw: Raw): HistoryEntry | null {
       outcome: HISTORY_OUTCOMES.find((each) => each === raw.outcome) ?? 'unconfirmed',
       title: text(raw.title) ?? '',
       ...(approval ? { approval } : {}),
+      ...(subject ? { subject } : {}),
+      ...(changes ? { changes } : {}),
     },
     raw,
-    ['botId', 'botName', 'detail', 'action', 'service', 'project', 'sessionId'],
+    ['botId', 'botName', 'detail', 'action', 'service', 'project', 'sessionId', 'undoId'],
   )
 }
 
@@ -45,6 +51,6 @@ export function parseHistory(value: unknown): HistoryPage {
     bots: list(value.bots)
       .map((bot) => ({ botId: text(bot.botId) ?? '', name: text(bot.name) ?? '' }))
       .filter((bot) => bot.botId),
-    retentionDays: { reply: days(kept.reply), plugin: days(kept.plugin) },
+    retentionDays: { reply: days(kept.reply), plugin: days(kept.plugin), change: days(kept.change) },
   }
 }

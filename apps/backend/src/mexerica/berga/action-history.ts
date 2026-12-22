@@ -9,6 +9,9 @@ import { AppError } from '@/lib/errors'
 import { logError } from '@/lib/observability'
 import { zv } from '@/lib/validate'
 
+import { changes } from '../act-alone/history'
+import { ALONE_DAYS } from '../act-alone/kinds'
+
 import {
   delegations,
   HISTORY_KINDS,
@@ -28,10 +31,14 @@ import type { Scope } from './proposal-store'
 const BERGA_FILTER = 'berga'
 const PAGE = 40
 const MAX_BOTS = 200
-const SOURCES = { reply: replies, delegation: delegations, plugin: receipts }
+const SOURCES = { reply: replies, delegation: delegations, plugin: receipts, change: changes }
 
 /** How long the shorter-lived records last, so the app never promises more than it can show. */
-export const HISTORY_RETENTION_DAYS = { reply: AUTOPILOT_AUDIT_RETENTION_DAYS, plugin: 7 }
+export const HISTORY_RETENTION_DAYS = {
+  reply: AUTOPILOT_AUDIT_RETENTION_DAYS,
+  plugin: 7,
+  change: ALONE_DAYS,
+}
 
 const CURSOR = /^(\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z)_([\w.:-]{1,200})$/u
 const historyQuery = z
@@ -63,7 +70,9 @@ export type HistoryPage = {
 
 function wanted({ kind, bot }: HistoryInput) {
   return HISTORY_KINDS.filter(
-    (each) => (!kind || each === kind) && (!bot || (bot === BERGA_FILTER) === (each === 'reply')),
+    (each) =>
+      (!kind || each === kind) &&
+      (!bot || each === 'change' || (bot === BERGA_FILTER) === (each === 'reply')),
   )
 }
 

@@ -64,6 +64,8 @@ export type PreviewChatTurnArgs = {
   localToolsEnabled?: boolean
   /** The client driving this turn draws the secure input card. */
   secretCardEnabled?: boolean
+  /** The client driving this turn shows an undo for what was done without asking. */
+  actionUndo?: boolean
   /** Chart types the client driving this turn can draw. */
   chartTypes?: string[]
   /** Chat UI blocks the client driving this turn can draw. */

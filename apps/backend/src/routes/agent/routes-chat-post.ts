@@ -236,6 +236,7 @@ agent.post('/chat', async (c) => {
       currentUrl: header('X-Atlas-Url') ?? header('referer') ?? header('origin') ?? null,
       localToolsEnabled,
       secretCardEnabled: body.clientCapabilities?.secretCard === true,
+      actionUndo: body.clientCapabilities?.actionUndo === true,
       chartTypes: normalizeClientChartTypes(body.clientCapabilities?.chartTypes),
       uiCatalog: normalizeClientUiCatalog(body.clientCapabilities?.uiCatalog),
       kubeContext,

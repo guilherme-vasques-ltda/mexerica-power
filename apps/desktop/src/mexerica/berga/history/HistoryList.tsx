@@ -10,15 +10,21 @@ import {
   Contrast,
   Forward,
   TriangleAlert,
+  Undo2,
 } from 'lucide-react'
 
 import { Button } from '../../../components/ui/button'
 import { locale, t } from '../../../i18n'
+import { changeText } from '../../act-alone/labels'
+import { useActionUndo } from '../../act-alone/queries'
+import { UndoAction } from '../../act-alone/UndoAction'
 import { clockLabel } from '../../clock-format/preference'
 import { BERGA_NAME } from '../name'
 
 import { actionLabel, approvalLabel, outcomeLabel, replyReason } from './history-labels'
+import { HISTORY_BERGA } from './history-types'
 
+import type { AloneKind } from '../../act-alone/types'
 import type { HistoryEntry, HistoryOutcome } from './history-types'
 import type { LucideIcon } from 'lucide-react'
 
@@ -36,6 +42,7 @@ const LOOK: Record<HistoryOutcome, [LucideIcon, string]> = {
   declined: [Ban, 'text-secondary'],
   stopped: [Ban, 'text-secondary'],
   skipped: [Ban, 'text-secondary'],
+  undone: [Undo2, 'text-secondary'],
 }
 
 function dayLabel(date: Date): string {
@@ -62,17 +69,32 @@ function byDay(entries: HistoryEntry[]) {
   return [...days]
 }
 
+function RowUndo({ teamId, kind, id }: { teamId: string; kind: AloneKind; id: string }) {
+  return (
+    <div className="mt-1 flex flex-wrap items-center gap-x-1.5">
+      <UndoAction
+        teamId={teamId}
+        kind={kind}
+        undo={useActionUndo({ teamId, id, kind }, true)}
+      />
+    </div>
+  )
+}
+
 function Row({
+  teamId,
   entry,
   onOpenSession,
 }: {
+  teamId: string
   entry: HistoryEntry
   onOpenSession: (sessionId: string) => void
 }) {
   const [Icon, tone] = LOOK[entry.outcome]
-  const { sessionId } = entry
+  const { sessionId, subject, undoId } = entry
   const action = actionLabel(entry)
-  const who = entry.kind === 'reply' ? BERGA_NAME : (entry.botName ?? t('Bot'))
+  const berga = entry.kind === 'reply' || entry.botId === HISTORY_BERGA
+  const who = berga ? BERGA_NAME : (entry.botName ?? (entry.botId ? t('Bot') : t('Task')))
   const facts = [who, entry.title && action, entry.project, approvalLabel(entry.approval)]
 
   return (
@@ -84,6 +106,12 @@ function Row({
           <span className={clsx('font-medium', tone)}>{outcomeLabel(entry.outcome)}</span>
           {[...facts, replyReason(entry)].filter(Boolean).map((fact) => ` · ${String(fact)}`)}
         </p>
+        {entry.changes?.map((change) => (
+          <p key={change.field} className="mt-0.5 break-words text-secondary">
+            {changeText(change)}
+          </p>
+        ))}
+        {subject && undoId && <RowUndo teamId={teamId} kind={subject} id={undoId} />}
       </div>
       {sessionId && (
         <Button
@@ -107,9 +135,11 @@ function Row({
 
 /** What was done, newest first and under the day it happened. */
 export function HistoryList({
+  teamId,
   entries,
   onOpenSession,
 }: {
+  teamId: string
   entries: HistoryEntry[]
   onOpenSession: (sessionId: string) => void
 }) {
@@ -122,7 +152,7 @@ export function HistoryList({
           </h3>
           <ul>
             {day.entries.map((entry) => (
-              <Row key={entry.id} entry={entry} onOpenSession={onOpenSession} />
+              <Row key={entry.id} teamId={teamId} entry={entry} onOpenSession={onOpenSession} />
             ))}
           </ul>
         </section>

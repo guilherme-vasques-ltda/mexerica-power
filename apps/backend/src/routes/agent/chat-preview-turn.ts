@@ -27,6 +27,7 @@ import { createTurnDiagnostics } from '@/lib/claude-code-preview/turn-diagnostic
 import { RunHandoff } from '@/lib/lifecycle'
 import { logError } from '@/lib/observability'
 import { appendMcpServerNotices } from '@/lib/mcp/declaration-budget'
+import { watchOutside } from '@/mexerica/act-alone/outside'
 import { appendPackCatalog } from '@/mexerica/bot-packs/prompt'
 import {
   authorizeComputerWaitPrompt,
@@ -192,8 +193,12 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
   })
 
   const showPlan = createPreviewPlanDisplay(state.emit, toolLog)
+  const outside = args.actionUndo
+    ? watchOutside({ teamId, userId, turnKey: requestId }, prepared.attachments.length > 0)
+    : undefined
   const handleTool = (update: Parameters<typeof handlePreviewToolUpdate>[2]) => {
     repeats.tool(update)
+    outside?.tool(update)
     todoAdoption?.observe(update)
     handlePreviewToolUpdate(state.emit, toolLog, update)
     if (toolLog.list().some((step) => step.toolCallId === update.toolCallId)) {
@@ -313,6 +318,7 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
         steer.observe(update)
         if (update.kind === 'steering') {
           repeats.stopFailures()
+          outside?.message()
           if (update.quiet) {
             orderedParts.breakForSteering()
 
