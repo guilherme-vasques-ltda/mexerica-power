@@ -69,6 +69,8 @@ export type PendingUserMessage = {
   answerSessionId?: string
   /** A chat the turn speaks in though no post woke it there, such as a new Bot's first words: it shows the Bot typing. */
   speaksIn?: string
+  /** Mexerica (MEP-1647): it runs alone, so what else waits does not change what its turn may do. */
+  ownTurn?: true
   /**
    * Mexerica (MEP-796): its sender chose to hold it for an offline computer until `expiresAt`.
    * Its record (mexerica/computer-wait) decides whether it may still run.
@@ -133,6 +135,7 @@ export function parkedFor(userId: string, actorUserId: string, sources?: readonl
 export const requiresOwnTurn = (message: PendingUserMessage) =>
   Boolean(
     message.chat ||
+    message.ownTurn ||
     message.metadata?.botTopicRelay ||
     (message.source === 'agent.resource' &&
       (message.triggerTimeoutSeconds !== undefined ||

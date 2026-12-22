@@ -273,6 +273,7 @@ async function startNotice(
       targetSessionId: agent.sessionId,
       messageId,
       locale: agent.metadata?.locale ?? 'en-US',
+      ...(agent.agentRuntime === 'mexerica-engine' ? { ownTurn: true as const } : {}),
     },
     agent,
     // Fixed per channel, so the queue's dedupe keeps one.

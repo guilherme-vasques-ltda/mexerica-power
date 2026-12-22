@@ -6,7 +6,20 @@ import { ObjectId } from 'mongodb'
 
 import { config } from '@/config'
 import { agentConversations, agentMessages } from '@/lib/agent/db/shared'
-import { agentRuns } from '@/lib/agent/run-admission'
+import { startConversationTurn } from '@/lib/agent/conversation-turn'
+import { systemSender } from '@/lib/agent/message-metadata'
+import {
+  buildPendingUserMessage,
+  clearPendingUserMessages,
+  enqueuePendingUserMessage,
+} from '@/lib/agent/pending-messages'
+import { listPendingUserMessages } from '@/lib/agent/pending-queue'
+import { startQueuedTurn } from '@/lib/agent/queued-turn'
+import {
+  agentRuns,
+  claimAgentRunForSession,
+  hasActiveAgentRunForSession,
+} from '@/lib/agent/run-admission'
 import { localRuntimeId } from '@/lib/agent/devices/local-runtime/address'
 import { runtimePresenceStore } from '@/lib/agent/devices/local-runtime/presence'
 import { agentDevices } from '@/lib/agent/devices/store'
@@ -21,6 +34,7 @@ import { useTokenRevocation } from '@/lib/test/doubles/token-revocation'
 import { BERGA_SOURCE } from '@/mexerica/berga/marker'
 import { agent } from '@/routes/agent'
 import { preparePreviewTurn } from '@/routes/agent/chat-preview-prepare'
+import { claimAgentRunOrEnqueue } from '@/routes/agent/claim-or-enqueue'
 import { createAgentRun } from '@/routes/agent/run-registry'
 import { agentSessions } from '@/routes/agent-sessions'
 
@@ -92,6 +106,7 @@ async function wake(params: TriggerRunParams): Promise<Woken> {
   const turn = randomUUID()
   const run = createAgentRun(owner, sessionId, randomUUID(), undefined, {
     channelIds: params.channelIds,
+    channelWoken: params.channelWoken,
   })
 
   agentRuns.set(run.key, run)
@@ -538,6 +553,111 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
         config.mexericaEngineEnabled = true
       }
     })
+
+    for (const [position, other] of [
+      ['ahead of', 'notice'],
+      ['behind', 'notice'],
+      ['ahead of', 'instruction'],
+      ['behind', 'instruction'],
+    ] as const)
+      test(`a message queued ${position} another ${other} still gets its reply`, async () => {
+        const fixture = await setup()
+        const busy = createAgentRun(owner, fixture.bot, randomUUID())
+
+        agentRuns.set(busy.key, busy)
+        installTurnRunner({
+          claimAgentRunForSession,
+          claimAgentRunOrEnqueue,
+          hasActiveAgentRunForSession,
+          runAgentForTrigger: async (params) => {
+            const woken = wake(params)
+
+            wakes.push(woken)
+            await woken
+
+            return { status: 'completed' }
+          },
+        })
+        const waiting = () => listPendingUserMessages(owner, fixture.bot)
+        const queued = async (count: number) => {
+          for (let i = 0; i < 100 && (await waiting()).length < count; i++) await Bun.sleep(20)
+          expect(await waiting()).toHaveLength(count)
+        }
+        const instruction = async () => {
+          const message = buildPendingUserMessage({
+            renderedText: 'Sort the shelves.',
+            source: 'mcp',
+            actorUserId: owner,
+          })
+
+          expect(await enqueuePendingUserMessage(owner, fixture.bot, message)).toBe(true)
+        }
+        const notice = async () => {
+          const target = await agentConversations().findOne({ sessionId: fixture.bot })
+          const { status } = await startConversationTurn(
+            {
+              userId: owner,
+              teamId,
+              targetSessionId: fixture.bot,
+              messageId: randomUUID(),
+              locale: 'en-US',
+            },
+            target!,
+            'A task you follow changed.',
+            'agent.resource',
+            systemSender('nuphos', 'Nuphos'),
+          )
+
+          expect(status).toBe('queued')
+        }
+        const post = async () => {
+          const sent = await http(
+            fixture.session,
+            `/conversations/${fixture.chat}/channel-messages`,
+            { teamId, id: fixture.post, text: 'When does the library open?' },
+          )
+
+          expect(sent.status).toBe(201)
+        }
+
+        try {
+          const add = other === 'notice' ? notice : instruction
+          const steps = position === 'behind' ? [add, post] : [post, add]
+
+          for (const [index, step] of steps.entries()) {
+            await step()
+            await queued(index + 1)
+          }
+          const inputs: number[] = []
+
+          agentRuns.delete(busy.key)
+          await busy.releaseOwnership()
+          for (let turn = 0; turn < 2; turn++) {
+            await startQueuedTurn(owner, fixture.bot)
+            inputs.push((await waiting()).length)
+            const woken = await wakes.at(-1)!
+
+            if (woken.grant.channels.length === 0) await refused(woken, fixture.chat)
+            else
+              expect(
+                (
+                  await tool(woken.args, woken.bearer, 'channel_post', {
+                    channelId: fixture.chat,
+                    text: answer,
+                  })
+                ).result?.structuredContent,
+              ).toEqual({ posted: true })
+            agentRuns.delete(woken.run.key)
+            await woken.run.releaseOwnership()
+          }
+          expect(inputs).toEqual([1, 0])
+          expect(wakes).toHaveLength(2)
+          expect(await posts(fixture.chat)).toHaveLength(2)
+        } finally {
+          agentRuns.delete(busy.key)
+          await clearPendingUserMessages(owner, fixture.bot)
+        }
+      })
 
     test('an earlier unanswered message is neither answered nor sent again', async () => {
       const fixture = await setup()

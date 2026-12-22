@@ -220,8 +220,26 @@ test('the head of the queue is the oldest transcript message; an app send runs a
   const event = { ...agent('event'), source: 'agent.resource' }
 
   expect(queueHead([a, event, b], OWNER)).toEqual([a, event, b])
+  // One that must run alone neither joins nor is joined.
+  const alone = { ...event, ownTurn: true as const }
+
+  expect(queueHead([a, alone, b], OWNER)).toEqual([a])
+  expect(queueHead([alone, b], OWNER)).toEqual([alone])
   // An older client's steering message from a teammate is never a head.
   expect(queueHead([{ ...agent('t'), source: 'app', actorUserId: 'teammate' }], OWNER)).toEqual([])
+})
+
+test('a turn folds in nothing from behind a message that must run alone', async () => {
+  const before = { ...agent('before'), source: 'mcp' }
+  const alone = { ...agent('alone'), source: 'agent.resource', ownTurn: true as const }
+  const after = { ...agent('after'), source: 'mcp' }
+
+  await queue(before, alone, after)
+  expect((await takeTurnQueue(OWNER, SESSION, OWNER)).map((m) => m.id)).toEqual([before.id])
+  expect((await listPendingUserMessages(OWNER, SESSION)).map((m) => m.id)).toEqual([
+    alone.id,
+    after.id,
+  ])
 })
 
 test('a person who sent first runs first, as their own chat turn', async () => {
