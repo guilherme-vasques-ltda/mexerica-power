@@ -37,6 +37,7 @@ The chat shows one line with what changed (before → after) and **Undo**. The s
 - **Turn it off, or ask first about one kind:** on the Desktop, **Settings → Privacy and security → Automatic approvals → Act without asking when it can be undone**. One switch turns it all off; **Always ask first** picks Notes, People, Bot faces or Conversation names. After an undo, the chat also offers **Always ask first** for that kind.
 - **What still asks:** deleting, publishing, sending outside, spending, credentials, limits, and changes to a Bot's name or instructions. A conversation set to **Ask first** keeps asking.
 - **It also asks when the request may not be yours:** a turn you did not start yourself, a message from someone else, or a turn that read something from outside (a page, a file, an attachment, another service).
+- **In the CLI:** the conversation shows the same line with what changed, without **Undo**. Undo it on the Desktop or Android.
 - **The iPhone, the CLI and older versions of the app** have no undo for this yet, so requests sent from them keep asking. An older server does not show the option.
 
 ## Automatic Approvals (the exact 5-approval rule)
