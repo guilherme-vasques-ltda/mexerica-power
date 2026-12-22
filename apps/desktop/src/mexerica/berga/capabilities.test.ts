@@ -22,6 +22,15 @@ test('BERGA gets a Bot’s Files, tools and rooms only where the server announce
   assert.equal((await bergaCapabilities('t')).botSections, false, 'only the announced 1')
 })
 
+test('the history opens only where the server announces it', async () => {
+  answer = { berga: 1, history: 1 }
+  assert.equal((await bergaCapabilities('t')).history, true)
+  answer = { berga: 1 }
+  assert.equal((await bergaCapabilities('t')).history, false, 'an older server')
+  answer = { berga: 0, history: 1 }
+  assert.equal((await bergaCapabilities('t')).history, false, 'no BERGA, no history')
+})
+
 test('the Director window opens only where the server announces it', async () => {
   answer = { berga: 1, director: 1, directorLessons: 1 }
   let caps = await bergaCapabilities('t')

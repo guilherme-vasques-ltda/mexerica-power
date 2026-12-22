@@ -29,6 +29,7 @@ describe('the server announces device apps only when on', () => {
           version: 1,
           installations: 1,
           personalComputers: 1,
+          accountDevices: 1,
           apps: [...READY_DEVICE_APPS],
         },
       },
@@ -37,7 +38,13 @@ describe('the server announces device apps only when on', () => {
 
   test('an app is offered with its platforms and whether it can change things', () => {
     expect(deviceAppsCapabilities({ enabled: true }, [calendar])).toEqual({
-      deviceApps: { version: 1, installations: 1, personalComputers: 1, apps: [calendar] },
+      deviceApps: {
+        version: 1,
+        installations: 1,
+        personalComputers: 1,
+        accountDevices: 1,
+        apps: [calendar],
+      },
     })
     expect(deviceAppsCapabilities({ enabled: false }, [calendar])).toEqual({})
   })

@@ -27,9 +27,11 @@ test('the enabled server advertises version 1 and legacy clients can omit it', (
   try {
     config.mexericaEngineEnabled = false
     expect(engineCapabilities()).not.toHaveProperty('mexericaResponsesAttachments')
+    expect(engineCapabilities()).not.toHaveProperty('mexericaVideoAttachments')
     expect(() => responsesAttachmentIntent(header, true)).toThrow()
     config.mexericaEngineEnabled = true
     expect(engineCapabilities()).toHaveProperty('mexericaResponsesAttachments', 1)
+    expect(engineCapabilities()).toHaveProperty('mexericaVideoAttachments', 1)
     expect(responsesAttachmentIntent(header, true)).toEqual(intent)
     expect(responsesAttachmentIntent(undefined, false)).toBeNull()
   } finally {
@@ -104,4 +106,38 @@ test('a direct turn forwards one ephemeral receipt, without the ordinary file bl
     Promise.resolve().then(() => expect(promptMeta(false, undefined)).toEqual({})),
   ])
   expect(emitted).toEqual([coverage])
+})
+
+test('video coverage only relays mode and valid timestamps, never paths or bytes', () => {
+  const emitted: unknown[] = []
+  const video = { mode: 'frames', durationMs: 3000, atMs: [500, 1500, 2500] }
+  const report = (atMs: number[]) =>
+    relayResponsesAttachments(
+      intent,
+      (coverage) => emitted.push(coverage),
+      () => {
+        promptMeta(false, { mcpServers: [], runtime: { provider: 'mexerica-engine' } })
+        emitResponsesAttachmentCoverage({
+          stopReason: 'end_turn',
+          _meta: {
+            [responsesAttachmentMeta]: {
+              version: 1,
+              coverage: [
+                {
+                  id: intent.turnId,
+                  status: 'partial',
+                  video: { ...video, atMs, bytes: 'never' },
+                  path: 'never',
+                },
+              ],
+            },
+          },
+        })
+      },
+    )
+
+  report(video.atMs)
+  report([3000])
+  report([500, 500])
+  expect(emitted).toEqual([[{ id: intent.turnId, status: 'partial', video }]])
 })

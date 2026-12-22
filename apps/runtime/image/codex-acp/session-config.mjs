@@ -45,6 +45,10 @@ export function nuphosCodexSessionConfig(config, meta, processEnv = process.env)
       'BASH_ENV',
       'ZDOTDIR',
       'OPENAB_CREDENTIALS_DIR',
+      // Mexerica: the way to the credential counter, never a credential (MEP-1564).
+      'MEXERICA_CREDENTIAL_SOCKET',
+      'MEXERICA_CREDENTIAL_KEY',
+      'MEXERICA_CREDENTIAL_HELPER',
       // Windows itself needs these: PowerShell will not start without SystemRoot.
       'SystemRoot',
       'SystemDrive',
