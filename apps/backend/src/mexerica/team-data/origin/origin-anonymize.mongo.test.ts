@@ -305,6 +305,38 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('anonymizing a due account (MEP-1
     expect((await jobs().findOne({ _id: job!._id }))?.anonymized).toEqual(job!.anonymized)
   })
 
+  test('messages a rewind set aside lose the name too, so undoing it brings none back', async () => {
+    const tag = ids().hex
+    const ana = await seedPerson(`ana.${tag}@x.test`, 'Ana')
+    const bia = await seedPerson(`bia.${tag}@x.test`, 'Bia')
+    const sessionId = `rewound-${tag}`
+
+    await seedTeam(bia, undefined, [ana])
+    await seedChat(sessionId, ana, bia)
+    // The reply quoting Ana stays in the chat; every other message is set aside.
+    const aside = await col('agent_messages')
+      .find({ sessionId, messageId: { $ne: 'm4' } })
+      .toArray()
+
+    await col('mexerica_rewound_messages').insertMany(
+      aside.map((row) => ({ ...row, rewindId: `r-${tag}`, teamId: 't' })),
+    )
+    await col('agent_messages').deleteMany({ sessionId, messageId: { $ne: 'm4' } })
+    await request(ana, `ana.${tag}@x.test`, ago(31))
+    await erase()
+
+    const kept = [
+      ...(await col('mexerica_rewound_messages').find({ sessionId }).toArray()),
+      ...(await col('agent_messages').find({ sessionId }).toArray()),
+    ]
+    const text = JSON.stringify(kept)
+
+    expect(kept).toHaveLength(7)
+    expect(text).not.toContain('"Ana"')
+    expect(text).not.toContain('Ana@x.test')
+    expect(text).toContain('Bia@x.test')
+  })
+
   test('the owner of a team of their own is anonymized while the team waits for its erasers', async () => {
     const tag = ids().hex
     const email = `solo.${tag}@x.test`

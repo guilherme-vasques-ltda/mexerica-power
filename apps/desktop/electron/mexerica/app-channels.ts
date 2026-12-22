@@ -69,6 +69,7 @@ import { vaultTotpChannels } from './vault-totp/channels'
 import { vaultTrustChannels } from './vault-trust-channels'
 import { connectedAppsChannels } from './connected-apps'
 import { mcpCallAuditChannels } from './mcp-call-audit'
+import { rewindChannels } from './rewind'
 import { searchChannels } from './search'
 import { selectedVideoHistoryChannels } from './video-attachments/history'
 import { voiceChannels } from './voice-realtime'
@@ -116,6 +117,7 @@ export const mexericaAppChannels = {
   ...searchChannels,
   ...mcpCallAuditChannels,
   ...connectedAppsChannels,
+  ...rewindChannels,
   ...privateRoomChannels,
   ...vaultEntryChannels(),
   ...vaultRestartChannels(),

@@ -170,6 +170,10 @@ export type Tab = {
   canManage?: boolean
   /** The server's `canArchive`: a participant archives a teammate's Task for themselves alone. */
   canArchive?: boolean
+  /** Mexerica (MEP-1551): the viewer may rewind it, as the server announces. */
+  canRewind?: true
+  /** What was set aside from the messages shown; it changes only together with them. */
+  rewinds?: import('../../../../shared/mexerica/rewind').ConversationRewind[]
   berga?: boolean
   isBot?: boolean
   /** A fork the server has not stored yet: its sessionId is client-minted until the first turn. */

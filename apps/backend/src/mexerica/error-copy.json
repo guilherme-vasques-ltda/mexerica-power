@@ -2111,6 +2111,30 @@
       "th": "คำสั่งต้องไม่มีคีย์หรือโทเค็น ให้นำออกจากข้อความแล้วเก็บไว้ในห้องนิรภัย",
       "zh-Hans": "指令中不能包含密钥或令牌。请从文本中删除，并将其保存在保险库中。",
       "zh-Hant": "指示中不能包含金鑰或權杖。請從文字中移除，並存放在保險庫中。"
+    },
+    "conversation_rewound": {
+      "match": "any",
+      "en": "This conversation was rewound to an earlier point. Reopen it and send your message again.",
+      "pt-BR": "Esta conversa foi rebobinada até um ponto anterior. Abra de novo e envie sua mensagem outra vez.",
+      "pt-PT": "Esta conversa foi rebobinada até um ponto anterior. Volte a abri-la e envie a mensagem novamente.",
+      "es": "Esta conversación se rebobinó hasta un punto anterior. Vuelve a abrirla y envía tu mensaje de nuevo.",
+      "es-AR": "Esta conversación se rebobinó hasta un punto anterior. Volvé a abrirla y enviá tu mensaje de nuevo.",
+      "fr": "Cette conversation est revenue à un point antérieur. Rouvrez-la et renvoyez votre message.",
+      "it": "Questa conversazione è stata riportata a un punto precedente. Riaprila e invia di nuovo il messaggio.",
+      "de": "Diese Unterhaltung wurde auf einen früheren Stand zurückgesetzt. Öffnen Sie sie erneut und senden Sie die Nachricht noch einmal.",
+      "pl": "Ta rozmowa została cofnięta do wcześniejszego miejsca. Otwórz ją ponownie i wyślij wiadomość jeszcze raz.",
+      "ru": "Этот разговор возвращён к более раннему моменту. Откройте его снова и отправьте сообщение ещё раз.",
+      "uk": "Цю розмову повернуто до більш раннього моменту. Відкрийте її знову й надішліть повідомлення ще раз.",
+      "hi": "यह बातचीत पहले के एक बिंदु पर वापस ले जाई गई है। इसे फिर से खोलें और अपना संदेश दोबारा भेजें।",
+      "bn": "এই কথোপকথনটি আগের একটি জায়গায় ফিরিয়ে নেওয়া হয়েছে। এটি আবার খুলুন এবং আপনার বার্তা আবার পাঠান।",
+      "ur": "یہ گفتگو پہلے کے ایک مقام پر واپس لے جائی گئی ہے۔ اسے دوبارہ کھولیں اور اپنا پیغام پھر بھیجیں۔",
+      "gn": "Ko ñemongeta ojevy peteĩ henda mboyveguápe. Eipe’a jey ha emondo jey ne marandu.",
+      "id": "Percakapan ini telah dikembalikan ke titik sebelumnya. Buka lagi dan kirim ulang pesan Anda.",
+      "ja": "この会話は以前の時点まで巻き戻されました。開き直して、メッセージをもう一度送信してください。",
+      "ko": "이 대화는 이전 지점으로 되돌려졌습니다. 다시 열고 메시지를 다시 보내 주세요.",
+      "th": "การสนทนานี้ถูกย้อนกลับไปยังจุดก่อนหน้า เปิดอีกครั้งแล้วส่งข้อความของคุณใหม่",
+      "zh-Hans": "此对话已回退到较早的位置。请重新打开并再次发送消息。",
+      "zh-Hant": "此對話已回復到較早的位置。請重新開啟並再次傳送訊息。"
     }
   },
   "forbiddenRoles": {
