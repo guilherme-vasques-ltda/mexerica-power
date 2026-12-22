@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import { beforeEach, describe, expect, test } from 'bun:test'
+import { afterAll, beforeEach, describe, expect, spyOn, test } from 'bun:test'
 import { Hono } from 'hono'
 import { ObjectId } from 'mongodb'
 
@@ -15,10 +15,13 @@ import { useGithubHttp } from '@/lib/test/doubles/github-http'
 import { useIdentity } from '@/lib/test/doubles/identity'
 import { useModels } from '@/lib/test/doubles/models'
 
+import { mongoProjectStore } from '@/mexerica/projects/store'
+
 import { githubInstallationsRoutes } from './github-installations'
 
 import type { AgentConversation } from '@/lib/agent/db'
 import type { EncryptedSecret } from '@/lib/byos/secrets'
+import type { ProjectDoc } from '@/mexerica/projects/schema'
 
 // The token route runs against the real Personal Credential handout; only
 // GitHub's HTTP API, storage and the team App token are doubles.
@@ -46,7 +49,11 @@ let livePermissions: Record<string, string> = {
   actions: 'read',
   administration: 'write',
 }
-let tokenCalls: { installationId: number; permissions?: Record<string, string> }[] = []
+let tokenCalls: {
+  installationId: number
+  permissions?: Record<string, string>
+  limit?: unknown
+}[] = []
 
 useByosGithub({
   getInstallation: () =>
@@ -57,8 +64,18 @@ useByosGithub({
       permissions: livePermissions,
       suspendedAt: null,
     }),
-  getInstallationToken: (installationId: number, permissions?: Record<string, string>) => {
-    tokenCalls.push({ installationId, permissions })
+  listInstallationRepositories: () =>
+    Promise.resolve([
+      { id: 11, fullName: 'acme/Site' },
+      { id: 12, fullName: 'acme/secret' },
+      { id: 13, fullName: 'acme/off' },
+    ] as never),
+  getInstallationToken: (
+    installationId: number,
+    permissions?: Record<string, string>,
+    limit?: unknown,
+  ) => {
+    tokenCalls.push({ installationId, permissions, limit })
 
     return Promise.resolve({
       token: permissions ? 'ghs_team_downscoped' : 'ghs_team',
@@ -67,6 +84,14 @@ useByosGithub({
   },
 })
 useIdentity({ getNuphosUserById: () => Promise.resolve(null) })
+let placed: Record<string, Record<string, unknown>> = {}
+let project: Partial<ProjectDoc> | null = null
+const projectReads = spyOn(mongoProjectStore, 'get').mockImplementation(() =>
+  Promise.resolve(project as ProjectDoc | null),
+)
+
+afterAll(() => projectReads.mockRestore())
+
 let conversationContext: Record<string, unknown> = {
   activeTurnKey: 'exec-1',
   directTurnNonce: 'exec-1',
@@ -83,6 +108,7 @@ useAgentDb({
       teamId: TEAM,
       metadata: { source: 'app' },
       claudeCodePreviewContext: conversationContext,
+      ...placed[sessionId],
     } as unknown as AgentConversation),
   credentialSource: (conversation: unknown) => Promise.resolve(conversation),
 })
@@ -150,6 +176,8 @@ function requestNonConversationToken() {
 }
 
 beforeEach(() => {
+  placed = {}
+  project = null
   testPrincipal = { sessionId: 'human-session-1' }
   tokenCalls = []
   livePermissions = {
@@ -280,5 +308,77 @@ describe('GET /github-installations/:id/token for a member with a Personal Crede
     expect(await emptyRes.json()).toMatchObject({
       code: 'github_installation_insufficient_permissions',
     })
+  })
+})
+
+describe('a conversation in a project', () => {
+  const inProject = { mexericaProjectId: 'project-1' }
+  const listed = (repos: ProjectDoc['repos'], more: Partial<ProjectDoc> = {}) => {
+    project = { visibility: 'team', createdBy: MEMBER, memberIds: [], repos, ...more }
+  }
+  const outside = async (res: Response) => {
+    expect(res.status).toBe(403)
+    expect(await res.json()).toMatchObject({ code: 'github_repo_outside_project' })
+    expect(tokenCalls).toEqual([])
+  }
+
+  test('gets a key for the repositories the project lists for Bots, whatever their case', async () => {
+    placed = { 'conv-1': inProject }
+    listed([
+      { fullName: 'acme/site', branch: 'main' },
+      { fullName: 'acme/off', branch: 'main', useWithBots: false },
+      { fullName: 'other/elsewhere', branch: 'main' },
+    ])
+    expect((await requestToken()).status).toBe(200)
+    expect(tokenCalls.at(-1)?.limit).toEqual({ projectId: 'project-1', repositoryIds: [11] })
+  })
+
+  test('a change to the list is in the next key', async () => {
+    placed = { 'conv-1': inProject }
+    listed([{ fullName: 'acme/site', branch: 'main' }])
+    await requestToken()
+    listed([{ fullName: 'acme/secret', branch: 'main' }])
+    await requestToken()
+    expect(tokenCalls.map((call) => call.limit)).toEqual([
+      { projectId: 'project-1', repositoryIds: [11] },
+      { projectId: 'project-1', repositoryIds: [12] },
+    ])
+  })
+
+  test('an empty list, a project that is gone or one its owner no longer sees gives no key', async () => {
+    placed = { 'conv-1': inProject }
+    listed([])
+    await outside(await requestToken())
+    listed([{ fullName: 'acme/off', branch: 'main', useWithBots: false }])
+    await outside(await requestToken())
+    project = null
+    await outside(await requestToken())
+    listed([{ fullName: 'acme/site', branch: 'main' }], { visibility: 'private', createdBy: 'x' })
+    await outside(await requestToken())
+  })
+
+  test('a task it opened keeps the limit, and one of someone else’s does not lend its own', async () => {
+    placed = { 'conv-1': { parentSessionId: 'bot-1' }, 'bot-1': inProject }
+    listed([{ fullName: 'acme/site', branch: 'main' }])
+    await requestToken()
+    expect(tokenCalls.at(-1)?.limit).toEqual({ projectId: 'project-1', repositoryIds: [11] })
+    placed['bot-1'] = { ...inProject, userId: 'someone-else' }
+    await requestToken()
+    expect(tokenCalls.at(-1)?.limit).toBeUndefined()
+  })
+
+  test('lists only its repositories and reads no other through the server', async () => {
+    placed = { 'conv-1': inProject }
+    listed([{ fullName: 'acme/site', branch: 'main' }])
+    testPrincipal = { conversationAgent: { sessionId: 'conv-1' } }
+    const at = (path: string) =>
+      app.request(`/teams/${TEAM}/github-installations/${String(INSTALLATION)}${path}`)
+    const { repositories } = (await (await at('/repositories')).json()) as {
+      repositories: { id: number }[]
+    }
+
+    expect(repositories.map((repo) => repo.id)).toEqual([11])
+    await outside(await at('/repositories/acme/secret/pulls'))
+    await outside(await at('/repositories/acme/secret/actions/runs'))
   })
 })

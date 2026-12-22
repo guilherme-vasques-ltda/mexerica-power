@@ -43,7 +43,7 @@ afterEach(() => {
   config.mexericaPublicBots.enabled = saved
 })
 
-test('public Bots are off unless the server turns them on', () => {
+test('a Bot is public only while the server has public Bots on', () => {
   expect(publicBotsEnabled()).toBe(false)
   expect(isPublicBot({ public: true })).toBe(false)
   config.mexericaPublicBots.enabled = true

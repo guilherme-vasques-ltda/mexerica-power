@@ -5,7 +5,7 @@ import Foundation
 /// ignoring accents and case; Tasks come from the conversations listing's own `search`.
 enum HomeSearch {
     enum Filter: String, CaseIterable, Identifiable, Sendable {
-        case all, bots, tasks, inbox
+        case all, messages, bots, tasks, inbox
         var id: String { rawValue }
 
         func shows(_ kind: Filter) -> Bool { self == .all || self == kind }

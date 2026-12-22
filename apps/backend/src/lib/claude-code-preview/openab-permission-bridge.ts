@@ -4,8 +4,10 @@ import { getSessionBypass } from '@/lib/agent/auto-mode/store'
 import { hasWaitingMessageFrom } from '@/lib/agent/pending-queue'
 import { requiresOwnerApprovalInMeeting } from '@/lib/meetings/restricted-profile'
 import { logEvent } from '@/lib/observability'
+import { renameAsks } from '@/mexerica/act-alone/rename'
 import { refuseExecution } from '@/mexerica/berga/permission'
 import { ANSWER_TOPIC_QUESTION_TOOL } from '@/mexerica/bot-topics/relay-types'
+import { inDelegatedTask } from '@/mexerica/command-guard/delegated'
 import * as commandGuard from '@/mexerica/command-guard/guard'
 import { nativeCuaApprovalSummary, shownCuaInput } from '@/mexerica/computer-use/native-cua'
 import { answeredOption, permissionCall } from '@/mexerica/dispatched-tool/permission-name'
@@ -47,6 +49,7 @@ const PERMISSION_SUPERSEDED_TEXT =
 
 type PermissionBridgeDeps = {
   refuseExecution?: typeof refuseExecution
+  renameAsks?: typeof renameAsks
   getSessionBypass: (conversationId: string, userId: string) => Promise<boolean>
   registerWait: (args: {
     userId: string
@@ -65,13 +68,16 @@ type PermissionBridgeDeps = {
   hasPendingMessages?: typeof hasWaitingMessageFrom
   supersedePermissions?: typeof supersedePendingAgentPermissions
   inOwnerBotChat?: typeof wokenInOwnerBotChat
+  delegated?: typeof inDelegatedTask
 }
 
 const defaultDeps: PermissionBridgeDeps = {
   getSessionBypass,
   refuseExecution,
+  renameAsks,
   registerWait: registerPreviewWait,
   awaitDecision: awaitPreviewDecision,
+  delegated: inDelegatedTask,
 }
 
 const cancelled = (): OpenAbPermissionOutcome => ({ outcome: { outcome: 'cancelled' } })
@@ -142,18 +148,35 @@ export async function handleOpenAbPermissionRequest(
   const guard = commandGuard.guardToolCall(revealedTool, call.input, request.toolCall)
 
   commandGuard.recordGuardBlock(guard, 'permission_bridge')
-  const guarded = guard.catastrophic || guard.risk === 'reflect'
+  // Work another conversation delegated sends nothing out on its own; unknown counts as delegated.
+  const outward =
+    guard.outward &&
+    unattended.headless &&
+    ((await deps.delegated?.(args.conversationId).catch(() => true)) ?? false)
+      ? guard.outward
+      : undefined
+  const guarded = guard.catastrophic || guard.risk === 'reflect' || outward !== undefined
   const mustAsk =
     guarded ||
     isAlwaysAskTool(revealedTool) ||
+    (await deps
+      .renameAsks?.(
+        args.conversationId,
+        args.conversationOwnerUserId ?? args.userId,
+        revealedTool,
+        call.input,
+      )
+      .catch(() => true)) ||
     (await requiresOwnerApprovalInMeeting(args.conversationId, revealedTool))
   const effectiveBypass = bypass && !mustAsk
   const shownInput = shownCuaInput(revealedTool, guard.input)
   const summary = revealedTool === 'local_cua' ? nativeCuaApprovalSummary(guard.input) : undefined
   const shownOptions = approvalOptionsForTool(request.options, mustAsk || call.dispatched)
 
-  if (guarded && (guard.refusal || !allowOnce(request.options)))
-    return settleDenied(guard.refusal ?? commandGuard.GUARD_REFUSAL, 'reject')
+  const refusal = guard.refusal ?? outward?.advice
+
+  if (guarded && (refusal || !allowOnce(request.options)))
+    return settleDenied(refusal ?? commandGuard.GUARD_REFUSAL, 'reject')
 
   args.handleTool({
     kind: 'tool',

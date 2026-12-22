@@ -68,6 +68,11 @@ const query = {
   grant,
 } as const
 const signal = () => new AbortController().signal
+// Twenty labels the list knows, to tell apart buttons with one same name.
+const words =
+  'add back close copy cut delete edit export find help import menu new next open paste print quit redo undo'.split(
+    ' ',
+  )
 
 test('AX chooses the clear deterministic winner locally and caps Jev at 15 tied candidates', async () => {
   let count = 0
@@ -89,6 +94,7 @@ test('AX chooses the clear deterministic winner locally and caps Jev at 15 tied 
       ...Array.from({ length: 20 }, (_, i) => ({
         ...snapshot.nodes[1]!,
         index: i + 1,
+        description: words[i]!,
         element_token: 's1:' + String(i + 1),
       })),
     ],
@@ -102,6 +108,197 @@ test('AX chooses the clear deterministic winner locally and caps Jev at 15 tied 
   await Promise.all(Array.from({ length: 6 }, () => resolver.resolve(snapshot, query, signal())))
   assert.equal(resolver.history().length, 5)
   assert.doesNotMatch(JSON.stringify(resolver.history()), /s1:1/)
+})
+
+test('two recipients that read the same once covered are never picked for the person', async () => {
+  const button = (index: number, label: string) => ({
+    ...snapshot.nodes[1]!,
+    index,
+    label,
+    element_token: 's1:' + String(index),
+  })
+  const recipients = {
+    ...snapshot,
+    nodes: [
+      snapshot.nodes[0]!,
+      button(1, 'Enviar para Ana Souza'),
+      button(2, 'Enviar para Ana Lima'),
+      button(3, 'Cancelar'),
+    ],
+  }
+  const ask = { ...query, label: 'Enviar para Ana' }
+  let calls = 0
+  const choosing = (candidateId: string | null) =>
+    createAxResolver(async ({ candidates }) => {
+      calls++
+      assert.deepEqual(candidates[0], { ...candidates[1], id: 'c1' })
+
+      return { ok: true, risk: candidateId ? 'allow' : 'deny', candidateId }
+    })
+
+  for (const id of ['c1', 'c2', null]) {
+    const resolver = choosing(id)
+
+    assert.deepEqual(await resolver.resolve(recipients, ask, signal()), {
+      error: 'target_ambiguous',
+    })
+    assert.equal(resolver.history().length, 0)
+  }
+  assert.deepEqual(await choosing('c3').resolve(recipients, ask, signal()), {
+    error: 'target_not_found',
+  })
+  assert.equal(calls, 4)
+  const named = await choosing(null).resolve(
+    recipients,
+    { ...ask, label: 'Enviar para Ana Lima' },
+    signal(),
+  )
+
+  assert.ok('target' in named)
+  assert.equal(named.target.token, 's1:2')
+  assert.equal(calls, 4, 'the full name is settled on this Mac')
+  // The twin may be beyond the 15 candidates that are sent.
+  const long = {
+    ...snapshot,
+    nodes: [
+      snapshot.nodes[0]!,
+      ...Array.from({ length: 16 }, (_, i) => ({
+        ...button(i + 1, 'Enviar para Ana ' + 'abcdefghijklmnop'[i]!),
+        description: words[i % 15]!,
+      })),
+    ],
+  }
+
+  assert.deepEqual(
+    await createAxResolver(async () => ({ ok: true, risk: 'allow', candidateId: 'c1' })).resolve(
+      long,
+      ask,
+      signal(),
+    ),
+    { error: 'target_ambiguous' },
+  )
+})
+
+test('a covered name in the request must be on the chosen control', async () => {
+  const screen = (...nodes: { label?: string; title?: string; description?: string }[]) => ({
+    ...snapshot,
+    nodes: [
+      snapshot.nodes[0]!,
+      ...nodes.map((node, i) => ({
+        ...snapshot.nodes[1]!,
+        label: undefined,
+        ...node,
+        index: i + 1,
+        element_token: 's1:' + String(i + 1),
+      })),
+    ],
+  })
+  const first = createAxResolver(async () => ({ ok: true, risk: 'allow', candidateId: 'c1' }))
+  const cancel = { label: 'Cancelar' }
+
+  for (const [label, nodes, expected] of [
+    ['Enviar para Bruno', [{ label: 'Enviar para Ana Souza' }, cancel], 'target_not_found'],
+    ['Enviar para bruno@a.com', [{ label: 'Enviar para ana@a.com' }, cancel], 'target_not_found'],
+    ['Enviar para Ana', [{ label: 'Send to Mariana' }, cancel], 'target_not_found'],
+    ['Bruno', [{ label: 'Ana' }, cancel], 'target_not_found'],
+    ['Enviar para Bruno', [{ label: 'Enviar para Ana, Bruno e Caio' }, cancel], 'target_not_found'],
+    ['Enviar para Bruno', [{ label: 'Excluir conversa com Bruno' }, cancel], 'target_not_found'],
+    ['🎉', [{ label: '🎂' }, cancel], 'target_not_found'],
+    ['Enviar para Bruno', [cancel, { label: 'Fechar' }], 'target_not_found'],
+    [
+      'Enviar para Ana',
+      [
+        { label: 'Send to Ana Souza', description: 'copy' },
+        { label: 'Send to Ana Lima', description: 'paste' },
+      ],
+      'target_ambiguous',
+    ],
+    ['Enviar para Ana', [{ label: 'Send to Ana Souza' }, { label: 'Reply to Bruno' }], null],
+    ['Enviar para Ana', [{ label: 'Send to “Ana” Souza…' }, cancel], null],
+    ['Enviar para Ana', [{ label: '', description: 'Send to Ana' }, cancel], null],
+    ['Responder', [{ label: 'Reply' }, cancel], null],
+  ] as const) {
+    const result = await first.resolve(screen(...nodes), { ...query, label }, signal())
+
+    if (expected) assert.deepEqual(result, { error: expected }, label)
+    else {
+      assert.ok('target' in result, label + ': ' + JSON.stringify(result))
+      assert.equal(result.target.token, 's1:1')
+    }
+  }
+})
+
+test('a part of a name finds the button, except where a wrong click costs', async () => {
+  const pick = (label: string, ...labels: string[]) =>
+    createAxResolver(async () => {
+      throw new Error('settled on this Mac')
+    }).resolve(
+      {
+        ...snapshot,
+        nodes: [
+          snapshot.nodes[0]!,
+          ...labels.map((text, i) => ({
+            ...snapshot.nodes[1]!,
+            label: text,
+            index: i + 1,
+            element_token: 's1:' + String(i + 1),
+          })),
+        ],
+      },
+      { ...query, label },
+      signal(),
+    )
+
+  for (const [label, ...labels] of [
+    ['Enviar para Ana', 'Enviar para Anabela', 'Cancelar'],
+    ['Enviar para Ana', 'Enviar para Anabela'],
+    ['Enviar para Ana', 'Enviar para Anabela', 'Enviar para Anastácia'],
+    ['Ana', 'Enviar para Mariana', 'Cancelar'],
+    ['Отправить Анна', 'Отправить Аннабель', 'Отмена'],
+    ['ana@a.com', 'ana@a.com.br', 'Cancelar'],
+    ['Enviar para ana@a.com', 'Enviar para ana@a.com.br', 'Cancelar'],
+    ['souza@a.com', 'Enviar para ana.souza@a.com', 'Cancelar'],
+    ['Pagar 10', 'Pagar 100', 'Pagar 10,50'],
+    ['Angelo', 'Enviar para D’Angelo', 'Cancelar'],
+    ['Ana', 'Enviar para Ana\u2010Maria', 'Cancelar'],
+    ['Ver', 'Remover', 'Cancelar'],
+    ['Да', 'Удалить', 'Отмена'],
+    ['Salvar', 'Não salvar', 'Cancelar'],
+    ['保存', '不保存', '取消'],
+    ['保存', '保存しない', 'キャンセル'],
+    ['Arquivo', 'Excluir arquivo', 'Cancelar'],
+    ['Arquivo', 'Enviar arquivo', 'Cancelar'],
+    ['Assinatura', 'Cancelar assinatura', 'Voltar'],
+    ['Excl', 'Excluir', 'Cancelar'],
+    ['Ativar', 'Desativar', 'Cancelar'],
+  ] as const)
+    assert.deepEqual(await pick(label, ...labels), { error: 'target_not_found' }, label)
+
+  for (const [label, ...labels] of [
+    ['Enviar para Ana', 'Enviar para Ana Souza', 'Enviar para Anabela'],
+    ['Enviar para Ana', 'Enviar para Ana', 'Enviar para Anabela'],
+    ['Ana', 'Enviar para “Ana”.', 'Cancelar'],
+    ['Download', 'Downloads', 'Cancelar'],
+    ['Arquivo', 'Abrir arquivo', 'Excluir arquivo'],
+    ['Config', 'Configurações', 'Cancelar'],
+    ['Relat', 'Relatórios mensais', 'Cancelar'],
+    ['Navegador', 'Abrir no navegador', 'Cancelar'],
+    ['Options', 'Plus d’options', 'Annuler'],
+    ['Instaluj', 'Zainstaluj', 'Anuluj'],
+    ['Excluir', 'Excluir conversa', 'Cancelar'],
+    ['Não salvar', 'Não salvar alterações', 'Cancelar'],
+    ['Download', '↓ Download…', 'Cancelar'],
+    ['Ana', 'Anaさんに送信', 'キャンセル'],
+    ['佐藤', '佐藤さんに送信', 'キャンセル'],
+    ['안나', '안나에게 보내기', '취소'],
+    ['สมชาย', 'ส่งถึงสมชายวันนี้', 'ยกเลิก'],
+    ['李明', '发送给李明华', '取消'],
+  ] as const) {
+    const result = await pick(label, ...labels)
+
+    assert.ok('target' in result, label + ': ' + JSON.stringify(result))
+    assert.equal(result.target.token, 's1:1')
+  }
 })
 
 test('pointing picks the deepest element, abstains on overlaps and does not resolve secure fields', () => {

@@ -9,6 +9,7 @@ import {
 } from '@/lib/claude-code-preview/decision-waiter'
 import { handleOpenAbPermissionRequest } from '@/lib/claude-code-preview/openab-permission-bridge'
 import { toolError } from '@/lib/mcp/protocol'
+import { renameAsks } from '@/mexerica/act-alone/rename'
 import { refuseExecution } from '@/mexerica/berga/permission'
 import { externalReadRevision } from '@/mexerica/mcp-discovery/external-read'
 import { ownerTypedSince } from '@/mexerica/owner-typed'
@@ -220,6 +221,7 @@ type PermissionDeps = NonNullable<Parameters<typeof handleOpenAbPermissionReques
 const bridgeDeps: PermissionDeps = {
   getSessionBypass,
   refuseExecution,
+  renameAsks,
   registerWait: registerPreviewWait,
   awaitDecision: awaitPreviewDecision,
 }

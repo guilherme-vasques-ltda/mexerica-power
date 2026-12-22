@@ -80,6 +80,7 @@ import { mexericaMailConfig } from './config/mexerica-mail'
 import { mexericaPluginPlatformConfig } from './config/mexerica-plugin-platform'
 import { mexericaTranscriptionConfig } from './config/mexerica-transcription'
 import { mexericaVaultEntriesConfig } from './config/mexerica-vault-entries'
+import { mexericaImagesConfig } from './config/mexerica-images'
 import { mexericaResearchConfig } from './config/mexerica-research'
 import { mexericaVoiceConfig } from './config/mexerica-voice'
 import { mexericaDirectSearchConfig, mexericaWebsearchConfig } from './config/mexerica-websearch'
@@ -187,6 +188,7 @@ export const config = {
   mexericaVoice: mexericaVoiceConfig(),
   mexericaWebsearch: mexericaWebsearchConfig(),
   mexericaResearch: mexericaResearchConfig(),
+  mexericaImages: mexericaImagesConfig(),
   mexericaDirectSearch: mexericaDirectSearchConfig(),
   codingPlugins: {
     // All teams with the credential key by default. Allow an incremental rollout and a per-provider kill switch.

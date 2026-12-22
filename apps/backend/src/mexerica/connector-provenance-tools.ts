@@ -2,6 +2,8 @@
 // Single source of truth for Composio tool write classification (MEP-900).
 import { AppError } from '@/lib/errors'
 
+import { provenanceSchemaUnavailable } from './tool-schema-errors'
+
 export type ComposioProvenanceAction = 'read_only' | 'stamp' | 'block_non_direct'
 
 export const READ_ONLY_COMPOSIO_TOOLS = new Set([
@@ -245,13 +247,7 @@ export function assertComposioProvenanceSchema(
   declared: ReadonlySet<string> | null,
   requiredFields: readonly string[] | undefined,
 ): void {
-  if (!declared) {
-    throw new AppError(
-      503,
-      'provenance_schema_unavailable',
-      `Could not verify ${tool} argument schema required for provenance stamping`,
-    )
-  }
+  if (!declared) throw provenanceSchemaUnavailable()
   const missing = (requiredFields ?? []).filter((f) => !declared.has(f))
 
   if (missing.length > 0) {
@@ -266,6 +262,9 @@ export function assertComposioProvenanceSchema(
 const MAIL_BODY: Record<string, string> = {
   GMAIL_SEND_EMAIL: 'body',
   GMAIL_REPLY_TO_THREAD: 'message_body',
+  OUTLOOK_SEND_EMAIL: 'body',
+  OUTLOOK_REPLY_EMAIL: 'comment',
+  OUTLOOK_REPLY_ALL: 'comment',
 }
 
 /** Shared final argument & empty-mail-body validator for `/composio/execute` and Catalog (MEP-900). */

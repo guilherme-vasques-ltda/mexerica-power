@@ -192,9 +192,31 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
       test('any other queued message keeps running as the owner', async () => {
         const delivered = capture()
 
+        await runTurn({ userId: owner, teamId, targetSessionId: bot }, conv, 'agent.thread', [
+          { ...note(guest, 'someone-else'), source: 'agent.thread' },
+        ])
+        expect(delivered[0]?.userId).toBe(owner)
+        expect(delivered[0]?.conversationOwnerUserId).toBeUndefined()
+      })
+
+      test('a teammate’s other notice runs as that teammate, as their Continue does', async () => {
+        const delivered = capture()
+
         await runTurn({ userId: owner, teamId, targetSessionId: bot }, conv, 'agent.resource', [
           note(guest, 'someone-else'),
         ])
+        expect(delivered[0]).toMatchObject({ userId: guest, conversationOwnerUserId: owner })
+      })
+
+      test('a turn runs as the author of the note it takes, not of the delivery that started it', async () => {
+        const delivered = capture()
+
+        await runTurn(
+          { userId: owner, actorUserId: guest, teamId, targetSessionId: bot },
+          conv,
+          'agent.resource',
+          [note(owner, 'someone-else')],
+        )
         expect(delivered[0]?.userId).toBe(owner)
         expect(delivered[0]?.conversationOwnerUserId).toBeUndefined()
       })

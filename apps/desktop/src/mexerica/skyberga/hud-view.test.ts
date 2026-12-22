@@ -190,7 +190,7 @@ test('a 409 with no session has nothing to stop and names no one', () => {
 })
 
 test('every error code has a title, a sentence and a way forward', () => {
-  assert.equal(Object.keys(ERROR_COPY).length, 27)
+  assert.equal(Object.keys(ERROR_COPY).length, 29)
   for (const [code, copy] of Object.entries(ERROR_COPY)) {
     assert.ok(copy.lines.length > 0, code)
     assert.ok(copy.actions.length > 0, code)
