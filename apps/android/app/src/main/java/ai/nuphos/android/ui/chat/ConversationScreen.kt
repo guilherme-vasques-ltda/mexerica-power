@@ -733,6 +733,7 @@ private fun ChatRowView(
                 Text(stringResource(R.string.chat_memory_updated), modifier = Modifier.padding(start = 6.dp), style = MaterialTheme.typography.labelMedium)
             }
         }
+        is ChatRow.OutsideSignals -> ai.nuphos.android.mexerica.outsidesignals.OutsideSignalsLine(row)
         is ChatRow.MemoryRecall -> MemoryRecallRow(
             row,
             MemoryRecallAccess(
@@ -1116,7 +1117,7 @@ private fun StepRow(
 
 /** A tappable line with a disclosure chevron, as iOS draws its folds: the row's own content and the chevron 6 dp apart. */
 @Composable
-private fun DisclosureLine(expanded: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier, spacing: androidx.compose.ui.unit.Dp = 6.dp, content: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit) {
+internal fun DisclosureLine(expanded: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier, spacing: androidx.compose.ui.unit.Dp = 6.dp, content: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit) {
     val expandedState = stringResource(if (expanded) R.string.chat_expanded else R.string.chat_collapsed)
     Row(modifier.fillMaxWidth().clickable(onClickLabel = stringResource(if (expanded) R.string.chat_collapse else R.string.chat_expand), onClick = onClick)
         .semantics(mergeDescendants = true) { stateDescription = expandedState },
@@ -1125,7 +1126,7 @@ private fun DisclosureLine(expanded: Boolean, onClick: () -> Unit, modifier: Mod
 
 /** iOS: `chevron-right` at caption2 bold, turned a quarter when open, faint when closed. */
 @Composable
-private fun DisclosureChevron(expanded: Boolean) {
+internal fun DisclosureChevron(expanded: Boolean) {
     val turn by androidx.compose.animation.core.animateFloatAsState(if (expanded) 90f else 0f, label = "chevron")
     Icon(painterResource(R.drawable.chat_lucide_chevron_right), null,
         Modifier.size(11.dp).graphicsLayer { rotationZ = turn; alpha = if (expanded) 0.6f else 0.35f }, tint = LocalMuted.current)

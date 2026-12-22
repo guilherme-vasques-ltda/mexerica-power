@@ -1,0 +1,29 @@
+<resources>
+    <string name="mexerica_outside_check_title">Prüfung auf versteckte Anweisungen</string>
+    <string name="mexerica_outside_check_intro">Eine Seite, eine E-Mail oder ein verbundener Dienst kann eine Anweisung für deinen Bot verstecken. Mexerica sucht bereits danach, kostenlos und ohne den Text an jemanden zu senden; eine KI findet mehr.</string>
+    <string name="mexerica_outside_check_switch">Mit KI nach versteckten Anweisungen suchen</string>
+    <string name="mexerica_outside_check_where">Was deine Bots lesen, geht an Google und im Zweifel an OpenAI. Passwörter und Schlüssel, die wir erkennen, werden vorher entfernt.</string>
+    <string name="mexerica_outside_check_needs">Speichere unten einen Google-Schlüssel, um sie einzuschalten.</string>
+    <string name="mexerica_outside_check_stopped">Ein Schlüssel unten hat ein Problem, daher prüft die KI manche Texte nicht.</string>
+    <string name="mexerica_outside_check_limit">Bis zu %1$s Texte pro Tag. Danach, oder wenn eine KI nicht antwortet, läuft die kostenlose Prüfung von Mexerica allein weiter.</string>
+    <string name="mexerica_outside_check_cost">Geschätzte Kosten</string>
+    <string name="mexerica_outside_check_cost_help">%1$s bis %2$s im Monat für etwa %3$s Texte, von Google und OpenAI über deine Konten abgerechnet.</string>
+    <string name="mexerica_outside_check_found">Wenn sie eine Anweisung findet</string>
+    <string name="mexerica_outside_check_found_help">Du siehst eine Warnung, und der Bot handelt bis zum Ende dieser Antwort nicht eigenständig. Die Nachricht eines Webhooks wartet auf dich.</string>
+    <string name="mexerica_outside_check_groups">Bots in Gruppen und Webhooks</string>
+    <string name="mexerica_outside_check_groups_help">Es zählen die Wahl und die Schlüssel des Bot-Besitzers, auch wenn jemand anderes mit dem Bot spricht.</string>
+    <string name="mexerica_outside_check_google_help">Prüft jeden Text. Nutze ein Konto mit aktivierter Abrechnung: Im kostenlosen Tarif darf Google den Text zur Verbesserung seiner Produkte verwenden.</string>
+    <string name="mexerica_outside_check_openai_help">Entscheidet die Zweifelsfälle. Ohne ihn entscheidet Google allein. Ein ChatGPT-Abo enthält diesen Schlüssel nicht.</string>
+    <string name="mexerica_outside_check_refused">%1$s hat diesen Schlüssel abgelehnt. Speichere einen anderen.</string>
+    <string name="mexerica_outside_check_no_credit">Das %1$s-Konto hat kein Guthaben mehr oder sein Limit überschritten.</string>
+    <string name="mexerica_outside_check_ready">Bereit</string>
+    <string name="mexerica_outside_check_missing">Fehlt</string>
+    <string name="mexerica_outside_check_optional">Optional</string>
+    <string name="mexerica_outside_check_attention">Braucht Aufmerksamkeit</string>
+    <string name="mexerica_outside_check_shared_keys">Es sind dieselben Schlüssel wie unter Sprache: Was du hier änderst, ändert sich auch dort.</string>
+    <string name="mexerica_outside_check_load_failed">Die Prüfung auf versteckte Anweisungen konnte nicht geladen werden.</string>
+    <string name="mexerica_outside_check_failed">Die Prüfung auf versteckte Anweisungen konnte nicht geändert werden</string>
+    <string name="mexerica_outside_check_needs_key">Speichere zuerst einen funktionierenden Google-Schlüssel.</string>
+    <string name="mexerica_outside_check_unreachable">Der Dienst ist nicht erreichbar. Versuche es erneut.</string>
+    <string name="mexerica_outside_check_insecure">Diese Prüfung braucht einen Server mit HTTPS, damit deine Schlüssel privat bleiben.</string>
+</resources>

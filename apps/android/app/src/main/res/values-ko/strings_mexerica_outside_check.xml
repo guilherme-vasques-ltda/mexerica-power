@@ -1,0 +1,29 @@
+<resources>
+    <string name="mexerica_outside_check_title">숨겨진 명령 확인</string>
+    <string name="mexerica_outside_check_intro">페이지, 이메일, 연결된 서비스에 Bot을 향한 명령이 숨어 있을 수 있습니다. Mexerica는 이미 무료로, 텍스트를 누구에게도 보내지 않고 찾고 있습니다. AI는 더 많이 찾아냅니다.</string>
+    <string name="mexerica_outside_check_switch">AI로 숨겨진 명령 찾기</string>
+    <string name="mexerica_outside_check_where">Bot이 읽는 내용은 Google로, 애매할 때는 OpenAI로도 전송됩니다. 인식된 비밀번호와 키는 먼저 제거합니다.</string>
+    <string name="mexerica_outside_check_needs">켜려면 아래에 Google 키를 저장하세요.</string>
+    <string name="mexerica_outside_check_stopped">아래 키에 문제가 있어 AI가 일부 텍스트를 확인하지 않고 있습니다.</string>
+    <string name="mexerica_outside_check_limit">하루 최대 %1$s개 텍스트. 그 이후나 AI가 응답하지 않을 때는 Mexerica의 무료 확인만 계속됩니다.</string>
+    <string name="mexerica_outside_check_cost">예상 비용</string>
+    <string name="mexerica_outside_check_cost_help">텍스트 약 %3$s개에 월 %1$s~%2$s. Google과 OpenAI가 내 계정으로 청구합니다.</string>
+    <string name="mexerica_outside_check_found">명령을 찾으면</string>
+    <string name="mexerica_outside_check_found_help">경고가 표시되고, 그 답변이 끝날 때까지 Bot이 스스로 작업하지 않습니다. Webhook 메시지는 내 결정을 기다립니다.</string>
+    <string name="mexerica_outside_check_groups">그룹의 Bot과 Webhook</string>
+    <string name="mexerica_outside_check_groups_help">다른 사람이 대화하더라도 Bot 소유자의 선택과 키가 적용됩니다.</string>
+    <string name="mexerica_outside_check_google_help">모든 텍스트를 확인합니다. 결제가 켜진 계정을 사용하세요. 무료 요금제에서는 Google이 제품 개선에 텍스트를 사용할 수 있습니다.</string>
+    <string name="mexerica_outside_check_openai_help">애매한 경우를 결정합니다. 없으면 Google이 혼자 결정합니다. ChatGPT 요금제에는 이 키가 포함되지 않습니다.</string>
+    <string name="mexerica_outside_check_refused">%1$s에서 이 키를 거부했습니다. 다른 키를 저장하세요.</string>
+    <string name="mexerica_outside_check_no_credit">%1$s 계정의 잔액이 없거나 한도를 넘었습니다.</string>
+    <string name="mexerica_outside_check_ready">준비됨</string>
+    <string name="mexerica_outside_check_missing">없음</string>
+    <string name="mexerica_outside_check_optional">선택 사항</string>
+    <string name="mexerica_outside_check_attention">조치 필요</string>
+    <string name="mexerica_outside_check_shared_keys">음성에서 쓰는 것과 같은 키입니다. 여기서 바꾸면 거기서도 바뀝니다.</string>
+    <string name="mexerica_outside_check_load_failed">숨겨진 명령 확인을 불러오지 못했습니다.</string>
+    <string name="mexerica_outside_check_failed">숨겨진 명령 확인을 변경하지 못했습니다</string>
+    <string name="mexerica_outside_check_needs_key">먼저 작동하는 Google 키를 저장하세요.</string>
+    <string name="mexerica_outside_check_unreachable">서비스에 연결하지 못했습니다. 다시 시도하세요.</string>
+    <string name="mexerica_outside_check_insecure">키를 안전하게 지키려면 이 확인에 HTTPS 서버가 필요합니다.</string>
+</resources>

@@ -1,0 +1,29 @@
+<resources>
+    <string name="mexerica_outside_check_title">การตรวจหาคำสั่งที่ซ่อนอยู่</string>
+    <string name="mexerica_outside_check_intro">หน้าเว็บ อีเมล หรือบริการที่เชื่อมต่ออาจซ่อนคำสั่งถึง Bot ของคุณ Mexerica ค้นหาอยู่แล้วโดยไม่เสียค่าใช้จ่ายและไม่ส่งข้อความให้ใคร ส่วน AI จะพบได้มากกว่า</string>
+    <string name="mexerica_outside_check_switch">ค้นหาคำสั่งที่ซ่อนอยู่ด้วย AI</string>
+    <string name="mexerica_outside_check_where">สิ่งที่ Bot ของคุณอ่านจะส่งไปที่ Google และหากไม่แน่ใจจะส่งไปที่ OpenAI ด้วย รหัสผ่านและคีย์ที่เรารู้จักจะถูกลบออกก่อน</string>
+    <string name="mexerica_outside_check_needs">หากต้องการเปิด ให้บันทึกคีย์ Google ด้านล่าง</string>
+    <string name="mexerica_outside_check_stopped">คีย์ด้านล่างมีปัญหา AI จึงไม่ได้ตรวจข้อความบางส่วน</string>
+    <string name="mexerica_outside_check_limit">สูงสุด %1$s ข้อความต่อวัน หลังจากนั้น หรือเมื่อ AI ไม่ตอบ การตรวจฟรีของ Mexerica จะทำงานต่อเพียงอย่างเดียว</string>
+    <string name="mexerica_outside_check_cost">ค่าใช้จ่ายโดยประมาณ</string>
+    <string name="mexerica_outside_check_cost_help">%1$s ถึง %2$s ต่อเดือนสำหรับประมาณ %3$s ข้อความ โดย Google และ OpenAI เรียกเก็บจากบัญชีของคุณ</string>
+    <string name="mexerica_outside_check_found">เมื่อพบคำสั่ง</string>
+    <string name="mexerica_outside_check_found_help">คุณจะเห็นคำเตือน และ Bot จะไม่ทำอะไรเองจนกว่าคำตอบนั้นจะจบ ข้อความจาก Webhook จะรอคุณ</string>
+    <string name="mexerica_outside_check_groups">Bot ในกลุ่มและ Webhook</string>
+    <string name="mexerica_outside_check_groups_help">ใช้ตัวเลือกและคีย์ของเจ้าของ Bot แม้คนอื่นจะเป็นผู้คุยกับ Bot</string>
+    <string name="mexerica_outside_check_google_help">ตรวจทุกข้อความ ใช้บัญชีที่เปิดการเรียกเก็บเงินไว้ เพราะในแผนฟรี Google อาจใช้ข้อความเพื่อปรับปรุงผลิตภัณฑ์ของตน</string>
+    <string name="mexerica_outside_check_openai_help">ตัดสินกรณีที่ไม่แน่ใจ หากไม่มี Google จะตัดสินเอง แผน ChatGPT ไม่รวมคีย์นี้</string>
+    <string name="mexerica_outside_check_refused">%1$s ไม่ยอมรับคีย์นี้ โปรดบันทึกคีย์อื่น</string>
+    <string name="mexerica_outside_check_no_credit">บัญชี %1$s ไม่มีเครดิตเหลือหรือเกินขีดจำกัด</string>
+    <string name="mexerica_outside_check_ready">พร้อม</string>
+    <string name="mexerica_outside_check_missing">ยังไม่มี</string>
+    <string name="mexerica_outside_check_optional">ไม่บังคับ</string>
+    <string name="mexerica_outside_check_attention">ต้องตรวจสอบ</string>
+    <string name="mexerica_outside_check_shared_keys">เป็นคีย์เดียวกับในเสียง สิ่งที่คุณเปลี่ยนที่นี่จะเปลี่ยนที่นั่นด้วย</string>
+    <string name="mexerica_outside_check_load_failed">โหลดการตรวจหาคำสั่งที่ซ่อนอยู่ไม่ได้</string>
+    <string name="mexerica_outside_check_failed">เปลี่ยนการตรวจหาคำสั่งที่ซ่อนอยู่ไม่ได้</string>
+    <string name="mexerica_outside_check_needs_key">บันทึกคีย์ Google ที่ใช้งานได้ก่อน</string>
+    <string name="mexerica_outside_check_unreachable">ติดต่อบริการไม่ได้ ลองอีกครั้ง</string>
+    <string name="mexerica_outside_check_insecure">การตรวจนี้ต้องใช้เซิร์ฟเวอร์ที่มี HTTPS เพื่อให้คีย์ของคุณเป็นส่วนตัว</string>
+</resources>

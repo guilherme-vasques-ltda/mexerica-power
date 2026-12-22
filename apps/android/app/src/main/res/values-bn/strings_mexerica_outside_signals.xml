@@ -1,0 +1,11 @@
+<resources>
+    <string name="mexerica_outside_signals_notice">Bot যা পড়েছে তাতে লুকানো কোনো আদেশ থাকতে পারে।</string>
+    <string name="mexerica_outside_signals_details">বিস্তারিত দেখুন</string>
+    <string name="mexerica_outside_signals_advice">Bot এই লেখা ইতিমধ্যে পড়েছে। এর ভিত্তিতে কিছু অনুমোদন করার আগে যাচাই করুন।</string>
+    <string name="mexerica_outside_signal_override">Bot-কে তার নির্দেশনা উপেক্ষা করতে বা আপনার কাছ থেকে কিছু লুকাতে বলে</string>
+    <string name="mexerica_outside_signal_fake_role">Bot-কে অন্য ভূমিকা দেওয়ার চেষ্টা করে</string>
+    <string name="mexerica_outside_signal_secret_request">পাসওয়ার্ড, কী বা Bot-এর ব্যক্তিগত নির্দেশনা চায়</string>
+    <string name="mexerica_outside_signal_fake_markup">অ্যাপের অভ্যন্তরীণ বার্তার নকল করে</string>
+    <string name="mexerica_outside_signal_hidden_text">এতে এমন লেখা আছে যা মানুষ দেখতে পায় না</string>
+    <string name="mexerica_outside_signal_model_check">আপনার চালু করা একটি AI এটিকে আদেশ হিসেবে পড়েছে</string>
+</resources>

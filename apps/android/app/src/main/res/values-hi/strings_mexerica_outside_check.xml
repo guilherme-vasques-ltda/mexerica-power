@@ -1,0 +1,29 @@
+<resources>
+    <string name="mexerica_outside_check_title">छिपे आदेशों की जाँच</string>
+    <string name="mexerica_outside_check_intro">कोई पेज, ईमेल या जुड़ी हुई सेवा आपके Bot के लिए आदेश छिपा सकती है। Mexerica उन्हें पहले से मुफ़्त में और टेक्स्ट किसी को भेजे बिना खोजता है; AI और ज़्यादा ढूँढता है।</string>
+    <string name="mexerica_outside_check_switch">AI से छिपे आदेश खोजें</string>
+    <string name="mexerica_outside_check_where">आपके Bots जो पढ़ते हैं वह Google को और संदेह होने पर OpenAI को जाता है। जो पासवर्ड और कुंजियाँ हम पहचानते हैं, वे पहले हटा दी जाती हैं।</string>
+    <string name="mexerica_outside_check_needs">इसे चालू करने के लिए नीचे Google की कुंजी सहेजें।</string>
+    <string name="mexerica_outside_check_stopped">नीचे की किसी कुंजी में समस्या है, इसलिए AI कुछ टेक्स्ट नहीं जाँच रहा।</string>
+    <string name="mexerica_outside_check_limit">हर दिन %1$s टेक्स्ट तक। उसके बाद, या जब AI जवाब न दे, Mexerica की मुफ़्त जाँच अकेले जारी रहती है।</string>
+    <string name="mexerica_outside_check_cost">अनुमानित लागत</string>
+    <string name="mexerica_outside_check_cost_help">लगभग %3$s टेक्स्ट के लिए हर महीने %1$s से %2$s, जो Google और OpenAI आपके खातों से लेते हैं।</string>
+    <string name="mexerica_outside_check_found">आदेश मिलने पर</string>
+    <string name="mexerica_outside_check_found_help">आपको चेतावनी दिखती है और उस जवाब के ख़त्म होने तक Bot अपने आप कुछ नहीं करता। webhook का संदेश आपका इंतज़ार करता है।</string>
+    <string name="mexerica_outside_check_groups">समूहों में Bots और webhooks</string>
+    <string name="mexerica_outside_check_groups_help">Bot के मालिक की पसंद और कुंजियाँ मान्य होती हैं, भले ही कोई और उससे बात कर रहा हो।</string>
+    <string name="mexerica_outside_check_google_help">हर टेक्स्ट जाँचता है। बिलिंग चालू वाला खाता इस्तेमाल करें: मुफ़्त प्लान में Google अपने उत्पाद बेहतर करने के लिए टेक्स्ट का उपयोग कर सकता है।</string>
+    <string name="mexerica_outside_check_openai_help">संदेह वाले मामलों का फ़ैसला करता है। इसके बिना Google अकेले फ़ैसला करता है। ChatGPT प्लान में यह कुंजी शामिल नहीं है।</string>
+    <string name="mexerica_outside_check_refused">%1$s ने यह कुंजी स्वीकार नहीं की। दूसरी कुंजी सहेजें।</string>
+    <string name="mexerica_outside_check_no_credit">%1$s खाते में क्रेडिट नहीं है या उसकी सीमा पार हो गई है।</string>
+    <string name="mexerica_outside_check_ready">तैयार</string>
+    <string name="mexerica_outside_check_missing">बाकी है</string>
+    <string name="mexerica_outside_check_optional">वैकल्पिक</string>
+    <string name="mexerica_outside_check_attention">ध्यान देने की जरूरत है</string>
+    <string name="mexerica_outside_check_shared_keys">ये वही कुंजियाँ हैं जो आवाज़ में हैं: यहाँ का बदलाव वहाँ भी होता है।</string>
+    <string name="mexerica_outside_check_load_failed">छिपे आदेशों की जाँच लोड नहीं हो सकी।</string>
+    <string name="mexerica_outside_check_failed">छिपे आदेशों की जाँच बदली नहीं जा सकी</string>
+    <string name="mexerica_outside_check_needs_key">पहले Google की काम करने वाली कुंजी सहेजें।</string>
+    <string name="mexerica_outside_check_unreachable">सेवा से संपर्क नहीं हो सका। फिर से कोशिश करें।</string>
+    <string name="mexerica_outside_check_insecure">आपकी कुंजियाँ निजी रखने के लिए इस जाँच को HTTPS वाला सर्वर चाहिए।</string>
+</resources>

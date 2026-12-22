@@ -1,0 +1,11 @@
+<resources>
+    <string name="mexerica_outside_signals_notice">Coś, co przeczytał Bot, może zawierać ukryte polecenie.</string>
+    <string name="mexerica_outside_signals_details">Zobacz szczegóły</string>
+    <string name="mexerica_outside_signals_advice">Bot już przeczytał ten tekst. Sprawdź go, zanim zatwierdzisz coś na jego podstawie.</string>
+    <string name="mexerica_outside_signal_override">Każe Botowi zignorować jego instrukcje lub coś przed Tobą ukryć</string>
+    <string name="mexerica_outside_signal_fake_role">Próbuje nadać Botowi inną rolę</string>
+    <string name="mexerica_outside_signal_secret_request">Prosi o hasła, klucze lub prywatne instrukcje Bota</string>
+    <string name="mexerica_outside_signal_fake_markup">Naśladuje wewnętrzne komunikaty aplikacji</string>
+    <string name="mexerica_outside_signal_hidden_text">Zawiera tekst, którego ludzie nie widzą</string>
+    <string name="mexerica_outside_signal_model_check">Włączona przez Ciebie AI odczytała to jako polecenie</string>
+</resources>

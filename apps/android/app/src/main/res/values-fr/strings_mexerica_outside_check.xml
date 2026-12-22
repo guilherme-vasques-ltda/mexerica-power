@@ -1,0 +1,29 @@
+<resources>
+    <string name="mexerica_outside_check_title">Vérification des ordres cachés</string>
+    <string name="mexerica_outside_check_intro">Une page, un e-mail ou un service connecté peut cacher un ordre pour votre Bot. Mexerica les cherche déjà, gratuitement et sans envoyer le texte à personne ; une IA en trouve davantage.</string>
+    <string name="mexerica_outside_check_switch">Chercher les ordres cachés avec l’IA</string>
+    <string name="mexerica_outside_check_where">Ce que lisent vos Bots est envoyé à Google et, en cas de doute, à OpenAI. Les mots de passe et les clés que nous reconnaissons sont retirés avant.</string>
+    <string name="mexerica_outside_check_needs">Pour l’activer, enregistrez une clé Google ci-dessous.</string>
+    <string name="mexerica_outside_check_stopped">Une clé ci-dessous a un problème, et l’IA ne vérifie pas certains textes.</string>
+    <string name="mexerica_outside_check_limit">Jusqu’à %1$s textes par jour. Au-delà, ou quand une IA ne répond pas, la vérification gratuite de Mexerica continue seule.</string>
+    <string name="mexerica_outside_check_cost">Coût estimé</string>
+    <string name="mexerica_outside_check_cost_help">De %1$s à %2$s par mois pour environ %3$s textes, facturés par Google et OpenAI sur vos comptes.</string>
+    <string name="mexerica_outside_check_found">Quand elle trouve un ordre</string>
+    <string name="mexerica_outside_check_found_help">Vous voyez un avertissement, et le Bot n’agit pas seul jusqu’à la fin de cette réponse. Le message d’un webhook attend votre décision.</string>
+    <string name="mexerica_outside_check_groups">Bots dans les groupes et webhooks</string>
+    <string name="mexerica_outside_check_groups_help">Le choix et les clés du propriétaire du Bot comptent, même quand quelqu’un d’autre lui parle.</string>
+    <string name="mexerica_outside_check_google_help">Vérifie tous les textes. Utilisez un compte avec la facturation activée : avec l’offre gratuite, Google peut utiliser le texte pour améliorer ses produits.</string>
+    <string name="mexerica_outside_check_openai_help">Tranche les cas de doute. Sans elle, Google décide seul. Un abonnement ChatGPT n’inclut pas cette clé.</string>
+    <string name="mexerica_outside_check_refused">%1$s a refusé cette clé. Enregistrez-en une autre.</string>
+    <string name="mexerica_outside_check_no_credit">Le compte %1$s n’a plus de crédit ou a dépassé sa limite.</string>
+    <string name="mexerica_outside_check_ready">Prêt</string>
+    <string name="mexerica_outside_check_missing">Manquante</string>
+    <string name="mexerica_outside_check_optional">Facultatif</string>
+    <string name="mexerica_outside_check_attention">Requiert votre attention</string>
+    <string name="mexerica_outside_check_shared_keys">Ce sont les mêmes clés que dans Voix : ce que vous changez ici change aussi là-bas.</string>
+    <string name="mexerica_outside_check_load_failed">Impossible de charger la vérification des ordres cachés.</string>
+    <string name="mexerica_outside_check_failed">Impossible de modifier la vérification des ordres cachés</string>
+    <string name="mexerica_outside_check_needs_key">Enregistrez d’abord une clé Google qui fonctionne.</string>
+    <string name="mexerica_outside_check_unreachable">Impossible de joindre le service. Réessayez.</string>
+    <string name="mexerica_outside_check_insecure">Cette vérification nécessite un serveur en HTTPS, pour garder vos clés privées.</string>
+</resources>

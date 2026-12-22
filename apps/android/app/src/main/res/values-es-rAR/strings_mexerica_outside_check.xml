@@ -1,0 +1,29 @@
+<resources>
+    <string name="mexerica_outside_check_title">Revisión de órdenes ocultas</string>
+    <string name="mexerica_outside_check_intro">Una página, un correo o un servicio conectado puede esconder una orden para tu Bot. Mexerica ya las busca, gratis y sin mandarle el texto a nadie; una IA encuentra más.</string>
+    <string name="mexerica_outside_check_switch">Buscar órdenes ocultas con IA</string>
+    <string name="mexerica_outside_check_where">Lo que leen tus Bots va a Google y, en caso de duda, a OpenAI. Antes sacamos las contraseñas y claves que reconocemos.</string>
+    <string name="mexerica_outside_check_needs">Para activarla, guardá abajo una clave de Google.</string>
+    <string name="mexerica_outside_check_stopped">Una clave de abajo tiene un problema y la IA no está revisando algunos textos.</string>
+    <string name="mexerica_outside_check_limit">Hasta %1$s textos por día. Después, o cuando una IA no responde, la revisión gratuita de Mexerica sigue sola.</string>
+    <string name="mexerica_outside_check_cost">Costo estimado</string>
+    <string name="mexerica_outside_check_cost_help">De %1$s a %2$s por mes por unos %3$s textos, que Google y OpenAI cobran en tus cuentas.</string>
+    <string name="mexerica_outside_check_found">Cuando encuentra una orden</string>
+    <string name="mexerica_outside_check_found_help">Ves un aviso y el Bot no actúa por su cuenta hasta que termina esa respuesta. El mensaje de un webhook espera tu decisión.</string>
+    <string name="mexerica_outside_check_groups">Bots en grupos y webhooks</string>
+    <string name="mexerica_outside_check_groups_help">Cuentan la elección y las claves del dueño del Bot, aunque otra persona hable con él.</string>
+    <string name="mexerica_outside_check_google_help">Revisa todos los textos. Usá una cuenta con facturación activada: en el plan gratuito, Google puede usar el texto para mejorar sus productos.</string>
+    <string name="mexerica_outside_check_openai_help">Decide los casos de duda. Sin ella, Google decide solo. El plan de ChatGPT no incluye esta clave.</string>
+    <string name="mexerica_outside_check_refused">%1$s rechazó esta clave. Guardá otra.</string>
+    <string name="mexerica_outside_check_no_credit">La cuenta de %1$s no tiene saldo o superó su límite.</string>
+    <string name="mexerica_outside_check_ready">Listo</string>
+    <string name="mexerica_outside_check_missing">Falta</string>
+    <string name="mexerica_outside_check_optional">Opcional</string>
+    <string name="mexerica_outside_check_attention">Requiere atención</string>
+    <string name="mexerica_outside_check_shared_keys">Son las mismas claves de Voz: lo que cambiás acá también cambia allá.</string>
+    <string name="mexerica_outside_check_load_failed">No se pudo cargar la revisión de órdenes ocultas.</string>
+    <string name="mexerica_outside_check_failed">No se pudo cambiar la revisión de órdenes ocultas</string>
+    <string name="mexerica_outside_check_needs_key">Guardá primero una clave de Google que funcione.</string>
+    <string name="mexerica_outside_check_unreachable">No se pudo contactar al servicio. Probá de nuevo.</string>
+    <string name="mexerica_outside_check_insecure">Esta revisión necesita un servidor con HTTPS para mantener tus claves privadas.</string>
+</resources>

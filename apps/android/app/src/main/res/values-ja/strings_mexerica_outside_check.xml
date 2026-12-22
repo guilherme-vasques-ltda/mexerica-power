@@ -1,0 +1,29 @@
+<resources>
+    <string name="mexerica_outside_check_title">隠された命令の確認</string>
+    <string name="mexerica_outside_check_intro">ページ、メール、接続したサービスには、Bot への命令が隠されていることがあります。Mexerica はすでに無料で、テキストを誰にも送らずに探しています。AI を使うとさらに見つかります。</string>
+    <string name="mexerica_outside_check_switch">AI で隠された命令を探す</string>
+    <string name="mexerica_outside_check_where">Bot が読んだ内容は Google に送られ、判断に迷う場合は OpenAI にも送られます。認識できたパスワードやキーは先に取り除きます。</string>
+    <string name="mexerica_outside_check_needs">オンにするには、下に Google のキーを保存してください。</string>
+    <string name="mexerica_outside_check_stopped">下のキーに問題があるため、AI が一部のテキストを確認していません。</string>
+    <string name="mexerica_outside_check_limit">1 日 %1$s 件まで。それを超えたときや AI が応答しないときは、Mexerica の無料の確認だけが続きます。</string>
+    <string name="mexerica_outside_check_cost">費用の目安</string>
+    <string name="mexerica_outside_check_cost_help">約 %3$s 件のテキストで月 %1$s〜%2$s。Google と OpenAI があなたのアカウントに請求します。</string>
+    <string name="mexerica_outside_check_found">命令が見つかったとき</string>
+    <string name="mexerica_outside_check_found_help">警告が表示され、その返信が終わるまで Bot は自分の判断で操作しません。Webhook からのメッセージはあなたの確認を待ちます。</string>
+    <string name="mexerica_outside_check_groups">グループの Bot と Webhook</string>
+    <string name="mexerica_outside_check_groups_help">ほかの人が話しかけている場合も、Bot の所有者の設定とキーが使われます。</string>
+    <string name="mexerica_outside_check_google_help">すべてのテキストを確認します。課金を有効にしたアカウントを使ってください。無料プランでは、Google が製品の改善にテキストを使うことがあります。</string>
+    <string name="mexerica_outside_check_openai_help">判断に迷うものを決めます。ない場合は Google だけで判断します。ChatGPT のプランにこのキーは含まれません。</string>
+    <string name="mexerica_outside_check_refused">%1$s がこのキーを受け付けませんでした。別のキーを保存してください。</string>
+    <string name="mexerica_outside_check_no_credit">%1$s アカウントの残高がないか、上限を超えています。</string>
+    <string name="mexerica_outside_check_ready">準備完了</string>
+    <string name="mexerica_outside_check_missing">未設定</string>
+    <string name="mexerica_outside_check_optional">任意</string>
+    <string name="mexerica_outside_check_attention">要対応</string>
+    <string name="mexerica_outside_check_shared_keys">「音声」と同じキーです。ここで変更すると、そちらも変わります。</string>
+    <string name="mexerica_outside_check_load_failed">隠された命令の確認を読み込めませんでした。</string>
+    <string name="mexerica_outside_check_failed">隠された命令の確認を変更できませんでした</string>
+    <string name="mexerica_outside_check_needs_key">先に、使える Google のキーを保存してください。</string>
+    <string name="mexerica_outside_check_unreachable">サービスに接続できませんでした。もう一度お試しください。</string>
+    <string name="mexerica_outside_check_insecure">キーを守るため、この確認には HTTPS 対応のサーバーが必要です。</string>
+</resources>

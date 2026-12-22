@@ -1,0 +1,29 @@
+<resources>
+    <string name="mexerica_outside_check_title">چھپے ہوئے حکم کی جانچ</string>
+    <string name="mexerica_outside_check_intro">کوئی صفحہ، ای میل یا منسلک سروس آپ کے Bot کے لیے حکم چھپا سکتی ہے۔ Mexerica انہیں پہلے ہی مفت اور متن کسی کو بھیجے بغیر تلاش کرتا ہے؛ AI مزید ڈھونڈ لیتا ہے۔</string>
+    <string name="mexerica_outside_check_switch">AI سے چھپے ہوئے حکم تلاش کریں</string>
+    <string name="mexerica_outside_check_where">آپ کے Bots جو پڑھتے ہیں وہ Google کو اور شک کی صورت میں OpenAI کو جاتا ہے۔ جو پاس ورڈ اور کلیدیں ہم پہچانتے ہیں وہ پہلے ہٹا دی جاتی ہیں۔</string>
+    <string name="mexerica_outside_check_needs">اسے آن کرنے کے لیے نیچے Google کی کلید محفوظ کریں۔</string>
+    <string name="mexerica_outside_check_stopped">نیچے کی کسی کلید میں مسئلہ ہے، اس لیے AI کچھ متن نہیں جانچ رہا۔</string>
+    <string name="mexerica_outside_check_limit">روزانہ %1$s متن تک۔ اس کے بعد، یا جب AI جواب نہ دے، Mexerica کی مفت جانچ اکیلی جاری رہتی ہے۔</string>
+    <string name="mexerica_outside_check_cost">تخمینی لاگت</string>
+    <string name="mexerica_outside_check_cost_help">تقریباً %3$s متن کے لیے ماہانہ %1$s سے %2$s، جو Google اور OpenAI آپ کے اکاؤنٹس سے لیتے ہیں۔</string>
+    <string name="mexerica_outside_check_found">جب کوئی حکم ملے</string>
+    <string name="mexerica_outside_check_found_help">آپ کو انتباہ نظر آتا ہے، اور اس جواب کے ختم ہونے تک Bot خود سے کچھ نہیں کرتا۔ webhook کا پیغام آپ کا انتظار کرتا ہے۔</string>
+    <string name="mexerica_outside_check_groups">گروپوں میں Bots اور webhooks</string>
+    <string name="mexerica_outside_check_groups_help">Bot کے مالک کا انتخاب اور کلیدیں لاگو ہوتی ہیں، چاہے کوئی اور اس سے بات کر رہا ہو۔</string>
+    <string name="mexerica_outside_check_google_help">ہر متن جانچتا ہے۔ ایسا اکاؤنٹ استعمال کریں جس میں بلنگ آن ہو: مفت پلان میں Google اپنی مصنوعات بہتر بنانے کے لیے متن استعمال کر سکتا ہے۔</string>
+    <string name="mexerica_outside_check_openai_help">شک والے معاملات کا فیصلہ کرتا ہے۔ اس کے بغیر Google اکیلا فیصلہ کرتا ہے۔ ChatGPT پلان میں یہ کلید شامل نہیں۔</string>
+    <string name="mexerica_outside_check_refused">%1$s نے یہ کلید قبول نہیں کی۔ دوسری محفوظ کریں۔</string>
+    <string name="mexerica_outside_check_no_credit">%1$s اکاؤنٹ میں کریڈٹ ختم ہے یا حد پار ہو گئی ہے۔</string>
+    <string name="mexerica_outside_check_ready">تیار</string>
+    <string name="mexerica_outside_check_missing">موجود نہیں</string>
+    <string name="mexerica_outside_check_optional">اختیاری</string>
+    <string name="mexerica_outside_check_attention">توجہ کی ضرورت ہے</string>
+    <string name="mexerica_outside_check_shared_keys">یہ وہی کلیدیں ہیں جو آواز میں ہیں: یہاں کی تبدیلی وہاں بھی ہوتی ہے۔</string>
+    <string name="mexerica_outside_check_load_failed">چھپے ہوئے حکم کی جانچ لوڈ نہیں ہو سکی۔</string>
+    <string name="mexerica_outside_check_failed">چھپے ہوئے حکم کی جانچ تبدیل نہیں ہو سکی</string>
+    <string name="mexerica_outside_check_needs_key">پہلے Google کی کام کرنے والی کلید محفوظ کریں۔</string>
+    <string name="mexerica_outside_check_unreachable">سروس سے رابطہ نہیں ہو سکا۔ دوبارہ کوشش کریں۔</string>
+    <string name="mexerica_outside_check_insecure">آپ کی کلیدیں نجی رکھنے کے لیے اس جانچ کو HTTPS والا سرور چاہیے۔</string>
+</resources>

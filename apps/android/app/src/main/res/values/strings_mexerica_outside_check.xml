@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Mexerica: Account → Hidden order check (MEP-1744), the same words as Desktop. -->
+<resources>
+    <string name="mexerica_outside_check_title">Hidden order check</string>
+    <string name="mexerica_outside_check_intro">A page, an e-mail or a connected service can hide an order for your Bot. Mexerica already looks for them, free and without sending the text to anyone; an AI finds more.</string>
+    <string name="mexerica_outside_check_switch">Look for hidden orders with AI</string>
+    <string name="mexerica_outside_check_where">What your Bots read goes to Google and, when in doubt, to OpenAI. Passwords and keys we recognize are removed first.</string>
+    <string name="mexerica_outside_check_needs">To turn it on, save a Google key below.</string>
+    <string name="mexerica_outside_check_stopped">A key below has a problem, so the AI is not checking some texts.</string>
+    <string name="mexerica_outside_check_limit">Up to %1$s texts a day. Past that, or when an AI does not answer, the free check in Mexerica continues alone.</string>
+    <string name="mexerica_outside_check_cost">Estimated cost</string>
+    <string name="mexerica_outside_check_cost_help">%1$s to %2$s a month for about %3$s texts, charged by Google and OpenAI to your accounts.</string>
+    <string name="mexerica_outside_check_found">When it finds an order</string>
+    <string name="mexerica_outside_check_found_help">You see a warning, and the Bot does not act on its own until that reply ends. A message from a webhook waits for you.</string>
+    <string name="mexerica_outside_check_groups">Bots in groups and webhooks</string>
+    <string name="mexerica_outside_check_groups_help">The choice and the keys of the Bot\'s owner count, even when someone else is talking to it.</string>
+    <string name="mexerica_outside_check_google_help">Checks every text. Use an account with billing on: on the free plan, Google may use the text to improve its products.</string>
+    <string name="mexerica_outside_check_openai_help">Decides the cases in doubt. Without it, Google decides alone. A ChatGPT plan does not include this key.</string>
+    <string name="mexerica_outside_check_refused">%1$s refused this key. Save another one.</string>
+    <string name="mexerica_outside_check_no_credit">The %1$s account is out of credit or over its limit.</string>
+    <string name="mexerica_outside_check_ready">Ready</string>
+    <string name="mexerica_outside_check_missing">Missing</string>
+    <string name="mexerica_outside_check_optional">Optional</string>
+    <string name="mexerica_outside_check_attention">Needs attention</string>
+    <string name="mexerica_outside_check_shared_keys">These are the same keys as in Voice: what you change here changes there too.</string>
+    <string name="mexerica_outside_check_load_failed">Could not load the hidden order check.</string>
+    <string name="mexerica_outside_check_failed">Could not change the hidden order check</string>
+    <string name="mexerica_outside_check_needs_key">Save a working Google key first.</string>
+    <string name="mexerica_outside_check_unreachable">Could not reach the service. Try again.</string>
+    <string name="mexerica_outside_check_insecure">This check needs a server with HTTPS, to keep your keys private.</string>
+</resources>

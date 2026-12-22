@@ -76,6 +76,8 @@ fun ProfileSheet(user: NuphosUser, workspaceName: String? = null, onWorkspace: (
     var devices by remember(user.id) { mutableStateOf(false) }
     var deviceApps by remember(auth.generation, teamId) { mutableStateOf(false) }
     val deviceAppsOffered = ai.nuphos.android.mexerica.deviceapps.rememberAccountDevicesOffered(auth.token, teamId)
+    var outsideCheck by remember(auth.generation) { mutableStateOf(false) }
+    val outsideCheckOffer = ai.nuphos.android.mexerica.outsidecheck.rememberOutsideCheckOffer(auth.token, auth.aiAllowed)
     var twoFactor by remember(user.id) { mutableStateOf(TwoFactorResume.take(context)) }
     var vault by remember(user.id) { mutableStateOf(false) }
     var withdraw by remember(user.id) { mutableStateOf(false) }
@@ -89,6 +91,7 @@ fun ProfileSheet(user: NuphosUser, workspaceName: String? = null, onWorkspace: (
                 consentError = auth.consentError,
                 onDevices = { devices = true },
                 onDeviceApps = if (deviceAppsOffered) ({ deviceApps = true }) else null,
+                onOutsideCheck = if (outsideCheckOffer != null) ({ outsideCheck = true }) else null,
                 onTwoFactor = { twoFactor = true },
                 onVault = { vault = true },
                 onPrivacy = { uri.openUri("https://www.mexerica.app/privacy") },
@@ -174,6 +177,9 @@ fun ProfileSheet(user: NuphosUser, workspaceName: String? = null, onWorkspace: (
         if (deviceApps && teamId != null && subscriptionToken != null) {
             ai.nuphos.android.mexerica.deviceapps.AccountDevicesPage(subscriptionToken, teamId) { deviceApps = false }
         }
+        if (outsideCheck && outsideCheckOffer != null && subscriptionToken != null) {
+            ai.nuphos.android.mexerica.outsidecheck.OutsideCheckPage(subscriptionToken, outsideCheckOffer) { outsideCheck = false }
+        }
         if (twoFactor) ai.nuphos.android.mexerica.AuthenticationPage((auth.user ?: user).email, onDismiss = { twoFactor = false })
         if (vault) ai.nuphos.android.ui.vault.VaultPage(onDismiss = { vault = false })
         if (deletion) AccountDeletionSheet(onDismiss = { deletion = false })
@@ -220,6 +226,7 @@ internal fun ProfileContent(
     integrations: (@Composable () -> Unit)? = null,
     onAbout: (() -> Unit)? = null,
     onDeviceApps: (() -> Unit)? = null,
+    onOutsideCheck: (() -> Unit)? = null,
 ) {
     Column(
         Modifier
@@ -245,6 +252,10 @@ internal fun ProfileContent(
                 if (onVault != null) {
                     ProfileAction(stringResource(R.string.vault_title), disclosure = true, onClick = onVault)
                     ProfileDivider(Modifier.testTag("profile-account-line-vault"))
+                }
+                if (onOutsideCheck != null) {
+                    ProfileAction(stringResource(R.string.mexerica_outside_check_title), disclosure = true, onClick = onOutsideCheck)
+                    ProfileDivider(Modifier.testTag("profile-account-line-outside-check"))
                 }
                 ProfileAction(stringResource(R.string.mexerica_auth_title), disclosure = true, onClick = onTwoFactor)
                 if (workspaceSettings != null) {
