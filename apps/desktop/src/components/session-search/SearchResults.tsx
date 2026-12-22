@@ -6,9 +6,9 @@ import { searchKeyAction } from '../../lib/searchKeyboard'
 import { selectedRow } from '../../mexerica/search/askBergaCommand'
 import { openExtraSearchByIndex } from '../../mexerica/search/extraSearchOpen'
 import {
-  filterShows,
   isSource,
   listedSources,
+  noticedSources,
   splitSessions,
 } from '../../mexerica/search/searchFilter'
 import { SearchCommandRows } from '../../mexerica/search/SearchCommandRows'
@@ -100,10 +100,10 @@ export function SearchResults({
   })
   const listed = useMemo(() => listedSources(sources.groups, filter), [sources.groups, filter])
   const sourceItems = useMemo(() => listed.flatMap(({ found }) => found.items), [listed])
-  const waiting = isSource(filter) ? sources.pending.includes(filter) : sources.pending.length > 0
+  const noticed = noticedSources(sources, filter)
+  const waiting = noticed.pending.length > 0
   const incomplete =
-    sources.failed.some((key) => filterShows(filter, key)) ||
-    listed.some(({ found }) => found.unseen.length > 0)
+    noticed.failed.length > 0 || noticed.groups.some(({ found }) => found.unseen.length > 0)
   const resultCount =
     mode === 'people'
       ? results.people.length
@@ -370,7 +370,7 @@ export function SearchResults({
         onRetry={results.retry}
         onLoadMore={() => void results.loadMore()}
       />
-      {mode === 'sessions' && <SourceNotices sources={sources} />}
+      {mode === 'sessions' && <SourceNotices sources={noticed} />}
     </div>
   )
 }

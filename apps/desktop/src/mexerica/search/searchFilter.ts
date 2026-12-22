@@ -1,6 +1,6 @@
 import { SOURCE_KEYS, SOURCE_PREVIEW } from './sources/types.ts'
 
-import type { SourceGroup, SourceKey } from './sources/types.ts'
+import type { SourceGroup, SourceKey, SourceSearch } from './sources/types.ts'
 
 /** What the unified search lists: everything it finds, or one kind of it. */
 export type SearchFilter = 'all' | 'bots' | 'tasks' | 'messages' | 'inbox' | SourceKey
@@ -44,6 +44,14 @@ export const listedSources = (groups: SourceGroup[], filter: SearchFilter): Sour
       key,
       found: filter === 'all' ? { ...found, items: found.items.slice(0, SOURCE_PREVIEW) } : found,
     }))
+
+/** What is still to say about the sources under the filter chosen. */
+export const noticedSources = (sources: SourceSearch, filter: SearchFilter): SourceSearch => ({
+  ...sources,
+  groups: sources.groups.filter(({ key }) => filterShows(filter, key)),
+  pending: sources.pending.filter((key) => filterShows(filter, key)),
+  failed: sources.failed.filter((key) => filterShows(filter, key)),
+})
 
 /** The conversations a search found as the sidebar lists them: Bots and chats, then Tasks. */
 export function splitSessions<T>(

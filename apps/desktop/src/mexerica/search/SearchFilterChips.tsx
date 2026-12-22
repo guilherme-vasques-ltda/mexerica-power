@@ -38,11 +38,12 @@ export function SearchFilterChips({
     chosen.current?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' })
   }, [filter])
 
+  // The faded edge says the row goes on; its padding keeps the last chip clear of it.
   return (
     <div
       role="group"
       aria-label={t('Filter results')}
-      className="flex shrink-0 gap-1 overflow-x-auto scrollbar-none px-3 py-1.5"
+      className="flex shrink-0 gap-1 overflow-x-auto scrollbar-none py-1.5 pr-8 pl-3 [mask-image:linear-gradient(to_right,black_calc(100%-32px),transparent)]"
     >
       {shownFilters(filter, tallies).map((kind) => {
         const tally = tallies[kind]
@@ -62,7 +63,9 @@ export function SearchFilterChips({
             )}
           >
             {labelOf(kind)}
-            {tally && <span className="tabular-nums text-tertiary">{countOf(tally)}</span>}
+            {tally && tally.count > 0 && (
+              <span className="tabular-nums text-tertiary">{countOf(tally)}</span>
+            )}
           </button>
         )
       })}
