@@ -20,9 +20,7 @@ const ALIKE: readonly (readonly [RegExp, string])[] = [
 ]
 
 function mixesAlphabets(name: string) {
-  return name
-    .split(/\P{L}+/u)
-    .some((word) => LATIN_RE.test(word) && LOOKALIKE_SCRIPT_RE.test(word))
+  return name.split(/\P{L}+/u).some((word) => LATIN_RE.test(word) && LOOKALIKE_SCRIPT_RE.test(word))
 }
 
 function shape(name: string) {

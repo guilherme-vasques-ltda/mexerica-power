@@ -1,21 +1,9 @@
-import { t } from '../../i18n/index.ts'
+const REASONS = ['hidden_instruction', 'asks_for_secret', 'hidden_text', 'confusing_name'] as const
 
-const REASONS = {
-  hidden_instruction: () => t('The description of this tool tries to give the Bot an order.'),
-  asks_for_secret: () =>
-    t('The description of this tool asks for passwords, private files or your conversations.'),
-  hidden_text: () => t('The description of this tool has text that people cannot see.'),
-  confusing_name: () => t('The name of this tool can be mistaken for another one.'),
-}
-
-type ToolRiskReason = keyof typeof REASONS
+export type ToolRiskReason = (typeof REASONS)[number]
 
 /** Why an external tool deserves attention, as the server read its whole declaration. */
 export type ToolRisk = { reasons: ToolRiskReason[]; description?: string }
-
-const ORDER = Object.keys(REASONS) as ToolRiskReason[]
-
-export const toolRiskReason = (reason: ToolRiskReason): string => REASONS[reason]()
 
 /** The optional field as the screens carry it. */
 export function toolRiskField(value: unknown): { risk?: ToolRisk } {
@@ -30,7 +18,7 @@ export function toolRiskOf(value: unknown): ToolRisk | undefined {
   const { reasons: said, description } = value as { reasons?: unknown; description?: unknown }
 
   if (!Array.isArray(said)) return
-  const reasons = ORDER.filter((reason) => said.includes(reason))
+  const reasons = REASONS.filter((reason) => said.includes(reason))
 
   if (reasons.length === 0) return
 

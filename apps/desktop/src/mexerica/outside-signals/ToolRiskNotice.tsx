@@ -3,9 +3,17 @@ import { TriangleAlert } from 'lucide-react'
 import { t } from '../../i18n'
 
 import { QuietDetails } from './QuietDetails'
-import { toolRiskOf, toolRiskReason } from './tool-risk'
+import { toolRiskOf } from './tool-risk'
 
-import type { ToolRisk } from './tool-risk'
+import type { ToolRisk, ToolRiskReason } from './tool-risk'
+
+const REASONS: Record<ToolRiskReason, () => string> = {
+  hidden_instruction: () => t('The description of this tool tries to give the Bot an order.'),
+  asks_for_secret: () =>
+    t('The description of this tool asks for passwords, private files or your conversations.'),
+  hidden_text: () => t('The description of this tool has text that people cannot see.'),
+  confusing_name: () => t('The name of this tool can be mistaken for another one.'),
+}
 
 /**
  * Why an external tool deserves attention, beside the request to use it. It changes no button
@@ -26,7 +34,7 @@ export function ToolRiskNotice({ risk }: { risk?: ToolRisk }) {
               className="mt-[3px] size-3.5 shrink-0 text-status-warning"
               strokeWidth={2}
             />
-            <span className="min-w-0">{toolRiskReason(reason)}</span>
+            <span className="min-w-0">{REASONS[reason]()}</span>
           </li>
         ))}
       </ul>

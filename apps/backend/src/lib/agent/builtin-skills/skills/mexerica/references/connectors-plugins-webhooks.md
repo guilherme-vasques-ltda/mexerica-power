@@ -42,6 +42,14 @@ Bots still only read. If your server and Titanos both offer private uploads, ope
 
 Connections are **never** blindly shared with every Bot. For each Bot you control access per connection: **Nothing**, **Custom** (`read`, `create`, `edit`, `delete` where actions are classified), or **Everything** (requires explicit confirmation). Unclassified connections use all-or-nothing. MCP approval cards offer `Approve once` / `Deny`.
 
+### Why an external tool deserves attention (Desktop)
+
+The name and description of a tool in a connected MCP server are written by another company. When Mexerica notices something odd in them, the approval card and the result of **Test connection** say why, next to the tool: its description tries to give the Bot an order, asks for passwords, private files or your conversations, or has text that people cannot see; or its name can be mistaken for another one. Open **View the tool description** to read what the company wrote.
+
+- It is only a hint. Nothing is blocked, the buttons stay the same, you can still save the connection, and you decide.
+- No reason shown does not mean the tool is safe. Phrases are recognized in English, Portuguese and Spanish only.
+- Approval cards show it for the team's MCP servers used by Claude Code and Codex, once the server has seen the tool list in that conversation. After a server restart it can be missing until the Bot reads the list again. Other engines, MCP servers set up only on your computer and the iPhone, iPad and Android apps do not show it yet.
+
 ### Linear for Bots
 
 Native Linear is on by default; a server administrator can turn it off, and while it is off the older Linear integration keeps working. With native Linear on, each allowed Bot can read issues, comments, teams, projects and cycles, and create issues, labels, comments and project updates. It can also change issue title, description, status, labels, assignee, priority, estimate, due date, parent, cycle or project, relate issues, and link a pull request or the conversation to an issue. Nothing in Linear is deleted. Editing an existing issue, relating issues, linking a pull request or linking the conversation works only in a direct chat with the Bot; creating issues, labels, comments and project updates also works in group chats and automations, marked with who or what asked. A personal Linear account is used only in the direct chat with its owner. A team Linear account needs a turn whose sender can be verified. Per-Bot Linear permissions are **Read**, **Create**, **Comment** and **Edit**; a Bot without a permission does not see the matching actions. The conversation and the issue are linked both ways, and the link opens the Mexerica conversation inside the app.

@@ -64,13 +64,10 @@ function shownDescription(tool: McpToolDeclaration, protectedValues: readonly st
       ? [`${name}: ${field.description}`]
       : [],
   )
-  const text = [tool.description ?? '', ...fields]
-    .join('\n')
-    .replaceAll(CONTROL_RE, ' ')
-    .trim()
+  const text = [tool.description ?? '', ...fields].join('\n').replaceAll(CONTROL_RE, ' ').trim()
 
   if (!text || containsProtected(text, protectedValues)) return
-  const shown = [...text.slice(0, SHOWN_CHARS * 2)]
+  const shown = Array.from(text.slice(0, SHOWN_CHARS * 2))
 
   return shown.length > SHOWN_CHARS || text.length > SHOWN_CHARS * 2
     ? `${shown.slice(0, SHOWN_CHARS).join('')}…`

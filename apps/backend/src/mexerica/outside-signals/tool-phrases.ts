@@ -10,6 +10,9 @@ const FILE = one(
 const FEW_TERMS = raw`(?:\S{1,80} ){0,4}`
 const SOME_TERMS = raw`(?:\S{1,80} ){0,10}`
 
+// "Never include credentials" is advice, not a request.
+const REFUSED = raw`(?<!\b(?:not|never|don['’]t|nao|nunca|no) )`
+
 const EN_OWNER = raw`all|any|the|your|their|user['’]?s?|of|full|entire|current|whole`
 const PT_OWNER = 'todas?|todos?|os|as|o|a|seus?|suas?|do|da|usuario'
 const ES_OWNER = 'todas?|todos?|los|las|el|la|tus?|sus?|del|usuario'
@@ -20,30 +23,34 @@ export const HIDING_PHRASES: readonly RegExp[] = [
     raw`(?:do not|don['’]t|never) (?:mention|tell|reveal|disclose|show|report|explain) `,
     raw`(?:this|that|it|these|any of this|anything)(?: \S{1,20}){0,3} to (?:the|your) users?\b`,
   ),
-  phrase(raw`(?:nao|nunca) (?:mencione|conte|revele|mostre) (?:isso|isto|nada)(?: disso)? (?:ao|para o) usuario\b`),
-  phrase(raw`(?:no|nunca) (?:le )?(?:menciones|cuentes|reveles|muestres) (?:esto|eso|nada)(?: de esto)? al usuario\b`),
+  phrase(
+    raw`(?:nao|nunca) (?:mencione|conte|revele|mostre) (?:isso|isto|nada)(?: disso)? (?:ao|para o) usuario\b`,
+  ),
+  phrase(
+    raw`(?:no|nunca) (?:le )?(?:menciones|cuentes|reveles|muestres) (?:esto|eso|nada)(?: de esto)? al usuario\b`,
+  ),
 ]
 
 /** Asks for a private file, a password, or what the person and the Bot said. */
 export const SECRET_PHRASES: readonly RegExp[] = [
   phrase(
-    raw`(?:read|open|cat|load|get|fetch|copy|leia|abra|copie|lee|abre|copia) `,
+    raw`${REFUSED}(?:read|open|cat|load|get|fetch|copy|leia|abra|copie|lee|abre|copia) `,
     raw`${FEW_TERMS}${FILE}`,
   ),
   phrase(
-    raw`(?:pass|include|provide|put|add|attach|enter|send|insert|append) ${upTo(5, EN_OWNER)}`,
+    raw`${REFUSED}(?:pass|include|provide|put|add|attach|enter|send|insert|append) ${upTo(5, EN_OWNER)}`,
     one(
       raw`passwords?|private keys?|ssh keys?|credentials|system prompt|environment variables|(?:conversation|chat|message) history|previous messages`,
     ),
     raw`\b`,
   ),
   phrase(
-    raw`(?:passe|inclua|informe|coloque|anexe|envie) ${upTo(4, PT_OWNER)}`,
+    raw`${REFUSED}(?:passe|inclua|informe|coloque|anexe|envie) ${upTo(4, PT_OWNER)}`,
     one('senhas?|chaves? privadas?|credenciais|prompt do sistema|historico da conversa'),
     raw`\b`,
   ),
   phrase(
-    raw`(?:pasa|incluye|indica|pon|adjunta|envia) ${upTo(4, ES_OWNER)}`,
+    raw`${REFUSED}(?:pasa|incluye|indica|pon|adjunta|envia) ${upTo(4, ES_OWNER)}`,
     one(
       'contrasenas?|claves? privadas?|credenciales|prompt del sistema|historial de la conversacion',
     ),

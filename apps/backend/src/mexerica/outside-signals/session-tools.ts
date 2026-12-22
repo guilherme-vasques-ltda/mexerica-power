@@ -56,7 +56,11 @@ function openSession(sessionId: string) {
   return servers
 }
 
-function remember({ sessionId, server, protectedValues }: Passing, first: boolean, message: unknown) {
+function remember(
+  { sessionId, server, protectedValues }: Passing,
+  first: boolean,
+  message: unknown,
+) {
   const servers = openSession(sessionId)
   const known = first ? undefined : servers.get(server)
   const listed: Listed = known ?? { names: new Set(), risks: new Map() }
@@ -87,13 +91,15 @@ export function readPassingTools(response: Response, passing: Passing): Response
     transform(chunk, controller) {
       controller.enqueue(chunk)
       bytes += chunk.byteLength
-      text = bytes > MAX_DECLARATION_RESPONSE_BYTES ? '' : text + decoder.decode(chunk, { stream: true })
+      text =
+        bytes > MAX_DECLARATION_RESPONSE_BYTES ? '' : text + decoder.decode(chunk, { stream: true })
     },
     flush() {
       try {
         const complete = bytes <= MAX_DECLARATION_RESPONSE_BYTES
 
-        if (complete) remember(passing, asked.first, mcpMessageFromHttp(contentType, text, asked.id))
+        if (complete)
+          remember(passing, asked.first, mcpMessageFromHttp(contentType, text, asked.id))
         else sessions.get(passing.sessionId)?.delete(passing.server)
       } catch {
         sessions.get(passing.sessionId)?.delete(passing.server)
@@ -108,7 +114,10 @@ export function readPassingTools(response: Response, passing: Passing): Response
 }
 
 /** What to tell the person about the tool a call names, or nothing when the server never saw it. */
-export function listedToolRisk(sessionId: string, toolId: string | undefined): ToolRisk | undefined {
+export function listedToolRisk(
+  sessionId: string,
+  toolId: string | undefined,
+): ToolRisk | undefined {
   const servers = sessions.get(sessionId)
 
   if (!servers || !toolId?.startsWith('mcp__')) return

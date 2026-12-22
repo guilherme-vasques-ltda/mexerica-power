@@ -20,6 +20,7 @@ const SCAN_HEAD_CHARS = 192 * 1024
 const SCAN_TAIL_CHARS = 64 * 1024
 
 const INVISIBLE_RE = /[\p{Cf}\p{Variation_Selector}\u034f]/u
+
 export const INVISIBLE_ALL_RE = /[\p{Cf}\p{Variation_Selector}\u034f]/gu
 // Hyphenation and emoji put these inside ordinary words and signs.
 const ORDINARY_INVISIBLE_RE = /[\u00ad\p{Variation_Selector}]/gu

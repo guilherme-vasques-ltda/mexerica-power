@@ -9,6 +9,8 @@ type ToolState = {
   input?: unknown
   hidden: boolean
   mcpToolName?: string
+  /** Mexerica: the whole `mcp__<server>__<tool>` id, for a request that only names the call. */
+  mcpToolId?: string
 } & PreviewToolAttribution
 
 /**
