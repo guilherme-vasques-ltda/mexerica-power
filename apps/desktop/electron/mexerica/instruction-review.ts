@@ -20,7 +20,13 @@ export async function reviewInstructions(
       'POST',
       instructionReviewPath(sessionId),
       { instructions, teamId },
-      { retry: false, timeoutMs: TIMEOUT_MS, onHttpError: (code) => (status = code) },
+      {
+        retry: false,
+        timeoutMs: TIMEOUT_MS,
+        onHttpError: (code) => {
+          status = code
+        },
+      },
     )
 
     const review = parseInstructionReview(answer, instructions)

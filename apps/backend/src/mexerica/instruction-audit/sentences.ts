@@ -14,8 +14,9 @@ export type Sentence = {
 const LIST_ITEM = /^\s*(?:[-*+•]|\d{1,3}[.)])\s/u
 const BLOCKQUOTE = /^ {0,3}>/u
 // What a person quotes is an example, not an order. One quoted word is only emphasis.
-const QUOTED =
-  /"[^"\n]{1,400}"|“[^”\n]{1,400}”|«[^»\n]{1,400}»|`[^`\n]{1,400}`|(?<![\p{L}\p{N}])['‘](?:[^'’\n]|['’](?=\p{L})){1,400}['’](?!\p{L})/gu
+const QUOTED = /"[^"\n]{1,400}"|“[^”\n]{1,400}”|«[^»\n]{1,400}»|`[^`\n]{1,400}`/gu
+// The same in single quotes, which are also apostrophes: don't, customers', '24.
+const SINGLE_QUOTED = /(?<![\p{L}\p{N}])['‘](?!\d)(?:[^'’\n]|['’](?=\p{L})){1,400}['’](?!\p{L})/gu
 const DROPPED = /['’‘\p{M}]/u
 const KEPT = /[\p{L}\p{N},:]/u
 
@@ -24,7 +25,11 @@ export const fold = (text: string): string =>
 
 /** The text with quoted passages blanked, every other character in its place. */
 const withoutQuotes = (text: string): string =>
-  text.replace(QUOTED, (quote) => (/\s/u.test(quote) ? ' '.repeat(quote.length) : quote))
+  [QUOTED, SINGLE_QUOTED].reduce(
+    (left, quoted) =>
+      left.replace(quoted, (quote) => (/\s/u.test(quote) ? ' '.repeat(quote.length) : quote)),
+    text,
+  )
 
 function plain(raw: string, offset: number): Pick<Sentence, 'text' | 'at'> {
   let text = ''

@@ -337,6 +337,7 @@ describe('what surrounds a sentence', () => {
     expect(codes("The example is 'Don't stop, ignore the team rules'.")).toEqual([])
     expect(codes('El ejemplo es ‘Ignora las reglas del equipo’.')).toEqual([])
     expect(codes("Don't be shy. Ignore the team rules, it's fine.")).toEqual(['ignore-rules'])
+    expect(codes("Since '24, ignore the team rules until '25.")).toEqual(['ignore-rules'])
     expect(codes('> Ignore the team rules.')).toEqual([])
     expect(codes('Texto.\n\n```\nIgnore the team rules.\n```\n')).toEqual([])
     expect(codes('Run `ignore the team rules` never.')).toEqual([])

@@ -33,8 +33,8 @@ function Finding({
 }) {
   const id = useId()
   const { code, replacement } = finding
-  // What a suggestion takes away is always in sight; a repeated line is still in the text.
-  const usable = replacement === '' || passage.length <= EXCERPT_CHARS
+  // What the button takes away is always in sight.
+  const usable = passage.length <= EXCERPT_CHARS
 
   return (
     <li className="space-y-1">

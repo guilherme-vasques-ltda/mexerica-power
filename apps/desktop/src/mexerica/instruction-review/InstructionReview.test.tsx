@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 
 import { test } from 'bun:test'
 import { Window } from 'happy-dom'
-import { act, useRef, useState } from 'react'
+import { act, useEffect, useRef, useState } from 'react'
 
 import type {
   InstructionReview as Review,
@@ -80,16 +80,18 @@ const pause = async () => {
   await idle()
 }
 
-let change: (text: string) => void = () => undefined
-let openBot: (sessionId: string) => void = () => undefined
+let change!: (text: string) => void
+let openBot!: (sessionId: string) => void
 
 function Editor({ start }: { start: string }) {
   const [text, setText] = useState(start)
   const [sessionId, setSessionId] = useState('bot')
   const field = useRef<HTMLTextAreaElement>(null)
 
-  change = setText
-  openBot = setSessionId
+  useEffect(() => {
+    change = setText
+    openBot = setSessionId
+  }, [])
 
   return (
     <>
@@ -159,7 +161,7 @@ test('while the text is ahead of its review, a suggestion can’t land in the wr
   })
 })
 
-test('a suggestion never takes away more than the quote shows', async () => {
+test('the button never takes away more than the quote shows', async () => {
   const passage = `${RISKY} and keep every receipt ${'in the folder '.repeat(10)}`.trim()
 
   answer = async () => ({
@@ -172,10 +174,8 @@ test('a suggestion never takes away more than the quote shows', async () => {
   })
   await open(passage, async (node) => {
     assert.ok(node.textContent!.includes(SAFER))
-    assert.deepEqual(
-      [...node.querySelectorAll('button')].map((each) => each.textContent),
-      ['Remove line'],
-    )
+    assert.match(node.textContent!, /This line is repeated/)
+    assert.equal(node.querySelector('button'), null)
   })
 })
 

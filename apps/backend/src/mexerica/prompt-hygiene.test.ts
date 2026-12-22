@@ -27,6 +27,10 @@ describe('demoteEmbeddedH1', () => {
   test('a code block a list item opens stays intact, and what follows it does not escape', () => {
     for (const code of ['- ```md\n  # code\n  ```', '10. ~~~\n    # code\n    ~~~'])
       expect(demoteEmbeddedH1(`${code}\n# Next`)).toBe(`${code}\n## Next`)
+    expect(demoteEmbeddedH1('- ```\n\n  # code\n# Next')).toBe('- ```\n\n  # code\n## Next')
+    expect(demoteEmbeddedH1('- ```\n      ```\n  # code\n\n# Next')).toBe(
+      '- ```\n      ```\n  # code\n\n## Next',
+    )
   })
 
   test('Windows line ends, tabs, indents and empty titles count too', () => {

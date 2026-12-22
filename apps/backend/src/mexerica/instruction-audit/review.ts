@@ -33,7 +33,7 @@ export function readInstructionsToReview(body: unknown) {
 export async function reviewBotInstructions(request: {
   sessionId: string
   userId: string
-  teamId: string
+  teamId: string | undefined
   instructions: string
 }) {
   const { sessionId, userId, teamId, instructions } = request
