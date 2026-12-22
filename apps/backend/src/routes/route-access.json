@@ -1602,6 +1602,7 @@
   "PATCH /agent/conversations/:sessionId/visibility": "user",
   "PUT /teams/:teamId/computers/:deviceId/computer-access": "member",
   "POST /agent/conversations/:sessionId/computer-waits": "user",
+  "POST /agent/conversations/:sessionId/instructions/review": "user",
   "GET /agent/conversations/:sessionId/computer-waits/by-intent/:intentId": "user",
   "GET /agent/conversations/:sessionId/computer-waits/:waitId/draft": "user",
   "DELETE /agent/conversations/:sessionId/computer-waits/:waitId/draft": "user",
