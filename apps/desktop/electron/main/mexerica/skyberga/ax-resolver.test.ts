@@ -258,6 +258,12 @@ test('a name inside another name is asked about, never chosen on this Mac', asyn
     ['Enviar para ana@a.com', 'Enviar para ana@a.com.br', 'Cancelar'],
     ['souza@a.com', 'Enviar para ana.souza@a.com', 'Cancelar'],
     ['Pagar 10', 'Pagar 100', 'Pagar 10,50'],
+    ['Angelo', 'Enviar para D’Angelo', 'Cancelar'],
+    ['Ana', 'Ana\u2010Maria', 'Cancelar'],
+    ['Ver', 'Remover', 'Cancelar'],
+    ['Да', 'Удалить', 'Отмена'],
+    ['Salvar', 'Não salvar', 'Cancelar'],
+    ['保存', '不保存', '取消'],
   ] as const)
     assert.deepEqual(await pick(label, ...labels), { error: 'target_not_found' }, label)
 
@@ -266,6 +272,7 @@ test('a name inside another name is asked about, never chosen on this Mac', asyn
     ['Enviar para Ana', 'Enviar para Ana', 'Enviar para Anabela'],
     ['Ana', 'Enviar para “Ana”.', 'Cancelar'],
     ['Download', 'Downloads', 'Cancelar'],
+    ['Download', '↓ Download…', 'Cancelar'],
     ['Ana', 'Anaさんに送信', 'キャンセル'],
     ['佐藤', '佐藤さんに送信', 'キャンセル'],
     ['안나', '안나에게 보내기', '취소'],
