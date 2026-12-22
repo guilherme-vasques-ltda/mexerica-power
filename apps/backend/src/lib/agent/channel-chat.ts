@@ -6,6 +6,7 @@ import { isUpstreamRateLimit } from '@/lib/claude-code-preview/acp-refusal-notic
 import { logError } from '@/lib/observability'
 import { BRAND_NAME } from '@/mexerica/brand'
 import { addressedAgents } from '@/mexerica/channel-router'
+import { GUEST_MARK } from '@/mexerica/guest-turn/mark'
 import { installGuestChat } from '@/mexerica/guest-turn/post'
 import { stampSignedInPost } from '@/mexerica/notebooks/post'
 import { isPublicBot } from '@/mexerica/public-bots'
@@ -192,6 +193,7 @@ export async function postAsAgent(
         ...(shown ? { replyTo: quote } : {}),
         ...(createdTriggers.length > 0 ? { createdTriggers } : {}),
         ...(cliTokenId ? { cliTokenId } : {}),
+        ...(asGuest ? GUEST_MARK : {}),
       },
       files,
     },

@@ -48,6 +48,7 @@ For a built-in provider, both the server and the connected Desktop must support 
 
 ## Group Chats & Adding People
 - **Bot groups:** combine multiple people and Bots in one channel. Everyone in the group sees each message, and each Bot decides whether to reply. Supports targeted **Reply**, `@mentions`, group photo, and external Bots (private groups only, text-only when addressed).
+- **Guest Bots (Desktop):** when public Bots are turned on by the server administrator, a teammate can bring a public Bot into a chat its owner is not in. Its replies carry a **Guest in this chat** label; point at it to read why the Bot is there. A guest Bot can only reply and react. When another Bot spoke right before it, a line says that Bot **passed the turn**. Replies posted before the server was updated have no label, and iPhone and Android do not show the label or the line yet.
 - **Adding people & access levels:** click **Add people** (on a Task) or **Members** (in a group). Roles:
   - **Owner**
   - **Can view** (read-only)
