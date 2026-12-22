@@ -43,6 +43,8 @@ let cloudComputer = try NSRegularExpression(
 let agent = try NSRegularExpression(
     pattern: "\\b(sub-?)?agen(ts?|tes?)?\\b|代理|エージェント|에이전트|เอเจนต์",
     options: [.caseInsensitive])
+// The home of the assistants is "My Agents" / "Agents" in the navigation (DESIGN.md §7).
+let agentNavigation: Set = ["My Agents", "Agents"]
 for (key, entry) in strings {
     let comment = entry["comment"] as? String ?? ""
     let text = key + (String(data: try JSONSerialization.data(withJSONObject: entry), encoding: .utf8) ?? "")
@@ -51,7 +53,7 @@ for (key, entry) in strings {
         "\"\(key)\" calls a computer a cloud computer; every machine in Nuphos is a computer")
     // Consent text keeps "AI agents" until its reviewed rewording lands (#3031).
     precondition(
-        comment.contains("Legal text") || agent.firstMatch(in: text, range: NSRange(text.startIndex..., in: text)) == nil,
+        comment.contains("Legal text") || agentNavigation.contains(key) || agent.firstMatch(in: text, range: NSRange(text.startIndex..., in: text)) == nil,
         "\"\(key)\" says agent; use Bot, Task or runtime (#4145)")
     let present = languages.intersection((entry["localizations"] as? [String: Any] ?? [:]).keys)
     // Legal and consent text ships in English except in the languages a native speaker reviewed (#3031).

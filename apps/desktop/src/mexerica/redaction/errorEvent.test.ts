@@ -84,10 +84,30 @@ describe('redactErrorEvent', () => {
 
     assert.doesNotMatch(JSON.stringify(props), /Clientes|Aurora|Confidencial/)
     assert.equal(props.pathname, '/teams/team-a/drive/browse%3Afolder')
-    assert.equal(
-      props.$current_url,
-      'https://app.example.test/teams/team-a/drive/browse%3Afolder?x=1',
-    )
+    assert.equal(props.$current_url, 'https://app.example.test/teams/team-a/drive/browse%3Afolder')
+  })
+
+  test('a pageview address keeps only the listed parameters', () => {
+    const cases = [
+      ['/teams/a/files?path=Example%2Fplan.pdf', '/teams/a/files'],
+      ['/teams/a/browser?url=https%3A%2F%2Fexample.test%2Fx', '/teams/a/browser'],
+      ['/teams/a/agent/s?artifact=one&version=2&new=x#part', '/teams/a/agent/s?version=2'],
+      ['/teams/a/connectors?add-modal-opened=1', '/teams/a/connectors?add-modal-opened=1'],
+      [
+        'https://app.example.test/teams/a/home#a?version=2',
+        'https://app.example.test/teams/a/home',
+      ],
+      ['/teams/a/home', '/teams/a/home'],
+    ]
+
+    for (const [address, expected] of cases) {
+      const props = redactErrorEvent(
+        event('$pageview', { $current_url: address, pathname: address }),
+      )?.properties
+
+      assert.equal(props?.$current_url, expected)
+      assert.equal(props?.pathname, expected)
+    }
   })
 
   test('posthog-js runs it on every event before sending', () => {
