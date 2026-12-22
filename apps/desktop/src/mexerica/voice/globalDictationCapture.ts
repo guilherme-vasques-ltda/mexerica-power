@@ -2,6 +2,8 @@
 // capture before asking for the microphone, so a second press, a meeting, turning the shortcut off
 // or a team change can cancel it; a microphone granted after a cancel is stopped at once.
 
+import { isMicrophoneMissing } from './microphone.ts'
+
 export type DictationPhase = 'idle' | 'starting' | 'recording' | 'transcribing'
 
 export type DictationNotice =
@@ -9,6 +11,7 @@ export type DictationNotice =
   | 'mic_busy'
   | 'no_team'
   | 'mic_unavailable'
+  | 'mic_missing'
   | 'listening_in_background'
   | 'time_limit'
   | 'team_changed'
@@ -128,12 +131,12 @@ export function createDictationCapture(deps: DictationCaptureDeps) {
 
     try {
       granted = await deps.getUserMedia()
-    } catch {
+    } catch (cause) {
       if (mine !== generation) return
       release()
       teamId = null
       setPhase('idle')
-      deps.notify('mic_unavailable')
+      deps.notify(isMicrophoneMissing(cause) ? 'mic_missing' : 'mic_unavailable')
 
       return
     }
