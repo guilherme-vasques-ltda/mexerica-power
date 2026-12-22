@@ -1,5 +1,4 @@
 import { QueryClientProvider } from '@tanstack/react-query'
-import React from 'react'
 import { createRoot } from 'react-dom/client'
 
 import { followTaskState } from '../../../backend/src/mexerica/agenda/follow-task-state'
@@ -102,22 +101,21 @@ function apply(op: Operation) {
   return { revision: rev }
 }
 
+function answer(request: Request) {
+  if (request.kind === 'apply') return apply(request.operation)
+  if (request.kind === 'snapshot') return structuredClone(store)
+
+  return {
+    personalTasks: true,
+    version: 1,
+    features: ['details', 'repeat', 'archive', ...(params.has('old') ? [] : ['blocks'])],
+  }
+}
+
 const known: Record<string, unknown> = {
   apiUrlSync: () => 'https://exemplo.invalid',
   mexericaPersonalTasks: (_: unknown, request: Request) =>
-    Promise.resolve({
-      ok: true,
-      value:
-        request.kind === 'capability'
-          ? {
-              personalTasks: true,
-              version: 1,
-              features: ['details', 'repeat', 'archive', ...(params.has('old') ? [] : ['blocks'])],
-            }
-          : request.kind === 'snapshot'
-            ? structuredClone(store)
-            : apply(request.operation),
-    }),
+    Promise.resolve({ ok: true, value: answer(request) }),
   agentListTriggers: () => Promise.resolve([]),
   agentListConversations: () => Promise.resolve([]),
 }
