@@ -10,7 +10,6 @@ import { Expiry } from './Controls'
 import { expiration } from './dates'
 import { useCenterWrite } from './queries'
 
-import type { AgentMemoryItem } from '../../api'
 import type { CenterCommand, CheckCounts } from './contract'
 import type { Owner } from './queries'
 
@@ -21,7 +20,7 @@ type Props = {
   checks: CheckCounts
   freshness: Freshness | null
   onFreshness: (next: Freshness | null) => void
-  selected: AgentMemoryItem[]
+  selected: Batch['items']
   onClear: () => void
 }
 
@@ -68,11 +67,7 @@ function BatchActions({ owner, selected, onClear }: Pick<Props, 'owner' | 'selec
   const tooMany = selected.length > LIMIT
   const busy = write.isPending || tooMany
   const send = async (change: Pick<Batch, 'action' | 'validUntil'>) => {
-    const items = selected.map(({ id, governance }) => ({
-      id,
-      revision: governance?.revision ?? 0,
-    }))
-    const { done, conflicts } = await write.mutateAsync({ op: 'batch', items, ...change })
+    const { done, conflicts } = await write.mutateAsync({ op: 'batch', items: selected, ...change })
 
     if (done) toast.success(t('Memories updated: {count}.', { count: done }))
     if (conflicts.length)

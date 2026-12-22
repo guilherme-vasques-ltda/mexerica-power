@@ -1,6 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { useInfiniteQuery, useQueryClient } from '@tanstack/react-query'
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
 import { api } from '../../api'
 import { toast } from '../../components/ui/toast'
@@ -29,7 +29,9 @@ type ListArgs = {
 export function useMemoriesList({ teamId, userId, scope, refreshKey, onLoading }: ListArgs) {
   const [stateFilter, setStateFilter] = useState<'live' | 'removed'>('live')
   const [freshness, setFreshness] = useState<Freshness | null>(null)
-  const [checkedIds, setCheckedIds] = useState(new Set<string>())
+  // Each picked memory with the revision the person saw when picking it.
+  const [checked, setChecked] = useState(new Map<string, number>())
+  const checkedIds = useMemo(() => new Set(checked.keys()), [checked])
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [selectedMemory, setSelectedMemory] = useState<AgentMemoryItem | null>(null)
   const [detailLoading, setDetailLoading] = useState(false)
@@ -52,7 +54,7 @@ export function useMemoriesList({ teamId, userId, scope, refreshKey, onLoading }
   // What the list shows: each view has its own pages and its own selection.
   const view = freshness ?? stateFilter
 
-  useResetOnKey(`${scope}|${teamId}|${view}`, () => setCheckedIds(new Set()))
+  useResetOnKey(`${scope}|${teamId}|${view}`, () => setChecked(new Map()))
   useEffect(() => {
     detailRequestRef.current += 1
   }, [scope, teamId, stateFilter])
@@ -78,6 +80,13 @@ export function useMemoriesList({ teamId, userId, scope, refreshKey, onLoading }
 
   useRefreshKey(pages, refreshKey, onLoading, t('Refresh failed'))
 
+  const setCheckedIds = (ids: Set<string>) => {
+    const memories = state.kind === 'ready' ? state.memories : []
+    const shown = new Map(memories.map(({ id, governance }) => [id, governance?.revision ?? 0]))
+
+    setChecked((old) => new Map([...ids].map((id) => [id, old.get(id) ?? shown.get(id) ?? 0])))
+  }
+
   /** A memory removed or restored leaves this list at once. */
   const removeFromList = useCallback(
     (id: string) => removeMemory(client, { teamId, userId }, scope, view, id),
@@ -101,6 +110,7 @@ export function useMemoriesList({ teamId, userId, scope, refreshKey, onLoading }
     setStateFilter,
     freshness,
     setFreshness,
+    checked,
     checkedIds,
     setCheckedIds,
     state,

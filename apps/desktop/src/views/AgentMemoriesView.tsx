@@ -142,7 +142,11 @@ function MemoryList({
             checks={checks}
             freshness={list.freshness}
             onFreshness={list.setFreshness}
-            selected={rows.filter((memory) => list.checkedIds.has(memory.id))}
+            selected={rows.flatMap(({ id }) => {
+              const revision = list.checked.get(id)
+
+              return revision === undefined ? [] : [{ id, revision }]
+            })}
             onClear={() => list.setCheckedIds(new Set())}
           />
         )}
