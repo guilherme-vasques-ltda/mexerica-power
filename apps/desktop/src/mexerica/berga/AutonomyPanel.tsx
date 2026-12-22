@@ -1,4 +1,5 @@
 import { useMutation, useQuery } from '@tanstack/react-query'
+import clsx from 'clsx'
 import { ArrowRight, ShieldCheck } from 'lucide-react'
 import { useState } from 'react'
 
@@ -11,103 +12,25 @@ import { t } from '../../i18n'
 import { isBotRow } from '../../lib/agentAvatarChoices'
 import { queryClient } from '../../lib/query/client'
 
+import { autonomyByBot, botsWithoutRecord } from './autonomy-groups'
+import { ruleChangedAt, ruleReason } from './autonomy-labels'
+import { Consent, Scope } from './AutonomyConsent'
 import { AutonomyIntro, BotFace } from './AutonomyIntro'
+import { AutonomyLearningList, AutonomyNoRecord } from './AutonomyLearning'
 import { answerAutonomy, BergaError } from './client'
-import { decisionTitle, readLabel, ruleStatus, shortTime, suggestion } from './labels'
+import { decisionTitle, readLabel, ruleStatus, shortTime } from './labels'
 import { bergaKeys } from './queries'
 
+import type { AutonomyGroup } from './autonomy-groups'
 import type { Faces } from './AutonomyIntro'
-import type { Autonomy, AutonomyDecision, AutonomyRule } from './contract'
+import type { Autonomy, AutonomyDecision, AutonomyRule, BergaBot } from './contract'
 
 type Props = {
   autonomy: Autonomy
+  bots: BergaBot[]
   teamId: string
   userId: string
   onOpenSession: (sessionId: string) => void
-}
-
-const what = (rule: AutonomyRule) =>
-  rule.kind === 'read' ? readLabel(rule) : (rule.title ?? t('Handoff between Bots'))
-
-function Scope({ rule }: { rule: AutonomyRule }) {
-  return (
-    <div className="space-y-1 rounded-lg bg-surface-sunken p-2 text-primary [overflow-wrap:anywhere]">
-      <p>
-        {t('From')} <bdi className="font-semibold">{rule.origin}</bdi>
-      </p>
-      {rule.kind === 'handoff' ? (
-        <>
-          <p>
-            {t('To')} <bdi className="font-semibold">{rule.target}</bdi>
-          </p>
-          {rule.title && rule.prompt && (
-            <>
-              <p className="text-xs text-secondary">{t('Title')}</p>
-              <p dir="auto" className="select-text whitespace-pre-wrap">
-                {rule.title}
-              </p>
-              <p className="text-xs text-secondary">{t('Instructions')}</p>
-              <p dir="auto" className="select-text whitespace-pre-wrap">
-                {rule.prompt}
-              </p>
-            </>
-          )}
-        </>
-      ) : (
-        <p>{readLabel(rule)}</p>
-      )}
-    </div>
-  )
-}
-
-function Consent({
-  rule,
-  decision,
-  autonomy,
-}: {
-  rule: AutonomyRule
-  decision: AutonomyDecision
-  autonomy: Autonomy
-}) {
-  return (
-    <div className="max-h-[55vh] space-y-3 overflow-y-auto" tabIndex={0}>
-      {decision === 'enable' ? (
-        <>
-          <p>
-            {rule.kind === 'handoff'
-              ? t(
-                  'Only this exact title and these instructions, between these Bots in the same private conversation.',
-                )
-              : t(
-                  'Only this internal lookup, without parameters, in the same private conversation.',
-                )}
-          </p>
-          <p className="font-medium text-primary">
-            {t(
-              'Up to {uses} uses or {days} days, whichever comes first. You can revoke this here at any time.',
-              { uses: autonomy.maxUses, days: autonomy.days },
-            )}
-          </p>
-          <p>{t('This does not authorize other tools or grant external access.')}</p>
-          {rule.approvedAt.length > 0 && (
-            <details>
-              <summary className="cursor-pointer">{t('Only your manual approvals count')}</summary>
-              <p className="tabular-nums">
-                {rule.approvedAt.map((at) => shortTime(at)).join(' · ')}
-              </p>
-            </details>
-          )}
-        </>
-      ) : (
-        <p>
-          {t(
-            'I’ll ask each time and only suggest this again after five new manual approvals in a row.',
-          )}
-        </p>
-      )}
-      <Scope rule={rule} />
-    </div>
-  )
 }
 
 function Usage({ rule, maxUses }: { rule: AutonomyRule; maxUses: number }) {
@@ -135,10 +58,11 @@ function RuleCard({
   userId,
   onOpenSession,
   faces,
-}: Props & { rule: AutonomyRule; faces: Faces }) {
+}: Omit<Props, 'bots'> & { rule: AutonomyRule; faces: Faces }) {
   const [decision, setDecision] = useState<AutonomyDecision | null>(null)
   const suggested = rule.status === 'suggested'
   const active = rule.status === 'active'
+  const changed = ruleChangedAt(rule)
   const answer = useMutation(
     {
       mutationFn: (choice: AutonomyDecision) => answerAutonomy(teamId, rule, choice),
@@ -165,31 +89,34 @@ function RuleCard({
   return (
     <li className="space-y-2 rounded-lg border border-line-control/70 bg-surface-raised p-3 text-[12.5px]">
       <div className="flex flex-wrap items-center gap-x-1.5 gap-y-1 font-semibold text-primary [overflow-wrap:anywhere]">
-        <BotFace bot={faces?.find((row) => row.sessionId === rule.originSessionId)} />
-        <bdi>{rule.origin}</bdi>
-        {rule.kind === 'handoff' && (
+        {rule.kind === 'handoff' ? (
           <>
-            <ArrowRight aria-hidden className="size-3.5 text-secondary" />
+            <ArrowRight aria-hidden className="size-3.5 text-secondary rtl:rotate-180" />
+            <span className="sr-only">{t('To')}</span>
             <BotFace bot={faces?.find((row) => isBotRow(row) && row.title === rule.target)} />
             <bdi>{rule.target}</bdi>
           </>
+        ) : (
+          readLabel(rule)
         )}
-        <span className="ml-auto flex items-center gap-1.5 text-xs font-medium text-secondary">
+        <span className="ms-auto flex items-center gap-1.5 text-xs font-medium text-secondary">
           {(suggested || active) && (
             <StatusDot tone={active ? 'running' : 'unread'} label={ruleStatus(rule.status)} />
           )}
           {ruleStatus(rule.status)}
         </span>
       </div>
-      <p className="line-clamp-2 [overflow-wrap:anywhere]">
-        <span className="text-secondary">{t('What it approves')}: </span>
-        <span className="text-primary">{what(rule)}</span>
-      </p>
-      {suggested ? (
-        <p className="leading-snug text-primary">{suggestion(rule)}</p>
-      ) : (
-        <Usage rule={rule} maxUses={autonomy.maxUses} />
+      {rule.kind === 'handoff' && (suggested || active) && (
+        <p className="line-clamp-2 [overflow-wrap:anywhere]">
+          <span className="text-secondary">{t('What it approves')}: </span>
+          <span className="text-primary">{rule.title ?? t('Handoff between Bots')}</span>
+        </p>
       )}
+      <p className={clsx('leading-snug', suggested ? 'text-primary' : 'text-secondary')}>
+        {ruleReason(rule, autonomy.maxUses)}
+        {changed && <span className="whitespace-nowrap tabular-nums"> · {changed}</span>}
+      </p>
+      {!suggested && <Usage rule={rule} maxUses={autonomy.maxUses} />}
       {active && rule.kind === 'handoff' && rule.prompt && (
         <details>
           <summary className="cursor-pointer text-xs text-secondary">{t('Details')}</summary>
@@ -245,12 +172,12 @@ function RuleCard({
   )
 }
 
-export function AutonomyPanel(props: Props) {
-  const { rules, maxUses, days } = props.autonomy
-  const faces = useQuery(agentSessionsQuery(props.teamId), queryClient).data
-  const suggestions = rules.filter((rule) => rule.status === 'suggested')
-  const active = rules.filter((rule) => rule.status === 'active')
-  const history = rules.filter((rule) => rule.status !== 'suggested' && rule.status !== 'active')
+function BotGroup({
+  group,
+  faces,
+  ...props
+}: Omit<Props, 'bots'> & { group: AutonomyGroup; faces: Faces }) {
+  const { botId, name, suggested, active, learning, ended } = group
   // A refresh that replaces the reviewed revision also closes its confirmation.
   const card = (rule: AutonomyRule) => (
     <RuleCard
@@ -262,27 +189,58 @@ export function AutonomyPanel(props: Props) {
   )
 
   return (
-    <section aria-label={t('Automatic approvals')} className="flex flex-col gap-2">
-      <div className="flex flex-wrap items-center justify-between gap-1">
-        <h2 className="text-[13px] font-semibold text-primary">{t('Automatic approvals')}</h2>
-        {rules.length > 0 && (
-          <span className="text-xs tabular-nums text-secondary">
-            {t('{active} of {total} active', { active: active.length, total: rules.length })}
-          </span>
-        )}
-      </div>
-      <AutonomyIntro empty={rules.length === 0} uses={maxUses} days={days} />
-      {(suggestions.length > 0 || active.length > 0) && (
-        <ul className="flex flex-col gap-2">{[...suggestions, ...active].map(card)}</ul>
+    <section aria-label={name} className="flex flex-col gap-2">
+      <h3 className="flex items-center gap-1.5 text-[13px] font-semibold text-primary [overflow-wrap:anywhere]">
+        <BotFace bot={faces?.find((row) => row.sessionId === botId)} />
+        <bdi>{name}</bdi>
+      </h3>
+      {(suggested.length > 0 || active.length > 0) && (
+        <ul className="flex flex-col gap-2">{[...suggested, ...active].map(card)}</ul>
       )}
-      {history.length > 0 && (
+      <AutonomyLearningList entries={learning} faces={faces} />
+      {ended.length > 0 && (
         <details>
           <summary className="cursor-pointer text-xs text-secondary">
-            {t('History')} · {history.length}
+            {t('History')} · {ended.length}
           </summary>
-          <ul className="mt-2 flex flex-col gap-2">{history.map(card)}</ul>
+          <ul className="mt-2 flex flex-col gap-2">{ended.map(card)}</ul>
         </details>
       )}
+    </section>
+  )
+}
+
+export function AutonomyPanel({ bots, ...props }: Props) {
+  const { autonomy } = props
+  const { rules, maxUses, days } = autonomy
+  const faces = useQuery(agentSessionsQuery(props.teamId), queryClient).data
+  const active = rules.filter((rule) => rule.status === 'active')
+  const groups = autonomyByBot(autonomy, bots)
+
+  return (
+    <section aria-label={t('Automatic approvals')} className="flex flex-col gap-4">
+      <div className="flex flex-col gap-2">
+        <div className="flex flex-wrap items-center justify-between gap-1">
+          <h2 className="text-[13px] font-semibold text-primary">{t('Automatic approvals')}</h2>
+          {rules.length > 0 && (
+            <span className="text-xs tabular-nums text-secondary">
+              {t('{active} of {total} active', { active: active.length, total: rules.length })}
+            </span>
+          )}
+        </div>
+        <AutonomyIntro empty={groups.length === 0} uses={maxUses} days={days} />
+        {autonomy.learning && autonomy.learning.length > 0 && (
+          <p className="text-[12.5px] text-secondary">
+            {t(
+              'Declining or changing one of the Bots starts the count again. The full request appears when I make the offer.',
+            )}
+          </p>
+        )}
+      </div>
+      {groups.map((group) => (
+        <BotGroup key={group.botId} group={group} faces={faces} {...props} />
+      ))}
+      <AutonomyNoRecord bots={botsWithoutRecord(autonomy, bots)} faces={faces} days={days} />
     </section>
   )
 }

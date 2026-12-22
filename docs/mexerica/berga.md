@@ -24,11 +24,15 @@ Se você pedir ajuda a um bot fora da especialidade dele, ele pode oferecer um r
 
 Depois de cinco aprovações manuais consecutivas em até 30 dias, o Berga sugere uma regra na Torre. **A quinta aprovação só gera a sugestão.** Até você aceitar, o Berga continua perguntando.
 
-![Sugestão de repasse do Inbox para a Agenda na Torre, com dados de demonstração.](images/berga-autonomia.png)
+![Aprovações automáticas agrupadas por Bot, com dados de demonstração.](images/berga-autonomia.png)
 
 1. Em **Aprovações automáticas**, clique em **Revisar**. Confira a origem, o destino, o título, as instruções completas e as datas das decisões.
 2. Confirme se quiser automatizar o mesmo repasse na mesma conversa privada. Se o título ou as instruções mudarem, o Berga volta a perguntar. Uma mudança nas permissões de conexão ou na configuração do especialista também exige nova confirmação.
 3. A regra vale por **10 usos ou 30 dias**, o que acontecer primeiro. Veja o uso e o vencimento na Torre. Você pode revogar a regra ali a qualquer momento. Uma recusa reinicia a sequência. Se dispensar a sugestão ou revogar a regra, o Berga só volta a sugeri-la depois de cinco novas aprovações manuais.
+
+No Desktop, a lista fica agrupada pelo Bot que pede. **Aprendendo** mostra quantas aprovações seguidas já contam, sem o texto do pedido, que só aparece quando a sugestão é feita. **Sugerida**, **Ativa**, **Pausada**, **Expirada**, **Limite de usos atingido** e **Revogada** dizem o motivo do estado. Um Bot sem registro aparece em **Ainda sem histórico**: isso não diz nada sobre a qualidade dele. A lista só mostra os seus próprios registros, e abri-la não muda nenhum.
+
+Para o app, `GET /berga/tower` devolve em `autonomy` os campos opcionais `learning` (até 50 registros em contagem, os mais recentes), `originIds` (todos os Bots com registro) e `changedAt` em cada regra pausada ou revogada. Um servidor anterior não os envia, e o app mostra só as regras que recebe.
 
 Reenvios e decisões automáticas ficam fora da contagem. Cada regra pertence à pessoa e à equipe que a criou. Autorizar um repasse permite iniciar a tarefa. As permissões das ferramentas continuam valendo. A regra não concede acesso total, autorização para pagamentos, publicações ou envio de mensagens externas.
 

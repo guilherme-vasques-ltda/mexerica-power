@@ -123,12 +123,29 @@ export type AutonomyRule = {
   uses: number
   lastUsedAt?: string
   lastRequestId?: string
-} & (
+  changedAt?: string
+} & AutonomyCriterion
+
+type AutonomyCriterion =
   | { kind: 'handoff'; target: string; title?: string; prompt?: string }
   | { kind: 'read'; tool: (typeof AUTONOMY_READS)[number] }
-)
 
-export type Autonomy = { rules: AutonomyRule[]; maxUses: 10; days: 30 }
+/** A request on its way to a suggestion. The server keeps no text of it, only the count. */
+export type AutonomyLearning = Pick<
+  AutonomyRule,
+  'id' | 'origin' | 'originSessionId' | 'approvedAt' | 'changedAt'
+> &
+  AutonomyCriterion
+
+export type Autonomy = {
+  rules: AutonomyRule[]
+  maxUses: 10
+  days: 30
+  /** Absent on a server before the per-Bot view, so nothing is said about what is missing. */
+  learning?: AutonomyLearning[]
+  /** Every Bot with a record, even one the lists leave out. */
+  originIds?: string[]
+}
 
 export type TowerPage = {
   autonomy?: Autonomy
