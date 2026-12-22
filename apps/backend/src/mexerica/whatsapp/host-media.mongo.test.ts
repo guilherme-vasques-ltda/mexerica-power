@@ -51,6 +51,7 @@ async function linked() {
       }
       if (method === 'inbox.keepTranscript') {
         if (p.id === 'GONE') throw Object.assign(new Error('no'), { code: 'unknown_message' })
+        if (p.id === 'NO_CHAT') throw Object.assign(new Error('no'), { code: 'unknown_chat' })
         if (p.text === null) computer.texts.delete(p.id)
         else computer.texts.set(p.id, p.text)
       }
@@ -236,12 +237,15 @@ describe.skipIf(!mongoEnabled)('transcripts of the bot computer with MongoDB', (
     const bot = await linked()
 
     await bot.receive('GONE')
+    await bot.receive('NO_CHAT')
     await bot.receive('A1')
     const write = hostTranscriptWriter(bot.deps)
     const gone = (await noticeTarget(bot.botId, chatKey, 'GONE'))!
+    const noChat = (await noticeTarget(bot.botId, chatKey, 'NO_CHAT'))!
     const kept = (await noticeTarget(bot.botId, chatKey, 'A1'))!
 
     await write(gone, media, { state: 'done', text: 'x' })
+    await write(noChat, media, { state: 'done', text: 'x' })
     await write(kept, media, { state: 'done', text: 'x' })
     expect(bot.computer.texts.size).toBe(1)
     await write(kept, media, { state: 'off' })

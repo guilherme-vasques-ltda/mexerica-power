@@ -5,7 +5,7 @@ Installed from **Plugins → WhatsApp** (`whatsapp-bridge`), which runs as a sep
 - **Important warning:** this is **not** an official Meta/WhatsApp Business API integration. Mexerica shows a mandatory risk notice recommending a **dedicated phone number** for your Bot.
 - **Two run modes:**
   - **Server mode:** bridge talks to the backend over a local Unix socket; session is encrypted in MongoDB with AES-256-GCM.
-  - **Host mode (on the Bot's computer):** Desktop or CLI runs the bridge locally over stdio; session and inbox stay local and sealed on that computer, sending only HMAC chat keys to the server.
+  - **Host mode (on the Bot's computer):** Desktop or CLI runs the bridge locally over stdio; session and inbox stay local and sealed on that computer, sending the server HMAC chat keys and, for media, its kind, length and size. Received files go to the Bot's storage when storage is on.
 - **Pairing:** QR code or pairing code.
 - **Cautious defaults per Bot (`Bot settings → WhatsApp`):**
   - Wake mode: **`on-demand`** (options: `on-demand`, `each-message`, or `interval` 15–1,440 min, default 60).

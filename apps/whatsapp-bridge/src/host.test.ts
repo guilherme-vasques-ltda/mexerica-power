@@ -306,6 +306,11 @@ describe('host bridge', () => {
     expect(held.bytes).toBe(3)
     expect(code(await ask('media.drop', { token: held.token }))).toBe('ok')
 
+    // An id whose file name no disk takes is a message not kept; the others still come.
+    const page = await ask('inbox.read', { chatKey, ids: ['x'.repeat(128), 'AUDIO1'] })
+
+    expect(result(page).items).toMatchObject([null, { media: { type: 'audio' } }])
+
     const keep = (p: Record<string, unknown>) => ask('inbox.keepTranscript', { chatKey, ...p })
     const read = async () =>
       (result(await ask('inbox.read', { chatKey, ids: ['AUDIO1'] })).items as unknown[])[0]

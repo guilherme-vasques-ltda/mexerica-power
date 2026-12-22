@@ -69,7 +69,9 @@ export function fileSessionStore(root: string): SessionStore {
         try {
           values[key] = await readFile(file, 'utf8')
         } catch (error) {
-          if ((error as NodeJS.ErrnoException | null)?.code === 'ENOENT') values[key] = null
+          // A name too long for the disk was never written.
+          if (['ENOENT', 'ENAMETOOLONG'].includes(String((error as { code?: unknown })?.code)))
+            values[key] = null
           else throw error
         }
       }
