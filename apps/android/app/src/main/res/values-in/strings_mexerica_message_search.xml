@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Search inside messages and the Unread filter (MEP-1743). -->
+<resources>
+    <string name="mexerica_home_filter_messages">Pesan</string>
+    <string name="mexerica_home_filter_unread">Belum dibaca</string>
+    <string name="mexerica_home_search_placeholder_messages">Cari Bot, tugas, dan pesan</string>
+    <string name="mexerica_home_nothing_body_messages">Tidak ada Bot, tugas, pertanyaan, atau pesan dengan “%1$s”</string>
+    <string name="mexerica_search_failed">Tidak dapat mencari pesan. Periksa koneksi Anda.</string>
+    <string name="mexerica_search_indexing">Pesan lama masih ditambahkan ke pencarian.</string>
+    <string name="mexerica_search_opening">Mencari pesan…</string>
+    <string name="mexerica_search_gone">Pesan ini sudah tidak ada di percakapan.</string>
+    <string name="mexerica_search_open_failed">Tidak dapat membuka pesan ini. Periksa koneksi Anda dan coba lagi.</string>
+    <string name="mexerica_home_unread_empty">Tidak ada yang belum dibaca</string>
+    <string name="mexerica_home_unread_empty_body">Percakapan dengan hal baru muncul di sini.</string>
+    <string name="mexerica_search_loading_more">Memuat…</string>
+</resources>

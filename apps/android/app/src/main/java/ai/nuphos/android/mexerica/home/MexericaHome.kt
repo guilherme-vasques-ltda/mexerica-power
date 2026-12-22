@@ -28,10 +28,16 @@ class MexericaHome(
     val projects: ai.nuphos.android.mexerica.projects.ProjectsState? = null,
     /** The person's E-mail (MEP-1722); its state stays null on a server without it. */
     val mail: ai.nuphos.android.mexerica.mail.MailStore? = null,
+    /** The Search tab's messages (MEP-1743), kept here so a result opened and left finds them again. */
+    val messages: ai.nuphos.android.mexerica.messagesearch.MessageSearchState = ai.nuphos.android.mexerica.messagesearch.MessageSearchState(
+        teamId?.let { ai.nuphos.android.mexerica.messagesearch.MessageSearchApi(token, it) }),
 ) {
     var capabilities by mutableStateOf(MexericaHomeCapabilities.None)
         internal set
     var searchOpen by mutableStateOf(false)
+    /** Whether each list shows only what is unread (MEP-1743). */
+    var unreadBots by mutableStateOf(false)
+    var unreadTasks by mutableStateOf(false)
     var accountOpen by mutableStateOf(false)
     var drawerOpen by mutableStateOf(false)
     var pluginsOpen by mutableStateOf(false)

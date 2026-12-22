@@ -53,6 +53,10 @@ fun rememberSearchActions(nav: NavHostController, store: AgentStore, home: Mexer
                 }
             },
             openTask = { row -> nav.navigate("conversation/${android.net.Uri.encode(row.sessionId)}") { launchSingleTop = true } },
+            openMessage = { hit ->
+                ai.nuphos.android.mexerica.messagesearch.MessageTarget.pending[hit.sessionId] = hit.target
+                nav.navigate("${if (hit.isChannel) "channel" else "conversation"}/${android.net.Uri.encode(hit.sessionId)}") { launchSingleTop = true }
+            },
             openInbox = { home.searchOpen = false; selectPage(HomePage.Inbox) },
         )
     }

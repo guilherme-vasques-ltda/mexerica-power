@@ -45,6 +45,9 @@ final class MexericaHome {
     var showAccount = false
     var railOpen = false
     var tasksView: TasksView = .list
+    /// Whether each list shows only what is unread (MEP-1743).
+    var unreadBots = false
+    var unreadTasks = false
     var sheet: SectionSheet?
     var toast: Toast?
     /// The drop places a dragged Bot is over, each with its Session's name (or "My Bots").

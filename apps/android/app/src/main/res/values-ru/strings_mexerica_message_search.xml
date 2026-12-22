@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Search inside messages and the Unread filter (MEP-1743). -->
+<resources>
+    <string name="mexerica_home_filter_messages">Сообщения</string>
+    <string name="mexerica_home_filter_unread">Непрочитано</string>
+    <string name="mexerica_home_search_placeholder_messages">Поиск Ботов, задач и сообщений</string>
+    <string name="mexerica_home_nothing_body_messages">Нет Бота, задачи, вопроса или сообщения с «%1$s»</string>
+    <string name="mexerica_search_failed">Не удалось выполнить поиск по сообщениям. Проверьте подключение.</string>
+    <string name="mexerica_search_indexing">Старые сообщения ещё добавляются в поиск.</string>
+    <string name="mexerica_search_opening">Ищем сообщение…</string>
+    <string name="mexerica_search_gone">Этого сообщения больше нет в беседе.</string>
+    <string name="mexerica_search_open_failed">Не удалось открыть это сообщение. Проверьте подключение и попробуйте снова.</string>
+    <string name="mexerica_home_unread_empty">Нет непрочитанного</string>
+    <string name="mexerica_home_unread_empty_body">Здесь появятся беседы с новыми сообщениями.</string>
+    <string name="mexerica_search_loading_more">Загрузка…</string>
+</resources>
