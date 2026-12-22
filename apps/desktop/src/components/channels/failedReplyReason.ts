@@ -31,6 +31,11 @@ const CAUSES: [Exclude<FailedReplyCause, 'other'>, RegExp][] = [
     'agent_cli_unstartable',
     /\bspawn (?:[^\n]*[\\/](?:codex|claude)(?:\.exe)? )?(?:EINVAL|ENOENT|EACCES|UNKNOWN)\b|\bMissing optional dependency @openai\/codex-|\bClaude Code native binary\b/u,
   ],
+  // OpenCode's server exiting before it was ready, as it says it or as the backend does.
+  [
+    'agent_cli_unstartable',
+    /\bStandalone server exited before reporting readiness\b|^OpenCode could not start\./u,
+  ],
   ['provider_unreachable', /\bUnable to connect to API \((?:EPROTO|ECONNRESET|ETIMEDOUT)\)/u],
   [
     'balance_exhausted',
