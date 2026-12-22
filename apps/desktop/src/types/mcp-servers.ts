@@ -1,3 +1,5 @@
+import type { ToolRisk } from '../mexerica/outside-signals/tool-risk'
+
 export type TeamMcpServer = {
   id: string
   name: string
@@ -29,6 +31,8 @@ export type McpServerProbeInput = {
 export type McpServerProbeTool = {
   name: string
   description?: string
+  /** Mexerica: why the tool deserves attention, when the server noticed something. */
+  risk?: ToolRisk
 }
 
 export type McpServerProbeStatus =

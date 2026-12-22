@@ -7,6 +7,7 @@ import type { AgentMemoryIngestEventItem } from '../../../api'
 import type { TurnPart } from '../../../mexerica/chat/checkpoints/turnPart.ts'
 import type { CloudSetupHandoffPart } from '../../../mexerica/cloud-setup-handoff.ts'
 import type { OutsideSignal } from '../../../mexerica/outside-signals/signals.ts'
+import type { ToolRisk } from '../../../mexerica/outside-signals/tool-risk.ts'
 import type { StickerPart } from '../../../mexerica/reactions/sticker.ts'
 import type { AgentMessageMetadata } from '../../../api/agent-types'
 
@@ -155,6 +156,8 @@ export type ToolPart = {
     signature?: string
     approved?: boolean
     hasNativeCuaSummary?: boolean
+    /** Mexerica: why the external tool deserves attention. */
+    risk?: ToolRisk
     reason?: string
     /** OpenAB permission relays are one-shot provider decisions, not Nuphos rules. */
     source?: 'openab'

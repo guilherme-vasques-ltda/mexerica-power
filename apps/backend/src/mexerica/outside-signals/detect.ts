@@ -20,7 +20,8 @@ const SCAN_HEAD_CHARS = 192 * 1024
 const SCAN_TAIL_CHARS = 64 * 1024
 
 const INVISIBLE_RE = /[\p{Cf}\p{Variation_Selector}\u034f]/u
-const INVISIBLE_ALL_RE = /[\p{Cf}\p{Variation_Selector}\u034f]/gu
+
+export const INVISIBLE_ALL_RE = /[\p{Cf}\p{Variation_Selector}\u034f]/gu
 // Hyphenation and emoji put these inside ordinary words and signs.
 const ORDINARY_INVISIBLE_RE = /[\u00ad\p{Variation_Selector}]/gu
 const FLAG_EMOJI_RE = /\u{1f3f4}[\u{e0020}-\u{e007e}]{1,8}\u{e007f}/gu
@@ -51,7 +52,8 @@ function quoted(text: string, start: number, end: number): boolean {
   return !CLOSING_QUOTE_RE.test(inside) && CLOSING_QUOTE_RE.test(text.slice(end, end + 160))
 }
 
-function plain(text: string): string {
+/** Text as the phrases read it: lower case, no accents, single spaces. */
+export function plain(text: string): string {
   return text
     .normalize('NFKC')
     .toLowerCase()

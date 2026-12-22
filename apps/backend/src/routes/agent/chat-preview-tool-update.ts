@@ -106,6 +106,7 @@ export function handlePreviewToolUpdate(
   const runtimeOwned =
     result !== null || (classic !== undefined && runtimeOwners.get(log)?.has(classic) === true)
   const displayName = classic ?? name
+  const mcpToolId = update.mcpToolId ?? known?.mcpToolId
   // Mexerica: why what this call read may carry an order for the Bot, live and in the transcript.
   const signals = outsideSignalsField(
     update.outsideSignals ?? ownSearchSignals(classic, update.rawOutput ?? update.contentText),
@@ -131,6 +132,7 @@ export function handlePreviewToolUpdate(
       input,
       hidden,
       ...(classic ? { mcpToolName: classic } : {}),
+      ...(mcpToolId ? { mcpToolId } : {}),
       ...attribution,
     })
     if (!isToolSearchTitle(name)) log.record(update.toolCallId, classic ?? name, shownInput ?? {})

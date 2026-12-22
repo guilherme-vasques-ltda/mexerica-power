@@ -9,6 +9,7 @@ import { ANSWER_TOPIC_QUESTION_TOOL } from '@/mexerica/bot-topics/relay-types'
 import * as commandGuard from '@/mexerica/command-guard/guard'
 import { nativeCuaApprovalSummary, shownCuaInput } from '@/mexerica/computer-use/native-cua'
 import { answeredOption, permissionCall } from '@/mexerica/dispatched-tool/permission-name'
+import { permissionToolRisk } from '@/mexerica/outside-signals/permission-risk'
 import { rememberPermissionCard } from '@/mexerica/voice/relay/card-identity'
 
 import {
@@ -220,13 +221,18 @@ export async function handleOpenAbPermissionRequest(
   if (read?.allowed === true)
     return allow('berga_autonomy', 'The owner authorized this internal read.')
   const approvalCard = approvalCardOf(call.shown, call.known, Boolean(read))
+  const risk = permissionToolRisk(
+    { sessionId: args.conversationId, userId: args.userId },
+    request.toolCall,
+    args.knownTool,
+  )
   const wait = await deps.registerWait({
     ...(read ? { waitId: read.waitId } : {}),
     userId: args.userId,
     sessionId: args.conversationId,
     kind: 'agent-permission',
     ref: toolCallId,
-    toolCall: previewToolCall(call.shown.title, shownInput),
+    toolCall: { ...previewToolCall(call.shown.title, shownInput), ...risk },
     ...(summary ? { nativeCuaSummary: summary } : {}),
     approvalCard,
     timeoutMs: OPENAB_PERMISSION_DECISION_TIMEOUT_MS,
@@ -266,6 +272,7 @@ export async function handleOpenAbPermissionRequest(
     approvalId: `openab:${wait.waitId}`,
     source: 'openab',
     ...(summary ? { hasNativeCuaSummary: true } : {}),
+    ...risk,
     options: shownOptions,
   })
 
