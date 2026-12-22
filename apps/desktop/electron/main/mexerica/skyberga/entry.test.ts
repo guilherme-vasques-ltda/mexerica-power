@@ -181,7 +181,7 @@ test('settings isolate accounts and do not transfer consent on source change', (
   const prefs = preferences(dir)
 
   prefs.update('one', { enabled: true, consent: true })
-  assert.equal(prefs.load('two').enabled, false)
+  assert.equal(prefs.load('two').enabled, true, 'on until the person turns it off')
   prefs.update('two', { enabled: false })
   assert.equal(preferences(dir).load('two').enabled, false)
   assert.equal(prefs.update('two', { enabled: true }).enabled, true)
