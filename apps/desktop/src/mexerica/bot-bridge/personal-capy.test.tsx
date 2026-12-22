@@ -61,6 +61,7 @@ test('an uncertain send is retried manually, once, without an optimistic message
     },
   })
   const container = dom.document.createElement('div')
+
   dom.document.body.append(container)
   const root = createRoot(container as unknown as HTMLElement)
   const flush = () =>
@@ -73,6 +74,7 @@ test('an uncertain send is retried manually, once, without an optimistic message
     })
     await flush()
   }
+
   try {
     await act(() =>
       root.render(createElement(CapyHistory, { scope, captain, revision: 'a'.repeat(64) })),
@@ -80,6 +82,7 @@ test('an uncertain send is retried manually, once, without an optimistic message
     await flush()
     const input = container.querySelector('textarea')
     const form = container.querySelector('form')
+
     assert(input && form)
     assert.equal(container.querySelector('select'), null)
     await act(() => {
@@ -91,6 +94,7 @@ test('an uncertain send is retried manually, once, without an optimistic message
     })
     const submit = () =>
       form.dispatchEvent(new dom.Event('submit', { bubbles: true, cancelable: true }))
+
     await act(() => {
       submit()
       submit()
