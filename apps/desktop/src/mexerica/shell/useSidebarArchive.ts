@@ -1,6 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { useCallback, useEffect, useRef, useState } from 'react'
 
+import { useCurrentUser } from '../../hooks/useCurrentUser'
 import { onChatArchived, onChatUnarchived } from '../../lib/chatArchiveEvents'
 import { useArchivedChats } from '../../views/archived-chats/useArchivedChats'
 
@@ -14,7 +15,8 @@ export type SidebarArchive = ReturnType<typeof useSidebarArchive>
  * that list, are on screen: leaving them (for a cloud account, say) closes it.
  */
 export function useSidebarArchive(teamId: string, shown = true) {
-  const archive = useArchivedChats({ teamId, filter: '' })
+  const user = useCurrentUser()
+  const archive = useArchivedChats({ teamId, userId: user?.id ?? '', filter: '' })
   const { reload } = archive
   const [open, setOpenState] = useState(false)
 

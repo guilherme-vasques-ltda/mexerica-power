@@ -62,10 +62,12 @@ import { setupComputerWaitIndexes } from '@/mexerica/computer-wait/store'
 import { setupConversationFileMoveIndexes } from '@/mexerica/conversation-move/store'
 import { setupIdleCompactionIndexes } from '@/mexerica/idle-compaction/store'
 import { setupLoopIndexes } from '@/mexerica/loops/store'
+import { setupGateReadsStateIndexes } from '@/mexerica/scheduled-gate/reads/state'
 import { setupOpenAIAsyncIndexes } from '@/mexerica/openai-async/store'
 import { setupPersonalTasksIndexes } from '@/mexerica/personal-tasks/store'
 import { setupPersonalNotesIndexes } from '@/mexerica/personal-notes/store'
 import { setupPersonalPeopleIndexes } from '@/mexerica/personal-people/store'
+import { setupMcpCallAuditIndexes } from '@/mexerica/mcp-call-audit/store'
 import { setupMcpElicitationIndexes } from '@/mexerica/mcp-extras/elicitation-store'
 import { setupPrivateRoomIndexes } from '@/mexerica/private-rooms/store'
 import { setupMessageSearchIndexes } from '@/mexerica/search/store'
@@ -123,6 +125,7 @@ export async function setupIndexes(): Promise<void> {
     ['bot-dispatch', setupBotDispatchIndexes],
     ['mexerica-idle-compactions', setupIdleCompactionIndexes],
     ['mexerica-loops', setupLoopIndexes],
+    ['mexerica-gate-reads-state', setupGateReadsStateIndexes],
     ['mexerica-workflows', setupWorkflowIndexes],
     ['personal-tasks', setupPersonalTasksIndexes],
     ['personal-people', setupPersonalPeopleIndexes],
@@ -154,6 +157,7 @@ export async function setupIndexes(): Promise<void> {
     ['trigger-history', setupTriggerHistoryIndexes],
     ['webhook-replay', setupWebhookReplayIndexes],
     ['openai-async', setupOpenAIAsyncIndexes],
+    ['mcp-call-audit', setupMcpCallAuditIndexes],
     ['reminders', setupReminderIndexes],
     ['computer-waits', setupComputerWaitIndexes],
     ['conversation-file-moves', setupConversationFileMoveIndexes],

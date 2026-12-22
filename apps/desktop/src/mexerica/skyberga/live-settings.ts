@@ -51,14 +51,16 @@ export const mayTrainOnKey = (config: LiveConfig) =>
  * What a provider allows, applied to a choice: a provider that runs only with the person's own
  * key gets that key, a voice-only one loses the screen, and full duplex keeps the microphone.
  */
-export function fitChoice(choice: LiveChoice): LiveChoice {
+export function fitChoice(choice: LiveChoice, offerVoiceConnection = false): LiveChoice {
   const { provider } = choice
 
   if (provider === null) return choice
+  const ownKeyOnly =
+    provider === 'openai_live' ? !offerVoiceConnection : LIVE_BYOK_ONLY.includes(provider)
 
   return {
     ...choice,
-    ...(LIVE_BYOK_ONLY.includes(provider) && { credentialSource: 'byok' as const }),
+    ...(ownKeyOnly && { credentialSource: 'byok' as const }),
     ...(LIVE_VOICE_ONLY.includes(provider) && { voiceEnabled: true, videoEnabled: false }),
     ...(provider === 'gemini_duplex' && { voiceEnabled: true }),
   }
@@ -145,6 +147,27 @@ export function liveStatus(
         'The key is missing. Live does not start without it, and no other credential is used.',
       ),
     }
+  if (
+    config.credentialSource === 'voice_connection' &&
+    settings.openaiLiveVoiceConnection !== 'available'
+  )
+    return {
+      tone: 'warning',
+      ready: false,
+      line: say('Check the OpenAI connection in Settings › Voice.'),
+    }
+  if (config.credentialSource === 'voice_connection')
+    return settings.liveConsent === true
+      ? {
+          tone: 'success',
+          ready: true,
+          line: say('Ready to start with your saved Voice connection.'),
+        }
+      : {
+          tone: 'neutral',
+          ready: false,
+          line: say('Voice connection selected. Live permission is still off.'),
+        }
   if (settings.liveConsent !== true)
     return {
       tone: 'neutral',

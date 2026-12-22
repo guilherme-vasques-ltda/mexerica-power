@@ -19,7 +19,7 @@ export type ServiceHelp = {
 
 const HELP: Record<ServiceId, () => ServiceHelp> = {
   r2: () => ({
-    blurb: t('No fee when your files are downloaded. Good for many files that are opened often.'),
+    blurb: t('Keep files in a bucket in your Cloudflare account.'),
     steps: [
       t('Create a bucket in R2.'),
       t('Create an API key that can only read and write that bucket.'),
@@ -34,7 +34,7 @@ const HELP: Record<ServiceId, () => ServiceHelp> = {
     ),
   }),
   aws: () => ({
-    blurb: t('The most used. Good if your company already uses Amazon.'),
+    blurb: t('Keep files in an S3 bucket in your AWS account.'),
     steps: [
       t('Create a bucket in S3.'),
       t('In IAM, create a user for that bucket only, with an access key.'),
@@ -47,7 +47,7 @@ const HELP: Record<ServiceId, () => ServiceHelp> = {
     ),
   }),
   b2: () => ({
-    blurb: t('Low price per GB. Good for backups and large files.'),
+    blurb: t('Keep files in a private bucket in Backblaze B2.'),
     steps: [
       t('Create a private bucket in B2.'),
       t('Create an application key for that bucket only.'),
@@ -62,7 +62,7 @@ const HELP: Record<ServiceId, () => ServiceHelp> = {
     ),
   }),
   bunny: () => ({
-    blurb: t('Simple and cheap, with servers around the world.'),
+    blurb: t('Keep files in a Bunny Storage zone with S3 turned on.'),
     steps: [
       t('Create a storage zone with S3 turned on.'),
       t('In the zone, open Access to see its password.'),
@@ -82,7 +82,7 @@ const HELP: Record<ServiceId, () => ServiceHelp> = {
     ),
   }),
   mamute: () => ({
-    blurb: t('Cheap delivery of files anywhere, on AWS infrastructure.'),
+    blurb: t('Keep files in a bucket in your Mamute Cloud account.'),
     steps: [
       t('Create a bucket in Mamute Cloud.'),
       t('Create an access key for that bucket.'),

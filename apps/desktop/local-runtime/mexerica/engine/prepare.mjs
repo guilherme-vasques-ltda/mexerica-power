@@ -21,6 +21,7 @@ export async function compile(root) {
   for (const file of [
     'worker.mjs',
     'responses-context.mjs',
+    'responses-events.mjs',
     'responses-images.mjs',
     'responses-usage.mjs',
   ])

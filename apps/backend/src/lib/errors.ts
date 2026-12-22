@@ -10,6 +10,7 @@ import { brandText, pluginsBrandText } from '@/mexerica/brand'
 import { localizedErrorMessage, resolveLanguage, withoutEnvNames } from '@/mexerica/error-copy'
 import { isOpenAIAsyncPath } from '@/mexerica/openai-async/privacy'
 import { isSharedTaskPath } from '@/mexerica/shared-tasks/privacy'
+import { isSkybergaVoiceVaultPath } from '@/mexerica/skyberga/voice-vault-privacy'
 
 import type { Context, ErrorHandler, NotFoundHandler } from 'hono'
 import type { ContentfulStatusCode } from 'hono/utils/http-status'
@@ -46,7 +47,10 @@ export const notFoundHandler: NotFoundHandler = (c: Context) => {
 }
 
 export const errorHandler: ErrorHandler = (err, c) => {
-  if (isOpenAIAsyncPath(c.req.path) && !(err instanceof AppError && err.status < 500)) {
+  if (
+    (isOpenAIAsyncPath(c.req.path) || isSkybergaVoiceVaultPath(c.req.path)) &&
+    !(err instanceof AppError && err.status < 500)
+  ) {
     c.header('Cache-Control', 'private, no-store')
 
     return c.json(

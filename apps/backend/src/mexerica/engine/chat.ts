@@ -12,6 +12,7 @@ import { langOf } from '@/mexerica/chat-settings/words'
 
 import { engineActions } from './actions'
 import { ownDirectTurn } from './direct-turn'
+import { nativePlanTools } from './plan-turn'
 import { authorizePublicSearch, consumePublicSearchPost } from './public-search'
 import { publicSearchUnavailable } from './public-search-policy'
 import { scopedEngineChat } from './topic-actions'
@@ -46,9 +47,9 @@ export async function chatTools(ctx: PreviewToolContext, payload: unknown, grant
       config.mexericaEngineEnabled &&
       (await ownDirectTurn(ctx, grant))
 
-    return grant?.botTopicRelay
-      ? scopedEngineChat(ctx, grant, call, () => engineChat(ctx, grant, call, Boolean(ownerTurn)))
-      : engineChat(ctx, grant, call, Boolean(ownerTurn))
+    const base = () => engineChat(ctx, grant, call, Boolean(ownerTurn), payload)
+
+    return grant?.botTopicRelay ? scopedEngineChat(ctx, grant, call, base) : base()
   }
 
   return usesTools(payload)
@@ -74,6 +75,7 @@ export function engineChat(
   grant: ChatGrant | undefined,
   call?: string,
   direct = false,
+  payload?: unknown,
 ): { surface: McpSurface; tools: Record<string, ToolHandler> } {
   const surface = {
     serverName: 'mexerica-engine',
@@ -98,6 +100,12 @@ export function engineChat(
   // Only the host asks about the active turn. Keep it out of the model's four actions.
   if (call === 'engine_authorize')
     return search ? empty : { surface, tools: { engine_authorize: checkTurn(ctx, grant) } }
+  const plan =
+    direct && !search && (!grant.botTopicRelay || grant.botTopicRelay.scope === 'root')
+      ? nativePlanTools(ctx, grant, payload)
+      : undefined
+
+  if (plan) return { surface, tools: plan }
   const proposalCtx = {
     ...ctx,
     engineChannelId: grant.channels.length === 1 ? grant.channels[0] : undefined,

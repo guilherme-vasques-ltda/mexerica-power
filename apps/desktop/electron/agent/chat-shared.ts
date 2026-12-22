@@ -10,12 +10,8 @@ import type { AgentProvider } from '../../src/types/runtime.ts'
 export const CHAT_STREAM_RECONNECT_BASE_MS = 500
 export const CHAT_STREAM_RECONNECT_MAX_MS = 5_000
 export const CHAT_STREAM_RECONNECT_MAX_ATTEMPTS = 20
-// Bounded budget for silent fresh restarts after a mid-stream failure (owner
-// replica died, sandbox crashed, model errored, etc.). Persistent failures
-// still surface to the user once the budget is exhausted.
+// Bounded budget for following after mid-stream errors.
 export const CHAT_STREAM_FRESH_RETRY_MAX_ATTEMPTS = 3
-export const CHAT_STREAM_FRESH_RETRY_BASE_MS = 600
-export const CHAT_STREAM_FRESH_RETRY_MAX_MS = 4_000
 export const CHAT_INITIAL_GATEWAY_RETRY_MAX_ATTEMPTS = 3
 export const CHAT_INITIAL_GATEWAY_RETRY_BASE_MS = 700
 export const CHAT_INITIAL_GATEWAY_RETRY_MAX_MS = 5_000
@@ -105,15 +101,12 @@ export type ChatStreamState = {
   completedSuccessfully: boolean
   resumeFrom: number
   reconnectAttempts: number
-  continuationAccepted: boolean
   idleTimeouts: number
   firstByteTimeouts: number
   terminalEventDetected: boolean
   forceFreshStart: boolean
-  usedFreshStartFallback: boolean
   freshRetryAttempts: number
   initialGatewayRetryAttempts: number
-  turnRan: boolean
   // The server's stored message count from a 409 transcript_out_of_sync
   // rejection. When set, the next attempt claims this as its baseIndex
   // ("rebase onto the server's count") instead of the local arithmetic —
@@ -139,22 +132,15 @@ export function createChatStreamState(resumeFrom: number): ChatStreamState {
     completedSuccessfully: false,
     resumeFrom,
     reconnectAttempts: 0,
-    // True once a continuation POST was ACCEPTED by the backend (res.ok). Gates
-    // dropping continueAfterInterruption/resumeReason: a retry after a fetch that
-    // never reached the backend must still carry them; only re-sending into an
-    // already-accepted run must not re-inject the nudge.
-    continuationAccepted: false,
     idleTimeouts: 0,
     firstByteTimeouts: 0,
     terminalEventDetected: false,
     forceFreshStart: false,
-    usedFreshStartFallback: false,
     freshRetryAttempts: 0,
     initialGatewayRetryAttempts: 0,
     // Sticky for this user turn. Once the agent has produced output, a later
     // failure must never restart the full request: that would run the turn
     // again, repeating its answer and any tool writes.
-    turnRan: false,
     rebaseBaseIndex: undefined,
   }
 }

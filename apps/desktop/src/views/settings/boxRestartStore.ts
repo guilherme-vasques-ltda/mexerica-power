@@ -34,6 +34,14 @@ export const boxRestarts = {
     lastSeenAt?: string,
     now = Date.now(),
   ) => set(new Map(restarts).set(deviceId, { teamId, kind, startedAt: now, lastSeenAt })),
+  /** Stops following the restart started at `startedAt`, one its request failed; a newer one stays. */
+  end: (deviceId: string, startedAt: number) => {
+    if (restarts.get(deviceId)?.startedAt !== startedAt) return
+    const next = new Map(restarts)
+
+    next.delete(deviceId)
+    set(next)
+  },
   /** Moves the team's restarts on with its fresh list; returns the ones that ended. */
   settle: (devices: AgentDevice[], teamId: string, now = Date.now()) => {
     const next = new Map(restarts)

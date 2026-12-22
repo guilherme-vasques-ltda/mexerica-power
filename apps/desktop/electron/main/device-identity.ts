@@ -82,6 +82,10 @@ export function thisMachineDeviceIds(): string[] {
   return machine
 }
 
+export function initializedMachineDeviceIds(): string[] | null {
+  return cached ? thisMachineDeviceIds() : null
+}
+
 export function setDeviceLabel(label: string): DeviceIdentity {
   const trimmed = label.trim()
   const current = readDeviceIdentity()

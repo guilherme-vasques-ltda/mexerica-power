@@ -12,6 +12,7 @@ import { ENTRY_TYPES, ENTRY_VERSION, checkEntry } from './schema.ts'
 import { newEntryKey, openPart, sealPart, unwrapEntryKey, wrapEntryKey } from './seal.ts'
 
 import type { SignedIn } from '../../account-request.ts'
+import type { Ready } from '../../vault/vault.ts'
 import type { Entry, EntryError, EntryType } from './schema.ts'
 import type { Bound } from './seal.ts'
 
@@ -206,6 +207,7 @@ export function createEntryClient(deps: Partial<EntryDeps> = {}) {
     async save(
       input: unknown,
       at: { id?: string; revision?: number; deviceIds?: string[] } = {},
+      ready?: Ready,
     ): Promise<{ id: string; revision: number }> {
       const checked = checkEntry(input, d.today())
 
@@ -227,6 +229,7 @@ export function createEntryClient(deps: Partial<EntryDeps> = {}) {
         JSON.stringify({ v: ENTRY_VERSION, type: entry.type, title: entry.title }),
       )
       const summary = Buffer.concat([json, Buffer.alloc(SUMMARY_BYTES - json.length, ' ')])
+      const account = await ready?.()
       const saved = await d.call<{ entry: Listed }>(
         'PUT',
         `${base}/entries/${encodeURIComponent(id)}`,
@@ -237,7 +240,7 @@ export function createEntryClient(deps: Partial<EntryDeps> = {}) {
           revision: at.revision ?? null,
           files: entry.file ? [entry.file.object] : [],
         },
-        { retry: false },
+        { retry: false, account },
       )
 
       return { id: saved.entry.id, revision: saved.entry.revision }

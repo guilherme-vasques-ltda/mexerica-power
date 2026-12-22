@@ -27,6 +27,7 @@ export function serializeProject(doc: ProjectDoc, actor: ProjectActor) {
   return {
     id: doc._id,
     name: doc.name,
+    ...(doc.category !== undefined ? { category: doc.category } : {}),
     folder: homeFolder(doc.folder),
     repos: doc.repos.map((repo) => ({ ...repo, useWithBots: repo.useWithBots !== false })),
     instructions: doc.instructions,
@@ -83,6 +84,7 @@ export async function createProject(deps: ProjectDeps, actor: ProjectActor, inpu
       _id: randomUUID(),
       teamId: actor.teamId,
       name: input.name,
+      ...(input.category !== undefined ? { category: input.category } : {}),
       folder: n === 1 ? base : `${base}-${String(n)}`,
       repos: keptRepos(input.repos),
       instructions: input.instructions,

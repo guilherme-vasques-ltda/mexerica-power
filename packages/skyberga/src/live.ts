@@ -1,4 +1,6 @@
 import { canCapture } from './actions.ts'
+import { isVoiceConnectionConsent } from './voice-connection.ts'
+import type { VoiceConnectionOffer, VoiceConnectionScope } from './voice-connection.ts'
 import {
   bool,
   counter,
@@ -24,6 +26,9 @@ export const LIVE_PAUSE_REASONS = Object.freeze([
   'secure_input',
   'user_interrupted',
   'mic_muted',
+  'mic_permission',
+  'mic_unavailable',
+  'audio_failed',
   'window_lost',
   'screen_permission',
   'provider_disconnected',
@@ -41,7 +46,7 @@ export const LIVE_PROVIDERS = Object.freeze([
 export const LIVE_BYOK_ONLY: readonly string[] = Object.freeze(['gemini_duplex', 'openai_live'])
 /** Providers that hear and speak, never see: the screen does not go to them. */
 export const LIVE_VOICE_ONLY: readonly string[] = Object.freeze(['openai_live'])
-export const LIVE_CREDENTIAL_SOURCES = Object.freeze(['cloud', 'byok'] as const)
+export const LIVE_CREDENTIAL_SOURCES = Object.freeze(['cloud', 'byok', 'voice_connection'] as const)
 export const LIVE_BARGE_IN_CAUSES = Object.freeze([
   'voice',
   'escape',
@@ -78,12 +83,18 @@ export const isLiveConfig = refine(
   (c) =>
     (c.voiceEnabled || c.videoEnabled) &&
     (!c.videoEnabled || c.maxFps > 0) &&
-    (!LIVE_BYOK_ONLY.includes(c.provider) || c.credentialSource === 'byok') &&
+    (c.credentialSource === 'voice_connection'
+      ? c.provider === 'openai_live' && c.voiceEnabled && !c.videoEnabled && c.maxFps === 0
+      : !LIVE_BYOK_ONLY.includes(c.provider) || c.credentialSource === 'byok') &&
     (!LIVE_VOICE_ONLY.includes(c.provider) || !c.videoEnabled) &&
     // Full duplex runs on an unbroken audio stream.
     (c.provider !== 'gemini_duplex' || c.voiceEnabled),
 )
 export type LiveConfig = Infer<typeof isLiveConfig>
+export const isVoiceConnectionConfig = (
+  value: unknown,
+): value is LiveConfig & { provider: 'openai_live'; credentialSource: 'voice_connection' } =>
+  isLiveConfig(value) && value.credentialSource === 'voice_connection'
 
 // Only timing has a default. Never fill in a provider, credential source or media permission.
 export function resolveLiveConfig(value: unknown): Required<LiveConfig> | null {
@@ -199,8 +210,18 @@ export function canSendLiveFrame(snapshot: unknown, facts: unknown): boolean {
 }
 
 export const isLiveCommand = union(
-  record({ ...scope, type: literal('startLive'), config: isLiveConfig }),
-  record({ ...scope, type: literal('stopLive', 'muteMic', 'unmuteMic') }),
+  refine(
+    record(
+      { ...scope, type: literal('startLive'), config: isLiveConfig },
+      { voiceConnectionConsent: isVoiceConnectionConsent },
+    ),
+    (command) => isVoiceConnectionConfig(command.config) === !!command.voiceConnectionConsent,
+  ),
+  record({ ...scope, type: literal('stopLive', 'muteMic') }),
+  record(
+    { ...scope, type: literal('unmuteMic') },
+    { voiceConnectionConsent: isVoiceConnectionConsent },
+  ),
   record({ ...scope, type: literal('bargeIn'), cause: isLiveBargeInCause }),
 )
 export type LiveCommand = Infer<typeof isLiveCommand>
@@ -219,6 +240,8 @@ export const LIVE_ERRORS = Object.freeze([
   'openai_live_invalid_key',
   'openai_live_disconnected',
   'live_mic_permission_denied',
+  'live_mic_unavailable',
+  'live_audio_failed',
   'live_screen_unavailable',
   'live_protected_app',
   'live_secure_input',
@@ -237,6 +260,9 @@ export const LIVE_PAUSE_ERRORS: Readonly<Partial<Record<LivePauseReason, LiveErr
   Object.freeze({
     protected_app: 'live_protected_app',
     secure_input: 'live_secure_input',
+    mic_permission: 'live_mic_permission_denied',
+    mic_unavailable: 'live_mic_unavailable',
+    audio_failed: 'live_audio_failed',
     consent_revoked: 'live_consent_revoked',
     screen_permission: 'live_screen_unavailable',
     cost_cap: 'live_cost_cap',
@@ -284,16 +310,21 @@ export function isLiveStartReplyFor(command: unknown, reply: unknown): reply is 
 // Separate channels keep the original IPC and closed session state machine intact.
 export const SKYBERGA_LIVE_IPC = Object.freeze({
   getSnapshot: 'skyberga:v2:live:getSnapshot',
+  prepareVoiceConnection: 'skyberga:v2:live:prepareVoiceConnection',
   command: 'skyberga:v2:live:command',
   snapshot: 'skyberga:v2:live:snapshot',
 } as const)
 export interface SkybergaLiveIpc {
   [SKYBERGA_LIVE_IPC.getSnapshot]: () => Promise<LiveSnapshot | null>
+  [SKYBERGA_LIVE_IPC.prepareVoiceConnection]: (
+    scope: VoiceConnectionScope,
+  ) => Promise<VoiceConnectionOffer | null>
   [SKYBERGA_LIVE_IPC.command]: (command: LiveCommand) => Promise<LiveCommandReply>
   [SKYBERGA_LIVE_IPC.snapshot]: (snapshot: LiveSnapshot) => void
 }
 export interface SkybergaLiveBridge {
   getSnapshot: SkybergaLiveIpc[typeof SKYBERGA_LIVE_IPC.getSnapshot]
+  prepareVoiceConnection?: SkybergaLiveIpc[typeof SKYBERGA_LIVE_IPC.prepareVoiceConnection]
   command: SkybergaLiveIpc[typeof SKYBERGA_LIVE_IPC.command]
   onSnapshot(listener: SkybergaLiveIpc[typeof SKYBERGA_LIVE_IPC.snapshot]): () => void
 }

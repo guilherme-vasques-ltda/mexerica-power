@@ -143,16 +143,22 @@ struct ApprovalActions: View {
             .foregroundStyle(Theme.body)
 
             if enabled {
-                HStack(spacing: 8) {
+                HStack(spacing: 10) {
+                    Button(role: .destructive) { session.decide(toolCallId: part.toolCallId, .deny) } label: {
+                        Text("Deny")
+                            .font(.callout.weight(.medium))
+                            .padding(.horizontal, 16)
+                            .frame(maxWidth: .infinity, minHeight: 44)
+                            .foregroundStyle(Theme.heading)
+                            .background(Theme.sunken, in: RoundedRectangle(cornerRadius: Theme.Radius.button))
+                    }
+                    .buttonStyle(.plain)
                     Button { session.decide(toolCallId: part.toolCallId, .once) } label: {
                         Text("Approve once")
+                            .frame(maxWidth: .infinity)
                     }
                     .prominentButton()
-                    Button("Deny", role: .destructive) { session.decide(toolCallId: part.toolCallId, .deny) }
-                        .buttonStyle(.bordered)
                 }
-                .controlSize(.small)
-                .font(Theme.Text.label.weight(.medium))
             } else {
                 Text("Waiting on a newer request.")
                     .font(Theme.Text.caption)

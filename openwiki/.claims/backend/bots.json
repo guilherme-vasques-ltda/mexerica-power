@@ -62,7 +62,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/lib/agent/channel-chat.ts",
-          "version": "repo-file-v1:sha256:364d2e0a7d409a65ff4fdda73564e32fedcfc86280bd6df337171501c958f105"
+          "version": "repo-file-v1:sha256:54a060245e5271a22cc797fb4a2169d7eb540331cc5a19bba81aa2718d61a83b"
         }
       ]
     },
@@ -198,7 +198,7 @@
         },
         {
           "resource": "repo://apps/backend/src/lib/agent/db/conversations.ts",
-          "version": "repo-file-v1:sha256:00dc1e9e63913e86ea46decd38a22f93046433bcc55252ba6dbdc619357b8243"
+          "version": "repo-file-v1:sha256:20da5d6cd70ea4171c1c499f08efbd759aa5c8188b0ad954ccc26ae702713cb8"
         },
         {
           "resource": "repo://apps/backend/src/lib/agent/bots.ts",
@@ -210,7 +210,7 @@
         },
         {
           "resource": "repo://apps/backend/src/routes/agent/routes-conversations-avatar.ts",
-          "version": "repo-file-v1:sha256:681d828e32e7ac2fa36d7805ca51f0cf0dbfae3a2bfdce0dc605b2e30164372b"
+          "version": "repo-file-v1:sha256:e032cc34cb31184a0142068fb4fd81eee4587cfa912fd1fe995222c2242ad4f3"
         },
         {
           "resource": "repo://apps/desktop/electron/agent/channels.ts",
@@ -268,7 +268,7 @@
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/bot-settings/BotSettingsDetail.tsx",
-          "version": "repo-file-v1:sha256:d180afded4a80c53350495d736cd4573e24282414d871b45df07dca19004561b"
+          "version": "repo-file-v1:sha256:b1fa891929d590b1d0972be63bc59b6a4948af92f995ff61d3cd3ebf9855d521"
         },
         {
           "resource": "repo://apps/desktop/src/components/channels/BotRuntimeSection.tsx",
@@ -276,7 +276,7 @@
         },
         {
           "resource": "repo://apps/desktop/src/components/agent/panel/ModelSelector.tsx",
-          "version": "repo-file-v1:sha256:87849d0a0c450b1ca4345d53554ab1386716e9a8927de4bf29c5216534924e08"
+          "version": "repo-file-v1:sha256:237ffbfd66696ff8de4b579b76bfd36febe1bb54fd9a92b3e519a3a83ca7a04c"
         }
       ]
     },
@@ -426,7 +426,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/lib/agent/channel-chat.ts",
-          "version": "repo-file-v1:sha256:364d2e0a7d409a65ff4fdda73564e32fedcfc86280bd6df337171501c958f105"
+          "version": "repo-file-v1:sha256:54a060245e5271a22cc797fb4a2169d7eb540331cc5a19bba81aa2718d61a83b"
         }
       ]
     }

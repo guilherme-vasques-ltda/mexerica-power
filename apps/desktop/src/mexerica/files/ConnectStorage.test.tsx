@@ -4,6 +4,7 @@ import { mock, test } from 'bun:test'
 import { Window } from 'happy-dom'
 import { act } from 'react'
 
+import type { StorageQuota } from './contract'
 import type { StoragePlaceOp } from './places'
 import type { ReactNode } from 'react'
 
@@ -28,6 +29,9 @@ const REFUSED = new Error(
 
 let connection: typeof CONNECTED | null = null
 let refuse = false
+let offersMove = true
+let unavailable = false
+let quota: StorageQuota | null = null
 const ops: StoragePlaceOp[] = []
 const toasts: string[] = []
 
@@ -36,8 +40,12 @@ const dom = new Window()
 Object.defineProperty(dom.HTMLElement.prototype, 'animate', { value: undefined })
 Object.defineProperty(dom, 'api', {
   value: {
+    mexericaStorageCapabilities: async () => ({ botStorage: true, quota: true, move: offersMove }),
+    mexericaStorageQuota: async () => quota,
     mexericaStoragePlace: async (_team: string, op: StoragePlaceOp) => {
       ops.push(op)
+      if (op.kind === 'moves') return []
+      if (unavailable) throw new Error('fixture timeout')
       if (op.kind === 'connect' && refuse) throw REFUSED
       if (op.kind === 'connect') connection = { ...CONNECTED, bucket: op.input.bucket }
       if (op.kind === 'disconnect') {
@@ -81,9 +89,18 @@ for (const [key, value] of Object.entries({
 
 const { createRoot } = await import('react-dom/client')
 const { queryClient } = await import('../../lib/query/client')
+const { CurrentUserContext } = await import('../../hooks/useCurrentUser')
 const { ConnectStoragePage } = await import('./ConnectStorage')
+const { FilesSettings } = await import('./FilesSettings')
+const viewer = { id: 'viewer', name: 'Test', username: 'test', email: '' }
 
 const settle = () => act(() => new Promise((resolve) => setTimeout(resolve, 50)))
+
+async function waitFor(container: ParentNode, selector: string) {
+  for (let attempt = 0; attempt < 20 && !container.querySelector(selector); attempt++)
+    await settle()
+  assert.ok(container.querySelector(selector), `Missing ${selector}: ${container.textContent}`)
+}
 
 async function render(node: ReactNode) {
   const container = dom.document.createElement('div')
@@ -91,7 +108,7 @@ async function render(node: ReactNode) {
   dom.document.body.append(container)
   const root = createRoot(container as unknown as HTMLElement)
 
-  await act(async () => root.render(node))
+  await act(async () => root.render(<CurrentUserContext value={viewer}>{node}</CurrentUserContext>))
   await settle()
 
   return {
@@ -103,6 +120,9 @@ async function render(node: ReactNode) {
       ops.length = 0
       toasts.length = 0
       refuse = false
+      offersMove = true
+      unavailable = false
+      quota = null
     },
   }
 }
@@ -126,6 +146,88 @@ async function submit(root: ParentNode) {
   await settle()
 }
 
+test('settings show managed usage and the server catalog; the button only opens the form', async () => {
+  connection = null
+  quota = { bytes: 0, limitBytes: 1024 ** 3, freeBytes: 1024 ** 3 }
+  const view = await render(<FilesSettings teamId="team" />)
+
+  try {
+    await waitFor(view.container, '[role="meter"]')
+    await waitFor(view.container, 'ul img')
+    const text = view.container.textContent ?? ''
+
+    assert.ok(text.includes('Mexerica storage') && text.includes('Files you already have'))
+    assert.ok(text.includes('0 B') && text.includes('free'))
+    assert.ok(text.includes('Not connected') && text.includes('Being tested'))
+    assert.ok(!text.includes('Mamute Cloud'))
+    assert.equal(view.container.querySelectorAll('ul img').length, SERVICES.length)
+    assert.equal(ops.filter(({ kind }) => kind === 'connectPage').length, 1)
+    assert.ok(ops.every(({ kind }) => ['connectPage', 'moves'].includes(kind)))
+    await act(async () => button(view.container, 'Connect my storage')?.click())
+    await settle()
+    assert.ok(view.container.querySelector('[data-testid="storage-connect-form"]'))
+    assert.ok(ops.every(({ kind }) => ['connectPage', 'moves'].includes(kind)))
+    await act(async () => button(view.container, 'Files and storage')?.click())
+    await settle()
+    assert.equal(dom.document.activeElement?.textContent, 'Connect my storage')
+    await act(async () => button(view.container, 'Move my files here')?.click())
+    assert.equal(ops.filter(({ kind }) => kind === 'startMove').length, 1)
+  } finally {
+    await view.unmount()
+  }
+})
+
+test('settings distinguish a connected bucket from missing usage', async () => {
+  connection = CONNECTED
+  const view = await render(<FilesSettings teamId="team" />)
+
+  try {
+    await waitFor(view.container, 'ul img')
+    await waitFor(view.container, '[role="alert"]')
+    const text = view.container.textContent ?? ''
+
+    assert.ok(text.includes('Your bucket “fotos-da-familia” (Backblaze B2)'))
+    assert.ok(text.includes('Could not measure your storage use.'))
+    assert.ok(!text.includes('7Q2K'))
+    assert.equal(view.container.querySelector('[role="meter"]'), null)
+    assert.ok(button(view.container, 'Manage storage connection'))
+    assert.ok(!button(view.container, 'Connect my storage'))
+  } finally {
+    await view.unmount()
+  }
+})
+
+test('a failed destination read does not imply the default destination or enable moving', async () => {
+  unavailable = true
+  connection = null
+  const view = await render(<FilesSettings teamId="team" />)
+
+  try {
+    await waitFor(view.container, '[data-testid="storage-place"] [role="alert"]')
+    assert.ok(button(view.container, 'Move my files here')?.disabled)
+    assert.equal(button(view.container, 'Connect my storage'), undefined)
+    assert.ok(!view.container.textContent?.includes('Not connected'))
+    assert.equal(
+      ops.some(({ kind }) => kind === 'startMove'),
+      false,
+    )
+  } finally {
+    await view.unmount()
+  }
+})
+
+test('a storage help link cannot enable a connector on a server that does not offer it', async () => {
+  offersMove = false
+  const view = await render(<FilesSettings teamId="team" startConnecting />)
+
+  try {
+    assert.equal(view.container.querySelector('[data-testid="storage-connect-page"]'), null)
+    assert.deepEqual(ops, [])
+  } finally {
+    await view.unmount()
+  }
+})
+
 test('a new connection: pick the service, see where each value is, and fix a bad one first', async () => {
   connection = null
   const view = await render(<ConnectStoragePage teamId="team" onBack={() => {}} />)
@@ -137,7 +239,9 @@ test('a new connection: pick the service, see where each value is, and fix a bad
     assert.ok(text.includes('Cloudflare R2') && text.includes('Bunny Storage'))
     assert.ok(text.includes('Being tested'))
     assert.ok(text.includes('R2 Object Storage'))
-    assert.ok(text.includes('No fee when your files are downloaded.'))
+    assert.ok(text.includes('Keep files in a bucket in your Cloudflare account.'))
+    assert.ok(text.includes('Enter your keys only here. Never share them in chat.'))
+    assert.ok(ops.every(({ kind }) => kind === 'connectPage'))
     assert.equal(view.container.querySelectorAll('[role="radio"] img').length, SERVICES.length)
     const steps = view.container.querySelector('[data-testid="storage-steps"]')
     const link = steps?.querySelector('a') as HTMLAnchorElement

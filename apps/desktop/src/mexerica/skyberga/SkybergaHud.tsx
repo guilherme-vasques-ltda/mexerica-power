@@ -160,6 +160,13 @@ function headerOf(
   { live, voice, snapshot, cornerStatus }: SkybergaHudViewProps,
 ): HudView {
   const header = live?.entry.on ? { ...view, headerAction: 'stop' as const } : view
+  const phase = live?.view.phase
+
+  if (
+    (!snapshot || snapshot.state === 'idle') &&
+    (phase === 'paused' || phase === 'connecting' || phase === 'unknown' || live?.error)
+  )
+    return { ...header, title: sky('Live'), subtitle: '' }
 
   if (!cornerStatus) return header
 

@@ -60,10 +60,12 @@ export function Transcript({
   messages,
   waiting,
   starting,
+  interrupted,
 }: {
   messages: PrivateMessage[]
   waiting: boolean
   starting: boolean
+  interrupted: boolean
 }) {
   const end = useRef<HTMLDivElement>(null)
 
@@ -79,9 +81,13 @@ export function Transcript({
       {messages.length === 0 && (
         <div className="flex flex-col gap-1 py-6 text-[13px]">
           <p className="font-medium text-main">
-            {starting ? t('Opening incognito…') : t('Only you and this Bot read this chat')}
+            {interrupted
+              ? t('Incognito did not open')
+              : starting
+                ? t('Opening incognito…')
+                : t('Only you and this Bot read this chat')}
           </p>
-          {!starting && (
+          {!starting && !interrupted && (
             <p className="text-secondary">
               {t(
                 'It stays out of your history, and the server keeps it sealed. The Bot answers in text, without tools.',

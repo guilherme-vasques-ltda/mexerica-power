@@ -4,10 +4,13 @@ import assert from 'node:assert/strict'
 import { notifyManager, QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { afterEach, beforeEach, mock, test } from 'bun:test'
 import { Window } from 'happy-dom'
-import { act } from 'react'
+import { act, useState } from 'react'
 
-import type { CenterCommand, Preferences } from './contract'
 import type { AgentMemoryItem } from '../../api'
+import type { AtlasTeam } from '../../types'
+import type { Instruction, InstructionScope } from '../../types/instructions'
+import type { CenterCommand, Preferences } from './contract'
+import type { MemorySettingsTab } from './settings-route'
 
 const dom = new Window()
 const browser: Record<string, unknown> = {
@@ -28,7 +31,14 @@ let enabled = false
 let settings: Preferences
 let revoked = false
 let empty = false
+let role: AtlasTeam['role'] = 'VIEWER'
+let managesInstructions = false
+let offersResponseStyle = false
 let audience = 'a'.repeat(64)
+const memoryReads: string[] = []
+const instructionReads: string[] = []
+const instructionWrites: unknown[] = []
+let instructions: Instruction[]
 const memory: AgentMemoryItem = {
   id: 'm',
   type: 'fact',
@@ -135,17 +145,50 @@ Object.assign(dom, {
 
       return { ok: true }
     },
-    agentListMemories: async () => ({
-      enabled,
-      memories: enabled && !empty ? [memory] : [],
-      hasMore: false,
-      nextCursor: null,
-    }),
+    agentListMemories: async (
+      _cursor: string | undefined,
+      _limit: number,
+      _team: string,
+      scope: string,
+      state?: string,
+    ) => {
+      memoryReads.push(`${scope}:${state ?? 'live'}`)
+
+      return {
+        enabled,
+        memories: enabled && !empty ? [memory] : [],
+        hasMore: false,
+        nextCursor: null,
+      }
+    },
+    atlasListInstructions: async (teamId: string) => {
+      instructionReads.push(teamId)
+
+      return {
+        personal: instructions.filter(({ scope }) => scope === 'personal'),
+        team: instructions.filter(({ scope }) => scope === 'team'),
+        canManageTeam: managesInstructions,
+        responseStyle: offersResponseStyle
+          ? { text: 'Brief and factual.', maxChars: 1200, isDefault: false }
+          : undefined,
+        limits: {
+          titleChars: 100,
+          contentChars: 1000,
+          snippetsPerScope: 5,
+          totalContentCharsPerScope: 5000,
+        },
+      }
+    },
+    atlasUpdateInstruction: async (teamId: string, id: string, input: Partial<Instruction>) => {
+      instructionWrites.push({ teamId, id, input })
+      instructions = instructions.map((item) => (item.id === id ? { ...item, ...input } : item))
+    },
     agentGetMemory: async () => memory,
     agentGetMemoryScorecard: async () => ({ scores: {} }),
   },
 })
-mock.module('../../hooks/useTeamRole', () => ({ useTeamRole: () => 'VIEWER' }))
+mock.module('../../hooks/useTeamRole', () => ({ useTeamRole: () => role }))
+mock.module('../../views/settings/useAdminName', () => ({ useAdminName: () => null }))
 mock.module('../../hooks/useCurrentUser', () => ({
   useCurrentUser: () => (user ? { id: user } : null),
 }))
@@ -176,10 +219,8 @@ mock.module('posthog-js', () => ({ default: {} }))
 const { createRoot } = await import('react-dom/client')
 const body = dom.document.body
 const host = body.appendChild(dom.document.createElement('div'))
-const toolbar = body.appendChild(dom.document.createElement('div'))
-
-mock.module('../../hooks/useToolbarControls', () => ({ useToolbarSlot: () => toolbar }))
-const { AgentMemoriesView } = await import('../../views/AgentMemoriesView')
+const { MemorySettings } = await import('./MemorySettings')
+const { resolveMemorySettings } = await import('./settings-route')
 const client = new QueryClient()
 let root: ReturnType<typeof createRoot>
 
@@ -188,6 +229,20 @@ beforeEach(() => {
   enabled = false
   revoked = false
   empty = false
+  role = 'VIEWER'
+  managesInstructions = false
+  offersResponseStyle = false
+  instructions = (['personal', 'team'] as const).map((scope: InstructionScope) => ({
+    id: `${scope}-instruction`,
+    scope,
+    title: scope === 'personal' ? 'A private rule' : 'A shared rule',
+    content: 'Start with a summary.',
+    enabled: true,
+    createdAt: '2026-01-01',
+    updatedAt: '2026-01-01',
+    createdBy: 'owner',
+    updatedBy: 'owner',
+  }))
   audience = 'a'.repeat(64)
   settings = {
     paused: false,
@@ -202,13 +257,24 @@ afterEach(async () => {
   await act(async () => root.unmount())
   client.clear()
   commands.length = 0
+  memoryReads.length = 0
+  instructionReads.length = 0
+  instructionWrites.length = 0
 })
 
-async function render(teamId = 't') {
+function Screen({ teamId, section }: { teamId: string; section: string }) {
+  const [tab, setTab] = useState<MemorySettingsTab>(resolveMemorySettings(section) ?? 'personal')
+
+  return <MemorySettings team={{ id: teamId, name: 'Sample', role }} tab={tab} onSelect={setTab} />
+}
+
+async function render(teamId = 't', section = 'workspace.memories') {
   await act(async () =>
     root.render(
       <QueryClientProvider client={client}>
-        <AgentMemoriesView teamId={teamId} filter="" refreshKey={0} />
+        {user && (
+          <Screen key={JSON.stringify([teamId, user, section])} teamId={teamId} section={section} />
+        )}
       </QueryClientProvider>,
     ),
   )
@@ -243,6 +309,7 @@ test('disabled provider leaves every tab accessible, with revisioned private tas
   assert.match(body.textContent, /Methods panel/)
   await click('Projects')
   assert.match(body.textContent, /Projects panel/)
+  await click('Personal')
   await click('Preferences')
   await click('Pause personal memory')
   assert.equal(button('Pause personal memory').getAttribute('aria-checked'), 'true')
@@ -339,7 +406,7 @@ test('account or team switch closes editors and cannot reuse previous results', 
 test('history and confidence appear, team viewers cannot write and erasure requires confirmation', async () => {
   enabled = true
   await render()
-  await click('Team shared')
+  await click('Team')
   await click('One fact')
   assert.doesNotMatch(body.textContent, /Forget permanently|Useful|Version history/)
   await click('Personal')
@@ -355,6 +422,80 @@ test('history and confidence appear, team viewers cannot write and erasure requi
     commands.filter((cmd) => cmd.op === 'manage').map((cmd) => cmd.change),
     [{ action: 'feedback', feedback: 'useful' }, { action: 'forget' }],
   )
+})
+
+test('switching scopes only mounts the active list and opens its default filter', async () => {
+  enabled = true
+  await render()
+  assert.deepEqual(memoryReads, ['personal:live'])
+  assert.deepEqual(instructionReads, [])
+  await click('Removed')
+  await click('Team')
+  assert.deepEqual(memoryReads, ['personal:live', 'personal:removed', 'team:live'])
+  await click('Team instructions')
+  assert.deepEqual(instructionReads, ['t'])
+  assert.match(host.textContent, /A shared rule/)
+  assert.doesNotMatch(host.textContent, /A private rule|One fact/)
+  assert.ok(button('View'))
+  assert.equal(button('Disable A shared rule').disabled, true)
+  assert.doesNotMatch(host.textContent, /Add|Edit|Delete/)
+  await click('Personal')
+  assert.equal(memoryReads.at(-1), 'personal:live')
+  assert.doesNotMatch(host.textContent, /A shared rule/)
+  assert.deepEqual(instructionWrites, [])
+  assert.deepEqual(commands, [])
+})
+
+test('team memory and team instruction controls use independent permissions', async () => {
+  role = 'EDITOR'
+  enabled = true
+  offersResponseStyle = true
+  await render('t', 'workspace.memories#team')
+  await click('One fact')
+  assert.ok(button('Useful'))
+  assert.doesNotMatch(host.textContent, /Response style/)
+  await click('Team instructions')
+  assert.equal(button('Disable A shared rule').disabled, true)
+  assert.ok(button('View'))
+  assert.equal(body.querySelector('textarea')?.readOnly, true)
+  await click('Personal')
+  await click('Personal instructions')
+  assert.doesNotMatch(host.textContent, /Response style|A shared rule/)
+  assert.deepEqual(instructionWrites, [])
+  assert.deepEqual(commands, [])
+})
+
+test('old instruction targets mount only their scope and save through the existing editor', async () => {
+  role = 'EDITOR'
+  managesInstructions = true
+  await render('t', 'workspace.instructions')
+  assert.deepEqual(memoryReads, [])
+  assert.match(host.textContent, /A shared rule/)
+  assert.doesNotMatch(host.textContent, /A private rule/)
+  assert.deepEqual(instructionWrites, [])
+  await click('Edit')
+  await fill('textarea', 'Start with a short checklist.')
+  await click('Save')
+  assert.deepEqual(instructionWrites, [
+    {
+      teamId: 't',
+      id: 'team-instruction',
+      input: { title: 'A shared rule', content: 'Start with a short checklist.' },
+    },
+  ])
+  await render('t', 'preferences.instructions')
+  assert.match(host.textContent, /A private rule/)
+  assert.match(host.textContent, /CLAUDE.md/)
+  assert.doesNotMatch(host.textContent, /A shared rule/)
+  await click('Edit')
+  await fill('textarea', 'Use concise wording.')
+  await click('Save')
+  assert.deepEqual(instructionWrites.at(-1), {
+    teamId: 't',
+    id: 'personal-instruction',
+    input: { title: 'A private rule', content: 'Use concise wording.' },
+  })
+  assert.deepEqual(memoryReads, [])
 })
 
 test('removed flat memories only allow restore or confirmed permanent erasure', async () => {

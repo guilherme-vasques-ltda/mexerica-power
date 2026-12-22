@@ -108,6 +108,33 @@ describe('request view with and without outcomes', () => {
     expect(JSON.stringify(view)).not.toContain('secret prompt')
   })
 
+  test('only an open, unpaused request offers the original prepared Task after interruption', () => {
+    const crashed = step({ status: 'failed', reasonCode: 'run_crashed' })
+    const open: BergaRequestDoc = {
+      ...doc(crashed),
+      status: 'running',
+      deadlineAt: new Date(Date.now() + 60_000),
+    }
+
+    expect(requestView(open).steps[0]).toMatchObject({
+      sessionId: 'task-1',
+      canOpenInterruptedTask: true,
+    })
+    expect(requestView(open, 'model').steps[0]?.canOpenInterruptedTask).toBeUndefined()
+    for (const closed of [
+      { ...open, status: 'stopped' as const },
+      { ...open, pausedAt: at },
+      { ...open, stopRequestedAt: at },
+      { ...open, expiringAt: at },
+      { ...open, deadlineAt: at },
+      { ...open, steps: [{ ...crashed, prepared: false }] },
+      { ...open, steps: [{ ...crashed, status: 'running' as const }] },
+      { ...open, steps: [{ ...crashed, reasonCode: 'stalled_after_retry' as const }] },
+    ]) {
+      expect(requestView(closed).steps[0]?.canOpenInterruptedTask).toBeUndefined()
+    }
+  })
+
   test('the owner view exposes the outcome and held flag; the model view keeps evidence and remaining out', () => {
     const stored = step({
       outcome: {

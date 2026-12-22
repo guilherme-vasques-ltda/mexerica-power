@@ -41,7 +41,7 @@ describe('the app asks the server before showing reactions', () => {
 
 describe('the switch is in My preferences only where the server offers it', () => {
   const groups = [
-    { label: 'Preferences', items: [{ key: 'preferences.instructions', label: 'x' }] },
+    { label: 'Preferences', items: [{ key: 'preferences.localSetup', label: 'x' }] },
     { label: 'Account', items: [{ key: 'account.profile', label: 'y' }] },
   ] as unknown as SettingsNavGroup[]
   const keys = (list: SettingsNavGroup[]) => list.flatMap((g) => g.items.map((i) => i.key))
@@ -49,7 +49,7 @@ describe('the switch is in My preferences only where the server offers it', () =
   test('offered', () => {
     assert.deepEqual(
       keys(withReactionSettings(groups, { reactions: true, botReactionsSetting: true })),
-      ['preferences.instructions', BOT_REACTIONS_SECTION, 'account.profile'],
+      ['preferences.localSetup', BOT_REACTIONS_SECTION, 'account.profile'],
     )
   })
 

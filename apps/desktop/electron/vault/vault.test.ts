@@ -26,6 +26,10 @@ const backend = {
   items: new Map<string, Item>(),
   calls: [] as string[],
   failDevices: false,
+  /** Runs once while a write prepares its keys (the device list is read then). */
+  duringPrep: null as null | (() => void),
+  /** The account each PUT went out under. */
+  putAccounts: [] as unknown[],
   /** What other vaults share with this computer, as `/vault/computers/...` answers. */
   shared: new Map<string, { deviceId: string; item: Item }>(),
 }
@@ -48,6 +52,10 @@ function route(method: string, url: string, body: Record<string, unknown>) {
 
   if (kind === 'devices' && method === 'GET') {
     if (backend.failDevices) throw fail(503)
+    const prep = backend.duringPrep
+
+    backend.duringPrep = null
+    prep?.()
 
     return { devices: backend.devices }
   }
@@ -117,8 +125,14 @@ mock.module('../account-request.ts', {
 })
 mock.module('../atlas/client.ts', {
   namedExports: {
-    call: async (method: string, url: string, body?: Record<string, unknown>) => {
+    call: async (
+      method: string,
+      url: string,
+      body?: Record<string, unknown>,
+      opts?: { account?: unknown },
+    ) => {
       backend.calls.push(`${method} ${url}`)
+      if (method === 'PUT') backend.putAccounts.push(opts?.account)
 
       return route(method, url, body ?? {})
     },
@@ -145,12 +159,16 @@ const vault = await import('./vault.ts')
 const computer = await import('./computer.ts')
 const trust = await import('../mexerica/vault-trust.ts')
 const { confirmDevice, confirmedDeviceIds } = await import('../mexerica/vault-trust-channels.ts')
+const { waitingFor } = await import('../mexerica/vault-trust.ts')
+const { APPROVAL_MS, deviceConfirm, vaultGate } = await import('../mexerica/vault-confirm.ts')
 
 beforeEach(() => {
   Object.assign(session, { userId: 'u1', switchAfter: -1 })
   backend.devices = []
   backend.items.clear()
   backend.calls = []
+  backend.duringPrep = null
+  backend.putAccounts = []
   backend.shared.clear()
   Object.assign(keychain, { failSet: false, secure: false, entries: new Map() })
   fs.rmSync(path.join(dir, 'vault-u1.yaml'), { force: true })
@@ -352,6 +370,16 @@ test('a new key goes only to devices confirmed here; one the list adds or re-key
   // Its real key back, the phone gets what it missed once confirmed; the extra one never did.
   phone.device.publicKey = real
   await assert.rejects(confirmDevice(extra.device.id, 'not-the-code'), /key changed/)
+  // Not confirmed on this device (MEP-1568): nothing is handed over.
+  await assert.rejects(
+    confirmDevice(phone.device.id, fingerprint(Buffer.from(real, 'base64')), {
+      confirm: async () => {
+        throw new Error('mexerica-vault-confirm-declined')
+      },
+    }),
+    /declined/,
+  )
+  assert.deepEqual(holders('token'), [mine])
   assert.equal(await confirmDevice(phone.device.id, fingerprint(Buffer.from(real, 'base64'))), 1)
   assert.deepEqual(holders('token'), [mine, phone.device.id])
   const wrapped = backend.items.get('token')?.keys.find((k) => k.deviceId === phone.device.id)
@@ -479,4 +507,257 @@ test('a list that is not well formed forgets nothing', async () => {
     mine,
   )
   assert.deepEqual(await confirmedDeviceIds(), [mine, phone.device.id])
+})
+
+/** The real confirmation in front of the real write (MEP-1568): fictional device and account. */
+function confirmedWrites(answer: 'yes' | 'no' = 'yes') {
+  const sys = { now: 0, epoch: 1, lock: () => {} }
+  const confirm = deviceConfirm({
+    canAsk: () => true,
+    ask: async () => {
+      if (answer === 'no') throw new Error('cancelled')
+    },
+    now: () => sys.now,
+    onLock: (forget) => {
+      sys.lock = forget
+    },
+  })
+  const gate = vaultGate({
+    confirm,
+    account: async () => ({ epoch: sys.epoch, userId: session.userId }) as never,
+    items: vault.allItems,
+    own: async () => (await vault.loadDevice())?.deviceId ?? null,
+    words: { show: (name) => `show ${name}`, share: (name) => `share ${name}` },
+  })
+
+  return { sys, gate }
+}
+
+const noPut = () => assert.ok(!backend.calls.some((c) => c.startsWith('PUT')))
+
+test('a yes that holds sends the widening write under the account it was given to', async () => {
+  const mine = (await vault.enroll()).thisDeviceId as string
+  const phone = otherDevice('enrolled')
+
+  await confirmHere(phone.device)
+  const { gate } = confirmedWrites()
+
+  await vault.setItem('example', 'fixture', [mine], null)
+  backend.putAccounts = []
+  const still = await gate.beforeShare(7, 'example', [mine, phone.device.id])
+
+  await vault.shareItem('example', [mine, phone.device.id], at('example'), still)
+  assert.deepEqual(holders('example'), [mine, phone.device.id])
+  assert.deepEqual(backend.putAccounts, [{ epoch: 1, userId: 'u1' }])
+})
+
+test('a lock, a sleep, another sign-in or five minutes while keys are prepared send nothing', async () => {
+  const cases: [string, (sys: ReturnType<typeof confirmedWrites>['sys']) => void][] = [
+    ['lock or sleep', (sys) => sys.lock()],
+    ['another sign-in', (sys) => sys.epoch++],
+    [
+      'five minutes',
+      (sys) => {
+        sys.now += APPROVAL_MS
+      },
+    ],
+  ]
+  const mine = (await vault.enroll()).thisDeviceId as string
+  const phone = otherDevice('enrolled')
+
+  await confirmHere(phone.device)
+  await vault.setItem('example', 'fixture', [mine], null)
+  for (const [, invalidate] of cases) {
+    const { sys, gate } = confirmedWrites()
+
+    backend.calls = []
+    let still = await gate.beforeShare(7, 'example', [mine, phone.device.id])
+
+    backend.duringPrep = () => invalidate(sys)
+    await assert.rejects(
+      vault.shareItem('example', [mine, phone.device.id], at('example'), still),
+      /mexerica-vault-confirm-declined/,
+    )
+    const again = confirmedWrites()
+
+    still = await again.gate.beforeShare(7, 'other', [mine, phone.device.id])
+    backend.duringPrep = () => invalidate(again.sys)
+    await assert.rejects(
+      vault.setItem('other', 'fixture-2', [mine, phone.device.id], null, still),
+      /mexerica-vault-confirm-declined/,
+    )
+    noPut()
+  }
+  assert.deepEqual(holders('example'), [mine])
+  assert.equal(backend.items.has('other'), false)
+})
+
+test('a cancelled ask is a quiet no: nothing is prepared or sent', async () => {
+  const mine = (await vault.enroll()).thisDeviceId as string
+  const phone = otherDevice('enrolled')
+
+  await confirmHere(phone.device)
+  backend.calls = []
+  await assert.rejects(
+    confirmedWrites('no').gate.beforeShare(7, 'other', [mine, phone.device.id]),
+    /mexerica-vault-confirm-declined/,
+  )
+  noPut()
+})
+
+test('confirming a device: a lock while its first item is prepared hands over nothing', async () => {
+  const mine = (await vault.enroll()).thisDeviceId as string
+  const phone = otherDevice('enrolled')
+  const real = phone.device.publicKey
+
+  phone.device.publicKey = generateDeviceKey().publicKey.toString('base64')
+  await vault.setItem('token', 'secret', [mine, phone.device.id], null)
+  await vault.setItem('second', 'secret-2', [mine, phone.device.id], null)
+  phone.device.publicKey = real
+  const { sys, gate } = confirmedWrites()
+
+  backend.calls = []
+  await assert.rejects(
+    confirmDevice(phone.device.id, fingerprint(Buffer.from(real, 'base64')), {
+      confirm: async (device) => {
+        const still = await gate.require(7, `trust ${device}`)
+
+        // After the yes: the next device list read is the first item's key preparation.
+        backend.duringPrep = () => sys.lock()
+
+        return still
+      },
+    }),
+    /mexerica-vault-confirm-declined/,
+  )
+  noPut()
+  assert.deepEqual(holders('token'), [mine])
+  assert.deepEqual(holders('second'), [mine])
+})
+
+test('confirming a device: a lock or another sign-in before the trust is written writes nothing and keeps what waits', async () => {
+  const mine = (await vault.enroll()).thisDeviceId as string
+  const phone = otherDevice('enrolled')
+  const print = fingerprint(Buffer.from(phone.device.publicKey, 'base64'))
+
+  await vault.setItem('token', 'secret', [mine, phone.device.id], null)
+  assert.deepEqual(await waitingFor(phone.device.id), ['item:token'])
+  backend.calls = []
+  for (const invalidate of [
+    (sys: ReturnType<typeof confirmedWrites>['sys']) => sys.lock(),
+    (sys: ReturnType<typeof confirmedWrites>['sys']) => {
+      sys.epoch++
+    },
+  ]) {
+    const { sys, gate } = confirmedWrites()
+
+    await assert.rejects(
+      confirmDevice(phone.device.id, print, {
+        confirm: async (device) => {
+          const still = await gate.require(7, `trust ${device}`)
+          let checks = 0
+
+          // The trust file is picked and read under the yes; it changes right before it is written.
+          return async () => {
+            const account = await still()
+
+            if (++checks === 2) invalidate(sys)
+
+            return account
+          }
+        },
+      }),
+      /mexerica-vault-confirm-declined/,
+    )
+    assert.deepEqual(await confirmedDeviceIds(), [mine])
+    assert.deepEqual(await waitingFor(phone.device.id), ['item:token'])
+  }
+  noPut()
+})
+
+test('confirming a device: what a lock stopped keeps waiting and is handed over on the next yes', async () => {
+  const mine = (await vault.enroll()).thisDeviceId as string
+  const phone = otherDevice('enrolled')
+  const print = fingerprint(Buffer.from(phone.device.publicKey, 'base64'))
+
+  await vault.setItem('token', 'secret', [mine, phone.device.id], null)
+  const { sys, gate } = confirmedWrites()
+
+  assert.equal(
+    await confirmDevice(phone.device.id, print, {
+      confirm: async (device) => {
+        const still = await gate.require(7, `trust ${device}`)
+
+        backend.duringPrep = () => sys.lock()
+
+        return still
+      },
+    }),
+    0,
+  )
+  assert.deepEqual(holders('token'), [mine])
+  assert.deepEqual(await waitingFor(phone.device.id), ['item:token'])
+  const again = confirmedWrites()
+
+  assert.equal(
+    await confirmDevice(phone.device.id, print, {
+      confirm: (device) => again.gate.require(7, `trust ${device}`),
+    }),
+    1,
+  )
+  assert.deepEqual(holders('token'), [mine, phone.device.id])
+  assert.deepEqual(await waitingFor(phone.device.id), [])
+})
+
+test('confirming a device: a lock while the trust file is being written leaves no trust, no temp file and what waits', async () => {
+  const mine = (await vault.enroll()).thisDeviceId as string
+  const phone = otherDevice('enrolled')
+  const print = fingerprint(Buffer.from(phone.device.publicKey, 'base64'))
+  const temps = () =>
+    fs.readdirSync(dir).filter((f) => f.startsWith('vault-trust-') && f.endsWith('.tmp'))
+
+  await vault.setItem('token', 'secret', [mine, phone.device.id], null)
+  backend.calls = []
+  const trustFile = path.join(dir, 'vault-trust-u1.yaml')
+  const before = fs.readFileSync(trustFile, 'utf-8')
+  const { sys, gate } = confirmedWrites()
+  const seenTemps: number[] = []
+
+  await assert.rejects(
+    confirmDevice(phone.device.id, print, {
+      confirm: async (device) => {
+        const still = await gate.require(7, `trust ${device}`)
+        let checks = 0
+
+        return async () => {
+          // The third check runs with the new trust already written beside the file: lock then.
+          if (++checks === 3) {
+            seenTemps.push(temps().length)
+            sys.lock()
+          }
+
+          return still()
+        }
+      },
+    }),
+    /mexerica-vault-confirm-declined/,
+  )
+  assert.deepEqual(seenTemps, [1])
+  assert.deepEqual(temps(), [])
+  assert.equal(fs.readFileSync(trustFile, 'utf-8'), before)
+  assert.deepEqual(await confirmedDeviceIds(), [mine])
+  assert.deepEqual(await waitingFor(phone.device.id), ['item:token'])
+  noPut()
+  // With a yes that holds, the same confirmation trusts it and hands it what waited.
+  const again = confirmedWrites()
+
+  assert.equal(
+    await confirmDevice(phone.device.id, print, {
+      confirm: (device) => again.gate.require(7, `trust ${device}`),
+    }),
+    1,
+  )
+  assert.deepEqual(await confirmedDeviceIds(), [mine, phone.device.id])
+  assert.deepEqual(await waitingFor(phone.device.id), [])
+  assert.deepEqual(temps(), [])
 })

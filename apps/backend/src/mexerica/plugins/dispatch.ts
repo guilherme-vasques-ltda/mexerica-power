@@ -6,6 +6,7 @@ import { autoStore } from './auto-store'
 import { watched, watchSpend } from './auto-watch'
 import { permit, conflict, day, missing } from './contract'
 import { blocked, pending, reserve, settled, stale, uncertain } from './dispatch-queue'
+import { planSuspended, suspended } from './platform/delegation-overlay'
 import { resolveOwner } from './service'
 
 import type { Remote } from './adapter'
@@ -56,9 +57,13 @@ async function request(
   const { connection: c, token } = await deps.store.credentials(who, step.destination)
   const { target } = c
   const grant = c.grants[who.botId]
+  const off = (await suspended(deps, who, [target.provider])).size > 0
 
   // Taking the Bot's access away stops new sends, never the spending watch over one already out.
-  if ((!grant && !watched(plan, index, step)) || !deps.available(who).includes(target.provider))
+  if (
+    ((!grant || off) && !watched(plan, index, step)) ||
+    !deps.available(who).includes(target.provider)
+  )
     return blocked(step)
   const adapter = deps.adapters[target.provider]
 
@@ -68,7 +73,7 @@ async function request(
 
     try {
       const share =
-        grant === 'approve' && step.result && permit(c, who.botId) === plan.versions[index]
+        !off && grant === 'approve' && step.result && permit(c, who.botId) === plan.versions[index]
       const remote = await adapter.status(target, token, step.remote, share)
 
       read = captured({ ...step, result: share }, remote)
@@ -85,7 +90,8 @@ async function request(
     return watchSpend(adapter, target, token, plan, index, step, read)
   }
 
-  if (grant !== 'approve' || permit(c, who.botId) !== plan.versions[index]) return blocked(step)
+  if (off || grant !== 'approve' || permit(c, who.botId) !== plan.versions[index])
+    return blocked(step)
   const max = c.auto?.[who.botId]?.maxPerDay ?? 0
 
   if (plan.sentByRule && !(await autoStore.stamp(who, who.botId, c.id, plan.approvedAt!, max)))
@@ -158,7 +164,7 @@ async function execute(
 }
 
 async function conclude(deps: Services, scope: Scope, plan: RecordPlan) {
-  if (plan.notified) return
+  if (plan.notified || (await planSuspended(deps, scope, plan))) return
   const claimed = await deps.store.save(scope, { ...plan, notified: true })
   const who = await resolveOwner(deps, scope, claimed)
   const states = claimed.steps.map((step, i) => `${String(i + 1)} ${step.status}`).join(', ')

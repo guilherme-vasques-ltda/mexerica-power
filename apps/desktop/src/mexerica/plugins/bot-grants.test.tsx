@@ -5,7 +5,7 @@ import { mock, test } from 'bun:test'
 import { Window } from 'happy-dom'
 import { act, createElement } from 'react'
 
-import type { Grant } from './contract'
+import type { AutoRule, Grant } from './contract'
 
 const dom = new Window()
 
@@ -40,7 +40,11 @@ const bots = [
   { sessionId: 'long', title: LONG },
 ]
 
-async function render(grants: Record<string, Grant>, disabled = false) {
+async function render(
+  grants: Record<string, Grant>,
+  disabled = false,
+  auto?: Parameters<typeof BotGrants>[0]['auto'],
+) {
   const changes: Record<string, Grant>[] = []
   const container = dom.document.createElement('div')
 
@@ -54,6 +58,7 @@ async function render(grants: Record<string, Grant>, disabled = false) {
         grants,
         disabled,
         onChange: (next: Record<string, Grant>) => changes.push(next),
+        ...(auto ? { auto } : {}),
       }),
     ),
   )
@@ -108,6 +113,30 @@ test('choosing for one Bot changes only that Bot', async () => {
     assert.deepEqual(view.changes.at(-1), { lia: 'approve', bento: 'status' })
     await act(() => radios(view.group('Lia'))[0]!.click())
     assert.deepEqual(view.changes.at(-1), {}, 'No access removes the grant')
+  } finally {
+    await view.close()
+  }
+})
+
+test('an existing rule stays selected and can be disabled after compatibility expires', async () => {
+  const changes: Record<string, AutoRule>[] = []
+  const view = await render({ bento: 'approve', lia: 'approve' }, false, {
+    unit: 'credits',
+    bots: [],
+    rules: { bento: { maxSteps: 2, maxPerDay: 5, spendLimit: 10 } },
+    onChange: (rules) => changes.push(rules),
+  })
+
+  try {
+    const [, , approve, rule] = radios(view.group('Bento'))
+
+    assert.ok(rule)
+    assert.equal(rule.textContent, 'Send with limits')
+    assert.equal(rule.getAttribute('aria-checked'), 'true')
+    assert.equal(radios(view.group('Lia')).length, 3)
+    await act(() => approve!.click())
+    assert.deepEqual(changes, [{}])
+    assert.deepEqual(view.changes, [{ bento: 'approve', lia: 'approve' }])
   } finally {
     await view.close()
   }

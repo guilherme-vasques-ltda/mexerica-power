@@ -79,6 +79,19 @@ describe.skipIf(!mongoEnabled)('projects in Mongo', () => {
     expect(await store.get(new ObjectId().toHexString(), first._id)).toBeNull()
   })
 
+  test('an old patch preserves category and clearing unsets just that field', async () => {
+    const first = project({ category: { name: 'Parcerias' } })
+
+    expect(await store.insert(first)).toBe(true)
+    const renamed = await store.update(team, first._id, 1, { name: 'Novo nome' }, at)
+
+    expect(renamed?.category).toEqual(first.category)
+    const cleared = await store.update(team, first._id, 2, { category: null }, at)
+    const { category: _, ...otherFields } = first
+
+    expect(cleared).toEqual({ ...otherFields, name: 'Novo nome', revision: 3 })
+  })
+
   test('a new task opens in a project its owner sees, once', async () => {
     const open = project()
     const hidden = project({ visibility: 'private', createdBy: bia })

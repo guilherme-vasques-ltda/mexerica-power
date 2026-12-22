@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_platform_title" translatable="false">Mexerica Plugins</string>
+    <string name="mexerica_platform_empty">No Mexerica Plugins to show yet.</string>
+    <string name="mexerica_platform_active">Active</string>
+    <string name="mexerica_platform_off">Turned off</string>
+    <string name="mexerica_platform_unavailable">Unavailable</string>
+    <string name="mexerica_platform_reason_active">Ready to use.</string>
+    <string name="mexerica_platform_reason_off">Not turned on for your team, your account or this Bot, or not connected yet.</string>
+    <string name="mexerica_platform_reason_unavailable">Could not check this plugin right now. Try again in a moment.</string>
+    <string name="mexerica_platform_origin_builtin">Comes with the app</string>
+    <string name="mexerica_platform_origin_official">Official</string>
+    <string name="mexerica_platform_origin_third_party">Third-party</string>
+    <string name="mexerica_platform_gmail">Bots read and send mail from the Gmail accounts you allow.</string>
+    <string name="mexerica_platform_refusal_suspended">This plugin is paused. Your settings are kept.</string>
+    <string name="mexerica_platform_refusal_team">Your team has not turned this plugin on.</string>
+    <string name="mexerica_platform_refusal_holder">The account owner has not allowed this plugin.</string>
+    <string name="mexerica_platform_refusal_bot">This Bot is not allowed to use this plugin.</string>
+    <string name="mexerica_platform_refusal_channel">This connection is not allowed to use this plugin.</string>
+    <string name="mexerica_platform_refusal_server">This plugin is turned off on this server.</string>
+    <string name="mexerica_platform_refusal_service">This plugin is turned off in the settings of its service.</string>
+    <string name="mexerica_platform_refusal_cannot">This plugin cannot do that.</string>
+    <string name="mexerica_platform_refusal_default">This action was not allowed.</string>
+</resources>

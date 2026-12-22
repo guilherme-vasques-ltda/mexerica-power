@@ -1,3 +1,5 @@
+import type { ResponseStyle } from '../../shared/mexerica/response-style'
+
 export type InstructionScope = 'team' | 'personal'
 
 export type Instruction = {
@@ -24,6 +26,8 @@ export type InstructionListing = {
   personal: Instruction[]
   canManageTeam: boolean
   limits: InstructionLimits
+  /** Absent when the server predates the team response style. */
+  responseStyle?: ResponseStyle
 }
 
 export type CreateInstructionInput = {

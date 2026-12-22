@@ -44,6 +44,25 @@ const { snapshots, configs } = v14Fixtures
 const SESSION: Snapshot = { ...sessions.idle, sessionId: 'live-demo', generation: 3 }
 const SCOPE = { sessionId: 'live-demo', generation: 3 }
 const ALLOWED = { liveConfig: configs.gemini, liveConsent: true }
+const SAVED_VOICE = {
+  liveConfig: {
+    provider: 'openai_live',
+    credentialSource: 'voice_connection',
+    voiceEnabled: true,
+    videoEnabled: false,
+    maxFps: 0,
+  },
+  liveConsent: true,
+  openaiLiveVoiceConnection: 'available',
+} as const
+const VOICE_OFFER = {
+  offerId: 'voice-offer-demo',
+  payer: 'personal_openai_api',
+  expiresAt: FIXTURE_NOW + 15_000,
+  maxDurationMs: 300_000,
+} as const
+const { offerId, payer } = VOICE_OFFER
+const VOICE_CALL_CONSENT = { offerId, payer }
 const mounted: { unmount: () => void }[] = []
 
 afterEach(async () => {
@@ -69,6 +88,8 @@ type Side = {
   noLive?: boolean
   /** Main's answer to the first read of Live, instead of the stand-in's. */
   read?: unknown
+  prepareVoice?: (scope: typeof SCOPE) => unknown
+  noVoiceOffers?: boolean
 }
 
 /** Main's side as a preload exposes it, with every Live command it was sent. */
@@ -76,6 +97,7 @@ function main(options: Side = {}) {
   const { live = null, session = SESSION, settings = ALLOWED, answer, noLive } = options
   const memory = createMemoryLiveBridge(live, { now: () => FIXTURE_NOW, scope: SCOPE })
   const sent: Command[] = []
+  const prepared: (typeof SCOPE)[] = []
   const held: ((reply: unknown) => void)[] = []
   const bridge = createMemoryBridge(session, { now: () => FIXTURE_NOW })
   const store = createMemorySettingsBridge({ enabled: true, ...settings })
@@ -107,6 +129,15 @@ function main(options: Side = {}) {
 
               return Promise.resolve()
             },
+            ...(!options.noVoiceOffers && {
+              prepareVoiceConnection: (scope: typeof SCOPE) => {
+                prepared.push(scope)
+
+                return Promise.resolve(
+                  options.prepareVoice ? options.prepareVoice(scope) : VOICE_OFFER,
+                )
+              },
+            }),
             command: (command: Command) => {
               sent.push(command)
               if (state.hold) return new Promise((resolve) => held.push(resolve))
@@ -121,6 +152,7 @@ function main(options: Side = {}) {
     raw,
     memory,
     sent,
+    prepared,
     held,
     bridge,
     store,
@@ -206,11 +238,15 @@ async function mount(
 // Base UI numbers its fields per mount: that number is not part of what is drawn.
 const drawn = (html: string) => html.replace(/base-ui-[\w-]+/g, 'id')
 const types = (side: ReturnType<typeof main>) => side.sent.map((c) => c.type)
-const paused = (reason: string, more: object = {}): Live =>
+const paused = (reason: string, more: Partial<Live> = {}): Live =>
   ({
     ...snapshots.protected_app,
     ...more,
-    broadcast: { ...snapshots.protected_app.broadcast, pausedReason: reason },
+    broadcast: {
+      ...snapshots.protected_app.broadcast,
+      pausedReason: reason,
+      provider: more.config?.provider ?? snapshots.protected_app.broadcast.provider,
+    },
   }) as Live
 
 test('with no Live bridge the panel is exactly the panel of 1.3', async () => {
@@ -237,6 +273,7 @@ test('turning Live on is never one click: the panel first says what goes live an
 
   await hud.later(() => hud.entry()?.click())
   assert.deepEqual(types(side), [])
+  assert.deepEqual(side.prepared, [])
   assert.deepEqual(hud.notices(), ['question'])
   assert.match(
     hud.text(),
@@ -253,6 +290,162 @@ test('turning Live on is never one click: the panel first says what goes live an
   assert.equal(hud.entry()?.getAttribute('data-live-entry'), 'on')
   assert.equal(hud.entry()?.getAttribute('aria-pressed'), 'true')
   assert.equal(hud.entry()?.getAttribute('data-live-airing'), 'true')
+})
+
+test('each saved Voice call names the payer before sending audio, and can be canceled or ended', async () => {
+  const side = main({ settings: SAVED_VOICE })
+  const hud = await mount(side)
+
+  await hud.later(() => hud.entry()?.click())
+  assert.deepEqual(types(side), [])
+  assert.deepEqual(side.prepared, [SCOPE])
+  const question = hud.one('[data-live-question]')?.textContent ?? ''
+
+  assert.match(question, /audio goes directly between this Mac and OpenAI/)
+  assert.match(question, /Billed to: the OpenAI account linked to this Voice connection/)
+  assert.match(question, /this Mac ends the call/)
+  await hud.click('Cancel')
+  assert.deepEqual(types(side), [])
+  await hud.later(() => hud.entry()?.click())
+  await hud.click('Start call')
+  assert.deepEqual(side.sent, [
+    {
+      ...SCOPE,
+      type: 'startLive',
+      config: SAVED_VOICE.liveConfig,
+      voiceConnectionConsent: VOICE_CALL_CONSENT,
+    },
+  ])
+  assert.deepEqual(hud.media(), ['mic:true'])
+  await hud.later(() => hud.entry()?.click())
+  assert.deepEqual(types(side), ['startLive', 'stopLive'])
+  await hud.later(() => hud.entry()?.click())
+  assert.deepEqual(hud.notices(), ['question'])
+  assert.deepEqual(types(side), ['startLive', 'stopLive'])
+})
+
+test('re-reading saved Voice settings closes an old question across account and permission changes', async () => {
+  const side = main({ settings: SAVED_VOICE })
+  const hud = await mount(side)
+
+  await hud.later(() => hud.entry()?.click())
+  const oldAnswer = hud.button('Start call')
+
+  assert.ok(oldAnswer)
+  side.slowReads()
+  await hud.later(() => side.focus.forEach((listener) => listener('composer')))
+  assert.deepEqual(hud.notices(), [])
+  await hud.later(() => side.reads.shift()?.({ ...side.store.current(), ...SAVED_VOICE }))
+  await hud.later(() => oldAnswer.click())
+  assert.deepEqual(types(side), [])
+  await hud.later(() => hud.entry()?.click())
+  assert.deepEqual(hud.notices(), ['question'])
+
+  await hud.later(() => side.focus.forEach((listener) => listener('composer')))
+  await hud.later(() =>
+    side.reads.shift()?.({ ...side.store.current(), openaiLiveVoiceConnection: 'not_authorized' }),
+  )
+  await hud.later(() => hud.entry()?.click())
+  assert.deepEqual(hud.notices(), ['setup-voiceConnection'])
+  assert.match(hud.text(), /Check the OpenAI connection in Settings › Voice/)
+  assert.deepEqual(types(side), [])
+})
+
+test('a saved Voice call refused by the provider never asks the person to add another key', async () => {
+  const side = main({
+    settings: SAVED_VOICE,
+    answer: () => ({ ok: false, error: 'live_policy_denied' }),
+  })
+  const hud = await mount(side)
+
+  await hud.later(() => hud.entry()?.click())
+  await hud.click('Start call')
+  assert.match(hud.text(), /Check the OpenAI connection in Settings › Voice/)
+  assert.doesNotMatch(hud.text(), /Add the key|with your own key/)
+  assert.deepEqual(types(side), ['startLive'])
+})
+
+test('resuming a saved Voice call after pause or mute asks before starting another call', async () => {
+  for (const [reason, action] of [
+    ['protected_app', 'Continue Live'],
+    ['mic_muted', 'Unmute microphone'],
+  ] as const) {
+    const side = main({
+      settings: SAVED_VOICE,
+      live: {
+        ...snapshots.protected_app,
+        ...SCOPE,
+        config: SAVED_VOICE.liveConfig,
+        broadcast: {
+          ...snapshots.protected_app.broadcast,
+          provider: 'openai_live',
+          pausedReason: reason,
+        },
+      },
+    })
+    const hud = await mount(side)
+
+    await hud.click(action)
+    assert.deepEqual(types(side), [])
+    assert.ok(hud.button('Start call'))
+    await hud.click('Cancel')
+    assert.deepEqual(types(side), [])
+    await hud.click(action)
+    await hud.click('Start call')
+    assert.deepEqual(side.sent, [
+      reason === 'mic_muted'
+        ? { ...SCOPE, type: 'unmuteMic', voiceConnectionConsent: VOICE_CALL_CONSENT }
+        : {
+            ...SCOPE,
+            type: 'startLive',
+            config: SAVED_VOICE.liveConfig,
+            voiceConnectionConsent: VOICE_CALL_CONSENT,
+          },
+    ])
+    await hud.unmount()
+  }
+})
+
+test('an expired, unconfirmed or absent saved Voice offer never starts a call', async () => {
+  let now = FIXTURE_NOW
+  const expired = main({ settings: SAVED_VOICE })
+  const hud = await mount(expired, { now: () => now })
+
+  await hud.later(() => hud.entry()?.click())
+  assert.ok(hud.button('Start call'))
+  now = VOICE_OFFER.expiresAt
+  await hud.click('Start call')
+  assert.deepEqual(expired.sent, [])
+  assert.match(hud.text(), /The call confirmation expired/)
+  await hud.unmount()
+
+  for (const options of [
+    { noVoiceOffers: true },
+    { prepareVoice: () => null },
+    { prepareVoice: () => ({ ...VOICE_OFFER, payer: 'mexerica' }) },
+  ]) {
+    const side = main({ settings: SAVED_VOICE, ...options })
+    const refused = await mount(side)
+
+    await refused.later(() => refused.entry()?.click())
+    assert.equal(refused.button('Start call'), undefined)
+    assert.deepEqual(side.sent, [])
+    assert.match(refused.text(), /I could not use your saved Voice connection/)
+    await refused.unmount()
+  }
+})
+
+test('canceling a pending Voice offer discards a late answer', async () => {
+  const waited = Promise.withResolvers<unknown>()
+  const side = main({ settings: SAVED_VOICE, prepareVoice: () => waited.promise })
+  const hud = await mount(side)
+
+  await hud.later(() => hud.entry()?.click())
+  assert.deepEqual(hud.notices(), ['preparing-voice-connection'])
+  await hud.click('Cancel')
+  await hud.later(() => waited.resolve(VOICE_OFFER))
+  assert.deepEqual(hud.notices(), [])
+  assert.deepEqual(side.sent, [])
 })
 
 test('Live cannot start without a chosen config and its own permission', async () => {
@@ -534,7 +727,7 @@ test('the Live button ends Live with one click, and leaves the session alone', a
   assert.deepEqual(hud.notices(), [])
 })
 
-test('each of the nine pauses says its reason and that microphone and screen are paused', async () => {
+test('each pause says its reason and that microphone and screen are paused', async () => {
   for (const reason of LIVE_PAUSE_REASONS) {
     const side = main({ live: paused(reason) })
     const hud = await mount(side)
@@ -544,6 +737,7 @@ test('each of the nine pauses says its reason and that microphone and screen are
     assert.equal(notice?.getAttribute('data-live-pause'), reason)
     assert.equal(hud.one('[data-live-notice="paused"]')?.getAttribute('role'), 'alert')
     assert.match(notice?.textContent ?? '', /^Live paused: /, reason)
+    assert.doesNotMatch(hud.text(), /Ready to help/)
     assert.equal(
       hud.one('[data-live-paused-media]')?.textContent,
       'Microphone and screen are paused. Nothing is being sent.',
@@ -599,6 +793,37 @@ test('a start that a pause stopped shows only the pause, not a second notice', a
   assert.deepEqual(hud.notices(), ['paused'])
   assert.equal(hud.one('[data-live-error]'), null)
   await hud.unmount()
+})
+
+test('GPT-Live shows one local microphone problem, never on-air, failed provider or paused screen', async () => {
+  const voice = {
+    ...configs.gemini,
+    provider: 'openai_live',
+    credentialSource: 'byok',
+    videoEnabled: false,
+    maxFps: 0,
+  } as const
+  const side = main({
+    settings: { liveConfig: voice, liveConsent: true },
+    answer: () => {
+      side.memory.publish(paused('mic_unavailable', { config: voice, revision: 50 }))
+
+      return { ok: false, error: 'live_mic_unavailable' }
+    },
+  })
+  const hud = await mount(side)
+
+  await hud.later(() => hud.entry()?.click())
+  await hud.click('Turn Live on')
+  assert.deepEqual(hud.notices(), ['paused'])
+  assert.match(hud.text(), /Live paused: microphone not available/)
+  assert.doesNotMatch(hud.text(), /Ready to help|disconnected|screen is paused|screen are paused/)
+  assert.equal(
+    hud.one('[data-live-paused-media]')?.textContent,
+    'The microphone is paused. Nothing is being sent.',
+  )
+  assert.ok(hud.button('Continue Live'))
+  assert.ok(hud.button('End Live'))
 })
 
 test('a pause never lifts on its own: going on is a click, and a new start of the same stream', async () => {

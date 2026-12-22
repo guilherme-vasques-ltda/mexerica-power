@@ -8,6 +8,11 @@ import { LOCALES } from '../../i18n/languages.ts'
 import { ENGINE_LOCALES, ENGINE_PT_BR } from './copy.engine.ts'
 import { LIVE_ACT_LOCALES, LIVE_ACT_PT_BR } from './copy.live-act.ts'
 import { LIVE_CAPTION_LOCALES, LIVE_CAPTION_PT_BR } from './copy.live-caption.ts'
+import {
+  LIVE_VOICE_CONNECTION_ACTION_EN,
+  LIVE_VOICE_CONNECTION_EN,
+  LIVE_VOICE_CONNECTION_STATE_EN,
+} from './copy.live-voice-connection.ts'
 import { LOCK_LOCALES, LOCK_PT_BR } from './copy.lock.ts'
 import { QUICK_LOCALES, QUICK_PT_BR } from './copy.quick.ts'
 import { SETTINGS_KEYS, SETTINGS_LOCALES } from './copy.settings-locales.ts'
@@ -34,6 +39,24 @@ test('the text falls back to English, fills placeholders and picks the plural', 
   assert.equal(skyCount(3, '1 part covered.', '{n} parts covered.', 'pt-BR'), '3 trechos cobertos.')
   // Outside the browser the app reads as English.
   assert.equal(sky('Stop'), 'Stop')
+})
+
+test('saved Voice settings and call notices are translated in all 21 locales', () => {
+  const texts = {
+    ...LIVE_VOICE_CONNECTION_EN,
+    ...LIVE_VOICE_CONNECTION_STATE_EN,
+    ...LIVE_VOICE_CONNECTION_ACTION_EN,
+  }
+
+  for (const { code } of LOCALES) {
+    for (const key of Object.keys(texts) as (keyof typeof texts)[]) {
+      const translated = sky(key, undefined, code)
+
+      assert.ok(translated?.trim(), `${code}: ${key}`)
+      assert.deepEqual(placeholders(translated), placeholders(key), `${code}: ${key}`)
+      if (code !== 'en') assert.notEqual(translated, key, `${code}: ${key}`)
+    }
+  }
 })
 
 test('Quick settings strings exist in all 21 app locales with matching placeholders', () => {

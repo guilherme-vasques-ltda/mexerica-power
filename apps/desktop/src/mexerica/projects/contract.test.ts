@@ -53,6 +53,42 @@ test('only people chosen by hand travel, and only with members visibility', () =
   assert.deepEqual(sent.memberIds, [])
 })
 
+test('the existing project routes carry only valid, optional categories', () => {
+  const create = (category: unknown) =>
+    projectRequest('t1', { kind: 'create', project: { ...draft, category } } as never).body
+  const update = (category: null | undefined) =>
+    projectRequest('t1', {
+      kind: 'update',
+      id,
+      expectedRevision: 3,
+      project: { ...draft, category },
+    }).body
+
+  assert.deepEqual(create('sales'), { ...draft, name: 'Loja', category: 'sales' })
+  assert.deepEqual(create({ name: ' Parcerias ' }), {
+    ...draft,
+    name: 'Loja',
+    category: { name: 'Parcerias' },
+  })
+  for (const invalid of [
+    'custom',
+    1,
+    { name: ' ' },
+    { name: 'x'.repeat(41) },
+    { name: 'two\nlines' },
+    { name: 'OK', extra: true },
+  ])
+    assert.throws(() => create(invalid))
+  assert.deepEqual(update(undefined), { ...draft, name: 'Loja', expectedRevision: 3 })
+  assert.deepEqual(update(null), { ...draft, name: 'Loja', expectedRevision: 3, category: null })
+  const reply = { ...draft, id, folder: 'Mexerica/loja', revision: 1 }
+
+  assert.deepEqual(parseProject({ ...reply, category: { name: 'Parcerias' } })?.category, {
+    name: 'Parcerias',
+  })
+  assert.deepEqual(parseProject({ ...reply, category: 'future-type' }), parseProject(reply))
+})
+
 test('nothing but what the contract allows crosses to a route', () => {
   const create = (project: unknown) => projectRequest('t', { kind: 'create', project } as never)
 
