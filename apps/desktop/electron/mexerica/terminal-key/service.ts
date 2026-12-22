@@ -144,6 +144,7 @@ export function createTerminalKey(deps: {
       if (!allow) {
         grants.clear()
         for (const { key } of live.values()) relay.revoke(key)
+        live.clear()
       }
       mkdirSync(userDir(deps.dataDir(), userId), { recursive: true, mode: 0o700 })
       writeFileSync(choiceFile(userId), JSON.stringify({ choice: allow ? 'allow' : 'deny' }), {

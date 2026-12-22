@@ -558,6 +558,13 @@ A revisão espera meio segundo sem digitação e mantém a anterior enquanto a n
 - Cada linha é uma lista simples: nome (`truncate`, `text-primary`), tipo ("Connected server", "Mexerica Plugins", "Connection" ou "Team skill", `text-secondary`) e um `AppSelect` `sm` com **Always**, **On request** e **Off**. A troca vale na hora e volta atrás com um toast traduzido se o servidor recusa.
 - Sem ícone novo, cor nova nem token novo; claro e escuro vêm dos tokens do cartão.
 
+### 5.31 Chave de IA do terminal (Desktop)
+
+`mexerica/terminal-key/*`: uma pergunta única por conta neste computador, só quando o terminal já tem uma chave de IA para Claude Code, Codex ou Pi, nada está conectado para esse programa no app e o servidor anuncia `ownRequest: 1`. Aparece depois do aceite dos termos e nunca por cima da tela de trocar de conta.
+
+- **Pergunta** (`ConfirmDialog`, ícone `KeyRound`): título "Usar a chave de IA do seu terminal?", um parágrafo com os programas e o endereço para onde os pedidos vão, e outro que diz que o gasto sai da conta da pessoa e que a chave não é usada nas mensagens dos colegas. **Usar minha chave** (primário) e **Não usar** (`ghost`); Esc vale como **Não usar**. A chave nunca aparece, nem mascarada.
+- **Ajuste** (`TerminalKeySetting`, Configurações do computador, abaixo dos links do terminal): cartão com `Switch`, visível quando há chave no terminal ou uma resposta guardada. Muda a resposta na hora. Falha ao salvar vira toast.
+
 ## 6. Padrões de tela e estados
 
 - **Desktop › Equipe › Geral:** o bloco de domínios de e-mail não aparece para administradores de provedores públicos quando a lista de domínios está confirmada como vazia. Se houver domínio configurado, mantenha o domínio e o interruptor de desativação para administradores, independentemente do provedor da conta. Dados indisponíveis não equivalem a lista vazia. A busca continua levando à tela Geral, sem uma entrada separada para o bloco.
