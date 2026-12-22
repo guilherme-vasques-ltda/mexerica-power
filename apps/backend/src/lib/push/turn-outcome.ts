@@ -35,6 +35,10 @@ const PAUSE_CAUSES: Record<string, string> = {
   'content-filter': 'The response was blocked by a content filter.',
 }
 
+/** Mexerica (MEP-1739): the code of a turn that ended without an answer, twice. */
+export const NO_REPLY_CODE = 'no_reply'
+const NO_REPLY_CAUSE = 'The agent finished without a text response.'
+
 const NOTIFICATION_MAX_CHARS = 200
 
 type Payload = Record<string, unknown> & { type: string }
@@ -98,6 +102,8 @@ function scanFrames(frames: readonly string[]): FrameScan {
       scan.approvalTool = toolCallId ? toolNames.get(toolCallId) : undefined
     } else if (type === 'error') {
       scan.errorText = stringField(payload, 'errorText') ?? 'The agent stopped with an error.'
+    } else if (type === 'turn-interrupted' && payload.code === NO_REPLY_CODE) {
+      scan.errorText = NO_REPLY_CAUSE
     } else if (type === 'atlas-turn-complete' || type === 'atlas-turn-paused') {
       scan.terminal = { type, reason: stringField(payload, 'reason') }
     }
@@ -209,6 +215,7 @@ export function outcomeBody(
       // language. Anything else is the run's own error text, passed through.
       if (outcome.cause === PAUSE_CAUSES['output-budget']) return copy.outputBudget
       if (outcome.cause === PAUSE_CAUSES['content-filter']) return copy.contentFilter
+      if (outcome.cause === NO_REPLY_CAUSE) return copy.finishedNoText
       if (outcome.cause === 'The agent stopped before finishing this turn.')
         return copy.failedDefault
 

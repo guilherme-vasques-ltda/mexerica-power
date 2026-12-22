@@ -30,6 +30,13 @@ html.light [data-mail-color='pink'] {
 html.light [data-mail-color='yellow'] {
   --mail-color: #8a6a00;
 }
+/* In the Classic style the action color is green or blue, so orange keeps a hue of its own. */
+html[data-mexerica-style='classic'] [data-mail-color='orange'] {
+  --mail-color: #f2a65a;
+}
+html.light[data-mexerica-style='classic'] [data-mail-color='orange'] {
+  --mail-color: #b4500f;
+}
 .mail-dot {
   display: inline-block;
   width: 8px;

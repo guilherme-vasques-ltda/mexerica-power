@@ -56,7 +56,11 @@ const OWNER_ONLY =
   'research_owner_only: research runs only in a message its owner sent to this Bot, not for other people or automations'
 
 /** The turn a call belongs to, when it is one the Bot's maker started themself. */
-async function makerTurn(ctx: PreviewToolContext, bot: StorageBot, deps: ResearchModuleDeps) {
+export async function makerTurn(
+  ctx: PreviewToolContext,
+  bot: StorageBot,
+  deps: Pick<ResearchModuleDeps, 'ownerPost'>,
+) {
   const turnKey = ctx.callerTurnKey ?? ctx.turnKey
 
   if (ctx.userId !== bot.userId || (ctx.conversationOwnerUserId ?? ctx.userId) !== bot.userId)

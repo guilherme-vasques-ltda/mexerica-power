@@ -41,7 +41,7 @@ const scopeOf = (c: Context<Env>): MailScope => ({
 const stateView = (active: boolean): MailState => ({
   mail: {
     version: MAIL_VERSION,
-    providers: mailSealingReady() ? ['imap', ...(gmailOffered() ? (['gmail'] as const) : [])] : [],
+    providers: ['imap', ...(gmailOffered() ? (['gmail'] as const) : [])],
   },
   active,
 })
@@ -49,7 +49,8 @@ const stateView = (active: boolean): MailState => ({
 export function createMailRoutes<V extends { userId: string }>(
   access: PlatformAccess<V>,
   service: MailService = createMailService(),
-  enabled: () => boolean = mailEnabled,
+  // Without the server's credential key no password can be sealed, so there is nothing to offer.
+  enabled: () => boolean = () => mailEnabled() && mailSealingReady(),
 ) {
   const app = new Hono<Env>()
 
