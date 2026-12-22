@@ -75,7 +75,7 @@ export function isPlainToolPart(part: Part): part is ToolPart {
 
 // Parts the message renders as nothing — they neither join a run nor split it.
 export function isInvisiblePart(part: Part): boolean {
-  if (part.type === 'step-start') return true
+  if (part.type === 'step-start' || part.type === 'data-mexerica-proof') return true
   if (part.type === 'text' || part.type === 'reasoning') return part.text.trim().length === 0
   if (part.type === 'memory-ingest') return isHiddenMemoryIngestPart(part)
   if (part.type !== 'tool') return false

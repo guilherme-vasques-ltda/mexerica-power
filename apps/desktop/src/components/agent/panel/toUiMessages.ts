@@ -57,7 +57,7 @@ export function toUiMessages(messages: Message[]): unknown[] {
         if (p.type === 'memory-ingest') return []
         if (p.type === 'memory-provenance') return []
         if (p.type === 'turn-interrupted') return []
-        if (p.type === 'data-mexerica-turn') return []
+        if (p.type === 'data-mexerica-turn' || p.type === 'data-mexerica-proof') return []
         // Runtime-acknowledged user input must survive subsequent transcript syncs.
         if (
           p.type === 'data-steering' ||

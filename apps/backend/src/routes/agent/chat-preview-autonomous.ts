@@ -7,7 +7,6 @@ import { randomUUID } from 'node:crypto'
 
 import * as agentDb from '@/lib/agent/db'
 import { trackAgentProducer } from '@/lib/agent/producer-drain'
-import { withoutEmptyTurnSentinel } from '@/lib/claude-code-preview/empty-turn'
 import {
   createPreviewAssistantPartAccumulator,
   interruptToolSteps,
@@ -16,6 +15,7 @@ import {
 import { logError } from '@/lib/observability'
 import { clearOrReleaseHandoffTurn } from '@/mexerica/handoff-turn-fence'
 import { permissionAfterPluginRead } from '@/mexerica/plugins/turn-guard'
+import { autonomousReplyParts } from '@/mexerica/run-proof/autonomous'
 
 import { settleHandedOnTurn } from './chat-preview-empty-reply'
 import { CONNECTION_LOST_TOOL_ERROR } from './chat-preview-handoff'
@@ -30,6 +30,7 @@ import type { handleOpenAbPermissionRequest } from '@/lib/claude-code-preview/op
 import type { PreviewAgentUpdate } from '@/lib/claude-code-preview/preview-agent-update'
 import type { PreviewToolStep } from '@/lib/claude-code-preview/preview-transcript'
 import type { KnownTool } from '@/lib/claude-code-preview/unattended-permission'
+import type { RunProofParts } from '@/mexerica/run-proof/autonomous'
 import type { UIMessage } from 'ai'
 
 type AutonomousTurn = {
@@ -40,6 +41,7 @@ type AutonomousTurn = {
   handleTool: (update: Extract<PreviewAgentUpdate, { kind: 'tool' }>) => void
   showPlan: (update: Extract<PreviewAgentUpdate, { kind: 'plan' }>) => string
   toolSteps: () => PreviewToolStep[]
+  proof?: RunProofParts
   knownTool?: (toolCallId: string) => KnownTool | undefined
   text: string
   reasoning: string
@@ -97,10 +99,8 @@ async function finishTurn(
   } = turn.context
   const steps =
     interrupted || toolError ? interruptToolSteps(turn.toolSteps(), toolError) : turn.toolSteps()
-  const parts = [
-    ...withoutEmptyTurnSentinel(turn.orderedParts.materialize(steps)),
-    ...(interrupted ? [interrupted as unknown as UIMessage['parts'][number]] : []),
-  ]
+  const said = turn.orderedParts.materialize(steps)
+  const parts = autonomousReplyParts(said, { proof: turn.proof, interrupted, toolError })
   const empty = handedOffTurnKey ? await settleHandedOnTurn(turn, parts, outcome) : {}
 
   // Clear handedOffTurnKey / adoption lease BEFORE releasing the run and BEFORE awaiting transcript storage,

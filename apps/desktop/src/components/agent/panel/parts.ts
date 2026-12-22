@@ -10,6 +10,7 @@ import type { CloudSetupHandoffPart } from '../../../mexerica/cloud-setup-handof
 import type { OutsideSignal } from '../../../mexerica/outside-signals/signals.ts'
 import type { ToolRisk } from '../../../mexerica/outside-signals/tool-risk.ts'
 import type { StickerPart } from '../../../mexerica/reactions/sticker.ts'
+import type { ProofPart } from '../../../mexerica/run-proof/proof.ts'
 import type { AgentMessageMetadata } from '../../../api/agent-types'
 
 export type TextPart = {
@@ -250,6 +251,7 @@ export type Part =
   | ModelContextPart
   | StickerPart
   | TurnPart
+  | ProofPart
   | TextPart
   | ReasoningPart
   | LocalFilePart

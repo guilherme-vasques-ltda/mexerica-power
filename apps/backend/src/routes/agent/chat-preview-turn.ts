@@ -48,6 +48,7 @@ import {
 import { brandPreparedTurn, brandSystemPrompt } from '@/mexerica/model-brand'
 import { IDLE_COMPACTION_SOURCE, isCompactCommandText } from '@/mexerica/idle-compaction/policy'
 import { observeElicitationTurnFrame } from '@/mexerica/mcp-extras/watchdog-registry'
+import { observeRunProof } from '@/mexerica/run-proof/observe'
 import { observeTodoAdoption } from '@/mexerica/todo-policy/adoption'
 import { TriggerTimedOut } from '@/mexerica/trigger-timeout'
 import { createTurnRepeatGuard, turnQuietFrame } from '@/mexerica/turn-guards/frames'
@@ -121,6 +122,7 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
   const acc = { text: '', reasoning: '' }
   const orderedParts = createPreviewAssistantPartAccumulator()
   const toolLog = createPreviewToolLog()
+  const proof = observeRunProof(run.channelIds)
   const repeats = createTurnRepeatGuard((frame) => {
     state.emit(frame)
   }, args.observeRepeatedFailures)
@@ -237,6 +239,7 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
   await outside?.started
   const handleTool = (update: Parameters<typeof handlePreviewToolUpdate>[2]) => {
     repeats.tool(update)
+    proof.tool(update)
     pausing.tool(update)
     outside?.tool(update)
     todoAdoption?.observe(update)
@@ -410,9 +413,10 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
       run: state.current(),
       text: acc.text,
       reasoning: acc.reasoning,
-      orderedParts: withoutEmptyTurnSentinel(
-        orderedParts.materialize(interruptToolSteps(toolLog.list())),
-      ),
+      orderedParts: withoutEmptyTurnSentinel([
+        ...proof.parts(),
+        ...orderedParts.materialize(interruptToolSteps(toolLog.list())),
+      ]),
       toolSteps: toolLog.list(),
       finalStepStart: 0,
       steered,
@@ -430,7 +434,10 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
       ...extra,
       run: state.current(),
       provider: args.endpoint.provider ?? 'claude-code',
-      orderedParts: orderedParts.materialize(interruptToolSteps(toolLog.list(), toolError)),
+      orderedParts: [
+        ...proof.parts({ continues: true }),
+        ...orderedParts.materialize(interruptToolSteps(toolLog.list(), toolError)),
+      ],
       steered,
     })
   const prompt = promptOnce()
@@ -553,7 +560,7 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
       requestId,
       text: acc.text,
       reasoning: acc.reasoning,
-      orderedParts: orderedParts.materialize(toolLog.list()),
+      orderedParts: [...proof.parts(), ...orderedParts.materialize(toolLog.list())],
       toolSteps: toolLog.list(),
       finalStepStart: 0,
       steered,

@@ -5,6 +5,7 @@
 import { randomUUID } from 'node:crypto'
 
 import { agentMessages } from '@/lib/agent/db/shared'
+import { isForeignProof } from '@/mexerica/run-proof/part'
 
 export const TURN_PART = 'data-mexerica-turn'
 
@@ -25,9 +26,11 @@ export function runTurnKey(run: object): string {
 const isTurnPart = (part: unknown) =>
   Boolean(part && typeof part === 'object' && (part as { type?: unknown }).type === TURN_PART)
 
-/** Parts as a client or the agent sent them: the round's key is the server's alone to store. */
+const serverOnly = (part: unknown) => isTurnPart(part) || isForeignProof(part)
+
+/** Parts as a client or the agent sent them: the round's key and the receipt are the server's alone to store. */
 export function withoutTurnParts<T>(parts: T[]): T[] {
-  return parts.some(isTurnPart) ? parts.filter((part) => !isTurnPart(part)) : parts
+  return parts.some(serverOnly) ? parts.filter((part) => !serverOnly(part)) : parts
 }
 
 type Reply = { id: string; parts: unknown[] }
