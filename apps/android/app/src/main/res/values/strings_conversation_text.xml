@@ -16,15 +16,15 @@
     <string name="convtext_sign_in_asked">Asked %1$s. You can send once they sign it in.</string>
     <string name="convtext_sign_in_ask_failed">Couldn\'t ask. Try again.</string>
     <string name="convtext_ai_consent_required">AI consent is required.</string>
-    <string name="convtext_read_only">This task is read-only.</string>
+    <string name="convtext_read_only">This job is read-only.</string>
     <string name="convtext_plan_changes_requested">Requested changes to the plan. %1$s</string>
     <string name="convtext_stopped_by_user">Stopped by user.</string>
     <string name="convtext_empty_reply">The agent returned an empty reply.</string>
     <string name="convtext_steering_rejected">Steering was rejected. Retry when the runtime permits it.</string>
     <string name="convtext_stop_runtime_unreachable">The runtime didn\'t respond; the turn was stopped here.</string>
-    <string name="convtext_steering_unconfirmed">Steering delivery is unconfirmed. Check the task before retrying.</string>
+    <string name="convtext_steering_unconfirmed">Steering delivery is unconfirmed. Check the job before retrying.</string>
     <string name="convtext_delivery_unconfirmed">Message delivery is unconfirmed. Resume the original connection.</string>
-    <string name="convtext_task_reloaded">This task changed elsewhere and was reloaded. Retry to send your message.</string>
+    <string name="convtext_task_reloaded">This job changed elsewhere and was reloaded. Retry to send your message.</string>
     <string name="convtext_connection_quiet">The connection kept going quiet; please try again.</string>
     <string name="convtext_connection_lost">Lost the connection to Nuphos.</string>
     <string name="convtext_agent_error">The agent hit an error.</string>
@@ -57,12 +57,12 @@
     <string name="convtext_share_draft_save_failed">Could not save this draft. Check storage and try again before closing the app.</string>
 
     <!-- AgentChatApi -->
-    <string name="convtext_conflict_out_of_sync">The task changed elsewhere; resyncing.</string>
+    <string name="convtext_conflict_out_of_sync">The job changed elsewhere; resyncing.</string>
     <string name="convtext_conflict_not_resumable">The previous reply can no longer be resumed.</string>
-    <string name="convtext_conflict_stream">That stream belongs to another task.</string>
-    <string name="convtext_conflict_busy">This task is busy with another reply.</string>
+    <string name="convtext_conflict_stream">That stream belongs to another job.</string>
+    <string name="convtext_conflict_busy">This job is busy with another reply.</string>
     <string name="convtext_runtime_signed_out">This runtime is signed out. Sign it in from the Runtimes page, or switch to another runtime.</string>
-    <string name="convtext_runtime_disabled">This task\'s runtime is disabled. Switch to another runtime to continue.</string>
+    <string name="convtext_runtime_disabled">This job\'s runtime is disabled. Switch to another runtime to continue.</string>
     <string name="convtext_runtime_not_found">This runtime is no longer available in this team. Switch to another runtime to continue.</string>
     <string name="convtext_runtime_offline">The computer running this runtime is offline. Open Nuphos on it, or switch to another runtime.</string>
     <string name="convtext_runtime_paused">%1$s is paused. It resumes when you send.</string>
@@ -90,7 +90,7 @@
     <string name="convtext_storage_upload_failed">Storage upload failed (%1$d). Retry the retained batch.</string>
 
     <!-- Models -->
-    <string name="convtext_untitled_task">Untitled task</string>
+    <string name="convtext_untitled_task">Untitled job</string>
     <string name="convtext_attachment">Attachment</string>
     <string name="convtext_user">User</string>
     <string name="convtext_file">File</string>

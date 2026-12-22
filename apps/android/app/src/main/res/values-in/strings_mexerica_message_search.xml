@@ -3,8 +3,8 @@
 <resources>
     <string name="mexerica_home_filter_messages">Pesan</string>
     <string name="mexerica_home_filter_unread">Belum dibaca</string>
-    <string name="mexerica_home_search_placeholder_messages">Cari Bot, tugas, dan pesan</string>
-    <string name="mexerica_home_nothing_body_messages">Tidak ada Bot, tugas, pertanyaan, atau pesan dengan “%1$s”</string>
+    <string name="mexerica_home_search_placeholder_messages">Cari Bot, pekerjaan, dan pesan</string>
+    <string name="mexerica_home_nothing_body_messages">Tidak ada Bot, pekerjaan, pertanyaan, atau pesan dengan “%1$s”</string>
     <string name="mexerica_search_failed">Tidak dapat mencari pesan. Periksa koneksi Anda.</string>
     <string name="mexerica_search_indexing">Pesan lama masih ditambahkan ke pencarian.</string>
     <string name="mexerica_search_opening">Mencari pesan…</string>
