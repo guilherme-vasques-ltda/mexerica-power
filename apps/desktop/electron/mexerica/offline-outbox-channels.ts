@@ -33,7 +33,7 @@ import type {
   OutboxReply,
   OutboxRequest,
   OutboxSend,
-} from '../../src/mexerica/files/offline-outbox'
+} from '../../shared/mexerica/offline-outbox'
 
 const bounded = (value: unknown): value is string =>
   typeof value === 'string' && /^[a-zA-Z0-9_-]{1,160}$/u.test(value)

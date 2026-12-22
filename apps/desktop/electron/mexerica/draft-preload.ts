@@ -1,7 +1,7 @@
 import { ipcRenderer } from 'electron'
 
 import type { AttachmentUpload } from '../../src/mexerica/files/attachment-upload'
-import type { OutboxCommand, OutboxLocation } from '../../src/mexerica/files/offline-outbox'
+import type { OutboxCommand, OutboxLocation } from '../../shared/mexerica/offline-outbox'
 
 export const draftPreloadApi = {
   mexericaAttachmentScope: (userId: string) =>

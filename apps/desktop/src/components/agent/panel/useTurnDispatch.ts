@@ -183,7 +183,7 @@ export function useTurnDispatch(acc: Acc) {
             if (!result) return false
             void refreshWorktrees(teamId).catch(() => {})
 
-            return start(chosen, result)
+            return await start(chosen, result)
           } catch {
             toast.error(t('Could not prepare worktree. Your draft is still here.'))
 
@@ -203,7 +203,7 @@ export function useTurnDispatch(acc: Acc) {
       void awaitListedAgent(newConversationRuntime.id, () =>
         api.atlasListRuntimeInstances(teamId),
       ).then((listed) => {
-        if (listed) start(listed)
+        if (listed) void start(listed)
         else
           toast.error(
             t('The local runtime is still starting'),

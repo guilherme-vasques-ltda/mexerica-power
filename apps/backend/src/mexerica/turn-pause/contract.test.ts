@@ -78,7 +78,7 @@ describe('the app announces it can decide a paused turn', () => {
       return /turnPause\b/u.test(source)
     }
 
-    expect(await announces('desktop/electron/agent/chat-attempt.ts')).toBe(true)
+    expect(await announces('desktop/electron/agent/chat-request.ts')).toBe(true)
     for (const path of [
       'ios/nuphos-ios/Services/Chat/ChatSession.swift',
       'android/app/src/main/java/ai/nuphos/android/session/ChatSession.kt',

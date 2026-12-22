@@ -1,4 +1,8 @@
-import type { OutboxCommand, OutboxLocation, OutboxReply } from './offline-outbox'
+import type {
+  OutboxCommand,
+  OutboxLocation,
+  OutboxReply,
+} from '../../../shared/mexerica/offline-outbox'
 
 export type AttachmentUpload = {
   uploadId: string

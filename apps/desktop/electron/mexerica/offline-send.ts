@@ -3,7 +3,7 @@
 import { DeliveryFailure } from './delivery-failure.ts'
 
 import type { AttachmentReference } from '../../src/mexerica/files/attachment-upload.ts'
-import type { OutboxMessage } from '../../src/mexerica/files/offline-outbox.ts'
+import type { OutboxMessage } from '../../shared/mexerica/offline-outbox.ts'
 import type { KeptSend, OfflineOutbox, OutboxScope } from './offline-outbox.ts'
 
 export const TOO_OLD_MS = 24 * 60 * 60_000

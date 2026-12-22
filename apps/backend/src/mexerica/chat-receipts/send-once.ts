@@ -4,14 +4,13 @@
 import { config } from '@/config'
 import { AppError } from '@/lib/errors'
 import { fromSignedInApp } from '@/mexerica/berga/guard'
-import { readTeamIdCandidate, resolveVerifiedTeamId } from '@/routes/agent/team-scope'
 
 import { messageStored, takeDelivery } from './store'
 
 import type { ReceiptScope } from './store'
 import type { AuthVariables } from '@/middleware/auth'
-import type { AgentChatBody } from '@/routes/agent/types'
-import type { MiddlewareHandler } from 'hono'
+import type { UIMessage } from 'ai'
+import type { Context, MiddlewareHandler } from 'hono'
 
 const STORED_WITHIN_MS = 15_000
 const POLL_MS = 150
@@ -19,6 +18,20 @@ const ID = /^[\w-]{1,128}$/
 
 /** What /agent/mexerica-queue/capabilities says about sends an app kept while offline. */
 export const OFFLINE_SEND_CAPABILITY = { version: 1, resumeUploads: true } as const
+
+type AppContext = Context<{ Variables: AuthVariables }>
+
+/** The fields of a chat body this door reads. */
+type OnceBody = {
+  id?: unknown
+  teamId?: string
+  sendOnce?: boolean
+  messages: UIMessage[]
+  resume?: boolean
+  resumeReason?: string
+  continueAfterInterruption?: boolean
+  decisionReplyTo?: unknown
+}
 
 type Deps = {
   enabled: () => boolean
@@ -40,14 +53,16 @@ async function storedSoon(scope: ReceiptScope, { stored, storedWithinMs }: Deps)
   }
 }
 
+/** `teamOf`: the team the body names, only when the caller is in it. */
 export function sendOnce(
+  teamOf: (c: AppContext, teamId?: string) => Promise<string | undefined>,
   overrides: Partial<Deps> = {},
 ): MiddlewareHandler<{ Variables: AuthVariables }> {
   const deps = { ...live, ...overrides }
 
   return async (c, next) => {
     // Unreadable JSON is the route's own refusal.
-    const body = await c.req.json<AgentChatBody>().catch(() => null)
+    const body = await c.req.json<OnceBody>().catch(() => null)
 
     if (c.req.method !== 'POST' || body?.sendOnce !== true) return next()
     const message = Array.isArray(body.messages) ? body.messages[0] : undefined
@@ -67,7 +82,7 @@ export function sendOnce(
       body.decisionReplyTo !== undefined
     )
       throw new AppError(400, 'invalid_request', 'Only one new message can be sent this way')
-    const teamId = await resolveVerifiedTeamId(c, readTeamIdCandidate(c, body.teamId))
+    const teamId = await teamOf(c, body.teamId)
 
     if (!teamId) throw new AppError(400, 'invalid_request', 'A message needs its team')
     const scope = {

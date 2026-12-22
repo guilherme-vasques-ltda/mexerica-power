@@ -3,7 +3,7 @@ import { renderToStaticMarkup } from 'react-dom/server'
 
 import { OfflineQueuedStrip } from './OfflineQueuedStrip'
 
-import type { OutboxItem } from '../../../mexerica/files/offline-outbox'
+import type { OutboxItem } from '../../../../shared/mexerica/offline-outbox'
 
 const item = (id: string, more: Partial<OutboxItem> = {}): OutboxItem => ({
   id,

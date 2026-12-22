@@ -6,6 +6,7 @@ import { agentMessages } from '@/lib/agent/db/shared'
 import { closeDb, connectDb } from '@/lib/db'
 import { AppError, errorHandler } from '@/lib/errors'
 import { useIdentity } from '@/lib/test/doubles/identity'
+import { readTeamIdCandidate, resolveVerifiedTeamId } from '@/routes/agent/team-scope'
 
 import { sendOnce } from './send-once'
 import { chatReceipts, RECEIVING_LEASE_MS, takeDelivery } from './store'
@@ -42,7 +43,13 @@ function server(turn: { now: Turn }, enabled = true) {
     if (c.req.header('x-token') === undefined) c.set('sessionId', 'signed-in')
     await next()
   })
-  app.use('/chat', sendOnce({ enabled: () => enabled, storedWithinMs: 400 }))
+  app.use(
+    '/chat',
+    sendOnce((c, id) => resolveVerifiedTeamId(c, readTeamIdCandidate(c, id)), {
+      enabled: () => enabled,
+      storedWithinMs: 400,
+    }),
+  )
   app.post('/chat', async (c) => {
     const body = await c.req.json<{ id: string; messages: { id: string }[] }>()
     const { id } = body.messages[0]!

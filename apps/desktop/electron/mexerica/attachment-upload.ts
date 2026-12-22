@@ -1,4 +1,4 @@
-import { isUploadOffline } from '../../src/mexerica/files/upload-offline'
+import { isUploadOffline } from '../../shared/mexerica/upload-offline'
 import { signedIn, stillCurrent } from '../account-request'
 import { postFileTransfer } from '../atlas/misc'
 import { uploadFiles } from '../fileTransfer/upload'
@@ -91,7 +91,7 @@ export const attachmentUploadChannels = {
       }
     } catch (error) {
       if (isUploadOffline(error)) throw error
-      throw new Error('Attachment upload did not complete')
+      throw new Error('Attachment upload did not complete', { cause: error })
     } finally {
       jobs.delete(request.uploadId)
       sender.removeListener('destroyed', gone)

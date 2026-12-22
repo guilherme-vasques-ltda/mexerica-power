@@ -1,6 +1,6 @@
 // The normal send's uploads go by parts too, and a file whose connection dropped keeps its place on
 // the server for the message this device then keeps (MEP-725).
-import { UPLOAD_OFFLINE } from '../../src/mexerica/files/upload-offline'
+import { UPLOAD_OFFLINE } from '../../shared/mexerica/upload-offline'
 import { call } from '../atlas/client'
 import { atlasErrorInfo } from '../atlas/error'
 

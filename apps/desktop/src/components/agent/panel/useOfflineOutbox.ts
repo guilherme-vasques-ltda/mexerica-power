@@ -15,7 +15,7 @@ import type {
   OutboxCommand,
   OutboxDelivered,
   OutboxItem,
-} from '../../../mexerica/files/offline-outbox'
+} from '../../../../shared/mexerica/offline-outbox'
 
 const offline = () => !navigator.onLine
 const subscribe = (change: () => void) => {

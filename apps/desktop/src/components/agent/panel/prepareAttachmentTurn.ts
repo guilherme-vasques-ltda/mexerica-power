@@ -1,6 +1,6 @@
 import { t } from '../../../i18n/index.ts'
 import { canKeep, keepSend } from '../../../mexerica/files/keep-send.ts'
-import { isUploadOffline } from '../../../mexerica/files/upload-offline.ts'
+import { isUploadOffline } from '../../../../shared/mexerica/upload-offline.ts'
 import { toast } from '../../ui/toast.ts'
 
 import { runAttachmentDraft } from './attachmentDraft.ts'

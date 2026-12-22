@@ -6,7 +6,12 @@ import { t } from '../../i18n/index.ts'
 import { queryClient } from '../../lib/query/client.ts'
 import { takesOfflineSends } from '../queue/queue-first.ts'
 
-import type { OutboxItem, OutboxMessage, OutboxReply, OutboxRequest } from './offline-outbox.ts'
+import type {
+  OutboxItem,
+  OutboxMessage,
+  OutboxReply,
+  OutboxRequest,
+} from '../../../shared/mexerica/offline-outbox.ts'
 import type { Message, Tab } from '../../components/agent/panel/model.ts'
 
 export const OUTBOX_KEY = 'offline-draft'

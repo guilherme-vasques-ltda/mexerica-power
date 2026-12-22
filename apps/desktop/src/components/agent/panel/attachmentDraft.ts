@@ -1,7 +1,7 @@
 import { attachmentBatch } from './attachmentBatch.ts'
 import { fileNameFromPath } from './textUtils.ts'
 
-import { isUploadOffline } from '../../../mexerica/files/upload-offline.ts'
+import { isUploadOffline } from '../../../../shared/mexerica/upload-offline.ts'
 
 import type { TransferUploadPart } from './parts.ts'
 import type { AttachmentProgress } from '../../../mexerica/files/attachment-upload.ts'

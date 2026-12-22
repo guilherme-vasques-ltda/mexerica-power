@@ -1,4 +1,4 @@
-import type { StartChatArgs } from '../../../electron/agent/chat-shared.ts'
+import type { StartChatArgs } from '../../electron/agent/chat-shared.ts'
 
 export type OutboxLocation = {
   userId: string

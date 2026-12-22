@@ -3,7 +3,7 @@ import { Paperclip } from 'lucide-react'
 import { t } from '../../../i18n'
 import { Button } from '../../ui/button'
 
-import type { OutboxItem } from '../../../mexerica/files/offline-outbox'
+import type { OutboxItem } from '../../../../shared/mexerica/offline-outbox'
 
 function statusOf({ state, progress }: OutboxItem) {
   if (state === 'failed') return t('Message not sent')

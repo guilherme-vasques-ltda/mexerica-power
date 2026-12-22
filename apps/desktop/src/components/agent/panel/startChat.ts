@@ -11,7 +11,7 @@ import {
 import { confirmedModeApi } from '../../../mexerica/approval-default/confirm.ts'
 import { computerWaitFields } from '../../../mexerica/computer-wait/sendFields.ts'
 import { keepSend, keepsNow } from '../../../mexerica/files/keep-send.ts'
-import { isUploadOffline } from '../../../mexerica/files/upload-offline.ts'
+import { isUploadOffline } from '../../../../shared/mexerica/upload-offline.ts'
 import { takesOfflineSends } from '../../../mexerica/queue/queue-first.ts'
 import { toast } from '../../ui/toast.ts'
 
@@ -51,6 +51,7 @@ export type StartChatCtx = Pick<
   | 'onOpenAgentSettings'
 >
 
+// eslint-disable-next-line sonarjs/function-return-type
 export function runStartChatWith(
   ctx: StartChatCtx,
   prompt: string,
@@ -64,7 +65,6 @@ export function runStartChatWith(
   },
   prepared?: PreparedWorkspace,
   // Kept for later (MEP-725), the draft is taken only once it is on disk.
-  // eslint-disable-next-line sonarjs/function-return-type
 ): boolean | Promise<boolean> {
   const {
     currentUser,

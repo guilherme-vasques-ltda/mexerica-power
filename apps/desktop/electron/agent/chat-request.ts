@@ -16,7 +16,7 @@ export const chatHeaders = (account: SignedIn): Record<string, string> => ({
   'x-nuphos-device-id': readDeviceIdentity().deviceId,
 })
 
-// A busy session queues the message on the server (202); a refusal
+// Sent as `clientCapabilities`. A busy session queues the message on the server (202); a refusal
 // mid-start puts it back at the head of that queue (message_queued).
 export const CLIENT_CAPABILITIES = {
   localTools: true,

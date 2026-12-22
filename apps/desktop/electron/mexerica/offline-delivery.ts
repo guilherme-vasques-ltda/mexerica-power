@@ -13,7 +13,7 @@ import { uploadInParts } from './upload-parts'
 
 import type { KeptSend, OutboxScope } from './offline-outbox'
 import type { AttachmentReference } from '../../src/mexerica/files/attachment-upload'
-import type { OutboxMessage } from '../../src/mexerica/files/offline-outbox'
+import type { OutboxMessage } from '../../shared/mexerica/offline-outbox'
 import type { SignedIn } from '../account-request'
 
 /** A send may take the server this long to store before it answers. */

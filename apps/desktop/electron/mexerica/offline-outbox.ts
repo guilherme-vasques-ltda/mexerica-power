@@ -4,7 +4,7 @@ import { createHash, randomUUID } from 'node:crypto'
 import { mkdir, readdir, readFile, rename, rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 
-import type { OutboxMessage, OutboxRequest } from '../../src/mexerica/files/offline-outbox.ts'
+import type { OutboxMessage, OutboxRequest } from '../../shared/mexerica/offline-outbox.ts'
 import type { TransferSlot } from '../fileTransfer/types.ts'
 
 export type OutboxScope = { hub: string; userId: string; teamId: string; sessionId: string }

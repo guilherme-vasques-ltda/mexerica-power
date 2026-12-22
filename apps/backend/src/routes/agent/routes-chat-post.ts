@@ -41,7 +41,10 @@ import { acceptAgentRun } from './turn-start-frame'
 import type { IncomingChatBody } from './chat-validate'
 import type { AgentRunTrace, InternalChatCtx } from './types'
 
-agent.use('/chat', sendOnce())
+agent.use(
+  '/chat',
+  sendOnce((c, teamId) => resolveVerifiedTeamId(c, readTeamIdCandidate(c, teamId))),
+)
 agent.post('/chat', async (c) => {
   const userId = c.get('userId')
   const requestId = c.get('requestId') ?? randomUUID()
