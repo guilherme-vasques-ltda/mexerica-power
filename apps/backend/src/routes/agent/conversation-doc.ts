@@ -16,6 +16,9 @@ export function serializeConversationDoc(
     _id,
     runtimeOperation: _runtimeOperation,
     mexericaTaskPlan: _mexericaTaskPlan,
+    // Sent to the owner as `rewind` (mexerica/rewind/view.ts).
+    mexericaRewind: _mexericaRewind,
+    mexericaRewoundAt: _mexericaRewoundAt,
     previousRuntimeUrls: _previousRuntimeUrls,
     mexericaPreviousEngine: _mexericaPreviousEngine,
     // Raw ids; the detail route sends them rendered (conversation-timeline.ts).

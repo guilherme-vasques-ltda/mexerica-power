@@ -7,6 +7,8 @@ import { runtimeAllows, runtimeIsExecuting } from '../../../lib/runtimeExecution
 import { assistantQuoteAttrs, quotableMessageAttrs } from '../../../mexerica/chat-quote/contract'
 import { BergaAssistantMessage } from '../../../mexerica/berga/BergaSpeech'
 import { ChangesCard, UndoGate } from '../../../mexerica/chat/checkpoints'
+import { RewindNotice } from '../../../mexerica/chat/rewind/RewindNotice'
+import { RewindScope } from '../../../mexerica/chat/rewind/RewindScope'
 import { ConversationDeliveryNotice } from '../../../mexerica/chat-connect/UnconfirmedMessageNotice'
 import { InlineBackgroundWork } from '../../../mexerica/chat/InlineBackgroundWork'
 import { useReactionTarget } from '../../reactions/useReactionTarget'
@@ -145,6 +147,7 @@ function MessageList({
         reactTo={isStreamingMessage ? undefined : reactTo}
       />
       {!history && <ChangesCard tab={tab} message={m} />}
+      <RewindNotice messageId={m.id} />
     </div>
   )
 
@@ -292,7 +295,9 @@ export function ConversationMessageList(props: Parameters<typeof MessageList>[0]
   return (
     <DecisionCardsProvider tab={props.tab}>
       <CardConversationContext.Provider value={conversation}>
-        <UndoGate tab={props.tab} list={<MessageList {...props} />} />
+        <RewindScope tab={props.tab} teamId={teamId}>
+          <UndoGate tab={props.tab} list={<MessageList {...props} />} />
+        </RewindScope>
       </CardConversationContext.Provider>
     </DecisionCardsProvider>
   )

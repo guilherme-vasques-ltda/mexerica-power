@@ -29,17 +29,20 @@ export async function readStoredReply<
   messageCount: number
   contentChanged: boolean
   manual: boolean
+  /** The conversation was cut or restored elsewhere: what is loaded may no longer be in it. */
+  rewound?: boolean
 }) {
-  const { current, readTab, load, messageCount, contentChanged, manual } = options
-  const tail = manual
-    ? CONVERSATION_TAIL_LIMIT
-    : wakeupTranscriptTail(
-        messageCount,
-        current.historyBaseIndex,
-        current.messages.length,
-        CONVERSATION_TAIL_LIMIT,
-        contentChanged,
-      )
+  const { current, readTab, load, messageCount, contentChanged, manual, rewound } = options
+  const tail =
+    manual || rewound
+      ? CONVERSATION_TAIL_LIMIT
+      : wakeupTranscriptTail(
+          messageCount,
+          current.historyBaseIndex,
+          current.messages.length,
+          CONVERSATION_TAIL_LIMIT,
+          contentChanged,
+        )
 
   if (tail === 0) return null
   const fetched = await fetchWakeupTranscriptTail(readTab, load, tail, CONVERSATION_TAIL_LIMIT)
@@ -56,7 +59,8 @@ export async function readStoredReply<
   const currentBase = latest.historyBaseIndex ?? 0
   const serverBase = detail.messagesFirstIndex ?? 0
   const retainedPrefixCount = Math.max(0, serverBase - currentBase)
-  const keepPrefix = retainedPrefixCount > 0 && latest.messages.length >= retainedPrefixCount
+  const keepPrefix =
+    !rewound && retainedPrefixCount > 0 && latest.messages.length >= retainedPrefixCount
 
   return {
     kind: 'stored' as const,
