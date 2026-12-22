@@ -25,6 +25,7 @@ import type { PluginComponentsWindowApi } from '../../shared/mexerica/plugin-com
 import type { AnyProjectOperation } from '../../shared/mexerica/project-folders'
 import type { PublicSearchWindowApi } from '../../shared/mexerica/public-search'
 import type { ResourceMonitorApi } from '../../shared/mexerica/resource-monitor'
+import type { ShowOnScreenWindowApi } from '../../shared/mexerica/show-on-screen'
 import type { VersionedBatch, VersionedChange } from '../../shared/mexerica/voice/bot-area-wire'
 import type { Area, CloudRead, Pace, Tone } from '../../shared/mexerica/voice/bot-voice-areas'
 import type { ReserveArea, ReserveChange } from '../../shared/mexerica/voice/voice-reserve'
@@ -148,6 +149,7 @@ export type MexericaWindowApi = SealedWindowApi &
       limit: MemoryLimit,
     ): Promise<MemoryLimit>
   } & GmailReviewWindowApi &
+  ShowOnScreenWindowApi &
   ResourceMonitorApi &
   PersonalAreasWindowApi &
   CheckpointsWindowApi &
