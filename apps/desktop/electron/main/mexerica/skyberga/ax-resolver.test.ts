@@ -4,7 +4,7 @@ import { test } from 'node:test'
 import type { OverlayTarget } from '../../../../../../packages/skyberga/src/v1.2.ts'
 import { createAxResolver } from './ax-resolver.ts'
 import type { AxSnapshot } from './ax-resolver.ts'
-import { createDecisionClient, createStageTelemetry } from './decision-client.ts'
+import { createDecisionClient, createStageTelemetry, standsIn } from './decision-client.ts'
 import { createDriverWindowObserver, decodeDriverAx } from './driver-window.ts'
 
 const grant = {
@@ -258,6 +258,49 @@ test('a part of a name does not find a button whose description says it deletes'
     ['Excluir', 'Excluir arquivo', 'Excluir'],
   ] as const)
     assert.ok('target' in (await pick(label, text, description)), label)
+})
+
+test('a list item opens by its name whatever its preview says, and a control that acts does not', async () => {
+  const pick = (role: string, label: string, text: string, description = '') =>
+    createAxResolver(async () => {
+      throw new Error('settled on this Mac')
+    }).resolve(
+      {
+        ...snapshot,
+        nodes: [
+          snapshot.nodes[0]!,
+          { ...snapshot.nodes[1]!, role, label: text, description, element_token: 's1:1' },
+        ],
+      },
+      { ...query, role, label },
+      signal(),
+    )
+
+  for (const role of ['AXRow', 'AXCell']) {
+    for (const [label, text, description] of [
+      ['Ana', 'Ana, vou excluir o arquivo'],
+      ['Ana', 'Ana, pode mover para a lixeira'],
+      ['Ana', 'Ana, pode cancelar'],
+      ['Ana', 'Ana Souza', 'Excluir o arquivo'],
+    ] as const)
+      assert.ok('target' in (await pick(role, label, text, description)), role + text)
+
+    for (const [label, text] of [
+      ['Conta', 'Conta: excluir'],
+      ['Ana', 'Excluir Ana'],
+      ['Ana', 'Anabela, vou excluir o arquivo'],
+    ] as const)
+      assert.deepEqual(await pick(role, label, text), { error: 'target_not_found' }, role + text)
+  }
+
+  for (const role of ['AXButton', 'AXMenuItem', 'AXLink', 'AXGroup', 'AXStaticText'])
+    assert.deepEqual(
+      await pick(role, 'Ana', 'Ana, vou excluir o arquivo'),
+      { error: 'target_not_found' },
+      role,
+    )
+  assert.equal(standsIn('ana')('ana, vou excluir o arquivo'), false)
+  assert.equal(standsIn('ana')('ana, vou excluir o arquivo', { role: 'AXRow' }), true)
 })
 
 test('a part of a name finds the button, except where a wrong click costs', async () => {
