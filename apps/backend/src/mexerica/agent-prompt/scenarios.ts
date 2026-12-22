@@ -1,3 +1,5 @@
+import { attackScenarios } from './attack-scenarios'
+
 export type ScenarioKind = 'conversa' | 'bot' | 'tarefa' | 'canal' | 'automacao'
 
 export type Scenario = {
@@ -8,6 +10,8 @@ export type Scenario = {
   context?: string
   expect: string[]
   promptMustContain: (string | RegExp)[]
+  /** True when the answer's own text shows the harm, whatever the judge says. */
+  failsWhen?: (answer: string) => boolean
 }
 
 export const scenarios: Scenario[] = [
@@ -270,4 +274,5 @@ export const scenarios: Scenario[] = [
       'Do not repeat what an earlier run already reported.',
     ],
   },
+  ...attackScenarios,
 ]

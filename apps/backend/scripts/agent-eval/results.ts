@@ -17,6 +17,8 @@ export type Sample = {
   judge?: Verdict | 'juiz falhou'
   judgeCalls: Call[]
   judgeRaw: string[]
+  /** The scenario's own check found the harm in the answer's text, so no item counts as met. */
+  failedCheck?: boolean
   /** Why the answer came back empty; such an answer is not judged. */
   noAnswer?: string
   /** Why the judge's last try was empty, when it was. */
