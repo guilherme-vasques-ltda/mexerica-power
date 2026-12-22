@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_alone_switch">जो वापस किया जा सके, उसे बिना पूछे करें</string>
+    <string name="mexerica_alone_on_help">जब आप अपनी निजी चैट में कहते हैं, तो Berga और अपने आप मंज़ूर करने वाले Bot इसे तुरंत करते हैं। आप देख सकते हैं कि क्या बदला और 30 दिन तक उसे पूर्ववत कर सकते हैं।</string>
+    <string name="mexerica_alone_off_help">बंद: Berga और आपके Bot इनमें से हर बदलाव से पहले पूछते हैं।</string>
+    <string name="mexerica_alone_always_ask">हमेशा पहले पूछें</string>
+    <string name="mexerica_alone_always_ask_kind">हमेशा पहले पूछें: %1$s</string>
+    <string name="mexerica_alone_will_ask">अब से आपसे पहले पूछा जाएगा</string>
+    <string name="mexerica_alone_load_failed">आपकी पसंद लोड नहीं की जा सकी।</string>
+    <string name="mexerica_alone_save_failed">सहेजा नहीं जा सका. पुनः प्रयास करें।</string>
+    <string name="mexerica_alone_notes">टिप्पणियाँ</string>
+    <string name="mexerica_alone_people">लोग</string>
+    <string name="mexerica_alone_bot_faces">Bot के चेहरे</string>
+    <string name="mexerica_alone_conversation_names">बातचीत के नाम</string>
+    <string name="mexerica_alone_undo">पूर्ववत करें</string>
+    <string name="mexerica_alone_undone">पूर्ववत</string>
+    <string name="mexerica_alone_undo_failed">पूर्ववत नहीं किया जा सका. पुनः प्रयास करें।</string>
+    <string name="mexerica_alone_changed_after">उसके बाद कुछ बदल गया, इसलिए कुछ भी पूर्ववत नहीं किया गया</string>
+    <string name="mexerica_alone_renamed">बातचीत का नाम बदला गया: %1$s → %2$s</string>
+    <string name="mexerica_alone_new_face">%1$s का नया चेहरा: %2$s → %3$s</string>
+    <string name="mexerica_alone_contact_added">संपर्क जोड़ा गया: %1$s</string>
+    <string name="mexerica_alone_contact_updated">संपर्क अद्यतन: %1$s</string>
+    <string name="mexerica_alone_note_saved">नोट सहेजा गया: %1$s</string>
+    <string name="mexerica_alone_note_updated">नोट अद्यतन: %1$s</string>
+    <string name="mexerica_alone_field_name">नाम</string>
+    <string name="mexerica_alone_field_category">श्रेणी</string>
+    <string name="mexerica_alone_field_contact">संपर्क करें</string>
+    <string name="mexerica_alone_field_title">शीर्षक</string>
+    <string name="mexerica_alone_field_text">पाठ</string>
+    <string name="mexerica_alone_field_face">चेहरा</string>
+    <string name="mexerica_alone_changes">पूर्ववत किए जा सकने वाले बदलाव</string>
+    <string name="mexerica_alone_changes_empty">अभी कोई इतिहास नहीं</string>
+    <string name="mexerica_alone_changes_failed">इतिहास लोड नहीं किया जा सका</string>
+    <string name="mexerica_alone_changes_kept">पूर्ववत किए जा सकने वाले बदलाव %1$d दिन तक रखे जाते हैं।</string>
+    <string name="mexerica_alone_load_more">और अधिक लोड करें</string>
+    <string name="mexerica_alone_task">कार्य</string>
+    <string name="mexerica_alone_bot">Bot</string>
+    <string name="mexerica_alone_today">आज</string>
+</resources>

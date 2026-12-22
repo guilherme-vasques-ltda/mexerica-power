@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_alone_switch">ทำได้เลยโดยไม่ต้องถามเมื่อเลิกทำได้</string>
+    <string name="mexerica_alone_on_help">เมื่อคุณขอในแชทส่วนตัว Berga และบอทที่อนุมัติอัตโนมัติจะทำทันที คุณจะเห็นว่าอะไรเปลี่ยนไปและเลิกทำได้ภายใน 30 วัน</string>
+    <string name="mexerica_alone_off_help">ปิดอยู่: Berga และบอทของคุณจะถามก่อนการเปลี่ยนแปลงเหล่านี้ทุกครั้ง</string>
+    <string name="mexerica_alone_always_ask">ถามก่อนเสมอ</string>
+    <string name="mexerica_alone_always_ask_kind">ถามก่อนเสมอ: %1$s</string>
+    <string name="mexerica_alone_will_ask">จากนี้ไประบบจะถามคุณก่อน</string>
+    <string name="mexerica_alone_load_failed">โหลดตัวเลือกของคุณไม่ได้</string>
+    <string name="mexerica_alone_save_failed">บันทึกไม่สำเร็จ ลองอีกครั้ง</string>
+    <string name="mexerica_alone_notes">บันทึก</string>
+    <string name="mexerica_alone_people">บุคคล</string>
+    <string name="mexerica_alone_bot_faces">หน้าตาของบอท</string>
+    <string name="mexerica_alone_conversation_names">ชื่อการสนทนา</string>
+    <string name="mexerica_alone_undo">เลิกทำ</string>
+    <string name="mexerica_alone_undone">เลิกทำแล้ว</string>
+    <string name="mexerica_alone_undo_failed">เลิกทำไม่สำเร็จ ลองอีกครั้ง</string>
+    <string name="mexerica_alone_changed_after">มีการเปลี่ยนแปลงหลังจากนั้น จึงไม่ได้เลิกทำอะไร</string>
+    <string name="mexerica_alone_renamed">เปลี่ยนชื่อการสนทนาแล้ว: %1$s → %2$s</string>
+    <string name="mexerica_alone_new_face">หน้าตาใหม่ของ %1$s: %2$s → %3$s</string>
+    <string name="mexerica_alone_contact_added">เพิ่มรายชื่อแล้ว: %1$s</string>
+    <string name="mexerica_alone_contact_updated">อัปเดตรายชื่อแล้ว: %1$s</string>
+    <string name="mexerica_alone_note_saved">บันทึกโน้ตแล้ว: %1$s</string>
+    <string name="mexerica_alone_note_updated">อัปเดตโน้ตแล้ว: %1$s</string>
+    <string name="mexerica_alone_field_name">ชื่อ</string>
+    <string name="mexerica_alone_field_category">หมวดหมู่</string>
+    <string name="mexerica_alone_field_contact">ช่องทางติดต่อ</string>
+    <string name="mexerica_alone_field_title">ชื่อ</string>
+    <string name="mexerica_alone_field_text">ข้อความ</string>
+    <string name="mexerica_alone_field_face">หน้าตา</string>
+    <string name="mexerica_alone_changes">การเปลี่ยนแปลงที่เลิกทำได้</string>
+    <string name="mexerica_alone_changes_empty">ยังไม่มีประวัติ</string>
+    <string name="mexerica_alone_changes_failed">โหลดประวัติไม่ได้</string>
+    <string name="mexerica_alone_changes_kept">เก็บการเปลี่ยนแปลงที่เลิกทำได้ไว้ %1$d วัน</string>
+    <string name="mexerica_alone_load_more">โหลดเพิ่มเติม</string>
+    <string name="mexerica_alone_task">งาน</string>
+    <string name="mexerica_alone_bot">Bot</string>
+    <string name="mexerica_alone_today">วันนี้</string>
+</resources>

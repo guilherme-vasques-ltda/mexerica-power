@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_alone_switch">Ejapo eporandu’ỹre ikatúramo ojejapo jey</string>
+    <string name="mexerica_alone_on_help">Rejerurérõ ne ñomongeta ñemíme, Berga ha umi Bot omoneĩva ijeheguiete ojapo upepete. Rehecha mba’épa iñambue ha ikatu rembojevy 30 ára pukukue.</string>
+    <string name="mexerica_alone_off_help">Mbogue: Berga ha nde Bots oporandu peteĩteĩ ko’ã ñemoambue mboyve.</string>
+    <string name="mexerica_alone_always_ask">Porandu raẽ akóinte</string>
+    <string name="mexerica_alone_always_ask_kind">Porandu raẽ akóinte: %1$s</string>
+    <string name="mexerica_alone_will_ask">Ko’ág̃a guive reñeporandúta raẽ</string>
+    <string name="mexerica_alone_load_failed">Ndaikatúi ojekarga umi reiporavóva.</string>
+    <string name="mexerica_alone_save_failed">Ndaikatúi osalva. Eñeha’ã jey.</string>
+    <string name="mexerica_alone_notes">Notas rehegua</string>
+    <string name="mexerica_alone_people">Tapichakuéra</string>
+    <string name="mexerica_alone_bot_faces">Bot rova</string>
+    <string name="mexerica_alone_conversation_names">Ñomongeta réra</string>
+    <string name="mexerica_alone_undo">Deshacer</string>
+    <string name="mexerica_alone_undone">Ojejapo jey</string>
+    <string name="mexerica_alone_undo_failed">Ndaikatúi ojedeshacer. Eñeha’ã jey.</string>
+    <string name="mexerica_alone_changed_after">Iñambue upe rire, upévare mba’eve noñembojevýi</string>
+    <string name="mexerica_alone_renamed">Ñomongeta héra pyahu: %1$s → %2$s</string>
+    <string name="mexerica_alone_new_face">%1$s rova pyahu: %2$s → %3$s</string>
+    <string name="mexerica_alone_contact_added">Ñe’ẽmondo oñembojoapy: %1$s</string>
+    <string name="mexerica_alone_contact_updated">Ñe’ẽmondo oñembopyahúva: %1$s</string>
+    <string name="mexerica_alone_note_saved">Nota oñeñongatúva: %1$s.</string>
+    <string name="mexerica_alone_note_updated">Nota oñembopyahúva: %1$s</string>
+    <string name="mexerica_alone_field_name">Téra</string>
+    <string name="mexerica_alone_field_category">Categoría rehegua</string>
+    <string name="mexerica_alone_field_contact">Ñe’ẽmondo</string>
+    <string name="mexerica_alone_field_title">Título</string>
+    <string name="mexerica_alone_field_text">Texto</string>
+    <string name="mexerica_alone_field_face">Tova</string>
+    <string name="mexerica_alone_changes">Ñemoambue ikatúva rembojevy</string>
+    <string name="mexerica_alone_changes_empty">Ndaipóri gueteri tembiasakue</string>
+    <string name="mexerica_alone_changes_failed">Ndaikatúi ojekarga tembiasakue</string>
+    <string name="mexerica_alone_changes_kept">Umi ñemoambue ikatúva rembojevy oñeñongatu %1$d ára.</string>
+    <string name="mexerica_alone_load_more">Ekarga hetave mba’e</string>
+    <string name="mexerica_alone_task">Tembiaporã</string>
+    <string name="mexerica_alone_bot">Bot</string>
+    <string name="mexerica_alone_today">Ko árape</string>
+</resources>

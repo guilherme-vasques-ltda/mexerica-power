@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_alone_switch">Agire senza chiedere quando si può annullare</string>
+    <string name="mexerica_alone_on_help">Quando lo chiedi nella tua chat privata, Berga e i Bot che approvano automaticamente lo fanno subito. Vedi cosa è cambiato e puoi annullarlo per 30 giorni.</string>
+    <string name="mexerica_alone_off_help">Disattivato: Berga e i tuoi Bot chiedono prima di ognuna di queste modifiche.</string>
+    <string name="mexerica_alone_always_ask">Chiedi sempre prima</string>
+    <string name="mexerica_alone_always_ask_kind">Chiedi sempre prima: %1$s</string>
+    <string name="mexerica_alone_will_ask">D’ora in poi ti verrà chiesto prima</string>
+    <string name="mexerica_alone_load_failed">Impossibile caricare le tue scelte.</string>
+    <string name="mexerica_alone_save_failed">Impossibile salvare. Riprova.</string>
+    <string name="mexerica_alone_notes">Note</string>
+    <string name="mexerica_alone_people">Persone</string>
+    <string name="mexerica_alone_bot_faces">Facce dei Bot</string>
+    <string name="mexerica_alone_conversation_names">Nomi delle conversazioni</string>
+    <string name="mexerica_alone_undo">Annulla</string>
+    <string name="mexerica_alone_undone">Annullato</string>
+    <string name="mexerica_alone_undo_failed">Impossibile annullare. Riprova.</string>
+    <string name="mexerica_alone_changed_after">È cambiato dopo, quindi non è stato annullato nulla</string>
+    <string name="mexerica_alone_renamed">Conversazione rinominata: %1$s → %2$s</string>
+    <string name="mexerica_alone_new_face">Nuova faccia di %1$s: %2$s → %3$s</string>
+    <string name="mexerica_alone_contact_added">Contatto aggiunto: %1$s</string>
+    <string name="mexerica_alone_contact_updated">Contatto aggiornato: %1$s</string>
+    <string name="mexerica_alone_note_saved">Nota salvata: %1$s</string>
+    <string name="mexerica_alone_note_updated">Nota aggiornata: %1$s</string>
+    <string name="mexerica_alone_field_name">Nome</string>
+    <string name="mexerica_alone_field_category">Categoria</string>
+    <string name="mexerica_alone_field_contact">Contatto</string>
+    <string name="mexerica_alone_field_title">Titolo</string>
+    <string name="mexerica_alone_field_text">Testo</string>
+    <string name="mexerica_alone_field_face">Faccia</string>
+    <string name="mexerica_alone_changes">Modifiche annullabili</string>
+    <string name="mexerica_alone_changes_empty">Ancora nessuna cronologia</string>
+    <string name="mexerica_alone_changes_failed">Impossibile caricare la cronologia</string>
+    <string name="mexerica_alone_changes_kept">Le modifiche annullabili si conservano per %1$d giorni.</string>
+    <string name="mexerica_alone_load_more">Carica di più</string>
+    <string name="mexerica_alone_task">Compito</string>
+    <string name="mexerica_alone_bot">Bot</string>
+    <string name="mexerica_alone_today">Oggi</string>
+</resources>

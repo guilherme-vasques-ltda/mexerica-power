@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_alone_switch">Ohne Nachfrage handeln, wenn es sich rückgängig machen lässt</string>
+    <string name="mexerica_alone_on_help">Wenn du in deinem privaten Chat darum bittest, erledigen Berga und die Bots, die automatisch freigeben, das sofort. Du siehst, was sich geändert hat, und kannst es 30 Tage lang rückgängig machen.</string>
+    <string name="mexerica_alone_off_help">Aus: Berga und deine Bots fragen vor jeder dieser Änderungen.</string>
+    <string name="mexerica_alone_always_ask">Immer vorher fragen</string>
+    <string name="mexerica_alone_always_ask_kind">Immer vorher fragen: %1$s</string>
+    <string name="mexerica_alone_will_ask">Ab jetzt wirst du vorher gefragt</string>
+    <string name="mexerica_alone_load_failed">Deine Auswahl konnte nicht geladen werden.</string>
+    <string name="mexerica_alone_save_failed">Konnte nicht gespeichert werden. Versuche es erneut.</string>
+    <string name="mexerica_alone_notes">Notizen</string>
+    <string name="mexerica_alone_people">Menschen</string>
+    <string name="mexerica_alone_bot_faces">Gesichter der Bots</string>
+    <string name="mexerica_alone_conversation_names">Namen von Konversationen</string>
+    <string name="mexerica_alone_undo">Rückgängig machen</string>
+    <string name="mexerica_alone_undone">Rückgängig gemacht</string>
+    <string name="mexerica_alone_undo_failed">Konnte nicht rückgängig gemacht werden. Versuche es erneut.</string>
+    <string name="mexerica_alone_changed_after">Es wurde danach geändert, daher wurde nichts rückgängig gemacht</string>
+    <string name="mexerica_alone_renamed">Konversation umbenannt: %1$s → %2$s</string>
+    <string name="mexerica_alone_new_face">Neues Gesicht für %1$s: %2$s → %3$s</string>
+    <string name="mexerica_alone_contact_added">Kontakt hinzugefügt: %1$s</string>
+    <string name="mexerica_alone_contact_updated">Kontakt aktualisiert: %1$s</string>
+    <string name="mexerica_alone_note_saved">Notiz gespeichert: %1$s</string>
+    <string name="mexerica_alone_note_updated">Hinweis aktualisiert: %1$s</string>
+    <string name="mexerica_alone_field_name">Name</string>
+    <string name="mexerica_alone_field_category">Kategorie</string>
+    <string name="mexerica_alone_field_contact">Kontakt</string>
+    <string name="mexerica_alone_field_title">Titel</string>
+    <string name="mexerica_alone_field_text">Text</string>
+    <string name="mexerica_alone_field_face">Gesicht</string>
+    <string name="mexerica_alone_changes">Änderungen, die du rückgängig machen kannst</string>
+    <string name="mexerica_alone_changes_empty">Noch kein Verlauf</string>
+    <string name="mexerica_alone_changes_failed">Der Verlauf konnte nicht geladen werden</string>
+    <string name="mexerica_alone_changes_kept">Änderungen, die du rückgängig machen kannst, werden %1$d Tage aufbewahrt.</string>
+    <string name="mexerica_alone_load_more">Mehr laden</string>
+    <string name="mexerica_alone_task">Aufgabe</string>
+    <string name="mexerica_alone_bot">Bot</string>
+    <string name="mexerica_alone_today">Heute</string>
+</resources>

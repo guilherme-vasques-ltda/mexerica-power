@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_alone_switch">Działaj bez pytania, gdy można to cofnąć</string>
+    <string name="mexerica_alone_on_help">Gdy poprosisz o to w swoim prywatnym czacie, Berga i Bots, które zatwierdzają automatycznie, zrobią to od razu. Widzisz, co się zmieniło, i możesz to cofnąć przez 30 dni.</string>
+    <string name="mexerica_alone_off_help">Wyłączone: Berga i Twoje Bots pytają przed każdą z tych zmian.</string>
+    <string name="mexerica_alone_always_ask">Zawsze pytaj najpierw</string>
+    <string name="mexerica_alone_always_ask_kind">Zawsze pytaj najpierw: %1$s</string>
+    <string name="mexerica_alone_will_ask">Od teraz najpierw padnie pytanie</string>
+    <string name="mexerica_alone_load_failed">Nie można załadować Twoich ustawień.</string>
+    <string name="mexerica_alone_save_failed">Nie udało się zapisać. Spróbuj ponownie.</string>
+    <string name="mexerica_alone_notes">Notatki</string>
+    <string name="mexerica_alone_people">Ludzie</string>
+    <string name="mexerica_alone_bot_faces">Twarze Bots</string>
+    <string name="mexerica_alone_conversation_names">Nazwy rozmów</string>
+    <string name="mexerica_alone_undo">Cofnij</string>
+    <string name="mexerica_alone_undone">Cofnięto</string>
+    <string name="mexerica_alone_undo_failed">Nie udało się cofnąć. Spróbuj ponownie.</string>
+    <string name="mexerica_alone_changed_after">Potem coś się zmieniło, więc nic nie cofnięto</string>
+    <string name="mexerica_alone_renamed">Zmieniono nazwę rozmowy: %1$s → %2$s</string>
+    <string name="mexerica_alone_new_face">Nowa twarz %1$s: %2$s → %3$s</string>
+    <string name="mexerica_alone_contact_added">Dodano kontakt: %1$s</string>
+    <string name="mexerica_alone_contact_updated">Kontakt zaktualizowany: %1$s</string>
+    <string name="mexerica_alone_note_saved">Uwaga zapisana: %1$s</string>
+    <string name="mexerica_alone_note_updated">Uwaga zaktualizowana: %1$s</string>
+    <string name="mexerica_alone_field_name">Imię</string>
+    <string name="mexerica_alone_field_category">Kategoria</string>
+    <string name="mexerica_alone_field_contact">Kontakt</string>
+    <string name="mexerica_alone_field_title">Tytuł</string>
+    <string name="mexerica_alone_field_text">Tekst</string>
+    <string name="mexerica_alone_field_face">Twarz</string>
+    <string name="mexerica_alone_changes">Zmiany, które można cofnąć</string>
+    <string name="mexerica_alone_changes_empty">Brak historii</string>
+    <string name="mexerica_alone_changes_failed">Nie można załadować historii</string>
+    <string name="mexerica_alone_changes_kept">Zmiany, które można cofnąć, są przechowywane przez %1$d dni.</string>
+    <string name="mexerica_alone_load_more">Załaduj więcej</string>
+    <string name="mexerica_alone_task">Zadanie</string>
+    <string name="mexerica_alone_bot">Bot</string>
+    <string name="mexerica_alone_today">Dzisiaj</string>
+</resources>
