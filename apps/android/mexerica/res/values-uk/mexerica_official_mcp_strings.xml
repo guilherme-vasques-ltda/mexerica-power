@@ -32,4 +32,5 @@
     <string name="mexerica_official_mcp_text_dinzo">Особисті витрати й залишки на рахунках у Dinzo. Лише читання.</string>
     <string name="mexerica_official_mcp_disconnect_dinzo">Bot одразу втратять доступ. Щоб також відкликати доступ у Dinzo, відʼєднайте Mexerica в налаштуваннях Dinzo.</string>
     <string name="mexerica_official_mcp_text_rankagents">Огляди та рейтинги інструментів ШІ. Лише читання.</string>
+    <string name="mexerica_official_mcp_text_bling">Товари, залишки, замовлення, рахунки та платежі в Bling. Лише читання.</string>
 </resources>

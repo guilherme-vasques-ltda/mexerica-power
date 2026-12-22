@@ -10,6 +10,7 @@ export type OfficialMcpProviderId =
   | 'himetrica'
   | 'dinzo'
   | 'rankagents'
+  | 'bling'
 
 export type OfficialMcpProvider = {
   id: OfficialMcpProviderId

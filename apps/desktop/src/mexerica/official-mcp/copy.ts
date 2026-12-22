@@ -33,6 +33,8 @@ export function officialMcpDescription(id: OfficialMcpId): string {
       return t('Look up Amazon products and price history in Keepa. Read only.')
     case 'rankagents':
       return t('Reviews and rankings of AI tools. Read only.')
+    case 'bling':
+      return t('Products, stock, orders, invoices and bills in Bling. Read only.')
   }
 }
 

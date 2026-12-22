@@ -149,6 +149,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('official MCP sign-in on MongoDB'
       enabled: true,
       providers: ['helium10', 'titanos', 'visor'],
       rankAgents: false,
+      bling: false,
       titanosStudioRead: false,
       titanosPrivateMedia: false,
       titanosProof: undefined,

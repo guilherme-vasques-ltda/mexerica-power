@@ -32,4 +32,5 @@
     <string name="mexerica_official_mcp_text_dinzo">รายจ่ายส่วนตัวและยอดคงเหลือใน Dinzo อ่านได้อย่างเดียว</string>
     <string name="mexerica_official_mcp_disconnect_dinzo">Bot จะเข้าใช้ไม่ได้ทันที หากต้องการถอนสิทธิ์ใน Dinzo ด้วย ให้ยกเลิกการเชื่อมต่อ Mexerica ในการตั้งค่าของ Dinzo</string>
     <string name="mexerica_official_mcp_text_rankagents">รีวิวและอันดับของเครื่องมือ AI อ่านอย่างเดียว</string>
+    <string name="mexerica_official_mcp_text_bling">สินค้า สต็อก คำสั่งซื้อ ใบกำกับภาษี และบิลใน Bling อ่านอย่างเดียว</string>
 </resources>

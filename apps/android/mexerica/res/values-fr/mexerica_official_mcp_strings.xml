@@ -32,4 +32,5 @@
     <string name="mexerica_official_mcp_text_dinzo">Dépenses personnelles et soldes dans Dinzo. Lecture seule.</string>
     <string name="mexerica_official_mcp_disconnect_dinzo">Les Bots perdent immédiatement leur accès. Pour retirer aussi l’accès dans Dinzo, déconnectez Mexerica dans les paramètres de Dinzo.</string>
     <string name="mexerica_official_mcp_text_rankagents">Avis et classements d’outils d’IA. Lecture seule.</string>
+    <string name="mexerica_official_mcp_text_bling">Produits, stock, commandes, factures et comptes dans Bling. Lecture seule.</string>
 </resources>

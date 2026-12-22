@@ -35,8 +35,8 @@ class OfficialMcpTest {
     @After fun reset() = OfficialMcpReturns.clear()
 
     @Test fun theProvidersSitInTheirContractCategories() {
-        assertEquals(listOf("titanos", "otto", "visor", "higgsfield", "helium10", "junglescout", "conty", "himetrica", "dinzo", "rankagents"), OfficialMcpContract.KNOWN.map { it.id })
-        assertEquals(listOf("Titanos", "Otto Doti", "Visor Finance", "Higgsfield", "Helium 10", "Jungle Scout", "Conty", "Himetrica", "Dinzo", "Rank Agents"), OfficialMcpContract.KNOWN.map { it.name })
+        assertEquals(listOf("titanos", "otto", "visor", "higgsfield", "helium10", "junglescout", "conty", "himetrica", "dinzo", "rankagents", "bling"), OfficialMcpContract.KNOWN.map { it.id })
+        assertEquals(listOf("Titanos", "Otto Doti", "Visor Finance", "Higgsfield", "Helium 10", "Jungle Scout", "Conty", "Himetrica", "Dinzo", "Rank Agents", "Bling"), OfficialMcpContract.KNOWN.map { it.name })
         val providers = OfficialMcpContract.KNOWN.map { OfficialMcpProvider(it.id, true, false, null) }
         assertEquals(
             listOf(CatalogGridContract.SALES, CatalogGridContract.SOCIAL, CatalogGridContract.FINANCE, CatalogGridContract.MEDIA,

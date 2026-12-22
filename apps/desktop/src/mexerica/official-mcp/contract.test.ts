@@ -70,6 +70,7 @@ test('the cards, ids and categories match the server contract', () => {
       'dinzo',
       'keepa',
       'rankagents',
+      'bling',
     ],
   )
   assert.deepEqual(OFFICIAL_MCP_IDS.map(officialMcpCategory), [
@@ -84,6 +85,7 @@ test('the cards, ids and categories match the server contract', () => {
     'finance',
     'research',
     'research',
+    'sales',
   ])
 })
 
@@ -271,6 +273,8 @@ test("only an https sign-in page on the provider's own host opens", () => {
   assert.equal(isAuthorizeUrl('dinzo', 'https://api.dinzo.com.br/oauth/authorize'), true)
   assert.equal(isAuthorizeUrl('rankagents', 'https://rankagents.app/oauth/authorize'), true)
   assert.equal(isAuthorizeUrl('rankagents', 'https://www.rankagents.app/oauth/authorize'), false)
+  assert.equal(isAuthorizeUrl('bling', 'https://mcp.bling.com.br/authorize'), true)
+  assert.equal(isAuthorizeUrl('bling', 'https://www.bling.com.br/authorize'), false)
   assert.equal(isAuthorizeUrl('conty', 'https://api.dinzo.com.br/oauth/authorize'), false)
   assert.equal(isAuthorizeUrl('himetrica', 'https://www.himetrica.com/oauth/authorize'), false)
 })

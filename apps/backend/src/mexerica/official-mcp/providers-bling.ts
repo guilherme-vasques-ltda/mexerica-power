@@ -1,0 +1,55 @@
+import type { OfficialMcpProvider } from './provider-types'
+
+const ORIGIN = 'https://mcp.bling.com.br'
+
+export const blingProviders = {
+  bling: {
+    id: 'bling',
+    name: 'Bling',
+    resource: `${ORIGIN}/mcp`,
+    protectedResourceMetadata: `${ORIGIN}/.well-known/oauth-protected-resource`,
+    authorizationServerMetadata: `${ORIGIN}/.well-known/oauth-authorization-server`,
+    issuer: ORIGIN,
+    authorize: `${ORIGIN}/authorize`,
+    token: `${ORIGIN}/token`,
+    register: `${ORIGIN}/register`,
+    revoke: null,
+    issInResponse: false,
+    // The server also announces `bling:write`; it is never asked for.
+    scopes: ['bling:read'],
+    broadOnly: false,
+    loopback: true,
+    // developer.bling.com.br/mcp-server, its table of tools: only those that list or open a record.
+    readTools: new Set([
+      'listProducts',
+      'getProduct',
+      'listProductCategories',
+      'listProductGroups',
+      'listProductVariations',
+      'listProductBatches',
+      'listContacts',
+      'getContact',
+      'listProposals',
+      'getProposal',
+      'listSalesOrders',
+      'getSalesOrder',
+      'listNfes',
+      'getNfe',
+      'listNfces',
+      'listAccountPayables',
+      'listAccountReceivables',
+      'getAccountReceivableBoletos',
+      'getBordero',
+      'listWarehouses',
+      'getStockBalance',
+      'listPurchaseOrders',
+      'getPurchaseOrder',
+      'listLogistics',
+      'listProductSuppliers',
+      'listStatusModules',
+      'listStatusModuleActions',
+      'listStatusModuleTransitions',
+      'getCompanyBasicData',
+    ]),
+  },
+} satisfies Record<string, OfficialMcpProvider>

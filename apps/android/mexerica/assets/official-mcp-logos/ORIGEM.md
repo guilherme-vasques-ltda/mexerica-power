@@ -14,5 +14,6 @@ Os PNG foram reduzidos para 128×128, sem outra alteração. O app não busca a 
 | Helium 10     | Ícone do site                 | https://www.helium10.com (`/app/themes/helium10/assets/favicon/android-icon-192x192.png`) | Marca da Helium 10. Usada só para identificar o serviço conectado         |
 | Jungle Scout  | Ícone do site, sem alteração  | https://www.junglescout.com (`/wp-content/uploads/2025/04/favicon-16.svg`)              | Marca da Jungle Scout. Usada só para identificar o serviço conectado      |
 | Rank Agents   | Ícone do site, reduzido      | https://rankagents.app (`/brand/radar-scout-512.png`) | Marca do Rank Agents. Usada só para identificar o serviço conectado |
+| Bling         | Ícone do site, reduzido      | https://www.bling.com.br (`/wp-content/uploads/2026/07/cropped-bling_favicon-192x192.png`) | Marca do Bling. Usada só para identificar o serviço conectado |
 
 Os logos de terceiros são marcas de cada empresa. Ficam no app só para identificar o serviço que a pessoa conecta, sem sugerir parceria.

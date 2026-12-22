@@ -36,6 +36,14 @@ export function redirectUriFor(provider: OfficialMcpProvider, loopbackPort?: num
   return `http://127.0.0.1:${String(loopbackPort)}/callback`
 }
 
+/** Offered without being listed, each with its own switch. */
+const listed = (id: OfficialMcpProviderId, settings: typeof config.mexericaOfficialMcp) => {
+  if (id === 'rankagents') return settings.rankAgents
+  if (id === 'bling') return settings.bling
+
+  return settings.providers.includes(id)
+}
+
 /** Whether people on this server may sign in to (and use) the provider now. */
 export function providerAvailable(
   provider: OfficialMcpProvider,
@@ -43,9 +51,7 @@ export function providerAvailable(
 ): boolean {
   return (
     settings.enabled &&
-    (provider.id === 'rankagents'
-      ? settings.rankAgents
-      : settings.providers.includes(provider.id)) &&
+    listed(provider.id, settings) &&
     isClassified(provider) &&
     sealAvailable(settings) &&
     callbackUri(provider) !== null
