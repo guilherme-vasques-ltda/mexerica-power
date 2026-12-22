@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // Native adapter: the in-house Playbook/Case memory implementation exposed
 // through the Memory Provider SPI. This is the ONLY production file allowed to
 // import lib/agent/memory-native/** (dependency rule, enforced by the
@@ -136,7 +137,7 @@ export const nativeMemoryProvider: MemoryProvider = {
         onMemorySavedItem: ({ scope, item, title }) => {
           ctx.observer.saved(savedEventFromItem(scope, item, title))
         },
-        onMemoryFetched: (memoryId, kind, scope, label) => {
+        onMemoryFetched: (memoryId, kind, scope, label, matchedBy) => {
           ctx.observer.fetched({
             id: memoryId,
             scope,
@@ -144,6 +145,7 @@ export const nativeMemoryProvider: MemoryProvider = {
             // Fetch-time snapshot: the attribution judge's candidate content
             // for fetched-only memories (A4① — never re-read from the store).
             label,
+            ...(matchedBy ? { matchedBy } : {}),
           })
         },
         // The tool layer fires supersede BEFORE the saved frame (and alone on

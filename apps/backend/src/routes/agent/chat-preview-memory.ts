@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // Memory for Claude Code preview turns. The agent searches and saves memory
 // itself through its memory tools; the runtime only resolves the provider,
 // collects what those tools did, and records attribution after the turn.
@@ -53,6 +54,7 @@ export async function finishPreviewTurnMemory(args: {
       fetchedTeamIds: view.fetchedTeamIds,
       fetchedPersonalIds: view.fetchedPersonalIds,
       labels: Object.fromEntries(view.fetchedLabels),
+      ...(view.fetchedMatches.size ? { matchedBy: Object.fromEntries(view.fetchedMatches) } : {}),
     })
   }
 

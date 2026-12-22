@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { beforeEach, describe, expect, test } from 'bun:test'
 
 // The routes/agent barrel settles that package's import cycle; loading it
@@ -91,6 +92,25 @@ describe('finishPreviewTurnMemory', () => {
       turnKey: 'r1',
       fetchedPersonalIds: ['m2'],
     })
+  })
+
+  test('the frame says how each search hit was found, without any score', async () => {
+    const emitted: Record<string, unknown>[] = []
+    const acc = accumulator()
+
+    acc.observer.fetched({ id: 'm1', scope: 'team', label: 'Deploy guide', matchedBy: 'both' })
+    acc.observer.fetched({ id: 'm2', scope: 'personal', label: 'Opened by id' })
+    await finishPreviewTurnMemory({
+      sessionId: 's1',
+      userId: 'u1',
+      teamId: 't1',
+      requestId: 'r1',
+      memory: { turnMemory: { ...turnMemory, accumulator: acc } },
+      emitFrame: (frame) => emitted.push(frame),
+    })
+
+    expect(emitted[0]).toMatchObject({ fetchedIds: ['m1', 'm2'], matchedBy: { m1: 'both' } })
+    expect(JSON.stringify(emitted)).not.toMatch(/score|cosine/)
   })
 
   test('a turn that fetched nothing emits no frame but still records the turn', async () => {
