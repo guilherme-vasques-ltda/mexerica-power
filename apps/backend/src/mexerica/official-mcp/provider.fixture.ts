@@ -40,6 +40,8 @@ export function fakeProvider(provider: OfficialMcpProvider) {
     bearers: [] as string[],
     mcpBodies: [] as string[],
     grantScope: null as string | null,
+    /** The account the token response names, when the provider names it. */
+    sub: null as string | null,
     refreshAnswer: null as Response | null,
     refreshGate: null as Promise<void> | null,
     mcpStatus: 200,
@@ -123,6 +125,7 @@ export function fakeProvider(provider: OfficialMcpProvider) {
       token_type: 'Bearer',
       expires_in: 3600,
       scope,
+      ...(state.sub === null ? {} : { sub: state.sub }),
     })
   }
 

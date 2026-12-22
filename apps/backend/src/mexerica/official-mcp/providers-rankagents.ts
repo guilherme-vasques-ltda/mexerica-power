@@ -20,6 +20,7 @@ export const rankAgentsProviders = {
     broadOnly: false,
     signInLapses: true,
     refreshRepeatable: true,
+    namesAccount: true,
     readTools: new Set(['public_list', 'public_search', 'public_get', 'public_tiers']),
   },
 } satisfies Record<string, OfficialMcpProvider>

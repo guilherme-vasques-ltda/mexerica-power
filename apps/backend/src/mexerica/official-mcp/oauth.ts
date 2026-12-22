@@ -1,6 +1,7 @@
 import { createHash, randomBytes } from 'node:crypto'
 
 import { OfficialMcpOAuthError, defaultFetch, send } from './http'
+import { sha256 } from './store'
 
 import type { OAuthFetch } from './http'
 import type { OfficialMcpProvider } from './providers'
@@ -183,6 +184,19 @@ export function grantOf(
   }
 }
 
+/** The grant with the account it is for, where the provider names it. */
+function withAccount(
+  provider: OfficialMcpProvider,
+  body: Record<string, unknown> | null,
+  grant: OfficialMcpGrant,
+): OfficialMcpGrant {
+  const sub = body?.sub
+
+  return provider.namesAccount && typeof sub === 'string' && sub && sub.length <= 256
+    ? { ...grant, account: sha256(`${provider.id}:${sub}`) }
+    : grant
+}
+
 const form = (values: Record<string, string>) => new URLSearchParams(values).toString()
 
 async function tokenRequest(
@@ -223,7 +237,7 @@ export async function exchangeCode(
     fetchImpl,
   )
 
-  return grantOf(body, provider.scopes)
+  return withAccount(provider, body, grantOf(body, provider.scopes))
 }
 
 export async function refreshGrant(
@@ -244,7 +258,7 @@ export async function refreshGrant(
     fetchImpl,
   )
 
-  return grantOf(body, input.grant.scopes, input.grant, now)
+  return withAccount(provider, body, grantOf(body, input.grant.scopes, input.grant, now))
 }
 
 /** RFC 7009, best effort: a failure leaves the local deletion standing. */

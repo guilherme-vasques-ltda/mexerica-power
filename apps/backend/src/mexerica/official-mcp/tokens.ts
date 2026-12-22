@@ -153,6 +153,7 @@ export async function accessTokenFor(
           grant: sealOfficial(JSON.stringify(next), connectionContext(connection)),
           accessExpiresAt: next.expiresAt === null ? null : new Date(next.expiresAt),
           scopes: next.scopes,
+          ...(next.account ? { account: next.account } : {}),
           updatedAt: new Date(now()),
         },
         $inc: { generation: 1 },

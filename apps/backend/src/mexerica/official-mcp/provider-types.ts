@@ -50,6 +50,11 @@ export type OfficialMcpProvider = {
    * so a renewal whose answer was lost is asked once more and the grant is kept.
    */
   refreshRepeatable?: true
+  /**
+   * The token response names the person's account at the provider in `sub`: opaque, the same at
+   * every sign-in and never given to someone else. Signing the same account in again keeps its Bots.
+   */
+  namesAccount?: true
   /** A meta-tool that runs another tool by name: allowed only for a read tool named in `name`. */
   dispatchTool?: { name: string; argument: string; local: ReadonlySet<string> }
 }

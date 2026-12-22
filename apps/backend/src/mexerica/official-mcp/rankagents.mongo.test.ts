@@ -45,7 +45,7 @@ function rankAgents() {
     tokenBodies: [] as URLSearchParams[],
     tokenAnswers: [] as (Response | 'lost' | 'answered-then-lost')[],
     sent: [] as Sent[],
-    answers: [] as ((sent: Sent) => Response | null)[],
+    answers: [] as ((sent: Sent) => Response | null | Promise<Response>)[],
     data: (_: Sent): unknown => ({ items: [], nextOffset: null }),
   }
   const text = (value: unknown, extra: object = {}) =>
@@ -93,7 +93,7 @@ function rankAgents() {
 
       state.sent.push(sent)
 
-      return state.answers.shift()?.(sent) ?? text(state.data(sent))
+      return (await state.answers.shift()?.(sent)) ?? text(state.data(sent))
     }
 
     return base.fetch(url, init)
@@ -116,8 +116,11 @@ const deps = () => ({
   },
 })
 
-async function connect() {
-  const started = await startSignIn({ teamId, userId, provider: provider.id, initiator }, deps())
+async function signIn(target?: Parameters<typeof startSignIn>[0]['target']) {
+  const started = await startSignIn(
+    { teamId, userId, provider: provider.id, initiator, ...(target ? { target } : {}) },
+    deps(),
+  )
   const back = await finishCallback(provider.id, fake.approve(started.authorizeUrl), deps())
 
   if (!('code' in back)) throw new Error(back.error)
@@ -125,6 +128,12 @@ async function connect() {
     { teamId, userId, provider: provider.id, state: back.state, code: back.code, initiator },
     deps(),
   )
+
+  return { started, view }
+}
+
+async function connect() {
+  const { started, view } = await signIn()
 
   await setAccountBot({
     teamId,
@@ -412,6 +421,125 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Rank Agents on MongoDB', () => {
     })
   })
 
+  describe('signing in again', () => {
+    const replace = (id: string) => signIn({ kind: 'replace', connectionId: id })
+    const stored = (row: ObjectId) => officialMcpConnections().findOne({ _id: row })
+    const lapse = (row: ObjectId) =>
+      officialMcpConnections().updateOne(
+        { _id: row },
+        { $set: { status: 'reconnect' }, $unset: { grant: '' } },
+      )
+
+    test('the same account keeps its Bots and their rules, from any app', async () => {
+      fake.base.sub = 'person-1'
+      const { id, row } = await connect()
+      const owner = { botId: bot, teamId, ownerId: userId }
+
+      await mongoPackStore.saveStates(owner, { [`connector:${id}`]: 'off' }, new Date())
+      for (const again of [() => replace(id), () => signIn()]) {
+        await lapse(row)
+        const { view } = await again()
+
+        expect(view).toMatchObject({ id, status: 'active', botIds: [bot] })
+        expect(await servers()).toEqual([])
+      }
+      await mongoPackStore.saveStates(owner, {}, new Date())
+      expect(data((await read(id, 'public_list', { area: 'agents' })).text)).toContain('items')
+      expect((await stored(row))?.account).toMatch(/^[a-f0-9]{64}$/u)
+      expect(JSON.stringify(await stored(row))).not.toContain('person-1')
+      expect(await officialMcpConnections().countDocuments()).toBe(1)
+    })
+
+    test('an account still in use gets the new grant and the old one is revoked', async () => {
+      fake.base.sub = 'person-1'
+      const { id, row } = await connect()
+      const old = await accessTokenFor(row, deps())
+
+      await replace(id)
+      expect(await accessTokenFor(row, deps())).not.toBe(old)
+      expect(fake.base.revoked).toContain(old)
+    })
+
+    test('another account, or one the provider does not name, starts with no Bot', async () => {
+      for (const [first, second] of [
+        ['person-1', 'person-2'],
+        ['person-1', null],
+        [null, 'person-1'],
+        [null, null],
+      ] as const) {
+        await officialMcpConnections().deleteMany({})
+        fake.base.sub = first
+        const { id, row } = await connect()
+
+        await lapse(row)
+        fake.base.sub = second
+        const { view } = await replace(id)
+
+        expect(view.botIds).toEqual([])
+        expect(view.id).not.toBe(id)
+        expect(await stored(row)).toBeNull()
+      }
+    })
+
+    test('a wider grant or another entry in the team starts with no Bot', async () => {
+      fake.base.sub = 'person-1'
+      for (const change of [{ scopes: [] }, { membership: -1 }]) {
+        await officialMcpConnections().deleteMany({})
+        const { id, row } = await connect()
+
+        await officialMcpConnections().updateOne({ _id: row }, { $set: change })
+        expect((await replace(id)).view.botIds).toEqual([])
+      }
+    })
+
+    test('each renewal says which account it is, for an older connection or a new code', async () => {
+      const { id, row } = await connect()
+
+      expect((await stored(row))?.account).toBeUndefined()
+      for (const sub of ['person-1', 'person-1-new-code']) {
+        fake.base.sub = sub
+        clock += 2 * 3_600_000
+        await accessTokenFor(row, deps())
+      }
+      await lapse(row)
+      expect((await replace(id)).view).toMatchObject({ id, botIds: [bot] })
+    })
+
+    test('a Bot taken off while signing in stays off', async () => {
+      fake.base.sub = 'person-1'
+      const { id, row } = await connect()
+
+      await lapse(row)
+      const started = await startSignIn(
+        {
+          teamId,
+          userId,
+          provider: provider.id,
+          initiator,
+          target: { kind: 'replace', connectionId: id },
+        },
+        deps(),
+      )
+      const back = await finishCallback(provider.id, fake.approve(started.authorizeUrl), deps())
+
+      if (!('code' in back)) throw new Error(back.error)
+      await setAccountBot({
+        teamId,
+        userId,
+        provider: provider.id,
+        connection: id,
+        botId: bot,
+        allowed: false,
+      })
+      const view = await completeSignIn(
+        { teamId, userId, provider: provider.id, state: back.state, code: back.code, initiator },
+        deps(),
+      )
+
+      expect(view).toMatchObject({ id, botIds: [] })
+    })
+  })
+
   describe('reading in a conversation', () => {
     test('negotiation and the four tools are answered here, with nothing sent', async () => {
       const { id } = await connect()
@@ -541,15 +669,15 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Rank Agents on MongoDB', () => {
 
       fake.state.answers = [
         () => null,
-        (sent) => {
-          void taken()
+        async (sent) => {
+          await officialMcpConnections().updateOne(
+            { _id: new ObjectId(id) },
+            { $set: { botIds: [] } },
+          )
 
           return fake.text(whole(sent))
         },
       ]
-      const taken = () =>
-        officialMcpConnections().updateOne({ _id: new ObjectId(id) }, { $set: { botIds: [] } })
-
       fake.state.data = whole
       const response = await asBot(id)({
         jsonrpc: '2.0',
@@ -559,7 +687,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Rank Agents on MongoDB', () => {
       })
 
       expect(response.status).toBe(403)
-      expect(fake.state.sent.length).toBeLessThan(4)
+      expect(fake.state.sent).toHaveLength(2)
     })
 
     test('a batch is refused with nothing sent', async () => {
