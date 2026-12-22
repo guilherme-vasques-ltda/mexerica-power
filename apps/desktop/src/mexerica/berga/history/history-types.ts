@@ -1,7 +1,9 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // What was done in the person's name, as the server's read-only history lists it.
 
-export const HISTORY_KINDS = ['reply', 'delegation', 'plugin'] as const
+import type { AloneKind, Change } from '../../act-alone/types.ts'
+
+export const HISTORY_KINDS = ['reply', 'delegation', 'plugin', 'change'] as const
 export type HistoryKind = (typeof HISTORY_KINDS)[number]
 
 export const HISTORY_OUTCOMES = [
@@ -18,6 +20,7 @@ export const HISTORY_OUTCOMES = [
   'declined',
   'stopped',
   'skipped',
+  'undone',
 ] as const
 export type HistoryOutcome = (typeof HISTORY_OUTCOMES)[number]
 
@@ -37,6 +40,10 @@ export type HistoryEntry = {
   service?: string
   project?: string
   sessionId?: string
+  /** For a `change`: what it was about, what it replaced and the id that undoes it. */
+  subject?: AloneKind
+  changes?: Change[]
+  undoId?: string
 }
 
 export type HistoryPage = {
@@ -45,7 +52,7 @@ export type HistoryPage = {
   /** Records the server could not read now. */
   unavailable: HistoryKind[]
   bots: { botId: string; name: string }[]
-  retentionDays: { reply?: number; plugin?: number }
+  retentionDays: { reply?: number; plugin?: number; change?: number }
 }
 
 /** The Bot filter's value for what Berga did herself. */

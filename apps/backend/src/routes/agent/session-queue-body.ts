@@ -27,6 +27,7 @@ export function queuedChatBody(
     clientCapabilities: {
       localTools: chat.localTools,
       secretCard: chat.secretCard,
+      actionUndo: chat.actionUndo,
       ...(chat.chartTypes?.length ? { chartTypes: chat.chartTypes } : {}),
       ...(chat.uiCatalog?.length ? { uiCatalog: chat.uiCatalog } : {}),
       ...(chat.turnPause ? { turnPause: true } : {}),
@@ -71,6 +72,7 @@ export function queuedChatContext(
     locale,
     localTools: capabilities?.localTools === true,
     ...(capabilities?.secretCard === true ? { secretCard: true } : {}),
+    ...(capabilities?.actionUndo === true ? { actionUndo: true } : {}),
     ...(chartTypes ? { chartTypes } : {}),
     ...(uiCatalog ? { uiCatalog } : {}),
     ...(capabilities?.turnPause === true ? { turnPause: true as const } : {}),
