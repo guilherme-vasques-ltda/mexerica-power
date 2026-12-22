@@ -60,8 +60,11 @@ import { setupBergaIndexes } from '@/mexerica/berga/setup'
 import { setupBotDispatchIndexes } from '@/mexerica/bot-dispatch/idempotency'
 import { setupComputerWaitIndexes } from '@/mexerica/computer-wait/store'
 import { setupConversationFileMoveIndexes } from '@/mexerica/conversation-move/store'
+import { setupExternalMcpIndexes } from '@/mexerica/external-mcp/store'
 import { setupIdleCompactionIndexes } from '@/mexerica/idle-compaction/store'
+import { setupHeldMessageIndexes } from '@/mexerica/held-messages/store'
 import { setupLoopIndexes } from '@/mexerica/loops/store'
+import { setupScheduledCheckIndexes } from '@/mexerica/scheduled-gate/once/store'
 import { setupGateReadsStateIndexes } from '@/mexerica/scheduled-gate/reads/state'
 import { setupOpenAIAsyncIndexes } from '@/mexerica/openai-async/store'
 import { setupPersonalTasksIndexes } from '@/mexerica/personal-tasks/store'
@@ -125,6 +128,8 @@ export async function setupIndexes(): Promise<void> {
     ['bot-dispatch', setupBotDispatchIndexes],
     ['mexerica-idle-compactions', setupIdleCompactionIndexes],
     ['mexerica-loops', setupLoopIndexes],
+    ['mexerica-held-messages', setupHeldMessageIndexes],
+    ['mexerica-scheduled-checks', setupScheduledCheckIndexes],
     ['mexerica-gate-reads-state', setupGateReadsStateIndexes],
     ['mexerica-workflows', setupWorkflowIndexes],
     ['personal-tasks', setupPersonalTasksIndexes],
@@ -158,6 +163,7 @@ export async function setupIndexes(): Promise<void> {
     ['webhook-replay', setupWebhookReplayIndexes],
     ['openai-async', setupOpenAIAsyncIndexes],
     ['mcp-call-audit', setupMcpCallAuditIndexes],
+    ['external-mcp', setupExternalMcpIndexes],
     ['reminders', setupReminderIndexes],
     ['computer-waits', setupComputerWaitIndexes],
     ['conversation-file-moves', setupConversationFileMoveIndexes],

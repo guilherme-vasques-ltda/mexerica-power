@@ -8,6 +8,7 @@ import { useAgentSessions } from '../../components/sidebar/agentSessions.ts'
 import { useAgentAvatarPicks, isBotRow } from '../../lib/agentAvatarChoices.ts'
 import { useAgentRuntimeStates } from '../../lib/agentRuntimeStates.ts'
 import { refreshInputRequests } from '../../lib/inputRequestRefresh.ts'
+import { localizedServerError } from '../../mexerica/serverErrors.ts'
 
 import { answeredIn, inboxCount } from './inboxItems.ts'
 import { inboxListingQuery } from './inboxListing.ts'
@@ -70,7 +71,12 @@ export function answeringInbox<T>(requestId: string | undefined, send: Promise<T
     (error: unknown) => {
       answered.delete(requestId)
       // The server's own words, not the IPC wrapper and sentinel around them.
-      failures.set(requestId, parseAtlasError(error).message)
+      const { code, message } = parseAtlasError(error)
+
+      failures.set(
+        requestId,
+        code === 'suggestion_changed' ? localizedServerError(code, message) : message,
+      )
       emit()
     },
   )
@@ -178,13 +184,15 @@ export function replyInInbox(
   requestId: string,
   reply: InboxReply,
   onFailed: (reason: string | undefined) => void,
+  onSent?: () => void,
 ) {
   void (
     'dismissed' in reply
       ? dismissDecision(teamId, sessionId, requestId, reply.reason)
       : answerDecision(teamId, sessionId, requestId, { ...reply, answeredIn: 'inbox' })
   ).then((ok) => {
-    if (!ok) onFailed(failures.get(requestId))
+    if (ok) onSent?.()
+    else onFailed(failures.get(requestId))
   })
 }
 

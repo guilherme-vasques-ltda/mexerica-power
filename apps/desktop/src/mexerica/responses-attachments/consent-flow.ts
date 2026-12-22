@@ -1,14 +1,26 @@
 import {
+  frameTimes,
+  isVideoMime,
+  routeVideo,
+  VIDEO_LIMITS,
+  videoPath,
+} from '../../../shared/mexerica/video-attachments.ts'
+
+import {
   parseCapability,
   parseInspected,
   parseProof,
   parseReceipt,
   prepareIssue,
+  readVideoCapability,
+  record,
   sendMeta,
+  whole,
   windowApi,
 } from './contract.ts'
 import { defaultRange, isCandidatePath, toSelections } from './selection.ts'
 
+import type { VideoReview, VideoTransport } from '../../../shared/mexerica/video-attachments.ts'
 import type {
   Capability,
   Destination,
@@ -29,6 +41,9 @@ export type ConsentContext = {
   model: string
   modelLabel: string
   provider: string
+  channelBot?: string
+  /** A private Bot topic: its turns take no receipt, so nothing is offered, tested or inspected. */
+  topic?: boolean
 }
 export type SkipIssue = InspectIssue | 'pdf_only'
 export type Skipped = { path: string; name: string; issue: SkipIssue }
@@ -37,6 +52,7 @@ export type Offer = {
   picked: Picked[]
   skipped: Skipped[]
   destination?: Destination
+  video?: { provider: 'OpenAI' | 'Google' | null; review?: VideoReview }
 }
 /** A connection test that did not pass: the draft stays and the next send goes as before. */
 export type TestStopped = 'test_declined' | 'test_failed'
@@ -73,7 +89,7 @@ async function capabilityFor(
   paths: readonly string[],
   context: ConsentContext,
   api: ResponsesAttachmentsWindowApi,
-): Promise<Capability | TestStopped | null> {
+): Promise<Capability | TestStopped | 'topic_unavailable' | null> {
   const capabilityOf = api.mexericaResponsesAttachmentsCapability
   const scope = { teamId: context.teamId, chatId: context.conversationId }
   const read = async () =>
@@ -84,6 +100,8 @@ async function capabilityFor(
         )
       : null
   const found = await read()
+
+  if (context.topic) return found && 'topic_unavailable'
   const key = proofKey(context)
   const prove = api.mexericaProveOriginalPdf
 
@@ -106,6 +124,85 @@ async function capabilityFor(
   return proved?.version === 2 ? proved : 'test_failed'
 }
 
+async function offerVideo(
+  paths: readonly string[],
+  context: ConsentContext,
+  api: ResponsesAttachmentsWindowApi | null,
+): Promise<Offer | 'video_unavailable' | 'cancelled'> {
+  const inspect = api?.mexericaInspectResponsesAttachments
+
+  if (!api || !inspect || !api.mexericaPrepareResponsesAttachments) return 'video_unavailable'
+  const body = await readVideoCapability(
+    api,
+    context.instanceId,
+    context.model,
+    { teamId: context.teamId, chatId: context.conversationId },
+    context.channelBot,
+  )
+
+  if (!body) return 'video_unavailable'
+  const { transport, via } = body
+  const raw = record(transport.video)
+  const video: VideoTransport = { image: transport.image === true }
+
+  if (raw && Array.isArray(raw.mimeTypes) && whole(raw.bytes))
+    video.video = {
+      mimeTypes: raw.mimeTypes.filter(isVideoMime),
+      bytes: Math.min(raw.bytes, VIDEO_LIMITS.bytes),
+    }
+  const provider = via === 'responses' ? 'OpenAI' : via === 'gemini' ? 'Google' : null
+  const limits = { count: via === 'responses' ? 4 : 1, bytes: 25_000_000, audioMs: 20 * 60_000 }
+  const candidates = paths.filter(
+    (path) => videoPath(path) || (via === 'responses' && isCandidatePath(path)),
+  )
+  const skipped: Skipped[] = paths.flatMap((path) =>
+    candidates.includes(path) ? [] : [{ path, name: baseName(path), issue: 'unsupported' }],
+  )
+  const videos = paths.filter(videoPath)
+
+  if (videos.length !== 1 || paths.length > limits.count || skipped.length) {
+    return {
+      limits,
+      picked: [],
+      skipped: paths.map((path) => ({ path, name: baseName(path), issue: 'unsupported' })),
+      video: { provider },
+    }
+  }
+  const result = await inspect(candidates).catch(() => null)
+
+  if (!Array.isArray(result) || result.length !== candidates.length) return 'cancelled'
+  const picked: Picked[] = []
+  let review: VideoReview | undefined
+
+  for (const [index, path] of candidates.entries()) {
+    const parsed = parseInspected(result[index])
+
+    if (!parsed.ok) {
+      skipped.push({ path, name: baseName(path), issue: parsed.issue })
+      continue
+    }
+    const range = defaultRange(parsed.file, limits)
+
+    if (range.kind === 'video') {
+      const mode = routeVideo(
+        range,
+        body.inputs.filter((input) => input === 'image' || input === 'video'),
+        video,
+      )
+
+      review = {
+        mode,
+        durationMs: range.durationMs,
+        atMs: mode === 'frames' ? frameTimes(range.durationMs) : [],
+      }
+    }
+    picked.push({ path, file: parsed.file, range })
+  }
+  if (!review && skipped.length === 0) return 'video_unavailable'
+
+  return { limits, picked, skipped, video: { provider, review } }
+}
+
 /**
  * What to ask before a send, or null when the host does not offer selected media.
  * Refusing local inspection cancels the whole send. Only the host reads files. Every other
@@ -115,7 +212,8 @@ export async function offerFor(
   paths: readonly string[],
   context: ConsentContext,
   api: ResponsesAttachmentsWindowApi | null = windowApi(),
-): Promise<Offer | TestStopped | 'cancelled' | null> {
+): Promise<Offer | TestStopped | 'cancelled' | 'video_unavailable' | 'topic_unavailable' | null> {
+  if (paths.some(videoPath)) return offerVideo(paths, context, api)
   const candidates = paths.filter(isCandidatePath)
 
   if (candidates.length === 0 || !api?.mexericaResponsesAttachmentsCapability) return null
@@ -173,6 +271,7 @@ export async function prepareConsent(
   if (destination && (destination.model !== context.model || picked.length !== 1))
     throw new PrepareError('unsupported')
   const turnId = newTurnId()
+  const video = picked.some(({ range }) => range.kind === 'video')
   let answer: unknown
 
   try {
@@ -185,13 +284,15 @@ export async function prepareConsent(
       prompt,
       selections: toSelections(picked),
       ...(destination && { capabilityVersion: 2 as const }),
+      ...(video && { videoVersion: 1 as const }),
+      ...(video && context.channelBot && { channelBot: context.channelBot }),
     })
   } catch (err) {
     throw new PrepareError(prepareIssue(err))
   }
   const receipt = parseReceipt(answer)
 
-  if (!receipt) throw new PrepareError('unavailable')
+  if (!receipt) throw new PrepareError(prepareIssue({ code: record(answer)?.issue }))
 
   return sendMeta(receipt, turnId)
 }

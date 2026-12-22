@@ -16,6 +16,7 @@ import { agentConversations } from './shared'
 import type { InputRequest, SlackDecisionMessageRef } from './pending-decision'
 import type { AgentConversation } from './shared'
 import type { WaitingAnswer } from '@/lib/agent/waiting-answers'
+import type { StatedAnswer } from '@/mexerica/berga/answer-suggestions'
 import type { SlackCardLeaseGuard } from '@/mexerica/slack-decision-sync'
 import type { ClientSession, Filter, ObjectId } from 'mongodb'
 
@@ -44,6 +45,8 @@ export type ClosedInputRequest = {
   messageId?: string
   resolution?: DecisionClosureMeta
   slackMessages?: SlackDecisionMessageRef[]
+  /** Mexerica: the owner's own answer, so Berga can suggest it when the same question returns. */
+  stated?: StatedAnswer
 }
 
 function resolveClosureMeta(

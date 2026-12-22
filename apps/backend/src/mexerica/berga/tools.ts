@@ -195,7 +195,7 @@ export function leaderTools() {
     tool(
       'berga_delegate',
       'Start one durable request per user turn. Group up to six independent or dependent steps. Use only owned bots. The combined result returns here in the background. Never infer approval.',
-      request,
+      request(),
       ({ actor, turnKey }, { steps }) => berga().dispatchBerga(actor, turnKey, steps),
     ),
     tool(

@@ -33,12 +33,14 @@
     "test-fixtures/activity-detail/*.tsx",
     "test-fixtures/whats-new/*.tsx",
     "test-fixtures/approval-default/*.tsx",
+    "test-fixtures/instruction-review/*.tsx",
     "test-fixtures/about-preview/*.tsx",
     "test-fixtures/meetings/*.tsx",
     "test-fixtures/grok-bridge/*.tsx",
     "test-fixtures/local-activity/*.tsx",
     "test-fixtures/machine-memory/*.tsx",
     "test-fixtures/bot-pins/*.tsx",
+    "test-fixtures/bot-plan/*.tsx",
     "test-fixtures/linear-task/*.tsx",
     "test-fixtures/connectors/*.tsx",
     "test-fixtures/connectors/*.ts",
@@ -46,6 +48,7 @@
     "test-fixtures/skyberga/*.tsx",
     "test-fixtures/plugins/*.ts",
     "test-fixtures/removed-person/*.tsx",
+    "test-fixtures/mail/*.tsx",
     "test-fixtures/personal-save/*.tsx",
     "test-fixtures/personal-save/*.ts",
     "test-fixtures/otto-chat/*.tsx",
@@ -68,7 +71,11 @@
     "test-fixtures/window-capture/*.tsx",
     "test-fixtures/next-prompt/*.tsx",
     "test-fixtures/method-proposal/*.tsx",
-    "test-fixtures/responses-attachments/*.tsx"
+    "test-fixtures/responses-attachments/*.tsx",
+    "test-fixtures/search-palette/*.tsx",
+    "test-fixtures/berga-history/*.tsx",
+    "test-fixtures/team-status/*.tsx",
+    "test-fixtures/personal-capy/*.tsx"
   ],
   // Unit tests run under `node --test` (pnpm test), not the renderer build, and
   // import node:test which isn't in the app's lib/types. Keep them out of tsc -b.

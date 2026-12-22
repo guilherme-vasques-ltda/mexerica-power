@@ -14,11 +14,16 @@ import { useBergaChatId } from '../berga/queries'
 
 import { AppRowView } from './AppRowView'
 import { compatibleLocalApps, hasAppStatus, hasNoAppAccess } from './computers'
-import { isDestinationApp, NO_DEVICE_APPS, PERSONAL_COMPUTERS_VERSION } from './contract'
+import {
+  ACCOUNT_DEVICES_VERSION,
+  isDestinationApp,
+  NO_DEVICE_APPS,
+  PERSONAL_COMPUTERS_VERSION,
+} from './contract'
 import { DestinationList } from './DestinationList'
 import { destinationApps } from './destinations'
 import { appRow, macApps, nowSummary } from './model'
-import { PersonalComputersPanel } from './OtherComputers'
+import { OtherDevicesPanel } from './OtherComputers'
 import { pickerBots } from './picker'
 import {
   useAskSystem,
@@ -135,7 +140,9 @@ function DeviceAppsContent({
   const compatible = settings && local ? compatibleLocalApps(offers, local) : offers
   const unverifiedLocal =
     !device || (local !== null && offers.some((offer) => !hasAppStatus(offer, local)))
-  const readComputers = settings && announced.personalComputers === PERSONAL_COMPUTERS_VERSION
+  const withPhones = announced.accountDevices === ACCOUNT_DEVICES_VERSION
+  const readDevices =
+    settings && (withPhones || announced.personalComputers === PERSONAL_COMPUTERS_VERSION)
   const botQuery = agentSessionsQuery(teamId)
   const botList = useQuery(
     { ...botQuery, queryKey: [...botQuery.queryKey, 'device-apps', userId] },
@@ -241,8 +248,15 @@ function DeviceAppsContent({
             )}
           </div>
         )}
-        {readComputers && (
-          <PersonalComputersPanel teamId={teamId} userId={userId} grants={access} botId={botId} />
+        {readDevices && (
+          <OtherDevicesPanel
+            key={String(withPhones)}
+            teamId={teamId}
+            userId={userId}
+            grants={access}
+            botId={botId}
+            withPhones={withPhones}
+          />
         )}
       </div>
     </section>

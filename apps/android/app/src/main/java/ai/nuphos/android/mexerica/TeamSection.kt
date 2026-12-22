@@ -147,9 +147,14 @@ internal fun MexericaTeamSection(
                 }
             }
         }
-        if (model.isAdmin && model.screens.shares && model.requests.isNotEmpty()) {
+        if (model.isAdmin && model.screens.shares && (model.requests.isNotEmpty() || model.requestsFailed)) {
             Text(stringResource(R.string.mexerica_team_requests), Modifier.padding(start = 12.dp, top = 8.dp).semantics { heading() },
                 style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            if (model.requestsFailed) {
+                Text(stringResource(R.string.mexerica_team_requests_failed),
+                    Modifier.padding(horizontal = 12.dp).testTag("mexerica-team-requests-failed"),
+                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+            }
             model.requests.forEach { request ->
                 Surface(color = MaterialTheme.colorScheme.surface, shape = MaterialTheme.shapes.large,
                     modifier = Modifier.fillMaxWidth().testTag("mexerica-team-request-${request.connectionId}")) {

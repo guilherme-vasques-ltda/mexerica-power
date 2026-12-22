@@ -1,5 +1,6 @@
 /* eslint-disable max-lines -- upstream metadata with the private topic relay hook */
 import { parseBotTopicRelay, relayBody } from '@/mexerica/bot-topics/relay-types'
+import { keptGuestMark } from '@/mexerica/guest-turn/mark'
 import { attributionWithHint, modelHintMetadata } from '@/mexerica/model-hint'
 import { keptOutsideSpans, outsideSpansBody } from '@/mexerica/outside-content'
 import { keptVoiceMark } from '@/mexerica/voice/relay/voice-mark'
@@ -51,7 +52,7 @@ export type MessageMetadata = MessageHintMetadata & {
   requestId?: string
   answeredIn?: 'inbox'
   /** The original card for readers when the tool call is outside the loaded history. */
-  answeredCard?: { body?: string; options: string[][] }
+  answeredCard?: { body?: string; options: string[][]; bergaSaidAt?: string }
   /** A Discord or Slack author with no verified Nuphos identity: the body is fenced for the model. */
   unattested?: true
   /** The stored CLI or agent token that sent it, for audit. */
@@ -62,6 +63,7 @@ export type MessageMetadata = MessageHintMetadata & {
   channelPost?: ChannelPostPreview
   /** Triggers a Bot was set up with, shown as a line above its first message. */
   createdTriggers?: CreatedTrigger[]
+  guest?: true // Mexerica: posted by a public Bot's guest turn, for people to see
   outsideSpans?: [number, number][] // Mexerica: a meeting message's call ranges, fenced for the model
 }
 
@@ -202,6 +204,7 @@ export function parseMessageMetadata(value: unknown): MessageMetadata | undefine
     ...(channelPost ? { channelPost } : {}),
     ...(createdTriggers ? { createdTriggers } : {}),
     ...keptVoiceMark(m), // Mexerica: a request said in a live call stays one when stored
+    ...keptGuestMark(m),
     ...keptOutsideSpans(m),
   })
 }
@@ -238,6 +241,7 @@ export function attributionHeader(id: string, metadata: unknown): string {
     replyTo,
     channelPost: _channelPost,
     answeredCard: _answeredCard,
+    guest: _guest,
     outsideSpans: _outsideSpans,
     ...trusted
   } = attribution

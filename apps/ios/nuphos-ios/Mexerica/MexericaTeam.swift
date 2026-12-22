@@ -23,12 +23,20 @@ enum MexericaTeam {
         func setTeamName(teamId: String, service: String, id: String, name: String?, revision: Int) async throws
         /// Nil when the server has no share requests.
         func shareRequests(teamId: String) async throws -> [ShareRequest]?
+        /// The people who are in the team now.
+        func teamPeople(teamId: String) async throws -> [Person]
         func requestShare(teamId: String, id: String) async throws
         func approveShare(teamId: String, connectionId: String, revision: Int, name: String?) async throws
         func declineShare(teamId: String, connectionId: String) async throws
         func unshare(teamId: String, connectionId: String) async throws
         /// The server's error code for a refused call; nil for anything else.
         func errorCode(_ error: Error) -> String?
+    }
+
+    /// Someone in the team, as these screens name them.
+    struct Person: Equatable, Identifiable, Sendable {
+        let id: String
+        let name: String
     }
 
     // MARK: - What the server announced
@@ -181,21 +189,36 @@ enum MexericaTeam {
         var isAdmin: Bool
         var rows: [Row]
         var requests: [ShareRequest]
+        /// The last read of the requests failed; `requests` are the ones from the read before.
+        var requestsFailed = false
+        /// Read for an administrator only, who chooses among them.
+        var people: [Person] = []
 
         var screens: Screens { MexericaTeam.screens(capabilities) }
         /// A member who is on no team connection sees nothing of them.
         var visible: Bool { isAdmin || !rows.isEmpty }
     }
 
-    /// Nil on a server without team connections: nothing is shown, and nothing is called.
-    static func load(server: Server, teamId: String, capabilities: Connect.Capabilities, isAdmin: Bool) async throws -> Overview? {
+    /// Nil on a server without team connections: nothing is shown, and nothing is called. `kept` is what the
+    /// same team showed before: the requests and the people stay when they cannot be read again, and only an
+    /// answer replaces them.
+    static func load(server: Server, teamId: String, capabilities: Connect.Capabilities, isAdmin: Bool,
+                     kept: Overview? = nil) async throws -> Overview? {
         let screens = screens(capabilities)
         guard screens.team, let connections = try await server.teamConnections(teamId: teamId) else { return nil }
         let names = await names(server: server, teamId: teamId, connections)
-        var requests: [ShareRequest] = []
-        if isAdmin && screens.shares { requests = (try? await server.shareRequests(teamId: teamId)) ?? [] }
-        return Overview(capabilities: capabilities, isAdmin: isAdmin,
-                        rows: rows(connections, names: names, isAdmin: isAdmin, capabilities: capabilities), requests: requests)
+        var overview = Overview(capabilities: capabilities, isAdmin: isAdmin,
+                                rows: rows(connections, names: names, isAdmin: isAdmin, capabilities: capabilities), requests: [])
+        if isAdmin && screens.shares {
+            do {
+                overview.requests = try await server.shareRequests(teamId: teamId) ?? []
+            } catch {
+                overview.requests = kept?.requests ?? []
+                overview.requestsFailed = true
+            }
+        }
+        if isAdmin { overview.people = (try? await server.teamPeople(teamId: teamId)) ?? kept?.people ?? [] }
+        return overview
     }
 
     /// The team names of every service the connections belong to; one that cannot be read keeps the plain label.

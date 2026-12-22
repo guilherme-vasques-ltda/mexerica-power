@@ -9,6 +9,7 @@ import { t } from '../../i18n'
 import { queryClient } from '../../lib/query/client'
 import { queryKeys } from '../../lib/query/keys'
 
+import { RetiredDefaultNotice } from './RetiredDefaultNotice'
 import { useDefaultModelVisit } from './useDefaultModelVisit'
 import { choiceOf, choiceValue } from '../../../shared/mexerica/team-default-model'
 
@@ -149,6 +150,8 @@ function Setting({ visit, rows, inventory }: { visit: Visit } & Connections) {
   const selected = saved && options.find((option) => option.value === choiceValue(saved))
   const canEdit = setting?.admin && !denied && !saving
   const canChoose = canEdit && options.length > 0
+  const savedCatalog =
+    saved && catalogs[eligible.findIndex((row) => row.runtimeId === saved.runtimeId)]?.data
 
   useLayoutEffect(() => {
     if (!restoreFocus.current || reading || saving || loading) return
@@ -244,6 +247,14 @@ function Setting({ visit, rows, inventory }: { visit: Visit } & Connections) {
       <p role="status" className="text-xs text-secondary">
         {status}
       </p>
+      {canChoose && !loading && saved && savedCatalog?.state === 'ready' && (
+        <RetiredDefaultNotice
+          teamId={scope.teamId}
+          saved={saved}
+          models={savedCatalog.models}
+          onUse={save}
+        />
+      )}
       <div className="flex flex-wrap gap-2 empty:hidden">
         {canEdit && saved && !canChoose && (
           <Button size="sm" variant="secondary" onClick={() => save(null)}>

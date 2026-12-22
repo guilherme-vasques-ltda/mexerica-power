@@ -59,6 +59,10 @@ val DangerDark = Color(0xFFF06757)
 val AttentionLight = Color(0xFFB83A0A)
 val AttentionDark = Color(0xFFF47A3F)
 
+// A row's swipe button, under white (`text.tertiary` light, `surface.hover` dark)
+val SwipeActionLight = Color(0xFF5E6064)
+val SwipeActionDark = Color(0xFF30353B)
+
 /**
  * Colors from `packages/design-tokens` (`tokens.mjs`): neutral surfaces and burnt-orange action in
  * light, slate surfaces and brand orange in dark. The characters a Bot wears are drawn for light

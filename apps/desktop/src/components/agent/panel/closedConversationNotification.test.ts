@@ -111,3 +111,14 @@ test('a turn parked on an approval gate says what it is waiting for', async () =
     'Waiting for your approval: Running a command\nI will restart the deployment.',
   )
 })
+
+test('a closed conversation notification points at the persisted reply', async () => {
+  const notification = await buildClosedConversationNotification({
+    title: 'Task',
+    fetchMessages: () =>
+      Promise.resolve([user('go'), { ...assistant('All done.'), id: 'persisted-1' }]),
+    wait: noWait,
+  })
+
+  assert.deepEqual(notification.target, { kind: 'reply', messageId: 'persisted-1' })
+})

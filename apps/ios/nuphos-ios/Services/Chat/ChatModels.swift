@@ -110,6 +110,9 @@ struct ChatMessage: Identifiable, Equatable, Sendable {
         /// The newest post a channel's wake-up brought (`channel-newest-post.ts`); nil
         /// for a notice from before posts were carried, which keeps today's line.
         var post: Post? = nil
+        /// Set for a new Bot's first turn: its body is instructions for the Bot, so only
+        /// the "Getting started" label is shown, as on the desktop.
+        var botStart = false
 
         struct Post: Equatable, Sendable {
             let id: String
@@ -142,6 +145,9 @@ struct ChatMessage: Identifiable, Equatable, Sendable {
     /// The sender id prefix of a channel's wake-up notice (`CHANNEL_SENDER_PREFIX`).
     static let channelSenderPrefix = "channel:"
 
+    /// The senders of a new Bot's first turn (`bot-onboarding.ts`).
+    static let botStartSenders: Set<String> = ["nuphos:bot-onboarding", "nuphos:bot-greeting"]
+
     var event: Event? {
         let source = metadata?["source"]?.stringValue
         let expected = source == "agent.thread" ? "agent" : source == "agent.resource" ? "system" : nil
@@ -154,11 +160,13 @@ struct ChatMessage: Identifiable, Equatable, Sendable {
         let senderId = metadata?["sender"]?["id"]?.stringValue ?? ""
         let channelId = source == "agent.resource" && senderId.hasPrefix(Self.channelSenderPrefix)
             ? String(senderId.dropFirst(Self.channelSenderPrefix.count)) : ""
-        return Event(name: name, logo: logo, text: text.trimmingCharacters(in: .whitespacesAndNewlines),
+        let botStart = source == "agent.resource" && Self.botStartSenders.contains(senderId)
+        return Event(name: name, logo: logo, text: botStart ? "" : text.trimmingCharacters(in: .whitespacesAndNewlines),
                      agentId: source == "agent.thread" ? (metadata?["sourceSessionId"]?.stringValue ?? metadata?["sender"]?["id"]?.stringValue) : nil,
                      runtime: runtime?.rawValue,
                      channelId: channelId.isEmpty ? nil : channelId,
-                     post: channelId.isEmpty ? nil : Event.Post(metadata?["channelPost"]))
+                     post: channelId.isEmpty ? nil : Event.Post(metadata?["channelPost"]),
+                     botStart: botStart)
     }
 
     var text: String {

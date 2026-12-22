@@ -1,4 +1,5 @@
 import {
+  isWorkflowCancelledStage,
   isWorkflowId,
   isWorkflowProjectId,
   isWorkflowRunStatus,
@@ -158,6 +159,7 @@ export function parseWorkflowRun(value: unknown): WorkflowRun | null {
     lastVerdict,
     tokens: run.tokens,
     reason: run.reason,
+    ...(isWorkflowCancelledStage(run.cancelledStage) ? { cancelledStage: run.cancelledStage } : {}),
     queuedAt: run.queuedAt,
     stageStartedAt: run.stageStartedAt,
     stageDeadlineAt: run.stageDeadlineAt,

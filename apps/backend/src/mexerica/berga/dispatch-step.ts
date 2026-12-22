@@ -1,5 +1,4 @@
 import { getConversationBySessionId } from '@/lib/agent/db'
-import { agentConversations } from '@/lib/agent/db/shared'
 import { getLocalActiveAgentRun } from '@/lib/agent/run-admission'
 import { getTeamMembership } from '@/lib/identity'
 import { logError } from '@/lib/observability'
@@ -17,9 +16,11 @@ import {
   stepField,
   stopTask,
 } from './dispatch-deps'
+import { hasStopped } from './dispatch-idle'
 import { ingestReport } from './dispatch-report'
-import { activeDispatch, bergaRequests, LIMITS } from './dispatch-store'
+import { activeDispatch, bergaRequests } from './dispatch-store'
 import { crashedStepNext, isCrashed, resumeCrashedStep } from './run-crash'
+import { checkRepeat, firstAttempt } from './until/run'
 
 import type { BergaRequestDoc, StoredStep } from './dispatch-store'
 import type { AgentConversation } from '@/lib/agent/db'
@@ -54,7 +55,7 @@ async function launchStep(doc: BergaRequestDoc, step: StoredStep, prepared: { do
     )
   const brief = step.brief ?? stepBrief(bot, step, dependenciesOf(doc, step), doc.voice)
 
-  if (!(await setStep(doc, step, ['starting'], { route, brief })))
+  if (!(await setStep(doc, step, ['starting'], { route, brief, ...firstAttempt(step) })))
     throw refuseStep('The request ended before preparation.')
   const actor = botActor(doc, bot.sessionId)
   // Under the specialist, so its Bot is the Task's credential source and permission mode.
@@ -180,61 +181,9 @@ async function retryStep(doc: BergaRequestDoc, step: StoredStep) {
   return true
 }
 
-const DESCENDANT_DEPTH = 3
-const DESCENDANTS_PER_LEVEL = 50
-
-/** Whether a thread the Task started, or one of theirs, has a run now: the Task is waiting on it, not stopped. */
-async function descendantRunning(doc: BergaRequestDoc, step: StoredStep) {
-  const { getActiveAgentRunsForSessions } = await import('@/lib/agent/run-store')
-  let parents = [step.sessionId]
-
-  for (let depth = 0; depth < DESCENDANT_DEPTH; depth++) {
-    const children = await agentConversations()
-      .find(
-        { userId: doc.userId, teamId: doc.teamId, parentSessionId: { $in: parents } },
-        { projection: { sessionId: 1 } },
-      )
-      .limit(DESCENDANTS_PER_LEVEL)
-      .toArray()
-
-    if (!children.length) return false
-    const runs = await getActiveAgentRunsForSessions(
-      children.map((child) => ({ userId: doc.userId, sessionId: child.sessionId })),
-    )
-
-    if (runs.some(Boolean)) return true
-    parents = children.map((child) => child.sessionId)
-  }
-
-  return false
-}
-
-/** Whether a step's Task has gone quiet: no run of its own or of a thread under it, no question or queued message, and nothing new for the stall limit. */
-async function hasStopped(doc: BergaRequestDoc, step: StoredStep, task: AgentConversation) {
-  const since = Math.max(
-    task.lastActiveAt.getTime(),
-    step.startedAt?.getTime() ?? 0,
-    step.retriedAt?.getTime() ?? 0,
-    doc.resumedAt?.getTime() ?? 0,
-  )
-
-  if (Date.now() - since < LIMITS.stallMs) return false
-  const { openInputRequests } = await import('@/lib/agent/db/pending-decision')
-
-  if (openInputRequests(task).length) return false
-  const { hasPendingUserMessages } = await import('@/lib/agent/pending-messages')
-
-  if (await hasPendingUserMessages(doc.userId, step.sessionId)) return false
-  const { getActiveAgentRunForSession } = await import('@/lib/agent/run-store')
-
-  if (await getActiveAgentRunForSession(doc.userId, step.sessionId)) return false
-
-  return !(await descendantRunning(doc, step))
-}
-
 /** A crashed step: back to running once its Task runs again; until then it waits as failed. */
 async function followCrash(doc: BergaRequestDoc, step: StoredStep, task: AgentConversation) {
-  if (!isCrashed(step)) return undefined
+  if (!isCrashed(step)) return
   const crashedAt = step.crashedAt?.getTime()
 
   if (crashedAt === undefined || task.userId !== doc.userId || task.teamId !== doc.teamId)
@@ -254,7 +203,7 @@ async function followCrash(doc: BergaRequestDoc, step: StoredStep, task: AgentCo
 
 /** A step whose report never came through the queue: read it, retry it once if it stalled, or fail it with the reason. */
 export async function checkProgress(doc: BergaRequestDoc, step: StoredStep) {
-  if (doc.pausedAt) return false
+  if (doc.pausedAt && !step.repeat) return false
   const task = await getConversationBySessionId(step.sessionId)
 
   if (!task || task.archivedAt || task.parentSessionId !== step.botId)
@@ -264,6 +213,11 @@ export async function checkProgress(doc: BergaRequestDoc, step: StoredStep) {
     })
   const report = task.taskReport
 
+  if (step.repeat) {
+    if (isCrashed(step)) return (await followCrash(doc, step, task)) ?? false
+
+    return checkRepeat(doc, step, task)
+  }
   if (report && report.id !== step.reportId)
     return ingestReport(doc, step, { ...report, status: report.status })
   const crashed = await followCrash(doc, step, task)

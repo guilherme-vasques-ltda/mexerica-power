@@ -5,6 +5,7 @@ import { windowCaptureChannels } from '../main/mexerica/window-capture/bridge.ts
 import { openExternal } from '../main/open-external'
 import { projectMemoryChannels } from '../project-memory/service'
 
+import { agentCredentialChannels } from './agent-credentials/channels'
 import { approvalDefaultChannels } from './approval-default'
 import { areaPreferenceChannels } from './area-preferences'
 import { attachmentUploadChannels } from './attachment-upload'
@@ -27,8 +28,10 @@ import { readConnectionPolicies, writeConnectionPolicy } from './connection-poli
 import { deliverablesExportChannels } from './deliverables-export'
 import { engineUpdatesChannels } from './engine-updates-electron'
 import { equivalentModelChannels } from './equivalent-models'
+import { modelCatalogChannels } from './model-catalog'
 import { autoCompactionChannels } from './auto-compaction'
 import { responseStyleChannels } from './response-style'
+import { instructionReviewChannels } from './instruction-review'
 import { readGithubAccountRules, writeGithubAccountRules } from './github-account-rules'
 import { readGmailAccounts, writeGmailAccount } from './gmail-accounts'
 import { gmailReviewChannels } from './gmail-reviews'
@@ -42,6 +45,7 @@ import {
 } from './google-link'
 import { homeChannels } from './home'
 import { legalConsentChannels } from './legal-consent'
+import { mailChannels } from './mail'
 import { mcpExtrasChannels } from './mcp-extras'
 import { mcpIconChannels } from './mcp-icons'
 import { memoryCenterChannels } from './memory-center'
@@ -63,8 +67,10 @@ import { vaultPasswordChannels } from './vault-password/channels'
 import { vaultRestartChannels } from './vault-restart'
 import { vaultTotpChannels } from './vault-totp/channels'
 import { vaultTrustChannels } from './vault-trust-channels'
+import { connectedAppsChannels } from './connected-apps'
 import { mcpCallAuditChannels } from './mcp-call-audit'
 import { searchChannels } from './search'
+import { selectedVideoHistoryChannels } from './video-attachments/history'
 import { voiceChannels } from './voice-realtime'
 import { taskCompletionChannels } from './task-completion'
 
@@ -81,9 +87,12 @@ import type { IpcMainInvokeEvent } from 'electron'
 export const mexericaAppChannels = {
   ...clockChannels,
   ...approvalDefaultChannels,
+  ...agentCredentialChannels,
   ...equivalentModelChannels,
+  ...modelCatalogChannels,
   ...autoCompactionChannels,
   ...responseStyleChannels,
+  ...instructionReviewChannels,
   ...memoryCenterChannels,
   ...memoryMethodChannels,
   ...projectMemoryChannels,
@@ -92,6 +101,7 @@ export const mexericaAppChannels = {
   ...botStorageChannels,
   ...bergaChannels,
   ...pluginChannels,
+  ...mailChannels,
   ...botBridgeChannels,
   ...homeChannels,
   ...legalConsentChannels,
@@ -105,6 +115,7 @@ export const mexericaAppChannels = {
   ...taskCompletionChannels,
   ...searchChannels,
   ...mcpCallAuditChannels,
+  ...connectedAppsChannels,
   ...privateRoomChannels,
   ...vaultEntryChannels(),
   ...vaultRestartChannels(),
@@ -138,6 +149,7 @@ export const mexericaAppChannels = {
   ...attachmentUploadChannels,
   ...checkpointChannels,
   ...responsesAttachmentChannels,
+  ...selectedVideoHistoryChannels,
   ...metaPdfChannels,
   ...offlineOutboxChannels,
   'atlas:googleLinkStatus': () => googleLinkStatus(),

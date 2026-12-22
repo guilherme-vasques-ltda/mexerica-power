@@ -11,6 +11,7 @@ import type { PaletteCommand } from './paletteCommands'
 export function PaletteCommandRows({
   listId,
   commands,
+  first = 0,
   query,
   selectedIndex,
   onSelect,
@@ -18,6 +19,8 @@ export function PaletteCommandRows({
 }: {
   listId: string
   commands: PaletteCommand[]
+  /** The first command's place among everything the arrows move over. */
+  first?: number
   query: string
   selectedIndex: number
   onSelect: (index: number) => void
@@ -35,15 +38,15 @@ export function PaletteCommandRows({
         {commands.map((command, index) => (
           <div
             key={command.id}
-            id={`${listId}-${String(index)}`}
+            id={`${listId}-${String(first + index)}`}
             role="option"
-            aria-selected={index === selectedIndex}
-            onMouseMove={() => onSelect(index)}
+            aria-selected={first + index === selectedIndex}
+            onMouseMove={() => onSelect(first + index)}
             onMouseDown={(event) => event.preventDefault()}
             onClick={() => onRun(command)}
             className={clsx(
               'flex h-10 cursor-pointer items-center gap-2.5 rounded-lg px-2.5',
-              index === selectedIndex ? 'bg-state-selected' : 'hover:bg-state-hover',
+              first + index === selectedIndex ? 'bg-state-selected' : 'hover:bg-state-hover',
             )}
           >
             <span className="flex size-6 shrink-0 items-center justify-center text-tertiary">

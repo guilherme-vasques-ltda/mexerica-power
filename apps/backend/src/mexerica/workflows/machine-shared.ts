@@ -1,7 +1,13 @@
 // Workflows (MEP-1389): shared pure machine types and state builders.
 import { ENDED_RETENTION_MS, MAX_COMPLETED_EFFECTS, MAX_HISTORY } from './policy'
 
-import type { RunHistoryEntry, RunStatus, StageDef, WorkflowDefinition } from './policy'
+import type {
+  CancelledStage,
+  RunHistoryEntry,
+  RunStatus,
+  StageDef,
+  WorkflowDefinition,
+} from './policy'
 
 const MINUTE = 60_000
 
@@ -26,6 +32,8 @@ export type MachineRun = {
   reason?: string
   endedAt?: Date
   expireAt?: Date
+  /** Times a person sent the run over the same step again; it keeps every wake-up's key unique. */
+  round?: number
 }
 
 export type RunState = {
@@ -42,6 +50,8 @@ export type RunState = {
   endedAt: Date | null
   expireAt: Date | null
   history: RunHistoryEntry[]
+  round?: number
+  cancelledStage?: CancelledStage
 }
 
 export type TransitionError = 'illegal_transition' | 'unknown_stage'
@@ -53,8 +63,13 @@ export const ok = (state: RunState): TransitionResult => ({ ok: true, state })
 export const runIdOf = (run: Pick<MachineRun, '_id'>): string =>
   typeof run._id === 'string' ? run._id : run._id.toHexString()
 
-export const idempotencyKeyFor = (runId: string, stageKey: string, attempt: number): string =>
-  `${runId}:${stageKey}:${attempt}`
+export const idempotencyKeyFor = (
+  runId: string,
+  stageKey: string,
+  attempt: number,
+  round = 0,
+): string =>
+  [runId, stageKey, String(attempt), ...(round > 0 ? [`r${String(round)}`] : [])].join(':')
 
 export function push(run: MachineRun, entry: RunHistoryEntry): RunHistoryEntry[] {
   return [...run.history, entry].slice(-MAX_HISTORY)
@@ -85,6 +100,7 @@ export function stateFrom(
     endedAt: null,
     expireAt: null,
     history,
+    ...(run.round === undefined ? {} : { round: run.round }),
     ...patch,
   }
 }
@@ -125,6 +141,7 @@ export function enterStage(
   history: RunHistoryEntry[],
   now: Date,
   from: RunStatus,
+  round?: number,
 ): RunState {
   return {
     status: statusForStage(stage, from),
@@ -132,7 +149,7 @@ export function enterStage(
     attempt,
     stageStartedAt: now,
     stageDeadlineAt: new Date(now.getTime() + stage.timeoutMinutes * MINUTE),
-    idempotencyKey: idempotencyKeyFor(runId, stage.key, attempt),
+    idempotencyKey: idempotencyKeyFor(runId, stage.key, attempt, round),
     pendingEffectKey: null,
     notBefore: null,
     completedEffects,
@@ -140,6 +157,7 @@ export function enterStage(
     endedAt: null,
     expireAt: null,
     history,
+    ...(round === undefined ? {} : { round }),
   }
 }
 
@@ -169,5 +187,7 @@ export function advanceFrom(
     { at: now, from: base.from, to: status, stageKey: currentKey, ...base.entry },
   ].slice(-MAX_HISTORY)
 
-  return ok(enterStage(runId, next, nextIndex, 0, completedEffects, history, now, base.from))
+  return ok(
+    enterStage(runId, next, nextIndex, 0, completedEffects, history, now, base.from, run.round),
+  )
 }

@@ -48,6 +48,9 @@ test('a client first used inside an agent-token request does not carry its team 
 
     expect(seen).toBeUndefined()
   } finally {
+    // Work another suite left behind may have opened the client while Redis was on: a client
+    // that never connects would hold closeRedis, and Redis would stay on for the later suites.
+    getRedis().disconnect()
     getSubscriber().disconnect()
     await closeRedis()
     Object.assign(config.redis, saved)

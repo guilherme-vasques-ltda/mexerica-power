@@ -18,6 +18,7 @@ import { towerQuery } from '../berga/queries'
 import { mergePages } from '../berga/tower-model'
 import { BotsSettings } from '../bot-settings/BotsSettings'
 import { CONNECT_AI_SECTION } from '../connect-ai/settings-nav'
+import { ConnectedAppsSection } from '../connected-apps/ConnectedAppsSection'
 import { FilesSettings } from '../files/FilesSettings'
 import { STORAGE_CONNECT_ANCHOR } from '../files/settings-link'
 import { ProjectManagement } from '../projects/ProjectManagement'
@@ -28,6 +29,7 @@ import { AppearanceWithParts } from './AppearanceParts'
 import {
   APPROVALS_SECTION,
   BOTS_SECTION,
+  CONNECTED_APPS_SECTION,
   ENGINES_SECTION,
   FILES_SECTION,
   APPEARANCE_SECTION,
@@ -54,7 +56,7 @@ function ApprovalsSection({
   onOpenConversation,
 }: SectionContext & { teamId: string }) {
   const tower = useInfiniteQuery(towerQuery(teamId, userId), queryClient)
-  const autonomy = tower.data ? mergePages(tower.data.pages)?.autonomy : undefined
+  const page = tower.data && mergePages(tower.data.pages)
 
   return (
     <div>
@@ -65,9 +67,10 @@ function ApprovalsSection({
           onRetry={() => void tower.refetch()}
         />
       )}
-      {autonomy && (
+      {page?.autonomy && (
         <AutonomyPanel
-          autonomy={autonomy}
+          autonomy={page.autonomy}
+          bots={page.bots}
           teamId={teamId}
           userId={userId}
           onOpenSession={(sessionId) => onOpenConversation?.(sessionId)}
@@ -191,6 +194,7 @@ export function MexericaSettingsSection({
   // Engines was its own screen before AI for Bots; a link to it still lands there.
   if (section === CONNECT_AI_SECTION || section === ENGINES_SECTION)
     return <AiForBotsSection teamId={teamId} />
+  if (section === CONNECTED_APPS_SECTION) return <ConnectedAppsSection userId={context.userId} />
   if (section === 'device.updates') return <UpdatesWithEngines {...context} />
   if (section === APPEARANCE_SECTION)
     return (

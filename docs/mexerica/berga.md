@@ -24,11 +24,15 @@ Se você pedir ajuda a um bot fora da especialidade dele, ele pode oferecer um r
 
 Depois de cinco aprovações manuais consecutivas em até 30 dias, o Berga sugere uma regra na Torre. **A quinta aprovação só gera a sugestão.** Até você aceitar, o Berga continua perguntando.
 
-![Sugestão de repasse do Inbox para a Agenda na Torre, com dados de demonstração.](images/berga-autonomia.png)
+![Aprovações automáticas agrupadas por Bot, com dados de demonstração.](images/berga-autonomia.png)
 
 1. Em **Aprovações automáticas**, clique em **Revisar**. Confira a origem, o destino, o título, as instruções completas e as datas das decisões.
 2. Confirme se quiser automatizar o mesmo repasse na mesma conversa privada. Se o título ou as instruções mudarem, o Berga volta a perguntar. Uma mudança nas permissões de conexão ou na configuração do especialista também exige nova confirmação.
 3. A regra vale por **10 usos ou 30 dias**, o que acontecer primeiro. Veja o uso e o vencimento na Torre. Você pode revogar a regra ali a qualquer momento. Uma recusa reinicia a sequência. Se dispensar a sugestão ou revogar a regra, o Berga só volta a sugeri-la depois de cinco novas aprovações manuais.
+
+No Desktop, a lista fica agrupada pelo Bot que pede. **Aprendendo** mostra quantas aprovações seguidas já contam, sem o texto do pedido, que só aparece quando a sugestão é feita. **Sugerida**, **Ativa**, **Pausada**, **Expirada**, **Limite de usos atingido** e **Revogada** dizem o motivo do estado. Um Bot sem registro aparece em **Ainda sem histórico**: isso não diz nada sobre a qualidade dele. A lista só mostra os seus próprios registros, e abri-la não muda nenhum.
+
+Para o app, `GET /berga/tower` devolve em `autonomy` os campos opcionais `learning` (até 50 registros em contagem, os mais recentes), `originIds` (todos os Bots com registro) e `changedAt` em cada regra pausada ou revogada. Um servidor anterior não os envia, e o app mostra só as regras que recebe.
 
 Reenvios e decisões automáticas ficam fora da contagem. Cada regra pertence à pessoa e à equipe que a criou. Autorizar um repasse permite iniciar a tarefa. As permissões das ferramentas continuam valendo. A regra não concede acesso total, autorização para pagamentos, publicações ou envio de mensagens externas.
 
@@ -53,6 +57,17 @@ Cada sugestão mostra as citações verificadas e o link **Abrir tarefa**. Você
 Se uma tarefa de origem for apagada, compartilhada ou excluída nos controles de memória, a sugestão fica oculta e o servidor bloqueia a ativação. Regras já ativas continuam visíveis sem a citação afetada. Você pode revogá-las em um clique, inclusive enquanto o aprendizado estiver pausado.
 
 O limite é de 12 regras ativas por pessoa em cada equipe. O servidor classifica a tarefa primeiro sem regras e só aplica as regras se o resultado for `nudge`. Elas nunca podem transformar `needs_user` ou `finished` em `nudge`, elevar a confiança, liberar um motivo para envio automático ou tornar um rascunho arriscado elegível para o modo autônomo.
+
+## Histórico
+
+**Histórico**, no topo da Torre e nos detalhes da Berga, mostra em um só lugar o que foi feito em seu nome nesta equipe, do mais novo para o mais antigo: respostas a tarefas paradas, trabalho passado aos seus Bots e pedidos a serviços externos. Cada linha diz o que foi feito, por quem, com qual aprovação, para onde foi e como terminou. Dá para filtrar por período, Bot e tipo.
+
+- Só você vê o seu histórico. A janela só lê: não desfaz nem repete uma ação.
+- Uma ação sem confirmação aparece como **Sem confirmação**, nunca como concluída. Quando o registro não diz mais quem aprovou, a linha não mostra aprovação.
+- As respostas ficam guardadas por 90 dias e os pedidos a serviços externos, por 7 dias. Se uma parte não puder ser lida, a janela diz qual.
+- Ações feitas direto em conectores do Mexerica Plugins (e-mail, agenda e outros) ainda não aparecem aqui.
+
+O servidor junta os registros que já existem (`GET /berga/history`), sem gravar nada novo, e anuncia o recurso com `history: 1`. Em um servidor mais antigo, o botão não aparece.
 
 ## Regras e limites
 

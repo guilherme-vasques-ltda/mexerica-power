@@ -247,7 +247,7 @@ class SwipeShotsFixtureDeviceTest {
             swipeRight(startX = left + 20f, endX = left + 220f)
         }
         waitTag("swipe-pin:chat-bling")
-        compose.onNodeWithTag("swipe-pin:chat-bling").assertTextEquals("Fixar Bot")
+        compose.onNodeWithTag("swipe-pin:chat-bling").assertTextEquals("Fixar")
         compose.onNodeWithTag("swipe-archive:chat-bling").assertDoesNotExist()
         settledShot("deslizar-fixar")
     }
@@ -304,7 +304,7 @@ class SwipeShotsFixtureDeviceTest {
             swipeLeft(startX = right - 20f, endX = right - 220f)
         }
         waitTag("swipe-pin:chat-bling")
-        compose.onNodeWithTag("swipe-pin:chat-bling").assertTextEquals("Fixar Bot")
+        compose.onNodeWithTag("swipe-pin:chat-bling").assertTextEquals("Fixar")
         compose.onNodeWithTag("swipe-archive:chat-bling").assertDoesNotExist()
     }
 

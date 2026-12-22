@@ -87,6 +87,10 @@ export async function setupReminderIndexes(): Promise<void> {
 
 const MAX_TEXT = 2000
 
+/** Mexerica (MEP-1554): reminders that are the clock of a one-time check. Only its own screen reaches them. */
+export const CHECK_REMINDER_PREFIX = 'mexerica-once-'
+const notACheck = { dedupeKey: { $not: new RegExp(`^${CHECK_REMINDER_PREFIX}`) } }
+
 type CreateReminder = {
   userId: string
   teamId?: string
@@ -195,6 +199,7 @@ export async function listReminders(
 ): Promise<Reminder[]> {
   return reminders()
     .find({
+      ...notACheck,
       userId: scope.userId,
       ...(filter.teamId ? { teamId: filter.teamId } : {}),
       // An agent conversation sees only its own, whatever it asks for.
@@ -213,6 +218,7 @@ export async function listReminders(
 export async function getReminder(scope: ReminderScope, id: string): Promise<Reminder> {
   const found = ObjectId.isValid(id)
     ? await reminders().findOne({
+        ...notACheck,
         _id: new ObjectId(id),
         userId: scope.userId,
         ...(scope.sessionId ? { sessionId: scope.sessionId } : {}),

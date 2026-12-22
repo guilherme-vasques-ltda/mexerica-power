@@ -30,6 +30,18 @@ Open **Connectors** from the bottom of the sidebar. In Desktop it opens as its o
 
 When separate authorization for Google Calendar is enabled on the server, a Bot also needs your approval through Google for that account. In the desktop app, open the connected account under Google Calendar to grant or remove read access for Bots. Connecting for yourself is not enough. Your per-Bot choices and hidden calendars still apply. Google can ask you to confirm a particular read in your direct conversation. Without your confirmation the requested read does not proceed. This optional mode does not allow Bots to create, edit or delete events, even by voice. You can still manage events yourself.
 
+### E-mail (Desktop, off by default)
+
+A server administrator turns this on; until then there is no **Email** item in the sidebar. It is available in the Desktop app only. iOS, Android and the CLI do not have it yet.
+
+- **Turn it on and connect:** open **Email** in the sidebar, choose **Turn on Email**, pick your provider (or **Other provider**, to type the IMAP and SMTP servers) and paste an **app password** created in the provider's security settings. Mexerica checks both servers before keeping the password, which is stored encrypted and never shown again. Up to **10 accounts** per person in each team. The mail servers must be on the public internet and use an encrypted connection, so a bridge running on your own computer does not work.
+- **Gmail:** when your server offers Mexerica Plugins, choose **Gmail** and pick an address you already connected in **Connectors**; there is no password to type. Mexerica keeps no copy of that connection: disconnecting the address in Connectors, or switching Gmail off there, stops it in Email too. Gmail connected through your team's own Google Cloud client is not listed yet; use an app password with **Other provider** for it. The first page of a Gmail folder shows 25 messages, and **All mail** takes the place of the archive.
+- **It is yours only:** nobody else in the team sees your accounts, messages or drafts. **Bots cannot read, write or send your e-mail through this page.**
+- **Read and organize:** folders, search, **All accounts** (with two accounts or more, each with its color), and archive, trash, read, unread and star for one or several messages. Opening a message does not mark it as read. Images from outside stay blocked until you choose **Show images** for that message.
+- **Write and reply:** drafts save on their own, up to 200, with attachments of up to 8 MB each and 20 MB in total. Nothing is sent until you choose **Send**.
+- **If it is not certain that a message went out,** the draft says it may have been sent. Check your Sent folder first: it is never sent again on its own.
+- **Turning it off** stops everything and keeps your accounts and drafts for when you turn it on again. Removing an account deletes its password from Mexerica and leaves the mail at the provider.
+
 ### Titanos library and Studio (optional)
 
 When the server and Titanos both enable these reads, sign in again, grant library or Studio access and allow the specific Bot on that account. Ask it to list private media or projects, inspect an item by ID, check a project's progress or compare versions of a piece. To resume later, keep the project and piece IDs and use the same account. These reads do not generate, change, attach or publish anything. Never paste a private file link or file contents into the conversation.
@@ -53,6 +65,16 @@ On Desktop, open a Linear issue in Mexerica and choose **Start task** next to it
 **Move the issue when starting** is on by default. When you confirm, Mexerica tries to move an open issue to the team's first in-progress status and assigns it to you only if it has no assignee. It does not reopen closed issues. Turn the option off to leave both the status and assignee unchanged. If the issue changed, the check expired or another Task is already starting, the window keeps what you wrote and offers **Check again** or asks you to try again in a moment; if your account can no longer see the issue, it stops there. If Linear cannot confirm the change, the Task is still available: the window offers **Open task** and **Open in Linear**, never a second start, so check the issue in Linear before changing it manually.
 
 The Bot receives your edited request and the issue reference, not the issue title, description, comments or attachments. It can read the linked issue when you ask in that private Task and its permission still allows it. Starting a Task does not post a comment or an attachment back to Linear. The action is only shown on servers with the new flow and the native Linear integration enabled.
+
+### Connected apps: another app reading your Bots (off by default)
+
+This is the opposite direction of a custom MCP server: an app outside Mexerica that speaks MCP reads the **name and state** of Bots you choose. It exists only on the official Mexerica server, for people who sign in to Mexerica there, and only after the feature is switched on; it is not on yet.
+
+- **Connect:** in the Desktop app, open **Settings → Privacy and security → Connected apps**, copy the address and paste it where the other app asks for an MCP server. Your browser opens; sign in to Mexerica, choose one team, the Bots (up to 50, only your own) and for how long: 1 hour, 1 day, 7 days or 30 days. Nothing comes selected. **Allow** or **Deny**.
+- **What the app reads:** each chosen Bot's name and whether it is working, waiting for you or idle. It does not read conversations, start Bots or change anything. Mexerica does not verify the app: continue only if you started the connection.
+- **See and end:** the same screen lists each connected app with where its access goes, the team, the Bots, until when and the last read. **Revoke access** ends it right away; what the app already received may stay with it. There is a browser version of the list for people without the Desktop app.
+- **It also ends** when the time is up, when you leave the team, sign out everywhere or delete the account. An archived Bot, or one that is no longer yours, stops appearing.
+- Connecting the same app again in the same team replaces the earlier connection. Which apps work depends on the app: it must support remote MCP servers with sign-in.
 
 ### MCP calls in the Audit log (off by default)
 
@@ -86,4 +108,5 @@ The **Plugins** page (`Installed`, `Available`, `Updates`) groups three things:
 ### Inbound Webhooks
 
 - **Trigger webhooks** (`POST /webhooks/:triggerId`): secret in `X-Webhook-Secret` or `?secret=`, plus AWS SNS signature verification.
+- A delivery that reads like an order planted for the Bot is accepted with `202` and `reason: "needs_review"`, and waits in the owner's **Inbox** instead of waking the Bot (see Automations → Held messages).
 - **Mexerica Plugins events:** events from connected accounts reach the server signed and verified (max 1 MB body, 10 min replay window); nothing to set up on your side.

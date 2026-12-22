@@ -1,3 +1,11 @@
+import { isVideoMime, validVideoRange } from '../../../shared/mexerica/video-attachments.ts'
+
+import type {
+  ChannelVideoPost,
+  VideoRange,
+  VideoMime,
+} from '../../../shared/mexerica/video-attachments.ts'
+
 /**
  * Renderer side of selected PDF and WAV analysis (MEP-1447). The host owns the bytes, the
  * consent grant and the request; the window only shows what will be sent and asks the person.
@@ -6,7 +14,7 @@
 export type PdfRange = { kind: 'pdf'; firstPage: number; lastPage: number; pageCount: number }
 export type AudioRange = { kind: 'audio'; startMs: number; endMs: number; durationMs: number }
 export type AttachmentRange = PdfRange | AudioRange
-export type Selection = { id: string; version: string; range: AttachmentRange }
+export type Selection = { id: string; version: string; range: AttachmentRange | VideoRange }
 
 export type Limits = { count: number; bytes: number; audioMs: number; pages?: number }
 export type Destination = {
@@ -19,6 +27,7 @@ export type Capability =
   | { version: 2; limits: Limits & { pages: number }; destination: Destination }
 export type ProofStatus = 'ok' | 'cancelled' | 'route' | 'unsupported'
 export type DocumentScope = { teamId: string; chatId: string }
+export type LocalVideoScope = { team: string; conversation: string; owner: string }
 
 export type InspectIssue = 'unsupported' | 'invalid_media' | 'limit' | 'unavailable'
 export type InspectedAttachment = {
@@ -26,7 +35,11 @@ export type InspectedAttachment = {
   version: string
   name: string
   size: number
-} & ({ kind: 'pdf'; pageCount: number } | { kind: 'audio'; durationMs: number })
+} & (
+  | { kind: 'pdf'; pageCount: number }
+  | { kind: 'audio'; durationMs: number }
+  | { kind: 'video'; mime: VideoMime; durationMs: number }
+)
 export type Inspected = { ok: true; file: InspectedAttachment } | { ok: false; issue: InspectIssue }
 
 export type PrepareRequest = {
@@ -38,6 +51,8 @@ export type PrepareRequest = {
   prompt: string
   selections: Selection[]
   capabilityVersion?: 2
+  videoVersion?: 1
+  channelBot?: string
 }
 export type PrepareIssue = 'consent_required' | InspectIssue
 
@@ -56,6 +71,12 @@ export type Coverage = {
 }
 
 export type ResponsesAttachmentsWindowApi = {
+  mexericaListLocalVideos?: (scope: LocalVideoScope) => Promise<unknown>
+  mexericaLocalVideoAction?: (
+    scope: LocalVideoScope,
+    id: string,
+    action: 'save' | 'remove',
+  ) => Promise<unknown>
   mexericaResponsesAttachmentsCapability?: (
     instanceId: string,
     model: string,
@@ -64,6 +85,15 @@ export type ResponsesAttachmentsWindowApi = {
   mexericaProveOriginalPdf?: (
     input: DocumentScope & { instanceId: string; model: string },
   ) => Promise<unknown>
+  mexericaVideoAttachmentCapability?: (
+    instanceId: string,
+    model: string,
+    scope: DocumentScope,
+    botId?: string,
+  ) => Promise<unknown>
+  mexericaPostChannelVideo?: (
+    post: ChannelVideoPost,
+  ) => Promise<{ ok: true } | { ok: false; issue: PrepareIssue }>
   mexericaInspectResponsesAttachments?: (paths: string[]) => Promise<unknown>
   mexericaPrepareResponsesAttachments?: (request: PrepareRequest) => Promise<unknown>
 }
@@ -81,6 +111,32 @@ export const record = (value: unknown): Record<string, unknown> | null =>
 
 export const whole = (n: unknown): n is number =>
   typeof n === 'number' && Number.isSafeInteger(n) && n >= 0
+
+export async function readVideoCapability(
+  api: ResponsesAttachmentsWindowApi,
+  instanceId: string,
+  model: string,
+  scope: DocumentScope,
+  botId?: string,
+) {
+  const capability = api.mexericaVideoAttachmentCapability
+
+  if (!capability || (botId && !api.mexericaPostChannelVideo)) return null
+  const body = record(await capability(instanceId, model, scope, botId).catch(() => null))
+  const transport = record(body?.transport)
+  const via = body?.via
+
+  if (
+    body?.version !== 1 ||
+    !transport ||
+    !Array.isArray(body.inputs) ||
+    (botId && via !== 'text') ||
+    (via !== 'responses' && via !== 'gemini' && via !== 'text')
+  )
+    return null
+
+  return { inputs: body.inputs as unknown[], transport, via }
+}
 
 const text = (value: unknown): value is string => typeof value === 'string' && value.length > 0
 
@@ -160,6 +216,11 @@ function inspectedKind(body: Record<string, unknown>): Inspected {
     return { ok: true, file: { ...base, kind: 'pdf', pageCount: body.pageCount } }
   if (body.kind === 'audio' && whole(body.durationMs) && body.durationMs > 0)
     return { ok: true, file: { ...base, kind: 'audio', durationMs: body.durationMs } }
+  if (body.kind === 'video' && isVideoMime(body.mime) && whole(body.durationMs)) {
+    const file = { ...base, kind: 'video' as const, mime: body.mime, durationMs: body.durationMs }
+
+    if (validVideoRange(file)) return { ok: true, file }
+  }
 
   return refused('unsupported')
 }

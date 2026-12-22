@@ -22,6 +22,7 @@
     <string name="mexerica_team_share_confirm">要求共用</string>
     <string name="mexerica_team_share_sent">要求已送出。團隊管理員會進行審核。</string>
     <string name="mexerica_team_requests">共用要求</string>
+    <string name="mexerica_team_requests_failed">無法載入共用要求。</string>
     <string name="mexerica_team_requested_by_name">由 %1$s 提出</string>
     <string name="mexerica_team_review">審閱</string>
     <string name="mexerica_team_a_member">一位成員</string>

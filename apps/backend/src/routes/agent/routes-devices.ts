@@ -33,6 +33,7 @@ import {
   issueDeviceJoinToken,
 } from '@/lib/agent/devices/join-tokens'
 import { tunnelBus } from '@/lib/agent/devices/local-runtime/bus'
+import { runtimePresenceStore } from '@/lib/agent/devices/local-runtime/presence'
 import { holderChannel } from '@/lib/agent/devices/local-runtime/protocol'
 import { forgetDeviceShares } from '@/lib/agent/devices/local-share-revoke'
 import { isDevicePresent } from '@/lib/agent/devices/presence'
@@ -108,6 +109,8 @@ export type AgentDeviceRouteDependencies = {
   disconnect: (userId: string, deviceId: string) => Promise<void>
   listDevices: (userId: string) => Promise<AgentDevice[]>
   isOnline: (userId: string, deviceId: string) => Promise<boolean>
+  /** Mexerica (MEP-1145): undefined when the computer's app does not say. */
+  computerPaused?: (userId: string, deviceId: string) => Promise<boolean | undefined>
   deleteDevice: (userId: string, deviceId: string) => Promise<boolean>
   /** Forgets every team's answers and trusts about a computer that is going away. */
   forgetDeviceShares: typeof forgetDeviceShares
@@ -142,6 +145,8 @@ const defaultDependencies: AgentDeviceRouteDependencies = {
   ownComputer,
   listDevices: listAgentDevicesForUser,
   isOnline: isDevicePresent,
+  computerPaused: async (userId, deviceId) =>
+    (await runtimePresenceStore().get(userId, deviceId))?.status?.computerPaused,
   deleteDevice: deleteAgentDevice,
   forgetDeviceShares,
   forgetOwnSignIn,

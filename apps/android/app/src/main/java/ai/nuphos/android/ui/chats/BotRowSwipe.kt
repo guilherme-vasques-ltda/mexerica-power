@@ -31,11 +31,12 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import ai.nuphos.android.ui.agent.ConversationRowInteractions
+import ai.nuphos.android.ui.theme.IosColor
 import ai.nuphos.android.ui.theme.IosText
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlin.math.roundToInt
 
-/** One button a swipe reveals: iOS's grey with an icon, or [color] (a destructive red) with its word only. */
+/** One button a swipe reveals: a neutral grey with an icon, or [color] (a destructive red) with its word only. */
 internal class BotSwipeAction(val id: String, val label: String, val icon: Painter?, val enabled: Boolean = true,
     val color: Color? = null, val invoke: () -> Unit)
 
@@ -120,8 +121,9 @@ internal fun BotRowSwipe(
                 CustomAccessibilityAction(label) { interactions.dismiss(); invoke(); true }
             }
         }) {
+        val neutral = IosColor.swipeAction
         fun Modifier.button(action: BotSwipeAction) = this.fillMaxHeight().width(SwipeButtonWidth)
-            .background(action.color ?: Color(0xFF8E8E93))
+            .background(action.color ?: neutral)
             .clickable(enabled = action.enabled) { interactions.dismiss(); action.invoke() }
             .testTag("swipe-${action.id}:$id")
         val showLeading = offset * sign > 0.5f

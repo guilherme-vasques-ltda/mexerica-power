@@ -1,12 +1,16 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 /* eslint-disable max-lines -- the file was at the limit; the machine memory API adds its lines */
+import type { AgentCredentialsWindowApi } from '../../shared/mexerica/agent-credentials'
 import type { ApprovalDefaultWindowApi } from '../../shared/mexerica/approval-default'
 import type { ComputerUseWindowApi } from '../../shared/mexerica/computer-use'
 import type { CheckpointsWindowApi } from '../../shared/mexerica/turn-undo-screen'
 import type { EquivalentModelsWindowApi } from '../../shared/mexerica/equivalent-models'
+import type { ModelCatalogWindowApi } from '../../shared/mexerica/model-catalog'
+import type { ConnectedAppsWindowApi } from '../../shared/mexerica/connected-apps'
 import type { McpCallAuditWindowApi } from '../../shared/mexerica/mcp-call-audit'
 import type { AutoCompactionWindowApi } from '../../shared/mexerica/auto-compaction'
 import type { ResponseStyleWindowApi } from '../../shared/mexerica/response-style'
+import type { InstructionReviewWindowApi } from '../../shared/mexerica/instruction-review'
 import type { BotTopicsWindowApi } from '../../shared/mexerica/bot-topics'
 import type { LegalConsentWindowApi } from '../../shared/mexerica/legal-consent'
 import type { MemoryLimit } from '../../shared/mexerica/machine-memory'
@@ -47,6 +51,7 @@ import type {
 import type { ConnectionPolicies, ConnectionPolicyChange } from './connection-policy-contract'
 import type { ConversationLifecycleWindowApi } from './conversation-lifecycle/window-api'
 import type {
+  AccountDevice,
   DeviceAppAccess,
   DeviceAppDecision,
   DeviceAppGrant,
@@ -72,6 +77,7 @@ import type {
 } from '../../shared/mexerica/method-proposal'
 import type { MethodCommand, MethodResult } from './methods/contract'
 import type { CatalogResult } from '../../shared/mexerica/plugin-catalog'
+import type { MailWindowApi } from '../../shared/mexerica/mail-contract'
 import type { PluginOp, Snapshot } from './plugins/contract'
 import type { ProjectCommand, ProjectResult, RecallMode } from './project-memory/contract'
 import type { ProjectResponse } from './projects/contract'
@@ -120,6 +126,7 @@ export type WhatsappPairingMessage = { botId: string; event: PairingEvent }
 /** The bridge calls Mexerica adds to the Desktop window API. */
 export type MexericaWindowApi = SealedWindowApi &
   PluginComponentsWindowApi &
+  MailWindowApi &
   SessionRecentsWindowApi &
   BotTopicsWindowApi &
   StorageWindowApi &
@@ -150,10 +157,14 @@ export type MexericaWindowApi = SealedWindowApi &
   PublicSearchWindowApi &
   ConversationLifecycleWindowApi &
   EquivalentModelsWindowApi &
+  ModelCatalogWindowApi &
   AutoCompactionWindowApi &
   ResponseStyleWindowApi &
+  InstructionReviewWindowApi &
   McpCallAuditWindowApi &
+  ConnectedAppsWindowApi &
   ApprovalDefaultWindowApi &
+  AgentCredentialsWindowApi &
   McpExtrasWindowApi &
   MexericaBridge
 
@@ -407,6 +418,7 @@ type MexericaBridge = AiBridge & {
   mexericaSetBotReactions(on: boolean): Promise<BotReactionsPreference>
   mexericaDeviceAppsCapabilities(): Promise<DeviceAppsCapabilities>
   mexericaDeviceAppsPersonalComputers(teamId: string, userId: string): Promise<PersonalComputer[]>
+  mexericaDeviceAppsAccountDevices(teamId: string, userId: string): Promise<AccountDevice[]>
   mexericaDeviceAppsGrants(botId: string): Promise<DeviceAppGrant[]>
   mexericaDeviceAppsSetGrant(input: {
     botId: string

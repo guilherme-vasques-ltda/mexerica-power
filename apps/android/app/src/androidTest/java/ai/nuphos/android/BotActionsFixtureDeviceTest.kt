@@ -390,7 +390,7 @@ class BotActionsFixtureDeviceTest {
         waitTag("swipe-pin:chat-bot1")
         settle()
         assertTrue("A swipe alone acts on nothing", writes.isEmpty())
-        compose.onNodeWithTag("swipe-pin:chat-bot1").assertTextEquals("Pin Bot").performClick()
+        compose.onNodeWithTag("swipe-pin:chat-bot1").assertTextEquals("Pin").performClick()
         // A pinned Bot moves to the shelf.
         compose.waitUntil(8_000) { store.pins.isNotEmpty() && writes.isNotEmpty() }
         assertEquals(listOf("PUT /teams/${teamA.id}/favorites"), writes)

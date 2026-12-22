@@ -28,6 +28,31 @@ struct MexericaDeviceAppsTests {
         check(!Wire.supportsInstallations(Data()), "404 body")
         check(!Wire.supportsInstallations(Data(#"{"deviceApps":{"installations":"1"}}"#.utf8)), "unreadable")
 
+        // The read-only list of the person's devices: only from a server that announces version 1.
+        typealias Model = MexericaDeviceAppsModel
+        check(Model.listsAccountDevices(Data(#"{"deviceApps":{"version":1,"accountDevices":1,"apps":[]}}"#.utf8)), "a server with the list")
+        for older in [#"{"deviceApps":{"version":1,"apps":[]}}"#, #"{"deviceApps":{"accountDevices":2}}"#, "{}", ""] {
+            check(!Model.listsAccountDevices(Data(older.utf8)), "no list: \(older)")
+        }
+        let devices = Model.accountDevices(Data(#"""
+        {"devices":[
+          {"deviceId":"mac","label":"Studio","platform":"macos","online":true},
+          {"deviceId":"pc","label":"PC","platform":"windows","online":false,"apps":[]},
+          {"deviceId":"ios_here","label":"iPhone","platform":"ios","apps":["calendar"]},
+          {"deviceId":"ios_other","label":"iPhone","platform":"ios","apps":["calendar","messages"]},
+          {"deviceId":"ios_later","label":"iPhone","platform":"ios","apps":["messages"]},
+          {"deviceId":"android_1","platform":"android","current":true,"apps":[]}
+        ]}
+        """#.utf8), without: "ios_here")
+        check(devices?.map(\.id) == ["mac", "pc", "ios_other", "ios_later", "android_1"], "this iPhone is not listed again")
+        check(devices?.map(\.apps) == [nil, [], ["calendar"], nil, []], "not verified, none and an app list stay apart")
+        check(devices?.map(\.online) == [true, false, nil, nil, nil], "presence only when the server says it")
+        check(devices?.last?.name == "Android" && devices?.first?.name == "Studio", "a device without a name shows its system")
+        check(Model.accountDevices(Data(#"{"devices":[]}"#.utf8), without: nil) == [], "no other device")
+        for bad in ["{}", "", #"{"devices":[{"platform":"ios"}]}"#, #"{"devices":[{"deviceId":"a","platform":"ios","apps":"calendar"}]}"#] {
+            check(Model.accountDevices(Data(bad.utf8), without: nil) == nil, "a malformed list is a failure, not an empty one: \(bad)")
+        }
+
         // The registration the server's strict body takes: ios, no Notes, no id until it has one.
         let encoder = JSONEncoder()
         let first = json(try! encoder.encode(Wire.Registration(installationId: nil, label: "iPhone")))
@@ -177,7 +202,6 @@ struct MexericaDeviceAppsTests {
         check(notLocation.ran == 1 && notLocation.sealedWith.isEmpty && notLocation.frame["ok"] as? Bool == true, "notLocation apps answer as before")
 
         // MARK: "This iPhone" and the card
-        typealias Model = MexericaDeviceAppsModel
         let offered = Data(#"{"deviceApps":{"version":1,"installations":1,"apps":[{"app":"notes","platforms":["macos"],"write":true},{"app":"location","platforms":["ios"]},{"app":"contacts","platforms":["macos","ios"]},{"app":"calendar","platforms":["macos","ios"],"write":true},{"app":"mail","platforms":["ios"]}]}}"#.utf8)
         check(Model.offers(offered) == [.init(app: "calendar", write: true), .init(app: "contacts", write: false), .init(app: "location", write: false)], "iOS apps in order, never Notes or an unknown app")
         check(Model.offers(Data(#"{"deviceApps":{"version":1,"apps":[{"app":"calendar","platforms":["ios"]}]}}"#.utf8)).isEmpty, "no installations announced: nothing shows")

@@ -7,6 +7,8 @@ import { useCurrentUser } from '../../../hooks/useCurrentUser'
 import { useStableCallback } from '../../../hooks/useStableCallback'
 import { t } from '../../../i18n'
 import { runtimeIsExecuting, runtimeAllows } from '../../../lib/runtimeExecution'
+import { PlanStrip } from '../../../mexerica/bot-plan/PlanStrip'
+import { liveTurnPlan } from '../../../mexerica/bot-plan/read'
 import { QuoteBanner } from '../../../mexerica/chat-quote/QuoteBanner'
 import { useConversationQuote } from '../../../mexerica/chat-quote/useConversationQuote'
 import { ChatUiTeamContext } from '../../../mexerica/chat-ui/chatUiTeam'
@@ -19,6 +21,7 @@ import { MethodProposalDock } from '../../../mexerica/method-proposal/MethodProp
 import { McpCatalogApproval } from '../../../mexerica/McpCatalogApproval'
 import { heldInFull } from '../../../mexerica/queue/held'
 import { McpElicitationPanel } from '../../../mexerica/mcp-extras/McpElicitationPanel'
+import { ConversationHeldMessages } from '../../../mexerica/held-messages/HeldMessages'
 import { MexericaQueuedStrip } from '../../../mexerica/queue/MexericaQueuedStrip'
 import { firstSteerableQueuedId } from '../../../mexerica/queue/sendFirstQueued'
 import { useQueueCapabilities } from '../../../mexerica/queue/state'
@@ -317,6 +320,22 @@ export function PanelConversationPage({ c }: { c: PanelViewCtx }) {
       }}
     />
   )
+  const running =
+    shown && !shown.readOnly && (shown.streaming || runtimeIsExecuting(shown.runtimeState))
+  const planItems = useMemo(
+    () => (running && shown ? liveTurnPlan(shown.messages) : null),
+    [running, shown],
+  )
+  // Only when there is something to show: a node here also silences the prompt suggestion.
+  const aboveStatus =
+    planItems || quote.activeQuote ? (
+      <>
+        {planItems && <PlanStrip items={planItems} />}
+        {quote.activeQuote && (
+          <QuoteBanner quote={quote.activeQuote} onCancel={quote.clearActiveQuote} />
+        )}
+      </>
+    ) : undefined
   const voiceHeld = shown && <VoiceSuspendedNotice suspension={voiceSuspension} />
   const heldRecovery =
     !shown?.readOnly && shown?.computerWaitRecovery?.length ? (
@@ -328,6 +347,9 @@ export function PanelConversationPage({ c }: { c: PanelViewCtx }) {
         insert={prompt.actions?.insert}
       />
     ) : null
+  const heldMessages = shown && !shown.readOnly && teamId && (
+    <ConversationHeldMessages teamId={teamId} sessionId={shown.sessionId} />
+  )
   const queued = offline.items.length ? (
     <>
       <OfflineQueuedStrip
@@ -339,12 +361,14 @@ export function PanelConversationPage({ c }: { c: PanelViewCtx }) {
       />
       {serverQueue}
       {heldRecovery}
+      {heldMessages}
       {voiceHeld}
     </>
   ) : (
     <>
       {serverQueue}
       {heldRecovery}
+      {heldMessages}
       {voiceHeld}
     </>
   )
@@ -463,14 +487,7 @@ export function PanelConversationPage({ c }: { c: PanelViewCtx }) {
                     <DelayedPanelReveal>
                       <Composer
                         outbox={localDelivery}
-                        aboveStatus={
-                          quote.activeQuote ? (
-                            <QuoteBanner
-                              quote={quote.activeQuote}
-                              onCancel={quote.clearActiveQuote}
-                            />
-                          ) : undefined
-                        }
+                        aboveStatus={aboveStatus}
                         onSend={quote.sendWithQuote}
                         onStop={stopActive}
                         onSendFirstQueued={sendFirstQueued}
@@ -487,6 +504,7 @@ export function PanelConversationPage({ c }: { c: PanelViewCtx }) {
                         runtimeControl={runtimeControl}
                         agentMenu={agentMenu}
                         modelSession={modelSession}
+                        videoDestination={shown.botTopicOf ? 'topic' : 'turn'}
                         modelLocked={
                           shown.botTopicOf
                             ? t('This topic keeps the model it was started with.')
@@ -511,14 +529,7 @@ export function PanelConversationPage({ c }: { c: PanelViewCtx }) {
                   ) : (
                     <Composer
                       outbox={localDelivery}
-                      aboveStatus={
-                        quote.activeQuote ? (
-                          <QuoteBanner
-                            quote={quote.activeQuote}
-                            onCancel={quote.clearActiveQuote}
-                          />
-                        ) : undefined
-                      }
+                      aboveStatus={aboveStatus}
                       onSend={quote.sendWithQuote}
                       onStop={stopActive}
                       onSendFirstQueued={sendFirstQueued}
@@ -544,6 +555,7 @@ export function PanelConversationPage({ c }: { c: PanelViewCtx }) {
                       runtimeControl={runtimeControl}
                       agentMenu={agentMenu}
                       modelSession={modelSession}
+                      videoDestination={shown.botTopicOf ? 'topic' : 'turn'}
                       modelLocked={
                         shown.botTopicOf
                           ? t('This topic keeps the model it was started with.')

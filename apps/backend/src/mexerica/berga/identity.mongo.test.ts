@@ -537,7 +537,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('BERGA identity on a real databas
 
     expect(full).toContain('Nuphos participant identity')
     expect(full.match(/^<nuphos_berga_role>$/gmu)).toHaveLength(1)
-    expect(full).toContain('Do it yourself whenever your own tools can')
+    expect(full).toContain('Long work you delegate with `berga_delegate` right away')
     expect(coordinator).not.toContain('Nuphos participant identity')
     expect(coordinator.match(/^<nuphos_berga_role>$/gmu)).toHaveLength(1)
     expect(coordinator).toContain('You do not do technical work yourself')
@@ -545,7 +545,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('BERGA identity on a real databas
       instructionsUpdate(member.teamId, member.userId, sessionId, true),
     )
 
-    expect(reminder.text).toContain('Do what you can yourself')
+    expect(reminder.text).toContain('Do quick work yourself')
   })
 })
 

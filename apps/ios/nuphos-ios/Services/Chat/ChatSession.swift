@@ -1428,6 +1428,7 @@ final class ChatSession {
                         // quietly and the transcript is read, as for a run that completed.
                         if code == "stream_unresumable", sawTurnComplete || isNativeRuntime { continue }
                         if code == "chat_model_incompatible" { return .failed(MexericaReplyFailure.Reason.chat_model_incompatible.text) }
+                        if let text = MexericaReplyFailure.noModelText(frame["errorText"]?.stringValue) { return .failed(text) }
                         lastErrorText = frame["errorText"]?.stringValue ?? String(localized: "The runtime hit an error.")
                         // A signed-out or out-of-usage agent runtime is not transient:
                         // every fresh retry re-hits the same refusal, so fail with the
@@ -1475,6 +1476,7 @@ final class ChatSession {
                     return .failed(ChatPayload.tooLargeMessage)
                 }
                 debugLog("HTTP \(status): \(bodyText ?? "")")
+                NuphosAPI.noteLegalConsent(status: status, data: Data((bodyText ?? "").utf8), token: token)
                 if fallback.sendsFresh(status: status, body: bodyText, resumed: shouldResume, framesReceived: resumeFrom, explicit: options.explicitResume, nativeRuntime: isNativeRuntime) {
                     // The stream is gone, not the turn: the run may have ended or
                     // moved on. Asking again would make the agent answer twice.
@@ -1702,7 +1704,7 @@ final class ChatSession {
         updated.createdAt = messages[i].createdAt ?? .now
         updated.turnOrigin = messages[i].turnOrigin
         messages[i] = updated
-        if case .error(let text) = outcome { error = text }
+        if case .error(let text) = outcome { error = MexericaReplyFailure.noModelText(text) ?? text }
         // The server persists the turn itself; no PUT while streaming.
     }
 

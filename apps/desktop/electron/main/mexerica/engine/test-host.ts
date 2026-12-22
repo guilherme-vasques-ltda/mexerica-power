@@ -27,6 +27,8 @@ export const fixture = Buffer.from(`
       if (!ticket) process.exit(1)
       if (protocol === 'openai-responses' && prompt === 'Check page') {
         const user = { role: 'user', content: [{ type: 'input_text', text: prompt }] }
+        const context = history.map(text => typeof text === 'string'
+          ? { role: 'user', content: [{ type: 'input_text', text }] } : text)
         const post = (route, body) => fetch(origin + route, {
           method: 'POST',
           headers: { authorization: 'Bearer ' + ticket, 'content-type': 'application/json' },
@@ -35,7 +37,7 @@ export const fixture = Buffer.from(`
         const measure = await post('/responses/input_tokens', { input: [user], truncation: 'disabled' })
         if (!measure.ok) return process.send({ kind: 'error' })
         const call = (input) => post('/responses', {
-          store: false, input,
+          store: false, input: [...context, ...input],
           context_management: [{ type: 'compaction', compact_threshold: 1000 }],
         })
         const response = await call([user])

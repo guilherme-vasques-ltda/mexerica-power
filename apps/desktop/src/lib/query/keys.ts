@@ -11,8 +11,12 @@ export const queryKeys = {
     [...queryKeys.team(teamId), 'default-model', userId, epoch, visit] as const,
   defaultModelCatalog: (setting: readonly unknown[], revision: number, runtimeId: string) =>
     [...setting, 'catalog', revision, runtimeId] as const,
+  /** The server's public model catalog: what is new, retired and its successor. */
+  modelCatalog: (teamId: string) => [...queryKeys.team(teamId), 'model-catalog'] as const,
   autoCompaction: (teamId: string, userId: string) =>
     [...queryKeys.team(teamId), 'auto-compaction', userId] as const,
+  answerSuggestion: (teamId: string, sessionId: string, requestId: string, updatedAt?: string) =>
+    [...queryKeys.team(teamId), 'answer-suggestion', sessionId, requestId, updatedAt] as const,
   triggers: (teamId: string) => [...queryKeys.team(teamId), 'triggers'] as const,
   triggerList: (teamId: string, ...scope: string[]) =>
     [...queryKeys.triggers(teamId), 'list', ...scope] as const,
@@ -65,6 +69,9 @@ export const queryKeys = {
   boxCapability: (userId: string | undefined) => ['user', userId, 'box-capability'] as const,
   channel: (teamId: string, channelId: string) =>
     [...queryKeys.team(teamId), 'channel', channelId] as const,
+  /** The Bot's checklist in its owner's private chat. */
+  botChatPlan: (teamId: string, channelId: string) =>
+    [...queryKeys.team(teamId), 'bot-chat-plan', channelId] as const,
   /** What the objects posts point to are now (#6602), each read once for every post naming it. */
   entityRefs: (teamId: string) => [...queryKeys.team(teamId), 'entity-ref'] as const,
   entityRef: (teamId: string, kind: string, id: string) =>

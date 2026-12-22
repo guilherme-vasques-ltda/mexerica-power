@@ -19,6 +19,7 @@ export const WEBHOOK_DELIVERY_REASONS = [
   'rate_limited',
   'paused',
   'unavailable',
+  'needs_review',
 ] as const
 
 export type WebhookDeliveryReason = (typeof WEBHOOK_DELIVERY_REASONS)[number]
@@ -84,6 +85,7 @@ export function buildLastWebhookDelivery(
 type DeliveryOutcome =
   | { kind: 'fired' }
   | { kind: 'held'; firesInSeconds: number }
+  | { kind: 'review' }
   | { kind: 'paused'; reason: string }
   | { kind: 'retry'; reason: string; retryAfterSeconds: number }
 
@@ -103,6 +105,8 @@ export function deliveryOutcomeStatus(
       return options?.invalidJson
         ? { status: 'held', reason: 'invalid_json', ...at }
         : { status: 'held', ...at }
+    case 'review':
+      return { status: 'held', reason: 'needs_review', ...at }
     case 'paused':
       return { status: 'paused', reason: 'paused', ...at }
     case 'retry':

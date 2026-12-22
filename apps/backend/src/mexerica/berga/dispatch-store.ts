@@ -1,8 +1,11 @@
 import { db } from '@/lib/db'
 import { AppError } from '@/lib/errors'
 
+import { untilView } from './until/view'
+
 import type { BergaRequestView } from './dispatch-view'
 import type { BergaOutcomeKind } from './step-outcome'
+import type { BergaUntil, StoredRepeat } from './until/types'
 
 export type { BergaRequestView, BergaStepOutcomeView } from './dispatch-view'
 
@@ -17,6 +20,8 @@ export type BergaStep = {
   model?: string
   effort?: string
   dependsOn?: number[]
+  /** Repeats the step until this is met or a limit is reached (MEP-1577). */
+  until?: BergaUntil
 }
 
 export type BergaStepStatus =
@@ -59,7 +64,7 @@ export type StoredHeldReport = {
 }
 
 export type StoredStep = Required<Pick<BergaStep, 'botId' | 'title' | 'prompt' | 'dependsOn'>> &
-  Pick<BergaStep, 'runtimeId' | 'model' | 'effort'> & {
+  Pick<BergaStep, 'runtimeId' | 'model' | 'effort' | 'until'> & {
     index: number
     /** The native delegation request id: unguessable, so no agent can claim the Task first. */
     key: string
@@ -84,6 +89,8 @@ export type StoredStep = Required<Pick<BergaStep, 'botId' | 'title' | 'prompt' |
     outcome?: StoredOutcome
     /** A different report that arrived after the outcome, kept for the owner to review. */
     heldReport?: StoredHeldReport
+    /** Where a step with `until` stands. */
+    repeat?: StoredRepeat
     startingAt?: Date
     startedAt?: Date
     finishedAt?: Date
@@ -261,6 +268,7 @@ export function requestView(
             },
           }
         : {}),
+      ...untilView(step, audience),
       ...(step.heldReport ? { held: true as const } : {}),
       ...(step.route
         ? {
