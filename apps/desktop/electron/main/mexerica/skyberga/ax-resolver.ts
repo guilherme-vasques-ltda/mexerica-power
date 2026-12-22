@@ -222,7 +222,7 @@ export function createAxResolver(
                 : title === wanted
                   ? 7
                   : label.includes(wanted) || title.includes(wanted)
-                    ? whole(label) || whole(title)
+                    ? whole(label, description) || whole(title, description)
                       ? 4
                       : 3
                     : description.includes(wanted)

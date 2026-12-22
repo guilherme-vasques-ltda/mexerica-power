@@ -129,20 +129,36 @@ const restOfWord = new RegExp(`^(?:${letter}|')+`, 'u')
 // Slavic verbs that only gain a prefix: "instaluj" and "zainstaluj" are the same button.
 const sameVerb = /(?:^|\s)(?:za|за)$/u
 
+const wordsOf = (text: string) => text.trim().split(/\s+/u)
+const ending = (text: string) => wordsOf(text.slice(-128)).slice(-2).join(' ')
+
 /**
  * Whether a button found by a part of its name is the one asked for. A part is enough ("file" finds
  * "open file"), except where a wrong click costs: a button that sends to someone else, "ana" in
- * "send to anabela"; or deletes or does the opposite,
- * "save" in "don't save"; or that only holds the same letters, "ver" in "remover".
+ * "send to anabela"; or deletes when the request does not say so, "move" in "move to trash"; or
+ * does the opposite, "save" in "don't save"; or that only holds the same letters, "ver" in
+ * "remover". The description may be the only place that says a button deletes.
  */
-export function standsIn(request: string): (text: string) => boolean {
+export function standsIn(request: string): (text: string, description?: string) => boolean {
   const known = !exportAxLabel(request).includes('[redacted]')
   const asked = careOf(plain(request))
   const exact = !known && /[\p{N}@]/u.test(request)
 
-  return (text) => {
+  const reverts = (hint: string) => {
+    const care = careOf(plain(hint))
+
+    return (
+      (!asked.deletes && (care.deletes || (care.trashes && !asked.trashes))) ||
+      (care.undoes && !asked.undoes)
+    )
+  }
+
+  return (text, description = '') => {
     const care = careOf(plain(text))
-    const undoes = (care.undoes && !asked.undoes) || (care.deletes && !asked.deletes)
+
+    if (care.deletes && !asked.deletes) return false
+    if (reverts(wordsOf(description)[0] ?? '') || reverts(ending(description))) return false
+    const undoes = care.undoes && !asked.undoes
     const first = undoes || (known && care.sends && !asked.sends)
     const whole = !known && (care.sends || care.deletes || exact)
 
@@ -156,13 +172,14 @@ export function standsIn(request: string): (text: string) => boolean {
         !sameVerb.test(before.slice(-3))
       )
         continue
-      // Some languages put the verb last, "konto löschen". A longer text is a message, not a button.
-      const { deletes, undoes: reverts } = careOf(plain(after))
-      const verbLast = (deletes || reverts) && after.trim().split(/\s+/u).length <= 2
+      // Some languages put the verb last. Earlier on, it is part of a message.
+      if (first && (known || hasWord.test(before) || careOf(plain(ending(after))).undoes)) continue
+      if (care.denies || (care.trashes && !asked.deletes)) {
+        const said = careOf(plain(request + (restOfWord.exec(after)?.[0] ?? '')))
 
-      if (first && (known || hasWord.test(before) || verbLast)) continue
-      if (care.denies && !careOf(plain(request + (restOfWord.exec(after)?.[0] ?? ''))).denies)
-        continue
+        if (care.denies && !said.denies) continue
+        if (care.trashes && !said.trashes && !asked.deletes) continue
+      }
       if (!whole || (!joined(before, request) && !joined(request, after))) return true
     }
 

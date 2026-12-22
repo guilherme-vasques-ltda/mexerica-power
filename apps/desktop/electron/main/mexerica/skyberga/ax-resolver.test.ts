@@ -228,6 +228,38 @@ test('a covered name in the request must be on the chosen control', async () => 
   }
 })
 
+test('a part of a name does not find a button whose description says it deletes', async () => {
+  const pick = (label: string, text: string, description: string) =>
+    createAxResolver(async () => {
+      throw new Error('settled on this Mac')
+    }).resolve(
+      {
+        ...snapshot,
+        nodes: [
+          snapshot.nodes[0]!,
+          { ...snapshot.nodes[1]!, label: text, description, element_token: 's1:1' },
+        ],
+      },
+      { ...query, label },
+      signal(),
+    )
+
+  for (const [label, text, description] of [
+    ['Arquivo', 'Arquivo da Ana', 'Excluir'],
+    ['Ana', 'Arquivo da Ana', 'Excluir arquivo da Ana'],
+    ['Foto', 'Foto der Woche', 'Foto löschen'],
+  ] as const)
+    assert.deepEqual(await pick(label, text, description), { error: 'target_not_found' }, label)
+
+  for (const [label, text, description] of [
+    ['Arquivo', 'Arquivo da Ana', 'Abrir'],
+    ['Ana', 'Ana Souza', 'Vou excluir o arquivo amanhã'],
+    ['Lixeira', 'Abrir lixeira', 'Mostrar a lixeira'],
+    ['Excluir', 'Excluir arquivo', 'Excluir'],
+  ] as const)
+    assert.ok('target' in (await pick(label, text, description)), label)
+})
+
 test('a part of a name finds the button, except where a wrong click costs', async () => {
   const pick = (label: string, ...labels: string[]) =>
     createAxResolver(async () => {
@@ -271,7 +303,18 @@ test('a part of a name finds the button, except where a wrong click costs', asyn
     ['Assinatura', 'Cancelar assinatura', 'Voltar'],
     ['Excl', 'Excluir', 'Cancelar'],
     ['Papierkorb', 'Papierkorb leeren', 'Abbrechen'],
+    ['Ana', 'Ana, vou excluir o arquivo', 'Bruno'],
+    ['Mover', 'Mover para a lixeira'],
+    ['Mover', 'Mover para a lixeira', 'Cancelar'],
+    ['Mover', 'Mover para a lixeira', 'Remover'],
+    ['Lixeira', 'Esvaziar lixeira', 'Cancelar'],
+    ['Переместить', 'Переместить в корзину', 'Отмена'],
+    ['移到', '移到废纸篓', '取消'],
     ['Foto', 'Foto löschen', 'Abbrechen'],
+    ['Foto', 'Foto für alle löschen', 'Abbrechen'],
+    ['Foto', 'Foto aus Album entfernen', 'Abbrechen'],
+    ['ミュート', 'ミュート解除', 'キャンセル'],
+    ['음소거', '음소거 해제', '취소'],
     ['ゴミ箱', 'ゴミ箱を空にする', 'キャンセル'],
     ['ट्रैश', 'ट्रैश खाली करें', 'वापस'],
     ['Reencaminhar para Ana', 'Reencaminhar para Anabela', 'Cancelar'],
@@ -293,7 +336,12 @@ test('a part of a name finds the button, except where a wrong click costs', asyn
     ['Instaluj', 'Zainstaluj', 'Anuluj'],
     ['Excluir', 'Excluir conversa', 'Cancelar'],
     ['Canc', 'Cancelar', 'Voltar'],
-    ['Ana', 'Ana, vou excluir o arquivo', 'Bruno'],
+    ['Ana', 'Ana, vou enviar o arquivo', 'Bruno'],
+    ['Lixeira', 'Abrir lixeira', 'Cancelar'],
+    ['Lixe', 'Lixeira', 'Cancelar'],
+    ['Excluir', 'Excluir e mover para a lixeira', 'Cancelar'],
+    ['Lixeira', 'Mover para a lixeira', 'Cancelar'],
+    ['Добавить', 'Добавить в корзину', 'Отмена'],
     ['Não salvar', 'Não salvar alterações', 'Cancelar'],
     ['Download', '↓ Download…', 'Cancelar'],
     ['Ana', 'Anaさんに送信', 'キャンセル'],
