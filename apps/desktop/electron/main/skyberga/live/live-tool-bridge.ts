@@ -1,19 +1,20 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { randomUUID } from 'node:crypto'
-import { isActionIntent, routeLiveTool } from '../../../../../../packages/skyberga/src/v1.4.ts'
+import { isActionIntent, routeLiveToolV15 } from '../../../../../../packages/skyberga/src/v1.5.ts'
 import type {
   ActionIntent,
   ActionResult,
   LiveSnapshot,
-  LiveToolBridge,
+  LiveToolRouteV15,
   OverlayTarget,
   SkybergaGrant,
-} from '../../../../../../packages/skyberga/src/v1.4.ts'
+} from '../../../../../../packages/skyberga/src/v1.5.ts'
 import { sameGrant } from '../../mexerica/skyberga/safety-gate.ts'
 import { checkStepExpectation, evaluateGoalLocal } from '../../mexerica/skyberga/verify.ts'
 import type { VerificationEvidence } from '../../mexerica/skyberga/verify.ts'
 import type { LiveDirectStep } from '../../mexerica/skyberga/live-actions.ts'
 import { directLine } from './live-step-copy.ts'
+import type { DrawShape } from './live-draw.ts'
 import type { LiveDoing, LiveStepLine } from './live-step-copy.ts'
 import { readCall, readTool } from './live-tools-schema.ts'
 import type { LiveStep } from './live-tools-schema.ts'
@@ -42,6 +43,8 @@ type Options = {
   step?: (grant: SkybergaGrant, line: LiveStepLine) => void
   /** Draws an arrow and the short note at the control a `show` just highlighted. */
   point?: (grant: SkybergaGrant, note: string, turnId: string) => Promise<boolean>
+  /** Free drawing over the window in front, through the ink gate. False when nothing was drawn. */
+  sketch?: (grant: SkybergaGrant, shapes: readonly DrawShape[], turnId: string) => Promise<boolean>
 }
 
 function doingOf(tool: ToolCall['tool'], step: LiveStep | null, note: string | null): LiveDoing {
@@ -72,6 +75,8 @@ export function actionOutcome(
       return refused('protected_app')
     case 'target_changed':
       return refused('target_changed')
+    case 'verification_failed':
+      return refused('unconfirmed')
     case 'tap_lost':
     case 'stale_generation':
       return refused('live_paused')
@@ -102,7 +107,7 @@ export function createLiveToolBridge(options: Options) {
     const parsed = seen.size < 256 ? readCall(call.tool, call.input) : null
 
     if (!parsed) return refused('invalid_request')
-    const { selector, step, note, direct } = parsed
+    const { selector, step, note, direct, shapes } = parsed
     const fresh = options.context(grant)
 
     if (!fresh) return refused('screen_unavailable')
@@ -112,7 +117,7 @@ export function createLiveToolBridge(options: Options) {
       if (fresh.grant.mode !== call.tool) return refused('show_mode')
     }
     const inputRef = randomUUID()
-    const route = routeLiveTool(
+    const route = routeLiveToolV15(
       snapshot,
       {
         sessionId: grant.sessionId,
@@ -145,6 +150,13 @@ export function createLiveToolBridge(options: Options) {
 
       return options.direct(direct, fresh.grant, signal)
     }
+    if (shapes) {
+      if (!options.sketch || !sameGrant(fresh.grant, grant)) return refused('screen_unavailable')
+      options.step?.(grant, { kind: 'doing', doing: 'draw', label: '' })
+      const drawn = await options.sketch(fresh.grant, shapes, inputRef).catch(() => false)
+
+      return drawn ? toolDone : refused('screen_unavailable')
+    }
     options.step?.(grant, {
       kind: 'doing',
       doing: doingOf(call.tool, step, note),
@@ -152,8 +164,8 @@ export function createLiveToolBridge(options: Options) {
     })
     let outcome: ToolOutcome = refused('screen_unavailable')
     let used = false
-    const bridge: LiveToolBridge = {
-      async submitToSessionController(routed) {
+    const bridge = {
+      async submitToSessionController(routed: LiveToolRouteV15) {
         if (used || signal.aborted || routed.request.inputRef !== inputRef) return
         used = true
         const local = options.context(grant)

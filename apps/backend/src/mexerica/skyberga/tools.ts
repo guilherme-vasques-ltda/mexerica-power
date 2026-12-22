@@ -25,7 +25,8 @@ export const skybergaTools = {
     actions: ['show'],
   },
   skyberga_act: {
-    description: 'Prepare and verify one approved native action. Never retry an uncertain result.',
+    description:
+      'Prepare and verify one approved native action. completed means the result was seen on the screen. After an uncertain result, read the window again and decide from what it shows; never send the same action again without looking.',
     actions: ['click', 'type_text', 'scroll'],
   },
   skyberga_browser: {

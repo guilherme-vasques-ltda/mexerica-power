@@ -269,7 +269,7 @@ test('a finished action becomes done or the closest plain reason', () => {
     tap_lost: 'live_paused',
     stale_generation: 'live_paused',
     driver_error: 'failed',
-    verification_failed: 'failed',
+    verification_failed: 'unconfirmed',
   } as const
 
   for (const [error, reason] of Object.entries(cases))
@@ -392,7 +392,7 @@ test('a Live act carries exactly one step: click, right click, typing or scrolli
   )
 })
 
-test('the write tools tell the model every step, show a selector and a note, the rest a selector', () => {
+test('the write tools tell the model every step, show a selector and a note, draw its shapes, the rest a selector', () => {
   for (const tool of toolSchema) {
     const keys = Object.keys(tool.parameters.properties).sort()
 
@@ -408,6 +408,7 @@ test('the write tools tell the model every step, show a selector and a note, the
         'text',
         'url',
       ])
+    else if (tool.name === 'draw') assert.deepEqual(keys, ['shapes'])
     else if (tool.name === 'show') assert.deepEqual(keys, ['label', 'note', 'role'])
     else assert.deepEqual(keys, ['label', 'role'])
   }

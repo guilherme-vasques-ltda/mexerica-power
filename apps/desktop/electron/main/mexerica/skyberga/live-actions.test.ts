@@ -54,12 +54,17 @@ function rig(
     executor?: 'sent' | 'refused' | 'unknown'
     running?: string[]
     focus?: AxFacts | null
+    /** What was asked for never shows on the screen. */
+    nothingSeen?: boolean
   } = {},
 ) {
   const sent: unknown[] = []
   const opened: string[] = []
   const urls: string[] = []
-  const surface = options.surface === undefined ? notes : options.surface
+  let surface = options.surface === undefined ? notes : options.surface
+  const shows = (next: Partial<Surface>) => {
+    if (surface && !options.nothingSeen) surface = { ...surface, ...next }
+  }
   const run = createLiveDirect({
     platform: 'darwin',
     current: () => true,
@@ -73,6 +78,7 @@ function rig(
     focus: () =>
       options.focus === undefined ? { role: 'AXTextArea', title: 'Note' } : options.focus,
     page: () => null,
+    trace: async () => String(options.nothingSeen ? 0 : sent.length),
     sendWindow: async (_grant, input, target) => {
       sent.push({ input, target })
 
@@ -85,10 +91,12 @@ function rig(
       running: async (app) => (options.running ?? ['com.apple.Safari']).includes(app.bundleId),
       open: async (app) => {
         opened.push(app.bundleId)
+        shows({ bundleId: app.bundleId, appName: app.name })
       },
     },
     openExternal: async (url) => {
       urls.push(url)
+      shows({ windowTitle: url })
     },
   })
   const signal = new AbortController().signal
@@ -272,4 +280,21 @@ test('a key the typed-text rules refuse is never sent; scrolling does not depend
   assert.equal(await r.run({ action: 'keys', keys: 'return' }), 'protected_app')
   assert.equal(r.sent.length, 0)
   assert.equal(await r.run({ action: 'window_scroll', direction: 'down', amount: 2 }), 'done')
+})
+
+test('a step whose result never shows on the screen is not reported as done', async () => {
+  const r = rig({ nothingSeen: true })
+  const steps: LiveDirectStep[] = [
+    { action: 'keys', keys: 'return' },
+    { action: 'window_scroll', direction: 'down', amount: 3 },
+    { action: 'open_app', app: 'Safari' },
+    { action: 'open_url', url: 'https://example.com/docs' },
+  ]
+
+  assert.deepEqual(
+    await Promise.all(steps.map((step) => r.run(step))),
+    steps.map(() => 'unconfirmed'),
+  )
+  assert.equal(r.sent.length, 2, 'each one was sent once and never repeated')
+  assert.equal(r.opened.length + r.urls.length, 2)
 })

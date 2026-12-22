@@ -185,7 +185,7 @@ test('unexpected modal dialog or target window resize aborts immediately, even f
   )
 
   assert.equal(noneOk.ok, true)
-  assert.equal(noneOk.result, 'verified')
+  assert.equal(noneOk.result, 'unknown', 'nothing was checked, so nothing is proven')
 })
 
 test('waitForStepExpectation polls until effect appears, respects timeout/abort, and writes privacy-safe journal', async () => {

@@ -44,6 +44,12 @@ export function windowSelector(
   }
 }
 
+/** Which window to read, and the session that reads it. An action intent already carries both. */
+export type WindowRead = {
+  grant: ActionIntent['grant']
+  target: Pick<OverlayTarget, 'appPid' | 'windowId'>
+}
+
 type DriverRead = (
   tool: 'get_window_state',
   args: Record<string, unknown>,
@@ -217,10 +223,10 @@ async function readDriverWindow(
  */
 export function createDriverWindowObserver(
   read: DriverRead,
-  frontmost: (intent: ActionIntent) => Metadata | null,
+  frontmost: (window: WindowRead) => Metadata | null,
   monotonicNow = () => performance.now(),
 ) {
-  return (intent: ActionIntent, signal: AbortSignal) =>
+  return (intent: WindowRead, signal: AbortSignal) =>
     readDriverWindow(
       read,
       () => frontmost(intent),

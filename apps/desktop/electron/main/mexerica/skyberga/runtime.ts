@@ -280,6 +280,7 @@ export function createSkybergaRuntime(options: Options) {
     },
     interrupt,
     settle,
+    confirm: options.confirm,
     recover,
     generationChanged: options.generationChanged,
     capturePointing: options.capturePointing,

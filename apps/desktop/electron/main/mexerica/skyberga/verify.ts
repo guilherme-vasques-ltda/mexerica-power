@@ -141,7 +141,8 @@ export function checkStepExpectation(
   )
 
   if (anomaly) return fail('failed', 'plan_aborted', anomaly)
-  if (expectation.kind === 'none') return { ok: true, result: 'verified', retryEligible: false }
+  // Nothing was expected, so nothing was checked: the plan goes on, but it is not a proof.
+  if (expectation.kind === 'none') return { ok: true, result: 'unknown', retryEligible: false }
   if (!evidence.captureOk) return fail('unknown', 'verify_unconfirmed', 'capture_failed')
   const canRetryEmpty = options?.retryOnce === true && evidence.actionKind === 'click'
 

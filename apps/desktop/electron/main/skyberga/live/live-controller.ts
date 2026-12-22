@@ -268,8 +268,10 @@ export function createLiveController(options: LiveOptions) {
             }
           })
 
+          // A step that was sent but not confirmed does not hold the next one: that one finds its
+          // own target first.
           active.steps = step.then(
-            ({ ok }) => ok,
+            (outcome) => outcome.ok || outcome.reason === 'unconfirmed',
             () => false,
           )
 

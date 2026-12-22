@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 1785] -- Keep generation changes, approval, and dispatch in one state machine. */
+/* eslint max-lines: ["error", 1810] -- Keep generation changes, approval, and dispatch in one state machine. */
 import { randomUUID } from 'node:crypto'
 import { isDeepStrictEqual } from 'node:util'
 
@@ -133,6 +133,11 @@ export type SessionDependencies = {
     signal: AbortSignal,
     beforeWrite: (stillReady?: () => boolean) => boolean,
   ) => Promise<DriverResult>
+  /** What a dispatched step changed on the screen, when its executor could not tell. */
+  confirm?: (
+    observation: Observation,
+    signal: AbortSignal,
+  ) => Promise<'content_changed' | 'window_changed' | null>
   /** Synchronously request termination. Resolve only after the actual executor is reaped and input is released. */
   interrupt: () => Promise<boolean>
   /** Retire only an executor whose outcome is unknown. Resolves once its input is released. */
@@ -1630,8 +1635,19 @@ export class SkybergaSessionController {
     if (signal.aborted || job.done) return
     if (!job.dispatched)
       return this.failJob(job, rejection ?? (fresh() ? 'driver_error' : 'target_changed'))
-    const verification = typeof answer === 'string' ? answer : answer.verification
-    const evidence = typeof answer === 'object' && !observing ? answer.evidence : {}
+    let verification = typeof answer === 'string' ? answer : answer.verification
+    let evidence = typeof answer === 'object' && !observing ? answer.evidence : {}
+
+    // The executor finished and answered; only what the step changed is still unknown.
+    if (verification === 'unknown' && evidence.via && this.deps.confirm) {
+      const seen = await this.deps.confirm(observed, signal).catch(() => null)
+
+      if (signal.aborted || job.done) return
+      if (seen) {
+        verification = 'verified'
+        evidence = { ...evidence, verified: true, observedSummary: seen }
+      }
+    }
 
     if (verification !== 'verified') {
       const result = {

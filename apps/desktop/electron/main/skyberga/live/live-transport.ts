@@ -3,8 +3,8 @@ import type {
   LiveConfig,
   LiveError,
   LivePauseReason,
-  LiveTool,
 } from '../../../../../../packages/skyberga/src/v1.4.ts'
+import type { LiveToolV15 } from '../../../../../../packages/skyberga/src/v1.5.ts'
 import type { DuplexUsage } from './duplex-usage.ts'
 
 export const pcmRate = 16_000
@@ -12,7 +12,7 @@ export const playbackRate = 24_000
 export const maxAudioBytes = 32_000
 export const maxFrameBytes = 384 * 1024
 
-export type ToolCall = { id: string; tool: LiveTool; input: unknown }
+export type ToolCall = { id: string; tool: LiveToolV15; input: unknown }
 export type Speaker = 'user' | 'model'
 /** Why a tool did not run, in words the model can turn into a plain sentence for the person. */
 export const TOOL_REFUSALS = Object.freeze([
@@ -30,6 +30,7 @@ export const TOOL_REFUSALS = Object.freeze([
   'protected_app',
   'person_busy',
   'target_changed',
+  'unconfirmed',
   'failed',
   'act_only',
   'locked',

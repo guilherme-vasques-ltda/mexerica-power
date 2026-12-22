@@ -11,6 +11,7 @@ import { createQuickApps } from './quick-app.ts'
 import { validateInstantUrl } from './instant.ts'
 import { isLiveShortcut } from './live-keys.ts'
 import { sameSurface } from './safety-gate.ts'
+import { watchFor, windowTrace } from './step-evidence.ts'
 import { refused, toolDone } from '../../skyberga/live/live-transport.ts'
 
 import type { AxFacts } from './confirm-policy.ts'
@@ -39,6 +40,7 @@ export type LiveDirectResult =
   | 'not_found'
   | 'invalid_request'
   | 'live_paused'
+  | 'unconfirmed'
   | 'failed'
 
 type Deps = {
@@ -52,6 +54,8 @@ type Deps = {
   focus: (surface: Surface) => AxFacts | null
   /** When this window is the supervised browser's: its page, or null while unproven. */
   page: (surface: Surface) => { url: string | null } | null
+  /** A fingerprint of what the window shows now, or null when it cannot be read. */
+  trace: (grant: SkybergaGrant, target: PointWindow, signal: AbortSignal) => Promise<string | null>
   sendWindow: (
     grant: SkybergaGrant,
     input: QuickInput | LiveKeysInput,
@@ -67,6 +71,10 @@ type Deps = {
   openExternal: (url: string) => Promise<void>
 }
 
+/** An app or a site can take longer to come to the front than a button to answer. */
+const OPEN_WATCH = { watchMs: 4000, pollMs: 250 }
+/** The reading before a key or a scroll never holds it for longer than this. */
+const TRACE_MS = 400
 const BUNDLE_LIKE = /^[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+$/
 
 function refusal(kind: Exclude<CaptureAdmission['kind'], 'allowed'>): LiveDirectResult {
@@ -119,11 +127,26 @@ export function createLiveDirect(deps: Deps) {
 
       if (key.kind !== 'allowed') return refusal(key.kind)
     }
+    const before = await deps
+      .trace(grant, target, AbortSignal.any([signal, AbortSignal.timeout(TRACE_MS)]))
+      .catch(() => null)
+
+    if (!ready(grant, signal)) return 'live_paused'
     const outcome = await deps.sendWindow(grant, input, target, signal)
 
-    if (outcome === 'sent') return 'done'
+    if (outcome === 'refused') return 'target_changed'
+    if (outcome === 'unknown') return 'failed'
+    const seen = await watchFor(async () => {
+      const front = deps.surface()
 
-    return outcome === 'refused' ? 'target_changed' : 'failed'
+      if (!front) return null
+      if (!sameSurface(surface, front) || front.windowTitle !== surface.windowTitle) return true
+      const after = before && (await deps.trace(grant, target, signal).catch(() => null))
+
+      return after && after !== before ? true : null
+    }, signal)
+
+    return seen ? 'done' : 'unconfirmed'
   }
 
   async function app(
@@ -148,8 +171,13 @@ export function createLiveDirect(deps: Deps) {
     if (!ready(grant, signal) || deps.checkCapture(grant).kind !== 'allowed') return 'live_paused'
     try {
       await deps.apps.open(resolved)
+      const front = await watchFor(
+        () => (deps.surface()?.bundleId === resolved.bundleId ? true : null),
+        signal,
+        OPEN_WATCH,
+      )
 
-      return 'done'
+      return front ? 'done' : 'unconfirmed'
     } catch {
       return mustRun ? 'not_found' : 'failed'
     }
@@ -164,10 +192,24 @@ export function createLiveDirect(deps: Deps) {
     if (admitted.kind !== 'allowed') return refusal(admitted.kind)
     if (confirmReason({ url: checked.url })) return 'locked'
     if (!ready(grant, signal)) return 'live_paused'
+    const before = deps.surface()
+
     try {
       await deps.openExternal(checked.url)
+      const seen = await watchFor(
+        () => {
+          const front = deps.surface()
 
-      return 'done'
+          return front &&
+            (!before || !sameSurface(before, front) || front.windowTitle !== before.windowTitle)
+            ? true
+            : null
+        },
+        signal,
+        OPEN_WATCH,
+      )
+
+      return seen ? 'done' : 'unconfirmed'
     } catch {
       return 'failed'
     }
@@ -222,6 +264,11 @@ export function liveDirectFor(core: NonNullable<ReturnType<typeof createDesktopS
       driver.browser.runs(surface.appPid)
         ? { url: driver.browser.pageOf(surface.appPid, surface.windowId) }
         : null,
+    trace: async (grant, target, signal) => {
+      const state = await driver.snapshot({ grant, target }, signal)
+
+      return state && windowTrace(state)
+    },
     sendWindow: core.runtime.quickInput,
     apps: createQuickApps({
       protectedApps: () => core.values().userApps.map(({ bundleId }) => bundleId),

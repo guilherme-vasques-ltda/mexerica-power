@@ -180,6 +180,7 @@ export function createDesktopSession(state: PanelState) {
     current,
     admit: (intent) => runtime.checkAction(intent),
     snapshot: driver.snapshot,
+    front: () => sightSurface(),
     resolver: createAxResolver(decide),
     browser: driver.browser,
     prepareBrowserAction: driver.prepareBrowserAction,

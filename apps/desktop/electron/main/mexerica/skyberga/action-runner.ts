@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 330] -- Reading, choosing and writing share the same freshness rules. */
+/* eslint max-lines: ["error", 380] -- Reading, choosing and writing share the same freshness rules. */
 import { isActionIntent } from '../../../../../../packages/skyberga/src/v1.3.ts'
 import type { ActionIntent, SkybergaGrant } from '../../../../../../packages/skyberga/src/v1.3.ts'
 import type { ChildProcess } from 'node:child_process'
@@ -15,6 +15,7 @@ import type { createBrowserSupervisor } from './browser-supervisor.ts'
 import type { VisualConfirmation } from './overlay-host.ts'
 
 import { AX_GEOMETRY_TTL_MS, isFreshGeometry } from './geometry.ts'
+import { watchFor, windowTrace } from './step-evidence.ts'
 
 /** What is left for the executor to start and write. With less, the control is read again. */
 const MIN_WRITE_MS = 150
@@ -99,6 +100,8 @@ type Options = {
   admit: SessionDependencies['actionGate']
   /** get_window_state from the direct cua-driver, with no pixels or AXValue requested. */
   snapshot: (intent: ActionIntent, signal: AbortSignal) => Promise<AxSnapshot | null>
+  /** The window in front, never one of ours. Tells a step that opened another window. */
+  front?: () => { windowId: number } | null
   resolver: ReturnType<typeof createAxResolver>
   browser: ReturnType<typeof createBrowserSupervisor>
   /** Prepare locally. It cannot write the driver call before the supervisor and ticket permit it. */
@@ -131,6 +134,8 @@ type Options = {
 /** Ports for Wave B's controller and watchdog. The controller owns the only ticket and writes once. */
 export function createActionRunner(options: Options) {
   const handles = new WeakMap<ActionIntent, AxTarget>()
+  /** The window as it was read to choose the control, to compare with after the step. */
+  const traces = new WeakMap<ActionIntent, string>()
   const now = options.monotonicNow ?? (() => performance.now())
   // The controller clones the accepted intent before issuing the ticket.
   const pending = new WeakMap<AbortSignal, { id: string; target: AxTarget }>()
@@ -156,11 +161,16 @@ export function createActionRunner(options: Options) {
       ? value
       : null
   }
-  const observation = (intent: ActionIntent, ax: AxTarget): Observation | null => {
+  const observation = (
+    intent: ActionIntent,
+    ax: AxTarget,
+    state: AxSnapshot,
+  ): Observation | null => {
     const updated = { ...intent, target: ax.target }
 
     if (!isActionIntent(updated) || !isFreshGeometry(ax.geometryExpiresAt, now())) return null
     handles.set(updated, ax)
+    traces.set(updated, windowTrace(state))
     const description = describeAction(updated, options.describeSensitiveAction)
     const redactedSummary = description ? redactAxLabel(description) || undefined : undefined
 
@@ -210,6 +220,7 @@ export function createActionRunner(options: Options) {
       }
 
       let found = answer.target
+      let latest = state
 
       // Choosing between similar controls can outlast the read it was based on.
       let reads = 0
@@ -220,10 +231,11 @@ export function createActionRunner(options: Options) {
 
         if (!same || !ready(intent, signal)) return null
         found = same
+        latest = again
       }
       if (pending.has(signal)) pending.set(signal, { id: key(intent), target: found })
 
-      return observation(intent, found)
+      return observation(intent, found, latest)
     },
     async observe(intent: ActionIntent, signal: AbortSignal): Promise<Observation | null> {
       const initial = pending.get(signal)
@@ -233,7 +245,29 @@ export function createActionRunner(options: Options) {
       const state = await snapshot(intent, signal)
       const fresh = state && options.resolver.reobserve(state, initial.target)
 
-      return fresh && ready(intent, signal) ? observation(intent, fresh) : null
+      return fresh && ready(intent, signal) ? observation(intent, fresh, state) : null
+    },
+    /**
+     * After a click or a scroll the executor could not confirm: what changed in the window, or
+     * null when nothing was seen to change. Typing is confirmed only by the field itself.
+     */
+    async confirm(
+      { intent }: Observation,
+      signal: AbortSignal,
+    ): Promise<'content_changed' | 'window_changed' | null> {
+      const before = traces.get(intent)
+
+      if (!before || intent.browser || (intent.action !== 'click' && intent.action !== 'scroll'))
+        return null
+
+      return watchFor(async () => {
+        const front = intent.grant.mode === 'act' ? options.front?.() : null
+
+        if (front && front.windowId !== intent.target.windowId) return 'window_changed' as const
+        const state = await snapshot(intent, signal).catch(() => null)
+
+        return state && windowTrace(state) !== before ? ('content_changed' as const) : null
+      }, signal)
     },
     async prepareDispatch(observed: Observation, signal: AbortSignal) {
       const { intent, elementToken, geometryExpiresAt } = observed
