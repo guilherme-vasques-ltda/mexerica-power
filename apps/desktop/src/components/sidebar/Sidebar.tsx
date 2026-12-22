@@ -195,7 +195,7 @@ export const Sidebar = memo(function Sidebar({
   const showSidebar = !fullWidthMainPage && (!collapsed || peek)
   const teamMenu = { onOpenComputers, onOpenSettings, onOpenMyPreferences }
   const appRail = useAppRail(
-    { ...rail, scope, active, onSelect, agentSessionId, chatShown, user, ...teamMenu },
+    { ...rail, scope, active, onSelect, onOpenPath, agentSessionId, chatShown, user, ...teamMenu },
     {
       teamView,
       sections: sidebarSections,

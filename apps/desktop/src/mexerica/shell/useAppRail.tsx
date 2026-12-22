@@ -59,7 +59,6 @@ export type RailSidebarProps = Pick<
   | 'scope'
   | 'active'
   | 'onSelect'
-  | 'onOpenPath'
   | 'agentSessionId'
   | 'chatShown'
   | 'connectorsOpen'
@@ -73,7 +72,7 @@ export type RailSidebarProps = Pick<
   | 'pendingInvitations'
   | 'onAcceptInvitation'
   | 'onRejectInvitation'
->
+> & { onOpenPath: SidebarProps['onOpenPath'] }
 
 /**
  * Everything the icon rail shares with the list: the tabs' counts and the Dock
