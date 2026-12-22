@@ -886,6 +886,13 @@ class AgentStore(
     /** A Bot by id: from the history, or from the Bots listing when its page isn't loaded yet. */
     fun botRow(botId: String) = conversations.firstOrNull { it.sessionId == botId } ?: bots.firstOrNull { it.sessionId == botId }
 
+    /** The server already saved these instructions: shows them without sending anything. */
+    fun instructionsRestored(botId: String, instructions: String) {
+        fun updated(rows: List<AgentConversation>) = rows.map { if (it.sessionId == botId) it.copy(instructions = instructions) else it }
+        bots = updated(bots)
+        conversations = updated(conversations)
+    }
+
     /** Saves what changed in Edit Bot; sends only modified fields and updates local state. */
     suspend fun saveBot(
         botId: String,

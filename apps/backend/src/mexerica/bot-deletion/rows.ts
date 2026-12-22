@@ -36,6 +36,7 @@ export const BY_SESSION: Record<string, string> = {
   agent_device_runtime_sessions: 'sessionId',
   push_live_activity_sessions: 'sessionId',
   mexerica_attachment_texts: 'sessionId',
+  mexerica_bot_instruction_versions: 'sessionId',
   mexerica_message_search_index: 'sessionId',
   mexerica_computer_access_grants: 'sessionId',
   mexerica_computer_waits: 'sessionId',

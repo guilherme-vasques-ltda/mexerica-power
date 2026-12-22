@@ -5,6 +5,7 @@ import { useRef, useState } from 'react'
 import { t } from '../../i18n'
 import { botAvatarBackgroundColor } from '../../lib/botAvatarBackgrounds'
 import { InstructionReview } from '../../mexerica/instruction-review/InstructionReview'
+import { InstructionVersions } from '../../mexerica/instruction-versions/InstructionVersions'
 import { MexeriquinhaImage } from '../../mexerica/MexeriquinhaImage'
 import { MexeriquinhaPicker } from '../../mexerica/MexeriquinhaPicker'
 import { mexeriquinhaArt } from '../../mexerica/mexeriquinhas'
@@ -195,12 +196,17 @@ export function AdvancedPage({
   name,
   instructions,
   onInstructionsChange,
+  unsaved,
+  onInstructionsRestored,
 }: {
   teamId: string
   sessionId: string
   name: string
   instructions: string
   onInstructionsChange: (instructions: string) => void
+  /** Whether `instructions` still differs from what is saved. */
+  unsaved: boolean
+  onInstructionsRestored: (instructions: string) => void
 }) {
   const field = useRef<HTMLTextAreaElement>(null)
 
@@ -218,6 +224,12 @@ export function AdvancedPage({
           className={`${inputClasses} block h-[180px] resize-y py-2 font-mono text-[12.5px] leading-5`}
         />
       </Field>
+      <InstructionVersions
+        teamId={teamId}
+        sessionId={sessionId}
+        unsaved={unsaved}
+        onRestored={onInstructionsRestored}
+      />
       <InstructionReview
         teamId={teamId}
         sessionId={sessionId}

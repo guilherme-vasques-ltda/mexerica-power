@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_instruction_versions_open">Wersje</string>
+    <string name="mexerica_instruction_versions_title">Wersje instrukcji</string>
+    <string name="mexerica_instruction_versions_intro">Każda zmiana zachowuje zastąpiony tekst. Tylko Ty widzisz te wersje.</string>
+    <string name="mexerica_instruction_versions_current">Aktualna wersja · v%1$d</string>
+    <string name="mexerica_instruction_versions_person">Edytowane przez Ciebie</string>
+    <string name="mexerica_instruction_versions_card">Zaproponowane przez Bota, zatwierdzone przez Ciebie</string>
+    <string name="mexerica_instruction_versions_bot">Napisane przez Bota</string>
+    <string name="mexerica_instruction_versions_restored">Przywrócone przez Ciebie</string>
+    <string name="mexerica_instruction_versions_earlier">Sprzed rozpoczęcia historii</string>
+    <string name="mexerica_instruction_versions_empty_title">Żadnych wcześniejszych wersji</string>
+    <string name="mexerica_instruction_versions_empty">Następna zmiana instrukcji zachowa tutaj obecny tekst.</string>
+    <string name="mexerica_instruction_versions_same">Ta wersja ma taki sam tekst jak obecna.</string>
+    <string name="mexerica_instruction_versions_unsaved">Zapisz lub cofnij swoje zmiany, zanim przywrócisz wersję.</string>
+    <string name="mexerica_instruction_versions_restore">Przywróć wersję</string>
+    <string name="mexerica_instruction_versions_confirm_title">Przywrócić wersję %1$d?</string>
+    <string name="mexerica_instruction_versions_confirm">Bot stosuje ten tekst od następnej wiadomości. Obecny tekst zostaje w wersjach, a nic innego w Bocie się nie zmienia.</string>
+    <string name="mexerica_instruction_versions_confirm_action">Przywróć</string>
+    <string name="mexerica_instruction_versions_changed">Instrukcje zmieniono w innym miejscu. Sprawdź wersje ponownie.</string>
+    <string name="mexerica_instruction_versions_load_failed">Nie można załadować historii</string>
+    <string name="mexerica_instruction_versions_restore_failed">Nie można przywrócić tej wersji</string>
+    <string name="mexerica_instruction_versions_import">Zaimportowane</string>
+</resources>

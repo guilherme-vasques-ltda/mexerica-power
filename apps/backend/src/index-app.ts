@@ -21,6 +21,7 @@ import { createBotStorageObjectRoutes } from '@/mexerica/bot-storage/routes'
 import { startIdleBoxSweep } from '@/mexerica/box-idle/sweep'
 import { calendlyHookRoutes, createCalendlyNoticeRoutes } from '@/mexerica/calendly/hook-routes'
 import { createChatSettingsRoutes } from '@/mexerica/chat-settings/routes'
+import { APPROVED_CARD } from '@/mexerica/instruction-versions/source'
 import { createChromeExtensionRoutes } from '@/mexerica/chrome-extension/routes'
 import { createXBotRoutes } from '@/mexerica/x-bot/routes'
 import { isInstanceAdmin, webAdminCheck } from '@/mexerica/x-bot/web-admin'
@@ -238,7 +239,7 @@ app.route('/mexerica-vault', createVaultEntryRoutes())
 app.route(OPENAI_ASYNC_PATH, createOpenAIAsyncRoutes(requireAuth))
 app.route(
   '/mexerica-settings',
-  createChatSettingsRoutes(async (path, init) => await app.request(path, init)),
+  createChatSettingsRoutes(async (path, init) => await app.request(path, init, APPROVED_CARD)),
 )
 app.route('/mexerica-plugins', createPluginRoutes())
 app.route(

@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_instruction_versions_open">Versi</string>
+    <string name="mexerica_instruction_versions_title">Versi instruksi</string>
+    <string name="mexerica_instruction_versions_intro">Setiap perubahan menyimpan teks yang digantikan. Hanya Anda yang melihat versi ini.</string>
+    <string name="mexerica_instruction_versions_current">Versi saat ini · v%1$d</string>
+    <string name="mexerica_instruction_versions_person">Diedit oleh Anda</string>
+    <string name="mexerica_instruction_versions_card">Diminta Bot, disetujui Anda</string>
+    <string name="mexerica_instruction_versions_bot">Ditulis oleh Bot</string>
+    <string name="mexerica_instruction_versions_restored">Dipulihkan oleh Anda</string>
+    <string name="mexerica_instruction_versions_earlier">Dari sebelum ada riwayat</string>
+    <string name="mexerica_instruction_versions_empty_title">Tidak ada versi sebelumnya</string>
+    <string name="mexerica_instruction_versions_empty">Perubahan instruksi berikutnya akan menyimpan teks saat ini di sini.</string>
+    <string name="mexerica_instruction_versions_same">Versi ini memiliki teks yang sama dengan versi saat ini.</string>
+    <string name="mexerica_instruction_versions_unsaved">Simpan atau urungkan perubahan Anda sebelum memulihkan versi.</string>
+    <string name="mexerica_instruction_versions_restore">Pulihkan versi</string>
+    <string name="mexerica_instruction_versions_confirm_title">Pulihkan versi %1$d?</string>
+    <string name="mexerica_instruction_versions_confirm">Bot mengikuti teks ini mulai pesan berikutnya. Teks saat ini tetap ada di daftar versi, dan hal lain pada Bot tidak berubah.</string>
+    <string name="mexerica_instruction_versions_confirm_action">Pulihkan</string>
+    <string name="mexerica_instruction_versions_changed">Instruksi diubah di tempat lain. Periksa lagi versinya.</string>
+    <string name="mexerica_instruction_versions_load_failed">Tidak dapat memuat riwayat</string>
+    <string name="mexerica_instruction_versions_restore_failed">Tidak dapat memulihkan versi ini</string>
+    <string name="mexerica_instruction_versions_import">Diimpor</string>
+</resources>

@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_instruction_versions_open">Versiones rehegua</string>
+    <string name="mexerica_instruction_versions_title">Ñe’ẽmondo versión kuéra</string>
+    <string name="mexerica_instruction_versions_intro">Opa moambue oñongatu pe jehaipyre itujáva. Nde añoite rehecha ko’ã versión.</string>
+    <string name="mexerica_instruction_versions_current">Versión ko\'ágãgua · v%1$d.</string>
+    <string name="mexerica_instruction_versions_person">Nde remoambue</string>
+    <string name="mexerica_instruction_versions_card">Bot ojerure, nde remoneĩ</string>
+    <string name="mexerica_instruction_versions_bot">Bot ohai</string>
+    <string name="mexerica_instruction_versions_restored">Nde remoĩjey</string>
+    <string name="mexerica_instruction_versions_earlier">Tembiasakue mboyve guare</string>
+    <string name="mexerica_instruction_versions_empty_title">Ndaipóri umi versión yma guare</string>
+    <string name="mexerica_instruction_versions_empty">Pe moambue oúva ñe’ẽmondópe oñongatúta ko’ápe pe jehaipyre ko’ágãgua.</string>
+    <string name="mexerica_instruction_versions_same">Ko versión oguereko pe jehaipyre ko’ágãguaichagua.</string>
+    <string name="mexerica_instruction_versions_unsaved">Eñongatu térã embogue ne moambue emoĩjey mboyve peteĩ versión.</string>
+    <string name="mexerica_instruction_versions_restore">Oñemoĩjey versión</string>
+    <string name="mexerica_instruction_versions_confirm_title">¿Emoĩjey versión %1$d?</string>
+    <string name="mexerica_instruction_versions_confirm">Bot omoañetéta ko jehaipyre imarandu oúva guive. Pe jehaipyre ko’ágãgua opyta versión kuérape, ha noñemoambuéi mba’eve ambue Bot-pe.</string>
+    <string name="mexerica_instruction_versions_confirm_action">Oñemoĩjey</string>
+    <string name="mexerica_instruction_versions_changed">Oñemoambue ñe’ẽmondo ambue hendápe. Ehecha jey umi versión.</string>
+    <string name="mexerica_instruction_versions_load_failed">Ndaikatúi ojekarga tembiasakue</string>
+    <string name="mexerica_instruction_versions_restore_failed">Ndaikatúi oñemoĩjey ko versión</string>
+    <string name="mexerica_instruction_versions_import">Oñemoinge okaguive</string>
+</resources>

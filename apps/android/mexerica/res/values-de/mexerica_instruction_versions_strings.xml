@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_instruction_versions_open">Versionen</string>
+    <string name="mexerica_instruction_versions_title">Versionen der Anweisungen</string>
+    <string name="mexerica_instruction_versions_intro">Jede Änderung bewahrt den ersetzten Text auf. Nur du siehst diese Versionen.</string>
+    <string name="mexerica_instruction_versions_current">Aktuelle Version · v%1$d</string>
+    <string name="mexerica_instruction_versions_person">Von dir bearbeitet</string>
+    <string name="mexerica_instruction_versions_card">Vom Bot vorgeschlagen, von dir genehmigt</string>
+    <string name="mexerica_instruction_versions_bot">Vom Bot geschrieben</string>
+    <string name="mexerica_instruction_versions_restored">Von dir wiederhergestellt</string>
+    <string name="mexerica_instruction_versions_earlier">Aus der Zeit vor dem Verlauf</string>
+    <string name="mexerica_instruction_versions_empty_title">Keine früheren Versionen</string>
+    <string name="mexerica_instruction_versions_empty">Bei der nächsten Änderung der Anweisungen wird der aktuelle Text hier aufbewahrt.</string>
+    <string name="mexerica_instruction_versions_same">Diese Version hat denselben Text wie die aktuelle.</string>
+    <string name="mexerica_instruction_versions_unsaved">Speichere deine Änderungen oder mach sie rückgängig, bevor du eine Version wiederherstellst.</string>
+    <string name="mexerica_instruction_versions_restore">Version wiederherstellen</string>
+    <string name="mexerica_instruction_versions_confirm_title">Version %1$d wiederherstellen?</string>
+    <string name="mexerica_instruction_versions_confirm">Der Bot folgt diesem Text ab seiner nächsten Nachricht. Der aktuelle Text bleibt in den Versionen, und sonst ändert sich am Bot nichts.</string>
+    <string name="mexerica_instruction_versions_confirm_action">Wiederherstellen</string>
+    <string name="mexerica_instruction_versions_changed">Die Anweisungen wurden woanders geändert. Sieh dir die Versionen noch einmal an.</string>
+    <string name="mexerica_instruction_versions_load_failed">Der Verlauf konnte nicht geladen werden</string>
+    <string name="mexerica_instruction_versions_restore_failed">Diese Version konnte nicht wiederhergestellt werden</string>
+    <string name="mexerica_instruction_versions_import">Importiert</string>
+</resources>

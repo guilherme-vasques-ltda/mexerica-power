@@ -33,6 +33,7 @@ import { modelCatalogChannels } from './model-catalog'
 import { autoCompactionChannels } from './auto-compaction'
 import { responseStyleChannels } from './response-style'
 import { instructionReviewChannels } from './instruction-review'
+import { instructionVersionsChannels } from './instruction-versions'
 import { readGithubAccountRules, writeGithubAccountRules } from './github-account-rules'
 import { readGmailAccounts, writeGmailAccount } from './gmail-accounts'
 import { gmailReviewChannels } from './gmail-reviews'
@@ -96,6 +97,7 @@ export const mexericaAppChannels = {
   ...autoCompactionChannels,
   ...responseStyleChannels,
   ...instructionReviewChannels,
+  ...instructionVersionsChannels,
   ...memoryCenterChannels,
   ...memoryMethodChannels,
   ...projectMemoryChannels,

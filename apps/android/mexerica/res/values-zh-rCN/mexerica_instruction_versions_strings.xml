@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_instruction_versions_open">版本</string>
+    <string name="mexerica_instruction_versions_title">指令版本</string>
+    <string name="mexerica_instruction_versions_intro">每次修改都会保留被替换的文本。只有你能看到这些版本。</string>
+    <string name="mexerica_instruction_versions_current">当前版本 · v%1$d</string>
+    <string name="mexerica_instruction_versions_person">由你编辑</string>
+    <string name="mexerica_instruction_versions_card">Bot 提出，由你批准</string>
+    <string name="mexerica_instruction_versions_bot">由 Bot 编写</string>
+    <string name="mexerica_instruction_versions_restored">由你恢复</string>
+    <string name="mexerica_instruction_versions_earlier">历史记录开始之前</string>
+    <string name="mexerica_instruction_versions_empty_title">没有更早的版本</string>
+    <string name="mexerica_instruction_versions_empty">下次修改指令时，当前文本会保留在这里。</string>
+    <string name="mexerica_instruction_versions_same">此版本与当前文本相同。</string>
+    <string name="mexerica_instruction_versions_unsaved">恢复版本前，请先保存或撤销你的修改。</string>
+    <string name="mexerica_instruction_versions_restore">恢复此版本</string>
+    <string name="mexerica_instruction_versions_confirm_title">要恢复版本 %1$d 吗？</string>
+    <string name="mexerica_instruction_versions_confirm">Bot 从下一条消息起遵循此文本。当前文本会保留在版本中，Bot 的其他设置不变。</string>
+    <string name="mexerica_instruction_versions_confirm_action">恢复</string>
+    <string name="mexerica_instruction_versions_changed">指令已在别处更改。请重新查看版本。</string>
+    <string name="mexerica_instruction_versions_load_failed">无法加载历史记录</string>
+    <string name="mexerica_instruction_versions_restore_failed">无法恢复此版本</string>
+    <string name="mexerica_instruction_versions_import">已导入</string>
+</resources>

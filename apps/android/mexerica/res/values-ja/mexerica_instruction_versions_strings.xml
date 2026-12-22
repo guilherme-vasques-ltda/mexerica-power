@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_instruction_versions_open">バージョン</string>
+    <string name="mexerica_instruction_versions_title">指示のバージョン</string>
+    <string name="mexerica_instruction_versions_intro">変更するたびに、置き換えられた文章が残ります。このバージョンを見られるのはあなただけです。</string>
+    <string name="mexerica_instruction_versions_current">現在のバージョン · v%1$d</string>
+    <string name="mexerica_instruction_versions_person">あなたが編集</string>
+    <string name="mexerica_instruction_versions_card">Bot が提案し、あなたが承認</string>
+    <string name="mexerica_instruction_versions_bot">Bot が作成</string>
+    <string name="mexerica_instruction_versions_restored">あなたが復元</string>
+    <string name="mexerica_instruction_versions_earlier">履歴が始まる前のもの</string>
+    <string name="mexerica_instruction_versions_empty_title">以前のバージョンはありません</string>
+    <string name="mexerica_instruction_versions_empty">次に指示を変更すると、現在の文章がここに残ります。</string>
+    <string name="mexerica_instruction_versions_same">このバージョンは現在の文章と同じです。</string>
+    <string name="mexerica_instruction_versions_unsaved">バージョンを復元する前に、編集内容を保存するか元に戻してください。</string>
+    <string name="mexerica_instruction_versions_restore">このバージョンを復元</string>
+    <string name="mexerica_instruction_versions_confirm_title">バージョン %1$d を復元しますか？</string>
+    <string name="mexerica_instruction_versions_confirm">Bot は次のメッセージからこの文章に従います。現在の文章はバージョンに残り、Bot のほかの設定は変わりません。</string>
+    <string name="mexerica_instruction_versions_confirm_action">復元</string>
+    <string name="mexerica_instruction_versions_changed">指示が別の場所で変更されました。もう一度バージョンを確認してください。</string>
+    <string name="mexerica_instruction_versions_load_failed">履歴を読み込めませんでした</string>
+    <string name="mexerica_instruction_versions_restore_failed">このバージョンを復元できませんでした</string>
+    <string name="mexerica_instruction_versions_import">インポート</string>
+</resources>

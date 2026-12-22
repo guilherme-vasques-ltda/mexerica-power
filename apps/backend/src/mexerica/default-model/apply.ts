@@ -10,6 +10,7 @@ import { ENGINE, engineCapabilities } from '../engine/report'
 import { newBotPlacement } from '../engine/routes'
 import { modelCatalogCapabilities } from '../model-catalog/routes'
 import { instructionReviewCapabilities } from '../instruction-audit/capability'
+import { instructionVersionsCapabilities } from '../instruction-versions/capability'
 import { replyFailureCapabilities } from '../reply-failure/timeline'
 import { resourceMonitorCapabilities } from '../resource-monitor/capability'
 import { mcpCallAuditCapabilities } from '../mcp-call-audit/capabilities'
@@ -86,6 +87,7 @@ export const mexericaBotCapabilities = () => ({
   ...mcpCallAuditCapabilities(),
   ...commandGuardCapabilities(),
   ...instructionReviewCapabilities(),
+  ...instructionVersionsCapabilities(),
   ...publicBotsCapabilities(),
 })
 

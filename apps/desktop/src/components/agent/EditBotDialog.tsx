@@ -115,7 +115,7 @@ export function EditBotDialog({
   const [savedBackground] = useState(() => botAvatarBackground(agentAvatarBackground(sessionId)))
   const [background, setBackground] = useState(savedBackground)
   const [draft, setDraft] = useState(title)
-  const [savedInstructions] = useState(
+  const [savedInstructions, setSavedInstructions] = useState(
     () => listedConversation(teamId, sessionId)?.instructions ?? '',
   )
   const [instructions, setInstructions] = useState(savedInstructions)
@@ -239,6 +239,12 @@ export function EditBotDialog({
                 name={title}
                 instructions={instructions}
                 onInstructionsChange={setInstructions}
+                unsaved={instructions !== savedInstructions}
+                onInstructionsRestored={(restored) => {
+                  setInstructions(restored)
+                  setSavedInstructions(restored)
+                  void setChatInstructions(queryClient, teamId, sessionId, restored)
+                }}
               />
             )}
           </fieldset>

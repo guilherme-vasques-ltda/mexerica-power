@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_instruction_versions_open">Versões</string>
+    <string name="mexerica_instruction_versions_title">Versões das instruções</string>
+    <string name="mexerica_instruction_versions_intro">Cada alteração guarda o texto que substituiu. Só você vê estas versões.</string>
+    <string name="mexerica_instruction_versions_current">Versão atual · v%1$d</string>
+    <string name="mexerica_instruction_versions_person">Editado por si</string>
+    <string name="mexerica_instruction_versions_card">Pedido pelo Bot, aprovado por si</string>
+    <string name="mexerica_instruction_versions_bot">Escrito pelo Bot</string>
+    <string name="mexerica_instruction_versions_restored">Restaurado por si</string>
+    <string name="mexerica_instruction_versions_earlier">De antes do histórico</string>
+    <string name="mexerica_instruction_versions_empty_title">Não há versões anteriores</string>
+    <string name="mexerica_instruction_versions_empty">A próxima alteração às instruções guarda aqui o texto atual.</string>
+    <string name="mexerica_instruction_versions_same">Esta versão tem o mesmo texto que a atual.</string>
+    <string name="mexerica_instruction_versions_unsaved">Guarde ou anule as suas edições antes de restaurar uma versão.</string>
+    <string name="mexerica_instruction_versions_restore">Restaurar versão</string>
+    <string name="mexerica_instruction_versions_confirm_title">Restaurar a versão %1$d?</string>
+    <string name="mexerica_instruction_versions_confirm">O Bot segue este texto a partir da próxima mensagem. O texto atual continua nas versões e nada mais muda no Bot.</string>
+    <string name="mexerica_instruction_versions_confirm_action">Restaurar</string>
+    <string name="mexerica_instruction_versions_changed">As instruções foram alteradas noutro local. Verifique as versões novamente.</string>
+    <string name="mexerica_instruction_versions_load_failed">Não foi possível carregar o histórico</string>
+    <string name="mexerica_instruction_versions_restore_failed">Não foi possível restaurar esta versão</string>
+    <string name="mexerica_instruction_versions_import">Importado</string>
+</resources>

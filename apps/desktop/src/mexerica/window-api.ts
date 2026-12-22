@@ -13,6 +13,7 @@ import type { RewindWindowApi } from '../../shared/mexerica/rewind'
 import type { AutoCompactionWindowApi } from '../../shared/mexerica/auto-compaction'
 import type { ResponseStyleWindowApi } from '../../shared/mexerica/response-style'
 import type { InstructionReviewWindowApi } from '../../shared/mexerica/instruction-review'
+import type { InstructionVersionsWindowApi } from '../../shared/mexerica/instruction-versions'
 import type { BotTopicsWindowApi } from '../../shared/mexerica/bot-topics'
 import type { LegalConsentWindowApi } from '../../shared/mexerica/legal-consent'
 import type { MemoryLimit } from '../../shared/mexerica/machine-memory'
@@ -178,6 +179,7 @@ export type MexericaWindowApi = SealedWindowApi &
   AutoCompactionWindowApi &
   ResponseStyleWindowApi &
   InstructionReviewWindowApi &
+  InstructionVersionsWindowApi &
   McpCallAuditWindowApi &
   PublicBotsWindowApi &
   ConnectedAppsWindowApi &

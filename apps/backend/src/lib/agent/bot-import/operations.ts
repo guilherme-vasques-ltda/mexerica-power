@@ -198,9 +198,15 @@ export function importOperations(
         )
       else if (existing.userId !== batch.userId || existing.teamId !== batch.teamId)
         throw new Error('Destination ownership changed')
-      await updateBotSelf(item.sessionId, batch.userId, batch.teamId, {
-        instructions: importedFileReferences(source.instructions, source.files, item.sessionId),
-      })
+      await updateBotSelf(
+        item.sessionId,
+        batch.userId,
+        batch.teamId,
+        {
+          instructions: importedFileReferences(source.instructions, source.files, item.sessionId),
+        },
+        'bot_import',
+      )
       await saveTemplateOrigin(batch, item)
       await saveAvatar(batch, item, source, archive)
       await skills(batch, item, source, archive)

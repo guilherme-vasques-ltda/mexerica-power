@@ -35,6 +35,7 @@ import { isAgentCaller } from '@/mexerica/berga/guard'
 import { assertGeneralRuntime } from '@/mexerica/engine/placement'
 import { mexericaBotCapabilities, newBotWithTeamDefault } from '@/mexerica/default-model/apply'
 import { changeBotEngine } from '@/mexerica/engine/routes'
+import { instructionSourceOf } from '@/mexerica/instruction-versions/source'
 import {
   readInstructionsToReview,
   reviewBotInstructions,
@@ -127,7 +128,11 @@ agent.patch('/conversations/:sessionId/instructions', async (c) => {
   const teamId = await resolveVerifiedTeamId(c, readTeamIdCandidate(c, body.data.teamId))
   const { instructions } = body.data
 
-  if (!(await updateBotSelf(sessionId, userId, teamId, { instructions })))
+  if (
+    !(await updateBotSelf(sessionId, userId, teamId, { instructions }, 'update_self', {
+      source: instructionSourceOf(c),
+    }))
+  )
     throw new AppError(404, 'not_found', 'Bot not found')
 
   return c.json({ instructions })

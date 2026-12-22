@@ -3,6 +3,7 @@ import { pruneAvatars } from '@/lib/identity/avatar-upload'
 import { NOT_BERGA, refuseBerga } from '@/mexerica/berga/marker'
 import { ENGINE } from '@/mexerica/engine/report'
 import { assertNoSecretInInstructions } from '@/mexerica/instruction-secrets'
+import { keepingInstructionVersion } from '@/mexerica/instruction-versions/store'
 
 import { isBotChat } from './archive'
 import { pushTimelineEvent } from './participants'
@@ -10,6 +11,8 @@ import { agentConversations, withTeamScope } from './shared'
 
 import type { BotAvatarBackground } from '../bot-avatars'
 import type { BotChangeSource, ConversationTimelineEvent } from './timeline-events'
+import type { InstructionChange } from '@/mexerica/instruction-versions/store'
+import type { ClientSession } from 'mongodb'
 
 /** The record of a face given, changed or (null) taken away: who did it and how. */
 export function botChange(
@@ -133,10 +136,33 @@ export async function updateBotSelf(
   teamId: string | undefined,
   update: BotSelfUpdate,
   via: 'update_self' | 'bot_import' = 'update_self',
+  change: InstructionChange = { source: via === 'bot_import' ? 'import' : 'bot' },
 ): Promise<boolean> {
   if (update.botOnboarding && !update.instructions?.trim()) return false
   await assertNoSecretInInstructions(update.instructions)
-  const bot = await agentConversations().findOneAndUpdate(
+  const write = (session?: ClientSession) =>
+    writeBotSelf(sessionId, userId, teamId, update, via, session)
+  const bot =
+    update.instructions === undefined
+      ? await write()
+      : await keepingInstructionVersion(sessionId, update.instructions, change, write)
+
+  // A photo the Bot wore until now is no longer its face.
+  if (bot && update.avatar !== undefined) await pruneAvatars(bot._id.toHexString())
+
+  return bot !== null
+}
+
+/** Writes the update and returns the Bot as it was before it; null when it is not the caller's. */
+function writeBotSelf(
+  sessionId: string,
+  userId: string,
+  teamId: string | undefined,
+  update: BotSelfUpdate,
+  via: 'update_self' | 'bot_import',
+  session?: ClientSession,
+) {
+  return agentConversations().findOneAndUpdate(
     withTeamScope(
       {
         sessionId,
@@ -168,13 +194,8 @@ export async function updateBotSelf(
         ? {}
         : { $push: botChanged({ actorId: userId, via }, update.avatar) }),
     },
-    { projection: { _id: 1 } },
+    { projection: { userId: 1, teamId: 1, instructions: 1 }, session },
   )
-
-  // A photo the Bot wore until now is no longer its face.
-  if (bot && update.avatar !== undefined) await pruneAvatars(bot._id.toHexString())
-
-  return bot !== null
 }
 
 // Nests a conversation under another one, or stops nesting it when

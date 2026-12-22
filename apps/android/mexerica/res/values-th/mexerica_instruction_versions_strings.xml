@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_instruction_versions_open">เวอร์ชัน</string>
+    <string name="mexerica_instruction_versions_title">เวอร์ชันของคำสั่ง</string>
+    <string name="mexerica_instruction_versions_intro">ทุกการเปลี่ยนแปลงจะเก็บข้อความเดิมที่ถูกแทนที่ไว้ มีเพียงคุณที่เห็นเวอร์ชันเหล่านี้</string>
+    <string name="mexerica_instruction_versions_current">เวอร์ชันปัจจุบัน · v%1$d</string>
+    <string name="mexerica_instruction_versions_person">คุณแก้ไข</string>
+    <string name="mexerica_instruction_versions_card">Bot ขอ และคุณอนุมัติ</string>
+    <string name="mexerica_instruction_versions_bot">Bot เขียน</string>
+    <string name="mexerica_instruction_versions_restored">คุณกู้คืน</string>
+    <string name="mexerica_instruction_versions_earlier">ก่อนเริ่มเก็บประวัติ</string>
+    <string name="mexerica_instruction_versions_empty_title">ไม่มีเวอร์ชันก่อนหน้า</string>
+    <string name="mexerica_instruction_versions_empty">การเปลี่ยนคำสั่งครั้งถัดไปจะเก็บข้อความปัจจุบันไว้ที่นี่</string>
+    <string name="mexerica_instruction_versions_same">เวอร์ชันนี้มีข้อความเหมือนกับเวอร์ชันปัจจุบัน</string>
+    <string name="mexerica_instruction_versions_unsaved">บันทึกหรือเลิกทำการแก้ไขของคุณก่อนกู้คืนเวอร์ชัน</string>
+    <string name="mexerica_instruction_versions_restore">กู้คืนเวอร์ชัน</string>
+    <string name="mexerica_instruction_versions_confirm_title">กู้คืนเวอร์ชัน %1$d หรือไม่</string>
+    <string name="mexerica_instruction_versions_confirm">Bot จะทำตามข้อความนี้ตั้งแต่ข้อความถัดไป ข้อความปัจจุบันยังอยู่ในรายการเวอร์ชัน และส่วนอื่นของ Bot ไม่เปลี่ยน</string>
+    <string name="mexerica_instruction_versions_confirm_action">กู้คืน</string>
+    <string name="mexerica_instruction_versions_changed">คำสั่งถูกเปลี่ยนจากที่อื่น โปรดตรวจสอบเวอร์ชันอีกครั้ง</string>
+    <string name="mexerica_instruction_versions_load_failed">โหลดประวัติไม่ได้</string>
+    <string name="mexerica_instruction_versions_restore_failed">กู้คืนเวอร์ชันนี้ไม่ได้</string>
+    <string name="mexerica_instruction_versions_import">นำเข้า</string>
+</resources>

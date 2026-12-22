@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_instruction_versions_open">Versioni</string>
+    <string name="mexerica_instruction_versions_title">Versioni delle istruzioni</string>
+    <string name="mexerica_instruction_versions_intro">Ogni modifica conserva il testo sostituito. Solo tu vedi queste versioni.</string>
+    <string name="mexerica_instruction_versions_current">Versione attuale · v%1$d</string>
+    <string name="mexerica_instruction_versions_person">Modificato da te</string>
+    <string name="mexerica_instruction_versions_card">Chiesto dal Bot, approvato da te</string>
+    <string name="mexerica_instruction_versions_bot">Scritto dal Bot</string>
+    <string name="mexerica_instruction_versions_restored">Ripristinato da te</string>
+    <string name="mexerica_instruction_versions_earlier">Di prima della cronologia</string>
+    <string name="mexerica_instruction_versions_empty_title">Nessuna versione precedente</string>
+    <string name="mexerica_instruction_versions_empty">La prossima modifica alle istruzioni conserverà qui il testo attuale.</string>
+    <string name="mexerica_instruction_versions_same">Questa versione ha lo stesso testo di quella attuale.</string>
+    <string name="mexerica_instruction_versions_unsaved">Salva o annulla le modifiche prima di ripristinare una versione.</string>
+    <string name="mexerica_instruction_versions_restore">Ripristina versione</string>
+    <string name="mexerica_instruction_versions_confirm_title">Ripristinare la versione %1$d?</string>
+    <string name="mexerica_instruction_versions_confirm">Il Bot segue questo testo dal prossimo messaggio. Il testo attuale resta nelle versioni e nient’altro cambia nel Bot.</string>
+    <string name="mexerica_instruction_versions_confirm_action">Ripristina</string>
+    <string name="mexerica_instruction_versions_changed">Le istruzioni sono cambiate altrove. Controlla di nuovo le versioni.</string>
+    <string name="mexerica_instruction_versions_load_failed">Impossibile caricare la cronologia</string>
+    <string name="mexerica_instruction_versions_restore_failed">Impossibile ripristinare questa versione</string>
+    <string name="mexerica_instruction_versions_import">Importato</string>
+</resources>

@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_instruction_versions_open">Версии</string>
+    <string name="mexerica_instruction_versions_title">Версии инструкций</string>
+    <string name="mexerica_instruction_versions_intro">При каждом изменении прежний текст сохраняется. Эти версии видите только вы.</string>
+    <string name="mexerica_instruction_versions_current">Текущая версия · v%1$d</string>
+    <string name="mexerica_instruction_versions_person">Изменено вами</string>
+    <string name="mexerica_instruction_versions_card">Предложено ботом, одобрено вами</string>
+    <string name="mexerica_instruction_versions_bot">Написано ботом</string>
+    <string name="mexerica_instruction_versions_restored">Восстановлено вами</string>
+    <string name="mexerica_instruction_versions_earlier">До начала истории</string>
+    <string name="mexerica_instruction_versions_empty_title">Нет более ранних версий</string>
+    <string name="mexerica_instruction_versions_empty">При следующем изменении инструкций текущий текст сохранится здесь.</string>
+    <string name="mexerica_instruction_versions_same">Текст этой версии совпадает с текущим.</string>
+    <string name="mexerica_instruction_versions_unsaved">Сохраните или отмените правки, прежде чем восстанавливать версию.</string>
+    <string name="mexerica_instruction_versions_restore">Восстановить версию</string>
+    <string name="mexerica_instruction_versions_confirm_title">Восстановить версию %1$d?</string>
+    <string name="mexerica_instruction_versions_confirm">Bot будет следовать этому тексту со следующего сообщения. Текущий текст останется в версиях, а всё остальное в Bot не изменится.</string>
+    <string name="mexerica_instruction_versions_confirm_action">Восстановить</string>
+    <string name="mexerica_instruction_versions_changed">Инструкции изменены в другом месте. Проверьте версии ещё раз.</string>
+    <string name="mexerica_instruction_versions_load_failed">Не удалось загрузить историю</string>
+    <string name="mexerica_instruction_versions_restore_failed">Не удалось восстановить эту версию</string>
+    <string name="mexerica_instruction_versions_import">Импортировано</string>
+</resources>

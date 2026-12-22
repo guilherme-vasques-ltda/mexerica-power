@@ -98,6 +98,9 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
+import ai.nuphos.android.mexerica.instructionversions.InstructionVersionsApi
+import ai.nuphos.android.mexerica.instructionversions.InstructionVersionsEntry
+import ai.nuphos.android.mexerica.instructionversions.InstructionVersionsModel
 import ai.nuphos.android.model.BotChatFallback
 import ai.nuphos.android.model.ChatFace
 import ai.nuphos.android.model.EntityRef
@@ -324,6 +327,16 @@ fun ChannelScreen(
                 session.refresh(force = true)
             },
             onDismiss = { editingBot = null },
+            versions = { saved, unsaved, onRestored ->
+                val token = auth.token!!
+                val versions = remember(session.teamId, editing.sessionId, token) {
+                    InstructionVersionsModel(InstructionVersionsApi(token, session.teamId, editing.sessionId))
+                }
+                InstructionVersionsEntry(versions, saved, unsaved) {
+                    store.instructionsRestored(editing.sessionId, it)
+                    onRestored(it)
+                }
+            },
         )
     }
     // Posts never carry the Bot's tool calls, so what it made comes from its own conversation,

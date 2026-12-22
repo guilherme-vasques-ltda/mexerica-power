@@ -6,7 +6,10 @@ struct EditBotSheet: View {
     let title: String
     let avatar: String
     let background: String
-    let instructions: String
+    let versions: InstructionVersionsAPI?
+    let onRestored: (String) -> Void
+    /// What the server has: a restored version takes its place without Save.
+    @State private var instructions: String
     let save: (_ title: String?, _ face: (avatar: String, background: String)?, _ instructions: String?) async throws -> Void
     @Environment(\.dismiss) private var dismiss
     @State private var name: String
@@ -20,11 +23,14 @@ struct EditBotSheet: View {
     private let tints = ["none"] + BotAvatars.backgrounds.keys.sorted { BotAvatars.backgroundHex($0) < BotAvatars.backgroundHex($1) }
 
     init(title: String, avatar: String, background: String?, instructions: String?,
+         versions: InstructionVersionsAPI? = nil, onRestored: @escaping (String) -> Void = { _ in },
          save: @escaping (String?, (avatar: String, background: String)?, String?) async throws -> Void) {
         self.title = title
         self.avatar = avatar
         self.background = background ?? "none"
-        self.instructions = instructions ?? ""
+        self.versions = versions
+        self.onRestored = onRestored
+        _instructions = State(initialValue: instructions ?? "")
         self.save = save
         _name = State(initialValue: title)
         _face = State(initialValue: avatar)
@@ -87,6 +93,13 @@ struct EditBotSheet: View {
                                         .padding(.horizontal, 13).padding(.vertical, 16).allowsHitTesting(false)
                                 }
                             }
+                        if let versions {
+                            InstructionVersionsEntry(server: versions, saved: instructions, unsaved: text != instructions) {
+                                instructions = $0
+                                text = $0
+                                onRestored($0)
+                            }
+                        }
                     }
                 }
                 .padding(20)
