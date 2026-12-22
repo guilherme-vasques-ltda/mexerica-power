@@ -120,7 +120,7 @@ function tool<T extends z.ZodType>(
 async function directory({ scope, actor }: Input) {
   const { catalogBerga } = berga()
 
-  return (await catalogBerga(scope))
+  return (await catalogBerga(scope, { forAgent: true }))
     .filter((bot) => bot.botId !== actor.sessionId)
     .map(({ botId, name, summary, capabilities, access, meetingJoin }) => ({
       botId,
@@ -136,7 +136,7 @@ async function overview({ scope, actor }: Input) {
   const { towerPage, catalogBerga, listBergaOverviewRequests, bergaBrief } = berga()
   const [page, bots, { requests, more }, brief, guide] = await Promise.all([
     towerPage(scope, undefined, true),
-    catalogBerga(scope),
+    catalogBerga(scope, { forAgent: true }),
     listBergaOverviewRequests({ ...scope, sessionId: actor.sessionId }),
     bergaBrief(scope),
     berga().delegationGuide?.(scope) ?? null,

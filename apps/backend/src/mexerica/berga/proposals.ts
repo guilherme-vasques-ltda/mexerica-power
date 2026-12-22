@@ -4,6 +4,7 @@ import { isBot } from '@/lib/agent/db/access'
 import { agentConversations } from '@/lib/agent/db/shared'
 import { AppError } from '@/lib/errors'
 import { assertNoSecretInInstructions } from '@/mexerica/instruction-secrets'
+import { sameBoundary } from '@/mexerica/reserved-bots/boundary'
 
 import { authorizeHandoff, freshHandoff, noteHandoff } from './autonomy-handoff'
 import { berga } from './hooks'
@@ -41,7 +42,7 @@ export async function proposeBergaLoopControl(
   )
 }
 
-async function target(scope: Scope, sessionId: string) {
+async function target(scope: Scope & { sessionId: string }, sessionId: string) {
   const row = await agentConversations().findOne({
     sessionId,
     userId: scope.userId,
@@ -50,7 +51,12 @@ async function target(scope: Scope, sessionId: string) {
     external: { $exists: false },
   })
 
-  if (!row || !isBot(row) || row.parentSessionId) {
+  if (
+    !row ||
+    !isBot(row) ||
+    row.parentSessionId ||
+    !(await sameBoundary(scope.sessionId, row.sessionId))
+  ) {
     throw new AppError(409, 'berga_bot_unavailable', 'Choose one of your available bots.')
   }
 
