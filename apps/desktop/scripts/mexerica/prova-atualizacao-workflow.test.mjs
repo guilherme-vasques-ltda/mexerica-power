@@ -29,3 +29,28 @@ test('every action is pinned to a commit and the checkout keeps no credential', 
   for (const step of uses) assert.match(step.uses, /@[0-9a-f]{40}$/u)
   assert.equal(uses[0].with['persist-credentials'], false)
 })
+
+test('it runs only from main and takes the new version only from a finished release run of main', () => {
+  const { if: when, steps } = workflow.jobs.windows
+  const check = steps.findIndex((step) => step.name === 'Check where the new version comes from')
+  const download = steps.findIndex((step) => step.uses?.startsWith('actions/download-artifact@'))
+
+  assert.match(when, /github\.ref == 'refs\/heads\/main'/u)
+  assert.ok(check !== -1 && check < download)
+  assert.ok(
+    steps[check].run.includes(
+      '".github/workflows/mexerica-envio-desktop.yml workflow_dispatch $GITHUB_REPOSITORY main success"',
+    ),
+  )
+})
+
+test('nothing is run from the folder the files of the other run are put in', () => {
+  const { steps } = workflow.jobs.windows
+  const download = steps.find((step) => step.uses?.startsWith('actions/download-artifact@'))
+
+  assert.equal(download.with.path, 'prova/site')
+  for (const step of steps) {
+    assert.doesNotMatch(step['working-directory'] ?? '', /site/u)
+    assert.doesNotMatch(step.run ?? '', /cd site|prova\\site/u)
+  }
+})
