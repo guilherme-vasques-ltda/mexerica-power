@@ -129,20 +129,45 @@ const restOfWord = new RegExp(`^(?:${letter}|')+`, 'u')
 // Slavic verbs that only gain a prefix: "instaluj" and "zainstaluj" are the same button.
 const sameVerb = /(?:^|\s)(?:za|за)$/u
 
+const ending = (text: string) => text.slice(-128).trim().split(/\s+/u).slice(-2).join(' ')
+// A click on these opens an item, such as a conversation. Any other role may act.
+const itemRoles = new Set(['AXRow', 'AXCell'])
+
 /**
  * Whether a button found by a part of its name is the one asked for. A part is enough ("file" finds
  * "open file"), except where a wrong click costs: a button that sends to someone else, "ana" in
- * "send to anabela"; or deletes or does the opposite,
- * "save" in "don't save"; or that only holds the same letters, "ver" in "remover".
+ * "send to anabela"; or deletes when the request does not say so, "move" in "move to trash"; or
+ * does the opposite, "save" in "don't save"; or that only holds the same letters, "ver" in
+ * "remover". The description may be the only place that says a button deletes. In a list item
+ * that starts with the name asked for, those words are only a preview: "ana, i'll delete the file".
  */
-export function standsIn(request: string): (text: string) => boolean {
+export function standsIn(
+  request: string,
+): (text: string, node?: Pick<AxText, 'description'> & { role?: string }) => boolean {
   const known = !exportAxLabel(request).includes('[redacted]')
   const asked = careOf(plain(request))
   const exact = !known && /[\p{N}@]/u.test(request)
 
-  return (text) => {
+  const reverts = (hint: string) => {
+    const care = careOf(plain(hint))
+
+    return (
+      (!asked.deletes && (care.deletes || (care.trashes && !asked.trashes))) ||
+      (care.undoes && !asked.undoes)
+    )
+  }
+
+  return (text, { role = '', description = '' } = {}) => {
     const care = careOf(plain(text))
-    const undoes = (care.undoes && !asked.undoes) || (care.deletes && !asked.deletes)
+    const lead = text.slice(0, Math.max(0, text.indexOf(request)))
+    const opens = itemRoles.has(role) && !known && !hasWord.test(lead)
+
+    if (!opens) {
+      if (care.deletes && !asked.deletes) return false
+      if (reverts(/\S+/u.exec(description)?.[0] ?? '') || reverts(ending(description))) return false
+    }
+    const undoes = care.undoes && !asked.undoes && !opens
+    const trashes = care.trashes && !asked.deletes && !opens
     const first = undoes || (known && care.sends && !asked.sends)
     const whole = !known && (care.sends || care.deletes || exact)
 
@@ -156,13 +181,14 @@ export function standsIn(request: string): (text: string) => boolean {
         !sameVerb.test(before.slice(-3))
       )
         continue
-      // Some languages put the verb last, "konto löschen". A longer text is a message, not a button.
-      const { deletes, undoes: reverts } = careOf(plain(after))
-      const verbLast = (deletes || reverts) && after.trim().split(/\s+/u).length <= 2
+      // Some languages put the verb last. Earlier on, it is part of a message.
+      if (first && (known || hasWord.test(before) || careOf(plain(ending(after))).undoes)) continue
+      if (care.denies || trashes) {
+        const said = careOf(plain(request + (restOfWord.exec(after)?.[0] ?? '')))
 
-      if (first && (known || hasWord.test(before) || verbLast)) continue
-      if (care.denies && !careOf(plain(request + (restOfWord.exec(after)?.[0] ?? ''))).denies)
-        continue
+        if (care.denies && !said.denies) continue
+        if (trashes && !said.trashes) continue
+      }
       if (!whole || (!joined(before, request) && !joined(request, after))) return true
     }
 
