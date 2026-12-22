@@ -224,4 +224,11 @@
     <string name="chat_bot_edit_instructions">지침</string>
     <string name="chat_bot_edit_instructions_placeholder">이 Bot이 어떻게 일할지 알려 주세요…</string>
     <string name="chat_bot_edit_save_failed">Bot을 저장하지 못했습니다</string>
+    <string name="chat_trigger_run">지금 실행</string>
+    <string name="chat_trigger_run_title">‘%1$s’을(를) 지금 실행할까요?</string>
+    <string name="chat_trigger_run_body">이 자동화의 권한으로 실제로 실행됩니다. 다음 예정 시간은 바뀌지 않습니다.</string>
+    <string name="chat_trigger_run_body_event">이 자동화의 권한으로 실제로 실행되며, 실제 이벤트 대신 테스트 이벤트를 사용합니다.</string>
+    <string name="chat_trigger_run_paused">일시 중지된 상태이며 실행 후에도 그대로 유지됩니다.</string>
+    <string name="chat_trigger_run_started">자동화를 시작했습니다. Bot이 작업 중이면 작업이 끝나는 대로 실행됩니다.</string>
+    <string name="chat_trigger_run_failed">자동화를 실행하지 못했습니다</string>
 </resources>

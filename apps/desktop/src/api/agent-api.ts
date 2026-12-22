@@ -284,6 +284,8 @@ export const agentApi = {
     window.api.agentGetTrigger(triggerId, teamId),
   agentUpdateTrigger: (triggerId: string, patch: UpdateAgentTriggerInput, teamId?: string) =>
     window.api.agentUpdateTrigger(triggerId, patch, teamId),
+  agentRunTrigger: (triggerId: string, requestId: string, teamId?: string) =>
+    window.api.agentRunTrigger(triggerId, requestId, teamId),
   agentDeleteTrigger: (triggerId: string, teamId?: string) =>
     window.api.agentDeleteTrigger(triggerId, teamId),
 }

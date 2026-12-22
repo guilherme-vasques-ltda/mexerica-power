@@ -88,6 +88,8 @@ export type PendingUserMessage = {
   queueSequence?: number
   /** Mexerica (MEP-1558): a webhook message its owner released. Each is its own, whatever its text. */
   heldMessage?: true
+  /** Mexerica (MEP-1780): the owner pressed Run now, so it runs even while its Trigger is paused. */
+  manualFire?: true
 }
 
 // A resource wake-up is only "<event> on <PR>"; the session reads the PR itself.

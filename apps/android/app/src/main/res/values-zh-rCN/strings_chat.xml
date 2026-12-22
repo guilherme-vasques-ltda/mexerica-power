@@ -224,4 +224,11 @@
     <string name="chat_bot_edit_instructions">指令</string>
     <string name="chat_bot_edit_instructions_placeholder">告诉这个 Bot 该如何工作…</string>
     <string name="chat_bot_edit_save_failed">无法保存 Bot</string>
+    <string name="chat_trigger_run">立即运行</string>
+    <string name="chat_trigger_run_title">立即运行“%1$s”？</string>
+    <string name="chat_trigger_run_body">将以此自动化的权限真实运行。下次计划时间不变。</string>
+    <string name="chat_trigger_run_body_event">将以此自动化的权限真实运行，并使用测试事件代替真实事件。</string>
+    <string name="chat_trigger_run_paused">它已暂停，本次运行后仍保持暂停。</string>
+    <string name="chat_trigger_run_started">自动化已开始。如果 Bot 正忙，会在空闲后立即运行。</string>
+    <string name="chat_trigger_run_failed">无法运行自动化</string>
 </resources>
