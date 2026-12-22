@@ -88,8 +88,8 @@ test('a refused, malformed or older-server write keeps the switch and says so in
     expect(await act(() => out.current!.setEnabled(false))).toBe(false)
     expect(out.current!.enabled).toBe(true)
     expect(toasts).toEqual([
-      'Could not change suggestions for this Task. Try again.',
-      'Could not change suggestions for this Task. Try again.',
+      'Could not change suggestions for this Job. Try again.',
+      'Could not change suggestions for this Job. Try again.',
     ])
     await view.rerender(<Probe capability={undefined} out={out} />)
     expect(out.current!.canManage).toBe(false)

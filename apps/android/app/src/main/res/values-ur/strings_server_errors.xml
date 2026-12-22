@@ -34,4 +34,5 @@
     <string name="mx_server_error_timeout">سرور نے دیر کر دی۔ دوبارہ کوشش کریں۔</string>
     <string name="mx_server_error_unreachable">سرور سے رابطہ نہیں ہو سکا۔ دوبارہ کوشش کریں۔</string>
     <string name="mx_server_error_credential_key_unavailable">اس سرور پر محفوظ اسٹوریج دستیاب نہیں ہے۔ اس کے منتظم کو بتائیں۔</string>
+    <string name="mx_server_error_owns_shared_team">آپ ایسی ٹیم کے مالک ہیں جس میں دوسرے لوگ بھی ہیں۔ پہلے انہیں ممبران میں ہٹائیں، یا کمپیوٹر پر ترتیبات → جنرل میں ٹیم حذف کریں۔ پھر اکاؤنٹ حذف کرنے کی درخواست دوبارہ کریں۔</string>
 </resources>
