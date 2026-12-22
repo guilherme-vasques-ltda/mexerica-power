@@ -1,13 +1,14 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { config } from '@/config'
-import { AppError } from '@/lib/errors'
 import { isShuttingDown } from '@/lib/lifecycle'
 import { logError } from '@/lib/observability'
 
 import { membershipIn, teamMembers } from '../composio-departure-marks'
 
-import { runAutopilotDiagnostic } from './autopilot'
+import { isRuntimeConfigError } from './autopilot'
 import { runAutonomousNudges } from './autopilot-auto'
+import { pauseForUnreadNotices, runScheduledDiagnostic } from './autopilot-guards'
+import { lateDueAt } from './autopilot-guards-policy'
 import {
   claimDueAutopilotSchedule,
   disableDepartedAccount,
@@ -45,6 +46,7 @@ export type SchedulerDeps = {
   checkMembership: (scope: Scope) => Promise<'active' | 'ended' | 'unknown'>
   disableEndedMember: (scope: Scope, scanLeaseId: string, now: Date) => Promise<void>
   readBriefPrefs: (scope: Scope) => Promise<BriefPreferences>
+  pauseIfUnread: (claimed: ClaimedSchedule, now: Date) => Promise<boolean>
   runDiagnostic: (
     scope: Scope,
     locale: string,
@@ -66,16 +68,13 @@ const defaultDeps: SchedulerDeps = {
     membershipIn(await teamMembers(scope.teamId), scope.userId).state,
   disableEndedMember: disableDepartedAccount,
   readBriefPrefs: async (scope) => (await readPreferences(scope)).preferences,
+  pauseIfUnread: pauseForUnreadNotices,
   // Diagnostic stays proposals-only; autonomous nudges only run through autopilot-auto.ts
   // with explicit member opt-in, fresh kill-switch check, and server-issued scoped grants.
-  runDiagnostic: (scope, locale, onCreated) =>
-    runAutopilotDiagnostic(scope, locale, onCreated ? { onCreated } : {}),
-  runAutoNudges: (scope, proposalIds, locale) => runAutonomousNudges(scope, proposalIds, locale),
+  runDiagnostic: runScheduledDiagnostic,
+  runAutoNudges: runAutonomousNudges,
   finishClaim: finishScheduledClaim,
 }
-
-const isRuntimeUnavailableError = (error: unknown): boolean =>
-  error instanceof AppError && error.status === 409 && error.code.startsWith('berga_runtime_')
 
 function preScanSkipReason(
   briefPrefs: BriefPreferences,
@@ -160,6 +159,7 @@ async function processClaimedAccount(
 
     return false
   }
+  if (await deps.pauseIfUnread(claimed, now)) return false
   let result: Awaited<ReturnType<SchedulerDeps['runDiagnostic']>>
   const createdIds: string[] = []
 
@@ -167,7 +167,7 @@ async function processClaimedAccount(
     result = await deps.runDiagnostic(scope, account.locale, (id) => createdIds.push(id))
   } catch (error) {
     const end = deps.now()
-    const runtimeDown = isRuntimeUnavailableError(error)
+    const runtimeDown = isRuntimeConfigError(error)
 
     if (!runtimeDown) {
       logError('mexerica.berga.autopilot_scheduled_scan_failed', error, {
@@ -203,6 +203,7 @@ async function processClaimedAccount(
     nextScansToday: usedToday + (consumedBudget ? 1 : 0),
     consumedBudget,
     scanned: true,
+    lateDueAt: lateDueAt(account, now),
     ...(allFailed ? { skipReason: 'scan_error' } : {}),
   })
 

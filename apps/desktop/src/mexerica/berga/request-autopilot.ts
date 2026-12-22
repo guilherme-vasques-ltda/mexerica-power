@@ -9,6 +9,8 @@ import {
   AUTOPILOT_MIN_DAILY_SCAN_LIMIT,
   AUTOPILOT_PROPOSAL_ID,
   AUTOPILOT_RULE_DECISIONS,
+  AUTOPILOT_UNREAD_DAYS,
+  AUTOPILOT_UNREAD_LIMITS,
 } from './types.ts'
 
 import type { AutopilotSettingsPatch, BergaHttpRequest, BergaOperation } from './types.ts'
@@ -80,6 +82,18 @@ function assignSettingsCadence(raw: Record<string, unknown>, out: AutopilotSetti
   return changed
 }
 
+function assignUnreadPause(raw: Record<string, unknown>, out: AutopilotSettingsPatch): boolean {
+  const limit = AUTOPILOT_UNREAD_LIMITS.find((entry) => entry === raw.unreadPauseLimit)
+  const days = AUTOPILOT_UNREAD_DAYS.find((entry) => entry === raw.unreadPauseDays)
+
+  if (limit !== raw.unreadPauseLimit || days !== raw.unreadPauseDays)
+    throw new Error(INVALID_AUTOPILOT_SETTINGS)
+  if (limit !== undefined) out.unreadPauseLimit = limit
+  if (days !== undefined) out.unreadPauseDays = days
+
+  return limit !== undefined || days !== undefined
+}
+
 function autopilotSettingsBody(input: unknown): AutopilotSettingsPatch {
   if (!input || typeof input !== 'object' || Array.isArray(input))
     throw new Error(INVALID_AUTOPILOT_SETTINGS)
@@ -89,7 +103,8 @@ function autopilotSettingsBody(input: unknown): AutopilotSettingsPatch {
   if (typeof revision !== 'number' || !Number.isSafeInteger(revision) || revision < 0)
     throw new Error(INVALID_AUTOPILOT_SETTINGS)
   const out: AutopilotSettingsPatch = { revision }
-  let changed = assignSettingsCadence(raw, out)
+  const cadence = assignSettingsCadence(raw, out)
+  let changed = assignUnreadPause(raw, out) || cadence
 
   for (const key of ['scheduleEnabled', 'paused', 'autonomousEnabled'] as const) {
     if (raw[key] === undefined) continue
