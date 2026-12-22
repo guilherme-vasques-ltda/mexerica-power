@@ -139,6 +139,7 @@ enum ServerErrorCopy {
         case "email_not_configured": key = "Email sign-in is not available on this server"
         case "session_required": key = "Sign in again to continue"
         case "credential_key_unavailable", "database_credential_key_unavailable": key = "Secure storage is not available on this server. Tell whoever manages it."
+        case "owns_shared_team": key = "You own a team that has other people in it. First remove them in Members, or delete the team in Settings → General on a computer. Then ask to delete your account again."
         case "ai_consent_required": key = "Review and accept the current AI data sharing notice in the app before using AI features"
         case "vault_approver_required": key = "Do this from another device already in your Vault"
         case "vault_proof_failed": key = "This device could not be confirmed; try again"

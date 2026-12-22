@@ -4,7 +4,7 @@
     <string name="box_title">Komputer Mexerica</string>
     <string name="box_setup">Penyiapan runtime</string>
     <string name="box_connect">Hubungkan komputer</string>
-    <string name="box_guide_body">Bot dan tugas Anda membutuhkan runtime. Hubungkan komputer dengan Mexerica Desktop, atau minta administrator tim membagikan runtime.</string>
+    <string name="box_guide_body">Bot dan pekerjaan Anda membutuhkan runtime. Hubungkan komputer dengan Mexerica Desktop, atau minta administrator tim membagikan runtime.</string>
     <string name="box_description">Komputer Linux yang dijalankan Mexerica untuk Anda, dengan Claude Code, Codex, Mexerica Engine, dan agen lainnya. Masuk dengan akun Anda sendiri.</string>
     <string name="box_description_opencode">Komputer Linux yang dijalankan Mexerica untuk Anda, dengan Claude Code, Codex, OpenCode, dan agen lainnya. Masuk dengan akun Anda sendiri.</string>
     <string name="box_step1">1. Buka Mexerica di komputer Anda.</string>

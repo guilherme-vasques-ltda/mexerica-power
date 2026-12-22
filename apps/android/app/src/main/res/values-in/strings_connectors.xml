@@ -61,7 +61,7 @@
     <string name="connectors_error_need_token_or_login">Berikan token, atau nama pengguna dan kata sandi sekaligus.</string>
     <string name="connectors_personal_title">Koneksi saya</string>
     <string name="connectors_shared_title">Dibagikan dengan tim</string>
-    <string name="connectors_personal_intro">Hubungkan akun Anda sendiri agar Bot dan tugas Anda bertindak atas nama Anda.</string>
+    <string name="connectors_personal_intro">Hubungkan akun Anda sendiri agar Bot dan pekerjaan Anda bertindak atas nama Anda.</string>
     <string name="connectors_personal_summary_github">Commit, PR, dan komentar ditulis atas nama Anda.</string>
     <string name="connectors_personal_summary_linear">Issue dan komentar ditulis atas nama Anda.</string>
     <string name="connectors_personal_summary_gmail">Baca, buat draf, dan kirim email Anda.</string>
@@ -79,9 +79,9 @@
     <string name="connectors_personal_connect_another">Hubungkan akun lain</string>
     <string name="connectors_personal_disconnect_failed">Tidak dapat memutuskan %1$s</string>
     <string name="connectors_personal_google_client">Memerlukan klien OAuth Google di Pengaturan tim.</string>
-    <string name="connectors_personal_disconnect_account">%1$s diputus dan otorisasinya dicabut di penyedia. Akun Anda yang lain tetap terhubung. Bot dan tugas yang memakai %1$s mungkin perlu memilih akun lain.</string>
-    <string name="connectors_personal_disconnect_google">Bot dan tugas Anda tidak akan memiliki akses lagi. Google mencabut izin setelah Gmail maupun Google Drive tidak lagi terhubung.</string>
-    <string name="connectors_personal_disconnect_neutral">%1$s akan diputus. Bot dan tugas yang menggunakannya kehilangan akses.</string>
+    <string name="connectors_personal_disconnect_account">%1$s diputus dan otorisasinya dicabut di penyedia. Akun Anda yang lain tetap terhubung. Bot dan pekerjaan yang memakai %1$s mungkin perlu memilih akun lain.</string>
+    <string name="connectors_personal_disconnect_google">Bot dan pekerjaan Anda tidak akan memiliki akses lagi. Google mencabut izin setelah Gmail maupun Google Drive tidak lagi terhubung.</string>
+    <string name="connectors_personal_disconnect_neutral">%1$s akan diputus. Bot dan pekerjaan yang menggunakannya kehilangan akses.</string>
     <string name="connectors_category_all">Semua</string>
     <string name="connectors_status_connected">Terhubung</string>
     <string name="connectors_available_title">Tersedia</string>

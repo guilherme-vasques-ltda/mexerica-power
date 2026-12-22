@@ -53,5 +53,5 @@ test('lists this runtime’s Bots by face and its Tasks by runtime icon', async 
   const items = [...container.querySelectorAll('li')].map((li) => li.textContent)
 
   await act(() => root.unmount())
-  assert.deepEqual(items, ['faceRelease notes writerBotRunning', 'iconDependency bumpTaskIdle'])
+  assert.deepEqual(items, ['faceRelease notes writerBotRunning', 'iconDependency bumpJobIdle'])
 })
