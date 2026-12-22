@@ -185,6 +185,23 @@ test('chat shows all open plans plus only the newest closed plan until history i
   )
   assert.equal(visiblePlans(plans, true).length, 4)
 })
+test('a closed plan nobody could confirm comes back to the screen until the person answers', async () => {
+  const { visiblePlans } = await import('./model.ts')
+  const doubt = { ...plan.steps[0]!, status: 'unknown' as const }
+  const older: Plan = { ...plan, id: 'older', state: 'closed', createdAt: '2026-12-01' }
+  const shown = (step: typeof doubt & { ask?: true }) =>
+    visiblePlans(
+      [
+        { ...older, steps: [step] },
+        { ...older, id: 'newest', createdAt: '2026-12-04' },
+      ],
+      false,
+    ).map((item) => item.id)
+
+  assert.deepEqual(shown({ ...doubt, ask: true }), ['newest', 'older'])
+  assert.deepEqual(shown(doubt), ['newest'])
+  assert.equal(pinnedPlan({ ...older, steps: [{ ...doubt, ask: true }] }), true)
+})
 
 test('the review identifies the selected project, account and execution context', () => {
   assert.equal(targetText({ provider: 'capy', project: 'p', captain: 'c' }), 'p · c')

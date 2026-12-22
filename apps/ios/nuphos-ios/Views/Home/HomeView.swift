@@ -605,7 +605,7 @@ struct HomeView: View {
             .badge(inbox?.waiting.count ?? 0)
         }
         .modifier(MexericaHomeShell(enabled: usesMexericaBar, page: page, user: user, inbox: inbox,
-                                    select: show, openConversation: openListed, account: openAccount))
+                                    select: show, openConversation: openListed, openMessage: openFound, account: openAccount))
     }
 
     /// Opens a conversation the lists already hold, as picking its row does; nothing else (MEP-413).
@@ -623,6 +623,21 @@ struct HomeView: View {
             return false
         }
         return true
+    }
+
+    /// Opens a message the search found (MEP-1743): the conversation it is in, listed or not, at the message.
+    private func openFound(_ hit: MessageHit) {
+        guard let store else { return }
+        MessageTargets.shared.pending[hit.sessionId] = hit.target
+        if hit.isChannel { show(.chats) }
+        guard openChat?.id != hit.sessionId else { return }
+        if hit.isChannel {
+            openChat = .init(channel: store.channels.first { $0.sessionId == hit.sessionId }.map(store.channel(for:))
+                ?? store.channel(sessionId: hit.sessionId, title: hit.conversationTitle))
+        } else {
+            openChat = .init(session: (store.conversations + store.bots).first { $0.sessionId == hit.sessionId }.map(store.session(for:))
+                ?? store.session(sessionId: hit.sessionId, title: hit.conversationTitle))
+        }
     }
 
     private func openAccount(_ destination: MexericaAccountSheet.Destination) {

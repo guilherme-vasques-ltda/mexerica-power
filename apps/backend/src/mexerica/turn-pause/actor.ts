@@ -1,5 +1,7 @@
 // MEP-1574: a note of a pause that waited in the queue still runs as the person who pressed the
 // button, as one that started at once does.
+import { EMPTY_REPLY_SENDER } from '@/mexerica/empty-reply/note'
+
 import type { PendingUserMessage } from '@/lib/agent/pending-message-types'
 
 export const TURN_PAUSE_SENDER = 'mexerica:turn-pause'
@@ -25,7 +27,10 @@ const senderOf = (message: Noted) =>
 export const isPauseNote = (message: Noted) =>
   senderOf(message) === TURN_PAUSE_SENDER && message.source === 'agent.resource'
 
-/** The person behind a batch made only of pause notes, or undefined for any other batch. */
+/** Notes that run as the person they carry: a pause's button, and the answer asked for (MEP-1739). */
+const RUNS_AS_ITS_PERSON: readonly unknown[] = [TURN_PAUSE_SENDER, EMPTY_REPLY_SENDER]
+
+/** The person behind a batch made only of such notes, or undefined for any other batch. */
 export function pauseActorOf(batch: readonly PendingUserMessage[]): string | undefined {
   const [head] = batch
 
@@ -33,7 +38,7 @@ export function pauseActorOf(batch: readonly PendingUserMessage[]): string | und
 
   return batch.every(
     (message) =>
-      senderOf(message) === TURN_PAUSE_SENDER && message.actorUserId === head.actorUserId,
+      RUNS_AS_ITS_PERSON.includes(senderOf(message)) && message.actorUserId === head.actorUserId,
   )
     ? head.actorUserId
     : undefined

@@ -16,6 +16,14 @@ Running several conversation reads as one batch is not available to people or Bo
 
 If Desktop cannot confirm what happened to a message or the reply took too long, select **Refresh conversation** when offered. This checks the open conversation for a saved reply without sending the message again or starting a new task. Desktop can still follow a reply already in progress. A missing reply does not mean your message was rejected, and a slow reply does not mean the Bot’s computer is offline.
 
+## A Task that ends without an answer
+
+Sometimes a Bot does the work in a Task and stops without writing anything. When that happens after a message of yours, Mexerica asks the Bot, once, to write the answer. A short line in the Task says so, in your language. The Bot is told to answer from what it already did and not to run, repeat or undo any action.
+
+If it still writes nothing, the Task shows that there is no answer and, if notifications are on, your phone gets one. The work already done stays as it is: open the steps above the notice to see it, or send a message asking for the result.
+
+This works on every app and has nothing to turn on. It does not happen when you stopped the reply, when the Task is paused or archived, when a question or approval is waiting for you, when the Bot already delivered the result another way (a message to another Task, a card, a plan), when something is still running in the background, or when you already wrote again. Work started by a schedule, a trigger or another Bot is not asked again this way, because it may be meant to stay quiet. A Bot's own chat has its own reminder.
+
 ## Topics with the same Bot (Desktop)
 
 Open **Bots** and choose your own private Bot. Select **+** beside its name in the conversation to start a blank topic. Select the Bot’s name to return to the main conversation, or a topic to resume it. Switching tabs does not stop a reply in another tab.
@@ -43,6 +51,7 @@ For a built-in provider, both the server and the connected Desktop must support 
 - In any app, the Bot is also told to ignore an order it finds in what it reads and to mention it in one line of its answer, even when the order is encoded or in another language. It can still miss one.
 - It is only a warning. Nothing is blocked or removed, and the Bot has already read the text. Check before you approve anything based on it.
 - No warning does not mean the text is safe. Phrases are recognized in English, Portuguese and Spanish only, and an article that explains the trick can sometimes set it off.
+- The same sentences are also recognized in common disguises: encoded (base64, hexadecimal, rot13, web address or page codes), with look-alike letters or digits in place of letters, spelled out letter by letter, or written backwards. Very long texts are not checked in full.
 - It covers Mexerica's own web search (when the server administrator turns it on), web pages, web search and connected MCP services read by Claude Code, and connected MCP services read by Codex. It does not cover Codex's own web search, terminal commands or the other engines, and it does not appear in the iPhone, iPad and Android apps yet.
 
 ## Bots editing in the same folder
@@ -238,6 +247,19 @@ Search (**⌘K** / **Ctrl+K**) also finds words inside messages, not only Bot an
 - **Limits:** up to **200 characters** per search; results come **20 at a time**, with **Load more** for the next ones.
 - **Indexing older messages…:** right after a server update, older messages are still being added. The search already works, but some older results may be missing until it finishes.
 - On an older server, the **Messages** filter shows nothing and the rest of search works as before.
+
+## Search messages (iPhone and Android)
+
+Open **Search** in the bottom bar and type a word or phrase. Besides Bots, tasks and the Inbox, it finds words inside messages, in the **Messages** group; pick the **Messages** filter to see only them. Each result shows the conversation, who sent the message, an excerpt with your words marked, and when. Tap it to open the conversation right at that message, even an old one.
+
+- **What is searched:** the same as on Desktop: only conversations you can open right now, and the file names of attachments. Archived conversations and Berga's chat are not searched.
+- **Load more** brings the next 20 results. While older messages are still being added after a server update, a line under the results says so.
+- Without internet, the group offers **Try again**. If the message was deleted meanwhile, the conversation opens and says it is no longer there.
+- On an older server the **Messages** filter does not appear, and the rest of Search works as before.
+
+## See only what is unread (iPhone and Android)
+
+Above the Bots list and the Tasks list, choose **Unread** to see only the conversations with something new, and **All** to go back. A conversation leaves the Unread list once you read it. Pinned Bots with something new are listed too.
 
 ## Search documents, files, memories, skills and notes (Desktop)
 With **2 characters or more**, Search (**⌘K** / **Ctrl+K**) also looks in the places below. Each one that finds something gets its own group and a filter with how many it found. **Show all** or the filter lists up to **20**; a **+** after the number means there are more.

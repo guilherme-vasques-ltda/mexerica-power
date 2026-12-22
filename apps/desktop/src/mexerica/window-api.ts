@@ -109,6 +109,7 @@ import type {
   SkillPackScope,
   SkillPackUpdate,
 } from './skill-packs/contract'
+import type { ImagesWindowApi } from './images/window-api'
 import type { ResearchWindowApi } from './research/window-api'
 import type { SkillsDiscoverWindowApi } from './skills-discover/window-api'
 import type { SupportWindowApi } from './support/window-api'
@@ -143,6 +144,7 @@ export type MexericaWindowApi = SealedWindowApi &
   TurnPauseWindowApi &
   AudioToolsWindowApi &
   ResearchWindowApi &
+  ImagesWindowApi &
   VoiceCostWindowApi &
   TranscriptionWindowApi &
   ComputerUseWindowApi &
@@ -154,6 +156,12 @@ export type MexericaWindowApi = SealedWindowApi &
       teamId: string,
       limit: MemoryLimit,
     ): Promise<MemoryLimit>
+    /** Minutes without use before a computer on the team's own account pauses; 0 keeps it on. */
+    mexericaSetBoxIdle(
+      deviceId: string,
+      teamId: string,
+      minutes: number,
+    ): Promise<{ minutes: number }>
   } & GmailReviewWindowApi &
   ShowOnScreenWindowApi &
   ResourceMonitorApi &

@@ -28,6 +28,7 @@ import { responseStylePreloadApi } from './response-style-preload'
 import { instructionReviewPreloadApi } from './instruction-review-preload'
 import { gmailReviewPreloadApi } from './gmail-review-preload'
 import { homePreloadApi } from './home-preload'
+import { boxIdlePreloadApi } from './box-idle-preload'
 import { machineMemoryPreloadApi } from './machine-memory-preload'
 import { mcpExtrasPreloadApi } from './mcp-extras-preload'
 import { mcpIconsPreloadApi } from './mcp-icons-preload'
@@ -40,6 +41,7 @@ import { projectsPreloadApi } from './projects-preload'
 import { publicSearchPreloadApi } from './public-search-preload'
 import { sealedPreloadApi } from './sealed-preload'
 import { mcpCallAuditPreloadApi } from './mcp-call-audit-preload'
+import { imagesPreloadApi } from './images-preload'
 import { publicBotsPreloadApi } from './public-bots-preload'
 import { researchPreloadApi } from './research-preload'
 import { rewindPreloadApi } from './rewind-preload'
@@ -382,10 +384,12 @@ export function mexericaPreloadApi(subscribeDeepLink: Subscribe) {
     ...turnPausePreloadApi,
     ...audioToolsPreloadApi,
     ...researchPreloadApi,
+    ...imagesPreloadApi,
     ...voiceCostPreloadApi,
     ...transcriptionPreloadApi,
     ...computerUsePreloadApi,
     ...machineMemoryPreloadApi,
+    ...boxIdlePreloadApi,
     mexericaSkillPackCapabilities: (teamId: string) =>
       ipcRenderer.invoke('mexerica:skillPackCapabilities', teamId),
     mexericaSkillPacks: (teamId: string, scope?: SkillPackScope) =>

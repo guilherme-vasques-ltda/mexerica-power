@@ -937,6 +937,18 @@ internal fun ChannelTranscript(session: ChannelSession, items: List<ChannelItem>
         if (session.needsLoad) return@LaunchedEffect
         ChannelPostJump.pending.remove(session.channelId)?.let { id -> jump(ChannelReply(id, "", "")) }
     }
+    // Mexerica (MEP-1743): opened from a search, the chat goes to the post it found, however old.
+    val reveal = ai.nuphos.android.mexerica.messagesearch.rememberMessageReveal(session.channelId,
+        ready = session.loaded && !session.needsLoad && session.loadError == null, reach = session::reach)
+    val found = reveal.found
+    val foundAt = found?.let { target -> reversed.indexOfFirst { (it as? ChannelItem.Post)?.post?.id == target.messageId || it.key == "record.${target.messageId}" } } ?: -1
+    LaunchedEffect(found, foundAt) {
+        if (found == null || foundAt < 0) return@LaunchedEffect
+        withFrameNanos { }
+        // The typing slot comes first in the list.
+        state.scrollToItem(foundAt + 1, -state.layoutInfo.viewportSize.height / 3)
+        reveal.shown(found)
+    }
     // Your own send returns the transcript to the end.
     var handledSubmission by androidx.compose.runtime.saveable.rememberSaveable(session.channelId) { mutableStateOf(session.lastSubmittedKey) }
     LaunchedEffect(session.lastSubmittedKey) {
@@ -970,7 +982,7 @@ internal fun ChannelTranscript(session: ChannelSession, items: List<ChannelItem>
                         is ChannelItem.Post -> Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                             WakeRow(session, item.post.id, scope)
                             PostRow(session, item.post, item.first && item.post.senderId != session.botId, item.post.isMine(viewerId), onLink, allowed, downloads,
-                                flashed = flashed == item.post.id, onQuote = jump, viewer = viewer,
+                                flashed = flashed == item.post.id || reveal.marked?.messageId == item.post.id, onQuote = jump, viewer = viewer,
                                 meets = Meets(bubblesMeet(reversed.getOrNull(index + 1), item, around), bubblesMeet(item, newer, around)))
                         }
                         is ChannelItem.Time -> TimeDivider(item.at)
@@ -995,6 +1007,7 @@ internal fun ChannelTranscript(session: ChannelSession, items: List<ChannelItem>
                 }
             }
         }
+        ai.nuphos.android.mexerica.messagesearch.MessageRevealNotice(reveal, Modifier.align(Alignment.TopCenter))
         // iOS TranscriptList: a filled, neutral capsule (secondarySystemBackground, label tint) with no shadow.
         if (!atLatest) Surface(
             onClick = { scope.launch { state.animateScrollToItem(0) } },
