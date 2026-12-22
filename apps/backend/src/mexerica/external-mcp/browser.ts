@@ -12,7 +12,7 @@ import { issueSession } from '@/lib/identity/start-session'
 import { logEvent } from '@/lib/observability'
 import { clientIp, signInSource } from '@/lib/request-origin'
 
-import { shareableTeams } from './bots'
+import { choicesOf } from './bots'
 import { connectionViews } from './connections'
 import { DURATIONS, MANAGE_PATH, MAX_BOTS } from './contract'
 import { callerOverLimit } from './limits'
@@ -194,7 +194,7 @@ export function registerBrowser(app: Hono, deps: ExternalMcpDeps) {
       choicePage(pageLanguage(c, user.language), {
         asker,
         user,
-        teams: await shareableTeams(user.id),
+        ...(await choicesOf(user.id)),
         teamId: c.req.query('team'),
       }),
     )
@@ -218,7 +218,7 @@ export function registerBrowser(app: Hono, deps: ExternalMcpDeps) {
         ? c.redirect(returnTo(deps, denied, { error: 'access_denied' }), 303)
         : invalid(c)
     }
-    const teams = await shareableTeams(user.id)
+    const { closing, teams } = await choicesOf(user.id)
     const team = teams.find(({ id }) => id === one('team'))
     const own = new Set(team?.bots.map(({ id }) => id))
     const botIds = [...new Set(all('bot'))]
@@ -234,6 +234,7 @@ export function registerBrowser(app: Hono, deps: ExternalMcpDeps) {
         choicePage(pageLanguage(c, user.language), {
           asker,
           user,
+          closing,
           teams,
           teamId: team?.id,
           error: 'missing',
