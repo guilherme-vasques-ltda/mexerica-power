@@ -243,7 +243,12 @@ Type at least **2 characters** in Search (**⌘K** / **Ctrl+K**) and the first l
 
 Search (**⌘K** / **Ctrl+K**) also finds words inside messages, not only Bot and job names. Type a word or phrase and matching messages appear in their own **Messages** group, or pick the **Messages** filter to see only them. Each result shows the conversation, a short excerpt with your words highlighted, who sent it and when; click it (or press Enter) to open the conversation right at that message.
 
-- **Attachments:** file names of attachments are searched too, and the result shows which file matched. Searching the text inside files is coming soon.
+- **Attachments:** file names of attachments are searched too, and the result shows which file matched. To search the text inside PDFs, see below.
+- **Inside PDFs (when the server offers it):** once you type, **Also search inside PDFs** appears under the filters. It starts off, and this device remembers your choice; **⌘⇧F** / **Ctrl+Shift+F** turns it on and off. Turned on, a result found inside a PDF shows the page and an excerpt; choose it to open the PDF at that page. If the PDF is no longer kept, the conversation opens at the message it was sent in.
+  - Only PDFs sent in conversations after the server turned this on are searched, up to **25 MB** each. In a long PDF only the beginning is searched: about **64,000 characters**, roughly the first 20 full pages.
+  - In a channel, everyone who can read it finds its PDFs. In any other conversation, only the person who sent the PDF does.
+  - Scanned, password-protected, damaged or too large PDFs cannot be read; the search names them at the end of the list instead of saying nothing was found.
+  - To make this search work, the server reads the PDFs sent in conversations and keeps their text, even when the option is off in your search. This is also true for a Bot that keeps its files on your own computer: the text of a PDF you send it stays on the server. Deleting the message, the conversation, the kept file or the account also removes the text. Word, Excel and PowerPoint files are searched by name only. The option is on Desktop only for now.
 - **What is searched:** only conversations and channels you can open right now. If you lose access, their messages stop appearing. Deleted or retracted messages leave the search. Archived conversations and Berga's chat are not searched.
 - **Limits:** up to **200 characters** per search; results come **20 at a time**, with **Load more** for the next ones.
 - **Indexing older messages…:** right after a server update, older messages are still being added. The search already works, but some older results may be missing until it finishes.
