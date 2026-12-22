@@ -158,9 +158,9 @@ describe.skipIf(!hasMongo)('reply suggestions with real sessions and MongoDB', (
   }
 
   function computer() {
-    const answer = mock<ReplySuggestionDeps['answer']>(() =>
-      Promise.resolve('["Qual fica pronto primeiro?"]'),
-    )
+    const drafts: ReplySuggestionDeps['answer'] = () =>
+      Promise.resolve('["Qual fica pronto primeiro?"]')
+    const answer = mock(drafts)
     const deps = {
       ...replySuggestionDeps,
       endpoint: () => Promise.resolve({}),
