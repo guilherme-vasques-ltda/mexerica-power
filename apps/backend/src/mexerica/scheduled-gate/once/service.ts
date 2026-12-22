@@ -5,7 +5,12 @@ import { randomUUID } from 'node:crypto'
 import { ObjectId } from 'mongodb'
 
 import { config } from '@/config'
-import { cancelReminder, createReminder, ownConversation, reminders } from '@/lib/agent/reminders'
+import {
+  CHECK_REMINDER_PREFIX,
+  createReminder,
+  ownConversation,
+  reminders,
+} from '@/lib/agent/reminders'
 import { assertCanCreateTrigger } from '@/lib/agent/trigger-access'
 import { AppError } from '@/lib/errors'
 import { logEvent } from '@/lib/observability'
@@ -32,15 +37,15 @@ export type CheckOwner = { userId: string; teamId: string }
 
 export type CheckRequest = { label: unknown; dueAt: unknown; check: unknown }
 
-/** Marks the reminders that carry a check; what it runs is found by the reminder's own id. */
-export const CHECK_REMINDER_PREFIX = 'mexerica-once-'
+/** All the reminder says: the label stays in the check, out of reach of the reminders' own routes. */
+const REMINDER_TEXT = 'One-time check'
 
 const OPEN = ['proposed', 'scheduled', 'running'] as const
 
 const conflict = () =>
   new AppError(409, 'scheduled_check_changed', 'This check already ran, changed or was cancelled')
 
-/** Drops what can no longer run: proposals nobody accepted, checks whose reminder was cancelled. */
+/** Closes what can no longer run: proposals nobody accepted, checks whose reminder ended without them. */
 async function tidy(owner: CheckOwner, now: Date): Promise<void> {
   await scheduledChecks().updateMany(
     { ...owner, status: 'proposed', dueAt: { $lte: now } },
@@ -52,20 +57,29 @@ async function tidy(owner: CheckOwner, now: Date): Promise<void> {
   const ids = waiting.flatMap((row) => (row.reminderId ? [new ObjectId(row.reminderId)] : []))
 
   if (ids.length === 0) return
-  const cancelled = await reminders()
-    .find({ _id: { $in: ids }, status: 'cancelled' }, { projection: { _id: 1 } })
+  // A check leaves `scheduled` before its reminder is closed; only a server that does not know
+  // checks closes the reminder first.
+  const closed = await reminders()
+    .find({ _id: { $in: ids }, status: { $ne: 'pending' } }, { projection: { _id: 1 } })
     .toArray()
 
-  if (cancelled.length > 0)
+  if (closed.length > 0)
     await scheduledChecks().updateMany(
       {
         ...owner,
         status: 'scheduled',
-        reminderId: { $in: cancelled.map((row) => row._id.toHexString()) },
+        reminderId: { $in: closed.map((row) => row._id.toHexString()) },
       },
-      { $set: { status: 'cancelled', updatedAt: now } },
+      { $set: { status: 'expired', updatedAt: now } },
     )
 }
+
+/** One the sweep already claimed is left to it: it finds the check cancelled and settles itself. */
+const dropReminder = (reminderId: string) =>
+  reminders().updateOne(
+    { _id: new ObjectId(reminderId), status: 'pending', attempts: 0 },
+    { $set: { status: 'cancelled' } },
+  )
 
 async function assertRoom(owner: CheckOwner, sessionId: string): Promise<void> {
   const open = { ...owner, status: { $in: [...OPEN] } }
@@ -103,7 +117,7 @@ async function arm(row: ScheduledCheck, now: Date): Promise<ScheduledCheck> {
       userId: row.userId,
       teamId: row.teamId,
       sessionId: row.sessionId,
-      text: row.label,
+      text: REMINDER_TEXT,
       dueAt: row.dueAt.toISOString(),
       dedupeKey: `${CHECK_REMINDER_PREFIX}${row._id.toHexString()}-${randomUUID()}`,
     },
@@ -128,7 +142,7 @@ async function arm(row: ScheduledCheck, now: Date): Promise<ScheduledCheck> {
 
     return armed
   }
-  await cancelReminder({ userId: row.userId }, reminderId)
+  await dropReminder(reminderId)
   throw conflict()
 }
 
@@ -216,9 +230,7 @@ export async function cancelCheck(
   )
 
   if (!cancelled) throw conflict()
-  if (cancelled.reminderId)
-    // One the sweep already claimed finds the check cancelled and settles itself.
-    await cancelReminder({ userId: owner.userId }, cancelled.reminderId).catch(() => undefined)
+  if (cancelled.reminderId) await dropReminder(cancelled.reminderId)
 
   return cancelled
 }

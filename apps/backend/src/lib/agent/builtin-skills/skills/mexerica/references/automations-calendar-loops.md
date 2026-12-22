@@ -95,8 +95,8 @@ A one-time check looks at one web address once, at the time you choose, and writ
 - **Read only:** the server makes a single request to a public https address, with no login and no redirect. It never sends, pays, changes or deletes anything.
 - **Checked again at the set time:** if you left the team, became a viewer, archived the conversation or the feature was turned off, it does not run and you are told.
 - **Runs at most once.** If it is cut short, the result is reported as unknown and it is not repeated. If the server was down for more than a day, it expires.
-- **Cancel:** choose **Cancel check** any time before it runs. Cancelling its reminder also cancels it.
+- **Cancel:** choose **Cancel check** any time before it runs.
 - **Result:** says whether the address answered as expected. The start of a plain text or JSON answer (up to 600 characters) appears only when nobody else can read the conversation.
-- **Limits:** from 30 seconds to 90 days ahead, up to **10 open per conversation** and **30 per person**. Records are kept for 30 days after the set time.
+- **Limits:** from 30 seconds to 90 days ahead, up to **10 open per conversation** and **30 per person** in each team. Records are kept for 30 days after the set time.
 - **Phones:** the result appears in the conversation on iPhone and Android; scheduling and cancelling are on Desktop.
 - The server administrator can turn one-time checks off.

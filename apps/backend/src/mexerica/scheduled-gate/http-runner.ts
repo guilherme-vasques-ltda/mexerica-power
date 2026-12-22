@@ -109,7 +109,7 @@ export async function runHttpGate(
       statusCode,
       outputBytes: bytes,
       truncated,
-      ...(keep > 0 && text ? { excerpt: [...text].slice(0, keep).join('') } : {}),
+      ...(keep > 0 && text ? { excerpt: text.slice(0, keep).replace(/[\uD800-\uDBFF]$/, '') } : {}),
     }
   } catch (error) {
     if (controller.signal.aborted) return errorSkip('timeout', startedAt)

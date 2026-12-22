@@ -6,7 +6,12 @@ import { ObjectId } from 'mongodb'
 import { agentMessages } from '@/lib/agent/db'
 import { agentConversations } from '@/lib/agent/db/shared'
 import { deliverDueReminders } from '@/lib/agent/reminder-delivery'
-import { cancelReminder, reminders, setupReminderIndexes } from '@/lib/agent/reminders'
+import {
+  cancelReminder,
+  listReminders,
+  reminders,
+  setupReminderIndexes,
+} from '@/lib/agent/reminders'
 import { closeDb, connectDb } from '@/lib/db'
 import { AppError } from '@/lib/errors'
 import { teams } from '@/lib/identity/shared'
@@ -184,11 +189,27 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('one-time checks', () => {
     expect((await reminderOf(row)).status).toBe('cancelled')
   })
 
-  test('cancelling its reminder elsewhere cancels the check', async () => {
+  test('the reminders’ own routes neither show nor cancel a check, nor hold its label', async () => {
+    const row = await create()
+    const reminder = await reminderOf(row)
+    const scope = { userId }
+
+    expect(await listReminders(scope, {})).toEqual([])
+    await expect(cancelReminder(scope, reminder._id.toHexString())).rejects.toMatchObject({
+      status: 404,
+    })
+    expect(reminder.text).not.toContain(row.label)
+    expect((await fire(row)).status).toBe('done')
+  })
+
+  test('a reminder closed by a server that does not know checks leaves the check expired', async () => {
     const row = await create()
 
-    await cancelReminder({ userId }, (await reminderOf(row))._id.toHexString())
-    expect((await listChecks(owner)).map((check) => check.status)).toEqual(['cancelled'])
+    await reminders().updateOne(
+      { _id: (await reminderOf(row))._id },
+      { $set: { status: 'delivered' } },
+    )
+    expect((await listChecks(owner)).map((check) => check.status)).toEqual(['expired'])
   })
 
   test('a check that already ran cannot be cancelled', async () => {

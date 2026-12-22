@@ -3,7 +3,7 @@
 // and nothing moves it back once a read may have started, so a check runs at most once: a run cut
 // short is reported as unknown, never repeated.
 import { config } from '@/config'
-import { ownConversation, reminders } from '@/lib/agent/reminders'
+import { CHECK_REMINDER_PREFIX, ownConversation, reminders } from '@/lib/agent/reminders'
 import { PermanentFailure, pushOwner, writeOnce } from '@/lib/agent/reminder-transcript'
 import { assertCanCreateTrigger } from '@/lib/agent/trigger-access'
 import { AppError } from '@/lib/errors'
@@ -17,7 +17,6 @@ import { liveOwnerReadsAlone } from '../reads/destination'
 import { runReadsOnce } from './reads-once'
 import { MAX_EXCERPT, MAX_LATE_MS, RETRY_MS, RUN_LEASE_MS } from './policy'
 import { resultText } from './result-text'
-import { CHECK_REMINDER_PREFIX } from './service'
 import { scheduledChecks } from './store'
 
 import type { GateEvaluationContext, GateEvaluationResult } from '../types'
