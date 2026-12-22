@@ -56,6 +56,14 @@ answers a caller whose parent OpenAI signed. Desktop relays each call over the
 device tunnel; approval prompts appear as the conversation's approval card, and
 an app allowed once stays allowed for that conversation.
 
+Reads and input use separate drivers. Input goes through `main/mexerica/cua-hands.ts`:
+one driver per conversation, started in bounded mode with a manifest of the apps the
+conversation reached and a rule for the destination (`mexerica/cua-lock.ts`). Every
+action names `pid`, `window_id` and an `element_token` from the latest read, or a point
+for pointer actions; anything else is refused before the driver runs. Password, vault
+and payment fields, terminals and system settings take no input, and a browser window
+takes only tab shortcuts and scrolling (`mexerica/cua-destination.ts`).
+
 A keyboard shortcut on Windows is a `press_key` with `modifiers`, not a
 `hotkey`: `hotkey` wants the shortcut's UIA `AcceleratorKey` and otherwise posts
 `WM_KEYDOWN`/`WM_KEYUP`, which a modern XAML app — Notepad and the other inbox

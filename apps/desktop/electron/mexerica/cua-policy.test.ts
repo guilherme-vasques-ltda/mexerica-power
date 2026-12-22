@@ -475,6 +475,17 @@ test('Mexerica itself is refused for reading, capture, input and launch, in ever
     assert.equal(evaluateCuaCall(call('launch_app', args), { mode: 'control' }).allow, false)
 })
 
+test('windows are listed where the app in front is unknown, and nothing else goes untargeted', () => {
+  const unknown = { mode: 'observe', frontmost: null } as const
+
+  assert.equal(evaluateCuaCall(call('list_windows', {}), unknown).allow, true)
+  assert.equal(evaluateCuaCall(call('screenshot', {}), unknown).allow, false)
+  assert.equal(
+    evaluateCuaCall(call('list_windows', {}), { ...unknown, allowedApps: ['Notes'] }).allow,
+    false,
+  )
+})
+
 test('a batch with one step on Mexerica is refused as a whole', () => {
   const verdict = evaluateCuaCall(
     call('run_steps', {

@@ -209,7 +209,8 @@ export function evaluateCuaCall(call: CuaPolicyCall, ctx: CuaPolicyContext): Cua
   if (unresolved || windowWithoutProcess(call.arguments)) return refuse(UNPROVEN)
   if (!targeted && !NO_SCREEN.has(call.tool ?? '')) {
     // Untargeted input and JavaScript land on the app in front, and a capture shows it.
-    if (!ctx.frontmost && !ctx.target) return refuse(UNPROVEN)
+    // The list of windows shows none of them, so an unknown app in front does not stop it (Windows).
+    if (!ctx.frontmost && !ctx.target && call.tool !== 'list_windows') return refuse(UNPROVEN)
     if (ctx.frontmost && isOwnApp(ctx.frontmost)) return refuse(OWN_APP)
     if (ctx.frontmost && blocked(ctx.frontmost)) return refuse(BROWSER_PAGE)
     if (ctx.frontmost && isSensitiveApp(ctx.frontmost)) return refuse(SENSITIVE)
