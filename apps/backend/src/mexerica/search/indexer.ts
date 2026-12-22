@@ -5,9 +5,11 @@ import { isBerga } from '@/mexerica/berga/marker'
 
 import { loadAttachmentTextsForGroups, mergeAttachmentTexts } from './attachment-text-contract'
 import { extractPartsForSearch, extractSenderName } from './extract-parts'
-import { attachmentTexts, messageSearchIndex } from './store'
+import { deleteIndexedMessages } from './forget-texts'
+import { messageSearchIndex } from './store'
 import { MESSAGE_SEARCH_INDEX_VERSION } from './types'
 
+import type { attachmentTexts } from './store'
 import type { AttachmentTextDoc, MessageSearchDoc } from './types'
 import type { AgentMessage } from '@/lib/agent/db/shared'
 
@@ -154,51 +156,6 @@ export async function indexMessageBatch(
   if (operations.length === 0) return
   await (deps?.messageSearchIndexCollection ?? messageSearchIndex)().bulkWrite(operations, {
     ordered: false,
-  })
-}
-
-export async function deleteIndexedMessages(
-  args: {
-    sessionId: string
-    teamId?: string
-    messageIds?: readonly string[]
-    /** Files the conversation still has: a message rewritten under another id keeps their text. */
-    keptGroupIds?: readonly string[]
-  },
-  deps?: IndexerDeps,
-): Promise<void> {
-  const filter: Record<string, unknown> = {
-    sessionId: args.sessionId,
-    ...(args.teamId ? { teamId: args.teamId } : {}),
-    ...(args.messageIds && args.messageIds.length > 0
-      ? { messageId: { $in: [...args.messageIds] } }
-      : {}),
-  }
-
-  const index = (deps?.messageSearchIndexCollection ?? messageSearchIndex)()
-  const texts = (deps?.attachmentTextsCollection ?? attachmentTexts)()
-  const { sessionId } = args
-  const kept = [...(args.keptGroupIds ?? [])]
-
-  if (!args.messageIds?.length) {
-    await index.deleteMany(filter)
-    await texts.deleteMany({ sessionId, groupId: { $nin: kept } })
-
-    return
-  }
-  const gone: string[] = await index.distinct('attachments.groupId', filter)
-
-  await index.deleteMany(filter)
-  if (!gone.length) return
-  // A file still sent by another message of the conversation keeps its text.
-  const still: string[] = await index.distinct('attachments.groupId', {
-    sessionId,
-    'attachments.groupId': { $in: gone },
-  })
-
-  await texts.deleteMany({
-    sessionId,
-    groupId: { $in: gone.filter((id) => !still.includes(id) && !kept.includes(id)) },
   })
 }
 

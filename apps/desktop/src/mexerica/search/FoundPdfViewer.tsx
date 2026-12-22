@@ -60,7 +60,7 @@ export function FoundPdfViewer({
       {hit && !attachment && (
         <p
           role="status"
-          className="shrink-0 border-t border-line-control px-4 py-2 text-xs text-secondary"
+          className="sticky bottom-0 border-t border-line-control bg-surface-raised px-4 py-2 text-xs text-secondary"
         >
           {t('Opening…')}
         </p>

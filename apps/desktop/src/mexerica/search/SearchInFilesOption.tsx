@@ -1,5 +1,9 @@
+import { useEffect } from 'react'
+
+import { Kbd } from '../../components/ui/kbd'
 import { Switch } from '../../components/ui/Switch'
 import { t } from '../../i18n'
+import { isMac } from '../../lib/platform'
 
 import { setSearchInFiles, useSearchInFiles } from './searchInFiles'
 
@@ -8,6 +12,22 @@ const NAMED = 3
 /** Under the chips: also look inside the PDFs, when the server can. */
 export function SearchInFilesOption() {
   const { chosen, offered } = useSearchInFiles()
+
+  // Tab walks the chips here, so the keyboard turns the option on and off by its shortcut.
+  useEffect(() => {
+    if (!offered) return
+    const onKey = (event: KeyboardEvent) => {
+      const mod = isMac ? event.metaKey : event.ctrlKey
+
+      if (!mod || !event.shiftKey || event.altKey || event.key.toLowerCase() !== 'f') return
+      event.preventDefault()
+      setSearchInFiles(!chosen)
+    }
+
+    window.addEventListener('keydown', onKey)
+
+    return () => window.removeEventListener('keydown', onKey)
+  }, [chosen, offered])
 
   if (!offered) return null
   const label = t('Also search inside PDFs')
@@ -26,6 +46,7 @@ export function SearchInFilesOption() {
           </div>
         )}
       </div>
+      <Kbd combo="mod+shift+f" />
       <Switch checked={chosen} onChange={setSearchInFiles} label={label} />
     </div>
   )

@@ -3,6 +3,7 @@ import { redactSignedTokens } from '@/lib/claude-code-preview/mcp-token'
 import { findSecrets, redactTokenShapes } from '@/lib/secrets/scan'
 
 import { extractAttachmentNames } from './extract-parts'
+import { PAGE_BREAK } from './snippet'
 import { attachmentTexts, messageSearchIndex } from './store'
 import { MAX_ATTACHMENT_TEXT_CHARS, MAX_PER_ATTACHMENT_CHARS } from './types'
 
@@ -18,9 +19,6 @@ export type AttachmentTextContractDeps = {
   messageSearchIndexCollection?: () => ReturnType<typeof messageSearchIndex>
   now?: () => Date
 }
-
-/** Blank edges, but not the form feeds: an empty first page still counts. */
-const EDGES = /^[^\S\f]+|[^\S\f]+$/gu
 
 function stripDisallowedControlChars(raw: string): string {
   let out = ''
@@ -41,7 +39,10 @@ function stripDisallowedControlChars(raw: string): string {
 export async function sanitizeExtractedAttachmentText(
   raw: string,
 ): Promise<{ text: string; truncated: boolean }> {
-  const cleaned = stripDisallowedControlChars(raw).replace(EDGES, '')
+  const cleaned = stripDisallowedControlChars(raw)
+    .split(PAGE_BREAK)
+    .map((page) => page.trim())
+    .join(PAGE_BREAK)
   const truncated = cleaned.length > MAX_PER_ATTACHMENT_CHARS
   const bounded = cleaned.slice(0, MAX_PER_ATTACHMENT_CHARS * 2)
   const signedRedacted = redactSignedTokens(bounded)

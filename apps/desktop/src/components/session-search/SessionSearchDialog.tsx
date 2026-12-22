@@ -10,7 +10,6 @@ import { t } from '../../i18n'
 import { teamMembersQuery } from '../../lib/query/team'
 import { trackSearch } from '../../lib/searchAnalytics'
 import { ASK_BERGA_ID } from '../../mexerica/search/askBergaCommand'
-import { FoundPdfViewer } from '../../mexerica/search/FoundPdfViewer'
 import { nextStop, shownFilters } from '../../mexerica/search/searchFilter'
 import { SearchFilterChips } from '../../mexerica/search/SearchFilterChips'
 import { SearchInFilesOption } from '../../mexerica/search/SearchInFilesOption'
@@ -289,13 +288,6 @@ export function SessionSearchDialog({
                 if (id === ASK_BERGA_ID) return berga.run()
                 navigated.current = true
                 onCommand(id)
-              }}
-            />
-            <FoundPdfViewer
-              teamId={teamId}
-              onGone={(sessionId) => {
-                navigated.current = true
-                onOpen(sessionId, false)
               }}
             />
           </Dialog.Popup>

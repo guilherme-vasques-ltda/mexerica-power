@@ -89,6 +89,22 @@ test('starts off, asks inside PDFs only once turned on, and remembers it', async
   assert.equal(asked.at(-1)?.inFiles, true)
   assert.equal(dom.localStorage.getItem(SEARCH_IN_FILES_KEY), 'on')
   assert.match(view.container.textContent ?? '', /a\.pdf, b\.pdf, c\.pdf \+1 more/u)
+
+  const shortcut = () =>
+    act(async () => {
+      dom.dispatchEvent(
+        new dom.KeyboardEvent('keydown', {
+          key: 'F',
+          ctrlKey: true,
+          metaKey: true,
+          shiftKey: true,
+        }),
+      )
+    })
+
+  await shortcut()
+  assert.equal(option(view.container)?.getAttribute('aria-checked'), 'false')
+  await shortcut()
   await view.unmount()
 
   const again = await render()

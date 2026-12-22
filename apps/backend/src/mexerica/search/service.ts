@@ -217,6 +217,7 @@ export async function searchTeamMessages(
 
     if (!conv || !readsConversation(conv, query.viewerUserId)) continue
     const seen = textForViewer(doc, conv, query)
+
     // The words may be only in a file's text this search leaves out.
     if (
       seen.hidden &&

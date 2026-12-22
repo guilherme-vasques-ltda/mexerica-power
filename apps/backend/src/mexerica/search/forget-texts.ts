@@ -59,3 +59,46 @@ export async function eraseAccountTexts(userId: string): Promise<void> {
   await attachmentTexts().deleteMany(theirs)
   await stripIndex(files)
 }
+
+/** Takes messages out of the index, with the text of the files that only they sent. */
+export async function deleteIndexedMessages(args: {
+  sessionId: string
+  teamId?: string
+  messageIds?: readonly string[]
+  /** Files the conversation still has: a message rewritten under another id keeps their text. */
+  keptGroupIds?: readonly string[]
+}): Promise<void> {
+  const filter: Record<string, unknown> = {
+    sessionId: args.sessionId,
+    ...(args.teamId ? { teamId: args.teamId } : {}),
+    ...(args.messageIds && args.messageIds.length > 0
+      ? { messageId: { $in: [...args.messageIds] } }
+      : {}),
+  }
+
+  const index = messageSearchIndex()
+  const texts = attachmentTexts()
+  const { sessionId } = args
+  const kept = [...(args.keptGroupIds ?? [])]
+
+  if (!args.messageIds?.length) {
+    await index.deleteMany(filter)
+    await texts.deleteMany({ sessionId, groupId: { $nin: kept } })
+
+    return
+  }
+  const gone: string[] = await index.distinct('attachments.groupId', filter)
+
+  await index.deleteMany(filter)
+  if (!gone.length) return
+  // A file still sent by another message of the conversation keeps its text.
+  const still: string[] = await index.distinct('attachments.groupId', {
+    sessionId,
+    'attachments.groupId': { $in: gone },
+  })
+
+  await texts.deleteMany({
+    sessionId,
+    groupId: { $in: gone.filter((id) => !still.includes(id) && !kept.includes(id)) },
+  })
+}

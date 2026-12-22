@@ -47,6 +47,29 @@ const insidePdf = {
   matchRanges: [{ start: excerpt.indexOf('multa'), end: excerpt.indexOf('multa') + 5 }],
 }
 
+/** A small contract with its fine on page 4. */
+function contractPdf() {
+  const lines = ['Contrato de aluguel', 'Prazo e valor', 'Conservacao da loja', `4. ${excerpt}`]
+  const pages = lines.map((line, at) => {
+    const text = `BT /F1 14 Tf 60 740 Td (${line}) Tj ET`
+
+    return `${String(at * 2 + 4)} 0 obj <</Type/Page/Parent 2 0 R/MediaBox[0 0 612 792]/Resources<</Font<</F1 3 0 R>>>>/Contents ${String(at * 2 + 5)} 0 R>> endobj
+${String(at * 2 + 5)} 0 obj <</Length ${String(text.length)}>> stream
+${text}
+endstream endobj`
+  })
+  const kids = lines.map((_, at) => `${String(at * 2 + 4)} 0 R`).join(' ')
+  const source = `%PDF-1.4
+1 0 obj <</Type/Catalog/Pages 2 0 R>> endobj
+2 0 obj <</Type/Pages/Count 4/Kids[${kids}]>> endobj
+3 0 obj <</Type/Font/Subtype/Type1/BaseFont/Helvetica/Encoding/WinAnsiEncoding>> endobj
+${pages.join('\n')}
+trailer <</Root 1 0 R/Size 12>>
+%%EOF`
+
+  return Uint8Array.from(source, (char) => char.charCodeAt(0))
+}
+
 async function askBerga(op: { kind: string }) {
   if (op.kind === 'capabilities') return { ok: true, value: { berga: 1 } }
   if (berga === 'no-computer') return { ok: false, status: 409, message: 'no computer' }
@@ -137,6 +160,7 @@ const known: Record<string, unknown> = {
       indexingPending: false,
       files: { unread: op.inFiles ? ['Recibo escaneado.pdf'] : [] },
     }),
+  mexericaReadFoundFile: () => Promise.resolve(contractPdf()),
   agentListConversations: (_team: string, options?: { search?: string }) =>
     Promise.resolve({
       conversations: options?.search?.startsWith('f') ? conversations : [],

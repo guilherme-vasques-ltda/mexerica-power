@@ -6,6 +6,7 @@ import { isMac } from '../../lib/platform'
 import { searchKeyAction } from '../../lib/searchKeyboard'
 import { selectedRow } from '../../mexerica/search/askBergaCommand'
 import { openExtraSearchByIndex } from '../../mexerica/search/extraSearchOpen'
+import { FoundPdfViewer } from '../../mexerica/search/FoundPdfViewer'
 import { isSource, splitSessions } from '../../mexerica/search/searchFilter'
 import { SearchCommandRows } from '../../mexerica/search/SearchCommandRows'
 import { SourceNotices, SourceResults } from '../../mexerica/search/sources/SourceResults'
@@ -348,6 +349,7 @@ export function SearchResults({
         onLoadMore={() => void results.loadMore()}
       />
       {mode === 'sessions' && <SourceNotices sources={found.noticed} />}
+      <FoundPdfViewer teamId={teamId} onGone={(sessionId) => onOpen(sessionId, false)} />
     </div>
   )
 }

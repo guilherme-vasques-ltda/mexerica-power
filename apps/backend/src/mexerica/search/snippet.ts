@@ -5,7 +5,8 @@ const DEFAULT_SNIPPET_LENGTH = 180
 const MAX_RANGES = 16
 /** What separates the pages of a file's stored text. */
 export const PAGE_BREAK = '\f'
-const COMBINING = /[\u0300-\u036f\u1ab0-\u1aff\ufe20-\ufe2f]/gu
+
+const COMBINING = /[\u0300-\u036f]|[\u1ab0-\u1aff]|[\ufe20-\ufe2f]/gu
 
 function isControlChar(code: number): boolean {
   return (code >= 0 && code <= 0x1f) || (code >= 0x7f && code <= 0x9f)
