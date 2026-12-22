@@ -38,6 +38,7 @@ import { GOOGLE_LINK_TEAM_DATA } from './google-link-data'
 import { LINEAR_TEAM_DATA } from './linear-data'
 import { MCP_CALL_AUDIT_TEAM_DATA } from './mcp-call-audit-data'
 import { MCP_ICONS_TEAM_DATA } from './mcp-icons-data'
+import { MAIL_TEAM_DATA } from './mail-data'
 import { MCP_EXTRAS_DATA } from './mcp-extras-data'
 import { MEMORY_DATA } from './memory-data'
 import { OFFICIAL_MCP_TEAM_DATA } from './official-mcp-data'
@@ -87,6 +88,7 @@ export const MEXERICA_TEAM_DATA: TeamDataEntry[] = [
   ...CHAT_RECEIPT_TEAM_DATA,
   ...CODING_PLUGIN_DATA,
   ...PLUGIN_PLATFORM_DATA,
+  ...MAIL_TEAM_DATA,
   ...APPROVAL_DATA,
   ...BOT_DISPATCH_TEAM_DATA,
   ...OFFICIAL_MCP_TEAM_DATA,

@@ -32,6 +32,7 @@ import { mcpIconsPreloadApi } from './mcp-icons-preload'
 import { memoryPreloadApi } from './memory-preload'
 import { personalAreasPreloadApi } from './personal-areas-preload'
 import { pluginComponentsPreloadApi } from './plugin-components-preload'
+import { mailPreloadApi } from './mail-preload'
 import { pluginsPreloadApi } from './plugins-preload'
 import { projectsPreloadApi } from './projects-preload'
 import { publicSearchPreloadApi } from './public-search-preload'
@@ -346,6 +347,7 @@ export function mexericaPreloadApi(subscribeDeepLink: Subscribe) {
     },
     ...storagePreloadApi,
     ...pluginsPreloadApi,
+    ...mailPreloadApi,
     ...botConnectorsPreloadApi,
     ...homePreloadApi,
     ...mcpIconsPreloadApi,
