@@ -115,5 +115,6 @@ test('the words of an HTML message keep their lines and nothing else', () => {
   const started = performance.now()
 
   words('<b> </b>'.repeat(14_000) + '&lt;'.repeat(100_000))
+  textOfHtml('<br'.repeat(300_000))
   expect(performance.now() - started).toBeLessThan(2000)
 })
