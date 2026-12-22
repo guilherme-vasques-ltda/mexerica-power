@@ -1,6 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { chunkUpdate } from './openab-text-updates'
 import { autonomousResultOrigin, runtimeThreadStatus } from './openab-update-meta'
+import { parsePlanUpdate } from './plan-update'
 import { parseToolUpdate, parseTurnUsageUpdate } from './preview-agent-update'
 import { parseSessionExecutionState } from './runtime-execution-snapshot'
 import { parseSessionConfigOptions } from './session-config-options'
@@ -146,6 +147,7 @@ function normalizeUpdate(payload: Record<string, unknown>): OpenAbSessionUpdate 
       ? { kind: 'agent', update: parseToolUpdate(toolCallId, payload) }
       : null
   }
+  if (kind === 'plan') return parsePlanUpdate(payload)
   if (kind === 'session_info_update') {
     const suggestion = (payload._meta as Record<string, { suggestion?: unknown }> | undefined)?.[
       'ai.nuphos/promptSuggestion'

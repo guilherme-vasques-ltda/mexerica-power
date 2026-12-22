@@ -6,6 +6,7 @@ import { shell } from 'electron'
 import { stillCurrent } from '../account-request.ts'
 import { localTerminals } from '../local-terminal.ts'
 import { projectPublishChannels } from '../mexerica/worktree-publish/channels.ts'
+import { projectUsageChannels } from '../mexerica/worktree-usage/channels.ts'
 import { requireUuid } from '../project-workspaces/paths.ts'
 import {
   assertWorkspaceAvailable,
@@ -281,5 +282,6 @@ export const projectWorkspaceChannels = {
   }),
   ...projectCommandChannels,
   ...projectPublishChannels,
+  ...projectUsageChannels,
   ...projectWorkspaceSetChannels,
 }

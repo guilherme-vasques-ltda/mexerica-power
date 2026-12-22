@@ -37,6 +37,7 @@ type AutonomousTurn = {
   emit: (frame: Record<string, unknown>) => void
   finish: () => void
   handleTool: (update: Extract<PreviewAgentUpdate, { kind: 'tool' }>) => void
+  showPlan: (update: Extract<PreviewAgentUpdate, { kind: 'plan' }>) => string
   toolSteps: () => PreviewToolStep[]
   knownTool?: (toolCallId: string) => KnownTool | undefined
   text: string
@@ -260,6 +261,8 @@ export function createClaudeCodeAutonomousUpdateHandler(deps: AutonomousTurnDeps
         turn.reasoning += update.update.update.text
         turn.orderedParts.appendReasoning(update.update.update.text)
         turn.emit({ type: 'reasoning-delta', delta: update.update.update.text })
+      } else if (update.update.update.kind === 'plan') {
+        turn.orderedParts.appendTool(turn.showPlan(update.update.update))
       } else if (update.update.update.kind === 'tool') {
         const toolUpdate = update.update.update
 

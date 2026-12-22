@@ -74,6 +74,8 @@ export function toUiMessages(messages: Message[]): unknown[] {
             state: p.state,
             ...(p.startedAt !== undefined ? { startedAt: p.startedAt } : {}),
             ...(p.completedAt !== undefined ? { completedAt: p.completedAt } : {}),
+            ...(p.parentToolUseId ? { parentToolUseId: p.parentToolUseId } : {}),
+            ...(p.subagent ? { subagent: true } : {}),
             ...(p.input !== undefined ? { input: p.input } : {}),
             ...(p.output !== undefined ? { output: p.output } : {}),
             ...(p.errorText ? { errorText: p.errorText } : {}),
