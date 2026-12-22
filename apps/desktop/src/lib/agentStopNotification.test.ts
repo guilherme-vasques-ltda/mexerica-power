@@ -72,7 +72,7 @@ test('a completed turn shows the answer', () => {
       title: 'Cluster check',
       messages: [assistant(tool('bash'), text('There are 12 pods running.'))],
     }),
-    { title: 'Cluster check', body: 'There are 12 pods running.' },
+    { title: 'Cluster check', body: 'There are 12 pods running.', kind: 'finished' },
   )
 })
 
@@ -156,6 +156,7 @@ test('a run whose conversation was closed names the conversation and points back
     {
       title: 'Cluster check',
       body: 'The task stopped while it was closed — open it to see what happened.',
+      kind: 'finished',
     },
   )
 })

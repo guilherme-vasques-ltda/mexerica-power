@@ -66,6 +66,8 @@ export type SettingsOffers = {
   /** The server lets other apps read the person's Bots, or one still does. */
   connectedApps?: boolean
   teamChatSettings?: boolean
+  /** The server keeps when the person silenced their notices. */
+  silence?: boolean
 }
 
 /** The one Settings screen (MEP-494): every section in plain words, in this order. */
@@ -144,15 +146,6 @@ const KEYWORDS: Partial<Record<string, string[]>> = {
     t('What the Bot changed'),
     t('Shows what the Bot changed in each task.'),
     t('Technical activity'),
-  ],
-  [NOTICES_SECTION]: [
-    t('Focus'),
-    t('Quiet hours'),
-    t('Daily summary'),
-    t('Time zone'),
-    t('Sources Berga may read for notices'),
-    t('Notice settings'),
-    BERGA_NAME,
   ],
   'preferences.localSetup': [t('My preferences')],
   [FILES_SECTION]: [
@@ -236,15 +229,35 @@ function withoutAccents(words: string[]): string[] {
   return [...new Set([...words, ...plain].filter(Boolean))]
 }
 
+const BERGA_NOTICE_WORDS = [
+  t('Focus'),
+  t('Quiet hours'),
+  t('Daily summary'),
+  t('Time zone'),
+  t('Sources Berga may read for notices'),
+  t('Notice settings'),
+  BERGA_NAME,
+]
+
 /** The sections only Mexerica has, each shown when there is something behind it. */
 function ownItems(offers: SettingsOffers): SettingsNavItem[] {
   return [
     ...(desktopBridge() ? [{ key: SKYBERGA_SECTION, label: 'Skyberga', icon: Accessibility }] : []),
-    ...(offers.berga
+    ...(offers.berga || offers.silence
       ? [
-          { key: NOTICES_SECTION, label: t('Notices and focus'), icon: Bell },
-          { key: APPROVALS_SECTION, label: t('Automatic approvals'), icon: ShieldCheck },
+          {
+            key: NOTICES_SECTION,
+            label: t('Notices and focus'),
+            icon: Bell,
+            keywords: [
+              ...(offers.silence ? [t('Do not disturb'), t('Pause alerts')] : []),
+              ...(offers.berga ? BERGA_NOTICE_WORDS : []),
+            ],
+          },
         ]
+      : []),
+    ...(offers.berga
+      ? [{ key: APPROVALS_SECTION, label: t('Automatic approvals'), icon: ShieldCheck }]
       : []),
     ...(offers.files
       ? [{ key: FILES_SECTION, label: t('Files and storage'), icon: FolderOpen }]

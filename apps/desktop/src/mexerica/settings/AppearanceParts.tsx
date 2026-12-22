@@ -5,6 +5,8 @@ import { LoadFailed, SectionHeader } from '../../views/settings/shared'
 import { BriefSettings } from '../berga/BriefSettings'
 import { useBergaEnabled } from '../berga/queries'
 import { useBrief } from '../berga/useBrief'
+import { NoticeSilenceRow } from '../notice-silence/NoticeSilenceRow'
+import { useNoticeSilence } from '../notice-silence/useNoticeSilence'
 import { NextPromptPreference } from '../next-prompt/NextPromptPreference'
 import { BotReactionsSection } from '../reactions/BotReactionsSection'
 import { BOT_REACTIONS_SECTION } from '../reactions/settings-nav'
@@ -21,24 +23,11 @@ import { TimeFormatPreference } from './TimeFormatPreference'
 
 import type { ReactNode } from 'react'
 
-function NoticesSection({
-  teamId,
-  userId,
-  sub,
-}: {
-  teamId: string
-  userId: string
-  sub?: boolean
-}) {
+function BergaNotices({ teamId, userId }: { teamId: string; userId: string }) {
   const { brief, write } = useBrief({ teamId, userId }, true)
 
   return (
-    <div>
-      <SectionHeader
-        sub={sub}
-        title={t('Notices and focus')}
-        description={t('When Berga tells you something, and when it waits.')}
-      />
+    <>
       {brief.isPending && <p className="text-[13px] text-tertiary">{t('Loading…')}</p>}
       {brief.isError && (
         <LoadFailed
@@ -53,7 +42,7 @@ function NoticesSection({
           onChange={(prefs) => write.mutate({ kind: 'prefs', prefs })}
         />
       )}
-    </div>
+    </>
   )
 }
 
@@ -70,10 +59,12 @@ export function AppearanceWithParts({
   appearance: ReactNode
 }) {
   const berga = useBergaEnabled(teamId)
+  const silence = useNoticeSilence()
+  const notices = berga || silence.isError || silence.data?.supported === true
 
   useEffect(() => {
     if (anchor) document.getElementById(anchor)?.scrollIntoView({ block: 'start' })
-  }, [anchor, berga])
+  }, [anchor, notices])
 
   return (
     <div className="space-y-10">
@@ -89,9 +80,19 @@ export function AppearanceWithParts({
         <BotFixPreference />
         <PromptLinkPreference />
       </div>
-      {teamId && berga && (
+      {notices && (
         <div id={APPEARANCE_PARTS[NOTICES_SECTION]}>
-          <NoticesSection sub teamId={teamId} userId={userId} />
+          <SectionHeader
+            sub
+            title={t('Notices and focus')}
+            description={
+              berga
+                ? t('When Berga tells you something, and when it waits.')
+                : t('Choose when Mexerica alerts you.')
+            }
+          />
+          <NoticeSilenceRow />
+          {teamId && berga && <BergaNotices teamId={teamId} userId={userId} />}
         </div>
       )}
       <div id={APPEARANCE_PARTS[BOT_REACTIONS_SECTION]}>
