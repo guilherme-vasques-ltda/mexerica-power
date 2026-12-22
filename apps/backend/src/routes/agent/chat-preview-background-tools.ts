@@ -11,6 +11,7 @@ export function registerBackgroundToolPersistence(): void {
       teamId: context.teamId,
       toolCallId: update.toolCallId,
       state: update.status === 'failed' ? 'output-error' : 'output-available',
+      outsideSignals: update.outsideSignals,
       ...(update.status === 'failed'
         ? {
             errorText: await keptLateToolError(

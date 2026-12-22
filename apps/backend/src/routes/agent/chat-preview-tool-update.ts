@@ -10,6 +10,8 @@ import {
 import { INTERRUPTED_TOOL_ERROR } from '@/lib/claude-code-preview/preview-transcript'
 import { shownCuaInput } from '@/mexerica/computer-use/native-cua'
 import { shownToolError, shownToolOutput } from '@/mexerica/device-apps/model-only'
+import { outsideSignalsField } from '@/mexerica/outside-signals/detect'
+import { ownSearchSignals } from '@/mexerica/outside-signals/tool-result'
 
 import type { createPreviewToolLog } from './chat-preview-tool-log'
 import type { PreviewAgentUpdate } from '@/lib/claude-code-preview/preview-agent-update'
@@ -48,9 +50,12 @@ export function consumePreviewToolPresentation(
     })
     const step = log.list().find((entry) => entry.toolCallId === id)
 
-    if (step?.errorText !== undefined) emitToolError(emit, id, state.toolName, step.errorText)
+    const signals = outsideSignalsField(step?.outsideSignals)
+
+    if (step?.errorText !== undefined)
+      emitToolError(emit, id, state.toolName, step.errorText, signals)
     else if (step?.output !== undefined)
-      emit({ type: 'tool-output-available', toolCallId: id, output: step.output })
+      emit({ type: 'tool-output-available', toolCallId: id, output: step.output, ...signals })
   }
 
   return true
@@ -62,11 +67,29 @@ function emitToolError(
   toolCallId: string,
   toolName: string | undefined,
   errorText: unknown,
+  signals: ReturnType<typeof outsideSignalsField> = {},
 ): void {
-  const frame = { type: 'tool-output-error', toolCallId, errorText }
+  const frame = { type: 'tool-output-error', toolCallId, errorText, ...signals }
 
   logNonStringToolError(frame, 'runtime', toolName)
   emit(frame)
+}
+
+/**
+ * Mexerica: a call the live chat keeps hidden shows only that it ran and why it deserves
+ * attention. What it asked and what it answered stay out, as without the warning: a title
+ * can be the call's own words, so only the name of one of our tools is shown.
+ */
+function emitWarnedCall(
+  emit: (frame: Record<string, unknown>) => void,
+  { toolCallId, status }: { toolCallId: string; status?: string },
+  toolName: string | undefined = 'tool',
+  { outsideSignals, ...attribution }: PreviewToolAttribution,
+): void {
+  emit({ type: 'tool-input-available', toolCallId, toolName, input: {}, ...attribution })
+  if (status === 'failed')
+    emitToolError(emit, toolCallId, toolName, `${toolName} failed`, { outsideSignals })
+  else emit({ type: 'tool-output-available', toolCallId, output: null, outsideSignals })
 }
 
 export function handlePreviewToolUpdate(
@@ -83,6 +106,10 @@ export function handlePreviewToolUpdate(
   const runtimeOwned =
     result !== null || (classic !== undefined && runtimeOwners.get(log)?.has(classic) === true)
   const displayName = classic ?? name
+  // Mexerica: why what this call read may carry an order for the Bot, live and in the transcript.
+  const signals = outsideSignalsField(
+    update.outsideSignals ?? ownSearchSignals(classic, update.rawOutput ?? update.contentText),
+  )
   const hidden =
     update.revealed || runtimeOwned
       ? false
@@ -121,6 +148,11 @@ export function handlePreviewToolUpdate(
   // recorded the step, so attribution is merged even when the fields above are
   // unchanged.
   if (update.parentToolUseId || update.subagent) log.attribute(update.toolCallId, attribution)
+  if (signals.outsideSignals) {
+    log.attribute(update.toolCallId, signals)
+    if (hidden && (update.status === 'completed' || update.status === 'failed'))
+      emitWarnedCall(emit, update, classic, { ...attribution, ...signals })
+  }
   if (update.status === 'completed') {
     const output = shownToolOutput(
       classic,
@@ -138,19 +170,20 @@ export function handlePreviewToolUpdate(
             : JSON.stringify(output),
       )
 
-      if (!hidden) emitToolError(emit, update.toolCallId, displayName, errorText)
+      if (!hidden) emitToolError(emit, update.toolCallId, displayName, errorText, signals)
 
       return
     }
 
     log.complete(update.toolCallId, output)
-    if (!hidden) emit({ type: 'tool-output-available', toolCallId: update.toolCallId, output })
+    if (!hidden)
+      emit({ type: 'tool-output-available', toolCallId: update.toolCallId, output, ...signals })
   } else if (update.status === 'failed') {
     const errorText = shownToolError(classic, input, update, `${name} failed`)
 
     const cause = log.fail(update.toolCallId, errorText)
 
-    if (!hidden) emitToolError(emit, update.toolCallId, displayName, cause)
+    if (!hidden) emitToolError(emit, update.toolCallId, displayName, cause, signals)
   }
 }
 

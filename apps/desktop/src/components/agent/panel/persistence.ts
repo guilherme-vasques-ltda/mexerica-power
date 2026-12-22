@@ -1,6 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { readTurnPart } from '../../../mexerica/chat/checkpoints/turnPart.ts'
 import { readCloudSetupHandoff } from '../../../mexerica/cloud-setup-handoff.ts'
+import { outsideSignalsField } from '../../../mexerica/outside-signals/signals.ts'
 import { readStickerPart } from '../../../mexerica/reactions/sticker.ts'
 
 import { isAgentMemoryIngestEventItem } from './memoryIngestEvent'
@@ -95,6 +96,7 @@ export function normalizePersistedPart(part: unknown): Part | null {
       ...(value.authorization && typeof value.authorization === 'object'
         ? { authorization: value.authorization as ToolPart['authorization'] }
         : {}),
+      ...outsideSignalsField(value.outsideSignals),
     }
   }
   if (
@@ -128,6 +130,7 @@ export function normalizePersistedPart(part: unknown): Part | null {
       ...(value.authorization && typeof value.authorization === 'object'
         ? { authorization: value.authorization as ToolPart['authorization'] }
         : {}),
+      ...outsideSignalsField(value.outsideSignals),
     }
   }
   if (
