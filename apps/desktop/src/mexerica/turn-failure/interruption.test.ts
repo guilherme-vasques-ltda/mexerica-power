@@ -10,7 +10,7 @@ const { interruptionText } = await import('./interruption.ts')
 test('the server’s lines for a turn without an answer are said in the app’s language', () => {
   assert.equal(
     interruptionText('AgentNotFound: Agent Not Found'),
-    'A IA escolhida para esta tarefa não foi encontrada onde ela roda. Escolha outra e tente de novo.',
+    'A IA escolhida para este trabalho não foi encontrada onde ela roda. Escolha outra e tente de novo.',
   )
   assert.equal(
     interruptionText('The agent failed before it could answer.'),

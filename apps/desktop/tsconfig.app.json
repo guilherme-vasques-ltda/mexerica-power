@@ -34,6 +34,7 @@
     "test-fixtures/activity-detail/*.tsx",
     "test-fixtures/whats-new/*.tsx",
     "test-fixtures/approval-default/*.tsx",
+    "test-fixtures/act-alone/*.tsx",
     "test-fixtures/instruction-review/*.tsx",
     "test-fixtures/about-preview/*.tsx",
     "test-fixtures/meetings/*.tsx",

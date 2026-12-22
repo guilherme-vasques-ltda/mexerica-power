@@ -126,7 +126,7 @@ final class BotPinsUITests: XCTestCase {
         let more = app.buttons["chat.more"]
         XCTAssertTrue(more.waitForExistence(timeout: 10), "The Bot chat's header has no More button")
         more.tap()
-        let entry = app.buttons["Task"]
+        let entry = app.buttons["Job"]
         XCTAssertTrue(entry.waitForExistence(timeout: 10), "The Bot chat's More has no Task")
         shot("bot-header-task")
         entry.tap()
@@ -170,8 +170,8 @@ final class BotPinsUITests: XCTestCase {
         let entry = app.buttons["bot-task-entry"]
         XCTAssertTrue(entry.waitForExistence(timeout: 10)); shot("bot-chat-task-entry"); entry.tap()
         XCTAssertTrue(app.buttons["conversation-trigger-entry"].waitForExistence(timeout: 10))
-        XCTAssertTrue(app.buttons["Task options"].waitForExistence(timeout: 10))
-        app.buttons["Task options"].tap()
+        XCTAssertTrue(app.buttons["Job options"].waitForExistence(timeout: 10))
+        app.buttons["Job options"].tap()
         shot("bot-task-options")
         XCTAssertTrue(app.descendants(matching: .any).matching(identifier: "Work tools").firstMatch.waitForExistence(timeout: 5))
         XCTAssertFalse(app.descendants(matching: .any).matching(identifier: "Share").firstMatch.exists)
@@ -181,18 +181,18 @@ final class BotPinsUITests: XCTestCase {
             let button = app.descendants(matching: .any).matching(identifier: item).firstMatch
             XCTAssertTrue(button.waitForExistence(timeout: 5), item)
             button.tap()
-            XCTAssertTrue(app.buttons["Task options"].waitForExistence(timeout: 5))
-            app.buttons["Task options"].tap()
+            XCTAssertTrue(app.buttons["Job options"].waitForExistence(timeout: 5))
+            app.buttons["Job options"].tap()
         }
         app.descendants(matching: .any).matching(identifier: "Rename").firstMatch.tap()
-        XCTAssertTrue(app.alerts["Rename task"].waitForExistence(timeout: 5))
-        app.alerts["Rename task"].buttons["Cancel"].tap()
+        XCTAssertTrue(app.alerts["Rename job"].waitForExistence(timeout: 5))
+        app.alerts["Rename job"].buttons["Cancel"].tap()
         app.buttons["agent-summary-button"].tap()
         XCTAssertTrue(app.buttons["Close summary"].waitForExistence(timeout: 5))
         XCTAssertFalse(app.buttons["Archive"].exists, "Bot summary must not bypass archive confirmation")
         shot("bot-own-task")
         app.buttons["Close summary"].tap()
-        app.buttons["Task options"].tap()
+        app.buttons["Job options"].tap()
         app.descendants(matching: .any).matching(identifier: "Archive").firstMatch.tap()
         XCTAssertTrue(app.alerts["Archive Bot?"].waitForExistence(timeout: 5))
         app.alerts.buttons["Cancel"].tap()

@@ -93,7 +93,7 @@ test('one tap makes the group and files the tasks shown, nothing else', async ()
   const view = await render()
 
   try {
-    assert.match(view.container.textContent ?? '', /gathering 2 loose tasks in “Avisos”/)
+    assert.match(view.container.textContent ?? '', /gathering 2 loose jobs in “Avisos”/)
     await act(async () => view.button('Gather them').click())
     assert.deepEqual(calls, [
       ['createGroup', 'team', 'p', 'Avisos'],

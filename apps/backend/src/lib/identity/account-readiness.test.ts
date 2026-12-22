@@ -59,6 +59,8 @@ function matches(doc: Doc, filter: Doc): boolean {
       if ('$exists' in value) return (doc[key] !== undefined) === value.$exists
       if ('$ne' in value) return String(doc[key]) !== String(value.$ne)
       if ('$gt' in value) return doc[key] > value.$gt
+      if ('$elemMatch' in value)
+        return (doc[key] ?? []).some((item: Doc) => matches(item, value.$elemMatch))
     }
 
     return doc[key] === value
@@ -229,6 +231,33 @@ test('deletion requires email proof and persists one deadline across retries', a
   expect(docs('account_deletion_requests')[0]!._id).toBe(user.id)
   expect(first.request!.dueAt.getTime() - first.request!.requestedAt.getTime()).toBe(30 * 86400000)
   expect(docs('users')).toHaveLength(1)
+})
+
+test('an owner is refused while someone else is in the team, before anything is spent or erased', async () => {
+  const user = mapUser(docs('users')[0] as NuphosUserDoc)
+  const ask = () => requestAccountDeletion(user, { confirmation: 'DELETE', code: '123456' })
+  const mate: Doc = { userId: OTHER }
+
+  docs('teams').push({ ownerID: USER, members: [{ userId: USER }, mate] })
+  docs('user_avatars').push({ userId: USER, hash: 'a' })
+  await expect(ask()).rejects.toMatchObject({ status: 409, code: 'owns_shared_team' })
+  expect((await getDeletionRequest(user.id)).request).toBeNull()
+  expect(docs('user_avatars')).toHaveLength(1)
+  // The same code still works once the other person is out.
+  mate.deletedAt = new Date()
+  expect((await ask()).request?.status).toBe('requested')
+})
+
+test('a team someone else owns, or one already deleted, does not hold the account', async () => {
+  const members = [{ userId: USER }, { userId: OTHER }]
+
+  docs('teams').push({ ownerID: OTHER, members }, { ownerID: USER, members, deletedAt: new Date() })
+  const { request } = await requestAccountDeletion(mapUser(docs('users')[0] as NuphosUserDoc), {
+    confirmation: 'DELETE',
+    code: '123456',
+  })
+
+  expect(request?.status).toBe('requested')
 })
 
 test('withdrawing consent or asking to delete the account ends the live voice calls at once', async () => {

@@ -10,6 +10,7 @@ import { queryClient } from '../../lib/query/client'
 import { CHANGELOG_INDEX_URL } from '../../lib/whatsNew'
 import { LoadFailed, SectionHeader } from '../../views/settings/shared'
 import { UpdatesSection } from '../../views/settings/UpdatesSection'
+import { AlonePanel } from '../act-alone/AlonePanel'
 import { AiForBotsSection } from '../ai-for-bots/AiForBotsSection'
 import { ActionApprovalSection } from '../approval-default/ActionApprovalSection'
 import { ACTION_APPROVAL_SECTION } from '../approval-default/mode'
@@ -60,6 +61,7 @@ function ApprovalsSection({
 
   return (
     <div>
+      <AlonePanel teamId={teamId} userId={userId} />
       {tower.isPending && <p className="text-[13px] text-tertiary">{t('Loading…')}</p>}
       {tower.isError && (
         <LoadFailed

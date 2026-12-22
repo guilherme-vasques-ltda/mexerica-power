@@ -1,5 +1,8 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // The page's rules that need no screen: addresses, replies, presets and the merged inbox.
+import { MAIL_LIMITS } from '../../../shared/mexerica/mail-contract.ts'
+
+import type { DraftStart } from './draft-fields.ts'
 import type {
   DraftInput,
   FolderRole,
@@ -79,6 +82,61 @@ export const personName = (person: MailPerson | undefined) => person?.name || pe
 
 export const replySubject = (subject: string) =>
   /^re:/iu.test(subject) ? subject : `Re: ${subject}`.slice(0, 998)
+
+const forwardSubject = (subject: string) =>
+  /^(?:fwd?|enc):/iu.test(subject) ? subject : `Fwd: ${subject}`.slice(0, 998)
+
+/** What a forwarded message starts as; `heading` is its translated date, people and subject. */
+export function forwardDraft(message: Message, heading: string): DraftStart {
+  return {
+    accountId: message.accountId,
+    to: [],
+    cc: [],
+    bcc: [],
+    subject: forwardSubject(message.subject),
+    text: `\n\n${heading}\n\n${message.text.trimEnd()}`.slice(0, MAIL_LIMITS.bodyChars),
+    forward: message.id,
+  }
+}
+
+export type Everyone = {
+  to: MailPerson[]
+  cc: MailPerson[]
+  /** The person is in neither To nor Cc, so they may have been a hidden recipient. */
+  hiddenCopy: boolean
+}
+
+/**
+ * Who an answer to everyone goes to; `own` is every address the person connected. The cases in
+ * shared/mexerica/mail-reply-all-cases.json are the rule for the mobile apps too.
+ */
+export function replyAllTo(
+  message: Pick<Message, 'from' | 'to' | 'cc' | 'replyTo'>,
+  own: string[],
+): Everyone {
+  const mine = new Set(own.map((address) => address.toLowerCase()))
+  const isMine = ({ address }: MailPerson) => mine.has(address.toLowerCase())
+  const written = message.from.some(isMine)
+  const answer = message.replyTo.length ? message.replyTo : message.from
+  const seen = new Set(mine)
+  const take = (people: MailPerson[]) =>
+    people.filter(({ address }) => {
+      const key = address.toLowerCase()
+
+      if (seen.has(key) || !isAddress(address)) return false
+      seen.add(key)
+
+      return true
+    })
+  const to = take(written ? message.to : [...answer, ...message.to])
+  const cc = take(message.cc)
+
+  return {
+    to: to.length ? to : cc,
+    cc: to.length ? cc : [],
+    hiddenCopy: !written && ![...message.to, ...message.cc].some(isMine),
+  }
+}
 
 /** What a reply starts as; `intro` is the translated "On …, … wrote:" line. */
 export function replyDraft(message: Message, intro: string, own = ''): DraftInput {
