@@ -21,8 +21,34 @@ export const opensFile = (
   viewerUserId: string,
 ) => conversation.kind === 'channel' || file.uploadedBy === viewerUserId
 
+/** The indexed messages with the text of a file `opensFile` refuses, given the channels they read. */
+export const closedFiles = (channelIds: readonly string[], viewerUserId: string) => ({
+  sessionId: { $nin: [...channelIds] },
+  attachments: {
+    $elemMatch: { extractedAt: { $exists: true }, uploadedBy: { $ne: viewerUserId } },
+  },
+})
+
+const FILE_SEARCHES_AT_ONCE = 2
+const waiting: (() => void)[] = []
+let running = 0
+
+/** Searches inside files hold whole texts in memory, so only a few run at once and the rest wait. */
+export async function fileSearchTurn<T>(search: () => Promise<T>): Promise<T> {
+  if (running < FILE_SEARCHES_AT_ONCE) running += 1
+  else await new Promise<void>((resolve) => waiting.push(resolve))
+  try {
+    return await search()
+  } finally {
+    const next = waiting.shift()
+
+    if (next) next()
+    else running -= 1
+  }
+}
+
 /** The heavy fields a search without files leaves in the database. */
-export const fileText = ({ inFiles }: MessageSearchQuery) => ({
+export const fileText = ({ inFiles }: Pick<MessageSearchQuery, 'inFiles'>) => ({
   attachmentText: 0,
   ...(inFiles ? {} : { 'attachments.extractedText': 0 }),
 })

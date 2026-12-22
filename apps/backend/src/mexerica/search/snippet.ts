@@ -146,6 +146,18 @@ export function textHasAnyToken(text: string, tokens: readonly string[]): boolea
   return countTokens(foldToken(text), tokens) > 0
 }
 
+const wordsOf = (text: string) =>
+  foldToken(text)
+    .split(/[^\p{L}\p{N}]+/u)
+    .filter(Boolean)
+
+/** Whole words only, as Mongo's text search matches them. */
+export function textHasAnyWord(text: string, tokens: readonly string[]): boolean {
+  const words = new Set(wordsOf(text))
+
+  return tokens.flatMap(wordsOf).some((word) => words.has(word))
+}
+
 function countTokens(folded: string, tokens: readonly string[]): number {
   return tokens.filter((token) => {
     const foldedToken = foldToken(token)

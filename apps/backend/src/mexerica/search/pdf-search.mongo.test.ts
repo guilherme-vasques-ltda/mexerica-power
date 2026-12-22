@@ -155,6 +155,33 @@ async function send(
   return messageId
 }
 
+async function indexMessages(
+  conversation: { teamId: string; sessionId: string; ownerUserId: string },
+  lines: string[],
+) {
+  const messages = lines.map((text, index) => {
+    const at = new Date(Date.now() + index)
+
+    return {
+      messageId: crypto.randomUUID(),
+      index: index + 1,
+      role: 'user' as const,
+      parts: [{ type: 'text', text }],
+      createdAt: at,
+      updatedAt: at,
+    }
+  })
+
+  await agentMessages().insertMany(
+    messages.map((message) => ({
+      sessionId: conversation.sessionId,
+      userId: ana,
+      ...message,
+    })) as never,
+  )
+  await indexMessageBatch({ ...conversation, messages })
+}
+
 const search = (q: string, viewerUserId = ana, inFiles = true) =>
   searchTeamMessages(
     { teamId: team, viewerUserId, q, match: 'all', archived: 'exclude', limit: 20, inFiles },
@@ -226,6 +253,59 @@ describe.skipIf(!database)('search inside PDFs on MongoDB', () => {
 
     await group(channel, { participantIds: [ana] })
     expect(await finds('orcamento', beto)).toBe(0)
+  })
+
+  test('a file closed to the person changes neither the results nor their order', async () => {
+    const shared = await chat({ generalAccess: 'view' })
+    const secret = await upload({ 'a.pdf': makePdf(['Multa de 13750']) }, { sessionId: shared })
+
+    await send(shared, secret, { text: 'Segue o contrato' })
+    const open = { teamId: team, sessionId: shared, ownerUserId: ana }
+    const plain = (text: string, count: number) =>
+      indexMessages(
+        open,
+        Array.from({ length: count }, () => text),
+      )
+
+    await plain('Contrato novo', 5)
+    const order = async (q: string, inFiles: boolean) =>
+      (await search(q, beto, inFiles)).hits.map((hit) => hit.messageId)
+
+    for (const inFiles of [false, true]) {
+      const wrong = await order('contrato 99999', inFiles)
+
+      expect(wrong).toHaveLength(6)
+      expect(await order('contrato 13750', inFiles)).toEqual(wrong)
+      expect(await order('contrat 13750', inFiles)).toEqual([])
+      expect(await order('13750', inFiles)).toEqual([])
+    }
+
+    await plain('Contrato contrato contrato', 230)
+    expect(await order('contrato 13750', true)).toEqual(await order('contrato 99999', true))
+    expect(await finds('13750')).toBe(1)
+
+    // The same past the conversations a search lists one by one.
+    const at = new Date()
+
+    await agentConversations().insertMany(
+      Array.from({ length: 2_001 }, () => ({
+        sessionId: crypto.randomUUID(),
+        userId: beto,
+        teamId: team,
+        createdAt: at,
+        lastActiveAt: at,
+      })) as never,
+    )
+    const many = await order('contrato 99999', true)
+
+    expect(many.length).toBeGreaterThan(0)
+    expect(await order('contrato 13750', true)).toEqual(many)
+    expect(await order('segue 99999', true)).toHaveLength(1)
+    expect(await order('segue 13750', true)).toHaveLength(1)
+    expect(await order('contrat 13750', true)).toEqual([])
+
+    await group(shared, { participantIds: [ana, beto] })
+    expect(await finds('13750', beto)).toBe(1)
   })
 
   test("naming another conversation's file brings none of its text", async () => {

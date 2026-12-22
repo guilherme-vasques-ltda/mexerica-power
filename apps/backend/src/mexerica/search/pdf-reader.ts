@@ -1,5 +1,5 @@
 // A PDF is read in a process of its own (MEP-892): a file made to exhaust memory or time ends that
-// process, never the server. It gets no environment, so it holds none of the server's secrets.
+// process, never the server. It is given no environment variables.
 import { fileURLToPath } from 'node:url'
 
 import { PAGE_BREAK } from './snippet'
