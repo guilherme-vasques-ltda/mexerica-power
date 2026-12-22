@@ -43,6 +43,7 @@ export const QUICK_PT_BR = {
     'Mude para o modo Agir para executar este comando rápido.',
   'Instant commands cannot act on a protected app or the Skyberga panel.':
     'Comandos rápidos não atuam sobre um app protegido nem sobre o painel do Skyberga.',
+  'Which one do you mean?': 'Qual deles você quer?',
   'More than one matching label was found on screen. Be more specific.':
     'Mais de um rótulo igual apareceu na tela. Seja mais específico.',
   'That label or app was not found in the active window.':
@@ -124,6 +125,7 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
       'Cambia al modo Actuar para ejecutar este comando rápido.',
     'Instant commands cannot act on a protected app or the Skyberga panel.':
       'Los comandos rápidos no actúan sobre una app protegida ni sobre el panel de Skyberga.',
+    'Which one do you mean?': '¿Cuál de ellos quieres?',
     'More than one matching label was found on screen. Be more specific.':
       'Se encontró más de una etiqueta coincidente en pantalla. Sé más específico.',
     'That label or app was not found in the active window.':
@@ -200,6 +202,7 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
       'Passez en mode Agir pour exécuter cette commande instantanée.',
     'Instant commands cannot act on a protected app or the Skyberga panel.':
       'Les commandes instantanées ne peuvent pas agir sur une app protégée ni sur le panneau Skyberga.',
+    'Which one do you mean?': 'Lequel voulez-vous ?',
     'More than one matching label was found on screen. Be more specific.':
       'Plusieurs libellés identiques apparaissent à l’écran. Soyez plus précis.',
     'That label or app was not found in the active window.':
@@ -275,6 +278,7 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
       'Beralihlah ke mode Bertindak untuk menjalankan perintah instan ini.',
     'Instant commands cannot act on a protected app or the Skyberga panel.':
       'Perintah instan tidak dapat bekerja pada aplikasi terlindungi atau panel Skyberga.',
+    'Which one do you mean?': 'Yang mana yang Anda maksud?',
     'More than one matching label was found on screen. Be more specific.':
       'Ditemukan lebih dari satu label yang cocok di layar. Mohon lebih spesifik.',
     'That label or app was not found in the active window.':
@@ -351,6 +355,7 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
       'この即時コマンドを実行するには実行モードに切り替えてください。',
     'Instant commands cannot act on a protected app or the Skyberga panel.':
       '保護対象アプリや Skyberga のパネル上では即時コマンドを実行できません。',
+    'Which one do you mean?': 'どれのことですか？',
     'More than one matching label was found on screen. Be more specific.':
       '一致するラベルが画面上に複数見つかりました。より具体的に指定してください。',
     'That label or app was not found in the active window.':
@@ -427,6 +432,7 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
       '이 즉시 명령을 실행하려면 실행 모드로 전환하세요.',
     'Instant commands cannot act on a protected app or the Skyberga panel.':
       '보호된 앱이나 Skyberga 패널에서는 즉시 명령을 실행할 수 없습니다.',
+    'Which one do you mean?': '어느 것을 말씀하시나요?',
     'More than one matching label was found on screen. Be more specific.':
       '화면에서 일치하는 라벨이 두 개 이상 발견되었습니다. 더 구체적으로 말해 주세요.',
     'That label or app was not found in the active window.':
@@ -500,6 +506,7 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'Switch to Act mode to run this instant command.': 'สลับไปที่โหมดลงมือทำเพื่อใช้คำสั่งทันทีนี้',
     'Instant commands cannot act on a protected app or the Skyberga panel.':
       'คำสั่งทันทีไม่สามารถทำงานบนแอปที่ปกป้องหรือแผงของ Skyberga ได้',
+    'Which one do you mean?': 'คุณหมายถึงอันไหน',
     'More than one matching label was found on screen. Be more specific.':
       'พบป้ายชื่อที่ตรงกันมากกว่าหนึ่งแห่งบนหน้าจอ โปรดระบุให้ชัดเจนขึ้น',
     'That label or app was not found in the active window.':
@@ -573,6 +580,7 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'Switch to Act mode to run this instant command.': '请切换到执行模式后再运行该即时指令。',
     'Instant commands cannot act on a protected app or the Skyberga panel.':
       '即时指令无法作用于受保护的应用或 Skyberga 自身面板。',
+    'Which one do you mean?': '你指的是哪一个？',
     'More than one matching label was found on screen. Be more specific.':
       '屏幕上找到多个匹配的标签，请说得更具体一些。',
     'That label or app was not found in the active window.': '在当前窗口未找到该标签或应用。',
@@ -642,6 +650,7 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'Switch to Act mode to run this instant command.': '請切換至執行模式後再執行該即時指令。',
     'Instant commands cannot act on a protected app or the Skyberga panel.':
       '即時指令無法作用於受保護的應用程式或 Skyberga 自身面板。',
+    'Which one do you mean?': '你指的是哪一個？',
     'More than one matching label was found on screen. Be more specific.':
       '螢幕上找到多個相符標籤，請說得更具體一些。',
     'That label or app was not found in the active window.': '在目前視窗找不到該標籤或應用程式。',
@@ -713,6 +722,7 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
       'Cambiá al modo Actuar para ejecutar este comando rápido.',
     'Instant commands cannot act on a protected app or the Skyberga panel.':
       'Los comandos rápidos no actúan sobre una app protegida ni sobre el panel de Skyberga.',
+    'Which one do you mean?': '¿Cuál de ellos querés?',
     'More than one matching label was found on screen. Be more specific.':
       'Se encontró más de una etiqueta coincidente en pantalla. Sé más específico.',
     'That label or app was not found in the active window.':
@@ -789,6 +799,7 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
       'Mude para o modo Agir para executar este comando instantâneo.',
     'Instant commands cannot act on a protected app or the Skyberga panel.':
       'Os comandos instantâneos não podem agir numa app protegida nem no painel do Skyberga.',
+    'Which one do you mean?': 'Qual deles pretende?',
     'More than one matching label was found on screen. Be more specific.':
       'Foi encontrada mais do que uma etiqueta correspondente no ecrã. Seja mais específico.',
     'That label or app was not found in the active window.':
@@ -864,6 +875,7 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
       'इस तुरंत कमांड को चलाने के लिए काम करें मोड पर जाएँ।',
     'Instant commands cannot act on a protected app or the Skyberga panel.':
       'तुरंत कमांड सुरक्षित ऐप या Skyberga पैनल पर काम नहीं कर सकते।',
+    'Which one do you mean?': 'आपका मतलब किससे है?',
     'More than one matching label was found on screen. Be more specific.':
       'स्क्रीन पर एक से ज़्यादा मिलते-जुलते लेबल मिले। थोड़ा और स्पष्ट बताएँ।',
     'That label or app was not found in the active window.':
@@ -940,6 +952,7 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
       'Passa alla modalità Agisci per eseguire questo comando istantaneo.',
     'Instant commands cannot act on a protected app or the Skyberga panel.':
       'I comandi istantanei non possono agire su un’app protetta o sul pannello di Skyberga.',
+    'Which one do you mean?': 'Quale intendi?',
     'More than one matching label was found on screen. Be more specific.':
       'Trovate più etichette corrispondenti sullo schermo. Sii più specifico.',
     'That label or app was not found in the active window.':
@@ -1015,6 +1028,7 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
       'এই তাৎক্ষণিক কমান্ড চালাতে কাজ করুন মোডে যান।',
     'Instant commands cannot act on a protected app or the Skyberga panel.':
       'তাৎক্ষণিক কমান্ড সুরক্ষিত অ্যাপ বা Skyberga প্যানেলে কাজ করতে পারে না।',
+    'Which one do you mean?': 'আপনি কোনটি বোঝাচ্ছেন?',
     'More than one matching label was found on screen. Be more specific.':
       'স্ক্রিনে একাধিক মিল থাকা লেবেল পাওয়া গেছে। আরেকটু নির্দিষ্ট করে বলুন।',
     'That label or app was not found in the active window.':
@@ -1091,6 +1105,7 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
       'Переключитесь в режим «Действовать», чтобы выполнить эту быструю команду.',
     'Instant commands cannot act on a protected app or the Skyberga panel.':
       'Быстрые команды не работают в защищённых приложениях и панели Skyberga.',
+    'Which one do you mean?': 'Какой из них нужен?',
     'More than one matching label was found on screen. Be more specific.':
       'На экране найдено несколько подходящих подписей. Уточните запрос.',
     'That label or app was not found in the active window.':
@@ -1166,6 +1181,7 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
       'یہ فوری کمانڈ چلانے کے لیے عمل کریں موڈ پر جائیں۔',
     'Instant commands cannot act on a protected app or the Skyberga panel.':
       'فوری کمانڈز محفوظ ایپ یا Skyberga پینل پر کام نہیں کر سکتیں۔',
+    'Which one do you mean?': 'آپ کی مراد کون سا ہے؟',
     'More than one matching label was found on screen. Be more specific.':
       'اسکرین پر ایک سے زیادہ ملتے جلتے لیبل ملے۔ زیادہ واضح بتائیں۔',
     'That label or app was not found in the active window.':
@@ -1240,6 +1256,7 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
       'Ehasa Ejapo módope rejapo haguã ko jerure pya’e.',
     'Instant commands cannot act on a protected app or the Skyberga panel.':
       'Jerure pya’e ndaikatúi omba’apo app oñangarekóva térã Skyberga panel-pe.',
+    'Which one do you mean?': 'Mávapa reipota?',
     'More than one matching label was found on screen. Be more specific.':
       'Ojejuhu hetave etiqueta ojoguáva. Ere porãve.',
     'That label or app was not found in the active window.':
@@ -1316,6 +1333,7 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
       'Wechsle in den Modus Handeln, um diesen Sofortbefehl auszuführen.',
     'Instant commands cannot act on a protected app or the Skyberga panel.':
       'Sofortbefehle können nicht auf geschützte Apps oder das Skyberga-Panel wirken.',
+    'Which one do you mean?': 'Welches meinst du?',
     'More than one matching label was found on screen. Be more specific.':
       'Mehrere passende Beschriftungen wurden auf dem Bildschirm gefunden. Bitte genauer angeben.',
     'That label or app was not found in the active window.':
@@ -1392,6 +1410,7 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
       'Przełącz się w tryb Działaj, aby uruchomić to szybkie polecenie.',
     'Instant commands cannot act on a protected app or the Skyberga panel.':
       'Szybkie polecenia nie mogą działać na chronionej aplikacji ani panelu Skyberga.',
+    'Which one do you mean?': 'Który masz na myśli?',
     'More than one matching label was found on screen. Be more specific.':
       'Znaleziono więcej niż jedną pasującą etykietę na ekranie. Doprecyzuj.',
     'That label or app was not found in the active window.':
@@ -1467,6 +1486,7 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
       'Перемкніться в режим «Діяти», щоб виконати цю швидку команду.',
     'Instant commands cannot act on a protected app or the Skyberga panel.':
       'Швидкі команди не працюють у захищених застосунках і панелі Skyberga.',
+    'Which one do you mean?': 'Який із них потрібен?',
     'More than one matching label was found on screen. Be more specific.':
       'На екрані знайдено кілька відповідних підписів. Уточніть запит.',
     'That label or app was not found in the active window.':
