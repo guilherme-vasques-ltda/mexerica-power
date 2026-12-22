@@ -4,16 +4,16 @@
     <string name="mexerica_next_prompt_dismiss">ख़ारिज करें</string>
     <string name="mexerica_next_prompt_options">सुझाव के विकल्प</string>
     <string name="mexerica_next_prompt_show_here">इस डिवाइस पर दिखाएं</string>
-    <string name="mexerica_next_prompt_generate_here">इस कार्य में बनाएं</string>
+    <string name="mexerica_next_prompt_generate_here">इस काम में बनाएं</string>
     <string name="mexerica_next_prompt_hide_hint">छिपाना सिर्फ़ इस डिवाइस पर आप पर लागू होता है। इससे दूसरों को दिखने वाली चीज़ें नहीं बदलतीं और AI का उपयोग कम नहीं होता।</string>
-    <string name="mexerica_next_prompt_off_hint">बनाना बंद करने से इस कार्य में सभी के लिए नए सुझाव रुक जाते हैं।</string>
-    <string name="mexerica_next_prompt_off">इस कार्य में अगले संदेश के सुझाव बंद हैं।</string>
+    <string name="mexerica_next_prompt_off_hint">बनाना बंद करने से इस काम में सभी के लिए नए सुझाव रुक जाते हैं।</string>
+    <string name="mexerica_next_prompt_off">इस काम में अगले संदेश के सुझाव बंद हैं।</string>
     <string name="mexerica_next_prompt_turn_on">चालू करो</string>
     <string name="mexerica_next_prompt_saving">सहेजा जा रहा है...</string>
     <string name="mexerica_next_prompt_dismissed">सुझाव खारिज.</string>
     <string name="mexerica_next_prompt_hidden">इस डिवाइस पर सुझाव छिपा दिए गए। आप इन्हें सेटिंग्स में फिर से दिखा सकते हैं।</string>
-    <string name="mexerica_next_prompt_turned_on">इस कार्य के लिए सुझाव चालू किए गए।</string>
-    <string name="mexerica_next_prompt_turned_off">इस कार्य के लिए सुझाव बंद किए गए।</string>
-    <string name="mexerica_next_prompt_failed">इस कार्य के सुझाव नहीं बदले जा सके। फिर से कोशिश करें।</string>
-    <string name="mexerica_next_prompt_setting">इस डिवाइस पर कार्यों में सुझाया गया अगला संदेश दिखाएं।</string>
+    <string name="mexerica_next_prompt_turned_on">इस काम के लिए सुझाव चालू किए गए।</string>
+    <string name="mexerica_next_prompt_turned_off">इस काम के लिए सुझाव बंद किए गए।</string>
+    <string name="mexerica_next_prompt_failed">इस काम के सुझाव नहीं बदले जा सके। फिर से कोशिश करें।</string>
+    <string name="mexerica_next_prompt_setting">इस डिवाइस पर कामों में सुझाया गया अगला संदेश दिखाएं।</string>
 </resources>

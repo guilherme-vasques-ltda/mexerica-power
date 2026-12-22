@@ -4,7 +4,7 @@
     <string name="entity_schedule">Jadwal</string>
     <string name="entity_inbox">Kotak Masuk</string>
     <string name="entity_bot">Bot</string>
-    <string name="entity_task">Tugas</string>
+    <string name="entity_task">Pekerjaan</string>
     <string name="entity_done">Selesai</string>
     <string name="entity_overdue">Terlambat</string>
     <string name="entity_active">Aktif</string>
@@ -21,7 +21,7 @@
     <string name="entity_unavailable_title">Item tidak tersedia</string>
     <string name="entity_unavailable_detail">Dihapus atau tidak dibagikan dengan Anda</string>
     <string name="entity_unavailable">Tidak tersedia</string>
-    <string name="entity_open_task">Buka tugas</string>
+    <string name="entity_open_task">Buka pekerjaan</string>
     <string name="entity_items">Item</string>
     <string name="entity_more">+%1$d lainnya</string>
 </resources>

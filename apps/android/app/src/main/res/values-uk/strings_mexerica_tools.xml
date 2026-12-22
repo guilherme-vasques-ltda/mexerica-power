@@ -8,7 +8,7 @@
     <string name="mx_tool_transcribe_media">Транскрибувати аудіо або відео</string>
     <string name="mx_tool_translate_text">Перекласти текст</string>
     <string name="mx_tool_render_ui">Показати візуальний блок</string>
-    <string name="mx_step_naming_this_task">Назвіть це завдання</string>
+    <string name="mx_step_naming_this_task">Назвіть це доручення</string>
     <string name="mx_tool_failed">%1$s не вдалося</string>
     <string name="mx_tool_method_propose">Запропонувати спосіб роботи</string>
 </resources>
