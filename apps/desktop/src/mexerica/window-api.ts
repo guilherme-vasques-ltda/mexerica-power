@@ -157,6 +157,12 @@ export type MexericaWindowApi = SealedWindowApi &
       teamId: string,
       limit: MemoryLimit,
     ): Promise<MemoryLimit>
+    /** Minutes without use before a computer on the team's own account pauses; 0 keeps it on. */
+    mexericaSetBoxIdle(
+      deviceId: string,
+      teamId: string,
+      minutes: number,
+    ): Promise<{ minutes: number }>
   } & GmailReviewWindowApi &
   ShowOnScreenWindowApi &
   ResourceMonitorApi &
