@@ -33,7 +33,7 @@ export {
   exportAxLabel,
   exportAxNode,
   isExportableRole,
-  looksSame,
+  choiceDoubt,
 } from './decision-redaction.ts'
 export {
   jevKeyAccount,
