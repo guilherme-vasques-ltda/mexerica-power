@@ -8,6 +8,7 @@ import {
   AUTOPILOT_MIN_DAILY_AUTO_SEND_LIMIT,
   AUTOPILOT_MIN_DAILY_SCAN_LIMIT,
   AUTOPILOT_PROPOSAL_ID,
+  AUTOPILOT_REVIEW_DECISIONS,
   AUTOPILOT_RULE_DECISIONS,
   AUTOPILOT_UNREAD_DAYS,
   AUTOPILOT_UNREAD_LIMITS,
@@ -28,6 +29,7 @@ export type AutopilotOperationKind =
   | 'autopilotRules'
   | 'autopilotSuggestRules'
   | 'autopilotAnswerRule'
+  | 'autopilotReview'
 
 const LOCALE_ID = /^[a-zA-Z0-9_-]{1,35}$/u
 const INVALID_AUTOPILOT_SETTINGS = 'Invalid autopilot settings'
@@ -157,6 +159,20 @@ function answerRuleRequest(base: string, op: Op<'autopilotAnswerRule'>): BergaHt
   }
 }
 
+function reviewRequest(base: string, op: Op<'autopilotReview'>): BergaHttpRequest {
+  const decision = AUTOPILOT_REVIEW_DECISIONS.find((entry) => entry === op.decision)
+
+  if (!decision) throw new Error('Invalid decision')
+  if (typeof op.askedAt !== 'string' || Number.isNaN(Date.parse(op.askedAt)))
+    throw new Error('Invalid question')
+
+  return {
+    method: 'POST',
+    path: `${base}/autopilot/review`,
+    body: { askedAt: op.askedAt, decision },
+  }
+}
+
 function localeBody(locale: unknown): { locale?: string } {
   return typeof locale === 'string' ? { locale: locale.slice(0, 35) } : {}
 }
@@ -178,6 +194,7 @@ export function autopilotRequest(base: string, op: Op<AutopilotOperationKind>): 
   if (op.kind === 'autopilotSuggestRules')
     return { method: 'POST', path: `${base}/autopilot/rules/suggest`, body: localeBody(op.locale) }
   if (op.kind === 'autopilotSend') return sendAutopilotRequest(base, op)
+  if (op.kind === 'autopilotReview') return reviewRequest(base, op)
   if (op.kind === 'autopilotAnswerRule') return answerRuleRequest(base, op)
 
   return {

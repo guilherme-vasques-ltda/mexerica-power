@@ -12,6 +12,7 @@ import { logEvent } from '@/lib/observability'
 import { getStorageProvider } from '@/lib/storage'
 import { fileTransferGroups, fileTransferItems } from '@/models'
 
+import { sweepBotDeletions } from '../bot-deletion/run'
 import { sweepStagedDocuments } from '../drive/storage'
 
 import { dropRetiredConnections } from './connection-cleanup'
@@ -270,6 +271,8 @@ export function startBotStorageSweep(
         () => dropStaleUploads(sweep.context),
         () => dropAbandonedPartials(sweep.context),
         () => sweepMoves(sweep.context, { copy: config.mexericaBotStorage.s3 }),
+        // Finishes what was confirmed even after the operator turns new deletions off.
+        () => sweepBotDeletions({ context: sweep.context }),
         () => dropRetiredConnections(),
         () => warnPastAlert(config.mexericaBotStorage.alertBytes),
       ])

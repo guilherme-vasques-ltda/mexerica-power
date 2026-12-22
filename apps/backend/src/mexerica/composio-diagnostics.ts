@@ -5,6 +5,7 @@ import { catalogAccountStatus } from './composio-connections'
 import { isRestrictedCatalogToolkit } from './composio-project-tools'
 import { upstreamStatusOf } from './composio-personal-key'
 import { connectorDiagnostic } from './connector-diagnostics'
+import { localizedErrorMessage, normalizeLanguage } from './error-copy'
 
 import type { ComposioConnection, Request } from './composio-connections'
 import type { ConnectionDenial } from './connection-policy'
@@ -73,6 +74,7 @@ export function diagnosedCatalogError(
     !category &&
     !http &&
     code !== 'composio_request_failed' &&
+    code !== 'composio_timeout' &&
     !(error instanceof DOMException && error.name === 'TimeoutError')
   )
     return error
@@ -83,6 +85,9 @@ export function diagnosedCatalogError(
       locale,
     ),
     ...(http ? { httpStatus: http } : {}),
+    ...(code === 'composio_timeout'
+      ? { userMessage: localizedErrorMessage(code, '', normalizeLanguage(locale) ?? 'en') }
+      : {}),
   }
   const reason = policyReason(error)
 

@@ -1,4 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { isPauseNote } from '@/mexerica/turn-pause/actor'
+
 import type { InputRequest } from './db/pending-decision'
 import type { AgentCredentialAccess } from './db/shared'
 import type { MessageMetadata } from './message-metadata'
@@ -19,6 +21,8 @@ export type QueuedChatTurn = {
   chartTypes?: string[]
   /** Chat UI blocks the sender's client can draw. */
   uiCatalog?: string[]
+  /** The sender's client draws the card of a paused turn (MEP-1574). */
+  turnPause?: true
   /** The question this message answers, resolved when the queued turn is admitted. */
   decisionReplyTo?: string
   kubeContext?: string
@@ -137,6 +141,7 @@ export const requiresOwnTurn = (message: PendingUserMessage) =>
     message.chat ||
     message.ownTurn ||
     message.metadata?.botTopicRelay ||
+    isPauseNote(message) ||
     (message.source === 'agent.resource' &&
       (message.triggerTimeoutSeconds !== undefined ||
         message.metadata?.sender.id === 'mexerica:plugins')),

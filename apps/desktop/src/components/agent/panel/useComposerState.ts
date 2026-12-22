@@ -7,6 +7,7 @@ import { composerTextState } from '../../../lib/composerTextState'
 import { useComposerPlaceholder } from '../../../mexerica/chat/useComposerPlaceholder'
 import { useImageThumbUrls } from '../../../mexerica/image-annotation/useImageThumbUrls'
 import { useNextPromptOffer } from '../../../mexerica/next-prompt/offer'
+import { pendingImageMarkers } from '../../../mexerica/pendingImageMarkers'
 import { useComposerAttachmentPaths } from '../../../mexerica/useComposerAttachmentPaths'
 
 import { isImageAttachmentPath } from './attachments'
@@ -14,6 +15,7 @@ import { focusAtEndSoon, readEditorText, renumberImageRefs } from './composerSer
 import { AGENT_COMPACT_PLACEHOLDER, AGENT_PLACEHOLDER_PROMPTS } from './constants'
 
 import type { LocalAgentSessionInfo, LocalSessionSource } from '../../../api'
+import type { PasteItem } from './useComposerPaste'
 
 export type ComposerState = ReturnType<typeof useComposerState>
 
@@ -52,6 +54,8 @@ export function useComposerState({
   const idlePlaceholder = hero ? example : (placeholder ?? AGENT_COMPACT_PLACEHOLDER)
   const attachments = useComposerAttachmentPaths()
   const { filePaths, deferredPreviewPaths, setFilePaths, setFolderPaths } = attachments
+  // Pasted files still being read, or that failed; see useComposerPaste.
+  const [pasteItems, setPasteItems] = useState<PasteItem[]>([])
   // Data-URL previews for image attachments so the composer shows a thumbnail
   // instead of a generic chip. Keyed by path; loaded lazily.
   const [imageThumbs, setImageThumbs] = useState<Record<string, string>>({})
@@ -103,6 +107,7 @@ export function useComposerState({
     (hero || Boolean(nextPrompt)) &&
     !hasEditorContent &&
     filePaths.length === 0 &&
+    pasteItems.length === 0 &&
     !readOnly &&
     !streaming &&
     !composing
@@ -129,21 +134,25 @@ export function useComposerState({
 
   function syncEmpty() {
     const text = readText()
+    const pendingImage = pendingImageMarkers(ref.current).length > 0
 
     // Chromium leaves a <br> behind once everything is deleted. The text is
     // empty, so make the DOM empty too; otherwise the next insertion (a Tab
     // suggestion, a slash command) lands after that <br>, on a second line.
-    if (!text && !composingRef.current) ref.current?.replaceChildren()
+    if (!text && !pendingImage && !composingRef.current) ref.current?.replaceChildren()
     const state = composerTextState(text)
 
-    setHasEditorContent(state.hasContent)
+    setHasEditorContent(state.hasContent || pendingImage)
     setIsEmpty(!state.canSendText)
     editListenerRef.current?.()
   }
 
   function clearEditor() {
-    if (ref.current) ref.current.innerHTML = ''
-    setHasEditorContent(false)
+    // An image pasted while the previous message was leaving belongs to the next draft.
+    const pendingImages = pendingImageMarkers(ref.current)
+
+    ref.current?.replaceChildren(...pendingImages)
+    setHasEditorContent(pendingImages.length > 0)
     setIsEmpty(true)
     editListenerRef.current?.()
   }
@@ -240,6 +249,8 @@ export function useComposerState({
     nextPrompt,
     suggestedPrompt: nextPrompt?.text ?? example,
     ...attachments,
+    pasteItems,
+    setPasteItems,
     imageThumbs,
     setImageThumbs,
     hasEditorContent,
