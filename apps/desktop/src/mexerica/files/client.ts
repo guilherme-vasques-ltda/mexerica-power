@@ -8,7 +8,7 @@ import {
   parseSpaceUsage,
   parseStorageCapabilities,
 } from './contract.ts'
-import { downloadUrl } from './download-url.ts'
+import { downloadUrl } from '../../../shared/mexerica/download-url.ts'
 import { parsePendingUpload, uploadSlotRequest } from './upload.ts'
 import { parseMediaRemoval } from './whatsapp-media.ts'
 

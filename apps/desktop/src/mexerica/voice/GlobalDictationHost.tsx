@@ -9,6 +9,7 @@ import { isLocalMeetingRecording } from '../meetings/localMeetingSession'
 
 import { cancelDictationSession } from './dictationSession'
 import { globalDictation, onDictationNotice } from './globalDictationSession'
+import { microphoneMissingText, onMicrophoneGone } from './microphone'
 
 import type { DictationNotice } from './globalDictationCapture'
 
@@ -53,6 +54,9 @@ function showNotice(notice: DictationNotice): void {
         t('Check microphone permission in your system settings and try again.'),
       )
       break
+    case 'mic_missing':
+      toast.error(t('Could not start dictation'), microphoneMissingText())
+      break
     case 'listening_in_background':
       announceBackgroundListening()
       break
@@ -87,6 +91,12 @@ export function GlobalDictationHost() {
 
   useEffect(() => {
     const offNotice = onDictationNotice(showNotice)
+    const offGone = onMicrophoneGone(() =>
+      toast.error(
+        t('The microphone was disconnected'),
+        t('The recording stopped. The app does not switch to another microphone by itself.'),
+      ),
+    )
     const offTrigger = window.api?.onGlobalDictationTriggered?.((payload) => {
       if (payload.pausedForMeeting) {
         globalDictation.cancel()
@@ -103,6 +113,7 @@ export function GlobalDictationHost() {
 
     return () => {
       offNotice()
+      offGone()
       offTrigger?.()
       offCancel?.()
       globalDictation.cancel()

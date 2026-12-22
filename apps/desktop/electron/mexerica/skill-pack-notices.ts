@@ -8,6 +8,9 @@ import { call } from '../atlas/client'
 import { openAppPath } from '../main/deep-links'
 import { t } from '../main/i18n'
 
+import { openNotice } from './notice-gate.ts'
+import { refreshNoticeSilence } from './notice-silence.ts'
+
 import type { SkillPackNotice } from '../../src/mexerica/skill-packs/contract'
 
 const FIRST_MS = 90_000
@@ -18,7 +21,7 @@ function show(notice: SkillPackNotice): boolean {
   if (!Notification.isSupported()) return false
   // On screen, the Skills page's badge already says it.
   if (BrowserWindow.getAllWindows().some((w) => w.isFocused())) return false
-  const n = new Notification({
+  const n = openNotice('other', {
     title: t('Skill pack update available'),
     body: t('{title}: {count} skills can be updated. Open Skills to review the changes.', {
       title: notice.title,
@@ -26,6 +29,8 @@ function show(notice: SkillPackNotice): boolean {
     }),
   })
 
+  // Silenced: marked seen all the same; the Skills page still shows it.
+  if (!n) return true
   live.add(n)
   n.on('close', () => live.delete(n))
   n.on('click', () => {
@@ -46,6 +51,7 @@ export async function announceSkillPackUpdates(): Promise<void> {
     // Signed out, an old server, or packs off: nothing to tell.
     return
   }
+  if (notices.length > 0) await refreshNoticeSilence()
   const shown = notices.filter(show).map(({ id, latestCommit }) => ({ id, latestCommit }))
 
   if (shown.length > 0)

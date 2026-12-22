@@ -79,6 +79,7 @@ export function MessageSearchResults({
         const title = hit.conversationTitle || t('Untitled task')
         const attachmentName =
           hit.matchSource === 'attachment' ? hit.attachment?.fileName : undefined
+        const page = hit.attachment?.page
         const time = relativeTimeFromNow(hit.createdAt)
         const meta = hit.senderName ? `${hit.senderName} · ${time}` : time
 
@@ -115,6 +116,11 @@ export function MessageSearchResults({
                     {t('Message match in {file}', { file: attachmentName })}
                   </span>
                 )}
+                {page && (
+                  <span className="shrink-0 text-[11px] text-secondary">
+                    {t('Page {page}', { page: String(page) })}
+                  </span>
+                )}
               </div>
               {hit.snippet && (
                 <div className="mt-0.5 truncate text-xs text-secondary">
@@ -128,7 +134,7 @@ export function MessageSearchResults({
             </div>
             {selected ? (
               <span className="flex shrink-0 items-center gap-1.5 text-xs text-secondary">
-                {t('Open')}
+                {page ? t('Open PDF') : t('Open')}
                 <CornerDownLeft size={14} />
               </span>
             ) : (
