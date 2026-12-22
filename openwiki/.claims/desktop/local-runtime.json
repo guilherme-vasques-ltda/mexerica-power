@@ -124,11 +124,11 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/src/mexerica/device-apps/DeviceAppsSection.tsx",
-          "version": "repo-file-v1:sha256:fa9d83dccb74db66c5b21a9553b46bc2a5e417f558ac184a24df01460b3f4a1c"
+          "version": "repo-file-v1:sha256:59d03e52d879c1a95bca1d77c6c86011309a15cccf143d5e924ceb85ae905eca"
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/device-apps/model.test.ts",
-          "version": "repo-file-v1:sha256:af496bef549f8dcc2496740701f64d5540bd35e379c114d97de0b8e719f584cf"
+          "version": "repo-file-v1:sha256:f23c21e0b5e25c19b8052965895739914ec30f6e8107df34bbf38da2930ff439"
         }
       ]
     },
