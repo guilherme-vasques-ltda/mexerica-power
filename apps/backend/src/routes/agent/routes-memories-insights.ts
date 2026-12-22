@@ -10,6 +10,7 @@ import {
   filterOwnedMemoryIds,
   resolveLineages,
 } from '@/lib/agent/memory-slots/attribution-store'
+import { withoutHiddenSessions } from '@/lib/identity/token-team-scope'
 
 import { refuseAgentIntoReserved } from './reserved-guard'
 import { agent } from './router'
@@ -67,6 +68,7 @@ agent.get('/memories/scorecard', async (c) => {
       {
         at: { $gte: new Date(now - 90 * 24 * 60 * 60 * 1000) },
         ...(teamId ? { teamId } : { userId, teamId: null }),
+        ...withoutHiddenSessions('conversationId'),
       },
       { limit: 5000, sort: { at: -1 } },
     )

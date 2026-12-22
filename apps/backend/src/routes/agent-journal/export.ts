@@ -147,7 +147,10 @@ export function registerAgentJournalExportRoute(agentJournal: Hono<{ Variables: 
           })),
         }
       : null
-    const resourceFilter: Record<string, unknown> = { phase: 'result' }
+    const resourceFilter: Record<string, unknown> = {
+      phase: 'result',
+      ...withoutHiddenSessions('conversationId'),
+    }
 
     if (scope === 'team') {
       resourceFilter.teamId = teamId

@@ -8,6 +8,7 @@ import { AppError } from '@/lib/errors'
 import { voiceSuspension } from '@/mexerica/voice/relay/suspension'
 
 import { agent } from './router'
+import { refuseAgentIntoReserved } from './reserved-guard'
 import { resolveVerifiedTeamId } from './team-scope'
 
 import type { AuthVariables } from '@/middleware/auth'
@@ -42,6 +43,7 @@ async function modeOwner(c: Context<{ Variables: AuthVariables }>, sessionId: st
   const notFound = new AppError(404, 'not_found', 'Conversation not found')
 
   if (!conversation) throw notFound
+  await refuseAgentIntoReserved(c, sessionId)
   if (conversation.userId === userId) return userId
   const teamId = conversation.teamId && (await resolveVerifiedTeamId(c, conversation.teamId))
 

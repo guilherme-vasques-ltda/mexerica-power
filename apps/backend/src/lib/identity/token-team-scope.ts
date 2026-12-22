@@ -43,12 +43,15 @@ export function isHiddenSession(sessionId: string | undefined): boolean {
   return hidden !== undefined && (sessionId === undefined || hidden.has(sessionId))
 }
 
+/** The ids themselves, for an expression that sorts records instead of dropping them. */
+export const hiddenSessionIds = (): string[] => [...(hiddenSessions() ?? [])]
+
 /** The Mongo form of isHiddenSession, on the field that names the conversation. Empty when nothing is hidden. */
 export function withoutHiddenSessions(
   field = 'sessionId',
   except?: ReadonlySet<string>,
 ): { $nor?: Record<string, unknown>[] } {
-  const ids = [...(hiddenSessions() ?? [])].filter((id) => !except?.has(id))
+  const ids = hiddenSessionIds().filter((id) => !except?.has(id))
 
   return ids.length ? { $nor: [{ [field]: { $in: ids } }] } : {}
 }

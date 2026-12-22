@@ -4,6 +4,7 @@ import { databaseChangePermissions } from '@/lib/database-change-policy'
 import { canAccessDatabaseConnection } from '@/lib/database-connections'
 import { AppError } from '@/lib/errors'
 import { getTeamMembers } from '@/lib/identity'
+import { isHiddenSession } from '@/lib/identity/token-team-scope'
 import { parseObjectId } from '@/lib/objectid'
 import { databaseChangeRequests } from '@/models'
 import {
@@ -99,7 +100,10 @@ export async function findMongoPlanChange(connection: DatabaseConnection, change
   })
   const action = plan ? mongoDatabasePlanAction(plan, connection._id.toHexString()) : null
 
-  if (!plan || !action) {
+  // Mexerica (MEP-1574): a plan of a conversation reserved from the calling agent is not there for it.
+  const hidden = plan?.sourceConversationId && isHiddenSession(plan.sourceConversationId)
+
+  if (!plan || !action || hidden) {
     throw new AppError(404, 'database_change_not_found', 'Database change Plan not found.')
   }
 

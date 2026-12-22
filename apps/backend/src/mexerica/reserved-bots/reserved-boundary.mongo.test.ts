@@ -8,6 +8,12 @@ import { mexericaReservedBotsConfig } from '@/config/mexerica-reserved-bots'
 import { addChannelAgent, removeChannelAgent } from '@/lib/agent/db/bot-membership'
 import { countUnreadConversations } from '@/lib/agent/db/read-state'
 import { agentConversations } from '@/lib/agent/db/shared'
+import { agentMemories } from '@/lib/agent/memory-native/store/shared'
+import { attributionScores, attributionTurns } from '@/lib/agent/memory-slots/attribution-db'
+import { plans } from '@/lib/agent/plans/collections'
+import { skillEvents } from '@/lib/agent/skill-store/metadata'
+import { skillRecords } from '@/lib/agent/skill-store/metadata-types'
+import { agentTokenUsage } from '@/lib/agent/token-usage-db'
 import { mintPreviewMcpToken } from '@/lib/claude-code-preview/mcp-token'
 import { closeDb, connectDb, db } from '@/lib/db'
 import { signNuphosToken } from '@/lib/identity/auth'
@@ -21,6 +27,8 @@ import {
 } from '@/lib/identity/token-team-scope'
 import { JOURNAL_COLLECTION } from '@/lib/journal'
 import { fileTransferGroups, fileTransferItems } from '@/models'
+import { boards } from '@/models/boards'
+import { databaseConnections, databaseQueryAudits } from '@/models/database'
 
 import { assertRoomBelow, reservedRootOf, reservedViewFor } from './boundary'
 
@@ -152,6 +160,56 @@ async function journal(sessionId: string) {
     })
 }
 
+async function skillEvent(skillName: string, conversationId: string) {
+  const mutationId = uuid()
+
+  await skillEvents().insertOne({
+    mutationId,
+    phase: 'result',
+    scope: `teams/${teamId}`,
+    teamId,
+    skillName,
+    action: 'update',
+    status: 'applied',
+    actorUserId: owner,
+    source: 'agent',
+    requestId: null,
+    conversationId,
+    toolCallId: null,
+    changedKeys: [],
+    revision: 1,
+    beforeEtags: {},
+    afterEtags: {},
+    error: null,
+    createdAt: new Date(),
+  } as never)
+
+  return mutationId
+}
+
+/** The credentials of other agents that open a team's own routes. */
+const agents = () => others.filter(([name]) => !name.endsWith('token'))
+
+/** Another agent is told of `outside` and not of `inside`; the person and the reserved Bot, of both. */
+async function onlyItsOwnSide(path: string, inside: string, outside: string) {
+  for (const [who, bearer] of agents()) {
+    const { status, text } = await call(bearer, path)
+
+    expect([who, path, status]).toEqual([who, path, 200])
+    expect([who, path, text.includes(outside), text.includes(inside)]).toEqual([
+      who,
+      path,
+      true,
+      false,
+    ])
+  }
+  for (const bearer of [person, runOf(secret)]) {
+    const { text } = await call(bearer, path)
+
+    expect([path, text.includes(outside), text.includes(inside)]).toEqual([path, true, true])
+  }
+}
+
 describe('the line around a reserved Bot, met with real credentials (MEP-1574)', () => {
   beforeAll(async () => {
     if (config.mongoUri !== process.env.TEST_MONGODB_URI || !/test/i.test(config.mongoDb))
@@ -274,6 +332,7 @@ describe('the line around a reserved Bot, met with real credentials (MEP-1574)',
         `/agent-journal?teamId=${teamId}&view=events`,
         `/agent-journal?teamId=${teamId}&scope=team&view=events`,
         `/agent-journal/export?teamId=${teamId}&scope=team`,
+        `/agent-journal/export?teamId=${teamId}&scope=mine`,
       ]
 
       for (const [who, bearer] of others.filter(([name]) => !name.endsWith('token'))) {
@@ -292,6 +351,266 @@ describe('the line around a reserved Bot, met with real credentials (MEP-1574)',
       for (const bearer of [person, runOf(secretChild)]) {
         expect((await call(bearer, `/agent-journal/${secretChild}`)).status).toBe(200)
         for (const path of lists) expect((await call(bearer, path)).text).toContain(secretChild)
+      }
+    })
+
+    test('a change to a skill is told with the conversation it was made in, or not at all', async () => {
+      const skill = `skill-${uuid().slice(0, 8)}`
+      await skillRecords().insertOne({
+        scope: `teams/${teamId}`,
+        teamId,
+        name: skill,
+        status: 'active',
+        createdAt: date,
+        createdByUserId: owner,
+        createdSource: 'agent',
+        updatedAt: date,
+        updatedByUserId: owner,
+        updatedSource: 'agent',
+        revision: 1,
+        lastMutationId: uuid(),
+        deletedAt: null,
+        deletedByUserId: null,
+        appliedMutations: [],
+      })
+      const inside = await skillEvent(skill, secretChild)
+      const outside = await skillEvent(skill, plainChild)
+
+      for (const path of [
+        `/agent-journal?teamId=${teamId}&view=events`,
+        `/agent-journal?teamId=${teamId}&scope=team&view=events`,
+        `/agent-journal/export?teamId=${teamId}&scope=mine`,
+        `/agent-journal/export?teamId=${teamId}&scope=team`,
+        `/teams/${teamId}/skills/history?name=${skill}`,
+      ])
+        await onlyItsOwnSide(path, inside, outside)
+    })
+  })
+
+  describe('a record that only names a conversation', () => {
+    test('usage by conversation leaves out what is inside, and the numbers stay', async () => {
+      const inside = await insert({ parentSessionId: secret, title: 'Inside title' })
+      const outside = await insert({ parentSessionId: plain, title: 'Outside title' })
+
+      for (const sessionId of [inside, outside])
+        await agentTokenUsage().insertOne({
+          recordId: uuid(),
+          sessionId,
+          userId: owner,
+          teamId,
+          operation: 'agent.turn',
+          source: 'agent-runtime',
+          accounting: 'upstream_reported',
+          provider: 'claude-code',
+          modelId: 'model',
+          kind: 'step_total',
+          tokens: { totalTokens: 100 },
+          createdAt: new Date(),
+        } as never)
+      const day = 86_400_000
+      const range = `from=${new Date(Date.now() - day).toISOString()}&to=${new Date(Date.now() + day).toISOString()}`
+      const query = `/teams/${teamId}/usage/query?${range}&groupBy=`
+
+      await onlyItsOwnSide(`/teams/${teamId}/usage`, inside, outside)
+      for (const path of [`${query}conversation`, `${query}task`])
+        await onlyItsOwnSide(path, inside, outside)
+      await onlyItsOwnSide(`${query}bot`, secret, plain)
+      const total = async (bearer: string) =>
+        (
+          JSON.parse((await call(bearer, `${query}conversation`)).text) as {
+            rows: { totalTokens: number }[]
+          }
+        ).rows.reduce((sum, row) => sum + row.totalTokens, 0)
+
+      expect(await total(runOf(plainChild))).toBe(await total(person))
+    })
+
+    test('the queries and changes of a database leave out what was asked from inside', async () => {
+      const connectionId = new ObjectId()
+      const team = new ObjectId(teamId)
+
+      await databaseConnections().insertOne({
+        _id: connectionId,
+        teamId: team,
+        name: 'db',
+        engine: 'mongodb',
+        environment: 'test',
+        tags: [],
+        endpoint: 'example.invalid',
+        databaseName: 'app',
+        tls: { enabled: true, mode: 'require' },
+        networkMode: 'public',
+        access: { mode: 'all', userIds: [], agentPolicy: 'read-only' },
+        relations: [],
+        health: { status: 'unknown', errorCategory: null, message: null, checkedAt: date },
+        createdAt: date,
+        createdBy: owner,
+        updatedAt: date,
+        updatedBy: owner,
+      } as never)
+      for (const sessionId of [secretChild, plainChild])
+        await databaseQueryAudits().insertOne({
+          _id: new ObjectId(),
+          teamId: team,
+          connectionId,
+          userId: owner,
+          sessionId,
+          source: 'agent',
+          operation: 'find',
+          database: 'app',
+          collection: 'people',
+          queryShape: [],
+          outcome: 'succeeded',
+          createdAt: date,
+          completedAt: date,
+        } as never)
+      const numbers = [secretChild, plainChild].map(() => 100_000 + Math.floor(Math.random() * 9e8))
+
+      for (const [index, sourceConversationId] of [secretChild, plainChild].entries())
+        await plans().insertOne({
+          number: numbers[index],
+          teamId,
+          createdBy: owner,
+          sourceConversationId,
+          title: 'Change',
+          status: 'proposed',
+          actions: [
+            { type: 'mongodb.change', connectionId: connectionId.toHexString(), events: [] },
+          ],
+          createdAt: date,
+          updatedAt: date,
+        } as never)
+      const at = `/teams/${teamId}/database-connections/${connectionId.toHexString()}`
+
+      await onlyItsOwnSide(`${at}/query/audit`, secretChild, plainChild)
+      await onlyItsOwnSide(`${at}/changes`, secretChild, plainChild)
+      for (const [who, bearer] of agents()) {
+        expect([who, (await call(bearer, `${at}/changes/${numbers[0]}`)).status]).toEqual([
+          who,
+          404,
+        ])
+        expect([who, (await call(bearer, `${at}/changes/${numbers[1]}`)).status]).toEqual([
+          who,
+          200,
+        ])
+      }
+      for (const bearer of [person, runOf(secret)])
+        expect((await call(bearer, `${at}/changes/${numbers[0]}`)).status).toBe(200)
+    })
+
+    test("a reserved Bot's boards stay with it", async () => {
+      const [inside, outside] = await Promise.all(
+        [secret, plain].map(async (botId) => {
+          const _id = new ObjectId()
+
+          await boards().insertOne({
+            _id,
+            teamId,
+            title: 'Board',
+            html: '',
+            botId,
+            items: [],
+            createdAt: date,
+            updatedAt: date,
+          })
+
+          return _id.toHexString()
+        }),
+      )
+      const at = `/teams/${teamId}/boards`
+
+      await onlyItsOwnSide(at, inside!, outside!)
+      for (const [who, bearer] of agents())
+        for (const path of [`${at}/${inside!}`, `${at}/${inside!}/items`])
+          expect([who, path, (await call(bearer, path)).status]).toEqual([who, path, 404])
+      for (const bearer of [person, runOf(secret)])
+        expect((await call(bearer, `${at}/${inside!}`)).status).toBe(200)
+    })
+
+    test("a favorite is not shown, nor lost when another agent saves the person's list", async () => {
+      const at = `/teams/${teamId}/favorites`
+      const entries = [secretChild, plainChild].map((one) => ({ label: 'Chat', key: `c:${one}` }))
+      const saved = await call(person, at, {
+        method: 'PUT',
+        body: { expectedRevision: 0, entries },
+      })
+
+      expect(saved.status).toBe(200)
+      await onlyItsOwnSide(at, secretChild, plainChild)
+      const { text } = await call(runOf(plain), at, {
+        method: 'PUT',
+        body: { expectedRevision: 1, entries: entries.slice(1) },
+      })
+
+      expect(text).not.toContain(secretChild)
+      expect((await call(person, at)).text).toContain(secretChild)
+    })
+
+    test('the permission mode of a conversation inside is not told', async () => {
+      const path = `/agent/auto-mode/bypass?teamId=${teamId}&sessionId=`
+
+      for (const [who, bearer] of agents())
+        expect([who, (await call(bearer, path + secretChild)).status]).toEqual([who, 404])
+      for (const bearer of [person, runOf(secret)])
+        expect((await call(bearer, path + secretChild)).status).toBe(200)
+    })
+
+    test('the memory scorecard counts and scores nothing learned inside', async () => {
+      const records = await Promise.all(
+        [secretChild, plainChild].map(async (conversationId) => {
+          const _id = new ObjectId()
+
+          await agentMemories().insertOne({
+            _id,
+            scope: 'personal',
+            ownerUserId: owner,
+            teamId,
+            conversationId,
+            source: 'auto_ingest',
+            type: 'fact',
+            text: 'note',
+            createdAt: new Date(),
+            updatedAt: new Date(),
+          } as never)
+          await attributionScores().insertOne({
+            provider: 'native',
+            teamId,
+            lineage: _id.toHexString(),
+            turns: 9,
+            applied: 9,
+            updatedAt: new Date(),
+          } as never)
+          await attributionTurns().insertOne({
+            provider: 'native',
+            teamId,
+            userId: owner,
+            conversationId,
+            turnKey: uuid(),
+            fetchedCount: 1,
+            judge: 'ran',
+            appliedCount: 1,
+            at: new Date(),
+          })
+
+          return _id.toHexString()
+        }),
+      )
+      const path = `/agent/memories/scorecard?teamId=${teamId}&ids=${records.join(',')}`
+
+      await onlyItsOwnSide(path, records[0]!, records[1]!)
+      const read = async (bearer: string) => (await call(bearer, path)).text
+      const scorecard = (text: string) =>
+        (JSON.parse(text) as { summary: { learnedLast7d: number; turns: { total: number } } })
+          .summary
+      const whole = await read(person)
+
+      expect(await read(runOf(secret))).toBe(whole)
+      for (const [, bearer] of agents()) {
+        const seen = scorecard(await read(bearer))
+        const all = scorecard(whole)
+
+        expect(seen.learnedLast7d).toBe(all.learnedLast7d - 1)
+        expect(seen.turns.total).toBe(all.turns.total - 1)
       }
     })
   })
