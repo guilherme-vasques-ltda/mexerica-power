@@ -86,3 +86,18 @@ A workflow is a short sequence of steps that runs inside one project, with a Bot
 - **Limits:** by default a workflow runs up to **2 runs at once**; a team runs up to **10** at once, and one workflow can have at most **20 open runs** waiting at once. Ended runs stay listed for **7 days** from the project list, and stored runs are cleaned up after **30 days**.
 - **Who can do what:** people who see the project can read its workflows and runs; people who can edit the project create, enable or remove workflows; anyone who sees the project and is not a Viewer can start runs and pause, resume, approve or cancel them.
 - **Server switch:** the server owner can turn Workflows off for the whole server; when off, apps do not show them and their routes answer not found. Bots report finished agent stages and can start an enabled workflow only from the workflow's own conversation.
+
+## One-time checks
+
+A one-time check looks at one web address once, at the time you choose, and writes the result in the conversation. It does not wake the Bot and uses no AI.
+
+- **Where:** Desktop, **Automation calendar**, **One-time checks** tab, then **New check**. Fill in a name, an https address, an optional text to find, the conversation, the date and time, and tick the permission.
+- **A Bot can only suggest one.** The suggestion shows as **Waiting for you** with the full address, and nothing runs until you choose **Accept**.
+- **Read only:** the server makes a single request to a public https address, with no login and no redirect. It never sends, pays, changes or deletes anything.
+- **Checked again at the set time:** if you left the team, became a viewer, archived the conversation or the feature was turned off, it does not run and you are told.
+- **Runs at most once.** If it is cut short, the result is reported as unknown and it is not repeated. If the server was down for more than a day, it expires.
+- **Cancel:** choose **Cancel check** any time before it runs.
+- **Result:** says whether the address answered as expected. The start of a plain text or JSON answer (up to 600 characters) appears only when nobody else can read the conversation.
+- **Limits:** from 30 seconds to 90 days ahead, up to **10 open per conversation** and **30 per person** in each team. Records are kept for 30 days after the set time.
+- **Phones:** the result appears in the conversation on iPhone and Android; scheduling and cancelling are on Desktop.
+- The server administrator can turn one-time checks off.

@@ -1,11 +1,11 @@
 import { afterEach, expect, test } from 'bun:test'
 
-import { AGENT_TEXT_LIMIT, AgentApiError, agentClients } from './agent-clients'
+import { AGENT_TEXT_LIMIT, AgentApiError, agentClients, readCapy, sendCapy } from './agent-clients'
 
 type Seen = { url: string; method: string; auth: string | null; redirect?: string; body?: unknown }
 
 const realFetch = globalThis.fetch
-const key = 'capy_' + 'k1'.repeat(10)
+const key = `capy_${'k1'.repeat(10)}`
 
 function serve(reply: (seen: Seen) => Response) {
   const seen: Seen[] = []
@@ -32,6 +32,44 @@ const json = (body: unknown, status = 200) =>
 
 afterEach(() => {
   globalThis.fetch = realFetch
+})
+
+test('a personal send only queues text in the original thread, without model or identity overrides', async () => {
+  const receipt = { id: '0010000000000', deduped: false }
+  const seen = serve(() => json(receipt))
+  const clientKey = crypto.randomUUID()
+
+  expect(await sendCapy('/threads/fruit/message', key, 'Check stock', clientKey)).toEqual(receipt)
+  expect(seen).toEqual([
+    {
+      url: 'https://api.capy.ai/api/v1/threads/fruit/message',
+      method: 'POST',
+      auth: `Bearer ${key}`,
+      redirect: 'error',
+      body: { text: 'Check stock', clientKey, delivery: 'queue' },
+    },
+  ])
+})
+
+test('the personal Capy reader stops at the response byte limit even without Content-Length', async () => {
+  let cancelled = false
+  const seen = serve(
+    () =>
+      new Response(
+        new ReadableStream({
+          start(controller) {
+            controller.enqueue(new Uint8Array(2 * 1024 * 1024 + 1))
+          },
+          cancel() {
+            cancelled = true
+          },
+        }),
+      ),
+  )
+
+  await expect(readCapy('/captains', key)).rejects.toThrow('Agent API unavailable')
+  expect(cancelled).toBe(true)
+  expect(seen[0]).toMatchObject({ method: 'GET', redirect: 'error' })
 })
 
 test('Capy lists live Captains page by page, with the key only in the header and no redirects', async () => {

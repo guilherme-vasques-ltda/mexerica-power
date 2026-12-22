@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { CalendarDays, Clock3, PanelLeftClose, PanelLeftOpen, Repeat } from 'lucide-react'
+import { CalendarDays, Clock3, PanelLeftClose, PanelLeftOpen } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 
 import { Modal } from '../../components/Modal'
@@ -12,7 +12,10 @@ import { addDays } from '../../views/triggers/calendar/model'
 import { viewerTimeZone, zoneLabel } from '../../views/triggers/cronTime'
 import { LoopsPanel } from '../loops/LoopsPanel'
 import { loopsSupportedQuery } from '../loops/queries'
+import { OneTimeChecksPanel } from '../one-time-checks/OneTimeChecksPanel'
+import { checksSupportedQuery } from '../one-time-checks/queries'
 
+import { AutomationTabs } from './AutomationTabs'
 import {
   calendarQuery,
   eventName,
@@ -36,8 +39,16 @@ import { SourceFilters } from './SourceFilters'
 import { useCalendarEvents } from './useCalendarEvents'
 
 import type { ScheduleViewMode } from '../../views/triggers/calendar/model'
+import type { AutomationTab, AvailableTabs } from './AutomationTabs'
 import type { CalendarEvent } from './calendarData'
 import type { KeyboardEvent, ReactNode } from 'react'
+
+/** The chosen tab, or the calendar once the server stops announcing the chosen one. */
+function shownTab(tab: AutomationTab, { loopsOn, checksOn }: AvailableTabs): AutomationTab {
+  if (tab === 'loops' && loopsOn) return 'loops'
+
+  return tab === 'checks' && checksOn ? 'checks' : 'calendar'
+}
 
 export function AutomationCalendarView({
   teamId,
@@ -55,9 +66,11 @@ export function AutomationCalendarView({
   const [hidden, setHidden] = useState(() => readHiddenSources(teamId))
   const [panelHidden, setPanelHidden] = useState(readPanelHidden)
   const query = useQuery(calendarQuery(teamId, userId))
-  const [tab, setTab] = useState<'calendar' | 'loops'>('calendar')
+  const [tab, setTab] = useState<AutomationTab>('calendar')
   const loopsOn = useQuery(loopsSupportedQuery(teamId, userId)).data === true
-  const showLoops = loopsOn && tab === 'loops'
+  const checksOn = useQuery(checksSupportedQuery(teamId, userId)).data === true
+  const shown = shownTab(tab, { loopsOn, checksOn })
+  const showCalendar = shown === 'calendar'
   const now = useMemo(
     () => new Date(Math.max(clock.getTime(), query.dataUpdatedAt)),
     [clock, query.dataUpdatedAt],
@@ -115,7 +128,7 @@ export function AutomationCalendarView({
   }
 
   function onKeyDown(event: KeyboardEvent<HTMLDivElement>) {
-    if (showLoops || detail || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey)
+    if (!showCalendar || detail || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey)
       return
     if ((event.target as HTMLElement).closest('input, textarea, select, [contenteditable]')) return
     if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
@@ -162,7 +175,7 @@ export function AutomationCalendarView({
   return (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col bg-surface-sheet" onKeyDown={onKeyDown}>
       <header className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 px-3 pb-2 pt-4 sm:px-5">
-        {!showLoops && (
+        {showCalendar && (
           <IconButton
             label={panelHidden ? t('Show calendar sidebar') : t('Hide calendar sidebar')}
             aria-expanded={!panelHidden}
@@ -181,41 +194,27 @@ export function AutomationCalendarView({
             {t('Time zone')}: {zoneLabel(timeZone, day)}
           </span>
         </p>
-        {!showLoops && <NewGoogleEvent teamId={teamId} day={day} state={google} />}
-        {loopsOn && (
-          <div role="tablist" aria-label={t('Automations')} className="ml-auto flex gap-1">
-            <Button
-              role="tab"
-              aria-selected={!showLoops}
-              variant={showLoops ? 'ghost' : 'secondary'}
-              size="xs"
-              onClick={() => setTab('calendar')}
-            >
-              <CalendarDays aria-hidden className="size-3.5" />
-              {t('Calendar')}
-            </Button>
-            <Button
-              role="tab"
-              aria-selected={showLoops}
-              variant={showLoops ? 'secondary' : 'ghost'}
-              size="xs"
-              onClick={() => setTab('loops')}
-            >
-              <Repeat aria-hidden className="size-3.5" />
-              {t('Loops')}
-            </Button>
-          </div>
-        )}
+        {showCalendar && <NewGoogleEvent teamId={teamId} day={day} state={google} />}
+        <AutomationTabs shown={shown} loopsOn={loopsOn} checksOn={checksOn} onChange={setTab} />
       </header>
 
-      {showLoops ? (
+      {shown === 'checks' && (
+        <OneTimeChecksPanel
+          teamId={teamId}
+          userId={userId}
+          conversations={[...sessions.values()].filter((row) => row.isOwner)}
+          onOpenConversation={onOpenConversation}
+        />
+      )}
+      {shown === 'loops' && (
         <LoopsPanel
           teamId={teamId}
           userId={userId}
           botName={(sessionId) => sessions.get(sessionId)?.title}
           onOpenConversation={onOpenConversation}
         />
-      ) : (
+      )}
+      {showCalendar && (
         <div className="flex min-h-0 min-w-0 flex-1">
           {!panelHidden && (
             <aside

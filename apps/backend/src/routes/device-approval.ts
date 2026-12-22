@@ -8,9 +8,10 @@ import { AppError } from '@/lib/errors'
 import { authenticateSession } from '@/lib/identity/auth'
 import { decideDeviceLogin, findPendingDeviceLogin } from '@/lib/identity/device-login'
 import { deviceGuessQuota, redisQuota } from '@/lib/identity/device-login-quota'
-import { providerSettings, SOCIAL_PROVIDERS } from '@/lib/identity/social'
+import { providerName, providerSettings, SOCIAL_PROVIDERS } from '@/lib/identity/social'
 import { browserCopy, browserLanguage } from '@/mexerica/browser-brand'
 import { browserPage, providerButton } from '@/mexerica/browser-page'
+import { CONSENT_PATH, MANAGE_PATH } from '@/mexerica/external-mcp/contract'
 
 import type { Quota } from '@/lib/identity/device-login-quota'
 import type { SocialProvider } from '@/lib/identity/social'
@@ -32,11 +33,7 @@ function page(body: string) {
   })
 }
 
-export function providerName(provider: SocialProvider) {
-  if (provider === 'oidc') return config.auth.oidc.name
-
-  return provider === 'google' ? 'Google' : 'Apple'
-}
+export { providerName }
 
 async function signedInUser(c: Context) {
   const token = getCookie(c, '__Host-nuphos-social')
@@ -72,12 +69,14 @@ async function signInLinks(next: string, switching = false) {
     .join('')
 }
 
-/** Only a return to this page survives sign-in, so the parameter cannot redirect anywhere else. */
+const RETURN_PATHS = new Set([DEVICE_PAGE_PATH, CONSENT_PATH, MANAGE_PATH])
+
+/** Only a return to these pages survives sign-in, so the parameter cannot redirect anywhere else. */
 export function safeNext(raw: unknown): string | undefined {
   if (typeof raw !== 'string' || raw.length > 200) return undefined
   const url = new URL(raw, 'http://local')
 
-  if (url.origin !== 'http://local' || url.pathname !== DEVICE_PAGE_PATH) return undefined
+  if (url.origin !== 'http://local' || !RETURN_PATHS.has(url.pathname)) return undefined
 
   return url.pathname + url.search
 }

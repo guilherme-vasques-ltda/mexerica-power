@@ -27,6 +27,7 @@ import { PanelErrorBoundary } from '../../mexerica/error-recovery/PanelErrorBoun
 import { useBotChatPlan } from '../../mexerica/bot-plan/useBotChatPlan'
 import { heldMessageRows } from '../../mexerica/held-messages/heldMessageRows'
 import { useHeldMessages } from '../../mexerica/held-messages/useHeldMessages'
+import { useMethodProposalDock } from '../../mexerica/method-proposal/useMethodProposalDock'
 import { useChannelPluginPlans } from '../../mexerica/plugins/chatPlanRows'
 import { IncognitoSidePanel, IncognitoToggle } from '../../mexerica/private-room/Incognito'
 import {
@@ -405,6 +406,13 @@ export function ChannelPane({
     },
     messages,
   )
+  // Mexerica (MEP-1561): "Keep this way of working?" above the box of the person's own Bot chat.
+  const methodProposal = useMethodProposalDock({
+    teamId,
+    sessionId: channelId,
+    enabled: Boolean(visible && bot && botOwned && detail && !detail.readOnly),
+    active: preparingFirstReply,
+  })
   const timelineRows = useMemo(
     () =>
       failure.length === 0 && pluginPlans.rows.length === 0 && botPlan.rows.length === 0
@@ -553,6 +561,7 @@ export function ChannelPane({
                       )}
                     </>
                   }
+                  queued={methodProposal}
                   onSend={send}
                   onStop={() => {}}
                   readOnly={detail?.readOnly === true || (externalDirect && !bridgeBots.length)}

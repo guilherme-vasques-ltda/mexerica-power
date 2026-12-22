@@ -1,6 +1,7 @@
 import { MAX_SECTIONS, MAX_SECTION_NAME, MAX_SESSION_ID } from './sections.ts'
 
 import type { HeldDecision } from '../held-messages/contract.ts'
+import type { NewCheck } from '../one-time-checks/contract.ts'
 import type { BotSection } from './sections.ts'
 
 // The apps' home, mounted by the server at /teams/:teamId/mexerica-home. The renderer names an
@@ -16,6 +17,9 @@ export type HomeOperation =
   | { kind: 'pauseLoop' | 'resumeLoop' | 'removeLoop'; loopId: string }
   | { kind: 'heldMessages' }
   | { kind: 'decideHeldMessage'; heldId: string; decision: HeldDecision }
+  | { kind: 'checks' }
+  | { kind: 'createCheck'; check: NewCheck }
+  | { kind: 'approveCheck' | 'cancelCheck'; checkId: string }
   | { kind: 'gateReadsStatus'; triggerId: string }
   | { kind: 'gateReadsTest'; triggerId: string; scheduledGate: unknown }
 
@@ -45,6 +49,41 @@ function checkedDecision(value: unknown): HeldDecision {
   if (action === 'run' || action === 'read') return { action }
   if ((action === 'edit' || action === 'reply') && typeof text === 'string') return { action, text }
   throw new Error('Invalid decision')
+}
+
+function checkPath(base: string, checkId: unknown): string {
+  if (typeof checkId !== 'string' || !LOOP_ID.test(checkId)) throw new Error('Invalid check')
+
+  return `${base}/scheduled-checks/${checkId}`
+}
+
+/** A new check: only its known fields cross; the server checks every one of them again. */
+function checkedNewCheck(value: unknown): NewCheck {
+  const draft = value as Partial<NewCheck> | null
+  const text = (field: unknown, max: number): field is string =>
+    typeof field === 'string' && field.length > 0 && field.length <= max
+
+  if (
+    !draft ||
+    !text(draft.sessionId, MAX_SESSION_ID) ||
+    !text(draft.label, 120) ||
+    !text(draft.dueAt, 40) ||
+    draft.ownerConsent !== true ||
+    !text(draft.check?.url, 2048)
+  )
+    throw new Error('Invalid check')
+  const { url, expectBodyContains } = draft.check
+
+  if (expectBodyContains !== undefined && !text(expectBodyContains, 512))
+    throw new Error('Invalid check')
+
+  return {
+    sessionId: draft.sessionId,
+    label: draft.label,
+    dueAt: draft.dueAt,
+    check: { kind: 'http', url, ...(expectBodyContains ? { expectBodyContains } : {}) },
+    ownerConsent: true,
+  }
 }
 
 function gatePath(base: string, triggerId: unknown): string {
@@ -156,6 +195,18 @@ export function homeRequest(teamId: string, op: HomeOperation): HomeHttpRequest 
         body: checkedDecision(unchecked.decision),
       }
     }
+    case 'checks':
+      return { method: 'GET', path: `${base}/scheduled-checks` }
+    case 'createCheck':
+      return {
+        method: 'POST',
+        path: `${base}/scheduled-checks`,
+        body: checkedNewCheck(unchecked.check),
+      }
+    case 'approveCheck':
+      return { method: 'POST', path: `${checkPath(base, unchecked.checkId)}/approve` }
+    case 'cancelCheck':
+      return { method: 'DELETE', path: checkPath(base, unchecked.checkId) }
     case 'gateReadsStatus':
       return { method: 'GET', path: gatePath(base, unchecked.triggerId) }
     case 'gateReadsTest':

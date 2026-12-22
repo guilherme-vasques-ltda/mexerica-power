@@ -23,6 +23,7 @@ import {
 import type { AgentAccount, AgentProvider } from './agent-clients'
 import type { Link, Scope } from './store'
 import type { EncryptedSecret } from '@/lib/byos/secrets/shared'
+import type { ClientSession } from 'mongodb'
 
 /** The person's key for one provider: sealed, never sent back to the app nor to any Bot. */
 export type AgentAccountDoc = Scope & {
@@ -111,6 +112,20 @@ export async function connectAgent(
   await bridgeLinks().updateMany({ ...scope, provider, 'agent.failed': { $exists: true } }, [
     { $unset: 'agent.failed' },
   ])
+}
+
+export async function personalCapyAccount(scope: Scope, session: ClientSession) {
+  const saved = await agentAccounts().findOne(
+    { _id: accountId(scope, 'capy'), ...scope, provider: 'capy' },
+    { session },
+  )
+
+  if (!saved) return null
+
+  return {
+    open: () => sealer.open(saved.key),
+    revision: hash(`${saved.key.iv}:${saved.key.authTag}:${saved.key.ciphertext}`),
+  }
 }
 
 export async function account(

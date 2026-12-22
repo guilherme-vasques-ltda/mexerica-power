@@ -2,9 +2,21 @@
 import { z } from 'zod'
 
 import { agentProviders } from './agents'
+import {
+  capyCursor,
+  capyEvent,
+  capyId,
+  capyRevision,
+  capySubagentCursor,
+} from './personal-capy-schema'
 import { bridgeProviderIds } from './providers'
 
 const id = z.string().uuid()
+const capyTarget = {
+  revision: capyRevision,
+  captain: capyId,
+  projectId: capyId.nullable(),
+}
 const label = z
   .string()
   .trim()
@@ -82,4 +94,37 @@ export const operation = z.discriminatedUnion('kind', [
     })
     .strict(),
   z.object({ kind: z.literal('agent-disconnect'), provider: z.enum(agentProviders) }).strict(),
+  z
+    .object({
+      kind: z.literal('capy-captains'),
+      revision: capyRevision.optional(),
+      cursor: capyCursor.optional(),
+      pinned: z.array(capyId).max(10).optional(),
+    })
+    .strict(),
+  z
+    .object({
+      kind: z.literal('capy-history'),
+      ...capyTarget,
+      after: capyEvent.optional(),
+      before: capyEvent.optional(),
+    })
+    .strict(),
+  z.object({ kind: z.literal('capy-crew'), ...capyTarget }).strict(),
+  z
+    .object({
+      kind: z.literal('capy-subagents'),
+      ...capyTarget,
+      thread: capyId,
+      after: capySubagentCursor.optional(),
+    })
+    .strict(),
+  z
+    .object({
+      kind: z.literal('capy-send'),
+      ...capyTarget,
+      clientKey: id,
+      text: z.string().trim().min(1).max(4000),
+    })
+    .strict(),
 ])

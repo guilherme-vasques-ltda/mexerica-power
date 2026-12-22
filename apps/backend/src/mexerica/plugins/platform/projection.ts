@@ -20,19 +20,25 @@ export type PluginProjection = {
 export type Sources = {
   delegations(scope: Scope): readonly string[]
   whatsapp(): unknown
-  gmail(): boolean
+  /** Whether this person has a Gmail account connected in this team. */
+  gmail(scope: Scope): Promise<boolean>
 }
 
 const DELEGATION_PREFIX = 'mexerica.'
 
-function stateOf(id: string, kind: PluginKind[], scope: Scope, sources: Sources): ProjectionState {
+async function stateOf(
+  id: string,
+  kind: PluginKind[],
+  scope: Scope,
+  sources: Sources,
+): Promise<ProjectionState> {
   if (kind.includes('delegation')) {
     return sources.delegations(scope).includes(id.slice(DELEGATION_PREFIX.length))
       ? 'available'
       : 'unavailable'
   }
   if (id === WHATSAPP_ID) return sources.whatsapp() ? 'available' : 'unavailable'
-  if (id === GMAIL_ID) return sources.gmail() ? 'available' : 'unavailable'
+  if (id === GMAIL_ID) return (await sources.gmail(scope)) ? 'available' : 'unavailable'
 
   return 'unavailable'
 }
@@ -41,12 +47,12 @@ export function projectPlugins(
   registry: Registry,
   scope: Scope,
   sources: Sources,
-): PluginProjection[] {
-  return registry.entries.map((entry) => {
+): Promise<PluginProjection[]> {
+  const project = async (entry: Registry['entries'][number]): Promise<PluginProjection> => {
     let state: ProjectionState
 
     try {
-      state = stateOf(entry.id, entry.kind, scope, sources)
+      state = await stateOf(entry.id, entry.kind, scope, sources)
     } catch {
       state = 'error'
     }
@@ -60,5 +66,7 @@ export function projectPlugins(
       kind: entry.kind,
       state,
     }
-  })
+  }
+
+  return Promise.all(registry.entries.map(project))
 }
