@@ -19,9 +19,19 @@ Esta página trata do projeto da equipe, que fica no servidor. A [memória de pr
 | Nome                   | Até 80 caracteres. Define a pasta `~/Mexerica/<nome>` em cada computador. A pasta é fixada na criação, então um projeto renomeado não muda de pasta      |
 | Repositórios do GitHub | Até 20, cada um com a sua branch. A branch é validada como o git aceita                                                                                  |
 | Instruções do projeto  | Até 8.000 caracteres. Valem para toda tarefa e todo Bot do projeto, ao lado das instruções da equipe. O `AGENTS.md` de cada repositório continua valendo |
+| Pasta no Drive         | Só no Desktop, em servidor com o Drive da equipe ligado. Um atalho para uma pasta do Drive da equipe                                                     |
 | Quem vê                | **Toda a equipe**, **Só eu** ou **Pessoas que eu escolher**                                                                                              |
 
 Quem criou o projeto ou um administrador que o vê pode mudar ou apagar. Apagar um projeto não apaga as tarefas, os Bots nem os clones já baixados.
+
+### Pasta no Drive
+
+Quem pode editar o projeto escolhe uma pasta já existente do Drive da equipe, troca ou remove o atalho e salva. Quem vê o projeto usa **Abrir pasta** para consultá-la na vista de leitura do [Drive](drive.md).
+
+- O atalho guarda só o caminho. Ele não cria, move nem compartilha nada, e não dá acesso: ao abrir, o servidor confere o acesso da própria pessoa ao Drive.
+- Se a pasta for renomeada ou esvaziada, a página avisa. Escolha outra ou remova o atalho.
+- O atalho não acompanha a pasta. Se outra pasta passar a usar o mesmo caminho, ele abre essa outra.
+- Pastas pessoais, de grupos e de Bots não podem ser escolhidas. Os Bots do projeto não recebem a pasta.
 
 ## Trabalhar no projeto
 
@@ -47,6 +57,7 @@ mexerica exec --project "Loja Bling" "Rode os testes da API"
 O servidor anuncia os projetos em `GET /teams/:teamId/mexerica-projects/capabilities` (`{ projects: 1, botProjects: 1 }`).
 
 - Um app novo ligado a um servidor antigo recebe 404 e esconde tudo.
+- A pasta no Drive é anunciada com `projectDriveFolder: 1`. Sem isso, o app esconde o campo e não o envia. Um app antigo que salva o projeto mantém a pasta escolhida.
 - Um app antigo ligado a um servidor novo continua como antes. As tarefas que ele abre ficam sem projeto.
 
 ## Privacidade e dados

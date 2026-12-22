@@ -92,6 +92,28 @@ describe.skipIf(!mongoEnabled)('projects in Mongo', () => {
     expect(cleared).toEqual({ ...otherFields, name: 'Novo nome', revision: 3 })
   })
 
+  test('the Drive folder is kept by an old patch and cleared together with the category', async () => {
+    const first = project({ category: 'sales', driveFolder: 'Clientes/Aurora' })
+
+    expect(await store.insert(first)).toBe(true)
+    const renamed = await store.update(team, first._id, 1, { name: 'Novo nome' }, at)
+
+    expect(renamed?.driveFolder).toBe('Clientes/Aurora')
+    const changed = await store.update(team, first._id, 2, { driveFolder: 'Marca' }, at)
+
+    expect(changed?.driveFolder).toBe('Marca')
+    const cleared = await store.update(
+      team,
+      first._id,
+      3,
+      { category: null, driveFolder: null },
+      at,
+    )
+
+    expect(cleared).not.toHaveProperty('driveFolder')
+    expect(cleared).not.toHaveProperty('category')
+  })
+
   test('a new task opens in a project its owner sees, once', async () => {
     const open = project()
     const hidden = project({ visibility: 'private', createdBy: bia })
