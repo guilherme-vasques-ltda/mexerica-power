@@ -7,6 +7,7 @@ import { DELIVERABLE_VERSIONS_TEAM_DATA } from './deliverable-versions-data'
 import { GATE_READS_TEAM_DATA } from './gate-reads-data'
 import { IDLE_COMPACTION_TEAM_DATA } from './idle-compaction-data'
 import { LOOPS_TEAM_DATA } from './loops-data'
+import { SCHEDULED_CHECKS_TEAM_DATA } from './scheduled-checks-data'
 import { DELIVERABLES_TEAM_DATA } from './project-deliverables-data'
 import {
   PROJECT_AREA_TEAM_DATA,
@@ -31,6 +32,7 @@ export const HOME_TEAM_DATA: TeamDataEntry[] = [
   ...PROJECT_AREA_TEAM_DATA,
   PROJECT_FOLDERS_TEAM_DATA,
   ...LOOPS_TEAM_DATA,
+  ...SCHEDULED_CHECKS_TEAM_DATA,
   ...GATE_READS_TEAM_DATA,
   ...IDLE_COMPACTION_TEAM_DATA,
   {

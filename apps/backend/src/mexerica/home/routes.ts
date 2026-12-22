@@ -12,6 +12,7 @@ import { zv } from '@/lib/validate'
 
 import { config } from '@/config'
 import { createLoopRoutes } from '../loops/routes'
+import { createScheduledCheckRoutes } from '../scheduled-gate/once/routes'
 import { createGateReadsRoutes } from '../scheduled-gate/reads/routes'
 
 import { MAX_WINDOW_DAYS, automationRuns, calendarAutomation } from './automation-runs'
@@ -26,10 +27,11 @@ import type { TeamAuthVariables } from '@/middleware/auth'
 export const MEXERICA_HOME_CAPABILITIES = { botSections: 1, automationCalendar: 1 } as const
 
 /** The capabilities, with `loops` only while Loops are switched on and `gateReads` while checks by reads are. */
-export const homeCapabilities = (loops: boolean, gateReads = false) => ({
+export const homeCapabilities = (loops: boolean, gateReads = false, scheduledChecks = false) => ({
   ...MEXERICA_HOME_CAPABILITIES,
   ...(loops ? { loops: 1 } : {}),
   ...(gateReads ? { gateReads: 1 } : {}),
+  ...(scheduledChecks ? { scheduledChecks: 1 } : {}),
 })
 
 export type MexericaHomeDeps = {
@@ -38,6 +40,7 @@ export type MexericaHomeDeps = {
   now: () => Date
   loops: boolean
   gateReads: boolean
+  scheduledChecks: boolean
 }
 
 const liveDeps: MexericaHomeDeps = {
@@ -46,6 +49,7 @@ const liveDeps: MexericaHomeDeps = {
   now: () => new Date(),
   loops: config.mexericaLoops,
   gateReads: config.mexericaGateReads.enabled,
+  scheduledChecks: config.mexericaScheduledChecks,
 }
 
 const sectionsBodyLimit = bodyLimit({
@@ -68,11 +72,12 @@ const windowSchema = z
   })
 
 export function createMexericaHomeRoutes(deps: Partial<MexericaHomeDeps> = {}) {
-  const { store, triggers, now, loops, gateReads } = { ...liveDeps, ...deps }
+  const { store, triggers, now, loops, gateReads, scheduledChecks } = { ...liveDeps, ...deps }
   const app = new Hono<{ Variables: TeamAuthVariables }>()
 
-  app.get('/capabilities', (c) => c.json(homeCapabilities(loops, gateReads)))
+  app.get('/capabilities', (c) => c.json(homeCapabilities(loops, gateReads, scheduledChecks)))
   if (loops) app.route('/loops', createLoopRoutes())
+  if (scheduledChecks) app.route('/scheduled-checks', createScheduledCheckRoutes())
   if (gateReads) app.route('/trigger-gate-reads', createGateReadsRoutes())
 
   app.get('/sections', async (c) =>

@@ -75,6 +75,7 @@ function harness(triggers: CalendarTrigger[] = []) {
       triggers: async () => triggers,
       now: () => NOW,
       loops: false,
+      scheduledChecks: false,
     }),
   )
 
@@ -114,18 +115,33 @@ describe('capabilities', () => {
   test('announces loops only while they are on, and serves them only then', async () => {
     const on = new Hono<{ Variables: TeamAuthVariables }>()
 
-    on.route('/', createMexericaHomeRoutes({ loops: true }))
+    on.route('/', createMexericaHomeRoutes({ loops: true, scheduledChecks: false }))
     expect(homeCapabilities(true)).toEqual({ botSections: 1, automationCalendar: 1, loops: 1 })
     expect(homeCapabilities(false)).toEqual({ botSections: 1, automationCalendar: 1 })
     expect(await (await on.request('/capabilities')).json()).toEqual(homeCapabilities(true))
     expect((await harness().app.request('/loops')).status).toBe(404)
   })
 
+  test('announces scheduledChecks only while they are on, and serves them only then', async () => {
+    const on = new Hono<{ Variables: TeamAuthVariables }>()
+
+    on.route('/', createMexericaHomeRoutes({ loops: false, scheduledChecks: true }))
+    expect(await (await on.request('/capabilities')).json()).toEqual({
+      botSections: 1,
+      automationCalendar: 1,
+      scheduledChecks: 1,
+    })
+    expect((await harness().app.request('/scheduled-checks')).status).toBe(404)
+  })
+
   test('announces gateReads only while checks by reads are on, and serves them only then', async () => {
     const on = new Hono<{ Variables: TeamAuthVariables }>()
     const id = 'a'.repeat(24)
 
-    on.route('/', createMexericaHomeRoutes({ loops: false, gateReads: true }))
+    on.route(
+      '/',
+      createMexericaHomeRoutes({ loops: false, gateReads: true, scheduledChecks: false }),
+    )
     expect(homeCapabilities(false, true)).toEqual({
       botSections: 1,
       automationCalendar: 1,

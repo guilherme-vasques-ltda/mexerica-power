@@ -47,6 +47,38 @@ test('Loops: the list and one action per loop, on the routes the server mounts',
     assert.throws(() => homeRequest('t', { kind: 'pauseLoop', loopId } as never))
 })
 
+test('one-time checks: only known fields and one check at a time cross', () => {
+  const checkId = 'b'.repeat(24)
+  const base = '/teams/team1/mexerica-home/scheduled-checks'
+  const check = {
+    sessionId: 's1',
+    label: 'Loja',
+    dueAt: '2026-12-22T12:00:00.000Z',
+    check: { kind: 'http' as const, url: 'https://loja.example/' },
+    ownerConsent: true as const,
+  }
+
+  assert.deepEqual(homeRequest('team1', { kind: 'checks' }), { method: 'GET', path: base })
+  assert.deepEqual(
+    homeRequest('team1', {
+      kind: 'createCheck',
+      check: { ...check, extra: 1, check: { ...check.check, method: 'POST' } } as never,
+    }),
+    { method: 'POST', path: base, body: check },
+  )
+  assert.deepEqual(homeRequest('team1', { kind: 'approveCheck', checkId }), {
+    method: 'POST',
+    path: `${base}/${checkId}/approve`,
+  })
+  assert.deepEqual(homeRequest('team1', { kind: 'cancelCheck', checkId }), {
+    method: 'DELETE',
+    path: `${base}/${checkId}`,
+  })
+  assert.throws(() => homeRequest('t', { kind: 'approveCheck', checkId: '../x' }))
+  for (const bad of [null, { ...check, ownerConsent: false }, { ...check, label: '' }])
+    assert.throws(() => homeRequest('t', { kind: 'createCheck', check: bad } as never))
+})
+
 test('the calendar reads only the person’s own reminders still to come, with no write', () => {
   assert.deepEqual(homeRequest('team1', { kind: 'reminders' }), {
     method: 'GET',
