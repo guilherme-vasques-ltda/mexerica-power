@@ -7,7 +7,12 @@ import { queryClient } from '../../../lib/query/client.ts'
 import { queryKeys } from '../../../lib/query/keys.ts'
 import { conversationProjectId } from '../../projects/sidebar.ts'
 
-import { listWorkflowTemplates, listWorkflows, workflowsEnabled } from './client.ts'
+import {
+  listStoppedAutomations,
+  listWorkflowTemplates,
+  listWorkflows,
+  workflowsEnabled,
+} from './client.ts'
 import { isOpenRun } from './contract.ts'
 
 import type { AgentConversation } from '../../../api/agent-types.ts'
@@ -21,6 +26,8 @@ export const workflowKeys = {
     [...workflowKeys.all(teamId, userId), 'list', projectId] as const,
   templates: (teamId: string, userId: string, projectId: string) =>
     [...workflowKeys.all(teamId, userId), 'templates', projectId] as const,
+  stopped: (teamId: string, userId: string, projectId: string) =>
+    [...workflowKeys.all(teamId, userId), 'stopped-automations', projectId] as const,
 }
 
 export const workflowsCapabilitiesQuery = (teamId: string, userId: string) =>
@@ -49,6 +56,16 @@ export const workflowTemplatesQuery = (teamId: string, userId: string, projectId
     queryKey: workflowKeys.templates(teamId, userId, projectId),
     queryFn: () => listWorkflowTemplates(teamId, projectId),
     staleTime: 300_000,
+    retry: false,
+  })
+
+/** Read afresh each time a repair is started: an automation may have come back meanwhile. */
+export const stoppedAutomationsQuery = (teamId: string, userId: string, projectId: string) =>
+  queryOptions({
+    queryKey: workflowKeys.stopped(teamId, userId, projectId),
+    queryFn: () => listStoppedAutomations(teamId, projectId),
+    staleTime: 0,
+    gcTime: 0,
     retry: false,
   })
 

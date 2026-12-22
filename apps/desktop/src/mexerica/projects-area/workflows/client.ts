@@ -4,6 +4,7 @@
 import { parseAtlasError } from '../../../api/errors.ts'
 
 import { isWorkflowId } from './contract.ts'
+import { parseStoppedAutomations } from './parse-repair.ts'
 import {
   parseWorkflow,
   parseWorkflowList,
@@ -14,6 +15,7 @@ import {
 import type { ProjectOperation, ProjectResponse } from '../../projects/contract.ts'
 import type {
   RunDecision,
+  StoppedAutomation,
   Workflow,
   WorkflowDraft,
   WorkflowList,
@@ -84,6 +86,14 @@ export async function listWorkflowTemplates(
   return parseWorkflowTemplates(await request(teamId, { kind: 'workflowTemplates', projectId }))
 }
 
+/** The person's own automations of this project that stopped by themselves. */
+export async function listStoppedAutomations(
+  teamId: string,
+  projectId: string,
+): Promise<StoppedAutomation[]> {
+  return parseStoppedAutomations(await request(teamId, { kind: 'stoppedAutomations', projectId }))
+}
+
 function workflowAnswer(value: unknown): Workflow {
   const workflow = parseWorkflow(value)
 
@@ -146,14 +156,14 @@ export async function startWorkflowRun(
   teamId: string,
   projectId: string,
   workflowId: string,
-  input?: string,
+  options: { input?: string; automationId?: string } = {},
 ): Promise<WorkflowRun> {
   return runAnswer(
     await request(teamId, {
       kind: 'startWorkflowRun',
       projectId,
       workflowId: checkedId(workflowId, isWorkflowId),
-      ...(input === undefined ? {} : { input }),
+      ...options,
     }),
   )
 }
@@ -163,6 +173,7 @@ export async function decideWorkflowRun(
   projectId: string,
   runId: string,
   decision: RunDecision,
+  version?: number,
 ): Promise<WorkflowRun> {
   return runAnswer(
     await request(teamId, {
@@ -170,6 +181,7 @@ export async function decideWorkflowRun(
       projectId,
       runId: checkedId(runId, isWorkflowId),
       decision,
+      ...(version === undefined ? {} : { version }),
     }),
   )
 }
@@ -215,6 +227,15 @@ export async function cancelWorkflowRun(
     }),
   )
 }
+
+const hasCode = (code: string) => (error: unknown) =>
+  error instanceof WorkflowsError && error.code === code
+
+export const isRepairChanged = hasCode('repair_changed')
+export const isRepairNotOwner = hasCode('repair_needs_owner')
+export const isRepairOff = hasCode('repair_off')
+export const isRepairBusy = hasCode('repair_busy')
+export const isAutomationNotStopped = hasCode('automation_not_stopped')
 
 export const isWorkflowDisabled = (error: unknown): boolean =>
   error instanceof WorkflowsError && error.code === 'workflow_disabled'

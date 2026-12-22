@@ -237,6 +237,8 @@ export type BergaAttentionItem = {
   sessionId?: string
   projectId?: string
   runId?: string
+  /** A repair of an automation is approved on its card, where the change is shown. */
+  repair?: true
   at: string
 }
 

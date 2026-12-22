@@ -3,6 +3,7 @@ import { useState } from 'react'
 
 import { AppAlertDialog } from '../../../components/ui/alert-dialog'
 import { Button } from '../../../components/ui/button'
+import { toast } from '../../../components/ui/toast'
 import { locale, t } from '../../../i18n'
 import { queryClient } from '../../../lib/query/client'
 import { formatTokens } from '../../loops/contract'
@@ -12,13 +13,20 @@ import { notifyWorkflowError } from './errors'
 import { runDateLabel } from './labels'
 import { isOpenRun } from './model'
 import { refreshWorkflows } from './queries'
+import { repairStepOf } from './repair'
+import { RepairPanel } from './RepairPanel'
 import { RunStatusChip } from './RunStatusChip'
 import { StageLine } from './StageLine'
 
 import type { RunDecision, Workflow, WorkflowRun } from './model'
 
-const decisionError = (decision: RunDecision) =>
-  decision === 'approve' ? t('Could not approve the run') : t('Could not ask for changes')
+type Answer = { decision: RunDecision; version?: number }
+
+function decisionError(decision: RunDecision, repair: boolean): string {
+  if (repair) return t('Could not save your decision')
+
+  return decision === 'approve' ? t('Could not approve the run') : t('Could not ask for changes')
+}
 
 /** One run of a workflow: its stage line, approval, run controls, last output and check results. */
 export function RunCard({
@@ -35,13 +43,22 @@ export function RunCard({
   run: WorkflowRun
 }) {
   const [confirmCancel, setConfirmCancel] = useState(false)
+  const current = workflow.stages.at(run.stageIndex)
   const refresh = () => refreshWorkflows(teamId, userId, projectId)
   const decide = useMutation(
     {
-      mutationFn: (decision: RunDecision) => decideWorkflowRun(teamId, projectId, run.id, decision),
-      onSuccess: refresh,
-      onError: (error: unknown, decision: RunDecision) =>
-        notifyWorkflowError(error, decisionError(decision)),
+      mutationFn: ({ decision, version }: Answer) =>
+        decideWorkflowRun(teamId, projectId, run.id, decision, version),
+      onSuccess: async (answered: WorkflowRun, { decision }: Answer) => {
+        // The automation was edited meanwhile, so the server shows it again instead of changing it.
+        if (decision === 'approve' && repairStepOf(answered, current?.key)?.phase === 'awaiting')
+          toast.error(t('The automation changed. Review what is shown and decide again.'))
+        await refresh()
+      },
+      onError: async (error: unknown, { decision }: Answer) => {
+        notifyWorkflowError(error, decisionError(decision, Boolean(run.repair)))
+        if (run.repair) await refresh()
+      },
     },
     queryClient,
   )
@@ -70,7 +87,8 @@ export function RunCard({
     queryClient,
   )
   const busy = decide.isPending || pause.isPending || resume.isPending || cancel.isPending
-  const current = workflow.stages.at(run.stageIndex)
+  const phase = repairStepOf(run, current?.key)?.phase
+  const waitsForOther = run.repair?.mine === false && run.status === 'waiting_approval'
   const approvalPrompt =
     current?.kind === 'human_approval' && run.status === 'waiting_approval' ? current.prompt : null
   const open = isOpenRun(run.status)
@@ -79,7 +97,10 @@ export function RunCard({
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap items-center gap-2">
-        <RunStatusChip status={run.status} />
+        <RunStatusChip
+          status={run.status}
+          label={waitsForOther ? t('Waiting for approval') : undefined}
+        />
         {when && <span className="text-[12px] text-tertiary">{when}</span>}
         {run.cancelledStage === 'finished' && run.tokens > 0 && (
           <span className="text-[12px] text-tertiary">
@@ -93,9 +114,11 @@ export function RunCard({
                 {t('Resume|workflow')}
               </Button>
             ) : (
-              <Button size="xs" variant="ghost" disabled={busy} onClick={() => pause.mutate()}>
-                {t('Pause')}
-              </Button>
+              (!phase || phase === 'awaiting') && (
+                <Button size="xs" variant="ghost" disabled={busy} onClick={() => pause.mutate()}>
+                  {t('Pause')}
+                </Button>
+              )
             )}
             <Button
               size="xs"
@@ -113,28 +136,44 @@ export function RunCard({
         <div className="space-y-2">
           <p className="text-[13px] text-main">{approvalPrompt}</p>
           <div className="flex flex-wrap items-center gap-2">
-            <Button size="sm" disabled={busy} onClick={() => decide.mutate('approve')}>
+            <Button
+              size="sm"
+              disabled={busy}
+              onClick={() => decide.mutate({ decision: 'approve' })}
+            >
               {t('Approve')}
             </Button>
             <Button
               size="sm"
               variant="secondary"
               disabled={busy}
-              onClick={() => decide.mutate('reject')}
+              onClick={() => decide.mutate({ decision: 'reject' })}
             >
               {t('Ask for changes')}
             </Button>
           </div>
         </div>
       )}
-      <RunResult run={run} />
+      {run.repair && (
+        <RepairPanel
+          repair={run.repair}
+          status={run.status}
+          busy={busy}
+          onDecide={(decision, version) => decide.mutate({ decision, version })}
+        />
+      )}
+      <RunResult run={run} open={phase === 'awaiting'} />
       <AppAlertDialog
         open={confirmCancel}
         destructive
         title={t('Cancel this run?')}
-        description={t(
-          'The next steps will not start, but a Bot already working may still finish its step.',
-        )}
+        description={
+          phase === 'watching'
+            ? t('The automation stays on. Nobody will check here whether it is fixed.')
+            : t(
+                'The next steps will not start, but a Bot already working may still finish its step.',
+              )
+        }
         confirmLabel={t('Cancel run')}
         cancelLabel={t('Keep running')}
         onConfirm={async () => {
@@ -146,13 +185,13 @@ export function RunCard({
   )
 }
 
-function RunResult({ run }: { run: WorkflowRun }) {
+function RunResult({ run, open }: { run: WorkflowRun; open: boolean }) {
   const verdict = run.lastVerdict?.items ?? []
 
   return (
     <>
       {run.lastOutput && (
-        <details className="text-[12.5px]">
+        <details className="text-[12.5px]" open={open || undefined}>
           <summary className="w-fit cursor-pointer select-none rounded text-[12px] font-medium text-secondary outline-none hover:text-main focus-visible:ring-1 focus-visible:ring-line-focus">
             {t('Last output')}
           </summary>

@@ -92,7 +92,7 @@ export function AttentionItems({
               </span>
               {workflowWaiting ? (
                 <>
-                  {projectId && runId && (
+                  {projectId && runId && !item.repair && (
                     <Button
                       size="xs"
                       variant="primary"

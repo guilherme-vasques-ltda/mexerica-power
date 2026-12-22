@@ -13,7 +13,9 @@ import { removeWorkflow, setWorkflowEnabled, startWorkflowRun } from './client'
 import { notifyWorkflowError } from './errors'
 import { orderRuns } from './labels'
 import { refreshWorkflows } from './queries'
+import { repairsAutomation } from './repair'
 import { RunCard } from './RunCard'
+import { StartRepairModal } from './StartRepairModal'
 
 import type { Workflow, WorkflowRun } from './contract'
 
@@ -35,6 +37,7 @@ export function WorkflowCard({
 }) {
   const titleId = useId()
   const [removing, setRemoving] = useState(false)
+  const [choosing, setChoosing] = useState(false)
   const refresh = () => refreshWorkflows(teamId, userId, projectId)
   const toggle = useMutation(
     {
@@ -46,8 +49,12 @@ export function WorkflowCard({
   )
   const start = useMutation(
     {
-      mutationFn: () => startWorkflowRun(teamId, projectId, workflow.id),
-      onSuccess: refresh,
+      mutationFn: (automationId?: string) =>
+        startWorkflowRun(teamId, projectId, workflow.id, automationId ? { automationId } : {}),
+      onSuccess: async () => {
+        setChoosing(false)
+        await refresh()
+      },
       onError: (error: unknown) => notifyWorkflowError(error, t('Could not start a run')),
     },
     queryClient,
@@ -60,6 +67,8 @@ export function WorkflowCard({
     },
     queryClient,
   )
+  const repairs = repairsAutomation(workflow.stages)
+  const someoneElses = repairs && workflow.createdBy !== userId
   const ordered = orderRuns(runs)
   const toggleBusy = toggle.isPending || start.isPending || remove.isPending
   const conversation = conversationTitle ?? t('Bot conversation unavailable')
@@ -81,6 +90,11 @@ export function WorkflowCard({
                 {t('Bot conversation: {name}', { name: conversation })}
               </span>
             </p>
+            {someoneElses && (
+              <p className="text-[12px] text-tertiary">
+                {t('Only the person who created this workflow can do this.')}
+              </p>
+            )}
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <span className="inline-flex items-center gap-1.5">
@@ -97,8 +111,8 @@ export function WorkflowCard({
             <Button
               size="sm"
               variant="secondary"
-              disabled={!workflow.enabled || start.isPending}
-              onClick={() => start.mutate()}
+              disabled={!workflow.enabled || start.isPending || someoneElses}
+              onClick={() => (repairs ? setChoosing(true) : start.mutate(undefined))}
             >
               {start.isPending ? (
                 <Loader2 className="size-3.5 animate-spin motion-reduce:animate-none" aria-hidden />
@@ -145,6 +159,16 @@ export function WorkflowCard({
           </div>
         )}
       </article>
+      {choosing && (
+        <StartRepairModal
+          teamId={teamId}
+          userId={userId}
+          projectId={projectId}
+          starting={start.isPending}
+          onStart={(automationId) => start.mutate(automationId)}
+          onClose={() => setChoosing(false)}
+        />
+      )}
       <RemoveDialog
         workflow={workflow}
         open={removing}

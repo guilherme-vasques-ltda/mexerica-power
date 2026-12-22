@@ -41,6 +41,7 @@ export function parseAttention(raw: unknown): BergaAttentionItem[] {
             title,
             projectId,
             runId,
+            ...(entry.repair === true ? { repair: true as const } : {}),
             at: text(entry.at) ?? '',
           },
           entry,
