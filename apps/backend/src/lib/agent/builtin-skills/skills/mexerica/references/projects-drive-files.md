@@ -69,6 +69,7 @@ Open a project conversation on this computer, open the conversation menu and cho
 
 ## Drive, Documents & Wiki
 Separate from raw file storage — a structured Markdown library for **personal**, **team**, **group**, and **Bot** documents.
+- **Browse from the main Desktop sidebar:** **Drive** appears when the server confirms access for your current account and team. Switch between **Personal** and **Team**, open a folder, then use the path or **Back** to go up. Preview documents and see the name, date, and size of other files. This view does not download files, configure storage, create folders, or change your access. If access is removed, the shortcut and the open content disappear when the app checks again. Older servers without this check do not show the shortcut; existing Documents and Wiki links still work as before.
 - Features folders, templates, live preview, autosave, version history, comments, **Ask about selection** (send a highlighted passage straight to a Bot), and publishing pages to **Wiki** (with withdrawal support).
 - **Limits:** title 1–160 chars, folder path max 256 chars, content max **250,000 chars**, comment max 2,000 chars, up to **50 sharing grants** per document, up to **20 automatic snapshots** and **1,000 history entries**.
 - **Storage destinations:** own bucket, payer's computer, operator-managed bucket, or server disk (controlled by server flags).
