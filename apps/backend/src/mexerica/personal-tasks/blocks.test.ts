@@ -55,6 +55,14 @@ function planned() {
 const act = (state: Snapshot, kind: string, at = now, id = taskId) =>
   run(state, { kind, id, baseRev: state.items.find((item) => item.id === id)?.rev }, at)
 
+function blockOf(state: Snapshot, id: string): Block {
+  const found = state.blocks?.find((block) => block.id === id)
+
+  if (!found) throw new Error(`No block ${id}`)
+
+  return found
+}
+
 describe('time set aside for a task', () => {
   test('keeps the hour in the person’s zone and leaves the deadline alone', () => {
     const state = reserve(created(), ids.today, '2026-12-17')
@@ -123,7 +131,7 @@ describe('time set aside for a task', () => {
 
   test('moves and removes by revision, and refuses a stale one', () => {
     const state = planned()
-    const block = state.blocks?.find(({ id }) => id === ids.later)!
+    const block = blockOf(state, ids.later)
     const move = {
       kind: 'block.move',
       id: ids.later,
@@ -146,7 +154,7 @@ describe('time set aside for a task', () => {
 
   test('needs an open task of the same list and leaves closed time as it was', () => {
     const done = act(planned(), 'item.complete')
-    const closed = done.blocks?.[0]!
+    const closed = blockOf(done, ids.today)
 
     expect(() => reserve(done, crypto.randomUUID(), '2026-12-22')).toThrow()
     expect(() => reserve(created(), ids.today, '2026-12-17', { taskId: other })).toThrow()
