@@ -8,10 +8,10 @@
     <string name="onboarding_switch_account">Switch account</string>
     <string name="onboarding_continue">Continue</string>
     <string name="onboarding_next">Next</string>
-    <string name="onboarding_app_title">Bots, Tasks, and your Inbox</string>
-    <string name="onboarding_app_detail">Bots are teammates that remember your work, alone or with your team in a channel. Tasks take one-off jobs to Claude Code, Codex, or Grok Build. Anything that needs you lands in your Inbox.</string>
+    <string name="onboarding_app_title">Bots, Jobs, and your Inbox</string>
+    <string name="onboarding_app_detail">Bots are teammates that remember your work, alone or with your team in a channel. Jobs take one-off work to Claude Code, Codex, or Grok Build. Anything that needs you lands in your Inbox.</string>
     <string name="onboarding_app_tab_bots">Bots</string>
-    <string name="onboarding_app_tab_tasks">Tasks</string>
+    <string name="onboarding_app_tab_tasks">Jobs</string>
     <string name="onboarding_app_tab_inbox">Inbox</string>
     <string name="onboarding_app_badge_team">Team</string>
     <string name="onboarding_app_badge_reply">Reply</string>

@@ -163,7 +163,7 @@ test('the Invite window offers Editor, Viewer and Administrator, with what the c
   for (const text of [
     'Sees the team’s work, chats with Bots and runs read-only database queries, but can’t edit shared work or use cloud, Kubernetes or Git credentials.',
     '>Can<',
-    'Chat with Bots and work in tasks',
+    'Chat with Bots and work in jobs',
     '>Can’t<',
     'Use the team’s cloud, Kubernetes and Git credentials',
     'Invite people, change roles and remove members',

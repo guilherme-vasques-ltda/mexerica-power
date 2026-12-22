@@ -162,17 +162,13 @@ export function createOfficialMcpProxyHandler(deps: OfficialProxyDeps = {}) {
     }
     await ready()
     const teamId = c.get('teamId')
-    const usable = await usableConnection(
-      c.get('agent'),
-      teamId,
-      provider.id,
-      c.req.param('connection'),
-      deps,
-    )
+    const authorize = async (account = c.req.param('connection')) => {
+      const found = await usableConnection(c.get('agent'), teamId, provider.id, account, deps)
 
-    if (!usable) {
+      if (found) return found
       throw new AppError(403, 'forbidden', 'This connection is not available in this conversation.')
     }
+    const usable = await authorize()
     const body = method === 'POST' ? await readBody(c.req.raw) : undefined
 
     const studioScopes =
@@ -191,14 +187,13 @@ export function createOfficialMcpProxyHandler(deps: OfficialProxyDeps = {}) {
       }
     }
     // The Bot's packs are read last, after the address is resolved, so a drop or `off` made meanwhile wins.
-    const send = catalogFetch(upstream, undefined, () =>
-      assertConnectorAllowed(
-        c.get('agent'),
-        teamId,
-        usable.connection._id.toHexString(),
-        deps.packs,
-      ),
-    )
+    const send = catalogFetch(upstream, undefined, async () => {
+      const account = usable.connection._id.toHexString()
+
+      // One call here may send several requests: each one needs the account still allowed.
+      if (provider.id === 'rankagents') await authorize(account)
+      await assertConnectorAllowed(c.get('agent'), teamId, account, deps.packs)
+    })
 
     if (provider.id === 'rankagents') {
       return rankAgentsReply({

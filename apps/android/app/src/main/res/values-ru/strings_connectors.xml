@@ -62,7 +62,7 @@
     <string name="connectors_error_need_token_or_login">Укажите token или имя пользователя и пароль.</string>
     <string name="connectors_personal_title">Мои связи</string>
     <string name="connectors_shared_title">Поделился с командой</string>
-    <string name="connectors_personal_intro">Подключите свои учетные записи, чтобы Bots и задачи действовали от вашего имени.</string>
+    <string name="connectors_personal_intro">Подключите свои учетные записи, чтобы Bots и работы действовали от вашего имени.</string>
     <string name="connectors_personal_summary_github">Коммиты, PR и комментарии, написанные вами.</string>
     <string name="connectors_personal_summary_linear">Вопросы и комментарии, автором которых вы являетесь.</string>
     <string name="connectors_personal_summary_gmail">Прочтите, составьте и отправьте письмо.</string>
@@ -80,9 +80,9 @@
     <string name="connectors_personal_connect_another">Подключить другую учетную запись</string>
     <string name="connectors_personal_disconnect_failed">Не удалось отключить %1$s</string>
     <string name="connectors_personal_google_client">Требуется клиент Google OAuth в настройках команды.</string>
-    <string name="connectors_personal_disconnect_account">%1$s отключён, доступ отозван у провайдера. Другие аккаунты остаются подключёнными. Bot и задачам, использовавшим %1$s, может понадобиться другой аккаунт.</string>
-    <string name="connectors_personal_disconnect_google">Ваш Bots и задачи больше не будут иметь доступа. Google отменяет разрешение, если ни Gmail, ни Google Диск не подключены.</string>
-    <string name="connectors_personal_disconnect_neutral">%1$s отключен. Bots и задачи, которые его использовали, теряют доступ.</string>
+    <string name="connectors_personal_disconnect_account">%1$s отключён, доступ отозван у провайдера. Другие аккаунты остаются подключёнными. Bot и работам, использовавшим %1$s, может понадобиться другой аккаунт.</string>
+    <string name="connectors_personal_disconnect_google">Ваши Bots и работы больше не будут иметь доступа. Google отменяет разрешение, если ни Gmail, ни Google Диск не подключены.</string>
+    <string name="connectors_personal_disconnect_neutral">%1$s отключен. Bots и работы, которые его использовали, теряют доступ.</string>
     <string name="connectors_category_all">Все</string>
     <string name="connectors_status_connected">Подключено</string>
     <string name="connectors_available_title">Доступно</string>

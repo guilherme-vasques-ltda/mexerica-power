@@ -5,9 +5,9 @@
     <string name="onboarding_continue">جاری رکھیں</string>
     <string name="onboarding_next">اگلا</string>
     <string name="onboarding_app_title">Bots، ٹاسکس، اور آپ کا ان باکس</string>
-    <string name="onboarding_app_detail">Bots ٹیم کے ساتھی ہیں جو آپ کے کام کو، اکیلے یا کسی چینل میں آپ کی ٹیم کے ساتھ یاد رکھتے ہیں۔ ٹاسک Claude Code، Codex، یا Grok Build میں یک طرفہ ملازمتیں لیتے ہیں۔ کوئی بھی چیز جس کی آپ کو ضرورت ہے وہ آپ کے ان باکس میں موجود ہے۔</string>
+    <string name="onboarding_app_detail">Bots ٹیم کے ساتھی ہیں جو آپ کے کام کو، اکیلے یا کسی چینل میں آپ کی ٹیم کے ساتھ یاد رکھتے ہیں۔ ٹاسک ایک بار کے کام Claude Code، Codex، یا Grok Build تک لے جاتے ہیں۔ جس چیز کو بھی آپ کی ضرورت ہو وہ آپ کے ان باکس میں آتی ہے۔</string>
     <string name="onboarding_app_tab_bots">Bots</string>
-    <string name="onboarding_app_tab_tasks">کام</string>
+    <string name="onboarding_app_tab_tasks">ٹاسک</string>
     <string name="onboarding_app_tab_inbox">انباکس</string>
     <string name="onboarding_app_badge_team">ٹیم</string>
     <string name="onboarding_app_badge_reply">جواب دیں</string>

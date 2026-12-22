@@ -119,6 +119,16 @@ extension NuphosAPI {
         return detail
     }
 
+    /// Mexerica (MEP-1743): the `limit` messages before position `before`, and the position of the first.
+    static func earlierMessages(token: String, teamId: String, sessionId: String, before: Int, limit: Int) async throws -> (messages: [ChatMessage], first: Int) {
+        let page: EarlierMessagesPage = try await get(
+            "agent/conversations/\(sessionId)/messages",
+            query: [URLQueryItem(name: "teamId", value: teamId), URLQueryItem(name: "before", value: String(before)),
+                    URLQueryItem(name: "limit", value: String(limit))],
+            token: token, timeout: 20)
+        return (page.messages, page.firstIndex)
+    }
+
     /// The last full read of a conversation on this device, to show while it is read again.
     static func cachedConversationDetail(token: String, sessionId: String) -> AgentConversationDetail? {
         LaunchCache.chat(sessionId, token: token).flatMap { try? decoder.decode(AgentConversationDetail.self, from: $0) }

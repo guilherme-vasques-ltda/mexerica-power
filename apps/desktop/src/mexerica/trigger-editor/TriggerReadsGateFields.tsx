@@ -76,7 +76,9 @@ function StepFields({
       </div>
       {step.op !== 'notes_changed' && (
         <label className="block space-y-1 text-secondary">
-          <span>{step.op === 'task_status' ? t('Task ID') : t('Conversation ID')}</span>
+          <span>
+            {step.op === 'task_status' ? t('Task ID|personalTasks') : t('Conversation ID')}
+          </span>
           <input
             className={`${fieldClass} block h-9`}
             maxLength={128}

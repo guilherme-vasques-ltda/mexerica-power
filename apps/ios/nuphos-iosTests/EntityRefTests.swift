@@ -86,7 +86,7 @@ enum EntityRefTests {
         #expect(line(.decision, "withdrawn") == .init(kind: "Inbox", state: "Withdrawn", struck: true))
         #expect(line(.thread, "running") { $0.bot = true } == .init(kind: "Bot", state: "Running", tone: .success))
         #expect(line(.thread, "idle") { $0.bot = true } == .init(kind: "Bot"))
-        #expect(line(.thread, "idle") == .init(kind: "Task", state: "Done"))
+        #expect(line(.thread, "idle") == .init(kind: "Job", state: "Done"))
     }
 
     private static func onlyWhatCanOpenOpens() {

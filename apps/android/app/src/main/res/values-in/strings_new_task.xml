@@ -1,5 +1,5 @@
 <resources>
-    <string name="new_task_title">Tugas baru</string>
+    <string name="new_task_title">Pekerjaan baru</string>
     <string name="new_task_cancel">Batal</string>
     <string name="new_task_welcome">Mau mengerjakan apa lagi?</string>
     <string name="new_task_welcome_name">Apa selanjutnya, %1$s?</string>
