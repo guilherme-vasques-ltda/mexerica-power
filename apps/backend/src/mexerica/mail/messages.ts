@@ -1,13 +1,13 @@
 // Reading a mailbox: folders, pages, search, one message, its attachments, and what the person marks.
 import { LIMITS } from './contract'
 import { mailErrors } from './errors'
-import { cleanHtml } from './html'
 import { CONTENT_BYTES } from './imap-pool'
-import { canMoveOnly, inFolder, inlineImages, read } from './message-fetch'
+import { canMoveOnly, inFolder, read, shownBody } from './message-fetch'
 import {
   bytesOf,
   clean,
   fileOf,
+  filesThatFit,
   isFile,
   isText,
   numberOf,
@@ -29,7 +29,7 @@ import type {
 } from './contract'
 import type { ReplySource } from './drafts'
 import type { ImapPool } from './imap-pool'
-import type { Place } from './message-view'
+import type { ForwardedFiles, Place } from './message-view'
 import type { MailRun } from './plugin'
 import type { ImapFlow, ListResponse } from 'imapflow'
 
@@ -154,34 +154,23 @@ export function createMailbox(pool: ImapPool) {
       at(row, run, id, async (client, place) => {
         const item = await open(client, place)
         const parts = partsOf(item.bodyStructure)
-        const [plain, rich] = ['text/plain', 'text/html'].map((type) =>
-          parts.find((part) => isText(part, type)),
-        )
-        const text = plain && (await read(client, place.uid, numberOf(plain), TEXT_BYTES))
-        const html = rich && (await read(client, place.uid, numberOf(rich), TEXT_BYTES))
-        const source = html?.bytes.toString('utf8')
-        const shown =
-          source === undefined
-            ? undefined
-            : cleanHtml(source, {
-                inline: await inlineImages(
-                  (part, max) => read(client, place.uid, part, max),
-                  parts,
-                  source,
-                ),
-                images,
-              })
-        const words = text?.bytes.toString('utf8') ?? ''
+        const readPart = (part: string, max: number) => read(client, place.uid, part, max)
+        const body = async (type: string) => {
+          const part = parts.find((each) => isText(each, type))
+
+          if (!part) return
+          const { bytes, over } = await readPart(numberOf(part), TEXT_BYTES)
+
+          return { text: bytes.toString('utf8'), over }
+        }
+        const plain = await body('text/plain')
+        const rich = await body('text/html')
 
         return {
           ...summaryOf(row, place.folder, place.validity, item),
           cc: people(item.envelope?.cc),
           replyTo: people(item.envelope?.replyTo),
-          text: words.slice(0, LIMITS.bodyChars),
-          html: shown?.html ?? null,
-          blockedImages: shown?.blockedImages ?? 0,
-          truncated:
-            !!text?.over || !!html?.over || !!shown?.truncated || words.length > LIMITS.bodyChars,
+          ...(await shownBody({ plain, rich }, parts, readPart, images)),
           attachments: parts.filter(isFile).map(fileOf),
         }
       }),
@@ -205,6 +194,16 @@ export function createMailbox(pool: ImapPool) {
         if (over) throw mailErrors.tooLarge()
 
         return { file: fileOf(part), bytes }
+      }),
+
+    /** The files that go along when the message is passed on. */
+    files: (row: ImapRow, run: MailRun, id: string): Promise<ForwardedFiles> =>
+      at(row, run, id, async (client, place) => {
+        const item = await open(client, place)
+
+        return filesThatFit(partsOf(item.bodyStructure), (part, max) =>
+          read(client, place.uid, numberOf(part), max),
+        )
       }),
 
     /** The headers a reply needs from the message it answers. */
