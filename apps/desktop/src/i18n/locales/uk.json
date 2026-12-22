@@ -5539,6 +5539,8 @@
   "Mark as method candidate": "Позначити як кандидат на метод",
   "Mark as read": "Позначити як прочитане",
   "Mark as unread": "Позначити як непрочитане",
+  "Mark as unread from here": "Позначити як непрочитане звідси",
+  "Could not mark as unread": "Не вдалося позначити як непрочитане",
   "Markdown": "Markdown",
   "Markdown. Given to new tasks, and to running tasks from their next turn.": "Markdown. Призначений для нових завдань і для виконання завдань з наступного ходу.",
   "Markdown. {name} follows these from its next turn.": "Markdown. {name} слідує за ними з наступного ходу.",

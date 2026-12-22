@@ -36,6 +36,7 @@ import { createBotStorageRoutes } from '@/mexerica/bot-storage/routes'
 import { createComputerWaitRoutes } from '@/mexerica/computer-wait/routes'
 import { createDeviceAppsRoutes } from '@/mexerica/device-apps/routes'
 import { createGmailReviewRoutes } from '@/mexerica/gmail-review-routes'
+import { createMarkUnreadRoutes } from '@/mexerica/mark-unread/routes'
 import { createMcpExtrasRoutes, liveMcpExtrasDeps } from '@/mexerica/mcp-extras/routes'
 import { createMessageQueueRoutes } from '@/mexerica/message-queue-routes'
 import { createReactionRoutes } from '@/mexerica/reactions/routes'
@@ -122,6 +123,12 @@ agent.route(
     resolveTeam: (c, teamId) => resolveVerifiedTeamId(c, readTeamIdCandidate(c, teamId)),
     isAgent: isAgentCaller,
   }),
+)
+agent.route(
+  '/',
+  createMarkUnreadRoutes<{ Variables: AuthVariables }>((c, teamId) =>
+    resolveVerifiedTeamId(c, readTeamIdCandidate(c, teamId)),
+  ),
 )
 agent.route('/', createSessionRecentsRoutes())
 agent.route('/', createTranscriptionRoutes())

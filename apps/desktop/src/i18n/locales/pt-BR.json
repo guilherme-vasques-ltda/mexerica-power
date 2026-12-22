@@ -5539,6 +5539,8 @@
   "Mark as method candidate": "Marcar como candidato a método",
   "Mark as read": "Marcar como lida",
   "Mark as unread": "Marcar como não lida",
+  "Mark as unread from here": "Marcar como não lida daqui",
+  "Could not mark as unread": "Não foi possível marcar como não lida",
   "Markdown": "Markdown",
   "Markdown. Given to new tasks, and to running tasks from their next turn.": "Markdown. Entregue às tarefas novas e, a partir do próximo turno, às que estão em andamento.",
   "Markdown. {name} follows these from its next turn.": "Markdown. {name} segue essas instruções a partir do próximo turno.",

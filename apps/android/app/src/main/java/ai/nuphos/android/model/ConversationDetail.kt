@@ -103,6 +103,8 @@ data class AgentConversationDetail(
     val transcriptUpdatedAt: String? = null,
     val activitySeq: JsonValue? = null,
     val readSeq: JsonValue? = null,
+    /** Mexerica (MEP-1774): which "mark as unread" `readSeq` belongs to; a higher one may bring it down. */
+    val readMarkVersion: JsonValue? = null,
     val unread: JsonValue? = null,
     val title: String? = null,
     @Serializable(with = InstantAsStringSerializerNullable::class)

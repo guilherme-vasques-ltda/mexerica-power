@@ -152,6 +152,9 @@ export type AgentConversation = AgentDecisionCardState & {
   /** Owner-only: assistant turn boundaries so far, and how many were read on any device. */
   activitySeq?: number
   readSeq?: number
+  readMarkVersion?: number
+  unreadFromMessageId?: string
+  canMarkUnread?: true
   /** Every open question, oldest first; Desktop resolves each by id after a reply or dismissal. */
   inputRequests?: AgentInputRequest[]
   botOnboarding?: 'pending' | 'active' | 'completed' | 'started'

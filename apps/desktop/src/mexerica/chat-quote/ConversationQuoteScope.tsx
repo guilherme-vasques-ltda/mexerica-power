@@ -1,3 +1,5 @@
+import { ReopenTaskAtMark } from '../mark-unread/UnreadFromHere'
+
 import { QuoteJumpContext, useScopedQuoteJump } from './jumpToMessage'
 import { QuotePopover } from './QuotePopover'
 
@@ -17,7 +19,12 @@ export function ConversationQuoteScope({
 }: {
   root: RefObject<HTMLDivElement | null>
   onBeforeJump: () => void
-  tab: { messages: readonly unknown[]; loadingEarlier?: boolean; readOnly?: boolean }
+  tab: {
+    sessionId: string
+    messages: readonly { id: string }[]
+    loadingEarlier?: boolean
+    readOnly?: boolean
+  }
   visible: boolean
   hasEarlier?: boolean
   onLoadEarlier?: () => void
@@ -35,6 +42,12 @@ export function ConversationQuoteScope({
 
   return (
     <QuoteJumpContext.Provider value={jumpToQuoted}>
+      <ReopenTaskAtMark
+        sessionId={tab.sessionId}
+        messages={tab.messages}
+        loading={tab.loadingEarlier === true}
+        onLoadEarlier={hasEarlier ? onLoadEarlier : undefined}
+      />
       {children}
       <QuotePopover
         rootRef={root}

@@ -23,6 +23,7 @@ import { t } from '../../i18n'
 import { openChangeBotAvatar } from '../../lib/changeBotAvatar'
 import { copyLinkWithFeedback } from '../../lib/copyLink'
 import { moveToItems } from '../../mexerica/home/moveToItems'
+import { rowMarkItems } from '../../mexerica/mark-unread/actions'
 import { botProjectItems } from '../../mexerica/projects/botMenu'
 import { leaveSession } from '../agent/channelPeople'
 import { agentSessionUrl } from '../agent/sessionUrl'
@@ -141,6 +142,7 @@ export function SidebarItemContextMenu({
                 icon: Hash,
                 onSelect: () => copy(botId, noun),
               },
+              ...rowMarkItems(sessionId),
               ...(menu.item.readOnlyChat
                 ? []
                 : [

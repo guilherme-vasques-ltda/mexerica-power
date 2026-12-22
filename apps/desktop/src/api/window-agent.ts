@@ -157,7 +157,8 @@ export type WindowAgentApi = AgentDecisionApi & {
     sessionId: string,
     seq: number,
     teamId?: string,
-  ): Promise<{ activitySeq: number; readSeq: number; unread: boolean }>
+    markVersion?: number,
+  ): Promise<import('../../shared/mexerica/mark-unread').MarkedReadState>
   agentCancelRuntime(sessionId: string, teamId?: string): Promise<{ ok: boolean; status: string }>
   agentRetractMessage(
     sessionId: string,

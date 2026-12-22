@@ -9,6 +9,7 @@ import { BergaAssistantMessage } from '../../../mexerica/berga/BergaSpeech'
 import { UndoGate } from '../../../mexerica/chat/checkpoints'
 import { RewindNotice } from '../../../mexerica/chat/rewind/RewindNotice'
 import { RewindScope } from '../../../mexerica/chat/rewind/RewindScope'
+import { UnreadFromHere } from '../../../mexerica/mark-unread/UnreadFromHere'
 import { ConversationDeliveryNotice } from '../../../mexerica/chat-connect/UnconfirmedMessageNotice'
 import { InlineBackgroundWork } from '../../../mexerica/chat/InlineBackgroundWork'
 import { assistantQuoteAttrs, quotableMessageAttrs } from '../../../mexerica/chat-quote/contract'
@@ -122,6 +123,7 @@ function MessageList({
       className="transition-shadow"
       style={isLast ? undefined : DEFERRED_MESSAGE_STYLE}
     >
+      {!history && <UnreadFromHere sessionId={tab.sessionId} messageId={m.id} />}
       {m.turnOrigin === 'autonomous' && !activity.before.has(m.id) && (
         <div className="mb-4 flex items-center gap-2 text-[11.5px] text-tertiary">
           <AlarmClock className="h-3.5 w-3.5" />

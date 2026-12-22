@@ -1,14 +1,23 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { noNewerMark, unreadMarkField, unreadMarkState } from '@/mexerica/mark-unread/mark'
+
 import { readableConversationScope } from './access'
 import { agentConversations, withTeamScope } from './shared'
 
-export type ConversationReadState = { activitySeq: number; readSeq: number; unread: boolean }
+import type { UnreadMarkState } from '@/mexerica/mark-unread/mark'
+
+export type ConversationReadState = {
+  activitySeq: number
+  readSeq: number
+  unread: boolean
+} & UnreadMarkState
 
 function seq(value: unknown): number {
   return typeof value === 'number' && Number.isFinite(value) && value > 0 ? Math.floor(value) : 0
 }
 
 /** The owner's marker is `readSeq`; each other member of a channel keeps their own. */
-function readField(conversation: Readonly<Record<string, unknown>>, viewerId?: string) {
+export function readField(conversation: Readonly<Record<string, unknown>>, viewerId?: string) {
   return viewerId === undefined || conversation.userId === viewerId
     ? 'readSeq'
     : `memberReadSeq.${viewerId}`
@@ -26,7 +35,12 @@ export function conversationReadState(
       : (conversation.memberReadSeq as Record<string, unknown> | undefined)?.[viewerId ?? '']
   const readSeq = Math.min(seq(marker), activitySeq)
 
-  return { activitySeq, readSeq, unread: activitySeq > readSeq }
+  return {
+    activitySeq,
+    readSeq,
+    unread: activitySeq > readSeq,
+    ...unreadMarkState(conversation, viewerId, readSeq),
+  }
 }
 
 /** A Bot: an agent conversation with a face. A chat carries one too, and is not a Bot. */
@@ -58,7 +72,7 @@ export const NOT_A_BOT = {
  * A Task below a Bot, through any of its parents (the Bot's work, as withoutBotWork
  * and the sidebar say); it has no unread state of its own.
  */
-async function underBot(sessionId: string, userId: string): Promise<boolean> {
+export async function underBot(sessionId: string, userId: string): Promise<boolean> {
   const projection = { parentSessionId: 1, kind: 1, avatar: 1 }
   let row = await agentConversations().findOne({ sessionId, userId }, { projection })
 
@@ -125,12 +139,15 @@ async function clearSeenMention(
  * the server has recorded and merged with `$max`, so a late or replayed
  * request can neither skip ahead of real activity nor move the marker back.
  * In a channel, reaching the latest activity also clears the reader's @mention entry.
+ * Mexerica (MEP-1774): a client that names the unread mark it knew of (`markVersion`) reads
+ * nothing when a newer one exists. An older app names none, and reads as it always did.
  */
 export async function markConversationRead(
   sessionId: string,
   userId: string,
   teamId: string | undefined,
   requestedSeq: number,
+  markVersion?: number,
 ): Promise<ConversationReadState | null> {
   const projection = {
     userId: 1,
@@ -138,6 +155,8 @@ export async function markConversationRead(
     activitySeq: 1,
     readSeq: 1,
     memberReadSeq: 1,
+    mexericaUnreadMark: 1,
+    mexericaMemberUnreadMarks: 1,
     [`mentions.${userId}`]: 1,
   }
   const current =
@@ -151,11 +170,20 @@ export async function markConversationRead(
 
   if (!current) return null
   const target = Math.min(seq(requestedSeq), seq(current.activitySeq))
+  const conversation = { sessionId, userId: current.userId }
   const updated = await agentConversations().findOneAndUpdate(
-    { sessionId, userId: current.userId },
+    markVersion === undefined
+      ? conversation
+      : { ...conversation, ...noNewerMark(unreadMarkField(current, userId), markVersion) },
     { $max: { [readField(current, userId)]: target } },
     { returnDocument: 'after', projection },
   )
+
+  if (!updated && markVersion !== undefined) {
+    const marked = await agentConversations().findOne(conversation, { projection })
+
+    return marked && conversationReadState(marked, userId)
+  }
 
   await clearSeenMention(sessionId, current.userId, updated ?? current, userId)
 

@@ -5539,6 +5539,8 @@
   "Mark as method candidate": "طریقہ امیدوار کے طور پر نشان زد کریں",
   "Mark as read": "پڑھا ہوا نشان زد کریں",
   "Mark as unread": "بغیر پڑھا نشان زد کریں",
+  "Mark as unread from here": "یہاں سے بغیر پڑھا نشان زد کریں",
+  "Could not mark as unread": "بغیر پڑھا نشان زد نہیں کیا جا سکا",
   "Markdown": "مارک ڈاؤن",
   "Markdown. Given to new tasks, and to running tasks from their next turn.": "مارک ڈاؤن۔ نئے کاموں کو دیا گیا، اور ان کی اگلی باری سے کاموں کو چلانے کے لیے۔",
   "Markdown. {name} follows these from its next turn.": "مارک ڈاؤن۔ {name} اپنی اگلی باری سے ان کی پیروی کرتا ہے۔",

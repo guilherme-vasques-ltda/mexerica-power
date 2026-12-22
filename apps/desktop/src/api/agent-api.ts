@@ -197,8 +197,8 @@ export const agentApi = {
 
     return detail
   },
-  agentMarkConversationRead: (sessionId: string, seq: number, teamId?: string) =>
-    window.api.agentMarkConversationRead(sessionId, seq, teamId),
+  agentMarkConversationRead: (...args: Parameters<typeof window.api.agentMarkConversationRead>) =>
+    window.api.agentMarkConversationRead(...args),
   agentGetConversationMessages: (
     sessionId: string,
     args: { before: number; limit?: number },

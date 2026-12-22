@@ -5539,6 +5539,8 @@
   "Mark as method candidate": "Marca candidato método ramo",
   "Mark as read": "Emboheko moñe’ẽmbyre ramo",
   "Mark as unread": "Emboheko noñemoñe’ẽiva ramo",
+  "Mark as unread from here": "Emboheko noñemoñe’ẽiva ramo ko’águive",
+  "Could not mark as unread": "Ndaikatúi oñemboheko noñemoñe’ẽiva ramo",
   "Markdown": "Markdown",
   "Markdown. Given to new tasks, and to running tasks from their next turn.": "Markdown rehegua. Oñeme’ẽ tembiapo pyahúpe, ha tembiapo oñemboguatávape iturno oúva guive.",
   "Markdown. {name} follows these from its next turn.": "Markdown rehegua. {name} osegi ko’ãva iturno oúva guive.",

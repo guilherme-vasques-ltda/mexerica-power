@@ -34,6 +34,8 @@ export type ChannelFields = {
   agentRemindedIndex?: Record<string, number>
   /** Each other member's read marker, by user id, like the owner's `readSeq`. */
   memberReadSeq?: Record<string, number>
+  /** Mexerica (MEP-1774): each other member's own unread mark, by user id. */
+  mexericaMemberUnreadMarks?: Record<string, import('@/mexerica/mark-unread/mark').UnreadMark>
   /** On an agent: the channels it posted in this turn, woken once when the turn ends. */
   channelWakes?: string[]
   /**

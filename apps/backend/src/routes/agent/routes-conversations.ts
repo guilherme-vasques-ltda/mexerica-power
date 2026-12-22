@@ -7,10 +7,8 @@ import './routes-message-retract'
 
 import {
   credentialSource,
-  getConversationMessages,
   getConversationWithMessages,
   getConversations,
-  getReadableConversation,
   updateConversationCredentialAccess,
 } from '@/lib/agent/db'
 import { channelFacesField } from '@/lib/agent/channel-faces'
@@ -30,6 +28,7 @@ import { getSlackAgentThreadBySessionId } from '@/lib/slack/agent-bot'
 import { isTeamIdShape } from '@/lib/team-id'
 import { withArchivedStorage } from '@/mexerica/bot-storage/archived-usage'
 import { parseLifecycleParam } from '@/mexerica/conversation-lifecycle/params'
+import { canMarkUnreadField } from '@/mexerica/mark-unread/service'
 import { nextPromptDetail } from '@/mexerica/next-prompt/policy'
 import { replyFailureLines, wantsReplyFailures } from '@/mexerica/reply-failure/timeline'
 import { taskCompletionListing } from '@/mexerica/task-completion/list'
@@ -260,6 +259,7 @@ agent.get('/conversations/:sessionId', async (c) => {
 
   return c.json({
     ...conversationForViewer,
+    ...(await canMarkUnreadField(result.conversation, viewer.id)),
     lifecycle: await viewerLifecycle(
       result.conversation,
       viewer.id,

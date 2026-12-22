@@ -182,6 +182,14 @@ To go back to an earlier point, hover one of the Bot's earlier replies and choos
 - **Phones:** the iPhone and Android apps show the conversation already rewound when it is reopened, but do not offer the action yet. An app that still shows the old messages cannot bring them back by sending.
 - **Older servers:** the action does not appear. A server administrator can also turn it off.
 
+## Mark a conversation as unread (Desktop)
+
+To come back to something later, mark it unread. In a Task, hover a reply and choose **Mark as unread from here**; in a chat with a Bot, right-click the message. To mark the whole conversation, right-click it in the sidebar and choose **Mark as unread**. The conversation is highlighted in the list again and counts as unread on all your devices, including the phone apps. A line that says **Unread** stays above the reply you marked, and opening the conversation again takes you to it; if that message is gone, the conversation opens at its end.
+
+- **While it is open:** a conversation you mark stays unread until you leave it and come back. **Mark as read**, in the same place, takes the mark back right away.
+- **Only for you:** in a chat with other people, nobody else's unread state changes, and no notification is sent.
+- **Where it does not appear:** on work inside a Bot (it has no highlight of its own), on a conversation with no reply yet, and with a server that has not been updated. The phone apps show the mark, but do not offer the action yet; an app that has not been updated may show the conversation as read until it restarts, and reading there clears the mark.
+
 ## Effort when the model or AI changes
 A saved effort level that the new model or AI does not offer is carried to the closest level it does offer (the higher one when two are equally close, so `xhigh` can become `max`), instead of going back to the default. A level you choose now is never swapped: if it is not offered, the choice is refused.
 

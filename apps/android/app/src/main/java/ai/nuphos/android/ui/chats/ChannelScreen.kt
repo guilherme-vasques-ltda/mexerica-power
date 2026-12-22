@@ -158,9 +158,10 @@ fun ChannelScreen(
     // up to its newest activity. Coming back reads it at once and marks what arrived meanwhile.
     LaunchedEffect(session, lifecycle) {
         lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            session.opened()
             launch { session.poll() }
             snapshotFlow { session.activitySeq to session.reads }.collect {
-                session.readUpToNewest { seq -> store.markChannelRead(session.teamId, session.channelId, seq) }
+                session.readUpToNewest { seq -> store.markChannelRead(session.teamId, session.channelId, seq, session.openedOn ?: 0) }
             }
         }
     }

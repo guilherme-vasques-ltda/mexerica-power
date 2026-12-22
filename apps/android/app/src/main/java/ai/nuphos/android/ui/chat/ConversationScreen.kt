@@ -197,12 +197,12 @@ fun ConversationScreen(
         withFrameNanos { }
         repeat(2) { attempt ->
             if (!visible || !session.readAllowed || session.readTranscript != transcript || transcript.messages != session.messages) return@LaunchedEffect
-            val ticket = reads.begin(readTarget, transcript.generation, transcript.seq) ?: return@LaunchedEffect
+            val ticket = reads.begin(readTarget, transcript.generation, transcript.seq, transcript.markVersion) ?: return@LaunchedEffect
             try {
-                val state = store.markRead(session.teamId, session.sessionId, ticket.seq)
+                val state = store.markRead(session.teamId, session.sessionId, ticket.seq, ticket.markVersion)
                 if (reads.accepts(ticket, readTarget, session.readTranscript?.generation ?: -1, session.readAllowed && transcript.messages == session.messages)) {
                     store.applyRead(session.teamId, session.sessionId, ticket.seq, state)
-                    reads.completed(ticket)
+                    if (state.markVersion > ticket.markVersion && state.unread) reads.refused(ticket) else reads.completed(ticket)
                 }
                 return@LaunchedEffect
             } catch (e: kotlinx.coroutines.CancellationException) {

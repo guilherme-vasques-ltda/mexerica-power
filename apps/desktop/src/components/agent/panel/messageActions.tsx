@@ -8,6 +8,7 @@ import { t } from '../../../i18n'
 import { comboText, isMac } from '../../../lib/platform'
 import { ReviewDraft } from '../../../mexerica/chat/ReviewDraft'
 import { EngineFeature } from '../../../mexerica/engine/EngineFeature'
+import { MarkUnreadButton } from '../../../mexerica/mark-unread/MarkUnreadButton'
 import { SaveDecision } from '../../../mexerica/project-memory/SaveDecision'
 import { RewindButton } from '../../../mexerica/chat/rewind/RewindButton'
 import { ReadAloudButton } from '../../../mexerica/voice/ReadAloudButton'
@@ -167,6 +168,9 @@ export function AssistantMessageActions({
       )}
       {decision && <SaveDecision key={decision.messageId} {...decision} text={text} />}
       {decision && !alwaysVisible && <RewindButton messageId={decision.messageId} />}
+      {decision && (
+        <MarkUnreadButton sessionId={decision.sessionId} messageId={decision.messageId} />
+      )}
       {onSelectRating && ratingButton('up')}
       {onSelectRating && ratingButton('down')}
       {reactTo && (

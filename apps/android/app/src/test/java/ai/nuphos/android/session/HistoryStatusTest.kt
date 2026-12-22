@@ -82,4 +82,33 @@ class HistoryStatusTest {
         reads.visible(target.copy(teamId = "other"))
         assertNull(reads.begin(target, 2, 5))
     }
+
+    private fun number(value: Long) = JsonValue.Number(value.toDouble())
+    @Test fun onlyANewerUnreadMarkBringsTheMarkerBack() {
+        val read = row().copy(activitySeq = number(4), readSeq = number(4), unread = JsonValue.Bool(false))
+        val marked = read.copy(readSeq = number(3), unread = JsonValue.Bool(true), readMarkVersion = number(1))
+        val merged = HistoryStatus.mergeList(marked, read, "team")
+        assertTrue(HistoryStatus.unread(merged))
+        assertEquals(3L, HistoryStatus.sequence(merged.readSeq))
+        // A page from before the mark brings nothing back.
+        assertTrue(HistoryStatus.unread(HistoryStatus.mergeList(read, merged, "team")))
+        // Reading it, knowing the mark, ends it; the same mark does not come back.
+        val again = HistoryStatus.mergeRead(merged, 4, 4, 4, markVersion = 1)
+        assertFalse(HistoryStatus.unread(again))
+        assertFalse(HistoryStatus.unread(HistoryStatus.mergeList(marked, again, "team")))
+        // A refused read answers with the newer mark.
+        assertTrue(HistoryStatus.unread(HistoryStatus.mergeRead(again, 4, 4, 3, markVersion = 2)))
+        assertNull(HistoryStatus.mergeList(read, read, "team").readMarkVersion)
+    }
+    @Test fun aReadTheServerRefusedIsSentAgainOnceTheMarkIsKnown() {
+        val reads = ConversationReads()
+        val target = ConversationReads.Target("a", "team", "s")
+        reads.visible(target)
+        val stale = reads.begin(target, 1, 4, 0)!!
+        reads.refused(stale)
+        val fresh = reads.begin(target, 1, 4, 1)!!
+        assertEquals(1L, fresh.markVersion)
+        reads.completed(fresh)
+        assertNull("Marked elsewhere while it stays open, it is not read again", reads.begin(target, 1, 4, 2))
+    }
 }

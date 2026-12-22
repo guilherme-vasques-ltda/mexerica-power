@@ -53,6 +53,8 @@ class ConversationReadTranscriptTest {
         val payload = ConversationReadApi.payload("team-a", 9007199254740991L)
         assertEquals("team-a", payload["teamId"]?.stringValue)
         assertEquals(9007199254740991.0, payload["seq"]?.numberValue)
+        assertNull(payload["markVersion"])
+        assertEquals(0.0, ConversationReadApi.payload("team-a", 1, 0)["markVersion"]?.numberValue)
         assertThrows(IllegalArgumentException::class.java) { ConversationReadApi.payload("team-b", -1) }
         val reads = ConversationReads()
         val target = ConversationReads.Target("a", "team-a", "s")

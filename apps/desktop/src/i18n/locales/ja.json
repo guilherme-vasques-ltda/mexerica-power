@@ -5539,6 +5539,8 @@
   "Mark as method candidate": "手順の候補にする",
   "Mark as read": "既読にする",
   "Mark as unread": "未読にする",
+  "Mark as unread from here": "ここから未読にする",
+  "Could not mark as unread": "未読にできませんでした",
   "Markdown": "Markdown",
   "Markdown. Given to new tasks, and to running tasks from their next turn.": "Markdown。新しいタスクに渡され、実行中のタスクには次のターンから渡されます。",
   "Markdown. {name} follows these from its next turn.": "Markdown 対応。{name} は次のターンからこれに従います。",
