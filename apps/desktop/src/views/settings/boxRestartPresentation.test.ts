@@ -92,8 +92,8 @@ test('the update confirmation names the Box and promises only what the update do
   assert.match(confirm.description, /computer itself keeps running/)
   assert.match(confirm.description, /even if the install fails/)
   // It does not wait for running work, and says what happens to it.
-  assert.match(confirm.description, /A Task running on it stops where it is/)
-  assert.match(confirm.description, /Send a message to continue a stopped Task/)
+  assert.match(confirm.description, /A Job running on it stops where it is/)
+  assert.match(confirm.description, /Send a message to continue a stopped Job/)
   assert.doesNotMatch(confirm.description, /\bagents?\b|runtime|does not start while/i)
   assert.doesNotMatch(boxUpdateConfirm('Build box', undefined).description, /expected/)
   assert.doesNotMatch(confirm.description, /[\u2013\u2014]/)
@@ -105,7 +105,7 @@ test('updating another computer says it restarts now and what happens to its Tas
   assert.equal(confirm.title, 'Update Office mini?')
   assert.equal(
     confirm.description,
-    'This restarts Mexerica on Office mini now to install v0.127.0. A Task running on it stops where it is, and its other Tasks wait until it reconnects. Send a message to continue a stopped Task.',
+    'This restarts Mexerica on Office mini now to install v0.127.0. A Job running on it stops where it is, and its other Jobs wait until it reconnects. Send a message to continue a stopped Job.',
   )
 })
 

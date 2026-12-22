@@ -881,7 +881,7 @@ test('an older server shows its rules by Bot and claims nothing about the others
 test('stalled tasks diagnostic panel stays hidden without autopilot capability', async () => {
   const hidden = await render()
 
-  assert.doesNotMatch(hidden.text(), /Stalled tasks/)
+  assert.doesNotMatch(hidden.text(), /Stalled jobs/)
   assert.equal(
     calls.some((op) => op.kind === 'autopilotProposals'),
     false,
@@ -920,13 +920,13 @@ test('stalled tasks diagnostic panel runs read-only checks, opens tasks and dism
   }
   const view = await render()
 
-  assert.match(view.text(), /Stalled tasks/)
+  assert.match(view.text(), /Stalled jobs/)
   assert.match(view.text(), /Fix login tests/)
   assert.match(view.text(), /Yes, run the unit tests\./)
   assert.match(view.text(), /Diagnostic only/)
   assert.equal(view.container.querySelector('textarea'), null)
   assert.equal(view.button('Send reply'), undefined)
-  assert.equal(view.button('Open task')?.getAttribute('aria-label'), 'Open task: Fix login tests')
+  assert.equal(view.button('Open job')?.getAttribute('aria-label'), 'Open job: Fix login tests')
   assert.equal(
     view.button('Dismiss')?.getAttribute('aria-label'),
     'Dismiss proposal: Fix login tests',
@@ -937,8 +937,8 @@ test('stalled tasks diagnostic panel runs read-only checks, opens tasks and dism
     calls.some((op) => op.kind === 'autopilotDiagnose'),
     true,
   )
-  assert.match(view.text(), /Checked 1 task · 1 to review/)
-  await view.click('Open task')
+  assert.match(view.text(), /Checked 1 job · 1 to review/)
+  await view.click('Open job')
   assert.deepEqual(view.opened, ['stalled-1'])
   await view.click('Dismiss')
   await settle()
@@ -994,7 +994,7 @@ test('stalled tasks panel surfaces total failure, partial failure, runtime error
   }
   const view = await render()
 
-  assert.match(view.text(), /Could not load stalled tasks\./)
+  assert.match(view.text(), /Could not load stalled jobs\./)
   listFailed = false
   await view.click('Retry')
   await settle()
@@ -1003,14 +1003,14 @@ test('stalled tasks panel surfaces total failure, partial failure, runtime error
   // Total failure never reports "nothing needs attention".
   await view.click('Check now')
   await settle()
-  assert.match(view.text(), /Could not check stalled tasks\./)
+  assert.match(view.text(), /Could not check stalled jobs\./)
   assert.doesNotMatch(view.text(), /nothing needs attention/)
 
   // Partial failure surfaces failed count.
   diagnoseReply = { ok: true, value: { checked: 3, created: 1, failed: 1, proposals: [] } }
   await view.click('Check now')
   await settle()
-  assert.match(view.text(), /Checked 2 tasks · 1 to review \(1 failed\)/)
+  assert.match(view.text(), /Checked 2 jobs · 1 to review \(1 failed\)/)
 
   // Specific 409 runtime code surfaces actionable message.
   diagnoseReply = {
@@ -1115,16 +1115,16 @@ test('assisted replies require an explicit nonblank edit or suggestion and retai
     await pending.promise
   })
   await settle()
-  assert.match(view.text(), /This task is busy or has queued messages\./)
+  assert.match(view.text(), /This job is busy or has queued messages\./)
   assert.equal(textarea.disabled, false)
 
   const refusals = [
-    [409, 'stale', /This task changed since the check/],
+    [409, 'stale', /This job changed since the check/],
     [409, 'privacy_changed', /no longer private or uses Full Access/],
     [409, 'already_sent', /A reply was already sent/],
     [409, 'sending', /A reply is already being sent/],
     [409, 'closed', /This proposal is already closed/],
-    [503, 'unavailable', /Could not confirm the task is idle/],
+    [503, 'unavailable', /Could not confirm the job is idle/],
     [503, 'timeout', /Sending is taking longer than expected/],
     [504, 'timeout', /Sending is taking longer than expected/],
   ] as const
@@ -1249,7 +1249,7 @@ test('schedule opt-in, conflict refresh, pause and cadence use the latest revisi
   assert.match(view.text(), /Automatic checks/)
   assert.match(view.text(), /Nothing is sent automatically\./)
   // The schedule says the task text goes to the AI and what it costs.
-  assert.match(view.text(), /sends the text of up to 3 stalled private tasks to the AI/)
+  assert.match(view.text(), /sends the text of up to 3 stalled private jobs to the AI/)
   assert.match(view.text(), /uses your AI account or your team’s plan \(up to \d+ checks a day\)/)
 
   const enableSwitch = view.container.querySelector(
@@ -1613,7 +1613,7 @@ test('bounded autonomous replies require explicit consent, offer instant pause, 
   await settle()
   assert.match(view.text(), /Auto continued task/)
   assert.match(view.text(), /Sent automatically/)
-  await view.click('Open task')
+  await view.click('Open job')
   assert.deepEqual(view.opened, ['sess-auto-1'])
   await act(() => view.root.unmount())
 })
@@ -1809,13 +1809,13 @@ test('operational rules panel learns from private tasks, links evidence, enables
   assert.match(view.text(), /No operational rules yet/)
 
   // Onboarding scan suggests a rule with a verified evidence quote.
-  await view.click('Learn from my tasks')
+  await view.click('Learn from my jobs')
   await settle()
   assert.match(view.text(), /Ask before sensitive actions/)
   assert.match(view.text(), /Always ask me before touching billing/)
 
   // Clicking Open task jumps straight to the source private conversation.
-  await view.click('Open task')
+  await view.click('Open job')
   assert.deepEqual(view.opened, ['sess-evidence-1'])
 
   // Human explicitly enables the suggested rule.
@@ -1840,7 +1840,7 @@ test('operational rules panel learns from private tasks, links evidence, enables
   )
   await settle()
   assert.match(view.text(), /Memory learning is paused/)
-  assert.equal(view.button('Learn from my tasks')?.disabled, true)
+  assert.equal(view.button('Learn from my jobs')?.disabled, true)
   await act(() => view.root.unmount())
 })
 
@@ -1942,7 +1942,7 @@ for (const [error, notice] of [
     try {
       assert.ok(view.button('Enable'))
       await view.click(
-        error === 'berga_autopilot_rules_cooldown' ? 'Learn from my tasks' : 'Enable',
+        error === 'berga_autopilot_rules_cooldown' ? 'Learn from my jobs' : 'Enable',
       )
       await settle()
       assert.equal(calls.filter((op) => op.kind === 'autopilotRules').length, 2)
@@ -1968,7 +1968,7 @@ test('an active rule without source quotes stays revocable while paused', async 
   )
 
   assert.match(view.text(), /1 of 12 active/)
-  assert.equal(view.button('Open task'), undefined)
+  assert.equal(view.button('Open job'), undefined)
   assert.equal(view.button('Enable'), undefined)
   assert.equal(view.button('Revoke')?.disabled, false)
   await view.click('Revoke')
@@ -2020,7 +2020,7 @@ test('Open task buttons distinguish multiple quotes even across rules with ident
     },
   ])
   const labels = [...view.container.querySelectorAll('button')]
-    .filter((node) => node.textContent?.trim() === 'Open task')
+    .filter((node) => node.textContent?.trim() === 'Open job')
     .map((node) => node.getAttribute('aria-label') ?? '')
 
   assert.equal(labels.length, 6)

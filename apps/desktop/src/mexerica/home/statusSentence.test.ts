@@ -20,14 +20,14 @@ test('the first line says the questions waiting, with the server number as it is
   ])
   assert.deepEqual(statusText(summary({ questionsWaitingForYou: 12, tasksDone: 3 }), env)?.lines, [
     'Now: 12 questions waiting for you.',
-    'Last 7 days: 3 tasks done.',
+    'Last 7 days: 3 jobs done.',
   ])
 })
 
 test('the week line shows done tasks in the window, with singular and plural', () => {
-  assert.deepEqual(statusText(summary({ tasksDone: 1 }), env)?.lines, ['Last 7 days: 1 task done.'])
+  assert.deepEqual(statusText(summary({ tasksDone: 1 }), env)?.lines, ['Last 7 days: 1 job done.'])
   assert.deepEqual(statusText(summary({ tasksDone: 4 }), env)?.lines, [
-    'Last 7 days: 4 tasks done.',
+    'Last 7 days: 4 jobs done.',
   ])
 })
 
@@ -46,7 +46,7 @@ test('no questions waiting, known, is the quiet sentence', () => {
 test('a server that still sends conversations in progress or spend shows neither', () => {
   const facts = { runningNow: 3, spentUsd: 2.1, tasksDone: 1 } as TeamStatusSummary['facts']
 
-  assert.deepEqual(statusText(summary(facts), env)?.lines, ['Last 7 days: 1 task done.'])
+  assert.deepEqual(statusText(summary(facts), env)?.lines, ['Last 7 days: 1 job done.'])
 })
 
 test('nothing known shows nothing', () => {
