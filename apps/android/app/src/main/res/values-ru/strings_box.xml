@@ -3,7 +3,7 @@
     <string name="box_title">Компьютер Mexerica</string>
     <string name="box_setup">Настройка движка ИИ</string>
     <string name="box_connect">Подключите компьютер</string>
-    <string name="box_guide_body">Вашим Bot и задачам нужен движок ИИ. Подключите компьютер через Mexerica Desktop или попросите администратора команды поделиться им.</string>
+    <string name="box_guide_body">Вашим Bot и работам нужен движок ИИ. Подключите компьютер через Mexerica Desktop или попросите администратора команды поделиться им.</string>
     <string name="box_description">Компьютер Linux, который Mexerica запускает для вас, с Claude Code, Codex, Mexerica и другими инструментами ИИ. Войдите под своим аккаунтом.</string>
     <string name="box_description_opencode">Компьютер Linux, который Mexerica запускает для вас, с Claude Code, Codex, OpenCode и другими инструментами ИИ. Войдите под своим аккаунтом.</string>
     <string name="box_step1">1. Откройте Mexerica на компьютере.</string>

@@ -57,7 +57,7 @@ async function archiveShown(conversation: Partial<AgentConversation>) {
       ),
     )
 
-    return container.querySelector('button[aria-label="Archive Task"]') !== null
+    return container.querySelector('button[aria-label="Archive Job"]') !== null
   } finally {
     await act(() => root.unmount())
     container.remove()

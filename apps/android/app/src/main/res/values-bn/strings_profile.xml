@@ -105,7 +105,7 @@
     <string name="profile_deletion_status_completed">সম্পন্ন</string>
     <string name="profile_deletion_status_unknown">অজানা অবস্থা (%1$s)</string>
     <string name="profile_deletion_requested_at">অনুরোধের সময়: %1$s</string>
-    <string name="profile_deletion_complete_by">সম্পূর্ণ করুন: %1$s-এর মধ্যে</string>
+    <string name="profile_deletion_complete_by">অ্যাকাউন্ট বন্ধ হওয়ার তারিখ: %1$s</string>
     <string name="profile_deletion_send_code_to">%1$s-এ যাচাইকরণ কোড পাঠান।</string>
     <string name="profile_deletion_send_code_failed">কোড পাঠানো যায়নি। আবার চেষ্টা করুন।</string>
     <string name="profile_deletion_no_receipt">সার্ভার রসিদ দেয়নি। আবার চেষ্টার আগে অবস্থা দেখুন।</string>

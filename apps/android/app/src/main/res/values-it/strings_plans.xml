@@ -31,8 +31,8 @@
         <item quantity="other">%1$d passaggi</item>
     </plurals>
     <plurals name="plans_job_count">
-        <item quantity="one">%1$d attività</item>
-        <item quantity="other">%1$d attività</item>
+        <item quantity="one">%1$d lavoro</item>
+        <item quantity="other">%1$d lavori</item>
     </plurals>
     <plurals name="plans_command_count">
         <item quantity="one">%1$d comando</item>
