@@ -25,8 +25,8 @@ final class HomeTabsUITests: XCTestCase {
         tabs.buttons["Inbox"].tap()
         XCTAssertTrue(tabs.buttons["Inbox"].isSelected)
         tabs.buttons["Tasks"].tap()
-        XCTAssertTrue(app.buttons["Account"].exists)
-        app.buttons["Account"].tap()
+        XCTAssertTrue(app.accountEntry.exists)
+        app.accountEntry.tap()
         XCTAssertTrue(app.buttons["Connectors"].waitForExistence(timeout: 5))
         shot("native-tabs-account-workspace")
         app.buttons["Connectors"].tap()
@@ -132,7 +132,7 @@ final class HomeTabsUITests: XCTestCase {
         tabs.buttons["Inbox"].tap()
         XCTAssertTrue(tabs.buttons["Inbox"].isSelected)
         shot("review-inbox")
-        app.buttons["Account"].tap()
+        app.accountEntry.tap()
         XCTAssertTrue(app.buttons["Connectors"].waitForExistence(timeout: 5))
         app.buttons["Connectors"].tap()
         XCTAssertTrue(app.navigationBars["Connectors"].waitForExistence(timeout: 5))
@@ -226,7 +226,7 @@ final class HomeTabsUITests: XCTestCase {
         app.launchEnvironment = ["NUPHOS_PREVIEW_RESPONSES": fixture.path]
         app.launch()
 
-        XCTAssertTrue(app.buttons["Account"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.accountEntry.waitForExistence(timeout: 10))
         let window = app.windows.firstMatch.frame
         let team = app.buttons["Switch team"].firstMatch.frame
         for name in ["New Task", "Computers & AI", "Account"] {

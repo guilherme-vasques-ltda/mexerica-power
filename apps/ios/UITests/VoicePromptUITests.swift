@@ -7,7 +7,7 @@ final class VoicePromptUITests: XCTestCase {
         let app = XCUIApplication()
         app.launchArguments = ["-preview-home", "-preview-no-push"]
         app.launch()
-        let account = app.buttons["Account"].firstMatch
+        let account = app.accountEntry
         XCTAssertTrue(account.waitForExistence(timeout: 10), "No Account button")
         account.tap()
         let field = app.descendants(matching: .any).matching(identifier: "voice.prompt").firstMatch

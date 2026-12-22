@@ -22,8 +22,8 @@ final class TwoFactorUITests: XCTestCase {
     }
 
     private func openTwoFactor(_ app: XCUIApplication) {
-        XCTAssertTrue(app.buttons["Account"].waitForExistence(timeout: 15))
-        app.buttons["Account"].tap()
+        XCTAssertTrue(app.accountEntry.waitForExistence(timeout: 15))
+        app.accountEntry.tap()
         tapRow("Two-factor authentication", in: app)
     }
 

@@ -40,7 +40,7 @@ final class AIConsentUITests: XCTestCase {
         capture("Consent screen")
         agree.tap()
         capture("After agreeing")
-        XCTAssertTrue(app.buttons["Account"].waitForExistence(timeout: 20), "agreeing left the user on the consent screen")
+        XCTAssertTrue(app.accountEntry.waitForExistence(timeout: 20), "agreeing left the user on the consent screen")
     }
 
     /// The notice is read in the person's language: every language the app ships, not only Chinese.

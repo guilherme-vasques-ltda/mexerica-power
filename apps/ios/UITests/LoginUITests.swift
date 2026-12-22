@@ -84,7 +84,7 @@ final class LoginUITests: XCTestCase {
         XCTAssertTrue(code.waitForExistence(timeout: 5))
         code.tap()
         code.typeText("123456")
-        let account = app.buttons["Account"]
+        let account = app.accountEntry
         XCTAssertTrue(account.waitForExistence(timeout: 10))
         account.tap()
         app.buttons["Add account"].tap()
@@ -135,7 +135,7 @@ final class LoginUITests: XCTestCase {
         code.tap()
         code.typeText("123456")
 
-        let account = app.buttons["Account"]
+        let account = app.accountEntry
         XCTAssertTrue(account.waitForExistence(timeout: 10))
         account.tap()
         app.buttons["Add account"].tap()

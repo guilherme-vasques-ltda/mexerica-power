@@ -54,8 +54,8 @@ final class VoiceSettingsBlocksUITests: XCTestCase {
         app.launchArguments = ["-preview-home", "-preview-no-push"]
         app.launchEnvironment = ["NUPHOS_PREVIEW_RESPONSES": live.path]
         app.launch()
-        XCTAssertTrue(app.buttons["Account"].waitForExistence(timeout: 15))
-        app.buttons["Account"].tap()
+        XCTAssertTrue(app.accountEntry.waitForExistence(timeout: 15))
+        app.accountEntry.tap()
         let settings = app.buttons["Settings"]
         XCTAssertTrue(settings.waitForExistence(timeout: 10), "No Settings in the account sheet")
         settings.tap()

@@ -10,7 +10,7 @@ final class ComputerNotificationsUITests: XCTestCase {
         app.launchArguments = ["-preview-home", "-preview-saved-account", "-preview-no-push", "-AppleInterfaceStyle", "Light"]
         app.launchEnvironment["NUPHOS_PREVIEW_RESPONSES"] = fixture.path
         app.launch()
-        let account = app.buttons["Account"]
+        let account = app.accountEntry
         XCTAssertTrue(account.waitForExistence(timeout: 15))
         account.tap()
         XCTAssertTrue(app.navigationBars["Account"].waitForExistence(timeout: 5))
