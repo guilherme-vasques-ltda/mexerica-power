@@ -19,11 +19,18 @@ CLI host as a separate process over stdio (`src/host-index.ts`): the host pipes
 the device tunnel's `whatsapp` stream to it. There the session and the inbox
 live in a local store sealed with a key that never leaves that computer, and a
 received message leaves only as a notice — `{account, generation, id, chatKey,
-fromMe, group, kind, timestamp}` — where `chatKey` is an HMAC of the chat. The
+fromMe, group, kind, timestamp}`, and for a media its `{type, seconds, bytes}` — where `chatKey` is an HMAC of the chat. The
 server answers by chat key (`message.replyTo`, `inbox.read`, `inbox.keepSent`,
 media and pictures resolve the address here); it never names a chat address and
 never holds the session. The server-side mode above stays for deployments that
 do not opt in with `MEXERICA_WHATSAPP_HOST`.
+
+Here there is no `hello`: the server asks `host.features` instead, and reads a
+bridge that refuses it as one from before 0.2.0. With `inbox.transcript`, the
+text of a transcribed audio or video is kept beside its message on that computer
+(`inbox.keepTranscript {account, generation, chatKey, id, text}`, `null` forgets
+it) and comes back with `inbox.read`; a bridge without it is given nothing to
+transcribe.
 
 ## What stays on the server
 

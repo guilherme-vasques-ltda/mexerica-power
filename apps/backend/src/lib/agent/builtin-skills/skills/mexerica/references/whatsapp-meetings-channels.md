@@ -12,7 +12,7 @@ Installed from **Plugins → WhatsApp** (`whatsapp-bridge`), which runs as a sep
   - Power: **`view`** (read-only; options: `view`, `reply-direct`, `reply-groups`).
   - Send mode: **`ask`** (always asks your approval before sending; option: `auto`).
   - Inbox retention: **7, 30 (default), or 90 days**. Recent history import is only readable by the Bot if explicitly enabled.
-  - Audio/video transcription: saved sealed directly onto the incoming message.
+  - Audio/video transcription: saved sealed directly onto the incoming message. In host mode the text stays on the Bot's computer and shows while that computer is on; if it is off for over an hour after the audio arrives, the transcription ends as failed.
 - **Built-in send rate limits:** wait **20 s** after the contact's last message (0–600 s), max **3 replies/min** (1–20), **30 s** gap per contact (0–3,600 s), **10 s** gap across all chats (0–600 s).
 
 ## Meeting Bots (Recall.ai)
