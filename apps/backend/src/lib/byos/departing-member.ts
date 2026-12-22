@@ -9,6 +9,7 @@ import { revokeOfficialMcpOnDeparture } from '@/mexerica/official-mcp/departures
 import { revokeGoogleCalendarOnDeparture } from '@/mexerica/google-calendar/departures'
 import { removeCalendlyOnDeparture } from '@/mexerica/calendly/departures'
 import { removeLinearOnDeparture } from '@/mexerica/linear/departures'
+import { removeMailOnDeparture } from '@/mexerica/mail/departures'
 import { teamByosBindings } from '@/models'
 
 import type { BindingAccess } from '@/models'
@@ -25,6 +26,7 @@ export async function revokeDepartedMember(teamId: string, userId: string, by: D
   await revokeGoogleCalendarOnDeparture(teamId, userId)
   await removeCalendlyOnDeparture(teamId, userId)
   await removeLinearOnDeparture(teamId, userId)
+  await removeMailOnDeparture(teamId, userId)
 }
 
 /**

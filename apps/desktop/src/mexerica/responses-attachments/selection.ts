@@ -1,8 +1,13 @@
 import { whole } from './contract.ts'
 
+import type { VideoRange } from '../../../shared/mexerica/video-attachments.ts'
 import type { AttachmentRange, InspectedAttachment, Limits, Selection } from './contract.ts'
 
-export type Picked = { path: string; file: InspectedAttachment; range: AttachmentRange }
+export type Picked = {
+  path: string
+  file: InspectedAttachment
+  range: AttachmentRange | VideoRange
+}
 export type RangeIssue = 'pages' | 'page_limit' | 'time' | 'clip'
 export type TotalIssue = 'count' | 'bytes'
 
@@ -12,9 +17,11 @@ const CANDIDATE = /\.(pdf|wav)$/i
 export const isCandidatePath = (path: string) => CANDIDATE.test(path)
 
 /** A whole PDF, or the first part of a recording up to the clip limit. */
-export function defaultRange(file: InspectedAttachment, limits: Limits): AttachmentRange {
+export function defaultRange(file: InspectedAttachment, limits: Limits): Picked['range'] {
   if (file.kind === 'pdf')
     return { kind: 'pdf', firstPage: 1, lastPage: file.pageCount, pageCount: file.pageCount }
+  if (file.kind === 'video')
+    return { kind: 'video', mime: file.mime, size: file.size, durationMs: file.durationMs }
 
   return {
     kind: 'audio',
@@ -43,7 +50,7 @@ export function rangeIssue(range: AttachmentRange, limits: Limits): RangeIssue |
 
 /** What leaves the computer: a PDF is counted whole, a recording by the part chosen. */
 export function sentBytes({ file, range }: Picked) {
-  if (range.kind === 'pdf' || file.kind === 'pdf') return file.size
+  if (range.kind !== 'audio' || file.kind !== 'audio') return file.size
   const share = (range.endMs - range.startMs) / Math.max(range.durationMs, 1)
 
   return Math.ceil(file.size * Math.min(Math.max(share, 0), 1))

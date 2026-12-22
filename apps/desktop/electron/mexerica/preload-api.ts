@@ -7,6 +7,7 @@ import {
   BROWSER_POPUP_AUDIO_CHANNEL,
 } from '../../shared/mexerica/browser-audio'
 
+import { agentCredentialsPreloadApi } from './agent-credentials/preload'
 import { approvalDefaultPreloadApi } from './approval-default-preload'
 import { audioToolsPreloadApi, voiceCostPreloadApi } from './audio-tools-preload'
 import { botConnectorsPreloadApi } from './bot-connectors-preload'
@@ -30,6 +31,7 @@ import { mcpIconsPreloadApi } from './mcp-icons-preload'
 import { memoryPreloadApi } from './memory-preload'
 import { personalAreasPreloadApi } from './personal-areas-preload'
 import { pluginComponentsPreloadApi } from './plugin-components-preload'
+import { mailPreloadApi } from './mail-preload'
 import { pluginsPreloadApi } from './plugins-preload'
 import { projectsPreloadApi } from './projects-preload'
 import { publicSearchPreloadApi } from './public-search-preload'
@@ -80,6 +82,7 @@ export function mexericaPreloadApi(subscribeDeepLink: Subscribe) {
     ...autoCompactionPreloadApi,
     ...responseStylePreloadApi,
     ...approvalDefaultPreloadApi,
+    ...agentCredentialsPreloadApi,
     ...memoryPreloadApi,
     atlasGmailAccounts: (teamId: string, botId?: string) =>
       ipcRenderer.invoke('atlas:gmailAccounts', teamId, botId),
@@ -344,6 +347,7 @@ export function mexericaPreloadApi(subscribeDeepLink: Subscribe) {
     },
     ...storagePreloadApi,
     ...pluginsPreloadApi,
+    ...mailPreloadApi,
     ...botConnectorsPreloadApi,
     ...homePreloadApi,
     ...mcpIconsPreloadApi,
@@ -416,6 +420,8 @@ export function mexericaPreloadApi(subscribeDeepLink: Subscribe) {
       ipcRenderer.invoke('agent:mexericaDeviceAppsCapabilities'),
     mexericaDeviceAppsPersonalComputers: (teamId: string, userId: string) =>
       ipcRenderer.invoke('agent:mexericaDeviceAppsPersonalComputers', teamId, userId),
+    mexericaDeviceAppsAccountDevices: (teamId: string, userId: string) =>
+      ipcRenderer.invoke('agent:mexericaDeviceAppsAccountDevices', teamId, userId),
     mexericaDeviceAppsGrants: (botId: string) =>
       ipcRenderer.invoke('agent:mexericaDeviceAppsGrants', botId),
     mexericaDeviceAppsSetGrant: (input: unknown) =>

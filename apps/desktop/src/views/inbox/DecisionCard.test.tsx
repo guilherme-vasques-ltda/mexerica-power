@@ -32,6 +32,8 @@ mock.module('../../components/channels/ChannelFiles', () => ({
 }))
 
 const { DecisionCard } = await import('./DecisionCard')
+const { QueryClientProvider } = await import('@tanstack/react-query')
+const { queryClient } = await import('../../lib/query/client')
 
 function setUpDom() {
   const dom = new Window()
@@ -186,4 +188,145 @@ test('the Inbox shows the files a question attaches, under its body', async () =
 
   assert.ok(ship && files?.compareDocumentPosition(ship) === dom.Node.DOCUMENT_POSITION_FOLLOWING)
   await act(() => root.unmount())
+})
+
+const suggestion = {
+  requestId: 'earlier',
+  sessionId: 'task-0',
+  title: 'Site da padaria',
+  question: 'Which palette should I use?',
+  choices: ['Warm'],
+  answeredAt: '2026-12-10T12:00:00Z',
+}
+
+async function openPreference(
+  api: Record<string, unknown> | undefined,
+  fields: Partial<AgentInputRequest> = {},
+) {
+  const dom = setUpDom()
+
+  Object.assign(dom, { api })
+  queryClient.clear()
+  const { createRoot } = await import('react-dom/client')
+  const container = dom.document.createElement('div')
+
+  dom.document.body.append(container)
+  const root = createRoot(container as unknown as HTMLElement)
+  const answers: unknown[] = []
+
+  // A read settles after the render that asked for it.
+  const settle = async () => {
+    for (let turn = 0; turn < 3; turn += 1)
+      await act(() => new Promise<void>((resolve) => setTimeout(resolve, 10)))
+  }
+
+  await act(() =>
+    root.render(
+      createElement(
+        QueryClientProvider,
+        { client: queryClient },
+        createElement(DecisionCard, {
+          teamId: 'team',
+          conversation,
+          bot: undefined,
+          request: {
+            id: 'call-3',
+            category: 'preference',
+            question: 'Which palette should I use?',
+            options: ['Warm', 'Cool'],
+            askedAt: '2026-12-21T09:00:00Z',
+            status: 'open',
+            ...fields,
+          },
+          keys: true,
+          onAnswer: (answer) => answers.push(answer),
+          onSnooze: () => {},
+          onDismiss: () => {},
+          onOpenSource: () => {},
+        }),
+      ),
+    ),
+  )
+  await settle()
+  const click = async (label: string) => {
+    const button = [...container.querySelectorAll('button')].find((b) => b.textContent === label)
+
+    assert.ok(button, label)
+    await act(() => button.click())
+    await settle()
+  }
+
+  return { container, answers, click, close: () => act(() => root.unmount()) }
+}
+
+test('a suggested answer shows where it comes from and is sent only once confirmed', async () => {
+  const card = await openPreference({ agentAnswerSuggestion: async () => suggestion })
+  const text = card.container.textContent ?? ''
+
+  assert.match(text, /Berga suggests: Warm/)
+  assert.match(
+    text,
+    /You answered “Warm” to “Which palette should I use\?” on .*2026.*Site da padaria/,
+  )
+  assert.deepEqual(card.answers, [])
+  await card.click('Use this answer')
+  assert.deepEqual(card.answers, [{ choices: ['Warm'], suggestedFrom: 'earlier' }])
+  await card.close()
+})
+
+test('“Don’t suggest again” hides the suggestion and answers nothing', async () => {
+  let muted = false
+  const calls: unknown[][] = []
+  const card = await openPreference({
+    agentAnswerSuggestion: async () => (muted ? null : suggestion),
+    agentMuteAnswerSuggestion: async (...args: unknown[]) => {
+      calls.push(args)
+      muted = args[3] as boolean
+
+      return { ok: true, muted }
+    },
+  })
+
+  await card.click('Don’t suggest again')
+  assert.deepEqual(calls, [['task-1', 'call-3', 'team', true]])
+  assert.doesNotMatch(card.container.textContent ?? '', /Berga suggests/)
+  assert.deepEqual(card.answers, [])
+  await card.close()
+})
+
+test('the question reads as before with no suggestion, a failed read or an older app', async () => {
+  for (const api of [
+    { agentAnswerSuggestion: async () => null },
+    {
+      agentAnswerSuggestion: async () => {
+        throw new Error('offline')
+      },
+    },
+    {},
+  ]) {
+    const card = await openPreference(api)
+
+    assert.doesNotMatch(card.container.textContent ?? '', /Berga suggests/)
+    await card.click('2Cool')
+    assert.deepEqual(card.answers, [{ choices: ['Cool'] }])
+    await card.close()
+  }
+})
+
+test('an approval never asks for a suggestion', async () => {
+  let asked = 0
+  const card = await openPreference(
+    {
+      agentAnswerSuggestion: async () => {
+        asked += 1
+
+        return suggestion
+      },
+    },
+    { category: 'approval' },
+  )
+
+  assert.equal(asked, 0)
+  assert.doesNotMatch(card.container.textContent ?? '', /Berga suggests/)
+  await card.close()
 })

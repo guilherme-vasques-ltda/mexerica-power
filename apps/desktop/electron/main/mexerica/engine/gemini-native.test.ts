@@ -253,3 +253,56 @@ test('eligibility and billing evidence are checked before keys; cancelling a liv
   assert.equal(cancelled, true)
   assert.deepEqual(receipts, ['cancelled'])
 })
+
+test('approved inline video is sent once and an oversized request never posts', async (t) => {
+  const { host, id } = setup(t)
+  const bodies: string[] = []
+  const create = () =>
+    createGeminiNativeTurn({
+      model,
+      access,
+      tools: [],
+      authorizeTool: () => false,
+      async transport(_url, init) {
+        bodies.push(String(init?.body))
+
+        return stream(frame([{ text: 'Sample reply.' }], true))
+      },
+    })
+  const visible: string[] = []
+  const request = {
+    conversation: 'fixture-video',
+    prompt: 'What happens?',
+    text: (part: string) => visible.push(part),
+  }
+  const inlineData = { mimeType: 'video/webm', data: 'c3ludGhldGlj' }
+  const approved = create()
+  const callback = t.mock.fn(() => ({ parts: [{ inlineData }], check: () => undefined }))
+
+  await host.connect(id, { ...config, model, baseUrl }, credential)
+  await host.turnWithToolExchange(id, { ...request, selectedVideo: callback }, approved.adapter)
+  assert.equal(callback.mock.callCount(), 1)
+  assert.equal(bodies.length, 1)
+  assert.deepEqual(JSON.parse(bodies[0]).contents[0].parts, [
+    { inlineData },
+    { text: request.prompt },
+  ])
+  assert.deepEqual(visible, ['Sample reply.'])
+  const oversized = create()
+
+  await assert.rejects(
+    host.turnWithToolExchange(
+      id,
+      {
+        ...request,
+        selectedVideo: () => ({
+          parts: [{ inlineData: { ...inlineData, data: 'A'.repeat(20_000_000) } }],
+          check: () => undefined,
+        }),
+      },
+      oversized.adapter,
+    ),
+  )
+  assert.equal(oversized.hasDispatched(), false)
+  assert.equal(bodies.length, 1)
+})
