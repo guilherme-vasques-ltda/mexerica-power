@@ -201,6 +201,8 @@ test('a covered name in the request must be on the chosen control', async () => 
     ['Enviar para bruno@a.com', [{ label: 'Enviar para ana@a.com' }, cancel], 'target_not_found'],
     ['Enviar para Ana', [{ label: 'Send to Mariana' }, cancel], 'target_not_found'],
     ['Bruno', [{ label: 'Ana' }, cancel], 'target_not_found'],
+    ['Enviar para Bruno', [{ label: 'Enviar para Ana, Bruno e Caio' }, cancel], 'target_not_found'],
+    ['Enviar para Bruno', [{ label: 'Excluir conversa com Bruno' }, cancel], 'target_not_found'],
     ['🎉', [{ label: '🎂' }, cancel], 'target_not_found'],
     ['Enviar para Bruno', [cancel, { label: 'Fechar' }], 'target_not_found'],
     [

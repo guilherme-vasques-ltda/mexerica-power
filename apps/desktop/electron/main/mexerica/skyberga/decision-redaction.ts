@@ -131,7 +131,7 @@ export function choiceDoubt(
   const asked = coveredWords(request)
 
   if (asked === null) return null
-  const carries = (node: AxText) => !!coveredWords(nameOf(node))?.includes(asked)
+  const carries = (node: AxText) => !!coveredWords(nameOf(node))?.startsWith(asked)
 
   if (!carries(chosen)) return 'target_not_found'
   const name = exportAxLabel(nameOf(chosen))
