@@ -131,7 +131,7 @@ function PersonalTasksContent({
             onClick={() => open({ kind: 'editor' })}
           >
             <Plus size={18} aria-hidden />
-            {t('New task')}
+            {t('New task|personalTasks')}
           </button>
         </header>
         {show === 'today' && progress.total > 0 && (

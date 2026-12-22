@@ -166,7 +166,7 @@ async function poll() {
 
 test('a failed periodic read preserves the open draft through network recovery', async () => {
   await show(ready)
-  await click('Task plan')
+  await click('Job plan')
   await type('input', 'Draft goal')
   await type('textarea', 'Draft step')
   failure = new Error('The network request timed out')
@@ -191,19 +191,19 @@ test('a failed periodic read preserves the open draft through network recovery',
 
 test('a refused periodic read closes the editor and deletes its draft', async () => {
   await show(proposed('Existing goal'))
-  await click('Task plan')
+  await click('Job plan')
   await click('Edit')
   await type('input', 'Local draft')
   failure = new AtlasHttpError(403)
   await poll()
-  assert.equal(button('Task plan'), undefined)
+  assert.equal(button('Job plan'), undefined)
   assert.equal(body.querySelector('input'), null)
   assert.equal(queryClient.getQueryData(queryKeys.taskPlan('team', 'task', viewer)), null)
 
   failure = undefined
   await act(async () => queryClient.refetchQueries())
   assert.equal(body.querySelector('input'), null)
-  await click('Task plan')
+  await click('Job plan')
   await click('Edit')
   assert.equal(body.querySelector('input')?.value, 'Existing goal')
 })
@@ -212,7 +212,7 @@ test('losing edit access hides the draft but leaves the shared plan readable', a
   const view = proposed('Shared goal')
 
   await show(view)
-  await click('Task plan')
+  await click('Job plan')
   await click('Edit')
   await type('input', 'Local draft')
   answer = { ...view, owner: false }
@@ -224,12 +224,12 @@ test('losing edit access hides the draft but leaves the shared plan readable', a
 
 test('a refused save closes the editor without resending the draft', async () => {
   await show(ready)
-  await click('Task plan')
+  await click('Job plan')
   await type('input', 'Local draft')
   await type('textarea', 'One step')
   writeFailure = new AtlasHttpError(403)
   await click('Save')
-  assert.equal(button('Task plan'), undefined)
+  assert.equal(button('Job plan'), undefined)
   assert.equal(body.querySelector('input'), null)
   assert.deepEqual(writes, [
     { action: 'draft', goal: 'Local draft', steps: ['One step'], revision: 0 },
@@ -238,7 +238,7 @@ test('a refused save closes the editor without resending the draft', async () =>
 
 test('a write conflict fetches the new revision without resending the draft', async () => {
   await show(ready)
-  await click('Task plan')
+  await click('Job plan')
   await type('input', 'Local draft')
   await type('textarea', 'One step')
   answer = proposed('Remote plan')
@@ -257,14 +257,14 @@ test('switching accounts on the same task cannot reopen the first draft', async 
   const firstView = proposed('First account plan')
 
   await show(firstView)
-  await click('Task plan')
+  await click('Job plan')
   await click('Edit')
   await type('input', 'First account draft')
   viewer = 'another-viewer'
   answer = proposed('Second account plan')
   await render()
   assert.equal(body.querySelector('input'), null)
-  await click('Task plan')
+  await click('Job plan')
   await click('Edit')
   assert.equal(body.querySelector('input')?.value, 'Second account plan')
   await type('input', 'Second account draft')
@@ -273,7 +273,7 @@ test('switching accounts on the same task cannot reopen the first draft', async 
   answer = firstView
   await render()
   assert.equal(body.querySelector('input'), null)
-  await click('Task plan')
+  await click('Job plan')
   await click('Edit')
   assert.equal(body.querySelector('input')?.value, 'First account plan')
   assert.deepEqual(writes, [])
@@ -281,12 +281,12 @@ test('switching accounts on the same task cannot reopen the first draft', async 
 
 test('an old server has no task plan button', async () => {
   await show(null)
-  assert.equal(button('Task plan'), undefined)
+  assert.equal(button('Job plan'), undefined)
 })
 
 test('pasting a plan needs a separate approval before evidence can be sent and reviewed', async () => {
   await show(ready)
-  await click('Task plan')
+  await click('Job plan')
   assert.equal(button('Save')?.disabled, true)
   await type('input', 'Prepare guide')
   await type('textarea', 'Draft\nReview')
@@ -339,7 +339,7 @@ test('a contributor can submit evidence but cannot approve, cancel, or pause', a
       steps: [{ title: 'First', accepted: false }],
     },
   })
-  await click('Task plan')
+  await click('Job plan')
   assert.ok(button('Submit evidence'))
   for (const label of ['Approve', 'Cancel plan', 'Pause', 'Accept step'])
     assert.equal(button(label), undefined)

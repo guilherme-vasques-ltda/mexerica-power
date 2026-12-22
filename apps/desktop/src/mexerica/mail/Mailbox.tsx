@@ -7,22 +7,22 @@ import { t } from '../../i18n'
 import { queryClient } from '../../lib/query/client'
 
 import { AccountsPage, TurnOffEmail } from './AccountsPage'
+import { answersFor } from './answers'
 import { mailClient } from './client'
 import { Composer } from './Composer'
 import { ConnectAccountForm } from './ConnectAccountForm'
 import { DraftList } from './DraftList'
 import { describeMailError, mailError, mailErrorCode } from './errors'
-import { longDate } from './format'
 import { MailNav, MailPlaceSelect } from './MailNav'
 import { MessageList } from './MessageList'
-import { messageKey, replyDraft } from './model'
+import { messageKey } from './model'
 import { ListSkeleton } from './parts'
-import { mailKeys, useMailAccounts, useMailDrafts, useMailFolders } from './queries'
+import { mailKeys, useMailAccounts, useMailDrafts, useMailFolders, useMailState } from './queries'
 import { Reader } from './Reader'
 import { useMailActions } from './use-mail-actions'
 
 import type { MailScope } from './client'
-import type { MailAccount, Message, MessageAction } from '../../../shared/mexerica/mail-contract'
+import type { MailAccount, MessageAction } from '../../../shared/mexerica/mail-contract'
 import type { Place } from './MailNav'
 import type { OpenMessage } from './Reader'
 import type { ActionBatch } from './use-mail-actions'
@@ -91,7 +91,7 @@ function placeFor(chosen: Place | null, accounts: MailAccount[]): Place {
   return several ? { kind: 'all' } : { kind: 'folder', accountId: accounts[0].id, folder: null }
 }
 
-type Writing = ComposerStart & { key: number }
+type Writing = ComposerStart & { key: string }
 
 function Reading({
   scope,
@@ -105,20 +105,20 @@ function Reading({
   const [chosen, setChosen] = useState<Place | null>(null)
   const [open, setOpen] = useState<OpenMessage | null>(null)
   const [writing, setWriting] = useState<Writing | null>(null)
-  const count = useRef(0)
   const saving = useRef<Promise<unknown>>(Promise.resolve())
   const onFlush = useCallback((next: Promise<unknown>) => {
     saving.current = next
   }, [])
   const actions = useMailActions(scope)
   const drafts = useMailDrafts(scope)
+  const state = useMailState(scope)
   const place = placeFor(chosen, accounts)
   const accountId = place.kind === 'folder' ? place.accountId : undefined
   const folders = useMailFolders(scope, accountId)
   const inbox = folders.data?.find((folder) => folder.role === 'inbox')?.path ?? 'INBOX'
   const folder = place.kind === 'folder' ? (place.folder ?? inbox) : undefined
   const role = folders.data?.find((item) => item.path === folder)?.role
-  const compose = (start: ComposerStart) => setWriting({ ...start, key: ++count.current })
+  const compose = (start: ComposerStart) => setWriting({ ...start, key: crypto.randomUUID() })
   const write = () => compose({ accountId: accountId ?? open?.accountId ?? accounts[0].id })
   const go = (next: Place) => {
     setChosen(next)
@@ -155,18 +155,8 @@ function Reading({
 
     return done
   }
-  const reply = (message: Message) =>
-    compose({
-      accountId: message.accountId,
-      prefill: replyDraft(
-        message,
-        t('On {date}, {name} wrote:', {
-          date: longDate(message.date),
-          name: message.from[0]?.name || message.from[0]?.address || t('Unknown sender'),
-        }),
-        accounts.find((account) => account.id === message.accountId)?.address,
-      ),
-    })
+  const offered = state.data?.mail.features ?? []
+  const answers = answersFor(accounts, offered.includes('forward'), compose)
   const detail = Boolean(writing ?? open)
 
   return (
@@ -209,6 +199,7 @@ function Reading({
             }
             accounts={accounts}
             showRecipients={role === 'sent' || role === 'drafts'}
+            searchFilters={offered.includes('search')}
             openKey={open ? messageKey(open) : null}
             busy={actions.busy}
             onOpen={(message) => {
@@ -239,7 +230,7 @@ function Reading({
             accounts={accounts}
             busy={actions.busy}
             onBack={() => setOpen(null)}
-            onReply={reply}
+            answers={answers}
             onAct={(action) =>
               void act([{ accountId: open.accountId, messageIds: [open.id] }], action)
             }

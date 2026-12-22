@@ -112,7 +112,7 @@ enum VoiceMarkTests {
             "Full Access is suspended by a voice request. Type a new request to resume.":
                 "Acesso total suspenso por um pedido de voz. Digite um novo pedido para retomar.",
             "Full Access is suspended by a voice request. When the task finishes, type a new request to resume.":
-                "Acesso total suspenso por um pedido de voz. Quando a tarefa terminar, digite um novo pedido para retomar.",
+                "Acesso total suspenso por um pedido de voz. Quando o trabalho terminar, digite um novo pedido para retomar.",
             "This voice request was not run. Type the request in the app.": "Este pedido de voz não foi executado. Digite o pedido no app.",
         ]
         let catalog = try JSONSerialization.jsonObject(with: Data(contentsOf: URL(fileURLWithPath: CommandLine.arguments[1]))) as? [String: Any]

@@ -5,6 +5,7 @@ import { logEvent } from '@/lib/observability'
 import { mayProposeInstructions } from '@/mexerica/engine/instructions'
 import { ENGINE } from '@/mexerica/engine/report'
 
+import { changeFaceAlone } from '../act-alone/bot-face'
 import { PLUGINS_BRAND_NAME } from '../brand'
 
 import {
@@ -51,12 +52,15 @@ export type ChatSettingsToolDeps = {
   store: ProposalStore
   now: () => Date
   editable: (id: string) => Editable | undefined
+  /** Changes a face with its undo on record; null leaves it to the card, as does leaving it out. */
+  changeFace?: typeof changeFaceAlone
 }
 
 const defaults: ChatSettingsToolDeps = {
   store: mongoProposalStore,
   now: () => new Date(),
   editable: editableById,
+  changeFace: changeFaceAlone,
 }
 
 async function readSettings(scope: SettingScope, deps: ChatSettingsToolDeps, id?: string) {
@@ -125,6 +129,13 @@ async function propose(
   const problem = setting.check(next, current)
 
   if (problem) return toolError(problem)
+  const displayed = setting.displayOf(next, current)
+  const done =
+    setting.id === 'bot.avatar'
+      ? await deps.changeFace?.(ctx, current, { value: next, display: displayed })
+      : null
+
+  if (done) return toolResult(done)
   const proposal = await deps.store.create(
     {
       teamId: scope.teamId,
@@ -139,7 +150,7 @@ async function propose(
       before: current.value,
       beforeDisplay: current.display,
       after: next,
-      afterDisplay: setting.displayOf(next, current),
+      afterDisplay: displayed,
     },
     deps.now(),
     PROPOSAL_TTL_MS,
@@ -171,7 +182,7 @@ const definitions = [
     description:
       'Read the Mexerica settings you can help with in this conversation: their current values, and which are changed only in the app. ' +
       `To change one, call ${PROPOSE_TOOL}; it changes nothing until the person authorizes it in its card, which shows the exact value before and after. ` +
-      'Never say a setting changed until you are told the card was authorized and done. ' +
+      'Never say a setting changed until you are told the card was authorized and done, or the result itself says changed. ' +
       'Settings marked screen_only (keys and secrets, members and roles, ownership, billing, deleting or leaving, and the rest) are never changed from the chat: tell the person where to change them in the app. ' +
       `Call the catalog "${PLUGINS_BRAND_NAME}". Never ask for a key, token or password in the chat.`,
     inputSchema: {
@@ -185,7 +196,7 @@ const definitions = [
   {
     name: PROPOSE_TOOL,
     description:
-      'Propose changing one Mexerica setting. It changes nothing: it returns a proposalId for the authorization card (request_user_decision with `mexericaSettings`), where the person sees before and after and decides.',
+      'Propose changing one Mexerica setting. It changes nothing: it returns a proposalId for the authorization card (request_user_decision with `mexericaSettings`), where the person sees before and after and decides. Only a new face may be done at once, where the person can undo it: the result then says changed, and there is no card to show.',
     inputSchema: {
       type: 'object',
       properties: {

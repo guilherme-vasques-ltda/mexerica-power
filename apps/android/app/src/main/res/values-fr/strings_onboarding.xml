@@ -4,10 +4,10 @@
     <string name="onboarding_switch_account">Changer de compte</string>
     <string name="onboarding_continue">Continuer</string>
     <string name="onboarding_next">Suivant</string>
-    <string name="onboarding_app_title">Bots, Tâches et Boîte de réception</string>
-    <string name="onboarding_app_detail">Les Bots sont des coéquipiers qui se souviennent de votre travail, seuls ou avec votre équipe dans un canal. Les Tâches confient des travaux ponctuels à Claude Code, Codex ou Grok Build. Tout ce qui vous attend arrive dans votre Boîte de réception.</string>
+    <string name="onboarding_app_title">Bots, Travaux et Boîte de réception</string>
+    <string name="onboarding_app_detail">Les Bots sont des coéquipiers qui se souviennent de votre travail, seuls ou avec votre équipe dans un canal. Les Travaux servent à confier des demandes ponctuelles à Claude Code, Codex ou Grok Build. Tout ce qui vous attend arrive dans votre Boîte de réception.</string>
     <string name="onboarding_app_tab_bots">Bots</string>
-    <string name="onboarding_app_tab_tasks">Tâches</string>
+    <string name="onboarding_app_tab_tasks">Travaux</string>
     <string name="onboarding_app_tab_inbox">Boîte de réception</string>
     <string name="onboarding_app_badge_team">Équipe</string>
     <string name="onboarding_app_badge_reply">Répondre</string>
