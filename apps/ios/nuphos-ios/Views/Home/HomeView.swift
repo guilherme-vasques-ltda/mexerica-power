@@ -523,7 +523,10 @@ struct HomeView: View {
         min(180, UIScreen.main.bounds.width - 234)
     }
 
-    private var pageTitle: LocalizedStringKey { page == .chats ? "My Agents" : page.title }
+    private var pageTitle: LocalizedStringKey {
+        if usesMexericaBar, home.searchOpen { return "Search" }
+        return page == .chats ? "My Agents" : page.title
+    }
 
     /// DEBUG: allow UI checks to open a specific tab.
     private static var initialPage: HomePage {

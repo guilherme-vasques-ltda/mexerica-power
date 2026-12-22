@@ -15,7 +15,7 @@ struct MexericaHomeBar: View {
     var body: some View {
         HStack(alignment: .top, spacing: 0) {
             item("bots", "Bots", page: .chats)
-            item("inbox", "Inbox", page: .inbox, badge: inboxCount)
+            item("inbox", "Inbox", short: "home.bar.inbox", page: .inbox, badge: inboxCount)
             item("tasks", "Tasks", page: .agent)
             item("search", "Search", selected: home.searchOpen) { home.searchOpen.toggle() }
             item("areas", "Areas", image: "plugins", page: .areas)
@@ -32,8 +32,15 @@ struct MexericaHomeBar: View {
         .dynamicTypeSize(...DynamicTypeSize.xxLarge)
     }
 
-    private func item(_ id: String, _ title: LocalizedStringKey, image: String? = nil, page target: HomePage, badge: Int = 0) -> some View {
-        item(id, title, image: image, selected: !home.searchOpen && page == target, badge: badge) {
+    private func item(
+        _ id: String,
+        _ title: LocalizedStringKey,
+        short: LocalizedStringKey? = nil,
+        image: String? = nil,
+        page target: HomePage,
+        badge: Int = 0
+    ) -> some View {
+        item(id, title, short: short, image: image, selected: !home.searchOpen && page == target, badge: badge) {
             home.searchOpen = false
             select(target)
         }
@@ -42,6 +49,7 @@ struct MexericaHomeBar: View {
     private func item(
         _ id: String,
         _ title: LocalizedStringKey,
+        short: LocalizedStringKey? = nil,
         image: String? = nil,
         selected: Bool,
         badge: Int = 0,
@@ -61,7 +69,7 @@ struct MexericaHomeBar: View {
                                 .offset(x: 11, y: -5)
                         }
                     }
-                Text(title)
+                Text(short ?? title)
                     .font(.caption2.weight(selected ? .semibold : .medium))
                     .lineLimit(1)
                     .minimumScaleFactor(0.7)

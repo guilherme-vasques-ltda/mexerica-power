@@ -22,12 +22,6 @@ struct MexericaSearchPage: View {
     var body: some View {
         ScrollView {
             LazyVStack(alignment: .leading, spacing: 0) {
-                Text("Search")
-                    .font(.largeTitle.weight(.bold))
-                    .foregroundStyle(Theme.heading)
-                    .padding(.horizontal, 20)
-                    .padding(.top, 8)
-                    .accessibilityAddTraits(.isHeader)
                 field.padding(.horizontal, 16).padding(.top, 14)
                 chips.padding(.top, 12)
                 if HomeSearch.normalized(query).isEmpty {
