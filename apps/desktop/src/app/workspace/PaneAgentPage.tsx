@@ -62,6 +62,7 @@ export function PaneAgentPage({
         channelId={tab.agentSessionId}
         user={user}
         dockOpen
+        incognitoForeground={active}
         onOpenSession={(sid) => updateTab(tabId, (cur) => ({ ...cur, agentSessionId: sid }))}
         onOpenNuphosLink={onOpenNuphosLink}
         onOpenAgentSettings={() => onOpenSettingsSection('workspace.computers')}

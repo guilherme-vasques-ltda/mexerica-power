@@ -1,7 +1,10 @@
 import { db } from '@/lib/db'
 import { AppError } from '@/lib/errors'
 
+import type { BergaRequestView } from './dispatch-view'
 import type { BergaOutcomeKind } from './step-outcome'
+
+export type { BergaRequestView, BergaStepOutcomeView } from './dispatch-view'
 
 export type BergaScope = { teamId: string; userId: string }
 
@@ -28,6 +31,7 @@ export type BergaStepStatus =
   | 'stopped'
   | 'skipped'
 export type BergaReasonCode = 'stalled_after_retry' | 'run_crashed' | 'missing_outcome'
+export const RUN_CRASHED = 'run_crashed'
 export type BergaRequestStatus = 'running' | 'done' | 'failed' | 'stopped'
 export type BergaRoute = {
   runtimeId?: string
@@ -212,42 +216,19 @@ export async function reserveRequest(doc: BergaRequestDoc) {
   )
 }
 
-export type BergaStepOutcomeView = {
-  kind: BergaOutcomeKind
-  summary: string
-  evidence?: string
-  remaining?: string
-  at: string
-}
-
-export type BergaRequestView = {
-  id: string
-  title: string
-  status: BergaRequestStatus
-  createdAt: string
-  updatedAt: string
-  originSessionId: string
-  canStop: boolean
-  steps: {
-    index: number
-    botId: string
-    title: string
-    status: BergaStepStatus
-    sessionId?: string
-    reason?: string
-    reasonCode?: BergaReasonCode
-    outcome?: BergaStepOutcomeView
-    held?: true
-    route?: Omit<BergaRoute, 'receiptId'>
-  }[]
-}
-
 /** What a person or BERGA may read: no prompt, brief, report summary or delegation key. */
 export function requestView(
   doc: BergaRequestDoc,
   audience: 'person' | 'model' = 'person',
 ): BergaRequestView {
   const model = audience === 'model'
+  const open =
+    !model &&
+    doc.status === 'running' &&
+    !doc.pausedAt &&
+    !doc.stopRequestedAt &&
+    !doc.expiringAt &&
+    doc.deadlineAt.getTime() > Date.now()
 
   return {
     id: doc._id,
@@ -263,6 +244,9 @@ export function requestView(
       title: step.title,
       status: step.status,
       ...(step.prepared ? { sessionId: step.sessionId } : {}),
+      ...(open && step.prepared && step.status === 'failed' && step.reasonCode === RUN_CRASHED
+        ? { canOpenInterruptedTask: true as const }
+        : {}),
       ...(step.reason ? { reason: step.reason } : {}),
       ...(step.reasonCode ? { reasonCode: step.reasonCode } : {}),
       ...(step.outcome

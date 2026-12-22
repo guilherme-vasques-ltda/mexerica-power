@@ -7,9 +7,11 @@ import { ArchivedChatsView } from '../ArchivedChatsView'
 
 export function ArchivedChatsSection({
   teamId,
+  userId,
   onOpenConversation,
 }: {
   teamId: string | undefined
+  userId: string
   onOpenConversation: (sessionId: string) => void
 }) {
   const [filter, setFilter] = useState('')
@@ -35,7 +37,9 @@ export function ArchivedChatsSection({
         <SearchBox filter={filter} onFilterChange={setFilter} count={count} />
       </div>
       <ArchivedChatsView
+        key={JSON.stringify([teamId, userId])}
         teamId={teamId}
+        userId={userId}
         filter={filter}
         refreshKey={0}
         onCount={setCount}

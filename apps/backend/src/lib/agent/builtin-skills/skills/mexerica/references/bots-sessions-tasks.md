@@ -10,6 +10,10 @@
 
 Running several conversation reads as one batch is not available to people or Bots. Use the existing conversation reads individually.
 
+## Check for a reply after a connection problem (Desktop)
+
+If Desktop cannot confirm what happened to a message or the reply took too long, select **Refresh conversation** when offered. This checks the open conversation for a saved reply without sending the message again or starting a new task. Desktop can still follow a reply already in progress. A missing reply does not mean your message was rejected, and a slow reply does not mean the Bot’s computer is offline.
+
 ## Topics with the same Bot (Desktop)
 
 Open **Bots** and choose your own private Bot. Select **+** beside its name in the conversation to start a blank topic. Select the Bot’s name to return to the main conversation, or a topic to resume it. Switching tabs does not stop a reply in another tab.
@@ -194,6 +198,7 @@ A team administrator can change this in **Settings → Team → General → In c
 
 ## Archived, Concluded for now and Snoozed
 - **Archived:** in **Settings → Archived** (or sidebar **Archived**), view Bots and Tasks you archived manually **or that sat idle for a week**, grouped into Bots and Tasks, with search and one-click **Unarchive**.
+  On Desktop, available sizes describe files recorded in the private storage of your own Bots, not the entire conversation or its local copies. The known subtotal covers only listed items with a measurement; a partial value includes only the files counted so far. Tasks, shared items and sizes that cannot be measured are marked unavailable. You can unarchive an item, but you cannot delete it from this page.
 - **Concluded for now:** in a conversation's menu (**More actions**), **Concluded for now** clears it from your active list without archiving it. It stays out of the way until you open it again; its history, files and connections stay intact. In a shared Task or group chat, this choice is yours alone: what a teammate concludes or snoozes does not change your list.
 - **Automatic completion:** on supported servers and apps, a Task can move to **Concluded for now** when its linked GitHub pull request is merged and there is no work left to check. This is on by default for your account and applies on all your devices; turn it off in **Settings → Appearance → Conversations → Complete Tasks when their pull request is merged** (a server that does not offer it yet shows the switch locked, with the reason). It applies only to your list and never archives a Task, removes its history, or changes a teammate's list. Closing a pull request without merging, waiting for review or approval, another pull request, a question, a failure, a scheduled check, an active or queued turn, a pin or a snooze can keep the Task active. If Mexerica cannot confirm that work is done, it leaves the Task visible.
 - **Keep a Task active:** on the Desktop, in the sidebar's **Done** filter (right-click the Task) or in the Task's own window, choose **Undo completion** to bring back a Task that moved automatically, or **Never auto-complete** to exempt it from the personal rule; **Allow auto-complete** turns the rule back on for that Task. If a newer merged pull request completed the Task again while you were undoing, Mexerica says so. The Projects area still lists these Tasks among the active ones. New work can bring a Task back to the active list. Leaving a Task idle does not trigger personal completion; the server's separate archive rules still apply.

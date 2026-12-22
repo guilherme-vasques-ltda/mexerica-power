@@ -43,7 +43,13 @@ const { queryClient } = await import('../../lib/query/client')
 const { ConnectionList } = await import('./ConnectionList')
 const { runtimeFallbackQuery } = await import('../../lib/query/runtime')
 
-const row = (runtimeId: string) => ({ runtimeId, label: `AI ${runtimeId}`, detail: '', logo: null })
+const row = (runtimeId: string) => ({
+  runtimeId,
+  label: `AI ${runtimeId}`,
+  detail: '',
+  logo: null,
+  eligibility: 'ready' as const,
+})
 const quota: RuntimeQuota = {
   runtimeId: 'b',
   provider: 'claude-code',

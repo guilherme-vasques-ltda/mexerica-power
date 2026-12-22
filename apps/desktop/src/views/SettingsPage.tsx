@@ -1,14 +1,20 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 
-import { useEffect, useState } from 'react'
+import { ArrowLeft } from 'lucide-react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 
+import { Button } from '../components/ui/button'
 import { HeaderEdge } from '../components/ui/header-edge'
+import { t } from '../i18n'
 import { ManagementSection } from '../mexerica/admin/ManagementSection'
 import { MANAGEMENT_SECTION } from '../mexerica/admin/settings-nav'
-import { CONNECTORS_SECTION, resolveSection } from '../mexerica/settings/catalog'
+import { MemorySettings } from '../mexerica/memory-center/MemorySettings'
+import { MEMORY_SETTINGS_SECTION, memoryTabTarget } from '../mexerica/memory-center/settings-route'
+import { BOTS_SECTION, CONNECTORS_SECTION, resolveSection } from '../mexerica/settings/catalog'
 import { CHAT_SETTINGS_ENTRY } from '../mexerica/settings/chat-settings-entry'
 import { MexericaSettingsSection } from '../mexerica/settings/sections'
 import { useSettingsGroups } from '../mexerica/settings/use-settings-groups'
+import { currentVoiceToTextAccount } from '../mexerica/voice/voice-to-text'
 
 import { ArchivedChatsSection } from './settings/ArchivedChatsSection'
 import { BillingSection } from './settings/BillingSection'
@@ -17,7 +23,7 @@ import { AuditSection, MembersSection } from './settings/personalSections'
 import { TEAM_SETTINGS_DEFAULT_SECTION } from './settings/settingsNav'
 import { SettingsNav } from './settings/SettingsNavPanel'
 import { SettingsSectionBody } from './settings/SettingsSectionBody'
-import { MemoriesSection, NoTeam, SkillsSection } from './settings/TeamPageSections'
+import { NoTeam, SkillsSection } from './settings/TeamPageSections'
 
 import type { JournalChatTarget } from '../lib/journalEvent'
 import type { AtlasTeam, UserInfo } from '../types'
@@ -72,7 +78,31 @@ export function SettingsPage({
     resolveSection(initialSection ?? TEAM_SETTINGS_DEFAULT_SECTION),
   )
   const section = landing.section
-  const setSection = (key: string) => setLanding(resolveSection(key))
+  const scroller = useRef<HTMLDivElement>(null)
+  const scope = JSON.stringify([user.id, currentVoiceToTextAccount(user.id), team?.id])
+  const [voiceOrigin, setVoiceOrigin] = useState<{ scope: string; top: number }>()
+  const origin = voiceOrigin?.scope === scope ? voiceOrigin : undefined
+
+  if (voiceOrigin && !origin) setVoiceOrigin(undefined)
+  const setSection = (key: string) => {
+    setVoiceOrigin(undefined)
+    setLanding(resolveSection(key))
+  }
+  const openBotsFromVoice = () => {
+    setVoiceOrigin({ scope, top: scroller.current?.scrollTop ?? 0 })
+    setLanding(resolveSection(BOTS_SECTION))
+  }
+  const restoreVoiceCard = (card: HTMLButtonElement | null) => {
+    if (!card || !origin) return
+    if (scroller.current) scroller.current.scrollTop = origin.top
+    card.focus({ preventScroll: true })
+    setVoiceOrigin(undefined)
+  }
+  const focusVoiceBack = useCallback((button: HTMLButtonElement | null) => {
+    if (!button) return
+    if (scroller.current) scroller.current.scrollTop = 0
+    button.focus({ preventScroll: true })
+  }, [])
 
   useEffect(() => {
     function onKeyDown(e: KeyboardEvent) {
@@ -106,7 +136,16 @@ export function SettingsPage({
     'workspace.skills': (
       <SkillsSection key={initialFilter} {...pageProps} initialFilter={initialFilter} />
     ),
-    'workspace.memories': <MemoriesSection {...pageProps} />,
+    [MEMORY_SETTINGS_SECTION]: (
+      <MemorySettings
+        key={JSON.stringify([user.id, team?.id])}
+        team={team}
+        tab={landing.memoryTab ?? 'personal'}
+        onSelect={(tab) => setSection(memoryTabTarget(tab))}
+        initialFilter={resolveSection(initialSection ?? '').memoryTab ? initialFilter : undefined}
+        onOpenAgentChat={onOpenAgentChat}
+      />
+    ),
     'workspace.audit': (
       <AuditSection teamId={team?.id} onOpenConversation={openAuditConversation} />
     ),
@@ -114,6 +153,7 @@ export function SettingsPage({
     'workspace.archived': (
       <ArchivedChatsSection
         teamId={team?.id}
+        userId={user.id}
         onOpenConversation={(sessionId) => onOpenConversation?.(sessionId)}
       />
     ),
@@ -142,7 +182,7 @@ export function SettingsPage({
           {/* The settings page is one sheet, starting under the title-bar row. */}
           <div className="workspace-content-surface !mt-0 flex flex-1 min-h-0 flex-col overflow-hidden">
             {fullHeightSection ?? (
-              <HeaderEdge className="flex-1 overflow-y-auto scrollbar-thin">
+              <HeaderEdge ref={scroller} className="flex-1 overflow-y-auto scrollbar-thin">
                 <div
                   className={
                     section === 'account.voice'
@@ -150,6 +190,18 @@ export function SettingsPage({
                       : 'max-w-[640px] mx-auto py-10 px-8'
                   }
                 >
+                  {team && section === BOTS_SECTION && origin && (
+                    <Button
+                      ref={focusVoiceBack}
+                      size="sm"
+                      variant="ghost"
+                      className="mb-3"
+                      onClick={() => setLanding(resolveSection('account.voice'))}
+                    >
+                      <ArrowLeft aria-hidden className="size-4 rtl:rotate-180" />
+                      {t('Back to Voice')}
+                    </Button>
+                  )}
                   <MexericaSettingsSection
                     section={section}
                     anchor={landing.anchor}
@@ -160,6 +212,7 @@ export function SettingsPage({
                     onOpenShortcutsHelp={onOpenShortcutsHelp}
                     fallback={
                       <SettingsSectionBody
+                        key={section === 'account.voice' ? scope : undefined}
                         section={section}
                         anchor={landing.anchor}
                         onSelect={setSection}
@@ -170,6 +223,10 @@ export function SettingsPage({
                         onTeamRemoved={onTeamRemoved}
                         onSignOut={onSignOut}
                         onOpenConversation={onOpenConversation}
+                        onOpenBotsFromVoice={team ? openBotsFromVoice : undefined}
+                        voiceCardRef={
+                          section === 'account.voice' && origin ? restoreVoiceCard : undefined
+                        }
                       />
                     }
                   />

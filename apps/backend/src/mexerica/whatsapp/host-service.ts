@@ -13,11 +13,14 @@ import type { HostNoticeInbox, MessageNotice } from './host-inbox'
 import type { WhatsappNumber } from './numbers'
 import type { NumberStore } from './numbers'
 import type { PairingEvent } from './service-types'
+import type { Suspension } from './suspension'
 
 export type HostServiceDeps = {
   numbers: NumberStore
   notices: HostNoticeInbox
   botAlive(number: WhatsappNumber): Promise<boolean>
+  /** True while the plugin platform has a number switched off: it is not reopened, nor fed. */
+  suspended?: Suspension
   now?: () => Date
   log?: (event: string, fields?: Record<string, unknown>) => void
 }
@@ -224,7 +227,10 @@ export class HostWhatsappService {
         }
         if (number.state === 'pairing' && this.pairingExpired(number)) {
           await this.disconnect(number, false)
-        } else if (number.state === 'connected' || number.state === 'reconnecting') {
+        } else if (
+          (number.state === 'connected' || number.state === 'reconnecting') &&
+          !(await this.deps.suspended?.(number))
+        ) {
           const client = await this.clientFor(number)
 
           await client?.request('account.start', {
@@ -326,7 +332,7 @@ export class HostWhatsappService {
       ? ['connected', 'reconnecting', 'pairing'].includes(number.state)
       : ['connected', 'reconnecting'].includes(number.state)
 
-    if (!linked) return
+    if (!linked || (await this.deps.suspended?.(number))) return
     const notice: MessageNotice = {
       account: event.account,
       generation: event.generation,

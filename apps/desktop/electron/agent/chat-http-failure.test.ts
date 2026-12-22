@@ -247,7 +247,12 @@ test('a revoked token in a gateway response stops before consuming any retry bud
   assert.equal((emitted[0] as { type: string }).type, 'agent-setup-required')
 })
 
-function resumeAfterReconnect(state: ReturnType<typeof createChatStreamState>, response: Response) {
+function handleFailure(
+  state: ReturnType<typeof createChatStreamState>,
+  response: Response,
+  resume: boolean,
+  emitted: unknown[] = [],
+) {
   return handleChatHttpFailure(
     {
       streamId: 'stream-1',
@@ -255,11 +260,11 @@ function resumeAfterReconnect(state: ReturnType<typeof createChatStreamState>, r
       explicitResume: false,
       signal: new AbortController().signal,
       state,
-      emit: () => {},
+      emit: (event) => emitted.push(event),
       noteFirstFrame: () => {},
     },
     response,
-    true,
+    resume,
   )
 }
 
@@ -271,24 +276,23 @@ const conversationNotFound = () =>
     },
   )
 
-test('a reconnect that finds no stored conversation sends the turn again as a fresh start', async () => {
+test('a reconnect that finds no stored conversation cannot establish rejection', async () => {
   const state = createChatStreamState(0)
+  const emitted: unknown[] = []
 
   state.reconnectAttempts = 1
 
-  assert.equal(await resumeAfterReconnect(state, conversationNotFound()), 'retry')
-  assert.equal(state.forceFreshStart, true)
-  assert.equal(state.reconnectAttempts, 0)
+  assert.equal(await handleFailure(state, conversationNotFound(), true, emitted), 'stop')
+  assert.equal(state.forceFreshStart, false)
+  assert.deepEqual(emitted, [{ type: 'chat-unconfirmed' }])
 })
 
-test('a fresh start that still finds no conversation surfaces the error', async () => {
+test('a follow rejected as out of sync cannot rebase into a send', async () => {
   const state = createChatStreamState(0)
 
-  state.reconnectAttempts = 1
-  await resumeAfterReconnect(state, conversationNotFound())
-  state.reconnectAttempts = 1
-
-  assert.equal(await resumeAfterReconnect(state, conversationNotFound()), 'stop')
+  assert.equal(await handleFailure(state, outOfSync(), true), 'stop')
+  assert.equal(state.forceFreshStart, false)
+  assert.equal(state.rebaseBaseIndex, undefined)
 })
 
 const outOfSync = (details?: unknown) =>
@@ -302,17 +306,17 @@ const outOfSync = (details?: unknown) =>
 test('an out-of-sync tail rebases onto the stored count once, then surfaces the error', async () => {
   const state = createChatStreamState(0)
 
-  assert.equal(await resumeAfterReconnect(state, outOfSync({ storedMessageCount: 7 })), 'retry')
+  assert.equal(await handleFailure(state, outOfSync({ storedMessageCount: 7 }), false), 'retry')
   assert.equal(state.rebaseBaseIndex, 7)
-  assert.equal(await resumeAfterReconnect(state, outOfSync({ storedMessageCount: 7 })), 'stop')
+  assert.equal(await handleFailure(state, outOfSync({ storedMessageCount: 7 }), false), 'stop')
 })
 
 test('an older backend that omits the count (no conversation) gets the tail on an empty prefix', async () => {
   const state = createChatStreamState(0)
 
-  assert.equal(await resumeAfterReconnect(state, outOfSync()), 'retry')
+  assert.equal(await handleFailure(state, outOfSync(), false), 'retry')
   assert.equal(state.rebaseBaseIndex, 0)
-  assert.equal(await resumeAfterReconnect(state, outOfSync()), 'stop')
+  assert.equal(await handleFailure(state, outOfSync(), false), 'stop')
 })
 
 test('an offline computer mid-send becomes the offer to hold it, never a stream failure', () => {
