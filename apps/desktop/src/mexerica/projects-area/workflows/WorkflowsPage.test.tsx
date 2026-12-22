@@ -667,6 +667,7 @@ test('a repair refused over its shared conversation says where to create it', as
         ),
       'the shared conversation toast',
     )
+    assert.notEqual(modal(), null)
   } finally {
     await view.close()
   }
