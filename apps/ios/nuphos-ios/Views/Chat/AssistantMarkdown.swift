@@ -435,9 +435,9 @@ private struct MarkdownTextRepresentable: UIViewRepresentable {
             let content = if plain {
                 MarkdownContent(blocks: [.paragraph(content: [.text(text)])], rendered: [:], highlightMaps: [:])
             } else if keepsLineBreaks {
-                MarkdownContent(markdown: text, theme: theme).linkingURLs.replyMarkersAsText.keepingLineBreaks
+                MarkdownContent(markdown: SingleTilde.escaped(text), theme: theme).linkingURLs.replyMarkersAsText.keepingLineBreaks
             } else {
-                MarkdownContent(markdown: text, theme: theme).linkingURLs.replyMarkersAsText
+                MarkdownContent(markdown: SingleTilde.escaped(text), theme: theme).linkingURLs.replyMarkersAsText
             }
             fills = content.blocks.contains(where: \.isWide)
             view.setContentImmediately(content, theme: theme)
@@ -550,7 +550,7 @@ private struct MarkdownTextRepresentable: View {
     let selectable: Bool
     let onLink: ((URL) -> Void)?
     var body: some View {
-        if plain { Text(text) } else { MarkdownView(text, theme: theme) }
+        if plain { Text(text) } else { MarkdownView(SingleTilde.escaped(text), theme: theme) }
     }
 }
 #endif

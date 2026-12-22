@@ -30,4 +30,5 @@
     <string name="mexerica_official_mcp_text_himetrica">Trafik dan hasil situs web di Himetrica. Hanya baca.</string>
     <string name="mexerica_official_mcp_text_dinzo">Pengeluaran pribadi dan saldo di Dinzo. Hanya baca.</string>
     <string name="mexerica_official_mcp_disconnect_dinzo">Akses Bot langsung dicabut. Untuk mencabut akses di Dinzo juga, putuskan sambungan Mexerica di pengaturan Dinzo.</string>
+    <string name="mexerica_official_mcp_text_rankagents">Ulasan dan peringkat alat AI. Hanya baca.</string>
 </resources>
