@@ -2,9 +2,11 @@
 // asks the person, even with Full Access, and is never approved for good. A command is read
 // in every way a shell may read it and from every folder it may run in: a folder nobody
 // confirmed is unknown, and is read as the worst place it could be.
+import { ENDLESS, budgetFor, spend } from './budget'
 import { fed, scriptsOf } from './interpreters'
-import { launchedScripts, programs, promptScripts } from './launchers'
+import { MAX_STARTS, launchedScripts, programs, promptScripts } from './launchers'
 import { changesInBulk, mutatesCredentials, redirectsToCredentials } from './mutations'
+import { goesOut } from './outward'
 import {
   CREDENTIAL_TARGET,
   UNKNOWN_FOLDER,
@@ -19,27 +21,41 @@ import { READINGS, shellWords } from './shell-words'
 import { readWrite } from './terminal-write'
 import { joined, program } from './words'
 
+import type { Budget } from './budget'
+import type { Outward } from './outward'
 import type { RuleContext } from './rules'
 import type { ShellCommand } from './shell-words'
 
-/** `refusal`: what the agent is told when the call is refused without a card. */
+/**
+ * `refusal`: what the agent is told when the call is refused without a card. `outward`: the
+ * call sends work out or opens a secret, which only a delegated Task asks for.
+ */
 export type CommandVerdict =
-  | { catastrophic: false; risk?: 'reflect'; refusal?: string }
-  | { catastrophic: true; risk?: never; reason: string; refusal?: string }
+  | { catastrophic: false; risk?: 'reflect'; outward?: Outward; refusal?: string }
+  | { catastrophic: true; risk?: never; outward?: never; reason: string; refusal?: string }
 
 const SAFE: CommandVerdict = { catastrophic: false }
 const REFLECT: CommandVerdict = { catastrophic: false, risk: 'reflect' }
+const VAULT_ITEM: Outward = { reason: 'opens a Vault item' }
 const MAX_DEPTH = 4
 /** A line that may leave the shell in more folders than this is not followed. */
 const MAX_FOLDERS = 32
 const UNREADABLE = 'runs a shell command that cannot be read'
 const MOVES = new Set(['cd', 'pushd', 'chdir', 'set-location', 'sl'])
 
-/** How a line is reached: how deep, and the input it was handed. */
-type Reach = { depth: number; input?: string[] }
+/** How a line is reached: how deep, the input it was handed, and how much is left to read. */
+type Reach = { depth: number; input?: string[]; budget: Budget }
 
 function verdict(reason: string | null): CommandVerdict {
   return reason ? { catastrophic: true, reason } : SAFE
+}
+
+/** Two harmless-in-one-step verdicts as one: a card outranks advice to say it another way. */
+function both(one: CommandVerdict, other: CommandVerdict): CommandVerdict {
+  const risk = one.risk ?? other.risk
+  const outward = one.outward && !one.outward.advice ? one.outward : (other.outward ?? one.outward)
+
+  return { catastrophic: false, ...(risk && { risk }), ...(outward && { outward }) }
 }
 
 /** The folder a command leaves the shell in, when it ran in `cwd`. */
@@ -60,18 +76,22 @@ function movedTo(words: string[], cwd: string): string {
   return cwd
 }
 
-function commandVerdict(command: ShellCommand, context: RuleContext, { depth }: Reach) {
+function commandVerdict(command: ShellCommand, context: RuleContext, { depth, budget }: Reach) {
   const disk = redirectsToDisk(command.words)
 
   if (disk) return verdict(disk)
   if (redirectsToCredentials(command.words, context.cwd)) return verdict(CREDENTIAL_TARGET)
+  const starts = programs(command.words, context.cwd)
+
+  if (starts.length > MAX_STARTS)
+    return verdict('starts its program through more launchers than can be followed')
   const deferred: { script: string; cwd: string; input?: string[] }[] = promptScripts(
     command.words,
   ).map((script) => ({ script, cwd: context.cwd }))
   const input = fed(command) ? [command.stdin ?? '', ...context.feeding] : undefined
   let result = SAFE
 
-  for (const { at, words, cwd } of programs(command.words, context.cwd)) {
+  for (const { at, words, cwd } of starts) {
     if (unreadable(program(words[at] ?? '')))
       return verdict('runs a program whose name cannot be read before it runs')
     for (const rule of RULES) {
@@ -80,7 +100,10 @@ function commandVerdict(command: ShellCommand, context: RuleContext, { depth }: 
       if (reason) return verdict(reason)
     }
     if (mutatesCredentials(words, at, cwd)) return verdict(CREDENTIAL_TARGET)
-    if (changesInBulk(words, at)) result = REFLECT
+    if (changesInBulk(words, at)) result = both(result, REFLECT)
+    const outward = goesOut(words, at)
+
+    if (outward) result = both(result, { catastrophic: false, outward })
     const run = scriptsOf({ ...command, words }, at)
 
     if ('unreadable' in run) return verdict(run.unreadable)
@@ -94,11 +117,12 @@ function commandVerdict(command: ShellCommand, context: RuleContext, { depth }: 
   for (const { script, cwd, input: handed } of depth < MAX_DEPTH ? deferred : []) {
     const inner = lineVerdict(script, [cwd], {
       depth: depth + 1,
+      budget,
       ...(handed ? { input: handed } : {}),
     })
 
     if (inner.catastrophic) return inner
-    if (inner.risk === 'reflect') result = REFLECT
+    result = both(result, inner)
   }
 
   return result
@@ -132,6 +156,7 @@ function readingVerdict(
     const command = inherits ? { ...written, piped: true } : written
 
     if (!written.piped) feeding = inherits ? input : []
+    if (!spend(reach.budget, feeding.length)) return verdict(ENDLESS)
     for (const cwd of here) {
       const context = {
         cwd,
@@ -141,7 +166,7 @@ function readingVerdict(
       const found = commandVerdict(command, context, reach)
 
       if (found.catastrophic) return found
-      if (found.risk === 'reflect') result = REFLECT
+      result = both(result, found)
     }
     left = [...new Set(here.map((cwd) => movedTo(command.words, cwd)))]
     for (const cwd of left) seen.add(cwd)
@@ -152,7 +177,7 @@ function readingVerdict(
     const found = lineVerdict(inner, [...seen], { ...reach, depth: depth + 1 })
 
     if (found.catastrophic) return found
-    if (found.risk === 'reflect') result = REFLECT
+    result = both(result, found)
   }
 
   return result
@@ -160,13 +185,14 @@ function readingVerdict(
 
 function lineVerdict(raw: string, folders: string[], reach: Reach): CommandVerdict {
   if (forkBomb(raw)) return verdict('starts processes until the computer stops')
+  if (!spend(reach.budget, raw.length)) return verdict(ENDLESS)
   let result = SAFE
 
   for (const { escapes, comments } of READINGS) {
     const found = readingVerdict(raw, folders, reach, escapes, comments)
 
     if (found.catastrophic) return found
-    if (found.risk === 'reflect') result = REFLECT
+    result = both(result, found)
   }
 
   return result
@@ -174,10 +200,16 @@ function lineVerdict(raw: string, folders: string[], reach: Reach): CommandVerdi
 
 /** A command line, read from the folder it runs in: unknown when nobody confirmed it. */
 export function classifyCommand(raw: string, cwd?: string | null): CommandVerdict {
-  const found = lineVerdict(raw, [cwd ?? UNKNOWN_FOLDER], { depth: 0 })
+  const found = lineVerdict(raw, [cwd ?? UNKNOWN_FOLDER], {
+    depth: 0,
+    budget: budgetFor(raw),
+  })
 
-  return (found.catastrophic || found.risk) && raw.length > SHOWN_COMMAND_CHARS
-    ? { ...found, refusal: TOO_LONG(raw.length) }
+  if (raw.length <= SHOWN_COMMAND_CHARS) return found
+  if (found.catastrophic || found.risk) return { ...found, refusal: TOO_LONG(raw.length) }
+
+  return found.outward
+    ? { ...found, outward: { ...found.outward, advice: TOO_LONG(raw.length) } }
     : found
 }
 
@@ -260,6 +292,7 @@ export function classifyToolCall(
     credentialTarget([fields.path], UNKNOWN_FOLDER)
   )
     return verdict(CREDENTIAL_TARGET)
+  if (name === 'vault_get') return { catastrophic: false, outward: VAULT_ITEM }
   if (name === 'update_box' && fields.action === 'delete')
     return verdict('deletes a computer and its disk')
 

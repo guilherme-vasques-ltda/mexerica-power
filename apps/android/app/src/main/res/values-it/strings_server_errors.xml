@@ -34,4 +34,5 @@
     <string name="mx_server_error_timeout">Il server ha impiegato troppo a rispondere. Riprova.</string>
     <string name="mx_server_error_unreachable">Impossibile raggiungere il server. Riprova.</string>
     <string name="mx_server_error_credential_key_unavailable">L’archiviazione sicura non è disponibile su questo server. Avvisa chi lo gestisce.</string>
+    <string name="mx_server_error_owns_shared_team">Sei proprietario di un team in cui ci sono altre persone. Prima rimuovile in Membri oppure elimina il team in Impostazioni → Generale, dal computer. Poi chiedi di nuovo l\'eliminazione dell\'account.</string>
 </resources>

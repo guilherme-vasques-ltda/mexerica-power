@@ -94,7 +94,7 @@ export function serializeTimelineEvents(
         at,
         text:
           event.kind === 'message_edited'
-            ? `${actor.name} edited a message and ran it in a new task`
+            ? `${actor.name} edited a message and ran it in a new job`
             : `${actor.name} forked this conversation`,
         actor,
         forkSessionId: event.forkSessionId,

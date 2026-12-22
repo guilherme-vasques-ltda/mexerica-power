@@ -92,10 +92,19 @@ swiftc nuphos-ios/Mexerica/SkillPacks/SkillPacksContract.swift tests/SkillPacksC
 # The bot's sticker: which reply parts the app draws, and which row they replace (MEP-171).
 swiftc -parse-as-library nuphos-ios/Services/Chat/JSONValue.swift nuphos-ios/Mexerica/Reactions/BotSticker.swift tests/BotStickerTests.swift -o "$test_dir/bot-sticker-tests"
 "$test_dir/bot-sticker-tests"
+# E-mail: its rules, its draft session, its requests and its texts in every language (MEP-1722).
+swiftc -parse-as-library -default-isolation MainActor nuphos-ios/Services/Chat/Visualize.swift nuphos-ios/Mexerica/MexericaNoRedirect.swift \
+  nuphos-ios/Mexerica/Mail/{MailContract,MailRules,MailAPI,MailDraftSession,MailStore,MailFrame,MailText}.swift \
+  tests/MexericaMailTests.swift -o "$test_dir/mexerica-mail-tests"
+"$test_dir/mexerica-mail-tests" Shared/Localizable.xcstrings
 # The new home's Sessions, Search and Agenda, apart from their views (MEP-413).
 swiftc -parse-as-library nuphos-ios/Mexerica/Home/BotSections.swift nuphos-ios/Mexerica/Home/HomeSearch.swift nuphos-ios/Mexerica/Home/AutomationCalendar.swift nuphos-ios/Mexerica/Home/AutomationRule.swift \
   nuphos-ios/Mexerica/Home/MexericaHomeCapabilities.swift tests/support/LinuxLocalized.swift tests/MexericaHomeTests.swift -o "$test_dir/mexerica-home-tests"
 "$test_dir/mexerica-home-tests" Shared/Localizable.xcstrings
+# Search inside messages: the server's answer, with and without the search, and the way back to an old message (MEP-1743).
+swiftc -parse-as-library -default-isolation MainActor nuphos-ios/Services/Chat/JSONValue.swift nuphos-ios/Mexerica/MessageSearch/MessageSearch.swift \
+  nuphos-ios/Mexerica/MessageSearch/EarlierTranscript.swift tests/MessageSearchTests.swift -o "$test_dir/message-search-tests"
+"$test_dir/message-search-tests"
 # Berga on the Bots list: the count, the routes and the answers, with and without the server's Berga (MEP-657).
 swiftc -parse-as-library nuphos-ios/Mexerica/Berga/MexericaBerga.swift tests/MexericaBergaTests.swift -o "$test_dir/mexerica-berga-tests"
 "$test_dir/mexerica-berga-tests"
@@ -282,6 +291,7 @@ chat_sources=(
   ShareSupport/SubmissionAdmission.swift \
   ShareSupport/SharedShareSession.swift \
   nuphos-ios/Services/BotShareSuggestions.swift \
+  nuphos-ios/Mexerica/MessageSearch/MessageSearch.swift nuphos-ios/Mexerica/MessageSearch/EarlierTranscript.swift \
   nuphos-ios/Services/Chat/ChannelSession.swift)
 # A Bot the share sheet suggests, and a chat the share extension posts to (#5732).
 for chat_test in BotShareSuggestionTests CancelledLoadTests MexericaProjectChatTests ChannelOpenTests ChannelPosterTests ChannelPushTests ChannelWakeTests ExpiredFilesTests HeldFilesTests MexericaQueueTests MexericaReactionsTests QueueHoldTests RemovedSenderTests StaleLinksTests TaskCompletionTests TeamInvitationTests UploadProgressTests; do
@@ -291,17 +301,20 @@ for chat_test in BotShareSuggestionTests CancelledLoadTests MexericaProjectChatT
   "$test_dir/$chat_test"
 done
 
-swiftc BotAvatars/BotWidgetSnapshot.swift tests/BotWidgetSnapshotTests.swift -o "$test_dir/bot-widget-snapshot-tests"
+# Only `~~` strikes through: which tildes are escaped before parsing, apart from the views (MEP-1715).
+swiftc -parse-as-library BotAvatars/SingleTilde.swift tests/SingleTildeEscapeTests.swift -o "$test_dir/single-tilde-escape-tests"
+"$test_dir/single-tilde-escape-tests"
+swiftc BotAvatars/BotWidgetSnapshot.swift BotAvatars/SingleTilde.swift tests/BotWidgetSnapshotTests.swift -o "$test_dir/bot-widget-snapshot-tests"
 swiftc BotAvatars/BotWidgetLockSummary.swift tests/BotWidgetLockSummaryTests.swift -o "$test_dir/bot-widget-lock-summary-tests"
 "$test_dir/bot-widget-lock-summary-tests"
 "$test_dir/bot-widget-snapshot-tests"
 # The widget lists the Bots itself, so a force-quit app cannot leave it stale (#6057).
-swiftc BotAvatars/BotWidgetSnapshot.swift NuphosWidgets/BotWidgetFeed.swift ShareSupport/SharedShareSession.swift tests/BotWidgetFeedTests.swift -o "$test_dir/bot-widget-feed-tests"
+swiftc BotAvatars/BotWidgetSnapshot.swift BotAvatars/SingleTilde.swift NuphosWidgets/BotWidgetFeed.swift ShareSupport/SharedShareSession.swift tests/BotWidgetFeedTests.swift -o "$test_dir/bot-widget-feed-tests"
 "$test_dir/bot-widget-feed-tests"
 # Its rows decide a Bot, its chat and a question as AgentConversation does.
 swiftc -target arm64-apple-ios18.0-macabi -sdk "$macos_sdk" -Fsystem "$macos_sdk/System/iOSSupport/System/Library/Frameworks" \
   -I "$macos_sdk/System/iOSSupport/usr/lib/swift" -L "$macos_sdk/System/iOSSupport/usr/lib/swift" -parse-as-library -default-isolation MainActor \
-  "${chat_sources[@]}" BotAvatars/BotWidgetSnapshot.swift NuphosWidgets/BotWidgetFeed.swift tests/BotWidgetFeedParityTests.swift -o "$test_dir/bot-widget-feed-parity-tests"
+  "${chat_sources[@]}" BotAvatars/BotWidgetSnapshot.swift BotAvatars/SingleTilde.swift NuphosWidgets/BotWidgetFeed.swift tests/BotWidgetFeedParityTests.swift -o "$test_dir/bot-widget-feed-parity-tests"
 "$test_dir/bot-widget-feed-parity-tests"
 # Managing a team: each change's route and body, the 204 answers, and the refusal codes (#6502).
 swiftc -target arm64-apple-ios18.0-macabi -sdk "$macos_sdk" -Fsystem "$macos_sdk/System/iOSSupport/System/Library/Frameworks" \
@@ -314,7 +327,7 @@ for store_test in BotShareListingTests ChannelListCatchUpTests ChatReopenTests R
 swiftc -target arm64-apple-ios18.0-macabi -sdk "$macos_sdk" -Fsystem "$macos_sdk/System/iOSSupport/System/Library/Frameworks" \
   -I "$macos_sdk/System/iOSSupport/usr/lib/swift" -L "$macos_sdk/System/iOSSupport/usr/lib/swift" -parse-as-library -default-isolation MainActor \
   "${chat_sources[@]}" \
-  BotAvatars/BotWidgetSnapshot.swift \
+  BotAvatars/BotWidgetSnapshot.swift BotAvatars/SingleTilde.swift \
   nuphos-ios/Services/AgentStore.swift \
   nuphos-ios/Mexerica/ApprovalDefault/ApprovalDefault.swift nuphos-ios/Mexerica/ApprovalDefault/ApprovalDefaultModel.swift \
   nuphos-ios/Services/Chat/ChatSession.swift \

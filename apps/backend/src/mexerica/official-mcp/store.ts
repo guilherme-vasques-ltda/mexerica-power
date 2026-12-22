@@ -76,6 +76,8 @@ export type OfficialMcpConnection = {
   /** Bots of this person allowed to use the connection, by the person, one by one. */
   botIds: string[]
   lease?: { id: string; until: Date }
+  /** The provider asked to wait: nothing is sent for this connection before then. */
+  limitedUntil?: Date
   createdAt: Date
   updatedAt: Date
 }

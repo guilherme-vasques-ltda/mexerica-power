@@ -37,14 +37,14 @@
     <string name="mexerica_home_settings">Réglages</string>
     <string name="mexerica_home_sign_out_confirm">Se déconnecter de ce compte ?</string>
     <string name="mexerica_home_search_label">Rechercher</string>
-    <string name="mexerica_home_search_placeholder">Rechercher des bots, des tâches et la boîte de réception</string>
+    <string name="mexerica_home_search_placeholder">Rechercher des bots, des travaux et la boîte de réception</string>
     <string name="mexerica_home_search_clear">Effacer la recherche</string>
     <string name="mexerica_home_filter_all">Tout</string>
     <string name="mexerica_home_recent">Recherches récentes</string>
     <string name="mexerica_home_searching">recherche…</string>
     <string name="mexerica_home_nothing">Aucun résultat</string>
-    <string name="mexerica_home_nothing_body">Aucun bot, tâche ou question avec « %1$s »</string>
-    <string name="mexerica_home_search_failed">Impossible de rechercher les tâches</string>
+    <string name="mexerica_home_nothing_body">Aucun bot, travail ou question avec « %1$s »</string>
+    <string name="mexerica_home_search_failed">Impossible de rechercher les travaux</string>
     <string name="mexerica_home_list">Liste</string>
     <string name="mexerica_home_agenda">Agenda</string>
     <string name="mexerica_home_month">Mois</string>

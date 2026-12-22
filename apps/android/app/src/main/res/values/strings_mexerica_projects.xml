@@ -4,7 +4,7 @@
     <string name="mexerica_projects_title">Projects</string>
     <string name="mexerica_projects_leave">Leave the project</string>
     <string name="mexerica_projects_failed">Could not save. Try again.</string>
-    <string name="mexerica_projects_empty">No projects yet. A project groups the team\'s GitHub repositories, a branch each, with instructions for every task in it.</string>
+    <string name="mexerica_projects_empty">No projects yet. A project groups the team\'s GitHub repositories, a branch each, with instructions for every job in it.</string>
     <plurals name="mexerica_projects_repos_count">
         <item quantity="one">%1$d repository</item>
         <item quantity="other">%1$d repositories</item>
@@ -18,9 +18,9 @@
     <string name="mexerica_projects_repos">GitHub repositories</string>
     <string name="mexerica_projects_no_repos">No repositories yet.</string>
     <string name="mexerica_projects_instructions">Project instructions</string>
-    <string name="mexerica_projects_inside">Tasks and Bots in it</string>
+    <string name="mexerica_projects_inside">Jobs and Bots in it</string>
     <string name="mexerica_projects_inside_empty">Nothing opened in this project yet.</string>
-    <string name="mexerica_projects_new_task">New task in this project</string>
+    <string name="mexerica_projects_new_task">New job in this project</string>
     <string name="mexerica_projects_name">Project name</string>
     <string name="mexerica_projects_branch">Branch</string>
     <string name="mexerica_projects_remove_repo">Remove %1$s</string>
@@ -33,7 +33,7 @@
     <string name="mexerica_projects_create">Create project</string>
     <string name="mexerica_projects_save">Save</string>
     <string name="mexerica_projects_delete_title">Delete %1$s?</string>
-    <string name="mexerica_projects_delete_body">Its tasks and Bots stay, without the project. Clones already on computers are not deleted.</string>
+    <string name="mexerica_projects_delete_body">Its jobs and Bots stay, without the project. Clones already on computers are not deleted.</string>
     <string name="mexerica_projects_bot_menu">Project</string>
     <string name="mexerica_projects_bot_title">Project for %1$s</string>
     <string name="mexerica_projects_none">No project</string>

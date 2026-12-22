@@ -17,6 +17,8 @@ export type QueuedChatTurn = {
   initialSessionConfig?: RuntimeDefaults
   /** The sender's client draws the secure input card. */
   secretCard?: boolean
+  /** The sender's client shows an undo for what was done without asking. */
+  actionUndo?: boolean
   /** Chart types the sender's client can draw. */
   chartTypes?: string[]
   /** Chat UI blocks the sender's client can draw. */
@@ -134,6 +136,13 @@ export function parkedFor(userId: string, actorUserId: string, sources?: readonl
     (message.actorUserId === actorUserId || (!message.actorUserId && actorUserId === userId)) &&
     (!sources || sources.includes(message.source))
 }
+
+/**
+ * Mexerica: a notice someone other than the owner left the agent, such as a teammate's answer to its
+ * question. It runs as a turn of its own, as that person, never as the owner.
+ */
+export const isTeammateNotice = (message: PendingUserMessage, ownerUserId: string) =>
+  message.source === 'agent.resource' && (message.actorUserId ?? ownerUserId) !== ownerUserId
 
 // Private plugin instructions must never share a turn with another channel or scheduled event.
 export const requiresOwnTurn = (message: PendingUserMessage) =>

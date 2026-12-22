@@ -72,12 +72,16 @@ class ChannelSession(
         suspend fun react(messageId: String, emoji: String, add: Boolean): Unit = throw UnsupportedOperationException()
         /** What the objects posts name are now, for the viewer, up to 50 at a time. */
         suspend fun resolve(refs: List<EntityRef>): List<ResolvedEntity> = throw UnsupportedOperationException()
+        /** Mexerica (MEP-1743): the [limit] posts before position [before]. */
+        suspend fun earlier(before: Int, limit: Int): ai.nuphos.android.mexerica.messagesearch.MessagePage = throw UnsupportedOperationException()
     }
 
     class Api(private val token: String, private val teamId: String, private val channelId: String) : Transport {
         private val replyFailures = ai.nuphos.android.mexerica.replyfailure.ReplyFailure.Ask { AgentChatApi.send("GET", "agent/bots/capabilities", token) }
         override suspend fun detail(tail: Int) = NuphosApi.conversationDetail(token, teamId, channelId, tail, runtimeState = false, extra = replyFailures.query())
         override suspend fun agents() = NuphosApi.channelAgents(token, teamId, channelId)
+        override suspend fun earlier(before: Int, limit: Int) =
+            ai.nuphos.android.mexerica.messagesearch.MessageSearchApi(token, teamId).earlier(channelId, before, limit)
         override suspend fun attachment(groupId: String) = NuphosApi.channelAttachment(token, teamId, channelId, groupId)
         private val transfers = AttachmentTransfers()
         override suspend fun upload(attachments: List<ComposerAttachment>) = upload(attachments) {}
@@ -255,12 +259,14 @@ class ChannelSession(
     var waitingPostId by mutableStateOf<String?>(null)
         private set
     /**
-     * The held post. It keeps no scope: the wake, and the post after it, run in the scope of whoever starts them, so a
-     * Retry after the chat was left and opened again runs in the screen that shows it, never in the gone composer's.
+     * The held post. It keeps no scope: the wake, and the post after it, run in the scope of whoever starts them.
      */
     private class Waiting(val id: String, val text: String, val reply: ChannelReply?, val submission: ComposerSubmission, val box: BoxWake,
         val allowed: () -> Boolean, val posted: () -> Unit)
     private var waiting: Waiting? = null
+
+    /** Nothing on its way, held for its computer or waiting to be sent again: a store may let the chat go without losing a post. */
+    val idle: Boolean get() = sending.isEmpty() && waiting == null && unsent == null
 
     /**
      * Shown at once; files upload first, then the post goes out with their group. With [waking], the post
@@ -323,15 +329,19 @@ class ChannelSession(
                 }
                 if (allowed()) refresh(force = true)
             } catch (e: CancellationException) {
-                // Left, or the scope ended: never posted later, never put back into another composer.
+                // The account that sent it ended: never posted later, never put back into another composer.
                 drop(id)
                 throw e
             } catch (e: Exception) {
                 drop(id)
                 if (!allowed()) return@launch
                 sendError = postFailureMessage(e)
-                unsent = submission
-                replying = reply
+                // With the chat closed several can fail before its composer takes them: each comes back, the first on top.
+                val earlier = unsent
+                unsent = if (earlier == null) submission else submission.copy(
+                    text = listOf(earlier.text, submission.text).filter { it.isNotEmpty() }.joinToString("\n\n"),
+                    attachments = earlier.attachments + submission.attachments)
+                replying = reply ?: replying.takeIf { earlier != null }
             }
         }
     }
@@ -339,7 +349,7 @@ class ChannelSession(
     /**
      * Wakes the held post's computer and sends the post once it is up, as iOS (ChannelSession.swift:313-347):
      * the first check wakes it, then it is asked every [wakeCheckMs] up to [wakeChecks] times, about 90 s.
-     * It runs in [scope], the transcript's, which outlives the wake row: an ended scope starts nothing and leaves
+     * It runs in [scope], which outlives the chat's screen: an ended scope starts nothing and leaves
      * Retry as it was, and a post already on its way still goes out if the scope ends.
      */
     fun retryBoxWake(scope: kotlinx.coroutines.CoroutineScope) {
@@ -367,7 +377,7 @@ class ChannelSession(
                 if (!post.allowed() || readOnly) { drop(post.id); return@launch }
                 submit(post.id, post.text, post.reply, post.submission, scope, post.allowed, post.posted)
             } catch (e: CancellationException) {
-                // Left the chat: the held post is never sent later.
+                // The account that sent it ended: the held post is never sent later.
                 wakingPostId = null
                 wakeFailed = false
                 waiting = null
@@ -565,8 +575,20 @@ class ChannelSession(
         fromDevice = true
     }
 
+    /** Mexerica (MEP-1743): the last read's messages and the first one's position, and the older ones read to open a post a search found. */
+    private var tail: Pair<List<ai.nuphos.android.model.ChatMessage>, Int> = emptyList<ai.nuphos.android.model.ChatMessage>() to 0
+    private val earlier = ai.nuphos.android.mexerica.messagesearch.EarlierTranscript { before, limit -> transport.earlier(before, limit) }
+
+    suspend fun reach(target: ai.nuphos.android.mexerica.messagesearch.MessageTarget): ai.nuphos.android.mexerica.messagesearch.Reached {
+        val reached = earlier.reach(target, { tail.first }, { tail.second })
+        stored = earlier.kept.shown(tail.first, tail.second).mapNotNull(ChannelPost::from)
+        return reached
+    }
+
     private fun apply(detail: AgentConversationDetail, listed: List<ChannelAgent>, fresh: Boolean = true) {
-        stored = detail.messages.mapNotNull(ChannelPost::from)
+        tail = detail.messages to (detail.messagesFirstIndex ?: 0)
+        earlier.follow(tail.first, tail.second)
+        stored = earlier.kept.shown(tail.first, tail.second).mapNotNull(ChannelPost::from)
         sending = ChannelPost.stillSending(stored, sending)
         sendingAttachments = sendingAttachments.filterKeys { id -> sending.any { it.id == id } }
         sendingProgress = sendingProgress.filterKeys { id -> sending.any { it.id == id } }

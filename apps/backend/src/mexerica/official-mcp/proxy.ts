@@ -18,6 +18,7 @@ import { closeConnection } from './grants'
 import { stillMember } from './membership'
 import { checkBody } from './policy'
 import { officialMcpProvider } from './providers'
+import { rankAgentsReply } from './rankagents'
 import { officialMcpConnections, ready } from './store'
 import { studioResponse } from './titanos-studio'
 import { accessTokenFor } from './tokens'
@@ -112,7 +113,9 @@ async function usableConnection(
       userId: owner,
       provider: providerId as never,
       ...(accountId === undefined ? {} : { _id: new ObjectId(accountId) }),
-      status: 'active',
+      status: officialMcpProvider(providerId)?.signInLapses
+        ? { $in: ['active', 'reconnect'] }
+        : 'active',
     },
     { sort: { createdAt: 1, _id: 1 } },
   )
@@ -159,17 +162,13 @@ export function createOfficialMcpProxyHandler(deps: OfficialProxyDeps = {}) {
     }
     await ready()
     const teamId = c.get('teamId')
-    const usable = await usableConnection(
-      c.get('agent'),
-      teamId,
-      provider.id,
-      c.req.param('connection'),
-      deps,
-    )
+    const authorize = async (account = c.req.param('connection')) => {
+      const found = await usableConnection(c.get('agent'), teamId, provider.id, account, deps)
 
-    if (!usable) {
+      if (found) return found
       throw new AppError(403, 'forbidden', 'This connection is not available in this conversation.')
     }
+    const usable = await authorize()
     const body = method === 'POST' ? await readBody(c.req.raw) : undefined
 
     const studioScopes =
@@ -186,6 +185,25 @@ export function createOfficialMcpProxyHandler(deps: OfficialProxyDeps = {}) {
           { effects: ['read'], verified: true },
         )
       }
+    }
+    // The Bot's packs are read last, after the address is resolved, so a drop or `off` made meanwhile wins.
+    const send = catalogFetch(upstream, undefined, async () => {
+      const account = usable.connection._id.toHexString()
+
+      // One call here may send several requests: each one needs the account still allowed.
+      if (provider.id === 'rankagents') await authorize(account)
+      await assertConnectorAllowed(c.get('agent'), teamId, account, deps.packs)
+    })
+
+    if (provider.id === 'rankagents') {
+      return rankAgentsReply({
+        provider,
+        connection: usable.connection,
+        body,
+        send,
+        signal: AbortSignal.any([c.req.raw.signal, AbortSignal.timeout(UPSTREAM_TIMEOUT_MS)]),
+        deps,
+      })
     }
     const headers = new Headers()
 
@@ -222,15 +240,6 @@ export function createOfficialMcpProxyHandler(deps: OfficialProxyDeps = {}) {
         operation: check.studio.name,
       })
     }
-    // The Bot's packs are read last, after the address is resolved, so a drop or `off` made meanwhile wins.
-    const send = catalogFetch(upstream, undefined, () =>
-      assertConnectorAllowed(
-        c.get('agent'),
-        teamId,
-        usable.connection._id.toHexString(),
-        deps.packs,
-      ),
-    )
     let response: Response
 
     try {

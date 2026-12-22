@@ -10,6 +10,7 @@
     <string name="mexerica_official_mcp_text_conty">Creator campaigns and results in Conty. Read only.</string>
     <string name="mexerica_official_mcp_text_himetrica">Website traffic and results in Himetrica. Read only.</string>
     <string name="mexerica_official_mcp_text_dinzo">Personal spending and balances in Dinzo. Read only.</string>
+    <string name="mexerica_official_mcp_text_rankagents">Reviews and rankings of AI tools. Read only.</string>
     <string name="mexerica_official_mcp_unavailable">Not available on this server yet</string>
     <string name="mexerica_official_mcp_reconnect">Sign in again</string>
     <string name="mexerica_official_mcp_connected_line">Connected · only you</string>

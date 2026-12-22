@@ -25,7 +25,7 @@ const flag = (word: string) => word.startsWith('-')
 const lower = (words: string[]) => words.map((word) => word.toLowerCase())
 
 /** Only asks for help or a version: the first word after a program or its subcommand. */
-const asksForHelp = (args: string[]) => /^--(?:help|version)$/u.test(args[0] ?? '')
+export const asksForHelp = (args: string[]) => /^--(?:help|version)$/u.test(args[0] ?? '')
 
 /** The words after a flag-free `--` too, without the flags. */
 function operands(words: string[]): string[] {
@@ -38,10 +38,10 @@ function operands(words: string[]): string[] {
 }
 
 /** The words that are not options, in order: a program's subcommands come first. */
-const positional = (words: string[]) => withoutRedirects(words).filter((word) => !flag(word))
+export const positional = (words: string[]) => withoutRedirects(words).filter((word) => !flag(word))
 
 /** The last of these flags given before a `--`: a later one undoes an earlier one. */
-function lastOf(words: string[], test: (word: string) => boolean): string | undefined {
+export function lastOf(words: string[], test: (word: string) => boolean): string | undefined {
   const end = words.indexOf('--')
 
   return (end === -1 ? words : words.slice(0, end)).filter(test).at(-1)
@@ -134,11 +134,11 @@ const disk: Rule = (words, at) => {
   return null
 }
 
-const MAIN_BRANCH = /^(?:refs\/)?(?:heads\/)?(?:main|master)$/u
+export const MAIN_BRANCH = /^(?:refs\/)?(?:heads\/)?(?:main|master)$/u
 const PUSH_VALUE = /^(?:-o|--push-option|--repo|--receive-pack|--exec|--recurse-submodules)$/u
 
 /** The branches a push changes on the remote, after the remote's own name: none when unnamed. */
-function pushedTo(args: string[]): string[] {
+export function pushedTo(args: string[]): string[] {
   const named = args.filter((_, index) => !PUSH_VALUE.test(args[index - 1] ?? ''))
 
   return operands(named)

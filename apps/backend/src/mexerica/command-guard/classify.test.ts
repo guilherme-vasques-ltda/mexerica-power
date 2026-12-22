@@ -346,7 +346,10 @@ describe('classifyCommand', () => {
   })
 
   test.each(ordinary)('lets %s through', (command) => {
-    expect(classifyCommand(command)).toEqual({ catastrophic: false })
+    // What only a delegated Task asks for is read in outward.test.ts.
+    const { outward: _, ...verdict } = classifyCommand(command)
+
+    expect(verdict).toEqual({ catastrophic: false })
   })
 
   test.each([
@@ -359,6 +362,28 @@ describe('classifyCommand', () => {
     'rm -rf *.log',
   ])('classifies bulk changes in %s without promoting them to catastrophic', (command) => {
     expect(classifyCommand(command)).toEqual({ catastrophic: false, risk: 'reflect' })
+  })
+})
+
+describe('a command longer to follow than to write', () => {
+  test.each([
+    ['repeated launchers', 'env '.repeat(8000)],
+    ['launchers with options', 'sudo -u x '.repeat(3000)],
+    ['a script from many places', `parallel ${'-a b '.repeat(3000)}`],
+    ['one script for many words', `parallel ${'a '.repeat(500)}::: ${'b '.repeat(500)}`],
+    ['scripts inside scripts', 'eval '.repeat(1000)],
+    ['a long pipeline', 'a|'.repeat(2000)],
+  ])('%s asks', (_, command) => expect(classifyCommand(command).catastrophic).toBe(true))
+
+  test('ordinary long commands are read whole', () => {
+    const notes = `cat > notes.md <<'EOF'\n${'a line of text\n'.repeat(1500)}EOF`
+
+    for (const command of [
+      notes,
+      `bash -lc ${JSON.stringify('echo hi; '.repeat(1000))}`,
+      'sudo -u me env A=1 nohup nice -n 5 timeout 10 bun test',
+    ])
+      expect(classifyCommand(command).catastrophic).toBe(false)
   })
 })
 

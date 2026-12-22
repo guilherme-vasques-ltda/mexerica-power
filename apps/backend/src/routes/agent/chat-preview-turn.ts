@@ -27,7 +27,9 @@ import { createTurnDiagnostics } from '@/lib/claude-code-preview/turn-diagnostic
 import { RunHandoff } from '@/lib/lifecycle'
 import { logError } from '@/lib/observability'
 import { appendMcpServerNotices } from '@/lib/mcp/declaration-budget'
+import { watchOutside } from '@/mexerica/act-alone/outside'
 import { appendPackCatalog } from '@/mexerica/bot-packs/prompt'
+import { hasActiveExtensionLink } from '@/mexerica/chrome-extension/hub'
 import {
   authorizeComputerWaitPrompt,
   COMPUTER_WAIT_EXPIRED_RPC,
@@ -55,11 +57,8 @@ import { runTurnKey } from '@/mexerica/turn-undo/reply-key'
 import { promptRestrictedVoice } from '@/mexerica/voice/relay/restricted-session'
 
 import { previewTurnAccess, renewPreviewTurnEnv } from './chat-preview-access'
-import {
-  finishPreviewTurn,
-  persistHandedOffPreviewTurn,
-  persistInterruptedPreviewTurn,
-} from './chat-preview-finish'
+import { finishAnsweredTurn } from './chat-preview-empty-reply'
+import { persistHandedOffPreviewTurn, persistInterruptedPreviewTurn } from './chat-preview-finish'
 import { installPreviewFrameConsumer } from './chat-preview-frame-consumer'
 import {
   CONNECTION_LOST_TOOL_ERROR,
@@ -223,9 +222,23 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
   })
 
   const plan = createPreviewPlanDisplay(state.emit, toolLog)
+  const outside = args.actionUndo
+    ? watchOutside(
+        { teamId, userId, turnKey: executionId },
+        Boolean(args.resume) ||
+          prepared.carried.length > 0 ||
+          hasActiveExtensionLink(userId, teamId) ||
+          turnInputMessages(args.messages).some(({ parts }) =>
+            parts.some(({ type }) => type !== 'text' && type !== 'data-sticker'),
+          ),
+      )
+    : undefined
+
+  await outside?.started
   const handleTool = (update: Parameters<typeof handlePreviewToolUpdate>[2]) => {
     repeats.tool(update)
     pausing.tool(update)
+    outside?.tool(update)
     todoAdoption?.observe(update)
     handlePreviewToolUpdate(state.emit, toolLog, update)
     plan.observe(update)
@@ -347,6 +360,7 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
         steer.observe(update)
         if (update.kind === 'steering') {
           repeats.stopFailures()
+          outside?.message()
           if (update.quiet) {
             orderedParts.breakForSteering()
 
@@ -534,7 +548,7 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
   const [input] = turnInputMessages(args.messages)
 
   try {
-    await finishPreviewTurn({
+    await finishAnsweredTurn({
       ...args,
       requestId,
       text: acc.text,
@@ -546,6 +560,14 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
       memory: prepared.memory,
       emit: state.emit,
       onRuntimeComplete: state.finish,
+      ...(completed.stopReason === 'end_turn' &&
+      !compact &&
+      !isolated &&
+      !args.channelTurn &&
+      !args.isolatedAutomation &&
+      !isCompactCommandText(prepared.text)
+        ? { answersPerson: { actorUserId } }
+        : {}),
       provider: args.endpoint.provider ?? 'claude-code',
       ...(compact ? { messages: args.messages.slice(0, -1) } : {}),
       ...(input && completed.completionSnapshot && completed.stopReason === 'end_turn'

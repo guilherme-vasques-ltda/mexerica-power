@@ -1,6 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { Archive, Mail, MailOpen, RefreshCw, Search, Star, StarOff, Trash2, X } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 
 import { Button } from '../../components/ui/button'
 import { Checkbox } from '../../components/ui/checkbox'
@@ -14,6 +14,7 @@ import { MessageRow } from './MessageRow'
 import { listedMessages, messageKey, selectionBatches } from './model'
 import { ListSkeleton } from './parts'
 import { mailKeys, useMailList } from './queries'
+import { SearchFilters } from './SearchFilters'
 
 import type { MailScope } from './client'
 import type {
@@ -97,6 +98,7 @@ export function MessageList({
   place,
   accounts,
   showRecipients,
+  searchFilters,
   openKey,
   busy,
   onOpen,
@@ -106,24 +108,30 @@ export function MessageList({
   place: MailPlace
   accounts: MailAccount[]
   showRecipients: boolean
+  /** The server knows the filters by date, Cc and read. */
+  searchFilters: boolean
   openKey: string | null
   busy: boolean
   onOpen: (message: MessageSummary) => void
   onAct: (batches: ActionBatch[], action: MessageAction) => Promise<boolean>
 }) {
+  const input = useRef<HTMLInputElement>(null)
   const [typed, setTyped] = useState('')
   const [q, setQ] = useState('')
   const [selected, setSelected] = useState<ReadonlySet<string>>(new Set())
   const list = useMailList(scope, place, q)
 
   useEffect(() => {
+    const next = typed.trim()
+
+    if (next === q) return
     const timer = setTimeout(() => {
-      setQ(typed.trim())
+      setQ(next)
       setSelected(new Set())
     }, SEARCH_DELAY_MS)
 
     return () => clearTimeout(timer)
-  }, [typed])
+  }, [typed, q])
   const code = list.error ? mailErrorCode(list.error) : undefined
 
   useRefreshOnRefusal(scope, code)
@@ -131,6 +139,9 @@ export function MessageList({
   const messages = listedMessages(list.data?.pages ?? [])
   const marked = messages.filter((message) => selected.has(messageKey(message)))
   const failed = [...new Set(list.data?.pages.flatMap((page) => page.failed) ?? [])]
+  const unsupported = [...new Set(list.data?.pages.flatMap((page) => page.unsupported) ?? [])]
+  const named = (ids: string[]) =>
+    ids.map((id) => accounts.find((account) => account.id === id)?.address ?? id).join(', ')
   const act = async (action: MessageAction) => {
     if (await onAct(selectionBatches(messages, selected), action)) setSelected(new Set())
   }
@@ -155,9 +166,11 @@ export function MessageList({
     body = (
       <div className="space-y-2 p-4" role="status">
         <p className="text-secondary">{describeMailError(code)}</p>
-        <Button size="sm" variant="secondary" onClick={() => void list.refetch()}>
-          {t('Try again')}
-        </Button>
+        {code !== 'mail_search_unsupported' && (
+          <Button size="sm" variant="secondary" onClick={() => void list.refetch()}>
+            {t('Try again')}
+          </Button>
+        )}
       </div>
     )
   else if (!messages.length)
@@ -188,10 +201,11 @@ export function MessageList({
 
   return (
     <>
-      <div className="flex items-center gap-2 p-3 pb-2">
+      <div className="flex items-center gap-2 p-3 pb-2 @3xl/mail:pr-[var(--dock-toggle-pad)] @5xl/mail:pr-3">
         <InputGroup className="flex h-8 flex-1 items-center gap-2 rounded-md border border-line-control bg-surface-sheet px-2.5">
           <Search className="h-3.5 w-3.5 text-tertiary" aria-hidden />
           <InputGroupInput
+            ref={input}
             className="text-[13px] text-primary placeholder:text-tertiary"
             aria-label={t('Search email')}
             placeholder={t('Search email')}
@@ -199,6 +213,12 @@ export function MessageList({
             value={typed}
             onChange={(event) => setTyped(event.target.value)}
           />
+          {searchFilters && (
+            <SearchFilters
+              field={input}
+              onPick={(filter) => setTyped((now) => `${now.trimEnd()} ${filter}`.trimStart())}
+            />
+          )}
         </InputGroup>
         <IconButton
           label={t('Refresh')}
@@ -219,11 +239,12 @@ export function MessageList({
       )}
       {failed.length > 0 && (
         <p className="px-4 py-1 text-[12px] text-status-warning" role="status">
-          {t("Couldn't load: {accounts}", {
-            accounts: failed
-              .map((id) => accounts.find((account) => account.id === id)?.address ?? id)
-              .join(', '),
-          })}
+          {t("Couldn't load: {accounts}", { accounts: named(failed) })}
+        </p>
+      )}
+      {unsupported.length > 0 && (
+        <p className="px-4 py-1 text-[12px] text-status-warning" role="status">
+          {t('This search does not work in: {accounts}', { accounts: named(unsupported) })}
         </p>
       )}
       <div className="min-h-0 flex-1 overflow-y-auto pb-3">

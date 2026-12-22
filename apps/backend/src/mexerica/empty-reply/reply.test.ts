@@ -1,0 +1,67 @@
+import { describe, expect, test } from 'bun:test'
+
+import { didWork, handedOver, wroteReply } from './reply'
+
+const text = (value: string, phase?: string) => ({
+  type: 'text',
+  text: value,
+  ...(phase ? { phase } : {}),
+})
+const tool = (name: string, extra: Record<string, unknown> = {}) => ({
+  type: `tool-${name}`,
+  toolCallId: name,
+  state: 'output-available',
+  input: {},
+  ...extra,
+})
+
+describe('what a turn left for the person', () => {
+  test('only written text is an answer', () => {
+    expect(wroteReply([tool('Read'), text('Done.')])).toBe(true)
+    expect(wroteReply([text('The answer.'), tool('TodoWrite')])).toBe(true)
+    expect(wroteReply([tool('Read')])).toBe(false)
+    expect(wroteReply([tool('Read'), text('_(no response)_')])).toBe(false)
+    expect(wroteReply([tool('Read'), text(' \n')])).toBe(false)
+    expect(wroteReply([{ type: 'reasoning', text: 'thinking' }, null])).toBe(false)
+  })
+
+  test('progress Codex marks as such is not the answer', () => {
+    expect(wroteReply([text('Checking the source.', 'commentary'), tool('Read')])).toBe(false)
+    expect(wroteReply([tool('Read'), text('Fixed.', 'final_answer')])).toBe(true)
+  })
+
+  test('a delivery, a question, a card or a hand-off stands for the answer, by any name form', () => {
+    for (const name of [
+      'mcp__nuphos-tools__send_message_to_thread',
+      'nuphos-tools_report_task',
+      'channel_post',
+      'create_thread',
+      'request_user_decision',
+      'render_chart',
+      'plan_create',
+      'whatsapp_reply',
+      'ScheduleWakeup',
+    ])
+      expect([name, handedOver([tool(name)])]).toEqual([name, true])
+    expect(handedOver([tool('Read'), tool('Edit')])).toBe(false)
+  })
+
+  test('a delivery that failed delivered nothing, unless a restart left it unconfirmed', () => {
+    const failed = (errorText: string) => tool('channel_post', { state: 'output-error', errorText })
+
+    expect(handedOver([failed('Not a member.')])).toBe(false)
+    expect(
+      handedOver([failed('Nuphos restarted before this tool reported back. It continues below.')]),
+    ).toBe(true)
+  })
+
+  test('work still running speaks when it ends', () => {
+    expect(handedOver([tool('Bash', { state: 'input-available' })])).toBe(true)
+    expect(handedOver([tool('Bash', { input: { run_in_background: true } })])).toBe(true)
+  })
+
+  test('bookkeeping alone is not work', () => {
+    expect(didWork([tool('skill'), tool('plan_update'), text('')])).toBe(false)
+    expect(didWork([tool('skill'), tool('Read')])).toBe(true)
+  })
+})

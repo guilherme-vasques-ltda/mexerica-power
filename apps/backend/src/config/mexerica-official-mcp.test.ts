@@ -37,6 +37,22 @@ test('an existing explicit allowlist still needs the administrator to enable it'
   })
 })
 
+test('Rank Agents is on by default and only its own switch turns it off', () => {
+  const rankAgents = (env: Record<string, string>) => {
+    const script = `import { mexericaOfficialMcpConfig } from ${JSON.stringify(
+      new URL('./mexerica-official-mcp.ts', import.meta.url).pathname,
+    )}; console.log(mexericaOfficialMcpConfig().rankAgents)`
+
+    return Bun.spawnSync([process.execPath, '--no-env-file', '-e', script], { env })
+      .stdout.toString()
+      .trim()
+  }
+
+  expect(rankAgents({})).toBe('true')
+  expect(rankAgents({ MEXERICA_OFFICIAL_MCP_PROVIDERS: 'titanos' })).toBe('true')
+  expect(rankAgents({ MEXERICA_RANKAGENTS: 'false' })).toBe('false')
+})
+
 test('the three new providers need the same explicit opt-in', () => {
   const list = { MEXERICA_OFFICIAL_MCP_PROVIDERS: 'conty, himetrica, dinzo' }
   const providers = ['conty', 'himetrica', 'dinzo']

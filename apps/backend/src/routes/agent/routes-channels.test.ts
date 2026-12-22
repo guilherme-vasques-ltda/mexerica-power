@@ -29,6 +29,8 @@ const MEMBERS = [OWNER, TEAMMATE]
 let viewer = OWNER
 // The CLI token the request was signed with, as `requireAuth` sets it.
 let token: CliTokenPrincipal | undefined
+// Whether an agent's run made the request, rather than a person.
+let byAgent = false
 let memory = portabilityDb()
 let appended: Parameters<typeof agentDb.appendConversationMessages>[0][] = []
 
@@ -90,6 +92,7 @@ const app = new Hono<{ Variables: AuthVariables }>()
 app.use('*', async (c, next) => {
   c.set('userId', viewer)
   if (token) c.set('cliToken', token)
+  if (byAgent) c.set('agentRun', true)
   await next()
 })
 app.route('/', channelRoutes)
@@ -140,6 +143,7 @@ async function agentIds(channelId: string) {
 beforeEach(() => {
   viewer = OWNER
   token = undefined
+  byAgent = false
   memory = portabilityDb()
   appended = []
   running = new Set()
@@ -275,9 +279,18 @@ describe('agents in a channel', () => {
     const channelId = await createChannel()
 
     await seedAgent('teammate-public', TEAMMATE, { public: true })
-    const response = await send('POST', `/conversations/${channelId}/agents`, {
-      sessionId: 'teammate-public',
-    })
+    const add = (body: object) =>
+      send('POST', `/conversations/${channelId}/agents`, { sessionId: 'teammate-public', ...body })
+
+    // Only once the person was shown that its owner can read the chat (MEP-207).
+    for (const body of [{}, { ownerReadsNoticed: 'yes' }]) {
+      const refused = await add(body)
+
+      expect(refused.status).toBe(409)
+      expect(await refused.json()).toMatchObject({ error: { code: 'guest_notice_required' } })
+    }
+    expect((await agentIds(channelId)).ids).toEqual([])
+    const response = await add({ ownerReadsNoticed: true })
 
     expect(response.status).toBe(200)
     expect(await response.json()).toMatchObject({ agents: [{ sessionId: 'teammate-public' }] })
@@ -288,9 +301,49 @@ describe('agents in a channel', () => {
     // Made private again, it is its owner's to bring in once more.
     await seedAgent('teammate-private', TEAMMATE)
     expect(
-      (await send('POST', `/conversations/${channelId}/agents`, { sessionId: 'teammate-private' }))
-        .status,
+      (
+        await send('POST', `/conversations/${channelId}/agents`, {
+          sessionId: 'teammate-private',
+          ownerReadsNoticed: true,
+        })
+      ).status,
     ).toBe(403)
+  })
+
+  test('no agent brings in a teammate’s public Bot, whatever it says the person saw', async () => {
+    const channelId = await createChannel()
+
+    await seedAgent('teammate-public', TEAMMATE, { public: true })
+    byAgent = true
+    const refused = await send('POST', `/conversations/${channelId}/agents`, {
+      sessionId: 'teammate-public',
+      ownerReadsNoticed: true,
+    })
+
+    expect(refused.status).toBe(409)
+    expect((await agentIds(channelId)).ids).toEqual([])
+  })
+
+  test('teammates’ Bots are listed only to an app that shows who can read the chat', async () => {
+    await seedAgent('mine', OWNER)
+    await seedAgent('teammate-public', TEAMMATE, { public: true })
+    await seedAgent('teammate-private', TEAMMATE)
+    const listed = async (query: string) => {
+      const { members } = (await (await send('GET', `/team-directory${query}`)).json()) as {
+        members: { id: string; bots: { sessionId: string }[] }[]
+      }
+
+      return members.map((member) => [member.id, member.bots.map((bot) => bot.sessionId)])
+    }
+
+    expect(await listed('')).toEqual([
+      [OWNER, ['mine']],
+      [TEAMMATE, []],
+    ])
+    expect(await listed('?guests=1')).toEqual([
+      [OWNER, ['mine']],
+      [TEAMMATE, ['teammate-public']],
+    ])
   })
 
   test('a member who can post brings in their own agent', async () => {

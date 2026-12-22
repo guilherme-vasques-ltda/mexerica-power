@@ -33,6 +33,7 @@ type Prompt = {
   message?: string
   signal: AbortSignal
   onAgentUpdate: (update: Record<string, unknown>) => void
+  onTextDelta: (delta: string) => void
 }
 
 let onPrompt: (args: Prompt) => Promise<void> = async () => {}
@@ -190,6 +191,9 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('whose access a turn has after th
         const url = new URL(input instanceof Request ? input.url : String(input))
 
         if (url.host !== 'backend.composio.dev') throw new Error(`no network: ${url.host}`)
+        // The arguments the real tool declares: without them the action is refused before it runs.
+        if (url.pathname.endsWith('/tools/GMAIL_FETCH_EMAILS'))
+          return Response.json({ input_parameters: { properties: { max_results: {} } } })
         if (!url.pathname.includes('/tools/execute/')) return Response.json({ status: 'ACTIVE' })
         mail.push(url.pathname)
 
@@ -235,6 +239,8 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('whose access a turn has after th
         })
         await new Promise((resolve) => setTimeout(resolve, 20))
       }
+      // A turn that works and writes nothing is asked once more for its answer, in a turn of its own.
+      if (!args.signal.aborted) args.onTextDelta('Done.')
       turns.push(turn)
     }
     await store.turnPauses().deleteMany({ teamId })

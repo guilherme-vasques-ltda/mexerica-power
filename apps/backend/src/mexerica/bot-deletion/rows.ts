@@ -46,6 +46,7 @@ export const BY_SESSION: Record<string, string> = {
   mexerica_idle_compactions: 'sessionId',
   mexerica_linear_item_links: 'sessionId',
   mexerica_loops: 'sessionId',
+  mexerica_alone_actions: 'sessionId',
   mexerica_mcp_elicitations: 'sessionId',
   permission_grant_proposals: 'sessionId',
   slack_agent_threads: 'sessionId',
@@ -60,6 +61,7 @@ export const BY_SESSION: Record<string, string> = {
 /** The Bot's own settings, permissions and pending work, by the field that names the Bot. */
 export const BY_BOT: Record<string, string> = {
   mexerica_bot_voice: '_id',
+  mexerica_image_orders: 'botId',
   mexerica_bot_dispatch_deliveries: 'botId',
   mexerica_bot_dispatch_sessions: 'botId',
   mexerica_connection_policies: 'botId',
@@ -73,6 +75,8 @@ export const BY_BOT: Record<string, string> = {
   mexerica_transcription_bot_tools: '_id',
   mexerica_transcription_jobs: 'botId',
   mexerica_public_bots_turns: 'botId',
+  mexerica_public_bots_usage: 'botId',
+  mexerica_alone_actions: 'botId',
   mexerica_berga_autonomy: 'botId',
   mexerica_berga_route_policies: 'botId',
 }
@@ -127,6 +131,9 @@ async function unlink(ids: Ids) {
   } as never)
   await rows('mexerica_otto_connections').updateMany({ botIds: botId }, {
     $pull: { botIds: botId },
+  } as never)
+  await rows('mexerica_image_choices').updateMany({ _id: ids.userId as never }, {
+    $pull: { bots: botId },
   } as never)
   await rows('mexerica_calendly_connections').updateMany({ 'bots.botId': botId }, {
     $pull: { bots: { botId } },
@@ -186,6 +193,10 @@ export async function eraseRows(ids: Ids) {
   await rows('mexerica_project_placements').deleteMany({
     ...mine(ids),
     ref: { $in: ids.sessionIds.map((id) => `task:${id}`) },
+  })
+  // Counted under `botId:day`; ';' is the character right after ':'.
+  await rows('mexerica_image_usage').deleteMany({
+    _id: { $gte: `${ids._id}:`, $lt: `${ids._id};` } as never,
   })
   await rows('mexerica_plugin_instances').deleteMany({ subjectKind: 'bot', subjectId: ids._id })
   // Only a write already on its way when the Bot went could have made one again.
