@@ -21,6 +21,7 @@ import type { AgentConversation } from './db'
 import type { DecisionClosureMeta } from './db/closed-input-requests'
 import type { InputRequest, ResolveInputRequestOptions } from './db/pending-decision'
 import type { Actor, DecisionAnswer } from './decision-channel-reply'
+import type { MessageMetadata } from './message-metadata'
 
 export type { DecisionAnswer }
 
@@ -135,6 +136,8 @@ export async function answerDecision(args: {
   resolution?: DecisionClosureMeta
   /** Mexerica: skips Mexerica-origin Slack reconciliation when answered directly from Slack. */
   skipSlackReconcile?: boolean
+  /** Mexerica: when the owner first gave the answer Berga suggested and they confirmed. */
+  bergaSaidAt?: string
 }): Promise<void> {
   const { conversation, requestId, actor, teamId } = args
   const request = conversation.inputRequests?.find((entry) => entry.id === requestId)
@@ -169,6 +172,7 @@ export async function answerDecision(args: {
       options: asked.questions?.length
         ? asked.questions.map((q) => q.options ?? [])
         : [asked.options ?? []],
+      ...(args.bergaSaidAt && { bergaSaidAt: args.bergaSaidAt }),
     })
   if (asked.channelId) {
     const visible = args.verifiedChatConnect
@@ -291,7 +295,7 @@ async function wakeAsker(
   request: InputRequest,
   teamId: string,
   notice: string,
-  answeredCard?: { body?: string; options: string[][] },
+  answeredCard?: MessageMetadata['answeredCard'],
 ) {
   const { startConversationTurn } = await import('./conversation-turn')
   const { run } = await startConversationTurn(

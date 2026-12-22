@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Mexerica: Account → Device apps (MEP-1615), the same words as Desktop. -->
+<resources>
+    <string name="mexerica_device_apps_title">App per dispositivi</string>
+    <string name="mexerica_device_apps_private">L’accesso alle app funziona solo nella tua chat privata con il Bot.</string>
+    <string name="mexerica_device_apps_can_connect">Può collegare: %1$s</string>
+    <string name="mexerica_device_apps_no_apps">Nessuna app compatibile.</string>
+    <string name="mexerica_device_apps_not_verified">Non è stato possibile verificare quali app sono compatibili.</string>
+    <string name="mexerica_device_apps_load_failed">Impossibile caricare i dispositivi.</string>
+    <string name="mexerica_device_apps_none">Nessun altro dispositivo.</string>
+    <string name="mexerica_device_apps_calendar">Calendario</string>
+    <string name="mexerica_device_apps_reminders">Promemoria</string>
+    <string name="mexerica_device_apps_notes">Note</string>
+    <string name="mexerica_device_apps_contacts">Contatti</string>
+    <string name="mexerica_device_apps_location">Posizione</string>
+</resources>

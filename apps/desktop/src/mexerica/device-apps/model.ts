@@ -104,6 +104,8 @@ export function macBlock(app: DeviceAppId, system: DeviceAppSystemStatus): MacBl
 
 const listFormat = new Intl.ListFormat(locale, { style: 'long', type: 'conjunction' })
 
+export const appList = (apps: readonly DeviceAppId[]) => listFormat.format(apps.map(appLabel))
+
 /** The line that says, first of all, what the picked Bot can do on this Mac right now. */
 export function nowSummary(bot: string, rows: readonly AppRow[]): string {
   const apps = rows.filter((row) => row.available).map((row) => row.label)

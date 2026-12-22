@@ -1,5 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 /* eslint-disable max-lines -- the file was at the limit; the machine memory API adds its lines */
+import type { AgentCredentialsWindowApi } from '../../shared/mexerica/agent-credentials'
 import type { ApprovalDefaultWindowApi } from '../../shared/mexerica/approval-default'
 import type { ComputerUseWindowApi } from '../../shared/mexerica/computer-use'
 import type { CheckpointsWindowApi } from '../../shared/mexerica/turn-undo-screen'
@@ -47,6 +48,7 @@ import type {
 import type { ConnectionPolicies, ConnectionPolicyChange } from './connection-policy-contract'
 import type { ConversationLifecycleWindowApi } from './conversation-lifecycle/window-api'
 import type {
+  AccountDevice,
   DeviceAppAccess,
   DeviceAppDecision,
   DeviceAppGrant,
@@ -150,6 +152,7 @@ export type MexericaWindowApi = SealedWindowApi &
   ResponseStyleWindowApi &
   McpCallAuditWindowApi &
   ApprovalDefaultWindowApi &
+  AgentCredentialsWindowApi &
   McpExtrasWindowApi &
   MexericaBridge
 
@@ -399,6 +402,7 @@ type MexericaBridge = AiBridge & {
   mexericaSetBotReactions(on: boolean): Promise<BotReactionsPreference>
   mexericaDeviceAppsCapabilities(): Promise<DeviceAppsCapabilities>
   mexericaDeviceAppsPersonalComputers(teamId: string, userId: string): Promise<PersonalComputer[]>
+  mexericaDeviceAppsAccountDevices(teamId: string, userId: string): Promise<AccountDevice[]>
   mexericaDeviceAppsGrants(botId: string): Promise<DeviceAppGrant[]>
   mexericaDeviceAppsSetGrant(input: {
     botId: string

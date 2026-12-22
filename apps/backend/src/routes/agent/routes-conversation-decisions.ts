@@ -12,7 +12,8 @@ import { canReplyIn } from '@/lib/agent/devices/conversation-computer'
 import { createMessageMetadata } from '@/lib/agent/message-attribution'
 import { AppError } from '@/lib/errors'
 import { logEvent } from '@/lib/observability'
-import { isAgentCaller } from '@/mexerica/berga/guard'
+import { confirmedSuggestion, rememberAnswer } from '@/mexerica/berga/answer-suggestions'
+import { fromSignedInApp, isAgentCaller } from '@/mexerica/berga/guard'
 import { answerableTopicDecision, openTopicDecisionFilter } from '@/mexerica/bot-topics/decisions'
 import { resolveBotTopicRoot } from '@/mexerica/bot-topics/root'
 import { setChatConnectPublisher } from '@/mexerica/chat-connect-publisher'
@@ -31,6 +32,7 @@ const answerBody = z
       .max(4)
       .optional(),
     answeredIn: z.literal('inbox').optional(),
+    suggestedFrom: z.string().min(1).max(200).optional(),
   })
   .strict()
   .refine((answer) => answer.choices?.length || answer.text || answer.questions?.length)
@@ -143,16 +145,25 @@ agent.post('/conversations/:sessionId/decisions/:requestId/answer', async (c) =>
     throw new AppError(404, 'not_found', 'Conversation not found')
   if (!(await canReplyIn(conversation, userId)))
     throw new AppError(403, 'conversation_read_only', 'You can only view this conversation')
-  const answer = answerBody.safeParse(await c.req.json().catch(() => null))
+  const body = answerBody.safeParse(await c.req.json().catch(() => null))
 
-  if (!answer.success || requestId.length > 200)
+  if (!body.success || requestId.length > 200)
     throw new AppError(400, 'invalid_request', 'An answer needs choices, text or questions')
+  const { suggestedFrom, ...answer } = body.data
+  const byOwner = conversation.userId === userId && fromSignedInApp(c)
+  const suggestion =
+    suggestedFrom !== undefined && byOwner && botTopicOf === undefined
+      ? await confirmedSuggestion(conversation, requestId, suggestedFrom, answer)
+      : null
+
+  if (suggestedFrom !== undefined && !suggestion)
+    throw new AppError(409, 'suggestion_changed', 'This suggestion is no longer available')
   const { sender } = await createMessageMetadata(userId, 'nuphos')
 
   const args = {
     conversation,
     requestId,
-    answer: answer.data,
+    answer,
     actor: { id: userId, displayName: sender.displayName, avatarURL: sender.avatarURL },
     teamId: conversation.teamId,
   }
@@ -171,7 +182,17 @@ agent.post('/conversations/:sessionId/decisions/:requestId/answer', async (c) =>
       expectedRevision: request.revision ?? 0,
       activeTopic: { botTopicOf, teamId: conversation.teamId, request: openTopicDecisionFilter() },
     })
+  } else if (suggestion) {
+    const request = conversation.inputRequests?.find((entry) => entry.id === requestId)
+
+    await answerDecision({
+      ...args,
+      expectedRevision: request?.revision ?? 0,
+      bergaSaidAt: suggestion.answeredAt,
+    })
   } else await answerWithSameScreen(args)
+  // A confirmed suggestion is not a new source: the date shown stays the one the person said it on.
+  if (byOwner && !suggestion) await rememberAnswer(conversation, requestId, answer)
   logEvent('info', 'agent.pending_decision.answered', {
     user_id: userId,
     session_id: sessionId,
