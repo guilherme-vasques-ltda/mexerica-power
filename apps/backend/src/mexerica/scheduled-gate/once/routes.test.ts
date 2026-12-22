@@ -51,7 +51,9 @@ describe('one-time check routes', () => {
   test('a person lists, schedules, accepts and cancels as themselves', async () => {
     const { app, seen } = harness()
 
-    expect((await (await app.request('/')).json()).checks[0].http.method).toBe('GET')
+    expect(await (await app.request('/')).json()).toMatchObject({
+      checks: [{ http: { method: 'GET' } }],
+    })
     expect((await app.request('/', post({ ...request, ownerConsent: true }))).status).toBe(201)
     expect((await app.request('/c1/approve', { method: 'POST' })).status).toBe(200)
     expect((await app.request('/c1', { method: 'DELETE' })).status).toBe(200)

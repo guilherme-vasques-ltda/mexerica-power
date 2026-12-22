@@ -6,7 +6,6 @@ import { bodyLimit } from 'hono/body-limit'
 
 import { AppError } from '@/lib/errors'
 import { agentCallerOf } from '@/mexerica/trigger-guard'
-import { jsonObjectBody } from '@/routes/agent-triggers/shared'
 
 import { approveCheck, cancelCheck, createCheck, listChecks } from './service'
 
@@ -70,9 +69,9 @@ export function createScheduledCheckRoutes(deps: Partial<CheckRouteDeps> = {}) {
   app.get('/', async (c) => c.json({ checks: (await list(owner(c))).map(presentCheck) }))
 
   app.post('/', bodyLimit({ maxSize: 32 * 1024 }), async (c) => {
-    const body = await jsonObjectBody(c)
+    const body = (await c.req.json().catch(() => null)) as Record<string, unknown> | null
 
-    if (typeof body.sessionId !== 'string' || !body.sessionId)
+    if (typeof body?.sessionId !== 'string' || !body.sessionId)
       throw new AppError(400, 'invalid_request', 'sessionId is required')
     // The consent is the person's own words in this request, never assumed from who sent it.
     if (body.ownerConsent !== true)
