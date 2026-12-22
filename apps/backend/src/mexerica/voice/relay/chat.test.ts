@@ -2,6 +2,7 @@ import { describe, expect, test } from 'bun:test'
 
 import { guarded, lastReport, replyTo } from './chat'
 import { followed } from './followed'
+import { STOPPED } from './words'
 
 import type { ChatBridge } from './chat'
 
@@ -123,6 +124,18 @@ describe('the answer to one message', () => {
     expect(replyTo(chat, 'u-1')).toBe('Running.\n\nAll 12 pass.')
     expect(replyTo(chat, 'u-9')).toBeNull()
     expect(replyTo(chat.slice(0, 3), 'u-1')).toBeNull()
+  })
+
+  test('what it wrote around its tools stays apart, and a request that was cut off says so', () => {
+    const parts = [
+      { type: 'text', text: 'Vou buscar.' },
+      { type: 'tool', toolName: 'search' },
+      { type: 'text', text: 'Custa 10.*Conversation interrupted*' },
+    ]
+
+    expect(
+      replyTo([message('u-1', 'user', 'x'), { messageId: 'a', role: 'assistant', parts }], 'u-1'),
+    ).toBe(`Vou buscar.\n\nCusta 10.\n\n${STOPPED}`)
   })
 
   test('work that reports back is told from a message somebody sent', () => {

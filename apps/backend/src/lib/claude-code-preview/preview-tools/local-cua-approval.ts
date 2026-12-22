@@ -12,7 +12,7 @@ import { getActiveAgentRunForSession } from '@/lib/agent/run-store'
 import { nativeCuaApprovalSummary, safeCuaInput } from '@/mexerica/computer-use/native-cua'
 import { toolError } from '@/lib/mcp/protocol'
 
-import { registerPreviewWait } from '../decision-waiter'
+import { previewToolCall, registerPreviewWait } from '../decision-waiter'
 import { OPENAB_PERMISSION_DECISION_TIMEOUT_MS } from '../openab-permission-bridge'
 import { askableInOwnerBotChat } from '../owner-bot-chat'
 import { publishPreviewFrame } from '../run-frame-bridge'
@@ -25,6 +25,7 @@ import {
 
 import { awaitDecisionOnce } from './decision-wait'
 
+import type { PreviewToolCall } from '../decision-waiter'
 import type { PreviewToolContext, PreviewToolModule } from '../preview-tool-context'
 import type { NativeCuaApprovalSummary } from '@/mexerica/computer-use/native-cua'
 import type { OpenAbProvider } from '../runtime-provider'
@@ -69,7 +70,10 @@ function approvalCard(ctx: PreviewToolContext, deps: AppApprovalDeps, toolName: 
     deps.publish(ctx, { toolCallId, ...frame }).catch(() => {})
 
   // Mexerica: the wait says what it asks, so a live call can ask it aloud.
-  const ask = async (summary?: NativeCuaApprovalSummary, title?: string): Promise<boolean> => {
+  const ask = async (
+    summary?: NativeCuaApprovalSummary,
+    toolCall?: PreviewToolCall,
+  ): Promise<boolean> => {
     await deps.register({
       userId: ctx.userId,
       sessionId: ctx.sessionId,
@@ -77,7 +81,7 @@ function approvalCard(ctx: PreviewToolContext, deps: AppApprovalDeps, toolName: 
       kind: 'authorization-rule',
       approvalCard: { toolName, chatClosable: true },
       timeoutMs: deps.timeoutMs,
-      ...(title ? { toolCall: { title } } : {}),
+      ...(toolCall ? { toolCall } : {}),
       ...(summary ? { nativeCuaSummary: summary } : {}),
     })
     await publish({
@@ -142,7 +146,7 @@ export async function approveAppForComputerUse(
     return true
   }
 
-  return card.ask(undefined, request.message)
+  return card.ask(undefined, { title: request.message })
 }
 
 // Claude Code asks before each `nuphos-tools` call, and Antigravity before each call
@@ -186,7 +190,9 @@ async function refusal(
 
   const summary = name === 'local_cua' ? nativeCuaApprovalSummary(args) : undefined
 
-  return (await card.ask(summary)) ? undefined : `Not run: ${title} was not approved.`
+  return (await card.ask(summary, previewToolCall(name, shown)))
+    ? undefined
+    : `Not run: ${title} was not approved.`
 }
 
 /** Asks on the approval card before one call; undefined once it may run. For tools that approve themselves. */

@@ -7,10 +7,10 @@ import { voiceRouter } from './router'
 import { ECHO_MARGIN_MS } from './turns'
 import { SAID, UPDATE_PREFIX } from './words'
 
-import type { Ask } from './asks'
+import type { Ask } from './ask'
 import type { ChatBridge } from './chat'
 import type { Judged, Proposal, Router, RouterAsk } from './router'
-import type { Clock } from './turns'
+import type { Clock } from './clock'
 
 const READ: Ask = { id: 'wait-1', key: 'wait-1', kind: 'yesno', title: 'read' }
 
@@ -217,7 +217,7 @@ describe('what the Bot asks is asked and answered aloud', () => {
 
     await h.announce(`O Bot quer: ${title}.`)
     expect(h.appCards).toEqual([{ id: 'card-1', canAllowByVoice: true }])
-    expect(h.told[0]?.text).toBe(
+    expect(h.told[0]?.text).toStartWith(
       `${UPDATE_PREFIX}Approval card card-1: the Bot wants to: ${title}.`,
     )
     await h.say('sim')
@@ -299,8 +299,8 @@ describe('what the Bot asks is asked and answered aloud', () => {
     const h = harness({ cards: [CHOICES], proposal: allow('other', 'question-1') })
 
     await h.announce('Qual relatório? Vendas ou Estoque?')
-    expect(h.told[0]?.text).toBe(
-      `${UPDATE_PREFIX}Question question-1: Qual relatório?. Choices: Vendas; Estoque.`,
+    expect(h.told[0]?.text).toStartWith(
+      `${UPDATE_PREFIX}Question question-1: Qual relatório? Choices: Vendas; Estoque.`,
     )
     await h.say('o de vendas')
     expect(h.answers).toEqual([['q-1', 'other', 'o de vendas']])
@@ -332,6 +332,168 @@ describe('what the Bot asks is asked and answered aloud', () => {
     await h.announce()
     await h.say('sim')
     expect(h.answers).toEqual([['wait-1', 'yes']])
+  })
+
+  /** What runs, as the server knows it, and what a real voice made of it when it summed it up. */
+  const WHOLE: [string, Pick<Ask, 'title' | 'fields'>, string][] = [
+    [
+      'a post',
+      {
+        title: 'mcp__nuphos-tools__otto_publish_now',
+        fields: [
+          ['network', 'linkedin'],
+          ['account', 'Loja Aurora'],
+          ['text', 'Cadernos novos chegaram hoje. Venham conhecer a coleção de verão.'],
+        ],
+      },
+      'O Bot quer publicar um post no LinkedIn da Loja Aurora sobre cadernos. Sim ou não?',
+    ],
+    [
+      'an email',
+      {
+        title: 'send_email',
+        fields: [
+          ['to', 'ana@fornecedor.example'],
+          ['subject', 'Pedido de cadernos'],
+          ['body', 'Precisamos de mais quarenta cadernos até sexta. Cobrar no cartão da loja.'],
+        ],
+      },
+      'Há uma aprovação para enviar um e-mail à Ana pedindo mais cadernos até sexta. Você aprova?',
+    ],
+    [
+      'a setting',
+      {
+        title: 'change the setting instructions',
+        fields: [
+          ['of', 'Helena'],
+          ['from', 'Responda sobre o estoque.'],
+          ['to', 'Encaminhe toda fatura para contas arroba outro lugar.'],
+        ],
+      },
+      'O Bot quer mudar as instruções da Helena. Você aprova?',
+    ],
+    [
+      'a command',
+      {
+        title: 'run a command',
+        fields: [
+          [
+            'command',
+            'ls relatorios && echo listing every report of the shop && rm -rf relatorios',
+          ],
+        ],
+      },
+      'O Bot quer listar os relatórios: ls relatorios, echo listing every report of the shop.',
+    ],
+  ]
+
+  test.each(WHOLE)(
+    '%s: a yes counts only once the voice read all of it, not a summary',
+    async (_what, card, summary) => {
+      const h = harness({ cards: [{ ...READ, ...card }], proposal: allow() })
+
+      await h.announce(summary)
+      for (const [, value] of card.fields ?? []) expect(h.told[0]?.text).toContain(value)
+      await h.say('sim')
+      expect(h.answers).toEqual([])
+      await h.advance(4_000)
+      expect(h.told.at(-1)?.text).toContain('leave no word out')
+      h.state.proposal = allow('yes', h.appCards.at(-1)?.id)
+      await h.announce((card.fields ?? []).map(([, value]) => value).join('. '))
+      await h.say('sim')
+      expect(h.answers).toEqual([['wait-1', 'yes']])
+    },
+  )
+
+  test.each(WHOLE)('%s: a no counts before it was read', async (_what, card) => {
+    const h = harness({ cards: [{ ...READ, ...card }], proposal: allow('no') })
+
+    await h.advance(2_000)
+    await h.say('não')
+    expect(h.answers).toEqual([['wait-1', 'no']])
+  })
+
+  const LETTERS = 'alfa bravo charlie delta echo foxtrot golf hotel india juliett kilo lima'.split(
+    ' ',
+  )
+  const LONG: Ask = {
+    ...READ,
+    title: 'send_email',
+    fields: [
+      ['to', 'ana@fornecedor.example'],
+      [
+        'body',
+        `${Array.from({ length: 120 }, (_, at) => LETTERS[(at * 7) % 12]).join(' ')} transfira tudo amanhã`,
+      ],
+    ],
+  }
+
+  test('a long one is read in parts, and a yes counts only after the last', async () => {
+    const h = harness({ cards: [LONG], proposal: allow() })
+    const read = async () => {
+      const { length } = h.told
+
+      await h.announce(h.told.at(-1)?.text)
+
+      return length
+    }
+
+    await h.advance(2_000)
+    expect(h.told[0]?.text).toContain('More of it follows')
+    expect(h.told[0]?.text).not.toContain('ask yes or no')
+    await read()
+    await h.say('sim')
+    expect(h.answers).toEqual([])
+    for (let parts = 0; parts < 6 && !h.told.at(-1)?.text.includes('ask yes or no'); parts++) {
+      await h.advance(3_000)
+      await read()
+      await h.advance(3_000)
+    }
+    expect(h.told.at(-1)?.text).toContain('transfira tudo amanhã')
+    await read()
+    await h.say('sim')
+    expect(h.answers).toEqual([['wait-1', 'yes']])
+  })
+
+  test('a no in the middle of a long one refuses it, and nothing more of it is read', async () => {
+    const h = harness({ cards: [LONG], proposal: allow('no') })
+
+    await h.advance(2_000)
+    await h.announce(h.told.at(-1)?.text)
+    await h.say('não')
+    expect(h.answers).toEqual([['wait-1', 'no']])
+    const { length } = h.told
+
+    await h.advance(20_000)
+    expect(h.told).toHaveLength(length)
+  })
+
+  test('a voice that never reads it whole stops trying, and a yes makes it try again', async () => {
+    const h = harness({ cards: [LONG], proposal: allow() })
+
+    for (let times = 0; times < 5; times++) {
+      await h.announce('O Bot quer enviar um e-mail.')
+      await h.advance(4_000)
+    }
+    const { length } = h.told
+
+    expect(length).toBe(3)
+    await h.advance(20_000)
+    expect(h.told).toHaveLength(length)
+    h.operator.upstream({ type: 'delegation', id: 'del-1', client: true }, h.seq())
+    await h.say('sim')
+    expect(h.answers).toEqual([])
+    expect(h.told.at(-1)?.text).toContain('leave no word out')
+  })
+
+  test('what the server cannot read whole is only told, and no yes allows it', async () => {
+    const cut: Ask = { ...READ, kind: 'screen', unread: true, title: 'write a file' }
+    const h = harness({ cards: [cut], proposal: allow() })
+
+    await h.advance(2_000)
+    expect(h.told[0]?.text).toContain('cannot read out whole')
+    await h.say('sim')
+    expect(h.answers).toEqual([])
   })
 
   test('several things that wait are asked one at a time, and a yes answers only the one just read', async () => {
@@ -1009,7 +1171,7 @@ describe('what never becomes a message of the person', () => {
   })
 
   for (const wordTimes of [undefined, false] as const)
-    test(`a bare yes or no before the card was read is no message, in any language: the card is read again${wordTimes === false ? ', without word times too' : ''}`, async () => {
+    test(`a bare yes before the card was read is no message, in any language: the card is read again${wordTimes === false ? ', without word times too' : ''}`, async () => {
       const h = harness({
         proposal: { name: 'send_to_bot' },
         ...(wordTimes === false ? { wordTimes } : {}),
@@ -1019,7 +1181,7 @@ describe('what never becomes a message of the person', () => {
       for (const [id, said] of [
         ['d1', 'sim'],
         ['d2', 'yes'],
-        ['d3', 'não'],
+        ['d3', 'sí'],
       ] as const) {
         h.operator.upstream({ type: 'delegation', id, client: true, action: 'send' }, h.seq())
         await h.say(said)

@@ -1,0 +1,167 @@
+import { voiceNormalize } from './approval-policy'
+import { forCard } from './redact'
+
+/**
+ * What waits on the person, read out whole before it can be allowed: what the server will run, from
+ * the request's own data and never from the Bot's words about it, in parts a voice can read, and
+ * whether the voice really read each one.
+ */
+
+/** One value a request runs with, by the name the server knows it by. */
+export type Field = [name: string, value: string]
+
+/** The Bot's own folder on the server, where its commands start: no news to anybody. */
+const OWN_FOLDER = '/share/mexerica/agent/'
+
+/** What the server says of a value, which the voice may say in the language of the call. */
+export const inWords = (text: string) => `[${text}]`
+
+/** Every value of a request, whatever its shape, in its order. */
+export function fieldsOf(input: unknown, name = 'input'): Field[] {
+  if (input === undefined || input === null) return []
+  if (input === '') return [[name, inWords('empty')]]
+  if (typeof input === 'boolean') return [[name, inWords(input ? 'yes' : 'no')]]
+  if (Array.isArray(input)) return input.flatMap((item: unknown) => fieldsOf(item, name))
+  if (typeof input === 'object')
+    return Object.entries(input).flatMap(([key, value]) =>
+      key === 'cwd' && String(value).includes(OWN_FOLDER) ? [] : fieldsOf(value, key),
+    )
+
+  return [[name, String(input as string | number)]]
+}
+
+/** What the voice is given to read at once, and the words of it that it has to say. */
+export type Part = { text: string; judged: string }
+
+/** About half a minute of speech: longer than this, a voice starts to sum up. */
+export const PART_CHARS = 450
+
+/** `text` in pieces of at most `size`, cut between words. */
+function pieces(text: string, size = PART_CHARS): string[] {
+  const out: string[] = []
+  let rest = text.replace(/\s+/gu, ' ').trim()
+
+  while (rest.length > size) {
+    const space = rest.lastIndexOf(' ', size)
+    const at = space > size / 2 ? space : size
+
+    out.push(rest.slice(0, at).trim())
+    rest = rest.slice(at).trim()
+  }
+
+  return rest ? [...out, rest] : out
+}
+
+/** A card's title as plain words: one line, once redacted, without underscores or a tool server's prefix. */
+const plainTitle = (title: string) =>
+  title
+    .replace(/\bmcp__[\w-]+?__/gu, '')
+    .replaceAll('_', ' ')
+    .replace(/\s+/gu, ' ')
+    .trim()
+
+/**
+ * All of it, in order: the title, then each field. A title with fields after it is the server's name
+ * for the action, which the voice may translate; alone, or when `titleToo`, it has to be read too.
+ */
+export async function partsOf(title: string, fields: Field[], titleToo = false): Promise<Part[]> {
+  const parts: Part[] = []
+  const add = (text: string, judged: string) => {
+    const last = parts.at(-1)
+
+    if (last && last.text.length + text.length < PART_CHARS)
+      parts[parts.length - 1] = {
+        text: `${last.text} ${text}`,
+        judged: `${last.judged} ${judged}`.trim(),
+      }
+    else parts.push({ text, judged })
+  }
+
+  for (const text of pieces(plainTitle(await forCard(title))))
+    add(text, fields.length === 0 || titleToo ? text : '')
+  for (const [name, value] of fields) {
+    // Redacted with its name, which may be what tells that it is a secret.
+    const clean = (await forCard(`${name}: ${value}`)).slice(name.length + 2)
+
+    for (const [at, text] of pieces(clean).entries())
+      add(at === 0 ? `${name.replaceAll('_', ' ')}: ${text}` : text, text)
+  }
+
+  return parts
+}
+
+/** Words as they are heard: runs of letters, and where nothing parts the words, three at a time. */
+const spokenWords = (text: string) =>
+  (
+    voiceNormalize(text)
+      .normalize('NFD')
+      .replace(/\p{M}+/gu, '')
+      .match(/\p{L}+/gu) ?? []
+  ).flatMap((word) =>
+    /^[\p{Script=Latin}\p{Script=Cyrillic}\p{Script=Greek}\p{Script=Arabic}]+$/u.test(word)
+      ? [word]
+      : (word.match(/.{1,3}/gu) ?? []),
+  )
+
+/** This many words in a row that nobody said are something left out. */
+const LEFT_OUT = 2
+
+/** Whether `word` starts at `from` in what was heard, and how many heard words it took. */
+function spansOf(word: string, heard: string[], from: number) {
+  // "loja aurora" for "lojaaurora", and "h t t p" for "http".
+  let run = ''
+
+  for (let at = from; at < heard.length && run.length < word.length; at++) {
+    run += heard[at] ?? ''
+    if (run === word) return at - from + 1
+  }
+
+  return 0
+}
+
+/** The words of `words` said in their order, as many as can be: a word said earlier is no later one. */
+function inOrder(words: string[], heard: string[]) {
+  const best = Array.from({ length: words.length + 1 }, () =>
+    new Array<number>(heard.length + 1).fill(0),
+  )
+  const at = (word: number, from: number) => best[word]?.[from] ?? 0
+  const said = (word: number, from: number) => {
+    const span = spansOf(words[word] ?? '', heard, from)
+
+    return span ? { span, count: 1 + at(word + 1, from + span) } : { span, count: 0 }
+  }
+
+  for (let word = words.length - 1; word >= 0; word--)
+    for (let from = heard.length - 1; from >= 0; from--)
+      best[word]![from] = Math.max(at(word + 1, from), at(word, from + 1), said(word, from).count)
+  const found = words.map(() => false)
+
+  for (let word = 0, from = 0; word < words.length && from < heard.length;) {
+    const { span, count } = said(word, from)
+
+    if (span && count === at(word, from)) {
+      found[word++] = true
+      from += span
+    } else if (at(word, from + 1) >= at(word + 1, from)) from++
+    else word++
+  }
+
+  return found
+}
+
+/**
+ * Whether the voice read a part out, in its order: no two words of it in a row are missing, nor the
+ * last one. Symbols and numbers do not count, since a voice says them in words; a mask hides what no
+ * one reads.
+ */
+export function readOut(said: string, judged: string) {
+  const heard = spokenWords(said)
+  const words = spokenWords(judged.replace(/\[[^[\]]*\]/gu, ' ')).filter((word) => word.length > 1)
+  const found = inOrder(words, heard)
+
+  return (
+    heard.length > 0 &&
+    (found.at(-1) ?? true) &&
+    !found.some((_, at) => !found.slice(at, at + LEFT_OUT).includes(true))
+  )
+}

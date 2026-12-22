@@ -1,0 +1,124 @@
+import { SPEECH_GAP_MS } from './turns'
+import { askNote, askParts, screenNote } from './words'
+
+import type { Ask } from './ask'
+import type { Clock } from './clock'
+import type { Part } from './reading'
+import type { Redacted } from './redact'
+import type { TurnLedger } from './turns'
+
+/**
+ * Reads the person what waits on them, one thing at a time and whole, in parts when it is long
+ * (reading.ts): the next part once the voice read the last one, and the same one again when it left
+ * some of it out or was talked over.
+ */
+
+/** `at` is the part being read, or the last one once all of it was. */
+export type Card = { id: string; ask: Ask; parts: Part[]; at: number; tries: number }
+
+/** A part the voice keeps leaving words out of is read this many times, then waits for the person. */
+const READ_TRIES = 3
+
+type Reads = {
+  clock: Clock
+  ledger: TurnLedger
+  /** Tells the voice model, and gives the note's event id. */
+  say: (text: Redacted) => string | undefined
+  /** A card is being asked, by the id voice knows it by. */
+  shown: (id: string) => void
+  /** The call is over, or what was just said is being understood: nothing is read over it. */
+  busy: () => boolean
+}
+
+export class CardReader {
+  /** What is being asked now. */
+  card: Card | undefined
+  private count = 0
+  /** The key of what waits first, asked or not. */
+  private waiting = ''
+  /** Waits only the screen can take: each is told once. */
+  private readonly told = new Set<string>()
+  private turnPage: (() => void) | undefined
+
+  constructor(private readonly reads: Reads) {}
+
+  close() {
+    this.turnPage?.()
+  }
+
+  /** Whether anything that can be answered aloud waits. */
+  waits() {
+    return this.waiting !== ''
+  }
+
+  /** The app played some of it: the next part follows once the voice stops. */
+  played() {
+    if (!this.card) return
+    this.turnPage?.()
+    this.turnPage = this.reads.clock.after(SPEECH_GAP_MS, () => this.readOn())
+  }
+
+  answered() {
+    this.card = undefined
+    this.reads.ledger.forget()
+  }
+
+  /** Reads the first thing that waits; one for the screen only is told once, and holds none back. */
+  async watch(asks: Ask[], again = false) {
+    const { ledger } = this.reads
+
+    for (const ask of asks)
+      if (ask.kind === 'screen' && !this.told.has(ask.id)) {
+        this.told.add(ask.id)
+        ledger.told()
+        this.reads.say(await screenNote(ask))
+      }
+    const ask = asks.find(({ kind }) => kind !== 'screen')
+    const key = ask?.key ?? ''
+
+    if (key === this.waiting && !again) return
+    // Read again, it goes on from the part that was not heard.
+    const at = key === this.waiting ? (this.card?.at ?? 0) : 0
+
+    this.waiting = key
+    this.answered()
+    if (!ask) return
+    const id = `${ask.kind === 'open' ? 'question' : 'card'}-${String(++this.count)}`
+
+    this.card = { id, ask, parts: await askParts(ask), at, tries: again ? 1 : 0 }
+    this.reads.shown(id)
+    this.read(this.card)
+  }
+
+  private read(card: Card) {
+    const { ledger, say } = this.reads
+
+    ledger.told()
+    const eventId = say(askNote(card, card.tries > 0))
+
+    card.tries++
+    if (eventId) ledger.announce(card.id, eventId, card.parts[card.at]?.judged ?? '')
+  }
+
+  /** The next part once the last one was read out, or the same one when some of it was not. */
+  readOn() {
+    const { card } = this
+    const { busy, ledger } = this.reads
+
+    if (!card || busy() || ledger.reading() || ledger.listening() || ledger.talking()) return
+    if (!ledger.announcedCard()) {
+      if (card.tries < READ_TRIES) this.read(card)
+    } else if (card.at < card.parts.length - 1) {
+      card.at++
+      card.tries = 0
+      this.read(card)
+    }
+  }
+
+  /** When the voice finished reading all of the card, or nothing before that. */
+  readWhole() {
+    const read = this.reads.ledger.announcedCard()
+
+    return this.card && this.card.at === this.card.parts.length - 1 ? read : undefined
+  }
+}

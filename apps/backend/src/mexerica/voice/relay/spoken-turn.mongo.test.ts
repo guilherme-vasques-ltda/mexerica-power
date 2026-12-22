@@ -288,6 +288,8 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('a request said in a live call', 
       await startQueuedTurn(OWNER, BERGA, true)
     expect(await second?.done).toBe(second?.id ?? '')
     expect(got.map(({ id }) => id)).toEqual([first?.id ?? '', second?.id ?? ''])
+    // Waiting takes nothing from it: Berga hands on work only at its owner's own request.
+    expect(got.map(({ stamp }) => stamp)).toEqual([true, true])
   }, 30_000)
 
   test('it never reaches another person’s Bot or team, nor Berga where its calls are off', async () => {

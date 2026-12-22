@@ -138,7 +138,7 @@ export async function askChatCardOutcome(
     timeoutMs: deps.timeoutMs,
     ...(command
       ? { ref: waitId, toolCall: previewToolCall(input.line, { deviceId: input.deviceId }) }
-      : {}),
+      : { toolCall: { title: input.line } }),
   })
   await publish(
     command

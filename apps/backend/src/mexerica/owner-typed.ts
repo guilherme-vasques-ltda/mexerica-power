@@ -7,10 +7,10 @@ import type { PendingUserMessage } from '@/lib/agent/pending-messages'
 
 /**
  * What counts as the owner's own typed request. Authority comes only from what the server itself
- * authenticated: a send from a signed-in app, by the conversation's owner, alone in its turn. A
- * message that reached the conversation any other way (said in a live call, sent through MCP,
- * left in the queue) is stored as the person's, but is never that: joined to a typed send it takes
- * the turn's stamp away, and it never counts as the owner writing again.
+ * authenticated: a send from a signed-in app, typed or said in a live call, by the conversation's
+ * owner, alone in its turn. A message that reached the conversation any other way (sent through MCP,
+ * typed and left in the queue) is stored as the person's, but is never that: joined to a typed send
+ * it takes the turn's stamp away, and it never counts as the owner writing again.
  */
 
 type Typed = { ownerTypedAt?: Date }

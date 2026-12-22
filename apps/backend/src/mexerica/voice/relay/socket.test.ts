@@ -1000,7 +1000,7 @@ describe('a call continues the conversation with the same Bot', () => {
         if (reads && String(event.content).includes('Approval card'))
           return [
             { type: 'session.commentary.appended', client_event_id: event.event_id },
-            { type: 'session.output_audio.delta', delta: Buffer.alloc(960).toString('base64') },
+            { type: 'session.output_audio.delta', delta: Buffer.alloc(960, 7).toString('base64') },
             { type: 'session.output_transcript.delta', delta: reads },
           ]
         if (event.type !== 'session.input_audio.append') return gptLiveEcho(event)

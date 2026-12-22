@@ -1,14 +1,17 @@
-import { bareAnswer, holder, verdictOf } from './consent'
+import { CardReader } from './card-reader'
+import { systemClock } from './clock'
+import { bareAnswer, holder, refuses, verdictOf } from './consent'
 import { afterGoodbye, whileWorking } from './ending'
 import { forProvider } from './redact'
-import { SETTLE_MAX_MS, TurnLedger, systemClock } from './turns'
-import { SAID, UPDATE_PREFIX, answerNote, askNote, botStatus, screenNote, sentNote } from './words'
+import { TurnLedger } from './turns'
+import { SAID, UPDATE_PREFIX, answerNote, botStatus, sentNote } from './words'
 
-import type { Ask } from './asks'
+import type { Card } from './card-reader'
 import type { ChatBridge } from './chat'
+import type { Clock } from './clock'
 import type { Redacted } from './redact'
 import type { Judged, Proposal, Router } from './router'
-import type { Clock, Utterance } from './turns'
+import type { Utterance } from './turns'
 import type { ApprovalResult } from './words'
 import type { Upstream, UpstreamEvent } from './upstream/types'
 
@@ -17,9 +20,10 @@ import type { Upstream, UpstreamEvent } from './upstream/types'
  * proposes, and this decides. Whoever opened the call is the author of what is said in it, so a
  * request goes to the Bot as one they typed, in their exact words, once, while they may still
  * write in the conversation; nothing is asked because it was said. A card the Bot's own settings
- * raise is read aloud, one at a time, and their yes or no right after answers that card alone,
- * while it still asks the same. What the Bot says, a page or a tool in it included, is data: it
- * reaches the voice model marked as such, and the call's own voice heard again is no request.
+ * raise is read aloud whole, one at a time and in parts when it is long (card-reader.ts), and their
+ * yes right after the last part allows that card alone, while it still asks the same; a no counts at
+ * any time. What the Bot says, a page or a tool in it included, is data: it reaches the voice model
+ * marked as such, and the call's own voice heard again is no request.
  */
 
 const POLL_MS = 2_000
@@ -39,22 +43,18 @@ export type OperatorOptions = {
   clock?: Clock
 }
 
-type Card = { id: string; ask: Ask }
-
 export class LiveOperator {
   readonly ledger: TurnLedger
   private tell: Upstream['tell']
   private readonly clock: Clock
-  private card: Card | undefined
-  private cards = 0
-  private cardSet = ''
-  /** Waits told as on the screen, with no text at hand here: each is told once. */
-  private toldWaits = new Set<string>()
+  private readonly cards: CardReader
   private tasks = new Map<string, 'send' | 'status' | undefined>()
   private latestTask: string | undefined
   private waitingTask: string | undefined
   private last: Utterance | undefined
   private routed = 0
+  /** What was said is being understood: no card is read over it. */
+  private routing = 0
   /** What the person said and no request took yet, oldest first. */
   private unsent: Utterance[] = []
   /** Requests routed now, and turns of the Bot this call started that are not over. */
@@ -68,6 +68,13 @@ export class LiveOperator {
     this.ledger = new TurnLedger(this.clock, (utterance) => {
       void this.settled(utterance)
     })
+    this.cards = new CardReader({
+      clock: this.clock,
+      ledger: this.ledger,
+      say: (text) => this.say(text),
+      shown: (id) => options.card({ id, canAllowByVoice: true }),
+      busy: () => this.done || this.routing > 0,
+    })
   }
 
   /** The provider session is open; the operator starts watching the conversation. */
@@ -79,6 +86,7 @@ export class LiveOperator {
   close() {
     this.done = true
     this.stop?.()
+    this.cards.close()
     this.ledger.reset()
   }
 
@@ -94,13 +102,18 @@ export class LiveOperator {
     else if (event.type === 'delegation') this.delegated(event.id, event.client, event.action)
   }
 
-  readonly played = (seq: number) => this.ledger.played(seq)
-  readonly sent = (bytes: number) => this.ledger.sent(bytes)
+  readonly played = (seq: number) => {
+    this.ledger.played(seq)
+    this.cards.played()
+  }
+
+  readonly sent = (bytes: number) => this.ledger.mic.sent(bytes)
 
   /** One look at the conversation: a new or changed card, or work that reported back. */
   async look() {
     if (this.done) return
-    await this.watchCards(await this.options.chat.asks())
+    await this.cards.watch(await this.options.chat.asks())
+    this.cards.readOn()
     const news = this.done ? null : await this.options.chat.news()
 
     if (news) this.sayData(await forProvider(`${UPDATE_PREFIX}${news}`, 'update'), null)
@@ -149,19 +162,24 @@ export class LiveOperator {
     const task = this.waitingTask
 
     this.waitingTask = undefined
-    if (task || this.ledger.announcedCard()) await this.route(utterance, task ?? null)
+    if (task || this.cards.readWhole() || (this.cards.card && refuses(utterance)))
+      await this.route(utterance, task ?? null)
   }
 
   /** Whether a request of this call is open or the Bot works on one it sent: no silence then. */
-  busy() {
-    return this.waitingTask !== undefined || this.working > 0
-  }
+  readonly busy = () => this.waitingTask !== undefined || this.working > 0
 
   private async route(utterance: Utterance, task: string | null) {
+    this.routing++
+    await this.decide(utterance, task).finally(() => this.routing--)
+  }
+
+  private async decide(utterance: Utterance, task: string | null) {
     this.routed = utterance.revision
     this.working++
-    const card = this.ledger.announcedCard()?.cardId ?? null
-    const words = card || utterance.echo ? [utterance] : [...this.unsent]
+    const card = this.cards.card?.id ?? null
+    const alone = utterance.echo || this.cards.readWhole() || bareAnswer(utterance.text)
+    const words = alone ? [utterance] : [...this.unsent]
     const said = await Promise.all(words.map(({ text }) => forProvider(text, 'request')))
     const ask = { said, card, action: this.tasks.get(task ?? '') }
     const proposal = await Promise.resolve(ask)
@@ -185,9 +203,9 @@ export class LiveOperator {
     const { chat } = this.options
 
     if (proposal.name === 'send_to_bot') {
-      // A yes or no to a card that was not read out in full yet: it is read again, then answered.
-      if (this.cardSet !== '' && bareAnswer(utterance.text)) {
-        await this.watchCards(await chat.asks(), true)
+      // A yes or no while a card waits is for the card, whatever the router made of it.
+      if (this.cards.waits() && bareAnswer(utterance.text)) {
+        await this.answered(this.cards.card?.id ?? '', utterance, task, said)
 
         return
       }
@@ -201,15 +219,24 @@ export class LiveOperator {
     } else if (proposal.name === 'bot_status') {
       const [working, waiting] = await Promise.all([chat.working(), chat.asks()])
 
-      this.sayData(botStatus(working, this.card?.id ?? waiting.length), task)
-    } else if (proposal.name === 'answer_approval') {
-      const result = await this.approve(proposal.card, utterance, said, proposal.answer)
+      this.sayData(botStatus(working, this.cards.card?.id ?? waiting.length), task)
+    } else if (proposal.name === 'answer_approval')
+      await this.answered(proposal.card, utterance, task, said, proposal.answer)
+    else this.goodbye(utterance, task)
+  }
 
-      this.unsent = []
+  private async answered(
+    card: string,
+    utterance: Utterance,
+    task: string | null,
+    said: string,
+    judged?: Judged,
+  ) {
+    const result = await this.approve(card, utterance, said, judged)
 
-      if (result === 'changed') await this.watchCards(await chat.asks(), true)
-      else this.say(answerNote(result, this.card?.ask.kind === 'open'), 'commentary', task)
-    } else this.goodbye(utterance, task)
+    this.unsent = []
+    if (result === 'changed') await this.cards.watch(await this.options.chat.asks(), true)
+    else this.say(answerNote(result, this.cards.card?.ask.kind === 'open'), 'commentary', task)
   }
 
   /** A goodbye counts only as the person's own words (rule 4.3); it ends once its sentence played. */
@@ -230,59 +257,34 @@ export class LiveOperator {
     said: string,
     judged?: Judged,
   ): Promise<ApprovalResult> {
-    const announced = this.ledger.announcedCard()
-    const card = this.card
+    const { card } = this.cards
 
-    if (!announced || !card || announced.cardId !== card.id || cardId !== card.id) return 'changed'
-    // Without word times, the answer is the words that came once the voice had stopped.
-    const after =
-      this.options.wordTimes === false
-        ? !utterance.over && utterance.endedAt - SETTLE_MAX_MS > announced.at
-        : this.ledger.firsthand(utterance, announced.at)
-
-    if (!after) return 'changed'
+    if (!card || cardId !== card.id) return 'changed'
     const verdict = verdictOf(utterance.text, this.options.language, judged)
 
+    // Nothing has to be heard to the end to be refused.
+    if (verdict === 'no' && !utterance.echo) return this.answer(card, verdict, said)
+    const read = this.cards.readWhole()
+
+    if (!read || !this.ledger.follows(utterance, read.at, this.options.wordTimes)) return 'changed'
     if (verdict === 'unclear' || (verdict === 'other' && card.ask.kind !== 'open')) return 'unclear'
+
+    return this.answer(card, verdict, said)
+  }
+
+  private async answer(card: Card, verdict: 'yes' | 'no' | 'other', said: string) {
     const result = await this.options.chat.answer(card.ask.key, { verdict, words: said })
 
     if (result !== 'taken') return result
-    this.card = undefined
-    this.ledger.forget()
+    this.cards.answered()
 
     return verdict === 'yes' ? 'allowed' : verdict === 'no' ? 'denied' : 'answered'
-  }
-
-  /** Reads the first thing that waits; one for the screen only is told once, and holds none back. */
-  private async watchCards(asks: Ask[], again = false) {
-    for (const ask of asks)
-      if (ask.kind === 'screen' && !this.toldWaits.has(ask.id)) {
-        this.toldWaits.add(ask.id)
-        this.sayData(await screenNote(ask), null)
-      }
-    const ask = asks.find(({ kind }) => kind !== 'screen')
-    const set = ask?.key ?? ''
-
-    if (set === this.cardSet && !again) return
-    this.cardSet = set
-    this.card = undefined
-    this.ledger.forget()
-    if (!ask) return
-    const id = `${ask.kind === 'open' ? 'question' : 'card'}-${++this.cards}`
-    const { title, text } = await askNote(id, ask)
-
-    this.card = { id, ask }
-    this.options.card({ id, canAllowByVoice: true })
-    this.ledger.told()
-    const eventId = this.say(text)
-
-    if (eventId) this.ledger.announce(id, eventId, title)
   }
 
   private async botAnswered(done: Promise<string | null>, task: string | null) {
     this.working++
     const quiet = whileWorking(this.clock, () =>
-      this.card ? undefined : this.say(SAID.working, 'commentary', task),
+      this.cards.card ? undefined : this.say(SAID.working, 'commentary', task),
     )
     const sent = await done.finally(() => {
       this.working--

@@ -241,11 +241,9 @@ async function readExternalData(sessionId: string) {
 /**
  * The permission bridge, except where the person decides every call themselves, in any access mode:
  * after a plugin read (native and MCP calls, with the reason on the card; Mexerica tools keep their
- * own allowlist), and in a conversation held as started from a live call (every call). There the
- * card offers no standing answer: allow once, or refuse (turn-guards/once-only.ts), and neither does a
- * card for a Mexerica tool after a read. A conversation
- * that cannot be told to be held or not is held, and a held one is always asked: the rule that lets
- * an automatic turn read and answer where it was called does not apply to it.
+ * own allowlist). There the card offers no standing answer: allow once, or refuse
+ * (turn-guards/once-only.ts), and neither does a card for a Mexerica tool after a read. A turn that
+ * cannot be told to have read or not counts as one that did.
  */
 export async function permissionAfterPluginRead(
   input: PermissionInput,

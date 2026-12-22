@@ -1,5 +1,8 @@
-import { SAID_WORDS, named, repeats, titleStart, wordsOf } from './heard-words'
-import { RELAY_RATE } from './protocol'
+import { SAID_WORDS, repeats, wordsOf } from './heard-words'
+import { MicMarks } from './mic-marks'
+import { readOut } from './reading'
+
+import type { Clock } from './clock'
 
 /**
  * The call's ledger of who said what and when, on the server's own clock: each utterance of the
@@ -9,32 +12,22 @@ import { RELAY_RATE } from './protocol'
  * app's `played` comes on the same socket, so a word that started before it was heard before.
  */
 
-export type Clock = { now: () => number; after: (ms: number, run: () => void) => () => void }
-
-export const systemClock: Clock = {
-  now: Date.now,
-  after: (ms, run) => {
-    const timer = setTimeout(run, ms)
-
-    return () => clearTimeout(timer)
-  },
-}
-
 /** Quiet after a piece with an end time; without one, the most the server waits. */
 export const SETTLE_MS = 600
-export const SETTLE_MAX_MS = 2_000
+const SETTLE_MAX_MS = 2_000
+
 /** No new operator audio for this long means the operator stopped talking. */
 export const SPEECH_GAP_MS = 800
+/** The voice stopped this long ago without having read all of a card: it is read again. */
+const MISSED_MS = 2_500
+/** The voice never started on a card the provider was given. */
+const UNSAID_MS = 12_000
+
 /**
  * Words without a time that arrive this soon after the operator stopped may be its own voice,
  * transcribed late: they count as said over it.
  */
 export const ECHO_MARGIN_MS = 2_500
-/** PCM16 mono at 24 kHz: bytes of microphone audio per ms. */
-const BYTES_PER_MS = (RELAY_RATE * 2) / 1_000
-/** The audio sent in the last minute or so is enough to place a word. */
-const MARKS_MAX = 3_000
-
 export type Utterance = {
   text: string
   /** When its first audio reached the server; NaN when the provider gave no offsets. */
@@ -58,8 +51,9 @@ type Announcing = {
   appended: boolean
   spoke: boolean
   lastSeq: number
-  /** How the card's title starts, from the server, word by word: the voice must say it. */
-  title: string[]
+  /** What the voice has to read out of it. */
+  judged: string
+  at: number
   /** The operator's transcript since the provider took the note. */
   words: string
 }
@@ -71,8 +65,7 @@ export class TurnLedger {
   private overlapped = false
   private over = false
   private said: string[] = []
-  private sentMs = 0
-  private marks: { endMs: number; at: number }[] = []
+  readonly mic: MicMarks
   /** When the operator's audio was playing at the app: from its first frame to its `played`. */
   private talks: { from: number; to: number }[] = []
   private cancelSettle: (() => void) | undefined
@@ -88,22 +81,8 @@ export class TurnLedger {
   constructor(
     private readonly clock: Clock,
     private readonly settled: (utterance: Utterance) => void,
-  ) {}
-
-  /** Microphone audio the server passed to the provider, in order. */
-  sent(bytes: number) {
-    this.sentMs += bytes / BYTES_PER_MS
-    this.marks.push({ endMs: this.sentMs, at: this.clock.now() })
-    if (this.marks.length > MARKS_MAX) this.marks.shift()
-  }
-
-  /** When the audio at this offset reached the server, or NaN when it cannot be placed. */
-  private placed(offsetMs: number | undefined) {
-    const first = this.marks[0]
-
-    if (offsetMs === undefined || !first || offsetMs < first.endMs - 1_000) return Number.NaN
-
-    return this.marks.find((mark) => mark.endMs > offsetMs)?.at ?? Number.NaN
+  ) {
+    this.mic = new MicMarks(clock)
   }
 
   /** A piece of the person's input transcript, with the provider's offsets when it gives them. */
@@ -111,8 +90,8 @@ export class TurnLedger {
     const now = this.clock.now()
 
     if (!text.trim()) return
-    const from = this.placed(startMs)
-    const to = this.placed(endMs)
+    const from = this.mic.placed(startMs)
+    const to = this.mic.placed(endMs)
     const timed = Number.isFinite(from) && Number.isFinite(to) && to >= from
 
     if (this.pieces.length === 0) {
@@ -126,6 +105,8 @@ export class TurnLedger {
     if (this.operatorTalking(now) || (timed ? this.overTalk(from, to) : this.justTalked(now)))
       this.overlapped = true
     this.over = this.operatorTalking(now)
+    // An answer right after the last word comes before the gap that tells the voice stopped.
+    this.check(from > this.operatorAudioAt)
     if (this.announcing && this.announcing.spoke) this.forget()
     this.cancelSettle?.()
     const proven = this.timed
@@ -176,7 +157,7 @@ export class TurnLedger {
   }
 
   /** The server sent the card's announcement with this event id. */
-  announce(cardId: string, eventId: string, title: string) {
+  announce(cardId: string, eventId: string, judged: string) {
     this.announced = undefined
     this.announcing = {
       cardId,
@@ -184,7 +165,8 @@ export class TurnLedger {
       appended: false,
       spoke: false,
       lastSeq: 0,
-      title: titleStart(title),
+      judged,
+      at: this.clock.now(),
       words: '',
     }
   }
@@ -229,6 +211,13 @@ export class TurnLedger {
     return this.ownWords(utterance) && utterance.startedAt > after && this.dataAt < after
   }
 
+  /** The same where no word has a time: the words that came once the voice had stopped. */
+  follows(utterance: Utterance, after: number, wordTimes?: false) {
+    return wordTimes === false
+      ? !utterance.over && utterance.endedAt - SETTLE_MAX_MS > after
+      : this.firsthand(utterance, after)
+  }
+
   /** Whether the operator is talking now, until the app played its last audio. */
   talking() {
     return this.operatorTalking(this.clock.now())
@@ -245,15 +234,37 @@ export class TurnLedger {
     return now - this.operatorAudioAt < SPEECH_GAP_MS || this.playedSeq < this.seq
   }
 
-  private check() {
+  /** Whether an announcement is still being read. */
+  reading() {
+    this.check()
+
+    return this.announcing !== undefined
+  }
+
+  /** Whether words of the person came that are not a whole utterance yet. */
+  listening() {
+    return this.pieces.length > 0
+  }
+
+  private check(answered = false) {
     const a = this.announcing
     const now = this.clock.now()
 
-    if (!a?.spoke || this.playedSeq < a.lastSeq || this.seq !== a.lastSeq) return
-    if (now - this.operatorAudioAt < SPEECH_GAP_MS) return
-    const words = wordsOf(a.words)
+    if (!a) return
+    if (!a.spoke) {
+      if (now - a.at > UNSAID_MS) this.forget()
 
-    if (!named(words, a.title)) return
+      return
+    }
+    if (this.playedSeq < a.lastSeq || this.seq !== a.lastSeq) return
+    const quiet = now - this.operatorAudioAt
+
+    if (quiet < SPEECH_GAP_MS && !answered) return
+    if (!readOut(a.words, a.judged)) {
+      if (quiet > MISSED_MS) this.forget()
+
+      return
+    }
     this.announced = { cardId: a.cardId, at: this.talks.at(-1)?.to ?? now }
     this.announcing = undefined
   }

@@ -17,6 +17,9 @@ export type RedactedKind = keyof typeof REDACTED_MAX
 export const MORE = ' (the rest is in the chat)'
 const LONG_CODE = /[A-Za-z0-9_+/=-]{24,}/gu
 
+/** In a card, words joined by marks are a name to be read, unless they are an id. */
+const CARD_CODE = /[a-z\d+=]{24,}|\b[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}\b/giu
+
 /** What a card's title is read after. */
 export const CARD_INTRO = 'the Bot wants to: '
 export const LONG_CODE_TEXT = '[long code]'
@@ -27,6 +30,18 @@ const looksLikeCode = (run: string) =>
 
 /** The server's own fixed sentences, which carry nobody's words. */
 export const fixedText = (text: string) => text as Redacted
+
+/**
+ * A card's text whole, for the voice to read in parts (reading.ts): secrets redacted as anywhere,
+ * and a random code told by its length, never dropped. A path is no code, however long.
+ */
+export async function forCard(text: string): Promise<string> {
+  const { redacted: clean } = await redactSecrets(text)
+
+  return clean.replace(CARD_CODE, (run) =>
+    looksLikeCode(run) ? `[code of ${run.length} characters]` : run,
+  )
+}
 
 export async function forProvider(text: string, kind: RedactedKind): Promise<Redacted> {
   const { redacted: clean } = await redactSecrets(text)

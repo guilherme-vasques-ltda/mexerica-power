@@ -58,6 +58,10 @@ export const bareAnswer = (text: string) =>
     .map((language) => approvalAnswer(text, language))
     .find(Boolean)
 
+/** A plain no, in the person's voice and not the call's own heard again. */
+export const refuses = ({ text, echo }: { text: string; echo: boolean }) =>
+  !echo && bareAnswer(text) === 'deny'
+
 /** Requests held in a row before the voice asks the person to wait for it to stop talking. */
 export const UNCLEAR_MAX = 2
 

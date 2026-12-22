@@ -9,7 +9,7 @@ import type { OpenProviderSocket } from '../../provider-socket'
 import type { UpstreamEvent } from './types'
 
 const KEY = 'fixture-key-openai-0123456789abcdef'
-const PCM = new Uint8Array(1920)
+const PCM = new Uint8Array(1920).fill(7)
 
 /** A GPT-Live socket the test drives by hand: what the server sent, and what the provider says. */
 function fakeGptLive(onStart: 'start' | 'error' | 'silent' = 'start') {
@@ -155,6 +155,27 @@ test('provider events become neutral ones; repeats and unknown events are skippe
     { type: 'transcript', speaker: 'operator', text: 'olá' },
     { type: 'usage', seconds: 12 },
   ])
+})
+
+test('the silence it streams between its words is no audio, past a short pause', async () => {
+  const { peer, events } = await started()
+  const say = (pcm: Uint8Array) =>
+    peer.say(
+      JSON.stringify({
+        type: 'session.output_audio.delta',
+        delta: Buffer.from(pcm).toString('base64'),
+      }),
+    )
+  const quiet = new Uint8Array(4_800)
+
+  for (let i = 0; i < 20; i++) say(quiet)
+  expect(events).toEqual([])
+  say(PCM)
+  for (let i = 0; i < 20; i++) say(quiet)
+  // The voice, then 200 ms of silence.
+  expect(events).toHaveLength(3)
+  say(PCM)
+  expect(events).toHaveLength(4)
 })
 
 test('an oversized provider message ends the call', async () => {

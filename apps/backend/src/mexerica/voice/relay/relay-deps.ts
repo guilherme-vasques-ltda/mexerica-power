@@ -15,7 +15,7 @@ import { callPersona } from './persona'
 import { sameTeam } from './requests'
 
 import type { VoiceProvider } from '../capabilities'
-import type { AsPerson } from './asks'
+import type { AsPerson } from './ask'
 import type { Dispatch } from '@/mexerica/chat-settings/outcome'
 import type { CallSummary } from './call'
 import type { CallAudioEvidence } from './call-audio'

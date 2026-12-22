@@ -7,12 +7,16 @@ import { ObjectId } from 'mongodb'
 import { agentConversations } from '@/lib/agent/db/shared'
 import {
   listPendingPreviewWaits,
+  previewToolCall,
   readPreviewRequest,
   registerPreviewWait,
+  resolvePreviewDecision,
 } from '@/lib/claude-code-preview/decision-waiter'
 import { closeDb, connectDb } from '@/lib/db'
 import { useFakeRuntimeRequests } from '@/lib/test/doubles/runtime-request-store'
+import { mongoProposalStore } from '@/mexerica/chat-settings/store'
 import { mongoDeviceAppCardStore } from '@/mexerica/device-apps/cards'
+import { UNNAMED } from '@/mexerica/dispatched-tool/permission-name'
 import { defaultElicitationStore } from '@/mexerica/mcp-extras/elicitation-store'
 import { pluginPlans } from '@/mexerica/plugins/store'
 import access from '@/routes/route-access.json'
@@ -57,10 +61,10 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('what waits on the person in a ca
       },
       new Date(0),
     )
-  const ask = (title: string) =>
+  const ask = (words: string) =>
     call()
       .asks()
-      .then((all) => all.find((one) => one.title.includes(title)))
+      .then((all) => all.find((one) => JSON.stringify([one.title, one.fields]).includes(words)))
   const answer = async (title: string, said: Parameters<ReturnType<typeof call>['answer']>[1]) => {
     posts.length = 0
 
@@ -104,14 +108,83 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('what waits on the person in a ca
         toolCall: { title: 'Delete notes.txt', input: { command: 'rm notes.txt' } },
       })
 
-      expect(await answer('Delete notes', other('talvez'))).toBe('unclear')
+      expect(await answer('rm notes.txt', other('talvez'))).toBe('unclear')
       expect(await listPendingPreviewWaits(OWNER, BOT)).toHaveLength(1)
-      const key = (await ask('Delete notes'))?.key ?? ''
+      const key = (await ask('rm notes.txt'))?.key ?? ''
 
       expect(await call().answer(key, said)).toBe('taken')
       expect((await readPreviewRequest(wait)).decision?.payload).toEqual({ decision })
       // Answered once: the same yes again finds nothing.
       expect(await call().answer(key, yes)).toBe('changed')
+    }
+  })
+
+  const POST = { network: 'linkedin', accountId: 'loja-aurora', text: 'Chegaram cadernos.' }
+
+  test('a permission is asked with everything the call runs with, on every runtime', async () => {
+    for (const [title, input, fields] of [
+      // Claude asks through the permission bridge; Codex on the tool's own card.
+      ['mcp__nuphos-tools__otto_publish_now', POST, Object.entries(POST)],
+      ['otto_publish_now', POST, Object.entries(POST)],
+      [
+        'mcp__mail__send_email',
+        { to: ['ana@example.com', 'bia@example.com'], label: 'urgente', body: 'Oi' },
+        [
+          ['to', 'ana@example.com'],
+          ['to', 'bia@example.com'],
+          ['label', 'urgente'],
+          ['body', 'Oi'],
+        ],
+      ],
+      [
+        'List the reports',
+        { command: 'ls; rm -rf reports', cwd: '/share/mexerica/agent/a/b' },
+        [['command', 'ls; rm -rf reports']],
+      ],
+    ] as const) {
+      const wait = await registerPreviewWait({
+        userId: OWNER,
+        sessionId: BOT,
+        kind: 'agent-permission',
+        ref: `call-${title}`,
+        toolCall: previewToolCall(title, input),
+      })
+      const [one] = await call().asks()
+
+      expect(one).toMatchObject({
+        kind: 'yesno',
+        title: 'command' in input ? 'run a command' : title,
+        fields: fields.map((field) => [...field]),
+      })
+      expect(await call().answer(one?.key ?? '', no)).toBe('taken')
+      expect((await readPreviewRequest(wait)).decision?.payload).toEqual({ decision: 'rejected' })
+    }
+  })
+
+  test('one kept cut, or that names nothing it runs, is never allowed by voice', async () => {
+    for (const toolCall of [
+      previewToolCall('Write', { file_path: 'a.txt', content: 'x '.repeat(5_000) }),
+      { title: UNNAMED, input: {} },
+      undefined,
+    ]) {
+      const wait = await registerPreviewWait({
+        userId: OWNER,
+        sessionId: BOT,
+        kind: 'agent-permission',
+        ref: 'call-cut',
+        ...(toolCall ? { toolCall } : {}),
+      })
+      const [one] = await call().asks()
+
+      expect(one).toMatchObject({ kind: 'screen', unread: true })
+      expect(await call().answer(one?.key ?? '', yes)).toBe('changed')
+      expect((await readPreviewRequest(wait)).decision).toBeNull()
+      await resolvePreviewDecision({
+        userId: OWNER,
+        sessionId: BOT,
+        waitId: wait.waitId,
+        payload: { decision: 'rejected' },
+      })
     }
   })
 
@@ -162,7 +235,20 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('what waits on the person in a ca
   })
 
   test('a change of permission or limit is approved or refused through its own card', async () => {
-    const proposalId = new ObjectId().toHexString()
+    const change = {
+      teamId: TEAM,
+      sessionId: BOT,
+      forUserId: OWNER,
+      setting: 'spend_limit',
+      botId: BOT,
+      lock: BOT,
+      targetName: 'Helena',
+      before: '20',
+      beforeDisplay: '20 dollars',
+      after: '5000',
+      afterDisplay: '5000 dollars',
+    }
+    const proposalId = String((await mongoProposalStore.create(change, new Date(), 60_000))._id)
 
     await question({
       category: 'preference',
@@ -173,15 +259,39 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('what waits on the person in a ca
       [yes, 'approve'],
       [no, 'refuse'],
     ] as const) {
-      expect(await answer('limite', said)).toBe('taken')
+      // What changes is the proposal's, whatever the Bot's question says.
+      expect(await ask('Helena')).toMatchObject({
+        kind: 'yesno',
+        title: 'change the setting spend_limit',
+        fields: [
+          ['of', 'Helena'],
+          ['from', '20 dollars'],
+          ['to', '5000 dollars'],
+        ],
+      })
+      expect(await answer('Helena', said)).toBe('taken')
       expect(posts[0]).toEqual({
         path: `/mexerica-settings/proposals/${proposalId}/${what}`,
         body: { sessionId: BOT, requestId: 'q-1' },
       })
       expect(served(posts[0]!.path)).toBe(true)
     }
-    expect(await answer('limite', other('talvez'))).toBe('unclear')
+    expect(await answer('Helena', other('talvez'))).toBe('unclear')
     expect(posts).toEqual([])
+    // A proposal made in another conversation is not read here.
+    const elsewhere = await mongoProposalStore.create(
+      { ...change, sessionId: 'other', lock: 'other' },
+      new Date(),
+      60_000,
+    )
+
+    await question({
+      category: 'preference',
+      question: 'Aumento?',
+      mexericaSettings: { proposalId: String(elsewhere._id) },
+    })
+    expect(await call().asks()).toEqual([])
+    await question({ category: 'preference', question: 'done' })
   })
 
   test('a password or an account’s sign-in is only told: no words answer it', async () => {
@@ -211,7 +321,21 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('what waits on the person in a ca
       createdAt: new Date(),
       expiresAt: soon(),
     })
-    rememberCardWords(id, 'delete_event "Dentista" in calendar on MacBook')
+    expect(await ask('act in an app')).toMatchObject({ kind: 'screen', unread: true })
+    rememberCardWords(id, {
+      operation: 'delete_event',
+      app: 'calendar',
+      device: 'MacBook',
+      item: { title: 'Dentista', start: '2026-12-23T09:00:00-03:00' },
+      dateWarnings: ['in_past'],
+    } as never)
+    expect((await ask('Dentista'))?.fields).toEqual([
+      ['app', 'calendar'],
+      ['device', 'MacBook'],
+      ['title', 'Dentista'],
+      ['start', '2026-12-23T09:00:00-03:00'],
+      ['date', '[in past]'],
+    ])
     expect(await answer('Dentista', yes)).toBe('taken')
     expect(posts).toEqual([
       { path: `/agent/mexerica-device-apps/cards/${id}/decision`, body: { decision: 'approve' } },
@@ -243,6 +367,43 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('what waits on the person in a ca
     expect(await answer('compra', no)).toBe('taken')
     expect(posts[0]?.body.action).toBe('decline')
     expect(await answer('compra', other('talvez'))).toBe('unclear')
+  })
+
+  test('a form of several fields is asked one field at a time, and sent once all are answered', async () => {
+    await agentConversations().updateOne({ sessionId: BOT }, { $set: { inputRequests: [] } })
+    const record = await defaultElicitationStore.create({
+      teamId: TEAM,
+      sessionId: BOT,
+      actorUserId: OWNER,
+      serverId: 's2',
+      serverName: 'Agenda',
+      mode: 'form',
+      message: 'Marcar visita',
+      fields: [
+        { key: 'who', label: 'Nome', type: 'string', required: true },
+        { key: 'people', label: 'Pessoas', type: 'integer', required: true },
+        { key: 'coffee', label: 'Com café?', type: 'boolean', required: false },
+      ],
+    } as never)
+    const live = call()
+    const one = async () => (await live.asks()).find(({ title }) => title.startsWith('Agenda'))
+
+    posts.length = 0
+    for (const [label, said] of [
+      ['Nome', other('Ana Souza')],
+      ['Pessoas', other('somos 4')],
+      ['Com café?', no],
+    ] as const) {
+      const next = await one()
+
+      expect(next?.title).toBe(`Agenda: Marcar visita: ${label}`)
+      expect(posts).toEqual([])
+      expect(await live.answer(next?.key ?? '', said)).toBe('taken')
+    }
+    expect(posts[0]).toMatchObject({
+      path: `/agent/conversations/${BOT}/mcp-elicitations/${record._id}/respond`,
+      body: { action: 'accept', content: { who: 'Ana Souza', people: 4, coffee: false } },
+    })
   })
 
   test('work for a connected service is confirmed or cancelled by its own plan', async () => {

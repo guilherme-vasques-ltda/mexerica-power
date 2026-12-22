@@ -37,6 +37,18 @@ function lookup(input: unknown) {
   )
 }
 
+/** What a request is called when the agent sent no title: codex-acp asks by the call's id alone. */
+export const UNNAMED = 'OpenAB tool request'
+
+/** The title of the call it asks about: the tool, by the call's own update, or the command. */
+function titleOf(title: string, name: string | null, input: unknown, known?: KnownTool) {
+  if (title !== UNNAMED) return title
+  if (name && name !== UNRESOLVED_DISPATCH) return `mcp__nuphos-tools__${name}`
+  const command = (input as { command?: unknown } | null | undefined)?.command
+
+  return known?.mcpToolId ?? (typeof command === 'string' && command ? command : title)
+}
+
 type Named = { name: string | null; input: unknown }
 type Asked = { tool: string | null; input: unknown }
 
@@ -119,6 +131,7 @@ export function permissionCall(toolCall: OpenAbPermissionRequest['toolCall'], kn
     known: { ...known, ...(name ? { mcpToolName: name } : {}), input },
     shown: {
       ...toolCall,
+      title: titleOf(toolCall.title, name, input, known),
       ...(inner ? { title: `mcp__nuphos-tools__${name}`, name } : {}),
       ...(input === undefined ? {} : { rawInput: input }),
     },
