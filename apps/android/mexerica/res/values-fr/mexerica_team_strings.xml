@@ -22,6 +22,7 @@
     <string name="mexerica_team_share_confirm">Demander le partage</string>
     <string name="mexerica_team_share_sent">Demande envoyée. Un administrateur de l’équipe l’examine.</string>
     <string name="mexerica_team_requests">Demandes de partage</string>
+    <string name="mexerica_team_requests_failed">Impossible de charger les demandes de partage.</string>
     <string name="mexerica_team_requested_by_name">Demandé par %1$s</string>
     <string name="mexerica_team_review">Examiner</string>
     <string name="mexerica_team_a_member">Un membre</string>

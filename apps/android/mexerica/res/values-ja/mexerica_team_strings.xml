@@ -22,6 +22,7 @@
     <string name="mexerica_team_share_confirm">共有を依頼</string>
     <string name="mexerica_team_share_sent">依頼を送信しました。チームの管理者が確認します。</string>
     <string name="mexerica_team_requests">共有の依頼</string>
+    <string name="mexerica_team_requests_failed">共有の依頼を読み込めませんでした。</string>
     <string name="mexerica_team_requested_by_name">%1$s が依頼</string>
     <string name="mexerica_team_review">確認</string>
     <string name="mexerica_team_a_member">メンバー</string>

@@ -16,6 +16,8 @@ private final class FakeServer: Team.Server {
     var connections: [Team.Connection]? = []
     var fresh: [Team.Connection]?
     var requests: [Team.ShareRequest]? = []
+    var requestsFail = false
+    var people: [Team.Person]? = []
     var names: [String: [Connect.NamedConnection]] = [:]
     var membersFails: String?
     var calls: [String] = []
@@ -49,7 +51,16 @@ private final class FakeServer: Team.Server {
     func setTeamName(teamId: String, service: String, id: String, name: String?, revision: Int) async throws {
         renamed.append((service, id, name, revision))
     }
-    func shareRequests(teamId: String) async throws -> [Team.ShareRequest]? { calls.append("requests"); return requests }
+    func shareRequests(teamId: String) async throws -> [Team.ShareRequest]? {
+        calls.append("requests")
+        if requestsFail { throw Coded(code: "x") }
+        return requests
+    }
+    func teamPeople(teamId: String) async throws -> [Team.Person] {
+        calls.append("people")
+        guard let people else { throw Coded(code: "x") }
+        return people
+    }
     func requestShare(teamId: String, id: String) async throws { calls.append("ask \(id)") }
     func approveShare(teamId: String, connectionId: String, revision: Int, name: String?) async throws {
         approved.append((connectionId, revision, name))
@@ -140,7 +151,7 @@ enum MexericaTeamTests {
         guard let loaded = try? await Team.load(server: server, teamId: "t1", capabilities: caps(teamServer), isAdmin: true) else {
             return check(false, "the administrator's screens load")
         }
-        check(server.calls == ["team t1", "names composio-notion", "requests"], "the reads: \(server.calls)")
+        check(server.calls == ["team t1", "names composio-notion", "requests", "people"], "the reads: \(server.calls)")
         check(loaded.requests.count == 1 && loaded.visible && loaded.rows.map(\.label) == ["Notion", "Docs 2"], "rows take their team names")
         let stopped = loaded.rows[0], live = loaded.rows[1]
         check(stopped.canReconnect && stopped.canRemove && !stopped.canEditMembers && !stopped.canRename && !stopped.canMakePrivate,
@@ -214,6 +225,36 @@ enum MexericaTeamTests {
               "a connection gone when asked to share says it could not be shared")
         check(Team.message(.gone) == "This connection or request no longer exists." && Team.shareMessage(.limit) == Team.message(.limit),
               "approving or declining keeps the no-longer-exists message")
+
+        // Reading the same team again (MEP-242): a failed read of the requests keeps them and says so; only an
+        // answered empty list clears them.
+        func read(_ server: FakeServer, _ kept: Team.Overview?, isAdmin: Bool = true) async -> Team.Overview {
+            (try? await Team.load(server: server, teamId: "t1", capabilities: caps(teamServer), isAdmin: isAdmin, kept: kept))!
+        }
+        let again = FakeServer()
+        again.requests = requests
+        let ana = Team.Person(id: "m1", name: "Ana"), bia = Team.Person(id: "m2", name: "Bia")
+        again.people = [ana]
+        let first = await read(again, nil)
+        check(first.requests.count == 1 && !first.requestsFailed && first.people == [ana], "the first read")
+        again.requestsFail = true
+        again.people = nil
+        let failed = await read(again, first)
+        check(failed.requests == first.requests && failed.requestsFailed && failed.people == [ana],
+              "a failed read keeps the requests and the people, and says the requests are old")
+        let never = await read(again, nil)
+        check(never.requests.isEmpty && never.requestsFailed, "a first read that fails says so instead of showing none")
+        again.requestsFail = false
+        again.requests = []
+        // The people are read on every load (MEP-243): someone joins, then someone leaves.
+        again.people = [ana, bia]
+        let joined = await read(again, failed)
+        check(joined.requests.isEmpty && !joined.requestsFailed && joined.people == [ana, bia], "an empty answer clears; a join shows")
+        again.people = [bia]
+        let left = await read(again, joined)
+        check(left.people == [bia], "a removal shows")
+        let plain = await read(again, left, isAdmin: false)
+        check(plain.people.isEmpty && plain.requests.isEmpty, "a member keeps nothing an administrator read")
 
         print("MexericaTeamTests passed")
     }
