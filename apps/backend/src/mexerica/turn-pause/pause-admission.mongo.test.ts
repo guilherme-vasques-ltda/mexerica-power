@@ -189,6 +189,26 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
         expect(delivered[0]).toMatchObject({ userId: guest, conversationOwnerUserId: owner })
       })
 
+      test('the turn’s own token names who acts and the conversation it runs in', async () => {
+        const delivered = capture()
+
+        for (const [actor, sender] of [
+          [guest, TURN_PAUSE_SENDER],
+          [guest, 'someone-else'],
+          [owner, 'someone-else'],
+        ] as const)
+          await runTurn({ userId: owner, teamId, targetSessionId: bot }, conv, 'agent.resource', [
+            note(actor, sender),
+          ])
+        expect(
+          delivered.map(({ nuphosToken }) => verifyNuphosToken(nuphosToken ?? '')),
+        ).toMatchObject([
+          { sub: guest, sid: bot },
+          { sub: guest, sid: bot },
+          { sub: owner, sid: bot },
+        ])
+      })
+
       test('any other queued message keeps running as the owner', async () => {
         const delivered = capture()
 
