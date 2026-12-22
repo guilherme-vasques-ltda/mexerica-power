@@ -4,16 +4,16 @@
     <string name="mexerica_next_prompt_dismiss">Ignora</string>
     <string name="mexerica_next_prompt_options">Opzioni del suggerimento</string>
     <string name="mexerica_next_prompt_show_here">Mostra su questo dispositivo</string>
-    <string name="mexerica_next_prompt_generate_here">Genera in questo Compito</string>
+    <string name="mexerica_next_prompt_generate_here">Genera in questo Lavoro</string>
     <string name="mexerica_next_prompt_hide_hint">Nascondere vale solo per te, su questo dispositivo. Non cambia ciò che vedono gli altri né riduce l\'uso dell\'IA.</string>
-    <string name="mexerica_next_prompt_off_hint">Disattivare la generazione ferma i nuovi suggerimenti per tutti in questo Compito.</string>
-    <string name="mexerica_next_prompt_off">I suggerimenti del prossimo messaggio sono disattivati in questo Compito.</string>
+    <string name="mexerica_next_prompt_off_hint">Disattivare la generazione ferma i nuovi suggerimenti per tutti in questo Lavoro.</string>
+    <string name="mexerica_next_prompt_off">I suggerimenti del prossimo messaggio sono disattivati in questo Lavoro.</string>
     <string name="mexerica_next_prompt_turn_on">Accendi</string>
     <string name="mexerica_next_prompt_saving">Salvataggio…</string>
     <string name="mexerica_next_prompt_dismissed">Suggerimento respinto.</string>
     <string name="mexerica_next_prompt_hidden">Suggerimenti nascosti su questo dispositivo. Puoi mostrarli di nuovo nelle Impostazioni.</string>
-    <string name="mexerica_next_prompt_turned_on">Suggerimenti attivati in questo Compito.</string>
-    <string name="mexerica_next_prompt_turned_off">Suggerimenti disattivati in questo Compito.</string>
-    <string name="mexerica_next_prompt_failed">Impossibile cambiare i suggerimenti di questo Compito. Riprova.</string>
-    <string name="mexerica_next_prompt_setting">Mostra il prossimo messaggio suggerito nei Compiti su questo dispositivo.</string>
+    <string name="mexerica_next_prompt_turned_on">Suggerimenti attivati in questo Lavoro.</string>
+    <string name="mexerica_next_prompt_turned_off">Suggerimenti disattivati in questo Lavoro.</string>
+    <string name="mexerica_next_prompt_failed">Impossibile cambiare i suggerimenti di questo Lavoro. Riprova.</string>
+    <string name="mexerica_next_prompt_setting">Mostra il prossimo messaggio suggerito nei Lavori su questo dispositivo.</string>
 </resources>

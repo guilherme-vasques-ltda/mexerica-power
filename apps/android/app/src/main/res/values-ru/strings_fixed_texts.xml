@@ -2,10 +2,10 @@
 <resources>
     <string name="fixed_use_passkey">Используйте пароль</string>
     <string name="fixed_bot_make_failed">Не удалось сделать это Bot. Попробуйте снова.</string>
-    <string name="fixed_bot_turn_task_failed">Не удалось превратить в задачу. Попробуйте снова.</string>
+    <string name="fixed_bot_turn_task_failed">Не удалось превратить в работу. Попробуйте снова.</string>
     <string name="fixed_bot_open_failed">Не удалось открыть этот Bot. Попробуйте снова.</string>
     <string name="fixed_agent_rename_owner_only">Только владелец может переименовать эту задачу.</string>
-    <string name="fixed_agent_archive_participant_only">Только участник этой задачи может её архивировать.</string>
+    <string name="fixed_agent_archive_participant_only">Только участник этой работы может её архивировать.</string>
     <string name="fixed_title_length">Заголовок должен содержать 1–120 символов.</string>
     <string name="fixed_attachment_batch_limit">Размер вложений превышает лимит.</string>
     <string name="fixed_attachment_file_limit">Вложение превышает лимит размера.</string>

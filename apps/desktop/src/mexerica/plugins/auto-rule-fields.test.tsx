@@ -126,11 +126,11 @@ test('with the rule on, the access says “Send with limits”, never “after m
 
     assert.deepEqual(view.selected('Bento'), ['Send with limits'])
     assert.match(text, /Send limit per day/)
-    assert.match(text, /Credit cap per task/)
+    assert.match(text, /Credit cap per job/)
     assert.match(text, /Fill in every limit to save/)
     assert.match(
       text,
-      /reads the spending every few seconds, so a task can go a little past the cap/,
+      /reads the spending every few seconds, so a job can go a little past the cap/,
     )
     await act(() => view.choice('Bento', 'Send after my confirmation')!.click())
     assert.deepEqual(view.changes.at(-1), {}, 'asking for confirmation again removes the rule')

@@ -105,7 +105,7 @@
     <string name="profile_deletion_status_completed">Завершено</string>
     <string name="profile_deletion_status_unknown">Неизвестный статус (%1$s)</string>
     <string name="profile_deletion_requested_at">Запрошено: %1$s</string>
-    <string name="profile_deletion_complete_by">Завершить до: %1$s</string>
+    <string name="profile_deletion_complete_by">Аккаунт отключается с: %1$s</string>
     <string name="profile_deletion_send_code_to">Отправить код подтверждения на %1$s.</string>
     <string name="profile_deletion_send_code_failed">Не удалось отправить код. Попробуйте снова.</string>
     <string name="profile_deletion_no_receipt">Сервер не вернул подтверждение. Проверьте статус перед повтором.</string>

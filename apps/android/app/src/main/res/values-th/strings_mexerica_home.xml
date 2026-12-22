@@ -37,14 +37,14 @@
     <string name="mexerica_home_settings">การตั้งค่า</string>
     <string name="mexerica_home_sign_out_confirm">ออกจากระบบบัญชีนี้ไหม</string>
     <string name="mexerica_home_search_label">ค้นหา</string>
-    <string name="mexerica_home_search_placeholder">ค้นหาบอต งาน และกล่องข้อความ</string>
+    <string name="mexerica_home_search_placeholder">ค้นหาบอต ภารกิจ และกล่องข้อความ</string>
     <string name="mexerica_home_search_clear">ล้างการค้นหา</string>
     <string name="mexerica_home_filter_all">ทั้งหมด</string>
     <string name="mexerica_home_recent">การค้นหาล่าสุด</string>
     <string name="mexerica_home_searching">กำลังค้นหา</string>
     <string name="mexerica_home_nothing">ไม่พบผลลัพธ์</string>
-    <string name="mexerica_home_nothing_body">ไม่มีบอต งาน หรือคำถามที่ตรงกับ “%1$s”</string>
-    <string name="mexerica_home_search_failed">ค้นหางานไม่สำเร็จ</string>
+    <string name="mexerica_home_nothing_body">ไม่มีบอต ภารกิจ หรือคำถามที่ตรงกับ “%1$s”</string>
+    <string name="mexerica_home_search_failed">ค้นหาภารกิจไม่สำเร็จ</string>
     <string name="mexerica_home_list">รายการ</string>
     <string name="mexerica_home_agenda">ตาราง</string>
     <string name="mexerica_home_month">เดือน</string>
