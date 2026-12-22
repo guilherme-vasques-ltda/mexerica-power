@@ -14,8 +14,10 @@ import {
   turnInterruptedPart,
 } from '@/lib/claude-code-preview/preview-transcript'
 import { logError } from '@/lib/observability'
+import { settleEmptyReply } from '@/mexerica/empty-reply/settle'
 import { clearOrReleaseHandoffTurn } from '@/mexerica/handoff-turn-fence'
 import { permissionAfterPluginRead } from '@/mexerica/plugins/turn-guard'
+import { endedWell } from '@/mexerica/trigger-good-run'
 
 import { CONNECTION_LOST_TOOL_ERROR } from './chat-preview-handoff'
 
@@ -82,6 +84,7 @@ async function finishTurn(
   turn: AutonomousTurn,
   interrupted?: ReturnType<typeof turnInterruptedPart>,
   toolError?: string,
+  ranToEnd = false,
 ): Promise<void> {
   // The transcript belongs to the conversation owner, not to whoever happened
   // to run the last interactive turn.
@@ -121,6 +124,24 @@ async function finishTurn(
     }
   }
 
+  // Mexerica (MEP-1739): a person's turn that a restart handed on is settled where it ends.
+  const empty =
+    handedOffTurnKey && ranToEnd
+      ? await settleEmptyReply(
+          {
+            sessionId: conversationId,
+            ownerUserId: userId,
+            actorUserId: turn.context.userId,
+          },
+          parts,
+        )
+      : {}
+
+  if (empty.notice) {
+    turn.emit(empty.notice)
+    parts.push(empty.notice as unknown as UIMessage['parts'][number])
+  }
+
   // Runtime termination ends the stream and its lease immediately. Database
   // persistence must not keep an idle runtime displayed as Thinking.
   turn.finish()
@@ -140,6 +161,7 @@ async function finishTurn(
         }),
       )
     }
+    await empty.ask?.()
   } catch (error) {
     logError('agent.chat.preview_autonomous_persist.error', error, {
       session_id: conversationId,
@@ -219,7 +241,12 @@ export function createClaudeCodeAutonomousUpdateHandler(deps: AutonomousTurnDeps
           turn.emit({ type: 'runtime-state', snapshot: update.update.runtimeSnapshot })
         turns.delete(key)
         if (update.update.kind === 'complete') {
-          void finishTurn(turn)
+          void finishTurn(
+            turn,
+            undefined,
+            undefined,
+            endedWell(update.update.runtimeSnapshot?.lastOutcome),
+          )
 
           return
         }

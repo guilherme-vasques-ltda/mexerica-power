@@ -546,6 +546,14 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
       memory: prepared.memory,
       emit: state.emit,
       onRuntimeComplete: state.finish,
+      ...(completed.stopReason === 'end_turn' &&
+      !compact &&
+      !isolated &&
+      !args.channelTurn &&
+      !args.isolatedAutomation &&
+      !isCompactCommandText(prepared.text)
+        ? { answersPerson: { actorUserId } }
+        : {}),
       provider: args.endpoint.provider ?? 'claude-code',
       ...(compact ? { messages: args.messages.slice(0, -1) } : {}),
       ...(input && completed.completionSnapshot && completed.stopReason === 'end_turn'

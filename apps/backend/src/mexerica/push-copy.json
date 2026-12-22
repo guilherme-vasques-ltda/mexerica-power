@@ -230,7 +230,9 @@
       "checkUncertain": "It was interrupted while running, so the result is unknown. It was not run again.",
       "checkExpired": "It did not run, because the server was unavailable at the set time.",
       "checkAnswer": "Start of the answer:",
-      "checkAnswerHidden": "The answer is not shown here because other people can read this conversation."
+      "checkAnswerHidden": "The answer is not shown here because other people can read this conversation.",
+      "noReplyAsk": "The Bot did the work but wrote no answer. It was asked to answer now.",
+      "noReplyNotice": "The Bot did the work but wrote no answer, even when asked again. See the steps above or send a message asking for the result."
     },
     "pt-BR": {
       "presenceOnlineTitle": "{device} voltou a ficar online",
@@ -271,7 +273,9 @@
       "checkUncertain": "Foi interrompida no meio, então o resultado é desconhecido. Ela não rodou de novo.",
       "checkExpired": "Não rodou, porque o servidor estava fora do ar na hora marcada.",
       "checkAnswer": "Começo da resposta:",
-      "checkAnswerHidden": "A resposta não aparece aqui porque outras pessoas podem ler esta conversa."
+      "checkAnswerHidden": "A resposta não aparece aqui porque outras pessoas podem ler esta conversa.",
+      "noReplyAsk": "O Bot fez o trabalho, mas não escreveu a resposta. Pedimos que ele responda agora.",
+      "noReplyNotice": "O Bot fez o trabalho, mas não escreveu a resposta, mesmo depois de um novo pedido. Veja as etapas acima ou mande uma mensagem pedindo o resultado."
     },
     "es": {
       "presenceOnlineTitle": "{device} volvió a conectarse",
@@ -312,7 +316,9 @@
       "checkUncertain": "Se interrumpió a la mitad, así que el resultado es desconocido. No se volvió a hacer.",
       "checkExpired": "No se hizo, porque el servidor no estaba disponible a la hora fijada.",
       "checkAnswer": "Inicio de la respuesta:",
-      "checkAnswerHidden": "La respuesta no se muestra aquí porque otras personas pueden leer esta conversación."
+      "checkAnswerHidden": "La respuesta no se muestra aquí porque otras personas pueden leer esta conversación.",
+      "noReplyAsk": "El Bot hizo el trabajo, pero no escribió la respuesta. Le pedimos que responda ahora.",
+      "noReplyNotice": "El Bot hizo el trabajo, pero no escribió la respuesta, ni siquiera al pedírsela de nuevo. Revisa los pasos de arriba o envía un mensaje pidiendo el resultado."
     },
     "fr": {
       "presenceOnlineTitle": "{device} est de nouveau en ligne",
@@ -353,7 +359,9 @@
       "checkUncertain": "Elle a été interrompue en cours de route : le résultat est inconnu. Elle n’a pas été relancée.",
       "checkExpired": "Elle n’a pas eu lieu, car le serveur était indisponible à l’heure prévue.",
       "checkAnswer": "Début de la réponse :",
-      "checkAnswerHidden": "La réponse n’est pas affichée ici, car d’autres personnes peuvent lire cette conversation."
+      "checkAnswerHidden": "La réponse n’est pas affichée ici, car d’autres personnes peuvent lire cette conversation.",
+      "noReplyAsk": "Le Bot a fait le travail, mais n’a pas écrit de réponse. Nous lui avons demandé de répondre maintenant.",
+      "noReplyNotice": "Le Bot a fait le travail, mais n’a pas écrit de réponse, même après une nouvelle demande. Consultez les étapes ci-dessus ou envoyez un message pour demander le résultat."
     },
     "id": {
       "presenceOnlineTitle": "{device} kembali online",
@@ -394,7 +402,9 @@
       "checkUncertain": "Terhenti di tengah jalan, jadi hasilnya tidak diketahui. Tidak dijalankan lagi.",
       "checkExpired": "Tidak dijalankan karena server tidak tersedia pada waktu yang ditentukan.",
       "checkAnswer": "Awal jawaban:",
-      "checkAnswerHidden": "Jawaban tidak ditampilkan di sini karena orang lain dapat membaca percakapan ini."
+      "checkAnswerHidden": "Jawaban tidak ditampilkan di sini karena orang lain dapat membaca percakapan ini.",
+      "noReplyAsk": "Bot sudah mengerjakannya, tetapi tidak menulis jawaban. Bot diminta menjawab sekarang.",
+      "noReplyNotice": "Bot sudah mengerjakannya, tetapi tidak menulis jawaban, bahkan setelah diminta lagi. Lihat langkah-langkah di atas atau kirim pesan untuk menanyakan hasilnya."
     },
     "ja": {
       "presenceOnlineTitle": "{device} が再びオンラインになりました",
@@ -435,7 +445,9 @@
       "checkUncertain": "途中で中断されたため、結果は不明です。再実行はしていません。",
       "checkExpired": "予定の時刻にサーバーが利用できなかったため、実行しませんでした。",
       "checkAnswer": "応答の冒頭:",
-      "checkAnswerHidden": "ほかの人もこの会話を読めるため、応答はここに表示しません。"
+      "checkAnswerHidden": "ほかの人もこの会話を読めるため、応答はここに表示しません。",
+      "noReplyAsk": "Bot は作業を終えましたが、回答を書きませんでした。今すぐ回答するよう依頼しました。",
+      "noReplyNotice": "Bot は作業を終えましたが、もう一度依頼しても回答を書きませんでした。上の手順を確認するか、結果をたずねるメッセージを送ってください。"
     },
     "ko": {
       "presenceOnlineTitle": "{device}이(가) 다시 온라인 상태가 되었습니다",
@@ -476,7 +488,9 @@
       "checkUncertain": "실행 중에 중단되어 결과를 알 수 없습니다. 다시 실행하지 않았습니다.",
       "checkExpired": "예약한 시간에 서버를 사용할 수 없어 실행하지 않았습니다.",
       "checkAnswer": "응답의 시작 부분:",
-      "checkAnswerHidden": "다른 사람도 이 대화를 읽을 수 있어 응답을 여기에 표시하지 않습니다."
+      "checkAnswerHidden": "다른 사람도 이 대화를 읽을 수 있어 응답을 여기에 표시하지 않습니다.",
+      "noReplyAsk": "Bot이 작업을 마쳤지만 답변을 쓰지 않았습니다. 지금 답변하도록 요청했습니다.",
+      "noReplyNotice": "Bot이 작업을 마쳤지만 다시 요청해도 답변을 쓰지 않았습니다. 위의 단계를 확인하거나 결과를 묻는 메시지를 보내세요."
     },
     "th": {
       "presenceOnlineTitle": "{device} กลับมาออนไลน์อีกครั้ง",
@@ -517,7 +531,9 @@
       "checkUncertain": "ถูกขัดจังหวะระหว่างทำงาน จึงไม่ทราบผล และไม่ได้ทำงานซ้ำ",
       "checkExpired": "ไม่ได้ทำงานเพราะเซิร์ฟเวอร์ไม่พร้อมใช้งานในเวลาที่ตั้งไว้",
       "checkAnswer": "ส่วนต้นของคำตอบ:",
-      "checkAnswerHidden": "ไม่แสดงคำตอบที่นี่ เพราะคนอื่นอ่านการสนทนานี้ได้"
+      "checkAnswerHidden": "ไม่แสดงคำตอบที่นี่ เพราะคนอื่นอ่านการสนทนานี้ได้",
+      "noReplyAsk": "Bot ทำงานเสร็จแล้วแต่ไม่ได้เขียนคำตอบ เราขอให้ Bot ตอบตอนนี้แล้ว",
+      "noReplyNotice": "Bot ทำงานเสร็จแล้วแต่ไม่ได้เขียนคำตอบ แม้จะขออีกครั้งแล้ว ดูขั้นตอนด้านบนหรือส่งข้อความเพื่อถามผลลัพธ์"
     },
     "zh-Hans": {
       "presenceOnlineTitle": "{device} 已重新上线",
@@ -558,7 +574,9 @@
       "checkUncertain": "运行途中被中断，结果未知。没有再次运行。",
       "checkExpired": "未运行，因为服务器在预定时间不可用。",
       "checkAnswer": "响应的开头：",
-      "checkAnswerHidden": "其他人可以阅读此对话，因此这里不显示响应内容。"
+      "checkAnswerHidden": "其他人可以阅读此对话，因此这里不显示响应内容。",
+      "noReplyAsk": "Bot 完成了工作，但没有写出回答。已请它现在回答。",
+      "noReplyNotice": "Bot 完成了工作，但再次请求后仍没有写出回答。请查看上面的步骤，或发送消息询问结果。"
     },
     "zh-Hant": {
       "presenceOnlineTitle": "{device} 已重新上線",
@@ -599,7 +617,9 @@
       "checkUncertain": "執行途中中斷，結果不明。沒有再次執行。",
       "checkExpired": "未執行，因為伺服器在預定時間無法使用。",
       "checkAnswer": "回應的開頭：",
-      "checkAnswerHidden": "其他人可以閱讀此對話，因此這裡不顯示回應內容。"
+      "checkAnswerHidden": "其他人可以閱讀此對話，因此這裡不顯示回應內容。",
+      "noReplyAsk": "Bot 完成了工作，但沒有寫出回答。已請它現在回答。",
+      "noReplyNotice": "Bot 完成了工作，但再次請求後仍沒有寫出回答。請查看上面的步驟，或傳送訊息詢問結果。"
     },
     "pt-PT": {
       "presenceOnlineTitle": "{device} voltou a ficar online",
@@ -640,7 +660,9 @@
       "checkUncertain": "Foi interrompida a meio, por isso o resultado é desconhecido. Não voltou a ser executada.",
       "checkExpired": "Não foi executada, porque o servidor estava indisponível à hora marcada.",
       "checkAnswer": "Início da resposta:",
-      "checkAnswerHidden": "A resposta não é mostrada aqui porque outras pessoas podem ler esta conversa."
+      "checkAnswerHidden": "A resposta não é mostrada aqui porque outras pessoas podem ler esta conversa.",
+      "noReplyAsk": "O Bot fez o trabalho, mas não escreveu a resposta. Pedimos-lhe que responda agora.",
+      "noReplyNotice": "O Bot fez o trabalho, mas não escreveu a resposta, mesmo depois de um novo pedido. Veja os passos acima ou envie uma mensagem a pedir o resultado."
     },
     "es-AR": {
       "presenceOnlineTitle": "{device} volvió a estar en línea",
@@ -681,7 +703,9 @@
       "checkUncertain": "Se interrumpió a la mitad, así que el resultado es desconocido. No se volvió a hacer.",
       "checkExpired": "No se hizo, porque el servidor no estaba disponible a la hora fijada.",
       "checkAnswer": "Comienzo de la respuesta:",
-      "checkAnswerHidden": "La respuesta no se muestra acá porque otras personas pueden leer esta conversación."
+      "checkAnswerHidden": "La respuesta no se muestra acá porque otras personas pueden leer esta conversación.",
+      "noReplyAsk": "El Bot hizo el trabajo, pero no escribió la respuesta. Le pedimos que responda ahora.",
+      "noReplyNotice": "El Bot hizo el trabajo, pero no escribió la respuesta, ni siquiera cuando se la pedimos de nuevo. Mirá los pasos de arriba o mandá un mensaje pidiendo el resultado."
     },
     "it": {
       "presenceOnlineTitle": "{device} è tornato online",
@@ -722,7 +746,9 @@
       "checkUncertain": "È stato interrotto a metà, quindi il risultato è sconosciuto. Non è stato eseguito di nuovo.",
       "checkExpired": "Non è stato eseguito perché il server non era disponibile all’ora stabilita.",
       "checkAnswer": "Inizio della risposta:",
-      "checkAnswerHidden": "La risposta non è mostrata qui perché altre persone possono leggere questa conversazione."
+      "checkAnswerHidden": "La risposta non è mostrata qui perché altre persone possono leggere questa conversazione.",
+      "noReplyAsk": "Il Bot ha fatto il lavoro, ma non ha scritto la risposta. Gli abbiamo chiesto di rispondere ora.",
+      "noReplyNotice": "Il Bot ha fatto il lavoro, ma non ha scritto la risposta, nemmeno dopo una nuova richiesta. Guarda i passaggi qui sopra o invia un messaggio per chiedere il risultato."
     },
     "de": {
       "presenceOnlineTitle": "{device} ist wieder online",
@@ -763,7 +789,9 @@
       "checkUncertain": "Sie wurde mittendrin unterbrochen, daher ist das Ergebnis unbekannt. Sie lief nicht noch einmal.",
       "checkExpired": "Sie lief nicht, weil der Server zur geplanten Zeit nicht erreichbar war.",
       "checkAnswer": "Anfang der Antwort:",
-      "checkAnswerHidden": "Die Antwort wird hier nicht gezeigt, weil andere diese Unterhaltung lesen können."
+      "checkAnswerHidden": "Die Antwort wird hier nicht gezeigt, weil andere diese Unterhaltung lesen können.",
+      "noReplyAsk": "Der Bot hat die Arbeit erledigt, aber keine Antwort geschrieben. Er wurde gebeten, jetzt zu antworten.",
+      "noReplyNotice": "Der Bot hat die Arbeit erledigt, aber auch nach erneuter Bitte keine Antwort geschrieben. Sieh dir die Schritte oben an oder frag in einer Nachricht nach dem Ergebnis."
     },
     "pl": {
       "presenceOnlineTitle": "{device} znów jest online",
@@ -804,7 +832,9 @@
       "checkUncertain": "Zostało przerwane w trakcie, więc wynik jest nieznany. Nie wykonano go ponownie.",
       "checkExpired": "Nie wykonano go, bo serwer był niedostępny o ustalonej porze.",
       "checkAnswer": "Początek odpowiedzi:",
-      "checkAnswerHidden": "Odpowiedź nie jest tu pokazana, bo inne osoby mogą czytać tę rozmowę."
+      "checkAnswerHidden": "Odpowiedź nie jest tu pokazana, bo inne osoby mogą czytać tę rozmowę.",
+      "noReplyAsk": "Bot wykonał pracę, ale nie napisał odpowiedzi. Poprosiliśmy go, aby odpowiedział teraz.",
+      "noReplyNotice": "Bot wykonał pracę, ale nie napisał odpowiedzi, nawet po ponownej prośbie. Sprawdź kroki powyżej lub wyślij wiadomość z prośbą o wynik."
     },
     "ru": {
       "presenceOnlineTitle": "{device} снова в сети",
@@ -845,7 +875,9 @@
       "checkUncertain": "Проверка прервалась на середине, поэтому результат неизвестен. Повторно она не запускалась.",
       "checkExpired": "Проверка не выполнена: сервер был недоступен в назначенное время.",
       "checkAnswer": "Начало ответа:",
-      "checkAnswerHidden": "Ответ здесь не показан, потому что эту беседу могут читать другие люди."
+      "checkAnswerHidden": "Ответ здесь не показан, потому что эту беседу могут читать другие люди.",
+      "noReplyAsk": "Bot выполнил работу, но не написал ответ. Мы попросили его ответить сейчас.",
+      "noReplyNotice": "Bot выполнил работу, но не написал ответ даже после повторной просьбы. Посмотрите шаги выше или отправьте сообщение с просьбой показать результат."
     },
     "uk": {
       "presenceOnlineTitle": "{device} знову в мережі",
@@ -886,7 +918,9 @@
       "checkUncertain": "Перевірка перервалася посередині, тому результат невідомий. Повторно її не запускали.",
       "checkExpired": "Перевірку не виконано: сервер був недоступний у призначений час.",
       "checkAnswer": "Початок відповіді:",
-      "checkAnswerHidden": "Відповідь тут не показано, бо цю розмову можуть читати інші люди."
+      "checkAnswerHidden": "Відповідь тут не показано, бо цю розмову можуть читати інші люди.",
+      "noReplyAsk": "Bot виконав роботу, але не написав відповідь. Ми попросили його відповісти зараз.",
+      "noReplyNotice": "Bot виконав роботу, але не написав відповідь навіть після повторного прохання. Перегляньте кроки вище або надішліть повідомлення з проханням показати результат."
     },
     "hi": {
       "presenceOnlineTitle": "{device} फिर से ऑनलाइन है",
@@ -927,7 +961,9 @@
       "checkUncertain": "यह बीच में रुक गई, इसलिए नतीजा पता नहीं है। इसे दोबारा नहीं चलाया गया।",
       "checkExpired": "यह नहीं चली, क्योंकि तय समय पर सर्वर उपलब्ध नहीं था।",
       "checkAnswer": "जवाब की शुरुआत:",
-      "checkAnswerHidden": "जवाब यहाँ नहीं दिखाया गया, क्योंकि दूसरे लोग यह बातचीत पढ़ सकते हैं।"
+      "checkAnswerHidden": "जवाब यहाँ नहीं दिखाया गया, क्योंकि दूसरे लोग यह बातचीत पढ़ सकते हैं।",
+      "noReplyAsk": "Bot ने काम कर दिया, लेकिन जवाब नहीं लिखा। उससे अभी जवाब देने को कहा गया है।",
+      "noReplyNotice": "Bot ने काम कर दिया, लेकिन दोबारा कहने पर भी जवाब नहीं लिखा। ऊपर के चरण देखें या नतीजा पूछने के लिए संदेश भेजें।"
     },
     "bn": {
       "presenceOnlineTitle": "{device} আবার অনলাইনে আছে",
@@ -968,7 +1004,9 @@
       "checkUncertain": "এটি মাঝপথে থেমে গেছে, তাই ফলাফল অজানা। এটি আবার চালানো হয়নি।",
       "checkExpired": "এটি চলেনি, কারণ নির্ধারিত সময়ে সার্ভার পাওয়া যায়নি।",
       "checkAnswer": "উত্তরের শুরু:",
-      "checkAnswerHidden": "উত্তরটি এখানে দেখানো হয়নি, কারণ অন্যরাও এই কথোপকথন পড়তে পারেন।"
+      "checkAnswerHidden": "উত্তরটি এখানে দেখানো হয়নি, কারণ অন্যরাও এই কথোপকথন পড়তে পারেন।",
+      "noReplyAsk": "Bot কাজটি করেছে, কিন্তু উত্তর লেখেনি। তাকে এখন উত্তর দিতে বলা হয়েছে।",
+      "noReplyNotice": "Bot কাজটি করেছে, কিন্তু আবার বলার পরেও উত্তর লেখেনি। উপরের ধাপগুলো দেখুন অথবা ফলাফল জানতে একটি বার্তা পাঠান।"
     },
     "ur": {
       "presenceOnlineTitle": "{device} دوبارہ آن لائن ہے",
@@ -1009,7 +1047,9 @@
       "checkUncertain": "یہ درمیان میں رک گئی، اس لیے نتیجہ معلوم نہیں۔ اسے دوبارہ نہیں چلایا گیا۔",
       "checkExpired": "یہ نہیں چلی، کیونکہ مقررہ وقت پر سرور دستیاب نہیں تھا۔",
       "checkAnswer": "جواب کا آغاز:",
-      "checkAnswerHidden": "جواب یہاں نہیں دکھایا گیا، کیونکہ دوسرے لوگ یہ گفتگو پڑھ سکتے ہیں۔"
+      "checkAnswerHidden": "جواب یہاں نہیں دکھایا گیا، کیونکہ دوسرے لوگ یہ گفتگو پڑھ سکتے ہیں۔",
+      "noReplyAsk": "Bot نے کام کر دیا، لیکن جواب نہیں لکھا۔ اس سے ابھی جواب دینے کو کہا گیا ہے۔",
+      "noReplyNotice": "Bot نے کام کر دیا، لیکن دوبارہ کہنے پر بھی جواب نہیں لکھا۔ اوپر دیے گئے مراحل دیکھیں یا نتیجہ پوچھنے کے لیے پیغام بھیجیں۔"
     },
     "gn": {
       "presenceOnlineTitle": "{device} oĩ jey online",
@@ -1050,7 +1090,9 @@
       "checkUncertain": "Oñemombyta mbytépe, upévare ndojekuaái mba’épa osẽ. Ndojejapói jey.",
       "checkExpired": "Ndojejapói, pe servidor ndoikóigui pe aravo ojeporavova’ekuépe.",
       "checkAnswer": "Mbohovái ñepyrũ:",
-      "checkAnswerHidden": "Pe mbohovái ndojehechaukái ko’ápe ambue tapicha omoñe’ẽkuaágui ko ñemongeta."
+      "checkAnswerHidden": "Pe mbohovái ndojehechaukái ko’ápe ambue tapicha omoñe’ẽkuaágui ko ñemongeta.",
+      "noReplyAsk": "Bot ojapo hembiapo, ha katu ndohaíri mbohovái. Ojejerure chupe ombohovái hag̃ua ko’ág̃a.",
+      "noReplyNotice": "Bot ojapo hembiapo, ha katu ndohaíri mbohovái, ojejerure jey rire jepe. Ehecha umi mba’e ojejapóva yvate gotyo térã emondo peteĩ ñe’ẽmondo ejerure hag̃ua pe osẽva’ekue."
     }
   }
 }

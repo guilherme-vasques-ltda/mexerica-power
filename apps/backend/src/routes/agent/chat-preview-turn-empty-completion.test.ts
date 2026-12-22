@@ -159,6 +159,26 @@ describe('runClaudeCodePreviewChatTurn empty completion', () => {
     expect([seen.cancels, openPromptSuggestion.mock.calls]).toEqual([[], []])
   })
 
+  test('only a turn that ran to its end for a person is settled when it wrote no answer', async () => {
+    const settled = () => seen.finishes.at(-1)?.answersPerson
+
+    await runClaudeCodePreviewChatTurn({ ...turnArgs('stream-silent'), actorUserId: 'teammate' })
+    expect(settled()).toEqual({ actorUserId: 'teammate' })
+
+    await runClaudeCodePreviewChatTurn({ ...turnArgs('stream-slack'), channelTurn: true })
+    expect(settled()).toBeUndefined()
+    await runClaudeCodePreviewChatTurn({
+      ...turnArgs('stream-compaction'),
+      turnSource: IDLE_COMPACTION_SOURCE,
+    })
+    expect(settled()).toBeUndefined()
+    for (const reason of ['cancelled', 'max_tokens', 'refusal']) {
+      promptStopReason = reason
+      await runClaudeCodePreviewChatTurn(turnArgs(`stream-${reason}`))
+      expect([reason, settled()]).toEqual([reason, undefined])
+    }
+  })
+
   test('does not cancel after a healthy completion', async () => {
     promptBehavior = (args) => {
       args.onAgentUpdate?.({
