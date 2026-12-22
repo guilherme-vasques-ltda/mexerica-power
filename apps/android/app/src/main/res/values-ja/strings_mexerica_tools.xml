@@ -8,7 +8,7 @@
     <string name="mx_tool_transcribe_media">音声または動画を文字起こし</string>
     <string name="mx_tool_translate_text">テキストを翻訳</string>
     <string name="mx_tool_render_ui">ビジュアルブロックを表示</string>
-    <string name="mx_step_naming_this_task">このタスクに名前を付けています</string>
+    <string name="mx_step_naming_this_task">このジョブに名前を付けています</string>
     <string name="mx_tool_failed">%1$sに失敗しました</string>
     <string name="mx_tool_method_propose">進め方を提案</string>
 </resources>

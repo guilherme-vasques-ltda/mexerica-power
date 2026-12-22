@@ -25,7 +25,7 @@
     <string name="storetext_models_load_failed">Não foi possível carregar as definições de modelo. Tente de novo.</string>
     <string name="storetext_models_change_failed">Não foi possível alterar as definições de modelo. Tente de novo.</string>
     <string name="storetext_models_apply_failed">Não foi possível aplicar as definições de modelo. Tente de novo ou cancele as alterações pendentes.</string>
-    <string name="storetext_runtime_selected">IA escolhida para novas tarefas. Confira se a conta do provedor está pronta.</string>
+    <string name="storetext_runtime_selected">IA escolhida para novos trabalhos. Confira se a conta do provedor está pronta.</string>
     <string name="storetext_runtime_signin_maybe_started">O início de sessão pode ter começado. Leia o status guardado antes de reiniciar.</string>
     <string name="storetext_runtime_signin_other_saved">Há outro início de sessão guardado. Esta tentativa não pode enviá-lo nem cancelá-lo.</string>
     <string name="storetext_runtime_signin_invalid_answer">Informe uma resposta válida para a etapa atual do início de sessão.</string>

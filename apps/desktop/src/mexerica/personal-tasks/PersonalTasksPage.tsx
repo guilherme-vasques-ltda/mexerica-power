@@ -8,6 +8,7 @@ import { INBOX } from './contract'
 import { dayIn, groupTasks, todayProgress } from './groups'
 import { ListActions } from './ListActions'
 import { ListDialog } from './ListDialog'
+import { QuickTask } from './QuickTask'
 import { TaskEditor } from './TaskEditor'
 import { TaskGroups } from './TaskGroups'
 import { filters, history } from './filters'
@@ -87,6 +88,7 @@ function PersonalTasksContent({
   }
   const finish = (command?: Command) => {
     if (command?.kind === 'item.create') {
+      if (!modal) setQuick('')
       setSavedTo(listName(command.fields.listId))
       if (!command.fields.due && show !== 'all' && show !== 'undated')
         setFilter(command.fields.listId)
@@ -131,7 +133,7 @@ function PersonalTasksContent({
             onClick={() => open({ kind: 'editor' })}
           >
             <Plus size={18} aria-hidden />
-            {t('New task')}
+            {t('New task|personalTasks')}
           </button>
         </header>
         {show === 'today' && progress.total > 0 && (
@@ -150,19 +152,14 @@ function PersonalTasksContent({
           </div>
         )}
         {show !== 'completed' && show !== 'archived' && (
-          <form
-            className="personal-task-quick"
-            onSubmit={(event) => {
-              event.preventDefault()
-              const title = quick.trim()
-
-              if (!title || blocked) return
-              const command: Command = {
-                kind: 'item.create',
-                id: crypto.randomUUID(),
-                fields: { title, listId: INBOX, priority: 'none', due: null },
-              }
-
+          <QuickTask
+            text={quick}
+            setText={setQuick}
+            now={now}
+            today={today}
+            zone={zone}
+            blocked={blocked}
+            submit={(command) => {
               setSavedTo(undefined)
               void tasks.submit(command).then((ok) => {
                 if (!ok) return
@@ -170,17 +167,7 @@ function PersonalTasksContent({
                 setSavedTo(listName(INBOX))
               })
             }}
-          >
-            <Plus size={17} aria-hidden />
-            <input
-              value={quick}
-              maxLength={300}
-              disabled={blocked}
-              aria-label={t('Add a task')}
-              placeholder={t('Quick task: type it and press Enter. It goes to the Inbox.')}
-              onChange={(event) => setQuick(event.target.value)}
-            />
-          </form>
+          />
         )}
         {savedTo && (
           <p className="personal-task-saved" role="status">
