@@ -17,6 +17,13 @@ The full workspace app. Runs both the UI and your local computer host for Bots.
 ### Main workspace areas
 Sidebar and overview navigation include **Meus Bots** (with **Berga** pinned at the top), **Tasks**, **Inbox**, **Control tower**, **Connectors** (opens as its own page), **Automation calendar**, **My tasks**, **People**, **Notes**, **Projects**, **Drive / Documents / Wiki**, **Shared tasks**, **Plugins**, **Stats**, **Archived**, and **Settings**.
 
+### Team status at the top of Stats
+At the top of **Stats**, **Summary of Bot conversations** shows one or two short sentences, each starting with its period, for example "Now: 1 question waiting for you." and "Last 7 days: 3 tasks done." The server counts them without AI, and the last line says where the numbers come from and when ("From this team's conversations you can open · updated at 14:05").
+- **Questions waiting for you** counts the open questions in your own conversations, without snoozed ones and setup preferences. It does not include sign-in requests, tool approvals or other Inbox items, so it can be lower than the Inbox.
+- **Tasks done** counts tasks you can open that were marked done in the last 7 days (a rolling window ending at the stamp time).
+- AI spend and conversations in progress are not part of this line, because they cannot yet be counted only from what you can see. Token usage keeps the spend numbers. There is no team budget.
+- A number that could not be read is left out, never shown as zero. With no questions and nothing else to say, it says so; if nothing could be read, the line is hidden. If you lose access to the team, the line disappears the next time the app checks (it is not notified in real time). Older self-hosted servers without this feature do not show it.
+
 ### Analyze an image
 In the message box menu, **Analyze an image** sends a PNG, JPEG or WebP picture (up to 25 MB) to an image model from **AI for Bots** and inserts the answer into your draft. Large pictures are reduced automatically to fit 1568 px and 5 MB; turn off **Reduce large images** in the dialog to send long screenshots at their original size, up to 5 MB. A picture over 5 MB is refused with the switch off: turn it on again or choose a smaller image.
 
