@@ -33,12 +33,22 @@ async function disposeAll(entries: Entry[]): Promise<Entry[]> {
 /** Resources allocated while preparing an activation. Nothing here can be reached until `publish`. */
 export class ResourceDraft {
   readonly entries: Entry[] = []
+  private readonly controller = new AbortController()
   published = false
 
   constructor(
     readonly key: string,
     readonly generation: number,
   ) {}
+
+  /** Aborts when this generation is switched off, so work already running can stop. */
+  get signal(): AbortSignal {
+    return this.controller.signal
+  }
+
+  abort() {
+    this.controller.abort()
+  }
 
   handler(name: string, fn: Handler) {
     this.entries.push({ kind: 'handler', name, handler: fn, dispose: () => {} })
@@ -58,6 +68,7 @@ export class ResourceDraft {
   /** Undoes everything allocated so far. Returns how many disposers failed. */
   async discard(): Promise<number> {
     if (this.published) return 0
+    this.abort()
     const failed = await disposeAll(this.entries.splice(0))
 
     return failed.length
@@ -69,7 +80,8 @@ export class ResourceDraft {
  * below the instance's floor is dead: it cannot publish, and its handlers are not found.
  */
 export class ResourceTable {
-  private live = new Map<string, { generation: number; entries: Entry[] }>()
+  private live = new Map<string, { generation: number; entries: Entry[]; signal: AbortSignal }>()
+  private drafts = new Map<string, ResourceDraft>()
   private floor = new Map<string, number>()
 
   isStale(key: string, generation: number) {
@@ -79,7 +91,11 @@ export class ResourceTable {
   prepare(key: string, generation: number): ResourceDraft {
     if (this.isStale(key, generation)) throw new StaleGeneration()
 
-    return new ResourceDraft(key, generation)
+    const draft = new ResourceDraft(key, generation)
+
+    this.drafts.set(key, draft)
+
+    return draft
   }
 
   /** Makes a prepared set visible. Only one set per instance exists; a second is refused. */
@@ -87,33 +103,48 @@ export class ResourceTable {
     if (draft.published || this.isStale(draft.key, draft.generation)) return 'stale'
     if (this.live.has(draft.key)) return 'exists'
     draft.published = true
-    this.live.set(draft.key, { generation: draft.generation, entries: draft.entries })
+    this.live.set(draft.key, {
+      generation: draft.generation,
+      entries: draft.entries,
+      signal: draft.signal,
+    })
 
     return 'published'
   }
 
-  handler(key: string, name: string): { generation: number; fn: Handler } | undefined {
+  handler(
+    key: string,
+    name: string,
+  ): { generation: number; fn: Handler; signal: AbortSignal } | undefined {
     const set = this.live.get(key)
 
     if (!set || this.isStale(key, set.generation)) return undefined
     const found = set.entries.find((e) => e.kind === 'handler' && e.name === name)
 
-    return found?.handler ? { generation: set.generation, fn: found.handler } : undefined
+    return found?.handler
+      ? { generation: set.generation, fn: found.handler, signal: set.signal }
+      : undefined
   }
 
   count(key: string) {
     return this.live.get(key)?.entries.length ?? 0
   }
 
-  /** Kills every generation up to `generation` and disposes what they held. Returns what is left. */
+  /** Kills every generation up to `generation`, aborts its running work and disposes what it held. Returns what is left. */
   async release(key: string, generation: number): Promise<number> {
     this.floor.set(key, Math.max(generation, this.floor.get(key) ?? -1))
+    const draft = this.drafts.get(key)
+
+    if (draft && draft.generation <= generation) {
+      draft.abort()
+      this.drafts.delete(key)
+    }
     const set = this.live.get(key)
 
     if (!set || set.generation > generation) return 0
     const failed = await disposeAll(set.entries)
 
-    if (failed.length) this.live.set(key, { generation: set.generation, entries: failed })
+    if (failed.length) this.live.set(key, { ...set, entries: failed })
     else this.live.delete(key)
 
     return failed.length
