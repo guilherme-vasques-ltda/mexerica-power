@@ -4,9 +4,9 @@ import { activeRunForSession, conversationTurnInFlight } from '@/lib/agent/run-a
 import { listPendingPreviewWaits } from '@/lib/claude-code-preview/decision-waiter'
 import { partsToText } from '@/routes/mcp/transcript'
 
+import { voiceApp } from './app-side'
 import { asksOf } from './asks'
 import { followed } from './followed'
-import { sendSpoken } from './spoken-send'
 
 import type { Ask, AsPerson, Outcome, Said } from './asks'
 
@@ -119,7 +119,7 @@ export function conversationBridge(call: VoiceCall, asPerson: AsPerson): ChatBri
     },
     send: async (text, over) => {
       await since()
-      const sent = await sendSpoken(call, text)
+      const sent = await voiceApp().send(call, text)
 
       if (!sent?.id) return sent
       const done = followed({ userId, sessionId, messageId: sent.id, busy, history: tail, over })

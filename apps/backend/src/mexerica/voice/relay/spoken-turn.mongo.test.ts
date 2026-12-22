@@ -17,16 +17,25 @@ import { resolvePreviewToolContext } from '@/lib/claude-code-preview/preview-too
 import { closeDb, connectDb, db } from '@/lib/db'
 import { useConversationChatRoute } from '@/lib/test/doubles/conversation-chat-route'
 import { BERGA_SOURCE } from '@/mexerica/berga/marker'
+import { voiceConnections } from '@/routes/agent/voice-connections'
+import { sendSpoken } from '@/routes/agent/voice-send'
 import { pluginTurnRead } from '@/mexerica/plugins/turn-guard'
 import * as social from '@/mexerica/reactions/social-turn'
 import { preparePreviewTurn } from '@/routes/agent/chat-preview-prepare'
 import { agentRuns, createAgentRun } from '@/routes/agent/run-registry'
 
+import { setVoiceApp } from './app-side'
 import { conversationBridge } from './chat'
 import { voiceOriginOf } from './voice-mark'
 
 import type { PreviewChatTurnArgs } from '@/routes/agent/chat-preview-run'
 import type { UIMessage } from 'ai'
+
+setVoiceApp({
+  dispatch: () => Promise.reject(new Error('No route is called here')),
+  send: sendSpoken,
+  connected: voiceConnections,
+})
 
 const owner = new ObjectId()
 const team = new ObjectId()

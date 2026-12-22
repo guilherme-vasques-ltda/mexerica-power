@@ -7,6 +7,7 @@ import { meterVoiceCall } from '@/mexerica/metering/sources'
 import { guardSessionTunnel, sessionIsLive } from '@/mexerica/session-tunnels'
 import { readTeamIdCandidate, resolveVerifiedTeamId } from '@/routes/agent/team-scope'
 
+import { voiceApp } from './app-side'
 import { conversationBridge } from './chat'
 import { mongoGeminiBotStore } from './gemini-bot'
 import { mongoGeminiTermsStore } from './gemini-terms'
@@ -72,13 +73,6 @@ export type RelayDeps = {
   persona: (call: VoiceCall) => Promise<Persona | null>
 }
 
-let appRoutes: Dispatch | undefined
-
-/** Set where the server puts its routes together. */
-export const setVoiceDispatch = (dispatch: Dispatch) => {
-  appRoutes = dispatch
-}
-
 /** One route of the app, as the person of this request: what their own button would call. */
 export function asPersonOf(c: AuthContext, dispatch: Dispatch, teamId?: string): AsPerson {
   const headers = new Headers({ 'Content-Type': 'application/json' })
@@ -111,11 +105,7 @@ export const defaultRelayDeps: RelayDeps = {
   },
   shuttingDown: isShuttingDown,
   chat: conversationBridge,
-  dispatch: (path, init) => {
-    if (!appRoutes) throw new AppError(503, 'voice_relay_unready', 'The server is starting')
-
-    return appRoutes(path, init)
-  },
+  dispatch: (path, init) => voiceApp().dispatch(path, init),
   signedIn: sessionIsLive,
   tunnel: {},
   terms: mongoGeminiTermsStore(),

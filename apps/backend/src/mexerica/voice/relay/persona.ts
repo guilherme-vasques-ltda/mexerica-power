@@ -1,18 +1,13 @@
 import { getConversationBySessionId } from '@/lib/agent/db'
-import { teamMcpServers } from '@/lib/mcp/team-servers'
 import { getNuphosUserById } from '@/lib/identity/auth'
 import { coordinationOnlyFor } from '@/mexerica/berga/full-access'
 import { isBerga } from '@/mexerica/berga/marker'
 import { botNames } from '@/mexerica/berga/routing-catalog'
-import { catalogConnectionsForAgent } from '@/mexerica/composio-catalog-prompt'
-import { getAgentCredentialOptions } from '@/routes/agent/credential-options'
-import { selectAgentCredentials } from '@/routes/agent/credential-prompt-selection'
-import { getAgentCredentialAccess } from '@/routes/agent-sessions/shared'
 
+import { voiceApp } from './app-side'
 import { forProvider } from './redact'
 
 import type { VoiceCall } from './chat'
-import type { SelectedAgentCredentials } from '@/routes/agent/credential-prompt-selection'
 
 /**
  * Who the voice is in a call, for the voice model to speak as the Bot itself: its name, what it is
@@ -34,73 +29,6 @@ const NAMES_MAX = 40
 const BERGA_ROLE =
   "The coordinator of the person's Bots: answers, plans, hands work to the right Bot and follows it to the end."
 
-/** The services people know, by where the selection keeps them; a new one does not compile unnamed. */
-const SERVICE: Record<keyof SelectedAgentCredentials, string> = {
-  awsRoles: 'AWS',
-  gcpServiceAccounts: 'Google Cloud',
-  linodeAccounts: 'Linode',
-  hetznerAccounts: 'Hetzner',
-  tencentAccounts: 'Tencent Cloud',
-  aliyunAccounts: 'Alibaba Cloud',
-  volcengineAccounts: 'Volcengine',
-  azureAccounts: 'Azure',
-  huaweiAccounts: 'Huawei Cloud',
-  onpremClusters: 'Kubernetes',
-  betterStackIntegrations: 'Better Stack',
-  uptimeKumaInstances: 'Uptime Kuma',
-  linearWorkspaces: 'Linear',
-  jiraSites: 'Jira',
-  asanaAccounts: 'Asana',
-  sentryAccounts: 'Sentry',
-  tailscaleClients: 'Tailscale',
-  zeaburProviders: 'Zeabur',
-  vantaIntegrations: 'Vanta',
-  secureframeIntegrations: 'Secureframe',
-  resendIntegrations: 'Resend',
-  trelloIntegrations: 'Trello',
-  figmaIntegrations: 'Figma',
-  supabaseIntegrations: 'Supabase',
-  vercelIntegrations: 'Vercel',
-  canvaIntegrations: 'Canva',
-  posthogIntegrations: 'PostHog',
-  plaudAccounts: 'Plaud',
-  githubInstallations: 'GitHub',
-  gitlabBindings: 'GitLab',
-  grafanaInstances: 'Grafana',
-  sonarqubeIntegrations: 'SonarQube',
-  notionIntegrations: 'Notion',
-  upstashAccounts: 'Upstash',
-  cloudflareAccounts: 'Cloudflare',
-  instaboxAccounts: 'Instabox',
-  devices: "the person's computer",
-}
-
-async function connectionsOf({ userId, sessionId }: VoiceCall, teamId: string) {
-  const agent = { userId, sessionId }
-  const [access, options, catalog] = await Promise.all([
-    getAgentCredentialAccess(agent, teamId),
-    getAgentCredentialOptions(teamId, userId),
-    catalogConnectionsForAgent(agent, teamId).catch(() => []),
-  ])
-  const selected = selectAgentCredentials(access, options)
-  const services = Object.entries(SERVICE).flatMap(([key, name]) =>
-    selected[key as keyof SelectedAgentCredentials].length > 0 ? [name] : [],
-  )
-  const servers = await teamMcpServers()
-    .find({ teamId }, { projection: { name: 1 } })
-    .toArray()
-  const given = new Set(access.mcpServerIds)
-  const named = (on: boolean) =>
-    servers.filter(({ _id }) => given.has(_id.toHexString()) === on).map(({ name }) => name)
-
-  return {
-    connections: [
-      ...new Set([...services, ...named(true), ...catalog.map((item) => item.service)]),
-    ],
-    missing: named(false),
-  }
-}
-
 /** Null when the conversation is not there to read: the call then speaks as "the Bot". */
 export async function callPersona(call: VoiceCall): Promise<Persona | null> {
   const conversation = await getConversationBySessionId(call.sessionId)
@@ -113,7 +41,9 @@ export async function callPersona(call: VoiceCall): Promise<Persona | null> {
       .then((user) => user?.name?.trim())
       .catch(() => undefined),
     teamId && !coordinationOnlyFor(berga)
-      ? connectionsOf(call, teamId).catch(() => ({ connections: [] }))
+      ? voiceApp()
+          .connected(call, teamId)
+          .catch(() => ({ connections: [] }))
       : { connections: [] },
     teamId && berga ? botNames({ userId: call.userId, teamId }).catch(() => []) : undefined,
   ])

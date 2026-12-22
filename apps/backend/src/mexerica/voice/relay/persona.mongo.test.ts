@@ -8,8 +8,17 @@ import { closeDb, connectDb, db } from '@/lib/db'
 import { teamMcpServers } from '@/lib/mcp/team-servers'
 import { withBergaFullAccess } from '@/mexerica/berga/full-access-test-support'
 import { BERGA_SOURCE } from '@/mexerica/berga/marker'
+import { voiceConnections } from '@/routes/agent/voice-connections'
+import { sendSpoken } from '@/routes/agent/voice-send'
 
+import { setVoiceApp } from './app-side'
 import { callPersona, personaLines } from './persona'
+
+setVoiceApp({
+  dispatch: () => Promise.reject(new Error('No route is called here')),
+  send: sendSpoken,
+  connected: voiceConnections,
+})
 
 const owner = new ObjectId()
 const OWNER = owner.toHexString()

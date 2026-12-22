@@ -1,6 +1,4 @@
 {
-  "backend": [
-    "lib/agent/trigger-scheduler.ts -> lib/agent/trigger-service/read.ts"
-  ],
+  "backend": ["lib/agent/trigger-scheduler.ts -> lib/agent/trigger-service/read.ts"],
   "desktop": []
 }
