@@ -745,6 +745,42 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('official MCP sign-in on MongoDB'
       }
     })
 
+    test('a private topic of a Bot, and a Task below it, get no connected account', async () => {
+      await seed()
+      const topic = new ObjectId().toHexString()
+      const task = new ObjectId().toHexString()
+
+      await agentConversations().insertMany([
+        { sessionId: topic, userId, teamId, botTopicOf: bot, createdAt: new Date() },
+        { sessionId: task, userId, teamId, parentSessionId: topic, createdAt: new Date() },
+      ] as never)
+      await connect()
+      await setBots({ teamId, userId, provider: 'helium10', botIds: [bot] })
+      const row = await officialMcpConnections().findOne({ teamId, userId, provider: 'helium10' })
+      const id = row!._id.toHexString()
+      const offered = async (conversationId: string) =>
+        (
+          await officialConversationMcpServers({
+            teamId,
+            userId,
+            conversationOwnerUserId: userId,
+            conversationId,
+            mount: 'https://api.example.test',
+            authorization: 'Bearer conversation',
+          })
+        ).length
+      const status = async (sessionId: string, path: string) =>
+        (await app({ userId, sessionId })(call('get_listing_score'), path)).status
+
+      expect(await offered(bot)).toBe(1)
+      expect(await status(bot, `helium10/${id}`)).toBe(200)
+      for (const sessionId of [topic, task]) {
+        expect(await offered(sessionId)).toBe(0)
+        expect(await status(sessionId, `helium10/${id}`)).toBe(403)
+        expect(await status(sessionId, 'helium10')).toBe(403)
+      }
+    })
+
     test("only the person's own Bots can be allowed", async () => {
       await seed()
       await connect()

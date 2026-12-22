@@ -34,16 +34,26 @@ const body = z
   })
   .strict()
 
-/** The choice to save, or null when it names a pack the app did not say it shows. */
+/**
+ * The choice to save, or null when it names a pack the app did not say it shows. A choice for a pack
+ * not in the list now (an account that must sign in again) is kept, as long as there is room.
+ */
 export function mergedStates(
   saved: PackStates,
   sent: PackStates,
   kinds: readonly PackKind[],
+  listed: ReadonlySet<string>,
 ): PackStates | null {
   if (Object.keys(sent).some((id) => !kinds.includes(kindOf(id)))) return null
-  const kept = Object.entries(saved).filter(([id]) => !kinds.includes(kindOf(id)))
+  const rest = Object.entries(saved)
+  const kept = {
+    ...Object.fromEntries(rest.filter(([id]) => !kinds.includes(kindOf(id)))),
+    ...sent,
+  }
+  const unlisted = rest.filter(([id]) => kinds.includes(kindOf(id)) && !listed.has(id))
+  const room = Math.max(0, MAX_STATES - Object.keys(kept).length)
 
-  return { ...Object.fromEntries(kept), ...sent }
+  return { ...Object.fromEntries(unlisted.slice(0, room)), ...kept }
 }
 
 /** An app from before the other kinds refuses a list with one it does not know, so they go apart. */
@@ -111,7 +121,7 @@ export function createBotPackRoutes(deps: PackDeps = livePackDeps) {
 
     if (Object.keys(states).some((id) => !known.has(id)))
       throw new AppError(400, 'packs_unknown', 'A pack is not one this Bot may use')
-    const merged = mergedStates(context.states, states, kinds)
+    const merged = mergedStates(context.states, states, kinds, known)
 
     if (!merged || Object.keys(merged).length > MAX_STATES)
       throw new AppError(400, 'packs_invalid', 'These pack choices are not valid')

@@ -36,6 +36,8 @@ export async function officialConversationAccounts(input: {
   const source = await credentialSourceOf(input.conversationId)
 
   if (!source || source.userId !== input.userId) return []
+  // As with every other credential, a Bot's private topic and the Tasks below it get none.
+  if (source.botTopicOf) return []
   const bot = isBot(source) ? source.sessionId : null
   const seen = new Map<string, number>()
 

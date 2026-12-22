@@ -85,7 +85,8 @@ export type OfficialProxyDeps = TokenDeps & {
 
 /**
  * Who may use the account in this conversation: only its owner acting in their own
- * conversation, still in the team; under a Bot, only a Bot the owner allowed on that account.
+ * conversation, still in the team; under a Bot, only a Bot the owner allowed on that account, and
+ * never in a Bot's private topic.
  * Without an account id (a session set up before several accounts), the oldest account.
  */
 async function usableConnection(
@@ -126,7 +127,7 @@ async function usableConnection(
   }
   const source = await (deps.source ?? credentialSourceOf)(agent.sessionId)
 
-  if (!source || source.userId !== owner) return null
+  if (!source || source.userId !== owner || source.botTopicOf) return null
   const bot = isBot(source) ? source.sessionId : null
 
   if (bot && !connection.botIds.includes(bot)) return null

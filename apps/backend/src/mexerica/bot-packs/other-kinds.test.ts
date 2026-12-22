@@ -4,7 +4,7 @@ import { assertPackOpen } from '../composio-action-parts'
 
 import { assertConnectorAllowed, packGateAtCall } from './call-guard'
 import { botPacksForTurn, readPackContext } from './context'
-import { parsePackStates } from './model'
+import { MAX_STATES, PACK_KINDS, parsePackStates } from './model'
 import { mergedStates, packView } from './routes'
 import { CONNECTOR, OTHER_PACKS, PLUGIN, SERVER_A, SERVER_B, fakePackDeps } from './test-support'
 import { botPacksToolModule } from './tools'
@@ -169,9 +169,26 @@ describe('contract with an app from before the other kinds', () => {
   test('its save keeps the choices it does not show, and a new app replaces them all', () => {
     const sent: PackStates = { [`mcp:${SERVER_B}`]: 'catalog' }
 
-    expect(mergedStates(states, sent, ['mcp'])).toEqual({ ...sent, [plugin]: 'off' })
-    expect(mergedStates(states, sent, ['mcp', 'plugin', 'connector', 'skill'])).toEqual(sent)
-    expect(mergedStates(states, { [skill]: 'off' }, ['mcp'])).toBeNull()
+    const listed = new Set([...Object.keys(states), ...Object.keys(sent)])
+
+    expect(mergedStates(states, sent, ['mcp'], listed)).toEqual({ ...sent, [plugin]: 'off' })
+    expect(mergedStates(states, sent, PACK_KINDS, listed)).toEqual(sent)
+    expect(mergedStates(states, { [skill]: 'off' }, ['mcp'], listed)).toBeNull()
+  })
+
+  test('a save keeps the choice of a pack the list does not show now, while there is room', () => {
+    const sent: PackStates = { [`mcp:${SERVER_B}`]: 'catalog' }
+    const full = Object.fromEntries(
+      Array.from({ length: MAX_STATES }, (_, n) => [`skill:s${String(n)}`, 'off' as const]),
+    )
+
+    expect(
+      mergedStates({ [connector]: 'off', [plugin]: 'off' }, sent, PACK_KINDS, new Set([plugin])),
+    ).toEqual({ ...sent, [connector]: 'off' })
+    const packed = mergedStates(full, sent, PACK_KINDS, new Set())!
+
+    expect(Object.keys(packed)).toHaveLength(MAX_STATES)
+    expect(packed).toMatchObject(sent)
   })
 
   test('ids of every kind are accepted, and nothing that could not be one', () => {
