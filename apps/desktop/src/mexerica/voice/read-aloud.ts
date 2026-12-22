@@ -69,7 +69,7 @@ export function speakableText(markdown: string): string {
     .replace(/!\[[^\]\n]{0,300}\]\([^)\s]{0,2000}\)/gu, ' ')
     .replace(/\[([^\]\n]{0,300})\]\([^)\s]{0,2000}\)/gu, '$1')
     .replace(/^\s{0,3}(#{1,6}|>|[-*+]|\d+\.)\s+/gmu, '')
-    .replace(/[*_~]{1,3}([^*_~]+)[*_~]{1,3}/gu, '$1')
+    .replace(/(?:[*_]|~~){1,3}((?:[^*_~]|(?<!~)~(?!~))+)(?:[*_]|~~){1,3}/gu, '$1')
     .replace(/\|/gu, ' ')
     .replace(/[ \t]+/gu, ' ')
     .replace(/\n{2,}/gu, '\n')
