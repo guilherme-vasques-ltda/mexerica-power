@@ -4,6 +4,8 @@ import { z } from 'zod'
 
 import { MINUTE } from './brief-policy'
 
+import type { AutopilotReviewFields } from './autopilot-review-policy'
+
 /** Unread notices that pause the checks; 0 never pauses. */
 export const UNREAD_PAUSE_LIMITS = [0, 3, 5, 10, 20] as const
 export type UnreadPauseLimit = (typeof UNREAD_PAUSE_LIMITS)[number]
@@ -16,7 +18,7 @@ export const DEFAULT_UNREAD_PAUSE_DAYS: UnreadPauseDays = 3
 
 export type AutopilotPausedReason = 'unread_notices'
 
-export type AutopilotGuardFields = {
+export type AutopilotGuardFields = AutopilotReviewFields & {
   unreadPauseLimit?: UnreadPauseLimit
   unreadPauseDays?: UnreadPauseDays
   /** Analysis time of the newest notice the member has already been shown. */
