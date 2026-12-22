@@ -130,21 +130,80 @@ export function summaryOf(
   }
 }
 
-/** `from:`, `to:`, `subject:`, `is:unread`, `is:starred`; the other words are looked for anywhere. */
+const DAYS = { d: 1, m: 31, y: 366 }
+
+/** The start of a day, as `2026/12/01` or `2026-12-01`. */
+function dayOf(value: string): Date {
+  const [, year, month, day] = /^(\d{4})[/-](\d{1,2})[/-](\d{1,2})$/u.exec(value)?.map(Number) ?? []
+  const date = new Date(Date.UTC(year ?? 0, (month ?? 0) - 1, day))
+
+  if (date.getUTCFullYear() !== year || date.getUTCMonth() + 1 !== month)
+    throw mailErrors.searchUnsupported()
+
+  return date
+}
+
+/** The start of the day some days, months or years ago, as `7d`, `2m` or `1y`. */
+function daysBack(value: string): Date {
+  const [, count, unit] = /^(\d{1,3})([dmy])$/u.exec(value) ?? []
+
+  if (!count) throw mailErrors.searchUnsupported()
+  const today = new Date()
+
+  return new Date(
+    Date.UTC(
+      today.getUTCFullYear(),
+      today.getUTCMonth(),
+      today.getUTCDate() - Number(count) * DAYS[unit as keyof typeof DAYS],
+    ),
+  )
+}
+
+const IS: Record<string, SearchObject> = {
+  read: { seen: true },
+  unread: { seen: false },
+  starred: { flagged: true },
+}
+const FILTERS: Record<string, (value: string) => SearchObject | undefined> = {
+  from: (from) => ({ from }),
+  to: (to) => ({ to }),
+  cc: (cc) => ({ cc }),
+  subject: (subject) => ({ subject }),
+  is: (value) => (Object.hasOwn(IS, value.toLowerCase()) ? IS[value.toLowerCase()] : undefined),
+  before: (value) => ({ before: dayOf(value) }),
+  after: (value) => ({ since: dayOf(value) }),
+  newer_than: (value) => ({ since: daysBack(value.toLowerCase()) }),
+}
+/** Filters people know from Gmail that IMAP has no answer for. */
+const ELSEWHERE = new Set([
+  ...['has', 'in', 'label', 'category', 'filename', 'larger', 'smaller', 'size', 'older', 'newer'],
+  ...['older_than', 'bcc', 'list', 'deliveredto'],
+])
+
+/**
+ * The names Gmail uses. A filter this kind of account cannot apply is refused, never looked for as
+ * a word: the answer would look right and be wrong. The other words are looked for anywhere.
+ */
 export function searchOf(q: string): SearchObject {
   const query: SearchObject = {}
   const words: string[] = []
 
-  for (const [token] of q.matchAll(/(?:(?:from|to|subject|is):)?"[^"]*"|\S+/giu)) {
-    const match = /^(from|to|subject|is):(.+)$/iu.exec(token)
-    const value = (match?.[2] ?? token).replaceAll('"', '').trim()
-    const key = match?.[1]?.toLowerCase()
+  for (const [token] of q.matchAll(/(?:-?[a-z_]{1,20}:)?"[^"]*"|\S+/giu)) {
+    const colon = token.indexOf(':')
+    const name = token.slice(0, Math.max(colon, 0)).toLowerCase()
+    const known = Object.hasOwn(FILTERS, name)
+    const value = (known ? token.slice(colon + 1) : token).replaceAll('"', '').trim()
+    const left = name.replace(/^-/u, '')
 
+    if (ELSEWHERE.has(left) || (left !== name && Object.hasOwn(FILTERS, left)))
+      throw mailErrors.searchUnsupported()
     if (!value) continue
-    if (key === 'from' || key === 'to' || key === 'subject') query[key] = value
-    else if (key === 'is' && value === 'unread') query.seen = false
-    else if (key === 'is' && value === 'starred') query.flagged = true
-    else words.push(token.replaceAll('"', ''))
+    if (known) {
+      const part = FILTERS[name]!(value)
+
+      if (!part) throw mailErrors.searchUnsupported()
+      Object.assign(query, part)
+    } else words.push(value)
   }
   if (words.length) query.text = words.join(' ')
 

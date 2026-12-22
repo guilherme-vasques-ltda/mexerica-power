@@ -155,11 +155,8 @@ function Reading({
 
     return done
   }
-  const answers = answersFor(
-    accounts,
-    Boolean(state.data?.mail.features?.includes('forward')),
-    compose,
-  )
+  const offered = state.data?.mail.features ?? []
+  const answers = answersFor(accounts, offered.includes('forward'), compose)
   const detail = Boolean(writing ?? open)
 
   return (
@@ -202,6 +199,7 @@ function Reading({
             }
             accounts={accounts}
             showRecipients={role === 'sent' || role === 'drafts'}
+            searchFilters={offered.includes('search')}
             openKey={open ? messageKey(open) : null}
             busy={actions.busy}
             onOpen={(message) => {

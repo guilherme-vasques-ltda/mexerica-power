@@ -59,7 +59,7 @@ export type ConnectGmailBody = { address: string; displayName: string }
 export type UpdateAccountBody = { displayName?: string; color?: AccountColor; password?: string }
 
 /** What this app offers only when the server names it; an older server names none. */
-export const MAIL_FEATURES = ['forward'] as const
+export const MAIL_FEATURES = ['forward', 'search'] as const
 export type MailFeature = (typeof MAIL_FEATURES)[number]
 export type MailState = {
   mail: { version: number; providers: string[]; features?: string[] }
