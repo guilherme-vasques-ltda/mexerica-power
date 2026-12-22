@@ -125,6 +125,23 @@ describe('propose() — human-corrected memories (MEP-908)', () => {
     expect(propose(row, [row], quotes, now)).toBeUndefined()
   })
 
+  test('confirming a human correction covers the quotes up to the confirmation', () => {
+    const row = makeRecord({
+      text: 'Idioma: português',
+      origin: 'human',
+      revision: 2,
+      updatedAt: t(-9_000),
+      lastVerifiedAt: t(-5_000),
+    })
+    const quotes = [
+      makeQuote('Idioma: português', 'sess-1', t(-10_000)),
+      makeQuote('Idioma: inglês', 'sess-1', t(-6_000)),
+    ]
+
+    expect(propose(row, [row], quotes, now)).toBeUndefined()
+    expect(propose({ ...row, lastVerifiedAt: undefined }, [row], quotes, now)).toBeDefined()
+  })
+
   test('does not propose duplicate from citations at or before the human correction', () => {
     const editedAt = t(-5_000)
     const olderId = new ObjectId('650000000000000000000001')

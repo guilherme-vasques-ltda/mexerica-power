@@ -68,6 +68,12 @@ describe('memory default shelf life', () => {
     ).toEqual({ stale: true, staleAfterDays: null })
   })
 
+  test('a future validity date replaces the default period', () => {
+    expect(
+      memoryFreshness({ type: 'fact', updatedAt: daysAgo(100), validUntil: daysAgo(-300) }, NOW),
+    ).toEqual({ stale: false, staleAfterDays: 90 })
+  })
+
   test('wrong feedback keeps a memory flagged as stale even if updated recently', () => {
     expect(
       memoryFreshness(

@@ -66,7 +66,8 @@ export function memoryFreshness(
   if (input.validUntil && input.validUntil.getTime() <= now.getTime()) {
     return { stale: true, staleAfterDays }
   }
-  if (staleAfterDays === null) return { stale: false, staleAfterDays: null }
+  // A date someone chose replaces the default period.
+  if (staleAfterDays === null || input.validUntil) return { stale: false, staleAfterDays }
 
   const stale = confirmedAt(input).getTime() + staleAfterDays * DAY_MS < now.getTime()
 
