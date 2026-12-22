@@ -87,16 +87,13 @@ async function androidPhones(
     .limit(MAX_ANDROID_PHONES)
     .toArray()
 
-  return rows.map(({ _id }) => {
-    const id = _id.toHexString()
-
-    return {
-      deviceId: `android_${id}`,
-      platform: 'android',
-      ...(id === sessionId ? { current: true as const } : {}),
-      apps: [],
-    }
-  })
+  // The id only tells the rows of one answer apart: the session's own id stays here.
+  return rows.map(({ _id }, index) => ({
+    deviceId: `android_${index + 1}`,
+    platform: 'android',
+    ...(_id.toHexString() === sessionId ? { current: true as const } : {}),
+    apps: [],
+  }))
 }
 
 export async function listAccountDevices(

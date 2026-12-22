@@ -160,8 +160,8 @@ test('lists only the person’s own devices, and says what each can connect, or 
       { deviceId: 'joined', label: 'Joined', platform: 'macos', online: false, apps: [] },
       { deviceId: 'ios_ana', label: 'iPhone', platform: 'ios', apps: ['calendar', 'location'] },
       { deviceId: 'ios_old', label: 'Old iPhone', platform: 'ios', apps: [] },
-      { deviceId: `android_${PIXEL}`, platform: 'android', current: true, apps: [] },
-      { deviceId: `android_${TABLET}`, platform: 'android', apps: [] },
+      { deviceId: 'android_1', platform: 'android', current: true, apps: [] },
+      { deviceId: 'android_2', platform: 'android', apps: [] },
     ],
   })
 })
@@ -169,6 +169,8 @@ test('lists only the person’s own devices, and says what each can connect, or 
 test('no secret, address or version leaves the server, and only the needed fields are read', async () => {
   const body = await (await ask()).text()
 
+  expect(body).not.toContain(String(PIXEL))
+  expect(body).not.toContain(String(TABLET))
   expect(body).not.toMatch(/hash|credential|192\.0\.2|1\.0\.0|operations|slot/i)
   expect(reads.map(({ name, projection }) => ({ name, projection }))).toEqual([
     {
