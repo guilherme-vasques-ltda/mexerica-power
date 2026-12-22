@@ -22,11 +22,13 @@ jobs:
       - name: Build
         working-directory: apps/ios
         run: |
-          set -o pipefail
+          code=0
           xcodebuild -project nuphos-ios.xcodeproj -scheme nuphos-ios -configuration Debug \
             -destination 'generic/platform=iOS Simulator' -derivedDataPath build \
-            ARCHS=arm64 CODE_SIGNING_ALLOWED=NO build-for-testing -quiet 2>&1 | grep -E "error:|FAILED|SUCCEEDED" | sort -u | tee "$RUNNER_TEMP/build.log" || true
-          test -n "$(ls build/Build/Products/*.xctestrun 2>/dev/null)" && ! grep -q "error:" "$RUNNER_TEMP/build.log"
+            ARCHS=arm64 CODE_SIGNING_ALLOWED=NO build-for-testing > "$RUNNER_TEMP/build.log" 2>&1 || code=$?
+          grep -E "^/.*error:|BUILD (FAILED|SUCCEEDED)" "$RUNNER_TEMP/build.log" | sort -u | head -40 || true
+          tail -25 "$RUNNER_TEMP/build.log"
+          exit $code
       - name: Capture
         working-directory: apps/ios
         run: |
