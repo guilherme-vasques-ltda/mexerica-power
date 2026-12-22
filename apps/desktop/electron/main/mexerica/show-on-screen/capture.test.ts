@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { before, mock, test } from 'node:test'
 
+import type { SourcesOptions } from 'electron'
 import type * as Capture from './capture.ts'
 
 let capture: typeof Capture
@@ -30,7 +31,7 @@ function env(windows: string[][], patch: Partial<Capture.FreezeEnv> = {}) {
       ownSourceIds: () => ['window:1:0'],
       displays: () => [display],
       display: () => display,
-      getSources: async ({ types, thumbnailSize }) => {
+      getSources: async ({ types, thumbnailSize }: SourcesOptions) => {
         asked.push(types[0]!)
         if (types[0] === 'window')
           return (windows.length > 1 ? windows.shift()! : windows[0]!).map((name, index) => ({
