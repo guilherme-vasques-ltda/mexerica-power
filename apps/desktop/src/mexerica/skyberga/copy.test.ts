@@ -3,6 +3,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { test } from 'node:test'
 
+import { BUTTON_LABELS } from '../../../electron/main/mexerica/skyberga/button-labels.ts'
 import { exportAxLabel } from '../../../electron/main/mexerica/skyberga/decision-redaction.ts'
 import { LOCALES } from '../../i18n/languages.ts'
 
@@ -38,6 +39,7 @@ test('the example on the permission screen is what is really sent, in all 21 loc
   const quoted = (text: string) => text.slice(text.search(/[“「«„]/u) + 1, -1).trim()
   const same = (text: string) => text.toLowerCase().replace(/\s/gu, '')
 
+  assert.deepEqual(Object.keys(BUTTON_LABELS).sort(), LOCALES.map(({ code }) => code).sort())
   for (const { code } of LOCALES)
     for (const [before, after] of [
       ['Button “Send to Ana Souza”', 'Button “Send to ▮▮▮▮”'],

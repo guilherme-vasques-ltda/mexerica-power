@@ -1,7 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // Word lists for 21 languages.
 /* eslint-disable max-lines */
-import type { Locale } from '../../../../src/i18n/languages.ts'
 
 /**
  * The only screen text that may leave the computer in quick decisions. Entries are whole labels,
@@ -11,7 +10,7 @@ import type { Locale } from '../../../../src/i18n/languages.ts'
  * Add only what software itself writes on its controls. Leave out words that are also given names
  * (Mark, Skip, Star, Cari, Ton, Eike), kinds of document (contract, report) and sensitive subjects.
  */
-export const BUTTON_LABELS: Record<Locale, string> = {
+export const BUTTON_LABELS: Record<string, string> = {
   en: `
     add, back, cancel, close, confirm, continue, copy, delete, done, download, edit, export, filter
     help, import, menu, next, no, ok, open, paste, previous, redo, refresh, remove, reset, retry
