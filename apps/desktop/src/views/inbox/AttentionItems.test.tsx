@@ -117,17 +117,17 @@ test('a failed Task and a paused automation wait in the Inbox, each with the but
   )
   const text = container.textContent ?? ''
 
-  assert.match(text, /Task failed: Conferir contrato/)
+  assert.match(text, /Job failed: Conferir contrato/)
   assert.match(text, /The step stopped twice without a result, even after one automatic retry\./)
   assert.match(text, /Automation paused: Resumo diário/)
   assert.match(text, /The connection it uses was removed\./)
   const buttons = [...container.querySelectorAll('button')]
   const label = (name: string) => buttons.filter((node) => node.textContent === name)
 
-  assert.equal(label('Open task').length, 1)
+  assert.equal(label('Open job').length, 1)
   assert.equal(label('Open automation').length, 1, 'no button for a case with no conversation')
   assert.equal(label('Dismiss').length, 3)
-  await act(async () => label('Open task')[0].click())
+  await act(async () => label('Open job')[0].click())
   await act(async () => label('Open automation')[0].click())
   await act(async () => label('Dismiss')[1].click())
   assert.deepEqual(opened, ['task-1', 'bot-chat'])

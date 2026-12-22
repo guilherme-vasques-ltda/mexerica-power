@@ -11,7 +11,7 @@ const none = () => null
 mock.module('../../components/agent/AgentPanel', () => ({ AgentPanel: none }))
 mock.module('../../components/agent/summary/ChatSummaryPanel', () => ({
   ChatSummaryPanel: ({ open, sessionId }: { open: boolean; sessionId: string }) =>
-    open ? createElement('aside', { 'aria-label': 'Task summary' }, sessionId) : null,
+    open ? createElement('aside', { 'aria-label': 'Job summary' }, sessionId) : null,
 }))
 mock.module('../../components/agent/summary/useSessionInputRequests', () => ({
   useSessionInputRequests: () => ({ requests: [], loaded: true, failed: false }),
@@ -87,9 +87,9 @@ test('a Bot Task exposes its summary without changing the underlying conversatio
 
   try {
     await act(render)
-    const toggle = container.querySelector<HTMLButtonElement>('[aria-label="Toggle task summary"]')
+    const toggle = container.querySelector<HTMLButtonElement>('[aria-label="Toggle job summary"]')
 
-    assert.ok(toggle, 'Bot Task has the ordinary Task summary control')
+    assert.ok(toggle, 'Bot Job has the ordinary Job summary control')
     const header = container.querySelector('header')
 
     assert.ok(

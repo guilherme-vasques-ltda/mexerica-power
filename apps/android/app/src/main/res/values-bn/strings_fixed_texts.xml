@@ -2,10 +2,10 @@
 <resources>
     <string name="fixed_use_passkey">একটি পাসকি ব্যবহার করুন</string>
     <string name="fixed_bot_make_failed">এটিকে Bot বানানো যায়নি। আবার চেষ্টা করুন।</string>
-    <string name="fixed_bot_turn_task_failed">কাজে রূপান্তর করা যায়নি। আবার চেষ্টা করুন।</string>
+    <string name="fixed_bot_turn_task_failed">জবে রূপান্তর করা যায়নি। আবার চেষ্টা করুন।</string>
     <string name="fixed_bot_open_failed">এই Bot খোলা যায়নি। আবার চেষ্টা করুন।</string>
     <string name="fixed_agent_rename_owner_only">শুধু মালিকই এই কাজের নাম বদলাতে পারবেন।</string>
-    <string name="fixed_agent_archive_participant_only">শুধু এই কাজের সদস্যই এটি আর্কাইভ করতে পারবেন।</string>
+    <string name="fixed_agent_archive_participant_only">শুধু এই জবের সদস্যই এটি আর্কাইভ করতে পারবেন।</string>
     <string name="fixed_title_length">শিরোনাম ১–১২০ অক্ষরের হতে হবে।</string>
     <string name="fixed_attachment_batch_limit">সংযুক্তি ব্যাচ আকারের সীমা ছাড়িয়েছে।</string>
     <string name="fixed_attachment_file_limit">একটি সংযুক্তি আকারের সীমা ছাড়িয়েছে।</string>

@@ -4,10 +4,10 @@
     <string name="onboarding_switch_account">สลับบัญชี</string>
     <string name="onboarding_continue">ดำเนินการต่อ</string>
     <string name="onboarding_next">ถัดไป</string>
-    <string name="onboarding_app_title">บอท งาน และกล่องขาเข้า</string>
-    <string name="onboarding_app_detail">บอทคือเพื่อนร่วมงานที่จำงานของคุณได้ ทั้งทำคนเดียวหรือกับทีมในแชนเนล งานส่งเรื่องครั้งเดียวไปให้ Claude Code, Codex หรือ Grok Build สิ่งที่ต้องให้คุณจัดการจะไปที่กล่องขาเข้า</string>
+    <string name="onboarding_app_title">บอท ภารกิจ และกล่องขาเข้า</string>
+    <string name="onboarding_app_detail">บอทคือเพื่อนร่วมงานที่จำงานของคุณได้ ทั้งทำคนเดียวหรือกับทีมในแชนเนล ภารกิจส่งงานแบบครั้งเดียวไปให้ Claude Code, Codex หรือ Grok Build สิ่งที่ต้องให้คุณจัดการจะไปที่กล่องขาเข้า</string>
     <string name="onboarding_app_tab_bots">บอท</string>
-    <string name="onboarding_app_tab_tasks">งาน</string>
+    <string name="onboarding_app_tab_tasks">ภารกิจ</string>
     <string name="onboarding_app_tab_inbox">กล่องข้อความ</string>
     <string name="onboarding_app_badge_team">ทีม</string>
     <string name="onboarding_app_badge_reply">ตอบกลับ</string>

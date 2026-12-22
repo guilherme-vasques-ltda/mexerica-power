@@ -490,7 +490,7 @@ final class InboxUITests: XCTestCase {
         XCTAssertEqual(Set(field.value as? String ?? ""), ["•"], "The value is not masked")
         shot("16-bot-chat-secret-typed")
         app.buttons["Send securely"].tap()
-        XCTAssertTrue(app.staticTexts["DEPLOY_TOKEN saved on the task's runtime."].waitForExistence(timeout: 10),
+        XCTAssertTrue(app.staticTexts["DEPLOY_TOKEN saved on the job's runtime."].waitForExistence(timeout: 10),
                       "The secret was not saved on the conversation that asked")
         XCTAssertFalse(app.buttons["Dismiss"].exists, "A saved secret can still be dismissed")
         XCTAssertFalse(app.staticTexts.containing(NSPredicate(format: "label CONTAINS %@", "fixture-value")).firstMatch.exists,
@@ -519,7 +519,7 @@ final class InboxUITests: XCTestCase {
         field.tap()
         field.typeText("fixture-value")
         app.buttons["Send securely"].tap()
-        XCTAssertTrue(app.staticTexts["DEPLOY_TOKEN saved on the task's runtime."].waitForExistence(timeout: 10),
+        XCTAssertTrue(app.staticTexts["DEPLOY_TOKEN saved on the job's runtime."].waitForExistence(timeout: 10),
                       "The secret was not saved on the conversation that asked")
         XCTAssertFalse(app.staticTexts.containing(NSPredicate(format: "label CONTAINS %@", "fixture-value")).firstMatch.exists,
                        "The value shows in the Inbox")
@@ -552,7 +552,7 @@ final class InboxUITests: XCTestCase {
         let body = try sentBody("POST /agent/conversations/agent-ops/decisions/q-token/resolve")
         XCTAssertEqual(body["reason"] as? String, "Use the token already in CI")
         try listQuestions([])
-        XCTAssertFalse(app.staticTexts["DEPLOY_TOKEN saved on the task's runtime."].exists, "A value was sent")
+        XCTAssertFalse(app.staticTexts["DEPLOY_TOKEN saved on the job's runtime."].exists, "A value was sent")
         XCTAssertFalse(listed("The rollout needs a deploy token.").exists, "The dismissed secret is still listed")
     }
 

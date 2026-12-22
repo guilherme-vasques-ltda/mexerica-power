@@ -105,7 +105,7 @@
     <string name="profile_deletion_status_completed">Completada</string>
     <string name="profile_deletion_status_unknown">Estado desconocido (%1$s)</string>
     <string name="profile_deletion_requested_at">Fecha de solicitud: %1$s</string>
-    <string name="profile_deletion_complete_by">Fecha límite: %1$s</string>
+    <string name="profile_deletion_complete_by">Cuenta desactivada a partir del: %1$s</string>
     <string name="profile_deletion_send_code_to">Envía un código de verificación a %1$s.</string>
     <string name="profile_deletion_send_code_failed">No pudimos enviar el código. Inténtalo de nuevo.</string>
     <string name="profile_deletion_no_receipt">El servidor no devolvió un comprobante. Comprueba el estado de la solicitud antes de volver a intentarlo.</string>

@@ -4,7 +4,7 @@
     <string name="box_title">Mexerica 电脑</string>
     <string name="box_setup">设置运行环境</string>
     <string name="box_connect">连接电脑</string>
-    <string name="box_guide_body">Bot 和任务需要运行环境才能工作。请使用 Mexerica Desktop 连接电脑，或请团队管理员共享运行环境。</string>
+    <string name="box_guide_body">Bot 和工作需要运行环境才能运转。请使用 Mexerica Desktop 连接电脑，或请团队管理员共享运行环境。</string>
     <string name="box_description">由 Mexerica 为你运行的 Linux 电脑，内置 Claude Code、Codex、Mexerica Engine 等 agent。使用你自己的账号登录。</string>
     <string name="box_description_opencode">由 Mexerica 为你运行的 Linux 电脑，内置 Claude Code、Codex、OpenCode 等 agent。使用你自己的账号登录。</string>
     <string name="box_step1">1. 在电脑上打开 Mexerica。</string>

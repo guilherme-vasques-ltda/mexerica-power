@@ -121,7 +121,7 @@ test('what the Inbox asks is found beside Bots and Tasks, with its own heading',
   const text = view.container.textContent ?? ''
 
   assert.ok(text.includes('Bots'))
-  assert.ok(text.includes('Tasks'))
+  assert.ok(text.includes('Jobs'))
   assert.ok(text.includes('Inbox'))
   assert.ok(text.includes('Posso enviar a proposta da Aurora?'))
   assert.equal(text.includes('Confirma o pagamento?'), false)

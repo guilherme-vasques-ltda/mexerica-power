@@ -10,9 +10,9 @@ extension ChatRow {
     /// Builds rows for the whole transcript, with what its computer's state means for sending.
     static func rows(for session: ChatSession, presence: ComputerPresence = .online) -> [ChatRow] {
         var rows: [ChatRow] = []
-        let messages = session.messages
+        let messages = session.shownMessages
         let lastApprovalCallId = session.canReply ? lastPendingApproval(in: messages) : nil
-        let timeline = placeTimeline(session.timelineEvents, messageDates: messages.map(\.createdAt), hasEarlier: session.baseIndex > 0)
+        let timeline = placeTimeline(session.timelineEvents, messageDates: messages.map(\.createdAt), hasEarlier: session.hasEarlierMessages)
         let downloads = TransferDownloadGroup.anchor(session.downloads, in: messages)
         let cards = AnsweredQuestion.cardIndex(in: messages)
 
