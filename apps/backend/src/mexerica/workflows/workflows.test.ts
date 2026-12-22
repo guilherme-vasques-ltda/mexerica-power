@@ -95,6 +95,7 @@ function withState(run: MachineRun, state: RunState): MachineRun {
     endedAt: state.endedAt ?? undefined,
     expireAt: state.expireAt ?? undefined,
     history: state.history,
+    round: state.round,
   }
 }
 
@@ -399,6 +400,64 @@ describe('applyStageOutcome', () => {
     })
   })
 
+  test('asking for changes gives a stage that already ran a key of its own', () => {
+    const stages = [agent(), approval('approve', { onReject: 'work' })]
+    const waiting = runAt(stages[1]!, {
+      status: 'waiting_approval',
+      stageIndex: 1,
+      completedEffects: ['run1:work:0'],
+    })
+    const again = stateOf(applyDecision(waiting, rules(stages), 'reject', NOW, 'user-1'))
+
+    expect(again).toMatchObject({ attempt: 0, round: 1, idempotencyKey: 'run1:work:0:r1' })
+    const running = withState(waiting, { ...again, status: 'running' })
+    const back = stateOf(applyStageOutcome(running, rules(stages), 'advance', NOW))
+
+    expect(back.idempotencyKey).toBe('run1:approve:0:r1')
+    const thirdTime = applyDecision(withState(waiting, back), rules(stages), 'reject', NOW)
+
+    expect(stateOf(thirdTime).idempotencyKey).toBe('run1:work:0:r2')
+  })
+
+  test('asking for changes also renews the later stages that already ran', () => {
+    const stages = [agent(), agent('polish'), approval('approve', { onReject: 'work' })]
+    const waiting = runAt(stages[2]!, {
+      status: 'waiting_approval',
+      stageIndex: 2,
+      round: 1,
+      completedEffects: ['run1:work:0', 'run1:polish:0:r1'],
+    })
+    const again = stateOf(applyDecision(waiting, rules(stages), 'reject', NOW, 'user-1'))
+
+    expect(again).toMatchObject({ round: 2, idempotencyKey: 'run1:work:0:r2' })
+  })
+
+  test('cancel says what became of the agent step it met', () => {
+    const stage = agent()
+    const started = runAt(stage, { pendingEffectKey: 'run1:step:0' })
+    const cancel = (run: MachineRun) => stateOf(applyDecision(run, rules([stage]), 'cancel', NOW))
+
+    expect(cancel(started)).toMatchObject({
+      status: 'cancelled',
+      pendingEffectKey: null,
+      cancelledStage: { effectKey: 'run1:step:0', until: started.stageDeadlineAt! },
+    })
+    expect(cancel(started).cancelledStage?.settled).toBeUndefined()
+    expect(cancel(runAt(stage)).cancelledStage?.settled).toBe('not_started')
+    expect(cancel(runAt(stage, { attempt: 1 })).cancelledStage).toBeUndefined()
+    expect(cancel(runAt(stage, { round: 1 })).cancelledStage).toBeUndefined()
+    const paused = runAt(stage, { status: 'paused', reason: 'paused' })
+
+    expect(cancel(paused).cancelledStage?.effectKey).toBe(paused.idempotencyKey)
+    expect(cancel(paused).cancelledStage?.settled).toBeUndefined()
+    expect(cancel({ ...paused, reason: 'blocked' }).cancelledStage).toBeUndefined()
+    const waiting = runAt(approval(), { status: 'waiting_approval' })
+
+    expect(
+      stateOf(applyDecision(waiting, rules([approval()]), 'cancel', NOW)).cancelledStage,
+    ).toBeUndefined()
+  })
+
   test('retry increments the attempt and fails once attempts are exhausted', () => {
     const stages = [agent()]
     const stageRules = rules(stages, { maxAttemptsPerStage: 2 })
@@ -489,6 +548,12 @@ describe('pause, resume, approval entry and illegal transitions', () => {
       status: 'queued',
       stageDeadlineAt: new Date(NOW.getTime() + 65 * MIN),
     })
+    expect(resumed).toMatchObject({ attempt: 0, round: 1, idempotencyKey: 'run1:work:0:r1' })
+    const twice = stateOf(
+      resumeRun(withState(runAt(stages[0]!), { ...resumed, status: 'paused' }), rules(stages), NOW),
+    )
+
+    expect(twice.idempotencyKey).toBe('run1:work:0:r2')
   })
 
   test('entering a human approval stage waits without running an effect', () => {

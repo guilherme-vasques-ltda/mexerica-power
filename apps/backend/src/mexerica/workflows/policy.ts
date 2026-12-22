@@ -110,6 +110,13 @@ export type RunHistoryEntry = {
   by?: string
 }
 
+/** The agent step a cancel met: until `settled` its Bot may still finish, or stay silent past `until`. */
+export type CancelledStage = {
+  effectKey: string
+  until: Date
+  settled?: 'not_started' | 'finished'
+}
+
 export type ValidationResult = { ok: true; value: WorkflowInput } | { ok: false; error: string }
 
 type Record_ = Record<string, unknown>
