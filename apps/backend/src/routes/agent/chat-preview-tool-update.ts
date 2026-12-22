@@ -77,12 +77,13 @@ function emitToolError(
 
 /**
  * Mexerica: a call the live chat keeps hidden shows only that it ran and why it deserves
- * attention. What it asked and what it answered stay out, as without the warning.
+ * attention. What it asked and what it answered stay out, as without the warning: a title
+ * can be the call's own words, so only the name of one of our tools is shown.
  */
 function emitWarnedCall(
   emit: (frame: Record<string, unknown>) => void,
   { toolCallId, status }: { toolCallId: string; status?: string },
-  toolName: string,
+  toolName: string | undefined = 'tool',
   { outsideSignals, ...attribution }: PreviewToolAttribution,
 ): void {
   emit({ type: 'tool-input-available', toolCallId, toolName, input: {}, ...attribution })
@@ -150,7 +151,7 @@ export function handlePreviewToolUpdate(
   if (signals.outsideSignals) {
     log.attribute(update.toolCallId, signals)
     if (hidden && (update.status === 'completed' || update.status === 'failed'))
-      emitWarnedCall(emit, update, displayName, { ...attribution, ...signals })
+      emitWarnedCall(emit, update, classic, { ...attribution, ...signals })
   }
   if (update.status === 'completed') {
     const output = shownToolOutput(
