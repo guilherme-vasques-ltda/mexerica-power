@@ -138,18 +138,16 @@ const itemRoles = new Set(['AXRow', 'AXCell'])
  * "open file"), except where a wrong click costs: a button that sends to someone else, "ana" in
  * "send to anabela"; or deletes when the request does not say so, "move" in "move to trash"; or
  * does the opposite, "save" in "don't save"; or that only holds the same letters, "ver" in
- * "remover". The description may be the only place that says a button deletes. In a list item
+ * "remover". Another text may be the only place that says a button deletes. In a list item
  * that starts with the name asked for, those words are only a preview: "ana, i'll delete the file".
  */
-export function standsIn(
-  request: string,
-): (text: string, node?: Pick<AxText, 'description'> & { role?: string }) => boolean {
+export function standsIn(request: string): (text: string, node?: Partial<AxText>) => boolean {
   const known = !exportAxLabel(request).includes('[redacted]')
   const asked = careOf(plain(request))
   const exact = !known && /[\p{N}@]/u.test(request)
 
   const reverts = (hint: string) => {
-    const care = careOf(plain(hint))
+    const care = careOf(hint)
 
     return (
       (!asked.deletes && (care.deletes || (care.trashes && !asked.trashes))) ||
@@ -157,18 +155,14 @@ export function standsIn(
     )
   }
 
-  return (text, { role = '', description = '' } = {}) => {
+  return (text, { role = '', label = '', title = '', description = '' } = {}) => {
     const care = careOf(plain(text))
-    const lead = text.slice(0, Math.max(0, text.indexOf(request)))
-    const opens = itemRoles.has(role) && !known && !hasWord.test(lead)
-
-    if (!opens) {
-      if (care.deletes && !asked.deletes) return false
-      if (reverts(/\S+/u.exec(description)?.[0] ?? '') || reverts(ending(description))) return false
-    }
-    const undoes = care.undoes && !asked.undoes && !opens
-    const trashes = care.trashes && !asked.deletes && !opens
-    const first = undoes || (known && care.sends && !asked.sends)
+    const others = [label, title, description].map(plain).filter((other) => other !== plain(text))
+    const deletes =
+      (care.deletes && !asked.deletes) ||
+      others.some((other) => reverts(other.split(' ', 1)[0] ?? '') || reverts(ending(other)))
+    const undoes = care.undoes && !asked.undoes
+    const sends = known && care.sends && !asked.sends
     const whole = !known && (care.sends || care.deletes || exact)
 
     for (let at = text.indexOf(request); at >= 0; at = text.indexOf(request, at + 1)) {
@@ -181,8 +175,18 @@ export function standsIn(
         !sameVerb.test(before.slice(-3))
       )
         continue
+      const opens = itemRoles.has(role) && !known && !hasWord.test(before)
+
+      if (sends || (deletes && !opens)) continue
       // Some languages put the verb last. Earlier on, it is part of a message.
-      if (first && (known || hasWord.test(before) || careOf(plain(ending(after))).undoes)) continue
+      if (
+        undoes &&
+        !opens &&
+        (known || hasWord.test(before) || careOf(plain(ending(after))).undoes)
+      )
+        continue
+      const trashes = care.trashes && !asked.deletes && !opens
+
       if (care.denies || trashes) {
         const said = careOf(plain(request + (restOfWord.exec(after)?.[0] ?? '')))
 
