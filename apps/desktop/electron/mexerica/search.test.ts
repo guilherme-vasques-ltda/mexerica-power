@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
 import { AtlasHttpError } from '../agent/http.ts'
-import { runMemorySearch, runMessageSearch } from './search.ts'
+import { readFoundFile, runMemorySearch, runMessageSearch } from './search.ts'
 
 const fakeAccount = async () => ({ api: 'https://api.test', token: 'tok', userId: 'u1' }) as never
 
@@ -80,4 +80,51 @@ test('memories are asked for by team and words, and an older server answers 404 
 
   assert.equal(!old.ok && old.status, 404)
   assert.equal((await ask('f', async () => value)).ok, false)
+})
+
+test('asks to search inside files only when told to', async () => {
+  const paths: string[] = []
+  const deps = {
+    getAccount: fakeAccount,
+    callApi: (async (_method: string, path: string) => paths.push(path)) as never,
+  }
+
+  await runMessageSearch('t1', { q: 'multa' }, deps)
+  await runMessageSearch('t1', { q: 'multa', inFiles: true }, deps)
+  assert.deepEqual(
+    paths.map((path) => path.includes('inFiles=1')),
+    [false, true],
+  )
+})
+
+test('reads a found file from its upload, then from the copy kept, only by the server link', async () => {
+  const file = { sessionId: 's1', channel: true, groupId: 'g1', fileId: 'f1' }
+  const bytes = new Uint8Array([1])
+  const uploads: unknown[] = []
+  const links: string[] = []
+  const read = (url: string, upload: Uint8Array | null = null) =>
+    readFoundFile('t1', file, {
+      getAccount: fakeAccount,
+      readUpload: async (args) => {
+        uploads.push(args.channelId)
+
+        return upload
+      },
+      callApi: (async () => ({ url })) as never,
+      readLink: async (_account, link) => {
+        links.push(link)
+
+        return bytes
+      },
+    })
+  const kept = 'https://api.test/mexerica-storage/objects/abc.def'
+
+  assert.equal(await read(kept, bytes), bytes)
+  assert.deepEqual(links, [])
+  assert.equal(await read(kept), bytes)
+  assert.deepEqual(links, [kept])
+  assert.equal(await read('https://elsewhere.test/mexerica-storage/objects/abc'), null)
+  assert.deepEqual(links, [kept])
+  assert.deepEqual(uploads, ['s1', 's1', 's1'])
+  await assert.rejects(readFoundFile('t1', { ...file, fileId: '../x' }))
 })
