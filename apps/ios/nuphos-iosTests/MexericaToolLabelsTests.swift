@@ -37,6 +37,7 @@ import Testing
         #expect(MexericaToolLabels.text("mcp__nuphos-tools__linear_create_issue") == "Create a Linear issue")
         #expect(MexericaToolLabels.text("mcp__nuphos-tools__linear_create_label") == "Create a Linear label")
         #expect(MexericaToolLabels.text("mcp__nuphos-tools__linear_project_update") == "Post a Linear project update")
+        #expect(MexericaToolLabels.text("mcp__nuphos-tools__method_propose") == "Suggest a way of working")
         #expect(MexericaToolLabels.text("mcp__nuphos-tools__linear_comment") == "Comment on a Linear issue")
         #expect(MexericaToolLabels.text("mcp__nuphos-tools__linear_update_issue") == "Change a Linear issue")
         #expect(MexericaToolLabels.text("mcp__nuphos-tools__linear_set_status") == "Change Linear issue status")

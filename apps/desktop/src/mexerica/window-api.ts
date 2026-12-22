@@ -69,6 +69,10 @@ import type { AccountSocialLinks, GoogleLinkStatus } from './google-link'
 import type { HomeOperation, HomeResponse } from './home/contract'
 import type { McpExtrasWindowApi } from './mcp-extras/window-bridge'
 import type { CenterCommand, CenterResult } from './memory-center/contract'
+import type {
+  MethodProposalCommand,
+  MethodProposalResult,
+} from '../../shared/mexerica/method-proposal'
 import type { MethodCommand, MethodResult } from './methods/contract'
 import type { CatalogResult } from '../../shared/mexerica/plugin-catalog'
 import type { PluginOp, Snapshot } from './plugins/contract'
@@ -166,6 +170,10 @@ type MexericaBridge = AiBridge & {
   onMexericaBrowserAudibility?(callback: (guestId: number, audible: boolean) => void): () => void
   memoryCenter<C extends CenterCommand>(teamId: string, cmd: C): Promise<CenterResult<C>>
   memoryMethods(teamId: string, cmd: MethodCommand): Promise<MethodResult>
+  methodProposals<C extends MethodProposalCommand>(
+    teamId: string,
+    cmd: C,
+  ): Promise<MethodProposalResult<C>>
   projectMemory(teamId: string, cmd: ProjectCommand): Promise<ProjectResult>
   personalRecall(
     teamId: string,

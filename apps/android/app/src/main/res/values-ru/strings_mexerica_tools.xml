@@ -10,4 +10,5 @@
     <string name="mx_tool_render_ui">Показать визуальный блок</string>
     <string name="mx_step_naming_this_task">Название этой задачи</string>
     <string name="mx_tool_failed">%1$s не удалось</string>
+    <string name="mx_tool_method_propose">Предложить способ работы</string>
 </resources>
