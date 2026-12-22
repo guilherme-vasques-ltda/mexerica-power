@@ -1,5 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { fingerprint, pack, unpack } from './cache'
+import { noteSemanticFallback } from './health'
 import { beginQuery, encode } from './query'
 import { cosine, fuse } from './rank'
 
@@ -187,7 +188,11 @@ export async function searchHybrid<T extends Row>(plan: Plan<T>): Promise<Matche
   if (!query) return textOnly(await plan.lexical(scope))
   const [lexical, hits] = await Promise.all([
     plan.lexical(scope, true),
-    semantic(plan, scope, query, Date.now() + timeout).catch(() => null),
+    semantic(plan, scope, query, Date.now() + timeout).catch(() => {
+      noteSemanticFallback()
+
+      return null
+    }),
   ])
 
   if (!hits) return textOnly(await plan.lexical(await plan.scope(true)))

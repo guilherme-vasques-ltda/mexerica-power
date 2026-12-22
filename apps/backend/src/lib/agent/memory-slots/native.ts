@@ -9,6 +9,7 @@
 // records surface dual-emits `extra: { gene, playbook }` during the rename
 // window to keep today's wire byte-compatible.
 
+import { DEFAULT_SHELF_LIFE_DAYS } from '../memory-native/freshness'
 import {
   deleteMemoryItem,
   getMemoryItem,
@@ -176,6 +177,7 @@ export const nativeMemoryProvider: MemoryProvider = {
 
   records: {
     controls,
+    shelfLifeDays: DEFAULT_SHELF_LIFE_DAYS,
     hasPersonalRecall,
     personalRecall,
     retiredPlaybooks,
@@ -204,6 +206,7 @@ export const nativeMemoryProvider: MemoryProvider = {
         teamId: input.viewer.teamId ?? undefined,
         scope: input.viewer.scope,
         state: input.state,
+        freshness: input.freshness,
       })
 
       return {

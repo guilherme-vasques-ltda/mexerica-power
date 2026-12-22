@@ -62,6 +62,7 @@ export async function listMemories(
   teamId?: string,
   scope: MemoryScope = 'personal',
   state?: 'live' | 'removed',
+  freshness?: 'stale' | 'soon',
 ): Promise<MemoryListPage> {
   const params = new URLSearchParams()
 
@@ -70,6 +71,7 @@ export async function listMemories(
   if (teamId) params.set('teamId', teamId)
   params.set('scope', scope)
   if (state === 'removed') params.set('state', 'removed')
+  if (freshness === 'stale' || freshness === 'soon') params.set('freshness', freshness)
   const q = params.toString() ? `?${String(params)}` : ''
 
   return callJson<MemoryListPage>('GET', `/agent/memories${q}`)

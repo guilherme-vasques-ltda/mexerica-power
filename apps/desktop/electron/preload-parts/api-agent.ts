@@ -181,7 +181,8 @@ export const agentApi = {
     teamId?: string,
     scope?: 'personal' | 'team',
     state?: 'live' | 'removed',
-  ) => ipcRenderer.invoke('agent:listMemories', cursor, limit, teamId, scope, state),
+    freshness?: 'stale' | 'soon',
+  ) => ipcRenderer.invoke('agent:listMemories', cursor, limit, teamId, scope, state, freshness),
   agentGetMemory: (memoryId: string, teamId?: string, scope?: 'personal' | 'team') =>
     ipcRenderer.invoke('agent:getMemory', memoryId, teamId, scope),
   agentGetMemoryIngestEvent: (sessionId: string, teamId?: string, eventId?: string) =>

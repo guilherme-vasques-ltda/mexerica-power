@@ -1,7 +1,9 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import clsx from 'clsx'
 
 import { Age } from '../../components/Age'
 import { t } from '../../i18n'
+import { ValidityCell, validityOrder } from '../../mexerica/memory-center/ValidityCell'
 
 import type { AgentMemoryItem, AgentMemoryScore } from '../../api'
 import type { Column } from '../../components/Table'
@@ -32,6 +34,17 @@ export function buildMemoryColumns(
         </div>
       ),
     },
+    ...(stateFilter === 'live'
+      ? [
+          {
+            key: 'validity',
+            header: t('Validity'),
+            width: 120,
+            sortAccessor: (r: AgentMemoryItem) => validityOrder(r.governance),
+            render: (r: AgentMemoryItem) => <ValidityCell governance={r.governance} />,
+          },
+        ]
+      : []),
     {
       key: 'categories',
       header: t('Categories'),

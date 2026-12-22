@@ -26,6 +26,8 @@ export type ListRecordsInput = {
   /** 'removed' lists tombstoned items for the restore surface. A provider
    * without tombstones returns an empty page — not an error. */
   state: 'live' | 'removed'
+  /** Only live personal memories to check now ('stale') or soon. Ignored for the team. */
+  freshness?: keyof CheckCounts
 }
 
 /** Neutral core of today's wire MemoryListItem — xtrace-parity by
@@ -85,6 +87,14 @@ export type MemoryChange = { revision: number } & (
   | { action: 'feedback'; feedback: 'useful' | 'wrong' | null }
   | { action: 'forget' }
 )
+/** One change to several personal memories. Never erases for good. */
+export type MemoryBatch = {
+  items: { id: string; revision: number }[]
+  action: 'verify' | 'validity' | 'remove'
+  validUntil?: string | null
+}
+export type MemoryBatchResult = { done: number; conflicts: string[] }
+export type CheckCounts = Record<'stale' | 'soon', number>
 export type ReviewItem = {
   id: string
   kind: 'stale' | 'duplicate' | 'conflict' | 'correction' | 'recurring'
@@ -106,6 +116,9 @@ export type MemoryControls = {
     viewer: ControlViewer,
   ): Promise<{ revision: number; text: string; at: string; origin: string }[]>
   manage(viewer: ControlViewer, change: MemoryChange): Promise<void>
+  manageMany(owner: Owner, batch: MemoryBatch): Promise<MemoryBatchResult>
+  /** Live personal memories past their period, and those close to it. */
+  checks(owner: Owner): Promise<CheckCounts>
   reviews(owner: Owner): Promise<ReviewItem[]>
   decide(
     owner: Owner,
@@ -127,6 +140,8 @@ export type PlaybookStamp = {
 
 export type RecordsSurface = {
   controls?: MemoryControls
+  /** Days without confirmation after which each type asks for a check. */
+  shelfLifeDays?: Record<'fact' | 'artifact' | 'episode', number>
   /** Server maintenance only. Return method IDs whose source is definitively retired. */
   retiredPlaybooks?(stamps: PlaybookStamp[]): Promise<string[]>
   /** Explicit account controls. Never exposed as agent tools. */

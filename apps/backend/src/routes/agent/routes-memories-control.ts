@@ -1,7 +1,14 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { z } from 'zod'
 
-import { controls, preferences, updatePreferences } from '@/lib/agent/memory-slots/controls'
+import {
+  checks,
+  controls,
+  preferences,
+  semanticStatus,
+  shelfLife,
+  updatePreferences,
+} from '@/lib/agent/memory-slots/controls'
 import { AppError } from '@/lib/errors'
 
 import { agent } from './router'
@@ -44,6 +51,18 @@ const change = z.discriminatedUnion('action', [
     .strict(),
   z.object({ revision, action: z.literal('forget') }).strict(),
 ])
+const batch = z
+  .object({
+    items: z
+      .array(z.object({ id: z.string().min(1).max(200), revision }).strict())
+      .min(1)
+      .max(50)
+      .refine((items) => new Set(items.map(({ id }) => id.toLowerCase())).size === items.length),
+    action: z.enum(['verify', 'validity', 'remove']),
+    validUntil: z.string().datetime().nullable().optional(),
+  })
+  .strict()
+  .refine((value) => (value.action === 'validity') === (value.validUntil !== undefined))
 const decision = z.object({ revision, action: z.enum(['accept', 'dismiss']) }).strict()
 
 async function owner(c: Request) {
@@ -75,13 +94,32 @@ async function body<T>(c: Request, schema: z.ZodType<T>) {
   return result.data
 }
 
-agent.get('/memory-settings', async (c) => c.json(await preferences(await owner(c))))
+agent.get('/memory-settings', async (c) => {
+  const account = await owner(c)
+  const [saved, counts] = await Promise.all([preferences(account), checks(account)])
+
+  return c.json({
+    ...saved,
+    semantic: { status: semanticStatus() },
+    shelfLife: shelfLife(),
+    checks: counts,
+  })
+})
 agent.put('/memory-settings', async (c) =>
   c.json(await updatePreferences(await owner(c), await body(c, patch))),
 )
 agent.get('/memories/:memoryId/history', async (c) =>
   c.json({ history: await controls().history(await viewer(c)) }),
 )
+// Personal memories only: a team memory is a shared decision, one at a time.
+agent.post('/memories/batch', async (c) => {
+  const account = await owner(c)
+
+  if (c.req.query('scope') !== 'personal')
+    throw new AppError(400, 'invalid_request', 'Select your personal memories')
+
+  return c.json({ ok: true, ...(await controls().manageMany(account, await body(c, batch))) })
+})
 agent.post('/memories/:memoryId/manage', async (c) => {
   await controls().manage(await viewer(c), await body(c, change))
 

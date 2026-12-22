@@ -2,6 +2,8 @@
 import { canonicalReviewText as canonical } from '@/mexerica/memory-control/review-policy'
 import { digest } from '@/mexerica/memory-control/settings'
 
+import { confirmedAt } from '../freshness'
+
 import type { AgentMemoryRecord } from '../types'
 import type { ReviewItem } from '@/lib/agent/memory-slots/types-records'
 import type { Quote } from '@/mexerica/memory-control/evidence'
@@ -37,7 +39,7 @@ export type Proposal = Draft &
 export const proposalId = (owner: Owner, item: Draft) => digest(owner.userId, owner.teamId, item)
 
 function afterHumanEdit(row: AgentMemoryRecord, q: Quote) {
-  return row.origin !== 'human' || q.at.getTime() > row.updatedAt.getTime()
+  return row.origin !== 'human' || q.at > confirmedAt(row)
 }
 
 function findDuplicate(
@@ -77,9 +79,7 @@ function findUpdate(row: AgentMemoryRecord, original: Quote, quotes: Quote[]): D
   if (!key) return
   const updates = quotes.filter(
     (q) =>
-      q.at.getTime() > row.updatedAt.getTime() &&
-      q.at.getTime() > original.at.getTime() &&
-      keyOf(q.text) === key,
+      q.at > confirmedAt(row) && q.at.getTime() > original.at.getTime() && keyOf(q.text) === key,
   )
   const latest = updates.at(-1)
 
@@ -92,7 +92,7 @@ function findUpdate(row: AgentMemoryRecord, original: Quote, quotes: Quote[]): D
 }
 
 function isStaleRecord(row: AgentMemoryRecord, now: Date) {
-  const last = Math.max(row.updatedAt.getTime(), row.lastFetchedAt?.getTime() ?? 0)
+  const last = Math.max(confirmedAt(row).getTime(), row.lastFetchedAt?.getTime() ?? 0)
 
   return (
     (row.validUntil !== undefined && row.validUntil <= now) || last < now.getTime() - 180 * 86400000

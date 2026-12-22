@@ -22,10 +22,12 @@ export function ReadStatus({
   )
 }
 
-export function Expiry({ value, onChange }: { value: string; onChange: (value: string) => void }) {
+type ExpiryProps = { value: string; onChange: (value: string) => void; label?: string }
+
+export function Expiry({ value, onChange, label = t('Valid until (optional)') }: ExpiryProps) {
   return (
     <label className="block space-y-1 text-xs text-secondary">
-      <span>{t('Valid until (optional)')}</span>
+      <span>{label}</span>
       <input
         type="datetime-local"
         value={value}
