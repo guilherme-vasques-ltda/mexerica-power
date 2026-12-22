@@ -222,8 +222,11 @@ class EngineSocket extends EventEmitter implements SocketLike {
     const session = existing ?? startSession(id, scope)
 
     if (session.scope !== scope || session.active) throw unavailable()
-    if (!existing) runtime.discard(id)
-    if (!existing) session.model = model
+    if (!existing) {
+      if (fresh) runtime.discard(id)
+      else runtime.restore(id, scope)
+      session.model = model
+    }
     sessions.set(id, session)
     session.owner = this.owner
 

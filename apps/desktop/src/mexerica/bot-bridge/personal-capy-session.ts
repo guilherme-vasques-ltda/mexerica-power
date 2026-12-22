@@ -3,14 +3,14 @@ const listeners = new Set<() => void>()
 const empty: readonly string[] = []
 let selection = { scope: '', ids: empty }
 
-type Draft = { text: string; clientKey?: string; pending?: boolean; receipt?: string }
+type Draft = { text: string; clientKey?: string; pending?: boolean }
 const blank: Draft = { text: '' }
 const drafts = new Map<string, Draft>()
 
 export const readDraft = (id: string) => drafts.get(id) ?? blank
 
 function saveDraft(id: string, draft: Draft) {
-  if (draft.text || draft.receipt) drafts.set(id, draft)
+  if (draft.text) drafts.set(id, draft)
   else drafts.delete(id)
   listeners.forEach((listener) => listener())
 }
@@ -18,7 +18,7 @@ function saveDraft(id: string, draft: Draft) {
 export function editDraft(id: string, text: string) {
   const draft = readDraft(id)
 
-  if (!draft.pending) saveDraft(id, { text, receipt: draft.receipt })
+  if (!draft.pending) saveDraft(id, { text })
 }
 
 export async function sendDraft(
@@ -35,7 +35,10 @@ export async function sendDraft(
   try {
     const receipt = await send(draft.text.trim(), clientKey)
 
-    if (readDraft(id) === attempt) saveDraft(id, { text: '', receipt: receipt.id })
+    if (readDraft(id) !== attempt) return
+    saveDraft(id, blank)
+
+    return receipt.id
   } catch {
     if (readDraft(id) === attempt) saveDraft(id, { text: draft.text, clientKey })
   }
@@ -62,8 +65,6 @@ export function subscribeCapyConnection(listener: () => void) {
 }
 
 function change(pending: number) {
-  drafts.clear()
-  selection = { scope: '', ids: empty }
   current = { version: current.version + 1, pending: current.pending + pending }
   listeners.forEach((listener) => listener())
 }
@@ -71,7 +72,12 @@ function change(pending: number) {
 export async function duringCapyConnectionChange<T>(call: () => Promise<T>) {
   change(1)
   try {
-    return await call()
+    const result = await call()
+
+    drafts.clear()
+    selection = { scope: '', ids: empty }
+
+    return result
   } finally {
     change(-1)
   }

@@ -294,22 +294,23 @@ export type {
   AgentTimelineRuntime,
 } from './agent-timeline-types'
 
-export type AgentConversationDetail = AgentConversation & {
-  messages: AgentPersistedMessage[]
-  /** Absolute transcript index of messages[0]; > 0 when fetched with `tail` and earlier
-   *  messages exist (page backwards with agentGetConversationMessages). */
-  messagesFirstIndex?: number
-  runtimeState?: import('../lib/runtimeExecution').RuntimeExecution
-  transcriptUpdatedAt?: string | null
-  activeRun?: AgentActiveRun | null
-  slackThread?: AgentSlackThread | null
-  timelineEvents?: import('./agent-timeline-types').AgentTimelineEvent[]
-  /** The runtime's guess at the next prompt, offered in the composer. */
-  promptSuggestion?: string | null
-  nextPrompt?: import('../../shared/mexerica/next-prompt').NextPromptCapability
-  /** A chat the backend asks this Bot's questions in, for its owner: they show here. */
-  questionsBotId?: string
-}
+export type AgentConversationDetail = AgentConversation &
+  import('../../shared/mexerica/rewind').RewindFields & {
+    messages: AgentPersistedMessage[]
+    /** Absolute transcript index of messages[0]; > 0 when fetched with `tail` and earlier
+     *  messages exist (page backwards with agentGetConversationMessages). */
+    messagesFirstIndex?: number
+    runtimeState?: import('../lib/runtimeExecution').RuntimeExecution
+    transcriptUpdatedAt?: string | null
+    activeRun?: AgentActiveRun | null
+    slackThread?: AgentSlackThread | null
+    timelineEvents?: import('./agent-timeline-types').AgentTimelineEvent[]
+    /** The runtime's guess at the next prompt, offered in the composer. */
+    promptSuggestion?: string | null
+    nextPrompt?: import('../../shared/mexerica/next-prompt').NextPromptCapability
+    /** A chat the backend asks this Bot's questions in, for its owner: they show here. */
+    questionsBotId?: string
+  }
 
 export type AgentConversationMessagesPage = {
   messages: AgentPersistedMessage[]

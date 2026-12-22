@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // Fixed, shell-free program executed inside the selected managed runtime.
 // It initializes a disposable native ACP session, never sends a prompt, and
 // prints only model metadata. Credentials and adapter diagnostics stay private.
@@ -11,6 +12,8 @@ const provider = params.provider;
 const requestedModel = params.model;
 let sessionId;
 let models;
+// A select may group its choices (MEP-409): their choices are read as one list.
+const flat = (list, depth = 0) => Array.isArray(list) ? list.flatMap(o => depth < 3 && Array.isArray(o?.options) ? flat(o.options, depth + 1) : [o]) : [];
 if (!Object.hasOwn(agents, provider)) process.exit(1);
 const child = spawn(agents[provider][0], agents[provider].slice(1), {
   env: Object.fromEntries(['PATH', 'HOME', 'USER', 'LANG', 'LC_ALL', 'TERM', 'TMPDIR', 'CLAUDE_CODE_OAUTH_TOKEN'].filter(key => typeof process.env[key] === 'string').map(key => [key, process.env[key]])),
@@ -47,7 +50,7 @@ child.stdout.on('data', chunk => {
       const option = result.configOptions.find(o => o.category === 'model' || o.id === 'model');
       if (frame.id === 2) {
         sessionId = result.sessionId;
-        models = (Array.isArray(option?.options) ? option.options : []).filter(o => typeof o?.value === 'string' && o.value.length > 0 && o.value.length <= 500 && typeof o.name === 'string' && o.name.length > 0 && o.name.length <= 200)
+        models = flat(option?.options).filter(o => typeof o?.value === 'string' && o.value.length > 0 && o.value.length <= 500 && typeof o.name === 'string' && o.name.length > 0 && o.name.length <= 200)
           .map(o => ({ id: o.value, name: o.name, ...(typeof o.description === 'string' ? { description: o.description.slice(0, 1000) } : {}) }));
         if (requestedModel && option && requestedModel !== option.currentValue) {
           if (!models.some(o => o.id === requestedModel)) process.exit(1);
@@ -61,8 +64,8 @@ child.stdout.on('data', chunk => {
       const controls = (option || effort || fast) ? {
         ...(typeof option?.currentValue === 'string' ? { modelId: option.currentValue } : {}),
         ...(typeof effort?.currentValue === 'string' ? { defaultEffort: effort.currentValue } : {}),
-        effort: Array.isArray(effort?.options) ? effort.options.filter(o => typeof o?.value === 'string' && o.value.length > 0 && o.value.length <= 100 && typeof o.name === 'string' && o.name.length <= 200).map(o => ({ value: o.value, name: o.name, ...(typeof o.description === 'string' ? { description: o.description.slice(0, 200) } : {}) })) : [],
-        fast: Array.isArray(fast?.options) && fast.options.some(o => o?.value === 'off') ? fast.options.filter(o => typeof o?.value === 'string' && o.value.length > 0 && o.value.length <= 100 && typeof o.name === 'string' && o.name.length <= 200).map(o => ({ value: o.value, name: o.name })) : [],
+        effort: flat(effort?.options).filter(o => typeof o?.value === 'string' && o.value.length > 0 && o.value.length <= 100 && typeof o.name === 'string' && o.name.length <= 200).map(o => ({ value: o.value, name: o.name, ...(typeof o.description === 'string' ? { description: o.description.slice(0, 200) } : {}) })),
+        fast: flat(fast?.options).some(o => o?.value === 'off') ? flat(fast.options).filter(o => typeof o?.value === 'string' && o.value.length > 0 && o.value.length <= 100 && typeof o.name === 'string' && o.name.length <= 200).map(o => ({ value: o.value, name: o.name })) : [],
         ...(typeof fast?.currentValue === 'string' && fast.currentValue.length <= 100 ? { defaultFast: fast.currentValue } : {}),
       } : undefined;
       child.removeAllListeners('exit');

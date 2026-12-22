@@ -11,6 +11,7 @@ import { errorHandler } from '@/lib/errors'
 import { real as realRunStore, useAgentRunStore } from '@/lib/test/doubles/agent-run-store'
 import { useDb } from '@/lib/test/doubles/db'
 import { useEmailOtp } from '@/lib/test/doubles/email-otp'
+import { limitRequestBody } from '@/mexerica/request-body-limit'
 
 import type { OAuthClientProvider } from '@modelcontextprotocol/client'
 import type { Db } from 'mongodb'
@@ -99,6 +100,7 @@ describe.skipIf(!uri)('another app reading Bots, against MongoDB', () => {
 
     createSession = createUserSession
     app = new Hono()
+    app.use('*', limitRequestBody)
     app.route('/mexerica/mcp', parts.resource)
     app.route('/mexerica/oauth', parts.issuer)
     app.route('/.well-known', parts.discovery)
@@ -311,7 +313,7 @@ describe.skipIf(!uri)('another app reading Bots, against MongoDB', () => {
     },
   )
 
-  test('a revision not spoken here is refused by name, with the ones that are', async () => {
+  test('an app that asks for another revision is offered one spoken here, and no call goes in another', async () => {
     const { access_token } = await connect()
 
     for (const requested of ['2025-06-18', '2024-11-05', '1999-01-01']) {
@@ -326,11 +328,8 @@ describe.skipIf(!uri)('another app reading Bots, against MongoDB', () => {
         },
       })
 
-      expect(res.status).toBe(400)
-      expect(await res.json()).toMatchObject({
-        id: 7,
-        error: { data: { supported: ['2026-07-28', '2025-11-25'], requested } },
-      })
+      expect(res.status).toBe(200)
+      expect(await res.text()).toContain('"protocolVersion":"2025-11-25"')
       expect((await list(access_token, { 'MCP-Protocol-Version': requested })).status).toBe(400)
     }
   })
@@ -501,18 +500,21 @@ describe.skipIf(!uri)('another app reading Bots, against MongoDB', () => {
       expect(res.headers.get('Location')).toBeNull()
     }
     expect((await authorize('mxa_unknown', challenge)).status).toBe(400)
-    for (const [over, error] of [
-      [{ code_challenge_method: 'plain' }, 'invalid_request'],
-      [{ code_challenge: '' }, 'invalid_request'],
-      [{ resource: `${BASE}/mcp` }, 'invalid_target'],
-      [{ resource: '' }, 'invalid_target'],
-      [{ scope: 'mcp' }, 'invalid_scope'],
-      [{ response_type: 'token' }, 'unsupported_response_type'],
-    ] as const) {
-      const back = new URL((await authorize(id, challenge, over)).headers.get('Location')!)
+    // A wrong request stops here: a link to this server never forwards to an app's address.
+    const wrong: Record<string, string>[] = [
+      { code_challenge_method: 'plain' },
+      { code_challenge: '' },
+      { resource: `${BASE}/mcp` },
+      { resource: '' },
+      { scope: 'mcp' },
+      { response_type: 'token' },
+    ]
 
-      expect(back.origin).toBe('https://app.example')
-      expect(back.searchParams.get('error')).toBe(error)
+    for (const over of wrong) {
+      const res = await authorize(id, challenge, over)
+
+      expect(res.status).toBe(400)
+      expect(res.headers.get('Location')).toBeNull()
     }
   })
 
@@ -615,6 +617,143 @@ describe.skipIf(!uri)('another app reading Bots, against MongoDB', () => {
     open = true
     expect((await list(access_token)).status).toBe(401)
     expect(await listed()).toEqual([])
+  })
+
+  test('signing out everywhere ends every connection, even one given in that same second', async () => {
+    const { signOutEverywhere } = await import('@/lib/identity/password')
+    const everywhere = async () => {
+      await database
+        .collection('users')
+        .updateOne({ _id: ana }, { $set: { sessionsInvalidBefore: Math.floor(Date.now() / 1000) } })
+      await signOutEverywhere(ANA)
+    }
+    const { access_token, refresh_token, clientId } = await connect()
+    const waiting = await approve()
+
+    await everywhere()
+    expect((await list(access_token)).status).toBe(401)
+    expect(
+      (await trade({ grant_type: 'refresh_token', client_id: clientId, refresh_token })).status,
+    ).toBe(400)
+    expect((await trade(waiting)).status).toBe(400)
+    expect(await database.collection('mexerica_external_mcp_connections').countDocuments()).toBe(0)
+    expect(await database.collection('mexerica_external_mcp_keys').countDocuments()).toBe(0)
+
+    // The same, landing in the middle of an answer and in the middle of a trade.
+    const during = (collection: string, moment: 'before' | 'after') => {
+      let once = true
+
+      useFixtureDb({
+        db: () =>
+          new Proxy(database, {
+            get(target, name) {
+              if (name !== 'collection') return Reflect.get(target, name) as unknown
+
+              return (asked: string) => {
+                const real = target.collection(asked)
+
+                if (asked !== collection || !once) return real
+
+                return new Proxy(real, {
+                  get(rows, method) {
+                    const value = Reflect.get(rows, method) as unknown
+
+                    if (typeof value !== 'function') return value
+                    if (method !== 'insertOne') return value.bind(rows) as unknown
+
+                    return async (row: object) => {
+                      once = false
+                      if (moment === 'before') await everywhere()
+                      const inserted = await rows.insertOne(row)
+
+                      if (moment === 'after') await everywhere()
+
+                      return inserted
+                    }
+                  },
+                })
+              }
+            },
+          }),
+      })
+    }
+
+    for (const moment of ['before', 'after'] as const) {
+      useFixtureDb({ db: () => database })
+      session = await createSession(ANA)
+      const handle = handleOf(await authorize(await newClient(), pkce().challenge))
+
+      during('mexerica_external_mcp_keys', moment)
+      const refused = await answer(handle)
+
+      expect(refused.status).toBe(400)
+      expect(refused.headers.get('Location')).toBeNull()
+      expect(await database.collection('mexerica_external_mcp_keys').countDocuments()).toBe(0)
+
+      useFixtureDb({ db: () => database })
+      session = await createSession(ANA)
+      const code = await approve()
+
+      during('mexerica_external_mcp_connections', moment)
+      expect((await trade(code)).status).toBe(400)
+      expect(await database.collection('mexerica_external_mcp_connections').countDocuments()).toBe(
+        0,
+      )
+    }
+  })
+
+  test('a large body or a batch is refused, and renewing has a limit per connection', async () => {
+    const { access_token, refresh_token, clientId } = await connect()
+    const read = { jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'bots_list' } }
+    const large = await call(access_token, { ...read, pad: 'x'.repeat(1024 * 1024) })
+
+    expect(large.status).toBe(413)
+    for (const batch of [[], [read], Array.from({ length: 100 }, () => read)]) {
+      const res = await call(access_token, batch)
+
+      expect(res.status).toBe(400)
+      expect(await res.json()).toMatchObject({ error: { code: -32600 } })
+    }
+    let key = refresh_token
+
+    for (let i = 0; i < 60; i++) {
+      const res = await trade({
+        grant_type: 'refresh_token',
+        client_id: clientId,
+        refresh_token: key,
+      })
+
+      expect(res.status).toBe(200)
+      key = ((await res.json()) as Keys).refresh_token
+    }
+    const over = await trade({
+      grant_type: 'refresh_token',
+      client_id: clientId,
+      refresh_token: key,
+    })
+
+    expect(over.status).toBe(429)
+    expect(over.headers.get('Retry-After')).toBe('3600')
+    // Over the limit is not the end: the key stays unspent and the connection stands.
+    expect(await listed()).toHaveLength(1)
+  })
+
+  test('signing out on the page ends that session only', async () => {
+    const other = await createSession(ANA)
+
+    expect(
+      await (await app.request(`${BASE}/mexerica/oauth/manage`, { headers: cookie() })).text(),
+    ).toContain('action="/mexerica/oauth/sign-out"')
+    expect(
+      (await form('/sign-out', [], { ...cookie(), 'Sec-Fetch-Site': 'cross-site' })).status,
+    ).toBe(403)
+    expect((await connections()).status).toBe(200)
+    const out = await form('/sign-out', [], cookie())
+
+    expect(out.status).toBe(303)
+    expect(out.headers.get('Set-Cookie')).toMatch(/^__Host-nuphos-social=;.*Max-Age=0/u)
+    expect((await connections()).status).toBe(401)
+    expect((await connections(other)).status).toBe(200)
   })
 
   test('the browser page lists and ends connections, and the app can give its key back', async () => {

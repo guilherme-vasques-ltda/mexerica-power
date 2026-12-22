@@ -3,6 +3,9 @@ export const LEGAL_TERMS_VERSION = '2026-12-19'
 export const LEGAL_PRIVACY_VERSION = '2026-12-19'
 export const LEGAL_CONSENT_SUPPORT = { 'x-mexerica-legal-consent': '1' }
 
+/** Sent to every window when requests stop for the missing acceptance, and when they resume. */
+export const LEGAL_CONSENT_CHANGED = 'mexerica:legalConsentChanged'
+
 export type LegalDocId = 'terms' | 'privacy'
 
 export type LegalDocStatus = {
@@ -47,4 +50,5 @@ export type LegalConsentWindowApi = {
   mexericaLegalConsentRead(): Promise<LegalConsentReadResult>
   mexericaLegalConsentSave(input: LegalConsentUpdateInput): Promise<LegalConsentStatus>
   mexericaLegalDocumentRead(doc: LegalDocId, lang?: string): Promise<LegalDocumentPayload>
+  onMexericaLegalConsentChanged(listener: () => void): () => void
 }

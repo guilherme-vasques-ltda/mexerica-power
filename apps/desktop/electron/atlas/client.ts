@@ -5,6 +5,11 @@ import { apiUrl } from '../api-endpoint.ts'
 import { CLIENT_VERSION_HEADER, CLIENT_VERSION_VALUE } from '../client-version.ts'
 import { beginGet, notModified, readJson } from '../conditional-get.ts'
 import { backendFailure, tagRequest } from '../fetch-error.ts'
+import {
+  holdForLegalConsent,
+  LEGAL_CONSENT_REQUIRED,
+  legalConsentRefusal,
+} from '../mexerica/legal-consent-hold.ts'
 
 import { activeLocaleCode } from '../main/i18n.ts'
 import { buildAtlasError } from './error.ts'
@@ -77,6 +82,12 @@ export async function call<T>(
   const account = opts?.account ?? (await signedIn())
 
   stillCurrent(account)
+  const refusal = legalConsentRefusal(account, route)
+
+  if (refusal !== null) {
+    opts?.onHttpError?.(403)
+    throw buildAtlasError(refusal, LEGAL_CONSENT_REQUIRED)
+  }
   const headers: Record<string, string> = {
     authorization: `Bearer ${account.token}`,
     [CLIENT_VERSION_HEADER]: CLIENT_VERSION_VALUE,
@@ -137,6 +148,7 @@ export async function call<T>(
         message = text
       }
     }
+    if (code === LEGAL_CONSENT_REQUIRED) holdForLegalConsent(account, message)
     throw buildAtlasError(message, code, details)
   }
   if (res.status === 204) return undefined as T

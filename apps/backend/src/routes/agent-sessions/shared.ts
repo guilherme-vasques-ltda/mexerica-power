@@ -5,6 +5,7 @@ import { agentSubjectId } from '@/lib/agents/identity'
 import { canMintCredentials, isCloudCredentialPath } from '@/lib/byos/credential-role'
 import { dashboardPanelIdFromSessionId } from '@/lib/dashboards/panel-principal'
 import { AppError } from '@/lib/errors'
+import { withoutHiddenMcp } from '@/mexerica/bot-packs/call-guard'
 import { dashboardPanels } from '@/models'
 import { allCredentialAccessFromOptions, withAllExpanded } from '@/routes/agent/credential-access'
 import { getAgentCredentialOptions } from '@/routes/agent/credential-options'
@@ -102,8 +103,11 @@ async function dashboardPanelCredentialAccess(panelId: ObjectId, agent: AgentRef
  */
 export async function getAgentCredentialAccess(agent: AgentRef, teamId: string) {
   const access = await selectedCredentialAccess(agent, teamId)
+  const limited = agent.credentialLimit
+    ? limitCredentialAccess(access, agent.credentialLimit)
+    : access
 
-  return agent.credentialLimit ? limitCredentialAccess(access, agent.credentialLimit) : access
+  return withoutHiddenMcp(limited, agent.sessionId, teamId, agent.turnKey)
 }
 
 export function limitCredentialAccess<T extends Record<string, unknown>>(

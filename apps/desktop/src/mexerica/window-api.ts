@@ -8,6 +8,7 @@ import type { EquivalentModelsWindowApi } from '../../shared/mexerica/equivalent
 import type { ModelCatalogWindowApi } from '../../shared/mexerica/model-catalog'
 import type { ConnectedAppsWindowApi } from '../../shared/mexerica/connected-apps'
 import type { McpCallAuditWindowApi } from '../../shared/mexerica/mcp-call-audit'
+import type { RewindWindowApi } from '../../shared/mexerica/rewind'
 import type { AutoCompactionWindowApi } from '../../shared/mexerica/auto-compaction'
 import type { ResponseStyleWindowApi } from '../../shared/mexerica/response-style'
 import type { InstructionReviewWindowApi } from '../../shared/mexerica/instruction-review'
@@ -25,6 +26,7 @@ import type { PluginComponentsWindowApi } from '../../shared/mexerica/plugin-com
 import type { AnyProjectOperation } from '../../shared/mexerica/project-folders'
 import type { PublicSearchWindowApi } from '../../shared/mexerica/public-search'
 import type { ResourceMonitorApi } from '../../shared/mexerica/resource-monitor'
+import type { ShowOnScreenWindowApi } from '../../shared/mexerica/show-on-screen'
 import type { VersionedBatch, VersionedChange } from '../../shared/mexerica/voice/bot-area-wire'
 import type { Area, CloudRead, Pace, Tone } from '../../shared/mexerica/voice/bot-voice-areas'
 import type { ReserveArea, ReserveChange } from '../../shared/mexerica/voice/voice-reserve'
@@ -102,6 +104,7 @@ import type {
   SkillPackScope,
   SkillPackUpdate,
 } from './skill-packs/contract'
+import type { ResearchWindowApi } from './research/window-api'
 import type { SkillsDiscoverWindowApi } from './skills-discover/window-api'
 import type { SupportWindowApi } from './support/window-api'
 import type { PlanRequest } from './task-plan/contract'
@@ -136,6 +139,7 @@ export type MexericaWindowApi = SealedWindowApi &
   McpIconWindowApi &
   ComputerWaitWindowApi &
   AudioToolsWindowApi &
+  ResearchWindowApi &
   VoiceCostWindowApi &
   TranscriptionWindowApi &
   ComputerUseWindowApi &
@@ -148,6 +152,7 @@ export type MexericaWindowApi = SealedWindowApi &
       limit: MemoryLimit,
     ): Promise<MemoryLimit>
   } & GmailReviewWindowApi &
+  ShowOnScreenWindowApi &
   ResourceMonitorApi &
   PersonalAreasWindowApi &
   CheckpointsWindowApi &
@@ -164,6 +169,7 @@ export type MexericaWindowApi = SealedWindowApi &
   InstructionReviewWindowApi &
   McpCallAuditWindowApi &
   ConnectedAppsWindowApi &
+  RewindWindowApi &
   ApprovalDefaultWindowApi &
   AgentCredentialsWindowApi &
   McpExtrasWindowApi &
@@ -456,6 +462,12 @@ type MexericaBridge = AiBridge & {
   mexericaBotTools(botId: string): Promise<BotTools | null>
   mexericaSaveBotTools(botId: string, tools: BotTools): Promise<BotTools>
   mexericaSearchMemories(teamId: string, query: string): Promise<MemorySearchIpcResponse>
+  /** Forwards a GET or PUT under the packs route; a refusal comes back as its status. */
+  mexericaBotPacksRequest(
+    method: string,
+    path: string,
+    body?: unknown,
+  ): Promise<{ ok: true; body: unknown } | { ok: false; status: number }>
   mexericaSearchMessages(
     teamId: string,
     params: MessageSearchParams,
