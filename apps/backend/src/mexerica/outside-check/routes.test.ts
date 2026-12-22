@@ -41,7 +41,7 @@ beforeEach(() => {
         return Promise.resolve()
       },
       mark(_userId, provider, _revision, status) {
-        world.keys.set(provider, { ...(world.keys.get(provider) as StoredVoiceKey), status })
+        world.keys.set(provider, { ...(world.keys.get(provider)!), status })
 
         return Promise.resolve(true)
       },
@@ -146,7 +146,7 @@ describe('without the Google key it is off', () => {
   })
 
   test('a problem shows with the key it happened to, and goes once the key works', async () => {
-    const { revision } = world.keys.get('google') as StoredVoiceKey
+    const { revision } = world.keys.get('google')!
 
     await world.store.setProblem(OWNER, 'google', { kind: 'limit', revision, at: new Date() })
     expect((await ask('GET', '/')).body).toMatchObject({ keys: [{ problem: 'limit' }] })
