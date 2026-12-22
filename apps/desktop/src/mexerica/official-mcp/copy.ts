@@ -1,10 +1,7 @@
 import { t } from '../../i18n/index.ts'
 
-import type {
-  OfficialMcpError,
-  OfficialMcpId,
-  OfficialMcpProvider,
-} from '../../../shared/mexerica/official-mcp.ts'
+import type { OfficialMcpId, OfficialMcpProvider } from '../../../shared/mexerica/official-mcp.ts'
+import type { OfficialMcpError } from '../../../shared/mexerica/official-mcp-errors.ts'
 
 /** The card's line, in the app's language. */
 export function officialMcpDescription(id: OfficialMcpId): string {

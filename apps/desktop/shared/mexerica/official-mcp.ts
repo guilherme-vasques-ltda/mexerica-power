@@ -287,18 +287,3 @@ export function mediaConfirmation(id: string) {
 
   return `https://${AUTHORIZE_HOST.titanos}/conta/mcp/autorizar?media_upload=${id}`
 }
-
-export type OfficialMcpError =
-  'cancelled' | 'expired' | 'broad_consent' | 'unavailable' | 'too_many' | 'failed'
-
-const ERRORS: Record<string, OfficialMcpError> = {
-  access_denied: 'cancelled',
-  official_mcp_not_ready: 'expired',
-  official_mcp_not_found: 'expired',
-  official_mcp_broad_consent: 'broad_consent',
-  official_mcp_unavailable: 'unavailable',
-  official_mcp_too_many: 'too_many',
-}
-
-export const officialMcpError = (code: string | undefined): OfficialMcpError =>
-  code && Object.hasOwn(ERRORS, code) ? ERRORS[code] : 'failed'

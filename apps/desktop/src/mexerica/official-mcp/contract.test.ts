@@ -9,10 +9,11 @@ import {
   mediaRoute,
   newInitiator,
   officialMcpCategory,
-  officialMcpError,
   officialMcpMissing,
   parseOfficialMcpList,
 } from '../../../shared/mexerica/official-mcp.ts'
+import { officialMcpError } from '../../../shared/mexerica/official-mcp-errors.ts'
+import { LOOPBACK_IDS } from '../../../shared/mexerica/official-mcp-loopback.ts'
 
 const atlasError = (code: string, message = 'x') => ({ code, message })
 
@@ -277,4 +278,8 @@ test("only an https sign-in page on the provider's own host opens", () => {
   assert.equal(isAuthorizeUrl('bling', 'https://www.bling.com.br/authorize'), false)
   assert.equal(isAuthorizeUrl('conty', 'https://api.dinzo.com.br/oauth/authorize'), false)
   assert.equal(isAuthorizeUrl('himetrica', 'https://www.himetrica.com/oauth/authorize'), false)
+})
+
+test('only Bling returns the browser to the computer that started the sign-in', () => {
+  assert.deepEqual([...LOOPBACK_IDS], ['bling'])
 })
