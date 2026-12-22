@@ -269,6 +269,9 @@ fun ConversationScreen(
     }
     val rows = ChatRow.rows(session, ai.nuphos.android.ui.agent.rememberComputerPresence(auth.token, session.teamId, session.runtimeId))
     val openLink = rememberLinkHandler(nav)
+    LaunchedEffect(session, session.messages, session.baseIndex) { session.earlier.follow(session.messages, session.baseIndex) }
+    val reveal = ai.nuphos.android.mexerica.messagesearch.rememberMessageReveal(sessionId,
+        ready = session.loaded && !session.needsLoad && session.loadError == null, reach = session::reach)
 
     var showTriggers by remember(sessionId) { mutableStateOf(false) }
     // A Trigger's Edit starts a message to the agent; the composer below picks it up.
@@ -380,6 +383,7 @@ fun ConversationScreen(
                             latestRequest = session.scrollToLatestRevision,
                             modifier = Modifier.fillMaxSize(),
                             bottomInset = bottomInset,
+                            reveal = reveal,
                         ) { row ->
                             ChatRowView(
                                 row = row,
@@ -396,6 +400,7 @@ fun ConversationScreen(
                         }
                     } }
                 }
+                ai.nuphos.android.mexerica.messagesearch.MessageRevealNotice(reveal, Modifier.align(Alignment.TopCenter))
                 val behindComposer = chatCanvas
                 Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth()
                     // Rows show past the card's top and sides, but not as a cut-off line under it.
@@ -668,7 +673,7 @@ private fun ChatRowView(
             UserMessageContent(row.sender, row.text, selectable = selecting) { UserAttachments(row, session) }
         } else UserMessageContent(row.sender, row.text) { UserAttachments(row, session) }
         is ChatRow.AssistantText -> Column {
-            val closing = BotSticker.closing(row.id, row.messageId, session.messages)
+            val closing = BotSticker.closing(row.id, row.messageId, session.shownMessages)
             val text = closing?.text ?: row.text
             if (closing == null || text.isNotBlank()) {
                 if (row.reactable) MessageActions(
@@ -702,7 +707,7 @@ private fun ChatRowView(
             val uiBlock = remember(row.part) { ai.nuphos.android.mexerica.chatui.UiBlock.fromTool(row.part) }
             if (uiBlock != null) ai.nuphos.android.mexerica.chatui.UiBlockView(uiBlock, onLink)
             else if (row.part.secretRequest != null) SecretCard(row.part, session.reply(after = row.messageId), session)
-            else if (row.part.isIntegrationRequest && !isAnswered(session.messages, row.part)) IntegrationCard(row.part, session, onOpenConnectors)
+            else if (row.part.isIntegrationRequest && !isAnswered(session.shownMessages, row.part)) IntegrationCard(row.part, session, onOpenConnectors)
             else if (card != null) ToolCardView(card)
             else if (reference == null) ToolCallRow(row.part, row.canDecide, session, onOpenTool)
             else {
@@ -753,7 +758,7 @@ private fun ChatRowView(
             val generation = auth.generation
             val valid = { auth.aiAllowed && session.readAllowed && store.selectedTeam?.id == session.teamId &&
                 store.workspaceRevision == workspace && AiAccess.revision == consent && auth.generation == generation }
-            val report = ChatRow.failureReport(row.id, session.messages)?.takeIf { valid() }
+            val report = ChatRow.failureReport(row.id, session.shownMessages)?.takeIf { valid() }
             val retry = session.failedTurn(viewer)?.takeIf { it.rowId == row.id && valid() }
             var copied by remember(row.id, report) { mutableStateOf(false) }
             if (retry != null || report != null) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -765,7 +770,7 @@ private fun ChatRowView(
                 }
                 if (report != null) OutlinedButton(onClick = copy@{
                     if (!valid()) return@copy
-                    val current = ChatRow.failureReport(row.id, session.messages) ?: return@copy
+                    val current = ChatRow.failureReport(row.id, session.shownMessages) ?: return@copy
                     (context.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager)
                         .setPrimaryClip(android.content.ClipData.newPlainText(row.text, current))
                     copied = true
@@ -878,7 +883,7 @@ private fun MessageActions(
     }
     if (picking && viewer != null) ReactionPicker(onPick = { emoji ->
         picking = false
-        val shown = session.reactionDrafts.shown(messageId, session.messages.firstOrNull { it.id == messageId }?.reactions.orEmpty())
+        val shown = session.reactionDrafts.shown(messageId, session.shownMessages.firstOrNull { it.id == messageId }?.reactions.orEmpty())
         // Picking one the viewer already gave keeps it: the chip takes it back.
         if (shown.none { it.emoji == emoji && it.reactedBy(viewer) }) set(emoji, true)
     }, onDismiss = { picking = false })

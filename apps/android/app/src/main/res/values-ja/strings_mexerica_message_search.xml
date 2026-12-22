@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Search inside messages and the Unread filter (MEP-1743). -->
+<resources>
+    <string name="mexerica_home_filter_messages">メッセージ</string>
+    <string name="mexerica_home_filter_unread">未読</string>
+    <string name="mexerica_home_search_placeholder_messages">Bot、タスク、メッセージを検索</string>
+    <string name="mexerica_home_nothing_body_messages">「%1$s」を含むBot、タスク、質問、メッセージはありません</string>
+    <string name="mexerica_search_failed">メッセージを検索できませんでした。接続を確認してください。</string>
+    <string name="mexerica_search_indexing">古いメッセージはまだ検索に追加中です。</string>
+    <string name="mexerica_search_opening">メッセージを探しています…</string>
+    <string name="mexerica_search_gone">このメッセージはもう会話にありません。</string>
+    <string name="mexerica_search_open_failed">このメッセージを開けませんでした。接続を確認して、もう一度お試しください。</string>
+    <string name="mexerica_home_unread_empty">未読はありません</string>
+    <string name="mexerica_home_unread_empty_body">新しい内容がある会話がここに表示されます。</string>
+    <string name="mexerica_search_loading_more">読み込み中…</string>
+</resources>

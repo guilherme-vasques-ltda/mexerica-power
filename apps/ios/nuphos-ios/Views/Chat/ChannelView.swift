@@ -37,6 +37,8 @@ struct ChannelView: View {
     @State private var replyFocus = 0
     /// The post a quote was tapped for: scrolled to and flashed.
     @State private var jump: TranscriptJump?
+    /// Mexerica (MEP-1743): the post a search asked to open at.
+    @State private var reveal = MessageReveal()
     @State private var flashed: String?
     /// The Bot's desktop, opened from the header as its Task page opens it.
     @State private var desktop: DesktopSession?
@@ -557,12 +559,19 @@ struct ChannelView: View {
                        composer: AnyView(onboardingComposer.environment(store).readableWidth()), placeholder: AnyView(placeholder),
                        animatesArrivals: channel.animatesArrivals, softTopEdge: true, jump: jump, swipeAction: replyAction) { row in
             AnyView(rowView(row)
+                .background(MessageRevealMark(reveal: reveal, row: row.id))
                 .padding(.horizontal, 16)
                 .padding(.bottom, channel.botId == nil ? 12 : 16)
                 .readableWidth())
         }
         .ignoresSafeArea(.all, edges: .bottom)
         .ignoresSafeArea(.container, edges: .top)
+        .mexericaMessageReveal(reveal, sessionId: channel.channelId, ready: channel.loaded && channel.fresh && channel.loadError == nil,
+                               reach: channel.reach) { target in
+            let row = rows.row(of: target)
+            if let row { jump = TranscriptJump(rowID: row, direct: true) }
+            return row
+        }
         #else
         ScrollView {
             LazyVStack(spacing: 12) { ForEach(rows) { rowView($0) } }.padding(16)
@@ -688,6 +697,8 @@ enum ChannelPostJump {
 struct TranscriptJump: Equatable {
     let rowID: String
     var nonce = UUID()
+    /// Mexerica (MEP-1743): straight there, measured on arrival, for a row far from the reader.
+    var direct = false
 }
 
 /// A chat's icon: the one other member's face, or up to three members

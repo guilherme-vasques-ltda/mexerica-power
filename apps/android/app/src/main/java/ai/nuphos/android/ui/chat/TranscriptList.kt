@@ -1,5 +1,6 @@
 package ai.nuphos.android.ui.chat
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.interaction.DragInteraction
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Box
@@ -12,6 +13,7 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -78,6 +80,8 @@ internal fun TranscriptList(
     modifier: Modifier = Modifier,
     state: LazyListState = rememberLazyListState(),
     bottomInset: Dp = 0.dp,
+    /** Mexerica (MEP-1743): the message a search asked to open at. */
+    reveal: ai.nuphos.android.mexerica.messagesearch.MessageReveal? = null,
     content: @Composable (ChatRow) -> Unit,
 ) {
     var following by remember(state) { mutableStateOf(true) }
@@ -121,6 +125,21 @@ internal fun TranscriptList(
             }
         }
     }
+    val found = reveal?.found
+    val foundRow = found?.let { ai.nuphos.android.mexerica.messagesearch.MessageTarget.row(rows, it) } ?: -1
+    LaunchedEffect(found, foundRow) {
+        if (found == null || foundRow < 0) return@LaunchedEffect
+        following = false
+        autoScrolling = true
+        try {
+            withFrameNanos { }
+            state.scrollToItem(foundRow, -state.layoutInfo.viewportSize.height / 4)
+        } finally {
+            autoScrolling = false
+        }
+        reveal.shown(found)
+    }
+    val markedRow = reveal?.marked?.let { ai.nuphos.android.mexerica.messagesearch.MessageTarget.row(rows, it) } ?: -1
     // Rows can grow after the initial jump (e.g. an inline plan finishes loading).
     // While still following, keep the latest row in view; a reader scroll stops following.
     val lastIndex by rememberUpdatedState(rows.lastIndex)
@@ -148,7 +167,8 @@ internal fun TranscriptList(
             contentPadding = PaddingValues(start = 16.dp, top = 12.dp, end = 16.dp, bottom = 12.dp + bottomInset),
         ) {
             itemsIndexed(rows, key = { _, row -> row.id }) { index, row ->
-                Column(Modifier.padding(bottom = transcriptRowSpacing(row, rows.getOrNull(index + 1)))) { content(row) }
+                Column(Modifier.padding(bottom = transcriptRowSpacing(row, rows.getOrNull(index + 1)))
+                    .then(if (index == markedRow) Modifier.background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f), RoundedCornerShape(12.dp)) else Modifier)) { content(row) }
             }
         }
         // iOS `latestButton` (TranscriptList.swift:189-203): a filled, neutral capsule with the Lucide arrow, 16 from the side and 12 up.

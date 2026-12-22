@@ -96,6 +96,10 @@ swiftc -parse-as-library nuphos-ios/Services/Chat/JSONValue.swift nuphos-ios/Mex
 swiftc -parse-as-library nuphos-ios/Mexerica/Home/BotSections.swift nuphos-ios/Mexerica/Home/HomeSearch.swift nuphos-ios/Mexerica/Home/AutomationCalendar.swift nuphos-ios/Mexerica/Home/AutomationRule.swift \
   nuphos-ios/Mexerica/Home/MexericaHomeCapabilities.swift tests/support/LinuxLocalized.swift tests/MexericaHomeTests.swift -o "$test_dir/mexerica-home-tests"
 "$test_dir/mexerica-home-tests" Shared/Localizable.xcstrings
+# Search inside messages: the server's answer, with and without the search, and the way back to an old message (MEP-1743).
+swiftc -parse-as-library -default-isolation MainActor nuphos-ios/Services/Chat/JSONValue.swift nuphos-ios/Mexerica/MessageSearch/MessageSearch.swift \
+  nuphos-ios/Mexerica/MessageSearch/EarlierTranscript.swift tests/MessageSearchTests.swift -o "$test_dir/message-search-tests"
+"$test_dir/message-search-tests"
 # Berga on the Bots list: the count, the routes and the answers, with and without the server's Berga (MEP-657).
 swiftc -parse-as-library nuphos-ios/Mexerica/Berga/MexericaBerga.swift tests/MexericaBergaTests.swift -o "$test_dir/mexerica-berga-tests"
 "$test_dir/mexerica-berga-tests"

@@ -1,7 +1,10 @@
 package ai.nuphos.android.mexerica.home
 
 import ai.nuphos.android.R
+import ai.nuphos.android.mexerica.messagesearch.MessageHit
+import ai.nuphos.android.mexerica.messagesearch.MessageSearchState
 import ai.nuphos.android.model.AgentConversation
+import ai.nuphos.android.model.HistoryTime
 import ai.nuphos.android.session.BotQuestion
 import ai.nuphos.android.session.OpenQuestions
 import ai.nuphos.android.ui.components.AgentAvatar
@@ -36,11 +39,13 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -70,12 +75,14 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 /** Where a search result leads; Home opens each as it does today. */
 class SearchActions(
     val openBot: (AgentConversation) -> Unit,
     val openTask: (AgentConversation) -> Unit,
     val openInbox: (BotQuestion) -> Unit,
+    val openMessage: (MessageHit) -> Unit,
 )
 
 private sealed interface TaskResults {
@@ -87,7 +94,8 @@ private sealed interface TaskResults {
 
 /**
  * The Search tab (MEP-413): one field for Bots, Tasks and Inbox questions, with filters and the recent searches.
- * Bots and questions are matched here, without accents or case; Tasks through the conversation listing's `search`.
+ * Bots and questions are matched here, without accents or case; Tasks through the conversation listing's `search`, and
+ * messages through the server's own search, which only looks where the person can read (MEP-1743).
  */
 @Composable
 fun MexericaSearchPage(home: MexericaHome, bots: List<AgentConversation>, inbox: OpenQuestions?, actions: SearchActions, modifier: Modifier = Modifier) {
@@ -102,22 +110,30 @@ fun MexericaSearchPage(home: MexericaHome, bots: List<AgentConversation>, inbox:
     val keyboard = LocalSoftwareKeyboardController.current
     val q = query.trim()
     LaunchedEffect(q, home.teamId, filter) {
-        if (q.isEmpty() || home.teamId == null || filter == SearchFilter.Bots || filter == SearchFilter.Inbox) { tasks = TaskResults.Idle; return@LaunchedEffect }
+        if (q.isEmpty() || home.teamId == null || (filter != SearchFilter.All && filter != SearchFilter.Tasks)) { tasks = TaskResults.Idle; return@LaunchedEffect }
         tasks = TaskResults.Searching
         delay(300)
         tasks = try {
             TaskResults.Found(MexericaHomeApi.searchTasks(home.token, home.teamId, q).filter { SearchText.matches(q, it.displayTitle) })
         } catch (e: CancellationException) { throw e } catch (e: Exception) { TaskResults.Failed }
     }
+    val messages = home.messages
+    val scope = rememberCoroutineScope()
+    var retry by remember { mutableStateOf(0) }
+    LaunchedEffect(q, messages, filter, retry) {
+        if (q.isEmpty()) messages.clear()
+        else if (filter == SearchFilter.All || filter == SearchFilter.Messages) messages.search(q) { delay(300) }
+    }
+    LaunchedEffect(messages.available) { if (!messages.available && filter == SearchFilter.Messages) filter = SearchFilter.All }
     fun remember(text: String) { recents.add(text); recent = recents.list() }
     val sections = home.sections?.takeIf { home.sectionsReady }?.sections.orEmpty()
     val botHits = if (q.isEmpty()) emptyList() else bots.filter { SearchText.matches(q, MexericaHome.rowTitle(it), it.previewLine) }
     val questionHits = if (q.isEmpty()) emptyList() else inbox?.waiting.orEmpty().filter { SearchText.matches(q, it.request.question, it.sourceTitle) }
     Column(modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface).statusBarsPadding().testTag("mexerica-search")) {
-        SearchField(query, { query = it }, focus) { if (q.isNotEmpty()) { remember(q); keyboard?.hide() } }
+        SearchField(query, { query = it }, focus, messages.available) { if (q.isNotEmpty()) { remember(q); keyboard?.hide() } }
         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 6.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            SearchFilter.entries.forEach { f -> Chip(filterLabel(f), filter == f) { filter = f } }
+            SearchFilter.entries.filter { it != SearchFilter.Messages || messages.available }.forEach { f -> Chip(filterLabel(f), filter == f) { filter = f } }
         }
         LazyColumn(Modifier.fillMaxSize()) {
             if (q.isEmpty()) {
@@ -168,11 +184,70 @@ fun MexericaSearchPage(home: MexericaHome, bots: List<AgentConversation>, inbox:
                         subtitle = highlight(question.request.question, q), tag = "search-question:${question.id}") { remember(q); actions.openInbox(question) }
                 }
             }
-            if (shown == 0) item { Empty(q) }
+            if (messages.available && (filter == SearchFilter.All || filter == SearchFilter.Messages)) {
+                if (messages.phase != MessageSearchState.Phase.Found || messages.hits.isNotEmpty()) shown++
+                messageItems(this, messages, retry = { retry++ }, more = { scope.launch { messages.more() } }) { hit ->
+                    remember(q); keyboard?.hide(); actions.openMessage(hit)
+                }
+            }
+            if (shown == 0) item { Empty(q, messages.available) }
+            if (messages.available && messages.indexing && filter != SearchFilter.Bots && filter != SearchFilter.Tasks && filter != SearchFilter.Inbox) item {
+                Text(stringResource(R.string.mexerica_search_indexing), Modifier.padding(16.dp),
+                    style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
             item { Spacer(Modifier.height(24.dp)) }
         }
     }
     LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
+}
+
+/** The messages the server found, best match first, with the words marked. */
+private fun messageItems(scope: LazyListScope, state: MessageSearchState, retry: () -> Unit, more: () -> Unit, open: (MessageHit) -> Unit) {
+    val title = R.string.mexerica_home_filter_messages
+    when (state.phase) {
+        MessageSearchState.Phase.Idle -> Unit
+        MessageSearchState.Phase.Searching -> scope.item(key = "messages:searching") {
+            GroupTitle(stringResource(title), stringResource(R.string.mexerica_home_searching))
+            Column(Modifier.padding(horizontal = 16.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) { Skeleton(0.7f); Skeleton(0.45f) }
+        }
+        MessageSearchState.Phase.Failed -> scope.item(key = "messages:failed") {
+            GroupTitle(stringResource(title), null)
+            Retry(retry)
+        }
+        MessageSearchState.Phase.Found -> if (state.hits.isNotEmpty()) {
+            scope.item(key = "group:$title") { GroupTitle(stringResource(title), "${state.hits.size}${if (state.hasMore) "+" else ""}") }
+            scope.items(state.hits, key = { "message:${it.key}" }) { hit -> MessageRow(hit) { open(hit) } }
+            if (state.moreFailed) scope.item(key = "messages:more-failed") { Retry(more) }
+            else if (state.hasMore) scope.item(key = "messages:more") {
+                TextButton(onClick = more, enabled = !state.loadingMore, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("search-messages-more")) {
+                    Text(stringResource(if (state.loadingMore) R.string.mexerica_search_loading_more else R.string.agent_load_more))
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun Retry(retry: () -> Unit) {
+    Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(stringResource(R.string.mexerica_search_failed), Modifier.weight(1f).padding(vertical = 14.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
+        TextButton(onClick = retry, modifier = Modifier.testTag("search-messages-retry")) { Text(stringResource(R.string.try_again)) }
+    }
+}
+
+@Composable
+private fun MessageRow(hit: MessageHit, onClick: () -> Unit) {
+    val mark = SpanStyle(fontWeight = FontWeight.SemiBold, textDecoration = TextDecoration.Underline, color = MaterialTheme.colorScheme.onSurface)
+    val text = buildAnnotatedString {
+        hit.senderName?.let { append(it); append(": ") }
+        hit.fileName?.takeIf { it !in hit.snippet }?.let { append(it); append(" · ") }
+        val start = length
+        append(hit.snippet)
+        hit.matches.forEach { addStyle(mark, start + it.first, start + it.last + 1) }
+    }
+    ResultRow(leading = { if (hit.isBot) AgentAvatar(hit.sessionId, null, 40.dp) else Glyph(R.drawable.mexerica_home_chat, 40) },
+        title = AnnotatedString(hit.conversationTitle.ifBlank { stringResource(R.string.chats_untitled_chat) }), subtitle = text,
+        tag = "search-message:${hit.key}", side = hit.createdAt?.let { HistoryTime.stamp(it) }, onClick = onClick)
 }
 
 private fun <T> group(scope: LazyListScope, title: Int, rows: List<T>, key: (T) -> Any, row: @Composable (T) -> Unit) {
@@ -187,6 +262,7 @@ private fun filterLabel(filter: SearchFilter): String = stringResource(when (fil
     SearchFilter.Bots -> R.string.shell_page_bots
     SearchFilter.Tasks -> R.string.page_agent
     SearchFilter.Inbox -> R.string.shell_page_inbox
+    SearchFilter.Messages -> R.string.mexerica_home_filter_messages
 })
 
 /** [text] with the part that matches [query] underlined and bold. */
@@ -201,7 +277,7 @@ internal fun highlight(text: String, query: String): AnnotatedString {
 }
 
 @Composable
-private fun SearchField(value: String, onChange: (String) -> Unit, focus: FocusRequester, onSearch: () -> Unit) {
+private fun SearchField(value: String, onChange: (String) -> Unit, focus: FocusRequester, messages: Boolean, onSearch: () -> Unit) {
     val colors = MaterialTheme.colorScheme
     val label = stringResource(R.string.mexerica_home_search_label)
     Row(
@@ -213,7 +289,7 @@ private fun SearchField(value: String, onChange: (String) -> Unit, focus: FocusR
         Icon(painterResource(R.drawable.mexerica_home_search), null, Modifier.size(22.dp), tint = colors.onSurfaceVariant)
         Spacer(Modifier.width(10.dp))
         Box(Modifier.weight(1f).padding(vertical = 14.dp)) {
-            if (value.isEmpty()) Text(stringResource(R.string.mexerica_home_search_placeholder), color = colors.onSurfaceVariant,
+            if (value.isEmpty()) Text(stringResource(if (messages) R.string.mexerica_home_search_placeholder_messages else R.string.mexerica_home_search_placeholder), color = colors.onSurfaceVariant,
                 style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
             BasicTextField(value, onChange, singleLine = true, textStyle = MaterialTheme.typography.bodyLarge.copy(color = colors.onSurface),
                 cursorBrush = SolidColor(colors.onSurface),
@@ -250,12 +326,15 @@ private fun GroupTitle(title: String, side: String?) {
 }
 
 @Composable
-private fun ResultRow(leading: @Composable () -> Unit, title: AnnotatedString, subtitle: AnnotatedString?, tag: String, onClick: () -> Unit) {
+private fun ResultRow(leading: @Composable () -> Unit, title: AnnotatedString, subtitle: AnnotatedString?, tag: String, side: String? = null, onClick: () -> Unit) {
     Row(Modifier.fillMaxWidth().heightIn(min = 60.dp).clickable(onClick = onClick).padding(horizontal = 16.dp, vertical = 8.dp).testTag(tag),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
         leading()
         Column(Modifier.weight(1f)) {
-            Text(title, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(title, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                if (side != null) Text(side, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
             if (subtitle != null && subtitle.isNotEmpty()) Text(subtitle, style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
         }
@@ -276,12 +355,12 @@ private fun Skeleton(fraction: Float) {
 }
 
 @Composable
-private fun Empty(query: String) {
+private fun Empty(query: String, messages: Boolean) {
     Column(Modifier.fillMaxWidth().padding(horizontal = 32.dp, vertical = 48.dp).testTag("mexerica-search-empty"),
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Icon(painterResource(R.drawable.mexerica_home_search), null, Modifier.size(32.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
         Text(stringResource(R.string.mexerica_home_nothing), style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
-        Text(stringResource(R.string.mexerica_home_nothing_body, query), style = MaterialTheme.typography.bodyMedium,
+        Text(stringResource(if (messages) R.string.mexerica_home_nothing_body_messages else R.string.mexerica_home_nothing_body, query), style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
     }
 }
