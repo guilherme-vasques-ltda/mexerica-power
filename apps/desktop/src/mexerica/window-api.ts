@@ -67,6 +67,7 @@ import type { HomeOperation, HomeResponse } from './home/contract'
 import type { McpExtrasWindowApi } from './mcp-extras/window-bridge'
 import type { CenterCommand, CenterResult } from './memory-center/contract'
 import type { MethodCommand, MethodResult } from './methods/contract'
+import type { CatalogResult } from '../../shared/mexerica/plugin-catalog'
 import type { PluginOp, Snapshot } from './plugins/contract'
 import type { ProjectCommand, ProjectResult, RecallMode } from './project-memory/contract'
 import type { ProjectResponse } from './projects/contract'
@@ -75,6 +76,13 @@ import type { BotReactionsPreference, ReactionCapabilities } from './reactions/c
 import type { SealedWindowApi } from './sealed-window-api'
 import type { SessionRecentsWindowApi } from './search/session-recents-window-api'
 import type { TaskOperation, TaskResult, TaskScope } from './shared-tasks/contract'
+import type {
+  ModelCatalog,
+  ModelResult,
+  ModelScope,
+  ModelSetting,
+  TeamDefaultModel,
+} from '../../shared/mexerica/team-default-model'
 import type { SkillApprovalWindowApi } from './skill-approval/window-api'
 import type { SkillLinksWindowApi } from './skill-links/window-api'
 import type {
@@ -204,8 +212,12 @@ type MexericaBridge = AiBridge & {
   atlasGithubAccountRules(teamId: string): Promise<unknown>
   atlasWriteGithubAccountRules(teamId: string, input: unknown): Promise<unknown>
   /** The raw answer of the team's default model route; null when the server has none. */
-  mexericaTeamDefaultModel(teamId: string): Promise<unknown>
-  mexericaSaveTeamDefaultModel(teamId: string, value: unknown): Promise<unknown>
+  mexericaTeamDefaultModel(scope: ModelScope): Promise<ModelSetting>
+  mexericaDefaultModelCatalog(scope: ModelScope, runtimeId: string): Promise<ModelCatalog>
+  mexericaSaveTeamDefaultModel(
+    scope: ModelScope,
+    value: TeamDefaultModel | null,
+  ): Promise<ModelResult<unknown>>
   mexericaVoiceCapabilities(teamId?: string): Promise<VoiceCapabilities | null>
   mexericaVoiceKeys(): Promise<VoiceKey[]>
   mexericaSaveVoiceKey(provider: VoiceKeyProvider, key: string): Promise<VoiceKey>
@@ -323,6 +335,7 @@ type MexericaBridge = AiBridge & {
   mexericaAcceptGeminiTerms(version: number): Promise<{ version: number; accepted: boolean }>
   onMexericaStopReading(cb: () => void): () => void
   mexericaPlugins(teamId: string, op: PluginOp): Promise<Snapshot>
+  mexericaPluginCatalog(teamId: string): Promise<CatalogResult>
   mexericaBerga(teamId: string, op: BergaOperation): Promise<BergaResponse>
   mexericaHome(teamId: string, op: HomeOperation): Promise<HomeResponse>
   mexericaProjects(teamId: string, op: AnyProjectOperation): Promise<ProjectResponse>

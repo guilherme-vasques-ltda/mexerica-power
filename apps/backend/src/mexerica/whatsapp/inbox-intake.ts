@@ -3,6 +3,7 @@ import { readSettings, retentionOf } from './settings'
 import type { BridgeClient, BridgeEvents } from './bridge-client'
 import type { Inbox } from './inbox'
 import type { WhatsappNumber } from './numbers'
+import type { Suspension } from './suspension'
 
 const CHAT = /^[0-9A-Za-z.:_-]{1,96}@(s\.whatsapp\.net|g\.us|lid)$/
 const MESSAGE_ID = /^[0-9A-Za-z_-]{1,128}$/
@@ -49,6 +50,8 @@ export function admitsMessage(
 export type IntakeDeps = GroupRule & {
   numbers: { get(botId: string): Promise<WhatsappNumber | null> }
   inbox: Pick<Inbox, 'receive'>
+  /** True while the plugin platform has this number switched off; nothing then enters. */
+  suspended?: Suspension
   now?: () => Date
   log?: (event: string, fields?: Record<string, unknown>) => void
   /** Queues a stored audio or video to be transcribed when its owner turned that on. */
@@ -76,13 +79,24 @@ export async function receiveMessage(
 
     return false
   }
+  if (await deps.suspended?.(number)) {
+    deps.log?.('whatsapp.intake_refused', { reason: 'suspended' })
+
+    return false
+  }
   const now = (deps.now ?? (() => new Date()))()
 
   if (history && event.timestamp * 1000 < now.getTime() - retentionOf(number) * DAY_MS) {
     return false
   }
-  const stillLive = async () =>
-    refusalOf(await deps.numbers.get(event.account), event, deps, history) === null
+  const stillLive = async () => {
+    const current = await deps.numbers.get(event.account)
+
+    return (
+      refusalOf(current, event, deps, history) === null &&
+      !(current && (await deps.suspended?.(current)))
+    )
+  }
   const { wake: mode, power } = readSettings(number.settings)
   const groupAllowed = !event.group || power === 'reply-groups'
   const wakes = !history && mode !== 'on-demand' && power !== 'view' && groupAllowed

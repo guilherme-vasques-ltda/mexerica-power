@@ -66,6 +66,7 @@ import { mexericaSkillApprovalConfig } from './config/mexerica-skill-approval'
 import { mexericaSkillsDiscoverConfig } from './config/mexerica-skills-discover'
 import { mexericaChatMapsConfig } from './config/mexerica-chat-maps'
 import { mexericaLinearConfig } from './config/mexerica-linear'
+import { mexericaPluginPlatformConfig } from './config/mexerica-plugin-platform'
 import { mexericaTranscriptionConfig } from './config/mexerica-transcription'
 import { mexericaVaultEntriesConfig } from './config/mexerica-vault-entries'
 import { mexericaVoiceConfig } from './config/mexerica-voice'
@@ -155,6 +156,7 @@ export const config = {
   mexericaOpenAIAsync: mexericaOpenAIAsyncConfig(),
   mexericaSkillLinks: mexericaSkillLinksConfig(),
   mexericaLinear: mexericaLinearConfig(),
+  mexericaPluginPlatform: mexericaPluginPlatformConfig(),
   mexericaSkillsDiscover: mexericaSkillsDiscoverConfig(),
   mexericaSkillApproval: mexericaSkillApprovalConfig(),
   mexericaChatMaps: mexericaChatMapsConfig(),

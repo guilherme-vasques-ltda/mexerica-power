@@ -1,0 +1,22 @@
+<resources>
+    <string name="mexerica_platform_empty">Nessun Mexerica Plugins da mostrare per ora.</string>
+    <string name="mexerica_platform_off">Disattivato</string>
+    <string name="mexerica_platform_unavailable">Non disponibile</string>
+    <string name="mexerica_platform_reason_active">Pronto all’uso.</string>
+    <string name="mexerica_platform_reason_off">Non attivo per il tuo team, il tuo account o questo Bot, oppure non ancora collegato.</string>
+    <string name="mexerica_platform_reason_unavailable">Impossibile verificare questo plugin ora. Riprova tra poco.</string>
+    <string name="mexerica_platform_origin_builtin">Viene fornito con l\'app</string>
+    <string name="mexerica_platform_origin_official">Ufficiale</string>
+    <string name="mexerica_platform_origin_third_party">Di terze parti</string>
+    <string name="mexerica_platform_gmail">I Bot leggono e inviano e-mail dagli account Gmail che consenti.</string>
+    <string name="mexerica_platform_refusal_suspended">Questo plugin è in pausa. Le tue impostazioni sono conservate.</string>
+    <string name="mexerica_platform_refusal_team">Il tuo team non ha attivato questo plugin.</string>
+    <string name="mexerica_platform_refusal_holder">Il titolare dell’account non ha consentito questo plugin.</string>
+    <string name="mexerica_platform_refusal_bot">Questo Bot non può usare questo plugin.</string>
+    <string name="mexerica_platform_refusal_channel">Questa connessione non può usare questo plugin.</string>
+    <string name="mexerica_platform_refusal_server">Questo plugin è disattivato su questo server.</string>
+    <string name="mexerica_platform_refusal_service">Questo plugin è disattivato nelle impostazioni del suo servizio.</string>
+    <string name="mexerica_platform_refusal_cannot">Questo plugin non può farlo.</string>
+    <string name="mexerica_platform_refusal_default">Questa azione non è stata consentita.</string>
+    <string name="mexerica_platform_active">Attivo</string>
+</resources>
