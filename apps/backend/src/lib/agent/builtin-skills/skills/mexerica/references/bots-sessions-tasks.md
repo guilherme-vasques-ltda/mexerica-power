@@ -18,7 +18,7 @@ If Desktop cannot confirm what happened to a message or the reply took too long,
 
 Open **Bots** and choose your own private Bot. Select **+** beside its name in the conversation to start a blank topic. Select the Bot’s name to return to the main conversation, or a topic to resume it. Switching tabs does not stop a reply in another tab.
 
-Each topic uses the same Bot’s identity and standing instructions, not a copy of the Bot. Only you can open it. Topics keep their own history and drafts but do not read from or save to **Memories**. Connected accounts such as Titanos are not available in topics; use the main conversation for them. The **+** is available only for supported Bots on servers that support topics.
+Each topic uses the same Bot’s identity and standing instructions, not a copy of the Bot. Only you can open it. Topics keep their own history and drafts but do not read from or save to **Memories**. Connected accounts such as Titanos work in topics when you allowed them for that Bot, following its **Always**, **On request** or **Off** choice; what you load in one topic stays in that topic. The **+** is available only for supported Bots on servers that support topics.
 
 You can choose a model and add instructions just for the new topic. To start work from the main chat, try `/sidechat rode com o Opus 5.5 uma análise XYZ`. The name must match a model on one of your available connections. If the choice is unclear or unavailable, choose a connection and model before sending. Choosing a model here does not switch the main chat or any other topic.
 
