@@ -1,6 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { BrowserWindow, dialog } from 'electron'
 
+import { runBotDeletion } from '../../src/mexerica/archived-chats/deletion.ts'
 import {
   botDownloadLink,
   openUploadSlot,
@@ -17,6 +18,7 @@ import { readDownload, saveDownload } from './bot-download.ts'
 import { uploadBotFile } from './bot-upload.ts'
 import { driveHandler } from './drive.ts'
 
+import type { BotDeletionOp } from '../../src/mexerica/archived-chats/deletion.ts'
 import type { StorageRequest } from '../../src/mexerica/files/client.ts'
 import type { BotStorageOp } from '../../src/mexerica/files/contract.ts'
 import type { StoragePlaceOp } from '../../src/mexerica/files/places.ts'
@@ -128,6 +130,8 @@ export const botStorageChannels = {
   ) => runBotStorage(request, teamId, sessionId, op),
   'mexerica:storagePlace': (_e: unknown, teamId: string, op: StoragePlaceOp) =>
     runStoragePlace(request, teamId, op),
+  'mexerica:botDeletion': (_e: unknown, teamId: string, op: BotDeletionOp) =>
+    runBotDeletion(request, teamId, op),
   'mexerica:botStorageDownload': (
     e: IpcMainInvokeEvent,
     teamId: string | undefined,

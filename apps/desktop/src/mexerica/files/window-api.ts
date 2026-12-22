@@ -1,6 +1,7 @@
 import type { BotStorageResult } from './client'
 import type { BotStorageOp, StorageCapabilities, StorageQuota } from './contract'
 import type { StoragePlaceOp, StoragePlaceResult } from './places'
+import type { BotDeletionOp, BotDeletionResult } from '../archived-chats/deletion'
 import type { DriveOperation, DriveResponse } from '../drive/contract'
 
 export type StorageWindowApi = {
@@ -16,6 +17,10 @@ export type StorageWindowApi = {
     teamId: string,
     op: Op,
   ): Promise<StoragePlaceResult<Op['kind']>>
+  mexericaBotDeletion<Op extends BotDeletionOp>(
+    teamId: string,
+    op: Op,
+  ): Promise<BotDeletionResult<Op['kind']>>
   mexericaBotStorageDownload(
     teamId: string | undefined,
     sessionId: string,

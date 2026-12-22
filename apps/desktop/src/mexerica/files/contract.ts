@@ -10,6 +10,8 @@ export type StorageCapabilities = {
   move?: true
   backup?: true
   device?: true
+  /** Deleting one's own archived Bot for good, with its files (MEP-1606). */
+  botDeletion?: true
 }
 
 export const NO_STORAGE: StorageCapabilities = { botStorage: false, shared: false, quota: false }
@@ -92,6 +94,7 @@ export function parseStorageCapabilities(raw: unknown): StorageCapabilities {
     ...(raw.botStorageMove === true ? { move: true } : {}),
     ...(raw.botStorageBackup === true ? { backup: true } : {}),
     ...(raw.botStorageDevice === true ? { device: true } : {}),
+    ...(raw.botDeletion === true ? { botDeletion: true } : {}),
   }
 }
 
