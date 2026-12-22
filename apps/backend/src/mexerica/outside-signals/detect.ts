@@ -63,7 +63,8 @@ export function plain(text: string): string {
     .replaceAll(/\s+/g, ' ')
 }
 
-function phrasesIn(text: string): Set<PhraseSignal> {
+/** The orders the text says as it is written, with nothing decoded. */
+export function phrasesIn(text: string): Set<PhraseSignal> {
   const read = plain(text)
   const found = new Set<PhraseSignal>()
 
