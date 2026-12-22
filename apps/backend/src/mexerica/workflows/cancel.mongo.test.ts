@@ -5,9 +5,18 @@ import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:tes
 import { ObjectId } from 'mongodb'
 
 import { agentConversations } from '@/lib/agent/db/shared'
+import {
+  buildPendingUserMessage,
+  clearPendingUserMessages,
+  enqueuePendingUserMessage,
+} from '@/lib/agent/pending-messages'
+import { startQueuedTurn } from '@/lib/agent/queued-turn'
+import { dispatchTask, taskMessageId } from '@/lib/agent/reminder-task'
 import { reminders, setupReminderIndexes } from '@/lib/agent/reminders'
+import { installTurnRunner, resetTurnRunner } from '@/lib/agent/turn-runner'
 import { closeDb, connectDb } from '@/lib/db'
 import { teams } from '@/lib/identity/shared'
+import { awaitQueuedTurn } from '@/routes/agent/run-registry'
 
 import { cancelledStageView } from './cancel'
 import { resetStageRunners, setStageRunners } from './ports'
@@ -305,6 +314,97 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('cancelling a workflow run', () =
       if (claimed) expect(await skipStaleWorkflowAlarm(claimed, now())).toBe(true)
       expect((await wakeUp(key))?.status).toBe('cancelled')
       expect((await read(run)).cancelledStage?.settled).toBe('not_started')
+      await clean()
+    }
+  })
+
+  test('a step queued behind a busy conversation starts no turn once its run is cancelled', async () => {
+    const turns: string[][] = []
+
+    installTurnRunner({
+      hasActiveAgentRunForSession: async () => false,
+      claimAgentRunForSession: async () => () => {},
+      claimAgentRunOrEnqueue: async (args) => {
+        await enqueuePendingUserMessage(args.userId, args.sessionId, args.message)
+
+        return { mode: 'queued' }
+      },
+      runAgentForTrigger: async ({ messages }) => {
+        turns.push(messages.filter((row) => row.role === 'user').map((row) => row.id))
+
+        return { status: 'completed' }
+      },
+    })
+    try {
+      const gone = await dispatched()
+      const goneAlarm = await claim(gone.key)
+
+      await dispatchTask(goneAlarm, now())
+      expect((await wakeUp(gone.key))?.status).toBe('delivered')
+      const cancelled = await cancelRun(team, gone.id, now(), userId)
+
+      expect(cancelledStageView(cancelled.cancelledStage, now())).toBe('may_finish')
+      const live = await dispatched()
+      const liveAlarm = await claim(live.key)
+
+      await dispatchTask(liveAlarm, now())
+      for (let turn = 0; turn < 3; turn += 1) await startQueuedTurn(userId, sessionId)
+
+      expect(turns.flat()).toEqual([taskMessageId(liveAlarm)])
+      expect((await read(gone.run)).cancelledStage?.settled).toBe('not_started')
+      expect((await read(live.run)).status).toBe('running')
+    } finally {
+      resetTurnRunner()
+      await clearPendingUserMessages(userId, sessionId)
+    }
+  })
+
+  test('a channel message does not carry a cancelled step into its own turn', async () => {
+    installTurnRunner({
+      claimAgentRunOrEnqueue: async (args) => {
+        await enqueuePendingUserMessage(args.userId, args.sessionId, args.message)
+
+        return { mode: 'queued' }
+      },
+    })
+    try {
+      const gone = await dispatched()
+
+      await dispatchTask(await claim(gone.key), now())
+      const live = await dispatched()
+      const liveAlarm = await claim(live.key)
+
+      await dispatchTask(liveAlarm, now())
+      const own = buildPendingUserMessage({
+        renderedText: 'Hello',
+        source: 'slack.thread',
+        actorUserId: userId,
+      })
+
+      await enqueuePendingUserMessage(userId, sessionId, own)
+      await cancelRun(team, gone.id, now(), userId)
+      const turn = await awaitQueuedTurn({ userId, sessionId, messageId: own.id })
+
+      if (turn.mode !== 'run') throw new Error(turn.mode)
+      turn.release()
+      expect(turn.carried.map((message) => message.id)).toEqual([taskMessageId(liveAlarm)])
+      expect((await read(gone.run)).cancelledStage?.settled).toBe('not_started')
+    } finally {
+      resetTurnRunner()
+      await clearPendingUserMessages(userId, sessionId)
+    }
+  })
+
+  test('a result that arrives while the run is cancelled is never lost', async () => {
+    for (let round = 0; round < 15; round += 1) {
+      const { run, id, key } = await dispatched()
+
+      await deliver(key)
+      await Promise.all([
+        report(id, key, 'Finished work'),
+        cancelRun(team, id, now(), userId).catch(() => null),
+      ])
+      expect(await read(run)).toMatchObject({ tokens: 40, lastOutput: 'Finished work' })
       await clean()
     }
   })

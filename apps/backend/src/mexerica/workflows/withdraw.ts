@@ -5,11 +5,13 @@ import { ObjectId } from 'mongodb'
 import { cancelReminder, reminders } from '@/lib/agent/reminders'
 import { AppError } from '@/lib/errors'
 import { logError, logEvent } from '@/lib/observability'
+import { alarmId } from '@/mexerica/todo-policy/continuation'
 
 import { workflowRuns } from './store'
 import { isFirstWakeUp } from './transitions'
 
 import type { WorkflowRun } from './store'
+import type { PendingUserMessage } from '@/lib/agent/pending-message-types'
 import type { Reminder } from '@/lib/agent/reminders'
 
 const PREFIX = 'wf-'
@@ -71,6 +73,19 @@ export async function settleNotStarted(
   )
 }
 
+/** The step a wake-up belongs to: whether its run still waits for it, or null when it is no step. */
+async function stepOf(reminder: Pick<Reminder, 'kind' | 'dedupeKey' | 'teamId'>) {
+  if (reminder.kind !== 'alarm' || !reminder.dedupeKey?.startsWith(PREFIX)) return null
+  const effectKey = reminder.dedupeKey.slice(PREFIX.length)
+  const runId = EFFECT_KEY.exec(effectKey)?.[1]
+
+  if (!runId) return null
+  const run = await workflowRuns().findOne({ _id: new ObjectId(runId), teamId: reminder.teamId })
+  const waited = run?.status === 'running' && run.pendingEffectKey === effectKey
+
+  return { effectKey, runId, run, waited }
+}
+
 /**
  * The delivery's last look before it wakes the Bot: a wake-up whose run ended, paused or moved on is
  * settled as cancelled and starts no turn. It covers one created or claimed while that happened.
@@ -79,14 +94,11 @@ export async function skipStaleWorkflowAlarm(
   reminder: Pick<Reminder, '_id' | 'kind' | 'dedupeKey' | 'teamId' | 'attempts'>,
   now: Date,
 ): Promise<boolean> {
-  if (reminder.kind !== 'alarm' || !reminder.dedupeKey?.startsWith(PREFIX)) return false
-  const effectKey = reminder.dedupeKey.slice(PREFIX.length)
-  const runId = EFFECT_KEY.exec(effectKey)?.[1]
+  const step = await stepOf(reminder)
 
-  if (!runId) return false
-  const run = await workflowRuns().findOne({ _id: new ObjectId(runId), teamId: reminder.teamId })
+  if (!step || step.waited) return false
+  const { effectKey, runId, run } = step
 
-  if (run?.status === 'running' && run.pendingEffectKey === effectKey) return false
   await reminders().updateOne(
     { _id: reminder._id, status: 'pending' },
     { $set: { status: 'cancelled' }, $unset: { lastError: '' } },
@@ -99,4 +111,45 @@ export async function skipStaleWorkflowAlarm(
   })
 
   return true
+}
+
+/**
+ * A busy conversation queues the wake-up, so its turn looks again as it starts: the steps nobody
+ * waits for any more are dropped from it, and everything else in the turn runs.
+ */
+export async function liveWorkflowSteps(
+  messages: PendingUserMessage[],
+  now = new Date(),
+): Promise<PendingUserMessage[]> {
+  const ids = messages.flatMap((message) => alarmId(message) ?? [])
+
+  if (ids.length === 0) return messages
+  const rows = await reminders()
+    .find({
+      _id: { $in: ids.map((id) => new ObjectId(id)) },
+      kind: 'alarm',
+      dedupeKey: { $regex: `^${PREFIX}` },
+    })
+    .toArray()
+  const dropped = new Set<string>()
+
+  for (const row of rows) {
+    const step = await stepOf(row)
+
+    if (!step || step.waited) continue
+    const id = row._id.toHexString()
+
+    dropped.add(id)
+    // One tried before may have reached the Bot, so it is not called unstarted.
+    const tried = messages.some((message) => message.attempts && alarmId(message) === id)
+
+    if (step.run && row.attempts <= 1 && !tried)
+      await settleNotStarted(step.run, step.effectKey, now)
+    logEvent('info', 'mexerica.workflow.queued_step_dropped', {
+      run_id: step.runId,
+      reminder_id: id,
+    })
+  }
+
+  return messages.filter((message) => !dropped.has(alarmId(message) ?? ''))
 }
