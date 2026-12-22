@@ -353,3 +353,54 @@ test('a failed send keeps the preview; one kept as a draft brings the app forwar
   assert.deepEqual(s.last(), { kind: 'notice', notice: 'saved_draft' })
   assert.equal(s.state.raised, 1)
 })
+
+test('Esc or a team change while sending waits for the result and says it', async () => {
+  for (const [outcome, expected] of [
+    ['sent', { kind: 'notice', notice: 'sent' }],
+    ['handed', { kind: 'notice', notice: 'handed' }],
+    ['draft', { kind: 'notice', notice: 'saved_draft' }],
+  ] as const) {
+    let settle: (result: AskResult) => void = () => {}
+    const s = setup(
+      {},
+      {
+        ask: () =>
+          new Promise((resolve) => {
+            settle = resolve
+          }),
+      },
+    )
+    const view = await toPreview(s)
+    const sending = s.session.act({ kind: 'send', text: 'Oi', revision: view.revision })
+
+    await s.session.act({ kind: 'cancel' })
+    s.state.team = 'team-b'
+    s.state.tick()
+    assert.equal(s.session.phase(), 'sending')
+    assert.equal((s.last() as Extract<PanelView, { kind: 'preview' }>).sending, true)
+    settle(outcome)
+    await sending
+    assert.deepEqual(s.last(), expected)
+    assert.equal(s.session.phase(), 'idle')
+  }
+})
+
+test('a team change that stops the send before it leaves discards the picture', async () => {
+  const s = setup(
+    {},
+    {
+      ask: async (_, __, current) => {
+        s.state.team = 'team-b'
+        assert.equal(current(), false)
+
+        return 'moved'
+      },
+    },
+  )
+  const view = await toPreview(s)
+
+  await s.session.act({ kind: 'send', text: 'Oi', revision: view.revision })
+  s.state.tick()
+  assert.deepEqual(s.last(), { kind: 'notice', notice: 'team_changed' })
+  assert.equal(s.session.phase(), 'idle')
+})

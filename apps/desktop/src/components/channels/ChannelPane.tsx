@@ -255,7 +255,9 @@ export function ChannelPane({
     if (destination.refused || (externalDirect && !destination.link)) {
       toast.error(t('This external Bot is unavailable in this conversation.'))
     } else if (!destination.link) {
-      void postDraft(text, filePaths, mentions, options)
+      const posted = postDraft(text, filePaths, mentions, options)
+
+      options?.confirm?.(posted)
       accepted = true
     } else if (filePaths.length || replying || options?.mode === 'queue' || !text.trim()) {
       toast.error(t('External Bots accept directed text only.'))
@@ -292,7 +294,7 @@ export function ChannelPane({
   }
 
   async function postDraft(...[text, paths, mentions, options]: Parameters<ComposerSend>) {
-    if (!text.trim() && paths.length === 0) return
+    if (!text.trim() && paths.length === 0) return false
     const reply = replying ?? undefined
     const key = [reply?.id, text, ...paths].join('\n')
     const id = unsent.current?.key === key ? unsent.current.id : crypto.randomUUID()
@@ -322,13 +324,15 @@ export function ChannelPane({
     } catch (error) {
       setSending((posts) => posts.filter((post) => post.id !== id))
       toast.apiError(t('Could not send the message'), error)
-      setRestore({ text, filePaths: paths, nonce: Date.now() })
+      if (!options?.confirm) setRestore({ text, filePaths: paths, nonce: Date.now() })
       setReplying((current) => current ?? reply ?? null)
 
-      return
+      return false
     }
     unsent.current = null
     refresh()
+
+    return true
   }
 
   // Mexerica: a message the Bot could not answer says why, with Try again (mexerica/turn-failure).

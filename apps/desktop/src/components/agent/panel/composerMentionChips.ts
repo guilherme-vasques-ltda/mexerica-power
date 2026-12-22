@@ -44,6 +44,9 @@ export type ComposerSend = (
     handoff?: CloudSetupHandoffPart
     /** Mexerica (MEP-1380): the model the person asked for this request's subtasks. */
     modelHint?: AgentMessageModelHint
+    /** Mexerica (MEP-1553): takes whether the message was posted, for a sender that puts a failed
+     *  one back itself. Only a chat's composer reports it. */
+    confirm?: (posted: Promise<boolean>) => void
   },
 ) => boolean | Promise<boolean>
 
