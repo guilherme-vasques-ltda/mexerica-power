@@ -44,6 +44,7 @@ export function attentionHeadline(item: Pick<BergaAttentionItem, 'kind' | 'title
     return t('Waiting for your approval: {title}', { title: item.title })
 
   if (item.kind === 'autopilot_paused') return t('Automatic checks are paused.')
+  if (item.kind === 'autopilot_review') return t('Keep or pause automatic checks?')
 
   return t('Automation paused: {title}', { title: item.title })
 }
@@ -58,9 +59,15 @@ export const attentionOpenLabel = (kind: BergaAttentionItem['kind']) => {
 }
 
 /** Why it stopped, as the app says it when it knows the reason, else as the server wrote it. */
-export const attentionDetail = (
-  item: Pick<BergaAttentionItem, 'detail' | 'reasonCode' | 'unread'>,
-) =>
-  item.unread === undefined
-    ? stepReason({ reason: item.detail, reasonCode: item.reasonCode })
-    : t('Unread notices: {count}', { count: item.unread })
+export function attentionDetail(
+  item: Pick<BergaAttentionItem, 'detail' | 'reasonCode' | 'unread' | 'scans' | 'opened'>,
+) {
+  if (item.scans !== undefined)
+    return t('After 30 days on. Checks: {checks}. Notices opened: {opened}.', {
+      checks: item.scans,
+      opened: item.opened ?? 0,
+    })
+  if (item.unread !== undefined) return t('Unread notices: {count}', { count: item.unread })
+
+  return stepReason({ reason: item.detail, reasonCode: item.reasonCode })
+}
