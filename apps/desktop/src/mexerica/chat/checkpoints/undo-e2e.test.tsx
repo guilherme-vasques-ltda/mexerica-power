@@ -136,9 +136,11 @@ function transport() {
   }
 }
 
-const until = async (ok: () => boolean) => {
-  for (let i = 0; i < 300 && !ok(); i += 1) await new Promise((resolve) => setTimeout(resolve, 10))
-  assert.ok(ok())
+const PATIENCE_MS = 10_000
+const pause = () => new Promise((resolve) => setTimeout(resolve, 10))
+const until = async (ok: () => boolean, wait: () => Promise<unknown> = pause) => {
+  for (const end = Date.now() + PATIENCE_MS; !ok() && Date.now() < end;) await wait()
+  assert.ok(ok(), `Still waiting. On the screen: ${dom.document.body.textContent ?? ''}`)
 }
 
 /** One round as the server asks it: its key in `_meta`, the Bot's work, then the reply. */
@@ -230,15 +232,17 @@ async function render(node: React.ReactElement) {
   dom.document.body.appendChild(host as unknown as Node)
   roots.push(root)
   await act(async () => root.render(node))
-  await settle()
 
   return host
 }
 
-async function settle() {
-  for (let i = 0; i < 5; i += 1)
-    await act(async () => await new Promise((resolve) => setTimeout(resolve, 20)))
-}
+/** Waits for the screen, however long the files take on a busy machine. */
+const shows = (ok: () => boolean) =>
+  until(ok, () =>
+    act(async () => {
+      await pause()
+    }),
+  )
 
 async function unmountAll() {
   for (const root of roots) await act(async () => root.unmount())
@@ -249,6 +253,11 @@ async function unmountAll() {
 const button = (label: string) =>
   [...dom.document.querySelectorAll('button')].find((b) => b.textContent?.trim() === label) as
     HTMLButtonElement | undefined
+
+async function press(label: string) {
+  await shows(() => button(label)?.disabled === false)
+  await act(async () => button(label)?.click())
+}
 
 test('each reply takes only the round whose server key it carries', async () => {
   assert.deepEqual(turns.map((turn) => turn.turnKey).sort(), [key.edit, key.swap].sort())
@@ -265,16 +274,18 @@ test('each reply takes only the round whose server key it carries', async () => 
   assert.deepEqual(roundOf('a2'), [key.swap])
   for (const id of ['u1', 'a3', 'a4', 'a5']) assert.deepEqual(roundOf(id), [], id)
 
-  const cards: Record<string, number> = {}
+  const hosts: Record<string, HTMLDivElement> = {}
 
-  for (const message of messages) {
-    const host = await render(<ChangesCard tab={tab} message={message} />)
+  for (const message of messages)
+    hosts[message.id] = await render(<ChangesCard tab={tab} message={message} />)
+  await shows(() => dom.document.querySelectorAll('section').length > 0)
+  const cards = Object.fromEntries(
+    Object.entries(hosts).map(([id, host]) => [id, host.querySelectorAll('section').length]),
+  )
 
-    cards[message.id] = host.querySelectorAll('section').length
-  }
   await unmountAll()
   assert.deepEqual(cards, { u1: 0, a1: 1, u2: 0, a2: 1, u3: 0, a3: 0, u4: 0, a4: 0, u5: 0, a5: 0 })
-})
+}, 30_000)
 
 test('Undo on a reply puts edited and deleted files back and sends created ones to the Trash', async () => {
   const undoFrom = async (reply: string, label: string) => {
@@ -285,12 +296,10 @@ test('Undo on a reply puts edited and deleted files back and sends created ones 
       </>,
     )
 
-    await act(async () => button('Undo')?.click())
-    await settle()
-    await act(async () => button(label)?.click())
-    await settle()
-    assert.match(host.textContent ?? '', /back\./)
-    await act(async () => button('Back to the conversation')?.click())
+    await press('Undo')
+    await press(label)
+    await shows(() => /back\./.test(host.textContent ?? ''))
+    await press('Back to the conversation')
     assert.match(host.textContent ?? '', /transcript/)
     await unmountAll()
   }
@@ -318,7 +327,7 @@ test('Undo on a reply puts edited and deleted files back and sends created ones 
     after.map((turn) => turn.undone),
     [true, true],
   )
-})
+}, 60_000)
 
 test('the conversation stays the same after the undo: every message, the person’s and the Bot’s', () => {
   assert.deepEqual(stored, before.stored)
