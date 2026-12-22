@@ -4,6 +4,7 @@ import { useLayoutEffect, useRef, useState } from 'react'
 
 import { Button } from '../../components/ui/button'
 import { IconButton } from '../../components/ui/icon-button'
+import { InputGroup, inputGroupControlClass } from '../../components/ui/input-group'
 import { t } from '../../i18n'
 import { queryClient } from '../../lib/query/client'
 
@@ -200,14 +201,14 @@ function Composer({
       <p className="text-[12px] text-secondary">
         {t('Anyone with access to this chat in Capy can read your message.')}
       </p>
-      <div className="flex items-end gap-2 rounded-xl border border-line-control bg-surface p-2 focus-within:border-line-focus">
+      <InputGroup className="flex items-end gap-2 rounded-xl border border-line-control bg-surface p-2">
         <textarea
           rows={2}
           maxLength={4000}
           dir="auto"
           aria-label={t('Message to the captain')}
           placeholder={t('Message to the captain')}
-          className="min-w-0 flex-1 resize-none bg-transparent px-1 py-1 text-[13px] text-main outline-none placeholder:text-tertiary"
+          className={`${inputGroupControlClass} min-w-0 flex-1 resize-none px-1 py-1 text-[13px] text-main placeholder:text-tertiary`}
           disabled={send.isPending}
           value={text}
           onChange={(event) => {
@@ -231,7 +232,7 @@ function Composer({
           <ArrowUp className="size-3.5" aria-hidden />
           {send.isPending ? t('Sending…') : send.isError ? t('Try again') : t('Send')}
         </Button>
-      </div>
+      </InputGroup>
       {send.isError && (
         <p role="alert" className="text-[12px] text-secondary">
           {t('Could not confirm what happened to this message.')}
