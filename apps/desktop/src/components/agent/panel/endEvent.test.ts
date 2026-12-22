@@ -80,3 +80,33 @@ test('effects drained before the updater runs wait for the next drain', () => {
   drain()
   assert.equal(fired.length, 1)
 })
+
+test('an automation run with no news ends without a notice', async () => {
+  const { noteTurnEnd } = await import('../../../mexerica/news-only/quietEnd.ts')
+  const ref = <T>(current: T) => ({ current })
+  const end = () => {
+    const fired: unknown[] = []
+
+    runEndEvent(
+      {
+        setTabs: (updater: (prev: Tab[]) => Tab[]) => void updater([]),
+        fireStopNotification: (notification: unknown) => void fired.push(notification),
+        deferEndUntilTextDrained: () => false,
+        pendingEndEffectsRef: ref([]),
+        tabsRef: ref([]),
+        textBuffersRef: ref(new Map()),
+        turnCompleteRef: ref(new Set(['stream'])),
+        turnPausedRef: ref(new Map()),
+        streamOwnersRef: ref(new Map()),
+        stoppedRunIdsRef: ref(new Map()),
+      } as unknown as Parameters<typeof Run>[0],
+      'stream',
+    )
+
+    return fired.length
+  }
+
+  noteTurnEnd('stream', { quiet: true })
+  assert.equal(end(), 0)
+  assert.equal(end(), 1)
+})

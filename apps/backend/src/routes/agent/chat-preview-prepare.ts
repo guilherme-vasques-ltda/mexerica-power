@@ -35,6 +35,7 @@ import { withUnattendedRun } from '@/mexerica/agent-prompt/unattended'
 import { beginCompactionTurn } from '@/mexerica/auto-compaction/active-turn'
 import { coordinationOnlyFor } from '@/mexerica/berga/full-access'
 import { loadBergaContinuity } from '@/mexerica/berga/history'
+import { openNewsTurn } from '@/mexerica/news-only/turn'
 import { isBerga, isBergaSession } from '@/mexerica/berga/marker'
 import { withoutQuestionIds } from '@/mexerica/berga/prompt'
 import { resolveTurnReply, takenWithReply as reply } from '@/mexerica/chat-connect-reply'
@@ -265,6 +266,8 @@ export async function persistPreviewTurnContext(
 export type PreparedPreviewTurn = {
   voice?: { prompt: VoicePrompt; instructions?: string } | null
   publicSearchRevision?: string
+  /** Mexerica (MEP-1768): only automations that speak when there is news started it. */
+  newsTurn?: boolean
   memory: PreviewTurnMemory | null
   personalMemory?: ReturnType<typeof personalMemoryForTurn>
   systemPrompt: string | undefined
@@ -463,6 +466,9 @@ export async function preparePreviewTurn(
           inputs.flatMap((m) => m.parts),
           { teamId, userId: actorUserId, sessionId },
         ).catch(inTurnLanguage(args.locale))
+  const newsTurn =
+    !args.resume &&
+    (await openNewsTurn({ sessionId, teamId, turnKey: requestId }, args.origin, delivered))
   // Mexerica: BERGA never reads a question's internal id, which it would repeat to the person.
   const forModel = (value: string) => (berga ? withoutQuestionIds(value) : value)
   const { lead, text } = turnPrompt({
@@ -471,14 +477,17 @@ export async function preparePreviewTurn(
     turnContext: await withReactionsContext({
       ...args,
       turnContext: brandForModel(
-        await withPageContext(withUnattendedRun(args.turnContext, args.origin, delivered), {
-          ...args,
-          coordinationOnly,
-          provider: args.endpoint.provider,
-          restrictedEngineTopic: Boolean(
-            engine?.botTopicRelay && engine.botTopicRelay.scope !== 'root',
-          ),
-        }),
+        await withPageContext(
+          withUnattendedRun(args.turnContext, args.origin, delivered, newsTurn),
+          {
+            ...args,
+            coordinationOnly,
+            provider: args.endpoint.provider,
+            restrictedEngineTopic: Boolean(
+              engine?.botTopicRelay && engine.botTopicRelay.scope !== 'root',
+            ),
+          },
+        ),
       ),
     }),
     carried: carried.length > 0 ? renderInjectedUserMessages(carried) : '',
@@ -486,6 +495,7 @@ export async function preparePreviewTurn(
   })
 
   return {
+    ...(newsTurn ? { newsTurn } : {}),
     ...(heldForVoice ? { voice } : {}),
     memory,
     personalMemory: personalMemoryForTurn(

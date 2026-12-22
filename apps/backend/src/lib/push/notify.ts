@@ -209,7 +209,7 @@ export function createTurnNotifier(deps: TurnNotifierDeps) {
 
       if (!outcome || (outcome.kind === 'approval' && run.approvalPushed)) return
       // Woken by a channel, it speaks there (channel_post); its last words are its own note.
-      if (run.channelWoken && outcome.kind === 'finished') return
+      if ((run.channelWoken || run.noNews) && outcome.kind === 'finished') return
       await deliver({
         run,
         body: async (conversation, language) => {

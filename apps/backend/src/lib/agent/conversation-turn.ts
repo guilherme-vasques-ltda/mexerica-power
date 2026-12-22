@@ -16,6 +16,7 @@ import { mayDeliverBotTopicRelay } from '@/mexerica/bot-topics/relay-authorizati
 import { resolveBotTopicRoot } from '@/mexerica/bot-topics/root'
 import { standingEmptyReplyNotes } from '@/mexerica/empty-reply/standing'
 import { scheduleIdleWarmCompactionAfterTurn } from '@/mexerica/idle-compaction/schedule'
+import { settleNewsRuns } from '@/mexerica/news-only/runs'
 import { isPublicSearchNotice } from '@/mexerica/engine/public-search-notice'
 import { claimReadsDelivery, readsFireStands } from '@/mexerica/scheduled-gate/reads/delivery'
 import { filterAutomaticFollowups } from '@/mexerica/todo-policy/continuation'
@@ -393,6 +394,7 @@ export async function runTurn(
     if (outcome.status === 'failed')
       throw new Error('Thread run failed; inspect the target conversation.')
     if (publicSearch) return outcome.finishReason
+    await settleNewsRuns(data.targetSessionId, fresh, outcome)
     const lost = outcome.finishReason?.startsWith('connection-lost')
 
     // A lost turn's fires started now; their slots wait for the restart check (reportIfRestarted).
@@ -419,6 +421,7 @@ export async function runTurn(
     return outcome.finishReason
   } catch (error) {
     if (error instanceof TurnRequeueDeferredError) throw error
+    await settleNewsRuns(data.targetSessionId, taken, { failed: true })
     await unmarkRead?.()
     await reportUndelivered(
       data,

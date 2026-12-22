@@ -165,6 +165,7 @@ export async function createTrigger(
       ...(ctx.sourceContext ? { sourceContext: ctx.sourceContext } : {}),
       ...(input.expiresAt ? { expiresAt: input.expiresAt } : {}),
       ...(input.timeoutSeconds !== undefined ? { timeoutSeconds: input.timeoutSeconds } : {}),
+      ...(input.notifyMode === 'news' ? { notifyMode: input.notifyMode } : {}),
       ...(dedupeKey ? { dedupeKey } : {}),
       ...(minIntervalSeconds !== undefined ? { minIntervalSeconds } : {}),
       ...(payloadFilters.length > 0 ? { payloadFilters } : {}),

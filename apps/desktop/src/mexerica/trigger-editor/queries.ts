@@ -46,6 +46,8 @@ export function useUpdateTrigger(teamId: string) {
             timeZone: updated.timeZone,
             expiresAt: updated.expiresAt,
             timeoutSeconds: updated.timeoutSeconds,
+            notifyMode: updated.notifyMode,
+            newsRuns: updated.newsRuns,
             scheduledGate: updated.scheduledGate,
             updatedAt: updated.updatedAt,
             enabled,

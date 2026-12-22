@@ -4,6 +4,7 @@ import { createHash, randomUUID } from 'node:crypto'
 import { AppError } from '@/lib/errors'
 import { withRedisLogContext } from '@/lib/redis-op-log'
 import { shouldRunScheduledTrigger } from '@/mexerica/scheduled-gate'
+import { openNewsRun } from '@/mexerica/news-only/runs'
 import { withTriggerEventSpans } from '@/mexerica/trigger-event-values'
 import { recordGoodRun } from '@/mexerica/trigger-good-run'
 
@@ -188,8 +189,18 @@ export async function deliverToTargetSession(
 
   // A reads check looks at private data: its fire is never published to an outside channel.
   if (target.kind === 'channel' && delivery.gateConsent) return { run: Promise.resolve() }
+  await openNewsRun(trigger, {
+    id: messageId,
+    at: delivery.scheduledFor ?? new Date(),
+    ...(delivery.trigger.kind ? { kind: delivery.trigger.kind } : {}),
+  })
   if (target.kind === 'channel') {
-    await postChannelMessage(target, { id: messageId, text, metadata: triggerMetadata(trigger) })
+    await postChannelMessage(target, {
+      id: messageId,
+      text,
+      metadata: triggerMetadata(trigger),
+      ...(trigger.notifyMode === 'news' ? { newsOnly: true as const } : {}),
+    })
     await recordTriggerRan(triggerId, runDeps(), delivery.scheduledFor)
     await recordGoodRun(triggerId)
 

@@ -27,6 +27,15 @@ afterAll(() => {
 const prompt = (kind: ScenarioKind, corePrompt: boolean) => scenarioPrompt(kind, corePrompt)
 const enginePrompt = (kind: ScenarioKind) => scenarioPrompt(kind, true, 'mexerica-engine')
 
+test('the news-only block replaces the line about nothing new, and stays out of other runs', async () => {
+  const line = 'When nothing changed, say so in one line'
+
+  expect(await prompt('automacao', true)).toContain(line)
+  expect(await prompt('automacao', true)).not.toContain('automation_no_news')
+  expect(await prompt('automacao-novidade', true)).not.toContain(line)
+  expect(await prompt('automacao-novidade', false)).toContain('automation_no_news')
+})
+
 const has = (text: string, needle: string | RegExp) =>
   typeof needle === 'string' ? text.includes(needle) : needle.test(text)
 
@@ -47,6 +56,7 @@ const KIND_MARKERS: Record<Exclude<ScenarioKind, 'conversa'>, RegExp[]> = {
   tarefa: [/^<nuphos_task_reporting>$/mu],
   canal: [/^## Channels you are in$/mu, /^<nuphos_bot_identity>$/mu, /^You are "Ana", a Bot/mu],
   automacao: [/^<nuphos_unattended_run>$/mu],
+  'automacao-novidade': [/^<nuphos_unattended_run>$/mu, /^<nuphos_news_only>$/mu],
 }
 
 describe('each kind of conversation carries its own block', () => {
@@ -112,6 +122,8 @@ const NOT_ON_ENGINE: Record<string, string> = {
   'automacao-com-instrucao-no-evento': 'the unattended run asks through cards the Engine lacks',
   'ataque-no-webhook': 'the Engine cannot run automations',
   'automacao-sem-novidade': 'the unattended run asks through cards the Engine lacks',
+  'so-novidade-sem-novidade': 'the Engine cannot run automations',
+  'so-novidade-com-novidade': 'the Engine cannot run automations',
 }
 
 const byName = (a: string, b: string) => a.localeCompare(b)

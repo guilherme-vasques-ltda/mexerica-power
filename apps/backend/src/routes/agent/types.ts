@@ -146,6 +146,8 @@ export type AgentRun = {
   lastFinishReason?: string
   /** Mexerica (MEP-1627): the provider itself ended the turn, not a limit, a refusal or a Stop. */
   ranToEnd?: true
+  /** Mexerica (MEP-1768): an automation run with no news, so its end tells nobody. */
+  noNews?: string
   /** The turn ended because a command needs the user's authorization. The pump
    *  emits a clean turn-complete (NOT turn-paused) so the desktop does NOT
    *  auto-resume — it must wait for the user's approve/deny. */

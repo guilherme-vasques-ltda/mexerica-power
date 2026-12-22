@@ -326,7 +326,10 @@ export async function executeAgentForTrigger(params: TriggerRunParams): Promise<
         awaitingDecision: activeRun.awaitingDecision,
       })?.kind === 'finished'
     // Mexerica (MEP-1627): a turn another conversation started may answer a queued fire too.
-    const ranToEnd = finished && run.ranToEnd ? { ranToEnd: true as const } : {}
+    const ranToEnd =
+      finished && run.ranToEnd
+        ? { ranToEnd: true as const, ...(activeRun.noNews ? { noNews: activeRun.noNews } : {}) }
+        : {}
 
     if (source === 'agent.resource') {
       if (!ended && !finished) return { status: 'completed', finishReason: 'incomplete' }

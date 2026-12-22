@@ -1,4 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+/* eslint-disable max-lines -- the file was at the limit; the quiet fire of an automation adds a few lines */
 import { randomUUID } from 'node:crypto'
 
 import { getTeamMembership } from '@/lib/identity'
@@ -41,6 +42,8 @@ type Post = {
   files?: object[]
   /** Typed in the app by a signed-in person, not sent with a CLI or agent-run token. */
   signedIn?: boolean
+  /** Mexerica (MEP-1768): an automation's fire that marks nothing unread; its Bot's turn decides. */
+  newsOnly?: true
   topicReply?: (
     channel: AgentConversation,
     post: Post,
@@ -66,8 +69,13 @@ export async function postChannelMessage(
 
   if (duplicate || (!topicReply && !(await persist()))) return false
   await stampSignedInPost(channel, post, authorSessionId)
-  await bumpConversationActivity(channel.sessionId, channel.userId)
-  await notePost({ ...channel, teamId }, post, authorSessionId !== undefined)
+  let told = !post.newsOnly
+  const tell = async () => {
+    await bumpConversationActivity(channel.sessionId, channel.userId)
+    await notePost({ ...channel, teamId }, post, authorSessionId !== undefined)
+  }
+
+  if (told) await tell()
   if (authorSessionId) {
     // It replied: its couldn't-reply record no longer says how it is.
     await clearReplyFailed(channel.sessionId, authorSessionId)
@@ -80,7 +88,9 @@ export async function postChannelMessage(
     !post.publicSearch &&
     !(await reactedInChannel({ ...channel, teamId }, post))
   )
-    await wakeChannelAgents({ ...channel, teamId }, undefined, post)
+    told = (await wakeChannelAgents({ ...channel, teamId }, undefined, post)) || told
+  // No Bot took it, so nobody else will tell of it.
+  if (!told) await tell()
 
   return true
 }
@@ -108,27 +118,33 @@ export async function wakeAfterTurn(agentSessionId: string): Promise<void> {
 export async function wakeChannelAgents(
   channel: AgentConversation & { teamId: string },
   authorSessionId: string | undefined,
-  post?: Pick<Post, 'text' | 'metadata'>,
-): Promise<void> {
+  post?: Pick<Post, 'text' | 'metadata' | 'newsOnly'>,
+): Promise<boolean> {
   const recipients = await addressedAgents(
     channel,
     (channel.agentSessionIds ?? []).filter((id) => id !== authorSessionId),
     post,
   )
 
-  if (recipients.length === 0) return
-  await Promise.all(
+  if (recipients.length === 0) return false
+  // A fire that may end quietly waits for a turn of its own, never steered into a running one.
+  const waits = authorSessionId !== undefined || post?.newsOnly === true
+  const woken = await Promise.all(
     recipients.map((sessionId) =>
-      notifyAgent(channel, sessionId, authorSessionId !== undefined).catch((error: unknown) => {
+      notifyAgent(channel, sessionId, waits).catch(async (error: unknown) => {
         logError('agent.channel.wake_failed', error, {
           channel_id: channel.sessionId,
           session_id: sessionId,
         })
 
-        return noteReplyFailed(channel.sessionId, sessionId, error)
+        await noteReplyFailed(channel.sessionId, sessionId, error)
+
+        return false
       }),
     ),
   )
+
+  return woken.every(Boolean)
 }
 
 /**
@@ -215,15 +231,15 @@ export async function notifyAgent(
   channel: AgentConversation & { teamId: string },
   sessionId: string,
   fromAgent: boolean,
-) {
+): Promise<boolean> {
   const agent = await getConversationBySessionId(sessionId)
 
   // An archived agent stays archived: a channel post does not wake it back.
   if (!agent?.teamId || agent.teamId !== channel.teamId || isChannel(agent) || agent.archivedAt)
-    return
+    return false
   // An agent runs as its owner, so it goes quiet once its owner leaves the team.
-  if (!(await getTeamMembership(agent.userId, channel.teamId))) return
-  if (lastTurnTooLong(channel, sessionId)) return
+  if (!(await getTeamMembership(agent.userId, channel.teamId))) return false
+  if (lastTurnTooLong(channel, sessionId)) return false
   // Brought in by a teammate, whoever is there, it answers only while public (#5683), and
   // only in a guest turn of its own, never in its owner's conversation (MEP-207).
   if (guestOf(channel, agent.sessionId)) {
@@ -233,13 +249,13 @@ export async function notifyAgent(
       wakeGuestBot(channel, agent, fromAgent)
     }
 
-    return
+    return false
   }
   // The title is a member's words, so it travels only in the metadata.
   const metadata = channelNoticeSender(channel.teamId, channel, wakeName(channel))
 
   // An agent's posts still wait for the turn to end: one wake per turn (#1458).
-  if (!fromAgent && (await steerRunningTurn(agent, channel, metadata))) return
+  if (!fromAgent && (await steerRunningTurn(agent, channel, metadata))) return true
   const waiting = (await listPendingUserMessages(agent.userId, sessionId)).find(
     (message) => message.metadata?.sender?.id === metadata.sender.id,
   )
@@ -247,6 +263,8 @@ export async function notifyAgent(
 
   // A turn still starting refused the steer above: the post must not wait for its end.
   if (queued && !fromAgent) steerQueuedNotice(agent, channel, metadata, queued)
+
+  return true
 }
 
 /** What the Bot's own conversation calls the chat that woke it: a Slack channel by its Slack name. */

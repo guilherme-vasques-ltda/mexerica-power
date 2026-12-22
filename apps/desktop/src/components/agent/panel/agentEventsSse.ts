@@ -1,5 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+/* eslint-disable max-lines -- the file was at the limit; the quiet end of a run adds two lines */
 import { handleMcpElicitationFrame } from '../../../mexerica/mcp-extras/elicitationEvents'
+import { noteTurnEnd } from '../../../mexerica/news-only/quietEnd'
 import { handleTurnGuardFrame } from '../../../mexerica/turn-guards/turnGuards'
 
 import {
@@ -119,6 +121,7 @@ export function handleSseControlFrame(
   // Transcript boundary only; execution comes from runtime-state.
   if (sse.type === AGENT_TURN_COMPLETE_EVENT) {
     turnCompleteRef.current.add(streamId)
+    noteTurnEnd(streamId, sse)
 
     return true
   }

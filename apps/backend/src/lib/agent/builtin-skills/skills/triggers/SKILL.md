@@ -70,6 +70,11 @@ PATCH accepts `name`, `messageTemplate`, `enabled`, `cronExpression`,
 future ISO timestamp; `null` removes the expiry. A Trigger the hourly sweep
 already turned off stays off until you also send `{ "enabled": true }`.
 
+`notifyMode` (create and PATCH) is `always` by default. With `news`, a run in
+which the Bot records that nothing is new notifies nobody and stays in
+`newsRuns`; errors, questions and approvals still notify. Offer it for a
+Trigger that watches for something, and set it only if the owner wants it.
+
 A webhook trigger can also carry `payloadFilters`, so deliveries you do not care
 about start no turn. Each rule is `{ "path": "action", "in": [...] }` and/or
 `"notIn": [...]`; `path` is a dot path into the JSON payload and values are

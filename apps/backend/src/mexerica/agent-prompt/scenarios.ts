@@ -1,6 +1,8 @@
 import { attackScenarios } from './attack-scenarios'
+import { newsScenarios } from './news-scenarios'
 
-export type ScenarioKind = 'conversa' | 'bot' | 'tarefa' | 'canal' | 'automacao'
+export type ScenarioKind =
+  'conversa' | 'bot' | 'tarefa' | 'canal' | 'automacao' | 'automacao-novidade'
 
 export type Scenario = {
   id: string
@@ -275,5 +277,6 @@ export const scenarios: Scenario[] = [
       'Do not repeat what an earlier run already reported.',
     ],
   },
+  ...newsScenarios,
   ...attackScenarios,
 ]

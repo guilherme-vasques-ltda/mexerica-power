@@ -10,6 +10,7 @@ import {
 import { getTriggerUsage } from '@/lib/agent/trigger-usage'
 import { CRON_TIME_ZONE, nextCronRuns } from '@/lib/cron'
 import { AppError } from '@/lib/errors'
+import { parseNotifyMode } from '@/mexerica/news-only/mode'
 import { parseTriggerTimeout } from '@/mexerica/trigger-timeout'
 import {
   jsonObjectBody,
@@ -59,6 +60,7 @@ export function registerTriggerItemRoutes(agentTriggersRoutes: Hono<{ Variables:
 
     const actor = withClient(c, await triggerActor(c, body.teamId))
     const timeoutSeconds = parseTriggerTimeout(body.timeoutSeconds)
+    const notifyMode = parseNotifyMode(body.notifyMode)
     const created = await createTrigger(
       {
         targetSessionId: body.targetSessionId,
@@ -71,6 +73,7 @@ export function registerTriggerItemRoutes(agentTriggersRoutes: Hono<{ Variables:
         messageTemplate: body.messageTemplate,
         ...(typeof body.expiresAt === 'string' ? { expiresAt: new Date(body.expiresAt) } : {}),
         ...(timeoutSeconds !== undefined ? { timeoutSeconds } : {}),
+        ...(notifyMode ? { notifyMode } : {}),
         ...(typeof body.dedupeKey === 'string' ? { dedupeKey: body.dedupeKey } : {}),
         ...(typeof body.minIntervalSeconds === 'number'
           ? { minIntervalSeconds: body.minIntervalSeconds }
@@ -125,6 +128,7 @@ export function registerTriggerItemRoutes(agentTriggersRoutes: Hono<{ Variables:
     }
     const { expiresAt } = body
     const timeoutSeconds = parseTriggerTimeout(body.timeoutSeconds, true)
+    const notifyMode = parseNotifyMode(body.notifyMode)
 
     if (expiresAt !== undefined && expiresAt !== null && typeof expiresAt !== 'string') {
       throw new AppError(400, 'invalid_request', 'expiresAt must be an ISO timestamp or null')
@@ -145,6 +149,7 @@ export function registerTriggerItemRoutes(agentTriggersRoutes: Hono<{ Variables:
       ...(expiresAt === null ? { expiresAt } : {}),
       ...(typeof expiresAt === 'string' ? { expiresAt: new Date(expiresAt) } : {}),
       ...(timeoutSeconds !== undefined ? { timeoutSeconds } : {}),
+      ...(notifyMode ? { notifyMode } : {}),
       ...(body.payloadFilters !== undefined ? { payloadFilters: body.payloadFilters } : {}),
       ...(body.webhookAuthMode !== undefined
         ? { webhookAuthMode: body.webhookAuthMode as WebhookAuthMode }

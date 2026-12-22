@@ -17131,6 +17131,13 @@
                               "timeoutSeconds": {
                                 "type": "integer"
                               },
+                              "notifyMode": {
+                                "type": "string",
+                                "enum": [
+                                  "always",
+                                  "news"
+                                ]
+                              },
                               "minIntervalSeconds": {
                                 "type": "number"
                               },
@@ -17208,6 +17215,13 @@
                               },
                               "timeoutSeconds": {
                                 "type": "integer"
+                              },
+                              "notifyMode": {
+                                "type": "string",
+                                "enum": [
+                                  "always",
+                                  "news"
+                                ]
                               },
                               "minIntervalSeconds": {
                                 "type": "number"
