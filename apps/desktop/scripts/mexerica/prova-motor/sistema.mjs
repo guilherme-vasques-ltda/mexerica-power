@@ -1,12 +1,12 @@
 import { execFileSync, spawn } from 'node:child_process'
-import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, openSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { homedir } from 'node:os'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const aqui = (nome) => fileURLToPath(new URL(nome, import.meta.url))
-const solto = (programa, args) => {
-  const filho = spawn(programa, args, { detached: true, stdio: 'ignore' })
+const solto = (programa, args, opcoes = {}) => {
+  const filho = spawn(programa, args, { detached: true, stdio: 'ignore', ...opcoes })
 
   filho.on('error', () => {})
   filho.unref()
@@ -39,6 +39,7 @@ function linux() {
     })),
     mod: 'ctrl',
     salvarComo: true,
+    campoDoNome: /name|nome/i,
     alvo(registro) {
       const roteiro = `${registro}.sh`
 
@@ -121,8 +122,17 @@ function windows() {
       .map((executable) => ({ executable })),
     mod: 'ctrl',
     salvarComo: true,
-    alvo: (registro) =>
-      solto('powershell', [...PS, '-STA', '-File', aqui('alvo.ps1'), '-Registro', registro]),
+    campoDoNome: /file name|nome do arquivo/i,
+    pelaCaixaDeNome: true,
+    alvo(registro) {
+      const saida = openSync(`${registro}.erros`, 'a')
+
+      // PowerShell leaves at once when it starts detached, with no console.
+      solto('powershell', [...PS, '-STA', '-File', aqui('alvo.ps1'), '-Registro', registro], {
+        detached: false,
+        stdio: ['ignore', saida, saida],
+      })
+    },
     aFrente: () =>
       silencioso('powershell', [
         ...PS,

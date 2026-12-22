@@ -65,11 +65,12 @@ const janelaDe = (parte, prazo = 40_000) =>
 const ref = ({ pid, window_id }) => ({ pid, window_id })
 
 const papelDeTexto = /text ?area|text ?field|textbox|document|edit|^text$|entry|combo/i
-const elementos = async (motor, janela) => {
+const elementos = async (motor, janela, extra = {}) => {
   const lido = await motor.chamar('get_window_state', {
     ...ref(janela),
     include_screenshot: false,
     tree_format: 'elements',
+    ...extra,
   })
 
   return lido.dados.elements ?? []
@@ -484,7 +485,7 @@ async function tarefas(rodada) {
       const dialogo = {
         ...ref(caixa),
         ...frente,
-        element_token: await ficha(mesa, caixa, /edit|entry|^text$|text ?field/i, /name|nome/i),
+        element_token: await ficha(mesa, caixa, /edit|entry|^text$|text ?field/i, so.campoDoNome),
       }
 
       await mesa.chamar('hotkey', { ...dialogo, keys: [so.mod, 'a'] })
@@ -560,18 +561,36 @@ async function tarefas(rodada) {
     await espera(4000)
     const C = ref(calc)
     const conta = { A1: 'cafe', B1: '12', A2: 'pao', B2: '8', A3: 'total', B3: '=B1+B2' }
-    const celula = await ficha(mesa, calc, /cell|table|grid|data ?item|sheet|document|text/i)
-    const naFrente = { ...C, ...frente, element_token: celula }
+    const lista = await elementos(mesa, calc, { max_elements: 2000 })
+
+    writeFileSync(path.join(dentro, 'planilha.json'), JSON.stringify(lista, null, 1))
+    const naGrade = /cell|table|grid|data ?item|sheet|document|text/i
+    const caixaDeNome = lista.find(
+      (elemento) =>
+        /edit|text/i.test(elemento.role ?? '') &&
+        (elemento.value === 'A1' || /name box/i.test(`${elemento.label} ${elemento.name}`)),
+    )
+    const celula = so.pelaCaixaDeNome
+      ? caixaDeNome
+      : lista.find((elemento) => elemento.element_token && naGrade.test(elemento.role ?? ''))
+
+    if (!so.celulas && !celula) return [false, 'no place to type in the spreadsheet']
+    const naFrente = { ...C, ...frente, element_token: celula?.element_token }
+    const linhasDaConta = 'cafe\t12\npao\t8\ntotal\t=B1+B2\n'
     // A Mac names each cell, and the driver sets one by its name without coming to the front.
+    // On Windows every call focuses its element again, so the whole table goes in one: the Name
+    // Box takes the address, and Enter leaves the keyboard in that cell.
     const passos = so.celulas
       ? Object.entries(conta).map(([endereco, value]) => ({
           tool: 'set_value',
           args: { ...C, role: 'textfield', name: endereco, value },
         }))
-      : Object.values(conta).flatMap((text, i) => [
-          { tool: 'type_text', args: { ...naFrente, text } },
-          { tool: 'press_key', args: { ...naFrente, key: i % 2 ? 'enter' : 'tab' } },
-        ])
+      : so.pelaCaixaDeNome
+        ? [{ tool: 'type_text', args: { ...naFrente, text: `A1\n${linhasDaConta}` } }]
+        : Object.values(conta).flatMap((text, i) => [
+            { tool: 'type_text', args: { ...naFrente, text } },
+            { tool: 'press_key', args: { ...naFrente, key: i % 2 ? 'enter' : 'tab' } },
+          ])
     const lote = await mesa.chamar('run_steps', { steps: passos })
 
     // On a Mac the save shortcut runs the app's own Save command, from behind.
