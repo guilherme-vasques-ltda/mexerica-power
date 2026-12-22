@@ -93,7 +93,7 @@ export async function removeChannelAgent(
 ): Promise<AgentConversation | null> {
   await closeGuestSpan(channelId, agentSessionId)
 
-  const left = await agentConversations().findOneAndUpdate(
+  return await agentConversations().findOneAndUpdate(
     { sessionId: channelId, kind: 'channel', agentSessionIds: agentSessionId },
     {
       $pull: { agentSessionIds: agentSessionId, guestAgentIds: agentSessionId },
@@ -101,8 +101,6 @@ export async function removeChannelAgent(
     },
     { returnDocument: 'after' },
   )
-
-  return left
 }
 
 /**
