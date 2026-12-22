@@ -1,0 +1,282 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import assert from 'node:assert/strict'
+import { test } from 'node:test'
+
+import { createPanelVoice } from './panel-voice.ts'
+
+import type { PanelVoiceUpdate } from './host-wire.ts'
+import type { QuickRunResult } from './quick-runner-types.ts'
+import type { AsrEngine, AsrEvent, AsrStartOptions } from './voice/asr.ts'
+
+const settle = () => new Promise((resolve) => setTimeout(resolve, 5))
+
+function rig(over: { granted?: boolean; allow?: boolean } = {}) {
+  const listeners = new Set<(event: AsrEvent) => void>()
+  const starts: AsrStartOptions[] = []
+  const shown: PanelVoiceUpdate[] = []
+  const sent: string[] = []
+  const ran: string[] = []
+  const controls: string[] = []
+  const state = {
+    session: { id: 's1', pointing: false } as { id: string; pointing: boolean } | null,
+    live: false,
+    listen: true,
+    quick: { enabled: true, voiceLocal: true, voiceContinuous: false, wakeWord: 'skyberga' },
+    granted: over.granted ?? true,
+    open: false,
+    asked: 0,
+    /** What the recognizer finishes with when the microphone closes. */
+    last: '',
+    fail: null as Extract<AsrEvent, { type: 'error' }>['code'] | null,
+    result: { handled: false } as QuickRunResult,
+  }
+  const say = (event: AsrEvent) => {
+    for (const listener of [...listeners]) listener(event)
+  }
+  const asr: AsrEngine = {
+    id: 'fake',
+    onEvent(listener) {
+      listeners.add(listener)
+
+      return () => void listeners.delete(listener)
+    },
+    async start(options) {
+      starts.push(options)
+      if (state.fail) {
+        say({ type: 'error', code: state.fail })
+
+        return true
+      }
+      state.open = true
+      say({ type: 'ready' })
+
+      return true
+    },
+    async stop() {
+      if (state.last) say({ type: 'final', text: state.last })
+      state.open = false
+    },
+    cancel() {
+      state.open = false
+    },
+  }
+  const voice = createPanelVoice({
+    asr,
+    settings: () => ({ quick: state.quick, listenWhilePointing: state.listen }),
+    session: () => state.session,
+    liveOn: () => state.live,
+    microphone: {
+      granted: () => state.granted,
+      ask: async () => {
+        state.asked++
+
+        return over.allow ?? true
+      },
+    },
+    control: (action) => void controls.push(action),
+    instant: (text) => {
+      ran.push(text)
+
+      return state.result
+    },
+    send: (text) => void sent.push(text),
+    show: (update) => void shown.push(update),
+    used: () => {},
+    locale: () => 'pt-BR',
+    wakeRetryMs: 10,
+  })
+
+  return { voice, state, say, starts, shown, sent, ran, controls }
+}
+
+test('holding the button writes what was said, and nothing is sent', async () => {
+  const f = rig()
+
+  assert.equal(f.voice.request('startVoice'), true)
+  await settle()
+  f.say({ type: 'partial', text: 'explica' })
+  assert.deepEqual(f.shown, [{ type: 'phase', phase: 'recording' }])
+  f.state.last = 'explica esta tela'
+  f.voice.request('stopVoice')
+  await settle()
+  assert.deepEqual(f.shown.slice(1), [
+    { type: 'phase', phase: 'transcribing' },
+    { type: 'phase', phase: 'idle' },
+    { type: 'transcript', text: 'explica esta tela' },
+  ])
+  assert.deepEqual(f.sent, [])
+  assert.equal(f.state.open, false)
+  assert.equal(f.starts[0]?.continuous, false)
+  f.voice.dispose()
+})
+
+test('a short command happens instead of being written, and a refusal is said', async () => {
+  const f = rig()
+
+  f.state.result = { handled: true, ok: true, intent: 'scroll' }
+  f.state.last = 'rola para baixo'
+  f.voice.request('startVoice')
+  await settle()
+  f.voice.request('stopVoice')
+  await settle()
+  assert.deepEqual(f.ran, ['rola para baixo'])
+  assert.equal(
+    f.shown.some(({ type }) => type === 'transcript' || type === 'notice'),
+    false,
+  )
+
+  f.state.result = { handled: true, ok: false, intent: 'scroll', error: 'quick_not_allowed' }
+  f.voice.request('startVoice')
+  await settle()
+  f.voice.request('stopVoice')
+  await settle()
+  assert.ok(f.shown.some((u) => u.type === 'notice' && u.code === 'quick_not_allowed'))
+
+  f.state.last = 'para'
+  f.voice.request('startVoice')
+  await settle()
+  f.voice.request('stopVoice')
+  await settle()
+  assert.deepEqual(f.controls, ['stop'])
+  f.voice.dispose()
+})
+
+test('letting go too early throws the take away, even while macOS is asking', async () => {
+  const f = rig({ granted: false })
+
+  f.voice.request('startVoice')
+  f.voice.request('cancelVoice')
+  await settle()
+  assert.equal(f.state.asked, 1)
+  assert.equal(f.starts.length, 0)
+  f.voice.dispose()
+})
+
+test('a refused permission or a missing language is said, and no other voice takes over', async () => {
+  const f = rig({ granted: false, allow: false })
+
+  assert.equal(f.voice.request('startVoice'), true)
+  await settle()
+  assert.deepEqual(f.shown, [{ type: 'notice', code: 'voice_permission_denied' }])
+
+  f.state.granted = true
+  f.state.fail = 'voice_language_missing'
+  assert.equal(f.voice.request('startVoice'), true)
+  await settle()
+  assert.deepEqual(f.shown.at(-1), { type: 'notice', code: 'voice_language_missing' })
+  f.voice.dispose()
+})
+
+test('with the voice on this Mac off, the button belongs to the voice of the conversation', async () => {
+  const f = rig()
+
+  f.state.quick.voiceLocal = false
+  assert.equal(f.voice.request('startVoice'), false)
+  assert.equal(f.voice.request('stopVoice'), false)
+  await settle()
+  assert.equal(f.starts.length, 0)
+  f.voice.dispose()
+})
+
+test('pointing listens only with permission already given, and fills the question', async () => {
+  const f = rig({ granted: false })
+
+  f.state.session = { id: 's1', pointing: true }
+  f.voice.refresh()
+  await settle()
+  assert.equal(f.state.asked, 0)
+  assert.equal(f.starts.length, 0)
+  f.state.session = { id: 's1', pointing: false }
+  f.voice.refresh()
+
+  f.state.granted = true
+  f.state.session = { id: 's1', pointing: true }
+  f.voice.refresh()
+  f.voice.refresh()
+  await settle()
+  assert.equal(f.starts.length, 1)
+  assert.equal(f.starts[0]?.ask, false)
+  f.state.last = 'rola para baixo'
+  f.state.session = { id: 's1', pointing: false }
+  f.voice.refresh()
+  await settle()
+  assert.deepEqual(f.ran, [])
+  assert.ok(f.shown.some((u) => u.type === 'question' && u.text === 'rola para baixo'))
+  assert.equal(f.state.open, false)
+  f.voice.dispose()
+})
+
+test('the wake word sends what comes after it, and the rest is thrown away', async () => {
+  const f = rig()
+
+  f.state.quick.voiceContinuous = true
+  f.voice.refresh()
+  await settle()
+  assert.equal(f.starts[0]?.continuous, true)
+  assert.deepEqual(f.starts[0]?.hints, ['Skyberga'])
+  assert.deepEqual(f.shown, [{ type: 'wake', on: true }])
+  f.say({ type: 'final', text: 'vamos almoçar' })
+  await settle()
+  assert.deepEqual([f.ran, f.sent], [[], []])
+  f.say({ type: 'final', text: 'sky berga resume esta página' })
+  await settle()
+  assert.deepEqual(f.sent, ['resume esta página'])
+  assert.equal(f.state.open, true)
+
+  // Holding the button needs no wake word, and the microphone goes back to waiting afterwards.
+  f.voice.request('startVoice')
+  await settle()
+  assert.equal(f.starts.at(-1)?.continuous, false)
+  f.state.last = 'explica esta tela'
+  f.voice.request('stopVoice')
+  await settle()
+  assert.ok(f.shown.some((u) => u.type === 'transcript'))
+  assert.equal(f.starts.at(-1)?.continuous, true)
+  f.voice.dispose()
+})
+
+test('Live, the end of the session and the setting close the microphone', async () => {
+  const f = rig()
+
+  f.state.quick.voiceContinuous = true
+  for (const [close, reopen] of [
+    [() => (f.state.live = true), () => (f.state.live = false)],
+    [() => (f.state.session = null), () => (f.state.session = { id: 's2', pointing: false })],
+    [() => (f.state.quick.voiceContinuous = false), () => (f.state.quick.voiceContinuous = true)],
+  ] as const) {
+    f.voice.refresh()
+    await settle()
+    assert.equal(f.state.open, true)
+    close()
+    f.voice.refresh()
+    assert.equal(f.state.open, false)
+    assert.deepEqual(f.shown.at(-1), { type: 'wake', on: false })
+    reopen()
+  }
+  f.voice.dispose()
+})
+
+test('a password field closes the wake word for a moment; a refusal closes it until something changes', async () => {
+  const f = rig()
+
+  f.state.quick.voiceContinuous = true
+  f.state.fail = 'voice_unavailable'
+  f.voice.refresh()
+  await settle()
+  assert.equal(f.starts.length, 1)
+  f.state.fail = null
+  await new Promise((resolve) => setTimeout(resolve, 30))
+  assert.equal(f.state.open, true)
+
+  f.say({ type: 'error', code: 'voice_permission_denied' })
+  const tried = f.starts.length
+
+  f.voice.refresh()
+  f.voice.refresh()
+  await settle()
+  assert.equal(f.starts.length, tried)
+  f.voice.changed()
+  await settle()
+  assert.equal(f.starts.length, tried + 1)
+  f.voice.dispose()
+})

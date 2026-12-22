@@ -158,7 +158,8 @@
       "entitlementsInherit": "build/entitlements.mac.plist",
       "extendInfo": {
         "NSAppleEventsUsageDescription": "Mexerica uses automation to notify Computer Use when an agent turn ends, and to search and edit notes in Notes when you allow a bot to use Notes on this Mac.",
-        "NSMicrophoneUsageDescription": "Mexerica uses the microphone for voice input in the composer."
+        "NSMicrophoneUsageDescription": "Mexerica uses the microphone for voice input in the composer.",
+        "NSSpeechRecognitionUsageDescription": "Mexerica uses speech recognition on this Mac to turn what you say to Skyberga into text. The sound does not leave your Mac."
       },
       "notarize": true,
       "binaries": [

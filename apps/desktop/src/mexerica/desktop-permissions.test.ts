@@ -125,6 +125,7 @@ test('native screen, automation and microphone permission text stays free of the
   for (const description of [
     usage.NSAppleEventsUsageDescription,
     usage.NSMicrophoneUsageDescription,
+    usage.NSSpeechRecognitionUsageDescription,
   ]) {
     assert.ok(description.includes(BRAND_NAME))
     assert.doesNotMatch(description, /Nuphos/i)

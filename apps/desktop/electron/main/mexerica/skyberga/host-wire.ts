@@ -1,5 +1,9 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { isQuickErrorCode, isVoiceErrorCode } from '../../../../../../packages/skyberga/src/v1.5.ts'
 import { fields } from './settings-wire.ts'
+
+import type { QuickRunError } from './quick-runner-types.ts'
+import type { VoiceErrorCode } from '../../../../../../packages/skyberga/src/quick.ts'
 
 export const HOST_IPC = 'skyberga:v2:host'
 export const INK_STATE_IPC = 'skyberga:v2:ink-state'
@@ -41,6 +45,14 @@ export type PanelRequest =
 export type VoiceUpdate =
   | { type: 'phase'; phase: 'idle' | 'recording' | 'transcribing' }
   | { type: 'transcript'; text: string }
+/** What main says of the voice on this Mac. Only main sends these, and only to the panel. */
+export type PanelVoiceUpdate =
+  | VoiceUpdate
+  /** What was said while pointing: the text of the question about it. */
+  | { type: 'question'; text: string }
+  /** Whether the microphone is open, waiting for the wake word. */
+  | { type: 'wake'; on: boolean }
+  | { type: 'notice'; code: VoiceErrorCode | QuickRunError }
 export type InkUpdate = { type: 'inkState'; visible: boolean }
 export const isInkUpdate = (v: unknown): v is InkUpdate =>
   fields(v, ['type', 'visible']) && v.type === 'inkState' && typeof v.visible === 'boolean'
@@ -107,6 +119,19 @@ export function isVoiceUpdate(v: unknown): v is VoiceUpdate {
     (fields(v, ['type', 'phase']) &&
       v.type === 'phase' &&
       (v.phase === 'idle' || v.phase === 'recording' || v.phase === 'transcribing'))
+  )
+}
+export const isQuickRunError = (v: unknown): v is QuickRunError =>
+  isQuickErrorCode(v) || v === 'computer_screen_locked' || v === 'quick_find_term_not_written'
+
+export function isPanelVoiceUpdate(v: unknown): v is PanelVoiceUpdate {
+  return (
+    isVoiceUpdate(v) ||
+    (fields(v, ['type', 'text']) && v.type === 'question' && text(v.text)) ||
+    (fields(v, ['type', 'on']) && v.type === 'wake' && typeof v.on === 'boolean') ||
+    (fields(v, ['type', 'code']) &&
+      v.type === 'notice' &&
+      (isVoiceErrorCode(v.code) || isQuickRunError(v.code)))
   )
 }
 export function isHostEvent(v: unknown): v is HostEvent {

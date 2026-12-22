@@ -1,6 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { createLiveKeychainBridge, createSkybergaLiveBridge } from './skyberga-live.ts'
-import { isQuickErrorCode } from '../../../../packages/skyberga/src/quick.ts'
 import { isEngineStatus } from '../../../../packages/skyberga/src/engine-status.ts'
 import {
   SKYBERGA_IPC,
@@ -24,6 +23,8 @@ import {
   isHostEvent,
   isInkUpdate,
   isPanelRequest,
+  isPanelVoiceUpdate,
+  isQuickRunError,
   isVoiceUpdate,
 } from '../main/mexerica/skyberga/host-wire.ts'
 import {
@@ -45,6 +46,7 @@ import type {
   HostEvent,
   InkUpdate,
   PanelRequest,
+  PanelVoiceUpdate,
   VoiceUpdate,
 } from '../main/mexerica/skyberga/host-wire.ts'
 import type { FocusTarget } from '../main/mexerica/skyberga/settings-wire.ts'
@@ -238,18 +240,15 @@ export function createSkybergaPreloadApi(ipc: RendererIpc, isMainFrame: boolean)
         if (!isPanelRequest(value)) return null
         const result = await ipc.invoke(HOST_IPC, value).catch(() => null)
 
-        return isQuickErrorCode(result) ||
-          result === 'computer_screen_locked' ||
-          result === 'quick_find_term_not_written'
-          ? result
-          : null
+        return isQuickRunError(result) ? result : null
       },
       onRequest: (listener: (event: HostEvent) => void) => listen(isHostEvent, listener),
       voice(sessionId: string, value: VoiceUpdate) {
         if (typeof sessionId === 'string' && isVoiceUpdate(value))
           void ipc.invoke(HOST_IPC, value, sessionId).catch(() => {})
       },
-      onVoice: (listener: (value: VoiceUpdate) => void) => listen(isVoiceUpdate, listener),
+      onVoice: (listener: (value: PanelVoiceUpdate) => void) =>
+        listen(isPanelVoiceUpdate, listener),
       onInk: (listener: (value: InkUpdate) => void) => listen(isInkUpdate, listener, INK_STATE_IPC),
     },
     session,

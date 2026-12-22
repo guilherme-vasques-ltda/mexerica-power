@@ -5,7 +5,7 @@ import { spawn } from 'node:child_process'
 import { isAbsolute } from 'node:path'
 import { createInterface } from 'node:readline'
 
-import { VOICE_LIMITS } from '../../../../../../../packages/skyberga/src/quick.ts'
+import { isVoiceErrorCode, VOICE_LIMITS } from '../../../../../../../packages/skyberga/src/quick.ts'
 
 import { createUtteranceController, decodePcm16Wav } from './utterance.ts'
 
@@ -16,6 +16,8 @@ import type { UtteranceCommit } from './utterance.ts'
 export type AsrEngineId = 'apple-speech' | 'sherpa' | 'fake'
 
 export type AsrEvent =
+  /** The microphone is open: what is said from now on is heard. */
+  | { type: 'ready' }
   | { type: 'partial'; text: string }
   | { type: 'final'; text: string; earlyUsed?: boolean; endOfSpeechToTextMs?: number }
   | { type: 'level'; rms: number }
@@ -25,6 +27,12 @@ export type AsrStartOptions = {
   locale: string
   pauseMs?: number
   onDeviceOnly?: boolean
+  /** Keeps the microphone open and says one final per request, until it is stopped. */
+  continuous?: boolean
+  /** Whether macOS may ask for speech recognition now. Only a click of the person's asks. */
+  ask?: boolean
+  /** Words the recognizer would not expect, such as the wake word. */
+  hints?: readonly string[]
 }
 
 export type AsrEngine = {
@@ -36,12 +44,15 @@ export type AsrEngine = {
 }
 
 const MAX_HELPER_LINE = 16_384
+/** The last words of a take come after it is stopped; past this, there are none. */
+const FINISH_MS = 2500
 
 /** Local macOS Apple Speech adapter (`skyberga-asr`). Returns `voice_local_unavailable` off macOS. */
 export function createAppleSpeechAsrEngine(options: {
   platform?: NodeJS.Platform
   executable: string
   launch?: typeof spawn
+  finishMs?: number
 }): AsrEngine {
   const platform = options.platform ?? process.platform
 
@@ -51,6 +62,7 @@ export function createAppleSpeechAsrEngine(options: {
   const listeners = new Set<(event: AsrEvent) => void>()
   let child: ChildProcess | null = null
   let active = false
+  let finished: (() => void) | null = null
 
   const emit = (event: AsrEvent) => {
     for (const listener of listeners) listener(event)
@@ -58,6 +70,7 @@ export function createAppleSpeechAsrEngine(options: {
 
   function cleanup(killChild: boolean) {
     active = false
+    finished?.()
     const proc = child
 
     child = null
@@ -91,7 +104,7 @@ export function createAppleSpeechAsrEngine(options: {
       const rl = createInterface({ input: proc.stdout! })
 
       rl.on('line', (line) => {
-        if (!active || line.length > MAX_HELPER_LINE) return
+        if (!active || child !== proc || line.length > MAX_HELPER_LINE) return
         try {
           const msg = JSON.parse(line) as {
             type?: unknown
@@ -100,7 +113,9 @@ export function createAppleSpeechAsrEngine(options: {
             code?: unknown
           }
 
-          if (msg.type === 'partial' && typeof msg.text === 'string' && msg.text.trim()) {
+          if (msg.type === 'ready') emit({ type: 'ready' })
+          else if (msg.type === 'end') finished?.()
+          else if (msg.type === 'partial' && typeof msg.text === 'string' && msg.text.trim()) {
             emit({
               type: 'partial',
               text: msg.text.trim().slice(0, VOICE_LIMITS.maxTranscriptChars),
@@ -113,42 +128,62 @@ export function createAppleSpeechAsrEngine(options: {
             Number.isFinite(msg.rms)
           ) {
             emit({ type: 'level', rms: Math.max(0, Math.min(1, msg.rms)) })
-          } else if (
-            msg.type === 'error' &&
-            (msg.code === 'voice_unavailable' || msg.code === 'voice_local_unavailable')
-          ) {
+          } else if (msg.type === 'error' && isVoiceErrorCode(msg.code)) {
+            cleanup(true)
             emit({ type: 'error', code: msg.code })
           }
         } catch {
           /* Ignore malformed helper lines cleanly. */
         }
       })
-      proc.once('error', () => {
-        if (active) emit({ type: 'error', code: 'voice_local_unavailable' })
+      // A helper that closed tells of its own take only, never of the one that came after it.
+      const lost = () => {
+        if (child !== proc) return
+        const stopping = finished !== null
+
         cleanup(false)
-      })
+        if (!stopping) emit({ type: 'error', code: 'voice_local_unavailable' })
+      }
+
+      // Writing to a helper that is already gone is the same as losing it.
+      proc.stdin?.on('error', lost)
+      proc.once('error', lost)
       proc.once('exit', () => {
         rl.close()
-        cleanup(false)
+        lost()
       })
       proc.stdin?.write(
         JSON.stringify({
           op: 'start',
           locale: startOpts.locale,
           onDeviceOnly: startOpts.onDeviceOnly !== false,
+          continuous: startOpts.continuous === true,
+          ask: startOpts.ask === true,
+          hints: startOpts.hints ?? [],
         }) + '\n',
       )
 
       return true
     },
     async stop() {
-      if (!child) return
-      try {
-        child.stdin?.write(JSON.stringify({ op: 'stop' }) + '\n')
-      } catch {
-        /* Ignore broken pipe on teardown. */
-      }
-      cleanup(true)
+      const proc = child
+
+      if (!proc) return
+      await new Promise<void>((resolve) => {
+        const timer = setTimeout(() => finished?.(), options.finishMs ?? FINISH_MS)
+
+        finished = () => {
+          clearTimeout(timer)
+          finished = null
+          resolve()
+        }
+        try {
+          proc.stdin?.write(JSON.stringify({ op: 'stop' }) + '\n')
+        } catch {
+          finished()
+        }
+      })
+      if (child === proc) cleanup(true)
     },
     cancel() {
       if (!child) return
@@ -225,6 +260,7 @@ export function createFakeAsrEngine(options: {
         onLevel: (rms) => emit({ type: 'level', rms }),
         now: options.now,
       })
+      emit({ type: 'ready' })
 
       return true
     },

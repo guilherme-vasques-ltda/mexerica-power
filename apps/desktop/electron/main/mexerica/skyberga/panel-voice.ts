@@ -1,0 +1,226 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+// The panel's voice on this Mac: one microphone, three ways of opening it. Holding the button is one
+// take, pointing is another, and with the wake word on the microphone waits in between. Whoever
+// opened it says where the words go: commands happen right away, the rest is the person's text.
+import { createQuickVoiceController } from './quick-voice.ts'
+
+import type { VoiceErrorCode } from '../../../../../../packages/skyberga/src/quick.ts'
+import type { PanelVoiceUpdate } from './host-wire.ts'
+import type { QuickRunResult } from './quick-runner-types.ts'
+import type { SkybergaQuickSettings } from '../../../../src/mexerica/skyberga/quick-preferences.ts'
+import type { AsrEngine } from './voice/asr.ts'
+import type { LocalVoiceControlAction } from './voice/control.ts'
+
+/** After macOS closes the microphone for a password field, the wake word waits this long. */
+const WAKE_RETRY_MS = 2000
+
+type Mode = 'hold' | 'point' | 'wake'
+type Take = { mode: Mode; session: string; ending: boolean }
+
+export type PanelVoiceOptions = {
+  asr: AsrEngine
+  settings: () => {
+    quick: Pick<SkybergaQuickSettings, 'enabled' | 'voiceLocal' | 'voiceContinuous' | 'wakeWord'>
+    listenWhilePointing: boolean
+  }
+  session: () => { id: string; pointing: boolean } | null
+  /** Live has the microphone while it is on. */
+  liveOn: () => boolean
+  microphone: { granted: () => boolean; ask: () => Promise<boolean> }
+  control: (action: LocalVoiceControlAction) => Promise<void> | void
+  instant: (text: string) => Promise<QuickRunResult> | QuickRunResult
+  /** Sends a request said after the wake word to the conversation. */
+  send: (text: string) => void
+  show: (update: PanelVoiceUpdate) => void
+  used: () => void
+  locale: () => string
+  wakeRetryMs?: number
+}
+
+export function createPanelVoice(options: PanelVoiceOptions) {
+  let take: Take | null = null
+  /** Who was speaking when the words were finished: they may arrive after the take is over. */
+  let speaker: Take | null = null
+  let pointed = false
+  let waiting = false
+  let phase: 'idle' | 'recording' | 'transcribing' = 'idle'
+  /** The session whose wake word cannot work, so it is not tried again at every change. */
+  let wakeless: string | null = null
+  let retry: ReturnType<typeof setTimeout> | undefined
+  let disposed = false
+
+  const settings = () => options.settings()
+  const allowed = () => settings().quick.enabled && settings().quick.voiceLocal
+  const here = (of: Take | null) => of !== null && options.session()?.id === of.session
+
+  const offSpeaker = options.asr.onEvent((event) => {
+    if (event.type === 'final') speaker = take
+  })
+  const voice = createQuickVoiceController({
+    asr: options.asr,
+    flags: () => ({
+      quick: allowed(),
+      voiceLocalOnly: true,
+      voiceContinuous: take?.mode === 'wake',
+      wakeWord: settings().quick.wakeWord,
+    }),
+    isLiveActive: options.liveOn,
+    // Each request is one step here: there is no queue to pause or to correct yet.
+    isExecuting: () => false,
+    getActionQueue: () => ({ dispatched: [], pending: [] }),
+    invalidatePendingActions: () => {},
+    onControl: async (action) => {
+      if (!here(speaker)) return
+      options.used()
+      await options.control(action)
+    },
+    onInstant: async (text) => {
+      const by = speaker
+
+      if (!here(by) || by?.mode === 'point') return { handled: false }
+      const result = await options.instant(text)
+
+      if (result.handled && here(by)) {
+        options.used()
+        if (!result.ok) options.show({ type: 'notice', code: result.error })
+      }
+
+      return result
+    },
+    onForwardText: (text) => {
+      const by = speaker
+
+      if (!by || !here(by)) return
+      options.used()
+      if (by.mode === 'wake') options.send(text)
+      else options.show({ type: by.mode === 'point' ? 'question' : 'transcript', text })
+    },
+    onPhase: () => tell(),
+    onNotice: (notice) => {
+      if (notice.kind === 'error') failed(notice.code)
+    },
+    locale: options.locale,
+  })
+
+  /** Says the phase of the take, and whether the microphone is waiting for the wake word. */
+  function tell() {
+    const open = voice.phase() === 'listening' || voice.phase() === 'transcribing'
+    const wake = open && take?.mode === 'wake'
+    const next = !open || wake || !take ? 'idle' : take.ending ? 'transcribing' : 'recording'
+
+    if (next !== phase) options.show({ type: 'phase', phase: next })
+    phase = next
+    if (wake !== waiting) options.show({ type: 'wake', on: wake })
+    waiting = wake
+  }
+
+  function failed(code: VoiceErrorCode) {
+    const lost = take
+
+    take = null
+    tell()
+    if (!lost) return
+    if (lost.mode === 'wake' && code === 'voice_unavailable') {
+      clearTimeout(retry)
+      retry = setTimeout(refresh, options.wakeRetryMs ?? WAKE_RETRY_MS)
+
+      return
+    }
+    if (lost.mode === 'wake') wakeless = lost.session
+    // Pointing never asked for the microphone, so it does not complain about it either.
+    if (lost.mode !== 'point') options.show({ type: 'notice', code })
+    refresh()
+  }
+
+  function close() {
+    take = null
+    voice.cancel()
+    tell()
+  }
+
+  async function open(mode: Mode) {
+    const session = options.session()
+
+    if (!session) return
+    close()
+    clearTimeout(retry)
+    const next: Take = { mode, session: session.id, ending: false }
+
+    take = next
+    const heard =
+      options.microphone.granted() ||
+      (mode !== 'point' && (await options.microphone.ask().catch(() => false)))
+
+    if (take !== next) return
+    if (!heard) return failed('voice_permission_denied')
+    await voice.start(mode !== 'point')
+  }
+
+  async function end() {
+    const ending = take
+
+    if (!ending || ending.ending) return
+    ending.ending = true
+    tell()
+    await voice.stop()
+    if (take !== ending) return
+    take = null
+    tell()
+    refresh()
+  }
+
+  /** Follows the session, the settings and Live: called whenever one of them changed. */
+  function refresh() {
+    if (disposed) return
+    const session = options.session()
+    const { quick, listenWhilePointing } = settings()
+    const free = session !== null && allowed() && !options.liveOn()
+
+    if (!session || session.id !== wakeless) wakeless = null
+    if (take && (!free || take.session !== session.id)) close()
+    if (take?.mode === 'wake' && !quick.voiceContinuous) close()
+    if (!free) return
+    if (!session.pointing) {
+      pointed = false
+      if (take?.mode === 'point') return void end()
+    } else if (!pointed) {
+      pointed = true
+      if (listenWhilePointing && take?.mode !== 'hold' && options.microphone.granted())
+        return void open('point')
+    }
+    if (!take && !session.pointing && quick.voiceContinuous && !wakeless) void open('wake')
+  }
+
+  return {
+    refresh,
+    /** The person changed a setting: what could not work before may work now. */
+    changed() {
+      wakeless = null
+      refresh()
+    },
+    /** The panel's microphone button. False hands it to the voice of the conversation. */
+    request(type: 'startVoice' | 'stopVoice' | 'cancelVoice'): boolean {
+      if (type === 'startVoice') {
+        if (!allowed()) return false
+        if (!options.liveOn()) void open('hold')
+
+        return true
+      }
+      if (take?.mode !== 'hold') return allowed()
+      if (type === 'stopVoice') void end()
+      else {
+        close()
+        refresh()
+      }
+
+      return true
+    },
+    dispose() {
+      disposed = true
+      clearTimeout(retry)
+      take = null
+      voice.dispose()
+      offSpeaker()
+    },
+  }
+}

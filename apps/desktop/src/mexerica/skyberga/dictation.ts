@@ -20,7 +20,8 @@ export type SkybergaDictation = {
 
 /** The host's dictation hook. The text of a kept take arrives in `onText`. */
 export type UseSkybergaDictation = (options: {
-  onText: (text: string, options: { send: boolean }) => void
+  /** `pointing` marks what was said while pointing: it belongs to the question about it. */
+  onText: (text: string, options: { send: boolean; pointing?: boolean }) => void
 }) => SkybergaDictation
 
 const UNAVAILABLE: SkybergaDictation = {

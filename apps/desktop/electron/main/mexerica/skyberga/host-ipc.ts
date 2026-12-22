@@ -17,6 +17,8 @@ import type { WebContents } from 'electron'
 export type PanelHostHooks = {
   /** Intercepts HUD composer text in main when Quick instant commands are active. */
   onQuickText?: (text: string) => Promise<QuickRunResult> | QuickRunResult
+  /** The panel's microphone on this Mac. False leaves it to the voice of the conversation. */
+  onVoice?: (type: 'startVoice' | 'stopVoice' | 'cancelVoice') => boolean
 }
 
 export function registerPanelHost(
@@ -82,6 +84,13 @@ export function registerPanelHost(
         return null
       if (result.handled) return result.ok ? null : result.error
     }
+    if (
+      (request.type === 'startVoice' ||
+        request.type === 'stopVoice' ||
+        request.type === 'cancelVoice') &&
+      hooks?.onVoice?.(request.type)
+    )
+      return null
     if (request.type === 'releaseFocus') return state.hud.setFocus('passive')
     if (request.type === 'settings') raiseWindow(state.source)
     const { teamId, conversationId } = context

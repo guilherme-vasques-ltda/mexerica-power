@@ -39,7 +39,7 @@ export type PointAndAskCardProps = {
   /** Chip only: whether the preview is open. Left out, the chip opens it itself. */
   open?: boolean
   onOpenChange?: (open: boolean) => void
-  /** What was said while pointing. Editable before it goes. */
+  /** What was said while pointing. Editable before it goes, and it may arrive a moment later. */
   initialText?: string
   now?: () => number
   /** `withCrop` is the explicit confirmation; `false` sends the words and no image. */
@@ -94,7 +94,8 @@ type ReviewProps = PointAndAskCardProps & {
  */
 function CropReview({ selection, previewSrc = null, now = Date.now, ...props }: ReviewProps) {
   const { leftMs } = props
-  const [text, setText] = useState(props.initialText ?? '')
+  const [typed, setText] = useState<string | null>(null)
+  const text = typed ?? props.initialText ?? ''
   // Which address drew, or failed to. Another address starts unseen, whatever the last one did.
   const [drawn, setDrawn] = useState<{ src: string; ok: boolean } | null>(null)
   const sendRef = useRef<HTMLButtonElement>(null)

@@ -296,6 +296,9 @@ export function registerDesktopLive(
     /** Each line the person or Live says, and each step Live takes. */
     onUse: live.caption.subscribe,
     voiceConnection: voice.availability,
+    /** Whether Live has the microphone, and each time that may have changed. */
+    on: () => (live.snapshot()?.broadcast.state ?? 'live_off') !== 'live_off',
+    onPhase: live.subscribe,
     request: desktopRequest({
       runtime,
       binding: core.active,
