@@ -9,10 +9,12 @@ import { checkedTools } from './policy.ts'
 import { publicSearch, turnPublicSearch } from './public-search.ts'
 import { attachmentError } from './responses-attachment-bytes.ts'
 import { turnHistory } from './responses-history.ts'
+import { executeSelectedVideo } from './selected-video-turn.ts'
 import { runTurn } from './turn.ts'
 
 import type { ProviderProtocol } from '../compatible-provider-bridge.ts'
 import type { Binding, bindingSession } from './bindings.ts'
+import type { NativeProviderSource } from './native-provider-selection.ts'
 import type { NativeToolAdapter } from './native-tool-turn.ts'
 import type { OriginalPdfEngine } from './original-pdf-engine.ts'
 import type { Identity } from './profile.ts'
@@ -20,7 +22,7 @@ import type { ResponsesAttachmentHost } from './responses-attachment-host.ts'
 import type { ReturnPoints } from './return-point.ts'
 import type { EngineTool, Turn } from './turn.ts'
 
-type Ready = {
+export type Ready = {
   account: string
   identity: Identity
   home: string
@@ -37,10 +39,11 @@ type Ready = {
   session: ReturnType<typeof bindingSession>
   tools: readonly EngineTool[]
 }
-type Hooks = {
+export type Hooks = {
   adapter?: NativeToolAdapter
   responsesAttachments?: ResponsesAttachmentHost
   originalPdf?: OriginalPdfEngine
+  nativeProviders?: NativeProviderSource
   returnPoints?: ReturnPoints
   currentBinding: () => Promise<{ revision: string }>
   monitorAccount: () => AbortSignal | undefined
@@ -101,6 +104,8 @@ export async function executeTurn(ready: Ready, turn: Turn, hooks: Hooks) {
   try {
     current()
     hooks.returnPoints?.drop(place)
+    if (turn.attachments && hooks.responsesAttachments?.isVideo(turn.attachments))
+      return await executeSelectedVideo(ready, turn, hooks, { signal, check: current, key })
     const search = turnPublicSearch(turn, ready.identity)
 
     if (search) {

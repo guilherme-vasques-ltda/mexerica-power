@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Mexerica: Account → Device apps (MEP-1615), the same words as Desktop. -->
+<resources>
+    <string name="mexerica_device_apps_title">裝置 App</string>
+    <string name="mexerica_device_apps_private">App 存取權限只會在你與 Bot 的私人對話中生效。</string>
+    <string name="mexerica_device_apps_can_connect">可連接：%1$s</string>
+    <string name="mexerica_device_apps_no_apps">沒有相容的 App。</string>
+    <string name="mexerica_device_apps_not_verified">無法確認哪些 App 相容。</string>
+    <string name="mexerica_device_apps_load_failed">無法載入裝置。</string>
+    <string name="mexerica_device_apps_none">沒有其他裝置。</string>
+    <string name="mexerica_device_apps_calendar">行事曆</string>
+    <string name="mexerica_device_apps_reminders">提醒事項</string>
+    <string name="mexerica_device_apps_notes">備忘錄</string>
+    <string name="mexerica_device_apps_contacts">聯絡人</string>
+    <string name="mexerica_device_apps_location">位置</string>
+</resources>

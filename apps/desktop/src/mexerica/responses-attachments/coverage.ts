@@ -1,7 +1,49 @@
+import { VIDEO_LIMITS } from '../../../shared/mexerica/video-attachments.ts'
+
 import { record, whole } from './contract.ts'
 import { isPartial } from './selection.ts'
 
+import type { VideoReview } from '../../../shared/mexerica/video-attachments.ts'
 import type { AttachmentRange, Coverage, Evidence } from './contract.ts'
+
+export function parseVideoCoverage(value: unknown): { id: string; review: VideoReview }[] {
+  if (!Array.isArray(value)) return []
+
+  return value.slice(0, 4).flatMap((item) => {
+    const row = record(item)
+    const video = record(row?.video)
+
+    if (
+      !video ||
+      typeof row?.id !== 'string' ||
+      !/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/u.test(row.id)
+    )
+      return []
+    const { mode, durationMs, atMs } = video
+
+    if (
+      (mode !== 'native' && mode !== 'frames' && mode !== 'omitted') ||
+      !whole(durationMs) ||
+      durationMs === 0 ||
+      durationMs > VIDEO_LIMITS.durationMs ||
+      !Array.isArray(atMs) ||
+      atMs.length > VIDEO_LIMITS.frames
+    )
+      return []
+    if (
+      mode === 'frames'
+        ? row.status !== 'partial' ||
+          atMs.length === 0 ||
+          !atMs.every(
+            (ms, index) => whole(ms) && ms < durationMs && (index === 0 || ms > atMs[index - 1]),
+          )
+        : atMs.length !== 0 || row.status !== (mode === 'native' ? 'unknown' : 'partial')
+    )
+      return []
+
+    return [{ id: row.id, review: { mode, durationMs, atMs } }]
+  })
+}
 
 function pdfRange({
   firstPage,

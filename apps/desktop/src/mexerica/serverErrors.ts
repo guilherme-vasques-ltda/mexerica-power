@@ -80,6 +80,9 @@ export function localizedServerError(code: string | undefined, message: string):
       return t('This code is wrong or has expired')
     case 'email_not_configured':
       return t('Email sign-in is not available on this server')
+    case 'suggestion_changed':
+    case 'suggestion_unavailable':
+      return t('This suggestion is no longer available.')
     case 'session_required':
       return t('Sign in again to continue')
     case 'ai_consent_required':

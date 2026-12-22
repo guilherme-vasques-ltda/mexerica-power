@@ -7,6 +7,8 @@ export type Governance = {
   feedback: 'useful' | 'wrong' | null
   confidence: 'unrated' | 'confirmed' | 'contested'
   expired: boolean
+  stale?: boolean
+  staleAfterDays?: number | null
 }
 
 export type MemoryChange =
@@ -15,12 +17,17 @@ export type MemoryChange =
   | { action: 'feedback'; feedback: Governance['feedback'] }
   | { action: 'forget' }
 
+export type SemanticStatus = 'off' | 'loading' | 'ready' | 'failed'
 export type Preferences = {
   revision: number
   paused: boolean
   reviewEnabled: boolean
   ignoredSources: string[]
   temporaryTasks: string[]
+  /** Search by meaning in the server that answered. Absent on older servers. */
+  semantic?: { status: SemanticStatus }
+  /** Days without confirmation before each type asks for a check. Absent on older servers. */
+  shelfLife?: Record<'fact' | 'artifact' | 'episode', number>
 }
 
 type Toggle = { id: string; enabled: boolean }

@@ -62,6 +62,14 @@ export function WorkspaceSearch({
             if (beside && pane?.openSessionBeside(sessionId, scope.teamId)) return
             ws.workspaceActions.selectSession(sessionId, { teamId: scope.teamId })
           }}
+          onAskBerga={(sessionId, text) => {
+            ws.setSessionSearchOpen(false)
+            ws.openConversationWithDraft(sessionId, scope.teamId, text)
+          }}
+          onConnectComputer={() => {
+            ws.setSessionSearchOpen(false)
+            ws.openSettingsSection('workspace.computers')
+          }}
         />
       </Suspense>
     </PanelErrorBoundary>

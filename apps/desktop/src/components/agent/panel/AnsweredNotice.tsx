@@ -3,6 +3,7 @@ import { Check, ChevronDown, ChevronUp } from 'lucide-react'
 import { useContext, useId, useState } from 'react'
 
 import { t } from '../../../i18n'
+import { saidOn } from '../../../mexerica/berga/answer-suggestion'
 import { useClockPresentation } from '../../../mexerica/clock-format/preference'
 import { MessageResponse } from '../MessageResponse'
 
@@ -56,6 +57,8 @@ export function AnsweredNotice({
             who={
               tookOver ? (
                 <TookOver name={notice.answeredBy} computer={computer.desktop.title} />
+              ) : snapshot?.bergaSaidAt ? (
+                t('Berga answered')
               ) : (
                 t('{name} answered', { name: notice.answeredBy })
               )
@@ -75,6 +78,14 @@ export function AnsweredNotice({
               notice.options
             }
             times={times}
+            origin={
+              snapshot?.bergaSaidAt
+                ? t('{name} confirmed the answer they had given on {date}', {
+                    name: notice.answeredBy,
+                    date: saidOn(snapshot.bergaSaidAt),
+                  })
+                : undefined
+            }
           />
         )
       })}
@@ -92,6 +103,7 @@ function AnsweredLine({
   body,
   options,
   times,
+  origin,
 }: {
   /** "Sam answered", or "Sam took over Studio Box ·". */
   who: ReactNode
@@ -102,6 +114,8 @@ function AnsweredLine({
   body: string | undefined
   options: readonly string[]
   times: { asked: string | undefined; answered: string }
+  /** Whose earlier answer it was, when Berga suggested it. */
+  origin?: string
 }) {
   const [open, setOpen] = useState(false)
   const cardId = useId()
@@ -159,6 +173,7 @@ function AnsweredLine({
               {answer}
             </div>
           )}
+          {origin && <div className="mt-2.5 text-[12px] leading-4 text-secondary">{origin}</div>}
           <div className="mt-2.5 text-[12px] leading-4 text-tertiary">
             {times.asked
               ? t('Asked {asked} · Answered {answered} from the Inbox', {

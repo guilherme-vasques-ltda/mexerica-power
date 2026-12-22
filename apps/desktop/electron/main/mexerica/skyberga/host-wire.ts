@@ -3,6 +3,24 @@ import { fields } from './settings-wire.ts'
 
 export const HOST_IPC = 'skyberga:v2:host'
 export const INK_STATE_IPC = 'skyberga:v2:ink-state'
+export const AVAILABILITY_IPC = 'skyberga:v2:availability'
+
+const AVAILABILITY = [
+  'ready',
+  'offline',
+  'busy',
+  'off',
+  'not_offered',
+  'not_seen',
+  'unreachable',
+  'failed',
+  // Only the preload says this one: main did not answer at all.
+  'bridge',
+] as const
+
+/** Whether Skyberga can open in this conversation, or the one thing in the way. */
+export type Availability = (typeof AVAILABILITY)[number]
+export const isAvailability = (v: unknown): v is Availability => AVAILABILITY.some((s) => s === v)
 export type CropOffer = { id: string; generation: number; selectionId: string } & (
   { type: 'cropCheck' } | { type: 'cropReady'; groupId: string; size: number }
 )

@@ -58,7 +58,7 @@ function scrollerOf(element: HTMLElement, root: HTMLElement): HTMLElement | null
  * Centers the element in its own scroller. scrollIntoView would also scroll every
  * clipped ancestor, pushing the window's header out of view for good.
  */
-function centerInScroller(element: HTMLElement, root: HTMLElement) {
+export function centerInScroller(element: HTMLElement, root: HTMLElement) {
   const scroller = scrollerOf(element, root)
 
   if (!scroller) return
@@ -66,8 +66,16 @@ function centerInScroller(element: HTMLElement, root: HTMLElement) {
 
   scroller.scrollTo({
     top: scroller.scrollTop + offset - (scroller.clientHeight - element.offsetHeight) / 2,
-    behavior: 'smooth',
+    behavior: window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
   })
+}
+
+/** The same ring as keyboard focus: "this one", in ink rather than a brand hue. */
+export function flashElement(element: HTMLElement) {
+  const flashClasses = ['ring-2', 'ring-line-focus', 'rounded-lg']
+
+  element.classList.add(...flashClasses)
+  window.setTimeout(() => element.classList.remove(...flashClasses), 1600)
 }
 
 export function locateChatTarget(
@@ -95,11 +103,7 @@ export function locateChatTarget(
     return false
   }
   centerInScroller(element, root)
-  // The same ring as keyboard focus: "this one", in ink rather than a brand hue.
-  const flashClasses = ['ring-2', 'ring-line-focus', 'rounded-lg']
-
-  element.classList.add(...flashClasses)
-  window.setTimeout(() => element.classList.remove(...flashClasses), 1600)
+  flashElement(element)
 
   return true
 }

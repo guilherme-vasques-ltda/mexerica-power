@@ -529,3 +529,90 @@ test('in an ordinary field, shell-like text is typed unless it plainly carries a
     assert.deepEqual(f.gate.action(type(text)), { kind: 'allowed' }, text)
   assert.deepEqual(f.gate.action(type('cl${X}aude --dangerously-skip-permissions')), denied)
 })
+
+const window = { appPid: intent.target.appPid, windowId: intent.target.windowId }
+
+/** Sends keys one by one, as Live does, and stops at the first one refused. */
+function press(f: ReturnType<typeof fixture>, keys: readonly string[]) {
+  for (const key of keys) {
+    if (f.gate.key(grant, key, window).kind !== 'allowed') return key
+    f.gate.recordKey(key, window, true)
+  }
+
+  return null
+}
+const typeText = (text: string): ActionIntent => ({
+  ...intent,
+  action: 'type_text',
+  args: { text },
+})
+const vscode = { bundleId: 'com.microsoft.VSCode', appName: 'Code', windowTitle: 'app.ts' }
+
+test('Live keys never write in a terminal; the closed navigation shortcuts still pass', () => {
+  const f = fixture()
+
+  f.setSurface({ bundleId: 'com.apple.Terminal', appName: 'Terminal', windowTitle: 'zsh' })
+  for (const key of ['a', '1', '-', '/', 'space', 'return', 'enter', 'cmd+v', 'ctrl+r', 'tab'])
+    assert.deepEqual(f.gate.key(grant, key, window), denied, key)
+  for (const key of ['cmd+t', 'cmd+f', 'pageup', 'escape'])
+    assert.deepEqual(f.gate.key(grant, key, window), { kind: 'allowed' }, key)
+})
+
+test('Live keys and typed text share one line', () => {
+  const f = fixture()
+
+  assert.equal(press(f, ['s', 'u', 'd', 'o']), 'o')
+  f.gate.typedLine.clear()
+  assert.equal(press(f, ['g', 'i', 't', 'space']), null)
+  assert.deepEqual(f.gate.action(typeText('reset --hard')), denied)
+  f.gate.typedLine.clear()
+  f.gate.typedLine.recordDispatched(typeText('git rese'))
+  assert.equal(press(f, ['t']), 't')
+  f.gate.typedLine.clear()
+  assert.equal(press(f, ['s', 'u', 'd', 'x', 'delete', 'o']), 'o')
+})
+
+test('ordinary Live keys pass, and Return starts a new line', () => {
+  const f = fixture()
+
+  assert.equal(
+    press(f, ['shift+h', 'i', 'space', '2', 'return', 'down', 'tab', 'cmd+v', 'return', 'cmd+s']),
+    null,
+  )
+  f.setSurface(vscode)
+  assert.equal(press(f, ['l', 's', 'return', 'cmd+s', 'cmd+p', 'a', 'enter']), null)
+  assert.equal(press(f, ['cmd+p', 'a', 'down', 'down', 'return']), null)
+  assert.equal(press(f, ['up', 'down', 'return']), 'return')
+})
+
+test('where a shell may be listening, Return waits for the person after text nobody read', () => {
+  for (const key of ['cmd+v', 'up', 'ctrl+r', 'tab', 'ctrl+y', 'opt+e', 'shift+4']) {
+    const f = fixture()
+
+    f.setSurface(vscode)
+    assert.equal(press(f, [key]), null, key)
+    for (const enter of ['return', 'enter', 'shift+return', 'ctrl+j', 'ctrl+m', 'ctrl+o'])
+      assert.deepEqual(f.gate.key(grant, enter, window), denied, `${key} ${enter}`)
+    assert.deepEqual(f.gate.action(typeText('\n')), denied, key)
+    assert.equal(press(f, ['ctrl+c', 'l', 's', 'return']), null, key)
+  }
+})
+
+test('a key with an unknown outcome never clears the line it was typed on', () => {
+  const f = fixture()
+
+  f.setSurface(vscode)
+  f.gate.typedLine.recordDispatched(typeText('git '))
+  for (const key of ['return', 'delete', 'ctrl+c']) f.gate.recordKey(key, window, false)
+  assert.deepEqual(f.gate.action(typeText('reset --hard')), denied)
+  assert.deepEqual(f.gate.key(grant, 'return', window), denied)
+})
+
+test('a Live key is refused for another window, another grant or without the watchdog', () => {
+  const f = fixture()
+
+  assert.deepEqual(f.gate.key(grant, 'a', { ...window, windowId: 9 }), denied)
+  assert.deepEqual(f.gate.key({ ...grant, generation: 2 }, 'a', window), denied)
+  f.setHealth({ tapActive: false })
+  assert.deepEqual(f.gate.key(grant, 'a', window), { kind: 'comm_error' })
+})

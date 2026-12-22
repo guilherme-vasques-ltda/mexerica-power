@@ -19,6 +19,8 @@ import { Rule } from './timelineParts'
 import type { AgentMessageMetadata } from '../../../api/agent-types'
 import type { ReactNode } from 'react'
 
+const BOT_START = new Set(['nuphos:bot-onboarding', 'nuphos:bot-greeting'])
+
 function autopilotBadgeLabel(metadata: AgentMessageMetadata): string | null {
   if (metadata.source !== 'agent.resource') return null
   if (metadata.sender.id === 'berga-autopilot:assisted') return t('Approved reply')
@@ -132,6 +134,16 @@ export function AgentEventMessage({
   if (answered)
     return (
       <AnsweredNotice notice={answered} sentAt={metadata.sentAt} snapshot={metadata.answeredCard} />
+    )
+
+  // A new Bot's first turn is instructions for the Bot: people get only what it is.
+  if (metadata.source === 'agent.resource' && BOT_START.has(metadata.sender.id))
+    return (
+      <Rule title={new Date(metadata.sentAt).toLocaleString()}>
+        <Avatar name={displayName} size={14} className="shrink-0 rounded-full" />
+        <span className="shrink-0 font-medium text-primary">{displayName}</span>
+        <span className="min-w-0 truncate">{t('Getting started')}</span>
+      </Rule>
     )
 
   let icon = <Avatar name={displayName} size={14} className="shrink-0 rounded-full" />
