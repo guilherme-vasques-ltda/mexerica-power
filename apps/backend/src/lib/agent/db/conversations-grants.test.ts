@@ -1,8 +1,12 @@
 import { beforeEach, describe, expect, test } from 'bun:test'
 
+import { useBotDeletion } from '@/lib/test/doubles/bot-deletion'
 import { useDb } from '@/lib/test/doubles/db'
 
 import { upsertConversationShell } from './conversations'
+
+// No conversation here went with a deleted Bot.
+useBotDeletion({ wasDeletedWithBot: async () => false })
 
 let inserted: Record<string, unknown> | undefined
 

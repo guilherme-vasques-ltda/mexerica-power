@@ -127,7 +127,7 @@ export async function reclaimPendingArchiveHome(
 }
 
 /** One archived generation: true once gone or unreachable for good, 'single' for the sweep. */
-async function reclaimArchivedGeneration(
+export async function reclaimArchivedGeneration(
   teamId: string | undefined,
   home: NonNullable<AgentConversation['archiveHomePendingEpochs']>[number],
   sessionId: string,

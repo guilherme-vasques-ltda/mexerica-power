@@ -123,6 +123,8 @@ export async function postChatAttempt(
           serverQueue: true,
           chartTypes: ['area', 'bar', 'line', 'pie', 'donut'],
           uiCatalog: [...DESKTOP_UI_CATALOG],
+          // The card of a paused turn, with Continue, Reassign and Cancel (MEP-1574).
+          turnPause: true,
         },
         continueAfterInterruption:
           !shouldResume && continueAfterInterruption && state.resumeFrom === 0 ? true : undefined,

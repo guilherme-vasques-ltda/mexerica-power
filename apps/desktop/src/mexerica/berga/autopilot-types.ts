@@ -99,7 +99,16 @@ export const AUTOPILOT_UNREAD_LIMITS = [0, 3, 5, 10, 20] as const
 export type AutopilotUnreadLimit = (typeof AUTOPILOT_UNREAD_LIMITS)[number]
 export const AUTOPILOT_UNREAD_DAYS = [1, 3, 7] as const
 export type AutopilotUnreadDays = (typeof AUTOPILOT_UNREAD_DAYS)[number]
-export const AUTOPILOT_SCHEDULE_EVENTS = ['late_round', 'paused_unread', 'resumed'] as const
+export const AUTOPILOT_SCHEDULE_EVENTS = [
+  'late_round',
+  'paused_unread',
+  'resumed',
+  'review_kept',
+  'review_paused',
+] as const
+/** The answers to the monthly question about the automatic checks. */
+export const AUTOPILOT_REVIEW_DECISIONS = ['keep', 'pause'] as const
+export type AutopilotReviewDecision = (typeof AUTOPILOT_REVIEW_DECISIONS)[number]
 
 /** What happened to the schedule itself, beside the replies in the activity. */
 export type AutopilotScheduleEvent = {

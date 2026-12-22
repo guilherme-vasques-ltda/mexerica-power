@@ -18,6 +18,8 @@ import { scheduleIdleWarmCompactionAfterTurn } from '@/mexerica/idle-compaction/
 import { isPublicSearchNotice } from '@/mexerica/engine/public-search-notice'
 import { claimReadsDelivery, readsFireStands } from '@/mexerica/scheduled-gate/reads/delivery'
 import { filterAutomaticFollowups } from '@/mexerica/todo-policy/continuation'
+import { pauseActorOf } from '@/mexerica/turn-pause/actor'
+import { standingPauseNotes } from '@/mexerica/turn-pause/note-permission'
 import { recordGoodRuns } from '@/mexerica/trigger-good-run'
 import { recordLateGoodRuns } from '@/mexerica/turn-late-end'
 import { liveWorkflowSteps } from '@/mexerica/workflows/withdraw'
@@ -47,6 +49,8 @@ import type { UIMessage } from 'ai'
 
 type ConversationTurn = {
   userId: string
+  /** Mexerica (MEP-1574): the person a turn runs as when it is not the conversation's owner. */
+  actorUserId?: string
   teamId: string
   targetSessionId: string
   messageId: string
@@ -86,7 +90,12 @@ export async function startConversationTurn(
   ...[data, target, renderedText, source, metadata]: TurnArgs
 ): Promise<{ status: 'started' | 'queued'; run: Promise<string | undefined> }> {
   const message = {
-    ...buildPendingUserMessage({ renderedText, metadata, source, actorUserId: data.userId }),
+    ...buildPendingUserMessage({
+      renderedText,
+      metadata,
+      source,
+      actorUserId: data.actorUserId ?? data.userId,
+    }),
     id: data.messageId,
     ...scheduledFireStamp(data.trigger, data.scheduledFor),
     ...(data.gateConsent ? { gateConsent: data.gateConsent } : {}),
@@ -168,7 +177,10 @@ export async function startConversationTurn(
   return { status: 'started', run: run() }
 }
 
-type DeliveredTo = Pick<ConversationTurn, 'userId' | 'teamId' | 'targetSessionId'> & {
+type DeliveredTo = Pick<
+  ConversationTurn,
+  'userId' | 'actorUserId' | 'teamId' | 'targetSessionId'
+> & {
   locale?: string
   deferRequeue?: true
 }
@@ -235,6 +247,7 @@ export async function runTurn(
 
   try {
     pending = await liveTriggerMessages(data.targetSessionId, pending)
+    pending = await standingPauseNotes(target, pending)
     // Mexerica (MEP-1582): a workflow step cancelled while its wake-up was queued starts no turn.
     pending = await liveWorkflowSteps(pending)
     taken = pending
@@ -285,16 +298,18 @@ export async function runTurn(
       return
     started = true
     const turnStartedAt = new Date()
+    const actor = data.actorUserId ?? pauseActorOf(fresh) ?? data.userId
     const scheduledTriggerId = scheduledTriggerOf(fresh)
     const botTopicQuestionIds = fresh.flatMap(({ metadata }) =>
       metadata?.botTopicRelay?.kind === 'question' ? [metadata.botTopicRelay.questionId] : [],
     )
     const outcome = await turnRunner
       .runAgentForTrigger({
-        userId: data.userId,
+        userId: actor,
+        ...(actor === data.userId ? {} : { conversationOwnerUserId: data.userId }),
         teamId: data.teamId,
         sessionId: data.targetSessionId,
-        nuphosToken: signNuphosToken(data.userId, 8 * 60 * 60),
+        nuphosToken: signNuphosToken(actor, 8 * 60 * 60),
         messages: [
           ...(publicSearch ? [] : prior),
           ...fresh.map((message): UIMessage => ({
