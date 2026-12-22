@@ -136,6 +136,11 @@ describe('route access table', () => {
       '/mexerica-bot-bridge/owner/:teamId',
       '/mexerica-plugins/v1/:teamId/capabilities',
       '/mexerica-plugins/v1/:teamId/catalog',
+      '/mexerica-mail/v1/:teamId/state',
+      '/mexerica-mail/v1/:teamId/activate',
+      '/mexerica-mail/v1/:teamId/deactivate',
+      '/mexerica-mail/v1/:teamId/accounts',
+      '/mexerica-mail/v1/:teamId/accounts/:id',
     ])
     const answered: string[] = []
 
