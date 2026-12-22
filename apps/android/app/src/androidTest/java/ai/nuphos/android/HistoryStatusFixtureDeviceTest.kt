@@ -205,7 +205,7 @@ class HistoryStatusFixtureDeviceTest {
         compose.waitUntil(5_000) { job.isCompleted }
         waitText("Could not refresh tasks. Showing last loaded history.")
         compose.onNodeWithText("History fixture").assertIsDisplayed()
-        compose.onNodeWithText("Couldn't load tasks").assertDoesNotExist()
+        compose.onNodeWithText("Couldn't load jobs").assertDoesNotExist()
         android.os.SystemClock.sleep(12_100)
         compose.waitUntil(15_000) { compose.onAllNodesWithText("Running", substring = true).fetchSemanticsNodes().isEmpty() }
         unreadDot().assertExists()
@@ -219,7 +219,7 @@ class HistoryStatusFixtureDeviceTest {
     }
     @Test fun initialFailureHasNoRetainedHistoryBanner() {
         failList = true; render(expectHistory = false)
-        compose.onNodeWithText("Couldn't load tasks").assertIsDisplayed()
+        compose.onNodeWithText("Couldn't load jobs").assertIsDisplayed()
         compose.onNodeWithText("History fixture").assertDoesNotExist()
         compose.onNodeWithText("Retry history").assertDoesNotExist()
         assertKnownRequests()

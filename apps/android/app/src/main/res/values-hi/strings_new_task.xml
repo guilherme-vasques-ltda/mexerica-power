@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="new_task_title">नया कार्य</string>
+    <string name="new_task_title">नया काम</string>
     <string name="new_task_cancel">रद्द करें</string>
     <string name="new_task_welcome">आगे क्या है?</string>
     <string name="new_task_welcome_name">आगे क्या है, %1$s?</string>

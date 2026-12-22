@@ -3,7 +3,9 @@
 All three areas are **strictly private per person and team**, synced across your devices when online (no offline write queue). Each area can be enabled or hidden in **Plugins** / settings (availability also depends on server flags).
 
 ## My Tasks (*Minhas tarefas*)
+- What the person does. Work done by a Bot is a **job** (*trabalho*) and stays in **Jobs**, never in this list. If someone asks for a "task" and it is not clear who does it, ask before creating it.
 - Custom lists plus a default **Inbox** list (pressing Enter in quick-add sends items there).
+- **Dates in quick-add (Desktop):** write the day or the hour in the text, for example "Call the accountant Friday 3pm" ("Ligar para o contador sexta 15h"). A tag under the field shows the date it understood **before** saving; Enter saves the task with that date and takes the date out of the title. The **×** (**Remove date**) drops the date and leaves the text as written. It understands today, tomorrow, the day after tomorrow, a week day (always the next one) and an hour written with "h", ":" or am/pm, in the app's language. An hour alone means today, or tomorrow if it has already passed. It does not read "the 15th", "next week" or repeats ("every Friday"): when in doubt no date is set, and the task editor has the full date fields.
 - Views: **Overdue**, **Scheduled**, **Whenever**, **Later**, **Completed**, **Archived**, **Next 7 days**, and **Today's progress**.
 - Supports priority, due date/time with time zone, and recurrence (completing a recurring item generates the next one).
 - **Limits:** up to **50 lists** and **500 tasks** per person per team.

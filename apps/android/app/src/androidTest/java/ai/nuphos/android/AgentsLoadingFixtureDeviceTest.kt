@@ -214,8 +214,8 @@ class AgentsLoadingFixtureDeviceTest {
         holdNextList = true; render()
         compose.waitUntil(5_000) { listHeld.count == 0L }
         waitText("Loading tasks…")
-        compose.onNodeWithText("Loading tasks…").assertIsDisplayed()
-        compose.onNodeWithText("No tasks yet").assertDoesNotExist()
+        compose.onNodeWithText("Loading jobs…").assertIsDisplayed()
+        compose.onNodeWithText("No jobs yet").assertDoesNotExist()
         compose.onNodeWithText("History fixture").assertDoesNotExist()
         listRelease.countDown(); waitText("History fixture")
     }
@@ -225,7 +225,7 @@ class AgentsLoadingFixtureDeviceTest {
         compose.runOnIdle { store.refresh() }
         compose.waitUntil(5_000) { listHeld.count == 0L }
         compose.onNodeWithText("History fixture").assertIsDisplayed()
-        compose.onNodeWithText("Loading tasks…").assertDoesNotExist()
+        compose.onNodeWithText("Loading jobs…").assertDoesNotExist()
         listRelease.countDown()
         waitText("Could not refresh tasks. Showing last loaded history.")
         compose.onNodeWithText("History fixture").assertIsDisplayed()
@@ -234,7 +234,7 @@ class AgentsLoadingFixtureDeviceTest {
     }
     @Test fun initialFailureRemainsVisibleAndRetryRecovers() {
         failList = true; render(); waitText("Couldn't load tasks")
-        compose.onNodeWithText("No tasks yet").assertDoesNotExist()
+        compose.onNodeWithText("No jobs yet").assertDoesNotExist()
         failList = false; compose.onNodeWithText("Try again").performClick()
         waitText("History fixture")
     }
