@@ -1941,9 +1941,7 @@ for (const [error, notice] of [
 
     try {
       assert.ok(view.button('Enable'))
-      await view.click(
-        error === 'berga_autopilot_rules_cooldown' ? 'Learn from my jobs' : 'Enable',
-      )
+      await view.click(error === 'berga_autopilot_rules_cooldown' ? 'Learn from my jobs' : 'Enable')
       await settle()
       assert.equal(calls.filter((op) => op.kind === 'autopilotRules').length, 2)
       assert.equal(

@@ -51,7 +51,7 @@ async function launchStep(doc: BergaRequestDoc, step: StoredStep, prepared: { do
       step.route.effort !== route.effort)
   )
     throw refuseStep(
-      'The route changed during recovery. Check the original Task before trying again.',
+      'The route changed during recovery. Check the original job before trying again.',
     )
   const brief = step.brief ?? stepBrief(bot, step, dependenciesOf(doc, step), doc.voice)
 
@@ -72,7 +72,7 @@ async function launchStep(doc: BergaRequestDoc, step: StoredStep, prepared: { do
     },
   )
 
-  if (threadId !== step.sessionId) throw new Error('The Task does not match this step.')
+  if (threadId !== step.sessionId) throw new Error('The job does not match this step.')
   prepared.done = true
   if (!(await setStep(doc, step, ['starting'], { prepared: true })))
     throw refuseStep('The request ended before launch.')

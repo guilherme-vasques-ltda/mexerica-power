@@ -268,7 +268,7 @@ agent.post('/conversations/:sessionId/bot', async (c) => {
   if (conversation.avatar) return c.json({ avatar: conversation.avatar })
   // A sub-task stays its parent's: as a Bot it would show both there and in Bots.
   if (conversation.parentSessionId)
-    throw new AppError(400, 'invalid_request', 'A sub-task cannot become a Bot')
+    throw new AppError(400, 'invalid_request', 'A helper job cannot become a Bot')
   const avatar = derivedAvatar(sessionId)
 
   // A second click that lost the race finds the face set: nothing more to do.

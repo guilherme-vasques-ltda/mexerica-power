@@ -147,7 +147,7 @@ class ConversationNestingFixtureDeviceTest {
         compose.onNodeWithText("Synthetic child").assertExists()
         compose.onNodeWithContentDescription("Hide 2 sub-tasks").performClick()
         compose.onNodeWithText("Synthetic child").assertDoesNotExist()
-        compose.onNodeWithText("My tasks").assertDoesNotExist()
+        compose.onNodeWithText("My jobs").assertDoesNotExist()
         compose.onNodeWithText("Shared").assertDoesNotExist()
         compose.onNode(SemanticsMatcher.expectValue(androidx.compose.ui.semantics.SemanticsProperties.StateDescription, "Unread reply")).assertExists()
         shot("collapsed")

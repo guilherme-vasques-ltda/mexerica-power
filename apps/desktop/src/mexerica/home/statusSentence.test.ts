@@ -26,9 +26,7 @@ test('the first line says the questions waiting, with the server number as it is
 
 test('the week line shows done tasks in the window, with singular and plural', () => {
   assert.deepEqual(statusText(summary({ tasksDone: 1 }), env)?.lines, ['Last 7 days: 1 job done.'])
-  assert.deepEqual(statusText(summary({ tasksDone: 4 }), env)?.lines, [
-    'Last 7 days: 4 jobs done.',
-  ])
+  assert.deepEqual(statusText(summary({ tasksDone: 4 }), env)?.lines, ['Last 7 days: 4 jobs done.'])
 })
 
 test('a fact that is not known is left out, and a known zero is left out too', () => {
