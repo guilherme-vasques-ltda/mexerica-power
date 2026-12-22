@@ -198,7 +198,7 @@ test('a mention carries its message as the target', async () => {
   })
 })
 
-test('a target the app could not have written is dropped from the click', async () => {
+test('a target the app could not have written refuses the click; no target is a plain open', async () => {
   const parent = win(false)
 
   windows.push(parent)
@@ -207,12 +207,16 @@ test('a target the app could not have written is dropped from the click', async 
     { kind: 'nope', messageId: 'a' },
     { kind: 'reply', messageId: 'a b' },
     'reply',
+    null,
   ]) {
-    sent.length = 0
     stopped(parent, bad)
     await click()
-    assert.equal((focused()[0].payload as { target?: unknown }).target, undefined)
+    assert.deepEqual(sent, [])
   }
+  stopped(parent)
+  await click()
+  assert.equal(focused().length, 1)
+  assert.equal((focused()[0].payload as { target?: unknown }).target, undefined)
 })
 
 test('after an account switch the click does nothing: no account is switched back to, nothing is opened or sent', async () => {

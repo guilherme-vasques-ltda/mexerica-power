@@ -122,7 +122,7 @@ function deps(over: Partial<OpenTargetDeps> = {}) {
           missingNotice: locate.missingNotice,
         },
       ),
-    openChannelAtPost: (channel, post, onMissing) => {
+    openChannelAtPost: (channel, post, { onMissing }) => {
       log.push(`post:${channel}:${post}`)
       onMissing()
     },
@@ -285,6 +285,60 @@ test('another team of the account than the open one is refused: no team is enter
   assert.deepEqual(toasts, [FOREIGN])
 })
 
+test('a click that names no team is refused: it is not given the one on screen', async () => {
+  reset()
+  const asked: string[] = []
+  const { value, log } = deps({
+    confirmAccess: async (sessionId) => {
+      asked.push(sessionId)
+
+      return true
+    },
+  })
+
+  openNotificationTarget({ sessionId: 's' }, value)
+  openNotificationTarget({ sessionId: 's', target: { kind: 'reply', messageId: 'm1' } }, value)
+  await flush()
+  assert.deepEqual(asked, [])
+  assert.deepEqual(log, [])
+  assert.deepEqual(toasts, [FOREIGN, FOREIGN])
+})
+
+test('what runs after the conversation is up asks again: newest click, same account, same team', async () => {
+  reset()
+  let open = TEAM
+  let same = true
+  const guards: (() => boolean)[] = []
+  const { value } = deps({
+    currentTeamId: () => open,
+    stillAllowed: () => same,
+    setLocate: (locate) => {
+      if (locate) guards.push(locate.stillGo)
+    },
+    openChannelAtPost: (_channel, _post, { stillGo }) => void guards.push(stillGo),
+  })
+  const all = () => guards.map((stillGo) => stillGo())
+
+  for (const target of [
+    { kind: 'reply', messageId: 'm1' },
+    { kind: 'mention', messageId: 'p1' },
+  ]) {
+    guards.length = 0
+    openNotificationTarget({ sessionId: 's', teamId: TEAM, target }, value)
+    await flush()
+    assert.deepEqual(all(), [true])
+    open = 'team-b'
+    assert.deepEqual(all(), [false])
+    open = TEAM
+    same = false
+    assert.deepEqual(all(), [false])
+    same = true
+    assert.deepEqual(all(), [true])
+  }
+  openNotificationTarget({ sessionId: 'newer', teamId: TEAM }, value)
+  assert.deepEqual(all(), [false])
+})
+
 test('the open team changing while access is read refuses the click, with the neutral note', async () => {
   reset()
   let open = TEAM
@@ -414,6 +468,40 @@ test('an approval listed in the Inbox opens its row and focuses its card', async
   assert.equal(dom.document.activeElement, card)
   assert.ok(card.classList.contains('ring-line-focus'))
   assert.deepEqual(toasts, [])
+})
+
+test('a card drawn after the account or the team changed gets no ring and no focus', async () => {
+  for (const change of ['none', 'account', 'team']) {
+    reset()
+    rows = [approvalRow('c1')]
+    let open = TEAM
+    let same = true
+    const { timers, fire } = fakeTimers()
+    const { value, log } = deps({
+      timers,
+      currentTeamId: () => open,
+      stillAllowed: () => same,
+    })
+    const { dom } = await mountHost(timers)
+
+    await act(async () => {
+      openNotificationTarget(
+        { sessionId: 'sess-1', teamId: TEAM, target: { kind: 'approval', toolCallId: 'c1' } },
+        value,
+      )
+    })
+    assert.deepEqual(log, ['inbox:team-a'])
+    if (change === 'account') same = false
+    if (change === 'team') open = 'team-b'
+    const card = dom.document.createElement('article')
+
+    card.setAttribute('data-inbox-card', 'tool-approval:w-c1')
+    card.setAttribute('tabindex', '-1')
+    dom.document.body.append(card)
+    await fire(100)
+    assert.equal(dom.document.activeElement === card, change === 'none', change)
+    assert.equal(card.classList.contains('ring-line-focus'), change === 'none', change)
+  }
 })
 
 test('an expired approval opens its row and says it is over', async () => {

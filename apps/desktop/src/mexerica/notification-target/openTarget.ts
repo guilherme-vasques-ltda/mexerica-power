@@ -35,7 +35,11 @@ export type OpenTargetDeps = {
   /** This window is still in the click's account, and that account still has the team. */
   stillAllowed: (teamId: string) => boolean
   setLocate: (locate: NotificationLocate | null) => void
-  openChannelAtPost: (channelId: string, postId: string, onMissing: () => void) => void
+  openChannelAtPost: (
+    channelId: string,
+    postId: string,
+    guard: { onMissing: () => void; stillGo: () => boolean },
+  ) => void
   /** Whether the post is on screen after one more look, scrolling to it when it is. */
   jumpToPost: (postId: string) => boolean
   timers?: Timers
@@ -66,6 +70,10 @@ function verdictOf(click: number, teamId: string, deps: OpenTargetDeps): Verdict
   return deps.currentTeamId() === teamId ? 'go' : 'foreign'
 }
 
+/** The same gate for what runs later still (a card being drawn, a transcript loading): silent. */
+const stillGoFor = (click: number, teamId: string, deps: OpenTargetDeps) => () =>
+  verdictOf(click, teamId, deps) === 'go'
+
 function throughGate(click: number, teamId: string, deps: OpenTargetDeps, effect: () => void) {
   const verdict = verdictOf(click, teamId, deps)
 
@@ -86,7 +94,7 @@ function openInboxTarget(
     throughGate(click, teamId, deps, () => {
       if (outcome.kind === 'inbox') {
         openInboxQuestion(teamId, outcome.row, () => deps.openInbox(teamId))
-        revealInboxQuestion(outcome.row.request.id, click, deps.timers)
+        revealInboxQuestion(outcome.row.request.id, stillGoFor(click, teamId, deps), deps.timers)
         if (outcome.expired) toast.info(gone)
 
         return
@@ -124,15 +132,17 @@ function openChannelMention(
   deps: OpenTargetDeps,
 ) {
   const timers = deps.timers ?? realTimers
-
-  deps.openConversation(sessionId, teamId)
-  deps.openChannelAtPost(sessionId, messageId, () => {
-    // The channel may still be drawing its posts: one more look before saying it is gone.
+  const stillGo = stillGoFor(click, teamId, deps)
+  // The channel may still be drawing its posts: one more look before saying it is gone.
+  const onMissing = () => {
     timers.setTimeout(() => {
-      if (verdictOf(click, teamId, deps) !== 'go' || deps.jumpToPost(messageId)) return
+      if (!stillGo() || deps.jumpToPost(messageId)) return
       toast.info(messageGoneInChannelText())
     }, CHANNEL_RECHECK_MS)
-  })
+  }
+
+  deps.openConversation(sessionId, teamId)
+  deps.openChannelAtPost(sessionId, messageId, { onMissing, stillGo })
 }
 
 function followTarget(
@@ -163,6 +173,7 @@ function followTarget(
         sessionId,
         target: locate,
         missingNotice: messageGoneInChatText(),
+        stillGo: stillGoFor(click, teamId, deps),
       })
   }
 }
@@ -202,15 +213,14 @@ export function openNotificationTarget(payload: FocusPayload, deps: OpenTargetDe
 
   if (payload.target !== undefined && !parsed) return true
   const target = parsed ?? null
-  const teamId = payload.teamId ?? deps.currentTeamId()
+  // The team it was raised in: a click that does not name one is not given the one on screen.
+  const { sessionId, teamId } = payload
 
   if (!teamId || !deps.teams.some((team) => team.id === teamId)) {
     toast.info(foreignTeamText())
 
     return true
   }
-  const { sessionId } = payload
-
   // The team on screen is the click's team: no team is entered for it.
   if (teamId !== deps.currentTeamId()) {
     toast.info(foreignTeamText())

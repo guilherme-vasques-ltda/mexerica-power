@@ -9,6 +9,8 @@ export type NotificationLocate = {
   sessionId: string
   target: JournalChatTarget
   missingNotice?: string
+  /** Asked before each look: still the newest click, in its own account and team. */
+  stillGo: () => boolean
 }
 
 let current: NotificationLocate | null = null

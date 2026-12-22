@@ -121,11 +121,15 @@ export function usePanelPlanPane(acc: Acc) {
     let attempts = 0
     const timer = window.setInterval(() => {
       attempts += 1
-      const found = locateInChat(locate.target)
+      const refused =
+        notificationLocate !== null &&
+        locate === notificationLocate &&
+        !notificationLocate.stillGo()
+      const found = !refused && locateInChat(locate.target)
 
-      if (found || attempts >= 20) {
+      if (refused || found || attempts >= 20) {
         window.clearInterval(timer)
-        if (!found && locate.missingNotice) toast.info(locate.missingNotice)
+        if (!refused && !found && locate.missingNotice) toast.info(locate.missingNotice)
         if (notificationLocate && locate === notificationLocate)
           consumeNotificationLocate(notificationLocate.click)
         else onLocateConsumed?.()

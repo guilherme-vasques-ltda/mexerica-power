@@ -82,8 +82,10 @@ export function notifyAgentStopped(args: {
   parentWindow?: BrowserWindow | null
 }): void {
   const { title, body, sessionId, teamId, parentWindow } = args
-  // Written by the renderer: only a target this app could have written is carried on.
+  // Written by the renderer: a target this app could not have written is not the same as none,
+  // so its click is refused instead of opening the conversation.
   const target = parseNotificationTarget(args.target)
+  const badTarget = args.target !== undefined && !target
   const current = accountOf(authSession.context())
   // Raised for the account its window is in, which must be the one in use now: any other has
   // no provenance, and its click is not followed.
@@ -99,7 +101,7 @@ export function notifyAgentStopped(args: {
     release()
     // A click is only followed in the account it was raised for, in the window that raised it:
     // after a switch, or with no window left, nothing opens and nothing is kept.
-    if (!owner || accountOf(authSession.context()) !== owner) return
+    if (badTarget || !owner || accountOf(authSession.context()) !== owner) return
     if (!parentWindow || !raiseWindow(parentWindow)) return
     // Counted here, as the clicks are made: the workspace follows the newest, whatever order they arrive in.
     send(parentWindow.webContents, 'agent:focus-session', {

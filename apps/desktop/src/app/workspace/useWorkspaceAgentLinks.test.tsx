@@ -269,6 +269,21 @@ test('a notification the main process raised reaches the pane with its target, a
   })
 })
 
+test('a notification with a target this app could not write is refused all the way; one with none opens', async () => {
+  const { stopped, click, sent } = await throughTheChannel()
+
+  await withDeepLink(async ({ focus, opened }) => {
+    for (const target of [{ kind: 'bogus' }, { kind: 'reply', messageId: 'a b' }, undefined]) {
+      sent.length = 0
+      stopped(target)
+      click()
+      for (const item of sent) await focus(item.payload as AgentFocusSessionPayload)
+      await new Promise((resolve) => setTimeout(resolve, 20))
+      assert.deepEqual(opened, target ? [] : ['sess-1'])
+    }
+  })
+})
+
 test('a notification raised for another account never reaches the pane, nor opens anything', async () => {
   const { stopped, click, switchTo, sent } = await throughTheChannel()
 
@@ -506,7 +521,9 @@ test('a click on a transcript target opens the conversation and the dock tab sti
       sessionId: 'sess-1',
       target: { messageId: 'm1' },
       missingNotice: "We couldn't find that message anymore, so we opened the conversation.",
+      stillGo: peek()?.stillGo,
     })
+    assert.equal(peek()?.stillGo(), true)
     assert.equal(store.getState().teamScope?.teamId, TEAM)
   })
 })

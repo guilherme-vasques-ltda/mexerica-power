@@ -31,8 +31,8 @@ function optionalId(value: unknown): string | undefined | null {
 
 /**
  * The target a notification carries, or undefined when it is not one this app wrote: an unknown
- * kind, a missing, oversized or odd id, or fields it does not have. Undefined means the click
- * behaves as it always did.
+ * kind, a missing, oversized or odd id, or fields it does not have. A click that
+ * carries something else is refused; only one that carries nothing is a plain open.
  */
 export function parseNotificationTarget(raw: unknown): NotificationTarget | undefined {
   if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) return undefined

@@ -149,6 +149,7 @@ test('a notification’s locate reaches the pane that shows its conversation, on
     sessionId: 'conversation-b',
     target: { toolCallId: 'c1' },
     missingNotice: 'It is gone.',
+    stillGo: () => true,
   })
   try {
     const showPane = (name: string) => {
@@ -169,6 +170,62 @@ test('a notification’s locate reaches the pane that shows its conversation, on
     for (let i = 0; i < 20; i++) ticks[0].run()
     assert.deepEqual(told, ['It is gone.'])
     assert.equal(useNotificationLocate('conversation-b'), null)
+  } finally {
+    win.window = before
+    setNotificationLocate(null)
+  }
+})
+
+test('a notification’s locate whose account, team or click is no longer current looks for nothing', async () => {
+  const { currentNotificationLocate, setNotificationLocate } =
+    await import('../../../mexerica/notification-target/locateStore')
+  const told: string[] = []
+  const looked: string[] = []
+  const ticks: (() => void)[] = []
+  const win = globalThis as unknown as { window: unknown }
+  const before = win.window
+  let current = true
+
+  mock.module('../../ui/toast', () => ({ toast: { info: (text: string) => told.push(text) } }))
+  win.window = {
+    setInterval: (run: () => void) => void ticks.push(run),
+    clearInterval: () => {},
+  }
+  listed = []
+  setNotificationLocate({
+    click: 8,
+    sessionId: 'conversation-b',
+    target: { toolCallId: 'c1' },
+    missingNotice: 'It is gone.',
+    stillGo: () => current,
+  })
+  try {
+    usePanelPlanPane({
+      activeId: 'pane',
+      activeTab: { sessionId: 'conversation-b', messages: [] },
+      teamId: 'team',
+      panelRootRef: {
+        get current() {
+          looked.push('root')
+
+          return null
+        },
+      },
+      credentialAccessRef: { current: new Map() },
+      lastCredentialSyncedRef: { current: new Map() },
+      visible: false,
+      variant: 'page',
+    } as never)
+    ticks[0]()
+    const looks = looked.length
+
+    assert.ok(looks > 0)
+    assert.ok(currentNotificationLocate())
+    current = false
+    ticks[0]()
+    assert.equal(looked.length, looks)
+    assert.deepEqual(told, [])
+    assert.equal(currentNotificationLocate(), null)
   } finally {
     win.window = before
     setNotificationLocate(null)
