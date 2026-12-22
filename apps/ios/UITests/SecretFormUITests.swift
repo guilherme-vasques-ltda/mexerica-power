@@ -39,7 +39,7 @@ final class SecretFormUITests: XCTestCase {
         capture("revealed")
 
         send.tap()
-        XCTAssertTrue(app.staticTexts["www.clinic.example saved on the task's runtime."].waitForExistence(timeout: 10), "The sent card did not become its saved line")
+        XCTAssertTrue(app.staticTexts["www.clinic.example saved on the job's runtime."].waitForExistence(timeout: 10), "The sent card did not become its saved line")
         XCTAssertFalse(app.staticTexts["Details needed for www.clinic.example"].exists, "The sent card still shows its inputs")
         capture("sent")
     }

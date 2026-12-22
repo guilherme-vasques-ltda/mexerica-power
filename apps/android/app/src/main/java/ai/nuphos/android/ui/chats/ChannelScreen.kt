@@ -432,7 +432,7 @@ fun ChannelScreen(
                     ChannelTranscript(session, items, viewerId, openLink, allowed = {
                         AiAccess.revision == consent && store.selectedTeam?.id == session.teamId && auth.aiAllowed
                     }, viewer = auth.user?.let { ai.nuphos.android.model.Reactor("user", it.id, it.name) },
-                        workOf = { id -> openBotTask?.takeIf { id == botFace?.id } })
+                        workOf = { id -> openBotTask?.takeIf { id == botFace?.id } }, sendScope = store.workScope)
                 }
             }
             // A word as the chat opens, as when a new group chat couldn't bring everyone in; gone after 5 s.
@@ -447,8 +447,8 @@ fun ChannelScreen(
                 }
             }
         }
-        // Keyed by session: a new workspace, account or consent gets a new composer scope, and the
-        // old one's in-flight upload is cancelled with it.
+        // Keyed by session: a new workspace, account or consent gets a new composer. A post on its way runs
+        // in the store's scope, so it outlives this screen and ends only with the account or its consent.
         // The composer is always there, as on iOS (ChannelView.swift:383-395, 461): while the chat loads,
         // or when it is read-only, it is shown with Send turned off rather than hidden.
         key(session) {
@@ -468,12 +468,11 @@ fun ChannelScreen(
             }
             if (writable) session.replying?.let { ReplyChip(it) { session.replying = null } }
             if (writable && onboarding != null && onboarding.teamId == session.teamId && onboarding.connectorKeys.isNotEmpty()) {
-                val scope = rememberCoroutineScope()
                 OnboardingConnectorActions(onboarding, store, checkNotNull(ai.nuphos.android.ui.LocalConnectorsStore.current), auth.token.orEmpty()) { submission ->
                     val user = auth.user
                     val generation = auth.generation
                     val consent = AiAccess.revision
-                    session.send(submission, user?.id, user?.name, user?.avatar, scope, allowed = {
+                    session.send(submission, user?.id, user?.name, user?.avatar, store.workScope, allowed = {
                         auth.generation == generation && AiAccess.revision == consent && store.selectedTeam?.id == session.teamId &&
                             auth.aiAllowed && !session.readOnly
                     })
@@ -892,7 +891,9 @@ private fun EmptyChat(faces: List<ai.nuphos.android.model.ChatFace>, title: Stri
 @Composable
 internal fun ChannelTranscript(session: ChannelSession, items: List<ChannelItem>, viewerId: String?, onLink: (String) -> Unit, allowed: () -> Boolean = { true },
                                 downloads: TransferDownloads = remember { TransferDownloads() }, viewer: ai.nuphos.android.model.Reactor? = null,
-                                workOf: (String) -> (() -> Unit)? = { null }) {
+                                workOf: (String) -> (() -> Unit)? = { null },
+                                /** Where a post sent again from here runs, past this screen. */
+                                sendScope: kotlinx.coroutines.CoroutineScope? = null) {
     val state = rememberLazyListState()
     val scope = rememberCoroutineScope()
     val connect = rememberQuestionConnect(session.open, allowed)
@@ -937,6 +938,18 @@ internal fun ChannelTranscript(session: ChannelSession, items: List<ChannelItem>
         if (session.needsLoad) return@LaunchedEffect
         ChannelPostJump.pending.remove(session.channelId)?.let { id -> jump(ChannelReply(id, "", "")) }
     }
+    // Mexerica (MEP-1743): opened from a search, the chat goes to the post it found, however old.
+    val reveal = ai.nuphos.android.mexerica.messagesearch.rememberMessageReveal(session.channelId,
+        ready = session.loaded && !session.needsLoad && session.loadError == null, reach = session::reach)
+    val found = reveal.found
+    val foundAt = found?.let { target -> reversed.indexOfFirst { (it as? ChannelItem.Post)?.post?.id == target.messageId || it.key == "record.${target.messageId}" } } ?: -1
+    LaunchedEffect(found, foundAt) {
+        if (found == null || foundAt < 0) return@LaunchedEffect
+        withFrameNanos { }
+        // The typing slot comes first in the list.
+        state.scrollToItem(foundAt + 1, -state.layoutInfo.viewportSize.height / 3)
+        reveal.shown(found)
+    }
     // Your own send returns the transcript to the end.
     var handledSubmission by androidx.compose.runtime.saveable.rememberSaveable(session.channelId) { mutableStateOf(session.lastSubmittedKey) }
     LaunchedEffect(session.lastSubmittedKey) {
@@ -968,14 +981,14 @@ internal fun ChannelTranscript(session: ChannelSession, items: List<ChannelItem>
                         // A Bot's 1:1 chat names nobody: the header already says who answers.
                         // iOS stacks the wake line 6pt over the post it holds (ChannelView.swift:488-500).
                         is ChannelItem.Post -> Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                            WakeRow(session, item.post.id, scope)
+                            WakeRow(session, item.post.id, sendScope ?: scope)
                             PostRow(session, item.post, item.first && item.post.senderId != session.botId, item.post.isMine(viewerId), onLink, allowed, downloads,
-                                flashed = flashed == item.post.id, onQuote = jump, viewer = viewer,
+                                flashed = flashed == item.post.id || reveal.marked?.messageId == item.post.id, onQuote = jump, viewer = viewer,
                                 meets = Meets(bubblesMeet(reversed.getOrNull(index + 1), item, around), bubblesMeet(item, newer, around)))
                         }
                         is ChannelItem.Time -> TimeDivider(item.at)
                         is ChannelItem.Paused -> PausedLine(item.text)
-                        is ChannelItem.ReplyFailed -> ai.nuphos.android.mexerica.replyfailure.ReplyFailedLine(session, item, viewerId, scope, allowed)
+                        is ChannelItem.ReplyFailed -> ai.nuphos.android.mexerica.replyfailure.ReplyFailedLine(session, item, viewerId, sendScope ?: scope, allowed)
                         is ChannelItem.Record -> RecordLine(item.text)
                         is ChannelItem.AnsweredInInbox -> AnsweredInInboxLine(item.post.isMine(viewerId))
                         is ChannelItem.Typing -> Unit
@@ -994,6 +1007,7 @@ internal fun ChannelTranscript(session: ChannelSession, items: List<ChannelItem>
                 }
             }
         }
+        ai.nuphos.android.mexerica.messagesearch.MessageRevealNotice(reveal, Modifier.align(Alignment.TopCenter))
         // iOS TranscriptList: a filled, neutral capsule (secondarySystemBackground, label tint) with no shadow.
         if (!atLatest) Surface(
             onClick = { scope.launch { state.animateScrollToItem(0) } },
@@ -1410,7 +1424,6 @@ private fun ChannelComposer(session: ChannelSession, writable: Boolean, waking: 
     val context = androidx.compose.ui.platform.LocalContext.current.applicationContext
     val store = LocalAgentStore.current
     val auth = LocalAuthSession.current
-    val scope = rememberCoroutineScope()
     val account = auth.user?.id
     // Drafts persist per chat, like a conversation's.
     val draft = remember(account, session.teamId, session.channelId, auth.generation, AiAccess.revision) {
@@ -1425,19 +1438,20 @@ private fun ChannelComposer(session: ChannelSession, writable: Boolean, waking: 
         isStreaming = false,
         onSend = { submission ->
             val user = auth.user
-            // Captured now: a post whose upload outlives this account, workspace or consent is never sent.
+            // Captured now: a post whose upload outlives this account or consent is never sent. One that outlives the
+            // selected workspace still goes to its own chat, as on iOS: the session names the workspace it posts to.
             val generation = auth.generation
             val account = user?.id
             val workspace = store.workspaceRevision
             val consent = AiAccess.revision
             val allowed = {
-                auth.generation == generation && auth.user?.id == account && store.workspaceRevision == workspace &&
-                    AiAccess.revision == consent && store.selectedTeam?.id == session.teamId && auth.aiAllowed && !session.readOnly
+                auth.generation == generation && auth.user?.id == account && AiAccess.revision == consent && auth.aiAllowed && !session.readOnly
             }
+            val inWorkspace = { allowed() && store.workspaceRevision == workspace && store.selectedTeam?.id == session.teamId }
             // A post in a Bot's 1:1 chat suggests that Bot in the system share sheet (#5751).
             val bot = session.botId?.let { id -> store.bots.firstOrNull { it.sessionId == id && it.isBot } }
-            session.send(submission, user?.id, user?.name, user?.avatar, scope, allowed,
-                posted = { bot?.let { ai.nuphos.android.session.BotShareShortcuts.push(context, it, session.teamId, session.channelId, scope, allowed) } },
+            session.send(submission, user?.id, user?.name, user?.avatar, store.workScope, allowed,
+                posted = { bot?.let { ai.nuphos.android.session.BotShareShortcuts.push(context, it, session.teamId, session.channelId, store.workScope, inWorkspace) } },
                 waking = waking)
         },
         canSubmit = writable && auth.aiAllowed && store.selectedTeam?.id == session.teamId,

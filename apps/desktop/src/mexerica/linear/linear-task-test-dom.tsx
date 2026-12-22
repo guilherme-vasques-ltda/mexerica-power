@@ -214,7 +214,7 @@ export async function render(
   }
   const submit = async () => {
     const found = [...doc.querySelectorAll('button')].filter(
-      (b) => b.textContent.trim() === 'Start task',
+      (b) => b.textContent.trim() === 'Start job',
     )
 
     await act(async () => {

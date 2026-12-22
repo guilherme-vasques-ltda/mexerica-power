@@ -2,10 +2,10 @@
 <resources>
     <string name="fixed_use_passkey">Użyj hasła</string>
     <string name="fixed_bot_make_failed">Nie udało się zrobić z tego Bot. Spróbuj ponownie.</string>
-    <string name="fixed_bot_turn_task_failed">Nie udało się zamienić w zadanie. Spróbuj ponownie.</string>
+    <string name="fixed_bot_turn_task_failed">Nie udało się zamienić w zlecenie. Spróbuj ponownie.</string>
     <string name="fixed_bot_open_failed">Nie udało się otworzyć tego Bot. Spróbuj ponownie.</string>
     <string name="fixed_agent_rename_owner_only">Tylko właściciel może zmienić nazwę tego zadania.</string>
-    <string name="fixed_agent_archive_participant_only">Tylko uczestnik tego zadania może je zarchiwizować.</string>
+    <string name="fixed_agent_archive_participant_only">Tylko uczestnik tego zlecenia może je zarchiwizować.</string>
     <string name="fixed_title_length">Tytuł musi mieć od 1 do 120 znaków.</string>
     <string name="fixed_attachment_batch_limit">Zestaw załączników przekracza limit rozmiaru.</string>
     <string name="fixed_attachment_file_limit">Załącznik przekracza limit rozmiaru.</string>

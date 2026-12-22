@@ -284,7 +284,7 @@ final class BotDetailsRuntimeUITests: XCTestCase {
         })
         openDetails(app)
         let list = app.scrollViews.firstMatch
-        for title in ["Ship the release after checks pass?", "Background tasks", "Sub-tasks", "Files"] {
+        for title in ["Ship the release after checks pass?", "Background jobs", "Helper jobs", "Files"] {
             for _ in 0..<5 where !app.staticTexts[title].firstMatch.exists { list.swipeUp() }
             XCTAssertTrue(app.staticTexts[title].firstMatch.waitForExistence(timeout: 5), "Bot details has no \(title)")
         }

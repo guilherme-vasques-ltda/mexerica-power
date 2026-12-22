@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Search inside messages and the Unread filter (MEP-1743). -->
+<resources>
+    <string name="mexerica_home_filter_messages">Messages</string>
+    <string name="mexerica_home_filter_unread">Unread</string>
+    <string name="mexerica_home_search_placeholder_messages">Search Bots, jobs and messages</string>
+    <string name="mexerica_home_nothing_body_messages">No Bot, job, question or message with “%1$s”</string>
+    <string name="mexerica_search_failed">Couldn’t search messages. Check your connection.</string>
+    <string name="mexerica_search_indexing">Older messages are still being added to search.</string>
+    <string name="mexerica_search_opening">Finding the message…</string>
+    <string name="mexerica_search_gone">This message is no longer in the conversation.</string>
+    <string name="mexerica_search_open_failed">Couldn’t open this message. Check your connection and try again.</string>
+    <string name="mexerica_home_unread_empty">Nothing unread</string>
+    <string name="mexerica_home_unread_empty_body">Conversations with something new show up here.</string>
+    <string name="mexerica_search_loading_more">Loading…</string>
+</resources>
