@@ -70,7 +70,36 @@ const plain = (id: string, title: string, body: string, category: string, daysAg
 
   return { id, rev: 1, title, body, category, createdAt: at, updatedAt: at }
 }
+const said =
+  'Então fica assim, fechamos 200 pães por semana a partir de janeiro, com entrega às terças. Eu mando a tabela nova de preços até sexta. Certo, e eu confirmo o endereço da segunda loja com a Marina.'
+const recording = meeting('m0', 'Reunião local', 0, 12, ['Ana Souza'], said)
+
+recording.body += `\n\nTranscrição\n[00:00] Áudio da reunião: ${said}`
+const meetingSummary = {
+  title: 'Pedido semanal da Padaria Trigo Bom',
+  summary: [
+    'A padaria terá entrega semanal de pães a partir de janeiro.',
+    'Falta confirmar o endereço da segunda loja.',
+  ],
+  decisions: [
+    {
+      text: 'Fechado o pedido de 200 pães por semana, com entrega às terças',
+      quote: 'fechamos 200 pães por semana a partir de janeiro, com entrega às terças',
+    },
+  ],
+  nextSteps: [
+    {
+      text: 'Mandar a tabela nova de preços até sexta',
+      quote: 'Eu mando a tabela nova de preços até sexta',
+    },
+    {
+      text: 'Confirmar o endereço da segunda loja com a Marina',
+      quote: 'eu confirmo o endereço da segunda loja com a Marina',
+    },
+  ],
+}
 const notes: Note[] = [
+  recording,
   meeting(
     'm1',
     'Pedido semanal da Padaria Trigo Bom',
@@ -186,7 +215,11 @@ Object.assign(window, {
     },
     mexericaPersonalNotes: (_: unknown, request: { kind: string; id?: string; query?: string }) => {
       if (request.kind === 'capability')
-        return ok({ personalNotes: true, version: 1, noteExtras: 1 })
+        return ok({ personalNotes: true, version: 1, noteExtras: 1, meetingSummary: 1 })
+      if (request.kind === 'summarize')
+        return params.get('summary') === 'none'
+          ? Promise.resolve({ ok: false, status: 409, code: 'meeting_summary_no_model' })
+          : ok({ summary: meetingSummary })
       if (request.kind === 'list') return ok({ notes: notes.map(summary) })
       if (request.kind === 'read') return ok(notes.find((note) => note.id === request.id))
       if (request.kind === 'search') {
@@ -199,6 +232,8 @@ Object.assign(window, {
 
       return ok({ revision: 3 })
     },
+    mexericaPersonalTasks: (_: unknown, request: { kind: string }) =>
+      ok(request.kind === 'capability' ? { personalTasks: true, version: 1 } : { revision: 1 }),
     mexericaPersonalPeople: (_: unknown, request: PeopleRequest) => {
       if (request.kind === 'capability')
         return ok({ personalPeople: true, version: 1, personExtras: 1, personLog: 1 })
