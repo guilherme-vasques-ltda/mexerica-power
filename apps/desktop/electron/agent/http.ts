@@ -8,6 +8,11 @@ import { authSession } from '../auth-session.ts'
 import { CLIENT_VERSION_HEADER, CLIENT_VERSION_VALUE } from '../client-version.ts'
 import { beginGet, notModified, readJson } from '../conditional-get.ts'
 import { backendFailure, tagRequest } from '../fetch-error.ts'
+import {
+  holdForLegalConsent,
+  LEGAL_CONSENT_REQUIRED,
+  legalConsentRefusal,
+} from '../mexerica/legal-consent-hold.ts'
 
 import type { SignedIn } from '../account-request.ts'
 import type { AccountContext } from '../auth-session.ts'
@@ -63,10 +68,14 @@ export async function callJson<T>(
 ): Promise<T> {
   assertSafeRequestRoute(route)
   const account = context ?? (await agentAccount())
+  const asksConsent = accountSource === requestContext
+  const refusal = asksConsent ? legalConsentRefusal(account, route) : null
+
+  if (refusal !== null) throw new AtlasHttpError(refusal, 403, LEGAL_CONSENT_REQUIRED)
   const headers: Record<string, string> = {
     authorization: `Bearer ${account.token}`,
     [CLIENT_VERSION_HEADER]: CLIENT_VERSION_VALUE,
-    ...(accountSource === requestContext && LEGAL_CONSENT_SUPPORT),
+    ...(asksConsent && LEGAL_CONSENT_SUPPORT),
   }
   const requestId = tagRequest(headers)
   const get = beginGet(account, method, route, headers)
@@ -103,6 +112,7 @@ export async function callJson<T>(
     } catch {
       // ignore
     }
+    if (asksConsent && code === LEGAL_CONSENT_REQUIRED) holdForLegalConsent(account, message)
     throw new AtlasHttpError(message, res.status, code, details)
   }
   if (res.status === 204) return undefined as T

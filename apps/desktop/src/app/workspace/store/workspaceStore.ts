@@ -47,6 +47,8 @@ export type WorkspaceActions = {
   goToSurface: (index: number) => void
   forgetSession: (sessionId: string) => void
   setSessionReadOnly: (readOnly: boolean) => void
+  /** Opens a Task over the open chat, or with null goes back to the chat. */
+  openTask: (sessionId: string | null) => void
   switchTeam: (teamId: string) => void
   setDockOpen: (open: boolean) => void
   toggleDock: () => void
@@ -142,6 +144,7 @@ export function createWorkspaceStore(
     goToSurface: (index) => dispatch({ type: 'goToSurface', index }),
     forgetSession: (sessionId) => dispatch({ type: 'forgetSession', sessionId }),
     setSessionReadOnly: (readOnly) => dispatch({ type: 'setSessionReadOnly', readOnly }),
+    openTask: (sessionId) => dispatch({ type: 'openTask', sessionId }),
     // The open session belongs to the team being left, so its dock is not
     // rewritten with the new team's tab: switching lands on a new chat instead.
     switchTeam: (teamId) => {

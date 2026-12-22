@@ -17,11 +17,12 @@ import {
 import { createDictationCapture } from './globalDictationCapture'
 import { claimMic } from './micClaim'
 
-import type { DictationNotice } from './globalDictationCapture'
+import type { DictationCaptureDeps, DictationNotice } from './globalDictationCapture'
 
 const noticeListeners = new Set<(notice: DictationNotice) => void>()
 
-export const globalDictation = createDictationCapture({
+/** The microphone, the transcription and their guards, for every dictation outside a chat. */
+export const systemDictationDeps = {
   getUserMedia: () => navigator.mediaDevices.getUserMedia({ audio: true }),
   createRecorder: (stream, onData) => {
     const recorder = new MediaRecorder(stream as MediaStream)
@@ -47,9 +48,6 @@ export const globalDictation = createDictationCapture({
 
     return typeof result?.text === 'string' ? result.text : ''
   },
-  deliver: async (text) => {
-    await window.api?.globalDictationCopy?.(text)
-  },
   activeTeam,
   micBusy: () =>
     isLocalMeetingRecording()
@@ -58,11 +56,18 @@ export const globalDictation = createDictationCapture({
         ? null
         : 'dictation',
   claimMic: () => claimMic('global'),
+  maxMs: MAX_GLOBAL_DICTATION_MS,
+} satisfies Partial<DictationCaptureDeps>
+
+export const globalDictation = createDictationCapture({
+  ...systemDictationDeps,
+  deliver: async (text) => {
+    await window.api?.globalDictationCopy?.(text)
+  },
   inBackground: () => !document.hasFocus(),
   notify: (notice) => {
     for (const listener of noticeListeners) listener(notice)
   },
-  maxMs: MAX_GLOBAL_DICTATION_MS,
 })
 
 onMeetingStarting(() => {

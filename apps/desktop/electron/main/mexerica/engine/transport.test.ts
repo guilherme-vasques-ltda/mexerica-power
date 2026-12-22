@@ -190,6 +190,22 @@ test('two sessions share a connection without sharing history, cancellation or p
   assert.ok((await control.call('_openab/session/state', { sessionId })).error)
 })
 
+test('a new session of the same conversation starts without what the last one held', async (t) => {
+  const { client, meta, sessionId } = await session(t)
+
+  await client.get('session/prompt', message(sessionId, 'taken out by a rewind', meta))
+  const { sessionId: next } = await client.get('session/new', { _meta: meta })
+
+  assert.ok(typeof next === 'string' && next !== sessionId)
+  await client.get('session/prompt', message(next, 'after', meta))
+  assert.deepEqual(
+    client.updates
+      .filter(({ params }) => params.sessionId === next)
+      .flatMap(({ params }) => params.update?.content?.text ?? []),
+    ['[]', 'after'],
+  )
+})
+
 test('managed authorization is required before admission and never survives transport close', async (t) => {
   const managed = {
     resolve: async () => ({ ...config, key: async () => null }),

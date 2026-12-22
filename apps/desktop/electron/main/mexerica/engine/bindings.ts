@@ -13,6 +13,7 @@ import type { EngineManaged } from './managed.ts'
 import type { NativeTranscript } from './native-transcript.ts'
 import type { Identity } from './profile.ts'
 import type { ResponsesHistory } from './responses-history.ts'
+import type { ReturnPoints } from './return-point.ts'
 import type { Turn } from './turn.ts'
 
 export type Connection = {
@@ -67,6 +68,7 @@ export type Sources = {
   modelList?: () => boolean
   cards?: EngineCards
   managed?: EngineManaged
+  returnPoints?: ReturnPoints
   vault?: (binding: VaultBinding, turn?: Turn) => Connection & { key: () => Promise<string | null> }
 }
 
@@ -184,27 +186,38 @@ export async function resolveBinding(
 
 export function runtimeBinding(
   {
+    account,
     identity,
     check,
     binding,
     folder,
     session,
   }: {
+    account: string
     identity: Identity
     check: () => void
     binding: Stored
     folder: string
     session: {
-      histories: Pick<Map<string, unknown>, 'has' | 'delete'>
+      histories: Map<string, unknown[] | ResponsesHistory>
       toolCalls: Map<string, Set<string>>
       nativeTurns: Map<string, NativeTranscript>
       summaries: BackgroundSummaries
     }
   },
-  sources: Pick<Sources, 'modelList' | 'cards' | 'vault'>,
+  sources: Pick<Sources, 'modelList' | 'cards' | 'vault' | 'returnPoints'>,
 ) {
   const { model, revision } = binding
   const historyId = (name: string) => JSON.stringify([revision, name])
+  const { returnPoints } = sources
+  const release = (name: string) => {
+    const id = historyId(name)
+
+    session.histories.delete(id)
+    session.toolCalls.delete(id)
+    session.nativeTurns.delete(name)
+    session.summaries.cancel(name)
+  }
   const chatVeto = () => bindingChatVeto(binding, sources, identity.owner)
 
   return {
@@ -240,12 +253,17 @@ export function runtimeBinding(
       session.histories.has(historyId(name)) || session.nativeTurns.has(name),
     cancelSummary: (name: string) => session.summaries.cancel(name, true),
     discard: (name: string) => {
-      const id = historyId(name)
+      release(name)
+      returnPoints?.discard({ folder, revision, conversation: name })
+    },
+    /** Brings back the context saved for this exact chat, if any. It starts no turn. */
+    restore: (name: string, scope: string) => {
+      release(name)
+      const point = returnPoints?.read({ folder, account, revision, conversation: name, scope })
 
-      session.histories.delete(id)
-      session.toolCalls.delete(id)
-      session.nativeTurns.delete(name)
-      session.summaries.cancel(name)
+      if (!point) return
+      session.histories.set(historyId(name), point.history)
+      session.toolCalls.set(historyId(name), new Set(point.toolCalls))
     },
   }
 }

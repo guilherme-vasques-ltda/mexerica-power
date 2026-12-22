@@ -124,6 +124,12 @@ export function isSessionRejected(e: unknown): boolean {
   return parseAtlasError(e).code === 'unauthorized'
 }
 
+/** The account has yet to accept the current Terms and Privacy Policy. The screen that asks for it
+ *  covers the workspace (LegalConsentGate), so no toast or report repeats it. */
+export function isLegalConsentRequired(e: unknown): boolean {
+  return parseAtlasError(e).code === 'legal_consent_required'
+}
+
 /** A connection's grant expired or was revoked (`<provider>_reconnect_required`);
  *  no retry can succeed until someone reconnects it. */
 export function isReconnectRequired(e: unknown): boolean {

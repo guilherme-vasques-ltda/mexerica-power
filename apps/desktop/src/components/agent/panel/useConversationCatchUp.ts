@@ -123,6 +123,7 @@ export function useConversationCatchUp(acc: Acc) {
                     waitingAnswers: probe.waitingAnswers,
                     answeredInChat: probe.answeredInChat,
                     approvalCards: probe.approvalCards,
+                    canRewind: probe.canRewind,
                     // The backend can move the conversation to another agent (fallback, #1149).
                     ...(probe.runtimeId && {
                       agentRuntime: probe.agentRuntime,
@@ -226,6 +227,7 @@ export function useConversationCatchUp(acc: Acc) {
           messageCount: probe?.messageCount ?? 0,
           contentChanged: Boolean(revision && revisions.current.get(sessionId) !== revision),
           manual,
+          rewinds: probe ? probe.rewinds : current.rewinds,
         })
 
         if (!result || !currentScope()) return

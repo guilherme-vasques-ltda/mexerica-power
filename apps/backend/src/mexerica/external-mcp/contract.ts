@@ -5,6 +5,7 @@ export const RESOURCE_PATH = '/mexerica/mcp'
 export const ISSUER_PATH = '/mexerica/oauth'
 export const CONSENT_PATH = `${ISSUER_PATH}/consent`
 export const SIGN_IN_PATH = `${ISSUER_PATH}/sign-in`
+export const SIGN_OUT_PATH = `${ISSUER_PATH}/sign-out`
 /** The person's own list of connected apps, in the browser. */
 export const MANAGE_PATH = `${ISSUER_PATH}/manage`
 export const SCOPE = 'bots:list'

@@ -1,6 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { shell } from 'electron'
 
+import { showOnScreenChannels } from '../main/mexerica/show-on-screen/bridge.ts'
 import { windowCaptureChannels } from '../main/mexerica/window-capture/bridge.ts'
 import { openExternal } from '../main/open-external'
 import { projectMemoryChannels } from '../project-memory/service'
@@ -69,6 +70,7 @@ import { vaultTotpChannels } from './vault-totp/channels'
 import { vaultTrustChannels } from './vault-trust-channels'
 import { connectedAppsChannels } from './connected-apps'
 import { mcpCallAuditChannels } from './mcp-call-audit'
+import { rewindChannels } from './rewind'
 import { searchChannels } from './search'
 import { selectedVideoHistoryChannels } from './video-attachments/history'
 import { voiceChannels } from './voice-realtime'
@@ -98,6 +100,7 @@ export const mexericaAppChannels = {
   ...projectMemoryChannels,
   ...voiceChannels,
   ...windowCaptureChannels,
+  ...showOnScreenChannels,
   ...botStorageChannels,
   ...bergaChannels,
   ...pluginChannels,
@@ -116,6 +119,7 @@ export const mexericaAppChannels = {
   ...searchChannels,
   ...mcpCallAuditChannels,
   ...connectedAppsChannels,
+  ...rewindChannels,
   ...privateRoomChannels,
   ...vaultEntryChannels(),
   ...vaultRestartChannels(),

@@ -84,6 +84,18 @@ export default defineConfig(({ command }) => ({
       },
     },
     keepModulesCached,
+    {
+      // The dev server injects an inline script that the page's packaged policy refuses.
+      name: 'show-on-screen-dev-policy',
+      apply: 'serve',
+      transformIndexHtml: {
+        order: 'pre',
+        handler: (html, { path }) =>
+          path.endsWith('/show-on-screen.html')
+            ? html.replace(/<meta\s+http-equiv="Content-Security-Policy"[^>]*>/, '')
+            : html,
+      },
+    },
     electron({
       main: {
         entry: 'electron/main.ts',
@@ -111,6 +123,7 @@ export default defineConfig(({ command }) => ({
           'browser-preload': 'electron/browser-preload.ts',
           'vault-totp-setup-preload': 'electron/mexerica/vault-totp/setup-preload.ts',
           'skyberga-credential-preload': 'electron/mexerica/skyberga/credential-preload.ts',
+          'show-on-screen-preload': 'electron/mexerica/show-on-screen-page-preload.ts',
           'skyberga-voice-media-preload': 'electron/mexerica/skyberga/voice-media/preload.ts',
           // Not a preload: the worker that keeps a round's files (MEP-1305), built on its own like these.
           'checkpoints-worker': 'electron/mexerica/checkpoints/worker.ts',
@@ -135,7 +148,7 @@ export default defineConfig(({ command }) => ({
   build: {
     outDir: 'dist',
     rolldownOptions: {
-      input: ['index.html', 'local-runtime/skyberga-hud.html'],
+      input: ['index.html', 'local-runtime/skyberga-hud.html', 'local-runtime/show-on-screen.html'],
       output: {
         codeSplitting: {
           groups: [
