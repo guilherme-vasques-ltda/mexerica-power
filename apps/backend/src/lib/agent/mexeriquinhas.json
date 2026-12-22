@@ -910,18 +910,20 @@
     {
       "id": "bananafit",
       "name": "Bananafit",
-      "en": "Personal trainer",
-      "pt": "Personal trainer",
+      "en": "Workout partner",
+      "pt": "Parceiro de treino",
       "category": "vida-pessoal",
-      "art": "vendas"
+      "art": "vendas",
+      "aliases": ["personal trainer"]
     },
     {
       "id": "saladinha",
       "name": "Saladinha",
-      "en": "Nutritionist",
-      "pt": "Nutricionista",
+      "en": "Meals & menus",
+      "pt": "Comida e cardápio",
       "category": "vida-pessoal",
-      "art": "rh"
+      "art": "rh",
+      "aliases": ["nutricionista", "nutritionist"]
     },
     {
       "id": "mestre-jaca",
@@ -1063,18 +1065,20 @@
     {
       "id": "calmaca",
       "name": "Calmaçã",
-      "en": "Psychologist",
-      "pt": "Psicóloga",
+      "en": "Lighter week",
+      "pt": "Semana mais leve",
       "category": "vida-pessoal",
-      "art": "rh"
+      "art": "rh",
+      "aliases": ["psicóloga", "psychologist"]
     },
     {
       "id": "abracai",
       "name": "Abraçaí",
-      "en": "Therapist",
-      "pt": "Terapeuta",
+      "en": "Emotional support",
+      "pt": "Apoio emocional",
       "category": "vida-pessoal",
-      "art": "rh"
+      "art": "rh",
+      "aliases": ["terapeuta", "therapist"]
     }
   ],
   "defaults": [
