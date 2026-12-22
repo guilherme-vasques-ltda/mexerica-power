@@ -3,7 +3,10 @@ import { afterEach, beforeEach, expect, test } from 'bun:test'
 import { Window } from 'happy-dom'
 import { act } from 'react'
 
-import type { MethodProposal, MethodProposalCommand } from './contract'
+import type {
+  MethodProposal,
+  MethodProposalCommand,
+} from '../../../shared/mexerica/method-proposal'
 
 // Run with: cd apps/desktop && bun test src/mexerica/method-proposal/MethodProposalDock.test.tsx
 

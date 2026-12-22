@@ -5,7 +5,7 @@ import { Button } from '../../components/ui/button'
 import { IconButton } from '../../components/ui/icon-button'
 import { t } from '../../i18n'
 
-import type { MethodProposal } from './contract'
+import type { MethodProposal } from '../../../shared/mexerica/method-proposal'
 
 export type ProposalPhase = 'asking' | 'remembering' | 'dismissing' | 'failed' | 'remembered'
 

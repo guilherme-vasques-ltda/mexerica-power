@@ -11,7 +11,7 @@ import { requestSettingsSection } from '../settings-link/openSettings'
 
 import { MethodProposalLine } from './MethodProposalLine'
 
-import type { MethodProposal } from './contract'
+import type { MethodProposal } from '../../../shared/mexerica/method-proposal'
 import type { ProposalPhase } from './MethodProposalLine'
 import type { ReactNode } from 'react'
 

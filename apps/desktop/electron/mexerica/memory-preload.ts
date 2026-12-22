@@ -2,7 +2,7 @@
 import { ipcRenderer } from 'electron'
 
 import type { CenterCommand } from '../../src/mexerica/memory-center/contract'
-import type { MethodProposalCommand } from '../../src/mexerica/method-proposal/contract'
+import type { MethodProposalCommand } from '../../shared/mexerica/method-proposal'
 import type { MethodCommand } from '../../src/mexerica/methods/contract'
 import type { ProjectCommand, RecallMode } from '../../src/mexerica/project-memory/contract'
 

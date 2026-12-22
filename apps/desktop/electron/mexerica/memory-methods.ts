@@ -4,7 +4,7 @@ import { AtlasHttpError, callJson, teamQuery } from '../agent/http.ts'
 import type {
   MethodProposalCommand,
   MethodProposalResult,
-} from '../../src/mexerica/method-proposal/contract.ts'
+} from '../../shared/mexerica/method-proposal.ts'
 import type { MethodCommand, MethodResult } from '../../src/mexerica/methods/contract.ts'
 
 const validTeam = (teamId: unknown): teamId is string =>
