@@ -5,6 +5,7 @@ import { Button } from '../../components/ui/button'
 import { t } from '../../i18n'
 
 import { driveAccessRejected } from './browser'
+import { placeErrorOf } from './place'
 
 import type { DriveDoc } from './contract'
 
@@ -22,6 +23,7 @@ export function BrowserDocumentPreview({ teamId, doc, error, loading, onClose, o
     !error && doc && (doc.scope === 'personal' || doc.scope === 'team') && !doc.archived
       ? doc
       : undefined
+  const reason = placeErrorOf(error)
   const heading = useRef<HTMLHeadingElement>(null)
 
   useLayoutEffect(() => {
@@ -37,9 +39,12 @@ export function BrowserDocumentPreview({ teamId, doc, error, loading, onClose, o
   if (!preview)
     return (
       <div className="flex flex-col items-center gap-3 p-8 text-sm text-secondary">
-        <p role="alert">
-          {driveAccessRejected(error) ? t('Access removed') : t('Could not open this document.')}
-        </p>
+        <div role="alert" className="flex flex-col items-center gap-3 text-center">
+          <p>
+            {driveAccessRejected(error) ? t('Access removed') : t('Could not open this document.')}
+          </p>
+          {reason && <p>{reason}</p>}
+        </div>
         <div className="flex gap-2">
           <Button size="sm" variant="ghost" onClick={onClose}>
             {t('Back')}

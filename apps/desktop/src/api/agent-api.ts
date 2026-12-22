@@ -254,7 +254,8 @@ export const agentApi = {
     teamId?: string,
     scope?: AgentMemoryScope,
     state?: 'live' | 'removed',
-  ) => window.api.agentListMemories(cursor, limit, teamId, scope, state),
+    freshness?: 'stale' | 'soon',
+  ) => window.api.agentListMemories(cursor, limit, teamId, scope, state, freshness),
   agentGetMemory: (memoryId: string, teamId?: string, scope?: AgentMemoryScope) =>
     window.api.agentGetMemory(memoryId, teamId, scope),
   agentGetMemoryIngestEvent: (sessionId: string, teamId?: string, eventId?: string) =>

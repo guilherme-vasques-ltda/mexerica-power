@@ -2,6 +2,8 @@
 import { useEffect } from 'react'
 
 import { t } from '../../i18n'
+import { waitingMessages } from '../../mexerica/held-messages/contract'
+import { useHeldMessages } from '../../mexerica/held-messages/useHeldMessages'
 import { DismissAllButton } from '../../views/inbox/DismissAllButton'
 import { isToolApprovalRow, openQuestion, shownQuestions } from '../../views/inbox/inboxItems'
 import {
@@ -41,6 +43,9 @@ export function SidebarInboxPage({
   const selected = useInboxSelection(teamId)
   const open = rows ? openQuestion(rows, selected) : undefined
   const any = Boolean(all?.length)
+  // Listed in the Inbox beside it: with one waiting, the person is not caught up.
+  const held = waitingMessages(useHeldMessages(teamId)).length
+  const nothing = held ? `${t('Held messages')} (${String(held)})` : t("You're all caught up")
 
   // A search hidden with an empty list holds nothing back once questions come.
   useEffect(() => {
@@ -77,7 +82,7 @@ export function SidebarInboxPage({
         >
           {rows?.length === 0 ? (
             <p className="px-3 py-6 text-center text-[12px] text-tertiary">
-              {any ? t('No matches') : t("You're all caught up")}
+              {any ? t('No matches') : nothing}
             </p>
           ) : (
             <QuestionRail

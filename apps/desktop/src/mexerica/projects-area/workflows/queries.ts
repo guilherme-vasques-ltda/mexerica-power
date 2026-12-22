@@ -37,7 +37,11 @@ export const workflowsListQuery = (teamId: string, userId: string, projectId: st
     queryKey: workflowKeys.list(teamId, userId, projectId),
     queryFn: () => listWorkflows(teamId, projectId),
     refetchInterval: (query) =>
-      query.state.data?.runs.some((run) => isOpenRun(run.status)) ? 10_000 : false,
+      query.state.data?.runs.some(
+        (run) => isOpenRun(run.status) || run.cancelledStage === 'may_finish',
+      )
+        ? 10_000
+        : false,
   })
 
 export const workflowTemplatesQuery = (teamId: string, userId: string, projectId: string) =>

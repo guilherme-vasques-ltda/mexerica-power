@@ -80,6 +80,14 @@ export type WorkflowVerdict = WorkflowVerdictSnapshot & {
   previous?: WorkflowVerdictSnapshot
 }
 
+export const WORKFLOW_CANCELLED_STAGES = [
+  'not_started',
+  'may_finish',
+  'finished',
+  'no_answer',
+] as const
+export type WorkflowCancelledStage = (typeof WORKFLOW_CANCELLED_STAGES)[number]
+
 export type WorkflowRun = {
   id: string
   projectId: string
@@ -92,6 +100,8 @@ export type WorkflowRun = {
   lastVerdict: WorkflowVerdict | null
   tokens: number
   reason: string | null
+  /** What became of the agent step a cancel met; absent from older servers and other runs. */
+  cancelledStage?: WorkflowCancelledStage
   queuedAt: string
   stageStartedAt: string
   stageDeadlineAt: string | null
@@ -164,9 +174,12 @@ const PROJECT_ID = /^[a-f0-9-]{36}$/u
 const OBJECT_ID = /^[a-f0-9]{24}$/u
 const KIND = new Set<unknown>(WORKFLOW_STAGE_KINDS)
 const STATUS = new Set<unknown>(WORKFLOW_RUN_STATUSES)
+const CANCELLED_STAGE = new Set<unknown>(WORKFLOW_CANCELLED_STAGES)
 
 export const isWorkflowStageKind = (value: unknown): value is WorkflowStageKind => KIND.has(value)
 export const isWorkflowRunStatus = (value: unknown): value is WorkflowRunStatus => STATUS.has(value)
+export const isWorkflowCancelledStage = (value: unknown): value is WorkflowCancelledStage =>
+  CANCELLED_STAGE.has(value)
 export const isOpenRun = (status: WorkflowRunStatus): boolean =>
   (OPEN_RUN_STATUSES as readonly string[]).includes(status)
 export const isWorkflowId = (value: unknown): value is string =>

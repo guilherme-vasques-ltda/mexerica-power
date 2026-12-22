@@ -14,6 +14,7 @@ import {
   LIMITS,
 } from './dispatch-store'
 import { isCrashed, isSettled, settleCrashedStep } from './run-crash'
+import { endIfOverdue, endRepeat } from './until/state'
 
 import type { BergaRequestDoc, StoredStep } from './dispatch-store'
 
@@ -23,6 +24,10 @@ async function expire(doc: BergaRequestDoc) {
   for (const step of doc.steps) {
     if (isCrashed(step)) await settleCrashedStep(doc, step)
     if (isTerminal(step.status)) continue
+    if (step.repeat?.attempts.length) {
+      await endRepeat(doc, step, 'time')
+      continue
+    }
     const unconfirmed = isLive(step) && step.prepared ? await stopTask(doc, step) : undefined
 
     await setStep(doc, step, [step.status], {
@@ -34,6 +39,7 @@ async function expire(doc: BergaRequestDoc) {
 
 /** Moves one step as far as it can go now; returns whether anything changed. */
 async function moveStep(doc: BergaRequestDoc, step: StoredStep) {
+  if (await endIfOverdue(doc, step)) return true
   const after = dependenciesOf(doc, step)
   const waiting = step.status === 'pending' || step.status === 'starting'
 
@@ -47,6 +53,17 @@ async function moveStep(doc: BergaRequestDoc, step: StoredStep) {
     return checkProgress(doc, step)
 
   return false
+}
+
+/** While paused, a step already repeating is still checked and limited; no attempt starts. */
+async function moveRepeats(doc: BergaRequestDoc) {
+  let changed = false
+
+  for (const step of doc.steps)
+    if (step.repeat && step.status !== 'pending' && step.status !== 'starting')
+      changed = (await moveStep(doc, step)) || changed
+
+  return changed
 }
 
 /** Finishes or expires a request when it is due; returns whether it did. */
@@ -101,6 +118,12 @@ async function claimExpiry(doc: BergaRequestDoc) {
   if (claimed) await expire(claimed)
 }
 
+/** What the recovery pass moves. A pause holds the next attempt, never the checks or the limits of the one under way. */
+export const ADVANCING = {
+  status: 'running' as const,
+  $or: [{ pausedAt: { $exists: false } }, { 'steps.repeat.phase': { $exists: true } }],
+}
+
 /**
  * Brings a request up to date: skips steps whose inputs failed, starts the ones
  * now free, reads progress, and finishes it. Safe to run from anywhere, any number of times.
@@ -111,7 +134,11 @@ export async function advance(id: string, opts: { inline?: boolean } = {}) {
 
     if (!doc) return
     if (doc.status !== 'running') return deliverResult(doc, opts)
-    if (doc.pausedAt) return parkPaused(doc)
+    if (doc.pausedAt) {
+      if (await moveRepeats(doc)) continue
+
+      return parkPaused(doc)
+    }
     if (await settle(doc)) continue
     if (doc.expiringAt) {
       if (Date.now() - doc.expiringAt.getTime() < LIMITS.startLeaseMs) return

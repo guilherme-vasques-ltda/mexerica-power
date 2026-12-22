@@ -139,7 +139,7 @@ export const nativeMemoryProvider: MemoryProvider = {
         onMemorySavedItem: ({ scope, item, title }) => {
           ctx.observer.saved(savedEventFromItem(scope, item, title))
         },
-        onMemoryFetched: (memoryId, kind, scope, label) => {
+        onMemoryFetched: (memoryId, kind, scope, label, matchedBy) => {
           ctx.observer.fetched({
             id: memoryId,
             scope,
@@ -147,6 +147,7 @@ export const nativeMemoryProvider: MemoryProvider = {
             // Fetch-time snapshot: the attribution judge's candidate content
             // for fetched-only memories (A4① — never re-read from the store).
             label,
+            ...(matchedBy ? { matchedBy } : {}),
           })
         },
         // The tool layer fires supersede BEFORE the saved frame (and alone on
@@ -207,6 +208,7 @@ export const nativeMemoryProvider: MemoryProvider = {
         teamId: input.viewer.teamId ?? undefined,
         scope: input.viewer.scope,
         state: input.state,
+        freshness: input.freshness,
       })
 
       return {

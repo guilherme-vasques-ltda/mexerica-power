@@ -119,6 +119,22 @@ test('the roles that show the professional notice exist', () => {
   for (const id of catalog.notProfessional) assert.ok(ids.has(id), id)
 })
 
+test('the helper roles say what they help with, not a regulated profession', () => {
+  const labels = Object.fromEntries(catalog.roles.map((role) => [role.id, [role.en, role.pt]]))
+
+  assert.deepEqual(labels.bananafit, ['Workout partner', 'Parceiro de treino'])
+  assert.deepEqual(labels.saladinha, ['Meals & menus', 'Comida e cardápio'])
+  assert.deepEqual(labels.calmaca, ['Lighter week', 'Semana mais leve'])
+  assert.deepEqual(labels.abracai, ['Emotional support', 'Apoio emocional'])
+  for (const [id, texts] of Object.entries(labels))
+    for (const text of texts)
+      assert.doesNotMatch(
+        text,
+        /personal trainer|nutri(?:cionista|tionist)|psic[óo]log|psycholog|terapeuta|therapist/i,
+        id,
+      )
+})
+
 test('no English role text repeats, and none names an agent', () => {
   const texts = catalog.roles.map((role) => role.en)
 

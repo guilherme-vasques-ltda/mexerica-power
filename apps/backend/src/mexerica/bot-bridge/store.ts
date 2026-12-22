@@ -1,5 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { createHash, randomBytes } from 'node:crypto'
+
 import { ObjectId } from 'mongodb'
 
 import { isBot } from '@/lib/agent/db/access'
@@ -14,7 +15,6 @@ import { externalLinks, internal } from '../internal-audience'
 import type { AgentState } from './agents'
 import type { Bell } from './bell-rules'
 import type { ExternalBotProvider } from './providers'
-
 import type { AgentConversation } from '@/lib/agent/db/shared'
 import type { ClientSession, Filter } from 'mongodb'
 
@@ -105,7 +105,7 @@ export const turnActive = (id: string, epoch: string, state?: Turn['state']) => 
   ],
 })
 
-export async function member(scope: Scope, session?: ClientSession) {
+export async function member(scope: Scope, session?: ClientSession, fence = true) {
   if (!ObjectId.isValid(scope.teamId) || !ObjectId.isValid(scope.userId)) throw unavailable()
   const userId = new ObjectId(scope.userId)
   const filter = {
@@ -113,21 +113,23 @@ export async function member(scope: Scope, session?: ClientSession) {
     deletedAt: { $exists: false },
     members: { $elemMatch: { userId, deletedAt: { $exists: false } } },
   }
-  const team = session
-    ? (await teams().updateOne(filter, { $inc: { externalBotBridgeFence: 1 } }, { session }))
-        .matchedCount
-    : await teams().findOne(filter, { projection: { _id: 1 } })
+  const team =
+    session && fence
+      ? (await teams().updateOne(filter, { $inc: { externalBotBridgeFence: 1 } }, { session }))
+          .matchedCount
+      : await teams().findOne(filter, { projection: { _id: 1 }, session })
   const userFilter = { _id: userId, deletedAt: { $exists: false } }
-  const user = session
-    ? await users().findOneAndUpdate(
-        userFilter,
-        { $inc: { externalBotBridgeFence: 1 } },
-        {
-          session,
-          projection: { _id: 1, name: 1 },
-        },
-      )
-    : await users().findOne(userFilter, { projection: { _id: 1, name: 1 } })
+  const user =
+    session && fence
+      ? await users().findOneAndUpdate(
+          userFilter,
+          { $inc: { externalBotBridgeFence: 1 } },
+          {
+            session,
+            projection: { _id: 1, name: 1 },
+          },
+        )
+      : await users().findOne(userFilter, { projection: { _id: 1, name: 1 }, session })
 
   if (!team || !user || (await dueDeletion(scope.userId, session))) throw unavailable()
 

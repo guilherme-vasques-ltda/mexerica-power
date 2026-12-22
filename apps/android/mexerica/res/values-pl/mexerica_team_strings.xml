@@ -21,6 +21,7 @@
     <string name="mexerica_team_share_confirm">Poproś o udostępnienie</string>
     <string name="mexerica_team_share_sent">Zapytanie wysłane. Administrator zespołu sprawdza to.</string>
     <string name="mexerica_team_requests">Prośby o udostępnienie</string>
+    <string name="mexerica_team_requests_failed">Nie udało się wczytać próśb o udostępnienie.</string>
     <string name="mexerica_team_requested_by_name">Na prośbę %1$s</string>
     <string name="mexerica_team_review">Recenzja</string>
     <string name="mexerica_team_a_member">Członek</string>

@@ -27,8 +27,10 @@ import {
   mexericaDeliverableCommentsEnabled,
   mexericaProjectDeliverablesEnabled,
 } from './config/mexerica-deliverables'
+import { mexericaExternalMcpConfig } from './config/mexerica-external-mcp'
 import { mexericaMcpCallAuditConfig } from './config/mexerica-mcp-call-audit'
 import { mexericaTurnUndoEnabled } from './config/mexerica-turn-undo'
+import { mexericaModelCatalogEnabled } from './config/mexerica-model-catalog'
 import { mexericaComputerUseConfig } from './config/mexerica-computer-use'
 import { mexericaWebrtcConfig } from './config/mexerica-webrtc'
 import { mexericaDeviceAppsConfig } from './config/mexerica-device-apps'
@@ -38,9 +40,11 @@ import { mexericaGithubAccountRulesConfig } from './config/mexerica-github-accou
 import { mexericaMemoryConfig } from './config/mexerica-memory'
 import { mexericaIdleWarmCompactionEnabled } from './config/mexerica-idle-compaction'
 import { mexericaIdleMemoryMinutes } from './config/mexerica-idle-memory'
+import { mexericaHeldMessagesEnabled } from './config/mexerica-held-messages'
 import { mexericaLoopsEnabled } from './config/mexerica-loops'
 import { mexericaWorkflowsEnabled } from './config/mexerica-workflows'
 import { mexericaGateReadsConfig } from './config/mexerica-gate-reads'
+import { mexericaScheduledChecksEnabled } from './config/mexerica-scheduled-checks'
 import { mexericaScheduledGateConfig } from './config/mexerica-scheduled-gate'
 import { mexericaMessageQueueConfig } from './config/mexerica-message-queue'
 import { mexericaMeteringConfig } from './config/mexerica-metering'
@@ -67,6 +71,7 @@ import { mexericaSkillApprovalConfig } from './config/mexerica-skill-approval'
 import { mexericaSkillsDiscoverConfig } from './config/mexerica-skills-discover'
 import { mexericaChatMapsConfig } from './config/mexerica-chat-maps'
 import { mexericaLinearConfig } from './config/mexerica-linear'
+import { mexericaMailConfig } from './config/mexerica-mail'
 import { mexericaPluginPlatformConfig } from './config/mexerica-plugin-platform'
 import { mexericaTranscriptionConfig } from './config/mexerica-transcription'
 import { mexericaVaultEntriesConfig } from './config/mexerica-vault-entries'
@@ -107,6 +112,7 @@ export const config = {
   mexericaBergaFullAccess: bool('MEXERICA_BERGA_FULL_ACCESS', true),
   mexericaBergaAlwaysLoaded: bool('MEXERICA_BERGA_ALWAYS_LOADED', true),
   mexericaBergaOutcomes: bool('MEXERICA_BERGA_OUTCOMES', true),
+  mexericaBergaUntil: bool('MEXERICA_BERGA_UNTIL', true),
   mexericaBotStorage: mexericaBotStorageConfig(),
   mexericaChannelRouter: mexericaChannelRouterConfig(),
   mexericaSkyberga: mexericaSkybergaConfig(),
@@ -127,14 +133,18 @@ export const config = {
   mexericaMessageQueue: mexericaMessageQueueConfig(),
   mexericaIdleWarmCompaction: mexericaIdleWarmCompactionEnabled(),
   mexericaIdleMemoryMinutes: mexericaIdleMemoryMinutes(),
+  mexericaHeldMessages: mexericaHeldMessagesEnabled(),
   mexericaLoops: mexericaLoopsEnabled(),
   mexericaWorkflows: mexericaWorkflowsEnabled(),
   mexericaProjectDeliverables: mexericaProjectDeliverablesEnabled(),
   mexericaMcpCallAudit: mexericaMcpCallAuditConfig(),
+  mexericaExternalMcp: mexericaExternalMcpConfig(),
   mexericaTurnUndo: mexericaTurnUndoEnabled(),
+  mexericaModelCatalog: mexericaModelCatalogEnabled(),
   mexericaDeliverableComments: mexericaDeliverableCommentsEnabled(),
   mexericaScheduledGate: mexericaScheduledGateConfig(),
   mexericaGateReads: mexericaGateReadsConfig(),
+  mexericaScheduledChecks: mexericaScheduledChecksEnabled(),
   mexericaOriginErasure: mexericaOriginErasureConfig(),
   mexericaPersonalTasks: mexericaPersonalTasksConfig(),
   mexericaPersonalNotes: mexericaPersonalNotesConfig(),
@@ -158,6 +168,7 @@ export const config = {
   mexericaOpenAIAsync: mexericaOpenAIAsyncConfig(),
   mexericaSkillLinks: mexericaSkillLinksConfig(),
   mexericaLinear: mexericaLinearConfig(),
+  mexericaMail: mexericaMailConfig(),
   mexericaPluginPlatform: mexericaPluginPlatformConfig(),
   mexericaSkillsDiscover: mexericaSkillsDiscoverConfig(),
   mexericaSkillApproval: mexericaSkillApprovalConfig(),

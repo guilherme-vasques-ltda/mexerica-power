@@ -266,11 +266,11 @@ struct ConversationView: View {
                 }
             }
         }
-        .alert("This is a Bot. Archive the Bot?", isPresented: $confirmBotArchive) {
+        .alert("Archive Bot?", isPresented: $confirmBotArchive) {
             Button("Cancel", role: .cancel) {}
             Button("Archive Bot", role: .destructive, action: archiveTask)
         } message: {
-            Text("Its chat is archived with it. Unarchive either one to bring both back.")
+            Text("“\(session.title)” and your chats with it are archived together.")
         }
         .alert("Couldn't update task", isPresented: Binding(get: { archiveError != nil }, set: { if !$0 { archiveError = nil } })) {
             Button("OK") { archiveError = nil }
@@ -1083,6 +1083,8 @@ struct EventLine: View {
     var body: some View {
         if let channelId = event.channelId {
             channelNotice(channelId)
+        } else if event.botStart {
+            botStartLine
         } else {
             disclosure
         }
@@ -1146,6 +1148,27 @@ struct EventLine: View {
         }
     }
 
+    private var initialMark: some View {
+        Text(event.name.prefix(1).uppercased())
+            .font(.system(size: 8, weight: .semibold))
+            .foregroundStyle(.white)
+            .frame(width: 14, height: 14)
+            .background(Theme.muted, in: Circle())
+    }
+
+    private var botStartLine: some View {
+        HStack(spacing: 5) {
+            initialMark.accessibilityHidden(true)
+            Text(event.name).fontWeight(.medium).foregroundStyle(Theme.heading).layoutPriority(1)
+            Text("Getting started")
+        }
+        .font(Theme.Text.caption)
+        .foregroundStyle(Theme.muted)
+        .lineLimit(1)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityElement(children: .combine)
+    }
+
     private var disclosure: some View {
         VStack(alignment: .leading, spacing: 8) {
             Button {
@@ -1162,11 +1185,7 @@ struct EventLine: View {
                         if let logo = event.logo {
                             BrandLogo(name: logo, size: 13).foregroundStyle(Theme.heading)
                         } else {
-                            Text(event.name.prefix(1).uppercased())
-                                .font(.system(size: 8, weight: .semibold))
-                                .foregroundStyle(.white)
-                                .frame(width: 14, height: 14)
-                                .background(Theme.muted, in: Circle())
+                            initialMark
                         }
                         Text(event.name).fontWeight(.medium).foregroundStyle(Theme.heading).layoutPriority(1)
                         Text(event.text.prefix { $0 != "\n" })

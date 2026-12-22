@@ -35,6 +35,18 @@ test('only allowlisted routes and bodies reach authenticated HTTP', async () => 
     revision: 6,
     change: { action: 'correct', text: 'new' },
   })
+  await request({
+    op: 'batch',
+    items: [{ id: 'm', revision: 6, teamId: 'other' }],
+    action: 'verify',
+    validUntil: '2099-01-01',
+  } as CenterCommand)
+  await request({
+    op: 'batch',
+    items: [{ id: 'm', revision: 6 }],
+    action: 'validity',
+    validUntil: null,
+  })
   await request({ op: 'targets' })
   await request({
     op: 'entries',
@@ -68,6 +80,16 @@ test('only allowlisted routes and bodies reach authenticated HTTP', async () => 
       '/agent/memories/m%2F%3F/manage?teamId=a%2Fb&scope=team',
       { revision: 6, action: 'correct', text: 'new' },
     ],
+    [
+      'POST',
+      '/agent/memories/batch?teamId=a%2Fb&scope=personal',
+      { items: [{ id: 'm', revision: 6 }], action: 'verify' },
+    ],
+    [
+      'POST',
+      '/agent/memories/batch?teamId=a%2Fb&scope=personal',
+      { items: [{ id: 'm', revision: 6 }], action: 'validity', validUntil: null },
+    ],
     ['GET', '/agent/notebooks/a%2Fb'],
     ['GET', `${notebook}?state=active&query=a%26state%3Dexpired`],
     ['POST', notebook, body],
@@ -94,6 +116,11 @@ test('unknown operations, ambiguous segments, unsafe deletes and invalid revisio
       revision: 1,
       change: { action: 'forget' },
     },
+    { op: 'batch', items: [], action: 'verify' },
+    { op: 'batch', items: [{ id: '..', revision: 1 }], action: 'verify' },
+    { op: 'batch', items: [{ id: 'm', revision: -1 }], action: 'remove' },
+    { op: 'batch', items: [{ id: 'm', revision: 1 }], action: 'forget' },
+    { op: 'batch', items: Array(51).fill({ id: 'm', revision: 1 }), action: 'remove' },
     { op: 'configure', revision: 1, change: { paused: 'false' } },
     { op: 'share', sessionId: 's', id: 'n', version: 1, audience: 'fake' },
     { op: 'share', sessionId: 's', id: 'n', version: 0, audience: 'a'.repeat(64) },

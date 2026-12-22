@@ -81,7 +81,13 @@ export function createMemoryGetTool(deps: {
           playbookHitCount: playbookHits.length,
         })
         for (const h of hits)
-          onMemoryFetched?.(h._id.toHexString(), 'record', h.scope, h.title || h.text.slice(0, 160))
+          onMemoryFetched?.(
+            h._id.toHexString(),
+            'record',
+            h.scope,
+            h.title || h.text.slice(0, 160),
+            h.matchedBy,
+          )
         // Rung 0.5: search hits return full record bodies, so they count as
         // fetches. Fire-and-forget — a lost bump must never block the turn.
         void recordMemoryFetches(hits.map((h) => h._id)).catch(() => {})
@@ -99,6 +105,7 @@ export function createMemoryGetTool(deps: {
               type: h.type,
               ...(h.title ? { title: h.title } : {}),
               text: h.text,
+              matchedBy: h.matchedBy,
               categories: h.categories,
               source: h.source,
               stale,

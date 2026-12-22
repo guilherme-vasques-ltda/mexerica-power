@@ -6,7 +6,7 @@ export type RuntimeRequest = {
   ref?: string
   clientTool?: { toolName: string; input?: unknown; streamId?: string }
   /** The call an agent asks to run: its title and what it was given. */
-  toolCall?: { title: string; input?: unknown }
+  toolCall?: { title: string; input?: unknown; risk?: unknown }
   createdAt: number
 }
 

@@ -241,6 +241,12 @@ test('a workflow and its runs read back and unknown fields are ignored', () => {
   assert.equal(parseWorkflow({ ...workflow, stages: [] }), null)
   assert.equal(parseWorkflow({ ...workflow, enabled: 'yes' }), null)
   assert.deepEqual(parseWorkflowRun({ ...run, future: true }), run)
+  assert.equal(
+    parseWorkflowRun({ ...run, cancelledStage: 'may_finish' })?.cancelledStage,
+    'may_finish',
+  )
+  assert.deepEqual(parseWorkflowRun({ ...run, cancelledStage: null }), run)
+  assert.deepEqual(parseWorkflowRun({ ...run, cancelledStage: 'from-the-future' }), run)
   assert.equal(parseWorkflowRun({ ...run, stageIndex: -1 }), null)
   assert.equal(parseWorkflowRun({ ...run, status: 'paused|run' }), null)
   assert.equal(parseWorkflowRun({ ...run, lastVerdict: { parse: 'bad' } }), null)

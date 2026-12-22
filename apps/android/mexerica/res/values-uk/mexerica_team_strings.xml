@@ -21,6 +21,7 @@
     <string name="mexerica_team_share_confirm">Попросіть поділитися</string>
     <string name="mexerica_team_share_sent">Запит надіслано. Адміністратор команди переглядає його.</string>
     <string name="mexerica_team_requests">Прохання поділитися</string>
+    <string name="mexerica_team_requests_failed">Не вдалося завантажити прохання поділитися.</string>
     <string name="mexerica_team_requested_by_name">На запит %1$s</string>
     <string name="mexerica_team_review">огляд</string>
     <string name="mexerica_team_a_member">член</string>

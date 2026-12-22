@@ -2,6 +2,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 
+import { ConfirmDialog } from '../../components/ConfirmDialog'
 import { Button } from '../../components/ui/button'
 import { AppSelect } from '../../components/ui/select'
 import { useCurrentUser } from '../../hooks/useCurrentUser'
@@ -72,7 +73,9 @@ function Methods({ owner }: { owner: Owner }) {
       )}
       {!paused && !items.length && (
         <p className="text-tertiary">
-          {t('Active Playbooks and repeated workflows you accept in Reviews appear here.')}
+          {t(
+            'Active Playbooks, repeated workflows you accept in Reviews and ways of working you keep from a chat appear here.',
+          )}
         </p>
       )}
       {items.map((item) => (
@@ -100,6 +103,7 @@ function MethodCard({
   send: (cmd: MethodCommand) => void
 }) {
   const [selected, setSelected] = useState('')
+  const [removing, setRemoving] = useState(false)
   const [copy, setCopy] = useState<'ready' | 'copied' | 'failed'>('ready')
   const { id, revision, confirmed, rejectedAt, approved, skill, unavailable } = item
   const choices = tasks.filter(
@@ -115,8 +119,8 @@ function MethodCard({
     <article className="space-y-3 rounded-xl border border-line-control/60 p-4">
       <header className="flex flex-wrap items-center justify-between gap-2">
         <h4 className="font-semibold">
-          {item.source === 'personal' ? t('Repeated workflow') : t('Team Playbook')} ·{' '}
-          {t('Revision {number}', { number: item.sourceRevision })}
+          {item.title ?? (item.source === 'personal' ? t('Repeated workflow') : t('Team Playbook'))}{' '}
+          · {t('Revision {number}', { number: item.sourceRevision })}
         </h4>
         <span role="status" className="text-xs text-secondary">
           {unavailable
@@ -225,7 +229,24 @@ function MethodCard({
             {t('Reject and clear confirmations')}
           </Button>
         )}
+        {item.origin && (
+          <Button size="sm" variant="ghost" disabled={busy} onClick={() => setRemoving(true)}>
+            {t('Remove')}
+          </Button>
+        )}
       </div>
+      <ConfirmDialog
+        open={removing}
+        title={t('Remove this method?')}
+        description={t('Its confirmations, approval and personal Skill are removed too.')}
+        confirmLabel={t('Remove')}
+        destructive
+        onClose={() => setRemoving(false)}
+        onConfirm={() => {
+          setRemoving(false)
+          send({ kind: 'remove', id, revision })
+        }}
+      />
     </article>
   )
 }

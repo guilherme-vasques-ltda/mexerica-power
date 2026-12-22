@@ -17,9 +17,11 @@ import { ComputerWaitRecoveryCards } from '../../../mexerica/computer-wait/Compu
 import { promoteQueued } from '../../../mexerica/computer-wait/promote'
 import { onLocalRuntime } from '../../../mexerica/computer-wait/sendFields'
 import { GmailReviewPanel } from '../../../mexerica/gmail-review/GmailReviewPanel'
+import { MethodProposalDock } from '../../../mexerica/method-proposal/MethodProposalDock'
 import { McpCatalogApproval } from '../../../mexerica/McpCatalogApproval'
 import { heldInFull } from '../../../mexerica/queue/held'
 import { McpElicitationPanel } from '../../../mexerica/mcp-extras/McpElicitationPanel'
+import { ConversationHeldMessages } from '../../../mexerica/held-messages/HeldMessages'
 import { MexericaQueuedStrip } from '../../../mexerica/queue/MexericaQueuedStrip'
 import { firstSteerableQueuedId } from '../../../mexerica/queue/sendFirstQueued'
 import { useQueueCapabilities } from '../../../mexerica/queue/state'
@@ -345,6 +347,9 @@ export function PanelConversationPage({ c }: { c: PanelViewCtx }) {
         insert={prompt.actions?.insert}
       />
     ) : null
+  const heldMessages = shown && !shown.readOnly && teamId && (
+    <ConversationHeldMessages teamId={teamId} sessionId={shown.sessionId} />
+  )
   const queued = offline.items.length ? (
     <>
       <OfflineQueuedStrip
@@ -356,12 +361,14 @@ export function PanelConversationPage({ c }: { c: PanelViewCtx }) {
       />
       {serverQueue}
       {heldRecovery}
+      {heldMessages}
       {voiceHeld}
     </>
   ) : (
     <>
       {serverQueue}
       {heldRecovery}
+      {heldMessages}
       {voiceHeld}
     </>
   )
@@ -466,6 +473,12 @@ export function PanelConversationPage({ c }: { c: PanelViewCtx }) {
                         streaming={shown.streaming}
                       />
                       <GmailReviewPanel teamId={teamId} sessionId={shown.sessionId} />
+                      <MethodProposalDock
+                        teamId={teamId}
+                        sessionId={shown.sessionId}
+                        enabled={c.visible && c.showingConversationPage}
+                        active={shown.streaming}
+                      />
                     </>
                   )}
                   <MexericaLiveCall tab={shown} panel={c} />
@@ -491,7 +504,7 @@ export function PanelConversationPage({ c }: { c: PanelViewCtx }) {
                         runtimeControl={runtimeControl}
                         agentMenu={agentMenu}
                         modelSession={modelSession}
-                        videoDestination={shown.botTopicOf ? 'blocked' : 'turn'}
+                        videoDestination={shown.botTopicOf ? 'topic' : 'turn'}
                         modelLocked={
                           shown.botTopicOf
                             ? t('This topic keeps the model it was started with.')
@@ -542,7 +555,7 @@ export function PanelConversationPage({ c }: { c: PanelViewCtx }) {
                       runtimeControl={runtimeControl}
                       agentMenu={agentMenu}
                       modelSession={modelSession}
-                      videoDestination={shown.botTopicOf ? 'blocked' : 'turn'}
+                      videoDestination={shown.botTopicOf ? 'topic' : 'turn'}
                       modelLocked={
                         shown.botTopicOf
                           ? t('This topic keeps the model it was started with.')

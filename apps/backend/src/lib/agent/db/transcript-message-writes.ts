@@ -4,6 +4,7 @@ import { BSON } from 'mongodb'
 import { redactSignedTokens } from '@/lib/claude-code-preview/mcp-token'
 import { findSecrets, redactTokenShapes } from '@/lib/secrets/scan'
 import { withStoredUiBlocks } from '@/mexerica/chat-ui/stored-ui-blocks'
+import { keepOutsideSignals, storedOutsideSignals } from '@/mexerica/outside-signals/tool-result'
 
 import { preserveRuntimeToolResults, runtimeToolResults } from './transcript-runtime-tool-results'
 import { withoutToolOutputs } from './transcript-tool-output'
@@ -96,6 +97,7 @@ export async function messageWrites(
   // Once per sync: rebuilt per message, this scanned every stored part for
   // every message and stalled the event loop for seconds on long conversations.
   const results = runtimeToolResults(runtimeToolParts)
+  const signals = storedOutsideSignals(runtimeToolParts)
 
   const writes = []
 
@@ -112,7 +114,7 @@ export async function messageWrites(
           preserveRuntimeToolResults(
             attribution.get(message.id)?.role === 'user'
               ? attribution.get(message.id)!.parts
-              : withStoredUiBlocks(message.parts, message.role),
+              : withStoredUiBlocks(keepOutsideSignals(message.parts, signals), message.role),
             results,
           ),
         ),

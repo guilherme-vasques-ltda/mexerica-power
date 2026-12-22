@@ -51,6 +51,15 @@ struct RootView: View {
         .mexericaVoiceOffer()
         .animation(.easeInOut(duration: 0.25), value: isSignedIn)
         .task { await session.restore() }
+        #if !NUPHOS_SHARE_EXTENSION
+        // The Terms can start being required with the app open.
+        .task {
+            for await token in NotificationCenter.default.notifications(named: NuphosAPI.legalConsentRequired)
+                .compactMap({ $0.object as? String }) {
+                await session.legalConsentRefused(token: token)
+            }
+        }
+        #endif
         #if os(iOS) && !NUPHOS_SHARE_EXTENSION
         // This iPhone as a computer follows the signed-in account (off unless the build has the runtime).
         .task(id: "\(session.token ?? "")\n\(session.user?.id ?? "")") {
@@ -66,6 +75,10 @@ struct RootView: View {
             if phase == .active, leftApp {
                 leftApp = false
                 if session.unverified { Task { await session.restore() } }
+                #if !NUPHOS_SHARE_EXTENSION
+                // Accepted meanwhile on another device: coming back is enough.
+                if session.legalConsentLoaded, !session.legalConsentAccepted { Task { await session.loadLegalConsent() } }
+                #endif
             }
         }
         // On iOS, notifications are asked for once Home opens (MobileOnboardingEntry), after AI data

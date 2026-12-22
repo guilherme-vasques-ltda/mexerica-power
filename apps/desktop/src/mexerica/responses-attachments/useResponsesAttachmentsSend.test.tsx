@@ -133,6 +133,37 @@ test('a video where the chat cannot take it is refused before any review or cons
   assert.equal(handle.wrap!(() => true)('oi', []), true)
 })
 
+test('a PDF or WAV in a private Bot topic is refused before any consent, and text still goes', async () => {
+  hostApi()
+  await mount({ ...target, videoDestination: 'topic' })
+  for (const path of ['/x/contrato.pdf', '/x/reuniao.wav']) {
+    errors.length = 0
+    hostCalls.capability = []
+    await act(async () => {
+      const result = await handle.wrap!(() => assert.fail('the message was sent'))('oi', [path])
+
+      assert.equal(result, false)
+    })
+    assert.deepEqual(errors, [
+      [
+        'PDFs and recordings are not available in this topic.',
+        'Remove the file to send your message.',
+      ],
+    ])
+    assert.equal(hostCalls.capability.length, 1)
+    assert.deepEqual(hostCalls.prepare, [])
+    assert.equal(body.querySelector('[role="dialog"]'), null)
+  }
+  errors.length = 0
+  assert.equal(
+    handle.wrap!(() => assert.fail('the message was sent'))('oi', ['/x/tela.mp4']),
+    false,
+  )
+  assert.equal(errors[0]?.[0], 'Video attachments are not available here.')
+  assert.equal(handle.wrap!(() => true)('oi', ['/x/nota.txt']), true)
+  assert.equal(handle.wrap!(() => true)('oi', []), true)
+})
+
 test('a new conversation or a send without PDF or WAV never asks', async () => {
   hostApi()
   await mount({ ...target, sessionId: undefined })

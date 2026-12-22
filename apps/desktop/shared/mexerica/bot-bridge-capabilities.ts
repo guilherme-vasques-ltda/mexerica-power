@@ -19,5 +19,6 @@ export function readCapabilities(value: unknown): BridgeCapabilities {
     ].filter((id) => providers.some((item) => item.id === id)),
     schedule: offer.schedule === true,
     ...(offer.delivery === 1 && { delivery: offer.delivery }),
+    ...(offer.personalCapy === 3 && { personalCapy: offer.personalCapy }),
   }
 }

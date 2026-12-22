@@ -1,5 +1,6 @@
 import { logError, logEvent } from '@/lib/observability'
 import { notifyNudge } from '@/lib/push/notify-entry'
+import { takeScheduledCheck } from '@/mexerica/scheduled-gate/once/run'
 
 import { noticeFailedReminders } from './reminder-notice'
 import { dispatchTask, markUnconfirmedTasks } from './reminder-task'
@@ -111,6 +112,8 @@ export async function deliverDueReminders(
 
     if (!claimed) break
     handled += 1
+    // Mexerica (MEP-1554): a one-time check runs instead of being written as a reminder.
+    if (takeScheduledCheck(claimed, notify)) continue
     // Claims that already spent every attempt (each crash costs one) fail instead of retrying forever.
     if (claimed.attempts > MAX_ATTEMPTS) await failReminder(claimed, 'delivery kept failing', now)
     else await attemptReminder(claimed, now, notify)

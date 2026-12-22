@@ -16,7 +16,9 @@ function StageIcon({ state, running }: { state: StageState; running: boolean }) 
     return <X className="size-4 text-status-danger" strokeWidth={2} aria-hidden />
   if (state === 'waiting')
     return <UserCheck className="size-4 text-status-attention" strokeWidth={1.8} aria-hidden />
-  if (state === 'current' && running)
+  if (state === 'finished')
+    return <Check className="size-4 text-tertiary" strokeWidth={2} aria-hidden />
+  if (state === 'may_finish' || (state === 'current' && running))
     return (
       <Loader2
         className="size-4 animate-spin text-secondary motion-reduce:animate-none"
@@ -51,7 +53,7 @@ export function StageLine({
   run,
 }: {
   stages: readonly WorkflowStage[]
-  run: Pick<WorkflowRun, 'status' | 'stageIndex'>
+  run: Pick<WorkflowRun, 'status' | 'stageIndex' | 'cancelledStage'>
 }) {
   const states = stageStates(stages, run)
 
@@ -60,7 +62,7 @@ export function StageLine({
       {stages.map((stage, index) => {
         const state = states[index] ?? 'pending'
         const current = state === 'current' || state === 'waiting'
-        const highlighted = current || state === 'failed'
+        const highlighted = current || state === 'failed' || state === 'may_finish'
 
         return (
           <li

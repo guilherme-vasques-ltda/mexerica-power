@@ -22,6 +22,7 @@
     <string name="mexerica_team_share_confirm">공유 요청</string>
     <string name="mexerica_team_share_sent">요청을 보냈습니다. 팀 관리자가 검토합니다.</string>
     <string name="mexerica_team_requests">공유 요청</string>
+    <string name="mexerica_team_requests_failed">공유 요청을 불러오지 못했습니다.</string>
     <string name="mexerica_team_requested_by_name">%1$s 님이 요청</string>
     <string name="mexerica_team_review">검토</string>
     <string name="mexerica_team_a_member">멤버</string>

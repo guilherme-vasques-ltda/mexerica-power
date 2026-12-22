@@ -3,6 +3,7 @@ import { pendingToolApprovals } from '../../components/channels/toolApprovals.ts
 import { t } from '../../i18n/index.ts'
 import { attentionInputRequests, isSnoozed } from '../../lib/agentInputRequests.ts'
 import { nearestBot } from '../../lib/nearestBot.ts'
+import { toolRiskField } from '../../mexerica/outside-signals/tool-risk.ts'
 
 import type { AgentConversation, AgentInputRequest } from '../../api/agent-types'
 import type { RuntimeExecution } from '../../lib/runtimeExecution.ts'
@@ -56,6 +57,7 @@ function toolApprovalRows(
           approvalWaitId: approval.persistent ? approval.waitId : undefined,
           approvalTimedOut: approval.timedOut,
           input: approval.input,
+          ...toolRiskField(approval.risk),
           askedAt: new Date(approval.at).toISOString(),
           status: 'open' as const,
         },

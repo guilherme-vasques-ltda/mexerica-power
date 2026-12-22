@@ -7,6 +7,7 @@ import { queryKeys } from '../lib/query/keys'
 
 import { catalogDecision } from './mcp-catalog-contract'
 import { externalMcpCopy } from './mcp-external-copy'
+import { ToolRiskNotice } from './outside-signals/ToolRiskNotice'
 
 import type { Locale } from '../i18n'
 import type { CatalogCard, CatalogChoice } from './mcp-catalog-contract'
@@ -75,6 +76,7 @@ export function CatalogApprovalPanel({
               )
             : t('Authorization required')}
       </p>
+      <ToolRiskNotice risk={card.risk} />
       <pre
         className="max-h-48 overflow-auto whitespace-pre-wrap break-all rounded border border-subtle p-2 text-xs"
         tabIndex={0}
