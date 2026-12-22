@@ -141,7 +141,7 @@ test('a runtime that is set up says it is ready until Done', async () => {
       'Cursor AI added',
     )
     assert.match(text, /Cursor is ready on Atlas Studio/)
-    assert.match(text, /Bots and tasks can now run on it\./)
+    assert.match(text, /Bots and jobs can now run on it\./)
     assert.deepEqual(done, [])
 
     const button = [...container.querySelectorAll('button')].find((b) => b.textContent === 'Done')
