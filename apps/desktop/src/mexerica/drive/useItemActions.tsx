@@ -1,0 +1,163 @@
+import { useState } from 'react'
+
+import { api } from '../../api'
+import { Button } from '../../components/ui/button'
+import { toast } from '../../components/ui/toast'
+import { t } from '../../i18n'
+import { queryClient } from '../../lib/query/client'
+import { queryKeys } from '../../lib/query/keys'
+
+import { changeDrive, readDocument } from './client'
+import { exportName } from './EditorDraft'
+import { ItemDialogs } from './ItemDialogs'
+import { ItemMenu } from './ItemMenu'
+import { itemErrorOf } from './items'
+import { canHoldFolders } from './library'
+import { useDriveFolders } from './useDriveEnabled'
+
+import type { DriveEntry } from './contract'
+import type { ItemDialog } from './ItemDialogs'
+import type { DriveItem } from './items'
+import type { Location } from './library'
+import type { StoredFile } from '../files/contract'
+
+type Options = {
+  teamId: string
+  userId: string
+  location: Location
+  folders: string[]
+  /** The person may change the files and folders of the open place. */
+  canWrite: boolean
+  onFolder: (name: string) => void
+  onOpen: (id: string) => void
+  onShare: (id: string) => void
+  onDownload?: (file: StoredFile) => void
+}
+
+/** The menus of the rows and the dialogs they open (MEP-1805). */
+export function useItemActions({
+  teamId,
+  userId,
+  location,
+  folders,
+  canWrite,
+  onFolder,
+  onOpen,
+  onShare,
+  onDownload,
+}: Options) {
+  const { target, folder } = location
+  const [dialog, setDialog] = useState<ItemDialog>()
+  const serverFolders = useDriveFolders()
+  const changesFolders = serverFolders && canWrite && canHoldFolders(location)
+
+  function refresh() {
+    for (const list of ['files', 'list', 'browser-files', 'browser-documents'])
+      void queryClient.invalidateQueries({
+        queryKey: [...queryKeys.team(teamId), 'drive', userId, list],
+      })
+  }
+  const ask = (action: 'rename' | 'move' | 'remove', item: DriveItem) => () =>
+    setDialog({ action, item })
+
+  function restore(file: StoredFile) {
+    if (!target) return
+    changeDrive(teamId, { kind: 'restoreFile', target, id: file.id })
+      .then(() => toast.success(t('File restored')))
+      .catch((error: unknown) =>
+        toast.error(t('Could not restore the file'), itemErrorOf(error) ?? t('Try again.')),
+      )
+      .finally(refresh)
+  }
+
+  async function exportDocument({ id }: DriveEntry) {
+    try {
+      const { title, content } = await readDocument(teamId, id)
+
+      await api.saveTextFile(exportName(title), content)
+    } catch (error) {
+      toast.error(t('Could not export Markdown'), itemErrorOf(error))
+    }
+  }
+
+  return {
+    onNewFolder:
+      changesFolders && target ? () => setDialog({ action: 'create', target, folder }) : undefined,
+    rows: {
+      folderActions(name: string) {
+        if (!changesFolders || !target) return null
+        const path = folder ? `${folder}/${name}` : name
+        const item: DriveItem = { type: 'folder', target, path }
+
+        return (
+          <ItemMenu
+            item={item}
+            onOpen={() => onFolder(name)}
+            onRename={ask('rename', item)}
+            onMove={ask('move', item)}
+            onRemove={ask('remove', item)}
+          />
+        )
+      },
+      documentActions(doc: DriveEntry) {
+        const { scope, ref } = doc
+        const item: DriveItem = {
+          type: 'document',
+          target: scope === 'bot' || scope === 'group' ? { scope, ref } : { scope },
+          doc,
+        }
+        // A document someone shared sits in its owner's folders, which are not this person's.
+        const own = scope !== 'personal' || doc.ownerId === userId
+
+        return (
+          <ItemMenu
+            item={item}
+            onOpen={() => onOpen(doc.id)}
+            onDownload={() => void exportDocument(doc)}
+            onRename={doc.canEdit ? ask('rename', item) : undefined}
+            onMove={doc.canEdit && own ? ask('move', item) : undefined}
+            onShare={
+              doc.canManage && scope === 'personal' && !doc.archived
+                ? () => onShare(doc.id)
+                : undefined
+            }
+            onRemove={doc.canManage && !doc.archived ? ask('remove', item) : undefined}
+          />
+        )
+      },
+      fileActions(file: StoredFile) {
+        if (!canWrite || !target) return null
+        if (location.category === 'trash')
+          return (
+            <Button size="xs" variant="secondary" onClick={() => restore(file)}>
+              {t('Restore')}
+            </Button>
+          )
+        const item: DriveItem = { type: 'file', target, file }
+
+        return (
+          <ItemMenu
+            item={item}
+            onDownload={onDownload && file.state === 'ready' ? () => onDownload(file) : undefined}
+            onRename={ask('rename', item)}
+            onMove={ask('move', item)}
+            onRemove={ask('remove', item)}
+          />
+        )
+      },
+    },
+    dialogs: dialog && (
+      <ItemDialogs
+        teamId={teamId}
+        userId={userId}
+        dialog={dialog}
+        siblings={folders}
+        onDone={() => {
+          setDialog(undefined)
+          refresh()
+        }}
+        onClose={() => setDialog(undefined)}
+      />
+    ),
+  }
+}

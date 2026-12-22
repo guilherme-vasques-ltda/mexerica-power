@@ -235,7 +235,6 @@ function restingPart(snapshot: SessionSnapshot, keys: string, say: Say): Part {
       tone: 'danger',
       title: say(ERROR_COPY[snapshot.error].title),
       subtitle: '',
-      modeLocked: true,
       notice: errorNotice(snapshot.error, snapshot, say),
     }
   }

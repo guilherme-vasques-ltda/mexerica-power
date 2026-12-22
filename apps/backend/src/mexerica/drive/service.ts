@@ -7,27 +7,20 @@ import { storageContext } from '../bot-storage/context'
 import { parsed, unavailable } from '../bot-storage/http'
 
 import { actorFor, denied, missing, permissions, verifyGrants } from './access'
-import { listFor, readonly, summary, titleOnly } from './catalog'
+import { listFor, readonly, selected, summary, titleOnly } from './catalog'
 import { readComments, writeComment } from './comments'
+import { keepDocumentFolder } from './folders'
 import { retainRevision } from './retention'
 import { changeSchema, createSchema, withdrawalSchema } from './schema'
 import { placeOf } from './place-view'
 import { conflict, documents, ensureIndexes, readContent, writeContent } from './storage'
 
 import type { Actor } from './access'
+import type { View } from './catalog'
 import type { DriveDoc, DriveInput } from './contract'
 import type { DocumentRow, Revision } from './storage'
 import type { StorageBot } from '../bot-storage/bots'
 import type { BotStorageContext } from '../bot-storage/files'
-
-type View = number | 'wiki' | undefined
-
-function selected(row: DocumentRow, view: View) {
-  if (view === 'wiki') return row.archived ? undefined : row.published
-  if (view === undefined || view === row.head.version) return row.head
-
-  return row.history.find((v) => v.version === view)
-}
 
 async function current(actor: Actor, id: string) {
   const row = await documents().findOne({ _id: id, teamId: actor.teamId })
@@ -181,10 +174,12 @@ export async function changeFor(ctx: BotStorageContext, actor: Actor, id: string
           change.template !== row.head.template))
     )
       return denied()
+    const before = row.head.folder
     const automatic = Boolean(change.automatic && row.scope === 'personal' && !actor.botId)
     const retired = retainRevision(row, revision(actor, change, version + 1), automatic)
 
     await writeContent(ctx, actor, rights.payer, row, change.content, retired)
+    if (before !== change.folder) await keepDocumentFolder(row, rights.payer, before)
 
     return describe(ctx, actor, row, undefined, change.content)
   }
@@ -237,6 +232,7 @@ export async function changeFor(ctx: BotStorageContext, actor: Actor, id: string
   )
 
   if (!result.matchedCount) return conflict()
+  if (change.action === 'archive') await keepDocumentFolder(row, rights.payer, row.head.folder)
 
   return metadata(ctx, actor, row, row.head)
 }

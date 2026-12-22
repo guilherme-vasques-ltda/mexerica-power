@@ -1,0 +1,205 @@
+// Folders of a Drive space (MEP-1805). A folder used to exist only while something was in it; the
+// space now also keeps the ones a person made. Files and documents keep naming their folder, so an
+// older app reads the same lists, and every change here follows the rights each of them already has.
+import { withTransaction } from '@/lib/db'
+
+import { BotStorageError } from '../bot-storage/errors'
+import { ensureSpace } from '../bot-storage/files'
+import { storageFiles, storageSpaces } from '../bot-storage/store'
+import { trashFile } from '../bot-storage/trash'
+
+import { actorFor, denied, permissions } from './access'
+import { documents } from './storage'
+
+import type { SpaceAccess } from '../bot-storage/access'
+import type { BotStorageContext } from '../bot-storage/files'
+import type { StorageSpace } from '../bot-storage/types'
+import type { DriveScope } from './contract'
+import type { DocumentRow } from './storage'
+import type { Filter } from 'mongodb'
+
+const MAX_FOLDERS = 2000
+/** The longest folder a document accepts. */
+const MAX_DOCUMENT_FOLDER = 256
+
+const under = (folder: string) =>
+  new RegExp(`^${folder.replace(/[.*+?^${}()|[\]\\]/gu, '\\$&')}(?:/|$)`, 'u')
+
+/** The documents of the space a person browses together with its files. */
+function documentsIn(space: StorageSpace, folder?: string): Filter<DocumentRow> {
+  const scope = space.kind as DriveScope
+
+  return {
+    teamId: space.teamId,
+    scope,
+    archived: false,
+    ...(scope === 'personal' ? { ownerId: space.ref } : {}),
+    ...(scope === 'bot' || scope === 'group' ? { ref: space.ref } : {}),
+    ...(folder === undefined ? {} : { 'head.folder': under(folder) }),
+  }
+}
+
+/** Makes the folder, or finds it already there: two people making it at once keep a single one. */
+export async function createFolder(space: StorageSpace, folder: string) {
+  const { modifiedCount } = await storageSpaces().updateOne(
+    {
+      _id: space._id,
+      folders: { $ne: folder },
+      [`folders.${MAX_FOLDERS - 1}`]: { $exists: false },
+    },
+    { $addToSet: { folders: folder } },
+  )
+
+  if (modifiedCount) return { folder, created: true }
+  if (
+    await storageSpaces().findOne({ _id: space._id, folders: folder }, { projection: { _id: 1 } })
+  )
+    return { folder, created: false }
+  throw new BotStorageError(409, 'storage_folder_limit', 'Too many folders in this space')
+}
+
+/** What leaves a folder never takes the folder with it. The top and a full space need nothing. */
+export async function keepFolder(space: StorageSpace, folder: string) {
+  if (folder) await createFolder(space, folder).catch(() => undefined)
+}
+
+/** The same for a document, whose folder is in the space of its audience. */
+export async function keepDocumentFolder(row: DocumentRow, payerUserId: string, folder: string) {
+  if (!folder) return
+  const { teamId, scope } = row
+  const ref = scope === 'personal' ? row.ownerId : scope === 'team' ? teamId : (row.ref ?? '')
+
+  await keepFolder(await ensureSpace({ teamId, kind: scope, ref, payerUserId }), folder)
+}
+
+/** The folder's documents, once the person may do `right` to every one of them. */
+async function allowedDocuments(
+  { space, userId }: SpaceAccess,
+  folder: string,
+  right: 'canEdit' | 'canManage',
+) {
+  const rows = await documents()
+    .find(documentsIn(space, folder), { projection: { history: 0, comments: 0 } })
+    .toArray()
+
+  if (!rows.length) return []
+  const check = permissions(await actorFor(space.teamId, userId))
+
+  for (const row of rows) if (!(await check(row))?.[right]) return denied()
+
+  return rows
+}
+
+function noFolder(): never {
+  throw new BotStorageError(404, 'not_found', 'Folder not found')
+}
+
+async function folderExists(space: StorageSpace, folder: string) {
+  const found = await Promise.all([
+    storageSpaces().findOne({ _id: space._id, folders: under(folder) }),
+    storageFiles().findOne({ spaceId: space._id, folder: under(folder) }),
+    documents().findOne(documentsIn(space, folder)),
+  ])
+
+  return found.some(Boolean)
+}
+
+/** Renames or moves a folder with everything in it; the files in the trash follow it too. */
+export async function renameFolder(access: SpaceAccess, from: string, to: string) {
+  if (from === to) return { folder: to }
+  const { space } = access
+
+  if (to.startsWith(`${from}/`))
+    throw new BotStorageError(400, 'storage_invalid_folder', 'A folder cannot go inside itself')
+  if (!(await folderExists(space, from))) return noFolder()
+  if (await folderExists(space, to))
+    throw new BotStorageError(
+      409,
+      'storage_folder_exists',
+      'A folder with this name already exists',
+    )
+  const rows = await allowedDocuments(access, from, 'canEdit')
+  const files = { spaceId: space._id, folder: under(from) }
+  const paths = [
+    ...((await storageSpaces().findOne({ _id: space._id }))?.folders ?? []),
+    ...(await storageFiles().distinct('folder', files)),
+  ].filter((path) => under(from).test(path))
+  const next = (path: string) => to + path.slice(from.length)
+
+  if (
+    paths.some((path) => access.folder(next(path)) === null) ||
+    rows.some(({ head }) => {
+      const folder = next(head.folder)
+
+      return folder.length > MAX_DOCUMENT_FOLDER || access.folder(folder) === null
+    })
+  )
+    throw new BotStorageError(400, 'storage_invalid_folder', 'Invalid folder')
+  const renamed = (field: string) => ({
+    $concat: [
+      { $literal: to },
+      { $substrCP: [field, Array.from(from).length, { $strLenCP: field }] },
+    ],
+  })
+
+  await withTransaction(async (session) => {
+    const current = await storageSpaces().findOne({ _id: space._id }, { session })
+    const folders = (current?.folders ?? []).map((path) =>
+      under(from).test(path) ? next(path) : path,
+    )
+
+    await storageSpaces().updateOne(
+      { _id: space._id },
+      { $set: { folders: [...new Set([...folders, to])] } },
+      { session },
+    )
+    await storageFiles().updateMany(files, [{ $set: { folder: renamed('$folder') } }], { session })
+    // The sequence fences an edit already on its way, which would bring the old folder back.
+    await documents().updateMany(
+      { ...documentsIn(space, from), _id: { $in: rows.map((row) => row._id) } },
+      [{ $set: { 'head.folder': renamed('$head.folder'), sequence: { $add: ['$sequence', 1] } } }],
+      { session },
+    )
+  })
+
+  return { folder: to }
+}
+
+/**
+ * Deletes a folder without losing anything: its files go to the trash and its documents are
+ * archived, both of which the person can restore. Anything the person may not remove refuses all.
+ */
+export async function deleteFolder(ctx: BotStorageContext, access: SpaceAccess, folder: string) {
+  const { space } = access
+
+  if (!(await folderExists(space, folder))) return noFolder()
+  const rows = await allowedDocuments(access, folder, 'canManage')
+  const files = await storageFiles()
+    .find({
+      spaceId: space._id,
+      folder: under(folder),
+      trashedAt: { $exists: false },
+      state: { $in: ['ready', 'unavailable'] },
+    })
+    .toArray()
+
+  for (const file of files) await trashFile(ctx, file)
+  await documents().updateMany(
+    { ...documentsIn(space, folder), _id: { $in: rows.map((row) => row._id) } },
+    {
+      $set: { archived: true },
+      $unset: { published: '', publicationId: '' },
+      $inc: { sequence: 1 },
+    },
+  )
+  await storageSpaces().updateOne({ _id: space._id }, { $pull: { folders: under(folder) } })
+
+  return { files: files.length, documents: rows.length }
+}
+
+/** The top folders that documents of the space are in. */
+export async function documentFolders(space: StorageSpace) {
+  const paths = await documents().distinct('head.folder', documentsIn(space))
+
+  return [...new Set(paths.map((path) => path.split('/')[0] ?? ''))].filter(Boolean)
+}
