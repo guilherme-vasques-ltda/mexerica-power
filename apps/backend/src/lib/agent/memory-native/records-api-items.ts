@@ -1,6 +1,6 @@
 import { ObjectId } from 'mongodb'
 
-import { memoryFreshness } from './freshness'
+import { freshnessRatio, memoryFreshness } from './freshness'
 
 import type { MemoryListItem } from './records-api-types'
 import type { AgentMemoryRecord, AgentTeamMemory } from './types'
@@ -97,6 +97,7 @@ export function recordToItem(r: AgentMemoryRecord, now = new Date()): MemoryList
             expired: (r.validUntil?.getTime() ?? Infinity) <= now.getTime(),
             stale,
             staleAfterDays,
+            freshnessRatio: freshnessRatio(r, now),
           },
         }
       : {}),

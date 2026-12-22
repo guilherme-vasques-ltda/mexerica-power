@@ -74,6 +74,22 @@ export function memoryFreshness(
   return { stale, staleAfterDays }
 }
 
+/** Share of the time left before a memory asks for a check: 1 just confirmed, 0 due, null never.
+ * A date someone chose replaces the default period. */
+export function freshnessRatio(
+  input: Parameters<typeof memoryFreshness>[0],
+  now = new Date(),
+): number | null {
+  const { stale, staleAfterDays } = memoryFreshness(input, now)
+  const from = confirmedAt(input).getTime()
+
+  if (stale) return 0
+  if (staleAfterDays === null && !input.validUntil) return null
+  const until = input.validUntil?.getTime() ?? from + Number(staleAfterDays) * DAY_MS
+
+  return Math.min(1, (until - now.getTime()) / Math.max(1, until - from))
+}
+
 export const SOON_MS = 15 * DAY_MS
 
 /** Age at which a type starts to be "due soon". At most half of a short period,

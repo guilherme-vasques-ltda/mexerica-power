@@ -3,6 +3,7 @@ import { describe, expect, test } from 'bun:test'
 import {
   checkState,
   DEFAULT_SHELF_LIFE_DAYS,
+  freshnessRatio,
   memoryFreshness,
   memoryShelfLifeDays,
 } from './freshness'
@@ -91,6 +92,23 @@ describe('memory default shelf life', () => {
         NOW,
       ),
     ).toEqual({ stale: true, staleAfterDays: null })
+  })
+
+  test('the share of time left goes from 1 to 0, and is null without a period', () => {
+    const ratio = (days: number, extra = {}) =>
+      freshnessRatio({ type: 'fact', updatedAt: daysAgo(days), ...extra }, NOW)
+
+    expect([0, 45, 90, 91].map((days) => ratio(days))).toEqual([1, 0.5, 0, 0])
+    expect(ratio(-1)).toBe(1)
+    expect(ratio(100, { lastVerifiedAt: daysAgo(9) })).toBeCloseTo(0.9)
+    expect(ratio(400, { categories: ['Preferência'] })).toBeNull()
+    expect(ratio(400, { profileSlot: 0 })).toBeNull()
+    expect(ratio(1, { validUntil: daysAgo(1) })).toBe(0)
+    expect(ratio(1, { feedback: 'wrong' })).toBe(0)
+    expect(ratio(30, { validUntil: daysAgo(-10) })).toBe(0.25)
+    expect(ratio(100, { validUntil: daysAgo(-300) })).toBe(0.75)
+    expect(ratio(30, { categories: ['Regra'], validUntil: daysAgo(-10) })).toBe(0.25)
+    expect(ratio(0, { validUntil: NOW })).toBe(0)
   })
 
   test('review lists: due now, due soon, and a fresh confirmation never asks again at once', () => {
