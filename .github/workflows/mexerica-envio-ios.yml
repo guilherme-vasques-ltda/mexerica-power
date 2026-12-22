@@ -2,8 +2,8 @@ name: Mexerica envio iOS
 
 # Builds and signs the Mexerica iOS app and, only when asked and approved,
 # uploads it to TestFlight and puts it in the internal testing group.
-# - Dispatch-only, from main of this repository. No pull_request trigger, so no
-#   fork reaches the secrets.
+# - Dispatch-only, from main of this repository; it builds a commit of main or of
+#   a release/* branch. No pull_request trigger, so no fork reaches the secrets.
 # - "montar" archives, signs and exports the .ipa with the Apple Distribution
 #   certificate and the App Store Connect key, in the "ios-assinatura"
 #   environment, which waits for a required reviewer. Nothing is uploaded there.
@@ -17,7 +17,7 @@ on:
   workflow_dispatch:
     inputs:
       commit:
-        description: Full SHA of a first-parent commit of main to build (empty = the dispatched main head)
+        description: Full SHA of a first-parent commit of main or of a release/* branch to build (empty = the dispatched main head)
         type: string
         required: false
       enviar:
@@ -64,7 +64,11 @@ jobs:
           set -euo pipefail
           sha="${COMMIT:-$GITHUB_SHA}"
           [[ "$sha" =~ ^[0-9a-f]{40}$ ]] || { echo '::error::commit must be a full 40-character SHA'; exit 1; }
-          git rev-list --first-parent "$GITHUB_SHA" | grep -Fx "$sha" > /dev/null || { echo '::error::commit is not a first-parent commit of main'; exit 1; }
+          on_branch=""
+          while read -r ref; do
+            if git rev-list --first-parent "$ref" | grep -Fx "$sha" > /dev/null; then on_branch="$ref"; break; fi
+          done < <(git for-each-ref --format='%(refname)' refs/remotes/origin/main 'refs/remotes/origin/release/*')
+          [ -n "$on_branch" ] || { echo '::error::commit is not a first-parent commit of main or a release/* branch'; exit 1; }
           git checkout --quiet --detach "$sha"
           version=$(jq -r .version apps/ios/package.json)
           [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo '::error::Expected X.Y.Z'; exit 1; }

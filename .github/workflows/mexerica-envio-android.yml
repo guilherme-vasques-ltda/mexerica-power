@@ -2,8 +2,8 @@ name: Mexerica envio Android
 
 # Builds the signed Play bundle (AAB) of the Mexerica Android app and, only when
 # asked and approved, uploads it to the Play internal testing track.
-# - Dispatch-only, from main of this repository. No pull_request trigger, so no
-#   fork can reach the secrets.
+# - Dispatch-only, from main of this repository; it builds a commit of main or of
+#   a release/* branch. No pull_request trigger, so no fork can reach the secrets.
 # - "montar" builds without signing secrets; "assinar" signs without running
 #   Gradle; both read secrets of the "android-assinatura" environment.
 # - "enviar" runs only with enviar=true and waits for a required reviewer of the
@@ -15,7 +15,7 @@ on:
   workflow_dispatch:
     inputs:
       commit:
-        description: Full SHA of a first-parent commit of main to build (empty = the dispatched main head)
+        description: Full SHA of a first-parent commit of main or of a release/* branch to build (empty = the dispatched main head)
         type: string
         required: false
       enviar:
@@ -51,7 +51,7 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
-      - name: Pick the source commit on main
+      - name: Pick the source commit
         id: fonte
         env:
           COMMIT: ${{ inputs.commit }}
@@ -59,7 +59,11 @@ jobs:
           set -euo pipefail
           sha="${COMMIT:-$GITHUB_SHA}"
           [[ "$sha" =~ ^[0-9a-f]{40}$ ]] || { echo '::error::commit must be a full 40-character SHA'; exit 1; }
-          git rev-list --first-parent "$GITHUB_SHA" | grep -Fx "$sha" > /dev/null || { echo '::error::commit is not a first-parent commit of main'; exit 1; }
+          on_branch=""
+          while read -r ref; do
+            if git rev-list --first-parent "$ref" | grep -Fx "$sha" > /dev/null; then on_branch="$ref"; break; fi
+          done < <(git for-each-ref --format='%(refname)' refs/remotes/origin/main 'refs/remotes/origin/release/*')
+          [ -n "$on_branch" ] || { echo '::error::commit is not a first-parent commit of main or a release/* branch'; exit 1; }
           git checkout --quiet --detach "$sha"
           echo "sha=$sha" >> "$GITHUB_OUTPUT"
       - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
