@@ -173,22 +173,22 @@ test('sizes are named by vCPU, not position, and say how many agents they hold',
       name: 'Medium',
       spec: '4 vCPU · 8 GiB',
       use: 'Everyday work',
-      sessions: 'Up to 3 tasks at once',
+      sessions: 'Up to 3 jobs at once',
     },
     {
       vcpus: 8,
       name: 'Large',
       spec: '8 vCPU · 16 GiB',
       use: 'Heavy builds',
-      sessions: 'Up to 8 tasks at once',
+      sessions: 'Up to 8 jobs at once',
     },
   ])
   assert.deepEqual(
     boxSizeChoices([small, medium, large]).map((c) => [c.name, c.sessions]),
     [
-      ['Small', 'Up to 1 task at once'],
-      ['Medium', 'Up to 3 tasks at once'],
-      ['Large', 'Up to 8 tasks at once'],
+      ['Small', 'Up to 1 job at once'],
+      ['Medium', 'Up to 3 jobs at once'],
+      ['Large', 'Up to 8 jobs at once'],
     ],
   )
   // The edges: 2 is still Small, 6 still Medium, 7 already Large, 8 still Large, 16 Extra large.
@@ -198,7 +198,7 @@ test('sizes are named by vCPU, not position, and say how many agents they hold',
     ),
     ['Small', 'Medium', 'Medium', 'Large', 'Large', 'Extra large'],
   )
-  assert.equal(boxSizeChoices([{ vcpus: 16, memMiB: 32768 }])[0].sessions, 'Up to 17 tasks at once')
+  assert.equal(boxSizeChoices([{ vcpus: 16, memMiB: 32768 }])[0].sessions, 'Up to 17 jobs at once')
   assert.equal(boxSessions(4096), 1)
 })
 
@@ -302,7 +302,7 @@ test('only a manager sees who may use a Box', () => {
 })
 
 test('boxSizeChoices says "1 agent", not "1 agents"', () => {
-  assert.equal(boxSizeChoices([{ vcpus: 2, memMiB: 4096 }])[0]?.sessions, 'Up to 1 task at once')
+  assert.equal(boxSizeChoices([{ vcpus: 2, memMiB: 4096 }])[0]?.sessions, 'Up to 1 job at once')
 })
 
 test('a Box that could not be made tells its owner to create it again (#4146)', () => {

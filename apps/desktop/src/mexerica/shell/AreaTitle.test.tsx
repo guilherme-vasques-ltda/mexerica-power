@@ -11,7 +11,7 @@ const top = (page: 0 | 1 | 2, teamView = true) =>
 
 test('each page of the list opens with its area name', () => {
   assert.match(top(0), /<h2[^>]*data-area-title=""[^>]*>Bots<\/h2>/)
-  assert.match(top(1), /<h2[^>]*data-area-title=""[^>]*>Tasks<\/h2>/)
+  assert.match(top(1), /<h2[^>]*data-area-title=""[^>]*>Jobs<\/h2>/)
   assert.match(top(2), /<h2[^>]*data-area-title=""[^>]*>Inbox<\/h2>/)
 })
 

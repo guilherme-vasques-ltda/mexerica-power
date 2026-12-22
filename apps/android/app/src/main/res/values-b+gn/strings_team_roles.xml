@@ -9,7 +9,7 @@
     <string name="team_role_can">Ikatu</string>
     <string name="team_role_cannot">Ndaikatúi</string>
     <string name="team_capability_view_team">Ehecha umi miembro equipo-pegua, Junta-kuéra, cuadro de mando ha cuenta oñembojoajúva</string>
-    <string name="team_capability_chat">Eñemongeta Bots ndive ha emba’apo tembiaporãme</string>
+    <string name="team_capability_chat">Eñemongeta Bots ndive ha emba’apo tembiapópe</string>
     <string name="team_capability_query_databases">Emongu’e porandu moñe’ẽrãnte umi equipo base de datos-pe</string>
     <string name="team_capability_use_credentials">Eipuru equipo arai, Kubernetes ha Git credencial</string>
     <string name="team_capability_edit_shared_work">Ojapo ha omohenda Tablero, diseño, diagrama arquitectura ha cuadro de mando equipo rehegua</string>
