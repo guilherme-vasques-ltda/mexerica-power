@@ -3,6 +3,7 @@ export function transcriptionHandlers(params: URLSearchParams, areas: boolean) {
     enabled: params.get('dictate') !== 'off',
     shortcut: 'CommandOrControl+Alt+Shift+D',
   }
+  const showOnScreenState = { enabled: true, shortcut: 'CommandOrControl+Alt+Shift+S' }
   const transcription = {
     provider: params.get('deepgram') ? 'deepgram' : 'mamute',
     sources: {
@@ -13,6 +14,12 @@ export function transcriptionHandlers(params: URLSearchParams, areas: boolean) {
   }
 
   return {
+    showOnScreenGetState: () => showOnScreenState,
+    showOnScreenConfigure: (patch: unknown) => {
+      Object.assign(showOnScreenState, patch)
+
+      return { ok: true, state: showOnScreenState }
+    },
     globalDictationGetState: () => dictationState,
     globalDictationConfigure: (patch: unknown) => {
       Object.assign(dictationState, patch)

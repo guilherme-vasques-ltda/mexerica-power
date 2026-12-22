@@ -237,6 +237,7 @@ export function Composer({
     onSend(text, paths, people, { ...options, imageThumbs: state.imageThumbs })
   const actions = useComposerActions(state, {
     draftKey: activeDraftKey,
+    conversationLabel,
     sendBlocked,
     canSendNow,
     hasNextPending,
