@@ -7007,6 +7007,7 @@
   "OpenAI receives your text and the selected reference images.": "OpenAI recibe tu texto y las imágenes de referencia seleccionadas.",
   "OpenAI refused this request. Change the text and try again.": "OpenAI rechazó este pedido. Cambiá el texto y probá de nuevo.",
   "OpenAI took too long to answer. You may still be charged.": "OpenAI tardó demasiado en responder. Puede haber un cobro igual.",
+  "OpenCode could not start. Send your message again. If it keeps failing, update OpenCode on the computer or choose another AI for the Bot.": "No se pudo abrir OpenCode. Volvé a enviar tu mensaje. Si sigue fallando, actualizá OpenCode en la computadora o elegí otra IA para el Bot.",
   "OpenCode providers": "Proveedores de OpenCode",
   "OpenCode — installed on this computer": "OpenCode — instalado en este equipo",
   "OpenCode — previous configuration": "OpenCode — configuración anterior",

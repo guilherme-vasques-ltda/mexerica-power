@@ -7007,6 +7007,7 @@
   "OpenAI receives your text and the selected reference images.": "OpenAI にテキストと選択した参照画像が送信されます。",
   "OpenAI refused this request. Change the text and try again.": "OpenAI がこのリクエストを拒否しました。テキストを変えて、もう一度お試しください。",
   "OpenAI took too long to answer. You may still be charged.": "OpenAI の応答に時間がかかりすぎました。料金が発生することがあります。",
+  "OpenCode could not start. Send your message again. If it keeps failing, update OpenCode on the computer or choose another AI for the Bot.": "OpenCode を起動できませんでした。メッセージをもう一度送信してください。何度も失敗する場合は、コンピュータの OpenCode を更新するか、Bot に別の AI を選んでください。",
   "OpenCode providers": "OpenCode のプロバイダー",
   "OpenCode — installed on this computer": "OpenCode — このコンピュータにインストール済み",
   "OpenCode — previous configuration": "OpenCode — 以前の設定",

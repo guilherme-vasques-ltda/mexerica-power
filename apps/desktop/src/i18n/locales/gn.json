@@ -7007,6 +7007,7 @@
   "OpenAI receives your text and the selected reference images.": "OpenAI ohupyty ne rembihaipyre ha umi ta’anga techapyrã reiporavóva.",
   "OpenAI refused this request. Change the text and try again.": "OpenAI ndoipotái ko jerure. Emoambue jehai ha eñeha’ã jey.",
   "OpenAI took too long to answer. You may still be charged.": "OpenAI ohasa are ombohovái hag̃ua. Ikatu oñepaga avei.",
+  "OpenCode could not start. Send your message again. If it keeps failing, update OpenCode on the computer or choose another AI for the Bot.": "Ndaikatúi oñemoñepyrũ OpenCode. Emondo jey ne marandu. Ndoikóiramo gueteri, embopyahu OpenCode computadora-pe térã eiporavo ambue IA Bot-pe g̃uarã.",
   "OpenCode providers": "OpenCode ome’ẽva",
   "OpenCode — installed on this computer": "OpenCode — oñemboguapyva’ekue ko komputadórape",
   "OpenCode — previous configuration": "OpenCode — ñemboheko mboyvegua",
