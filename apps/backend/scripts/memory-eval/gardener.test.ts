@@ -1,9 +1,29 @@
 import { expect, test } from 'bun:test'
 
-import { fingerprint } from '@/mexerica/memory-hybrid/cache'
+import { fingerprint, pack, unpack } from '@/mexerica/memory-hybrid/cache'
+import { semanticQuery } from '@/mexerica/memory-hybrid/rank'
 
 import { runGardener } from './gardener'
 import { fixture, fixtureWorkers } from './gardener-fixture'
+
+import type { FixtureRow } from './gardener'
+
+async function pairOf(left: string, right: string) {
+  const { snapshot, readPath } = fixture()
+  const [a, b] = snapshot.rows as [FixtureRow, FixtureRow]
+  const vector = unpack(fingerprint(a.text), a.hybridVector)!
+
+  snapshot.rows = [a, b]
+  a.text = left
+  b.text = right
+  for (const row of snapshot.rows) row.hybridVector = pack(fingerprint(row.text), vector)
+
+  return runGardener({
+    load: async () => snapshot,
+    readPath,
+    signal: new AbortController().signal,
+  })
+}
 
 test('pre-groups only the strongest non-exact pair and verifies the removed path, without writing', async () => {
   const { snapshot, readPath } = fixture()
@@ -20,6 +40,23 @@ test('pre-groups only the strongest non-exact pair and verifies the removed path
     { kind: 'missing-file', id: 'f', before: '1'.repeat(40), after: '2'.repeat(40) },
   ])
   expect(snapshot).toEqual(before)
+})
+
+test('identical vectors do not pair sentences where only one negates or restricts', async () => {
+  const pair = [{ kind: 'similar', ids: ['a', 'b'] }]
+
+  expect(await pairOf('Prefiro café', 'Eu prefiro café')).toEqual(pair)
+  expect(await pairOf('Não use envio automático', 'Nao utilize envio automático')).toEqual(pair)
+  expect(await pairOf('Use envio automático', 'Não use envio automático')).toEqual([])
+  expect(await pairOf('Send reports by email', 'Don’t send reports by email')).toEqual([])
+  expect(await pairOf('Envie o resumo', 'Envie o resumo, a menos que eu avise')).toEqual([])
+})
+
+// sameMeaning does not compare numbers: semanticQuery is the only guard for them.
+test('texts with numbers never reach the comparison', async () => {
+  for (const text of ['teto R$ 500', 'teto R$ 5000']) expect(semanticQuery(text)).toBe(false)
+  expect(await pairOf('teto R$ 500', 'teto R$ 5000')).toEqual([])
+  expect(await pairOf('teto de gastos', 'limite de gastos')).toHaveLength(1)
 })
 
 test('missing or changed proof is not evidence that the file was removed', async () => {
