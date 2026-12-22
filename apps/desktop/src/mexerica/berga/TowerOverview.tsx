@@ -154,6 +154,7 @@ export function TowerOverview(props: Props) {
       {props.autonomy && (
         <AutonomyPanel
           autonomy={props.autonomy}
+          bots={props.bots}
           teamId={props.teamId}
           userId={props.userId}
           onOpenSession={props.onOpenSession}

@@ -1,8 +1,10 @@
 // BERGA's human routes, mounted by the server at /teams/:teamId/berga. The renderer names an
 // operation; only main turns it into a path (`bergaRequest`), so no free path crosses IPC.
+import type { Autonomy, AutonomyDecision } from './autonomy-types.ts'
 import type { AutopilotRuleDecision, AutopilotSettingsPatch } from './autopilot-types.ts'
 import type { DelegationGuideOperation } from '../delegation-guide/contract.ts'
 import type { DirectorBriefLine, DirectorOperation } from './director/director-types.ts'
+import type { HistoryOperation } from './history/history-types.ts'
 import type { BergaProposal } from './proposal-types.ts'
 import type { BergaStep } from './step-types.ts'
 
@@ -97,38 +99,9 @@ export type BergaBot = {
 
 export * from './proposal-types.ts'
 
+export * from './autonomy-types.ts'
 export * from './autopilot-types.ts'
 export * from './step-types.ts'
-export const AUTONOMY_ID = /^[a-f0-9]{64}$/iu
-export const AUTONOMY_STATUSES = [
-  'suggested',
-  'active',
-  'expired',
-  'exhausted',
-  'revoked',
-  'paused',
-] as const
-export const AUTONOMY_READS = ['berga_overview', 'berga_directory', 'list_agent_runtimes'] as const
-export type AutonomyDecision = 'enable' | 'dismiss' | 'revoke'
-
-export type AutonomyRule = {
-  id: string
-  revision: number
-  status: (typeof AUTONOMY_STATUSES)[number]
-  origin: string
-  originSessionId: string
-  approvedAt: string[]
-  activatedAt?: string
-  expiresAt?: string
-  uses: number
-  lastUsedAt?: string
-  lastRequestId?: string
-} & (
-  | { kind: 'handoff'; target: string; title?: string; prompt?: string }
-  | { kind: 'read'; tool: (typeof AUTONOMY_READS)[number] }
-)
-
-export type Autonomy = { rules: AutonomyRule[]; maxUses: 10; days: 30 }
 
 export type TowerPage = {
   autonomy?: Autonomy
@@ -227,11 +200,13 @@ export type RouteView = {
 
 export type ProposalAnswer = { sessionId?: string; requestId?: string }
 
-/** A Task that failed, a routine the server paused or a workflow waiting for approval. */
+/** A Task that failed, a routine or automatic checks the server paused, or a workflow waiting for approval. */
 export type BergaAttentionItem = {
   key: string
-  kind: 'task_failed' | 'step_blocked' | 'routine_paused' | 'workflow_waiting'
+  kind: 'task_failed' | 'step_blocked' | 'routine_paused' | 'workflow_waiting' | 'autopilot_paused'
   title: string
+  /** Unread notices behind an automatic-check pause. */
+  unread?: number
   detail?: string
   reasonCode?: 'stalled_after_retry'
   sessionId?: string
@@ -267,6 +242,7 @@ export type BergaOperation =
   | { kind: 'autopilotSuggestRules'; locale?: string }
   | { kind: 'autopilotAnswerRule'; id: string; revision: number; decision: AutopilotRuleDecision }
   | DirectorOperation
+  | HistoryOperation
   | DelegationGuideOperation
 
 export type BergaResponse =

@@ -1,3 +1,8 @@
+import {
+  videoConsentNotice,
+  videoModeLabel,
+  videoTimeLine,
+} from '../../shared/mexerica/video-attachment-copy.ts'
 import { requireMainProcessConsent } from '../consent.ts'
 import { activeLocaleCode, t } from '../main/i18n.ts'
 import { attachmentError } from '../main/mexerica/engine/responses-attachment-bytes.ts'
@@ -5,8 +10,9 @@ import { onPageGone } from '../page-owner.ts'
 
 import { engineWindow } from './app-window.ts'
 
-import type { Selection } from '../main/mexerica/engine/responses-attachments.ts'
+import type { VideoReview } from '../../shared/mexerica/video-attachments.ts'
 import type { OriginalPdfDestination } from '../main/mexerica/engine/original-pdf-engine.ts'
+import type { Selection } from '../main/mexerica/engine/responses-attachments.ts'
 import type { IpcMainInvokeEvent, WebContents } from 'electron'
 
 const pages = new WeakMap<WebContents, AbortSignal>()
@@ -64,42 +70,70 @@ function timestamp(ms: number) {
 export function confirmAttachmentSend(
   sender: WebContents,
   prompt: string,
-  files: readonly { name: string; range: Selection['range'] }[],
+  files: readonly { name: string; range: Selection['range']; video?: VideoReview }[],
   signal: AbortSignal,
   destination?: OriginalPdfDestination,
+  videoProvider?: { provider: 'google' | 'openai'; model: string },
 ) {
-  const provider = destination ? providerName(destination.provider) : 'OpenAI'
-  const title = t('Send attachments to {provider}?', { provider })
+  const videoName = videoProvider?.provider === 'google' ? 'Google' : 'OpenAI'
+  const provider = destination ? providerName(destination.provider) : videoName
+  const keptOnly = files.every(({ video }) => video?.mode === 'omitted')
+  const title = keptOnly
+    ? t('Keep video on this device?')
+    : t('Send attachments to {provider}?', { provider })
+  let detail = t(
+    'Review the exact message and files before sending. OpenAI may charge for processing.',
+  )
+
+  if (keptOnly) detail = videoConsentNotice('omitted', t)
+  else if (videoProvider)
+    detail = t(
+      'They go only with this reply, through your {provider} connection ({model}). {provider} may charge your account for this use.',
+      { provider, model: videoProvider.model },
+    )
+  else if (destination) detail = payerNotice(destination)
 
   return requireMainProcessConsent(
     sender,
     {
       title,
       message: title,
-      detail: destination
-        ? payerNotice(destination)
-        : t('Review the exact message and files before sending. OpenAI may charge for processing.'),
-      confirmLabel: t('Send attachments'),
+      detail,
+      confirmLabel: keptOnly ? t('Send message') : t('Send attachments'),
       review: {
         filesLabel: t('Attachments'),
-        files: files.map(({ name, range }) => ({
+        files: files.map(({ name, range, video }) => ({
           name,
-          detail:
-            range.kind === 'pdf'
-              ? t('The whole file goes. Pages: {count}.', {
-                  count: new Intl.NumberFormat(activeLocaleCode()).format(range.pageCount),
-                })
-              : t('From {start} to {end} of {length}', {
-                  start: timestamp(range.startMs),
-                  end: timestamp(range.endMs),
-                  length: timestamp(range.durationMs),
-                }),
+          detail: reviewLine(range, video, videoProvider ? videoName : undefined),
         })),
         prompt: { label: t('Message'), text: prompt },
       },
     },
     signal,
   )
+}
+
+function reviewLine(range: Selection['range'], video?: VideoReview, provider?: string) {
+  if (range.kind === 'video')
+    return video
+      ? [
+          videoModeLabel(video, t, activeLocaleCode()),
+          videoTimeLine(video, t),
+          video.mode === 'omitted' ? '' : videoConsentNotice(video.mode, t, provider),
+        ]
+          .filter(Boolean)
+          .join(' · ')
+      : t('Video not sent to the AI')
+  if (range.kind === 'pdf')
+    return t('The whole file goes. Pages: {count}.', {
+      count: new Intl.NumberFormat(activeLocaleCode()).format(range.pageCount),
+    })
+
+  return t('From {start} to {end} of {length}', {
+    start: timestamp(range.startMs),
+    end: timestamp(range.endMs),
+    length: timestamp(range.durationMs),
+  })
 }
 
 function providerName(provider: OriginalPdfDestination['provider']) {

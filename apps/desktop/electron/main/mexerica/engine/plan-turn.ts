@@ -1,9 +1,9 @@
 import { unavailable } from './bindings.ts'
 import { callChat, chatMcpUrl, fields, toolText } from './chat-tools.ts'
+import { planToolName } from './plan-tool.ts'
 
 import type { EngineTool } from './turn.ts'
 
-export const planToolName = 'plugin_propose'
 const capability = 'engine_plan_capabilities'
 const names = new Set([
   'channel_read',

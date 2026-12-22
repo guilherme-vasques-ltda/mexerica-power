@@ -114,6 +114,25 @@ test('a link to an earlier post opens the chat with it drawn', () => {
   chat.close()
 })
 
+test('a guarded link to a post is asked once more right before the jump', async () => {
+  const frame = () => new Promise<void>((resolve) => setTimeout(resolve, 40))
+
+  for (const go of [true, false]) {
+    const channel = go ? 'c-go' : 'c-stop'
+    const missed: string[] = []
+
+    openChannelAtPost(channel, 'm3', { onMissing: () => missed.push(channel), stillGo: () => go })
+    const chat = open(channel)
+
+    await act(frame)
+    const post = chat.host.querySelector('[data-post-id="m3"]')
+
+    assert.equal(post?.classList.contains('quote-jump-highlight'), go)
+    assert.deepEqual(missed, [])
+    chat.close()
+  }
+})
+
 test('posts that arrive after the chat opens are drawn from the latest', () => {
   const chat = open('c3', [])
 

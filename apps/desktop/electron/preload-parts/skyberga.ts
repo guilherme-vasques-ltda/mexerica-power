@@ -17,8 +17,10 @@ import {
 } from '../../../../packages/skyberga/src/v1.3.ts'
 import type { JevKeySource } from '../../../../packages/skyberga/src/v1.3.ts'
 import {
+  AVAILABILITY_IPC,
   HOST_IPC,
   INK_STATE_IPC,
+  isAvailability,
   isHostEvent,
   isInkUpdate,
   isPanelRequest,
@@ -39,6 +41,7 @@ import type { SkybergaSettingsBridge } from '../main/mexerica/skyberga/settings-
 
 import type { SkybergaBridge, SkybergaPointBridge } from '../../../../packages/skyberga/src/v1.3.ts'
 import type {
+  Availability,
   HostEvent,
   InkUpdate,
   PanelRequest,
@@ -216,6 +219,15 @@ export function createSkybergaPreloadApi(ipc: RendererIpc, isMainFrame: boolean)
         const id = await ipc.invoke(HOST_IPC, { type: 'context' }).catch(() => null)
 
         return typeof id === 'string' && id.length > 0 ? id : null
+      },
+      async availability(): Promise<Availability> {
+        try {
+          const value = await ipc.invoke(AVAILABILITY_IPC)
+
+          return isAvailability(value) ? value : 'failed'
+        } catch {
+          return 'bridge'
+        }
       },
       request(value: PanelRequest) {
         if (isPanelRequest(value)) void ipc.invoke(HOST_IPC, value).catch(() => {})

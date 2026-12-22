@@ -1416,7 +1416,9 @@ impl AdapterRouter {
                         }
 
                         // ACP relays thought/tool updates natively — forward the raw
-                        // payload before the lossy classify/status mapping below.
+                        // payload before the lossy classify/status mapping below. The
+                        // agent's `plan` rides along as data to show: the client reads its
+                        // entries, and it is no tool call.
                         if platform_is_acp {
                             prompt_activity.execution.observe_context(
                                 &notification, &prompt_session_id, &conn.config_options,
@@ -1431,6 +1433,7 @@ impl AdapterRouter {
                                             | "tool_call"
                                             | "tool_call_update"
                                             | "config_option_update"
+                                            | "plan"
                                     )
                                 ) {
                                     let _ = adapter

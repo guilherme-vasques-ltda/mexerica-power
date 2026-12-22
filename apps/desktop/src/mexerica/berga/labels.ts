@@ -7,6 +7,7 @@ import { stepProgress } from './tower-model.ts'
 import type { TowerTab } from './tower-model.ts'
 import type {
   AutonomyDecision,
+  AutonomyLearning,
   AutonomyRule,
   AutopilotReasonCode,
   AutopilotVerdict,
@@ -159,7 +160,7 @@ export function shortTime(iso: string | undefined, now = new Date()): string {
   )
 }
 
-export function readLabel(rule: Extract<AutonomyRule, { kind: 'read' }>) {
+export function readLabel(rule: Extract<AutonomyLearning, { kind: 'read' }>) {
   switch (rule.tool) {
     case 'berga_overview':
       return t('View work and specialists in the Control tower')

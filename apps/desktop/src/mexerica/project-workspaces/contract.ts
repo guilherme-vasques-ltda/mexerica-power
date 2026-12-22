@@ -174,6 +174,12 @@ export type WorkspaceRequests = {
     result: { sha?: string | null; pullUrl?: string; pullNumber?: number }
   }
   'project-workspaces:publish-cancel': { input: { id: string }; result: boolean }
+  /** The copies as they were last recorded: unlike `list`, never checks folders nor writes. */
+  'project-workspaces:copies': { input: Record<string, never>; result: WorktreeRecord[] }
+  'project-workspaces:usage': {
+    input: { id: string }
+    result: { bytes: number | null }
+  }
   'project-commands:subscribe': { input: Record<string, never>; result: boolean }
   'project-commands:list': {
     input: CommandContext

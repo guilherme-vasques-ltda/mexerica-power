@@ -1,7 +1,7 @@
 {
   "name": "k8s-gui",
   "private": true,
-  "version": "0.171.0",
+  "version": "0.178.0",
   "license": "Apache-2.0",
   "type": "module",
   "main": "dist-electron/main.js",
@@ -204,6 +204,13 @@
           "!engine-inventory.json",
           "!adapters/*/node_modules/**/*.{map,ts,mts,cts}",
           "!adapters/*/node_modules/**/{README,readme,Readme,CHANGELOG,changelog,HISTORY,History}{,.md,.markdown,.txt}"
+        ]
+      },
+      {
+        "from": "resources",
+        "to": "resources",
+        "filter": [
+          "mexerica-credential.cjs"
         ]
       },
       {

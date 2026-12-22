@@ -1,14 +1,17 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+/* eslint-disable max-lines -- Keep the local attachment alongside its existing message. */
 import { AlarmClock, Loader2 } from 'lucide-react'
 import { Fragment, useMemo } from 'react'
 
 import { t } from '../../../i18n'
 import { runtimeAllows, runtimeIsExecuting } from '../../../lib/runtimeExecution'
-import { assistantQuoteAttrs, quotableMessageAttrs } from '../../../mexerica/chat-quote/contract'
 import { BergaAssistantMessage } from '../../../mexerica/berga/BergaSpeech'
-import { ChangesCard, UndoGate } from '../../../mexerica/chat/checkpoints'
+import { UndoGate } from '../../../mexerica/chat/checkpoints'
 import { ConversationDeliveryNotice } from '../../../mexerica/chat-connect/UnconfirmedMessageNotice'
 import { InlineBackgroundWork } from '../../../mexerica/chat/InlineBackgroundWork'
+import { assistantQuoteAttrs, quotableMessageAttrs } from '../../../mexerica/chat-quote/contract'
+import { LocalVideo } from '../../../mexerica/video-attachments/history'
+import { useLocalVideos } from '../../../mexerica/video-attachments/useLocalVideos'
 import { useReactionTarget } from '../../reactions/useReactionTarget'
 import { useReportVisibleError } from '../../VisibleErrorReporter'
 import {
@@ -26,6 +29,7 @@ import { OpenQuestionCards } from './OpenQuestionCards'
 import { CollapsedWorkView } from './partChrome'
 import { collapseRepeatedFailures } from './repeatedFailures'
 import { DEFERRED_MESSAGE_STYLE } from './status'
+import { ReplyFooter } from './replyFooter'
 import { TabSignInCard } from './TabSignInCard'
 import { MovingSessionLine, TimelineEventLine } from './TimelineEventLine'
 import { placeTimelineEvents } from './timelineEvents'
@@ -83,6 +87,11 @@ function MessageList({
   usePublishSessionArtifacts(tab.sessionId, tab.messages)
   useOpenRequestedArtifact(tab.sessionId, teamId, onOpenNuphosLink)
   const downloadsByMessage = useTransferDownloads(tab, teamId, hasEarlier)
+  const localVideos = useLocalVideos(
+    tab.foreign || tab.readOnly ? undefined : teamId,
+    tab.sessionId,
+    tab.streaming,
+  )
   // Whoever may reply may react, to any message (the rating stays the owner's).
   const reactTo = useReactionTarget(teamId, tab.sessionId, !tab.readOnly)
   const messages = useMemo(() => collapseRepeatedFailures(tab.messages), [tab.messages])
@@ -144,7 +153,7 @@ function MessageList({
         onRequestFeedbackComment={onRequestFeedbackComment}
         reactTo={isStreamingMessage ? undefined : reactTo}
       />
-      {!history && <ChangesCard tab={tab} message={m} />}
+      {!history && <ReplyFooter tab={tab} message={m} all={messages} live={isStreamingMessage} />}
     </div>
   )
 
@@ -211,6 +220,13 @@ function MessageList({
                   onEdit={onEditMessage?.allowed(m) ? onEditMessage.edit : undefined}
                   reactTo={reactTo}
                 />
+                {localVideos.scope && localVideos.ids?.has(m.id) && (
+                  <LocalVideo
+                    key={`${localVideos.scope.owner}:${m.id}`}
+                    scope={localVideos.scope}
+                    id={m.id}
+                  />
+                )}
               </div>
             ) : (
               renderAssistant(m, isLast, isStreamingMessage, prevCreatedAt)

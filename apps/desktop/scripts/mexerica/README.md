@@ -40,3 +40,7 @@ node apps/desktop/scripts/mexerica/skyberga-bench.mjs --fixture /caminho/para/sk
 Os testes unitários da bancada rodam automaticamente em `pnpm test` (`skyberga-bench.test.mjs`).
 
 Para provar o motor de fundo num Mac ou num PC com Windows de verdade (12 × 7 na calculadora sem mexer no cursor nem no app da frente), use a [bancada de prova do motor](../../local-runtime/mexerica/engine-bench/README.md).
+
+# Prova da atualização antes de anunciar uma versão (`feed-local.mjs`)
+
+O fluxo `Mexerica prova atualizacao Windows` (disparo manual) instala a versão publicada, deixa o atualizador do próprio app baixar e instalar a nova a partir de um servidor local e confere se o app reabre com o perfil mantido. A versão publicada vem do GitHub Release dela e a nova vem dos arquivos de Windows de um run do `Mexerica envio Desktop` (guardados por 7 dias). Passe em `assinatura` o conteúdo do `latest.yml.sig` desse run, assinado e ainda não publicado. O app continua conferindo a assinatura do feed e o sha512 do instalador; só o certificado HTTPS do servidor local é ignorado.

@@ -1,9 +1,12 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import { BookOpen, History, Pause, Search, SlidersHorizontal } from 'lucide-react'
+import { BookOpen, History, Pause, Play, Search, SlidersHorizontal } from 'lucide-react'
 
 import { Button } from '../../components/ui/button'
 import { t } from '../../i18n'
 
+import { lateText } from './autopilot-guard-texts'
+
+import type { AutopilotSettings } from './contract'
 import type { ReactNode } from 'react'
 
 export type AutopilotDrawer = 'none' | 'activity' | 'schedule' | 'rules'
@@ -84,22 +87,36 @@ export function AutopilotHeader({
 
 export function AutopilotSummaryBar({
   summaryLine,
+  settings,
   showQuickPause,
-  pausing,
-  onPause,
+  saving,
+  onSetPaused,
 }: {
   summaryLine: string | null
+  settings?: AutopilotSettings
   showQuickPause: boolean
-  pausing: boolean
-  onPause: () => void
+  saving: boolean
+  onSetPaused: (paused: boolean) => void
 }) {
   if (!summaryLine && !showQuickPause) return null
+  const lateLine = summaryLine ? lateText(settings?.lastScanDueAt) : null
+  // The server paused the checks, so the way back sits beside the reason.
+  const showResume = Boolean(summaryLine && settings?.pausedReason)
 
   return (
     <div className="flex items-center justify-between gap-2 text-xs text-secondary">
-      <span className="min-w-0 flex-1">{summaryLine}</span>
+      <div className="min-w-0 flex-1">
+        <p>{summaryLine}</p>
+        {lateLine && <p>{lateLine}</p>}
+      </div>
+      {showResume && (
+        <Button size="xs" variant="secondary" disabled={saving} onClick={() => onSetPaused(false)}>
+          <Play aria-hidden className="size-3" />
+          {t('Resume')}
+        </Button>
+      )}
       {showQuickPause && (
-        <Button size="xs" variant="secondary" disabled={pausing} onClick={onPause}>
+        <Button size="xs" variant="secondary" disabled={saving} onClick={() => onSetPaused(true)}>
           <Pause aria-hidden className="size-3" />
           {t('Pause')}
         </Button>

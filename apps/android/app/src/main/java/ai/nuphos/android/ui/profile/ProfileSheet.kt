@@ -74,6 +74,8 @@ fun ProfileSheet(user: NuphosUser, workspaceName: String? = null, onWorkspace: (
     var edit by remember(user.id) { mutableStateOf(false) }
     var deletion by remember(user.id) { mutableStateOf(false) }
     var devices by remember(user.id) { mutableStateOf(false) }
+    var deviceApps by remember(auth.generation, teamId) { mutableStateOf(false) }
+    val deviceAppsOffered = ai.nuphos.android.mexerica.deviceapps.rememberAccountDevicesOffered(auth.token, teamId)
     var twoFactor by remember(user.id) { mutableStateOf(TwoFactorResume.take(context)) }
     var vault by remember(user.id) { mutableStateOf(false) }
     var withdraw by remember(user.id) { mutableStateOf(false) }
@@ -86,6 +88,7 @@ fun ProfileSheet(user: NuphosUser, workspaceName: String? = null, onWorkspace: (
                 consentBusy = auth.consentBusy,
                 consentError = auth.consentError,
                 onDevices = { devices = true },
+                onDeviceApps = if (deviceAppsOffered) ({ deviceApps = true }) else null,
                 onTwoFactor = { twoFactor = true },
                 onVault = { vault = true },
                 onPrivacy = { uri.openUri("https://www.mexerica.app/privacy") },
@@ -168,6 +171,9 @@ fun ProfileSheet(user: NuphosUser, workspaceName: String? = null, onWorkspace: (
         }
         if (edit) EditProfileSheet(user = auth.user ?: user, onDismiss = { edit = false })
         if (devices) SignedInDevicesSheet(onDismiss = { devices = false })
+        if (deviceApps && teamId != null && subscriptionToken != null) {
+            ai.nuphos.android.mexerica.deviceapps.AccountDevicesPage(subscriptionToken, teamId) { deviceApps = false }
+        }
         if (twoFactor) ai.nuphos.android.mexerica.AuthenticationPage((auth.user ?: user).email, onDismiss = { twoFactor = false })
         if (vault) ai.nuphos.android.ui.vault.VaultPage(onDismiss = { vault = false })
         if (deletion) AccountDeletionSheet(onDismiss = { deletion = false })
@@ -213,6 +219,7 @@ internal fun ProfileContent(
     legalSettings: (@Composable () -> Unit)? = null,
     integrations: (@Composable () -> Unit)? = null,
     onAbout: (() -> Unit)? = null,
+    onDeviceApps: (() -> Unit)? = null,
 ) {
     Column(
         Modifier
@@ -231,6 +238,10 @@ internal fun ProfileContent(
             ProfileGroup(stringResource(R.string.account)) {
                 ProfileAction(stringResource(R.string.profile_devices_title), disclosure = true, onClick = onDevices)
                 ProfileDivider(Modifier.testTag("profile-account-line-devices"))
+                if (onDeviceApps != null) {
+                    ProfileAction(stringResource(R.string.mexerica_device_apps_title), disclosure = true, onClick = onDeviceApps)
+                    ProfileDivider(Modifier.testTag("profile-account-line-device-apps"))
+                }
                 if (onVault != null) {
                     ProfileAction(stringResource(R.string.vault_title), disclosure = true, onClick = onVault)
                     ProfileDivider(Modifier.testTag("profile-account-line-vault"))

@@ -17,11 +17,13 @@ export type DeviceAppOffer = {
 /** The only contract version this app reads; any other is treated as no device apps. */
 export const DEVICE_APPS_VERSION = 1
 export const PERSONAL_COMPUTERS_VERSION = 1
+export const ACCOUNT_DEVICES_VERSION = 1
 
 /** What the server announces. An old server, one with them off or another version: none. */
 export type DeviceAppsCapabilities = {
   apps: DeviceAppOffer[]
   personalComputers?: typeof PERSONAL_COMPUTERS_VERSION
+  accountDevices?: typeof ACCOUNT_DEVICES_VERSION
 }
 
 export const NO_DEVICE_APPS: DeviceAppsCapabilities = { apps: [] }
@@ -70,12 +72,25 @@ export function parseDeviceAppsCapabilities(value: unknown): DeviceAppsCapabilit
     ...(body.personalComputers === PERSONAL_COMPUTERS_VERSION && {
       personalComputers: PERSONAL_COMPUTERS_VERSION,
     }),
+    ...(body.accountDevices === ACCOUNT_DEVICES_VERSION && {
+      accountDevices: ACCOUNT_DEVICES_VERSION,
+    }),
   }
 }
 
 export type PersonalComputer = { deviceId: string; label: string; online?: boolean }
 
-export function otherComputers(devices: PersonalComputer[], localIds: readonly string[]) {
+/** A computer or phone of the person's: no `apps` is not verified, an empty list is none. */
+export type AccountDevice = Omit<PersonalComputer, 'label'> & {
+  label?: string
+  platform?: string
+  apps?: DeviceAppId[]
+}
+
+export function otherComputers<T extends { deviceId: string }>(
+  devices: T[],
+  localIds: readonly string[],
+) {
   return devices.filter(({ deviceId }) => !localIds.includes(deviceId))
 }
 
@@ -100,6 +115,38 @@ export function parsePersonalComputers(value: unknown): PersonalComputer[] {
       deviceId: row.deviceId,
       label: row.label,
       ...(typeof row.online === 'boolean' && { online: row.online }),
+    }
+  })
+}
+
+/** Reads the list whole or not at all; only an app this Desktop does not know is left out. */
+export function parseAccountDevices(value: unknown): AccountDevice[] {
+  const devices = record(value)?.devices
+
+  if (!Array.isArray(devices)) throw new Error('Devices unavailable')
+
+  return devices.map((item) => {
+    const row = record(item)
+
+    if (
+      !row ||
+      typeof row.deviceId !== 'string' ||
+      !row.deviceId ||
+      typeof row.platform !== 'string' ||
+      (row.label !== undefined && typeof row.label !== 'string') ||
+      (row.online !== undefined && typeof row.online !== 'boolean') ||
+      (row.apps !== undefined && !Array.isArray(row.apps))
+    )
+      throw new Error('Invalid device')
+    const apps = row.apps?.filter((app): app is DeviceAppId => known(DEVICE_APP_IDS, app))
+    const unknownOnly = apps?.length === 0 && row.apps?.length !== 0
+
+    return {
+      deviceId: row.deviceId,
+      platform: row.platform,
+      ...(typeof row.label === 'string' && { label: row.label }),
+      ...(typeof row.online === 'boolean' && { online: row.online }),
+      ...(apps && !unknownOnly && { apps }),
     }
   })
 }

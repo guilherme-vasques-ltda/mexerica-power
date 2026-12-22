@@ -1,0 +1,248 @@
+{
+  "turns": [
+    {
+      "frames": [
+        {
+          "type": "phase",
+          "phase": "connecting-model"
+        },
+        {
+          "type": "phase",
+          "phase": "thinking"
+        },
+        {
+          "type": "text-delta",
+          "delta": "Vou ler o contrato."
+        },
+        {
+          "type": "tool-input-available",
+          "toolCallId": "acp-plan-1",
+          "toolName": "TodoWrite",
+          "input": {
+            "todos": [
+              {
+                "content": "Ler o contrato",
+                "status": "in_progress"
+              },
+              {
+                "content": "Escrever o resumo",
+                "status": "pending"
+              }
+            ]
+          }
+        },
+        {
+          "type": "tool-output-available",
+          "toolCallId": "acp-plan-1",
+          "output": null
+        },
+        {
+          "type": "tool-input-available",
+          "toolCallId": "acp-plan-1",
+          "toolName": "TodoWrite",
+          "input": {
+            "todos": [
+              {
+                "content": "Ler o contrato",
+                "status": "completed"
+              },
+              {
+                "content": "Escrever o resumo",
+                "status": "completed"
+              }
+            ]
+          }
+        },
+        {
+          "type": "tool-output-available",
+          "toolCallId": "acp-plan-1",
+          "output": null
+        },
+        {
+          "type": "text-delta",
+          "delta": "Resumo pronto."
+        },
+        {
+          "type": "atlas-turn-complete",
+          "finishReason": "stop"
+        },
+        {
+          "type": "atlas-stream-done"
+        }
+      ],
+      "parts": [
+        {
+          "type": "text",
+          "text": "Vou ler o contrato."
+        },
+        {
+          "type": "tool-TodoWrite",
+          "toolCallId": "acp-plan-1",
+          "state": "output-available",
+          "input": {
+            "todos": [
+              {
+                "content": "Ler o contrato",
+                "status": "completed"
+              },
+              {
+                "content": "Escrever o resumo",
+                "status": "completed"
+              }
+            ]
+          },
+          "output": null
+        },
+        {
+          "type": "text",
+          "text": "Resumo pronto."
+        }
+      ]
+    },
+    {
+      "frames": [
+        {
+          "type": "phase",
+          "phase": "connecting-model"
+        },
+        {
+          "type": "phase",
+          "phase": "thinking"
+        },
+        {
+          "type": "text-delta",
+          "delta": "Vou conferir os valores."
+        },
+        {
+          "type": "tool-input-available",
+          "toolCallId": "acp-plan-2",
+          "toolName": "TodoWrite",
+          "input": {
+            "todos": [
+              {
+                "content": "Conferir os valores",
+                "status": "in_progress"
+              },
+              {
+                "content": "[•••]",
+                "status": "pending"
+              },
+              {
+                "content": "Chamar a API com [REDACTED:api-key]",
+                "status": "pending"
+              },
+              {
+                "content": "Pedir a senha ao Rui",
+                "status": "pending"
+              }
+            ]
+          }
+        },
+        {
+          "type": "tool-output-available",
+          "toolCallId": "acp-plan-2",
+          "output": null
+        },
+        {
+          "type": "tool-input-available",
+          "toolCallId": "call-1",
+          "toolName": "records: search",
+          "input": {
+            "query": "valores"
+          }
+        },
+        {
+          "type": "tool-output-available",
+          "toolCallId": "call-1",
+          "output": "ok"
+        },
+        {
+          "type": "tool-input-available",
+          "toolCallId": "acp-plan-2",
+          "toolName": "TodoWrite",
+          "input": {
+            "todos": [
+              {
+                "content": "Conferir os valores",
+                "status": "completed"
+              },
+              {
+                "content": "[•••]",
+                "status": "in_progress"
+              },
+              {
+                "content": "Chamar a API com [REDACTED:api-key]",
+                "status": "pending"
+              },
+              {
+                "content": "Pedir a senha ao Rui",
+                "status": "cancelled"
+              }
+            ]
+          }
+        },
+        {
+          "type": "tool-output-available",
+          "toolCallId": "acp-plan-2",
+          "output": null
+        },
+        {
+          "type": "text-delta",
+          "delta": "Terminei a conferência."
+        },
+        {
+          "type": "atlas-turn-complete",
+          "finishReason": "stop"
+        },
+        {
+          "type": "atlas-stream-done"
+        }
+      ],
+      "parts": [
+        {
+          "type": "text",
+          "text": "Vou conferir os valores."
+        },
+        {
+          "type": "tool-TodoWrite",
+          "toolCallId": "acp-plan-2",
+          "state": "output-available",
+          "input": {
+            "todos": [
+              {
+                "content": "Conferir os valores",
+                "status": "completed"
+              },
+              {
+                "content": "[•••]",
+                "status": "in_progress"
+              },
+              {
+                "content": "Chamar a API com [REDACTED:api-key]",
+                "status": "pending"
+              },
+              {
+                "content": "Pedir a senha ao Rui",
+                "status": "cancelled"
+              }
+            ]
+          },
+          "output": null
+        },
+        {
+          "type": "tool-records: search",
+          "toolCallId": "call-1",
+          "state": "output-available",
+          "input": {
+            "query": "valores"
+          },
+          "output": "ok"
+        },
+        {
+          "type": "text",
+          "text": "Terminei a conferência."
+        }
+      ]
+    }
+  ]
+}
