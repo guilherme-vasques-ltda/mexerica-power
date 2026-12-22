@@ -168,6 +168,7 @@ async function readDriverWindow(
   session: string,
   signal: AbortSignal,
   monotonicNow: () => number,
+  sampled: 'start' | 'end',
   expectedIdentity?: string,
 ): Promise<AxSnapshot | null> {
   const surface = frontmost()
@@ -181,7 +182,7 @@ async function readDriverWindow(
     return null
   const before = { ...surface, windowFrame: { ...surface.windowFrame } }
   // The sample may be taken anywhere during the RPC. Its start bounds its maximum age.
-  const observedAt = monotonicNow()
+  const startedAt = monotonicNow()
   const result = await read(
     'get_window_state',
     {
@@ -205,10 +206,15 @@ async function readDriverWindow(
     before.windowFrame.y === after.windowFrame.y &&
     before.windowFrame.width === after.windowFrame.width &&
     before.windowFrame.height === after.windowFrame.height
-    ? decodeDriverAx(result, target, after, observedAt)
+    ? decodeDriverAx(result, target, after, sampled === 'start' ? startedAt : monotonicNow())
     : null
 }
 
+/**
+ * For acting. A slow app takes longer than the geometry lifetime to describe itself, so its age
+ * counts from the end of the read: the window is compared on both sides of it, and the executor
+ * matches the exact control again right before it writes.
+ */
 export function createDriverWindowObserver(
   read: DriverRead,
   frontmost: (intent: ActionIntent) => Metadata | null,
@@ -222,6 +228,7 @@ export function createDriverWindowObserver(
       intent.grant.sessionId,
       signal,
       monotonicNow,
+      'end',
     )
 }
 
@@ -242,6 +249,7 @@ export function createDriverPointPinLocator(
       grant.sessionId,
       signal,
       monotonicNow,
+      'start',
       expected.identity,
     )
 

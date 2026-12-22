@@ -4,7 +4,7 @@ import { runBelongsToThisClient } from '../../../lib/clientToolPhase.ts'
 import { findPendingClientSideLocalTools } from './clientTools.ts'
 import { foldTextDeltaIntoTab } from './streamText.ts'
 
-import type { NotificationTarget } from '../../../../shared/mexerica/notification-target.ts'
+import type { StopNotification } from '../../../lib/agentStopNotification.ts'
 import type { AgentCredentialSelection } from '../../../api'
 import type { PanelCtx } from './ctx'
 import type { Tab, Message } from './model'
@@ -36,12 +36,7 @@ export type EndDecision = {
     credentialAccess: AgentCredentialSelection
   } | null
   terminalFailureReportPayload: Parameters<typeof reportAgentFailureToBackend>[0] | null
-  stopNotification: {
-    title: string
-    body: string
-    sessionId: string
-    target?: NotificationTarget
-  } | null
+  stopNotification: (StopNotification & { sessionId: string }) | null
   orphaned: boolean
   updaterRan: boolean
 }

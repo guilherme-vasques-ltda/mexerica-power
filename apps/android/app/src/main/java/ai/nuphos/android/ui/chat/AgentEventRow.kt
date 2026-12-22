@@ -89,7 +89,11 @@ internal fun AgentEventRow(
         return
     }
     if (sender?.isBotStart == true) {
-        BotStartRow(sender)
+        BotStartRow(sender, R.string.mexerica_bot_start)
+        return
+    }
+    if (sender?.isExplainAsked == true) {
+        BotStartRow(sender, R.string.mexerica_question_explain_asked)
         return
     }
     var expanded by rememberSaveable(row.id) { mutableStateOf(false) }
@@ -127,9 +131,9 @@ internal fun AgentEventRow(
     }
 }
 
-/** A new Bot's first turn: who it is from and the label people read, with nothing to open. */
+/** Instructions for the Bot, as its first turn: who they are from and the label people read, with nothing to open. */
 @Composable
-private fun BotStartRow(sender: MessageAttribution) {
+private fun BotStartRow(sender: MessageAttribution, label: Int) {
     Row(
         Modifier.fillMaxWidth().heightIn(min = EVENT_ROW_HEIGHT).testTag("bot-start").semantics(mergeDescendants = true) {},
         verticalAlignment = Alignment.CenterVertically,
@@ -138,7 +142,7 @@ private fun BotStartRow(sender: MessageAttribution) {
         EventSenderMark(sender)
         Text(sender.label, style = IosText.subheadline, color = MaterialTheme.colorScheme.onSurface,
             maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = EVENT_NAME_MAX_WIDTH))
-        Text(stringResource(R.string.mexerica_bot_start), style = IosText.subheadline, color = MaterialTheme.colorScheme.onSurfaceVariant,
+        Text(stringResource(label), style = IosText.subheadline, color = MaterialTheme.colorScheme.onSurfaceVariant,
             maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
     }
 }

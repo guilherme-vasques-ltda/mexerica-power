@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_question_explain_ask">ฉันไม่เข้าใจ</string>
+    <string name="mexerica_question_explain_title">พูดอีกอย่างคือ</string>
+    <string name="mexerica_question_explain_pending">กำลังอธิบายด้วยวิธีอื่น คำถามยังเปิดอยู่</string>
+    <string name="mexerica_question_explain_failed">ขอคำอธิบายไม่ได้ ลองอีกครั้ง</string>
+    <string name="mexerica_question_explain_asked">ขอให้อธิบายคำถามด้วยคำอื่น</string>
+</resources>

@@ -268,7 +268,7 @@ export function createBrowserHost({ launch, surface, ...options }: Options) {
           Reflect.get(receipt, 'effect') === 'confirmed' &&
           (await page(intent, signal))
           ? 'verified'
-          : 'unknown'
+          : { verification: 'unknown', evidence: {} }
       },
     }
   }

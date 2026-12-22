@@ -52,6 +52,7 @@ import { mcpIconChannels } from './mcp-icons'
 import { memoryCenterChannels } from './memory-center'
 import { memoryMethodChannels } from './memory-methods'
 import { metaPdfChannels } from './meta-pdf-channels.ts'
+import { noticeSilenceChannels } from './notice-silence'
 import { offlineOutboxChannels } from './offline-outbox-channels'
 import { personalNotesChannels } from './personal-notes'
 import { personalPeopleChannels } from './personal-people'
@@ -62,6 +63,7 @@ import { privateRoomChannels } from './private-room-channels'
 import { projectChannels } from './projects'
 import { responsesAttachmentChannels } from './responses-attachment-channels'
 import { terminalBrowserChannels } from './terminal-browser-channels'
+import { terminalKeyChannels } from './terminal-key-channels'
 import { vaultEntryChannels } from './vault-entries/channels'
 import { vaultFileChannels } from './vault-entries/file-channels'
 import { vaultPasswordChannels } from './vault-password/channels'
@@ -116,6 +118,7 @@ export const mexericaAppChannels = {
   ...personalPeopleChannels,
   ...personalNotesChannels,
   ...areaPreferenceChannels,
+  ...noticeSilenceChannels,
   ...taskCompletionChannels,
   ...searchChannels,
   ...mcpCallAuditChannels,
@@ -132,6 +135,7 @@ export const mexericaAppChannels = {
   ...engineUpdatesChannels,
   ...pluginComponentChannels,
   ...terminalBrowserChannels,
+  ...terminalKeyChannels,
   'atlas:gmailAccounts': (_e: unknown, teamId: string, botId?: string) =>
     readGmailAccounts(teamId, botId),
   'atlas:writeGmailAccount': (_e: unknown, teamId: string, change: GmailChange) =>
