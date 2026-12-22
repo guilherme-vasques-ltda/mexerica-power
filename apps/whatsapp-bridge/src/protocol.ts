@@ -50,6 +50,12 @@ export const FEATURES = [
   'contact.picture',
 ] as const
 
+/**
+ * What the bridge on the bot's own computer answers to `host.features`; one older than the method
+ * refuses it as unknown. `inbox.transcript`: it keeps a message's transcript beside the message.
+ */
+export const HOST_FEATURES = [...FEATURES, 'inbox.transcript'] as const
+
 export type IncomingMessage = {
   account: string
   /** The pairing attempt whose socket heard it. */
