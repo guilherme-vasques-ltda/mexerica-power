@@ -18,12 +18,15 @@ export function useOfflineSubmit(
   hold: ReturnType<typeof usePastedSecretGuard>['hold'],
   clearDraft: () => void,
   queue: OfflineComposer['queue'],
+  hasPendingPaste: () => boolean,
   composeOutgoing?: (text: string) => string,
 ) {
   const queuing = useRef(false)
+  // This queue holds text only; a paste still being read counts as a file.
+  const hasFiles = () => state.readFilePaths().length > 0 || hasPendingPaste()
 
   return function submit(anyway = false) {
-    if (!queue || queuing.current || state.composingRef.current || state.filePaths.length) return
+    if (!queue || queuing.current || state.composingRef.current || hasFiles()) return
     const raw = state.readText().trim()
     const text = composeOutgoing ? composeOutgoing(raw) : raw
 
@@ -31,7 +34,7 @@ export function useOfflineSubmit(
     queuing.current = true
     void queue(text)
       .then((saved) => {
-        if (saved && state.readText().trim() === raw && !state.filePaths.length) clearDraft()
+        if (saved && state.readText().trim() === raw && !hasFiles()) clearDraft()
       })
       .catch(() => {})
       .finally(() => {

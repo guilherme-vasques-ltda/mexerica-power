@@ -160,7 +160,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('automatic-check guards on MongoD
     expect(await claimDueAutopilotSchedule(new Date(now.getTime() + DAY))).toBeNull()
     expect(await listBergaAttention(scope)).toMatchObject([{ kind: 'autopilot_paused', unread: 5 }])
 
-    await markNoticesRead(scope, [{ analyzedAt: now.toISOString() }])
+    await markNoticesRead(scope, [{ id: 'shown', analyzedAt: now.toISOString() }])
     expect((await stored())?.paused).toBe(true)
 
     const resumed = await updateAutopilotSettings(scope, { revision: 2, paused: false }, now)
@@ -239,7 +239,9 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('automatic-check guards on MongoD
     const due = await claimed()
     const reading = gate({
       activeRuns: async (sessions) => {
-        await markNoticesRead(scope, [{ analyzedAt: rows[0]?.analyzedAt.toISOString() ?? '' }])
+        await markNoticesRead(scope, [
+          { id: 'shown', analyzedAt: rows[0]?.analyzedAt.toISOString() ?? '' },
+        ])
 
         return sessions.map(() => 'idle' as const)
       },
@@ -262,8 +264,8 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('automatic-check guards on MongoD
 
   test('an older read never moves the mark back', async () => {
     await claimed()
-    await markNoticesRead(scope, [{ analyzedAt: ago(DAY).toISOString() }])
-    await markNoticesRead(scope, [{ analyzedAt: ago(2 * DAY).toISOString() }])
+    await markNoticesRead(scope, [{ id: 'shown', analyzedAt: ago(DAY).toISOString() }])
+    await markNoticesRead(scope, [{ id: 'shown', analyzedAt: ago(2 * DAY).toISOString() }])
     expect((await stored())?.noticesReadThrough).toEqual(ago(DAY))
   })
 

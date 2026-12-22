@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // How an agent's refusal reads: its adapter error, its notice, and whether it is out of usage.
 // No imports, so logging can classify a refusal without importing the backend's errors.
 
@@ -78,11 +79,20 @@ const BALANCE_EXHAUSTED =
   /^(?:turn failed: )?Insufficient Balance(?: \(request_id: [^)\n]+\))?\.?$/u
 const CREDITS_EXHAUSTED =
   /^(?:Your workspace is out of credits|(?:The model provider refused the request: )?(?:Free usage exceeded|This request requires more credits))\b/u
+/**
+ * Claude Code signed in with a Claude subscription it can no longer use (plan ended, payment past
+ * due). Adapters that send it also add `errorKind` on a `> ` line, read first; the wording is the
+ * fallback.
+ */
+const CLAUDE_SUBSCRIPTION_INACTIVE = /^Claude Code can['’]t use your Claude subscription\b/u
+const SUBSCRIPTION_INACTIVE_KIND = /(?:^|\n)> \{[^\n]*"errorKind":"oauth_org_not_allowed"/u
+const isAuthNotice = (n: string) =>
+  CLAUDE_AUTH_FAILED.test(n) || CLAUDE_SUBSCRIPTION_INACTIVE.test(n)
 
 export const isBalanceExhaustedNotice = (notice: string) =>
   BALANCE_EXHAUSTED.test(notice) || CREDITS_EXHAUSTED.test(notice)
 const isProductStateNotice = (n: string) =>
-  CLAUDE_USAGE_LIMIT.test(n) || CLAUDE_AUTH_FAILED.test(n) || isBalanceExhaustedNotice(n)
+  CLAUDE_USAGE_LIMIT.test(n) || isAuthNotice(n) || isBalanceExhaustedNotice(n)
 
 /**
  * Provider workspace and key management links embedded in upstream error text (such as
@@ -121,9 +131,16 @@ export function claudeProductStateNotice(error: unknown): string | undefined {
   return notice && isProductStateNotice(notice) ? notice : undefined
 }
 
+/** Claude Code can no longer use its Claude subscription: `errorKind`, else the notice's words. */
+function subscriptionInactive(error: OpenAbRpcError): boolean {
+  const messages = [adapterError(error)?.message, error.message]
+
+  return messages.some((message) => message && SUBSCRIPTION_INACTIVE_KIND.test(message))
+}
+
 export function isRuntimeAuthRequired(error: unknown): boolean {
   if (!(error instanceof OpenAbRpcError)) return false
-  if (CLAUDE_AUTH_FAILED.test(claudeNotice(error) ?? '')) return true
+  if (isAuthNotice(claudeNotice(error) ?? '') || subscriptionInactive(error)) return true
 
   const { code, message } = adapterError(error) ?? error
 
