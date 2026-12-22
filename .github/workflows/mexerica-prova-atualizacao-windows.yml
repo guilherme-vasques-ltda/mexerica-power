@@ -1,0 +1,138 @@
+name: Mexerica prova atualizacao Windows
+
+# Proves on a disposable Windows machine that the published Desktop updates itself to a new
+# version, before the public feeds announce it. It installs the published "de" version, opens
+# it and lets its own updater find, download and install the version built by "run" from a
+# server on the same machine (apps/desktop/scripts/mexerica/feed-local.mjs).
+# - Dispatch-only. It builds nothing, uses no secret and no environment, and writes nothing
+#   to the repository or to the download site.
+# - "de" comes from its GitHub Release and the new version from the Windows files of a
+#   "Mexerica envio Desktop" run: the download site refuses GitHub's machines.
+# - "assinatura" is the signature of that run's latest.yml, made with the release key and not
+#   published yet. The app refuses the feed without a valid one. It is public: it shows in the run.
+
+on:
+  workflow_dispatch:
+    inputs:
+      de:
+        description: Published version to start from (X.Y.Z), with a desktop-vX.Y.Z GitHub Release
+        type: string
+        required: true
+      run:
+        description: Id of the "Mexerica envio Desktop" run that built the new version
+        type: string
+        required: true
+      assinatura:
+        description: Contents of latest.yml.sig for the latest.yml of that run
+        type: string
+        required: true
+
+concurrency:
+  group: mexerica-prova-atualizacao-windows
+  cancel-in-progress: false
+
+permissions: {}
+
+jobs:
+  windows:
+    name: Update the installed app (Windows x64)
+    runs-on: windows-2025
+    timeout-minutes: 25
+    permissions:
+      contents: read
+      actions: read # downloads the files of the other run
+    env:
+      DE: ${{ inputs.de }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: apps/desktop/scripts/mexerica
+      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8
+        with:
+          pattern: desktop-windows-${{ inputs.run }}-*
+          merge-multiple: true
+          path: prova/site
+          run-id: ${{ inputs.run }}
+          github-token: ${{ github.token }}
+      - name: Prepare the installers and the feed
+        shell: bash
+        working-directory: prova
+        env:
+          ASSINATURA: ${{ inputs.assinatura }}
+          RELEASES: https://github.com/${{ github.repository }}/releases/download
+        run: |
+          set -euo pipefail
+          para=$(sed -nE 's/^version: ([0-9]+\.[0-9]+\.[0-9]+)\r?$/\1/p' site/latest.yml)
+          for v in "$DE" "$para"; do
+            [[ "$v" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::not an X.Y.Z version"; exit 1; }
+          done
+          for name in "Mexerica-$DE-x64.exe" "Mexerica-$DE-x64.exe.blockmap" SHA256SUMS.txt; do
+            curl --fail --silent --show-error --location --retry 3 --output "site/$name" "$RELEASES/desktop-v$DE/$name"
+          done
+          (cd site && grep -F " Mexerica-$DE-x64.exe" SHA256SUMS.txt | tr -d '\r' | sha256sum --check --strict)
+          printf '%s\n' "$ASSINATURA" > site/latest.yml.sig
+          MSYS_NO_PATHCONV=1 openssl req -x509 -newkey rsa:2048 -nodes -days 1 \
+            -subj /CN=download.mexerica.app -keyout key.pem -out cert.pem 2>/dev/null
+          sha256sum site/*
+          echo "PARA=$para" >> "$GITHUB_ENV"
+      - name: Install the published version, let it update itself and check the result
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $prova = Join-Path $PWD 'prova'
+          $app = Join-Path $env:LOCALAPPDATA 'Programs\Mexerica\Mexerica.exe'
+          $dados = Join-Path $env:APPDATA 'Mexerica'
+          function Versao { if (Test-Path $app) { ((Get-Item $app).VersionInfo.ProductVersion -split '\.')[0..2] -join '.' } }
+
+          $inst = Start-Process "$prova\site\Mexerica-$env:DE-x64.exe" -ArgumentList '/S' -Wait -PassThru
+          if ($inst.ExitCode -ne 0) { throw "installer exit: $($inst.ExitCode)" }
+          if ((Versao) -ne $env:DE) { throw "installed '$(Versao)', not $env:DE" }
+          Write-Host "installed $(Versao)"
+          New-Item -ItemType Directory -Force $dados | Out-Null
+          Set-Content "$dados\marcador-prova.txt" "de $env:DE"
+
+          $servidor = Start-Process node -PassThru -WindowStyle Hidden -ArgumentList @(
+            'apps/desktop/scripts/mexerica/feed-local.mjs', 'prova/site', '8443',
+            'prova/key.pem', 'prova/cert.pem', 'prova/servidor.log')
+          for ($i = 0; $i -lt 20 -and -not (Test-Path "$prova\servidor.log"); $i++) { Start-Sleep 1 }
+          if ($servidor.HasExited) { throw 'the local feed server did not start' }
+
+          # The app restarts into a downloaded update after this long without keyboard or mouse.
+          $env:NUPHOS_AUTO_UPDATE_IDLE_SECONDS = '30'
+          $env:ELECTRON_ENABLE_LOGGING = '1'
+          $antigo = Start-Process $app -PassThru -RedirectStandardOutput "$prova\app.log" -RedirectStandardError "$prova\app.err.log" -ArgumentList @(
+            '--host-resolver-rules="MAP download.mexerica.app 127.0.0.1:8443"', '--ignore-certificate-errors')
+
+          $fim = (Get-Date).AddMinutes(8)
+          while ((Versao) -ne $env:PARA) {
+            if ((Get-Date) -gt $fim) { throw "still on '$(Versao)' after 8 minutes" }
+            Start-Sleep 5
+          }
+          Write-Host "the updater installed $(Versao)"
+
+          $janela = $null
+          $fim = (Get-Date).AddMinutes(3)
+          while (-not $janela) {
+            if ((Get-Date) -gt $fim) { throw 'the updated app did not reopen' }
+            Start-Sleep 5
+            $janela = Get-Process Mexerica -ErrorAction SilentlyContinue |
+              Where-Object { $_.Id -ne $antigo.Id -and $_.MainWindowHandle -ne 0 } | Select-Object -First 1
+          }
+          Start-Sleep 20
+          if ($janela.HasExited) { throw 'the updated app closed within 20 s' }
+          Write-Host "the updated app reopened by itself and stayed open 20 s (pid $($janela.Id))"
+
+          if ((Get-Content "$dados\marcador-prova.txt") -ne "de $env:DE") { throw 'the profile was not kept' }
+          $pedidos = Get-Content "$prova\servidor.log" -Raw
+          foreach ($nome in 'latest.yml', 'latest.yml.sig', "Mexerica-$env:PARA-x64.exe") {
+            if (-not $pedidos.Contains("200 GET /desktop/stable/$nome")) { throw "the app never asked for $nome" }
+          }
+          "### Windows: $env:DE updated itself to $env:PARA, reopened and kept its profile" >> $env:GITHUB_STEP_SUMMARY
+      - name: Upload the logs
+        if: always()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
+        with:
+          name: prova-atualizacao-windows-${{ github.run_id }}-${{ github.run_attempt }}
+          path: prova/*.log
+          if-no-files-found: warn
