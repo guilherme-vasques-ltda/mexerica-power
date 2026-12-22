@@ -146,6 +146,7 @@ const HANDLERS: {
   autopilotRules: autopilotRequest,
   autopilotSuggestRules: autopilotRequest,
   autopilotAnswerRule: autopilotRequest,
+  autopilotReview: autopilotRequest,
   director: directorRequest,
   directorSetSettings: directorRequest,
   directorWake: directorRequest,

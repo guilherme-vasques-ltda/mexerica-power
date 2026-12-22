@@ -72,32 +72,32 @@ type Seen = { toolCallId: string; status: string; acpCall?: { tool?: string } }
 
 /**
  * The runtime's own tools and other MCP servers, a message that came in meanwhile, and what the
- * turn started with besides the person's words: a file, a message that waited in the queue, or a
- * turn it goes on from. Told by the tool's own name, never by its title.
+ * turn started with besides the person's words: a file, a message that waited in the queue, the
+ * page open in the browser panel, or a turn it goes on from. Told by the tool's own name, never by its title.
  */
 export function watchOutside(turn: Turn, startedWithMore: boolean) {
   const names = new Map<string, string>()
   let marked = false
-  const once = () => {
+  const once = async () => {
     if (marked) return
     marked = true
-    mark(turn).catch((error: unknown) => {
+    await mark(turn).catch((error: unknown) => {
       marked = false
       logError('mexerica.alone.outside_mark_failed', error, {})
     })
   }
 
-  if (startedWithMore) once()
-
   return {
-    message: once,
+    /** Awaited before the model answers, so what the turn started with is on record by then. */
+    started: startedWithMore ? once() : undefined,
+    message: () => void once(),
     tool({ toolCallId, status, acpCall }: Seen) {
       if (acpCall?.tool) names.set(toolCallId, acpCall.tool)
       const name = names.get(toolCallId)
 
       // Marked as soon as the tool is known; one that never says its name, when it ends.
       if (!name && status !== 'completed' && status !== 'failed') return
-      if (name !== TOOL_SEARCH && !nuphosToolName(name)) once()
+      if (name !== TOOL_SEARCH && !nuphosToolName(name)) void once()
     },
   }
 }

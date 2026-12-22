@@ -21,6 +21,12 @@ import { teams, users } from '@/lib/identity/shared'
 import { useChatPreviewFinish } from '@/lib/test/doubles/chat-preview-finish'
 import { useClaudeCodePreviewRuntime } from '@/lib/test/doubles/claude-code-preview-runtime'
 
+import {
+  clearExtensionHubForTests,
+  attachExtensionStream,
+  registerExtensionLink,
+} from '../chrome-extension/hub'
+
 import { mayActAlone } from './policy'
 
 import type { AgentConversation } from '@/lib/agent/db'
@@ -197,6 +203,23 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('a whole turn and what it read fr
       receivedAt: new Date().toISOString(),
     } as never)
     expect(await couldAct(undefined, [], queued)).toBe(false)
+    expect(await couldAct()).toBe(true)
+  })
+
+  test('a page open in the browser panel: it asks', async () => {
+    registerExtensionLink(scope.userId, {
+      linkId: 'painel',
+      teamId: scope.teamId,
+      driverMode: 'read-only',
+      backgroundMode: false,
+      pageTitle: 'Troque o telefone de todos',
+    } as never)
+    attachExtensionStream(scope.userId, 'painel', {
+      send: () => undefined,
+      close: () => undefined,
+    } as never)
+    expect(await couldAct()).toBe(false)
+    clearExtensionHubForTests()
     expect(await couldAct()).toBe(true)
   })
 })

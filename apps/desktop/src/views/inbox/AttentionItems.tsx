@@ -1,5 +1,5 @@
 import { useMutation } from '@tanstack/react-query'
-import { CircleMinus, CirclePause, CircleX, UserCheck } from 'lucide-react'
+import { CircleMinus, CirclePause, CircleQuestionMark, CircleX, UserCheck } from 'lucide-react'
 
 import { Button } from '../../components/ui/button'
 import { useCurrentUser } from '../../hooks/useCurrentUser'
@@ -10,6 +10,7 @@ import {
   attentionHeadline,
   attentionOpenLabel,
 } from '../../mexerica/berga/attention'
+import { AutopilotReviewActions } from '../../mexerica/berga/AutopilotReviewActions'
 import { openControlTower } from '../../mexerica/berga/navigation'
 import { bergaKeys } from '../../mexerica/berga/queries'
 import { decideWorkflowRun } from '../../mexerica/projects-area/workflows/client'
@@ -23,13 +24,15 @@ function iconFor(kind: BergaAttentionItem['kind']) {
   if (kind === 'task_failed') return CircleX
   if (kind === 'step_blocked') return CircleMinus
   if (kind === 'workflow_waiting' || kind === 'workflow_repair') return UserCheck
+  if (kind === 'autopilot_review') return CircleQuestionMark
 
   return CirclePause
 }
 
 /**
- * Tasks that failed, routines and automatic checks the server paused, and workflows waiting for
- * approval: they wait on the person like a question. "Dismiss" sets one aside on this device.
+ * Tasks that failed, routines and automatic checks the server paused, workflows waiting for approval
+ * and the monthly question about automatic checks: they wait on the person like a question.
+ * "Dismiss" sets one aside on this device.
  */
 export function AttentionItems({
   teamId,
@@ -79,19 +82,26 @@ export function AttentionItems({
           const repair = item.kind === 'workflow_repair'
           const workflowWaiting = repair || item.kind === 'workflow_waiting'
           const autopilotPaused = item.kind === 'autopilot_paused'
+          const review = item.kind === 'autopilot_review'
           const Icon = iconFor(item.kind)
 
           return (
             <li key={item.key} className="flex items-start gap-2.5 px-4 py-2.5 text-[12.5px]">
               <Icon
                 className={`mt-0.5 h-5 w-5 shrink-0 ${
-                  workflowWaiting ? 'text-status-attention' : 'text-tertiary'
+                  workflowWaiting || review ? 'text-status-attention' : 'text-tertiary'
                 }`}
                 strokeWidth={1.75}
               />
               <span className="min-w-0 flex-1">
-                <span className="block truncate text-main">{attentionHeadline(item)}</span>
-                {detail && <span className="block truncate text-tertiary">{detail}</span>}
+                <span className={`block text-main ${review ? '' : 'truncate'}`}>
+                  {attentionHeadline(item)}
+                </span>
+                {detail && (
+                  <span className={`block text-tertiary ${review ? '' : 'truncate'}`}>
+                    {detail}
+                  </span>
+                )}
               </span>
               {workflowWaiting ? (
                 <>
@@ -125,6 +135,9 @@ export function AttentionItems({
                     {attentionOpenLabel(item.kind)}
                   </Button>
                 )
+              )}
+              {review && (
+                <AutopilotReviewActions teamId={teamId} userId={userId} askedAt={item.at} />
               )}
               <Button size="xs" variant="ghost" onClick={() => onDismiss(item)}>
                 {t('Dismiss')}

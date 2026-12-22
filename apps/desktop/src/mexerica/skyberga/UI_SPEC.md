@@ -587,9 +587,9 @@ Um grupo de rádio com duas opções empilhadas. A escolhida ganha `state.select
   Se a origem escolhida falhar, o Skyberga avisa no painel e segue sem o Jev, parando quando ficar
   em dúvida. Ele nunca usa a outra origem por conta própria.” **[congelada]**
 - **Consentimento** (interruptor, **desligado** por padrão): **Enviar rótulos da tela ao Jev**. “Só
-  nomes de botões e campos, com dados pessoais e segredos cobertos antes de sair deste Mac. Nunca
-  o que você digitou. Vale para as duas origens.” Link **Ver um exemplo do que é enviado**, que
-  abre um antes e depois da redação.
+  saem palavras comuns de botões e menus de uma lista fixa do Mexerica, com o tipo de cada controle
+  e a ação pedida. Qualquer outro texto, como nomes, números e títulos, é coberto antes.”
+  Link **Ver um exemplo do que é enviado**, que abre um antes e depois da redação.
   - Desligado: nenhuma origem é chamada, o grupo de rádio fica apagado, e o HUD mostra **Só neste
     Mac**.
   - Ligar pela primeira vez mostra um diálogo com o exemplo e **Permitir** / **Agora não**.

@@ -1241,6 +1241,7 @@
   "POST /teams/:teamId/berga/autopilot/diagnose": "member",
   "POST /teams/:teamId/berga/autopilot/proposals/:id/dismiss": "member",
   "POST /teams/:teamId/berga/autopilot/proposals/:id/send": "member",
+  "POST /teams/:teamId/berga/autopilot/review": "member",
   "POST /teams/:teamId/berga/autopilot/rules/:id/answer": "member",
   "POST /teams/:teamId/berga/autopilot/rules/suggest": "member",
   "POST /teams/:teamId/berga/chat": "member",

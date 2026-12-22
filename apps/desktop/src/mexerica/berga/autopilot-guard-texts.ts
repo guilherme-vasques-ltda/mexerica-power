@@ -25,6 +25,8 @@ export const pausedText = (settings: AutopilotSettings) => unreadPauseText(setti
 export function scheduleEventText({ event, dueAt, unread }: AutopilotScheduleEvent): string {
   if (event === 'resumed') return t('Automatic checks resumed.')
   if (event === 'paused_unread') return unreadPauseText(unread)
+  if (event === 'review_kept') return t('You chose to keep the automatic checks.')
+  if (event === 'review_paused') return t('You chose to pause the automatic checks.')
 
   return lateText(dueAt) ?? t('A check ran late.')
 }

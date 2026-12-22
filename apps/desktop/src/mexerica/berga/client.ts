@@ -16,6 +16,7 @@ import {
 import type {
   AutonomyDecision,
   AutonomyRule,
+  AutopilotReviewDecision,
   AutopilotRule,
   AutopilotRuleDecision,
   AutopilotSettingsPatch,
@@ -269,6 +270,14 @@ export const readAutopilotSettings = async (teamId: string) =>
 
 export const saveAutopilotSettings = async (teamId: string, settings: AutopilotSettingsPatch) =>
   parseAutopilotSettings(await request(teamId, { kind: 'autopilotSetSettings', settings }))
+
+export async function answerAutopilotReview(
+  teamId: string,
+  askedAt: string,
+  decision: AutopilotReviewDecision,
+) {
+  await request(teamId, { kind: 'autopilotReview', askedAt, decision })
+}
 
 export async function readAutopilotRules(teamId: string) {
   try {
