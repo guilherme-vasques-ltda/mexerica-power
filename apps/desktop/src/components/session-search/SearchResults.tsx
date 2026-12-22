@@ -1,20 +1,18 @@
-import { useCallback, useEffect, useId, useMemo, useState } from 'react'
+/* eslint-disable max-lines -- the list, its rows and its keys share one index of what is selected */
+import { useEffect, useId, useMemo, useState } from 'react'
 
 import { t } from '../../i18n'
 import { isMac } from '../../lib/platform'
 import { searchKeyAction } from '../../lib/searchKeyboard'
 import { selectedRow } from '../../mexerica/search/askBergaCommand'
 import { openExtraSearchByIndex } from '../../mexerica/search/extraSearchOpen'
-import {
-  isSource,
-  listedSources,
-  noticedSources,
-  splitSessions,
-} from '../../mexerica/search/searchFilter'
+import { isSource, splitSessions } from '../../mexerica/search/searchFilter'
 import { SearchCommandRows } from '../../mexerica/search/SearchCommandRows'
 import { SourceNotices, SourceResults } from '../../mexerica/search/sources/SourceResults'
+import { useSourceList } from '../../mexerica/search/sources/useSourceList'
 import { NO_SOURCES } from '../../mexerica/search/sources/types'
 import { SearchResultsFooter, UnifiedSearchExtras } from '../../mexerica/search/UnifiedSearchExtras'
+import { useSearchTally } from '../../mexerica/search/useSearchTally'
 import { useSearchExtras } from '../../mexerica/search/useSearchExtras'
 import { useSearchCommands } from '../../mexerica/search/useSearchCommands'
 import { AgentAvatar } from '../agent/AgentAvatar'
@@ -31,7 +29,7 @@ import { useSearchResults } from './useSearchResults'
 import type { SessionResult } from './useSearchResults'
 import type { AskBerga } from '../../mexerica/search/askBergaCommand'
 import type { SearchFilter, Tallies } from '../../mexerica/search/searchFilter'
-import type { SourceItem, SourceSearch, SourceTarget } from '../../mexerica/search/sources/types'
+import type { SourceSearch, SourceTarget } from '../../mexerica/search/sources/types'
 import type { TeamMember } from '../../types'
 import type { RefObject } from 'react'
 
@@ -98,12 +96,8 @@ export function SearchResults({
     filter,
     sessions: mode === 'sessions',
   })
-  const listed = useMemo(() => listedSources(sources.groups, filter), [sources.groups, filter])
-  const sourceItems = useMemo(() => listed.flatMap(({ found }) => found.items), [listed])
-  const noticed = noticedSources(sources, filter)
-  const waiting = noticed.pending.length > 0
-  const incomplete =
-    noticed.failed.length > 0 || noticed.groups.some(({ found }) => found.unseen.length > 0)
+  const found = useSourceList(sources, filter, query, onOpenSource)
+  const sourceItems = found.items
   const resultCount =
     mode === 'people'
       ? results.people.length
@@ -115,40 +109,23 @@ export function SearchResults({
     selected,
     count,
     ask !== null,
-    busy || messages.loading || waiting,
+    busy || messages.loading || found.waiting,
   )
   const activeId = count > 0 && selectedIndex >= 0 ? `${listId}-${selectedIndex}` : undefined
 
   const bots = results.sessions.filter(({ conversation }) => onBotsPage(conversation)).length
-  const tasks = results.sessions.length - bots
-  const tallied = !busy && !foundMessages.loading && mode === 'sessions' && Boolean(query)
 
-  useEffect(() => {
-    if (!tallied) return
-    onTally?.({
-      bots: { count: bots, more: results.hasMore },
-      tasks: { count: tasks, more: results.hasMore },
-      inbox: { count: foundInbox.length, more: false },
-      messages: { count: foundMessages.hits.length, more: foundMessages.hasMore },
-    })
-  }, [
-    tallied,
-    onTally,
+  useSearchTally({
+    ready: !busy && mode === 'sessions' && Boolean(query),
     bots,
-    tasks,
-    results.hasMore,
-    foundInbox.length,
-    foundMessages.hits.length,
-    foundMessages.hasMore,
-  ])
+    tasks: results.sessions.length - bots,
+    hasMore: results.hasMore,
+    inbox: foundInbox.length,
+    messages: foundMessages,
+    onTally,
+  })
 
-  const openSourceItem = useCallback(
-    (item: SourceItem, at: number, method: 'mouse' | 'keyboard') => {
-      trackOpened(item.target.kind, at, method, query)
-      onOpenSource?.(item.target)
-    },
-    [onOpenSource, query],
-  )
+  const openSourceItem = found.open
   const firstSource = resultCount - sourceItems.length + commands.length
 
   useEffect(() => {
@@ -344,7 +321,7 @@ export function SearchResults({
         {!busy && (
           <SourceResults
             listId={listId}
-            groups={listed}
+            groups={found.groups}
             first={firstSource}
             selectedIndex={selectedIndex}
             query={query}
@@ -357,7 +334,7 @@ export function SearchResults({
       </div>
       <SearchResultsFooter
         busy={busy}
-        messagesLoading={messages.loading || waiting}
+        messagesLoading={messages.loading || found.waiting}
         error={results.error}
         recent={results.recent}
         mode={mode}
@@ -365,12 +342,12 @@ export function SearchResults({
         count={count}
         hasMore={results.hasMore}
         loadingMore={results.loadingMore}
-        incomplete={incomplete}
+        incomplete={found.incomplete}
         oneSource={isSource(filter)}
         onRetry={results.retry}
         onLoadMore={() => void results.loadMore()}
       />
-      {mode === 'sessions' && <SourceNotices sources={noticed} />}
+      {mode === 'sessions' && <SourceNotices sources={found.noticed} />}
     </div>
   )
 }

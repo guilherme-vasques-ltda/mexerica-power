@@ -1203,8 +1203,8 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Drive on MongoDB', () => {
     const secret = await create(editor, { title: 'Zimbro privado', content: 'groselha' })
     const team = await create(editor, { scope: 'team', title: 'Zimbro da equipe' })
 
-    expect((await find(editor, 'zimbro')).items.map(({ id }) => id).sort()).toEqual(
-      [secret.id, team.id].sort(),
+    expect(new Set((await find(editor, 'zimbro')).items.map(({ id }) => id))).toEqual(
+      new Set([secret.id, team.id]),
     )
     expect((await find(viewer, 'zimbro')).items.map(({ id }) => id)).toEqual([team.id])
     expect(await find(viewer, 'groselha', true)).toEqual({ total: 0, unread: 0, items: [] })

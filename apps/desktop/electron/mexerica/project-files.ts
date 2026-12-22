@@ -87,7 +87,8 @@ async function searchFiles(query: string, deps: ProjectFilesDeps): Promise<Proje
 
   if (typed.length < 2) throw new Error('Search with 2 characters or more')
   running?.abort()
-  const { signal } = (running = new AbortController())
+  running = new AbortController()
+  const { signal } = running
   const names = plain(typed).split(/\s+/u).filter(Boolean)
   const words = typed.toLowerCase().split(/\s+/u)
   const deadline = Date.now() + limits.ms

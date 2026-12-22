@@ -51,6 +51,7 @@ const at = '2026-12-21T12:00:00Z'
 const ok = (value: unknown) => ({ ok: true, value })
 const refused = (status: number) => ({ ok: false, status, message: 'refused' })
 const who = { teamId: 't1', userId: 'u1' }
+
 type Op = { kind: string; wiki?: boolean }
 let calls: string[] = []
 let drive: (op: Op) => unknown

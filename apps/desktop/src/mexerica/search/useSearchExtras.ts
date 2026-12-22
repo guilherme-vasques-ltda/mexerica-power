@@ -1,5 +1,5 @@
-import { filterShows } from './searchFilter'
 import { useInboxMatches } from './inboxSearch'
+import { filterShows } from './searchFilter'
 import { useMessageSearch } from './useMessageSearch'
 
 import type { SearchFilter } from './searchFilter'

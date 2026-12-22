@@ -97,7 +97,7 @@ test('shows only a real file inside a project the person sees', async () => {
   await reveal('docs/Política de frete.md')
   assert.deepEqual(shown, [path.join(root, 'docs/Política de frete.md')])
   for (const file of ['../../fora.txt', 'atalho.txt', 'pasta-fora/fora.txt', 'docs', '/etc/hosts'])
-    await assert.rejects(async () => reveal(file), undefined, file)
+    await assert.rejects(async () => reveal(file), Error, file)
   await assert.rejects(async () => reveal('notas.txt', 'p-outro'))
   assert.equal(shown.length, 1)
 })

@@ -47,6 +47,7 @@ export async function searchMemoryList(
   const words = query.split(/\s+/u).filter(Boolean).slice(0, 12)
 
   if (!words.length) return { items: [], hasMore: false }
+  const methods = await playbookScope(teamId, { userId }, 'manage')
   const [records, playbooks] = await Promise.all([
     agentMemories()
       .find(
@@ -66,7 +67,7 @@ export async function searchMemoryList(
     teamMemories()
       .find(
         {
-          ...(await playbookScope(teamId, { userId }, 'manage')),
+          ...methods,
           status: { $in: [...VISIBLE_PLAYBOOK_STATUSES] },
           $and: everyWord(words, ['gene.title', 'gene.triggerSignals']),
         },

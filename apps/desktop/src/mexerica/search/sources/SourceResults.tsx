@@ -6,8 +6,8 @@ import { t } from '../../../i18n'
 
 import { sourceLabel } from './labels'
 
-import type { LucideIcon } from 'lucide-react'
 import type { SourceGroup, SourceItem, SourceKey, SourceSearch } from './types'
+import type { LucideIcon } from 'lucide-react'
 
 const ICONS: Record<SourceKey, LucideIcon> = {
   documents: FileText,

@@ -8,4 +8,4 @@ export function askSkillScope(name: string, scope: SkillScope) {
 }
 
 export const skillScopeFor = (filter: string): SkillScope =>
-  asked && asked.name === filter ? asked.scope : 'team'
+  asked?.name === filter ? asked.scope : 'team'

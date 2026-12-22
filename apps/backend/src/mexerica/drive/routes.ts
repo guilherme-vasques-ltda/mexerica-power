@@ -10,12 +10,8 @@ import { sharedFolder } from '../bot-storage/names'
 import { registerSpaceRoutes } from '../bot-storage/space-routes'
 
 import { actorFor, choices } from './access'
-<<<<<<< HEAD
-import { listFor, recoveryFor, searchFor } from './catalog'
-=======
 import { registerDriveBrowser } from './browser'
-import { listFor, recoveryFor } from './catalog'
->>>>>>> origin/main
+import { listFor, recoveryFor, searchFor } from './catalog'
 import { confirmMoveFor, moveFor } from './move'
 import { changeFor, createFor, readFor, withdrawPublication } from './service'
 

@@ -71,6 +71,10 @@ export function SessionSearchDialog({
     enabled: open && !owner,
   })
   const inputRef = useRef<HTMLInputElement>(null)
+  const chooseFilter = (next: SearchFilter) => {
+    setFilter(next)
+    inputRef.current?.focus()
+  }
   // Closing hands focus back to where it was, but not to the Search button
   // (its ring and tooltip would light up) and not once a result took the user elsewhere.
   const [focusedBefore] = useState(() =>
@@ -129,27 +133,13 @@ export function SessionSearchDialog({
     inputRef.current?.focus()
   }
 
-  function chooseFilter(next: SearchFilter) {
-    setFilter(next)
-    inputRef.current?.focus()
-  }
-
   // Empty, Tab switches to People and back; with something typed it walks the chips and keeps it.
   function onTab(back: boolean) {
-    if (!query.trim() || owner) {
-      switchMode(mode === 'people' ? 'sessions' : 'people')
+    if (!query.trim() || owner) return switchMode(mode === 'people' ? 'sessions' : 'people')
+    const next = nextStop(shownFilters(filter, tallies), mode === 'people' ? mode : filter, back)
 
-      return
-    }
-    const next = nextStop(
-      shownFilters(filter, tallies),
-      mode === 'people' ? 'people' : filter,
-      back,
-    )
-
-    setMode(next === 'people' ? 'people' : 'sessions')
-    if (next !== 'people') setFilter(next)
-    inputRef.current?.focus()
+    setMode(next === 'people' ? next : 'sessions')
+    if (next !== 'people') chooseFilter(next)
   }
 
   function choosePerson(person: TeamMember) {
