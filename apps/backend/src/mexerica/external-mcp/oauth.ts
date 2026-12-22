@@ -3,7 +3,7 @@ import { verifyPkceS256 } from '@/lib/oauth/tokens'
 import { logEvent } from '@/lib/observability'
 
 import { CONSENT_PATH, issuerUrl, resourceUrl, SCOPE } from './contract'
-import { callerOverLimit } from './limits'
+import { callerOverLimit, overLimit } from './limits'
 import { messagePage, pageHeaders, pageLanguage } from './pages'
 import {
   endConnectionByKey,
@@ -13,16 +13,19 @@ import {
   issueKeys,
   openRequest,
   registerExternalClient,
+  renewalOf,
   spendKey,
   startConnection,
 } from './store'
 
 import type { ExternalMcpDeps } from './contract'
-import type { ExternalConnection } from './store'
+import type { ExternalConnection } from './collections'
 import type { Context, Hono } from 'hono'
 
 const MAX_REDIRECTS = 10
 const MAX_URI = 2000
+/** An access key lasts ten minutes, so an app needs about six an hour. */
+const RENEWALS_PER_HOUR = 60
 const PARAMS = [
   'response_type',
   'client_id',
@@ -133,19 +136,17 @@ export function registerOauth(app: Hono, deps: ExternalMcpDeps) {
     if (!client?.redirectUris.some((uri) => redirectMatches(uri, redirectUri)))
       return c.html(messagePage(lang, 'invalid'), 400)
     const state = q('state')
-    const back = (error: string) => c.redirect(returnTo(deps, { redirectUri, state }, { error }))
+    const scopes = q('scope').split(/\s+/u).filter(Boolean)
+    const complete =
+      q('response_type') === 'code' &&
+      q('code_challenge_method') === 'S256' &&
+      /^[\w-]{43}$/u.test(q('code_challenge')) &&
+      q('resource') === resourceUrl(deps) &&
+      state.length <= MAX_URI &&
+      scopes.every((scope) => scope === SCOPE)
 
-    if (q('response_type') !== 'code') return back('unsupported_response_type')
-    if (q('code_challenge_method') !== 'S256' || !/^[\w-]{43}$/u.test(q('code_challenge')))
-      return back('invalid_request')
-    if (q('resource') !== resourceUrl(deps)) return back('invalid_target')
-    if (state.length > MAX_URI) return back('invalid_request')
-    if (
-      q('scope')
-        .split(/\s+/u)
-        .some((scope) => scope && scope !== SCOPE)
-    )
-      return back('invalid_scope')
+    // Anyone can register an address, so a link here never forwards there before the person answers.
+    if (!complete) return c.html(messagePage(lang, 'invalid'), 400)
     const handle = await openRequest({
       clientId: client._id,
       redirectUri,
@@ -169,6 +170,13 @@ export function registerOauth(app: Hono, deps: ExternalMcpDeps) {
     if (!(await findExternalClient(f('client_id')))) return refuse(c, 'invalid_client')
 
     if (grantType === 'refresh_token') {
+      const renewal = await renewalOf(f('refresh_token'), f('client_id'))
+
+      if (renewal && (await overLimit(`renew:${renewal.connectionId}`, RENEWALS_PER_HOUR, 3600))) {
+        c.header('Retry-After', '3600')
+
+        return refuse(c, 'rate_limited', 429)
+      }
       const spent = await spendKey('refresh', f('refresh_token'), f('client_id'))
       const connection = spent && (await findConnection(spent.connectionId))
 
@@ -176,7 +184,8 @@ export function registerOauth(app: Hono, deps: ExternalMcpDeps) {
 
       return tokens(c, connection)
     }
-    const grant = (await spendKey('code', f('code'), f('client_id')))?.grant
+    const code = await spendKey('code', f('code'), f('client_id'))
+    const grant = code?.grant
 
     if (
       !grant ||
@@ -185,7 +194,7 @@ export function registerOauth(app: Hono, deps: ExternalMcpDeps) {
       !(await grantHolder(grant.connection))
     )
       return refuse(c, 'invalid_grant')
-    await startConnection(grant.connection)
+    if (!(await startConnection(grant.connection, code._id))) return refuse(c, 'invalid_grant')
     logEvent('info', 'external_mcp.connected', { team_id: grant.connection.teamId })
 
     return tokens(c, grant.connection)

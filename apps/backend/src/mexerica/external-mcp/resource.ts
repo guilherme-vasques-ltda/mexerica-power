@@ -14,7 +14,7 @@ import { overLimit } from './limits'
 import { connectionForAccess, markUsed } from './store'
 
 import type { ExternalMcpDeps } from './contract'
-import type { ExternalConnection } from './store'
+import type { ExternalConnection } from './collections'
 import type { Context } from 'hono'
 
 export const RESOURCE_METADATA_PATH = `/.well-known/oauth-protected-resource${RESOURCE_PATH}`
@@ -116,7 +116,8 @@ function unsupportedRevision(body: unknown) {
 export function createResource(deps: ExternalMcpDeps) {
   const app = new Hono()
 
-  app.all('/', async (c) => {
+  // By name, so the general body limit and the route-access table cover them; ALL escapes both.
+  app.on(['GET', 'POST', 'DELETE'], '/', async (c) => {
     c.header('Cache-Control', 'no-store')
     if (!deps.available()) return c.json({ error: 'not_found' }, 404)
     const origin = c.req.header('Origin')
@@ -140,6 +141,12 @@ export function createResource(deps: ExternalMcpDeps) {
     if (c.req.method === 'POST' && body === undefined)
       return c.json(
         { jsonrpc: '2.0', id: null, error: { code: -32700, message: 'Parse error' } },
+        400,
+      )
+    // Neither revision has batches, and one would spend many reads as a single call.
+    if (Array.isArray(body))
+      return c.json(
+        { jsonrpc: '2.0', id: null, error: { code: -32600, message: 'Invalid Request' } },
         400,
       )
     const refused = unsupportedRevision(body)
