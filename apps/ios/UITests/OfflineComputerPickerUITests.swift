@@ -7,7 +7,7 @@ final class OfflineComputerPickerUITests: XCTestCase {
 
     func testOfflineComputerIsOneRowAfterTheRest() throws {
         let app = try launch()
-        let create = app.buttons["New Task"]
+        let create = app.buttons["New Job"]
         XCTAssertTrue(create.waitForExistence(timeout: 15))
         XCTAssertTrue(create.wait(for: \.isEnabled, toEqual: true, timeout: 10))
         create.tap()

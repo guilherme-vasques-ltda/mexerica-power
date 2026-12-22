@@ -33,7 +33,6 @@
     <string name="mexerica_alone_changes_failed">ইতিহাস লোড করা যায়নি</string>
     <string name="mexerica_alone_changes_kept">যে পরিবর্তন ফেরানো যায় তা %1$d দিন রাখা হয়।</string>
     <string name="mexerica_alone_load_more">আরো লোড</string>
-    <string name="mexerica_alone_task">টাস্ক</string>
     <string name="mexerica_alone_bot">Bot</string>
     <string name="mexerica_alone_today">আজ</string>
 </resources>

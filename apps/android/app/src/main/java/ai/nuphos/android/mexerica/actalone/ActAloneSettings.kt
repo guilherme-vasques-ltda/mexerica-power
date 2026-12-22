@@ -166,7 +166,7 @@ private fun ChangeRow(entry: AloneEntry, undo: UndoModel?, onUndone: () -> Unit)
     val who = when {
         entry.botId == BERGA -> "Berga"
         entry.botName != null -> entry.botName
-        else -> stringResource(if (entry.botId == null) R.string.mexerica_alone_task else R.string.mexerica_alone_bot)
+        else -> stringResource(if (entry.botId == null) R.string.entity_task else R.string.mexerica_alone_bot)
     }
     val kind = entry.kind?.let { stringResource(it.label) }
     Column(Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 14.dp, bottom = if (undo == null) 14.dp else 4.dp).testTag("alone-change:${entry.id}"),

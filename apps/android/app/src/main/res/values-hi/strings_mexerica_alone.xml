@@ -33,7 +33,6 @@
     <string name="mexerica_alone_changes_failed">इतिहास लोड नहीं किया जा सका</string>
     <string name="mexerica_alone_changes_kept">पूर्ववत किए जा सकने वाले बदलाव %1$d दिन तक रखे जाते हैं।</string>
     <string name="mexerica_alone_load_more">और अधिक लोड करें</string>
-    <string name="mexerica_alone_task">कार्य</string>
     <string name="mexerica_alone_bot">Bot</string>
     <string name="mexerica_alone_today">आज</string>
 </resources>

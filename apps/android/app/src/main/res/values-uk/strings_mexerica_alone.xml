@@ -33,7 +33,6 @@
     <string name="mexerica_alone_changes_failed">Не вдалося завантажити історію</string>
     <string name="mexerica_alone_changes_kept">Термін зберігання змін, які можна скасувати, у днях: %1$d.</string>
     <string name="mexerica_alone_load_more">Завантажте більше</string>
-    <string name="mexerica_alone_task">завдання</string>
     <string name="mexerica_alone_bot">Bot</string>
     <string name="mexerica_alone_today">Сьогодні</string>
 </resources>

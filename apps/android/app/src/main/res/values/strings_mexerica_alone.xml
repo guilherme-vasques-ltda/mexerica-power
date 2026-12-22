@@ -33,7 +33,6 @@
     <string name="mexerica_alone_changes_failed">Could not load the history</string>
     <string name="mexerica_alone_changes_kept">Changes you can undo are kept for %1$d days.</string>
     <string name="mexerica_alone_load_more">Load more</string>
-    <string name="mexerica_alone_task">Task</string>
     <string name="mexerica_alone_bot">Bot</string>
     <string name="mexerica_alone_today">Today</string>
 </resources>

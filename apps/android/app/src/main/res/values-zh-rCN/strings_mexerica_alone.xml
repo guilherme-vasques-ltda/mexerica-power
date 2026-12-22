@@ -33,7 +33,6 @@
     <string name="mexerica_alone_changes_failed">无法加载历史记录</string>
     <string name="mexerica_alone_changes_kept">可撤销的更改保留 %1$d 天。</string>
     <string name="mexerica_alone_load_more">加载更多</string>
-    <string name="mexerica_alone_task">任务</string>
     <string name="mexerica_alone_bot">Bot</string>
     <string name="mexerica_alone_today">今天</string>
 </resources>

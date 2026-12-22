@@ -200,7 +200,7 @@ test('advanced settings start closed and open in one click', async () => {
   assert.match(shown.text(), /Check every/)
   assert.doesNotMatch(
     shown.text(),
-    /Usage this week|Manage lessons|Restart conversation|Check all tasks again/,
+    /Usage this week|Manage lessons|Restart conversation|Check all jobs again/,
   )
   await shown.press('Advanced settings')
   assert.match(shown.text(), /Usage this week/)
@@ -288,7 +288,7 @@ test('a Director summary with no lines says nothing needed the person', async ()
     createElement(BriefPanel, { teamId: 't1', userId: 'u1', onOpenSession: () => undefined }),
   )
 
-  assert.match(shown.text(), /No task needed anything this time/)
+  assert.match(shown.text(), /No job needed anything this time/)
   await shown.unmount()
 })
 

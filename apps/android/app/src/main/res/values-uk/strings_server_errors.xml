@@ -34,4 +34,5 @@
     <string name="mx_server_error_timeout">Сервер відповідав занадто довго. Спробуйте ще раз.</string>
     <string name="mx_server_error_unreachable">Не вдалося зв’язатися з сервером. Спробуйте ще раз.</string>
     <string name="mx_server_error_credential_key_unavailable">Безпечне сховище недоступне на цьому сервері. Повідом адміністратора.</string>
+    <string name="mx_server_error_owns_shared_team">Ви власник команди, у якій є інші люди. Спочатку вилучіть їх у розділі «Члени» або видаліть команду в розділі «Налаштування → Загальний» на комп’ютері. Потім знову подайте запит на видалення облікового запису.</string>
 </resources>

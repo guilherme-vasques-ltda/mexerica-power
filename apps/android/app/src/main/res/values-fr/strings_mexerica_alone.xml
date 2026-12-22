@@ -33,7 +33,6 @@
     <string name="mexerica_alone_changes_failed">Impossible de charger l\'historique</string>
     <string name="mexerica_alone_changes_kept">Les changements annulables sont conservés %1$d jours.</string>
     <string name="mexerica_alone_load_more">Charger plus</string>
-    <string name="mexerica_alone_task">Tâche</string>
     <string name="mexerica_alone_bot">Bot</string>
     <string name="mexerica_alone_today">Aujourd’hui</string>
 </resources>

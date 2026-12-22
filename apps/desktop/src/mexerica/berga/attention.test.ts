@@ -143,13 +143,13 @@ test('a repair keeps its own kind, so an app that cannot open its card drops it'
 })
 
 test('an item names its case, its button and, when the app knows the reason, says it itself', () => {
-  assert.equal(attentionHeadline(item('a')), 'Task failed: Conferir contrato')
+  assert.equal(attentionHeadline(item('a')), 'Job failed: Conferir contrato')
   assert.equal(
     attentionHeadline(item('b', { kind: 'routine_paused', title: 'Resumo' })),
     'Automation paused: Resumo',
   )
-  assert.equal(attentionOpenLabel('task_failed'), 'Open task')
-  assert.equal(attentionOpenLabel('step_blocked'), 'Open task')
+  assert.equal(attentionOpenLabel('task_failed'), 'Open job')
+  assert.equal(attentionOpenLabel('step_blocked'), 'Open job')
   assert.equal(attentionOpenLabel('routine_paused'), 'Open automation')
   assert.equal(
     attentionHeadline(item('c', { kind: 'step_blocked', title: 'Conferir' })),

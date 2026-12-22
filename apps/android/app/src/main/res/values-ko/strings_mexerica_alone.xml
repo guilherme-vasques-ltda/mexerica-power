@@ -33,7 +33,6 @@
     <string name="mexerica_alone_changes_failed">기록을 불러오지 못했습니다</string>
     <string name="mexerica_alone_changes_kept">되돌릴 수 있는 변경은 %1$d일 동안 보관됩니다.</string>
     <string name="mexerica_alone_load_more">더 불러오기</string>
-    <string name="mexerica_alone_task">작업</string>
     <string name="mexerica_alone_bot">Bot</string>
     <string name="mexerica_alone_today">오늘</string>
 </resources>

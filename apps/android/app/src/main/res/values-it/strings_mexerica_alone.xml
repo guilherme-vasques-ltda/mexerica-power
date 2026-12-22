@@ -33,7 +33,6 @@
     <string name="mexerica_alone_changes_failed">Impossibile caricare la cronologia</string>
     <string name="mexerica_alone_changes_kept">Le modifiche annullabili si conservano per %1$d giorni.</string>
     <string name="mexerica_alone_load_more">Carica di più</string>
-    <string name="mexerica_alone_task">Compito</string>
     <string name="mexerica_alone_bot">Bot</string>
     <string name="mexerica_alone_today">Oggi</string>
 </resources>

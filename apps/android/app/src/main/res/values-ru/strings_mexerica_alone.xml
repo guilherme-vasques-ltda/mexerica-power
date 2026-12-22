@@ -33,7 +33,6 @@
     <string name="mexerica_alone_changes_failed">Не удалось загрузить историю</string>
     <string name="mexerica_alone_changes_kept">Срок хранения изменений, которые можно отменить, в днях: %1$d.</string>
     <string name="mexerica_alone_load_more">Загрузить больше</string>
-    <string name="mexerica_alone_task">Задача</string>
     <string name="mexerica_alone_bot">Bot</string>
     <string name="mexerica_alone_today">Сегодня</string>
 </resources>

@@ -33,7 +33,6 @@
     <string name="mexerica_alone_changes_failed">履歴を読み込めませんでした</string>
     <string name="mexerica_alone_changes_kept">元に戻せる変更は %1$d 日間保存されます。</string>
     <string name="mexerica_alone_load_more">さらに読み込む</string>
-    <string name="mexerica_alone_task">タスク</string>
     <string name="mexerica_alone_bot">Bot</string>
     <string name="mexerica_alone_today">今日</string>
 </resources>

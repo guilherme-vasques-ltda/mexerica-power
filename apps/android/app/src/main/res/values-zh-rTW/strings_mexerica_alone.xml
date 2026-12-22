@@ -33,7 +33,6 @@
     <string name="mexerica_alone_changes_failed">無法載入歷史記錄</string>
     <string name="mexerica_alone_changes_kept">可復原的變更保留 %1$d 天。</string>
     <string name="mexerica_alone_load_more">載入更多</string>
-    <string name="mexerica_alone_task">任務</string>
     <string name="mexerica_alone_bot">Bot</string>
     <string name="mexerica_alone_today">今天</string>
 </resources>

@@ -33,7 +33,6 @@
     <string name="mexerica_alone_changes_failed">سرگزشت لوڈ نہیں ہو سکی</string>
     <string name="mexerica_alone_changes_kept">جو تبدیلیاں کالعدم ہو سکتی ہیں وہ %1$d دن تک رکھی جاتی ہیں۔</string>
     <string name="mexerica_alone_load_more">مزید لوڈ کریں</string>
-    <string name="mexerica_alone_task">کام</string>
     <string name="mexerica_alone_bot">Bot</string>
     <string name="mexerica_alone_today">آج</string>
 </resources>

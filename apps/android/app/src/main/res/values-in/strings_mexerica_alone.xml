@@ -33,7 +33,6 @@
     <string name="mexerica_alone_changes_failed">Tidak dapat memuat riwayat</string>
     <string name="mexerica_alone_changes_kept">Perubahan yang bisa dibatalkan disimpan %1$d hari.</string>
     <string name="mexerica_alone_load_more">Muat lagi</string>
-    <string name="mexerica_alone_task">Tugas</string>
     <string name="mexerica_alone_bot">Bot</string>
     <string name="mexerica_alone_today">Hari ini</string>
 </resources>

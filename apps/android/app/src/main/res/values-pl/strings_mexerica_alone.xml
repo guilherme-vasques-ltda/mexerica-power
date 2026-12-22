@@ -33,7 +33,6 @@
     <string name="mexerica_alone_changes_failed">Nie można załadować historii</string>
     <string name="mexerica_alone_changes_kept">Zmiany, które można cofnąć, są przechowywane przez %1$d dni.</string>
     <string name="mexerica_alone_load_more">Załaduj więcej</string>
-    <string name="mexerica_alone_task">Zadanie</string>
     <string name="mexerica_alone_bot">Bot</string>
     <string name="mexerica_alone_today">Dzisiaj</string>
 </resources>

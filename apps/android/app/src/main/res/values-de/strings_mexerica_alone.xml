@@ -33,7 +33,6 @@
     <string name="mexerica_alone_changes_failed">Der Verlauf konnte nicht geladen werden</string>
     <string name="mexerica_alone_changes_kept">Änderungen, die du rückgängig machen kannst, werden %1$d Tage aufbewahrt.</string>
     <string name="mexerica_alone_load_more">Mehr laden</string>
-    <string name="mexerica_alone_task">Aufgabe</string>
     <string name="mexerica_alone_bot">Bot</string>
     <string name="mexerica_alone_today">Heute</string>
 </resources>

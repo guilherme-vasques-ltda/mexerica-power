@@ -1,4 +1,4 @@
-// The turn Mexerica opens by itself when a Task ends without a written answer never acts alone, even
+// The turn Mexerica opens by itself when a job ends without a written answer never acts alone, even
 // right after a turn that could. Through whole chat turns against a real MongoDB; the model's answer
 // and the runtime's state are made up. Runs when TEST_MONGODB_URI is set, with MONGODB_URI pointing
 // at the same server.
@@ -117,7 +117,7 @@ async function endInSilence(name: string) {
   agentRuns.delete(run.key)
 }
 
-describe.skipIf(!process.env.TEST_MONGODB_URI)('the extra turn of a Task left unanswered', () => {
+describe.skipIf(!process.env.TEST_MONGODB_URI)('the extra turn of a job left unanswered', () => {
   const savedDb = config.mongoDb
   const channels = spyOn(runStore, 'knownRunChannels').mockResolvedValue([])
   const state = spyOn(execution, 'conversationExecutionState').mockResolvedValue({

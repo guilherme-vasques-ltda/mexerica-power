@@ -33,7 +33,6 @@
     <string name="mexerica_alone_changes_failed">Não foi possível carregar o histórico</string>
     <string name="mexerica_alone_changes_kept">As alterações que se podem desfazer são guardadas durante %1$d dias.</string>
     <string name="mexerica_alone_load_more">Carregar mais</string>
-    <string name="mexerica_alone_task">Tarefa</string>
     <string name="mexerica_alone_bot">Bot</string>
     <string name="mexerica_alone_today">Hoje</string>
 </resources>

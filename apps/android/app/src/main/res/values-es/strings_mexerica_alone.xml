@@ -33,7 +33,6 @@
     <string name="mexerica_alone_changes_failed">No se pudo cargar el historial</string>
     <string name="mexerica_alone_changes_kept">Los cambios que puedes deshacer se guardan %1$d días.</string>
     <string name="mexerica_alone_load_more">Cargar más</string>
-    <string name="mexerica_alone_task">Tarea</string>
     <string name="mexerica_alone_bot">Bot</string>
     <string name="mexerica_alone_today">Hoy</string>
 </resources>

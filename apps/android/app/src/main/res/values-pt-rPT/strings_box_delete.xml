@@ -3,5 +3,5 @@
     <string name="box_delete">Eliminar computador</string>
     <string name="box_delete_named">Eliminar %1$s?</string>
     <string name="box_delete_failed">Não foi possível eliminar o computador</string>
-    <string name="box_delete_body">Isso exclui de forma permanente o computador, seus ficheiros e os logins das IAs dela, e interrompe as tarefas que rodam nele. Seu histórico de tarefas continua no Nuphos.</string>
+    <string name="box_delete_body">Isso exclui de forma permanente o computador, seus ficheiros e os logins das IAs dele, e interrompe os trabalhos que rodam nele. Seu histórico de trabalhos continua no Nuphos.</string>
 </resources>
