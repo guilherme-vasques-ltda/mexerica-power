@@ -5,6 +5,7 @@ import {
   controls,
   preferences,
   semanticStatus,
+  shelfLife,
   updatePreferences,
 } from '@/lib/agent/memory-slots/controls'
 import { AppError } from '@/lib/errors'
@@ -84,6 +85,7 @@ agent.get('/memory-settings', async (c) =>
   c.json({
     ...(await preferences(await owner(c))),
     semantic: { status: semanticStatus() },
+    shelfLife: shelfLife(),
   }),
 )
 agent.put('/memory-settings', async (c) =>

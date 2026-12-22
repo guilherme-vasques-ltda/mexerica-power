@@ -10,6 +10,8 @@ export { preferences, updatePreferences } from '@/mexerica/memory-control/settin
 /** Search by meaning in this process: a status only, never the installation path. */
 export const semanticStatus = () => encoderStatus(config.memoryEncoderDir)
 
+export const shelfLife = () => resolveRecordsProvider()?.provider.records?.shelfLifeDays
+
 export function controls() {
   const surface = resolveRecordsProvider()?.provider.records?.controls
 

@@ -60,6 +60,13 @@ describe('memory default shelf life', () => {
     })
   })
 
+  test('an edit after the last confirmation counts from the edit', () => {
+    expect(
+      memoryFreshness({ type: 'fact', updatedAt: daysAgo(1), lastVerifiedAt: daysAgo(100) }, NOW)
+        .stale,
+    ).toBe(false)
+  })
+
   test('manual validUntil marks a record stale even when category never expires', () => {
     expect(
       memoryFreshness(
@@ -72,6 +79,12 @@ describe('memory default shelf life', () => {
         NOW,
       ),
     ).toEqual({ stale: true, staleAfterDays: null })
+  })
+
+  test('a future validity date replaces the default period', () => {
+    expect(
+      memoryFreshness({ type: 'fact', updatedAt: daysAgo(100), validUntil: daysAgo(-300) }, NOW),
+    ).toEqual({ stale: false, staleAfterDays: 90 })
   })
 
   test('wrong feedback keeps a memory flagged as stale even if updated recently', () => {
