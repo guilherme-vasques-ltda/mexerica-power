@@ -7,7 +7,7 @@ import os from 'node:os'
 import path from 'node:path'
 
 import { grantedAppOfPid, listedApp } from '../../mexerica/cua-app-identity.ts'
-import { actionRefusal, appRefusal } from '../../mexerica/cua-destination.ts'
+import { actionRefusal, appRefusal, inFront } from '../../mexerica/cua-destination.ts'
 import {
   localFile,
   lockManifest,
@@ -182,15 +182,16 @@ export class CuaHands {
       'windows',
     )
     const grants: AppGrant[] = []
-    const owners = new Map<number, GrantedApp | null>()
+    const owners = new Map<number, Promise<GrantedApp | null>>()
 
-    for (const { pid } of plan.actions)
-      if (!owners.has(pid)) owners.set(pid, await this.deps.appOf(pid))
     for (const action of plan.actions) {
       const shown = open.find(
         ({ pid, window_id }) => pid === action.pid && window_id === action.window_id,
       )
-      const known = shown && owners.get(action.pid)
+      const owner = owners.get(action.pid) ?? this.deps.appOf(action.pid)
+
+      owners.set(action.pid, owner)
+      const known = shown && (await owner)
 
       if (!known) return failed(GONE)
       const place: Place = { ...known.app, pid: action.pid, title: shown.title ?? '' }
@@ -292,11 +293,4 @@ export class CuaHands {
     this.host = undefined
     this.seen.clear()
   }
-}
-
-function inFront(action: Action, batch: Args): boolean {
-  return (
-    (action.args.delivery_mode ?? batch.delivery_mode) === 'foreground' ||
-    batch.foreground_fallback === true
-  )
 }

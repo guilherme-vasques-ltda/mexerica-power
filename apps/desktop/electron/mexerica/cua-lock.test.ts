@@ -227,6 +227,10 @@ test('an app is named by what the system says of its process', async () => {
     (await grantedAppOfPid(7, 'win32', async () => 'C:\\Windows\\System32\\notepad.exe'))?.grant,
     { executable: 'C:\\Windows\\System32\\notepad.exe' },
   )
+  assert.deepEqual(
+    (await grantedAppOfPid(7, 'win32', async () => 'C:\\Office\\program\\soffice.bin'))?.grant,
+    { executable: 'C:\\Office\\program\\soffice.bin' },
+  )
   assert.equal(await grantedAppOfPid(7, 'darwin', async () => '/usr/bin/login'), null)
   assert.equal(await grantedAppOfPid(7, 'win32', async () => ''), null)
   assert.equal(
