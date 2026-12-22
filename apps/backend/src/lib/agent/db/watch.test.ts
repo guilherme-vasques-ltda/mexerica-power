@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, test } from 'bun:test'
 
+import { useBotDeletion } from '@/lib/test/doubles/bot-deletion'
 import { useDb } from '@/lib/test/doubles/db'
 import { useVoiceOrigin } from '@/lib/test/doubles/voice-origin'
 
@@ -7,6 +8,9 @@ import { upsertConversationShell } from './conversations'
 import { initialWatcherIds, setConversationWatched } from './watch'
 
 import type * as dbActual from '@/lib/db'
+
+// No conversation here went with a deleted Bot.
+useBotDeletion({ wasDeletedWithBot: async () => false })
 
 // No conversation here was opened by a turn started from a live call.
 useVoiceOrigin({ bornMark: async () => ({}) })

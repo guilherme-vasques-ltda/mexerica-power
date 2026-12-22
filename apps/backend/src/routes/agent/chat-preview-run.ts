@@ -68,6 +68,8 @@ export type PreviewChatTurnArgs = {
   chartTypes?: string[]
   /** Chat UI blocks the client driving this turn can draw. */
   uiCatalog?: string[]
+  /** The client driving this turn draws the card of a paused turn (MEP-1574). */
+  turnPauseClient?: boolean
   /** Set when the client is resuming a turn rather than sending a new message. */
   resume?: { reason?: NonNullable<AgentChatBody['resumeReason']> }
   canvasContext?: string
