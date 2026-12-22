@@ -1,0 +1,194 @@
+[
+  {
+    "name": "public_list",
+    "description": "Browse a public directory by category, country or recommendation. Editor order and likes are for agents only.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "area": {
+          "type": "string",
+          "enum": ["agents", "coding", "software", "startups", "sandboxes", "repositories", "blog"]
+        },
+        "locale": {
+          "default": "en",
+          "type": "string",
+          "enum": ["en", "pt-BR", "es", "zh-Hant"]
+        },
+        "offset": {
+          "default": 0,
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000000
+        },
+        "limit": {
+          "default": 10,
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 25
+        },
+        "query": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "country": {
+          "type": "string",
+          "pattern": "^(?:[A-Z]{2}|unknown)$"
+        },
+        "category": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "recommended": {
+          "type": "boolean"
+        },
+        "sort": {
+          "default": "default",
+          "type": "string",
+          "enum": ["default", "editor", "recommended", "name", "new", "likes"]
+        }
+      },
+      "additionalProperties": false,
+      "required": ["area"]
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "public_search",
+    "description": "Search public names, descriptions and categories across directories or in one area.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "area": {
+          "type": "string",
+          "enum": ["agents", "coding", "software", "startups", "sandboxes", "repositories", "blog"]
+        },
+        "locale": {
+          "default": "en",
+          "type": "string",
+          "enum": ["en", "pt-BR", "es", "zh-Hant"]
+        },
+        "offset": {
+          "default": 0,
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000000
+        },
+        "limit": {
+          "default": 10,
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 25
+        },
+        "query": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "country": {
+          "type": "string",
+          "pattern": "^(?:[A-Z]{2}|unknown)$"
+        },
+        "category": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "recommended": {
+          "type": "boolean"
+        },
+        "sort": {
+          "default": "default",
+          "type": "string",
+          "enum": ["default", "editor", "recommended", "name", "new", "likes"]
+        }
+      },
+      "additionalProperties": false,
+      "required": ["query"]
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "public_get",
+    "description": "Get public details by area and ID. Follow reviewId in blog for the published review. Long texts come whole.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "area": {
+          "type": "string",
+          "enum": ["agents", "coding", "software", "startups", "sandboxes", "repositories", "blog"]
+        },
+        "locale": {
+          "default": "en",
+          "type": "string",
+          "enum": ["en", "pt-BR", "es", "zh-Hant"]
+        },
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "offset": {
+          "default": 0,
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000000
+        }
+      },
+      "additionalProperties": false,
+      "required": ["area", "id"]
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "public_tiers",
+    "description": "List published tiers or read placements by published list ID. No account or author data.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "offset": {
+          "default": 0,
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000000
+        },
+        "limit": {
+          "default": 10,
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 25
+        },
+        "id": {
+          "type": "string",
+          "pattern": "^[a-f0-9-]{32,36}$"
+        },
+        "sort": {
+          "default": "new",
+          "type": "string",
+          "enum": ["new", "top"]
+        }
+      },
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    }
+  }
+]

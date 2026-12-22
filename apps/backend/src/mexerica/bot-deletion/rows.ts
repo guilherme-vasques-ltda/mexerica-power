@@ -74,6 +74,7 @@ export const BY_BOT: Record<string, string> = {
   mexerica_transcription_bot_tools: '_id',
   mexerica_transcription_jobs: 'botId',
   mexerica_public_bots_turns: 'botId',
+  mexerica_public_bots_usage: 'botId',
   mexerica_berga_autonomy: 'botId',
   mexerica_berga_route_policies: 'botId',
 }

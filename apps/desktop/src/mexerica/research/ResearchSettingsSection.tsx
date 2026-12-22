@@ -70,11 +70,12 @@ function ActiveService({
             className="w-40"
             value={state.active ?? NONE}
             options={options}
-            disabled={change.isPending || (!ready.length && !state.active)}
+            disabled={!ready.length && !state.active}
             onValueChange={(value) => {
               const service = offer.services.find((one) => one === value) ?? null
 
-              if (service !== state.active) change.mutate({ kind: 'active', service })
+              if (!change.isPending && service !== state.active)
+                change.mutate({ kind: 'active', service })
             }}
             ariaLabel={t('Service in use')}
           />

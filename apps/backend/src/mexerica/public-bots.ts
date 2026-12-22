@@ -3,10 +3,13 @@ import { AppError } from '@/lib/errors'
 
 /**
  * Public Bots (teammates finding a person's Bot and bringing it into chats without its owner)
- * stay off until the owner decides on privacy (MEP-207). Off, no Bot is made public, and one
- * marked public earlier is treated as private: only its owner adds it and it is not listed.
+ * are on unless the server turns them off (MEP-207). Off, no Bot is made public, and one marked
+ * public earlier is treated as private: only its owner adds it and it is not listed.
  */
 export const publicBotsEnabled = () => config.mexericaPublicBots.enabled
+
+/** What the server announces, so an app offers public Bots only where they work. */
+export const publicBotsCapabilities = () => (publicBotsEnabled() ? { publicBots: 1 as const } : {})
 
 export const isPublicBot = (bot: { public?: boolean }) => Boolean(bot.public) && publicBotsEnabled()
 

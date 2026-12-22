@@ -36,8 +36,10 @@ export function OwnBotPicker({
                 key={bot.sessionId}
                 type="button"
                 aria-pressed={on}
-                disabled={disabled}
-                onClick={() => onToggle(bot.sessionId, !on)}
+                aria-disabled={disabled || undefined}
+                onClick={() => {
+                  if (!disabled) onToggle(bot.sessionId, !on)
+                }}
                 className={clsx(
                   'max-w-48 truncate rounded-full border px-2.5 py-1 text-[12px] outline-none focus-visible:ring-1 focus-visible:ring-line-focus',
                   on

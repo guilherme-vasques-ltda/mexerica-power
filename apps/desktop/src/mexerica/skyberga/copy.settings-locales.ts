@@ -46,12 +46,13 @@ export const SETTINGS_KEYS = [
   'No key saved.',
   'Button “Send to Ana Souza”',
   'Button “Send to ▮▮▮▮”',
-  'Field “Tax ID 123.456.789-00”',
-  'Field “Tax ID ▮▮▮▮”',
+  'Button “Export PDF”',
+  'Link “Contract 123.456.789-00”',
+  'Link “▮▮▮▮”',
   'On this Mac',
   'What is sent',
   'Send screen labels to Jev',
-  'Only names of buttons and fields, with personal data and secrets covered before leaving this Mac. Never what you typed. It applies to all five sources.',
+  'Only common button and menu words from a fixed Mexerica list go, with the type of each control and the action requested. Any other text, such as names, numbers and titles, is covered first.',
   'Chosen source: {source}. The labels go to {receiver}.',
   'Allow sending screen labels to Jev?',
   'Allow',
@@ -255,13 +256,14 @@ export const SETTINGS_LOCALES: Record<Exclude<Locale, 'en' | 'pt-BR'>, SettingsT
     'No key saved.': 'No hay ninguna clave guardada.',
     'Button “Send to Ana Souza”': 'Botón “Enviar a Ana Souza”',
     'Button “Send to ▮▮▮▮”': 'Botón “Enviar a ▮▮▮▮”',
-    'Field “Tax ID 123.456.789-00”': 'Campo “NIF 123.456.789-00”',
-    'Field “Tax ID ▮▮▮▮”': 'Campo “NIF ▮▮▮▮”',
+    'Button “Export PDF”': 'Botón “Exportar PDF”',
+    'Link “Contract 123.456.789-00”': 'Enlace “Contrato 123.456.789-00”',
+    'Link “▮▮▮▮”': 'Enlace “▮▮▮▮”',
     'On this Mac': 'En este Mac',
     'What is sent': 'Lo que se envía',
     'Send screen labels to Jev': 'Enviar los nombres de los botones de la pantalla',
-    'Only names of buttons and fields, with personal data and secrets covered before leaving this Mac. Never what you typed. It applies to all five sources.':
-      'Solo nombres de botones y campos, con datos personales y secretos tapados antes de salir de este Mac. Nunca lo que escribiste. Vale para las cinco opciones.',
+    'Only common button and menu words from a fixed Mexerica list go, with the type of each control and the action requested. Any other text, such as names, numbers and titles, is covered first.':
+      'Solo salen palabras comunes de botones y menús de una lista fija de Mexerica, con el tipo de cada control y la acción pedida. Cualquier otro texto, como nombres, números y títulos, se tapa antes.',
     'Chosen source: {source}. The labels go to {receiver}.':
       'Elegiste {source}. Los nombres de los botones van a {receiver}.',
     'Allow sending screen labels to Jev?':
@@ -504,13 +506,14 @@ export const SETTINGS_LOCALES: Record<Exclude<Locale, 'en' | 'pt-BR'>, SettingsT
     'No key saved.': 'Aucune clé enregistrée.',
     'Button “Send to Ana Souza”': 'Bouton « Envoyer à Ana Souza »',
     'Button “Send to ▮▮▮▮”': 'Bouton « Envoyer à ▮▮▮▮ »',
-    'Field “Tax ID 123.456.789-00”': 'Champ « N° fiscal 123.456.789-00 »',
-    'Field “Tax ID ▮▮▮▮”': 'Champ « N° fiscal ▮▮▮▮ »',
+    'Button “Export PDF”': 'Bouton « Exporter en PDF »',
+    'Link “Contract 123.456.789-00”': 'Lien « Contrat 123.456.789-00 »',
+    'Link “▮▮▮▮”': 'Lien « ▮▮▮▮ »',
     'On this Mac': 'Sur ce Mac',
     'What is sent': 'Ce qui est envoyé',
     'Send screen labels to Jev': 'Envoyer les noms des boutons de l’écran',
-    'Only names of buttons and fields, with personal data and secrets covered before leaving this Mac. Never what you typed. It applies to all five sources.':
-      'Seulement les noms des boutons et des champs, avec les données personnelles et les secrets masqués avant de quitter ce Mac. Jamais ce que vous avez tapé. Valable pour les cinq options.',
+    'Only common button and menu words from a fixed Mexerica list go, with the type of each control and the action requested. Any other text, such as names, numbers and titles, is covered first.':
+      'Seuls partent des mots courants de boutons et de menus, tirés d’une liste fixe de Mexerica, avec le type de chaque élément et l’action demandée. Tout autre texte, comme les noms, les nombres et les titres, est masqué avant.',
     'Chosen source: {source}. The labels go to {receiver}.':
       'Vous avez choisi {source}. Les noms des boutons vont à {receiver}.',
     'Allow sending screen labels to Jev?': 'Autoriser l’envoi des noms des boutons de l’écran ?',
@@ -756,13 +759,14 @@ export const SETTINGS_LOCALES: Record<Exclude<Locale, 'en' | 'pt-BR'>, SettingsT
     'No key saved.': 'Belum ada kunci tersimpan.',
     'Button “Send to Ana Souza”': 'Tombol “Kirim ke Ana Souza”',
     'Button “Send to ▮▮▮▮”': 'Tombol “Kirim ke ▮▮▮▮”',
-    'Field “Tax ID 123.456.789-00”': 'Kolom “NPWP 123.456.789-00”',
-    'Field “Tax ID ▮▮▮▮”': 'Kolom “NPWP ▮▮▮▮”',
+    'Button “Export PDF”': 'Tombol “Ekspor PDF”',
+    'Link “Contract 123.456.789-00”': 'Tautan “Kontrak 123.456.789-00”',
+    'Link “▮▮▮▮”': 'Tautan “▮▮▮▮”',
     'On this Mac': 'Di Mac ini',
     'What is sent': 'Yang dikirim',
     'Send screen labels to Jev': 'Kirim nama tombol di layar',
-    'Only names of buttons and fields, with personal data and secrets covered before leaving this Mac. Never what you typed. It applies to all five sources.':
-      'Hanya nama tombol dan kolom, dengan data pribadi dan rahasia ditutup sebelum keluar dari Mac ini. Tidak pernah apa yang Anda ketik. Berlaku untuk kelima pilihan.',
+    'Only common button and menu words from a fixed Mexerica list go, with the type of each control and the action requested. Any other text, such as names, numbers and titles, is covered first.':
+      'Hanya kata umum pada tombol dan menu dari daftar tetap Mexerica yang dikirim, beserta jenis setiap kontrol dan tindakan yang diminta. Teks lain apa pun, seperti nama, angka, dan judul, ditutup lebih dulu.',
     'Chosen source: {source}. The labels go to {receiver}.':
       'Anda memilih {source}. Nama tombol dikirim ke {receiver}.',
     'Allow sending screen labels to Jev?': 'Izinkan pengiriman nama tombol di layar?',
@@ -1004,13 +1008,14 @@ export const SETTINGS_LOCALES: Record<Exclude<Locale, 'en' | 'pt-BR'>, SettingsT
     'No key saved.': '保存されたキーはありません。',
     'Button “Send to Ana Souza”': 'ボタン「Ana Souza に送信」',
     'Button “Send to ▮▮▮▮”': 'ボタン「▮▮▮▮ に送信」',
-    'Field “Tax ID 123.456.789-00”': 'フィールド「マイナンバー 123.456.789-00」',
-    'Field “Tax ID ▮▮▮▮”': 'フィールド「マイナンバー ▮▮▮▮」',
+    'Button “Export PDF”': 'ボタン「PDFをエクスポート」',
+    'Link “Contract 123.456.789-00”': 'リンク「契約書 123.456.789-00」',
+    'Link “▮▮▮▮”': 'リンク「▮▮▮▮」',
     'On this Mac': 'この Mac 上',
     'What is sent': '送信される内容',
     'Send screen labels to Jev': '画面のボタン名を送信',
-    'Only names of buttons and fields, with personal data and secrets covered before leaving this Mac. Never what you typed. It applies to all five sources.':
-      'ボタンとフィールドの名前だけで、個人情報と秘密情報はこの Mac を出る前に隠されます。入力した内容は送信されません。5 つの選択肢すべてに適用されます。',
+    'Only common button and menu words from a fixed Mexerica list go, with the type of each control and the action requested. Any other text, such as names, numbers and titles, is covered first.':
+      '送信されるのは、Mexerica の固定リストにある一般的なボタンやメニューの言葉と、各コントロールの種類、依頼された操作だけです。名前、数字、タイトルなど、それ以外の文字は先に隠されます。',
     'Chosen source: {source}. The labels go to {receiver}.':
       '{source} を選びました。ボタン名は {receiver} に送られます。',
     'Allow sending screen labels to Jev?': '画面のボタン名の送信を許可しますか？',
@@ -1248,13 +1253,14 @@ export const SETTINGS_LOCALES: Record<Exclude<Locale, 'en' | 'pt-BR'>, SettingsT
     'No key saved.': '저장된 키가 없습니다.',
     'Button “Send to Ana Souza”': '버튼 “Ana Souza에게 보내기”',
     'Button “Send to ▮▮▮▮”': '버튼 “▮▮▮▮에게 보내기”',
-    'Field “Tax ID 123.456.789-00”': '필드 “주민번호 123.456.789-00”',
-    'Field “Tax ID ▮▮▮▮”': '필드 “주민번호 ▮▮▮▮”',
+    'Button “Export PDF”': '버튼 “PDF 내보내기”',
+    'Link “Contract 123.456.789-00”': '링크 “계약서 123.456.789-00”',
+    'Link “▮▮▮▮”': '링크 “▮▮▮▮”',
     'On this Mac': '이 Mac에서',
     'What is sent': '보내는 내용',
     'Send screen labels to Jev': '화면의 버튼 이름 보내기',
-    'Only names of buttons and fields, with personal data and secrets covered before leaving this Mac. Never what you typed. It applies to all five sources.':
-      '버튼과 필드의 이름만 보내며, 개인정보와 비밀은 이 Mac을 떠나기 전에 가립니다. 입력한 내용은 절대 보내지 않습니다. 다섯 가지 선택지 모두에 적용됩니다.',
+    'Only common button and menu words from a fixed Mexerica list go, with the type of each control and the action requested. Any other text, such as names, numbers and titles, is covered first.':
+      'Mexerica의 고정 목록에 있는 일반적인 버튼 및 메뉴 단어와 각 컨트롤의 유형, 요청한 동작만 보냅니다. 이름, 숫자, 제목 등 그 밖의 모든 텍스트는 먼저 가립니다.',
     'Chosen source: {source}. The labels go to {receiver}.':
       '{source}을(를) 선택했습니다. 버튼 이름은 {receiver}(으)로 갑니다.',
     'Allow sending screen labels to Jev?': '화면의 버튼 이름을 보내도록 허용할까요?',
@@ -1492,13 +1498,14 @@ export const SETTINGS_LOCALES: Record<Exclude<Locale, 'en' | 'pt-BR'>, SettingsT
     'No key saved.': 'ยังไม่มีคีย์ที่บันทึกไว้',
     'Button “Send to Ana Souza”': 'ปุ่ม “ส่งถึง Ana Souza”',
     'Button “Send to ▮▮▮▮”': 'ปุ่ม “ส่งถึง ▮▮▮▮”',
-    'Field “Tax ID 123.456.789-00”': 'ช่อง “เลขประจำตัว 123.456.789-00”',
-    'Field “Tax ID ▮▮▮▮”': 'ช่อง “เลขประจำตัว ▮▮▮▮”',
+    'Button “Export PDF”': 'ปุ่ม “ส่งออก PDF”',
+    'Link “Contract 123.456.789-00”': 'ลิงก์ “สัญญา 123.456.789-00”',
+    'Link “▮▮▮▮”': 'ลิงก์ “▮▮▮▮”',
     'On this Mac': 'บน Mac เครื่องนี้',
     'What is sent': 'สิ่งที่ส่งไป',
     'Send screen labels to Jev': 'ส่งชื่อปุ่มบนหน้าจอ',
-    'Only names of buttons and fields, with personal data and secrets covered before leaving this Mac. Never what you typed. It applies to all five sources.':
-      'เฉพาะชื่อปุ่มและช่อง โดยข้อมูลส่วนตัวและความลับจะถูกปิดไว้ก่อนออกจาก Mac เครื่องนี้ ไม่ส่งสิ่งที่คุณพิมพ์เด็ดขาด ใช้กับทั้งห้าตัวเลือก',
+    'Only common button and menu words from a fixed Mexerica list go, with the type of each control and the action requested. Any other text, such as names, numbers and titles, is covered first.':
+      'ส่งเฉพาะคำทั่วไปบนปุ่มและเมนูจากรายการคงที่ของ Mexerica พร้อมประเภทของตัวควบคุมแต่ละรายการและการกระทำที่ขอ ข้อความอื่นทั้งหมด เช่น ชื่อ ตัวเลข และชื่อเรื่อง จะถูกปิดไว้ก่อน',
     'Chosen source: {source}. The labels go to {receiver}.':
       'คุณเลือก {source} ชื่อปุ่มจะส่งไปที่ {receiver}',
     'Allow sending screen labels to Jev?': 'อนุญาตให้ส่งชื่อปุ่มบนหน้าจอไหม',
@@ -1733,13 +1740,14 @@ export const SETTINGS_LOCALES: Record<Exclude<Locale, 'en' | 'pt-BR'>, SettingsT
     'No key saved.': '尚未保存密钥。',
     'Button “Send to Ana Souza”': '按钮“发送给 Ana Souza”',
     'Button “Send to ▮▮▮▮”': '按钮“发送给 ▮▮▮▮”',
-    'Field “Tax ID 123.456.789-00”': '字段“身份证号 123.456.789-00”',
-    'Field “Tax ID ▮▮▮▮”': '字段“身份证号 ▮▮▮▮”',
+    'Button “Export PDF”': '按钮“导出 PDF”',
+    'Link “Contract 123.456.789-00”': '链接“合同 123.456.789-00”',
+    'Link “▮▮▮▮”': '链接“▮▮▮▮”',
     'On this Mac': '在这台 Mac 上',
     'What is sent': '发送的内容',
     'Send screen labels to Jev': '发送屏幕上的按钮名称',
-    'Only names of buttons and fields, with personal data and secrets covered before leaving this Mac. Never what you typed. It applies to all five sources.':
-      '只发送按钮和字段的名称，个人数据和机密在离开这台 Mac 前会被遮盖。绝不发送你输入的内容。适用于全部五个选项。',
+    'Only common button and menu words from a fixed Mexerica list go, with the type of each control and the action requested. Any other text, such as names, numbers and titles, is covered first.':
+      '只发送 Mexerica 固定列表中的常见按钮和菜单字词，以及各控件的类型和所请求的操作。其他任何文字，例如姓名、数字和标题，都会先被遮盖。',
     'Chosen source: {source}. The labels go to {receiver}.':
       '你选择了 {source}。按钮名称会发送到 {receiver}。',
     'Allow sending screen labels to Jev?': '允许发送屏幕上的按钮名称吗？',
@@ -1969,13 +1977,14 @@ export const SETTINGS_LOCALES: Record<Exclude<Locale, 'en' | 'pt-BR'>, SettingsT
     'No key saved.': '尚未儲存金鑰。',
     'Button “Send to Ana Souza”': '按鈕「傳送給 Ana Souza」',
     'Button “Send to ▮▮▮▮”': '按鈕「傳送給 ▮▮▮▮」',
-    'Field “Tax ID 123.456.789-00”': '欄位「身份證號 123.456.789-00」',
-    'Field “Tax ID ▮▮▮▮”': '欄位「身份證號 ▮▮▮▮」',
+    'Button “Export PDF”': '按鈕「匯出 PDF」',
+    'Link “Contract 123.456.789-00”': '連結「合約 123.456.789-00」',
+    'Link “▮▮▮▮”': '連結「▮▮▮▮」',
     'On this Mac': '在這台 Mac 上',
     'What is sent': '傳送的內容',
     'Send screen labels to Jev': '傳送螢幕上的按鈕名稱',
-    'Only names of buttons and fields, with personal data and secrets covered before leaving this Mac. Never what you typed. It applies to all five sources.':
-      '只發送按鈕和欄位的名稱，個人資料和機密在離開這台 Mac 前會被遮蓋。絕不傳送你輸入的內容。適用於全部五個選項。',
+    'Only common button and menu words from a fixed Mexerica list go, with the type of each control and the action requested. Any other text, such as names, numbers and titles, is covered first.':
+      '只傳送 Mexerica 固定清單中的常見按鈕與選單字詞，以及各控制項的類型和所要求的動作。其他任何文字，例如姓名、數字和標題，都會先被遮蓋。',
     'Chosen source: {source}. The labels go to {receiver}.':
       '你選擇了 {source}。按鈕名稱會發送到 {receiver}。',
     'Allow sending screen labels to Jev?': '允許傳送螢幕上的按鈕名稱嗎？',
@@ -2207,13 +2216,14 @@ export const SETTINGS_LOCALES: Record<Exclude<Locale, 'en' | 'pt-BR'>, SettingsT
     'No key saved.': 'No hay ninguna clave guardada.',
     'Button “Send to Ana Souza”': 'Botón “Enviar a Ana Souza”',
     'Button “Send to ▮▮▮▮”': 'Botón “Enviar a ▮▮▮▮”',
-    'Field “Tax ID 123.456.789-00”': 'Campo “DNI 123.456.789-00”',
-    'Field “Tax ID ▮▮▮▮”': 'Campo “DNI ▮▮▮▮”',
+    'Button “Export PDF”': 'Botón “Exportar PDF”',
+    'Link “Contract 123.456.789-00”': 'Enlace “Contrato 123.456.789-00”',
+    'Link “▮▮▮▮”': 'Enlace “▮▮▮▮”',
     'On this Mac': 'En este Mac',
     'What is sent': 'Lo que se envía',
     'Send screen labels to Jev': 'Enviar los nombres de los botones de la pantalla',
-    'Only names of buttons and fields, with personal data and secrets covered before leaving this Mac. Never what you typed. It applies to all five sources.':
-      'Solo nombres de botones y campos, con datos personales y secretos tapados antes de salir de este Mac. Nunca lo que escribiste. Vale para las cinco opciones.',
+    'Only common button and menu words from a fixed Mexerica list go, with the type of each control and the action requested. Any other text, such as names, numbers and titles, is covered first.':
+      'Solo salen palabras comunes de botones y menús de una lista fija de Mexerica, con el tipo de cada control y la acción pedida. Cualquier otro texto, como nombres, números y títulos, se tapa antes.',
     'Chosen source: {source}. The labels go to {receiver}.':
       'Elegiste {source}. Los nombres de los botones van a {receiver}.',
     'Allow sending screen labels to Jev?':
@@ -2456,13 +2466,14 @@ export const SETTINGS_LOCALES: Record<Exclude<Locale, 'en' | 'pt-BR'>, SettingsT
     'No key saved.': 'Nenhuma chave guardada.',
     'Button “Send to Ana Souza”': 'Botão “Enviar para Ana Souza”',
     'Button “Send to ▮▮▮▮”': 'Botão “Enviar para ▮▮▮▮”',
-    'Field “Tax ID 123.456.789-00”': 'Campo “NIF 123.456.789-00”',
-    'Field “Tax ID ▮▮▮▮”': 'Campo “NIF ▮▮▮▮”',
+    'Button “Export PDF”': 'Botão “Exportar PDF”',
+    'Link “Contract 123.456.789-00”': 'Ligação “Contrato 123.456.789-00”',
+    'Link “▮▮▮▮”': 'Ligação “▮▮▮▮”',
     'On this Mac': 'Neste Mac',
     'What is sent': 'O que é enviado',
     'Send screen labels to Jev': 'Enviar nomes dos botões do ecrã',
-    'Only names of buttons and fields, with personal data and secrets covered before leaving this Mac. Never what you typed. It applies to all five sources.':
-      'Apenas nomes de botões e campos, com dados pessoais e segredos tapados antes de sair deste Mac. Nunca o que escreveu. Aplica-se às cinco opções.',
+    'Only common button and menu words from a fixed Mexerica list go, with the type of each control and the action requested. Any other text, such as names, numbers and titles, is covered first.':
+      'Só saem palavras comuns de botões e menus de uma lista fixa do Mexerica, com o tipo de cada controlo e a ação pedida. Qualquer outro texto, como nomes, números e títulos, é tapado antes.',
     'Chosen source: {source}. The labels go to {receiver}.':
       'Opção escolhida: {source}. Os nomes vão para {receiver}.',
     'Allow sending screen labels to Jev?': 'Permitir enviar os nomes dos botões do ecrã?',
@@ -2704,13 +2715,14 @@ export const SETTINGS_LOCALES: Record<Exclude<Locale, 'en' | 'pt-BR'>, SettingsT
     'No key saved.': 'कोई कुंजी सहेजी नहीं है।',
     'Button “Send to Ana Souza”': 'बटन “Ana को भेजें”',
     'Button “Send to ▮▮▮▮”': 'बटन “▮▮▮▮ को भेजें”',
-    'Field “Tax ID 123.456.789-00”': 'फ़ील्ड “ID 123.456.789-00”',
-    'Field “Tax ID ▮▮▮▮”': 'फ़ील्ड “ID ▮▮▮▮”',
+    'Button “Export PDF”': 'बटन “PDF निर्यात करें”',
+    'Link “Contract 123.456.789-00”': 'लिंक “अनुबंध 123.456.789-00”',
+    'Link “▮▮▮▮”': 'लिंक “▮▮▮▮”',
     'On this Mac': 'इस Mac पर',
     'What is sent': 'क्या भेजा जाता है',
     'Send screen labels to Jev': 'स्क्रीन बटन के नाम भेजें',
-    'Only names of buttons and fields, with personal data and secrets covered before leaving this Mac. Never what you typed. It applies to all five sources.':
-      'केवल बटन और फ़ील्ड के नाम, निजी डेटा छिपाने के बाद। आपका लिखा हुआ कभी नहीं।',
+    'Only common button and menu words from a fixed Mexerica list go, with the type of each control and the action requested. Any other text, such as names, numbers and titles, is covered first.':
+      'केवल Mexerica की तय सूची के आम बटन और मेनू शब्द, हर कंट्रोल का प्रकार और माँगी गई क्रिया भेजी जाती है। नाम, संख्या और शीर्षक जैसा बाकी सारा टेक्स्ट पहले छिपा दिया जाता है।',
     'Chosen source: {source}. The labels go to {receiver}.':
       'चुना गया: {source}। नाम {receiver} को जाते हैं।',
     'Allow sending screen labels to Jev?': 'स्क्रीन बटन के नाम भेजने की अनुमति दें?',
@@ -2949,14 +2961,15 @@ export const SETTINGS_LOCALES: Record<Exclude<Locale, 'en' | 'pt-BR'>, SettingsT
       'La chiave salvata in Mexerica non c’è più. Non viene usata nessun’altra chiave.',
     'No key saved.': 'Nessuna chiave salvata.',
     'Button “Send to Ana Souza”': 'Pulsante “Invia ad Ana Souza”',
-    'Button “Send to ▮▮▮▮”': 'Pulsante “Invia a ▮▮▮▮”',
-    'Field “Tax ID 123.456.789-00”': 'Campo “Codice fiscale 123.456.789-00”',
-    'Field “Tax ID ▮▮▮▮”': 'Campo “Codice fiscale ▮▮▮▮”',
+    'Button “Send to ▮▮▮▮”': 'Pulsante “Invia ad ▮▮▮▮”',
+    'Button “Export PDF”': 'Pulsante “Esporta PDF”',
+    'Link “Contract 123.456.789-00”': 'Link “Contratto 123.456.789-00”',
+    'Link “▮▮▮▮”': 'Link “▮▮▮▮”',
     'On this Mac': 'Su questo Mac',
     'What is sent': 'Cosa viene inviato',
     'Send screen labels to Jev': 'Invia i nomi dei pulsanti sullo schermo',
-    'Only names of buttons and fields, with personal data and secrets covered before leaving this Mac. Never what you typed. It applies to all five sources.':
-      'Solo nomi di pulsanti e campi, con dati personali e segreti coperti prima di uscire da questo Mac. Mai ciò che hai scritto.',
+    'Only common button and menu words from a fixed Mexerica list go, with the type of each control and the action requested. Any other text, such as names, numbers and titles, is covered first.':
+      'Escono solo parole comuni di pulsanti e menu da un elenco fisso di Mexerica, con il tipo di ogni controllo e l’azione richiesta. Qualsiasi altro testo, come nomi, numeri e titoli, viene prima coperto.',
     'Chosen source: {source}. The labels go to {receiver}.':
       'Opzione scelta: {source}. I nomi vanno a {receiver}.',
     'Allow sending screen labels to Jev?':
@@ -3198,13 +3211,14 @@ export const SETTINGS_LOCALES: Record<Exclude<Locale, 'en' | 'pt-BR'>, SettingsT
     'No key saved.': 'কোনো কী সেভ করা নেই।',
     'Button “Send to Ana Souza”': 'বাটন “Ana-কে পাঠান”',
     'Button “Send to ▮▮▮▮”': 'বাটন “▮▮▮▮-কে পাঠান”',
-    'Field “Tax ID 123.456.789-00”': 'ক্ষেত্র “ID 123.456.789-00”',
-    'Field “Tax ID ▮▮▮▮”': 'ক্ষেত্র “ID ▮▮▮▮”',
+    'Button “Export PDF”': 'বাটন “PDF এক্সপোর্ট করুন”',
+    'Link “Contract 123.456.789-00”': 'লিঙ্ক “চুক্তি 123.456.789-00”',
+    'Link “▮▮▮▮”': 'লিঙ্ক “▮▮▮▮”',
     'On this Mac': 'এই Mac-এ',
     'What is sent': 'যা পাঠানো হয়',
     'Send screen labels to Jev': 'স্ক্রিন বাটনের নাম পাঠান',
-    'Only names of buttons and fields, with personal data and secrets covered before leaving this Mac. Never what you typed. It applies to all five sources.':
-      'শুধু বাটন ও ক্ষেত্রের নাম, ব্যক্তিগত তথ্য ঢেকে। আপনার লেখা কখনোই নয়।',
+    'Only common button and menu words from a fixed Mexerica list go, with the type of each control and the action requested. Any other text, such as names, numbers and titles, is covered first.':
+      'শুধু Mexerica-র নির্দিষ্ট তালিকার সাধারণ বাটন ও মেনুর শব্দ, প্রতিটি কন্ট্রোলের ধরন এবং অনুরোধ করা কাজ পাঠানো হয়। নাম, সংখ্যা ও শিরোনামের মতো বাকি সব লেখা আগে ঢেকে দেওয়া হয়।',
     'Chosen source: {source}. The labels go to {receiver}.':
       'বেছে নেওয়া হয়েছে: {source}। নামগুলো যাবে {receiver}-এ।',
     'Allow sending screen labels to Jev?': 'স্ক্রিন বাটনের নাম পাঠানোর অনুমতি দেবেন?',
@@ -3444,13 +3458,14 @@ export const SETTINGS_LOCALES: Record<Exclude<Locale, 'en' | 'pt-BR'>, SettingsT
     'No key saved.': 'Ключ не сохранён.',
     'Button “Send to Ana Souza”': 'Кнопка «Отправить Анне»',
     'Button “Send to ▮▮▮▮”': 'Кнопка «Отправить ▮▮▮▮»',
-    'Field “Tax ID 123.456.789-00”': 'Поле «ИНН 123.456.789-00»',
-    'Field “Tax ID ▮▮▮▮”': 'Поле «ИНН ▮▮▮▮»',
+    'Button “Export PDF”': 'Кнопка «Экспортировать PDF»',
+    'Link “Contract 123.456.789-00”': 'Ссылка «Договор 123.456.789-00»',
+    'Link “▮▮▮▮”': 'Ссылка «▮▮▮▮»',
     'On this Mac': 'На этом Mac',
     'What is sent': 'Что отправляется',
     'Send screen labels to Jev': 'Отправлять названия кнопок с экрана',
-    'Only names of buttons and fields, with personal data and secrets covered before leaving this Mac. Never what you typed. It applies to all five sources.':
-      'Только названия кнопок и полей; личные данные скрываются перед отправкой. Никогда — то, что вы вводили.',
+    'Only common button and menu words from a fixed Mexerica list go, with the type of each control and the action requested. Any other text, such as names, numbers and titles, is covered first.':
+      'Отправляются только обычные слова кнопок и меню из постоянного списка Mexerica, тип каждого элемента и запрошенное действие. Любой другой текст, например имена, числа и заголовки, сначала скрывается.',
     'Chosen source: {source}. The labels go to {receiver}.':
       'Выбрано: {source}. Названия уходят в {receiver}.',
     'Allow sending screen labels to Jev?': 'Разрешить отправку названий кнопок?',
@@ -3689,13 +3704,14 @@ export const SETTINGS_LOCALES: Record<Exclude<Locale, 'en' | 'pt-BR'>, SettingsT
     'No key saved.': 'کوئی کلید محفوظ نہیں۔',
     'Button “Send to Ana Souza”': 'بٹن “Ana کو بھیجیں”',
     'Button “Send to ▮▮▮▮”': 'بٹن “▮▮▮▮ کو بھیجیں”',
-    'Field “Tax ID 123.456.789-00”': 'فیلڈ “ID 123.456.789-00”',
-    'Field “Tax ID ▮▮▮▮”': 'فیلڈ “ID ▮▮▮▮”',
+    'Button “Export PDF”': 'بٹن “PDF ایکسپورٹ کریں”',
+    'Link “Contract 123.456.789-00”': 'لنک “معاہدہ 123.456.789-00”',
+    'Link “▮▮▮▮”': 'لنک “▮▮▮▮”',
     'On this Mac': 'اس Mac پر',
     'What is sent': 'کیا بھیجا جاتا ہے',
     'Send screen labels to Jev': 'اسکرین بٹن کے نام بھیجیں',
-    'Only names of buttons and fields, with personal data and secrets covered before leaving this Mac. Never what you typed. It applies to all five sources.':
-      'صرف بٹنوں اور فیلڈز کے نام، ذاتی ڈیٹا چھپا کر۔ آپ کا لکھا ہوا کبھی نہیں۔',
+    'Only common button and menu words from a fixed Mexerica list go, with the type of each control and the action requested. Any other text, such as names, numbers and titles, is covered first.':
+      'صرف Mexerica کی مقررہ فہرست میں موجود بٹنوں اور مینو کے عام الفاظ، ہر کنٹرول کی قسم اور مانگا گیا عمل بھیجا جاتا ہے۔ نام، نمبر اور عنوان جیسا باقی تمام متن پہلے چھپا دیا جاتا ہے۔',
     'Chosen source: {source}. The labels go to {receiver}.':
       'منتخب کردہ: {source}۔ نام {receiver} کو جاتے ہیں۔',
     'Allow sending screen labels to Jev?': 'اسکرین بٹن کے نام بھیجنے کی اجازت دیں؟',
@@ -3934,13 +3950,14 @@ export const SETTINGS_LOCALES: Record<Exclude<Locale, 'en' | 'pt-BR'>, SettingsT
     'No key saved.': 'Ndaipóri llave ñongatupyréva.',
     'Button “Send to Ana Souza”': 'Botón “Emondo Ana-pe”',
     'Button “Send to ▮▮▮▮”': 'Botón “Emondo ▮▮▮▮-pe”',
-    'Field “Tax ID 123.456.789-00”': 'Renda “ID 123.456.789-00”',
-    'Field “Tax ID ▮▮▮▮”': 'Renda “ID ▮▮▮▮”',
+    'Button “Export PDF”': 'Botón “PDF”',
+    'Link “Contract 123.456.789-00”': 'Enlace “Kuatia 123.456.789-00”',
+    'Link “▮▮▮▮”': 'Enlace “▮▮▮▮”',
     'On this Mac': 'Ko Mac-pe',
     'What is sent': 'Mba’épa oñemondo',
     'Send screen labels to Jev': 'Emondo botón réra pantállagui',
-    'Only names of buttons and fields, with personal data and secrets covered before leaving this Mac. Never what you typed. It applies to all five sources.':
-      'Botón ha renda réra añoite, marandu ñemi oñembotýva.',
+    'Only common button and menu words from a fixed Mexerica list go, with the type of each control and the action requested. Any other text, such as names, numbers and titles, is covered first.':
+      'Osẽ añoite umi ñe’ẽ jepigua botón ha menú pegua, peteĩ lista fija Mexerica mba’évagui, mba’eichagua control ha pe acción ojejeruréva ndive. Opa ambue jehaipyre, téra, papapy ha título-icha, oñemo’ã raẽ.',
     'Chosen source: {source}. The labels go to {receiver}.':
       'Eiporavo: {source}. Réra oho {receiver}-pe.',
     'Allow sending screen labels to Jev?': 'Emoneĩ oñemondo botón réra?',
@@ -4175,13 +4192,14 @@ export const SETTINGS_LOCALES: Record<Exclude<Locale, 'en' | 'pt-BR'>, SettingsT
     'No key saved.': 'Kein Schlüssel gespeichert.',
     'Button “Send to Ana Souza”': 'Schaltfläche „An Ana Souza senden“',
     'Button “Send to ▮▮▮▮”': 'Schaltfläche „An ▮▮▮▮ senden“',
-    'Field “Tax ID 123.456.789-00”': 'Feld „Steuernummer 123.456.789-00“',
-    'Field “Tax ID ▮▮▮▮”': 'Feld „Steuernummer ▮▮▮▮“',
+    'Button “Export PDF”': 'Schaltfläche „PDF exportieren“',
+    'Link “Contract 123.456.789-00”': 'Link „Vertrag 123.456.789-00“',
+    'Link “▮▮▮▮”': 'Link „▮▮▮▮“',
     'On this Mac': 'Auf diesem Mac',
     'What is sent': 'Was gesendet wird',
     'Send screen labels to Jev': 'Bildschirmbeschriftungen senden',
-    'Only names of buttons and fields, with personal data and secrets covered before leaving this Mac. Never what you typed. It applies to all five sources.':
-      'Nur Namen von Schaltflächen und Feldern; persönliche Daten und Geheimnisse werden vorher verdeckt. Nie deine Eingaben.',
+    'Only common button and menu words from a fixed Mexerica list go, with the type of each control and the action requested. Any other text, such as names, numbers and titles, is covered first.':
+      'Gesendet werden nur gängige Wörter von Schaltflächen und Menüs aus einer festen Mexerica-Liste, dazu die Art jedes Elements und die gewünschte Aktion. Jeder andere Text, etwa Namen, Zahlen und Titel, wird vorher verdeckt.',
     'Chosen source: {source}. The labels go to {receiver}.':
       'Gewählt: {source}. Die Namen gehen an {receiver}.',
     'Allow sending screen labels to Jev?': 'Senden von Bildschirmbeschriftungen erlauben?',
@@ -4425,13 +4443,14 @@ export const SETTINGS_LOCALES: Record<Exclude<Locale, 'en' | 'pt-BR'>, SettingsT
     'No key saved.': 'Brak zapisanego klucza.',
     'Button “Send to Ana Souza”': 'Przycisk „Wyślij do Anny Nowak”',
     'Button “Send to ▮▮▮▮”': 'Przycisk „Wyślij do ▮▮▮▮”',
-    'Field “Tax ID 123.456.789-00”': 'Pole „NIP 123-456-78-90”',
-    'Field “Tax ID ▮▮▮▮”': 'Pole „NIP ▮▮▮▮”',
+    'Button “Export PDF”': 'Przycisk „Eksportuj PDF”',
+    'Link “Contract 123.456.789-00”': 'Link „Umowa 123.456.789-00”',
+    'Link “▮▮▮▮”': 'Link „▮▮▮▮”',
     'On this Mac': 'Na tym Macu',
     'What is sent': 'Co jest wysyłane',
     'Send screen labels to Jev': 'Wysyłaj nazwy przycisków z ekranu',
-    'Only names of buttons and fields, with personal data and secrets covered before leaving this Mac. Never what you typed. It applies to all five sources.':
-      'Tylko nazwy przycisków i pól, z danymi osobowymi ukrytymi przed wysłaniem. Nigdy to, co wpisujesz.',
+    'Only common button and menu words from a fixed Mexerica list go, with the type of each control and the action requested. Any other text, such as names, numbers and titles, is covered first.':
+      'Wysyłane są tylko typowe słowa z przycisków i menu ze stałej listy Mexerica, rodzaj każdego elementu i żądana czynność. Każdy inny tekst, na przykład imiona, liczby i tytuły, jest najpierw zakrywany.',
     'Chosen source: {source}. The labels go to {receiver}.':
       'Wybrano: {source}. Nazwy trafiają do {receiver}.',
     'Allow sending screen labels to Jev?': 'Zezwolić na wysyłanie nazw przycisków?',
@@ -4668,13 +4687,14 @@ export const SETTINGS_LOCALES: Record<Exclude<Locale, 'en' | 'pt-BR'>, SettingsT
     'No key saved.': 'Ключ не збережено.',
     'Button “Send to Ana Souza”': 'Кнопка «Надіслати Анні»',
     'Button “Send to ▮▮▮▮”': 'Кнопка «Надіслати ▮▮▮▮»',
-    'Field “Tax ID 123.456.789-00”': 'Поле «ІПН 123.456.789-00»',
-    'Field “Tax ID ▮▮▮▮”': 'Поле «ІПН ▮▮▮▮»',
+    'Button “Export PDF”': 'Кнопка «Експортувати PDF»',
+    'Link “Contract 123.456.789-00”': 'Посилання «Договір 123.456.789-00»',
+    'Link “▮▮▮▮”': 'Посилання «▮▮▮▮»',
     'On this Mac': 'На цьому Mac',
     'What is sent': 'Що надсилається',
     'Send screen labels to Jev': 'Надсилати назви кнопок з екрана',
-    'Only names of buttons and fields, with personal data and secrets covered before leaving this Mac. Never what you typed. It applies to all five sources.':
-      'Лише назви кнопок і полів; особисті дані приховуються перед надсиланням. Ніколи — те, що ви вводили.',
+    'Only common button and menu words from a fixed Mexerica list go, with the type of each control and the action requested. Any other text, such as names, numbers and titles, is covered first.':
+      'Надсилаються лише звичайні слова кнопок і меню зі сталого списку Mexerica, тип кожного елемента та запитана дія. Будь-який інший текст, як-от імена, числа й заголовки, спершу приховується.',
     'Chosen source: {source}. The labels go to {receiver}.':
       'Вибрано: {source}. Назви йдуть до {receiver}.',
     'Allow sending screen labels to Jev?': 'Дозволити надсилання назв кнопок?',

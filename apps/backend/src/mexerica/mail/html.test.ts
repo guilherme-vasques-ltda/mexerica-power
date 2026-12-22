@@ -79,6 +79,16 @@ test('a message with too many tags is shown up to a point, and quickly', () => {
 
   expect(show(`<p style="${'color:red;'.repeat(100_000)}">x</p>`).html).toBe('<p>x</p>')
   expect(performance.now() - styled).toBeLessThan(1000)
+  const address = `https://example.com/${'&lt!---->'.repeat(40_000)}`
+  const linked = performance.now()
+
+  expect(show(`<a href="${address}">x</a><img src="${address}">`, true).html).toBe(
+    '<a target="_blank" rel="noopener noreferrer">x</a>',
+  )
+  expect(performance.now() - linked).toBeLessThan(1000)
+  const long = `https://example.com/?q=${'a'.repeat(7000)}`
+
+  expect(show(`<a href="${long}">x</a>`).html).toContain(long)
   const whole = show('<p>one</p>'.repeat(10_000))
 
   expect(whole.truncated).toBeUndefined()

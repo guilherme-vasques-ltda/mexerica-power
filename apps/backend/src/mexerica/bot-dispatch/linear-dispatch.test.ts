@@ -314,9 +314,15 @@ describe('Linear bot dispatch — authorization & multi-team safety', () => {
 
     expect(privateDenied.dispatched).toEqual([])
 
-    const publicAllowed = await dispatchLinearBotWebhook(payload, 'd4', openDeps([PUBLIC_BOT]))
+    // Public or not: a teammate reaches it only as a guest.
+    const publicDenied = await dispatchLinearBotWebhook(payload, 'd4', openDeps([PUBLIC_BOT]))
 
-    expect(publicAllowed.dispatched).toHaveLength(1)
+    expect(publicDenied.dispatched).toEqual([])
+
+    state.verifiedActorUserId = OWNER_ID
+    const ownerAllowed = await dispatchLinearBotWebhook(payload, 'd5', openDeps([PUBLIC_BOT]))
+
+    expect(ownerAllowed.dispatched).toHaveLength(1)
   })
 
   test('refuses ambiguous multi-team Linear organization without dispatching', async () => {
