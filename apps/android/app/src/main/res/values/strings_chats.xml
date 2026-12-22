@@ -126,9 +126,9 @@
     <string name="chats_wake_starting">Starting computer…</string>
     <string name="chats_wake_paused">Paused</string>
     <string name="chats_wake_failed">Couldn’t wake the computer.</string>
-    <string name="chat_integration_pick_hint">Choose a connected account to let this task use it.</string>
-    <string name="chat_integration_owner_hint">The task owner can choose credentials for this task.</string>
+    <string name="chat_integration_pick_hint">Choose a connected account to let this job use it.</string>
+    <string name="chat_integration_owner_hint">The job owner can choose credentials for this job.</string>
     <string name="chat_integration_connect_hint_admin">Account not connected yet? Add it in Connectors, then return here and choose it.</string>
     <string name="chat_integration_connect_hint_member">Account not connected yet? Ask a team administrator to add it in Connectors, then return here and choose it.</string>
-    <string name="chats_working_open">Open Task</string>
+    <string name="chats_working_open">Open Job</string>
 </resources>

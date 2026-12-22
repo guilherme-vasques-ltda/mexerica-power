@@ -69,14 +69,14 @@ final class LaunchCacheUITests: XCTestCase {
         app.launchEnvironment = ["NUPHOS_PREVIEW_RESPONSES": live.path, "NUPHOS_PREVIEW_LAUNCH_CACHE": run]
         app.launch()
         if tasksOnly {
-            let tasks = app.tabBars.buttons["Tasks"].firstMatch
+            let tasks = app.tabBars.buttons["Jobs"].firstMatch
             XCTAssertTrue(tasks.waitForExistence(timeout: 15))
             tasks.tap()
         }
     }
 
     private func assertNoLoading(_ what: String) {
-        for label in ["Loading tasks…", "Loading chats…"] {
+        for label in ["Loading jobs…", "Loading chats…"] {
             XCTAssertFalse(app.staticTexts[label].exists, "\(what) showed \(label)")
         }
         XCTAssertTrue(app.buttons["Switch team"].exists, "\(what) had no team yet")

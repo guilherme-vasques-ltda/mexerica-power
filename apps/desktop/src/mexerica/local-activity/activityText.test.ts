@@ -133,7 +133,7 @@ test('requesterLabel names who asked without the word Trigger', () => {
   assert.equal(requesterLabel('user', true), 'You')
   assert.equal(requesterLabel('user', false), 'Someone on your team')
   assert.equal(requesterLabel('trigger', false), 'An automatic rule')
-  assert.equal(requesterLabel('automation', false), 'A scheduled task')
+  assert.equal(requesterLabel('automation', false), 'A scheduled job')
   assert.equal(requesterLabel('database-alert', false), 'A database alert')
 })
 

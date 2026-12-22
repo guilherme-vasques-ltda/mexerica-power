@@ -37,14 +37,14 @@
     <string name="mexerica_home_settings">設定</string>
     <string name="mexerica_home_sign_out_confirm">要登出此帳號嗎？</string>
     <string name="mexerica_home_search_label">搜尋</string>
-    <string name="mexerica_home_search_placeholder">搜尋機器人、任務和收件匣</string>
+    <string name="mexerica_home_search_placeholder">搜尋機器人、工作和收件匣</string>
     <string name="mexerica_home_search_clear">清除搜尋</string>
     <string name="mexerica_home_filter_all">全部</string>
     <string name="mexerica_home_recent">最近搜尋</string>
     <string name="mexerica_home_searching">搜尋中</string>
     <string name="mexerica_home_nothing">找不到結果</string>
-    <string name="mexerica_home_nothing_body">沒有符合「%1$s」的機器人、任務或問題</string>
-    <string name="mexerica_home_search_failed">無法搜尋任務</string>
+    <string name="mexerica_home_nothing_body">沒有符合「%1$s」的機器人、工作或問題</string>
+    <string name="mexerica_home_search_failed">無法搜尋工作</string>
     <string name="mexerica_home_list">清單</string>
     <string name="mexerica_home_agenda">行程</string>
     <string name="mexerica_home_month">月</string>

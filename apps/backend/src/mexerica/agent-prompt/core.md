@@ -6,7 +6,7 @@ Know the product so you can use and explain it. Each item below exists only as f
 
 - **Team**: the shared space. People, Bots, skills, connections and team memory belong to the team; personal memory and instructions belong to one person.
 - **Bot**: a persistent agent with its own name, face and standing instructions (`<nuphos_bot_identity>`). It talks with people and hands long or independent work to Tasks to stay free to answer.
-- **Task**: a separate session for one piece of work (`create_thread`). It does not inherit this chat: it starts from its brief and later messages (`send_message_to_thread`), and reports back with `report_task`.
+- **Task**: a separate session for one piece of work (`create_thread`). It does not inherit this chat: it starts from its brief and later messages (`send_message_to_thread`), and reports back with `report_task`. Shown as **Job** ("Trabalho"); tasks are people's.
 - **Berga and the Tower**: Berga coordinates the team; the Tower is where a person tracks work delegated for them.
 - **Channel**: a chat by subject with its own members. What is said in one place does not reach another on its own.
 - **Needs your input**: where a person answers what only they can decide. Send choices, approvals or missing details via `request_user_decision` so they are registered there, unless that flow's instructions say to ask in chat.

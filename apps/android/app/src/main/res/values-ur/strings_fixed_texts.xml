@@ -2,10 +2,10 @@
 <resources>
     <string name="fixed_use_passkey">پاسکی استعمال کریں</string>
     <string name="fixed_bot_make_failed">اسے Bot نہیں بنایا جا سکا۔ دوبارہ کوشش کریں۔</string>
-    <string name="fixed_bot_turn_task_failed">کام میں نہیں بدلا جا سکا۔ دوبارہ کوشش کریں۔</string>
+    <string name="fixed_bot_turn_task_failed">ٹاسک میں نہیں بدلا جا سکا۔ دوبارہ کوشش کریں۔</string>
     <string name="fixed_bot_open_failed">یہ Bot نہیں کھل سکا۔ دوبارہ کوشش کریں۔</string>
     <string name="fixed_agent_rename_owner_only">صرف مالک اس کام کا نام بدل سکتا ہے۔</string>
-    <string name="fixed_agent_archive_participant_only">صرف اس کام کا شریک اسے آرکائیو کر سکتا ہے۔</string>
+    <string name="fixed_agent_archive_participant_only">صرف اس ٹاسک کا شریک اسے آرکائیو کر سکتا ہے۔</string>
     <string name="fixed_title_length">عنوان میں 1–120 حروف ہونے چاہئیں۔</string>
     <string name="fixed_attachment_batch_limit">منسلکہ بیچ سائز کی حد سے زیادہ ہے۔</string>
     <string name="fixed_attachment_file_limit">ایک منسلکہ سائز کی حد سے بڑا ہے۔</string>
