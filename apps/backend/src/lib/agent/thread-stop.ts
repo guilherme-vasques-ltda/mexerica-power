@@ -21,7 +21,7 @@ export async function stopAgentThread(actor: ThreadActor, threadId: string) {
   // Lazy so importing the tools does not pull in the route graph.
   const { stopConversationTurn } = await import('@/routes/agent/run-cancel')
 
-  await stopConversationTurn(target)
+  await stopConversationTurn(target, { actorUserId: actor.userId, human: false })
   logEvent('info', 'agent.runtime.cancel_requested', {
     auth_source: 'agent_tool',
     user_id: actor.userId,

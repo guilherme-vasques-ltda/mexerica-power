@@ -13,6 +13,7 @@ import { instructionReviewCapabilities } from '../instruction-audit/capability'
 import { replyFailureCapabilities } from '../reply-failure/timeline'
 import { resourceMonitorCapabilities } from '../resource-monitor/capability'
 import { mcpCallAuditCapabilities } from '../mcp-call-audit/capabilities'
+import { publicBotsCapabilities } from '../public-bots'
 import { turnUndoCapabilities } from '../turn-undo/meta'
 
 import { defaultModelCapabilities } from './routes'
@@ -85,6 +86,7 @@ export const mexericaBotCapabilities = () => ({
   ...mcpCallAuditCapabilities(),
   ...commandGuardCapabilities(),
   ...instructionReviewCapabilities(),
+  ...publicBotsCapabilities(),
 })
 
 type Placement = Awaited<ReturnType<typeof newBotPlacement>>

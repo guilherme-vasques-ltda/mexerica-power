@@ -102,3 +102,28 @@ test('allows another connector when the team already has a connection', async ()
   expect(cloudCalls).toBe(1)
   expect(writes.some((write) => '$push' in write)).toBe(true)
 })
+
+test('a rejected body names the fields the route refused, never their values', async () => {
+  const error = await createCloudConnector(actor, 'gcp', {
+    serviceAccountEmail: 'not-an-email-SENSITIVE',
+  }).catch((caught: unknown) => caught)
+
+  expect(error).toMatchObject({ status: 400, code: 'validation_error' })
+  expect((error as Error).message).toContain('serviceAccountEmail')
+  expect((error as Error).message).toContain('projectId')
+  expect((error as Error).message).not.toContain('SENSITIVE')
+  expect(cloudCalls).toBe(0)
+})
+
+test('a refused choice does not echo what was sent', async () => {
+  await import('@/routes/tencent-accounts')
+  const error = await createCloudConnector(actor, 'tencent', {
+    label: 'team',
+    site: 'SENSITIVE',
+    roleArn: 'qcs::cam::uin/1:roleName/example',
+    providerId: 'example',
+  }).catch((caught: unknown) => caught)
+
+  expect((error as Error).message).toContain('site:')
+  expect((error as Error).message).not.toContain('SENSITIVE')
+})

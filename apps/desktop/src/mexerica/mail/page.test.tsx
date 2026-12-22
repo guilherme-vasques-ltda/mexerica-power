@@ -333,6 +333,16 @@ test('all accounts are merged, and a selection is archived account by account', 
   )
 })
 
+test('a selection made as soon as the list opens stays', async () => {
+  server.accounts = [account('a', 'ana@example.com')]
+  server.messages.a = [summary('a', 'a1', 1)]
+  await render()
+
+  await click(await checkbox('Select message: Subject a1'))
+  await act(() => new Promise<void>((resolve) => setTimeout(resolve, 500)))
+  assert.ok(text().includes('1 selected'))
+})
+
 test('nothing is sent until Send, which carries the saved revision and digest', async () => {
   server.accounts = [account('a', 'ana@example.com')]
   server.messages.a = []

@@ -5,6 +5,8 @@ import { logError } from '@/lib/observability'
 import { listAutopilotProposals, runAutopilotDiagnostic } from './autopilot'
 import { classifyProposalsFreshness } from './autopilot-gate'
 import { guardLimits } from './autopilot-guards-policy'
+import { countOpenedNotices } from './autopilot-review'
+import { REVIEW_CLOSED } from './autopilot-review-policy'
 import { recordScheduleEvent } from './autopilot-schedule-events'
 import { autopilotSettings } from './autopilot-scheduler-store'
 import { normalizeAutopilotScope } from './autopilot-settings-policy'
@@ -51,16 +53,19 @@ export async function runScheduledDiagnostic(
 /** Records that the member was shown these notices. A poll that brings nothing new writes nothing. */
 export async function markNoticesRead(
   scope: Scope,
-  shown: readonly Pick<AutopilotProposalView, 'analyzedAt'>[],
+  shown: readonly Pick<AutopilotProposalView, 'id' | 'analyzedAt'>[],
 ): Promise<void> {
   if (!shown.length) return
   const newest = new Date(Math.max(...shown.map((item) => Date.parse(item.analyzedAt))))
 
   try {
-    await autopilotSettings().updateOne(
+    const before = await autopilotSettings().findOneAndUpdate(
       { ...normalizeAutopilotScope(scope), noticesReadThrough: { $not: { $gte: newest } } },
       { $set: { noticesReadThrough: newest } },
+      { returnDocument: 'before' },
     )
+
+    if (before) await countOpenedNotices(scope, shown, before.noticesReadThrough)
   } catch (error) {
     logError('mexerica.berga.autopilot_notice_read_failed', error, { team_id: scope.teamId })
   }
@@ -151,9 +156,10 @@ export async function pauseForUnreadNotices(
           pausedReason: 'unread_notices',
           pausedAt: now,
           pausedUnread: unread,
+          reviewHeldAt: now,
           updatedAt: now,
         },
-        $unset: { nextScanAt: '', scanLeaseId: '', scanDueAt: '' },
+        $unset: { nextScanAt: '', scanLeaseId: '', scanDueAt: '', ...REVIEW_CLOSED },
         $inc: { revision: 1 },
       },
     )

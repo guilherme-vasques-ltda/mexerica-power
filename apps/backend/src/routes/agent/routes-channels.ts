@@ -28,9 +28,9 @@ import { steerMembershipNotice } from '@/lib/agent/channel-membership-notice'
 import { replyQuote } from '@/lib/agent/channel-reply'
 import { resolveMentions } from '@/lib/agent/mentions'
 import { createMessageMetadata } from '@/lib/agent/message-attribution'
-import { teamDirectory } from '@/lib/agent/team-directory'
 import { AppError } from '@/lib/errors'
 import { ownerTopicReply } from '@/mexerica/bot-topics/human-answer'
+import { appDirectory, assertGuestNoticed } from '@/mexerica/guest-turn/add'
 
 import { buildConversationOwnerMap } from './conversation-view'
 import { postAsBot, readAsBot } from './routes-channels-bot'
@@ -117,7 +117,7 @@ channelRoutes.post('/channels', async (c) => {
 channelRoutes.get('/team-directory', async (c) => {
   const teamId = await requireTeam(c)
 
-  return c.json({ members: await teamDirectory(teamId, c.get('userId'), c.req.query('q') ?? '') })
+  return c.json({ members: await appDirectory(c.get('userId'), teamId, c.req.query()) })
 })
 
 // The Inbox's channel entries: posts that @mention the viewer, until they reply there.
@@ -177,6 +177,8 @@ channelRoutes.post('/conversations/:sessionId/agents', async (c) => {
     throw new AppError(400, 'invalid_request', 'sessionId must name the agent’s conversation')
   if (!(await mayAddChannelAgent(agentSessionId, userId, teamId)))
     throw new AppError(403, 'forbidden', 'Only its owner can add this private Bot')
+  // Mexerica: a person sees first that the Bot's owner can read the chat meanwhile (MEP-207).
+  await assertGuestNoticed(c, agentSessionId, teamId, body.ownerReadsNoticed)
 
   const joins = !found.agentSessionIds?.includes(agentSessionId)
 

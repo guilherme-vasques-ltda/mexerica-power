@@ -16,16 +16,19 @@ import type {
 const params = new URLSearchParams(location.search)
 const theme = params.get('theme') === 'light' ? 'light' : 'dark'
 const scene = params.get('scene')
+const { applyStyle } = await import('../../src/mexerica/theme/style')
 
 localStorage.setItem('nuphos.locale', 'pt-BR')
 localStorage.setItem('nuphos.theme', theme)
 document.documentElement.classList.add(theme)
+applyStyle(params.get('style') === 'classic' ? 'classic' : 'mexerica')
 
 const { MailPage } = await import('../../src/mexerica/mail/MailPage')
 const { queryClient } = await import('../../src/lib/query/client')
 const { ToastProvider } = await import('../../src/components/ui/ToastProvider')
 
 await import('../../src/index.css')
+await import('../../src/mexerica/theme/classic.css')
 
 const accounts: MailAccount[] = [
   {

@@ -73,4 +73,35 @@ describe('mail routes', () => {
   test('say what an app may offer, so an older server offers nothing', () => {
     expect(stateView(true)).toMatchObject({ active: true, mail: { features: ['forward'] } })
   })
+
+  test('are offered by default, but not on a server without its credential key', async () => {
+    const names = ['LINEAR_TOKEN_ENCRYPTION_KEY', 'MEXERICA_MAIL'] as const
+    const saved = names.map((name) => process.env[name])
+    const status = async () => {
+      const app = createMailRoutes<AuthVariables>(
+        { guards: [requireAuth, requireTeamMember()], person: requirePerson },
+        service,
+      )
+
+      app.onError(errorHandler)
+
+      return (
+        await app.request(`/v1/${TEAM}/accounts`, { headers: { authorization: 'Bearer member' } })
+      ).status
+    }
+
+    try {
+      for (const name of names) delete process.env[name]
+      expect(await status()).toBe(404)
+      process.env.LINEAR_TOKEN_ENCRYPTION_KEY = 'c'.repeat(64)
+      expect(await status()).toBe(200)
+      process.env.MEXERICA_MAIL = 'false'
+      expect(await status()).toBe(404)
+    } finally {
+      names.forEach((name, index) => {
+        if (saved[index] === undefined) delete process.env[name]
+        else process.env[name] = saved[index]
+      })
+    }
+  })
 })
