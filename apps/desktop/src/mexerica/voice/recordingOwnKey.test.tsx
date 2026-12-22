@@ -90,6 +90,7 @@ Object.assign(window, {
   },
 })
 mock.module('../personal-notes/actions', () => ({
+  fieldsOf: (note: unknown) => note,
   apply: async (_: unknown, command: NotesCommand) => {
     if (command.kind === 'note.create') saved.push(command.fields.body)
 
