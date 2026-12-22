@@ -8,6 +8,7 @@ import { serveAppAssets } from '../../app-protocol.ts'
 import { onComputerAccessRevoked } from '../../local-runtime/computer-access.ts'
 import { getLocalRuntimeState } from '../../local-runtime/index.ts'
 import { allowsSessionMode, isExecutionMode } from '../../../../../../packages/skyberga/src/v1.3.ts'
+import { registerAvailability } from './availability.ts'
 import { personalConnectionTests } from './decision-providers.ts'
 import { appUrl, createDesktopSession } from './desktop-session.ts'
 import { attachSkyberga, skybergaEnabled } from './entry.ts'
@@ -37,7 +38,7 @@ export function startSkyberga({ stopLive }: { stopLive?: () => void } = {}) {
 
   if (!core) return
   const { runtime, controller, driver, overlay } = core
-  const { connected, stop, values, pane, active, decision, available } = core
+  const { connected, stop, values, pane, active, decision } = core
   let activation = 0
   let accelerator: string | undefined
   let ttl: ReturnType<typeof setTimeout> | undefined
@@ -79,7 +80,7 @@ export function startSkyberga({ stopLive }: { stopLive?: () => void } = {}) {
           if (panel || command.conversationId !== next.conversationId) return false
           if (controller.grant()) return true
           if (
-            !(await available(next)) ||
+            !(await availability.admits(sender, next)) ||
             epoch !== activation ||
             state.closed ||
             !matches(next, owner()) ||
@@ -98,6 +99,7 @@ export function startSkyberga({ stopLive }: { stopLive?: () => void } = {}) {
       },
     }
   }
+  const availability = registerAvailability(core, trusted)
   const offIpc = registerSkybergaIpc(ipcMain, controller, trusted)
   const settingsFrame = (sender: WebContents) => {
     const frame = trusted(sender)
@@ -283,6 +285,7 @@ export function startSkyberga({ stopLive }: { stopLive?: () => void } = {}) {
       offAccess()
       live.dispose?.()
       offIpc()
+      availability.dispose()
       settings.dispose()
       panelProtocol.unhandle('app')
       removeHost()

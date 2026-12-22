@@ -20,7 +20,7 @@ import type { LiveKeysInput } from './live-keys.ts'
 import type { PointWindow } from './point-reply.ts'
 import type { QuickInput, QuickInputOutcome } from './quick-input.ts'
 import type { ResolvedQuickApp } from './quick-runner-types.ts'
-import type { SkybergaGrant } from '../../../../../../packages/skyberga/src/v1.3.ts'
+import type { CuaGateResult, SkybergaGrant } from '../../../../../../packages/skyberga/src/v1.3.ts'
 
 export type LiveDirectStep =
   | { action: 'keys'; keys: string }
@@ -45,6 +45,8 @@ type Deps = {
   platform: NodeJS.Platform
   current: (grant: SkybergaGrant) => boolean
   checkCapture: (grant: SkybergaGrant) => CaptureAdmission
+  /** The typed-text rules for one key: terminals and the line already typed in this window. */
+  checkKey: (grant: SkybergaGrant, keys: string, target: PointWindow) => CuaGateResult
   surface: () => Surface | null
   /** The control that takes the next key in this window, raw and local; null when unreadable. */
   focus: (surface: Surface) => AxFacts | null
@@ -106,12 +108,18 @@ export function createLiveDirect(deps: Deps) {
       return 'protected_app'
     if (lockedPlace(surface, admitted.surface.bundleId ?? surface.bundleId)) return 'locked'
     if (!ready(grant, signal)) return 'live_paused'
-    const outcome = await deps.sendWindow(
-      grant,
-      input,
-      { appPid: surface.appPid, windowId: surface.windowId, surfaceIdentity: surface.identity },
-      signal,
-    )
+    const target = {
+      appPid: surface.appPid,
+      windowId: surface.windowId,
+      surfaceIdentity: surface.identity,
+    }
+
+    if (input.action === 'live_keys') {
+      const key = deps.checkKey(grant, input.keys, target)
+
+      if (key.kind !== 'allowed') return refusal(key.kind)
+    }
+    const outcome = await deps.sendWindow(grant, input, target, signal)
 
     if (outcome === 'sent') return 'done'
 
@@ -207,6 +215,7 @@ export function liveDirectFor(core: NonNullable<ReturnType<typeof createDesktopS
     platform: process.platform,
     current: core.current,
     checkCapture: core.runtime.checkCapture,
+    checkKey: core.runtime.checkKey,
     surface: () => driver.surface(),
     focus: (surface) => driver.focus(surface),
     page: (surface) =>

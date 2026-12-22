@@ -94,6 +94,28 @@ export const AUTOPILOT_SKIP_REASONS = [
 ] as const
 export type AutopilotSkipReason = (typeof AUTOPILOT_SKIP_REASONS)[number]
 
+/** Unread notices that pause the checks; 0 never pauses. */
+export const AUTOPILOT_UNREAD_LIMITS = [0, 3, 5, 10, 20] as const
+export type AutopilotUnreadLimit = (typeof AUTOPILOT_UNREAD_LIMITS)[number]
+export const AUTOPILOT_UNREAD_DAYS = [1, 3, 7] as const
+export type AutopilotUnreadDays = (typeof AUTOPILOT_UNREAD_DAYS)[number]
+export const AUTOPILOT_SCHEDULE_EVENTS = ['late_round', 'paused_unread', 'resumed'] as const
+
+/** What happened to the schedule itself, beside the replies in the activity. */
+export type AutopilotScheduleEvent = {
+  id: string
+  event: (typeof AUTOPILOT_SCHEDULE_EVENTS)[number]
+  /** When the late round was due. */
+  dueAt?: string
+  unread?: number
+  createdAt: string
+}
+
+export type AutopilotActivity = {
+  entries: AutopilotAuditEntry[]
+  events: AutopilotScheduleEvent[]
+}
+
 export type AutopilotSettings = {
   scheduleEnabled: boolean
   paused: boolean
@@ -114,6 +136,15 @@ export type AutopilotSettings = {
   lastAutoSendAt?: string
   lastSkipReason?: AutopilotSkipReason
   lastSkipAt?: string
+  /** The unread limits; a server that cannot pause on unread notices sends none. */
+  unreadPauseLimit?: AutopilotUnreadLimit
+  unreadPauseDays?: AutopilotUnreadDays
+  /** Only when the server paused the checks, never for the person's own pause. */
+  pausedReason?: 'unread_notices'
+  pausedAt?: string
+  pausedUnread?: number
+  /** When the last check was due; only if it ran late. */
+  lastScanDueAt?: string
 }
 
 export type AutopilotSettingsPatch = {
@@ -125,6 +156,8 @@ export type AutopilotSettingsPatch = {
   autonomousEnabled?: boolean
   dailyAutoSendLimit?: number
   cooldownMinutes?: AutopilotCooldownMinutes
+  unreadPauseLimit?: AutopilotUnreadLimit
+  unreadPauseDays?: AutopilotUnreadDays
   locale?: string
 }
 

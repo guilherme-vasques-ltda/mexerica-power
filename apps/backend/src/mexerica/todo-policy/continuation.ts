@@ -3,6 +3,7 @@ import { ObjectId } from 'mongodb'
 import { AUTOPILOT_AUTO_SENDER_ID, SCHEDULED_WORK_SENDER } from '@/lib/agent/message-system-sender'
 import { logEvent } from '@/lib/observability'
 import { reminders } from '@/lib/agent/reminders'
+import { isReportedPlanPart } from '@/lib/agent/reported-plan'
 import { todoNeedsLogin } from '@/lib/agent/todos'
 
 import { automaticFollowupStop, MAX_CONSECUTIVE_EMPTY_FOLLOWUPS } from './policy'
@@ -55,7 +56,7 @@ export async function followupInputs(scope: Scope, inputs: Input[]): Promise<IsF
 
 function hasToolCall(parts: unknown[]) {
   return parts.some((part) => {
-    if (!part || typeof part !== 'object') return false
+    if (!part || typeof part !== 'object' || isReportedPlanPart(part)) return false
     const { type, toolCallId } = part as { type?: string; toolCallId?: string }
 
     return (

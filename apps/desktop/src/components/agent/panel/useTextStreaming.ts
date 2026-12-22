@@ -1,12 +1,14 @@
 import { useCallback } from 'react'
 
+import { useCurrentUser } from '../../../hooks/useCurrentUser'
 import { reportFrontendError } from '../../../lib/frontendErrorReporter'
-
 import { FRAME_MS, isWindowHidden, readyText } from '../../../mexerica/chat/streamPacing'
+import { currentVoiceToTextAccount } from '../../../mexerica/voice/voice-to-text'
 
 import { registerTextDrainCompletion } from './streamBuffer'
 import { foldTextDeltaIntoTab } from './streamText'
 
+import type { NotificationTarget } from '../../../../shared/mexerica/notification-target.ts'
 import type { PanelCtx } from './ctx'
 
 // More than this between two typing ticks is a replay catching up, not a model typing: shown at once.
@@ -19,6 +21,7 @@ type Acc = Pick<
 
 export function useTextStreaming(acc: Acc) {
   const { queueTranscriptSync, setTabs, tabsRef, teamIdRef, textBuffersRef } = acc
+  const userId = useCurrentUser()?.id
 
   const appendTextToStream = useCallback(
     (streamId: string, delta: string) => {
@@ -149,9 +152,17 @@ export function useTextStreaming(acc: Acc) {
   // always learns WHY from the notification alone. The main process drops it
   // when a window has focus — the transcript is right there in that case.
   const fireStopNotification = useCallback(
-    (notification: { title: string; body: string }, sessionId: string) => {
+    (
+      notification: { title: string; body: string; target?: NotificationTarget },
+      sessionId: string,
+    ) => {
       void window.api
-        .agentNotifyStopped({ ...notification, sessionId, teamId: teamIdRef.current })
+        .agentNotifyStopped({
+          ...notification,
+          sessionId,
+          teamId: teamIdRef.current,
+          owner: currentVoiceToTextAccount(userId) ?? undefined,
+        })
         .catch((cause: unknown) => {
           reportFrontendError(
             {
@@ -164,7 +175,7 @@ export function useTextStreaming(acc: Acc) {
           )
         })
     },
-    [],
+    [teamIdRef, userId],
   )
 
   return {

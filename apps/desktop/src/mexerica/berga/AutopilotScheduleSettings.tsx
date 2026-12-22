@@ -8,8 +8,10 @@ import { toast } from '../../components/ui/toast'
 import { locale, t } from '../../i18n'
 import { queryClient } from '../../lib/query/client'
 
+import { lateText } from './autopilot-guard-texts'
 import { scheduleStatusText } from './autopilot-notices'
 import { AutopilotAutoSection } from './AutopilotAutoSection'
+import { AutopilotUnreadPause } from './AutopilotUnreadPause'
 import { BergaError, saveAutopilotSettings } from './client'
 import { AUTOPILOT_DAILY_SCAN_OPTIONS, AUTOPILOT_INTERVAL_OPTIONS } from './contract'
 import { bergaKeys } from './queries'
@@ -85,6 +87,7 @@ export function AutopilotScheduleSettings({
       networkMode: 'always',
       onSuccess: (updated) => {
         queryClient.setQueryData(bergaKeys.autopilotSettings(teamId, userId), updated)
+        void queryClient.invalidateQueries({ queryKey: bergaKeys.attention(teamId, userId) })
       },
       onError: (error) => {
         const message = settingsErrorMessage(error)
@@ -120,6 +123,7 @@ export function AutopilotScheduleSettings({
 
   const busy = save.isPending
   const status = scheduleStatusText(settings)
+  const late = lateText(settings.lastScanDueAt)
 
   return (
     <div className="flex flex-col gap-2.5 rounded-lg border border-line-control/70 bg-surface-raised p-3 text-[12.5px]">
@@ -186,6 +190,11 @@ export function AutopilotScheduleSettings({
               onValueChange={(value) => save.mutate({ dailyScanLimit: Number(value) })}
             />
           </div>
+          <AutopilotUnreadPause
+            settings={settings}
+            busy={busy}
+            onSave={(change) => save.mutate(change)}
+          />
           {autoEnabled && (
             <AutopilotAutoSection
               settings={settings}
@@ -197,6 +206,7 @@ export function AutopilotScheduleSettings({
             />
           )}
           {status && <p className="text-xs text-secondary">{status}</p>}
+          {late && <p className="text-xs text-secondary">{late}</p>}
           {settings.lastSkipReason === 'runtime_unavailable' && (
             <p className="text-xs text-tertiary">
               {t('Last check skipped: computer or AI account unavailable.')}

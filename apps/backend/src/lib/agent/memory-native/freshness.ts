@@ -28,17 +28,29 @@ const DAY_MS = 86_400_000
 const foldCategory = (value: string) =>
   value.trim().toLowerCase().normalize('NFD').replace(/\p{M}/gu, '')
 
-export function memoryShelfLifeDays(input: {
-  type: AgentMemoryRecordType
-  categories?: readonly string[]
-  profileSlot?: number | null
-}): number | null {
-  if (input.profileSlot != null) return null
-  if (input.categories?.some((category) => NEVER_STALE_CATEGORIES.has(foldCategory(category)))) {
-    return null
-  }
+type Protection = { categories?: readonly string[]; profileSlot?: number | null }
+
+/** Pinned to the profile, or a preference, rule or policy: never aged or tidied. */
+export function isProtectedMemory({ categories, profileSlot }: Protection): boolean {
+  return (
+    profileSlot != null ||
+    Boolean(categories?.some((category) => NEVER_STALE_CATEGORIES.has(foldCategory(category))))
+  )
+}
+
+export function memoryShelfLifeDays(
+  input: Protection & { type: AgentMemoryRecordType },
+): number | null {
+  if (isProtectedMemory(input)) return null
 
   return DEFAULT_SHELF_LIFE_DAYS[input.type]
+}
+
+/** The latest moment a person or Bot vouched for the text: an edit or a "Useful" mark. */
+export function confirmedAt(row: { updatedAt: Date; lastVerifiedAt?: Date }): Date {
+  const { updatedAt, lastVerifiedAt } = row
+
+  return lastVerifiedAt && lastVerifiedAt > updatedAt ? lastVerifiedAt : updatedAt
 }
 
 export function memoryFreshness(
@@ -59,10 +71,10 @@ export function memoryFreshness(
   if (input.validUntil && input.validUntil.getTime() <= now.getTime()) {
     return { stale: true, staleAfterDays }
   }
-  if (staleAfterDays === null) return { stale: false, staleAfterDays: null }
+  // A date someone chose replaces the default period.
+  if (staleAfterDays === null || input.validUntil) return { stale: false, staleAfterDays }
 
-  const reference = input.lastVerifiedAt ?? input.updatedAt
-  const stale = reference.getTime() + staleAfterDays * DAY_MS < now.getTime()
+  const stale = confirmedAt(input).getTime() + staleAfterDays * DAY_MS < now.getTime()
 
   return { stale, staleAfterDays }
 }

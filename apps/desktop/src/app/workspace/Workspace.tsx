@@ -9,6 +9,7 @@ import { setSidebarMode } from '../../components/sidebar/sidebarModeStore'
 import { TeamInvitationsTakeover } from '../../components/TeamInvitationsPanel'
 import { t } from '../../i18n'
 import { recordSessionVisit } from '../../lib/sessionHistory'
+import { NotificationTargetHost } from '../../mexerica/notification-target/NotificationTargetHost'
 import { PanelErrorBoundary } from '../../mexerica/error-recovery/PanelErrorBoundary'
 import { useHasTopBar } from '../../mexerica/shell/useTopBar'
 
@@ -283,6 +284,7 @@ function WorkspacePane({ user, onLogout, onUserUpdated }: WorkspaceProps) {
         <WorkspaceBindDialogs ws={ws} />
       </div>
       <LazyWorkspaceSettings ws={ws} user={user} onUserUpdated={onUserUpdated} />
+      <NotificationTargetHost />
       <WorkspaceSearch ws={ws} userId={user.id} shown={searchShown} onCommand={runPaletteCommand} />
       <LazyShortcutsHelpModal
         open={shortcutsHelpOpen}
