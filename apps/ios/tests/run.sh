@@ -18,6 +18,10 @@ swiftc -parse-as-library nuphos-ios/Services/Chat/JSONValue.swift nuphos-ios/Mex
 "$test_dir/mexerica-vault-card-tests"
 swiftc -parse-as-library nuphos-ios/Mexerica/McpDeviceBinding.swift tests/McpDeviceBindingTests.swift -o "$test_dir/mcp-device-binding"
 "$test_dir/mcp-device-binding" ../desktop/electron/mexerica/mcp-login/binding-vectors.json
+# Messages kept without a connection: the queue on disk, one delivery each, accounts and teams apart, files in parts (MEP-725).
+swiftc -parse-as-library -default-isolation MainActor nuphos-ios/Services/Chat/JSONValue.swift nuphos-ios/Mexerica/OfflineSend/OfflineOutbox.swift \
+  nuphos-ios/Mexerica/OfflineSend/OfflineSender.swift nuphos-ios/Mexerica/OfflineSend/ResumableUpload.swift tests/MexericaOfflineSendTests.swift -o "$test_dir/mexerica-offline-send-tests"
+"$test_dir/mexerica-offline-send-tests"
 # A Bot's failed reply in its chat: the capability and the reasons, with and without it (MEP-430).
 swiftc -parse-as-library tests/support/LinuxLocalized.swift nuphos-ios/Mexerica/ReplyFailure/MexericaReplyFailure.swift tests/MexericaReplyFailureTests.swift -o "$test_dir/reply-failure-tests"
 "$test_dir/reply-failure-tests"
@@ -265,6 +269,8 @@ chat_sources=(
   nuphos-ios/Services/NuphosAPI.swift \
   nuphos-ios/Mexerica/TaskCompletionAPI.swift \
   nuphos-ios/Services/WorkspaceAPI.swift \
+  nuphos-ios/Mexerica/OfflineSend/OfflineOutbox.swift nuphos-ios/Mexerica/OfflineSend/OfflineSender.swift \
+  nuphos-ios/Mexerica/OfflineSend/ResumableUpload.swift nuphos-ios/Mexerica/OfflineSend/MexericaOfflineSend.swift \
   nuphos-ios/Services/Chat/OpenQuestions.swift \
   nuphos-ios/Services/BotFaces.swift \
   nuphos-ios/Mexerica/Notifications/NotifyOnCompletion.swift \
@@ -322,15 +328,15 @@ swiftc -target arm64-apple-ios18.0-macabi -sdk "$macos_sdk" -Fsystem "$macos_sdk
   "${chat_sources[@]}" tests/TeamMembersTests.swift -o "$test_dir/team-members-tests"
 "$test_dir/team-members-tests"
 
-# The share sheet suggesting only the listed Bots (#5840), the store and the session it keeps (#3525), a kept chat the list shows changed (#5791), the runtimes it reloads, a chat moved between them (#4214), a run over that the conversation still names (#5248), the archived read Retry repeats (#5470), a model picked during a reply that outlives the app (#5613), the pins a cold start shows before the favorites are read, a pinned Bot whose Task's only question is snoozed (#6646), a queued message taken back that a read in flight must not bring back, and a team that removed this account, which the store leaves (#6813), with what they name. Analytics and AuthSession are stand-ins in the tests.
-for store_test in BotShareListingTests ChannelListCatchUpTests ChatReopenTests RuntimeReloadTests RuntimeMoveTests EndedRunTests RuntimePollTests ArchivedRetryTests PendingModelTests LaunchPinsTests PinStateSnoozeTests QueueTakeBackTests RemovedTeamTests VoiceMarkRowsTests; do
+# The share sheet suggesting only the listed Bots (#5840), the store and the session it keeps (#3525), a kept chat the list shows changed (#5791), the runtimes it reloads, a chat moved between them (#4214), a run over that the conversation still names (#5248), the archived read Retry repeats (#5470), a model picked during a reply that outlives the app (#5613), the pins a cold start shows before the favorites are read, a pinned Bot whose Task's only question is snoozed (#6646), a queued message taken back that a read in flight must not bring back, a team that removed this account, which the store leaves (#6813), and a send kept on the device when its connection drops (MEP-725), with what they name. Analytics and AuthSession are stand-ins in the tests.
+for store_test in BotShareListingTests ChannelListCatchUpTests ChatReopenTests RuntimeReloadTests RuntimeMoveTests EndedRunTests RuntimePollTests ArchivedRetryTests PendingModelTests LaunchPinsTests PinStateSnoozeTests QueueTakeBackTests RemovedTeamTests VoiceMarkRowsTests OfflineSendChatTests; do
 swiftc -target arm64-apple-ios18.0-macabi -sdk "$macos_sdk" -Fsystem "$macos_sdk/System/iOSSupport/System/Library/Frameworks" \
   -I "$macos_sdk/System/iOSSupport/usr/lib/swift" -L "$macos_sdk/System/iOSSupport/usr/lib/swift" -parse-as-library -default-isolation MainActor \
   "${chat_sources[@]}" \
   BotAvatars/BotWidgetSnapshot.swift BotAvatars/SingleTilde.swift \
   nuphos-ios/Services/AgentStore.swift \
   nuphos-ios/Mexerica/ApprovalDefault/ApprovalDefault.swift nuphos-ios/Mexerica/ApprovalDefault/ApprovalDefaultModel.swift \
-  nuphos-ios/Services/Chat/ChatSession.swift \
+  nuphos-ios/Services/Chat/ChatSession.swift nuphos-ios/Mexerica/OfflineSend/ChatSession+OfflineSend.swift \
   nuphos-ios/Mexerica/ChatUI/UICatalog.swift nuphos-ios/Mexerica/ChatUI/UIBlock.swift \
   nuphos-ios/Mexerica/NextPrompt/NextPromptAPI.swift \
   nuphos-ios/Mexerica/MexericaChatQueue.swift \

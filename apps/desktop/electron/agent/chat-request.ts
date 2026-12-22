@@ -1,5 +1,5 @@
 // What every chat POST from this app carries, whether its answer is read as a stream
-// (chat-attempt.ts) or the message was kept while offline (mexerica/offline-outbox-channels.ts).
+// (chat-attempt.ts) or the message was kept while offline (mexerica/offline-delivery.ts).
 import { DESKTOP_UI_CATALOG } from '../../shared/mexerica/chat-ui-catalog.ts'
 import { CLIENT_VERSION_HEADER, CLIENT_VERSION_VALUE } from '../client-version'
 import { readDeviceIdentity } from '../main/device-identity.ts'

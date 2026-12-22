@@ -344,6 +344,7 @@ final class AuthSession {
         if savedAccounts.active?.id == id, token != nil { signOut(); return }
         do { try savedAccounts.remove(id) }
         catch { accountError = String(localized: "We could not remove this saved account. Try again."); return }
+        MexericaOfflineSend.signedOut(id)
         let cleanup = pushCleanup
         if let token = account.token { Task { await cleanup?.value; await AccountAPI.endSession(token: token) } }
     }
@@ -366,6 +367,7 @@ final class AuthSession {
         aiConsentVersion = nil
         aiConsentError = nil
         clearLegalConsent()
+        MexericaOfflineSend.deactivate()
         ComposerDrafts.clear()
         LaunchCache.clear()
         TransferFiles.clear()
@@ -586,6 +588,8 @@ final class AuthSession {
         if let id = savedAccounts.active?.id {
             do { try savedAccounts.remove(id) }
             catch { accountError = String(localized: "We could not sign out. Try again."); return }
+            // An expired session keeps its unsent messages for the same account's next sign-in.
+            if error == nil { MexericaOfflineSend.signedOut(id) }
         }
         Analytics.shared.track("logout")
         resetIdentity()
@@ -617,6 +621,7 @@ final class AuthSession {
         SharedShareSession.revoke()
         BotShareSuggestions.forgetAll()
         clearLegacyToken()
+        MexericaOfflineSend.deactivate()
         LaunchCache.clear()
         TransferFiles.clear()
         token = nil
