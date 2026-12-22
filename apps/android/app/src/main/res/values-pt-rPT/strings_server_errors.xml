@@ -34,4 +34,5 @@
     <string name="mx_server_error_timeout">O servidor demorou para responder. Tente de novo.</string>
     <string name="mx_server_error_unreachable">Não deu para falar com o servidor. Tente de novo.</string>
     <string name="mx_server_error_credential_key_unavailable">O armazenamento seguro não está disponível neste servidor. Avisa quem o gere.</string>
+    <string name="mx_server_error_owns_shared_team">É proprietário de uma equipa com outras pessoas. Primeiro remova-as em Membros ou elimine a equipa em Definições → Geral, no computador. Depois volte a pedir a eliminação da conta.</string>
 </resources>

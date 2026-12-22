@@ -11,6 +11,7 @@ import { AppError } from '@/lib/errors'
 import { getTeamMembership } from '@/lib/identity'
 import { logError } from '@/lib/observability'
 import { bergaProtected, isBerga } from '@/mexerica/berga/marker'
+import { assertStaysInProject } from '@/mexerica/projects/github-scope'
 
 import {
   getConversationBySessionId,
@@ -267,6 +268,7 @@ export async function setAgentThreadParent(
   parentThreadId: string | null,
 ) {
   await authorizeThreadActor(actor)
+  await assertStaysInProject(actor, threadId, parentThreadId)
   const result = await setConversationParent(threadId, actor.userId, actor.teamId, parentThreadId)
 
   if (result === 'not_found') throw new Error('Thread must be a conversation you own in this team.')
