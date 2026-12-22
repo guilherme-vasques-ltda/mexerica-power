@@ -408,6 +408,24 @@ private struct LossyMessage: Decodable {
     }
 }
 
+/// Mexerica (MEP-1743): `GET /agent/conversations/:id/messages`, the messages before a position.
+struct EarlierMessagesPage: Decodable, Sendable {
+    let messages: [ChatMessage]
+    /// Position of `messages[0]`.
+    let firstIndex: Int
+
+    private enum CodingKeys: String, CodingKey { case messages, firstIndex }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        let first = try c.decode(Int.self, forKey: .firstIndex)
+        firstIndex = first
+        messages = try c.decode([LossyMessage].self, forKey: .messages).enumerated().map { index, entry in
+            entry.message ?? .unreadable(at: first + index)
+        }
+    }
+}
+
 /// `GET /agent/conversations/:id?tail=` — the transcript tail plus what a
 /// client needs to attach to a reply still in flight.
 struct AgentConversationDetail: Decodable, Sendable {
