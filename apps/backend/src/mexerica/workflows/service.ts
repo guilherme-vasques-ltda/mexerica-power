@@ -5,6 +5,7 @@ import { ObjectId } from 'mongodb'
 import { agentConversations } from '@/lib/agent/db'
 import { AppError } from '@/lib/errors'
 
+import { cancelRun, recordLateResult } from './cancel'
 import {
   applyDecision,
   applyStageOutcome,
@@ -13,13 +14,14 @@ import {
 } from './machine'
 import { MAX_INPUT, MAX_OUTPUT, MAX_SESSION, validateWorkflowInput } from './policy'
 import { insertOpenRun, workflowRuns, workflows } from './store'
-import { transitionUpdate } from './transition-write'
+import { saveTransition, transitionUpdate } from './transition-write'
+import { withdrawStageReminder } from './withdraw'
 
-import type { RunState } from './machine'
 import type { Decision, StageOutcome, WorkflowDefinition } from './policy'
 import type { WorkflowRun, WorkflowSnapshot, WorkflowTrigger } from './store'
 import type { LoopVerdictRecord } from '@/mexerica/loops/verdict'
 
+export { cancelRun } from './cancel'
 export { canDecideOnRun } from './management'
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
@@ -143,27 +145,6 @@ async function loadRun(teamId: string, runId: string): Promise<WorkflowRun> {
   return run
 }
 
-export async function applyTransition(
-  run: WorkflowRun,
-  state: RunState,
-  now: Date,
-  extra: { tokens?: number; lastOutput?: string; lastVerdict?: LoopVerdictRecord } = {},
-): Promise<WorkflowRun | null> {
-  return workflowRuns().findOneAndUpdate(
-    { _id: run._id, teamId: run.teamId, version: run.version, status: run.status },
-    transitionUpdate(state, now, extra),
-    { returnDocument: 'after' },
-  )
-}
-
-async function saveTransition(run: WorkflowRun, state: RunState, now: Date): Promise<WorkflowRun> {
-  const updated = await applyTransition(run, state, now)
-
-  if (!updated) throw new AppError(409, 'conflict', 'The run changed; try again')
-
-  return updated
-}
-
 export async function decide(
   teamId: string,
   runId: string,
@@ -175,6 +156,7 @@ export async function decide(
   const run = await loadRun(teamId, runId)
 
   if (!canDecide) throw new AppError(403, 'forbidden', 'You cannot decide this workflow run')
+  if (decision === 'cancel') return cancelRun(teamId, runId, now, userId)
   const result = applyDecision(run, run.definitionSnapshot, decision, now, userId)
 
   if (!result.ok) throw new AppError(409, result.error, `Illegal transition: ${result.error}`)
@@ -192,8 +174,11 @@ export async function pauseRun(
   const result = pauseTransition(run, now, by)
 
   if (!result.ok) throw new AppError(409, result.error, `Illegal transition: ${result.error}`)
+  const paused = await saveTransition(run, result.state, now)
 
-  return saveTransition(run, result.state, now)
+  if (run.pendingEffectKey) await withdrawStageReminder(run, run.pendingEffectKey)
+
+  return paused
 }
 
 export async function resumeRun(
@@ -204,20 +189,6 @@ export async function resumeRun(
 ): Promise<WorkflowRun> {
   const run = await loadRun(teamId, runId)
   const result = resumeTransition(run, run.definitionSnapshot, now, by)
-
-  if (!result.ok) throw new AppError(409, result.error, `Illegal transition: ${result.error}`)
-
-  return saveTransition(run, result.state, now)
-}
-
-export async function cancelRun(
-  teamId: string,
-  runId: string,
-  now = new Date(),
-  by?: string,
-): Promise<WorkflowRun> {
-  const run = await loadRun(teamId, runId)
-  const result = applyDecision(run, run.definitionSnapshot, 'cancel', now, by)
 
   if (!result.ok) throw new AppError(409, result.error, `Illegal transition: ${result.error}`)
 
@@ -240,6 +211,8 @@ export async function reportAgentResult(
   const run = await workflowRuns().findOne({ _id: new ObjectId(runId), teamId })
 
   if (!run) return null
+  if (run.status === 'cancelled' && run.cancelledStage?.effectKey === effectKey)
+    return recordLateResult(run, effectKey, { outcome, output, tokens, lastVerdict }, now)
   if (run.status !== 'running' || run.pendingEffectKey !== effectKey) return run
   const nextTokens = run.tokens + (tokens ?? 0)
   const result = applyStageOutcome(
