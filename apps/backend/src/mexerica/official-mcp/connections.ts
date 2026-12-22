@@ -72,17 +72,19 @@ export async function listForPerson(input: Person) {
 
     if (accounts.length === 0 && !isClassified(provider)) return []
 
-    return {
-      id,
-      name: provider.name,
-      available: providerAvailable(provider),
-      broadOnly: provider.broadOnly,
-      ...(id === 'titanos' && privateMediaEnabled() && providerAvailable(provider)
-        ? { privateMedia: true }
-        : {}),
-      ...(accounts[0] ? { connection: accounts[0] } : {}),
-      connections: accounts,
-    }
+    return [
+      {
+        id,
+        name: provider.name,
+        available: providerAvailable(provider),
+        broadOnly: provider.broadOnly,
+        ...(id === 'titanos' && privateMediaEnabled() && providerAvailable(provider)
+          ? { privateMedia: true }
+          : {}),
+        ...(accounts[0] ? { connection: accounts[0] } : {}),
+        connections: accounts,
+      },
+    ]
   })
 }
 
