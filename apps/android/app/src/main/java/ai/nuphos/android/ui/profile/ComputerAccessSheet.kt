@@ -3,6 +3,8 @@ package ai.nuphos.android.ui.profile
 import ai.nuphos.android.R
 import ai.nuphos.android.data.AgentRuntimeApi
 import ai.nuphos.android.data.RuntimeDevice
+import ai.nuphos.android.data.RuntimeHttpFailure
+import ai.nuphos.android.mexerica.computeraccess.StopBots
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -14,13 +16,14 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 /** What the bot may do on each managed computer without asking (MEP-393). Off by default. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun ComputerAccessSheet(token: String, teamId: String, onDismiss: () -> Unit) {
-    val runtime = remember(token, teamId) { AgentRuntimeApi(token, teamId) }
+internal fun ComputerAccessSheet(token: String, teamId: String,
+    runtime: AgentRuntimeApi = remember(token, teamId) { AgentRuntimeApi(token, teamId) }, onDismiss: () -> Unit) {
     val scope = rememberCoroutineScope()
     var computers by remember(runtime) { mutableStateOf<List<RuntimeDevice>>(emptyList()) }
     var saving by remember(runtime) { mutableStateOf(false) }
@@ -28,6 +31,7 @@ internal fun ComputerAccessSheet(token: String, teamId: String, onDismiss: () ->
     var failed by remember(runtime) { mutableStateOf(false) }
     var loaded by remember(runtime) { mutableStateOf(false) }
     var retry by remember(runtime) { mutableIntStateOf(0) }
+    var stopFailure by remember(runtime) { mutableStateOf<Pair<String, Int>?>(null) }
 
     LaunchedEffect(runtime, retry) {
         loading = true
@@ -59,6 +63,36 @@ internal fun ComputerAccessSheet(token: String, teamId: String, onDismiss: () ->
             try {
                 runtime.setComputerAccess(device.id, kind, enabled)
                 computers = runtime.devices(metrics = false).filter { it.canManage && it.box == null }
+            } catch (error: CancellationException) {
+                throw error
+            } catch (_: Exception) {
+                failed = true
+            } finally {
+                saving = false
+            }
+        }
+    }
+
+    // Mexerica (MEP-1145): the list shows a computer paused only once the computer itself says so.
+    fun stopBots(device: RuntimeDevice) {
+        saving = true
+        stopFailure = null
+        scope.launch {
+            try {
+                try {
+                    runtime.pauseComputer(device.id)
+                } catch (error: CancellationException) {
+                    throw error
+                } catch (error: Exception) {
+                    stopFailure = device.id to if ((error as? RuntimeHttpFailure)?.errorCode == "runtime_offline")
+                        R.string.mx_server_error_runtime_offline else R.string.mexerica_stop_bots_failed
+                    return@launch
+                }
+                for (attempt in 1..3) {
+                    computers = runtime.devices(metrics = false).filter { it.canManage && it.box == null }
+                    if (computers.firstOrNull { it.id == device.id }?.computerPaused != false) break
+                    delay(1_000)
+                }
             } catch (error: CancellationException) {
                 throw error
             } catch (_: Exception) {
@@ -103,6 +137,10 @@ internal fun ComputerAccessSheet(token: String, teamId: String, onDismiss: () ->
                                 onCheckedChange = { enabled -> save(computer, kind, enabled) },
                             )
                         }
+                    }
+                    StopBots(computer, enabled = loaded && !loading && !saving && computer.online) { stopBots(computer) }
+                    stopFailure?.takeIf { it.first == computer.id }?.let {
+                        Text(stringResource(it.second), color = MaterialTheme.colorScheme.error)
                     }
                 }
             }

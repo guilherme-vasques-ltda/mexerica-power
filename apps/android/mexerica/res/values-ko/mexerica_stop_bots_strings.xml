@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Stop bots on a computer from the phone (MEP-1145). -->
+<resources>
+    <string name="mexerica_stop_bots">봇 멈추기</string>
+    <string name="mexerica_bots_paused">이 컴퓨터의 봇이 멈춤</string>
+    <string name="mexerica_stop_bots_failed">이 컴퓨터의 봇을 멈출 수 없습니다</string>
+    <string name="mexerica_stop_bots_title">%1$s의 봇을 멈출까요?</string>
+    <string name="mexerica_stop_bots_body">봇이 이 컴퓨터의 화면, 앱, 터미널 사용을 멈춥니다. 다시 시작은 해당 컴퓨터에서만 할 수 있습니다.</string>
+</resources>

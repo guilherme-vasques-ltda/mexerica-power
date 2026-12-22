@@ -233,6 +233,7 @@ extension NuphosAPI {
 
         let (data, response) = try await URLSession.shared.data(for: request)
         guard let http = response as? HTTPURLResponse else { throw Failure.invalidResponse }
+        noteLegalConsent(status: http.statusCode, data: data, token: token)
 
         switch http.statusCode {
         case 200..<300:

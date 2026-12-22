@@ -110,6 +110,12 @@ enum ChatRowTests {
         #expect(message("agent.resource", "system", "channel:", "Launch").event?.channelId == nil)
         #expect(message("agent.resource", "system", "GitHub", "GitHub").event?.channelId == nil)
         #expect(message("agent.thread", "agent", "channel:c1", "Launch").event?.channelId == nil)
+        // A new Bot's first turn keeps its name and never its instructions.
+        for id in ["nuphos:bot-onboarding", "nuphos:bot-greeting"] {
+            #expect(message("agent.resource", "system", id, "Mexerica").event == .init(name: "Mexerica", logo: nil, text: "", botStart: true))
+        }
+        #expect(message("agent.thread", "agent", "nuphos:bot-greeting", "Mexerica").event?.botStart == false)
+        #expect(message("agent.resource", "system", "trigger:1", "Hourly scan").event?.text == "First line\n\nDetails")
         // A Slack channel's wake line names the channel and opens nothing: its record stays hidden (#3924).
         let slack = message("agent.resource", "system", "slack-channel:r1", "Slack #deploys").event
         #expect(slack?.name == "Slack #deploys" && slack?.channelId == nil)

@@ -21,6 +21,7 @@
     <string name="mexerica_team_share_confirm">साझा करने के लिए कहें</string>
     <string name="mexerica_team_share_sent">अनुरोध भेजा गया. टीम का एक प्रशासक इसकी समीक्षा करता है.</string>
     <string name="mexerica_team_requests">साझा करने का अनुरोध</string>
+    <string name="mexerica_team_requests_failed">साझा करने के अनुरोध लोड नहीं हो सके।</string>
     <string name="mexerica_team_requested_by_name">%1$s द्वारा अनुरोध किया गया</string>
     <string name="mexerica_team_review">समीक्षा</string>
     <string name="mexerica_team_a_member">एक सदस्य</string>
