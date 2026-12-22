@@ -21,10 +21,10 @@ let actions: ReturnType<typeof createCatalogActions> | undefined
  * The Mexerica Plugins connections the Bot may use. One moved from an older record is left out: the
  * older path still reaches the same account, so a choice here would not hold.
  */
-async function pluginItems({ sessionId, teamId, userId }: PackSource): Promise<PackItem[]> {
+async function pluginItems({ sessionId, teamId, userId, topic }: PackSource): Promise<PackItem[]> {
   const { byos } = config
 
-  if (!byos.mexericaComposioCatalog || !byos.composio.apiKey?.trim()) return []
+  if (topic || !byos.mexericaComposioCatalog || !byos.composio.apiKey?.trim()) return []
   actions ??= createCatalogActions()
   const granted = await actions.granted({ teamId, ownerUserId: userId, botId: sessionId })
   const rows = granted.filter((row) => row.migratedFrom === undefined)
