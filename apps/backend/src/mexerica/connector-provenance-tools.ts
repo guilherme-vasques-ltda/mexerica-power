@@ -2,6 +2,8 @@
 // Single source of truth for Composio tool write classification (MEP-900).
 import { AppError } from '@/lib/errors'
 
+import { provenanceSchemaUnavailable } from './tool-schema-errors'
+
 export type ComposioProvenanceAction = 'read_only' | 'stamp' | 'block_non_direct'
 
 export const READ_ONLY_COMPOSIO_TOOLS = new Set([
@@ -245,14 +247,7 @@ export function assertComposioProvenanceSchema(
   declared: ReadonlySet<string> | null,
   requiredFields: readonly string[] | undefined,
 ): void {
-  if (!declared) {
-    // Names no tool: a 5xx message with a name in capitals is replaced as if it were a server setting.
-    throw new AppError(
-      503,
-      'provenance_schema_unavailable',
-      'Could not check the arguments this action takes, so nothing was run',
-    )
-  }
+  if (!declared) throw provenanceSchemaUnavailable()
   const missing = (requiredFields ?? []).filter((f) => !declared.has(f))
 
   if (missing.length > 0) {

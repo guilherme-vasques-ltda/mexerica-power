@@ -8,6 +8,7 @@ import { composioAuthConfigId, composioRequest as call } from '@/lib/composio'
 import { AppError } from '@/lib/errors'
 import { validateComposioExecutionArguments } from '@/mexerica/connector-provenance-tools'
 import { legacyGmailAccount } from '@/mexerica/gmail-accounts'
+import { schemaMissing, schemaUnavailable } from '@/mexerica/tool-schema-errors'
 import { personalCredentialPendingOAuth } from '@/models'
 
 import { MICROSOFT_PROFILE, isMicrosoftProvider, microsoftToolProvider } from './microsoft'
@@ -135,22 +136,6 @@ function toolArguments(tool: string): Promise<Set<string>> {
     throw error instanceof AppError && error.status < 500 ? error : schemaUnavailable()
   })
 }
-
-// Names no tool: a 5xx message with a name in capitals is replaced as if it were a server setting.
-const schemaUnavailable = () =>
-  new AppError(
-    502,
-    'tool_schema_unavailable',
-    'Could not fetch the arguments this tool takes; nothing was run, so it is safe to retry',
-  )
-
-// The provider answered without the list: asking again may never help, so the agent is not told to retry.
-const schemaMissing = () =>
-  new AppError(
-    422,
-    'tool_schema_missing',
-    'This action is not available right now: the provider does not say which arguments it takes. Nothing was run; tell the person instead of trying again',
-  )
 
 export async function executeComposioTool(args: {
   tool: string
