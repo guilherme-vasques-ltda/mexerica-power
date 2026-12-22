@@ -79,7 +79,7 @@ async function signalDraft(
   }
 }
 
-/** Drops set-aside cards, keeps links the person may open, applies quiet hours and focus. */
+/** Drops set-aside cards, keeps links the person may open, applies quiet hours, focus and silence. */
 async function finalItems(
   drafts: Listed[],
   scope: BriefScope,
@@ -91,7 +91,7 @@ async function finalItems(
   const linked = await deps.ownSessions(scope, [
     ...new Set(drafts.flatMap((draft) => (draft.sessionId ? [draft.sessionId] : []))),
   ])
-  const interruptible = mayInterrupt(preferences, now)
+  const interruptible = mayInterrupt(preferences, now, await deps.silencedUntil(scope.userId))
 
   return drafts
     .filter((draft) => !draft.dismissed)

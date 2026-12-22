@@ -3,7 +3,7 @@
 
 import { createHmac } from 'node:crypto'
 
-import type { IncomingMessage } from './protocol'
+import { ProtocolError, type IncomingMessage } from './protocol'
 import type { SessionStore } from './session-store'
 
 /** What leaves this computer for a received message: no address, name, text or file name. */
@@ -25,11 +25,15 @@ export function chatKeyOf(noticeKey: Buffer, chat: string): string {
 }
 
 const CHAT_KEY = /^[a-f0-9]{64}$/
+const MESSAGE_ID = /^[0-9A-Za-z_-]{1,128}$/
+/** The most the server keeps of one transcript. */
+const MAX_TRANSCRIPT_CHARS = 200_000
 
 /**
  * The content of received messages, kept only on the bot's computer in the sealed local store
- * (`chat:<chatKey>` for the address, `msg:<chatKey>:<id>` for the message). The server gets the
- * notice; a reply names the chat by its key and is resolved here.
+ * (`chat:<chatKey>` for the address, `msg:<chatKey>:<id>` for the message and
+ * `transcript:<chatKey>:<id>` for what its audio or video says). The server gets the notice; a
+ * reply names the chat by its key and is resolved here.
  */
 export class LocalInbox {
   constructor(
@@ -100,13 +104,20 @@ export class LocalInbox {
       throw new Error('invalid read')
     }
     const names = ids.map((id) => `msg:${chatKey}:${String(id)}`)
-    const values = await this.store.read(account, generation, names)
+    const transcripts = ids.map((id) => `transcript:${chatKey}:${String(id)}`)
+    const values = await this.store.read(account, generation, [...names, ...transcripts])
 
-    return names.map((name) => {
+    return names.map((name, index) => {
       try {
         const text = values[name]
+        const transcript = values[transcripts[index]!]
 
-        return text ? (JSON.parse(text) as Record<string, unknown>) : null
+        if (!text) return null
+
+        return {
+          ...(JSON.parse(text) as Record<string, unknown>),
+          ...(transcript ? { transcript } : {}),
+        }
       } catch {
         return null
       }
@@ -126,7 +137,7 @@ export class LocalInbox {
       typeof chatKey !== 'string' ||
       !CHAT_KEY.test(chatKey) ||
       typeof id !== 'string' ||
-      !/^[0-9A-Za-z_-]{1,128}$/.test(id) ||
+      !MESSAGE_ID.test(id) ||
       typeof text !== 'string'
     ) {
       throw new Error('invalid sent reply')
@@ -145,6 +156,30 @@ export class LocalInbox {
     await this.store.write(account, generation, {
       [`msg:${chatKey}:${id}`]: JSON.stringify(content),
     })
+  }
+
+  /** What a kept message's audio or video says; null forgets it. A message not kept has none. */
+  async keepTranscript(
+    account: string,
+    generation: number,
+    chatKey: unknown,
+    id: unknown,
+    text: unknown,
+  ): Promise<void> {
+    if (
+      typeof chatKey !== 'string' ||
+      !CHAT_KEY.test(chatKey) ||
+      typeof id !== 'string' ||
+      !MESSAGE_ID.test(id) ||
+      (text !== null && (typeof text !== 'string' || text.length > MAX_TRANSCRIPT_CHARS))
+    ) {
+      throw new ProtocolError('bad_request', 'invalid transcript')
+    }
+    const message = `msg:${chatKey}:${id}`
+    const kept = await this.store.read(account, generation, [message])
+
+    if (!kept[message]) throw new ProtocolError('unknown_message', 'no such message here')
+    await this.store.write(account, generation, { [`transcript:${chatKey}:${id}`]: text })
   }
 
   clear(account: string, generation: number): Promise<void> {
