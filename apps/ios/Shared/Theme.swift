@@ -27,6 +27,8 @@ enum Theme {
     static let warning = adaptive(light: 0xA04606, dark: 0xF5A623)
     static let danger = adaptive(light: 0xB91C1C, dark: 0xF06757)
     static let attention = adaptive(light: 0xB83A0A, dark: 0xF47A3F)
+    /// Behind a row's swipe button, whose icon and word are white (`text.tertiary` light, `surface.hover` dark).
+    static let swipeAction = adaptive(light: 0x5E6064, dark: 0x30353B)
     /// The Bot widget's card: `sunken`/`raised`, aligned with Ardósia in dark.
     static let widgetCard = adaptive(light: 0xEEEFF1, dark: 0x23272B)
     /// A Bot widget's speech bubble: always a step lighter than the card under it.

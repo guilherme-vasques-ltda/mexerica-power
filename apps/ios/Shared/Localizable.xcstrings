@@ -19824,6 +19824,130 @@
         }
       }
     },
+    "Archive Bot?" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Archivar el bot?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Archiver le Bot ?"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Arsipkan Bot?"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ボットをアーカイブしますか？"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "봇을 보관할까요?"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Arquivar Bot?"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เก็บถาวรบอทใช่ไหม"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "要归档 Bot 吗？"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "要封存 Bot 嗎？"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bot आर्काइव करें?"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Arquivar Bot?"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Archiviare il Bot?"
+          }
+        },
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bot আর্কাইভ করবেন?"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Архивировать Bot?"
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bot آرکائیو کریں؟"
+          }
+        },
+        "gn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Eñongatu Bot?"
+          }
+        },
+        "es-AR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Archivar el bot?"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bot archivieren?"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zarchiwizować Bot?"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Архівувати Bot?"
+          }
+        }
+      }
+    },
     "Art license" : {
       "localizations" : {
         "bn" : {
@@ -129291,130 +129415,6 @@
         }
       }
     },
-    "Its chat is archived with it. Unarchive either one to bring both back." : {
-      "localizations" : {
-        "bn" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "এর সাথে এর চ্যাট আর্কাইভ করা হয়। উভয়কে ফিরিয়ে আনতে যেকোনো একটিকে সংরক্ষণাগারমুক্ত করুন।"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sein Chat wird damit archiviert. Dearchiviere eines davon, um beide wiederherzustellen."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Su chat se archiva con él. Desarchiva cualquiera de los dos para recuperar ambos."
-          }
-        },
-        "es-AR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Su chat se archiva con él. Desarchivá cualquiera de los dos para recuperar ambos."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Son chat est archivé avec elle. Désarchivez l’un ou l’autre pour restaurer les deux."
-          }
-        },
-        "gn" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Iñemongeta ojearchiva hendive. Emboyke peteĩva egueru jey hag̃ua mokõivéva."
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "इसकी चैट इसके पास आर्काइव है. दोनों को वापस लाने के लिए किसी एक को असंग्रहीत करें।"
-          }
-        },
-        "id" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Chat-nya ikut diarsipkan. Batalkan arsip salah satunya untuk mengembalikan keduanya."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "La sua chat viene archiviata con esso. Annulla l'archiviazione di uno dei due per ripristinarli entrambi."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "チャットも一緒にアーカイブされます。どちらかをアーカイブ解除すると両方が戻ります。"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "채팅도 함께 보관됩니다. 어느 쪽이든 보관을 해제하면 둘 다 돌아옵니다."
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Jego czat jest z nim archiwizowany. Zarchiwizuj którykolwiek z nich, aby przywrócić oba."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "O chat dele é arquivado junto. Desarquive qualquer um dos dois para trazer os dois de volta."
-          }
-        },
-        "pt-PT" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "O chat dele é arquivado junto. Desarquive qualquer um dos dois para trazer os dois de volta."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Его чат заархивирован вместе с ним. Разархивируйте любой из них, чтобы вернуть оба."
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "แชทของบอทจะถูกเก็บถาวรไปด้วย ยกเลิกการเก็บถาวรอันใดอันหนึ่งเพื่อนำทั้งสองกลับมา"
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Його чат заархівовано разом із ним. Розархівуйте будь-який із них, щоб повернути обидва."
-          }
-        },
-        "ur" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "اس کی چیٹ اس کے ساتھ محفوظ شدہ ہے۔ دونوں کو واپس لانے کے لیے کسی ایک کو آرکائیو سے ہٹا دیں۔"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "它的聊天会一起归档。取消归档任意一个，两者都会恢复。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "它的聊天會一起封存。取消封存任一個，兩者都會回來。"
-          }
-        }
-      }
-    },
     "It’s just you for now" : {
       "localizations" : {
         "bn" : {
@@ -222624,130 +222624,6 @@
         }
       }
     },
-    "This is a Bot. Archive the Bot?" : {
-      "localizations" : {
-        "bn" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "এটি একটি Bot। Bot আর্কাইভ করবেন?"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dies ist ein Bot. Bot archivieren?"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Esto es un bot. ¿Archivar el bot?"
-          }
-        },
-        "es-AR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Esto es un bot. ¿Archivar el bot?"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Il s’agit d’un Bot. Archiver le Bot ?"
-          }
-        },
-        "gn" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Kóva ha’e peteĩ Bot. ¿Earchiva pe Bot?"
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "यह एक Bot है. Bot को संग्रहीत करें?"
-          }
-        },
-        "id" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ini adalah Bot. Arsipkan Bot?"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Questo è un Bot. Archiviare Bot?"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "これは Bot です。Bot をアーカイブしますか？"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "이것은 봇입니다. 봇을 보관할까요?"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "To jest Bot. Zarchiwizować Bot?"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Isto é um Bot. Arquivar o Bot?"
-          }
-        },
-        "pt-PT" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Isto é um Bot. Arquivar o Bot?"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Это Bot. Архивировать Bot?"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "นี่คือบอท จะเก็บบอทนี้ถาวรไหม"
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Це Bot. Архівувати Bot?"
-          }
-        },
-        "ur" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "یہ ایک Bot ہے۔ Bot کو آرکائیو کریں؟"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "这是一个 Bot。要归档这个 Bot 吗？"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "這是一個 Bot。要封存這個 Bot 嗎？"
-          }
-        }
-      }
-    },
     "This is too large to install." : {
       "localizations" : {
         "bn" : {
@@ -265492,6 +265368,130 @@
     },
     "“%@”" : {
       "shouldTranslate" : false
+    },
+    "“%@” and your chats with it are archived together." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "«%@» y tus chats con él se archivarán juntos."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "« %@ » et vos chats avec lui sont archivés ensemble."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@” dan chat Anda dengannya akan diarsipkan bersama."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「%@」と、このボットとのチャットがまとめてアーカイブされます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@”과(와) 이 봇과의 채팅이 함께 보관됩니다."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@” e seus chats com ele são arquivados juntos."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@” และแชตของคุณกับบอทนี้จะถูกเก็บถาวรไปพร้อมกัน"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@”和你与它的对话会一起归档。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「%@」與你和它的對話會一起封存。"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@” और इसके साथ आपकी चैट एक साथ आर्काइव हो जाएँगी।"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@” e seus chats com ele são arquivados juntos."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@” e le tue chat con lui verranno archiviati insieme."
+          }
+        },
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@” এবং এর সাথে আপনার চ্যাট একসাথে আর্কাইভ হবে।"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "«%@» и ваши чаты с ним будут архивированы вместе."
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@” اور اس کے ساتھ آپ کی چیٹس ایک ساتھ آرکائیو ہو جائیں گی۔"
+          }
+        },
+        "gn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@” ha ne ñemongetakuéra hendive oñeñongatu oñondive."
+          }
+        },
+        "es-AR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "«%@» y tus chats con él se archivarán juntos."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„%@“ und deine Chats damit werden zusammen archiviert."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„%@” i Twoje czaty z nim zostaną zarchiwizowane razem."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "«%@» і ваші чати з ним будуть архівовані разом."
+          }
+        }
+      }
     },
     "“%@” was uploaded" : {
       "localizations" : {
