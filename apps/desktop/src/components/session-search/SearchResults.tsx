@@ -3,25 +3,27 @@ import { useEffect, useId, useMemo, useState } from 'react'
 import { t } from '../../i18n'
 import { isMac } from '../../lib/platform'
 import { searchKeyAction } from '../../lib/searchKeyboard'
+import { selectedRow } from '../../mexerica/search/askBergaCommand'
 import { openExtraSearchByIndex } from '../../mexerica/search/extraSearchOpen'
 import { filterShows, splitSessions } from '../../mexerica/search/searchFilter'
 import { useInboxMatches } from '../../mexerica/search/inboxSearch'
+import { SearchCommandRows } from '../../mexerica/search/SearchCommandRows'
 import { SearchResultsFooter, UnifiedSearchExtras } from '../../mexerica/search/UnifiedSearchExtras'
 import { useMessageSearch } from '../../mexerica/search/useMessageSearch'
+import { useSearchCommands } from '../../mexerica/search/useSearchCommands'
 import { AgentAvatar } from '../agent/AgentAvatar'
 import { Avatar } from '../Avatar'
 import { ChatIcon } from '../channels/channelParts'
 import { onBotsPage } from '../sidebar/chat-item'
 
 import { searchPreview } from './matchedResource'
-import { PaletteCommandRows } from './PaletteCommandRows'
-import { matchPaletteCommands } from './paletteCommands'
 import { kindOf, metaFor, trackOpened } from './searchResultMeta'
 import { GroupLabel } from './searchResultParts'
 import { SearchResultRow } from './SearchResultRow'
 import { useSearchResults } from './useSearchResults'
 
 import type { SessionResult } from './useSearchResults'
+import type { AskBerga } from '../../mexerica/search/askBergaCommand'
 import type { SearchFilter } from '../../mexerica/search/searchFilter'
 import type { TeamMember } from '../../types'
 import type { RefObject } from 'react'
@@ -32,6 +34,7 @@ export function SearchResults({
   userId,
   teamName,
   otherTeams = [],
+  ask = null,
   mode,
   query,
   owner,
@@ -48,6 +51,7 @@ export function SearchResults({
   teamName: string
   /** Teams ⌘K can switch to, as "Switch to …" actions. */
   otherTeams?: { id: string; name: string }[]
+  ask?: AskBerga | null
   mode: 'sessions' | 'people'
   query: string
   owner: TeamMember | null
@@ -61,12 +65,9 @@ export function SearchResults({
   onCommand: (id: string) => void
 }) {
   const results = useSearchResults(teamId, userId, mode, query, loadPeople, owner?.id)
-  const [selected, setSelected] = useState(0)
+  const [selected, setSelected] = useState<number | null>(null)
   const listId = useId()
-  const commands = useMemo(
-    () => (mode === 'sessions' && !owner ? matchPaletteCommands(query, otherTeams) : []),
-    [mode, owner, query, otherTeams],
-  )
+  const commands = useSearchCommands(mode === 'sessions' && !owner, ask !== null, query, otherTeams)
   // As the sidebar lists them: chats and Bots under Bots, everything else under Tasks.
   const sessions = useMemo(
     () => splitSessions(results.sessions, filter, ({ conversation }) => onBotsPage(conversation)),
@@ -90,14 +91,14 @@ export function SearchResults({
   const busy = pending || results.loading || (filter === 'messages' && messages.loading)
   // Commands are local, so they stay usable while only the sessions load.
   const count = commands.length + (busy ? 0 : resultCount)
-  const selectedIndex = Math.min(selected, Math.max(0, count - 1))
-  const activeId = count > 0 ? `${listId}-${selectedIndex}` : undefined
+  const selectedIndex = selectedRow(selected, count, ask !== null, busy || messages.loading)
+  const activeId = count > 0 && selectedIndex >= 0 ? `${listId}-${selectedIndex}` : undefined
 
   useEffect(() => {
     const input = inputRef.current
 
     if (!input) return
-    input.setAttribute('aria-controls', `${listId}-commands ${listId}`)
+    input.setAttribute('aria-controls', `${listId}-ask ${listId}-commands ${listId}`)
     if (activeId) input.setAttribute('aria-activedescendant', activeId)
     else input.removeAttribute('aria-activedescendant')
     document.getElementById(activeId ?? '')?.scrollIntoView({ block: 'nearest' })
@@ -107,7 +108,9 @@ export function SearchResults({
       if (!action) return
       event.preventDefault()
       if (action === 'next' || action === 'previous') {
-        setSelected((previous) => (previous + (action === 'next' ? 1 : -1) + count) % count)
+        setSelected((selectedIndex + (action === 'next' ? 1 : -1) + count) % count)
+      } else if (selectedIndex < 0) {
+        return
       } else if (selectedIndex < commands.length) {
         trackOpened('command', selectedIndex, 'keyboard', query)
         onCommand(commands[selectedIndex].id)
@@ -205,9 +208,10 @@ export function SearchResults({
   return (
     <div className="min-h-0 flex-1 overflow-y-auto scrollbar-thin">
       {commands.length > 0 && (
-        <PaletteCommandRows
+        <SearchCommandRows
           listId={listId}
           commands={commands}
+          ask={ask}
           query={query}
           selectedIndex={selectedIndex}
           onSelect={setSelected}

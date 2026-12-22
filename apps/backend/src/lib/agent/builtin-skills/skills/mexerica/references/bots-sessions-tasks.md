@@ -154,6 +154,13 @@ Centralizes everything waiting on you so nothing gets lost as chats scroll:
 ## Technical activity display (Desktop)
 Conversations show technical steps by default, and each device can choose how much to show under **Settings → Appearance → Technical activity** or from the eye menu in the conversation header: **Show everything** (the default), **Hide successful steps** (keeps running steps, failures, approvals and questions), **Hide technical steps** (shows a working indicator during the turn and the final answer after), and **Zen mode** (only your requests, final answers and interactive cards). Approvals, questions, Vault cards, rich cards, errors and interrupted turns always stay visible. A small **Show N hidden steps** button opens hidden steps, and searching in the conversation (⌘F) or jumping to a search result reveals the matching hidden steps for a moment.
 
+## Ask Berga from search (Desktop)
+
+Type at least **2 characters** in Search (**⌘K** / **Ctrl+K**) and the first line becomes **Ask Berga**, whether or not anything was found. Choose it (click, or press the up arrow and Enter) to open your Berga chat with what you typed already in the message field. **Nothing is sent until you send it**, and a draft you already had there is kept, with the new text after it.
+
+- Enter still opens the first result. Berga's line is selected by itself only when the search finds nothing else.
+- If no computer can run Berga yet, the line says so and offers to connect one. If Berga cannot open, your text stays in the search so you can try again.
+
 ## Search messages and attachments (Desktop)
 Search (**⌘K** / **Ctrl+K**) also finds words inside messages, not only Bot and task names. Type a word or phrase and matching messages appear in their own **Messages** group, or pick the **Messages** filter to see only them. Each result shows the conversation, a short excerpt with your words highlighted, who sent it and when; click it (or press Enter) to open the conversation right at that message.
 - **Attachments:** file names of attachments are searched too, and the result shows which file matched. Searching the text inside files is coming soon.
