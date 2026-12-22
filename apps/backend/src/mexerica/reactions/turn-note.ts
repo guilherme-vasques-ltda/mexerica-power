@@ -2,11 +2,13 @@
 // what people reacted to its messages since it last replied, here and in its channels.
 // Names and text are people's data: each line is JSON with < and > escaped, so none can
 // close the note, and the note is capped. A reaction is only shown: never an instruction.
+import { guestChat } from '@/lib/agent/db/bot-guests'
 import { agentConversations, agentMessages } from '@/lib/agent/db/shared'
 
 import { turnReactionMode } from './settings'
 
 import type { ReactionSettingsDeps } from './settings'
+import type { GuestChat } from '@/lib/agent/db/bot-guests'
 import type { AgentMessage } from '@/lib/agent/db/shared'
 
 const MAX_MESSAGES = 10
@@ -53,13 +55,22 @@ export async function reactedReplies(
   if (!newest) return { since: null, replies: [] }
   const since = newest.createdAt
   const projection = { _id: 0, parts: { $slice: 5 }, reactions: 1 }
-  const channels = teamId
+  const joined = teamId
     ? await agentConversations()
         .find({ kind: 'channel', teamId, agentSessionIds: sessionId, external: { $exists: false } })
-        .project<{ sessionId: string; userId: string }>({ _id: 0, sessionId: 1, userId: 1 })
+        .project<GuestChat & { sessionId: string }>({
+          _id: 0,
+          sessionId: 1,
+          userId: 1,
+          participantIds: 1,
+          guestAgentIds: 1,
+          guestSpans: 1,
+        })
         .limit(50)
         .toArray()
     : []
+  // What was said where it is only a guest never reaches its own turns (MEP-207).
+  const channels = joined.filter((chat) => !guestChat(chat, sessionId, ownerUserId))
   const [own, posts] = await Promise.all([
     agentMessages()
       .find({ sessionId, userId: ownerUserId, role: 'assistant', reactions: freshReaction(since) })
