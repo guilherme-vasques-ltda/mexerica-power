@@ -8,10 +8,12 @@ import { AppError } from '@/lib/errors'
 import { replyAi, suggestReplies } from './service'
 import { replySuggestionsOn, setReplySuggestions } from './store'
 
-import type { AuthVariables } from '@/middleware/auth'
 import type { MiddlewareHandler } from 'hono'
 
-type Env = { Variables: AuthVariables }
+/** What the server's sign-in check says about the caller; the last three name how they came in. */
+type Env = {
+  Variables: { userId: string; sessionId?: string; agentRun?: unknown; cliToken?: unknown }
+}
 
 const switchBody = z.object({ enabled: z.boolean() }).strict()
 const askBody = z
@@ -28,11 +30,11 @@ const live = {
 const invalid = () => new AppError(400, 'invalid_request', 'Invalid reply suggestions request.')
 
 /** `signedIn` is the server's own sign-in check, handed in where the routes are mounted. */
-export function createReplySuggestionRoutes(
-  signedIn: MiddlewareHandler<Env>,
+export function createReplySuggestionRoutes<E extends Env>(
+  signedIn: MiddlewareHandler<E>,
   deps: typeof live = live,
 ) {
-  const app = new Hono<Env>()
+  const app = new Hono<E>()
 
   app.use('*', signedIn)
   // Only the person: a Bot may hold any other token of theirs, and this spends their AI.
