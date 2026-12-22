@@ -2,9 +2,7 @@ import { Eye } from 'lucide-react'
 
 import { t } from '../../i18n'
 
-/** Who can read a chat with a guest Bot, said before one is added and beside its name after. */
-export const guestReaderText = () =>
-  t('The Bot’s owner can read what is posted in this chat while the Bot is in it.')
+import { guestReaderText } from './guestReaderText'
 
 /** Shown before a teammate's Bot is added, while one is picked. */
 export function GuestNotice() {

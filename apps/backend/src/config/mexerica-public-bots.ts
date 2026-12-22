@@ -5,7 +5,7 @@ import { bool, boundedInt, optional } from './env'
  * https://, so a server without such an address keeps them off.
  */
 export function mexericaPublicBotsConfig() {
-  const server = optional('MEXERICA_PUBLIC_BACKEND_URL')?.replace(/\/+$/, '')
+  const server = optional('MEXERICA_PUBLIC_BACKEND_URL')?.replace(/\/$/, '')
   const guestTurnMcpUrl =
     optional('MEXERICA_PUBLIC_BOTS_MCP_URL') ?? (server && `${server}/mexerica-guest-turn/mcp`)
 

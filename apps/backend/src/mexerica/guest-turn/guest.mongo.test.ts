@@ -351,7 +351,11 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('a guest Bot in a teammate’s ch
       expect(refused).toMatchObject({ isError: true })
       expect(JSON.stringify(refused)).not.toContain('it was there')
     }
-    const chat = (await agentConversations().findOne({ sessionId: t.chat }))!
+    // Whatever its place: the guest turn the post started may have moved it already.
+    const chat = {
+      ...(await agentConversations().findOne({ sessionId: t.chat }))!,
+      agentReadIndex: undefined,
+    }
     const page = (history?: { before?: number; limit?: number }) =>
       readChannelMessages(chat, t.publicBot, t.owner, true, history, true)
 

@@ -59,6 +59,7 @@ async function noticeOwner(job: GuestJob, reason: string, settings: Settings, no
   await guestChatHooks().failed(job.channelId, job.botId, new Error(shown))
   if (!(await firstNoticeToday(job, reason, now))) return
   const language = await accountLanguage(job.ownerId)
+
   await appendConversationMessages({
     sessionId: job.botId,
     userId: job.ownerId,

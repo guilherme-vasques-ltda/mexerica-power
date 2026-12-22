@@ -1,7 +1,7 @@
 import { Tooltip } from '../../components/ui/tooltip'
 import { t } from '../../i18n'
 
-import { guestReaderText } from './GuestNotice'
+import { guestReaderText } from './guestReaderText'
 
 /** Beside the name of a Bot a teammate brought into the chat without its owner. */
 export function GuestBadge() {

@@ -18,14 +18,6 @@ export function assertPublicBotsOn() {
     throw new AppError(403, 'public_bots_disabled', 'Public Bots are turned off on this server')
 }
 
-/** Only a person adds a teammate's Bot, in an app that first says its owner can read the chat. */
-export const guestNoticeRequired = () =>
-  new AppError(
-    409,
-    'guest_notice_required',
-    'To add a teammate’s Bot, update the Mexerica app on your computer and add it there.',
-  )
-
 export function assertPublicBotsAllowed(value: boolean) {
   if (value) assertPublicBotsOn()
 }
