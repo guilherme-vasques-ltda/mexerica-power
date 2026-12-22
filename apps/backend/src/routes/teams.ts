@@ -47,6 +47,7 @@ import { createSkillsDiscoverRoutes } from '@/mexerica/skills-discover/routes'
 import { createTaskPlanRoutes } from '@/mexerica/task-plan/routes'
 import { githubAccountRulesRoutes } from '@/mexerica/github-account-rules/routes'
 import { createSharedTaskRoutes } from '@/mexerica/shared-tasks/routes'
+import { createUsageSpikeRoutes } from '@/mexerica/usage-spike/routes'
 import { registerSkybergaRoutes } from '@/mexerica/skyberga/wiring'
 import { requireTeamMember, requireTeamRole } from '@/middleware/auth'
 import { agentRemindersRoutes } from '@/routes/agent-reminders'
@@ -271,6 +272,7 @@ teamScoped.route(
   '/equivalent-models',
   createFallbackSettingsRoutes(requireTeamRole('ADMINISTRATOR')),
 )
+teamScoped.route('/usage-spike', createUsageSpikeRoutes())
 teamScoped.route('/default-model', teamDefaultModelRoutes)
 teamScoped.route('/model-catalog', createModelCatalogRoutes())
 teamScoped.route('/instructions', instructionsRoutes)

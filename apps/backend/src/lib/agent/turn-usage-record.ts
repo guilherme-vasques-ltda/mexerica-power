@@ -1,7 +1,9 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { createHash, randomUUID } from 'node:crypto'
 
 import { storedPick } from '@/lib/claude-code-preview/session-config-options'
 import { logError } from '@/lib/observability'
+import { noteUsageRecorded } from '@/mexerica/usage-spike/service'
 
 import { getConversationPreviewAttachment } from './db'
 import { isNativeModelCall, modelCallProvider, readModelCalls } from './model-call-usage'
@@ -43,13 +45,15 @@ export type RuntimeTurnUsage = {
  * swallowed; every promise here has its rejection handled.
  */
 export function recordRuntimeTurnUsage(turn: RuntimeTurnUsage): void {
-  void writeRuntimeTurnUsage(turn).catch((error: unknown) => {
-    logError('agent.turn_usage.record_failed', error, {
-      session_id: turn.sessionId,
-      team_id: turn.teamId,
-      ...(turn.trigger ? { trigger_id: turn.trigger.id } : {}),
+  void writeRuntimeTurnUsage(turn)
+    .then(() => noteUsageRecorded(turn))
+    .catch((error: unknown) => {
+      logError('agent.turn_usage.record_failed', error, {
+        session_id: turn.sessionId,
+        team_id: turn.teamId,
+        ...(turn.trigger ? { trigger_id: turn.trigger.id } : {}),
+      })
     })
-  })
 }
 
 /** The write itself, so a test can await what the turn path must not. */

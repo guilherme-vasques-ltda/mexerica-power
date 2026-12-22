@@ -11,6 +11,7 @@ import { agentCredentialsPreloadApi } from './agent-credentials/preload'
 import { approvalDefaultPreloadApi } from './approval-default-preload'
 import { audioToolsPreloadApi, voiceCostPreloadApi } from './audio-tools-preload'
 import { autoCompactionPreloadApi } from './auto-compaction-preload'
+import { usageSpikePreloadApi } from './usage-spike-preload'
 import { botConnectorsPreloadApi } from './bot-connectors-preload'
 import { botTopicsPreloadApi } from './bot-topics-preload'
 import { catalogPreloadApi } from './catalog-preload'
@@ -90,6 +91,7 @@ export function mexericaPreloadApi(subscribeDeepLink: Subscribe) {
     ...equivalentModelPreloadApi,
     ...modelCatalogPreloadApi,
     ...autoCompactionPreloadApi,
+    ...usageSpikePreloadApi,
     ...responseStylePreloadApi,
     ...instructionReviewPreloadApi,
     ...approvalDefaultPreloadApi,
