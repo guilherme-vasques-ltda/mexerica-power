@@ -18,7 +18,7 @@ The full workspace app. Runs both the UI and your local computer host for Bots.
 Sidebar and overview navigation include **Meus Bots** (with **Berga** pinned at the top), **Tasks**, **Inbox**, **Control tower**, **Connectors** (opens as its own page), **Automation calendar**, **My tasks**, **People**, **Notes**, **Projects**, **Drive / Documents / Wiki**, **Shared tasks**, **Plugins**, **Stats**, **Archived**, and **Settings**.
 
 ### Team status at the top of Stats
-At the top of **Stats**, one or two short sentences sum up the team right now, for example "1 question waiting for you." and "Last 7 days: 3 tasks done." The server counts them without AI, and a stamp says when ("Updated at 14:05 · counts only what you can see").
+At the top of **Stats**, **Summary of Bot conversations** shows one or two short sentences, each starting with its period, for example "Now: 1 question waiting for you." and "Last 7 days: 3 tasks done." The server counts them without AI, and the last line says where the numbers come from and when ("From this team's conversations you can open · updated at 14:05").
 - **Questions waiting for you** counts the open questions in your own conversations, without snoozed ones and setup preferences. It does not include sign-in requests, tool approvals or other Inbox items, so it can be lower than the Inbox.
 - **Tasks done** counts tasks you can open that were marked done in the last 7 days (a rolling window ending at the stamp time).
 - AI spend and conversations in progress are not part of this line, because they cannot yet be counted only from what you can see. Token usage keeps the spend numbers. There is no team budget.

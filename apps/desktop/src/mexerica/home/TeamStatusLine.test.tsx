@@ -78,14 +78,19 @@ test('renders the sentence and the seal the server facts give, in a live region'
   const view = await mount()
   const section = view.container.querySelector('section')
 
-  assert.equal(section?.getAttribute('aria-label'), 'Team status')
+  assert.equal(section?.getAttribute('aria-label'), 'Summary of Bot conversations')
+  assert.equal(section?.querySelector('h2')?.textContent, 'Summary of Bot conversations')
   assert.ok(
     view.container
       .querySelector('[aria-live="polite"]')
-      ?.textContent?.includes('2 questions waiting for you.'),
+      ?.textContent?.includes('Now: 2 questions waiting for you.'),
   )
   assert.ok(view.container.textContent?.includes('Last 7 days: 1 task done.'))
-  assert.ok(view.container.textContent?.includes('Updated at'))
+  assert.ok(
+    view.container.textContent?.includes(
+      "From this team's conversations you can open · updated at",
+    ),
+  )
   assert.deepEqual(
     asked.map((entry) => entry.op.kind),
     ['statusSummary'],
@@ -130,7 +135,7 @@ test('only the new endpoint is asked, for the signed-in viewer’s team', async 
 test('a refusal (access lost) hides the line and drops the count it showed', async () => {
   const view = await mount('t1')
 
-  assert.ok(view.container.textContent?.includes('2 questions waiting for you.'))
+  assert.ok(view.container.textContent?.includes('Now: 2 questions waiting for you.'))
   answer = () => Promise.resolve({ ok: false, status: 403, message: 'Forbidden' })
   await act(() => queryClient.refetchQueries())
   await settle()

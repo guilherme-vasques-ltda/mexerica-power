@@ -26,7 +26,7 @@ function questionsLine({ questionsWaitingForYou = 0 }: TeamStatusSummary['facts'
       ? t('1 question waiting for you')
       : t('{count} questions waiting for you', { count: questionsWaitingForYou })
 
-  return t('{facts}.|sentence', { facts: waiting })
+  return t('Now: {facts}.', { facts: waiting })
 }
 
 function weekLine({ tasksDone = 0 }: TeamStatusSummary['facts']) {
@@ -40,7 +40,9 @@ function sealText(summary: TeamStatusSummary, env: StatusEnv): string {
   const asOf = new Date(summary.asOf)
 
   if (dayKey(asOf, env.zone, env.locale) === dayKey(env.now, env.zone, env.locale))
-    return t('Updated at {time} · counts only what you can see', { time: env.time(asOf) })
+    return t("From this team's conversations you can open · updated at {time}", {
+      time: env.time(asOf),
+    })
 
   const date = new Intl.DateTimeFormat(env.locale, {
     timeZone: env.zone,
@@ -48,7 +50,7 @@ function sealText(summary: TeamStatusSummary, env: StatusEnv): string {
     month: 'short',
   }).format(asOf)
 
-  return t('Updated {date} at {time} · counts only what you can see', {
+  return t("From this team's conversations you can open · updated {date} at {time}", {
     date,
     time: env.time(asOf),
   })
@@ -64,7 +66,7 @@ export function statusText(summary: TeamStatusSummary, env: StatusEnv): StatusTe
   )
 
   if (!lines.length && summary.facts.questionsWaitingForYou === 0)
-    lines.push(t('No questions waiting for you.'))
+    lines.push(t('Now: no questions waiting for you.'))
   if (!lines.length) return null
 
   return { lines, seal: sealText(summary, env) }

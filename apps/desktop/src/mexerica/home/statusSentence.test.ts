@@ -16,10 +16,10 @@ const summary = (facts: TeamStatusSummary['facts'], asOf = '2026-12-21T11:30:00.
 
 test('the first line says the questions waiting, with the server number as it is', () => {
   assert.deepEqual(statusText(summary({ questionsWaitingForYou: 1 }), env)?.lines, [
-    '1 question waiting for you.',
+    'Now: 1 question waiting for you.',
   ])
   assert.deepEqual(statusText(summary({ questionsWaitingForYou: 12, tasksDone: 3 }), env)?.lines, [
-    '12 questions waiting for you.',
+    'Now: 12 questions waiting for you.',
     'Last 7 days: 3 tasks done.',
   ])
 })
@@ -33,13 +33,13 @@ test('the week line shows done tasks in the window, with singular and plural', (
 
 test('a fact that is not known is left out, and a known zero is left out too', () => {
   assert.deepEqual(statusText(summary({ questionsWaitingForYou: 2, tasksDone: 0 }), env)?.lines, [
-    '2 questions waiting for you.',
+    'Now: 2 questions waiting for you.',
   ])
 })
 
 test('no questions waiting, known, is the quiet sentence', () => {
   assert.deepEqual(statusText(summary({ questionsWaitingForYou: 0, tasksDone: 0 }), env)?.lines, [
-    'No questions waiting for you.',
+    'Now: no questions waiting for you.',
   ])
 })
 
@@ -60,8 +60,8 @@ test('the seal shows the time when the count is from today in the viewer zone', 
     zone: 'America/Sao_Paulo',
   })?.seal
 
-  assert.equal(seal, 'Updated at 12:30 · counts only what you can see')
-  assert.match(seal ?? '', /counts only what you can see$/u)
+  assert.equal(seal, "From this team's conversations you can open · updated at 12:30")
+  assert.match(seal ?? '', /^From this team's conversations you can open/u)
 })
 
 test('across a time-zone midnight the seal names the date of an earlier day', () => {
@@ -70,5 +70,5 @@ test('across a time-zone midnight the seal names the date of an earlier day', ()
     zone: 'America/Sao_Paulo',
   })?.seal
 
-  assert.equal(seal, 'Updated Dec 20 at 02:30 · counts only what you can see')
+  assert.equal(seal, "From this team's conversations you can open · updated Dec 20 at 02:30")
 })

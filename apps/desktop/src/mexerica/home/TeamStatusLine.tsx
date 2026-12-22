@@ -8,7 +8,7 @@ import { clockLabel, useClockPresentation } from '../clock-format/preference'
 import { statusSummaryQuery } from './queries'
 import { statusText } from './statusSentence'
 
-/** One short sentence on the Stats screen about what is happening for the team, from the server. */
+/** What the Bot conversations add up to on the Stats screen: a title, the counts and their source. */
 export function TeamStatusLine({ teamId }: { teamId: string }) {
   const userId = useCurrentUser()?.id ?? ''
   const { timeZone } = useClockPresentation()
@@ -19,7 +19,8 @@ export function TeamStatusLine({ teamId }: { teamId: string }) {
 
   if (query.isPending)
     return (
-      <div aria-hidden="true" className="min-h-10 space-y-1">
+      <div aria-hidden="true" className="min-h-15 space-y-1">
+        <div className="h-5 w-1/4 animate-pulse rounded-md bg-surface-muted motion-reduce:animate-none" />
         <div className="h-5 w-2/3 animate-pulse rounded-md bg-surface-muted motion-reduce:animate-none" />
         <div className="h-4 w-1/3 animate-pulse rounded-md bg-surface-muted motion-reduce:animate-none" />
       </div>
@@ -38,7 +39,8 @@ export function TeamStatusLine({ teamId }: { teamId: string }) {
   if (!text) return null
 
   return (
-    <section aria-label={t('Team status')} className="space-y-1">
+    <section aria-label={t('Summary of Bot conversations')} className="space-y-1">
+      <h2 className="text-sm font-medium text-main">{t('Summary of Bot conversations')}</h2>
       <div aria-live="polite" className="text-sm text-secondary">
         {text.lines.map((line) => (
           <p key={line}>{line}</p>
