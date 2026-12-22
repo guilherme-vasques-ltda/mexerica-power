@@ -35,7 +35,7 @@ test('labels of common apps reach the model in every language of the app', () =>
 
 test('every entry of the list is sent, and sending it twice changes nothing', () => {
   for (const label of labels) {
-    const sent = exportAxLabel(label.replace('*', 'Ana Souza'))
+    const sent = exportAxLabel(label.replaceAll('*', 'Ana Souza'))
 
     assert.equal(sent.includes(HIDDEN), label.includes('*'), label)
     assert.notEqual(sent, HIDDEN, label)

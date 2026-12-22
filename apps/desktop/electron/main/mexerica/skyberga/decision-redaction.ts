@@ -61,7 +61,7 @@ const vocabulary = Object.values(BUTTON_LABELS)
   .flatMap((labels) => labels.split(/[,\n]/u))
   .map(plain)
   .filter(Boolean)
-const knownLabels = new Set(vocabulary.map((label) => label.replace('*', '').trim()))
+const knownLabels = new Set(vocabulary.map((label) => label.replaceAll('*', '').trim()))
 const mixedLabels = vocabulary
   .filter((label) => label.includes('*'))
   .map((label) => label.split('*') as [before: string, after: string])
