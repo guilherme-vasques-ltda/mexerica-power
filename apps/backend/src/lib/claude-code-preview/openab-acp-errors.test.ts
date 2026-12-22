@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { describe, expect, test } from 'bun:test'
 
 import { AppError } from '@/lib/errors'
@@ -176,6 +177,16 @@ describe('outOfUsageUntilReset', () => {
 describe('turnFailureCause', () => {
   const wrapped = (notice: string) =>
     new OpenAbRpcError(`**Internal Error** (code: -32603)\nInternal error: ${notice}`, -32603)
+
+  test('DeepSeek Harness with no API key for its provider route needs the agent signed in again', () => {
+    const refused = new OpenAbRpcError(
+      '**Internal Error** (code: -32603)\nInternal error: turn failed: llm-deepseek: no API key for provider route "deepseek-official"; store DEEPSEEK_API_KEY through the credentials service (the web Models page writes it), or export DEEPSEEK_API_KEY in the launching environment',
+      -32603,
+    )
+
+    expect(turnFailureCause(refused)).toBe('auth')
+    expect(isRuntimeAuthRequired(refused)).toBe(true)
+  })
 
   test('names the agent’s own reason a turn could not run', () => {
     expect(turnFailureCause(wrapped("You've hit your weekly limit · resets 4pm (UTC)"))).toBe(

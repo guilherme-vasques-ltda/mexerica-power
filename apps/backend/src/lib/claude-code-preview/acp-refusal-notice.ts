@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // How an agent's refusal reads: its adapter error, its notice, and whether it is out of usage.
 // No imports, so logging can classify a refusal without importing the backend's errors.
 
@@ -71,9 +72,13 @@ const DETAIL_NOTICE = /(?:^|\n)Internal error\n> (?:Error running remote compact
  */
 const CLAUDE_USAGE_LIMIT =
   /^(?:You['’]ve hit your|You['’]ve reached your|You['’]re out of usage credits|[^\n]+? requires usage credits\.|Your org is out of usage|(?:API Error: )?Your account can['’]t receive replies from Claude|(?:The model provider refused the request: )?(?:Free usage limit reached|Key limit exceeded|Prompt tokens limit exceeded)\b)/u
-/** A credential the CLI can no longer use: Claude's `Failed to authenticate: …`, Codex's refusals and 401s, a provider key disabled or revoked (403). */
+/**
+ * A credential the CLI can no longer use: Claude's `Failed to authenticate: …`, Codex's refusals and
+ * 401s, a provider key disabled or revoked (403), and DeepSeek Harness with no key for the provider
+ * route it was set to use (`turn failed: llm-deepseek: no API key for provider route "…"`).
+ */
 const CLAUDE_AUTH_FAILED =
-  /^(?:Failed to authenticate\b|Invalid API key\b|unexpected status 401 Unauthorized\b|.*Please run \/login\b|workspace routing discovery unauthorized\b|Your access token could not be refreshed\b|(?:The model provider refused the request: )?403 Forbidden, Authorization failed\b)/u
+  /^(?:Failed to authenticate\b|Invalid API key\b|unexpected status 401 Unauthorized\b|.*Please run \/login\b|workspace routing discovery unauthorized\b|Your access token could not be refreshed\b|(?:The model provider refused the request: )?403 Forbidden, Authorization failed\b|(?:turn failed: )?(?:[\w-]+: )?no API key for provider route\b)/u
 const BALANCE_EXHAUSTED =
   /^(?:turn failed: )?Insufficient Balance(?: \(request_id: [^)\n]+\))?\.?$/u
 const CREDITS_EXHAUSTED =
