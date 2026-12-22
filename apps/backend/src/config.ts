@@ -71,6 +71,7 @@ import { mexericaSkillsDiscoverConfig } from './config/mexerica-skills-discover'
 import { mexericaChatMapsConfig } from './config/mexerica-chat-maps'
 import { mexericaBotPacksConfig } from './config/mexerica-bot-packs'
 import { mexericaLinearConfig } from './config/mexerica-linear'
+import { mexericaMailConfig } from './config/mexerica-mail'
 import { mexericaPluginPlatformConfig } from './config/mexerica-plugin-platform'
 import { mexericaTranscriptionConfig } from './config/mexerica-transcription'
 import { mexericaVaultEntriesConfig } from './config/mexerica-vault-entries'
@@ -168,6 +169,7 @@ export const config = {
   mexericaSkillLinks: mexericaSkillLinksConfig(),
   mexericaLinear: mexericaLinearConfig(),
   mexericaBotPacks: mexericaBotPacksConfig(),
+  mexericaMail: mexericaMailConfig(),
   mexericaPluginPlatform: mexericaPluginPlatformConfig(),
   mexericaSkillsDiscover: mexericaSkillsDiscoverConfig(),
   mexericaSkillApproval: mexericaSkillApprovalConfig(),

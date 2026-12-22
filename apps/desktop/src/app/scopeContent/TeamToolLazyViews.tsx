@@ -3,7 +3,7 @@ import { Suspense, lazy } from 'react'
 
 import { t } from '../../i18n'
 import { AreaGate } from '../../mexerica/areas/AreaOff'
-import { DRIVE_BROWSER } from '../../mexerica/drive/contract'
+import { DRIVE_BROWSER, driveBrowserIntent } from '../../mexerica/drive/contract'
 
 import type { NuphosDashboardsView } from '../../dashboards/NuphosDashboardsView'
 import type { DrivePage } from '../../lib/teamOverviewNav'
@@ -38,7 +38,7 @@ export function LazyDriveView({ ctx, page }: { ctx: ScopeRenderContext; page: Dr
         page={page}
         teamId={ctx.scope.teamId}
         userId={ctx.currentUserId}
-        documentId={browseOnly ? ctx.filter.slice(DRIVE_BROWSER.length) : ctx.filter}
+        {...(browseOnly ? driveBrowserIntent(ctx.filter) : { documentId: ctx.filter })}
         browseOnly={browseOnly}
         onNavigate={(key, id) =>
           ctx.onSelectActive(
