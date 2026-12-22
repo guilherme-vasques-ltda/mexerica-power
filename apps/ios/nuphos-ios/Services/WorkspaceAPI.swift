@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import Foundation
 import UniformTypeIdentifiers
 
@@ -134,7 +135,7 @@ enum WorkspaceAPI {
 
     /// Uploads photos and files straight to the transfer store, so the chat
     /// request only carries a reference however large the attachments are.
-    static func upload(token: String, team: String, attachments: [ComposerAttachment], progress: Progress) async throws -> TransferUpload {
+    static func upload(token: String, team: String, attachments: [ComposerAttachment], progress: Progress, kept: String? = nil) async throws -> TransferUpload {
         struct Intent: Decodable {
             struct File: Decodable { let relPath: String; let uploadUrl: String }
             let groupId: String
@@ -156,6 +157,10 @@ enum WorkspaceAPI {
                 throw NuphosAPI.Failure.http(400, message: "Choose files between 1 byte and 100 MiB.", serverCode: nil)
             }
             return ("\(index + 1)-" + attachment.uploadName.replacingOccurrences(of: "/", with: "_"), attachment.uploadName, size, type)
+        }
+        // Mexerica (MEP-725): in parts that go on from where they stopped, when the server offers it.
+        if let group = try await MexericaOfflineSend.shared.upload(token: token, team: team, files: files, attachments: attachments, progress: progress, kept: kept) {
+            return TransferUpload(groupId: group, files: files.map { .init(fileName: $0.name, size: $0.size) })
         }
         let path = "teams/\(team)/file-transfers"
         let intent: Intent = try await request(path, token: token, method: "POST", body: .object([

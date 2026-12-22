@@ -444,6 +444,7 @@ struct ConversationView: View {
                 )
                 .mexericaQueue(session, draft: $draft, takeBack: takeBack)
             }
+            MexericaOfflineStrip(teamId: session.teamId, session: session)
             ChatComposerBar(
                 text: $draft,
                 isStreaming: session.isStreaming,
