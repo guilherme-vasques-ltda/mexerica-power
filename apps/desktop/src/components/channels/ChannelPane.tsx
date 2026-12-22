@@ -23,6 +23,8 @@ import { QuoteJumpContext, jumpToMessage } from '../../mexerica/chat-quote/jumpT
 import { QuoteBanner } from '../../mexerica/chat-quote/QuoteBanner'
 import { QuotePopover } from '../../mexerica/chat-quote/QuotePopover'
 import { PanelErrorBoundary } from '../../mexerica/error-recovery/PanelErrorBoundary'
+import { heldMessageRows } from '../../mexerica/held-messages/heldMessageRows'
+import { useHeldMessages } from '../../mexerica/held-messages/useHeldMessages'
 import { useChannelPluginPlans } from '../../mexerica/plugins/chatPlanRows'
 import { IncognitoSidePanel, IncognitoToggle } from '../../mexerica/private-room/Incognito'
 import { useBotChatFailure } from '../../mexerica/turn-failure/useBotChatFailure'
@@ -195,15 +197,21 @@ export function ChannelPane({
   const topicQuestions = useTopicDecisionRows(teamId, bot && botOwned ? bot : undefined)
   const fallbackBot = useBotChatFallback(teamId, channelId, bot, detail && agents, messages)
   const events = detail?.timelineEvents ?? EMPTY_EVENTS
+  const held = useHeldMessages(teamId)
+  const heldRows = useMemo(
+    () => heldMessageRows(teamId, held, [channelId, bot]),
+    [teamId, held, channelId, bot],
+  )
   const extraRows = useMemo(
     () =>
       questions.rows.length === 0 &&
       approvals.length === 0 &&
       cards.length === 0 &&
-      topicQuestions.length === 0
+      topicQuestions.length === 0 &&
+      heldRows.length === 0
         ? EMPTY_ROWS
-        : [...questions.rows, ...approvals, ...cards, ...topicQuestions],
-    [questions.rows, approvals, cards, topicQuestions],
+        : [...questions.rows, ...approvals, ...cards, ...topicQuestions, ...heldRows],
+    [questions.rows, approvals, cards, topicQuestions, heldRows],
   )
 
   function focusComposer() {

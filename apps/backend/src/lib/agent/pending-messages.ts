@@ -22,7 +22,7 @@ import type { PendingUserMessage } from './pending-message-types'
 
 // A queue has no size cap and no expiry: an accepted message waits until it runs,
 // or until its sender is told why it will not.
-const PENDING_TEXT_CHARS = 4_000
+export const PENDING_TEXT_CHARS = 4_000
 
 export function pendingKey(userId: string, sessionId: string): string {
   return `atlas:agentrun-pending:${userId}:${sessionId}`

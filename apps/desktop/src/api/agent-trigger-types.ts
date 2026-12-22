@@ -118,6 +118,7 @@ export type AgentTriggerWebhookDeliveryReason =
   | 'rate_limited'
   | 'paused'
   | 'unavailable'
+  | 'needs_review'
 
 /** MEP-906: compact diagnostics of the latest webhook delivery. */
 export type AgentTriggerWebhookDelivery = {

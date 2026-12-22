@@ -1,0 +1,117 @@
+// Holds a webhook delivery that reads like an order planted for the Bot, before it wakes the Bot
+// (MEP-1558). Checking never blocks: a check that fails lets the delivery through.
+import { createHash } from 'node:crypto'
+
+import { ObjectId } from 'mongodb'
+
+import { config } from '@/config'
+import { renderTriggerMessage } from '@/lib/agent/trigger-executor'
+import { logError, logEvent } from '@/lib/observability'
+import { notifyNudge } from '@/lib/push/notify-entry'
+
+import { accountLanguage, fillTemplate, pushTemplate } from '../push-copy'
+
+import { heldMessages, isDuplicateKey, takeHeldPlace } from './store'
+import { suspiciousExcerpt } from './suspicion'
+
+import type { AgentTrigger } from '@/lib/agent/trigger-db'
+import type { WebhookDeliveryMeta } from '../webhook-inbound'
+import type { HeldMessage } from './store'
+
+export type HoldOutcome =
+  { kind: 'review' } | { kind: 'retry'; reason: 'rate_limited'; retryAfterSeconds: number }
+
+/** The message the Bot would get, and its suspicious excerpt; undefined when it may go through. */
+function suspicious(trigger: AgentTrigger, payload: unknown, meta?: WebhookDeliveryMeta) {
+  try {
+    const message = renderTriggerMessage(trigger, payload, {
+      runKind: 'webhook',
+      ...(meta?.deliveryId ? { deliveryId: meta.deliveryId } : {}),
+      ...(meta?.source ? { webhookSource: meta.source } : {}),
+      ...(meta?.event ? { webhookEvent: meta.event } : {}),
+    })
+    const excerpt = suspiciousExcerpt(message.text, message.outside)
+
+    return excerpt === undefined ? undefined : { ...message, excerpt }
+  } catch (error) {
+    logError('held_message.check_failed', error, { trigger_id: String(trigger._id) })
+
+    return undefined
+  }
+}
+
+/** Undefined when the delivery may wake the Bot now. */
+export async function holdSuspicious(
+  trigger: AgentTrigger,
+  payload: unknown,
+  meta?: WebhookDeliveryMeta,
+  now = new Date(),
+): Promise<HoldOutcome | undefined> {
+  const { targetSessionId: sessionId, teamId, userId } = trigger
+
+  if (!config.mexericaHeldMessages || trigger.triggerType !== 'webhook') return undefined
+  // Without a conversation there is no one to ask: the fire pauses the Trigger, as before.
+  if (!sessionId || !teamId || !trigger._id) return undefined
+  const found = suspicious(trigger, payload, meta)
+
+  if (!found) return undefined
+  const triggerId = trigger._id.toHexString()
+  // The body counts too: a sender that repeats one id for different events loses none of them.
+  const deliveryKey = meta?.deliveryId
+    ? createHash('sha256')
+        .update(JSON.stringify([meta.deliveryId, payload]))
+        .digest('hex')
+    : undefined
+
+  if (deliveryKey && (await heldMessages().findOne({ triggerId, deliveryKey })))
+    return { kind: 'review' }
+  const place = await takeHeldPlace({ triggerId, teamId, userId }, now)
+
+  if (!place.taken) {
+    logEvent('warn', 'held_message.limit_reached', { trigger_id: triggerId })
+
+    return { kind: 'retry', reason: 'rate_limited', retryAfterSeconds: place.retryAfterSeconds }
+  }
+  const row: HeldMessage = {
+    _id: new ObjectId(),
+    teamId,
+    userId,
+    sessionId,
+    triggerId,
+    triggerName: trigger.name,
+    ...(meta?.source ? { source: meta.source } : {}),
+    ...(meta?.event ? { event: meta.event } : {}),
+    ...(deliveryKey ? { deliveryKey } : {}),
+    text: found.text,
+    spans: found.outside,
+    excerpt: found.excerpt,
+    state: 'held',
+    heldAt: now,
+  }
+
+  try {
+    await heldMessages().insertOne(row)
+  } catch (error) {
+    // The same delivery arrived twice at once, and the other one is held.
+    if (isDuplicateKey(error)) return { kind: 'review' }
+    throw error
+  }
+  logEvent('info', 'held_message.held', { trigger_id: triggerId, held_id: String(row._id) })
+  void tellOwner(row).catch((error: unknown) => {
+    logError('held_message.notify_failed', error, { held_id: String(row._id) })
+  })
+
+  return { kind: 'review' }
+}
+
+/** A phone shows no card, so its notice says where to decide. The message itself is never in it. */
+async function tellOwner({ userId, teamId, sessionId, triggerName }: HeldMessage): Promise<void> {
+  const language = await accountLanguage(userId)
+
+  notifyNudge([userId], {
+    sessionId,
+    teamId,
+    title: pushTemplate(language, 'heldMessageTitle'),
+    body: fillTemplate(pushTemplate(language, 'heldMessageBody'), { name: triggerName }),
+  })
+}

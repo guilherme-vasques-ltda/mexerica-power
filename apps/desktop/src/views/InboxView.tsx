@@ -6,6 +6,9 @@ import { toast } from '../components/ui/toast'
 import { useWorkspaceTab } from '../hooks/useWorkspaceTab'
 import { t } from '../i18n'
 import { useAttention } from '../mexerica/berga/useAttention'
+import { waitingMessages } from '../mexerica/held-messages/contract'
+import { InboxHeldMessages } from '../mexerica/held-messages/HeldMessages'
+import { useHeldMessages } from '../mexerica/held-messages/useHeldMessages'
 
 import { AttentionItems } from './inbox/AttentionItems'
 import { ChannelMentions } from './inbox/ChannelMentions'
@@ -36,8 +39,8 @@ type Props = {
 }
 
 /**
- * Teammates asking to use the viewer's own computer, channel @mentions, and Tasks that failed or
- * routines that were paused,
+ * Messages held for looking like a planted order, teammates asking to use the viewer's own
+ * computer, channel @mentions, and Tasks that failed or routines that were paused,
  * above one open question at a time, the one the sidebar's Inbox list opens:
  * only the matches of the search above that list.
  * Answering or dismissing it opens the next and wakes the agent that asked at once.
@@ -53,6 +56,7 @@ export function InboxView({ teamId, refreshKey, onCount, onLoading, onOpenConver
   // An invite is only announced, never listed.
   const mentions = useChannelMentions(teamId)?.filter((mention) => !mention.invited) ?? []
   const attention = useAttention(teamId)
+  const held = waitingMessages(useHeldMessages(teamId))
   const search = useInboxSearch(teamId)
   const rows = all ? shownQuestions(all, search) : undefined
   const open = rows ? openQuestion(rows, selected) : undefined
@@ -109,7 +113,8 @@ export function InboxView({ teamId, refreshKey, onCount, onLoading, onOpenConver
     )
   }
 
-  const caughtUp = all?.length === 0 && mentions.length === 0 && !attention.items?.length
+  const caughtUp =
+    all?.length === 0 && mentions.length === 0 && !attention.items?.length && held.length === 0
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
@@ -118,6 +123,11 @@ export function InboxView({ teamId, refreshKey, onCount, onLoading, onOpenConver
         onOpen={(sessionId) =>
           openListed(teamId, { sessionId, kind: 'channel' }, onOpenConversation)
         }
+      />
+      <InboxHeldMessages
+        teamId={teamId}
+        messages={held}
+        onOpen={(sessionId) => openListed(teamId, { sessionId }, onOpenConversation)}
       />
       <AttentionItems
         teamId={teamId}

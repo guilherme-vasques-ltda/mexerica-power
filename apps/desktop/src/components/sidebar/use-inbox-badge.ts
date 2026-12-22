@@ -1,4 +1,6 @@
 import { useAttention } from '../../mexerica/berga/useAttention'
+import { waitingMessages } from '../../mexerica/held-messages/contract'
+import { useHeldMessages } from '../../mexerica/held-messages/useHeldMessages'
 import { useMentionNotifications } from '../../views/inbox/mentionNotification'
 import { useChannelMentions } from '../../views/inbox/useChannelMentions'
 import { useInboxCount } from '../../views/inbox/useInbox'
@@ -6,15 +8,16 @@ import { useInboxCount } from '../../views/inbox/useInbox'
 /**
  * The Inbox tab's badge: how many questions wait on the viewer, the chats
  * and agents that @mention them (announcing each new one and each invite), and the
- * Tasks that failed or routines that were paused.
+ * Tasks that failed, routines that were paused and messages held for the viewer to decide.
  */
 export function useInboxBadge(teamId: string): number {
   const mentions = useChannelMentions(teamId)
   const attention = useAttention(teamId).items?.length ?? 0
+  const held = waitingMessages(useHeldMessages(teamId)).length
 
   useMentionNotifications(teamId, mentions)
 
   const listed = mentions?.filter((mention) => !mention.invited).length ?? 0
 
-  return useInboxCount(teamId) + listed + attention
+  return useInboxCount(teamId) + listed + attention + held
 }

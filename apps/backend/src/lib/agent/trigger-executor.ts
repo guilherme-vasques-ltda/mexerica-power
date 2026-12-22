@@ -73,8 +73,7 @@ export async function fireTrigger(
   if (!gateOutcome.run) {
     return { sessionId: trigger.targetSessionId ?? '', run: Promise.resolve() }
   }
-  const reportedStatus = readReportedStatus(webhookPayload)
-  const context = templateContext(trigger, triggerId, webhookPayload, options, reportedStatus)
+  const { text, outside } = renderTriggerMessage(trigger, webhookPayload, options)
   // The same stamp a new conversation is filed under. A bound session is not
   // re-stamped, so the turn itself has to carry it for usage attribution.
   const runStamp = buildTriggerRunStamp({
@@ -83,25 +82,56 @@ export async function fireTrigger(
     ...(options.fireId ? { fireId: options.fireId } : {}),
   })
 
-  const outside: OutsideSpan[] = []
-
   // Unbound Triggers never get here: authorization pauses them.
-  const { run } = await deliverToTargetSession(
-    trigger,
-    target,
-    withGateNote(resolveMessageTemplate(trigger.messageTemplate, context, outside), gateOutcome),
-    {
-      outside,
-      fireId: options.fireId,
-      trigger: runStamp,
-      ...(options.runKind === 'scheduled' && options.scheduledFor
-        ? { scheduledFor: options.scheduledFor }
-        : {}),
-      ...(gateOutcome.result?.consentStamp ? { gateConsent: gateOutcome.result.consentStamp } : {}),
-    },
-  )
+  const { run } = await deliverToTargetSession(trigger, target, withGateNote(text, gateOutcome), {
+    outside,
+    fireId: options.fireId,
+    trigger: runStamp,
+    ...(options.runKind === 'scheduled' && options.scheduledFor
+      ? { scheduledFor: options.scheduledFor }
+      : {}),
+    ...(gateOutcome.result?.consentStamp ? { gateConsent: gateOutcome.result.consentStamp } : {}),
+  })
 
   return { sessionId: target.sessionId, run }
+}
+
+/** The message a fire delivers, and where the event's values landed in it. */
+export function renderTriggerMessage(
+  trigger: AgentTrigger,
+  webhookPayload: unknown,
+  options: TriggerFireOptions,
+): { text: string; outside: OutsideSpan[] } {
+  const outside: OutsideSpan[] = []
+  const context = templateContext(
+    trigger,
+    trigger._id!.toHexString(),
+    webhookPayload,
+    options,
+    readReportedStatus(webhookPayload),
+  )
+  const text = resolveMessageTemplate(trigger.messageTemplate, context, outside)
+
+  return { text, outside }
+}
+
+/** Mexerica (MEP-1558): delivers a webhook message its owner released, already rendered. */
+export async function fireHeldMessage(
+  trigger: AgentTrigger,
+  message: { text: string; outside: OutsideSpan[] },
+  fireId: string,
+): Promise<{ run: Promise<unknown> }> {
+  const { target } = await resolveExecutionAuthorization(trigger)
+
+  return deliverToTargetSession(trigger, target, message.text, {
+    outside: message.outside,
+    fireId,
+    trigger: buildTriggerRunStamp({
+      triggerId: trigger._id!.toHexString(),
+      runKind: 'webhook',
+      fireId,
+    }),
+  })
 }
 
 /** Mexerica (MEP-1574): a reads gate that passed adds one fixed sentence it built itself. */

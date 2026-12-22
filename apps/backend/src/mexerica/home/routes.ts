@@ -11,6 +11,7 @@ import { AppError } from '@/lib/errors'
 import { zv } from '@/lib/validate'
 
 import { config } from '@/config'
+import { createHeldMessageRoutes } from '../held-messages/routes'
 import { createLoopRoutes } from '../loops/routes'
 import { createGateReadsRoutes } from '../scheduled-gate/reads/routes'
 
@@ -23,7 +24,11 @@ import type { BotSectionsStore } from './sections-store'
 import type { TeamAuthVariables } from '@/middleware/auth'
 
 /** What this server supports: an app that finds a key missing hides that part. */
-export const MEXERICA_HOME_CAPABILITIES = { botSections: 1, automationCalendar: 1 } as const
+export const MEXERICA_HOME_CAPABILITIES = {
+  botSections: 1,
+  automationCalendar: 1,
+  heldMessages: 1,
+} as const
 
 /** The capabilities, with `loops` only while Loops are switched on and `gateReads` while checks by reads are. */
 export const homeCapabilities = (loops: boolean, gateReads = false) => ({
@@ -72,6 +77,7 @@ export function createMexericaHomeRoutes(deps: Partial<MexericaHomeDeps> = {}) {
   const app = new Hono<{ Variables: TeamAuthVariables }>()
 
   app.get('/capabilities', (c) => c.json(homeCapabilities(loops, gateReads)))
+  app.route('/held-messages', createHeldMessageRoutes())
   if (loops) app.route('/loops', createLoopRoutes())
   if (gateReads) app.route('/trigger-gate-reads', createGateReadsRoutes())
 
