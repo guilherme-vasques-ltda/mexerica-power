@@ -10,8 +10,7 @@ import {
   structureOf,
   textOf,
 } from './gmail-message'
-import { cleanHtml, textOfHtml } from './html'
-import { inlineImages } from './message-fetch'
+import { shownBody } from './message-fetch'
 import {
   bytesOf,
   clean,
@@ -189,19 +188,12 @@ export function createGmailMailbox({ request, ask, verify }: GmailConnection) {
       }
       const plain = await body('text/plain')
       const rich = await body('text/html')
-      const shown =
-        rich && cleanHtml(rich.text, { inline: await inlineImages(read, parts, rich.text), images })
-      const words = plain?.text ?? textOfHtml(shown?.html ?? '')
 
       return {
         ...gmailSummary(row, message),
         cc: peopleOf(message.payload, 'cc'),
         replyTo: peopleOf(message.payload, 'reply-to'),
-        text: words.slice(0, LIMITS.bodyChars),
-        html: shown?.html ?? null,
-        blockedImages: shown?.blockedImages ?? 0,
-        truncated:
-          !!plain?.over || !!rich?.over || !!shown?.truncated || words.length > LIMITS.bodyChars,
+        ...(await shownBody({ plain, rich }, parts, read, images)),
         attachments: parts.filter(isFile).map(fileOf),
       }
     },

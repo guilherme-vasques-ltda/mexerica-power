@@ -38,13 +38,23 @@ function firstTags(html: string) {
   return html.slice(0, end)
 }
 
+const ENDS_LINE = /^(?:br\b|\/(?:blockquote|caption|center|d[dlt]|div|h[1-6]|li|p|pre|tr)$)/u
+const ENDS_CELL = /^\/t[dh]$/u
+
 /** The words of HTML that `cleanHtml` already cleaned, one line for each block. */
 export function textOfHtml(clean: string): string {
-  const lines = clean
-    .replace(/\s+/gu, ' ')
-    .replace(/<br\b[^>]*>|<\/(?:blockquote|caption|center|d[dlt]|div|h[1-6]|li|p|pre|tr)>/gu, '\n')
-    .replace(/<\/t[dh]>/gu, ' ')
-    .replace(/<[^>]*>/gu, '')
+  // Clean HTML writes `<` only where a tag starts.
+  const [first = '', ...rest] = clean.replace(/\s+/gu, ' ').split('<')
+  const words = rest.map((piece) => {
+    const end = piece.indexOf('>')
+
+    if (end < 0) return ''
+    const tag = piece.slice(0, end)
+
+    return `${ENDS_LINE.test(tag) ? '\n' : ENDS_CELL.test(tag) ? ' ' : ''}${piece.slice(end + 1)}`
+  })
+  const lines = [first, ...words]
+    .join('')
     .replaceAll('&lt;', '<')
     .replaceAll('&gt;', '>')
     .replaceAll('&quot;', '"')

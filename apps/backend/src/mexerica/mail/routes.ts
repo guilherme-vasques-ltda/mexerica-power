@@ -40,6 +40,7 @@ const scopeOf = (c: Context<Env>): MailScope => ({
   teamId: c.req.param('teamId')!.toLowerCase(),
   userId: c.get('userId'),
 })
+
 export const stateView = (active: boolean): MailState => ({
   mail: {
     version: MAIL_VERSION,
