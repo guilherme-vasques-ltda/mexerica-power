@@ -1,3 +1,4 @@
+import { isProtectedMemory } from '@/lib/agent/memory-native/freshness'
 import { allows, canonicalReviewText, sameMeaning } from '@/mexerica/memory-control/review-policy'
 import { ownerOfRecord } from '@/mexerica/memory-control/unattended-guard'
 import { fingerprint, unpack } from '@/mexerica/memory-hybrid/cache'
@@ -75,7 +76,8 @@ function eligible(state: Snapshot, now: number) {
       (!row.validUntil || row.validUntil.getTime() > now) &&
       row.origin !== undefined &&
       row.origin !== 'legacy' &&
-      ownerOfRecord(row) === 'bot'
+      ownerOfRecord(row) === 'bot' &&
+      !isProtectedMemory(row)
     )
   })
 }

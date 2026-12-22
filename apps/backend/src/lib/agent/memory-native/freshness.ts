@@ -28,15 +28,20 @@ const DAY_MS = 86_400_000
 const foldCategory = (value: string) =>
   value.trim().toLowerCase().normalize('NFD').replace(/\p{M}/gu, '')
 
-export function memoryShelfLifeDays(input: {
-  type: AgentMemoryRecordType
-  categories?: readonly string[]
-  profileSlot?: number | null
-}): number | null {
-  if (input.profileSlot != null) return null
-  if (input.categories?.some((category) => NEVER_STALE_CATEGORIES.has(foldCategory(category)))) {
-    return null
-  }
+type Protection = { categories?: readonly string[]; profileSlot?: number | null }
+
+/** Pinned to the profile, or a preference, rule or policy: never aged or tidied. */
+export function isProtectedMemory({ categories, profileSlot }: Protection): boolean {
+  return (
+    profileSlot != null ||
+    Boolean(categories?.some((category) => NEVER_STALE_CATEGORIES.has(foldCategory(category))))
+  )
+}
+
+export function memoryShelfLifeDays(
+  input: Protection & { type: AgentMemoryRecordType },
+): number | null {
+  if (isProtectedMemory(input)) return null
 
   return DEFAULT_SHELF_LIFE_DAYS[input.type]
 }

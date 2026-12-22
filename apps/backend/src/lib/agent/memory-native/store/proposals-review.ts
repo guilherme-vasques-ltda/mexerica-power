@@ -34,7 +34,31 @@ function draft(
 export type Draft = ReturnType<typeof draft>
 export type Proposal = Draft &
   Owner & { _id: string; state: 'pending' | 'dismissed' | 'candidate'; createdAt: Date }
-export const proposalId = (owner: Owner, item: Draft) => digest(owner.userId, owner.teamId, item)
+export const proposalId = (owner: Owner, item: Draft | SimilarDraft) =>
+  digest(owner.userId, owner.teamId, item)
+
+type MemoryRef = { memoryId: string; revision: number }
+export type SimilarDraft = MemoryRef & {
+  kind: 'similar'
+  otherId: string
+  otherRevision: number
+  refs: [MemoryRef, MemoryRef]
+}
+
+/** Contract only: nothing queues it yet, and ReviewItem does not know this kind.
+ * Same pair and revisions, same key in either order; a new revision is a new key. */
+export function similarDraft(a: MemoryRef, b: MemoryRef): SimilarDraft {
+  const [first, second] = a.memoryId < b.memoryId ? [a, b] : [b, a]
+  const ref = ({ memoryId, revision }: MemoryRef) => ({ memoryId, revision })
+
+  return {
+    ...ref(first),
+    kind: 'similar',
+    otherId: second.memoryId,
+    otherRevision: second.revision,
+    refs: [ref(first), ref(second)],
+  }
+}
 
 function afterHumanEdit(row: AgentMemoryRecord, q: Quote) {
   return row.origin !== 'human' || q.at.getTime() > row.updatedAt.getTime()
