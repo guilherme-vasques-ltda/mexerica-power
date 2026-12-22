@@ -75,6 +75,7 @@ export type WindowChannelsApi = {
   agentListChannelMentions(teamId: string): Promise<{ mentions: ChannelMention[] }>
   agentListChannelAgents(channelId: string, teamId: string): Promise<{ agents: ChannelAgent[] }>
   agentGetBotChatPlan(channelId: string, teamId: string): Promise<unknown>
+  agentGetWorkPlan(sessionId: string, teamId: string): Promise<unknown>
   agentAddChannelAgent(
     channelId: string,
     teamId: string,

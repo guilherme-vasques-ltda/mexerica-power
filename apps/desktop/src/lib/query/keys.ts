@@ -60,6 +60,9 @@ export const queryKeys = {
   /** The Bot's checklist in its owner's private chat. */
   botChatPlan: (teamId: string, channelId: string) =>
     [...queryKeys.team(teamId), 'bot-chat-plan', channelId] as const,
+  /** A conversation's last checklist, for the Work section beside it. */
+  workPlan: (teamId: string, sessionId: string) =>
+    [...queryKeys.team(teamId), 'work-plan', sessionId] as const,
   /** What the objects posts point to are now (#6602), each read once for every post naming it. */
   entityRefs: (teamId: string) => [...queryKeys.team(teamId), 'entity-ref'] as const,
   entityRef: (teamId: string, kind: string, id: string) =>

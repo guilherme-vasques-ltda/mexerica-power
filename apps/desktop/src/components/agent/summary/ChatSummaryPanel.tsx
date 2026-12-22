@@ -7,6 +7,7 @@ import { t } from '../../../i18n'
 import { useAgentRuntimeStates } from '../../../lib/agentRuntimeStates'
 import { setChatSummaryOpen, useChatSummaryDocked } from '../../../lib/chatSummaryPanel'
 import { PanelErrorBoundary } from '../../../mexerica/error-recovery/PanelErrorBoundary'
+import { useWorkSection } from '../../../mexerica/bot-plan/useWorkSection'
 import { shellsFromRuntimeState } from '../panel/shells'
 
 import { BackgroundTasksSection } from './ChatSummaryBackgroundTasks'
@@ -163,6 +164,13 @@ function SummaryBody({
   const triggerHome = summaryTriggerHome(sessionId, conversation)
   const changes = changesOf(conversation?.linkedResources ?? [])
   const background = shellsFromRuntimeState(runtimeStates.get(sessionId))
+  // Mexerica (MEX-2044): what the agent did, is on and has next, from its own checklist.
+  const work = useWorkSection({
+    sessionId,
+    teamId,
+    runtimeState: runtimeStates.get(sessionId),
+    onOpenRequest,
+  })
   const { floating, style } = useSummaryPlacement(frameRef, selected !== null, docked)
 
   useDismissOutside(rootRef, dismiss, floating && !closing, popover)
@@ -202,6 +210,7 @@ function SummaryBody({
             key={teamId}
             teamId={teamId}
             sections={[
+              work,
               Boolean(access) && { id: 'access', title: t('Access'), content: access },
               background.length > 0 && {
                 id: 'background',
