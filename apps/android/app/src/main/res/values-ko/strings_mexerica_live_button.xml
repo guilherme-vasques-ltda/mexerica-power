@@ -3,4 +3,5 @@
     <string name="mexerica_live_voice_button">실시간 음성</string>
     <string name="mexerica_live_voice_off">이 서버에서는 실시간 음성을 사용할 수 없습니다.</string>
     <string name="mexerica_live_voice_needs_key">실시간으로 대화하려면 설정 &gt; 음성에서 OpenAI 또는 Google 키를 저장하세요.</string>
+    <string name="mexerica_bot_live_off">이 Bot의 통화가 꺼져 있습니다. 설정 &gt; 음성에서 켜세요.</string>
 </resources>

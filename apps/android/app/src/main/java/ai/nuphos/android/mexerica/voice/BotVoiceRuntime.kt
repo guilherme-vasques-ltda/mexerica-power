@@ -55,6 +55,16 @@ class BotReading private constructor(val target: BotVoiceTarget, val revision: S
 
 /** How the owner's Bot's live area places a call; a provider without a working key is never swapped for another. */
 object BotCall {
+    /** Why the Bot's own live area keeps a call from starting; the button stays and says it, as on iOS. */
+    enum class Blocker { Unread, Off, Key }
+
+    fun blocker(value: LiveValue?, usable: List<String>): Blocker? = when {
+        value == null -> Blocker.Unread
+        !value.enabled -> Blocker.Off
+        provider(value, usable, "") == null -> Blocker.Key
+        else -> null
+    }
+
     /** The provider to call with: the Bot's own while it has a working key, else the account's when the Bot follows it. */
     fun provider(value: LiveValue, usable: List<String>, account: String?): String? = when {
         !value.enabled -> null

@@ -235,6 +235,16 @@ fun ChannelScreen(
     // A Bot whose computer is a paused Box its owner can resume: a post wakes it first, as on iOS (ChannelView.swift:42-50).
     val botPresence = session.agents.firstOrNull { it.sessionId == session.botId }?.presence?.state
     val ownsBot = viewerId != null && session.agents.any { it.sessionId == session.botId && it.ownerId == viewerId }
+    // Mexerica: the owner calls the Bot from its direct chat too, under the rules of iOS (ChannelView.swift, liveCallBot).
+    val liveCallBot = bot?.takeIf {
+        ai.nuphos.android.mexerica.voice.BotDirectCall.allows(
+            channelId = session.channelId, directBotId = session.botId, sessionId = it.sessionId,
+            channelTeamId = session.teamId, sessionTeamId = it.teamId, activeTeamId = teamId,
+            currentSignIn = auth.token != null && viewerId != null, consent = auth.aiAllowed, ownsChannelBot = ownsBot,
+            channelWritable = session.loaded && session.loadError == null && !session.readOnly,
+            botWritable = it.isBot && it.loaded && it.isOwner && !it.readOnly && !it.fromDevice && it.loadError == null,
+        )
+    }
     LaunchedEffect(store, session.botId, botPresence) {
         if (session.botId != null && botPresence != null) store.refreshRuntimeDevices()
     }
@@ -480,10 +490,12 @@ fun ChannelScreen(
                 }
             }
             ChannelComposer(session, writable && session.wakingPostId == null && !session.wakeFailed,
-                waking = bot?.runtimeId?.takeIf { pausedBox != null }?.let { ChannelSession.BoxWake(it) })
+                waking = bot?.runtimeId?.takeIf { pausedBox != null }?.let { ChannelSession.BoxWake(it) },
+                liveCall = liveCallBot?.let { { ai.nuphos.android.mexerica.voice.LiveCallButton(it) } })
         }
         }
     }
+    liveCallBot?.let { key(it) { ai.nuphos.android.mexerica.voice.LiveCallHost(it) } }
     val entity = shownEntity
     if (entity != null && auth.token != null) {
         val bot = entity.sessionId
@@ -1406,7 +1418,8 @@ internal fun TypingDots(modifier: Modifier = Modifier, size: androidx.compose.ui
 
 /** The conversation composer, posting to the chat: photos, files, paste and dictation work as there. */
 @Composable
-private fun ChannelComposer(session: ChannelSession, writable: Boolean, waking: ChannelSession.BoxWake? = null) {
+private fun ChannelComposer(session: ChannelSession, writable: Boolean, waking: ChannelSession.BoxWake? = null,
+    liveCall: (@Composable () -> Unit)? = null) {
     val context = androidx.compose.ui.platform.LocalContext.current.applicationContext
     val store = LocalAgentStore.current
     val auth = LocalAuthSession.current
@@ -1461,6 +1474,7 @@ private fun ChannelComposer(session: ChannelSession, writable: Boolean, waking: 
         placeholder = stringResource(R.string.chats_message_placeholder, session.title),
         // Choosing to reply raises the keyboard.
         focusRequest = session.replyRequests,
+        liveCall = liveCall,
     )
 }
 

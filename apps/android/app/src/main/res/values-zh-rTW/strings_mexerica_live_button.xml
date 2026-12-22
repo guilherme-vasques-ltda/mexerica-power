@@ -3,4 +3,5 @@
     <string name="mexerica_live_voice_button">即時語音</string>
     <string name="mexerica_live_voice_off">此伺服器不提供即時語音。</string>
     <string name="mexerica_live_voice_needs_key">要即時通話，請在 設定 &gt; 語音 中儲存 OpenAI 或 Google 金鑰。</string>
+    <string name="mexerica_bot_live_off">此 Bot 的通話已關閉。請在 設定 &gt; 語音 中開啟。</string>
 </resources>
