@@ -14,6 +14,7 @@ import { zv } from '@/lib/validate'
 import { config } from '@/config'
 import { createHeldMessageRoutes } from '../held-messages/routes'
 import { createLoopRoutes } from '../loops/routes'
+import { createScheduledCheckRoutes } from '../scheduled-gate/once/routes'
 import { createGateReadsRoutes } from '../scheduled-gate/reads/routes'
 
 import { MAX_WINDOW_DAYS, automationRuns, calendarAutomation } from './automation-runs'
@@ -35,10 +36,11 @@ export const MEXERICA_HOME_CAPABILITIES = {
 } as const
 
 /** The capabilities, with `loops` only while Loops are switched on and `gateReads` while checks by reads are. */
-export const homeCapabilities = (loops: boolean, gateReads = false) => ({
+export const homeCapabilities = (loops: boolean, gateReads = false, scheduledChecks = false) => ({
   ...MEXERICA_HOME_CAPABILITIES,
   ...(loops ? { loops: 1 } : {}),
   ...(gateReads ? { gateReads: 1 } : {}),
+  ...(scheduledChecks ? { scheduledChecks: 1 } : {}),
 })
 
 export type MexericaHomeDeps = {
@@ -47,6 +49,7 @@ export type MexericaHomeDeps = {
   now: () => Date
   loops: boolean
   gateReads: boolean
+  scheduledChecks: boolean
   statusReaders: Partial<StatusReaders>
   /** Read again once the summary is built: access lost meanwhile sends nothing. */
   stillMember: (userId: string, teamId: string) => Promise<boolean>
@@ -58,6 +61,7 @@ const liveDeps: MexericaHomeDeps = {
   now: () => new Date(),
   loops: config.mexericaLoops,
   gateReads: config.mexericaGateReads.enabled,
+  scheduledChecks: config.mexericaScheduledChecks,
   statusReaders: {},
   stillMember: async (userId, teamId) => Boolean(await getTeamMembership(userId, teamId)),
 }
@@ -82,15 +86,16 @@ const windowSchema = z
   })
 
 export function createMexericaHomeRoutes(deps: Partial<MexericaHomeDeps> = {}) {
-  const { store, triggers, now, loops, gateReads, statusReaders, stillMember } = {
+  const { store, triggers, now, loops, gateReads, scheduledChecks, statusReaders, stillMember } = {
     ...liveDeps,
     ...deps,
   }
   const app = new Hono<{ Variables: TeamAuthVariables }>()
 
-  app.get('/capabilities', (c) => c.json(homeCapabilities(loops, gateReads)))
+  app.get('/capabilities', (c) => c.json(homeCapabilities(loops, gateReads, scheduledChecks)))
   app.route('/held-messages', createHeldMessageRoutes())
   if (loops) app.route('/loops', createLoopRoutes())
+  if (scheduledChecks) app.route('/scheduled-checks', createScheduledCheckRoutes())
   if (gateReads) app.route('/trigger-gate-reads', createGateReadsRoutes())
 
   app.get('/sections', async (c) =>
