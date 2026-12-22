@@ -6,6 +6,7 @@ import { Hono } from 'hono'
 import { useAgentDb } from '@/lib/test/doubles/agent-db'
 import { useDb } from '@/lib/test/doubles/db'
 import { useIdentity } from '@/lib/test/doubles/identity'
+import { noReservedBots, useReservedBoundary } from '@/lib/test/doubles/reserved-boundary'
 import { agent } from '@/routes/agent/router'
 
 import { rewindFields } from './view'
@@ -14,6 +15,7 @@ const teamId = 'aaaaaaaaaaaaaaaaaaaaaaaa'
 const caller = 'bbbbbbbbbbbbbbbbbbbbbbbb'
 let owner = caller
 
+useReservedBoundary(noReservedBots)
 useIdentity({
   authenticateToken: async (token) =>
     ({
