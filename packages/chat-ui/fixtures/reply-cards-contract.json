@@ -241,13 +241,7 @@
         }
       },
       "drawn": "status-list",
-      "order": [
-        "Loja Sul",
-        "Loja Oeste",
-        "Loja Norte",
-        "Loja Centro",
-        "Loja Leste"
-      ]
+      "order": ["Loja Sul", "Loja Oeste", "Loja Norte", "Loja Centro", "Loja Leste"]
     },
     {
       "name": "fifty items",

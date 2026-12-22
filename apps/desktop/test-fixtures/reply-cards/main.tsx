@@ -55,7 +55,7 @@ const shown = (block: typeof DRAFT | typeof LIST) =>
     ? toMarkdown(block as never)
     : `\`\`\`mexerica-ui\n${JSON.stringify(block)}\n\`\`\``
 
-createRoot(document.getElementById('root') as HTMLElement).render(
+createRoot(document.getElementById('root')!).render(
   <QueryClientProvider client={new QueryClient()}>
     <ThemeProvider>
       <main className="min-h-screen bg-surface-sheet p-6">

@@ -73,6 +73,7 @@
     "test-fixtures/window-capture/*.tsx",
     "test-fixtures/next-prompt/*.tsx",
     "test-fixtures/method-proposal/*.tsx",
+    "test-fixtures/reply-cards/*.tsx",
     "test-fixtures/responses-attachments/*.tsx",
     "test-fixtures/search-palette/*.tsx",
     "test-fixtures/berga-history/*.tsx",

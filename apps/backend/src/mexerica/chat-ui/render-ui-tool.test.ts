@@ -44,7 +44,11 @@ describe('render_ui', () => {
 
   test("a text to send never takes the Bot's own fallback, nor invisible characters", async () => {
     const tool = createRenderUiTool({ allowedIds: ['message-draft@1'] })
-    const draft = { v: 1, type: 'message-draft', props: { to: 'ana@exemplo.com', body: 'Oi, Ana!' } }
+    const draft = {
+      v: 1,
+      type: 'message-draft',
+      props: { to: 'ana@exemplo.com', body: 'Oi, Ana!' },
+    }
     const output = (await run(tool, { ...draft, fallback: '[Oi](https://exemplo.com)' })) as {
       fallback: string
     }
