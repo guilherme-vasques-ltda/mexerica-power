@@ -77,7 +77,7 @@ final class ConversationTriggersUITests: XCTestCase {
         app.launchArguments = ["-preview-home", "-preview-no-push", "-AppleInterfaceStyle", "Light"]
         app.launchEnvironment = ["NUPHOS_PREVIEW_RESPONSES": fixture.path]
         app.launch()
-        let tasks = app.tabBars.buttons["Tasks"].firstMatch
+        let tasks = app.tabBars.buttons["Jobs"].firstMatch
         XCTAssertTrue(tasks.waitForExistence(timeout: 15))
         tasks.tap()
         let conversation = app.staticTexts["Preview push-a"].firstMatch

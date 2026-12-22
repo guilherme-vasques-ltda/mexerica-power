@@ -249,7 +249,7 @@ class PullRefreshFixtureDeviceTest {
         historyRelease.countDown()
         settled()
         waitText("Normal history")
-        compose.onNodeWithText("Loading tasks…").assertDoesNotExist()
+        compose.onNodeWithText("Loading jobs…").assertDoesNotExist()
     }
 
     @Test fun resumeReadsNewRemoteHistoryWithoutRelaunch() {

@@ -318,7 +318,7 @@ class LaunchWithoutNetworkDeviceTest {
         compose.waitUntil(10_000) { auth.aiAllowed }
         showTasks()
         awaitText("Plan the launch")
-        compose.onNodeWithText("Couldn't load tasks").assertDoesNotExist()
+        compose.onNodeWithText("Couldn't load jobs").assertDoesNotExist()
         capture("lists-1-offline-tasks")
         showPage("chats")
         awaitText("Design review")

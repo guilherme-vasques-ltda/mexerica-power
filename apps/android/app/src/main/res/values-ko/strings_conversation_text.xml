@@ -78,7 +78,7 @@
     <string name="convtext_transfer_size_mismatch">전송 크기가 선택한 바이트와 일치하지 않습니다.</string>
     <string name="convtext_transfer_expiry_invalid">전송 만료 시간이 올바르지 않습니다.</string>
     <string name="convtext_storage_upload_failed">저장소 업로드에 실패했습니다(%1$d). 보관된 묶음을 다시 시도하세요.</string>
-    <string name="convtext_untitled_task">제목 없는 태스크</string>
+    <string name="convtext_untitled_task">제목 없는 작업</string>
     <string name="convtext_attachment">첨부 파일</string>
     <string name="convtext_user">사용자</string>
     <string name="convtext_file">파일</string>
