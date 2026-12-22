@@ -452,6 +452,24 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Native memory controls', () => {
     expect((await teamWrite()).ok).toBe(true)
   })
 
+  test('settings report search by meaning without leaking where it is installed', async () => {
+    const saved = config.memoryEncoderDir
+
+    try {
+      config.memoryEncoderDir = undefined
+      const off = (await (await call('memory-settings')).json()) as Record<string, unknown>
+
+      expect(off).toMatchObject({ revision: 0, paused: false, semantic: { status: 'off' } })
+      config.memoryEncoderDir = 'secret-folder/encoder'
+      const response = await (await call('memory-settings')).text()
+
+      expect(JSON.parse(response)).toHaveProperty('semantic', { status: 'failed' })
+      expect(response).not.toContain('secret-folder')
+    } finally {
+      config.memoryEncoderDir = saved
+    }
+  })
+
   test('query synonym expansion preserves the original personal recall index', async () => {
     const key = await fact('Reuniões curtas funcionam melhor')
 

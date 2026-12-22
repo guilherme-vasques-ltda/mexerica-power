@@ -334,6 +334,29 @@ test('disabled provider leaves every tab accessible, with revisioned private tas
   )
 })
 
+test('memory health names each search state and stays hidden on servers without it', async () => {
+  const states = [
+    ['ready', /Search by meaning.*even when you use different words.*Working normally/],
+    ['loading', /Until it is ready, Bots only find.*Getting ready/],
+    ['off', /Bots only find memories with matching words\..*Off on this server/],
+    ['failed', /Until it is back, Bots only find.*Unavailable right now/],
+  ] as const
+
+  await render()
+  await click('Preferences')
+  assert.match(body.textContent, /Pause personal memory/)
+  assert.doesNotMatch(body.textContent, /Memory health/)
+  for (const [status, text] of states) {
+    settings = { ...settings, semantic: { status } }
+    await act(async () => client.invalidateQueries())
+    assert.match(body.textContent, /Memory health/)
+    assert.match(body.textContent, text)
+  }
+  settings = { ...settings, semantic: { status: 'new-state' as 'off' } }
+  await act(async () => client.invalidateQueries())
+  assert.doesNotMatch(body.textContent, /Memory health/)
+})
+
 test('personal evidence requires explicit approval and never publishes a Skill', async () => {
   await render()
   await click('Reviews')
