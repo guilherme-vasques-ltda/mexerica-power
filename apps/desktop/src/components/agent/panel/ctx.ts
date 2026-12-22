@@ -287,4 +287,5 @@ export type PanelRenderState = {
   switchingConversation: boolean
 }
 
-export type PanelViewCtx = PanelCtx & PanelRenderState
+export type PanelViewCtx = PanelCtx &
+  PanelRenderState & { refreshConversation: (scope: string) => Promise<void> }

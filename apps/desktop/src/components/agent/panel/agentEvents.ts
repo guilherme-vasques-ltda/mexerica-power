@@ -5,6 +5,7 @@ import { noteResponsesCoverage } from '../../../mexerica/responses-attachments/h
 
 import { applyStreamEvent } from './agentEventsApply'
 import { handleSseControlFrame } from './agentEventsSse'
+import { unconfirmedChatNotice } from './conversationCatchUp'
 import { adoptSideStream, dispatchedDraft, failQueued, takeSideSend } from './queuedAutoSend'
 import { provesStored } from './sessionActions'
 import { normalizeAgentError } from './stall'
@@ -56,9 +57,10 @@ export function followSideSend(
   // Not queued: the message stays in the strip with why, to be sent again (#5951).
   if (SIDE_SEND_FAILED.has(evType)) {
     const reason = sideSendFailure(ev)
+    const unconfirmed = evType === 'chat-unconfirmed' || evType === 'aborted'
 
     ctx.setTabs((tabs) =>
-      tabs.map((t) => (t.id === tabId && draft ? failQueued(t, draft.id, reason) : t)),
+      tabs.map((t) => (t.id === tabId && draft ? failQueued(t, draft.id, reason, unconfirmed) : t)),
     )
 
     return
@@ -72,9 +74,16 @@ export function followSideSend(
 }
 
 // Events that end a side send without the server holding its message.
-const SIDE_SEND_FAILED = new Set(['runtime-not-ready', 'error', 'aborted', 'agent-setup-required'])
+const SIDE_SEND_FAILED = new Set([
+  'runtime-not-ready',
+  'error',
+  'aborted',
+  'agent-setup-required',
+  'chat-unconfirmed',
+])
 
 export function sideSendFailure(ev: Record<string, unknown>): string {
+  if (ev.type === 'chat-unconfirmed' || ev.type === 'aborted') return unconfirmedChatNotice()
   if (ev.type === 'error' && typeof ev.error === 'string') return normalizeAgentError(ev.error)
   if (ev.type === 'agent-setup-required' && typeof ev.message === 'string') return ev.message
   if (ev.type === 'runtime-not-ready') return t("The runtime isn't ready yet")

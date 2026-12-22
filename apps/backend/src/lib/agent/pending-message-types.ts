@@ -41,6 +41,8 @@ export type PendingUserMessage = {
    * minute). Absent on messages queued before it existed; `receivedAt` stays its arrival.
    */
   scheduledFor?: string
+  /** Mexerica (MEP-1574): the consent a reads check passed under; checked again before the turn runs. */
+  gateConsent?: string
   id: string
   /** Execution principal this instruction is allowed to steer. */
   actorUserId?: string

@@ -1,7 +1,11 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 
-import { choiceOf, choiceValue, parseTeamDefaultModel } from './teamDefaultModel.ts'
+import {
+  choiceOf,
+  choiceValue,
+  parseTeamDefaultModel,
+} from '../../../shared/mexerica/team-default-model.ts'
 
 test('a server without the setting answers null, and the app shows nothing', () => {
   assert.deepEqual(parseTeamDefaultModel(null), { supported: false })

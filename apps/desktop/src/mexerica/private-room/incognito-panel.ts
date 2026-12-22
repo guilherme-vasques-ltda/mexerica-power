@@ -9,6 +9,7 @@ const DEFAULT: IncognitoPanelState = { bot: null, expanded: false, width: 400 }
 
 const listeners = new Set<() => void>()
 let state = DEFAULT
+let opening = 0
 
 export const clampIncognitoWidth = (width: number) =>
   Math.round(Math.min(INCOGNITO_PANEL_MAX, Math.max(INCOGNITO_PANEL_MIN, width)))
@@ -22,6 +23,7 @@ export function setIncognitoPanel(patch: Partial<IncognitoPanelState>) {
 
   next.width = clampIncognitoWidth(next.width)
   if (!next.bot) next.expanded = false
+  if (next.bot !== state.bot) opening += 1
   state = next
   for (const listener of listeners) listener()
 }
@@ -35,6 +37,7 @@ const subscribe = (listener: () => void) => {
 }
 
 export const incognitoPanel = (): IncognitoPanelState => state
+export const incognitoOpening = () => opening
 
 export function useIncognitoPanel(): IncognitoPanelState {
   return useSyncExternalStore(subscribe, incognitoPanel, () => DEFAULT)

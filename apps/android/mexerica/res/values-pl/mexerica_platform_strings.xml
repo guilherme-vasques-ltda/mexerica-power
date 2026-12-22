@@ -1,0 +1,22 @@
+<resources>
+    <string name="mexerica_platform_empty">Nie ma jeszcze Mexerica Plugins do pokazania.</string>
+    <string name="mexerica_platform_off">Wyłączony</string>
+    <string name="mexerica_platform_unavailable">Niedostępne</string>
+    <string name="mexerica_platform_reason_active">Gotowy do użycia.</string>
+    <string name="mexerica_platform_reason_off">Niewłączony dla Twojego zespołu, konta ani tego Bota, albo jeszcze niepołączony.</string>
+    <string name="mexerica_platform_reason_unavailable">Nie udało się teraz sprawdzić tej wtyczki. Spróbuj ponownie za chwilę.</string>
+    <string name="mexerica_platform_origin_builtin">W zestawie z aplikacją</string>
+    <string name="mexerica_platform_origin_official">Oficjalna</string>
+    <string name="mexerica_platform_origin_third_party">Zewnętrzna</string>
+    <string name="mexerica_platform_gmail">Boty czytają i wysyłają e-maile z kont Gmail, na które pozwolisz.</string>
+    <string name="mexerica_platform_refusal_suspended">Ta wtyczka jest wstrzymana. Twoje ustawienia zostały zachowane.</string>
+    <string name="mexerica_platform_refusal_team">Twój zespół nie włączył tej wtyczki.</string>
+    <string name="mexerica_platform_refusal_holder">Właściciel konta nie zezwolił na tę wtyczkę.</string>
+    <string name="mexerica_platform_refusal_bot">Ten Bot nie może używać tej wtyczki.</string>
+    <string name="mexerica_platform_refusal_channel">To połączenie nie może używać tej wtyczki.</string>
+    <string name="mexerica_platform_refusal_server">Ta wtyczka jest wyłączona na tym serwerze.</string>
+    <string name="mexerica_platform_refusal_service">Ta wtyczka jest wyłączona w ustawieniach swojej usługi.</string>
+    <string name="mexerica_platform_refusal_cannot">Ta wtyczka tego nie potrafi.</string>
+    <string name="mexerica_platform_refusal_default">Ta czynność nie została dozwolona.</string>
+    <string name="mexerica_platform_active">Aktywny</string>
+</resources>

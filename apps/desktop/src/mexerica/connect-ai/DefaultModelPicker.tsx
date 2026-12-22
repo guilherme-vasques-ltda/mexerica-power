@@ -1,100 +1,278 @@
-import { useQueries, useQuery } from '@tanstack/react-query'
-import { useState } from 'react'
+import { queryOptions, useMutation, useQueries, useQuery } from '@tanstack/react-query'
+import { useId, useLayoutEffect, useRef } from 'react'
 
-import { api } from '../../api'
+import { Button } from '../../components/ui/button'
 import { AppSelect } from '../../components/ui/select'
 import { toast } from '../../components/ui/toast'
 import { useCurrentUser } from '../../hooks/useCurrentUser'
 import { t } from '../../i18n'
 import { queryClient } from '../../lib/query/client'
-import { teamMembersQuery } from '../../lib/query/team'
+import { queryKeys } from '../../lib/query/keys'
 
-import { choiceOf, choiceValue, parseTeamDefaultModel } from './teamDefaultModel'
+import { useDefaultModelVisit } from './useDefaultModelVisit'
+import { choiceOf, choiceValue } from '../../../shared/mexerica/team-default-model'
 
 import type { ConnectionRow } from './ConnectionList'
-import type { TeamDefaultModel } from './teamDefaultModel'
+import type { Visit } from './useDefaultModelVisit'
+import type { ModelSetting, TeamDefaultModel } from '../../../shared/mexerica/team-default-model'
 
 const NONE = 'none'
-const defaultKey = (teamId: string) => ['mexerica-team-default-model', teamId] as const
 
-async function modelChoices(teamId: string, runtimeId: string) {
-  const config = await api.atlasGetRuntimeModelConfig(teamId, runtimeId, {})
+type Connections = { rows: ConnectionRow[]; inventory?: 'pending' | 'error' | 'success' }
 
-  return config.options.find((option) => option.kind === 'model')?.options ?? []
+export function DefaultModelPicker({ teamId, ...connections }: { teamId: string } & Connections) {
+  const userId = useCurrentUser()?.id
+
+  return userId ? (
+    <Opening
+      key={JSON.stringify([teamId, userId])}
+      teamId={teamId}
+      userId={userId}
+      {...connections}
+    />
+  ) : null
 }
 
-/** The model a new Bot starts with when nobody picks one; set by a team administrator. */
-export function DefaultModelPicker({ teamId, rows }: { teamId: string; rows: ConnectionRow[] }) {
-  const me = useCurrentUser()
-  const { data: members } = useQuery(teamMembersQuery(teamId), queryClient)
-  const admin = members?.some(
-    (member) => member.id === me?.id && !member.removedAt && member.role === 'ADMINISTRATOR',
-  )
-  const [saving, setSaving] = useState(false)
-  const { data } = useQuery(
+function Opening({
+  teamId,
+  userId,
+  ...connections
+}: {
+  teamId: string
+  userId: string
+} & Connections) {
+  const visit = useDefaultModelVisit(teamId, userId)
+
+  return visit ? <Setting key={visit.id} visit={visit} {...connections} /> : null
+}
+
+function settingQuery({ scope, id }: Visit) {
+  return queryOptions({
+    queryKey: queryKeys.teamDefaultModel(scope.teamId, scope.userId, scope.epoch, id),
+    queryFn: () => window.api.mexericaTeamDefaultModel(scope),
+    gcTime: 0,
+    staleTime: Infinity,
+    refetchOnWindowFocus: 'always',
+    retry: false,
+    networkMode: 'always',
+    refetchInterval: (query) => (query.state.data?.state === 'ready' ? 60_000 : false),
+  })
+}
+
+function useCatalogs(visit: Visit, eligible: ConnectionRow[], revision: number) {
+  const { queryKey } = settingQuery(visit)
+
+  return useQueries(
     {
-      queryKey: defaultKey(teamId),
-      queryFn: async () => parseTeamDefaultModel(await window.api.mexericaTeamDefaultModel(teamId)),
-    },
-    queryClient,
-  )
-  const models = useQueries(
-    {
-      queries: rows.map((row) => ({
-        queryKey: ['mexerica-default-model-choices', teamId, row.runtimeId],
-        queryFn: () => modelChoices(teamId, row.runtimeId),
-        enabled: data?.supported === true,
-        staleTime: 60_000,
+      queries: eligible.map(({ runtimeId }) => ({
+        queryKey: queryKeys.defaultModelCatalog(queryKey, revision, runtimeId),
+        queryFn: async ({ signal }: { signal: AbortSignal }) => {
+          const result = await window.api.mexericaDefaultModelCatalog(visit.scope, runtimeId)
+
+          signal.throwIfAborted()
+          if (result.state === 'denied' || result.state === 'ended') {
+            const current = queryClient.getQueryState(queryKey)
+
+            if (
+              visit.active &&
+              current?.dataUpdatedAt === revision &&
+              current.fetchStatus === 'idle'
+            )
+              queryClient.setQueryData<ModelSetting>(queryKey, { state: result.state })
+          }
+
+          return result
+        },
+        gcTime: 0,
+        retry: false,
+        networkMode: 'always' as const,
+        refetchOnWindowFocus: false,
       })),
     },
     queryClient,
   )
+}
 
-  if (!data?.supported) return null
-  const options = rows.flatMap((row, index) =>
-    (models[index]?.data ?? []).map((model) => ({
-      value: choiceValue({ runtimeId: row.runtimeId, model: model.value }),
-      label: t('{connection} · {model}', { connection: row.label, model: model.name }),
-    })),
+function Setting({ visit, rows, inventory }: { visit: Visit } & Connections) {
+  const restoreFocus = useRef(false)
+  const pickerId = useId()
+  const { scope } = visit
+  const mutation = useMutation(
+    {
+      mutationFn: async (value: TeamDefaultModel | null) =>
+        visit.active
+          ? window.api.mexericaSaveTeamDefaultModel(scope, value)
+          : { state: 'ended' as const },
+      networkMode: 'always',
+      gcTime: 0,
+    },
+    queryClient,
   )
-  const current = data.value ? choiceValue(data.value) : NONE
+  const saving = mutation.isPending
+  const query = settingQuery(visit)
+  const preset = useQuery({ ...query, enabled: !saving }, queryClient)
+  const reading = preset.isPending || preset.isFetching
+  const setting = !reading && preset.isSuccess && preset.data.state === 'ready' ? preset.data : null
+  const eligible = setting && !saving ? rows.filter((row) => row.eligibility === 'ready') : []
+  const catalogs = useCatalogs(visit, eligible, preset.dataUpdatedAt)
 
-  const save = async (value: TeamDefaultModel | null) => {
-    setSaving(true)
-    try {
-      await window.api.mexericaSaveTeamDefaultModel(teamId, value)
-    } catch (cause) {
-      toast.apiError(t('Could not save the default model'), cause, {
-        fallback: t('Try again in a moment.'),
+  const denied =
+    preset.data?.state === 'denied' ||
+    catalogs.some((q) => q.data?.state === 'denied' || q.data?.state === 'ended')
+  const failed = preset.isError || preset.data?.state === 'failed'
+  const loading =
+    reading ||
+    inventory === 'pending' ||
+    rows.some((row) => row.eligibility === 'loading') ||
+    catalogs.some((q) => q.isPending || q.isFetching)
+  const connectionError = inventory === 'error' || rows.some((row) => row.eligibility === 'error')
+  const catalogError = catalogs.some((q) => q.isError || q.data?.state === 'failed')
+  const options = denied
+    ? []
+    : eligible.flatMap((row, index) => {
+        const catalog = catalogs[index]
+
+        if (
+          !catalog?.isSuccess ||
+          catalog.isFetching ||
+          catalog.data.state !== 'ready' ||
+          !catalog.data.available
+        )
+          return []
+
+        return catalog.data.models.map((model) => ({
+          value: choiceValue({ runtimeId: row.runtimeId, model: model.value }),
+          label: t('{connection} · {model}', { connection: row.label, model: model.name }),
+        }))
       })
-    } finally {
-      await queryClient.invalidateQueries({ queryKey: defaultKey(teamId) })
-      setSaving(false)
+  const saved = setting?.value
+  const selected = saved && options.find((option) => option.value === choiceValue(saved))
+  const canEdit = setting?.admin && !denied && !saving
+  const canChoose = canEdit && options.length > 0
+
+  useLayoutEffect(() => {
+    if (!restoreFocus.current || reading || saving || loading) return
+    restoreFocus.current = false
+    if (canChoose && document.activeElement === document.body)
+      document.getElementById(pickerId)?.focus()
+  }, [canChoose, loading, pickerId, reading, saving])
+  if (preset.data?.state === 'unsupported' || preset.data?.state === 'ended') return null
+  const available = catalogs.some((q) => q.data?.state === 'ready' && q.data.available)
+  let status: string | undefined
+
+  if (saving) status = t('Saving…')
+  else if (reading) status = t('Loading…')
+  else if (denied) status = t('You do not have access to this.')
+  else if (failed) status = t('Could not load this setting.')
+  else if (loading) status = t('Loading…')
+  else if (!setting?.admin) status = t('Only a team administrator can change this.')
+  else if (connectionError || catalogError) status = t('Could not load models')
+  else if (!rows.length) status = t('No AI connected yet.')
+  else if (!options.length)
+    status = available
+      ? t('The available connections did not list any models.')
+      : t('No connection is available. Check the connection list above.')
+  else if (saved && !selected) status = t('Model not confirmed')
+
+  const save = (value: TeamDefaultModel | null) => {
+    const current = queryClient.getQueryState(query.queryKey)
+
+    if (
+      !visit.active ||
+      !canEdit ||
+      current?.status !== 'success' ||
+      current.data !== setting ||
+      current.fetchStatus !== 'idle'
+    )
+      return
+    if (value) {
+      const key = queryKeys.defaultModelCatalog(
+        query.queryKey,
+        preset.dataUpdatedAt,
+        value.runtimeId,
+      )
+      const catalog = queryClient.getQueryState(key)
+
+      if (
+        !canChoose ||
+        catalog?.status !== 'success' ||
+        catalog.fetchStatus !== 'idle' ||
+        catalog.data !==
+          catalogs[eligible.findIndex((row) => row.runtimeId === value.runtimeId)]?.data
+      )
+        return
     }
+    const finish = (result: { state: 'ready' | 'denied' | 'failed' | 'ended' }) => {
+      if (!visit.active) return
+      if (result.state === 'ready') {
+        restoreFocus.current = true
+        void preset.refetch()
+
+        return
+      }
+      queryClient.setQueryData<ModelSetting>(query.queryKey, { state: result.state })
+      if (result.state === 'failed')
+        toast.error(t('Could not save the default model'), t('Try again in a moment.'))
+    }
+
+    mutation.mutate(value, { onSuccess: finish, onError: () => finish({ state: 'failed' }) })
   }
 
   return (
     <section className="space-y-2" aria-label={t('Default model for new Bots')}>
       <h3 className="text-[13px] font-medium text-main">{t('Default model for new Bots')}</h3>
       <p className="text-xs text-secondary">
-        {t('A new Bot starts with it when nobody picks a model. It applies to the whole team.')}
+        {t('This choice applies to new Bots created on that connection, for the whole team.')}
       </p>
-      <AppSelect
-        ariaLabel={t('Default model for new Bots')}
-        value={current}
-        disabled={!admin || saving}
-        options={[
-          { value: NONE, label: t('No default') },
-          ...(data.value && !options.some((option) => option.value === current)
-            ? [{ value: current, label: data.value.model }]
-            : []),
-          ...options,
-        ]}
-        onValueChange={(value) => void save(value === NONE ? null : choiceOf(value))}
-      />
-      {!admin && (
-        <p className="text-xs text-tertiary">{t('Only a team administrator can change this.')}</p>
-      )}
+      {canChoose ? (
+        <AppSelect
+          id={pickerId}
+          ariaLabel={t('Default model for new Bots')}
+          value={saved ? (selected?.value ?? '') : NONE}
+          placeholder={t('Select model')}
+          options={[{ value: NONE, label: t('No default') }, ...options]}
+          onValueChange={(value) => {
+            if (value === NONE) save(null)
+            else if (options.some((option) => option.value === value)) save(choiceOf(value))
+          }}
+        />
+      ) : setting && !denied && !saving && !loading ? (
+        <p className="text-[13px] text-main break-words">
+          {saved ? (selected?.label ?? t('Model not confirmed')) : t('No default')}
+        </p>
+      ) : null}
+      <p role="status" className="text-xs text-secondary">
+        {status}
+      </p>
+      <div className="flex flex-wrap gap-2 empty:hidden">
+        {canEdit && saved && !canChoose && (
+          <Button size="sm" variant="secondary" onClick={() => save(null)}>
+            {t('Clear default')}
+          </Button>
+        )}
+        {!saving &&
+          !reading &&
+          (failed ||
+            denied ||
+            connectionError ||
+            catalogError ||
+            (available && !loading && !options.length)) && (
+            <Button
+              size="sm"
+              variant="secondary"
+              onClick={() => {
+                if (connectionError)
+                  void queryClient.invalidateQueries({
+                    queryKey: queryKeys.runtimeInstances(scope.teamId),
+                    exact: true,
+                  })
+                void preset.refetch()
+              }}
+            >
+              {t('Try again')}
+            </Button>
+          )}
+      </div>
     </section>
   )
 }

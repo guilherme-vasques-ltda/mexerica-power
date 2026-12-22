@@ -30,22 +30,21 @@ export function useConnectionRows({
   teamId,
   here,
   profiles,
-  ready,
+  eligibility,
   subscriptions,
   open,
 }: {
   teamId?: string
   here: ThisComputer
   profiles: Profile[]
-  ready: (profile: Profile) => boolean
+  eligibility: (profile: Profile) => ConnectionRow['eligibility']
   subscriptions: boolean
   open: (profile: Profile) => void
 }) {
-  const instances =
-    useQuery(
-      { ...runtimeInstancesQuery(teamId ?? ''), enabled: Boolean(teamId && subscriptions) },
-      queryClient,
-    ).data ?? []
+  const instances = useQuery(
+    { ...runtimeInstancesQuery(teamId ?? ''), enabled: Boolean(teamId && subscriptions) },
+    queryClient,
+  )
   const { data: links } = useLegacyAiLinks()
   const quotas =
     useQuery(
@@ -57,21 +56,32 @@ export function useConnectionRows({
 
   const keys: ConnectionRow[] = [...profiles]
     .sort((a, b) => a.card.localeCompare(b.card) || (a.number ?? 1) - (b.number ?? 1))
-    .map((profile) => ({
-      runtimeId: profile.runtimeId,
-      label: profile.label,
-      detail: [
-        ready(profile) ? undefined : t('Unavailable right now'),
-        profile.label === cardName(profile.card) ? undefined : cardName(profile.card),
-        profile.models?.length ? served(profile.models.length) : undefined,
-      ]
-        .filter(Boolean)
-        .join(' · '),
-      logo: <ProviderLogo id={profile.card} name={cardName(profile.card)} />,
-      open: () => open(profile),
-    }))
+    .map((profile) => {
+      const state = eligibility(profile)
+
+      return {
+        runtimeId: profile.runtimeId,
+        label: profile.label,
+        detail: [
+          state === 'ready'
+            ? undefined
+            : state === 'loading'
+              ? t('Checking connection…')
+              : state === 'error'
+                ? t('Could not check the connection')
+                : t('Unavailable right now'),
+          profile.label === cardName(profile.card) ? undefined : cardName(profile.card),
+          profile.models?.length ? served(profile.models.length) : undefined,
+        ]
+          .filter(Boolean)
+          .join(' · '),
+        logo: <ProviderLogo id={profile.card} name={cardName(profile.card)} />,
+        open: () => open(profile),
+        eligibility: state,
+      }
+    })
   const plans: ConnectionRow[] = subscriptions
-    ? instances
+    ? (instances.data ?? [])
         .filter(
           (row) =>
             row.kind === 'local' &&
@@ -91,6 +101,11 @@ export function useConnectionRows({
           runtimeId: row.id,
           label: programName(row.provider as PlanProgram),
           detail: t('Subscription'),
+          eligibility: instances.isError
+            ? ('error' as const)
+            : row.local?.online && !row.local.probeError
+              ? ('ready' as const)
+              : ('unavailable' as const),
           logo: (
             <span className="flex h-9 w-9 shrink-0 items-center justify-center">
               <AgentProviderIcon provider={row.provider} className="h-5 w-5 text-secondary" />
@@ -99,5 +114,7 @@ export function useConnectionRows({
         }))
     : []
 
-  return { rows: [...keys, ...plans], quotas }
+  const inventory = teamId && subscriptions ? instances.status : 'success'
+
+  return { rows: [...keys, ...plans], quotas, inventory }
 }

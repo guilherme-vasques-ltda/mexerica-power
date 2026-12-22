@@ -145,9 +145,10 @@ export function appRow(
   botId: string,
 ): AppRow {
   const system = thisMac.apps[offer.app] ?? 'unsupported'
-  const access =
+  const granted =
     grants.find((g) => g.botId === botId && g.deviceId === thisMac.deviceId && g.app === offer.app)
       ?.access ?? 'none'
+  const access = granted === 'readWrite' && !offer.write ? 'read' : granted
   const choices = (
     offer.write ? (['none', 'read', 'readWrite'] as const) : (['none', 'read'] as const)
   ).map((value) => ({ value, label: accessLabel(value) }))

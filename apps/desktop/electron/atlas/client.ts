@@ -65,7 +65,13 @@ export async function call<T>(
   method: string,
   route: string,
   body?: unknown,
-  opts?: { retry?: boolean; timeoutMs?: number; account?: SignedIn; noRedirect?: boolean },
+  opts?: {
+    retry?: boolean
+    timeoutMs?: number
+    account?: SignedIn
+    noRedirect?: boolean
+    onHttpError?: (status: number) => void
+  },
 ): Promise<T> {
   assertSafeRequestRoute(route)
   const account = opts?.account ?? (await signedIn())
@@ -109,6 +115,7 @@ export async function call<T>(
 
   if (unchanged) return unchanged.value as T
   if (!res.ok) {
+    opts?.onHttpError?.(res.status)
     let message = `HTTP ${String(res.status)}`
     let code: string | undefined
     let details: unknown

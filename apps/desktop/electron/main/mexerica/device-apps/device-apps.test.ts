@@ -506,16 +506,15 @@ test("Desktop's screen reads what macOS allows with status, never request_access
         calendar: 'authorized',
         reminders: 'odd',
         contacts: 'denied',
-        notes: 'not_determined',
+        notes: 'unsupported',
       },
     },
   })
 
   assert.deepEqual(await readDeviceAppsAccess('/bundle', () => mac, value.run), {
     calendar: 'authorized',
-    reminders: 'unsupported',
     contacts: 'denied',
-    notes: 'not_determined',
+    notes: 'unsupported',
   })
   assert.deepEqual(calls, [{ app: 'all', op: 'status', args: {} }])
   assert.equal(
@@ -523,4 +522,10 @@ test("Desktop's screen reads what macOS allows with status, never request_access
     null,
   )
   assert.equal(calls.length, 1)
+})
+
+test('a failed local status lookup is not a verdict that apps are unsupported', async () => {
+  const { value } = deps({ ok: false })
+
+  await assert.rejects(readDeviceAppsAccess('/bundle', () => mac, value.run))
 })

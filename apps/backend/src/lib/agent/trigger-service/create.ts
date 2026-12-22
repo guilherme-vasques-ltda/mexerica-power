@@ -10,6 +10,7 @@ import { AppError } from '@/lib/errors'
 import { logError } from '@/lib/observability'
 
 import { parseScheduledGate } from '@/mexerica/scheduled-gate'
+import { assertReadsDestinationPrivate } from '@/mexerica/scheduled-gate/reads/destination'
 import { draftForAgent, isAgentCaller } from '@/mexerica/trigger-guard'
 import { parseTriggerPrecheck } from '@/mexerica/trigger-precheck'
 
@@ -111,7 +112,9 @@ export async function createTrigger(
         'invalid_scheduled_gate',
         'scheduledGate is only valid for cron triggers',
       )
-    scheduledGate = parseScheduledGate(input.scheduledGate, ctx, ctx.userId)
+    scheduledGate = parseScheduledGate(input.scheduledGate, ctx, ctx.userId, { allowReads: true })
+    if (scheduledGate.kind === 'reads')
+      await assertReadsDestinationPrivate(ctx.userId, ctx.teamId, input.targetSessionId)
   }
   const { dedupeKey } = input
 

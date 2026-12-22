@@ -102,6 +102,7 @@ function TeamSessionPane({
             teamId={teamId}
             channelId={views.channelId}
             visible={channelVisible && !ws.mainPageOpen && !workspaceExpanded}
+            incognitoForeground={!ws.settingsOpen}
             user={user}
             dockOpen={ws.dockOpen}
             grip={

@@ -227,10 +227,11 @@ export const AgentPanel = memo(function AgentPanel({
   useQueueSync(acc14)
   const acc15 = { ...acc14, ...useConversationOpen(acc14) }
 
-  useConversationCatchUp(acc15)
+  const refreshConversation = useConversationCatchUp(acc15)
+
   usePanelSessionBridge(acc15)
   useSearchMessageReveal(acc15)
-  const c: PanelViewCtx = { ...acc15, ...computePanelRenderState(acc15) }
+  const c: PanelViewCtx = { ...acc15, ...computePanelRenderState(acc15), refreshConversation }
   const { activeId, setActiveId } = c
 
   // A seeded shortcut must switch to the blank composer before paint. Updating

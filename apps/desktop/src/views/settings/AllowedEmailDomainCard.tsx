@@ -38,6 +38,8 @@ export function AllowedEmailDomainCard({
   const publicDomain = isAdmin && !enabled && team.viewerEmailDomainPublic === true
   const [saving, setSaving] = useState(false)
 
+  if (publicDomain && team.allowedEmailDomains?.length === 0) return null
+
   async function toggle(next: boolean) {
     if (saving || !isAdmin) return
     setSaving(true)

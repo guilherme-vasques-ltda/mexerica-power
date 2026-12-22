@@ -6,12 +6,19 @@ import { requestSettingsSection } from '../../settings-link/openSettings'
 import { SettingsCard } from '../SettingsCard'
 
 /** Where each Bot's own voice is chosen: in its settings, one Bot at a time. */
-export function BotVoicesRow() {
+export function BotVoicesRow({
+  onOpen,
+  buttonRef,
+}: {
+  onOpen?: () => void
+  buttonRef?: (card: HTMLButtonElement | null) => void
+}) {
   return (
     <SettingsCard>
       <button
         type="button"
-        onClick={() => requestSettingsSection(BOTS_SECTION)}
+        ref={buttonRef}
+        onClick={onOpen ?? (() => requestSettingsSection(BOTS_SECTION))}
         className="flex w-full items-center justify-between gap-4 rounded-xl px-4 py-3 text-left outline-none hover:bg-state-hover focus-visible:ring-1 focus-visible:ring-line-focus"
       >
         <span className="min-w-0">
