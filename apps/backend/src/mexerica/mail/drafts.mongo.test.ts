@@ -12,7 +12,7 @@ import { MAIL_TEAM_DATA } from '../team-data/mail-data'
 
 import { LIMITS, connectBody, createDraftBody } from './contract'
 import { removeMailOnDeparture } from './departures'
-import { mailDraftFiles, mailDrafts } from './drafts'
+import { dropUntouched, mailDraftFiles, mailDrafts } from './drafts'
 import { messageId } from './message-view'
 import { activateMail, deactivateMail } from './plugin'
 import { createMailService } from './service'
@@ -407,6 +407,26 @@ test('what cannot be forwarded whole is named, refused or not found, and leaves 
     createDraftBody.safeParse({ accountId: crypto.randomUUID(), replyTo: 'a', forward: 'b' })
       .success,
   ).toBe(false)
+})
+
+test('a failed copy removes its draft, unless it was edited or sent meanwhile', async () => {
+  const start = async () => {
+    const { id } = await write()
+
+    return (await mailDrafts().findOne({ _id: id }))!
+  }
+  const left = async (id: string) => !!(await mailDrafts().findOne({ _id: id }))
+  const [untouched, edited, sent] = [await start(), await start(), await start()]
+
+  await service.attach(scope, edited._id, 1, file)
+  await mailDrafts().updateOne({ _id: sent._id }, { $set: { state: 'uncertain' } })
+  for (const row of [untouched, edited, sent]) await dropUntouched(row)
+  expect([await left(untouched._id), await left(edited._id), await left(sent._id)]).toEqual([
+    false,
+    true,
+    true,
+  ])
+  expect(await mailDraftFiles().countDocuments({ draftId: edited._id })).toBe(1)
 })
 
 test('drafts wait while switched off and after their account is removed', async () => {

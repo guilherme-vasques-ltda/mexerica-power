@@ -270,10 +270,20 @@ export async function fileBytes(scope: MailScope, file: DraftFile): Promise<Buff
   return bytes
 }
 
-export async function dropDraft(row: DraftRow): Promise<void> {
-  await mailDrafts().deleteOne({ _id: row._id, ownerUserId: row.ownerUserId })
-  await mailDraftFiles().deleteMany({ draftId: row._id, ownerUserId: row.ownerUserId })
+export async function dropDraft(row: DraftRow, only: Filter<DraftRow> = {}): Promise<void> {
+  const { deletedCount } = await mailDrafts().deleteOne({
+    _id: row._id,
+    ownerUserId: row.ownerUserId,
+    ...only,
+  })
+
+  if (deletedCount || !Object.keys(only).length)
+    await mailDraftFiles().deleteMany({ draftId: row._id, ownerUserId: row.ownerUserId })
 }
+
+/** Only as it was left here: one edited or sent from another window meanwhile stays. */
+export const dropUntouched = (row: DraftRow) =>
+  dropDraft(row, { revision: row.revision, state: 'draft' })
 
 export async function removeDraft(scope: MailScope, id: string): Promise<void> {
   const row = await getDraft(scope, id)
