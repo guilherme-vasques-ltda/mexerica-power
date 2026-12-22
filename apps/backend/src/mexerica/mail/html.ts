@@ -1,0 +1,108 @@
+// Message HTML as the app may show it: no scripts, forms, frames, outside styles or silent requests.
+import sanitizeHtml from 'sanitize-html'
+
+/** Lets through colors, sizes and keywords; never `url(`, `expression(` or an escape. */
+const PLAIN = [/^[\w\s#%.,()'"-]*$/u]
+const hidden = /url|expression|image|attr|var/iu
+const STYLES = [
+  ['color', 'background-color', 'font', 'font-family', 'font-size', 'font-style', 'font-weight'],
+  ['line-height', 'letter-spacing', 'text-align', 'text-decoration', 'text-transform'],
+  ['vertical-align', 'white-space', 'width', 'max-width', 'height', 'border', 'border-top'],
+  ['border-right', 'border-bottom', 'border-left', 'border-collapse', 'border-color'],
+  ['border-radius', 'border-style', 'border-width', 'border-spacing', 'padding', 'padding-top'],
+  ['padding-right', 'padding-bottom', 'padding-left', 'margin', 'margin-top', 'margin-right'],
+  ['margin-bottom', 'margin-left', 'list-style-type'],
+].flat()
+const SIZED = ['align', 'valign', 'width', 'height', 'bgcolor']
+
+export type CleanHtml = { html: string; blockedImages: number }
+
+/** The `cid:` names an HTML body shows, so only those parts are read. */
+export const inlineImageIds = (html: string): string[] => [
+  ...new Set(
+    [...html.matchAll(/\bcid:([^\s"'<>)]{1,200})/giu)].map((match) => decodeId(match[1]!)),
+  ),
+]
+
+function decodeId(raw: string) {
+  try {
+    return decodeURIComponent(raw)
+  } catch {
+    return raw
+  }
+}
+
+/** `inline` holds the images that came inside the message, already as `data:` addresses. */
+export function cleanHtml(
+  html: string,
+  { inline, images }: { inline: ReadonlyMap<string, string>; images: boolean },
+): CleanHtml {
+  let blockedImages = 0
+  const source = (src: string): string | undefined => {
+    if (/^cid:/iu.test(src)) return inline.get(decodeId(src.slice(4)))
+    if (!/^(https?:)?\/\//iu.test(src)) return undefined
+    if (!images) {
+      blockedImages++
+
+      return undefined
+    }
+
+    return src.replace(/^(http:)?\/\//iu, 'https://')
+  }
+  const cleaned = sanitizeHtml(html, {
+    allowedTags: [
+      ...['a', 'abbr', 'b', 'blockquote', 'br', 'caption', 'center', 'code', 'col', 'colgroup'],
+      ...['dd', 'del', 'div', 'dl', 'dt', 'em', 'font', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'hr'],
+      ...['i', 'img', 'ins', 'li', 'ol', 'p', 'pre', 's', 'small', 'span', 'strike', 'strong'],
+      ...['sub', 'sup', 'table', 'tbody', 'td', 'tfoot', 'th', 'thead', 'tr', 'u', 'ul'],
+    ],
+    allowedAttributes: {
+      '*': ['style', 'dir', 'lang', 'title'],
+      a: ['href', 'target', 'rel'],
+      img: ['src', 'alt', 'width', 'height'],
+      font: ['color', 'face', 'size'],
+      table: [...SIZED, 'border', 'cellpadding', 'cellspacing'],
+      tr: SIZED,
+      td: [...SIZED, 'colspan', 'rowspan'],
+      th: [...SIZED, 'colspan', 'rowspan'],
+      col: ['span', 'width'],
+      colgroup: ['span', 'width'],
+      div: ['align'],
+      p: ['align'],
+      ol: ['start', 'type'],
+    },
+    allowedStyles: { '*': Object.fromEntries(STYLES.map((name) => [name, PLAIN])) },
+    allowedSchemes: ['https', 'http', 'mailto'],
+    allowedSchemesByTag: { img: ['https', 'data'] },
+    allowProtocolRelative: false,
+    nestingLimit: 200,
+    transformTags: {
+      '*': (tagName, attribs) => ({
+        tagName,
+        attribs: {
+          ...attribs,
+          ...(attribs.style
+            ? {
+                style: attribs.style
+                  .split(';')
+                  .filter((rule) => !hidden.test(rule) && !rule.includes('\\'))
+                  .join(';'),
+              }
+            : {}),
+        },
+      }),
+      a: (tagName, attribs) => ({
+        tagName,
+        attribs: { ...attribs, target: '_blank', rel: 'noopener noreferrer' },
+      }),
+      img: (tagName, { src = '', ...attribs }) => {
+        const shown = source(src.trim())
+
+        return { tagName, attribs: { ...attribs, ...(shown ? { src: shown } : {}) } }
+      },
+    },
+    exclusiveFilter: (frame) => frame.tag === 'img' && !frame.attribs.src,
+  })
+
+  return { html: cleaned, blockedImages }
+}

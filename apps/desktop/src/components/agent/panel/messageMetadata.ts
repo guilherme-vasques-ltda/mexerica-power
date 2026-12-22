@@ -133,6 +133,9 @@ export function parseMessageMetadata(value: unknown): AgentMessageMetadata | und
           answeredCard: {
             ...(typeof m.answeredCard.body === 'string' ? { body: m.answeredCard.body } : {}),
             options: m.answeredCard.options,
+            ...(typeof m.answeredCard.bergaSaidAt === 'string'
+              ? { bergaSaidAt: m.answeredCard.bergaSaidAt }
+              : {}),
           },
         }
       : {}),

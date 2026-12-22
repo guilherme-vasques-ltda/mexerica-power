@@ -2244,3 +2244,41 @@ test('a failed request paused by outcomes shows needs you in the list and header
   assert.match(failedMetaText, /1 of 4 completed · 2 wait for you · Created at /)
   await act(() => failedView.root.unmount())
 })
+
+test('the history opens from the Tower and leads back to the conversation', async () => {
+  answer = (op) => {
+    if (op.kind === 'capabilities') return { ok: true, value: { berga: 1, history: 1 } }
+    if (op.kind === 'history')
+      return {
+        ok: true,
+        value: {
+          entries: [
+            {
+              id: 'delegation:req-1:0',
+              at: new Date().toISOString(),
+              kind: 'delegation',
+              botId: 'inbox',
+              botName: 'Inbox',
+              title: 'Separar horários da reunião',
+              outcome: 'done',
+              sessionId: 'step-9',
+            },
+          ],
+          nextCursor: null,
+          unavailable: [],
+          bots: [{ botId: 'inbox', name: 'Inbox' }],
+          retentionDays: { reply: 90, plugin: 7 },
+        },
+      }
+
+    return serve(op)
+  }
+  const view = await render()
+
+  assert.equal(calls.filter((op) => op.kind === 'history').length, 0, 'nothing read yet')
+  await view.click('History')
+  assert.match(dom.document.body.textContent ?? '', /Separar horários da reunião/)
+  await view.click('Open conversation')
+  assert.deepEqual(view.opened, ['step-9'])
+  await act(() => view.root.unmount())
+})

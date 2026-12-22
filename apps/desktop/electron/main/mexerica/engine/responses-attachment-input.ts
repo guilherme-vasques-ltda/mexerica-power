@@ -3,9 +3,7 @@ import { isDeepStrictEqual } from 'node:util'
 import { attachmentError } from './responses-attachment-bytes.ts'
 import { containsResponsesMedia } from './responses-request.ts'
 
-import type { withResponsesAttachments } from './responses-attachments.ts'
-
-type Media = Parameters<Parameters<typeof withResponsesAttachments>[1]>[0]
+type Media = { instructions: string; input: [{ content: readonly unknown[] }] }
 
 export function responsesAttachmentInput(
   media: Media,

@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Mexerica: Account → Device apps (MEP-1615), the same words as Desktop. -->
+<resources>
+    <string name="mexerica_device_apps_title">Umi aplicación tembipuru rehegua</string>
+    <string name="mexerica_device_apps_private">Bot ndive ne ñomongeta ñemiguápe añoite ikatu eipuru umi app.</string>
+    <string name="mexerica_device_apps_can_connect">Ikatu ombojoaju: %1$s</string>
+    <string name="mexerica_device_apps_no_apps">Ndaipóri app ombaʼapóva ko tembipurúpe.</string>
+    <string name="mexerica_device_apps_not_verified">Ndaikatúi ojehecha mbaʼe app-pa ombaʼapo ko tembipurúpe.</string>
+    <string name="mexerica_device_apps_load_failed">Ndaikatúi okargá umi tembipuru.</string>
+    <string name="mexerica_device_apps_none">Ndaipóri ambue tembipuru.</string>
+    <string name="mexerica_device_apps_calendar">Calendario rehegua</string>
+    <string name="mexerica_device_apps_reminders">Mandu’arã</string>
+    <string name="mexerica_device_apps_notes">Notas rehegua</string>
+    <string name="mexerica_device_apps_contacts">Umi contacto rehegua</string>
+    <string name="mexerica_device_apps_location">Moõpa oĩ</string>
+</resources>

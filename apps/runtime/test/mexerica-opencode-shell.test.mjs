@@ -155,3 +155,21 @@ test('an MCP tool call may outlast an approval card: the timeout is raised, neve
   })
   assert.deepEqual(timeoutOf({ experimental: { mcp_timeout: 600_000 } }), { mcp_timeout: 600_000 })
 })
+
+test('the shim agents keep the way to the credential counter in their environment', () => {
+  const counter = {
+    MEXERICA_CREDENTIAL_SOCKET: '/tmp/fake.sock',
+    MEXERICA_CREDENTIAL_KEY: 'fake-key',
+    MEXERICA_CREDENTIAL_HELPER: '/tmp/fake-helper',
+  }
+
+  for (const provider of ['opencode', 'grok'])
+    assert.deepEqual(
+      Object.fromEntries(
+        Object.entries(agentEnv(provider, undefined, { HOME: tmpdir(), ...counter })).filter(
+          ([key]) => key in counter,
+        ),
+      ),
+      counter,
+    )
+})

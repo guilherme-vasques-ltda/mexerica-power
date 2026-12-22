@@ -141,3 +141,48 @@ enum MexericaDeviceAppsModel {
         return lapsed ? .expired : .open
     }
 }
+
+/// The person's other computers and phones, read only (MEP-1615): what each can connect, as the
+/// server confirmed it. Nothing here gives access.
+extension MexericaDeviceAppsModel {
+    static let accountDevicesPath = "agent/mexerica-device-apps/account-devices"
+    static let accountDevicesVersion = 1
+
+    struct AccountDevice: Equatable, Sendable {
+        let id: String
+        let label: String?
+        let platform: String
+        let online: Bool?
+        /// Empty when it can connect none; nil when that is not verified.
+        let apps: [String]?
+
+        var isPhone: Bool { platform == "ios" || platform == "android" }
+        /// Its own name, or its system's when it registered without one.
+        var name: String {
+            if let label, !label.isEmpty { return label }
+            return ["macos": "Mac", "windows": "Windows", "linux": "Linux", "ios": "iPhone", "android": "Android"][platform] ?? platform
+        }
+    }
+
+    /// False on an older server, one with the feature off, or another version of the list.
+    static func listsAccountDevices(_ capabilities: Data) -> Bool {
+        (object(capabilities)?["deviceApps"] as? [String: Any])?["accountDevices"] as? Int == accountDevicesVersion
+    }
+
+    /// The list without this iPhone, whole or not at all: nil is a failed read, never an empty list.
+    static func accountDevices(_ data: Data, without deviceId: String?) -> [AccountDevice]? {
+        guard let rows = object(data)?["devices"] as? [[String: Any]] else { return nil }
+        var devices: [AccountDevice] = []
+        for row in rows {
+            guard let id = row["deviceId"] as? String, !id.isEmpty, let platform = row["platform"] as? String else { return nil }
+            let named = row["apps"] as? [String]
+            if row["apps"] != nil, named == nil { return nil }
+            let apps = named?.filter(knownApps.contains)
+            let onlyUnknown = apps?.isEmpty == true && named?.isEmpty == false
+            devices.append(AccountDevice(
+                id: id, label: row["label"] as? String, platform: platform, online: row["online"] as? Bool,
+                apps: onlyUnknown ? nil : apps))
+        }
+        return devices.filter { $0.id != deviceId }
+    }
+}

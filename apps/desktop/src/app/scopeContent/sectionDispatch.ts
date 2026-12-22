@@ -2,6 +2,7 @@
 import { LINEAR_PAGE_KEY } from '../../lib/linearNav'
 import { DRIVE_NAV_ITEMS } from '../../lib/teamOverviewNav'
 import { BERGA_TOWER_PAGE } from '../../mexerica/berga/page'
+import { MAIL_PAGE } from '../../mexerica/mail/page'
 import { PERSONAL_NOTES_PAGE } from '../../mexerica/personal-notes/contract'
 import { PERSONAL_PEOPLE_PAGE } from '../../mexerica/personal-people/contract'
 import { RESOURCE_MONITOR_PAGE } from '../../mexerica/resource-monitor/contract'
@@ -38,6 +39,7 @@ const TEAM_TOOL_ACTIVE_KEYS = new Set([
   SHARED_TASKS_PAGE,
   PERSONAL_PEOPLE_PAGE,
   PERSONAL_NOTES_PAGE,
+  MAIL_PAGE,
   RESOURCE_MONITOR_PAGE,
   ...DRIVE_NAV_ITEMS.map((item) => item.key),
   'team.files',
