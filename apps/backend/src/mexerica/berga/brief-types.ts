@@ -3,6 +3,7 @@ import type { PreMeetingPrep } from './brief-meeting-prep'
 import type { BriefPreferences, BriefSource } from './brief-policy'
 import type { BriefScope, BriefSignal } from './brief-store'
 import type { DirectorLine } from './director-store'
+import type { SilencedUntil } from '../../../../../packages/notice-rule/src/notice-rule.ts'
 import type { PullHealth } from '@/lib/agent/github-pull-health'
 
 export type BergaBriefItem = {
@@ -71,6 +72,8 @@ export type BriefDeps = {
   decisions(scope: BriefScope, now: Date): Promise<Decisions>
   sources(scope: BriefScope, preferences: BriefPreferences): Promise<BergaBrief['sources']>
   director(scope: BriefScope, now: Date): Promise<Draft | null>
+  /** Until when the person silenced their notices, in every team. */
+  silencedUntil(userId: string): Promise<SilencedUntil>
   meetingPrep?(scope: BriefScope): Promise<PreMeetingPrep>
 }
 
