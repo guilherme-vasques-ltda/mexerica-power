@@ -17,6 +17,7 @@ import { ACTION_APPROVAL_SECTION } from '../approval-default/mode.ts'
 import { BERGA_NAME } from '../berga/name.ts'
 import { STORAGE_CONNECT_ANCHOR } from '../files/settings-link.ts'
 import { MEMORY_SETTINGS_SECTION, resolveMemorySettings } from '../memory-center/settings-route.ts'
+import { OUTSIDE_CHECK_SECTION } from '../outside-check/settings-nav.ts'
 import { BOT_REACTIONS_SECTION } from '../reactions/settings-nav.ts'
 import { desktopBridge, SKYBERGA_SECTION } from '../skyberga/desktop-bridge.ts'
 
@@ -112,6 +113,7 @@ const LAYOUT: { title: string; keys: string[] }[] = [
       CONNECTED_APPS_SECTION,
       'account.vault',
       'device.privacy',
+      OUTSIDE_CHECK_SECTION,
       ACTION_APPROVAL_SECTION,
       APPROVALS_SECTION,
     ],

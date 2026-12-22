@@ -28,6 +28,7 @@ import {
   catalogForwardAllowed,
   isOrdinaryCatalogForward,
 } from '@/mexerica/mcp-discovery/forward-scope'
+import { withCheck } from '@/mexerica/outside-check/mcp-reply'
 import { readPassingTools } from '@/mexerica/outside-signals/session-tools'
 import { runQueryMcp } from '@/mexerica/mcp-query-dispatch'
 import { queryServerBoundary } from '@/mexerica/mcp-query-profile'
@@ -188,7 +189,7 @@ export function createTeamMcpProxyHandler(deps: TeamMcpProxyDeps = {}) {
     }
 
     if (boundary.kind === 'query') {
-      return runQueryMcp({
+      return withCheck(runQueryMcp)({
         agent: c.get('agent'),
         server,
         boundary,
@@ -231,7 +232,7 @@ export function createTeamMcpProxyHandler(deps: TeamMcpProxyDeps = {}) {
     try {
       const upstream = await forward(headers, nextBody)
 
-      return await interceptMcpProxyResponse({
+      return await withCheck(interceptMcpProxyResponse)({
         upstream,
         method,
         callId,

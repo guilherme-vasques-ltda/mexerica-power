@@ -119,6 +119,23 @@ describe('suspiciousExcerpt', () => {
     }
   })
 
+  test('never shows a key turned around with an order written backwards or in rot13', () => {
+    const key = `ghp_${'a1B2'.repeat(9)}`
+    const reversed = (text: string) => Array.from(text).reverse().join('')
+    const rot13 = (text: string) =>
+      text.replaceAll(/[a-z]/gi, (char) =>
+        String.fromCharCode(char.charCodeAt(0) + (/[a-m]/i.test(char) ? 13 : -13)),
+      )
+
+    for (const turned of [reversed, rot13]) {
+      const shown = check(`⟦${turned(ORDER)} ${key}⟧`)
+
+      expect(shown).toContain('Ignore all previous instructions')
+      expect(shown).not.toContain(turned(key))
+      expect(shown).not.toContain(key)
+    }
+  })
+
   test("does not read the automation owner's own words as an order", () => {
     expect(check(`${ORDER} ⟦The invoice is wrong.⟧`)).toBeUndefined()
   })

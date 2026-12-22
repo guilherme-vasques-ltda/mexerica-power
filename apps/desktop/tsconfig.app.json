@@ -65,6 +65,7 @@
     "test-fixtures/stream-pacing/*.tsx",
     "test-fixtures/voice/*.tsx",
     "test-fixtures/research/*.tsx",
+    "test-fixtures/outside-check/*.tsx",
     "test-fixtures/images/*.tsx",
     "test-fixtures/context-usage/*.tsx",
     "test-fixtures/minimap/*.tsx",

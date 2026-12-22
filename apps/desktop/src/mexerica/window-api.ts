@@ -113,6 +113,7 @@ import type {
   SkillPackScope,
   SkillPackUpdate,
 } from './skill-packs/contract'
+import type { OutsideCheckWindowApi } from './outside-check/window-api'
 import type { ImagesWindowApi } from './images/window-api'
 import type { ResearchWindowApi } from './research/window-api'
 import type { SkillsDiscoverWindowApi } from './skills-discover/window-api'
@@ -148,6 +149,7 @@ export type MexericaWindowApi = SealedWindowApi &
   TurnPauseWindowApi &
   AudioToolsWindowApi &
   ResearchWindowApi &
+  OutsideCheckWindowApi &
   ImagesWindowApi &
   VoiceCostWindowApi &
   TranscriptionWindowApi &

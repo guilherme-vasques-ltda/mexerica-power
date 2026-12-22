@@ -10,10 +10,11 @@ import { fireMessageId, renderTriggerMessage } from '@/lib/agent/trigger-executo
 import { logError, logEvent } from '@/lib/observability'
 import { notifyNudge } from '@/lib/push/notify-entry'
 
+import { outsideCheck } from '../outside-check/wiring'
 import { accountLanguage, fillTemplate, pushTemplate } from '../push-copy'
 
 import { heldFireId, heldMessages, isDuplicateKey, takeHeldPlace } from './store'
-import { suspiciousExcerpt } from './suspicion'
+import { shownExcerpt, suspiciousExcerpt } from './suspicion'
 
 import type { AgentTrigger } from '@/lib/agent/trigger-db'
 import type { WebhookDeliveryMeta } from '../webhook-inbound'
@@ -22,8 +23,8 @@ import type { HeldMessage } from './store'
 export type HoldOutcome =
   { kind: 'review' } | { kind: 'retry'; reason: 'rate_limited'; retryAfterSeconds: number }
 
-/** The message the Bot would get, and its suspicious excerpt; undefined when it may go through. */
-function suspicious(trigger: AgentTrigger, payload: unknown, meta?: WebhookDeliveryMeta) {
+/** The message the Bot would get, with its suspicious excerpt when it has one. */
+function delivered(trigger: AgentTrigger, payload: unknown, meta?: WebhookDeliveryMeta) {
   try {
     const message = renderTriggerMessage(trigger, payload, {
       runKind: 'webhook',
@@ -31,14 +32,24 @@ function suspicious(trigger: AgentTrigger, payload: unknown, meta?: WebhookDeliv
       ...(meta?.source ? { webhookSource: meta.source } : {}),
       ...(meta?.event ? { webhookEvent: meta.event } : {}),
     })
-    const excerpt = suspiciousExcerpt(message.text, message.outside)
 
-    return excerpt === undefined ? undefined : { ...message, excerpt }
+    return { ...message, excerpt: suspiciousExcerpt(message.text, message.outside) }
   } catch (error) {
     logError('held_message.check_failed', error, { trigger_id: String(trigger._id) })
 
     return undefined
   }
+}
+
+type Delivered = NonNullable<ReturnType<typeof delivered>>
+
+/** What a model found where the detector saw nothing, for a Bot whose owner turned it on (MEP-1744). */
+async function foundByModel(ownerId: string, { text, outside }: Delivered) {
+  const words = outside.map(([start, end]) => text.slice(start, end)).join('\n')
+
+  return (await outsideCheck().check({ ownerId, text: words, place: 'webhook' })) === 'order'
+    ? shownExcerpt(words)
+    : undefined
 }
 
 /** Undefined when the delivery may wake the Bot now. */
@@ -53,15 +64,23 @@ export async function holdSuspicious(
   if (!config.mexericaHeldMessages || trigger.triggerType !== 'webhook') return undefined
   // Without a conversation there is no one to ask: the fire pauses the Trigger, as before.
   if (!sessionId || !teamId || !trigger._id) return undefined
-  const found = suspicious(trigger, payload, meta)
+  const found = delivered(trigger, payload, meta)
 
-  if (!found) return undefined
-  const target = await getConversationBySessionId(sessionId)
+  if (!found || (found.excerpt === undefined && !config.mexericaOutsideCheck.enabled))
+    return undefined
+  const target = await getConversationBySessionId(sessionId).catch((error: unknown) => {
+    // Nothing suspicious was found: a check that cannot be made never keeps it from the Bot.
+    if (found.excerpt === undefined) return null
+    throw error
+  })
 
   // The fire finds the same and pauses the Trigger, as before.
   if (!target || target.teamId !== teamId || target.archivedAt) return undefined
   // A group chat may have changed hands since the Trigger was made.
   const { userId } = target
+  const excerpt = found.excerpt ?? (await foundByModel(userId, found))
+
+  if (excerpt === undefined) return undefined
   const triggerId = trigger._id.toHexString()
   // The body counts too: a sender that repeats one id for different events loses none of them.
   const deliveryId = meta?.deliveryId ?? meta?.fireId
@@ -94,7 +113,7 @@ export async function holdSuspicious(
     ...(deliveryKey ? { deliveryKey } : {}),
     text: found.text,
     spans: found.outside,
-    excerpt: found.excerpt,
+    excerpt,
     state: 'held',
     heldAt: now,
   }

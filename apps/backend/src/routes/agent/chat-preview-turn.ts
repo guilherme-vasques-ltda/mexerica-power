@@ -71,6 +71,7 @@ import { turnPermissions } from './chat-preview-permission'
 import { createPreviewPlanDisplay, isPlanStep, ranToolCount } from './chat-preview-plan'
 import { carriedUserMessages, preparePreviewTurn } from './chat-preview-prepare'
 import { createPreviewRunState, createPreviewToolLog, queuedHandOff } from './chat-preview-run'
+import { watchNativeReads } from '@/mexerica/outside-check/native-reads'
 import { handlePreviewToolUpdate, trackSteerCutOff } from './chat-preview-tool-update'
 import { appendAgentRunError, appendAgentRunPhase } from './run-frames'
 import { appendAgentRunTurnStart, turnInputMessages } from './turn-start-frame'
@@ -222,6 +223,10 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
   })
 
   const plan = createPreviewPlanDisplay(state.emit, toolLog)
+  const nativeReads = watchNativeReads(
+    { sessionId, userId: actorUserId, conversationOwnerUserId: userId },
+    (update) => handlePreviewToolUpdate(state.emit, toolLog, update),
+  )
   const outside = args.actionUndo
     ? watchOutside(
         { teamId, userId, turnKey: executionId },
@@ -241,6 +246,7 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
     outside?.tool(update)
     todoAdoption?.observe(update)
     handlePreviewToolUpdate(state.emit, toolLog, update)
+    nativeReads.tool(update)
     plan.observe(update)
     if (toolLog.list().some((step) => step.toolCallId === update.toolCallId)) {
       orderedParts.appendTool(update.toolCallId)
@@ -548,6 +554,7 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
     await prepared.openPromptSuggestion()
   const [input] = turnInputMessages(args.messages)
 
+  await nativeReads.settled()
   try {
     await finishAnsweredTurn({
       ...args,

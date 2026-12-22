@@ -6,6 +6,7 @@ import { agentConversations } from '@/lib/agent/db/shared'
 import { getSessionBypass } from '@/lib/agent/auto-mode/store'
 
 import { isBergaSession } from '../berga/marker'
+import { inSuspectTurn } from '../outside-check/suspect-turn'
 import { ownerTurn } from '../personal-areas-tools/gate'
 import { heldByVoice } from '../voice/relay/origin'
 
@@ -31,7 +32,7 @@ export async function mayActAlone(
 
     if (ctx.actionUndo !== true || !turnKey || !(await byOwner(ctx))) return false
     if (await asksFirst({ teamId, userId }, kind)) return false
-    if (await heldByVoice(sessionId)) return false
+    if ((await heldByVoice(sessionId)) || (await inSuspectTurn(sessionId))) return false
     if (!(await isBergaSession(sessionId)) && !(await getSessionBypass(sessionId, userId)))
       return false
 

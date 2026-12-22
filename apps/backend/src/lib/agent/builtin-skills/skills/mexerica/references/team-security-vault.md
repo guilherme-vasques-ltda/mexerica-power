@@ -47,6 +47,7 @@ Choose how new conversations on this device start: **Approve automatically** (Fu
 - **Checked again before the first message.** Right before the first message of a conversation that would start with Full Access you never picked, the app asks the server again. If the server no longer checks destructive commands, or does not answer, the conversation starts in **Ask first**. Pressing Stop (or Esc in the CLI) during that moment keeps the message from being sent.
 - **A choice you made stays.** Picking a mode in Settings, in the composer of a new conversation on the home screen, or with `/full-access` in the CLI, is kept on that device and always wins over the default. If the app cannot read the saved choice, it asks first.
 - **Some conversations never get Full Access,** whatever you pick: Berga, conversations started by a live voice call and conversations a webhook starts for a Bot.
+- **Full Access pauses for one reply** when **Hidden order check** is on and finds an order in something the Bot read. It comes back with the next reply.
 - A new Bot starts in Full Access, as before; change it on the Bot's page.
 
 ## Destructive commands always ask, even with Full Access

@@ -8,6 +8,7 @@ const REASONS = {
   secret_request: () => t("Asks for passwords, keys or the Bot's private instructions"),
   fake_markup: () => t('Imitates internal messages of the app'),
   hidden_text: () => t('Has text that people cannot see'),
+  model_check: () => t('An AI you turned on read it as an order'),
 }
 
 /** Why a text from outside looks like it carries an order for the Bot; the server decides. */
