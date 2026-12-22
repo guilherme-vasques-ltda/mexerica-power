@@ -16618,6 +16618,130 @@
         }
       }
     },
+    "Account disabled from" : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "অ্যাকাউন্ট বন্ধ হওয়ার তারিখ"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Konto deaktiviert ab"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cuenta desactivada a partir del"
+          }
+        },
+        "es-AR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cuenta desactivada a partir del"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Compte désactivé à partir du"
+          }
+        },
+        "gn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kuénta oñemboty guive"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "खाता बंद होने की तारीख"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Akun dinonaktifkan mulai"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Account disattivato dal"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "アカウントの無効化開始日"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "계정 비활성화 시작일"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Konto wyłączone od"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conta desativada a partir de"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conta desativada a partir de"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Аккаунт отключается с"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "บัญชีถูกปิดใช้งานตั้งแต่"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Обліковий запис вимкнено з"
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "اکاؤنٹ بند ہونے کی تاریخ"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "账号停用开始日期"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "帳號停用開始日期"
+          }
+        }
+      }
+    },
     "Address" : {
       "localizations" : {
         "bn" : {
@@ -49960,130 +50084,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "公司登入（SSO）"
-          }
-        }
-      }
-    },
-    "Complete by" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Fecha límite"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Échéance"
-          }
-        },
-        "id" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Selesai paling lambat"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "完了予定日"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "완료 예정일"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Concluir até"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "กำหนดเสร็จ"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "预计完成日"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "預計完成日"
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "तक पूरा करें"
-          }
-        },
-        "pt-PT" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Concluir até"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Completa entro"
-          }
-        },
-        "bn" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "শেষ করার সময়"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Завершить до"
-          }
-        },
-        "ur" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "تک مکمل کریں"
-          }
-        },
-        "gn" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Emohu'ã peve"
-          }
-        },
-        "es-AR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Completar antes del"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Erledigen bis"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ukończ do"
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Завершити до"
           }
         }
       }
@@ -273309,127 +273309,127 @@
         }
       }
     },
-    "Within 30 days of your request, your account is disabled and anonymized: we permanently remove your email address, name, photo, phone number and sign-in methods (password, Apple, Google and company sign-in), and we automatically delete your sign-ins and sessions, password vault, personal memories and instructions, devices registered for notifications, unfinished connections to other services, the data Mexerica keeps about you, and the AI run records linked to you. Your personal GitHub and Linear connections and your photo are removed right away. Messages you left in teams that continue stay with the team and show as “Removed person”, with no name, email or photo. Teams where you are the only owner are deleted too, and their data is erased 30 days later; if you own a team with other members, transfer it first. The rest of your conversations and some integration records are erased in a later step, already without your name, email or photo; contact support if you want them removed sooner." : {
+    "Within 30 days of your request, your account is disabled and anonymized: we permanently remove your email address, name, photo, phone number and sign-in methods (password, Apple, Google and company sign-in), and we automatically delete your sign-ins and sessions, password vault, personal memories and instructions, devices registered for notifications, unfinished connections to other services, the data Mexerica keeps about you, and the AI run records linked to you. Your personal GitHub and Linear connections and your photo are removed right away. Messages you left in teams that continue stay with the team and show as “Removed person”, with no name, email or photo. Teams you own where nobody else is a member are deleted too, and part of their data is erased 30 days later. If you own a team that has other people in it, first remove them in Members, or delete the team in Settings → General on a computer. The rest of your conversations and some integration records stay stored, already without your name, email or photo: deleting them automatically is not ready yet. Contact support to ask for them to be deleted." : {
       "comment" : "Legal text",
       "localizations" : {
         "bn" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "আপনার অনুরোধের 30 দিনের মধ্যে আপনার অ্যাকাউন্ট বন্ধ ও নামহীন করা হয়: আমরা স্থায়ীভাবে আপনার ইমেইল, নাম, ছবি, ফোন নম্বর ও সাইন ইন পদ্ধতি (পাসওয়ার্ড, Apple, Google ও কোম্পানির সাইন ইন) মুছে দিই এবং আপনার সাইন ইন ও সেশন, পাসওয়ার্ড ভল্ট, ব্যক্তিগত স্মৃতি ও নির্দেশনা, বিজ্ঞপ্তির জন্য নিবন্ধিত ডিভাইস, অন্য সেবার অসম্পূর্ণ সংযোগ, Mexerica আপনার সম্পর্কে যে ডেটা রাখে এবং আপনার সাথে যুক্ত AI রান রেকর্ড স্বয়ংক্রিয়ভাবে মুছে দিই। আপনার ব্যক্তিগত GitHub ও Linear সংযোগ এবং ছবি সাথে সাথেই সরানো হয়। চলমান টিমে আপনার বার্তাগুলো নাম, ইমেইল বা ছবি ছাড়া “সরানো ব্যক্তি” হিসেবে থাকে। যেসব টিমের আপনি একমাত্র মালিক সেগুলোও মুছে যায় এবং 30 দিন পর তার ডেটা মুছে ফেলা হয়; অন্য সদস্য থাকলে আগে হস্তান্তর করুন। বাকি কথোপকথন ও কিছু ইন্টিগ্রেশন রেকর্ড পরে নাম, ইমেইল বা ছবি ছাড়া মুছে ফেলা হয়; আগে সরাতে চাইলে সাপোর্টে যোগাযোগ করুন।"
+            "value" : "আপনার অনুরোধের 30 দিনের মধ্যে আপনার অ্যাকাউন্ট বন্ধ ও নামহীন করা হয়: আমরা স্থায়ীভাবে আপনার ইমেইল, নাম, ছবি, ফোন নম্বর ও সাইন ইন পদ্ধতি (পাসওয়ার্ড, Apple, Google ও কোম্পানির সাইন ইন) মুছে দিই এবং আপনার সাইন ইন ও সেশন, পাসওয়ার্ড ভল্ট, ব্যক্তিগত স্মৃতি ও নির্দেশনা, বিজ্ঞপ্তির জন্য নিবন্ধিত ডিভাইস, অন্য সেবার অসম্পূর্ণ সংযোগ, Mexerica আপনার সম্পর্কে যে ডেটা রাখে এবং আপনার সাথে যুক্ত AI রান রেকর্ড স্বয়ংক্রিয়ভাবে মুছে দিই। আপনার ব্যক্তিগত GitHub ও Linear সংযোগ এবং ছবি সাথে সাথেই সরানো হয়। চলমান টিমে আপনার বার্তাগুলো নাম, ইমেইল বা ছবি ছাড়া “সরানো ব্যক্তি” হিসেবে থাকে। আপনার মালিকানার যেসব টিমে আর কেউ নেই সেগুলোও মুছে যায়, এবং 30 দিন পর তাদের ডেটার একটি অংশ মুছে ফেলা হয়। আপনি যদি এমন টিমের মালিক হন যেখানে অন্য মানুষও আছেন, আগে সদস্যরা থেকে তাঁদের সরান, অথবা কম্পিউটারে সেটিংস → সাধারণ থেকে টিমটি মুছুন। বাকি কথোপকথন ও কিছু ইন্টিগ্রেশন রেকর্ড সংরক্ষিত থাকে, ততক্ষণে আপনার নাম, ইমেইল বা ছবি ছাড়াই: এগুলো স্বয়ংক্রিয়ভাবে মোছার ব্যবস্থা এখনও তৈরি হয়নি। এগুলো মোছার অনুরোধ করতে সাপোর্টে যোগাযোগ করুন।"
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Innerhalb von 30 Tagen nach deinem Antrag wird dein Konto deaktiviert und anonymisiert: Wir löschen dauerhaft E-Mail-Adresse, Name, Foto, Telefonnummer und Anmeldemethoden (Passwort, Apple, Google und Firmenanmeldung) sowie automatisch deine Anmeldungen und Sitzungen, den Passwort-Tresor, persönliche Erinnerungen und Anweisungen, für Benachrichtigungen registrierte Geräte, unfertige Verbindungen zu anderen Diensten, Daten, die Mexerica über dich speichert, und KI-Ausführungsprotokolle, die mit dir verknüpft sind. Deine persönlichen GitHub- und Linear-Verbindungen und dein Foto werden sofort entfernt. Nachrichten, die du in weiterbestehenden Teams hinterlassen hast, bleiben beim Team als „Entfernte Person“, ohne Name, E-Mail oder Foto. Teams, bei denen du alleiniger Eigentümer bist, werden ebenfalls gelöscht und ihre Daten 30 Tage später entfernt; wenn du ein Team mit anderen Mitgliedern besitzt, übertrag es zuerst. Der Rest deiner Unterhaltungen und einige Integrationsdaten werden in einem späteren Schritt gelöscht, bereits ohne Name, E-Mail oder Foto; wende dich an den Support, wenn sie früher entfernt werden sollen."
+            "value" : "Innerhalb von 30 Tagen nach deinem Antrag wird dein Konto deaktiviert und anonymisiert: Wir löschen dauerhaft E-Mail-Adresse, Name, Foto, Telefonnummer und Anmeldemethoden (Passwort, Apple, Google und Firmenanmeldung) sowie automatisch deine Anmeldungen und Sitzungen, den Passwort-Tresor, persönliche Erinnerungen und Anweisungen, für Benachrichtigungen registrierte Geräte, unfertige Verbindungen zu anderen Diensten, Daten, die Mexerica über dich speichert, und KI-Ausführungsprotokolle, die mit dir verknüpft sind. Deine persönlichen GitHub- und Linear-Verbindungen und dein Foto werden sofort entfernt. Nachrichten, die du in weiterbestehenden Teams hinterlassen hast, bleiben beim Team als „Entfernte Person“, ohne Name, E-Mail oder Foto. Teams, die dir gehören und in denen sonst niemand ist, werden ebenfalls gelöscht, und ein Teil ihrer Daten wird 30 Tage später entfernt. Wenn dir ein Team gehört, in dem noch andere Personen sind, entferne sie zuerst unter Mitglieder oder lösche das Team am Computer unter Einstellungen → Allgemein. Der Rest deiner Unterhaltungen und einige Integrationsdaten bleiben gespeichert, bereits ohne Name, E-Mail oder Foto: Das automatische Löschen dafür ist noch nicht fertig. Wenn sie gelöscht werden sollen, wende dich an den Support."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "En un plazo de 30 días desde tu solicitud, tu cuenta se desactiva y se anonimiza: eliminamos para siempre tu correo electrónico, nombre, foto, teléfono y formas de iniciar sesión (contraseña, Apple, Google e inicio de sesión de empresa), y eliminamos automáticamente tus accesos y sesiones, el baúl de contraseñas, tus memorias e instrucciones personales, los dispositivos registrados para notificaciones, las conexiones con otros servicios que quedaron a medias, los datos que Mexerica guarda sobre ti y los registros técnicos de ejecución de la IA vinculados a ti. Tus conexiones personales de GitHub y Linear y tu foto se eliminan en el acto. Los mensajes que dejaste en equipos que siguen activos se quedan con el equipo y aparecen como “Persona eliminada”, sin nombre, correo ni foto. Los equipos de los que eres el único propietario también se eliminan, y sus datos se borran 30 días después; si eres propietario de un equipo con otros miembros, transfiérelo antes. El resto de tus conversaciones y algunos registros de integraciones se eliminan en una etapa posterior, ya sin tu nombre, correo ni foto; si quieres que se eliminen antes, contacta con soporte."
+            "value" : "En un plazo de 30 días desde tu solicitud, tu cuenta se desactiva y se anonimiza: eliminamos para siempre tu correo electrónico, nombre, foto, teléfono y formas de iniciar sesión (contraseña, Apple, Google e inicio de sesión de empresa), y eliminamos automáticamente tus accesos y sesiones, el baúl de contraseñas, tus memorias e instrucciones personales, los dispositivos registrados para notificaciones, las conexiones con otros servicios que quedaron a medias, los datos que Mexerica guarda sobre ti y los registros técnicos de ejecución de la IA vinculados a ti. Tus conexiones personales de GitHub y Linear y tu foto se eliminan en el acto. Los mensajes que dejaste en equipos que siguen activos se quedan con el equipo y aparecen como “Persona eliminada”, sin nombre, correo ni foto. Los equipos de los que eres propietario y en los que no hay nadie más también se eliminan, y una parte de sus datos se borra 30 días después. Si eres propietario de un equipo en el que hay otras personas, primero quítalas en Miembros o elimina el equipo en Configuración → General, en el ordenador. El resto de tus conversaciones y algunos registros de integraciones siguen guardados, ya sin tu nombre, correo ni foto: su borrado automático todavía no está listo. Para pedir que se borren, contacta con soporte."
           }
         },
         "es-AR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Dentro de los 30 días de tu pedido, tu cuenta se desactiva y anonimiza: borramos para siempre tu correo, nombre, foto, teléfono y métodos de acceso (contraseña, Apple, Google e inicio de sesión de empresa), y borramos automáticamente tus sesiones, bóveda de contraseñas, recuerdos e instrucciones personales, dispositivos registrados para notificaciones, conexiones sin terminar a otros servicios, los datos que Mexerica guarda sobre vos y los registros de ejecución de IA vinculados a vos. Tus conexiones personales de GitHub y Linear y tu foto se borran enseguida. Los mensajes que dejaste en equipos que siguen activos quedan con el equipo y figuran como “Persona eliminada”, sin nombre, correo ni foto. Los equipos donde sos el único propietario también se borran y sus datos se eliminan 30 días después; si sos propietario de un equipo con otros miembros, transferilo primero. El resto de tus conversaciones y algunos registros de integración se borran en un paso posterior, ya sin tu nombre, correo ni foto; contactá a soporte si querés que se borren antes."
+            "value" : "Dentro de los 30 días de tu pedido, tu cuenta se desactiva y anonimiza: borramos para siempre tu correo, nombre, foto, teléfono y métodos de acceso (contraseña, Apple, Google e inicio de sesión de empresa), y borramos automáticamente tus sesiones, bóveda de contraseñas, recuerdos e instrucciones personales, dispositivos registrados para notificaciones, conexiones sin terminar a otros servicios, los datos que Mexerica guarda sobre vos y los registros de ejecución de IA vinculados a vos. Tus conexiones personales de GitHub y Linear y tu foto se borran enseguida. Los mensajes que dejaste en equipos que siguen activos quedan con el equipo y figuran como “Persona eliminada”, sin nombre, correo ni foto. Los equipos de los que sos propietario y en los que no hay nadie más también se borran, y una parte de sus datos se elimina 30 días después. Si sos propietario de un equipo en el que hay otras personas, primero sacalas en Miembros o eliminá el equipo en Configuración → General, en la computadora. El resto de tus conversaciones y algunos registros de integración siguen guardados, ya sin tu nombre, correo ni foto: el borrado automático todavía no está listo. Para pedir que se borren, contactá a soporte."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Dans les 30 jours suivant votre demande, votre compte est désactivé et anonymisé : nous supprimons définitivement votre adresse e-mail, votre nom, votre photo, votre numéro de téléphone et vos moyens de connexion (mot de passe, Apple, Google et connexion d’entreprise), et nous supprimons automatiquement vos connexions et sessions, votre coffre de mots de passe, vos mémoires et instructions personnelles, les appareils enregistrés pour les notifications, les connexions inachevées à d’autres services, les données que Mexerica conserve sur vous et les journaux techniques d’exécution de l’IA liés à vous. Vos connexions personnelles GitHub et Linear et votre photo sont retirées immédiatement. Les messages que vous avez laissés dans des équipes qui continuent restent dans l’équipe et apparaissent comme « Personne retirée », sans nom, e-mail ni photo. Les équipes dont vous êtes le seul propriétaire sont aussi supprimées, et leurs données sont effacées 30 jours plus tard ; si vous possédez une équipe avec d’autres membres, transférez-la d’abord. Le reste de vos conversations et certains enregistrements d’intégrations sont effacés lors d’une étape ultérieure, déjà sans votre nom, e-mail ni photo ; contactez l’assistance si vous voulez qu’ils soient supprimés plus tôt."
+            "value" : "Dans les 30 jours suivant votre demande, votre compte est désactivé et anonymisé : nous supprimons définitivement votre adresse e-mail, votre nom, votre photo, votre numéro de téléphone et vos moyens de connexion (mot de passe, Apple, Google et connexion d’entreprise), et nous supprimons automatiquement vos connexions et sessions, votre coffre de mots de passe, vos mémoires et instructions personnelles, les appareils enregistrés pour les notifications, les connexions inachevées à d’autres services, les données que Mexerica conserve sur vous et les journaux techniques d’exécution de l’IA liés à vous. Vos connexions personnelles GitHub et Linear et votre photo sont retirées immédiatement. Les messages que vous avez laissés dans des équipes qui continuent restent dans l’équipe et apparaissent comme « Personne retirée », sans nom, e-mail ni photo. Les équipes dont vous êtes propriétaire et où il n’y a personne d’autre sont aussi supprimées, et une partie de leurs données est effacée 30 jours plus tard. Si vous êtes propriétaire d’une équipe où il y a d’autres personnes, retirez-les d’abord dans Membres, ou supprimez l’équipe dans Paramètres → Général sur un ordinateur. Le reste de vos conversations et certains enregistrements d’intégrations restent enregistrés, déjà sans votre nom, e-mail ni photo : leur suppression automatique n’est pas encore prête. Pour demander leur suppression, contactez l’assistance."
           }
         },
         "gn" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "30 ára ryepýpe ejerure rire, ne kuénta oñembogue ha oñemoambue téra'ỹre: rombogue tapiaite ne correo, téra, ta'anga, teléfono ha jeikeha (contraseña, Apple, Google ha empresa jeikeha), ha rombogue ijehegui ne sesión, contraseña bóveda, mandu'a ha ñe'ẽhekombo'e, tembiporu notificación-pe g̃uarã, joaju ambue servicio ndive, datos Mexerica oñongatúva ndehegui ha IA ñemongu'e registro. Ne GitHub ha Linear joaju ha ta'anga oñembogue ko'ag̃aite. Ñe'ẽmondo rehejava'ekue aty opytávape opyta “Tekove oñembogueva'ekue” ramo, téra, correo ha ta'anga'ỹre. Aty nde reiko añoite jára avei oñembogue ha idatos opa 30 ára rire; oĩrõ ambue miembro, embohasa raẽ. Ambue ñomongeta ha joaju registro oñembogue uperire, téra, correo ha ta'anga'ỹre; eñe'ẽ soporte ndive remboguéserõ pya'eve."
+            "value" : "30 ára ryepýpe ejerure rire, ne kuénta oñembogue ha oñemoambue téra'ỹre: rombogue tapiaite ne correo, téra, ta'anga, teléfono ha jeikeha (contraseña, Apple, Google ha empresa jeikeha), ha rombogue ijehegui ne sesión, contraseña bóveda, mandu'a ha ñe'ẽhekombo'e, tembiporu notificación-pe g̃uarã, joaju ambue servicio ndive, datos Mexerica oñongatúva ndehegui ha IA ñemongu'e registro. Ne GitHub ha Linear joaju ha ta'anga oñembogue ko'ag̃aite. Ñe'ẽmondo rehejava'ekue aty opytávape opyta “Tekove oñembogueva'ekue” ramo, téra, correo ha ta'anga'ỹre. Umi aty nde rejára ha avave ambue ndaipórihápe avei oñembogue, ha peteĩ vore idatokuéragui opa 30 ára rire. Nde ha’éramo peteĩ aty jára ha upépe oĩ ambue tapicha, eipe’a raẽ chupekuéra Miembro-kuéra-pe, térã embogue aty Ñemboheko → General-pe, komputadórape. Ambue ñomongeta ha oĩva joaju registro opyta ñongatupyre, téra, correo ha ta’anga’ỹre: ijehegui ñembogue ne’ĩra oĩ. Rejerure hag̃ua toñembogue, eñe’ẽ soporte ndive."
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "आपके अनुरोध के 30 दिनों के भीतर आपका खाता बंद और अनाम कर दिया जाता है: हम स्थायी रूप से आपका ईमेल, नाम, फ़ोटो, फ़ोन नंबर और साइन इन तरीके (पासवर्ड, Apple, Google और कंपनी साइन इन) हटा देते हैं, और आपके साइन इन व सेशन, पासवर्ड वॉल्ट, व्यक्तिगत यादें और निर्देश, सूचनाओं के लिए पंजीकृत डिवाइस, अन्य सेवाओं के अधूरे कनेक्शन, Mexerica द्वारा रखा गया आपका डेटा और आपसे जुड़े AI रन रिकॉर्ड अपने-आप हटा देते हैं। आपके निजी GitHub और Linear कनेक्शन और फ़ोटो तुरंत हटा दिए जाते हैं। जो टीमें चलती रहती हैं उनमें आपके संदेश “हटाया गया व्यक्ति” के रूप में बिना नाम, ईमेल या फ़ोटो के रहते हैं। जिन टीमों के आप अकेले मालिक हैं वे भी हटा दी जाती हैं और उनका डेटा 30 दिन बाद मिट जाता है; अगर आपकी टीम में अन्य सदस्य हैं तो पहले उसे ट्रांसफ़र करें। बाकी बातचीत और कुछ इंटीग्रेशन रिकॉर्ड बाद में बिना नाम, ईमेल या फ़ोटो के मिटाए जाते हैं; जल्दी हटवाने के लिए सपोर्ट से संपर्क करें।"
+            "value" : "आपके अनुरोध के 30 दिनों के भीतर आपका खाता बंद और अनाम कर दिया जाता है: हम स्थायी रूप से आपका ईमेल, नाम, फ़ोटो, फ़ोन नंबर और साइन इन तरीके (पासवर्ड, Apple, Google और कंपनी साइन इन) हटा देते हैं, और आपके साइन इन व सेशन, पासवर्ड वॉल्ट, व्यक्तिगत यादें और निर्देश, सूचनाओं के लिए पंजीकृत डिवाइस, अन्य सेवाओं के अधूरे कनेक्शन, Mexerica द्वारा रखा गया आपका डेटा और आपसे जुड़े AI रन रिकॉर्ड अपने-आप हटा देते हैं। आपके निजी GitHub और Linear कनेक्शन और फ़ोटो तुरंत हटा दिए जाते हैं। जो टीमें चलती रहती हैं उनमें आपके संदेश “हटाया गया व्यक्ति” के रूप में बिना नाम, ईमेल या फ़ोटो के रहते हैं। आपकी जिन टीमों में कोई और नहीं है, वे भी हटा दी जाती हैं और उनके डेटा का एक हिस्सा 30 दिन बाद मिटा दिया जाता है। अगर आप ऐसी टीम के मालिक हैं जिसमें दूसरे लोग भी हैं, तो पहले उन्हें सदस्य में हटाएँ, या कंप्यूटर पर सेटिंग्स → सामान्य में टीम हटाएँ। बाकी बातचीत और कुछ इंटीग्रेशन रिकॉर्ड सहेजे रहते हैं, तब तक आपका नाम, ईमेल और फ़ोटो हट चुके होते हैं: उन्हें अपने-आप मिटाना अभी तैयार नहीं है। उन्हें मिटवाने के लिए सपोर्ट से संपर्क करें।"
           }
         },
         "id" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Dalam 30 hari setelah permintaan Anda, akun Anda dinonaktifkan dan dianonimkan: kami menghapus permanen alamat email, nama, foto, nomor telepon, dan cara masuk Anda (kata sandi, Apple, Google, dan login perusahaan), serta otomatis menghapus login dan sesi Anda, brankas kata sandi, memori dan instruksi pribadi, perangkat yang terdaftar untuk notifikasi, koneksi ke layanan lain yang belum selesai, data yang disimpan Mexerica tentang Anda, dan catatan teknis eksekusi AI yang terkait dengan Anda. Koneksi GitHub dan Linear pribadi Anda serta foto Anda langsung dihapus. Pesan yang Anda tinggalkan di tim yang tetap berjalan tetap ada di tim dan tampil sebagai “Orang yang dihapus”, tanpa nama, email, atau foto. Tim tempat Anda menjadi satu-satunya pemilik juga dihapus, dan datanya dihapus 30 hari kemudian; jika Anda memiliki tim dengan anggota lain, pindahkan dulu kepemilikannya. Sisa percakapan Anda dan beberapa catatan integrasi dihapus pada tahap berikutnya, sudah tanpa nama, email, atau foto Anda; hubungi dukungan jika ingin dihapus lebih cepat."
+            "value" : "Dalam 30 hari setelah permintaan Anda, akun Anda dinonaktifkan dan dianonimkan: kami menghapus permanen alamat email, nama, foto, nomor telepon, dan cara masuk Anda (kata sandi, Apple, Google, dan login perusahaan), serta otomatis menghapus login dan sesi Anda, brankas kata sandi, memori dan instruksi pribadi, perangkat yang terdaftar untuk notifikasi, koneksi ke layanan lain yang belum selesai, data yang disimpan Mexerica tentang Anda, dan catatan teknis eksekusi AI yang terkait dengan Anda. Koneksi GitHub dan Linear pribadi Anda serta foto Anda langsung dihapus. Pesan yang Anda tinggalkan di tim yang tetap berjalan tetap ada di tim dan tampil sebagai “Orang yang dihapus”, tanpa nama, email, atau foto. Tim milik Anda yang tidak berisi orang lain juga dihapus, dan sebagian datanya dihapus 30 hari kemudian. Jika Anda memiliki tim yang masih berisi orang lain, keluarkan mereka dulu di Anggota, atau hapus tim di Pengaturan → Umum di komputer. Sisa percakapan Anda dan beberapa catatan integrasi tetap tersimpan, sudah tanpa nama, email, atau foto Anda: penghapusan otomatisnya belum siap. Untuk meminta penghapusannya, hubungi dukungan."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Entro 30 giorni dalla tua richiesta, il tuo account viene disattivato e anonimizzato: rimuoviamo definitivamente email, nome, foto, numero di telefono e metodi di accesso (password, Apple, Google e accesso aziendale), ed eliminiamo automaticamente sessioni, archivio password, memorie e istruzioni personali, dispositivi registrati per le notifiche, collegamenti incompleti ad altri servizi, i dati che Mexerica conserva su di te e i log di esecuzione IA collegati a te. Le tue connessioni personali a GitHub e Linear e la tua foto vengono rimosse subito. I messaggi lasciati nei team che continuano restano nel team come “Persona rimossa”, senza nome, email o foto. Anche i team di cui sei l'unico proprietario vengono eliminati e i loro dati vengono cancellati dopo 30 giorni; se sei proprietario di un team con altri membri, trasferiscilo prima. Il resto delle conversazioni e alcuni record di integrazione vengono eliminati in una fase successiva, già senza nome, email o foto; contatta il supporto se vuoi rimuoverli prima."
+            "value" : "Entro 30 giorni dalla tua richiesta, il tuo account viene disattivato e anonimizzato: rimuoviamo definitivamente email, nome, foto, numero di telefono e metodi di accesso (password, Apple, Google e accesso aziendale), ed eliminiamo automaticamente sessioni, archivio password, memorie e istruzioni personali, dispositivi registrati per le notifiche, collegamenti incompleti ad altri servizi, i dati che Mexerica conserva su di te e i log di esecuzione IA collegati a te. Le tue connessioni personali a GitHub e Linear e la tua foto vengono rimosse subito. I messaggi lasciati nei team che continuano restano nel team come “Persona rimossa”, senza nome, email o foto. Anche i team di cui sei proprietario e in cui non c'è nessun altro vengono eliminati, e una parte dei loro dati viene cancellata dopo 30 giorni. Se sei proprietario di un team in cui ci sono altre persone, prima rimuovile in Membri oppure elimina il team in Impostazioni → Generale, dal computer. Il resto delle tue conversazioni e alcuni record di integrazione restano salvati, già senza nome, email o foto: la loro eliminazione automatica non è ancora pronta. Per chiederne l'eliminazione, contatta il supporto."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "リクエストから30日以内に、アカウントは無効化され匿名化されます。メールアドレス、名前、写真、電話番号、サインイン方法（パスワード、Apple、Google、会社のサインイン）を完全に削除し、サインインとセッション、パスワード保管庫、個人のメモリと指示、通知用に登録したデバイス、途中のままの他サービスとの接続、Mexerica が保持しているあなたのデータ、あなたに紐づく AI 実行の技術記録を自動的に削除します。個人の GitHub と Linear の接続、および写真はすぐに削除されます。存続するチームに残したメッセージはチームに残り、名前・メール・写真なしの「削除されたユーザー」として表示されます。あなたが唯一のオーナーであるチームも削除され、そのデータは30日後に消去されます。ほかのメンバーがいるチームのオーナーである場合は、先に譲渡してください。残りの会話と一部の連携記録は、すでに名前・メール・写真のない状態で後の段階で消去されます。早めの削除を希望する場合はサポートにご連絡ください。"
+            "value" : "リクエストから30日以内に、アカウントは無効化され匿名化されます。メールアドレス、名前、写真、電話番号、サインイン方法（パスワード、Apple、Google、会社のサインイン）を完全に削除し、サインインとセッション、パスワード保管庫、個人のメモリと指示、通知用に登録したデバイス、途中のままの他サービスとの接続、Mexerica が保持しているあなたのデータ、あなたに紐づく AI 実行の技術記録を自動的に削除します。個人の GitHub と Linear の接続、および写真はすぐに削除されます。存続するチームに残したメッセージはチームに残り、名前・メール・写真なしの「削除されたユーザー」として表示されます。あなたがオーナーで、ほかに誰もいないチームも削除され、そのデータの一部は30日後に消去されます。ほかの人がいるチームのオーナーである場合は、先に「メンバー」でその人たちを外すか、パソコンの「設定 → 一般」でチームを削除してください。残りの会話と一部の連携記録は、名前・メール・写真のない状態で保存されたまま残ります。これらの自動削除はまだ用意できていません。削除を希望する場合はサポートにご連絡ください。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "요청 후 30일 이내에 계정이 비활성화되고 익명화됩니다. 이메일 주소, 이름, 사진, 전화번호, 로그인 방법(비밀번호, Apple, Google, 회사 로그인)을 영구적으로 삭제하고, 로그인 기록과 세션, 비밀번호 보관함, 개인 메모리와 지시문, 알림용으로 등록한 기기, 완료되지 않은 다른 서비스 연결, Mexerica가 보관하는 회원님에 관한 데이터, 회원님과 연결된 AI 실행 기술 기록을 자동으로 삭제합니다. 개인 GitHub 및 Linear 연결과 사진은 즉시 제거됩니다. 계속 운영되는 팀에 남긴 메시지는 팀에 남으며 이름, 이메일, 사진 없이 “삭제된 사용자”로 표시됩니다. 회원님이 유일한 소유자인 팀도 삭제되며, 해당 데이터는 30일 후에 지워집니다. 다른 멤버가 있는 팀을 소유하고 있다면 먼저 소유권을 넘겨 주세요. 나머지 대화와 일부 연동 기록은 이미 이름, 이메일, 사진이 없는 상태로 이후 단계에서 지워집니다. 더 빨리 삭제하길 원하면 지원팀에 문의하세요."
+            "value" : "요청 후 30일 이내에 계정이 비활성화되고 익명화됩니다. 이메일 주소, 이름, 사진, 전화번호, 로그인 방법(비밀번호, Apple, Google, 회사 로그인)을 영구적으로 삭제하고, 로그인 기록과 세션, 비밀번호 보관함, 개인 메모리와 지시문, 알림용으로 등록한 기기, 완료되지 않은 다른 서비스 연결, Mexerica가 보관하는 회원님에 관한 데이터, 회원님과 연결된 AI 실행 기술 기록을 자동으로 삭제합니다. 개인 GitHub 및 Linear 연결과 사진은 즉시 제거됩니다. 계속 운영되는 팀에 남긴 메시지는 팀에 남으며 이름, 이메일, 사진 없이 “삭제된 사용자”로 표시됩니다. 회원님이 소유하고 다른 사람이 없는 팀도 삭제되며, 해당 데이터의 일부는 30일 후에 지워집니다. 다른 사람이 있는 팀을 소유하고 있다면 먼저 멤버에서 그 사람들을 내보내거나, 컴퓨터의 설정 → 일반에서 팀을 삭제하세요. 나머지 대화와 일부 연동 기록은 이름, 이메일, 사진이 없는 상태로 계속 보관됩니다. 이 데이터의 자동 삭제는 아직 준비되지 않았습니다. 삭제를 요청하려면 지원팀에 문의하세요."
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "W ciągu 30 dni od Twojej prośby konto zostaje wyłączone i zanonimizowane: trwale usuwamy Twój adres e-mail, imię i nazwisko, zdjęcie, numer telefonu oraz metody logowania (hasło, Apple, Google i logowanie firmowe), a także automatycznie usuwamy Twoje sesje, sejf haseł, osobiste wspomnienia i instrukcje, urządzenia zarejestrowane do powiadomień, niedokończone połączenia z innymi usługami, dane przechowywane o Tobie przez Mexerica oraz zapisy uruchomień AI powiązane z Tobą. Twoje osobiste połączenia GitHub i Linear oraz zdjęcie są usuwane od razu. Wiadomości pozostawione w zespołach, które dalej istnieją, zostają w zespole jako „Usunięta osoba”, bez imienia, adresu e-mail ani zdjęcia. Zespoły, których jesteś jedynym właścicielem, też są usuwane, a ich dane kasowane po 30 dniach; jeśli jesteś właścicielem zespołu z innymi członkami, najpierw go przekaż. Pozostałe rozmowy i część rekordów integracji są usuwane w kolejnym kroku, już bez Twojego imienia, adresu e-mail ani zdjęcia; skontaktuj się ze wsparciem, jeśli chcesz usunąć je szybciej."
+            "value" : "W ciągu 30 dni od Twojej prośby konto zostaje wyłączone i zanonimizowane: trwale usuwamy Twój adres e-mail, imię i nazwisko, zdjęcie, numer telefonu oraz metody logowania (hasło, Apple, Google i logowanie firmowe), a także automatycznie usuwamy Twoje sesje, sejf haseł, osobiste wspomnienia i instrukcje, urządzenia zarejestrowane do powiadomień, niedokończone połączenia z innymi usługami, dane przechowywane o Tobie przez Mexerica oraz zapisy uruchomień AI powiązane z Tobą. Twoje osobiste połączenia GitHub i Linear oraz zdjęcie są usuwane od razu. Wiadomości pozostawione w zespołach, które dalej istnieją, zostają w zespole jako „Usunięta osoba”, bez imienia, adresu e-mail ani zdjęcia. Zespoły, których jesteś właścicielem i w których nie ma nikogo innego, też są usuwane, a część ich danych jest kasowana po 30 dniach. Jeśli jesteś właścicielem zespołu, w którym są inne osoby, najpierw usuń je w Członkowie albo usuń zespół w Ustawienia → Generał na komputerze. Pozostałe rozmowy i część rekordów integracji pozostają zapisane, już bez Twojego imienia, adresu e-mail i zdjęcia: ich automatyczne usuwanie nie jest jeszcze gotowe. Aby poprosić o ich usunięcie, skontaktuj się ze wsparciem."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Em até 30 dias após o pedido, sua conta é desativada e anonimizada: apagamos de vez seu e-mail, nome, foto, telefone e formas de entrar (senha, Apple, Google e login da empresa), e apagamos automaticamente seus acessos e sessões, o cofre de senhas, suas memórias e instruções pessoais, os aparelhos cadastrados para notificações, conexões com outros serviços que ficaram pela metade, os dados que o Mexerica guarda sobre você e os registros técnicos de execução da IA ligados a você. Suas conexões pessoais do GitHub e do Linear e sua foto saem na hora. As mensagens que você deixou em equipes que continuam ficam com a equipe e passam a aparecer como “Pessoa removida”, sem nome, e-mail ou foto. Equipes em que você é o único dono também são excluídas, e os dados delas são apagados 30 dias depois; se você é dono de uma equipe com outros membros, transfira a equipe antes. O restante das suas conversas e alguns registros de integrações são apagados numa etapa posterior, já sem seu nome, e-mail ou foto; se quiser a remoção antes, fale com o suporte."
+            "value" : "Em até 30 dias após o pedido, sua conta é desativada e anonimizada: apagamos de vez seu e-mail, nome, foto, telefone e formas de entrar (senha, Apple, Google e login da empresa), e apagamos automaticamente seus acessos e sessões, o cofre de senhas, suas memórias e instruções pessoais, os aparelhos cadastrados para notificações, conexões com outros serviços que ficaram pela metade, os dados que o Mexerica guarda sobre você e os registros técnicos de execução da IA ligados a você. Suas conexões pessoais do GitHub e do Linear e sua foto saem na hora. As mensagens que você deixou em equipes que continuam ficam com a equipe e passam a aparecer como “Pessoa removida”, sem nome, e-mail ou foto. Equipes suas em que não há mais ninguém também são excluídas, e uma parte dos dados delas é apagada 30 dias depois. Se você é dono de uma equipe com outras pessoas, primeiro remova essas pessoas em Membros ou exclua a equipe em Configurações → Geral, no computador. O restante das suas conversas e alguns registros de integrações continuam guardados, já sem seu nome, e-mail ou foto: o apagamento automático deles ainda não está pronto. Para pedir que sejam apagados, fale com o suporte."
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "No prazo de 30 dias após o pedido, a tua conta é desativada e anonimizada: removemos permanentemente o teu email, nome, fotografia, número de telefone e métodos de início de sessão (palavra-passe, Apple, Google e início de sessão empresarial) e apagamos automaticamente os teus inícios de sessão e sessões, cofre de palavras-passe, memórias e instruções pessoais, dispositivos registados para notificações, ligações inacabadas a outros serviços, os dados que o Mexerica guarda sobre ti e os registos de execução de IA associados a ti. As tuas ligações pessoais ao GitHub e ao Linear e a tua fotografia são removidas de imediato. As mensagens que deixaste em equipas que continuam ativas permanecem na equipa como “Pessoa removida”, sem nome, email nem fotografia. As equipas das quais és o único proprietário também são apagadas e os seus dados são eliminados 30 dias depois; se fores proprietário de uma equipa com outros membros, transfere-a primeiro. O restante das tuas conversas e alguns registos de integração são eliminados numa etapa posterior, já sem nome, email nem fotografia; contacta o suporte se quiseres que sejam removidos mais cedo."
+            "value" : "No prazo de 30 dias após o pedido, a tua conta é desativada e anonimizada: removemos permanentemente o teu email, nome, fotografia, número de telefone e métodos de início de sessão (palavra-passe, Apple, Google e início de sessão empresarial) e apagamos automaticamente os teus inícios de sessão e sessões, cofre de palavras-passe, memórias e instruções pessoais, dispositivos registados para notificações, ligações inacabadas a outros serviços, os dados que o Mexerica guarda sobre ti e os registos de execução de IA associados a ti. As tuas ligações pessoais ao GitHub e ao Linear e a tua fotografia são removidas de imediato. As mensagens que deixaste em equipas que continuam ativas permanecem na equipa como “Pessoa removida”, sem nome, email nem fotografia. As equipas de que és proprietário e em que não há mais ninguém também são eliminadas, e uma parte dos dados delas é apagada 30 dias depois. Se és proprietário de uma equipa com outras pessoas, primeiro remove-as em Membros ou elimina a equipa em Definições → Geral, no computador. O restante das tuas conversas e alguns registos de integração continuam guardados, já sem o teu nome, email nem fotografia: a eliminação automática ainda não está pronta. Para pedires que sejam apagados, contacta o suporte."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "В течение 30 дней после запроса ваш аккаунт отключается и обезличивается: мы навсегда удаляем ваш email, имя, фото, номер телефона и способы входа (пароль, Apple, Google и корпоративный вход), а также автоматически удаляем ваши сессии, сейф паролей, личные воспоминания и инструкции, устройства для уведомлений, незавершённые подключения к другим сервисам, данные о вас в Mexerica и журналы запусков ИИ, связанные с вами. Ваши личные подключения GitHub и Linear и фото удаляются сразу. Сообщения в продолжающих работу командах остаются в команде как «Удалённый человек» без имени, email и фото. Команды, где вы единственный владелец, тоже удаляются, а их данные стираются через 30 дней; если в команде есть другие участники, сначала передайте её. Остальные переписки и часть записей интеграций удаляются позже, уже без имени, email и фото; напишите в поддержку, если хотите удалить их раньше."
+            "value" : "В течение 30 дней после запроса ваш аккаунт отключается и обезличивается: мы навсегда удаляем ваш email, имя, фото, номер телефона и способы входа (пароль, Apple, Google и корпоративный вход), а также автоматически удаляем ваши сессии, сейф паролей, личные воспоминания и инструкции, устройства для уведомлений, незавершённые подключения к другим сервисам, данные о вас в Mexerica и журналы запусков ИИ, связанные с вами. Ваши личные подключения GitHub и Linear и фото удаляются сразу. Сообщения в продолжающих работу командах остаются в команде как «Удалённый человек» без имени, email и фото. Команды, которыми вы владеете и где больше никого нет, тоже удаляются, а часть их данных стирается через 30 дней. Если вы владеете командой, в которой есть другие люди, сначала удалите их в разделе «Члены» или удалите команду в разделе «Настройки → Общий» на компьютере. Остальные переписки и часть записей интеграций остаются на хранении, уже без имени, email и фото: их автоматическое удаление ещё не готово. Чтобы попросить удалить их, напишите в поддержку."
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ภายใน 30 วันหลังจากที่คุณส่งคำขอ บัญชีของคุณจะถูกปิดใช้งานและทำให้ไม่ระบุตัวตน เราจะลบที่อยู่อีเมล ชื่อ รูปภาพ หมายเลขโทรศัพท์ และวิธีลงชื่อเข้าใช้ (รหัสผ่าน, Apple, Google และการลงชื่อเข้าใช้ของบริษัท) อย่างถาวร และลบการลงชื่อเข้าใช้และเซสชัน คลังรหัสผ่าน ความจำและคำสั่งส่วนตัว อุปกรณ์ที่ลงทะเบียนรับการแจ้งเตือน การเชื่อมต่อกับบริการอื่นที่ยังไม่เสร็จ ข้อมูลที่ Mexerica เก็บเกี่ยวกับคุณ และบันทึกทางเทคนิคของการทำงานของ AI ที่เชื่อมโยงกับคุณโดยอัตโนมัติ การเชื่อมต่อ GitHub และ Linear ส่วนตัวและรูปภาพของคุณจะถูกนำออกทันที ข้อความที่คุณทิ้งไว้ในทีมที่ยังดำเนินต่อไปจะยังอยู่กับทีมและแสดงเป็น “บุคคลที่ถูกนำออก” โดยไม่มีชื่อ อีเมล หรือรูปภาพ ทีมที่คุณเป็นเจ้าของเพียงคนเดียวจะถูกลบด้วย และข้อมูลของทีมจะถูกลบหลังจากนั้น 30 วัน หากคุณเป็นเจ้าของทีมที่มีสมาชิกคนอื่น ให้โอนทีมก่อน บทสนทนาที่เหลือและบันทึกการเชื่อมต่อบางส่วนจะถูกลบในขั้นตอนถัดไป โดยไม่มีชื่อ อีเมล หรือรูปภาพของคุณแล้ว ติดต่อฝ่ายสนับสนุนหากต้องการให้ลบเร็วขึ้น"
+            "value" : "ภายใน 30 วันหลังจากที่คุณส่งคำขอ บัญชีของคุณจะถูกปิดใช้งานและทำให้ไม่ระบุตัวตน เราจะลบที่อยู่อีเมล ชื่อ รูปภาพ หมายเลขโทรศัพท์ และวิธีลงชื่อเข้าใช้ (รหัสผ่าน, Apple, Google และการลงชื่อเข้าใช้ของบริษัท) อย่างถาวร และลบการลงชื่อเข้าใช้และเซสชัน คลังรหัสผ่าน ความจำและคำสั่งส่วนตัว อุปกรณ์ที่ลงทะเบียนรับการแจ้งเตือน การเชื่อมต่อกับบริการอื่นที่ยังไม่เสร็จ ข้อมูลที่ Mexerica เก็บเกี่ยวกับคุณ และบันทึกทางเทคนิคของการทำงานของ AI ที่เชื่อมโยงกับคุณโดยอัตโนมัติ การเชื่อมต่อ GitHub และ Linear ส่วนตัวและรูปภาพของคุณจะถูกนำออกทันที ข้อความที่คุณทิ้งไว้ในทีมที่ยังดำเนินต่อไปจะยังอยู่กับทีมและแสดงเป็น “บุคคลที่ถูกนำออก” โดยไม่มีชื่อ อีเมล หรือรูปภาพ ทีมที่คุณเป็นเจ้าของและไม่มีคนอื่นอยู่จะถูกลบด้วย และข้อมูลบางส่วนของทีมจะถูกลบหลังจากนั้น 30 วัน หากคุณเป็นเจ้าของทีมที่มีคนอื่นอยู่ด้วย ให้นำพวกเขาออกก่อนที่ สมาชิก หรือลบทีมที่ การตั้งค่า → ทั่วไป บนคอมพิวเตอร์ บทสนทนาที่เหลือและบันทึกการเชื่อมต่อบางส่วนจะยังถูกเก็บไว้ โดยไม่มีชื่อ อีเมล หรือรูปภาพของคุณแล้ว เพราะการลบข้อมูลเหล่านี้โดยอัตโนมัติยังไม่พร้อมใช้งาน หากต้องการให้ลบ ให้ติดต่อฝ่ายสนับสนุน"
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Протягом 30 днів після запиту ваш обліковий запис вимикається й знеособлюється: ми назавжди видаляємо ваш email, ім’я, фото, номер телефону та способи входу (пароль, Apple, Google і корпоративний вхід), а також автоматично видаляємо ваші сесії, сейф паролів, особисті спогади та інструкції, пристрої для сповіщень, незавершені підключення до інших сервісів, дані про вас у Mexerica та журнали запусків ШІ, пов’язані з вами. Ваші особисті підключення GitHub і Linear та фото видаляються одразу. Повідомлення в командах, що працюють далі, залишаються в команді як «Видалена людина» без імені, email і фото. Команди, де ви єдиний власник, теж видаляються, а їхні дані стираються через 30 днів; якщо в команді є інші учасники, спочатку передайте її. Решта листувань і частина записів інтеграцій видаляються пізніше, уже без імені, email і фото; напишіть у підтримку, якщо хочете видалити їх раніше."
+            "value" : "Протягом 30 днів після запиту ваш обліковий запис вимикається й знеособлюється: ми назавжди видаляємо ваш email, ім’я, фото, номер телефону та способи входу (пароль, Apple, Google і корпоративний вхід), а також автоматично видаляємо ваші сесії, сейф паролів, особисті спогади та інструкції, пристрої для сповіщень, незавершені підключення до інших сервісів, дані про вас у Mexerica та журнали запусків ШІ, пов’язані з вами. Ваші особисті підключення GitHub і Linear та фото видаляються одразу. Повідомлення в командах, що працюють далі, залишаються в команді як «Видалена людина» без імені, email і фото. Команди, якими ви володієте і де більше нікого немає, теж видаляються, а частина їхніх даних стирається через 30 днів. Якщо ви власник команди, у якій є інші люди, спочатку вилучіть їх у розділі «Члени» або видаліть команду в розділі «Налаштування → Загальний» на комп’ютері. Решта листувань і частина записів інтеграцій залишаються збереженими, уже без імені, email і фото: їх автоматичне видалення ще не готове. Щоб попросити їх видалити, напишіть у підтримку."
           }
         },
         "ur" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "آپ کی درخواست کے 30 دن کے اندر آپ کا اکاؤنٹ بند اور گمنام کر دیا جاتا ہے: ہم مستقل طور پر آپ کا ای میل، نام، تصویر، فون نمبر اور سائن ان طریقے (پاس ورڈ، Apple، Google اور کمپنی سائن ان) حذف کر دیتے ہیں اور آپ کے سائن ان و سیشن، پاس ورڈ والٹ، ذاتی یادیں اور ہدایات، اطلاعات کے لیے رجسٹرڈ ڈیوائسز، دیگر سروسز کے نامکمل کنکشنز، Mexerica کے پاس آپ کا ڈیٹا اور آپ سے منسلک AI رن ریکارڈز خودکار طور پر مٹا دیتے ہیں۔ آپ کے ذاتی GitHub اور Linear کنکشنز اور تصویر فوراً ہٹا دی جاتی ہیں۔ جاری ٹیموں میں آپ کے پیغامات نام، ای میل یا تصویر کے بغیر “ہٹایا گیا شخص” کے طور پر رہتے ہیں۔ جن ٹیموں کے آپ واحد مالک ہیں وہ بھی حذف ہو جاتی ہیں اور ان کا ڈیٹا 30 دن بعد مٹ جاتا ہے؛ اگر دوسرے ممبران ہوں تو پہلے منتقل کریں۔ باقی گفتگو اور کچھ انٹیگریشن ریکارڈز بعد میں بغیر نام، ای میل یا تصویر کے حذف ہوتے ہیں؛ جلدی ہٹانے کے لیے سپورٹ سے رابطہ کریں۔"
+            "value" : "آپ کی درخواست کے 30 دن کے اندر آپ کا اکاؤنٹ بند اور گمنام کر دیا جاتا ہے: ہم مستقل طور پر آپ کا ای میل، نام، تصویر، فون نمبر اور سائن ان طریقے (پاس ورڈ، Apple، Google اور کمپنی سائن ان) حذف کر دیتے ہیں اور آپ کے سائن ان و سیشن، پاس ورڈ والٹ، ذاتی یادیں اور ہدایات، اطلاعات کے لیے رجسٹرڈ ڈیوائسز، دیگر سروسز کے نامکمل کنکشنز، Mexerica کے پاس آپ کا ڈیٹا اور آپ سے منسلک AI رن ریکارڈز خودکار طور پر مٹا دیتے ہیں۔ آپ کے ذاتی GitHub اور Linear کنکشنز اور تصویر فوراً ہٹا دی جاتی ہیں۔ جاری ٹیموں میں آپ کے پیغامات نام، ای میل یا تصویر کے بغیر “ہٹایا گیا شخص” کے طور پر رہتے ہیں۔ آپ کی جن ٹیموں میں کوئی اور نہیں ہے وہ بھی حذف ہو جاتی ہیں اور ان کے ڈیٹا کا ایک حصہ 30 دن بعد مٹ جاتا ہے۔ اگر آپ ایسی ٹیم کے مالک ہیں جس میں دوسرے لوگ بھی ہیں تو پہلے انہیں ممبران میں ہٹائیں، یا کمپیوٹر پر ترتیبات → جنرل میں ٹیم حذف کریں۔ باقی گفتگو اور کچھ انٹیگریشن ریکارڈز محفوظ رہتے ہیں، تب تک آپ کے نام، ای میل یا تصویر کے بغیر: انہیں خودکار طور پر مٹانا ابھی تیار نہیں ہے۔ انہیں مٹوانے کے لیے سپورٹ سے رابطہ کریں۔"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "在你提出请求后的 30 天内，你的账号会被停用并匿名化：我们会永久删除你的电子邮箱、姓名、照片、电话号码和登录方式（密码、Apple、Google 和企业登录），并自动删除你的登录和会话、密码保险库、个人记忆和指令、用于通知的已注册设备、与其他服务未完成的连接、Mexerica 保存的关于你的数据，以及与你相关的 AI 运行技术记录。你的个人 GitHub 和 Linear 连接以及你的照片会立即删除。你在仍然存在的团队中留下的消息会留给团队，并显示为“已删除的用户”，不再显示姓名、电子邮箱或照片。你是唯一所有者的团队也会被删除，其数据会在 30 天后清除；如果你拥有一个还有其他成员的团队，请先转让。你的其余对话和部分集成记录会在之后的步骤中删除，届时已不含你的姓名、电子邮箱或照片；如果你希望更早删除，请联系支持团队。"
+            "value" : "在你提出请求后的 30 天内，你的账号会被停用并匿名化：我们会永久删除你的电子邮箱、姓名、照片、电话号码和登录方式（密码、Apple、Google 和企业登录），并自动删除你的登录和会话、密码保险库、个人记忆和指令、用于通知的已注册设备、与其他服务未完成的连接、Mexerica 保存的关于你的数据，以及与你相关的 AI 运行技术记录。你的个人 GitHub 和 Linear 连接以及你的照片会立即删除。你在仍然存在的团队中留下的消息会留给团队，并显示为“已删除的用户”，不再显示姓名、电子邮箱或照片。你拥有且没有其他人的团队也会被删除，其中一部分数据会在 30 天后清除。如果你拥有一个还有其他人的团队，请先在“成员”中移除他们，或在电脑上的“设置 → 通用”中删除该团队。你的其余对话和部分集成记录仍会保留，届时已不含你的姓名、电子邮箱或照片：自动删除这些数据的功能尚未就绪。如需申请删除，请联系支持团队。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "在你提出請求後的 30 天內，你的帳號會被停用並匿名化：我們會永久刪除你的電子郵件、姓名、照片、電話號碼和登入方式（密碼、Apple、Google 和企業登入），並自動刪除你的登入和工作階段、密碼保險庫、個人記憶和指示、用於通知的已註冊裝置、與其他服務未完成的連線、Mexerica 保存的關於你的資料，以及與你相關的 AI 執行技術記錄。你的個人 GitHub 和 Linear 連線以及你的照片會立即刪除。你在仍然存在的團隊中留下的訊息會留給團隊，並顯示為“已刪除的使用者”，不再顯示姓名、電子郵件或照片。你是唯一擁有者的團隊也會被刪除，其資料會在 30 天後清除；如果你擁有一個還有其他成員的團隊，請先轉讓。你的其餘對話和部分整合記錄會在之後的步驟中刪除，屆時已不含你的姓名、電子郵件或照片；如果你希望更早刪除，請聯絡支援團隊。"
+            "value" : "在你提出請求後的 30 天內，你的帳號會被停用並匿名化：我們會永久刪除你的電子郵件、姓名、照片、電話號碼和登入方式（密碼、Apple、Google 和企業登入），並自動刪除你的登入和工作階段、密碼保險庫、個人記憶和指示、用於通知的已註冊裝置、與其他服務未完成的連線、Mexerica 保存的關於你的資料，以及與你相關的 AI 執行技術記錄。你的個人 GitHub 和 Linear 連線以及你的照片會立即刪除。你在仍然存在的團隊中留下的訊息會留給團隊，並顯示為“已刪除的使用者”，不再顯示姓名、電子郵件或照片。你擁有且沒有其他人的團隊也會被刪除，其中一部分資料會在 30 天後清除。如果你擁有一個還有其他人的團隊，請先在「成員」中移除他們，或在電腦上的「設定 → 一般」中刪除該團隊。你的其餘對話和部分整合記錄仍會保留，屆時已不含你的姓名、電子郵件或照片：自動刪除這些資料的功能尚未就緒。如需申請刪除，請聯絡支援團隊。"
           }
         }
       }
@@ -280642,6 +280642,130 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "你沒有可啟用的 Bot。"
+          }
+        }
+      }
+    },
+    "You own a team that has other people in it. First remove them in Members, or delete the team in Settings → General on a computer. Then ask to delete your account again." : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "আপনি এমন একটি টিমের মালিক যেখানে অন্য মানুষও আছেন। আগে সদস্যরা থেকে তাঁদের সরান, অথবা কম্পিউটারে সেটিংস → সাধারণ থেকে টিমটি মুছুন। তারপর আবার অ্যাকাউন্ট মোছার অনুরোধ করুন।"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dir gehört ein Team, in dem noch andere Personen sind. Entferne sie zuerst unter Mitglieder oder lösche das Team am Computer unter Einstellungen → Allgemein. Beantrage danach die Löschung deines Kontos erneut."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eres propietario de un equipo en el que hay otras personas. Primero quítalas en Miembros o elimina el equipo en Configuración → General, en el ordenador. Después vuelve a pedir la eliminación de tu cuenta."
+          }
+        },
+        "es-AR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sos propietario de un equipo en el que hay otras personas. Primero sacalas en Miembros o eliminá el equipo en Configuración → General, en la computadora. Después volvé a pedir que se elimine tu cuenta."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vous êtes propriétaire d’une équipe où il y a d’autres personnes. Retirez-les d’abord dans Membres, ou supprimez l’équipe dans Paramètres → Général sur un ordinateur. Demandez ensuite à nouveau la suppression de votre compte."
+          }
+        },
+        "gn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nde ha’e peteĩ aty jára, ha upépe oĩ ambue tapicha. Eipe’a raẽ chupekuéra Miembro-kuéra-pe, térã embogue aty Ñemboheko → General-pe, komputadórape. Upéi ejerure jey toñembogue ne kuénta."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "आप ऐसी टीम के मालिक हैं जिसमें दूसरे लोग भी हैं। पहले उन्हें सदस्य में हटाएँ, या कंप्यूटर पर सेटिंग्स → सामान्य में टीम हटाएँ। फिर खाता हटाने का अनुरोध दोबारा करें।"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anda memiliki tim yang masih berisi orang lain. Keluarkan mereka dulu di Anggota, atau hapus tim di Pengaturan → Umum di komputer. Setelah itu, minta penghapusan akun lagi."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sei proprietario di un team in cui ci sono altre persone. Prima rimuovile in Membri oppure elimina il team in Impostazioni → Generale, dal computer. Poi chiedi di nuovo l'eliminazione dell'account."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ほかの人がいるチームのオーナーになっています。先に「メンバー」でその人たちを外すか、パソコンの「設定 → 一般」でチームを削除してください。そのあとで、もう一度アカウントの削除をリクエストしてください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "다른 사람이 있는 팀을 소유하고 있습니다. 먼저 멤버에서 그 사람들을 내보내거나, 컴퓨터의 설정 → 일반에서 팀을 삭제하세요. 그런 다음 계정 삭제를 다시 요청하세요."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jesteś właścicielem zespołu, w którym są inne osoby. Najpierw usuń je w Członkowie albo usuń zespół w Ustawienia → Generał na komputerze. Potem ponownie poproś o usunięcie konta."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Você é dono de uma equipe com outras pessoas. Primeiro remova essas pessoas em Membros ou exclua a equipe em Configurações → Geral, no computador. Depois peça de novo a exclusão da conta."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "É proprietário de uma equipa com outras pessoas. Primeiro remova-as em Membros ou elimine a equipa em Definições → Geral, no computador. Depois volte a pedir a eliminação da conta."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Вы владеете командой, в которой есть другие люди. Сначала удалите их в разделе «Члены» или удалите команду в разделе «Настройки → Общий» на компьютере. Затем снова запросите удаление аккаунта."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "คุณเป็นเจ้าของทีมที่มีคนอื่นอยู่ด้วย ให้นำพวกเขาออกก่อนที่ สมาชิก หรือลบทีมที่ การตั้งค่า → ทั่วไป บนคอมพิวเตอร์ จากนั้นส่งคำขอลบบัญชีอีกครั้ง"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ви власник команди, у якій є інші люди. Спочатку вилучіть їх у розділі «Члени» або видаліть команду в розділі «Налаштування → Загальний» на комп’ютері. Потім знову подайте запит на видалення облікового запису."
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "آپ ایسی ٹیم کے مالک ہیں جس میں دوسرے لوگ بھی ہیں۔ پہلے انہیں ممبران میں ہٹائیں، یا کمپیوٹر پر ترتیبات → جنرل میں ٹیم حذف کریں۔ پھر اکاؤنٹ حذف کرنے کی درخواست دوبارہ کریں۔"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你拥有一个还有其他人的团队。请先在“成员”中移除他们，或在电脑上的“设置 → 通用”中删除该团队，然后再次申请删除账号。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你擁有一個還有其他人的團隊。請先在「成員」中移除他們，或在電腦上的「設定 → 一般」中刪除該團隊，然後再次申請刪除帳號。"
           }
         }
       }
