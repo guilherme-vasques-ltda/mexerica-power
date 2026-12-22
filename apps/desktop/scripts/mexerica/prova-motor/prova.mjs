@@ -1,5 +1,6 @@
 // Runs the driver the Desktop ships on real windows: everyday tasks, and calls that name one
-// window and point at another. Fixed script, no model. See LEIA-ME.md.
+// window and point at another. Fixed script, no model. The manual workflow
+// mexerica-prova-motor.yml runs it on Windows and macOS.
 import {
   appendFileSync,
   existsSync,

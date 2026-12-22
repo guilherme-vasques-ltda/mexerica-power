@@ -14,7 +14,8 @@ $texto = New-Object Windows.Forms.TextBox
 $texto.Multiline = $true
 $texto.Dock = 'Fill'
 $janela.Controls.Add($texto)
-$janela.Add_KeyDown({ Anotar "tecla $($_.KeyCode)" })
+# NoName is the reserved, blank key the driver taps so Windows lets it change the front window.
+$janela.Add_KeyDown({ if ($_.KeyCode -ne 'NoName') { Anotar "tecla $($_.KeyCode)" } })
 $texto.Add_TextChanged({ Anotar "texto $($texto.Text)" })
 $texto.Add_MouseDown({ Anotar "clique $($_.X),$($_.Y)" })
 $janela.Add_MouseDown({ Anotar "clique $($_.X),$($_.Y)" })
