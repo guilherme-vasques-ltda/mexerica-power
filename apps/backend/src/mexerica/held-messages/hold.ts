@@ -5,13 +5,14 @@ import { createHash } from 'node:crypto'
 import { ObjectId } from 'mongodb'
 
 import { config } from '@/config'
-import { renderTriggerMessage } from '@/lib/agent/trigger-executor'
+import { getConversationBySessionId } from '@/lib/agent/db'
+import { fireMessageId, renderTriggerMessage } from '@/lib/agent/trigger-executor'
 import { logError, logEvent } from '@/lib/observability'
 import { notifyNudge } from '@/lib/push/notify-entry'
 
 import { accountLanguage, fillTemplate, pushTemplate } from '../push-copy'
 
-import { heldMessages, isDuplicateKey, takeHeldPlace } from './store'
+import { heldFireId, heldMessages, isDuplicateKey, takeHeldPlace } from './store'
 import { suspiciousExcerpt } from './suspicion'
 
 import type { AgentTrigger } from '@/lib/agent/trigger-db'
@@ -47,7 +48,7 @@ export async function holdSuspicious(
   meta?: WebhookDeliveryMeta,
   now = new Date(),
 ): Promise<HoldOutcome | undefined> {
-  const { targetSessionId: sessionId, teamId, userId } = trigger
+  const { targetSessionId: sessionId, teamId } = trigger
 
   if (!config.mexericaHeldMessages || trigger.triggerType !== 'webhook') return undefined
   // Without a conversation there is no one to ask: the fire pauses the Trigger, as before.
@@ -55,6 +56,12 @@ export async function holdSuspicious(
   const found = suspicious(trigger, payload, meta)
 
   if (!found) return undefined
+  const target = await getConversationBySessionId(sessionId)
+
+  // The fire finds the same and pauses the Trigger, as before.
+  if (!target || target.teamId !== teamId || target.archivedAt) return undefined
+  // A group chat may have changed hands since the Trigger was made.
+  const { userId } = target
   const triggerId = trigger._id.toHexString()
   // The body counts too: a sender that repeats one id for different events loses none of them.
   const deliveryKey = meta?.deliveryId
@@ -72,8 +79,10 @@ export async function holdSuspicious(
 
     return { kind: 'retry', reason: 'rate_limited', retryAfterSeconds: place.retryAfterSeconds }
   }
+  const _id = new ObjectId()
   const row: HeldMessage = {
-    _id: new ObjectId(),
+    _id,
+    messageId: fireMessageId(triggerId, heldFireId(_id)),
     teamId,
     userId,
     sessionId,

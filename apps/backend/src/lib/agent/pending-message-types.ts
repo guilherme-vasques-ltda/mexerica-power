@@ -80,6 +80,8 @@ export type PendingUserMessage = {
    * from its record never lands behind messages admitted after it.
    */
   queueSequence?: number
+  /** Mexerica (MEP-1558): a webhook message its owner released. Each is its own, whatever its text. */
+  heldMessage?: true
 }
 
 // A resource wake-up is only "<event> on <PR>"; the session reads the PR itself.
@@ -87,6 +89,7 @@ export type PendingUserMessage = {
 // events keep one each, and the parked one keeps its acknowledged id. An app
 // message keeps its client id, so a resent copy of one already waiting is the same.
 export function wakeUpKey(message: PendingUserMessage): string {
+  if (message.heldMessage) return `held ${message.id}`
   if (message.source === 'app' || message.computerWait) return `app ${message.id}`
   if (message.source === 'agent.thread' && message.metadata?.botTopicRelay)
     return `bot-topic ${message.id}`

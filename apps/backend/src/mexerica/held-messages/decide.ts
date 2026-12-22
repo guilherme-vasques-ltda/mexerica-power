@@ -13,6 +13,7 @@ import { editedSpans, shiftSpans } from './edited-spans'
 import {
   claimHeldMessage,
   findHeldMessage,
+  heldFireId,
   markHeldRead,
   returnToHeld,
   settleReleased,
@@ -62,20 +63,20 @@ const automationOff = () =>
     'The automation of this message is off or was removed. Turn it on to run the message.',
   )
 
-async function decided(owner: HeldOwner, _id: ObjectId): Promise<never> {
-  if (!(await findHeldMessage(owner, _id)))
-    throw new AppError(404, 'not_found', 'Held message not found')
-  throw new AppError(409, 'held_message_decided', 'This message was already decided')
-}
+const alreadyDecided = () =>
+  new AppError(409, 'held_message_decided', 'This message was already decided')
 
 /** Hands the message to its conversation. Its fire id is the record's, so no retry runs it twice. */
-async function fire(row: HeldMessage, message: { text: string; outside: OutsideSpan[] }) {
+async function fire(
+  row: HeldMessage,
+  message: { text: string; outside: OutsideSpan[] },
+  ownerId: string,
+) {
   const trigger = await agentTriggers().findOne({ _id: new ObjectId(row.triggerId) })
 
   // A fire of a Trigger that is off is dropped by the queue: it stays held instead.
-  if (!trigger?.enabled || trigger.userId !== row.userId || trigger.teamId !== row.teamId)
-    throw automationOff()
-  const { run } = await fireHeldMessage(trigger, message, `held:${row._id.toHexString()}`).catch(
+  if (!trigger?.enabled || trigger.teamId !== row.teamId) throw automationOff()
+  const { run } = await fireHeldMessage(trigger, message, heldFireId(row._id), ownerId).catch(
     (error: unknown) => {
       if (error instanceof AppError && TRIGGER_PAUSED.has(error.code)) throw automationOff()
       throw error
@@ -93,17 +94,19 @@ export async function decideHeldMessage(
   decision: HeldDecision,
   now = new Date(),
 ): Promise<'released' | 'read'> {
+  if (!(await findHeldMessage(owner, _id)))
+    throw new AppError(404, 'not_found', 'Held message not found')
   if (decision.action === 'read') {
-    if (!(await markHeldRead(owner, _id, now))) await decided(owner, _id)
+    if (!(await markHeldRead(_id, now))) throw alreadyDecided()
     logEvent('info', 'held_message.read', { held_id: String(_id) })
 
     return 'read'
   }
-  const row = await claimHeldMessage(owner, _id, now)
+  const row = await claimHeldMessage(_id, now)
 
-  if (!row) return decided(owner, _id)
+  if (!row) throw alreadyDecided()
   try {
-    await fire(row, decidedMessage(row, decision))
+    await fire(row, decidedMessage(row, decision), owner.userId)
   } catch (error) {
     await returnToHeld(row)
     throw error

@@ -1,6 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { createHash, randomUUID } from 'node:crypto'
 
+import { AppError } from '@/lib/errors'
 import { withRedisLogContext } from '@/lib/redis-op-log'
 import { shouldRunScheduledTrigger } from '@/mexerica/scheduled-gate'
 import { withTriggerEventSpans } from '@/mexerica/trigger-event-values'
@@ -96,6 +97,10 @@ export async function fireTrigger(
   return { sessionId: target.sessionId, run }
 }
 
+/** The id of the message a fire delivers: the same fire is the same message. */
+export const fireMessageId = (triggerId: string, fireId: string) =>
+  createHash('sha256').update(`${triggerId}:${fireId}`).digest('hex')
+
 /** The message a fire delivers, and where the event's values landed in it. */
 export function renderTriggerMessage(
   trigger: AgentTrigger,
@@ -120,12 +125,18 @@ export async function fireHeldMessage(
   trigger: AgentTrigger,
   message: { text: string; outside: OutsideSpan[] },
   fireId: string,
+  ownerId: string,
 ): Promise<{ run: Promise<unknown> }> {
   const { target } = await resolveExecutionAuthorization(trigger)
+
+  // Who released it must own the very conversation it goes to.
+  if (target.userId !== ownerId)
+    throw new AppError(409, 'trigger_target_session_invalid', 'The conversation has another owner')
 
   return deliverToTargetSession(trigger, target, message.text, {
     outside: message.outside,
     fireId,
+    heldMessage: true,
     trigger: buildTriggerRunStamp({
       triggerId: trigger._id!.toHexString(),
       runKind: 'webhook',
@@ -166,14 +177,13 @@ export async function deliverToTargetSession(
     trigger: ConversationTriggerRun
     scheduledFor?: Date
     gateConsent?: string
+    heldMessage?: true
   },
 ): Promise<{ run: Promise<unknown> }> {
   const triggerId = trigger._id!.toHexString()
   const { sessionId } = target
 
-  const messageId = delivery.fireId
-    ? createHash('sha256').update(`${triggerId}:${delivery.fireId}`).digest('hex')
-    : randomUUID()
+  const messageId = delivery.fireId ? fireMessageId(triggerId, delivery.fireId) : randomUUID()
 
   // A reads check looks at private data: its fire is never published to an outside channel.
   if (target.kind === 'channel' && delivery.gateConsent) return { run: Promise.resolve() }
@@ -201,6 +211,7 @@ export async function deliverToTargetSession(
           : {}),
         ...(delivery.scheduledFor ? { scheduledFor: delivery.scheduledFor.toISOString() } : {}),
         ...(delivery.gateConsent ? { gateConsent: delivery.gateConsent } : {}),
+        ...(delivery.heldMessage ? { heldMessage: delivery.heldMessage } : {}),
       },
       target,
       text,

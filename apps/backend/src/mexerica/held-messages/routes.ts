@@ -15,8 +15,16 @@ import { fromSignedInApp } from '../owner-typed'
 import { decideHeldMessage } from './decide'
 import { listHeldMessages } from './store'
 
-import type { TeamAuthVariables } from '@/middleware/auth'
 import type { HeldMessage } from './store'
+
+/** What the team's sign-in leaves on the request. */
+type HeldVariables = {
+  userId: string
+  teamId: string
+  sessionId?: string
+  cliToken?: unknown
+  agentRun?: unknown
+}
 
 const REPLY_CHARS = 1_000
 const written = (max: number) =>
@@ -49,7 +57,7 @@ export function presentHeldMessage(row: HeldMessage) {
 }
 
 export function createHeldMessageRoutes() {
-  const app = new Hono<{ Variables: TeamAuthVariables }>()
+  const app = new Hono<{ Variables: HeldVariables }>()
   const owner = (c: { get: (key: 'userId' | 'teamId') => string }) => ({
     userId: c.get('userId'),
     teamId: c.get('teamId'),
