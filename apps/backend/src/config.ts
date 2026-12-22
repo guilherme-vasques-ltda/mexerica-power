@@ -69,11 +69,13 @@ import { mexericaSkillPacksConfig } from './config/mexerica-skill-packs'
 import { mexericaSkillApprovalConfig } from './config/mexerica-skill-approval'
 import { mexericaSkillsDiscoverConfig } from './config/mexerica-skills-discover'
 import { mexericaChatMapsConfig } from './config/mexerica-chat-maps'
+import { mexericaBotPacksConfig } from './config/mexerica-bot-packs'
 import { mexericaLinearConfig } from './config/mexerica-linear'
 import { mexericaMailConfig } from './config/mexerica-mail'
 import { mexericaPluginPlatformConfig } from './config/mexerica-plugin-platform'
 import { mexericaTranscriptionConfig } from './config/mexerica-transcription'
 import { mexericaVaultEntriesConfig } from './config/mexerica-vault-entries'
+import { mexericaResearchConfig } from './config/mexerica-research'
 import { mexericaVoiceConfig } from './config/mexerica-voice'
 import { mexericaDirectSearchConfig, mexericaWebsearchConfig } from './config/mexerica-websearch'
 import { mexericaWhatsappConfig } from './config/mexerica-whatsapp'
@@ -166,6 +168,7 @@ export const config = {
   mexericaOpenAIAsync: mexericaOpenAIAsyncConfig(),
   mexericaSkillLinks: mexericaSkillLinksConfig(),
   mexericaLinear: mexericaLinearConfig(),
+  mexericaBotPacks: mexericaBotPacksConfig(),
   mexericaMail: mexericaMailConfig(),
   mexericaPluginPlatform: mexericaPluginPlatformConfig(),
   mexericaSkillsDiscover: mexericaSkillsDiscoverConfig(),
@@ -175,6 +178,7 @@ export const config = {
   mexericaTranscription: mexericaTranscriptionConfig(),
   mexericaVoice: mexericaVoiceConfig(),
   mexericaWebsearch: mexericaWebsearchConfig(),
+  mexericaResearch: mexericaResearchConfig(),
   mexericaDirectSearch: mexericaDirectSearchConfig(),
   codingPlugins: {
     // All teams with the credential key by default. Allow an incremental rollout and a per-provider kill switch.

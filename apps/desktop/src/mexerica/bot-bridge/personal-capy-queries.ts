@@ -94,7 +94,7 @@ export async function call<T>(scope: Scope, op: Operation): Promise<T> {
   }
 }
 
-export function useCapy<T>(scope: Scope | null, op: ReadOp, poll = true, enabled = true) {
+export function useCapy<T>(scope: Scope | null, op: ReadOp, enabled = true) {
   const key = [...root(scope), op]
 
   return useQuery<T>(
@@ -121,7 +121,10 @@ export function useCapy<T>(scope: Scope | null, op: ReadOp, poll = true, enabled
       networkMode: 'always',
       gcTime: 0,
       staleTime: 0,
-      refetchInterval: poll ? 15_000 : false,
+      refetchInterval: ({ state }) =>
+        op.kind !== 'capabilities' || (state.status === 'error' && temporaryFailure(state.error))
+          ? 15_000
+          : false,
       refetchOnWindowFocus: 'always',
       refetchOnReconnect: 'always',
     },

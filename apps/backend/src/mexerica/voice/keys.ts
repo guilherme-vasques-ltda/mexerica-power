@@ -10,12 +10,14 @@ import type { EncryptedSecret } from '@/lib/byos/secrets'
 
 export type VoiceKeyStatus = 'ok' | 'invalid'
 
-/** Every provider whose personal key this vault keeps: the voice ones and transcription's. */
+/** Every provider whose personal key this vault keeps: voice, transcription and web research. */
 export const KEY_PROVIDERS = [
   ...VOICE_PROVIDERS,
   'mamute',
   'deepgram',
   ...GATEWAY_VOICE_PROVIDERS,
+  'exa',
+  'firecrawl',
 ] as const
 export type KeyProvider = (typeof KEY_PROVIDERS)[number]
 
@@ -98,11 +100,11 @@ export const voiceKeyProvider = (value: string) =>
 const KEY_SHAPE = /^[\x21-\x7e]{20,400}$/u
 
 /** A key as typed: trimmed, printable ASCII, no spaces inside. Anything else is refused. */
-export function voiceKeyText(value: unknown): string {
+export function voiceKeyText(value: unknown, malformed = 'voice_key_malformed'): string {
   const key = typeof value === 'string' ? value.trim() : ''
 
   if (!KEY_SHAPE.test(key)) {
-    throw new AppError(422, 'voice_key_malformed', 'This does not look like an API key')
+    throw new AppError(422, malformed, 'This does not look like an API key')
   }
 
   return key

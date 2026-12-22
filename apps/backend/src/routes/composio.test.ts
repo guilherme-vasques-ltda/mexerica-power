@@ -810,6 +810,47 @@ describe('agents running tools through Composio', () => {
     expect(requests.some((r) => r.path.startsWith('/tools/execute/'))).toBe(false)
   })
 
+  test('outside the owner direct message, a reply is checked against the thread first', async () => {
+    const thread = (replyTo?: string) =>
+      toolAnswers.set('GMAIL_FETCH_MESSAGE_BY_THREAD_ID', {
+        body: {
+          successful: true,
+          data: {
+            messages: [
+              {
+                payload: {
+                  headers: [
+                    { name: 'From', value: 'Alice <alice@example.test>' },
+                    ...(replyTo ? [{ name: 'Reply-To', value: replyTo }] : []),
+                  ],
+                },
+              },
+            ],
+          },
+          error: null,
+        },
+      })
+    const reply = {
+      tool: 'GMAIL_REPLY_TO_THREAD',
+      arguments: { thread_id: 't1', recipient_email: 'alice@example.test', message_body: 'hello' },
+    }
+    const sends = () =>
+      requests.filter((r) => r.path === '/tools/execute/GMAIL_REPLY_TO_THREAD').length
+    const automated = await turn('owner', false)
+
+    thread('other@example.test')
+    const refused = await execute(automated, reply)
+
+    expect(refused.status).toBe(409)
+    expect(await refused.json()).toEqual({ code: 'reply_to_mismatch' })
+    expect(sends()).toBe(0)
+
+    expect((await execute(await turn('owner', true), reply)).status).toBe(200)
+    thread()
+    expect((await execute(automated, reply)).status).toBe(200)
+    expect(sends()).toBe(2)
+  })
+
   test('a reply with message_body runs', async () => {
     const res = await execute(await turn('owner', true), {
       tool: 'GMAIL_REPLY_TO_THREAD',

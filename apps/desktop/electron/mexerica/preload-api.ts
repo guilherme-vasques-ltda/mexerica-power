@@ -40,6 +40,7 @@ import { projectsPreloadApi } from './projects-preload'
 import { publicSearchPreloadApi } from './public-search-preload'
 import { sealedPreloadApi } from './sealed-preload'
 import { mcpCallAuditPreloadApi } from './mcp-call-audit-preload'
+import { researchPreloadApi } from './research-preload'
 import { searchPreloadApi } from './search-preload'
 import { sessionRecentsPreloadApi } from './session-recents-preload'
 import { sharedTasksPreloadApi } from './shared-tasks-preload'
@@ -374,6 +375,7 @@ export function mexericaPreloadApi(subscribeDeepLink: Subscribe) {
     ...botTopicsPreloadApi,
     ...computerWaitPreloadApi,
     ...audioToolsPreloadApi,
+    ...researchPreloadApi,
     ...voiceCostPreloadApi,
     ...transcriptionPreloadApi,
     ...computerUsePreloadApi,

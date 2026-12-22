@@ -1,18 +1,15 @@
-import { useQuery } from '@tanstack/react-query'
 import clsx from 'clsx'
 
-import { agentSessionsQuery } from '../../../components/sidebar/agentSessions'
 import { Button } from '../../../components/ui/button'
 import { AppSelect } from '../../../components/ui/select'
 import { Switch } from '../../../components/ui/Switch'
 import { t } from '../../../i18n'
-import { isBotRow } from '../../../lib/agentAvatarChoices'
-import { queryClient } from '../../../lib/query/client'
 import { audioServiceState, chosenTools, withMode, withPicked, withTool } from '../audio-tools'
 import { VOICE_PROVIDER_INFO } from '../providers'
 import { SettingsRow } from '../SettingsCard'
 import { useAudioChoice, useSaveAudioChoice } from '../use-audio-tools'
 
+import { useOwnBots } from './use-own-bots'
 import { VoiceTag } from './VoiceTag'
 
 import type { AudioTool, AudioToolsChoice, AudioToolsOffer } from '../audio-tools'
@@ -37,15 +34,6 @@ const STATE_TAG = {
   connect: () => <VoiceTag tone="attention">{t('Not connected|audioTools')}</VoiceTag>,
   off: () => <VoiceTag tone="soon">{t('Off|audioTools')}</VoiceTag>,
   on: () => <VoiceTag tone="good">{t('Active')}</VoiceTag>,
-}
-
-/** The person's own Bots in this team, to pick some of them. */
-function useOwnBots(teamId: string, enabled: boolean) {
-  const rows = useQuery({ ...agentSessionsQuery(teamId), enabled }, queryClient).data
-
-  return (rows ?? []).filter(
-    (row) => isBotRow(row) && row.isOwner !== false && !row.group && row.kind !== 'channel',
-  )
 }
 
 /** One service in the audio tools block: its switch, its tools, its guide and which Bots. */

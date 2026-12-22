@@ -146,3 +146,24 @@ test('drafts are scoped and late send results cannot restore a disconnected draf
   assert.deepEqual(readDraft(id), { text: '' })
   assert.deepEqual(readDraft(other), { text: '' })
 })
+
+test('a rejected replacement keeps the draft unless a concurrent connection change succeeds', async () => {
+  const id = 'same-connection'
+  const reject = () => Promise.reject(new Error('rejected'))
+
+  editDraft(id, 'Keep this')
+  selectCaptain(id, 'captain', true)
+  await assert.rejects(duringCapyConnectionChange(reject))
+  assert.equal(readDraft(id).text, 'Keep this')
+  assert.deepEqual(selectedCaptains(id), ['captain'])
+
+  const late = duringCapyConnectionChange(async () => {
+    await duringCapyConnectionChange(() => Promise.resolve())
+
+    return reject()
+  })
+
+  await assert.rejects(late)
+  assert.equal(readDraft(id).text, '')
+  assert.deepEqual(selectedCaptains(id), [])
+})

@@ -378,6 +378,18 @@ describe('direct server-side connector write routes (MEP-900)', () => {
     expect(directDecoded.endsWith('\r\n\r\nJust me')).toBe(true)
   })
 
+  test('POST /gmail/send checks the thread before a non-direct reply', async () => {
+    const reply = { to: 'recipient@acme.test', subject: 'Re', body: 'Hi', threadId: 'thread-1' }
+    const refused = await post('/gmail/send', await automatedToken('teammate'), reply)
+
+    expect(refused.status).toBe(409)
+    expect(upstreamCalls.some((call) => call.url.endsWith('/messages/send'))).toBe(false)
+    upstreamCalls.splice(0)
+
+    expect((await post('/gmail/send', await directToken(), reply)).status).toBe(200)
+    expect(upstreamCalls.some((call) => call.url.includes('/threads/'))).toBe(false)
+  })
+
   test('POST /linear/graphql stamps issue/comment mutations, allows reads, and blocks unstampable mutations', async () => {
     const token = await automatedToken('teammate')
     const queryRes = await post('/linear/graphql', token, { query: 'query { viewer { id } }' })
