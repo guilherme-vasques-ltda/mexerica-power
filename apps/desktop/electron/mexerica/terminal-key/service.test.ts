@@ -64,7 +64,6 @@ async function setup(t: TestContext, status: Partial<AgentCliStatus> = {}) {
     serverMarks: () => Promise.resolve(app.marks),
   })
   const started: OpenabProcessOptions[] = []
-  const exits: ((code: number | null) => void)[] = []
   const steps = key.steps({
     prepareAgentHome: (agent, dir) => {
       const home = path.join(dir, `${agent}-home`)
@@ -88,11 +87,7 @@ async function setup(t: TestContext, status: Partial<AgentCliStatus> = {}) {
         return Promise.resolve({ port: 1, authKey: '', controlKey: '' })
       },
       stop: () => Promise.resolve(),
-      onExit: (listener) => {
-        exits.push(listener)
-
-        return () => {}
-      },
+      onExit: () => () => {},
     }),
   } as Pick<LocalRuntimeControllerDeps, 'prepareAgentHome' | 'probeCli' | 'createProcess'>)
 
@@ -107,7 +102,11 @@ async function setup(t: TestContext, status: Partial<AgentCliStatus> = {}) {
     const cli = await steps.probeCli(agent, env, home)
     const process = steps.createProcess()
 
-    await process.start({ provider: agent, agentHome: home, env } as unknown as OpenabProcessOptions)
+    await process.start({
+      provider: agent,
+      agentHome: home,
+      env,
+    } as unknown as OpenabProcessOptions)
 
     return { cli, home, process, secretEnv: started.at(-1)?.secretEnv }
   }

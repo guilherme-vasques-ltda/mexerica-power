@@ -4,7 +4,6 @@ import { randomUUID } from 'node:crypto'
 import { OpenAbRpcError } from '@/lib/claude-code-preview/openab-acp-errors'
 import { logError } from '@/lib/observability'
 import { noticeAskedBy } from '@/mexerica/own-request/channel'
-import { withAskedBy } from '@/mexerica/own-request/mark'
 
 import { newestPost } from './channel-newest-post'
 import { postedSince } from './channel-unanswered'
@@ -212,9 +211,7 @@ export async function withChannelPosts<
     kept.push({
       ...message,
       // What people see of it: the newest post, as the agent got it.
-      ...(channelPost
-        ? { metadata: withAskedBy({ ...message.metadata!, channelPost }, askedBy) }
-        : {}),
+      ...(channelPost ? { metadata: { ...message.metadata!, channelPost, askedBy } } : {}),
       // From the bare notice, so a requeued one does not carry its posts twice.
       renderedText: `${channelNotice(channel)}\n\n${channelPage(page)}`,
     })

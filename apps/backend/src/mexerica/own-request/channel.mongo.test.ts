@@ -39,12 +39,12 @@ async function post(metadata: unknown) {
 }
 
 /** The owner whose request the Bot's next turn is, as the turn itself decides it. */
-async function askedBy() {
+async function askedBy(before?: string) {
   const channel = (await agentConversations().findOne({ sessionId: channelId }))!
   const { messages, markRead } = await withChannelPosts(bot, owner, [
     {
       source: 'agent.resource',
-      metadata: channelNoticeSender('team', channel, 'chan'),
+      metadata: withAskedBy(channelNoticeSender('team', channel, 'chan'), before),
       renderedText: channelNotice(channel),
     },
   ])
@@ -91,6 +91,11 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('whose request a chat notice is',
     await post(person(owner))
     await post(person('mate'))
     expect(await askedBy()).toBeUndefined()
+  })
+
+  test('a notice queued again follows the newest post, not its earlier author', async () => {
+    await post(person('mate'))
+    expect(await askedBy(owner)).toBeUndefined()
   })
 
   test("an automation's post speaks for whoever made it", async () => {

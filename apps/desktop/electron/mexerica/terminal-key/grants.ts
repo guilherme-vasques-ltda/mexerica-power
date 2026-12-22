@@ -21,19 +21,22 @@ export const sessionFolder = (sessionId: string) =>
     .slice(0, 32)
 
 export class TerminalKeyGrants {
-  private readonly open = new Set<string>()
+  private readonly folders = new Set<string>()
 
   has(folder: string) {
-    return this.open.has(folder)
+    return this.folders.has(folder)
   }
 
-  settle(sessionId: string, own: boolean) {
-    if (own) this.open.add(sessionFolder(sessionId))
-    else this.open.delete(sessionFolder(sessionId))
+  open(sessionId: string) {
+    this.folders.add(sessionFolder(sessionId))
+  }
+
+  shut(sessionId: string) {
+    this.folders.delete(sessionFolder(sessionId))
   }
 
   clear() {
-    this.open.clear()
+    this.folders.clear()
   }
 }
 
@@ -79,7 +82,8 @@ export function followOwnRequests(
       const user = account()
       const own = active() && Boolean(user) && isOwnRequest(mark) && mark.owner === user
 
-      if (prompt) grants.settle(sessionId, own)
+      if (own && prompt) grants.open(sessionId)
+      else if (prompt) grants.shut(sessionId)
       else if (!own && frame.params?.quiet !== true && grants.has(sessionFolder(sessionId))) {
         const reply = JSON.stringify({
           jsonrpc: '2.0',

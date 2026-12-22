@@ -6,7 +6,7 @@ import { attributionHeader } from '@/lib/agent/message-metadata'
 import { recordSteerSender, takeSteerSender } from '@/lib/agent/steer-senders'
 import { AppError } from '@/lib/errors'
 import { deliverFencedSteer } from '@/mexerica/connector-provenance-steer'
-import { ownRequestOf } from '@/mexerica/own-request/own-request'
+import { ownSteer } from '@/mexerica/own-request/own-request'
 
 import { resolveConversationChatRuntime } from './conversation-chat-route'
 import { abandonPendingPreviewWaits } from './decision-waiter'
@@ -274,6 +274,7 @@ export async function steerConversationRuntime(
   })
   const { sessionId } = conversation
   const lead = attributionHeader(messageId, metadata)
+  const by = ownSteer(conversation.userId, endpoint, { metadata, actorUserId: steer.userId })
 
   await recordSteerSender(sessionId, messageId, metadata)
   try {
@@ -284,20 +285,8 @@ export async function steerConversationRuntime(
         steer.expectedTurnKey ?? conversation.claudeCodePreviewContext?.activeTurnKey,
       messageId,
       keepDirectOwnerProvenance: steer.keepDirectOwnerProvenance,
-      send: (execId) =>
-        client.steerSession(
-          attachment.openabSessionId,
-          text,
-          messageId,
-          attachments,
-          lead,
-          execId,
-          {
-            ownRequest: ownRequestOf({ userId: conversation.userId, endpoint }, [
-              { metadata, actorUserId: steer.userId },
-            ]),
-          },
-        ),
+      send: (id) =>
+        client.steerSession(attachment.openabSessionId, text, messageId, attachments, lead, id, by),
       checkRefused: steerNotInjected,
     })
 

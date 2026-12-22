@@ -54,7 +54,7 @@ function safeBase(value: string): string | undefined {
   if (!url || url.username || url.password || url.search || url.hash) return
   const local = url.protocol === 'http:' && LOOPBACK_PROVIDER_HOSTS.has(url.hostname)
 
-  return url.protocol === 'https:' || local ? url.href.replace(/\/+$/u, '') : undefined
+  return url.protocol === 'https:' || local ? url.href.replace(/(?<!\/)\/+$/u, '') : undefined
 }
 
 /** A key as one header value can carry it. */

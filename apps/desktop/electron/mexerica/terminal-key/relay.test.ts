@@ -16,7 +16,9 @@ async function setup(t: TestContext, answer?: Parameters<typeof createServer>[1]
   const provider = createServer((req, res) => {
     let body = ''
 
-    req.on('data', (chunk) => (body += String(chunk)))
+    req.on('data', (chunk) => {
+      body += String(chunk)
+    })
     req.on('end', () => {
       seen.push({ url: req.url, headers: req.headers, body })
       if (answer) return answer(req, res)

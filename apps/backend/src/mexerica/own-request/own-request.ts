@@ -34,6 +34,11 @@ export function ownRequestOf(turn: Turn, messages: readonly Input[]): string | u
     : undefined
 }
 
+/** The same for new text to a running turn. */
+export const ownSteer = (userId: string, endpoint: Turn['endpoint'], message: Input) => ({
+  ownRequest: ownRequestOf({ userId, endpoint }, [message]),
+})
+
 export const ownRequestMeta = (owner: string | undefined): Record<string, unknown> =>
   owner ? { [OWN_REQUEST_META]: { v: 1, owner } } : {}
 

@@ -153,7 +153,11 @@ export function createTerminalKeyRelay(
       return refuse(res, 502, 'api_error', 'The AI address set up in the terminal has moved.')
     }
     res.writeHead(answer.status, headers)
-    if (!answer.body) return void res.end()
+    if (!answer.body) {
+      res.end()
+
+      return
+    }
     // A cut stream must not look finished.
     await pipeline(Readable.fromWeb(answer.body as never), res).catch(() => res.destroy())
   }
