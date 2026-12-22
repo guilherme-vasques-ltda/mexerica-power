@@ -113,6 +113,32 @@ function coveredWords(text: string): string | null {
   return ` ${words.join(' ') || covered} `
 }
 
+// Scripts that join words, or glue particles to a name, give no safe word edge to test.
+const letter =
+  '(?![\\p{scx=Han}\\p{scx=Hira}\\p{scx=Kana}\\p{scx=Hang}\\p{scx=Thai}\\p{scx=Laoo}\\p{scx=Khmr}\\p{scx=Mymr}])[\\p{L}\\p{M}\\p{N}]'
+const wordBefore = new RegExp(`${letter}[-.,@_']?$`, 'u')
+const wordAfter = new RegExp(`^[-.,@_']?${letter}`, 'u')
+const joined = (left: string, right: string) =>
+  wordBefore.test(left.slice(-4)) && wordAfter.test(right.slice(0, 4))
+
+/**
+ * Whether a request found inside a text stands there as whole words: "ana" is not in "anabela".
+ * A request made only of known button words may still be part of one, as "download" of "downloads".
+ */
+export function standsIn(request: string): (text: string) => boolean {
+  const known = !exportAxLabel(request).includes('[redacted]')
+
+  return (text) => {
+    for (let at = text.indexOf(request); at >= 0; at = text.indexOf(request, at + 1)) {
+      const after = text.slice(at + request.length)
+
+      if (known || (!joined(text.slice(0, at), request) && !joined(request, after))) return true
+    }
+
+    return false
+  }
+}
+
 const nameOf = ({ label, title, description }: AxText) => label || title || description || ''
 
 /**

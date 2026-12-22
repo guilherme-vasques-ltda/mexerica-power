@@ -228,6 +228,57 @@ test('a covered name in the request must be on the chosen control', async () => 
   }
 })
 
+test('a name inside another name is asked about, never chosen on this Mac', async () => {
+  const pick = (label: string, ...labels: string[]) =>
+    createAxResolver(async () => {
+      throw new Error('settled on this Mac')
+    }).resolve(
+      {
+        ...snapshot,
+        nodes: [
+          snapshot.nodes[0]!,
+          ...labels.map((text, i) => ({
+            ...snapshot.nodes[1]!,
+            label: text,
+            index: i + 1,
+            element_token: 's1:' + String(i + 1),
+          })),
+        ],
+      },
+      { ...query, label },
+      signal(),
+    )
+
+  for (const [label, ...labels] of [
+    ['Enviar para Ana', 'Enviar para Anabela', 'Cancelar'],
+    ['Enviar para Ana', 'Enviar para Anabela'],
+    ['Enviar para Ana', 'Enviar para Anabela', 'Enviar para Anastácia'],
+    ['Ana', 'Enviar para Mariana', 'Cancelar'],
+    ['Анна', 'Аннабель', 'Отмена'],
+    ['Enviar para ana@a.com', 'Enviar para ana@a.com.br', 'Cancelar'],
+    ['souza@a.com', 'Enviar para ana.souza@a.com', 'Cancelar'],
+    ['Pagar 10', 'Pagar 100', 'Pagar 10,50'],
+  ] as const)
+    assert.deepEqual(await pick(label, ...labels), { error: 'target_not_found' }, label)
+
+  for (const [label, ...labels] of [
+    ['Enviar para Ana', 'Enviar para Ana Souza', 'Enviar para Anabela'],
+    ['Enviar para Ana', 'Enviar para Ana', 'Enviar para Anabela'],
+    ['Ana', 'Enviar para “Ana”.', 'Cancelar'],
+    ['Download', 'Downloads', 'Cancelar'],
+    ['Ana', 'Anaさんに送信', 'キャンセル'],
+    ['佐藤', '佐藤さんに送信', 'キャンセル'],
+    ['안나', '안나에게 보내기', '취소'],
+    ['สมชาย', 'ส่งถึงสมชายวันนี้', 'ยกเลิก'],
+    ['李明', '发送给李明华', '取消'],
+  ] as const) {
+    const result = await pick(label, ...labels)
+
+    assert.ok('target' in result, label + ': ' + JSON.stringify(result))
+    assert.equal(result.target.token, 's1:1')
+  }
+})
+
 test('pointing picks the deepest element, abstains on overlaps and does not resolve secure fields', () => {
   const resolver = createAxResolver(async () => {
     throw new Error('pointing is local')
