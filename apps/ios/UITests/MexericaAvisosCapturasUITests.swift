@@ -64,7 +64,7 @@ final class MexericaAvisosCapturasUITests: XCTestCase {
     }
 
     private func openAccount() {
-        let account = app.buttons.matching(NSPredicate(format: "label IN %@", ["Account", "Conta"])).firstMatch
+        let account = app.buttons.matching(NSPredicate(format: "label IN %@", ["Account", "Conta", "Areas", "Áreas"])).firstMatch
         XCTAssertTrue(account.waitForExistence(timeout: 25), "Account is on Home")
         account.tap()
         let settings = app.buttons.matching(NSPredicate(format: "label IN %@", ["Settings", "Ajustes"])).firstMatch

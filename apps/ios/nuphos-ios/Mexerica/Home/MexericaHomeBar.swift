@@ -1,109 +1,83 @@
 import SwiftUI
 
-/// Compact iOS 26 Liquid Glass bottom dock (with iOS 18 `.regularMaterial` fallback):
-/// 50 pt capsule giving each item a full 44 pt touch target (`Agents · Tasks · Inbox · Account`)
-/// beside a separated circular Search lens.
+/// The iPhone's bottom bar: Bots, Inbox, Tasks, Search and Areas, edge to edge on the raised
+/// surface, with a line over it. Search opens over the tab it was called from.
 struct MexericaHomeBar: View {
     let page: HomePage
-    let user: NuphosUser
     let inboxCount: Int
     let select: (HomePage) -> Void
     @Environment(MexericaHome.self) private var home
-    @ScaledMetric(relativeTo: .footnote) private var height: CGFloat = 50
+
+    private static let height: CGFloat = 56
+    /// What a page leaves free at its bottom so its last row clears the bar.
+    static let room: CGFloat = height + 8
 
     var body: some View {
-        HStack(spacing: 8) {
-            HStack(spacing: 2) {
-                item("bots", "Agents", selected: !home.searchOpen && page == .chats) { open(.chats) }
-                item("tasks", "Tasks", selected: !home.searchOpen && page == .agent) { open(.agent) }
-                item("inbox", "Inbox", selected: !home.searchOpen && page == .inbox, badge: inboxCount) { open(.inbox) }
-                accountItem
-            }
-            .padding(3)
-            .frame(minHeight: height)
-            .glass(interactive: true, in: Capsule())
-            .overlay(Capsule().strokeBorder(Theme.hairline, lineWidth: 0.5))
-
-            Button { home.searchOpen.toggle() } label: {
-                MexericaIcon("search", size: 19)
-                    .foregroundStyle(home.searchOpen ? Theme.actionPrimary : Theme.heading)
-                    .frame(width: max(44, height), height: max(44, height))
-                    .contentShape(Circle())
-            }
-            .buttonStyle(.plain)
-            .glass(interactive: true, in: Circle())
-            .overlay(Circle().strokeBorder(home.searchOpen ? Theme.actionPrimary.opacity(0.45) : Theme.hairline, lineWidth: 0.6))
-            .accessibilityLabel("Search")
-            .accessibilityAddTraits(home.searchOpen ? .isSelected : [])
+        HStack(alignment: .top, spacing: 0) {
+            item("bots", "Bots", page: .chats)
+            item("inbox", "Inbox", page: .inbox, badge: inboxCount)
+            item("tasks", "Tasks", page: .agent)
+            item("search", "Search", selected: home.searchOpen) { home.searchOpen.toggle() }
+            item("areas", "Areas", image: "plugins", page: .areas)
         }
-        .padding(.horizontal, 15)
-        .padding(.bottom, 4)
-        .frame(maxWidth: 420)
+        .padding(.horizontal, 4)
+        .frame(maxWidth: 560)
+        .frame(maxWidth: .infinity, minHeight: Self.height)
+        .background(alignment: .top) {
+            Theme.raised
+                .overlay(alignment: .top) { Theme.separator.frame(height: 1) }
+                .ignoresSafeArea(edges: .bottom)
+        }
+        // Five names share the width: past this size they would cut, and a long press shows them large.
+        .dynamicTypeSize(...DynamicTypeSize.xxLarge)
     }
 
-    private var accountItem: some View {
-        Button { home.showAccount = true } label: {
-            VStack(spacing: 1) {
-                AvatarView(user: user, size: 19)
-                Text("Account")
-                    .font(.system(size: 10, weight: .medium))
-                    .foregroundStyle(Theme.body)
-                    .multilineTextAlignment(.center)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-            .frame(minWidth: 44, maxWidth: .infinity, minHeight: 44)
-            .contentShape(Capsule())
+    private func item(_ id: String, _ title: LocalizedStringKey, image: String? = nil, page target: HomePage, badge: Int = 0) -> some View {
+        item(id, title, image: image, selected: !home.searchOpen && page == target, badge: badge) {
+            home.searchOpen = false
+            select(target)
         }
-        .buttonStyle(.plain)
-        .accessibilityLabel("Account")
-    }
-
-    private func open(_ page: HomePage) {
-        home.searchOpen = false
-        select(page)
     }
 
     private func item(
-        _ icon: String,
+        _ id: String,
         _ title: LocalizedStringKey,
+        image: String? = nil,
         selected: Bool,
         badge: Int = 0,
         action: @escaping () -> Void
     ) -> some View {
         Button(action: action) {
-            VStack(spacing: 1) {
-                MexericaIcon(icon, size: 18)
-                    .foregroundStyle(selected ? Theme.actionPrimary : Theme.body)
+            VStack(spacing: 3) {
+                MexericaIcon(image ?? id, size: 23)
                     .overlay(alignment: .topTrailing) {
                         if badge > 0 {
                             Text(badge > 99 ? "99+" : "\(badge)")
-                                .font(.system(size: 9.5, weight: .semibold).monospacedDigit())
+                                .font(.caption2.weight(.semibold).monospacedDigit())
                                 .foregroundStyle(Theme.textInverse)
-                                .padding(.horizontal, 3.5)
-                                .frame(minWidth: 14, minHeight: 14)
+                                .padding(.horizontal, 4)
+                                .frame(minWidth: 17, minHeight: 17)
                                 .background(Theme.attention, in: Capsule())
-                                .offset(x: 9, y: -4)
+                                .offset(x: 11, y: -5)
                         }
                     }
                 Text(title)
-                    .font(.system(size: 10, weight: selected ? .semibold : .medium))
-                    .foregroundStyle(selected ? Theme.actionPrimary : Theme.body)
-                    .multilineTextAlignment(.center)
-                    .fixedSize(horizontal: false, vertical: true)
+                    .font(.caption2.weight(selected ? .semibold : .medium))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
             }
-            .frame(minWidth: 44, maxWidth: .infinity, minHeight: 44)
-            .background {
-                if selected {
-                    Capsule().fill(Theme.sunken.opacity(0.92))
-                }
-            }
-            .contentShape(Capsule())
+            .foregroundStyle(selected ? Theme.actionPrimary : Theme.muted)
+            .padding(.horizontal, 2)
+            .frame(maxWidth: .infinity, minHeight: Self.height)
+            .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .accessibilityIdentifier("home.dock.\(icon)")
+        .accessibilityIdentifier("home.dock.\(id)")
         .accessibilityLabel(title)
         .accessibilityValue(badge > 0 ? Text("\(badge) waiting") : Text(""))
         .accessibilityAddTraits(selected ? .isSelected : [])
-        .contextMenu { Button(action: action) { Text(title) } }
+        .accessibilityShowsLargeContentViewer {
+            Label { Text(title) } icon: { Image("mx-\(image ?? id)") }
+        }
     }
 }

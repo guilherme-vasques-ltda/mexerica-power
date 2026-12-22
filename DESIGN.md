@@ -85,7 +85,24 @@ Há duas paletas. O **escuro (Ardósia)** e o **claro**, que é o claro neutro d
 | `diff.removed`     | `#F2A65A`        | `#9A4A00`       | Linha removida no modo de cores para daltonismo (laranja).    |
 | `data.1`           | `#7C9CCB`        | `#2F4F7F`       | Série de gráfico e mapa de calor (intensidade por opacidade). |
 
-Onde o claro é espelhado: `apps/android/.../ui/theme/Color.kt` e `Theme.kt` (`LightScheme`), `res/values/colors.xml` (janela de abertura), `apps/extension/static/tokens.css` (`:root[data-theme='light']`) e `apps/ios/Shared/Theme.swift` (com `LaunchBackground` e `AccentColor`). Quem muda um valor claro muda nos quatro lugares no mesmo PR. O escuro do iOS (`Theme.swift` e `LaunchBackground`) e os widgets noturnos do Android (`colors_widget.xml`, `BotWidgetViews.kt`) também espelham Ardósia.
+Onde o claro é espelhado: `apps/android/.../ui/theme/Color.kt` e `Theme.kt` (`LightScheme`), `res/values/colors.xml` (janela de abertura), `apps/extension/static/tokens.css` (`:root[data-theme='light']`) e `apps/ios/Shared/Theme.swift` (com `LaunchBackground` e `AccentColor`). Quem muda um valor claro muda nos quatro lugares no mesmo PR. Os widgets noturnos do Android (`colors_widget.xml`, `BotWidgetViews.kt`) espelham Ardósia.
+
+**Grafite, o escuro do iOS.** Por decisão do dono (22/12/2026), o iOS tem um escuro próprio, neutro, em que o laranja só aparece em sinais pequenos (contador, trabalho em andamento, link). A ação principal é quase branca com texto escuro. O claro do iOS continua o de todas as plataformas. Só mudam os tokens abaixo; os outros seguem Ardósia. Vive em `Theme.swift`, `LaunchBackground` e `AccentColor`, e em `cor.escuroIos` de `design/tokens.json`; `scripts/check-mobile-tokens.mjs` compara os dois.
+
+| Token              | Grafite (iOS) |
+| ------------------ | ------------- |
+| `surface.canvas`   | `#0E0F11`     |
+| `surface.sheet`    | `#151618`     |
+| `surface.raised`   | `#1F2124`     |
+| `surface.sunken`   | `#2A2C30`     |
+| `text.primary`     | `#F2F3F5`     |
+| `text.secondary`   | `#B4B7BD`     |
+| `text.tertiary`    | `#A0A3AA`     |
+| `text.inverse`     | `#151618`     |
+| `text.link`        | `#F0A35E`     |
+| `action.primary`   | `#F2F3F5`     |
+| `status.success`   | `#8CC56E`     |
+| `status.attention` | `#F0A35E`     |
 
 **Botão revelado ao deslizar uma linha** (iOS e Android): ícone e texto brancos sobre o `text.tertiary` claro (`#5E6064`, 6,3:1) no tema claro e o `surface.hover` escuro (`#30353B`, 12:1) no escuro (`Theme.swipeAction`, `IosColor.swipeAction`). O destrutivo segue `status.danger`.
 
@@ -890,7 +907,7 @@ Como conferir rápido: `rg -n "bg-gradient|from-purple|from-violet|shadow-2xl|te
 - **Caixas de ação por Bot no Linear** (`mexerica/connector-accounts/BotVerbs.tsx`): as quatro caixas (Ler, Criar, Editar, Comentar) gravam na hora ao marcar ou desmarcar, sem diálogo de confirmação; a chave do Bot continua sendo a ação que liga ou desliga todas de uma vez. A exceção existe porque cada caixa é uma permissão independente e de baixo risco, reversível com um clique.
 - **Liquid Glass nativo no iOS 26+ e iPhone Duo (iOS 27 / 27.1):** a regra contra vidro decorativo (seção 11) não proíbe o Liquid Glass nativo do sistema (`.glass(interactive:in:)`) nos controles flutuantes de navegação do iOS 26+ e na barra lateral vertical da capa do iPhone Duo (iOS 27), mantendo cartões de conteúdo e a lista opacos, fallback em `.regularMaterial` no iOS 18 e respeito a Reduzir Transparência e à dobra física (`reservedRegions(kind: .division)` no iOS 27.1).
 - **Iconografia flat autoral do mobile (`mx-*.imageset` no iOS, `mexerica_home_*.xml` no Android):** os 12 ícones da navegação e da gaveta de Atalhos (`Agentes`, `Caixa de entrada`, `Calendário`, `Tarefas`, `Pessoas`, `Notas`, `Torre de controle`, `Plugins`, `MCP`, `Configurações`, `Computadores`, `Cofre`) usam desenho exclusivo Mexerica em grade 24 × 24, traço 1,7 px, monocromático adaptativo (`template` / `tint`) com plano tonal sutil (11%–18%) — sem 3D, sem gradiente e com destaque laranja apenas no item ativo.
-- **Navegação mobile unificada (iOS 18–27, iPhone Duo e Android Material 3):** barra inferior compacta (`Agentes · Tarefas · Inbox · Contas` com alvos mínimos de 44 pt no iOS e 48 dp no Android + `Pesquisar` em lupa separada no iOS 26 / topo no Android), gaveta lateral pela borda inicial (`☰` ou swipe em `Meus Agentes`, respeitando RTL) com `Minhas contas` e grade quadrada de `Atalhos` integrando `Notas` (`/personal-notes/v1`), `Pessoas` (`/personal-people/v1`), `Torre de controle` (`/berga/tower`, mantendo as confirmações de criar especialista, retomar e cancelar pedido) e `MCP` (`/official-mcp`), compositor com `Live · Microfone · Enviar` e botões de aprovação/negação com peso e altura equilibrados (44 pt / 48 dp).
+- **Navegação mobile unificada (iOS 18–27, iPhone Duo e Android Material 3):** barra inferior. No iOS (`MexericaHomeBar`), de lado a lado sobre `surface.raised` com um fio no topo, cinco itens de 56 pt: `Bots · Caixa de entrada · Tarefas · Pesquisar · Áreas`; o contador laranja aparece só na Caixa de entrada, e `Áreas` é uma página com a conta, a equipe e tudo que não está nos outros itens. No Android, compacta (`Agentes · Tarefas · Inbox · Contas`, alvos de 48 dp, `Pesquisar` no topo), gaveta lateral pela borda inicial (`☰` ou swipe em `Meus Agentes`, respeitando RTL) com `Minhas contas` e grade quadrada de `Atalhos` integrando `Notas` (`/personal-notes/v1`), `Pessoas` (`/personal-people/v1`), `Torre de controle` (`/berga/tower`, mantendo as confirmações de criar especialista, retomar e cancelar pedido) e `MCP` (`/official-mcp`), compositor com `Live · Microfone · Enviar` e botões de aprovação/negação com peso e altura equilibrados (44 pt / 48 dp).
 - **Atalhos no celular:** os rótulos quebram linha e a grade cresce com o texto, sem reduzir a fonte nem cortar “Caixa de entrada”. No Android, o acesso a todas as equipes continua disponível mesmo com três ou menos contas.
 - **Barra e gaveta no iOS:** a altura da barra é mínima, não fixa. Os rótulos podem quebrar linha, com alvos de pelo menos 44 pt. No rodapé da gaveta, o ícone fica acima de “Computadores” e “Cofre” para reservar a largura ao texto. Na Torre, a falha de leitura aparece uma vez, junto de “Tentar de novo”, sem repetir o aviso no resumo do Berga.
 - **Prova de tema no iOS:** conferir a aparência efetiva depois de abrir o aplicativo e os pixels de cada captura de Atalhos, Notas, Pessoas e Torre. Em português, verificar também os campos e as mensagens de erro de Notas e Pessoas. O nome da captura ou o tema pedido ao simulador não comprovam o tema exibido.

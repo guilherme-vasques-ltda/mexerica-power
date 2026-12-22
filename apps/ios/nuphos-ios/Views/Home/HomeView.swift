@@ -129,7 +129,7 @@ struct HomeView: View {
             #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)
             #endif
-            .navigationTitle(page == .chats ? Text("My Agents") : page == .agent ? Text("Tasks") : Text("Inbox"))
+            .navigationTitle(Text(pageTitle))
             .toolbar(removing: canToggleSidebar ? nil : .sidebarToggle)
             .toolbar {
                 if !coverHeader {
@@ -365,6 +365,10 @@ struct HomeView: View {
             showBotTask = false
             botTask = nil
         }
+        // Unfolded or turned wide, the bar goes and its Areas tab with it.
+        .onChange(of: usesMexericaBar, initial: true) { _, bar in
+            if !bar, page == .areas { page = .chats }
+        }
         .onChange(of: page) { oldPage, newPage in
             showBotTask = false
             botTask = nil
@@ -496,7 +500,7 @@ struct HomeView: View {
                     .accessibilityLabel("Shortcuts")
                     .accessibilityIdentifier("home.shortcuts.button")
                     Spacer(minLength: 4)
-                    Text(page == .chats ? LocalizedStringKey("My Agents") : page == .agent ? LocalizedStringKey("Tasks") : LocalizedStringKey("Inbox"))
+                    Text(pageTitle)
                         .font(.headline.weight(.semibold))
                         .foregroundStyle(Theme.heading)
                         .lineLimit(1)
@@ -519,12 +523,14 @@ struct HomeView: View {
         min(180, UIScreen.main.bounds.width - 234)
     }
 
+    private var pageTitle: LocalizedStringKey { page == .chats ? "My Agents" : page.title }
+
     /// DEBUG: allow UI checks to open a specific tab.
     private static var initialPage: HomePage {
         #if DEBUG
         let args = CommandLine.arguments
         if let i = args.firstIndex(of: "-page"), i + 1 < args.count, let page = HomePage(rawValue: args[i + 1]),
-           page.isHomeList || page == .inbox {
+           page.isHomeList || page == .inbox || page == .areas {
             return page
         }
         #endif
@@ -603,6 +609,12 @@ struct HomeView: View {
                 withCoverHeader(InboxPage(inbox: inbox, wide: sizeClass == .regular)).mexericaTab(usesMexericaBar)
             }
             .badge(inbox?.waiting.count ?? 0)
+            // The iPhone's bar only: wider, the account and computers sit in the toolbar.
+            if usesMexericaBar {
+                Tab("Areas", image: "mx-plugins", value: HomePage.areas) {
+                    MexericaAreasPage(user: user, go: openAccount).mexericaTab(true)
+                }
+            }
         }
         .modifier(MexericaHomeShell(enabled: usesMexericaBar, page: page, user: user, inbox: inbox,
                                     select: show, openConversation: openListed, account: openAccount))

@@ -42,7 +42,6 @@ final class MexericaHome {
     private(set) var sectionsLoaded = false
 
     var searchOpen = false
-    var showAccount = false
     var railOpen = false
     var tasksView: TasksView = .list
     var sheet: SectionSheet?

@@ -22,7 +22,7 @@ final class MexericaDeslizarCapturasUITests: XCTestCase {
 
     func testSwipeSettingsShowTheDefaults() {
         launch(["-page", "chats", "-preview-saved-account"] + swipeDefaults)
-        let account = app.buttons.matching(NSPredicate(format: "label IN %@", ["Account", "Conta"])).firstMatch
+        let account = app.buttons.matching(NSPredicate(format: "label IN %@", ["Account", "Conta", "Areas", "Áreas"])).firstMatch
         XCTAssertTrue(account.waitForExistence(timeout: 25), "Account is not in the home bar")
         account.tap()
         // The iPad's Account toolbar item opens the settings list itself; the iPhone's account sheet

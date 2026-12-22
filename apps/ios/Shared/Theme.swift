@@ -9,30 +9,31 @@ import AppKit
 /// Palette that follows the system appearance. Every color here has a light
 /// and a dark value; views never force a color scheme.
 enum Theme {
-    // Mirrors DESIGN.md: neutral light (#F4F5F6) and Ardósia dark (#0F1113) across all platforms.
-    static let canvas = adaptive(light: 0xF4F5F6, dark: 0x0F1113)
-    static let surface = adaptive(light: 0xFFFFFF, dark: 0x171A1D)
-    static let sunken = adaptive(light: 0xEEEFF1, dark: 0x282C31)
+    // Mirrors DESIGN.md: the neutral light every platform shares, and iOS's own dark, Grafite (§3.2):
+    // the main action is near white and orange stays on small signals.
+    static let canvas = adaptive(light: 0xF4F5F6, dark: 0x0E0F11)
+    static let surface = adaptive(light: 0xFFFFFF, dark: 0x151618)
+    static let sunken = adaptive(light: 0xEEEFF1, dark: 0x2A2C30)
     /// Cards that ask for an action, as the composer: lifted by a ring, not a tint.
-    static let raised = adaptive(light: 0xFFFFFF, dark: 0x23272B)
-    static let heading = adaptive(light: 0x242424, dark: 0xF3F4F6)
-    static let body = adaptive(light: 0x494B4E, dark: 0xAEB4BC)
-    static let muted = adaptive(light: 0x5E6064, dark: 0x9AA1AA)
-    static let link = adaptive(light: 0x9A4805, dark: 0xF58A1F)
+    static let raised = adaptive(light: 0xFFFFFF, dark: 0x1F2124)
+    static let heading = adaptive(light: 0x242424, dark: 0xF2F3F5)
+    static let body = adaptive(light: 0x494B4E, dark: 0xB4B7BD)
+    static let muted = adaptive(light: 0x5E6064, dark: 0xA0A3AA)
+    static let link = adaptive(light: 0x9A4805, dark: 0xF0A35E)
     /// Mexerica brand action color (`action.primary` in DESIGN.md).
-    static let actionPrimary = adaptive(light: 0xB4530A, dark: 0xF58A1F)
+    static let actionPrimary = adaptive(light: 0xB4530A, dark: 0xF2F3F5)
     /// Accessible text on `actionPrimary` and `danger` (`text.inverse` in DESIGN.md).
-    static let textInverse = adaptive(light: 0xFFF8EE, dark: 0x171A1D)
-    static let success = adaptive(light: 0x3A7023, dark: 0x7DBB5B)
+    static let textInverse = adaptive(light: 0xFFF8EE, dark: 0x151618)
+    static let success = adaptive(light: 0x3A7023, dark: 0x8CC56E)
     static let warning = adaptive(light: 0xA04606, dark: 0xF5A623)
     static let danger = adaptive(light: 0xB91C1C, dark: 0xF06757)
-    static let attention = adaptive(light: 0xB83A0A, dark: 0xF47A3F)
+    static let attention = adaptive(light: 0xB83A0A, dark: 0xF0A35E)
     /// Behind a row's swipe button, whose icon and word are white (`text.tertiary` light, `surface.hover` dark).
-    static let swipeAction = adaptive(light: 0x5E6064, dark: 0x30353B)
-    /// The Bot widget's card: `sunken`/`raised`, aligned with Ardósia in dark.
-    static let widgetCard = adaptive(light: 0xEEEFF1, dark: 0x23272B)
+    static let swipeAction = adaptive(light: 0x5E6064, dark: 0x34363B)
+    /// The Bot widget's card: `sunken`/`raised`, aligned with Grafite in dark.
+    static let widgetCard = adaptive(light: 0xEEEFF1, dark: 0x1F2124)
     /// A Bot widget's speech bubble: always a step lighter than the card under it.
-    static let widgetBubble = adaptive(light: 0xFFFFFF, dark: 0x30353B)
+    static let widgetBubble = adaptive(light: 0xFFFFFF, dark: 0x34363B)
     /// A schedule set aside: amber, apart from what waits on someone (#6602).
     static let paused = warning
     static let unread = heading
@@ -214,7 +215,7 @@ extension View {
     }
 }
 
-/// Shared filled action: Mexerica orange, 10pt corners and a stable native touch target.
+/// Shared filled action: `actionPrimary`, 10pt corners and a stable native touch target.
 struct DesignPrimaryButtonStyle: ButtonStyle {
     var minimumHeight: CGFloat = 48
     @Environment(\.isEnabled) private var enabled
