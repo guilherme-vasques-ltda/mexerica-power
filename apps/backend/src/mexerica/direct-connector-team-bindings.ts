@@ -4,11 +4,7 @@ import { getConversationBySessionId } from '@/lib/agent/db'
 import { canPrincipalsUseAllowList, isPrivateAccess } from '@/lib/byos/access'
 import { findGithubInstallation, findLinearWorkspace } from '@/lib/byos/account'
 import { canMintCredentials } from '@/lib/byos/credential-role'
-import {
-  getInstallation,
-  getInstallationToken,
-  listInstallationRepositories,
-} from '@/lib/byos/github'
+import { getInstallation, listInstallationRepositories } from '@/lib/byos/github'
 import { getAccessTokenWithExpiry, LinearReconnectRequired } from '@/lib/byos/linear'
 import { verifyPreviewMcpToken } from '@/lib/claude-code-preview/mcp-token'
 import { AppError } from '@/lib/errors'
@@ -22,10 +18,12 @@ import {
 } from '@/lib/personal-credentials'
 
 import { intersectGithubDownscopedPermissions } from './direct-connector-write-helpers'
+import { assertInGithubScope, githubScopeOf, tokenInScope } from './projects/github-scope'
 
 import type { AgentRef } from '@/lib/agents/identity'
 import type { PreviewMcpClaims } from '@/lib/claude-code-preview/mcp-token'
 import type { BindingAccess } from '@/models'
+import type { GithubScope } from './projects/github-scope'
 
 export type DirectConnectorCredentialAccess = {
   linearWorkspaceIds: string[]
@@ -225,7 +223,7 @@ type TeamGithubBaseParams = {
 
 async function resolveGithubProxyTokenBase(
   params: TeamGithubBaseParams,
-): Promise<{ claims: PreviewMcpClaims; personal: string | null }> {
+): Promise<{ claims: PreviewMcpClaims; personal: string | null; scope: GithubScope | null }> {
   const { claims, role, effectiveAccess } = await authenticateBindingProxyCaller(
     params.authorization,
     params.getCredentialAccess,
@@ -243,6 +241,12 @@ async function resolveGithubProxyTokenBase(
   })
 
   assertBindingAccess(claims, role, binding.access, 'github_access_denied')
+  const scope = await githubScopeOf(claims.sid)
+
+  if (params.repo) assertInGithubScope(scope, `${params.repo.owner}/${params.repo.repo}`)
+  // A search or listing names no repository to check, so in a project it runs with the project's
+  // own token: a member's token would answer with everything that member reaches.
+  if (scope && !params.repo) return { claims, personal: null, scope }
   const personal = await resolveOptionalPersonalToken({
     provider: 'github',
     authorization: params.authorization,
@@ -250,26 +254,26 @@ async function resolveGithubProxyTokenBase(
     lookup: (userId) => personalGithubToken(userId, params.installationId),
   })
 
-  return { claims, personal }
+  return { claims, personal, scope }
 }
 
 export async function resolveTeamGithubProxyToken(
   params: Omit<TeamGithubBaseParams, 'repo'> & { owner: string; repo: string },
 ): Promise<{ claims: PreviewMcpClaims; token: string }> {
-  const { claims, personal } = await resolveGithubProxyTokenBase({
+  const { claims, personal, scope } = await resolveGithubProxyTokenBase({
     ...params,
     repo: { owner: params.owner, repo: params.repo },
   })
 
   if (personal) return { claims, token: personal }
 
-  return { claims, token: (await getInstallationToken(params.installationId)).token }
+  return { claims, token: await tokenInScope(scope, params.installationId) }
 }
 
 export async function resolveTeamGithubReadProxyToken(
   params: TeamGithubBaseParams,
 ): Promise<string> {
-  const { personal } = await resolveGithubProxyTokenBase(params)
+  const { personal, scope } = await resolveGithubProxyTokenBase(params)
 
   if (personal) return personal
   const live = await getInstallation(params.installationId)
@@ -283,5 +287,5 @@ export async function resolveTeamGithubReadProxyToken(
     )
   }
 
-  return (await getInstallationToken(params.installationId, readPerms)).token
+  return tokenInScope(scope, params.installationId, readPerms)
 }
