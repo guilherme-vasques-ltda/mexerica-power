@@ -7,8 +7,9 @@ import { applyStageOutcome, enterApproval } from './machine'
 import { MAX_RUNNING_PER_TEAM } from './policy'
 import { getStageRunners, setStageRunners } from './ports'
 import { workflowStageRunners } from './runners'
-import { applyTransition, reportAgentResult } from './service'
+import { reportAgentResult } from './service'
 import { workflowRuns, workflows } from './store'
+import { applyTransition } from './transition-write'
 
 import type { WorkflowDefinition } from './policy'
 

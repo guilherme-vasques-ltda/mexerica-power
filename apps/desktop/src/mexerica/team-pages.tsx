@@ -4,6 +4,8 @@ import { isTeamIntegrationsActive } from '../lib/connectorScopeCrumb'
 
 import { AreaGate } from './areas/AreaOff'
 import { ConnectorsPage } from './connectors/ConnectorsPage'
+import { MAIL_PAGE } from './mail/page'
+import { MailPage } from './mail/MailPage'
 import { notesScope } from './personal-notes/client'
 import { PERSONAL_NOTES_PAGE } from './personal-notes/contract'
 import { PersonalNotesPage } from './personal-notes/PersonalNotesPage'
@@ -77,6 +79,14 @@ export function renderMexericaTeamPage(ctx: ScopeRenderContext): ReactNode | und
       <AreaGate userId={currentUserId} area="notes" name={t('Notes')}>
         <PersonalNotesPage scope={notesScope(scope.teamId, currentUserId)} />
       </AreaGate>
+    )
+  if (active === MAIL_PAGE)
+    return (
+      <MailPage
+        key={`${scope.teamId}:${currentUserId}`}
+        teamId={scope.teamId}
+        userId={currentUserId}
+      />
     )
   if (active === 'team.plugins')
     return (

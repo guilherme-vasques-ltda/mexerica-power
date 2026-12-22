@@ -140,6 +140,55 @@ class TeamScreenTest {
         assertTrue(calls.all { it.method == "GET" })
     }
 
+    // MEP-242: only an answer clears the pending requests; a failed read keeps them and says so.
+    @Test fun aFailedReadOfTheRequestsKeepsThemAndSaysSo() = runTest {
+        var requests: String? = """{"version":1,"requests":[$request]}"""
+        val model = model(mutableListOf()) { call ->
+            when {
+                call.path.endsWith("/requests") -> requests ?: throw AgentChatApi.Conflict.Other("internal_error", "", 500)
+                call.path == "teams/t1/composio-connections/team" -> list()
+                else -> """{"version":1,"connections":[]}"""
+            }
+        }
+        requests = null
+        model.load(team)
+        assertTrue(model.requestsFailed && model.requests.isEmpty())
+        requests = """{"version":1,"requests":[$request]}"""
+        model.load(team)
+        assertFalse(model.requestsFailed)
+        requests = null
+        model.load(team)
+        assertTrue(model.requestsFailed)
+        assertEquals(1, model.requests.size)
+        model.refreshRequests()
+        assertTrue(model.requestsFailed)
+        assertEquals(1, model.requests.size)
+        requests = """{"version":1,"requests":[]}"""
+        model.refreshRequests()
+        assertFalse(model.requestsFailed)
+        assertTrue(model.requests.isEmpty())
+    }
+
+    // MEP-243: the members are read on every load, so joins and removals show.
+    @Test fun membersAreReadAgainOnEveryLoad() = runTest {
+        val bia = "bbbbbbbbbbbbbbbbbbbbbbbb"
+        var people: List<TeamMember>? = listOf(TeamMember(member, name = "Ana"))
+        val api = TeamApi(http(mutableListOf()) { if (it.path.endsWith("/requests")) """{"version":1,"requests":[]}""" else list() })
+        val model = TeamModel(api, ChatConnectApi(http(mutableListOf()) { list() }), "t1", true) { people ?: error("offline") }
+        model.load(team)
+        assertEquals("Ana", model.memberName(member))
+        people = listOf(TeamMember(member, name = "Ana"), TeamMember(bia, name = "Bia"))
+        model.load()
+        assertEquals("Bia", model.memberName(bia))
+        people = null
+        model.load()
+        assertEquals("Bia", model.memberName(bia))
+        people = listOf(TeamMember(bia, name = "Bia"))
+        model.load()
+        assertNull(model.memberName(member))
+        assertEquals("Bia", model.memberName(bia))
+    }
+
     @Test fun aMemberWithoutTeamConnectionsSeesNothingAndNoRequestsAreRead() = runTest {
         val calls = mutableListOf<Call>()
         val model = model(calls, isAdmin = false) { list() }

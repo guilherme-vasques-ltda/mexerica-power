@@ -68,6 +68,8 @@ export type DecisionAnswer = {
   questions?: { choices?: string[]; text?: string }[]
   /** Given in the Inbox: its record in the chat says so. */
   answeredIn?: 'inbox'
+  /** Mexerica: the earlier question whose answer Berga suggested and the person confirmed. */
+  suggestedFrom?: string
 }
 
 export function answerDecision(

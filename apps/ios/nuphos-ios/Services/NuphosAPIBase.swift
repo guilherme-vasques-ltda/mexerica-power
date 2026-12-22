@@ -62,6 +62,15 @@ enum NuphosAPI {
         return code == "reauth_required" && details?["method"] as? String == "mfa"
     }
 
+    /// Mexerica: posted with the refused token when the backend starts asking for the current Terms.
+    static let legalConsentRequired = Notification.Name("mexericaLegalConsentRequired")
+
+    /// Tells the session about a `legal_consent_required` refusal, so the open app shows the screen.
+    static func noteLegalConsent(status: Int, data: Data, token: String) {
+        guard status == 403, errorCode(data).code == "legal_consent_required" else { return }
+        NotificationCenter.default.post(name: legalConsentRequired, object: token)
+    }
+
     /// The language this app shows, as a BCP-47 tag: the onboarding pick when
     /// there is one, else the system language (MEP-402). Sent on every
     /// request so the server answers errors in it.

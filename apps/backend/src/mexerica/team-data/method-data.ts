@@ -7,6 +7,17 @@ import type { TeamDataEntry } from './registry'
 
 export const METHOD_DATA: TeamDataEntry[] = [
   {
+    collection: 'mexerica_method_proposals',
+    holds: 'Ways of working a Bot offered to keep, and the fingerprints of refused ones',
+    exported: false,
+    why: 'Each one belongs to the member who answered it in the original team.',
+    eraseTeam: (teamId) =>
+      db()
+        .collection('mexerica_method_proposals')
+        .deleteMany({ teamId: sameTeam(teamId) }),
+    eraseAccount: (userId) => db().collection('mexerica_method_proposals').deleteMany({ userId }),
+  },
+  {
     collection: 'mexerica_memory_methods',
     holds: 'Private method confirmations, revision approvals and personal Skill receipts',
     exported: false,

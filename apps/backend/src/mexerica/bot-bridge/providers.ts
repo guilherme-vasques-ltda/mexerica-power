@@ -47,13 +47,16 @@ export const supportsDelivery = (provider: ExternalBotProvider) =>
  * Providers this server offers: those not switched off and, with the private address off, not
  * the ones that can only connect through it (an app with no sign-in and no header).
  */
-export function offeredProviders(off: readonly BridgeProvider[] = [], privateAddress = true) {
+export function offeredProviders(off: readonly ExternalBotProvider[] = [], privateAddress = true) {
   return bridgeProviderIds.filter(
     (id) => !off.includes(id) && (privateAddress || !addressOnlyProviderIds.includes(id)),
   )
 }
 
-export function bridgeCapabilities(off: readonly BridgeProvider[] = [], privateAddress = true) {
+export function bridgeCapabilities(
+  off: readonly ExternalBotProvider[] = [],
+  privateAddress = true,
+) {
   const on = offeredProviders(off, privateAddress)
 
   return {
@@ -65,7 +68,7 @@ export function bridgeCapabilities(off: readonly BridgeProvider[] = [], privateA
     schedule: true as const,
     delivery: 1 as const,
     agents: Object.entries(externalBotProviders)
-      .filter(([, provider]) => !provider.bridge)
+      .filter(([id, provider]) => !provider.bridge && !off.includes(id as ExternalBotProvider))
       .map(([id]) => id),
   }
 }

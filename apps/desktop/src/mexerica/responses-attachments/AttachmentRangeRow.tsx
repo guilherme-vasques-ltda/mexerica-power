@@ -99,6 +99,8 @@ export function AttachmentRangeRow({
   onChange: (item: Picked) => void
 }) {
   const { file, range } = item
+
+  if (range.kind === 'video') return null
   const issue = rangeIssue(range, limits)
   const Icon = range.kind === 'pdf' ? FileText : AudioLines
   const issueText = issue

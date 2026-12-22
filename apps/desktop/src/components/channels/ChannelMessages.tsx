@@ -7,7 +7,10 @@ import { t } from '../../i18n'
 import { showBotTrigger } from '../../lib/botDetailsPanel'
 import { useClockPresentation } from '../../mexerica/clock-format/preference'
 import { readableRefText } from '../../mexerica/entity-refs/text'
+import { PassedTurnLine } from '../../mexerica/guest-bot/GuestBot'
+import { passedTurnAt } from '../../mexerica/guest-bot/passedTurn'
 import { useTakeHome } from '../../mexerica/notebooks/useTakeHome'
+import { useChannelLocalVideo } from '../../mexerica/video-attachments/useChannelLocalVideo'
 import { copyTransferImage } from '../agent/panel/copyTransferImage'
 import { renderAtlasMentionLink, renderMemberMentionLink } from '../agent/panel/messageInlineLinks'
 import { AGENT_MENTION } from '../agent/panel/messageMentionText'
@@ -120,6 +123,7 @@ export function ChannelMessages({
 }) {
   useClockPresentation()
   const renderAgentLink = useAgentLinks(teamId, onOpenNuphosLink)
+  const localVideo = useChannelLocalVideo(teamId, channelId, messages.at(-1)?.id, viewerId)
 
   useOpenAtPost(channelId)
   // A to-do or Inbox card a post names opens over the chat.
@@ -231,6 +235,7 @@ export function ChannelMessages({
                 {timeGapLabel(at)}
               </div>
             )}
+            <PassedTurnLine bot={passedTurnAt(messages, i)} />
             <div style={isLast ? undefined : DEFERRED_MESSAGE_STYLE}>
               <ChannelMessage
                 message={message}
@@ -245,6 +250,7 @@ export function ChannelMessages({
                 onMenu={handleMenu}
                 onReply={canReply ? handleReply : undefined}
               />
+              {localVideo(message.id, senderOf(message))}
             </div>
           </>
         ),

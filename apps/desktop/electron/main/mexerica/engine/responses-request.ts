@@ -10,7 +10,7 @@ const countFields = new Set([
   'truncation',
 ])
 
-export function containsResponsesMedia(input: unknown) {
+export function containsResponsesMedia(input: unknown, includeImages = false) {
   const pending: unknown[] = [input]
   const seen = new WeakSet<object>()
 
@@ -19,7 +19,8 @@ export function containsResponsesMedia(input: unknown) {
 
     if (
       typeof value === 'string' &&
-      /data:(?:application\/pdf|audio\/[^;,]+);base64,/iu.test(value)
+      (/data:(?:application\/pdf|(?:audio|video)\/[^;,]+);base64,/iu.test(value) ||
+        (includeImages && /data:image\/[^;,]+;base64,/iu.test(value)))
     )
       return true
     if (!value || typeof value !== 'object' || seen.has(value)) continue
@@ -29,6 +30,8 @@ export function containsResponsesMedia(input: unknown) {
     if (
       fields.type === 'input_file' ||
       fields.type === 'input_audio' ||
+      fields.type === 'input_video' ||
+      (includeImages && (fields.type === 'input_image' || fields.type === 'image')) ||
       'file_data' in fields ||
       'audio_url' in fields
     )

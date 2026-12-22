@@ -269,6 +269,12 @@ extension MexericaChatConnectAPI: MexericaTeam.Server {
         }
     }
 
+    func teamPeople(teamId: String) async throws -> [MexericaTeam.Person] {
+        try await NuphosAPI.teamMembers(token: token, teamId: teamId, includeRemoved: false)
+            .filter { !$0.isRemoved }
+            .map { MexericaTeam.Person(id: $0.id, name: $0.displayName) }
+    }
+
     func requestShare(teamId: String, id: String) async throws {
         struct Body: Encodable { let id: String }
         _ = try await post("\(teamPath(teamId))/requests", Body(id: id))

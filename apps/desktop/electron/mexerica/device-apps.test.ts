@@ -104,6 +104,28 @@ test('personal computers use only their GET and never include this machine’s a
   assert.equal(calls[0], calls[1])
 })
 
+test('the devices list uses its own GET, without this machine, for the account on screen', async () => {
+  const teamId = 'abcdef0123456789abcdef01'
+
+  calls.length = 0
+  answer = () => ({
+    devices: [
+      { deviceId: 'here', label: 'Here', platform: 'macos' },
+      { deviceId: 'phone', label: 'iPhone', platform: 'ios', apps: ['calendar'] },
+    ],
+  })
+  assert.deepEqual(
+    await deviceApps.deviceAppsChannels['agent:mexericaDeviceAppsAccountDevices'](
+      null,
+      teamId,
+      'owner',
+    ),
+    [{ deviceId: 'phone', label: 'iPhone', platform: 'ios', apps: ['calendar'] }],
+  )
+  await assert.rejects(deviceApps.readAccountDevices(teamId, 'stale-renderer'))
+  assert.deepEqual(calls, [`GET /agent/mexerica-device-apps/account-devices?teamId=${teamId}`])
+})
+
 test("a bot's grants are read for that bot, and anything unknown is left out", async () => {
   calls.length = 0
   answer = () => ({

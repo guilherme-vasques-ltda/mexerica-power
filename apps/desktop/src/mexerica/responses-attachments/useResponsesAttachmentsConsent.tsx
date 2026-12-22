@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 
 import { toast } from '../../components/ui/toast'
 import { useStableCallback } from '../../hooks/useStableCallback'
+import { t } from '../../i18n'
 
 import { AttachmentConsentDialog } from './AttachmentConsentDialog'
 import { offerFor, PrepareError, prepareConsent } from './consent-flow.ts'
@@ -54,6 +55,22 @@ export function useResponsesAttachmentsConsent() {
 
       inspecting.current = false
       if (abandoned || offer === 'cancelled') return { kind: 'cancelled' }
+      if (offer === 'video_unavailable') {
+        toast.error(
+          t('Video attachments are not available here.'),
+          t('Remove the video to send your message.'),
+        )
+
+        return { kind: 'cancelled' }
+      }
+      if (offer === 'topic_unavailable') {
+        toast.error(
+          t('PDFs and recordings are not available in this topic.'),
+          t('Remove the file to send your message.'),
+        )
+
+        return { kind: 'cancelled' }
+      }
       if (offer === 'test_declined' || offer === 'test_failed') {
         const copy = connectionTestCopy()
 
@@ -89,7 +106,9 @@ export function useResponsesAttachmentsConsent() {
         undefined,
         asking.offer.destination,
       )
-      const names = Object.fromEntries(picked.map(({ file }) => [file.id, file.name]))
+      const names = asking.offer.video
+        ? {}
+        : Object.fromEntries(picked.map(({ file }) => [file.id, file.name]))
 
       finish({ kind: 'approved', meta, names })
     } catch (err) {
@@ -105,7 +124,7 @@ export function useResponsesAttachmentsConsent() {
       provider={asking.context.provider}
       model={asking.context.modelLabel}
       onCancel={() => finish({ kind: 'cancelled' })}
-      onWithoutReading={() => finish({ kind: 'legacy' })}
+      onWithoutReading={asking.offer.video ? undefined : () => finish({ kind: 'legacy' })}
       onConfirm={confirm}
     />
   ) : null

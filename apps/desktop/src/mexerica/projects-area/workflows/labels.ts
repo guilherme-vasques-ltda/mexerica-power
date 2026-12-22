@@ -154,6 +154,18 @@ export function stageStateLabel(state: StageState, paused: boolean): string {
       return t('Not yet')
     case 'failed':
       return t('Failed')
+    case 'not_started':
+      return t('Did not start')
+    case 'may_finish':
+      return t('May still finish')
+    case 'finished':
+      return t('Finished after the cancel')
+    case 'no_answer':
+      return t('No answer')
+    case 'stopped':
+      return t('Stopped|step')
+    case 'skipped':
+      return t('Will not start')
   }
 }
 

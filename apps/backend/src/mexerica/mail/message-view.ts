@@ -1,0 +1,119 @@
+// What the app sees of a message: its opaque id, its people, its parts. Everything in a message is untrusted.
+import { LIMITS } from './contract'
+import { mailErrors } from './errors'
+
+import type { AccountRow } from './accounts'
+import type { MailAttachment, MailPerson, MessageSummary } from './contract'
+import type {
+  FetchMessageObject,
+  MessageAddressObject,
+  MessageStructureObject,
+  SearchObject,
+} from 'imapflow'
+
+export type Place = { folder: string; validity: string; uid: number }
+
+/** Names one message for good: a mailbox rebuilt by its server gets another `validity`. */
+export const messageId = ({ folder, validity, uid }: Place) =>
+  Buffer.from(JSON.stringify([folder, validity, uid])).toString('base64url')
+
+export function placeOf(id: string): Place {
+  let value: unknown
+
+  try {
+    value = JSON.parse(Buffer.from(id, 'base64url').toString('utf8'))
+  } catch {
+    throw mailErrors.notFound()
+  }
+  const [folder, validity, uid] = Array.isArray(value) ? (value as unknown[]) : []
+
+  if (typeof folder !== 'string' || !folder || typeof validity !== 'string') {
+    throw mailErrors.notFound()
+  }
+  if (!Number.isSafeInteger(uid) || (uid as number) < 1) throw mailErrors.notFound()
+
+  return { folder, validity, uid: uid as number }
+}
+
+export const clean = (value: string | undefined, max: number) =>
+  // eslint-disable-next-line no-control-regex -- header text is not trusted
+  (value ?? '').replace(/[\u0000-\u001f\u007f]+/gu, ' ').slice(0, max)
+export const people = (list: MessageAddressObject[] | undefined): MailPerson[] =>
+  (list ?? [])
+    .slice(0, LIMITS.recipients)
+    .map(({ name, address }) => ({ name: clean(name, 200), address: clean(address, 254) }))
+
+export const partsOf = (node: MessageStructureObject | undefined): MessageStructureObject[] =>
+  !node
+    ? []
+    : // An attached message is one file, not more parts of this one.
+      node.childNodes && node.type !== 'message/rfc822'
+      ? node.childNodes.flatMap(partsOf)
+      : [node]
+const nameOf = (part: MessageStructureObject) =>
+  part.dispositionParameters?.filename ?? part.parameters?.name
+
+export const isText = (part: MessageStructureObject, type: string) =>
+  part.type === type && part.disposition !== 'attachment' && !nameOf(part)
+export const isFile = (part: MessageStructureObject) =>
+  part.disposition === 'attachment' ||
+  (!part.id && !!nameOf(part)) ||
+  part.type === 'message/rfc822' ||
+  (!part.id && !part.type.startsWith('text/') && !part.type.startsWith('multipart/'))
+/** A message with one part has no part number; the server calls it 1. */
+export const numberOf = (part: MessageStructureObject) => part.part ?? '1'
+/** Base64 travels in lines of 76 characters and a line break, for 57 bytes each. */
+export const bytesOf = (part: MessageStructureObject) =>
+  part.encoding === 'base64' ? Math.floor(((part.size ?? 0) * 57) / 78) : (part.size ?? 0)
+export const fileOf = (part: MessageStructureObject): MailAttachment => ({
+  id: numberOf(part),
+  name:
+    clean(nameOf(part), 200) ||
+    (part.type === 'message/rfc822' ? 'message.eml' : `file-${numberOf(part)}`),
+  type: part.type,
+  bytes: bytesOf(part),
+})
+
+export function summaryOf(
+  row: AccountRow,
+  folder: string,
+  validity: string,
+  item: FetchMessageObject,
+): MessageSummary {
+  const { envelope, flags } = item
+  const date = new Date(envelope?.date ?? item.internalDate ?? 0)
+
+  return {
+    id: messageId({ folder, validity, uid: item.uid }),
+    accountId: row._id,
+    from: people(envelope?.from),
+    to: people(envelope?.to),
+    subject: clean(envelope?.subject, LIMITS.subjectChars),
+    date: (Number.isNaN(date.getTime()) ? new Date(0) : date).toISOString(),
+    read: flags?.has('\\Seen') ?? false,
+    starred: flags?.has('\\Flagged') ?? false,
+    answered: flags?.has('\\Answered') ?? false,
+    hasAttachments: partsOf(item.bodyStructure).some(isFile),
+  }
+}
+
+/** `from:`, `to:`, `subject:`, `is:unread`, `is:starred`; the other words are looked for anywhere. */
+export function searchOf(q: string): SearchObject {
+  const query: SearchObject = {}
+  const words: string[] = []
+
+  for (const [token] of q.matchAll(/(?:(?:from|to|subject|is):)?"[^"]*"|\S+/giu)) {
+    const match = /^(from|to|subject|is):(.+)$/iu.exec(token)
+    const value = (match?.[2] ?? token).replaceAll('"', '').trim()
+    const key = match?.[1]?.toLowerCase()
+
+    if (!value) continue
+    if (key === 'from' || key === 'to' || key === 'subject') query[key] = value
+    else if (key === 'is' && value === 'unread') query.seen = false
+    else if (key === 'is' && value === 'starred') query.flagged = true
+    else words.push(token.replaceAll('"', ''))
+  }
+  if (words.length) query.text = words.join(' ')
+
+  return Object.keys(query).length ? query : { all: true }
+}

@@ -8,6 +8,7 @@ import Foundation
         await newIdentityWaitsForPushCleanup()
         await aLateConsentCannotGrantAnotherAccount()
         await legalConsentDoesNotFollowTheAccountSwitch()
+        await aRefusalInTheOpenAppAsksForTheTerms()
         await anOlderNoticeFromTheBackendStillLetsTheUserAgree()
         await aLateRefreshCannotOverwriteAnotherAccount()
         await expiredSelectionKeepsOtherAccounts()
@@ -172,6 +173,36 @@ import Foundation
         precondition(session.legalConsentStatus == nil)
         precondition(!session.legalConsentLoaded && !session.legalConsentAccepted)
         precondition(session.legalConsentError != nil)
+    }
+
+    /// The backend starts requiring the Terms with Home open: the refusal shows the screen
+    /// in this session, keeps the text being written, and accepting opens Home again.
+    private static func aRefusalInTheOpenAppAsksForTheTerms() async {
+        func reply(_ accepted: Bool) -> Data {
+            let doc: [String: Any] = ["requiredVersion": "v1", "accepted": accepted]
+            return try! JSONSerialization.data(withJSONObject: ["version": "v1", "terms": doc, "privacy": doc, "allAccepted": accepted])
+        }
+        Keychain.items = [:]
+        NuphosAPI.me = { token in NuphosUser(id: "u-\(token)", email: "", name: "", username: "", avatarURL: "") }
+        let session = AuthSession()
+        await signIn(session, as: "alice")
+        precondition(session.legalConsentAccepted, "a backend without the route asks for nothing")
+        var reads = 0
+        AccountAPI.legalConsentReply = { _ in reads += 1; return reply(false) }
+        defer { AccountAPI.legalConsentReply = nil }
+        let generation = session.generation
+
+        await session.legalConsentRefused(token: "someone-else")
+        precondition(reads == 0 && session.legalConsentAccepted, "a late refusal for another account changes nothing")
+        await session.legalConsentRefused(token: "alice")
+        precondition(session.legalConsentLoaded && !session.legalConsentAccepted)
+        precondition(session.user?.id == "u-alice" && session.generation == generation, "the session stays, and its drafts with it")
+        await session.legalConsentRefused(token: "alice")
+        precondition(reads == 1, "with the screen open, more refusals ask nothing")
+
+        AccountAPI.legalConsentReply = { _ in reply(true) }
+        try! await session.acceptLegalConsent(termsVersion: "v1", privacyVersion: "v1")
+        precondition(session.legalConsentAccepted && session.legalConsentError == nil)
     }
 
     /// A backend older than this build asks about the notice it knows. Answering

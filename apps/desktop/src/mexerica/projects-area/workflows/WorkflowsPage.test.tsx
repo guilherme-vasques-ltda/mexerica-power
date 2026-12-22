@@ -457,6 +457,10 @@ test('approves, asks for changes, pauses, resumes, starts and cancels runs', asy
     await click(button(second.container, 'Cancelar'))
     await settle(() => second.container.querySelector('[data-alert]') !== null, 'cancel dialog')
     assert.match(second.container.textContent ?? '', /Cancelar esta execução\?/)
+    assert.match(
+      second.container.textContent ?? '',
+      /As próximas etapas não vão começar, mas um Bot que já esteja trabalhando ainda pode terminar a dele\./,
+    )
     await click(button(second.container, 'Cancelar execução'))
     await settle(() => ops.some((op) => op.kind === 'cancelWorkflowRun'), 'cancel request')
     await settle(() => second.container.querySelector('[data-alert]') === null, 'dialog closed')
@@ -468,6 +472,28 @@ test('approves, asks for changes, pauses, resumes, starts and cancels runs', asy
     await settle(() => ops.some((op) => op.kind === 'startWorkflowRun'), 'start request')
   } finally {
     await second.close()
+  }
+})
+
+test('a cancelled run names the step that may still finish, then its result and usage', async () => {
+  const active = runs.find((item) => item.id === runActive)
+
+  assert.ok(active)
+  Object.assign(active, { status: 'cancelled', cancelledStage: 'may_finish', endedAt: at })
+  const sentence = 'Ainda pode terminar'
+  const view = await mount()
+  const shows = (text: string) => (view.container.textContent ?? '').includes(text)
+
+  try {
+    await settle(() => shows(sentence), 'the step still under way')
+    Object.assign(active, { cancelledStage: 'finished', tokens: 1200, lastOutput: 'Relato final' })
+    await queryClient.invalidateQueries()
+    await settle(() => !shows(sentence), 'the finished step')
+    assert.ok(shows('Terminou depois do cancelamento'))
+    assert.ok(shows('Relato final'))
+    assert.match(view.container.textContent ?? '', /1,2\s+mil tokens/)
+  } finally {
+    await view.close()
   }
 })
 

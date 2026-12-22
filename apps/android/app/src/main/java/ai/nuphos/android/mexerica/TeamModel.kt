@@ -26,6 +26,9 @@ internal class TeamModel(
         private set
     var requests by mutableStateOf<List<ShareRequest>>(emptyList())
         private set
+    /** The last read of the requests failed; [requests] are the ones from the read before. */
+    var requestsFailed by mutableStateOf(false)
+        private set
     var named by mutableStateOf<Map<String, NamedConnection>>(emptyMap())
         private set
     var members by mutableStateOf<List<TeamMember>>(emptyList())
@@ -47,12 +50,13 @@ internal class TeamModel(
         if (!screens.team) { clear(); return }
         val rows = quiet { api.connections(teamId) }
         val labels = if (rows != null && isAdmin) readNames(rows) else emptyMap()
-        val pending = if (isAdmin && screens.shares) quiet { api.requests(teamId) }.orEmpty() else emptyList()
-        val people = if (isAdmin && members.isEmpty()) quiet { readMembers() }.orEmpty().filterNot { it.isRemoved } else members
+        val pending = if (isAdmin && screens.shares) readRequests() else emptyList()
+        // Read on every load, so someone who joined or left shows; a failed read keeps the last list.
+        val people = (if (isAdmin) quiet { readMembers() }?.filterNot { it.isRemoved } else null) ?: members
         if (mine != reads) return
         connections = rows
         named = labels
-        requests = pending
+        show(pending)
         members = people
     }
 
@@ -60,13 +64,22 @@ internal class TeamModel(
     suspend fun refreshRequests() {
         if (busy || !isAdmin || !screens.shares) return
         val mine = reads
-        val pending = quiet { api.requests(teamId) } ?: return
-        if (mine == reads) requests = pending
+        val pending = readRequests()
+        if (mine == reads) show(pending)
+    }
+
+    /** Null when the read failed, which is not the same as no request waiting. */
+    private suspend fun readRequests(): List<ShareRequest>? = quiet { api.requests(teamId).orEmpty() }
+
+    private fun show(pending: List<ShareRequest>?) {
+        requestsFailed = pending == null
+        if (pending != null) requests = pending
     }
 
     private fun clear() {
         connections = null
         requests = emptyList()
+        requestsFailed = false
         named = emptyMap()
     }
 

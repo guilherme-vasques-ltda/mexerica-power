@@ -1,4 +1,9 @@
 import { declarationBytes } from '@/lib/mcp/declaration-budget'
+import { confusingNames } from '@/mexerica/outside-signals/confusing-names'
+import {
+  inspectToolDeclaration,
+  withConfusingName,
+} from '@/mexerica/outside-signals/tool-declaration'
 
 import { DISCOVERY_ROUTE } from './bridge'
 import { DISCOVERY_SURFACE, planDeclarationBudget } from './budget'
@@ -9,6 +14,7 @@ import type { CatalogTool } from './tool-search'
 import type { AcpHttpMcpServer } from '@/lib/claude-code-preview/openab-acp-session'
 import type { McpToolDeclaration } from '@/lib/mcp/declaration-budget'
 import type { TeamMcpServer } from '@/lib/mcp/team-servers'
+import type { ToolRisk } from '@/mexerica/outside-signals/tool-declaration'
 
 export const DECLARATION_SCAN_BYTES = 512 * 1024
 
@@ -16,6 +22,8 @@ export type CatalogTarget = CatalogTool & {
   serverId: string
   connectionRevision: string
   toolVersion: string
+  /** Read from the whole declaration that `toolVersion` identifies, before any cut. */
+  risk?: ToolRisk
 }
 
 export type HandoffCandidate = {
@@ -47,16 +55,18 @@ export function handoffCandidate(
     : declared.tools.flatMap((entry): CatalogTarget[] => {
         const tool = catalogTool(server.name, entry, protectedValues)
 
-        return tool
-          ? [
-              {
-                ...tool,
-                serverId: id,
-                connectionRevision: revision,
-                toolVersion: toolRevision(entry),
-              },
-            ]
-          : []
+        if (!tool) return []
+        const risk = inspectToolDeclaration(entry, { protectedValues })
+
+        return [
+          {
+            ...tool,
+            serverId: id,
+            connectionRevision: revision,
+            toolVersion: toolRevision(entry),
+            ...(risk ? { risk } : {}),
+          },
+        ]
       })
 
   return {
@@ -71,12 +81,25 @@ export function handoffCandidate(
 
 export type CatalogHandoff = { register(servers: readonly HandoffCandidate[]): boolean }
 
+/** Two names drawn alike are only noticed across every server of the session. */
+function withConfusingNames(candidates: readonly HandoffCandidate[]): HandoffCandidate[] {
+  const confusing = confusingNames(candidates.flatMap(({ tools }) => tools.map(({ tool }) => tool)))
+
+  return candidates.map((candidate) => ({
+    ...candidate,
+    tools: candidate.tools.map((target) =>
+      confusing.has(target.tool) ? { ...target, risk: withConfusingName(target.risk) } : target,
+    ),
+  }))
+}
+
 export function planCatalogHandoff(
   coreBytes: number,
-  candidates: readonly HandoffCandidate[],
+  declared: readonly HandoffCandidate[],
   proxy: { baseUrl: string; authorization: string },
   discovery: CatalogHandoff,
 ) {
+  const candidates = withConfusingNames(declared)
   const name = DISCOVERY_SURFACE.serverName
   const collision = candidates.some(({ eager }) => {
     const candidateName = eager.name.toLowerCase()

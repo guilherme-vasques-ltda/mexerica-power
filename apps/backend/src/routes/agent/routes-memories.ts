@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import {
   activeIngestIds,
   getFlatMemoryIngestItemById,
@@ -62,10 +63,13 @@ agent.get('/memories', async (c) => {
   // state=removed lists tombstoned items (with disabledAt/disabledBy) for the
   // ADR-0005 restore flow; anything else means live (default).
   const state = c.req.query('state') === 'removed' ? ('removed' as const) : undefined
+  const wanted = c.req.query('freshness')
+  const freshness = wanted === 'stale' || wanted === 'soon' ? wanted : undefined
   const body = await listMemoriesWire(memoryViewer(userId, teamId, scope), {
     cursor,
     limit,
     ...(state ? { state } : {}),
+    ...(freshness ? { freshness } : {}),
   })
 
   // Boot asserts the global default provider is registered; null survives

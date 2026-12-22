@@ -5,6 +5,8 @@ import { describe, test } from 'node:test'
 
 import { REDACTION_CASES, caseProblems } from '../../../../../packages/redaction/src/cases.ts'
 
+import { driveFolderFilter } from '../drive/contract.ts'
+
 import { redactErrorEvent } from './errorEvent.ts'
 
 import type { CaptureResult } from 'posthog-js'
@@ -71,6 +73,18 @@ describe('redactErrorEvent', () => {
     assert.doesNotMatch(JSON.stringify(props), /maria@exemplo\.com|\/home\/ana/)
     assert.equal(props.scope_kind, 'chat')
     assert.equal(props.token, 'phc_project')
+  })
+
+  test('a pageview never carries the Drive folder a project opens', () => {
+    const filter = encodeURIComponent(driveFolderFilter('Clientes/Aurora Confidencial'))
+    const pathname = `/teams/team-a/drive/${filter}`
+    const props = redactErrorEvent(
+      event('$pageview', { $current_url: `https://app.example.test${pathname}?x=1`, pathname }),
+    )?.properties as Record<string, unknown>
+
+    assert.doesNotMatch(JSON.stringify(props), /Clientes|Aurora|Confidencial/)
+    assert.equal(props.pathname, '/teams/team-a/drive/browse%3Afolder')
+    assert.equal(props.$current_url, 'https://app.example.test/teams/team-a/drive/browse%3Afolder')
   })
 
   test('a pageview address keeps only the listed parameters', () => {

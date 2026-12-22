@@ -13,6 +13,13 @@ enum MexericaDeviceAppsLabels {
         }
     }
 
+    /// What a device can connect: its apps, none, or not verified.
+    static func connects(_ apps: [String]?) -> String {
+        guard let apps else { return String(localized: "Could not verify compatible apps.") }
+        if apps.isEmpty { return String(localized: "No compatible apps.") }
+        return String(localized: "Can connect: \(apps.map(app).formatted(.list(type: .and)))")
+    }
+
     static func access(_ access: MexericaDeviceAppsModel.Access) -> String {
         switch access {
         case .none: String(localized: "No access")

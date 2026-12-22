@@ -1,5 +1,6 @@
 import { useId } from 'react'
 
+import { NewModelBadge } from '../../../mexerica/model-catalog/NewModelBadge'
 import { Kbd } from '../../ui/kbd'
 import { MenuCheckboxItem } from '../../ui/menu'
 import { Tooltip } from '../../ui/tooltip'
@@ -14,6 +15,7 @@ export function ModelRow({
   description,
   inline,
   hint,
+  isNew,
   checked,
   disabled,
   onSelect,
@@ -23,6 +25,7 @@ export function ModelRow({
   inline?: boolean
   /** A key that picks this row while the menu is open. */
   hint?: string
+  isNew?: boolean
   checked: boolean
   disabled?: boolean
   onSelect: () => void
@@ -37,6 +40,7 @@ export function ModelRow({
     >
       <span className="flex items-center gap-2">
         <span className="min-w-0 flex-1 truncate">{label}</span>
+        {isNew && <NewModelBadge />}
         {hint && <Kbd combo={hint} />}
       </span>
       {description && (

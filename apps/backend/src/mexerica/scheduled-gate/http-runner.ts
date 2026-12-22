@@ -19,6 +19,7 @@ export type RunHttpGateOptions = {
   maxConcurrent: number
   lookup?: HostLookup
   request?: typeof pinnedRequest
+  excerptChars?: number
 }
 
 const defaultLookup: HostLookup = async (hostname, options) => await dns.lookup(hostname, options)
@@ -83,7 +84,9 @@ export async function runHttpGate(
       }
     }
 
-    if (method === 'HEAD' || !gate.expectBodyContains) {
+    const keep = isTextAnswer(response) ? (options.excerptChars ?? 0) : 0
+
+    if (method === 'HEAD' || (!gate.expectBodyContains && keep === 0)) {
       void response.body?.cancel()
 
       return {
@@ -96,7 +99,7 @@ export async function runHttpGate(
     }
 
     const { text, bytes, truncated } = await readBodyCapped(response)
-    const matched = text.includes(gate.expectBodyContains)
+    const matched = text.includes(gate.expectBodyContains ?? '')
 
     return {
       decision: matched ? 'pass' : 'skip',
@@ -106,6 +109,7 @@ export async function runHttpGate(
       statusCode,
       outputBytes: bytes,
       truncated,
+      ...(keep > 0 && text ? { excerpt: text.slice(0, keep).replace(/[\uD800-\uDBFF]$/, '') } : {}),
     }
   } catch (error) {
     if (controller.signal.aborted) return errorSkip('timeout', startedAt)
@@ -118,6 +122,13 @@ export async function runHttpGate(
     clearTimeout(timer)
     releaseGateSlot()
   }
+}
+
+/** Plain text and JSON read well as they are; a web page's markup does not. */
+function isTextAnswer(response: Response): boolean {
+  const type = (response.headers.get('content-type') ?? '').split(';')[0]!.trim().toLowerCase()
+
+  return type === 'text/plain' || type === 'text/csv' || /^application\/(.+\+)?json$/.test(type)
 }
 
 async function readBodyCapped(

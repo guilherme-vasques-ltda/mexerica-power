@@ -14,6 +14,7 @@ import { movedFilesBlock } from '@/mexerica/conversation-move/prompt'
 import { languageBlockFor } from '@/mexerica/language-prompt'
 import { brandForModel } from '@/mexerica/model-brand'
 import { projectBlock } from '@/mexerica/projects/prompt'
+import { demoteEmbeddedH1 } from '@/mexerica/prompt-hygiene'
 import { renderResponseStyle } from '@/mexerica/response-style/prompt'
 import { readResponseStyle } from '@/mexerica/response-style/store'
 
@@ -26,7 +27,9 @@ function renderGroup(heading: string, snippets: InstructionSnippet[]): string[] 
 
   return [
     `## ${heading}`,
-    ...snippets.map((snippet) => `### ${snippet.title}\n\n${snippet.content.trim()}`),
+    ...snippets.map(
+      (snippet) => `### ${snippet.title}\n\n${demoteEmbeddedH1(snippet.content.trim(), 4)}`,
+    ),
   ]
 }
 
@@ -50,8 +53,10 @@ function inert(text: string): string {
 }
 
 function renderBot(bot: BotSelf): string {
-  const own = bot.instructions ? inert(bot.instructions).trim() : undefined
-  const topicRules = bot.topicInstructions ? inert(bot.topicInstructions).trim() : undefined
+  const own = bot.instructions ? demoteEmbeddedH1(inert(bot.instructions).trim()) : undefined
+  const topicRules = bot.topicInstructions
+    ? demoteEmbeddedH1(inert(bot.topicInstructions).trim())
+    : undefined
 
   if (bot.topic) {
     return [

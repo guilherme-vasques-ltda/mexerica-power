@@ -1,5 +1,6 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { useInfiniteQuery, useQueryClient } from '@tanstack/react-query'
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
 import { api } from '../../api'
 import { toast } from '../../components/ui/toast'
@@ -13,6 +14,7 @@ import { PAGE_SIZE } from './memoriesShared'
 import { removeMemory } from './memoryQueries'
 
 import type { LoadState, MenuState } from './memoriesShared'
+import type { Freshness } from '../../mexerica/memory-center/ReviewBar'
 import type { AgentMemoryPage, AgentMemoryItem, AgentMemoryScope } from '../../api'
 import type { InfiniteData } from '@tanstack/react-query'
 
@@ -26,6 +28,10 @@ type ListArgs = {
 
 export function useMemoriesList({ teamId, userId, scope, refreshKey, onLoading }: ListArgs) {
   const [stateFilter, setStateFilter] = useState<'live' | 'removed'>('live')
+  const [freshness, setFreshness] = useState<Freshness | null>(null)
+  // Each picked memory with the revision the person saw when picking it.
+  const [checked, setChecked] = useState(new Map<string, number>())
+  const checkedIds = useMemo(() => new Set(checked.keys()), [checked])
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [selectedMemory, setSelectedMemory] = useState<AgentMemoryItem | null>(null)
   const [detailLoading, setDetailLoading] = useState(false)
@@ -44,13 +50,18 @@ export function useMemoriesList({ teamId, userId, scope, refreshKey, onLoading }
     setConfirmDelete(null)
     setDeleteReason('')
   })
+  useResetOnKey(`${scope}|${teamId}|${stateFilter}`, () => setFreshness(null))
+  // What the list shows: each view has its own pages and its own selection.
+  const view = freshness ?? stateFilter
+
+  useResetOnKey(`${scope}|${teamId}|${view}`, () => setChecked(new Map()))
   useEffect(() => {
     detailRequestRef.current += 1
   }, [scope, teamId, stateFilter])
 
   const listState = stateFilter === 'removed' ? ('removed' as const) : undefined
   const client = useQueryClient()
-  const queryKey = [...queryKeys.memories(teamId, scope, stateFilter), userId]
+  const queryKey = [...queryKeys.memories(teamId, scope, view), userId]
   const pollMs = useTabPollMs()
   const pages = useInfiniteQuery({
     queryKey,
@@ -59,7 +70,7 @@ export function useMemoriesList({ teamId, userId, scope, refreshKey, onLoading }
     staleTime: 0,
     retry: false,
     queryFn: ({ pageParam }) =>
-      api.agentListMemories(pageParam, PAGE_SIZE, teamId, scope, listState),
+      api.agentListMemories(pageParam, PAGE_SIZE, teamId, scope, listState, freshness ?? undefined),
     initialPageParam: undefined as string | undefined,
     getNextPageParam: (last) => (last.hasMore ? (last.nextCursor ?? undefined) : undefined),
     // Paged past page one, a poll would read every page again: only the first page polls.
@@ -69,10 +80,17 @@ export function useMemoriesList({ teamId, userId, scope, refreshKey, onLoading }
 
   useRefreshKey(pages, refreshKey, onLoading, t('Refresh failed'))
 
+  const setCheckedIds = (ids: Set<string>) => {
+    const memories = state.kind === 'ready' ? state.memories : []
+    const shown = new Map(memories.map(({ id, governance }) => [id, governance?.revision ?? 0]))
+
+    setChecked((old) => new Map([...ids].map((id) => [id, old.get(id) ?? shown.get(id) ?? 0])))
+  }
+
   /** A memory removed or restored leaves this list at once. */
   const removeFromList = useCallback(
-    (id: string) => removeMemory(client, { teamId, userId }, scope, stateFilter, id),
-    [client, teamId, scope, stateFilter, userId],
+    (id: string) => removeMemory(client, { teamId, userId }, scope, view, id),
+    [client, teamId, scope, view, userId],
   )
   const { refetch, fetchNextPage } = pages
   const reload = useCallback(async () => {
@@ -90,6 +108,11 @@ export function useMemoriesList({ teamId, userId, scope, refreshKey, onLoading }
   return {
     stateFilter,
     setStateFilter,
+    freshness,
+    setFreshness,
+    checked,
+    checkedIds,
+    setCheckedIds,
     state,
     selectedId: listed ? selectedId : null,
     setSelectedId,

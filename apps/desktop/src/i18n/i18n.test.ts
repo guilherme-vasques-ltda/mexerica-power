@@ -11,6 +11,7 @@ const MESSAGES = loadAllLocalesForTest()
 const SRC = join(import.meta.dirname, '..')
 /** The main process translates its menu bar and notifications the same way. */
 const ELECTRON = join(SRC, '..', 'electron')
+const SHARED = join(SRC, '..', 'shared')
 /** Where t() itself is defined, so its own calls are not app text. */
 const DEFINITIONS = new Set([import.meta.dirname, join(ELECTRON, 'main', 'i18n.ts')])
 
@@ -19,7 +20,7 @@ function scan(): { keys: Set<string>; dynamic: string[] } {
   const keys = new Set<string>()
   const dynamic: string[] = []
   const call = /\bt\(\s*(['"])((?:\\.|(?!\1)[^\\])*)\1/g
-  const entries = [SRC, ELECTRON].flatMap((root) =>
+  const entries = [SRC, ELECTRON, SHARED].flatMap((root) =>
     readdirSync(root, { recursive: true, withFileTypes: true }),
   )
 

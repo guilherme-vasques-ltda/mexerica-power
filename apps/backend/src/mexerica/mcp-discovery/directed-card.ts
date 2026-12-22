@@ -1,3 +1,5 @@
+import type { ToolRisk } from '@/mexerica/outside-signals/tool-declaration'
+
 type Actor = { teamId: string; sessionId: string; actorId: string; signInId?: string }
 type SignedInActor = Actor & { signInId: string }
 
@@ -11,6 +13,8 @@ export type CatalogApprovalCard = {
   afterRead: boolean
   externalRead?: boolean
   ordinary?: boolean
+  /** Why the tool deserves attention; absent when nothing was noticed, never a sign it is safe. */
+  risk?: ToolRisk
 }
 
 type Choice = 'allow' | 'reject'

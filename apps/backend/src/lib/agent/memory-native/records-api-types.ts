@@ -15,6 +15,8 @@ export type MemoryListItem = {
     expired: boolean
     stale?: boolean
     staleAfterDays?: number | null
+    /** 1 just confirmed, 0 due for a check, null when it never asks for one. */
+    freshnessRatio?: number | null
   }
   recallMode?: 'off' | 'profile' | 'relevant'
   type: 'fact' | 'artifact' | 'episode'

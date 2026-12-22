@@ -227,13 +227,16 @@ test('advertises support for role avatars', async () => {
     mexericaEngineProfileSwitch: 1,
     mexericaEngineModelList: 1,
     mexericaResponsesAttachments: 1,
+    mexericaVideoAttachments: 1,
     channelReplyFailures: true,
     equivalentFallbackModels: 1,
     autoCompaction: 1,
     teamDefaultModel: 2,
+    modelCatalog: 1,
     botResourceMonitor: 1,
     turnUndo: 2,
     catastropheGuard: 1,
+    instructionReview: 1,
   })
 })
 

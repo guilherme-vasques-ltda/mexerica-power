@@ -5,14 +5,38 @@ import { bridgeRequest, botSetupPage } from '../../shared/mexerica/bot-bridge.ts
 import { agentAccount, callJson } from '../agent/http.ts'
 import { openExternal } from '../main/open-external.ts'
 
+import { appWindow } from './app-window.ts'
+
 import type { IpcMainInvokeEvent } from 'electron'
 
 export const botBridgeChannels = {
-  'mexerica:botBridge': async (_event: unknown, teamId: string, op: unknown) => {
+  'mexerica:botBridge': async (
+    event: IpcMainInvokeEvent,
+    teamId: string,
+    op: unknown,
+    scope?: { epoch?: number; userId?: string },
+  ) => {
     const { path, body } = bridgeRequest(teamId, op)
     const account = await agentAccount()
 
-    return callJson('POST', path, body, 30_000, account)
+    const personal = body.kind.startsWith('capy-') || scope !== undefined
+    const window = personal ? appWindow(event) : null
+
+    if (
+      personal &&
+      (!window ||
+        typeof scope?.epoch !== 'number' ||
+        typeof scope.userId !== 'string' ||
+        typeof account.userId !== 'string' ||
+        scope.epoch !== account.epoch ||
+        scope.userId !== account.userId)
+    )
+      throw new Error('Capy account changed')
+    const response = await callJson('POST', path, body, 30_000, account)
+
+    if (personal && appWindow(event) !== window) throw new Error('Capy window changed')
+
+    return response
   },
   // Only to make setup easier: the provider's own page in a window of the app, nothing driven.
   'mexerica:openBotSetup': async (event: IpcMainInvokeEvent, provider: unknown) => {
