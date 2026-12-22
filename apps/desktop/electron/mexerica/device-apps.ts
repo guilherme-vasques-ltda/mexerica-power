@@ -2,31 +2,58 @@ import {
   DEVICE_APP_ACCESS,
   DEVICE_APP_IDS,
   NO_DEVICE_APPS,
+  otherComputers,
   parseDeviceAppGrants,
   parseDeviceAppsCapabilities,
+  parsePersonalComputers,
 } from '../../src/mexerica/device-apps/contract.ts'
-import { callJson } from '../agent/http.ts'
+import { agentAccount, AtlasHttpError, callJson } from '../agent/http.ts'
+import { initializedMachineDeviceIds } from '../main/device-identity.ts'
 
 import type {
   DeviceAppAccess,
   DeviceAppGrant,
   DeviceAppId,
   DeviceAppsCapabilities,
+  PersonalComputer,
 } from '../../src/mexerica/device-apps/contract.ts'
 
 const ROOT = '/agent/mexerica-device-apps'
 
-/** What the server announces; an old server (404), or any failure, offers no device app. */
+/** What the server announces; an old server (404) offers no device app. */
 export async function readDeviceAppsCapabilities(): Promise<DeviceAppsCapabilities> {
   try {
     return parseDeviceAppsCapabilities(await callJson('GET', `${ROOT}/capabilities`))
-  } catch {
-    return NO_DEVICE_APPS
+  } catch (err) {
+    if (err instanceof AtlasHttpError && err.status === 404) return NO_DEVICE_APPS
+    throw err
   }
 }
 
 const text = (value: unknown, max: number) =>
   typeof value === 'string' && value.length > 0 && value.length <= max ? value : null
+
+export async function readPersonalComputers(
+  teamId: unknown,
+  userId: unknown,
+): Promise<PersonalComputer[]> {
+  if (typeof teamId !== 'string' || !/^[a-f0-9]{24}$/i.test(teamId)) throw new Error('Invalid team')
+  const account = await agentAccount()
+
+  if (!account.userId || account.userId !== userId) throw new Error('Account changed')
+  const localIds = initializedMachineDeviceIds()
+
+  if (!localIds) throw new Error('Missing computer identity')
+  const response = await callJson(
+    'GET',
+    `${ROOT}/personal-computers?teamId=${encodeURIComponent(teamId)}`,
+    undefined,
+    10_000,
+    account,
+  )
+
+  return otherComputers(parsePersonalComputers(response), localIds)
+}
 
 /** The person's grants for one bot; the server answers only their own. */
 export async function readDeviceAppGrants(botId: unknown): Promise<DeviceAppGrant[]> {
@@ -34,9 +61,14 @@ export async function readDeviceAppGrants(botId: unknown): Promise<DeviceAppGran
 
   if (!bot) return []
 
-  return parseDeviceAppGrants(
-    await callJson('GET', `${ROOT}/grants?botId=${encodeURIComponent(bot)}`),
+  const response = await callJson<{ grants?: unknown }>(
+    'GET',
+    `${ROOT}/grants?botId=${encodeURIComponent(bot)}`,
   )
+
+  if (!Array.isArray(response?.grants)) throw new Error('Device app grants unavailable')
+
+  return parseDeviceAppGrants(response)
 }
 
 /** Sets what one bot may do with one app on one device; `none` takes it away. */
@@ -74,6 +106,8 @@ export async function decideDeviceAppCard(cardId: unknown, decision: unknown) {
 /** The device apps IPC channels, spread into the app's (main.ts). */
 export const deviceAppsChannels = {
   'agent:mexericaDeviceAppsCapabilities': () => readDeviceAppsCapabilities(),
+  'agent:mexericaDeviceAppsPersonalComputers': (_e: unknown, teamId: unknown, userId: unknown) =>
+    readPersonalComputers(teamId, userId),
   'agent:mexericaDeviceAppsGrants': (_e: unknown, botId: unknown) => readDeviceAppGrants(botId),
   'agent:mexericaDeviceAppsSetGrant': (_e: unknown, input: unknown) => setDeviceAppGrant(input),
   'agent:mexericaDeviceAppsDecide': (_e: unknown, cardId: unknown, decision: unknown) =>

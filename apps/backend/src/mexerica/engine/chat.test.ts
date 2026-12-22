@@ -246,6 +246,33 @@ test('a public search grants only posting to its private chat and the host claim
   expect(engineChat(context, { ...grant, publicSearch: 'blocked' }).tools).toEqual({})
 })
 
+test('a capability request cannot add plan tools to a public search grant', () => {
+  const call = 'engine_plan_capabilities'
+  const request = { method: 'tools/call', params: { name: call, arguments: { versions: [1] } } }
+
+  expect(Object.keys(engineChat(context, grant, call, true, request).tools)).toEqual([call])
+  expect(
+    Object.keys(engineChat(context, { ...grant, publicSearch: true }, call, true, request).tools),
+  ).toEqual(['channel_post'])
+  expect(engineChat(context, { ...grant, publicSearch: true }, 'engine_authorize').tools).toEqual(
+    {},
+  )
+})
+
+test('a topic or answer grant never exposes the plan handlers', async () => {
+  for (const name of ['engine_plan_capabilities', 'plugin_propose']) {
+    const payload = { method: 'tools/call', params: { name, arguments: { versions: [1] } } }
+
+    expect(engineChat(context, grant, name, true, payload).tools).toHaveProperty(name)
+    for (const scope of ['topic', 'answer'] as const) {
+      const scoped = { ...grant, botTopicRelay: { version: 1 as const, scope } }
+
+      expect(engineChat(context, scoped, name, true, payload).tools).not.toHaveProperty(name)
+      expect((await chatTools(context, payload, scoped)).tools).not.toHaveProperty(name)
+    }
+  }
+})
+
 test('a live grant stops working after changing the bot, membership or turn', async () => {
   const tools: Record<string, ToolHandler> = engineChat(context, grant).tools
 

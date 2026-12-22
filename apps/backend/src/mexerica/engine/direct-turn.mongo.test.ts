@@ -201,13 +201,7 @@ describe.skipIf(!enabled)('Engine • own private Bot on the authenticated MCP r
       status: 200,
       body: { jsonrpc: '2.0', id: 1, result: { tools: [] } },
     })
-    for (const name of [
-      'plugin_propose',
-      'engine_plan_capabilities',
-      'plugin_destinations',
-      'plugin_status',
-      'local_exec',
-    ])
+    for (const name of ['plugin_destinations', 'plugin_status', 'local_exec'])
       expect((await request(bearer, name)).body.result).toEqual(toolError(`Unknown tool: ${name}`))
   })
 

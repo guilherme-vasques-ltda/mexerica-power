@@ -184,7 +184,7 @@
         },
         {
           "resource": "repo://apps/android/app/src/test/java/ai/nuphos/android/mexerica/berga/BergaTest.kt",
-          "version": "repo-file-v1:sha256:d62776164be2f44e11d92bffeaf2de0530228c6e63670e8c1900b5c70e05ec04"
+          "version": "repo-file-v1:sha256:7a5ad94ab68243bb8259a0cc84cac33d7e2534f9f184ce00a8dd4552d3b090b8"
         },
         {
           "resource": "repo://apps/android/app/src/androidTest/java/ai/nuphos/android/mexerica/berga/BergaRowDeviceTest.kt",
@@ -252,7 +252,7 @@
         },
         {
           "resource": "repo://apps/android/app/src/test/java/ai/nuphos/android/mexerica/berga/BergaTest.kt",
-          "version": "repo-file-v1:sha256:d62776164be2f44e11d92bffeaf2de0530228c6e63670e8c1900b5c70e05ec04"
+          "version": "repo-file-v1:sha256:7a5ad94ab68243bb8259a0cc84cac33d7e2534f9f184ce00a8dd4552d3b090b8"
         },
         {
           "resource": "repo://apps/android/app/src/androidTest/java/ai/nuphos/android/mexerica/berga/BergaRowDeviceTest.kt",
@@ -335,7 +335,7 @@
       "statement": "Android rechecks membership at most once every thirty seconds after unauthorized list reads.",
       "evidence": [
         {
-          "resource": "repo://apps/android/app/src/main/java/ai/nuphos/android/session/AgentStore.kt#L1217-L1227",
+          "resource": "repo://apps/android/app/src/main/java/ai/nuphos/android/session/AgentStore.kt#L1227-L1237",
           "version": "repo-lines-v1:sha256:885668cde24a3e5976fde5fde04aa3e7f9ad9c3c9180fb8521162c6d3a20b2ac:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFiNDI1MjkxNGE1NGM3NDA0YWVlOGM5NjQ1OTdkNDlmODk5YjYxNmFhNmFjZWVlMTA2YWVlOGViYWQ5NzUxMjUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijk5OWJkZWZlZWFjYTYzNDBlMDI5MGRjODZlODg5Yzg5ZDVlMTg5YWE1YmE0NGI1ODViM2I3MDczNGY0YTYyZDgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImM3NjlmZmU2ZDdmMWNiNGEwYmE4MzFkODkxOTg2MjhiMTc4OTA0YmQxZmI5NjFjYWYyM2RjMTQ5N2M4M2JlMDIifQ"
         },
         {
@@ -390,11 +390,11 @@
       "evidence": [
         {
           "resource": "repo://apps/android/app/src/main/java/ai/nuphos/android/ui/home/HomeScreen.kt",
-          "version": "repo-file-v1:sha256:f9e637f2865162315a1f048526171003d61364038deaccda57f05bc4a896cf8d"
+          "version": "repo-file-v1:sha256:84d6ef28cf2ae305d096ed3d522bb3d15179ad1204507cbf6463ff8624501738"
         },
         {
           "resource": "repo://apps/android/app/src/androidTest/java/ai/nuphos/android/HomeNavigationFixtureDeviceTest.kt",
-          "version": "repo-file-v1:sha256:82efad584b93fa0c233bb1bdc2961573acd5114865f4487707782b17375cb57e"
+          "version": "repo-file-v1:sha256:438be6822a78959e3a6da984b9b4b72e825beefd5da0bc4c7b2467cf99f047ce"
         }
       ]
     },
@@ -408,7 +408,7 @@
         },
         {
           "resource": "repo://apps/android/app/src/main/java/ai/nuphos/android/ui/home/HomeScreen.kt",
-          "version": "repo-file-v1:sha256:f9e637f2865162315a1f048526171003d61364038deaccda57f05bc4a896cf8d"
+          "version": "repo-file-v1:sha256:84d6ef28cf2ae305d096ed3d522bb3d15179ad1204507cbf6463ff8624501738"
         },
         {
           "resource": "repo://apps/android/app/src/androidTest/java/ai/nuphos/android/ConversationLinksFixtureDeviceTest.kt",

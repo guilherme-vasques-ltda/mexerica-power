@@ -79,6 +79,12 @@ export function LivePaused({ live }: { live: HudLive }) {
   const { pause, origin } = live.view
 
   if (!pause) return null
+  const media =
+    live.view.media.length === 1
+      ? live.view.media[0]?.kind === 'mic'
+        ? 'The microphone is paused. Nothing is being sent.'
+        : 'The screen is paused. Nothing is being sent.'
+      : 'Microphone and screen are paused. Nothing is being sent.'
   // Going on needs the permission Settings has now. When that changed, the way on is there.
   const changed = live.resume === 'settings' && pause.actions.includes('continue')
   const actions = pause.actions.map((action) =>
@@ -91,7 +97,7 @@ export function LivePaused({ live }: { live: HudLive }) {
         <Title>{pause.title}</Title>
         <p>{pause.line}</p>
         <p data-live-paused-media className="font-semibold text-status-warning">
-          {sky('Microphone and screen are paused. Nothing is being sent.')}
+          {sky(media)}
         </p>
         <p>
           {sky(
@@ -180,17 +186,32 @@ export function LiveError({ live }: { live: HudLive }) {
 /** Live cannot be turned on yet: what is missing, and the way to Settings. */
 export function LiveSetupNotice({ live }: { live: HudLive }) {
   if (!live.setup) return null
+  if (live.setup === 'expiredOffer')
+    return (
+      <Box tone="plain" kind="expired-offer" role="alert" icon={AudioLines}>
+        <p>{sky('The call confirmation expired. Start again.')}</p>
+      </Box>
+    )
   const consent = live.setup === 'consent'
-  const title = sky(consent ? 'Live mode needs your permission' : 'Live mode is not set up yet')
+  const connection = live.setup === 'voiceConnection'
+  const title = sky(
+    connection
+      ? 'I could not use your saved Voice connection.'
+      : consent
+        ? 'Live mode needs your permission'
+        : 'Live mode is not set up yet',
+  )
 
   return (
     <Box tone="plain" kind={`setup-${live.setup}`} role="group" label={title} icon={Settings}>
       <Title>{title}</Title>
       <p>
         {sky(
-          consent
-            ? 'Give the Live mode permission in Settings › Skyberga. The permission for Jev does not count here.'
-            : 'Choose the provider and what goes live in Settings › Skyberga.',
+          connection
+            ? 'Check the OpenAI connection in Settings › Voice.'
+            : consent
+              ? 'Give the Live mode permission in Settings › Skyberga. The permission for Jev does not count here.'
+              : 'Choose the provider and what goes live in Settings › Skyberga.',
         )}
       </p>
       <Row>
@@ -207,8 +228,20 @@ export function LiveSetupNotice({ live }: { live: HudLive }) {
 
 /** Asked before Live turns on, every time: what goes live, to whom, and how it ends. */
 export function LiveQuestion({ live }: { live: HudLive }) {
+  if (live.preparingVoiceConnection)
+    return (
+      <Box tone="plain" kind="preparing-voice-connection" role="group" icon={AudioLines}>
+        <p role="status">{sky('Checking your Voice connection…')}</p>
+        <Row>
+          <Button size="sm" variant="ghost" onClick={() => live.onAnswer(false)}>
+            {sky('Cancel')}
+          </Button>
+        </Row>
+      </Box>
+    )
   if (!live.question) return null
-  const title = sky('Turn Live mode on?')
+  const { voiceConnectionQuestion } = live
+  const title = sky(voiceConnectionQuestion ? 'Start OpenAI call?' : 'Turn Live mode on?')
 
   return (
     <Box tone="plain" kind="question" role="group" label={title} icon={AudioLines}>
@@ -218,10 +251,10 @@ export function LiveQuestion({ live }: { live: HudLive }) {
       <p>{sky('Stop, or Esc twice, ends everything.')}</p>
       <Row>
         <Button size="sm" disabled={live.busy} onClick={() => live.onAnswer(true)}>
-          {sky('Turn Live on')}
+          {sky(voiceConnectionQuestion ? 'Start call' : 'Turn Live on')}
         </Button>
         <Button size="sm" variant="ghost" onClick={() => live.onAnswer(false)}>
-          {sky('Not now')}
+          {sky(voiceConnectionQuestion ? 'Cancel' : 'Not now')}
         </Button>
       </Row>
     </Box>

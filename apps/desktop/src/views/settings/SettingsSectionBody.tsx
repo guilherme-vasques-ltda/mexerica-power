@@ -1,6 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 
 import { BotReactionsSection } from '../../mexerica/reactions/BotReactionsSection'
+import { ChatSettingsShortcut } from '../../mexerica/chat-ui/ChatSettingsShortcut'
 import { ConnectAiSection } from '../../mexerica/connect-ai/ConnectAiSection'
 import { MoveFilesPreference } from '../../mexerica/conversation-move/MoveFilesPreference'
 import { SecuritySection } from '../../mexerica/security/SecuritySection'
@@ -8,7 +9,6 @@ import { DeviceAppsSection } from '../../mexerica/device-apps/DeviceAppsSection'
 import { VoiceSettingsSection } from '../../mexerica/voice/VoiceSettingsSection'
 
 import { GeneralSection } from './GeneralSection'
-import { InstructionsSection } from './InstructionsSection'
 import { LocalExecSection } from './LocalExecSection'
 import { LocalSetupSection } from './LocalSetupSection'
 import { AppearanceSection } from './personalSections'
@@ -24,6 +24,8 @@ import type { AtlasTeam, UserInfo } from '../../types'
 import type { ReactNode } from 'react'
 
 type SectionProps = {
+  anchor?: string
+  onSelect: (section: string) => void
   team: AtlasTeam | undefined
   user: UserInfo
   onUserUpdated: (user: UserInfo) => void
@@ -31,20 +33,21 @@ type SectionProps = {
   onTeamRemoved: (teamId: string) => void
   onSignOut: () => void
   onOpenConversation?: (sessionId: string) => void
+  onOpenBotsFromVoice?: () => void
+  voiceCardRef?: (card: HTMLButtonElement | null) => void
 }
 
 const SECTIONS: Partial<Record<string, (props: SectionProps) => ReactNode>> = {
-  'workspace.general': ({ team, user, onTeamUpdated, onTeamRemoved }) => (
+  'workspace.general': ({ anchor, team, user, onTeamUpdated, onTeamRemoved }) => (
     <GeneralSection
+      anchor={anchor}
       team={team}
       userEmail={user.email}
       onTeamUpdated={onTeamUpdated}
       onTeamRemoved={onTeamRemoved}
     />
   ),
-  'workspace.instructions': ({ team }) => <InstructionsSection team={team} scope="team" />,
   'workspace.webhooks': ({ team }) => <WebhooksSection team={team} />,
-  'preferences.instructions': ({ team }) => <InstructionsSection team={team} scope="personal" />,
   'preferences.localSetup': ({ team }) => <LocalSetupSection team={team} />,
   'preferences.botReactions': ({ user }) => <BotReactionsSection userId={user.id} />,
   'account.profile': ({ user, onSignOut, onUserUpdated }) => (
@@ -55,12 +58,22 @@ const SECTIONS: Partial<Record<string, (props: SectionProps) => ReactNode>> = {
     <SecuritySection email={user.email} onSignOut={onSignOut} />
   ),
   'account.vault': ({ user }) => <VaultSection userId={user.id} />,
-  'account.voice': ({ user, team }) => <VoiceSettingsSection userId={user.id} teamId={team?.id} />,
-  'device.appearance': ({ user, onUserUpdated }) => (
-    <AppearanceSection user={user} onUserUpdated={onUserUpdated} />
+  'account.voice': ({ user, team, onOpenBotsFromVoice, voiceCardRef }) => (
+    <VoiceSettingsSection
+      userId={user.id}
+      teamId={team?.id}
+      onOpenBots={onOpenBotsFromVoice}
+      botCardRef={voiceCardRef}
+    />
+  ),
+  'device.appearance': ({ team, user, onUserUpdated, onSelect }) => (
+    <AppearanceSection user={user} onUserUpdated={onUserUpdated}>
+      <ChatSettingsShortcut teamId={team?.id} onSelect={onSelect} />
+    </AppearanceSection>
   ),
   'device.connectAi': ({ team }) => <ConnectAiSection teamId={team?.id} />,
-  'device.deviceApps': ({ team }) => (team ? <DeviceAppsSection teamId={team.id} /> : null),
+  'device.deviceApps': ({ team }) =>
+    team ? <DeviceAppsSection teamId={team.id} settings /> : null,
   'device.updates': () => <UpdatesSection />,
   'device.privacy': () => <PrivacySection />,
   'device.localExec': ({ team, onOpenConversation }) => (

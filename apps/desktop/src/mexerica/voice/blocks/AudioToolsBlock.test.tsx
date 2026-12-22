@@ -45,7 +45,12 @@ const choice = {
   bots: { mode: 'all', except: [] },
 }
 
-function block(saved: object | null, keys = [key], withOffer: typeof offer | null = offer) {
+function block(
+  saved: object | null,
+  keys = [key],
+  withOffer: typeof offer | null = offer,
+  canConnect = true,
+) {
   queryClient.setQueryData([...voiceKey(USER), 'audio-tools', 'elevenlabs'], saved)
   queryClient.setQueryDefaults(queryKeys.agentSessions(TEAM), { staleTime: Infinity })
   queryClient.setQueryData(queryKeys.agentSessions(TEAM), [
@@ -59,6 +64,7 @@ function block(saved: object | null, keys = [key], withOffer: typeof offer | nul
       teamId: TEAM,
       offer: withOffer ?? undefined,
       keys,
+      onConnectElevenLabs: canConnect ? () => {} : undefined,
     }),
   )
 }
@@ -80,14 +86,22 @@ describe('the audio tools block', () => {
     const html = block({ ...choice, enabled: false }, [])
 
     assert.match(html, /Not connected/)
-    assert.match(html, /Connect this account in Add connection so your Bots can use it\./)
+    assert.match(html, /Connect ElevenLabs/)
     assert.equal(switchOf(html, 'Use ElevenLabs with Bots')?.[2], ' disabled=""')
+  })
+
+  test('without permission to connect, it offers no shortcut', () => {
+    const html = block({ ...choice, enabled: false }, [], offer, false)
+
+    assert.match(html, /Not available/)
+    assert.doesNotMatch(html, /Connect ElevenLabs|Add connection/)
   })
 
   test('off, it says so and shows no tools', () => {
     const html = block({ ...choice, enabled: false })
 
     assert.match(html, /Off/)
+    assert.doesNotMatch(html, /Connect ElevenLabs/)
     assert.equal(switchOf(html, 'Use ElevenLabs with Bots')?.[1], 'false')
     assert.doesNotMatch(html, /Sound effects/)
   })

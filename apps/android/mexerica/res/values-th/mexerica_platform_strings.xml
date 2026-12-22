@@ -1,0 +1,22 @@
+<resources>
+    <string name="mexerica_platform_empty">ยังไม่มี Mexerica Plugins ให้แสดง</string>
+    <string name="mexerica_platform_off">ปิดอยู่</string>
+    <string name="mexerica_platform_unavailable">ไม่พร้อมใช้งาน</string>
+    <string name="mexerica_platform_reason_active">พร้อมใช้งาน</string>
+    <string name="mexerica_platform_reason_off">ยังไม่ได้เปิดให้ทีม บัญชี หรือ Bot นี้ หรือยังไม่ได้เชื่อมต่อ</string>
+    <string name="mexerica_platform_reason_unavailable">ตอนนี้ตรวจสอบปลั๊กอินนี้ไม่ได้ ลองอีกครั้งในอีกสักครู่</string>
+    <string name="mexerica_platform_origin_builtin">มาพร้อมแอป</string>
+    <string name="mexerica_platform_origin_official">ทางการ</string>
+    <string name="mexerica_platform_origin_third_party">จากบุคคลที่สาม</string>
+    <string name="mexerica_platform_gmail">Bot อ่านและส่งอีเมลจากบัญชี Gmail ที่คุณอนุญาต</string>
+    <string name="mexerica_platform_refusal_suspended">ปลั๊กอินนี้หยุดชั่วคราว การตั้งค่าของคุณยังอยู่ครบ</string>
+    <string name="mexerica_platform_refusal_team">ทีมของคุณยังไม่ได้เปิดปลั๊กอินนี้</string>
+    <string name="mexerica_platform_refusal_holder">เจ้าของบัญชียังไม่ได้อนุญาตปลั๊กอินนี้</string>
+    <string name="mexerica_platform_refusal_bot">Bot นี้ไม่ได้รับอนุญาตให้ใช้ปลั๊กอินนี้</string>
+    <string name="mexerica_platform_refusal_channel">การเชื่อมต่อนี้ไม่ได้รับอนุญาตให้ใช้ปลั๊กอินนี้</string>
+    <string name="mexerica_platform_refusal_server">ปลั๊กอินนี้ปิดอยู่บนเซิร์ฟเวอร์นี้</string>
+    <string name="mexerica_platform_refusal_service">ปลั๊กอินนี้ปิดอยู่ในการตั้งค่าของบริการนั้น</string>
+    <string name="mexerica_platform_refusal_cannot">ปลั๊กอินนี้ทำสิ่งนั้นไม่ได้</string>
+    <string name="mexerica_platform_refusal_default">การดำเนินการนี้ไม่ได้รับอนุญาต</string>
+    <string name="mexerica_platform_active">ใช้งานอยู่</string>
+</resources>

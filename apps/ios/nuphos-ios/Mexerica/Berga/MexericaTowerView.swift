@@ -1,0 +1,324 @@
+import SwiftUI
+
+/// Dedicated native Control Tower screen reachable from the Atalhos drawer ("Torre") and Berga.
+/// Reuses `MexericaBergaStore`, `BergaRequestCard` (with Stop/Resume confirmations), and
+/// `.mexericaBerga` overlays (specialist creation confirmation, failures and notices).
+struct MexericaTowerView: View {
+    let token: String
+    let teamId: String
+    let openSession: (String) -> Void
+    let onClose: () -> Void
+
+    @State private var berga = MexericaBergaStore()
+    @State private var loaded = false
+    @State private var refreshing = false
+
+    var body: some View {
+        NavigationStack {
+            Group {
+                if !loaded {
+                    VStack(spacing: 12) {
+                        ProgressView()
+                        Text("Loading Control Tower…")
+                            .font(.subheadline)
+                            .foregroundStyle(Theme.muted)
+                    }
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .background(Theme.canvas)
+                } else if !berga.enabled && berga.lastReadFailed {
+                    loadError
+                } else if !berga.enabled {
+                    VStack(spacing: 14) {
+                        MexericaIcon("tower", size: 36)
+                            .foregroundStyle(Theme.muted)
+                        Text("Control Tower not available yet")
+                            .font(.headline)
+                            .foregroundStyle(Theme.heading)
+                        Text("This workspace doesn't have Berga's Control Tower turned on yet.")
+                            .font(.subheadline)
+                            .foregroundStyle(Theme.body)
+                            .multilineTextAlignment(.center)
+                    }
+                    .padding(28)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .background(Theme.canvas)
+                } else {
+                    towerBody
+                }
+            }
+            .navigationTitle("Control Tower")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button(action: onClose) {
+                        MexericaIcon("x", size: 17)
+                            .foregroundStyle(Theme.heading)
+                            .frame(width: 44, height: 44)
+                    }
+                    .accessibilityLabel("Close")
+                }
+                if loaded && berga.enabled {
+                    ToolbarItem(placement: .topBarTrailing) {
+                        Button {
+                            Task {
+                                refreshing = true
+                                await berga.refresh()
+                                refreshing = false
+                            }
+                        } label: {
+                            if refreshing {
+                                ProgressView().controlSize(.small).frame(width: 44, height: 44)
+                            } else {
+                                Image(systemName: "arrow.clockwise")
+                                    .font(.system(size: 15, weight: .medium))
+                                    .foregroundStyle(Theme.heading)
+                                    .frame(width: 44, height: 44)
+                            }
+                        }
+                        .disabled(refreshing)
+                        .accessibilityLabel("Refresh")
+                    }
+                }
+            }
+            .task(id: teamId) {
+                loaded = false
+                berga.use(MexericaBergaAPI(token: token, teamId: teamId), scope: "\(teamId)\u{0}\(token)")
+                await berga.refresh()
+                loaded = true
+            }
+            .mexericaBerga(berga) { sessionId in
+                onClose()
+                openSession(sessionId)
+            }
+        }
+    }
+
+    private var towerBody: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 16) {
+                VStack(alignment: .leading, spacing: 12) {
+                    HStack(spacing: 12) {
+                        Image("mexeriquinha-berga")
+                            .resizable()
+                            .scaledToFit()
+                            .frame(width: 44, height: 44)
+                            .accessibilityHidden(true)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(verbatim: bergaName)
+                                .font(.headline)
+                                .foregroundStyle(Theme.heading)
+                            Text(summaryLine)
+                                .font(.footnote)
+                                .foregroundStyle(berga.waiting.count > 0 ? Theme.attention : Theme.muted)
+                        }
+                        Spacer(minLength: 0)
+                    }
+                    Button {
+                        Task {
+                            let locale = Locale.current.identifier.replacingOccurrences(of: "_", with: "-")
+                            if let sessionId = await berga.open(locale: locale) {
+                                onClose()
+                                openSession(sessionId)
+                            }
+                        }
+                    } label: {
+                        HStack(spacing: 8) {
+                            if berga.opening { ProgressView().controlSize(.small) }
+                            Text("Chat with Berga")
+                        }
+                        .frame(maxWidth: .infinity)
+                    }
+                    .prominentButton()
+                    .disabled(berga.opening)
+                }
+                .padding(16)
+                .raisedCard(cornerRadius: 16)
+
+                if berga.lastReadFailed && berga.waiting.hasContent {
+                    HStack(spacing: 10) {
+                        Text("Couldn't refresh Control Tower. Showing the last loaded items.")
+                            .font(.footnote)
+                            .foregroundStyle(Theme.attention)
+                        Spacer(minLength: 4)
+                        Button("Try again") { Task { await berga.refresh() } }
+                            .font(.footnote.weight(.semibold))
+                            .foregroundStyle(Theme.link)
+                    }
+                    .padding(12)
+                    .raisedCard(cornerRadius: 12)
+                }
+
+                if !berga.waiting.proposals.isEmpty {
+                    sectionTitle("Proposals", count: berga.waiting.proposals.count)
+                    ForEach(berga.waiting.proposals) { proposal in
+                        proposalCard(proposal)
+                    }
+                }
+
+                if !berga.waiting.attention.isEmpty {
+                    sectionTitle("Needs you", count: berga.waiting.attention.count)
+                    ForEach(berga.waiting.attention) { item in
+                        Button {
+                            onClose()
+                            openSession(item.sessionId)
+                        } label: {
+                            HStack(spacing: 12) {
+                                Circle()
+                                    .fill(Theme.attention)
+                                    .frame(width: 8, height: 8)
+                                Text(item.title.isEmpty ? String(localized: "Untitled") : item.title)
+                                    .font(.subheadline.weight(.medium))
+                                    .foregroundStyle(Theme.heading)
+                                    .lineLimit(2)
+                                    .multilineTextAlignment(.leading)
+                                Spacer(minLength: 8)
+                                Text("Open")
+                                    .font(.subheadline.weight(.semibold))
+                                    .foregroundStyle(Theme.link)
+                            }
+                            .padding(14)
+                            .frame(minHeight: 54)
+                            .raisedCard(cornerRadius: 14)
+                        }
+                        .buttonStyle(.plain)
+                    }
+                }
+
+                if !berga.waiting.requests.isEmpty {
+                    sectionTitle("Delegated requests", count: berga.waiting.requests.count)
+                    ForEach(berga.waiting.requests) { request in
+                        BergaRequestCard(request: request, berga: berga)
+                            .padding(14)
+                            .raisedCard(cornerRadius: 14)
+                    }
+                }
+
+                if berga.waiting.hasMore {
+                    Button("Load more") {
+                        Task {
+                            refreshing = true
+                            await berga.loadMore()
+                            refreshing = false
+                        }
+                    }
+                    .frame(maxWidth: .infinity, minHeight: 44)
+                    .disabled(refreshing || berga.changing)
+                }
+
+                if berga.lastReadFailed && !berga.waiting.hasContent {
+                    loadError
+                } else if !berga.waiting.hasContent && !berga.waiting.hasMore {
+                    VStack(spacing: 10) {
+                        MexericaIcon("tower", size: 32)
+                            .foregroundStyle(Theme.muted)
+                        Text("All clear")
+                            .font(.headline)
+                            .foregroundStyle(Theme.heading)
+                        Text("No delegated requests or approvals waiting for you right now.")
+                            .font(.subheadline)
+                            .foregroundStyle(Theme.body)
+                            .multilineTextAlignment(.center)
+                    }
+                    .padding(28)
+                    .frame(maxWidth: .infinity)
+                }
+            }
+            .padding(16)
+        }
+        .background(Theme.canvas)
+        .refreshable { await berga.refresh() }
+    }
+
+    private var loadError: some View {
+        VStack(spacing: 12) {
+            MexericaIcon("tower", size: 32)
+                .foregroundStyle(Theme.muted)
+            Text("Couldn't load Control Tower.")
+                .font(.headline)
+                .foregroundStyle(Theme.heading)
+            Button("Try again") { Task { await berga.refresh() } }
+                .prominentButton()
+        }
+        .padding(28)
+        .frame(maxWidth: .infinity)
+    }
+
+    private var summaryLine: String {
+        var parts: [String] = []
+        if berga.waiting.count > 0 {
+            parts.append(String(localized: "\(berga.waiting.count) waiting for you"))
+        }
+        if !berga.waiting.requests.isEmpty {
+            parts.append(String(localized: "\(berga.waiting.requests.count) active"))
+        }
+        return parts.isEmpty ? String(localized: "Delegates work to your agents") : parts.joined(separator: " · ")
+    }
+
+    private func sectionTitle(_ title: LocalizedStringKey, count: Int) -> some View {
+        HStack(spacing: 6) {
+            Text(title)
+                .font(.footnote.weight(.semibold))
+                .foregroundStyle(Theme.muted)
+            Text(count, format: .number)
+                .font(.caption2.weight(.semibold).monospacedDigit())
+                .foregroundStyle(Theme.muted)
+                .padding(.horizontal, 6)
+                .padding(.vertical, 2)
+                .background(Theme.sunken, in: Capsule())
+        }
+        .padding(.horizontal, 4)
+    }
+
+    private func proposalCard(_ proposal: BergaProposal) -> some View {
+        let busy = berga.answering != nil
+        return VStack(alignment: .leading, spacing: 6) {
+            Text(proposal.handoff ? LocalizedStringKey("Handoff between Bots") : LocalizedStringKey("New specialist"))
+                .font(.caption.weight(.medium))
+                .foregroundStyle(Theme.muted)
+            Text(proposal.handoff ? String(localized: "Pass to \(proposal.name)") : proposal.name)
+                .font(.headline)
+                .foregroundStyle(Theme.heading)
+            if !proposal.role.isEmpty {
+                Text(proposal.role)
+                    .font(.subheadline)
+                    .foregroundStyle(Theme.body)
+            }
+            HStack(spacing: 10) {
+                Button {
+                    Task { await berga.answer(proposal, accept: false) }
+                } label: {
+                    Text("Not now")
+                        .font(.callout.weight(.medium))
+                        .frame(maxWidth: .infinity, minHeight: 44)
+                        .foregroundStyle(Theme.heading)
+                        .background(Theme.sunken, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                }
+                .buttonStyle(.plain)
+                Button {
+                    if proposal.handoff {
+                        Task { await berga.answer(proposal, accept: true) }
+                    } else {
+                        berga.confirming = proposal
+                    }
+                } label: {
+                    Text(proposal.handoff ? String(localized: "Approve handoff") : String(localized: "Create without connections"))
+                        .frame(maxWidth: .infinity)
+                }
+                .prominentButton()
+            }
+            .disabled(busy)
+            .padding(.top, 4)
+            if let origin = proposal.originSessionId {
+                Button("Open origin conversation") {
+                    onClose()
+                    openSession(origin)
+                }
+                .font(.footnote.weight(.medium))
+                .foregroundStyle(Theme.link)
+                .padding(.top, 2)
+            }
+        }
+        .padding(14)
+        .raisedCard(cornerRadius: 14)
+    }
+}

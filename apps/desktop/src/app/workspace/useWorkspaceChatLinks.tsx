@@ -14,6 +14,7 @@ import {
 import { mergeIfChanged } from '../../lib/mergeIfChanged'
 import { runtimeFilePathFromHref } from '../../lib/runtimeFileLink'
 import { isAppWebUrl } from '../../lib/webBaseUrl'
+import { openStorageSetupLink } from '../../mexerica/files/settings-link'
 
 import { useChatLinkMenuActions } from './useChatLinkMenuActions'
 import { useWorkspacePane } from './WorkspacePaneContext'
@@ -66,6 +67,7 @@ export function useWorkspaceChatLinks(a: Args) {
     openConversationHere,
     openNuphosLinkInNewTab,
     openAppOpenDeepLink,
+    openSettingsSection,
     copyLink,
     teamId,
     accountsByTeam,
@@ -164,12 +166,7 @@ export function useWorkspaceChatLinks(a: Args) {
     ],
   )
 
-  // Unified policy for opening a link from a clickable surface (e.g. an
-  // architecture node): ANY URL on our own web origin is one of the app's own pages, so it
-  // ALWAYS opens in-app through the deep-link resolver (precise nav → section
-  // nav → seed into chat) and NEVER bounces through the external browser. A
-  // provider URL pointing into a bound resource opens its in-app page; anything
-  // else opens externally.
+  // App links stay in the app; provider links for bound resources open their native page.
   const openNodeLink = useCallback(
     (url: string) => {
       const trimmed = url.trim()
@@ -195,6 +192,7 @@ export function useWorkspaceChatLinks(a: Args) {
   // fallback); a bare file path opens in Files.
   const openNuphosLinkFromChat = useCallback(
     (href: string, beside = false): boolean => {
+      if (openStorageSetupLink(href, teamId, openSettingsSection)) return true
       if (githubRef(href)) return openBrowserLink(href.trim(), beside)
       if (openNuphosLinkInNewTab(href, beside)) return true
       if (beside) return false
@@ -223,6 +221,7 @@ export function useWorkspaceChatLinks(a: Args) {
       openBoundProviderLinkFromChat,
       openBrowserLink,
       openNuphosLinkInNewTab,
+      openSettingsSection,
       teamId,
     ],
   )

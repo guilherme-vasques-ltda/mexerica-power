@@ -39,6 +39,7 @@ import { Composer } from './Composer'
 import { composerDraftKey } from './composerDrafts'
 import { sentHistory } from './composerRecall'
 import { ConnectCardContext } from './connectCardContext'
+import { unconfirmedChatNotice } from './conversationCatchUp'
 import { RetainedConversations } from './Conversation'
 import { ConversationPlaceholder } from './ConversationPlaceholder'
 import { useConversationRuntimeControl } from './conversationRuntimeControl'
@@ -52,7 +53,8 @@ import { cardReplyId } from './replyTarget'
 import { canQueuePastApproval } from './sendRouting'
 import { serverHasConversation } from './sessionActions'
 import { TurnSwitchAgentContext } from './turnFailureActions'
-import { TurnRetryContext, useFailedTurnRetry } from './turnRetryContext'
+import { latestFailedPart } from './turnRetry'
+import { ConversationRefreshContext } from './turnRetryContext'
 import { useOfferedSend } from './useOfferedSend'
 import { useOfflineOutbox } from './useOfflineOutbox'
 import { useSignInHold } from './useSignInHold'
@@ -126,9 +128,6 @@ export function PanelConversationPage({ c }: { c: PanelViewCtx }) {
     () => sentHistory(activeMessages ?? [], currentUserId, foreignChat),
     [activeMessages, currentUserId, foreignChat],
   )
-  const turnRetry = useFailedTurnRetry(activeTab, currentUserId, foreignChat, (...args) => {
-    Promise.resolve(sendInActive(...args)).catch(() => {})
-  })
   // Visualizations and follow-up chips seed this conversation's own composer.
   const prompt = useLocalPromptSeed(
     pendingPromptReady,
@@ -253,6 +252,32 @@ export function PanelConversationPage({ c }: { c: PanelViewCtx }) {
   )
 
   const shown = activeTab && !switchingConversation ? activeTab : null
+  const conversationRefresh = useMemo(
+    () =>
+      shown && currentUserId && c.visible && !c.hideTranscript && !shown.streaming
+        ? {
+            scope: JSON.stringify([currentUserId, teamId, shown.id, shown.sessionId]),
+            sessionId: shown.sessionId,
+            partId:
+              shown.error === unconfirmedChatNotice()
+                ? undefined
+                : latestFailedPart(shown.messages),
+            refresh: c.refreshConversation,
+          }
+        : null,
+    [
+      c.hideTranscript,
+      c.refreshConversation,
+      c.visible,
+      currentUserId,
+      shown?.error,
+      shown?.id,
+      shown?.messages,
+      shown?.sessionId,
+      shown?.streaming,
+      teamId,
+    ],
+  )
   // Mexerica: images only for the chat on screen, never one still being switched to or from.
   const imageScope = shown && modelSession?.sessionId === shown.sessionId ? modelSession : undefined
   const waiting = shown ? waitingMessages(shown) : []
@@ -283,6 +308,7 @@ export function PanelConversationPage({ c }: { c: PanelViewCtx }) {
       onSteer={(queuedId) => void steerQueued(shown.id, queuedId)}
       onPromote={(item) => void promoteQueued(setTabs, shown, teamId, item)}
       onRetry={(item) => {
+        if (item.deliveryUnconfirmed) return
         // The request may have reached the server, so take it back before sending again.
         removeQueued(shown.id, item.id)
           .then(async (gone) => {
@@ -366,11 +392,7 @@ export function PanelConversationPage({ c }: { c: PanelViewCtx }) {
             >
               <ConnectCardContext.Provider value={connectCardValue}>
                 <TurnSwitchAgentContext.Provider value={turnSwitch}>
-                  <TurnRetryContext.Provider
-                    value={
-                      offline.items.some((item) => item.state === 'unconfirmed') ? null : turnRetry
-                    }
-                  >
+                  <ConversationRefreshContext.Provider value={conversationRefresh}>
                     <VisualizePromptContext.Provider value={prompt.actions}>
                       <ChatUiTeamContext.Provider value={teamId}>
                         <CitationDraftKeyContext.Provider
@@ -405,7 +427,7 @@ export function PanelConversationPage({ c }: { c: PanelViewCtx }) {
                         </CitationDraftKeyContext.Provider>
                       </ChatUiTeamContext.Provider>
                     </VisualizePromptContext.Provider>
-                  </TurnRetryContext.Provider>
+                  </ConversationRefreshContext.Provider>
                 </TurnSwitchAgentContext.Provider>
               </ConnectCardContext.Provider>
             </div>

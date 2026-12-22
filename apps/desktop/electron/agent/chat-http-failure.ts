@@ -41,8 +41,6 @@ function rebaseOntoStoredCount(ctx: ChatStreamCtx, httpError: AgentHttpErrorPayl
   return true
 }
 
-// A send that failed in transport before the backend stored the conversation
-// leaves nothing to resume: the reconnect's resume POST gets a 404.
 function isMissingResumeTarget(status: number, code: string | undefined): boolean {
   return (
     (status === 409 && code === 'stream_not_resumable') || (status === 404 && code === 'not_found')
@@ -58,6 +56,7 @@ export async function handleChatHttpFailure(
   const { streamId, sessionId, teamId, explicitResume, state, emit } = ctx
   const httpError = await readAgentHttpError(res)
 
+  if (ctx.signal.aborted) return 'stop'
   if (httpError.code === 'box_unavailable') {
     emit({ type: 'error', error: httpError.message })
 
@@ -83,37 +82,19 @@ export async function handleChatHttpFailure(
     return 'stop'
   }
 
-  if (
-    isMissingResumeTarget(res.status, httpError.code) &&
-    shouldResume &&
-    state.resumeFrom === 0 &&
-    !explicitResume &&
-    !state.usedFreshStartFallback
-  ) {
-    state.usedFreshStartFallback = true
-    state.forceFreshStart = true
-    state.reconnectAttempts = 0
-    traceStream(
-      'fresh_start_fallback',
-      { streamId, sessionId },
-      {
-        status: res.status,
-        code: httpError.code,
-      },
-      'warn',
-    )
-    console.warn('[agent] resume state was missing before any events; retrying as a fresh stream', {
-      streamId,
-      sessionId,
-    })
+  if (shouldResume && isMissingResumeTarget(res.status, httpError.code)) {
+    emit({ type: 'chat-unconfirmed' })
 
-    return 'retry'
+    return 'stop'
   }
   if (
+    !shouldResume &&
     res.status === 409 &&
     httpError.code === 'transcript_out_of_sync' &&
     rebaseOntoStoredCount(ctx, httpError)
   ) {
+    state.forceFreshStart = true
+
     return 'retry'
   }
   if (state.reconnectAttempts === 0 && isAgentGatewayStatus(httpError.status)) {
@@ -127,14 +108,8 @@ export async function handleChatHttpFailure(
       },
       'warn',
     )
-    const formatted = formatAgentHttpError(httpError, {
-      ...errorContext,
-      phase: 'initial_http_gateway_retry',
-      initialGatewayRetryAttempts: state.initialGatewayRetryAttempts,
-    })
-
     if (state.initialGatewayRetryAttempts > CHAT_INITIAL_GATEWAY_RETRY_MAX_ATTEMPTS) {
-      emit({ type: 'error', error: formatted })
+      emit({ type: 'chat-unconfirmed' })
 
       return 'stop'
     }
@@ -153,9 +128,6 @@ export async function handleChatHttpFailure(
       attempt: state.initialGatewayRetryAttempts,
       delay,
     })
-    state.forceFreshStart = !explicitResume
-    state.resumeFrom = explicitResume ? state.resumeFrom : 0
-    state.reconnectAttempts = 0
     try {
       await abortableSleep(delay, ctx.signal)
     } catch {
@@ -166,6 +138,11 @@ export async function handleChatHttpFailure(
     }
 
     return 'retry'
+  }
+  if (shouldResume || res.status >= 500 || res.status === 408) {
+    emit({ type: 'chat-unconfirmed' })
+
+    return 'stop'
   }
   emit({ type: 'error', error: formatAgentHttpError(httpError, errorContext) })
 

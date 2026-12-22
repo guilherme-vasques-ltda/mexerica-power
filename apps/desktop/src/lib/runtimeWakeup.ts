@@ -17,6 +17,7 @@ export function rememberTerminalRuntimeStream(
 
   if (
     event.type === 'error' ||
+    event.type === 'chat-unconfirmed' ||
     event.type === 'aborted' ||
     event.type === 'agent-setup-required' ||
     (sse && typeof sse === 'object' && (sse as Record<string, unknown>).type === 'error')

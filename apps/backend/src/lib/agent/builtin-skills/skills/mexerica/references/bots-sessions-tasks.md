@@ -2,12 +2,17 @@
 
 ## Bots vs Tasks
 - **Bot:** a persistent teammate with its own name, Mexeriquinha face, standing instructions, memory, private 1:1 chat, optional triggers, and connections. Best for ongoing roles (support, sales, scheduling, finance, content).
+- **Talk directly to your own Bot (Desktop):** in **Settings → Bot settings**, choose your Bot and select **Open private chat**. This is available for a Bot using the built-in AI when its conversation has no other participants or team access. **Open chat** still takes you to the usual chat with the Bot, not to this separate conversation.
 - **Task:** an isolated conversation for a single piece of work (started directly, delegated by a Bot/Berga, or fired by a trigger/webhook/CLI).
 - **Converting:** from the conversation menu (**More actions**), you can convert between the two (**Turn into a Bot** / **Turn into a Task**), watch/unwatch, rename, change avatar, copy link/ID, fork, or archive.
 - **Starter models:** **New Bot → Start from a template** offers ready-made Bots for business (Gentileza for customer care, Agendrica for daily routine/schedule, Vendoca for sales, Pixtache for billing/finance, Polpinha for content/social), **Development** (Codaba for code review, Bugerica for bug investigation, Automango for CI failure triage, Guardacoco for security review), and **Incidents & on-call** (Cachopo for incident timelines/write-ups, Jamelão for on-call handoffs), with pre-written playbooks and optional routines (routines arrive off by default).
 - **Line comments to the Bot (Desktop):** in a task's **What the Bot changed** panel, click a changed line (Shift+click for a range on the same side) and write a comment. The lines and your note become a chip in the task's message box, so the Bot reads them when you send that message; a small marker shows which lines already have a comment.
 
 Running several conversation reads as one batch is not available to people or Bots. Use the existing conversation reads individually.
+
+## Check for a reply after a connection problem (Desktop)
+
+If Desktop cannot confirm what happened to a message or the reply took too long, select **Refresh conversation** when offered. This checks the open conversation for a saved reply without sending the message again or starting a new task. Desktop can still follow a reply already in progress. A missing reply does not mean your message was rejected, and a slow reply does not mean the Bot’s computer is offline.
 
 ## Topics with the same Bot (Desktop)
 
@@ -187,17 +192,18 @@ Select some text inside one message (in a Task or Bot conversation, or in a team
 - **Automatic pruning:** once conversation payload exceeds **96 KB**, old tool outputs are trimmed automatically while protecting the latest **2 steps** (minimum savings thresholds apply). Summarization compaction is automatic (there is no manual "Compact now" button in the composer).
 
 ## Maps in Chat
-Bots can show places on a **map in the chat**: a static map drawn by the Mexerica server from OpenStreetMap images (1 to 50 numbered places), with the list of places and an **Open in map** button that opens openstreetmap.org in your browser. Your device does not contact the map service when the message opens. A team administrator can turn it off in **Settings → General → Maps in chat** (on by default); when off, on an older server, or if the map cannot be drawn, only the list of places appears.
+Bots can show places on a **map in the chat**: a static map drawn by the Mexerica server from OpenStreetMap images (1 to 50 numbered places), with the list of places and an **Open in map** button that opens openstreetmap.org in your browser. Your device does not contact the map service when the message opens. A team administrator can turn it off in **Settings → Team → General → In chat → Maps in chat** (on by default); when off, on an older server, or if the map cannot be drawn, only the list of places appears. On Desktop, **Appearance → In chat** has a shortcut to these team settings.
 
 ## Visuals in Answers
 When a picture explains an idea better than words (a UI change, a new screen, a before-and-after comparison, a complex flow), Bots and Berga add one to the answer:
 - **Diagrams** (flows, steps, states) are drawn right in the chat; click one to enlarge it.
 - **Images** (a simple mockup with made-up data, a chart, a screenshot of your project, or an illustration when the conversation's AI model can create images) are saved in an `assets` folder inside the Bot's work folder and appear inline in the answer on Desktop, iOS and Android; click to enlarge. Up to 8 images per answer, 5 MB each, as PNG, JPEG, GIF or WebP. No extra image service is used.
 
-A team administrator can turn this off in **Settings → General → Visuals in answers** (on by default). On an older server the switch does not appear.
+A team administrator can change this in **Settings → Team → General → In chat → Visuals in answers** (on by default). Turning it off removes the suggestion to add visuals to future answers; it doesn't hide visuals already sent or prevent a Bot from answering a request for one. On an older server the switch does not appear.
 
 ## Archived, Concluded for now and Snoozed
 - **Archived:** in **Settings → Archived** (or sidebar **Archived**), view Bots and Tasks you archived manually **or that sat idle for a week**, grouped into Bots and Tasks, with search and one-click **Unarchive**.
+  On Desktop, available sizes describe files recorded in the private storage of your own Bots, not the entire conversation or its local copies. The known subtotal covers only listed items with a measurement; a partial value includes only the files counted so far. Tasks, shared items and sizes that cannot be measured are marked unavailable. You can unarchive an item, but you cannot delete it from this page.
 - **Concluded for now:** in a conversation's menu (**More actions**), **Concluded for now** clears it from your active list without archiving it. It stays out of the way until you open it again; its history, files and connections stay intact. In a shared Task or group chat, this choice is yours alone: what a teammate concludes or snoozes does not change your list.
 - **Automatic completion:** on supported servers and apps, a Task can move to **Concluded for now** when its linked GitHub pull request is merged and there is no work left to check. This is on by default for your account and applies on all your devices; turn it off in **Settings → Appearance → Conversations → Complete Tasks when their pull request is merged** (a server that does not offer it yet shows the switch locked, with the reason). It applies only to your list and never archives a Task, removes its history, or changes a teammate's list. Closing a pull request without merging, waiting for review or approval, another pull request, a question, a failure, a scheduled check, an active or queued turn, a pin or a snooze can keep the Task active. If Mexerica cannot confirm that work is done, it leaves the Task visible.
 - **Keep a Task active:** on the Desktop, in the sidebar's **Done** filter (right-click the Task) or in the Task's own window, choose **Undo completion** to bring back a Task that moved automatically, or **Never auto-complete** to exempt it from the personal rule; **Allow auto-complete** turns the rule back on for that Task. If a newer merged pull request completed the Task again while you were undoing, Mexerica says so. The Projects area still lists these Tasks among the active ones. New work can bring a Task back to the active list. Leaving a Task idle does not trigger personal completion; the server's separate archive rules still apply.

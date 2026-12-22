@@ -83,6 +83,7 @@ export type Snapshot = {
   features?: string[] // absent on an older server
   overviewProviders?: Provider[]
   spendUnits?: Partial<Record<Provider, string>> // with the 'autoDispatch' feature
+  autoDispatchBots?: readonly string[]
 }
 export type PluginOp =
   | { kind: 'reauthorize'; id: string; endpoint: string; token: string }

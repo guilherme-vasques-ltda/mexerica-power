@@ -1,3 +1,4 @@
+/* eslint-disable max-lines -- the file was at the limit; suspension adds its two guards */
 import { BridgeClient, BridgeError } from './bridge-client'
 import { listenInbox, reasonOf, sweepInbox } from './inbox-intake'
 import {
@@ -150,7 +151,10 @@ export class WhatsappService {
         }
         if (number.state === 'pairing' && this.pairingExpired(number)) {
           await this.disconnect(number, false)
-        } else if (number.state === 'connected' || number.state === 'reconnecting') {
+        } else if (
+          (number.state === 'connected' || number.state === 'reconnecting') &&
+          !(await this.deps.suspended?.(number))
+        ) {
           await this.client?.request('account.start', {
             account: number.botId,
             generation: number.generation,
@@ -241,7 +245,7 @@ export class WhatsappService {
           this.log('whatsapp.number_removed_with_bot')
         } else if (number.state === 'pairing' && this.pairingExpired(number)) {
           await this.disconnect(number, false)
-        } else {
+        } else if (!(await this.deps.suspended?.(number))) {
           await client.request('account.start', {
             account: number.botId,
             generation: number.generation,

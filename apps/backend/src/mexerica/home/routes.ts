@@ -12,6 +12,7 @@ import { zv } from '@/lib/validate'
 
 import { config } from '@/config'
 import { createLoopRoutes } from '../loops/routes'
+import { createGateReadsRoutes } from '../scheduled-gate/reads/routes'
 
 import { MAX_WINDOW_DAYS, automationRuns, calendarAutomation } from './automation-runs'
 import { MAX_SECTIONS_BODY_BYTES, replaceSectionsSchema, serializeSections } from './sections'
@@ -24,15 +25,19 @@ import type { TeamAuthVariables } from '@/middleware/auth'
 /** What this server supports: an app that finds a key missing hides that part. */
 export const MEXERICA_HOME_CAPABILITIES = { botSections: 1, automationCalendar: 1 } as const
 
-/** The capabilities, with `loops` only while Loops are switched on. */
-export const homeCapabilities = (loops: boolean) =>
-  loops ? { ...MEXERICA_HOME_CAPABILITIES, loops: 1 } : MEXERICA_HOME_CAPABILITIES
+/** The capabilities, with `loops` only while Loops are switched on and `gateReads` while checks by reads are. */
+export const homeCapabilities = (loops: boolean, gateReads = false) => ({
+  ...MEXERICA_HOME_CAPABILITIES,
+  ...(loops ? { loops: 1 } : {}),
+  ...(gateReads ? { gateReads: 1 } : {}),
+})
 
 export type MexericaHomeDeps = {
   store: BotSectionsStore
   triggers: (scope: { userId: string; teamId: string }) => Promise<CalendarTrigger[]>
   now: () => Date
   loops: boolean
+  gateReads: boolean
 }
 
 const liveDeps: MexericaHomeDeps = {
@@ -40,6 +45,7 @@ const liveDeps: MexericaHomeDeps = {
   triggers: (scope) => listTriggers(scope),
   now: () => new Date(),
   loops: config.mexericaLoops,
+  gateReads: config.mexericaGateReads.enabled,
 }
 
 const sectionsBodyLimit = bodyLimit({
@@ -62,11 +68,12 @@ const windowSchema = z
   })
 
 export function createMexericaHomeRoutes(deps: Partial<MexericaHomeDeps> = {}) {
-  const { store, triggers, now, loops } = { ...liveDeps, ...deps }
+  const { store, triggers, now, loops, gateReads } = { ...liveDeps, ...deps }
   const app = new Hono<{ Variables: TeamAuthVariables }>()
 
-  app.get('/capabilities', (c) => c.json(homeCapabilities(loops)))
+  app.get('/capabilities', (c) => c.json(homeCapabilities(loops, gateReads)))
   if (loops) app.route('/loops', createLoopRoutes())
+  if (gateReads) app.route('/trigger-gate-reads', createGateReadsRoutes())
 
   app.get('/sections', async (c) =>
     c.json(serializeSections(await store.read(c.get('teamId'), c.get('userId')))),

@@ -3,6 +3,7 @@ import { ObjectId } from 'mongodb'
 import { AppError } from '@/lib/errors'
 import { canManageTeamInstructions, INSTRUCTION_LIMITS } from '@/lib/instructions/schema'
 import { parseObjectId } from '@/lib/objectid'
+import { readResponseStyle } from '@/mexerica/response-style/store'
 import { agentInstructions } from '@/models'
 
 import type {
@@ -10,6 +11,7 @@ import type {
   InstructionActor,
   UpdateInstructionInput,
 } from '@/lib/instructions/schema'
+import type { EffectiveResponseStyle } from '@/mexerica/response-style/style'
 import type { AgentInstruction, InstructionScope } from '@/models'
 import type { Filter } from 'mongodb'
 
@@ -30,6 +32,8 @@ export type InstructionListing = {
   personal: SerializedInstruction[]
   canManageTeam: boolean
   limits: typeof INSTRUCTION_LIMITS
+  /** Absent from a server that predates the team response style. */
+  responseStyle?: EffectiveResponseStyle
 }
 
 export function serializeInstruction(doc: AgentInstruction): SerializedInstruction {
@@ -102,9 +106,10 @@ async function findOwnedInstruction(
 
 export async function listInstructions(actor: InstructionActor): Promise<InstructionListing> {
   const teamId = parseObjectId(actor.teamId, 'teamId')
-  const [team, personal] = await Promise.all([
+  const [team, personal, responseStyle] = await Promise.all([
     findScopeInstructions(teamId, 'team', actor.userId),
     findScopeInstructions(teamId, 'personal', actor.userId),
+    readResponseStyle(actor.teamId),
   ])
 
   return {
@@ -112,6 +117,7 @@ export async function listInstructions(actor: InstructionActor): Promise<Instruc
     personal: personal.map(serializeInstruction),
     canManageTeam: canManageTeamInstructions(actor.role),
     limits: INSTRUCTION_LIMITS,
+    responseStyle,
   }
 }
 

@@ -8,6 +8,7 @@ import { toast } from '../../ui/toast'
 
 import { applyEvent } from './applyEvent'
 import { offeredComputerWait } from './computerWaitOffer'
+import { unconfirmedChatNotice } from './conversationCatchUp'
 import { finalizeIncompleteTools, latchTabError } from './clientTools'
 import { dispatchedDraft, showTurnQueued } from './queuedAutoSend'
 import { normalizeAgentError, uid } from './stall'
@@ -159,6 +160,18 @@ export function applyStreamEvent(
         queueTranscriptSync(nextTab, 250)
 
         return nextTab
+      }
+      if (evType === 'chat-unconfirmed') {
+        return {
+          ...t,
+          streaming: false,
+          connected: false,
+          streamId: null,
+          streamStartedAt: null,
+          phase: null,
+          autoResumeAttempts: 0,
+          error: unconfirmedChatNotice(),
+        }
       }
       if (evType === 'error') {
         const err = normalizeAgentError(typeof ev.error === 'string' ? ev.error : 'Error')

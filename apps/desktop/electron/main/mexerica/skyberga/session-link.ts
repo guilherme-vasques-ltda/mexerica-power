@@ -31,6 +31,13 @@ type Options = {
   current: (grant: SkybergaGrant) => boolean
   ink?: ReturnType<typeof createBotInk>
   liveMint?: (grant: unknown, config: unknown, claim: boolean, streamId: unknown) => boolean
+  voiceVault?: (
+    op: 'live-voice-vault-claim' | 'live-voice-vault-status',
+    grant: SkybergaGrant,
+    config: unknown,
+    streamId: unknown,
+    offerId: unknown,
+  ) => boolean
   cloudConsent: () => boolean
   prepareBrowser?: (grant: SkybergaGrant, origin: string, signal: AbortSignal) => Promise<unknown>
   browserAllowed: (
@@ -59,6 +66,14 @@ export function desktopRequest(options: Options) {
     )
       return null
     switch (body.op) {
+      case 'live-voice-vault-claim':
+      case 'live-voice-vault-status':
+        return (
+          isSkybergaGrant(body.grant) &&
+          sameGrant(grant, body.grant) &&
+          options.voiceVault?.(body.op, body.grant, body.config, body.streamId, body.offerId) ===
+            true
+        )
       case 'live-mint':
       case 'live-status':
         return (

@@ -5,8 +5,6 @@ import { useCurrentUser } from '../../hooks/useCurrentUser'
 import { t } from '../../i18n'
 import { queryClient } from '../../lib/query/client'
 
-import { NO_DEVICE_APPS } from './contract'
-
 import type {
   DeviceAppAccess,
   DeviceAppDecision,
@@ -15,33 +13,31 @@ import type {
 } from './contract'
 
 const CAPABILITIES_MS = 5 * 60 * 1000
+const DEVICE_APPS_KEY = 'mexerica-device-apps'
 
 const keys = {
   capabilities: (userId: string | undefined) =>
-    ['user', userId, 'mexerica-device-apps', 'capabilities'] as const,
-  thisMac: (userId: string | undefined) =>
-    ['user', userId, 'mexerica-device-apps', 'this-mac'] as const,
-  grants: (userId: string | undefined, botId: string) =>
-    ['user', userId, 'mexerica-device-apps', 'grants', botId] as const,
+    ['user', userId, DEVICE_APPS_KEY, 'capabilities'] as const,
+  thisMac: (userId: string | undefined) => ['user', userId, DEVICE_APPS_KEY, 'this-mac'] as const,
+  grants: (teamId: string, userId: string | undefined, botId: string) =>
+    ['team', teamId, DEVICE_APPS_KEY, 'grants', userId, botId] as const,
   destinations: (userId: string | undefined, app: DeviceDestinationApp) =>
-    ['user', userId, 'mexerica-device-apps', 'destinations', app] as const,
+    ['user', userId, DEVICE_APPS_KEY, 'destinations', app] as const,
 }
 
 /** What the server announces; none from an old server, one with it off, or until it answers. */
 export function useDeviceAppsCapabilities() {
   const user = useCurrentUser()
 
-  return (
-    useQuery(
-      {
-        queryKey: keys.capabilities(user?.id),
-        queryFn: () => window.api.mexericaDeviceAppsCapabilities(),
-        staleTime: CAPABILITIES_MS,
-        retry: false,
-        enabled: Boolean(user?.id),
-      },
-      queryClient,
-    ).data ?? NO_DEVICE_APPS
+  return useQuery(
+    {
+      queryKey: keys.capabilities(user?.id),
+      queryFn: () => window.api.mexericaDeviceAppsCapabilities(),
+      staleTime: CAPABILITIES_MS,
+      retry: false,
+      enabled: Boolean(user?.id),
+    },
+    queryClient,
   )
 }
 
@@ -62,12 +58,12 @@ export function useThisMac(enabled: boolean) {
   )
 }
 
-export function useDeviceAppGrants(botId: string) {
+export function useDeviceAppGrants(teamId: string, botId: string) {
   const user = useCurrentUser()
 
   return useQuery(
     {
-      queryKey: keys.grants(user?.id, botId),
+      queryKey: keys.grants(teamId, user?.id, botId),
       queryFn: () => window.api.mexericaDeviceAppsGrants(botId),
       enabled: Boolean(user?.id && botId),
     },
@@ -75,7 +71,7 @@ export function useDeviceAppGrants(botId: string) {
   )
 }
 
-export function useSetDeviceAppGrant(botId: string, deviceId: string) {
+export function useSetDeviceAppGrant(teamId: string, botId: string, deviceId: string) {
   const user = useCurrentUser()
 
   return useMutation(
@@ -83,7 +79,8 @@ export function useSetDeviceAppGrant(botId: string, deviceId: string) {
       mutationFn: ({ app, access }: { app: DeviceAppId; access: DeviceAppAccess }) =>
         window.api.mexericaDeviceAppsSetGrant({ botId, deviceId, app, access }),
       onError: (err) => toast.apiError(t('Could not change this access'), err),
-      onSettled: () => queryClient.invalidateQueries({ queryKey: keys.grants(user?.id, botId) }),
+      onSettled: () =>
+        queryClient.invalidateQueries({ queryKey: keys.grants(teamId, user?.id, botId) }),
     },
     queryClient,
   )

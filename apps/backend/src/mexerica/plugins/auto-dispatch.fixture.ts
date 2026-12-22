@@ -66,7 +66,12 @@ export function harness(teamId: string) {
     notify: async () => {},
     audience: async () => 'owner',
   }
-  const user = (op: unknown) => perform(deps, owner, op) as Promise<Snapshot>
+  let supported = false
+  const user = (op: unknown) => {
+    if ((op as { kind?: string })?.kind === 'autoDispatch') supported = true
+
+    return perform(deps, owner, op, undefined, async (_, bot) => supported && bot === who.botId)
+  }
   const connect = async (provider: Provider, extra: object = {}) => {
     const name = `Checkout-${randomUUID().slice(0, 8)}`
     const target = { provider, project: 'test', ...extra }

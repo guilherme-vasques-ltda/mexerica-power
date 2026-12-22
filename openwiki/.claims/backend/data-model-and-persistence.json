@@ -38,7 +38,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/models/indexes.ts",
-          "version": "repo-file-v1:sha256:cf72aeaf47491efe541a4f107d6d6ad777e5d88f0863b6ff1b5c612686b2d2c3"
+          "version": "repo-file-v1:sha256:7f3ea3a9d8737ae29fc9d2641a9190fe67e903679732dc6ff91e27cd00454044"
         }
       ]
     },
@@ -112,7 +112,7 @@
         },
         {
           "resource": "repo://apps/runtime/image/acp-shim.mjs",
-          "version": "repo-file-v1:sha256:e8b68fad76ba809611500d004536da298f6ff4a6baf81ad1d8d2b5ec23340d03"
+          "version": "repo-file-v1:sha256:1aa6990c82c1471efade15ae62a7fb3130bec4ac84e60d15a423a477ceaf1f25"
         },
         {
           "resource": "repo://apps/runtime/image/mexerica/vault-mask.mjs",
@@ -140,11 +140,11 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/electron/mexerica/vault-entries/client.ts",
-          "version": "repo-file-v1:sha256:32309d24700c4d03eb6b9777ec8479d77684eddbdb26232dc14fe5dba7a9cacb"
+          "version": "repo-file-v1:sha256:44a8aafa7f1b45519bfbf4d1ed029d3030611448ef314454a56e2e22965414e5"
         },
         {
           "resource": "repo://apps/desktop/electron/mexerica/vault-entries/client.test.ts",
-          "version": "repo-file-v1:sha256:1da6043c0f8b7307fa1f3712a3c9861f43a9cb9aa48280b91366f1295a208627"
+          "version": "repo-file-v1:sha256:1a14ac0c83ae21c2ad8019523ec44f671e0d374f0b0dd2e994ee234505a2196c"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/vault-entries/store.ts",
@@ -184,11 +184,11 @@
         },
         {
           "resource": "repo://apps/desktop/electron/mexerica/vault-entries/client.ts",
-          "version": "repo-file-v1:sha256:32309d24700c4d03eb6b9777ec8479d77684eddbdb26232dc14fe5dba7a9cacb"
+          "version": "repo-file-v1:sha256:44a8aafa7f1b45519bfbf4d1ed029d3030611448ef314454a56e2e22965414e5"
         },
         {
           "resource": "repo://apps/desktop/electron/mexerica/vault-entries/client.test.ts",
-          "version": "repo-file-v1:sha256:1da6043c0f8b7307fa1f3712a3c9861f43a9cb9aa48280b91366f1295a208627"
+          "version": "repo-file-v1:sha256:1a14ac0c83ae21c2ad8019523ec44f671e0d374f0b0dd2e994ee234505a2196c"
         }
       ]
     },
@@ -298,15 +298,15 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/electron/mexerica/vault-trust.ts",
-          "version": "repo-file-v1:sha256:35944c5944dabeb4a99c01635d6497ef7a3a212962dc52ef0256f88d7199697b"
+          "version": "repo-file-v1:sha256:9bea167ded885eb73b2fbf2f9618b991b4e8478d3fb1942c000b757234425c0d"
         },
         {
           "resource": "repo://apps/desktop/electron/vault/vault.test.ts",
-          "version": "repo-file-v1:sha256:d224ed5f302b981edc1d71bfb02198e0f3f86557fe5cdf19c397fd9497198ca5"
+          "version": "repo-file-v1:sha256:3f983e19fdb5d2f488f7ef171b32b3ea2f9a571a53c0b42e07a3508f684dcb09"
         },
         {
           "resource": "repo://apps/desktop/electron/mexerica/vault-entries/client.test.ts",
-          "version": "repo-file-v1:sha256:1da6043c0f8b7307fa1f3712a3c9861f43a9cb9aa48280b91366f1295a208627"
+          "version": "repo-file-v1:sha256:1a14ac0c83ae21c2ad8019523ec44f671e0d374f0b0dd2e994ee234505a2196c"
         },
         {
           "resource": "repo://apps/cli/src/mexerica/vault_trust.rs",
@@ -352,7 +352,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/electron/vault/vault.test.ts",
-          "version": "repo-file-v1:sha256:d224ed5f302b981edc1d71bfb02198e0f3f86557fe5cdf19c397fd9497198ca5"
+          "version": "repo-file-v1:sha256:3f983e19fdb5d2f488f7ef171b32b3ea2f9a571a53c0b42e07a3508f684dcb09"
         },
         {
           "resource": "repo://apps/cli/src/mexerica/vault_trust.rs",
@@ -440,7 +440,7 @@
         },
         {
           "resource": "repo://apps/desktop/electron/vault/vault.test.ts",
-          "version": "repo-file-v1:sha256:d224ed5f302b981edc1d71bfb02198e0f3f86557fe5cdf19c397fd9497198ca5"
+          "version": "repo-file-v1:sha256:3f983e19fdb5d2f488f7ef171b32b3ea2f9a571a53c0b42e07a3508f684dcb09"
         }
       ]
     },
@@ -575,7 +575,7 @@
       "statement": "The Desktop chat and Inbox distinguish Vault storage from runtime files. A Bot needs access to the item on its computer.",
       "evidence": [
         {
-          "resource": "repo://apps/desktop/src/mexerica/vault-card/VaultSecretCard.tsx#L110-L120",
+          "resource": "repo://apps/desktop/src/mexerica/vault-card/VaultSecretCard.tsx#L113-L123",
           "version": "repo-lines-v1:sha256:35b6806556980cbbb6a291723d156dd5cf4c131d5b5fe22ece6720b56df1f977:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjgyZjNjZmQxMWRhNjE1MDE5N2FjZWVkMDg0MDZhYzY0YjA1MDM0MGRlN2JjMDQxMjRhNGNiN2VmYTY3MTM0MGIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjA4YWQwZTgwYTdlNWE3YWZkOTVmNjcwYWY3MDFiYjAxODdhNzc2YTkzZTg4MTc1NjgyYzY5OTE5ZGQ1MjMxY2IiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImRiYWRjZTZjNmE5ODc4YjcwNWRkZjVlZWM3ZWFkYjRjYzk4ZTQwMTkwMzE0OWQzYTM3NTM2MTZkN2FlMWUwZTkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjJkZWJiYWU0OTA0YzgxYmFkYzkxNGFmNTcwYzY0Njc1NzNjZGRhOWY2YmQ0MTJhMDRlM2E3MjcyYjEyYWJhNjAifQ"
         }
       ]
@@ -604,7 +604,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/mexerica/session-recents/store.ts",
-          "version": "repo-file-v1:sha256:2b8b664fd611d611d4600c6e824c4544ec03c1391f7448e69f3a19e73557d005"
+          "version": "repo-file-v1:sha256:43337343b8749e71cfd4b96761e5aa8341bc941be1365cd9061a9727ddccd82f"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/session-recents/routes.ts",
@@ -622,7 +622,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/models/indexes.ts",
-          "version": "repo-file-v1:sha256:cf72aeaf47491efe541a4f107d6d6ad777e5d88f0863b6ff1b5c612686b2d2c3"
+          "version": "repo-file-v1:sha256:7f3ea3a9d8737ae29fc9d2641a9190fe67e903679732dc6ff91e27cd00454044"
         }
       ]
     },
@@ -709,6 +709,28 @@
         {
           "resource": "repo://apps/backend/src/mexerica/team-data/origin/catalog-first.ts",
           "version": "repo-file-v1:sha256:932ade4fb2611163f1e9471b0d3562c8d63dc89030f6cd7b36f22d892d0954ce"
+        }
+      ]
+    },
+    {
+      "id": "claim_fa606cb4804953c2df6c18233a85c546",
+      "statement": "Trust binds the device ID to the compared key. Removing a device drops its local confirmations; other clients forget absent devices after a complete list for the same account, not on a failed or partial read.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/electron/vault/vault.test.ts",
+          "version": "repo-file-v1:sha256:3f983e19fdb5d2f488f7ef171b32b3ea2f9a571a53c0b42e07a3508f684dcb09"
+        },
+        {
+          "resource": "repo://apps/cli/src/mexerica/vault_trust.rs",
+          "version": "repo-file-v1:sha256:30b718de842b4440d17ce1142cf77b193a91baf0f319cb188f011fb7814427f7"
+        },
+        {
+          "resource": "repo://apps/android/app/src/test/java/ai/nuphos/android/mexerica/vaulttrust/VaultTrustTest.kt",
+          "version": "repo-file-v1:sha256:57b855109464c8a685b441842759156f9521482d4599ae48105c0ca88d9161e4"
+        },
+        {
+          "resource": "repo://apps/ios/nuphos-iosTests/VaultTrustTests.swift",
+          "version": "repo-file-v1:sha256:06646b94bea2efd2f9ccd1609a5657e46568beea91ffb523e3c376c86f566bbc"
         }
       ]
     }

@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 335] -- The Live wiring stays in one place. */
+/* eslint max-lines: ["error", 355] -- The Live wiring stays in one place. */
 import { randomUUID } from 'node:crypto'
 import { join } from 'node:path'
 import * as electron from 'electron'
@@ -18,9 +18,10 @@ import { windowSelector } from '../../mexerica/skyberga/driver-window.ts'
 import { desktopRequest } from '../../mexerica/skyberga/session-link.ts'
 import type { createDesktopSession } from '../../mexerica/skyberga/desktop-session.ts'
 import type { TrustedFrame } from '../../mexerica/skyberga/ipc.ts'
-import { nativeLiveAudio } from './live-audio.ts'
+import { nativeLiveAudio, withMicrophonePermission } from './live-audio.ts'
 import { createLiveController } from './live-controller.ts'
 import { desktopLiveKeyPrompt } from './desktop-live-key.ts'
+import { desktopVoiceVault } from './desktop-voice-vault.ts'
 import { installLiveIndicator } from './live-indicator-tray.ts'
 import { registerLiveIpc } from './live-ipc.ts'
 import { createLivePoint } from './live-point.ts'
@@ -137,8 +138,8 @@ export function registerDesktopLive(
     },
     point: pointer.draw,
   })
-  const openAudio = nativeLiveAudio(join(core.root, 'skyberga-live-audio'))
   const consent = (config: unknown) => permitsLive(config, core.values())
+  const voice = desktopVoiceVault(core, () => live)
   const live: ReturnType<typeof createLiveController> = createLiveController({
     grant: controller.grant.bind(controller),
     consent,
@@ -168,17 +169,11 @@ export function registerDesktopLive(
       })
     },
     connect: provider,
-    openAudio: async (signal, events) => {
-      const preferences = electron.systemPreferences
-
-      if (
-        preferences?.getMediaAccessStatus('microphone') === 'not-determined' &&
-        !(await preferences.askForMediaAccess('microphone'))
-      )
-        throw new LiveFault('live_mic_permission_denied')
-
-      return openAudio(signal, events)
-    },
+    connectVoiceConnection: voice.connect,
+    openAudio: withMicrophonePermission(
+      electron.systemPreferences,
+      nativeLiveAudio(join(core.root, 'skyberga-live-audio')),
+    ),
     async capture(grant, signal) {
       const target = allowed(grant)
       const metadata = target && driver.metadata(target)
@@ -289,11 +284,16 @@ export function registerDesktopLive(
 
       await askMacPermission('screen', hostBinary)
     },
+    voice.prepare,
   )
 
   return {
-    revoke: () => live.suspend('consent_revoked'),
+    revoke() {
+      voice.invalidate()
+      live.suspend('consent_revoked')
+    },
     recheck: live.recheck,
+    voiceConnection: voice.availability,
     request: desktopRequest({
       runtime,
       binding: core.active,
@@ -303,6 +303,7 @@ export function registerDesktopLive(
         core.sessionDecision().source === 'cloud' && core.sessionDecision().consent,
       prepareBrowser: driver.prepareBrowser,
       browserAllowed: driver.refreshBrowser,
+      voiceVault: voice.authorize,
       liveMint(grant, config, claim, id) {
         if (
           id !== streamId ||
@@ -327,6 +328,7 @@ export function registerDesktopLive(
       offSession()
       pointer.dispose()
       offIpc()
+      voice.dispose()
     },
   }
 }

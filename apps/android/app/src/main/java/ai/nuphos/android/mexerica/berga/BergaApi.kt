@@ -2,12 +2,11 @@ package ai.nuphos.android.mexerica.berga
 
 import ai.nuphos.android.data.AgentChatApi
 import ai.nuphos.android.data.JsonValue
-import kotlinx.coroutines.CancellationException
 
 /** The Berga routes the phone uses. An interface so the state and its tests share one shape. */
 interface BergaSource {
     suspend fun supported(): Boolean
-    suspend fun waiting(): BergaWaiting
+    suspend fun waiting(cursor: String? = null): BergaWaiting
     suspend fun change(request: BergaRequest, action: BergaAction): Boolean
     /** The person's private Berga conversation, made on the first open. */
     suspend fun openChat(locale: String): String
@@ -17,25 +16,28 @@ interface BergaSource {
 /** `/teams/:teamId/berga`, the same routes Desktop uses, over the app's own transport. */
 class BergaApi(
     private val teamId: String,
-    private val http: suspend (method: String, path: String, body: JsonValue?) -> String,
+    private val http: suspend (method: String, path: String, body: JsonValue?, query: List<Pair<String, String>>) -> String,
 ) : BergaSource {
-    constructor(token: String, teamId: String) : this(teamId, { method, path, body -> AgentChatApi.send(method, path, token, body = body) })
+    constructor(token: String, teamId: String) : this(teamId, { method, path, body, query ->
+        AgentChatApi.send(method, path, token, body = body, query = query)
+    })
 
     private val base get() = "teams/${java.net.URLEncoder.encode(teamId, "UTF-8")}/berga"
     private var allowPause = false
 
-    private suspend fun json(method: String, path: String, body: JsonValue? = null): JsonValue? =
-        http(method, "$base/$path", body).let { if (it.isBlank()) null else JsonValue.parse(it) }
+    private suspend fun json(method: String, path: String, body: JsonValue? = null, cursor: String? = null): JsonValue? =
+        http(method, "$base/$path", body, listOfNotNull(cursor?.let { "cursor" to it }))
+            .let { if (it.isBlank()) null else JsonValue.parse(it) }
 
-    /** Any failure, a 404 from an older server included, hides Berga. */
-    override suspend fun supported(): Boolean = try {
+    override suspend fun supported(): Boolean {
         val reply = json("GET", "capabilities")
         val enabled = BergaContract.supported(reply)
         allowPause = enabled && reply?.get("requestPause")?.numberValue == 1.0
-        enabled
-    } catch (e: CancellationException) { throw e } catch (e: Exception) { false }
+        return enabled
+    }
 
-    override suspend fun waiting(): BergaWaiting = BergaContract.parseTower(json("GET", "tower"), allowPause)
+    override suspend fun waiting(cursor: String?): BergaWaiting =
+        BergaContract.parseTower(json("GET", "tower", cursor = cursor), allowPause)
 
     override suspend fun change(request: BergaRequest, action: BergaAction): Boolean {
         require(allowPause && BergaContract.validId(request.id) && request.allows(action))

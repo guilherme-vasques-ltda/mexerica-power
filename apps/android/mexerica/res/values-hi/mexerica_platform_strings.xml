@@ -1,0 +1,22 @@
+<resources>
+    <string name="mexerica_platform_empty">अभी दिखाने के लिए कोई Mexerica Plugins नहीं हैं।</string>
+    <string name="mexerica_platform_active">सक्रिय</string>
+    <string name="mexerica_platform_off">बंद</string>
+    <string name="mexerica_platform_unavailable">अनुपलब्ध</string>
+    <string name="mexerica_platform_reason_active">इस्तेमाल के लिए तैयार।</string>
+    <string name="mexerica_platform_reason_off">आपकी टीम, आपके खाते या इस Bot के लिए चालू नहीं है, या अभी जुड़ा नहीं है।</string>
+    <string name="mexerica_platform_reason_unavailable">अभी यह प्लगइन जाँचा नहीं जा सका। थोड़ी देर बाद फिर कोशिश करें।</string>
+    <string name="mexerica_platform_origin_builtin">ऐप के साथ आता है</string>
+    <string name="mexerica_platform_origin_official">आधिकारिक</string>
+    <string name="mexerica_platform_origin_third_party">तीसरे पक्ष का</string>
+    <string name="mexerica_platform_gmail">Bot आपके अनुमति दिए Gmail खातों से ईमेल पढ़ते और भेजते हैं।</string>
+    <string name="mexerica_platform_refusal_suspended">यह प्लगइन रोका गया है। आपकी सेटिंग सुरक्षित हैं।</string>
+    <string name="mexerica_platform_refusal_team">आपकी टीम ने यह प्लगइन चालू नहीं किया है।</string>
+    <string name="mexerica_platform_refusal_holder">खाते के मालिक ने इस प्लगइन की अनुमति नहीं दी है।</string>
+    <string name="mexerica_platform_refusal_bot">इस Bot को यह प्लगइन इस्तेमाल करने की अनुमति नहीं है।</string>
+    <string name="mexerica_platform_refusal_channel">इस कनेक्शन को यह प्लगइन इस्तेमाल करने की अनुमति नहीं है।</string>
+    <string name="mexerica_platform_refusal_server">यह प्लगइन इस सर्वर पर बंद है।</string>
+    <string name="mexerica_platform_refusal_service">यह प्लगइन अपनी सेवा की सेटिंग में बंद है।</string>
+    <string name="mexerica_platform_refusal_cannot">यह प्लगइन ऐसा नहीं कर सकता।</string>
+    <string name="mexerica_platform_refusal_default">इस कार्रवाई की अनुमति नहीं थी।</string>
+</resources>

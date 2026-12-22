@@ -15,6 +15,7 @@ import {
 } from './wake-queue'
 
 import type { NumberStore, WhatsappNumber } from './numbers'
+import type { Suspension } from './suspension'
 import type { PendingWake } from './wake-queue'
 import type { ObjectId } from 'mongodb'
 
@@ -32,6 +33,8 @@ export type WakeDeps = {
   numbers: Pick<NumberStore, 'all' | 'get'>
   /** The bot's live inbox, or null when it has none. */
   liveInboxId: (botId: string) => Promise<ObjectId | null>
+  /** True while the plugin platform has this number switched off: the bot is not woken. */
+  suspended?: Suspension
   /** Runs the bot for a recorded wake, under the wake's lease; absent, a wake is only recorded. */
   runTurn?: (batch: WakeBatch, leaseId: string) => Promise<unknown>
   /** True while the bot should not be woken yet: a transcript it would read is on its way. */
@@ -106,7 +109,7 @@ export async function wakeBot(deps: WakeDeps, number: WhatsappNumber): Promise<W
   const clock = deps.now ?? (() => new Date())
   const now = clock()
 
-  if (number.state !== 'connected') return null
+  if (number.state !== 'connected' || (await deps.suspended?.(number))) return null
   const inboxId = await deps.liveInboxId(number.botId)
   const claim = inboxId && (await claimWake(number.botId, now))
 
@@ -117,7 +120,7 @@ export async function wakeBot(deps: WakeDeps, number: WhatsappNumber): Promise<W
   try {
     const fresh = await deps.numbers.get(number.botId)
 
-    if (!sameAttempt(fresh, number)) return null
+    if (!sameAttempt(fresh, number) || (await deps.suspended?.(fresh))) return null
     const { wake, intervalMinutes } = readSettings(fresh.settings)
 
     if (wake === 'interval' && claim.nextWakeAt && claim.nextWakeAt > now) return null

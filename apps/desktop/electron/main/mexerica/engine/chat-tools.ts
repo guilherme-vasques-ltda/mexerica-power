@@ -5,6 +5,7 @@ import { bindTopicTool, scopedTopicTools, validTopicArguments } from './topic-re
 
 import type { ToolDefinition, TopicRelayScope } from './topic-relay.ts'
 import type { EngineTool } from './turn.ts'
+import type { SealedPlanTurn } from './plan-turn.ts'
 
 const declined = 'Action declined. Check the request or choose another available action.'
 const channelId = { type: 'string', description: 'The current chat UUID.' }
@@ -76,7 +77,7 @@ function validate(key: string, value: unknown) {
   return Object.hasOwn(maxLength, key) && text(value, maxLength[key as keyof typeof maxLength])
 }
 
-function toolText(raw: unknown, credential: string) {
+export function toolText(raw: unknown, credential: string, revealRefusal = false) {
   const reply = fields(raw)
   const result = fields(reply.result)
 
@@ -100,7 +101,45 @@ function toolText(raw: unknown, credential: string) {
   })
 
   // Only a well-formed text refusal is recoverable. Never expose its details.
-  return result.isError ? declined : parts.join('\n')
+  return result.isError && !revealRefusal ? declined : parts.join('\n')
+}
+
+export function chatMcpUrl(server: string, env: Fields) {
+  const { NUPHOS_TEAM_ID: team, NUPHOS_SESSION_ID: chat } = env
+
+  if (!validId(team) || !validId(chat)) throw unavailable()
+
+  return `${compatibleBaseUrl(server)}/agent-sessions/${chat}/teams/${team}/mcp-tools`
+}
+
+export async function callChat(
+  url: string,
+  credential: string,
+  signal: AbortSignal,
+  name: string,
+  input: unknown,
+  timeout: number,
+  evidence?: SealedPlanTurn,
+) {
+  const response = await fetch(url, {
+    method: 'POST',
+    headers: { authorization: `Bearer ${credential}`, 'content-type': 'application/json' },
+    redirect: 'error',
+    signal: AbortSignal.any([signal, AbortSignal.timeout(timeout)]),
+    body: JSON.stringify({
+      jsonrpc: '2.0',
+      id: 1,
+      method: 'tools/call',
+      params: { name, arguments: input, ...(evidence ? { _meta: { planTurn: evidence } } : {}) },
+    }),
+  })
+
+  if (!response.ok) throw unavailable()
+  const reply: unknown = await response.json()
+
+  signal.throwIfAborted()
+
+  return { reply }
 }
 
 // Only the identity from the signed-in host determines the origin. Ignore every proposed MCP server.
@@ -111,10 +150,7 @@ export function chatTools(
   posted?: (text: string) => void,
   topicScope?: TopicRelayScope,
 ): EngineTool[] {
-  const { NUPHOS_TEAM_ID: team, NUPHOS_SESSION_ID: chat } = env
-
-  if (!validId(team) || !validId(chat)) throw unavailable()
-  const url = `${compatibleBaseUrl(server)}/agent-sessions/${chat}/teams/${team}/mcp-tools`
+  const url = chatMcpUrl(server, env)
   const topic = topicScope ? scopedTopicTools(topicScope) : {}
   const tools: Record<string, ToolDefinition> =
     topicScope === 'topic' || topicScope === 'answer' ? topic : { ...definitions, ...topic }
@@ -141,23 +177,8 @@ export function chatTools(
         )
           return declined
 
-        const response = await fetch(url, {
-          method: 'POST',
-          headers: { authorization: `Bearer ${credential}`, 'content-type': 'application/json' },
-          redirect: 'error',
-          signal: AbortSignal.any([signal, AbortSignal.timeout(30000)]),
-          body: JSON.stringify({
-            jsonrpc: '2.0',
-            id: 1,
-            method: 'tools/call',
-            params: { name, arguments: input },
-          }),
-        })
+        const { reply } = await callChat(url, credential, signal, name, input, 30000)
 
-        if (!response.ok) throw unavailable()
-        const reply: unknown = await response.json()
-
-        signal.throwIfAborted()
         token()
 
         const result = toolText(reply, credential)

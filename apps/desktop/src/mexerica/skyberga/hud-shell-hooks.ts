@@ -1,11 +1,15 @@
 import { useEffect, useRef, useState } from 'react'
 
-import type { SkybergaShortcuts } from './bridge.ts'
+import type { SkybergaSettingsState, SkybergaShortcuts } from './bridge.ts'
 import type { LiveConfig } from './live-bridge.ts'
 import type { SkybergaPreloadApi } from './preload-adapter.ts'
 
 /** What Settings says of Live: the config the person chose, whole, and whether they allowed it. */
-export type HudLiveSettings = { config: LiveConfig | null; consent: boolean }
+export type HudLiveSettings = {
+  config: LiveConfig | null
+  consent: boolean
+  voiceConnection: SkybergaSettingsState['openaiLiveVoiceConnection']
+}
 
 type Read = {
   api: SkybergaPreloadApi
@@ -45,6 +49,7 @@ export function useHudSettings(api: SkybergaPreloadApi, refresh: number) {
           live: {
             config,
             consent: loaded.enabled && config !== null && loaded.liveConsent === true,
+            voiceConnection: loaded.openaiLiveVoiceConnection,
           },
         })
         setShortcuts(loaded.shortcuts)

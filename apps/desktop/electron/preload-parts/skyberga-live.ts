@@ -5,6 +5,8 @@ import {
   isLiveCommandReply,
   isLiveSnapshot,
   isLiveStartReplyFor,
+  isVoiceConnectionOffer,
+  isVoiceConnectionScope,
   SKYBERGA_LIVE_IPC,
 } from '../../../../packages/skyberga/src/v1.4.ts'
 import { isLiveCaption, SKYBERGA_LIVE_CAPTION_IPC } from '../../../../packages/skyberga/src/v1.5.ts'
@@ -49,6 +51,14 @@ export function createSkybergaLiveBridge(ipc: Ipc, mainFrame: boolean): LiveFeed
               result.snapshot.generation === command.generation))
         ? result
         : { ok: false, error: 'live_comm_error' }
+    },
+    async prepareVoiceConnection(scope) {
+      if (!isVoiceConnectionScope(scope)) return null
+      const result = await ipc
+        .invoke(SKYBERGA_LIVE_IPC.prepareVoiceConnection, scope)
+        .catch(() => null)
+
+      return isVoiceConnectionOffer(result) ? result : null
     },
     onUnreadable(listener) {
       unreadable.add(listener)

@@ -7,6 +7,8 @@ import {
   isLiveCommandReply,
   isLiveSnapshot,
   isLiveStartReplyFor,
+  isVoiceConnectionOffer,
+  isVoiceConnectionScope,
 } from '../../../../../packages/skyberga/src/v1.4.ts'
 import { isLiveCaption } from '../../../../../packages/skyberga/src/v1.5.ts'
 
@@ -41,6 +43,7 @@ export type SkybergaLiveFeed = {
   /** Null when there is no session. Rejects when the answer cannot be read. */
   getSnapshot: () => Promise<LiveSnapshot | null>
   command: (command: LiveCommand) => Promise<LiveCommandReply>
+  prepareVoiceConnection?: SkybergaLiveBridge['prepareVoiceConnection']
   onSnapshot: (listener: (snapshot: LiveSnapshot) => void) => () => void
   /** A push that is not a Live snapshot arrived: what is live is not known from here on. */
   onUnreadable: (listener: () => void) => () => void
@@ -107,6 +110,18 @@ export function guardLive(
         return lost()
       }
     },
+    ...(typeof live.prepareVoiceConnection === 'function' && {
+      prepareVoiceConnection: async (scope) => {
+        if (!isVoiceConnectionScope(scope)) return null
+        try {
+          const offer = await live.prepareVoiceConnection?.(scope)
+
+          return isVoiceConnectionOffer(offer) ? offer : null
+        } catch {
+          return null
+        }
+      },
+    }),
     onSnapshot: (listener) => {
       const off: unknown = live.onSnapshot((next: unknown) => {
         if (isLiveSnapshot(next)) listener(next)
