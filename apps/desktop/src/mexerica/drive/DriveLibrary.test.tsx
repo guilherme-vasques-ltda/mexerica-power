@@ -75,6 +75,7 @@ let ownPlace = false
 let chooseHost = false
 let placed: Partial<DriveDoc> = {}
 let readFailure: string | undefined
+let createFailure: string | undefined
 let account = 'owner'
 let browserFailure = 0
 let browserFilesFailure = false
@@ -168,6 +169,8 @@ Object.assign(dom, {
       if (outage && op.kind === 'read') return { ok: false, status: 503, message: 'unavailable' }
       if (readFailure && op.kind === 'read')
         return { ok: false, status: 503, message: refusal(readFailure) }
+      if (createFailure && op.kind === 'create')
+        return { ok: false, status: 503, message: refusal(createFailure) }
       if (chooseHost && op.kind === 'create' && !op.input.host)
         return { ok: false, status: 409, message: refusal('drive_choose_host') }
 
@@ -284,6 +287,7 @@ afterEach(async () => {
   chooseHost = false
   placed = {}
   readFailure = undefined
+  createFailure = undefined
   account = 'owner'
   browserFailure = 0
   browserFilesFailure = false
@@ -721,4 +725,43 @@ test('a document on a computer that is off says so', async () => {
   await render('team.documents')
   await click('Draft')
   assert.match(container.textContent, /The computer that keeps this document is off/)
+})
+
+test('the Drive browser says the computer is off, and opens the document once it is on', async () => {
+  readFailure = 'drive_host_offline'
+  root = createRoot(container as unknown as HTMLElement)
+  await act(async () => root.render(<Browser />))
+  await click('Draft')
+  assert.match(
+    container.querySelector('[role="alert"]')?.textContent ?? '',
+    /Could not open this document\..*The computer that keeps this document is off/,
+  )
+  readFailure = undefined
+  await click('Retry')
+  assert.equal(container.querySelector('[role="alert"]'), null)
+  assert.match(container.textContent, /# One/)
+})
+
+test('the Drive browser keeps the general message for any other failure', async () => {
+  readFailure = 'drive_missing_revision'
+  root = createRoot(container as unknown as HTMLElement)
+  await act(async () => root.render(<Browser />))
+  await click('Draft')
+  assert.equal(
+    container.querySelector('[role="alert"]')?.textContent,
+    'Could not open this document.',
+  )
+})
+
+test('creating a document says when the computer that keeps it is off', async () => {
+  createFailure = 'drive_host_offline'
+  await render('team.documents')
+  await click('Use template')
+  await click('Create')
+  assert.match(container.textContent, /The computer that keeps this document is off/)
+  assert.doesNotMatch(container.textContent, /Could not create the document/)
+  createFailure = 'drive_forbidden'
+  await click('Create')
+  assert.match(container.textContent, /Could not create the document/)
+  assert.doesNotMatch(container.textContent, /The computer that keeps this document is off/)
 })
