@@ -3,7 +3,13 @@
 
 import { Accounts, type Connect } from './accounts'
 import { Peer } from './peer'
-import { FrameReader, ProtocolError, type Frame, type IncomingMessage } from './protocol'
+import {
+  FrameReader,
+  HOST_FEATURES,
+  ProtocolError,
+  type Frame,
+  type IncomingMessage,
+} from './protocol'
 import { say } from './quiet'
 import type { LocalInbox } from './local-inbox'
 import { SessionKeys, type Codec } from './session'
@@ -189,6 +195,21 @@ export class HostBridge {
 
         return {}
       },
+      'inbox.keepTranscript': async (p: unknown) => {
+        const params = (p ?? {}) as Record<string, unknown>
+
+        await this.chatFor(p)
+        await this.inbox.keepTranscript(
+          params.account as string,
+          params.generation as number,
+          params.chatKey,
+          params.id,
+          params.text,
+        )
+
+        return {}
+      },
+      'host.features': () => ({ features: HOST_FEATURES }),
       'account.media': (p: unknown) =>
         this.accounts.media(
           field(p, 'account'),
