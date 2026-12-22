@@ -11,7 +11,7 @@ import { users } from '@/lib/identity/shared'
 import { preferences, updatePreferences } from '@/mexerica/memory-control/settings'
 import { METHOD_DATA } from '@/mexerica/team-data/method-data'
 
-import { methodProposals, methodText } from './proposals'
+import { indexMethodProposals, methodProposals, methodText } from './proposals'
 import { createMethodRoutes } from './routes'
 import { listMethods } from './service'
 import { decisions } from './store'
@@ -130,6 +130,7 @@ const conversation = (id: string) => ({
 describe.skipIf(!process.env.TEST_MONGODB_URI)('ways of working offered in the chat', () => {
   beforeAll(async () => {
     await connectDb()
+    await indexMethodProposals()
     run = spyOn(admission, 'activeRunForSession').mockImplementation(async () => ({
       streamId: 's',
       actorUserId: userId,
@@ -329,6 +330,28 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('ways of working offered in the c
     expect((await answer(seen, false)).status).toBe(409)
     expect((await listMethods(owner)).items).toEqual([])
     expect((await answer(await shown(), true)).status).toBe(200)
+  })
+
+  test('an expired question is gone before the database clears it, and its screen answers nothing', async () => {
+    const offer = await nextTurn()
+
+    await offer()
+    const old = await shown()
+
+    await methodProposals().updateOne(
+      { _id: old.id },
+      { $set: { expiresAt: new Date(Date.now() - 1000) } },
+    )
+    expect((await open()).proposal).toBeNull()
+    expect((await answer(old, true)).status).toBe(409)
+    expect((await listMethods(owner)).items).toEqual([])
+    expect(await offer()).toBe('SHOWN')
+    const next = await shown()
+
+    expect(next.revision).toBe(old.revision)
+    expect(next.id).not.toBe(old.id)
+    expect((await answer(old, true)).status).toBe(404)
+    expect((await answer(next, true)).status).toBe(200)
   })
 
   test('refusing drops the text and quiets the same rules everywhere', async () => {
