@@ -1,6 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import { outsideSignalsField } from '../../../mexerica/outside-signals/signals.ts'
-import { toolRiskField } from '../../../mexerica/outside-signals/tool-risk.ts'
+import { outsideSignalsField, toolRiskField } from '../../../mexerica/outside-signals/signals.ts'
 
 import { helperMarks } from './helperMarks.ts'
 import { eventEmittedAt } from './sessionContinuity.ts'
