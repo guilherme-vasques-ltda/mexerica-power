@@ -62,7 +62,7 @@
     <string name="connectors_error_need_token_or_login">Fornisci un token oppure nome utente e password.</string>
     <string name="connectors_personal_title">Le mie connessioni</string>
     <string name="connectors_shared_title">Condiviso con la squadra</string>
-    <string name="connectors_personal_intro">Collega i tuoi account in modo che il tuo Bots e le attività agiscano come te.</string>
+    <string name="connectors_personal_intro">Collega i tuoi account in modo che i tuoi Bots e i lavori agiscano come te.</string>
     <string name="connectors_personal_summary_github">Commit, PR e commenti scritti da te.</string>
     <string name="connectors_personal_summary_linear">Problemi e commenti scritti da te.</string>
     <string name="connectors_personal_summary_gmail">Leggi, redige e invia la tua posta.</string>
@@ -80,9 +80,9 @@
     <string name="connectors_personal_connect_another">Collega un altro account</string>
     <string name="connectors_personal_disconnect_failed">Impossibile scollegare %1$s</string>
     <string name="connectors_personal_google_client">Richiede un client Google OAuth nelle impostazioni del team.</string>
-    <string name="connectors_personal_disconnect_account">%1$s è scollegato e la sua autorizzazione è revocata dal fornitore. Gli altri account restano collegati. Bot e attività che usavano %1$s potrebbero dover scegliere un altro account.</string>
-    <string name="connectors_personal_disconnect_google">Il tuo Bots e le tue attività non avranno più accesso. Google revoca la concessione una volta che né Gmail né Google Drive sono connessi.</string>
-    <string name="connectors_personal_disconnect_neutral">%1$s è disconnesso. Bots e le attività che lo utilizzavano perdono l\'accesso.</string>
+    <string name="connectors_personal_disconnect_account">%1$s è scollegato e la sua autorizzazione è revocata dal fornitore. Gli altri account restano collegati. Bot e lavori che usavano %1$s potrebbero dover scegliere un altro account.</string>
+    <string name="connectors_personal_disconnect_google">I tuoi Bots e i tuoi lavori non avranno più accesso. Google revoca la concessione una volta che né Gmail né Google Drive sono connessi.</string>
+    <string name="connectors_personal_disconnect_neutral">%1$s è disconnesso. Bots e i lavori che lo utilizzavano perdono l\'accesso.</string>
     <string name="connectors_category_all">Tutto</string>
     <string name="connectors_status_connected">Connesso</string>
     <string name="connectors_available_title">Disponibile</string>

@@ -8,7 +8,7 @@
     <string name="mexerica_tool_searching_files">Wyszukiwanie plików</string>
     <string name="mexerica_tool_opening_page">Otwieranie strony internetowej</string>
     <string name="mexerica_tool_searching_web">Przeszukiwanie sieci</string>
-    <string name="mexerica_tool_running_subtask">Uruchamianie podzadania</string>
+    <string name="mexerica_tool_running_subtask">Uruchamianie zlecenia pomocniczego</string>
     <string name="mexerica_tool_updating_todos">Aktualizacja listy rzeczy do zrobienia</string>
     <string name="mexerica_tool_using_tool">Korzystanie z narzędzia</string>
     <string name="mexerica_tool_linear_accounts">Pokaż konta Linear</string>

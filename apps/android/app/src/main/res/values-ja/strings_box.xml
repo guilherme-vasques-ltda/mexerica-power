@@ -4,7 +4,7 @@
     <string name="box_title">Mexerica コンピューター</string>
     <string name="box_setup">ランタイムの設定</string>
     <string name="box_connect">コンピュータを接続</string>
-    <string name="box_guide_body">Bot とタスクにはランタイムが必要です。Mexerica Desktop でコンピュータを接続するか、チーム管理者にランタイムの共有を依頼してください。</string>
+    <string name="box_guide_body">Bot とジョブにはランタイムが必要です。Mexerica Desktop でコンピュータを接続するか、チーム管理者にランタイムの共有を依頼してください。</string>
     <string name="box_description">Mexerica が運用する Linux コンピューターです。Claude Code、Codex、Mexerica Engine などのエージェントを搭載しています。ご自身のアカウントでサインインします。</string>
     <string name="box_description_opencode">Mexerica が運用する Linux コンピューターです。Claude Code、Codex、OpenCode などのエージェントを搭載しています。ご自身のアカウントでサインインします。</string>
     <string name="box_step1">1. コンピュータで Mexerica を開きます。</string>

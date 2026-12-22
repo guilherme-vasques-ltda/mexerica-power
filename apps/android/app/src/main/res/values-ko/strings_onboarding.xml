@@ -7,7 +7,7 @@
     <string name="onboarding_app_title">봇, 작업, 수신함</string>
     <string name="onboarding_app_detail">봇은 작업을 기억하는 동료입니다. 혼자 일하거나 채널에서 팀과 함께합니다. 작업은 일회성 일을 Claude Code, Codex 또는 Grok Build에 맡깁니다. 당신이 필요한 일은 수신함에 도착합니다.</string>
     <string name="onboarding_app_tab_bots">봇</string>
-    <string name="onboarding_app_tab_tasks">태스크</string>
+    <string name="onboarding_app_tab_tasks">작업</string>
     <string name="onboarding_app_tab_inbox">받은 편지함</string>
     <string name="onboarding_app_badge_team">팀</string>
     <string name="onboarding_app_badge_reply">답장</string>

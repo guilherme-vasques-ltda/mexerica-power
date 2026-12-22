@@ -73,7 +73,7 @@ class EntityRefTest {
         assertEquals(Line("Inbox", "Withdrawn", struck = true), line(Kind.decision, "withdrawn"))
         assertEquals(Line("Bot", "Running", Tone.Success), line(Kind.thread, "running") { it.copy(bot = true) })
         assertEquals(Line("Bot"), line(Kind.thread, "idle") { it.copy(bot = true) })
-        assertEquals(Line("Task", "Done"), line(Kind.thread, "idle"))
+        assertEquals(Line("Job", "Done"), line(Kind.thread, "idle"))
     }
 
     @Test fun onlyWhatCanOpenOpens() {

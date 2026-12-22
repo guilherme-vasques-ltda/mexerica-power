@@ -3,8 +3,8 @@
 <resources>
     <string name="mexerica_home_filter_messages">संदेश</string>
     <string name="mexerica_home_filter_unread">अपठित</string>
-    <string name="mexerica_home_search_placeholder_messages">Bot, कार्य और संदेश खोजें</string>
-    <string name="mexerica_home_nothing_body_messages">“%1$s” वाला कोई Bot, कार्य, सवाल या संदेश नहीं</string>
+    <string name="mexerica_home_search_placeholder_messages">Bot, काम और संदेश खोजें</string>
+    <string name="mexerica_home_nothing_body_messages">“%1$s” वाला कोई Bot, काम, सवाल या संदेश नहीं</string>
     <string name="mexerica_search_failed">संदेशों में खोज नहीं हो सकी। अपना कनेक्शन जाँचें।</string>
     <string name="mexerica_search_indexing">पुराने संदेश अभी खोज में जोड़े जा रहे हैं।</string>
     <string name="mexerica_search_opening">संदेश ढूँढा जा रहा है…</string>
