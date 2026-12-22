@@ -6,9 +6,9 @@ export function mexericaMailConfig() {
     get enabled() {
       return bool('MEXERICA_MAIL', true)
     },
-    /** Outlook accounts in it, off by default. Switching it off stops the connected ones at once. */
+    /** Outlook accounts in it. Switching it off stops the connected ones at once. */
     get outlook() {
-      return bool('MEXERICA_MAIL_OUTLOOK', false)
+      return bool('MEXERICA_MAIL_OUTLOOK', true)
     },
   }
 }
