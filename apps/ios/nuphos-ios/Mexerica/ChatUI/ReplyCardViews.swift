@@ -65,13 +65,22 @@ struct MessageDraftView: View {
             .frame(minHeight: 30)
         }
         .buttonStyle(.bordered)
+        .tint(Theme.heading)
         .accessibilityIdentifier("chat.messageDraft.copy")
     }
 
     private func field(_ label: String, _ value: String) -> some View {
-        HStack(alignment: .firstTextBaseline, spacing: 8) {
-            Text(verbatim: label).foregroundStyle(Theme.muted)
-            Text(verbatim: value).foregroundStyle(Theme.heading).textSelection(.enabled)
+        let name = Text(verbatim: label).foregroundStyle(Theme.muted)
+        let written = Text(verbatim: value).foregroundStyle(Theme.heading).textSelection(.enabled)
+        return ViewThatFits(in: .horizontal) {
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                name
+                written
+            }
+            VStack(alignment: .leading, spacing: 2) {
+                name
+                written
+            }
         }
         .font(.footnote)
         .accessibilityElement(children: .combine)
