@@ -1,6 +1,7 @@
 import { Loader2 } from 'lucide-react'
 
 import { t } from '../../i18n'
+import { GuestNotice } from '../../mexerica/guest-bot/GuestNotice'
 import { Button } from '../ui/button'
 
 import { TeammatePicker } from './TeammatePicker'
@@ -40,6 +41,7 @@ export function InviteSection({
         disabled={pending !== null}
         onToggle={onToggle}
       />
+      {picked.some((member) => member.guest) && <GuestNotice />}
       <Button
         variant="neutral"
         size="sm"
