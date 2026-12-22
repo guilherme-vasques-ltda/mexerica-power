@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_alone_switch">Hacerlo sin preguntar cuando se puede deshacer</string>
+    <string name="mexerica_alone_on_help">Cuando lo pedís en tu chat privado, Berga y los Bots que aprueban automáticamente hacen esto en el momento. Ves qué cambió y podés deshacerlo durante 30 días.</string>
+    <string name="mexerica_alone_off_help">Desactivado: Berga y tus Bots preguntan antes de cada uno de estos cambios.</string>
+    <string name="mexerica_alone_always_ask">Preguntar siempre antes</string>
+    <string name="mexerica_alone_always_ask_kind">Preguntar siempre antes: %1$s</string>
+    <string name="mexerica_alone_will_ask">De ahora en más se te va a preguntar antes</string>
+    <string name="mexerica_alone_load_failed">No se pudieron cargar tus opciones.</string>
+    <string name="mexerica_alone_save_failed">No se pudo guardar. Inténtalo de nuevo.</string>
+    <string name="mexerica_alone_notes">Notas</string>
+    <string name="mexerica_alone_people">Personas</string>
+    <string name="mexerica_alone_bot_faces">Caras de los Bots</string>
+    <string name="mexerica_alone_conversation_names">Nombres de conversaciones</string>
+    <string name="mexerica_alone_undo">Deshacer</string>
+    <string name="mexerica_alone_undone">Deshecho</string>
+    <string name="mexerica_alone_undo_failed">No se pudo deshacer. Inténtalo de nuevo.</string>
+    <string name="mexerica_alone_changed_after">Cambió después de eso, así que no se deshizo nada</string>
+    <string name="mexerica_alone_renamed">Conversación renombrada: %1$s → %2$s</string>
+    <string name="mexerica_alone_new_face">Nueva cara de %1$s: %2$s → %3$s</string>
+    <string name="mexerica_alone_contact_added">Contacto agregado: %1$s</string>
+    <string name="mexerica_alone_contact_updated">Contacto actualizado: %1$s</string>
+    <string name="mexerica_alone_note_saved">Nota guardada: %1$s</string>
+    <string name="mexerica_alone_note_updated">Nota actualizada: %1$s</string>
+    <string name="mexerica_alone_field_name">Nombre</string>
+    <string name="mexerica_alone_field_category">Categoría</string>
+    <string name="mexerica_alone_field_contact">Contacto</string>
+    <string name="mexerica_alone_field_title">Título</string>
+    <string name="mexerica_alone_field_text">Texto</string>
+    <string name="mexerica_alone_field_face">Cara</string>
+    <string name="mexerica_alone_changes">Cambios que podés deshacer</string>
+    <string name="mexerica_alone_changes_empty">Todavía sin historial</string>
+    <string name="mexerica_alone_changes_failed">No se pudo cargar el historial</string>
+    <string name="mexerica_alone_changes_kept">Los cambios que podés deshacer se guardan %1$d días.</string>
+    <string name="mexerica_alone_load_more">Cargar más</string>
+    <string name="mexerica_alone_bot">Bot</string>
+    <string name="mexerica_alone_today">Hoy</string>
+</resources>

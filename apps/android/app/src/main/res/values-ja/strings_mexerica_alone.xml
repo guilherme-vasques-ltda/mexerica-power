@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_alone_switch">元に戻せることは確認なしで行う</string>
+    <string name="mexerica_alone_on_help">プライベートチャットで頼むと、Berga と自動で承認する Bot がすぐに実行します。変更内容を確認でき、30 日間は元に戻せます。</string>
+    <string name="mexerica_alone_off_help">オフ：Berga とあなたの Bot は、これらの変更のたびに先に確認します。</string>
+    <string name="mexerica_alone_always_ask">常に先に確認する</string>
+    <string name="mexerica_alone_always_ask_kind">常に先に確認する：%1$s</string>
+    <string name="mexerica_alone_will_ask">今後は先に確認します</string>
+    <string name="mexerica_alone_load_failed">設定を読み込めませんでした。</string>
+    <string name="mexerica_alone_save_failed">保存できませんでした。もう一度お試しください。</string>
+    <string name="mexerica_alone_notes">メモ</string>
+    <string name="mexerica_alone_people">ユーザー</string>
+    <string name="mexerica_alone_bot_faces">Bot の顔</string>
+    <string name="mexerica_alone_conversation_names">会話の名前</string>
+    <string name="mexerica_alone_undo">元に戻す</string>
+    <string name="mexerica_alone_undone">元に戻しました</string>
+    <string name="mexerica_alone_undo_failed">元に戻せませんでした。もう一度お試しください。</string>
+    <string name="mexerica_alone_changed_after">そのあとに変更があったため、元に戻していません</string>
+    <string name="mexerica_alone_renamed">会話の名前を変更しました：%1$s → %2$s</string>
+    <string name="mexerica_alone_new_face">%1$s の新しい顔：%2$s → %3$s</string>
+    <string name="mexerica_alone_contact_added">連絡先を追加しました: %1$s</string>
+    <string name="mexerica_alone_contact_updated">連絡先を更新しました: %1$s</string>
+    <string name="mexerica_alone_note_saved">メモを保存しました: %1$s</string>
+    <string name="mexerica_alone_note_updated">メモを更新しました: %1$s</string>
+    <string name="mexerica_alone_field_name">名前</string>
+    <string name="mexerica_alone_field_category">カテゴリ</string>
+    <string name="mexerica_alone_field_contact">連絡先</string>
+    <string name="mexerica_alone_field_title">タイトル</string>
+    <string name="mexerica_alone_field_text">テキスト</string>
+    <string name="mexerica_alone_field_face">顔</string>
+    <string name="mexerica_alone_changes">元に戻せる変更</string>
+    <string name="mexerica_alone_changes_empty">まだ履歴がありません</string>
+    <string name="mexerica_alone_changes_failed">履歴を読み込めませんでした</string>
+    <string name="mexerica_alone_changes_kept">元に戻せる変更は %1$d 日間保存されます。</string>
+    <string name="mexerica_alone_load_more">さらに読み込む</string>
+    <string name="mexerica_alone_bot">Bot</string>
+    <string name="mexerica_alone_today">今日</string>
+</resources>

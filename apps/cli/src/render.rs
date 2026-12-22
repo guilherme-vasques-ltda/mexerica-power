@@ -272,6 +272,12 @@ pub fn tool(part: &Value) -> Vec<Line<'static>> {
         let mut markdown = Markdown::default();
         return text.lines().filter_map(|l| markdown.line(l)).collect();
     }
+    if let Some(done) = crate::mexerica::acted::line(part) {
+        return vec![Line::from(vec![
+            Span::styled("✓ ", Style::default().fg(Color::Green).add_modifier(Modifier::BOLD)),
+            Span::raw(done),
+        ])];
+    }
     let state = tool_state(part);
     let (mark, color) = match state {
         "output-available" => ("✓", Color::Green),
