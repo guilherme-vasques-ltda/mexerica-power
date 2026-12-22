@@ -1,4 +1,4 @@
-import { createHash } from 'node:crypto'
+import { createHash, randomBytes } from 'node:crypto'
 
 import { OfficialMcpOAuthError, defaultFetch, send } from './http'
 
@@ -69,6 +69,9 @@ export async function registerClient(
       token_endpoint_auth_method: 'none',
     }),
   })
+
+  if (status === 429) throw new OfficialMcpOAuthError('limited')
+
   const clientId = body?.client_id
 
   if (
@@ -84,6 +87,35 @@ export async function registerClient(
     throw new OfficialMcpOAuthError('rejected')
 
   return clientId
+}
+
+const random = () => randomBytes(32).toString('base64url')
+
+/**
+ * Whether the provider still knows the client, asked at its sign-in page with a callback the client
+ * never registered: that starts no sign-in, and the refusal names the client only when it is gone.
+ * Anything but an explicit `invalid_client` counts as known.
+ */
+export async function clientKnown(
+  provider: OfficialMcpProvider,
+  client: { clientId: string; redirectUri: string },
+  fetchImpl: OAuthFetch = defaultFetch,
+): Promise<boolean> {
+  try {
+    const { status, body } = await send(
+      fetchImpl,
+      authorizeUrl(provider, {
+        clientId: client.clientId,
+        redirectUri: `${client.redirectUri}/check`,
+        state: random(),
+        verifier: random(),
+      }),
+    )
+
+    return !((status === 400 || status === 401) && body?.error === 'invalid_client')
+  } catch {
+    return true
+  }
 }
 
 export const challengeOf = (verifier: string) =>
@@ -158,7 +190,7 @@ async function tokenRequest(
   values: Record<string, string>,
   fetchImpl: OAuthFetch,
 ): Promise<Record<string, unknown> | null> {
-  const { status, body } = await send(fetchImpl, provider.token, {
+  const { status, body, retryAfterMs } = await send(fetchImpl, provider.token, {
     method: 'POST',
     headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
     body: form(values),
@@ -167,7 +199,10 @@ async function tokenRequest(
   if (status === 200) return body
   if (status === 400 && body?.error === 'invalid_grant')
     throw new OfficialMcpOAuthError('invalid_grant')
-  throw new OfficialMcpOAuthError(status >= 500 || status === 429 ? 'ambiguous' : 'rejected')
+  if ((status === 400 || status === 401) && body?.error === 'invalid_client')
+    throw new OfficialMcpOAuthError('invalid_client')
+  if (status === 429) throw new OfficialMcpOAuthError('limited', retryAfterMs ?? undefined)
+  throw new OfficialMcpOAuthError(status >= 500 ? 'ambiguous' : 'rejected')
 }
 
 export async function exchangeCode(

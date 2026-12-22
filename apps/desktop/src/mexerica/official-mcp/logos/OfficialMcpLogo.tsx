@@ -6,6 +6,7 @@ import helium10 from './helium10.png?url'
 import higgsfield from './higgsfield.png?url'
 import junglescout from './junglescout.svg?url'
 import otto from './otto.png?url'
+import rankagents from './rankagents.png?url'
 import titanos from './titanos.png?url'
 import visor from './visor.png?url'
 
@@ -18,6 +19,7 @@ const LOGOS: Partial<Record<OfficialMcpId, string>> = {
   higgsfield,
   helium10,
   junglescout,
+  rankagents,
 }
 
 /** Black marks on white: drawn light on the dark theme. */
