@@ -48,7 +48,7 @@ export function pageHeaders(c: Context, redirectUri?: string) {
 function page(lang: SupportedLanguage, heading: string, body: string) {
   return browserPage({
     lang,
-    title: `${heading.replace(/<[^>]+>/gu, '')} · ${BRAND_NAME}`,
+    title: `${heading.replace(/<\/?[a-z]+>/gu, '')} · ${BRAND_NAME}`,
     heading,
     body,
     favicon: browserFavicon,
@@ -95,11 +95,12 @@ function signInFields(lang: SupportedLanguage, state: SignInStep) {
   const field = (name: string, key: CopyKey, attributes: string) =>
     `<label for="${name}">${say(lang, key)}</label><input id="${name}" name="${name}" ${attributes} required>`
   const code = 'type="text" autocomplete="one-time-code" autofocus'
+  const digits = `${code} inputmode="numeric" pattern="[0-9]*"`
 
   if (state.step === 'mfa')
     return `<p>${say(lang, 'mfa')}</p>${alert(lang, state.error)}${hidden('mfa_token', state.mfaToken)}${field('mfa_code', 'mfaCode', code)}<button>${say(lang, 'continue')}</button>`
   if (state.step === 'code')
-    return `<p>${sayEmail(lang, 'codeSent', state.email)}</p>${alert(lang, state.error)}${hidden('email', state.email)}${field('code', 'code', `${code} inputmode="numeric" pattern="[0-9]*"`)}<button>${say(lang, 'continue')}</button>`
+    return `<p>${sayEmail(lang, 'codeSent', state.email)}</p>${alert(lang, state.error)}${hidden('email', state.email)}${field('code', 'code', digits)}<button>${say(lang, 'continue')}</button>`
 
   return `${alert(lang, state.error)}${field('email', 'email', 'type="email" autocomplete="email"')}<button>${say(lang, 'sendCode')}</button>`
 }
@@ -128,10 +129,15 @@ export function signInPage(
     ),
   )
 
+  const start = escapeHtml(afterSignIn(asker?.handle ?? ''))
+  const offered = links.length ? `<div class="links">${links.join('')}</div>` : ''
+  const again =
+    state.step === 'email' ? '' : `<a class="switch" href="${start}">${say(lang, 'signIn')}</a>`
+
   return page(
     lang,
     say(lang, 'signIn'),
-    `${why}${links.length ? `<div class="links">${links.join('')}</div>` : ''}<form method="post" action="${SIGN_IN_PATH}">${hidden('request', asker?.handle ?? '')}${signInFields(lang, state)}</form>${state.step === 'email' ? '' : `<a class="switch" href="${escapeHtml(afterSignIn(asker?.handle ?? ''))}">${say(lang, 'signIn')}</a>`}`,
+    `${why}${offered}<form method="post" action="${SIGN_IN_PATH}">${hidden('request', asker?.handle ?? '')}${signInFields(lang, state)}</form>${again}`,
   )
 }
 
@@ -202,9 +208,11 @@ export function connectionsPage(
     return `<section class="scope"><p><b><bdi>${escapeHtml(appName(lang, connection.app))}</bdi></b></p><p>${host ? say(lang, 'returnsTo', { host }) : say(lang, 'returnsHere')}</p><p>${say(lang, 'team', { team: connection.team })}<br><bdi>${escapeHtml(connection.bots.join(', '))}</bdi></p><p>${say(lang, 'until', { date: date(connection.expiresAt) })}<br>${read}</p><form method="post" action="${MANAGE_PATH}">${hidden('connection', connection.id)}<button class="secondary">${say(lang, 'revoke')}</button></form></section>`
   })
 
+  const list = cards.length ? cards.join('') : `<p>${say(lang, 'none')}</p>`
+
   return page(
     lang,
     say(lang, 'apps'),
-    `${cards.join('') || `<p>${say(lang, 'none')}</p>`}<p class="muted">${say(lang, 'after')}</p><p class="switch">${sayEmail(lang, 'signedInAs', email)}<br><a href="${MANAGE_PATH}?switch=1">${say(lang, 'switchAccount')}</a></p>`,
+    `${list}<p class="muted">${say(lang, 'after')}</p><p class="switch">${sayEmail(lang, 'signedInAs', email)}<br><a href="${MANAGE_PATH}?switch=1">${say(lang, 'switchAccount')}</a></p>`,
   )
 }

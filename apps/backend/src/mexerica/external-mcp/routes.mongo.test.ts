@@ -240,23 +240,31 @@ describe.skipIf(!uri)('another app reading Bots, against MongoDB', () => {
   test.each(['2025-11-25', '2026-07-28'])(
     'the official client signs in and reads only the chosen Bots, on revision %s',
     async (revision) => {
-      let keys: never | undefined
-      let registered: never | undefined
+      let keys: Parameters<OAuthClientProvider['saveTokens']>[0] | undefined
+      let registered: Awaited<ReturnType<OAuthClientProvider['clientInformation']>>
       let verifier = ''
       let sentTo: URL | undefined
       const provider: OAuthClientProvider = {
         redirectUrl: BACK,
         clientMetadata: { client_name: 'Assistente', redirect_uris: [BACK] },
         clientInformation: () => registered,
-        saveClientInformation: (info) => void (registered = info as never),
+        saveClientInformation: (info) => {
+          registered = info
+        },
         tokens: () => keys,
-        saveTokens: (tokens) => void (keys = tokens as never),
-        redirectToAuthorization: (url) => void (sentTo = url),
-        saveCodeVerifier: (value) => void (verifier = value),
+        saveTokens: (tokens) => {
+          keys = tokens
+        },
+        redirectToAuthorization: (url) => {
+          sentTo = url
+        },
+        saveCodeVerifier: (value) => {
+          verifier = value
+        },
         codeVerifier: () => verifier,
       }
       const fetchApp = (async (input: string | URL, init?: RequestInit) =>
-        app.fetch(new Request(input, init))) as typeof fetch
+        app.fetch(new Request(String(input), init))) as typeof fetch
       const transport = () =>
         new StreamableHTTPClientTransport(new URL(RESOURCE), {
           authProvider: provider,
@@ -476,7 +484,7 @@ describe.skipIf(!uri)('another app reading Bots, against MongoDB', () => {
     for (const uris of [
       [],
       ['http://app.example/back'],
-      ['javascript:alert(1)'],
+      ['data:text/html,back'],
       ['https://app.example/back#x'],
       ['https://user:pass@app.example/back'],
       [BACK, 'http://10.0.0.1/back'],
@@ -511,13 +519,15 @@ describe.skipIf(!uri)('another app reading Bots, against MongoDB', () => {
   test('a code works once, for its own app, address, proof and resource', async () => {
     const other = await newClient()
 
-    for (const wrong of [
+    const wrongs: Record<string, string>[] = [
       { client_id: other },
       { redirect_uri: 'https://app.example/other' },
       { code_verifier: pkce().verifier },
       { resource: `${BASE}/mcp` },
       { code: 'nope' },
-    ]) {
+    ]
+
+    for (const wrong of wrongs) {
       const res = await trade({ ...(await approve()), ...wrong })
 
       expect(res.status).toBe(400)
@@ -565,7 +575,7 @@ describe.skipIf(!uri)('another app reading Bots, against MongoDB', () => {
       session,
       legacy,
       'nuk_generic_key_000000000000',
-      'sk-provider-0000000000000',
+      `sk-${'0'.repeat(40)}`,
     ])
       expect((await list(key)).status).toBe(401)
     const refused = await list(null)
