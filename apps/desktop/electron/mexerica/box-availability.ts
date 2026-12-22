@@ -5,21 +5,25 @@ import { call } from '../atlas/client.ts'
 import type { AgentDeviceList, AgentDeviceListOptions } from '../../src/api/device-types.ts'
 import type { SignedIn } from '../account-request.ts'
 
-function listQuery(metrics: boolean, teamId: string | undefined): string {
+/** `idle`: this app shows when a computer will start to pause by itself (mexerica/box-idle). */
+type ListQuery = AgentDeviceListOptions & { idle?: boolean }
+
+function listQuery({ metrics, teamId, idle }: ListQuery): string {
   const query = new URLSearchParams()
 
   if (metrics) query.set('metrics', 'true')
   if (teamId) query.set('teamId', teamId)
+  if (idle) query.set('idle', 'true')
 
   return query.size ? `?${query.toString()}` : ''
 }
 
 async function readDeviceList(
   account: SignedIn,
-  options?: AgentDeviceListOptions,
+  options: ListQuery = {},
 ): Promise<AgentDeviceList> {
   const approved = isApprovedBoxOrigin(account.api)
-  const route = `/agent/devices${listQuery(options?.metrics === true, options?.teamId)}`
+  const route = `/agent/devices${listQuery(options)}`
   const list = await call<AgentDeviceList | null>('GET', route, undefined, {
     account,
     ...(approved ? { noRedirect: true, retry: false } : {}),
@@ -38,7 +42,7 @@ async function readDeviceList(
 }
 
 export async function listAgentDevices(options?: AgentDeviceListOptions): Promise<AgentDeviceList> {
-  return readDeviceList(await signedIn(), options)
+  return readDeviceList(await signedIn(), { ...options, idle: true })
 }
 
 export async function requireBoxes(): Promise<SignedIn> {
