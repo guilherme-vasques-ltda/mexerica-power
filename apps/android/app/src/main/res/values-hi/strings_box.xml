@@ -3,7 +3,7 @@
     <string name="box_title">Mexerica कंप्यूटर</string>
     <string name="box_setup">AI इंजन सेटअप</string>
     <string name="box_connect">एक कंप्यूटर कनेक्ट करें</string>
-    <string name="box_guide_body">आपके Bots और कार्यों को एक AI इंजन चाहिए। Mexerica Desktop से अपना कंप्यूटर जोड़ें या टीम एडमिन से साझा करने को कहें।</string>
+    <string name="box_guide_body">आपके Bots और कामों को एक AI इंजन चाहिए। Mexerica Desktop से अपना कंप्यूटर जोड़ें या टीम एडमिन से साझा करने को कहें।</string>
     <string name="box_description">Mexerica द्वारा चलाया जाने वाला Linux कंप्यूटर, Claude Code, Codex, Mexerica और अन्य AI टूल्स के साथ। अपने खाते से साइन इन करें।</string>
     <string name="box_description_opencode">Mexerica द्वारा चलाया जाने वाला Linux कंप्यूटर, Claude Code, Codex, OpenCode और अन्य AI टूल्स के साथ। अपने खाते से साइन इन करें।</string>
     <string name="box_step1">1. अपने कंप्यूटर पर Mexerica खोलें।</string>

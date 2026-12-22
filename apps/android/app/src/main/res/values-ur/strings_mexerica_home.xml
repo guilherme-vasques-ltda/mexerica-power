@@ -37,14 +37,14 @@
     <string name="mexerica_home_settings">ترتیبات</string>
     <string name="mexerica_home_sign_out_confirm">اس اکاؤنٹ سے سائن آؤٹ کریں؟</string>
     <string name="mexerica_home_search_label">تلاش کریں</string>
-    <string name="mexerica_home_search_placeholder">Bots، کام اور ان باکس تلاش کریں</string>
+    <string name="mexerica_home_search_placeholder">Bots، ٹاسک اور ان باکس تلاش کریں</string>
     <string name="mexerica_home_search_clear">تلاش صاف کریں</string>
     <string name="mexerica_home_filter_all">تمام</string>
     <string name="mexerica_home_recent">حالیہ تلاشیں</string>
     <string name="mexerica_home_searching">تلاش جاری</string>
     <string name="mexerica_home_nothing">کچھ نہیں ملا</string>
-    <string name="mexerica_home_nothing_body">“%1$s” والا کوئی Bot، کام یا سوال نہیں</string>
-    <string name="mexerica_home_search_failed">کام تلاش نہیں ہو سکے</string>
+    <string name="mexerica_home_nothing_body">“%1$s” والا کوئی Bot، ٹاسک یا سوال نہیں</string>
+    <string name="mexerica_home_search_failed">ٹاسک تلاش نہیں ہو سکے</string>
     <string name="mexerica_home_list">فہرست</string>
     <string name="mexerica_home_agenda">شیڈول</string>
     <string name="mexerica_home_month">مہینہ</string>

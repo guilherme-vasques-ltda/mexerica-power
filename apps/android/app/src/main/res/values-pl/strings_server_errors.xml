@@ -34,4 +34,5 @@
     <string name="mx_server_error_timeout">Serwer odpowiadał zbyt długo. Spróbuj ponownie.</string>
     <string name="mx_server_error_unreachable">Nie można połączyć się z serwerem. Spróbuj ponownie.</string>
     <string name="mx_server_error_credential_key_unavailable">Bezpieczne przechowywanie nie jest dostępne na tym serwerze. Powiedz osobie, która nim zarządza.</string>
+    <string name="mx_server_error_owns_shared_team">Jesteś właścicielem zespołu, w którym są inne osoby. Najpierw usuń je w Członkowie albo usuń zespół w Ustawienia → Generał na komputerze. Potem ponownie poproś o usunięcie konta.</string>
 </resources>

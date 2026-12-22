@@ -90,7 +90,7 @@ function lineOf(
     actor = {
       type: 'task',
       sessionId: change.agentSessionId,
-      title: agent?.title ?? 'A Task',
+      title: agent?.title ?? 'A Job',
       ...(agent?.provider ? { provider: agent.provider } : {}),
       ...(agent?.runtimeId ? { runtimeId: agent.runtimeId } : {}),
     }

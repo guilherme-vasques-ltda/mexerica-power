@@ -81,7 +81,7 @@ test('a group chat is left from its menu, by a member and by its owner', () => {
 test('a Task shared with you is left from its menu after a confirmation, only for you', () => {
   const items = menuFor({ isOwner: false })
 
-  assert.ok(items.some((item) => item.label === 'Leave task'))
+  assert.ok(items.some((item) => item.label === 'Leave job'))
   calls.length = 0
   items.find((item) => item.key === 'leave')?.onSelect()
   // Leaving may lose access, so it asks first instead of leaving at once.
@@ -93,7 +93,7 @@ test('a Task shared with you is archived from its menu too, for you alone, at on
 
   assert.deepEqual(
     items.slice(-2).map((item) => item.label),
-    ['Leave task', 'Archive Task'],
+    ['Leave job', 'Archive Job'],
   )
   calls.length = 0
   items.find((item) => item.key === 'archive')?.onSelect()
@@ -101,10 +101,10 @@ test('a Task shared with you is archived from its menu too, for you alone, at on
 })
 
 test('a Task and a Bot keep Archive', () => {
-  assert.ok(labels({ isOwner: true }).includes('Archive Task'))
+  assert.ok(labels({ isOwner: true }).includes('Archive Job'))
   assert.ok(labels({ avatar: '05-rembrandt', isOwner: true }).includes('Archive Bot'))
   assert.ok(!labels({ isOwner: true }).includes('Leave chat'))
-  assert.ok(!labels({ isOwner: true }).includes('Leave task'))
+  assert.ok(!labels({ isOwner: true }).includes('Leave job'))
 })
 
 test("a Bot's chat row copies the Bot's id, the one MCP and the API take for the Bot", async () => {

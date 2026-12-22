@@ -4,16 +4,16 @@
     <string name="mexerica_next_prompt_dismiss">Ignorer</string>
     <string name="mexerica_next_prompt_options">Options de la suggestion</string>
     <string name="mexerica_next_prompt_show_here">Afficher sur cet appareil</string>
-    <string name="mexerica_next_prompt_generate_here">Générer dans cette Tâche</string>
+    <string name="mexerica_next_prompt_generate_here">Générer dans ce Travail</string>
     <string name="mexerica_next_prompt_hide_hint">Masquer ne s\'applique qu\'à vous, sur cet appareil. Cela ne change pas ce que voient les autres et ne réduit pas l\'utilisation de l\'IA.</string>
-    <string name="mexerica_next_prompt_off_hint">Désactiver la génération arrête les nouvelles suggestions pour tout le monde dans cette Tâche.</string>
-    <string name="mexerica_next_prompt_off">Les suggestions de prochain message sont désactivées dans cette Tâche.</string>
+    <string name="mexerica_next_prompt_off_hint">Désactiver la génération arrête les nouvelles suggestions pour tout le monde dans ce Travail.</string>
+    <string name="mexerica_next_prompt_off">Les suggestions de prochain message sont désactivées dans ce Travail.</string>
     <string name="mexerica_next_prompt_turn_on">Activer</string>
     <string name="mexerica_next_prompt_saving">Enregistrement…</string>
     <string name="mexerica_next_prompt_dismissed">Suggestion ignorée.</string>
     <string name="mexerica_next_prompt_hidden">Suggestions masquées sur cet appareil. Vous pouvez les réafficher dans les Paramètres.</string>
-    <string name="mexerica_next_prompt_turned_on">Suggestions activées dans cette Tâche.</string>
-    <string name="mexerica_next_prompt_turned_off">Suggestions désactivées dans cette Tâche.</string>
-    <string name="mexerica_next_prompt_failed">Impossible de modifier les suggestions de cette Tâche. Réessayez.</string>
-    <string name="mexerica_next_prompt_setting">Afficher le prochain message suggéré dans les Tâches sur cet appareil.</string>
+    <string name="mexerica_next_prompt_turned_on">Suggestions activées dans ce Travail.</string>
+    <string name="mexerica_next_prompt_turned_off">Suggestions désactivées dans ce Travail.</string>
+    <string name="mexerica_next_prompt_failed">Impossible de modifier les suggestions de ce Travail. Réessayez.</string>
+    <string name="mexerica_next_prompt_setting">Afficher le prochain message suggéré dans les Travaux sur cet appareil.</string>
 </resources>
