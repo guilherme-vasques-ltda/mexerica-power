@@ -4,11 +4,12 @@ import { runBelongsToThisClient } from '../../../lib/clientToolPhase.ts'
 import { findPendingClientSideLocalTools } from './clientTools.ts'
 import { foldTextDeltaIntoTab } from './streamText.ts'
 
+import type { NotificationTarget } from '../../../../shared/mexerica/notification-target.ts'
+import type { AgentCredentialSelection } from '../../../api'
 import type { PanelCtx } from './ctx'
 import type { Tab, Message } from './model'
 import type { ToolPart } from './parts'
 import type { StallDetail, reportAgentFailureToBackend } from './stall'
-import type { AgentCredentialSelection } from '../../../api'
 
 export type ResumePayload = {
   streamId: string
@@ -35,7 +36,12 @@ export type EndDecision = {
     credentialAccess: AgentCredentialSelection
   } | null
   terminalFailureReportPayload: Parameters<typeof reportAgentFailureToBackend>[0] | null
-  stopNotification: { title: string; body: string; sessionId: string } | null
+  stopNotification: {
+    title: string
+    body: string
+    sessionId: string
+    target?: NotificationTarget
+  } | null
   orphaned: boolean
   updaterRan: boolean
 }

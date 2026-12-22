@@ -32,6 +32,8 @@ export type AutopilotProposalDoc = Scope & {
   summary: string
   suggestedReply?: string
   confidence?: AutopilotConfidence
+  /** Created by a scheduled round, so it counts when it stays unread. */
+  scheduled?: boolean
   analyzedAt: Date
   updatedAt: Date
   purgeAt: Date

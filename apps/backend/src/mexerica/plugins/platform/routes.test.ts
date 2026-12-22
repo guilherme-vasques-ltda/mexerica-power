@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test'
 import { Hono } from 'hono'
 
+import { mexericaPluginPlatformConfig } from '@/config/mexerica-plugin-platform'
 import { AppError, errorHandler } from '@/lib/errors'
 import { useDb } from '@/lib/test/doubles/db'
 import { useIdentity } from '@/lib/test/doubles/identity'
@@ -35,14 +36,32 @@ const { createPlatformRoutes } = await import('./routes')
 const { createPluginRoutes } = await import('../routes')
 
 const FLAG = 'MEXERICA_PLUGIN_PLATFORM'
-const saved = process.env[FLAG]
+const CATALOG_FLAG = 'MEXERICA_PLUGIN_CATALOG'
+const saved = [FLAG, CATALOG_FLAG].map((name) => [name, process.env[name]] as const)
 
 beforeEach(() => {
   delete process.env[FLAG]
+  delete process.env[CATALOG_FLAG]
 })
 afterEach(() => {
-  if (saved === undefined) delete process.env[FLAG]
-  else process.env[FLAG] = saved
+  for (const [name, value] of saved)
+    if (value === undefined) delete process.env[name]
+    else process.env[name] = value
+})
+
+describe('catalog flag', () => {
+  test('shows the catalog without turning the platform on', async () => {
+    process.env[CATALOG_FLAG] = 'true'
+    expect((await get(`/v1/${TEAM}/capabilities`)).status).toBe(200)
+    expect((await get(`/v1/${TEAM}/catalog`)).status).toBe(200)
+    expect((await get(`/v1/${OTHER_TEAM}/catalog`)).status).not.toBe(200)
+    expect(mexericaPluginPlatformConfig().enabled).toBe(false)
+  })
+
+  test('the platform flag still shows the catalog', () => {
+    process.env[FLAG] = 'true'
+    expect(mexericaPluginPlatformConfig()).toMatchObject({ enabled: true, catalog: true })
+  })
 })
 
 const app = () => {

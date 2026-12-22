@@ -142,6 +142,8 @@ export type AgentMemoryRecord = {
   forgottenAt?: Date
   validUntil?: Date
   feedback?: 'useful' | 'wrong'
+  // Trust clock: set by "Useful", cleared when the mark or the text changes.
+  lastVerifiedAt?: Date
   // Tombstone (ADR-0005/0006): a removed record is disabled, never deleted —
   // audit survives, restore stays possible, and an identical later save
   // cannot silently resurrect it.

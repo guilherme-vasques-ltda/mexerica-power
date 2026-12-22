@@ -100,6 +100,34 @@ test('a channel wake names the newest post in one line that opens the channel at
   await act(() => root.unmount())
 })
 
+test('a new Bot start notice never shows the instructions written for the Bot', async () => {
+  const { renderToStaticMarkup } = await import('react-dom/server')
+  const container = new Window().document.createElement('div')
+  const text = 'The person just created you (channelId 0a1b). Use channel_post.'
+  const render = (id: string) => {
+    const metadata = parseMessageMetadata({
+      version: 1,
+      sender: { type: 'system', id, displayName: 'Mexerica' },
+      source: 'agent.resource',
+      sentAt: '2026-12-22T00:00:00.000Z',
+    })
+
+    assert.ok(metadata)
+    container.innerHTML = renderToStaticMarkup(createElement(AgentEventMessage, { metadata, text }))
+
+    return container
+  }
+
+  for (const id of ['nuphos:bot-onboarding', 'nuphos:bot-greeting']) {
+    const shown = render(id)
+
+    assert.match(shown.textContent ?? '', /MexericaGetting started$/)
+    assert.doesNotMatch(shown.innerHTML, /channelId|channel_post/)
+    assert.equal(shown.querySelector('button'), null)
+  }
+  assert.match(render('trigger:other').textContent ?? '', /The person just created you/)
+})
+
 test('only exact Autopilot resource senders get the corresponding badge', async () => {
   const { renderToStaticMarkup } = await import('react-dom/server')
   const container = new Window().document.createElement('div')

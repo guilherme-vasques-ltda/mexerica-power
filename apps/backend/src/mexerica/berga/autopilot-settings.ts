@@ -2,6 +2,8 @@
 import { config } from '@/config'
 import { AppError } from '@/lib/errors'
 
+import { patchedGuardLimits, resumeGuards } from './autopilot-guards-policy'
+import { recordScheduleEvent } from './autopilot-schedule-events'
 import { applyAutopilotKillSwitch, autopilotSettings } from './autopilot-scheduler-store'
 import {
   DEFAULT_COOLDOWN_MINUTES,
@@ -35,9 +37,6 @@ export {
 } from './autopilot-scheduler-store'
 export type { ClaimedSchedule, FinishClaimInput } from './autopilot-scheduler-store'
 export {
-  AUTOPILOT_COOLDOWN_OPTIONS,
-  AUTOPILOT_INTERVAL_OPTIONS,
-  AUTOPILOT_SKIP_REASONS,
   DEFAULT_COOLDOWN_MINUTES,
   DEFAULT_DAILY_AUTO_SEND_LIMIT,
   DEFAULT_DAILY_SCAN_LIMIT,
@@ -45,10 +44,6 @@ export {
   effectiveAutoSendsToday,
   effectiveScansToday,
   isRestrictiveKillSwitchPatch,
-  MAX_DAILY_AUTO_SEND_LIMIT,
-  MAX_DAILY_SCAN_LIMIT,
-  MIN_DAILY_AUTO_SEND_LIMIT,
-  MIN_DAILY_SCAN_LIMIT,
   nextScheduleDate,
   nextSkipScanAt,
   normalizeAutopilotScope,
@@ -146,6 +141,7 @@ async function createInitialSettings(
     dailyAutoSendLimit: patch.dailyAutoSendLimit ?? DEFAULT_DAILY_AUTO_SEND_LIMIT,
     cooldownMinutes: patch.cooldownMinutes ?? DEFAULT_COOLDOWN_MINUTES,
     autoSendsToday: 0,
+    ...patchedGuardLimits(null, patch),
     locale: patch.locale ?? 'en',
     scansToday: 0,
     ...(nextScanAt ? { nextScanAt } : {}),
@@ -207,13 +203,21 @@ function buildUpdatePayload(
   const intervalMinutes = patch.intervalMinutes ?? current.intervalMinutes
   const nextActive = scheduleEnabled && !paused
   const nextScanAt = nextScheduleDate(current, nextActive, intervalMinutes, now)
-  const unset: Record<string, ''> = { scanLeaseId: '', ...auto.unset }
+  const resume = resumeGuards(current, paused, now)
+  const unset: Record<string, ''> = {
+    scanLeaseId: '',
+    scanDueAt: '',
+    ...auto.unset,
+    ...resume.unset,
+  }
   const set: Record<string, unknown> = {
     scheduleEnabled,
     paused,
     intervalMinutes,
     dailyScanLimit: patch.dailyScanLimit ?? current.dailyScanLimit,
     ...auto.set,
+    ...patchedGuardLimits(current, patch),
+    ...resume.set,
     locale: patch.locale ?? current.locale,
     updatedAt: now,
   }
@@ -258,7 +262,13 @@ async function updateExistingSettings(
       { returnDocument: 'after' },
     )
 
-    if (updated) return updated
+    if (updated) {
+      if (current.pausedReason && current.paused && !updated.paused) {
+        await recordScheduleEvent(scope, { event: 'resumed' }, now)
+      }
+
+      return updated
+    }
   }
   throw conflictError()
 }

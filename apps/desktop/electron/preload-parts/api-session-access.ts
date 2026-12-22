@@ -5,6 +5,14 @@ import type { GeneralAccess } from '../../src/api/agent-types'
 export const sessionAccessApi = {
   agentSetNextPromptGeneration: (sessionId: string, teamId: string, generationEnabled: boolean) =>
     ipcRenderer.invoke('agent:setNextPromptGeneration', sessionId, teamId, generationEnabled),
+  agentAnswerSuggestion: (sessionId: string, requestId: string, teamId: string) =>
+    ipcRenderer.invoke('agent:answerSuggestion', sessionId, requestId, teamId),
+  agentMuteAnswerSuggestion: (
+    sessionId: string,
+    requestId: string,
+    teamId: string,
+    muted: boolean,
+  ) => ipcRenderer.invoke('agent:muteAnswerSuggestion', sessionId, requestId, teamId, muted),
   agentGetSessionResources: (sessionId: string, teamId: string) =>
     ipcRenderer.invoke('agent:getSessionResources', sessionId, teamId),
   agentUnlinkSessionResource: (sessionId: string, teamId: string, resourceId: string) =>

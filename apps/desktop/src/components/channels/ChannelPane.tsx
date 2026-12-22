@@ -1,6 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { useMemo, useRef, useState, useSyncExternalStore } from 'react'
 
+import { videoPath } from '../../../shared/mexerica/video-attachments'
 import { api } from '../../api'
 import { useStableCallback } from '../../hooks/useStableCallback'
 import { t } from '../../i18n'
@@ -23,8 +24,13 @@ import { QuoteJumpContext, jumpToMessage } from '../../mexerica/chat-quote/jumpT
 import { QuoteBanner } from '../../mexerica/chat-quote/QuoteBanner'
 import { QuotePopover } from '../../mexerica/chat-quote/QuotePopover'
 import { PanelErrorBoundary } from '../../mexerica/error-recovery/PanelErrorBoundary'
+import { useBotChatPlan } from '../../mexerica/bot-plan/useBotChatPlan'
 import { useChannelPluginPlans } from '../../mexerica/plugins/chatPlanRows'
 import { IncognitoSidePanel, IncognitoToggle } from '../../mexerica/private-room/Incognito'
+import {
+  postChannelVideo,
+  refuseVideo,
+} from '../../mexerica/responses-attachments/post-channel-video'
 import { useBotChatFailure } from '../../mexerica/turn-failure/useBotChatFailure'
 import { BotWhatsappPane } from '../../mexerica/whatsapp/WhatsappPane'
 import { makeAttachmentTurn } from '../agent/panel/attachments'
@@ -156,6 +162,7 @@ export function ChannelPane({
   const botState = useSyncExternalStore(subscribeRuntimeStates, () => runtimeStateOf(bot))
   const preparingFirstReply = runtimeTurnActive(botState)
   const botOwned = ownsBot(teamId, bot, user.id, detail && agents)
+  const canKeepVideo = Boolean(bot && botOwned && detail && !detail.readOnly && !externalDirect)
   const lent = { manage: onOpenAgentSettings, agents, id: channelId }
   const controls = useBotComposerControls([teamId, bot, botOwned, user, refresh, lent], openBot)
   // An agent's visualizations and follow-up chips seed this chat's composer.
@@ -252,7 +259,12 @@ export function ChannelPane({
     )
     let accepted: ReturnType<ComposerSend> = false
 
-    if (destination.refused || (externalDirect && !destination.link)) {
+    if (filePaths.some(videoPath)) {
+      accepted =
+        canKeepVideo && !destination.refused && !destination.link
+          ? sendVideo(text, filePaths, mentions)
+          : refuseVideo()
+    } else if (destination.refused || (externalDirect && !destination.link)) {
       toast.error(t('This external Bot is unavailable in this conversation.'))
     } else if (!destination.link) {
       void postDraft(text, filePaths, mentions, options)
@@ -264,6 +276,27 @@ export function ChannelPane({
     }
 
     return accepted
+  }
+
+  async function sendVideo(...[text, paths, mentions]: Parameters<ComposerSend>) {
+    const sent = await postChannelVideo(paths, {
+      chatId: channelId,
+      teamId,
+      text: text.trim(),
+      mentions: mentions?.map(({ id }) => id),
+      replyTo:
+        replying?.excerpt && replying.id
+          ? { messageId: replying.id, text: replying.text }
+          : replying?.id,
+    })
+
+    if (sent) {
+      setReplying(null)
+      stickToBottom()
+      refresh()
+    }
+
+    return sent
   }
 
   async function sendExternal(id: string, text: string) {
@@ -292,6 +325,11 @@ export function ChannelPane({
   }
 
   async function postDraft(...[text, paths, mentions, options]: Parameters<ComposerSend>) {
+    if (paths.some(videoPath)) {
+      refuseVideo()
+
+      return
+    }
     if (!text.trim() && paths.length === 0) return
     const reply = replying ?? undefined
     const key = [reply?.id, text, ...paths].join('\n')
@@ -349,12 +387,22 @@ export function ChannelPane({
     },
     Boolean(bot && botOwned && detail && !detail.readOnly),
   )
+  // Mexerica (MEX-2043): the Bot's checklist of its owner's private chat, as the server proves it theirs.
+  const botPlan = useBotChatPlan(
+    {
+      teamId,
+      channelId,
+      enabled: Boolean(bot && botOwned && detail && !detail.readOnly),
+      turnActive: preparingFirstReply,
+    },
+    messages,
+  )
   const timelineRows = useMemo(
     () =>
-      failure.length === 0 && pluginPlans.rows.length === 0
+      failure.length === 0 && pluginPlans.rows.length === 0 && botPlan.rows.length === 0
         ? extraRows
-        : [...extraRows, ...failure, ...pluginPlans.rows],
-    [extraRows, failure, pluginPlans.rows],
+        : [...extraRows, ...failure, ...pluginPlans.rows, ...botPlan.rows],
+    [extraRows, failure, pluginPlans.rows, botPlan.rows],
   )
 
   return (
@@ -479,20 +527,23 @@ export function ChannelPane({
               >
                 <Composer
                   aboveStatus={
-                    replying ? (
-                      replying.excerpt ? (
-                        <QuoteBanner quote={replying} onCancel={() => setReplying(null)} />
+                    <>
+                      {botPlan.strip}
+                      {replying ? (
+                        replying.excerpt ? (
+                          <QuoteBanner quote={replying} onCancel={() => setReplying(null)} />
+                        ) : (
+                          <ReplyingBanner reply={replying} onCancel={setReplying} />
+                        )
+                      ) : grokWaiting ? (
+                        <ExternalBotHint bots={bridgeBots} channel={channelId} />
                       ) : (
-                        <ReplyingBanner reply={replying} onCancel={setReplying} />
-                      )
-                    ) : grokWaiting ? (
-                      <ExternalBotHint bots={bridgeBots} channel={channelId} />
-                    ) : (
-                      bot &&
-                      botOwned && (
-                        <OnboardingConnectorActions {...{ teamId, channelId, bot, send }} />
-                      )
-                    )
+                        bot &&
+                        botOwned && (
+                          <OnboardingConnectorActions {...{ teamId, channelId, bot, send }} />
+                        )
+                      )}
+                    </>
                   }
                   onSend={send}
                   onStop={() => {}}
@@ -509,6 +560,7 @@ export function ChannelPane({
                   placeholder={t('Message {name}', { name: title })}
                   runtimeControl={controls.runtimeControl}
                   modelSession={controls.modelSession}
+                  videoDestination={canKeepVideo ? { channelId } : 'blocked'}
                 />
               </div>
             </ChatColumn>

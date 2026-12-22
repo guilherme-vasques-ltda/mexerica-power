@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Mexerica: Account → Device apps (MEP-1615), the same words as Desktop. -->
+<resources>
+    <string name="mexerica_device_apps_title">기기 앱</string>
+    <string name="mexerica_device_apps_private">앱 접근은 Bot과의 비공개 채팅에서만 사용할 수 있어요.</string>
+    <string name="mexerica_device_apps_can_connect">연결할 수 있는 앱: %1$s</string>
+    <string name="mexerica_device_apps_no_apps">호환되는 앱이 없어요.</string>
+    <string name="mexerica_device_apps_not_verified">호환되는 앱을 확인할 수 없어요.</string>
+    <string name="mexerica_device_apps_load_failed">기기를 불러올 수 없습니다.</string>
+    <string name="mexerica_device_apps_none">다른 기기가 없습니다.</string>
+    <string name="mexerica_device_apps_calendar">캘린더</string>
+    <string name="mexerica_device_apps_reminders">미리 알림</string>
+    <string name="mexerica_device_apps_notes">메모</string>
+    <string name="mexerica_device_apps_contacts">연락처</string>
+    <string name="mexerica_device_apps_location">위치</string>
+</resources>

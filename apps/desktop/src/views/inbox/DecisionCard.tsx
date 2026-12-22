@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { X } from 'lucide-react'
 import { useEffect, useState } from 'react'
 
@@ -21,6 +22,8 @@ import { PushedFiles } from '../../components/channels/ChannelFiles'
 import { useBotCredentials } from '../../components/channels/useBotCredentials'
 import { Button } from '../../components/ui/button'
 import { t } from '../../i18n'
+import { maySuggestAnswer } from '../../mexerica/berga/answer-suggestion'
+import { SuggestedAnswer } from '../../mexerica/berga/SuggestedAnswer'
 
 import { AnswerFailure } from './AnswerFailure'
 import { KeyHint } from './KeyHint'
@@ -109,7 +112,11 @@ export function DecisionCard({
 
   return (
     <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
-      <article className="mx-auto flex w-full max-w-[640px] flex-col px-6 pb-10 pt-12">
+      <article
+        data-inbox-card={request.id}
+        tabIndex={-1}
+        className="mx-auto flex w-full max-w-[640px] flex-col px-6 pb-10 pt-12 outline-none"
+      >
         <QuestionSource
           conversation={source}
           askedAt={request.askedAt}
@@ -140,6 +147,14 @@ export function DecisionCard({
               <div className="mt-3 flex flex-col">
                 <PushedFiles teamId={teamId} groupIds={page.files} />
               </div>
+            )}
+            {maySuggestAnswer(request, conversation) && (
+              <SuggestedAnswer
+                teamId={teamId}
+                sessionId={sessionId}
+                request={request}
+                onAnswer={onAnswer}
+              />
             )}
             <div className="mt-2">
               <DecisionOptions

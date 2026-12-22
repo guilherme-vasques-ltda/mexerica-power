@@ -39,6 +39,7 @@ export const agentApi = {
       text?: string
       questions?: { choices?: string[]; text?: string }[]
       answeredIn?: 'inbox'
+      suggestedFrom?: string
     },
   ) => ipcRenderer.invoke('agent:answerDecision', sessionId, requestId, teamId, answer),
   agentMoveConversationRuntime: (

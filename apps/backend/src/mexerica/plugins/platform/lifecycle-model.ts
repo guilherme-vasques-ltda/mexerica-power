@@ -27,6 +27,8 @@ export type Outcome = {
 /** What the official backend code of a plugin gets while it is being switched on. */
 export type ActivationHost = {
   readonly generation: number
+  /** Aborts as soon as this generation is switched off. Pass it to every outbound call. */
+  readonly signal: AbortSignal
   /** Throws unless this generation is still the live one. Call before every effect. */
   guard(): Promise<void>
   handler(name: string, fn: (input: unknown, guard: () => Promise<void>) => unknown): void
@@ -43,8 +45,9 @@ export type LifecycleDeps = {
   module: (pluginId: string) => PluginModule | undefined
   activity: ActivitySink
   sealer?: NonNullable<Parameters<typeof secretsStatus>[2]>
-  /** Called once an instance is active, and as soon as a switch-off has blocked it. Errors are ignored. */
+  /** Called once an instance is active. Errors are ignored. */
   onActive?: (key: InstanceKey) => Promise<unknown>
+  /** Clears what the instance left waiting. A failure keeps it blocked until a later stop clears it. */
   onStop?: (key: InstanceKey) => Promise<unknown>
 }
 

@@ -56,6 +56,7 @@ function modelReferences(selections: readonly Selection[], raw: unknown) {
       if (!nonnegative(page) || page === 0 || page > range.lastPage - range.firstPage + 1) continue
       references[index]?.push({ kind: 'pdf', page: range.firstPage + page - 1, excerpt: text })
     } else if (
+      range.kind === 'audio' &&
       nonnegative(startMs) &&
       nonnegative(endMs) &&
       startMs < endMs &&
@@ -80,7 +81,7 @@ export function attachmentCoverage(selections: readonly Selection[], reported: u
     const fullSourceSent =
       range.kind === 'pdf'
         ? range.firstPage === 1 && range.lastPage === range.pageCount
-        : range.startMs === 0 && range.endMs === range.durationMs
+        : range.kind === 'audio' && range.startMs === 0 && range.endMs === range.durationMs
 
     return {
       id,

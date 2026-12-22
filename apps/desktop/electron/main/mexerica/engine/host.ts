@@ -1,3 +1,4 @@
+/* eslint-disable max-lines -- Media turns share the existing conversation adapters. */
 import { randomUUID } from 'node:crypto'
 import { rmSync } from 'node:fs'
 
@@ -19,6 +20,7 @@ import { runNativeConversation } from './native-conversation.ts'
 import { nativeTrial } from './native-trial.ts'
 import { OriginalPdfEngine } from './original-pdf-engine.ts'
 import { checkedTools, engineProtocol, projectSettings } from './policy.ts'
+import { turnPublicSearch } from './public-search.ts'
 import { createProfile, engineProfile, scopeOf, verifiedProgram } from './profile.ts'
 import { attachmentIngress } from './responses-attachment-ingress.ts'
 import { inspectWorker } from './turn.ts'
@@ -54,8 +56,9 @@ export class EngineHost {
   readonly attachmentIngress = attachmentIngress(
     () => this.options.responsesAttachments,
     (id, model, conversation = '', revision) =>
-      this.ready(id, { model, conversation, revision, prompt: '', text: () => undefined }),
+      this.ready(id, { model, conversation, revision, prompt: '', text: () => {} }),
     () => this.originalPdf,
+    () => this.options.nativeProviders,
   )
   constructor(options: Options) {
     this.options = options
@@ -260,7 +263,7 @@ export class EngineHost {
 
     if (!source?.record) return 'route'
     const { instanceId, model, conversation } = request
-    const turn = { model, conversation, prompt: '', text: () => undefined }
+    const turn = { model, conversation, prompt: '', text: () => {} }
     const ready = await this.ready(instanceId, turn)
 
     return nativeTrial(source, ready, request, () => readBinding(this.options.keys, ready.account))
@@ -274,15 +277,22 @@ export class EngineHost {
       executeTurn(ready, request, {
         adapter: selected,
         originalPdf: this.originalPdf,
+        nativeProviders: this.options.nativeProviders,
         responsesAttachments: this.options.responsesAttachments,
         currentBinding: () => readBinding(this.options.keys, ready.account),
         monitorAccount: () => this.options.monitorAccount?.(),
       })
 
+    const attachments = this.options.responsesAttachments
+    const videoVia = turn.attachments && attachments?.videoVia(turn.attachments)
+
+    if (videoVia && turnPublicSearch(turn, ready.identity)) throw unavailable()
+
     return adapter ||
-      (turn.attachments && this.options.responsesAttachments?.isOriginal(turn.attachments))
+      (turn.attachments && attachments?.isOriginal(turn.attachments)) ||
+      videoVia === 'responses'
       ? run(turn, adapter)
-      : runNativeConversation(id, turn, ready, this.options.nativeProviders, run)
+      : runNativeConversation(id, turn, ready, this.options.nativeProviders, run, Boolean(videoVia))
   }
 
   close() {

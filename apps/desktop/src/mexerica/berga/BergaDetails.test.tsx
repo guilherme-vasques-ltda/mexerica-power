@@ -30,6 +30,7 @@ mock.module('../private-room/use-private-room', () => ({
 }))
 mock.module('./queries', () => ({ useBergaBotSections: () => bergaSections }))
 mock.module('./director/DirectorEntry', () => ({ DirectorEntry: () => null }))
+mock.module('./history/HistoryEntryButton', () => ({ HistoryEntryButton: () => null }))
 mock.module('../files/BotFiles', () => ({
   BotFilesSection: ({ bot, owned }: { bot: string; owned: boolean }) => (
     <section data-files={bot} data-owned={String(owned)} />

@@ -3,6 +3,7 @@
 // turn, rendered as plain text for the first prompt of a freshly created inner
 // session. Split out of preview-transcript.ts, which sits at the max-lines
 // limit.
+import { isReportedPlanPart, reportedPlanText } from '@/lib/agent/reported-plan'
 import { MODEL_CONTEXT_PART, modelContextText } from '@/mexerica/model-context'
 import { renderStoredMessage } from '@/mexerica/stored-message-text'
 
@@ -33,6 +34,7 @@ function partText(part: unknown): string | null {
   if (value.type === MODEL_CONTEXT_PART) return modelContextText(value)
   if (value.type === 'data-steering' && value.data && typeof value.data === 'object')
     return steeringHistoryText(value.data)
+  if (isReportedPlanPart(part)) return reportedPlanText(part)
   if (typeof value.type === 'string' && value.type.startsWith('tool-')) {
     const name = value.type.slice('tool-'.length)
     const input = value.input === undefined ? '' : ` ${JSON.stringify(value.input)}`

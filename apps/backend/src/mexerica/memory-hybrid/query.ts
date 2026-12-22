@@ -5,6 +5,7 @@ import { config } from '@/config'
 import { skipAutomaticRecall } from '@/mexerica/memory-guidance'
 
 import { localEncoder } from './encoder'
+import { noteSemanticFallback } from './health'
 import { cosine, semanticQuery, validVector } from './rank'
 
 import type { Encoder } from './encoder'
@@ -73,6 +74,8 @@ export async function methodMatches(
       .sort((a, b) => b.score - a.score)
       .map((row) => row.id)
   } catch {
+    noteSemanticFallback()
+
     return []
   }
 }

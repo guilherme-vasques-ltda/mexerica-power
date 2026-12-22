@@ -8,6 +8,7 @@ import {
   ChartNoAxesColumn,
   FolderOpen,
   Inbox,
+  Mail,
   Archive,
   SquarePen,
   Brain,
@@ -31,6 +32,7 @@ import {
 import { t } from '../i18n/index.ts'
 import { BERGA_TOWER_NAV_ITEM } from '../mexerica/berga/nav.ts'
 import { BERGA_TOWER_PAGE } from '../mexerica/berga/page.ts'
+import { MAIL_PAGE } from '../mexerica/mail/page.ts'
 import { PERSONAL_NOTES_PAGE } from '../mexerica/personal-notes/contract.ts'
 import { PERSONAL_PEOPLE_PAGE } from '../mexerica/personal-people/contract.ts'
 import { SHARED_TASKS_PAGE } from '../mexerica/shared-tasks/contract.ts'
@@ -113,6 +115,7 @@ export function isFullWidthTeamPage(active: string): boolean {
     active === SHARED_TASKS_PAGE ||
     active === PERSONAL_PEOPLE_PAGE ||
     active === PERSONAL_NOTES_PAGE ||
+    active === MAIL_PAGE ||
     active === RESOURCE_MONITOR_PAGE ||
     isDrivePage(active)
   )
@@ -126,6 +129,7 @@ const MAIN_PANE_NAV_ITEMS = [
   { key: SHARED_TASKS_PAGE, label: t('Shared tasks'), icon: ListTodo },
   { key: PERSONAL_PEOPLE_PAGE, label: t('People'), icon: Users },
   { key: PERSONAL_NOTES_PAGE, label: t('Notes'), icon: NotebookPen },
+  { key: MAIL_PAGE, label: t('Email'), icon: Mail },
   HOME_NAV_ITEM,
   BERGA_TOWER_NAV_ITEM,
   { key: 'team.schedule', label: t('Automation calendar'), icon: CalendarDays },
