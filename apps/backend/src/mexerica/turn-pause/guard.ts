@@ -26,6 +26,7 @@ export type TurnPauseGuardArgs = {
     turnKey: string
     streamId: () => string
     channelId?: string
+    askedByTeammate?: true
   }
   signal: () => AbortSignal
   emit: (frame: Record<string, unknown>) => void
@@ -97,6 +98,7 @@ export function createTurnPauseGuard(args: TurnPauseGuardArgs) {
         tool: verdict.tool,
         summary: observer.summary(),
         ...(scope.channelId ? { channelId: scope.channelId } : {}),
+        ...(scope.askedByTeammate ? { askedByTeammate: true as const } : {}),
         pausedAt,
         expiresAt: new Date(pausedAt.getTime() + args.ttlMs),
       })

@@ -20,6 +20,8 @@ type RunState = {
 type Args = {
   teamId: string
   userId: string
+  /** Who the turn runs as, when it is not the conversation's owner. */
+  actorUserId?: string
   sessionId: string
   turnKey: string
   channelIds: readonly string[]
@@ -56,6 +58,9 @@ export function turnPausing(args: Args): TurnPausing {
       turnKey: args.turnKey,
       streamId: () => args.state().current().streamId,
       ...(args.channelIds.length === 1 ? { channelId: args.channelIds[0] } : {}),
+      ...((args.actorUserId ?? args.userId) === args.userId
+        ? {}
+        : { askedByTeammate: true as const }),
     },
     signal: () => args.state().signal,
     emit: (frame) => {

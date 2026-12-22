@@ -48,6 +48,8 @@ export type TurnPause = {
   /** A tool identifier only; never arguments, results or error text. */
   tool: string | null
   summary: PauseSummary
+  /** The paused turn ran for a teammate's message, not the owner's. */
+  askedByTeammate?: true
   /** The group chat the turn answered, when exactly one: the only place Reassign works. */
   channelId?: string
   pausedAt: Date

@@ -32,10 +32,19 @@ function done(summary: PauseSummary): string {
   return `${String(summary.steps)} tool steps (${String(summary.failed)} with errors)${detail}`
 }
 
+/** Whose request it was, when the turn ran for a teammate: a press does not make it the owner's. */
+const requester = ({ askedByTeammate }: Pick<TurnPause, 'askedByTeammate'>) =>
+  askedByTeammate
+    ? [
+        "The request being carried on came from a teammate, not from this conversation's owner. Choosing a button is not the owner's request or approval of anything in it.",
+      ]
+    : []
+
 /** What the same Bot reads when the person chooses Continue. */
-export function continueNote(pause: Reason): string {
+export function continueNote(pause: Reason & Pick<TurnPause, 'askedByTeammate'>): string {
   return [
     `This turn was paused because ${pauseReason(pause)}. The person chose to continue.`,
+    ...requester(pause),
     'Nothing is run again for you: the step that was in progress is not repeated.',
     'Do not repeat that step the same way. Look at what you already have and change your approach: another tool, different input, or a smaller step. Say in one sentence what you will do differently. If you are stuck, ask the person.',
     'Anything that needs approval asks again.',

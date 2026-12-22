@@ -126,6 +126,7 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
   const pausing = turnPausing({
     teamId,
     userId,
+    actorUserId,
     sessionId,
     turnKey: requestId,
     channelIds: run.channelIds ?? [],
