@@ -51,6 +51,8 @@ export function botStorageCapabilities(
           botStorageDocuments: true,
           driveOwnPlace: true,
           driveMove: true,
+          // Folders are made, renamed and deleted on their own (MEP-1805).
+          driveFolders: true,
         }
       : {}),
     ...(settings.s3 ? { botStorageS3: true, botStorageMove: true } : {}),
