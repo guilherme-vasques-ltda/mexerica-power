@@ -172,6 +172,8 @@ test('a search the server cannot do is refused before asking it', async () => {
     '-from:bia',
     'in:"all mail"',
     'is:important',
+    'is:constructor',
+    'is:__proto__',
     'before:yesterday',
     'after:2026/02/31',
     'newer_than:7',

@@ -169,7 +169,7 @@ const FILTERS: Record<string, (value: string) => SearchObject | undefined> = {
   to: (to) => ({ to }),
   cc: (cc) => ({ cc }),
   subject: (subject) => ({ subject }),
-  is: (value) => IS[value.toLowerCase()],
+  is: (value) => (Object.hasOwn(IS, value.toLowerCase()) ? IS[value.toLowerCase()] : undefined),
   before: (value) => ({ before: dayOf(value) }),
   after: (value) => ({ since: dayOf(value) }),
   newer_than: (value) => ({ since: daysBack(value.toLowerCase()) }),
