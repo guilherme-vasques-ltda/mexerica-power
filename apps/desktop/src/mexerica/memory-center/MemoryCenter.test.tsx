@@ -60,6 +60,8 @@ const memory: AgentMemoryItem = {
     expired: false,
   },
 }
+let listed = [memory]
+let conflicts: string[] = []
 const task = {
   teamId: 't',
   isOwner: true,
@@ -117,6 +119,11 @@ Object.assign(dom, {
           ],
         }
       if (cmd.op === 'decide') return { ok: true, outcome: 'candidate' }
+      if (cmd.op === 'batch') {
+        if (revoked) throw new Error('denied')
+
+        return { ok: true, done: cmd.items.length - conflicts.length, conflicts }
+      }
       if (cmd.op === 'targets')
         return {
           targets: [
@@ -152,12 +159,13 @@ Object.assign(dom, {
       _team: string,
       scope: string,
       state?: string,
+      freshness?: string,
     ) => {
-      memoryReads.push(`${scope}:${state ?? 'live'}`)
+      memoryReads.push(`${scope}:${freshness ?? state ?? 'live'}`)
 
       return {
         enabled,
-        memories: enabled && !empty ? [structuredClone(memory)] : [],
+        memories: enabled && !empty && freshness !== 'soon' ? structuredClone(listed) : [],
         hasMore: false,
         nextCursor: null,
       }
@@ -202,13 +210,24 @@ mock.module('../../components/Table', () => ({
     rows,
     columns,
     onPrimaryAction,
+    selectable,
+    selectedKeys,
+    onSelectedKeysChange,
   }: {
     rows: AgentMemoryItem[]
     columns: Column<AgentMemoryItem>[]
     onPrimaryAction: (row: AgentMemoryItem) => void
+    selectable: boolean
+    selectedKeys: Set<string>
+    onSelectedKeysChange: (keys: Set<string>) => void
   }) =>
     rows.map((row) => (
       <div key={row.id}>
+        {selectable && (
+          <button onClick={() => onSelectedKeysChange(new Set([...selectedKeys, row.id]))}>
+            Pick {row.id}
+          </button>
+        )}
         <button onClick={() => onPrimaryAction(row)}>{row.text}</button>
         {columns.find((column) => column.key === 'validity')?.render(row)}
       </div>
@@ -233,6 +252,8 @@ beforeEach(() => {
   enabled = false
   revoked = false
   empty = false
+  listed = [memory]
+  conflicts = []
   role = 'VIEWER'
   managesInstructions = false
   offersResponseStyle = false
@@ -515,7 +536,7 @@ test('switching scopes only mounts the active list and opens its default filter'
   assert.equal(memoryReads.at(-1), 'personal:live')
   assert.doesNotMatch(host.textContent, /A shared rule/)
   assert.deepEqual(instructionWrites, [])
-  assert.deepEqual(commands, [])
+  assert.deepEqual(new Set(commands.map((cmd) => cmd.op)), new Set(['settings']))
 })
 
 test('team memory and team instruction controls use independent permissions', async () => {
@@ -534,7 +555,7 @@ test('team memory and team instruction controls use independent permissions', as
   await click('Personal instructions')
   assert.doesNotMatch(host.textContent, /Response style|A shared rule/)
   assert.deepEqual(instructionWrites, [])
-  assert.deepEqual(commands, [])
+  assert.deepEqual(new Set(commands.map((cmd) => cmd.op)), new Set(['settings']))
 })
 
 test('old instruction targets mount only their scope and save through the existing editor', async () => {
@@ -622,6 +643,97 @@ test('correction and validity send the reviewed revision and a UTC timestamp', a
       { ...base, change: { action: 'validity', validUntil: new Date(future).toISOString() } },
     ],
   )
+})
+
+test('review filters and batch actions act only on the picked memories', async () => {
+  enabled = true
+  listed = [memory, { ...memory, id: 'm2', text: 'Another fact' }]
+  settings = { ...settings, checks: { stale: 2, soon: 0 } }
+  const batches = () => commands.filter((cmd) => cmd.op === 'batch')
+
+  await render()
+  assert.doesNotMatch(host.textContent, /Still holds/)
+  await click('Need a check (2)')
+  assert.equal(memoryReads.at(-1), 'personal:stale')
+  await click('Pick m')
+  assert.match(host.textContent, /1 memory selected/)
+  await click('Due in 15 days (0)')
+  assert.match(host.textContent, /^(?!.*selected)/)
+  await click('Need a check (2)')
+  await click('Pick m')
+  await click('Pick m2')
+  await click('Still holds')
+  const items = [
+    { id: 'm', revision: 3 },
+    { id: 'm2', revision: 3 },
+  ]
+
+  assert.deepEqual(batches(), [{ op: 'batch', items, action: 'verify' }])
+  assert.doesNotMatch(host.textContent, /selected/)
+
+  await click('Pick m')
+  await click('Set validity')
+  await fill('input[type=datetime-local]', '2000-01-02T10:00')
+  assert.equal(button('Save validity').disabled, true)
+  await fill('input[type=datetime-local]', '2099-01-02T10:00')
+  await click('Save validity')
+  assert.deepEqual(batches().at(-1), {
+    op: 'batch',
+    items: items.slice(0, 1),
+    action: 'validity',
+    validUntil: new Date('2099-01-02T10:00').toISOString(),
+  })
+
+  await click('Pick m')
+  await click('Remove')
+  assert.equal(batches().length, 2)
+  await click('Cancel')
+  assert.equal(batches().length, 2)
+  await click('Remove')
+  const confirm = body.querySelector('[role=alertdialog] button:last-child')
+
+  assert.ok(confirm instanceof dom.HTMLButtonElement)
+  await act(async () => confirm.click())
+  assert.deepEqual(batches().at(-1), { op: 'batch', items: items.slice(0, 1), action: 'remove' })
+})
+
+test('a memory edited after it was picked goes to the server with the revision the person saw', async () => {
+  enabled = true
+  settings = { ...settings, checks: { stale: 1, soon: 0 } }
+  await render()
+  await click('Pick m')
+  await click('Remove')
+  listed = [
+    { ...memory, text: 'Edited elsewhere', governance: { ...memory.governance, revision: 4 } },
+  ]
+  await act(async () => client.invalidateQueries())
+  assert.match(host.textContent, /Edited elsewhere/)
+  const confirm = body.querySelector('[role=alertdialog] button:last-child')
+
+  assert.ok(confirm instanceof dom.HTMLButtonElement)
+  await act(async () => confirm.click())
+  assert.deepEqual(
+    commands.filter((cmd) => cmd.op === 'batch'),
+    [{ op: 'batch', items: [{ id: 'm', revision: 3 }], action: 'remove' }],
+  )
+})
+
+test('a refused batch keeps the selection, and older servers show no filters', async () => {
+  enabled = true
+  revoked = true
+  settings = { ...settings, checks: { stale: 1, soon: 0 } }
+  await render()
+  await click('Pick m')
+  await click('Still holds')
+  assert.match(host.textContent, /1 memory selected/)
+  await click('Removed')
+  assert.doesNotMatch(host.textContent, /Need a check|Pick m/)
+  await click('Team')
+  assert.doesNotMatch(host.textContent, /Need a check|Pick m/)
+  settings = { ...settings, checks: undefined }
+  await click('Personal')
+  assert.match(host.textContent, /One fact/)
+  assert.doesNotMatch(host.textContent, /Need a check|Pick m/)
 })
 
 test('sharing a channel entry requires consent to the displayed audience and entry revision', async () => {

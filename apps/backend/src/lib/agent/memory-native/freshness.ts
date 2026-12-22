@@ -78,3 +78,26 @@ export function memoryFreshness(
 
   return { stale, staleAfterDays }
 }
+
+export const SOON_MS = 15 * DAY_MS
+
+/** Age at which a type starts to be "due soon". At most half of a short period,
+ * so a memory just confirmed does not ask again right away. */
+export const soonAgeMs = (days: number) => days * DAY_MS - Math.min(SOON_MS, (days * DAY_MS) / 2)
+
+/** Which review list a live memory belongs to. Expired and incorrect ones have their own state. */
+export function checkState(
+  input: Parameters<typeof memoryFreshness>[0],
+  now = new Date(),
+): 'stale' | 'soon' | null {
+  const { feedback, validUntil } = input
+
+  if (feedback === 'wrong' || (validUntil && validUntil <= now)) return null
+  const { stale, staleAfterDays } = memoryFreshness(input, now)
+
+  if (stale) return 'stale'
+  if (validUntil) return validUntil.getTime() - now.getTime() <= SOON_MS ? 'soon' : null
+  const age = now.getTime() - confirmedAt(input).getTime()
+
+  return staleAfterDays !== null && age > soonAgeMs(staleAfterDays) ? 'soon' : null
+}

@@ -692,6 +692,88 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Native memory controls', () => {
     expect(await freshness()).toMatchObject({ stale: false })
     expect((await item(key))!.updatedAt.getTime()).toBeGreaterThan(old.getTime())
   })
+  test('review lists follow the period, and a batch confirms, dates or removes only your own', async () => {
+    const ago = (days: number) => new Date(Date.now() - days * 86_400_000)
+    const aged = (text: string, days: number, patch: Partial<AgentMemoryRecord> = {}) =>
+      fact(text, { createdAt: ago(days), updatedAt: ago(days), ...patch })
+    const listed = async (freshness: string, extra = '') => {
+      const response = await app.request(
+        `/agent/memories?teamId=${teamId}&scope=personal&freshness=${freshness}${extra}`,
+        { headers: { authorization: `Bearer ${token}` } },
+      )
+
+      return (await response.json()) as {
+        memories: { id: string }[]
+        nextCursor: string | null
+      }
+    }
+    const ids = async (freshness: string) => (await listed(freshness)).memories.map((m) => m.id)
+    const batch = (items: unknown[], data: object, scope = 'personal') =>
+      call('memories/batch', 'POST', { items, ...data }, token, scope)
+    const soon = await aged('Oitenta dias', 80)
+    const stale = await aged('Noventa e cinco dias', 95)
+    const older = await aged('Cem dias', 100)
+    const ending = await aged('Termina logo', 1, { validUntil: ago(-10) })
+
+    await aged('Recente', 10)
+    await aged('Prefere café', 200, { categories: ['Preferência'] })
+    await aged('Incorreta', 200, { feedback: 'wrong' })
+    await aged('Vencida', 200, { validUntil: ago(1) })
+    await aged('Confirmada', 200, { lastVerifiedAt: ago(2) })
+    await aged('Episódio novo', 1, { type: 'episode' })
+    await aged('Removida', 200, { disabledAt: now })
+    const foreign = await aged('De outra pessoa', 200, { ownerUserId: id() })
+
+    expect(await ids('stale')).toEqual([stale, older])
+    expect(await ids('soon')).toEqual([ending, soon])
+    const first = await listed('stale', '&limit=1')
+
+    expect(first.memories.map((row) => row.id)).toEqual([stale])
+    const rest = await listed('stale', `&limit=1&cursor=${encodeURIComponent(first.nextCursor!)}`)
+
+    expect(rest.memories.map((row) => row.id)).toEqual([older])
+    expect(await (await call('memory-settings')).json()).toMatchObject({
+      checks: { stale: 2, soon: 2 },
+    })
+
+    const mixed = [stale, foreign].map((key) => ({ id: key, revision: 0 }))
+
+    expect((await batch(mixed, { action: 'verify' })).status).toBe(404)
+    expect((await batch(mixed, { action: 'remove' })).status).toBe(404)
+    expect(await item(stale)).not.toHaveProperty('lastVerifiedAt')
+    expect((await item(foreign))?.disabledAt).toBeUndefined()
+    const own = [stale, soon].map((key) => ({ id: key, revision: 0 }))
+    const many = Array.from({ length: 51 }, () => ({ id: id(), revision: 0 }))
+
+    expect((await batch(own, { action: 'verify' }, 'team')).status).toBe(400)
+    expect((await batch(own, { action: 'forget' })).status).toBe(400)
+    expect((await batch(own, { action: 'validity' })).status).toBe(400)
+    expect((await batch([own[0], own[0]], { action: 'verify' })).status).toBe(400)
+    expect((await batch(many, { action: 'verify' })).status).toBe(400)
+
+    expect((await change(soon, 0, { action: 'feedback', feedback: null })).status).toBe(200)
+    expect(await (await batch(own, { action: 'verify' })).json()).toEqual({
+      ok: true,
+      done: 1,
+      conflicts: [soon],
+    })
+    expect(await ids('stale')).toEqual([older])
+    expect((await item(stale))!.updatedAt.getTime()).toBeLessThan(ago(94).getTime())
+    expect(await ids('soon')).toEqual([ending, soon])
+    const validUntil = ago(-60).toISOString()
+
+    expect(
+      await (await batch([{ id: ending, revision: 0 }], { action: 'validity', validUntil })).json(),
+    ).toMatchObject({ done: 1, conflicts: [] })
+    expect((await item(ending))?.validUntil).toEqual(new Date(validUntil))
+    expect(await ids('soon')).toEqual([soon])
+    expect(
+      await (await batch([{ id: older, revision: 0 }], { action: 'remove' })).json(),
+    ).toMatchObject({ done: 1 })
+    expect(await get(older)).toBeNull()
+    expect((await call(`memories/${older}/restore`, 'POST')).status).toBe(200)
+    expect(await get(older)).not.toBeNull()
+  })
   test('a memory confirmed as Useful does not bring back a suggestion older than the mark', async () => {
     const old = new Date(Date.now() - 200 * 86_400_000)
     const later = new Date(old.getTime() + 1000)

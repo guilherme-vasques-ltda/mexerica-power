@@ -9,6 +9,8 @@ import { useCurrentUser } from '../hooks/useCurrentUser'
 import { useToolbarSlot } from '../hooks/useToolbarControls'
 import { t } from '../i18n'
 import { MemoryCenter } from '../mexerica/memory-center/MemoryCenter'
+import { useCenterRead } from '../mexerica/memory-center/queries'
+import { ReviewBar } from '../mexerica/memory-center/ReviewBar'
 
 import { applyFilter } from './cloud/shared'
 import { MemoryDetailPane } from './memories/MemoryDetailPane'
@@ -105,6 +107,16 @@ function MemoryList({
     onCount?.(rows.length)
   }, [rows.length, onCount])
 
+  const { data: settings } = useCenterRead(
+    { teamId, userId },
+    { op: 'settings' },
+    scope === 'personal' && stateFilter === 'live',
+  )
+  const usable =
+    state.kind !== 'ready' || (state.enabled && (state.memories.length > 0 || list.freshness))
+  // A server that counts what needs a check also filters and changes several at once.
+  const checks =
+    scope === 'personal' && stateFilter === 'live' && usable ? settings?.checks : undefined
   const { scores } = useMemoryScorecard(teamId, rows)
   const row = rows.find((memory) => memory.id === selectedId)
   const selected =
@@ -124,8 +136,23 @@ function MemoryList({
           selected ? 'flex-1 min-w-0 border-r border-line-control/60' : 'flex-1 min-w-0',
         )}
       >
+        {checks && (
+          <ReviewBar
+            owner={{ teamId, userId }}
+            checks={checks}
+            freshness={list.freshness}
+            onFreshness={list.setFreshness}
+            selected={rows.flatMap(({ id }) => {
+              const revision = list.checked.get(id)
+
+              return revision === undefined ? [] : [{ id, revision }]
+            })}
+            onClear={() => list.setCheckedIds(new Set())}
+          />
+        )}
         <MemoryRows
           list={list}
+          selectable={Boolean(checks)}
           openMemory={openMemory}
           scope={scope}
           rows={rows}

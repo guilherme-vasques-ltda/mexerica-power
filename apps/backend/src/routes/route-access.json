@@ -341,6 +341,7 @@
   "PUT /agent/mexerica-transcription/preferences": "user",
   "PUT /agent/mexerica-transcription/bots/:botId/tools": "user",
   "POST /agent/memories/:memoryId/manage": "user",
+  "POST /agent/memories/batch": "user",
   "POST /agent/memory-methods": "user",
   "POST /agent/method-proposals/:id/answer": "user",
   "POST /agent/memory-reviews/:id": "user",
