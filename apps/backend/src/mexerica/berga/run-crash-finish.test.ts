@@ -26,6 +26,8 @@ useAgentDb({
   getConversationMessages: async () => [],
 })
 
+// The server's own wiring, as it boots.
+await import('@/index-app')
 const { pauseEnded } = await import('@/mexerica/turn-pause/ended')
 const { TurnPaused } = await import('@/mexerica/turn-pause/guard')
 const { persistInterruptedPreviewTurn } = await import('@/routes/agent/chat-preview-finish')
@@ -66,8 +68,6 @@ test('a turn paused for the person to decide has not ended: Berga hears of it on
   ends.length = 0
   await turn(true, new Error('aborted'), new TurnPaused('paused'))
   expect(ends).toEqual([])
-  // The server's own wiring, as it boots.
-  await import('@/index-app')
   pauseEnded({ ownerUserId: 'u', teamId: 't', sessionId: 'task-1' } as TurnPause)
   expect(ends).toEqual([[{ userId: 'u', teamId: 't', sessionId: 'task-1' }, 'cancelled']])
 })
