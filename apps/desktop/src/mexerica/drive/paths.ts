@@ -41,6 +41,21 @@ export function driveRequest(teamId: string, op: DriveOperation): Request {
   const docs = `${base}/documents`
 
   switch (op.kind) {
+    case 'browser':
+      return { method: 'GET', path: `${base}/browser` }
+    case 'browserDocuments':
+      return { method: 'GET', path: `${base}/browser/documents` }
+    case 'browserFiles': {
+      const { scope } = op.target
+
+      if (scope !== 'personal' && scope !== 'team') throw new Error('Invalid Drive scope')
+      const path = `${base}/browser/${scope}/files`
+
+      return {
+        method: 'GET',
+        path: `${path}?${new URLSearchParams({ folder: op.folder })}`,
+      }
+    }
     case 'list': {
       if (!op.wiki) return { method: 'GET', path: docs }
       const search = new URLSearchParams({ wiki: 'true' })

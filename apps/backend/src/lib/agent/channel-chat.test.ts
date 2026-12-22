@@ -417,7 +417,9 @@ describe('waking a channel’s agents', () => {
       ['agent-a', 'usage'],
       ['agent-b', 'offline'],
     ])
-    expect(JSON.stringify((await channel()).timelineEvents)).not.toContain('429')
+    const recorded = (await channel()).timelineEvents?.map((event) => ({ ...event, at: undefined }))
+
+    expect(JSON.stringify(recorded)).not.toContain('429')
   })
 
   test('posts at the same moment leave one notice per agent', async () => {

@@ -6,8 +6,14 @@ import * as React from 'react'
 import type { Tab } from '../../components/agent/panel/model'
 import type { TextStreamBuffer } from '../../components/agent/panel/streamBuffer'
 
-// The hook only memoizes callbacks, so it runs here without a renderer.
-mock.module('react', () => ({ ...React, useCallback: <T,>(fn: T) => fn }))
+// The hook only memoizes callbacks and reads the signed-in user, so it runs here without a renderer.
+let signedIn: { id: string } | null = null
+
+mock.module('react', () => ({
+  ...React,
+  useCallback: <T,>(fn: T) => fn,
+  useContext: () => signedIn,
+}))
 mock.module('../../lib/frontendErrorReporter', () => ({ reportFrontendError: () => {} }))
 
 const { useTextStreaming: createTextStreaming } =
@@ -415,4 +421,29 @@ test('reduced motion takes the same time as full motion', () => {
   const reduced = run()
 
   assert.deepEqual(reduced, full)
+})
+
+test('the stop notification names the account of the window that asks for it', () => {
+  const asked: Record<string, unknown>[] = []
+
+  Object.assign(globalThis.window, {
+    api: {
+      apiUrlSync: () => 'https://api.example.test/',
+      agentNotifyStopped: (args: Record<string, unknown>) => {
+        asked.push(args)
+
+        return Promise.resolve()
+      },
+    },
+  })
+  for (const user of [{ id: 'u1' }, null]) {
+    signedIn = user
+    harness().streaming.fireStopNotification({ title: 'Done', body: 'ok' }, 'sess-1')
+  }
+  signedIn = null
+  assert.deepEqual(
+    asked.map((args) => args.owner),
+    ['u1@https://api.example.test', undefined],
+  )
+  assert.equal(asked[0].teamId, 'team')
 })

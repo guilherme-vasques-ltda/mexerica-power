@@ -4,7 +4,7 @@ import path from 'node:path'
 import { isOfficialOpenAi } from '../compatible-provider-bridge.ts'
 
 import { engineProvider } from './inventory.ts'
-import { planToolName } from './plan-turn.ts'
+import { planToolName } from './plan-tool.ts'
 import { originalTopicRelayTool } from './topic-relay.ts'
 
 import type { ProviderProtocol } from '../compatible-provider-bridge.ts'

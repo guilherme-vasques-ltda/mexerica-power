@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import type { ChannelAgent, ChannelMention } from './agent-types.ts'
 import type { ChannelReplyPayload } from './mention-types.ts'
 import type { BotGuestChat, BotGuestMessage, TeamDirectoryMember } from './bot-directory-types.ts'
@@ -88,6 +89,7 @@ export type WindowChannelsApi = {
     body: string
     sessionId: string
     teamId?: string
+    owner?: string
   }): Promise<void>
   agentPostChannelMessage(
     channelId: string,

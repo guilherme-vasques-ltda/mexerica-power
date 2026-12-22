@@ -3,6 +3,8 @@ import { withChatSections } from '../../components/sidebar/chat-sections'
 import { teamSections } from '../../components/sidebar/sections-services'
 import { useSidebarModeNavigation } from '../../components/sidebar/useSidebarModeNavigation'
 import { useCurrentUser } from '../../hooks/useCurrentUser'
+import { t } from '../../i18n'
+import { emptyNavigation, pageLocationForNavigation } from '../../lib/appRoutes'
 import { isDrivePage, isFullWidthTeamPage } from '../../lib/teamOverviewNav'
 import { BergaRail } from '../berga/BergaRail'
 import { BergaRow } from '../berga/BergaRow'
@@ -10,7 +12,8 @@ import { BERGA_TOWER_PAGE } from '../berga/page'
 import { useBergaAttention, useBergaEnabled, useBergaPending } from '../berga/queries'
 import { useBergaSession } from '../berga/shell'
 import { useHiddenAreas } from '../areas/visibility'
-import { useDriveEnabled } from '../drive/useDriveEnabled'
+import { useDriveBrowser } from '../drive/browser'
+import { DRIVE_BROWSER } from '../drive/contract'
 import { usePersonalNotesEnabled } from '../personal-notes/client'
 import { PERSONAL_NOTES_PAGE } from '../personal-notes/contract'
 import { usePersonalPeopleEnabled } from '../personal-people/client'
@@ -69,7 +72,7 @@ export type RailSidebarProps = Pick<
   | 'pendingInvitations'
   | 'onAcceptInvitation'
   | 'onRejectInvitation'
->
+> & { onOpenPath: SidebarProps['onOpenPath'] }
 
 /**
  * Everything the icon rail shares with the list: the tabs' counts and the Dock
@@ -88,11 +91,11 @@ export function useAppRail(props: RailSidebarProps, context: RailContext) {
         context.openBot,
         context.projectRows,
       )
-  const enabled = useDriveEnabled()
   const sharedTaskScope = useSharedTaskScope(teamId)
   const sharedTaskCapability = useSharedTaskCapability(sharedTaskScope)
   const bergaEnabled = useBergaEnabled(teamId)
   const userId = useCurrentUser()?.id ?? ''
+  const { available: driveAvailable } = useDriveBrowser(teamId ?? '', userId)
   const resourceMonitor = useMonitorOffer(teamId ? userId : '')
   const personalTasks = usePersonalTasksEnabled(teamId, userId)
   const peopleEnabled = usePersonalPeopleEnabled(teamId ?? '', userId)
@@ -128,10 +131,16 @@ export function useAppRail(props: RailSidebarProps, context: RailContext) {
       tabs={{ page: context.page, onPage: pickTab, counts, panels: teamView }}
       stats={{ teamId, active, agentSessionId: props.agentSessionId ?? null, onSelect }}
       drive={
-        enabled
+        driveAvailable && teamId && props.onOpenPath
           ? {
               active: isDrivePage(active),
-              onOpen: () => onSelect('team.drive'),
+              onOpen: () => {
+                const page = emptyNavigation({ kind: 'team', teamId }, 'team.drive', {
+                  filter: DRIVE_BROWSER,
+                })
+
+                props.onOpenPath?.(pageLocationForNavigation(page).href, t('Drive'), false)
+              },
             }
           : undefined
       }

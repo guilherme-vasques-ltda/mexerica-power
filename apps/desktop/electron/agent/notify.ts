@@ -1,5 +1,7 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { BrowserWindow, Notification } from 'electron'
 
+import { parseNotificationTarget } from '../../shared/mexerica/notification-target.ts'
 import { authSession } from '../auth-session.ts'
 import { openAsAccount } from '../main/account-for-link.ts'
 import { accountOf } from '../main/account-leave-core.ts'
@@ -35,6 +37,9 @@ function retainNotification(n: Notification): () => void {
   return () => liveNotifications.delete(n)
 }
 
+let clickSeq = 0
+const nextClickSeq = () => ++clickSeq
+
 // Every window's sidebar polls the same mentions, so each is announced once here.
 // Only recent ones matter: an old mention is no longer new to any poll.
 const announcedMentions = new Set<string>()
@@ -47,6 +52,7 @@ export function notifyMention(args: {
   body: string
   sessionId: string
   teamId?: string
+  owner?: unknown
   parentWindow?: BrowserWindow | null
 }): void {
   if (announcedMentions.has(args.messageId)) return
@@ -55,7 +61,10 @@ export function notifyMention(args: {
     if (announcedMentions.size <= MAX_ANNOUNCED_MENTIONS) break
     announcedMentions.delete(oldest)
   }
-  notifyAgentStopped(args)
+  notifyAgentStopped({
+    ...args,
+    target: { kind: 'mention', messageId: args.messageId },
+  })
 }
 
 // Fired by the renderer, not from the stream: a stream ending is not the turn
@@ -67,11 +76,20 @@ export function notifyAgentStopped(args: {
   body: string
   sessionId: string
   teamId?: string
+  target?: unknown
+  /** The account the asking window is in; only believed when it is the one in use now. */
+  owner?: unknown
   parentWindow?: BrowserWindow | null
 }): void {
   const { title, body, sessionId, teamId, parentWindow } = args
-  // Raised for the account in use now; clicked maybe after a switch.
-  const owner = accountOf(authSession.context())
+  // Written by the renderer: a target this app could not have written is not the same as none,
+  // so its click is refused instead of opening the conversation.
+  const target = parseNotificationTarget(args.target)
+  const badTarget = args.target !== undefined && !target
+  const current = accountOf(authSession.context())
+  // Raised for the account its window is in, which must be the one in use now: any other has
+  // no provenance, and its click is not followed.
+  const owner = current !== null && args.owner === current ? current : null
 
   if (!Notification.isSupported()) return
   if (BrowserWindow.getAllWindows().some((w) => w.isFocused())) return
@@ -81,15 +99,18 @@ export function notifyAgentStopped(args: {
   n.on('close', release)
   n.on('click', () => {
     release()
-    // Since raised, the app moved to another account: back to this one first,
-    // then open the conversation in its reloaded workspace.
-    if (owner && teamId && accountOf(authSession.context()) !== owner) {
-      void openAsAccount(owner, () => openAppPath(`/teams/${teamId}/agent/${sessionId}`))
-
-      return
-    }
+    // A click is only followed in the account it was raised for, in the window that raised it:
+    // after a switch, or with no window left, nothing opens and nothing is kept.
+    if (badTarget || !owner || accountOf(authSession.context()) !== owner) return
     if (!parentWindow || !raiseWindow(parentWindow)) return
-    send(parentWindow.webContents, 'agent:focus-session', { sessionId, teamId })
+    // Counted here, as the clicks are made: the workspace follows the newest, whatever order they arrive in.
+    send(parentWindow.webContents, 'agent:focus-session', {
+      sessionId,
+      teamId,
+      target,
+      clickSeq: nextClickSeq(),
+      owner,
+    })
   })
   n.show()
 }

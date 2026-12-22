@@ -80,6 +80,7 @@ function makeSchedulerHarness(
       return Promise.resolve()
     },
     readBriefPrefs: () => Promise.resolve(briefPrefs),
+    pauseIfUnread: () => Promise.resolve(false),
     runDiagnostic: (s, locale, onCreated) => {
       diagnosed.push({ ...s, locale })
       onCreated?.(`prop-${String(diagnosed.length)}`)
@@ -129,6 +130,8 @@ describe('Berga autopilot assisted scheduler', () => {
       revision: 0,
       quietNow: false,
       focusNow: false,
+      unreadPauseLimit: 5,
+      unreadPauseDays: 3,
     })
     expect(effectiveScansToday({ scansDay: '2026-12-12', scansToday: 8 }, '2026-12-13')).toBe(0)
     expect(effectiveScansToday({ scansDay: '2026-12-13', scansToday: 5 }, '2026-12-13')).toBe(5)

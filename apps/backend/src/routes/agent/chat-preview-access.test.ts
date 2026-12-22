@@ -5,6 +5,7 @@ import { expect, test } from 'bun:test'
 import { verifyPreviewMcpToken } from '@/lib/claude-code-preview/mcp-token'
 import { useCredentialListing } from '@/lib/test/doubles/claude-code-credential-listing'
 import { useDb } from '@/lib/test/doubles/db'
+import { useIdentity } from '@/lib/test/doubles/identity'
 import { useTokenRevocation } from '@/lib/test/doubles/token-revocation'
 
 import { previewTurnAccess, renewPreviewTurnEnv } from './chat-preview-access'
@@ -16,6 +17,20 @@ useDb({ db: () => ({ collection: () => ({ findOne: () => Promise.resolve(null) }
 useCredentialListing({
   listSelectedCredentials: () => Promise.resolve([]),
   listSessionCredentials: () => Promise.resolve({ selected: [], unselected: [] }),
+})
+
+const emails: Record<string, string> = {
+  owner: 'owner@example.test',
+  teammate: 'teammate@example.test',
+  temporary: 'someone@mailinator.com',
+}
+let identityDown = false
+
+useIdentity({
+  getNuphosUserById: (id: string) =>
+    identityDown
+      ? Promise.reject(new Error('identity unavailable'))
+      : Promise.resolve({ id, email: emails[id] } as never),
 })
 useTokenRevocation({ waitPastSessionCutoffs: () => Promise.resolve() })
 
@@ -55,4 +70,25 @@ test('a turn starts with a 24h scoped token and renewal gets an 8h one', async (
     own: claims!.own,
   })
   expect(renewal!.exp - renewal!.iat).toBe(8 * 60 * 60)
+})
+
+test('a running turn gets no renewed token for an account on a temporary address', async () => {
+  const renew = (over: Partial<PreviewChatTurnArgs>) =>
+    renewPreviewTurnEnv({ ...args, ...over }, prepared)()
+
+  for (const over of [{ userId: 'temporary' }, { actorUserId: 'temporary' }])
+    await expect(renew(over)).rejects.toMatchObject({ status: 403, code: 'forbidden' })
+
+  const teammate = (await renew({ actorUserId: 'teammate' }))?.NUPHOS_TOKEN
+
+  expect(verifyPreviewMcpToken(teammate!, path)).toMatchObject({ sub: 'teammate', own: 'owner' })
+})
+
+test('a renewal that cannot check the account hands out nothing', async () => {
+  identityDown = true
+  try {
+    await expect(renewPreviewTurnEnv(args, prepared)()).rejects.toThrow('identity unavailable')
+  } finally {
+    identityDown = false
+  }
 })
