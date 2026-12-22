@@ -61,7 +61,7 @@ enum MexericaOfficialMcpTests {
         // The cards, by the contract.
         check(Mcp.known.map(\.id) == ["titanos", "otto", "visor", "higgsfield", "helium10", "junglescout", "conty", "himetrica", "dinzo", "rankagents", "bling"], "the providers in order")
         check(Mcp.known.map(\.name) == ["Titanos", "Otto Doti", "Visor Finance", "Higgsfield", "Helium 10", "Jungle Scout", "Conty", "Himetrica", "Dinzo", "Rank Agents", "Bling"], "their names")
-        check(Mcp.known.map(\.category) == ["sales", "social", "finance", "media", "sales", "sales", "social", "research", "finance", "research"], "their categories")
+        check(Mcp.known.map(\.category) == ["sales", "social", "finance", "media", "sales", "sales", "social", "research", "finance", "research", "sales"], "their categories")
         check(Mcp.known.allSatisfy { !Mcp.text($0.id).isEmpty }, "each has its line")
 
         // The server's list.

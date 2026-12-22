@@ -40,7 +40,7 @@ class OfficialMcpTest {
         val providers = OfficialMcpContract.KNOWN.map { OfficialMcpProvider(it.id, true, false, null) }
         assertEquals(
             listOf(CatalogGridContract.SALES, CatalogGridContract.SOCIAL, CatalogGridContract.FINANCE, CatalogGridContract.MEDIA,
-                CatalogGridContract.SALES, CatalogGridContract.SALES, CatalogGridContract.SOCIAL, CatalogGridContract.RESEARCH, CatalogGridContract.FINANCE, CatalogGridContract.RESEARCH),
+                CatalogGridContract.SALES, CatalogGridContract.SALES, CatalogGridContract.SOCIAL, CatalogGridContract.RESEARCH, CatalogGridContract.FINANCE, CatalogGridContract.RESEARCH, CatalogGridContract.SALES),
             OfficialMcpContract.cards(providers, "").map { it.category })
         assertEquals(listOf("official-mcp:helium10"), OfficialMcpContract.cards(providers, "helium").map { it.slug })
     }
