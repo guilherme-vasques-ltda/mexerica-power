@@ -31,7 +31,7 @@ export function OfficialMcpCard({
         name: provider.name,
         description: provider.available
           ? officialMcpDescription(provider.id)
-          : t('An administrator needs to turn it on'),
+          : `${t('Not turned on yet')} · ${officialMcpDescription(provider.id)}`,
         haystack: '',
       }}
       installed={[]}

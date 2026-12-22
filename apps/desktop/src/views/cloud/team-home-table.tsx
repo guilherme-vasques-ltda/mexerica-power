@@ -7,7 +7,7 @@ import { Button } from '../../components/ui/button'
 import { t } from '../../i18n'
 import { ConnectorsPageFrame } from '../../mexerica/connectors/host'
 import { useConnectorCatalog } from '../../mexerica/use-connector-catalog'
-import { McpIcon, useMcpIcons, withCustomMcpCards } from '../../mexerica/custom-mcp-grid'
+import { McpCardLogo, useMcpIcons, withCustomMcpCards } from '../../mexerica/custom-mcp-grid'
 import * as Plugins from '../../mexerica/composio/catalog-grid'
 import { STICKY_HEADER, useHeaderHeight } from '../../mexerica/composio/use-header-height'
 import { LinearConnectorDetail } from '../../mexerica/linear/LinearConnectorDetail'
@@ -270,7 +270,14 @@ export function IntegrationCatalog({
                       <CatalogConnector
                         key={item.card?.key ?? item.key}
                         item={item}
-                        logo={item.card?.icon ? <McpIcon image={item.card.icon} /> : undefined}
+                        logo={
+                          item.card?.rows[0] && (
+                            <McpCardLogo
+                              address={item.card.rows[0].principal}
+                              picked={item.card.icon}
+                            />
+                          )
+                        }
                         installed={installed}
                         connectedSummary={connectedSummary}
                         sharingSummary={connectionOwnership(installed, sharing, own ? 1 : 0)}

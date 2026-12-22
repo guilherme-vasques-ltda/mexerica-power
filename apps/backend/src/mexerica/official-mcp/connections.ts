@@ -11,7 +11,7 @@ import { availableProvider, privateMediaEnabled, providerAvailable } from './ava
 import { closeConnection, connectionView, discardPending } from './grants'
 import { currentEntry } from './membership'
 import { freeName } from './names'
-import { OFFICIAL_MCP_PROVIDER_IDS, officialMcpProvider } from './providers'
+import { OFFICIAL_MCP_PROVIDER_IDS, isClassified, officialMcpProvider } from './providers'
 import { officialMcpConnections, officialMcpPending, ready } from './store'
 
 import type { FlowDeps, OfficialMcpConnectionView } from './grants'
@@ -46,8 +46,9 @@ const accountFilter = (input: Account, provider: OfficialMcpProvider) => ({
 })
 
 /**
- * The catalog for one person: every provider, whether it can be used, and their accounts. The
- * oldest account is also sent as `connection` for apps that know one account per provider.
+ * The catalog for one person: every provider, whether it can be used, and their accounts. One with
+ * no classified tool is left out, since nobody can turn it on, unless the person has an account to
+ * manage. The oldest account is also sent as `connection` for apps that know one per provider.
  */
 export async function listForPerson(input: Person) {
   await ready()
@@ -65,9 +66,11 @@ export async function listForPerson(input: Person) {
           .sort({ createdAt: 1, _id: 1 })
           .toArray()
 
-  return OFFICIAL_MCP_PROVIDER_IDS.map((id) => {
+  return OFFICIAL_MCP_PROVIDER_IDS.flatMap((id) => {
     const provider = officialMcpProvider(id)!
     const accounts = connections.filter((row) => row.provider === id).map(connectionView)
+
+    if (accounts.length === 0 && !isClassified(provider)) return []
 
     return {
       id,

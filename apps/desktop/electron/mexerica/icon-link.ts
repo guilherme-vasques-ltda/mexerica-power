@@ -98,14 +98,14 @@ export function publicLookup(resolve: Resolve = dnsLookup as unknown as Resolve)
 export type OpenLink = (url: URL, signal: AbortSignal) => Promise<IncomingMessage>
 
 /** One GET over https to the checked addresses only, never following a redirect on its own. */
-const openHttps =
-  (resolve?: Resolve): OpenLink =>
+export const openHttps =
+  (accept: string, resolve?: Resolve): OpenLink =>
   (url, signal) =>
     new Promise((resolveResponse, reject) => {
       const req = request(url, {
         method: 'GET',
         lookup: publicLookup(resolve) as never,
-        headers: { accept: ICON_FILE_TYPES.join(', ') },
+        headers: { accept },
         signal,
       })
 
@@ -125,13 +125,16 @@ function checkedUrl(raw: string): URL {
   return url
 }
 
-async function readCapped(res: AsyncIterable<Uint8Array>): Promise<Buffer> {
+export async function readCapped(
+  res: AsyncIterable<Uint8Array>,
+  max = ICON_FILE_MAX_BYTES,
+): Promise<Buffer> {
   const parts: Uint8Array[] = []
   let size = 0
 
   for await (const part of res) {
     size += part.byteLength
-    if (size > ICON_FILE_MAX_BYTES) throw new Error('icon_link_too_large')
+    if (size > max) throw new Error('icon_link_too_large')
     parts.push(part)
   }
 
@@ -139,14 +142,19 @@ async function readCapped(res: AsyncIterable<Uint8Array>): Promise<Buffer> {
 }
 
 /**
- * Reads the image behind an https link: only public addresses, each of at most three redirects
- * checked again before it is dialled, no cookies, 10 seconds, PNG, JPG or SVG, 512 KB at most.
+ * The answer behind an https link: only public addresses, no cookies, and each of at most three
+ * redirects checked again, also by `allowed`, before it is dialled.
  */
-export async function fetchIconLink(raw: string, open: OpenLink = openHttps()): Promise<string> {
-  const signal = AbortSignal.timeout(TIMEOUT_MS)
+export async function openPublicLink(
+  raw: string,
+  open: OpenLink,
+  signal: AbortSignal,
+  allowed: (url: URL) => boolean = () => true,
+): Promise<{ res: IncomingMessage; url: URL; type: string }> {
   let url = checkedUrl(raw)
 
   for (let hop = 0; ; hop += 1) {
+    if (!allowed(url)) throw new Error('icon_link_unreachable')
     const res = await open(url, signal)
     const status = res.statusCode ?? 0
 
@@ -162,13 +170,26 @@ export async function fetchIconLink(raw: string, open: OpenLink = openHttps()): 
       res.resume()
       throw new Error('icon_link_unreachable')
     }
-    const type = (res.headers['content-type'] ?? '').split(';')[0]!.trim().toLowerCase()
 
-    if (!ICON_FILE_TYPES.includes(type)) {
-      res.resume()
-      throw new Error('icon_link_not_image')
+    return {
+      res,
+      url,
+      type: (res.headers['content-type'] ?? '').split(';')[0]!.trim().toLowerCase(),
     }
-
-    return `data:${type};base64,${(await readCapped(res)).toString('base64')}`
   }
+}
+
+/** Reads the image behind an https link: PNG, JPG or SVG, 512 KB and 10 seconds at most. */
+export async function fetchIconLink(
+  raw: string,
+  open: OpenLink = openHttps(ICON_FILE_TYPES.join(', ')),
+): Promise<string> {
+  const { res, type } = await openPublicLink(raw, open, AbortSignal.timeout(TIMEOUT_MS))
+
+  if (!ICON_FILE_TYPES.includes(type)) {
+    res.resume()
+    throw new Error('icon_link_not_image')
+  }
+
+  return `data:${type};base64,${(await readCapped(res)).toString('base64')}`
 }
