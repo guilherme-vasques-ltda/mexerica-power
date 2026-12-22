@@ -58,7 +58,7 @@
     <string name="chats_cancel_reply">Ombogue ñembohovái</string>
     <string name="chats_question_snooze">Opytu’u</string>
     <string name="chats_question_dismiss">Omosê haguã</string>
-    <string name="chats_question_snooze_hour">1 aravo’i</string>
+    <string name="chats_question_snooze_hour">1 aravo</string>
     <string name="chats_question_snooze_tomorrow">Ko\'êrõ, %1$s</string>
     <string name="chats_question_snooze_monday">Ágã lunes oúvape, %1$s</string>
     <string name="chats_question_dismiss_reason">Motivo (opcional) rehegua.</string>

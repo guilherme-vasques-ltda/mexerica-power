@@ -932,6 +932,19 @@ describe('while the person silenced their notices', () => {
     expect(sent.map((r) => r.collapseId)).toEqual(['s-plan', 's-approval', 's-nudge'])
   })
 
+  test('a failure with a question still open rings', async () => {
+    devices = [device('aa')]
+    await silenced().runEnded(
+      run({
+        sessionId: 's-asked',
+        awaitingDecision: 'question',
+        frames: [frame({ type: 'error', errorText: 'Boom' })],
+      }),
+    )
+
+    expect(sent.map((r) => r.collapseId)).toEqual(['s-asked'])
+  })
+
   test('a mention sends only the unread count, and is not held back once the silence ends', async () => {
     const n = silenced()
 

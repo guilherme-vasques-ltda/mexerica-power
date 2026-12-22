@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { mkdtempSync } from 'node:fs'
+import { existsSync, mkdtempSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { before, beforeEach, mock, test } from 'node:test'
@@ -15,12 +15,13 @@ class AtlasHttpError extends Error {
 const HOUR = 3_600_000
 const requests: unknown[][] = []
 let userId = 'ana'
+let userData = ''
 let answer: () => unknown = () => ({})
 let silence: typeof import('./notice-silence.ts')
 let gate: typeof import('./notice-gate.ts')
 
 before(async () => {
-  const userData = mkdtempSync(join(tmpdir(), 'notice-silence-'))
+  userData = mkdtempSync(join(tmpdir(), 'notice-silence-'))
 
   mock.module('electron', {
     namedExports: {
@@ -100,4 +101,13 @@ test('an answer that is no silence reads as off', async () => {
     supported: true,
     silencedUntil: null,
   })
+})
+
+test('leaving the account takes its silence off this computer', async () => {
+  answer = () => ({ version: 1, silencedUntil: 'manual' })
+  await silence.noticeSilence({ type: 'read' })
+  assert.equal(rings(), false)
+  silence.forgetNoticeSilence()
+  assert.equal(rings(), true)
+  assert.equal(existsSync(join(userData, 'notice-silence.json')), false)
 })

@@ -223,7 +223,10 @@ export function createTurnNotifier(deps: TurnNotifierDeps) {
           // Silence never hides approvals, errors, or plans discovered outside MCP.
           if (outcome.kind === 'finished' && !outcome.text.trim() && plan === null) return null
 
-          const waiting = outcome.kind === 'finished' ? plan !== null : outcome.kind !== 'failed'
+          const asked =
+            run.awaitingAuthorization ||
+            (run.awaitingDecision && run.awaitingDecision !== 'client-tool')
+          const waiting = plan !== null || outcome.kind === 'approval' || Boolean(asked)
           const done = outcome.kind === 'failed' ? 'failed' : 'finished'
 
           return {

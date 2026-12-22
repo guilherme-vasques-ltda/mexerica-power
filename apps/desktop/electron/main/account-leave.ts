@@ -4,6 +4,7 @@ import { resetAnalyticsUser } from '../analytics'
 import { commitConfigIf } from '../auth/config.ts'
 import { authSession } from '../auth-session.ts'
 import * as k8s from '../k8s'
+import { forgetNoticeSilence } from '../mexerica/notice-silence.ts'
 import * as podExec from '../pod-exec'
 import * as terminal from '../terminal'
 
@@ -52,6 +53,7 @@ followAccount(authSession, {
     // Closes exec sessions and deletes any node-shell pods.
     podExec.closeAllPodExecSessions()
     resetAnalyticsUser()
+    forgetNoticeSilence()
   },
   reload: reloadWindows,
 })

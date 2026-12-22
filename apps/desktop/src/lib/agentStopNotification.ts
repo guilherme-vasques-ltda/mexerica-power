@@ -175,7 +175,7 @@ export function buildAgentStopNotification(args: {
   return {
     title: title?.trim() || t('Nuphos'),
     body: truncate(stopNotificationBody(outcome, messages)),
-    kind: stopKindOf(outcome.kind, messages),
+    kind: stopKindOf(outcome, messages),
     ...(target ? { target } : {}),
   }
 }
