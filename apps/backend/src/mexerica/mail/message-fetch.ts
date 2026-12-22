@@ -44,8 +44,7 @@ export async function read(client: ImapFlow, uid: number, part: string, max: num
 }
 
 export async function inlineImages(
-  client: ImapFlow,
-  uid: number,
+  read: (part: string, max: number) => Promise<{ bytes: Buffer; over: boolean }>,
   parts: MessageStructureObject[],
   html: string,
 ) {
@@ -57,7 +56,7 @@ export async function inlineImages(
 
     if (!id || !wanted.has(id) || inline.size >= INLINE_IMAGE.count) continue
     if (!INLINE_IMAGE.type.test(part.type) || bytesOf(part) > INLINE_IMAGE.bytes) continue
-    const { bytes, over } = await read(client, uid, numberOf(part), INLINE_IMAGE.bytes)
+    const { bytes, over } = await read(numberOf(part), INLINE_IMAGE.bytes)
 
     if (!over) inline.set(id, `data:${part.type};base64,${bytes.toString('base64')}`)
   }

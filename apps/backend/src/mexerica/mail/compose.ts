@@ -7,7 +7,7 @@ import type { DraftContent } from './drafts'
 
 const people = (list: MailPerson[]) => list.map(({ name, address }) => ({ name, address }))
 
-/** Everyone the message goes to, each once. Bcc is only here: it is never written in the message. */
+/** Everyone the message goes to, each once. Bcc is only here: no recipient sees it. */
 export const recipientsOf = ({ to, cc, bcc }: DraftContent): string[] => [
   ...new Map(
     [...to, ...cc, ...bcc].map(({ address }) => [address.toLowerCase(), address]),
@@ -16,18 +16,22 @@ export const recipientsOf = ({ to, cc, bcc }: DraftContent): string[] => [
 
 export function compose(
   account: AccountRow,
-  { to, cc, subject, text, reply, files }: DraftContent,
+  { to, cc, bcc, subject, text, reply, files }: DraftContent,
   bytes: Buffer[],
 ): Promise<Buffer> {
   const references = [
     ...new Set([...(reply?.references ?? []), ...(reply?.messageId ? [reply.messageId] : [])]),
   ]
 
+  // Gmail reads who gets a message from its headers, and takes Bcc out before it delivers.
+  const keepBcc = account.provider === 'gmail'
+
   return new Promise((resolve, reject) => {
-    new MailComposer({
+    const message = new MailComposer({
       from: { name: account.displayName, address: account.address },
       to: people(to),
       cc: people(cc),
+      ...(keepBcc ? { bcc: people(bcc) } : {}),
       subject,
       text,
       ...(reply?.messageId ? { inReplyTo: reply.messageId } : {}),
@@ -40,11 +44,12 @@ export function compose(
       })),
       disableFileAccess: true,
       disableUrlAccess: true,
+    }).compile()
+
+    message.keepBcc = keepBcc
+    message.build((error, raw) => {
+      if (error) reject(error)
+      else resolve(raw)
     })
-      .compile()
-      .build((error, message) => {
-        if (error) reject(error)
-        else resolve(message)
-      })
   })
 }

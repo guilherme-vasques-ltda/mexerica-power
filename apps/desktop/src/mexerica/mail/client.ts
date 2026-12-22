@@ -2,8 +2,10 @@
 // The page's calls, bound to the person and team that opened it.
 import type {
   ConnectBody,
+  ConnectGmailBody,
   Draft,
   DraftInput,
+  GmailChoices,
   MailAccount,
   MailAttachment,
   MailFolder,
@@ -30,6 +32,9 @@ export function mailClient({ userId, teamId }: MailScope) {
     accounts: async () => (await run<{ accounts: MailAccount[] }>({ kind: 'accounts' })).accounts,
     connect: async (body: ConnectBody) =>
       (await run<{ account: MailAccount }>({ kind: 'connect', body })).account,
+    gmailChoices: async () => (await run<GmailChoices>({ kind: 'gmailChoices' })).addresses,
+    connectGmail: async (body: ConnectGmailBody) =>
+      (await run<{ account: MailAccount }>({ kind: 'connectGmail', body })).account,
     updateAccount: async (accountId: string, body: UpdateAccountBody) =>
       (await run<{ account: MailAccount }>({ kind: 'updateAccount', accountId, body })).account,
     removeAccount: (accountId: string) => run<void>({ kind: 'removeAccount', accountId }),

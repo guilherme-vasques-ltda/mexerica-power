@@ -7,7 +7,7 @@ import { markReconnect, passwordOf } from './accounts'
 import { mailErrors } from './errors'
 import { NETWORK_TIMEOUT_MS, dialPublic } from './network'
 
-import type { AccountRow } from './accounts'
+import type { ImapRow } from './accounts'
 import type { MailDial } from './network'
 
 const IDLE_MS = 60_000
@@ -24,7 +24,7 @@ type Entry = {
 const isSignInFailure = (error: unknown) =>
   (error as { authenticationFailed?: unknown } | null)?.authenticationFailed === true
 
-async function connect(row: AccountRow, dial: MailDial, gone: AbortSignal): Promise<ImapFlow> {
+async function connect(row: ImapRow, dial: MailDial, gone: AbortSignal): Promise<ImapFlow> {
   const target = await dial(row.imap)
 
   if (gone.aborted) throw mailErrors.unreachable()
@@ -72,7 +72,7 @@ export function createImapPool(dial: MailDial = dialPublic) {
   }
 
   async function acquire(
-    row: AccountRow,
+    row: ImapRow,
     signal: AbortSignal,
   ): Promise<{ entry: Entry; client: ImapFlow }> {
     const current = entries.get(row._id)
@@ -113,7 +113,7 @@ export function createImapPool(dial: MailDial = dialPublic) {
    * closes the connection, idle or not.
    */
   async function use<T>(
-    row: AccountRow,
+    row: ImapRow,
     signal: AbortSignal,
     work: (client: ImapFlow) => Promise<T>,
   ): Promise<T> {

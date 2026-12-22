@@ -68,6 +68,8 @@ export const connectBody = z
     smtp: smtpEndpoint,
   })
   .strict()
+/** One of the addresses `GET /accounts/gmail` listed. Its connection stays where the person made it. */
+export const connectGmailBody = z.object({ address, displayName: line(80).default('') }).strict()
 export const updateAccountBody = z
   .object({
     displayName: line(80).optional(),
@@ -81,7 +83,7 @@ export const messagesQuery = z
     folder: z.string().min(1).max(512).default('INBOX'),
     q: z.string().max(300).optional(),
     /** The `nextCursor` of the page before. */
-    cursor: z.string().max(64).optional(),
+    cursor: z.string().max(512).optional(),
   })
   .strict()
 export const actionBody = z
@@ -124,6 +126,7 @@ export const reopenBody = z.object({ revision: z.number().int().positive() }).st
 
 export type MailEndpoint = z.infer<typeof imapEndpoint> | z.infer<typeof smtpEndpoint>
 export type ConnectBody = z.infer<typeof connectBody>
+export type ConnectGmailBody = z.infer<typeof connectGmailBody>
 export type UpdateAccountBody = z.infer<typeof updateAccountBody>
 export type MessagesQuery = z.infer<typeof messagesQuery>
 export type ActionBody = z.infer<typeof actionBody>
@@ -146,6 +149,8 @@ export type MailAccount = {
   color: AccountColor
   status: 'connected' | 'reconnect'
 }
+/** GET /accounts/gmail: connected to Mexerica Plugins by this person and not in E-mail yet. */
+export type GmailChoices = { addresses: string[] }
 export type MailFolder = { path: string; name: string; role: FolderRole; unread: number }
 export type MailPerson = { name: string; address: string }
 export type MessageSummary = {

@@ -52,6 +52,8 @@ export type ConnectBody = {
   imap: MailEndpoint
   smtp: MailEndpoint
 }
+/** One of the addresses `gmailChoices` listed. */
+export type ConnectGmailBody = { address: string; displayName: string }
 export type UpdateAccountBody = { displayName?: string; color?: AccountColor; password?: string }
 
 export type MailState = { mail: { version: number; providers: string[] }; active: boolean }
@@ -63,6 +65,8 @@ export type MailAccount = {
   color: AccountColor
   status: 'connected' | 'reconnect'
 }
+/** Connected to Mexerica Plugins by this person and not in E-mail yet. */
+export type GmailChoices = { addresses: string[] }
 export type MailFolder = { path: string; name: string; role: FolderRole; unread: number }
 export type MailPerson = { name: string; address: string }
 export type MessageSummary = {
@@ -113,8 +117,9 @@ export type SendResult =
 
 /** Everything the page may ask the server for; request.ts turns each into one allowed route. */
 export type MailOp =
-  | { kind: 'state' | 'activate' | 'deactivate' | 'accounts' | 'drafts' }
+  | { kind: 'state' | 'activate' | 'deactivate' | 'accounts' | 'gmailChoices' | 'drafts' }
   | { kind: 'connect'; body: ConnectBody }
+  | { kind: 'connectGmail'; body: ConnectGmailBody }
   | { kind: 'updateAccount'; accountId: string; body: UpdateAccountBody }
   | { kind: 'removeAccount'; accountId: string }
   | { kind: 'folders'; accountId: string }

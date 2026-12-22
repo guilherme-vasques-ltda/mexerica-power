@@ -80,6 +80,7 @@ test('limits, colors, folder roles and actions are the server\u2019s', () => {
 test('every answer of the server is read with the same fields', () => {
   for (const name of [
     'MailAccount',
+    'GmailChoices',
     'MailFolder',
     'MailPerson',
     'MessageSummary',
@@ -89,7 +90,7 @@ test('every answer of the server is read with the same fields', () => {
   ]) {
     const start = new RegExp(`export type ${name} = (?:MessageSummary & )?\\{`, 'u')
 
-    assert.ok(fields(server, start).length >= 2, name)
+    assert.ok(fields(server, start).length >= 1, name)
     assert.deepEqual(fields(app, start), fields(server, start), name)
   }
 })
@@ -126,6 +127,8 @@ test('each operation is exactly one route of the contract', () => {
         { kind: 'deactivate' },
         { kind: 'accounts' },
         { kind: 'connect', body: connect },
+        { kind: 'gmailChoices' },
+        { kind: 'connectGmail', body: { address: 'ana@gmail.com', displayName: '' } },
         { kind: 'updateAccount', accountId: 'a', body: { color: 'blue' } },
         { kind: 'removeAccount', accountId: 'a' },
         { kind: 'folders', accountId: 'a' },
@@ -148,6 +151,8 @@ test('each operation is exactly one route of the contract', () => {
       'POST /deactivate',
       'GET /accounts',
       'POST /accounts',
+      'GET /accounts/gmail',
+      'POST /accounts/gmail',
       'PATCH /accounts/a',
       'DELETE /accounts/a',
       'GET /accounts/a/folders',
@@ -205,6 +210,14 @@ test('request bodies carry the fields the server\u2019s strict schemas name and 
     body({ kind: 'connect', body: { ...connect, username: 'ana', extra: 1 } as never }),
     named(/export const connectBody = z\s*\.object\(\{/u).sort(),
   )
+  assert.deepEqual(
+    body({
+      kind: 'connectGmail',
+      body: { address: 'ana@gmail.com', displayName: 'Ana', password: 'x' } as never,
+    }),
+    ['address', 'displayName'],
+  )
+  assert.match(server, /connectGmailBody = z\.object\(\{ address, displayName: .+\}\)\.strict\(\)/u)
   assert.deepEqual(body({ kind: 'createDraft', body: draft }), [...draftKeys].sort())
   assert.deepEqual(
     body({ kind: 'updateDraft', draftId: 'd', revision: 1, body: draft }),

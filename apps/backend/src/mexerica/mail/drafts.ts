@@ -22,7 +22,13 @@ export const DRAFT_FILES = 'mexerica_mail_draft_files'
 export const DRAFT_SEALED = { sealer: ACCOUNT_SEALED.sealer, fields: ['content'] } as const
 
 /** The message a draft answers: its id here and the headers that keep the conversation together. */
-export type ReplySource = { id: string; messageId?: string; references: string[] }
+export type ReplySource = {
+  id: string
+  messageId?: string
+  references: string[]
+  /** Gmail's own name for the conversation, good only in the account it came from. */
+  threadId?: string
+}
 export type DraftFile = MailAttachment & { sha256: string }
 export type DraftContent = Pick<DraftInput, 'to' | 'cc' | 'bcc' | 'subject' | 'text'> & {
   reply?: ReplySource

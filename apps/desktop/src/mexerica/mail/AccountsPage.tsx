@@ -14,6 +14,7 @@ import { mailClient } from './client'
 import { Field, inputClass } from './ConnectAccountForm'
 import { ACCOUNT_COLORS, MAIL_LIMITS } from '../../../shared/mexerica/mail-contract'
 import { mailError } from './errors'
+import { OpenConnectors } from './GmailFields'
 import { AccountDot } from './parts'
 import { mailKeys } from './queries'
 
@@ -40,6 +41,7 @@ function AccountCard({ scope, account }: { scope: MailScope; account: MailAccoun
   const [changing, setChanging] = useState(account.status === 'reconnect')
   const [removing, setRemoving] = useState(false)
   const [busy, setBusy] = useState(false)
+  const gmail = account.provider === 'gmail'
   const refresh = () => queryClient.invalidateQueries({ queryKey: mailKeys.all(scope) })
   const update = async (body: UpdateAccountBody) => {
     setBusy(true)
@@ -85,7 +87,9 @@ function AccountCard({ scope, account }: { scope: MailScope; account: MailAccoun
       </div>
       {account.status === 'reconnect' && (
         <p className="text-[12.5px] text-status-warning" role="status">
-          {t('The provider no longer accepts the password. Enter a new app password.')}
+          {gmail
+            ? t('Gmail no longer accepts this connection. Connect it again in Connectors.')
+            : t('The provider no longer accepts the password. Enter a new app password.')}
         </p>
       )}
       <div className="flex flex-wrap items-end gap-2">
@@ -107,7 +111,7 @@ function AccountCard({ scope, account }: { scope: MailScope; account: MailAccoun
           {t('Save name')}
         </Button>
       </div>
-      {changing && (
+      {changing && !gmail && (
         <form
           className="flex flex-wrap items-end gap-2"
           onSubmit={(event) => {
@@ -133,7 +137,8 @@ function AccountCard({ scope, account }: { scope: MailScope; account: MailAccoun
         </form>
       )}
       <div className="flex gap-2">
-        {!changing && (
+        {gmail && account.status === 'reconnect' && <OpenConnectors teamId={scope.teamId} />}
+        {!changing && !gmail && (
           <Button size="sm" variant="ghost" onClick={() => setChanging(true)}>
             {t('Change password')}
           </Button>

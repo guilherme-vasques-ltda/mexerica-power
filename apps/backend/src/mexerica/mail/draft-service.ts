@@ -24,11 +24,11 @@ import { mailErrors } from './errors'
 import { runMail } from './plugin'
 
 import type { AccountRow } from './accounts'
+import type { Mailbox } from './by-provider'
 import type { Draft, DraftInput, SendBody, SendResult, UpdateDraftBody } from './contract'
 import type { DraftContent, DraftRow, ReplySource } from './drafts'
-import type { Mailbox } from './messages'
 import type { MailRun, MailScope } from './plugin'
-import type { Smtp } from './smtp'
+import type { Sender } from './smtp'
 
 /** The message is already with the server, or lost on the way: what is recorded cannot change that. */
 const recorded = (step: string, work: Promise<unknown>) =>
@@ -44,7 +44,7 @@ const recorded = (step: string, work: Promise<unknown>) =>
     },
   )
 
-export function createDraftService(mailbox: Mailbox, smtp: Smtp) {
+export function createDraftService(mailbox: Mailbox, sender: Sender<AccountRow>) {
   const view = async (scope: MailScope, row: DraftRow): Promise<Draft> => {
     const accounts = await listAccounts(scope)
 
@@ -78,7 +78,7 @@ export function createDraftService(mailbox: Mailbox, smtp: Smtp) {
       await recorded('release', settle(row, 'draft'))
       throw error
     }
-    const outcome = await smtp.send(account, raw, recipientsOf(content), signal)
+    const outcome = await sender.send(account, raw, recipientsOf(content), signal, content.reply)
 
     if (outcome.state === 'refused') {
       await recorded('refused', settle(row, 'draft'))
@@ -137,7 +137,11 @@ export function createDraftService(mailbox: Mailbox, smtp: Smtp) {
 
         await getAccount(scope, accountId)
         const reply =
-          replyTo && replyTo !== kept?.id ? await source(scope, run, accountId, replyTo) : kept
+          replyTo && replyTo !== kept?.id
+            ? await source(scope, run, accountId, replyTo)
+            : kept && accountId !== row.accountId
+              ? { ...kept, threadId: undefined }
+              : kept
 
         return view(
           scope,
@@ -186,6 +190,8 @@ export function createDraftService(mailbox: Mailbox, smtp: Smtp) {
             throw new AppError(400, 'validation_error', 'Add at least one recipient.')
           const bytes = await Promise.all(content.files.map((file) => fileBytes(scope, file)))
           const raw = await compose(account, content, bytes)
+
+          await sender.ready(account, run)
           const taken = await claimForSending(row)
 
           delivery = deliver(run, account, taken, content, raw)

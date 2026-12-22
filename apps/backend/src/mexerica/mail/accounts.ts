@@ -9,7 +9,13 @@ import { db } from '@/lib/db'
 import { ACCOUNT_COLORS, LIMITS } from './contract'
 import { mailErrors } from './errors'
 
-import type { AccountColor, ConnectBody, MailAccount, UpdateAccountBody } from './contract'
+import type {
+  AccountColor,
+  ConnectBody,
+  ConnectGmailBody,
+  MailAccount,
+  UpdateAccountBody,
+} from './contract'
 import type { MailScope } from './plugin'
 import type { EncryptedSecret } from '@/lib/byos/secrets'
 import type { Filter } from 'mongodb'
@@ -18,23 +24,28 @@ export const ACCOUNTS = 'mexerica_mail_accounts'
 /** Which key seals the credential, for the store and for key rotation. */
 export const ACCOUNT_SEALED = { sealer: 'linear', fields: ['secret'] } as const
 
-export type AccountRow = {
+type CommonRow = {
   _id: string
   teamId: string
   ownerUserId: string
-  provider: 'imap'
   address: string
   displayName: string
   color: AccountColor
-  username: string
-  imap: ConnectBody['imap']
-  smtp: ConnectBody['smtp']
-  secret: EncryptedSecret
   status: MailAccount['status']
   /** Raised when the credential changes, so an open connection made with the old one is dropped. */
   revision: number
   createdAt: Date
 }
+export type ImapRow = CommonRow & {
+  provider: 'imap'
+  username: string
+  imap: ConnectBody['imap']
+  smtp: ConnectBody['smtp']
+  secret: EncryptedSecret
+}
+/** Only the address: the connection, and what it may do, stay with the person's connected accounts. */
+export type GmailRow = CommonRow & { provider: 'gmail' }
+export type AccountRow = ImapRow | GmailRow
 
 export const mailAccounts = () => db().collection<AccountRow>(ACCOUNTS)
 const sealer = sealers[ACCOUNT_SEALED.sealer]
@@ -98,38 +109,54 @@ export async function getAccount(scope: MailScope, id: string): Promise<AccountR
   return row
 }
 
-export const passwordOf = (row: AccountRow) =>
+export const passwordOf = (row: ImapRow) =>
   openFor<string>({ teamId: row.teamId, userId: row.ownerUserId }, row._id, row.secret)
 
-/** Not stored yet: the servers have to accept it first. */
-export async function newAccount(scope: MailScope, body: ConnectBody): Promise<AccountRow> {
+async function commonRow(
+  scope: MailScope,
+  body: Pick<ConnectBody, 'address' | 'displayName'>,
+): Promise<CommonRow> {
   const existing = await listAccounts(scope)
 
   const address = body.address.toLowerCase()
 
   if (existing.length >= LIMITS.accounts && existing.every((row) => row.address !== address))
     throw mailErrors.limit()
-  const id = randomUUID()
   const color =
     ACCOUNT_COLORS.find((name) => existing.every((row) => row.color !== name)) ??
     ACCOUNT_COLORS[existing.length % ACCOUNT_COLORS.length]!
 
   return {
-    _id: id,
+    _id: randomUUID(),
     ...owned(scope),
-    provider: 'imap',
     address,
     displayName: body.displayName,
     color,
-    username: body.username ?? body.address,
-    imap: body.imap,
-    smtp: body.smtp,
-    secret: sealFor(scope, id, body.password),
     status: 'connected',
     revision: 1,
     createdAt: new Date(),
   }
 }
+
+/** Not stored yet: the servers have to accept it first. */
+export async function newAccount(scope: MailScope, body: ConnectBody): Promise<ImapRow> {
+  const row = await commonRow(scope, body)
+
+  return {
+    ...row,
+    provider: 'imap',
+    username: body.username ?? body.address,
+    imap: body.imap,
+    smtp: body.smtp,
+    secret: sealFor(scope, row._id, body.password),
+  }
+}
+
+/** Not stored yet: Gmail has to answer for this address first. */
+export const newGmailAccount = async (
+  scope: MailScope,
+  body: ConnectGmailBody,
+): Promise<GmailRow> => ({ ...(await commonRow(scope, body)), provider: 'gmail' })
 
 /** Connecting an address again replaces its servers and credential and keeps its id, name and color. */
 export async function saveAccount(row: AccountRow): Promise<AccountRow> {
@@ -148,14 +175,19 @@ export async function saveAccount(row: AccountRow): Promise<AccountRow> {
       throw error
     }
   }
+  if (same.provider !== row.provider) throw mailErrors.exists()
   const saved = await mailAccounts().findOneAndUpdate(
-    { ...owned(scope), _id: same._id },
+    { ...owned(scope), _id: same._id, provider: row.provider },
     {
       $set: {
-        username: row.username,
-        imap: row.imap,
-        smtp: row.smtp,
-        secret: sealFor(scope, same._id, passwordOf(row)),
+        ...(row.provider === 'imap'
+          ? {
+              username: row.username,
+              imap: row.imap,
+              smtp: row.smtp,
+              secret: sealFor(scope, same._id, passwordOf(row)),
+            }
+          : {}),
         status: 'connected',
         ...(row.displayName ? { displayName: row.displayName } : {}),
       },
@@ -170,7 +202,7 @@ export async function saveAccount(row: AccountRow): Promise<AccountRow> {
 }
 
 /** The account as it would be with a new credential, to try before it is saved. */
-export const withPassword = (scope: MailScope, row: AccountRow, password: string): AccountRow => ({
+export const withPassword = (scope: MailScope, row: ImapRow, password: string): ImapRow => ({
   ...row,
   secret: sealFor(scope, row._id, password),
   revision: row.revision + 1,

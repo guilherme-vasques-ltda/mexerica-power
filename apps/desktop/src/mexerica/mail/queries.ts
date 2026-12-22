@@ -18,6 +18,7 @@ export const mailKeys = {
   all: ({ teamId, userId }: MailScope) => [...queryKeys.team(teamId), 'mail', userId] as const,
   state: (scope: MailScope) => [...mailKeys.all(scope), 'state'] as const,
   accounts: (scope: MailScope) => [...mailKeys.all(scope), 'accounts'] as const,
+  gmail: (scope: MailScope) => [...mailKeys.all(scope), 'gmail'] as const,
   lists: (scope: MailScope) => [...mailKeys.all(scope), 'list'] as const,
   folders: (scope: MailScope, accountId: string) =>
     [...mailKeys.lists(scope), 'folders', accountId] as const,
@@ -46,6 +47,18 @@ export function useMailState(scope: MailScope, enabled = true) {
 export function useMailAccounts(scope: MailScope) {
   return useQuery(
     { queryKey: mailKeys.accounts(scope), queryFn: () => mailClient(scope).accounts() },
+    queryClient,
+  )
+}
+
+/** Always asked again: the person may have just connected one in Connectors. */
+export function useGmailChoices(scope: MailScope) {
+  return useQuery(
+    {
+      queryKey: mailKeys.gmail(scope),
+      queryFn: () => mailClient(scope).gmailChoices(),
+      staleTime: 0,
+    },
     queryClient,
   )
 }

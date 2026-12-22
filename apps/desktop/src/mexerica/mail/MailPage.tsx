@@ -56,7 +56,7 @@ function TurnOn({ scope }: { scope: MailScope }) {
       icon={Mail}
       title={t('Email')}
       description={t(
-        'Read and answer your email inside Mexerica. Connect an account with an app password. Nothing is sent until you click Send.',
+        'Read and answer your email inside Mexerica. Nothing is sent until you click Send.',
       )}
       primaryAction={{
         label: busy ? t('Turning on…') : t('Turn on Email'),
