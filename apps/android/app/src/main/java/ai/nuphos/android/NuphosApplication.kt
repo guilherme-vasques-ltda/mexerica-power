@@ -86,5 +86,6 @@ class NuphosApplication : Application() {
         authSession.beforeSessionEnd = { pushNotifications.awaitUnregistered() }
         registerActivityLifecycleCallbacks(pushNotifications)
         ai.nuphos.android.phone.PhoneRuntime.install(this)
+        ai.nuphos.android.mexerica.offline.OfflineSends.install(this)
     }
 }

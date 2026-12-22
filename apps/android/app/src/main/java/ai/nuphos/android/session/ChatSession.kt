@@ -27,6 +27,9 @@ import ai.nuphos.android.model.Words
 import ai.nuphos.android.R
 import ai.nuphos.android.mexerica.chatui.MexericaUiCatalog
 import ai.nuphos.android.mexerica.nextprompt.NextPrompt
+import ai.nuphos.android.mexerica.offline.KeptSend
+import ai.nuphos.android.mexerica.offline.KeptState
+import ai.nuphos.android.mexerica.offline.OfflineSends
 import ai.nuphos.android.mexerica.nextprompt.NextPromptCapability
 import ai.nuphos.android.mexerica.nextprompt.NextPromptOffer
 import ai.nuphos.android.mexerica.nextprompt.updateNextPromptGeneration
@@ -378,7 +381,13 @@ class ChatSession(
     internal fun activateQueue(current: () -> Boolean) { serverQueue.invalidate(); queueCurrent = current }
     internal fun deactivateQueue() { queueCurrent = { false }; serverQueue.invalidate() }
     /** A message the server rejected waits for Retry or Edit first, as on iOS: sending something else would lose it. */
-    val canSubmit get() = rejectedSubmission == null && canSubmitNow
+    val canSubmit get() = rejectedSubmission == null && (canSubmitNow || keepsSends)
+    internal val offline = OfflineSends.chat(token, teamId, sessionId)
+    /** The chat shows what an earlier launch kept, and the connection failed when it was read again. */
+    private var readLost by mutableStateOf(false)
+    /** A message sent now stays on this device and goes by itself later (MEP-725). */
+    private val keepsSends get() = offline?.keeps(readLost) == true && permissions.writable && !isArchived && !isChannel && !movingAgent &&
+        uploadDraft == null && (!submissionPending || submissionAccepted)
     private val canSubmitNow get() = !fromDevice && serverQueue.busy.isEmpty() && !movingAgent && !runtimeRecoveryRequired && (!isNative || !steeringUnconfirmed) && permissions.writable && !uploadBusy && (!submissionPending || canEnqueueSteering || queuesBehindOwnTurn) && (!isNative || canReply || canEnqueueSteering || runtimeObservation?.allows("send", RuntimeObservation.now()) == true || (runtimeObservation?.mayAcceptLater ?: true))
     val canCancel get() = confirmingFirstMode || permissions.cancel && !cancelRequested && (if (isNative) runtimeObservation?.allows("cancel", RuntimeObservation.now()) == true else isStreaming)
     val runtimeLabel get() = if (isNative) {
@@ -475,6 +484,7 @@ class ChatSession(
             val detail = readDetail(token, teamId, sessionId)
             if (!hasAiAccess || detailGeneration != detailLoadGeneration) return
             fromDevice = false
+            readLost = false
             keep(detail)
             refreshMetadata(detail, observedAt, watchReadRevision)
             var msgs = detail.messages
@@ -507,6 +517,7 @@ class ChatSession(
         } catch (e: Exception) {
             if (e is CancellationException) throw e
             if (!hasAiAccess || detailGeneration != detailLoadGeneration) return
+            if (fromDevice && offline?.supported == true && connectionLost(e)) { readLost = true; return }
             draftAccessInvalidated = e is NuphosApi.Failure.Unauthorized || (e is NuphosApi.Failure.Http && e.code in setOf(403, 404))
             loadError = e.message
             loaded = true
@@ -629,6 +640,7 @@ class ChatSession(
     fun send(submission: ComposerSubmission): Boolean {
         if (isChannel) return false
         observationClock = RuntimeObservation.now()
+        if (rejectedSubmission == null && keepsSends) return keepOffline(submission)
         if (submission.attachments.isEmpty()) return sendPrepared(submission)
         if (!canSubmit || isStreaming || (isNative && (canReply || canEnqueueSteering))) {
             error = Words(R.string.convtext_attachments_after_run)
@@ -697,9 +709,66 @@ class ChatSession(
                     retainedTransfer = null
                 }
             } catch (e: CancellationException) { throw e }
-            catch (e: Exception) { uploadError = e.message ?: Words(R.string.convtext_upload_failed) }
+            catch (e: Exception) {
+                if (generation == uploadGeneration && offline?.supported == true && connectionLost(e) && keepOffline(draft, transfer = pending.intent)) {
+                    uploadDraft = null
+                    uploadProgress = null
+                    retainedTransfer = null
+                } else uploadError = e.message ?: Words(R.string.convtext_upload_failed)
+            }
             finally { if (generation == uploadGeneration) { uploadBusy = false; uploadJob = null } }
         }
+    }
+
+    private fun connectionLost(e: Throwable) = e is java.io.IOException || e is SseClient.Failure.FirstByteTimeout || e is SseClient.Failure.IdleTimeout ||
+        e is NuphosApi.Failure.Offline || e is NuphosApi.Failure.Unreachable || e is NuphosApi.Failure.TimedOut
+
+    /** Leaves [submission] on this device until the server takes it. [sent] is the turn that may already have carried it. */
+    private fun keepOffline(submission: ComposerSubmission, transfer: AttachmentTransfers.Intent? = null, id: String = newId(), sent: TurnOptions? = null): Boolean {
+        val chat = offline ?: return false
+        val text = submission.text.trim()
+        if (text.isEmpty() && submission.attachments.isEmpty()) return false
+        if (chat.full) { error = Words(R.string.mexerica_offline_not_sent); return false }
+        val attachments = submission.attachments
+        try { if (attachments.isNotEmpty()) transfers.retain(attachments) }
+        catch (e: Exception) { error = e.message; return false }
+        val first = messages.none { it.id != id } && chat.sends.isEmpty()
+        val message = ChatMessage(id = id, role = ChatMessage.Role.User,
+            parts = if (text.isEmpty()) emptyList() else listOf(ChatPart.Text(text = text, state = ChatPart.StreamState.Done)))
+        suggestedPrompt = null
+        error = null
+        scope.launch {
+            val mode = if (!first) null else sent?.permissionMode
+                ?: (confirmFirstMode?.takeIf { permissionMode == PermissionMode.Bypass }?.invoke() ?: permissionMode).raw
+            val body = AgentChatApi.ChatRequest(
+                id = sessionId, teamId = teamId, messages = listOf(message.forWire), streamId = id, permissionMode = mode,
+                credentialAccess = credentialAccess?.json, clientCapabilities = clientCapabilities,
+                runtimeId = outgoingCreationBinding?.runtimeId, agentRuntime = outgoingCreationBinding?.agentRuntime,
+                initialSessionConfig = initialModelPick.takeIf { first }, mexericaProjectId = initialProjectId.takeIf { first },
+            )
+            chat.keep(KeptSend(id, teamId, sessionId, text, requireNotNull(JsonValue.parse(AgentChatApi.chatJson(body))), System.currentTimeMillis(),
+                state = if (sent == null) KeptState.Waiting else KeptState.Unconfirmed, first = first, structured = isNative, transfer = transfer), attachments) { kept ->
+                if (kept) attachments.forEach { it.releaseOwnedCopy() }
+                else { rejectedSubmission = submission; error = Words(R.string.mexerica_offline_not_sent) }
+            }
+        }
+        return true
+    }
+
+    /** The connection fell before the server said it has the message: it leaves the transcript and waits on this device. */
+    private fun keepUnanswered(options: TurnOptions): Boolean {
+        val message = pendingUserMessage ?: return false
+        val submission = pendingSubmission ?: return false
+        if (!keepOffline(submission, preparedTransfer?.intent, message.id, options)) return false
+        messages = messages.filterNot { it.id == message.id }
+        pendingUserMessage = null
+        pendingSubmission = null
+        preparedTransfer = null
+        submissionPending = false
+        isStreaming = false
+        phaseLabel = null
+        currentStreamId = null
+        return true
     }
 
     private fun sendPrepared(submission: ComposerSubmission, transfer: ChatPart? = null): Boolean {
@@ -790,10 +859,12 @@ class ChatSession(
         scrollToLatestRevision += 1
         val firstMode = if (wasEmpty && hasAiAccess) confirmedFirstMode() ?: return else null
         val held = confirmingFirstMode
-        syncTranscriptNow()
+        // The chat request stores the message with its sender; stored earlier without one, a later try could run it twice.
+        if (offline?.supported != true || reply) syncTranscriptNow()
         if (!firstTurnGoesOut(held)) return
         if (!hasAiAccess) return
-        startTurn(TurnOptions(streamId = newId(), resumeReason = if (reply) "runtime-reply" else null, permissionMode = firstMode?.raw, initialSessionConfig = if (wasEmpty) initialModelPick else null,
+        // Sent again after a lost answer, the message finds the turn it may have started by this id.
+        startTurn(TurnOptions(streamId = if (offline?.supported == true && !reply) message.id else newId(), resumeReason = if (reply) "runtime-reply" else null, permissionMode = firstMode?.raw, initialSessionConfig = if (wasEmpty) initialModelPick else null,
             mexericaProjectId = if (wasEmpty) initialProjectId else null))
     }
 
@@ -993,6 +1064,8 @@ class ChatSession(
         data object Aborted : TurnResult()
         /** The server holds the message in the session queue; the idle poll follows its turn. */
         data object Queued : TurnResult()
+        /** No answer came and this device keeps the message, to send it again. */
+        data class Unanswered(val message: String) : TurnResult()
         /** The turn's stream is gone but a run is live: attach to that one. */
         data class Follow(val options: TurnOptions) : TurnResult()
     }
@@ -1029,6 +1102,10 @@ class ChatSession(
                         pendingUserMessage = null
                         serverQueue.refresh()
                         finishTurn(null)
+                        return@launch
+                    }
+                    is TurnResult.Unanswered -> {
+                        if (!keepUnanswered(options)) finishTurn(result.message, false)
                         return@launch
                     }
                     is TurnResult.Failed -> {
@@ -1379,6 +1456,7 @@ class ChatSession(
                 wait = true
                 if (!hasAiAccess) return
                 observationClock = RuntimeObservation.now()
+                if (readLost) { load(); continue }
                 if (!loaded || loadError != null || movingAgent || (!isNative && isStreaming)) continue
                 val generation = transportGeneration
                 val observedAt = RuntimeObservation.now()
@@ -1444,6 +1522,14 @@ class ChatSession(
         return messages.indexOfFirst { it.id == id && it.role == ChatMessage.Role.Assistant }.takeIf { it >= 0 }
     }
 
+    private val clientCapabilities get() = mapOf(
+        "localTools" to JsonValue.Bool(false),
+        "serverQueue" to JsonValue.Bool(true),
+        "secretCard" to JsonValue.Bool(true),
+        "chartTypes" to JsonValue.Arr(listOf("area", "bar", "line", "pie", "donut").map(JsonValue::Str)),
+        "uiCatalog" to JsonValue.Arr(MexericaUiCatalog.announced.map(JsonValue::Str)),
+    )
+
     private suspend fun runTurn(options: TurnOptions, generation: Int): TurnResult {
         val cursor = RuntimeFrameCursor(options.resumeFrom)
         var resumeFrom = options.resumeFrom
@@ -1481,13 +1567,7 @@ class ChatSession(
                 resumeReason = if (firstPost) options.resumeReason else null,
                 permissionMode = options.permissionMode,
                 credentialAccess = credentialAccess?.json,
-                clientCapabilities = mapOf(
-                    "localTools" to JsonValue.Bool(false),
-                    "serverQueue" to JsonValue.Bool(true),
-                    "secretCard" to JsonValue.Bool(true),
-                    "chartTypes" to JsonValue.Arr(listOf("area", "bar", "line", "pie", "donut").map(JsonValue::Str)),
-                    "uiCatalog" to JsonValue.Arr(MexericaUiCatalog.announced.map(JsonValue::Str)),
-                ),
+                clientCapabilities = clientCapabilities,
                 runtimeId = if (shouldResume == true) null else outgoingCreationBinding?.runtimeId,
                 agentRuntime = if (shouldResume == true) null else outgoingCreationBinding?.agentRuntime,
                 initialSessionConfig = if (firstPost && !shouldResume) options.initialSessionConfig else null,
@@ -1559,6 +1639,10 @@ class ChatSession(
             val err = streamError
             if (err is CancellationException) return TurnResult.Aborted
             if (queuedByServer || err is SseClient.Failure.Queued) return TurnResult.Queued
+            if (err != null && offline?.supported == true && pendingSubmission != null && !accepted && resumeFrom == 0 && !options.explicitResume &&
+                !options.continueAfterInterruption && options.resumeReason == null &&
+                (connectionLost(err) || (err is SseClient.Failure.BadStatus && err.code >= 500)))
+                return TurnResult.Unanswered(Words(R.string.convtext_delivery_unconfirmed))
             if (err is SseClient.Failure.BadStatus) {
                 if (pendingSubmission != null && !accepted && err.code >= 500) return TurnResult.Failed(Words(R.string.convtext_delivery_unconfirmed))
                 val conflict = AgentChatApi.conflict(err.code, err.rawBody ?: err.body)
