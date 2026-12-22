@@ -1,6 +1,7 @@
 import { t } from '../../i18n/index.ts'
+import { clockLabel } from '../clock-format/preference.ts'
 
-import type { PlanProgress, PlanStatus } from './plan.ts'
+import type { PlanProgress, PlanStatus, StepCheck } from './plan.ts'
 import type { WorkState } from './workModel.ts'
 
 /** Where the bot is, for the strip above the composer. */
@@ -45,4 +46,20 @@ export function workStateLabel(state: WorkState): string {
     case 'completed':
       return t('Completed')
   }
+}
+
+/** Who vouches for a finished step. */
+export function voucherLabel(checked: StepCheck | undefined): string {
+  return checked ? t('The app checked') : t('The Bot says')
+}
+
+/** What the app saw for a finished step, or that it saw nothing. */
+export function voucherDetail(checked: StepCheck | undefined): string {
+  if (!checked) return t('The Bot says it did this. The app saw no proof of it.')
+  const today = new Date(checked.at).toDateString() === new Date().toDateString()
+  const time = clockLabel(checked.at, today ? undefined : { day: 'numeric', month: 'short' })
+
+  return checked.kind === 'command'
+    ? t('The app saw this command finish without errors ({time}).', { time })
+    : t('The app saw this file being saved ({time}).', { time })
 }

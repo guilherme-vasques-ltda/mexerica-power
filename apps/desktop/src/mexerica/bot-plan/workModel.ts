@@ -1,9 +1,9 @@
 import { runtimeTurnActive } from '../../lib/runtimeExecution.ts'
 
-import { normalizePlan, planProgress } from './plan.ts'
+import { normalizePlan, PLAN_ITEM_LIMIT, planProgress } from './plan.ts'
 
 import type { RuntimeExecution } from '../../lib/runtimeExecution.ts'
-import type { PlanItem } from './plan.ts'
+import type { PlanItem, StepCheck } from './plan.ts'
 
 /** A conversation's last checklist as the server read it, for the Work section. */
 export type WorkPlan = {
@@ -17,13 +17,39 @@ export type WorkPlan = {
   earlier: boolean
 }
 
+function readCheck(value: unknown): StepCheck | null {
+  const { kind, at } = (value ?? {}) as Record<string, unknown>
+
+  return (kind === 'command' || kind === 'file') && typeof at === 'number' ? { kind, at } : null
+}
+
+/**
+ * The steps, each with the check the server gave it. Only this read carries checks: a list in a
+ * message is the agent's own writing, where anything may be claimed.
+ */
+function workItems(steps: unknown[]): PlanItem[] | null {
+  const items: PlanItem[] = []
+
+  for (const step of steps) {
+    const read = normalizePlan({ todos: [step] })
+
+    if (!read) return null
+    const check = readCheck((step as { checked?: unknown }).checked)
+
+    for (const item of read)
+      items.push(check && item.status === 'completed' ? { ...item, checked: check } : item)
+  }
+
+  return items.slice(0, PLAN_ITEM_LIMIT)
+}
+
 /** Null for a conversation without a list and for anything that cannot be read as one. */
 export function readWorkPlan(value: unknown): WorkPlan | null {
   const plan = (value as { plan?: unknown } | null | undefined)?.plan
 
   if (!plan || typeof plan !== 'object') return null
   const { running, steps, actions, message, earlier } = plan as Record<string, unknown>
-  const items = normalizePlan({ todos: steps })
+  const items = Array.isArray(steps) ? workItems(steps) : null
   const { id, index } = (message ?? {}) as { id?: unknown; index?: unknown }
 
   if (!items) return null

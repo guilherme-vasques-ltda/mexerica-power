@@ -6,9 +6,9 @@ import { LoadingText } from '../../components/agent/panel/partChrome'
 import { SummarySection } from '../../components/agent/summary/SummarySection'
 import { t } from '../../i18n'
 
-import { statusLabel, summaryLabel, workStateLabel } from './labels'
+import { statusLabel, summaryLabel, voucherDetail, voucherLabel, workStateLabel } from './labels'
 import { planProgress } from './plan'
-import { PLAN_ICONS } from './planIcons'
+import { PLAN_ICONS, VOUCHER_ICONS } from './planIcons'
 
 import type { LiveLine } from './liveLine'
 import type { PlanItem } from './plan'
@@ -19,14 +19,19 @@ const rowClass =
   'flex w-full min-w-0 items-start gap-2 rounded-md px-1.5 py-1 -mx-1.5 text-start text-[13px] leading-5 transition-colors hover:bg-state-hover focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-line-focus motion-reduce:transition-none'
 
 function StepRow({ item, onOpen }: { item: PlanItem; onOpen: (item: PlanItem) => void }) {
-  const { Icon, className } = PLAN_ICONS[item.status]
-  const past = item.status === 'completed' || item.status === 'dropped'
+  const finished = item.status === 'completed'
+  const { Icon, className } = finished
+    ? VOUCHER_ICONS[item.checked ? 'app' : 'bot']
+    : PLAN_ICONS[item.status]
+  const past = finished || item.status === 'dropped'
+  const side = finished ? voucherLabel(item.checked) : statusLabel(item.status)
+  const go = t('Show in the conversation')
 
   return (
     <li className="flex">
       <button
         type="button"
-        title={t('Show in the conversation')}
+        title={finished ? `${voucherDetail(item.checked)}\n${go}` : go}
         onClick={() => onOpen(item)}
         className={rowClass}
       >
@@ -41,13 +46,9 @@ function StepRow({ item, onOpen }: { item: PlanItem; onOpen: (item: PlanItem) =>
         >
           {item.text}
         </span>
-        {item.status === 'dropped' ? (
-          <span className="shrink-0 text-[11px] leading-5 text-tertiary">
-            {statusLabel(item.status)}
-          </span>
-        ) : (
-          <span className="sr-only">{statusLabel(item.status)}</span>
-        )}
+        <span className={past ? 'shrink-0 text-[11px] leading-5 text-tertiary' : 'sr-only'}>
+          {side}
+        </span>
       </button>
     </li>
   )

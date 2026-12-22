@@ -1,6 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // Preview of the Bot's step list, with made-up steps:
-// ?view=running|checklist|ended|checklist-ended, ?view=work&state=running|paused|completed|no-list, ?theme=light|dark and ?locale=pt-BR.
+// ?view=running|checklist|ended|checklist-ended, ?view=work&state=running|paused|completed|no-list (&done=open unfolds the finished steps), ?theme=light|dark and ?locale=pt-BR.
 // ?source=server reads the lists from what the server streamed and stored (server-turns.json).
 import { useEffect } from 'react'
 import { createRoot } from 'react-dom/client'
@@ -117,7 +117,20 @@ const WORK = {
   paused: { running: false, items: running, earlier: false },
   completed: {
     running: false,
-    items: running.map((item) => ({ ...item, status: 'completed' as const })),
+    items: [
+      { text: 'Ler o contrato do fornecedor', status: 'completed' as const },
+      {
+        text: 'Criar resumo.md',
+        status: 'completed' as const,
+        checked: { kind: 'file' as const, at: Date.now() },
+      },
+      {
+        text: 'Rodar `conferir-planilha contrato.xlsx`',
+        status: 'completed' as const,
+        checked: { kind: 'command' as const, at: Date.now() },
+      },
+      { text: 'Avisar a equipe', status: 'completed' as const },
+    ],
     earlier: false,
   },
   'no-list': { running: true, items: [], actions: 6, earlier: false },
@@ -130,7 +143,7 @@ export function WorkPreview() {
 
   return (
     <div className="flex min-h-screen justify-end bg-surface-main p-6 text-primary">
-      <aside className="flex w-[304px] flex-col gap-3 px-3.5 py-3">
+      <aside data-open-me="" className="flex w-[304px] flex-col gap-3 px-3.5 py-3">
         {work && (
           <WorkSection
             view={work}
@@ -139,6 +152,7 @@ export function WorkPreview() {
           />
         )}
       </aside>
+      {params.get('done') === 'open' && <OpenChecklist />}
     </div>
   )
 }

@@ -122,3 +122,27 @@ test('a turn read only in part claims neither a count nor an earlier list', asyn
 
   expect(await latestWorkPlan(CHAT, from({ frames }))).toEqual({ running: true, steps: [] })
 })
+
+test('a check travels with its finished step, and only in the shape the app writes', async () => {
+  const checked = { kind: 'command', callId: 'c1', at: 5 }
+  const parts = [
+    plan(
+      '1',
+      { ...old, checked },
+      { ...old, status: 'pending', checked },
+      { ...old, checked: { kind: 'word', callId: 'c1', at: 5 } },
+      { ...old, checked: { ...checked, output: 'x' } },
+    ),
+  ]
+  const read = await latestWorkPlan(
+    CHAT,
+    from({ stored: () => Promise.resolve({ ...stored, parts }) }),
+  )
+
+  expect(read?.steps.map((step) => step.checked)).toEqual([
+    checked,
+    undefined,
+    undefined,
+    checked,
+  ] as never)
+})

@@ -50,12 +50,15 @@ export function createPreviewPlanDisplay(
     },
     /**
      * Ties a call already in the log to the step it was made for: the agent's own, on a card
-     * the person can open. Only the saved list changes here; the next report streams it.
+     * the person can open. Only the saved list changes here; the next report streams it,
+     * with what the call's result proved of the steps it says are done.
      */
     observe: (update: Update<'tool'>): void => {
       const call = log.states.get(update.toolCallId)
 
-      if (!call || call.hidden || call.parentToolUseId || !steps.call(update.toolCallId)) return
+      if (!call || call.hidden || call.parentToolUseId) return
+      steps.result(update, call.input)
+      if (!steps.call(update.toolCallId)) return
       log.record(toolCallId, PLAN_TOOL, { todos: steps.list() })
     },
   }
