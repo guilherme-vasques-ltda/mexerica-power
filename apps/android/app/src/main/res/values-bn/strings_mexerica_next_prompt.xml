@@ -4,16 +4,16 @@
     <string name="mexerica_next_prompt_dismiss">খারিজ</string>
     <string name="mexerica_next_prompt_options">প্রস্তাবের বিকল্প</string>
     <string name="mexerica_next_prompt_show_here">এই ডিভাইসে দেখান</string>
-    <string name="mexerica_next_prompt_generate_here">এই টাস্কে তৈরি করুন</string>
+    <string name="mexerica_next_prompt_generate_here">এই জবে তৈরি করুন</string>
     <string name="mexerica_next_prompt_hide_hint">লুকানো শুধু এই ডিভাইসে আপনার জন্য প্রযোজ্য। অন্যরা যা দেখেন তা বদলায় না, AI-এর ব্যবহারও কমে না।</string>
-    <string name="mexerica_next_prompt_off_hint">তৈরি করা বন্ধ করলে এই টাস্কে সবার জন্য নতুন প্রস্তাব থেমে যায়।</string>
-    <string name="mexerica_next_prompt_off">এই টাস্কে পরের বার্তার প্রস্তাব বন্ধ আছে।</string>
+    <string name="mexerica_next_prompt_off_hint">তৈরি করা বন্ধ করলে এই জবে সবার জন্য নতুন প্রস্তাব থেমে যায়।</string>
+    <string name="mexerica_next_prompt_off">এই জবে পরের বার্তার প্রস্তাব বন্ধ আছে।</string>
     <string name="mexerica_next_prompt_turn_on">চালু করুন</string>
     <string name="mexerica_next_prompt_saving">সংরক্ষণ করা হচ্ছে...</string>
     <string name="mexerica_next_prompt_dismissed">প্রস্তাবনা খারিজ করা হয়েছে।</string>
     <string name="mexerica_next_prompt_hidden">এই ডিভাইসে প্রস্তাব লুকানো হয়েছে। সেটিংসে আবার দেখাতে পারবেন।</string>
-    <string name="mexerica_next_prompt_turned_on">এই টাস্কের জন্য প্রস্তাব চালু হয়েছে।</string>
-    <string name="mexerica_next_prompt_turned_off">এই টাস্কের জন্য প্রস্তাব বন্ধ হয়েছে।</string>
-    <string name="mexerica_next_prompt_failed">এই টাস্কের প্রস্তাব বদলানো যায়নি। আবার চেষ্টা করুন।</string>
-    <string name="mexerica_next_prompt_setting">এই ডিভাইসে টাস্কে প্রস্তাবিত পরের বার্তা দেখান।</string>
+    <string name="mexerica_next_prompt_turned_on">এই জবের জন্য প্রস্তাব চালু হয়েছে।</string>
+    <string name="mexerica_next_prompt_turned_off">এই জবের জন্য প্রস্তাব বন্ধ হয়েছে।</string>
+    <string name="mexerica_next_prompt_failed">এই জবের প্রস্তাব বদলানো যায়নি। আবার চেষ্টা করুন।</string>
+    <string name="mexerica_next_prompt_setting">এই ডিভাইসে জবে প্রস্তাবিত পরের বার্তা দেখান।</string>
 </resources>

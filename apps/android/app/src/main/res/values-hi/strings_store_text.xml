@@ -25,7 +25,7 @@
     <string name="storetext_models_load_failed">मॉडल सेटिंग्स लोड नहीं हो सकीं।</string>
     <string name="storetext_models_change_failed">मॉडल सेटिंग्स बदली नहीं जा सकीं।</string>
     <string name="storetext_models_apply_failed">मॉडल सेटिंग्स लागू नहीं हो सकीं।</string>
-    <string name="storetext_runtime_selected">नए कार्यों के लिए AI इंजन चुना गया।</string>
+    <string name="storetext_runtime_selected">नए कामों के लिए AI इंजन चुना गया।</string>
     <string name="storetext_runtime_signin_maybe_started">साइन-इन शुरू हुआ हो सकता है।</string>
     <string name="storetext_runtime_signin_other_saved">अलग साइन-इन सहेजा गया है।</string>
     <string name="storetext_runtime_signin_invalid_answer">इस चरण के लिए मान्य उत्तर दर्ज करें।</string>

@@ -18,6 +18,7 @@ import { noteBergaRunEnd } from '@/mexerica/berga/run-crash-hook'
 import { createBotBridge, GROK_BRIDGE_PATH } from '@/mexerica/bot-bridge/routes'
 import { startBridgeSweeps } from '@/mexerica/bot-bridge/sweeps'
 import { createBotStorageObjectRoutes } from '@/mexerica/bot-storage/routes'
+import { startIdleBoxSweep } from '@/mexerica/box-idle/sweep'
 import { calendlyHookRoutes, createCalendlyNoticeRoutes } from '@/mexerica/calendly/hook-routes'
 import { createChatSettingsRoutes } from '@/mexerica/chat-settings/routes'
 import { createChromeExtensionRoutes } from '@/mexerica/chrome-extension/routes'
@@ -321,6 +322,7 @@ let stopComputerWaitSweep: (() => void) | undefined
 let stopBellSweep: (() => void) | undefined
 let stopSlackDecisionReconcileSweep: (() => Promise<void>) | undefined
 let stopIdleReplaySweep: (() => void) | undefined
+let stopIdleBoxSweep: (() => void) | undefined
 let stopImageSweep: (() => void) | undefined
 let stopModelCatalogRefresh: (() => void) | undefined
 
@@ -344,6 +346,7 @@ export async function startMexericaJobs(): Promise<void> {
   })
   stopIdleReplaySweep ??= startIdleReplaySweeper()
   startComposioCatalogRefresh()
+  stopIdleBoxSweep = startIdleBoxSweep()
   stopModelCatalogRefresh = startModelCatalogRefresh()
   startMessageSearchBackfill()
   startConversationFileMoveSweep()
@@ -358,6 +361,7 @@ export async function stopMexericaJobs(): Promise<void> {
   stopIdleCompactionSweeper()
   stopIdleReplaySweep?.()
   stopIdleReplaySweep = undefined
+  stopIdleBoxSweep?.()
   stopImageSweep?.()
   stopImageSweep = undefined
   stopModelCatalogRefresh?.()

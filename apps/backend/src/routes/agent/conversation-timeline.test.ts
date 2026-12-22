@@ -77,7 +77,7 @@ describe('session timeline events', () => {
       {
         kind: 'message_edited',
         at: at.toISOString(),
-        text: 'Alice edited a message and ran it in a new task',
+        text: 'Alice edited a message and ran it in a new job',
         actor: { id: 'alice', name: 'Alice', avatarURL: '' },
         forkSessionId: 'fork-1',
       },

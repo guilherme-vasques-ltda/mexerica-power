@@ -122,9 +122,9 @@
     <string name="chats_wake_starting">Avvio computer…</string>
     <string name="chats_wake_paused">In pausa</string>
     <string name="chats_wake_failed">Impossibile riattivare il computer.</string>
-    <string name="chat_integration_pick_hint">Scegli un account collegato per farlo usare a questa attività.</string>
-    <string name="chat_integration_owner_hint">Il proprietario dell’attività può scegliere le credenziali per questa attività.</string>
+    <string name="chat_integration_pick_hint">Scegli un account collegato per farlo usare a questo lavoro.</string>
+    <string name="chat_integration_owner_hint">Il proprietario del lavoro può scegliere le credenziali per questo lavoro.</string>
     <string name="chat_integration_connect_hint_admin">Account non ancora collegato? Aggiungilo in Connectors, poi torna qui e sceglilo.</string>
     <string name="chat_integration_connect_hint_member">Account non ancora collegato? Chiedi a un amministratore del team di aggiungerlo in Connectors, poi torna qui e sceglilo.</string>
-    <string name="chats_working_open">Apri attività</string>
+    <string name="chats_working_open">Apri lavoro</string>
 </resources>

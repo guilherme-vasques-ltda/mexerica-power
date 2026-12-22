@@ -19,9 +19,9 @@
     <string name="mexerica_projects_repos">GitHub репозитории</string>
     <string name="mexerica_projects_no_repos">Репозиториев пока нет.</string>
     <string name="mexerica_projects_instructions">Инструкции по проекту</string>
-    <string name="mexerica_projects_inside">Задачи и Bot внутри</string>
+    <string name="mexerica_projects_inside">Работы и Bot внутри</string>
     <string name="mexerica_projects_inside_empty">В этом проекте пока ничего не открыто.</string>
-    <string name="mexerica_projects_new_task">Новая задача в этом проекте</string>
+    <string name="mexerica_projects_new_task">Новая работа в этом проекте</string>
     <string name="mexerica_projects_name">Название проекта</string>
     <string name="mexerica_projects_branch">Филиал</string>
     <string name="mexerica_projects_remove_repo">Удалить %1$s</string>
@@ -34,7 +34,7 @@
     <string name="mexerica_projects_create">Создать проект</string>
     <string name="mexerica_projects_save">Сохранить</string>
     <string name="mexerica_projects_delete_title">Удалить %1$s?</string>
-    <string name="mexerica_projects_delete_body">Его задачи и Bots остаются без проекта. Клоны, уже находящиеся на компьютерах, не удаляются.</string>
+    <string name="mexerica_projects_delete_body">Его работы и Bots остаются без проекта. Клоны, уже находящиеся на компьютерах, не удаляются.</string>
     <string name="mexerica_projects_bot_menu">Проект</string>
     <string name="mexerica_projects_bot_title">Проект для %1$s</string>
     <string name="mexerica_projects_none">Нет проекта</string>

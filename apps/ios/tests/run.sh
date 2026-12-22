@@ -92,10 +92,19 @@ swiftc nuphos-ios/Mexerica/SkillPacks/SkillPacksContract.swift tests/SkillPacksC
 # The bot's sticker: which reply parts the app draws, and which row they replace (MEP-171).
 swiftc -parse-as-library nuphos-ios/Services/Chat/JSONValue.swift nuphos-ios/Mexerica/Reactions/BotSticker.swift tests/BotStickerTests.swift -o "$test_dir/bot-sticker-tests"
 "$test_dir/bot-sticker-tests"
+# E-mail: its rules, its draft session, its requests and its texts in every language (MEP-1722).
+swiftc -parse-as-library -default-isolation MainActor nuphos-ios/Services/Chat/Visualize.swift nuphos-ios/Mexerica/MexericaNoRedirect.swift \
+  nuphos-ios/Mexerica/Mail/{MailContract,MailRules,MailAPI,MailDraftSession,MailStore,MailFrame,MailText}.swift \
+  tests/MexericaMailTests.swift -o "$test_dir/mexerica-mail-tests"
+"$test_dir/mexerica-mail-tests" Shared/Localizable.xcstrings
 # The new home's Sessions, Search and Agenda, apart from their views (MEP-413).
 swiftc -parse-as-library nuphos-ios/Mexerica/Home/BotSections.swift nuphos-ios/Mexerica/Home/HomeSearch.swift nuphos-ios/Mexerica/Home/AutomationCalendar.swift nuphos-ios/Mexerica/Home/AutomationRule.swift \
   nuphos-ios/Mexerica/Home/MexericaHomeCapabilities.swift tests/support/LinuxLocalized.swift tests/MexericaHomeTests.swift -o "$test_dir/mexerica-home-tests"
 "$test_dir/mexerica-home-tests" Shared/Localizable.xcstrings
+# Search inside messages: the server's answer, with and without the search, and the way back to an old message (MEP-1743).
+swiftc -parse-as-library -default-isolation MainActor nuphos-ios/Services/Chat/JSONValue.swift nuphos-ios/Mexerica/MessageSearch/MessageSearch.swift \
+  nuphos-ios/Mexerica/MessageSearch/EarlierTranscript.swift tests/MessageSearchTests.swift -o "$test_dir/message-search-tests"
+"$test_dir/message-search-tests"
 # Berga on the Bots list: the count, the routes and the answers, with and without the server's Berga (MEP-657).
 swiftc -parse-as-library nuphos-ios/Mexerica/Berga/MexericaBerga.swift tests/MexericaBergaTests.swift -o "$test_dir/mexerica-berga-tests"
 "$test_dir/mexerica-berga-tests"
@@ -282,6 +291,7 @@ chat_sources=(
   ShareSupport/SubmissionAdmission.swift \
   ShareSupport/SharedShareSession.swift \
   nuphos-ios/Services/BotShareSuggestions.swift \
+  nuphos-ios/Mexerica/MessageSearch/MessageSearch.swift nuphos-ios/Mexerica/MessageSearch/EarlierTranscript.swift \
   nuphos-ios/Services/Chat/ChannelSession.swift)
 # A Bot the share sheet suggests, and a chat the share extension posts to (#5732).
 for chat_test in BotShareSuggestionTests CancelledLoadTests MexericaProjectChatTests ChannelOpenTests ChannelPosterTests ChannelPushTests ChannelWakeTests ExpiredFilesTests HeldFilesTests MexericaQueueTests MexericaReactionsTests QueueHoldTests RemovedSenderTests StaleLinksTests TaskCompletionTests TeamInvitationTests UploadProgressTests; do
