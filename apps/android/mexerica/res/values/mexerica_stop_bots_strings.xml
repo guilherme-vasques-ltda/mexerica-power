@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Stop bots on a computer from the phone (MEP-1145). -->
+<resources>
+    <string name="mexerica_stop_bots">Stop bots</string>
+    <string name="mexerica_bots_paused">Bots paused on this computer</string>
+    <string name="mexerica_stop_bots_failed">Could not stop the bots on this computer</string>
+    <string name="mexerica_stop_bots_title">Stop bots on %1$s?</string>
+    <string name="mexerica_stop_bots_body">Bots stop using the screen, apps and terminal of this computer. Only the computer itself can resume them.</string>
+</resources>

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Stop bots on a computer from the phone (MEP-1145). -->
+<resources>
+    <string name="mexerica_stop_bots">Ojejoko umi bot</string>
+    <string name="mexerica_bots_paused">Bots ojepytu’u ko komputadórape</string>
+    <string name="mexerica_stop_bots_failed">Ndaikatúi ojoko umi bot ko komputadórape</string>
+    <string name="mexerica_stop_bots_title">¿Ejoko umi bot %1$s-pe?</string>
+    <string name="mexerica_stop_bots_body">Umi bot ndoipuruvéima ko komputadóra pantalla, app ha terminal. Komputadóra voi añoite ikatu omoñepyrũjey chupekuéra.</string>
+</resources>
