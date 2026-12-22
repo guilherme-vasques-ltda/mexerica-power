@@ -27,7 +27,7 @@ function announceBackgroundListening(): void {
   }
 }
 
-function showNotice(notice: DictationNotice): void {
+function showNotice(notice: DictationNotice, reason?: string): void {
   switch (notice) {
     case 'paused_for_meeting':
       toast.info(
@@ -69,7 +69,7 @@ function showNotice(notice: DictationNotice): void {
       toast.success(t('Dictation copied'), t('Ready to paste where your cursor is.'))
       break
     case 'failed':
-      toast.error(t('Dictation failed'), t('Check your connection and try again.'))
+      toast.error(t('Dictation failed'), reason ?? t('Check your connection and try again.'))
       break
   }
 }
