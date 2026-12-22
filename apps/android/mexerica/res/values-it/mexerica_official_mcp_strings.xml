@@ -30,4 +30,5 @@
     <string name="mexerica_official_mcp_text_himetrica">Traffico e risultati del tuo sito web in Himetrica. Sola lettura.</string>
     <string name="mexerica_official_mcp_text_dinzo">Spese personali e saldi in Dinzo. Sola lettura.</string>
     <string name="mexerica_official_mcp_disconnect_dinzo">I Bot perdono subito l’accesso. Per revocarlo anche su Dinzo, scollega Mexerica nelle impostazioni di Dinzo.</string>
+    <string name="mexerica_official_mcp_text_rankagents">Recensioni e classifiche di agenti e strumenti IA su Rank Agents. Sola lettura.</string>
 </resources>

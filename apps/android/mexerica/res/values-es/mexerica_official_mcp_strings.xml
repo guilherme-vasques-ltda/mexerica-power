@@ -30,4 +30,5 @@
     <string name="mexerica_official_mcp_text_himetrica">Tráfico y resultados de tu sitio web en Himetrica. Solo lectura.</string>
     <string name="mexerica_official_mcp_text_dinzo">Gastos personales y saldos en Dinzo. Solo lectura.</string>
     <string name="mexerica_official_mcp_disconnect_dinzo">Los Bots pierden el acceso de inmediato. Para retirarlo también en Dinzo, desconecta Mexerica en los ajustes de Dinzo.</string>
+    <string name="mexerica_official_mcp_text_rankagents">Análisis y rankings de agentes y herramientas de IA en Rank Agents. Solo lectura.</string>
 </resources>

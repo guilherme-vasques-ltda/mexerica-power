@@ -184359,6 +184359,130 @@
         }
       }
     },
+    "Reviews and rankings of AI agents and tools on Rank Agents. Read only." : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rank Agents-এ AI এজেন্ট ও টুলের পর্যালোচনা ও র‍্যাঙ্কিং। শুধু পড়ার জন্য।"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tests und Ranglisten zu KI-Agenten und KI-Tools auf Rank Agents. Nur Lesen."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Análisis y rankings de agentes y herramientas de IA en Rank Agents. Solo lectura."
+          }
+        },
+        "es-AR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Análisis y rankings de agentes y herramientas de IA en Rank Agents. Solo lectura."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Avis et classements d’agents et d’outils d’IA sur Rank Agents. Lecture seule."
+          }
+        },
+        "gn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "IA agente ha tembiporu jehechajey ha ñemohenda Rank Agents-pe. Moñe’ẽrãnte."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rank Agents पर AI एजेंट और टूल की समीक्षाएँ और रैंकिंग। सिर्फ़ पढ़ने की अनुमति।"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ulasan dan peringkat agen serta alat AI di Rank Agents. Hanya baca."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recensioni e classifiche di agenti e strumenti IA su Rank Agents. Sola lettura."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rank AgentsのAIエージェントとツールのレビューとランキング。読み取り専用。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rank Agents의 AI 에이전트와 도구 리뷰 및 순위. 읽기 전용."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recenzje i rankingi agentów oraz narzędzi AI w Rank Agents. Tylko odczyt."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Análises e rankings de agentes e ferramentas de IA no Rank Agents. Só leitura."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Análises e classificações de agentes e ferramentas de IA no Rank Agents. Só leitura."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Обзоры и рейтинги ИИ-агентов и инструментов в Rank Agents. Только чтение."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "รีวิวและอันดับของเอเจนต์และเครื่องมือ AI ใน Rank Agents อ่านอย่างเดียว"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Огляди та рейтинги агентів і інструментів ШІ в Rank Agents. Лише читання."
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rank Agents پر AI ایجنٹس اور ٹولز کے جائزے اور درجہ بندی۔ صرف پڑھنے کے لیے۔"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rank Agents 上的 AI 智能体和工具评测与排名。只读。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rank Agents 上的 AI 代理與工具評測和排名。唯讀。"
+          }
+        }
+      }
+    },
     "Revoke" : {
       "localizations" : {
         "bn" : {

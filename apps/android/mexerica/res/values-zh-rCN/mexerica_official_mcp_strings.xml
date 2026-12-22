@@ -30,4 +30,5 @@
     <string name="mexerica_official_mcp_text_himetrica">Himetrica 中的网站流量和成效。仅供读取。</string>
     <string name="mexerica_official_mcp_text_dinzo">Dinzo 中的个人支出和余额。仅供读取。</string>
     <string name="mexerica_official_mcp_disconnect_dinzo">Bot 会立即失去访问权限。如需一并撤销在 Dinzo 的授权，请在 Dinzo 设置中断开与 Mexerica 的连接。</string>
+    <string name="mexerica_official_mcp_text_rankagents">Rank Agents 上的 AI 智能体和工具评测与排名。只读。</string>
 </resources>

@@ -144,6 +144,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('official MCP sign-in on MongoDB'
     config.mexericaOfficialMcp = {
       enabled: true,
       providers: ['helium10', 'titanos', 'visor'],
+      rankAgents: false,
       titanosStudioRead: false,
       titanosPrivateMedia: false,
       titanosProof: undefined,

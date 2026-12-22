@@ -30,4 +30,5 @@
     <string name="mexerica_official_mcp_text_himetrica">Himetrica의 웹사이트 트래픽과 성과. 읽기 전용.</string>
     <string name="mexerica_official_mcp_text_dinzo">Dinzo의 개인 지출과 잔액. 읽기 전용.</string>
     <string name="mexerica_official_mcp_disconnect_dinzo">Bot의 접근 권한이 즉시 해제됩니다. Dinzo에서도 권한을 없애려면 Dinzo 설정에서 Mexerica 연결을 해제하세요.</string>
+    <string name="mexerica_official_mcp_text_rankagents">Rank Agents의 AI 에이전트와 도구 리뷰 및 순위. 읽기 전용.</string>
 </resources>

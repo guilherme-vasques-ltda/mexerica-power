@@ -30,4 +30,5 @@
     <string name="mexerica_official_mcp_text_himetrica">Ruch i wyniki witryny w Himetrica. Tylko odczyt.</string>
     <string name="mexerica_official_mcp_text_dinzo">Wydatki osobiste i salda w Dinzo. Tylko odczyt.</string>
     <string name="mexerica_official_mcp_disconnect_dinzo">Boty natychmiast tracą dostęp. Aby usunąć dostęp także po stronie Dinzo, odłącz Mexerica w ustawieniach Dinzo.</string>
+    <string name="mexerica_official_mcp_text_rankagents">Recenzje i rankingi agentów oraz narzędzi AI w Rank Agents. Tylko odczyt.</string>
 </resources>

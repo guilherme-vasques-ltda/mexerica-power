@@ -16,9 +16,9 @@ type OfficialAccount = {
 }
 
 /**
- * The owner's active accounts a conversation may use, under a Bot only those the owner allowed for
- * that Bot. Each is its own server: `mexerica-titanos`, then `mexerica-titanos-2` and on, in the
- * order they were connected.
+ * The owner's accounts a conversation may use, under a Bot only those the owner allowed for that
+ * Bot. One to sign in again counts only where the tools themselves say so. Each is its own server:
+ * `mexerica-titanos`, then `mexerica-titanos-2` and on, in the order they were connected.
  */
 export async function officialConversationAccounts(input: {
   teamId: string
@@ -28,7 +28,11 @@ export async function officialConversationAccounts(input: {
   if (!config.mexericaOfficialMcp.enabled) return []
   await ready()
   const connections = await officialMcpConnections()
-    .find({ teamId: input.teamId, userId: input.userId, status: 'active' })
+    .find({
+      teamId: input.teamId,
+      userId: input.userId,
+      status: { $in: ['active', 'reconnect'] },
+    })
     .sort({ createdAt: 1, _id: 1 })
     .toArray()
 
@@ -45,6 +49,7 @@ export async function officialConversationAccounts(input: {
     const provider = officialMcpProvider(connection.provider)
 
     if (!provider || !providerAvailable(provider)) return []
+    if (connection.status !== 'active' && !provider.signInLapses) return []
     if (bot && !connection.botIds.includes(bot)) return []
     const position = (seen.get(provider.id) ?? 0) + 1
 

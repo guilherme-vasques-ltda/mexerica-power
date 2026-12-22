@@ -30,4 +30,5 @@
     <string name="mexerica_official_mcp_text_himetrica">Himetrica میں ویب سائٹ پر آمد و رفت اور نتائج۔ صرف دیکھنے کے لیے۔</string>
     <string name="mexerica_official_mcp_text_dinzo">Dinzo میں ذاتی اخراجات اور بیلنس۔ صرف دیکھنے کے لیے۔</string>
     <string name="mexerica_official_mcp_disconnect_dinzo">Bot کی رسائی فوراً ختم ہو جاتی ہے۔ Dinzo سے بھی رسائی ہٹانے کے لیے Dinzo کی ترتیبات میں Mexerica کا رابطہ منقطع کریں۔</string>
+    <string name="mexerica_official_mcp_text_rankagents">Rank Agents پر AI ایجنٹس اور ٹولز کے جائزے اور درجہ بندی۔ صرف پڑھنے کے لیے۔</string>
 </resources>
