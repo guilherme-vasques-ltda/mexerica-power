@@ -49,6 +49,7 @@
     "test-fixtures/skyberga/*.tsx",
     "test-fixtures/plugins/*.ts",
     "test-fixtures/removed-person/*.tsx",
+    "test-fixtures/mail/*.tsx",
     "test-fixtures/personal-save/*.tsx",
     "test-fixtures/personal-save/*.ts",
     "test-fixtures/otto-chat/*.tsx",

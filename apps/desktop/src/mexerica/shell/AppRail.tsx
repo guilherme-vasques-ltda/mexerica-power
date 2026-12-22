@@ -4,6 +4,7 @@ import {
   CalendarDays,
   HardDrive,
   ListChecks,
+  Mail,
   NotebookPen,
   Plug,
   Puzzle,
@@ -60,6 +61,7 @@ export type AppRailProps = SettingsMenuProps &
     personalTasks?: { active: boolean; onOpen: () => void }
     people?: { active: boolean; onOpen: () => void }
     notes?: { active: boolean; onOpen: () => void }
+    mail?: { active: boolean; onOpen: () => void }
     plugins?: { active: boolean; onOpen: () => void }
     resourceMonitor?: { active: boolean; onOpen: () => void }
     /** The Connectors page: whether it is shown, and opening it. Left out with no team. */
@@ -81,6 +83,7 @@ export function AppRail({
   personalTasks,
   people,
   notes,
+  mail,
   drive,
   connectors,
   plugins,
@@ -122,6 +125,7 @@ export function AppRail({
             personalTasks?.active ||
             people?.active ||
             notes?.active ||
+            mail?.active ||
             plugins?.active ||
             resourceMonitor?.active ||
             connectors?.open ||
@@ -163,6 +167,14 @@ export function AppRail({
           icon={<NotebookPen strokeWidth={1.8} aria-hidden />}
           aria-pressed={notes.active}
           onClick={notes.onOpen}
+        />
+      )}
+      {mail && (
+        <RailButton
+          label={t('Email')}
+          icon={<Mail strokeWidth={1.8} aria-hidden />}
+          aria-pressed={mail.active}
+          onClick={mail.onOpen}
         />
       )}
       {drive && (
