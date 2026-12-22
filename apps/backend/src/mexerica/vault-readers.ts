@@ -1,6 +1,9 @@
 import { db, withTransaction } from '@/lib/db'
 import { AppError } from '@/lib/errors'
+import { logError } from '@/lib/observability'
 import { exclusive } from '@/lib/vault-lock'
+import { dropEntryKeys } from '@/mexerica/vault-entries/legacy-link'
+import { markVaultUsed } from '@/mexerica/vault-restart/generation'
 
 import type { Computer } from '@/lib/vault'
 import type { ClientSession } from 'mongodb'
@@ -166,6 +169,53 @@ export function protectBox(userId: string, deviceId: string, session?: ClientSes
   const computer = { userId, deviceId }
 
   return session ? protect(computer, session) : withTransaction((tx) => protect(computer, tx))
+}
+
+async function release(computer: Computer, session: ClientSession) {
+  // Desktop's own key is a personal one, whatever computer it is linked to: it always stays.
+  const linked = await readers()
+    .find(
+      { ...link(computer), desktop: { $ne: true } },
+      { session, projection: { _id: 1, userId: 1 } },
+    )
+    .toArray()
+
+  for (const [owner, group] of Map.groupBy(linked, (d) => d.userId)) {
+    const ids = group.map((d) => d._id)
+    const drop = async () => {
+      const remaining = await readers()
+        .find(
+          { userId: owner, state: 'enrolled', _id: { $nin: ids } },
+          { session, projection: { _id: 1, computer: 1, desktop: 1 } },
+        )
+        .toArray()
+
+      await requireRemainingReader(owner, ids, remaining, session, true)
+      await markVaultUsed(owner, session)
+      await readers().deleteMany({ userId: owner, _id: { $in: ids } }, { session })
+      await db()
+        .collection<{ keys: Wrap[] }>('vault_items')
+        .updateMany({ userId: owner }, { $pull: { keys: { deviceId: { $in: ids } } } }, { session })
+      for (const id of ids) await dropEntryKeys(owner, id, session)
+    }
+
+    await exclusive(owner, drop, session)
+  }
+}
+
+/**
+ * A deleted Box leaves the Vault lists it was in, with the copies sealed for it. Only keys linked
+ * to that Box go, and none that is still the only way to open something. The Box is already gone,
+ * so a failure is logged and its entry stays for the person to remove.
+ */
+export async function releaseBoxKeys(userId: string, deviceId: string, session?: ClientSession) {
+  const computer = { userId, deviceId }
+
+  // Inside the caller's transaction a failure is the caller's to abort on.
+  if (session) return release(computer, session)
+  await withTransaction((tx) => release(computer, tx)).catch((error: unknown) => {
+    logError('mexerica.vault.box_release_failed', error, { user_id: userId, device_id: deviceId })
+  })
 }
 
 export async function protectTeamBoxes(
