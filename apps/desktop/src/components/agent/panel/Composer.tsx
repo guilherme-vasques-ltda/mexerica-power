@@ -122,7 +122,7 @@ export function Composer({
   credentialSelector?: CredentialSelectorControl
   runtimeControl?: RuntimeControl
   modelSession?: ModelSession
-  videoDestination?: 'turn' | 'blocked' | { channelId: string }
+  videoDestination?: 'turn' | 'topic' | 'blocked' | { channelId: string }
   /** Mexerica: why the conversation's model cannot be changed here; shown in place of the picker's choices. */
   modelLocked?: string
   /** Model settings for a conversation that does not exist yet. */
@@ -199,7 +199,7 @@ export function Composer({
     chooseOther: runtimeControl?.onSelect ? () => setAgentMenuOpen(true) : undefined,
   })
   const picker = modelSession ? modelControl : newConversationModelControl
-  const retirement = useModelRetirementNotice(readOnly ? undefined : picker)
+  const retirement = useModelRetirementNotice(readOnly ? undefined : picker, Boolean(modelLocked))
   const sendBlocked =
     Boolean(runtimeSendBlock ?? agentSendBlock ?? memoryHold.reason ?? retirement.reason) ||
     modelControl.saving ||
@@ -240,6 +240,7 @@ export function Composer({
     onSend(text, paths, people, { ...options, imageThumbs: state.imageThumbs })
   const actions = useComposerActions(state, {
     draftKey: activeDraftKey,
+    conversationLabel,
     sendBlocked,
     canSendNow,
     hasNextPending,

@@ -6,6 +6,8 @@ import { db } from '@/lib/db'
 import { generateOpaqueToken, hashToken } from '@/lib/oauth/tokens'
 import { closeSessionTunnels } from '@/mexerica/session-tunnels'
 
+import type { ClientSession } from 'mongodb'
+
 /**
  * Sign-in sessions. Each sign-in stores one row and hands the client an opaque
  * secret; only its SHA-256 is kept. Signing out deletes the row, so a session
@@ -85,15 +87,19 @@ export async function createUserSession(userId: string, client: SessionClient = 
 }
 
 /** The live session behind `token`, extending its idle window as a side effect unless `touch` is false. */
-export async function findLiveSession(token: string, touch = true): Promise<UserSessionDoc | null> {
+export async function findLiveSession(
+  token: string,
+  touch = true,
+  session?: ClientSession,
+): Promise<UserSessionDoc | null> {
   const now = new Date()
-  const doc = await userSessions().findOne({
-    secretHash: hashToken(token),
-    expiresAt: { $gt: now },
-  })
+  const doc = await userSessions().findOne(
+    { secretHash: hashToken(token), expiresAt: { $gt: now } },
+    { session },
+  )
 
   if (!doc) return null
-  if (touch && now.getTime() - doc.lastUsedAt.getTime() >= TOUCH_RESOLUTION_MS) {
+  if (touch && !session && now.getTime() - doc.lastUsedAt.getTime() >= TOUCH_RESOLUTION_MS) {
     const expiresAt = new Date(
       Math.min(doc.createdAt.getTime() + ABSOLUTE_MS, now.getTime() + IDLE_MS),
     )

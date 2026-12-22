@@ -6,7 +6,7 @@ import { selectRecipes } from './catalog'
 import { WebSearchError } from './engine-types'
 import { parseDirectHtml } from './parsers'
 import { evaluateDomainPolicy } from './policy'
-import { sanitizeFetchedPage, WEB_OUTSIDE_WARNING } from './sanitize'
+import { sanitizeFetchedPage, WEB_OUTSIDE_WARNING, webSignalFields } from './sanitize'
 import { executeRecipeTransport } from './transport'
 
 import type { WebSearchBudgetLedger } from './budget'
@@ -198,7 +198,7 @@ export async function runFetchChain(
       tier: recipe.tier,
       attempts,
       costUsd: recipe.pricing.perCallUsd,
-      injectionSignalsDetected: sanitized.injectionSignalsDetected,
+      ...webSignalFields(sanitized),
       note: WEB_OUTSIDE_WARNING,
     }
   }

@@ -48,7 +48,7 @@ export const autonomous = createClaudeCodeAutonomousUpdateHandler({
     })
     const tools = createPreviewToolLog()
     const repeats = createTurnRepeatGuard(state.emit)
-    const showPlan = createPreviewPlanDisplay(state.emit, tools)
+    const plan = createPreviewPlanDisplay(state.emit, tools)
 
     state.consumeFrames((frame) => consumePreviewToolPresentation(state.emit, tools, frame))
 
@@ -70,8 +70,9 @@ export const autonomous = createClaudeCodeAutonomousUpdateHandler({
       handleTool: (toolUpdate) => {
         repeats.tool(toolUpdate)
         handlePreviewToolUpdate(state.emit, tools, toolUpdate)
+        plan.observe(toolUpdate)
       },
-      showPlan,
+      showPlan: plan.show,
       toolSteps: tools.list,
       knownTool: (toolCallId) => tools.states.get(toolCallId),
     }

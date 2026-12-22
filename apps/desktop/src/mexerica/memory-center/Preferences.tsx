@@ -233,7 +233,11 @@ export function MemoryPreferences({ owner }: { owner: Owner }) {
           </div>
         ))}
       </div>
-      <MemoryHealth status={settings.semantic?.status} shelfLife={settings.shelfLife} />
+      <MemoryHealth
+        status={settings.semantic?.status}
+        shelfLife={settings.shelfLife}
+        checks={settings.checks}
+      />
       <TaskPicker owner={owner} settings={settings} pending={write.isPending} update={update} />
     </>
   )

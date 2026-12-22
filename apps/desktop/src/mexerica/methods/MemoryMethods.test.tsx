@@ -232,6 +232,31 @@ test('paused methods can withdraw an unavailable Skill without exposing its cont
   assert.doesNotMatch(body.textContent, /method-42/)
 })
 
+test('only a way of working kept from a chat can be removed, and only after a second click', async () => {
+  await render()
+  assert.doesNotMatch(body.textContent, /Suggested by a Bot/)
+  assert.ok(![...body.querySelectorAll('button')].some((item) => item.textContent === 'Remove'))
+  response = { ...response, items: [{ ...method, title: 'Release notes', origin: 'chat' }] }
+  await click('Refresh')
+  assert.match(body.textContent, /Release notes · Revision 7/)
+  assert.match(body.textContent, /Suggested by a Bot/)
+  await click('Remove')
+  assert.match(body.textContent, /Remove this method\?/)
+  assert.ok(calls.every(({ cmd }) => cmd.kind === 'list'))
+  const confirmed = [...body.querySelectorAll('[role=alertdialog] button, [role=dialog] button')]
+    .filter((item) => item.textContent === 'Remove')
+    .at(-1)
+
+  assert.ok(confirmed instanceof dom.HTMLElement)
+  response = { ...response, items: [] }
+  await act(async () => confirmed.click())
+  assert.deepEqual(calls.at(-1), {
+    teamId: team,
+    cmd: { kind: 'remove', id: method.id, revision: method.revision },
+  })
+  assert.doesNotMatch(body.textContent, /Release notes/)
+})
+
 test('changing account or team discards text and record selection, signing out clears the panel', async () => {
   await render()
   await choose()

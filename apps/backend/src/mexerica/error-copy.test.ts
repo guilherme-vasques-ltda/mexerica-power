@@ -140,7 +140,7 @@ describe('localizedErrorMessage', () => {
       'Review and accept the current Terms of Service and Privacy Policy before continuing'
 
     expect(localizedErrorMessage('legal_consent_required', original, 'pt-BR')).toBe(
-      'Feche e abra o Mexerica para ler e aceitar os Termos de Uso e a Política de Privacidade.',
+      'Encerre o Mexerica por completo e abra de novo para ler e aceitar os Termos de Uso e a Política de Privacidade. Só fechar a janela não basta.',
     )
     for (const language of SUPPORTED_LANGUAGES) {
       const message = localizedErrorMessage('legal_consent_required', original, language)

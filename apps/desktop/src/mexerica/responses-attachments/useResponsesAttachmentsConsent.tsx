@@ -63,6 +63,14 @@ export function useResponsesAttachmentsConsent() {
 
         return { kind: 'cancelled' }
       }
+      if (offer === 'topic_unavailable') {
+        toast.error(
+          t('PDFs and recordings are not available in this topic.'),
+          t('Remove the file to send your message.'),
+        )
+
+        return { kind: 'cancelled' }
+      }
       if (offer === 'test_declined' || offer === 'test_failed') {
         const copy = connectionTestCopy()
 

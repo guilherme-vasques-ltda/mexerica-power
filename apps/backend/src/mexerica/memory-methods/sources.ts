@@ -5,21 +5,26 @@ import { resolveRecordsProvider } from '@/lib/agent/memory-slots/records-wire'
 import { listMethodCandidates } from '@/mexerica/memory-control/candidates'
 import { allows, digest } from '@/mexerica/memory-control/settings'
 
+import { acceptedProposals, methodText } from './proposals'
+
+import type { MethodProposal } from './proposals'
 import type { Decision } from './store'
 import type { Owner, Preferences } from '@/mexerica/memory-control/settings'
 
 // Line breaks in the provider's formatted playbook are structural. Reject
 // controls in every original field, including bidi, joiners and variation selectors.
-const visible = z
-  .string()
-  .min(1)
-  .max(4000)
-  .refine(
-    (s) =>
-      Boolean(s.trim()) &&
-      !/[\p{C}\p{Default_Ignorable_Code_Point}\p{Zl}\p{Zp}\u2800]/u.test(s) &&
-      !/[^\S ]/u.test(s),
-  )
+export const visibleText = (max: number) =>
+  z
+    .string()
+    .min(1)
+    .max(max)
+    .refine(
+      (s) =>
+        Boolean(s.trim()) &&
+        !/[\p{C}\p{Default_Ignorable_Code_Point}\p{Zl}\p{Zp}\u2800]/u.test(s) &&
+        !/[^\S ]/u.test(s),
+    )
+const visible = visibleText(4000)
 const playbook = z.object({
   status: z.literal('active'),
   revision: z.number().int().positive(),
@@ -32,7 +37,11 @@ const playbook = z.object({
   doNotUseWhen: z.array(visible),
 })
 
-export type MethodView = { row: Decision; text: string }
+export type MethodView = {
+  row: Decision
+  text: string
+  proposal?: Pick<MethodProposal, 'title' | 'origin'>
+}
 
 export async function liveMethods(
   owner: Owner,
@@ -54,6 +63,7 @@ export async function liveMethods(
     sourceRevision: number,
     text: string,
     stamp: string[] | [string, z.infer<typeof playbook>],
+    proposal?: MethodView['proposal'],
   ) {
     if (text.length > 16000) return
     const _id = digest(userId, teamId, source, memoryId, sourceRevision, text, stamp)
@@ -69,7 +79,7 @@ export async function liveMethods(
       proofs: [],
     }
 
-    if (discover || row.approvedAt) methods.set(_id, { row, text })
+    if (discover || row.approvedAt) methods.set(_id, { row, text, proposal })
   }
   const viewer = { userId, teamId, scope: 'team' as const }
   const items = discover
@@ -104,6 +114,10 @@ export async function liveMethods(
         c.text,
         c.evidence.toSorted((a, b) => a.localeCompare(b, 'en')),
       )
+  }
+  for (const { _id, sessionId, revision, rules, title, origin } of await acceptedProposals(owner)) {
+    if (allows(prefs, sessionId))
+      add('personal', _id, revision, methodText(rules), [_id], { title, origin })
   }
 
   return methods

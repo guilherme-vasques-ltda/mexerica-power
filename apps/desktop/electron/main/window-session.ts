@@ -13,6 +13,7 @@ import {
   parseWindowSurface,
   readWindowSession,
   restorableSurface,
+  sameDestination,
   writeWindowSession,
 } from './window-session-core'
 
@@ -24,6 +25,8 @@ export type WindowPlacement = {
   fullScreen: boolean
 }
 
+const SAVE_DELAY_MS = 500
+const RETRY_DELAY_MS = 5000
 // Every app window's latest state, in creation order. A window the user
 // closes leaves; one that closes because the app is quitting stays, and so
 // does the last window on macOS, where closing it does not quit.
@@ -43,15 +46,17 @@ function currentAccount(): Promise<string | null> {
 function saveNow() {
   if (saveTimer) clearTimeout(saveTimer)
   saveTimer = null
-  writeWindowSession(sessionFile(), {
+  const saved = writeWindowSession(sessionFile(), {
     version: 1,
     windows: [...tracked.values()].slice(0, MAX_SAVED_WINDOWS),
   })
+
+  if (!saved && !quitting) scheduleSave(RETRY_DELAY_MS)
 }
 
-function scheduleSave() {
+function scheduleSave(delay = SAVE_DELAY_MS) {
   if (saveTimer) clearTimeout(saveTimer)
-  saveTimer = setTimeout(saveNow, 500)
+  saveTimer = setTimeout(saveNow, delay)
 }
 
 /** The windows to reopen at launch; empty means one default window. */
@@ -166,7 +171,9 @@ export function initWindowSessionChannels() {
       // Without a known account the surface could never be restored; keep the saved one.
       if (!saved || win.isDestroyed() || account === null) return
       tracked.set(win, { ...saved, account, surface })
-      scheduleSave()
+      // Where to return to is on disk before anything else can end the app.
+      if (saved.account === account && sameDestination(saved.surface, surface)) scheduleSave()
+      else saveNow()
     })
   })
 }

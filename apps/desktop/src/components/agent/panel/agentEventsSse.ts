@@ -8,7 +8,7 @@ import {
   appendMemoryIngestPart,
 } from './applyEvent'
 import { startAutonomousTurn } from './autonomousTurn'
-import { normalizeMemoryProvenanceLabels } from './memoryProvenanceLabels'
+import { memoryMatchesFrom, normalizeMemoryProvenanceLabels } from './memoryProvenanceLabels'
 import { AGENT_TURN_COMPLETE_EVENT, AGENT_TURN_PAUSED_EVENT, AGENT_TURN_START_EVENT } from './model'
 import { fromPersistedMessages } from './persistence'
 import { handleRuntimeStateFrame } from './runtimeStateFrame'
@@ -27,9 +27,8 @@ import { appendTurnInterruptedPart, normalizeTurnInterruptedPart } from './turnI
 import type { PanelCtx } from './ctx'
 import type { MemoryProvenancePart, ToolAuthorization } from './parts'
 
-/** One-line labels the backend sends with a provenance frame, so the ribbon can
- * name what was remembered without fetching each memory back. Frames from
- * before this existed carry none — the view still falls back to fetching. */
+/** One-line labels the backend sends with a provenance frame, so the ribbon can name what was
+ * remembered at once. Frames from before this existed carry none — the view falls back to fetching. */
 function memoryLabelsFrom(sse: Record<string, unknown>): { labels?: Record<string, string> } {
   const labels = normalizeMemoryProvenanceLabels(sse.labels)
 
@@ -156,6 +155,7 @@ export function handleSseControlFrame(
             ? { turnKey: (sse as { turnKey: string }).turnKey }
             : {}),
           ...memoryLabelsFrom(sse),
+          ...memoryMatchesFrom(sse.matchedBy),
           createdAt: new Date().toISOString(),
         }
         const nextTab = appendMemoryProvenancePart(t, part)

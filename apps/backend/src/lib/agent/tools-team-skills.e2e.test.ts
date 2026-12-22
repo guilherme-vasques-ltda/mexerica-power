@@ -861,6 +861,21 @@ describe('putSkillObjects with expected ETags', () => {
     expect(read('new.py')).toBeUndefined()
   })
 
+  test('an upload that carries a key stores nothing and does not repeat it', async () => {
+    const value = ['AKIA', 'IOSFODNN7QWERTYU'].join('')
+    const refused = await putSkillObject(
+      team,
+      key('SKILL.md'),
+      Buffer.from(`Sign in with ${value}.`),
+      null,
+      ctx('leak'),
+    ).catch((error: unknown) => error)
+
+    expect(refused).toMatchObject({ code: 'scan_blocked' })
+    expect(String(refused)).not.toContain(value)
+    expect(s3Store.size).toBe(0)
+  })
+
   test('writes when nothing changed since the read', async () => {
     const first = await putSkillObject(team, key('SKILL.md'), Buffer.from('v1'), null, ctx('seed'))
 

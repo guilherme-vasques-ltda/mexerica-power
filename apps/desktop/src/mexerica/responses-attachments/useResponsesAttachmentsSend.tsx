@@ -33,7 +33,7 @@ export type ResponsesAttachmentsTarget = {
   teamId?: string
   runtimeId?: string
   options?: readonly SessionConfigOption[]
-  videoDestination?: 'turn' | 'blocked' | { channelId: string }
+  videoDestination?: 'turn' | 'topic' | 'blocked' | { channelId: string }
 }
 
 function consentContext(target: ResponsesAttachmentsTarget): ConsentContext | null {
@@ -50,6 +50,7 @@ function consentContext(target: ResponsesAttachmentsTarget): ConsentContext | nu
     model: model.currentValue,
     modelLabel: modelName(model) || model.currentValue,
     provider: PROVIDER,
+    ...(target.videoDestination === 'topic' && { topic: true }),
   }
 }
 
@@ -80,6 +81,7 @@ export function useResponsesAttachmentsSend(target: ResponsesAttachmentsTarget) 
         video &&
         (!context ||
           target.videoDestination === 'blocked' ||
+          target.videoDestination === 'topic' ||
           !text.trim() ||
           options?.mode === 'computerWait')
       ) {

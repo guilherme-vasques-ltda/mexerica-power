@@ -2,6 +2,7 @@
 import { ObjectId } from 'mongodb'
 
 import { logEvent } from '@/lib/observability'
+import { reopenHeld } from '@/mexerica/held-messages/store'
 import { liveReadsStands } from '@/mexerica/scheduled-gate/reads/delivery'
 
 import { getConversationBySessionId } from './db'
@@ -23,6 +24,8 @@ export function scheduledTriggerOf(messages: PendingUserMessage[]) {
 type Deps = {
   archived: (sessionId: string) => Promise<boolean>
   live: (triggerId: string, sessionId: string) => Promise<boolean>
+  /** Mexerica (MEP-1558): a released message that will not run waits for its owner again. */
+  reopen?: (messageId: string) => Promise<unknown>
   /** A fire a reads check let through: still allowed under the consent it passed with. */
   gate?: (
     triggerId: string,
@@ -72,12 +75,14 @@ export async function liveTriggerMessages(
           ))))
 
     if (standing) kept.push(message)
-    else
+    else {
+      if (message.heldMessage) await (check.reopen ?? reopenHeld)(message.id)
       logEvent('info', 'agent.trigger_fire.dropped', {
         session_id: sessionId,
         trigger_id: id,
         reason: archived ? 'task_archived' : 'trigger_inactive', // Deleted, disabled, moved to another Task or its check no longer stands.
       })
+    }
   }
 
   return kept

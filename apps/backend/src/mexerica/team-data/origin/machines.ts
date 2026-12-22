@@ -5,7 +5,7 @@ import { revokeOpenRouterKey } from '@/lib/agent/devices/box-openrouter'
 import { tunnelBus } from '@/lib/agent/devices/local-runtime/bus'
 import { holderChannel } from '@/lib/agent/devices/local-runtime/protocol'
 import { agentDevices } from '@/lib/agent/devices/store'
-import { protectBox } from '@/mexerica/vault-readers'
+import { protectBox, releaseBoxKeys } from '@/mexerica/vault-readers'
 
 import { boxDepartures, departureId, killDepartedBox, orphanKeys } from './box-departures'
 
@@ -180,6 +180,7 @@ export const boxesDomain = (
         { session },
       )
 
+      if (left) await releaseBoxKeys(userId!, deviceId!, session)
       if (left?.box)
         await boxDepartures().updateOne(
           { _id: departureId(userId!, deviceId!) },

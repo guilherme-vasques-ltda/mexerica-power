@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // Per-turn memory accumulator (Phase 2 runtime machinery): one object owns
 // what agent.ts today spreads across three ad-hoc Maps (fetchedMemoryIds,
 // fetchedMemoryLabels, supersededMemoryIds), the inline memory.searched sink,
@@ -10,7 +11,7 @@
 import { createMemoryObserver } from './runtime'
 import { renderMemorySavedFrame } from './save-frame'
 
-import type { MemoryObserver, MemorySavedEvent, MemoryScope } from './types'
+import type { MemoryMatch, MemoryObserver, MemorySavedEvent, MemoryScope } from './types'
 
 // Exact port of agent.ts's zh-share indicator regex (ADR-0008 GAP 3): a CJK
 // query that matches nothing is silence, never a fetch-then-reject — this
@@ -25,6 +26,8 @@ export type TurnMemoryView = {
   fetchedPersonalIds: string[]
   /** Fetch-time content snapshots — the judge's candidates (A4①). */
   fetchedLabels: Map<string, string>
+  /** Search hits only; two searches that reached it differently count as 'both'. */
+  fetchedMatches: Map<string, MemoryMatch>
   supersededTeamIds: string[]
   supersededPersonalIds: string[]
 }
@@ -60,6 +63,7 @@ export function createTurnMemoryAccumulator(input: {
   // (inspect/remove need the right pool; playbooks are team).
   const fetchedIds = new Map<string, MemoryScope>()
   const fetchedLabels = new Map<string, string>()
+  const fetchedMatches = new Map<string, MemoryMatch>()
   // Old memory ids whose supersede landed this turn — the negative
   // supersede_correction signal, keyed by supersededId (never event.id).
   const supersededIds = new Map<string, MemoryScope>()
@@ -89,6 +93,11 @@ export function createTurnMemoryAccumulator(input: {
       fetched: (event) => {
         fetchedIds.set(event.id, event.scope)
         if (event.label !== undefined) fetchedLabels.set(event.id, event.label)
+        if (event.matchedBy) {
+          const before = fetchedMatches.get(event.id) ?? event.matchedBy
+
+          fetchedMatches.set(event.id, before === event.matchedBy ? before : 'both')
+        }
       },
       // Preserve numeric search quality signals without storing questions, identifiers or quotes.
       searched: (event) => {
@@ -126,6 +135,7 @@ export function createTurnMemoryAccumulator(input: {
         fetchedTeamIds: idsByScope(fetched, 'team'),
         fetchedPersonalIds: idsByScope(fetched, 'personal'),
         fetchedLabels: new Map(fetchedLabels),
+        fetchedMatches: new Map(fetchedMatches),
         supersededTeamIds: idsByScope(superseded, 'team'),
         supersededPersonalIds: idsByScope(superseded, 'personal'),
       }

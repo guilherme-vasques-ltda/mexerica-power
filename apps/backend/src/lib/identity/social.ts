@@ -274,3 +274,9 @@ export async function signInSocial(provider: SocialProvider, claims: SocialClaim
 
   return { user: mapUser(user) }
 }
+
+export function providerName(provider: SocialProvider) {
+  if (provider === 'oidc') return config.auth.oidc.name
+
+  return provider === 'google' ? 'Google' : 'Apple'
+}

@@ -37,10 +37,16 @@ function searchState(status: SemanticStatus): State | undefined {
   }
 }
 
-type Props = { status?: SemanticStatus; shelfLife?: Preferences['shelfLife'] }
+type Props = { status?: SemanticStatus } & Pick<Preferences, 'shelfLife' | 'checks'>
+
+function ChecksBadge({ stale }: { stale: number }) {
+  if (!stale) return <StatusBadge status={t('Nothing to check')} tone="success" />
+
+  return <StatusBadge status={t('To check: {count}', { count: stale })} tone="warning" />
+}
 
 /** Older servers report neither, and a newer one may add states: hide what is unknown. */
-export function MemoryHealth({ status, shelfLife }: Props) {
+export function MemoryHealth({ status, shelfLife, checks }: Props) {
   const search = status && searchState(status)
 
   if (!search && !shelfLife) return null
@@ -60,7 +66,10 @@ export function MemoryHealth({ status, shelfLife }: Props) {
         )}
         {shelfLife && (
           <div className="space-y-1 py-3">
-            <h4 className="font-semibold">{t('When to check')}</h4>
+            <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
+              <h4 className="font-semibold">{t('When to check')}</h4>
+              {checks && <ChecksBadge stale={checks.stale} />}
+            </div>
             <p className="text-secondary">
               {t(
                 'Facts ask for a check after {fact} days, files after {artifact} and episodes after {episode}. Preferences, rules and memories included in your profile never do. Nothing is deleted on its own.',

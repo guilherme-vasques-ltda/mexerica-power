@@ -49,10 +49,12 @@ A scheduled automation can look at your own data first and wake the Bot only if 
 
 ### Safety rules & limits
 
+- **Check the day before switching on (Desktop):** the confirmation you get when you switch an automation on from its card in the conversation names the next run with weekday, date, time and your time zone.
 - **Draft off by default:** any trigger created by a Bot (or shipped with a Bot template) starts as a **disabled draft** (`enabled: false`). A Bot can **never** enable a trigger on its own, and once you arm a trigger it becomes read-only to Bots.
 - **No user-editable gate scripts:** gating is declarative only (see also **Check before waking**, above):
   - **Payload filters** (webhook and connected account event triggers): `{ path, in, notIn }` dot-path exact string checks; non-matching payloads return `200 skipped`.
   - **Minimum interval (`minIntervalSeconds`, webhooks):** holds and coalesces up to **20 deliveries** into one run (`202 held`; returns `429 Retry-After` if the queue is unavailable).
+  - **Held messages (webhooks, on by default; a server administrator can turn it off):** when what a webhook sends reads like an order planted to trick the Bot (for example “ignore all previous instructions”), the message is held **before** the Bot wakes. The conversation's owner gets a notice and a card in the Desktop **Inbox** and in the conversation, with the suspicious part and four choices: **Run anyway**, **Mark as read** (never runs; stays in the conversation's history for 30 days), **Edit** and **Reply** (both run the message once, as edited or together with the reply). An ordinary chat message does not release it, and a Bot cannot. If the automation is off, turn it on first: the held message waits. Up to **20 held messages per automation per hour**; past that the sender gets `429` with `Retry-After` and must send again. It catches common wording, today in English, and is not a guarantee: a message that was not held is not proven safe. Phones show the notice; the card is only on Desktop for now. Account events, WhatsApp, Slack and email are not checked.
   - **Expiration (`expiresAt`):** disabled automatically on an hourly sweep.
   - **Credential scope:** `all` (owner's current access) or `selected` (pinned list).
 - **Auto-pause after 5 consecutive failures:** 5 failures in a row pause the trigger, record the reason, and notify the owner once. A successful run or re-enabling resets the counter.
@@ -81,7 +83,22 @@ A workflow is a short sequence of steps that runs inside one project, with a Bot
 
 - **Stages:** an **agent step** wakes the project conversation and asks the Bot to do a piece of work; a **human approval** waits for a person to approve or reject; a **gate check** watches an outside condition before moving on; and a **notice** posts a message in the conversation without waking the Bot.
 - **Approval:** when a workflow reaches a human approval stage it waits until a person who can see the project and is not a Viewer approves, rejects or cancels the run. A waiting approval costs nothing and holds no running slot; it waits until someone answers or cancels the run.
-- **Controls:** pause, resume or cancel a run at any time. Deleting a workflow is refused while it still has runs in progress.
+- **Controls:** pause, resume or cancel a run at any time. Cancelling also cancels the work that had not started yet: the next steps will not start and the Bot is not woken for them. The step it was on says what happened: **Did not start**, **May still finish** when the Bot was already working, **Finished after the cancel** once it reports (the result and its token usage are kept, and the run stays cancelled), or **No answer** when the step's time runs out. To stop the Bot itself, use **Stop** in its conversation. Resuming a paused run starts its current step again: the Bot is called again right away, and what it reports about the earlier call does not count. Deleting a workflow is refused while it still has runs in progress.
 - **Limits:** by default a workflow runs up to **2 runs at once**; a team runs up to **10** at once, and one workflow can have at most **20 open runs** waiting at once. Ended runs stay listed for **7 days** from the project list, and stored runs are cleaned up after **30 days**.
 - **Who can do what:** people who see the project can read its workflows and runs; people who can edit the project create, enable or remove workflows; anyone who sees the project and is not a Viewer can start runs and pause, resume, approve or cancel them.
 - **Server switch:** the server owner can turn Workflows off for the whole server; when off, apps do not show them and their routes answer not found. Bots report finished agent stages and can start an enabled workflow only from the workflow's own conversation.
+
+## One-time checks
+
+A one-time check looks at one web address once, at the time you choose, and writes the result in the conversation. It does not wake the Bot and uses no AI.
+
+- **Where:** Desktop, **Automation calendar**, **One-time checks** tab, then **New check**. Fill in a name, an https address, an optional text to find, the conversation, the date and time, and tick the permission.
+- **A Bot can only suggest one.** The suggestion shows as **Waiting for you** with the full address, and nothing runs until you choose **Accept**.
+- **Read only:** the server makes a single request to a public https address, with no login and no redirect. It never sends, pays, changes or deletes anything.
+- **Checked again at the set time:** if you left the team, became a viewer, archived the conversation or the feature was turned off, it does not run and you are told.
+- **Runs at most once.** If it is cut short, the result is reported as unknown and it is not repeated. If the server was down for more than a day, it expires.
+- **Cancel:** choose **Cancel check** any time before it runs.
+- **Result:** says whether the address answered as expected. The start of a plain text or JSON answer (up to 600 characters) appears only when nobody else can read the conversation.
+- **Limits:** from 30 seconds to 90 days ahead, up to **10 open per conversation** and **30 per person** in each team. Records are kept for 30 days after the set time.
+- **Phones:** the result appears in the conversation on iPhone and Android; scheduling and cancelling are on Desktop.
+- The server administrator can turn one-time checks off.

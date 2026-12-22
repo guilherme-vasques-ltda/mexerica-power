@@ -28,11 +28,12 @@ import {
   catalogForwardAllowed,
   isOrdinaryCatalogForward,
 } from '@/mexerica/mcp-discovery/forward-scope'
+import { readPassingTools } from '@/mexerica/outside-signals/session-tools'
 import { runQueryMcp } from '@/mexerica/mcp-query-dispatch'
 import { queryServerBoundary } from '@/mexerica/mcp-query-profile'
-import { readCappedBody } from '@/mexerica/strict-json'
 import { getAgentCredentialAccess } from '@/routes/agent-sessions/shared'
 
+import { readBoundedBody } from './proxy-body'
 import { mcpServerUrlReason, teamMcpServers } from './team-servers'
 
 import type { AgentRef } from '@/lib/agents/identity'
@@ -54,15 +55,6 @@ const PASSTHROUGH_REQUEST_HEADERS = [
 const PASSTHROUGH_RESPONSE_HEADERS = ['content-type', 'mcp-session-id', 'cache-control'] as const
 
 const MAX_PROXY_BODY_BYTES = 1024 * 1024 // 1 MiB
-
-async function readBoundedBody(req: Request, maxBytes: number): Promise<Uint8Array> {
-  const body = await readCappedBody(req, maxBytes)
-
-  if (!body)
-    throw new AppError(413, 'payload_too_large', 'MCP proxy request body exceeds 1 MiB limit.')
-
-  return body
-}
 
 export type McpProxyFetch = typeof pinnedFetch
 
@@ -222,7 +214,15 @@ export function createTeamMcpProxyHandler(deps: TeamMcpProxyDeps = {}) {
     })
     const callId = checkedMcpCallId(nextBody)
 
-    if (callId === undefined && method !== 'GET') return forward(headers, nextBody)
+    if (callId === undefined && method !== 'GET')
+      return readPassingTools(await forward(headers, nextBody), {
+        sessionId: c.get('agent').sessionId,
+        userId: c.get('agent').userId,
+        server: server.name,
+        body: nextBody,
+        sent: headers,
+        stored: server.headers,
+      })
     const locale = resolveLanguage({
       atlasLocale: c.req.header('X-Atlas-Locale'),
       acceptLanguage: c.req.header('Accept-Language'),

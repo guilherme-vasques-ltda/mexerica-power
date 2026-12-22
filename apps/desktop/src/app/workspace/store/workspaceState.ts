@@ -26,6 +26,8 @@ export type WorkspaceState = {
   /** Runtime-only signal for repeated explicit New chat navigation. */
   newChatRequest: number
   sessionReadOnly: boolean
+  /** The Task open over that chat, until the pane moves to another place. */
+  taskSessionId: string | null
   /** Team identity for a session whose dock has no active tab to name one. */
   teamScope: TeamScope | null
   /** False until the account's teams arrive; restored tabs may name a team it has left. */
@@ -174,6 +176,7 @@ export function createWorkspaceState(
   return {
     ...surface,
     newChatRequest: 0,
+    taskSessionId: null,
     teamsKnown: false,
     buckets,
     recentSessionKeys: Object.keys(buckets),

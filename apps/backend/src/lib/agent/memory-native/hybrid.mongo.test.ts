@@ -255,6 +255,47 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('local hybrid retrieval on MongoD
     expect(changes.flat()).toEqual([phrase, answer])
     expect(observed).toEqual([item._id.toHexString()])
   })
+  test('says whether words, meaning or both found each memory, keeping the order', async () => {
+    const words = record({ text: 'Os pedidos antigos ficam no arquivo.' })
+    const meaning = record({ text: 'Compras registradas no ERP.' })
+    const both = record({ text: 'Os pedidos novos ficam na base.' })
+
+    await agentMemories().insertMany([words, meaning, both])
+    result = (text) => vector(text === words.text ? 0.1 : 1)
+    const found = await search('pedidos')
+
+    expect(Object.fromEntries(found.map((x) => [x.text, x.matchedBy]))).toEqual({
+      [words.text]: 'text',
+      [meaning.text]: 'meaning',
+      [both.text]: 'both',
+    })
+    expect(found[0]?.text).toBe(both.text)
+
+    const observed: unknown[] = []
+    const tool = createMemoryGetTool({
+      ...owner,
+      onMemoryFetched: (id, _kind, _scope, _label, matchedBy) => {
+        observed.push([id, matchedBy])
+      },
+    })
+    const response = await tool.execute!(
+      { label: 'test', query: 'pedidos', scope: 'personal' },
+      { toolCallId: 'test', messages: [], context: {} },
+    )
+
+    expect(observed).toContainEqual([meaning._id.toHexString(), 'meaning'])
+    expect(JSON.stringify(response)).toContain('"matchedBy":"both"')
+    expect(JSON.stringify(response)).not.toContain('"score"')
+  })
+  test('without an encoder, or when it fails, every match is by words', async () => {
+    await agentMemories().insertMany([record(), record({ text: 'Outros pedidos.' })])
+    before = async () => {
+      throw new Error('model offline')
+    }
+    expect((await search('pedidos')).map((x) => x.matchedBy)).toEqual(['text', 'text'])
+    config.memoryEncoderDir = undefined
+    expect((await search('pedidos')).map((x) => x.matchedBy)).toEqual(['text', 'text'])
+  })
   test('automatic recall is opt-in, stricter, limited to two and separate from profile', async () => {
     const shown = record({ recallTerms: ['pedidos'] })
 

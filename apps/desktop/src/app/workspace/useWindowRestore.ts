@@ -7,6 +7,8 @@ import { useStableCallback } from '../../hooks/useStableCallback'
 
 import {
   applyPaneSurface,
+  applyPaneTask,
+  awaitsPaneTask,
   createWindowSurfaceReporter,
   restoredPaneBucketKeys,
   restoredPaneSeed,
@@ -92,30 +94,51 @@ export function useWindowRestore({
     let stopped = false
     // Only a conversation the backend says is gone or forbidden is skipped. An
     // outage at launch is retried, and nothing is saved until it is answered.
-    const check = (id: string, pane: PaneSurface & { sessionId: string }) => {
+    const reachable = (sessionId: string, pane: PaneSurface) =>
+      api.agentGetConversation(sessionId, pane.teamId ?? undefined, {
+        messages: 'omit',
+        runtimeState: 'omit',
+      })
+    // The Task goes after its conversation, and only once the backend confirms it. One
+    // that is gone leaves the conversation open; one the person moved on from is dropped.
+    const checkTask = async (id: string, pane: PaneSurface) => {
+      const store = stores.get(id)
+
+      if (!pane.taskSessionId || !store || !awaitsPaneTask(store, pane)) return
+      try {
+        await reachable(pane.taskSessionId, pane)
+      } catch (error) {
+        if (isConversationUnavailable(error)) return
+        throw error
+      }
+      if (!stopped && stores.get(id) === store) applyPaneTask(store, pane)
+    }
+    const check = (id: string, pane: PaneSurface, opened = false) => {
       handle.unconfirmed.add(id)
       const settle = () => {
         handle.unconfirmed.delete(id)
         handle.bump()
       }
 
-      api
-        .agentGetConversation(pane.sessionId, pane.teamId ?? undefined, {
-          messages: 'omit',
-          runtimeState: 'omit',
-        })
-        .then(() => {
+      const conversation = pane.sessionId
+        ? reachable(pane.sessionId, pane)
+        : Promise.resolve(undefined)
+
+      conversation
+        .then(async () => {
           if (stopped) return
           const store = stores.get(id)
 
           // An open that failed during the outage left the pane blank; show it now.
-          if (store) applyPaneSurface(store, pane)
+          if (store && !opened) applyPaneSurface(store, pane)
+          opened = true
+          await checkTask(id, pane)
           settle()
         })
         .catch((error: unknown) => {
           if (stopped) return
           if (stores.has(id) && !isConversationUnavailable(error)) {
-            setTimeout(() => !stopped && check(id, pane), RETRY_MS)
+            setTimeout(() => !stopped && check(id, pane, opened), RETRY_MS)
 
             return
           }
@@ -137,7 +160,7 @@ export function useWindowRestore({
 
           for (const [id, pane] of Object.entries(surface.panes)) {
             handle.pending.set(id, pane)
-            if (pane.sessionId) check(id, { ...pane, sessionId: pane.sessionId })
+            if (pane.sessionId || pane.taskSessionId) check(id, pane)
             if (id === 'primary') continue
             // The first pane loaded every dock; each split pane takes its own over.
             seeds.set(id, restoredPaneSeed(pane, loaded))

@@ -21,6 +21,11 @@ import {
   resolveProvenanceForClaims,
 } from '@/mexerica/connector-provenance'
 import { createDirectConnectorWriteRoutes } from '@/mexerica/direct-connector-write-routes'
+import {
+  assertGmailReplySource,
+  composioThreadRead,
+  gmailReplyTarget,
+} from '@/mexerica/gmail-reply-source'
 import { createGmailReviewProposalRoutes } from '@/mexerica/gmail-review-proposal-routes'
 import { requireDirectGoogleOAuth } from '@/mexerica/google-direct-oauth'
 import { mailDispatchError, sanitizeMailResult } from '@/mexerica/mail-sanitize'
@@ -141,18 +146,37 @@ composioRoutes.post('/execute', zv('json', executeSchema), async (c) => {
   await assertOlderRecordCurrent(credential)
 
   const cUserId = composioUserId(claims.tid, claims.own)
-  const enforced = readOnly
-    ? { arguments: args, requireSchema: false, stampedFields: [] as readonly string[] }
-    : enforceComposioToolProvenanceWithFields(tool, args, await resolveProvenanceForClaims(claims))
+  const provenance = readOnly ? null : await resolveProvenanceForClaims(claims)
+  const enforced = provenance
+    ? enforceComposioToolProvenanceWithFields(tool, args, provenance)
+    : { arguments: args, requireSchema: false, stampedFields: [] as readonly string[] }
+  const reply =
+    provenance && provenance.kind !== 'owner_direct' ? gmailReplyTarget(tool, args) : null
+  const connectedAccountId = credential.composioAccountId
 
   const source: MailSource = { channel: 'personal', toolkit: provider, action: tool }
   const raw = await executeComposioTool({
     tool,
-    connectedAccountId: credential.composioAccountId,
+    connectedAccountId,
     composioUserId: cUserId,
     arguments: enforced.arguments,
     requireSchema: enforced.requireSchema,
     requiredDeclaredFields: enforced.stampedFields,
+    beforeDispatch: reply
+      ? () =>
+          assertGmailReplySource({
+            target: reply,
+            showAddresses: true,
+            readThread: composioThreadRead((name, input) =>
+              executeComposioTool({
+                tool: name,
+                connectedAccountId,
+                composioUserId: cUserId,
+                arguments: input,
+              }),
+            ),
+          })
+      : undefined,
   }).catch((error: unknown) => {
     throw mailDispatchError(source, error)
   })

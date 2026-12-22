@@ -43,6 +43,7 @@ export function useWorkspaceStore() {
     dockOpen: bucket.dockOpen,
     selectedSessionId: state.sessionId,
     newChatRequest: state.newChatRequest,
+    taskSessionId: state.taskSessionId,
     mainPageOpen: state.mainPageOpen,
     mainPageTab: selectMainPageTab(state),
     selectedSessionReadOnly: state.sessionReadOnly,

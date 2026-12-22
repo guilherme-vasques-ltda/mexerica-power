@@ -37,12 +37,24 @@ O servidor revalida o texto, a origem, a revisão e o acesso ao aceitar. Só a p
 
 ## Transformar experiência em método
 
-1. Abra **Métodos**. Um Playbook ativo da equipe ou um procedimento recorrente aceito em **Revisões** serve como candidato.
+1. Abra **Métodos**. Um Playbook ativo da equipe, um procedimento recorrente aceito em **Revisões** ou um jeito de trabalhar guardado de uma conversa serve como candidato.
 2. Revise as etapas. Use **Copiar** e cole o texto em linhas próprias na solicitação de cada uma de três tarefas privadas distintas. Inclua o objetivo e os limites de execução. A mensagem deve ser enviada pela pessoa no app. A lista considera as conclusões recentes disponíveis, até 20 tarefas entre os últimos 100 registros elegíveis.
 3. Verifique o resultado de cada tarefa. Só confirme se o procedimento funcionou. O servidor exige o texto da revisão na última mensagem da pessoa antes da conclusão, um registro de execução com saída e término normal e a confirmação manual. A conclusão técnica não mede o resultado de negócio. Uma declaração do próprio modelo é insuficiente.
 4. Aprove a revisão para busca privada. Promover a **Skill** é uma ação separada. Reprovar reinicia as confirmações e exige conclusões posteriores. Mudar a fonte invalida a aprovação. Retirar a Skill conserva uma edição manual independente.
 
 A Skill pessoal contém apenas uma referência aleatória e instruções para consultar a versão vigente via `method_search`. O texto privado não entra no pacote. Em cada leitura, o servidor verifica a revisão, a aprovação e as provas. A ferramenta atende ao dono em tarefas privadas e interações privadas autorizadas com seu bot. Um grupo não recebe esse método.
+
+### Guardar um jeito de trabalhar pela conversa
+
+Quando a pessoa combina com o Bot um jeito estável de fazer algo, o Bot pode usar `method_propose` para oferecer guardá-lo. A linha **Guardar este jeito de trabalhar?** aparece acima do campo de mensagem do Desktop, com o título, o resumo e as regras já abertas em **Regras**. A resposta em andamento não para nem espera.
+
+- **Lembrar** cria um candidato em **Métodos**, com 0 de 3 confirmações. Não grava memória nem cria Skill: as três confirmações e a aprovação continuam obrigatórias. O servidor só aceita a revisão que a pessoa viu; se o Bot juntou uma regra depois, a linha avisa que o Bot mudou a sugestão, reabre as regras e pergunta de novo.
+- **Não** apaga o texto e guarda apenas impressões digitais das regras, para que elas não sejam oferecidas outra vez em nenhuma conversa.
+- Há no máximo uma proposta aberta por conversa. Uma regra nova entra na proposta aberta, até 12 regras e 4.000 caracteres. Depois de três recusas, a conversa não recebe outras propostas. Uma proposta sem resposta expira em 14 dias e nenhuma busca a lê.
+- A oferta só existe no turno direto da pessoa, em tarefa privada ou na conversa privada com o próprio Bot. Não existe em conversa compartilhada, canal, origem externa, automação, tarefa temporária, origem bloqueada ou com a memória pausada. O servidor recusa texto com sinais de credenciais.
+- Em **Métodos**, o candidato mostra o título e a origem **Sugerido por um Bot**. **Remover** retira o candidato vindo da conversa, com as confirmações, a aprovação e a Skill pessoal.
+
+Um servidor anterior a este recurso responde 404 e a linha não aparece. Nos aplicativos de celular, a linha ainda não existe.
 
 ## Como a integração funciona
 

@@ -390,6 +390,25 @@ test('offer v2: the test runs once, then the PDF goes to the named connection', 
   assert.deepEqual(offer.skipped, [{ path: '/talk.wav', name: 'reuniao.wav', issue: 'pdf_only' }])
 })
 
+test('a private Bot topic offers nothing: no inspection and no connection test', async () => {
+  resetConnectionTests()
+  const topic = { ...claude, topic: true }
+  const readable = fakeApi()
+
+  assert.equal(
+    await offerFor(['/doc.pdf'], { ...context, topic: true }, readable.api),
+    'topic_unavailable',
+  )
+  assert.deepEqual(
+    readable.calls.map((c) => c.name),
+    ['mexericaResponsesAttachmentsCapability'],
+  )
+  const untested = provingApi(['ok'])
+
+  assert.equal(await offerFor(['/doc.pdf'], topic, untested.api), null)
+  assert.equal(untested.proofs().length, 0)
+})
+
 test('offer v2: a declined or failed test keeps the draft and is not asked again', async () => {
   resetConnectionTests()
   const declined = provingApi(['cancelled'])

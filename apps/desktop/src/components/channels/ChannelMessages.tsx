@@ -7,6 +7,8 @@ import { t } from '../../i18n'
 import { showBotTrigger } from '../../lib/botDetailsPanel'
 import { useClockPresentation } from '../../mexerica/clock-format/preference'
 import { readableRefText } from '../../mexerica/entity-refs/text'
+import { PassedTurnLine } from '../../mexerica/guest-bot/GuestBot'
+import { passedTurnAt } from '../../mexerica/guest-bot/passedTurn'
 import { useTakeHome } from '../../mexerica/notebooks/useTakeHome'
 import { useChannelLocalVideo } from '../../mexerica/video-attachments/useChannelLocalVideo'
 import { copyTransferImage } from '../agent/panel/copyTransferImage'
@@ -233,6 +235,7 @@ export function ChannelMessages({
                 {timeGapLabel(at)}
               </div>
             )}
+            <PassedTurnLine bot={passedTurnAt(messages, i)} />
             <div style={isLast ? undefined : DEFERRED_MESSAGE_STYLE}>
               <ChannelMessage
                 message={message}

@@ -25,6 +25,9 @@ import { QuoteBanner } from '../../mexerica/chat-quote/QuoteBanner'
 import { QuotePopover } from '../../mexerica/chat-quote/QuotePopover'
 import { PanelErrorBoundary } from '../../mexerica/error-recovery/PanelErrorBoundary'
 import { useBotChatPlan } from '../../mexerica/bot-plan/useBotChatPlan'
+import { heldMessageRows } from '../../mexerica/held-messages/heldMessageRows'
+import { useHeldMessages } from '../../mexerica/held-messages/useHeldMessages'
+import { useMethodProposalDock } from '../../mexerica/method-proposal/useMethodProposalDock'
 import { useChannelPluginPlans } from '../../mexerica/plugins/chatPlanRows'
 import { IncognitoSidePanel, IncognitoToggle } from '../../mexerica/private-room/Incognito'
 import {
@@ -202,15 +205,21 @@ export function ChannelPane({
   const topicQuestions = useTopicDecisionRows(teamId, bot && botOwned ? bot : undefined)
   const fallbackBot = useBotChatFallback(teamId, channelId, bot, detail && agents, messages)
   const events = detail?.timelineEvents ?? EMPTY_EVENTS
+  const held = useHeldMessages(teamId)
+  const heldRows = useMemo(
+    () => heldMessageRows(teamId, held, [channelId, bot]),
+    [teamId, held, channelId, bot],
+  )
   const extraRows = useMemo(
     () =>
       questions.rows.length === 0 &&
       approvals.length === 0 &&
       cards.length === 0 &&
-      topicQuestions.length === 0
+      topicQuestions.length === 0 &&
+      heldRows.length === 0
         ? EMPTY_ROWS
-        : [...questions.rows, ...approvals, ...cards, ...topicQuestions],
-    [questions.rows, approvals, cards, topicQuestions],
+        : [...questions.rows, ...approvals, ...cards, ...topicQuestions, ...heldRows],
+    [questions.rows, approvals, cards, topicQuestions, heldRows],
   )
 
   function focusComposer() {
@@ -397,6 +406,13 @@ export function ChannelPane({
     },
     messages,
   )
+  // Mexerica (MEP-1561): "Keep this way of working?" above the box of the person's own Bot chat.
+  const methodProposal = useMethodProposalDock({
+    teamId,
+    sessionId: channelId,
+    enabled: Boolean(visible && bot && botOwned && detail && !detail.readOnly),
+    active: preparingFirstReply,
+  })
   const timelineRows = useMemo(
     () =>
       failure.length === 0 && pluginPlans.rows.length === 0 && botPlan.rows.length === 0
@@ -545,12 +561,14 @@ export function ChannelPane({
                       )}
                     </>
                   }
+                  queued={methodProposal}
                   onSend={send}
                   onStop={() => {}}
                   readOnly={detail?.readOnly === true || (externalDirect && !bridgeBots.length)}
                   pendingSeed={prompt.seed}
                   onSeedConsumed={prompt.consumed}
                   draftKey={composerDraftKey(teamId, channelId)}
+                  conversationLabel={title}
                   dropRegisterRef={dropRef}
                   mentionScope={{
                     teamId,

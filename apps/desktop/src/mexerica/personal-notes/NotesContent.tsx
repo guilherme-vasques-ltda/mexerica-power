@@ -20,6 +20,7 @@ import { NewNoteModal } from './NewNoteModal'
 import { NoteBoard } from './NoteBoard'
 import { NoteLoader } from './NoteLoader'
 import { NotesInsightsPanel } from './NotesInsightsPanel'
+import { useAskedNote } from './openNote'
 
 import type { NotesScope, NoteSummary } from './contract'
 import type { OpenNote } from './NoteEditor'
@@ -81,6 +82,8 @@ export function NotesContent({
     }
     setSelected(id)
   }
+
+  useAskedNote(scope.teamId, (id) => void choose(id))
 
   function close() {
     const id = selected
