@@ -66,11 +66,11 @@ export function SuggestedAnswer({
       aria-label={t('Berga suggests: {answer}', { answer })}
       className="mt-4 flex flex-col gap-2 rounded-xl bg-surface-sunken px-4 py-3"
     >
-      <p className="selectable flex items-start gap-2 text-[13.5px] font-medium text-main">
+      <p className="selectable flex items-start gap-2 text-[13px] font-medium text-main">
         <History aria-hidden className="mt-0.5 size-4 shrink-0 text-tertiary" />
         <span className="min-w-0 break-words">{t('Berga suggests: {answer}', { answer })}</span>
       </p>
-      <p className="selectable break-words text-[12.5px] leading-[18px] text-secondary">
+      <p className="selectable break-words text-[12px] leading-[18px] text-secondary">
         {t('You answered “{answer}” to “{question}” on {date}, in “{title}”.', {
           answer,
           question: suggestion.question,
