@@ -81,6 +81,7 @@ export function useComposerSubmit({
   onClearExtra,
   onSend,
   hold,
+  waitForPaste,
   clearDraft,
 }: {
   state: ComposerState
@@ -91,6 +92,8 @@ export function useComposerSubmit({
   onClearExtra?: (key?: string) => void
   onSend: ComposerSend
   hold: (text: string, send: () => void) => boolean
+  /** Null with no paste being read; otherwise whether the send that waits for it went out. */
+  waitForPaste: (mode?: ComposerSendMode) => boolean | Promise<boolean> | null
   clearDraft: () => void
 }) {
   const pendingSubmit = useRef(false)
@@ -191,6 +194,9 @@ export function useComposerSubmit({
     // Only an offline computer blocks a send the person chose to hold for it (MEP-796).
     if (readOnly || (sendBlocked && mode !== 'computerWait')) return false
     if (state.composingRef.current) return false
+    const waiting = waitForPaste(mode)
+
+    if (waiting !== null) return waiting
     const raw = state.readText().trim()
     const v = composeOutgoing ? composeOutgoing(raw) : raw
     const attached = state.readFilePaths()
