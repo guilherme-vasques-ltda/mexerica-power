@@ -11,6 +11,7 @@ import { assertEmailNotDisposable, isMexericaDisposableEmail } from '@/mexerica/
 
 import type { NuphosUserDoc } from '@/lib/identity/shared'
 import type { AuthenticatedIdentity, NuphosUser } from '@/lib/identity/types'
+import type { ClientSession } from 'mongodb'
 
 export { signNuphosToken } from '@/lib/identity/token'
 
@@ -36,15 +37,16 @@ export async function setupIdentityIndexes(): Promise<void> {
 export async function authenticateToken(
   token: string,
   touch = true,
+  snapshot?: ClientSession,
 ): Promise<AuthenticatedIdentity | null> {
-  const session = isSessionToken(token) ? await findLiveSession(token, touch) : null
+  const session = isSessionToken(token) ? await findLiveSession(token, touch, snapshot) : null
   const claims = session ? null : verifyNuphosToken(token)
   const credential = session
     ? { userId: session.userId, issuedAt: session.createdAt }
     : claims && { userId: claims.sub, issuedAt: new Date(claims.iat * 1000) }
 
   if (!credential) return null
-  const user = await getNuphosUserForCredential(credential.userId, credential.issuedAt)
+  const user = await getNuphosUserForCredential(credential.userId, credential.issuedAt, snapshot)
 
   if (!user) return null
 
@@ -188,12 +190,13 @@ export async function getNuphosUserById(userId: string): Promise<NuphosUser | nu
 export async function getNuphosUserForCredential(
   userId: string,
   issuedAt: Date,
+  session?: ClientSession,
 ): Promise<NuphosUser | null> {
   if (!MongoObjectId.isValid(userId)) return null
-  const user = await users().findOne({
-    _id: new MongoObjectId(userId),
-    deletedAt: { $exists: false },
-  })
+  const user = await users().findOne(
+    { _id: new MongoObjectId(userId), deletedAt: { $exists: false } },
+    { session },
+  )
 
   const issued = Math.floor(issuedAt.getTime() / 1000)
 

@@ -119,3 +119,26 @@ export function messageSearchRequest(
 
   return { method: 'GET', path: `/mexerica-search/messages?${query.toString()}` }
 }
+
+export type MemorySearchResponse = {
+  items: {
+    id: string
+    scope: 'personal' | 'team'
+    title: string
+    snippet: string
+    updatedAt: string
+  }[]
+  hasMore: boolean
+}
+
+export type MemorySearchIpcResponse =
+  { ok: true; value: MemorySearchResponse } | { ok: false; status: number; message: string }
+
+export function memorySearchPath(teamId: string, query: string): string {
+  if (typeof teamId !== 'string' || !SEGMENT.test(teamId)) throw new Error('Invalid team id')
+  const q = typeof query === 'string' ? query.trim().slice(0, MAX_QUERY_CHARS) : ''
+
+  if (q.length < 2) throw new Error('Search with 2 characters or more')
+
+  return `/mexerica-search/memories?${new URLSearchParams({ teamId, q }).toString()}`
+}

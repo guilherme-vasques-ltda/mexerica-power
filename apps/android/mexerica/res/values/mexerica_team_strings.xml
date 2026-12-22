@@ -22,6 +22,7 @@
     <string name="mexerica_team_share_confirm">Ask to share</string>
     <string name="mexerica_team_share_sent">Request sent. An administrator of the team reviews it.</string>
     <string name="mexerica_team_requests">Requests to share</string>
+    <string name="mexerica_team_requests_failed">Could not load the requests to share.</string>
     <string name="mexerica_team_requested_by_name">Requested by %1$s</string>
     <string name="mexerica_team_review">Review</string>
     <string name="mexerica_team_a_member">A member</string>

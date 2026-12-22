@@ -1,9 +1,10 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { AlarmClock } from 'lucide-react'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 
 import { t } from '../../i18n'
 import { botAvatarBackgroundColor } from '../../lib/botAvatarBackgrounds'
+import { InstructionReview } from '../../mexerica/instruction-review/InstructionReview'
 import { MexeriquinhaImage } from '../../mexerica/MexeriquinhaImage'
 import { MexeriquinhaPicker } from '../../mexerica/MexeriquinhaPicker'
 import { mexeriquinhaArt } from '../../mexerica/mexeriquinhas'
@@ -201,6 +202,8 @@ export function AdvancedPage({
   instructions: string
   onInstructionsChange: (instructions: string) => void
 }) {
+  const field = useRef<HTMLTextAreaElement>(null)
+
   return (
     <>
       <Field
@@ -208,12 +211,20 @@ export function AdvancedPage({
         hint={t('Markdown. {name} follows these from its next turn.', { name })}
       >
         <textarea
+          ref={field}
           value={instructions}
           placeholder={t('Tell this Bot how to work…')}
           onChange={(event) => onInstructionsChange(event.target.value)}
           className={`${inputClasses} block h-[180px] resize-y py-2 font-mono text-[12.5px] leading-5`}
         />
       </Field>
+      <InstructionReview
+        teamId={teamId}
+        sessionId={sessionId}
+        text={instructions}
+        onChange={onInstructionsChange}
+        field={field}
+      />
       <BotTriggers teamId={teamId} sessionId={sessionId} name={name} />
     </>
   )

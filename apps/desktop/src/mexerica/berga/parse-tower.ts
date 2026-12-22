@@ -1,6 +1,7 @@
 import { parseLoopProposal, parseProposal } from './parse-proposal.ts'
 import { parseOutcome } from './parse-outcome.ts'
 import { isRaw, list, optional, present, strings, text } from './parse-raw.ts'
+import { parseUntil } from './parse-until.ts'
 import { withRowExtras } from './parse-tower-row.ts'
 import { AUTONOMY_ID, AUTONOMY_READS, AUTONOMY_STATUSES, TOWER_STATUSES } from './types.ts'
 
@@ -98,6 +99,7 @@ function parseRequest(raw: Raw, enabled: boolean): BergaRequest | null {
     canStop: raw.canStop === true,
     steps: list(raw.steps).map((step) => {
       const outcome = parseOutcome(step.outcome)
+      const until = parseUntil(step.until)
 
       return optional(
         {
@@ -109,6 +111,7 @@ function parseRequest(raw: Raw, enabled: boolean): BergaRequest | null {
             ? { reasonCode: step.reasonCode }
             : {}),
           ...(outcome ? { outcome } : {}),
+          ...(until ? { until } : {}),
           ...(step.held === true ? { held: true } : {}),
           title: text(step.title) ?? '',
           status: text(step.status) ?? '',

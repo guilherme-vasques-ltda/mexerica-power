@@ -30,6 +30,16 @@ test('finds a role by alias, by name and by its text in the app language', () =>
   assert.ok(ids('desenvolv').includes('codaba'))
 })
 
+test('finds the helper roles by the profession people still type', () => {
+  for (const [query, id] of [
+    ['personal trainer', 'bananafit'],
+    ['nutricionista', 'saladinha'],
+    ['psicologa', 'calmaca'],
+    ['terapeuta', 'abracai'],
+  ] as const)
+    assert.ok(ids(query).includes(id), query)
+})
+
 test('finds every role of a category by its name, without accents or case', () => {
   const finance = MEXERIQUINHA_ROLES.filter(({ category }) => category === 'financas').map(
     ({ id }) => id,

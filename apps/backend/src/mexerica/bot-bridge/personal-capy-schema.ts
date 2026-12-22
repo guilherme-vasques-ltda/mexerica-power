@@ -1,0 +1,36 @@
+import { z } from 'zod'
+
+export const capyId = z.string().regex(/^[A-Za-z0-9][A-Za-z0-9_-]{0,99}$/u)
+export const capyRevision = z.string().regex(/^[a-f0-9]{64}$/u)
+export const capyEvent = z.string().regex(/^[\w-]{13,26}$/u)
+export const capyCursor = z.string().regex(/^\d{1,15}:[A-Za-z0-9_-]{1,100}$/u)
+export const capySubagentCursor = z.string().regex(/^[ -~]{1,200}$/u)
+
+const status = z.enum(['working', 'waiting', 'idle', 'failed', 'archived'])
+
+export const thread = z.object({
+  id: capyId,
+  projectId: capyId.nullable(),
+  status,
+  archived: z.boolean(),
+})
+export const captain = thread.extend({ name: z.string(), description: z.string().nullish() })
+export const crewThread = thread.extend({
+  title: z.string().nullable(),
+  captain: z.object({ jamId: capyId }).optional(),
+})
+export const child = z.object({
+  id: capyId,
+  threadId: capyId,
+  projectId: capyId.nullable(),
+  subagentPath: z.string().regex(/^\d{1,3}(?:\.\d{1,3}){0,8}$/u),
+  status: status.or(z.literal('done')),
+  title: z.string().nullable(),
+  archived: z.boolean(),
+})
+export const message = z.object({
+  id: capyId,
+  source: z.string(),
+  sender: z.unknown().optional(),
+  text: z.string(),
+})

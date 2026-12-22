@@ -14,7 +14,7 @@ final class MexericaTeamModel {
     }
 
     private(set) var overview: MexericaTeam.Overview?
-    private(set) var members: [TeamMember] = []
+    var members: [MexericaTeam.Person] { overview?.people ?? [] }
     private(set) var busy: String?
     var notice: Notice?
     var otherAccount: OtherAccount?
@@ -30,6 +30,8 @@ final class MexericaTeamModel {
 
     private var token = ""
     private var teamId = ""
+    /// Counts the reads, so an older one that answers late never replaces a newer one.
+    private var reads = 0
     private let login = MexericaChatConnectLogin()
 
     var api: MexericaChatConnectAPI { MexericaChatConnectAPI(token: token) }
@@ -37,7 +39,6 @@ final class MexericaTeamModel {
     func load(token: String, teamId: String, capabilities: MexericaChatConnect.Capabilities?, isAdmin: Bool) async {
         if self.teamId != teamId {
             overview = nil
-            members = []
             otherAccount = nil
             editing = nil
             renaming = nil
@@ -48,18 +49,17 @@ final class MexericaTeamModel {
         }
         self.token = token
         self.teamId = teamId
+        reads += 1
+        let mine = reads
         guard let capabilities else {
             overview = nil
             return
         }
         do {
-            let loaded = try await MexericaTeam.load(server: api, teamId: teamId, capabilities: capabilities, isAdmin: isAdmin)
-            guard self.teamId == teamId else { return }
+            let loaded = try await MexericaTeam.load(server: api, teamId: teamId, capabilities: capabilities, isAdmin: isAdmin,
+                                                     kept: overview)
+            guard mine == reads else { return }
             overview = loaded
-            if isAdmin, loaded != nil, members.isEmpty,
-               let list = try? await NuphosAPI.teamMembers(token: token, teamId: teamId, includeRemoved: false), self.teamId == teamId {
-                members = list.filter { !$0.isRemoved }
-            }
         } catch {
             // A failed reload keeps what is on screen; a first load that fails shows nothing.
         }
@@ -72,7 +72,7 @@ final class MexericaTeamModel {
 
     /// The person a member id stands for, as Desktop names them.
     func name(of userId: String) -> String {
-        members.first { $0.id == userId }?.displayName ?? String(localized: "A member")
+        members.first { $0.id == userId }?.name ?? String(localized: "A member")
     }
 
     private var tryAgain: String { String(localized: "The connection could not be finished. Try again.") }
@@ -258,8 +258,14 @@ struct MexericaTeamSections: View {
                 Text("Team connections")
             }
             .listRowBackground(Theme.surface)
-            if overview.isAdmin && overview.screens.shares && !overview.requests.isEmpty {
+            if overview.isAdmin && overview.screens.shares && (!overview.requests.isEmpty || overview.requestsFailed) {
                 Section {
+                    if overview.requestsFailed {
+                        Text("Could not load the requests to share.")
+                            .font(Theme.Text.caption)
+                            .foregroundStyle(.red)
+                            .accessibilityIdentifier("mexericaTeam.requestsFailed")
+                    }
                     ForEach(overview.requests) { request in
                         HStack(spacing: 12) {
                             MexericaCatalogLogo(slug: request.toolkit, name: request.serviceName)
@@ -425,7 +431,7 @@ private struct MexericaTeamMembersSheet: View {
                             if chosen.contains(member.id) { chosen.remove(member.id) } else { chosen.insert(member.id) }
                         } label: {
                             HStack {
-                                Text(verbatim: member.displayName).foregroundStyle(Theme.heading)
+                                Text(verbatim: member.name).foregroundStyle(Theme.heading)
                                 Spacer()
                                 if chosen.contains(member.id) { LucideIcon("check").foregroundStyle(Theme.brandText) }
                             }

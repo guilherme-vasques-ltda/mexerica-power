@@ -23,6 +23,7 @@ import { createChromeExtensionRoutes } from '@/mexerica/chrome-extension/routes'
 import { createXBotRoutes } from '@/mexerica/x-bot/routes'
 import { isInstanceAdmin, webAdminCheck } from '@/mexerica/x-bot/web-admin'
 import { startComposioCatalogRefresh } from '@/mexerica/composio-catalog-refresh'
+import { startModelCatalogRefresh } from '@/mexerica/model-catalog/refresh'
 import { startConversationFileMoveSweep } from '@/mexerica/conversation-move/carry-files'
 import { createComposioCatalogRoutes } from '@/mexerica/composio-catalog-routes'
 import { composioConnectionRoutes } from '@/mexerica/composio-connection-routes'
@@ -43,6 +44,8 @@ import {
 import { startIdleReplaySweeper } from '@/mexerica/idle-replay/sweeper'
 import { startLoopSweeper, stopLoopSweeper } from '@/mexerica/loops/sweeper'
 import { startWorkflowSweeper, stopWorkflowSweeper } from '@/mexerica/workflows/sweeper'
+import { ISSUER_PATH, RESOURCE_PATH } from '@/mexerica/external-mcp/contract'
+import { createExternalMcp } from '@/mexerica/external-mcp/routes'
 import { createMcpCallAuditRoutes } from '@/mexerica/mcp-call-audit/routes'
 import { OPENAI_ASYNC_PATH } from '@/mexerica/openai-async/privacy'
 import { createOpenAIAsyncRoutes } from '@/mexerica/openai-async/routes'
@@ -244,6 +247,11 @@ app.route(
   '/mexerica-mcp-calls',
   createMcpCallAuditRoutes({ authenticate: requireAuth, verifyTeamId: resolveVerifiedTeamId }),
 )
+const externalMcp = createExternalMcp(requireAuth)
+
+app.route(RESOURCE_PATH, externalMcp.resource)
+app.route(ISSUER_PATH, externalMcp.issuer)
+app.route('/.well-known', externalMcp.discovery)
 app.route('/mexerica-search', createMessageSearchRoutes({ verifyTeamId: resolveVerifiedTeamId }))
 app.route('/feedback', feedbackRoutes)
 app.route('/push', pushRoutes)
@@ -300,6 +308,7 @@ let stopComputerWaitSweep: (() => void) | undefined
 let stopBellSweep: (() => void) | undefined
 let stopSlackDecisionReconcileSweep: (() => Promise<void>) | undefined
 let stopIdleReplaySweep: (() => void) | undefined
+let stopModelCatalogRefresh: (() => void) | undefined
 
 export async function startMexericaJobs(): Promise<void> {
   await renameGuideBots()
@@ -321,6 +330,7 @@ export async function startMexericaJobs(): Promise<void> {
   })
   stopIdleReplaySweep ??= startIdleReplaySweeper()
   startComposioCatalogRefresh()
+  stopModelCatalogRefresh = startModelCatalogRefresh()
   startMessageSearchBackfill()
   startConversationFileMoveSweep()
 }
@@ -333,6 +343,7 @@ export async function stopMexericaJobs(): Promise<void> {
   stopIdleCompactionSweeper()
   stopIdleReplaySweep?.()
   stopIdleReplaySweep = undefined
+  stopModelCatalogRefresh?.()
   await Promise.allSettled([
     stopMessageSearchBackfill(),
     stopSlackDecisionReconcileSweep?.(),

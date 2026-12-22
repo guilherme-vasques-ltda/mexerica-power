@@ -17,12 +17,15 @@ import { chatPreviewsPreloadApi } from './chat-previews-preload'
 import { checkpointsPreloadApi } from './checkpoints-preload'
 import { computerUsePreloadApi } from './computer-use-preload'
 import { computerWaitPreloadApi } from './computer-wait-preload'
+import { connectedAppsPreloadApi } from './connected-apps-preload'
 import { deviceAppsPreloadApi } from './device-apps-preload'
 import { enginePreload } from './engine-preload'
 import { engineUpdatesPreloadApi } from './engine-updates-preload'
 import { equivalentModelPreloadApi } from './equivalent-models-preload'
+import { modelCatalogPreloadApi } from './model-catalog-preload'
 import { autoCompactionPreloadApi } from './auto-compaction-preload'
 import { responseStylePreloadApi } from './response-style-preload'
+import { instructionReviewPreloadApi } from './instruction-review-preload'
 import { gmailReviewPreloadApi } from './gmail-review-preload'
 import { homePreloadApi } from './home-preload'
 import { machineMemoryPreloadApi } from './machine-memory-preload'
@@ -77,8 +80,10 @@ export function mexericaPreloadApi(subscribeDeepLink: Subscribe) {
       return () => ipcRenderer.off(BROWSER_AUDIBILITY_CHANNEL, listener)
     },
     ...equivalentModelPreloadApi,
+    ...modelCatalogPreloadApi,
     ...autoCompactionPreloadApi,
     ...responseStylePreloadApi,
+    ...instructionReviewPreloadApi,
     ...approvalDefaultPreloadApi,
     ...agentCredentialsPreloadApi,
     ...memoryPreloadApi,
@@ -357,6 +362,7 @@ export function mexericaPreloadApi(subscribeDeepLink: Subscribe) {
     ...projectsPreloadApi,
     ...searchPreloadApi,
     ...mcpCallAuditPreloadApi,
+    ...connectedAppsPreloadApi,
     mexericaTaskPlan: (...args: PlanArgs) => ipcRenderer.invoke('agent:mexericaTaskPlan', ...args),
     ...sharedTasksPreloadApi,
     ...personalAreasPreloadApi,

@@ -194,7 +194,7 @@ final class BotPinsUITests: XCTestCase {
         app.buttons["Close summary"].tap()
         app.buttons["Task options"].tap()
         app.descendants(matching: .any).matching(identifier: "Archive").firstMatch.tap()
-        XCTAssertTrue(app.alerts["This is a Bot. Archive the Bot?"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.alerts["Archive Bot?"].waitForExistence(timeout: 5))
         app.alerts.buttons["Cancel"].tap()
         app.buttons["BackButton"].firstMatch.tap()
         XCTAssertTrue(name.waitForExistence(timeout: 5), "Back must return to the Bot chat, not its list")

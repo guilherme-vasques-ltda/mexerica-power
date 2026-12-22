@@ -1,6 +1,10 @@
 // Input schemas for the Berga leader and specialist tools.
 import { z } from 'zod'
 
+import { config } from '@/config'
+
+import { untilShape } from './until/types'
+
 export const noEdit = z.object({ label: z.string().max(200).optional() }).strict()
 export const text = (max: number) => z.string().trim().min(1).max(max)
 const step = z
@@ -21,7 +25,27 @@ const delegation = step.extend({
     .describe('Zero-based indices of earlier steps whose result is needed.'),
 })
 
-export const request = noEdit.extend({ steps: z.array(delegation).min(1).max(6) })
+const plainRequest = noEdit.extend({ steps: z.array(delegation).min(1).max(6) })
+const repeatingRequest = noEdit.extend({
+  steps: z
+    .array(
+      delegation.extend({
+        until: untilShape
+          .optional()
+          .describe(
+            'Repeats this step until every check of an existing GitHub pull request passes. The server reads GitHub itself. All three limits are required: use the ones the owner gave, or ask.',
+          ),
+      }),
+    )
+    .min(1)
+    .max(6),
+})
+
+/** `until` is offered only where the server has it on. */
+export const request = (): typeof repeatingRequest =>
+  config.mexericaBergaUntil
+    ? repeatingRequest
+    : (plainRequest as unknown as typeof repeatingRequest)
 export const proposedBot = noEdit.extend({
   name: text(80),
   role: text(1500),

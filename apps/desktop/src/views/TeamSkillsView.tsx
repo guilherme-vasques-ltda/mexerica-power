@@ -19,6 +19,7 @@ import { useSkillActions } from './skills/useSkillActions'
 import { useSkillMenu } from './skills/useSkillMenu'
 import { useTeamSkills } from './skills/useTeamSkills'
 import { useSkillLinkParts } from '../mexerica/skill-links/skillLinkParts'
+import { skillScopeFor } from '../mexerica/skill-scope'
 import { useSkillApproval } from '../mexerica/skill-approval/useSkillApproval'
 
 import type { SkillScope, TeamSkillSummary } from '../api'
@@ -71,7 +72,7 @@ export function TeamSkillsView({
   onOpenAgentChat,
   onApprovalOpenChange,
 }: Props) {
-  const [scope, setScope] = useState<SkillScope>('team')
+  const [scope, setScope] = useState<SkillScope>(() => skillScopeFor(filter))
   const list = useTeamSkills({
     teamId,
     scope,

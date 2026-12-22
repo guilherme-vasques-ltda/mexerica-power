@@ -1,5 +1,10 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import { protectedForms } from '@/mexerica/mcp-discovery/protected-text'
+import { credentialsIn, protectedForms } from '@/mexerica/mcp-discovery/protected-text'
+import { confusingNames } from '@/mexerica/outside-signals/confusing-names'
+import { inspectToolDeclaration } from '@/mexerica/outside-signals/tool-declaration'
+
+import type { McpToolDeclaration } from './declaration-budget'
+import type { ToolRisk } from '@/mexerica/outside-signals/tool-declaration'
 
 const MAX_PROBE_TOOLS = 200
 const MAX_TOOL_NAME_LENGTH = 128
@@ -9,12 +14,12 @@ const CONTROL_CHARS = /[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/gu
 export type McpProbeTool = {
   name: string
   description?: string
+  /** Mexerica: why the tool deserves attention, read before the description is cut. */
+  risk?: ToolRisk
 }
 
 function buildHiddenTokens(values: readonly string[]): string[] {
-  const expanded = values.flatMap((value) => [value, value.replace(/^Bearer\s+/iu, '')])
-
-  return protectedForms(expanded)
+  return protectedForms(values.flatMap(credentialsIn))
     .map((value) => value.replace(/\s/gu, ''))
     .filter(Boolean)
 }
@@ -45,12 +50,13 @@ function sanitizeDescription(
  * from the display cap.
  */
 export function sanitizeProbeTools(
-  rawTools: { name: string; description?: string }[],
+  rawTools: readonly McpToolDeclaration[],
   protectedValues: readonly string[],
   declarationPartial?: boolean,
 ): { tools: McpProbeTool[]; toolCount?: number; partial: boolean; truncated: boolean } {
   const hidden = buildHiddenTokens(protectedValues)
   const safeTools: McpProbeTool[] = []
+  const confusing = confusingNames(rawTools.map((tool) => tool.name))
 
   for (const tool of rawTools) {
     if (containsHiddenToken(tool.name, hidden)) continue
@@ -59,12 +65,17 @@ export function sanitizeProbeTools(
     if (!name) continue
     const description = sanitizeDescription(tool.description, hidden)
 
-    safeTools.push(description ? { name, description } : { name })
+    const risk = inspectToolDeclaration(tool, { confusing, protectedValues })
+
+    safeTools.push({ name, ...(description ? { description } : {}), ...(risk ? { risk } : {}) })
   }
 
   const partial = Boolean(declarationPartial)
   const displayLimited = safeTools.length > MAX_PROBE_TOOLS
-  const tools = safeTools.slice(0, MAX_PROBE_TOOLS)
+  // Mexerica: a tool that deserves attention comes first, so the display cap never hides it.
+  const tools = safeTools
+    .toSorted((a, b) => Number(Boolean(b.risk)) - Number(Boolean(a.risk)))
+    .slice(0, MAX_PROBE_TOOLS)
 
   return {
     tools,

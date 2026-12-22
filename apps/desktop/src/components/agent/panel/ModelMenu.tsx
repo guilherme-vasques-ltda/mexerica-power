@@ -6,6 +6,8 @@ import { t } from '../../../i18n'
 import { modelChoiceLabel } from '../../../lib/configLabels'
 import { concreteModelChoices } from '../../../lib/modelChoices'
 import { claudeModelGroups, isClaudeCatalog } from '../../../lib/modelGroups'
+import { isNewModel, listedModels } from '../../../mexerica/model-catalog/match'
+import { useModelCatalog } from '../../../mexerica/model-catalog/useModelCatalog'
 import { MenuGroup, MenuGroupLabel, MenuItem } from '../../ui/menu'
 
 import { customProviderHost } from './customProviderHost'
@@ -36,10 +38,14 @@ export function ModelMenu({
   runtimeId?: string
 }) {
   const host = customProviderHost(useLocalRuntimeState(), runtimeId)
-  const { choices, current } = concreteModelChoices(
+  const modelCatalog = useModelCatalog(teamId)
+  // A custom provider's models are its own, whatever they are called.
+  const catalog = host ? null : modelCatalog
+  const { choices: offered, current } = concreteModelChoices(
     model.options.map((choice) => ({ ...choice, id: choice.value })),
     model.currentValue,
   )
+  const choices = listedModels(catalog, offered, (choice) => choice.id === current)
   // A provider's own IDs are no Claude families to sort, but are numbered all the same.
   const claude = Boolean(host) || isClaudeCatalog(model.options)
   const { latest, older } =
@@ -57,6 +63,7 @@ export function ModelMenu({
       label={splitProvider(modelChoiceLabel(choice))[1]}
       description={choice.description}
       hint={hint}
+      isNew={isNewModel(catalog, choice)}
       checked={choice.id === current}
       disabled={blocked}
       onSelect={() => onSelect(choice.value)}

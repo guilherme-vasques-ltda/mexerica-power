@@ -5,14 +5,18 @@ import type { ApprovalDefaultWindowApi } from '../../shared/mexerica/approval-de
 import type { ComputerUseWindowApi } from '../../shared/mexerica/computer-use'
 import type { CheckpointsWindowApi } from '../../shared/mexerica/turn-undo-screen'
 import type { EquivalentModelsWindowApi } from '../../shared/mexerica/equivalent-models'
+import type { ModelCatalogWindowApi } from '../../shared/mexerica/model-catalog'
+import type { ConnectedAppsWindowApi } from '../../shared/mexerica/connected-apps'
 import type { McpCallAuditWindowApi } from '../../shared/mexerica/mcp-call-audit'
 import type { AutoCompactionWindowApi } from '../../shared/mexerica/auto-compaction'
 import type { ResponseStyleWindowApi } from '../../shared/mexerica/response-style'
+import type { InstructionReviewWindowApi } from '../../shared/mexerica/instruction-review'
 import type { BotTopicsWindowApi } from '../../shared/mexerica/bot-topics'
 import type { LegalConsentWindowApi } from '../../shared/mexerica/legal-consent'
 import type { MemoryLimit } from '../../shared/mexerica/machine-memory'
 import type { McpIconWindowApi } from '../../shared/mexerica/mcp-icons'
 import type {
+  MemorySearchIpcResponse,
   MessageSearchIpcResponse,
   MessageSearchParams,
 } from '../../shared/mexerica/message-search'
@@ -69,6 +73,10 @@ import type { AccountSocialLinks, GoogleLinkStatus } from './google-link'
 import type { HomeOperation, HomeResponse } from './home/contract'
 import type { McpExtrasWindowApi } from './mcp-extras/window-bridge'
 import type { CenterCommand, CenterResult } from './memory-center/contract'
+import type {
+  MethodProposalCommand,
+  MethodProposalResult,
+} from '../../shared/mexerica/method-proposal'
 import type { MethodCommand, MethodResult } from './methods/contract'
 import type { CatalogResult } from '../../shared/mexerica/plugin-catalog'
 import type { MailWindowApi } from '../../shared/mexerica/mail-contract'
@@ -152,9 +160,12 @@ export type MexericaWindowApi = SealedWindowApi &
   PublicSearchWindowApi &
   ConversationLifecycleWindowApi &
   EquivalentModelsWindowApi &
+  ModelCatalogWindowApi &
   AutoCompactionWindowApi &
   ResponseStyleWindowApi &
+  InstructionReviewWindowApi &
   McpCallAuditWindowApi &
+  ConnectedAppsWindowApi &
   ApprovalDefaultWindowApi &
   AgentCredentialsWindowApi &
   McpExtrasWindowApi &
@@ -168,6 +179,10 @@ type MexericaBridge = AiBridge & {
   onMexericaBrowserAudibility?(callback: (guestId: number, audible: boolean) => void): () => void
   memoryCenter<C extends CenterCommand>(teamId: string, cmd: C): Promise<CenterResult<C>>
   memoryMethods(teamId: string, cmd: MethodCommand): Promise<MethodResult>
+  methodProposals<C extends MethodProposalCommand>(
+    teamId: string,
+    cmd: C,
+  ): Promise<MethodProposalResult<C>>
   projectMemory(teamId: string, cmd: ProjectCommand): Promise<ProjectResult>
   personalRecall(
     teamId: string,
@@ -442,6 +457,7 @@ type MexericaBridge = AiBridge & {
   /** Null on a 404: the card is not shown. */
   mexericaBotTools(botId: string): Promise<BotTools | null>
   mexericaSaveBotTools(botId: string, tools: BotTools): Promise<BotTools>
+  mexericaSearchMemories(teamId: string, query: string): Promise<MemorySearchIpcResponse>
   mexericaSearchMessages(
     teamId: string,
     params: MessageSearchParams,

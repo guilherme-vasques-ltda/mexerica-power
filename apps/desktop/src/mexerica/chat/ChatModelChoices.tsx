@@ -20,6 +20,9 @@ import { t } from '../../i18n'
 import { modelChoiceLabel } from '../../lib/configLabels'
 import { concreteModelChoices } from '../../lib/modelChoices'
 import { claudeModelGroups, isClaudeCatalog } from '../../lib/modelGroups'
+import { isNewModel, listedModels } from '../model-catalog/match'
+import { NewModelBadge } from '../model-catalog/NewModelBadge'
+import { useModelCatalog } from '../model-catalog/useModelCatalog'
 
 import { chatModelProvider } from './chatModelOrigin'
 import { ChatProviderRail } from './ChatProviderRail'
@@ -62,12 +65,20 @@ export function ChatModelChoices({
   const [providerFilter, setProviderFilter] = useState<string | null>(null)
   const favorites = useModelFavorites()
   const host = customProviderHost(useLocalRuntimeState(), runtimeId)
-  const { choices: allChoices, current } = concreteModelChoices(
+  const modelCatalog = useModelCatalog(teamId)
+  // A custom provider's models are its own, whatever they are called.
+  const catalog = host ? null : modelCatalog
+  const { choices: offered, current } = concreteModelChoices(
     model.options.map((choice) => ({ ...choice, id: choice.value })),
     model.currentValue,
   )
   const starred = (value: string) =>
     modelEngine !== undefined && isFavorite(favorites, modelEngine.key, value)
+  const allChoices = listedModels(
+    catalog,
+    offered,
+    (choice) => choice.id === current || starred(choice.value),
+  )
   const choices = favoritesOnly ? allChoices.filter((choice) => starred(choice.value)) : allChoices
   const { latest, older } =
     !host && isClaudeCatalog(model.options)
@@ -184,6 +195,7 @@ export function ChatModelChoices({
                     const choice = byValue.get(value)
                     const number = numbers.get(value)
                     const name = choice && splitProvider(modelChoiceLabel(choice))[1]
+                    const badge = choice && isNewModel(catalog, choice) && <NewModelBadge />
 
                     return (
                       choice && (
@@ -198,6 +210,7 @@ export function ChatModelChoices({
                           {modelEngine ? (
                             <span className="flex w-full items-center gap-2">
                               <span className="min-w-0 flex-1 truncate">{name}</span>
+                              {badge}
                               <FavoriteStar
                                 on={starred(value)}
                                 onToggle={() =>
@@ -210,6 +223,11 @@ export function ChatModelChoices({
                                 }
                               />
                               {number !== undefined && <Kbd combo={`mod+${String(number)}`} />}
+                            </span>
+                          ) : badge ? (
+                            <span className="flex w-full items-center gap-2">
+                              <span className="min-w-0 flex-1 truncate">{name}</span>
+                              {badge}
                             </span>
                           ) : (
                             name

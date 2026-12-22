@@ -8,6 +8,7 @@ import { BRAND_NAME } from '@/mexerica/brand'
 
 import { stagePrompt } from './policy'
 import { defaultStageRunners } from './ports'
+import { stageReminderKey } from './withdraw'
 
 import type { StageRunners } from './ports'
 
@@ -26,7 +27,7 @@ export function workflowStageRunners(): StageRunners {
           teamId: run.teamId,
           callerSessionId: sessionId,
           kind: 'alarm',
-          dedupeKey: `wf-${effectKey}`,
+          dedupeKey: stageReminderKey(effectKey),
           dueAt,
           text: stagePrompt({
             runId: run._id.toHexString(),

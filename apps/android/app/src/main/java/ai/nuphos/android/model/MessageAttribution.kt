@@ -27,8 +27,12 @@ data class MessageAttribution(
     val channelId: String? get() =
         if (source == "agent.resource" && id.startsWith(CHANNEL_PREFIX)) id.removePrefix(CHANNEL_PREFIX).takeIf { it.isNotEmpty() } else null
 
+    /** A new Bot's first turn (`bot-onboarding.ts`): its body is instructions for the Bot, never shown. */
+    val isBotStart: Boolean get() = source == "agent.resource" && id in BOT_START
+
     companion object {
         private const val CHANNEL_PREFIX = "channel:"
+        private val BOT_START = setOf("nuphos:bot-onboarding", "nuphos:bot-greeting")
         private val sources = setOf("nuphos", "slack", "discord", "lark", "whatsapp", "agent.thread", "agent.resource")
 
         fun parse(metadata: JsonValue?): MessageAttribution? {

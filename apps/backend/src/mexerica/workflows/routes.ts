@@ -10,6 +10,7 @@ import { PROJECT_ID } from '@/mexerica/projects/schema'
 import { readProject } from '@/mexerica/projects/service'
 import { sanitizeScheduledGateForRead } from '@/mexerica/scheduled-gate'
 
+import { cancelledStageView } from './cancel'
 import {
   canDecideOnRun,
   deleteWorkflow,
@@ -94,7 +95,7 @@ function presentWorkflow(definition: WorkflowDefinition) {
   }
 }
 
-function presentRun(workflowRun: WorkflowRun) {
+function presentRun(workflowRun: WorkflowRun, now: Date) {
   return {
     id: workflowRun._id.toHexString(),
     projectId: workflowRun.projectId,
@@ -107,6 +108,7 @@ function presentRun(workflowRun: WorkflowRun) {
     lastVerdict: workflowRun.lastVerdict ?? null,
     tokens: workflowRun.tokens,
     reason: workflowRun.reason ?? null,
+    cancelledStage: cancelledStageView(workflowRun.cancelledStage, now),
     queuedAt: workflowRun.queuedAt.toISOString(),
     stageStartedAt: workflowRun.stageStartedAt.toISOString(),
     stageDeadlineAt: workflowRun.stageDeadlineAt?.toISOString() ?? null,
@@ -156,16 +158,18 @@ export function createWorkflowRoutes(live: ProjectDeps, on: () => boolean) {
 
     return workflowRun
   }
+  const present = (workflowRun: WorkflowRun) => presentRun(workflowRun, live.now())
   const app = new Hono<Env>()
 
   app.get('/:projectId/workflows', workflowOnly, project, async (c) => {
     const projectId = c.req.valid('param').projectId
     const { who } = await visible(c, projectId)
-    const list = await listProjectWorkflows(who.teamId, projectId, live.now())
+    const now = live.now()
+    const list = await listProjectWorkflows(who.teamId, projectId, now)
 
     return c.json({
       workflows: list.workflows.map(presentWorkflow),
-      runs: list.runs.map(presentRun),
+      runs: list.runs.map((row) => presentRun(row, now)),
     })
   })
   app.post('/:projectId/workflows', workflowOnly, project, createBody, async (c) => {
@@ -219,7 +223,7 @@ export function createWorkflowRoutes(live: ProjectDeps, on: () => boolean) {
       const input = c.req.valid('json').input
 
       return c.json(
-        presentRun(
+        present(
           await startRun(
             {
               teamId: who.teamId,
@@ -243,7 +247,7 @@ export function createWorkflowRoutes(live: ProjectDeps, on: () => boolean) {
     await runInProject(c, projectId, runId)
 
     return c.json(
-      presentRun(
+      present(
         await decide(who.teamId, runId, who.userId, c.req.valid('json').decision, true, live.now()),
       ),
     )
@@ -254,7 +258,7 @@ export function createWorkflowRoutes(live: ProjectDeps, on: () => boolean) {
 
     await runInProject(c, projectId, runId)
 
-    return c.json(presentRun(await pauseRun(who.teamId, runId, live.now(), who.userId)))
+    return c.json(present(await pauseRun(who.teamId, runId, live.now(), who.userId)))
   })
   app.post('/:projectId/workflows/runs/:runId/resume', workflowOnly, run, async (c) => {
     const { projectId, runId } = c.req.valid('param')
@@ -262,7 +266,7 @@ export function createWorkflowRoutes(live: ProjectDeps, on: () => boolean) {
 
     await runInProject(c, projectId, runId)
 
-    return c.json(presentRun(await resumeRun(who.teamId, runId, live.now(), who.userId)))
+    return c.json(present(await resumeRun(who.teamId, runId, live.now(), who.userId)))
   })
   app.post('/:projectId/workflows/runs/:runId/cancel', workflowOnly, run, async (c) => {
     const { projectId, runId } = c.req.valid('param')
@@ -270,7 +274,7 @@ export function createWorkflowRoutes(live: ProjectDeps, on: () => boolean) {
 
     await runInProject(c, projectId, runId)
 
-    return c.json(presentRun(await cancelRun(who.teamId, runId, live.now(), who.userId)))
+    return c.json(present(await cancelRun(who.teamId, runId, live.now(), who.userId)))
   })
 
   return app
