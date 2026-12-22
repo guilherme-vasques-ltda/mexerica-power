@@ -10,6 +10,8 @@ import { cancelIdleCompactionForSession } from '@/mexerica/idle-compaction/sched
 import { createIdleReplay } from '@/mexerica/idle-replay/replay'
 import { liveWorkflowSteps } from '@/mexerica/workflows/withdraw'
 
+import { pauseGate } from '@/mexerica/turn-pause/admission'
+
 import { claimAgentRunOrEnqueue } from './claim-or-enqueue'
 import { AGENT_RUN_TTL_MS } from './constants'
 import { traceAgentChatEvent } from './trace'
@@ -210,12 +212,14 @@ export async function awaitQueuedTurn(
 
         if (ready.some((entry) => entry.id === args.messageId)) {
           const actor = args.actorUserId ?? args.userId
+          const paused = await pauseGate(args.sessionId)
           const carried = await takePendingUserMessages(
             args.userId,
             args.sessionId,
             ready.filter(
               (entry) =>
                 !entry.computerWait &&
+                (!paused || paused.admits(entry)) &&
                 !entry.metadata?.botTopicRelay &&
                 (entry.actorUserId ?? args.userId) === actor,
             ),

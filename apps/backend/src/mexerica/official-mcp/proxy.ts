@@ -1,7 +1,6 @@
 import { ObjectId } from 'mongodb'
 
 import { config } from '@/config'
-import { credentialSourceOf } from '@/lib/agent/db/credential-source'
 import { isBot, isLiveBotOf } from '@/lib/agent/db/read-state'
 import { AppError } from '@/lib/errors'
 import { getTeamMembership } from '@/lib/identity'
@@ -9,6 +8,7 @@ import { OutboundBlockedError, pinnedFetch } from '@/lib/net/safe-outbound'
 import { logEvent } from '@/lib/observability'
 
 import { assertConnectorAllowed } from '../bot-packs/call-guard'
+import { botSourceOf } from '../bot-topics/bot-source'
 import { enforceConfiguredConnectionPolicy } from '../connection-policy-store'
 import { catalogFetch } from '../mcp-discovery/forward-scope'
 
@@ -80,14 +80,14 @@ const refused = (id: unknown) =>
 export type OfficialProxyDeps = TokenDeps & {
   upstream?: McpProxyFetch
   membership?: typeof getTeamMembership
-  source?: typeof credentialSourceOf
+  source?: typeof botSourceOf
   packs?: GuardDeps
 }
 
 /**
  * Who may use the account in this conversation: only its owner acting in their own
- * conversation, still in the team; under a Bot, only a Bot the owner allowed on that account, and
- * never in a Bot's private topic.
+ * conversation, still in the team; under a Bot or in its private topics, only a Bot the owner
+ * allowed on that account.
  * Without an account id (a session set up before several accounts), the oldest account.
  */
 async function usableConnection(
@@ -128,14 +128,15 @@ async function usableConnection(
 
     return null
   }
-  const source = await (deps.source ?? credentialSourceOf)(agent.sessionId)
+  const source = await (deps.source ?? botSourceOf)(agent.sessionId)
 
-  if (!source || source.userId !== owner || source.botTopicOf) return null
+  if (!source || source.userId !== owner) return null
   const bot = isBot(source) ? source.sessionId : null
 
   if (bot && !connection.botIds.includes(bot)) return null
 
-  return { connection, bot, liveBot: isLiveBotOf(source, owner, teamId) }
+  // A topic reads what its Bot reads, less the Studio, which stays in the Bot's own conversation.
+  return { connection, bot, liveBot: !source.topic && isLiveBotOf(source, owner, teamId) }
 }
 
 /**
