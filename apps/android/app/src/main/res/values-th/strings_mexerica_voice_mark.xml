@@ -4,6 +4,6 @@
     <string name="mexerica_voice_mark_delegated">ที่มา: การโทร</string>
     <string name="mexerica_voice_suspended">สิทธิ์เต็มถูกระงับโดยคำขอด้วยเสียง</string>
     <string name="mexerica_voice_suspended_type">สิทธิ์เต็มถูกระงับโดยคำขอด้วยเสียง พิมพ์คำขอใหม่เพื่อใช้งานต่อ</string>
-    <string name="mexerica_voice_suspended_type_waiting">สิทธิ์เต็มถูกระงับโดยคำขอด้วยเสียง เมื่องานเสร็จแล้ว ให้พิมพ์คำขอใหม่เพื่อใช้งานต่อ</string>
+    <string name="mexerica_voice_suspended_type_waiting">สิทธิ์เต็มถูกระงับโดยคำขอด้วยเสียง เมื่อภารกิจเสร็จแล้ว ให้พิมพ์คำขอใหม่เพื่อใช้งานต่อ</string>
     <string name="mexerica_voice_not_run">คำขอด้วยเสียงนี้ไม่ได้ถูกดำเนินการ โปรดพิมพ์คำขอในแอป</string>
 </resources>

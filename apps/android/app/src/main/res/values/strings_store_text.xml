@@ -25,7 +25,7 @@
     <string name="storetext_models_load_failed">Could not load model settings. Try again.</string>
     <string name="storetext_models_change_failed">Could not change model settings. Try again.</string>
     <string name="storetext_models_apply_failed">Could not apply model settings. Try again or cancel pending changes.</string>
-    <string name="storetext_runtime_selected">Runtime selected for new tasks. Registration does not confirm provider readiness.</string>
+    <string name="storetext_runtime_selected">Runtime selected for new jobs. Registration does not confirm provider readiness.</string>
     <string name="storetext_runtime_signin_maybe_started">Sign-in may have started. Read its saved status before restarting.</string>
     <string name="storetext_runtime_signin_other_saved">A different sign-in is saved. This attempt cannot submit or cancel it.</string>
     <string name="storetext_runtime_signin_invalid_answer">Enter a valid answer for the current sign-in step.</string>
