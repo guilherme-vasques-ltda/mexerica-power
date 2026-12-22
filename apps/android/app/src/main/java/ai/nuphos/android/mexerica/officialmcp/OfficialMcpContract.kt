@@ -16,6 +16,8 @@ data class OfficialMcpProvider(
     val available: Boolean,
     val broadOnly: Boolean,
     val connection: OfficialMcpConnection?,
+    /** The provider returns only to the person's computer: the account is connected in the Desktop app. */
+    val desktopOnly: Boolean = false,
 ) {
     val known: OfficialMcpContract.Known get() = OfficialMcpContract.known(id)!!
 }
@@ -23,7 +25,7 @@ data class OfficialMcpProvider(
 data class OfficialMcpConnection(val status: String, val scopes: List<String>, val botIds: List<String>)
 
 /** What a provider's card offers now. */
-enum class OfficialMcpAction { Unavailable, Connect, Reconnect, Manage, Closing }
+enum class OfficialMcpAction { Unavailable, Connect, Reconnect, Computer, Manage, Closing }
 
 /** A sign-in's return to `<scheme>://official-mcp-callback`: our one-time code, never the provider's, or an error code. */
 data class OfficialMcpReturn(val state: String?, val code: String?, val provider: String?, val error: String?)
@@ -64,7 +66,8 @@ object OfficialMcpContract {
         val rows = json["providers"]?.arrayValue ?: return null
         return rows.mapNotNull { row ->
             val id = row["id"]?.stringValue?.takeIf { known(it) != null } ?: return@mapNotNull null
-            OfficialMcpProvider(id, row["available"]?.boolValue == true, row["broadOnly"]?.boolValue == true, parseConnection(row["connection"]))
+            OfficialMcpProvider(id, row["available"]?.boolValue == true, row["broadOnly"]?.boolValue == true, parseConnection(row["connection"]),
+                desktopOnly = row["desktopOnly"]?.boolValue == true)
         }.distinctBy { it.id }
     }
 
@@ -76,9 +79,13 @@ object OfficialMcpContract {
 
     fun action(provider: OfficialMcpProvider): OfficialMcpAction = when (provider.connection?.status) {
         "active" -> OfficialMcpAction.Manage
-        "reconnect" -> OfficialMcpAction.Reconnect
+        "reconnect" -> if (provider.desktopOnly) OfficialMcpAction.Computer else OfficialMcpAction.Reconnect
         "closing" -> OfficialMcpAction.Closing
-        else -> if (provider.available) OfficialMcpAction.Connect else OfficialMcpAction.Unavailable
+        else -> when {
+            !provider.available -> OfficialMcpAction.Unavailable
+            provider.desktopOnly -> OfficialMcpAction.Computer
+            else -> OfficialMcpAction.Connect
+        }
     }
 
     /** The server still has to turn it on, and the person has no account to manage. */
@@ -86,7 +93,7 @@ object OfficialMcpContract {
 
     /** A sign-in may start: the server offers it, and a broad-only provider's acceptance was given. */
     fun canStart(provider: OfficialMcpProvider, acceptedBroad: Boolean): Boolean =
-        provider.available && provider.connection?.status != "closing" && (!provider.broadOnly || acceptedBroad)
+        provider.available && !provider.desktopOnly && provider.connection?.status != "closing" && (!provider.broadOnly || acceptedBroad)
 
     /** The cards of the Connectors list, each in its contract category; [query] filters as the catalog's search does. */
     fun cards(providers: List<OfficialMcpProvider>, query: String): List<CatalogCard> = providers.map { provider ->
@@ -117,6 +124,7 @@ object OfficialMcpContract {
     fun errorText(code: String?): Int = when (code) {
         "official_mcp_broad_consent" -> R.string.mexerica_official_mcp_error_broad
         "official_mcp_unavailable" -> R.string.mexerica_official_mcp_unavailable
+        "official_mcp_desktop_only" -> R.string.mexerica_official_mcp_on_computer
         "official_mcp_provider_changed" -> R.string.mexerica_official_mcp_error_changed
         "official_mcp_not_ready", "expired" -> R.string.mexerica_official_mcp_error_expired
         "access_denied", "cancelled" -> R.string.mexerica_official_mcp_error_cancelled

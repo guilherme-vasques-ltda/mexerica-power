@@ -7,6 +7,7 @@ import { Button } from '../../components/ui/button'
 import { AppSelect } from '../../components/ui/select'
 import { toast } from '../../components/ui/toast'
 import { locale, t } from '../../i18n'
+import { VersionDiff } from '../text-compare/VersionDiff'
 
 import { readDocument } from './client'
 import { fields, sameDraft } from './EditorDraft'
@@ -15,15 +16,16 @@ import type { DriveDoc } from './contract'
 import type { Draft } from './EditorDraft'
 import type { Session } from './EditorSession'
 
+const details = (draft: Draft) =>
+  [`/${draft.folder}`, ...(draft.template ? [t('Template')] : [])].join(' · ')
+const versionText = (draft: Draft) => ({ ...fields(draft), details: details(draft) })
+
 function Snapshot({ draft, label }: { draft: Draft; label: string }) {
   return (
     <section className="selectable min-w-0 flex-1 space-y-2 break-words">
       <h3 className="text-xs font-medium text-secondary">{label}</h3>
       <p className="font-semibold">{draft.title}</p>
-      <p className="text-xs text-tertiary">
-        /{draft.folder}
-        {draft.template && ` · ${t('Template')}`}
-      </p>
+      <p className="text-xs text-tertiary">{details(draft)}</p>
       <pre className="border-t border-line-control pt-3 font-mono text-[13px] leading-relaxed whitespace-pre-wrap">
         {draft.content}
       </pre>
@@ -91,15 +93,25 @@ export function History({
           <p className="text-secondary">{t('No earlier versions')}</p>
         )}
         {loading && <p role="status">{t('Loading…')}</p>}
-        <div className="flex gap-6">
-          {snapshot && <Snapshot draft={snapshot} label={`v${String(snapshot.version)}`} />}
+        {snapshot ? (
+          <section className="space-y-3">
+            <h3 className="text-[13px] font-medium text-secondary">
+              {session.dirty
+                ? t('What changed from version {n} to your draft', { n: snapshot.version })
+                : t('What changed from version {n} to the current version', {
+                    n: snapshot.version,
+                  })}
+            </h3>
+            <VersionDiff before={versionText(snapshot)} after={versionText(draft)} />
+          </section>
+        ) : (
           <Snapshot
             draft={draft}
             label={
               session.dirty ? t('Your draft') : t('Current version · v{n}', { n: head.version })
             }
           />
-        </div>
+        )}
       </div>
       <ConfirmDialog
         open={confirming}

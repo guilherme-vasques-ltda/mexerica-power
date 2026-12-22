@@ -82,6 +82,15 @@ enum MexericaOfficialMcpTests {
         check(Mcp.canStart(provider("helium10", broadOnly: true), acceptedBroad: true), "accepted, it starts")
         check(!Mcp.canStart(provider("visor", available: false), acceptedBroad: true), "an unavailable one never starts")
 
+        // An account that connects on the computer.
+        let onComputer = [nil, "reconnect", "active"].map { status in
+            Mcp.Provider(id: "titanos", available: true, broadOnly: false, connection: status.map { Mcp.Connection(status: $0, scopes: [], botIds: []) }, desktopOnly: true)
+        }
+        check(onComputer.map(Mcp.action) == [.computer, .computer, .manage], "it connects on the computer and is managed here")
+        check(!Mcp.canStart(onComputer[0], acceptedBroad: true), "and never starts here")
+        check(Mcp.status(onComputer[0]) == "Connect this account in Mexerica on your computer." && Mcp.errorText("official_mcp_desktop_only") == Mcp.status(onComputer[0]), "and says so")
+        check(Mcp.parseList(JSONValue.parse(#"{"version":1,"providers":[{"id":"titanos","available":true,"broadOnly":false,"desktopOnly":true}]}"#))?.first?.desktopOnly == true, "the server's list tells it")
+
         // The proof and the pages.
         let initiator = Mcp.newInitiator()
         check(initiator.range(of: #"^[A-Za-z0-9_-]{32,128}$"#, options: .regularExpression) != nil, "the proof fits the server's schema")

@@ -23,7 +23,7 @@ import {
 } from '@/lib/claude-code-preview/runtime-routing'
 import { AppError } from '@/lib/errors'
 import { assertTranscriptRuntime } from '@/mexerica/engine/placement'
-import { assertStaysInProject } from '@/mexerica/projects/github-scope'
+import { nestInProject } from '@/mexerica/projects/nesting'
 
 import { isTranscriptSyncBlockedBySlackBinding } from './chat-slack-bound'
 import { hydrateStoredPrefix } from './chat-validate'
@@ -171,10 +171,11 @@ agent.on(['PUT', 'DELETE'], '/conversations/:sessionId/parent', async (c) => {
     c.req.method === 'PUT' ? parentBody.parse(await c.req.json()) : {}
   const teamId = await resolveVerifiedTeamId(c, readTeamIdCandidate(c, candidate))
   const sessionId = c.req.param('sessionId')
-
-  if (c.get('agentRun') || c.get('cliToken')?.kind === 'agent')
-    await assertStaysInProject({ userId: c.get('userId'), teamId }, sessionId, parentSessionId)
-  const result = await setConversationParent(sessionId, c.get('userId'), teamId, parentSessionId)
+  const userId = c.get('userId')
+  const result =
+    c.get('agentRun') || c.get('cliToken')?.kind === 'agent'
+      ? await nestInProject({ userId, teamId }, sessionId, parentSessionId)
+      : await setConversationParent(sessionId, userId, teamId, parentSessionId)
 
   if (result === 'not_found') throw new AppError(404, 'not_found', 'Conversation not found')
   if (result === 'invalid_parent') throw new AppError(400, 'invalid_parent', INVALID_PARENT)

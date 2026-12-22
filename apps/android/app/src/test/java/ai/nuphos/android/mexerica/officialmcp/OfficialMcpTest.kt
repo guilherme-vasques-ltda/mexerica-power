@@ -94,6 +94,17 @@ class OfficialMcpTest {
         assertEquals(body["initiator"]?.stringValue, OfficialMcpReturns.waiting()?.initiator)
     }
 
+    @Test fun anAccountThatConnectsOnTheComputerNeverStartsHere() = runTest {
+        fun parse(status: String?) = OfficialMcpContract.parseList(JsonValue.parse(
+            list(row("titanos", status = status).replace("\"broadOnly\"", "\"desktopOnly\":true,\"broadOnly\""))))!!.single()
+        assertEquals(listOf(OfficialMcpAction.Computer, OfficialMcpAction.Computer, OfficialMcpAction.Manage),
+            listOf(null, "reconnect", "active").map { OfficialMcpContract.action(parse(it)) })
+        val fake = Fake { "{}" }
+        assertNull(OfficialMcpModel(fake.api, "team1").start(parse(null), acceptBroad = true))
+        assertTrue(fake.calls.isEmpty())
+        assertEquals(R.string.mexerica_official_mcp_on_computer, OfficialMcpContract.errorText("official_mcp_desktop_only"))
+    }
+
     @Test fun aNarrowProviderNeverSendsTheAcceptance() = runTest {
         val fake = Fake { """{"authorizeUrl":"https://www.titanos.com.br/oauth","expiresAt":"later"}""" }
         OfficialMcpModel(fake.api, "team1").start(OfficialMcpProvider("titanos", true, false, null), acceptBroad = true)

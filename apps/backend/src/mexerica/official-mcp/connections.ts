@@ -78,6 +78,7 @@ export async function listForPerson(input: Person) {
         name: provider.name,
         available: providerAvailable(provider),
         broadOnly: provider.broadOnly,
+        ...(provider.loopback ? { desktopOnly: true } : {}),
         ...(id === 'titanos' && privateMediaEnabled() && providerAvailable(provider)
           ? { privateMedia: true }
           : {}),

@@ -125,6 +125,10 @@ test('a new Bot start notice never shows the instructions written for the Bot', 
     assert.doesNotMatch(shown.innerHTML, /channelId|channel_post/)
     assert.equal(shown.querySelector('button'), null)
   }
+  const asked = render('mexerica:question-explain')
+
+  assert.match(asked.textContent ?? '', /MexericaAsked for the question in other words$/)
+  assert.equal(asked.querySelector('button'), null)
   assert.match(render('trigger:other').textContent ?? '', /The person just created you/)
 })
 

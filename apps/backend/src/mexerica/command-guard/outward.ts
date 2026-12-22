@@ -107,8 +107,23 @@ const ghFields = (args: string[]) => (field: string) =>
         .filter((pair) => pair.startsWith(`${field}=`))
         .map((pair) => pair.slice(field.length + 1))
 
-const CURL_METHOD = /^(?:-[sSfLkvigN]*X|--request=?)(.*)$/su
-const CURL_BODY = /^(?:-[sSfLkvigN]*[dFT](.*)|--(?:data(?:-[a-z]+)?|json|form|upload-file))$/su
+/** How a program that calls an address names the method and the body it sends. */
+type Sends = { method: RegExp; body: RegExp }
+
+const SENDS: Record<string, Sends> = {
+  curl: {
+    // The letters are curl's short options that take no value, which may come joined.
+    method: /^(?:-[#:012346aBfgGiIjJklLMnNOpqRsSvVZ]*X|--request=?)(.*)$/su,
+    body: /^(?:-[#:012346aBfgGiIjJklLMnNOpqRsSvVZ]*[dFT](.*)|--(?:data(?:-[a-z]+)?|json|form|upload-file))$/su,
+  },
+  wget: {
+    method: /^--meth(?:od?)?(?:=(.*))?$/su,
+    body: /^--(?:body|post)-(?:data|file)(?:=(.*))?$/su,
+  },
+}
+
+/** Whether any of the methods named does more than read: which one counts is the program's. */
+const writing = (methods: string[]) => methods.some((method) => !/^(?:GET|HEAD)$/iu.test(method))
 
 function jsonField(body: string, field: string): string | undefined {
   try {
@@ -120,13 +135,13 @@ function jsonField(body: string, field: string): string | undefined {
   }
 }
 
-/** `curl` on the GitHub API: it reads unless it names another method or sends a body. */
-function curl(args: string[]): Outward | null {
-  const method = given(args, CURL_METHOD).at(-1)
-  const bodies = given(args, CURL_BODY)
+/** A call to the GitHub API: it reads unless it names another method or sends a body. */
+function calls(args: string[], sends: Sends): Outward | null {
+  const methods = given(args, sends.method)
+  const bodies = given(args, sends.body)
   const reads = args.some((word) => word === '-G' || word === '--get') || bodies.length === 0
 
-  if (method ? /^(?:GET|HEAD)$/iu.test(method) : reads) return null
+  if (methods.length > 0 ? !writing(methods) : reads) return null
   if (args.some((word) => MERGE_MUTATION.test(word) || MERGE_PATH.test(word))) return MERGES
 
   return apiWrite(args, (field) => bodies.map((body) => jsonField(body, field)))
@@ -135,12 +150,11 @@ function curl(args: string[]): Outward | null {
 /** `gh api` reads unless it names another method or sends fields. */
 function ghApi(args: string[]): Outward | null {
   if (args.some((word) => MERGE_MUTATION.test(word))) return MERGES
-  const method = args.findIndex((word) => /^(?:-X|--method)/u.test(word))
-  const named = args[method]?.replace(/^(?:-X|--method=?)/u, '') || args[method + 1]
+  const methods = given(args, /^(?:-X|--method=?)(.*)$/su)
   const writes =
-    method === -1
+    methods.length === 0
       ? args.some((word) => /^(?:-[fF]|--(?:raw-)?field|--input)/u.test(word))
-      : named?.toUpperCase() !== 'GET'
+      : methods.some((method) => method.toUpperCase() !== 'GET')
 
   if (!writes) return null
 
@@ -244,7 +258,9 @@ export function goesOut(words: string[], at: number): Outward | null {
 
     return verb === 'push' || verb === 'send-pack' ? push(args.slice(args.indexOf(verb) + 1)) : null
   }
-  if (name === 'curl') return curl(args)
+  const sends = Object.hasOwn(SENDS, name) ? SENDS[name] : undefined
+
+  if (sends) return calls(args, sends)
   if (args.some((word) => word === '--help') || dryRun(args)) return null
   if (name === 'gh' || name === 'glab') return hosting(name, args)
   const said = subcommands(args).join(' ')

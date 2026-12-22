@@ -241,7 +241,7 @@ class PullRefreshFixtureDeviceTest {
             store.refresh()
         }
         assertTrue(historyHeld.await(5, TimeUnit.SECONDS))
-        waitText("Loading tasks…")
+        waitText("Loading jobs…")
         compose.onAllNodes(SemanticsMatcher.keyIsDefined(
             androidx.compose.ui.semantics.SemanticsProperties.ProgressBarRangeInfo), useUnmergedTree = true)
             .assertCountEquals(1)
@@ -307,7 +307,7 @@ class PullRefreshFixtureDeviceTest {
         assertEquals(reads + 1, historyReads())
         assertTrue("Refreshing also reloads the restored favorites", pinReads() > favorites)
         failHistory = true
-        pull(); waitText("Could not refresh tasks. Showing last loaded history."); settled()
+        pull(); waitText("Could not refresh jobs. Showing last loaded history."); settled()
         shot("failed-retains-light")
         compose.onNodeWithText("Fresh history").assertExists()
         failHistory = false; historyTitle = "Recovered history"
@@ -318,7 +318,7 @@ class PullRefreshFixtureDeviceTest {
 
     @Test fun emptyStillAcceptsGesture() {
         emptyHistory = true; entries = "[]"; render()
-        waitText("No tasks yet"); assertCentered("No tasks yet"); shot("empty-light")
+        waitText("No jobs yet"); assertCentered("No jobs yet"); shot("empty-light")
         val reads = historyReads()
         pull(); compose.waitUntil(5_000) { historyReads() > reads }; settled()
     }
@@ -348,7 +348,7 @@ class PullRefreshFixtureDeviceTest {
     @Test fun initialErrorSurfaceCanPullToRecoverAndAccountRevocationRejectsHeldRead() {
         emptyHistory = true; entries = "[]"; render()
         compose.runOnIdle { state(store, "phase").value = AgentStore.Phase.Failed }
-        waitText("Couldn't load tasks"); assertCentered("Couldn't load tasks"); shot("initial-error-light")
+        waitText("Couldn't load jobs"); assertCentered("Couldn't load jobs"); shot("initial-error-light")
         emptyHistory = false; historyTitle = "Recovered from initial error"
         pull(); waitText("Recovered from initial error"); settled()
         holdHistory = true; historyTitle = "Wrong account response"
@@ -410,7 +410,7 @@ class PullRefreshFixtureDeviceTest {
         }
         assertTrue(historyHeld.await(5, TimeUnit.SECONDS))
         work.cancel(); historyRelease.countDown()
-        waitText("Couldn't load tasks")
+        waitText("Couldn't load jobs")
         assertEquals(AgentStore.Phase.Failed, store.phase)
         assertFalse(store.isRefreshing)
         emptyHistory = false; historyTitle = "Recovered interrupted refresh"

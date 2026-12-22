@@ -165,6 +165,7 @@ private fun statusLine(provider: OfficialMcpProvider): String = when (OfficialMc
     OfficialMcpAction.Unavailable -> "${stringResource(R.string.mexerica_official_mcp_off)} · ${stringResource(provider.known.text)}"
     OfficialMcpAction.Manage -> stringResource(R.string.mexerica_official_mcp_connected_line)
     OfficialMcpAction.Reconnect -> stringResource(R.string.mexerica_official_mcp_reconnect_line)
+    OfficialMcpAction.Computer -> stringResource(R.string.mexerica_official_mcp_on_computer)
     OfficialMcpAction.Closing -> stringResource(R.string.mexerica_official_mcp_closing)
     OfficialMcpAction.Connect -> stringResource(provider.known.text)
 }
@@ -191,7 +192,7 @@ fun OfficialMcpCardRow(provider: OfficialMcpProvider, loader: ImageLoader?, shap
                     OfficialMcpAction.Connect -> R.string.mexerica_catalog_connect
                     OfficialMcpAction.Reconnect -> R.string.mexerica_official_mcp_reconnect
                     OfficialMcpAction.Manage -> R.string.mexerica_catalog_grid_manage
-                    OfficialMcpAction.Unavailable, OfficialMcpAction.Closing -> null
+                    OfficialMcpAction.Unavailable, OfficialMcpAction.Computer, OfficialMcpAction.Closing -> null
                 }
                 if (label != null) Text(stringResource(label), fontSize = 13.sp, color = MaterialTheme.colorScheme.primary)
             }

@@ -76,6 +76,9 @@ internal fun BotQuestionCard(
     onSnooze: ((Instant) -> Unit)? = null,
     /** Each option is a row led by its letter, as a Bot's inbox panel lists them. */
     lettered: Boolean = false,
+    /** Mexerica: the list the card came from, which asks for the question in other words (MEP-1740); absent, no button. */
+    questions: ai.nuphos.android.session.OpenQuestions? = null,
+    allowed: () -> Boolean = { true },
 ) {
     if (ai.nuphos.android.mexerica.mexericaChatConnectCard(question)) return
     // In a chat or a Task, #2879's head leads the card. The Inbox, which alone answers in place and snoozes, keeps its own.
@@ -97,6 +100,7 @@ internal fun BotQuestionCard(
                     question.ownBody?.let { Spacer(Modifier.height(4.dp)); QuestionBody(question.id, it, onLink) }
                     QuestionFiles(question, Modifier.padding(top = 12.dp))
                 }
+                ai.nuphos.android.mexerica.questionexplain.QuestionExplain(question, questions, allowed, Modifier.padding(top = 4.dp), onLink)
                 val desktop = question.request.desktop?.takeIf {
                     question.request.category == "computer" && it.display in 0..65535
                 }

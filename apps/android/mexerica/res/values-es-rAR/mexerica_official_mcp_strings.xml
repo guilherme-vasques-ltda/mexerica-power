@@ -10,6 +10,7 @@
     <string name="mexerica_official_mcp_reconnect">Volver a iniciar sesión</string>
     <string name="mexerica_official_mcp_connected_line">Conectado · solo tú</string>
     <string name="mexerica_official_mcp_reconnect_line">Vuelve a entrar para seguir usándolo</string>
+    <string name="mexerica_official_mcp_on_computer">Conectá esta cuenta en Mexerica desde tu computadora.</string>
     <string name="mexerica_official_mcp_closing">Desconectando…</string>
     <string name="mexerica_official_mcp_own_sign_in">Entras en la página del propio servicio. Mexerica nunca ve tu contraseña y la conexión es solo tuya.</string>
     <string name="mexerica_official_mcp_broad_title">Permiso amplio</string>

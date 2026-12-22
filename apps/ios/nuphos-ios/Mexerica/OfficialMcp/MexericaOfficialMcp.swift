@@ -41,13 +41,15 @@ enum MexericaOfficialMcp {
         let available: Bool
         let broadOnly: Bool
         let connection: Connection?
+        /// The provider returns only to the person's computer: the account is connected in the Desktop app.
+        var desktopOnly = false
 
         /// Only providers of `known` are ever built (`parseList`).
         var known: Known { MexericaOfficialMcp.known(id)! }
     }
 
     /// What a provider's card offers now.
-    enum Action: Equatable, Sendable { case unavailable, connect, reconnect, manage, closing }
+    enum Action: Equatable, Sendable { case unavailable, connect, reconnect, computer, manage, closing }
 
     /// The server's list, the known providers only and in its order; nil for an answer outside the contract,
     /// which hides the cards as an older server does.
@@ -57,7 +59,7 @@ enum MexericaOfficialMcp {
         return rows.compactMap { row in
             guard let id = row["id"]?.stringValue, known(id) != nil, seen.insert(id).inserted else { return nil }
             return Provider(id: id, available: row["available"]?.boolValue == true, broadOnly: row["broadOnly"]?.boolValue == true,
-                            connection: parseConnection(row["connection"]))
+                            connection: parseConnection(row["connection"]), desktopOnly: row["desktopOnly"]?.boolValue == true)
         }
     }
 
@@ -70,9 +72,9 @@ enum MexericaOfficialMcp {
     static func action(_ provider: Provider) -> Action {
         switch provider.connection?.status {
         case "active": .manage
-        case "reconnect": .reconnect
+        case "reconnect": provider.desktopOnly ? .computer : .reconnect
         case "closing": .closing
-        default: provider.available ? .connect : .unavailable
+        default: !provider.available ? .unavailable : provider.desktopOnly ? .computer : .connect
         }
     }
 
@@ -86,7 +88,7 @@ enum MexericaOfficialMcp {
 
     /// A sign-in may start: the server offers it, and a broad-only provider's acceptance was given.
     static func canStart(_ provider: Provider, acceptedBroad: Bool) -> Bool {
-        provider.available && provider.connection?.status != "closing" && (!provider.broadOnly || acceptedBroad)
+        provider.available && !provider.desktopOnly && provider.connection?.status != "closing" && (!provider.broadOnly || acceptedBroad)
     }
 
     /// A fresh proof for one sign-in: 32 random bytes, base64url, held in memory only until it is completed.
@@ -151,6 +153,7 @@ enum MexericaOfficialMcp {
         case .unavailable: "\(String(localized: "Not turned on yet")) · \(text(provider.id))"
         case .manage: String(localized: "Connected · only you")
         case .reconnect: String(localized: "Sign in again to keep using it")
+        case .computer: String(localized: "Connect this account in Mexerica on your computer.")
         case .closing: String(localized: "Disconnecting…")
         case .connect: text(provider.id)
         }
@@ -170,6 +173,7 @@ enum MexericaOfficialMcp {
         switch code {
         case "official_mcp_broad_consent": String(localized: "Accept the broad permission to continue.")
         case "official_mcp_unavailable": String(localized: "Not available on this server yet")
+        case "official_mcp_desktop_only": String(localized: "Connect this account in Mexerica on your computer.")
         case "official_mcp_provider_changed": String(localized: "The service changed its sign-in. Try again later.")
         case "official_mcp_not_ready", "expired": String(localized: "The sign-in expired or was started elsewhere. Try again.")
         case "access_denied", "cancelled": String(localized: "The sign-in was cancelled.")
