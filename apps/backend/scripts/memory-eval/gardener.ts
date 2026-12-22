@@ -1,4 +1,4 @@
-import { allows, canonicalReviewText } from '@/mexerica/memory-control/review-policy'
+import { allows, canonicalReviewText, sameMeaning } from '@/mexerica/memory-control/review-policy'
 import { ownerOfRecord } from '@/mexerica/memory-control/unattended-guard'
 import { fingerprint, unpack } from '@/mexerica/memory-hybrid/cache'
 import { cosine, semanticQuery } from '@/mexerica/memory-hybrid/rank'
@@ -96,6 +96,7 @@ function similar(rows: FixtureRow[]): Candidate[] {
   for (const [index, left] of vectors.entries()) {
     for (const right of vectors.slice(index + 1)) {
       if (left.row.id === right.row.id || left.exact === right.exact) continue
+      if (!sameMeaning(left.row.text, right.row.text)) continue
       const score = cosine(left.vector, right.vector)
 
       if (score >= SIMILARITY) pairs.push({ score, a: left.row, b: right.row })
