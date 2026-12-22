@@ -11,6 +11,7 @@ import { teams } from '@/lib/identity/shared'
 import { eraseBotPacks, mongoPackStore } from '../bot-packs/store'
 
 import { officialMcpProviders } from './availability'
+import { clientFor } from './clients'
 import { listForPerson, setAccountBot } from './connections'
 import { completeSignIn, finishCallback, startSignIn } from './flow'
 import { fakeProvider } from './provider.fixture'
@@ -137,7 +138,7 @@ async function connect() {
   return { started, id: view.id, row: new ObjectId(view.id) }
 }
 
-function asBot(id: string) {
+function asBot(id: string, service: string = provider.id) {
   const app = new Hono<{ Variables: { agent: never; teamId: string } }>()
 
   app.onError(errorHandler)
@@ -156,7 +157,7 @@ function asBot(id: string) {
   )
 
   return (body: unknown) =>
-    app.request(`/official-mcp/rankagents/${id}`, {
+    app.request(`/official-mcp/${service}/${id}`, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify(body),
@@ -318,6 +319,27 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Rank Agents on MongoDB', () => {
       expect(await officialMcpClients().countDocuments()).toBe(1)
     })
 
+    test('sign-ins that start together register once', async () => {
+      const [first, second] = await Promise.all([
+        clientFor(provider, 'https://api.example.test/cb', fake.fetch),
+        clientFor(provider, 'https://api.example.test/cb', fake.fetch),
+      ])
+
+      expect(first).toBe(second!)
+      expect(fake.state.registrations).toBe(1)
+      await officialMcpClients().updateMany({}, { $set: { createdAt: new Date(0) } })
+      fake.state.clients.clear()
+      const again = await Promise.all(
+        Array.from({ length: 5 }, () =>
+          clientFor(provider, 'https://api.example.test/cb', fake.fetch),
+        ),
+      )
+
+      expect(new Set(again).size).toBe(1)
+      expect(again[0]).not.toBe(first)
+      expect(fake.state.registrations).toBe(2)
+    })
+
     test('too many registrations asks to wait and stores nothing', async () => {
       fake.state.registerStatus = 429
       await expect(
@@ -436,7 +458,12 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Rank Agents on MongoDB', () => {
         expect(data(text)).toContain('](https://rankagents.app/blog/grok-bot-review)')
       }
       expect(fake.state.sent.map(({ name }) => name)).toEqual([...provider.readTools])
-      expect(fake.state.sent[0]!.args).toEqual({ limit: 1 })
+      expect(fake.state.sent.map(({ args }) => args)).toEqual([
+        { limit: 1 },
+        { limit: 1 },
+        { limit: 1, maxChars: 40_000 },
+        { limit: 1 },
+      ])
       expect(fake.state.sent[0]!.headers.get('accept')).toBe('application/json, text/event-stream')
       const refused = await asBot(id)({
         jsonrpc: '2.0',
@@ -465,6 +492,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Rank Agents on MongoDB', () => {
         area: 'blog',
         id: 'x',
         locale: 'pt-BR',
+        maxChars: 40_000,
         offset: 100,
       })
     })
@@ -486,8 +514,77 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Rank Agents on MongoDB', () => {
       fake.state.data = pages(JSON.stringify('a'.repeat(3000)), 100)
       const { text } = await read(id, 'public_get', { area: 'blog', id: 'x' })
 
-      expect(JSON.parse(data(text))).toMatchObject({ nextOffset: 2500 })
-      expect(fake.state.sent).toHaveLength(25)
+      expect(JSON.parse(data(text))).toMatchObject({ nextOffset: 800 })
+      expect(fake.state.sent).toHaveLength(8)
+    })
+
+    test('a page that does not advance or is too large ends the reading', async () => {
+      const { id } = await connect()
+      const stuck = { format: 'json-fragment', text: 'a', nextOffset: 100 }
+
+      fake.state.data = () => stuck
+      const still = await read(id, 'public_get', { area: 'blog', id: 'x' })
+
+      expect(still).toMatchObject({ isError: true })
+      expect(still.text).toContain('unavailable right now')
+      expect(fake.state.sent).toHaveLength(2)
+      fake.state.data = () => ({ v: 'a'.repeat(256 * 1024) })
+      const large = await read(id, 'public_get', { area: 'blog', id: 'x' })
+
+      expect(large).toMatchObject({ isError: true })
+      expect(large.text).toContain('unavailable right now')
+    })
+
+    test('taking the Bot off the account stops a long reading', async () => {
+      const { id } = await connect()
+      const whole = pages(JSON.stringify('a'.repeat(700)), 100)
+
+      fake.state.answers = [
+        () => null,
+        (sent) => {
+          void taken()
+
+          return fake.text(whole(sent))
+        },
+      ]
+      const taken = () =>
+        officialMcpConnections().updateOne({ _id: new ObjectId(id) }, { $set: { botIds: [] } })
+
+      fake.state.data = whole
+      const response = await asBot(id)({
+        jsonrpc: '2.0',
+        id: 1,
+        method: 'tools/call',
+        params: { name: 'public_get', arguments: { area: 'blog', id: 'x' } },
+      })
+
+      expect(response.status).toBe(403)
+      expect(fake.state.sent.length).toBeLessThan(4)
+    })
+
+    test('a batch is refused with nothing sent', async () => {
+      const { id } = await connect()
+      const one = {
+        jsonrpc: '2.0',
+        id: 1,
+        method: 'tools/call',
+        params: { name: 'public_list', arguments: { area: 'agents' } },
+      }
+      const reply = (await (await asBot(id)([one, { ...one, id: 2 }])).json()) as object
+
+      expect(reply).toHaveProperty('error')
+      expect(fake.state.sent).toEqual([])
+    })
+
+    test('an absurd wait holds the account for a day at most', async () => {
+      const { id } = await connect()
+
+      fake.state.answers = [
+        () => Response.json({}, { status: 429, headers: { 'retry-after': '9'.repeat(30) } }),
+      ]
+      expect((await read(id, 'public_list', { area: 'agents' })).text).toContain('86400 seconds')
+      clock += 24 * 3_600_000
+      expect(data((await read(id, 'public_list', { area: 'agents' })).text)).toContain('items')
     })
 
     test('a short wait is respected and the reading goes on', async () => {
@@ -539,6 +636,21 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Rank Agents on MongoDB', () => {
       const list = await listForPerson({ teamId, userId })
 
       expect(list.find((item) => item.id === 'rankagents')?.connection?.status).toBe('reconnect')
+    })
+
+    test('an ended sign-in stays in the conversation only where the tools say so', async () => {
+      const { id, row } = await connect()
+      const status = async (service: string) =>
+        (await asBot(id, service)({ jsonrpc: '2.0', id: 1, method: 'tools/list' })).status
+
+      config.mexericaOfficialMcp = { ...config.mexericaOfficialMcp, providers: ['titanos'] }
+      await officialMcpConnections().updateOne({ _id: row }, { $set: { status: 'reconnect' } })
+      expect(await status('rankagents')).toBe(200)
+      expect(await servers()).toHaveLength(1)
+      await officialMcpConnections().updateOne({ _id: row }, { $set: { provider: 'titanos' } })
+      expect(await status('titanos')).toBe(403)
+      expect(await servers()).toEqual([])
+      expect(fake.state.sent).toEqual([])
     })
 
     test('a refused token asks to sign in only when it is still the current one', async () => {
