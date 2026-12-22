@@ -374,7 +374,7 @@ private final class SkybergaGuard {
             acknowledge(id, true)
         case "disarm":
             guard Scope(value) == scope, let driver = armed, driver.scope == scope,
-                  let tag = value["eventTag"] as? Int64, tag == driver.eventTag,
+                  value["eventTag"] as? Int64 == driver.eventTag,
                   value["pid"] as? Int32 == driver.process.pid, driver.process.alive else {
                 acknowledge(id, false)
                 return

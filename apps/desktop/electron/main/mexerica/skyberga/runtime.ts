@@ -259,11 +259,12 @@ export function createSkybergaRuntime(options: Options) {
         )
 
         finished = result === 'verified' || typeof result === 'object'
-        if (pending.eventTag !== undefined && (!sent || finished)) {
+        // The browser stays open between steps: left armed, no other executor could be armed.
+        if (!sent || finished) {
           if (
             !(await watchdog.disarm(observed.intent.grant, pending.child.pid, pending.eventTag))
           ) {
-            if (sent) {
+            if (sent && pending.eventTag !== undefined) {
               finished = false
 
               return 'unknown'
