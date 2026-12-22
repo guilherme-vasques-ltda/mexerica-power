@@ -25,9 +25,10 @@ import { ConversationHeldMessages } from '../../../mexerica/held-messages/HeldMe
 import { MexericaQueuedStrip } from '../../../mexerica/queue/MexericaQueuedStrip'
 import { firstSteerableQueuedId } from '../../../mexerica/queue/sendFirstQueued'
 import { useQueueCapabilities } from '../../../mexerica/queue/state'
-import { TurnGuardNotice } from '../../../mexerica/turn-guards/TurnGuardNotice'
-import { MexericaLiveCall } from '../../../mexerica/voice/live-call/LiveCall'
 import { ConversationControl } from '../../../mexerica/skyberga/ConversationControl'
+import { TurnGuardNotice } from '../../../mexerica/turn-guards/TurnGuardNotice'
+import { TurnPauseSlot } from '../../../mexerica/turn-pause/TurnPauseSlot'
+import { MexericaLiveCall } from '../../../mexerica/voice/live-call/LiveCall'
 import { suspendedControl } from '../../../mexerica/voice/suspended-control'
 import { useVoiceSuspension } from '../../../mexerica/voice/useVoiceSuspension'
 import { VoiceSuspendedNotice } from '../../../mexerica/voice/VoiceSuspendedNotice'
@@ -482,6 +483,11 @@ export function PanelConversationPage({ c }: { c: PanelViewCtx }) {
                     </>
                   )}
                   <MexericaLiveCall tab={shown} panel={c} />
+                  <TurnPauseSlot
+                    streamId={shown.streamId}
+                    sessionId={shown.sessionId}
+                    teamId={teamId}
+                  />
                   <TurnGuardNotice streamId={shown.streamId} />
                   {shown.messages.length === 0 ? (
                     <DelayedPanelReveal>

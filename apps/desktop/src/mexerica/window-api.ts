@@ -8,6 +8,7 @@ import type { EquivalentModelsWindowApi } from '../../shared/mexerica/equivalent
 import type { ModelCatalogWindowApi } from '../../shared/mexerica/model-catalog'
 import type { ConnectedAppsWindowApi } from '../../shared/mexerica/connected-apps'
 import type { McpCallAuditWindowApi } from '../../shared/mexerica/mcp-call-audit'
+import type { PublicBotsWindowApi } from '../../shared/mexerica/public-bots'
 import type { RewindWindowApi } from '../../shared/mexerica/rewind'
 import type { AutoCompactionWindowApi } from '../../shared/mexerica/auto-compaction'
 import type { ResponseStyleWindowApi } from '../../shared/mexerica/response-style'
@@ -29,6 +30,10 @@ import type { ResourceMonitorApi } from '../../shared/mexerica/resource-monitor'
 import type { ShowOnScreenWindowApi } from '../../shared/mexerica/show-on-screen'
 import type { VersionedBatch, VersionedChange } from '../../shared/mexerica/voice/bot-area-wire'
 import type { Area, CloudRead, Pace, Tone } from '../../shared/mexerica/voice/bot-voice-areas'
+import type {
+  VoiceKeyProvider,
+  VoiceModelProvider,
+} from '../../shared/mexerica/voice/model-catalog'
 import type { ReserveArea, ReserveChange } from '../../shared/mexerica/voice/voice-reserve'
 import type { LocalRuntimeState } from '../api/device-types'
 import type { PersonalAreasWindowApi } from './areas/window-api'
@@ -104,19 +109,17 @@ import type {
   SkillPackScope,
   SkillPackUpdate,
 } from './skill-packs/contract'
+import type { ImagesWindowApi } from './images/window-api'
 import type { ResearchWindowApi } from './research/window-api'
 import type { SkillsDiscoverWindowApi } from './skills-discover/window-api'
 import type { SupportWindowApi } from './support/window-api'
 import type { PlanRequest } from './task-plan/contract'
+import type { TurnPauseWindowApi } from './turn-pause/window-api'
 import type { AudioToolsWindowApi } from './voice/audio-tools-window-api'
 import type { BotVoice } from './voice/bot-voice'
 import type { VoiceCapabilities, VoiceKey, VoiceProvider } from './voice/contract'
-import type {
-  VoiceKeyProvider,
-  VoiceModelProvider,
-} from '../../shared/mexerica/voice/model-catalog'
-import type { ReadingModelSelection } from './voice/model-selection'
 import type { VoiceCostWindowApi } from './voice/cost-window-api'
+import type { ReadingModelSelection } from './voice/model-selection'
 import type { RealtimeOptions } from './voice/realtime-contract'
 import type { RelayAppMessage, RelayCallRequest, RelayEvent } from './voice/relay-contract'
 import type { SpeechChoice, SpeechVoiceOffer } from './voice/speech-voices'
@@ -138,8 +141,10 @@ export type MexericaWindowApi = SealedWindowApi &
   CatalogWindowApi &
   McpIconWindowApi &
   ComputerWaitWindowApi &
+  TurnPauseWindowApi &
   AudioToolsWindowApi &
   ResearchWindowApi &
+  ImagesWindowApi &
   VoiceCostWindowApi &
   TranscriptionWindowApi &
   ComputerUseWindowApi &
@@ -168,6 +173,7 @@ export type MexericaWindowApi = SealedWindowApi &
   ResponseStyleWindowApi &
   InstructionReviewWindowApi &
   McpCallAuditWindowApi &
+  PublicBotsWindowApi &
   ConnectedAppsWindowApi &
   RewindWindowApi &
   ApprovalDefaultWindowApi &

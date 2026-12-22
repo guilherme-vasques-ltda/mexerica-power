@@ -143,3 +143,46 @@ describe('composioRequest errors', () => {
     }
   })
 })
+
+describe('composioRequest timeouts', () => {
+  const timeout = () => new DOMException('The operation timed out.', 'TimeoutError')
+
+  test('a call that times out is a 504 naming the timeout, not an internal error', async () => {
+    let calls = 0
+
+    globalThis.fetch = (() => {
+      calls++
+
+      return Promise.reject(timeout())
+    }) as unknown as typeof fetch
+
+    const error = (await composioRequest(
+      'POST',
+      '/tools/execute/GOOGLEDRIVE_DOWNLOAD_FILE',
+      {},
+    ).catch((caught: unknown) => caught)) as AppError
+
+    expect(error).toMatchObject({ status: 504, code: 'composio_timeout' })
+    expect(error.message).toContain('30 seconds')
+    expect(calls).toBe(1)
+  })
+
+  test('a success whose body stalls is a timeout, not an empty success', async () => {
+    globalThis.fetch = (async () =>
+      new Response(
+        new ReadableStream({ start: (stream) => stream.error(timeout()) }),
+      )) as unknown as typeof fetch
+
+    await expect(composioRequest('POST', '/tools/execute/X', {})).rejects.toMatchObject({
+      status: 504,
+      code: 'composio_timeout',
+    })
+  })
+
+  test('any other failure of the call stays as it was', async () => {
+    globalThis.fetch = (() =>
+      Promise.reject(new TypeError('fetch failed'))) as unknown as typeof fetch
+
+    await expect(composioRequest('GET', '/tools/X')).rejects.toThrow('fetch failed')
+  })
+})

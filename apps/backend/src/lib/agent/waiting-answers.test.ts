@@ -1,5 +1,7 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { beforeEach, expect, test } from 'bun:test'
 
+import { OpenAbRpcError } from '@/lib/claude-code-preview/openab-acp-errors'
 import { useAgentDb } from '@/lib/test/doubles/agent-db'
 import { useConversationTurn } from '@/lib/test/doubles/conversation-turn'
 import { useDb } from '@/lib/test/doubles/db'
@@ -9,7 +11,12 @@ import { systemSender } from './message-metadata'
 import { buildPendingUserMessage } from './pending-messages'
 import { agentRuns } from './run-admission'
 import { deliverWaitingAnswers, forgetDeliveriesInFlight } from './deliver-waiting-answers'
-import { keepWaitingAnswer, waitingNote } from './waiting-answers'
+import {
+  keepAnswersThatWait,
+  keepWaitingAnswer,
+  waitingNote,
+  waitingNotes,
+} from './waiting-answers'
 
 import type { AgentConversation } from './db'
 import type { InputRequest } from './db/pending-decision'
@@ -79,6 +86,19 @@ test('an answer its agent cannot run yet is kept, once per question, with why', 
   ])
   // Still answered: nothing puts it back on the open list.
   expect(stored().inputRequests).toBeUndefined()
+})
+
+test('an answer Claude Code cannot run on an unusable subscription waits for its agent', async () => {
+  const ended = new OpenAbRpcError(
+    '**Internal Error** (code: -32603)\nInternal error: Claude Code can\'t use your Claude subscription, usually because your plan has ended or a payment is past due\n> {"errorKind":"oauth_org_not_allowed"}',
+    -32603,
+  )
+
+  expect(await keepAnswersThatWait(stored(), [answer('q1')], ended)).toEqual([])
+  expect(stored().inputRequests).toBeUndefined()
+  expect(waitingNotes(stored().waitingAnswers, 'Claude Code')).toEqual([
+    { requestId: 'q1', note: 'Answered · waiting for Claude Code (signed out)' },
+  ])
 })
 
 test('a waiting answer reaches its agent exactly once, however many triggers fire', async () => {

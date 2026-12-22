@@ -22,12 +22,6 @@ export const PASSKEYS_ENABLED = true as boolean
 export const PASSKEYS_UNAVAILABLE = 'Passkeys are not available in this app yet.'
 
 /**
- * Public Bots: teammates finding a Bot and adding it to their chats. The server keeps them off
- * (apps/backend/src/mexerica/public-bots.ts), so the app offers no switch for them either.
- */
-export const PUBLIC_BOTS_ENABLED = false as boolean
-
-/**
  * Antigravity on a Google Cloud project (the upstream option in a custom provider). It runs on
  * this computer's gcloud sign-in and is kept hidden until it is reviewed for this product.
  */

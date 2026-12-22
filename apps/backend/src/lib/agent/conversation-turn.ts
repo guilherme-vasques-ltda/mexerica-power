@@ -4,7 +4,7 @@ import { randomUUID } from 'node:crypto'
 
 import { outOfUsageUntilReset, refusedForNow } from '@/lib/claude-code-preview/runtime-refusal'
 import { AppError } from '@/lib/errors'
-import { signNuphosToken } from '@/lib/identity'
+import { getTeamMembership, signNuphosToken } from '@/lib/identity'
 import { logError, logEvent } from '@/lib/observability'
 import {
   claimOrDeferTurn,
@@ -14,10 +14,13 @@ import {
 import { topicModelRuntime, topicModelUnavailable } from '@/mexerica/bot-topics/model'
 import { mayDeliverBotTopicRelay } from '@/mexerica/bot-topics/relay-authorization'
 import { resolveBotTopicRoot } from '@/mexerica/bot-topics/root'
+import { standingEmptyReplyNotes } from '@/mexerica/empty-reply/standing'
 import { scheduleIdleWarmCompactionAfterTurn } from '@/mexerica/idle-compaction/schedule'
 import { isPublicSearchNotice } from '@/mexerica/engine/public-search-notice'
 import { claimReadsDelivery, readsFireStands } from '@/mexerica/scheduled-gate/reads/delivery'
 import { filterAutomaticFollowups } from '@/mexerica/todo-policy/continuation'
+import { pauseActorOf } from '@/mexerica/turn-pause/actor'
+import { standingPauseNotes } from '@/mexerica/turn-pause/note-permission'
 import { recordGoodRuns } from '@/mexerica/trigger-good-run'
 import { recordLateGoodRuns } from '@/mexerica/turn-late-end'
 import { liveWorkflowSteps } from '@/mexerica/workflows/withdraw'
@@ -25,7 +28,9 @@ import { persistedMessageToUiMessage } from '@/routes/mcp/transcript'
 
 import { channelIdOf, remindUnanswered, withChannelPosts } from './channel-wake'
 import { agentMessages, getConversationBySessionId } from './db'
+import { canReplyIn } from './devices/conversation-computer'
 import { systemSender } from './message-metadata'
+import { isTeammateNotice } from './pending-message-types'
 import { buildPendingUserMessage, hasPendingUserMessage, speaksInOf } from './pending-messages'
 import { noteIfComputerDropped, noteReplyFailed, usageResetsAtOf } from './reply-failed'
 import { requeueTurnQueue } from './session-released'
@@ -47,6 +52,8 @@ import type { UIMessage } from 'ai'
 
 type ConversationTurn = {
   userId: string
+  /** Mexerica (MEP-1574): the person a turn runs as when it is not the conversation's owner. */
+  actorUserId?: string
   teamId: string
   targetSessionId: string
   messageId: string
@@ -86,7 +93,12 @@ export async function startConversationTurn(
   ...[data, target, renderedText, source, metadata]: TurnArgs
 ): Promise<{ status: 'started' | 'queued'; run: Promise<string | undefined> }> {
   const message = {
-    ...buildPendingUserMessage({ renderedText, metadata, source, actorUserId: data.userId }),
+    ...buildPendingUserMessage({
+      renderedText,
+      metadata,
+      source,
+      actorUserId: data.actorUserId ?? data.userId,
+    }),
     id: data.messageId,
     ...scheduledFireStamp(data.trigger, data.scheduledFor),
     ...(data.gateConsent ? { gateConsent: data.gateConsent } : {}),
@@ -168,7 +180,10 @@ export async function startConversationTurn(
   return { status: 'started', run: run() }
 }
 
-type DeliveredTo = Pick<ConversationTurn, 'userId' | 'teamId' | 'targetSessionId'> & {
+type DeliveredTo = Pick<
+  ConversationTurn,
+  'userId' | 'actorUserId' | 'teamId' | 'targetSessionId'
+> & {
   locale?: string
   deferRequeue?: true
 }
@@ -219,6 +234,11 @@ async function permitsTopicDelivery(
   )
 }
 
+/** Access can end while a teammate's notice waits, so it is asked again as its turn starts. */
+const mayStillReply = async (conversation: AgentConversation, userId: string) =>
+  Boolean(conversation.teamId && (await getTeamMembership(userId, conversation.teamId))) &&
+  (await canReplyIn(conversation, userId))
+
 /**
  * Runs a turn for messages delivered to a conversation, after its history. A
  * thread message it takes and cannot run is reported to its sender.
@@ -235,6 +255,8 @@ export async function runTurn(
 
   try {
     pending = await liveTriggerMessages(data.targetSessionId, pending)
+    pending = await standingPauseNotes(target, pending)
+    pending = await standingEmptyReplyNotes(target, pending)
     // Mexerica (MEP-1582): a workflow step cancelled while its wake-up was queued starts no turn.
     pending = await liveWorkflowSteps(pending)
     taken = pending
@@ -283,6 +305,15 @@ export async function runTurn(
       !(await readsFireStands(head, triggerIdOf(head), history.conversation, data.targetSessionId))
     )
       return
+    const actor =
+      pauseActorOf(fresh) ?? (isTeammateNotice(head, data.userId) ? head.actorUserId! : data.userId)
+
+    if (actor !== data.userId && !(await mayStillReply(history.conversation, actor)))
+      throw new AppError(
+        403,
+        'conversation_read_only',
+        'its author can no longer reply in this conversation.',
+      )
     started = true
     const turnStartedAt = new Date()
     const scheduledTriggerId = scheduledTriggerOf(fresh)
@@ -291,10 +322,11 @@ export async function runTurn(
     )
     const outcome = await turnRunner
       .runAgentForTrigger({
-        userId: data.userId,
+        userId: actor,
+        ...(actor === data.userId ? {} : { conversationOwnerUserId: data.userId }),
         teamId: data.teamId,
         sessionId: data.targetSessionId,
-        nuphosToken: signNuphosToken(data.userId, 8 * 60 * 60),
+        nuphosToken: signNuphosToken(actor, 8 * 60 * 60),
         messages: [
           ...(publicSearch ? [] : prior),
           ...fresh.map((message): UIMessage => ({

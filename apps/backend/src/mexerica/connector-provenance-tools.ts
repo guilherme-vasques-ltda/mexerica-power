@@ -266,6 +266,9 @@ export function assertComposioProvenanceSchema(
 const MAIL_BODY: Record<string, string> = {
   GMAIL_SEND_EMAIL: 'body',
   GMAIL_REPLY_TO_THREAD: 'message_body',
+  OUTLOOK_SEND_EMAIL: 'body',
+  OUTLOOK_REPLY_EMAIL: 'comment',
+  OUTLOOK_REPLY_ALL: 'comment',
 }
 
 /** Shared final argument & empty-mail-body validator for `/composio/execute` and Catalog (MEP-900). */

@@ -14,6 +14,7 @@ type MinimalDomNode = {
 }
 
 function datasetText(ds: Record<string, string | undefined> | undefined): string | null {
+  if (ds?.pendingImage !== undefined) return ''
   if (ds?.atlasUrl) return ds.atlasUrl
   if (ds?.imageRef) return `[Image #${ds.imageRef}]`
 

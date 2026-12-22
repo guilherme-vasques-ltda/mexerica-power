@@ -62,6 +62,8 @@ bash skills/github/scripts/setup-credentials.sh <teamId> <installationId>
 
 Identity & downscoping: for a team GitHub App installation, `setup-credentials.sh <teamId> <installationId>` mints a short-lived **downscoped** team App token (`contents:write` when granted by the installation + read-only scopes for metadata, issues, pull requests, actions, checks, and statuses). Conversation runtime tokens intentionally exclude `issues:write` and `pull_requests:write` and never fall back to an unrestricted personal bearer (`MEP-900`).
 
+Projects: in a conversation that belongs to a project, the token and the server-side proxies reach only the repositories the project lists for its Bots. `403 github_repo_outside_project` means the repository is not one of them: say which one, ask the user to add it to the project, and do not switch to another account to get around it.
+
 Permissions: `setup-credentials.sh` prints the session token's actual downscoped permissions (`Session token permissions on <account>: ...`). Use `gh` / `git` with that token for `git clone`, `git push`, `createCommitOnBranch`, and read operations (`gh pr view`, `gh issue list`, `gh run view`, `gh api` reads). Whenever you need to **create, edit, comment on, or review issues or pull requests**, call the server-side write proxy:
 
 ```bash

@@ -1,7 +1,6 @@
 /**
  * The official MCP servers a person signs in to with their own account (MEP-1032), as the server
- * lists them under `/teams/:teamId/official-mcp`. The provider's tokens never reach the app: it
- * only sees whether the person is connected and which of their Bots may use the connection.
+ * lists them. The app never sees a provider's token, only the connection and its allowed Bots.
  */
 export const OFFICIAL_MCP_IDS = [
   'titanos',
@@ -14,6 +13,7 @@ export const OFFICIAL_MCP_IDS = [
   'himetrica',
   'dinzo',
   'keepa',
+  'rankagents',
 ] as const
 
 export type OfficialMcpId = (typeof OFFICIAL_MCP_IDS)[number]
@@ -58,6 +58,7 @@ const NAMES: Record<OfficialMcpId, string> = {
   himetrica: 'Himetrica',
   dinzo: 'Dinzo',
   keepa: 'Keepa',
+  rankagents: 'Rank Agents',
 }
 
 /** The provider's own name, the same in every language. */
@@ -77,9 +78,9 @@ const CATEGORY: Record<OfficialMcpId, OfficialMcpCategory> = {
   himetrica: 'research',
   dinzo: 'finance',
   keepa: 'research',
+  rankagents: 'research',
 }
 
-/** Where each card sits in the Connectors grid. */
 export const officialMcpCategory = (id: OfficialMcpId): OfficialMcpCategory => CATEGORY[id]
 
 const record = (value: unknown): Record<string, unknown> | null =>
@@ -208,6 +209,7 @@ const AUTHORIZE_HOST: Record<Exclude<OfficialMcpId, 'keepa'>, string> = {
   conty: 'mcp.appconty.com',
   himetrica: 'app.himetrica.com',
   dinzo: 'api.dinzo.com.br',
+  rankagents: 'rankagents.app',
 }
 
 /** The page a sign-in opens: https on the provider's own host only. */
