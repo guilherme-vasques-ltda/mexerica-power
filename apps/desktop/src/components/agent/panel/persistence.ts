@@ -82,6 +82,10 @@ export function normalizePersistedPart(part: unknown): Part | null {
       state: value.state,
       ...(typeof value.startedAt === 'number' ? { startedAt: value.startedAt } : {}),
       ...(typeof value.completedAt === 'number' ? { completedAt: value.completedAt } : {}),
+      ...(typeof value.parentToolUseId === 'string' && value.parentToolUseId
+        ? { parentToolUseId: value.parentToolUseId }
+        : {}),
+      ...(value.subagent === true ? { subagent: true as const } : {}),
       ...(value.input !== undefined ? { input: value.input } : {}),
       ...(value.output !== undefined ? { output: value.output } : {}),
       ...(typeof value.errorText === 'string' ? { errorText: value.errorText } : {}),
@@ -111,6 +115,10 @@ export function normalizePersistedPart(part: unknown): Part | null {
       state: value.state,
       ...(typeof value.startedAt === 'number' ? { startedAt: value.startedAt } : {}),
       ...(typeof value.completedAt === 'number' ? { completedAt: value.completedAt } : {}),
+      ...(typeof value.parentToolUseId === 'string' && value.parentToolUseId
+        ? { parentToolUseId: value.parentToolUseId }
+        : {}),
+      ...(value.subagent === true ? { subagent: true as const } : {}),
       ...(value.input !== undefined ? { input: value.input } : {}),
       ...(value.output !== undefined ? { output: value.output } : {}),
       ...(typeof value.errorText === 'string' ? { errorText: value.errorText } : {}),

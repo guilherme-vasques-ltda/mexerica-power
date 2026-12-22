@@ -1,6 +1,6 @@
 import {
   parseAttention,
-  parseAutopilotAudit,
+  parseAutopilotActivity,
   parseAutopilotDiagnose,
   parseAutopilotProposals,
   parseAutopilotRuleAnswer,
@@ -259,9 +259,9 @@ export const sendAutopilotReply = async (
 
 export async function readAutopilotAudit(teamId: string) {
   try {
-    return parseAutopilotAudit(await request(teamId, { kind: 'autopilotAudit' }))
+    return parseAutopilotActivity(await request(teamId, { kind: 'autopilotAudit' }))
   } catch (error) {
-    if (error instanceof BergaError && error.status === 404) return []
+    if (error instanceof BergaError && error.status === 404) return { entries: [], events: [] }
     throw error
   }
 }

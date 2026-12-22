@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { ipcRenderer } from 'electron'
 
 import type {
@@ -61,6 +62,8 @@ export const channelsApi = {
     ipcRenderer.invoke('agent:listChannelMentions', teamId),
   agentListChannelAgents: (channelId: string, teamId: string) =>
     ipcRenderer.invoke('agent:listChannelAgents', channelId, teamId),
+  agentGetBotChatPlan: (channelId: string, teamId: string) =>
+    ipcRenderer.invoke('agent:getBotChatPlan', channelId, teamId),
   agentAddChannelAgent: (channelId: string, teamId: string, agentSessionId: string) =>
     ipcRenderer.invoke('agent:addChannelAgent', channelId, teamId, agentSessionId),
   agentRemoveChannelAgent: (channelId: string, teamId: string, agentSessionId: string) =>
@@ -71,6 +74,7 @@ export const channelsApi = {
     body: string
     sessionId: string
     teamId?: string
+    owner?: string
   }) => ipcRenderer.invoke('agent:notifyMention', args),
   agentPostChannelMessage: (
     channelId: string,

@@ -80,7 +80,9 @@ describe('MEXERICA_BERGA_FULL_ACCESS', () => {
     const on = await withBergaFullAccess(true, bergaTurnReminder)
     const off = await withBergaFullAccess(false, bergaTurnReminder)
 
-    expect(on).toContain('Do what you can yourself')
+    expect(on).toContain('Do quick work yourself')
+    expect(on).toContain('answer in one or two lines and do not wait')
+    expect(off).not.toContain('answer in one or two lines')
     expect(on).toContain('approval card')
     expect(on).toContain('never run in Full Access')
     expect(off).toContain('do not execute the work yourself')

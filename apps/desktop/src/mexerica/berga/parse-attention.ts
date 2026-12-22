@@ -24,6 +24,7 @@ export function parseAttention(raw: unknown): BergaAttentionItem[] {
       (entry.kind !== 'task_failed' &&
         entry.kind !== 'step_blocked' &&
         entry.kind !== 'routine_paused' &&
+        entry.kind !== 'autopilot_paused' &&
         entry.kind !== 'workflow_waiting' &&
         entry.kind !== 'workflow_repair')
     )
@@ -58,6 +59,7 @@ export function parseAttention(raw: unknown): BergaAttentionItem[] {
           title,
           at: text(entry.at) ?? '',
           ...(entry.reasonCode === 'stalled_after_retry' ? { reasonCode: entry.reasonCode } : {}),
+          ...(typeof entry.unread === 'number' ? { unread: entry.unread } : {}),
         },
         entry,
         ['detail', 'sessionId'],

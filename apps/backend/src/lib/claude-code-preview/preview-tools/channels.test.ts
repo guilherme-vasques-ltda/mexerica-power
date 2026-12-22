@@ -7,6 +7,7 @@ import { agentConversations, agentMessages } from '@/lib/agent/db'
 import * as channelChat from '@/lib/agent/channel-chat'
 import * as entityRefs from '@/lib/agent/entity-refs'
 import * as externalChat from '@/lib/agent/channel-external-post'
+import * as replyLink from '@/mexerica/bot-chat-plan/reply-link'
 import * as transfers from '@/lib/file-transfer/service'
 import { installTurnRunner, resetTurnRunner } from '@/lib/agent/turn-runner'
 import { useAgentDb } from '@/lib/test/doubles/agent-db'
@@ -1175,4 +1176,54 @@ test('only channel_post is loaded up front in Claude Code, and only in a chat', 
 
   expect(alwaysLoaded(true)).toEqual(['channel_post'])
   expect(alwaysLoaded(false)).toEqual([])
+})
+
+test('channel_post tells the stamp the turn from its own context, and a failing stamp never undoes the post', async () => {
+  const stamp = spyOn(replyLink, 'stampBotReply').mockRejectedValue(new Error('store down'))
+  const ctx = {
+    userId: 'teammate',
+    teamId: 'team',
+    sessionId: 'agent-a',
+    locale: 'en',
+    turnKey: 'turn-1',
+    callerTurnKey: 'turn-1',
+  } as PreviewToolContext
+
+  try {
+    const posted = await channelToolModule().handlers(ctx).channel_post?.({
+      label: 'x',
+      channelId: CHANNEL,
+      text: 'Done.',
+    })
+
+    expect(posted).toMatchObject({ structuredContent: { posted: true, channelId: CHANNEL } })
+    expect(appended).toHaveLength(1)
+    expect(stamp).toHaveBeenCalledTimes(1)
+    expect(stamp.mock.calls[0]?.[0]).toMatchObject({
+      ctx: { sessionId: 'agent-a', turnKey: 'turn-1', callerTurnKey: 'turn-1' },
+      channel: { sessionId: CHANNEL },
+    })
+    expect(typeof stamp.mock.calls[0]?.[0].postId).toBe('string')
+  } finally {
+    stamp.mockRestore()
+  }
+})
+
+test('channel_post takes no turn from its arguments', async () => {
+  const stamp = spyOn(replyLink, 'stampBotReply')
+
+  try {
+    const refused = await tools('agent-a').channel_post?.({
+      label: 'x',
+      channelId: CHANNEL,
+      text: 'Done.',
+      turnKey: 'turn-9',
+    })
+
+    expect(refused).toMatchObject({ isError: true })
+    expect(appended).toHaveLength(0)
+    expect(stamp).not.toHaveBeenCalled()
+  } finally {
+    stamp.mockRestore()
+  }
 })

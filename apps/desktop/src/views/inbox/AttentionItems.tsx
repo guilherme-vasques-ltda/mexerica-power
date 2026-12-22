@@ -10,6 +10,7 @@ import {
   attentionHeadline,
   attentionOpenLabel,
 } from '../../mexerica/berga/attention'
+import { openControlTower } from '../../mexerica/berga/navigation'
 import { bergaKeys } from '../../mexerica/berga/queries'
 import { decideWorkflowRun } from '../../mexerica/projects-area/workflows/client'
 import { notifyWorkflowError } from '../../mexerica/projects-area/workflows/errors'
@@ -27,8 +28,8 @@ function iconFor(kind: BergaAttentionItem['kind']) {
 }
 
 /**
- * Tasks that failed, routines the server paused and workflows waiting for approval: they wait on
- * the person like a question. "Dismiss" sets one aside on this device.
+ * Tasks that failed, routines and automatic checks the server paused, and workflows waiting for
+ * approval: they wait on the person like a question. "Dismiss" sets one aside on this device.
  */
 export function AttentionItems({
   teamId,
@@ -77,6 +78,7 @@ export function AttentionItems({
           const { projectId, runId, sessionId } = item
           const repair = item.kind === 'workflow_repair'
           const workflowWaiting = repair || item.kind === 'workflow_waiting'
+          const autopilotPaused = item.kind === 'autopilot_paused'
           const Icon = iconFor(item.kind)
 
           return (
@@ -114,8 +116,12 @@ export function AttentionItems({
                   )}
                 </>
               ) : (
-                sessionId && (
-                  <Button size="xs" variant="secondary" onClick={() => onOpen(sessionId)}>
+                (sessionId ?? autopilotPaused) && (
+                  <Button
+                    size="xs"
+                    variant="secondary"
+                    onClick={() => (sessionId ? onOpen(sessionId) : openControlTower(teamId))}
+                  >
                     {attentionOpenLabel(item.kind)}
                   </Button>
                 )

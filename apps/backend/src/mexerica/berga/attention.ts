@@ -7,6 +7,7 @@ import { canDecideOnRun } from '@/mexerica/workflows/management'
 import { currentStep } from '@/mexerica/workflows/repair/machine'
 import { workflowRuns, workflows } from '@/mexerica/workflows/store'
 
+import { autopilotSettings, normalizeAutopilotScope } from './autopilot-settings'
 import { bergaRequests, clip } from './dispatch-store'
 
 import type { BergaReasonCode, BergaScope } from './dispatch-store'
@@ -21,8 +22,16 @@ const DETAIL = 300
 export type BergaAttentionItem = {
   /** Stable for the case and its round: a Task that fails again, or a routine paused again, is a new item. */
   key: string
-  kind: 'task_failed' | 'step_blocked' | 'routine_paused' | 'workflow_waiting' | 'workflow_repair'
+  kind:
+    | 'task_failed'
+    | 'step_blocked'
+    | 'routine_paused'
+    | 'autopilot_paused'
+    | 'workflow_waiting'
+    | 'workflow_repair'
   title: string
+  /** Unread notices behind an automatic-check pause. */
+  unread?: number
   detail?: string
   reasonCode?: BergaReasonCode
   /** The conversation that holds the case: the failed Task, or where the routine posts. */
@@ -121,6 +130,30 @@ async function pausedRoutines(scope: BergaScope): Promise<BergaAttentionItem[]> 
   })
 }
 
+/** The person's automatic checks, paused because their notices went unread. */
+async function pausedAutopilot(scope: BergaScope): Promise<BergaAttentionItem[]> {
+  if (!config.mexericaBergaAutopilot.schedulerEnabled) return []
+  const doc = await autopilotSettings().findOne({
+    ...normalizeAutopilotScope(scope),
+    scheduleEnabled: true,
+    paused: true,
+    pausedReason: 'unread_notices',
+  })
+
+  if (!doc?.pausedAt) return []
+  const at = doc.pausedAt.toISOString()
+
+  return [
+    {
+      key: `autopilot:${at}`,
+      kind: 'autopilot_paused',
+      title: 'Automatic checks',
+      ...(doc.pausedUnread === undefined ? {} : { unread: doc.pausedUnread }),
+      at,
+    },
+  ]
+}
+
 /** Workflow runs waiting for approval in projects this person can decide on; none without a team role. */
 async function waitingWorkflowRuns(
   scope: BergaScope,
@@ -198,10 +231,11 @@ export async function listBergaAttention(
   role?: NuphosTeamRole,
 ): Promise<BergaAttentionItem[]> {
   const since = new Date(Date.now() - WINDOW_MS)
-  const [steps, reports, routines, waiting] = await Promise.all([
+  const [steps, reports, routines, autopilot, waiting] = await Promise.all([
     failedSteps(scope, since),
     failedReports(scope, since),
     pausedRoutines(scope),
+    pausedAutopilot(scope),
     waitingWorkflowRuns(scope, role),
   ])
   const inRequests = new Set(steps.map((item) => item.sessionId))
@@ -227,6 +261,7 @@ export async function listBergaAttention(
     ...steps.filter((item) => !archived.has(item.sessionId ?? '')),
     ...reports.filter((item) => !inRequests.has(item.sessionId)),
     ...routines,
+    ...autopilot,
     ...waiting,
   ]
     .sort((a, b) => b.at.localeCompare(a.at) || priority(a) - priority(b))

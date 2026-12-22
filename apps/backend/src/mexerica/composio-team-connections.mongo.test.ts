@@ -1379,6 +1379,39 @@ describe.skipIf(!mongoEnabled)('team catalog connections (C6a) with MongoDB', ()
     expect(await errorCode(run(first.id))).toBe('connection_policy_denied')
   })
 
+  test('a reconnection keeps nothing the previous account brought that the new one does not', async () => {
+    const first = await teamConnection({ identity: 'old@example.test' })
+    const id = new ObjectId(first.id)
+
+    await composioConnections().updateOne(
+      { _id: id },
+      {
+        $set: {
+          status: 'needs_reconnect',
+          projectCandidate: true,
+          genericKey: true,
+          projectBinding: {
+            revision: 'old-revision',
+            project: { toolkit: 'sentry', organization: 'old-org', projectId: '1' },
+          },
+        },
+      },
+    )
+    const again = await connectTeam({ reconnect: first.id })
+    const done = await again.app.request(
+      '/c/team/complete',
+      json({ state: again.state, code: again.code }),
+    )
+
+    expect(done.status).toBe(200)
+    const row = await composioConnections().findOne({ _id: id })
+
+    expect(row).toMatchObject({ composioAccountId: again.accountId, identity: null })
+    expect(row).toHaveProperty('membership')
+    for (const key of ['projectCandidate', 'projectBinding', 'genericKey', 'orphanedAt'])
+      expect(row).not.toHaveProperty(key)
+  })
+
   test('race: a stopped one removed while it is reconnected is not brought back', async () => {
     const first = await teamConnection()
 

@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 310] -- The own-app page check sits with the other browser checks. */
+/* eslint max-lines: ["error", 350] -- The own-app page check sits with the other browser checks. */
 import {
   canCapture,
   isActionIntent,
@@ -24,6 +24,8 @@ import {
   systemApps,
 } from './surface-policy.ts'
 import { isBrowserApp, isOwnSurface, isOwnWebPage } from '../../../mexerica/own-desktop.ts'
+import { isQuickShortcut } from './quick-input.ts'
+import { keyEffect } from './typed-guard-keys.ts'
 import type { LivePointPaste } from './point-reply.ts'
 export { isTerminal, matchesProtectedApp } from './surface-policy.ts'
 
@@ -271,6 +273,35 @@ export class SafetyGate {
     } catch {
       return OFFLINE
     }
+  }
+
+  /** A Live key for the front window follows the same rules as text typed there. */
+  key(grant: SkybergaGrant, keys: string, target: WindowAddress): CuaGateResult {
+    try {
+      const admitted = this.inspect(grant)
+
+      if (admitted.kind !== 'allowed') return admitted
+      const { surface } = admitted
+
+      if (surface.appPid !== target.appPid || surface.windowId !== target.windowId) return DENIED
+      if (isTerminal(surface)) return isQuickShortcut(keys) ? ALLOWED : DENIED
+      const { types } = keyEffect(keys)
+
+      return types !== undefined &&
+        this.typedLine.isDenied(target, types, destructive, isShellSurface(surface))
+        ? DENIED
+        : ALLOWED
+    } catch {
+      return OFFLINE
+    }
+  }
+
+  /** After a key left for the window; `certain` is false when it may not have arrived. */
+  recordKey(keys: string, target: WindowAddress, certain: boolean): void {
+    const surface = this.deps.surface()
+    const same = surface?.appPid === target.appPid && surface.windowId === target.windowId
+
+    this.typedLine.recordKey(target, keys, certain, !same || isShellSurface(surface))
   }
 
   /** Use before a legacy route can dispatch, even if its own Full Access check passed. */

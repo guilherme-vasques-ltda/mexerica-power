@@ -78,6 +78,7 @@ export function createLifecycleCore(deps: LifecycleDeps) {
 
     return {
       generation: draft.generation,
+      signal: draft.signal,
       guard,
       handler: (name, fn) => draft.handler(name, (input) => fn(input, guard)),
       timer: (everyMs, fn) =>
@@ -169,8 +170,12 @@ export function createLifecycleCore(deps: LifecycleDeps) {
       }
     }
     if (!blocked) return current(op.key, fingerprint, 'conflict')
-    await deps.onStop?.(op.key).catch(() => {})
-    const left = await resources.release(id, base.generation)
+    const held = await resources.release(id, base.generation)
+    const cleared = await (deps.onStop?.(op.key) ?? Promise.resolve()).then(
+      () => true,
+      () => false,
+    )
+    const left = held + (cleared ? 0 : 1)
 
     if (left) return { state: 'deactivating', reason: 'cleanup_pending', pending: left }
     const done = await store.update(op.key, blocked.revision, { effective: 'inactive' })
