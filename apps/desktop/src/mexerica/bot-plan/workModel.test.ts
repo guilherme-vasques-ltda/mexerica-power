@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
 import { liveLine } from './liveLine.ts'
+import { normalizePlan } from './plan.ts'
 import { readWorkPlan, workView } from './workModel.ts'
 
 import type { RuntimeExecution } from '../../lib/runtimeExecution.ts'
@@ -117,4 +118,31 @@ test('the live line names the call in plain words and points to it, never a raw 
   )
   assert.doesNotMatch(liveLine(tools({ title: 'mcp__acme__do_it' })).text, /mcp__/)
   assert.deepEqual(liveLine(active()), { text: 'Thinking…' })
+})
+
+test('only a finished step keeps the check the server gave it, and only in its own shape', () => {
+  const at = Date.UTC(2026, 11, 21)
+  const plan = readWorkPlan({
+    plan: {
+      steps: [
+        { content: 'a', status: 'completed', checked: { kind: 'command', callId: 'c', at } },
+        { content: 'b', status: 'pending', checked: { kind: 'command', callId: 'c', at } },
+        { content: 'c', status: 'completed', checked: true },
+        { content: 'd', status: 'completed' },
+      ],
+    },
+  })
+
+  assert.deepEqual(
+    plan?.items.map((item) => item.checked),
+    [{ kind: 'command', at }, undefined, undefined, undefined],
+  )
+})
+
+test("a check written in a message's own list is the agent's claim and is dropped", () => {
+  const items = normalizePlan({
+    todos: [{ content: 'a', status: 'completed', checked: { kind: 'command', at: 1 } }],
+  })
+
+  assert.deepEqual(items, [{ text: 'a', status: 'completed' }])
 })

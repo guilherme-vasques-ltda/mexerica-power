@@ -9,6 +9,7 @@ import { activeRunForSession, agentRuns } from '@/lib/agent/run-admission'
 import { readAgentRunFrames } from '@/lib/agent/run-store'
 import { reportedItems } from '@/mexerica/bot-chat-plan/origin'
 
+import type { StepCheck } from './proof'
 import type { WorkStep } from './steps'
 import type { AgentConversation, AgentMessage } from '@/lib/agent/db/shared'
 
@@ -76,15 +77,34 @@ const source: WorkPlanSource = {
     )) !== null,
 }
 
+function readCheck(value: unknown): StepCheck | null {
+  const { kind, callId, at } = (value ?? {}) as Record<string, unknown>
+
+  return (kind === 'command' || kind === 'file') &&
+    typeof callId === 'string' &&
+    typeof at === 'number'
+    ? { kind, callId, at }
+    : null
+}
+
 /** The steps of a reported list, masked again here, each with the call it was made for. */
 function stepsOf(input: unknown): WorkStep[] {
   const todos = (input as { todos?: unknown } | null | undefined)?.todos
 
   return (Array.isArray(todos) ? todos : []).flatMap((todo: unknown) => {
     const [entry] = reportedItems({ todos: [todo] }) ?? []
-    const callId = (todo as { callId?: unknown } | null)?.callId
+    const { callId, checked } = (todo ?? {}) as { callId?: unknown; checked?: unknown }
+    const check = readCheck(checked)
 
-    return entry ? [{ ...entry, ...(typeof callId === 'string' ? { callId } : {}) }] : []
+    return entry
+      ? [
+          {
+            ...entry,
+            ...(typeof callId === 'string' ? { callId } : {}),
+            ...(check && entry.status === 'completed' ? { checked: check } : {}),
+          },
+        ]
+      : []
   })
 }
 

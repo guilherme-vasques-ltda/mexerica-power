@@ -143,3 +143,28 @@ test('a server without the read, or a refused one, shows nothing, not even what 
   await act(async () => new Promise((resolve) => setTimeout(resolve, 20)))
   assert.equal(container.textContent, '')
 })
+
+test('a finished step says in words who vouches for it: the app with its proof, or only the Bot', async () => {
+  const container = await show({
+    running: false,
+    steps: [
+      {
+        content: 'Rodar `pnpm test`',
+        status: 'completed',
+        checked: { kind: 'command', callId: 'c', at: Date.now() },
+      },
+      { content: 'Revisar tudo', status: 'completed' },
+      { content: 'Avisar o Rui', status: 'skipped' },
+    ],
+    message: { id: 'a1', index: 4 },
+  })
+
+  await act(async () => button(container, 'Done (2)').click())
+  const [proven, said, skipped] = [...container.querySelectorAll('li button')]
+
+  assert.match(proven.textContent ?? '', /The app checked/)
+  assert.match(proven.getAttribute('title') ?? '', /saw this command finish without errors/)
+  assert.match(said.textContent ?? '', /The Bot says/)
+  assert.match(said.getAttribute('title') ?? '', /saw no proof/)
+  assert.doesNotMatch(skipped.textContent ?? '', /checked|says/)
+})
