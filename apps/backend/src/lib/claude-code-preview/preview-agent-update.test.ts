@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 
+import { parsePlanUpdate } from './plan-update'
 import { isToolSearchTitle, parseToolUpdate, prettifyToolTitle } from './preview-agent-update'
 
 describe('prettifyToolTitle', () => {
@@ -168,5 +169,105 @@ describe('prettifyToolTitle', () => {
       rawInput: { path: 'x' },
       rawOutput: 'ok',
     })
+  })
+})
+
+describe('parsePlanUpdate', () => {
+  const entry = (status: string, content = 'Step') => ({ content, status, priority: 'medium' })
+
+  test("keeps each step's text and status in order, and drops the rest", () => {
+    expect(
+      parsePlanUpdate({ entries: [entry('completed', 'A'), entry('in_progress', 'B')] }),
+    ).toEqual({
+      kind: 'agent',
+      update: {
+        kind: 'plan',
+        entries: [
+          { content: 'A', status: 'completed' },
+          { content: 'B', status: 'in_progress' },
+        ],
+      },
+    })
+  })
+
+  test('an empty list is a cleared list; anything unreadable is ignored', () => {
+    expect(parsePlanUpdate({ entries: [] })).toEqual({
+      kind: 'agent',
+      update: { kind: 'plan', entries: [] },
+    })
+    expect(parsePlanUpdate({})).toBeNull()
+    expect(parsePlanUpdate({ entries: [entry('started')] })).toBeNull()
+    expect(parsePlanUpdate({ entries: [{ status: 'pending' }] })).toBeNull()
+    expect(parsePlanUpdate({ entries: [{ content: 4, status: 'pending' }] })).toBeNull()
+  })
+
+  test("a sub-agent's list is not the agent's", () => {
+    expect(
+      parsePlanUpdate({
+        entries: [entry('pending')],
+        _meta: { claudeCode: { parentToolUseId: 'toolu-1' } },
+      }),
+    ).toBeNull()
+  })
+
+  test('hides a step that carries a credential before it is stored, the way the desktop hides it', () => {
+    const parsed = parsePlanUpdate({
+      entries: [
+        entry('pending', 'Guardar a senha: hunter2 no cofre'),
+        entry('pending', 'Pedir a senha ao Rui'),
+        entry('pending', `Chamar a API com sk-${'a1B2c3D4e5'.repeat(8)}`),
+      ],
+    })
+    const entries = (parsed?.update as { entries: { content: string }[] }).entries
+
+    expect(entries.map((item) => item.content)).toEqual([
+      '[•••]',
+      'Pedir a senha ao Rui',
+      'Chamar a API com [REDACTED:api-key]',
+    ])
+  })
+
+  test('a step above the safe reading size is hidden whole, with no start of it left', () => {
+    const key = `sk-${'a1B2c3D4e5'.repeat(8)}`
+    const contents = (
+      parsePlanUpdate({
+        entries: [
+          entry('pending', `${'x'.repeat(1960)} ${key}`),
+          entry('pending', `${'y'.repeat(1990)} ${key}`),
+          entry('pending', `${key.slice(0, 40)} ${'z'.repeat(2500)}`),
+          entry('pending', 'z'.repeat(2001)),
+          entry('pending', 'Passo curto'),
+        ],
+      })!.update as { entries: { content: string }[] }
+    ).entries.map((item) => item.content)
+
+    expect(contents).toEqual(['[•••]', '[•••]', '[•••]', '[•••]', 'Passo curto'])
+  })
+
+  test('a secret across the display cut is cleaned whole before the cut, and a long plain step is only cut', () => {
+    const key = `sk-${'a1B2c3D4e5'.repeat(8)}`
+    const entries = (
+      parsePlanUpdate({
+        entries: [
+          entry('pending', `${'x'.repeat(190)} ${key}`),
+          entry('pending', `${'x'.repeat(170)} Usar a chave ${key} agora`),
+          entry('pending', 'w'.repeat(2000)),
+        ],
+      })!.update as { entries: { content: string }[] }
+    ).entries.map((item) => item.content)
+
+    for (const content of entries) {
+      expect(content).not.toContain('sk-')
+      expect(content).not.toContain('a1B2c3D4')
+      expect(Array.from(content).length).toBeLessThanOrEqual(200)
+    }
+    expect(entries[2]).toBe('w'.repeat(200))
+  })
+
+  test('a step a runtime ended without finishing keeps its word', () => {
+    expect(
+      (parsePlanUpdate({ entries: [entry('cancelled', 'A')] })!.update as { entries: unknown[] })
+        .entries,
+    ).toEqual([{ content: 'A', status: 'cancelled' }])
   })
 })

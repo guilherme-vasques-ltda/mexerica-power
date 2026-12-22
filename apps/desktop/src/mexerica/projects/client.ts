@@ -54,6 +54,8 @@ export type ProjectCapabilities = {
   /** A repository can stay linked while Bots stop getting it. */
   reposForBots: boolean
   categories: boolean
+  /** A project may point to a folder of the team's Drive (MEP-1608). */
+  driveFolder: boolean
 }
 
 export async function projectCapabilities(teamId: string): Promise<ProjectCapabilities> {
@@ -67,6 +69,7 @@ export async function projectCapabilities(teamId: string): Promise<ProjectCapabi
       projectFolders?: unknown
       reposForBots?: unknown
       projectCategories?: unknown
+      projectDriveFolder?: unknown
     } | null
 
     return {
@@ -78,6 +81,7 @@ export async function projectCapabilities(teamId: string): Promise<ProjectCapabi
       folders: value?.projectFolders === 1,
       reposForBots: value?.reposForBots === 1,
       categories: value?.projectCategories === 1,
+      driveFolder: value?.projectDriveFolder === 1,
     }
   } catch (error) {
     if (error instanceof ProjectError && error.status === 404)
@@ -90,6 +94,7 @@ export async function projectCapabilities(teamId: string): Promise<ProjectCapabi
         folders: false,
         reposForBots: false,
         categories: false,
+        driveFolder: false,
       }
     throw error
   }

@@ -31,6 +31,7 @@ let role: NuphosTeamRole | null
 let revoked: { deviceIds: string[]; actorIds: string[] }[]
 let metricsReads: string[]
 let onlineNow = false
+let pausedNow: boolean | undefined
 let disconnectFails = false
 const members = [
   { id: 'user-1', role: 'ADMINISTRATOR' },
@@ -123,6 +124,7 @@ function buildApp(box: BoxDeps | null = null, cliInstallUrl?: string) {
       getAgentDevice: async (userId, deviceId) => devices[key(userId, deviceId)] ?? null,
       listDevices: async (userId) => Object.values(devices).filter((d) => d.userId === userId),
       isOnline: async () => onlineNow,
+      computerPaused: async () => pausedNow,
       deleteDevice: async (userId, deviceId) => delete devices[key(userId, deviceId)],
       forgetDeviceShares,
       forgetOwnSignIn: async (userId, deviceId, provider) => {
@@ -201,6 +203,7 @@ beforeEach(() => {
   revoked = []
   metricsReads = []
   onlineNow = false
+  pausedNow = undefined
   disconnectFails = false
   shareTables.agent_device_share_trusts = []
 })
@@ -955,6 +958,40 @@ describe('agent device routes', () => {
     expect(member.canCreateBox).toBe(false)
     expect(member.devices[0]?.access).toBe('use')
     expect(member.devices[0]?.box?.access).toBeUndefined()
+  })
+
+  test('MEP-1145: a manager reads whether an online computer is paused, when it says so', async () => {
+    registerDevice('user-1', 'mac')
+    const paused = async () =>
+      (
+        (await (await buildApp().request('/agent/devices?teamId=team-1')).json()) as {
+          devices: Record<string, unknown>[]
+        }
+      ).devices[0]?.computerPaused
+
+    onlineNow = true
+    expect(await paused()).toBeUndefined() // an app from before the pause says nothing
+    pausedNow = false
+    expect(await paused()).toBe(false)
+    pausedNow = true
+    expect(await paused()).toBe(true)
+    onlineNow = false
+    expect(await paused()).toBeUndefined()
+
+    // Someone who only uses the computer does not read it.
+    devices = {}
+    devices[key('host-owner', 'b1')] = boxDevice('host-owner', 'b1', { everyone: true })
+    devices[key('host-owner', 'b1')]!.access![0]!.managerIds = []
+    role = 'EDITOR'
+    onlineNow = true
+    machineState = 'running'
+    const app = buildApp(fakeBox([]))
+    const listed = (await (await app.request('/agent/devices?teamId=team-1')).json()) as {
+      devices: Record<string, unknown>[]
+    }
+
+    expect(listed.devices[0]?.access).toBe('use')
+    expect(listed.devices[0]).not.toHaveProperty('computerPaused')
   })
 
   test('only managers see when and from where a machine was last online', async () => {

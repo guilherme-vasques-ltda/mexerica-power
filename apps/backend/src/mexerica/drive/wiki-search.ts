@@ -70,6 +70,9 @@ async function publishedText(ctx: BotStorageContext, teamId: string, rev: Revisi
 const WIKI_READS = 50
 const WIKI_PARALLEL = 8
 
+/** How many pages a search judged by title alone, their text out of reach or past the limits. */
+export type Coverage = { unread: number }
+
 // The server keeps no words of the Wiki (MEP-427). A search matches the published title and then
 // reads the published text of the newest pages from where they live, without keeping it. A page
 // whose text is out of reach (a computer that is off) can still match by its title.
@@ -78,6 +81,7 @@ export async function wikiMatches(
   actor: Actor,
   rows: DocumentRow[],
   query: string,
+  coverage: Coverage = { unread: 0 },
 ) {
   const wanted = [...words(query)]
   const live = allowLive(`${actor.teamId}:${actor.botId ?? actor.userId}`)
@@ -92,10 +96,15 @@ export async function wikiMatches(
     .sort((a, b) => b.published!.createdAt.localeCompare(a.published!.createdAt))
     .slice(0, live ? WIKI_READS : 0)
 
+  coverage.unread = rows.length - titled.size - rest.length
   for (let at = 0; at < rest.length; at += WIKI_PARALLEL)
     await Promise.all(
       rest.slice(at, at + WIKI_PARALLEL).map(async (row) => {
-        const text = await publishedText(ctx, actor.teamId, row.published!).catch(() => '')
+        const text = await publishedText(ctx, actor.teamId, row.published!).catch(() => {
+          coverage.unread += 1
+
+          return ''
+        })
 
         if (has(`${row.published!.title} ${text}`)) titled.add(row._id)
       }),

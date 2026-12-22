@@ -59,6 +59,7 @@ import { startWhatsAppPoller } from '@/lib/whatsapp/poller'
 import { startGestaoServer } from '@/mexerica/gestao/server'
 import { startMemoryReview, stopMemoryReview } from '@/mexerica/memory-control/scheduler'
 import { localEncoder, closeLocalEncoder } from '@/mexerica/memory-hybrid/encoder'
+import { reportEncoderFailures } from '@/mexerica/memory-hybrid/health'
 import { UPSTREAM_WHATSAPP_ENABLED } from '@/mexerica/upstream-whatsapp'
 import { setupIndexes, tolerateIndexConflict } from '@/models'
 import { drainInFlightAgentRuns, startAgentRunStallSweeper } from '@/routes/agent'
@@ -117,6 +118,7 @@ if (await initJournalSealer()) {
 conversationAutoArchive.init()
 // Track A 2.2: hourly retention-score recompute (idempotent full upsert).
 initMemoryRetentionRollup()
+reportEncoderFailures()
 localEncoder(config.memoryEncoderDir)
 startMemoryReview()
 logEvent('info', 'backend.memory_retention_rollup.ready')

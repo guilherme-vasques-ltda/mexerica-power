@@ -41,7 +41,7 @@ test('a title grants no privileges and a nested task gets no handoff tool', () =
 const coordinator = () =>
   withBergaFullAccess(false, () => nuphosToolsMcp({ ...ctx, bergaRole: 'leader' }))
 
-test('with full access off, the coordinator MCP offers and handles the thirteen coordination tools, loops and docs included, and the person’s own areas only', async () => {
+test('with full access off, the coordinator MCP offers and handles the coordination tools, loops and docs included, and the person’s own areas only', async () => {
   const { surface, tools } = await coordinator()
   const coordination = [
     'berga_delegate',
@@ -58,6 +58,7 @@ test('with full access off, the coordinator MCP offers and handles the thirteen 
     'loop_resolve',
     'loop_schedule',
     'mexerica_docs',
+    'one_time_check_propose',
     'request_user_decision',
     'workflow_stage_report',
     'workflow_start',
@@ -216,14 +217,34 @@ test('the coordinator carries the product core and does the person’s own simpl
   expect(role).toContain('never a Bot')
 })
 
+test('with full access, long work is delegated at once and the chat stays free', () => {
+  const full = bergaInstructions(true)
+
+  for (const rule of [
+    'one or two short tool calls',
+    'without investigating it first',
+    'more than a minute or two',
+    'Independent steps go in the same `berga_delegate` call',
+    'answer in one or two lines',
+    'end the turn without waiting for the result',
+    'say a step is done only when its outcome is `done`',
+    'stop the old request with `berga_stop`',
+    'do it yourself after saying it will take a while',
+    'Never delegate something trivial',
+  ]) {
+    expect(full).toContain(rule)
+    expect(bergaInstructions(false)).not.toContain(rule)
+  }
+})
+
 test('the role follows the switch: full access does the work, the coordinator delegates it', async () => {
   const full = await withBergaFullAccess(true, () => bergaInstructions())
   const roleWhenOff = await withBergaFullAccess(false, () => bergaInstructions())
 
   expect(full).toBe(bergaInstructions(true))
   expect(roleWhenOff).toBe(bergaInstructions(false))
-  expect(full).toContain('Do it yourself whenever your own tools can')
-  expect(full).toContain('when the work is long')
+  expect(full).toContain('Quick work you do yourself, at once')
+  expect(full).toContain('Long work you delegate with `berga_delegate` right away')
   expect(full).toContain('approval card')
   expect(full).toContain('You never run in Full Access')
   expect(full).not.toContain('You do not do technical work yourself')

@@ -1,6 +1,7 @@
 import { delegationGuideRequest } from '../delegation-guide/contract.ts'
 
 import { directorRequest } from './director/request-director.ts'
+import { historyRequest } from './history/request-history.ts'
 import { autopilotRequest } from './request-autopilot.ts'
 import { AUTONOMY_ID, isMinute } from './types.ts'
 
@@ -153,6 +154,7 @@ const HANDLERS: {
   directorAddLesson: directorRequest,
   directorEditLesson: directorRequest,
   directorRemoveLesson: directorRequest,
+  history: historyRequest,
   delegationGuide: delegationGuideRequest,
   setDelegationGuide: delegationGuideRequest,
 }

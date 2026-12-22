@@ -16,7 +16,7 @@ import { SKYBERGA_LIVE_IPC } from '../../../../packages/skyberga/src/v1.4.ts'
 import { createSkybergaPreloadApi } from '../preload-parts/skyberga.ts'
 import { resolveSkybergaPreloadApi } from '../../src/mexerica/skyberga/preload-adapter.ts'
 import * as entry from './mexerica/skyberga/entry.ts'
-import { HOST_IPC } from './mexerica/skyberga/host-wire.ts'
+import { AVAILABILITY_IPC, HOST_IPC } from './mexerica/skyberga/host-wire.ts'
 import { HUD_URL } from './mexerica/skyberga/hud-window.ts'
 import { isSettingsState, SETTINGS_IPC } from './mexerica/skyberga/settings-wire.ts'
 import * as liveAudio from './skyberga/live/live-audio.ts'
@@ -247,9 +247,13 @@ test('main bootstrap binds one authenticated pane, opens a private passive HUD o
     },
   })
   let pending: Promise<void> | undefined
+  let serverStatus = 200
+  let statusReads = 0
 
   t.mock.method(globalThis, 'fetch', async () => {
     await pending
+    statusReads++
+    if (serverStatus !== 200) return new Response(null, { status: serverStatus })
 
     return Response.json({ enabled: true, cloud: false })
   })
@@ -275,9 +279,26 @@ test('main bootstrap binds one authenticated pane, opens a private passive HUD o
 
     const load = () => handlers.get(SETTINGS_IPC.load)!(event) as Promise<{ enabled: boolean }>
 
+    const availability = () => handlers.get(AVAILABILITY_IPC)!(event)
+
     assert.equal((await load()).enabled, false)
+    assert.equal(await availability(), 'off')
     await update({ enabled: true })
     assert.equal((await load()).enabled, true)
+    assert.equal(await availability(), 'ready')
+    assert.equal(
+      await handlers.get(AVAILABILITY_IPC)!({ sender, senderFrame: { ...frame } }),
+      'failed',
+    )
+    serverStatus = 403
+    assert.deepEqual(await start(), { ok: false, error: 'policy_denied' })
+    const asked = statusReads
+
+    assert.equal(await availability(), 'not_seen')
+    assert.equal(statusReads, asked, 'the refusal just read is not asked for again')
+    serverStatus = 200
+    assert.equal(await availability(), 'ready')
+    assert.equal(guards + panels, 0, 'checking opens nothing')
     let resume!: () => void
 
     pending = new Promise<void>((resolve) => {
@@ -317,6 +338,7 @@ test('main bootstrap binds one authenticated pane, opens a private passive HUD o
     assert.equal(result.snapshot.mode, 'act')
     assert.equal(liveStarts, 0)
     assert.equal(entry.skybergaLocked(), true)
+    assert.equal(await availability(), 'busy')
     assert.equal(guards, 1)
     assert.equal(shows, 1)
     const request = entry.withSkyberga(undefined)

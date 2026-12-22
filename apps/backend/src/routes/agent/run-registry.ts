@@ -8,6 +8,7 @@ import { isShuttingDown } from '@/lib/lifecycle'
 import { logError, logEvent } from '@/lib/observability'
 import { cancelIdleCompactionForSession } from '@/mexerica/idle-compaction/schedule'
 import { createIdleReplay } from '@/mexerica/idle-replay/replay'
+import { liveWorkflowSteps } from '@/mexerica/workflows/withdraw'
 
 import { pauseGate } from '@/mexerica/turn-pause/admission'
 
@@ -228,7 +229,9 @@ export async function awaitQueuedTurn(
             return {
               mode: 'run',
               release,
-              carried: carried.filter((entry) => entry.id !== args.messageId),
+              carried: await liveWorkflowSteps(
+                carried.filter((entry) => entry.id !== args.messageId),
+              ),
             }
         }
       } catch (error) {

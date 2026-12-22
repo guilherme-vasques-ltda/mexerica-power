@@ -77,6 +77,17 @@ describe('findSecretBearingContent (fail-closed gate)', () => {
 })
 
 describe('redactSecretBearingContent', () => {
+  test('redacts an invisible character in a nested synthetic token', async () => {
+    const value = 'ghp_\u200bAbCdEfGhIjKlMnOpQrStUvWx123456'
+    const result = await redactSecretBearingContent({ nested: { text: `before ${value} after` } })
+
+    expect(result.kinds.length).toBeGreaterThan(0)
+    expect(result.redacted.nested.text.includes(value)).toBe(false)
+    expect(result.redacted.nested.text.includes('\u200b')).toBe(false)
+    expect(result.redacted.nested.text.startsWith('before [REDACTED:')).toBe(true)
+    expect(result.redacted.nested.text.endsWith(' after')).toBe(true)
+  })
+
   test('returns the masked copy alongside the kinds, walking nested values', async () => {
     const { redacted, kinds } = await redactSecretBearingContent({
       text: 'connect with postgres://app:supersecret1@host/db',
@@ -792,6 +803,28 @@ describe('onMemorySuperseded observer (Track A 2.1)', () => {
 describe('team-scope shared record save', () => {
   beforeEach(() => {
     fakeCollections.clear()
+  })
+
+  test('save_memory rejects an invisible character inside a synthetic token', async () => {
+    const tool = (
+      createTeamMemoryTools({
+        userId: USER,
+        teamId: TEAM,
+        conversationId: 'conv-team-fact',
+      }) as Record<string, { execute: (input: unknown) => Promise<{ ok: boolean }> }>
+    ).save_memory!
+    const result = await tool.execute({
+      label: 'save fact',
+      scope: 'team',
+      title: 'Example fact',
+      keywords: ['example'],
+      text: 'ghp_\u200bAbCdEfGhIjKlMnOpQrStUvWx123456',
+      type: 'fact',
+      tags: [],
+    })
+
+    expect(result.ok).toBe(false)
+    expect(fakeCollection('agent_memories').docs).toHaveLength(0)
   })
 
   test('save_memory writes a verified shared fact to the team flat pool', async () => {

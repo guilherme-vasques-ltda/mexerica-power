@@ -5,8 +5,9 @@ import { ObjectId } from 'mongodb'
 import { AppError } from '@/lib/errors'
 import { reviewDue } from '@/mexerica/memory-control/scheduler'
 
-import { proposalId, propose } from './proposals-review'
+import { proposalId, propose, similarDraft } from './proposals-review'
 import { createReviewControls } from './reviews'
+import { wasClosed } from './reviews-scan'
 
 import type { Proposal } from './proposals-review'
 import type { ReviewDeps } from './reviews'
@@ -477,6 +478,7 @@ function buildHarness(opts: {
 
   return {
     controls: createReviewControls(deps),
+    deps: deps as ReviewDeps,
     get poolTxCount() {
       return poolTxCount
     },
@@ -831,6 +833,52 @@ describe('scan() transaction fencing (MEP-908)', () => {
 
     await h.controls.scan(owner)
     expect(h.queueCol.docs).toEqual([])
+  })
+})
+
+describe('similar pair contract, not queued yet (MEP-1514)', () => {
+  const one = { memoryId: 'a'.repeat(24), revision: 1 }
+  const two = { memoryId: 'b'.repeat(24), revision: 4 }
+  const session = {} as ClientSession
+
+  test('the key ignores the order of the pair and follows both revisions', () => {
+    const id = proposalId(owner, similarDraft(one, two))
+
+    expect(similarDraft(two, one)).toEqual({
+      ...one,
+      kind: 'similar',
+      otherId: two.memoryId,
+      otherRevision: 4,
+      refs: [one, two],
+    })
+    expect(proposalId(owner, similarDraft(two, one))).toBe(id)
+    expect(proposalId(owner, similarDraft({ ...one, revision: 2 }, two))).not.toBe(id)
+    expect(proposalId(owner, similarDraft(one, { ...two, revision: 5 }))).not.toBe(id)
+  })
+
+  test('a dismissed pair stays closed after a scan until either memory gets a new revision', async () => {
+    const [left, right] = [makeRecord(), makeRecord({ text: 'Prefer short titles' })]
+    const pair = [left, right].map((row) => ({ memoryId: row._id.toHexString(), revision: 0 }))
+    const [first, second] = pair as [typeof one, typeof two]
+    const draft = similarDraft(first, second)
+    const dismissed = {
+      _id: proposalId(owner, draft),
+      ...owner,
+      ...draft,
+      state: 'dismissed',
+      createdAt: t(-5_000),
+    } as unknown as Proposal
+    const h = buildHarness({ memories: [left, right], quotes: [], proposals: [dismissed] })
+    const closed = (x: typeof one, y: typeof two, viewer = owner) =>
+      wasClosed({ deps: h.deps, owner: viewer, session }, similarDraft(x, y))
+
+    await h.controls.scan(owner)
+    expect(h.queueCol.docs).toEqual([dismissed])
+    expect(await closed(first, second)).toBe(true)
+    expect(await closed(second, first)).toBe(true)
+    expect(await closed({ ...first, revision: 1 }, second)).toBe(false)
+    expect(await closed(first, { ...second, revision: 1 })).toBe(false)
+    expect(await closed(first, second, { ...owner, teamId: 'team-2' })).toBe(false)
   })
 })
 

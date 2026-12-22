@@ -8,16 +8,13 @@ import { zv } from '@/lib/validate'
 
 import * as delegationGuide from '../delegation-guide/routes'
 
+import { createActionHistoryRoutes } from './action-history'
 import { listBergaAttention } from './attention'
 import { answerAutonomy, hasSuggestion, listAutonomy } from './autonomy-actions'
-import {
-  dismissAutopilot,
-  listAutopilotHistory,
-  listAutopilotProposals,
-  runAutopilotDiagnostic,
-  sendAutopilotReply,
-} from './autopilot'
+import { dismissAutopilot, listAutopilotHistory, sendAutopilotReply } from './autopilot'
 import { MAX_REPLY_CHARS } from './autopilot-deliver-safety'
+import { checkNow, showNotices } from './autopilot-guards'
+import { listScheduleEvents } from './autopilot-schedule-events'
 import { answerAutopilotRule, listAutopilotRules, suggestAutopilotRules } from './autopilot-rules'
 import {
   normalizeAutopilotScope,
@@ -78,9 +75,8 @@ const ruleAnswer = z
 const answer = z.object({ accept: z.boolean() }).strict()
 const record = z.record(z.string(), z.unknown())
 const id = z.string().regex(/^[\w.:-]{1,128}$/u)
-const digestId = z.string().regex(/^[a-f0-9]{64}$/iu)
 const resource = zv('param', z.object({ id }))
-const autopilotProposal = zv('param', z.object({ id: digestId }))
+const autopilotProposal = zv('param', z.object({ id: z.string().regex(/^[a-f0-9]{64}$/iu) }))
 const bot = zv('param', z.object({ botId: id }))
 
 export function registerBerga() {
@@ -139,12 +135,14 @@ export function createBergaRoutes(options?: {
       autopilotSchedule: 1,
       ...(config.mexericaBergaAutopilot.autonomousEnabled ? { autopilotAuto: 1 } : {}),
       autopilotRules: 1,
+      history: 1,
       ...(bergaFullAccess() ? { botSections: 1 } : {}),
       ...directorCapabilities(),
       ...delegationGuide.delegationGuideCapabilities(),
     }),
   )
   app.route('/', createDirectorRoutes())
+  app.route('/', createActionHistoryRoutes())
   app.route('/delegation-guide', delegationGuide.createDelegationGuideRoutes())
   app.post('/chat', zv('json', chat), async (c) =>
     c.json(await openBerga(scope(c), c.req.valid('json').locale ?? 'en')),
@@ -209,16 +207,10 @@ export function createBergaRoutes(options?: {
     c.json(await answerAutonomy(scope(c), c.req.valid('param').id, c.req.valid('json'))),
   )
   app.get('/autopilot/proposals', async (c) =>
-    c.json({ proposals: await listAutopilotProposals(scope(c), options?.autopilot) }),
+    c.json({ proposals: await showNotices(scope(c), options?.autopilot) }),
   )
   app.post('/autopilot/diagnose', zv('json', chat), async (c) =>
-    c.json(
-      await runAutopilotDiagnostic(
-        scope(c),
-        c.req.valid('json').locale ?? 'en',
-        options?.autopilot,
-      ),
-    ),
+    c.json(await checkNow(scope(c), c.req.valid('json').locale, options?.autopilot)),
   )
   app.post(
     '/autopilot/proposals/:id/dismiss',
@@ -240,9 +232,14 @@ export function createBergaRoutes(options?: {
         ),
       ),
   )
-  app.get('/autopilot/audit', async (c) =>
-    c.json({ entries: await listAutopilotHistory(scope(c)) }),
-  )
+  app.get('/autopilot/audit', async (c) => {
+    const [entries, events] = await Promise.all([
+      listAutopilotHistory(scope(c)),
+      listScheduleEvents(scope(c)),
+    ])
+
+    return c.json({ entries, events })
+  })
   app.get('/autopilot/settings', async (c) =>
     c.json(await (options?.autopilotSettings?.read ?? readAutopilotSettings)(scope(c))),
   )

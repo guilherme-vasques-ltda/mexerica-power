@@ -1,4 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { outsideSignalsField, toolRiskField } from '../../../mexerica/outside-signals/signals.ts'
+
+import { helperMarks } from './helperMarks.ts'
 import { eventEmittedAt } from './sessionContinuity.ts'
 import { normalizeAgentError, uid } from './stall.ts'
 import { appendTextDelta } from './streamText.ts'
@@ -132,6 +135,7 @@ export function applyEvent(parts: Part[], event: Record<string, unknown>): Part[
           toolName: toolName ?? 'tool',
           state: 'input-available',
           startedAt: emittedAt,
+          ...helperMarks(event),
           input: event.input,
         },
       ]
@@ -144,6 +148,7 @@ export function applyEvent(parts: Part[], event: Record<string, unknown>): Part[
             toolName: toolName ?? p.toolName,
             state: 'input-available',
             startedAt: p.startedAt ?? emittedAt,
+            ...helperMarks(event),
             input: event.input,
           }
         : p,
@@ -168,6 +173,7 @@ export function applyEvent(parts: Part[], event: Record<string, unknown>): Part[
               signature,
               ...(source ? { source } : {}),
               ...(event.hasNativeCuaSummary === true ? { hasNativeCuaSummary: true } : {}),
+              ...toolRiskField(event.risk),
             },
           }
         : p,
@@ -184,9 +190,11 @@ export function applyEvent(parts: Part[], event: Record<string, unknown>): Part[
         ? {
             ...p,
             state: 'output-available',
+            ...helperMarks(event),
             output: event.output,
             liveOutput: undefined,
             completedAt: p.completedAt ?? emittedAt,
+            ...outsideSignalsField(event.outsideSignals),
           }
         : p,
     )
@@ -203,6 +211,7 @@ export function applyEvent(parts: Part[], event: Record<string, unknown>): Part[
             liveOutput: undefined,
             completedAt: p.completedAt ?? emittedAt,
             errorText,
+            ...outsideSignalsField(event.outsideSignals),
           }
         : p,
     )

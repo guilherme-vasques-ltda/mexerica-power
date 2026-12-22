@@ -20,6 +20,7 @@ import { claimReadsDelivery, readsFireStands } from '@/mexerica/scheduled-gate/r
 import { filterAutomaticFollowups } from '@/mexerica/todo-policy/continuation'
 import { pauseActorOf } from '@/mexerica/turn-pause/actor'
 import { standingPauseNotes } from '@/mexerica/turn-pause/note-permission'
+import { liveWorkflowSteps } from '@/mexerica/workflows/withdraw'
 import { persistedMessageToUiMessage } from '@/routes/mcp/transcript'
 
 import { channelIdOf, remindUnanswered, withChannelPosts } from './channel-wake'
@@ -62,9 +63,11 @@ type ConversationTurn = {
   | 'answers'
   | 'answerSessionId'
   | 'speaksIn'
+  | 'ownTurn'
   | 'scheduledFor'
   | 'triggerTimeoutSeconds'
   | 'gateConsent'
+  | 'heldMessage'
 >
 
 type TurnArgs = [
@@ -94,11 +97,13 @@ export async function startConversationTurn(
     id: data.messageId,
     ...scheduledFireStamp(data.trigger, data.scheduledFor),
     ...(data.gateConsent ? { gateConsent: data.gateConsent } : {}),
+    ...(data.heldMessage ? { heldMessage: data.heldMessage } : {}),
     ...(data.triggerTimeoutSeconds !== undefined
       ? { triggerTimeoutSeconds: data.triggerTimeoutSeconds }
       : {}),
     ...(data.answers ? { answers: data.answers, answerSessionId: data.answerSessionId } : {}),
     ...(data.speaksIn ? { speaksIn: data.speaksIn } : {}),
+    ...(data.ownTurn ? { ownTurn: data.ownTurn } : {}),
   }
 
   if (!(await admitsDelivery(data, target, message)))
@@ -241,6 +246,8 @@ export async function runTurn(
   try {
     pending = await liveTriggerMessages(data.targetSessionId, pending)
     pending = await standingPauseNotes(target, pending)
+    // Mexerica (MEP-1582): a workflow step cancelled while its wake-up was queued starts no turn.
+    pending = await liveWorkflowSteps(pending)
     taken = pending
     if (pending.length === 0) return
     const history = await readTurnHistory(data, pending, source)

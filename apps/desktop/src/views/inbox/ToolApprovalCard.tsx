@@ -38,7 +38,9 @@ export function ToolApprovalCard({
     <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
       <article
         data-tool-approval={request.toolCallId}
-        className="mx-auto flex w-full max-w-[640px] flex-col px-6 pb-10 pt-12"
+        data-inbox-card={request.id}
+        tabIndex={-1}
+        className="mx-auto flex w-full max-w-[640px] flex-col px-6 pb-10 pt-12 outline-none"
       >
         <QuestionSource
           conversation={source}
@@ -49,7 +51,7 @@ export function ToolApprovalCard({
           <ShieldCheck aria-hidden className="mt-1.5 size-5 shrink-0 text-warning" />
           <span className="min-w-0 break-words">{request.question}</span>
         </h1>
-        <ToolApprovalDetails description={request.body} input={request.input} />
+        <ToolApprovalDetails description={request.body} input={request.input} risk={request.risk} />
         <ApprovalReplyStatus timedOut={request.approvalTimedOut} {...reply} />
         {!reply.result?.ok && (
           <div className="mt-4 flex flex-wrap items-center gap-2">

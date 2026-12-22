@@ -6,6 +6,7 @@ import { getTeamMembership } from '@/lib/identity'
 import { preferences, stale } from '@/mexerica/memory-control/settings'
 
 import { recentTasks, tried, verifiedProofs } from './evidence'
+import { forgetProposal } from './proposals'
 import { install, uninstall } from './skills'
 import { liveMethods } from './sources'
 import { decisions, save } from './store'
@@ -25,7 +26,9 @@ export const change = z.discriminatedUnion('kind', [
       attested: z.literal(true),
     })
     .strict(),
-  z.object({ ...selection, kind: z.enum(['approve', 'promote', 'reject', 'withdraw']) }).strict(),
+  z
+    .object({ ...selection, kind: z.enum(['approve', 'promote', 'reject', 'withdraw', 'remove']) })
+    .strict(),
 ])
 
 export async function listMethods(owner: Owner) {
@@ -40,7 +43,7 @@ export async function listMethods(owner: Owner) {
     if (!live.has(row._id) && (row.skill || row.approvedAt)) live.set(row._id, { row, text: '' })
   }
   const items = await Promise.all(
-    [...live.values()].map(async ({ row, text }) => {
+    [...live.values()].map(async ({ row, text, proposal }) => {
       const proofs = text ? await verifiedProofs(row, prefs, text) : []
 
       return {
@@ -49,6 +52,7 @@ export async function listMethods(owner: Owner) {
         source: row.source,
         sourceRevision: row.sourceRevision,
         text,
+        ...proposal,
         eligible: tasks.filter((task) => tried(task.request, text)).map((task) => task.recordId),
         confirmed: proofs.map((p) => p.taskId),
         rejectedAt: row.rejectedAt?.toISOString(),
@@ -88,7 +92,7 @@ async function current(owner: Owner, id: string, revision: string) {
   if (!row || row.revision !== revision || !(await getTeamMembership(owner.userId, owner.teamId)))
     stale()
 
-  return { row, prefs, text: match.text }
+  return { row, prefs, text: match.text, proposal: match.proposal }
 }
 
 // A first decision can race a forget that saw no decisions to delete.
@@ -136,8 +140,9 @@ export async function changeMethod(owner: Owner, cmd: z.infer<typeof change>) {
 
   if (kind === 'reject' || kind === 'withdraw')
     return deactivate(owner, id, revision, kind === 'reject')
-  const { row, prefs, text } = await current(owner, id, revision)
+  const { row, prefs, text, proposal } = await current(owner, id, revision)
 
+  if (kind === 'remove') return proposal ? forgetProposal(owner, row.memoryId) : stale()
   if (row.skill) stale()
   row.proofs = await verifiedProofs(row, prefs, text)
   if (kind === 'confirm') {

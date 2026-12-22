@@ -236,7 +236,7 @@ export async function takeTurnQueue(
   admits: (message: PendingUserMessage) => boolean = () => true,
 ): Promise<PendingUserMessage[]> {
   const queue = await runnableQueue(userId, sessionId)
-  const heldAt = queue.findIndex((message) => message.computerWait)
+  const heldAt = queue.findIndex((message) => message.computerWait || message.ownTurn)
   const own = (heldAt < 0 ? queue : queue.slice(0, heldAt)).filter(
     (message) =>
       !AGENT_SOURCES.includes(message.source) &&

@@ -73,6 +73,8 @@ export type PendingUserMessage = {
   answerSessionId?: string
   /** A chat the turn speaks in though no post woke it there, such as a new Bot's first words: it shows the Bot typing. */
   speaksIn?: string
+  /** Mexerica (MEP-1647): it runs alone, so what else waits does not change what its turn may do. */
+  ownTurn?: true
   /**
    * Mexerica (MEP-796): its sender chose to hold it for an offline computer until `expiresAt`.
    * Its record (mexerica/computer-wait) decides whether it may still run.
@@ -84,6 +86,8 @@ export type PendingUserMessage = {
    * from its record never lands behind messages admitted after it.
    */
   queueSequence?: number
+  /** Mexerica (MEP-1558): a webhook message its owner released. Each is its own, whatever its text. */
+  heldMessage?: true
 }
 
 // A resource wake-up is only "<event> on <PR>"; the session reads the PR itself.
@@ -91,6 +95,7 @@ export type PendingUserMessage = {
 // events keep one each, and the parked one keeps its acknowledged id. An app
 // message keeps its client id, so a resent copy of one already waiting is the same.
 export function wakeUpKey(message: PendingUserMessage): string {
+  if (message.heldMessage) return `held ${message.id}`
   if (message.source === 'app' || message.computerWait) return `app ${message.id}`
   if (message.source === 'agent.thread' && message.metadata?.botTopicRelay)
     return `bot-topic ${message.id}`
@@ -134,6 +139,7 @@ export function parkedFor(userId: string, actorUserId: string, sources?: readonl
 export const requiresOwnTurn = (message: PendingUserMessage) =>
   Boolean(
     message.chat ||
+    message.ownTurn ||
     message.metadata?.botTopicRelay ||
     isPauseNote(message) ||
     (message.source === 'agent.resource' &&

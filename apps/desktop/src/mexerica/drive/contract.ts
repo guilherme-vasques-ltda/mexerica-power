@@ -1,5 +1,17 @@
 export const DRIVE_BROWSER = 'browse:'
 
+const TEAM_FOLDER = `${DRIVE_BROWSER}folder:`
+
+/** The read-only browser opened at a folder of the team's Drive. */
+export const driveFolderFilter = (folder: string) => `${TEAM_FOLDER}${folder}`
+
+/** What an address of the read-only browser opens: a team folder, a document, or neither. */
+export function driveBrowserIntent(filter: string): { documentId: string; folder?: string } {
+  return filter.startsWith(TEAM_FOLDER)
+    ? { documentId: '', folder: filter.slice(TEAM_FOLDER.length) }
+    : { documentId: filter.slice(DRIVE_BROWSER.length) }
+}
+
 export type DriveScope = 'personal' | 'team' | 'group' | 'bot'
 export type DriveTarget = { scope: DriveScope; ref?: string }
 export type DriveGrant = { kind: 'user' | 'bot'; id: string; role: 'reader' | 'editor' }
@@ -22,6 +34,12 @@ export type DriveEntry = DriveTarget & {
   canMove?: boolean
   /** How many old copies a move left, until the payer confirms their removal. */
   leftovers?: number
+}
+/** What ⌘K finds; `unread` is how many Wiki pages were judged by their title alone. */
+export type DriveFound = {
+  total: number
+  unread: number
+  items: Pick<DriveEntry, 'id' | 'title' | 'folder' | 'updatedAt'>[]
 }
 export type DriveVersion = { version: number; title: string; author: string; createdAt: string }
 export type DriveComment = {
@@ -95,6 +113,7 @@ export type DriveOperation =
   | { kind: 'choices' }
   | { kind: 'hosts' }
   | { kind: 'list'; wiki: boolean; query?: string }
+  | { kind: 'search'; wiki: boolean; query: string }
   | { kind: 'read'; id: string; version?: number | 'wiki' }
   | { kind: 'create'; input: DriveInput }
   | { kind: 'withdraw'; id: string; withdrawKey: string }

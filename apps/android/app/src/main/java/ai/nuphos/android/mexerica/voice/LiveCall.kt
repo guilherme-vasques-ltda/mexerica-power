@@ -4,16 +4,21 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import okhttp3.Response
 import okhttp3.WebSocket
@@ -77,10 +82,10 @@ class LiveCall(
     fun start(request: RelayCallRequest) {
         scope.launch {
             if (request.provider == LiveCallOptions.GOOGLE) geminiProblem()?.let { fail(it); return@launch }
-            val ticket = try { open(request) } catch (e: CancellationException) { throw e } catch (e: Exception) {
+            val ticket = try { claimPlace(request) } catch (e: CancellationException) { throw e } catch (e: Exception) {
                 fail(LiveCallProblem.of(e)); return@launch
             }
-            if (phase == Phase.Ended) return@launch
+            if (ticket == null || phase == Phase.Ended) return@launch
             if (ticket.protocol != VoiceCapabilities.Relay.PROTOCOL) { fail(LiveCallProblem.UpdateApp); return@launch }
             connect(ticket, request.teamId)
         }
@@ -99,11 +104,51 @@ class LiveCall(
         }
     }
 
+    /**
+     * The place kept for this call, or null when the person hung up meanwhile and it was given back
+     * (MEP-240). Hanging up never cancels it, since the answer names the place; the next call waits for it.
+     */
+    private suspend fun claimPlace(request: RelayCallRequest): RelayTicket? = withContext(NonCancellable) {
+        placing.withLock {
+            if (phase == Phase.Ended) return@withLock null
+            val ticket = open(request)
+            if (phase != Phase.Ended) return@withLock ticket
+            giveBack(ticket.id, request.teamId)
+            null
+        }
+    }
+
+    /** Connecting to an unused place and hanging up at once is what releases it, on any server. */
+    private suspend fun giveBack(callId: String, teamId: String?) {
+        val closed = CompletableDeferred<Unit>()
+        val unused = try {
+            api.relaySocket(callId, teamId, object : WebSocketListener() {
+                override fun onClosing(webSocket: WebSocket, code: Int, reason: String) {
+                    webSocket.close(1000, null)
+                    closed.complete(Unit)
+                }
+
+                override fun onClosed(webSocket: WebSocket, code: Int, reason: String) {
+                    closed.complete(Unit)
+                }
+
+                override fun onFailure(webSocket: WebSocket, t: Throwable, response: Response?) {
+                    closed.complete(Unit)
+                }
+            })
+        } catch (e: Exception) {
+            return
+        }
+        unused.send(RelayControl.hangup())
+        if (withTimeoutOrNull(GIVE_BACK_WITHIN_MS) { closed.await() } == null) unused.cancel()
+    }
+
     /** A saved model or voice the account no longer has: the server's default instead. */
     private suspend fun open(request: RelayCallRequest): RelayTicket = try {
         api.openRelayCall(request)
     } catch (refused: VoiceApi.Refused) {
         if (refused.code != "voice_model_unavailable" && refused.code != "voice_voice_unavailable") throw refused
+        if (phase == Phase.Ended) throw refused
         api.openRelayCall(request.copy(model = null, voice = null))
     }
 
@@ -273,5 +318,7 @@ class LiveCall(
         private const val PLAYED_EVERY_MS = 250L
         const val PLAYED_GAP_MS = 125L
         private const val MAX_PENDING_EVENTS = 256
+        private const val GIVE_BACK_WITHIN_MS = 5_000L
+        private val placing = Mutex()
     }
 }

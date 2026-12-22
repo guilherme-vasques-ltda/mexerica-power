@@ -1,8 +1,10 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { isToolApproval } from '../../lib/runtimeExecution.ts'
+import { toolRiskField } from '../../mexerica/outside-signals/tool-risk.ts'
 
 import type { AgentApprovalCard } from '../../api/agent-input-request'
 import type { RuntimeExecution } from '../../lib/runtimeExecution.ts'
+import type { ToolRisk } from '../../mexerica/outside-signals/tool-risk.ts'
 
 /** A tool call the Bot's turn waits on, for its owner to allow or reject. */
 export type PendingToolApproval = {
@@ -13,6 +15,8 @@ export type PendingToolApproval = {
   description: string
   /** What the call was given, as the Task panel's Input shows it. */
   input?: unknown
+  /** Mexerica: why the external tool deserves attention. */
+  risk?: ToolRisk
   /** When it was asked, epoch milliseconds. */
   at: number
   persistent?: true
@@ -48,6 +52,7 @@ export function pendingToolApprovals(
         title: (request.toolCall?.title ?? tool?.title)?.trim() ?? '',
         description: (tool?.description ?? (typeof said === 'string' ? said : ''))?.trim() ?? '',
         input,
+        ...toolRiskField(request.toolCall?.risk),
         at: request.createdAt,
         ...(byId.has(request.waitId) && { persistent: true as const }),
       }

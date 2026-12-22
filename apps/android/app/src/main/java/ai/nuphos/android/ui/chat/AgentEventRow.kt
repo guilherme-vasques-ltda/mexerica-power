@@ -88,6 +88,10 @@ internal fun AgentEventRow(
         if (post != null) ChannelPostRow(sender.name, post, open) else ChannelNoticeRow(sender.name, open)
         return
     }
+    if (sender?.isBotStart == true) {
+        BotStartRow(sender)
+        return
+    }
     var expanded by rememberSaveable(row.id) { mutableStateOf(false) }
     val expandedState = stringResource(if (expanded) R.string.chat_expanded else R.string.chat_collapsed)
     val toggle = stringResource(if (expanded) R.string.chat_event_collapse else R.string.chat_event_expand)
@@ -120,6 +124,22 @@ internal fun AgentEventRow(
                 }
             }
         }
+    }
+}
+
+/** A new Bot's first turn: who it is from and the label people read, with nothing to open. */
+@Composable
+private fun BotStartRow(sender: MessageAttribution) {
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = EVENT_ROW_HEIGHT).testTag("bot-start").semantics(mergeDescendants = true) {},
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(EVENT_AVATAR_GAP),
+    ) {
+        EventSenderMark(sender)
+        Text(sender.label, style = IosText.subheadline, color = MaterialTheme.colorScheme.onSurface,
+            maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = EVENT_NAME_MAX_WIDTH))
+        Text(stringResource(R.string.mexerica_bot_start), style = IosText.subheadline, color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
     }
 }
 

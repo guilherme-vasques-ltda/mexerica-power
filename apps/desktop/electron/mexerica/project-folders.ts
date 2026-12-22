@@ -2,7 +2,7 @@
 // dialog, keeps the path in its own file and tells the server only the state.
 import path from 'node:path'
 
-import { app, BrowserWindow, dialog } from 'electron'
+import { app, BrowserWindow, dialog, shell } from 'electron'
 
 import { FOLDER_MOVED, folderRequest } from '../../shared/mexerica/project-folders.ts'
 import { agentAccount, callJson } from '../agent/http.ts'
@@ -13,6 +13,7 @@ import { JsonStore } from '../project-workspaces/store.ts'
 
 import { cancelClone, cloneStates, startClone } from './project-clone/clone.ts'
 import { CLONE_GENERIC_ERROR, runRepoClone } from './project-clone/repo-operation.ts'
+import { runProjectFiles } from './project-files.ts'
 import { LOCAL_GENERIC_ERROR, runLocalStart } from './project-start/operations.ts'
 import {
   defaultProjectFolder,
@@ -196,6 +197,30 @@ export async function runFolders(teamId: string, op: FolderOperation): Promise<P
       } catch {
         return { ok: false, status: 400, message: CLONE_GENERIC_ERROR }
       }
+    case 'searchFiles':
+    case 'revealFile': {
+      const account = await agentAccount()
+
+      return {
+        ok: true,
+        value: await runProjectFiles(op, {
+          projects: async () => {
+            const { path: route } = projectRequest(teamId, { kind: 'list' })
+            const answer = await callJson<{ projects?: unknown[] }>(
+              'GET',
+              route,
+              undefined,
+              8_000,
+              account,
+            )
+
+            return (answer.projects ?? []).flatMap((item) => parseProject(item) ?? [])
+          },
+          localFolder: (target) => localFolder(teamId, target),
+          reveal: (file) => shell.showItemInFolder(file),
+        }),
+      }
+    }
     case 'startFromScratch':
     case 'localRepos':
     case 'publishLocal':

@@ -53,3 +53,17 @@ test('does not remind if a native list is opened or the stored claim declines', 
   await Promise.all([flush(), withList.flush()])
   expect(notices).toEqual([])
 })
+
+test('a checklist the agent reports itself counts as a native list, and approves nothing', async () => {
+  const notices: unknown[] = []
+  const { observe, plan, flush } = observeTodoAdoption(
+    scope,
+    (frame) => notices.push(frame),
+    async () => true,
+  )
+
+  plan()
+  for (const id of ['1', '2', '3', '4']) observe(update(id))
+  await flush()
+  expect(notices).toEqual([])
+})

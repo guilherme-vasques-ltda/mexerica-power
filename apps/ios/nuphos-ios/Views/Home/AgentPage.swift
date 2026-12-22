@@ -106,11 +106,11 @@ struct AgentPage: View {
                 Text(failure.message)
             }
             // Archiving a Bot, from its chat's row or its own, archives its chat too.
-            .alert("This is a Bot. Archive the Bot?", isPresented: Binding(get: { archivingBot != nil }, set: { if !$0 { archivingBot = nil } }), presenting: archivingBot) { conversation in
+            .alert("Archive Bot?", isPresented: Binding(get: { archivingBot != nil }, set: { if !$0 { archivingBot = nil } }), presenting: archivingBot) { conversation in
                 Button("Cancel", role: .cancel) {}
                 Button("Archive Bot", role: .destructive) { Task { await store.archive(sessionId: conversation.sessionId, teamId: conversation.teamId) } }
-            } message: { _ in
-                Text("Its chat is archived with it. Unarchive either one to bring both back.")
+            } message: { conversation in
+                Text("“\(store.title(of: conversation))” and your chats with it are archived together.")
             }
             .alert(renaming?.isBot == true ? "Rename Bot" : "Rename task", isPresented: Binding(get: { renaming != nil }, set: { if !$0 { renaming = nil } }), presenting: renaming) { conversation in
                 let title = renamedTitle.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -419,7 +419,7 @@ struct AgentPage: View {
                             canArchive: acted?.canArchive ?? false,
                             isBot: acted?.isBot ?? false
                         ),
-                        pin: { pinAction(conversation) },
+                        pin: { pinAction(conversation, swipe: true) },
                         archive: { confirm in
                             guard let acted else { return }
                             if confirm { archivingBot = acted }
@@ -441,6 +441,7 @@ struct AgentPage: View {
                                 if acted.isBot { archivingBot = acted }
                                 else { Task { await store.archive(sessionId: acted.sessionId, teamId: acted.teamId) } }
                             } label: { Label("Archive", image: "lucide-archive") }
+                            .tint(Theme.swipeAction)
                         }
                     }
                     .contextMenu { if let acted { rowActions(acted, tinted: false) } }
@@ -473,10 +474,11 @@ struct AgentPage: View {
 
     /// Pin or unpin a Bot or chat, kept in the favorites Desktop shares.
     @ViewBuilder
-    private func pinAction(_ row: AgentConversation) -> some View {
+    private func pinAction(_ row: AgentConversation, swipe: Bool = false) -> some View {
         if row.isChannel || row.isBot {
             let pinned = store.isPinned(row)
-            let bot = row.isBot || row.botId != nil
+            // Mexerica (MEP-1435): the swipe button is narrow and says what the swipe settings say.
+            let bot = !swipe && (row.isBot || row.botId != nil)
             let title = pinned
                 ? (bot ? String(localized: "Unpin Bot") : String(localized: "Unpin"))
                 : (bot ? String(localized: "Pin Bot") : String(localized: "Pin"))

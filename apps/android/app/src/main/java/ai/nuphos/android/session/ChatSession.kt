@@ -1514,9 +1514,10 @@ class ChatSession(
                             // Another turn took the runtime mid-start; the server put the message back at the head of the queue.
                             if (code == "message_queued") { queuedByServer = true; throw Terminal() }
                             val incompatible = code == "chat_model_incompatible"
+                            val noModel = ai.nuphos.android.mexerica.replyfailure.ReplyFailure.noModelWords(frame["errorText"]?.stringValue)
                             lastErrorText = if (incompatible) Words(R.string.reply_failed_chat_model_incompatible)
-                                else frame["errorText"]?.stringValue ?: Words(R.string.convtext_agent_error)
-                            runtimeCannotRun = incompatible || code == "runtime_auth_required" || code == "runtime_usage_exhausted"
+                                else noModel ?: frame["errorText"]?.stringValue ?: Words(R.string.convtext_agent_error)
+                            runtimeCannotRun = incompatible || noModel != null || code == "runtime_auth_required" || code == "runtime_usage_exhausted"
                             needsFreshRetry = true
                             return@collect
                         }
@@ -1751,7 +1752,7 @@ class ChatSession(
         val outcome = red.apply(frame)
         val updated = red.message.copy(createdAt = messages[i].createdAt ?: Instant.now(), turnOrigin = messages[i].turnOrigin)
         messages = messages.toMutableList().also { it[i] = updated }
-        if (outcome == UIStreamReducer.Outcome.Error) error = red.errorText
+        if (outcome == UIStreamReducer.Outcome.Error) error = ai.nuphos.android.mexerica.replyfailure.ReplyFailure.noModelWords(red.errorText) ?: red.errorText
         return idx to red
     }
 

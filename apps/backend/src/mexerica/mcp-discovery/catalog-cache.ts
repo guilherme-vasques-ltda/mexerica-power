@@ -2,8 +2,9 @@ import { audienceKey } from './presentation'
 
 import type { DiscoveryAudience } from './presentation'
 import type { CatalogTool } from './tool-search'
+import type { ToolRisk } from '@/mexerica/outside-signals/tool-declaration'
 
-type CachedTool = CatalogTool & { toolVersion?: string }
+type CachedTool = CatalogTool & { toolVersion?: string; risk?: ToolRisk }
 type CatalogServer = { id: string; revision: string; tools: readonly CachedTool[] }
 type Candidate = CatalogServer & { selected: boolean; overflow: boolean }
 type Snapshot = { servers: readonly CatalogServer[]; expiresAt: number }
@@ -11,12 +12,20 @@ type Snapshot = { servers: readonly CatalogServer[]; expiresAt: number }
 const TTL_MS = 60_000
 const MAX_SNAPSHOTS = 128
 
-const copyTool = ({ server, tool, description, args, toolVersion }: CachedTool): CachedTool => ({
+const copyTool = ({
+  server,
+  tool,
+  description,
+  args,
+  toolVersion,
+  risk,
+}: CachedTool): CachedTool => ({
   server,
   tool,
   description,
   args: [...args],
   ...(toolVersion ? { toolVersion } : {}),
+  ...(risk ? { risk } : {}),
 })
 
 export function createCatalogCache(now = Date.now) {

@@ -35,6 +35,12 @@ export type AgentFocusSessionPayload = {
   teamId?: string
   /** A dock tab to bring forward too, by its workspace tab id. */
   dockTab?: string
+  /** What the notification pointed at; written outside the renderer, so parsed before use. */
+  target?: unknown
+  /** The order the main process counted a notification click in; a dock request has none. */
+  clickSeq?: unknown
+  /** The account the notification was raised for, as `<user>@<server>`. */
+  owner?: unknown
 }
 
 export type AgentChatSkillTarget = 'claude' | 'codex'

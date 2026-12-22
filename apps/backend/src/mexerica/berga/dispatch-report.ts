@@ -4,6 +4,7 @@ import { config } from '@/config'
 import { stepField } from './dispatch-deps'
 import { bergaRequests, clip, isTerminal, LIMITS } from './dispatch-store'
 import { outcomeStatus, readStepOutcome } from './step-outcome'
+import { ingestRepeat } from './until/report'
 
 import type { BergaRequestDoc, BergaStepStatus, StoredStep } from './dispatch-store'
 
@@ -69,6 +70,7 @@ async function ingestReportLegacy(doc: BergaRequestDoc, step: StoredStep, report
 
 /** A report changes its step once, and an older one never replaces a newer one; after an outcome, a different report is held for review. */
 export async function ingestReport(doc: BergaRequestDoc, step: StoredStep, report: Report) {
+  if (step.repeat) return ingestRepeat(doc, step, report, mappedReport(report))
   if (!config.mexericaBergaOutcomes) return ingestReportLegacy(doc, step, report)
   const field = (name: string) => stepField(step.index, name)
   const at = new Date()

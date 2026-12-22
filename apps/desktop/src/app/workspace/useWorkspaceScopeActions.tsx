@@ -151,7 +151,8 @@ export function useWorkspaceScopeActions(a: Args) {
 
   const enqueueChatPrompt = useCallback(
     (prompt: AgentPromptSeed) => {
-      setPendingChatPromptQueue((prev) => [...prev, prompt])
+      // One still waiting for a conversation that never opened must not hold the ones after it.
+      setPendingChatPromptQueue((prev) => [...prev.filter((seed) => !seed.sessionId), prompt])
     },
     [setPendingChatPromptQueue],
   )
@@ -223,6 +224,23 @@ export function useWorkspaceScopeActions(a: Args) {
     ],
   )
 
+  // Opens a conversation with the text in its composer, after any draft there, for the user to send.
+  const openConversationWithDraft = useCallback(
+    (sessionId: string, teamId: string, text: string) => {
+      chatPromptNonceRef.current += 1
+      workspaceActions.selectSession(sessionId, { teamId })
+      setWorkspaceDockExpanded(false)
+      enqueueChatPrompt({
+        text,
+        sessionId,
+        mode: 'text',
+        autoSend: false,
+        nonce: chatPromptNonceRef.current,
+      })
+    },
+    [chatPromptNonceRef, enqueueChatPrompt, setWorkspaceDockExpanded, workspaceActions],
+  )
+
   return {
     enterScopeInTab,
     enterScope,
@@ -233,6 +251,7 @@ export function useWorkspaceScopeActions(a: Args) {
     consumeChatPrompt,
     openInChat,
     openAgentChatWithPrompt,
+    openConversationWithDraft,
   }
 }
 

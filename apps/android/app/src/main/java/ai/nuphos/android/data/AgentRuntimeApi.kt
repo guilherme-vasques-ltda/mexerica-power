@@ -141,11 +141,15 @@ class AgentRuntimeApi internal constructor(private val token: String, teamId: St
     }
     /** MEP-393: turns one standing-access kind on or off on a managed computer. */
     suspend fun setComputerAccess(deviceId: String, kind: String, enabled: Boolean) {
-        require(deviceId.isNotBlank() && deviceId.length <= 200)
         require(kind in setOf("screen", "apps", "terminal"))
+        computerAccess(deviceId, buildJsonObject { put(kind, enabled) })
+    }
+    /** MEP-1145: stops every Bot's use of this computer; only the computer itself resumes them. */
+    suspend fun pauseComputer(deviceId: String) = computerAccess(deviceId, buildJsonObject { put("paused", true) })
+    private suspend fun computerAccess(deviceId: String, body: JsonObject) {
+        require(deviceId.isNotBlank() && deviceId.length <= 200)
         val segment = java.net.URLEncoder.encode(deviceId, "UTF-8").replace("+", "%20")
-        execute("teams/${path.split("/")[1]}/computers/$segment/computer-access", "PUT",
-            buildJsonObject { put(kind, enabled) }.toString(), 200)
+        execute("teams/${path.split("/")[1]}/computers/$segment/computer-access", "PUT", body.toString(), 200)
     }
 
     /** `metrics`: asks every online host to sample, which only a meters view needs. */

@@ -4,6 +4,7 @@ import { z } from 'zod'
 import { db } from '@/lib/db'
 
 import { toolkitSlug } from './composio-catalog'
+import { mongoLease } from './daily-refresh'
 
 /**
  * The provider's catalog as this server last read it, kept in the database so a restart or a
@@ -87,27 +88,7 @@ export function mongoCatalogStore(): CatalogStore {
     async save(rows, readAt) {
       await catalog().updateOne({ _id: 'native' }, { $set: { rows, readAt } }, { upsert: true })
     },
-    async claim(now, until) {
-      try {
-        await catalog().updateOne(
-          {
-            _id: 'lease',
-            $or: [{ leaseUntil: { $lte: now } }, { leaseUntil: { $exists: false } }],
-          },
-          { $set: { leaseUntil: until } },
-          { upsert: true },
-        )
-
-        return true
-      } catch (error) {
-        // Another instance holds the lease: the upsert hits the existing document's id.
-        if ((error as { code?: number }).code === 11000) return false
-        throw error
-      }
-    },
-    async release() {
-      await catalog().updateOne({ _id: 'lease' }, { $set: { leaseUntil: new Date(0) } })
-    },
+    ...mongoLease(catalog),
     async logoSources() {
       const found = await logos()
         .find({}, { projection: { url: 1 } })

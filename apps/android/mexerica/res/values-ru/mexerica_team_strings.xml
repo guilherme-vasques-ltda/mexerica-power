@@ -21,6 +21,7 @@
     <string name="mexerica_team_share_confirm">Попросите поделиться</string>
     <string name="mexerica_team_share_sent">Запрос отправлен. Его проверяет администратор команды.</string>
     <string name="mexerica_team_requests">Просьбы поделиться</string>
+    <string name="mexerica_team_requests_failed">Не удалось загрузить просьбы поделиться.</string>
     <string name="mexerica_team_requested_by_name">Запрошено %1$s</string>
     <string name="mexerica_team_review">Обзор</string>
     <string name="mexerica_team_a_member">Член</string>
