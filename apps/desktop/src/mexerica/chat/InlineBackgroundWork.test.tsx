@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 
-import { afterEach, mock, test } from 'bun:test'
+import { afterEach, jest, mock, test } from 'bun:test'
 import { Window } from 'happy-dom'
 import { act } from 'react'
 import { createRoot } from 'react-dom/client'
@@ -45,6 +45,9 @@ mock.module('../berga/BergaSpeech', () => ({
 }))
 
 const { InlineBackgroundWork } = await import('./InlineBackgroundWork')
+const { setActivityDetailLevel } = await import('../activity-detail/preference')
+const { setWaitingTipsEnabled } = await import('../waiting-tip/preference')
+const { TIP_DELAY_MS } = await import('../waiting-tip/WaitingTipLine')
 
 const NOW = Date.now()
 
@@ -366,4 +369,57 @@ test('renders non-clickable subtask rows when onOpenNuphosLink is absent', async
 
   assert.ok(row)
   assert.equal(row.tagName, 'DIV')
+})
+
+test('a long Task wait shows one tip, gone when it ends, fails, asks or is turned off', async () => {
+  const tips = () => activeHost!.querySelectorAll('[data-waiting-tip]').length
+  const line = (tab: Tab, statusLabel: string | null = 'Working…') => (
+    <InlineBackgroundWork
+      tab={tab}
+      teamId="team-1"
+      statusLabel={statusLabel}
+      sendingFeedback={false}
+      now={NOW}
+    />
+  )
+  const running = makeTab(makeRuntime({ state: 'active', phase: 'executing' }))
+  const show = (node: React.ReactElement) => act(async () => activeRoot?.render(node))
+  const wait = () => act(async () => void jest.advanceTimersByTime(TIP_DELAY_MS))
+
+  jest.useFakeTimers()
+  try {
+    await renderNode(line(running))
+    assert.equal(tips(), 0)
+    await wait()
+    assert.equal(tips(), 1)
+
+    await show(line(makeTab(makeRuntime({ state: 'idle', phase: 'idle' })), null))
+    assert.equal(tips(), 0)
+
+    const request = { waitId: 'w', kind: 'agent-permission', ref: 'c', createdAt: 1 }
+
+    for (const held of [
+      { ...running, error: 'boom' },
+      makeTab(makeRuntime({ state: 'active', phase: 'executing', requests: [request] })),
+    ]) {
+      await show(line(running))
+      await wait()
+      assert.equal(tips(), 1)
+      await show(line(held as Tab))
+      assert.equal(tips(), 0)
+    }
+
+    await show(line(running))
+    await wait()
+    await act(async () => setActivityDetailLevel('zen'))
+    assert.equal(tips(), 0)
+    await act(async () => setActivityDetailLevel('everything'))
+    assert.equal(tips(), 1)
+    await act(async () => setWaitingTipsEnabled(false))
+    assert.equal(tips(), 0)
+  } finally {
+    setActivityDetailLevel('everything')
+    setWaitingTipsEnabled(true)
+    jest.useRealTimers()
+  }
 })

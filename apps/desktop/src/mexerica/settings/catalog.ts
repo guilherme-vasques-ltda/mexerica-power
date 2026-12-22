@@ -144,6 +144,8 @@ const KEYWORDS: Partial<Record<string, string[]>> = {
     t('What the Bot changed'),
     t('Shows what the Bot changed in each task.'),
     t('Technical activity'),
+    t('Tips while you wait'),
+    t('Shows a short tip about the app when a reply takes a while.'),
   ],
   [NOTICES_SECTION]: [
     t('Focus'),

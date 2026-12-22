@@ -4,12 +4,14 @@ import { useState } from 'react'
 import { t } from '../../i18n'
 import { useAgentRuntimeStates } from '../../lib/agentRuntimeStates'
 import { runtimeTypingIn } from '../../lib/runtimeExecution'
+import { chatTipContext } from '../../mexerica/waiting-tip/context'
+import { WaitingTipLine } from '../../mexerica/waiting-tip/WaitingTipLine'
 import { LoadingText } from '../agent/panel/partChrome'
 
 import { heldWords } from './botWork'
 import { ChatIcon } from './channelParts'
 
-import type { ChannelAgent, ChannelFace } from '../../api'
+import type { AgentPersistedMessage, ChannelAgent, ChannelFace } from '../../api'
 import type { RuntimeExecution } from '../../lib/runtimeExecution'
 
 const faceOf = (agent: ChannelAgent): ChannelFace => ({
@@ -63,9 +65,14 @@ export function Typing({
   agents,
   channelId,
   fallbackBot,
+  messages,
+  canReply = false,
 }: {
   agents: ChannelAgent[]
   channelId: string
+  /** The chat's posts; with them, a long wait teaches something under the line. */
+  messages?: readonly AgentPersistedMessage[]
+  canReply?: boolean
   /** Shown in the existing "Thinking…" row when a 1:1 Bot or its sub-Task works without a live typing line. */
   fallbackBot?: ChannelAgent
 }) {
@@ -95,8 +102,13 @@ export function Typing({
   // Opens after a beat for live channel turns, so an agent that reads the post
   // and has nothing to say never flashes a line; a fallback reflects confirmed work.
   const transitionDelay = open && !fallback ? '550ms' : '0ms'
+  const asking = [...agents, ...(fallbackBot ? [fallbackBot] : [])].some(
+    (agent) => states.get(agent.sessionId)?.requests?.length,
+  )
 
-  return (
+  const tip = messages && chatTipContext(channelId, messages, canReply)
+
+  const line = (
     <div
       className="t-collapse -mt-3"
       data-open={String(open)}
@@ -123,5 +135,12 @@ export function Typing({
         </div>
       </div>
     </div>
+  )
+
+  return (
+    <>
+      {line}
+      {tip && <WaitingTipLine {...tip} waiting={open && !asking} className="-mt-3 ps-[43px]" />}
+    </>
   )
 }
