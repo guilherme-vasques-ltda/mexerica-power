@@ -31,9 +31,9 @@
         <item quantity="other">%1$d étapes</item>
     </plurals>
     <plurals name="plans_job_count">
-        <item quantity="one">%1$d job</item>
-        <item quantity="many">%1$d jobs</item>
-        <item quantity="other">%1$d jobs</item>
+        <item quantity="one">%1$d travail</item>
+        <item quantity="many">%1$d travaux</item>
+        <item quantity="other">%1$d travaux</item>
     </plurals>
     <plurals name="plans_command_count">
         <item quantity="one">%1$d commande</item>

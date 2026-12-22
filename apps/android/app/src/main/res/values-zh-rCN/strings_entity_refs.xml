@@ -4,7 +4,7 @@
     <string name="entity_schedule">调度计划</string>
     <string name="entity_inbox">收件箱</string>
     <string name="entity_bot">Bot</string>
-    <string name="entity_task">任务</string>
+    <string name="entity_task">工作</string>
     <string name="entity_done">完成</string>
     <string name="entity_overdue">已逾期</string>
     <string name="entity_active">进行中</string>
@@ -21,7 +21,7 @@
     <string name="entity_unavailable_title">项目不可用</string>
     <string name="entity_unavailable_detail">已删除或未与你共享</string>
     <string name="entity_unavailable">不可用</string>
-    <string name="entity_open_task">打开任务</string>
+    <string name="entity_open_task">打开工作</string>
     <string name="entity_items">项目</string>
     <string name="entity_more">还有 %1$d 个</string>
 </resources>

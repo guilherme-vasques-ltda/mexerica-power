@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="new_task_title">Нове завдання</string>
+    <string name="new_task_title">Нове доручення</string>
     <string name="new_task_cancel">Скасувати</string>
     <string name="new_task_welcome">Що буде далі?</string>
     <string name="new_task_welcome_name">Що буде далі, %1$s?</string>
