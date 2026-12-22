@@ -2105,6 +2105,7 @@
   "Connected · no Bot allowed": "منسلک · Bot کی اجازت نہیں ہے",
   "Connected — waiting for Grok to fetch your message": "منسلک — Grok کا آپ کا پیغام لانے کا انتظار",
   "Connected, but this cluster hasn't authorized Nuphos yet": "منسلک ہے، لیکن اس کلسٹر نے ابھی تک Nuphos کی اجازت نہیں دی ہے",
+  "Connected. Enabled for this Bot.": "منسلک ہو گیا۔ اس Bot کے لیے فعال ہے۔",
   "Connected. Enabled for {count} Bots, this one included.": "جڑا ہوا {count} Bots کے لیے فعال، اس میں شامل ہے۔",
   "Connected. This Bot is not enabled to use it.": "جڑا ہوا یہ Bot اسے استعمال کرنے کے لیے فعال نہیں ہے۔",
   "Connected:": "منسلک:",

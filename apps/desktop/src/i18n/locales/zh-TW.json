@@ -2105,6 +2105,7 @@
   "Connected · no Bot allowed": "已連線 · 未允許任何 Bot",
   "Connected — waiting for Grok to fetch your message": "已連線 — 正在等 Grok 來取你的訊息",
   "Connected, but this cluster hasn't authorized Nuphos yet": "已連線，但此叢集尚未授權 Nuphos",
+  "Connected. Enabled for this Bot.": "已連線。已為此 Bot 啟用。",
   "Connected. Enabled for {count} Bots, this one included.": "已連線。已為 {count} 個 Bot 啟用，包括這個。",
   "Connected. This Bot is not enabled to use it.": "已連線。此 Bot 未獲准使用。",
   "Connected:": "已連接：",

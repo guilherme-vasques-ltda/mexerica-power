@@ -2105,6 +2105,7 @@
   "Connected · no Bot allowed": "Підключено · заборонено Bot",
   "Connected — waiting for Grok to fetch your message": "Підключено — очікуємо, поки Grok отримає ваше повідомлення",
   "Connected, but this cluster hasn't authorized Nuphos yet": "Підключено, але цей кластер ще не авторизував Nuphos",
+  "Connected. Enabled for this Bot.": "Підключено. Увімкнено для цього Bot.",
   "Connected. Enabled for {count} Bots, this one included.": "Підключено. Увімкнено для {count} Bots, включаючи цей.",
   "Connected. This Bot is not enabled to use it.": "Підключено. Цей Bot не може використовувати його.",
   "Connected:": "Підключено:",

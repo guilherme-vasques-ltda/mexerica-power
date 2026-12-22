@@ -2105,6 +2105,7 @@
   "Connected · no Bot allowed": "接続済み · 許可された Bot なし",
   "Connected — waiting for Grok to fetch your message": "接続済み — Grok がメッセージを取りに来るのを待っています",
   "Connected, but this cluster hasn't authorized Nuphos yet": "接続されましたが、このクラスターはまだ Nuphos を認可していません",
+  "Connected. Enabled for this Bot.": "接続しました。このBotで使えます。",
   "Connected. Enabled for {count} Bots, this one included.": "接続しました。このBotを含む{count}個のBotで使えます。",
   "Connected. This Bot is not enabled to use it.": "接続しました。このBotは使用を許可されていません。",
   "Connected:": "接続済み：",

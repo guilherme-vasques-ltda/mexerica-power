@@ -2105,6 +2105,7 @@
   "Connected · no Bot allowed": "Oñembojoaju · ndojehejái Bot",
   "Connected — waiting for Grok to fetch your message": "Oñembojoaju — oha’arõva Grok ogueru hag̃ua ne marandu",
   "Connected, but this cluster hasn't authorized Nuphos yet": "Oñembojoaju, ha katu ko clúster ndoautorisái gueteri Nuphos",
+  "Connected. Enabled for this Bot.": "Oñembojoaju. Oñemyendy ko Bot-pe g̃uarã.",
   "Connected. Enabled for {count} Bots, this one included.": "Oñembojoajúva. Ojemboguata {count} Bots-pe g̃uarã, kóva oike.",
   "Connected. This Bot is not enabled to use it.": "Oñembojoajúva. Kóva Bot ndojehejái ojepuru hag̃ua.",
   "Connected:": "Oñembojoajúva:.",
