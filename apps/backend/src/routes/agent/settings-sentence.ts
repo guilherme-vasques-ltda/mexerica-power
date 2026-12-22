@@ -52,7 +52,7 @@ const short = (title: string) => (title.length > 40 ? `${title.slice(0, 39).trim
 
 function actorName(actor: LineActor) {
   if (actor.type === 'person') return actor.name
-  if (actor.type === 'task') return `${short(actor.title)} (a Task)`
+  if (actor.type === 'task') return `${short(actor.title)} (a Job)`
 
   return actor.type === 'runtime' ? actor.label : 'Nuphos'
 }
