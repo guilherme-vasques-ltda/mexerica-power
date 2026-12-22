@@ -39,9 +39,9 @@ export function TerminalKeyQuestion({ active }: { active: boolean }) {
         <div className="space-y-2">
           <p>
             {t(
-              'The terminal on this computer already has an AI key for {agents} ({hosts}). Your Bots can use it when you send a message or one of your automations runs.',
+              'The terminal on this computer already has an AI key for {apps} ({hosts}). Your Bots can use it when you send a message or one of your automations runs.',
               {
-                agents: found.map(({ agent }) => NAMES[agent]).join(', '),
+                apps: found.map(({ agent }) => NAMES[agent]).join(', '),
                 hosts: [...new Set(found.flatMap(({ hosts }) => hosts))].join(', '),
               },
             )}

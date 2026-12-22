@@ -10284,7 +10284,7 @@
   "The team guide applies again": "團隊指南已重新生效",
   "The team will lose access to the published snapshot. Document access stays the same.": "團隊成員將無法再查看已發布的版本。原始文件的存取權限維持不變。",
   "The team's documents are on your computer. Connect a cloud so they are always available.": "團隊的文件保存在你的電腦上。連接雲端，讓它們隨時可用。",
-  "The terminal on this computer already has an AI key for {agents} ({hosts}). Your Bots can use it when you send a message or one of your automations runs.": "這台電腦的終端機裡已有 {agents} 的 AI 金鑰（{hosts}）。在你傳送訊息或你的自動化執行時，你的 Bot 可以使用它。",
+  "The terminal on this computer already has an AI key for {apps} ({hosts}). Your Bots can use it when you send a message or one of your automations runs.": "這台電腦的終端機裡已有 {apps} 的 AI 金鑰（{hosts}）。在你傳送訊息或你的自動化執行時，你的 Bot 可以使用它。",
   "The terms of the professional-use declaration changed. Review them and declare again to run this test.": "專業用途聲明的條款已變更。請閱讀後重新聲明，再進行這項測試。",
   "The test is optional and sends nothing of yours. Before it runs, you see who pays and the most it may cost, and you approve it.": "測試是選擇性的，不會傳送你的任何內容。執行前你會看到付款方和最高費用，並由你核准。",
   "The test may have reached Meta and made a charge. It was not sent again.": "測試可能已送達 Meta 並產生了費用。我們沒有重新傳送。",

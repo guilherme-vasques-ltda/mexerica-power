@@ -10284,7 +10284,7 @@
   "The team guide applies again": "टीम गाइड फिर से लागू है",
   "The team will lose access to the published snapshot. Document access stays the same.": "टीम प्रकाशित स्नैपशॉट तक पहुंच खो देगी. दस्तावेज़ पहुंच वही रहती है.",
   "The team's documents are on your computer. Connect a cloud so they are always available.": "टीम के दस्तावेज़ आपके कंप्यूटर पर हैं. एक क्लाउड कनेक्ट करें ताकि वे हमेशा उपलब्ध रहें।",
-  "The terminal on this computer already has an AI key for {agents} ({hosts}). Your Bots can use it when you send a message or one of your automations runs.": "इस कंप्यूटर के टर्मिनल में {agents} के लिए AI कुंजी पहले से है ({hosts})। जब आप संदेश भेजते हैं या आपका कोई ऑटोमेशन चलता है, तब आपके Bot इसका इस्तेमाल कर सकते हैं।",
+  "The terminal on this computer already has an AI key for {apps} ({hosts}). Your Bots can use it when you send a message or one of your automations runs.": "इस कंप्यूटर के टर्मिनल में {apps} के लिए AI कुंजी पहले से है ({hosts})। जब आप संदेश भेजते हैं या आपका कोई ऑटोमेशन चलता है, तब आपके Bot इसका इस्तेमाल कर सकते हैं।",
   "The terms of the professional-use declaration changed. Review them and declare again to run this test.": "पेशेवर उपयोग की घोषणा की शर्तें बदल गई हैं। उन्हें पढ़ें और यह जाँच चलाने के लिए फिर से घोषणा करें।",
   "The test is optional and sends nothing of yours. Before it runs, you see who pays and the most it may cost, and you approve it.": "टेस्ट वैकल्पिक है और आपका कुछ नहीं भेजता। चलने से पहले आप देखते हैं कि भुगतान कौन करता है और अधिकतम लागत क्या है, और आप मंज़ूरी देते हैं।",
   "The test may have reached Meta and made a charge. It was not sent again.": "हो सकता है परीक्षण Meta तक पहुँच गया हो और उससे शुल्क लगा हो। हमने इसे दोबारा नहीं भेजा।",

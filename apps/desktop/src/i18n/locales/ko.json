@@ -10284,7 +10284,7 @@
   "The team guide applies again": "팀 가이드가 다시 적용됩니다",
   "The team will lose access to the published snapshot. Document access stays the same.": "팀원들이 더 이상 게시된 버전을 볼 수 없게 됩니다. 원본 문서의 접근 권한은 그대로 유지됩니다.",
   "The team's documents are on your computer. Connect a cloud so they are always available.": "팀 문서가 내 컴퓨터에 있습니다. 항상 사용할 수 있도록 클라우드를 연결하세요.",
-  "The terminal on this computer already has an AI key for {agents} ({hosts}). Your Bots can use it when you send a message or one of your automations runs.": "이 컴퓨터의 터미널에 {agents}용 AI 키가 이미 있습니다({hosts}). 내가 메시지를 보내거나 내 자동화가 실행될 때 Bot이 이 키를 사용할 수 있습니다.",
+  "The terminal on this computer already has an AI key for {apps} ({hosts}). Your Bots can use it when you send a message or one of your automations runs.": "이 컴퓨터의 터미널에 {apps}용 AI 키가 이미 있습니다({hosts}). 내가 메시지를 보내거나 내 자동화가 실행될 때 Bot이 이 키를 사용할 수 있습니다.",
   "The terms of the professional-use declaration changed. Review them and declare again to run this test.": "업무용 사용 신고 약관이 바뀌었습니다. 약관을 읽고 다시 신고하면 이 테스트를 실행할 수 있습니다.",
   "The test is optional and sends nothing of yours. Before it runs, you see who pays and the most it may cost, and you approve it.": "테스트는 선택 사항이며 내 자료는 보내지 않습니다. 실행 전에 결제하는 사람과 최대 비용을 보고 승인합니다.",
   "The test may have reached Meta and made a charge. It was not sent again.": "테스트가 Meta에 도달해 요금이 발생했을 수 있습니다. 다시 보내지 않았습니다.",

@@ -10284,7 +10284,7 @@
   "The team guide applies again": "チームのガイドに戻りました",
   "The team will lose access to the published snapshot. Document access stays the same.": "チームのメンバーは公開済みのバージョンを閲覧できなくなります。元のドキュメントのアクセス権は変わりません。",
   "The team's documents are on your computer. Connect a cloud so they are always available.": "チームのドキュメントはあなたのコンピューターにあります。いつでも使えるようにクラウドを接続してください。",
-  "The terminal on this computer already has an AI key for {agents} ({hosts}). Your Bots can use it when you send a message or one of your automations runs.": "このコンピューターのターミナルには、{agents} 用の AI キーがすでにあります（{hosts}）。あなたがメッセージを送ったときや、あなたのオートメーションが実行されたときに、Bot がこのキーを使えます。",
+  "The terminal on this computer already has an AI key for {apps} ({hosts}). Your Bots can use it when you send a message or one of your automations runs.": "このコンピューターのターミナルには、{apps} 用の AI キーがすでにあります（{hosts}）。あなたがメッセージを送ったときや、あなたのオートメーションが実行されたときに、Bot がこのキーを使えます。",
   "The terms of the professional-use declaration changed. Review them and declare again to run this test.": "業務利用の申告の条件が変わりました。内容を確認して、もう一度申告するとこのテストを実行できます。",
   "The test is optional and sends nothing of yours. Before it runs, you see who pays and the most it may cost, and you approve it.": "テストは任意で、あなたのデータは送りません。実行前に支払う人と上限額が表示され、あなたが承認します。",
   "The test may have reached Meta and made a charge. It was not sent again.": "テストは Meta に届き、料金が発生した可能性があります。再送信はしていません。",

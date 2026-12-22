@@ -10284,7 +10284,7 @@
   "The team guide applies again": "O guia da equipa voltou a aplicar-se",
   "The team will lose access to the published snapshot. Document access stays the same.": "A equipa perderá o acesso à versão publicada. O acesso ao documento continuará igual.",
   "The team's documents are on your computer. Connect a cloud so they are always available.": "Os documentos da equipa estão no seu computador. Ligue uma nuvem para ficarem sempre disponíveis.",
-  "The terminal on this computer already has an AI key for {agents} ({hosts}). Your Bots can use it when you send a message or one of your automations runs.": "O terminal deste computador já tem uma chave de IA para {agents} ({hosts}). Os seus Bots podem usá-la quando envia uma mensagem ou quando uma automatização sua é executada.",
+  "The terminal on this computer already has an AI key for {apps} ({hosts}). Your Bots can use it when you send a message or one of your automations runs.": "O terminal deste computador já tem uma chave de IA para {apps} ({hosts}). Os seus Bots podem usá-la quando envia uma mensagem ou quando uma automatização sua é executada.",
   "The terms of the professional-use declaration changed. Review them and declare again to run this test.": "Os termos da declaração de utilização profissional mudaram. Leia-os e declare novamente para fazer este teste.",
   "The test is optional and sends nothing of yours. Before it runs, you see who pays and the most it may cost, and you approve it.": "O teste é opcional e não envia nada seu. Antes de correr, vê quem paga e o máximo que pode custar, e aprova.",
   "The test may have reached Meta and made a charge. It was not sent again.": "O teste pode ter chegado à Meta e gerado uma cobrança. Não o voltámos a enviar.",
