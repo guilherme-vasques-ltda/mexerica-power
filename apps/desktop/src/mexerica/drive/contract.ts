@@ -35,6 +35,12 @@ export type DriveEntry = DriveTarget & {
   /** How many old copies a move left, until the payer confirms their removal. */
   leftovers?: number
 }
+/** What ⌘K finds; `unread` is how many Wiki pages were judged by their title alone. */
+export type DriveFound = {
+  total: number
+  unread: number
+  items: Pick<DriveEntry, 'id' | 'title' | 'folder' | 'updatedAt'>[]
+}
 export type DriveVersion = { version: number; title: string; author: string; createdAt: string }
 export type DriveComment = {
   id: string
@@ -107,6 +113,7 @@ export type DriveOperation =
   | { kind: 'choices' }
   | { kind: 'hosts' }
   | { kind: 'list'; wiki: boolean; query?: string }
+  | { kind: 'search'; wiki: boolean; query: string }
   | { kind: 'read'; id: string; version?: number | 'wiki' }
   | { kind: 'create'; input: DriveInput }
   | { kind: 'withdraw'; id: string; withdrawKey: string }

@@ -107,6 +107,7 @@ export function ownerCatalogDispatch(
           afterRead: state.pluginRead || state.externalRead,
           externalRead: state.externalRead,
           ordinary: state.policy.kind !== 'query',
+          ...(card.target.risk ? { risk: card.target.risk } : {}),
         },
         async (answer) => {
           const consumed = await presentations.consume(

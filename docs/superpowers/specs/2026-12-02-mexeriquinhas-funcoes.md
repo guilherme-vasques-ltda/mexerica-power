@@ -196,8 +196,8 @@ Aqui são as mesmas 119, em 12 categorias, com a função em português e em ing
 
 | Nome        | Função                 | Função em inglês   | Arte         | Antes                                |
 | ----------- | ---------------------- | ------------------ | ------------ | ------------------------------------ |
-| Bananafit   | Personal trainer       | Personal trainer   | `vendas`     | “Personal Trainer” · Vida Pessoal    |
-| Saladinha   | Nutricionista          | Nutritionist       | `rh`         | Vida Pessoal                         |
+| Bananafit   | Parceiro de treino     | Workout partner    | `vendas`     | “Personal Trainer” · Vida Pessoal    |
+| Saladinha   | Comida e cardápio      | Meals & menus      | `rh`         | Vida Pessoal                         |
 | Mestre Jaca | Professor e tutor      | Teacher & tutor    | `pesquisa`   | “Professor/Tutor” · Vida Pessoal     |
 | Carreirola  | Coach de carreira      | Career coach       | `rh`         | “Coach de Carreira” · Vida Pessoal   |
 | Gavetinha   | Organização da casa    | Home organizer     | `compras`    | “Organizador da Casa” · Vida Pessoal |
@@ -205,8 +205,8 @@ Aqui são as mesmas 119, em 12 categorias, com a função em português e em ing
 | Cripitanga  | Investimentos e cripto | Investing & crypto | `financeiro` | “Investidor/Cripto” · Vida Pessoal   |
 | Provinha    | Concursos e estudos    | Exams & study      | `pesquisa`   | “Concursos/Estudos” · Vida Pessoal   |
 | Lancheira   | Rotina da família      | Family organizer   | `rh`         | “Mãe/Pai Organizado” · Vida Pessoal  |
-| Calmaçã     | Psicóloga              | Psychologist       | `rh`         | Bem-estar                            |
-| Abraçaí     | Terapeuta              | Therapist          | `rh`         | Bem-estar                            |
+| Calmaçã     | Semana mais leve       | Lighter week       | `rh`         | Bem-estar                            |
+| Abraçaí     | Apoio emocional        | Emotional support  | `rh`         | Bem-estar                            |
 
 ## Arte por função
 

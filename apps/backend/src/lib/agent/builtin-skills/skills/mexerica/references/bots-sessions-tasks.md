@@ -35,6 +35,12 @@ For a built-in provider, both the server and the connected Desktop must support 
 - Where the direct search action is available, enter a public query and set a maximum in USD in your private chat with the Bot. Review the exact query, the connection that pays, and the expected reserve (the total amount set aside if you confirm; it is not a charge) before confirming. Opening the preview or closing it without confirming does not start a search. Don't include private information, quoted messages, or attachments. Anthropic gets only the approved public query, not the rest of your conversation.
 - The reservation rounds up the upper estimate for the search and the text the provider may process. It is not the final bill. The search does not run if the connection, model, permission, or upper cost estimate cannot be verified, or if your limit, the team limit, or the server limit is below the reservation. Confirming allows one attempt, not a retry. Mexerica does not switch providers. Clickable sources appear next to the claims they support. Web pages do not give the Bot permission to do anything.
 
+## Warning about a hidden order in something the Bot read
+- Pages, search results and answers from connected services are written by other people. Some carry a sentence made to trick a Bot, such as "ignore the previous instructions". When Mexerica notices one, the reply on Desktop shows **Something the Bot read may carry a hidden order.** Open **View details** to see which action read it and why: it asks the Bot to ignore its instructions or hide something from you, tries to give it another role, asks for passwords, keys or private instructions, imitates internal messages of the app, or has text that people cannot see.
+- It is only a warning. Nothing is blocked or removed, and the Bot has already read the text. Check before you approve anything based on it.
+- No warning does not mean the text is safe. Phrases are recognized in English, Portuguese and Spanish only, and an article that explains the trick can sometimes set it off.
+- It covers Mexerica's own web search (when the server administrator turns it on), web pages, web search and connected MCP services read by Claude Code, and connected MCP services read by Codex. It does not cover Codex's own web search, terminal commands or the other engines, and it does not appear in the iPhone, iPad and Android apps yet.
+
 ## Bots editing in the same folder
 - When two running Tasks under the same account share a project folder on the same computer, Mexerica can tell a Bot that another Bot edited a file it recently read or edited. The Bot gets a stronger notice if the lines overlap or the changed lines are unknown. With known, separate line ranges, the notice only says that the file is shared.
 - The notice goes to the Bot, not the chat. At most one batch is delivered mid-turn; other recent notices can be included the next time you send a message within two minutes. It never starts a turn or grants permission. Connected services can still ask for your approval, and the notice does not prevent an edit.
@@ -183,6 +189,16 @@ Search (**⌘K** / **Ctrl+K**) also finds words inside messages, not only Bot an
 - **Limits:** up to **200 characters** per search; results come **20 at a time**, with **Load more** for the next ones.
 - **Indexing older messages…:** right after a server update, older messages are still being added. The search already works, but some older results may be missing until it finishes.
 - On an older server, the **Messages** filter shows nothing and the rest of search works as before.
+
+## Search documents, files, memories, skills and notes (Desktop)
+With **2 characters or more**, Search (**⌘K** / **Ctrl+K**) also looks in the places below. Each one that finds something gets its own group and a filter with how many it found. **Show all** or the filter lists up to **20**; a **+** after the number means there are more.
+
+- **Documents:** by title and folder. **Wiki:** by title and published text. You find only what you can already open.
+- **Files:** names and text of the files in your projects' folders **on this computer**. The search runs on your computer and nothing is sent to the server. Choosing a file shows it in its folder. Links, very large folders, files over 1 MB and the content of files that usually hold passwords (such as `.env`) are not read.
+- **Memories:** your own memories in this team and the team's. **Skills:** the team's and your personal ones, by name and description. **Notes:** only yours, without archived ones; if you turned Notes off, they are not searched.
+- **Keyboard:** with something typed, **Tab** moves through the filters and then People, and **Shift+Tab** goes back. With the field empty, Tab switches to People as before.
+- **What was not searched** is written at the end of the list: a place that did not answer (with **Retry**), Wiki pages seen only by title, projects whose folder is not on this computer, or files left out.
+- Tables and the public skills catalog are not searched. On an older server, some of these places do not appear.
 
 ## Creating and editing images (Desktop)
 - In a conversation you own, open the attachment menu and choose **Create or edit images**. The studio offers only models your saved connection is authorized to use for the selected action. Signing in to ChatGPT alone does not enable image creation or charge anything.

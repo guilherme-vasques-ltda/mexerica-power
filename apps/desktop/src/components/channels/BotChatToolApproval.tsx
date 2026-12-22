@@ -89,7 +89,11 @@ export function BotChatToolApproval({
         </>
       ) : (
         <>
-          <ToolApprovalDetails description={approval.description} input={approval.input} />
+          <ToolApprovalDetails
+            description={approval.description}
+            input={approval.input}
+            risk={approval.risk}
+          />
           <ApprovalReplyStatus timedOut={approval.timedOut} {...reply} />
         </>
       )}

@@ -102,8 +102,8 @@ export const ROLE_TEXT: Record<string, string> = {
   prontopera: t('Task organizer (GTD)'),
   mangueira: t('Travel planner'),
   linguim: t('Translator'),
-  bananafit: t('Personal trainer'),
-  saladinha: t('Nutritionist'),
+  bananafit: t('Workout partner'),
+  saladinha: t('Meals & menus'),
   'mestre-jaca': t('Teacher & tutor'),
   carreirola: t('Career coach'),
   gavetinha: t('Home organizer'),
@@ -121,8 +121,8 @@ export const ROLE_TEXT: Record<string, string> = {
   gravatanga: t('LinkedIn'),
   xerifruta: t('Community moderator'),
   quermesse: t('Events|role'),
-  calmaca: t('Psychologist'),
-  abracai: t('Therapist'),
+  calmaca: t('Lighter week'),
+  abracai: t('Emotional support'),
 }
 
 /** Category names, in the app's language. Keyed by category id. */

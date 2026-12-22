@@ -1,9 +1,11 @@
 import { trackSearch } from '../../lib/searchAnalytics'
 import { relativeTimeFromNow } from '../agent/panel/textUtils'
 
+import type { SourceKey } from '../../mexerica/search/sources/types'
 import type { SessionResult } from './useSearchResults'
 
-export type OpenedKind = 'bot' | 'task' | 'person' | 'command' | 'inbox' | 'message' | 'attachment'
+export type OpenedKind =
+  'bot' | 'task' | 'person' | 'command' | 'inbox' | 'message' | 'attachment' | SourceKey
 
 /** What a search led to, and whether by mouse or keyboard: keys aren't autocaptured. */
 export function trackOpened(

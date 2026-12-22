@@ -2,6 +2,7 @@
 import { AlertCircle, CheckCircle2 } from 'lucide-react'
 
 import { t } from '../../i18n'
+import { ToolRiskNotice } from '../../mexerica/outside-signals/ToolRiskNotice'
 
 import type { McpServerProbeErrorCode, McpServerProbeResult } from '../../types/mcp-servers'
 import type { ProbeFeedback } from './mcpServerProbe'
@@ -140,6 +141,7 @@ export function McpProbeFeedbackPanel({ feedback }: { feedback: ProbeFeedback })
               {tool.description && (
                 <span className="ml-1.5 text-secondary">— {tool.description}</span>
               )}
+              <ToolRiskNotice risk={tool.risk} />
             </li>
           ))}
         </ul>

@@ -3,6 +3,7 @@ import { sanitizeContextUsage } from '@/mexerica/context-usage'
 
 import { sanitizeUpstreamErrorText } from './acp-refusal-notice'
 
+import type { PreviewToolCall } from './decision-waiter'
 import type { ContextUsage } from '@/mexerica/context-usage'
 
 export type AgentCommand = { name: string; description: string; hint?: string }
@@ -25,7 +26,7 @@ export type SessionExecutionState = {
     label?: string
     ref?: string
     clientTool?: { toolName: string; input?: unknown; streamId?: string }
-    toolCall?: { title: string; input?: unknown }
+    toolCall?: PreviewToolCall
     createdAt: number
   }[]
   tools?: {

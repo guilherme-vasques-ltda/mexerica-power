@@ -3,6 +3,7 @@ import { isValidElement } from 'react'
 
 import { t } from '../../../i18n'
 import { withDeniedStopNotice } from '../../../mexerica/denied-stop/DeniedStopNotice'
+import { OutsideSignalsNotice } from '../../../mexerica/outside-signals/OutsideSignalsNotice'
 import { withSticker } from '../../../mexerica/reactions/withSticker'
 
 import { CollapsedWorkView } from './partChrome'
@@ -80,6 +81,37 @@ export function renderSelectedParts(
 const supersededApprovalMessage =
   'Not run: a new message cancelled the pending approval. Ask again if you still want it.'
 
+/** Where the activity that contains a call ends, so a notice about it can come right after. */
+function afterActivityOf(body: ReactNode[], toolCallId: string): number {
+  return (
+    body.findIndex((node) => {
+      if (!isValidElement<{ parts?: ToolPart[]; toolCallIds?: string[] }>(node)) return false
+      if (node.type === ToolRunView)
+        return node.props.parts?.some((tool) => tool.toolCallId === toolCallId) === true
+
+      return (
+        node.type === CollapsedWorkView && node.props.toolCallIds?.includes(toolCallId) === true
+      )
+    }) + 1
+  )
+}
+
+/** Mexerica: what the Bot read may carry an order (mexerica/outside-signals). */
+function withOutsideSignals(body: ReactNode[], parts: readonly Part[]): ReactNode[] {
+  const flagged = parts.filter(
+    (part): part is ToolPart => part.type === 'tool' && part.outsideSignals !== undefined,
+  )
+
+  if (flagged.length === 0) return body
+  const after = afterActivityOf(body, flagged[0].toolCallId)
+
+  return [
+    ...body.slice(0, after),
+    <OutsideSignalsNotice key="outside-signals" parts={flagged} />,
+    ...body.slice(after),
+  ]
+}
+
 /** Keep the cancelled approval's outcome directly after the activity that contains it. */
 export function withApprovalNotice(
   shown: ReactNode[],
@@ -87,7 +119,7 @@ export function withApprovalNotice(
   streaming = false,
 ): ReactNode[] {
   // Mexerica: a turn that ended silent on a refused tool says so (mexerica/denied-stop).
-  const body = withDeniedStopNotice(shown, parts, streaming)
+  const body = withDeniedStopNotice(withOutsideSignals(shown, parts), parts, streaming)
   const part = parts.find(
     (candidate): candidate is ToolPart =>
       candidate.type === 'tool' && candidate.errorText === supersededApprovalMessage,
@@ -95,17 +127,7 @@ export function withApprovalNotice(
 
   if (!part) return body
   const action = getToolLabel(part).trim()
-  const after =
-    body.findIndex((node) => {
-      if (!isValidElement<{ parts?: ToolPart[]; toolCallIds?: string[] }>(node)) return false
-      if (node.type === ToolRunView)
-        return node.props.parts?.some((tool) => tool.toolCallId === part.toolCallId) === true
-
-      return (
-        node.type === CollapsedWorkView &&
-        node.props.toolCallIds?.includes(part.toolCallId) === true
-      )
-    }) + 1
+  const after = afterActivityOf(body, part.toolCallId)
   const notice = (
     <p key="superseded-approval" role="status" className="text-[12.5px] leading-5 text-secondary">
       {action

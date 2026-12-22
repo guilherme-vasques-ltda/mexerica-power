@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { queryKeys } from '../../lib/query/keys.ts'
 
 import type { AgentMemoryPage } from '../../api/agent-audit-types.ts'
@@ -17,6 +18,9 @@ export function removeMemory(
   void client.invalidateQueries({
     queryKey: queryKeys.memoryScope(teamId, scope),
     refetchType: 'none',
+  })
+  void client.invalidateQueries({
+    queryKey: [...queryKeys.team(teamId), 'memory-center', userId, { op: 'settings' }],
   })
   client.setQueryData<Pages>(
     [...queryKeys.memories(teamId, scope, state), userId],
