@@ -143,7 +143,7 @@ test('a step without an authorized receiver says so beside its field, and confir
     const field = view.container.querySelector('[role="group"][aria-describedby]')!
     const help = dom.document.getElementById(field.getAttribute('aria-describedby') ?? '')
 
-    assert.equal(help?.textContent, 'Choose who will receive this task')
+    assert.equal(help?.textContent, 'Choose who will receive this job')
     assert.ok(field.contains(view.container.querySelector('select')))
     const confirm = button(view.container, 'Confirm and send')
 
@@ -167,7 +167,7 @@ test('an authorized step shows no warning beside its field', async () => {
   )
 
   try {
-    assert.doesNotMatch(view.container.textContent ?? '', /Choose who will receive this task/)
+    assert.doesNotMatch(view.container.textContent ?? '', /Choose who will receive this job/)
     assert.equal(button(view.container, 'Confirm and send').hasAttribute('aria-describedby'), false)
   } finally {
     await view.close()

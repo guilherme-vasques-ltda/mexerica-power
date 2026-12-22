@@ -15,7 +15,7 @@ const RELEASES: Outward = { reason: 'publishes a version' }
 const DEPLOYS: Outward = { reason: 'puts a version live' }
 
 export const NAME_THE_BRANCH =
-  'Not run: this push does not say which branch it changes. In a delegated Task, write the branch name in full (`git push origin my-branch`). A push to the main branch asks the person first.'
+  'Not run: this push does not say which branch it changes. In a delegated job, write the branch name in full (`git push origin my-branch`). A push to the main branch asks the person first.'
 const UNNAMED: Outward = {
   reason: 'pushes to a branch the command does not name',
   advice: NAME_THE_BRANCH,

@@ -77,7 +77,7 @@ const STAYS: Record<string, string[]> = {
     'push_devices',
     'teams',
   ],
-  'it is the person’s own record with the Berga, about Tasks, which stay': [
+  'it is the person’s own record with the Berga, about Jobs, which stay': [
     'mexerica_berga_autopilot_rules',
     'mexerica_berga_director',
     'mexerica_berga_director_log',

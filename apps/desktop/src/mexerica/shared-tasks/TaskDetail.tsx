@@ -95,7 +95,7 @@ export function TaskDetail({
             <>
               {item.status === 'todo' && (
                 <Button variant="secondary" disabled={saving} onClick={() => void change('start')}>
-                  {t('Start task')}
+                  {t('Start task|shared-task')}
                 </Button>
               )}
               <Button disabled={saving} onClick={() => void change('complete')}>
