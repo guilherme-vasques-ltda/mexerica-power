@@ -7,6 +7,7 @@
 import { appendConversationMessages, getConversationBySessionId } from '@/lib/agent/db'
 import { agentConversations } from '@/lib/agent/db/shared'
 import { readChannelMessages } from '@/lib/agent/db/channels'
+import { ownerBotChat } from '@/lib/agent/decision-channel-reply'
 import { systemSender } from '@/lib/agent/message-metadata'
 import { logError, logEvent } from '@/lib/observability'
 
@@ -36,8 +37,11 @@ import type { GuestJob } from './store'
 import type { AgentConversation } from '@/lib/agent/db'
 import type { RestrictedTurn } from '../whatsapp/wake-turn'
 
-/** The mark the Claude Code image adds to the adapter version openab reports (Dockerfile). */
-export const GUEST_TURN_MARK = 'mexerica-guest-turn.1'
+/**
+ * The mark the Claude Code image adds to the adapter version openab reports (Dockerfile). An
+ * app or image that predates the current guest profile reports only `.1` and is asked to update.
+ */
+export const GUEST_TURN_MARK = 'mexerica-guest-turn.2'
 /** The session env that asks the runtime for its guest turn profile. */
 export const GUEST_TURN_ENV = 'MEXERICA_GUEST_TURN'
 
@@ -46,22 +50,24 @@ type Settings = typeof config.mexericaPublicBots
 /** Why a guest turn did not run: what the owner reads (push-copy.json) and the chat's reason. */
 const NOTICES: Record<string, { copy: string; shown: string }> = {
   daily_limit: { copy: 'guestLimit', shown: 'Usage limit reached' },
-  runtime_outdated: { copy: 'guestUpdate', shown: 'Update needed' },
+  runtime_outdated: { copy: 'guestUpdate', shown: "The app on the bot's computer needs an update" },
   runtime_not_claude: { copy: 'guestNotClaude', shown: 'Not on Claude Code' },
   runtime_signed_out: { copy: 'guestUnavailable', shown: 'Its sign-in is no longer valid' },
 }
 const UNAVAILABLE = { copy: 'guestUnavailable', shown: 'The computer is offline' }
 
-/** The chat says the Bot could not reply; its owner is told why, in its own conversation, once a day per reason. */
+/** The chat says the Bot could not reply; its owner is told why, in their chat with it, once a day per reason. */
 async function noticeOwner(job: GuestJob, reason: string, settings: Settings, now: Date) {
   const { copy, shown } = NOTICES[reason] ?? UNAVAILABLE
 
   await guestChatHooks().failed(job.channelId, job.botId, new Error(shown))
   if (!(await firstNoticeToday(job, reason, now))) return
   const language = await accountLanguage(job.ownerId)
+  // Without one such chat open, the Bot's own conversation keeps it.
+  const chat = await ownerBotChat(job.botId, job.ownerId)
 
   await appendConversationMessages({
-    sessionId: job.botId,
+    sessionId: chat ?? job.botId,
     userId: job.ownerId,
     teamId: job.teamId,
     messages: [
@@ -74,7 +80,7 @@ async function noticeOwner(job: GuestJob, reason: string, settings: Settings, no
             text: fillTemplate(pushTemplate(language, copy), { count: settings.dailyTurns }),
           },
         ],
-        metadata: systemSender('mexerica', BRAND_NAME),
+        metadata: systemSender(chat ? 'nuphos:chat' : 'mexerica', BRAND_NAME),
       },
     ],
   })

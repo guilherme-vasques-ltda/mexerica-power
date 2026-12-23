@@ -17,7 +17,8 @@ export async function answerWithSameScreen(args: Answer): Promise<void> {
 
   if (!desktop || args.actor.id !== args.conversation.userId) return
   for (const other of await cardsOnSameScreen(args.conversation, desktop))
-    await answerDecision({ ...args, ...other }).catch((error: unknown) =>
-      logError('agent.decision.same_screen_failed', error),
+    // Mexerica: the revision shown is the answered card's, never another's.
+    await answerDecision({ ...args, ...other, expectedRevision: undefined }).catch(
+      (error: unknown) => logError('agent.decision.same_screen_failed', error),
     )
 }

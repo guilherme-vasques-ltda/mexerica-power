@@ -53,20 +53,20 @@ final class NewGroupChatUITests: XCTestCase {
     /// Tasks: "+" is New Task itself. Bots: New Bot and New Group Chat. Inbox: all three.
     func testPlusOffersWhatItsTabLists() throws {
         launch(page: "agent")
-        let newTask = app.buttons["New Task"].firstMatch
+        let newTask = app.buttons["New Job"].firstMatch
         XCTAssertTrue(newTask.waitForExistence(timeout: 15), "Tasks has no New Task")
         XCTAssertTrue(newTask.wait(for: \.isEnabled, toEqual: true, timeout: 10))
         XCTAssertFalse(app.buttons["Create"].exists, "Tasks still has a Create menu")
         newTask.tap()
-        XCTAssertTrue(app.navigationBars["New Task"].waitForExistence(timeout: 5), "New Task did not open at once")
+        XCTAssertTrue(app.navigationBars["New Job"].waitForExistence(timeout: 5), "New Task did not open at once")
         shot("plus-tasks")
-        app.navigationBars["New Task"].buttons["Cancel"].tap()
+        app.navigationBars["New Job"].buttons["Cancel"].tap()
 
         app.tabBars.buttons["Bots"].tap()
         try openCreate()
         XCTAssertTrue(app.buttons["New Bot"].exists)
         XCTAssertTrue(app.buttons["New Group Chat"].exists)
-        XCTAssertFalse(app.buttons["New Task"].exists, "Bots offers New Task")
+        XCTAssertFalse(app.buttons["New Job"].exists, "Bots offers New Task")
         shot("plus-bots")
         app.buttons["New Group Chat"].tap()
         XCTAssertTrue(app.navigationBars["New Group Chat"].waitForExistence(timeout: 5))
@@ -74,7 +74,7 @@ final class NewGroupChatUITests: XCTestCase {
 
         app.tabBars.buttons["Inbox"].tap()
         try openCreate()
-        for item in ["New Bot", "New Group Chat", "New Task"] {
+        for item in ["New Bot", "New Group Chat", "New Job"] {
             XCTAssertTrue(app.buttons[item].exists, "Inbox offers no \(item)")
         }
         shot("plus-inbox")
@@ -183,7 +183,7 @@ final class NewGroupChatUITests: XCTestCase {
         set("GET /agent/conversations?kind=channel", ["hasMore": false, "conversations": []])
         launch(page: "inbox")
         try openCreate()
-        XCTAssertTrue(app.buttons["New Task"].exists)
+        XCTAssertTrue(app.buttons["New Job"].exists)
         XCTAssertFalse(app.buttons["New Group Chat"].exists, "New Group Chat offered with no Bot")
     }
 

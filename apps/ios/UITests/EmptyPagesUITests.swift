@@ -36,9 +36,9 @@ final class EmptyPagesUITests: XCTestCase {
         _ = bots.waitForExistence(timeout: 10)
         shot("bots-empty")
 
-        app.tabBars.buttons["Tasks"].tap()
+        app.tabBars.buttons["Jobs"].tap()
         let tasks = app.otherElements["tasks.empty"]
-        _ = tasks.waitForExistence(timeout: 10) || app.staticTexts["No tasks yet"].waitForExistence(timeout: 1)
+        _ = tasks.waitForExistence(timeout: 10) || app.staticTexts["No jobs yet"].waitForExistence(timeout: 1)
         shot("tasks-empty")
 
         app.tabBars.buttons["Inbox"].tap()
@@ -50,11 +50,11 @@ final class EmptyPagesUITests: XCTestCase {
         XCTAssertTrue(bots.staticTexts["No Bots yet"].exists)
         XCTAssertTrue(bots.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "A Bot is a teammate")).firstMatch.exists,
                       "The empty Bots page does not say what a Bot is")
-        app.tabBars.buttons["Tasks"].tap()
+        app.tabBars.buttons["Jobs"].tap()
         XCTAssertTrue(tasks.waitForExistence(timeout: 5), "An empty Tasks page has no empty state")
-        XCTAssertTrue(tasks.staticTexts["No tasks yet"].exists)
+        XCTAssertTrue(tasks.staticTexts["No jobs yet"].exists)
         // Tasks lists no Bot-dispatched work (#2341), so the subtitle promises only what you start.
-        XCTAssertTrue(tasks.staticTexts["Tasks you start show up here. Tap + to start one."].exists,
+        XCTAssertTrue(tasks.staticTexts["Jobs you start show up here. Tap + to start one."].exists,
                       "The empty Tasks page has no subtitle, or still promises Bot work")
     }
 

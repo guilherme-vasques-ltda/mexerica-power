@@ -4,7 +4,7 @@ import { systemSender } from '@/lib/agent/message-system-sender'
 import { getTeamMembership } from '@/lib/identity'
 
 import { resultText } from './dispatch-brief'
-import { bergaDispatchDeps, isBergaOrigin, reasonOf } from './dispatch-deps'
+import { bergaDispatchDeps, isBergaOrigin, reasonOf, reportedForOthers } from './dispatch-deps'
 import { bergaRequests, isSatisfied, LIMITS } from './dispatch-store'
 import { BERGA_NAME } from './marker'
 
@@ -64,7 +64,7 @@ async function sendToOrigin(
     origin,
     reply + resultText(doc, await botNames(doc), late),
     'agent.resource',
-    systemSender('berga', BERGA_NAME),
+    { ...systemSender('berga', BERGA_NAME), ...(await reportedForOthers(doc)) },
   )
 }
 

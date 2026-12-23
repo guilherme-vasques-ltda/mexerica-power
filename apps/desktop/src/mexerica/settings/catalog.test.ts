@@ -8,6 +8,7 @@ import { withManagementSettings } from '../admin/settings-nav.ts'
 import { ACTION_APPROVAL_SECTION } from '../approval-default/mode.ts'
 import { withConnectAiSettings } from '../connect-ai/settings-nav.ts'
 import { withDeviceAppsSettings } from '../device-apps/settings-nav.ts'
+import { OUTSIDE_CHECK_SECTION, withOutsideCheckSettings } from '../outside-check/settings-nav.ts'
 import { BOT_REACTIONS_SECTION, withReactionSettings } from '../reactions/settings-nav.ts'
 import { withResearchSettings } from '../research/settings-nav.ts'
 import { withImageSettings } from '../images/settings-nav.ts'
@@ -104,6 +105,15 @@ test('what moved: preferences into You, AI for Bots with voice, the computers to
   assert.equal(groupOf('account.vault'), 'Privacy and security')
   assert.equal(groupOf(APPROVALS_SECTION), 'Privacy and security')
   assert.equal(groupOf(HELP_SECTION), 'Help')
+})
+
+test('the hidden order check sits with privacy, and only when the server offers it', () => {
+  const offered = (on: boolean) =>
+    unifiedSettingsGroups(withOutsideCheckSettings(everything(), on), ALL_OFFERS)
+  const group = offered(true).find((g) => g.items.some((i) => i.key === OUTSIDE_CHECK_SECTION))
+
+  assert.equal(group?.title, 'Privacy and security')
+  assert.ok(!keysOf(offered(false)).includes(OUTSIDE_CHECK_SECTION))
 })
 
 test("BERGA's sections and Files show only when the server offers them", () => {
@@ -217,6 +227,17 @@ test('Notices and focus and Bot reactions are no longer in the list, and nothing
 
   for (const key of [NOTICES_SECTION, BOT_REACTIONS_SECTION])
     assert.ok(!keys.includes(key), `${key} left the list`)
+})
+
+test('a search for Do not disturb finds Appearance when the server keeps it, even without Berga', () => {
+  const words = (silence: boolean) =>
+    unifiedSettingsGroups(everything(), { berga: false, files: false, silence })
+      .flatMap((group) => group.items)
+      .find((item) => item.key === APPEARANCE_SECTION)?.keywords ?? []
+
+  assert.ok(words(true).includes('Do not disturb'))
+  assert.ok(!words(true).includes('Daily summary'))
+  assert.ok(!words(false).includes('Do not disturb'))
 })
 
 test('an old link to those sections lands on Appearance, at the right part', () => {

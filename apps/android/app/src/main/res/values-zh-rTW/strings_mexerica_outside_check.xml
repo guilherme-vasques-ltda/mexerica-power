@@ -1,0 +1,29 @@
+<resources>
+    <string name="mexerica_outside_check_title">隱藏命令檢查</string>
+    <string name="mexerica_outside_check_intro">網頁、郵件或已連接的服務可能藏有給您的 Bot 的命令。Mexerica 已經在免費尋找，且不會把文字傳給任何人；AI 能找到更多。</string>
+    <string name="mexerica_outside_check_switch">用 AI 尋找隱藏的命令</string>
+    <string name="mexerica_outside_check_where">您的 Bot 讀到的內容會傳送給 Google，無法確定時也會傳送給 OpenAI。我們會先移除能辨識的密碼和金鑰。</string>
+    <string name="mexerica_outside_check_needs">若要開啟，請在下方儲存一個 Google 金鑰。</string>
+    <string name="mexerica_outside_check_stopped">下方的金鑰有問題，AI 沒有檢查部分文字。</string>
+    <string name="mexerica_outside_check_limit">每天最多 %1$s 段文字。超出後或 AI 沒有回應時，僅由 Mexerica 的免費檢查繼續進行。</string>
+    <string name="mexerica_outside_check_cost">預估費用</string>
+    <string name="mexerica_outside_check_cost_help">約 %3$s 段文字每月 %1$s 至 %2$s，由 Google 和 OpenAI 向您的帳戶收取。</string>
+    <string name="mexerica_outside_check_found">發現命令時</string>
+    <string name="mexerica_outside_check_found_help">您會看到警告，在該回覆結束前 Bot 不會自行操作。來自 Webhook 的訊息會等待您處理。</string>
+    <string name="mexerica_outside_check_groups">群組中的 Bot 和 Webhook</string>
+    <string name="mexerica_outside_check_groups_help">以 Bot 擁有者的選擇和金鑰為準，即使是其他人在與它對話。</string>
+    <string name="mexerica_outside_check_google_help">檢查每段文字。請使用已啟用計費的帳戶：在免費方案中，Google 可能會用這些文字改善其產品。</string>
+    <string name="mexerica_outside_check_openai_help">判斷無法確定的情況。沒有它時，由 Google 單獨判斷。ChatGPT 方案不包含此金鑰。</string>
+    <string name="mexerica_outside_check_refused">%1$s 拒絕了此金鑰。請儲存另一個。</string>
+    <string name="mexerica_outside_check_no_credit">%1$s 帳戶餘額不足或已超出上限。</string>
+    <string name="mexerica_outside_check_ready">就緒</string>
+    <string name="mexerica_outside_check_missing">缺少</string>
+    <string name="mexerica_outside_check_optional">選用</string>
+    <string name="mexerica_outside_check_attention">需要處理</string>
+    <string name="mexerica_outside_check_shared_keys">這些金鑰與「語音」中的相同：在此變更，那裡也會變更。</string>
+    <string name="mexerica_outside_check_load_failed">無法載入隱藏命令檢查。</string>
+    <string name="mexerica_outside_check_failed">無法變更隱藏命令檢查</string>
+    <string name="mexerica_outside_check_needs_key">請先儲存一個可用的 Google 金鑰。</string>
+    <string name="mexerica_outside_check_unreachable">無法連線至該服務。請再試一次。</string>
+    <string name="mexerica_outside_check_insecure">此檢查需要使用 HTTPS 的伺服器，以保護您的金鑰。</string>
+</resources>

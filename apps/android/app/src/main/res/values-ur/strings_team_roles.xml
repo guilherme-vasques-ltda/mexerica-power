@@ -9,7 +9,7 @@
     <string name="team_role_can">کر سکتے ہیں</string>
     <string name="team_role_cannot">نہیں کر سکتے</string>
     <string name="team_capability_view_team">ٹیم کے اراکین، بورڈز، ڈیش بورڈز اور منسلک اکاؤنٹس دیکھیں</string>
-    <string name="team_capability_chat">Bots کے ساتھ چیٹ کریں اور کاموں میں کام کریں</string>
+    <string name="team_capability_chat">Bots کے ساتھ چیٹ کریں اور ٹاسکس میں کام کریں</string>
     <string name="team_capability_query_databases">ٹیم کے ڈیٹا بیس پر صرف پڑھنے کے سوالات چلائیں</string>
     <string name="team_capability_use_credentials">ٹیم کے کلاؤڈ، Kubernetes اور Git کی اسناد استعمال کریں</string>
     <string name="team_capability_edit_shared_work">بورڈز، ڈیزائنز، آرکیٹیکچر ڈایاگرام اور ٹیم ڈیش بورڈز بنائیں اور ان میں ترمیم کریں</string>

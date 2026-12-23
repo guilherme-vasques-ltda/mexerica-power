@@ -37,6 +37,8 @@ struct ChannelView: View {
     @State private var replyFocus = 0
     /// The post a quote was tapped for: scrolled to and flashed.
     @State private var jump: TranscriptJump?
+    /// Mexerica (MEP-1743): the post a search asked to open at.
+    @State private var reveal = MessageReveal()
     @State private var flashed: String?
     /// The Bot's desktop, opened from the header as its Task page opens it.
     @State private var desktop: DesktopSession?
@@ -145,14 +147,19 @@ struct ChannelView: View {
                                desktop = DesktopSession(teamId: channel.teamId, sessionId: bot.sessionId, token: store.token)
                            } : nil,
                            edit: bot.ownsChat ? { editingBot = bot } : nil)
-            BotRuntimeCard(bot: bot) { runtime in
-                Task {
-                    do { try await bot.move(to: runtime); await store.reload() }
-                    catch { switchError = error.localizedDescription }
+            // Mexerica: each card below brings its own space, so one that shows nothing leaves no gap.
+            VStack(spacing: 0) {
+                BotRuntimeCard(bot: bot) { runtime in
+                    Task {
+                        do { try await bot.move(to: runtime); await store.reload() }
+                        catch { switchError = error.localizedDescription }
+                    }
                 }
+                MexericaWhatsappCard(bot: bot)
+                PlanStatusCard(bot: bot)
+                BotToolsCard(bot: bot)
+                BotInitiativeCard(bot: bot)
             }
-            MexericaWhatsappCard(bot: bot)
-            BotToolsCard(bot: bot)
         }
         return AgentSummaryPanel(session: bot, close: { shownBot = nil }, archive: {}, lead: AnyView(lead), access: AnyView(BotAccessCard(bot: bot))) { task in
             open(task.sessionId, title: task.displayTitle)
@@ -235,6 +242,11 @@ struct ChannelView: View {
             guard let observation = store.observations.value(team: channel.teamId, session: agent.sessionId) else { return false }
             return observation.typing(in: channel.channelId) && !observation.holdsRequest
         }
+    }
+
+    /// Any of its turns, about this chat or not: a rewind waits for all of them.
+    private var botWorking: Bool {
+        channel.agents.contains { store.observations.value(team: channel.teamId, session: $0.sessionId)?.turnActive == true }
     }
 
     var body: some View {
@@ -340,6 +352,7 @@ struct ChannelView: View {
                 guard inTurn.map(\.id) != typing.map(\.id) else { return }
                 // Not the view's own task: SwiftUI can cancel those while the
                 // view stays on screen (#1440), which would leave the dots stale.
+                Task { await channel.turnPauses.read() }
                 Task {
                     await channel.refresh(force: true)
                     typing = inTurn
@@ -353,6 +366,8 @@ struct ChannelView: View {
                 }
             }
             .onChange(of: draft) { _, text in ComposerDrafts.set(text, team: channel.teamId, session: channel.channelId, identity: store.token) }
+            .rewindDialogs(channel.rewinder)
+            .onChange(of: botWorking, initial: true) { channel.botWorking = botWorking }
             .alert("Couldn't send the message", isPresented: Binding(
                 get: { channel.sendError != nil }, set: { if !$0 { channel.sendError = nil } })) {
                 Button("OK") { channel.sendError = nil }
@@ -486,6 +501,7 @@ struct ChannelView: View {
 
     private var composer: some View {
         VStack(spacing: 6) {
+            TurnPauseSlot(pauses: channel.turnPauses, namesBot: channel.botId == nil)
             if pausedBox == nil, channel.wakingPostId == nil, !channel.wakeFailed,
                channel.botId == nil || !owns(channel.botId) || store.agentDevicesLoaded || store.agentDevicesError,
                let away = BotPresence.offlineStrip(channel.agents, botId: channel.botId) {
@@ -498,6 +514,7 @@ struct ChannelView: View {
                 text: $draft,
                 canSend: channel.loaded && !channel.readOnly && channel.wakingPostId == nil && !channel.wakeFailed,
                 editRequest: $channel.unsent,
+                replies: replyChat,
                 // `@` offers the chat's own agents, by name, then the viewer's other Bots and tasks, as their links.
                 mentions: MentionSource(
                     teamId: channel.teamId,
@@ -520,6 +537,19 @@ struct ChannelView: View {
             .environment(\.mexericaLiveCall, liveCallControl.entry { liveCallBot })
             #endif
         }
+    }
+
+    /// Mexerica (MEP-1770): what else waits for the person comes before suggested replies.
+    private var replyChat: ReplyChat? {
+        guard let bot = channel.botId, owns(bot), channel.agents.count == 1 else { return nil }
+        let runtime = store.observations.value(team: channel.teamId, session: bot)
+        let last = channel.posts.last.flatMap { $0.isRecord || $0.sending ? nil : $0 }
+        return ReplyChat(
+            teamId: channel.teamId, channelId: channel.channelId, loaded: channel.loaded && channel.loadError == nil,
+            newest: last.flatMap { ReplyAsks.answerable(id: $0.id, fromBot: $0.isAgent, sentAt: $0.sentAt) },
+            free: !channel.readOnly && channel.replying == nil && channel.questions.list.isEmpty && runtime?.holdsRequest != true,
+            working: !typing.isEmpty || !inTurn.isEmpty || fallbackBot != nil || runtime?.turnActive == true
+        )
     }
 
     private func reply(to post: ChannelPost) {
@@ -557,12 +587,19 @@ struct ChannelView: View {
                        composer: AnyView(onboardingComposer.environment(store).readableWidth()), placeholder: AnyView(placeholder),
                        animatesArrivals: channel.animatesArrivals, softTopEdge: true, jump: jump, swipeAction: replyAction) { row in
             AnyView(rowView(row)
+                .overlay(MessageRevealMark(reveal: reveal, row: row.id))
                 .padding(.horizontal, 16)
                 .padding(.bottom, channel.botId == nil ? 12 : 16)
                 .readableWidth())
         }
         .ignoresSafeArea(.all, edges: .bottom)
         .ignoresSafeArea(.container, edges: .top)
+        .mexericaMessageReveal(reveal, sessionId: channel.channelId, ready: channel.loaded && channel.fresh && channel.loadError == nil,
+                               reach: channel.reach) { target in
+            let row = rows.row(of: target)
+            if let row { jump = TranscriptJump(rowID: row, direct: true) }
+            return row
+        }
         #else
         ScrollView {
             LazyVStack(spacing: 12) { ForEach(rows) { rowView($0) } }.padding(16)
@@ -688,6 +725,8 @@ enum ChannelPostJump {
 struct TranscriptJump: Equatable {
     let rowID: String
     var nonce = UUID()
+    /// Mexerica (MEP-1743): straight there, measured on arrival, for a row far from the reader.
+    var direct = false
 }
 
 /// A chat's icon: the one other member's face, or up to three members
@@ -856,9 +895,11 @@ private struct ChannelPostRow: View {
                         DesignButton("Copy", image: "lucide-copy") { UIPasteboard.general.string = post.text }
                     }
                     #endif
+                    if post.isAgent { RewindButton(rewinder: channel.rewinder, messageId: post.id) }
                 }
                 MessageReactionsView(reactions: channel.reactions, messageId: post.id, server: post.reactions, trailing: mine,
                                      onAdd: canReact ? { pickingReaction = true } : nil)
+                RewindNotice(rewinder: channel.rewinder, messageId: post.id)
             }
             if !mine { Spacer(minLength: 48) }
         }
@@ -871,6 +912,7 @@ private struct ChannelPostRow: View {
             if let onReply { Button("Reply", action: onReply) }
             if canReact { Button("Add reaction") { pickingReaction = true } }
             if !post.text.isEmpty { Button("Select Text") { selectionRequest += 1 } }
+            if post.isAgent, !channel.rewinder.busy { RewindButton(rewinder: channel.rewinder, messageId: post.id) }
         }
     }
 

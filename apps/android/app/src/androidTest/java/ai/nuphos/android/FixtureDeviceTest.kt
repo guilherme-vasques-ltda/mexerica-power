@@ -186,7 +186,7 @@ class FixtureDeviceTest {
         Assert.assertTrue(session.canSubmit)
         Assert.assertFalse(session.canManage)
         Assert.assertFalse(session.canCancel)
-        compose.onNodeWithContentDescription("Task actions").performClick()
+        compose.onNodeWithContentDescription("Job actions").performClick()
         compose.onNodeWithText("Share").assertExists()
         compose.onNodeWithText("Rename").assertDoesNotExist()
         compose.onNodeWithText("Archive").assertDoesNotExist()

@@ -37,14 +37,14 @@
     <string name="mexerica_home_settings">Налаштування</string>
     <string name="mexerica_home_sign_out_confirm">Вийти з цього облікового запису?</string>
     <string name="mexerica_home_search_label">Пошук</string>
-    <string name="mexerica_home_search_placeholder">Пошук Bot, завдань і вхідних</string>
+    <string name="mexerica_home_search_placeholder">Пошук Bot, доручень і вхідних</string>
     <string name="mexerica_home_search_clear">Очистити пошук</string>
     <string name="mexerica_home_filter_all">все</string>
     <string name="mexerica_home_recent">Нещодавні пошуки</string>
     <string name="mexerica_home_searching">пошук</string>
     <string name="mexerica_home_nothing">Нічого не знайдено</string>
-    <string name="mexerica_home_nothing_body">Немає Bot, завдань або запитань із «%1$s»</string>
-    <string name="mexerica_home_search_failed">Не вдалося знайти завдання</string>
+    <string name="mexerica_home_nothing_body">Немає Bot, доручень або запитань із «%1$s»</string>
+    <string name="mexerica_home_search_failed">Не вдалося знайти доручення</string>
     <string name="mexerica_home_list">Список</string>
     <string name="mexerica_home_agenda">розклад</string>
     <string name="mexerica_home_month">місяць</string>

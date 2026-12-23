@@ -7,8 +7,10 @@ import { createRoot } from 'react-dom/client'
 
 import { buildMeetingNote } from '../../../../packages/personal-areas/src/meeting-note'
 
+import { mail, people } from './people-data'
+
 import type { Note } from '../../../../packages/personal-areas/src/notes'
-import type { PeopleRequest, Person } from '../../src/mexerica/personal-people/contract'
+import type { PeopleRequest } from '../../src/mexerica/personal-people/contract'
 
 const params = new URLSearchParams(location.search)
 const theme = params.get('theme') === 'dark' ? 'dark' : 'light'
@@ -70,7 +72,36 @@ const plain = (id: string, title: string, body: string, category: string, daysAg
 
   return { id, rev: 1, title, body, category, createdAt: at, updatedAt: at }
 }
+const said =
+  'Então fica assim, fechamos 200 pães por semana a partir de janeiro, com entrega às terças. Eu mando a tabela nova de preços até sexta. Certo, e eu confirmo o endereço da segunda loja com a Marina.'
+const recording = meeting('m0', 'Reunião local', 0, 12, ['Ana Souza'], said)
+
+recording.body += `\n\nTranscrição\n[00:00] Áudio da reunião: ${said}`
+const meetingSummary = {
+  title: 'Pedido semanal da Padaria Trigo Bom',
+  summary: [
+    'A padaria terá entrega semanal de pães a partir de janeiro.',
+    'Falta confirmar o endereço da segunda loja.',
+  ],
+  decisions: [
+    {
+      text: 'Fechado o pedido de 200 pães por semana, com entrega às terças',
+      quote: 'fechamos 200 pães por semana a partir de janeiro, com entrega às terças',
+    },
+  ],
+  nextSteps: [
+    {
+      text: 'Mandar a tabela nova de preços até sexta',
+      quote: 'Eu mando a tabela nova de preços até sexta',
+    },
+    {
+      text: 'Confirmar o endereço da segunda loja com a Marina',
+      quote: 'eu confirmo o endereço da segunda loja com a Marina',
+    },
+  ],
+}
 const notes: Note[] = [
+  recording,
   meeting(
     'm1',
     'Pedido semanal da Padaria Trigo Bom',
@@ -137,42 +168,12 @@ const notes: Note[] = [
 ]
 const summary = ({ body, ...note }: Note) => ({ ...note, preview: body.slice(0, 240) })
 const ok = (value: unknown) => Promise.resolve({ ok: true as const, value })
-const routine = { unit: 'week' as const, every: 1, lastDone: null, paused: false }
-const people: Person[] = [
-  {
-    id: 'lucas',
-    rev: 1,
-    name: 'Lucas Pereira',
-    relation: 'providers',
-    contact: '',
-    notes: 'Moinho Boa Vista. Prefere falar de manhã.',
-    dates: [],
-    routines: [{ ...routine, id: 'r1', label: 'Pedido de farinha', start: '2027-01-04' }],
-    log: [
-      {
-        id: 'l1',
-        at: new Date(now - 2 * DAY).toISOString(),
-        text: 'Confirmou 40 sacos de farinha tipo 1.',
-      },
-    ],
-  },
-  {
-    id: 'ana',
-    rev: 1,
-    name: 'Ana Souza',
-    relation: 'clients',
-    contact: 'ana@trigobom.com.br · (11) 91234-5678',
-    notes: 'Padaria Trigo Bom.',
-    dates: [],
-    routines: [],
-    log: [],
-  },
-]
-const store = { revision: 2, people }
+const store = { revision: 2, people: params.has('empty') ? [] : people }
 let dictationListener: ((payload: { pausedForMeeting: boolean }) => void) | undefined
 
 Object.assign(window, {
   api: {
+    mexericaMail: mail,
     apiUrlSync: () => 'https://exemplo.invalid',
     voiceTranscribe: () => Promise.resolve({ text: 'Exemplo de transcrição.' }),
     globalDictationMic: () => Promise.resolve({ ok: true }),
@@ -186,7 +187,12 @@ Object.assign(window, {
     },
     mexericaPersonalNotes: (_: unknown, request: { kind: string; id?: string; query?: string }) => {
       if (request.kind === 'capability')
-        return ok({ personalNotes: true, version: 1, noteExtras: 1 })
+        return ok({ personalNotes: true, version: 1, noteExtras: 1, meetingSummary: 1 })
+      if (request.kind === 'summary-computer') return ok({ sharedComputer: params.has('shared') })
+      if (request.kind === 'summarize')
+        return params.get('summary') === 'none'
+          ? Promise.resolve({ ok: false, status: 409, code: 'meeting_summary_no_model' })
+          : ok({ summary: meetingSummary })
       if (request.kind === 'list') return ok({ notes: notes.map(summary) })
       if (request.kind === 'read') return ok(notes.find((note) => note.id === request.id))
       if (request.kind === 'search') {
@@ -199,6 +205,8 @@ Object.assign(window, {
 
       return ok({ revision: 3 })
     },
+    mexericaPersonalTasks: (_: unknown, request: { kind: string }) =>
+      ok(request.kind === 'capability' ? { personalTasks: true, version: 1 } : { revision: 1 }),
     mexericaPersonalPeople: (_: unknown, request: PeopleRequest) => {
       if (request.kind === 'capability')
         return ok({ personalPeople: true, version: 1, personExtras: 1, personLog: 1 })
@@ -207,6 +215,9 @@ Object.assign(window, {
       const index = store.people.findIndex(({ id }) => id === op.id)
 
       store.revision += 1
+      if (op.kind === 'person.create')
+        store.people.push({ ...op.fields, id: op.id, rev: store.revision })
+      if (op.kind === 'person.delete') store.people.splice(index, 1)
       if (op.kind === 'person.edit')
         store.people[index] = { ...store.people[index]!, ...op.fields, rev: store.revision }
 

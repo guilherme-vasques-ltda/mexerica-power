@@ -105,7 +105,7 @@ async function runTurn(args: {
     if (sink.terminal() === 'paused') {
       await sink.say(
         pausedTurnKind(outcome.pauseReason) === 'budget-exhausted'
-          ? 'This task needs another turn. Reply here and I will continue.'
+          ? 'This job needs another turn. Reply here and I will continue.'
           : 'This turn stopped before finishing. Reply here to resume.',
       )
     } else if (sink.terminal() === 'error') {

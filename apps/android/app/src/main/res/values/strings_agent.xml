@@ -3,29 +3,29 @@
     <!-- Runtime chip and picker -->
     <string name="agent_choose_available_runtime">Choose an available runtime</string>
     <string name="agent_choose_runtime">Choose runtime</string>
-    <string name="agent_runtime_for_new_tasks">Runtime for new tasks: %1$s</string>
-    <string name="agent_runtime_for_this_task">Runtime for this task: %1$s</string>
+    <string name="agent_runtime_for_new_tasks">Runtime for new jobs: %1$s</string>
+    <string name="agent_runtime_for_this_task">Runtime for this job: %1$s</string>
     <string name="agent_close_runtime_picker">Close runtime picker</string>
 
     <!-- Task list -->
     <string name="agent_action_failed">Action failed</string>
     <string name="agent_refresh">Refresh</string>
-    <string name="agent_restore_task_title">Restore task?</string>
-    <string name="agent_archive_task_title">Archive task?</string>
-    <string name="agent_restore_task_body">Move this task to Active.</string>
-    <string name="agent_archive_task_body">It leaves the Tasks list. Open it again to restore it.</string>
+    <string name="agent_restore_task_title">Restore job?</string>
+    <string name="agent_archive_task_title">Archive job?</string>
+    <string name="agent_restore_task_body">Move this job to Active.</string>
+    <string name="agent_archive_task_body">It leaves the Jobs list. Open it again to restore it.</string>
     <string name="agent_saving">Saving…</string>
     <string name="agent_restore">Restore</string>
     <string name="agent_archive">Archive</string>
-    <string name="agent_rename_task">Rename task</string>
+    <string name="agent_rename_task">Rename job</string>
     <string name="agent_rename_bot">Rename Bot</string>
     <string name="agent_title">Title</string>
     <string name="agent_save">Save</string>
     <string name="agent_watch_failed">Watch update failed</string>
-    <string name="agent_refresh_failed">Could not refresh tasks. Showing last loaded history.</string>
+    <string name="agent_refresh_failed">Could not refresh jobs. Showing last loaded history.</string>
     <string name="agent_retry_history">Retry history</string>
-    <string name="agent_start_task_beside">Start a task in the pane beside this list.</string>
-    <string name="agent_load_more_tasks">Load more tasks</string>
+    <string name="agent_start_task_beside">Start a job in the pane beside this list.</string>
+    <string name="agent_load_more_tasks">Load more jobs</string>
     <string name="agent_load_more">Load more</string>
     <string name="agent_sub_agent_level">Sub-agent level %1$d</string>
     <string name="agent_rename">Rename</string>
@@ -33,28 +33,28 @@
     <string name="agent_unwatch">Unwatch</string>
     <string name="agent_unlink">Unlink</string>
     <string name="agent_unlinking">Unlinking…</string>
-    <string name="agent_turn_into_task">Turn into a Task</string>
+    <string name="agent_turn_into_task">Turn into a Job</string>
     <string name="agent_make_bot">Make this a Bot</string>
     <string name="agent_archive_bot">Archive Bot</string>
     <string name="agent_collapsed">Collapsed</string>
     <string name="agent_expanded">Expanded</string>
     <plurals name="agent_show_sub_agents">
-        <item quantity="one">Show %1$d sub-task</item>
-        <item quantity="other">Show %1$d sub-tasks</item>
+        <item quantity="one">Show %1$d helper job</item>
+        <item quantity="other">Show %1$d helper jobs</item>
     </plurals>
     <plurals name="agent_hide_sub_agents">
-        <item quantity="one">Hide %1$d sub-task</item>
-        <item quantity="other">Hide %1$d sub-tasks</item>
+        <item quantity="one">Hide %1$d helper job</item>
+        <item quantity="other">Hide %1$d helper jobs</item>
     </plurals>
     <string name="agent_needs_your_input">Needs your input</string>
-    <string name="agent_background_task_running">Background task running</string>
+    <string name="agent_background_task_running">Background job running</string>
     <string name="agent_unread_reply">Unread reply</string>
     <string name="agent_archived">Archived</string>
     <string name="agent_no_project">No project</string>
-    <string name="agent_unlink_task_title">Unlink task?</string>
-    <string name="agent_unlink_task_body">“%1$s” will appear on its own in the task list. Its messages and sharing permissions will stay the same.</string>
+    <string name="agent_unlink_task_title">Unlink job?</string>
+    <string name="agent_unlink_task_body">“%1$s” will appear on its own in the job list. Its messages and sharing permissions will stay the same.</string>
     <string name="agent_select_runtime_before_start">Select an available runtime before starting a new agent.</string>
-    <string name="agent_show_task_actions">Show task actions</string>
+    <string name="agent_show_task_actions">Show job actions</string>
 
     <!-- Archive Bot -->
     <string name="agent_archive_bot_title">Archive Bot?</string>
@@ -154,13 +154,13 @@
     <string name="agent_unreconciled">A request may have reached the server. Refresh saved state before another change.</string>
     <string name="agent_refresh_runtime">Refresh runtime</string>
     <string name="agent_remove_named">Remove %1$s?</string>
-    <string name="agent_remove_managed_body">This stops the runtime and permanently deletes its files and sign-in. Your task history stays in Nuphos.</string>
-    <string name="agent_remove_body">This disconnects the runtime. Your tasks stay in Nuphos.</string>
+    <string name="agent_remove_managed_body">This stops the runtime and permanently deletes its files and sign-in. Your job history stays in Nuphos.</string>
+    <string name="agent_remove_body">This disconnects the runtime. Your jobs stay in Nuphos.</string>
 
     <!-- Runtime setup sheet -->
     <string name="agent_runtime_details">Runtime details</string>
     <string name="agent_manage_runtimes">Manage runtimes</string>
-    <string name="agent_for_new_tasks">For new tasks. Existing tasks keep their current runtime.</string>
+    <string name="agent_for_new_tasks">For new jobs. Existing jobs keep their current runtime.</string>
     <string name="agent_retry_runtime_list">Retry runtime list</string>
     <string name="agent_reselect_runtime">The selected runtime is unavailable. Select a saved active runtime before starting a new agent.</string>
     <string name="agent_no_available_runtimes">No available runtimes.</string>

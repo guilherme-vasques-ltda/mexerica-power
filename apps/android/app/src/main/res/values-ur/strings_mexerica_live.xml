@@ -48,6 +48,7 @@
     <string name="mexerica_live_ended_server">سرور دوبارہ شروع ہوا۔ تھوڑی دیر بعد کال کریں۔</string>
     <string name="mexerica_live_ended_consent">کال ختم ہو گئی کیونکہ AI کا اشتراک یا اس اکاؤنٹ تک رسائی تبدیل ہو گئی ہے۔</string>
     <string name="mexerica_live_ended_connection">وائس کنکشن کی وقت کی حد ختم ہوئی۔ دوبارہ کال کریں۔</string>
+    <string name="mexerica_live_ended_lost">وائس سروس سے کنکشن ٹوٹ گیا اور بحال نہ ہو سکا۔ دوبارہ کال کریں۔</string>
     <string name="mexerica_live_ending">کال %1$d s میں ختم ہوتی ہے۔</string>
     <string name="mexerica_live_ending_silence">خاموشی کی وجہ سے کال %1$d سیکنڈ میں ختم ہوگی۔ بولیں۔</string>
     <string name="mexerica_live_ending_limit">کال %1$d s میں اپنی وقت کی حد تک پہنچ جاتی ہے۔</string>

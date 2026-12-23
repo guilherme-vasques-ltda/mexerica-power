@@ -6,6 +6,7 @@ import { ConfirmDialog } from '../../components/ConfirmDialog'
 import { Button } from '../../components/ui/button'
 import { toast } from '../../components/ui/toast'
 import { t } from '../../i18n'
+import { BoxIdleNotice } from '../../mexerica/computers/BoxIdle'
 
 import { canManage } from './agentPresentation'
 import { diskWarning, memoryWarning } from './boxMetricsPresentation'
@@ -38,6 +39,7 @@ export function ComputerNotices({
           {paused}
         </p>
       )}
+      <BoxIdleNotice device={device} />
       {[outdated, memory].map(
         (notice) =>
           notice && (

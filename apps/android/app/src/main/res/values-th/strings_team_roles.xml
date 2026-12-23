@@ -9,7 +9,7 @@
     <string name="team_role_can">ทำได้</string>
     <string name="team_role_cannot">ทำไม่ได้</string>
     <string name="team_capability_view_team">ดูสมาชิก Boards แดชบอร์ด และบัญชีที่เชื่อมต่อของทีม</string>
-    <string name="team_capability_chat">แชตกับบอทและทำงานในงานต่างๆ</string>
+    <string name="team_capability_chat">แชตกับบอทและทำงานในภารกิจต่างๆ</string>
     <string name="team_capability_query_databases">เรียกใช้คิวรีแบบอ่านอย่างเดียวกับฐานข้อมูลของทีม</string>
     <string name="team_capability_use_credentials">ใช้ข้อมูลรับรองคลาวด์ Kubernetes และ Git ของทีม</string>
     <string name="team_capability_edit_shared_work">สร้างและแก้ไข Boards ดีไซน์ แผนภาพสถาปัตยกรรม และแดชบอร์ดของทีม</string>

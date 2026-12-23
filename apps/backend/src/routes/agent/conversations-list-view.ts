@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { resolveConversationAccessList } from '@/lib/agent/devices/conversation-computer'
 import { buildConversationOwnerMap, serializeConversationForViewer } from './conversation-view'
 import { answeringIds } from './decision-reply'
@@ -26,6 +27,7 @@ import { READY_FOR_NEXT_MESSAGE } from '@/lib/claude-code-preview/session-execut
 import { logError } from '@/lib/observability'
 import { getSlackAgentThreadsBySessionIds } from '@/lib/slack/agent-bot'
 import { viewerLifecycle } from '@/mexerica/conversation-lifecycle/view'
+import { markableUnread } from '@/mexerica/mark-unread/service'
 
 type ListedConversation = Record<string, unknown> & { userId: string; sessionId: string }
 
@@ -207,6 +209,7 @@ export async function serializeConversationList<T extends ListedConversation>(
   ])
 
   const lifecycles = await lifecycleByIndex
+  const markable = await markableUnread(conversations, viewer.id)
 
   return conversations.map((conversation, index) => {
     const run = activeRuns[index]
@@ -231,6 +234,7 @@ export async function serializeConversationList<T extends ListedConversation>(
         ),
       ),
       ...(lifecycles ? { lifecycle: lifecycles[index] } : {}),
+      ...(markable.has(conversation.sessionId) && { canMarkUnread: true }),
       linkedResources: [
         ...(threadResources.get(conversation.sessionId) ?? []),
         ...((conversation.linkedResources as unknown[] | undefined) ?? []),

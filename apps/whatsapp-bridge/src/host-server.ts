@@ -3,7 +3,13 @@
 
 import { Accounts, type Connect } from './accounts'
 import { Peer } from './peer'
-import { FrameReader, ProtocolError, type Frame, type IncomingMessage } from './protocol'
+import {
+  FrameReader,
+  HOST_FEATURES,
+  ProtocolError,
+  type Frame,
+  type IncomingMessage,
+} from './protocol'
 import { say } from './quiet'
 import type { LocalInbox } from './local-inbox'
 import { SessionKeys, type Codec } from './session'
@@ -56,11 +62,29 @@ export class HostBridge {
     const message = payload as IncomingMessage
 
     this.kept = this.kept.then(() =>
-      this.inbox.keep(message).then(
+      this.inbox.keep(message, event === 'message.history').then(
         (notice) => this.peer?.event(event, notice),
         () => say('local inbox write failed'),
       ),
     )
+  }
+
+  /** Runs `work` between two messages being kept, so it never meets one half written. */
+  private async afterKept(work: () => Promise<void>): Promise<void> {
+    const done = this.kept.then(work)
+
+    this.kept = done.catch(() => undefined)
+    await done
+  }
+
+  private attemptOf(params: unknown): { account: string; generation: number } {
+    const { account, generation } = (params ?? {}) as Record<string, unknown>
+
+    if (typeof account !== 'string' || typeof generation !== 'number') {
+      throw new ProtocolError('bad_request', 'account and generation required')
+    }
+
+    return { account, generation }
   }
 
   /** The chat behind `chatKey` in a request; the server never names a chat address. */
@@ -147,14 +171,27 @@ export class HostBridge {
               : undefined
         const result = await this.accounts.logout(id, requested)
 
+        let left = !result.cleared
+
         // Unlinking forgets the session (in Accounts) and the kept content here.
         if (typeof id === 'string' && generation !== undefined) {
-          await this.inbox.clear(id, generation).catch(() => say('local inbox clear failed'))
+          await this.inbox
+            .eachAttempt(id, generation, (attempt) => this.inbox.clear(id, attempt))
+            .catch(() => {
+              left = true
+            })
+        }
+        if (left) {
+          say('unlinked, but something kept here was not deleted')
+          throw new ProtocolError('content_left', 'something kept here was not deleted')
         }
 
         return result
       },
       'message.replyTo': (p: unknown) => this.replyTo(p),
+      'file.fetch': (p: unknown) => this.accounts.fetchFile(p),
+      'message.fileTo': async (p: unknown) =>
+        this.accounts.sendFile({ ...(p as object), to: await this.chatFor(p) }),
       'inbox.read': async (p: unknown) => {
         const params = (p ?? {}) as Record<string, unknown>
 
@@ -189,6 +226,58 @@ export class HostBridge {
 
         return {}
       },
+      'inbox.keepTranscript': async (p: unknown) => {
+        const params = (p ?? {}) as Record<string, unknown>
+
+        await this.chatFor(p)
+        await this.inbox.keepTranscript(
+          params.account as string,
+          params.generation as number,
+          params.chatKey,
+          params.id,
+          params.text,
+        )
+
+        return {}
+      },
+      'inbox.forget': async (p: unknown) => {
+        const { account, generation } = this.attemptOf(p)
+        const since = Date.now() / 1000 - Number(field(p, 'ago'))
+
+        await this.afterKept(() =>
+          this.inbox.eachAttempt(account, generation, (attempt) =>
+            this.inbox.forget(
+              account,
+              attempt,
+              field(p, 'chatKey'),
+              since,
+              field(p, 'keep'),
+              // No reply goes through a pairing that ended: its address goes with the last message.
+              attempt === generation && field(p, 'keepChat'),
+            ),
+          ),
+        )
+
+        return {}
+      },
+      'inbox.expire': async (p: unknown) => {
+        const { account, generation } = this.attemptOf(p)
+
+        const now = field(p, 'now')
+
+        await this.inbox.eachAttempt(account, generation, async (attempt) => {
+          const ahead = await this.inbox.expire(account, attempt, field(p, 'before'), now)
+          const keepChats = attempt === generation ? field(p, 'keepChats') : []
+
+          await this.afterKept(async () => {
+            await this.inbox.ageFrom(account, attempt, ahead, now)
+            await this.inbox.dropEmptyChats(account, attempt, keepChats)
+          })
+        })
+
+        return {}
+      },
+      'host.features': () => ({ features: HOST_FEATURES }),
       'account.media': (p: unknown) =>
         this.accounts.media(
           field(p, 'account'),

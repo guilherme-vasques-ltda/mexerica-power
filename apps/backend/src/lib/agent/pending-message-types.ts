@@ -17,6 +17,8 @@ export type QueuedChatTurn = {
   initialSessionConfig?: RuntimeDefaults
   /** The sender's client draws the secure input card. */
   secretCard?: boolean
+  /** The sender's client shows an undo for what was done without asking. */
+  actionUndo?: boolean
   /** Chart types the sender's client can draw. */
   chartTypes?: string[]
   /** Chat UI blocks the sender's client can draw. */
@@ -88,6 +90,10 @@ export type PendingUserMessage = {
   queueSequence?: number
   /** Mexerica (MEP-1558): a webhook message its owner released. Each is its own, whatever its text. */
   heldMessage?: true
+  /** Mexerica (MEP-1780): the owner pressed Run now, so it runs even while its Trigger is paused. */
+  manualFire?: true
+  /** Mexerica (MEP-1790): the owner watches this run. Its value is what the automation was then. */
+  rehearsal?: string
 }
 
 // A resource wake-up is only "<event> on <PR>"; the session reads the PR itself.
@@ -96,6 +102,7 @@ export type PendingUserMessage = {
 // message keeps its client id, so a resent copy of one already waiting is the same.
 export function wakeUpKey(message: PendingUserMessage): string {
   if (message.heldMessage) return `held ${message.id}`
+  if (message.rehearsal) return `rehearsal ${message.id}`
   if (message.source === 'app' || message.computerWait) return `app ${message.id}`
   if (message.source === 'agent.thread' && message.metadata?.botTopicRelay)
     return `bot-topic ${message.id}`
@@ -115,7 +122,7 @@ export function usageHeld(head: PendingUserMessage | undefined) {
 }
 
 /** A chat a turn shows typing in though no post there woke it: an answered question's, or a new Bot's own. */
-export const speaksInOf = (message: PendingUserMessage) =>
+export const speaksInOf = (message: Pick<PendingUserMessage, 'answers' | 'speaksIn'>) =>
   message.answers?.channelId ?? message.speaksIn
 
 // Answered in the transcript, so any turn can take them. A channel message

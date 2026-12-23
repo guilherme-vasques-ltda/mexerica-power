@@ -889,6 +889,7 @@ describe('BERGA autopilot gate, Redis fail-closed, authorship and live revalidat
       autopilotAuto: 1,
       autopilotRules: 1,
       history: 1,
+      actAlone: 1,
       director: 1,
       directorLessons: 1,
       delegationGuide: 1,

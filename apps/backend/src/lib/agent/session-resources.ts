@@ -4,6 +4,7 @@ import { z } from 'zod'
 
 import { AppError } from '@/lib/errors'
 import { getTeamMembership } from '@/lib/identity'
+import { assertInGithubScope, githubScopeOf } from '@/mexerica/projects/github-scope'
 
 import { agentConversations, getConversationBySessionId, resourceLinks, storeResource } from './db'
 import { resolveConversationAccess } from './devices/conversation-computer'
@@ -111,6 +112,9 @@ export async function bindSessionResource(
   input: z.infer<typeof sessionResourceInput>,
 ) {
   const conversation = await resourceConversation(actor, true)
+
+  if (input.provider === 'github')
+    assertInGithubScope(await githubScopeOf(actor.sessionId), input.repository)
   const resolved = await resolveResource(conversation, actor.userId, input)
   const key = `${resolved.provider}/${resolved.integrationId}/${resolved.resourceId}`
   const existing = conversation.linkedResources?.find((resource) => resource.key === key)

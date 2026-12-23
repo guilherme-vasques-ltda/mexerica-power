@@ -1,7 +1,8 @@
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { useEffect } from 'react'
 
-import { officialMcpError, officialMcpName } from '../../../shared/mexerica/official-mcp'
+import { officialMcpName } from '../../../shared/mexerica/official-mcp'
+import { officialMcpError } from '../../../shared/mexerica/official-mcp-errors'
 import { parseAtlasError } from '../../api/errors'
 import { toast } from '../../components/ui/toast'
 import { t } from '../../i18n'

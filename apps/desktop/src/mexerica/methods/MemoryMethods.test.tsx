@@ -36,7 +36,7 @@ const method: Method = {
 }
 
 function task(id: string, recordId: string, completedAt = '2026-03-03T00:00:00Z') {
-  return { id, recordId, completedAt, title: 'Private task ' + recordId }
+  return { id, recordId, completedAt, title: 'Private job ' + recordId }
 }
 
 const calls: { teamId: string; cmd: MethodCommand }[] = []
@@ -113,7 +113,7 @@ const confirm = 'I verified this method worked'
 const approve = 'Approve this revision'
 
 async function choose() {
-  const trigger = button('Completed private task')
+  const trigger = button('Completed private job')
 
   await act(async () => {
     trigger.dispatchEvent(new dom.KeyboardEvent('keydown', { bubbles: true, key: 'ArrowDown' }))
@@ -124,7 +124,7 @@ async function choose() {
   const [option] = options
 
   assert.ok(option instanceof dom.HTMLElement)
-  assert.match(option.textContent, /Private task eligible/)
+  assert.match(option.textContent, /Private job eligible/)
   await act(async () => option.click())
 }
 
@@ -132,7 +132,7 @@ test('copy and confirm one eligible record, then approve only the returned revis
   await render()
   assert.match(body.textContent, /Repeated workflow · Revision 7/)
   assert.match(body.textContent, /2 of 3 confirmations/)
-  assert.match(body.textContent, /Only tasks completed after rejection count/)
+  assert.match(body.textContent, /Only jobs completed after rejection count/)
   assert.ok(body.textContent.includes(method.text))
   assert.equal(button(confirm).disabled, true)
   assert.ok(!body.textContent.includes(approve))
@@ -177,10 +177,10 @@ test('refresh cannot confirm a previously selected record that lost eligibility'
   response = { ...response, items: [{ ...method, eligible: ['missing'] }] }
   await click('Refresh')
   assert.equal(button(confirm).disabled, true)
-  assert.doesNotMatch(body.textContent, /Private task eligible/)
+  assert.doesNotMatch(body.textContent, /Private job eligible/)
   response = { ...response, items: [{ ...method, eligible: [] }] }
   await click('Refresh')
-  assert.match(body.textContent, /No other completed private tasks/)
+  assert.match(body.textContent, /No other completed private jobs/)
   assert.doesNotMatch(body.textContent, /I verified|Approve this revision|Create personal Skill/)
   assert.ok(calls.every(({ cmd }) => cmd.kind === 'list'))
 })

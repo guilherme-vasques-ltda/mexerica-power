@@ -3,7 +3,7 @@
     <string name="box_title">Komputer Mexerica</string>
     <string name="box_setup">Konfiguracja silnika AI</string>
     <string name="box_connect">Podłącz komputer</string>
-    <string name="box_guide_body">Twoje Boty i zadania potrzebują silnika AI. Połącz komputer z Mexerica Desktop lub poproś administratora zespołu o udostępnienie.</string>
+    <string name="box_guide_body">Twoje Boty i zlecenia potrzebują silnika AI. Połącz komputer z Mexerica Desktop lub poproś administratora zespołu o udostępnienie.</string>
     <string name="box_description">Komputer Linux uruchamiany przez Mexerica z Claude Code, Codex, Mexerica i innymi narzędziami AI. Zaloguj się na własne konto.</string>
     <string name="box_description_opencode">Komputer Linux uruchamiany przez Mexerica z Claude Code, Codex, OpenCode i innymi narzędziami AI. Zaloguj się na własne konto.</string>
     <string name="box_step1">1. Otwórz Mexerica na swoim komputerze.</string>

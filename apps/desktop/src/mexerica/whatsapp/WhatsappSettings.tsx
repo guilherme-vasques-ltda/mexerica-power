@@ -109,6 +109,31 @@ export function WhatsappSettings({
           />
         </Field>
       )}
+      {settings.retentionDays !== undefined && capabilities.retentionDays.length > 0 && (
+        <Field label={waText.retention()}>
+          <AppSelect
+            ariaLabel={waText.retention()}
+            value={settings.retentionChosen === false ? '' : String(settings.retentionDays)}
+            placeholder={waText.retentionUnset()}
+            disabled={change.isPending}
+            onValueChange={(days) =>
+              save({ retentionDays: capabilities.retentionDays.find((d) => String(d) === days) })
+            }
+            options={capabilities.retentionDays.map((days) => ({
+              value: String(days),
+              label: waText.retentionDays(days),
+            }))}
+            size="sm"
+          />
+          {capabilities.host && (
+            <p className="text-xs text-secondary">
+              {settings.retentionChosen === false
+                ? waText.retentionUnsetHint()
+                : waText.retentionHint()}
+            </p>
+          )}
+        </Field>
+      )}
       {capabilities.historyChoice && (
         <SwitchRow
           label={waText.botReadsHistory()}

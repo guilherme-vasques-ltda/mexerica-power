@@ -3,7 +3,7 @@
     <string name="box_title">Комп’ютер Mexerica</string>
     <string name="box_setup">Налаштування рушія ШІ</string>
     <string name="box_connect">Підключіть комп\'ютер</string>
-    <string name="box_guide_body">Вашим Bot і завданням потрібен рушій ШІ. Підключіть комп’ютер через Mexerica Desktop або попросіть адміністратора команди поділитися ним.</string>
+    <string name="box_guide_body">Вашим Bot і дорученням потрібен рушій ШІ. Підключіть комп’ютер через Mexerica Desktop або попросіть адміністратора команди поділитися ним.</string>
     <string name="box_description">Комп’ютер Linux, який Mexerica запускає для вас, із Claude Code, Codex, Mexerica та іншими інструментами ШІ. Увійдіть під власним обліковим записом.</string>
     <string name="box_description_opencode">Комп’ютер Linux, який Mexerica запускає для вас, із Claude Code, Codex, OpenCode та іншими інструментами ШІ. Увійдіть під власним обліковим записом.</string>
     <string name="box_step1">1. Відкрийте Mexerica на комп’ютері.</string>

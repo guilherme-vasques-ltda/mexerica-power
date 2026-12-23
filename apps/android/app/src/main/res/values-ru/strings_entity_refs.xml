@@ -4,7 +4,7 @@
     <string name="entity_schedule">Расписание</string>
     <string name="entity_inbox">Входящие</string>
     <string name="entity_bot">Bot</string>
-    <string name="entity_task">Задача</string>
+    <string name="entity_task">Работа</string>
     <string name="entity_done">Готово</string>
     <string name="entity_overdue">Просрочено</string>
     <string name="entity_active">Активный</string>
@@ -21,7 +21,7 @@
     <string name="entity_unavailable_title">Товар недоступен</string>
     <string name="entity_unavailable_detail">Удалено или вам не предоставлен доступ</string>
     <string name="entity_unavailable">Недоступно</string>
-    <string name="entity_open_task">Открыть задачу</string>
+    <string name="entity_open_task">Открыть работу</string>
     <string name="entity_items">Предметы</string>
     <string name="entity_more">+%1$d подробнее</string>
 </resources>

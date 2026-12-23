@@ -247,6 +247,14 @@ Object.assign(dom, {
 
         return { ok: true, value: found }
       }
+      if (op.kind === 'recoverWorkflowRun') {
+        const found = runs.find((item) => item.id === op.runId)
+
+        assert.ok(found)
+        Object.assign(found, { status: 'queued', failure: undefined })
+
+        return { ok: true, value: found }
+      }
       if (
         op.kind === 'pauseWorkflowRun' ||
         op.kind === 'resumeWorkflowRun' ||
@@ -534,6 +542,286 @@ test('a run paused because its conversation was shared says why and what to do',
   }
 })
 
+const failedStep = (over: Partial<NonNullable<WorkflowRun['failure']>> = {}) => {
+  runs = [
+    makeRun(runPaused, w1, {
+      status: 'paused',
+      stageIndex: 1,
+      reason: 'stage_failed',
+      failure: {
+        stageKey: 'publish',
+        cause: 'reported',
+        said: 'A página saiu do ar',
+        version: 7,
+        choices: ['retry', 'handoff', 'skip', 'confirm', 'cancel'],
+        canGuide: true,
+        ...over,
+      },
+    }),
+  ]
+  workflows = [
+    makeWorkflow(w1, 'Corrigir PR', {
+      stages: [stageAgent, { ...stageAgent, key: 'publish', title: 'Publicar' }],
+    }),
+  ]
+}
+const recoveries = () => ops.filter((op) => op.kind === 'recoverWorkflowRun')
+const write = async (root: ParentNode, value: string) => {
+  const field = root.querySelector('textarea')
+
+  assert.ok(field)
+  await act(async () => {
+    Object.getOwnPropertyDescriptor(Object.getPrototypeOf(field), 'value')?.set?.call(field, value)
+    field.dispatchEvent(new dom.Event('input', { bubbles: true }) as never)
+  })
+}
+
+test('each cause of a failed step is told in words, and only a clear one suggests a way on', async () => {
+  for (const [cause, words, suggested] of [
+    ['reported', 'O Bot disse que não conseguiu terminar esta etapa.', true],
+    ['attempts_exhausted', 'O Bot tentou esta etapa várias vezes', true],
+    ['no_answer', 'O Bot não respondeu a tempo.', false],
+    ['unknown', 'Esta etapa não terminou.', false],
+  ] as const) {
+    queryClient.clear()
+    failedStep({ cause })
+    const view = await mount()
+
+    try {
+      await settle(() => view.container.textContent?.includes(words) === true, words)
+      const text = view.container.textContent ?? ''
+
+      assert.match(text, /Uma etapa falhou/)
+      assert.match(text, /A página saiu do ar/)
+      assert.match(text, /Já está pronto e continua valendo: Trabalho/)
+      assert.match(text, /confira se já foi enviado antes de tentar de novo/)
+      const plain = button(view.container, 'Pular esta etapa')?.className
+
+      assert.equal(button(view.container, 'Tentar de novo')?.className !== plain, suggested)
+      assert.equal(button(view.container, 'Retomar'), undefined)
+      assert.equal(button(view.container, 'Cancelar'), undefined)
+    } finally {
+      await view.close()
+    }
+  }
+})
+
+test('every way on sends the choice for the version seen, and cancelling still asks first', async () => {
+  for (const [label, sent] of [
+    ['Tentar de novo', { choice: 'retry' }],
+    ['Eu conferi, pode seguir', { choice: 'confirm' }],
+    ['Pular esta etapa', { choice: 'skip' }],
+  ] as const) {
+    queryClient.clear()
+    reset()
+    failedStep()
+    const view = await mount()
+
+    try {
+      await settle(() => button(view.container, label) !== undefined, label)
+      await click(button(view.container, label))
+      await settle(() => recoveries().length === 1, 'the choice')
+      assert.deepEqual(recoveries(), [
+        { kind: 'recoverWorkflowRun', projectId, runId: runPaused, version: 7, ...sent },
+      ])
+    } finally {
+      await view.close()
+    }
+  }
+  queryClient.clear()
+  failedStep()
+  const view = await mount()
+
+  try {
+    await settle(() => button(view.container, 'Cancelar execução') !== undefined, 'cancel')
+    await click(button(view.container, 'Cancelar execução'))
+    assert.equal(
+      ops.some((op) => op.kind === 'cancelWorkflowRun'),
+      false,
+    )
+    await click(button(view.container.querySelector('[data-alert]')!, 'Cancelar execução'))
+    await settle(() => ops.some((op) => op.kind === 'cancelWorkflowRun'), 'cancel request')
+  } finally {
+    await view.close()
+  }
+})
+
+test('a choice that could not be sent keeps the guidance to send again', async () => {
+  failedStep()
+  const view = await mount()
+  const label = 'Tentar de novo com esta orientação'
+
+  try {
+    await settle(() => view.container.querySelector('textarea') !== null, 'the guidance field')
+    const field = view.container.querySelector('textarea')
+
+    assert.equal(field?.getAttribute('maxlength'), '500')
+    assert.ok(view.container.querySelector(`label[for="${field?.id ?? ''}"]`))
+    await write(view.container as unknown as ParentNode, '  Só o resumo ')
+    failures = { recoverWorkflowRun: { status: 409, code: 'conflict', message: 'changed' } }
+    await click(button(view.container, label))
+    await settle(() => messages.length === 1, 'the notice')
+    await settle(() => button(view.container, label)?.hasAttribute('disabled') === false, 'retry')
+    assert.equal(view.container.querySelector('textarea')?.value, '  Só o resumo ')
+    await click(button(view.container, label))
+    await settle(() => recoveries().length === 2, 'the second try')
+    assert.equal((recoveries()[1] as { guidance?: string }).guidance, 'Só o resumo')
+  } finally {
+    await view.close()
+  }
+})
+
+const choose = async (root: ParentNode, label: string, value: string) => {
+  const field = root.querySelector(`select[aria-label="${label}"]`)
+
+  assert.ok(field)
+  await act(async () => {
+    Object.getOwnPropertyDescriptor(Object.getPrototypeOf(field), 'value')?.set?.call(field, value)
+    field.dispatchEvent(new dom.Event('change', { bubbles: true }) as never)
+  })
+}
+const second = { ...conversations[0]!, sessionId: 's2', title: 'Bia' }
+
+test('a failed step goes to another Bot of the person, with the guidance already written', async () => {
+  conversations.push(second)
+  failedStep()
+  const view = await mount()
+  const modal = () => view.container.querySelector('[data-modal]') as unknown as ParentNode
+
+  try {
+    await settle(() => button(view.container, 'Passar para outro Bot') !== undefined, 'hand over')
+    await write(view.container as unknown as ParentNode, 'Só o resumo')
+    await click(button(view.container, 'Passar para outro Bot'))
+    await settle(() => modal()?.querySelector('select') !== null, 'the conversations')
+    assert.match(
+      (modal() as Element).textContent ?? '',
+      /Faça o trabalho.*Ele não lê a outra conversa/,
+    )
+    assert.deepEqual(
+      [...modal().querySelectorAll('option')].map((entry) => entry.getAttribute('value')),
+      ['s2'],
+    )
+    assert.ok(button(modal(), 'Passar')?.hasAttribute('disabled'))
+    await choose(modal(), 'Conversa com Bot', 's2')
+    failures = { recoverWorkflowRun: { status: 409, code: 'conflict', message: 'changed' } }
+    await click(button(modal(), 'Passar'))
+    await settle(() => messages.length === 1, 'the notice')
+    await settle(() => button(modal(), 'Passar')?.hasAttribute('disabled') === false, 'again')
+    assert.equal(modal().querySelector('textarea')?.value, 'Só o resumo')
+    await click(button(modal(), 'Passar'))
+    await settle(() => recoveries().length === 2, 'the choice')
+    assert.deepEqual(recoveries()[1], {
+      kind: 'recoverWorkflowRun',
+      projectId,
+      runId: runPaused,
+      choice: 'handoff',
+      version: 7,
+      sessionId: 's2',
+      guidance: 'Só o resumo',
+    })
+    await settle(() => modal() === null, 'the dialog to close')
+  } finally {
+    conversations.pop()
+    await view.close()
+  }
+})
+
+test('with no other conversation the person is told, and nothing can be sent', async () => {
+  failedStep()
+  const view = await mount()
+
+  try {
+    await settle(() => button(view.container, 'Passar para outro Bot') !== undefined, 'hand over')
+    await click(button(view.container, 'Passar para outro Bot'))
+    await settle(
+      () => view.container.textContent?.includes('Você não tem outra conversa com Bot') === true,
+      'why',
+    )
+    assert.ok(button(view.container, 'Passar')?.hasAttribute('disabled'))
+  } finally {
+    await view.close()
+  }
+})
+
+test('a Bot that is gone suggests another one; an older server offers none', async () => {
+  failedStep({ cause: 'bot_missing', said: null })
+  const view = await mount()
+
+  try {
+    await settle(
+      () => view.container.textContent?.includes('não está mais disponível') === true,
+      'the cause',
+    )
+    assert.notEqual(
+      button(view.container, 'Passar para outro Bot')?.className,
+      button(view.container, 'Tentar de novo')?.className,
+    )
+  } finally {
+    await view.close()
+  }
+  queryClient.clear()
+  failedStep({ choices: ['retry', 'skip', 'confirm', 'cancel'] })
+  const older = await mount()
+
+  try {
+    await settle(() => button(older.container, 'Tentar de novo') !== undefined, 'try again')
+    assert.equal(button(older.container, 'Passar para outro Bot'), undefined)
+  } finally {
+    await older.close()
+  }
+})
+
+test('a step handed over names the Bot to its owner and only says so to others', async () => {
+  for (const [sessionId, words] of [
+    ['s1', 'Passada para Ana'],
+    [null, 'Passada para outro Bot'],
+  ] as const) {
+    queryClient.clear()
+    runs = [makeRun(runActive, w1, { stageIndex: 0, stepBots: [{ stageKey: 'work', sessionId }] })]
+    const view = await mount()
+
+    try {
+      await settle(() => view.container.textContent?.includes('Passada para') === true, words)
+      assert.ok(view.container.textContent?.includes(words))
+    } finally {
+      await view.close()
+    }
+  }
+})
+
+test('who cannot write to the Bot goes on without a guidance field', async () => {
+  failedStep({ canGuide: false })
+  const view = await mount()
+
+  try {
+    await settle(() => button(view.container, 'Tentar de novo') !== undefined, 'try again')
+    assert.equal(view.container.querySelector('textarea'), null)
+    assert.match(view.container.textContent ?? '', /confira se já foi enviado antes/)
+    await click(button(view.container, 'Tentar de novo'))
+    await settle(() => recoveries().length === 1, 'the choice')
+    assert.equal('guidance' in recoveries()[0]!, false)
+  } finally {
+    await view.close()
+  }
+})
+
+test('who only looks sees why the step failed and no buttons', async () => {
+  failedStep({ choices: [] })
+  const view = await mount()
+
+  try {
+    await settle(
+      () => view.container.textContent?.includes('Aguardando alguém que possa executar') === true,
+      'who it waits for',
+    )
+    assert.equal(view.container.querySelector('textarea'), null)
+    for (const label of ['Tentar de novo', 'Pular esta etapa', 'Retomar', 'Cancelar execução'])
+      assert.equal(button(view.container, label), undefined, label)
+  } finally {
+    await view.close()
+  }
+})
+
 test('removes a workflow after confirmation and explains open runs', async () => {
   const view = await mount()
 
@@ -575,7 +863,7 @@ test('maps start and toggle errors to hand-written toasts', async () => {
     await settle(
       () =>
         messages.includes(
-          'Este fluxo de trabalho já tem execuções abertas demais. Finalize ou cancele uma primeiro.',
+          'Este fluxo de trabalho já tem execuções abertas demais, contando as que esperam por você. Finalize ou cancele uma primeiro.',
         ),
       'too many runs toast',
     )
@@ -587,6 +875,19 @@ test('maps start and toggle errors to hand-written toasts', async () => {
           'Este fluxo de trabalho está desativado. Ative-o para iniciar uma execução.',
         ),
       'disabled toast',
+    )
+    failures.startWorkflowRun = {
+      status: 409,
+      code: 'workflow_creator_without_access',
+      message: 'No access',
+    }
+    await click(button(view.container, 'Iniciar execução'))
+    await settle(
+      () =>
+        messages.includes(
+          'Este fluxo de trabalho não pode começar: quem o criou perdeu o acesso a este projeto, ou a conversa do Bot saiu do projeto. Crie outro fluxo de trabalho.',
+        ),
+      'creator without access toast',
     )
     const switchButtons = [...view.container.querySelectorAll('[role="switch"]')]
 

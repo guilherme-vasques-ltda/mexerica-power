@@ -10,6 +10,7 @@ export type OfficialMcpProviderId =
   | 'himetrica'
   | 'dinzo'
   | 'rankagents'
+  | 'bling'
 
 export type OfficialMcpProvider = {
   id: OfficialMcpProviderId
@@ -50,6 +51,12 @@ export type OfficialMcpProvider = {
    * so a renewal whose answer was lost is asked once more and the grant is kept.
    */
   refreshRepeatable?: true
+  /**
+   * The provider returns the browser only to the person's own computer (RFC 8252), so the Desktop
+   * app receives that return on 127.0.0.1 and hands it on to our callback. Each sign-in has its
+   * own port, and so its own registered client.
+   */
+  loopback?: true
   /** A meta-tool that runs another tool by name: allowed only for a read tool named in `name`. */
   dispatchTool?: { name: string; argument: string; local: ReadonlySet<string> }
 }

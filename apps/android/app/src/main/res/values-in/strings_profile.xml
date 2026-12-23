@@ -105,7 +105,7 @@
     <string name="profile_deletion_status_completed">Selesai</string>
     <string name="profile_deletion_status_unknown">Status tidak dikenal (%1$s)</string>
     <string name="profile_deletion_requested_at">Diminta pada: %1$s</string>
-    <string name="profile_deletion_complete_by">Selesai paling lambat: %1$s</string>
+    <string name="profile_deletion_complete_by">Akun dinonaktifkan mulai: %1$s</string>
     <string name="profile_deletion_send_code_to">Kirim kode verifikasi ke %1$s.</string>
     <string name="profile_deletion_send_code_failed">Kami tidak dapat mengirim kode. Silakan coba lagi.</string>
     <string name="profile_deletion_no_receipt">Server tidak mengembalikan tanda terima. Periksa status permintaan sebelum mencoba lagi.</string>

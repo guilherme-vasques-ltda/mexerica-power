@@ -23,7 +23,7 @@ class WordsTest {
     @Test fun sessionAndApiMessagesReadTheStringsFile() {
         assertEquals(Words(R.string.convtext_phase_thinking), ChatSession.phaseLabel("thinking"))
         assertEquals(Words(R.string.convtext_conflict_busy), AgentChatApi.Conflict.ConversationBusy.message)
-        assertEquals("This task is busy with another reply.", AgentChatApi.Conflict.ConversationBusy.message)
+        assertEquals("This job is busy with another reply.", AgentChatApi.Conflict.ConversationBusy.message)
         assertEquals(Words(R.string.convtext_ask_admin), AgentChatApi.signInAsk("rt_team", null, null, isAdministrator = false))
     }
 }

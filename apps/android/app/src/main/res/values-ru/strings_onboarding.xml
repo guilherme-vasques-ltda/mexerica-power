@@ -4,10 +4,10 @@
     <string name="onboarding_switch_account">Сменить аккаунт</string>
     <string name="onboarding_continue">Продолжить</string>
     <string name="onboarding_next">Далее</string>
-    <string name="onboarding_app_title">Bots, задачи и ваш почтовый ящик</string>
-    <string name="onboarding_app_detail">Bots — это товарищи по команде, которые помнят вашу работу в одиночку или вместе с вашей командой на канале. Задачи переносят разовые задания на Claude Code, Codex или Grok Build. Все, что вам нужно, попадает в ваш почтовый ящик.</string>
+    <string name="onboarding_app_title">Bots, работы и ваш почтовый ящик</string>
+    <string name="onboarding_app_detail">Bots — это товарищи по команде, которые помнят вашу работу в одиночку или вместе с вашей командой на канале. Работы переносят разовые задания на Claude Code, Codex или Grok Build. Все, что вам нужно, попадает в ваш почтовый ящик.</string>
     <string name="onboarding_app_tab_bots">Bots</string>
-    <string name="onboarding_app_tab_tasks">Задачи</string>
+    <string name="onboarding_app_tab_tasks">Работы</string>
     <string name="onboarding_app_tab_inbox">Входящие</string>
     <string name="onboarding_app_badge_team">Команда</string>
     <string name="onboarding_app_badge_reply">Ответить</string>

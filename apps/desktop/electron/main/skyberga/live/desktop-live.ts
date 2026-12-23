@@ -137,6 +137,7 @@ export function registerDesktopLive(
       live.caption.step(grant, liveStepText(line, activeLocaleCode()))
     },
     point: pointer.draw,
+    sketch: pointer.sketch,
   })
   const consent = (config: unknown) => permitsLive(config, core.values())
   const voice = desktopVoiceVault(core, () => live)
@@ -149,7 +150,6 @@ export function registerDesktopLive(
       if (
         !session ||
         session.state === 'paused_human' ||
-        session.state === 'error' ||
         session.state === 'stopped' ||
         session.state === 'pointing' ||
         session.state === 'confirming_crop'
@@ -293,7 +293,12 @@ export function registerDesktopLive(
       live.suspend('consent_revoked')
     },
     recheck: live.recheck,
+    /** Each line the person or Live says, and each step Live takes. */
+    onUse: live.caption.subscribe,
     voiceConnection: voice.availability,
+    /** Whether Live has the microphone, and each time that may have changed. */
+    on: () => (live.snapshot()?.broadcast.state ?? 'live_off') !== 'live_off',
+    onPhase: (listener: Parameters<typeof live.subscribe>[0]) => live.subscribe(listener),
     request: desktopRequest({
       runtime,
       binding: core.active,

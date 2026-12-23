@@ -48,6 +48,7 @@
     <string name="mexerica_live_ended_server">Il server si è riavviato. Richiama tra un momento.</string>
     <string name="mexerica_live_ended_consent">La chiamata è terminata perché la condivisione AI o l\'accesso a questo account sono cambiati.</string>
     <string name="mexerica_live_ended_connection">La chiamata ha raggiunto il limite di tempo. Puoi richiamare.</string>
+    <string name="mexerica_live_ended_lost">La connessione al servizio vocale si è interrotta e non è stato possibile ripristinarla. Richiama.</string>
     <string name="mexerica_live_ending">La chiamata termina tra %1$d s.</string>
     <string name="mexerica_live_ending_silence">La chiamata termina tra %1$d s per silenzio. Parla per continuare.</string>
     <string name="mexerica_live_ending_limit">La chiamata raggiunge il suo limite di tempo in %1$d s.</string>

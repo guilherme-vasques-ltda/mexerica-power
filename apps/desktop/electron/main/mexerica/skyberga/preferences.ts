@@ -20,12 +20,12 @@ import type { JevKeyStatus } from '../../../../../../packages/skyberga/src/v1.3.
 import type { MutableSettings, SkybergaSettingsPatch } from './settings-wire.ts'
 
 const defaults = (): MutableSettings => ({
-  enabled: false,
+  enabled: true,
   openrouterModel: JEV_MODELS.openrouter,
   liveConfig: null,
   liveConsent: false,
   allowAct: true,
-  listenWhilePointing: false,
+  listenWhilePointing: true,
   userApps: [],
   shortcuts: { pointAndAsk: 'ctrl+shift', focusHud: 'ctrl+shift+space' },
   decision: { source: 'cloud', consent: false, availability: 'offline' },
@@ -35,6 +35,8 @@ const defaults = (): MutableSettings => ({
 
 /** Present once the person has set the switch, so a saved `enabled` is their choice. */
 const chosen = (file: string) => file + '.chosen'
+/** A saved file that cannot be trusted turns nothing on, the microphone included. */
+const unreadable = () => ({ ...defaults(), enabled: false, listenWhilePointing: false })
 
 export function preferences(dir: string) {
   let path = ''
@@ -86,15 +88,15 @@ export function preferences(dir: string) {
             ...value,
             quick: { ...DEFAULT_QUICK_SETTINGS, ...value.quick },
           }
-          // Older builds saved `enabled: true` as a default the person never chose.
-          if (current.enabled && !existsSync(chosen(path))) current.enabled = false
+          // Older builds saved `enabled: false` as a default the person never chose.
+          if (!existsSync(chosen(path))) current.enabled = true
           if (current.decision.source === 'openrouter') {
             current.openrouterModel = selectedOpenRouterModel(current)
             current.decision.model = current.openrouterModel
           }
-        } else current.enabled = false
+        } else current = unreadable()
       } catch (error) {
-        if ((error as NodeJS.ErrnoException).code !== 'ENOENT') current.enabled = false
+        if ((error as NodeJS.ErrnoException).code !== 'ENOENT') current = unreadable()
       }
     }
 

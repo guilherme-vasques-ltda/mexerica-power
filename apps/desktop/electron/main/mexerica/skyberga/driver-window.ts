@@ -7,7 +7,7 @@ import type { AxSnapshot } from './ax-resolver.ts'
 import { AX_GEOMETRY_TTL_MS, isFreshGeometry } from './geometry.ts'
 import { withinPointWindow } from './point-capture.ts'
 import type { PointPinCapture } from './point-capture.ts'
-import type { SurfaceIdentity } from './safety-gate.ts'
+import type { SurfaceIdentity, WindowAddress } from './safety-gate.ts'
 
 type Metadata = Pick<
   AxSnapshot,
@@ -21,7 +21,7 @@ type Metadata = Pick<
   | 'bundleId'
 >
 export function windowSelector(
-  metadata: Metadata & Pick<OverlayTarget, 'appPid' | 'windowId'>,
+  metadata: Metadata & WindowAddress,
   snapshotId: string,
 ): OverlayTarget {
   const { appPid, windowId, displayId, scale, windowFrame, appName } = metadata
@@ -44,6 +44,7 @@ export function windowSelector(
   }
 }
 
+type WindowRead = Pick<ActionIntent, 'grant'> & { target: WindowAddress }
 type DriverRead = (
   tool: 'get_window_state',
   args: Record<string, unknown>,
@@ -76,7 +77,7 @@ function frame(v: unknown): OverlayTarget['bounds'] | undefined {
 /** Decode the Spike's tree_format=elements. Keep only the allowlisted fields, including no observations. */
 export function decodeDriverAx(
   value: unknown,
-  target: Pick<OverlayTarget, 'appPid' | 'windowId'>,
+  target: WindowAddress,
   metadata: Metadata,
   observedAt: number,
 ): AxSnapshot | null {
@@ -164,10 +165,11 @@ export function decodeDriverAx(
 async function readDriverWindow(
   read: DriverRead,
   frontmost: () => Metadata | null,
-  target: Pick<OverlayTarget, 'appPid' | 'windowId'>,
+  target: WindowAddress,
   session: string,
   signal: AbortSignal,
   monotonicNow: () => number,
+  sampled: 'start' | 'end',
   expectedIdentity?: string,
 ): Promise<AxSnapshot | null> {
   const surface = frontmost()
@@ -181,7 +183,7 @@ async function readDriverWindow(
     return null
   const before = { ...surface, windowFrame: { ...surface.windowFrame } }
   // The sample may be taken anywhere during the RPC. Its start bounds its maximum age.
-  const observedAt = monotonicNow()
+  const startedAt = monotonicNow()
   const result = await read(
     'get_window_state',
     {
@@ -205,16 +207,21 @@ async function readDriverWindow(
     before.windowFrame.y === after.windowFrame.y &&
     before.windowFrame.width === after.windowFrame.width &&
     before.windowFrame.height === after.windowFrame.height
-    ? decodeDriverAx(result, target, after, observedAt)
+    ? decodeDriverAx(result, target, after, sampled === 'start' ? startedAt : monotonicNow())
     : null
 }
 
+/**
+ * For acting. A slow app takes longer than the geometry lifetime to describe itself, so its age
+ * counts from the end of the read: the window is compared on both sides of it, and the executor
+ * matches the exact control again right before it writes.
+ */
 export function createDriverWindowObserver(
   read: DriverRead,
-  frontmost: (intent: ActionIntent) => Metadata | null,
+  frontmost: (window: WindowRead) => Metadata | null,
   monotonicNow = () => performance.now(),
 ) {
-  return (intent: ActionIntent, signal: AbortSignal) =>
+  return (intent: WindowRead, signal: AbortSignal) =>
     readDriverWindow(
       read,
       () => frontmost(intent),
@@ -222,6 +229,7 @@ export function createDriverWindowObserver(
       intent.grant.sessionId,
       signal,
       monotonicNow,
+      'end',
     )
 }
 
@@ -242,6 +250,7 @@ export function createDriverPointPinLocator(
       grant.sessionId,
       signal,
       monotonicNow,
+      'start',
       expected.identity,
     )
 

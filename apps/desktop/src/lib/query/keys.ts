@@ -15,6 +15,12 @@ export const queryKeys = {
   modelCatalog: (teamId: string) => [...queryKeys.team(teamId), 'model-catalog'] as const,
   autoCompaction: (teamId: string, userId: string) =>
     [...queryKeys.team(teamId), 'auto-compaction', userId] as const,
+  replySwitch: (teamId: string, userId: string) =>
+    [...queryKeys.team(teamId), 'reply-switch', userId] as const,
+  replySuggestions: (teamId: string, userId: string, channelId: string, messageId: string) =>
+    [...queryKeys.team(teamId), 'reply-suggestions', userId, channelId, messageId] as const,
+  usageSpike: (teamId: string, userId: string | undefined) =>
+    [...queryKeys.team(teamId), 'usage-spike', userId] as const,
   answerSuggestion: (teamId: string, sessionId: string, requestId: string, updatedAt?: string) =>
     [...queryKeys.team(teamId), 'answer-suggestion', sessionId, requestId, updatedAt] as const,
   triggers: (teamId: string) => [...queryKeys.team(teamId), 'triggers'] as const,

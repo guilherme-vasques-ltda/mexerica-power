@@ -3,7 +3,7 @@ import { describe, expect, test } from 'bun:test'
 import { ObjectId } from 'mongodb'
 
 import { systemSender } from './message-metadata'
-import { TRIGGER_SENDER_PREFIX } from './trigger-missed-runs'
+import { TRIGGER_SENDER_PREFIX, scheduledFireStamp } from './trigger-missed-runs'
 import { liveTriggerMessages, scheduledTriggerOf } from './trigger-pending'
 
 import type { PendingUserMessage } from './pending-messages'
@@ -73,6 +73,18 @@ describe('liveTriggerMessages', () => {
     })
 
     expect(kept).toEqual([other])
+  })
+
+  test('a paused Trigger drops its queued fires, but not the run its owner asked for', async () => {
+    const pressed = { ...event(stale), id: 'pressed', manualFire: true as const }
+    const kept = await liveTriggerMessages('task', [event(stale), pressed], {
+      archived: async () => false,
+      live: async (_id, _sessionId, manual) => manual === true,
+    })
+
+    expect(kept).toEqual([pressed])
+    expect(scheduledFireStamp({ id: stale, kind: 'manual' })).toEqual({ manualFire: true })
+    expect(scheduledFireStamp({ id: stale, kind: 'webhook' })).toEqual({})
   })
 
   test('a fire a reads check let through is dropped when its check no longer stands', async () => {

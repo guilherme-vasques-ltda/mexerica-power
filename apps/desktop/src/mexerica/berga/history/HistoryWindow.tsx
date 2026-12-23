@@ -7,6 +7,7 @@ import { Button } from '../../../components/ui/button'
 import { AppSelect } from '../../../components/ui/select'
 import { t } from '../../../i18n'
 import { queryClient } from '../../../lib/query/client'
+import { useActAlone } from '../../act-alone/queries'
 import { BERGA_NAME } from '../name'
 
 import { HISTORY_PERIODS, kindLabel, periodLabel, periodStart } from './history-labels'
@@ -23,14 +24,20 @@ type Choice = { period: HistoryPeriod; since: string; bot: string; kind: '' | Hi
 const start = (): Choice => ({ period: '7', since: periodStart('7'), bot: '', kind: '' })
 
 function HistoryFilters({
+  teamId,
   choice,
   bots,
   onChange,
 }: {
+  teamId: string
   choice: Choice
   bots: HistoryPage['bots']
   onChange: (change: Partial<Choice>) => void
 }) {
+  // An older server refuses the filter it does not know.
+  const changes = useActAlone(teamId)
+  const kinds = HISTORY_KINDS.filter((kind) => changes || kind !== 'change')
+
   return (
     <div className="flex flex-wrap items-center gap-2">
       <AppSelect
@@ -62,7 +69,7 @@ function HistoryFilters({
         onValueChange={(kind) => onChange({ kind: kind as Choice['kind'] })}
         options={[
           { value: '', label: t('Every action|history') },
-          ...HISTORY_KINDS.map((value) => ({ value, label: kindLabel(value) })),
+          ...kinds.map((value) => ({ value, label: kindLabel(value) })),
         ]}
       />
     </div>
@@ -81,10 +88,12 @@ function Failed({ text, onRetry }: { text: string; onRetry: () => void }) {
 }
 
 function HistoryPages({
+  teamId,
   pages,
   onRetry,
   onOpenSession,
 }: {
+  teamId: string
   pages: HistoryPage[]
   onRetry: () => void
   onOpenSession: (sessionId: string) => void
@@ -93,7 +102,7 @@ function HistoryPages({
   const missing = HISTORY_KINDS.filter((kind) =>
     pages.some((page) => page.unavailable.includes(kind)),
   )
-  const { reply, plugin } = pages[0]?.retentionDays ?? {}
+  const { reply, plugin, change } = pages[0]?.retentionDays ?? {}
 
   return (
     <>
@@ -110,20 +119,21 @@ function HistoryPages({
           {t('Nothing was recorded with these filters.')}
         </p>
       )}
-      <HistoryList entries={entries} onOpenSession={onOpenSession} />
+      <HistoryList teamId={teamId} entries={entries} onOpenSession={onOpenSession} />
       {reply && plugin && (
         <p className="text-xs text-tertiary">
           {t('Replies are kept for {reply} days and outside services for {plugin} days.', {
             reply,
             plugin,
           })}
+          {change && ` ${t('Changes you can undo are kept for {days} days.', { days: change })}`}
         </p>
       )}
     </>
   )
 }
 
-/** What Berga and the Bots did in the person's name. It only reads. */
+/** What Berga and the Bots did in the person's name, with the undo of what can be undone. */
 export function HistoryBody({ teamId, userId, onOpenSession }: Props) {
   const [choice, setChoice] = useState(start)
   const { since, bot, kind } = choice
@@ -141,6 +151,7 @@ export function HistoryBody({ teamId, userId, onOpenSession }: Props) {
   return (
     <div className="flex flex-col gap-4 px-5 pb-5">
       <HistoryFilters
+        teamId={teamId}
         choice={choice}
         bots={bots}
         onChange={(change) => setChoice((current) => ({ ...current, ...change }))}
@@ -152,7 +163,12 @@ export function HistoryBody({ teamId, userId, onOpenSession }: Props) {
       )}
       {history.isError && <Failed text={t('Could not load the history')} onRetry={retry} />}
       {history.data && (
-        <HistoryPages pages={history.data.pages} onRetry={retry} onOpenSession={onOpenSession} />
+        <HistoryPages
+          teamId={teamId}
+          pages={history.data.pages}
+          onRetry={retry}
+          onOpenSession={onOpenSession}
+        />
       )}
       {history.hasNextPage && (
         <div className="flex justify-center">

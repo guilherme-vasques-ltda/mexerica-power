@@ -55,8 +55,8 @@ final class BoxSoftwareUITests: XCTestCase {
         app.buttons["update-codex"].tap()
         let codex = app.alerts["Update Codex?"]
         XCTAssertTrue(codex.waitForExistence(timeout: 5), "No confirmation before Codex restarts")
-        XCTAssertTrue(codex.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "other Tasks keep running")).firstMatch.exists,
-                      "The confirmation does not say other Tasks keep running")
+        XCTAssertTrue(codex.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "other Jobs keep running")).firstMatch.exists,
+                      "The confirmation does not say other Jobs keep running")
         // The backend notes the CLI's update before it answers.
         versions(runtime: "0.30.2", claude: "2.1.310", codex: "0.176.0", codexUpdating: true)
         try write()

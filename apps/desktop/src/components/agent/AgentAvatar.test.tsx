@@ -100,7 +100,12 @@ test('without a face, only the runtime icon shows', async () => {
 
 test('the face shows the frame of its state; next to a sent message it is free', async () => {
   publishRuntimeStates([['failing-bot', { state: 'active', phase: 'failed' }]])
-  publishRuntimeStates([['asking-bot', { state: 'active', requestPending: true }]])
+  publishRuntimeStates([
+    [
+      'asking-bot',
+      { state: 'active', requests: [{ waitId: 'w', kind: 'question', createdAt: 1 }] },
+    ],
+  ])
   publishRuntimeStates([['sleeping-bot', { state: 'dormant' }]])
   assert.equal(
     drawn(await render({ agentId: 'failing-bot', avatar: 'codaba' })),

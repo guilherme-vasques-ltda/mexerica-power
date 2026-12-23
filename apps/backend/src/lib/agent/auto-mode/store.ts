@@ -11,7 +11,7 @@ import { logError } from '@/lib/observability'
 import { isBergaSession, refuseBerga } from '@/mexerica/berga/marker'
 import { mayInheritFullAccess } from '@/mexerica/berga/permission-mode'
 import { webhookMarked } from '@/mexerica/bot-dispatch/permission-guard'
-import { bornOfVoice, voiceMarked } from '@/mexerica/voice/relay/origin'
+import { inSuspectTurn } from '@/mexerica/outside-check/suspect-turn'
 
 import type { Collection, ObjectId } from 'mongodb'
 
@@ -57,8 +57,6 @@ export async function initializeSessionBypass(
   userId: string,
   enabled: boolean,
 ): Promise<void> {
-  // Mexerica: a conversation a voice turn opens keeps that for good (voice/relay/origin.ts).
-  await bornOfVoice(conversationId)
   if ((await modeSource(conversationId)) !== conversationId) return
   const bypass = enabled && !(await isBergaSession(conversationId))
   const now = new Date()
@@ -103,17 +101,6 @@ export async function setSessionBypass(
   )
 }
 
-/** Mexerica: the switch as it is stored, whatever suspends it meanwhile (voice/relay/suspension.ts). */
-export async function sessionSwitchOn(conversationId: string, userId: string): Promise<boolean> {
-  const source = await modeSource(conversationId)
-  const doc = await authorizations().findOne(
-    { conversationId: source, userId },
-    { projection: { bypass: 1 } },
-  )
-
-  return Boolean(doc?.bypass)
-}
-
 export async function getSessionBypass(conversationId: string, userId: string): Promise<boolean> {
   const source = await modeSource(conversationId)
   const doc = await authorizations().findOne(
@@ -123,10 +110,10 @@ export async function getSessionBypass(conversationId: string, userId: string): 
 
   // A switch stored before BERGA was protected never turns it on.
   if (!doc?.bypass || (await isBergaSession(source))) return false
-  // Mexerica: nothing started by words said in a live call runs unasked (voice/relay/origin.ts).
-  if (await voiceMarked(conversationId, source)) return false
   // Mexerica (MEP-903): webhook-dispatched sessions never inherit Full Access from a Bot.
   if (await webhookMarked(conversationId, source)) return false
+  // Mexerica (MEP-1744): a turn that read a hidden order asks before each action until it ends.
+  if (await inSuspectTurn(conversationId, source)) return false
   if (source === conversationId) return true
 
   return mayInheritFullAccess(conversationId, userId, source)

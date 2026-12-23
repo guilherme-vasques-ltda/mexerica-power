@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Search inside messages and the Unread filter (MEP-1743). -->
+<resources>
+    <string name="mexerica_home_filter_messages">메시지</string>
+    <string name="mexerica_home_filter_unread">읽지 않음</string>
+    <string name="mexerica_home_search_placeholder_messages">Bot, 작업, 메시지 검색</string>
+    <string name="mexerica_home_nothing_body_messages">“%1$s”이(가) 포함된 Bot, 작업, 질문 또는 메시지가 없습니다</string>
+    <string name="mexerica_search_failed">메시지를 검색할 수 없습니다. 연결을 확인하세요.</string>
+    <string name="mexerica_search_indexing">이전 메시지를 아직 검색에 추가하고 있습니다.</string>
+    <string name="mexerica_search_opening">메시지를 찾는 중…</string>
+    <string name="mexerica_search_gone">이 메시지는 더 이상 대화에 없습니다.</string>
+    <string name="mexerica_search_open_failed">이 메시지를 열 수 없습니다. 연결을 확인하고 다시 시도하세요.</string>
+    <string name="mexerica_home_unread_empty">읽지 않은 항목 없음</string>
+    <string name="mexerica_home_unread_empty_body">새로운 내용이 있는 대화가 여기에 표시됩니다.</string>
+    <string name="mexerica_search_loading_more">불러오는 중…</string>
+</resources>

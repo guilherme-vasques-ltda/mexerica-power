@@ -55,7 +55,7 @@ function endReason(step: StoredStep, end: UntilEnd) {
     cost: `The cost limit was reached ${tried}, before the checks passed.`,
     cost_unknown: `It stopped ${tried}: the cost could not be measured, so no other attempt may start.`,
     unreadable: `It stopped ${tried}: the checks on GitHub could not be read.`,
-    cancelled: 'Stopped in the Task. It does not start again by itself.',
+    cancelled: 'Stopped in the job. It does not start again by itself.',
     gave_up: `The Bot stopped ${tried} and needs your guidance.`,
   }
 

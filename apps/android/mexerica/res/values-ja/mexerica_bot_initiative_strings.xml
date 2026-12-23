@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Texts of the card that lets a Bot write first (MEP-1769). -->
+<resources>
+    <string name="mexerica_bot_initiative_title">会話を始める</string>
+    <string name="mexerica_bot_initiative_switch">この Bot から先に書くことを許可</string>
+    <string name="mexerica_bot_initiative_about">自分の仕事についてだけです。あなたを待っている質問、終わったジョブ、期限など。話すだけで、勝手に行動することはありません。</string>
+    <string name="mexerica_bot_initiative_unavailable">あなただけとの非公開チャットがある Bot でのみ使えます。</string>
+    <string name="mexerica_bot_initiative_deleting">アカウントを削除中のため、この Bot からメッセージは届きません。</string>
+    <string name="mexerica_bot_initiative_gave_up">返事のないメッセージが %1$d 件続いたため、オフになりました。</string>
+    <string name="mexerica_bot_initiative_limits">1 日 %1$d 件まで、すべての Bot を合わせて 1 日 %2$d 件までです。</string>
+    <string name="mexerica_bot_initiative_quiet">おやすみ時間</string>
+    <string name="mexerica_bot_initiative_unread">この設定を読み込めませんでした。</string>
+</resources>

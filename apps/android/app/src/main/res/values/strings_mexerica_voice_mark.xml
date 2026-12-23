@@ -4,6 +4,6 @@
     <string name="mexerica_voice_mark_delegated">Source: call</string>
     <string name="mexerica_voice_suspended">Full Access is suspended by a voice request.</string>
     <string name="mexerica_voice_suspended_type">Full Access is suspended by a voice request. Type a new request to resume.</string>
-    <string name="mexerica_voice_suspended_type_waiting">Full Access is suspended by a voice request. When the task finishes, type a new request to resume.</string>
+    <string name="mexerica_voice_suspended_type_waiting">Full Access is suspended by a voice request. When the job finishes, type a new request to resume.</string>
     <string name="mexerica_voice_not_run">This voice request was not run. Type the request in the app.</string>
 </resources>

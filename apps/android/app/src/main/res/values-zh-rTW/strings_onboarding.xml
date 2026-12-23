@@ -4,10 +4,10 @@
     <string name="onboarding_switch_account">切換帳號</string>
     <string name="onboarding_continue">繼續</string>
     <string name="onboarding_next">下一步</string>
-    <string name="onboarding_app_title">Bot、任務和收件匣</string>
-    <string name="onboarding_app_detail">Bot 是記得你工作的隊友，可以自己做，也可以在頻道裡和團隊一起。任務會把一次性的工作交給 Claude Code、Codex 或 Grok Build。需要你處理的事情會進收件匣。</string>
+    <string name="onboarding_app_title">Bot、工作和收件匣</string>
+    <string name="onboarding_app_detail">Bot 是記得你工作的隊友，可以自己做，也可以在頻道裡和團隊一起。工作則把一次性的事情交給 Claude Code、Codex 或 Grok Build。需要你處理的事情會進收件匣。</string>
     <string name="onboarding_app_tab_bots">Bot</string>
-    <string name="onboarding_app_tab_tasks">任務</string>
+    <string name="onboarding_app_tab_tasks">工作</string>
     <string name="onboarding_app_tab_inbox">收件匣</string>
     <string name="onboarding_app_badge_team">團隊</string>
     <string name="onboarding_app_badge_reply">回覆</string>

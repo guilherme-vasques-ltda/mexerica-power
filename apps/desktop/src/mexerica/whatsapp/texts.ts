@@ -51,6 +51,14 @@ export const waText = {
   botReadsHistory: () => t('Let the bot read older messages'),
   botReadsHistoryHint: () =>
     t('Messages brought from the phone when it was linked. Off: only you see them here.'),
+  retention: () => t('Keep received messages for'),
+  retentionDays: (n: number) => t('{n} days', { n }),
+  retentionUnset: () => t('Not chosen yet'),
+  retentionHint: () => t("After this time, messages are also deleted from the bot's computer."),
+  retentionUnsetHint: () =>
+    t(
+      "Until you choose, messages stay on the bot's computer, but they leave the app after 90 days.",
+    ),
   transcription: () => t('Transcription'),
   transcribeAudio: () => t('Transcribe audio'),
   transcribeAudioHint: () => t('Includes voice notes. The bot gets the text along with the audio.'),
@@ -80,6 +88,10 @@ export const waText = {
   disconnected: () => t('WhatsApp disconnected'),
   removeOnPhone: () =>
     t('Also remove this device on your phone, in WhatsApp under Linked devices.'),
+  contentLeft: () =>
+    t(
+      "Some WhatsApp data is still on the bot's computer. To try deleting it again, connect WhatsApp and disconnect it once more.",
+    ),
   changeFailed: () => t('Could not change WhatsApp'),
   linkFailed: () => t('Could not link WhatsApp'),
   conversations: () => t('Conversations'),

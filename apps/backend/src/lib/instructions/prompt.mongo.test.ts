@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { randomUUID } from 'node:crypto'
 
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
@@ -36,10 +37,10 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('recorded standing instructions',
   })
 
   test('an edit reaches the next accepted turn once, and an unaccepted one keeps it', async () => {
-    // A conversation from before digests were recorded is not told anything.
+    // A conversation from before digests were recorded is told the current ones, once.
     const legacy = await turn()
 
-    expect(legacy.text).toBe('')
+    expect(legacy.text).toContain('Ship on Fridays.')
     await legacy.given()
 
     expect((await turn()).text).toBe('')

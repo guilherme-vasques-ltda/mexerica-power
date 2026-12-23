@@ -1,0 +1,14 @@
+<resources>
+    <string name="mexerica_silence_title">বিরক্ত করবেন না</string>
+    <string name="mexerica_silence_help">কোনো Bot আপনার উত্তরের অপেক্ষায় থাকলে এবং আপনার অ্যাকাউন্টের নিরাপত্তা নিয়ে আপনি তবু বিজ্ঞপ্তি পাবেন। কিছুই মুছে যায় না।</string>
+    <string name="mexerica_silence_pause">বিজ্ঞপ্তি থামান</string>
+    <string name="mexerica_silence_one_hour">1 ঘন্টা</string>
+    <string name="mexerica_silence_two_hours">2 ঘন্টা</string>
+    <string name="mexerica_silence_until">%1$s পর্যন্ত</string>
+    <string name="mexerica_silence_by_hand">আমি বন্ধ না করা পর্যন্ত</string>
+    <string name="mexerica_silence_paused_until">%1$s পর্যন্ত বিজ্ঞপ্তি থামানো আছে।</string>
+    <string name="mexerica_silence_paused_by_hand">আপনি আবার চালু না করা পর্যন্ত বিজ্ঞপ্তি থামানো আছে।</string>
+    <string name="mexerica_silence_resume">এখনই বিজ্ঞপ্তি চালু করুন</string>
+    <string name="mexerica_silence_load_failed">এই সেটিং লোড করা যায়নি।</string>
+    <string name="mexerica_silence_save_failed">সেটিং সংরক্ষণ করা যায়নি</string>
+</resources>

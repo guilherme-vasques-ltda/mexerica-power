@@ -23,7 +23,7 @@
     <string name="storetext_models_load_failed">無法載入模型設定，請再試一次。</string>
     <string name="storetext_models_change_failed">無法變更模型設定，請再試一次。</string>
     <string name="storetext_models_apply_failed">無法套用模型設定。請再試一次，或取消待處理的變更。</string>
-    <string name="storetext_runtime_selected">已選擇此執行環境用於新任務。註冊不代表提供者已就緒。</string>
+    <string name="storetext_runtime_selected">已選擇此執行環境用於新工作。註冊不代表提供者已就緒。</string>
     <string name="storetext_runtime_signin_maybe_started">登入可能已開始。重新開始前，請先讀取已儲存的狀態。</string>
     <string name="storetext_runtime_signin_other_saved">已儲存另一個登入。此次嘗試無法提交或取消它。</string>
     <string name="storetext_runtime_signin_invalid_answer">請為目前的登入步驟輸入有效的回覆。</string>

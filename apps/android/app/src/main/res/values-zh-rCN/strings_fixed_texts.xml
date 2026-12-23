@@ -2,10 +2,10 @@
 <resources>
     <string name="fixed_use_passkey">改用通行密钥</string>
     <string name="fixed_bot_make_failed">无法将其设为 Bot，请重试。</string>
-    <string name="fixed_bot_turn_task_failed">无法将其转为任务，请重试。</string>
+    <string name="fixed_bot_turn_task_failed">无法将其转为工作，请重试。</string>
     <string name="fixed_bot_open_failed">无法打开此 Bot，请重试。</string>
     <string name="fixed_agent_rename_owner_only">只有所有者可以重命名此任务。</string>
-    <string name="fixed_agent_archive_participant_only">只有此任务的参与者才能归档。</string>
+    <string name="fixed_agent_archive_participant_only">只有此工作的参与者才能归档。</string>
     <string name="fixed_title_length">标题须为 1–120 个字符。</string>
     <string name="fixed_attachment_batch_limit">附件总大小超出限制。</string>
     <string name="fixed_attachment_file_limit">有附件超出文件大小限制。</string>

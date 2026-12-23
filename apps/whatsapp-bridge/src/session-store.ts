@@ -15,6 +15,10 @@ export type SessionStore = {
   read(account: string, generation: number, keys: string[]): Promise<Record<string, string | null>>
   write(account: string, generation: number, values: Record<string, string | null>): Promise<void>
   clear(account: string, generation: number): Promise<void>
+  /** The keys an attempt keeps, in no order. */
+  list(account: string, generation: number): Promise<string[]>
+  /** The attempts of an account that have a folder here, in no order. */
+  attempts(account: string): Promise<number[]>
 }
 
 const ACCOUNT = /^[A-Za-z0-9_-]{1,64}$/
@@ -35,7 +39,12 @@ async function attemptDir(root: string, account: string, generation: number): Pr
       if (found.isSymbolicLink() || !found.isDirectory()) throw new BadPath()
     } catch (error) {
       if ((error as NodeJS.ErrnoException | null)?.code !== 'ENOENT') throw error
-      await mkdir(level, { mode: 0o700, recursive: level === root })
+      // Another call may have made it meanwhile: what is there now is checked all the same.
+      await mkdir(level, { mode: 0o700, recursive: level === root }).catch(
+        (made: NodeJS.ErrnoException) => {
+          if (made.code !== 'EEXIST') throw made
+        },
+      )
       const made = await lstat(level)
 
       if (made.isSymbolicLink() || !made.isDirectory()) throw new BadPath()
@@ -69,7 +78,9 @@ export function fileSessionStore(root: string): SessionStore {
         try {
           values[key] = await readFile(file, 'utf8')
         } catch (error) {
-          if ((error as NodeJS.ErrnoException | null)?.code === 'ENOENT') values[key] = null
+          // A name too long for the disk was never written.
+          if (['ENOENT', 'ENAMETOOLONG'].includes(String((error as { code?: unknown })?.code)))
+            values[key] = null
           else throw error
         }
       }
@@ -98,8 +109,34 @@ export function fileSessionStore(root: string): SessionStore {
     async clear(account, generation) {
       const dir = await attemptDir(root, account, generation)
 
-      for (const name of await readdir(dir))
-        await unlink(path.join(dir, name)).catch(() => undefined)
+      let failed: unknown
+
+      for (const name of await readdir(dir)) {
+        await unlink(path.join(dir, name)).catch((error: NodeJS.ErrnoException) => {
+          if (error.code !== 'ENOENT') failed ??= error
+        })
+      }
+      if (failed) throw failed
+    },
+    async list(account, generation) {
+      const names = await readdir(await attemptDir(root, account, generation))
+
+      // A name with a dot is a write that has not finished.
+      return names
+        .filter((name) => !name.includes('.'))
+        .map((name) => Buffer.from(name, 'base64url').toString('utf8'))
+    },
+    async attempts(account) {
+      const names = await readdir(root).catch((error: NodeJS.ErrnoException) => {
+        if (error.code !== 'ENOENT') throw error
+
+        return []
+      })
+
+      return names
+        .filter((name) => name.startsWith(`${account}#`))
+        .map((name) => Number(name.slice(account.length + 1)))
+        .filter((generation) => Number.isSafeInteger(generation) && generation >= 0)
     },
   }
 }

@@ -5,7 +5,7 @@
 // hands that text over to be read as a command line of its own, and so do an alias, a trap
 // and a prompt, which keep code for the shell to run later.
 import { folderOf } from './paths'
-import { VARIABLE } from './shell-expansions'
+import { VARIABLE, unreadable } from './shell-expansions'
 import { joined, program, shortOption } from './words'
 
 /** A place a program may start: its word, the words it gets, and the folder it runs in. */
@@ -46,7 +46,13 @@ function xargsWords(words: string[], from: number): string[] {
   return [...filled, ...(at < words.length ? [] : ['echo']), VARIABLE]
 }
 
-/** Where a program may start: after assignments, and after each launcher with its options. */
+/** A command with more places its program may start than this is not followed. */
+export const MAX_STARTS = 32
+
+/**
+ * Where a program may start: after assignments, and after each launcher with its options. Stops
+ * at one more than `MAX_STARTS`.
+ */
 export function programs(command: string[], cwd: string): Start[] {
   const found: Start[] = []
   let words = command
@@ -54,7 +60,7 @@ export function programs(command: string[], cwd: string): Start[] {
   let at = 0
 
   while (ASSIGNMENT.test(words[at] ?? '')) at += 1
-  while (at < words.length) {
+  while (at < words.length && found.length <= MAX_STARTS) {
     found.push({ at, words, cwd: folder })
     const name = program(words[at] ?? '')
 
@@ -66,6 +72,7 @@ export function programs(command: string[], cwd: string): Start[] {
       at += 1
     }
     for (let word = words[at]; word !== undefined; word = words[at]) {
+      if (found.length > MAX_STARTS) break
       if (ASSIGNMENT.test(word) || DURATION.test(word)) at += 1
       else if (word.startsWith('-')) {
         at += 1
@@ -99,6 +106,13 @@ function afterOptions(rest: string[]): number[] {
   return [...found, at]
 }
 
+/** The script from each place it may start; from too many, one that cannot be read. */
+const scriptsFrom = (rest: string[], scripts: (start: number) => string[]): string[] => {
+  const starts = afterOptions(rest)
+
+  return starts.length > MAX_STARTS ? [VARIABLE] : starts.flatMap(scripts)
+}
+
 /** The value of an option, given as the next word or after `=` or the letter. */
 function optionValue(rest: string[], option: RegExp): string | undefined {
   for (const [index, word] of rest.entries()) {
@@ -112,7 +126,7 @@ function optionValue(rest: string[], option: RegExp): string | undefined {
 
 /** `parallel` runs its command once for each argument, read from the line or its input. */
 function parallelScripts(rest: string[]): string[] {
-  return afterOptions(rest).flatMap((start) => {
+  return scriptsFrom(rest, (start) => {
     const marker = rest.findIndex((word, index) => index >= start && /^:{3,4}\+?$/u.test(word))
     const template = rest.slice(start, marker === -1 ? rest.length : marker).join(' ')
     const given =
@@ -142,13 +156,46 @@ function findScripts(rest: string[]): string[] {
   return scripts
 }
 
+const GIT_VALUE = /^(?:-[cC]|--(?:git-dir|work-tree|namespace|exec-path|super-prefix|config-env))$/u
+
+/**
+ * What `git -c alias.<name>=<command> <name>` runs: a git command, or a shell one after `!`.
+ * `--config-env` takes the command from a variable, which nobody can read here.
+ */
+function aliasScripts(rest: string[]): string[] {
+  let at = 0
+  const aliases = new Map<string, string>()
+
+  while (rest[at]?.startsWith('-')) {
+    const option = rest[at] ?? ''
+    const attached = option.startsWith('--config-env=')
+    const pair = attached ? option.slice(option.indexOf('=') + 1) : (rest[at + 1] ?? '')
+    const [, name, value] = /^alias\.([^=]+)=(.*)$/isu.exec(pair) ?? []
+
+    if (name && value !== undefined && /^(?:-c$|--config-env)/u.test(option))
+      aliases.set(name.toLowerCase(), option === '-c' ? value : VARIABLE)
+    at += GIT_VALUE.test(rest[at] ?? '') ? 2 : 1
+  }
+  const alias = aliases.get((rest[at] ?? '').toLowerCase())
+
+  if (alias === undefined) return []
+  if (unreadable(alias)) return [VARIABLE]
+  const given = joined(rest.slice(at + 1))
+
+  return [
+    alias.startsWith('!')
+      ? `${alias.slice(1)} ${given}`
+      : `git ${joined(rest.slice(0, at))} ${alias} ${given}`,
+  ]
+}
+
 /** The text a launcher at `at` hands its program to run as a command line. */
 export function launchedScripts(words: string[], at: number): string[] {
   const name = program(words[at] ?? '')
   const rest = words.slice(at + 1)
-  const joinedFrom = (starts: number[]) => starts.map((start) => rest.slice(start).join(' '))
+  const joinedRest = () => scriptsFrom(rest, (start) => [rest.slice(start).join(' ')])
 
-  if (name === 'watch') return joinedFrom(afterOptions(rest))
+  if (name === 'watch') return joinedRest()
   if (
     name === 'sudo' &&
     rest.some(
@@ -156,7 +203,7 @@ export function launchedScripts(words: string[], at: number): string[] {
         /^--(?:shell|login)$/u.test(word) || shortOption(word, 's') || shortOption(word, 'i'),
     )
   )
-    return joinedFrom(afterOptions(rest))
+    return joinedRest()
   if (name === 'script' || name === 'flock') {
     const script = optionValue(rest, /^(?:-c|--command=?)(.*)$/su)
 
@@ -177,6 +224,7 @@ export function launchedScripts(words: string[], at: number): string[] {
       ? []
       : [`${value} ${joined(rest.slice(split + (inline ? 1 : 2)))}`]
   }
+  if (name === 'git') return aliasScripts(rest)
   if (name === 'parallel') return parallelScripts(rest)
   if (name === 'find') return findScripts(rest)
   if (name === 'alias')
@@ -201,8 +249,13 @@ const PROMPTS = new Set([
   'RPS1',
 ])
 
+/** A git alias set through the environment: what it runs cannot be followed. */
+const GIT_ALIAS = /^GIT_CONFIG_(?:KEY_\d+=alias\.|PARAMETERS=.*alias\.)/isu
+const GIT_KEY = /^GIT_CONFIG_KEY_\d+=/u
+
 export function promptScripts(words: string[]): string[] {
   return words.flatMap((word) => {
+    if (GIT_ALIAS.test(word) || (GIT_KEY.test(word) && unreadable(word))) return [VARIABLE]
     const at = word.indexOf('=')
 
     return at > 0 && PROMPTS.has(word.slice(0, at)) ? [word.slice(at + 1)] : []

@@ -10,7 +10,7 @@ import {
   runBotStorage,
 } from './client.ts'
 import { formatSize, NO_STORAGE, parseDeletions, parseQuota, usageMeter } from './contract.ts'
-import { downloadUrl } from './download-url.ts'
+import { downloadUrl } from '../../../shared/mexerica/download-url.ts'
 
 import type { StorageRequest } from './client.ts'
 import type { AddressInfo } from 'node:net'

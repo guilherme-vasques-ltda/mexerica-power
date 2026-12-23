@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
+import { officialMcpAt } from '../../../shared/mexerica/official-mcp-hosts.ts'
 import {
   OFFICIAL_MCP_IDS,
   isAuthorizeUrl,
@@ -9,10 +10,11 @@ import {
   mediaRoute,
   newInitiator,
   officialMcpCategory,
-  officialMcpError,
   officialMcpMissing,
   parseOfficialMcpList,
 } from '../../../shared/mexerica/official-mcp.ts'
+import { officialMcpError } from '../../../shared/mexerica/official-mcp-errors.ts'
+import { LOOPBACK_IDS } from '../../../shared/mexerica/official-mcp-loopback.ts'
 
 const atlasError = (code: string, message = 'x') => ({ code, message })
 
@@ -55,6 +57,21 @@ const connection = {
   updatedAt: '2026-12-01T00:00:00.000Z',
 }
 
+test('a server added by address is an official connector only on its exact https host', () => {
+  assert.equal(officialMcpAt('https://rankagents.app/mcp'), 'rankagents')
+  assert.equal(officialMcpAt(' https://mcp.appconty.com/mcp?x=1 '), 'conty')
+  assert.equal(officialMcpAt('https://mcp.bling.com.br/mcp'), 'bling')
+  for (const address of [
+    'http://rankagents.app/mcp',
+    'https://rankagents.app.evil.example/mcp',
+    'https://evil.example/rankagents.app',
+    'https://rankagents.app@evil.example/mcp',
+    'https://rankagents.app:8443/mcp',
+    'npx rankagents.app',
+  ])
+    assert.equal(officialMcpAt(address), null, address)
+})
+
 test('the cards, ids and categories match the server contract', () => {
   assert.deepEqual(
     [...OFFICIAL_MCP_IDS],
@@ -70,6 +87,7 @@ test('the cards, ids and categories match the server contract', () => {
       'dinzo',
       'keepa',
       'rankagents',
+      'bling',
     ],
   )
   assert.deepEqual(OFFICIAL_MCP_IDS.map(officialMcpCategory), [
@@ -84,6 +102,7 @@ test('the cards, ids and categories match the server contract', () => {
     'finance',
     'research',
     'research',
+    'sales',
   ])
 })
 
@@ -271,6 +290,12 @@ test("only an https sign-in page on the provider's own host opens", () => {
   assert.equal(isAuthorizeUrl('dinzo', 'https://api.dinzo.com.br/oauth/authorize'), true)
   assert.equal(isAuthorizeUrl('rankagents', 'https://rankagents.app/oauth/authorize'), true)
   assert.equal(isAuthorizeUrl('rankagents', 'https://www.rankagents.app/oauth/authorize'), false)
+  assert.equal(isAuthorizeUrl('bling', 'https://mcp.bling.com.br/authorize'), true)
+  assert.equal(isAuthorizeUrl('bling', 'https://www.bling.com.br/authorize'), false)
   assert.equal(isAuthorizeUrl('conty', 'https://api.dinzo.com.br/oauth/authorize'), false)
   assert.equal(isAuthorizeUrl('himetrica', 'https://www.himetrica.com/oauth/authorize'), false)
+})
+
+test('only Bling returns the browser to the computer that started the sign-in', () => {
+  assert.deepEqual([...LOOPBACK_IDS], ['bling'])
 })

@@ -61,10 +61,10 @@ const AGENT_DENIED: [RegExp, RegExp][] = [
   [/^(POST|PUT|PATCH|DELETE)$/, /^\/teams\/[^/]+\/(members|invitations)(\/|$)/],
   [/./, /^\/teams\/[^/]+\/(leave|billing|transfer-ownership)(\/|$)/],
   // A question card is the person's to answer: what they choose there is their say-so.
-  [/^POST$/, /^\/agent\/conversations\/[^/]+\/decisions\/[^/]+\/(answer|resolve)\/?$/],
+  [/^POST$/, /^\/agent\/conversations\/[^/]+\/decisions\/[^/]+\/(answer|resolve|explain)\/?$/],
   // So are a tool call's approval, a conversation's Full Access and credentials, and
   // importing Bots, which start in Full Access.
-  [/^POST$/, /^\/agent\/conversations\/[^/]+\/tool-approvals\/[^/]+\/?$/],
+  [/^POST$/, /^\/agent\/conversations\/[^/]+\/tool-approvals\/[^/]+(\/explain)?\/?$/],
   [/^PUT$/, /^\/agent\/auto-mode\/bypass\/?$/],
   [/^PATCH$/, /^\/agent\/conversations\/[^/]+\/credentials\/?$/],
   // Who else reads a conversation, or may bring in or talk to a Bot, is the person's to say:
@@ -121,7 +121,7 @@ export function cliTokenDenied(
   if (hit(SESSION_ONLY))
     return 'Sign in on your Mexerica server to do this; a CLI token or agent run cannot.'
   if (cliToken.kind !== 'personal' && hit(AGENT_DENIED)) {
-    return 'A bot or task cannot manage the account, its tokens, computers, agents, vault, team membership, billing, linked chat accounts or who a conversation is shared with, or answer its person’s questions, tool approvals and credential choices.'
+    return 'A bot or job cannot manage the account, its tokens, computers, agents, vault, team membership, billing, linked chat accounts or who a conversation is shared with, or answer its person’s questions, tool approvals and credential choices.'
   }
   if (cliToken.kind === 'run' && hit(RUN_DENIED)) {
     return 'A task reacts with message_react, as itself.'

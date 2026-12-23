@@ -254,17 +254,22 @@ export const boxChannels = {
     body: unknown,
   ) => {
     // Loaded on use: it reaches into Electron, which this module's tests do not load.
-    const [{ notifyComputerShared }, { BrowserWindow }] = await Promise.all([
-      import('../agent/notify.ts'),
-      import('electron'),
-    ])
+    const [{ notifyComputerShared }, { refreshNoticeSilence }, { BrowserWindow }] =
+      await Promise.all([
+        import('../agent/notify.ts'),
+        import('../mexerica/notice-silence.ts'),
+        import('electron'),
+      ])
+    const parentWindow = BrowserWindow.fromWebContents(e.sender)
+
+    await refreshNoticeSilence()
 
     return notifyComputerShared({
       key: string(key),
       teamId: string(teamId),
       title: string(title),
       body: string(body),
-      parentWindow: BrowserWindow.fromWebContents(e.sender),
+      parentWindow,
     })
   },
 }

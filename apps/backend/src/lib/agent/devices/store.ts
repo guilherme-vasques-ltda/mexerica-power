@@ -35,6 +35,14 @@ export type AgentDeviceBox = {
   updateStartedAt?: Date
   /** The OpenRouter key Nuphos gave its OpenCode, revoked with the Box; see box-openrouter. */
   openRouterKeyHash?: string
+  /** Minutes without use before it pauses, 0 to keep it on; see mexerica/box-idle. */
+  idleMinutes?: number
+  /** When its manager was first told the rule is coming, for one made before the rule. */
+  idleNoticeAt?: Date
+  /** When someone was last seen on a port it serves, or a program working. */
+  servedAt?: Date
+  /** Since when its host is not connected while the machine runs, and when that was last read. */
+  unseen?: { since: Date; checkedAt: Date }
 }
 
 export type DeviceGrant = {

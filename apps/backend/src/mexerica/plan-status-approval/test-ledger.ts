@@ -22,6 +22,25 @@ export function memoryLedger() {
 
       return structuredClone(rows.get(id) ?? null)
     },
+    async byUse(key) {
+      check()
+
+      return structuredClone(
+        [...rows.values()].find((row) => row.uses.some((use) => use.key === key)) ?? null,
+      )
+    },
+    async reservedIn(turn, now) {
+      check()
+
+      return structuredClone(
+        [...rows.values()].filter((row) =>
+          row.uses.some(
+            (use) =>
+              use.turn === turn && use.startedAt === undefined && (use.reservedUntil ?? 0) > now,
+          ),
+        ),
+      )
+    },
     async standing({ teamId, userId, botId, now, scopeKey }) {
       check()
 

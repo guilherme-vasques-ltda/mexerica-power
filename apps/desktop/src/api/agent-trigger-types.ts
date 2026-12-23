@@ -47,6 +47,8 @@ export type AgentTrigger = {
   scheduleDescription?: string
   canDelete?: boolean
   canManage?: boolean
+  /** MEP-1780: this server runs one "Run now" press once, paused or not. Absent from older servers. */
+  canRunNow?: true
   nextRunAt?: string | null
   id: string
   userId: string
@@ -70,6 +72,12 @@ export type AgentTrigger = {
   expiresAt?: string
   timeoutSeconds?: number | null
   timeoutEditable?: false
+  /** MEP-1782: where the owner asked the Bot to stop and ask first. Absent from older servers. */
+  stopPoints?: string[]
+  /** MEP-1768: `news` tells the person only when a run found something. Absent from older servers. */
+  notifyMode?: AgentTriggerNotifyMode
+  /** MEP-1768: how the latest runs in `news` mode ended, oldest first. */
+  newsRuns?: AgentTriggerNewsRun[]
   // Webhook flood guard: min seconds between runs (unset = server default).
   minIntervalSeconds?: number
   // Webhook and email/calendar Triggers: an event that fails these rules starts no turn.
@@ -107,6 +115,18 @@ export type AgentTriggerRunAnomaly = {
   reason?: 'did-not-run' | 'cut-off-after-tools' | 'timed-out'
 }
 
+export type AgentTriggerNotifyMode = 'always' | 'news'
+
+/** MEP-1768: one run of a Trigger in `news` mode; no `result` while it runs or when nobody knows. */
+export type AgentTriggerNewsRun = {
+  id: string
+  at: string
+  kind?: 'scheduled' | 'manual' | 'webhook'
+  result?: 'news' | 'no-news' | 'failed'
+  /** Why there was no news, in the Bot's words. Only the owner gets it. */
+  reason?: string
+}
+
 export type AgentTriggerWebhookDeliveryStatus = 'fired' | 'held' | 'filtered' | 'paused' | 'failed'
 
 export type AgentTriggerWebhookDeliveryReason =
@@ -135,9 +155,35 @@ export type UpdateAgentTriggerInput = {
   timeZone?: string
   expiresAt?: string | null
   timeoutSeconds?: number | null
+  /** An empty list removes them; only sent when the server gave `stopPoints`. */
+  stopPoints?: string[]
+  notifyMode?: AgentTriggerNotifyMode
   /** `null` takes the check away; only sent when a server announced `gateReads`. */
   scheduledGate?: AgentTriggerReadsGateInput | AgentTriggerReadsRevokeInput | null
   enabled?: boolean
+}
+
+/** `duplicate`: the same press had already started it, so nothing ran twice. */
+export type RunAgentTriggerResult = { ok: true; fired: string; duplicate?: true }
+
+/** A new scheduled automation. The same `dedupeKey` sent again answers with the one already made. */
+export type CreateAgentTriggerInput = {
+  triggerType: 'cron'
+  name: string
+  messageTemplate: string
+  targetSessionId: string
+  cronExpression: string
+  timeZone: string
+  dedupeKey: string
+}
+
+export type AgentTriggerActionsApi = {
+  agentCreateTrigger(input: CreateAgentTriggerInput, teamId: string): Promise<AgentTrigger>
+  agentRunTrigger(
+    triggerId: string,
+    requestId: string,
+    teamId?: string,
+  ): Promise<RunAgentTriggerResult>
 }
 
 export type DeleteAgentTriggerResult = { ok: true; deleted: true }

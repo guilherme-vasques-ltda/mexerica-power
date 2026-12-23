@@ -77,7 +77,9 @@ export async function handleChatHttpFailure(
   const productEvent = agentHttpProductEvent(httpError)
 
   if (productEvent) {
-    emit(productEvent)
+    const busy = !shouldResume && productEvent.type === 'runtime-not-ready' && !productEvent.memory
+
+    emit(busy && (await ctx.keepBusy?.()) ? { type: 'kept' } : productEvent)
 
     return 'stop'
   }

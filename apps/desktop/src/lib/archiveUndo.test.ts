@@ -57,7 +57,7 @@ test('the receipt names the chat and never merges with another archive', () => {
   offerArchiveUndo({ sessionId: 'a', teamId: 'team', title: 'Deploy notes' })
 
   assert.equal(shown.length, 1)
-  assert.equal(shown[0].title, 'Task archived')
+  assert.equal(shown[0].title, 'Job archived')
   assert.equal(shown[0].description, '"Deploy notes" is still available in Archived.')
   assert.equal(shown[0].action?.label, 'Undo')
   assert.equal(shown[0].dedupe, false)

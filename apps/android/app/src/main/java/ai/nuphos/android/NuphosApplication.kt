@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 package ai.nuphos.android
 
 import android.app.Application
@@ -86,5 +87,6 @@ class NuphosApplication : Application() {
         authSession.beforeSessionEnd = { pushNotifications.awaitUnregistered() }
         registerActivityLifecycleCallbacks(pushNotifications)
         ai.nuphos.android.phone.PhoneRuntime.install(this)
+        ai.nuphos.android.mexerica.offline.OfflineSends.install(this)
     }
 }

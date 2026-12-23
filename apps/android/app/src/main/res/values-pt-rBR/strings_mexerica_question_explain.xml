@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_question_explain_ask">Não entendi</string>
+    <string name="mexerica_question_explain_title">Em outras palavras</string>
+    <string name="mexerica_question_explain_pending">Explicando de outro jeito. A pergunta continua aberta.</string>
+    <string name="mexerica_question_explain_failed">Não foi possível pedir a explicação. Tente de novo.</string>
+    <string name="mexerica_question_explain_asked">Pediu a pergunta em outras palavras</string>
+    <string name="mexerica_approval_explain_pending">Explicando de outro jeito. O pedido continua aberto.</string>
+    <string name="mexerica_approval_explain_note">Escrito por IA para explicar o pedido. Não decide nada: a escolha é sua.</string>
+    <string name="mexerica_approval_explain_no_model">Nenhuma IA conectada consegue explicar isto agora.</string>
+</resources>

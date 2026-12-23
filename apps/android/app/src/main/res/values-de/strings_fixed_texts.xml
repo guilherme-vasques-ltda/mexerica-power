@@ -2,10 +2,10 @@
 <resources>
     <string name="fixed_use_passkey">Verwende einen Passkey</string>
     <string name="fixed_bot_make_failed">Konnte nicht zu einem Bot gemacht werden. Versuche es erneut.</string>
-    <string name="fixed_bot_turn_task_failed">Konnte nicht in eine Aufgabe umgewandelt werden. Versuche es erneut.</string>
+    <string name="fixed_bot_turn_task_failed">Konnte nicht in einen Auftrag umgewandelt werden. Versuche es erneut.</string>
     <string name="fixed_bot_open_failed">Dieser Bot konnte nicht geöffnet werden. Versuche es erneut.</string>
     <string name="fixed_agent_rename_owner_only">Nur der Eigentümer kann diese Aufgabe umbenennen.</string>
-    <string name="fixed_agent_archive_participant_only">Nur jemand in dieser Aufgabe kann sie archivieren.</string>
+    <string name="fixed_agent_archive_participant_only">Nur jemand in diesem Auftrag kann ihn archivieren.</string>
     <string name="fixed_title_length">Titel muss 1–120 Zeichen enthalten.</string>
     <string name="fixed_attachment_batch_limit">Anhangstapel überschreitet das Größenlimit.</string>
     <string name="fixed_attachment_file_limit">Ein Anhang überschreitet das Größenlimit.</string>
