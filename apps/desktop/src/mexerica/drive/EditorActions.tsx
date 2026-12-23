@@ -25,7 +25,7 @@ import type { Session } from './EditorSession'
 
 type Action = 'archive' | 'restore' | 'publish' | 'unpublish' | 'close'
 type Panel = 'history' | 'share' | 'comments'
-type Props = Pick<EditorProps, 'wiki' | 'choices' | 'teamId' | 'onClose'> & {
+type Props = Pick<EditorProps, 'wiki' | 'choices' | 'teamId' | 'onClose' | 'sharing'> & {
   session: Session
   selection: string
   moves: boolean
@@ -75,6 +75,7 @@ export function EditorActions({
   teamId,
   onClose,
   moves,
+  sharing,
 }: Props) {
   const { head, editable, dirty, pending, ready, save, update, canSave } = session
   const [dialog, setDialog] = useState<{
@@ -83,7 +84,7 @@ export function EditorActions({
     sequence?: number
     conflict: number
   } | null>(null)
-  const [panel, setPanel] = useState<Panel | null>(null)
+  const [panel, setPanel] = useState<Panel | null>(sharing ? 'share' : null)
 
   function ask(action: Action) {
     if (action === 'close') session.setClosing(true)
