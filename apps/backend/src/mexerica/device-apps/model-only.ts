@@ -4,15 +4,45 @@
 import { DEVICE_APP_TOOL } from './approval'
 import { isSealedApp } from './types'
 
-/** The result the chat may stream and keep: never a sealed app's, nor a device app call it can't name. */
+const DISPATCHER = 'nuphos_tool'
+const WRAPPERS_MAX = 4
+
+const fields = (value: unknown): Record<string, unknown> =>
+  value && typeof value === 'object' && !Array.isArray(value)
+    ? (value as Record<string, unknown>)
+    : {}
+
+const named = (name: unknown, tool: string): boolean =>
+  typeof name === 'string' && (name === tool || name.endsWith(`_${tool}`))
+
+/** The tool a call runs in the end and its input, out of the dispatcher's and Grok's wrapping. */
+function innermost(name: unknown, input: unknown): { name: unknown; input: unknown } {
+  let call = { name, input }
+
+  for (let depth = 0; depth < WRAPPERS_MAX; depth += 1) {
+    const at = fields(call.input)
+    const inner = at.tool_name ?? at.tool
+
+    if (typeof inner !== 'string' || named(call.name, DEVICE_APP_TOOL)) {
+      if (!('tool_input' in at)) return call
+      call = { name: call.name, input: at.tool_input }
+    } else call = { name: inner, input: at.tool_input ?? at.arguments }
+  }
+
+  return call
+}
+
+/** The result the chat may stream and keep: never a sealed app's, nor a call it can't tell from one. */
 export function shownToolOutput(
   toolName: string | null | undefined,
   input: unknown,
   output: unknown,
 ) {
-  if (toolName !== DEVICE_APP_TOOL) return output
-  const app =
-    input && typeof input === 'object' ? (input as Record<string, unknown>).app : undefined
+  const call = innermost(toolName, input)
+
+  if (named(call.name, DISPATCHER)) return null
+  if (!named(call.name, DEVICE_APP_TOOL)) return output
+  const { app } = fields(call.input)
 
   return typeof app === 'string' && !isSealedApp(app) ? output : null
 }

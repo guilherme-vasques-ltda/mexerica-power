@@ -335,14 +335,19 @@ struct MexericaDeviceAppsTests {
         let asked = request(["kinds": ["workouts", "steps", "sleep"], "from": "2026-12-22", "to": "2026-12-23"], zone, now)!
         let summary = Rules.summary(
             asked, steps: [asked.days[0]: 8123], sleep: [:],
-            workouts: [.init(type: "running", start: at("2026-12-22T23:50:00-03:00"), minutes: 31)], now: now, calendar: zone)
+            workouts: [
+                .init(type: "running", start: at("2026-12-22T23:50:00-03:00"), minutes: 31),
+                .init(type: "running", start: at("2026-12-22T07:00:00-03:00"), minutes: 20),
+                .init(type: "yoga", start: at("2026-12-22T09:00:00-03:00"), minutes: 45),
+            ], now: now, calendar: zone)
         let rows = summary["days"] as? [[String: Any]] ?? []
         check(rows.map { $0["date"] as? String } == ["2026-12-22", "2026-12-23"], "a row for each day, with its date")
         check(rows[0]["steps"] as? Int == 8123 && rows[1]["steps"] == nil, "a day with no steps found says nothing, never zero")
-        let run = (rows[0]["workouts"] as? [[String: Any]])?.first
-        check(run?["type"] as? String == "running" && run?["start"] as? String == "23:50" && run?["minutes"] as? Int == 31, "a workout on the day it started")
+        let done = rows[0]["workouts"] as? [[String: Any]] ?? []
+        check(done.map { $0["type"] as? String } == ["running", "yoga"] && done[0]["count"] as? Int == 2 && done[0]["minutes"] as? Int == 51, "a day's workouts add up by type, on the day they started")
+        check(Set(done.flatMap(\.keys)) == ["type", "count", "minutes"] && summary["timeZone"] == nil, "neither the time of a workout nor where the person is leaves the iPhone")
         check(summary["notFoundOrNoAccess"] as? [String] == ["sleep"], "a kind with nothing is not found or not allowed")
-        check(summary["today"] as? String == "2026-12-23" && summary["timeZone"] as? String == "America/Sao_Paulo", "today and the zone, to read the dates by")
+        check(summary["today"] as? String == "2026-12-23", "today, to read the dates by")
         let onlySteps = request(["kinds": ["steps"], "from": "2026-12-22", "to": "2026-12-22"], zone, now)!
         let narrow = Rules.summary(onlySteps, steps: [:], sleep: [onlySteps.days[0]: 400], workouts: [], now: now, calendar: zone)
         check((narrow["days"] as? [[String: Any]])?.first?.keys.sorted() == ["date"], "only the kinds asked for")

@@ -10,7 +10,6 @@ enum MexericaDeviceAppsHealthRules {
 
     static let defaultDays = 7
     static let maxDays = 31
-    static let maxWorkoutsPerDay = 20
     /// Sleep from this hour on belongs to the next day, so a night counts whole on the day it ends.
     static let nightStartHour = 18
 
@@ -108,27 +107,22 @@ enum MexericaDeviceAppsHealthRules {
     static func summary(
         _ request: Request, steps: [Date: Int], sleep: [Date: Int], workouts: [Workout], now: Date, calendar: Calendar
     ) -> [String: Any] {
-        let clock = { (date: Date) -> String in
-            let parts = calendar.dateComponents([.hour, .minute], from: date)
-            return String(format: "%02d:%02d", parts.hour ?? 0, parts.minute ?? 0)
-        }
         let byDay = Dictionary(grouping: workouts.sorted { $0.start < $1.start }) { calendar.startOfDay(for: $0.start) }
         let rows = request.days.map { day -> [String: Any] in
             var row: [String: Any] = ["date": dayText(day, calendar)]
             if request.kinds.contains(.steps), let count = steps[day] { row["steps"] = count }
             if request.kinds.contains(.sleep), let minutes = sleep[day] { row["sleepMinutes"] = minutes }
             if request.kinds.contains(.workouts), let list = byDay[day] {
-                row["workouts"] = list.prefix(maxWorkoutsPerDay).map {
-                    ["type": $0.type, "start": clock($0.start), "minutes": $0.minutes] as [String: Any]
+                row["workouts"] = Dictionary(grouping: list, by: \.type).sorted { $0.key < $1.key }.map { type, done in
+                    ["type": type, "count": done.count, "minutes": done.reduce(0) { $0 + $1.minutes }] as [String: Any]
                 }
-                if list.count > maxWorkoutsPerDay { row["moreWorkouts"] = list.count - maxWorkoutsPerDay }
             }
             return row
         }
         let keys: [Kind: String] = [.steps: "steps", .sleep: "sleepMinutes", .workouts: "workouts"]
         let missing = request.kinds.filter { kind in !rows.contains { $0[keys[kind] ?? ""] != nil } }
         return [
-            "today": dayText(now, calendar), "timeZone": calendar.timeZone.identifier, "days": rows,
+            "today": dayText(now, calendar), "days": rows,
             "notFoundOrNoAccess": missing.map(\.rawValue),
         ]
     }
