@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_notices_title">Dla ciebie</string>
+    <string name="mexerica_notices_load_failed">Nie udało się wczytać Twoich powiadomień.</string>
+    <string name="mexerica_notices_save_failed">Nie udało się zapisać</string>
+    <string name="mexerica_notices_rules_full">Osiągnięto limit reguł. Cofnij jedną w sekcji Czego nauczyła się Berga.</string>
+    <string name="mexerica_notices_learned_now">Berga nauczyła się z Twoich odpowiedzi</string>
+    <string name="mexerica_notices_undo">Cofnij</string>
+    <string name="mexerica_notices_dismiss">Odrzuć</string>
+    <string name="mexerica_notices_urgent">Pilne</string>
+    <string name="mexerica_notices_sooner">Wcześniej</string>
+    <string name="mexerica_notices_later">Później</string>
+    <string name="mexerica_notices_not_needed">Niepotrzebne</string>
+    <string name="mexerica_notices_twice">Dwa razy z rzędu: %1$s</string>
+    <string name="mexerica_notices_effect_sooner">Pojawia się od razu</string>
+    <string name="mexerica_notices_effect_later">Trafia do podsumowania dnia</string>
+    <string name="mexerica_notices_effect_never">Nie pojawia się</string>
+    <string name="mexerica_notices_kept">Zachowane na podsumowanie dnia</string>
+    <string name="mexerica_notices_learned">Czego nauczyła się Berga</string>
+    <string name="mexerica_notices_learned_help">Dwie takie same odpowiedzi z rzędu stają się regułą. Możesz ją tu cofnąć.</string>
+    <string name="mexerica_notices_learned_none">Na razie nic.</string>
+    <string name="mexerica_notices_held">Teraz wstrzymane: %1$d</string>
+    <string name="mexerica_notices_mail">E-mail</string>
+    <string name="mexerica_notices_meetings">Spotkania</string>
+    <string name="mexerica_notices_pull">Pull request odblokowany</string>
+</resources>

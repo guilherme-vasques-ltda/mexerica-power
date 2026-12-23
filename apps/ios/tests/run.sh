@@ -123,6 +123,10 @@ swiftc -parse-as-library -default-isolation MainActor nuphos-ios/Services/Chat/J
 # Berga on the Bots list: the count, the routes and the answers, with and without the server's Berga (MEP-657).
 swiftc -parse-as-library nuphos-ios/Mexerica/Berga/MexericaBerga.swift tests/MexericaBergaTests.swift -o "$test_dir/mexerica-berga-tests"
 "$test_dir/mexerica-berga-tests"
+# Berga's notices in the Tower: the answers, what the summary told and an older server (MEP-322).
+swiftc -parse-as-library -default-isolation MainActor nuphos-ios/Services/Chat/JSONValue.swift nuphos-ios/Mexerica/Berga/Notices/BergaNotices.swift \
+  nuphos-ios/Mexerica/Berga/Notices/BergaNoticesModel.swift tests/BergaNoticesTests.swift -o "$test_dir/berga-notices-tests"
+"$test_dir/berga-notices-tests"
 # Projects' pure rules: capabilities, names the server accepts, the bodies sent, a project's rows (MEP-500).
 swiftc -parse-as-library tests/support/LinuxLocalized.swift nuphos-ios/Mexerica/Projects/MexericaProjects.swift tests/MexericaProjectsTests.swift -o "$test_dir/mexerica-projects-tests"
 # A removed person: the app's label, never the server's English name, only for an exact true (MEP-1272).
