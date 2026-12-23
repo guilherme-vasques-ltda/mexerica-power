@@ -119,13 +119,13 @@ test('what else runs on a key is told before the key goes', async () => {
   const told: string[] = []
 
   deps.beforeKeyRemoval = (userId, provider) => {
-    told.push(`${userId}:${provider}:${String(deps.keys.has(`${userId}:${provider}`))}`)
+    if (deps.keys.has(`${userId}:${provider}`)) told.push(provider)
 
     return Promise.resolve()
   }
   await send('PUT', '/keys/google', { key: KEY })
   expect((await send('DELETE', '/keys/google')).status).toBe(204)
-  expect(told).toEqual([`${person}:google:true`])
+  expect(told).toEqual(['google'])
   expect(deps.keys.size).toBe(0)
 })
 

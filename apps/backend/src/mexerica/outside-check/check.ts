@@ -69,6 +69,7 @@ const CUT_CHARS = 8 * 1024
 const DECODED_CHARS = 2000
 /** One webhook Trigger never uses more than this part of the owner's day. */
 export const TRIGGER_SHARE = 1 / 4
+
 const DAY_MS = 24 * 60 * 60 * 1000
 
 /** A key that failed rests this long before it is tried again. */
