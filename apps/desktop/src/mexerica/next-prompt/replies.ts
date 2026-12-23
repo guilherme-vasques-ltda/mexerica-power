@@ -57,27 +57,29 @@ export function answerable(
 
 /**
  * Suggested replies for the person's private chat with their Bot. `free` says nothing else in
- * the chat waits for them: a question, an approval or a plan always comes first.
+ * the chat waits for them: a question, an approval or a plan always comes first. While the Bot is
+ * still `working` they are written, so they are ready when it finishes, and never shown.
  */
 export function useReplySuggestions(
   teamId: string,
   channelId: string,
   messages: readonly AgentPersistedMessage[],
-  free: boolean,
+  { free, working }: { free: boolean; working: boolean },
 ): ReplyOffer | undefined {
   const userId = useCurrentUser()?.id
   const shows = useShowsNextPrompt()
   const { value } = useReplySwitch(free ? teamId : undefined)
-  const id =
-    free && shows && value?.enabled && value.ai === 'ready' ? answerable(messages) : undefined
+  const newest = answerable(messages)
+  const id = free && shows && value?.enabled && value.ai === 'ready' ? newest : undefined
   const [settled, setSettled] = useState<string>()
 
+  // Counted from the message itself: another one from the Bot starts it over.
   useEffect(() => {
-    if (!id) return
-    const timer = setTimeout(() => setSettled(id), SETTLE_MS)
+    if (!newest) return
+    const timer = setTimeout(() => setSettled(newest), SETTLE_MS)
 
     return () => clearTimeout(timer)
-  }, [id])
+  }, [newest])
   const { data } = useQuery({
     queryKey: queryKeys.replySuggestions(teamId, userId ?? '', channelId, id ?? ''),
     queryFn: () => window.api.mexericaReplySuggestions(channelId, id!),
@@ -86,7 +88,7 @@ export function useReplySuggestions(
     retry: false,
   })
 
-  if (!id || data?.messageId !== id || data.suggestions.length === 0) return undefined
+  if (!id || working || data?.messageId !== id || data.suggestions.length === 0) return undefined
 
   return { teamId, id, options: data.suggestions.slice(0, MAX_OPTIONS) }
 }

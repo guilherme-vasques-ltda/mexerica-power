@@ -100,8 +100,10 @@ async function mount(node: React.ReactNode) {
 
 let offer: ReplyOffer | undefined
 
-function Chat({ messages, free = true }: { messages: AgentPersistedMessage[]; free?: boolean }) {
-  const current = useReplySuggestions('team', 'chat', messages, free)
+type ChatProps = { messages: AgentPersistedMessage[]; free?: boolean; working?: boolean }
+
+function Chat({ messages, free = true, working = false }: ChatProps) {
+  const current = useReplySuggestions('team', 'chat', messages, { free, working })
 
   useEffect(() => {
     offer = current
@@ -135,7 +137,7 @@ test('asks once for the message the Bot settled on, and drops it when the chat m
   await settle()
   expect(asked.mock.calls).toEqual([['chat', 'm2']])
   expect(offer).toEqual({ teamId: 'team', id: 'm2', options: ['Qual o prazo?', 'Prefiro a azul'] })
-  // A question, an approval or the Bot at work comes first, and nothing is asked again after it.
+  // A question or an approval comes first, and nothing is asked again after it.
   await view.rerender(<Chat messages={[first, last]} free={false} />)
   expect(offer).toBeUndefined()
   await view.rerender(<Chat messages={[first, last]} />)
@@ -143,6 +145,24 @@ test('asks once for the message the Bot settled on, and drops it when the chat m
   await view.rerender(<Chat messages={[first, last, said('m3', 'user')]} />)
   expect(offer).toBeUndefined()
   await settle()
+  expect(asked).toHaveBeenCalledTimes(1)
+  await view.done()
+})
+
+test('they are written while the Bot closes its turn, shown once it is done, never for a passing message', async () => {
+  const first = said('m1', 'agent')
+  const last = said('m2', 'agent')
+  const view = await mount(<Chat messages={[first]} working />)
+
+  await act(() => Bun.sleep(400))
+  await view.rerender(<Chat messages={[first, last]} working />)
+  await act(() => Bun.sleep(400))
+  expect(asked).not.toHaveBeenCalled()
+  await settle()
+  expect(asked.mock.calls).toEqual([['chat', 'm2']])
+  expect(offer).toBeUndefined()
+  await view.rerender(<Chat messages={[first, last]} />)
+  expect(offer?.id).toBe('m2')
   expect(asked).toHaveBeenCalledTimes(1)
   await view.done()
 })

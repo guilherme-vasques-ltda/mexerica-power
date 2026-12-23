@@ -440,14 +440,17 @@ export function ChannelPane({
     teamId,
     channelId,
     messages,
-    Boolean(visible && bot && botOwned && detail && !detail.readOnly) &&
-      !preparingFirstReply &&
-      !replying &&
-      !methodProposal &&
-      !pluginPlans.pinned &&
-      approvals.length === 0 &&
-      topicQuestions.length === 0 &&
-      !questions.rows.some(({ key }) => key.startsWith('question-')),
+    {
+      free:
+        Boolean(visible && bot && botOwned && detail && !detail.readOnly) &&
+        !replying &&
+        !methodProposal &&
+        !pluginPlans.pinned &&
+        approvals.length === 0 &&
+        topicQuestions.length === 0 &&
+        !questions.rows.some(({ key }) => key.startsWith('question-')),
+      working: preparingFirstReply,
+    },
   )
   const timelineRows = useMemo(
     () =>
