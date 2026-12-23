@@ -1,5 +1,6 @@
+import { onlyByTap } from './car'
 import { verdictOf } from './consent'
-import { SAID, answerNote } from './words'
+import { SAID, answerNote, tapNote } from './words'
 
 import type { Said as Answer } from './ask'
 import type { Card, CardReader } from './card-reader'
@@ -33,6 +34,7 @@ export async function answerCard(
     const read = cards.readWhole()
 
     if (!read || !ledger.follows(utterance, read.at, options.wordTimes)) return 'changed'
+    if (onlyByTap(card.ask, options.car)) return 'tap'
     if (verdict === 'unclear' || (verdict === 'other' && card.ask.kind !== 'open')) return 'unclear'
     // Judged with something begun before the end of the reading, it may be that and no answer.
     if (said.words.some((one) => !ledger.follows(one, read.at, options.wordTimes))) return 'unclear'
@@ -96,6 +98,7 @@ export async function answerSaid(
   lost: boolean,
 ) {
   if (!result) return undefined
+  if (result === 'tap') return cards.card && options.car && tapNote(cards.card.ask, options.car)
   if (result !== 'changed') return answerNote(result, cards.card?.ask.kind === 'open')
   // The next session is read what waits, whole, as soon as it opens.
   if (lost) return undefined

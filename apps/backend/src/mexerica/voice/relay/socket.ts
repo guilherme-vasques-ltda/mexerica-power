@@ -11,6 +11,7 @@ import { livePace } from '../voice-tuning'
 
 import { botCallSettings } from './bot-call-settings'
 import { RelayCall } from './call'
+import { CAR_LINE } from './car'
 import { guarded } from './chat'
 import { silenceFor, watchAll } from './ending'
 import { geminiBotAllowed, mountGeminiBot, reachesBot } from './gemini-bot'
@@ -197,6 +198,7 @@ export function mountRelayRoutes(
           ...(gemini ? { wordTimes: false as const } : {}),
           owner: { userId: ticket.userId, sessionId: ticket.sessionId },
           language: ticket.language,
+          ...(ticket.car ? { car: ticket.cards ? ('buttons' as const) : ('list' as const) } : {}),
           card: (card) => call?.send({ type: 'card', ...card }),
           ...(ticket.cards && {
             cardState: (id, state) => call?.send({ type: 'card_state', id, state }),
@@ -216,6 +218,8 @@ export function mountRelayRoutes(
     }
     const connect = async (onEvent: UpstreamListener, signal: AbortSignal) => {
       const who = operator ? await whoSpeaks(relay.persona(ticket)) : []
+
+      if (operator && ticket.car) who.push(CAR_LINE)
 
       return ticket.provider === 'google'
         ? startGeminiLive({

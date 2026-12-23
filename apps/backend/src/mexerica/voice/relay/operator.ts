@@ -1,5 +1,6 @@
 import { Again } from './again'
 import { BotRequests } from './bot-requests'
+import { onlyByTap } from './car'
 import { answerCard, answerSaid, tapCard } from './card-answer'
 import { CardReader } from './card-reader'
 import { systemClock } from './clock'
@@ -32,6 +33,9 @@ import type { Upstream, UpstreamEvent } from './upstream/types'
  */
 
 const POLL_MS = 2_000
+/** A button's yes looks this often, and this long, for the end of what the person is saying. */
+const HEARING_MS = 100
+const HEARING_MAX_MS = 15_000
 
 export class LiveOperator {
   readonly ledger: TurnLedger
@@ -68,9 +72,11 @@ export class LiveOperator {
       ledger: this.ledger,
       say: (text) => this.say(text),
       ask: (text) => (this.done ? undefined : this.notes.once(text)),
-      shown: (id) => options.card({ id, canAllowByVoice: true }),
+      shown: (id) =>
+        options.card({ id, canAllowByVoice: !onlyByTap(this.cards.card?.ask, options.car) }),
       state: options.cardState,
       busy: () => this.done || this.notes.lost || this.routing > 0,
+      car: options.car,
     })
     this.bot = new BotRequests({
       clock: this.clock,
@@ -249,8 +255,12 @@ export class LiveOperator {
     const { chat } = this.options
 
     if (proposal.name === 'send_to_bot') {
-      // A yes or no while a card waits is for the card, whatever the router made of it.
-      if (this.cards.waits() && bareAnswer(utterance.text))
+      const ask = this.cards.card?.ask
+      const tapped = ask?.kind === 'open' && onlyByTap(ask, this.options.car)
+
+      // A yes or no while a card waits is for the card, whatever the router made of it. So is all
+      // that is said to an approval asked as a question in the car: the Bot would take it for a yes.
+      if (this.cards.waits() && (tapped || bareAnswer(utterance.text)))
         return this.answered(this.cards.card?.id ?? '', utterance, task, said)
       const echo = this.held(utterance)
 
@@ -283,8 +293,17 @@ export class LiveOperator {
 
   /** A button of the app for the card being read (card-answer.ts). */
   readonly tapped = (card: string, allow: boolean) => {
-    if (!this.done && !this.notes.lost)
-      void tapCard(this, card, allow).then((result) => this.took(card, result, null))
+    void this.tap(card, allow, this.clock.now() + HEARING_MAX_MS)
+  }
+
+  /** What is being said or understood may be a no, which wins over a yes tapped meanwhile. */
+  private async tap(card: string, allow: boolean, until: number) {
+    if (this.done || this.notes.lost) return
+    const hearing = allow && (this.routing > 0 || this.ledger.listening())
+
+    if (!hearing) return this.took(card, await tapCard(this, card, allow), null)
+    if (this.clock.now() >= until) return this.took(card, 'tap', null)
+    this.clock.after(HEARING_MS, () => void this.tap(card, allow, until))
   }
 
   private async took(card: string, result: ApprovalResult | undefined, task: string | null) {

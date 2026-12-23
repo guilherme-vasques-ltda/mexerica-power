@@ -415,6 +415,28 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('what waits on the person in a ca
     )
   })
 
+  test('an approval asked as a question or a form is told apart from an ordinary question', async () => {
+    for (const [category, approval] of [
+      ['approval', true],
+      ['risk_tradeoff', true],
+      ['preference', undefined],
+    ] as const) {
+      await question({ category, question: 'Seguir com a mudança?' })
+      expect((await ask('Seguir com a mudança?'))?.approval).toBe(approval)
+    }
+    await defaultElicitationStore.create({
+      teamId: TEAM,
+      sessionId: BOT,
+      actorUserId: OWNER,
+      serverId: 's3',
+      serverName: 'Banco',
+      mode: 'form',
+      message: 'Pagar',
+      fields: [{ key: 'value', label: 'Valor', type: 'integer', required: true }],
+    } as never)
+    expect((await ask('Banco: Pagar'))?.approval).toBe(true)
+  })
+
   test('what already waited when the call opened is not brought up', async () => {
     await question({ category: 'preference', question: 'De ontem?', askedAt: new Date(0) })
     const now = asksOf({ userId: OWNER, sessionId: BOT, teamId: TEAM }, () => Promise.resolve(true))

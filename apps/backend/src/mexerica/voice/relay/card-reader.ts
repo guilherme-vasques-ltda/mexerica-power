@@ -2,6 +2,7 @@ import { SPEECH_GAP_MS } from './turns'
 import { askNote, askParts, screenNote } from './words'
 
 import type { Ask } from './ask'
+import type { CarCall } from './car'
 import type { Clock } from './clock'
 import type { Part } from './reading'
 import type { CardState } from './protocol'
@@ -44,6 +45,7 @@ type Reads = {
   state?: (id: string, state: CardState) => void
   /** The call is over, or what was just said is being understood: nothing is read over it. */
   busy: () => boolean
+  car?: CarCall
 }
 
 export class CardReader {
@@ -133,10 +135,10 @@ export class CardReader {
   }
 
   private read(card: Card) {
-    const { ledger, ask } = this.reads
+    const { ledger, ask, car } = this.reads
 
     ledger.told()
-    const eventId = ask(askNote(card, card.tries > 0))
+    const eventId = ask(askNote(card, card.tries > 0, car))
 
     card.tries++
     if (eventId) ledger.announce(card.id, eventId, card.parts[card.at]?.judged ?? '')

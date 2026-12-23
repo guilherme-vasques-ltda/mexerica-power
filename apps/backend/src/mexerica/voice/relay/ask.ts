@@ -12,6 +12,8 @@ export type Ask = {
   /** All it will run with, from the server's own record of it. */
   fields?: Field[]
   choices?: string[]
+  /** A question or a form whose answer is an approval, though it takes more than a yes or no. */
+  approval?: true
   /** For the screen because the call cannot read it whole. */
   unread?: true
 }

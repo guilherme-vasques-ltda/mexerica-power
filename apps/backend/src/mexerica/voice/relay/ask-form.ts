@@ -48,6 +48,7 @@ export function form(
     fields: fieldsOf(field?.description, 'details'),
     choices:
       field && 'options' in field ? (field.options ?? []).map(({ label }) => label) : undefined,
+    approval: true,
     rev: [record.revision, field?.key],
     reply: async (said) => {
       const { revision } = record
