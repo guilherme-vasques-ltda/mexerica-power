@@ -23,6 +23,14 @@ enum SvgImage {
 }
 
 #if canImport(UIKit) && canImport(WebKit)
+/// Proof only.
+@MainActor func provaTrace(_ line: String) {
+    guard let path = ProcessInfo.processInfo.environment["PROVA_SVG_TRACE"] else { return }
+    let data = Data("\(String(format: "%.3f", Date().timeIntervalSince1970)) \(line)\n".utf8)
+    if let file = FileHandle(forWritingAtPath: path) { file.seekToEndOfFile(); file.write(data); try? file.close() }
+    else { try? data.write(to: URL(fileURLWithPath: path)) }
+}
+
 extension SvgImage {
     struct Failure: Error {}
 
@@ -59,12 +67,18 @@ extension SvgImage {
         /// WebKit now and then never answers. The logo it left waiting gives its turn to the others, which go on
         /// with a new page, and tries again after them.
         func render(_ data: Data, side: Int, limits: [Duration]) async throws -> UIImage {
+            let id = String(UUID().uuidString.prefix(4))
+            provaTrace("\(id) asked")
             for limit in limits {
                 await takeTurn()
                 defer { passTurn() }
                 do {
-                    return try await draw(data, side: side, limit: limit)
+                    provaTrace("\(id) try \(limit)")
+                    let image = try await draw(data, side: side, limit: limit)
+                    provaTrace("\(id) drawn")
+                    return image
                 } catch is Stalled {
+                    provaTrace("\(id) STALLED \(limit)")
                     web?.navigationDelegate = nil
                     web = nil
                 }
@@ -88,6 +102,7 @@ extension SvgImage {
                 self.loaded = loaded
                 web.loadHTMLString(SvgImage.page(for: data, side: side), baseURL: nil)
             }
+            provaTrace("loaded")
             let config = WKSnapshotConfiguration()
             config.rect = CGRect(x: 0, y: 0, width: side, height: side)
             config.afterScreenUpdates = true
