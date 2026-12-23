@@ -173,6 +173,17 @@ Open **Bot resource use** near the bottom of the sidebar to see the processor an
 
 The first version does not show work started by separately installed programs or on other computers, even if they belong to the same team. It never acts on either. It is offered by servers that support it and can be turned off by the server administrator. The readings stay on this computer.
 
+## Send a .zip to a Bot
+
+Attach a `.zip` to a message and the Bot receives, with it, the list of the files inside and the text of the ones that can be read: plain text files (notes, CSV, code and similar) and PDFs that have text. The Bot also gets the file itself, so it can open the rest with its own tools when you ask.
+
+- **Limits:** a `.zip` of up to **25 MB**; the first **3** in one message; the first **200** files listed and up to **50** read, each up to **10 MB** and **50 MB** in all once opened. About **20,000 characters** of text go to the Bot, at most 8,000 from one file.
+- **Only listed, never opened:** a `.zip` inside the `.zip`, a file with a password (send a copy without the password), a link, and a file whose name points outside the folder.
+- Images, Word, Excel and PowerPoint files inside the `.zip` are listed without their text.
+- If the `.zip` is damaged, too large or takes too long, your message is still sent and the Bot is told it could not be listed.
+- The server opens the `.zip` to do this and does not keep the text it read. The message search does not look inside `.zip` files.
+- In a channel, or in a file that arrives from Slack during a task, the Bot gets the `.zip` without this list and opens it with its own tools.
+
 ## Window capture (Desktop)
 
 In a Job, Project or Bot chat, open the attachment menu and choose **Capture window**, or press **⌘⇧2** (Ctrl+Shift+2 on Windows and Linux). On macOS, Mexerica steps aside and captures the window right behind it; pressing the shortcut while another app is in front captures that app's window. On macOS the window's on-screen text also arrives as a removable **Window text** chip, with secrets replaced by `[redacted]`. On Windows and Linux a picker shows the open windows, and the chosen one arrives as an image only. The picture is a normal image attachment, so you can draw on it before sending. Nothing is sent automatically: review the draft and send it yourself. Mexerica windows, payment and bank apps or pages, password managers, System Settings and the apps you protected in the screen assistant settings are never captured. If macOS Screen Recording is off, Mexerica tells you and offers **Allow screen recording**. Turn the feature off in **Settings → Appearance → Window capture** (on by default); that also turns off the shortcut and the menu item.
@@ -186,7 +197,7 @@ In Bots, Session groups and the folded Bot helper jobs list, compact counters sh
 When the person comes back to a Job, a Bot chat or a group after 30 minutes or more, and something changed, a small card sits above the message box:
 
 - **You asked**: the person's own last message, cut short, with secrets hidden.
-- **Since then**: how many replies or messages arrived, with **Go to the first one**. In a Job it also counts the files changed on this computer. If the Bot ticked steps of its own checklist, it says how many, who says so (**The Bot says** or **The app checked**) and how long ago.
+- **Since then**: how many replies or messages arrived, with **Go to the first one**. In a Job it also counts the files changed on this computer. If the Bot ticked steps of its own checklist, it says how many, who says so (**The Bot says** or **The app checked**) and how long ago. A GitHub pull request linked to the conversation gets its own line when it was linked, passed or failed its checks, or was merged since, with how long ago. That is what the server had already stored: the card does not wait for GitHub.
 - **Needs you**: the open questions and approvals, with **Show**, which goes to them. Answering still happens only in the original card.
 
 It uses only what the app already has: no AI writes it and nothing extra is spent. A part with nothing to say is left out, and with nothing new there is no card. It goes away when the person dismisses it, writes a message or a turn starts, and a dismissed card returns only with something new. The time of the last visit stays on this device, per account. Turn it off in **Settings → Appearance → Where you left off** (on by default). iPhone and Android do not have it.
@@ -203,6 +214,14 @@ In a Job, to go back to an earlier point, hover one of the Bot's earlier replies
 - **When:** wait for the reply to end (or stop it), let queued messages go, and answer any open question or approval first.
 - **Phones:** the iPhone and Android apps show the conversation already rewound when it is reopened, but do not offer the action yet. An app that still shows the old messages cannot bring them back by sending.
 - **Older servers:** the action does not appear. A server administrator can also turn it off.
+
+## Mark a conversation as unread (Desktop)
+
+To come back to something later, mark it unread. In a Job, hover a reply and choose **Mark as unread from here**; in a chat with a Bot, right-click the message. To mark the whole conversation, right-click it in the sidebar and choose **Mark as unread**. The conversation is highlighted in the list again and counts as unread on all your devices, including the phone apps. A line that says **Unread** stays above the reply you marked, and opening the conversation again takes you to it; if that message is gone, the conversation opens at its end.
+
+- **While it is open:** a conversation you mark stays unread until you leave it and come back. **Mark as read**, in the same place, takes the mark back right away.
+- **Only for you:** in a chat with other people, nobody else's unread state changes, and no notification is sent.
+- **Where it does not appear:** on work inside a Bot (it has no highlight of its own), on a conversation with no reply yet, and with a server that has not been updated. The phone apps show the mark, but do not offer the action yet; an app that has not been updated may show the conversation as read until it restarts, and reading there clears the mark.
 
 ## Effort when the model or AI changes
 A saved effort level that the new model or AI does not offer is carried to the closest level it does offer (the higher one when two are equally close, so `xhigh` can become `max`), instead of going back to the default. A level you choose now is never swapped: if it is not offered, the choice is refused.
