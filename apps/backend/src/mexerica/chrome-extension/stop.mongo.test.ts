@@ -284,6 +284,94 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('a stop in Chrome', () => {
     expect(await goesOut(another)).toBe(false)
   })
 
+  test('work started in the name of another Bot stops with the conversation that asked', async () => {
+    const step = () => ({
+      ...from(another),
+      askedFrom: { sessionId: bot, at: new Date().toISOString() },
+    })
+
+    await startTurn(person())
+    await startTurn(step(), helper)
+    await Promise.all([holdChrome(scope, first), savePause(scope, first)])
+    expect(await goesOut(helper)).toBe(false)
+    await saveContinue(scope, first)
+    releaseChrome(scope, first)
+    expect(await goesOut(helper)).toBe(true)
+    await Promise.all([endChrome(scope, first), saveEnd(scope)])
+    expect(await goesOut(helper)).toBe(false)
+    await startTurn(systemSender('trigger:1', 'trigger'))
+    await startTurn(step(), helper)
+    expect(await goesOut(helper)).toBe(true)
+  })
+
+  test('stopped work does not come back behind an automation', async () => {
+    await startTurn(person())
+    await saveEnd(scope)
+    await startTurn(systemSender('trigger:1', 'trigger'))
+    expect(await goesOut()).toBe(true)
+    await startTurn(systemSender('notice', 'notice'))
+    expect(await goesOut()).toBe(false)
+    await startTurn(systemSender('trigger:1', 'trigger'))
+    await agentConversations().updateOne(
+      { sessionId: bot },
+      { $unset: { 'claudeCodePreviewContext.activeTurnKey': '' } },
+    )
+    expect(await goesOut()).toBe(false)
+  })
+
+  test('a message sent with a command-line token is no new request', async () => {
+    await startTurn(person())
+    await saveEnd(scope)
+    await startTurn({ ...person(), cliTokenId: 'token' })
+    expect(await goesOut()).toBe(false)
+  })
+
+  test('a stop reaches work passed on many times through a group, in little time', async () => {
+    const bots = Array.from({ length: 10 }, (_, index) => `hop-${String(index)}-${team}`)
+    const rounds = 6
+
+    await startTurn(person())
+    await agentConversations().insertMany(
+      bots.map((sessionId) => ({
+        sessionId,
+        teamId: team,
+        userId: owner,
+        title: sessionId,
+        firstMessage: '',
+        messageCount: 0,
+        createdAt: new Date(),
+        claudeCodePreviewContext: { activeTurnKey: `round-${String(rounds - 1)}` },
+        mexericaChromeAsks: Array.from({ length: rounds }, (__, round) => ({
+          turnKey: `round-${String(round)}`,
+          at: new Date(Date.now() + round * 20 + bots.indexOf(sessionId)),
+          apart: true,
+          chats: [{ id: group, from: 0 }],
+        })),
+      })) as never,
+    )
+    await agentMessages().insertMany(
+      Array.from({ length: bots.length * rounds }, (_, index) => ({
+        sessionId: group,
+        messageId: `hop-${String(index)}`,
+        role: 'user',
+        index,
+        parts: [],
+        metadata: {
+          ...from(index ? bots[(index - 1) % bots.length]! : bot),
+          sentAt: new Date(Date.now() + index * 2).toISOString(),
+        },
+        createdAt: new Date(),
+      })) as never,
+    )
+    await Bun.sleep(200)
+    const began = Date.now()
+
+    expect(await goesOut(bots.at(-1))).toBe(true)
+    expect(Date.now() - began).toBeLessThan(1000)
+    await saveEnd(scope)
+    expect(await goesOut(bots.at(-1))).toBe(false)
+  })
+
   test('a stop in a conversation the person cannot read is not kept', async () => {
     const stranger = { userId: new ObjectId().toHexString(), conversationId: bot }
 

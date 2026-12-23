@@ -286,7 +286,7 @@ export async function stampChromeAsk(
   const ask: ChromeAsk = {
     turnKey,
     at: new Date(),
-    ...(await traceOpening(messages, userId, asks.at(-1))),
+    ...(await traceOpening(sessionId, messages, userId)),
     ...(others ? { others } : {}),
     ...(chats.length ? { chats } : {}),
   }
