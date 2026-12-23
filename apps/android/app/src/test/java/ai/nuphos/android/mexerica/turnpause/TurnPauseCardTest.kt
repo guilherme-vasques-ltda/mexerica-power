@@ -120,6 +120,14 @@ class TurnPauseCardTest {
         for (label in listOf("Continue", "Reassign", "Cancel", "Nothing is lost. Choose what happens next.")) compose.onNodeWithText(label).assertDoesNotExist()
     }
 
+    @Test fun aBotPausedElsewhereIsOneLineWithoutAReasonOrButtons() {
+        pauses = """{"pauses":[],"away":[{"sessionId":"bot-a","botName":"Nina"},{"botName":"Lia"}]}"""
+        show { ChannelTurnPauses(chat(bot = null), "synthetic-token", emptyList()) }
+        await("Nina · This Bot is paused. It will reply when it is back.")
+        compose.onNodeWithText("Lia", substring = true).assertDoesNotExist()
+        for (label in listOf("Continue", "Reassign", "Cancel")) compose.onNodeWithText(label).assertDoesNotExist()
+    }
+
     @Test fun aDecisionTakenElsewhereIsSaidWhereTheCardWas() {
         pauses = """{"pauses":[${pause("p1", "bot-a", "Nina")}]}"""
         decision = 409

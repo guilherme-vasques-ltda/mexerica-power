@@ -17,9 +17,13 @@ struct TurnPauseSlot: View {
             ScrollView {
                 VStack(spacing: 8) {
                     ForEach(pauses.items) { pause in
-                        TurnPauseCard(pause: pause, pauses: pauses, namesBot: namesBot, choosing: Binding(
-                            get: { choosing == pause.id }, set: { choosing = $0 ? pause.id : nil }
-                        ))
+                        if pause.code == .away {
+                            awayLine(pause)
+                        } else {
+                            TurnPauseCard(pause: pause, pauses: pauses, namesBot: namesBot, choosing: Binding(
+                                get: { choosing == pause.id }, set: { choosing = $0 ? pause.id : nil }
+                            ))
+                        }
                     }
                     if let note = pauses.note { noteLine(note) }
                 }
@@ -31,6 +35,17 @@ struct TurnPauseSlot: View {
             .frame(maxHeight: min(contentHeight, Self.tallest))
             .padding(.bottom, 4)
         }
+    }
+
+    /// A Bot that waits on a pause of another chat: its name and that it is paused, nothing else.
+    private func awayLine(_ pause: TurnPause) -> some View {
+        Text(verbatim: [pause.botName, pause.headline].compactMap { $0?.isEmpty == false ? $0 : nil }.joined(separator: " · "))
+            .font(Theme.Text.secondary)
+            .foregroundStyle(Theme.muted)
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, 4)
+            .accessibilityIdentifier("turnPause.away")
     }
 
     private func noteLine(_ note: TurnPauses.Outcome) -> some View {
