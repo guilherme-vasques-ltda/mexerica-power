@@ -1,20 +1,18 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import { execFileSync, spawn } from 'node:child_process'
+import { execFileSync } from 'node:child_process'
 import { screen } from 'electron'
 import { CuaHost } from '../../local-runtime/cua-host.ts'
 import type { ServerConfig } from '../../local-runtime/cua-host.ts'
-import { BROWSER_APPS } from '../../../mexerica/own-desktop.ts'
-import { isBounds } from '../../../../../../packages/skyberga/src/v1.2.ts'
 import type { SkybergaGrant } from '../../../../../../packages/skyberga/src/v1.2.ts'
-import { isSurfaceIdentity } from './safety-gate.ts'
-import type { Surface, WindowAddress } from './safety-gate.ts'
+import type { WindowAddress } from './safety-gate.ts'
 import {
   createDriverWindowObserver,
   createDriverPointPinLocator,
   windowSelector,
 } from './driver-window.ts'
 import { driverRecord } from './browser-attachment.ts'
-import { createSurfaceWatch } from './surface-watch.ts'
+import { lookAtSurface, readSurface, watchSurface } from './surface-look.ts'
+import type { Sample } from './surface-look.ts'
 import { createBrowserHost } from './browser-host.ts'
 import { prepareNativeExecution, verifyNativeAction } from './execution-adapter.ts'
 import type { DriverResult } from './session-controller.ts'
@@ -26,59 +24,6 @@ import type { QuickInput } from './quick-input.ts'
 import type { createActionRunner } from './action-runner.ts'
 
 type Runner = Parameters<typeof createActionRunner>[0]
-type Sample = Surface & { windowFrame: Electron.Rectangle; startTime: string }
-/** Asks for the pages of a browser window too. */
-const PAGES = ['--pages', BROWSER_APPS.map(({ source }) => source).join('|')]
-
-/** What the helper said about a window, or null when it is not a whole answer. */
-function sampleOf(value: Sample): Sample | null {
-  if (
-    !isSurfaceIdentity(value) ||
-    !isBounds(value.windowFrame) ||
-    !value.appName ||
-    !value.bundleId ||
-    typeof value.focused !== 'boolean' ||
-    typeof value.windowTitle !== 'string' ||
-    typeof value.startTime !== 'string'
-  )
-    return null
-
-  return { ...value, category: 'ordinary' }
-}
-
-export function readSurface(
-  executable: string,
-  target?: WindowAddress,
-  withPages = false,
-): Sample | null {
-  const window = target ? [String(target.appPid), String(target.windowId)] : []
-  const pages = withPages ? PAGES : []
-
-  try {
-    const value = JSON.parse(
-      execFileSync(executable, ['--surface', ...window, ...pages], {
-        encoding: 'utf8',
-        timeout: withPages ? 500 : 250,
-        maxBuffer: 16384,
-        stdio: ['ignore', 'pipe', 'ignore'],
-      }),
-    ) as Sample
-
-    return sampleOf(value)
-  } catch {
-    return null
-  }
-}
-
-/** The window in front, watched by a helper of its own, for a look that must not wait. */
-export function watchSurface(executable: string) {
-  return createSurfaceWatch({
-    launch: () =>
-      spawn(executable, ['--watch-surface', ...PAGES], { stdio: ['ignore', 'pipe', 'ignore'] }),
-    parse: (value) => sampleOf(value as Sample),
-    look: () => readSurface(executable, undefined, true),
-  })
-}
 
 export function desktopDriver(
   executable: string,
@@ -88,6 +33,7 @@ export function desktopDriver(
   executorPath: string,
 ) {
   let host: CuaHost | undefined
+  const watch = watchSurface(executable)
 
   const surface = (target?: WindowAddress): Sample | null => readSurface(executable, target, true)
 
@@ -257,6 +203,8 @@ export function desktopDriver(
 
   return {
     surface,
+    look: () => lookAtSurface(executable),
+    glance: () => watch.read(),
     focus,
     snapshot,
     locate,

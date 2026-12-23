@@ -1,7 +1,7 @@
 // Live asks what window is in front many times a second, and starting the helper for each answer
 // holds the process that also receives the Pause button (MEP-1926). Here one helper stays on while
-// someone asks. Its answer counts only while it is fresh; otherwise the window is looked at again,
-// as before, so an old answer never allows anything.
+// someone asks. Its answer counts only while it is fresh. An old one is no answer, and the window is
+// looked at again meanwhile, without holding the process either.
 import type { ChildProcess } from 'node:child_process'
 
 /** The helper looks about every 100 ms; an older answer is not used. */
@@ -14,14 +14,16 @@ type Watcher = Pick<ChildProcess, 'stdout' | 'once' | 'kill'>
 type Options<T> = {
   launch: () => Watcher
   parse: (value: unknown) => T | null
-  /** The fresh look that holds the process. */
-  look: () => T | null
+  /** One look of its own, for when the helper has no fresh answer. */
+  look: () => Promise<T | null>
   now?: () => number
 }
 
 export function createSurfaceWatch<T>({ launch, parse, look, now = Date.now }: Options<T>) {
   let watcher: Watcher | undefined
   let latest: { at: number; surface: T | null } | undefined
+  let looking = false
+  let told = 0
   let asked = 0
   let startedAt = -Infinity
   let idle: ReturnType<typeof setInterval> | undefined
@@ -31,11 +33,28 @@ export function createSurfaceWatch<T>({ launch, parse, look, now = Date.now }: O
 
     watcher = undefined
     latest = undefined
+    told++
     clearInterval(idle)
     old?.kill()
   }
 
+  /** What the helper says while this look runs is newer, so it wins. */
+  function lookAgain() {
+    if (looking) return
+    looking = true
+    const at = now()
+    const before = told
+
+    void look()
+      .catch(() => null)
+      .then((surface) => {
+        looking = false
+        if (told === before) latest = { at, surface }
+      })
+  }
+
   function receive(line: string) {
+    told++
     try {
       const { at, surface } = JSON.parse(line) as { at?: unknown; surface?: unknown }
 
@@ -85,7 +104,10 @@ export function createSurfaceWatch<T>({ launch, parse, look, now = Date.now }: O
       }
       const age = latest ? asked - latest.at : Infinity
 
-      return latest && age >= 0 && age <= FRESH_MS ? latest.surface : look()
+      if (latest && age >= 0 && age <= FRESH_MS) return latest.surface
+      lookAgain()
+
+      return null
     },
     stop,
   }
