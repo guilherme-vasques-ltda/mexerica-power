@@ -6,7 +6,7 @@ import { afterEach, beforeEach, test } from 'node:test'
 
 import { DeliveryFailure } from './delivery-failure.ts'
 import { offlineOutbox } from './offline-outbox.ts'
-import { offlineSender, TOO_OLD_MS } from './offline-send.ts'
+import { BUSY_RETRIES, offlineSender, TOO_OLD_MS } from './offline-send.ts'
 
 import type { KeptSend, OutboxScope } from './offline-outbox.ts'
 import type { SendPorts } from './offline-send.ts'
@@ -210,4 +210,92 @@ test('an older server never gets files or a second copy of an uncertain message'
   world.wake()
   await sender.settled()
   assert.deepEqual(world.delivered, ['text'])
+})
+
+const busyAi = () => new DeliveryFailure(409, 'runtime_not_accepting_message')
+
+test('while the AI is busy the message waits, then goes once and before the ones after it', async () => {
+  const { box, sender, world } = setup()
+  let refusals = 5
+  const taken: string[] = []
+
+  world.answer = (id) => {
+    if (refusals-- > 0) throw busyAi()
+    taken.push(id)
+  }
+  await box().enqueue(scope, message('a'))
+  await box().enqueue(scope, message('b'))
+  sender.kick()
+  await sender.settled()
+  const [first] = await box().list(scope)
+
+  assert.deepEqual([first?.state, first?.sent, first?.busy], ['offline', false, 1])
+  for (let tries = 0; tries < 5; tries++) {
+    world.wake()
+    await sender.settled()
+  }
+  assert.deepEqual(world.waits, [500, 1000, 2000, 3000, 3000])
+  assert.deepEqual(world.posts, ['a', 'a', 'a', 'a', 'a', 'a', 'b'])
+  assert.deepEqual(taken, ['a', 'b'])
+  assert.deepEqual(await box().list(scope), [])
+})
+
+test('after the last try the message stays, and its person can send it again', async () => {
+  const { box, sender, world } = setup()
+
+  world.answer = () => {
+    throw busyAi()
+  }
+  await box().enqueue(scope, message('a'))
+  sender.kick()
+  await sender.settled()
+  for (let tries = 0; tries < BUSY_RETRIES + 5; tries++) {
+    world.wake()
+    await sender.settled()
+  }
+  assert.equal(world.posts.length, 1 + BUSY_RETRIES)
+  const [kept] = await box().list(scope)
+
+  assert.deepEqual([kept?.state, kept?.busy], ['failed', 1 + BUSY_RETRIES])
+  world.answer = () => {}
+  await box().update(scope, 'a', { state: 'offline', busy: undefined })
+  sender.kick()
+  await sender.settled()
+  assert.deepEqual(world.delivered, ['a'])
+})
+
+test('cancelled while the AI is busy, it is never posted again', async () => {
+  const { box, sender, world } = setup()
+
+  world.answer = () => {
+    throw busyAi()
+  }
+  await box().enqueue(scope, message('a'))
+  sender.kick()
+  await sender.settled()
+  await box().remove(scope, 'a')
+  world.wake()
+  await sender.settled()
+  assert.deepEqual(world.posts, ['a'])
+  assert.deepEqual(await box().list(scope), [])
+})
+
+test('only refusals in a row count, and a lost connection keeps its own pace', async () => {
+  const { box, sender, world } = setup()
+  const answers = [busyAi(), new DeliveryFailure(0), busyAi()]
+
+  world.answer = () => {
+    const next = answers.shift()
+
+    if (next) throw next
+  }
+  await box().enqueue(scope, message('a'))
+  sender.kick()
+  await sender.settled()
+  for (let tries = 0; tries < 3; tries++) {
+    world.wake()
+    await sender.settled()
+  }
+  assert.deepEqual(world.waits, [500, 2000, 500])
+  assert.deepEqual(world.delivered, ['a'])
 })

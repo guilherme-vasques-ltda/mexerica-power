@@ -43,6 +43,8 @@ export type OutboxItem = {
   state: 'offline' | 'unconfirmed' | 'failed'
   /** Percent of its files already on the server, while they go. */
   progress?: number
+  /** The AI could not take it yet; `failed` with it, the tries ran out. */
+  busy?: true
 }
 
 export type OutboxCommand =

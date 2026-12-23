@@ -11868,6 +11868,7 @@
   "Waiting for risk.": "ঝুঁকির অপেক্ষায়।",
   "Waiting for someone who can run this workflow to choose how to go on.": "এই কর্মপ্রবাহ চালাতে পারেন এমন কেউ কীভাবে এগোবেন তা বেছে নেওয়ার অপেক্ষায়।",
   "Waiting for steps.": "পদক্ষেপের জন্য অপেক্ষা করছে।",
+  "Waiting for the AI to be ready. The message goes out by itself.": "AI প্রস্তুত হওয়ার অপেক্ষা করা হচ্ছে। বার্তাটি নিজে থেকেই পাঠানো হবে।",
   "Waiting for the QR code…": "QR কোডের জন্য অপেক্ষা করা হচ্ছে...",
   "Waiting for the browser…": "ব্রাউজারের জন্য অপেক্ষা করা হচ্ছে...",
   "Waiting for the computer to come back online": "কম্পিউটার আবার অনলাইনে আসার অপেক্ষায়",

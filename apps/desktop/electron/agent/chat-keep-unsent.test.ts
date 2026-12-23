@@ -108,3 +108,46 @@ test('any other send still says it could not be confirmed', async () => {
     ['chat-unconfirmed', 'end'],
   )
 })
+
+const refused = (details?: unknown) =>
+  mock.method(globalThis, 'fetch', async () =>
+    Response.json(
+      { error: { code: 'runtime_not_accepting_message', message: 'Busy', details } },
+      { status: 409 },
+    ),
+  )
+const typesOf = () => events.map(({ type }) => type)
+
+test('a send the AI cannot take yet is handed to this device at once', async () => {
+  const why: string[] = []
+
+  refused()
+  onUnsentMessage(async (_account, _args, _teamId, reason) => {
+    why.push(reason)
+
+    return true
+  })
+  events.length = 0
+  await startChat({ ...args, keepUnsent: 'turn' })
+  assert.deepEqual(why, ['busy'])
+  assert.deepEqual(typesOf(), ['kept', 'end'])
+})
+
+test('one this device cannot keep, or refused for a full machine, says so as before', async () => {
+  refused()
+  onUnsentMessage(async () => false)
+  events.length = 0
+  await startChat({ ...args, keepUnsent: 'turn' })
+  await startChat(args)
+  assert.deepEqual(typesOf(), ['runtime-not-ready', 'end', 'runtime-not-ready', 'end'])
+
+  refused({ reason: 'machine_memory_full', percent: 95, limit: 90 })
+  onUnsentMessage(() => Promise.reject(new Error('must not be asked')))
+  events.length = 0
+  await startChat({ ...args, keepUnsent: 'turn' })
+  assert.deepEqual(events[0], {
+    type: 'runtime-not-ready',
+    message: 'Busy',
+    memory: { percent: 95, limit: 90 },
+  })
+})
