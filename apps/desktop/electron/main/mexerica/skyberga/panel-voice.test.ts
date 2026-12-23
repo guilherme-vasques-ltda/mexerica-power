@@ -282,15 +282,16 @@ test('the name with no request after it is said, unless the microphone closed', 
   assert.deepEqual(f.shown.at(-1), { type: 'notice', code: 'request_missed' })
   assert.equal(f.state.open, true)
 
-  for (const close of [() => void (f.state.live = true), () => void (f.state.session = null)]) {
-    f.state.live = false
-    f.voice.refresh()
+  // Live takes the microphone, and then the session ends.
+  for (const next of [{ live: true }, { live: false, session: null }]) {
     f.say({ type: 'final', text: 'Skyberga' })
-    close()
+    Object.assign(f.state, next)
     f.voice.refresh()
     f.shown.length = 0
     t.mock.timers.tick(20_000)
     assert.deepEqual(f.shown, [])
+    f.state.live = false
+    f.voice.refresh()
   }
   assert.deepEqual(f.sent, [])
   f.voice.dispose()

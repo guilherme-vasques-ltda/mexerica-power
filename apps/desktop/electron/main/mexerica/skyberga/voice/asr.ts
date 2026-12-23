@@ -16,18 +16,19 @@ import type { UtteranceCommit } from './utterance.ts'
 
 export type AsrEngineId = 'apple-speech' | 'sherpa' | 'fake'
 
+type FinalText = {
+  type: 'final'
+  text: string
+  /** It went past the longest request, and this is only its beginning. */
+  cut?: boolean
+  earlyUsed?: boolean
+  endOfSpeechToTextMs?: number
+}
 export type AsrEvent =
   /** The microphone is open: what is said from now on is heard. */
   | { type: 'ready' }
   | { type: 'partial'; text: string }
-  /** `cut`: it went past the longest request, and this is only its beginning. */
-  | {
-      type: 'final'
-      text: string
-      cut?: boolean
-      earlyUsed?: boolean
-      endOfSpeechToTextMs?: number
-    }
+  | FinalText
   | { type: 'level'; rms: number }
   | { type: 'error'; code: VoiceErrorCode }
 
@@ -114,13 +115,7 @@ export function createAppleSpeechAsrEngine(options: {
       rl.on('line', (line) => {
         if (!active || child !== proc || line.length > MAX_HELPER_LINE) return
         try {
-          const msg = JSON.parse(line) as {
-            type?: unknown
-            text?: unknown
-            rms?: unknown
-            code?: unknown
-            cut?: unknown
-          }
+          const msg = JSON.parse(line) as Record<string, unknown>
 
           if (msg.type === 'ready') emit({ type: 'ready' })
           else if (msg.type === 'end') finished?.()
