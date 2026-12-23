@@ -21,6 +21,7 @@ When there is no internet, or it drops before the server has your message, press
 - **Nothing is lost:** you can leave the conversation or close the app. When the app is open and has internet again, it sends what was waiting by itself, in order, one message at a time in each conversation. On Android the system can also send it with the app closed. A message is delivered once, even if the app had to try several times.
 - **Large files go on from where they stopped:** only the parts the server does not have yet are sent again. The percentage shown is how much is really there. A server may ask for a file again from the start if more than 24 hours passed.
 - **What each status means:** **Waiting for connection** has not been sent; **Delivery unconfirmed** was sent but the answer did not come back, and the app checks again by itself; **Message not sent** was refused, or waited more than 24 hours, and only goes if you ask.
+- **When the AI is not ready (Desktop):** a message the AI cannot take yet, for example while the conversation is moving to another computer, waits in the same place as **Waiting for the AI to be ready**. The app tries again by itself for about a minute and a half, in order, and you can **Cancel** meanwhile. If the AI is still not ready, the message stays there with a notice, and **Try now** sends it again. The phone apps also try again by themselves. With an older server, Desktop asks you to send it again.
 - **Your choices:** **Try now** sends at once; **Cancel** deletes the message and the copies of its files from this device. If a message with **Delivery unconfirmed** had already arrived, Cancel does not take it back from the conversation.
 - **Whose messages:** they belong to the account, team and conversation where they were written. Another account never sends them, and signing out deletes them from the device. If your session ends by itself, they wait for you to sign in to the same account again; on iPhone and Android they are deleted after 30 days without that sign-in.
 - **Limits:** up to 20 messages waiting in each conversation. Answers to a Bot's approval or question cards, live voice and videos sent for the Bot to watch still need internet when you send them.
@@ -204,11 +205,13 @@ A person can let one of their Bots write to them first. It is **off** for every 
 - **It only talks:** the message is text in the private chat between the Bot and the person. No tool runs and nothing is sent anywhere else. Never in a group, and not for a public or archived Bot or for Berga.
 - **Limits:** up to 4 messages a day per Bot and 6 a day for the person from all their Bots together. AI decides whether to write, up to 4 checks a day per Bot, and those checks count in the usual AI usage. With nothing concrete to say, no AI is used.
 - **Quiet:** it respects the Bot's **Quiet hours** (10 PM to 8 AM until changed), the person's own quiet hours, Focus and **Do not disturb**.
+- **Account being deleted:** no Bot writes first. The setting says so and can only be turned off.
+- **Time zone:** all the person's Bots follow the zone of the device where they last changed this, so the quiet hours and the day's limit are the same for all.
 - **No answer:** it waits 1 day, then 2, then 4. After 3 messages in a row without an answer it turns itself off, and the settings say so. Any message from the person in that chat starts the count again.
 - **See what it would say now → Test** shows the message without sending it and uses one of the day's AI checks. **Latest decisions** shows when it wrote or stayed quiet, and why.
 - **iPhone and Android:** open the chat with the Bot → its details → **Start conversations** to turn it on or off and see its quiet hours. Quiet hours, the test and the latest decisions are changed or shown on Desktop only.
 - **In the chat (Desktop):** under a message it started, **Why did I get this?** shows the reason and **Stop starting conversations** turns it off.
-- **Phones:** the message and its notification arrive on iPhone and Android, but turning this on or off is on Desktop only for now. With a server that has not been updated, the setting does not appear.
+- **Phones:** the message and its notification arrive on iPhone and Android. With a server that has not been updated, the setting does not appear.
 
 ## Mentions and choosing a model in a request
 

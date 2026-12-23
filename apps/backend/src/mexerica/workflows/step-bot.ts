@@ -37,16 +37,14 @@ export const ownInProject = (projectId: string, { teamId, userId, sessionId }: R
   agentConversations().findOne({ sessionId, teamId, userId, mexericaProjectId: projectId })
 
 /**
- * Whether the person a step was handed to may still run it: their conversation is in the project,
- * they see it, and their role lets them act on its runs. A step nobody handed over always may.
+ * Whether the person whose Bot a workflow wakes may still run it: their conversation is in the
+ * project, they see it, and their role lets them act on its runs.
  */
-export async function handedMayRun(run: StepRun & Pick<WorkflowRun, 'projectId'>) {
-  if (!handedBot(run)) return true
-  const room = stepRoom(run)
+export async function mayRunIn(projectId: string, room: Room): Promise<boolean> {
   const [bot, project, membership] = await Promise.all([
-    ownInProject(run.projectId, room),
-    mongoProjectStore.get(run.teamId, run.projectId),
-    getTeamMembership(room.userId, run.teamId),
+    ownInProject(projectId, room),
+    mongoProjectStore.get(room.teamId, projectId),
+    getTeamMembership(room.userId, room.teamId),
   ])
 
   return Boolean(

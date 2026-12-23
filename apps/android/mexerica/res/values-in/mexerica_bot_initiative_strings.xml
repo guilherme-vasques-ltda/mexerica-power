@@ -5,6 +5,7 @@
     <string name="mexerica_bot_initiative_switch">Izinkan Bot ini menulis lebih dulu</string>
     <string name="mexerica_bot_initiative_about">Hanya tentang pekerjaannya sendiri: pertanyaan yang menunggu Anda, job yang selesai, atau tenggat. Bot hanya berbicara dan tidak pernah bertindak sendiri.</string>
     <string name="mexerica_bot_initiative_unavailable">Hanya untuk Bot yang memiliki chat pribadi dengan Anda saja.</string>
+    <string name="mexerica_bot_initiative_deleting">Akun Anda sedang dihapus, jadi Bot ini tidak menulis kepada Anda.</string>
     <string name="mexerica_bot_initiative_gave_up">Dimatikan setelah %1$d pesan tanpa jawaban dari Anda.</string>
     <string name="mexerica_bot_initiative_limits">Hingga %1$d pesan per hari, dan %2$d per hari dari semua Bot Anda.</string>
     <string name="mexerica_bot_initiative_quiet">Jam tenang</string>

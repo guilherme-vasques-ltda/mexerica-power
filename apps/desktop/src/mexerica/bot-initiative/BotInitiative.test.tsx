@@ -13,6 +13,7 @@ const BOT = 'bot-1'
 const off = {
   supported: true,
   available: true,
+  deletionPending: false,
   enabled: false,
   quietStart: 1320,
   quietEnd: 480,
@@ -142,6 +143,19 @@ test('a Bot without a private chat cannot be turned on, and one that gave up say
   served = { ...off, turnedOffAt: '2026-12-23T18:00:00Z' }
   await show(section())
   assert.match(box.textContent ?? '', /Turned off after 3 messages/)
+})
+
+test('while the account is being deleted it says so, and can only be turned off', async () => {
+  served = { ...off, available: false, deletionPending: true, enabled: true }
+  reply = () => Promise.resolve({ ...off, available: false, deletionPending: true })
+  await show(section())
+  assert.match(box.textContent ?? '', /Your account is being deleted/)
+  assert.doesNotMatch(box.textContent ?? '', /private chat with you alone|Quiet hours/)
+  await press(toggle())
+  assert.ok(asked[0]?.type === 'set')
+  assert.equal(asked[0].change.enabled, false)
+  await press(toggle())
+  assert.equal(asked.length, 1)
 })
 
 test('the test shows the words without sending, and the latest decisions say why', async () => {

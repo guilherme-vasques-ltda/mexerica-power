@@ -9,9 +9,9 @@ import { SCHEDULED_WORK_SENDER } from '@/lib/agent/message-system-sender'
 import { reminders, setupReminderIndexes } from '@/lib/agent/reminders'
 import { triggerMetadata } from '@/lib/agent/trigger-executor'
 import { closeDb, connectDb } from '@/lib/db'
-import { teams } from '@/lib/identity/shared'
 import { askedByOwner, stampChromeAsk } from '@/mexerica/chrome-extension/asker'
 
+import { removeAccess, seedProject, seedTeam } from './access-test-support'
 import { resetStageRunners, setStageRunners } from './ports'
 import { recover } from './recovery'
 import { workflowStageRunners } from './runners'
@@ -23,11 +23,10 @@ import { STAGE_REPORT_TOOL, START_TOOL, workflowToolModule } from './tools'
 import type { MessageMetadata } from '@/lib/agent/message-metadata'
 import type { StageDef } from './policy'
 
-const teamId = new ObjectId()
-const team = teamId.toHexString()
+const team = new ObjectId().toHexString()
 const ana = new ObjectId().toHexString()
 const bia = new ObjectId().toHexString()
-const projectId = 'project-asked-by'
+const projectId = `project-asked-by-${team}`
 const bot = `wf-asked-${team}`
 const T0 = new Date()
 const later = (seconds: number) => new Date(T0.getTime() + seconds * 1000)
@@ -135,19 +134,8 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('whose request a workflow step is
     await connectDb()
     await setupReminderIndexes()
     await setupWorkflowIndexes()
-    await teams().insertOne({
-      _id: teamId,
-      name: 'asked-by-test',
-      avatarUrl: '',
-      ownerID: new ObjectId(ana),
-      contactEmails: [],
-      createdAt: T0,
-      updatedAt: T0,
-      members: [
-        { userId: new ObjectId(ana), role: 'ADMIN', joinedAt: T0 },
-        { userId: new ObjectId(bia), role: 'EDITOR', joinedAt: T0 },
-      ],
-    } as never)
+    await seedTeam(team, [ana, bia])
+    await seedProject(team, projectId, ana)
   })
   beforeEach(async () => {
     await clean()
@@ -167,7 +155,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('whose request a workflow step is
   })
   afterAll(async () => {
     await clean()
-    await teams().deleteOne({ _id: teamId })
+    await removeAccess(team)
     resetStageRunners()
     await closeDb()
   })

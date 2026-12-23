@@ -95,6 +95,18 @@ export function createPanelVoice(options: PanelVoiceOptions) {
       if (by.mode === 'wake') options.send(text)
       else options.show({ type: by.mode === 'point' ? 'question' : 'transcript', text })
     },
+    onWake: () => {
+      if (here(speaker)) options.show({ type: 'heard' })
+    },
+    onMissed: () => {
+      if (here(take)) options.show({ type: 'notice', code: 'request_missed' })
+    },
+    onCut: (text) => {
+      if (!here(speaker)) return
+      options.used()
+      options.show({ type: 'transcript', text })
+      options.show({ type: 'notice', code: 'request_too_long' })
+    },
     onPhase: () => tell(),
     onNotice: (notice) => {
       if (notice.kind === 'error') failed(notice.code)

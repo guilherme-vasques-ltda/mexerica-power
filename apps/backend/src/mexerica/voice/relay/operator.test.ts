@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 
+import { AGAIN_MS, ANSWER_MS } from './again'
 import { guarded } from './chat'
 import { WORKING_FIRST_MS, WORKING_REPEAT_MS } from './ending'
 import { LiveOperator } from './operator'
@@ -431,6 +432,40 @@ describe('what the Bot asks is asked and answered aloud', () => {
       ],
     ],
   }
+
+  test('words begun before the end of the reading allow nothing through what is said next', async () => {
+    let understood = () => {}
+    let asked = 0
+    const h = harness({
+      router: () =>
+        asked++ > 0
+          ? Promise.resolve(allow())
+          : new Promise((resolve) => {
+              understood = () => resolve(allow())
+            }),
+    })
+    const early = h.speak(600)
+
+    await h.announce()
+    h.operator.upstream(
+      { type: 'transcript', speaker: 'person', text: 'claro, pode ir', ...early },
+      h.seq(),
+    )
+    await h.advance(700)
+    const next = h.speak(600)
+
+    h.operator.upstream(
+      { type: 'transcript', speaker: 'person', text: 'e me fala do tempo', ...next },
+      h.seq(),
+    )
+    understood()
+    await h.advance(2_100)
+    expect(h.asks.at(-1)?.said as string[]).toEqual(['claro, pode ir', 'e me fala do tempo'])
+    expect(h.answers).toEqual([])
+    expect(h.told.at(-1)?.text).toBe(SAID.yesOrNo)
+    await h.say('sim')
+    expect(h.answers).toEqual([['wait-1', 'yes']])
+  })
 
   test('a long one is read in parts, and a yes counts only after the last', async () => {
     const h = harness({ cards: [LONG], proposal: allow() })
@@ -1542,5 +1577,145 @@ describe('a provider session that is lost and replaced', () => {
     delegate(h, 'task-2')
     await h.advance(0)
     expect(h.sent).toEqual(['quantas vendas ontem'])
+  })
+  /** A request the Bot has, then a lost session that is replaced. */
+  const afterReturn = async (options: { wordTimes?: false } = {}) => {
+    const h = harness({ cards: [], proposal: { name: 'send_to_bot' }, ...options })
+
+    await h.say('Quantas vendas ontem?')
+    delegate(h, 'task-1')
+    await h.advance(0)
+    lose(h)
+    h.restartMic()
+    resume(h)
+    await h.advance(6_000)
+
+    return h
+  }
+  const QUESTION = 'O Bot já tem esse pedido. Quer que eu faça de novo?'
+  const ask = async (h: ReturnType<typeof harness>, text: string, id: string) => {
+    await h.say(text)
+    delegate(h, id)
+    await h.advance(0)
+  }
+
+  test('a request the Bot has, said again right after the return, goes a second time only on a yes', async () => {
+    const h = await afterReturn()
+
+    await ask(h, 'quantas vendas ontem', 'task-2')
+    expect(h.sent).toHaveLength(1)
+    expect(h.told.at(-1)?.text).toBe(SAID.again)
+    await h.announce(QUESTION)
+    await h.say('sim')
+    expect(h.sent).toEqual(['Quantas vendas ontem?', 'quantas vendas ontem'])
+    await h.advance(6_000)
+    await ask(h, 'e quantas devoluções', 'task-3')
+    expect(h.sent.at(-1)).toBe('e quantas devoluções')
+  })
+
+  test('a no leaves the first one as it is, and a yes after that is no answer to it', async () => {
+    const h = await afterReturn()
+
+    await ask(h, 'quantas vendas ontem', 'task-2')
+    await h.say('não')
+    expect(h.told.at(-1)?.text).toBe(SAID.notAgain)
+    await h.say('sim')
+    expect(h.sent).toHaveLength(1)
+  })
+
+  test('a yes begun before the question is asked again', async () => {
+    const h = await afterReturn()
+
+    await h.say('quantas vendas ontem')
+    const early = h.speak(600)
+
+    await h.advance(200)
+    delegate(h, 'task-2')
+    await h.advance(0)
+    h.operator.upstream({ type: 'transcript', speaker: 'person', text: 'sim', ...early }, h.seq())
+    await h.advance(2_100)
+    expect(h.sent).toHaveLength(1)
+    expect(h.told.at(-1)?.text).toBe(SAID.again)
+    await h.announce(QUESTION)
+    await h.say('sim')
+    expect(h.sent).toHaveLength(2)
+  })
+
+  test('while a card waits, nothing else is asked: a yes is for the card alone', async () => {
+    const h = await afterReturn()
+
+    h.state.cards = [READ]
+    await h.advance(2_000)
+    await h.announce()
+    await ask(h, 'quantas vendas ontem', 'task-2')
+    expect(h.told.at(-1)?.text).toBe(SAID.againCard)
+    await h.say('sim')
+    expect(h.answers).toEqual([['wait-1', 'yes']])
+    expect(h.sent).toHaveLength(1)
+  })
+
+  test('a yes before the voice asked, or long after, sends nothing again', async () => {
+    const h = await afterReturn()
+
+    await ask(h, 'quantas vendas ontem', 'task-2')
+    await h.say('ok')
+    expect(h.sent).toHaveLength(1)
+    expect(h.told.at(-1)?.text).toBe(SAID.again)
+    await h.announce(QUESTION)
+    await h.advance(ANSWER_MS)
+    await h.say('sim')
+    expect(h.sent).toHaveLength(1)
+  })
+
+  test('a no to it never refuses a card that came meanwhile and was not read', async () => {
+    const h = await afterReturn()
+
+    await ask(h, 'quantas vendas ontem', 'task-2')
+    h.state.cards = [READ]
+    await h.advance(2_000)
+    await h.say('não')
+    expect(h.answers).toEqual([])
+    expect(texts(h)).toContain(SAID.notAgain)
+    expect(h.sent).toHaveLength(1)
+    await h.advance(20_000)
+    await h.announce()
+    await h.say('sim')
+    expect(h.answers).toEqual([['wait-1', 'yes']])
+  })
+
+  test.each([undefined, false] as const)(
+    'a yes after news from the Bot is no answer to it (word times: %p)',
+    async (wordTimes) => {
+      const h = await afterReturn(wordTimes === false ? { wordTimes } : {})
+
+      await ask(h, 'quantas vendas ontem', 'task-2')
+      await h.announce(QUESTION)
+      h.state.news = 'Mando para o João Silva?'
+      await h.advance(2_000)
+      await h.announce('Mando para o João Silva?')
+      await h.advance(3_000)
+      await h.say('sim')
+      expect(h.sent).toHaveLength(1)
+      expect(texts(h)).toContain(SAID.whichOne)
+    },
+  )
+
+  test('another request right after the return, or the same one later on, goes at once', async () => {
+    const h = await afterReturn()
+
+    await ask(h, 'quantas vendas hoje', 'task-2')
+    expect(h.sent).toHaveLength(2)
+    await h.advance(AGAIN_MS)
+    await ask(h, 'quantas vendas ontem', 'task-3')
+    expect(h.sent).toEqual(['Quantas vendas ontem?', 'quantas vendas hoje', 'quantas vendas ontem'])
+  })
+
+  test('with no session lost, the same request said twice goes twice', async () => {
+    const h = harness({ cards: [], proposal: { name: 'send_to_bot' } })
+
+    await ask(h, 'quantas vendas ontem', 'task-1')
+    await h.advance(6_000)
+    await ask(h, 'quantas vendas ontem', 'task-2')
+    expect(h.sent).toHaveLength(2)
   })
 })

@@ -8,6 +8,7 @@ import { reminders, setupReminderIndexes } from '@/lib/agent/reminders'
 import { closeDb, connectDb } from '@/lib/db'
 import { teams } from '@/lib/identity/shared'
 
+import { removeAccess, seedProject } from './access-test-support'
 import { resetStageRunners } from './ports'
 import { workflowStageRunners } from './runners'
 import { createWorkflow, startRun } from './service'
@@ -49,6 +50,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('workflow runners', () => {
     await connectDb()
     await setupReminderIndexes()
     await setupWorkflowIndexes()
+    await seedProject(team, projectId, userId)
     await teams().deleteOne({ _id: teamId })
     await teams().insertOne({
       _id: teamId,
@@ -58,7 +60,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('workflow runners', () => {
       contactEmails: [],
       createdAt: T0,
       updatedAt: T0,
-      members: [{ userId: new ObjectId(userId), role: 'ADMIN', joinedAt: T0 }],
+      members: [{ userId: new ObjectId(userId), role: 'ADMINISTRATOR', joinedAt: T0 }],
     } as never)
     await conversation()
   })
@@ -78,6 +80,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('workflow runners', () => {
     await agentMessages().deleteMany({ sessionId })
     await agentConversations().deleteOne({ sessionId })
     await teams().deleteOne({ _id: teamId })
+    await removeAccess(team)
     resetStageRunners()
     await closeDb()
   })

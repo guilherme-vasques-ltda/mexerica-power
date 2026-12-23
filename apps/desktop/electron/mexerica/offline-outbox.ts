@@ -30,6 +30,8 @@ export type KeptSend = {
   files: KeptFile[]
   /** It left this device at least once, so it may have arrived. */
   sent?: boolean
+  /** How many times in a row the AI could not take it yet. */
+  busy?: number
 }
 
 type Codec = { seal(value: string): Buffer; open(bytes: Buffer): string }

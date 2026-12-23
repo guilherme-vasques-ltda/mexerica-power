@@ -157,6 +157,7 @@ export async function startChat(args: StartChatArgs): Promise<void> {
 
       return
     }
+    ctx.keepBusy = () => keepUnsentMessage(account, args, teamId, 'busy')
     let attempted = false
     let answered = false
 

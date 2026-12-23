@@ -32,7 +32,7 @@
     <string name="mexerica_projects_create">প্রকল্প তৈরি করুন</string>
     <string name="mexerica_projects_save">সংরক্ষণ করুন</string>
     <string name="mexerica_projects_delete_title">%1$s মুছবেন?</string>
-    <string name="mexerica_projects_delete_body">এর জব এবং Bots প্রকল্প ছাড়াই থাকে। ইতিমধ্যে কম্পিউটারে থাকা ক্লোনগুলি মুছে ফেলা হয় না৷</string>
+    <string name="mexerica_projects_delete_body">এর জব এবং Bots প্রকল্প ছাড়াই থাকে। ইতিমধ্যে কম্পিউটারে থাকা ক্লোনগুলি মুছে ফেলা হয় না৷ কর্মপ্রবাহের যে প্রক্রিয়াগুলো এখনো খোলা, সেগুলো বাতিল হয়।</string>
     <string name="mexerica_projects_bot_menu">প্রকল্প</string>
     <string name="mexerica_projects_bot_title">%1$s-এর প্রকল্প</string>
     <string name="mexerica_projects_none">কোনো প্রকল্প নেই</string>

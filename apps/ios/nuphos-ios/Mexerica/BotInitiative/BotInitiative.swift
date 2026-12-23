@@ -12,6 +12,8 @@ struct BotInitiative: Decodable, Equatable, Sendable {
 
     /// False without a private chat between the person and the Bot: it has nowhere to speak.
     let available: Bool
+    /// Why it is not available. Nil from a server that does not say.
+    let deletionPending: Bool?
     var enabled: Bool
     /// Minutes after midnight.
     let quietStart: Int
