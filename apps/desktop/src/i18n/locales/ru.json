@@ -9986,7 +9986,7 @@
   "The answer shows only here and is not saved in the chat history.": "Ответ виден только здесь и не сохраняется в истории чата.",
   "The app caught the crash before the window went blank. Reload to return to a clean state, or copy the diagnostics for debugging.": "Приложение обнаружило сбой до того, как окно погасло. Перезагрузите, чтобы вернуться в чистое состояние, или скопируйте диагностику для отладки.",
   "The app checked": "Проверено приложением",
-  "The app on the bot's computer is too old for the OpenCode installed there. Update the app on that computer.": "Приложение на компьютере бота слишком старо для установленного там OpenCode. Обновите приложение на этом компьютере.",
+  "The app on the bot's computer is too old for this bot to reply. Update the app on that computer.": "Приложение на компьютере бота слишком старое, поэтому этот бот не может ответить. Обновите приложение на том компьютере.",
   "The app saw this command finish without errors ({time}).": "Приложение видело, что эта команда завершилась без ошибок ({time}).",
   "The app saw this file being saved ({time}).": "Приложение видело, что этот файл сохранён ({time}).",
   "The approval policy was not updated. Please try again.": "Политика утверждения не была обновлена. Пожалуйста, попробуйте еще раз.",

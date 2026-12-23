@@ -8,6 +8,7 @@ import { showBotTrigger } from '../../lib/botDetailsPanel'
 import { useClockPresentation } from '../../mexerica/clock-format/preference'
 import { readableRefText } from '../../mexerica/entity-refs/text'
 import { PassedTurnLine } from '../../mexerica/guest-bot/GuestBot'
+import { guestFailureRows } from '../../mexerica/guest-bot/guestFailure'
 import { passedTurnAt } from '../../mexerica/guest-bot/passedTurn'
 import { useTakeHome } from '../../mexerica/notebooks/useTakeHome'
 import { useChannelLocalVideo } from '../../mexerica/video-attachments/useChannelLocalVideo'
@@ -264,6 +265,7 @@ export function ChannelMessages({
         key: `event-${event.kind}-${event.at}`,
         node: <Notice event={event} />,
       })),
+    ...guestFailureRows(events, agents),
     ...extraRows,
   ].sort((a, b) => a.at - b.at)
 

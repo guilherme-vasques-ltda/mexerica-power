@@ -9986,7 +9986,7 @@
   "The answer shows only here and is not saved in the chat history.": "Mbohovái ojehecha ko’ápente ha ndoñeñongatúi chat rembiasakuépe.",
   "The app caught the crash before the window went blank. Reload to return to a clean state, or copy the diagnostics for debugging.": "Pe app ojagarra pe accidente pe ventána oho mboyve en blanco. Emboguejy jey eike jey hag̃ua peteĩ estado ipotĩvape, térã ekopia umi diagnóstico oñemboheko hag̃ua.",
   "The app checked": "App ohecháma",
-  "The app on the bot's computer is too old for the OpenCode installed there. Update the app on that computer.": "Pe app oĩva bot komputadórape itujaiterei pe OpenCode oñemboguapýva upépe. Embopyahu pe app upe komputadórape.",
+  "The app on the bot's computer is too old for this bot to reply. Update the app on that computer.": "Pe app oĩva bot komputadórape itujaiterei ko bot ombohovái hag̃ua. Embopyahu pe app upe komputadórape.",
   "The app saw this command finish without errors ({time}).": "App ohecha ko comando opa hague jejavy’ỹre ({time}).",
   "The app saw this file being saved ({time}).": "App ohecha ko archivo oñeñongatu hague ({time}).",
   "The approval policy was not updated. Please try again.": "Pe política de aprobación noñembopyahúi. Eñeha’ã jey.",

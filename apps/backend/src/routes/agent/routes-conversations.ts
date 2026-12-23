@@ -281,7 +281,7 @@ agent.get('/conversations/:sessionId', async (c) => {
       ...serializeTimelineEvents(result.conversation.timelineEvents, ownerById),
       ...settingsLines,
       ...(wantsReplyFailures(c.req.query('replyFailures'))
-        ? replyFailureLines(result.conversation.timelineEvents)
+        ? replyFailureLines(result.conversation.timelineEvents, result.conversation.guestAgentIds)
         : []),
     ].sort((a, b) => a.at.localeCompare(b.at)),
     runtimeState,

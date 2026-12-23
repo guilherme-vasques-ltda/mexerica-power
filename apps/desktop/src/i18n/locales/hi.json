@@ -9986,7 +9986,7 @@
   "The answer shows only here and is not saved in the chat history.": "जवाब सिर्फ़ यहीं दिखता है और चैट इतिहास में सेव नहीं होता।",
   "The app caught the crash before the window went blank. Reload to return to a clean state, or copy the diagnostics for debugging.": "विंडो खाली होने से पहले ऐप ने क्रैश पकड़ लिया। साफ़ स्थिति में लौटने के लिए पुनः लोड करें, या डिबगिंग के लिए डायग्नोस्टिक्स की प्रतिलिपि बनाएँ।",
   "The app checked": "ऐप ने जाँचा",
-  "The app on the bot's computer is too old for the OpenCode installed there. Update the app on that computer.": "बॉट के कंप्यूटर पर ऐप वहां स्थापित OpenCode के लिए बहुत पुराना है। उस कंप्यूटर पर ऐप को अपडेट करें.",
+  "The app on the bot's computer is too old for this bot to reply. Update the app on that computer.": "बॉट के कंप्यूटर पर ऐप बहुत पुराना है, इसलिए यह बॉट जवाब नहीं दे सकता। उस कंप्यूटर पर ऐप को अपडेट करें।",
   "The app saw this command finish without errors ({time}).": "ऐप ने देखा कि यह कमांड बिना गड़बड़ी के पूरी हुई ({time})।",
   "The app saw this file being saved ({time}).": "ऐप ने देखा कि यह फ़ाइल सेव हुई ({time})।",
   "The approval policy was not updated. Please try again.": "अनुमोदन नीति अद्यतन नहीं की गई थी. कृपया पुन: प्रयास करें।",

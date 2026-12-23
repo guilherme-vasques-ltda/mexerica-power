@@ -9986,7 +9986,7 @@
   "The answer shows only here and is not saved in the chat history.": "Odpowiedź widać tylko tutaj i nie jest zapisywana w historii czatu.",
   "The app caught the crash before the window went blank. Reload to return to a clean state, or copy the diagnostics for debugging.": "Aplikacja złapała awarię, zanim okno zgasło. Załaduj ponownie, aby powrócić do czystego stanu, lub skopiuj diagnostykę do debugowania.",
   "The app checked": "Sprawdzone przez aplikację",
-  "The app on the bot's computer is too old for the OpenCode installed there. Update the app on that computer.": "Aplikacja na komputerze bota jest za stara dla zainstalowanego tam OpenCode. Zaktualizuj aplikację na tym komputerze.",
+  "The app on the bot's computer is too old for this bot to reply. Update the app on that computer.": "Aplikacja na komputerze bota jest za stara, aby ten bot mógł odpowiedzieć. Zaktualizuj aplikację na tym komputerze.",
   "The app saw this command finish without errors ({time}).": "Aplikacja widziała, że to polecenie zakończyło się bez błędów ({time}).",
   "The app saw this file being saved ({time}).": "Aplikacja widziała zapis tego pliku ({time}).",
   "The approval policy was not updated. Please try again.": "Polityka zatwierdzania nie została zaktualizowana. Spróbuj ponownie.",

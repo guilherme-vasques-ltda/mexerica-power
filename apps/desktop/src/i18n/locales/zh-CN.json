@@ -9986,7 +9986,7 @@
   "The answer shows only here and is not saved in the chat history.": "回答只显示在这里，不会保存在聊天记录中。",
   "The app caught the crash before the window went blank. Reload to return to a clean state, or copy the diagnostics for debugging.": "应用在窗口变为空白前捕获了崩溃。重新加载即可恢复到干净状态，也可以复制诊断信息用于调试。",
   "The app checked": "应用已核对",
-  "The app on the bot's computer is too old for the OpenCode installed there. Update the app on that computer.": "机器人电脑上的应用版本过旧，无法配合那里安装的 OpenCode。请在那台电脑上更新应用。",
+  "The app on the bot's computer is too old for this bot to reply. Update the app on that computer.": "机器人电脑上的应用版本过旧，因此这个机器人无法回复。请在那台电脑上更新应用。",
   "The app saw this command finish without errors ({time}).": "应用看到此命令顺利结束，没有报错（{time}）。",
   "The app saw this file being saved ({time}).": "应用看到此文件已保存（{time}）。",
   "The approval policy was not updated. Please try again.": "审批策略未更新，请重试。",
