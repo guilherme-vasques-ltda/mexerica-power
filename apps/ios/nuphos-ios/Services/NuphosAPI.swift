@@ -91,7 +91,7 @@ extension NuphosAPI {
         let page: AgentConversationsPage = try await get("agent/conversations", query: query, token: token, timeout: 20)
         for row in page.rows {
             RuntimeObservations.forAccount(token).receive(row.runtimeState, team: row.teamId ?? teamId, session: row.sessionId, observedAt: observedAt)
-            ConversationUnread.forAccount(token).receive(team: row.teamId ?? teamId, session: row.sessionId, activity: row.activitySeq, read: row.readSeq, displayed: false)
+            ConversationUnread.forAccount(token).receive(team: row.teamId ?? teamId, session: row.sessionId, activity: row.activitySeq, read: row.readSeq, mark: row.readMarkVersion, displayed: false)
         }
         return page
     }
@@ -115,7 +115,7 @@ extension NuphosAPI {
         guard let detail = try? await decode(AgentConversationDetail.self, from: data) else { throw Failure.invalidResponse }
         // A probe reads one message: only a full read is worth opening the chat on.
         if tail > 1 { LaunchCache.storeChat(data, as: sessionId, token: token) }
-        ConversationUnread.forAccount(token).receive(team: teamId, session: sessionId, activity: detail.activitySeq, read: detail.readSeq, displayed: displayed)
+        ConversationUnread.forAccount(token).receive(team: teamId, session: sessionId, activity: detail.activitySeq, read: detail.readSeq, mark: detail.readMarkVersion, displayed: displayed)
         return detail
     }
 

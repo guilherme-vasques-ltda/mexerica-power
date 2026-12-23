@@ -32,6 +32,12 @@ text of a transcribed audio or video is kept beside its message on that computer
 it) and comes back with `inbox.read`; a bridge without it is given nothing to
 transcribe.
 
+With `message.file`, `message.fileTo {account, generation, chatKey, url, bytes,
+type, mimetype, name, caption, quote}` sends one of the bot's files: the bridge
+downloads exactly `bytes` (100 MiB at most) from the https address, with no
+redirect, and only then sends it. An audio takes no caption, and an Ogg one goes
+as a voice message.
+
 ## What stays on the server
 
 The bridge keeps nothing on disk. The server answers its `auth.*` requests from

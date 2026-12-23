@@ -60,6 +60,7 @@ export const VOICE_ERRORS: Record<string, string> = {
   voice_dictation_provider_unavailable: 'This provider is not offered for dictation on this server',
   voice_muse_terms_required: 'Accept the notice about Meta first',
   voice_muse_terms_changed: 'This notice changed; read it again',
+  outside_check_needs_key: 'Save a working Gemini key first',
   research_key_invalid: 'The service did not accept this key',
   research_key_malformed: 'This does not look like an API key',
   research_key_missing: 'Save a working key for this service first',
