@@ -10,8 +10,8 @@ import { TRANSCRIPTION_MEDIA, transcriptionSettingsBody } from './settings'
 
 import type { BotSyncDeps } from './media-sync'
 import type { BotTranscriptionSettings } from './settings'
+import type { WorkerDeps } from './worker-deps'
 import type { AuthVariables } from '@/middleware/auth'
-import type { BridgeClient } from '@/mexerica/whatsapp/bridge-client'
 import type { NumberStore } from '@/mexerica/whatsapp/numbers'
 import type { Owned } from '@/mexerica/whatsapp/route-guards'
 import type { Hono } from 'hono'
@@ -20,7 +20,9 @@ export type TranscriptionBotRouteDeps = BotSyncDeps & {
   owned: Owned
   numbers: Pick<NumberStore, 'get' | 'ensure'>
   /** The bridge while it is linked; null otherwise. */
-  bridge(): Pick<BridgeClient, 'request' | 'features'> | null
+  bridge: WorkerDeps['bridge']
+  /** Whether media can leave through what `bridge` answered; by its media steps when unset. */
+  sends?: (bridge: Awaited<ReturnType<WorkerDeps['bridge']>>) => boolean
   read?: (botId: string) => Promise<BotTranscriptionSettings>
   save?: typeof saveBotTranscriptionSettings
   drop?: typeof endBotJobs
@@ -44,15 +46,13 @@ export function addTranscriptionBotRoutes(
   const available = () => {
     if (!deps.settings().enabled) throw new AppError(404, 'not_found', 'Not found')
   }
-  const view = async (userId: string, transcription: BotTranscriptionSettings) => {
-    const bridge = deps.bridge()
+  const sends = deps.sends ?? ((bridge) => Boolean(bridge && bridgeUploadsMedia(bridge)))
+  const view = async (botId: string, userId: string, transcription: BotTranscriptionSettings) => {
+    const bridge = await deps.bridge(botId)
 
     return {
       transcription,
-      ready:
-        deps.settings().uploadHosts.length > 0 &&
-        Boolean(bridge && bridgeUploadsMedia(bridge)) &&
-        (await deps.canPay(userId)),
+      ready: deps.settings().uploadHosts.length > 0 && sends(bridge) && (await deps.canPay(userId)),
     }
   }
 
@@ -60,7 +60,7 @@ export function addTranscriptionBotRoutes(
     available()
     const { botId, userId } = await deps.owned(c)
 
-    return c.json(await view(userId, await read(botId)))
+    return c.json(await view(botId, userId, await read(botId)))
   })
 
   app.put(path, zv('json', transcriptionSettingsBody), async (c) => {
@@ -77,7 +77,7 @@ export function addTranscriptionBotRoutes(
     if (off.length) await drop(botId, off, saved.rev)
     const number = await deps.numbers.get(botId)
     const linked = number?.state === 'connected' || number?.state === 'reconnecting'
-    const bridge = deps.bridge()
+    const bridge = await deps.bridge(botId)
     let confirmed = !linked
 
     if (linked && bridge) {
@@ -86,7 +86,7 @@ export function addTranscriptionBotRoutes(
         () => false,
       )
     }
-    const body = await view(userId, saved.settings)
+    const body = await view(botId, userId, saved.settings)
 
     return confirmed ? c.json(body) : c.json({ ...body, pending: true }, 202)
   })

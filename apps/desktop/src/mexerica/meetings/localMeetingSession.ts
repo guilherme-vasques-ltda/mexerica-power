@@ -13,11 +13,12 @@ import {
   copyMeetingBody,
   IDLE_LOCAL_MEETING_UI,
   saveMeetingNote,
+  startFailure,
   stopRecorderSafely,
   transcribeMeetingBlob,
   triggerRecoveryDownload,
 } from './localMeetingSave'
-import { MicBusyError, openClaimedMicrophone } from '../voice/micClaim'
+import { openClaimedMicrophone } from '../voice/micClaim'
 
 import { announceMeetingStarting } from './meetingStartSignal'
 
@@ -180,12 +181,7 @@ export async function startLocalMeeting(input: {
   } catch (cause) {
     if (mine !== attempt) return false
     cancelLocalMeeting()
-    toast.error(
-      t('Could not start recording'),
-      cause instanceof MicBusyError
-        ? t('The microphone is already recording in a conversation. Finish that first.')
-        : t('Check microphone permission in your system settings and try again.'),
-    )
+    toast.error(t('Could not start recording'), startFailure(cause))
 
     return false
   } finally {

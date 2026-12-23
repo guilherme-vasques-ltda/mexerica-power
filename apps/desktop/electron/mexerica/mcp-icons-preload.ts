@@ -6,4 +6,5 @@ export const mcpIconsPreloadApi = {
   mexericaSaveMcpIcon: (teamId: string, serverId: string, image: string | null) =>
     ipcRenderer.invoke('mexerica:saveMcpIcon', teamId, serverId, image),
   mexericaFetchIconLink: (url: string) => ipcRenderer.invoke('mexerica:fetchIconLink', url),
+  mexericaMcpSiteIcon: (address: string) => ipcRenderer.invoke('mexerica:mcpSiteIcon', address),
 }

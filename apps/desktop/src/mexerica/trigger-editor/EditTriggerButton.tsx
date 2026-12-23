@@ -10,10 +10,12 @@ export function EditTriggerButton({
   teamId,
   trigger,
   disabled,
+  onOpenConversation,
 }: {
   teamId: string
   trigger: AgentTrigger
   disabled?: boolean
+  onOpenConversation?: (sessionId: string) => void
 }) {
   const [open, setOpen] = useState(false)
 
@@ -32,7 +34,12 @@ export function EditTriggerButton({
         {t('Edit')}
       </Button>
       {open && (
-        <TriggerEditModal teamId={teamId} triggerId={trigger.id} onClose={() => setOpen(false)} />
+        <TriggerEditModal
+          teamId={teamId}
+          triggerId={trigger.id}
+          onOpenConversation={onOpenConversation}
+          onClose={() => setOpen(false)}
+        />
       )}
     </>
   )

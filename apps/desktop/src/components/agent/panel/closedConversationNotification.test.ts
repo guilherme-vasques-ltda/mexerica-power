@@ -32,7 +32,11 @@ test('a closed conversation notifies with the answer from the persisted transcri
     wait: noWait,
   })
 
-  assert.deepEqual(notification, { title: 'Pod audit', body: 'There are 12 pods running.' })
+  assert.deepEqual(notification, {
+    title: 'Pod audit',
+    body: 'There are 12 pods running.',
+    kind: 'finished',
+  })
 })
 
 test('the transcript is refetched until the assistant turn has been persisted', async () => {
