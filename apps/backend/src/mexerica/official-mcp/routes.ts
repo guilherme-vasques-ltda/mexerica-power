@@ -46,6 +46,8 @@ const completeBody = z
   .strict()
 const botsBody = z.object({ botIds: z.array(z.string().min(1).max(128)).max(100) }).strict()
 
+const personInApp = appSessionGate('your connected accounts')
+
 /** A person's own sign-ins to the official MCP servers (MEP-1032), under the team. */
 export function createOfficialMcpRoutes(deps: FlowDeps = {}) {
   const team = new Hono<{ Variables: TeamAuthVariables }>()
@@ -54,6 +56,8 @@ export function createOfficialMcpRoutes(deps: FlowDeps = {}) {
     c.header('Cache-Control', 'no-store')
     await next()
   })
+  // Every change here, from signing in to choosing Bots, is the person's own act in the app.
+  team.use('*', (c, next) => (c.req.method === 'GET' ? next() : personInApp(c, next)))
 
   team.get('/', async (c) =>
     c.json({

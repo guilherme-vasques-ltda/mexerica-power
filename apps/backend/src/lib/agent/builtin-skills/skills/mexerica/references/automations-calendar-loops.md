@@ -36,6 +36,30 @@ Open the automation in the conversation's side panel, in **Edit Bot → Advanced
 
 **Time limit per run** is optional, from **30 seconds to 30 minutes**. **Server default** restores the server's usual behavior. The clock starts when the Bot accepts the run, not while it waits in the queue. The limit applies to new runs that start a Bot turn, not to automations that post to a channel without starting their own turn. When time runs out, the turn stops and the run counts toward the five consecutive failures that pause an automation. Earlier actions are not undone; check what already happened before trying again. The control is hidden when the server is too old to support it.
 
+### Create an automation in the calendar
+
+On **Desktop**, open the **Automation calendar** in **Week** or **Day** view and click an empty time. Choose **Every week** (on that day), **Weekdays**, or **Every day**, and the short form opens with the time filled in. **New automation** at the top opens the same form, starting at 09:00 every day.
+
+- **Fill in:** the name, what the Bot should do, the conversation and the schedule. Only your own conversations are listed. The next runs appear before you save.
+- **Nothing is created until you choose Create automation.** A double click does not create two, and if saving fails, what you wrote stays.
+- **With a Google account connected,** the same menu also offers **New event**.
+- **With the keyboard:** press Tab until an empty time is selected, move with the arrow keys and press Enter.
+- In **Month** view, clicking a day opens that day.
+- **Limit:** each team has a maximum number of active automations. When it is reached, pause or delete one first.
+- On **iPhone** and **Android**, ask a Bot in chat to create the automation. This form is only for schedules; webhooks and account events are also set up in chat.
+
+### Run an automation now
+
+**Run now** runs an automation once, right away, to test it or to make up for a missed run. On **Desktop** it is in the automation's row in the conversation's side panel, in its **Automation Calendar** details and in **Edit**. On **iPhone** and **Android**, open the conversation's automations and tap one. Only the owner sees it, and a Bot can never use it.
+
+- **It is a real run:** it uses the automation's permissions, can send messages and spends the same as any other run. The app asks before it starts.
+- **One press, one run:** a double click or a retry after losing the connection does not run it twice.
+- **The schedule does not change.** A paused automation runs this once and stays paused.
+- **Webhook and account event automations** get a test event instead of a real one, so the Bot may find nothing to act on.
+- **If the Bot is busy,** the run waits until the Bot is free. In **Edit**, save your changes first.
+- **If it cannot start,** for example because the conversation is archived, the app says so. What happens after it starts appears in the conversation; a run that is lost or times out also appears in the calendar as **Manual run**.
+- The button is hidden when the server is too old to support it.
+
 ### Check before waking (reads)
 
 A scheduled automation can look at your own data first and wake the Bot only if something changed. When nothing changed, the Bot is not woken, no turn starts and no tokens are spent. It is part of **Edit**, under **Check before waking**, and appears only when the server has it turned on (it is off by default, and a server that does not have it simply hides the option).
