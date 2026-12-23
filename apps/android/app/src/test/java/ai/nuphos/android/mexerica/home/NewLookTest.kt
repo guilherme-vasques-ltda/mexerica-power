@@ -8,6 +8,7 @@ import ai.nuphos.android.model.AgentConversation
 import ai.nuphos.android.model.InputRequest
 import ai.nuphos.android.session.BotQuestion
 import ai.nuphos.android.session.ConversationNesting
+import ai.nuphos.android.ui.inbox.QuickTaps
 import ai.nuphos.android.ui.inbox.quickOptions
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -76,6 +77,13 @@ class NewLookTest {
         assertEquals(emptyList<String>(), options(InputRequest("q", options = listOf("Approve", "Reject"), planId = "p")))
         assertEquals(emptyList<String>(), options(InputRequest("q", options = listOf("Yes", "No"), files = listOf("f"))))
         assertEquals(emptyList<String>(), options(InputRequest("q")))
+    }
+
+    @Test fun aDoubleTapAnswersOneQuestionOnly() {
+        val taps = QuickTaps()
+        assertTrue(taps.take(1_000))
+        assertFalse(taps.take(1_200))
+        assertTrue(taps.take(1_700))
     }
 
     @Test fun aSettingIsFoundByItsNameOrByWhatItsPageHolds() {

@@ -21,6 +21,7 @@ import ai.nuphos.android.ui.theme.IosColor
 import ai.nuphos.android.ui.theme.IosText
 import ai.nuphos.android.ui.theme.LocalMuted
 import ai.nuphos.android.ui.theme.NuphosRadius
+import android.os.SystemClock
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
@@ -109,6 +110,7 @@ fun InboxPage(inbox: OpenQuestions?, nav: NavHostController, allowed: () -> Bool
     DisposableEffect(Unit) { onDispose { onDetail(false) } }
 
     var refreshing by remember(inbox) { mutableStateOf(false) }
+    val quickTaps = remember(inbox) { QuickTaps() }
     val context = LocalContext.current
     val user = LocalAuthSession.current.user?.id
     LaunchedEffect(home, user) { if (home != null && user != null) home.refreshVault(context, user) }
@@ -199,7 +201,7 @@ fun InboxPage(inbox: OpenQuestions?, nav: NavHostController, allowed: () -> Bool
                             val quick = if (index == 0 && row == 0) question.quickOptions else emptyList()
                             InboxRow(question, first = row == 0, last = row == group.lastIndex, quick = quick,
                                 failure = inbox.failures[question.id],
-                                onQuick = { if (allowed()) inbox.answer(question, it, scope, inInbox = true) }) { selectedId = question.id }
+                                onQuick = { if (allowed() && quickTaps.take(SystemClock.uptimeMillis())) inbox.answer(question, it, scope, inInbox = true) }) { selectedId = question.id }
                         }
                     }
                     if (home != null) bergaProposals(home.berga, scope)
@@ -252,6 +254,20 @@ private fun Summary(waiting: Int) {
     Text(if (waiting == 0) stringResource(R.string.mexerica_look_needs_nothing) else stringResource(R.string.mexerica_look_needs_you, waiting),
         Modifier.padding(start = InboxMetrics.margin + 4.dp, end = InboxMetrics.margin, bottom = 12.dp).testTag("inbox-summary"),
         style = IosText.subheadline, color = LocalMuted.current)
+}
+
+/**
+ * One answer per tap: once a question is answered in the list, the next one's answers take the same place, so the
+ * second tap of a double tap would answer it unread. Taps this soon after an answer do nothing.
+ */
+internal class QuickTaps(private val pauseMs: Long = 700) {
+    private var last: Long? = null
+
+    fun take(now: Long): Boolean {
+        if (last?.let { now - it < pauseMs } == true) return false
+        last = now
+        return true
+    }
 }
 
 /** One tap answers it in the list: a single choice of a few options, with nothing more to read first. */
