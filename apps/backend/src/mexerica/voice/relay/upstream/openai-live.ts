@@ -12,6 +12,7 @@ import {
 } from '../../provider-socket'
 
 import {
+  commandOf,
   OPENAI_LIVE_RATE,
   objectOf,
   offsets,
@@ -19,11 +20,13 @@ import {
   sessionStart,
   SKIPPED,
 } from './openai-live-messages'
+import { closeQuietly, started } from './openai-live-start'
 
 import type { LiveEvent as Event, Note } from './openai-live-messages'
+import type { LiveSocket } from './openai-live-start'
 import type { Redacted } from '../redact'
 import type { Upstream, UpstreamCloseReason, UpstreamEvent, UpstreamListener } from './types'
-import type { OpenProviderSocket, ProviderSocket } from '../../provider-socket'
+import type { OpenProviderSocket } from '../../provider-socket'
 
 const START_TIMEOUT_MS = 15_000
 /** How long a closing session may take to confirm, with its final billed seconds. */
@@ -46,15 +49,6 @@ export type OpenAILiveOptions = {
   signal?: AbortSignal
 }
 
-type LiveSocket = ProviderSocket & { bufferedAmount?: number }
-const closeQuietly = (socket: ProviderSocket) => {
-  try {
-    socket.close()
-  } catch {
-    // already closed
-  }
-}
-
 class OpenAILiveSession implements Upstream {
   expiresAt?: Date
   /** Events that were neither read nor knowingly skipped; only counted. */
@@ -65,6 +59,8 @@ class OpenAILiveSession implements Upstream {
   private drops: number[] = []
   private readonly spoken = voiceOnly(OPENAI_LIVE_RATE)
   private readonly seen = new Set<string>()
+  /** Adjustments the provider has not answered: refusing one never ends the call. */
+  private readonly adjusting = new Set<string>()
   private closeTimer: ReturnType<typeof setTimeout> | undefined
 
   constructor(
@@ -98,6 +94,14 @@ class OpenAILiveSession implements Upstream {
   }
 
   readonly instruct = (text: Redacted) => this.tell(text, 'instructions', null)
+
+  adjust(text: Redacted) {
+    const id = this.tell(text, 'instructions', null)
+
+    if (id) this.adjusting.add(id)
+
+    return id
+  }
 
   tell(text: Redacted, how: Note, delegationId: string | null) {
     if (this.done || this.closing) return undefined
@@ -167,19 +171,30 @@ class OpenAILiveSession implements Upstream {
     } else if (type === 'session.commentary.appended' || type === 'session.thinking.appended') {
       if (typeof event.client_event_id === 'string')
         this.emit({ type: 'appended', clientEventId: event.client_event_id })
-    } else if (type === 'session.usage.updated') this.usage(event)
+    } else if (type === 'session.instructions.appended') this.adjusted(event, true)
+    else if (type === 'session.usage.updated') this.usage(event)
     else if (type === 'session.closed') {
       this.usage(event)
       this.finish(
         this.closing ? 'client' : event.reason === 'connection_lost' ? 'dropped' : 'provider',
       )
-    } else if (type === 'error') this.finish('provider', providerSocketError(event))
-    else if (
+    } else if (type === 'error') {
+      if (!this.adjusted(event, false)) this.finish('provider', providerSocketError(event))
+    } else if (
       !SKIPPED.has(type) &&
       !/^(?:transport|decision|session\.output_audio\.fixture)\./u.test(type)
     ) {
       this.unknownEvents++
     }
+  }
+
+  private adjusted(event: Event, applied: boolean) {
+    const id = commandOf(event)
+
+    if (typeof id !== 'string' || !this.adjusting.delete(id)) return false
+    this.emit({ type: 'adjusted', clientEventId: id, applied })
+
+    return true
   }
 
   private usage(event: Event) {
@@ -221,51 +236,6 @@ class OpenAILiveSession implements Upstream {
     if (error) this.emit({ type: 'error', error })
     this.emit({ type: 'closed', reason })
   }
-}
-
-/** Waits for `session.started`: the microphone goes to the provider only after it. */
-function started(
-  socket: LiveSocket,
-  timeoutMs: number,
-  signal?: AbortSignal,
-): Promise<Date | undefined> {
-  return new Promise((resolve, reject) => {
-    let settled = false
-    const fail = (error: AppError) => {
-      if (settled) return
-      settled = true
-      clearTimeout(timer)
-      signal?.removeEventListener('abort', cancelled)
-      closeQuietly(socket)
-      reject(error)
-    }
-    const cancelled = () => {
-      fail(providerFailed())
-    }
-    const timer = setTimeout(cancelled, timeoutMs)
-
-    if (signal?.aborted) cancelled()
-    signal?.addEventListener('abort', cancelled, { once: true })
-
-    socket.addEventListener('message', ({ data }) => {
-      const event = settled ? undefined : parse(data)
-
-      if (event?.oversized) fail(providerFailed())
-      else if (event?.type === 'error') fail(providerSocketError(event))
-      else if (event?.type === 'session.closed') fail(providerFailed())
-      else if (event?.type === 'session.started') {
-        settled = true
-        clearTimeout(timer)
-        signal?.removeEventListener('abort', cancelled)
-        const expires = objectOf(event.session)?.expires_at
-
-        resolve(typeof expires === 'number' ? new Date(expires * 1000) : undefined)
-      }
-    })
-    socket.addEventListener('close', () => {
-      fail(providerFailed())
-    })
-  })
 }
 
 /**

@@ -4,6 +4,7 @@ import { Window } from 'happy-dom'
 import { act, createElement } from 'react'
 
 import type {
+  AwayBot,
   ChatTurnPause,
   PauseActionResult,
   TurnPause,
@@ -191,7 +192,7 @@ test('a failure to send keeps the card and lets the person try again', async () 
 
 const chatPause: ChatTurnPause = { ...pause, sessionId: 'bot-a', botName: 'Nina', canDecide: true }
 
-async function renderChat(pauses: ChatTurnPause[], group = true, chats = true) {
+async function renderChat(pauses: (ChatTurnPause | AwayBot)[], group = true, chats = true) {
   Object.assign(dom, {
     api: {
       ...(dom as unknown as { api: object }).api,
@@ -267,6 +268,18 @@ test('a group names each Bot, and who does not take care of one gets no buttons'
     'Quem cuida deste Bot decide. Uma nova mensagem sua também faz ele continuar.',
   )
   expect(theirs?.querySelectorAll('button')).toHaveLength(0)
+})
+
+test('a Bot paused elsewhere is one quiet line, without a reason or buttons', async () => {
+  const host = await renderChat([
+    { away: true, id: 'away:bot-a', sessionId: 'bot-a', botName: 'Nina', canDecide: false },
+  ])
+
+  expect(host.querySelector('[role="status"]')?.textContent).toBe(
+    'Nina · Este Bot está em pausa. Ele responde quando voltar.',
+  )
+  expect(host.querySelector('[role="group"]')).toBeNull()
+  expect(host.querySelectorAll('button')).toHaveLength(0)
 })
 
 test('a server that does not list the pauses of a chat is never asked', async () => {

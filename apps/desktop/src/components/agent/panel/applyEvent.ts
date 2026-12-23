@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import { outsideSignalsField, toolRiskField } from '../../../mexerica/outside-signals/signals.ts'
+import { approvalMarks, outsideSignalsField } from '../../../mexerica/outside-signals/signals.ts'
 
 import { helperMarks } from './helperMarks.ts'
 import { eventEmittedAt } from './sessionContinuity.ts'
@@ -173,7 +173,7 @@ export function applyEvent(parts: Part[], event: Record<string, unknown>): Part[
               ...(source ? { source } : {}),
               ...(event.hasNativeCuaSummary === true ? { hasNativeCuaSummary: true } : {}),
               ...(event.explainable === true ? { explainable: true } : {}),
-              ...toolRiskField(event.risk),
+              ...approvalMarks(event),
             },
           }
         : p,

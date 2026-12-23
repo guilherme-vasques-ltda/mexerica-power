@@ -30,6 +30,8 @@ export type Turn = {
   ) => Promise<Required<Pick<Turn, 'tools' | 'planLedger' | 'systemPrompt'>> | undefined>
   systemPrompt?: string
   prompt: string
+  /** Brings the prompt later: the process gets ready and waits for it. */
+  starts?: Promise<string>
   text: (part: string) => void
   history?: readonly NativeMessage[]
   postedText?: () => readonly string[]

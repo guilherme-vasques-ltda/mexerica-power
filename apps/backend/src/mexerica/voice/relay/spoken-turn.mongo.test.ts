@@ -269,7 +269,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('a request said in a live call', 
     expect(running()).toHaveLength(1)
     expect(running()[0]?.abortController.signal.aborted).toBe(false)
     finish()
-    await Bun.sleep(200)
+    for (let tries = 0; running().length > 0 && tries < 200; tries += 1) await Bun.sleep(50)
     expect(running()).toHaveLength(0)
   }, 20_000)
 

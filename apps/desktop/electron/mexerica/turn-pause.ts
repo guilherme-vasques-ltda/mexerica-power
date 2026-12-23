@@ -8,6 +8,7 @@ import {
 import { AtlasHttpError, callJson, teamQuery } from '../agent/http.ts'
 
 import type {
+  AwayBot,
   ChatTurnPause,
   PauseAction,
   PauseActionResult,
@@ -42,7 +43,7 @@ export async function readTurnPause(sessionId: string, teamId?: string): Promise
 export async function readChatTurnPauses(
   chatId: string,
   teamId?: string,
-): Promise<ChatTurnPause[]> {
+): Promise<(ChatTurnPause | AwayBot)[]> {
   return parseChatTurnPauses(await callJson('GET', `${base(chatId)}s${teamQuery(teamId)}`))
 }
 

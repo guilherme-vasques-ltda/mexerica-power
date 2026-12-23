@@ -180,6 +180,7 @@ export function useAuthorizationFlows(acc: Acc) {
       explain,
       activeToolCallId: activePendingAuthToolCallId,
       readOnly: activeTab?.readOnly ?? false,
+      teamId,
     }),
     [
       decideAuthorization,
@@ -187,6 +188,7 @@ export function useAuthorizationFlows(acc: Acc) {
       explain,
       activePendingAuthToolCallId,
       activeTab?.readOnly,
+      teamId,
     ],
   )
 

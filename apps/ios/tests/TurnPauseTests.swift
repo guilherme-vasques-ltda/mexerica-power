@@ -99,6 +99,10 @@ enum TurnPauseTests {
         let chat = TurnPause.decodeChat(Data("{\"pauses\":[\(one)},7,\(one),\"sessionId\":\"b\"}]}".utf8))
         check(chat.count == 1 && chat[0].sessionId == "b", "a pause that does not say whose it is shows: \(chat)")
         check(!chat[0].canDecide, "a pause that does not say who decides has buttons")
+        let away = TurnPause.decodeChat(Data(#"{"pauses":[],"away":[{"sessionId":"bot-a","botName":"Nina"},{"botName":"Lia"},7]}"#.utf8))
+        check(away.count == 1 && away[0].code == .away && away[0].botName == "Nina" && !away[0].canDecide, "a Bot paused elsewhere is misread: \(away)")
+        check(away[0].headline == "This Bot is paused. It will reply when it is back.", away[0].headline)
+        check(TurnPause.decodeSession(Data(#"{"pause":{"id":"p","status":"paused","code":"away","count":1}}"#.utf8), sessionId: "s").isEmpty, "away is read as a pause")
         for strange in ["", "{}", #"{"pauses":null}"#, #"{"pauses":{}}"#] { check(TurnPause.decodeChat(Data(strange.utf8)).isEmpty, strange) }
     }
 

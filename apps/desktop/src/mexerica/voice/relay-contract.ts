@@ -1,3 +1,6 @@
+import { voicePace } from '../../../shared/mexerica/voice/bot-voice-areas.ts'
+
+import type { Pace } from '../../../shared/mexerica/voice/bot-voice-areas.ts'
 import type { VoiceProvider } from './contract'
 
 /** The providers whose live calls this app can place through the relay. */
@@ -130,7 +133,9 @@ export type RelayCallRequest = {
 
 /** What the server sends, minus ping, which the main process answers itself. */
 export type RelayEvent =
-  | { type: 'ready'; maxCallSeconds: number; silenceSeconds?: number }
+  /** `pace` comes only from a server that can change it on this call; without it none is sent. */
+  | { type: 'ready'; maxCallSeconds: number; silenceSeconds?: number; pace?: Pace }
+  | { type: 'pace'; value: Pace; applied: boolean }
   | { type: 'phase'; name: 'connecting' | 'live' }
   | { type: 'audio'; seq: number; pcm: Uint8Array }
   | { type: 'flush'; seq: number }
@@ -165,13 +170,21 @@ export function parseRelayText(text: string): RelayControl | undefined {
     case 'ready': {
       const limits = value.limits as Record<string, unknown> | undefined
 
+      const pace = voicePace(value.pace)
+
       if (!limits || !count(limits.maxCallSeconds)) return undefined
 
       return {
         type: 'ready',
         maxCallSeconds: limits.maxCallSeconds,
         ...(positive(limits.silenceSeconds) ? { silenceSeconds: limits.silenceSeconds } : {}),
+        ...(pace && { pace }),
       }
+    }
+    case 'pace': {
+      const pace = voicePace(value.value)
+
+      return pace && { type: 'pace', value: pace, applied: value.applied === true }
     }
     case 'phase':
       return value.name === 'connecting' || value.name === 'live'
@@ -203,6 +216,7 @@ export function parseRelayText(text: string): RelayControl | undefined {
 export type RelayAppMessage =
   | { type: 'audio'; pcm: Uint8Array }
   | { type: 'mute'; on: boolean }
+  | { type: 'pace'; value: Pace }
   | { type: 'played'; seq: number; ms: number }
   | { type: 'hangup' }
 
@@ -225,6 +239,8 @@ function relayAudio(pcm: unknown): Uint8Array | undefined {
 function relayControlText(m: Record<string, unknown>): string | undefined {
   if (m.type === 'mute' && typeof m.on === 'boolean')
     return JSON.stringify({ type: 'mute', on: m.on })
+  if (m.type === 'pace' && voicePace(m.value))
+    return JSON.stringify({ type: 'pace', value: m.value })
   if (m.type === 'played' && count(m.seq) && count(m.ms))
     return JSON.stringify({ type: 'played', seq: m.seq, ms: m.ms })
   if (m.type === 'hangup') return JSON.stringify({ type: 'hangup' })

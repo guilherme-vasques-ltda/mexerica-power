@@ -5,6 +5,7 @@ import { VOICE_PROVIDER_INFO } from '../providers'
 import type {
   CloudRead,
   Live,
+  Pace,
   ReadAloud,
   ReadTuning,
 } from '../../../../shared/mexerica/voice/bot-voice-areas'
@@ -20,6 +21,13 @@ export type ChoiceProps = {
   busy: boolean
   portrait: ReactNode
 }
+
+export const paceLabel = (pace: Pace) =>
+  ({
+    slow: t('Slow'),
+    normal: t('Normal'),
+    fast: t('Fast'),
+  })[pace]
 
 const knownDirection = (controls: ModelControls['controls'], choice: ReadTuning) => ({
   ...(controls.tone &&
