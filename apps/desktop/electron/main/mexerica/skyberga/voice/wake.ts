@@ -3,6 +3,9 @@
 // Discards utterances heard before the configured wake word and debounces repeated triggers.
 import { VOICE_LIMITS } from '../../../../../../../packages/skyberga/src/quick.ts'
 
+/** Longer than any request the recognizer lets through, counting the time it takes to close one. */
+const REQUEST_MS = 20_000
+
 export type WakeGateResult =
   | { allowed: false; error: 'voice_wake_required'; stripped: '' }
   | { allowed: true; armedOnly: boolean; stripped: string }
@@ -95,6 +98,8 @@ export function createWakeWordGate(
     debounceMs?: number
     armWindowMs?: number
     now?: () => number
+    /** The wake word was said alone, and no request began in time. */
+    onMissed?: () => void
   } = {},
 ) {
   const now = options.now ?? (() => performance.now())
@@ -103,6 +108,22 @@ export function createWakeWordGate(
   let wakeFolded = fold(options.wakeWord || 'skyberga') || 'skyberga'
   let armedUntil = -Infinity
   let lastTriggerAt = -Infinity
+  let missed: ReturnType<typeof setTimeout> | undefined
+
+  function disarm() {
+    clearTimeout(missed)
+    missed = undefined
+    armedUntil = -Infinity
+  }
+  function arm(t: number) {
+    disarm()
+    armedUntil = t + armWindowMs
+    missed = setTimeout(() => {
+      disarm()
+      options.onMissed?.()
+    }, armWindowMs)
+    missed.unref?.()
+  }
 
   return {
     setWakeWord(next: string) {
@@ -113,8 +134,14 @@ export function createWakeWordGate(
     isArmed() {
       return now() <= armedUntil
     },
+    /** Words began to come: a request that starts in time may take as long as it needs. */
+    begin() {
+      if (!missed) return
+      disarm()
+      armedUntil = now() + REQUEST_MS
+    },
     reset() {
-      armedUntil = -Infinity
+      disarm()
       lastTriggerAt = -Infinity
     },
     check(text: string, isFinal: boolean): WakeGateResult {
@@ -128,11 +155,11 @@ export function createWakeWordGate(
         }
         lastTriggerAt = t
         if (!hit.stripped) {
-          armedUntil = t + armWindowMs
+          arm(t)
 
           return { allowed: true, armedOnly: true, stripped: '' }
         }
-        if (isFinal) armedUntil = -Infinity
+        if (isFinal) disarm()
 
         return { allowed: true, armedOnly: false, stripped: hit.stripped }
       }
@@ -141,7 +168,7 @@ export function createWakeWordGate(
         const cleaned = text.trim()
 
         if (!cleaned) return { allowed: true, armedOnly: true, stripped: '' }
-        if (isFinal) armedUntil = -Infinity
+        if (isFinal) disarm()
 
         return { allowed: true, armedOnly: false, stripped: cleaned }
       }

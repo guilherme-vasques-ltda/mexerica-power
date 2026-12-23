@@ -235,6 +235,67 @@ test('the wake word sends what comes after it, and the rest is thrown away', asy
   f.voice.dispose()
 })
 
+test('half of a long request is never acted on: it fills the box, and the panel says so', async () => {
+  const f = rig()
+
+  f.state.quick.voiceContinuous = true
+  f.voice.refresh()
+  await settle()
+  // Without the name it is somebody's conversation: nothing is shown either.
+  f.say({ type: 'final', text: 'e aí eu falei com o meu irmão', cut: true })
+  await settle()
+  assert.deepEqual(f.shown, [{ type: 'wake', on: true }])
+  for (const said of ['Skyberga apaga tudo e depois', 'Skyberga pausar']) {
+    f.shown.length = 0
+    f.say({ type: 'final', text: said, cut: true })
+    await settle()
+    assert.deepEqual(f.shown, [
+      { type: 'heard' },
+      { type: 'transcript', text: said.replace('Skyberga ', '') },
+      { type: 'notice', code: 'request_too_long' },
+    ])
+  }
+  assert.deepEqual([f.ran, f.sent, f.controls], [[], [], []])
+  assert.equal(f.state.open, true)
+
+  // The next request clears the notice and goes as usual.
+  f.shown.length = 0
+  f.say({ type: 'final', text: 'Skyberga resume esta página' })
+  await settle()
+  assert.deepEqual(f.shown, [{ type: 'heard' }])
+  assert.deepEqual(f.sent, ['resume esta página'])
+  f.voice.dispose()
+})
+
+test('the name with no request after it is said, unless the microphone closed', async (t) => {
+  const f = rig()
+
+  f.state.quick.voiceContinuous = true
+  f.voice.refresh()
+  await settle()
+  t.mock.timers.enable({ apis: ['setTimeout'] })
+  f.shown.length = 0
+  f.say({ type: 'final', text: 'Skyberga' })
+  t.mock.timers.tick(5999)
+  assert.deepEqual(f.shown, [{ type: 'heard' }])
+  t.mock.timers.tick(1)
+  assert.deepEqual(f.shown.at(-1), { type: 'notice', code: 'request_missed' })
+  assert.equal(f.state.open, true)
+
+  for (const close of [() => void (f.state.live = true), () => void (f.state.session = null)]) {
+    f.state.live = false
+    f.voice.refresh()
+    f.say({ type: 'final', text: 'Skyberga' })
+    close()
+    f.voice.refresh()
+    f.shown.length = 0
+    t.mock.timers.tick(20_000)
+    assert.deepEqual(f.shown, [])
+  }
+  assert.deepEqual(f.sent, [])
+  f.voice.dispose()
+})
+
 test('a take opened while the last one is still ending closes like any other', async () => {
   const f = rig()
 

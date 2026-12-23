@@ -54,6 +54,8 @@ test('apple-speech adapter returns voice_local_unavailable off macOS and parses 
   child.stdout.write(JSON.stringify({ type: 'level', rms: 0.4 }) + '\n')
   child.stdout.write(JSON.stringify({ type: 'partial', text: 'rola' }) + '\n')
   child.stdout.write(JSON.stringify({ type: 'final', text: 'rola para baixo' }) + '\n')
+  child.stdout.write(JSON.stringify({ type: 'final', text: 'fim', cut: false }) + '\n')
+  child.stdout.write(JSON.stringify({ type: 'final', text: 'e aí', cut: true }) + '\n')
   await new Promise((r) => setTimeout(r, 15))
   await macEngine.stop()
 
@@ -61,6 +63,10 @@ test('apple-speech adapter returns voice_local_unavailable off macOS and parses 
   assert.ok(sentStdin.some((line) => line.includes('"onDeviceOnly":true')))
   assert.ok(macEvents.some((e) => e.type === 'partial' && e.text === 'rola'))
   assert.ok(macEvents.some((e) => e.type === 'final' && e.text === 'rola para baixo'))
+  assert.deepEqual(macEvents.slice(-2), [
+    { type: 'final', text: 'fim' },
+    { type: 'final', text: 'e aí', cut: true },
+  ])
 })
 
 test('sherpa stub reports voice_local_unavailable and fake engine replays in-memory WAV', async () => {
