@@ -2,11 +2,12 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
 import { grantedAppOfPid, listedApp } from './cua-app-identity.ts'
-import { actionRefusal, appRefusal, seenWindow } from './cua-destination.ts'
+import { actionRefusal, appRefusal } from './cua-destination.ts'
 import { localFile, lockManifest, lockPolicy, planInput } from './cua-lock.ts'
+import { seenWindow } from './cua-seen.ts'
 
-import type { SeenWindow } from './cua-destination.ts'
 import type { Action } from './cua-lock.ts'
+import type { SeenWindow } from './cua-seen.ts'
 
 const at = { pid: 7, window_id: 9 }
 const refused = (tool: string | undefined, args?: Record<string, unknown>) => {
@@ -287,6 +288,7 @@ test('a program that carries a terminal takes no input, whatever the system call
       'TeamViewer_Desktop.exe',
       'VNC Viewer',
       'python3.13',
+      'pythonw3.13',
       'WindowsTerminalPreview',
       'Windsurf - Next',
       'Windows App',

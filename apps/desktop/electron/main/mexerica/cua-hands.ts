@@ -2,24 +2,18 @@
 // the destination lock and only the apps the conversation has reached. A window is read and acted
 // on through the same driver, because an element is known only to the one that read it. A new app
 // restarts the driver with the longer list, and the elements read before are forgotten with it.
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
-import os from 'node:os'
-import path from 'node:path'
-
 import { grantedAppOfPid, listedApp } from '../../mexerica/cua-app-identity.ts'
-import { actionRefusal, appRefusal, inFront, seenWindow } from '../../mexerica/cua-destination.ts'
-import {
-  localFile,
-  lockManifest,
-  lockPolicy,
-  planInput,
-  UNVERIFIED,
-} from '../../mexerica/cua-lock.ts'
+import { actionRefusal, appRefusal, inFront } from '../../mexerica/cua-destination.ts'
+import { localFile, planInput, UNVERIFIED } from '../../mexerica/cua-lock.ts'
+import { needsWholeWindow, seenWindow, wholeWindow } from '../../mexerica/cua-seen.ts'
 import { CuaHost, failed } from '../local-runtime/cua-host.ts'
 
+import { lockFiles } from './cua-lock-files.ts'
+
 import type { GrantedApp, ListedApp } from '../../mexerica/cua-app-identity.ts'
-import type { Place, SeenWindow } from '../../mexerica/cua-destination.ts'
+import type { Place } from '../../mexerica/cua-destination.ts'
 import type { Action, AppGrant, InputPlan } from '../../mexerica/cua-lock.ts'
+import type { SeenWindow } from '../../mexerica/cua-seen.ts'
 import type {
   CuaCall,
   CuaElicitation,
@@ -170,6 +164,7 @@ export class CuaHands {
     )
     const grants: AppGrant[] = []
     const owners = new Map<string, Promise<GrantedApp | null>>()
+    const wholes = new Map<string, SeenWindow>()
 
     for (const action of plan.actions) {
       const shown = open.find(
@@ -183,7 +178,13 @@ export class CuaHands {
 
       if (!known) return failed(GONE)
       const place: Place = { ...known.app, pid: action.pid, title: shown.title ?? '' }
-      const refused = actionRefusal(action, place, this.seen.get(key), {
+      let seen = wholes.get(key) ?? this.seen.get(key)
+
+      if (seen && !wholes.has(key) && needsWholeWindow(action, seen)) {
+        seen = await wholeWindow(turn.look, action, seen, this.deps.platform)
+        wholes.set(key, seen)
+      }
+      const refused = actionRefusal(action, place, seen, {
         front: inFront(action, plan.args),
         platform: this.deps.platform,
       })
@@ -261,29 +262,19 @@ export class CuaHands {
   }
 
   private start(config: ServerConfig): Pick<CuaHost, 'run' | 'close'> {
-    const folder = mkdtempSync(path.join(os.tmpdir(), 'mexerica-hands-'))
-    const manifest = path.join(folder, 'apps.yaml')
-    const policy = path.join(folder, 'rule.yaml')
-
-    writeFileSync(manifest, lockManifest([...this.grants.values()], [...this.files]), {
-      mode: 0o600,
-    })
-    writeFileSync(policy, lockPolicy(this.deps.platform === 'win32'), { mode: 0o600 })
+    const lock = lockFiles([...this.grants.values()], [...this.files], this.deps.platform)
     const host = this.deps.host(
       this.session,
       {
         ...config,
         env: {
           ...config.env,
-          CUA_DRIVER_PERMISSION_MODE: 'bounded',
-          CUA_DRIVER_CAPABILITY_MANIFEST_FILE: manifest,
-          CUA_DRIVER_CAPABILITY_MANIFEST_APPROVED: '1',
-          CUA_DRIVER_POLICY_FILE: policy,
+          ...lock.env,
         },
       },
       () => {
         this.forget(host)
-        rmSync(folder, { recursive: true, force: true })
+        lock.remove()
       },
     )
 
