@@ -117,6 +117,13 @@ async function fingerprint() {
   return all
 }
 
+/** Collections whose rows hold both a team and a conversation, by the conversation's field. */
+const CITING = {
+  agent_task_reports: 'sessionId',
+  agent_todos: 'taskId',
+  database_query_audits: 'sessionId',
+}
+
 const each = (names: string[], rows: number) =>
   Object.fromEntries(names.map((name) => [name, rows]))
 
@@ -124,6 +131,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('counting what no eraser takes ye
   let person: ObjectId
   let stranger: ObjectId
   let team: ObjectId
+  let living: ObjectId
 
   beforeAll(async () => {
     await connectDb()
@@ -131,14 +139,21 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('counting what no eraser takes ye
     person = await seedUser(`${new ObjectId().toHexString()}@x.test`)
     stranger = await seedUser(`${new ObjectId().toHexString()}@x.test`)
     team = await seedTeam(person, ago(31))
+    living = await seedTeam(person)
     // The person is in a living team too, and someone else has a team of their own.
     for (const [teamId, userId] of [
       [team, person],
-      [await seedTeam(person), person],
+      [living, person],
       [await seedTeam(stranger), stranger],
     ] as const)
       for (const [name, row] of Object.entries(rowsOf(teamId, userId)))
         await col(name).insertOne({ ...row })
+    // A row of another team that cites one of this team's conversations stays the other team's.
+    for (const [name, field] of Object.entries(CITING))
+      await col(name).insertOne({
+        teamId: living.toHexString(),
+        [field]: `s-${team.toHexString()}`,
+      })
     // An id that only starts like the team's is another id.
     await col('team_webhooks').insertOne({ teamId: `${team.toHexString()}0` })
     await col('file_transfer_admissions').insertOne({
@@ -163,7 +178,11 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('counting what no eraser takes ye
       report.find(({ job }) => job.includes(id.toHexString()))?.pending
 
     expect(pending(team)).toEqual(each(Object.keys(PENDING_TEAM_ROWS), 1))
-    expect(pending(person)).toEqual(each(Object.keys(PENDING_ACCOUNT_ROWS), 2))
+    // The conversation cited is the person's, so for the account those rows are found too.
+    expect(pending(person)).toEqual({
+      ...each(Object.keys(PENDING_ACCOUNT_ROWS), 2),
+      ...each(Object.keys(CITING), 3),
+    })
     expect(pending(stranger)).toEqual(each(Object.keys(PENDING_ACCOUNT_ROWS), 1))
     expect(await fingerprint()).toEqual(before)
   })

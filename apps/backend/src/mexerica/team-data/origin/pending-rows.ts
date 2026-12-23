@@ -25,17 +25,21 @@ const named =
 const session =
   (field: string): Where<RowKeys> =>
   ({ sessions }) => ({ [field]: { $in: sessions } })
-/** By the id, or by a conversation in a row that does not hold it. */
+/** By the person, or by a conversation of theirs. */
 const namedOrSession =
   (field: string, ...fields: string[]): Where<RowKeys> =>
   (keys) => ({ $or: [named(...fields)(keys), session(field)(keys)] })
 const team = named
-const teamOrSession = (field: string, teamField = 'teamId') => namedOrSession(field, teamField)
+/** By a conversation of the team, only in a row that names no team. */
+const sessionAlone =
+  (field: string, teamField = 'teamId'): Where<RowKeys> =>
+  (keys) => ({ ...session(field)(keys), [teamField]: null })
+const teamOrSession =
+  (field: string, teamField = 'teamId'): Where<RowKeys> =>
+  (keys) => ({ $or: [named(teamField)(keys), sessionAlone(field, teamField)(keys)] })
 const scope =
   (field: string): Where<RowKeys> =>
-  ({ id }) => ({
-    $or: [{ [field]: sameId(`teams/${id}`) }, { [field]: teamPrefix(`teams/${id}/`) }],
-  })
+  ({ id }) => ({ [field]: new RegExp(`^teams/${id}(?:/|$)`, 'i') })
 const personScope =
   (field: string): Where<RowKeys> =>
   ({ id }) => ({ [field]: new RegExp(`^teams/[^/]+/users/${id}(?:/|$)`, 'i') })
@@ -69,8 +73,8 @@ export const PENDING_TEAM_ROWS: Record<string, Where<TeamKeys>> = {
   agent_messages: session('sessionId'),
   agent_reminders: teamOrSession('sessionId'),
   agent_resource_links: teamOrSession('sessionId'),
-  agent_task_reports: session('sessionId'),
-  agent_todos: session('taskId'),
+  agent_task_reports: sessionAlone('sessionId'),
+  agent_todos: sessionAlone('taskId'),
   agent_token_usage: teamOrSession('sessionId'),
   agent_trigger_history: teamOrSession('targetSessionId'),
   agent_triggers: teamOrSession('targetSessionId'),
@@ -106,7 +110,7 @@ export const PENDING_TEAM_ROWS: Record<string, Where<TeamKeys>> = {
   personal_credential_oauth_pending: team('teamId'),
   personal_credentials: team('teamId'),
   plans: teamOrSession('sourceConversationId'),
-  push_live_activity_sessions: session('sessionId'),
+  push_live_activity_sessions: sessionAlone('sessionId'),
   runtime_login_attempts: team('teamId'),
   skill_events: scope('scope'),
   skill_name_claims: scope('_id'),
@@ -234,13 +238,13 @@ export const UNFOUND_ACCOUNT_ROWS: Record<string, string> = {
   native_auth_sessions: 'Only a handle with no identity yet is left, and it goes by its TTL',
 }
 
-const idsOf = async (name: string, filter: Document, field = '_id') =>
-  (
-    await db()
-      .collection(name)
-      .find(filter, { projection: { [field]: 1 } })
-      .toArray()
-  ).flatMap((row) => (row[field] as unknown) ?? [])
+const idsOf = async (name: string, filter: Document, field = '_id') => {
+  const cursor = db()
+    .collection(name)
+    .find(filter, { projection: { [field]: 1 } })
+
+  return (await cursor.toArray()).flatMap((row) => (row[field] as unknown) ?? [])
+}
 
 async function rowKeys({ id, oid }: Pick<Target, 'id' | 'oid'>, field: string): Promise<RowKeys> {
   const mine = named(field)({ id, oid, sessions: [], importFiles: [] })
@@ -264,10 +268,8 @@ async function teamKeys(target: Pick<Target, 'id' | 'oid'>): Promise<TeamKeys> {
 
 async function accountKeys(target: Pick<Target, 'id' | 'oid'>): Promise<AccountKeys> {
   const keys = await rowKeys(target, 'userId')
-  const dashboards = await idsOf('cost_dashboards', {
-    visibility: 'personal',
-    createdBy: eitherForm(target),
-  })
+  const personal = { visibility: 'personal', createdBy: eitherForm(target) }
+  const dashboards = await idsOf('cost_dashboards', personal)
 
   return {
     ...keys,
