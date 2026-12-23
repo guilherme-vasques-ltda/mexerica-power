@@ -1,4 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { Terminal } from 'lucide-react'
 import { useState } from 'react'
 
 import { componentName, hasUpdate } from '../../../shared/mexerica/plugin-components'
@@ -16,6 +17,7 @@ import type {
 
 const LINES: Record<ComponentId, () => string> = {
   'whatsapp-bridge': () => t('Your Bot reads and answers its own WhatsApp number.'),
+  wacli: () => t('WhatsApp in the terminal, for you to use yourself.'),
 }
 
 const ABOUT: Record<ComponentId, () => string> = {
@@ -23,6 +25,28 @@ const ABOUT: Record<ComponentId, () => string> = {
     t(
       'Links the Bot’s number as a connected device, like WhatsApp Web. It is not an official integration: use a number only for the Bot. The program is downloaded to this computer, and the session stays here.',
     ),
+  wacli: () =>
+    t(
+      'Downloads the official wacli program to this computer. You link your phone and run it yourself. Installing it gives no Bot access to it, and it is separate from your Bot’s WhatsApp. It is not an official WhatsApp product.',
+    ),
+}
+
+const REMOVE: Record<ComponentId, () => string> = {
+  'whatsapp-bridge': () =>
+    t(
+      'Remove WhatsApp from this computer? The Bot’s number stays linked and works again when you install it.',
+    ),
+  wacli: () => t('Remove wacli from this computer? Its session and messages stay.'),
+}
+
+function Logo({ id, size }: { id: ComponentId; size?: 'lg' }) {
+  if (id === 'whatsapp-bridge') return <PluginLogo id="whatsapp" size={size} />
+
+  return (
+    <span className="plugin-logo" data-kind="tool" data-size={size ?? 'md'} aria-hidden="true">
+      <Terminal size={size ? 28 : 20} />
+    </span>
+  )
 }
 
 const BUSY: Record<NonNullable<ComponentStatus['busy']>, () => string> = {
@@ -78,7 +102,7 @@ export function ComponentTile({
 }) {
   return (
     <PluginTile
-      logo={<PluginLogo id="whatsapp" />}
+      logo={<Logo id={status.id} />}
       name={componentName(status.id)}
       description={LINES[status.id]()}
       meta={versionText(status)}
@@ -102,11 +126,7 @@ export function ComponentDetail({
   if (confirming)
     return (
       <div className="flex flex-col gap-4 px-6 pt-2 pb-6">
-        <p className="text-sm">
-          {t(
-            'Remove WhatsApp from this computer? The Bot’s number stays linked and works again when you install it.',
-          )}
-        </p>
+        <p className="text-sm">{REMOVE[status.id]()}</p>
         <div className="flex justify-end gap-2">
           <button className="plugin-button" onClick={() => setConfirming(false)}>
             {t('Cancel')}
@@ -127,13 +147,21 @@ export function ComponentDetail({
   return (
     <div className="flex flex-col gap-4 px-6 pt-2 pb-6">
       <div className="flex items-center gap-4">
-        <PluginLogo id="whatsapp" size="lg" />
+        <Logo id={status.id} size="lg" />
         <div>
           <p className="font-semibold">{componentName(status.id)}</p>
           <p className="text-sm text-secondary">{versionText(status)}</p>
         </div>
       </div>
       <p className="text-sm">{ABOUT[status.id]()}</p>
+      {status.program && (
+        <div className="flex flex-col gap-1 text-sm">
+          <p>{t('To link your phone, run this in a terminal:')}</p>
+          <code dir="ltr" className="text-xs break-all select-all">
+            {`${status.program.endsWith('.exe') ? '& ' : ''}"${status.program}" auth`}
+          </code>
+        </div>
+      )}
       {status.problem && <p className="plugin-notice">{problemText[status.problem]()}</p>}
       {status.installed && status.previous && (
         <p className="text-xs text-secondary">

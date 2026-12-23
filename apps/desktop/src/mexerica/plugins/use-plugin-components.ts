@@ -49,6 +49,8 @@ export const problemText: Record<ComponentProblem, () => string> = {
   unsigned: () => t('The download is not signed by Mexerica, so nothing was installed.'),
   checksum: () => t('A downloaded file did not match, so nothing was installed.'),
   older: () => t('The download site offered an older version, so nothing changed.'),
+  unsupported: () => t('This program does not run on this computer, so nothing changed.'),
+  foreign: () => t('Another wacli file is already in this folder, so it was left as it is.'),
   other: () => t('Something went wrong. Nothing was changed.'),
 }
 
