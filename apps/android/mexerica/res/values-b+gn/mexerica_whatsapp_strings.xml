@@ -34,6 +34,9 @@
     <string name="mexerica_whatsapp_send_ask">Eporandu chéve marandu mboyve</string>
     <string name="mexerica_whatsapp_send_auto">Emondo oporandu’ỹre</string>
     <string name="mexerica_whatsapp_retention_label">Eñongatu marandu</string>
+    <string name="mexerica_whatsapp_retention_unset">Ndojeporavói gueteri</string>
+    <string name="mexerica_whatsapp_retention_help">Ohasa rire ko ára, umi marandu oñembogue avei Bot komputadóragui.</string>
+    <string name="mexerica_whatsapp_retention_unset_help">Neiporavói aja, umi marandu opyta Bot komputadórape, ha katu osẽ app-gui 90 ára rire.</string>
     <plurals name="mexerica_whatsapp_days">
         <item quantity="one">%1$d ára</item>
         <item quantity="other">%1$d ára</item>

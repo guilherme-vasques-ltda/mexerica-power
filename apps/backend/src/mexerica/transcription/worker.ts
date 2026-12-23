@@ -201,8 +201,16 @@ export async function workJob(deps: WorkerDeps, job: TranscriptionJob): Promise<
         return await end('failed')
       }
       if (!send) return await retry()
-      if (isManaged(first.key.revision) && !(await deps.usage.reserve(job, settings, now()))) {
-        return await end('quota')
+      if (isManaged(first.key.revision)) {
+        const held = await deps.usage.reserve(job, settings, now())
+
+        // Another file of this person is still running: this one starts once its length is known.
+        if (held === 'wait') {
+          await deps.queue.release(job, {}, soon(now()), now())
+
+          return
+        }
+        if (!held) return await end('quota')
       }
       const upload = await requestUpload(
         settings.apiUrl,

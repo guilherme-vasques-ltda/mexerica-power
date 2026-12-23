@@ -20,6 +20,7 @@ struct ProfileSheet: View {
     @State private var showAppIcons = false
     @State private var showTwoFactor = false
     @State private var privacyError: String?
+    @State private var noticeSilence = NoticeSilenceModel()
     @AppStorage(Whisper.promptKey) private var whisperPrompt = Whisper.defaultPrompt
 
     @State private var query = ""
@@ -75,6 +76,10 @@ struct ProfileSheet: View {
             case .conversation, .connectors, .vault, .about, .deletion: []
             }
         }
+    }
+
+    private var sendNoticeSilence: NoticeSilenceModel.Send {
+        NoticeSilenceAPI.send(token: session.token, timeZone: ClockPreference.shared.zone)
     }
 
     private static let groups: [[Page]] = [
@@ -133,6 +138,7 @@ struct ProfileSheet: View {
         case .appearance: settings(page) { appearanceSections }
         case .notifications:
             settings(page) {
+                NoticeSilenceSection(model: noticeSilence, send: sendNoticeSilence)
                 NotifyOnCompletionToggle {
                     NavigationLink("Computer notifications") { ComputerNotificationsView() }
                 }
@@ -345,6 +351,7 @@ struct ProfileSheet: View {
             .onAppear { if ProcessInfo.processInfo.arguments.contains("-show-app-icons") { showAppIcons = true } }
             #endif
             .navigationDestination(isPresented: $showTwoFactor) { twoFactor }
+            .task(id: session.token) { await noticeSilence.load(send: sendNoticeSilence) }
             .onAppear { if openTwoFactor { showTwoFactor = true } }
             .sheet(isPresented: $editing) { EditProfileSheet(user: currentUser) }
             // Once as the page appears: the plan and account details are read here, nowhere else.

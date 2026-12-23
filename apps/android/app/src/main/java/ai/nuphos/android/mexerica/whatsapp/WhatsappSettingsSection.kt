@@ -40,10 +40,15 @@ internal fun WhatsappSettingsSection(model: WhatsappModel, capabilities: Whatsap
         { stringResource(WhatsappText.power(it)) }) { save("power", JsonValue.Str(it)) }
     Group(R.string.mexerica_whatsapp_send_label, capabilities.sendModes, settings.sendMode, "send", model.busy,
         { stringResource(WhatsappText.sendMode(it)) }) { save("sendMode", JsonValue.Str(it)) }
-    val retention = settings.retentionDays
+    val retention = if (settings.retentionChosen) settings.retentionDays else 0
     if (retention != null && capabilities.retentionDays.isNotEmpty()) {
         Group(R.string.mexerica_whatsapp_retention_label, capabilities.retentionDays, retention, "retention", model.busy,
-            { pluralStringResource(R.plurals.mexerica_whatsapp_days, it, it) }) { save("retentionDays", JsonValue.Number(it.toDouble())) }
+            { if (it == 0) stringResource(R.string.mexerica_whatsapp_retention_unset) else pluralStringResource(R.plurals.mexerica_whatsapp_days, it, it) }) {
+            save("retentionDays", JsonValue.Number(it.toDouble()))
+        }
+        if (capabilities.host) {
+            Note(if (settings.retentionChosen) R.string.mexerica_whatsapp_retention_help else R.string.mexerica_whatsapp_retention_unset_help)
+        }
     }
 }
 

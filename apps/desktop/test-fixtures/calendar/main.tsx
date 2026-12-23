@@ -27,6 +27,7 @@ const routine = (row: Partial<AgentTrigger> & { id: string; name: string }): Age
   canManage: true,
   canRunNow: true,
   timeoutSeconds: null,
+  stopPoints: ['Enviar o e-mail aos clientes', 'Mudar um preço'],
   createdAt: at(-30, 9),
   updatedAt: at(-30, 9),
   ...row,
