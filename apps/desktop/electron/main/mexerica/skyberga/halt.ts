@@ -7,8 +7,6 @@ import type { SkybergaSessionController } from './session-controller.ts'
 export const HALT_MS = 3000
 
 export type Halt = 'running' | 'stopping' | 'stopped' | 'unconfirmed'
-/** Stop, or whatever ends the session without saying why; 30 minutes unused; the app closing. */
-export type EndReason = 'stop' | 'idle' | 'closed'
 export type HaltHook = {
   /**
    * Called once per pause, and has to settle: until it does, neither `go` nor another `stop` comes.
@@ -18,10 +16,11 @@ export type HaltHook = {
   /** The person pressed Continue in this same session, and `stop` is over. Nothing else calls it. */
   go: () => void
   /**
-   * The session ended or the app is closing, paused or not. Never lets paused work go on.
+   * Stop, 30 minutes unused or the app closing, paused or not: end the work of this session and never
+   * take it up again. Work that does not belong to the session is not touched.
    * Comes at once, even with `stop` in course, whose answer no longer counts.
    */
-  end: (reason: EndReason) => void
+  end: () => void
 }
 type Held = {
   hook: HaltHook
@@ -93,20 +92,20 @@ export function createHalt(
     answered(held, 'running')
   }
 
-  function end(reason: EndReason) {
+  function end() {
     if (session === null) return
     session = null
     paused = false
     for (const held of hooks) {
       held.held = false
       held.stopping = null
-      safely(() => held.hook.end(reason))
+      safely(held.hook.end)
       answered(held, 'running')
     }
   }
 
   const unsubscribe = controller.subscribe((snapshot) => {
-    if (snapshot.state === 'stopped' || snapshot.sessionId !== session) end('stop')
+    if (snapshot.state === 'stopped' || snapshot.sessionId !== session) end()
     if (snapshot.state === 'stopped') return
     session = snapshot.sessionId
     // Only Continue takes a paused session to idle. Pointing leaves the pause and comes back to it.
@@ -142,11 +141,9 @@ export function createHalt(
         listeners.delete(listener)
       }
     },
-    /** For who ends the session for another reason than Stop, right before ending it. */
-    end,
     dispose() {
       unsubscribe()
-      end('closed')
+      end()
       hooks.clear()
       listeners.clear()
     },

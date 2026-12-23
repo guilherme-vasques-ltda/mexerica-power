@@ -243,7 +243,7 @@ test('a step that gave up while paused does not run after Continue', async () =>
 test('with the real session, an outside executor goes on only by Continue', async () => {
   const paths: [string, (r: Awaited<ReturnType<typeof rig>>) => unknown, string[]][] = [
     ['continue', (r) => r.work.resume(), ['stop', 'go']],
-    ['stop', (r) => r.work.stop(), ['stop', 'end stop']],
+    ['stop', (r) => r.work.stop(), ['stop', 'end']],
     ['point', (r) => r.controller.beginPointing(), ['stop']],
     [
       'point and release',
@@ -254,16 +254,8 @@ test('with the real session, an outside executor goes on only by Continue', asyn
       ['stop'],
     ],
     ['connection lost', (r) => r.controller.revokeOnDisconnect(), ['stop']],
-    ['close', (r) => r.work.dispose(), ['stop', 'end closed']],
-    [
-      'left alone',
-      (r) => {
-        r.work.end('idle')
-
-        return r.controller.shutdown()
-      },
-      ['stop', 'end idle'],
-    ],
+    ['close', (r) => r.work.dispose(), ['stop', 'end']],
+    ['left alone', (r) => r.controller.shutdown(), ['stop', 'end']],
   ]
 
   for (const [name, leave, expected] of paths) {
@@ -273,7 +265,7 @@ test('with the real session, an outside executor goes on only by Continue', asyn
     r.work.onHalt({
       stop: async () => void calls.push('stop'),
       go: () => void calls.push('go'),
-      end: (reason) => void calls.push('end ' + reason),
+      end: () => void calls.push('end'),
     })
     r.work.pause()
     await tick()
@@ -284,17 +276,25 @@ test('with the real session, an outside executor goes on only by Continue', asyn
   }
 })
 
-test('with the real session, Stop without a pause drops the outside work', async () => {
-  const r = await rig()
-  const calls: string[] = []
+test('with the real session, every end without a pause ends the outside work too', async () => {
+  const ends: [string, (r: Awaited<ReturnType<typeof rig>>) => unknown][] = [
+    ['stop', (r) => r.work.stop()],
+    ['left alone', (r) => r.controller.shutdown()],
+    ['close', (r) => r.work.dispose()],
+  ]
 
-  assert.equal((await r.click()).status, 'completed')
-  r.work.onHalt({
-    stop: async () => void calls.push('stop'),
-    go: () => void calls.push('go'),
-    end: (reason) => void calls.push('end ' + reason),
-  })
-  r.work.stop()
-  await tick()
-  assert.deepEqual(calls, ['end stop'])
+  for (const [name, leave] of ends) {
+    const r = await rig()
+    const calls: string[] = []
+
+    assert.equal((await r.click()).status, 'completed')
+    r.work.onHalt({
+      stop: async () => void calls.push('stop'),
+      go: () => void calls.push('go'),
+      end: () => void calls.push('end'),
+    })
+    await leave(r)
+    await tick()
+    assert.deepEqual(calls, ['end'], name)
+  }
 })

@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 385] -- The engine card (MEP-1078) and the bar are wired with the rest. */
+/* eslint max-lines: ["error", 380] -- The engine card (MEP-1078) is wired with the other settings. */
 import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import {
@@ -55,10 +55,7 @@ export function startSkyberga({ stopLive }: { stopLive?: () => void } = {}) {
   const { connected, stop, values, pane, active, decision } = core
   let activation = 0
   let accelerator: string | undefined
-  const idle = createIdleStop(() => {
-    core.work.end('idle')
-    stop()
-  })
+  const idle = createIdleStop(stop)
 
   function trusted(sender: WebContents): TrustedFrame | undefined {
     const win = BrowserWindow.fromWebContents(sender)
@@ -366,7 +363,6 @@ export function startSkyberga({ stopLive }: { stopLive?: () => void } = {}) {
       offHud()
       offUse?.()
       offVisual()
-      core.work.end('closed')
       const pending = controller.shutdown()
 
       release()

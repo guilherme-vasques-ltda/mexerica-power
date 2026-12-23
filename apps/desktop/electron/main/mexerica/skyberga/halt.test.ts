@@ -38,8 +38,8 @@ function rig(haltMs?: number) {
       go: () => {
         calls.push(name + ' go')
       },
-      end: (reason) => {
-        calls.push(name + ' end ' + reason)
+      end: () => {
+        calls.push(name + ' end')
       },
     })
 
@@ -171,7 +171,7 @@ test('the end of the session drops the work, paused or not, and never lets it go
     r.state('stopped')
     r.halt.dispose()
     await tick()
-    assert.deepEqual(r.calls, [...before, 'a end stop'])
+    assert.deepEqual(r.calls, [...before, 'a end'])
     assert.equal(r.halt.halt(), 'running')
   }
 })
@@ -182,10 +182,10 @@ test('the end does not wait for a stop in course, whose answer is not taken by t
 
   r.state('paused_human')
   r.state('stopped')
-  assert.deepEqual(r.calls, ['a stop', 'a end stop'])
+  assert.deepEqual(r.calls, ['a stop', 'a end'])
   r.state('idle', 'two')
   r.state('paused_human', 'two')
-  assert.deepEqual(r.calls, ['a stop', 'a end stop', 'a stop'])
+  assert.deepEqual(r.calls, ['a stop', 'a end', 'a stop'])
   a.answers[0].resolve()
   await tick()
   assert.equal(r.halt.halt(), 'stopping')
@@ -202,7 +202,7 @@ test('another session in place of a paused one is not a Continue', async () => {
   a.answers[0].resolve()
   await tick()
   r.state('idle', 'two')
-  assert.deepEqual(r.calls, ['a stop', 'a end stop'])
+  assert.deepEqual(r.calls, ['a stop', 'a end'])
 })
 
 test('closing the app drops the work, stopped, stopping or running', async () => {
@@ -217,7 +217,7 @@ test('closing the app drops the work, stopped, stopping or running', async () =>
     r.halt.dispose()
     a.answers[0]?.resolve()
     await tick()
-    assert.deepEqual(r.calls, at === 'running' ? ['a end closed'] : ['a stop', 'a end closed'], at)
+    assert.deepEqual(r.calls, at === 'running' ? ['a end'] : ['a stop', 'a end'], at)
   }
 })
 
@@ -256,6 +256,6 @@ test('a listener or an executor that throws does not turn the pause off', async 
   }
   r.state('stopped')
   assert.deepEqual(calls, ['stop', 'go', 'stop', 'go', 'end'])
-  assert.deepEqual(r.calls, ['a stop', 'a go', 'a stop', 'a go', 'a end stop'])
+  assert.deepEqual(r.calls, ['a stop', 'a go', 'a stop', 'a go', 'a end'])
   assert.ok(changes > 0)
 })

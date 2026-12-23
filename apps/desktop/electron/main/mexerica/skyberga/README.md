@@ -56,7 +56,8 @@ ends only with the session. Live follows the same pause through `live-session.ts
 
 An executor outside the session, such as a batch in Chrome, registers with
 `core.work.onHalt({ stop, go, end })`. Only Continue calls `go`; pointing during a pause keeps it
-stopped. The end of the session and closing the app call `end`, paused or not, with the reason.
+stopped. Stop, 30 minutes unused and closing the app call `end`, paused or not: end the work of this
+session and never take it up again. What already went out is not undone, so never say it was.
 
 ## Resume readiness (IPC v2)
 
