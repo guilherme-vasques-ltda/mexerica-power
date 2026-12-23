@@ -25,6 +25,11 @@ describe('the allowlist from the apps', () => {
       ms: 40,
     })
     expect(parseAppMessage('{"type":"hangup"}')).toEqual({ type: 'hangup' })
+    expect(parseAppMessage('{"type":"answer","card":"card-2","allow":false}')).toEqual({
+      type: 'answer',
+      card: 'card-2',
+      allow: false,
+    })
     expect(parseAppMessage('{"type":"pong","n":1}')).toEqual({ type: 'pong', n: 1 })
   })
 
@@ -43,6 +48,9 @@ describe('the allowlist from the apps', () => {
       '{"type":"hangup","why":"x"}',
       '{"type":"played","seq":-1,"ms":0}',
       '{"type":"pong","n":1.5}',
+      '{"type":"answer","card":"card-1"}',
+      '{"type":"answer","card":"card-1","allow":"yes"}',
+      '{"type":"answer","card":"question-1","allow":true}',
       JSON.stringify({ type: 'hangup', pad: 'x'.repeat(1100) }),
       42,
       undefined,

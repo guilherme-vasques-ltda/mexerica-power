@@ -13,17 +13,19 @@ import { lightOverrides } from '../apps/desktop/src/mexerica/theme/lightPalette.
 const here = dirname(fileURLToPath(import.meta.url))
 const out = join(here, 'tokens.json')
 
-// O escuro próprio do iOS (Grafite, DESIGN.md §3.2). O claro do iOS é o de todas as plataformas.
-const escuroIos = {
+// O escuro do celular (Grafite, DESIGN.md §3.2), no iOS e no Android. O claro é o de todas as plataformas.
+const escuroCelular = {
   'surface.canvas': '#0E0F11',
   'surface.sheet': '#151618',
   'surface.sunken': '#2A2C30',
   'surface.raised': '#1F2124',
+  'surface.hover': '#34363B',
   'text.primary': '#F2F3F5',
   'text.secondary': '#B4B7BD',
   'text.tertiary': '#A0A3AA',
   'text.inverse': '#151618',
   'text.link': '#F0A35E',
+  'line.control': '#34363B',
   'action.primary': '#F2F3F5',
   'status.success': '#8CC56E',
   'status.attention': '#F0A35E',
@@ -47,7 +49,7 @@ const tokens = {
   },
   cor: {
     escuro: themes.dark,
-    escuroIos: { ...themes.dark, ...escuroIos },
+    escuroCelular: { ...themes.dark, ...escuroCelular },
     claro: { ...themes.light, ...lightOverrides },
   },
   tipografia: {

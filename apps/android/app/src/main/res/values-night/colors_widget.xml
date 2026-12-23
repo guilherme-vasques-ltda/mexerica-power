@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The Bot widgets' palette aligned with DESIGN.md neutral light and Ardósia dark. -->
+<!-- The Bot widgets' palette aligned with DESIGN.md neutral light and Grafite dark. -->
 <resources>
-    <color name="widget_card">#23272B</color>
-    <color name="widget_bubble">#30353B</color>
-    <color name="widget_canvas">#0F1113</color>
-    <color name="widget_surface">#171A1D</color>
-    <color name="widget_heading">#F3F4F6</color>
-    <color name="widget_muted">#9AA1AA</color>
+    <color name="widget_card">#1F2124</color>
+    <color name="widget_bubble">#34363B</color>
+    <color name="widget_canvas">#0E0F11</color>
+    <color name="widget_surface">#151618</color>
+    <color name="widget_heading">#F2F3F5</color>
+    <color name="widget_muted">#A0A3AA</color>
 </resources>

@@ -10,18 +10,27 @@ nonisolated struct CarPlayBot: Equatable, Sendable {
     let botId: String
     let name: String
     let state: State
+    /// Its Mexeriquinha and the tint it sits on, nil for the ones its id picks.
+    var avatar: String? = nil
+    var background: String? = nil
+
+    var face: CarPlayFace { .bot(id: botId, avatar: avatar, background: background) }
 }
 
 /// Who a row calls.
 nonisolated enum CarPlayTarget: Equatable, Sendable {
     case berga(teamId: String)
     case bot(teamId: String, botId: String)
+    /// A conversation with something waiting: the call reads it out and takes the answer.
+    case waiting(teamId: String, sessionId: String, kind: CarPlayAsk.Kind)
 }
 
 nonisolated struct CarPlayRow: Equatable, Sendable {
     let target: CarPlayTarget
     let title: String
     let detail: String?
+    var face = CarPlayFace.app
+    var mark: CarPlayMark? = nil
 }
 
 /// The root list: Berga first, as the main one, then the Bots, within what the car lists.
@@ -33,6 +42,8 @@ nonisolated struct CarPlayList: Equatable, Sendable {
     var bots: [CarPlayRow] = []
 
     var isEmpty: Bool { main.isEmpty && bots.isEmpty }
+    /// The faces to tap at the top: Berga and the first Bots, as many as one row shows.
+    var quick: [CarPlayRow] { Array((main + bots).prefix(4)) }
 
     /// Nothing to list: nobody is signed in.
     init() {}
@@ -42,12 +53,14 @@ nonisolated struct CarPlayList: Equatable, Sendable {
     init(teamId: String?, berga: Int?, bots: [CarPlayBot], limit: Int = CarPlayList.floor) {
         guard let teamId, limit > 0 else { return }
         if let berga {
-            main = [CarPlayRow(target: .berga(teamId: teamId), title: CarPlayWords.berga, detail: CarPlayWords.berga(waiting: berga))]
+            main = [CarPlayRow(target: .berga(teamId: teamId), title: CarPlayWords.berga, detail: CarPlayWords.berga(waiting: berga),
+                               face: .berga, mark: berga > 0 ? .waiting : nil)]
         }
         let mine = bots.filter { $0.teamId == teamId && !$0.name.isEmpty }
         let ranked = [CarPlayBot.State.waiting, .working, .idle].flatMap { state in mine.filter { $0.state == state } }
         self.bots = ranked.prefix(max(0, limit - main.count)).map {
-            CarPlayRow(target: .bot(teamId: $0.teamId, botId: $0.botId), title: $0.name, detail: CarPlayWords.state($0.state))
+            CarPlayRow(target: .bot(teamId: $0.teamId, botId: $0.botId), title: $0.name, detail: CarPlayWords.state($0.state),
+                       face: $0.face, mark: $0.state == .waiting ? .waiting : $0.state == .working ? .working : nil)
         }
     }
 }
@@ -66,7 +79,7 @@ nonisolated enum CarPlayGate {
     static func mayCall(_ row: CarPlayRow, listed: CarPlaySignIn?, active: CarPlaySignIn?) -> Bool {
         guard let listed, listed == active, let team = listed.teamId else { return false }
         switch row.target {
-        case .berga(let teamId), .bot(let teamId, _): return teamId == team
+        case .berga(let teamId), .bot(let teamId, _), .waiting(let teamId, _, _): return teamId == team
         }
     }
 
@@ -159,7 +172,7 @@ nonisolated enum CarPlayVoiceState: String, CaseIterable, Sendable {
 /// Why a call could not start or went on, in the few words the car shows. None asks the driver to
 /// pick up the iPhone, and none names a setting, a provider or a key.
 nonisolated enum CarPlayFailure: Equatable, Sendable {
-    case signedOut, offline, notSetUp, microphone, callActive, busy, unavailable, consent, noComputer, provider
+    case signedOut, offline, notSetUp, microphone, callActive, busy, unavailable, consent, noComputer, provider, nothingWaits
 
     /// From the code a call ended with: a refusal of the server, the reason it sent, or what failed
     /// on this side. nil for an end that is not a failure (a hang up, a goodbye, silence, the limit).
@@ -192,13 +205,13 @@ nonisolated enum CarPlayFailure: Equatable, Sendable {
         case .consent: String(localized: "Your account is missing an agreement.")
         case .noComputer: String(localized: "Berga is not available now.")
         case .provider: String(localized: "The call was cut off.")
+        case .nothingWaits: CarPlayWords.nothingWaits
         }
     }
 }
 
 nonisolated enum CarPlayWords {
     static let berga = "Berga"
-    static var mainSection: String { String(localized: "Main") }
     static var botsSection: String { String(localized: "Bots") }
     static var end: String { String(localized: "Hang up") }
     static var back: String { String(localized: "Back") }

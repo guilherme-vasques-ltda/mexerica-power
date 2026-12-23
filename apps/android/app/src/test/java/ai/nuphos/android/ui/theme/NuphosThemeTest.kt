@@ -40,21 +40,21 @@ class NuphosThemeTest {
     }
 
     @Test
-    fun darkSchemeMatchesWarmDesignTokensAndSeparatesSurfaceContainers() {
-        assertEquals(Color(0xFF0F1113), DarkScheme.background)
-        assertEquals(Color(0xFF171A1D), DarkScheme.surface)
-        assertEquals(Color(0xFF0B0D0F), DarkScheme.surfaceContainerLowest)
-        assertEquals(Color(0xFF1A1D21), DarkScheme.surfaceContainerLow)
-        assertEquals(Color(0xFF1D2024), DarkScheme.surfaceContainer)
-        assertEquals(Color(0xFF282C31), DarkScheme.surfaceVariant)
-        assertEquals(Color(0xFF23272B), DarkScheme.surfaceContainerHigh)
-        assertEquals(Color(0xFFF58A1F), DarkScheme.primary)
-        assertEquals(Color(0xFFF3F4F6), DarkScheme.onBackground)
-        assertEquals(Color(0xFFF3F4F6), DarkScheme.onSurface)
-        assertEquals(Color(0xFFAEB4BC), DarkScheme.secondary)
-        assertEquals(Color(0xFFAEB4BC), DarkScheme.onSurfaceVariant)
-        assertEquals(Color(0xFF9AA1AA), DarkScheme.outline)
-        assertEquals(Color(0xFF32373D), DarkScheme.outlineVariant)
+    fun darkSchemeMatchesGraphiteDesignTokensAndSeparatesSurfaceContainers() {
+        assertEquals(Color(0xFF0E0F11), DarkScheme.background)
+        assertEquals(Color(0xFF151618), DarkScheme.surface)
+        assertEquals(Color(0xFF0A0B0C), DarkScheme.surfaceContainerLowest)
+        assertEquals(Color(0xFF18191C), DarkScheme.surfaceContainerLow)
+        assertEquals(Color(0xFF1F2124), DarkScheme.surfaceContainer)
+        assertEquals(Color(0xFF2A2C30), DarkScheme.surfaceVariant)
+        assertEquals(Color(0xFF25272A), DarkScheme.surfaceContainerHigh)
+        assertEquals(Color(0xFFF2F3F5), DarkScheme.primary)
+        assertEquals(Color(0xFFF2F3F5), DarkScheme.onBackground)
+        assertEquals(Color(0xFFF2F3F5), DarkScheme.onSurface)
+        assertEquals(Color(0xFFB4B7BD), DarkScheme.secondary)
+        assertEquals(Color(0xFFB4B7BD), DarkScheme.onSurfaceVariant)
+        assertEquals(Color(0xFFA0A3AA), DarkScheme.outline)
+        assertEquals(Color(0xFF34363B), DarkScheme.outlineVariant)
         assertEquals(Color(0xFFF06757), DarkScheme.error)
         assertEquals(ChatCanvasDark, DarkScheme.surface)
 

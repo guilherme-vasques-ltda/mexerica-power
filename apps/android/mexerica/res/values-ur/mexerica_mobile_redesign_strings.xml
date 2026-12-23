@@ -2,7 +2,6 @@
 <resources>
     <string name="mexerica_home_my_agents">میرے ایجنٹس</string>
     <string name="mexerica_nav_agents">ایجنٹس</string>
-    <string name="mexerica_nav_accounts">اکاؤنٹس</string>
     <string name="mexerica_drawer_accounts">میرے اکاؤنٹس</string>
     <string name="mexerica_drawer_shortcuts">شارٹ کٹس</string>
     <string name="mexerica_drawer_calendar">کیلنڈر</string>

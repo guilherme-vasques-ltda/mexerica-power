@@ -19,7 +19,7 @@ enum CarPlayModelTests {
     static func main() throws {
         // The list: Berga is the main row, with a count only when something waits.
         let list = CarPlayList(teamId: "t1", berga: 2, bots: [bot("Finance", .working), bot("Support", .waiting), bot("Calendar")])
-        check(list.main == [CarPlayRow(target: .berga(teamId: "t1"), title: "Berga", detail: "2 waiting for you")], "Berga leads, with its count")
+        check(list.main == [CarPlayRow(target: .berga(teamId: "t1"), title: "Berga", detail: "2 waiting for you", face: .berga, mark: .waiting)], "Berga leads, with its count")
         check(list.bots.map(\.title) == ["Support", "Finance", "Calendar"], "a Bot that waits comes first, then one at work")
         check(list.bots.map(\.detail) == ["Waiting for you", "Working", nil], "a Bot shows its state, and nothing when idle")
         check(list.bots.first?.target == .bot(teamId: "t1", botId: "bot-Support"), "a row calls the Bot's own conversation")
@@ -37,6 +37,9 @@ enum CarPlayModelTests {
         check(CarPlayList(teamId: "t1", berga: nil, bots: [bot("Other", team: "t2"), bot("")]).isEmpty, "another team's Bot and a nameless one are left out")
         check(CarPlayList(teamId: nil, berga: 2, bots: many).isEmpty, "no team, nothing to call")
         check(CarPlayList().isEmpty, "signed out lists nothing")
+
+        checkBoard()
+        checkAsk()
 
         // A row calls only for the sign-in its list was made for, while it is still the iPhone's.
         let ana = CarPlaySignIn(token: "tok-a", userID: "ana", teamId: "t1")
@@ -131,7 +134,7 @@ enum CarPlayModelTests {
         // What the car shows never tells the driver to use the iPhone, and never names a setting, a provider or a key.
         let all: [CarPlayFailure] = [.signedOut, .offline, .notSetUp, .microphone, .callActive, .busy, .unavailable, .consent, .noComputer, .provider]
         let shown = all.map(\.words) + CarPlayVoiceState.allCases.map(\.title)
-            + [CarPlayWords.mainSection, CarPlayWords.botsSection, CarPlayWords.end, CarPlayWords.back, CarPlayWords.ok, CarPlayWords.waiting(3)]
+            + [CarPlayWords.botsSection, CarPlayWords.end, CarPlayWords.back, CarPlayWords.ok, CarPlayWords.waiting(3)] + boardWords + askWords
         for words in shown {
             check(!words.isEmpty && words.count <= 40, "\"\(words)\" is short enough for the car")
             for hidden in ["iphone", "your phone", "the phone", "settings", "account >", "openai", "google", "gemini", "key", "nuphos", "composio", "engine", "runtime"] {
@@ -146,8 +149,9 @@ enum CarPlayModelTests {
         let languages = ["es", "fr", "id", "ja", "ko", "pt-BR", "th", "zh-Hans", "zh-Hant",
                          "hi", "pt-PT", "it", "bn", "ru", "ur", "gn", "es-AR", "de", "pl", "uk"]
         let keys = all.map(\.words) + CarPlayVoiceState.allCases.map(\.title)
-            + [CarPlayWords.mainSection, CarPlayWords.botsSection, CarPlayWords.end, CarPlayWords.back, CarPlayWords.ok,
+            + [CarPlayWords.botsSection, CarPlayWords.end, CarPlayWords.back, CarPlayWords.ok,
                "1 waiting for you", "%lld waiting for you", "Waiting for you", "Working", "No Bots yet"]
+            + boardWords + askWords.filter { !$0.hasPrefix("Finance") } + ["%@ is reading it to you", "%lld working now", "%@ ago", "%lld min", "%lld h"]
         for key in keys {
             let translations = (strings[key] as? [String: Any])?["localizations"] as? [String: Any] ?? [:]
             for language in languages {
@@ -159,5 +163,93 @@ enum CarPlayModelTests {
             }
         }
         print("CarPlay model tests passed")
+    }
+
+    private static let boardWords = [CarPlayWords.forYou, CarPlayWords.jobs, CarPlayWords.job, CarPlayWords.tapToTalk, CarPlayWords.yourBots,
+                                     CarPlayWords.approve, CarPlayWords.refuse, CarPlayWords.later, CarPlayWords.nothingWaits, CarPlayWords.nothingRuns,
+                                     CarPlayWords.workingNow(1), CarPlayWords.asked(.approval, since: nil, now: Date()), CarPlayWords.asked(.question, since: nil, now: Date())]
+    private static let askWords = [CarPlayAsk.Kind.approval, .question].flatMap { kind in
+        CarPlayAsk.states(kind).map { CarPlayWords.title($0, kind, name: "Finance") }
+    }
+
+    /// The three tabs: faces to tap, what waits with the approvals first, and what is at work.
+    private static func checkBoard() {
+        let now = Date(timeIntervalSince1970: 1_800_000_000)
+        func ago(_ minutes: Double) -> Date { now.addingTimeInterval(-minutes * 60) }
+        func who(_ name: String) -> CarPlayWho { CarPlayWho(name: name, face: .bot(id: "bot-\(name)", avatar: nil, background: nil)) }
+        func ask(_ id: String, _ kind: CarPlayAsk.Kind, _ minutes: Double?, team: String = "t1", _ by: CarPlayWho?) -> CarPlayWaiting {
+            CarPlayWaiting(teamId: team, sessionId: id, kind: kind, who: by, since: minutes.map(ago))
+        }
+        let board = CarPlayBoard(teamId: "t1", berga: 2, bots: [bot("Finance", .working), bot("Support", .waiting), bot("Calendar"), bot("Sales"), bot("Extra")],
+                                 waiting: [ask("q", .question, 90, who("Buying")), ask("a-new", .approval, 2, who("Finance")),
+                                           ask("a-old", .approval, 180, who("Support")), ask("x", .approval, 1, team: "t2", who("Far")), ask("n", .question, nil, nil)],
+                                 jobs: [CarPlayJob(teamId: "t1", talksTo: "one", who: who("Finance"), since: ago(4)),
+                                        CarPlayJob(teamId: "t1", talksTo: "two", who: nil, since: ago(1)),
+                                        CarPlayJob(teamId: "t2", talksTo: "far", who: who("Far"), since: ago(1))], now: now)
+        check(board.bots.quick.map(\.title) == ["Berga", "Support", "Finance", "Calendar"], "four faces to tap, Berga first")
+        check(board.bots.bots.first?.mark == .waiting && board.bots.bots[1].mark == .working && board.bots.bots[2].mark == nil, "the dot says the state")
+        check(board.waiting.map(\.title) == ["Support", "Finance", "Buying", "Task", "Berga"], "approvals first, the oldest on top, then questions and Berga")
+        check(board.waiting.map(\.detail) == ["Asks for approval · 3 h ago", "Asks for approval · 2 min ago", "Asked a question · 1 h ago", "Asked a question", "2 waiting for you"],
+              "what it is and since when, never what it asks: \(board.waiting.map(\.detail))")
+        check(board.waiting.first?.target == .waiting(teamId: "t1", sessionId: "a-old", kind: .approval), "the row calls the conversation that asked")
+        check(board.waitingCount == 6 && board.jobsCount == 2, "another team's are not counted")
+        check(board.jobs.map(\.title) == ["Task", "Finance"] && board.jobs.map(\.detail) == ["Working · 1 min", "Working · 4 min"], "work, newest first")
+        check(board.jobs.first?.face == .app, "work no Bot started has the app's mark, never its title")
+        let many = CarPlayBoard(teamId: "t1", berga: nil, bots: [], waiting: (1...20).map { ask("s\($0)", .approval, Double($0), who("B")) }, jobs: [], now: now)
+        check(many.waiting.count == 12 && many.waitingCount == 20, "twelve rows, and the real count")
+        check(CarPlayBoard(teamId: nil, berga: 1, bots: [], waiting: [ask("a", .approval, 1, who("B"))], jobs: [], now: now) == CarPlayBoard(), "no team, nothing")
+    }
+
+    /// The call that reads a request: a yes only after all of it was read, a no at any time.
+    private static func checkAsk() {
+        let now = Date(timeIntervalSince1970: 1_800_000_000)
+        func at(_ seconds: Double) -> Date { now.addingTimeInterval(seconds) }
+        for kind in [CarPlayAsk.Kind.approval, .question] {
+            check(CarPlayAsk.states(kind).count <= 5, "five states at most")
+            check(CarPlayAsk.states(kind).allSatisfy { (1...2).contains(CarPlayAsk.buttons($0, kind).count) }, "a way out, and two buttons at most")
+            check(CarPlayAsk.states(kind).filter { CarPlayAsk.buttons($0, kind).contains(.approve) } == [.deciding], "a yes only once it was read")
+        }
+        var ask = CarPlayAsk(kind: .approval)
+        check(ask.answer(.approve) == nil && ask.answer(.refuse) == nil, "nothing read, nothing to answer")
+        ask.live(at: now)
+        ask.reads("card-1")
+        check(ask.shown == .reading && ask.answer(.approve) == nil, "no yes while it is read")
+        check(ask.answer(.refuse).map { $0 == ("card-1", false) } == true, "a no at any time")
+        ask.became("read", of: "card-9", at: at(1))
+        check(ask.shown == .reading, "another card changes nothing")
+        ask.became("a-state-of-tomorrow", of: "card-1", at: at(1))
+        check(ask.shown == .reading, "an unknown state changes nothing")
+        ask.became("read", of: "card-1", at: at(5))
+        check(ask.shown == .deciding && ask.answer(.approve).map { $0 == ("card-1", true) } == true, "read: a yes counts")
+        ask.became("allowed", of: "card-1", at: at(8))
+        check(ask.shown == .approved && ask.answer(.approve) == nil && ask.answer(.refuse) == nil, "answered once")
+        ask.tick(speaking: true, at: at(9))
+        ask.tick(speaking: false, at: at(12))
+        ask.tick(speaking: false, at: at(13))
+        check(ask.end == nil, "the voice finished a second ago")
+        ask.tick(speaking: false, at: at(16))
+        check(ask.end == .done, "quiet: it closes")
+
+        var next = CarPlayAsk(kind: .approval)
+        next.reads("card-1")
+        next.became("denied", of: "card-1", at: at(1))
+        check(next.shown == .refused, "refused")
+        next.reads("card-2")
+        for second in 2...20 { next.tick(speaking: false, at: at(Double(second))) }
+        check(next.end == nil && next.shown == .reading, "the next card keeps the call open")
+
+        var none = CarPlayAsk(kind: .approval)
+        none.live(at: now)
+        none.tick(speaking: false, at: at(11))
+        check(none.end == nil, "the server is still looking")
+        none.tick(speaking: false, at: at(12))
+        check(none.end == .nothingWaits, "answered elsewhere: it says so")
+
+        var question = CarPlayAsk(kind: .question)
+        question.reads("question-1")
+        question.became("read", of: "question-1", at: at(2))
+        check(question.shown == .asking && question.answer(.approve) == nil && question.answer(.refuse) == nil, "a question is answered by voice only")
+        question.became("answered", of: "question-1", at: at(4))
+        check(question.shown == .answered, "the answer went")
     }
 }

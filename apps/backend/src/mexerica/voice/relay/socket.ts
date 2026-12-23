@@ -20,13 +20,15 @@ import { LiveOperator } from './operator'
 import { appSocket } from './app-socket'
 import { startOpenAICall } from './openai-call'
 import { whoSpeaks } from './persona'
-import { RELAY_AUDIO, RELAY_PROTOCOL, RELAY_RATE } from './protocol'
+import { RELAY_RATE } from './protocol'
 import { asPersonOf, defaultRelayDeps, watchSignIn } from './relay-deps'
 import {
   callBodyLimit,
   endReasonOf,
   geminiOperatorInstructions,
   instructions,
+  openedCall,
+  reachesChat,
   relayProvider,
   relayProviderGate,
 } from './requests'
@@ -113,14 +115,7 @@ export function mountRelayRoutes(
       throw new AppError(429, 'voice_calls_limited', 'Too many live call requests; try again later')
     }
 
-    return c.json({
-      call: {
-        id: ticket.id,
-        protocol: RELAY_PROTOCOL,
-        audio: RELAY_AUDIO,
-        limits: { maxCallSeconds: settings.maxCallSeconds, silenceSeconds: ticket.silenceSeconds },
-      },
-    })
+    return c.json({ call: openedCall(ticket, settings.maxCallSeconds) })
   })
 
   app.get('/relay/calls/:id/socket', relayOn, async (c) => {
@@ -194,19 +189,21 @@ export function mountRelayRoutes(
     let releaseLive = () => {}
     let over = false
     const gemini = ticket.provider === 'google'
-    const operator =
-      !gemini || ticket.bot
-        ? new LiveOperator({
-            chat: guarded(relay.chat(ticket, asPerson), mayUse, () => call?.end('consent')),
-            router: gemini ? voiceRouter : openAIRouter(key, deps.upstream),
-            // Gemini gives no word times: a card's answer is what comes once the voice stopped.
-            ...(gemini ? { wordTimes: false as const } : {}),
-            owner: { userId: ticket.userId, sessionId: ticket.sessionId },
-            language: ticket.language,
-            card: (card) => call?.send({ type: 'card', ...card }),
-            end: (reason) => call?.end(reason),
-          })
-        : undefined
+    const operator = reachesChat(ticket)
+      ? new LiveOperator({
+          chat: guarded(relay.chat(ticket, asPerson), mayUse, () => call?.end('consent')),
+          router: gemini ? voiceRouter : openAIRouter(key, deps.upstream),
+          // Gemini gives no word times: a card's answer is what comes once the voice stopped.
+          ...(gemini ? { wordTimes: false as const } : {}),
+          owner: { userId: ticket.userId, sessionId: ticket.sessionId },
+          language: ticket.language,
+          card: (card) => call?.send({ type: 'card', ...card }),
+          ...(ticket.cards && {
+            cardState: (id, state) => call?.send({ type: 'card_state', id, state }),
+          }),
+          end: (reason) => call?.end(reason),
+        })
+      : undefined
     const silence = silenceFor(
       ticket.silenceSeconds,
       () => call,
@@ -271,6 +268,7 @@ export function mountRelayRoutes(
             void relay.meter?.(ticket, summary)
           },
           shuttingDown: relay.shuttingDown,
+          answer: ticket.cards && operator?.tapped,
           allowed,
           silenceSeconds: ticket.silenceSeconds,
           pace: livePace(ticket.provider, ticket.delivery),

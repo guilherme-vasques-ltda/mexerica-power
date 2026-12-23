@@ -1,5 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { asNuphosToolCall } from '@/mexerica/dispatched-tool/call-shape'
+import { mcpToolTitle } from '@/mexerica/dispatched-tool/title-words'
 import { fileToolEvidence } from '@/mexerica/file-touch/activity'
 import { outsideResultSignals } from '@/mexerica/outside-signals/tool-result'
 
@@ -237,7 +238,7 @@ export function parseToolUpdate(
       ? meta.parentToolUseId
       : undefined
 
-  const mcpToolId = rawTitle.startsWith('mcp__') ? rawTitle : undefined
+  const mcpToolId = mcpToolTitle(codexOrClaudeUpdate, rawTitle)
   const acpCall = acpCallIdentity(
     updatePayload,
     mcpToolId,

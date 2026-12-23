@@ -17,6 +17,7 @@ import ai.nuphos.android.data.JsonValue
 import ai.nuphos.android.model.AgentConversation
 import ai.nuphos.android.model.Words
 import ai.nuphos.android.ui.chat.SummaryCard
+import ai.nuphos.android.mexerica.home.BotActivity
 import ai.nuphos.android.ui.chats.ChatRow
 import ai.nuphos.android.ui.theme.NuphosTheme
 import java.time.Instant
@@ -43,10 +44,10 @@ class BotsRowMetricsDeviceTest {
         compose.setContent {
             NuphosTheme {
                 Column {
-                    ChatRow(chat("short", "Hi"), typing = false, selected = false, opening = false, pinned = false,
+                    ChatRow(chat("short", "Hi"), typing = false, activity = BotActivity.Quiet, role = null, selected = false, opening = false, pinned = false,
                         pinEnabled = false, onPin = {}, onOpen = {})
                     ChatRow(chat("long", "A newest post long enough to need both of the lines the row holds for it, and then some more."),
-                        typing = false, selected = false, opening = false, pinned = false, pinEnabled = false, onPin = {}, onOpen = {})
+                        typing = false, activity = BotActivity.Quiet, role = null, selected = false, opening = false, pinned = false, pinEnabled = false, onPin = {}, onOpen = {})
                 }
             }
         }
@@ -65,8 +66,8 @@ class BotsRowMetricsDeviceTest {
             NuphosTheme {
                 Column {
                     ChatRow(AgentConversation(sessionId = "new", title = "new", kind = "channel", lastActiveAt = Instant.now()),
-                        typing = false, selected = false, opening = false, pinned = false, pinEnabled = false, onPin = {}, onOpen = {})
-                    ChatRow(chat("short", "Hi"), typing = false, selected = false, opening = false, pinned = false,
+                        typing = false, activity = BotActivity.Quiet, role = null, selected = false, opening = false, pinned = false, pinEnabled = false, onPin = {}, onOpen = {})
+                    ChatRow(chat("short", "Hi"), typing = false, activity = BotActivity.Quiet, role = null, selected = false, opening = false, pinned = false,
                         pinEnabled = false, onPin = {}, onOpen = {})
                 }
             }

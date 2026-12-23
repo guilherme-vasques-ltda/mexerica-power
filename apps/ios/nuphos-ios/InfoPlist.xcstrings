@@ -661,133 +661,133 @@
       }
     },
     "NSLocationWhenInUseUsageDescription" : {
-      "comment" : "Permission prompt for device apps (Mexerica)",
+      "comment" : "Location permission prompt",
       "extractionState" : "manual",
       "localizations" : {
         "bn" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "আপনি কোনো Bot-এর অনুরোধ অনুমোদন করলে Mexerica একবার আপনার আনুমানিক অবস্থান পড়ে। এটি কখনো আপনাকে ট্র্যাক করে না।"
+            "value" : "আপনি কোনো Bot-এর অনুরোধ অনুমোদন করলে Mexerica একবার আপনার আনুমানিক অবস্থান পড়ে। জায়গা সংরক্ষণের জন্য আপনি চাইলে তখনও আপনার অবস্থান পড়ে।"
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Wenn du eine Anfrage eines Bots bestätigst, liest Mexerica einmalig deinen ungefähren Standort. Du wirst nie verfolgt."
+            "value" : "Wenn du eine Anfrage eines Bots bestätigst, liest Mexerica einmalig deinen ungefähren Standort. Es liest auch, wo du bist, wenn du das zum Speichern eines Ortes möchtest."
           }
         },
         "en" : {
           "stringUnit" : {
-            "state" : "new",
-            "value" : "When you approve a bot’s request, Mexerica reads your approximate location once. It never tracks you."
+            "state" : "translated",
+            "value" : "When you approve a bot’s request, Mexerica reads your approximate location once. It also reads where you are when you ask for it to save a place."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Cuando apruebas la solicitud de un bot, Mexerica lee tu ubicación aproximada una vez. Nunca te rastrea."
+            "value" : "Cuando apruebas la solicitud de un bot, Mexerica lee tu ubicación aproximada una vez. También lee dónde estás cuando se lo pides para guardar un lugar."
           }
         },
         "es-AR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Cuando aprobás el pedido de un Bot, Mexerica lee tu ubicación aproximada una vez. Nunca te rastrea."
+            "value" : "Cuando aprobás el pedido de un Bot, Mexerica lee tu ubicación aproximada una vez. También lee dónde estás cuando se lo pedís para guardar un lugar."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Quand vous approuvez la demande d’un bot, Mexerica lit votre position approximative une fois. Il ne vous suit jamais."
+            "value" : "Quand vous approuvez la demande d’un bot, Mexerica lit votre position approximative une fois. Il lit aussi où vous êtes quand vous le demandez pour enregistrer un lieu."
           }
         },
         "gn" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Remoneĩvo peteĩ Bot jerure, Mexerica omoñe’ẽ peteĩ jey moõpa reime rupi. Araka’eve ndereka’ãi."
+            "value" : "Remoneĩvo peteĩ Bot jerure, Mexerica omoñe’ẽ peteĩ jey moõpa reime rupi. Omoñe’ẽ avei moõpa reime rejerure jave reñongatu hag̃ua tenda."
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "जब आप किसी Bot के अनुरोध को मंज़ूरी देते हैं, तो Mexerica एक बार आपका अनुमानित स्थान पढ़ता है। यह आपको कभी ट्रैक नहीं करता।"
+            "value" : "जब आप किसी Bot के अनुरोध को मंज़ूरी देते हैं, तो Mexerica एक बार आपका अनुमानित स्थान पढ़ता है। जगह सहेजने के लिए आपके कहने पर भी यह आपका स्थान पढ़ता है।"
           }
         },
         "id" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Saat Anda menyetujui permintaan bot, Mexerica membaca perkiraan lokasi Anda sekali. Mexerica tidak pernah melacak Anda."
+            "value" : "Saat Anda menyetujui permintaan bot, Mexerica membaca perkiraan lokasi Anda sekali. Mexerica juga membaca lokasi Anda saat Anda memintanya untuk menyimpan tempat."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Quando approvi la richiesta di un Bot, Mexerica legge una volta la tua posizione approssimativa. Non ti traccia mai."
+            "value" : "Quando approvi la richiesta di un Bot, Mexerica legge una volta la tua posizione approssimativa. Legge anche dove sei quando lo chiedi per salvare un luogo."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ボットの依頼を承認すると、Mexerica はおおよその現在地を一度だけ読み取ります。追跡することはありません。"
+            "value" : "ボットの依頼を承認すると、Mexerica はおおよその現在地を一度だけ読み取ります。場所を保存するために現在地を使うときも読み取ります。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "봇의 요청을 승인하면 Mexerica가 대략적인 위치를 한 번 읽습니다. 위치를 추적하지 않습니다."
+            "value" : "봇의 요청을 승인하면 Mexerica가 대략적인 위치를 한 번 읽습니다. 장소를 저장하려고 현재 위치를 요청할 때도 읽습니다."
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Gdy zatwierdzisz prośbę Bota, Mexerica raz odczyta Twoją przybliżoną lokalizację. Nigdy Cię nie śledzi."
+            "value" : "Gdy zatwierdzisz prośbę Bota, Mexerica raz odczyta Twoją przybliżoną lokalizację. Odczyta też, gdzie jesteś, gdy o to poprosisz, by zapisać miejsce."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Quando você aprova o pedido de um bot, o Mexerica lê sua localização aproximada uma vez. Ele nunca rastreia você."
+            "value" : "Quando você aprova o pedido de um bot, o Mexerica lê sua localização aproximada uma vez. Ele também lê onde você está quando você pede isso para salvar um lugar."
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Quando aprovas o pedido de um Bot, o Mexerica lê a tua localização aproximada uma vez. Nunca te rastreia."
+            "value" : "Quando aprovas o pedido de um Bot, o Mexerica lê a tua localização aproximada uma vez. Também lê onde estás quando o pedes para guardar um lugar."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Когда ты одобряешь запрос Bot, Mexerica один раз считывает твоё примерное местоположение. Приложение никогда не отслеживает тебя."
+            "value" : "Когда ты одобряешь запрос Bot, Mexerica один раз считывает твоё примерное местоположение. Приложение также считывает, где ты, когда ты просишь об этом, чтобы сохранить место."
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "เมื่อคุณอนุมัติคำขอของบอท Mexerica จะอ่านตำแหน่งโดยประมาณของคุณหนึ่งครั้ง และจะไม่ติดตามคุณ"
+            "value" : "เมื่อคุณอนุมัติคำขอของบอท Mexerica จะอ่านตำแหน่งโดยประมาณของคุณหนึ่งครั้ง และอ่านว่าคุณอยู่ที่ไหนเมื่อคุณขอเพื่อบันทึกสถานที่"
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Коли ти схвалюєш запит Bot, Mexerica один раз зчитує твоє приблизне місцеперебування. Застосунок ніколи не відстежує тебе."
+            "value" : "Коли ти схвалюєш запит Bot, Mexerica один раз зчитує твоє приблизне місцеперебування. Застосунок також зчитує, де ти, коли ти просиш про це, щоб зберегти місце."
           }
         },
         "ur" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "جب آپ کسی Bot کی درخواست منظور کرتے ہیں تو Mexerica ایک بار آپ کی اندازاً لوکیشن پڑھتا ہے۔ یہ آپ کو کبھی ٹریک نہیں کرتا۔"
+            "value" : "جب آپ کسی Bot کی درخواست منظور کرتے ہیں تو Mexerica ایک بار آپ کی اندازاً لوکیشن پڑھتا ہے۔ جگہ محفوظ کرنے کے لیے آپ کے کہنے پر بھی یہ آپ کی لوکیشن پڑھتا ہے۔"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "当你批准机器人的请求时，Mexerica 会读取一次你的大致位置。它从不追踪你。"
+            "value" : "当你批准机器人的请求时，Mexerica 会读取一次你的大致位置。你要求用当前位置保存地点时，它也会读取。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "當你核准機器人的請求時，Mexerica 會讀取一次你的大概位置。它從不追蹤你。"
+            "value" : "當你核准機器人的請求時，Mexerica 會讀取一次你的大概位置。你要求用目前位置儲存地點時，它也會讀取。"
           }
         }
       }
@@ -1316,6 +1316,138 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "在「帳號 > 語音」中選擇後，Mexerica 會在這支 iPhone 上把你的聽寫轉成文字。錄音不會離開 iPhone。"
+          }
+        }
+      }
+    },
+    "NSLocationAlwaysAndWhenInUseUsageDescription" : {
+      "comment" : "Location permission prompt",
+      "extractionState" : "manual",
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "অ্যাপ বন্ধ থাকলেও আপনি সংরক্ষিত জায়গায় পৌঁছালে বা সেখান থেকে বের হলে Mexerica টের পায়। এটি আপনার ডিভাইসেই থাকে।"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mexerica bemerkt, wenn du an gespeicherten Orten ankommst oder sie verlässt, auch bei geschlossener App. Das bleibt auf deinem Gerät."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mexerica notices when you arrive at or leave the places you save, even with the app closed. This stays on your device."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mexerica nota cuándo llegas a los lugares que guardas o sales de ellos, incluso con la app cerrada. Esto se queda en tu dispositivo."
+          }
+        },
+        "es-AR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mexerica nota cuándo llegás a los lugares que guardás o salís de ellos, incluso con la app cerrada. Esto se queda en tu dispositivo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mexerica remarque quand vous arrivez aux lieux que vous enregistrez ou les quittez, même quand l’app est fermée. Cela reste sur votre appareil."
+          }
+        },
+        "gn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mexerica ohechakuaa reg̃uahẽ térã resẽ jave umi tenda reñongatuvagui, app oñembotýramo jepe. Kóva opyta ne mba’e’okápe."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ऐप बंद होने पर भी Mexerica आपकी सहेजी जगहों पर पहुँचने या वहाँ से निकलने पर ध्यान देता है। यह जानकारी आपके डिवाइस पर ही रहती है।"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mexerica mencatat saat Anda tiba di atau pergi dari tempat yang Anda simpan, bahkan saat app ditutup. Ini tetap di perangkat Anda."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mexerica nota quando arrivi nei luoghi che salvi o li lasci, anche con l’app chiusa. Resta sul tuo dispositivo."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "保存した場所に到着したときや出発したときに、アプリを閉じていても Mexerica が気づきます。記録はデバイスに残ります。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "앱이 닫혀 있어도 저장한 장소에 도착하거나 떠날 때 Mexerica가 알아차립니다. 이 정보는 기기에만 남습니다."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mexerica zauważa, gdy docierasz do zapisanych miejsc lub je opuszczasz, nawet przy zamkniętej aplikacji. To zostaje na Twoim urządzeniu."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O Mexerica percebe quando você chega aos lugares que salva ou sai deles, mesmo com o app fechado. Isso fica no seu aparelho."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O Mexerica repara quando chegas aos lugares que guardas ou sais deles, mesmo com a app fechada. Isto fica no teu dispositivo."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mexerica замечает, когда ты приходишь в сохранённые места или уходишь из них, даже если приложение закрыто. Это остаётся на твоём устройстве."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mexerica รับรู้เมื่อคุณมาถึงหรือออกจากสถานที่ที่บันทึกไว้ แม้ปิดแอปอยู่ ข้อมูลนี้อยู่ในอุปกรณ์ของคุณเท่านั้น"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mexerica помічає, коли ти приходиш у збережені місця або йдеш з них, навіть якщо застосунок закрито. Це залишається на твоєму пристрої."
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ایپ بند ہونے پر بھی Mexerica آپ کی محفوظ کردہ جگہوں پر پہنچنے یا وہاں سے نکلنے کو نوٹ کرتا ہے۔ یہ آپ کی ڈیوائس پر ہی رہتا ہے۔"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "即使 App 已关闭，Mexerica 也会在你到达或离开已保存的地点时察觉。此信息只留在你的设备上。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "即使 App 已關閉，Mexerica 也會在你抵達或離開已儲存的地點時察覺。此資訊只留在你的裝置上。"
           }
         }
       }

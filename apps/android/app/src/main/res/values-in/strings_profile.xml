@@ -122,7 +122,6 @@
     <plurals name="profile_two_factor_recovery_codes_left">
         <item quantity="other">Tersisa %1$d kode pemulihan</item>
     </plurals>
-    <string name="account_danger_zone">Zona berbahaya</string>
     <string name="account_delete_account">Hapus akun</string>
     <string name="profile_usage_data">Kirim data penggunaan</string>
     <string name="profile_usage_data_help">Pengaturan ini disimpan di perangkat ini. Mexerica untuk Android belum mengirim data penggunaan.</string>

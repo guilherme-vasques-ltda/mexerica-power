@@ -19,6 +19,7 @@ struct ProfileSheet: View {
     @State private var editing = false
     @State private var showAppIcons = false
     @State private var showTwoFactor = false
+    @State private var alone: AloneSettingsModel?
     @State private var privacyError: String?
     @State private var noticeSilence = NoticeSilenceModel()
     @State private var outsideCheckReads: Int?
@@ -30,7 +31,7 @@ struct ProfileSheet: View {
 
     /// Each row of Settings, and the page it opens.
     enum Page: String, CaseIterable, Identifiable {
-        case appearance, notifications, voice, conversation, connectors, vault, computers, security, privacy, about, deletion
+        case appearance, notifications, voice, conversation, connectors, vault, computers, places, security, privacy, about, deletion
         var id: Self { self }
 
         var icon: String {
@@ -42,6 +43,7 @@ struct ProfileSheet: View {
             case .connectors: "blocks"
             case .vault: "key-round"
             case .computers: "laptop"
+            case .places: "map-pin"
             case .security: "shield"
             case .privacy: "lock"
             case .about: "circle-help"
@@ -58,6 +60,7 @@ struct ProfileSheet: View {
             case .connectors: String(localized: "Connectors")
             case .vault: String(localized: "Vault")
             case .computers: String(localized: "Computers")
+            case .places: String(localized: "Places")
             case .security: String(localized: "Security")
             case .privacy: String(localized: "Privacy")
             case .about: String(localized: "About Mexerica")
@@ -72,6 +75,7 @@ struct ProfileSheet: View {
             case .notifications: [String(localized: "Notify when a reply is ready"), String(localized: "Computer notifications")]
             case .voice: [String(localized: "Voice"), String(localized: "Transcription prompt")]
             case .computers: [String(localized: "Computer access")]
+            case .places: [String(localized: "Arrival and departure"), String(localized: "Location")]
             case .security: [String(localized: "Signed-in devices"), String(localized: "Authentication")]
             case .privacy: [String(localized: "Send usage data"), String(localized: "Privacy policy")]
             case .conversation, .connectors, .vault, .about, .deletion: []
@@ -84,7 +88,7 @@ struct ProfileSheet: View {
     }
 
     private static let groups: [[Page]] = [
-        [.appearance, .notifications, .voice, .conversation], [.connectors, .vault, .computers], [.security, .privacy, .about], [.deletion],
+        [.appearance, .notifications, .voice, .conversation], [.connectors, .vault, .computers, .places], [.security, .privacy, .about], [.deletion],
     ]
 
     private func offers(_ page: Page) -> Bool {
@@ -92,12 +96,19 @@ struct ProfileSheet: View {
         case .connectors: store != nil
         case .vault: session.token != nil && session.user != nil
         case .computers: store?.selectedTeam != nil
+        case .places:
+            #if os(iOS) && !NUPHOS_SHARE_EXTENSION
+            session.user != nil
+            #else
+            false
+            #endif
         default: true
         }
     }
 
     private func found(_ page: Page) -> Bool {
-        HomeSearch.normalized(query).isEmpty || HomeSearch.matches(query, [page.title] + page.holds)
+        let undo = page == .conversation && alone?.offered == true ? [String(localized: "Act without asking when it can be undone")] : []
+        return HomeSearch.normalized(query).isEmpty || HomeSearch.matches(query, [page.title] + page.holds + undo)
     }
 
     private func row(_ page: Page) -> some View {
@@ -158,6 +169,10 @@ struct ProfileSheet: View {
                 }
                 .listRowBackground(Theme.surface)
             }
+        case .places:
+            #if os(iOS) && !NUPHOS_SHARE_EXTENSION
+            PlacesView()
+            #endif
         case .security:
             settings(page) {
                 Section {
@@ -247,6 +262,9 @@ struct ProfileSheet: View {
         ConversationSwipeSettingsSection()
         ComposerSendKeySettingsSection()
         if let store { ActionApprovalSettingsSection(model: store.approvalDefault) }
+        if let store, let alone, let teamId = store.selectedTeam?.id {
+            ActAloneSettingsSection(model: alone, token: store.token, teamId: teamId) { Task { await store.reload(afterChange: true) } }
+        }
     }
 
     @ViewBuilder
@@ -360,6 +378,13 @@ struct ProfileSheet: View {
             .sheet(isPresented: $editing) { EditProfileSheet(user: currentUser) }
             // Once as the page appears: the plan and account details are read here, nowhere else.
             .task { await session.refreshUser() }
+            .task(id: [session.token, store?.selectedTeam?.id]) {
+                alone = nil
+                guard session.aiConsentAccepted, let token = session.token, let teamId = store?.selectedTeam?.id else { return }
+                let model = AloneSettingsModel(source: ActAloneAPI(token: token, teamId: teamId))
+                await model.load()
+                if !Task.isCancelled { alone = model }
+            }
             #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)
             #endif

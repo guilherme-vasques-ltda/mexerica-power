@@ -5,6 +5,7 @@ import {
 } from '@/lib/claude-code-preview/preview-agent-update'
 import { DISPATCH_TOOL } from '@/lib/claude-code-preview/preview-tools/antigravity-dispatcher'
 import { dispatchedToolName } from '@/mexerica/dispatched-tool/permission-name'
+import { titledByItsText } from '@/mexerica/dispatched-tool/title-words'
 
 import { PERSONAL_AREA_TOOLS } from '../personal-areas-tools'
 
@@ -40,7 +41,7 @@ export async function refuseExecution(
   known?: KnownTool,
 ) {
   if (bergaFullAccess() || !(await isBergaSession(sessionId))) return false
-  if (isToolSearchTitle(call.title)) return false
+  if (isToolSearchTitle(call.title) && !titledByItsText(call)) return false
   const update = parseToolUpdate(call.toolCallId, { ...call })
   const name = update.kind === 'tool' ? nuphosToolName(update.mcpToolId) : null
 

@@ -80,6 +80,7 @@ function harness(
   const asks: RouterAsk[] = []
   const told: { text: string; how: string; delegation: string | null; id: string }[] = []
   const appCards: { id: string; canAllowByVoice: boolean }[] = []
+  const states: string[] = []
   const ended: string[] = []
   const inner: ChatBridge = {
     working: () => Promise.resolve(state.working),
@@ -131,6 +132,7 @@ function harness(
     owner: { userId: 'person', sessionId: 'conv-1' },
     language: options.language ?? 'pt-BR',
     card: (card) => appCards.push(card),
+    cardState: (id, state) => states.push(`${id} ${state}`),
     end: (reason) => ended.push(reason),
     ...(options.wordTimes === false ? { wordTimes: false as const } : {}),
     clock,
@@ -186,6 +188,7 @@ function harness(
     asks,
     told,
     appCards,
+    states,
     ended,
     advance,
     announce,
@@ -716,6 +719,71 @@ describe('what the Bot asks is asked and answered aloud', () => {
       { said: ['lista os arquivos'], card: null },
     ])
     expect(h.sent).toEqual(['lista os arquivos'])
+  })
+})
+
+describe('the buttons of an app that shows what waits', () => {
+  test('a yes counts only once the card was read whole, and the app is told each step', async () => {
+    const h = harness()
+
+    await h.advance(2_000)
+    h.operator.tapped('card-1', true)
+    await h.advance(0)
+    expect(h.answers).toEqual([])
+    expect(h.states).toEqual([])
+    await h.announce()
+    await h.advance(2_000)
+    expect(h.states).toEqual(['card-1 read'])
+    h.operator.tapped('card-1', true)
+    h.operator.tapped('card-1', false)
+    await h.advance(0)
+    expect(h.answers).toEqual([['wait-1', 'yes']])
+    expect(h.states).toEqual(['card-1 read', 'card-1 allowed'])
+    expect(h.told.at(-1)?.text).toBe(SAID.allowed)
+  })
+
+  test('a no counts before the end of the reading', async () => {
+    const h = harness()
+
+    await h.advance(2_000)
+    h.operator.tapped('card-1', false)
+    await h.advance(0)
+    expect(h.answers).toEqual([['wait-1', 'no']])
+    expect(h.states).toEqual(['card-1 denied'])
+  })
+
+  test('a button for another card, or for a question, answers nothing', async () => {
+    const h = harness({ cards: [{ ...READ, kind: 'open' }] })
+
+    await h.announce()
+    await h.advance(2_000)
+    for (const id of ['card-1', 'card-2', 'question-1']) h.operator.tapped(id, true)
+    await h.advance(0)
+    expect(h.answers).toEqual([])
+  })
+
+  test('what was answered somewhere else is gone, and what asks something new is read again', async () => {
+    const h = harness()
+
+    await h.announce()
+    await h.advance(2_000)
+    h.state.cards = [{ ...READ, key: 'another', title: 'delete it' }]
+    h.operator.tapped('card-1', true)
+    await h.advance(2_000)
+    expect(h.answers).toEqual([])
+    expect(h.states).toEqual(['card-1 read', 'card-1 gone'])
+    expect(h.appCards.map(({ id }) => id)).toEqual(['card-1', 'card-2'])
+  })
+
+  test('a spoken answer tells the app too, and what only the screen takes is told apart', async () => {
+    const h = harness({ proposal: allow('yes') })
+
+    await h.announce()
+    await h.say('sim')
+    expect(h.states).toEqual(['card-1 read', 'card-1 allowed'])
+    h.state.cards = [{ ...READ, id: 'wait-2', key: 'k2', kind: 'screen' }]
+    await h.advance(2_000)
+    expect(h.states.at(-1)).toBe('screen-1 screen')
   })
 })
 

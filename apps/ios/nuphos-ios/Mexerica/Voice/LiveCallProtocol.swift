@@ -12,6 +12,8 @@ nonisolated enum LiveCallServerMessage: Equatable, Sendable {
     case flush(seq: Int)
     case notice(String)
     case card(id: String, canAllowByVoice: Bool)
+    /// What became of a card, only in a call opened to show what waits.
+    case cardState(id: String, state: String)
     case ending(reason: String, inSeconds: Int)
     case endingCancelled
     case ended(reason: String)
@@ -34,6 +36,9 @@ nonisolated enum LiveCallServerMessage: Equatable, Sendable {
         case "card":
             guard let id = text("id") else { return nil }
             return .card(id: id, canAllowByVoice: root["canAllowByVoice"] as? Bool == true)
+        case "card_state":
+            guard let id = text("id"), let state = text("state") else { return nil }
+            return .cardState(id: id, state: state)
         case "ending":
             guard let reason = text("reason"), let seconds = count(root["inSeconds"]) else { return nil }
             return .ending(reason: reason, inSeconds: seconds)
@@ -68,7 +73,7 @@ nonisolated struct LiveCallOpeningBuffer {
             switch self {
             case .audio(let pcm): pcm.count
             case .control(.phase(let text)), .control(.notice(let text)), .control(.card(let text, _)),
-                 .control(.ending(let text, _)), .control(.ended(let text)): text.utf8.count
+                 .control(.cardState(let text, _)), .control(.ending(let text, _)), .control(.ended(let text)): text.utf8.count
             default: 0
             }
         }
@@ -100,6 +105,8 @@ nonisolated enum LiveCallAppMessage {
     static func mute(_ on: Bool) -> String { #"{"type":"mute","on":\#(on)}"# }
     static func played(seq: Int, ms: Int) -> String { #"{"type":"played","seq":\#(seq),"ms":\#(ms)}"# }
     static func pong(_ n: Int) -> String { #"{"type":"pong","n":\#(n)}"# }
+    /// The yes or no of a button, only in a call the server said takes it.
+    static func answer(card: String, allow: Bool) -> String { #"{"type":"answer","card":"\#(card)","allow":\#(allow)}"# }
     static let hangup = #"{"type":"hangup"}"#
 }
 
@@ -245,7 +252,7 @@ nonisolated struct LiveCallState: Sendable {
     mutating func receive(_ message: LiveCallServerMessage, nowMs: Int) -> [Effect] {
         guard !ended else { return [] }
         switch message {
-        case .ready, .phase, .notice:
+        case .ready, .phase, .notice, .cardState:
             return []
         case .audio(let seq):
             playback.announce(seq)

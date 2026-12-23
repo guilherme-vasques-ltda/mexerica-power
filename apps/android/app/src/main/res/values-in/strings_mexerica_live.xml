@@ -28,9 +28,6 @@
     <string name="mexerica_live_loading">Memuat…</string>
     <string name="mexerica_live_call">Telepon bot</string>
     <string name="mexerica_live_connecting">Menghubungkan…</string>
-    <string name="mexerica_live_listening">Mendengarkan</string>
-    <string name="mexerica_live_speaking">Berbicara</string>
-    <string name="mexerica_live_muted">Dibisukan</string>
     <string name="mexerica_live_mute">Bisukan</string>
     <string name="mexerica_live_unmute">Bunyikan</string>
     <string name="mexerica_live_hang_up">Tutup telepon</string>
@@ -39,8 +36,6 @@
     <string name="mexerica_live_ended_silence">Panggilan berakhir setelah lama hening.</string>
     <string name="mexerica_live_error_microphone">Izinkan mikrofon untuk menelepon bot.</string>
     <string name="mexerica_live_error_connection">Panggilan terputus.</string>
-    <string name="mexerica_live_show">Buka</string>
-    <string name="mexerica_live_show_chat">Lihat obrolan</string>
     <string name="mexerica_live_ended_goodbye">Panggilan berakhir dengan salam perpisahan.</string>
     <string name="mexerica_live_ended_limit">Panggilan mencapai batas waktunya.</string>
     <string name="mexerica_live_ended_provider">Penyedia suara mengakhiri panggilan. Coba lagi.</string>

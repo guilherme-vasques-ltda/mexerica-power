@@ -13,7 +13,6 @@ import ai.nuphos.android.ui.LocalAgentStore
 import ai.nuphos.android.ui.LocalAuthSession
 import ai.nuphos.android.ui.LocalConnectorsStore
 import ai.nuphos.android.ui.LocalPlansStore
-import ai.nuphos.android.ui.chats.PinShelfMetrics
 import ai.nuphos.android.ui.home.HomeScreen
 import ai.nuphos.android.ui.theme.NuphosTheme
 import android.content.Context
@@ -266,34 +265,19 @@ class BotsParityFixtureDeviceTest {
         mount()
         compose.waitUntil(8_000) { compose.onAllNodesWithTag("pinned-bot:chat-release").fetchSemanticsNodes().isNotEmpty() }
         compose.waitUntil(8_000) { compose.onAllNodesWithTag("chat-row:bot-empty").fetchSemanticsNodes().isNotEmpty() }
-        compose.waitUntil(8_000) { compose.onAllNodesWithTag("pin-bubble:chat-release").fetchSemanticsNodes().isNotEmpty() }
-
         capture("bots-list")
 
-        // 1. PinBubble visibility matches iOS: unread non-mine + attachment show; read + mine hidden.
-        compose.onNodeWithTag("pin-bubble:chat-release").assertIsDisplayed()
-        compose.onNodeWithTag("pin-bubble:chat-triage").assertIsDisplayed()
-        compose.onNodeWithText("Attachment", useUnmergedTree = true).assertIsDisplayed()
-        compose.onNodeWithTag("pin-bubble:chat-design").assertDoesNotExist()
-        compose.onNodeWithTag("pin-bubble:chat-ops").assertDoesNotExist()
-
-        // 2. Pinned Bot label typography (12sp IosText.caption) & clean hyphen break (no mid-word "release-plannin/g").
+        // 1. A pinned Bot is a 72dp square with its face, a corner mark for news and its name under it on one line.
+        compose.onNodeWithTag("pin-ready:chat-release", useUnmergedTree = true).assertIsDisplayed()
+        compose.onNodeWithTag("pin-ready:chat-ops", useUnmergedTree = true).assertDoesNotExist()
         val releaseLabel = compose.onNodeWithTag("pinned-bot-label:chat-release", useUnmergedTree = true).textLayout()
         assertEquals(12.sp, releaseLabel.layoutInput.style.fontSize)
-        assertEquals("release-planning wraps onto 2 lines", 2, releaseLabel.lineCount)
-        val raw = releaseLabel.layoutInput.text.text
-        val line1 = raw.substring(releaseLabel.getLineStart(0), releaseLabel.getLineEnd(0, visibleEnd = true)).replace("\u200B", "")
-        val line2 = raw.substring(releaseLabel.getLineStart(1), releaseLabel.getLineEnd(1, visibleEnd = true)).replace("\u200B", "")
-        assertEquals("Line 1 breaks at the hyphen, not mid-word", "release-", line1)
-        assertEquals("Line 2 holds the full second word", "planning", line2)
-        assertFalse("release-planning should not overflow", releaseLabel.hasVisualOverflow)
-
-        // Shelf tile width and bubble slot height match iOS PinShelf metrics.
+        assertEquals(1, releaseLabel.lineCount)
         val tileBounds = compose.onNodeWithTag("pinned-bot:chat-release").fetchSemanticsNode().boundsInRoot
-        assertEquals(PinShelfMetrics.TILE_WIDTH, dp(tileBounds.width), 1.0f)
-        assertTrue("Tile height reserves 22dp lane + 100dp body", dp(tileBounds.height) >= PinShelfMetrics.TILE_BODY_HEIGHT + PinShelfMetrics.LANE - 1f)
-        val bubbleBounds = compose.onNodeWithTag("pin-bubble:chat-release").fetchSemanticsNode().boundsInRoot
-        assertEquals(PinShelfMetrics.LANE + PinShelfMetrics.OVERLAP, dp(bubbleBounds.height), 1.0f)
+        assertEquals(72f, dp(tileBounds.width), 1.0f)
+
+        // 2. A pinned Bot stays in the list too.
+        compose.onNodeWithTag("chat-row:chat-release").assertExists()
 
         // 3. Empty-message Bot row keeps exact same height as 2-line and 1-line rows (no vertical collapse).
         val twoLineHeight = dp(compose.onNodeWithTag("chat-row:chat-sec").fetchSemanticsNode().boundsInRoot.height)
@@ -311,12 +295,11 @@ class BotsParityFixtureDeviceTest {
         compose.waitUntil(8_000) { !agent.isRefreshing }
     }
 
-    @Test fun typingPinnedBotShowsTypingBubble() {
+    @Test fun typingPinnedBotShowsItIsWorking() {
         emptyWorkspace = false
         typingPinnedBot = true
         mount()
-        compose.waitUntil(8_000) { compose.onAllNodesWithTag("pin-bubble:chat-design").fetchSemanticsNodes().isNotEmpty() }
-        compose.onNodeWithTag("pin-bubble:chat-design").assertIsDisplayed()
+        compose.waitUntil(8_000) { compose.onAllNodesWithTag("pin-working:chat-design", useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty() }
         capture("bots-typing")
     }
 

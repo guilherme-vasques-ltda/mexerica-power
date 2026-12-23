@@ -10,6 +10,7 @@ struct NuphosWidgets: WidgetBundle {
         BotWidget()
         BotsWidget()
         BotStatusWidget()
+        BotCarWidget()
     }
 }
 

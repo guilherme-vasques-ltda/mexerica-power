@@ -4,6 +4,7 @@ import { askNote, askParts, screenNote } from './words'
 import type { Ask } from './ask'
 import type { Clock } from './clock'
 import type { Part } from './reading'
+import type { CardState } from './protocol'
 import type { Redacted } from './redact'
 import type { TurnLedger } from './turns'
 
@@ -13,8 +14,19 @@ import type { TurnLedger } from './turns'
  * some of it out or was talked over.
  */
 
-/** `at` is the part being read, or the last one once all of it was. */
-export type Card = { id: string; ask: Ask; parts: Part[]; at: number; tries: number }
+/**
+ * `at` is the part being read, or the last one once all of it was. `heard` is all of it read out,
+ * whatever came after, and `answering` an answer to it on its way.
+ */
+export type Card = {
+  id: string
+  ask: Ask
+  parts: Part[]
+  at: number
+  tries: number
+  heard?: true
+  answering?: true
+}
 
 /** A part the voice keeps leaving words out of is read this many times, then once more if they answer. */
 const READ_TRIES = 3
@@ -28,6 +40,8 @@ type Reads = {
   ask: (text: Redacted) => string | undefined
   /** A card is being asked, by the id voice knows it by. */
   shown: (id: string) => void
+  /** What became of it, for an app that shows what waits. */
+  state?: (id: string, state: CardState) => void
   /** The call is over, or what was just said is being understood: nothing is read over it. */
   busy: () => boolean
 }
@@ -83,6 +97,7 @@ export class CardReader {
       if (ask.kind === 'screen' && !this.told.has(ask.id)) {
         this.told.add(ask.id)
         ledger.told()
+        this.reads.state?.(`screen-${String(this.told.size)}`, 'screen')
         this.reads.say(await screenNote(ask))
       }
     const ask = asks.find(({ kind }) => kind !== 'screen')
@@ -94,11 +109,15 @@ export class CardReader {
 
     if (ask && tries > READ_TRIES) {
       ledger.told()
+      if (this.card) this.reads.state?.(this.card.id, 'screen')
       this.reads.say(await screenNote({ ...ask, unread: true }))
 
       return
     }
     const round = ++this.round
+    const { card } = this
+
+    if (card && !card.answering && key !== card.ask.key) this.reads.state?.(card.id, 'gone')
 
     this.waiting = key
     this.answered()
@@ -128,7 +147,16 @@ export class CardReader {
     const { card } = this
     const { busy, ledger } = this.reads
 
-    if (!card || busy() || ledger.reading() || ledger.listening() || ledger.talking()) return
+    if (this.readWhole()) this.hear()
+    if (
+      !card ||
+      card.answering ||
+      busy() ||
+      ledger.reading() ||
+      ledger.listening() ||
+      ledger.talking()
+    )
+      return
     if (!ledger.announcedCard()) {
       if (card.tries < READ_TRIES) this.read(card)
     } else if (card.at < card.parts.length - 1) {
@@ -136,6 +164,13 @@ export class CardReader {
       card.tries = 0
       this.read(card)
     }
+  }
+
+  /** All of it was read out: told to the app once, and a button's yes counts from here. */
+  private hear() {
+    if (!this.card || this.card.heard) return
+    this.card.heard = true
+    this.reads.state?.(this.card.id, 'read')
   }
 
   /** When the voice finished reading all of the card, or nothing before that. */

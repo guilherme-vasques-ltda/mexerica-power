@@ -8,9 +8,10 @@ import { LIVE_MODELS, realtimeModelText, realtimeVoiceText } from '../live-catal
 import { callLanguage } from '../preview-sentence'
 import { settleKeyDoubt } from '../provider-socket'
 
-import { SILENCE_CHOICES } from './protocol'
+import { RELAY_AUDIO, RELAY_PROTOCOL, SILENCE_CHOICES } from './protocol'
 
 import type { VoiceProvider } from '../capabilities'
+import type { CallTicket } from './limits'
 import type { EndReason } from './protocol'
 import type { Env, MiddlewareHandler } from 'hono'
 
@@ -143,8 +144,22 @@ export function callRequest(
     voice: realtimeVoiceText(provider, fields.voice),
     language: callLanguage(fields.language),
     silenceSeconds: silenceOf(fields.silenceSeconds, silence),
+    ...(fields.cards === true ? { cards: true as const } : {}),
   }
 }
+
+/** Whether the call has a hand in the conversation (operator.ts): a Gemini one only when let. */
+export const reachesChat = ({ provider, bot }: Pick<CallTicket, 'provider' | 'bot'>) =>
+  provider !== 'google' || bot === true
+
+/** What the app is told of the call it opened; `cards` only when this call will send them. */
+export const openedCall = (ticket: CallTicket, maxCallSeconds: number) => ({
+  id: ticket.id,
+  protocol: RELAY_PROTOCOL,
+  audio: RELAY_AUDIO,
+  limits: { maxCallSeconds, silenceSeconds: ticket.silenceSeconds },
+  ...(ticket.cards && reachesChat(ticket) ? { cards: 1 } : {}),
+})
 
 /** How a provider that would not open ends the call, after settling a key left in doubt. */
 export async function endReasonOf(

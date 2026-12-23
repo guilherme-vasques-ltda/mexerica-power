@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="mexerica_home_tab_search">Busca</string>
+    <string name="mexerica_home_tab_search">Pesquisar</string>
     <string name="mexerica_home_tabs">Abas principais</string>
     <string name="mexerica_home_new_section">Novo grupo</string>
     <string name="mexerica_home_no_section">Meus Bots</string>
@@ -34,7 +34,7 @@
     <string name="mexerica_home_drop_into">Soltar em %1$s</string>
     <string name="mexerica_home_agenda_title">Agenda das automações</string>
     <string name="mexerica_home_switch_space">Trocar de espaço</string>
-    <string name="mexerica_home_settings">Configurações</string>
+    <string name="mexerica_home_settings">Ajustes</string>
     <string name="mexerica_home_sign_out_confirm">Sair desta conta?</string>
     <string name="mexerica_home_search_label">Buscar</string>
     <string name="mexerica_home_search_placeholder">Buscar bots, trabalhos e caixa de entrada</string>
