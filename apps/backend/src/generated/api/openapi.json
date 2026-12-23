@@ -6108,12 +6108,17 @@
                                     ],
                                     "additionalProperties": false
                                   }
+                                },
+                                "revision": {
+                                  "type": "integer",
+                                  "description": "Sent back with an answer; a changed question refuses it."
                                 }
                               },
                               "required": [
                                 "question",
                                 "id",
-                                "category"
+                                "category",
+                                "revision"
                               ],
                               "additionalProperties": false
                             }

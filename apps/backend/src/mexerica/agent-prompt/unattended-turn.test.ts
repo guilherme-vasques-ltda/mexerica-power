@@ -52,7 +52,7 @@ const fire: UIMessage = {
   parts: [{ type: 'text', text: 'Resuma os pedidos novos.' }],
 }
 
-async function lead(channelTurn = false) {
+async function lead(channelTurn = false, answering?: { message: UIMessage; id: string }) {
   config.mexericaAgentCorePrompt = true
   const prepared = await preparePreviewTurn(
     {
@@ -61,9 +61,10 @@ async function lead(channelTurn = false) {
       teamId: TEAM,
       userId: OWNER,
       actorUserId: OWNER,
-      origin: 'trigger',
+      origin: answering ? 'user' : 'trigger',
       channelTurn,
-      messages: [fire],
+      messages: [answering?.message ?? fire],
+      decisionReplyTo: answering?.id,
       firstMessage: '',
       locale: 'pt-BR',
       endpoint: { url: 'wss://runtime.invalid/acp', authKey: 'k', provider: 'claude-code' },
@@ -108,4 +109,19 @@ test("the owner's stop points come from the automation, never from the event's t
   row.stopPoints = []
   fire.parts = previousParts
   expect(await lead()).not.toContain('nuphos_stop_points')
+})
+
+test('a reply typed in the chat to such a question has the points, any other message does not', async () => {
+  const row = memory.rows('agent_conversations').find((each) => each.sessionId === SESSION)!
+  const message: UIMessage = {
+    id: `typed-${crypto.randomUUID()}`,
+    role: 'user',
+    parts: [{ type: 'text', text: 'Pode enviar.' }],
+  }
+
+  row.closedInputRequests = [
+    { id: 'q1', question: 'Envio?', outcome: 'answered', runStopPoints: ['Pagar a conta'] },
+  ]
+  expect(await lead(false, { message, id: 'q1' })).toContain('1. "Pagar a conta"')
+  expect(await lead(false, { message, id: 'other' })).not.toContain('nuphos_stop_points')
 })

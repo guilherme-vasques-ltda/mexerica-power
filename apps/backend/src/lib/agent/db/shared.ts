@@ -76,6 +76,8 @@ export type ConversationPreviewContext = {
   activeScheduledTriggerId?: string
   /** Mexerica (MEP-1768): that turn may end without telling anyone; `noNews` once its agent said so. */
   newsTurn?: { noNews?: string }
+  /** Mexerica (MEP-1782): the owner's stop points that turn runs under. */
+  runStopPoints?: string[]
   /** Server-stamped delivery of local plugin work or a receipt, bound to the active stream. */
   pluginWake?: { streamId: string; messageId: string }
   /** Server-attested app send or single channel wake. Discarded at turn end. */

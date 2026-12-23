@@ -54,6 +54,8 @@ export type AgentInputRequest = {
   snoozedUntil?: string
   /** When the agent last rewrote it with update_user_decision. */
   updatedAt?: string
+  /** Mexerica: which wording of the question this is; sent back with an answer. Absent from a server without it. */
+  revision?: number
   status: 'open' | 'answered' | 'dismissed'
 }
 

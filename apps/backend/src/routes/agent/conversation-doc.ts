@@ -62,10 +62,12 @@ export function serializeConversationDoc(
     ({
       slackMessages: _slackMessages,
       slackPublishPending: _slackPublishPending,
-      revision: _revision,
+      runStopPoints: _runStopPoints,
       explain: _explain,
+      revision,
       ...publicRequest
-    }) => publicRequest,
+      // Mexerica (MEP-1782): always sent, so an app knows this server takes it back with an answer.
+    }) => ({ ...publicRequest, revision: revision ?? 0 }),
   )
 
   // Mexerica (MEP-1740): its presence tells an app this server can explain the question.

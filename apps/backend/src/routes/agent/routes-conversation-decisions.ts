@@ -18,6 +18,7 @@ import { answerableTopicDecision, openTopicDecisionFilter } from '@/mexerica/bot
 import { resolveBotTopicRoot } from '@/mexerica/bot-topics/root'
 import { setChatConnectPublisher } from '@/mexerica/chat-connect-publisher'
 import { resolveByReply } from '@/mexerica/chat-connect-reply'
+import { answeringRevision } from '@/mexerica/decision-revision'
 import { explainDecision } from '@/mexerica/question-explain/request'
 
 import type { AgentConversation } from '@/lib/agent/db'
@@ -34,6 +35,7 @@ const answerBody = z
       .optional(),
     answeredIn: z.literal('inbox').optional(),
     suggestedFrom: z.string().min(1).max(200).optional(),
+    revision: z.number().int().nonnegative().optional(),
   })
   .strict()
   .refine((answer) => answer.choices?.length || answer.text || answer.questions?.length)
@@ -182,7 +184,7 @@ agent.post('/conversations/:sessionId/decisions/:requestId/answer', async (c) =>
 
   if (!body.success || requestId.length > 200)
     throw new AppError(400, 'invalid_request', 'An answer needs choices, text or questions')
-  const { suggestedFrom, ...answer } = body.data
+  const { suggestedFrom, revision, ...answer } = body.data
   const byOwner = conversation.userId === userId && fromSignedInApp(c)
   const suggestion =
     suggestedFrom !== undefined && byOwner && botTopicOf === undefined
@@ -199,7 +201,9 @@ agent.post('/conversations/:sessionId/decisions/:requestId/answer', async (c) =>
     answer,
     actor: { id: userId, displayName: sender.displayName, avatarURL: sender.avatarURL },
     teamId: conversation.teamId,
+    ...(revision !== undefined ? { expectedRevision: revision } : {}),
   }
+  const asked = { sessionId, userId: conversation.userId, requestId }
 
   if (botTopicOf !== undefined) {
     const request = await answerableTopicDecision(conversation, requestId)
@@ -210,20 +214,26 @@ agent.post('/conversations/:sessionId/decisions/:requestId/answer', async (c) =>
         'decision_not_answerable',
         'This question is no longer available here',
       )
-    await answerDecision({
-      ...args,
-      expectedRevision: request.revision ?? 0,
-      activeTopic: { botTopicOf, teamId: conversation.teamId, request: openTopicDecisionFilter() },
-    })
+    const activeTopic = {
+      botTopicOf,
+      teamId: conversation.teamId,
+      request: openTopicDecisionFilter(),
+    }
+
+    await answeringRevision(asked, revision, () =>
+      answerDecision({ expectedRevision: request.revision ?? 0, ...args, activeTopic }),
+    )
   } else if (suggestion) {
     const request = conversation.inputRequests?.find((entry) => entry.id === requestId)
 
-    await answerDecision({
-      ...args,
-      expectedRevision: request?.revision ?? 0,
-      bergaSaidAt: suggestion.answeredAt,
-    })
-  } else await answerWithSameScreen(args)
+    await answeringRevision(asked, revision, () =>
+      answerDecision({
+        expectedRevision: request?.revision ?? 0,
+        ...args,
+        bergaSaidAt: suggestion.answeredAt,
+      }),
+    )
+  } else await answeringRevision(asked, revision, () => answerWithSameScreen(args))
   // A confirmed suggestion is not a new source: the date shown stays the one the person said it on.
   if (byOwner && !suggestion) await rememberAnswer(conversation, requestId, answer)
   logEvent('info', 'agent.pending_decision.answered', {

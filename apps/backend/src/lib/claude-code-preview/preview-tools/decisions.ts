@@ -35,6 +35,7 @@ import {
 } from '@/mexerica/chat-settings/card'
 import { withExplanation } from '@/mexerica/question-explain/tool'
 import { publishDecisionToSlack } from '@/mexerica/slack-decision-cards'
+import { runStopPointsOf } from '@/mexerica/stop-points/answered'
 import { stopPointOf, stopPointProblem, withStopPoint } from '@/mexerica/stop-points/card'
 import { vaultDestination } from '@/mexerica/vault-secret-card'
 
@@ -238,7 +239,8 @@ function requestHandler(
         ...(typeof args.expiresAt === 'string' ? { expiresAt: new Date(args.expiresAt) } : {}),
         askedAt: new Date(),
       }
-      const persisted = await addInputRequest(ctx.sessionId, ownerUserId, entry)
+      const persisted = await runStopPointsOf(ctx)
+        .then((run) => addInputRequest(ctx.sessionId, ownerUserId, { ...entry, ...run }))
         .then(() => true)
         .catch((err: unknown) => {
           // The card is already in the transcript; only the Inbox misses it.

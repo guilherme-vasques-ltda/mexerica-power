@@ -488,6 +488,22 @@ describe('redactSecretsSync', () => {
   })
 })
 
+test('a Telegram bot token is masked alone and in the API address, and other pairs are left alone', async () => {
+  // Synthetic: the documented shape, the bot's id and 35 characters, not a real token.
+  const token = `1234567890:A${'0synthetic-0_'.repeat(3).slice(0, 34)}`
+  const address = `curl https://api.telegram.org/bot${token}/sendMessage`
+  const masked = 'curl https://api.telegram.org/bot[REDACTED:telegram-bot-token]/sendMessage'
+
+  expect(await redactTokenShapes(`echo ${token} > x`)).toBe(
+    'echo [REDACTED:telegram-bot-token] > x',
+  )
+  expect((await redactSecrets(address)).redacted).toBe(masked)
+  expect(redactSecretsSync(address)).toBe(masked)
+  const benign = 'at 1234567890:Assertion failed, bot12345:A1 and 10:45:00'
+
+  expect(await redactTokenShapes(benign)).toBe(benign)
+})
+
 describe('InstaBox API keys', () => {
   // Synthetic: the documented shape, `ibk_` and 52 characters, not a real key.
   const FAKE_IBK = `ibk_${'0synthetic0fixture0'.repeat(3).slice(0, 52)}`

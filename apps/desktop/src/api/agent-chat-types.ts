@@ -123,4 +123,6 @@ export type DecisionAnswer = {
   answeredIn?: 'inbox'
   /** Mexerica: the earlier question whose answer Berga suggested and the person confirmed. */
   suggestedFrom?: string
+  /** Mexerica: the revision of the question it answers, as the card showed it. */
+  revision?: number
 }
