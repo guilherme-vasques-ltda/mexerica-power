@@ -114,3 +114,40 @@ test('the AI reads six short messages as data, with secrets hidden before the cu
   expect(quoted.at(-1)!.text.length).toBeLessThanOrEqual(1200)
   expect(sent).not.toContain('sk-proj')
 })
+
+test('a question about what the Bot says it does not know is not handed back to it', () => {
+  const left = (message: string, ...replies: string[]) =>
+    usableReplies(JSON.stringify(replies), ['Escreva o convite da festa.', message])
+  const invite =
+    'Escrevi um convite de seis linhas. Deixei em branco o endereço e o horário, porque não encontrei essas informações.'
+
+  expect(left(invite, 'Quais são o endereço e o horário da festa?')).toEqual([])
+  expect(left(invite, 'O convite ficou formal?', 'Que horário você sugere?')).toHaveLength(2)
+  // Telling the Bot what it lacks is a good reply.
+  expect(left(invite, 'Vou te passar o endereço agora')).toHaveLength(1)
+  for (const [message, reply] of [
+    [
+      'I left out the security section because I could not find the current rules.',
+      'Where can I find the current security rules?',
+    ],
+    ['No encontré la dirección del local.', '¿Cuál es la dirección del local?'],
+    ['Ich habe die Adresse nicht gefunden.', 'Wie lautet die Adresse?'],
+    ['Я не нашёл адрес склада.', 'Какой адрес склада?'],
+    ['会場の住所は見つかりませんでした。', '会場の住所はどこですか？'],
+    ['没有找到会议地址。', '会议地址在哪里？'],
+  ] as const)
+    expect(left(message, reply)).toEqual([])
+  expect(left('The studio has no kitchen.', 'Does the room have a kitchen?')).toHaveLength(1)
+})
+
+test('the longest message a Bot may write, and many drafts, are read in no time', () => {
+  const start = performance.now()
+
+  for (const chars of [20_000, 1200]) {
+    const end = ' nao sei zzzz.'
+    const message = 'a.'.repeat((chars - end.length) / 2) + end
+
+    usableReplies(JSON.stringify(Array.from({ length: 249 }, () => 'zzzz?')), [message])
+  }
+  expect(performance.now() - start).toBeLessThan(2000)
+})

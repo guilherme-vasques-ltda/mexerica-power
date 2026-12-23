@@ -1,6 +1,8 @@
 // Which of the AI's drafts are worth showing (MEP-1770). An empty list is a normal answer.
 import { carriesCredential, redactReportText } from '@/mexerica/redaction'
 
+import { asksForMissing, missingIn } from './unknown'
+
 export const MAX_REPLIES = 3
 export const MAX_REPLY_CHARS = 100
 
@@ -183,10 +185,11 @@ function drafts(answer: string): unknown[] {
   }
 }
 
-/** Up to three drafts worth showing; `said` is what the chat already has, never offered again. */
+/** Up to three drafts worth showing; `said` is what the chat already has, the Bot’s message last, never offered again. */
 export function usableReplies(answer: string | undefined, said: readonly string[] = []): string[] {
   const seen = new Set(said.map(fold))
   const known = new Set(said.flatMap(numbers))
+  const missing = missingIn(said.at(-1))
   const kept: string[] = []
 
   for (const draft of drafts(answer ?? '')) {
@@ -197,6 +200,7 @@ export function usableReplies(answer: string | undefined, said: readonly string[
     if (seen.has(folded) || !usable(text, folded)) continue
     // A number the chat never said is one the AI made up.
     if (numbers(text).some((number) => !known.has(number))) continue
+    if (asksForMissing(text, missing)) continue
     seen.add(folded)
     kept.push(text)
   }
