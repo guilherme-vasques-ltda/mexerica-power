@@ -21,6 +21,35 @@ final class MexericaProjectDeleteUITests: XCTestCase {
     func testDeleteLight() throws { try delete("Light") }
     func testDeleteDark() throws { try delete("Dark") }
 
+    func testProvaMemberSwitchLight() throws { try memberSwitch("Light") }
+    func testProvaMemberSwitchDark() throws { try memberSwitch("Dark") }
+
+    private func memberSwitch(_ style: String) throws {
+        let project: [String: Any] = [
+            "id": "project-store", "name": "Loja de exemplo", "folder": "Mexerica/loja",
+            "repos": [Any](), "instructions": "", "visibility": "members", "memberIds": ["m3"],
+            "createdBy": "507f1f77bcf86cd799439011", "canEdit": true, "revision": 1,
+        ]
+        responses["GET \(root)/capabilities"] = ["status": 200, "body": ["projects": 1, "botProjects": 1]]
+        responses["GET \(root)"] = ["status": 200, "body": ["projects": [project]]]
+        responses["GET /teams/64b5f1c2e4b0a1d2c3e4f5a6/members"] = ["status": 200, "body": ["members": [["id": "m3", "name": "Dick Grayson", "email": "m3@example.com", "username": "m3", "role": "EDITOR"]]]]
+        try write()
+        app = XCUIApplication()
+        app.launchArguments = ["-AppleLanguages", "(pt-BR)", "-AppleLocale", "pt_BR", "-preview-home", "-preview-no-push",
+                               "-AppleInterfaceStyle", style, "-page", "agent"]
+        app.launchEnvironment = ["NUPHOS_PREVIEW_RESPONSES": live.path]
+        app.launch()
+        tap(app.buttons["projects.entry"].firstMatch)
+        tap(app.staticTexts["Loja de exemplo"].firstMatch)
+        tap(app.buttons["projects.edit"].firstMatch)
+        let person = app.switches["Dick Grayson"].firstMatch
+        _ = person.waitForExistence(timeout: 10)
+        for _ in 0..<8 where !(person.exists && person.isHittable && person.frame.maxY < 760) { app.swipeUp(velocity: .slow) }
+        XCTAssertEqual(person.value as? String, "1", app.debugDescription)
+        shot("member", style)
+        try person.assertSwitchIsGreen(dark: style == "Dark")
+    }
+
     private func delete(_ style: String) throws {
         let project: [String: Any] = [
             "id": "project-store", "name": "Loja de exemplo", "folder": "Mexerica/loja",
