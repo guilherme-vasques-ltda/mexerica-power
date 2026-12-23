@@ -140,6 +140,7 @@ describe('the location reaches the model only, never the chat', () => {
     expect(grok('memory_get', { app: 'health' })).toBe(output)
     expect(grok('nuphos_tool', { tool: 'memory_get', arguments: {} })).toBe(output)
     expect(grok('device_app', {})).toBeNull()
+    expect(grok('device_app', { app: 'location', tool_input: { app: 'calendar' } })).toBeNull()
     expect(shownToolOutput('nuphos_tool', undefined, output)).toBeNull()
   })
 

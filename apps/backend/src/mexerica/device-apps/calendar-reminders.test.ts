@@ -157,6 +157,8 @@ async function setup(answer: Reply = ok({})) {
     liveTurn: () => Promise.resolve(TURN),
     asked: () => Promise.resolve(''),
     member: () => Promise.resolve(true),
+    alone: () => Promise.resolve(true),
+    keepPrivate: () => Promise.resolve(),
     approve: (_ctx, _target, card) => {
       cards.push(card)
 

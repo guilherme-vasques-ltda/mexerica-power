@@ -63,6 +63,8 @@ function setup(over: Partial<DeviceAppToolDeps> = {}, approve = true) {
     liveTurn: () => liveIf(true),
     asked: () => Promise.resolve(''),
     member: () => Promise.resolve(true),
+    alone: () => Promise.resolve(true),
+    keepPrivate: () => Promise.resolve(),
     approve: (_ctx, _target, card) => {
       cards.push(card)
 

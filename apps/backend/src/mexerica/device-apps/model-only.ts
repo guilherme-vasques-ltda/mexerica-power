@@ -24,7 +24,7 @@ function innermost(name: unknown, input: unknown): { name: unknown; input: unkno
     const inner = at.tool_name ?? at.tool
 
     if (typeof inner !== 'string' || named(call.name, DEVICE_APP_TOOL)) {
-      if (!('tool_input' in at)) return call
+      if (typeof at.app === 'string' || !('tool_input' in at)) return call
       call = { name: call.name, input: at.tool_input }
     } else call = { name: inner, input: at.tool_input ?? at.arguments }
   }

@@ -10,6 +10,8 @@ import { logEvent } from '@/lib/observability'
 
 import { askedText } from '../calendar/asked-text'
 import { dateWarnings } from '../calendar/date-checks'
+import { botAudience } from '../plugins/audience'
+import { markBots } from '../plugins/private-bots'
 
 import { approveDeviceAppCall, DEVICE_APP_TOOL } from './approval'
 import { removedItem } from './cards'
@@ -55,6 +57,10 @@ export type DeviceAppToolDeps = {
     target: { deviceId: string },
     card: DeviceAppCard,
   ) => Promise<boolean>
+  /** Whether nobody but the person reads what this Bot says, in any chat it is in. */
+  alone: (ctx: PreviewToolContext) => Promise<boolean>
+  /** From here on the Bot stays with the person who created it, as after reading a plugin. */
+  keepPrivate: (ctx: PreviewToolContext) => Promise<void>
   transport: DeviceAppsTransport
   /** How many contacts or notes each turn may still find. */
   searches: SearchBudget
@@ -71,12 +77,17 @@ const defaults = (): DeviceAppToolDeps => ({
   asked: askedText,
   member: async (ctx) => Boolean(await getTeamMembership(ctx.userId, ctx.teamId)),
   approve: (ctx, target, card) => approveDeviceAppCall(ctx, target, card),
+  alone: async (ctx) => (await botAudience(ctx, ctx.sessionId)) === 'owner',
+  keepPrivate: (ctx) => markBots(ctx, [ctx.sessionId]),
   transport: platformTransport({ macos: macTransport(), ios: iphoneTransport() }),
   searches: processSearches,
 })
 
 const ALLOW_HINT =
   'Tell the person, in their language, that they can allow it in the app under Device apps, for this bot and this device.'
+
+const SHARED_BOT =
+  'Nothing was read. Tell the person, in their language: this Bot is in a chat other people read or in an outside channel, so it cannot read Health; use a Bot that talks only with you. Do not retry.'
 
 /** Why this turn may not reach the person's device apps, or null. */
 export function deviceAppScopeProblem(ctx: PreviewToolContext): string | null {
@@ -242,12 +253,20 @@ export async function runDeviceApp(
 
     if (refused) return toolError(refused)
   }
+  const personal = offer.app === 'health'
+
+  if (personal) {
+    if (!(await deps.alone(ctx))) return toolError(SHARED_BOT)
+    // Marked before the reading, so a Bot that got it is never free to join other people.
+    await deps.keepPrivate(ctx)
+  }
   // Asked again while the device is on its way: an answer after any of them ends is never used.
   const stillValid = async () =>
     (await deps.hosts(ctx.userId)).some((h) => h.deviceId === host.deviceId) &&
     Boolean(await deps.liveTurn(ctx)) &&
     (await deps.member(ctx)) &&
-    decideAccess(kind, await deps.grants.access(key)).decision !== 'deny'
+    decideAccess(kind, await deps.grants.access(key)).decision !== 'deny' &&
+    (!personal || (await deps.alone(ctx)))
   const send = (sent: Record<string, unknown>) =>
     deps.transport.call(
       {

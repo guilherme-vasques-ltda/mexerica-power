@@ -65,6 +65,8 @@ function setup(over: Partial<DeviceAppToolDeps> = {}) {
     liveTurn: () => Promise.resolve({ turnKey: 'turn-1' } as LiveTurn),
     asked: () => Promise.resolve(''),
     member: () => Promise.resolve(true),
+    alone: () => Promise.resolve(true),
+    keepPrivate: () => Promise.resolve(),
     approve: () => Promise.reject(new Error('no card for a reading')),
     transport: {
       call: (_target, call) => {
@@ -119,4 +121,59 @@ test('an automation, another agent or a request too long reads nothing', async (
   await agent.grants.set({ ...key, botId: 'bananafit' }, 'read')
   expect((await agent.ask()).isError).toBe(true)
   expect(agent.calls).toEqual([])
+})
+
+test('a Bot other people read gets nothing, and one that reads is kept private first', async () => {
+  const shared = setup({ alone: () => Promise.resolve(false) })
+
+  await shared.grants.set({ ...key, botId: 'bananafit' }, 'read')
+  expect(JSON.stringify(await shared.ask())).toContain('Nothing was read')
+  expect(shared.calls).toEqual([])
+
+  const order: string[] = []
+  const own = setup({
+    keepPrivate: () => {
+      order.push('private')
+
+      return Promise.resolve()
+    },
+    transport: {
+      call: async (_target, _call, stillValid) => {
+        order.push('read')
+        expect(await stillValid?.()).toBe(true)
+
+        return { ok: true, data: { days: [] } }
+      },
+    },
+  })
+
+  await own.grants.set({ ...key, botId: 'bananafit' }, 'read')
+  expect((await own.ask()).isError).toBeFalsy()
+  expect(order).toEqual(['private', 'read'])
+
+  const failing = setup({ keepPrivate: () => Promise.reject(new Error('no database')) })
+
+  await failing.grants.set({ ...key, botId: 'bananafit' }, 'read')
+  await expect(failing.ask()).rejects.toThrow('no database')
+  expect(failing.calls).toEqual([])
+})
+
+test('a Bot that joins other people during the reading does not get the answer', async () => {
+  const seen: boolean[] = []
+  let alone = true
+  const { grants, ask } = setup({
+    alone: () => Promise.resolve(alone),
+    transport: {
+      call: async (_target, _call, stillValid) => {
+        alone = false
+        seen.push((await stillValid?.()) ?? true)
+
+        return { ok: false, error: { code: 'cancelled', message: 'no longer valid' } }
+      },
+    },
+  })
+
+  await grants.set({ ...key, botId: 'bananafit' }, 'read')
+  expect((await ask()).isError).toBe(true)
+  expect(seen).toEqual([false])
 })
