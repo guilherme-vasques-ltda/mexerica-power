@@ -226,6 +226,7 @@ async function promptTurn(args: PromptTurnArgs): Promise<PreviewPromptResult> {
     }
     const files = args.attachments ?? []
     const attachments = await withZipContents(
+      args.userId,
       files,
       materializeRuntimeAttachments(
         args.teamId,

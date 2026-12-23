@@ -256,6 +256,7 @@ export async function steerConversationRuntime(
       })
     : []
   const attachments = await withZipContents(
+    steer.userId,
     files,
     materializeRuntimeAttachments(conversation.teamId, conversation.userId, endpoint, files),
   )

@@ -56,18 +56,28 @@ async function describe(file: RuntimeAttachment, chars: number, signal: AbortSig
 }
 
 let last: Promise<unknown> = Promise.resolve()
+const lastOf = new Map<string, Promise<string>>()
 
-/** One .zip at a time on each server. Each waits its turn only until its own time runs out. */
-function inTurn(run: () => Promise<string>): Promise<string> {
-  const mine = last.then(run).catch(() => NOT_OPENED)
+/**
+ * One .zip at a time on each server, and only one of each person in that line: the next joins it
+ * when theirs is done, so many from one person never hold back another's.
+ */
+function inTurn(userId: string, run: () => Promise<string>): Promise<string> {
+  const mine = Promise.resolve(lastOf.get(userId))
+    .then(() => (last = last.then(run, run)) as Promise<string>)
+    .catch(() => NOT_OPENED)
+    .finally(() => {
+      if (lastOf.get(userId) === mine) lastOf.delete(userId)
+    })
 
-  last = mine
+  lastOf.set(userId, mine)
 
   return mine
 }
 
 /** Adds to each placed .zip what is in it. A .zip that cannot be read never stops the message. */
 export async function withZipContents(
+  userId: string,
   files: readonly RuntimeAttachment[],
   placing: Promise<PromptAttachment[]>,
 ): Promise<PromptAttachment[]> {
@@ -79,7 +89,7 @@ export async function withZipContents(
   const chars = Math.floor(ZIP_LIMITS.chars / opened.length)
   const [placed, ...found] = await Promise.all([
     placing,
-    ...opened.map((file) => inTurn(() => describe(file, chars, signal))),
+    ...opened.map((file) => inTurn(userId, () => describe(file, chars, signal))),
   ])
   const descriptions = new Map(zips.map((file, index) => [file, found[index] ?? NOT_OPENED]))
 
