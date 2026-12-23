@@ -8,6 +8,7 @@ import { z } from 'zod'
 import { config } from '@/config'
 import { getReadableConversation } from '@/lib/agent/db'
 import { canReplyIn } from '@/lib/agent/devices/conversation-computer'
+import { activeRunForSession } from '@/lib/agent/run-admission'
 import { AppError } from '@/lib/errors'
 import { readTeamIdCandidate, resolveVerifiedTeamId } from '@/routes/agent/team-scope'
 
@@ -108,10 +109,12 @@ export function createMessageQueueRoutes(
     if (!flags().reorder) unavailable()
     const { userId, conversation } = await sendableConversation(c)
     const { ids } = parsed(orderBody, await json(c))
+    const running = await activeRunForSession(conversation.userId, conversation.sessionId)
     const order = await reorderOwnQueued(
       { userId: conversation.userId, sessionId: conversation.sessionId },
       userId,
       ids,
+      running?.streamId,
     )
 
     if (order === 'too_large') tooLarge()
