@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_notices_title">তোমার জন্য</string>
+    <string name="mexerica_notices_load_failed">আপনার বিজ্ঞপ্তি লোড করা যায়নি.</string>
+    <string name="mexerica_notices_save_failed">বাঁচাতে পারেনি</string>
+    <string name="mexerica_notices_rules_full">নিয়মের সীমা পূর্ণ হয়েছে। “Berga যা শিখেছে” থেকে একটি ফিরিয়ে নিন।</string>
+    <string name="mexerica_notices_learned_now">Berga আপনার উত্তর থেকে শিখেছে</string>
+    <string name="mexerica_notices_undo">পূর্বাবস্থায় ফেরান</string>
+    <string name="mexerica_notices_dismiss">খারিজ</string>
+    <string name="mexerica_notices_urgent">জরুরী</string>
+    <string name="mexerica_notices_sooner">আরও আগে</string>
+    <string name="mexerica_notices_later">পরে</string>
+    <string name="mexerica_notices_not_needed">দরকার ছিল না</string>
+    <string name="mexerica_notices_twice">পরপর দুবার: %1$s</string>
+    <string name="mexerica_notices_effect_sooner">তখনই দেখা যায়</string>
+    <string name="mexerica_notices_effect_later">দৈনিক সারসংক্ষেপে যায়</string>
+    <string name="mexerica_notices_effect_never">দেখা যায় না</string>
+    <string name="mexerica_notices_kept">দৈনিক সারসংক্ষেপের জন্য রাখা</string>
+    <string name="mexerica_notices_learned">Berga যা শিখেছে</string>
+    <string name="mexerica_notices_learned_help">পরপর দুটি একই উত্তর একটি নিয়ম হয়ে যায়। এখানে তা ফিরিয়ে নিতে পারেন।</string>
+    <string name="mexerica_notices_learned_none">এখনও কিছু শেখেনি।</string>
+    <string name="mexerica_notices_held">এখন আটকে রাখা: %1$d</string>
+    <string name="mexerica_notices_mail">ইমেইল</string>
+    <string name="mexerica_notices_meetings">মিটিং</string>
+    <string name="mexerica_notices_pull">Pull request-এর বাধা কেটেছে</string>
+</resources>
