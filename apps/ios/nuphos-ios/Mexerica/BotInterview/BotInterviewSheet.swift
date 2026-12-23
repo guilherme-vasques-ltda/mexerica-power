@@ -17,6 +17,7 @@ struct BotInterviewSheet: View {
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(20)
+                .buttonBorderShape(.roundedRectangle(radius: 10))
             }
             .scrollDismissesKeyboard(.interactively)
             .background(Theme.canvas)
@@ -71,7 +72,7 @@ private struct InterviewCases: View {
             Button { Task { await model.suggest(locale: Bundle.main.preferredLocalizations.first ?? "en") } } label: {
                 Group { if model.work == .suggest { Text("Writing cases…") } else { Text("Suggest 3 cases") } }.frame(maxWidth: .infinity)
             }
-            .buttonStyle(.borderedProminent)
+            .buttonStyle(DesignPrimaryButtonStyle(minimumHeight: 50))
             .accessibilityIdentifier("bot-interview-suggest")
             Button { model.go(.write(nil)) } label: { Text("Write a case").frame(maxWidth: .infinity) }
                 .buttonStyle(.bordered)
@@ -129,7 +130,7 @@ private struct WriteInterview: View {
                                        watch: watch.trimmingCharacters(in: .whitespacesAndNewlines))
             Task { await model.start(sample, draft: draft) }
         } label: { Text("Test case").frame(maxWidth: .infinity) }
-            .buttonStyle(.borderedProminent)
+            .buttonStyle(DesignPrimaryButtonStyle(minimumHeight: 50))
             .controlSize(.large)
             .disabled(model.work != nil || model.running || asked.isEmpty)
             .accessibilityIdentifier("bot-interview-start")
@@ -167,7 +168,7 @@ private struct TriedInterview: View {
                 .accessibilityIdentifier("bot-interview-stop")
         } else if item.status == .answered, item.current {
             Button { Task { await model.pass(item.id) } } label: { Text("Passed (Bot interview)").frame(maxWidth: .infinity) }
-                .buttonStyle(.borderedProminent)
+                .buttonStyle(DesignPrimaryButtonStyle(minimumHeight: 50))
                 .disabled(item.verdict == .passed)
                 .accessibilityIdentifier("bot-interview-pass")
             Button { model.go(.adjust(item.id)) } label: { Text("Adjust and test again").frame(maxWidth: .infinity) }
@@ -176,7 +177,7 @@ private struct TriedInterview: View {
                 .accessibilityIdentifier("bot-interview-adjust")
         } else {
             Button { Task { await model.start(item.sample) } } label: { Text("Test again").frame(maxWidth: .infinity) }
-                .buttonStyle(.borderedProminent)
+                .buttonStyle(DesignPrimaryButtonStyle(minimumHeight: 50))
                 .disabled(model.running)
                 .accessibilityIdentifier("bot-interview-again")
         }
@@ -207,7 +208,7 @@ private struct AdjustInterview: View {
         VStack(spacing: 10) {
             if let proposal = model.proposal, proposal.proposed != proposal.instructions {
                 Button { Task { await model.accept() } } label: { Text("Save and test again").frame(maxWidth: .infinity) }
-                    .buttonStyle(.borderedProminent)
+                    .buttonStyle(DesignPrimaryButtonStyle(minimumHeight: 50))
                     .accessibilityIdentifier("bot-interview-accept")
             }
             Button { Task { await model.adjust(item.id, note: wanted) } } label: {
