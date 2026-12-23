@@ -37,7 +37,7 @@ final class MexericaDeviceAppsRunner {
             guard MexericaDeviceAppsWire.operations[app]?.contains(op) == true else {
                 throw fail("unsupported", "unknown operation")
             }
-            if op == "status" { return .success(await status()) }
+            if op == "status" { return .success(app == "health" ? ["apps": ["health": await health.status()]] : status()) }
             switch app {
             case "calendar": return .success(try calendarOp(op, args))
             case "reminders": return .success(try await remindersOp(op, args))
@@ -112,7 +112,7 @@ final class MexericaDeviceAppsRunner {
         }
     }
 
-    private func status() async -> [String: Any] {
+    private func status() -> [String: Any] {
         [
             "apps": [
                 "calendar": eventKitStatus(.event),
@@ -120,15 +120,17 @@ final class MexericaDeviceAppsRunner {
                 "contacts": contactsStatus(),
                 "notes": "unsupported",
                 "location": locationStatus(),
-                "health": await health.status(),
             ]
         ]
     }
 
     /// What iOS allows for each app, read without ever asking.
-    func systemStatus() async -> [String: String] {
-        (await status()["apps"] as? [String: String]) ?? [:]
+    func systemStatus() -> [String: String] {
+        (status()["apps"] as? [String: String]) ?? [:]
     }
+
+    /// Health answers on its own time, so nothing else waits for it.
+    func healthStatus() async -> String { await health.status() }
 
     /// The system prompt, only from the screen's own button with the app in front; a Bot's call
     /// never reaches here. iOS shows it once: after that the answer comes back without a prompt.

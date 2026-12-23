@@ -1,3 +1,4 @@
+import CryptoKit
 import XCTest
 
 /// Health in Device apps (MEP-1785): the person is told where the numbers go before a Bot gets them, a No
@@ -69,8 +70,57 @@ final class DeviceAppsHealthUITests: XCTestCase {
         let given = expectation(for: NSPredicate { [self] _, _ in sent().contains("\"health\"") }, evaluatedWith: nil)
         wait(for: [given], timeout: 10)
         XCTAssertTrue(sent().contains("\"read\"") && !sent().contains("readWrite"), "Health is read only: \(sent())")
-        sleep(4)
+        try answerIOS(style)
+        let chosen = app.staticTexts.containing(NSPredicate(format: "label CONTAINS %@", "You chose in iOS what to share")).firstMatch
+        XCTAssertTrue(chosen.waitForExistence(timeout: 60), "The row does not say the person chose in iOS")
         shot("health-allowed-\(style.lowercased())")
+        try readsTheWeek()
+    }
+
+    /// iOS's own sheet, where the person picks steps, sleep and workouts.
+    private func answerIOS(_ style: String) throws {
+        let all = app.descendants(matching: .any).matching(NSPredicate(
+            format: "identifier == 'UIA.Health.AuthSheet.AllCategoryButton' OR label BEGINSWITH[c] 'Turn On All'")).firstMatch
+        let shown = all.waitForExistence(timeout: 90)
+        shot("health-ios-sheet-\(style.lowercased())")
+        let tree = XCTAttachment(string: app.debugDescription)
+        tree.name = "health-ios-sheet-tree"
+        tree.lifetime = .keepAlways
+        add(tree)
+        XCTAssertTrue(shown, "iOS never asked")
+        all.tap()
+        let allow = app.buttons.matching(NSPredicate(format: "identifier == 'UIA.Health.Allow.Button' OR label == 'Allow'")).firstMatch
+        XCTAssertTrue(allow.waitForExistence(timeout: 10))
+        allow.tap()
+    }
+
+    /// The server asks for the week: the iPhone reads Health and answers only this call's key.
+    private func readsTheWeek() throws {
+        let key = Curve25519.KeyAgreement.PrivateKey()
+        let call: [String: Any] = [
+            "t": "call", "v": 1, "id": "call-week", "app": "health", "op": "daily_summary",
+            "args": ["kinds": ["steps", "sleep", "workouts"]], "seal": key.publicKey.rawRepresentation.base64EncodedString()]
+        responses["GET \(Self.root)/installations/ios_preview/next"] = ["status": 200, "body": ["call": call], "delayMs": 3_000]
+        responses["POST \(Self.root)/installations/ios_preview/results/call-week"] = ["status": 200, "body": ["ok": true]]
+        try serve(granted: true)
+        let answered = expectation(for: NSPredicate { [self] _, _ in answer() != nil }, evaluatedWith: nil)
+        wait(for: [answered], timeout: 60)
+        let frame = try XCTUnwrap(answer())
+        let sealed = try XCTUnwrap((frame["data"] as? [String: Any])?["sealed"] as? [String: String], "Not sealed: \(frame)")
+        let theirs = try Curve25519.KeyAgreement.PublicKey(rawRepresentation: XCTUnwrap(Data(base64Encoded: sealed["key"] ?? "")))
+        let symmetric = try key.sharedSecretFromKeyAgreement(with: theirs).hkdfDerivedSymmetricKey(
+            using: SHA256.self, salt: Data("call-week".utf8), sharedInfo: Data("mexerica-device-apps-seal-v1".utf8), outputByteCount: 32)
+        let box = try AES.GCM.SealedBox(combined: XCTUnwrap(Data(base64Encoded: sealed["box"] ?? "")))
+        let week = try XCTUnwrap(JSONSerialization.jsonObject(with: AES.GCM.open(box, using: symmetric)) as? [String: Any])
+        XCTAssertEqual((week["days"] as? [[String: Any]])?.count, 7, "\(week)")
+        XCTAssertEqual(week["notFoundOrNoAccess"] as? [String], ["steps", "sleep", "workouts"], "An empty Health is said as such: \(week)")
+    }
+
+    private func answer() -> [String: Any]? {
+        let line = ((try? String(contentsOf: requests, encoding: .utf8)) ?? "")
+            .split(separator: "\n").first { $0.contains("call-week") }
+        let sent = line.flatMap { try? JSONSerialization.jsonObject(with: Data($0.utf8)) as? [String: Any] }
+        return sent?["body"] as? [String: Any]
     }
 
     private func serve(granted: Bool) throws {
@@ -115,7 +165,7 @@ final class DeviceAppsHealthUITests: XCTestCase {
     }
 
     private func shot(_ name: String) {
-        let attachment = XCTAttachment(screenshot: app.screenshot())
+        let attachment = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
         attachment.name = name
         attachment.lifetime = .keepAlways
         add(attachment)

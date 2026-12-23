@@ -65,7 +65,13 @@ final class MexericaDeviceAppsScreen {
 
     /// What iOS allows and this Bot's grants, read again whenever the app comes back to the front.
     func revalidate() async {
-        system = await MexericaDeviceAppsClient.shared.runner.systemStatus()
+        let runner = MexericaDeviceAppsClient.shared.runner
+        let health = system["health"]
+        system = runner.systemStatus()
+        if offers.contains(where: { $0.app == "health" }) {
+            system["health"] = health ?? "checking"
+            Task { system["health"] = await runner.healthStatus() }
+        }
         readDestinations()
         deviceId = MexericaDeviceAppsClient.shared.installationId
         guard let token, !offers.isEmpty, !botId.isEmpty else { grants = []; return }

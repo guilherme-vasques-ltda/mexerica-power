@@ -15,7 +15,7 @@ enum MexericaDeviceAppsModel {
     static let phoneApps = ["calendar", "reminders", "contacts", "location", "health"]
     static let knownApps: Set<String> = ["calendar", "reminders", "notes", "contacts", "location", "health"]
     static let systemStatuses: Set<String> = [
-        "authorized", "write_only", "limited", "denied", "restricted", "not_determined", "unsupported",
+        "authorized", "write_only", "limited", "denied", "restricted", "not_determined", "unsupported", "checking",
     ]
 
     enum Access: String, CaseIterable, Sendable {

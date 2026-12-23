@@ -46,6 +46,7 @@ enum MexericaDeviceAppsLabels {
         case "denied": String(localized: "Blocked in iOS Settings")
         case "restricted": String(localized: "Restricted on this iPhone")
         case "not_determined": String(localized: "iOS has not been asked yet")
+        case "checking": String(localized: "Checking…")
         default: String(localized: "Not available on this iPhone")
         }
     }
