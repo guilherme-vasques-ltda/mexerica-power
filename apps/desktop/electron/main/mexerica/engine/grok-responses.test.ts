@@ -511,6 +511,28 @@ test('records terminal counters without forwarding failed output or inventing ab
   })
 })
 
+test('Grok cut at its output limit keeps the text and says so; a cut tool call still fails', async (t) => {
+  const f = fixture(t)
+  const incomplete = (reason: string) => ({ status: 'incomplete', incomplete_details: { reason } })
+
+  await f.connect()
+  f.outcomes.push(
+    () => terminal([{ ...message('Half'), status: 'incomplete' }], incomplete('max_output_tokens')),
+    () => terminal([call('first', 1)], incomplete('max_output_tokens')),
+    () => terminal([message('Half')], incomplete('content_filter')),
+    () => terminal([message('Whole')]),
+  )
+  const next = () => f.host.turnWithToolExchange(f.id, f.turn, createGrokResponses(f.options).start)
+
+  assert.equal((await next()).cut, true)
+  assert.deepEqual(f.text, ['Half'])
+  await assert.rejects(next())
+  await assert.rejects(next())
+  assert.deepEqual(f.calls, [])
+  assert.equal((await next()).cut, false)
+  assert.deepEqual(f.text, ['Half', 'Whole'])
+})
+
 test('Grok never emits reflections assembled across visible content items', async (t) => {
   const f = fixture(t)
   const first = credential.slice(0, -6)

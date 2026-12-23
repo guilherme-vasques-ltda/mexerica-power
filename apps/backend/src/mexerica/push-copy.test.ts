@@ -49,6 +49,15 @@ describe('push templates (MEP-402)', () => {
     }
   })
 
+  test('a cut reply and what Continue sends are said in every language the apps ship', () => {
+    for (const name of ['replyCutNotice', 'replyCutContinue']) {
+      const said = SUPPORTED_LANGUAGES.map((language) => pushTemplate(language, name))
+
+      expect(said.filter((line) => line === said[0])).toHaveLength(1)
+      expect(said.every((line) => line !== name && !line.includes('\n'))).toBe(true)
+    }
+  })
+
   test('turn copy keeps the English tool name only in English', () => {
     expect(pushCopy('pt-BR').approvalTool('Bash')).toBe('Esperando a sua aprovação')
     expect(pushCopy('en').approvalTool('Bash')).toBe('Waiting for your approval: Bash')

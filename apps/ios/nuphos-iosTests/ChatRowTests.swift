@@ -359,6 +359,16 @@ enum ChatRowTests {
         #expect(ChatRow.failedTurn(in: [theirs, failed], userId: "me", foreignChat: false) == nil)
         #expect(ChatRow.failedTurn(in: [theirs, failed], userId: "kim", foreignChat: true)?.prompt == "Deploy the API")
         #expect(ChatRow.failedTurn(in: [asked, failed], userId: "me", foreignChat: true) == nil)
+        // A cut reply goes on with the server's message, never the prompt again.
+        var cut = ChatPart.TurnInterruptedPart(json: .object(["type": .string("turn-interrupted"), "id": .string("cut"), "reason": .string("error"), "message": .string("Cut."), "code": .string("reply_cut"), "continueWith": .string("Continue from there.")]))!
+        let cutReply = ChatMessage(id: "c", role: .assistant, parts: [.turnInterrupted(cut)])
+        let next = ChatRow.failedTurn(in: [asked, cutReply], userId: "me", foreignChat: false)
+        #expect(next?.rowId == "interrupted.c.cut" && next?.prompt == "Continue from there." && next?.continues == true)
+        #expect(offered?.continues == false)
+        #expect(ChatRow.failedTurn(in: [asked, cutReply, .user("more")], userId: "me", foreignChat: false) == nil)
+        #expect(ChatRow.failureReport(rowId: "interrupted.c.cut", in: [asked, cutReply]) == nil)
+        cut.continueWith = nil
+        #expect(ChatRow.failedTurn(in: [asked, ChatMessage(id: "c", role: .assistant, parts: [.turnInterrupted(cut)])], userId: "me", foreignChat: false) == nil)
         // Copy reports the headline, the error and its time; a stopped line has none.
         let headline = String(localized: "Turn failed.")
         #expect(ChatRow.failureReport(rowId: "interrupted.f.int", in: [asked, failed]) == "\(headline)\nThe agent could not start.\n2026-01-01T00:00:00.000Z")
