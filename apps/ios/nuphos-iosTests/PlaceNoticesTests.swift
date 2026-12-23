@@ -31,8 +31,9 @@ struct PlaceNoticesTests {
         URLProtocol.registerClass(Server.self)
         defer { URLProtocol.unregisterClass(Server.self) }
         var book = PlaceBook()
-        #expect(book.save(SavedPlace(id: "office", name: "Secret office", latitude: -23.5614, longitude: -46.6559)))
-        #expect(book.use(PlaceAutomation(id: "auto-1", teamId: "place-notice-team", placeId: "office", event: .arrive)))
+        let saved = book.save(SavedPlace(id: "office", name: "Secret office", latitude: -23.5614, longitude: -46.6559))
+        let used = book.use(PlaceAutomation(id: "auto-1", teamId: "place-notice-team", placeId: "office", event: .arrive))
+        #expect(saved && used)
         book.settle("office", inside: false)
         let now = Date.now
         // iOS may report the same border more than once.
