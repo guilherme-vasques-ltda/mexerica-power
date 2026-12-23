@@ -44,8 +44,10 @@ mock.module('../../ui/toast', () => ({
   },
 }))
 
-const dom = new Window()
+const dom = new Window({ url: 'http://localhost/' })
 let microphoneOpens = 0
+let microphoneAway = false
+const askedAudio: unknown[] = []
 
 class FakeRecorder {
   static readonly isTypeSupported = () => true
@@ -67,6 +69,7 @@ for (const [key, value] of Object.entries({
   window: dom,
   document: dom.document,
   navigator: dom.navigator,
+  localStorage: dom.localStorage,
   MediaRecorder: FakeRecorder,
   IS_REACT_ACT_ENVIRONMENT: true,
 }))
@@ -74,16 +77,19 @@ for (const [key, value] of Object.entries({
 Object.defineProperty(dom.navigator, 'mediaDevices', {
   configurable: true,
   value: {
-    getUserMedia: async () => {
+    getUserMedia: async ({ audio }: { audio: unknown }) => {
       microphoneOpens++
+      askedAudio.push(audio)
+      if (microphoneAway) throw Object.assign(new Error('gone'), { name: 'OverconstrainedError' })
 
-      return { getTracks: () => [{ stop: () => {} }] }
+      return { getTracks: () => [{ stop: () => {}, addEventListener: () => {} }] }
     },
   },
 })
 
 const { createRoot } = await import('react-dom/client')
 const { useVoiceDictation } = await import('./useVoiceDictation')
+const { saveMicrophone } = await import('../../../mexerica/voice/microphone')
 
 // The hook's latest return, for the test to drive.
 const probe: { voice?: ReturnType<typeof useVoiceDictation> } = {}
@@ -173,4 +179,29 @@ test('a team that has subscribed since may record again', async () => {
   assert.equal(probe.voice?.phase.kind, 'recording')
   assert.equal(toasts.length, 1)
   await act(() => root.unmount())
+})
+
+test('the chosen microphone is the one recorded; when it is away nothing else records', async () => {
+  subscribed = true
+  toasts.length = 0
+  askedAudio.length = 0
+  saveMicrophone({ id: 'usb-1', label: 'Headset' })
+  const root = createRoot(dom.document.createElement('div') as unknown as HTMLElement)
+
+  await act(() => root.render(createElement(Probe, { teamId: 't4' })))
+  await act(() => probe.voice?.start())
+  assert.equal(probe.voice?.phase.kind, 'recording')
+  await act(() => root.unmount())
+
+  microphoneAway = true
+  const next = createRoot(dom.document.createElement('div') as unknown as HTMLElement)
+
+  await act(() => next.render(createElement(Probe, { teamId: 't4' })))
+  await act(() => probe.voice?.start())
+  microphoneAway = false
+  saveMicrophone(null)
+  assert.equal(probe.voice?.phase.kind, 'idle')
+  assert.deepEqual(askedAudio, [{ deviceId: { exact: 'usb-1' } }, { deviceId: { exact: 'usb-1' } }])
+  assert.match(String(toasts.at(-1)?.description), /^The microphone you chose is not connected\./)
+  await act(() => next.unmount())
 })

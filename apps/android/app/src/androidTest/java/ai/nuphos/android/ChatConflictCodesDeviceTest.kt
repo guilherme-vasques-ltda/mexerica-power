@@ -113,9 +113,9 @@ class ChatConflictCodesDeviceTest {
     }
 
     @Test fun aBusyConversationRefusesAndKeepsTheDraft() =
-        refusedKeepsTheDraft("conversation_busy", "busy", "This task is busy with another reply.")
+        refusedKeepsTheDraft("conversation_busy", "busy", "This job is busy with another reply.")
     @Test fun aStreamConflictRefusesAndKeepsTheDraft() =
-        refusedKeepsTheDraft("stream_conflict", "Stream id belongs to another conversation", "That stream belongs to another task.")
+        refusedKeepsTheDraft("stream_conflict", "Stream id belongs to another conversation", "That stream belongs to another job.")
     @Test fun anOfflineRuntimeSaysSoInTheAppsWordsAndKeepsTheDraft() {
         refusedKeepsTheDraft("runtime_offline", "The Box is offline", "The computer running this runtime is offline. Open Nuphos on it, or switch to another runtime.")
     }
