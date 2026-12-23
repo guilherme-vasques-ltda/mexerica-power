@@ -580,7 +580,7 @@
   "After reconnecting, choose again in each Bot which connections it may use": "重新連線後，在每個 Bot 中重新選擇它可以使用的連線",
   "After step {number}": "在步驟 {number} 之後",
   "After that, choose another model to keep sending. Your chats stay as they are.": "之後請選擇其他模型繼續傳送。你的對話會保持原樣。",
-  "After this reply, the Bot also worked in another chat in the same turn, so the two cannot be separated. Try a later reply.": "在這則回覆之後，Bot 在同一輪中也處理了另一個聊天，兩者無法分開。請嘗試較新的回覆。",
+  "After this reply, the Bot was also doing other work at the same time (another chat, an automation, another Bot or another person), so the two cannot be separated. Try a later reply.": "在這則回覆之後，Bot 同時也在處理其他工作（另一個聊天、自動化、另一個 Bot 或其他人），兩者無法分開。請嘗試較新的回覆。",
   "After this time, messages are also deleted from the bot's computer.": "超過此期限後，訊息也會從機器人的電腦上刪除。",
   "After transcription, ask in the conversation: “Translate to Spanish.” Translation uses Mamute.": "轉錄完成後，在對話中說：「翻譯成西班牙文。」翻譯由 Mamute 完成。",
   "After you approve": "核准之後",

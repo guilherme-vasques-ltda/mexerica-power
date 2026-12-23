@@ -14,7 +14,7 @@
     <string name="mexerica_rewind_undo_failed">Could not undo the rewind</string>
     <string name="mexerica_rewind_decision_pending">Answer the open request first.</string>
     <string name="mexerica_rewind_busy">Something is still running or waiting in this conversation. Wait for it to end, or stop it.</string>
-    <string name="mexerica_rewind_mixed">After this reply, the Bot also worked in another chat in the same turn, so the two cannot be separated. Try a later reply.</string>
+    <string name="mexerica_rewind_mixed">After this reply, the Bot was also doing other work at the same time (another chat, an automation, another Bot or another person), so the two cannot be separated. Try a later reply.</string>
     <string name="mexerica_rewind_inside_reply">The Bot kept working after this message. Rewind to its last message of that answer.</string>
     <string name="mexerica_rewind_changed">The conversation changed. Try again.</string>
     <string name="mexerica_rewind_connection">Check your connection and try again.</string>

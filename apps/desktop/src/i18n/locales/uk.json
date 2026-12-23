@@ -580,7 +580,7 @@
   "After reconnecting, choose again in each Bot which connections it may use": "Після повторного підключення знову виберіть у кожному Bot, які підключення він може використовувати",
   "After step {number}": "Після кроку {number}",
   "After that, choose another model to keep sending. Your chats stay as they are.": "Після цього виберіть іншу модель, щоб і далі надсилати. Ваші чати залишаться без змін.",
-  "After this reply, the Bot also worked in another chat in the same turn, so the two cannot be separated. Try a later reply.": "Після цієї відповіді Бот за той самий хід працював і в іншому чаті, тому розділити їх не можна. Спробуйте новішу відповідь.",
+  "After this reply, the Bot was also doing other work at the same time (another chat, an automation, another Bot or another person), so the two cannot be separated. Try a later reply.": "Після цієї відповіді Бот одночасно виконував й іншу роботу (інший чат, автоматизація, інший Бот або інша людина), тому розділити їх не можна. Спробуйте новішу відповідь.",
   "After this time, messages are also deleted from the bot's computer.": "Після цього строку повідомлення видаляються і з комп’ютера Bot.",
   "After transcription, ask in the conversation: “Translate to Spanish.” Translation uses Mamute.": "Після транскрипції попросіть у розмові: «Переклади іспанською.» Переклад виконує Mamute.",
   "After you approve": "Після затвердження",

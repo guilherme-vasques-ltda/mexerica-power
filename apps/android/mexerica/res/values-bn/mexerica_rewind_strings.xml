@@ -14,7 +14,7 @@
     <string name="mexerica_rewind_undo_failed">ফিরে যাওয়া বাতিল করা যায়নি</string>
     <string name="mexerica_rewind_decision_pending">আগে খোলা অনুরোধটির উত্তর দিন।</string>
     <string name="mexerica_rewind_busy">এই কথোপকথনে এখনও কিছু চলছে বা অপেক্ষায় আছে। শেষ হওয়া পর্যন্ত অপেক্ষা করুন বা থামান।</string>
-    <string name="mexerica_rewind_mixed">এই উত্তরের পরে Bot একই পালায় অন্য একটি চ্যাটেও কাজ করেছে, তাই দুটি আলাদা করা যাচ্ছে না। আরও নতুন একটি উত্তর দিয়ে চেষ্টা করুন।</string>
+    <string name="mexerica_rewind_mixed">এই উত্তরের পরে Bot একই সময়ে অন্য কাজও করছিল (অন্য একটি চ্যাট, কোনো অটোমেশন, অন্য Bot বা অন্য কোনো ব্যক্তি), তাই দুটি আলাদা করা যাচ্ছে না। আরও নতুন একটি উত্তর দিয়ে চেষ্টা করুন।</string>
     <string name="mexerica_rewind_inside_reply">এই বার্তার পরেও Bot কাজ চালিয়ে গেছে। সেই উত্তরের শেষ বার্তা পর্যন্ত ফিরে যান।</string>
     <string name="mexerica_rewind_changed">কথোপকথনটি বদলে গেছে। আবার চেষ্টা করুন।</string>
     <string name="mexerica_rewind_connection">আপনার সংযোগ পরীক্ষা করুন এবং আবার চেষ্টা করুন.</string>

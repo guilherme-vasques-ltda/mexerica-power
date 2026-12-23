@@ -14,7 +14,7 @@
     <string name="mexerica_rewind_undo_failed">无法撤销回退</string>
     <string name="mexerica_rewind_decision_pending">请先回应待处理的请求。</string>
     <string name="mexerica_rewind_busy">此对话中仍有内容在运行或等待。请等它结束，或将其停止。</string>
-    <string name="mexerica_rewind_mixed">在这条回复之后，Bot 在同一轮中还处理了另一个聊天，两者无法分开。请尝试更新的回复。</string>
+    <string name="mexerica_rewind_mixed">在这条回复之后，Bot 同时还在处理其他工作（另一个聊天、自动化、另一个 Bot 或其他人），两者无法分开。请尝试更新的回复。</string>
     <string name="mexerica_rewind_inside_reply">Bot 在这条消息之后仍在继续工作。请回退到那次回答的最后一条消息。</string>
     <string name="mexerica_rewind_changed">对话已更改。请重试。</string>
     <string name="mexerica_rewind_connection">请检查网络连接后重试。</string>

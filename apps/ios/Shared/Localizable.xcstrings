@@ -403278,126 +403278,126 @@
         }
       }
     },
-    "After this reply, the Bot also worked in another chat in the same turn, so the two cannot be separated. Try a later reply." : {
+    "After this reply, the Bot was also doing other work at the same time (another chat, an automation, another Bot or another person), so the two cannot be separated. Try a later reply." : {
       "localizations" : {
         "bn" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "এই উত্তরের পরে Bot একই পালায় অন্য একটি চ্যাটেও কাজ করেছে, তাই দুটি আলাদা করা যাচ্ছে না। আরও নতুন একটি উত্তর দিয়ে চেষ্টা করুন।"
+            "value" : "এই উত্তরের পরে Bot একই সময়ে অন্য কাজও করছিল (অন্য একটি চ্যাট, কোনো অটোমেশন, অন্য Bot বা অন্য কোনো ব্যক্তি), তাই দুটি আলাদা করা যাচ্ছে না। আরও নতুন একটি উত্তর দিয়ে চেষ্টা করুন।"
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nach dieser Antwort hat der Bot im selben Durchgang auch in einem anderen Chat gearbeitet, daher lässt sich beides nicht trennen. Versuche es mit einer neueren Antwort."
+            "value" : "Nach dieser Antwort hat der Bot gleichzeitig auch andere Arbeit erledigt (ein anderer Chat, eine Automatisierung, ein anderer Bot oder eine andere Person), daher lässt sich beides nicht trennen. Versuche es mit einer neueren Antwort."
           }
         },
         "es-AR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Después de esta respuesta, el Bot también trabajó en otro chat en el mismo turno y no se pueden separar. Probá con una respuesta más reciente."
+            "value" : "Después de esta respuesta, el Bot también hacía otro trabajo al mismo tiempo (otro chat, una automatización, otro Bot u otra persona) y no se pueden separar. Probá con una respuesta más reciente."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Después de esta respuesta, el Bot también trabajó en otro chat en el mismo turno y no se pueden separar. Prueba con una respuesta más reciente."
+            "value" : "Después de esta respuesta, el Bot también hacía otro trabajo al mismo tiempo (otro chat, una automatización, otro Bot u otra persona) y no se pueden separar. Prueba con una respuesta más reciente."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Après cette réponse, le Bot a aussi travaillé dans un autre chat pendant le même tour, et on ne peut pas séparer les deux. Essayez une réponse plus récente."
+            "value" : "Après cette réponse, le Bot faisait aussi un autre travail en même temps (un autre chat, une automatisation, un autre Bot ou une autre personne), et on ne peut pas séparer les deux. Essayez une réponse plus récente."
           }
         },
         "gn" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ko ñembohovái rire, Bot omba’apo avei ambue ñemongetápe upe jeýpe voi, ha ndaikatúi oñemboja’o. Eha’ã ñembohovái ipyahuvéva ndive."
+            "value" : "Ko ñembohovái rire, Bot ojapo avei ambue tembiapo upe jeýpe voi (ambue ñemongeta, peteĩ automatización, ambue Bot térã ambue tapicha), ha ndaikatúi oñemboja’o. Eha’ã ñembohovái ipyahuvéva ndive."
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "इस जवाब के बाद Bot ने उसी बारी में दूसरी चैट में भी काम किया, इसलिए दोनों को अलग नहीं किया जा सकता। कोई नया जवाब चुनकर देखें।"
+            "value" : "इस जवाब के बाद Bot उसी समय दूसरा काम भी कर रहा था (दूसरी चैट, कोई स्वचालन, दूसरा Bot या कोई और व्यक्ति), इसलिए दोनों को अलग नहीं किया जा सकता। कोई नया जवाब चुनकर देखें।"
           }
         },
         "id" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Setelah balasan ini, Bot juga bekerja di chat lain dalam giliran yang sama, sehingga keduanya tidak dapat dipisahkan. Coba balasan yang lebih baru."
+            "value" : "Setelah balasan ini, Bot juga mengerjakan hal lain pada saat yang sama (chat lain, otomatisasi, Bot lain, atau orang lain), sehingga keduanya tidak dapat dipisahkan. Coba balasan yang lebih baru."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Dopo questa risposta il Bot ha lavorato anche in un’altra chat nello stesso turno, quindi non è possibile separarle. Prova con una risposta più recente."
+            "value" : "Dopo questa risposta il Bot svolgeva anche un altro lavoro nello stesso momento (un’altra chat, un’automazione, un altro Bot o un’altra persona), quindi non è possibile separarli. Prova con una risposta più recente."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "この返信の後、Botは同じターンで別のチャットの作業もしたため、分けることができません。より新しい返信で試してください。"
+            "value" : "この返信の後、Botは同時に別の作業（別のチャット、自動化、別のBot、または別の人）もしていたため、分けることができません。より新しい返信で試してください。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "이 답변 이후 Bot이 같은 턴에서 다른 채팅 작업도 했기 때문에 둘을 분리할 수 없습니다. 더 최근 답변으로 시도하세요."
+            "value" : "이 답변 이후 Bot이 동시에 다른 작업(다른 채팅, 자동화, 다른 Bot 또는 다른 사람)도 하고 있었기 때문에 둘을 분리할 수 없습니다. 더 최근 답변으로 시도하세요."
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Po tej odpowiedzi Bot w tej samej turze pracował też w innym czacie, więc nie da się ich rozdzielić. Spróbuj z nowszą odpowiedzią."
+            "value" : "Po tej odpowiedzi Bot wykonywał jednocześnie też inną pracę (inny czat, automatyzacja, inny Bot lub inna osoba), więc nie da się ich rozdzielić. Spróbuj z nowszą odpowiedzią."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Depois desta resposta, o Bot também trabalhou em outro chat no mesmo turno, e não dá para separar os dois. Tente uma resposta mais recente."
+            "value" : "Depois desta resposta, o Bot também fazia outro trabalho ao mesmo tempo (outra conversa, uma automação, outro Bot ou outra pessoa), e não dá para separar os dois. Tente uma resposta mais recente."
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Depois desta resposta, o Bot também trabalhou noutro chat no mesmo turno, e não é possível separar os dois. Tente uma resposta mais recente."
+            "value" : "Depois desta resposta, o Bot também fazia outro trabalho ao mesmo tempo (outra conversa, uma automação, outro Bot ou outra pessoa), e não é possível separar os dois. Tente uma resposta mais recente."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "После этого ответа Бот за тот же ход работал и в другом чате, поэтому разделить их нельзя. Попробуйте более поздний ответ."
+            "value" : "После этого ответа Бот одновременно выполнял и другую работу (другой чат, автоматизация, другой Бот или другой человек), поэтому разделить их нельзя. Попробуйте более поздний ответ."
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "หลังคำตอบนี้ Bot ทำงานในแชทอื่นในรอบเดียวกันด้วย จึงแยกออกจากกันไม่ได้ ลองเลือกคำตอบที่ใหม่กว่า"
+            "value" : "หลังคำตอบนี้ Bot ทำงานอื่นในเวลาเดียวกันด้วย (แชทอื่น ระบบอัตโนมัติ Bot อื่น หรือบุคคลอื่น) จึงแยกออกจากกันไม่ได้ ลองเลือกคำตอบที่ใหม่กว่า"
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Після цієї відповіді Бот за той самий хід працював і в іншому чаті, тому розділити їх не можна. Спробуйте новішу відповідь."
+            "value" : "Після цієї відповіді Бот одночасно виконував й іншу роботу (інший чат, автоматизація, інший Бот або інша людина), тому розділити їх не можна. Спробуйте новішу відповідь."
           }
         },
         "ur" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "اس جواب کے بعد Bot نے اسی باری میں ایک اور چیٹ میں بھی کام کیا، اس لیے دونوں کو الگ نہیں کیا جا سکتا۔ کوئی نیا جواب آزمائیں۔"
+            "value" : "اس جواب کے بعد Bot اسی وقت دوسرا کام بھی کر رہا تھا (کوئی اور چیٹ، کوئی آٹومیشن، دوسرا Bot یا کوئی اور شخص)، اس لیے دونوں کو الگ نہیں کیا جا سکتا۔ کوئی نیا جواب آزمائیں۔"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "在这条回复之后，Bot 在同一轮中还处理了另一个聊天，两者无法分开。请尝试更新的回复。"
+            "value" : "在这条回复之后，Bot 同时还在处理其他工作（另一个聊天、自动化、另一个 Bot 或其他人），两者无法分开。请尝试更新的回复。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "在這則回覆之後，Bot 在同一輪中也處理了另一個聊天，兩者無法分開。請嘗試較新的回覆。"
+            "value" : "在這則回覆之後，Bot 同時也在處理其他工作（另一個聊天、自動化、另一個 Bot 或其他人），兩者無法分開。請嘗試較新的回覆。"
           }
         }
       }

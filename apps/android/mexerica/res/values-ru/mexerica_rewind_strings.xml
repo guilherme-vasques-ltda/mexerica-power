@@ -14,7 +14,7 @@
     <string name="mexerica_rewind_undo_failed">Не удалось отменить возврат</string>
     <string name="mexerica_rewind_decision_pending">Сначала ответьте на открытый запрос.</string>
     <string name="mexerica_rewind_busy">В этой беседе что-то ещё выполняется или ожидает. Дождитесь завершения или остановите.</string>
-    <string name="mexerica_rewind_mixed">После этого ответа Бот за тот же ход работал и в другом чате, поэтому разделить их нельзя. Попробуйте более поздний ответ.</string>
+    <string name="mexerica_rewind_mixed">После этого ответа Бот одновременно выполнял и другую работу (другой чат, автоматизация, другой Бот или другой человек), поэтому разделить их нельзя. Попробуйте более поздний ответ.</string>
     <string name="mexerica_rewind_inside_reply">Бот продолжил работу после этого сообщения. Вернитесь к последнему сообщению этого ответа.</string>
     <string name="mexerica_rewind_changed">Беседа изменилась. Попробуйте ещё раз.</string>
     <string name="mexerica_rewind_connection">Проверьте подключение и повторите попытку.</string>
