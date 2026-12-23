@@ -89,7 +89,11 @@ test('drops a date, a time or an amount the chat never said', () => {
 
   expect(
     usableReplies(
-      JSON.stringify(['O endereço é na Rua da Paz, 20', 'Pode ser às 10h?', 'O que inclui o de R$ 40?']),
+      JSON.stringify([
+        'O endereço é na Rua da Paz, 20',
+        'Pode ser às 10h?',
+        'O que inclui o de R$ 40?',
+      ]),
       said,
     ),
   ).toEqual(['O que inclui o de R$ 40?'])
