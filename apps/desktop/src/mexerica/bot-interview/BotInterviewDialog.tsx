@@ -42,7 +42,7 @@ function Cases({ actions, items }: { actions: BotInterviewActions; items: Interv
     })
 
   return (
-    <div className="flex min-h-[320px] gap-5">
+    <div className="flex min-h-[320px] gap-5 pt-px">
       <CaseList
         drafts={drafts}
         items={items}

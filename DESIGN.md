@@ -617,6 +617,17 @@ A revisão espera meio segundo sem digitação e mantém a anterior enquanto a n
 - **Pergunta** (`ConfirmDialog`, ícone `KeyRound`): título "Usar a chave de IA do seu terminal?", um parágrafo com os programas e o endereço para onde os pedidos vão, e outro que diz que o gasto sai da conta da pessoa e que a chave não é usada nas mensagens dos colegas. **Usar minha chave** (primário) e **Não usar** (secundário); Esc vale como **Não usar**. A chave nunca aparece, nem mascarada.
 - **Ajuste** (`TerminalKeySetting`, Configurações do computador, abaixo dos links do terminal): cartão com `Switch`, visível quando há chave no terminal ou uma resposta guardada. Muda a resposta na hora. Falha ao salvar vira toast.
 
+### 5.33 Entrevista do Bot
+
+`mexerica/bot-interview/*` no Desktop, `mexerica/botinterview/` no Android e `Mexerica/BotInterview/` no iPhone: a pessoa testa o Bot com casos de exemplo antes de confiar nele. Só para o dono e só quando o servidor anuncia `botInterview: 1`; com servidor antigo, nenhuma entrada aparece.
+
+- **Entradas:** **Entrevistar** nos detalhes do Bot, em todas as plataformas. No Desktop, também no menu da conversa do Bot e no cartão do Berga depois que ele cria um Bot. É sempre opcional: não bloqueia o Bot nem libera permissão.
+- **Desktop:** `Modal` de 760 px com os casos à esquerda e o caso escolhido à direita. **Celular:** uma folha com a lista; tocar em um caso abre a resposta.
+- O topo diz que o Bot não tem ferramentas aqui e por isso não envia, não lê e não muda nada. Essa frase só existe porque o servidor garante isso; não a repita em tela que use um turno comum.
+- **Passou** é a ação primária; **Ajustar e testar de novo** é a secundária. Ajustar mostra as novas instruções com o antes e depois, e nada muda até **Salvar e testar de novo**.
+- A situação do caso fica em texto na linha da lista. Só **Passou** leva ícone. Se as instruções mudarem, vira "Passou antes de as instruções mudarem", sem ícone, com **Testar de novo**. Caso que falhou ou foi parado nunca oferece **Passou**.
+- IA que ainda não pode ser entrevistada mostra uma frase no lugar do formulário, nunca um botão que falha.
+
 ## 6. Padrões de tela e estados
 
 - **Desktop › Equipe › Geral:** o bloco de domínios de e-mail não aparece para administradores de provedores públicos quando a lista de domínios está confirmada como vazia. Se houver domínio configurado, mantenha o domínio e o interruptor de desativação para administradores, independentemente do provedor da conta. Dados indisponíveis não equivalem a lista vazia. A busca continua levando à tela Geral, sem uma entrada separada para o bloco.

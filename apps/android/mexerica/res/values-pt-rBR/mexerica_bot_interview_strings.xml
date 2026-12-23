@@ -22,7 +22,7 @@
     <string name="mexerica_bot_interview_you_stopped">Você parou este caso.</string>
     <string name="mexerica_bot_interview_answer">Resposta dele</string>
     <string name="mexerica_bot_interview_changed">As instruções mudaram depois desta resposta. Teste de novo para ver como ele responde agora.</string>
-    <string name="mexerica_bot_interview_passed">Aprovado</string>
+    <string name="mexerica_bot_interview_passed">Passou</string>
     <string name="mexerica_bot_interview_adjust">Ajustar e testar de novo</string>
     <string name="mexerica_bot_interview_note">O que deveria ser diferente?</string>
     <string name="mexerica_bot_interview_note_hint">Exemplo: pedir o número do pedido antes de responder.</string>
@@ -37,7 +37,7 @@
     <string name="mexerica_bot_interview_status_stopped">Parado</string>
     <string name="mexerica_bot_interview_status_waiting">Aguardando sua avaliação</string>
     <string name="mexerica_bot_interview_status_improve">Precisa de ajuste</string>
-    <string name="mexerica_bot_interview_status_old">Aprovado antes de as instruções mudarem</string>
+    <string name="mexerica_bot_interview_status_old">Passou antes de as instruções mudarem</string>
     <string name="mexerica_bot_interview_unsupported_title">A IA deste Bot ainda não pode ser entrevistada</string>
     <string name="mexerica_bot_interview_unsupported">Por enquanto, a entrevista funciona com Bots que usam Claude Code ou uma IA conectada com chave no Mexerica.</string>
     <string name="mexerica_bot_interview_failure_unsupported">O computador deste Bot precisa de uma atualização antes da entrevista.</string>

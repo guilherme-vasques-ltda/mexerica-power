@@ -166,7 +166,7 @@ private struct TriedInterview: View {
                 .buttonStyle(.bordered)
                 .accessibilityIdentifier("bot-interview-stop")
         } else if item.status == .answered, item.current {
-            Button { Task { await model.pass(item.id) } } label: { Text("Passed").frame(maxWidth: .infinity) }
+            Button { Task { await model.pass(item.id) } } label: { Text("Passed (Bot interview)").frame(maxWidth: .infinity) }
                 .buttonStyle(.borderedProminent)
                 .disabled(item.verdict == .passed)
                 .accessibilityIdentifier("bot-interview-pass")
@@ -285,7 +285,7 @@ extension Interview {
         }
         guard let verdict else { return String(localized: "Waiting for your verdict") }
         if verdict == .improve { return String(localized: "Needs adjusting") }
-        return current ? String(localized: "Passed") : String(localized: "Passed before the instructions changed")
+        return current ? String(localized: "Passed (Bot interview)") : String(localized: "Passed before the instructions changed")
     }
 }
 
