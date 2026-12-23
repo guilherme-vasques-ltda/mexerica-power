@@ -40,25 +40,113 @@ private func dialects(for requested: String, supported: [String], region: String
 }
 
 /// Silence after the last new word that closes one request, with the microphone left open.
-private let utteranceGap: TimeInterval = 0.9
+private let utteranceGap: TimeInterval = 1.2
 /// A take that is being closed never waits longer than this for its last words.
 private let finishWait: TimeInterval = 2
+/// The most audio that waits in memory for the next request.
+private let heldAtMost: TimeInterval = 4
+/// Without the taught name by then, the microphone opens with the name only as a hint.
+private let nameWait: TimeInterval = 5
 
-/// The request audio goes into. The audio thread reads it; the main queue changes it.
+/// The request audio goes into. The audio thread reads it; the main queue changes it. What is said
+/// while one request closes waits in memory for the next one, so no word falls between the two.
 private final class Intake: @unchecked Sendable {
     private let lock = NSLock()
     private var request: SFSpeechAudioBufferRecognitionRequest?
+    private var holding = false
+    private var held: [AVAudioPCMBuffer] = []
+    private var heldFor: TimeInterval = 0
 
     func set(_ next: SFSpeechAudioBufferRecognitionRequest?) {
         lock.lock()
+        defer { lock.unlock() }
         request = next
+        if let next { held.forEach(next.append) }
+        release()
+    }
+
+    func hold() {
+        lock.lock()
+        request = nil
+        holding = true
         lock.unlock()
     }
 
     func append(_ buffer: AVAudioPCMBuffer) {
         lock.lock()
-        request?.append(buffer)
-        lock.unlock()
+        defer { lock.unlock() }
+        if let request { return request.append(buffer) }
+        guard holding else { return }
+        held.append(buffer)
+        heldFor += Self.length(buffer)
+        while heldFor > heldAtMost { heldFor -= Self.length(held.removeFirst()) }
+    }
+
+    private func release() {
+        holding = false
+        held = []
+        heldFor = 0
+    }
+
+    private static func length(_ buffer: AVAudioPCMBuffer) -> TimeInterval {
+        Double(buffer.frameLength) / buffer.format.sampleRate
+    }
+}
+
+/// What one request heard. After a pause the recognizer starts its text again from nothing, right
+/// after an answer that carries metadata: what came before the pause is kept here.
+private struct Heard {
+    private var closed = ""
+    private(set) var text = ""
+
+    mutating func take(_ next: String, closes: Bool) {
+        guard !next.isEmpty else { return }
+        text = closed.isEmpty || next.hasPrefix(closed) ? next : closed + " " + next
+        if closes { closed = text }
+    }
+}
+
+/// How people in Brazil say the wake word, in the phonemes Apple's recognizer takes. A made-up name
+/// is written as other words without this.
+private let brazilianName = [
+    "i s k a j b \"E h g 6", "s k a j b \"E h g 6", "e s k a j b \"E h g 6",
+    "i s k i b \"E h g 6", "s k i b \"E h g 6", "i s k a j b \"E 4 g 6", "s k i b \"E 4 g 6",
+]
+/// How requests start, so the name is expected right before them.
+private let brazilianRequests = [
+    "abre", "abra", "rola", "pausar", "para", "explica", "me ajuda", "que", "qual", "procura",
+    "clica", "escreve", "mostra", "fecha", "volta",
+]
+
+/// Teaches this Mac's recognizer the wake word. Only the name and the words above are written to
+/// disk, never anything said; macOS keeps the result, so the next time is quick.
+private func nameModel(_ name: String) async -> SFSpeechLanguageModel.Configuration? {
+    let locale = Locale(identifier: "pt-BR")
+    guard name.caseInsensitiveCompare("Skyberga") == .orderedSame,
+        let caches = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask).first
+    else { return nil }
+    let dir = caches.appendingPathComponent("computer.mexerica.skyberga-asr", isDirectory: true)
+    let asset = dir.appendingPathComponent("name.bin")
+    let config = SFSpeechLanguageModel.Configuration(
+        languageModel: dir.appendingPathComponent("name.lm"),
+        vocabulary: dir.appendingPathComponent("name.vocab"))
+    let data = SFCustomLanguageModelData(
+        locale: locale, identifier: "computer.mexerica.skyberga", version: "1"
+    ) {
+        SFCustomLanguageModelData.CustomPronunciation(grapheme: name, phonemes: brazilianName)
+        SFCustomLanguageModelData.PhraseCount(phrase: name, count: 100)
+    }
+    for request in brazilianRequests {
+        data.insert(phraseCount: .init(phrase: name + " " + request, count: 100))
+    }
+    do {
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        try await data.export(to: asset)
+        try await SFSpeechLanguageModel.prepareCustomLanguageModel(
+            for: asset, clientIdentifier: "computer.mexerica.skyberga", configuration: config)
+        return config
+    } catch {
+        return nil
     }
 }
 
@@ -74,7 +162,8 @@ private final class LocalAsrHost: @unchecked Sendable {
     private var hints: [String] = []
     /// Tells a late answer of an earlier request from the one being listened to.
     private var turn = 0
-    private var heard = ""
+    private var heard = Heard()
+    private var model: SFSpeechLanguageModel.Configuration?
     private var gap: DispatchWorkItem?
     private var failures = 0
 
@@ -107,9 +196,25 @@ private final class LocalAsrHost: @unchecked Sendable {
                 candidate.supportsOnDeviceRecognition
             else { continue }
             recognizer = candidate
-            return listen()
+            guard continuous, id == "pt-BR", let name = hints.first else { return listen() }
+            return learn(name)
         }
         fail("voice_language_missing")
+    }
+
+    /// The microphone opens once the name is taught, or without that when it takes too long.
+    private func learn(_ name: String) {
+        let started = turn
+        let ready = { [weak self] (taught: SFSpeechLanguageModel.Configuration?) in
+            guard let self, self.turn == started else { return }
+            self.model = taught
+            self.listen()
+        }
+        Task {
+            let taught = await nameModel(name)
+            DispatchQueue.main.async { ready(taught) }
+        }
+        DispatchQueue.main.asyncAfter(deadline: .now() + nameWait) { ready(nil) }
     }
 
     private func listen() {
@@ -152,27 +257,30 @@ private final class LocalAsrHost: @unchecked Sendable {
         asked.requiresOnDeviceRecognition = true
         asked.addsPunctuation = false
         asked.contextualStrings = hints
-        heard = ""
+        asked.customizedLanguageModel = model
+        heard = Heard()
         request = asked
         intake.set(asked)
         task = recognizer.recognitionTask(with: asked) { [weak self] result, error in
             let text = result?.bestTranscription.formattedString
                 .trimmingCharacters(in: .whitespacesAndNewlines)
+            let closes = result?.speechRecognitionMetadata != nil
             let last = result?.isFinal ?? false
             let failed = error != nil
             DispatchQueue.main.async {
-                self?.answer(turn: current, text: text, last: last, failed: failed)
+                self?.answer(turn: current, text: text, closes: closes, last: last, failed: failed)
             }
         }
     }
 
-    private func answer(turn answered: Int, text: String?, last: Bool, failed: Bool) {
+    private func answer(turn answered: Int, text: String?, closes: Bool, last: Bool, failed: Bool) {
         guard answered == turn else { return }
-        if let text, !text.isEmpty, text != heard {
-            heard = text
+        let before = heard.text
+        heard.take(text ?? "", closes: closes)
+        if heard.text != before {
             failures = 0
             if !last {
-                emit(["type": "partial", "text": text])
+                emit(["type": "partial", "text": heard.text])
                 if continuous && open { closeAfterGap(answered) }
             }
         }
@@ -183,6 +291,7 @@ private final class LocalAsrHost: @unchecked Sendable {
         gap?.cancel()
         let work = DispatchWorkItem { [weak self] in
             guard let self, self.turn == of, self.open else { return }
+            self.intake.hold()
             self.request?.endAudio()
             self.giveUp(of)
         }
@@ -201,8 +310,8 @@ private final class LocalAsrHost: @unchecked Sendable {
     /// One request is over: say what it heard, then listen again or end.
     private func settle(failed: Bool) {
         gap?.cancel()
-        intake.set(nil)
-        let said = heard
+        if open && continuous { intake.hold() } else { intake.set(nil) }
+        let said = heard.text
         task?.cancel()
         task = nil
         request = nil
@@ -256,7 +365,8 @@ private final class LocalAsrHost: @unchecked Sendable {
         task = nil
         request = nil
         recognizer = nil
-        heard = ""
+        model = nil
+        heard = Heard()
     }
 }
 
@@ -274,6 +384,20 @@ private func selfTest() {
     precondition(dialects(for: "fr", supported: supported, region: nil).first == "fr-FR")
     precondition(dialects(for: "zh-TW", supported: supported, region: "CN") == ["zh-TW"])
     precondition(dialects(for: "gn", supported: supported, region: "PY").isEmpty)
+    var heard = Heard()
+    heard.take("Skyberga", closes: false)
+    heard.take("Skyberga abre", closes: true)
+    heard.take("", closes: false)
+    precondition(heard.text == "Skyberga abre")
+    heard.take("a agenda", closes: false)
+    heard.take("a agenda de amanhã", closes: true)
+    precondition(heard.text == "Skyberga abre a agenda de amanhã")
+    heard.take("Skyberga abre a agenda de amanhã", closes: true)
+    precondition(heard.text == "Skyberga abre a agenda de amanhã")
+    let phonemes = Set(SFCustomLanguageModelData.supportedPhonemes(locale: Locale(identifier: "pt-BR")))
+    precondition(
+        phonemes.isEmpty
+            || phonemes.isSuperset(of: brazilianName.flatMap { $0.split(separator: " ").map(String.init) }))
     print("Skyberga ASR self-test ok (onDeviceRequired=true, zeroDiskWrite=true)")
 }
 
