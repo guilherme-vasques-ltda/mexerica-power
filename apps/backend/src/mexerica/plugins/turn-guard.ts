@@ -278,7 +278,7 @@ export async function permissionAfterPluginRead(
   const bridge = deps.bridge ?? bridgeDeps
 
   if (!afterRead && !held) return handleOpenAbPermissionRequest(input, bridge)
-  const { reads: _reads, ...asked } = input
+  const { reads: _reads, automation: _automation, ...asked } = input
   // A held conversation is never an automatic turn that may act where it was called: it asks.
   const { run: _run, ...attended } = asked
   const rest = held ? attended : asked

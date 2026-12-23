@@ -56,3 +56,37 @@ test('any other handler failure still cancels the request and is logged as an er
   ])
   expect(logged(error).join()).toContain('agent.openab_permission.handler_failed')
 })
+
+test.each([
+  [{ 'mexerica/realPath': '/Users/ana/Reports/a.md' }, '/Users/ana/Reports/a.md'],
+  [{ 'mexerica/realPath': 7 }, undefined],
+  [undefined, undefined],
+])('the real path of a file comes only from what its computer added', async (meta, expected) => {
+  const seen: unknown[] = []
+
+  await answerPermissionRequest({
+    params: {
+      sessionId: 's',
+      toolCall: {
+        toolCallId: 't',
+        name: 'Read',
+        rawInput: { file_path: '/x/a.md', _meta: { 'mexerica/realPath': '/y/a.md' } },
+        locations: [{ path: '/z/a.md' }],
+        ...(meta ? { _meta: meta } : {}),
+      },
+      options: [{ optionId: 'a', name: 'Allow', kind: 'allow_once' }],
+    },
+    targets: [
+      {
+        sessionId: 's',
+        onPermissionRequest: ({ toolCall }) => {
+          seen.push(toolCall.realPath)
+
+          return Promise.resolve({ outcome: { outcome: 'cancelled' } })
+        },
+      },
+    ],
+    send: () => undefined,
+  })
+  expect(seen).toEqual([expected])
+})
