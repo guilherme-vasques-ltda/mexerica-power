@@ -722,6 +722,17 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)("a team's Mexerica data", () => {
     const { owner, teamId } = await ownedTeam()
     const other = await ownedTeam()
     const scope = `personal:${owner}:composio-notion`
+
+    // A member of that team too: the departure sweep that starts with the server ends the sign-in
+    // of anyone who is not.
+    await teams().updateOne(
+      { _id: new ObjectId(other.teamId) },
+      {
+        $push: {
+          members: { userId: new ObjectId(owner), role: 'ADMINISTRATOR', joinedAt: new Date() },
+        },
+      },
+    )
     const signIn = (team: string) =>
       db()
         .collection('mexerica_composio_connections')
