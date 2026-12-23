@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_alone_switch">Делать без вопросов то, что можно отменить</string>
+    <string name="mexerica_alone_on_help">Когда вы просите об этом в личном чате, Berga и Bots с автоматическим одобрением делают это сразу. Вы видите, что изменилось, и можете отменить это в течение 30 дней.</string>
+    <string name="mexerica_alone_off_help">Выключено: Berga и ваши Bots спрашивают перед каждым таким изменением.</string>
+    <string name="mexerica_alone_always_ask">Всегда сначала спрашивать</string>
+    <string name="mexerica_alone_always_ask_kind">Всегда сначала спрашивать: %1$s</string>
+    <string name="mexerica_alone_will_ask">Теперь вас сначала спросят</string>
+    <string name="mexerica_alone_load_failed">Не удалось загрузить ваш выбор.</string>
+    <string name="mexerica_alone_save_failed">Не удалось сохранить. Попробуйте еще раз.</string>
+    <string name="mexerica_alone_notes">Примечания</string>
+    <string name="mexerica_alone_people">Люди</string>
+    <string name="mexerica_alone_bot_faces">Лица Bots</string>
+    <string name="mexerica_alone_conversation_names">Названия бесед</string>
+    <string name="mexerica_alone_undo">Отменить</string>
+    <string name="mexerica_alone_undone">Отменено</string>
+    <string name="mexerica_alone_undo_failed">Не удалось отменить. Попробуйте еще раз.</string>
+    <string name="mexerica_alone_changed_after">После этого что-то изменилось, поэтому ничего не отменено</string>
+    <string name="mexerica_alone_renamed">Беседа переименована: %1$s → %2$s</string>
+    <string name="mexerica_alone_new_face">Новое лицо %1$s: %2$s → %3$s</string>
+    <string name="mexerica_alone_contact_added">Контакт добавлен: %1$s</string>
+    <string name="mexerica_alone_contact_updated">Контакт обновлен: %1$s</string>
+    <string name="mexerica_alone_note_saved">Примечание сохранено: %1$s</string>
+    <string name="mexerica_alone_note_updated">Примечание обновлено: %1$s</string>
+    <string name="mexerica_alone_field_name">Имя</string>
+    <string name="mexerica_alone_field_category">Категория</string>
+    <string name="mexerica_alone_field_contact">Контакт</string>
+    <string name="mexerica_alone_field_title">Название</string>
+    <string name="mexerica_alone_field_text">Текст</string>
+    <string name="mexerica_alone_field_face">Лицо</string>
+    <string name="mexerica_alone_changes">Изменения, которые можно отменить</string>
+    <string name="mexerica_alone_changes_empty">Истории пока нет</string>
+    <string name="mexerica_alone_changes_failed">Не удалось загрузить историю</string>
+    <string name="mexerica_alone_changes_kept">Срок хранения изменений, которые можно отменить, в днях: %1$d.</string>
+    <string name="mexerica_alone_load_more">Загрузить больше</string>
+    <string name="mexerica_alone_bot">Bot</string>
+    <string name="mexerica_alone_today">Сегодня</string>
+</resources>

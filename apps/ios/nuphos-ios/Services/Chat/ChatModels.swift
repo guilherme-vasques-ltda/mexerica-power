@@ -113,6 +113,8 @@ struct ChatMessage: Identifiable, Equatable, Sendable {
         /// Set for a new Bot's first turn: its body is instructions for the Bot, so only
         /// the "Getting started" label is shown, as on the desktop.
         var botStart = false
+        /// Mexerica: set when a person asked for a question in other words (MEP-1740), told to the Bot the same way.
+        var explainAsked = false
 
         struct Post: Equatable, Sendable {
             let id: String
@@ -147,6 +149,7 @@ struct ChatMessage: Identifiable, Equatable, Sendable {
 
     /// The senders of a new Bot's first turn (`bot-onboarding.ts`).
     static let botStartSenders: Set<String> = ["nuphos:bot-onboarding", "nuphos:bot-greeting"]
+    static let explainSender = "mexerica:question-explain"
 
     var event: Event? {
         let source = metadata?["source"]?.stringValue
@@ -161,12 +164,13 @@ struct ChatMessage: Identifiable, Equatable, Sendable {
         let channelId = source == "agent.resource" && senderId.hasPrefix(Self.channelSenderPrefix)
             ? String(senderId.dropFirst(Self.channelSenderPrefix.count)) : ""
         let botStart = source == "agent.resource" && Self.botStartSenders.contains(senderId)
-        return Event(name: name, logo: logo, text: botStart ? "" : text.trimmingCharacters(in: .whitespacesAndNewlines),
+        let explainAsked = source == "agent.resource" && senderId == Self.explainSender
+        return Event(name: name, logo: logo, text: botStart || explainAsked ? "" : text.trimmingCharacters(in: .whitespacesAndNewlines),
                      agentId: source == "agent.thread" ? (metadata?["sourceSessionId"]?.stringValue ?? metadata?["sender"]?["id"]?.stringValue) : nil,
                      runtime: runtime?.rawValue,
                      channelId: channelId.isEmpty ? nil : channelId,
                      post: channelId.isEmpty ? nil : Event.Post(metadata?["channelPost"]),
-                     botStart: botStart)
+                     botStart: botStart, explainAsked: explainAsked)
     }
 
     var text: String {
