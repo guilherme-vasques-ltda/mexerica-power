@@ -86,20 +86,23 @@ describe.skipIf(!hasMongo)('reply suggestions with real sessions and MongoDB', (
     return { app, call, suggest }
   }
 
-  test('starts off, and each person turns on only their own', async () => {
+  test('starts on, and each person turns off only their own', async () => {
     const mine = await signIn(ana)
     const theirs = await signIn(bia)
 
-    expect(await mine.call('GET')).toEqual({ status: 200, json: { version: 1, enabled: false } })
-    expect((await mine.call('PUT', { enabled: true })).json).toEqual({ version: 1, enabled: true })
+    expect(await mine.call('GET')).toEqual({ status: 200, json: { version: 1, enabled: true } })
+    expect((await mine.call('PUT', { enabled: false })).json).toEqual({
+      version: 1,
+      enabled: false,
+    })
     expect((await mine.call('GET', undefined, '/s?teamId=team')).json).toEqual({
       version: 1,
-      enabled: true,
+      enabled: false,
       ai: 'ready',
     })
-    expect((await theirs.call('GET')).json.enabled).toBe(false)
-    await mine.call('PUT', { enabled: false })
-    expect((await mine.call('GET')).json.enabled).toBe(false)
+    expect((await theirs.call('GET')).json.enabled).toBe(true)
+    await mine.call('PUT', { enabled: true })
+    expect((await mine.call('GET')).json.enabled).toBe(true)
   })
 
   test('refuses malformed requests and anyone without a session', async () => {
@@ -122,7 +125,7 @@ describe.skipIf(!hasMongo)('reply suggestions with real sessions and MongoDB', (
   test('an erased account keeps nothing and cannot turn it on again', async () => {
     const theirs = await signIn(bia)
 
-    await theirs.call('PUT', { enabled: true })
+    await theirs.call('PUT', { enabled: false })
     await eraseAccountReplySuggestions(bia.toHexString())
     expect((await theirs.call('GET')).json.enabled).toBe(false)
     expect((await theirs.call('PUT', { enabled: true })).status).toBe(404)
@@ -175,8 +178,12 @@ describe.skipIf(!hasMongo)('reply suggestions with real sessions and MongoDB', (
   }
 
   test('only the owner’s private chat with a Bot that waits for them asks the AI', async () => {
-    await setReplySuggestions(me, true)
     const { answer, deps } = computer()
+
+    await setReplySuggestions(me, false)
+    expect(await suggestReplies(await chatWith(), deps)).toEqual([])
+    expect(answer).not.toHaveBeenCalled()
+    await setReplySuggestions(me, true)
 
     expect(await suggestReplies(await chatWith(), deps)).toEqual(['Qual fica pronto primeiro?'])
     expect(answer).toHaveBeenCalledTimes(1)
