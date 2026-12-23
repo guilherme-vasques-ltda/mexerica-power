@@ -79,6 +79,18 @@ export async function navegadorDoSkyberga(programa, janelas) {
   const signal = new AbortController().signal
   let janela
   let raiz
+  const dito = []
+  const vistas = new Set((await janelas()).map((uma) => uma.window_id))
+  const janelaAberta = async () => {
+    for (let vez = 0; !janela && vez < 40; vez++) {
+      janela = (await janelas()).find(
+        (uma) => !vistas.has(uma.window_id) && uma.app_name === 'Google Chrome' && uma.is_on_screen,
+      )
+      if (!janela) await new Promise((resolve) => setTimeout(resolve, 250))
+    }
+    // Chrome answers which tab is in front only once it has painted.
+    await new Promise((resolve) => setTimeout(resolve, 1500))
+  }
   const host = createBrowserHost({
     current: () => true,
     surface: () =>
@@ -90,7 +102,7 @@ export async function navegadorDoSkyberga(programa, janelas) {
     launch: (root) => {
       raiz = root
 
-      return new CuaHost(
+      const motor = new CuaHost(
         'prova-navegador',
         {
           command: programa,
@@ -104,22 +116,28 @@ export async function navegadorDoSkyberga(programa, janelas) {
         },
         () => {},
       )
+      const run = motor.run.bind(motor)
+
+      // The Desktop knows the windows on screen at any moment; here they are listed when it opens.
+      motor.run = async (pedido, ...resto) => {
+        const resposta = await run(pedido, ...resto)
+
+        dito.push([pedido.tool, JSON.stringify(resposta).slice(0, 600)])
+        if (pedido.tool === 'browser_prepare') await janelaAberta()
+
+        return resposta
+      }
+
+      return motor
     },
   })
   const passos = {}
 
   try {
-    passos.aberto = await host.browser.start(grant, origin, signal)
-    const pid = host.browser.ownedPid(grant, origin)
-
-    for (let vez = 0; pid && !janela && vez < 40; vez++) {
-      janela = (await janelas()).find((uma) => uma.pid === pid)
-      if (!janela) await new Promise((resolve) => setTimeout(resolve, 250))
-    }
     const preso = await host.prepareBrowser(grant, origin, signal)
 
     passos.preso = preso?.browser.url
-    if (!preso) return passos
+    if (!preso) return { ...passos, dito }
     const semantic = { role: 'AXWindow', redactedLabel: '' }
     const target = { appPid: janela.pid, windowId: janela.window_id, semantic }
     const fazer = async (browser, action, args, alvo = target, rotulo) => {
@@ -155,7 +173,6 @@ export async function navegadorDoSkyberga(programa, janelas) {
 }
 
 export const skybergaPassou = (passos) =>
-  passos.aberto === true &&
   passos.preso === 'about:blank' &&
   passos.primeiro?.[0] === 'verified' &&
   passos.leitura?.[0] === 'verified' &&

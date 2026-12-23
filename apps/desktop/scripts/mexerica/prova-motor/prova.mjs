@@ -264,15 +264,16 @@ async function destino() {
     key: 'end',
     ...frente,
   })
-  for (const [modo, extra] of [
+  for (const [modo, extra, passos = 20] of [
     ['background', {}],
     ['foreground', {}],
+    ['foreground', {}, 5],
     ...(process.platform === 'darwin' ? [['background', { post_action_wait: 'none' }]] : []),
   ]) {
     const token = await ficha(mesa, editor)
     const lote = await mesa.chamar('run_steps', {
       delivery_mode: modo,
-      steps: Array.from({ length: 20 }, (_, i) => ({
+      steps: Array.from({ length: passos }, (_, i) => ({
         tool: 'type_text',
         args: { ...E, ...extra, element_token: token, text: `p${i} ` },
       })),
@@ -280,7 +281,7 @@ async function destino() {
     const texto = await valor(mesa, editor)
 
     dizer(
-      `batch of 20 steps, ${modo}${extra.post_action_wait ? ' without the wait' : ''}: ${lote.ms.toFixed(0)} ms ${lote.erro ? 'ERROR ' + lote.texto.slice(0, 300) : ''} text ${texto.includes('p18 p19') ? 'ok' : JSON.stringify(texto.slice(-80))} target ${(await colher()) || 'nothing'}`,
+      `batch of ${passos} steps, ${modo}${extra.post_action_wait ? ' without the wait' : ''}: ${lote.ms.toFixed(0)} ms ${lote.erro ? 'ERROR ' + lote.texto.slice(0, 300) : ''} text ${texto.includes(`p${passos - 2} p${passos - 1}`) ? 'ok' : JSON.stringify(texto.slice(-80))} target ${(await colher()) || 'nothing'}`,
     )
   }
   so.foto(path.join(pasta, 'destino.png'))
@@ -375,7 +376,11 @@ async function tarefas(rodada) {
     const duas = await ate(async () => {
       const lista = await ativa()
 
-      return lista?.length > 1 ? lista : undefined
+      if (!(lista?.length > 1)) return undefined
+      // The browser lists the new tab a moment before it brings it to the front.
+      await espera(500)
+
+      return await ativa()
     }, 4000)
     const volta = await atalho('1')
     const depois = await ate(async () => {
@@ -403,7 +408,7 @@ async function tarefas(rodada) {
   const RELATORIO = 'Relatório de ação\ncafé 12\npão 8\n'
   let vez = 0
   let editor
-  const escreverESalvar = async () => {
+  const escreverESalvar = async (modo = frente) => {
     const arquivo = path.join(dentro, `relatorio-${++vez}.txt`)
 
     so.matarEditor()
@@ -454,7 +459,12 @@ async function tarefas(rodada) {
       }
 
       await mesa.chamar('hotkey', { ...dialogo, keys: [so.mod, 'a'] })
-      await mesa.chamar('type_text', { ...dialogo, text: arquivo })
+      await mesa.chamar('type_text', {
+        ...ref(caixa),
+        ...modo,
+        element_token: dialogo.element_token,
+        text: arquivo,
+      })
       await espera(300)
       await mesa.chamar('press_key', { ...dialogo, key: 'enter' })
     }
@@ -559,6 +569,8 @@ async function tarefas(rodada) {
   await tarefa('6 what the page must refuse', recusar)
   await tarefa('4 write and save in the editor', escreverESalvar)
   await tarefa('5 editor text into the site', levarAoSite)
+  if (so.salvarComo)
+    await tarefa('4b save, name typed in the background', () => escreverESalvar({}))
   await tarefa('8 spreadsheet with a formula', planilha)
   await tarefa('2 switch tabs', trocarDeAba)
 
