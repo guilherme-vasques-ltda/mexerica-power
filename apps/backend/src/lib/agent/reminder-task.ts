@@ -3,6 +3,7 @@
 import { AppError } from '@/lib/errors'
 import { logError, logEvent } from '@/lib/observability'
 import { BRAND_NAME } from '@/mexerica/brand'
+import { withAskedBy } from '@/mexerica/own-request/mark'
 import { skipLoopAlarmByGate } from '@/mexerica/scheduled-gate'
 import { skipStaleWorkflowAlarm } from '@/mexerica/workflows/withdraw'
 
@@ -68,10 +69,13 @@ export async function dispatchTask(reminder: Reminder, now: Date): Promise<void>
     conversation,
     taskPrompt(reminder),
     'agent.resource',
-    systemSender(
-      `${SCHEDULED_WORK_SENDER}${reminder._id.toHexString()}`,
-      'Scheduled work',
-      `/teams/${reminder.teamId}/agent-reminders/${reminder._id.toHexString()}`,
+    withAskedBy(
+      systemSender(
+        `${SCHEDULED_WORK_SENDER}${reminder._id.toHexString()}`,
+        'Scheduled work',
+        `/teams/${reminder.teamId}/agent-reminders/${reminder._id.toHexString()}`,
+      ),
+      reminder.createdBy === 'owner' ? reminder.userId : undefined,
     ),
   )
 

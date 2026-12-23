@@ -10,7 +10,7 @@ export type Location = {
   target: DriveTarget | null
   folder: string
   search: string
-  category: 'active' | 'templates' | 'archived'
+  category: 'active' | 'templates' | 'archived' | 'trash'
 }
 
 /** Where a page starts; a folder, when given, is one of the team's. */
@@ -54,6 +54,13 @@ export function canListFiles({ target, folder, category }: Location) {
   return root === 'artifacts' || root === 'gerados' || BOT_FOLDERS.some((name) => name === folder)
 }
 
+/** Where a folder can be made or changed: a Bot's own roots are fixed, and so are most of them. */
+export function canHoldFolders({ target, folder, category }: Location) {
+  if (!target || category !== 'active' || folder.split('/').length > 7) return false
+
+  return target.scope !== 'bot' || /^(?:artifacts|gerados)(?:\/|$)/u.test(folder)
+}
+
 const fold = (text: string) => text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
 
 /** Search descends through the document list. Storage only returns files in the current folder. */
@@ -72,7 +79,7 @@ export function browse(
 
   if (page === 'team.drive' && target?.scope === 'bot' && !folder && category === 'active')
     for (const root of BOT_FOLDERS) folders.add(root)
-  for (const doc of entries) {
+  for (const doc of category === 'trash' ? [] : entries) {
     if (target && targetKey(doc) !== targetKey(target)) continue
     if (doc.archived !== (category === 'archived')) continue
     if (category === 'templates' && !doc.template) continue

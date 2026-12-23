@@ -1,113 +1,242 @@
-// One short answer from the AI a conversation already runs on, in a session of its own that has no
-// tools, no files, no history and no other server: the text it reads can never make it act.
+// Text in, checked answer out, from a model that has no tools and cannot act.
 import { OpenAbAcpClient } from '@/lib/claude-code-preview/openab-acp-client'
-import { supportsRuntimeAuthority } from '@/lib/claude-code-preview/openab-acp-session'
+import { AppError } from '@/lib/errors'
+
+import {
+  autopilotTimeoutError,
+  completeViaMexericaAi,
+  gatewayOrNull,
+  normalizeRuntimeError,
+  raceDeadline,
+  runBestEffort,
+} from './berga/autopilot-gateway'
 import {
   denyAllPermissions,
   TOOLLESS_TURN_ENV,
   toollessTurnRuntime,
-} from '@/mexerica/berga/autopilot-toolless'
+} from './berga/autopilot-toolless'
+import { findBerga } from './berga/identity'
 
-import { ENGINE } from './engine/report'
-
-import type { OpenAbSessionRuntime } from '@/lib/claude-code-preview/openab-acp-session'
-import type { OpenAbProvider } from '@/lib/claude-code-preview/runtime-provider'
+import type { Scope } from './berga/proposal-store'
+import type { RuntimeDefaults } from '@/lib/claude-code-preview/openab-acp-session'
 import type { TeamRuntimeEndpoint } from '@/lib/claude-code-preview/team-openab-runtime'
 
+export const MAX_OUTPUT_CHARS = 16_384
+const CONNECT_TIMEOUT_MS = 10_000
+const CALL_TIMEOUT_MS = 12_000
+const CLOSE_SESSION_TIMEOUT_MS = 2_000
+const MIN_REMAINING_MS = 500
+
+export type ToollessRuntime = { endpoint: TeamRuntimeEndpoint; provider: string }
 export type ToollessClient = Pick<
   OpenAbAcpClient,
   'initialize' | 'createSession' | 'prompt' | 'cancel' | 'closeSession' | 'close'
 >
-export type ToollessQuestion = {
-  provider: OpenAbProvider | undefined
-  endpoint: TeamRuntimeEndpoint
+export type ToollessDeps = {
+  now: () => Date
+  completeViaGateway: (
+    s: Scope,
+    sys: string,
+    user: string,
+    sig: AbortSignal,
+  ) => Promise<string | null>
+  resolveRuntime: (scope: Scope) => Promise<ToollessRuntime>
+  connect: (endpoint: TeamRuntimeEndpoint, budgetMs: number) => Promise<ToollessClient>
+  /** Model and effort for the runtime session; the runtime's own defaults when absent. */
+  runtimeDefaults?: RuntimeDefaults
+}
+
+export type ToollessAsk<T> = {
   system: string
-  text: string
-  model?: string
-  /** The conversation asked for; the AI built into Desktop needs it to open a session. */
-  scope?: { teamId: string; sessionId: string }
-  maxChars: number
-  timeoutMs: number
-  signal: AbortSignal
+  prompt: string
+  /** The checked answer, or null when the text cannot be used. */
+  parse: (text: string) => T | null
 }
 
-/** The AIs that can prove a session of theirs has no tools. */
-export const answersWithoutTools = (provider: OpenAbProvider | undefined) =>
-  provider === 'claude-code' || provider === ENGINE
+const runtimeUnsupported = () =>
+  new AppError(
+    409,
+    'berga_runtime_unsupported',
+    'Berga Autopilot requires IA do Mexerica or an updated Claude Code runtime with tool-less isolation.',
+  )
 
-function provesToolless(provider: OpenAbProvider | undefined, init: Record<string, unknown>) {
-  if (provider !== ENGINE) return toollessTurnRuntime(init)
-  const caps = init.agentCapabilities as { _meta?: Record<string, unknown> } | undefined
+async function liveResolveRuntime(scope: Scope): Promise<ToollessRuntime> {
+  const { resolveConversationChatRuntime } =
+    await import('@/lib/claude-code-preview/conversation-chat-route')
+  const berga = await findBerga(scope)
 
-  return caps?._meta?.['ai.mexerica/toollessTurn'] === 1
+  try {
+    const { endpoint, runtime } = await resolveConversationChatRuntime(scope.teamId, berga, {
+      userId: scope.userId,
+      ownerUserId: scope.userId,
+      purpose: 'transport',
+    })
+
+    return { endpoint, provider: runtime }
+  } catch (error) {
+    throw normalizeRuntimeError(error) ?? error
+  }
 }
 
-const dial = (endpoint: TeamRuntimeEndpoint): Promise<ToollessClient> =>
-  OpenAbAcpClient.connect({ ...endpoint, callTimeoutMs: 15_000, promptTimeoutMs: 30_000 })
+export const toollessDeps: ToollessDeps = {
+  now: () => new Date(),
+  completeViaGateway: completeViaMexericaAi,
+  resolveRuntime: liveResolveRuntime,
+  connect: (endpoint, budgetMs) =>
+    OpenAbAcpClient.connect({
+      url: endpoint.url,
+      tunnelUrl: endpoint.tunnelUrl,
+      authKey: endpoint.authKey,
+      connectTimeoutMs: Math.min(CONNECT_TIMEOUT_MS, budgetMs),
+      callTimeoutMs: Math.min(CALL_TIMEOUT_MS, budgetMs),
+      promptTimeoutMs: budgetMs,
+    }),
+}
 
-/** The answer, or nothing when the AI cannot prove it has no tools, is cut short or says nothing. */
-export async function toollessAnswer(
-  question: ToollessQuestion,
-  connect: (endpoint: TeamRuntimeEndpoint) => Promise<ToollessClient> = dial,
-): Promise<string | undefined> {
-  const { provider, endpoint, system, text, model, scope, maxChars, timeoutMs, signal } = question
-
-  if (signal.aborted || !answersWithoutTools(provider)) return
-  const client = await connect(endpoint)
+async function runAcpAnswer<T>(
+  client: ToollessClient,
+  provider: 'claude-code',
+  ask: ToollessAsk<T>,
+  remaining: () => number,
+  defaults?: RuntimeDefaults,
+): Promise<T> {
   let sessionId: string | undefined
-  let answer = ''
-  const cancel = () => {
-    if (sessionId) client.cancel(sessionId)
+
+  try {
+    const init = await raceDeadline(() => client.initialize(), remaining())
+
+    if (!toollessTurnRuntime(init)) throw runtimeUnsupported()
+    const created = await raceDeadline(
+      () =>
+        client.createSession('/workspace', [], ask.system, {
+          provider,
+          env: { [TOOLLESS_TURN_ENV]: '1' },
+          ...(defaults ? { defaults } : {}),
+        }),
+      remaining(),
+      {
+        onLateResolve: (late) =>
+          void runBestEffort(
+            () => client.closeSession(late.sessionId),
+            CLOSE_SESSION_TIMEOUT_MS,
+            0,
+          ),
+      },
+    )
+
+    sessionId = created.sessionId
+    const activeId = created.sessionId
+    const state = { output: '', overflowed: false }
+    const result = await raceDeadline(
+      () =>
+        client.prompt(
+          activeId,
+          ask.prompt,
+          (delta) => {
+            if (state.overflowed) return
+            if (state.output.length + delta.length > MAX_OUTPUT_CHARS) {
+              state.overflowed = true
+              client.cancel(activeId)
+
+              return
+            }
+            state.output += delta
+          },
+          undefined,
+          denyAllPermissions,
+        ),
+      remaining(),
+      {
+        onTimeout: () => {
+          client.cancel(activeId)
+        },
+      },
+    )
+    const stopReason = typeof result.stopReason === 'string' ? result.stopReason : undefined
+
+    if (state.overflowed) throw new Error('Tool-less answer exceeded size limit')
+    if (stopReason !== undefined && stopReason !== 'end_turn')
+      throw new Error(`Tool-less answer stopped abnormally: ${stopReason}`)
+    const parsed = ask.parse(state.output)
+
+    if (!parsed) throw new Error('The model returned invalid JSON')
+
+    return parsed
+  } finally {
+    if (sessionId) {
+      const id = sessionId
+
+      await runBestEffort(() => client.closeSession(id), CLOSE_SESSION_TIMEOUT_MS, remaining())
+    }
     client.close()
   }
-  const deadline = setTimeout(cancel, timeoutMs)
+}
 
-  signal.addEventListener('abort', cancel, { once: true })
+async function tryGateway<T>(
+  deps: ToollessDeps,
+  scope: Scope,
+  ask: ToollessAsk<T>,
+  remainingMs: number,
+): Promise<T | null> {
+  const controller = new AbortController()
+  const text = await raceDeadline(
+    () =>
+      deps
+        .completeViaGateway(scope, ask.system, ask.prompt, controller.signal)
+        .catch(gatewayOrNull),
+    remainingMs,
+    {
+      onTimeout: () => {
+        controller.abort()
+      },
+    },
+  )
+
+  if (controller.signal.aborted) throw autopilotTimeoutError()
+  if (text === null) return null
+  const parsed = ask.parse(text)
+
+  if (!parsed) throw new Error('The model returned invalid JSON')
+
+  return parsed
+}
+
+/**
+ * One answer from a model that cannot act: IA do Mexerica first, then the person's own Claude in a
+ * session with no tools. Throws when neither can answer or the answer cannot be used.
+ */
+export async function toollessAnswer<T>(
+  deps: ToollessDeps,
+  scope: Scope,
+  ask: ToollessAsk<T>,
+  remaining: () => number,
+): Promise<T> {
+  if (remaining() < MIN_REMAINING_MS) throw autopilotTimeoutError()
+  const gatewayResult = await tryGateway(deps, scope, ask, remaining())
+
+  if (gatewayResult) return gatewayResult
+  const resolveBudget = remaining()
+
+  if (resolveBudget < MIN_REMAINING_MS) throw autopilotTimeoutError()
   try {
-    const initialized = await client.initialize()
+    const target = await raceDeadline(() => deps.resolveRuntime(scope), resolveBudget)
 
-    if (
-      signal.aborted ||
-      !provesToolless(provider, initialized) ||
-      !supportsRuntimeAuthority(initialized)
-    )
-      return
-    const runtime: OpenAbSessionRuntime = {
-      provider,
-      env: {
-        [TOOLLESS_TURN_ENV]: '1',
-        ...(provider === ENGINE && scope
-          ? { NUPHOS_TEAM_ID: scope.teamId, NUPHOS_SESSION_ID: scope.sessionId }
-          : {}),
-      },
-      ...(model ? { defaults: { model } } : {}),
-    }
+    if (target.provider !== 'claude-code') throw runtimeUnsupported()
+    const connectBudget = remaining()
 
-    sessionId = (await client.createSession('/workspace', [], system, runtime)).sessionId
-    if (signal.aborted) return
-    const result = await client.prompt(
-      sessionId,
-      text,
-      (delta) => {
-        answer += delta
-        if (answer.length > maxChars) cancel()
+    if (connectBudget < MIN_REMAINING_MS) throw autopilotTimeoutError()
+    const client = await raceDeadline(
+      () => deps.connect(target.endpoint, connectBudget),
+      connectBudget,
+      {
+        onLateResolve: (late) => {
+          late.close()
+        },
       },
-      undefined,
-      denyAllPermissions,
-      undefined,
-      // Desktop reads the session's settings again on each request.
-      provider === ENGINE ? { mcpServers: [], systemPrompt: system, runtime } : undefined,
     )
 
-    if (!signal.aborted && result.stopReason === 'end_turn' && answer.length <= maxChars)
-      return answer.trim() || undefined
-  } finally {
-    clearTimeout(deadline)
-    signal.removeEventListener('abort', cancel)
-    try {
-      if (sessionId) await client.closeSession(sessionId).catch(() => {})
-    } finally {
-      client.close()
-    }
+    return await runAcpAnswer(client, target.provider, ask, remaining, deps.runtimeDefaults)
+  } catch (error) {
+    throw normalizeRuntimeError(error) ?? error
   }
 }

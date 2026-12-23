@@ -14,7 +14,7 @@ import {
 import { storedPick } from '@/lib/claude-code-preview/session-config-options'
 import { logEvent } from '@/lib/observability'
 import { oneToOneChat } from '@/mexerica/one-to-one-chat'
-import { answersWithoutTools, toollessAnswer } from '@/mexerica/toolless-answer'
+import { answersWithoutTools, ownAiAnswer } from '@/mexerica/own-ai-answer'
 import { reserveKeyCheck } from '@/mexerica/voice/key-store'
 
 import { usableReplies } from './filter'
@@ -114,7 +114,7 @@ export const replySuggestionDeps = {
   endpoint: resolveLocalRuntimeEndpoint,
   reserve: (userId: string) =>
     reserveKeyCheck(`reply-suggestions:${userId}`, REPLY_SUGGESTIONS_PER_DAY, DAY_MS),
-  answer: toollessAnswer,
+  answer: ownAiAnswer,
 }
 
 export type ReplySuggestionDeps = typeof replySuggestionDeps

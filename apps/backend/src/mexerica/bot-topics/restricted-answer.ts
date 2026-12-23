@@ -1,7 +1,7 @@
 import { clearConversationPreviewTurn, setConversationPreviewContext } from '@/lib/agent/db'
 import { liveAttachment } from '@/lib/agent/db/shared'
 import { storedPick } from '@/lib/claude-code-preview/session-config-options'
-import { toollessAnswer } from '@/mexerica/toolless-answer'
+import { ownAiAnswer } from '@/mexerica/own-ai-answer'
 
 import { answerBotTopicQuestion, RELAY_LIMIT } from './relay'
 import {
@@ -14,7 +14,7 @@ import { relayBody } from './relay-types'
 import { getBotTopicRoot } from './root'
 
 import type { TeamRuntimeEndpoint } from '@/lib/claude-code-preview/team-openab-runtime'
-import type { ToollessClient } from '@/mexerica/toolless-answer'
+import type { ToollessClient } from '@/mexerica/own-ai-answer'
 
 type Answer = {
   endpoint: TeamRuntimeEndpoint
@@ -31,7 +31,7 @@ export async function isolatedTopicAnswer(
   connect?: (endpoint: TeamRuntimeEndpoint) => Promise<ToollessClient>,
 ) {
   if (endpoint.provider !== 'claude-code') return
-  const answer = await toollessAnswer(
+  const answer = await ownAiAnswer(
     {
       provider: endpoint.provider,
       endpoint,
