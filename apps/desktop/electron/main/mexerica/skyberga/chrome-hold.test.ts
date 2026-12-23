@@ -5,42 +5,28 @@ import { setTimeout as wait } from 'node:timers/promises'
 
 import { createChromeHold } from './chrome-hold.ts'
 
-const work = { teamId: 'team', conversationId: 'chat' }
-
 function rig(answer: (held: boolean) => Promise<unknown>, renewMs?: number) {
-  const sent: unknown[] = []
-  let active: typeof work | null = work
+  const sent: boolean[] = []
   const hold = createChromeHold(
-    (async (method: string, route: string, body: typeof work & { held: boolean }) => {
+    (async (method: string, route: string, body: { held: boolean }) => {
       assert.equal(`${method} ${route}`, 'PUT /mexerica-chrome/hold')
-      assert.deepEqual(body, { ...work, held: body.held })
+      assert.deepEqual(Object.keys(body), ['held'])
       sent.push(body.held)
 
       return answer(body.held)
     }) as Parameters<typeof createChromeHold>[0],
-    () => active,
     renewMs,
   )
 
-  return {
-    hold,
-    sent,
-    leave: () => {
-      active = null
-    },
-  }
+  return { hold, sent }
 }
 
-test('a pause holds Chrome, and continuing lets it go even after the session is over', async () => {
-  const { hold, sent, leave } = rig(async () => ({ stopped: true }))
+test('a pause holds Chrome, and continuing lets it go', async () => {
+  const { hold, sent } = rig(async () => ({ stopped: true }))
 
   await hold.stop()
-  leave()
-  hold.go()
   hold.go()
   await wait(5)
-  assert.deepEqual(sent, [true, false])
-  await hold.stop()
   assert.deepEqual(sent, [true, false])
 })
 

@@ -269,7 +269,7 @@ export function createDesktopSession(state: PanelState) {
   const { controller } = runtime
   const work = createWork(controller)
 
-  work.onHalt(createChromeHold(call, active))
+  work.onHalt(createChromeHold(call))
   const inkEnabled = (grant: SkybergaGrant) =>
     grant.mode !== 'background' && current(grant) && effectiveQuickSettings(values()).ink
   const ink = createBotInk({
