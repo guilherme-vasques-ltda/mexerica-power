@@ -156,7 +156,7 @@ test('a run whose conversation was closed names the conversation and points back
     {
       title: 'Cluster check',
       body: 'The job stopped while it was closed — open it to see what happened.',
-      kind: 'finished',
+      kind: 'needs_you',
     },
   )
 })
