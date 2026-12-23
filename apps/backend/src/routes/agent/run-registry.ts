@@ -8,6 +8,7 @@ import { isShuttingDown } from '@/lib/lifecycle'
 import { logError, logEvent } from '@/lib/observability'
 import { cancelIdleCompactionForSession } from '@/mexerica/idle-compaction/schedule'
 import { createIdleReplay } from '@/mexerica/idle-replay/replay'
+import { heldOver } from '@/mexerica/queue-delivery/holds'
 import { liveWorkflowSteps } from '@/mexerica/workflows/withdraw'
 
 import { pauseGate } from '@/mexerica/turn-pause/admission'
@@ -223,16 +224,23 @@ export async function awaitQueuedTurn(
                 !entry.metadata?.botTopicRelay &&
                 (entry.actorUserId ?? args.userId) === actor,
             ),
+            'forTurn',
           )
 
-          if (carried.some((entry) => entry.id === args.messageId))
-            return {
-              mode: 'run',
-              release,
-              carried: await liveWorkflowSteps(
-                carried.filter((entry) => entry.id !== args.messageId),
-              ),
-            }
+          if (carried.some((entry) => entry.id === args.messageId)) {
+            const others = await liveWorkflowSteps(
+              carried.filter((entry) => entry.id !== args.messageId),
+            )
+
+            // The handler waiting here answers for its own message. A withdrawn step is over.
+            heldOver(
+              args.userId,
+              args.sessionId,
+              carried.filter((entry) => !others.includes(entry)),
+            )
+
+            return { mode: 'run', release, carried: others }
+          }
         }
       } catch (error) {
         release()

@@ -267,6 +267,8 @@ async function promptTurn(args: PromptTurnArgs): Promise<PreviewPromptResult> {
     if (topicModel)
       await confirmTopicPromptModel(client, session.openabSessionId, topicModel.modelId)
     if (activeTurn.cancelled) return { stopReason: 'cancelled', unsent: true }
+    if (args.beforePrompt && !(await args.beforePrompt()))
+      return { stopReason: 'cancelled', unsent: true }
     const result = await client
       .prompt(
         session.openabSessionId,

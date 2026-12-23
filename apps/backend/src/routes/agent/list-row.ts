@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 /**
  * A list row without what only the open conversation or the server reads.
  * Clients poll the whole list every few seconds, and the runtime attachment
@@ -17,6 +18,7 @@ export function listRow(row: Record<string, unknown>): Record<string, unknown> {
     runtimeMigration: _runtimeMigration,
     modelFallback: _modelFallback,
     archiveLog: _archiveLog,
+    queueDelivery: _queueDelivery,
     tokenUsage,
     ...rest
   } = row
