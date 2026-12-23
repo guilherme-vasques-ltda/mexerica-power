@@ -36,10 +36,22 @@ const LINK_1 = '11111111-1111-4111-8111-111111111111'
 useIdentity({
   authenticateToken: async (token: string) => {
     if (token === 'token-a') {
-      return { user: { id: USER_A, email: 'a@mexerica.test', name: 'Alice' } } as never
+      return {
+        user: { id: USER_A, email: 'a@mexerica.test', name: 'Alice' },
+        sessionId: 'login-a',
+      } as never
     }
     if (token === 'token-b') {
-      return { user: { id: USER_B, email: 'b@mexerica.test', name: 'Bob' } } as never
+      return {
+        user: { id: USER_B, email: 'b@mexerica.test', name: 'Bob' },
+        sessionId: 'login-b',
+      } as never
+    }
+    if (token === 'run-a') {
+      return {
+        user: { id: USER_A, email: 'a@mexerica.test', name: 'Alice' },
+        agentRun: { id: 'run' },
+      } as never
     }
 
     return null
@@ -401,7 +413,6 @@ describe('the pause of Skyberga in Chrome', () => {
 
     return attachExtensionStream(USER_A, LINK_1, { send, close: () => {} })!
   }
-  const work = (sessionId: string) => ({ userId: USER_A, teamId: TEAM_1, sessionId })
   const act = (sessionId = 'sess-1') =>
     callChrome({
       userId: USER_A,
@@ -412,7 +423,7 @@ describe('the pause of Skyberga in Chrome', () => {
       params: {},
     })
 
-  test('cuts the call going on, waits for its end, and holds only that conversation', async () => {
+  test('cuts the call going on, waits for its end, and holds every conversation of the person', async () => {
     const events: string[] = []
 
     connect((event) => {
@@ -429,29 +440,29 @@ describe('the pause of Skyberga in Chrome', () => {
     })
     const running = act()
 
-    expect(await holdChrome(work('sess-1'))).toBe(true)
+    expect(await holdChrome(USER_A)).toBe(true)
     expect(await running).toMatchObject({ ok: true, data: { status: 'stopped' } })
     expect(events).toEqual(['connected', 'call', 'cancel'])
 
     expect(await act()).toMatchObject({ ok: false, code: 'stopped' })
     expect(events).toHaveLength(3)
-    void act('sess-2')
-    expect(events).toHaveLength(4)
+    expect(await act('helper')).toMatchObject({ ok: false, code: 'stopped' })
+    expect(events).toHaveLength(3)
 
-    releaseChrome(work('sess-1'))
+    releaseChrome(USER_A)
     void act()
-    expect(events).toHaveLength(5)
+    expect(events).toHaveLength(4)
   })
 
   test('does not say it stopped when Chrome does not answer or its panel is gone', async () => {
     const detach = connect(() => {})
     const running = act()
 
-    expect(await holdChrome(work('sess-1'), 20)).toBe(false)
+    expect(await holdChrome(USER_A, 20)).toBe(false)
     detach()
     expect(await running).toMatchObject({ ok: false, code: 'stopped' })
-    expect(await holdChrome(work('sess-1'), 20)).toBe(false)
-    expect(await holdChrome(work('sess-2'), 20)).toBe(true)
+    expect(await holdChrome(USER_A, 20)).toBe(false)
+    expect(await holdChrome(USER_B, 20)).toBe(true)
   })
 
   test('the route holds only the work of who asks', async () => {
@@ -462,7 +473,7 @@ describe('the pause of Skyberga in Chrome', () => {
       const response = await app.request('/mexerica-chrome/hold', {
         method: 'PUT',
         headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' },
-        body: JSON.stringify({ teamId: TEAM_1, conversationId: 'sess-1', held }),
+        body: JSON.stringify({ held }),
       })
 
       return response.json()
@@ -475,13 +486,16 @@ describe('the pause of Skyberga in Chrome', () => {
     expect(await hold('token-b', true)).toEqual({ held: true, stopped: true })
     void act()
     expect(calls).toBe(1)
-    releaseChrome(work('sess-1'))
+    releaseChrome(USER_A)
     clearHoldsForTests()
     clearExtensionHubForTests()
     connect((event) => {
       if (event.type === 'call') calls++
     })
     expect(await hold('token-a', true)).toEqual({ held: true, stopped: true })
+    await act()
+    expect(calls).toBe(1)
+    expect(await hold('run-a', false)).toMatchObject({ error: { code: expect.any(String) } })
     await act()
     expect(calls).toBe(1)
     expect(await hold('token-a', false)).toEqual({ held: false })

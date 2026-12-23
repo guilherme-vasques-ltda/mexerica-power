@@ -28,13 +28,7 @@ const linkIdParam = z.object({ linkId: z.string().uuid() })
 const resultParams = z.object({ linkId: z.string().uuid(), callId: z.string().uuid() })
 const teamIdSchema = z.string().regex(/^[0-9a-f]{24}$/i)
 const listQuery = z.object({ teamId: teamIdSchema.optional() })
-const holdSchema = z
-  .object({
-    teamId: teamIdSchema,
-    conversationId: z.string().trim().min(1).max(128),
-    held: z.boolean(),
-  })
-  .strict()
+const holdSchema = z.object({ held: z.boolean() }).strict()
 
 const requireAuth: typeof authMiddleware.requireAuth = (c, next) =>
   authMiddleware.requireAuth(c, next)
@@ -69,16 +63,19 @@ export function createChromeExtensionRoutes() {
 
   // The pause of Skyberga on the person's computer reaches the work in their Chrome through here.
   routes.put('/hold', zv('json', holdSchema), async (c) => {
-    const { teamId, conversationId, held } = c.req.valid('json')
-    const work = { userId: c.get('userId'), teamId, sessionId: conversationId }
+    // Only the person pauses and continues: never a Bot's turn or a command-line token.
+    if (!c.get('sessionId') || c.get('agentRun') || c.get('cliToken'))
+      throw new AppError(403, 'forbidden', 'Only the person can pause this')
+    const userId = c.get('userId')
+    const { held } = c.req.valid('json')
 
     if (!held) {
-      releaseChrome(work)
+      releaseChrome(userId)
 
       return c.json({ held })
     }
 
-    return c.json({ held, stopped: await holdChrome(work) })
+    return c.json({ held, stopped: await holdChrome(userId) })
   })
 
   routes.get('/links/:linkId/events', zv('param', linkIdParam), (c) => {

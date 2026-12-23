@@ -1,11 +1,11 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-// The pause of Skyberga in the person's Chrome: it cuts the calls going on for one conversation and
-// refuses new ones until it is released.
+// The pause of Skyberga in the person's Chrome: it cuts every call going on for that person
+// and refuses new ones until it is released. A helper job or a Bot in a group works in the same Chrome
+// under a conversation of its own, so the pause is of the person and not of one conversation.
 import { dispatchExtensionCall } from './hub'
 
 import type { ExtensionCallResult } from './protocol'
 
-type Work = { userId: string; teamId: string; sessionId: string }
 type Running = { cancel: () => void; ended: Promise<unknown> }
 
 /** The Desktop renews a hold while Skyberga is paused, so one left by an app that quit ends alone. */
@@ -16,18 +16,16 @@ const LONGEST_CALL_MS = 180_000
 
 const holds = new Map<string, ReturnType<typeof setTimeout>>()
 const running = new Map<string, Set<Running>>()
-/** Work with a call that went out and never answered, and until when Chrome may still be at it. */
+/** People with a call that went out and never answered, and until when Chrome may still be at it. */
 const unheard = new Map<string, number>()
 
-const keyOf = ({ userId, teamId, sessionId }: Work) => [userId, teamId, sessionId].join(':')
-
-/** Sends one call to Chrome, unless the work it belongs to is paused. */
+/** Sends one call to Chrome, unless the person paused. */
 export async function callChrome(
   args: Omit<Parameters<typeof dispatchExtensionCall>[0], 'onSent'>,
 ): Promise<ExtensionCallResult> {
-  const work = keyOf(args)
+  const { userId } = args
 
-  if (holds.has(work)) {
+  if (holds.has(userId)) {
     return {
       ok: false,
       code: 'stopped',
@@ -44,34 +42,33 @@ export async function callChrome(
   })
 
   if (!cancel) return ended
-  const calls = running.get(work) ?? new Set()
+  const calls = running.get(userId) ?? new Set()
   const call = { cancel, ended }
 
-  running.set(work, calls.add(call))
+  running.set(userId, calls.add(call))
   try {
     const result = await ended
 
     // The hub answers with these for a panel that dropped or took too long. A handoff the person
     // ended says `stopped` too, and it does nothing on the page.
     if (args.op !== 'handoff' && (result.code === 'stopped' || result.code === 'timeout'))
-      unheard.set(work, Date.now() + LONGEST_CALL_MS)
+      unheard.set(userId, Date.now() + LONGEST_CALL_MS)
 
     return result
   } finally {
     calls.delete(call)
-    if (calls.size === 0) running.delete(work)
+    if (calls.size === 0) running.delete(userId)
   }
 }
 
 /** True once every call has ended, so no other step goes out; false when that could not be told. */
-export async function holdChrome(args: Work, waitMs = HALT_WAIT_MS): Promise<boolean> {
-  const work = keyOf(args)
-  const lease = setTimeout(() => holds.delete(work), LEASE_MS)
+export async function holdChrome(userId: string, waitMs = HALT_WAIT_MS): Promise<boolean> {
+  const lease = setTimeout(() => holds.delete(userId), LEASE_MS)
 
   lease.unref()
-  clearTimeout(holds.get(work))
-  holds.set(work, lease)
-  const calls = [...(running.get(work) ?? [])]
+  clearTimeout(holds.get(userId))
+  holds.set(userId, lease)
+  const calls = [...(running.get(userId) ?? [])]
 
   for (const { cancel } of calls) cancel()
   let timer: ReturnType<typeof setTimeout> | undefined
@@ -86,14 +83,12 @@ export async function holdChrome(args: Work, waitMs = HALT_WAIT_MS): Promise<boo
   // The call that just ended says how a moment later.
   await Promise.resolve()
 
-  return ended && (unheard.get(work) ?? 0) <= Date.now()
+  return ended && (unheard.get(userId) ?? 0) <= Date.now()
 }
 
-export function releaseChrome(args: Work): void {
-  const work = keyOf(args)
-
-  clearTimeout(holds.get(work))
-  holds.delete(work)
+export function releaseChrome(userId: string): void {
+  clearTimeout(holds.get(userId))
+  holds.delete(userId)
 }
 
 export function clearHoldsForTests(): void {
