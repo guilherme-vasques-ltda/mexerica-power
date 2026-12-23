@@ -10,6 +10,10 @@ import type { ModelCatalogWindowApi } from '../../shared/mexerica/model-catalog'
 import type { ConnectedAppsWindowApi } from '../../shared/mexerica/connected-apps'
 import type { McpCallAuditWindowApi } from '../../shared/mexerica/mcp-call-audit'
 import type { PublicBotsWindowApi } from '../../shared/mexerica/public-bots'
+import type {
+  ConversationReadWindowApi,
+  MarkUnreadWindowApi,
+} from '../../shared/mexerica/mark-unread'
 import type { RewindWindowApi } from '../../shared/mexerica/rewind'
 import type { AutoCompactionWindowApi } from '../../shared/mexerica/auto-compaction'
 import type { UsageSpikeWindowApi } from '../../shared/mexerica/usage-spike'
@@ -191,6 +195,8 @@ export type MexericaWindowApi = SealedWindowApi &
   PublicBotsWindowApi &
   ConnectedAppsWindowApi &
   RewindWindowApi &
+  MarkUnreadWindowApi &
+  ConversationReadWindowApi &
   ApprovalDefaultWindowApi &
   AgentCredentialsWindowApi &
   McpExtrasWindowApi &
