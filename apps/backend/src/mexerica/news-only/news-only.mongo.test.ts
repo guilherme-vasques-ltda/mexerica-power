@@ -1,6 +1,15 @@
 // MEP-1768 against a real MongoDB: who hears of a run that found nothing new, in the automation's
 // own conversation and in a Bot's chat. Runs when TEST_MONGODB_URI is set.
-import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test } from 'bun:test'
+import {
+  afterAll,
+  afterEach,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  test,
+  setDefaultTimeout,
+} from 'bun:test'
 import { ObjectId } from 'mongodb'
 
 import { postAsAgent } from '@/lib/agent/channel-chat'
@@ -90,9 +99,10 @@ async function automation(target: string, fields: Partial<AgentTrigger> = { noti
   })
 }
 
+setDefaultTimeout(20_000)
 let fires = 0
 
-async function fire(target: string, id?: string) {
+async function fire(target: string, id?: string, waitMs = 10_000) {
   fires += 1
   const fireId = id ?? `fire-${String(fires)}`
   const { run } = await deliverToTargetSession(
@@ -104,7 +114,7 @@ async function fire(target: string, id?: string) {
 
   await run
   // A chat's wake runs on its own: wait for its turn to be settled.
-  const until = Date.now() + 1500
+  const until = Date.now() + waitMs
 
   while (Date.now() < until && (await runs()).some((entry) => !entry.result)) await Bun.sleep(20)
   await Bun.sleep(150)
@@ -239,7 +249,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('an automation that speaks only o
     await automation(CHAT)
     await agentConversations().updateOne({ sessionId: BOT }, { $set: { archivedAt: new Date() } })
     agent = noNews
-    await fire(CHAT)
+    await fire(CHAT, undefined, 0)
 
     expect(eligible).toEqual([])
     expect(await unread(CHAT)).toBe(true)
@@ -345,6 +355,11 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('an automation that speaks only o
       expect((await newsOnlyToolModule(context(sessionId))).definitions).toEqual([])
     }
     await fire(CHAT)
+    // No run is recorded without the switch, so `fire` has nothing to wait for.
+    const until = Date.now() + 5000
+
+    while (Date.now() < until && eligible.length === 0) await Bun.sleep(20)
+    await Bun.sleep(150)
 
     expect(eligible).toEqual([false])
     expect(await unread(CHAT)).toBe(true)

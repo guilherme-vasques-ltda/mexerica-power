@@ -76,12 +76,12 @@ export async function settleNewsRuns(
         : undefined
       const quiet = end.noNews !== undefined && !chat?.posted
 
+      // Told before it is recorded as told. Its own post already marked the chat unread.
+      if (chat?.channel && !quiet && !chat.posted)
+        await bumpConversationActivity(chat.channel.sessionId, chat.channel.userId)
       if (quiet) await closeRun(fire, 'no-news', end.noNews)
       else if (end.failed) await closeRun(fire, 'failed')
       else if (end.ranToEnd) await closeRun(fire, 'news')
-      // Its own post already marked the chat unread.
-      if (chat?.channel && !quiet && !chat.posted)
-        await bumpConversationActivity(chat.channel.sessionId, chat.channel.userId)
     }
   } catch (error) {
     logError('mexerica.news_only.settle_failed', error, { session_id: agentSessionId })
