@@ -68,6 +68,7 @@ import { setupInitiativeIndexes } from '@/mexerica/bot-initiative/store'
 import { setupLoopIndexes } from '@/mexerica/loops/store'
 import { setupScheduledCheckIndexes } from '@/mexerica/scheduled-gate/once/store'
 import { setupConversationRewindIndexes } from '@/mexerica/rewind/store'
+import { setupAutomationPermissionIndexes } from '@/mexerica/automation-permissions/store'
 import { setupGateReadsStateIndexes } from '@/mexerica/scheduled-gate/reads/state'
 import { setupOpenAIAsyncIndexes } from '@/mexerica/openai-async/store'
 import { setupPersonalTasksIndexes } from '@/mexerica/personal-tasks/store'
@@ -136,6 +137,7 @@ export async function setupIndexes(): Promise<void> {
     ['mexerica-held-messages', setupHeldMessageIndexes],
     ['mexerica-scheduled-checks', setupScheduledCheckIndexes],
     ['mexerica-gate-reads-state', setupGateReadsStateIndexes],
+    ['mexerica-automation-permissions', setupAutomationPermissionIndexes],
     ['mexerica-workflows', setupWorkflowIndexes],
     ['personal-tasks', setupPersonalTasksIndexes],
     ['personal-people', setupPersonalPeopleIndexes],

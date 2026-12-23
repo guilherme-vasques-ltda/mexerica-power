@@ -1118,3 +1118,67 @@ describe('meeting_join always requires human approval (MEP-827)', () => {
     })
   })
 })
+
+describe('an automation its owner lets act alone', () => {
+  const headless = { deadlineAt: Date.now() + 60_000, trace: { route: 'agent.resource' } }
+  const ask = async (toolCall: object, answer: true | string | undefined, bypass = false) => {
+    const asked: unknown[] = []
+    const failed: unknown[] = []
+    const outcome = await handleOpenAbPermissionRequest(
+      {
+        userId: 'user-1',
+        conversationId: 'conversation-1',
+        request: { ...request, toolCall: { ...request.toolCall, ...toolCall } },
+        run: headless,
+        automation: {
+          decide: (call) => {
+            asked.push(call)
+
+            return Promise.resolve(answer)
+          },
+        },
+        emit: () => undefined,
+        handleTool: (update) => {
+          if (update.status === 'failed') failed.push(update.contentText)
+        },
+      },
+      {
+        getSessionBypass: () => Promise.resolve(bypass),
+        registerWait: () => Promise.reject(new Error('nobody to ask')),
+        awaitDecision: () => Promise.reject(new Error('nobody to ask')),
+        inOwnerBotChat: () => Promise.resolve(false),
+      },
+    )
+
+    return { asked: asked.length, failed, outcome: outcome.outcome }
+  }
+  const save = {
+    name: 'Write',
+    kind: 'edit',
+    title: 'Write may.md',
+    rawInput: { file_path: '/Users/ana/Reports/may.md', content: 'x' },
+  }
+
+  test('passes what was allowed once, and refuses the rest with its reason', async () => {
+    expect(await ask(save, true)).toMatchObject({
+      asked: 1,
+      outcome: { outcome: 'selected', optionId: 'allow-once' },
+    })
+    expect(await ask(save, 'Not run: because')).toMatchObject({
+      failed: ['Not run: because'],
+      outcome: { outcome: 'selected', optionId: 'reject-once' },
+    })
+  })
+
+  test('is never asked about what always needs the person or about a connected tool', async () => {
+    for (const call of [
+      { name: 'Bash', kind: 'execute', rawInput: { command: 'rm -rf /' } },
+      { name: 'mcp__nuphos-tools__slack_send_message', rawInput: {} },
+    ]) {
+      const result = await ask({ ...call, title: call.name }, true)
+
+      expect(result.asked).toBe(0)
+      expect(result.outcome).not.toMatchObject({ optionId: 'allow-once' })
+    }
+  })
+})
