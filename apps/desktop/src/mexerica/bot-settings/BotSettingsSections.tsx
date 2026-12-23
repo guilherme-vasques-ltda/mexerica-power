@@ -1,5 +1,6 @@
 import { BotGuestChatsSection } from '../../components/channels/BotGuestChatsSection'
 import { BotRuntimeSection } from '../../components/channels/BotRuntimeSection'
+import { BotInitiativeSection } from '../bot-initiative/BotInitiativeSection'
 import { BotPacksSection } from '../bot-packs/BotPacksSection'
 import { BotToolsSection } from '../bot-tools/BotToolsSection'
 import { BotFilesSection } from '../files/BotFiles'
@@ -40,6 +41,7 @@ export function BotSettingsSections({
         owned={owned}
         readable={readable}
       />
+      <BotInitiativeSection bot={bot} owned={owned} />
       <BotFilesSection teamId={teamId} bot={bot} owned={owned} />
       <BotWhatsappSection teamId={teamId} bot={bot} owned={owned} />
       <BotVoiceSection teamId={teamId} bot={bot} owned={owned} />

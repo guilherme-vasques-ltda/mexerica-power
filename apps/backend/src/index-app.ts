@@ -44,6 +44,8 @@ import {
   stopIdleCompactionSweeper,
 } from '@/mexerica/idle-compaction/sweeper'
 import { startIdleReplaySweeper } from '@/mexerica/idle-replay/sweeper'
+import { createInitiativeRoutes } from '@/mexerica/bot-initiative/routes'
+import { startInitiativeSweeper, stopInitiativeSweeper } from '@/mexerica/bot-initiative/sweeper'
 import { startLoopSweeper, stopLoopSweeper } from '@/mexerica/loops/sweeper'
 import { startWorkflowSweeper, stopWorkflowSweeper } from '@/mexerica/workflows/sweeper'
 import { ISSUER_PATH, RESOURCE_PATH } from '@/mexerica/external-mcp/contract'
@@ -240,6 +242,7 @@ app.route('/mexerica-storage', createBotStorageObjectRoutes())
 app.route('/mexerica-private', createPrivateRoomRoutes())
 app.route('/mexerica-areas', createAreaPreferenceRoutes())
 app.route('/mexerica-silence', createSilenceRoutes())
+app.route('/mexerica-initiative', createInitiativeRoutes(requireAuth))
 app.route('/mexerica-vault', createVaultEntryRoutes())
 app.route(OPENAI_ASYNC_PATH, createOpenAIAsyncRoutes(requireAuth))
 app.route(
@@ -343,6 +346,7 @@ export async function startMexericaJobs(): Promise<void> {
   startGoogleRevocationSweep()
   startAutopilotScheduler()
   startLoopSweeper()
+  startInitiativeSweeper()
   startWorkflowSweeper()
   startIdleCompactionSweeper(undefined, {
     loadPriorMessages: (intent) =>
@@ -362,6 +366,7 @@ export async function stopMexericaJobs(): Promise<void> {
   stopComputerWaitSweep?.()
   stopBellSweep?.()
   stopLoopSweeper()
+  stopInitiativeSweeper()
   stopWorkflowSweeper()
   stopIdleCompactionSweeper()
   stopIdleReplaySweep?.()
