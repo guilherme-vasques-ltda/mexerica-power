@@ -27,13 +27,13 @@ binds `sessionId`, `generation`, `revision`, `updatedAt` (Unix milliseconds), `c
 `broadcast`. Only main publishes. Reject stale generations and non-increasing revisions.
 Use the actual transmission indicators from `LiveBroadcastState` for the HUD.
 
-| State             | Behaviour                                                              |
-| ----------------- | ---------------------------------------------------------------------- |
-| `live_off`        | No config or provider. All four indicators are false.                  |
-| `live_connecting` | The provider is selected. All indicators remain false.                 |
-| `live_listening`  | Active with mic, screen or both live. No playback.                     |
-| `live_speaking`   | Active with playback. Mic and screen reflect actual input.             |
-| `live_paused`     | A closed `LivePauseReason` is required. All four indicators are false. |
+| State             | Behaviour                                                                                                                                                            |
+| ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `live_off`        | No config or provider. All four indicators are false.                                                                                                                |
+| `live_connecting` | The provider is selected. All indicators remain false.                                                                                                               |
+| `live_listening`  | Active with mic, screen or both live. No playback.                                                                                                                   |
+| `live_speaking`   | Active with playback. Mic and screen reflect actual input.                                                                                                           |
+| `live_paused`     | A closed `LivePauseReason` is required. All four indicators are false. `comesBack` says what continuing the session puts back on the air: `mic`, `screen` or `both`. |
 
 Only a pause carries a non-null `pausedReason`. On protected apps, Secure Input,
 consent revocation or loss of the target, synchronously stop capture, playback and actions.

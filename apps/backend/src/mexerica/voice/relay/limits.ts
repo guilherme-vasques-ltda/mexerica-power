@@ -30,6 +30,8 @@ export type CallTicket = {
   delivery?: Delivery
   /** The app shows what waits: what waited before the call is asked too, and buttons answer it. */
   cards?: true
+  /** A call from the car: an approval takes a tap (car.ts). */
+  car?: true
 }
 
 type Place = CallTicket & { connected: boolean; expiresAt: number }

@@ -61,6 +61,7 @@ function ownRole(tool: string, input: Fields, chats: readonly string[]): CallRol
 function named(update: ToolUpdate, input: unknown): ToolUpdate {
   const { mcpToolId, acpCall, ...rest } = update
 
+  if (acpCall?.stated) return update
   if (!titledByItsText({ title: mcpToolId ?? update.title, rawInput: input })) return update
   const { tool, ...call } = acpCall ?? { started: false }
   const stated = tool === mcpToolId ? undefined : tool

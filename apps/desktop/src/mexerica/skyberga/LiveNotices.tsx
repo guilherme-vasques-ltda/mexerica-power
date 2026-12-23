@@ -18,6 +18,12 @@ const ACTIONS: Record<LiveAction, SkyKey> = {
   end: 'End Live',
 }
 
+const COMES_BACK = {
+  both: 'The microphone and the screen come back together with Skyberga. End Live to keep them off.',
+  mic: 'The microphone comes back together with Skyberga. End Live to keep it off.',
+  screen: 'The screen comes back together with Skyberga. End Live to keep it off.',
+} as const
+
 function Box({
   tone,
   kind,
@@ -73,7 +79,7 @@ const Row = ({ children }: { children: ReactNode }) => (
 
 /**
  * A pause of Live, with main's own reason. Microphone and screen are paused, and that is said
- * every time. Live comes back only by a click here: nothing resumes on its own.
+ * every time. It also says what brings Live back: a click here, or the session going on.
  */
 export function LivePaused({ live }: { live: HudLive }) {
   const { pause, origin } = live.view
@@ -103,7 +109,9 @@ export function LivePaused({ live }: { live: HudLive }) {
           {sky(
             pause.reason === 'screen_permission'
               ? 'Live comes back on its own once you allow it.'
-              : 'Live does not come back on its own.',
+              : pause.comesBack
+                ? COMES_BACK[pause.comesBack]
+                : 'Live does not come back on its own.',
           )}
         </p>
         {changed && (
