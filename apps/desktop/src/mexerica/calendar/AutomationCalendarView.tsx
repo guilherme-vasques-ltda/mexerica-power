@@ -22,6 +22,7 @@ import {
   isGoogleEvent,
   isTaskEvent,
 } from './calendarData'
+import { calendarDetail } from './calendarDetail'
 import { CalendarEmpty, CalendarLoadNotice } from './CalendarEmpty'
 import { CalendarPeriod } from './CalendarPeriodView'
 import { CalendarUpcoming } from './CalendarUpcoming'
@@ -62,7 +63,7 @@ export function AutomationCalendarView({
   const shown = shownTab(tab, { loopsOn, checksOn })
   const showCalendar = shown === 'calendar'
   const period = useCalendarPeriodSelection(showCalendar, query.dataUpdatedAt)
-  const { upcoming, mode, now, day, days, detailKey, setDetailKey, selectDay } = period
+  const { upcoming, mode, now, day, days, opened, setOpened, selectDay } = period
   const { data: conversations } = useAgentSessions(teamId)
   const timeZone = viewerTimeZone()
   const sessions = useMemo(
@@ -98,10 +99,9 @@ export function AutomationCalendarView({
     now,
     hidden,
   })
-  const detail =
-    query.isError || !detailKey
-      ? undefined
-      : [...events.values()].flat().find((row) => row.key === detailKey)
+  const detail = query.isError ? undefined : calendarDetail(events, triggers, opened)
+  const openOccurrence = (key: string) =>
+    setOpened([...events.values()].flat().find((row) => row.key === key))
 
   useEffect(() => {
     if (query.error) toast.apiError(t('Could not load automations'), query.error)
@@ -258,7 +258,7 @@ export function AutomationCalendarView({
                   bot={(row) => sessions.get(botFor(row)?.sessionId ?? '')}
                   loopsOn={loopsOn}
                   empty={empty}
-                  openOccurrence={setDetailKey}
+                  openOccurrence={openOccurrence}
                 />
               )
             }
@@ -266,7 +266,7 @@ export function AutomationCalendarView({
               selectDay(next)
               period.changeMode('day')
             }}
-            openOccurrence={setDetailKey}
+            openOccurrence={openOccurrence}
             pickSlot={setPicked}
             step={period.step}
             goToday={period.goToday}
@@ -276,7 +276,7 @@ export function AutomationCalendarView({
 
       <Modal
         open={Boolean(detail)}
-        onClose={() => setDetailKey(null)}
+        onClose={() => setOpened(undefined)}
         title={detail ? eventName(detail) : t('Details')}
       >
         {detail && (
@@ -288,7 +288,7 @@ export function AutomationCalendarView({
             target={target(detail)}
             personalTasks={own.personalTasks}
             onOpenConversation={onOpenConversation}
-            onDone={() => setDetailKey(null)}
+            onDone={() => setOpened(undefined)}
           />
         )}
       </Modal>
