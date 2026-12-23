@@ -27,7 +27,7 @@ struct NoticeSilenceSection: View {
     }
 
     private var pause: some View {
-        Menu("Pause alerts") {
+        Menu {
             Button("1 hour") { choose(.oneHour) }
             Button("2 hours") { choose(.twoHours) }
             if let morning = NoticeSilence.morning(after: .now, calendar: ClockPreference.shared.deviceCalendar) {
@@ -35,7 +35,13 @@ struct NoticeSilenceSection: View {
             }
             Divider()
             Button("Until I turn it off") { choose(.manual) }
+        } label: {
+            // A menu answers only on its label, so the label fills the row.
+            Text("Pause alerts")
+                .frame(maxWidth: .infinity, minHeight: 52, alignment: .leading)
+                .contentShape(Rectangle())
         }
+        .listRowInsets(EdgeInsets(top: 0, leading: 20, bottom: 0, trailing: 20))
         .disabled(model.saving)
         .accessibilityIdentifier("notices.pause")
     }

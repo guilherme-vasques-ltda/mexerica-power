@@ -6,7 +6,6 @@ import { OpenAbConnectionLostError, cancelSession, settlePendingCall } from './o
 import { OpenAbAcpLifecycle, attachmentPrompt } from './openab-acp-lifecycle.ts'
 import { answerPermissionRequest } from './openab-acp-permission.ts'
 import {
-  ACP_INITIALIZE_PARAMS,
   acceptRuntimePrompt,
   promptMeta,
   resumeSessionAlive,
@@ -16,6 +15,7 @@ import { createCallTimer, refreshSessionTimers } from './openab-acp-timers.ts'
 import { observeOpenAbSessionUpdates, routeOpenAbSessionUpdate } from './openab-acp-updates.ts'
 import { createdSession } from './openab-session-created'
 import { rememberPushedRuntimeState } from './runtime-state-store'
+import { acpInitializeParams } from '@/mexerica/acp-initialize'
 import { DeviceRuntimeSocket } from '@/lib/agent/devices/local-runtime/socket'
 import { publicSearchUnavailable } from '@/mexerica/engine/public-search-policy'
 import { StaleHandoffAbortError } from '@/mexerica/handoff-turn-fence'
@@ -86,7 +86,7 @@ export class OpenAbAcpClient extends OpenAbAcpLifecycle {
   async initialize(): Promise<JsonRpcResult> {
     const result = await this.call(
       'initialize',
-      ACP_INITIALIZE_PARAMS,
+      acpInitializeParams(),
       {},
       this.callTimeoutMs,
       true,

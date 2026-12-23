@@ -35,6 +35,15 @@ export type ChatTurnPause = TurnPause & {
   canDecide: boolean
 }
 
+/** A Bot whose answers in the chat wait on a pause of elsewhere, of which nothing more is said. */
+export type AwayBot = {
+  away: true
+  id: string
+  sessionId: string
+  botName: string
+  canDecide: false
+}
+
 /** What the card asked of the server, in words the card can show. */
 export type PauseActionResult =
   'done' | 'already' | 'settled' | 'expired' | 'gone' | 'refused' | 'failed'
@@ -99,7 +108,7 @@ export function parseTurnPause(value: unknown): TurnPause | null {
 }
 
 /** The open pauses of a chat; an entry that does not say whose turn it is, is no card. */
-export function parseChatTurnPauses(value: unknown): ChatTurnPause[] {
+function parsePauses(value: unknown): ChatTurnPause[] {
   const list = record(value)?.pauses
 
   if (!Array.isArray(list)) return []
@@ -120,3 +129,31 @@ export function parseChatTurnPauses(value: unknown): ChatTurnPause[] {
       : []
   })
 }
+
+function parseAway(value: unknown): AwayBot[] {
+  const list = record(value)?.away
+
+  if (!Array.isArray(list)) return []
+
+  return list.flatMap((entry): AwayBot[] => {
+    const item = record(entry)
+
+    return typeof item?.sessionId === 'string' && item.sessionId
+      ? [
+          {
+            away: true,
+            id: `away:${item.sessionId}`,
+            sessionId: item.sessionId,
+            botName: typeof item.botName === 'string' ? item.botName : '',
+            canDecide: false,
+          },
+        ]
+      : []
+  })
+}
+
+/** What a chat shows: its cards, then the Bots that are away, which an older server does not tell. */
+export const parseChatTurnPauses = (value: unknown): (ChatTurnPause | AwayBot)[] => [
+  ...parsePauses(value),
+  ...parseAway(value),
+]
