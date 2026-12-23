@@ -1,6 +1,7 @@
 import { MongoClient } from 'mongodb'
 
 import { config } from '@/config'
+import { installIndexCreation } from '@/mexerica/unique-indexes'
 import { instrumentMongoClient } from '@/otel/instrumentation/mongo'
 
 import type { ClientSession, Db } from 'mongodb'
@@ -15,6 +16,7 @@ export const mongo = new MongoClient(config.mongoUri, {
 })
 
 instrumentMongoClient(mongo)
+installIndexCreation()
 
 let _db: Db | undefined
 

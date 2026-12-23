@@ -92,12 +92,19 @@ export class RelaySlots {
   }
 }
 
-const PER_SECOND: Partial<Record<AppMessage['type'], number>> = { mute: 5, played: 10 }
+const PER_SECOND: Partial<Record<AppMessage['type'], number>> = {
+  mute: 5,
+  pace: 2,
+  played: 10,
+}
 /**
- * Played reports a network held back may arrive together: past the limit they are dropped, and
- * only past this many in a second do they end the call.
+ * Played reports a network held back may arrive together, and a person may tap a pace again and
+ * again: past the limit they are dropped, and only past this many in a second do they end the call.
  */
-const DROPPED_PER_SECOND: Partial<Record<AppMessage['type'], number>> = { played: 50 }
+const DROPPED_PER_SECOND: Partial<Record<AppMessage['type'], number>> = {
+  pace: 10,
+  played: 50,
+}
 
 /** How many of each control message an app may send in any second, and what happens past it. */
 export class MessageRate {

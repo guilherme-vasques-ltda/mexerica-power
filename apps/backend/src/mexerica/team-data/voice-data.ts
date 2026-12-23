@@ -56,7 +56,7 @@ export const VOICE_TEAM_DATA: TeamDataEntry[] = [
   {
     collection: 'mexerica_voice_preferences',
     holds:
-      "Each person's read-aloud model and voice per provider, their acceptance of Google's terms for Gemini calls, what they let the Berga do by voice in one call, and the monthly voice cost cap they set",
+      "Each person's read-aloud model and voice per provider, their acceptance of Google's terms for Gemini calls, and the monthly voice cost cap they set",
     exported: false,
     why: 'A preference of the account, not of the team',
     eraseAccount: (userId) => voicePreferenceCollection().deleteOne({ _id: userId }),

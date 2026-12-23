@@ -13,6 +13,14 @@ export function rewindErrorText(code: string | undefined): string {
       return t(
         'Something is still running or waiting in this conversation. Wait for it to end, or stop it.',
       )
+    case 'rewind_mixed':
+      return t(
+        'After this reply, the Bot also worked in another chat in the same turn, so the two cannot be separated. Try a later reply.',
+      )
+    case 'rewind_inside_reply':
+      return t(
+        'The Bot kept working after this message. Rewind to its last message of that answer.',
+      )
     case 'rewind_changed':
     case 'rewind_not_found':
     case 'message_not_found':

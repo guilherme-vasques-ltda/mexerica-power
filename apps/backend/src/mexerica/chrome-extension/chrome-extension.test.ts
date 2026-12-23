@@ -22,7 +22,7 @@ import {
   wrapUntrustedBrowserData,
 } from './protocol'
 import { createChromeExtensionRoutes } from './routes'
-import { chromeExtensionToolModule } from './tool-module'
+import { chromeExtTurnLine, chromeExtensionToolModule } from './tool-module'
 
 import type { PreviewToolContext } from '@/lib/claude-code-preview/preview-tool-context'
 import type { ExtensionServerEvent } from './protocol'
@@ -128,6 +128,90 @@ describe('chrome extension hub & tool', () => {
     })
     expect(received.some((e) => e.type === 'call' && e.op === 'capture')).toBe(true)
     detach?.()
+  })
+
+  test('passes what changed, downloads and the dialog answer between the Bot and the extension', async () => {
+    registerExtensionLink(USER_A, {
+      linkId: LINK_1,
+      teamId: TEAM_1,
+      driverMode: 'auto',
+      backgroundMode: 'tab-group',
+    })
+    const calls: Extract<ExtensionServerEvent, { type: 'call' }>[] = []
+    const changes = {
+      appeared: ['Order sent'],
+      downloads: [{ name: 'report.csv', state: 'completed', path: '/downloads/report.csv' }],
+    }
+
+    attachExtensionStream(USER_A, LINK_1, {
+      send: (event) => {
+        if (event.type !== 'call') return
+        calls.push(event)
+        resolveExtensionCallResult(USER_A, LINK_1, event.callId, { ok: true, data: { changes } })
+      },
+      close: () => {},
+    })
+    const handler = chromeExtensionToolModule(buildCtx()).handlers(buildCtx()).chrome_extension!
+    const action = { kind: 'click', target: { ref: 'e1' }, dialog: 'accept' }
+    const acted = await handler({ op: 'act', tabId: 7, action })
+
+    expect(acted.structuredContent).toEqual({ ok: true, op: 'act', data: { changes } })
+    expect((await handler({ op: 'list_downloads' })).isError).toBeUndefined()
+    expect(calls.map((call) => call.op)).toEqual(['act', 'list_downloads'])
+    expect(calls[0]!.params).toEqual({ tabId: 7, action })
+  })
+
+  test('a turn written by someone else never reaches the Chrome of the conversation owner', async () => {
+    registerExtensionLink(USER_A, {
+      linkId: LINK_1,
+      teamId: TEAM_1,
+      sessionId: 'sess-1',
+      driverMode: 'auto',
+      backgroundMode: 'tab-group',
+      pageTitle: 'Inbox',
+    })
+    const sent: ExtensionServerEvent[] = []
+
+    attachExtensionStream(USER_A, LINK_1, { send: (event) => sent.push(event), close: () => {} })
+    const calls = sent.length
+    const turn = { userId: USER_B, conversationOwnerUserId: USER_A }
+    const ctx = buildCtx(turn)
+    const tool = chromeExtensionToolModule(ctx).handlers(ctx).chrome_extension!
+
+    for (const op of ['status', 'look', 'list_tabs']) {
+      const result = await tool({ op })
+
+      expect(result.isError).toBe(true)
+      expect(JSON.stringify(result)).not.toContain('Inbox')
+    }
+    expect(sent).toHaveLength(calls)
+    expect(await chromeExtTurnLine({ ...turn, teamId: TEAM_1, sessionId: 'sess-1' })).toBeNull()
+    expect(
+      await chromeExtTurnLine({ userId: USER_A, conversationOwnerUserId: USER_A, teamId: TEAM_1 }),
+    ).toContain('Inbox')
+  })
+
+  test('an extension without list_downloads answers with a plain error', async () => {
+    registerExtensionLink(USER_A, {
+      linkId: LINK_1,
+      teamId: TEAM_1,
+      driverMode: 'auto',
+      backgroundMode: 'tab-group',
+    })
+    attachExtensionStream(USER_A, LINK_1, {
+      send: (event) => {
+        if (event.type !== 'call') return
+        resolveExtensionCallResult(USER_A, LINK_1, event.callId, {
+          ok: false,
+          code: 'unsupported',
+          error: 'Unknown op: list_downloads',
+        })
+      },
+      close: () => {},
+    })
+    const handler = chromeExtensionToolModule(buildCtx()).handlers(buildCtx()).chrome_extension!
+
+    expect((await handler({ op: 'list_downloads' })).isError).toBe(true)
   })
 
   test('cancels in-flight calls immediately when the side panel disconnects', async () => {

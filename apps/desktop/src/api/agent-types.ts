@@ -273,6 +273,8 @@ export type AgentMessageMetadata = {
   createdTriggers?: { id: string; name: string }[]
   /** Mexerica: posted by a public Bot brought in without its owner (MEP-1555). */
   guest?: true
+  /** Mexerica: the Bot started this on its own, and why (MEP-1769). */
+  initiative?: { reason: string }
 }
 
 export type AgentPersistedMessage = {

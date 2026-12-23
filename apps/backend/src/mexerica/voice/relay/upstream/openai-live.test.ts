@@ -9,7 +9,7 @@ import type { OpenProviderSocket } from '../../provider-socket'
 import type { UpstreamEvent } from './types'
 
 const KEY = 'fixture-key-openai-0123456789abcdef'
-const PCM = new Uint8Array(1920)
+const PCM = new Uint8Array(1920).fill(7)
 
 /** A GPT-Live socket the test drives by hand: what the server sent, and what the provider says. */
 function fakeGptLive(onStart: 'start' | 'error' | 'silent' = 'start') {
@@ -157,6 +157,27 @@ test('provider events become neutral ones; repeats and unknown events are skippe
   ])
 })
 
+test('the silence it streams between its words is no audio, past a short pause', async () => {
+  const { peer, events } = await started()
+  const say = (pcm: Uint8Array) =>
+    peer.say(
+      JSON.stringify({
+        type: 'session.output_audio.delta',
+        delta: Buffer.from(pcm).toString('base64'),
+      }),
+    )
+  const quiet = new Uint8Array(4_800)
+
+  for (let i = 0; i < 20; i++) say(quiet)
+  expect(events).toEqual([])
+  say(PCM)
+  for (let i = 0; i < 20; i++) say(quiet)
+  // The voice, then 200 ms of silence.
+  expect(events).toHaveLength(3)
+  say(PCM)
+  expect(events).toHaveLength(4)
+})
+
 test('an oversized provider message ends the call', async () => {
   const { peer, events } = await started()
 
@@ -188,4 +209,32 @@ test('a provider error mid-call ends it with our code, never its text', async ()
     { type: 'closed', reason: 'provider' },
   ])
   expect(JSON.stringify(events)).not.toContain(KEY)
+})
+
+test('an adjustment is confirmed by its own id; one the provider refuses never ends the call', async () => {
+  const { peer, events, upstream } = await started()
+  const taken = upstream.adjust?.('Speak slowly.' as never)
+  const refused = upstream.adjust?.('Speak fast.' as never)
+
+  expect(peer.sent.at(-2)).toEqual({
+    type: 'session.instructions.append',
+    event_id: taken,
+    content: 'Speak slowly.',
+    delegation_id: null,
+  })
+  peer.say(JSON.stringify({ type: 'session.instructions.appended', client_event_id: taken }))
+  peer.say(
+    JSON.stringify({ type: 'error', error: { code: 'invalid_value', client_event_id: refused } }),
+  )
+  // Another note of the server, such as the warning before the end, is nobody's adjustment.
+  peer.say(JSON.stringify({ type: 'session.instructions.appended', client_event_id: 'evt_other' }))
+  expect(events).toEqual([
+    { type: 'adjusted', clientEventId: taken ?? '', applied: true },
+    { type: 'adjusted', clientEventId: refused ?? '', applied: false },
+  ])
+  expect(peer.closed).toBe(0)
+  peer.say(
+    JSON.stringify({ type: 'error', error: { code: 'server_error', client_event_id: refused } }),
+  )
+  expect(events.at(-1)).toEqual({ type: 'closed', reason: 'provider' })
 })

@@ -104,18 +104,26 @@
     <string name="convtext_age_minutes">%1$d хв</string>
     <plurals name="convtext_age_hours">
         <item quantity="one">%1$d год</item>
+        <item quantity="few">%1$d год</item>
+        <item quantity="many">%1$d год</item>
         <item quantity="other">%1$d год</item>
     </plurals>
     <plurals name="convtext_age_days">
         <item quantity="one">%1$d дн.</item>
+        <item quantity="few">%1$d дн.</item>
+        <item quantity="many">%1$d дн.</item>
         <item quantity="other">%1$d дн.</item>
     </plurals>
     <plurals name="convtext_age_months">
         <item quantity="one">%1$d міс.</item>
+        <item quantity="few">%1$d міс.</item>
+        <item quantity="many">%1$d міс.</item>
         <item quantity="other">%1$d міс.</item>
     </plurals>
     <plurals name="convtext_age_years">
         <item quantity="one">%1$d р.</item>
+        <item quantity="few">%1$d р.</item>
+        <item quantity="many">%1$d р.</item>
         <item quantity="other">%1$d р.</item>
     </plurals>
     <string name="convtext_share_drafts_too_large">Спільні чернетки перевищують 500 МіБ. Надішліть або видаліть одну.</string>

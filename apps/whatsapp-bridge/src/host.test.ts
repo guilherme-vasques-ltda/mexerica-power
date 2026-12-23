@@ -258,7 +258,11 @@ describe('host bridge', () => {
     await inbox.keep(message('OLD'), true)
     await inbox.keepTranscript('bot_1', 1, key, 'OLD', 'bom dia')
     await inbox.keep(message('THEIRS', { chat: other }))
-    await store.write('bot_1', 1, { [`msg:${key}:BROKEN`]: 'not json' })
+    await store.write('bot_1', 1, {
+      [`msg:${key}:BROKEN`]: 'not json',
+      // Just sent, and kept while the clock here was 40 days late.
+      [`msg:${key}:LATE_CLOCK`]: JSON.stringify({ timestamp: now, keptAt: now - 40 * 86_400 }),
+    })
     expect(await ask('inbox.expire', { before: now - 30 * 86_400, keepChats: [] })).toBe('ok')
     expect(await left()).toEqual(
       [
@@ -266,6 +270,7 @@ describe('host bridge', () => {
         `chat:${otherKey}`,
         `msg:${key}:BROKEN`,
         `msg:${key}:LATE`,
+        `msg:${key}:LATE_CLOCK`,
         `msg:${otherKey}:THEIRS`,
       ].sort(),
     )
