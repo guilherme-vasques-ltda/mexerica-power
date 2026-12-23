@@ -1,10 +1,11 @@
 import { describe, expect, test } from 'bun:test'
 
+import { ReaderStopped } from './limited-process'
 import { PDF_LIMITS, readPdf } from './pdf-reader'
 import { bestPage } from './snippet'
 import { makePdf } from './test-pdf'
 
-// The memory limit is the shell's `ulimit -v`, which only Linux applies.
+// The memory in use is read from /proc, which only Linux has.
 describe.skipIf(process.platform !== 'linux')('reading a PDF in its own limited process', () => {
   test('gives the text of each page, an empty page included', async () => {
     const found = await readPdf(makePdf(['', 'Multa rescis\xf3ria de 10%', 'Assinaturas']))
@@ -48,25 +49,39 @@ describe.skipIf(process.platform !== 'linux')('reading a PDF in its own limited 
     const bomb = makePdf(['x'], Buffer.alloc(400 * 1024 * 1024, ' '))
 
     expect(bomb.byteLength).toBeLessThan(1024 * 1024)
-    expect(await readPdf(bomb)).toBeNull()
+    await expect(readPdf(bomb)).rejects.toBeInstanceOf(ReaderStopped)
     expect(await readPdf(makePdf(['Depois da bomba']))).toEqual({
       text: 'Depois da bomba',
       partial: false,
     })
   }, 60_000)
 
+  test('a file with much text is read every time, its process using far less than the limit', async () => {
+    const long = makePdf(
+      ['x'],
+      Buffer.from('BT /F1 12 Tf 72 700 Td (palavra repetida ) Tj ET\n'.repeat(8_000)),
+    )
+
+    for (let turn = 0; turn < 30; turn++)
+      expect((await readPdf(long, undefined, { ...PDF_LIMITS, memoryKb: 300_000 }))?.partial).toBe(
+        true,
+      )
+  }, 120_000)
+
   test('a file that takes too long is stopped, and so is one when the server stops', async () => {
     const pdf = makePdf(['Contrato'])
     const stop = new AbortController()
 
     stop.abort()
-    expect(await readPdf(pdf, undefined, { ...PDF_LIMITS, wallMs: 1 })).toBeNull()
+    await expect(readPdf(pdf, undefined, { ...PDF_LIMITS, wallMs: 1 })).rejects.toBeInstanceOf(
+      ReaderStopped,
+    )
     expect(await readPdf(pdf, stop.signal).catch(() => null)).toBeNull()
   })
 
   test('a limit the system refuses reads nothing', async () => {
-    expect(
-      await readPdf(makePdf(['Contrato']), undefined, { ...PDF_LIMITS, memoryKb: -5 }),
-    ).toBeNull()
+    await expect(
+      readPdf(makePdf(['Contrato']), undefined, { ...PDF_LIMITS, cpuSeconds: -5 }),
+    ).rejects.toBeInstanceOf(ReaderStopped)
   })
 })
