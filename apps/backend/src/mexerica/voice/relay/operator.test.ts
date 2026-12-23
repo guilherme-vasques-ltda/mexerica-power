@@ -1507,6 +1507,28 @@ describe('a provider session that is lost and replaced', () => {
     expect(h.sent).toEqual(['quantas vendas ontem'])
   })
 
+  test('words lost before any transcript of them: the person is asked to say them again, and only that is sent', async () => {
+    const h = harness({ cards: [], proposal: { name: 'send_to_bot' } })
+
+    await h.say('quantas vendas ontem')
+    delegate(h, 'task-1')
+    await h.advance(0)
+    h.speak(600)
+    lose(h)
+    h.restartMic()
+    resume(h)
+    expect(texts(h)).toContain(SAID.back)
+    expect(SAID.back).toContain('ask them to say again')
+    delegate(h, 'task-2')
+    await h.advance(0)
+    expect(h.sent).toEqual(['quantas vendas ontem'])
+    await h.advance(6_000)
+    await h.say('e quantas devoluções')
+    delegate(h, 'task-3')
+    await h.advance(0)
+    expect(h.sent).toEqual(['quantas vendas ontem', 'e quantas devoluções'])
+  })
+
   test('a request the voice only acknowledged is handed over by the new session, once', async () => {
     const h = harness({ cards: [], proposal: { name: 'send_to_bot' } })
 

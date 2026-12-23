@@ -27,7 +27,7 @@ const UNREAD =
 
 export const SAID = {
   back: fixedText(
-    `${BACK} Say in a few words that you are back. Do not start any earlier request again: its result still comes.`,
+    `${BACK} What the person was saying as it dropped may not have been heard. Say in one short sentence that you are back and ask them to say again what they were just saying, if anything. Do not start any earlier request again: its result still comes. If they only repeat a request already handed over, say it is on its way and do not delegate it again.`,
   ),
   backOpen: fixedText(
     `${BACK} Say in a few words that you are back. If the last thing the person asked for has no answer yet, delegate it now, once.`,
