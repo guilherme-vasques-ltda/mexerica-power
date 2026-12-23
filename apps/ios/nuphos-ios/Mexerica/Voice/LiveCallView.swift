@@ -57,6 +57,7 @@ private struct LiveCallHost: ViewModifier {
     /// Why a call with the person's own Bot did not start: its calls are off, or its settings could not be read.
     @State private var refusal: String?
     @State private var opening = false
+    @State private var starting: Task<Void, Never>?
 
     func body(content: Content) -> some View {
         #if os(iOS) && !NUPHOS_SHARE_EXTENSION
@@ -77,7 +78,7 @@ private struct LiveCallHost: ViewModifier {
                     return
                 }
                 opening = true
-                Task {
+                starting = Task {
                     defer { opening = false }
                     await callOwnBot(token: token, own: own, silence: silence, offer: offer, userID: userID)
                 }
@@ -85,6 +86,8 @@ private struct LiveCallHost: ViewModifier {
             .task(id: "\(auth.token ?? "")|\(auth.aiConsentAccepted)") {
                 await VoiceOffer.shared.refresh(token: auth.token, consent: auth.aiConsentAccepted)
             }
+            // A call still being prepared does not start once the person has left the chat.
+            .onDisappear { starting?.cancel() }
             .alert("Could not start the call", isPresented: Binding(get: { refusal != nil }, set: { if !$0 { refusal = nil } })) {
                 Button("OK", role: .cancel) {}
             } message: {
@@ -103,7 +106,9 @@ private struct LiveCallHost: ViewModifier {
             LiveCallCenter.shared.begin(LiveCall(chat: chat, token: token, provider: provider, userID: userID, silenceSeconds: silence,
                                                  readsBot: LiveCallModel.readsGeminiBot(provider: provider, offer: offer?.relay), botSettings: bot))
         }
-        switch await BotVoiceAreasStore.shared.load(token: token, teamId: chat.teamId, consent: auth.aiConsentAccepted) {
+        let areas = await BotVoiceAreasStore.shared.load(token: token, teamId: chat.teamId, consent: auth.aiConsentAccepted)
+        guard !Task.isCancelled else { return }
+        switch areas {
         case .absent:
             if let own { start(own, silence, nil) }
         case .unknown:
@@ -111,10 +116,11 @@ private struct LiveCallHost: ViewModifier {
         case .offered:
             let read: (views: [String: BotVoiceView], unreadable: Set<String>)
             do { read = try await BotVoiceAPI.views(.live, ids: [chat.sessionId], teamId: chat.teamId, token: token) } catch {
+                guard !Task.isCancelled else { return }
                 refusal = BotVoiceAPI.message(for: error)
                 return
             }
-            guard auth.token == token, !LiveCallCenter.shared.active else { return }
+            guard !Task.isCancelled, auth.token == token, !LiveCallCenter.shared.active else { return }
             guard let view = read.views[chat.sessionId], case .live(let live) = view.value else {
                 refusal = BotVoiceWords.refusal(read.unreadable.contains(chat.sessionId) ? "upgrade" : "not_found")
                 return
