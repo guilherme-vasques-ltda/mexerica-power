@@ -26,6 +26,8 @@ export type ToollessQuestion = {
   model?: string
   /** The conversation asked for; the AI built into Desktop needs it to open a session. */
   scope?: { teamId: string; sessionId: string }
+  /** Asked once the session is open, right before the text goes to the AI; false sends nothing. */
+  ready?: () => Promise<boolean>
   maxChars: number
   timeoutMs: number
   signal: AbortSignal
@@ -84,6 +86,7 @@ export async function ownAiAnswer(
     }
 
     sessionId = (await client.createSession('/workspace', [], system, runtime)).sessionId
+    if (question.ready && !(await question.ready())) return
     if (signal.aborted) return
     const result = await client.prompt(
       sessionId,
