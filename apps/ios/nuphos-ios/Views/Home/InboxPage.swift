@@ -16,7 +16,7 @@ struct InboxPage: View {
     @State private var showWorkspaceSetup = false
     /// A new specialist asks first, as on Desktop.
     @State private var confirming: BergaProposal?
-    /// Just after an answer in the list, whose place the next question's answers take: a second tap answers nothing.
+    /// Just after an answer in the list, whose place the next question or proposal takes: a second tap answers nothing.
     @State private var settling = false
 
     /// Between a group and the screen's edge.
@@ -171,13 +171,17 @@ extension InboxPage {
     }
 
     private func answer(_ question: BotQuestion, _ option: String, _ inbox: OpenQuestions) {
+        once { Task { await inbox.answer(question, with: DecisionAnswer(choices: [option]), inInbox: true) } }
+    }
+
+    private func once(_ run: () -> Void) {
         guard !settling else { return }
         settling = true
         Task {
             try? await Task.sleep(for: .milliseconds(700))
             settling = false
         }
-        Task { await inbox.answer(question, with: DecisionAnswer(choices: [option]), inInbox: true) }
+        run()
     }
 
     private func title(_ text: LocalizedStringKey) -> some View {
@@ -220,7 +224,7 @@ extension InboxPage {
     }
 
     private func action(_ text: LocalizedStringKey, id: String, _ run: @escaping () -> Void) -> some View {
-        Button(action: run) {
+        Button { once(run) } label: {
             Text(text)
                 .font(.subheadline.weight(.semibold))
                 .foregroundStyle(Theme.heading)
