@@ -67,6 +67,7 @@ const SCAN_TAIL_CHARS = 16 * 1024
 /** The most dropped on each side of the cut. */
 const CUT_CHARS = 8 * 1024
 const DECODED_CHARS = 2000
+
 /** One webhook Trigger never uses more than this part of the owner's day. */
 export const TRIGGER_SHARE = 1 / 4
 
