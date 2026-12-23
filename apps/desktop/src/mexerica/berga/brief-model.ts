@@ -1,11 +1,19 @@
 import { t } from '../../i18n/index.ts'
 
-import type { BriefPreferences, BriefSourceState, OptInSource } from './types.ts'
+import type {
+  BriefAnswer,
+  BriefPreferences,
+  BriefSourceState,
+  LearnedRule,
+  OptInSource,
+} from './types.ts'
 
 export type BriefScope = { teamId: string; userId: string }
 export type BriefChange =
   | { kind: 'dismiss'; id: string }
   | { kind: 'opened'; id: string }
+  | { kind: 'answer'; id: string; answer: BriefAnswer }
+  | { kind: 'undoRule'; id: string }
   | { kind: 'prefs'; prefs: Partial<BriefPreferences> }
 
 /** "08:30" for 510 minutes after midnight. */
@@ -36,6 +44,24 @@ export function computerZone() {
 
 export const sourceName = (source: OptInSource) =>
   ({ calendar: t('Calendar|bergaSource'), email: t('Email'), git: t('Git') })[source]
+
+export const answerLabel = (answer: BriefAnswer) =>
+  ({ earlier: t('Sooner'), later: t('Later'), never: t('Not needed') })[answer]
+
+/** What a learned rule covers, and what it does with those notices. */
+export function ruleSubject({ kind, name }: LearnedRule): string {
+  if (kind === 'git_recovered') return t('Pull request unblocked')
+  const subject = kind === 'mail' ? t('Email') : t('Meetings')
+
+  return name ? `${subject} · ${name}` : subject
+}
+
+export const ruleEffect = ({ answer }: Pick<LearnedRule, 'answer'>) =>
+  ({
+    earlier: t('Shows when it happens'),
+    later: t('Goes to the daily summary'),
+    never: t('Does not show'),
+  })[answer]
 
 export function sourceStateLabel(state: BriefSourceState): string {
   switch (state) {

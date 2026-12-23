@@ -970,6 +970,11 @@ final class ChatSession {
         case deny
     }
 
+    /// The waiting action in plain words (MEP-1830); the call stays as it is.
+    func explainApproval(_ approvalId: String) async throws -> ApprovalExplanation {
+        try await AgentChatAPI.explainApproval(token: token, teamId: teamId, sessionId: sessionId, approvalId: approvalId)
+    }
+
     /// Answers an `approval-requested` tool call and resumes the turn.
     func decide(toolCallId: String, _ decision: ApprovalDecision) {
         guard canReply, let (mi, pi, part) = findTool(toolCallId) else { return }

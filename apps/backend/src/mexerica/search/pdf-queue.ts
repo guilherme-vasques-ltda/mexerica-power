@@ -19,6 +19,7 @@ import { messageSearchDocId, onMessagesIndexed } from './indexer'
 import { stripIndex } from './forget-texts'
 import { FILE_TYPES, fileKind, readFileText } from './file-reader'
 import { boundedBytes } from './limited-process'
+import { PDF_EXTRACTOR_VERSION, requeueGivenUp } from './given-up'
 import { PDF_LIMITS } from './pdf-reader'
 import { attachmentTexts, messageSearchIndex } from './store'
 
@@ -27,7 +28,6 @@ import type { AttachmentTextDoc, MessageSearchAttachmentEntry } from './types'
 import type { AgentConversation } from '@/lib/agent/db/shared'
 import type { StorageProvider } from '@/lib/storage'
 
-export const PDF_EXTRACTOR_VERSION = 1
 const MAX_ATTEMPTS = 3
 const RETRY_MS = 2 * 60_000
 const SWEEP_MS = 60_000
@@ -195,16 +195,21 @@ export async function readNextPdf(deps: PdfQueueDeps = {}): Promise<boolean> {
   )
 
   if (!file) return false
-  // Past the last attempt it is given up, whether the store failed or the server stopped midway.
+  // Past the last attempt it is given up, whether the store failed, the reader stopped or the
+  // server stopped midway.
   let found: Awaited<ReturnType<typeof readFileText>> = null
 
-  if ((file.attempts ?? 0) <= MAX_ATTEMPTS) {
+  const attempts = file.attempts ?? 0
+
+  if (attempts <= MAX_ATTEMPTS) {
     try {
       const bytes = await bytesOf(file, deps)
 
       const kind = fileKind(file.fileName, file.mimeType) ?? 'pdf'
 
-      found = bytes && (await (deps.read ?? readFileText)(bytes, kind, deps.signal))
+      found =
+        bytes &&
+        (await (deps.read ?? readFileText)(bytes, kind, deps.signal, attempts === MAX_ATTEMPTS))
     } catch {
       return true
     }
@@ -229,7 +234,7 @@ export async function readNextPdf(deps: PdfQueueDeps = {}): Promise<boolean> {
   } else
     await attachmentTexts().updateOne(
       { _id: file._id, state: 'pending' },
-      { $set: { state: 'unreadable', updatedAt: new Date() } },
+      { $set: { state: file.extractedText ? 'read' : 'unreadable', updatedAt: new Date() } },
     )
   logEvent('info', 'mexerica.search.pdf_read', { read: Boolean(found) })
 
@@ -272,6 +277,13 @@ export function startPdfReading(): void {
 
   timer.unref()
   running = { stop, timer }
+  void requeueGivenUp()
+    .then(() => {
+      drain(signal)
+    })
+    .catch(() => {
+      logEvent('warn', 'mexerica.search.pdf_queue_failed', {})
+    })
 }
 
 export async function stopPdfReading(): Promise<void> {

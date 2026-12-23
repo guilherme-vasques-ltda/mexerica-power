@@ -15,8 +15,9 @@ struct RewindMenu {
     }
 
     #if canImport(UIKit)
-    func action(before: @escaping () -> Void) -> UIAction {
-        UIAction(title: String(localized: "Rewind to here"), subtitle: busy ? String(localized: "Wait for the reply to end to rewind.") : nil,
+    /// `short` where the bar also has "Add reaction": the three names fit its first page.
+    func action(short: Bool, before: @escaping () -> Void) -> UIAction {
+        UIAction(title: short ? String(localized: "Rewind") : String(localized: "Rewind to here"), subtitle: busy ? String(localized: "Wait for the reply to end to rewind.") : nil,
                  image: UIImage(named: "lucide-history"), attributes: busy ? .disabled : []) { _ in
             before()
             ask()

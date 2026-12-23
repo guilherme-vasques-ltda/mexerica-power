@@ -539,9 +539,14 @@ private final class ReactionMenuMarkdownTextView: MarkdownTextView {
             textLabelView?.selectionRange = nil
             self?.addReaction?()
         }
-        let back = rewind?.action { [weak textLabelView] in textLabelView?.selectionRange = nil }
-        // Right after Copy: at the end it would hide behind the bar's arrow.
-        return UIMenu(children: (addReaction == nil ? [] : [add]) + suggestedActions.prefix(1) + (back.map { [$0] } ?? []) + suggestedActions.dropFirst())
+        guard let rewind else { return UIMenu(children: [add] + suggestedActions) }
+        // Right after Copy, which the system groups with Select All: past that group it hides behind the bar's arrow.
+        let back = rewind.action(short: addReaction != nil) { [weak textLabelView] in textLabelView?.selectionRange = nil }
+        let own: [UIMenuElement] = suggestedActions.first.map { ($0 as? UIMenu)?.children ?? [$0] } ?? []
+        var items = own + Array(suggestedActions.dropFirst())
+        items.insert(back, at: min(1, own.count))
+        if addReaction != nil { items.insert(add, at: 0) }
+        return UIMenu(children: items)
     }
 }
 #else

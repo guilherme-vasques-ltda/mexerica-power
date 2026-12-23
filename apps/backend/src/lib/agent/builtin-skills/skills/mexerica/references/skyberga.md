@@ -5,7 +5,8 @@ Skyberga is Mexerica's floating screen assistant for **macOS only** (its screen-
 ## macOS Permissions Required
 - **Screen Recording:** lets Skyberga see what you point at (requires reopening the app after granting).
 - **Accessibility:** needed to click or type in **Background** or **Act** mode.
-- **Microphone:** needed only for **Skyberga Live** voice sessions.
+- **Microphone:** needed for the panel's microphone button and for **Skyberga Live**.
+- **Speech Recognition:** needed for **Voice on this Mac**. macOS asks for it the first time you hold the microphone button.
 
 ## Three Modes & Controls
 With **Allow the modes that act** on (the default), every session starts in **Act**. With it off, sessions start in **Show me** and Skyberga only shows. You can switch modes in the HUD at any time:
@@ -17,18 +18,22 @@ With **Allow the modes that act** on (the default), every session starts in **Ac
 - **Emergency stop:** press **`Esc` twice (`Esc Esc`)** anytime to stop immediately. Moving your physical mouse/keyboard or entering a macOS Secure Input (password) field also pauses Skyberga automatically.
 
 ## Features Inside Skyberga
+- **Listen while you point** (on by default; settings already saved with it off keep it off): with the shortcut held, what you say becomes the text of the question, for you to check. It works once the microphone is allowed; pointing never asks for the permission.
 - **Point and Ask (`Ctrl+Shift`):** hold shortcut to click UI elements or drag a region (min `16×16` pt), drop up to **5 pins**, inspect crops (60 s TTL in memory), copy answers, or paste into the target (Act mode only, never into protected surfaces).
 - **Draw on screen (`ink`, on by default, in Show me and Act):** draws boxes, arrows, highlights, numbered steps, and answer cards directly over the screen (`6 s` default TTL, `15 s` for answers). Strips links/HTML and blocks secret/OTP/password requests.
 - **Skyberga Quick (`Settings → Skyberga`):**
   - *Draw on screen* (on by default).
   - *Instant commands* (on by default): closed grammar (`clear`, `pause`, `stop`, `cancel`, `open_url` http/https without credentials, and in Act mode `open_app`, scroll, tabs, zoom, back/forward and find). Find only opens the search bar (⌘F); Skyberga does not type the term for you. Quick never types or pastes. Other commands, including OCR click-by-label, go to the AI model you chose, so they are not handled only on this computer.
-  - *Block Live mode* (off by default): disables Skyberga Live (does not affect normal chat dictation).
+  - *Voice on this Mac* (on by default): hold the microphone button in the panel, talk and let go. The Mac itself turns your speech into text and the sound never leaves it. In English and Portuguese, the instant commands above happen right away ("stop", "pause", "open mexerica.app", "scroll down"); anything else becomes text in the box, and you send it. Turned off, the button uses the voice from **Settings → Voice**. If this Mac has no on-device speech for your language, Skyberga says so and sends no audio anywhere: add the language in System Settings › Keyboard › Dictation, or turn this off.
+  - *Answer when I say “Skyberga”* (off by default): keeps the microphone open while the panel is open. Say “Skyberga” and then what you want: a command happens right away and anything else is sent to the conversation. What is said without the name is thrown away on the Mac. The microphone closes when Live starts, the session ends, the screen locks or the Mac sleeps.
+  - *Block Live mode* (off by default): disables Skyberga Live (does not affect Voice on this Mac or normal chat dictation).
 - **Skyberga Live:** live voice + screen (max 1 fps, 960 px). In one session it listens, sees the screen, talks and, in Act, does things for you:
   - clicks, right-clicks, types and scrolls on a control;
   - presses keys, including Enter, ⌘A, ⌘C, ⌘V, Delete, ⌘W and ⌘Q (never lock screen, log out or force quit, and never on Mexerica itself). It does not type in terminal apps, and in a code editor or another window that may have a terminal inside it leaves Enter to you after pasting or picking an earlier command;
   - scrolls the whole window, opens or switches apps, and opens http/https sites;
   - works in the person's own browser (Safari, Chrome and other browsers that tell macOS their page address): fills in fields and presses buttons and links in the page in front. It stays out of Mexerica's own pages, banks and payment sites, password managers on the web, browser settings, saved passwords, extension pages and local files, and out of any page whose address the browser does not tell. With **Keep bots out of browsers** turned on, it stays out of the person's browser altogether;
   - points at things with an arrow and a short note such as "click here", in Show me and Act.
+  - draws freely over the window while it explains: circles, boxes, lines, arrows, freehand paths and a few words, up to 8 at a time. The drawing fades by itself.
   - The HUD shows **You / Skyberga / Now** lines, for example "Now: Clicking Send". When something fails, Live says it aloud and the Now line shows the reason in plain words.
   - Live follows the window or app you switch to without asking again. While you switch, or when no window it may see is in front, Live keeps listening and the picture waits for the next window; it does not pause.
   - If macOS has not given Mexerica **Screen Recording**, Live pauses with "Screen Recording is off" and an **Open Screen Recording** button. Once you turn Mexerica on there, Live comes back by itself.
@@ -48,6 +53,7 @@ With **Allow the modes that act** on (the default), every session starts in **Ac
   - Spend cap: default **$1.00** (min $0.10, max $20.00, warning at **80%**).
   - For Gemini Live Duplex, the estimate counts billed audio and screen time (including silence), plus background reasoning. The elapsed time on screen is not the provider's billed time. Live can stop early to leave room for usage not yet reported (the notice says **close to the cost cap** and shows the estimate; raise the cap in Settings › Skyberga to go on), or pause if usage updates stop arriving (the notice says the provider **stopped reporting usage**; this is not a dropped connection, and **Continue Live** starts a fresh, metered stream). The cap is an estimate, not a guarantee of the final bill.
 - **Floating HUD (`Ctrl+Shift+Space`):** sits in the bottom-right corner (`setContentProtection(true)`), auto-closes after **12 s** idle. The session closes after **30 min** without use; while you use it, it stays open.
+- **Every step is checked:** after each click, key, scroll or opening, Skyberga looks at the screen again. It says a step worked only when it saw something change (**Checked: …**). When it saw nothing change, it says **I could not confirm the result** and asks you to check; it never repeats on its own a step that may already have worked. Typing counts as done only when the field itself shows it. A change in the window is a sign that the step landed, not a promise that the whole task is right.
 - **When a step fails:** the session goes on. The panel says why, and the next request works right away, without starting again.
 
 ## Quick decisions (Desktop)

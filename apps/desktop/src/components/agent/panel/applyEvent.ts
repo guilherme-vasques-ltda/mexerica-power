@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import { outsideSignalsField, toolRiskField } from '../../../mexerica/outside-signals/signals.ts'
+import { approvalMarks, outsideSignalsField } from '../../../mexerica/outside-signals/signals.ts'
 
 import { helperMarks } from './helperMarks.ts'
 import { eventEmittedAt } from './sessionContinuity.ts'
@@ -158,8 +158,7 @@ export function applyEvent(parts: Part[], event: Record<string, unknown>): Part[
     // Native HITL: the SDK paused this tool call awaiting the user's decision.
     // Move the matching card into approval-requested; the render shows the
     // approve/deny buttons and the resubmit carries the response back.
-    const toolCallId = event.toolCallId as string
-    const approvalId = event.approvalId as string
+    const { toolCallId, approvalId } = event as Record<string, string>
     const signature = event.signature as string | undefined
     const source = event.source === 'openab' ? ('openab' as const) : undefined
 
@@ -173,7 +172,8 @@ export function applyEvent(parts: Part[], event: Record<string, unknown>): Part[
               signature,
               ...(source ? { source } : {}),
               ...(event.hasNativeCuaSummary === true ? { hasNativeCuaSummary: true } : {}),
-              ...toolRiskField(event.risk),
+              ...(event.explainable === true ? { explainable: true } : {}),
+              ...approvalMarks(event),
             },
           }
         : p,
