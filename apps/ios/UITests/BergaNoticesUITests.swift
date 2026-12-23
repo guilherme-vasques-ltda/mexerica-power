@@ -56,6 +56,7 @@ final class BergaNoticesUITests: XCTestCase {
         XCTAssertEqual(daily.value as? String, "1")
         XCTAssertFalse(keep.exists, "The offer stays after the choice")
         shot("daily", style)
+        try daily.assertSwitchIsGreen(dark: style == "Dark")
         let writes = try String(contentsOf: sent, encoding: .utf8)
         XCTAssertTrue(writes.contains("keepDaily"), "The choice did not reach the server")
     }

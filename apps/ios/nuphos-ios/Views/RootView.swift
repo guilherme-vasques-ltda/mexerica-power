@@ -94,6 +94,7 @@ struct RootView: View {
         // Mexerica: answers device app calls while open (Mexerica/DeviceApps).
         .mexericaDeviceApps()
         #endif
+        .toggleStyle(SwitchColor())
     }
 
     private var isSignedIn: Bool { session.user != nil }
