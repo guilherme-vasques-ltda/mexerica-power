@@ -157,6 +157,12 @@ function paysNow(label: string, link: boolean): boolean {
   )
 }
 
+/** Page code for the name a page shows next to a field. */
+export const SHOWN_NAME = `((el) => {
+  const by = (el?.getAttribute?.('aria-labelledby') || '').split(/\\s+/).filter(Boolean).map((id) => document.getElementById(id));
+  return [...by, ...(el?.labels ?? [])].map((label) => label?.innerText ?? '').join(' ').replace(/\\s+/g, ' ').trim();
+})`
+
 /** Page code that tells whether an element is a password, code or card field. */
 export const PROTECTED_FIELD = `((el) => {
   if (!el?.getAttribute) return false;
@@ -212,7 +218,7 @@ export function actionFactsScript(action: BrowserAction): string {
     const link = control?.matches?.('a[href]:not([role="button"])') ?? false;
     const textOf = (el) => [el?.getAttribute?.('aria-label'), el?.getAttribute?.('title'), el?.tagName === 'INPUT' ? el.value : el?.innerText].filter(Boolean).join(' ');
     const sentBy = ${action.kind === 'press'} && typed && submits ? [...form.elements].find((el) => el.matches(submitter)) ?? form.querySelector('input[type=image]') : null;
-    const label = (typed ? [control.getAttribute('aria-label'), control.getAttribute('placeholder'), textOf(sentBy)].filter(Boolean).join(' ') : [textOf(control), inside].filter(Boolean).join(' ')).slice(0, 300);
+    const label = (typed ? [control.getAttribute('aria-label'), ${SHOWN_NAME}(control), control.getAttribute('placeholder'), textOf(sentBy)].filter(Boolean).join(' ') : [textOf(control), inside].filter(Boolean).join(' ')).slice(0, 300);
     const loosePassword = () => [...(control?.getRootNode?.() ?? document).querySelectorAll('input[type=password]')].some((el) => !el.form && el.getClientRects().length > 0);
     const beside = form ? has('input[type=password]') : loosePassword();
     return {

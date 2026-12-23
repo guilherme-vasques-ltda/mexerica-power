@@ -60,6 +60,12 @@ const PAGES: Record<string, string> = {
     <input name="late" placeholder="Late" oninput="setTimeout(()=>{this.value=''},300)">
     <label><input type="checkbox" name="terms" aria-label="Terms"> I agree</label>
     <button type="button">Nothing</button><button>Send</button></form>`,
+  '/person': `<title>Person</title><form action="/sent">
+    <label for="doc">CPF</label><input id="doc" name="customer_cpf" placeholder="000.000.000-00" value="111.444.777-35">
+    <label>Full name <input name="n1"></label>
+    <label for="st">State</label><select id="st" name="st"><option>Acre</option><option>Bahia</option></select>
+    <label for="k">Account key</label><input id="k" type="password" name="p">
+    <label for="c">CVV</label><input id="c" name="x9"></form>`,
   '/hang': `<title>Hang</title><script>fetch('/never')</script>`,
   '/busy': `<title>Busy</title><p>private-text</p>
     <button onclick="setInterval(()=>fetch('/ping'),150)">Go</button><script>fetch('/never')</script>`,
@@ -473,6 +479,33 @@ describe.skipIf(!chromePath)('the extension working in this Chrome', () => {
     expect(page?.url).toContain('size=m&phone=%2811%29+98765-4321')
     expect(page?.url).toContain('terms=on')
     expect(sent - already).toBe(1)
+  }, 20_000)
+
+  test('a field comes with the name the page shows, and a personal number never with its value', async () => {
+    await visit('/person')
+    const seen = await look(back)
+
+    expect(seen.elements.map(({ text }) => text)).toEqual([
+      'CPF',
+      'Full name',
+      'State',
+      '[SENSITIVE FIELD] Account key',
+      'CVV',
+    ])
+    expect(JSON.stringify(seen)).not.toContain('111.444')
+    const { status, steps } = await batch([
+      ['CPF', { kind: 'fill', text: '12345678909' }],
+      ['Full name', { kind: 'fill', text: 'Ana' }],
+    ])
+
+    expect(status).toBe('done')
+    expect(steps.map((step) => [step.status, step.changes])).toEqual([
+      ['confirmed', { nothingChanged: true }],
+      ['confirmed', { field: 'Ana' }],
+    ])
+    await inExtension('asked.length = 0; answer = false')
+    expect(await act('CVV', { kind: 'fill', text: '123' })).toMatchObject({ code: 'declined' })
+    await inExtension('answer = true')
   }, 20_000)
 
   test('payments and passwords wait for the person inside a batch too', async () => {

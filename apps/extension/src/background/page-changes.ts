@@ -1,4 +1,4 @@
-import { PROTECTED_FIELD } from './action-lock'
+import { PROTECTED_FIELD, SHOWN_NAME } from './action-lock'
 
 import type { DownloadReport } from './downloads'
 import type { BrowserAction } from '../shared/protocol'
@@ -32,6 +32,8 @@ export type PageChanges = {
   downloads?: DownloadReport[]
 }
 
+/** Page code for a personal number: the Bot may fill it in and sees its name, never what it holds. */
+const PERSONAL_NUMBER = `((el) => /\\b(cpf|cnpj|ssn)\\b/i.test([el.name, el.id, el.getAttribute('aria-label'), el.getAttribute('placeholder'), ${SHOWN_NAME}(el)].filter(Boolean).join(' ').replace(/_/g, ' ')))`
 const POINTER_KINDS = new Set<BrowserAction['kind']>(['click', 'double_click', 'right_click'])
 export const WRITES_FIELD = new Set<BrowserAction['kind']>(['fill', 'type', 'select'])
 const MAX_LINES = 12
@@ -115,7 +117,7 @@ export function pageStateScript(watched?: Watched, moment: 'before' | 'after' = 
         : `pointer && el?.isConnected ? el.matches('input[type=radio]') ? el.checked : writable && active === el : undefined`
     };
     const lines = (document.body?.innerText || '').split('\\n').map((l) => l.replace(/\\s+/g, ' ').trim()).filter(Boolean).slice(0, 2000);
-    const value = pointer || !writable || ${PROTECTED_FIELD}(el) ? undefined : text;
+    const value = pointer || !writable || ${PROTECTED_FIELD}(el) || ${PERSONAL_NUMBER}(el) ? undefined : text;
     return { url: location.href, title: document.title, lines, ...(value === undefined ? {} : { field: value.slice(0, 4000) }), ...(state === undefined ? {} : { control: state }), ...(held === undefined ? {} : { held }) };
   })()`
 }

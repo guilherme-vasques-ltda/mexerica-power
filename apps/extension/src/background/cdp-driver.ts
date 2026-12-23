@@ -1,6 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { attachDebugger, isAttached } from './debugger-hub'
-import { actionFactsScript, actionLock, needsFacts } from './action-lock'
+import { SHOWN_NAME, actionFactsScript, actionLock, needsFacts } from './action-lock'
 import { onDownloadEvent, reportDownloads, startedDownloads } from './downloads'
 import { keyEvents } from './keyboard'
 import { DATA_RESOURCE_TYPES, NetworkDevtoolsTracker } from './network-devtools'
@@ -129,7 +129,7 @@ async function evalInIsolated<T>(tabId: number, expression: string): Promise<T> 
 }
 
 const SNAPSHOT_SCRIPT = `(() => {
-  const SENS = /(pass(word|wd)?|secret|token|otp|totp|2fa|cvv|cvc|card|cpf|cnpj|pin\\b)/i;
+  const SENS = /(pass(word|wd)?|secret|token|otp|totp|2fa|cvv|cvc|card|pin\\b)/i;
   const AUTO = new Set(['current-password','new-password','one-time-code','cc-number','cc-csc','cc-exp']);
   const isSens = (el) => {
     const t = (el.getAttribute('type') || '').toLowerCase();
@@ -155,13 +155,13 @@ const SNAPSHOT_SCRIPT = `(() => {
     map.set(ref, el);
     const sensitive = isSens(el);
     const tag = el.tagName.toLowerCase();
-    const label = (el.getAttribute('aria-label') || el.getAttribute('placeholder') || el.textContent || '').replace(/\\s+/g, ' ').trim().slice(0, 120);
+    const label = (el.getAttribute('aria-label') || ${SHOWN_NAME}(el) || el.getAttribute('placeholder') || (sensitive ? '' : el.textContent) || el.getAttribute('name') || '').replace(/\\s+/g, ' ').trim().slice(0, 120);
     elements.push({
       ref,
       tag,
       ...(el.getAttribute('role') ? { role: el.getAttribute('role') } : {}),
       ...(el.getAttribute('type') ? { type: el.getAttribute('type') } : {}),
-      text: sensitive ? '[SENSITIVE FIELD]' : label,
+      text: sensitive ? ('[SENSITIVE FIELD] ' + label).trim() : label,
       ...(sensitive ? { sensitive: true } : {}),
       rect: { x: Math.round(r.left), y: Math.round(r.top), width: Math.round(r.width), height: Math.round(r.height) },
     });
