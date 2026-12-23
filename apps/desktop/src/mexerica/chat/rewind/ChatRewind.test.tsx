@@ -164,7 +164,7 @@ test('the mark sits under its message and brings the messages back', async () =>
 
 test('a refusal says why', async () => {
   for (const [code, why] of [
-    ['rewind_mixed', /another chat in the same turn/],
+    ['rewind_mixed', /other work at the same time/],
     ['rewind_inside_reply', /last message of that answer/],
   ] as const) {
     failure = Object.assign(new Error(code), { code })

@@ -14,7 +14,7 @@
     <string name="mexerica_rewind_undo_failed">Ndaikatúi oñembojevy pe jevy</string>
     <string name="mexerica_rewind_decision_pending">Embohovái raẽ pe mba’ejerure ojepe’áva.</string>
     <string name="mexerica_rewind_busy">Oĩ gueteri oikóva térã oha’arõva ko ñemongetápe. Eha’arõ opa peve, térã embopyta.</string>
-    <string name="mexerica_rewind_mixed">Ko ñembohovái rire, Bot omba’apo avei ambue ñemongetápe upe jeýpe voi, ha ndaikatúi oñemboja’o. Eha’ã ñembohovái ipyahuvéva ndive.</string>
+    <string name="mexerica_rewind_mixed">Ko ñembohovái rire, Bot ojapo avei ambue tembiapo upe jeýpe voi (ambue ñemongeta, peteĩ automatización, ambue Bot térã ambue tapicha), ha ndaikatúi oñemboja’o. Eha’ã ñembohovái ipyahuvéva ndive.</string>
     <string name="mexerica_rewind_inside_reply">Bot omba’apo gueteri ko marandu rire. Ejevy upe ñembohovái marandu paha peve.</string>
     <string name="mexerica_rewind_changed">Ñemongeta iñambue. Eha’ã jey.</string>
     <string name="mexerica_rewind_connection">Ehecháke ne joaju ha eñeha’ã jey.</string>

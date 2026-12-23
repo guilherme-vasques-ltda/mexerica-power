@@ -238,6 +238,8 @@ describe('host whatsapp service (MEP-397)', () => {
           if (fails) throw new Error('away')
           if ((params as { chatKey?: string }).chatKey === 'STUCK')
             throw Object.assign(new Error('no'), { code: 'internal' })
+          if ((params as { id?: string }).id === 'STUCK')
+            throw Object.assign(new Error('no'), { code: 'internal' })
           if ((params as { id?: string }).id === 'GONE')
             throw Object.assign(new Error('no'), { code: 'unknown_message' })
 
@@ -282,6 +284,49 @@ describe('host whatsapp service (MEP-397)', () => {
     pending = ['STUCK', 'FINE'].map((id) => ({ id, at: new Date(time), ...chat, chatKey: id }))
     await svc.tidy('bot1')
     expect(pending.map(({ id }) => id)).toEqual(['STUCK'])
+    // The same for a transcript, which does not hold the messages past the retention either.
+    pending = []
+    transcripts = ['STUCK', 'T2'].map((waId) => ({ chatKey, waId }))
+    asked.length = 0
+    time += 6 * 60 * 60_000
+    await svc.tidy('bot1')
+    expect(transcripts).toEqual([{ chatKey, waId: 'STUCK' }])
+    expect(asked.map(([method]) => method)).toEqual([
+      'inbox.keepTranscript',
+      'inbox.keepTranscript',
+      'inbox.expire',
+    ])
+  })
+
+  test('unlinking tells apart what WhatsApp did not confirm and what stayed on the computer', async () => {
+    const fake = store(number())
+    const svc = new HostWhatsappService({
+      numbers: { ...fake.store, updateIf: async () => null } as never,
+      notices: {} as never,
+      botAlive: async () => true,
+    })
+    const asked: string[] = []
+    let code: string | undefined
+
+    svc.clientFor = async () =>
+      ({
+        request: async (method: string) => {
+          asked.push(method)
+          if (code && method === 'account.logout') throw Object.assign(new Error('no'), { code })
+
+          return {}
+        },
+      }) as never
+    expect(await svc.disconnect(fake.record as never, false)).toEqual({ unlinked: true })
+    code = 'content_left'
+    expect(await svc.disconnect(fake.record as never, false)).toEqual({
+      unlinked: true,
+      contentLeft: true,
+    })
+    expect(asked).toEqual(['account.logout', 'account.logout'])
+    code = 'not_connected'
+    expect(await svc.disconnect(fake.record as never, false)).toEqual({ unlinked: false })
+    expect(asked.at(-1)).toBe('account.stop')
   })
 
   test('while the owner picked no time to keep messages, nothing is deleted for its age', async () => {

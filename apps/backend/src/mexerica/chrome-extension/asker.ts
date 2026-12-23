@@ -77,6 +77,8 @@ async function askedInChat({ id, from, began }: AskChat, ownerId: string, sessio
     const metadata = parseMessageMetadata(post.metadata)
 
     if (!metadata) continue
+    // What this Bot itself wrote there opened no turn of its own.
+    if (metadata.askedByOthers && metadata.sender.id !== sessionId) return false
     if (writtenByOwner(metadata, ownerId) || metadata.askedBy === ownerId) asked = true
     else if (metadata.sender.type === 'user' || metadata.askedBy) return false
     else if (metadata.sender.type === 'system' && OUTSIDE_SENDER.test(metadata.sender.id))
@@ -141,6 +143,16 @@ export async function askMark(turn: Asker): Promise<{ askedByOthers?: true }> {
   return (await askedByOwner(turn)) ? {} : { askedByOthers: true }
 }
 
+/** The same for what a Bot, or the Task that speaks for it, posts in a chat. */
+export async function postMark(sessionId: string, asGuest: boolean) {
+  const writer = asGuest
+    ? null
+    : await agentConversations().findOne({ sessionId }, { projection: { userId: 1 } })
+
+  // A guest turn is for whoever wrote in the chat, never for the Bot's owner.
+  return writer ? askMark({ userId: writer.userId, sessionId }) : { askedByOthers: true as const }
+}
+
 /** The same for the turn another conversation was in when it sent a message. */
 async function sentForOwner(sessionId: string, sentAt: string, ownerId: string) {
   const asks = (await askRecord(sessionId))?.mexericaChromeAsks ?? []
@@ -161,8 +173,9 @@ async function askerOf(
   const { sender, askedBy, askedByOthers, sourceSessionId, sentAt } = metadata
 
   if (sender.type === 'user') return writtenByOwner(metadata, ownerId) ? 'owner' : 'others'
+  if (askedByOthers) return 'others'
   if (sender.type === 'agent') {
-    if (askedByOthers || !(await fromOwnAgent(metadata, ownerId))) return 'others'
+    if (!(await fromOwnAgent(metadata, ownerId))) return 'others'
 
     return !sourceSessionId || (await sentForOwner(sourceSessionId, sentAt, ownerId))
       ? 'owner'

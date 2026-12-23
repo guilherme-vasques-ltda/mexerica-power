@@ -113,6 +113,7 @@ enum MexericaWhatsappText {
     static let disconnectBody = String(localized: "The bot stops reading and answering on WhatsApp.")
     static let forget = String(localized: "Turn off here only")
     static let forgetHint = String(localized: "WhatsApp can't be reached now. You can turn the number off here and remove the device on your phone.")
+    static let contentLeft = String(localized: "Some WhatsApp data is still on the bot's computer. To try deleting it again, connect WhatsApp and disconnect it once more.")
     static let removeOnPhone = String(localized: "Turned off. Also remove this device in WhatsApp > Linked devices on your phone.")
 
     static func failure(_ code: String?) -> String {

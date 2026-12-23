@@ -29,6 +29,8 @@ export type ThreadTurn = ThreadActor & {
   targetSessionId: string
   messageId: string
   prompt: string
+  /** Mexerica: known by the caller, when the work it hands over is not the sender's own. */
+  askedByOthers?: true
 }
 
 export async function authorizeThreadActor(actor: ThreadActor): Promise<AgentConversation> {
@@ -245,7 +247,7 @@ export async function startThreadTurn(data: ThreadTurn) {
     source: 'agent.thread',
     sourceSessionId: data.sessionId,
     sentAt: new Date().toISOString(),
-    ...(await askMark(data)),
+    ...(data.askedByOthers ? { askedByOthers: true } : await askMark(data)),
   })
 
   run.catch((error: unknown) => {

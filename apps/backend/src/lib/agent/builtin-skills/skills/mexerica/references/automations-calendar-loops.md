@@ -180,6 +180,8 @@ A workflow is a short sequence of steps that runs inside one project, with a Bot
   - The server owner can turn repairs off; the template then disappears and new repairs do not start.
 - **Limits:** by default a workflow runs up to **2 runs at once**; a team runs up to **10** at once, and one workflow can have at most **20 open runs** waiting at once. Ended runs stay listed for **7 days** from the project list, and stored runs are cleaned up after **30 days**.
 - **Who can do what:** people who see the project can read its workflows and runs; people who can edit the project create, enable or remove workflows; anyone who sees the project and is not a Viewer can start runs, pause, resume, approve or cancel them, and choose how to go on after a failed step. When the workflow repairs an automation, only the owner of that automation makes that choice.
+- **When who created it loses access:** a workflow wakes the Bot of the person who created it, so it runs only while that person sees the project, is not a Viewer and keeps the Bot conversation in the project. After that, a run already open stops at its next agent step as a failed step, and someone else can hand it to a Bot of their own. A new run does not start; create another workflow.
+- **When the project is deleted:** its open runs are cancelled, in about 30 seconds. The workflows are not erased, but none of them starts again.
 - **Server switch:** the server owner can turn Workflows off for the whole server; when off, apps do not show them and their routes answer not found. Bots report finished agent stages and can start an enabled workflow only from the workflow's own conversation; a step handed to another Bot is reported from that Bot's conversation.
 
 ## One-time checks

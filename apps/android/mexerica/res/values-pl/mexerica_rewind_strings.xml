@@ -14,7 +14,7 @@
     <string name="mexerica_rewind_undo_failed">Nie udało się cofnąć przewinięcia</string>
     <string name="mexerica_rewind_decision_pending">Najpierw odpowiedz na otwartą prośbę.</string>
     <string name="mexerica_rewind_busy">W tej rozmowie coś jeszcze trwa lub czeka. Poczekaj na koniec albo to zatrzymaj.</string>
-    <string name="mexerica_rewind_mixed">Po tej odpowiedzi Bot w tej samej turze pracował też w innym czacie, więc nie da się ich rozdzielić. Spróbuj z nowszą odpowiedzią.</string>
+    <string name="mexerica_rewind_mixed">Po tej odpowiedzi Bot wykonywał jednocześnie też inną pracę (inny czat, automatyzacja, inny Bot lub inna osoba), więc nie da się ich rozdzielić. Spróbuj z nowszą odpowiedzią.</string>
     <string name="mexerica_rewind_inside_reply">Bot pracował dalej po tej wiadomości. Przewiń do ostatniej wiadomości tej odpowiedzi.</string>
     <string name="mexerica_rewind_changed">Rozmowa się zmieniła. Spróbuj ponownie.</string>
     <string name="mexerica_rewind_connection">Sprawdź połączenie i spróbuj ponownie.</string>

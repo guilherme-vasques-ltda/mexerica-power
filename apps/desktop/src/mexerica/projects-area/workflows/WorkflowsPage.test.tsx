@@ -876,6 +876,19 @@ test('maps start and toggle errors to hand-written toasts', async () => {
         ),
       'disabled toast',
     )
+    failures.startWorkflowRun = {
+      status: 409,
+      code: 'workflow_creator_without_access',
+      message: 'No access',
+    }
+    await click(button(view.container, 'Iniciar execução'))
+    await settle(
+      () =>
+        messages.includes(
+          'Este fluxo de trabalho não pode começar: quem o criou perdeu o acesso a este projeto, ou a conversa do Bot saiu do projeto. Crie outro fluxo de trabalho.',
+        ),
+      'creator without access toast',
+    )
     const switchButtons = [...view.container.querySelectorAll('[role="switch"]')]
 
     await click(switchButtons[1])

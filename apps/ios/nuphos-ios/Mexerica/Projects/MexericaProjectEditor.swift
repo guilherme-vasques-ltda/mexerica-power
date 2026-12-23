@@ -128,6 +128,7 @@ struct MexericaProjectEditor: View {
                 Button("Cancel", role: .cancel) {}
             } message: {
                 Text("Its tasks and Bots stay, out of any project. The repositories on GitHub are not touched.")
+                    + Text(verbatim: " ") + Text("Workflow runs still open are cancelled.")
             }
             .interactiveDismissDisabled(saving)
         }

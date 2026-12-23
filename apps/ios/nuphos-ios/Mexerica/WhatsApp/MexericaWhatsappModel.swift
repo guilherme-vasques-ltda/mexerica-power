@@ -178,6 +178,7 @@ final class MexericaWhatsappModel {
             self.canForget = false
             self.endLinking()
             if answer.result == "stopped" || answer.result == "forgotten" { self.notice = MexericaWhatsappText.removeOnPhone }
+            if answer.result == MexericaWhatsapp.contentLeft { self.notice = MexericaWhatsappText.contentLeft }
         }
     }
 

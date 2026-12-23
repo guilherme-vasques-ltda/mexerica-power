@@ -203,6 +203,12 @@ struct MexericaWhatsappTests {
         await transcribing.disconnect(local: true)
         check(withRoute.calls.last == "disconnect true" && !transcribing.canForget && transcribing.number?.state == "off", "turned off here")
         check(transcribing.notice == MexericaWhatsappText.removeOnPhone, "asks to remove the device on the phone")
+        // Content left on the bot's computer is told apart; an older server never says it.
+        check(W.disconnectResult(json(#"{"result":"stopped","contentLeft":true}"#)) == W.contentLeft, "content left read")
+        check(W.disconnectResult(json(#"{"result":"stopped"}"#)) == "stopped", "an older answer stays as it was")
+        withRoute.disconnectAnswer = .success(W.contentLeft)
+        await transcribing.disconnect()
+        check(transcribing.notice == MexericaWhatsappText.contentLeft, "says what stayed on the bot's computer")
         // Contacts: listed only where the offer has `inbox`; a 404 also hides them. Never messages or deleting.
         check(caps?.inbox == true, "inbox offered")
         let noInbox = W.capabilities(json(offer.replacingOccurrences(of: #","inbox":{"retentionDays":[7,30,90],"defaultRetentionDays":30}"#, with: "")))
