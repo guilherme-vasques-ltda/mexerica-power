@@ -234,23 +234,30 @@ export function createQuickRunner(deps: QuickRunnerDeps) {
     ): Promise<QuickRunResult> {
       const flags = deps.flags()
 
-      if (!flags.quick || !flags.instant) return { handled: false }
+      if (!flags.quick) return { handled: false }
       const start = clock()
       const intent = parseInstantCommand(text)
 
-      if (!intent) return { handled: false }
+      // Pausing and continuing by a written word work with instant commands off, as by voice.
+      if (!intent || (!flags.instant && intent.kind !== 'control')) return { handled: false }
       if (deps.supports && !deps.supports(intent.kind)) return { handled: false }
       const current = deps.session()
 
       if (!current) return fail(intent.kind, 'none', start, 'quick_not_allowed')
       const { grant, paused, screenLocked } = current
 
-      // Clear / pause / stop / cancel always work in any mode, even over protected apps.
+      // With nothing paused, "continue" is an answer to whoever is in the conversation.
+      if (intent.kind === 'control' && intent.action === 'resume' && !paused)
+        return { handled: false }
+      // Clear / pause / resume / stop / cancel always work in any mode, even over protected apps.
       if (intent.kind === 'clear' || intent.kind === 'control') {
         cache.invalidate()
         if (intent.kind === 'clear') await deps.clearInk()
         else if (intent.action === 'pause') await deps.pauseSession()
-        else if (intent.action === 'stop') {
+        else if (intent.action === 'resume') {
+          if (!(await deps.resumeSession()))
+            return fail(intent.kind, grant.mode, start, 'quick_paused')
+        } else if (intent.action === 'stop') {
           lastScroll = null
           await deps.stopSession()
         } else await deps.cancelPending()

@@ -47,7 +47,8 @@ export type QuickVoiceDeps = {
   isExecuting: () => boolean
   getActionQueue: () => { dispatched: readonly ActionRef[]; pending: readonly ActionRef[] }
   invalidatePendingActions: (ids: readonly string[]) => Promise<void> | void
-  onControl: (action: LocalVoiceControlAction) => Promise<void> | void
+  /** False when the word asked for nothing here, so it is part of the conversation. */
+  onControl: (action: LocalVoiceControlAction) => Promise<boolean | void> | void
   onInstant: (text: string) => Promise<QuickRunResult>
   onForwardText: (text: string, meta: { correction: boolean }) => Promise<void> | void
   onPhase?: (phase: QuickVoicePhase) => void
@@ -155,7 +156,12 @@ export function createQuickVoiceController(deps: QuickVoiceDeps) {
         if (pendingIds.length > 0) await deps.invalidatePendingActions(pendingIds)
         if (decision.action === 'stop') wake.reset()
       }
-      await deps.onControl(decision.action)
+      if ((await deps.onControl(decision.action)) === false) {
+        await deps.onForwardText(text, { correction: false })
+        log(text.length, 'forward', earlyUsed)
+
+        return
+      }
       log(text.length, 'control', earlyUsed)
 
       return

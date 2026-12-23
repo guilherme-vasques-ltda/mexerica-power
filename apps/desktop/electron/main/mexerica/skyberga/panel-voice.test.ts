@@ -27,6 +27,7 @@ function rig(over: { granted?: boolean; allow?: boolean } = {}) {
     asked: 0,
     /** What the recognizer finishes with when the microphone closes. */
     last: '',
+    obeys: true,
     fail: null as Extract<AsrEvent, { type: 'error' }>['code'] | null,
     result: { handled: false } as QuickRunResult,
   }
@@ -73,7 +74,11 @@ function rig(over: { granted?: boolean; allow?: boolean } = {}) {
         return over.allow ?? true
       },
     },
-    control: (action) => void controls.push(action),
+    control: (action) => {
+      controls.push(action)
+
+      return state.obeys
+    },
     instant: (text) => {
       ran.push(text)
 
@@ -165,7 +170,23 @@ test('a short command happens instead of being written, and a refusal is said', 
   await settle()
   f.voice.request('stopVoice')
   await settle()
-  assert.deepEqual(f.controls, ['stop'])
+  assert.deepEqual(f.controls, ['pause'])
+  f.voice.dispose()
+})
+
+test('"continue" goes on with what is paused, and is sent when nothing is', async () => {
+  const f = rig()
+
+  f.state.quick.voiceContinuous = true
+  f.voice.refresh()
+  await settle()
+  f.say({ type: 'final', text: 'Skyberga, continua' })
+  await settle()
+  assert.deepEqual([f.controls, f.sent], [['resume'], []])
+  f.state.obeys = false
+  f.say({ type: 'final', text: 'Skyberga, continua' })
+  await settle()
+  assert.deepEqual(f.sent, ['continua'])
   f.voice.dispose()
 })
 

@@ -29,7 +29,7 @@ export type PanelVoiceOptions = {
   /** Live has the microphone while it is on. */
   liveOn: () => boolean
   microphone: { granted: () => boolean; ask: () => Promise<boolean> }
-  control: (action: LocalVoiceControlAction) => Promise<void> | void
+  control: (action: LocalVoiceControlAction) => Promise<boolean | void> | boolean | void
   instant: (text: string) => Promise<QuickRunResult> | QuickRunResult
   /** Sends what was said after the wake word, or with the button held, to the conversation. */
   send: (text: string) => void
@@ -90,7 +90,8 @@ export function createPanelVoice(options: PanelVoiceOptions) {
     onControl: async (action) => {
       if (!here(speaker)) return
       options.used()
-      await options.control(action)
+
+      return options.control(action)
     },
     onInstant: async (text) => {
       const by = speaker
