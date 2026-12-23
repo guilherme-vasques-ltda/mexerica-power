@@ -31,7 +31,7 @@ type Sessions = Pick<SkybergaSessionController, 'grant' | 'snapshot' | 'command'
 
 export function createWork(controller: Sessions, readyMs = READY_MS) {
   let current: { sessionId: string; abort: AbortController } | null = null
-  /** Moves at each pause, so a Continue still waiting for the executor gives way to it. */
+  /** Moves at each pause asked here, also while already paused: a waiting Continue gives way. */
   let pauses = 0
 
   let activity: Activity = { step: null, needs: null, hold: false, by: null }
@@ -109,13 +109,16 @@ export function createWork(controller: Sessions, readyMs = READY_MS) {
     /** False while something still keeps it paused, such as a password field in focus. */
     async resume(): Promise<boolean> {
       const asked = pauses
+      const from = controller.grant()
       const deadline = AbortSignal.timeout(readyMs)
 
       for (;;) {
         const now = session()
 
-        if (!now || asked !== pauses) return false
+        if (!now || now.grant.sessionId !== from?.sessionId || asked !== pauses) return false
         if (now.snapshot.state !== 'paused_human') return true
+        // Another pause, from the panel or the keyboard, is newer than this Continue.
+        if (now.grant.generation !== from.generation) return false
         if (now.snapshot.canResume) return (await command('resume'))?.ok === true
         if (deadline.aborted) return false
         await change(deadline)
