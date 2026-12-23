@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
 
 import { outcomeOf, partOf, selectSuites, verdictOf } from './db-tests.mjs'
@@ -75,4 +76,31 @@ test('only a failure that repeats and is not listed is new', () => {
   const crash = { ok: false, failed: [], skipped: [] }
 
   assert.equal(outcomeOf('s', [crash, crash], { s: { '*': 'MEP-1' } }), 'new')
+})
+
+test('a new round cancels only an older one of the same event and pull request or branch', () => {
+  const workflow = readFileSync(
+    new URL('../../.github/workflows/mexerica-db-tests.yml', import.meta.url),
+    'utf8',
+  )
+  const [, template] = workflow.match(
+    /^concurrency:\n {2}group: (.+)\n {2}cancel-in-progress: true$/m,
+  )
+  const group = (github) =>
+    template.replace(/\$\{\{ (.+?) \}\}/g, (_, expression) =>
+      new Function('github', `return ${expression}`)({ event: { pull_request: {} }, ...github }),
+    )
+  const main = { ref: 'refs/heads/main' }
+  const pull = (number) => ({
+    event_name: 'pull_request',
+    ref: `refs/pull/${number}/merge`,
+    event: { pull_request: { number } },
+  })
+
+  assert.notEqual(
+    group({ ...main, event_name: 'schedule' }),
+    group({ ...main, event_name: 'workflow_dispatch' }),
+  )
+  assert.notEqual(group(pull(1)), group(pull(2)))
+  assert.equal(group(pull(1)), group(pull(1)))
 })
