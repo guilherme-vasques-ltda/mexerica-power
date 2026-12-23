@@ -52,6 +52,14 @@ final class ProvaPlanoPtUITests: XCTestCase {
                                "waitUntil": now + 600_000, "sevenDaysUntil": now + 604_800_000]]]]]
         entry["body"] = body
         responses[key] = entry
+        // The chat list is polled too: it must report this same turn, or the card stops being answerable.
+        var list = try XCTUnwrap(responses["GET /agent/conversations"] as? [String: Any])
+        var listing = try XCTUnwrap(list["body"] as? [String: Any])
+        var chats = try XCTUnwrap(listing["conversations"] as? [[String: Any]])
+        for at in chats.indices where chats[at]["sessionId"] as? String == "dock-a" { chats[at]["runtimeState"] = body["runtimeState"] }
+        listing["conversations"] = chats
+        list["body"] = listing
+        responses["GET /agent/conversations"] = list
         responses["POST /agent/conversations/dock-a/tool-approvals/call-plan"] = ["status": 200, "body": ["ok": true]]
         try write(responses)
         launch(style, ["-open-links", "https://web.mexerica.app/teams/\(team)/agent/dock-a"])
