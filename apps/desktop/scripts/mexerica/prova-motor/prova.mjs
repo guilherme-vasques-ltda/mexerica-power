@@ -96,6 +96,42 @@ const valor = async (motor, janela) =>
   (await elementos(motor, janela)).find((elemento) => papelDeTexto.test(elemento.role ?? ''))
     ?.value ?? ''
 
+// THROWAWAY: which condition makes the driver refuse Ctrl+S in front.
+{
+  const web = await abrir(soNavegador(pasta))
+  const mesa = await abrir(trava(pasta, 'mesa', [so.editor], so.porJanela))
+  await web.chamar('browser_prepare', { allow_launch: true, profile: { mode: 'isolated_new' } })
+  await espera(3000)
+  const caixa = async (editor, prazo) => ate(async () => (await janelas()).find((j) => j.pid === editor.pid && j.window_id !== editor.window_id), prazo)
+  const conta = {}
+  for (let vez = 0; vez < 25; vez++) {
+    for (const modo of ['now', 'wait 300', 'wait 1000', 'wait 3000', 'bring', 'again']) {
+      so.matarEditor()
+      await espera(500)
+      const antigas = new Set((await janelas()).map((j) => j.window_id))
+      await mesa.chamar('launch_app', so.abrirEditor(path.join(pasta, 'x.txt')))
+      const editor = await ate(async () => (await janelas()).find((j) => !antigas.has(j.window_id) && nome(j).includes(so.editorNome)), 15000)
+      if (!editor) { console.log('no editor'); continue }
+      await mesa.chamar('type_text', { ...ref(editor), element_token: await ficha(mesa, editor), text: 'abc' })
+      if (modo.startsWith('wait')) await espera(Number(modo.slice(5)))
+      let extra = ''
+      if (modo === 'bring') { const b = await mesa.chamar('bring_to_front', ref(editor)); extra = `${b.ms.toFixed(0)} ms ${b.erro ? b.texto.slice(0, 150) : 'brought'}` }
+      const atalho = async () => mesa.chamar('hotkey', { ...ref(editor), element_token: await ficha(mesa, editor), keys: ['ctrl', 's'], delivery_mode: 'foreground' })
+      let r = await atalho()
+      const primeiro = r.erro
+      const texto = r.texto.slice(0, 110)
+      let abriu = Boolean(await caixa(editor, 2500))
+      if (primeiro && modo === 'again') { extra = `dialog before the second: ${abriu}`; r = await atalho(); abriu = Boolean(await caixa(editor, 2500)); extra += `, second ${r.erro ? 'ERROR ' + r.texto.slice(0, 90) : 'ok'}` }
+      const c = (conta[modo] ??= { n: 0, refused: 0, opened: 0, refusedButOpened: 0 })
+      c.n++; if (primeiro) c.refused++; if (abriu) c.opened++; if (primeiro && abriu && modo !== 'again') c.refusedButOpened++
+      console.log(`TRIAL ${modo} | ${primeiro ? 'REFUSED ' + texto : 'ok'} | dialog ${abriu} | ${r.ms.toFixed(0)} ms | ${extra}`)
+    }
+  }
+  console.log('TOTAL ' + JSON.stringify(conta))
+  so.matarEditor()
+  process.exit(0)
+}
+
 let janelaAlvo
 
 async function destino() {
