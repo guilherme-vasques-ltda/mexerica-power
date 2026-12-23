@@ -39,20 +39,23 @@ test('an existing explicit list is kept, and the switch still turns it off', () 
   })
 })
 
-test('Rank Agents is on by default and only its own switch turns it off', () => {
-  const rankAgents = (env: Record<string, string>) => {
+test.each([
+  ['rankAgents', 'MEXERICA_RANKAGENTS'],
+  ['bling', 'MEXERICA_BLING'],
+])('%s is on by default and only its own switch turns it off', (key, name) => {
+  const read = (env: Record<string, string>) => {
     const script = `import { mexericaOfficialMcpConfig } from ${JSON.stringify(
       new URL('./mexerica-official-mcp.ts', import.meta.url).pathname,
-    )}; console.log(mexericaOfficialMcpConfig().rankAgents)`
+    )}; console.log(mexericaOfficialMcpConfig()[${JSON.stringify(key)}])`
 
     return Bun.spawnSync([process.execPath, '--no-env-file', '-e', script], { env })
       .stdout.toString()
       .trim()
   }
 
-  expect(rankAgents({})).toBe('true')
-  expect(rankAgents({ MEXERICA_OFFICIAL_MCP_PROVIDERS: 'titanos' })).toBe('true')
-  expect(rankAgents({ MEXERICA_RANKAGENTS: 'false' })).toBe('false')
+  expect(read({})).toBe('true')
+  expect(read({ MEXERICA_OFFICIAL_MCP_PROVIDERS: 'titanos' })).toBe('true')
+  expect(read({ [name]: 'false' })).toBe('false')
 })
 
 test('the three newest providers follow the same switch', () => {
