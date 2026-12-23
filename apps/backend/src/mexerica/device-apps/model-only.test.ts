@@ -89,19 +89,33 @@ describe('the location reaches the model only, never the chat', () => {
   })
 
   // Grok wraps every call in its own `use_tool`, and the dispatcher once more.
-  const asked = { app: 'health', operation: 'daily_summary', arguments: { kinds: ['steps'] } }
-  const wrapped: Record<string, [string, Record<string, unknown>]> = {
-    Grok: ['nuphos-tools__device_app', asked],
-    'Grok through the dispatcher': [
-      'nuphos-tools__nuphos_tool',
-      { tool: 'device_app', arguments: asked },
+  const sealed = [
+    [{ app: 'location', operation: 'current_location' }, '{"latitude":-12.3456789}', SPOT],
+    [
+      { app: 'health', operation: 'daily_summary', arguments: { kinds: ['steps'] } },
+      '{"steps":98431}',
+      '98431',
     ],
-  }
+  ] as const
+  const wrapped = sealed.flatMap(([asked, text, secret]) => [
+    {
+      from: `${asked.app} from Grok`,
+      name: 'nuphos-tools__device_app',
+      input: asked,
+      text,
+      secret,
+    },
+    {
+      from: `${asked.app} from Grok through the dispatcher`,
+      name: 'nuphos-tools__nuphos_tool',
+      input: { tool: 'device_app', arguments: asked },
+      text,
+      secret,
+    },
+  ])
 
-  test.each(Object.entries(wrapped))('a health call from %s keeps no number', (_from, call) => {
-    const [name, input] = call
+  test.each(wrapped)('a wrapped call keeps no reading: $from', ({ name, input, text, secret }) => {
     const rawInput = { tool_name: name, tool_input: input }
-    const text = '{"steps":98431}'
 
     for (const end of [
       { status: 'completed', rawOutput: { content: [{ type: 'text', text }] } },
@@ -127,7 +141,7 @@ describe('the location reaches the model only, never the chat', () => {
       }
 
       expect(log.list()).toHaveLength(1)
-      expect(JSON.stringify([frames, log.list()])).not.toContain('98431')
+      expect(JSON.stringify([frames, log.list()])).not.toContain(secret)
     }
   })
 
@@ -137,6 +151,7 @@ describe('the location reaches the model only, never the chat', () => {
       shownToolOutput(`_${tool}`, { tool_name: `nuphos-tools__${tool}`, tool_input: input }, output)
 
     expect(grok('device_app', { app: 'calendar' })).toBe(output)
+    expect(grok('memory_get', { app: 'location' })).toBe(output)
     expect(grok('memory_get', { app: 'health' })).toBe(output)
     expect(grok('nuphos_tool', { tool: 'memory_get', arguments: {} })).toBe(output)
     expect(grok('device_app', {})).toBeNull()

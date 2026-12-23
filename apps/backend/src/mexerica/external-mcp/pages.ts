@@ -5,7 +5,14 @@ import { browserFavicon } from '@/mexerica/browser-brand'
 import { browserPage, providerButton } from '@/mexerica/browser-page'
 import { languageFromAcceptLanguage, normalizeLanguage } from '@/mexerica/error-copy'
 
-import { CONSENT_PATH, DURATIONS, MANAGE_PATH, SIGN_IN_PATH, SIGN_OUT_PATH } from './contract'
+import {
+  CONSENT_PATH,
+  DURATIONS,
+  MANAGE_PATH,
+  SECOND_FACTOR_PATH,
+  SIGN_IN_PATH,
+  SIGN_OUT_PATH,
+} from './contract'
 import copyJson from './copy.json'
 
 import type { TeamChoice } from './bots'
@@ -117,6 +124,12 @@ function signInFields(lang: SupportedLanguage, state: SignInStep) {
   return `${alert(lang, state.error)}${field('email', 'email', 'type="email" autocomplete="email"')}<button>${say(lang, 'sendCode')}</button>`
 }
 
+/** Why the sign-in is asked: the app that wants access, or the person's own list of apps. */
+const signInWhy = (lang: SupportedLanguage, asker: Asker | null) =>
+  asker
+    ? `<p>${say(lang, 'signInWhy', { app: appName(lang, asker.name) })}</p>${askerNotice(lang, asker)}`
+    : `<p>${say(lang, 'signInManage')}</p>`
+
 /** The official sign-in, before any team or Bot is named. */
 export function signInPage(
   lang: SupportedLanguage,
@@ -128,9 +141,6 @@ export function signInPage(
   },
 ) {
   const { asker, state } = opts
-  const why = asker
-    ? `<p>${say(lang, 'signInWhy', { app: appName(lang, asker.name) })}</p>${askerNotice(lang, asker)}`
-    : `<p>${say(lang, 'signInManage')}</p>`
   const next = encodeURIComponent(afterSignIn(asker?.handle ?? ''))
   const providers = state.step === 'email' ? opts.providers : []
   const links = providers.map(({ id, name }) =>
@@ -149,9 +159,44 @@ export function signInPage(
   return page(
     lang,
     'signIn',
-    `${why}${offered}<form method="post" action="${SIGN_IN_PATH}">${hidden('request', asker?.handle ?? '')}${signInFields(lang, state)}</form>${again}`,
+    `${signInWhy(lang, asker)}${offered}<form method="post" action="${SIGN_IN_PATH}">${hidden('request', asker?.handle ?? '')}${signInFields(lang, state)}</form>${again}`,
   )
 }
+
+export type SecondFactor = {
+  mfaToken: string
+  next?: string
+  /** The sign-in also connected Google or Apple to the account. */
+  linked?: boolean
+  error?: CopyKey
+}
+
+/** The second factor of a sign-in with Google or Apple that started in the browser. */
+export const secondFactorPage = (
+  lang: SupportedLanguage,
+  opts: SecondFactor & { asker: Asker | null },
+) =>
+  page(
+    lang,
+    'signIn',
+    `${opts.asker || opts.next === MANAGE_PATH ? signInWhy(lang, opts.asker) : ''}<form method="post" action="${SECOND_FACTOR_PATH}">${hidden('next', opts.next ?? '')}${opts.linked ? hidden('linked', '1') : ''}${signInFields(lang, { step: 'mfa', mfaToken: opts.mfaToken, error: opts.error })}</form><a class="switch" href="${escapeHtml(opts.next ?? '/auth/social/login')}">${say(lang, 'signIn')}</a>`,
+  )
+
+export type SignInFailure =
+  'failedCancelled' | 'failedEmail' | 'failedProvider' | 'failedApp' | 'failedRetry'
+
+/** Why Google or Apple did not sign the person in, with the way back to where they started. */
+export const signInFailedPage = (
+  lang: SupportedLanguage,
+  why: SignInFailure,
+  provider: string,
+  next: string,
+) =>
+  page(
+    lang,
+    'signIn',
+    `<p role="alert">${say(lang, why, { provider })}</p><a class="btn" href="${escapeHtml(next)}">${say(lang, 'startAgain')}</a>`,
+  )
 
 const choice = (type: 'checkbox' | 'radio', name: string, value: string, label: string) =>
   `<label class="choice"><input type="${type}" name="${name}" value="${escapeHtml(value)}"${type === 'radio' ? ' required' : ''}><span>${label}</span></label>`

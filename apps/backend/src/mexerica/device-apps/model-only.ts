@@ -1,5 +1,5 @@
-// The location (MEP-194) and the health summary (MEP-1785) a device app reads go to the model only. The runtime also reports each
-// tool's result to the server, which streams it to the chat, mirrors that stream to Redis for a
+// The location (MEP-194) and the health summary (MEP-1785) a device app reads go to the model only.
+// The runtime also reports each tool's result to the server, which streams it to the chat, mirrors that stream to Redis for a
 // reopened tab and keeps it in the turn's steps; the answer of such a call reaches none of them.
 import { DEVICE_APP_TOOL } from './approval'
 import { isSealedApp } from './types'

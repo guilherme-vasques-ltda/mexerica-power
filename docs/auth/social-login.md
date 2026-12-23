@@ -21,7 +21,10 @@ SameSite=Lax `__Host-nuphos-social` cookie. `/auth/social/session` returns the
 current browser user, never the session token. This does not change the separate
 `nuphos-landingpage` repository or its existing session cookie contract. That
 website must integrate this endpoint before its own UI can offer Apple login.
-No cross-origin redirects or arbitrary return URLs are accepted.
+No cross-origin redirects or arbitrary return URLs are accepted. An account with
+two-factor authentication answers its second factor on `/auth/social/second-factor`
+before that cookie exists. A failed sign-in logs `auth.social.failed` with the
+provider and the reason code; the page never shows the code.
 
 The chooser's `X-Nuphos-Social-Providers` header lists the configured providers
 (for example `google,apple`). The desktop reads it before registration, shows a
