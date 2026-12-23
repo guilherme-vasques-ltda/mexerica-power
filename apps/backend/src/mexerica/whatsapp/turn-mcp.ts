@@ -100,6 +100,8 @@ function batchDeps(deps: TurnMcpDeps, credential: string, current: () => LiveTur
 
   return {
     ...deps,
+    // People outside the team woke this turn: it answers in text, never with the bot's files.
+    file: undefined,
     numbers: {
       get: async (botId) => {
         read = await deps.numbers.get(botId)
