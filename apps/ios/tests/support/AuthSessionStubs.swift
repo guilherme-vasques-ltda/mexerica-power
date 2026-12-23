@@ -112,6 +112,7 @@ enum TransferFiles {
 }
 
 enum MexericaOfflineSend {
+    static func eraseUnclaimed(signedIn: [String]) {}
     nonisolated(unsafe) static var erased: [String] = []
     static func signedOut(_ id: String) { erased.append(id) }
     static func deactivate() {}

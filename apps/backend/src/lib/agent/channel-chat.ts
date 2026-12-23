@@ -267,7 +267,14 @@ export async function notifyAgent(
   // The title is a member's words, so it travels only in the metadata.
   const metadata = channelNoticeSender(channel.teamId, channel, wakeName(channel))
 
-  const resumed = person !== undefined && (await endPauseByMessage(sessionId, person))
+  // A teammate carries on only what stopped in this chat, never what the owner left open elsewhere.
+  const resumed =
+    person !== undefined &&
+    (await endPauseByMessage(
+      sessionId,
+      person,
+      person === agent.userId ? undefined : channel.sessionId,
+    ))
 
   // An agent's posts still wait for the turn to end: one wake per turn (#1458).
   if (!fromAgent && (await steerRunningTurn(agent, channel, metadata))) return true

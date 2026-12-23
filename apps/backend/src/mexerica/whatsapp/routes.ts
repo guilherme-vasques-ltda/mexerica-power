@@ -11,9 +11,9 @@ import { zv } from '@/lib/validate'
 import { BridgeError } from './bridge-client'
 import { whatsappCapabilities } from './capabilities'
 import { addInboxRoutes } from './inbox-routes'
-import { replyLimitsOf } from './reply-limits'
+import { numberView } from './number-view'
 import { guardWhatsappRoutes, ownedBy } from './route-guards'
-import { readSettings, retentionOf, RISK_NOTICE_VERSION, settingsBody } from './settings'
+import { RISK_NOTICE_VERSION, settingsBody } from './settings'
 import { stillAllowedOf } from './stream-access'
 
 import type { ContactPictures } from './contact-pictures'
@@ -61,25 +61,6 @@ const disconnectQuery = z.object({ local: z.enum(['true', 'false']).optional() }
  * off here but the phone may still list the device, which the person removes on the phone.
  */
 export type DisconnectResult = 'unlinked' | 'stopped' | 'forgotten' | 'already-off'
-
-/** What the app sees of a number: never the session, the QR history or the full number. */
-export function numberView(number: WhatsappNumber | null) {
-  return {
-    state: number?.state ?? 'off',
-    maskedNumber: number?.maskedNumber ?? null,
-    pairedAt: number?.pairedAt?.toISOString() ?? null,
-    settings: {
-      ...readSettings(number?.settings),
-      retentionDays: retentionOf(number),
-      replyLimits: replyLimitsOf(number),
-      botReadsHistory: number?.botReadsHistory === true,
-    },
-    riskAccepted: number?.risk?.version === RISK_NOTICE_VERSION,
-    turnRefusal: number?.turnRefusal
-      ? { reason: number.turnRefusal.reason, at: number.turnRefusal.at.toISOString() }
-      : null,
-  }
-}
 
 /**
  * WhatsApp by bot, through the unofficial WhatsApp Web client. Only the bot's owner, signed in
@@ -143,7 +124,7 @@ export function createMexericaWhatsappRoutes(
 
   app.get('/:teamId/bots/:botId', async (c) => {
     const { teamId, botId, userId } = await owned(c)
-    const view = numberView(await deps.numbers.get(botId))
+    const view = numberView(await deps.numbers.get(botId), settings.host)
     const hostReady = await deps.hostReady?.({ botId, ownerId: userId, teamId })
 
     return c.json(hostReady === undefined ? view : { ...view, hostReady })
@@ -160,22 +141,22 @@ export function createMexericaWhatsappRoutes(
       risk: { version: RISK_NOTICE_VERSION, acceptedAt: now() },
     })
 
-    return c.json(numberView(number))
+    return c.json(numberView(number, settings.host))
   })
 
   app.patch('/:teamId/bots/:botId/settings', zv('json', settingsBody), async (c) => {
     const { teamId, botId, userId } = await owned(c)
 
     await deps.numbers.ensure({ botId, teamId, ownerId: userId })
-    const { retentionDays, replyLimits, botReadsHistory, ...settings } = c.req.valid('json')
+    const { retentionDays, replyLimits, botReadsHistory, ...rest } = c.req.valid('json')
     const number = await deps.numbers.setChoices(botId, {
-      settings,
+      settings: rest,
       replyLimits,
       retentionDays,
       botReadsHistory,
     })
 
-    return c.json(numberView(number))
+    return c.json(numberView(number, settings.host))
   })
 
   app.post('/:teamId/bots/:botId/pair', async (c) => {
@@ -190,7 +171,7 @@ export function createMexericaWhatsappRoutes(
     }
     const started = await linked().startPairing(number).catch(bridgeFailure)
 
-    return c.json(numberView(started))
+    return c.json(numberView(started, settings.host))
   })
 
   app.post('/:teamId/bots/:botId/pair/code', zv('json', codeBody), async (c) => {
@@ -270,7 +251,7 @@ export function createMexericaWhatsappRoutes(
     const { botId } = await owned(c)
     const number = await deps.numbers.get(botId)
     const answer = async (result: DisconnectResult) =>
-      c.json({ ...numberView(await deps.numbers.get(botId)), result })
+      c.json({ ...numberView(await deps.numbers.get(botId), settings.host), result })
 
     if (!number || number.state === 'off') return answer('already-off')
     const link = deps.link()

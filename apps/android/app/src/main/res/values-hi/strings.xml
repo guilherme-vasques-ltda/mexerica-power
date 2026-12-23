@@ -29,7 +29,7 @@
     <string name="switch_page">पेज बदलें</string>
     <string name="approve">स्वीकृत करें</string>
     <string name="approve_once">एक बार अनुमोदन करें</string>
-    <string name="deny">इन्कार</string>
+    <string name="deny">अस्वीकार करें</string>
     <string name="auto_mode">ऑटो मोड</string>
     <string name="bypass_permissions">पूर्ण प्रवेश</string>
     <string name="shell_desktop_trackpad">पॉइंटर के लिए खींचें। क्लिक के लिए टैप करें; स्क्रॉल के लिए दो उँगलियाँ।</string>

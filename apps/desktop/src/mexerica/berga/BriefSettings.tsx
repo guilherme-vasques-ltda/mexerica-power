@@ -5,6 +5,7 @@ import { t } from '../../i18n'
 
 import { computerZone, minuteOptions, sourceName, sourceStateLabel } from './brief-model'
 import { BRIEF_SOURCES } from './contract'
+import { LearnedRules } from './LearnedRules'
 
 import type { Brief, BriefPreferences } from './contract'
 
@@ -13,10 +14,12 @@ export function BriefSettings({
   brief,
   pending,
   onChange,
+  onUndoRule,
 }: {
   brief: Brief
   pending: boolean
   onChange: (change: Partial<BriefPreferences>) => void
+  onUndoRule: (id: string) => void
 }) {
   const { preferences } = brief
   const zone = computerZone()
@@ -70,6 +73,9 @@ export function BriefSettings({
           onChange={(digest) => onChange({ digest })}
         />
       </div>
+      {brief.learned && (
+        <LearnedRules rules={brief.learned} pending={pending} onUndo={onUndoRule} />
+      )}
       <div>
         <p className="font-medium text-primary">{t('Quiet hours')}</p>
         <div className="mt-1 flex items-center gap-2">

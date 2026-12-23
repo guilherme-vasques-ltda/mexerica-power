@@ -1,6 +1,9 @@
 // What the apps' home keeps (MEP-413) and the projects it lists (MEP-500), for the registry.
 import { db } from '@/lib/db'
 
+import { INITIATIVE_TEAM_DATA } from '../bot-initiative/store'
+
+import { AUTOMATION_PERMISSIONS_TEAM_DATA } from './automation-permissions-data'
 import { BERGA_TEAM_DATA } from './berga-data'
 import { DELIVERABLE_COMMENTS_TEAM_DATA } from './deliverable-comments-data'
 import { DELIVERABLE_VERSIONS_TEAM_DATA } from './deliverable-versions-data'
@@ -33,8 +36,10 @@ export const HOME_TEAM_DATA: TeamDataEntry[] = [
   ...PROJECT_AREA_TEAM_DATA,
   PROJECT_FOLDERS_TEAM_DATA,
   ...LOOPS_TEAM_DATA,
+  ...INITIATIVE_TEAM_DATA,
   ...SCHEDULED_CHECKS_TEAM_DATA,
   ...GATE_READS_TEAM_DATA,
+  AUTOMATION_PERMISSIONS_TEAM_DATA,
   ...HELD_MESSAGES_TEAM_DATA,
   ...IDLE_COMPACTION_TEAM_DATA,
   {

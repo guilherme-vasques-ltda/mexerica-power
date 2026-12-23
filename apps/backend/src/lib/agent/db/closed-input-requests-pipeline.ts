@@ -30,6 +30,7 @@ export function buildAtomicClosePipeline({
   const baseClosed: Record<string, unknown> = {
     id: litId,
     question: '$$req.question',
+    stopPoint: '$$req.stopPoint',
     outcome: { $literal: outcome },
     ...(messageId && { messageId: { $literal: messageId } }),
     ...(forceResolution && { resolution: { $literal: effectiveResolution } }),

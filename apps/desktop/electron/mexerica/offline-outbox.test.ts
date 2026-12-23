@@ -86,6 +86,27 @@ test('signing out erases that account and leaves the others', () =>
     assert.equal((await outbox.list(other)).length, 1)
   }))
 
+test('signing out erases the unreadable records too, even one it finds only then', () =>
+  withRoot(async (root) => {
+    const outbox = offlineOutbox(root, codec)
+    const other = { ...scope, userId: 'other' }
+
+    for (const sessionId of ['found-before', 'found-now']) {
+      const before = new Set(readdirSync(root))
+
+      await outbox.enqueue({ ...scope, sessionId }, send('damaged'))
+      const name = readdirSync(root).find((file) => !before.has(file))!
+
+      writeFileSync(join(root, name), 'fictional-damaged-record')
+      if (sessionId === 'found-before') await assert.rejects(outbox.list({ ...scope, sessionId }))
+    }
+    await outbox.enqueue(other, send('theirs'))
+    assert.equal(readdirSync(root).length, 3)
+    await outbox.eraseExcept(({ userId }) => userId === 'other')
+    assert.equal(readdirSync(root).length, 1)
+    assert.equal((await outbox.list(other)).length, 1)
+  }))
+
 test('a conversation keeps at most twenty messages', () =>
   withRoot(async (root) => {
     const outbox = offlineOutbox(root, codec)

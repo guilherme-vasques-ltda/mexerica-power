@@ -4,7 +4,7 @@ import { beforeEach, test } from 'bun:test'
 import { Window } from 'happy-dom'
 import { act, createElement } from 'react'
 
-import type { MessageSearchParams } from '../../../shared/mexerica/message-search'
+import type { MessageSearchHit, MessageSearchParams } from '../../../shared/mexerica/message-search'
 
 const dom = new Window({ url: 'https://app.test' })
 const browser: Record<string, unknown> = {
@@ -75,9 +75,9 @@ async function render() {
 }
 
 const option = (container: HTMLElement) =>
-  container.querySelector<HTMLElement>('[role="switch"][aria-label="Also search inside PDFs"]')
+  container.querySelector<HTMLElement>('[role="switch"][aria-label="Also search inside files"]')
 
-test('starts off, asks inside PDFs only once turned on, and remembers it', async () => {
+test('starts off, asks inside files only once turned on, and remembers it', async () => {
   const view = await render()
 
   assert.equal(option(view.container)?.getAttribute('aria-checked'), 'false')
@@ -140,7 +140,7 @@ test('a result inside a PDF opens the PDF; any other opens its message', () => {
     matchRanges: [],
   }
   const inside = { fileName: 'contrato.pdf', groupId: 'g1', fileId: 'f1', page: 3 }
-  const open = (attachment: { fileName: string; page?: number }, beside = false) =>
+  const open = (attachment: MessageSearchHit['attachment'], beside = false) =>
     openMessageHit({
       hit: { ...hit, attachment },
       at: 0,
@@ -153,6 +153,7 @@ test('a result inside a PDF opens the PDF; any other opens its message', () => {
   assert.deepEqual(opened, [])
   open({ fileName: 'contrato.pdf' })
   open(inside, true)
-  assert.deepEqual(opened, ['s1', 's1'])
+  open({ fileName: 'a.zip', groupId: 'g1', fileId: 'f1', inside: 'b.txt' })
+  assert.deepEqual(opened, ['s1', 's1', 's1'])
   showFoundPdf(null)
 })

@@ -27,6 +27,7 @@ import { createTurnDiagnostics } from '@/lib/claude-code-preview/turn-diagnostic
 import { RunHandoff } from '@/lib/lifecycle'
 import { logError } from '@/lib/observability'
 import { appendMcpServerNotices } from '@/lib/mcp/declaration-budget'
+import { automationRun } from '@/mexerica/automation-permissions/decide'
 import { watchOutside } from '@/mexerica/act-alone/outside'
 import { appendPackCatalog } from '@/mexerica/bot-packs/prompt'
 import { hasActiveExtensionLink } from '@/mexerica/chrome-extension/hub'
@@ -57,7 +58,6 @@ import { createTurnRepeatGuard, turnQuietFrame } from '@/mexerica/turn-guards/fr
 import { admitTurnToPause, startedByPerson } from '@/mexerica/turn-pause/admission'
 import { turnPausing } from '@/mexerica/turn-pause/turn-wiring'
 import { runTurnKey } from '@/mexerica/turn-undo/reply-key'
-import { promptRestrictedVoice } from '@/mexerica/voice/relay/restricted-session'
 
 import { previewTurnAccess, renewPreviewTurnEnv } from './chat-preview-access'
 import { finishAnsweredTurn } from './chat-preview-empty-reply'
@@ -194,8 +194,7 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
   installPreviewFrameConsumer(state, toolLog, prepared.memory)
 
   const access = await previewTurnAccess(args, prepared, () => state.unbind(), executionId)
-  const restricted = prepared.voice !== undefined
-  const isolated = restricted || Boolean(prepared.publicSearchRevision)
+  const isolated = Boolean(prepared.publicSearchRevision)
   const compact = args.turnSource === IDLE_COMPACTION_SOURCE
 
   if (isolated || compact || isCompactCommandText(prepared.text)) pausing.dispose()
@@ -213,6 +212,8 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
       actorUserId,
     })
   steered.push(...carriedUserMessages(prepared.carried))
+  const automation = automationRun(args, prepared.carried.length > 0)
+
   appendAgentRunPhase(run, 'thinking')
   const adopt = (decision: PreviewDecision) => {
     if (state.onResume(decision)) args.onRunHandoff?.(state.current())
@@ -272,18 +273,8 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
     args.endpoint.provider === 'mexerica-engine'
       ? prepared.accessOptions.engine?.botTopicRelay
       : undefined
-  const send = (
-    turn: Parameters<typeof runClaudeCodePreviewPrompt>[0],
-  ): ReturnType<typeof runClaudeCodePreviewPrompt> =>
-    restricted
-      ? promptRestrictedVoice({
-          ...turn,
-          systemPrompt: prepared.voice?.instructions,
-          voice: wait ? null : (prepared.voice?.prompt ?? null),
-        })
-      : runClaudeCodePreviewPrompt(turn)
   const promptOnce = () =>
-    send({
+    runClaudeCodePreviewPrompt({
       teamId,
       conversationId: sessionId,
       userId: actorUserId,
@@ -380,6 +371,7 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
         if (update.kind === 'steering') {
           spokenTo = true
           repeats.stopFailures()
+          automation?.join()
           outside?.message()
           if (update.quiet) {
             orderedParts.breakForSteering()
@@ -420,6 +412,7 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
         turnPermissions(args, state, access.mcpServers, toolLog, {
           handleTool,
           onDecision: adopt,
+          ...(automation ? { automation } : {}),
         }),
       ),
     })
@@ -563,7 +556,6 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
   if (
     !compact &&
     !isCompactCommandText(prepared.text) &&
-    !restricted &&
     completed.stopReason === 'end_turn' &&
     !isEmptyTurnText(acc.text)
   )

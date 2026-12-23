@@ -118,6 +118,8 @@
     <string name="profile_two_factor_remove_passkey_body">«%1$s» больше не будет работать для этого аккаунта. Введите код для подтверждения.</string>
     <plurals name="profile_devices_signed_out_others">
         <item quantity="one">Выполнен выход на %1$d другом устройстве.</item>
+        <item quantity="few">Выполнен выход на %1$d других устройствах.</item>
+        <item quantity="many">Выполнен выход на %1$d других устройствах.</item>
         <item quantity="other">Выполнен выход на %1$d других устройствах.</item>
     </plurals>
     <plurals name="profile_two_factor_recovery_codes_left">
