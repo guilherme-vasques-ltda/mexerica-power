@@ -39,6 +39,7 @@ const locks = new Map<string, Promise<unknown>>()
 const maxEntries = 20
 const maxBytes = 2 * 1024 * 1024
 const FILE = /^[0-9a-f]{64}$/u
+const QUARANTINED = /^[0-9a-f]{64}\.quarantine\./u
 
 function scopedKey({ userId, hub, teamId, sessionId }: OutboxScope) {
   return createHash('sha256')
@@ -185,7 +186,8 @@ export function offlineOutbox(root: string, codec: Codec) {
 
       return kept
     },
-    /** Signing out takes with it the messages of whoever is no longer signed in here. */
+    /** Signing out takes with it the messages of whoever is no longer signed in here, and every
+     *  unreadable record: it no longer says whose it is, and nothing reads it again. */
     async eraseExcept(signedIn: (account: Pick<OutboxScope, 'hub' | 'userId'>) => boolean) {
       const names = await readdir(root).catch(() => [] as string[])
 
@@ -195,6 +197,8 @@ export function offlineOutbox(root: string, codec: Codec) {
 
           if (!scope || !signedIn(scope)) await rm(path, { force: true })
         }).catch(() => {})
+      for (const name of await readdir(root).catch(() => [] as string[]))
+        if (QUARANTINED.test(name)) await rm(join(root, name), { force: true })
     },
     list: (scope: OutboxScope) => change(scope, (items) => ({ result: items })),
     enqueue: (scope: OutboxScope, send: KeptSend) =>

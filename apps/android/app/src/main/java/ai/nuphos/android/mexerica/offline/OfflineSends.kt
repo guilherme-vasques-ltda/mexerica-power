@@ -59,7 +59,7 @@ internal object OfflineSends {
             override fun onLost(network: Network) = hub.connection(false)
         })
         this.hub = hub
-        hub.start()
+        hub.start(app.tokenStore.accounts.filter { it.token != null }.map { it.id })
     }
 
     /** One round with the app closed; true while something still waits. */
@@ -123,7 +123,8 @@ internal class OfflineHub(
         delivered = { send -> scope.launch { (send.teamId to send.sessionId).let { delivered[it] = (delivered[it] ?: 0) + 1 } } },
     )
 
-    fun start() { scope.launch(io) { sender.run() } }
+    /** [signedIn]: the accounts with a session on this phone, as it starts. */
+    fun start(signedIn: List<String>) { scope.launch(io) { outbox.eraseUnclaimed(signedIn, now()); sender.run() } }
     suspend fun drain(): Boolean = withContext(io) { sender.drain() }
 
     /** The record of the account [token] belongs to, once read. */

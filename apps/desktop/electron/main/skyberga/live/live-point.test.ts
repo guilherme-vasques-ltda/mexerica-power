@@ -126,9 +126,10 @@ function rig(mode: SkybergaGrant['mode'], submit: () => ToolOutcome = () => ({ o
     },
     step: (_grant, line) => lines.push(line),
     point: point.draw,
+    sketch: point.sketch,
   })
   let id = 0
-  const call = (tool: 'show' | 'act', input: object) =>
+  const call = (tool: 'show' | 'act' | 'draw', input: object) =>
     bridge(snapshot, grant, { id: 'c' + String(++id), tool, input }, new AbortController().signal)
 
   return { call, sent, lines, drawn }
@@ -353,4 +354,53 @@ test('the arrow stays inside the window frame at every edge', () => {
 
     assert.ok(validateInkRequest({ frameId: 'f1', windowId: 20, frameSize: frame, ops }).ok)
   }
+})
+
+test('Live draws freely over the window in front, on the picture it saw', async () => {
+  const r = rig('show')
+  const shapes = [
+    { shape: 'circle', points: [300, 250, 100, 500] },
+    { shape: 'arrow', points: [0, 0, 1000, 1000], text: 'aqui' },
+    { shape: 'pen', points: [0, 500, 500, 500, 1000, 250] },
+    { shape: 'text', points: [1000, 1000], text: 'Comece por aqui' },
+  ]
+
+  assert.deepEqual(await r.call('draw', { shapes }), { ok: true })
+  assert.deepEqual(r.sent, [], 'drawing never goes through an action')
+  const input = validateInkRequest(r.drawn[0]!.request)
+
+  assert.ok(input.ok, input.ok ? '' : input.detail)
+  assert.deepEqual(input.request.ops, [
+    { op: 'ellipse', x: 80, y: 150, w: 160, h: 150 },
+    { op: 'arrow', x1: 0, y1: 0, x2: 800, y2: 600, label: 'aqui' },
+    {
+      op: 'stroke',
+      points: [
+        { x: 0, y: 300 },
+        { x: 400, y: 300 },
+        { x: 800, y: 150 },
+      ],
+    },
+    { op: 'text', x: 800, y: 600, text: 'Comece por aqui' },
+  ])
+  assert.deepEqual(r.lines, [{ kind: 'doing', doing: 'draw', label: '' }, { kind: 'done' }])
+})
+
+test('a malformed drawing is refused whole and nothing reaches the screen', async () => {
+  const r = rig('act')
+  const box = { shape: 'box', points: [1, 1, 2, 2] }
+
+  for (const shapes of [
+    [],
+    Array(9).fill(box),
+    [{ shape: 'star', points: [1, 1, 2, 2] }],
+    [{ shape: 'box', points: [1, 1, 2] }],
+    [{ shape: 'box', points: [1, 1, 2, 1001] }],
+    [{ shape: 'box', points: [1, 1, 2, 2], url: 'x' }],
+    [{ shape: 'text', points: [1, 1] }],
+    [{ shape: 'text', points: [1, 1], text: 'a\u202eb' }],
+    [box, { shape: 'pen', points: [1, 1] }],
+  ])
+    assert.deepEqual(await r.call('draw', { shapes }), { ok: false, reason: 'invalid_request' })
+  assert.equal(r.drawn.length, 0)
 })
