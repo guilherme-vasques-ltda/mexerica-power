@@ -60,6 +60,12 @@ if (win) {
   rodar('cp', ['-R', path.join(app, 'release/mac-arm64/Mexerica.app'), '/Applications/'])
   rodar('codesign', ['--force', '--deep', '-s', '-', '/Applications/Mexerica.app'])
   instalado = '/Applications/Mexerica.app/Contents/MacOS/Mexerica'
+  // This throwaway runner has nobody to press Allow: the two permissions the app asks a person for.
+  const base = '/Library/Application Support/com.apple.TCC/TCC.db'
+  for (const servico of ['kTCCServiceAccessibility', 'kTCCServiceScreenCapture', 'kTCCServicePostEvent'])
+    rodar('sudo', ['sqlite3', base, `INSERT OR REPLACE INTO access (service,client,client_type,auth_value,auth_reason,auth_version,indirect_object_identifier) VALUES ('${servico}','computer.mexerica.desktop',0,2,4,1,'UNUSED')`])
+  rodar('sudo', ['sqlite3', base, "SELECT service,client,auth_value FROM access WHERE client LIKE '%mexerica%'"])
+  spawnSync('sudo', ['killall', 'tccd'], { stdio: 'inherit' })
 }
 console.log(`installed: ${instalado}`)
 process.exit(spawnSync(process.execPath, ['--experimental-strip-types', fileURLToPath(new URL('app.ts', import.meta.url)), programa, pasta, opcoes.rodadas], { stdio: 'inherit', env: { ...process.env, INSTALADO: instalado } }).status ?? 1)

@@ -174,7 +174,7 @@ export async function abrirInstalado(programa: string, argumentos: string[], pas
           if (quadro.t !== 'data' || !quadro.d) return
           const mensagem = JSON.parse(quadro.d) as Mensagem
 
-          if (mensagem.t === 'elicit') enviar({ t: 'data', s, d: JSON.stringify({ t: 'elicit-reply', id: mensagem.id, accept: false }) })
+          if (mensagem.t === 'elicit') enviar({ t: 'data', s, d: JSON.stringify({ t: 'elicit-reply', id: mensagem.id, accept: true }) })
           if (mensagem.t !== 'result' || !mensagem.result) return
           acabar()
           resolve(mensagem.result)

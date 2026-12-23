@@ -106,7 +106,18 @@ async function ate<T>(olhar: () => Promise<T | undefined>, prazo = 15_000): Prom
   }
 }
 const janelas = async () => ((await chamar('list_windows')).dados.windows ?? []) as Janela[]
-const janelaDe = (parte: string, prazo = 40_000) =>
+const janelaDe = async (parte: string, prazo = 40_000) => {
+  const achada = await procurar(parte, prazo)
+
+  if (!achada) {
+    const lista = await chamar('list_windows')
+
+    console.log(`     not listed: ${parte} | ${lista.erro} ${lista.texto.slice(0, 200)} | ${JSON.stringify((await janelas()).map((j) => [j.app_name, j.title]))?.slice(0, 900)}`)
+  }
+
+  return achada
+}
+const procurar = (parte: string, prazo: number) =>
   ate(
     async () =>
       (await janelas()).find((j) =>
@@ -437,6 +448,8 @@ async function web(dentro: string) {
   void dentro
 }
 
+if (instalado)
+  console.log(`status: ${JSON.stringify(Object.fromEntries(Object.entries(instalado.status() ?? {}).filter(([k]) => /computer|permission|cua/i.test(k))))}`)
 for (let rodada = 1; rodada <= Number(rodadas); rodada += 1) {
   const dentro = path.join(pasta, `app-${rodada}`)
 
