@@ -42,6 +42,11 @@ swiftc -parse-as-library nuphos-ios/Mexerica/ConnectAiCards.swift tests/support/
 swiftc nuphos-ios/Mexerica/Voice/VoiceCapabilities.swift nuphos-ios/Mexerica/Voice/VoiceKeys.swift nuphos-ios/Mexerica/Voice/LiveCallModel.swift \
   nuphos-ios/Mexerica/Voice/LiveCallProtocol.swift tests/support/LinuxLocalized.swift tests/support/LinuxCoreFoundation.swift tests/LiveCallModelTests.swift -o "$test_dir/live-call-model-tests"
 "$test_dir/live-call-model-tests"
+# The optional AI check for hidden orders and its warning: the offer, the answers, each refusal and the reasons (MEP-1744).
+swiftc -parse-as-library nuphos-ios/Mexerica/OutsideCheck/OutsideCheck.swift nuphos-ios/Mexerica/OutsideSignals/OutsideSignal.swift \
+  nuphos-ios/Mexerica/Voice/VoiceCapabilities.swift nuphos-ios/Mexerica/Voice/VoiceKeys.swift nuphos-ios/Services/Chat/JSONValue.swift \
+  tests/support/LinuxLocalized.swift tests/support/LinuxCoreFoundation.swift tests/OutsideCheckTests.swift -o "$test_dir/outside-check-tests"
+"$test_dir/outside-check-tests"
 swiftc -parse-as-library nuphos-ios/Mexerica/Voice/LiveCallProtocol.swift nuphos-ios/Mexerica/Voice/LiveCallInputFrames.swift \
   tests/support/LinuxLocalized.swift tests/support/LinuxCoreFoundation.swift tests/LiveCallInputFramesTests.swift -o "$test_dir/live-call-input-frames-tests"
 "$test_dir/live-call-input-frames-tests"
@@ -239,6 +244,7 @@ chat_sources=(
   nuphos-ios/Services/Chat/RuntimeObservation.swift \
   nuphos-ios/Services/Chat/ConversationUnread.swift \
   nuphos-ios/Services/Chat/ChatModels.swift \
+  nuphos-ios/Mexerica/OutsideSignals/OutsideSignal.swift \
   nuphos-ios/Mexerica/RemovedPerson/MexericaRemovedPerson.swift nuphos-ios/Mexerica/RemovedPerson/MexericaRemovedAvatar.swift \
   nuphos-ios/Mexerica/MexericaChatSettings.swift \
   nuphos-ios/Mexerica/MexericaToolLabels.swift \
@@ -246,6 +252,7 @@ chat_sources=(
   nuphos-ios/Services/NuphosAPIBase.swift \
   nuphos-ios/Views/OnboardingLanguage.swift \
   nuphos-ios/Services/Chat/ToolRuns.swift \
+  nuphos-ios/Mexerica/ChatUI/UICatalog.swift nuphos-ios/Mexerica/ChatUI/UIBlock.swift nuphos-ios/Mexerica/ChatUI/ReplyCards.swift \
   Shared/SessionLink.swift \
   nuphos-ios/Models/Channel.swift \
   nuphos-ios/Mexerica/ReplyFailure/MexericaReplyFailure.swift \
@@ -341,7 +348,6 @@ swiftc -target arm64-apple-ios18.0-macabi -sdk "$macos_sdk" -Fsystem "$macos_sdk
   nuphos-ios/Services/AgentStore.swift \
   nuphos-ios/Mexerica/ApprovalDefault/ApprovalDefault.swift nuphos-ios/Mexerica/ApprovalDefault/ApprovalDefaultModel.swift \
   nuphos-ios/Services/Chat/ChatSession.swift \
-  nuphos-ios/Mexerica/ChatUI/UICatalog.swift nuphos-ios/Mexerica/ChatUI/UIBlock.swift \
   nuphos-ios/Mexerica/NextPrompt/NextPromptAPI.swift \
   nuphos-ios/Mexerica/MexericaChatQueue.swift \
   nuphos-ios/Services/Chat/UIStreamReducer.swift \

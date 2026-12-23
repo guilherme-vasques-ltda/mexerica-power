@@ -1,0 +1,93 @@
+// The moment a queued message leaves the queue: as its agent gets it. And what is done about one
+// whose turn never got that far.
+import { pendingKey, QUEUED_SESSIONS_KEY, tryRedis } from '@/lib/agent/pending-messages'
+
+import { claimsKey, settleClaims } from './claims'
+import { heldFields, heldMessages, putBackHeld, retireHeld } from './holds'
+import { recordDelivered, recordReturned, takenElsewhere } from './record'
+
+import type { PendingUserMessage } from '@/lib/agent/pending-message-types'
+import type { TakeClaim } from './claims'
+
+type Turn = {
+  userId: string
+  sessionId: string
+  /** The queued send this turn runs, which waits in the queue until the agent answers. */
+  queued?: PendingUserMessage
+  /** The ids of the messages that started the turn. */
+  inputs: readonly string[]
+}
+
+/**
+ * Called as the agent is about to get the prompt. False when another turn has the messages this
+ * one runs: it must stop, and anything else it took waits again.
+ */
+export async function deliverHeld({ userId, sessionId, queued, inputs }: Turn): Promise<boolean> {
+  const messages = [...(queued ? [queued] : []), ...heldMessages(userId, sessionId)]
+
+  if (messages.length === 0) return true
+  if (!(await recordDelivered(sessionId, messages))) {
+    const gone = await takenElsewhere(sessionId, messages)
+
+    if (inputs.some((id) => gone.has(id))) {
+      await putBackHeld(userId, sessionId, gone)
+      await retireHeld(userId, sessionId, gone)
+
+      return false
+    }
+    await recordDelivered(
+      sessionId,
+      messages.filter(({ id }) => !gone.has(id)),
+    )
+  }
+  // The prompt does not wait for Redis: a reservation left behind is known to be delivered.
+  void retireHeld(userId, sessionId, new Set(messages.map(({ id }) => id)))
+
+  return true
+}
+
+/** What a turn folds in, without what another turn already gave to the agent. */
+export async function undelivered(
+  { userId, sessionId }: { userId: string; sessionId: string },
+  messages: PendingUserMessage[],
+): Promise<PendingUserMessage[]> {
+  const gone = await takenElsewhere(sessionId, messages)
+
+  if (gone.size === 0) return messages
+  await retireHeld(userId, sessionId, gone)
+
+  return messages.filter(({ id }) => !gone.has(id))
+}
+
+/** Puts back a message whose turn is gone, or drops its reservation when the agent has it. */
+export async function returnAbandoned(
+  userId: string,
+  sessionId: string,
+  field: string,
+  claim: TakeClaim,
+): Promise<boolean> {
+  const next = await recordReturned(sessionId, JSON.parse(claim.raw) as PendingUserMessage)
+
+  await settleClaims(
+    { userId, sessionId, key: pendingKey(userId, sessionId), index: QUEUED_SESSIONS_KEY },
+    [{ field, ...(next ? { back: JSON.stringify(next) } : {}) }],
+  )
+
+  return next !== null
+}
+
+/**
+ * Called by whoever just claimed the session: no other turn runs, so what one still holds was left
+ * by a server that stopped. It goes back before anything that arrived later runs.
+ */
+export async function recoverAbandoned(userId: string, sessionId: string): Promise<void> {
+  const stored = await tryRedis((c) => c.hgetall(claimsKey(userId, sessionId)))
+  const mine = heldFields(userId, sessionId)
+
+  for (const [field, value] of Object.entries(stored ?? {})) {
+    if (mine.has(field)) continue
+    const claim = JSON.parse(value) as TakeClaim
+
+    if (claim.turn) await returnAbandoned(userId, sessionId, field, claim)
+  }
+}

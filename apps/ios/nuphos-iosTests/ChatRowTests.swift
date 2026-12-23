@@ -18,6 +18,7 @@ enum ChatRowTests {
         streamsCodexThinkingIntoOneRun()
         foldsFinishedWorkUnderOneHeader()
         liftsThreadBadgesOutOfTheFold()
+        keepsRenderedBlocksInTheOpen()
         keepsSecretRequestsOutOfTheFold()
         drawsNoToolRowForAQuestion()
         rendersReasoningMarkdown()
@@ -31,7 +32,32 @@ enum ChatRowTests {
         offersRetryOnlyForTheViewersLatestFailure()
         showsTheReasonOnlyOnTheFailedBubble()
         keepsAnIntegrationQuestionAsItsOwnRow()
+        warnsOnceAboutAHiddenOrder()
         print("Chat row grouping, reasoning text, run following and tool timing passed")
+    }
+
+    private static func warnsOnceAboutAHiddenOrder() {
+        var reducer = UIStreamReducer(message: ChatMessage(role: .assistant, parts: []))
+        for id in ["a", "b", "c"] {
+            _ = reducer.apply(.object(["type": .string("tool-input-available"), "toolCallId": .string(id), "toolName": .string("WebFetch"), "input": .object([:])]))
+            var done: [String: JSONValue] = ["type": .string("tool-output-available"), "toolCallId": .string(id), "output": .string("page")]
+            if id != "a" { done["outsideSignals"] = .array([.string("model_check"), .string("from_a_newer_server")]) }
+            _ = reducer.apply(.object(done))
+        }
+        _ = reducer.apply(.object(["type": .string("text-start"), "id": .string("t")]))
+        _ = reducer.apply(.object(["type": .string("text-delta"), "id": .string("t"), "delta": .string("Done.")]))
+        let rows = ChatRow.withOutsideSignals(ChatRow.assistantRows(reducer.message, live: false, lastApprovalCallId: nil), reducer.message)
+        let warnings = rows.compactMap { row -> [ChatPart.ToolPart]? in
+            if case .outsideSignals(_, let parts) = row { return parts }
+            return nil
+        }
+        #expect(warnings.map { $0.map(\.toolCallId) } == [["b", "c"]], "One line for the reply, naming only the calls that were flagged")
+        #expect(warnings.first?.first?.outsideSignals == [.modelCheck])
+        if case .outsideSignals = rows[1] {} else { Issue.record("The warning comes right after the activity that read the text") }
+        let stored = ChatPart(json: reducer.message.parts[1].json)
+        #expect(stored == reducer.message.parts[1], "The reasons survive being saved and read again")
+        let calm = ChatRow.assistantRows(ChatMessage(role: .assistant, parts: [reducer.message.parts[0]]), live: false, lastApprovalCallId: nil)
+        #expect(ChatRow.withOutsideSignals(calm, ChatMessage(role: .assistant, parts: [reducer.message.parts[0]])) == calm)
     }
 
     private static func rendersUploadedFilesWithoutTransportInstructions() {
@@ -523,6 +549,25 @@ enum ChatRowTests {
             "tool.msg1", "tool.msg2",
             "text:Done.",
         ], "\(shape(rows))")
+    }
+
+    /// A block the Bot drew is its answer, as on Desktop: never a line in a run nor work inside
+    /// the fold. A failed call keeps its row.
+    private static func keepsRenderedBlocksInTheOpen() {
+        func block(_ state: ChatPart.ToolPart.State = .outputAvailable) -> ChatPart {
+            var call = ChatPart.ToolPart(toolCallId: "card", toolName: "mcp__tools__render_ui", isDynamic: false, state: state)
+            call.output = .object(["v": .number(1), "type": .string("message-draft"), "props": .object(["body": .string("Oi, Ana!")])])
+            return .tool(call)
+        }
+        func rows(_ parts: [ChatPart]) -> [String] {
+            shape(ChatRow.assistantRows(ChatMessage(id: "m", role: .assistant, parts: parts), live: false, lastApprovalCallId: nil))
+        }
+        let answer = rows([text("Here it is."), block(), text("Anything else?")])
+        #expect(answer == ["text:Here it is.", "tool.card", "text:Anything else?"], "\(answer)")
+        let folded = rows([tool("a"), block(), tool("b"), text("Done.")])
+        #expect(folded == ["work[run:tool.a run:tool.b]", "tool.card", "text:Done."], "\(folded)")
+        let failed = rows([text("Here it is."), block(.outputError), text("Sorry.")])
+        #expect(failed == ["text:Here it is.", "run:tool.card", "text:Sorry."], "\(failed)")
     }
 
     /// A question is answered from the Inbox and shown as its answered line, as Desktop draws it
