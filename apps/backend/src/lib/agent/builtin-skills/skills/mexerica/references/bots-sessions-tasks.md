@@ -22,7 +22,7 @@ When there is no internet, or it drops before the server has your message, press
 - **Large files go on from where they stopped:** only the parts the server does not have yet are sent again. The percentage shown is how much is really there. A server may ask for a file again from the start if more than 24 hours passed.
 - **What each status means:** **Waiting for connection** has not been sent; **Delivery unconfirmed** was sent but the answer did not come back, and the app checks again by itself; **Message not sent** was refused, or waited more than 24 hours, and only goes if you ask.
 - **Your choices:** **Try now** sends at once; **Cancel** deletes the message and the copies of its files from this device. If a message with **Delivery unconfirmed** had already arrived, Cancel does not take it back from the conversation.
-- **Whose messages:** they belong to the account, team and conversation where they were written. Another account never sends them, and signing out deletes them from the device.
+- **Whose messages:** they belong to the account, team and conversation where they were written. Another account never sends them, and signing out deletes them from the device. If your session ends by itself, they wait for you to sign in to the same account again; on iPhone and Android they are deleted after 30 days without that sign-in.
 - **Limits:** up to 20 messages waiting in each conversation. Answers to a Bot's approval or question cards, live voice and videos sent for the Bot to watch still need internet when you send them.
 
 This works in the Desktop, iPhone and Android apps, and is on for everyone. On a phone, open the app once with internet first: a conversation it has never loaded cannot take a message offline. The browser extension and the command line still need internet to send. It needs an up-to-date server, and a self-hosted server's administrator can turn it off. With an older server, Desktop keeps only text messages, in conversations that already exist.
@@ -168,6 +168,19 @@ For a built-in provider, both the server and the connected Desktop must support 
   - **Show on this device** hides suggestions for your account on this device only. It does not change what others see in a shared Job and does not reduce AI use. Turn them back on in **Settings → Appearance → Suggested next message** (Desktop) or in the Appearance part of Settings on iPhone and Android.
   - **Generate in this Job** appears only for the Job owner. Turning it off stops new suggestions for everyone in that Job, from future replies on (not an answer already in progress). The switch changes only after the server confirms; if it fails, a short message asks you to try again and nothing changes. While generation is off, the owner sees **Next-message suggestions are off in this Job.** with **Turn on** above the empty box.
 - Older servers do not offer the **Generate in this Job** control; suggestions they send still appear and can be hidden. Bots, channels, group chats, archived Jobs and AIs that do not support next-message suggestions do not show them.
+
+## A Bot that starts a conversation (Desktop)
+
+A person can let one of their Bots write to them first. It is **off** for every Bot until its owner turns it on: open the Bot's settings (**Settings → Bots**, or the Bot's details in its chat) → **Start conversations** → **Let this Bot write to you first**. A Bot cannot turn this on for itself.
+
+- **When it writes:** only about its own work: a question that has waited 2 hours for the person, a finished job nobody went back to for an hour, or a deadline it agreed to follow that comes within 24 hours. "We have not talked in a while" is never a reason, and staying quiet is the normal result.
+- **It only talks:** the message is text in the private chat between the Bot and the person. No tool runs and nothing is sent anywhere else. Never in a group, and not for a public or archived Bot or for Berga.
+- **Limits:** up to 4 messages a day per Bot and 6 a day for the person from all their Bots together. AI decides whether to write, up to 4 checks a day per Bot, and those checks count in the usual AI usage. With nothing concrete to say, no AI is used.
+- **Quiet:** it respects the Bot's **Quiet hours** (10 PM to 8 AM until changed), the person's own quiet hours, Focus and **Do not disturb**.
+- **No answer:** it waits 1 day, then 2, then 4. After 3 messages in a row without an answer it turns itself off, and the settings say so. Any message from the person in that chat starts the count again.
+- **See what it would say now → Test** shows the message without sending it and uses one of the day's AI checks. **Latest decisions** shows when it wrote or stayed quiet, and why.
+- **In the chat:** under a message it started, **Why did I get this?** shows the reason and **Stop starting conversations** turns it off.
+- **Phones:** the message and its notification arrive on iPhone and Android, but turning this on or off is on Desktop only for now. With a server that has not been updated, the setting does not appear.
 
 ## Mentions and choosing a model in a request
 

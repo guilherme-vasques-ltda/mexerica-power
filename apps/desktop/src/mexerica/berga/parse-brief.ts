@@ -1,6 +1,6 @@
 import { parseDirectorBrief } from './director/parse-director.ts'
 import { isRaw, list, optional, present, strings, text } from './parse-raw.ts'
-import { isMinute } from './types.ts'
+import { BRIEF_ANSWERS, isMinute } from './types.ts'
 
 import type { Raw } from './parse-raw.ts'
 import type {
@@ -8,6 +8,7 @@ import type {
   BriefItem,
   BriefSource,
   BriefSourceState,
+  LearnedRule,
   RouteRuntime,
   RouteView,
 } from './types.ts'
@@ -35,6 +36,7 @@ function parseBriefItem(raw: Raw): BriefItem | null {
   if (!itemId) return null
   const source = ITEM_SOURCES.find((value) => value === raw.source)
   const director = raw.kind === 'director' ? parseDirectorBrief(raw.director) : undefined
+  const answers = BRIEF_ANSWERS.filter((answer) => strings(raw.answers).includes(answer))
 
   return optional(
     {
@@ -48,10 +50,23 @@ function parseBriefItem(raw: Raw): BriefItem | null {
       unverified: strings(raw.unverified),
       ...(source ? { source } : {}),
       ...(director ? { director } : {}),
+      ...(answers.length > 0 ? { answers } : {}),
     },
     raw,
     ['sessionId', 'kind', 'suggestion'],
   )
+}
+
+const RULE_KINDS = ['mail', 'meeting', 'git_recovered'] as const
+
+function parseLearned(raw: Raw): LearnedRule | null {
+  const id = text(raw.id)
+  const kind = RULE_KINDS.find((entry) => entry === raw.kind)
+  const answer = BRIEF_ANSWERS.find((entry) => entry === raw.answer)
+
+  if (!id || !kind || !answer) return null
+
+  return optional({ id, kind, answer, silenced: count(raw.silenced, 0) }, raw, ['name'])
 }
 
 export function parseBrief(value: unknown): Brief {
@@ -61,8 +76,15 @@ export function parseBrief(value: unknown): Brief {
   const cadence = isRaw(value.cadence) ? value.cadence : {}
   const items = list(value.items).map(parseBriefItem).filter(present)
 
+  const ruleCreated = text(value.ruleCreated)
+
   return {
     items,
+    later: list(value.later).map(parseBriefItem).filter(present),
+    ...(Array.isArray(value.learned) && {
+      learned: list(value.learned).map(parseLearned).filter(present),
+    }),
+    ...(ruleCreated ? { ruleCreated } : {}),
     ...(typeof value.autonomySuggested === 'boolean' && {
       autonomySuggested: value.autonomySuggested,
     }),

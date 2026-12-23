@@ -1,29 +1,9 @@
 import { config } from '@/config'
 
-import { agentCalendarEnabled } from '../google-calendar/agent-auth'
-
 import { clip, LIMITS } from './dispatch-store'
 
 import type { BergaRequestDoc, StoredStep } from './dispatch-store'
 import type { AgentConversation } from '@/lib/agent/db'
-
-/** What a step asked in a live call may do besides reading (voice/relay/event-by-voice.ts). */
-const VOICE_STEP =
-  'This step was asked in a live voice call, so here you can only read and report, with one exception. ' +
-  'If, and only if, the step asks for an event on the owner’s calendar, call calendar_create_event once with ' +
-  'title (one short line), start, end and timeZone, both on the same day, or one whole day with allDay; ' +
-  'give accountId and calendarId as "voice": the server picks the owner’s own calendar and asks the owner aloud. ' +
-  'Do not read the calendar first. If it answers that the event was not created, report that the owner has to do it in the app, and never try again or another way.'
-
-const VOICE_READ_ONLY =
-  'This step was asked in a live voice call, so here you can only read and report. ' +
-  'Do not create, change, or delete calendar events, and do not attempt a write through another tool or connection.'
-
-function voiceInstruction(): string[] {
-  if (agentCalendarEnabled()) return [VOICE_READ_ONLY]
-
-  return config.mexericaVoice.bergaActs === true ? [VOICE_STEP] : []
-}
 
 const LEGACY_REPORT =
   'When you finish, call report_task once: done only after you verified the result (say what it is, ' +
@@ -55,7 +35,6 @@ export function stepBrief(
   bot: Pick<AgentConversation, 'title' | 'instructions'>,
   step: Pick<StoredStep, 'title' | 'prompt' | 'until'>,
   after: Pick<StoredStep, 'title' | 'sessionId'>[],
-  voice = false,
 ): string {
   const own = bot.instructions?.trim()
 
@@ -77,7 +56,6 @@ export function stepBrief(
             `${String(step.until.maxMinutes)} minutes and an estimated US$ ${String(step.until.maxCostUsd)}. Never remove, skip or weaken a check to make it pass. ${UNTIL_REPORT}`,
         ]
       : []),
-    ...(voice ? voiceInstruction() : []),
     ...(after.length
       ? [
           `Earlier steps this one waits on have finished. Read one of those Tasks only if you need its result:\n${after

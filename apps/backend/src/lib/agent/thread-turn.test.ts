@@ -5,7 +5,6 @@ import { useAgentDb } from '@/lib/test/doubles/agent-db'
 import { useConversationChatRoute } from '@/lib/test/doubles/conversation-chat-route'
 import { useIdentity } from '@/lib/test/doubles/identity'
 import { useObservability } from '@/lib/test/doubles/observability'
-import { useVoiceOrigin } from '@/lib/test/doubles/voice-origin'
 
 import { executeConversationTurn } from './conversation-turn'
 import { startQueuedTurn } from './queued-turn'
@@ -55,8 +54,6 @@ const logged: { event: string; properties?: Record<string, unknown> }[] = []
 useConversationChatRoute({
   resolveConversationChatRuntime: async () => ({ runtime: 'claude-code' }),
 })
-// No conversation here is marked as started from a live call: a delivery passes as it is.
-useVoiceOrigin({ passVoiceMark: async (delivery) => ({ ...delivery, voice: {} }) })
 useObservability({
   logEvent: (_level, event, properties) => {
     logged.push({ event, properties })
