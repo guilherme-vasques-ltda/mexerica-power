@@ -562,6 +562,8 @@
   "POST /mexerica-plugins/:teamId": "member",
   "GET /mexerica-plugins/v1/:teamId/capabilities": "member",
   "GET /mexerica-plugins/v1/:teamId/catalog": "member",
+  "GET /mexerica-plugins/:teamId/plan-status/:botId": "member",
+  "DELETE /mexerica-plugins/:teamId/plan-status/:botId/:id": "member",
   "GET /mexerica-mail/v1/:teamId/state": "member",
   "POST /mexerica-mail/v1/:teamId/activate": "member",
   "POST /mexerica-mail/v1/:teamId/deactivate": "member",
