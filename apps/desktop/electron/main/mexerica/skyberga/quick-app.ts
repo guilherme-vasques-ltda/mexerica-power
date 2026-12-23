@@ -39,7 +39,7 @@ type InstalledApp = { path: string; name: string; shown: string }
 
 const withoutSuffix = (name: string) => name.replace(/\.app$/i, '')
 
-/** `open` answers only after the app finishes starting; some apps never let it answer. */
+/** `open` refuses at once, but answers "opened" only when the app finishes starting. */
 const OPEN_TIMEOUT_MS = 3000
 
 const runFile: Run = (file, args, timeout = 1500) =>
@@ -52,6 +52,9 @@ const runFile: Run = (file, args, timeout = 1500) =>
         error ? reject(new Error('App helper failed', { cause: error })) : resolve(stdout),
     )
   })
+
+const timedOut = (error: unknown) =>
+  error instanceof Error && (error.cause as { killed?: boolean } | undefined)?.killed === true
 
 const appFolders = () => [
   '/Applications',
@@ -126,15 +129,6 @@ export function createQuickApps(options: Options) {
     return BUNDLE_ID.test(id.trim()) ? id.trim() : null
   }
 
-  async function running(app: ResolvedQuickApp): Promise<boolean> {
-    if (platform !== 'darwin' || !BUNDLE_ID.test(app.bundleId)) return false
-    const found = await run('/usr/bin/lsappinfo', ['find', 'bundleid=' + app.bundleId]).catch(
-      () => '',
-    )
-
-    return found.trim().length > 0
-  }
-
   return {
     /** `ambiguous` when the name fits two different apps: guessing could open the wrong one. */
     async resolve(name: string): Promise<ResolvedQuickApp | 'ambiguous' | null> {
@@ -184,15 +178,22 @@ export function createQuickApps(options: Options) {
         ownApp: isOwnApp({ bundleId }),
       }
     },
-    running,
+    async running(app: ResolvedQuickApp): Promise<boolean> {
+      if (platform !== 'darwin' || !BUNDLE_ID.test(app.bundleId)) return false
+      const found = await run('/usr/bin/lsappinfo', ['find', 'bundleid=' + app.bundleId]).catch(
+        () => '',
+      )
+
+      return found.trim().length > 0
+    },
     async open(app: ResolvedQuickApp): Promise<void> {
       if (platform !== 'darwin' || !BUNDLE_ID.test(app.bundleId) || app.sensitive || app.ownApp)
         throw new Error('App cannot be opened')
       try {
         await run('/usr/bin/open', ['-b', app.bundleId], OPEN_TIMEOUT_MS)
       } catch (error) {
-        // No answer in time is not a failure when macOS already started the app.
-        if (!(await running(app))) throw error
+        // Still waiting means macOS accepted the app and it is starting; a refusal exits by itself.
+        if (!timedOut(error)) throw error
       }
     },
   }

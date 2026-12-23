@@ -231,21 +231,19 @@ test('opens only a safe app by bundle id and only on macOS', async () => {
   assert.equal(other.runs.length, 0)
 })
 
-test('an app that starts without answering in time is open; one that did not start is a failure', async () => {
+test('an app still starting when the wait ends is open; a refusal from macOS is a failure', async () => {
   const safari = { name: 'Safari', bundleId: 'com.apple.Safari', sensitive: false, ownApp: false }
-  const slow = (found: string) =>
+  const opening = (cause: { killed: boolean }) =>
     createQuickApps({
       platform: 'darwin',
       protectedApps: () => [],
-      run: async (file) => {
-        if (file === '/usr/bin/open') throw new Error('timed out')
-
-        return found
+      run: async () => {
+        throw new Error('App helper failed', { cause })
       },
-    })
+    }).open(safari)
 
-  await slow('ASN:0x0-0x12012:\n').open(safari)
-  await assert.rejects(slow('').open(safari), /timed out/)
+  await opening({ killed: true })
+  await assert.rejects(opening({ killed: false }), /App helper failed/)
 })
 
 test('Live names an app by bundle id, keeps protection and checks it is running without a shell', async () => {
