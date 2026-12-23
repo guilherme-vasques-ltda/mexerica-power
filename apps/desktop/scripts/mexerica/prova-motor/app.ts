@@ -2,6 +2,7 @@
 // app's own guard and destination lock, and reach the driver the Desktop ships. No model.
 // Usage: node app.ts <driver> <output folder> [rounds]
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { spawn } from 'node:child_process'
 import path from 'node:path'
 
 import { LocalCuaStream } from '../../../electron/main/local-runtime/cua-stream.ts'
@@ -58,7 +59,7 @@ function chamar(tool: string, args: Args = {}, session = 'app'): Promise<Respost
       }
 
       if (t === 'elicit')
-        return stream.send(JSON.stringify({ t: 'elicit-reply', id, accept: false }))
+        return stream.send(JSON.stringify({ t: 'elicit-reply', id, accept: true }))
       const ms = performance.now() - inicio
       const texto = result.content.map((parte) => parte.text ?? '').join(' ')
 
@@ -322,6 +323,28 @@ async function erradas(dentro: string): Promise<[boolean, unknown]> {
   }
 }
 
+/** Windows only: the store apps, whose window belongs to one shared process. */
+async function daLoja(): Promise<[boolean, unknown]> {
+  spawn('explorer.exe', ['ms-settings:'], { stdio: 'ignore' })
+  const ajustes = await janelaDe('settings', 25_000)
+
+  if (!ajustes) return [false, 'no settings window']
+  await espera(3000)
+  const lida = await chamar('get_window_state', { ...ref(ajustes), include_screenshot: false, tree_format: 'elements' })
+  const alvo = ((lida.dados.elements ?? []) as Elemento[]).find((e) => e.element_token)
+  const tentativas = [
+    await chamar('click', { ...ref(ajustes), x: 60, y: 60 }),
+    await chamar('click', { ...ref(ajustes), element_token: alvo?.element_token ?? 's1:1' }),
+  ]
+
+  spawn('taskkill', ['/F', '/IM', 'SystemSettings.exe'], { stdio: 'ignore' })
+
+  return [
+    tentativas.every((t) => t.erro && /never changes system settings/.test(t.texto)),
+    { janela: ajustes.app_name, leu: lida.texto.slice(0, 80), tentativas: tentativas.map((t) => t.texto.slice(0, 120)) },
+  ]
+}
+
 for (let rodada = 1; rodada <= Number(rodadas); rodada += 1) {
   const dentro = path.join(pasta, `app-${rodada}`)
 
@@ -329,6 +352,7 @@ for (let rodada = 1; rodada <= Number(rodadas); rodada += 1) {
   console.log(`\n## Through the app, round ${rodada}`)
   await passo('write and save in the editor', () => escrever(dentro))
   await passo('wrong destinations', () => erradas(dentro))
+  if (!mac) await passo('system settings refused', daLoja)
   await passo('spreadsheet with a formula', () => planilha(dentro))
 }
 so.matarEditor()
