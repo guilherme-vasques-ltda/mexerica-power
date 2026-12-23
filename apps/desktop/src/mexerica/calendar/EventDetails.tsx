@@ -6,6 +6,7 @@ import { OttoPostDetails } from './OttoPostDetails'
 import { PersonalItemDetails } from './PersonalItemDetails'
 
 import type { CalendarEvent } from './calendarData'
+import type { PersonalTasks } from './personalClient'
 
 /** The detail each kind of event opens on the grid. */
 export function EventDetails({
@@ -14,6 +15,7 @@ export function EventDetails({
   userId,
   timeZone,
   target,
+  personalTasks,
   onOpenConversation,
   onDone,
 }: {
@@ -22,6 +24,7 @@ export function EventDetails({
   userId: string
   timeZone: string
   target?: { sessionId: string; title: string }
+  personalTasks?: PersonalTasks
   onOpenConversation: (sessionId: string) => void
   onDone: () => void
 }) {
@@ -55,8 +58,10 @@ export function EventDetails({
     <PersonalItemDetails
       row={row}
       teamId={teamId}
+      userId={userId}
       timeZone={timeZone}
       target={target}
+      personalTasks={personalTasks}
       onOpenConversation={onOpenConversation}
     />
   )

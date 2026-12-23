@@ -42,6 +42,8 @@ data class InputRequest(
     val mexericaConnect: JsonValue? = null,
     /** Mexerica: the settings card this question asks to draw (`mexerica/ChatSettingsContract.kt`). */
     val mexericaSettings: JsonValue? = null,
+    /** Mexerica: whether the Bot can be asked to say it in other words, and what it said; absent from a server without it. */
+    val explain: ai.nuphos.android.mexerica.questionexplain.QuestionExplanation? = null,
 ) {
     /** Its owner set it aside until a time still to come. */
     fun snoozed(now: Instant): Boolean = Instants.parse(snoozedUntil)?.isAfter(now) == true

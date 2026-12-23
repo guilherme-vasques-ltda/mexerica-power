@@ -56,6 +56,7 @@ const VOICE_FAILURE: Partial<Record<DictationNotice, ShowOnScreenNotice>> = {
   paused_for_meeting: 'paused_for_meeting',
   mic_busy: 'mic_busy',
   mic_unavailable: 'mic_unavailable',
+  mic_missing: 'mic_missing',
   no_team: 'no_team',
   team_changed: 'team_changed',
   failed: 'voice_failed',

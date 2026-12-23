@@ -8,7 +8,8 @@ import { teams, users } from '@/lib/identity/shared'
 
 import { fenceRow } from '../team-data/fence'
 
-import { apply, capacity, emptySnapshot, MAX_RECEIPTS, notFound, RECEIPT_WINDOW_MS } from './model'
+import { capacity, notFound } from './errors'
+import { apply, emptySnapshot, MAX_RECEIPTS, RECEIPT_WINDOW_MS } from './model'
 
 import type { Operation, RecordState, Result, Snapshot } from './model'
 
@@ -118,9 +119,10 @@ export function createPersonalTasksService(
 ) {
   return {
     async snapshot(owner: Owner): Promise<Snapshot> {
-      const { items, lists, revision } = (await repo.read(ownerKey(owner))) ?? emptySnapshot()
+      const { items, lists, revision, blocks } =
+        (await repo.read(ownerKey(owner))) ?? emptySnapshot()
 
-      return { items, lists, revision }
+      return { items, lists, revision, ...(blocks?.length ? { blocks } : {}) }
     },
     async apply(owner: Owner, command: Operation): Promise<Result> {
       const issued = issuedAt(command.opId)

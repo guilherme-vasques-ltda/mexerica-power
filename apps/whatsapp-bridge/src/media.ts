@@ -397,6 +397,59 @@ export function uploadUrlOf(value: unknown): URL {
   return url
 }
 
+/** Downloads the bot's own file from its one-time address: exactly `size` bytes, or nothing. */
+export async function getFile(
+  url: URL,
+  size: number,
+  signal: AbortSignal,
+  get: Fetch = fetch,
+): Promise<Uint8Array> {
+  const failed = () => new ProtocolError('download_failed', 'file download failed')
+  const bytes = new Uint8Array(size)
+  let read = 0
+
+  try {
+    const response = await get(url.toString(), { method: 'GET', redirect: 'error', signal })
+
+    if (!response.ok || !response.body) {
+      await response.body?.cancel().catch(() => undefined)
+      throw failed()
+    }
+    // Leaving the loop early cancels the body.
+    for await (const chunk of response.body as unknown as AsyncIterable<Uint8Array>) {
+      if (read + chunk.length > size) throw failed()
+      bytes.set(chunk, read)
+      read += chunk.length
+    }
+  } catch {
+    throw failed()
+  }
+  if (read !== size) throw failed()
+
+  return bytes
+}
+
+/** What WhatsApp is given to send one file; an Ogg audio goes as a voice message. */
+export function fileContent(
+  type: MediaType,
+  bytes: Uint8Array,
+  file: { mimetype: string; name: string; caption?: string },
+): Record<string, unknown> {
+  const data = Buffer.from(bytes.buffer, bytes.byteOffset, bytes.byteLength)
+  const said = file.caption ? { caption: file.caption } : {}
+
+  if (type === 'audio') {
+    return file.mimetype.startsWith('audio/ogg')
+      ? { audio: data, mimetype: 'audio/ogg; codecs=opus', ptt: true }
+      : { audio: data, mimetype: file.mimetype }
+  }
+  if (type === 'document') {
+    return { document: data, mimetype: file.mimetype, fileName: file.name, ...said }
+  }
+
+  return { [type]: data, mimetype: file.mimetype, ...said }
+}
+
 export type Put = (url: string, init: RequestInit) => Promise<Response>
 
 /**

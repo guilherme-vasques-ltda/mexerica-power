@@ -31,6 +31,7 @@ export function useSearchExtras({
     messages: {
       ...foundMessages,
       hits: listsMessages ? foundMessages.hits : NONE,
+      unread: listsMessages ? foundMessages.unread : NONE,
       hasMore: listsMessages && foundMessages.hasMore,
       indexingPending: listsMessages && foundMessages.indexingPending,
       loading: listsMessages && foundMessages.loading,

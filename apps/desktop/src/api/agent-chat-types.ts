@@ -95,6 +95,12 @@ export type AgentDecisionApi = {
     teamId: string | undefined,
     until: string | null,
   ): Promise<{ ok: boolean; snoozedUntil: string | null }>
+  /** Mexerica: asks the Bot to say an open question in other words; it stays open. */
+  agentExplainDecision(
+    sessionId: string,
+    requestId: string,
+    teamId: string | undefined,
+  ): Promise<{ ok: boolean }>
   agentAnswerDecision(
     sessionId: string,
     requestId: string,

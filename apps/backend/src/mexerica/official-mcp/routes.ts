@@ -54,6 +54,8 @@ export function createOfficialMcpRoutes(deps: FlowDeps = {}) {
     c.header('Cache-Control', 'no-store')
     await next()
   })
+  // The accounts are seen and changed only by the person, in the app; Bots use their own tools.
+  team.use('*', appSessionGate('your connected accounts'))
 
   team.get('/', async (c) =>
     c.json({

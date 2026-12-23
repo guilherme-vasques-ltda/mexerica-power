@@ -374,8 +374,22 @@ test('the Act question does not outlive its session or its generation', async ()
   }
 })
 
-test('the mode cannot be changed while pointing, after the end, or in an error', async () => {
-  for (const name of ['pointing', 'confirming_crop', 'stopped', 'error_409'] as const) {
+test('the mode can be changed after an error: the session goes on', async () => {
+  const { container, radio, click, calls } = await mount(fixtures.error_409, {
+    acknowledged: ['background', 'act'],
+  })
+  const next = radio('Show me').getAttribute('aria-checked') === 'true' ? 'Act' : 'Show me'
+
+  assert.notEqual(
+    container.querySelector('[role="radiogroup"]')?.getAttribute('aria-disabled'),
+    'true',
+  )
+  await click(radio(next))
+  assert.equal(calls.length, 1)
+})
+
+test('the mode cannot be changed while pointing or after the end', async () => {
+  for (const name of ['pointing', 'confirming_crop', 'stopped'] as const) {
     const { container, radio, click, calls } = await mount(fixtures[name], {
       acknowledged: ['background', 'act'],
     })
