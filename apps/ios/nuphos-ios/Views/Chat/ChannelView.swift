@@ -244,6 +244,11 @@ struct ChannelView: View {
         }
     }
 
+    /// Any of its turns, about this chat or not: a rewind waits for all of them.
+    private var botWorking: Bool {
+        channel.agents.contains { store.observations.value(team: channel.teamId, session: $0.sessionId)?.turnActive == true }
+    }
+
     var body: some View {
         // Wide, the Bot's details sit beside the live chat, closed by their ✕;
         // compact, they come up as a sheet.
@@ -361,6 +366,8 @@ struct ChannelView: View {
                 }
             }
             .onChange(of: draft) { _, text in ComposerDrafts.set(text, team: channel.teamId, session: channel.channelId, identity: store.token) }
+            .rewindDialogs(channel.rewinder)
+            .onChange(of: botWorking, initial: true) { channel.botWorking = botWorking }
             .alert("Couldn't send the message", isPresented: Binding(
                 get: { channel.sendError != nil }, set: { if !$0 { channel.sendError = nil } })) {
                 Button("OK") { channel.sendError = nil }
@@ -874,9 +881,11 @@ private struct ChannelPostRow: View {
                         DesignButton("Copy", image: "lucide-copy") { UIPasteboard.general.string = post.text }
                     }
                     #endif
+                    if post.isAgent { RewindButton(rewinder: channel.rewinder, messageId: post.id) }
                 }
                 MessageReactionsView(reactions: channel.reactions, messageId: post.id, server: post.reactions, trailing: mine,
                                      onAdd: canReact ? { pickingReaction = true } : nil)
+                RewindNotice(rewinder: channel.rewinder, messageId: post.id)
             }
             if !mine { Spacer(minLength: 48) }
         }
@@ -889,6 +898,7 @@ private struct ChannelPostRow: View {
             if let onReply { Button("Reply", action: onReply) }
             if canReact { Button("Add reaction") { pickingReaction = true } }
             if !post.text.isEmpty { Button("Select Text") { selectionRequest += 1 } }
+            if post.isAgent, !channel.rewinder.busy { RewindButton(rewinder: channel.rewinder, messageId: post.id) }
         }
     }
 

@@ -182,6 +182,9 @@ fun ChannelScreen(
     val inTurn = session.agents.filter {
         store.typingIn(it.sessionId, session.channelId) && !RuntimeObservation.holdsRequest(store.agentRuntime(it.sessionId))
     }
+    val botWorking = session.agents.any { RuntimeObservation.turnActive(store.agentRuntime(it.sessionId)) }
+    androidx.compose.runtime.SideEffect { session.botWorking = botWorking }
+    ai.nuphos.android.mexerica.rewind.RewindHost(session.rewinder)
     LaunchedEffect(session, lifecycle, inTurn.map { it.sessionId }) {
         lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
             while (inTurn.map { it.sessionId } != typing.map { it.sessionId }) {
@@ -969,7 +972,8 @@ internal fun ChannelTranscript(session: ChannelSession, items: List<ChannelItem>
         val inRun = if (wide) 8.dp else 6.dp
         val around = AroundPost(reactions = { session.reactionDrafts.shown(it.id, it.reactions) },
             sendingFiles = { it.sending && !session.sendingAttachments[it.id].isNullOrEmpty() },
-            wakeLine = { session.showsWakeLine(it.id) })
+            wakeLine = { session.showsWakeLine(it.id) },
+            rewound = { session.rewinder.after(it.id).isNotEmpty() })
         LazyColumn(Modifier.fillMaxSize().testTag("channel-transcript"), state = state, reverseLayout = true,
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             item(key = "typing") { Box(Modifier.widthIn(max = READABLE_WIDTH).fillMaxWidth()) { TypingSlot(typing, gap, workOf, fallback = typingFallback) } }
@@ -1032,7 +1036,8 @@ private val WIDE_SCREEN = 600.dp
 /** What shows around a post besides what it holds: the reactions on screen, files it is still sending, and the wake line above it. */
 internal class AroundPost(val reactions: (ChannelPost) -> List<MessageReaction> = { it.reactions },
                           val sendingFiles: (ChannelPost) -> Boolean = { false },
-                          val wakeLine: (ChannelPost) -> Boolean = { false })
+                          val wakeLine: (ChannelPost) -> Boolean = { false },
+                          val rewound: (ChannelPost) -> Boolean = { false })
 
 /**
  * The space under a transcript row, given the newer row below it, the space where the sender changes and the
@@ -1054,7 +1059,7 @@ internal fun bubblesMeet(row: ChannelItem?, newer: ChannelItem?, around: AroundP
     if (!sameRun(row, newer)) return false
     val above = (row as ChannelItem.Post).post
     val below = (newer as ChannelItem.Post).post
-    return above.bubbled && below.bubbled && above.downloads.isEmpty() && above.refs.isEmpty() && around.reactions(above).isEmpty() &&
+    return above.bubbled && below.bubbled && above.downloads.isEmpty() && above.refs.isEmpty() && around.reactions(above).isEmpty() && !around.rewound(above) &&
         below.uploads.isEmpty() && !around.sendingFiles(above) && !around.sendingFiles(below) && !around.wakeLine(below)
 }
 
@@ -1110,6 +1115,7 @@ private fun PostRow(session: ChannelSession, post: ChannelPost, first: Boolean, 
                     onClick = { menu = false; selecting = true }, modifier = Modifier.testTag("post-select-text"))
                 if (post.text.isNotEmpty()) DropdownMenuItem(text = { Text(stringResource(R.string.chats_copy)) }, leadingIcon = { Icon(Icons.Outlined.ContentCopy, null) },
                     onClick = { menu = false; clipboard.setText(AnnotatedString(post.text)) })
+                if (post.isAgent) ai.nuphos.android.mexerica.rewind.RewindMenuItem(session.rewinder, post.id) { menu = false }
             }
             // Name 12 medium in the body color; the Bot tag 10 medium, muted, as iOS (ChannelView.swift:742-761).
             if (first && !mine) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -1169,6 +1175,7 @@ private fun PostRow(session: ChannelSession, post: ChannelPost, first: Boolean, 
                 // Picking one the viewer already gave keeps it: the chip takes it back.
                 if (reactions.none { it.emoji == emoji && it.reactedBy(viewer) }) setReaction(emoji, true)
             }, onDismiss = { picking = false })
+            ai.nuphos.android.mexerica.rewind.RewindNotice(session.rewinder, post.id)
         }
         if (!mine) Spacer(Modifier.width(48.dp))
     }

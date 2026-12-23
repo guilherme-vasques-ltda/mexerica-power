@@ -651,11 +651,12 @@ fun ConversationScreen(
         ToolDetailDialog(part, onDismiss = { toolDetail = null })
     }
     ai.nuphos.android.mexerica.voice.LiveCallHost(session)
+    ai.nuphos.android.mexerica.rewind.RewindHost(session.rewinder)
 }
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun ChatRowView(
+internal fun ChatRowView(
     row: ChatRow,
     session: ChatSession,
     onLink: (String) -> Unit,
@@ -678,9 +679,11 @@ private fun ChatRowView(
             val closing = BotSticker.closing(row.id, row.messageId, session.shownMessages)
             val text = closing?.text ?: row.text
             if (closing == null || text.isNotBlank()) {
-                if (row.reactable) MessageActions(
+                if (row.reactable || session.rewinder.offers(row.messageId)) MessageActions(
                     messageId = row.messageId,
                     session = session,
+                    reactable = row.reactable,
+                    rewindable = true,
                     selectable = !row.streaming && text.isNotBlank(),
                     copyText = text.takeIf { !row.streaming && it.isNotBlank() },
                 ) { selecting ->
@@ -798,6 +801,7 @@ private fun ChatRowView(
             SignInAskButton(session, row)
         }
         is ChatRow.Reactions -> MessageReactionsRow(row, session)
+        is ChatRow.Rewound -> ai.nuphos.android.mexerica.rewind.RewindNotice(session.rewinder, row.messageId)
         ChatRow.Bottom -> Spacer(Modifier.height(1.dp))
     }
 }
@@ -833,6 +837,8 @@ private fun MessageActions(
     session: ChatSession,
     selectable: Boolean,
     copyText: String? = null,
+    reactable: Boolean = true,
+    rewindable: Boolean = false,
     content: @Composable (selecting: Boolean) -> Unit,
 ) {
     val viewer = LocalAuthSession.current.user?.let { ai.nuphos.android.model.Reactor("user", it.id, it.name) }
@@ -845,6 +851,8 @@ private fun MessageActions(
     val add = stringResource(R.string.reactions_add)
     val selectText = stringResource(R.string.chats_select_text)
     val copy = stringResource(R.string.chats_copy)
+    val rewind = stringResource(R.string.mexerica_rewind_action)
+    val rewinds = rewindable && session.rewinder.offers(messageId)
     val copyToClipboard = {
         copyText?.let { text ->
             val clipboard = context.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
@@ -867,15 +875,16 @@ private fun MessageActions(
         }
         .semantics {
             customActions = listOfNotNull(
-                CustomAccessibilityAction(add) { picking = true; true },
+                if (reactable) CustomAccessibilityAction(add) { picking = true; true } else null,
                 if (copyText != null) CustomAccessibilityAction(copy) { copyToClipboard(); true } else null,
                 if (selectable) CustomAccessibilityAction(selectText) { selecting = true; true } else null,
+                if (rewinds && !session.rewinder.busy) CustomAccessibilityAction(rewind) { session.rewinder.ask(messageId); true } else null,
             )
         }
         .testTag("message-actions:$messageId")) {
         content(selecting)
         DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
-            DropdownMenuItem(text = { Text(add) },
+            if (reactable) DropdownMenuItem(text = { Text(add) },
                 leadingIcon = { Icon(Icons.Outlined.AddReaction, null) },
                 onClick = { menu = false; picking = true }, modifier = Modifier.testTag("message-add-reaction"))
             if (copyText != null) DropdownMenuItem(
@@ -886,6 +895,7 @@ private fun MessageActions(
             )
             if (selectable) DropdownMenuItem(text = { Text(selectText) }, leadingIcon = { Icon(Icons.Outlined.TextFields, null) },
                 onClick = { menu = false; selecting = true }, modifier = Modifier.testTag("message-select-text"))
+            if (rewinds) ai.nuphos.android.mexerica.rewind.RewindMenuItem(session.rewinder, messageId) { menu = false }
         }
     }
     if (picking && viewer != null) ReactionPicker(onPick = { emoji ->

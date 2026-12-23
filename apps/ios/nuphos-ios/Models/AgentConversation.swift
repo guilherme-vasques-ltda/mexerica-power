@@ -506,6 +506,9 @@ struct AgentConversationDetail: Decodable, Sendable {
     let groupPhoto: String?
     /// Started as a group chat: never a Bot's 1:1 chat, even with one Bot in it.
     let group: Bool?
+    /// Mexerica (MEP-1551): the viewer may rewind it. Nil from an older server, which has no such action.
+    let canRewind: Bool?
+    let rewinds: [ConversationRewind]?
 
     var isChannel: Bool { kind == "channel" }
 
@@ -523,16 +526,20 @@ struct AgentConversationDetail: Decodable, Sendable {
         let groupPhoto: String?
         /// When each Bot last failed to reply: a failure leaves no post, so it changes only this.
         var failedAt: [Date] = []
+        var canRewind: Bool?
+        var rewinds: [ConversationRewind]?
     }
 
     var channelRevision: ChannelRevision {
         ChannelRevision(transcriptUpdatedAt: transcriptUpdatedAt, messageCount: messageCount, title: title, faces: faces, groupPhoto: groupPhoto,
-                        failedAt: timelineEvents.filter { $0.kind == MexericaReplyFailure.kind }.map(\.at))
+                        failedAt: timelineEvents.filter { $0.kind == MexericaReplyFailure.kind }.map(\.at),
+                        canRewind: canRewind, rewinds: rewinds)
     }
 
     private enum CodingKeys: String, CodingKey {
         case avatar, faces, groupPhoto, group, kind, messageCount, transcriptUpdatedAt, isOwner, canManage, canArchive, messages, messagesFirstIndex, activeRun, runtimeState, readOnly, shareable, title, credentialAccess, credentialSource, agentRuntime, runtimeId, runtimeLabel, archivedAt, activitySeq, readSeq, readMarkVersion, watching, timelineEvents, waitingAnswers, promptSuggestion, questionsBotId
         case nextPrompt
+        case canRewind, rewinds
     }
 
     init(from decoder: Decoder) throws {
@@ -574,5 +581,7 @@ struct AgentConversationDetail: Decodable, Sendable {
         groupPhoto = try? c.decodeIfPresent(String.self, forKey: .groupPhoto)
         group = try? c.decodeIfPresent(Bool.self, forKey: .group)
         transcriptUpdatedAt = try? c.decodeIfPresent(String.self, forKey: .transcriptUpdatedAt)
+        canRewind = try? c.decodeIfPresent(Bool.self, forKey: .canRewind)
+        rewinds = try? c.decodeIfPresent([ConversationRewind].self, forKey: .rewinds)
     }
 }
