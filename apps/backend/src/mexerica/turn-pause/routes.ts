@@ -118,11 +118,11 @@ export function createTurnPauseRoutes<E extends Env>(deps: TurnPauseRouteDeps<E>
     if (!chat) throw new AppError(404, 'not_found', 'Conversation not found')
     c.header('Cache-Control', 'no-store')
     if (!enabled() || !chat.teamId || chat.kind !== 'channel') return c.json({ pauses: [] })
-    const found = await pausesOfChat(chat, { userId, teamId: chat.teamId, human })
+    const { here, away } = await pausesOfChat(chat, { userId, teamId: chat.teamId, human })
 
     return c.json({
       pauses: await Promise.all(
-        found.map(async ({ pause, botName, canDecide }) => ({
+        here.map(async ({ pause, botName, canDecide }) => ({
           ...shown(pause),
           sessionId: pause.sessionId,
           botName,
@@ -131,6 +131,7 @@ export function createTurnPauseRoutes<E extends Env>(deps: TurnPauseRouteDeps<E>
           candidates: canDecide ? (await actions.candidates(pause, userId)).slice(0, 20) : [],
         })),
       ),
+      away,
     })
   })
 

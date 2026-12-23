@@ -1,12 +1,12 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // What the CLI host prints when it updates WhatsApp on this computer, in the terminal's language.
-import { matchLocale } from '../../src/i18n/languages.ts'
+import { terminalLocale } from './terminal-locale.ts'
 
-type Locale = NonNullable<ReturnType<typeof matchLocale>>
+import type { TerminalLocale } from './terminal-locale.ts'
 
 export type WhatsappNotice = 'updated' | 'ready' | 'failed'
 
-const messages: Record<Locale, Record<WhatsappNotice, string>> = {
+const messages: Record<TerminalLocale, Record<WhatsappNotice, string>> = {
   en: {
     updated: 'WhatsApp on this computer was updated from {from} to {to}.',
     ready: 'WhatsApp {to} is ready on this computer. It starts the next time WhatsApp connects.',
@@ -139,10 +139,7 @@ export function whatsappNotice(
   versions: { from: string; to?: string },
   env: NodeJS.ProcessEnv = process.env,
 ): string {
-  const { LC_ALL, LC_MESSAGES, LANG } = env
-  const tag = (LC_ALL || LC_MESSAGES || LANG || '').split(/[.@]/u)[0] ?? ''
-
-  return messages[matchLocale(tag.replaceAll('_', '-')) ?? 'en'][notice]
+  return messages[terminalLocale(env)][notice]
     .replace('{from}', versions.from)
     .replace('{to}', versions.to ?? '')
 }
