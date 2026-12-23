@@ -540,7 +540,8 @@ private final class ReactionMenuMarkdownTextView: MarkdownTextView {
             self?.addReaction?()
         }
         let back = rewind?.action { [weak textLabelView] in textLabelView?.selectionRange = nil }
-        return UIMenu(children: (addReaction == nil ? [] : [add]) + suggestedActions + (back.map { [$0] } ?? []))
+        // Right after Copy: at the end it would hide behind the bar's arrow.
+        return UIMenu(children: (addReaction == nil ? [] : [add]) + suggestedActions.prefix(1) + (back.map { [$0] } ?? []) + suggestedActions.dropFirst())
     }
 }
 #else
