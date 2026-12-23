@@ -9,6 +9,7 @@ for h in guard capture ocr asr executor fixture live-audio; do P=""; { [ $h = ca
 xcrun swiftc -O -target arm64-apple-macosx14.0 /tmp/overlay.swift -o $RT/skyberga-overlay 2>/tmp/ov.log; echo "overlay rc $?"
 xcrun swiftc -O -target arm64-apple-macosx12.0 local-runtime/computer-use-permission.swift -o $RT/cua-permission 2>/dev/null
 xcrun swiftc $R/lab/idiomas.swift -o $RT/idiomas
+xcrun swiftc -parse-as-library -target arm64-apple-macosx26.0 $R/lab/instalar.swift -o $RT/instalar
 curl -fsSL -o /tmp/cua.tgz https://github.com/trycua/cua/releases/download/cua-driver-rs-v0.76.7/cua-driver-rs-0.76.7-darwin-universal.tar.gz && mkdir -p /tmp/cua && tar -xf /tmp/cua.tgz -C /tmp/cua && lipo /tmp/cua/*/cua-driver -thin arm64 -output $RT/cua-driver && codesign --force --sign - $RT/cua-driver
 npx -y pnpm@10.34.9 install --frozen-lockfile --ignore-scripts > /tmp/pnpm.log 2>&1; echo "pnpm rc $?"; wait
 cd $R; $RT/skyberga-asr --self-test
