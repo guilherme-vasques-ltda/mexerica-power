@@ -440,6 +440,27 @@ private func exactBackgroundElement(_ app: AXUIElement, _ window: CGRect, _ requ
     return found
 }
 
+/// The requested control at its own center. What is drawn there may be a part of it, as the words of
+/// a button in a page, so its parents count. Chrome answers the first question from its last look at
+/// the page and only then looks again, so a different answer is asked a few more times.
+private func exactElementAtCenter(_ app: AXUIElement, _ request: Request) -> AXUIElement? {
+    let center = request.bounds.rect
+    for attempt in 0..<5 {
+        if attempt > 0 { Thread.sleep(forTimeInterval: 0.015) }
+        guard let deadline = UInt64(request.deadlineNs), DispatchTime.now().uptimeNanoseconds < deadline
+        else { return nil }
+        var current: AXUIElement?
+        _ = AXUIElementCopyElementAtPosition(app, Float(center.midX), Float(center.midY), &current)
+        for _ in 0..<8 {
+            guard let item = current else { break }
+            if attr(item, kAXRoleAttribute) as? String == request.role,
+               let place = frame(item), near(place, center) { return item }
+            current = element(attr(item, kAXParentAttribute))
+        }
+    }
+    return nil
+}
+
 private func perform(_ request: Request) -> Evidence {
     if ["keys", "live_keys", "window_scroll"].contains(request.action) { return performFrontWindow(request) }
     let refused = Evidence(verified: false, via: nil, observedSummary: nil)
@@ -458,8 +479,7 @@ private func perform(_ request: Request) -> Evidence {
     } else if request.mode == "background" {
         hit = exactBackgroundElement(app, window, request)
     } else {
-        _ = AXUIElementCopyElementAtPosition(app, Float(request.bounds.rect.midX),
-                                             Float(request.bounds.rect.midY), &hit)
+        hit = exactElementAtCenter(app, request)
     }
     guard let hit, !secure(hit), let hitFrame = frame(hit),
           let enclosing = element(attr(hit, kAXWindowAttribute)), let bounds = frame(enclosing),
@@ -558,8 +578,7 @@ private func perform(_ request: Request) -> Evidence {
             if request.mode == "background" {
                 current = exactBackgroundElement(app, window, request)
             } else {
-                _ = AXUIElementCopyElementAtPosition(app, Float(request.bounds.rect.midX),
-                                                     Float(request.bounds.rect.midY), &current)
+                current = exactElementAtCenter(app, request)
             }
             guard let current, CFEqual(current, hit) else { return refused }
         }

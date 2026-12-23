@@ -815,3 +815,12 @@ test('a control inside a web page is found when the driver leaves its silent con
   ])
     assert.ok('error' in (await resolver.resolve({ ...page, nodes }, name, signal())))
 })
+
+test('without the decision help, a name no control carries is just not there', async () => {
+  const resolver = createAxResolver(async () => ({ ok: false, reason: 'consent_required' }))
+  const fresh = { ...snapshot, observedAt: performance.now() }
+
+  assert.deepEqual(await resolver.resolve(fresh, { ...query, label: 'Publish' }, signal()), {
+    error: 'target_not_found',
+  })
+})

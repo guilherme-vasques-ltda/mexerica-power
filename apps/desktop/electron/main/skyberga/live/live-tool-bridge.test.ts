@@ -643,3 +643,15 @@ test('in Act with the apps switch off, Live sees but every tool says why it does
     'Para agir, ligue “Abrir e usar apps” em Configurações do computador.',
   )
 })
+
+test('a step whose control was never chosen is not reported as one that may have happened', () => {
+  for (const error of ['consent_required', 'budget_exhausted', 'cloud_unavailable'])
+    assert.deepEqual(actionOutcome({ status: 'failed', error }), {
+      ok: false,
+      reason: 'target_changed',
+    })
+  assert.deepEqual(actionOutcome({ status: 'failed', error: 'driver_error' }), {
+    ok: false,
+    reason: 'failed',
+  })
+})

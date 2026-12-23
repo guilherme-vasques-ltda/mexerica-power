@@ -70,8 +70,8 @@ export function actionOutcome(
     case 'forbidden_surface':
     case 'secure_input':
       return refused('protected_app')
+    // Without a chosen control nothing was sent, so the model may try another way.
     case 'target_changed':
-    // The control was never chosen, so nothing was sent.
     case 'consent_required':
     case 'budget_exhausted':
     case 'cloud_unavailable':
