@@ -499,6 +499,13 @@ test('a Telegram bot token is masked alone and in the API address, and other pai
   )
   expect((await redactSecrets(address)).redacted).toBe(masked)
   expect(redactSecretsSync(address)).toBe(masked)
+  for (const written of [
+    token.replace(':', '%3A'),
+    token.replace(':', '%3a'),
+    `${token}x`,
+    `${token}_-1`,
+  ])
+    expect(redactSecretsSync(`echo ${written} > x`)).toBe('echo [REDACTED:telegram-bot-token] > x')
   const benign = 'at 1234567890:Assertion failed, bot12345:A1 and 10:45:00'
 
   expect(await redactTokenShapes(benign)).toBe(benign)
