@@ -19,6 +19,7 @@ import type { ReactNode, RefObject } from 'react'
 export function useChatWhereYouLeftOff({
   teamId,
   channelId,
+  bot,
   userId,
   visible,
   detail,
@@ -30,6 +31,8 @@ export function useChatWhereYouLeftOff({
 }: {
   teamId: string
   channelId: string
+  /** The Bot's own conversation, which holds its pull requests; a group has none. */
+  bot: string | null | undefined
   userId: string
   visible: boolean
   detail: AgentConversationDetail | null
@@ -70,7 +73,7 @@ export function useChatWhereYouLeftOff({
   })
 
   if (!back) return null
-  const { brief, dismiss } = back
+  const { brief, since, dismiss } = back
   const first = brief.fresh[0]
   const steps = plan && brief.fresh.includes(plan.after) ? plan : null
 
@@ -78,6 +81,7 @@ export function useChatWhereYouLeftOff({
     <WhereYouLeftOffCard
       brief={brief}
       replies={false}
+      pulls={bot ? { teamId, sessionId: bot, since } : undefined}
       approvals={asked.length === 0}
       steps={
         steps

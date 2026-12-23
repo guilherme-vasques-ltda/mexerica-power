@@ -2,6 +2,7 @@ import { botPacksChannels } from './bot-packs'
 import { botToolsChannels } from './bot-tools'
 import { chatPreviewChannels } from './chat-previews'
 import { computerUseChannels } from './computer-use-channels'
+import { outsideCheckChannels } from './outside-check'
 import { imageChannels } from './images'
 import { planStatusChannels } from './plan-status'
 import { researchChannels } from './research'
@@ -27,5 +28,6 @@ export const mexericaChannels = {
   ...planStatusChannels,
   ...computerUseChannels,
   ...researchChannels,
+  ...outsideCheckChannels,
   ...imageChannels,
 }
