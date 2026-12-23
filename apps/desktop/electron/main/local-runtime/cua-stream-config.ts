@@ -67,8 +67,7 @@ export function cuaDriverConfig(
 
   return {
     command,
-    // Embedded, the driver serves every tool by its own name; outside it, only when told to.
-    args: ['mcp', '--direct', embedded ? '--embedded' : '--legacy-mcp'],
+    args: ['mcp', '--direct', ...(embedded ? ['--embedded'] : [])],
     env: {
       ...(embedded ? { CUA_DRIVER_EMBEDDED: '1' } : {}),
       // The bundle pins its version, and nothing leaves this computer on the driver's behalf.

@@ -5,11 +5,10 @@ import type {
   SkybergaGrant,
 } from '../../../../../../packages/skyberga/src/v1.3.ts'
 import type { CuaHost } from '../../local-runtime/cua-host.ts'
-import { driverRecord, exactAttachment } from './browser-attachment.ts'
+import { driverRecord, exactAttachment, samePage, semanticRef } from './browser-attachment.ts'
 import type { Attachment } from './browser-attachment.ts'
-import { actOnPage, isBoundPage } from './browser-cdp.ts'
-import type { CdpCall } from './browser-cdp.ts'
 import { createBrowserSupervisor } from './browser-supervisor.ts'
+import { atomicDriverCall } from './action-runner.ts'
 import type { createActionRunner } from './action-runner.ts'
 import { isFreshGeometry } from './geometry.ts'
 import { isSurfaceIdentity } from './safety-gate.ts'
@@ -90,8 +89,6 @@ export function createBrowserHost({ launch, surface, ...options }: Options) {
     )
       return null
     const session = grant.sessionId
-    // A new bind gives the same tab new names, so a later look asks about the binding in use.
-    const known = windowId === undefined ? undefined : bound?.browser.target_id
     const allowed = () =>
       !signal.aborted && executor === host && browser.ownedPid(grant, origin) === pid
     const reply = await host.run(
@@ -99,12 +96,7 @@ export function createBrowserHost({ launch, surface, ...options }: Options) {
         session,
         turn: session,
         tool: 'get_browser_state',
-        arguments: {
-          session,
-          pid,
-          window_id: sample.windowId,
-          ...(known === undefined ? {} : { refresh_target_id: known }),
-        },
+        arguments: { session, pid, window_id: sample.windowId, include_screenshot: false },
       },
       signal,
       async () => false,
@@ -170,29 +162,33 @@ export function createBrowserHost({ launch, surface, ...options }: Options) {
     return true
   }
 
-  /** One DevTools command on the exact bound tab of the supervised driver. */
-  function commands(
-    host: NonNullable<typeof executor>,
-    intent: Extract<ActionIntent, { browser: object }>,
-    signal: AbortSignal,
-  ): CdpCall {
+  async function page(intent: ActionIntent, signal: AbortSignal) {
     const session = intent.grant.sessionId
-    const { tab_id, target_id } = intent.browser
+    const host = executor
+    const b = intent.browser
+    const allowed = () => !signal.aborted && host === executor && browser.beforeWrite(intent)
 
-    return async (method, params, allowed) =>
-      driverRecord(
-        await host.run(
-          {
-            session,
-            turn: session,
-            tool: 'browser_cdp',
-            arguments: { session, tab_id, target_id, method, params },
-          },
-          signal,
-          async () => false,
-          allowed,
-        ),
-      )
+    if (!host || !b || !allowed()) return null
+    const reply = await host.run(
+      {
+        session,
+        turn: session,
+        tool: 'get_browser_state',
+        arguments: {
+          session,
+          tab_id: b.tab_id,
+          target_id: b.target_id,
+          include_screenshot: false,
+          snapshot_format: 'semantic_v2',
+        },
+      },
+      signal,
+      async () => false,
+      allowed,
+    )
+    const result = driverRecord(reply)
+
+    return allowed() && samePage(result, b) ? result : null
   }
   const prepare: NonNullable<Runner['prepareBrowserAction']> = (
     intent,
@@ -205,13 +201,12 @@ export function createBrowserHost({ launch, surface, ...options }: Options) {
 
     if (!host || !browser.beforeWrite(intent)) return null
     const { grant, target } = intent
+    const session = grant.sessionId
     const allowed = () =>
       !signal.aborted &&
       executor === host &&
       browser.beforeWrite(intent) &&
       isFreshGeometry(expiresAt, performance.now())
-    const bindingHolds = () => !signal.aborted && executor === host && browser.beforeWrite(intent)
-    const cdp = commands(host, intent, signal)
     let dispatched = false
     let attempted = false
 
@@ -223,24 +218,34 @@ export function createBrowserHost({ launch, surface, ...options }: Options) {
         attempted = true
         if (!stillAllowed() || !(await refresh(grant, b, signal, target.windowId)) || !allowed())
           return null
+        let ref: string | undefined
 
-        return actOnPage(cdp, intent, control, {
-          read: allowed,
-          after: bindingHolds,
-          write: () => {
-            const permitted = stillAllowed() && allowed()
+        if (intent.action === 'browser_click' || intent.action === 'browser_type') {
+          ref = semanticRef(await page(intent, signal), intent, control)
+          if (!ref) return null
+        }
+        const exact = atomicDriverCall(intent, '', ref)
 
-            dispatched ||= permitted
+        if (!exact || !allowed()) return null
 
-            return permitted
-          },
-        })
+        return driverRecord(
+          await host.run(
+            { session, turn: session, tool: exact.tool, arguments: exact.args },
+            signal,
+            async () => false,
+            () => {
+              dispatched = stillAllowed() && allowed()
+
+              return dispatched
+            },
+          ),
+        )
       },
       async verify(receipt) {
         if (!dispatched) return 'not_dispatched'
         if (!receipt || typeof receipt !== 'object' || signal.aborted) return 'unknown'
         if (intent.action === 'get_browser_state')
-          return Reflect.get(receipt, 'status') === 'ok' ? 'verified' : 'unknown'
+          return samePage(receipt, b) ? 'verified' : 'unknown'
         if (intent.action === 'browser_navigate') {
           const next = await bind(grant, b.origin, signal, target.windowId)
 
@@ -261,7 +266,7 @@ export function createBrowserHost({ launch, surface, ...options }: Options) {
 
         return Reflect.get(receipt, 'status') === 'ok' &&
           Reflect.get(receipt, 'effect') === 'confirmed' &&
-          (await isBoundPage(cdp, b.url, bindingHolds))
+          (await page(intent, signal))
           ? 'verified'
           : { verification: 'unknown', evidence: {} }
       },

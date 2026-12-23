@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import { execFileSync } from 'node:child_process'
+import { execFileSync, spawn } from 'node:child_process'
 import { screen } from 'electron'
 import { CuaHost } from '../../local-runtime/cua-host.ts'
 import type { ServerConfig } from '../../local-runtime/cua-host.ts'
@@ -14,6 +14,7 @@ import {
   windowSelector,
 } from './driver-window.ts'
 import { driverRecord } from './browser-attachment.ts'
+import { createSurfaceWatch } from './surface-watch.ts'
 import { createBrowserHost } from './browser-host.ts'
 import { prepareNativeExecution, verifyNativeAction } from './execution-adapter.ts'
 import type { DriverResult } from './session-controller.ts'
@@ -26,13 +27,32 @@ import type { createActionRunner } from './action-runner.ts'
 
 type Runner = Parameters<typeof createActionRunner>[0]
 type Sample = Surface & { windowFrame: Electron.Rectangle; startTime: string }
+/** Asks for the pages of a browser window too. */
+const PAGES = ['--pages', BROWSER_APPS.map(({ source }) => source).join('|')]
+
+/** What the helper said about a window, or null when it is not a whole answer. */
+function sampleOf(value: Sample): Sample | null {
+  if (
+    !isSurfaceIdentity(value) ||
+    !isBounds(value.windowFrame) ||
+    !value.appName ||
+    !value.bundleId ||
+    typeof value.focused !== 'boolean' ||
+    typeof value.windowTitle !== 'string' ||
+    typeof value.startTime !== 'string'
+  )
+    return null
+
+  return { ...value, category: 'ordinary' }
+}
+
 export function readSurface(
   executable: string,
   target?: WindowAddress,
   withPages = false,
 ): Sample | null {
   const window = target ? [String(target.appPid), String(target.windowId)] : []
-  const pages = withPages ? ['--pages', BROWSER_APPS.map(({ source }) => source).join('|')] : []
+  const pages = withPages ? PAGES : []
 
   try {
     const value = JSON.parse(
@@ -44,21 +64,20 @@ export function readSurface(
       }),
     ) as Sample
 
-    if (
-      !isSurfaceIdentity(value) ||
-      !isBounds(value.windowFrame) ||
-      !value.appName ||
-      !value.bundleId ||
-      typeof value.focused !== 'boolean' ||
-      typeof value.windowTitle !== 'string' ||
-      typeof value.startTime !== 'string'
-    )
-      return null
-
-    return { ...value, category: 'ordinary' }
+    return sampleOf(value)
   } catch {
     return null
   }
+}
+
+/** The window in front, watched by a helper of its own, for a look that must not wait. */
+export function watchSurface(executable: string) {
+  return createSurfaceWatch({
+    launch: () =>
+      spawn(executable, ['--watch-surface', ...PAGES], { stdio: ['ignore', 'pipe', 'ignore'] }),
+    parse: (value) => sampleOf(value as Sample),
+    look: () => readSurface(executable, undefined, true),
+  })
 }
 
 export function desktopDriver(

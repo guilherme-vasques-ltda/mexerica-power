@@ -1,0 +1,241 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import assert from 'node:assert/strict'
+import { test } from 'node:test'
+
+import type { ActionIntent, OverlayTarget } from '../../../../../../packages/skyberga/src/v1.3.ts'
+
+import { SkybergaSessionController } from './session-controller.ts'
+import { createWork } from './work.ts'
+
+import type { PauseReason, SessionDependencies } from './session-controller.ts'
+
+const owner = { deviceId: 'desk', userId: 'user', conversationId: 'chat' }
+const target: OverlayTarget = {
+  windowId: 1,
+  appPid: 2,
+  displayId: 'display',
+  bounds: { x: 0, y: 0, width: 800, height: 600 },
+  scale: 2,
+  snapshotId: 'initial',
+  appName: 'Notes',
+  redactedWindowTitle: null,
+  semantic: {
+    role: 'AXButton',
+    redactedLabel: 'Send',
+    hierarchy: [],
+    relativeBounds: { x: 0, y: 0, width: 1, height: 1 },
+  },
+}
+const live = new AbortController().signal
+const tick = () => new Promise<void>((resolve) => setImmediate(resolve))
+
+async function rig(overrides: Partial<SessionDependencies> = {}, readyMs?: number) {
+  let sent = 0
+  const controller = new SkybergaSessionController({
+    enabled: () => true,
+    blockingReason: () => null,
+    captureGate: () => ({
+      kind: 'allowed',
+      surface: { windowId: target.windowId, appPid: target.appPid, identity: 'window' },
+    }),
+    actionGate: () => ({ kind: 'allowed' }),
+    observe: async (intent) => ({
+      intent,
+      elementToken: 'token',
+      identity: 'window and control',
+      geometryExpiresAt: performance.now() + 1000,
+      redactedSummary: 'Click Send in Notes',
+      lock: null,
+    }),
+    dispatch: async (_observation, _signal, beforeWrite) => {
+      if (!beforeWrite()) return 'not_dispatched'
+      sent++
+
+      return 'verified'
+    },
+    interrupt: async () => true,
+    capturePointing: async () => null,
+    confirmCrop: () => {},
+    startMode: () => 'act',
+    ...overrides,
+  })
+  const work = createWork(controller, readyMs)
+
+  await controller.command(owner, { type: 'start', conversationId: owner.conversationId })
+  const click = (grant = controller.grant()!) =>
+    controller.run({
+      requestId: 'click-' + String(sent),
+      action: 'click',
+      grant,
+      target,
+      args: { button: 'left' },
+      browser: null,
+    } satisfies ActionIntent)
+
+  return { controller, work, click, sent: () => sent }
+}
+
+test('a running session goes on at once with the same screen', async () => {
+  const r = await rig()
+  const grant = r.controller.grant()!
+
+  assert.deepEqual(await r.work.checkpoint(grant, live), { grant, lookAgain: false })
+})
+
+test('no step starts after a pause, and the next one waits for Continue and looks again', async () => {
+  const r = await rig()
+  const grant = r.controller.grant()!
+  let went = false
+
+  assert.equal((await r.click()).status, 'completed')
+  const from = performance.now()
+
+  r.work.pause()
+  assert.ok(performance.now() - from < 300)
+  assert.equal(r.work.paused(), true)
+  const next = r.work.checkpoint(grant, live).then((go) => {
+    went = true
+
+    return go
+  })
+
+  assert.equal((await r.click()).verification, 'not_dispatched')
+  await tick()
+  assert.equal(went, false)
+  assert.equal(r.sent(), 1)
+  assert.equal(await r.work.resume(), true)
+  const go = await next
+
+  assert.equal(go?.lookAgain, true)
+  const old = await r.click(grant)
+
+  assert.ok(old.status !== 'completed' && old.error === 'stale_generation')
+  assert.equal((await r.click(go?.grant)).status, 'completed')
+  assert.equal(r.sent(), 2)
+})
+
+test('a pause cuts the step in course and says it may have gone out', async () => {
+  let release = () => {}
+  const r = await rig({
+    dispatch: async (_observation, _signal, beforeWrite) => {
+      beforeWrite()
+      await new Promise<void>((resolve) => {
+        release = resolve
+      })
+
+      return 'verified'
+    },
+  })
+  const step = r.click()
+
+  await tick()
+  r.work.pause()
+  const result = await step
+
+  assert.equal(result.status, 'cancelled')
+  assert.equal(result.uncertainExecution, true)
+  release()
+})
+
+test('Continue waits for the executor of the paused step to be gone', async () => {
+  let gone = (_ok: boolean) => {}
+  const r = await rig({
+    interrupt: () =>
+      new Promise((resolve) => {
+        gone = resolve
+      }),
+  })
+
+  r.work.pause()
+  const resumed = r.work.resume()
+
+  await tick()
+  assert.equal(r.work.paused(), true)
+  gone(true)
+  assert.equal(await resumed, true)
+  assert.equal(r.work.paused(), false)
+})
+
+test('a new pause wins over a Continue that is still waiting', async () => {
+  let gone = (_ok: boolean) => {}
+  const r = await rig({
+    interrupt: () =>
+      new Promise((resolve) => {
+        gone = resolve
+      }),
+  })
+
+  r.work.pause()
+  const resumed = r.work.resume()
+
+  r.work.pause()
+  gone(true)
+  assert.equal(await resumed, false)
+  assert.equal(r.work.paused(), true)
+})
+
+test('a pause from the panel or the keyboard also wins over a Continue that is still waiting', async () => {
+  for (const by of ['panel', 'escape'] as const) {
+    const gone: ((ok: boolean) => void)[] = []
+    const r = await rig({ interrupt: () => new Promise((resolve) => gone.push(resolve)) })
+
+    r.work.pause()
+    const resumed = r.work.resume()
+
+    if (by === 'panel')
+      void r.controller.command(owner, {
+        type: 'pause',
+        sessionId: r.controller.grant()!.sessionId,
+        generation: r.controller.grant()!.generation,
+      })
+    else
+      r.controller.handleGuardEvent({
+        type: 'escape',
+        timestamp: 1,
+        source: 'eventTap',
+        sessionId: r.controller.grant()!.sessionId,
+        generation: r.controller.grant()!.generation,
+      })
+    for (const settle of gone) settle(true)
+    assert.equal(await resumed, false, by)
+    assert.equal(r.work.paused(), true, by)
+  }
+})
+
+test('a password field in focus keeps it paused', async () => {
+  let reason: PauseReason | null = null
+  const r = await rig({ blockingReason: () => reason }, 20)
+
+  r.work.pause()
+  reason = 'secureInput'
+  r.controller.refreshResumeAvailability()
+  assert.equal(await r.work.resume(), false)
+  assert.equal(r.work.paused(), true)
+})
+
+test('Stop ends the work that a pause only holds', async () => {
+  const r = await rig()
+  const grant = r.controller.grant()!
+  const signal = r.work.signal(grant.sessionId)!
+
+  r.work.pause()
+  assert.equal(signal.aborted, false)
+  const waiting = r.work.checkpoint(grant, live)
+
+  r.work.stop()
+  assert.equal(await waiting, null)
+  assert.equal(signal.aborted, true)
+  assert.equal(r.work.signal(grant.sessionId), null)
+  assert.equal(await r.work.resume(), false)
+})
+
+test('a step that gave up while paused does not run after Continue', async () => {
+  const r = await rig()
+  const gaveUp = new AbortController()
+
+  r.work.pause()
+  const waiting = r.work.checkpoint(r.controller.grant()!, gaveUp.signal)
+
+  gaveUp.abort()
+  assert.equal(await waiting, null)
+})

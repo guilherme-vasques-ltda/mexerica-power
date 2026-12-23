@@ -20,7 +20,7 @@ import { cloudAvailability } from './availability.ts'
 import { ordinaryPage } from './browser-page.ts'
 import { createAxResolver } from './ax-resolver.ts'
 import { createDecisionClient } from './decision-client.ts'
-import { desktopDriver } from './driver.ts'
+import { desktopDriver, watchSurface } from './driver.ts'
 import { skybergaEnabled } from './entry.ts'
 import { createLiveInput } from '../../skyberga/live/live-input.ts'
 import { setLiveOffer } from '../../skyberga/live/live-offer.ts'
@@ -35,6 +35,7 @@ import { createSingleCapture } from './point-capture.ts'
 import { sameGrant, sameSurface } from './safety-gate.ts'
 import { createBotInk } from './bot-ink.ts'
 import { cloudRequest, matches } from './session-link.ts'
+import { createWork } from './work.ts'
 import { skybergaProviderKeychain } from './settings-ipc.ts'
 import { desktopFeatures } from '../../../../../../packages/skyberga/src/release.ts'
 import { ownDecision, scopedDecisionKeychain } from './byok-settings.ts'
@@ -192,12 +193,15 @@ export function createDesktopSession(state: PanelState) {
   })
   const { sink: liveInput, attach } = createLiveInput()
   // Seeing needs only the screen switch; acting in Act or Background also needs the apps one.
-  const sightSurface = (target?: Parameters<typeof driver.surface>[0]) => {
-    const sample = access('screen') ? driver.surface(target) : null
+  const seen = (look: () => ReturnType<typeof driver.surface>) => {
+    const sample = access('screen') ? look() : null
     const excluded = [...exclusions, state.hud?.captureExclusion()]
 
     return sample && !excluded.includes(sample.windowId) ? sample : null
   }
+  const sightSurface = (target?: Parameters<typeof driver.surface>[0]) =>
+    seen(() => driver.surface(target))
+  const watch = watchSurface(guardPath)
   const runtime: ReturnType<typeof createSkybergaRuntime> = createSkybergaRuntime({
     enabled: () =>
       !captureHeld() && skybergaEnabled() && !state.closed && (!state.binding || values().enabled),
@@ -218,6 +222,8 @@ export function createDesktopSession(state: PanelState) {
     surface: (target) =>
       isExecutionMode(live?.mode) && !access('apps') ? null : sightSurface(target),
     sightSurface,
+    glanceSurface: () => seen(() => watch.read()),
+    openAllowed: () => access('screen') && access('apps'),
     browserAllowed: (browser, grant, windowId) => driver.browser.allows(browser, grant, windowId),
     browserPage: (surface) =>
       driver.browser.runs(surface.appPid)
@@ -259,6 +265,7 @@ export function createDesktopSession(state: PanelState) {
     startMode: () => (values().allowAct ? 'act' : 'show'),
   })
   const { controller } = runtime
+  const work = createWork(controller)
   const inkEnabled = (grant: SkybergaGrant) =>
     grant.mode !== 'background' && current(grant) && effectiveQuickSettings(values()).ink
   const ink = createBotInk({
@@ -285,6 +292,7 @@ export function createDesktopSession(state: PanelState) {
     runtime,
     crops,
     controller,
+    work,
     driver,
     overlay,
     current,
