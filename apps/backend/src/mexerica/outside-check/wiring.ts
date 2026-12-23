@@ -2,6 +2,7 @@
 import { config } from '@/config'
 import { decryptLinearSecret, encryptLinearSecret } from '@/lib/byos/secrets'
 import { logError, logEvent } from '@/lib/observability'
+import { detectOutsideSignals } from '@/mexerica/outside-signals/detect'
 import {
   accountDeletionRequested,
   deleteAllVoiceKeys,
@@ -47,8 +48,11 @@ export const outsideCheckRouteDeps = (): OutsideCheckRouteDeps => ({
 export type Reader = { sessionId: string; userId: string; conversationOwnerUserId?: string }
 export type ReadCheck = {
   on: () => Promise<boolean>
-  /** True when it reads like an order; the turn then stops acting on its own. */
-  suspicious: (text: string) => Promise<boolean>
+  /**
+   * True when it reads like an order; the turn then stops acting on its own. What the detector
+   * finds, here or before (`known`), is enough: no model is asked about it.
+   */
+  suspicious: (text: string, known?: boolean) => Promise<boolean>
 }
 
 export function readCheck(
@@ -60,8 +64,13 @@ export function readCheck(
 
   return {
     on: () => check.on(ownerId),
-    async suspicious(text) {
-      if ((await check.check({ ownerId, text, place: 'read' })) !== 'order') return false
+    async suspicious(text, known = false) {
+      const order =
+        known ||
+        detectOutsideSignals(text).length > 0 ||
+        (await check.check({ ownerId, text, place: 'read' })) === 'order'
+
+      if (!order) return false
       await mark(sessionId).catch((error: unknown) =>
         logError('outside_check.mark_failed', error, { session_id: sessionId }),
       )

@@ -103,7 +103,7 @@ enum BotStorageTests {
             let text = (try? String(contentsOfFile: path, encoding: .utf8)) ?? ""
             check(!text.isEmpty && text.range(of: "managed", options: .caseInsensitive) == nil, "\(path) offers no managed space")
         }
-        check(sources.count == 7, "the screen's seven files are checked")
+        check(sources.count == 9, "the screen's nine files are checked")
 
         // A bucket of the person's own: every confirmation and card that deletes for good says what stays with its owner.
         let note = "If these files are in a bucket of your own, older versions and copies left there stay with whoever owns that bucket."

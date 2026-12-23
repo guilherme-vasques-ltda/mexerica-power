@@ -21,12 +21,15 @@ export function watchNativeReads(
       const { acpCall, status, rawOutput, outsideSignals } = update
 
       if (!acpCall?.tool || !CLAUDE_WEB_TOOLS.has(acpCall.tool)) return
-      if (status !== 'completed' || rawOutput === undefined || outsideSignals?.length) return
+      if (status !== 'completed' || rawOutput === undefined) return
+      const known = (outsideSignals?.length ?? 0) > 0
+
       const one = check
         .on()
-        .then((on) => on && check.suspicious(textsOf(rawOutput)))
+        .then((on) => on && check.suspicious(textsOf(rawOutput), known))
         .then((found) => {
-          if (found) warn({ ...update, outsideSignals: ['model_check'] })
+          // What the detector found is already on the call.
+          if (found && !known) warn({ ...update, outsideSignals: ['model_check'] })
         })
         .catch(() => undefined)
         .finally(() => waiting.delete(one))

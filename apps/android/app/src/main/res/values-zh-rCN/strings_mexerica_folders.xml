@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_folders_new">新建文件夹</string>
+    <string name="mexerica_folders_taken">此处已有同名文件夹。</string>
+    <string name="mexerica_folders_forbidden">你没有权限更改此处的所有内容。</string>
+    <string name="mexerica_folders_invalid">此名称包含无法使用的字符。</string>
+    <string name="mexerica_folders_delete_title">删除文件夹“%1$s”？</string>
+    <string name="mexerica_folders_delete_body">其中的文件会移到回收站，文档会归档，两者都可以恢复。从中发布的页面会从 Wiki 中移除。</string>
+    <string name="mexerica_folders_move_title">移动 %1$s</string>
+    <string name="mexerica_folders_move_here">移到此处</string>
+</resources>

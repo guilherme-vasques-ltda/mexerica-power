@@ -12,7 +12,10 @@ const TO = '5511900001111@s.whatsapp.net'
 const rpc = async (method: string) => (method === 'auth.read' ? { values: {} } : {})
 
 /** One open number whose downloads `answer` gives; `sent` holds what reached WhatsApp. */
-async function open(answer: (url: string, init: RequestInit) => Promise<Response>) {
+async function open(
+  answer: (url: string, init: RequestInit) => Promise<Response>,
+  whatsapp?: () => Promise<unknown>,
+) {
   const sent: Array<{ jid: string; content: any; options: any }> = []
   let fire: (event: string, payload: unknown) => void = () => undefined
   const accounts = new Accounts(
@@ -33,6 +36,7 @@ async function open(answer: (url: string, init: RequestInit) => Promise<Response
         end: async () => undefined,
         sendMessage: async (jid: string, content: unknown, options: unknown) => {
           sent.push({ jid, content, options })
+          if (whatsapp) return whatsapp()
 
           return { key: { id: `S${sent.length}` } }
         },
@@ -44,27 +48,34 @@ async function open(answer: (url: string, init: RequestInit) => Promise<Response
     answer,
   )
 
-  await accounts.start('bot_1', 3)
-  fire('connection.update', { connection: 'open' })
-  const send = (over: Record<string, unknown> = {}) =>
-    accounts
-      .sendFile({
-        account: 'bot_1',
-        generation: 3,
-        to: TO,
-        url: 'https://files.example.test/one-time',
-        type: 'image',
-        mimetype: 'image/png',
-        name: 'foto.png',
-        bytes: 3,
-        ...over,
-      })
-      .then(
-        (done) => done.id,
-        (error: { code?: string }) => error.code,
-      )
+  const start = async (generation: number) => {
+    await accounts.start('bot_1', generation)
+    fire('connection.update', { connection: 'open' })
+  }
 
-  return { accounts, sent, send }
+  await start(3)
+  const at = { account: 'bot_1', generation: 3 }
+  const fetchFile = (over: Record<string, unknown> = {}) =>
+    accounts.fetchFile({
+      ...at,
+      url: 'https://files.example.test/one-time',
+      type: 'image',
+      mimetype: 'image/png',
+      name: 'foto.png',
+      bytes: 3,
+      ...over,
+    })
+  const code = (run: Promise<{ id: string }>) =>
+    run.then(
+      (done) => done.id,
+      (error: { code?: string }) => error.code,
+    )
+  const sendHeld = (token: string) => code(accounts.sendFile({ ...at, to: TO, token }))
+  /** Both steps, as the server asks them when nothing changed in between. */
+  const send = (over: Record<string, unknown> = {}) =>
+    code(fetchFile(over).then(({ token }) => accounts.sendFile({ ...at, to: TO, ...over, token })))
+
+  return { accounts, at, start, sent, send, fetchFile, sendHeld }
 }
 
 const three = async () => new Response(new Uint8Array([1, 2, 3]))
@@ -119,20 +130,62 @@ describe('a file of the bot (MEP-1803)', () => {
 
     for (const bad of [
       { url: 'http://files.example.test/x' },
-      { to: 'someone' },
       { type: 'sticker' },
       { mimetype: 'image' },
       { name: '' },
       { bytes: 0 },
       { bytes: MAX_UPLOAD_BYTES + 1 },
-      { caption: 'x'.repeat(4097) },
-      { type: 'audio', mimetype: 'audio/mpeg', caption: 'oi' },
       { generation: undefined },
     ])
       expect(await send(bad)).toBe('bad_request')
     expect(await send({ generation: 2 })).toBe('stale')
     expect(asked).toBe(0)
+    for (const bad of [
+      { to: 'someone' },
+      { caption: 'x'.repeat(4097) },
+      { type: 'audio', mimetype: 'audio/mpeg', caption: 'oi' },
+    ])
+      expect(await send(bad)).toBe('bad_request')
     expect(sent).toEqual([])
+  })
+
+  test('a held file goes once, a dropped one never, and none by the way of received media', async () => {
+    const { accounts, at, sent, fetchFile, sendHeld } = await open(three)
+    const { token, bytes } = await fetchFile()
+
+    expect(bytes).toBe(3)
+    expect(sent).toEqual([])
+    expect(await sendHeld(token)).toBe('S1')
+    expect(await sendHeld(token)).toBe('media_gone')
+    const dropped = await fetchFile()
+
+    accounts.dropMedia({ ...at, token: dropped.token })
+    expect(await sendHeld(dropped.token)).toBe('media_gone')
+    const file = await fetchFile()
+    const put = accounts.sendMedia({
+      ...at,
+      token: file.token,
+      uploadUrl: 'https://files.example.test/put',
+    })
+
+    await expect(put).rejects.toMatchObject({ code: 'cancelled' })
+    expect(sent).toHaveLength(1)
+  })
+
+  test('a send WhatsApp never answers ends when the number stops, and frees its place', async () => {
+    const { accounts, start, sent, fetchFile, sendHeld } = await open(
+      three,
+      () => new Promise(() => undefined),
+    )
+    const held = [await fetchFile(), await fetchFile()]
+    const stuck = held.map(({ token }) => sendHeld(token))
+
+    await expect(fetchFile()).rejects.toMatchObject({ code: 'busy' })
+    await accounts.stop('bot_1', 3)
+    expect(await Promise.all(stuck)).toEqual(['send_unconfirmed', 'send_unconfirmed'])
+    expect(sent).toHaveLength(2)
+    await start(4)
+    expect((await fetchFile({ generation: 4 })).bytes).toBe(3)
   })
 
   test('a number stopped while the file arrives sends nothing, and frees its place', async () => {

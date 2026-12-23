@@ -65,8 +65,15 @@ export function textsOf(result: unknown): string {
   return texts.join('\n')
 }
 
-const modelSignals = (result: unknown): ShownSignal[] =>
-  carriesWarning(textsOf(result)) ? ['model_check'] : []
+/** Why a result carries the warning: a model is only asked about what the detector lets through. */
+function warnedSignals(result: unknown): ShownSignal[] {
+  const text = textsOf(result)
+
+  if (!carriesWarning(text)) return []
+  const found = detectOutsideSignals(text)
+
+  return found.length > 0 ? found : ['model_check']
+}
 
 function carriesOutsideBlock(result: unknown): boolean {
   const answer = fieldsOf(fieldsOf(result)?.result) ?? fieldsOf(result)
@@ -114,16 +121,14 @@ export function outsideResultSignals(payload: Fields): OutsideSignalsField {
     : CLAUDE_WEB_TOOLS.has(tool)
 
   if (outside) {
-    const text = textsOf(result)
-
     return outsideSignalsField([
-      ...detectOutsideSignals(text),
-      ...(server ? modelSignals(result) : []),
+      ...detectOutsideSignals(textsOf(result)),
+      ...(server ? warnedSignals(result) : []),
     ])
   }
 
   // A service read from the command line answers there, with its warning.
-  if (!server && tool === 'Bash') return outsideSignalsField(modelSignals(result))
+  if (!server && tool === 'Bash') return outsideSignalsField(warnedSignals(result))
 
   return server === OWN_TOOLS_SERVER ? outsideSignalsField(ownSearchSignals(tool, result)) : {}
 }
@@ -151,7 +156,9 @@ export function ownSearchSignals(toolName: string | undefined, output: unknown):
     return find(Object.values(fields), depth + 1)
   }
 
-  return [...readOutsideSignals(find(output, 0)?.outsideSignals), ...modelSignals(output)]
+  const known = readOutsideSignals(find(output, 0)?.outsideSignals)
+
+  return known.length > 0 ? known : warnedSignals(output)
 }
 
 /** The reasons already stored, by tool call. */
