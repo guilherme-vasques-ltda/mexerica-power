@@ -26,6 +26,18 @@ If it still writes nothing, the job shows that there is no answer and, if notifi
 
 This works on every app and has nothing to turn on. It does not happen when you stopped the reply, when the job is paused or archived, when a question or approval is waiting for you, when the Bot already delivered the result another way (a message to another job, a card, a plan), when something is still running in the background, or when you already wrote again. Work started by a schedule, a trigger or another Bot is not asked again this way, because it may be meant to stay quiet. A Bot's own chat has its own reminder.
 
+## A reply that was cut off
+
+An AI model can write only so much in one reply. When it stops because it reached that limit, a line under the reply says that it was cut off. What was already written stays.
+
+On Desktop, iPhone and Android, press **Continue** and the Bot goes on from where it stopped. It is told not to repeat what it wrote or redo an action it already did. Continue sends a normal message as you, so it uses the AI plan or key connected to that Bot, like any other message. Mexerica never continues by itself.
+
+- The button is only on the latest reply. After you continue or write something else, the line stays and the button goes away.
+- The line is still there when you open the conversation again. If notifications are on, your phone says that the reply did not finish.
+- An action that arrived cut off is not run.
+- Claude Code tries to finish by itself a few times first; the line appears only if it still could not. Codex and models connected by key or plan in the Desktop app say it right away. OpenCode does not tell anyone that a reply was cut, so no line appears there: if a reply ends in the middle, ask the Bot to continue.
+- The terminal app shows the line without the button. Type "continue" there.
+
 ## Topics with the same Bot (Desktop)
 
 Open **Bots** and choose your own private Bot. Select **+** beside its name in the conversation to start a blank topic. Select the Bot’s name to return to the main conversation, or a topic to resume it. Switching tabs does not stop a reply in another tab.
@@ -83,7 +95,7 @@ For a built-in provider, both the server and the connected Desktop must support 
 ## Group Chats & Adding People
 
 - **Bot groups:** combine multiple people and Bots in one channel. Everyone in the group sees each message, and each Bot decides whether to reply. Supports targeted **Reply**, `@mentions`, group photo, and external Bots (private groups only, text-only when addressed).
-- **Guest Bots (Desktop):** you can make your own Bot public, for your team only: check **Public** when you create it or in **Edit Bot**. Teammates can then add it to their chats, in **Members** or **New Group Chat**, without you there. Before adding it, the app tells them that you, the Bot’s owner, can read what is posted in the chat while the Bot is in it; you read those chats, without writing, under **Teammates’ chats** in the Bot’s summary. Nothing from before it joined or after it leaves is shown to you or to the Bot. A guest Bot can only reply and react: it has none of your accounts, files, tools, memory or conversations. That holds even when you are in the chat too, in your own group chat included, for as long as it was a teammate who added it. To have your Bot work there as your own, remove it in **Members** and add it yourself. It answers people, not other Bots, up to a daily limit per Bot (20 unless the server administrator changed it), and only while it runs on Claude Code with its computer on; otherwise the chat shows that it could not reply and you are told why in the Bot’s own conversation. Unchecking **Public** takes it out of teammates’ group chats and it stops replying in their direct chats. Only a person can add a teammate’s Bot, never another Bot, and only in the Desktop app for now. The server administrator can turn public Bots off; then the option does not show. Its replies carry a **Guest in this chat** label; point at it to read why the Bot is there and who can read the chat. When another Bot spoke right before it, a line says that Bot **passed the turn**. Replies posted before the server was updated have no label, and iPhone and Android do not show the label or the line yet.
+- **Guest Bots (Desktop):** you can make your own Bot public, for your team only: check **Public** when you create it or in **Edit Bot**. Teammates can then add it to their chats, in **Members** or **New Group Chat**, without you there. Before adding it, the app tells them that you, the Bot’s owner, can read what is posted in the chat while the Bot is in it; you read those chats, without writing, under **Teammates’ chats** in the Bot’s summary. Nothing from before it joined or after it leaves is shown to you or to the Bot. A guest Bot can only reply and react: it has none of your accounts, files, tools, memory or conversations. That holds even when you are in the chat too, in your own group chat included, for as long as it was a teammate who added it. To have your Bot work there as your own, remove it in **Members** and add it yourself. It answers people, not other Bots, up to a daily limit per Bot (20 unless the server administrator changed it), and only while it runs on Claude Code with its computer on; otherwise the chat shows why it could not reply, and you are told in your own chat with the Bot. If it says the app on the Bot’s computer needs an update, update Mexerica on the computer where the Bot runs; the Bot answers as a guest again after that. Unchecking **Public** takes it out of teammates’ group chats and it stops replying in their direct chats. Only a person can add a teammate’s Bot, never another Bot, and only in the Desktop app for now. The server administrator can turn public Bots off; then the option does not show. Its replies carry a **Guest in this chat** label; point at it to read why the Bot is there and who can read the chat. When another Bot spoke right before it, a line says that Bot **passed the turn**. Replies posted before the server was updated have no label, and iPhone and Android do not show the label or the line yet.
 - **Adding people & access levels:** click **Add people** (on a Job) or **Members** (in a group). Roles:
   - **Owner**
   - **Can view** (read-only)
@@ -348,6 +360,15 @@ Select some text inside one message (in a Job or Bot conversation, or in a team 
 ## Maps in Chat
 
 Bots can show places on a **map in the chat**: a static map drawn by the Mexerica server from OpenStreetMap images (1 to 50 numbered places), with the list of places and an **Open in map** button that opens openstreetmap.org in your browser. Your device does not contact the map service when the message opens. A team administrator can turn it off in **Settings → Team → General → In chat → Maps in chat** (on by default); when off, on an older server, or if the map cannot be drawn, only the list of places appears. On Desktop, **Appearance → In chat** has a shortcut to these team settings.
+
+## Text to Send and Status List Cards
+
+On Desktop, iPhone and Android, Bots can answer with two kinds of card:
+
+- **Text ready to send:** an email, a WhatsApp message or another text written for you, with who it is for and the subject when there is one. **Copy** copies only the message. The card never sends anything and never opens another app: you paste the text where you want and send it yourself.
+- **Status list:** several items, each marked **Failed**, **Waiting** or **Done**, with the total of each. Problems always come first, then what is waiting, then what is done. Up to 50 items. It is a picture of that moment and does not update by itself; ask the Bot for a new one.
+
+What is inside these cards is plain text: nothing in them is a link or runs. You can ask for one ("write the email so I can copy it", "show me what failed"). An older app, the command line and connected chat apps such as WhatsApp or Slack show the same content as ordinary text, without the button.
 
 ## Visuals in Answers
 

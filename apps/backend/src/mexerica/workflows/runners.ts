@@ -6,8 +6,9 @@ import { createReminder } from '@/lib/agent/reminders'
 import { AppError } from '@/lib/errors'
 import { BRAND_NAME } from '@/mexerica/brand'
 
-import { stagePrompt } from './policy'
+import { MAX_STAGE_PROMPT, stagePrompt } from './policy'
 import { defaultStageRunners } from './ports'
+import { previousOutputOf, setAsideNotes } from './recover'
 import { onlyOwnerReads } from './repair/audience'
 import { stageReminderKey } from './withdraw'
 
@@ -20,6 +21,8 @@ export function workflowStageRunners(): StageRunners {
     agentStep: async (run, stage, effectKey) => {
       const sessionId = run.definitionSnapshot.sessionId
       const userId = run.definitionSnapshot.createdBy
+      const previousOutput = previousOutputOf(run)
+      const notes = setAsideNotes(run, run.definitionSnapshot.stages)
       const dueAt = new Date(Date.now() + REMINDER_DELAY_MS).toISOString()
 
       // It may have been shared since the start, while the run waited for its turn.
@@ -34,13 +37,16 @@ export function workflowStageRunners(): StageRunners {
           kind: 'alarm',
           dedupeKey: stageReminderKey(effectKey),
           dueAt,
+          maxText: MAX_STAGE_PROMPT,
           text: stagePrompt({
             runId: run._id.toHexString(),
             effectKey,
             title: stage.title,
             instructions: stage.instructions,
             ...(run.input === undefined ? {} : { input: run.input }),
-            ...(run.lastOutput === undefined ? {} : { previousOutput: run.lastOutput }),
+            ...(previousOutput === undefined ? {} : { previousOutput }),
+            ...(run.guidance === undefined ? {} : { guidance: run.guidance }),
+            ...(notes === undefined ? {} : { notes }),
           }),
         })
       } catch (error) {
