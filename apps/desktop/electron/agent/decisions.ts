@@ -2,10 +2,13 @@
 import { callJson, teamQuery } from './http.ts'
 
 import type {
+  ApprovalExplanation,
   NativeCuaApprovalSummary,
   ToolApprovalIdentity,
   ToolApprovalResult,
 } from '../../src/api/agent-chat-types.ts'
+
+const EXPLAIN_TIMEOUT_MS = 75_000
 
 export function nativeCuaSummary(
   sessionId: string,
@@ -57,6 +60,24 @@ export function explainDecision(
     'POST',
     `/agent/conversations/${encodeURIComponent(sessionId)}/decisions/${encodeURIComponent(requestId)}/explain${teamQuery(teamId)}`,
     {},
+  )
+}
+
+/** Mexerica (MEP-1830): a waiting tool call in plain words; it is neither allowed nor rejected. */
+export function explainToolApproval(
+  sessionId: string,
+  waitId: string,
+  teamId: string | undefined,
+  locale: string,
+): Promise<ApprovalExplanation> {
+  const query = teamQuery(teamId)
+
+  return callJson(
+    'POST',
+    `/agent/conversations/${encodeURIComponent(sessionId)}/tool-approvals/${encodeURIComponent(waitId)}/explain${query}${query ? '&' : '?'}locale=${encodeURIComponent(locale)}`,
+    {},
+    // An AI writes it: the server gives it a minute.
+    EXPLAIN_TIMEOUT_MS,
   )
 }
 

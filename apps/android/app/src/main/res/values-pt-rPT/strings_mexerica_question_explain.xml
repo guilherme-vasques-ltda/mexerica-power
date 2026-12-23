@@ -5,4 +5,7 @@
     <string name="mexerica_question_explain_pending">A explicar de outra forma. A pergunta continua aberta.</string>
     <string name="mexerica_question_explain_failed">Não foi possível pedir a explicação. Tente novamente.</string>
     <string name="mexerica_question_explain_asked">Pediu a pergunta por outras palavras</string>
+    <string name="mexerica_approval_explain_pending">A explicar de outra forma. O pedido continua aberto.</string>
+    <string name="mexerica_approval_explain_note">Escrito por IA para explicar o pedido. Não decide nada: a escolha é sua.</string>
+    <string name="mexerica_approval_explain_no_model">Nenhuma IA ligada consegue explicar isto agora.</string>
 </resources>

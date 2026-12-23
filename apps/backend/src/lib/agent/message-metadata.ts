@@ -1,5 +1,6 @@
 /* eslint-disable max-lines -- upstream metadata with the private topic relay hook */
 import { parseBotTopicRelay, relayBody } from '@/mexerica/bot-topics/relay-types'
+import { keptInitiativeMark } from '@/mexerica/bot-initiative/mark'
 import { keptGuestMark } from '@/mexerica/guest-turn/mark'
 import { attributionWithHint, modelHintMetadata } from '@/mexerica/model-hint'
 import { keptOutsideSpans, outsideSpansBody } from '@/mexerica/outside-content'
@@ -16,6 +17,7 @@ import { REMINDER_NOTE, resourceInstructions } from './resource-instructions'
 import { fenceUntrusted } from './untrusted-content'
 
 import type { CreatedTrigger } from './message-created-triggers'
+import type { InitiativeMark } from '@/mexerica/bot-initiative/mark'
 import type { MessageHintMetadata } from '@/mexerica/model-hint'
 import type { BotTopicRelay } from '@/mexerica/bot-topics/relay-types'
 
@@ -67,6 +69,7 @@ export type MessageMetadata = MessageHintMetadata & {
   createdTriggers?: CreatedTrigger[]
   guest?: true // Mexerica: posted by a public Bot's guest turn, for people to see
   decisionId?: string // Mexerica: the question a decision notice closes (stop-points/decision-id.ts)
+  initiative?: InitiativeMark // Mexerica: the Bot started this on its own (bot-initiative/mark.ts)
   askedBy?: string // Mexerica: the person behind a system message (own-request/mark.ts)
   postsFrom?: number // Mexerica: the first post a channel's wake notice brings (own-request/mark.ts)
   outsideSpans?: [number, number][] // Mexerica: a meeting message's call ranges, fenced for the model
@@ -210,6 +213,7 @@ export function parseMessageMetadata(value: unknown): MessageMetadata | undefine
     ...(createdTriggers ? { createdTriggers } : {}),
     ...keptVoiceMark(m), // Mexerica: a request said in a live call stays one when stored
     ...keptGuestMark(m),
+    ...keptInitiativeMark(m),
     ...keptAskedBy(m),
     ...keptDecisionId(m),
     ...keptPostsFrom(m),
@@ -250,6 +254,7 @@ export function attributionHeader(id: string, metadata: unknown): string {
     channelPost: _channelPost,
     answeredCard: _answeredCard,
     guest: _guest,
+    initiative: _initiative,
     askedBy: _askedBy,
     decisionId: _decisionId,
     postsFrom: _postsFrom,

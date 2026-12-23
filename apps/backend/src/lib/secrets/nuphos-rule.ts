@@ -82,6 +82,8 @@ const TOKEN_SHAPES: Shape[] = [
     kind: 'telegram-bot-token',
     pattern: /(?<!\d)\d{5,16}:A[A-Za-z0-9_-]{34}(?![A-Za-z0-9_-])/dg,
   },
+  // Mexerica: SendGrid API keys, `SG.` and two parts of 22 and 43 characters.
+  { kind: 'sendgrid', pattern: /\bSG\.[A-Za-z0-9_-]{22}\.[A-Za-z0-9_-]{43}(?![A-Za-z0-9_-])/dg },
   // OpenAI-compatible keys without the marker the preset's openai rule requires.
   // Trailing -/_ segments belong to the key; stopping at the first one would
   // leave a suffix too short for the entropy sweep to catch.
