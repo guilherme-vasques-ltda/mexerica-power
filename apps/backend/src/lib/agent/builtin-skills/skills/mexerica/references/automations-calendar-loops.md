@@ -62,7 +62,7 @@ On **Desktop**, open the **Automation calendar** in **Week** or **Day** view and
 
 ### Check before waking (reads)
 
-A scheduled automation can look at your own data first and wake the Bot only if something changed. When nothing changed, the Bot is not woken, no turn starts and no tokens are spent. It is part of **Edit**, under **Check before waking**, and appears only when the server has it turned on (it is off by default, and a server that does not have it simply hides the option).
+A scheduled automation can look at your own data first and wake the Bot only if something changed. When nothing changed, the Bot is not woken, no turn starts and no tokens are spent. It is part of **Edit**, under **Check before waking**, and is on by default on Desktop (a server administrator can turn it off, and a server that does not have it simply hides the option).
 
 - **What it can look at (up to 4 steps):** new messages in one of your own conversations, notes you added or changed (optionally in one category), and an entry of **My tasks** that changed status (optionally to one status). It reads only what you own, and only reads: it never changes anything and it runs no code, written by you or by a Bot.
 - **How steps combine:** wake the Bot when any step matches (default) or only when every step matches. The first check only notes where things stand and never wakes the Bot.
@@ -71,6 +71,16 @@ A scheduled automation can look at your own data first and wake the Bot only if 
 - **Test check:** shows what would happen now. A test never wakes the Bot, never spends tokens and never changes what the check remembers.
 - **If a read fails:** the Bot is not woken. After 3 failures in a row the automation is paused, you get one notice, and the editor says it was paused; fix the check and turn the automation on again.
 - **Loops:** this kind of check is for scheduled automations (Triggers) only; Loops do not use it.
+
+### Notify only when there is news
+
+**Edit** has a switch, **Notify only when there is news**, one per automation and off by default. With it on, a run that finds nothing new since the earlier runs sends no notification and does not mark the conversation unread. It still ran: it counts as a good run and uses tokens as usual.
+
+- **The Bot has to say so.** Only when the Bot records "nothing new" with a one-line reason is the run quiet. If it does not, you are notified as usual.
+- **What always notifies you:** an error, the time limit, an approval request, a question or a plan waiting for you, and any run in which someone wrote to the Bot. In a Bot's chat, what the Bot posts stays there and notifies as usual.
+- **History:** **Edit** lists the latest five runs since the switch was turned on, as **Ran, with news**, **Ran, nothing new** (with the Bot's reason, which only the automation's owner sees) or **Did not finish**.
+- **With Check before waking:** the two add up. That check decides whether the Bot wakes at all; this switch decides whether a run that happened notifies you.
+- **Phones:** iPhone and Android follow the switch, but it is changed on Desktop. It is hidden when the server is too old to support it.
 
 ### Safety rules & limits
 
@@ -111,6 +121,12 @@ A workflow is a short sequence of steps that runs inside one project, with a Bot
 - **After reading a plugin:** if you asked the Bot, in the same conversation, to read data through Mexerica Plugins and have not written to it since, its next agent steps can only read and say how they ended. The run moves on, but shows no summary from the Bot, because other people of the project can read it. Write to the Bot again to let the next steps work as usual.
 - **Approval:** when a workflow reaches a human approval stage it waits until a person who can see the project and is not a Viewer approves, rejects or cancels the run. A waiting approval costs nothing and holds no running slot; it waits until someone answers or cancels the run.
 - **Controls:** pause, resume or cancel a run at any time. Cancelling also cancels the work that had not started yet: the next steps will not start and the Bot is not woken for them. The step it was on says what happened: **Did not start**, **May still finish** when the Bot was already working, **Finished after the cancel** once it reports (the result and its token usage are kept, and the run stays cancelled), or **No answer** when the step's time runs out. To stop the Bot itself, use **Stop** in its conversation. Resuming a paused run starts its current step again: the Bot is called again right away, and what it reports about the earlier call does not count. Deleting a workflow is refused while it still has runs in progress.
+- **When an agent step fails:** the run stops at that step and waits for a person instead of ending, so what was already done is kept. This happens when the Bot says it cannot finish, when it does not answer in time, or when it used up its tries. The run shows **A step failed**, the reason, what the Bot said and the steps already done. Choose one:
+  - **Try again:** the Bot starts the step over, with all its tries back. Write up to **500 characters** in **Guidance for the Bot** to ask for something different, such as a smaller part. The field appears only for who can also write to that Bot's conversation; others can try again without it. If the step sends or publishes something, check whether it already went out first.
+  - **I checked it, go on:** the step is marked **Checked by a person** and the next one starts.
+  - **Skip this step:** the next step is told that this one has no result.
+  - **Cancel run:** ends the run.
+  - A run that waits like this never ends by itself and counts toward the 20 open runs. A new try spends from the same token limit of the run. A refused approval, a run over its token limit, and a gate check, notice or repair that fails still end the run as **Failed**. A Bot can never make this choice.
 - **Repairing a stopped automation:** the **Stopped automation** template helps when one of your own automations of the project turned itself off after failing several times in a row. **Start run** asks which stopped automation it is for. The Bot first reads its settings and latest runs and reports the likely cause; it changes nothing. Then the run waits for you and shows the automation, how it is now and how it will be. **Turn on** turns it back on with the failure count at zero, and **Leave off** ends the run without changing anything. If the automation was edited meanwhile, the change is shown again before anything happens.
   - **On does not mean fixed:** after you approve, the run waits up to **30 days** for the automation's next run. Only a run that goes to the end shows **Fixed**. If it fails again, you choose **Turn off again** or **Leave on**. If no run finishes in that time, the repair ends as **Not proved** and the automation stays on.
   - **Turning it off again** does not take back what the automation sent or changed meanwhile. If someone edited the automation after the repair, it is left as it is.
@@ -119,7 +135,7 @@ A workflow is a short sequence of steps that runs inside one project, with a Bot
   - **It needs a conversation only you can read:** the Bot gets the automation's name and why it stopped in the workflow's conversation. If that conversation is shared with someone or linked to an outside channel, the repair does not start; create the workflow in a conversation only you can read. If it was shared while the run waited, the run is paused and says so. If you share the conversation later, whoever opens it reads what is already there.
   - The server owner can turn repairs off; the template then disappears and new repairs do not start.
 - **Limits:** by default a workflow runs up to **2 runs at once**; a team runs up to **10** at once, and one workflow can have at most **20 open runs** waiting at once. Ended runs stay listed for **7 days** from the project list, and stored runs are cleaned up after **30 days**.
-- **Who can do what:** people who see the project can read its workflows and runs; people who can edit the project create, enable or remove workflows; anyone who sees the project and is not a Viewer can start runs and pause, resume, approve or cancel them.
+- **Who can do what:** people who see the project can read its workflows and runs; people who can edit the project create, enable or remove workflows; anyone who sees the project and is not a Viewer can start runs, pause, resume, approve or cancel them, and choose how to go on after a failed step. When the workflow repairs an automation, only the owner of that automation makes that choice.
 - **Server switch:** the server owner can turn Workflows off for the whole server; when off, apps do not show them and their routes answer not found. Bots report finished agent stages and can start an enabled workflow only from the workflow's own conversation.
 
 ## One-time checks

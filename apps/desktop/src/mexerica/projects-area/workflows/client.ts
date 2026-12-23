@@ -14,6 +14,7 @@ import {
 
 import type { ProjectOperation, ProjectResponse } from '../../projects/contract.ts'
 import type {
+  RecoverAnswer,
   RunDecision,
   StoppedAutomation,
   Workflow,
@@ -182,6 +183,22 @@ export async function decideWorkflowRun(
       runId: checkedId(runId, isWorkflowId),
       decision,
       ...(version === undefined ? {} : { version }),
+    }),
+  )
+}
+
+export async function recoverWorkflowRun(
+  teamId: string,
+  projectId: string,
+  runId: string,
+  answer: RecoverAnswer,
+): Promise<WorkflowRun> {
+  return runAnswer(
+    await request(teamId, {
+      kind: 'recoverWorkflowRun',
+      projectId,
+      runId: checkedId(runId, isWorkflowId),
+      ...answer,
     }),
   )
 }

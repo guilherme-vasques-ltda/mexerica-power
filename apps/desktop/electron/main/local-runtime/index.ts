@@ -18,6 +18,8 @@ import { BotStorageDeviceStream } from '../../mexerica/bot-storage-device.ts'
 import { whatsappBridgeStreams } from '../../mexerica/whatsapp-bridge-stream.ts'
 import { runtimeOverridePath } from '../../mexerica/cli-host-paths.ts'
 import { approveNativeTool } from '../../mexerica/native-tool-approval.ts'
+import { connectBotData } from '../../mexerica/bot-data/channels.ts'
+import { withBotData } from '../../mexerica/bot-data/device.ts'
 import { privateRoomStreams, withDeviceHosts } from '../../mexerica/private-room-host.ts'
 import { projectPromptMemory } from '../../project-memory/service.ts'
 import { resolveShellEnv } from '../../shell-env.ts'
@@ -28,6 +30,7 @@ import { readDeviceIdentity, thisMachineDeviceIds } from '../device-identity.ts'
 import { readDeviceMetrics } from '../device-metrics.ts'
 import { isDev } from '../env.ts'
 import { createMexericaAi, withMexericaAi } from '../mexerica/ai-gateway.ts'
+import { createMeetingSummary } from '../mexerica/meeting-summary.ts'
 import { createVisionService } from '../mexerica/vision/service.ts'
 import { visionCards } from '../mexerica/vision/cards.ts'
 import { chatImageAccess } from '../mexerica/chat-images/access.ts'
@@ -172,6 +175,10 @@ export const vision = createVisionService({
   keys: providerKeys,
   session: imageSession,
 })
+export const meetingSummary = createMeetingSummary({
+  session: imageSession,
+  cards: (owner) => visionCards(dataDir(), owner, providerKeys, imageConnections),
+})
 export const metaImages = createMetaImageConnection({
   store: providerKeys,
   available: () => secureStorageEnabled(),
@@ -253,7 +260,7 @@ const controller: LocalRuntimeController = new LocalRuntimeController({
   providerKeys,
   createTunnel: (runtime, runtimeStatus, onChange, agentInstances) => {
     // Its owner updates this Nuphos from another computer (app-update-request.ts).
-    const appTunnel = appUpdateTunnel(withDeviceHosts(runtimeStatus), agentInstances, {
+    const appTunnel = appUpdateTunnel(withBotData(withDeviceHosts(runtimeStatus)), agentInstances, {
       version: () => app.getVersion(),
       state: getUpdaterState,
       ready: readyUpdate,
@@ -308,6 +315,7 @@ const controller: LocalRuntimeController = new LocalRuntimeController({
       ...browserStreams,
       ...deviceAppsStreams(bundleRoot()),
       connectStorage: () => new BotStorageDeviceStream(),
+      connectBotData,
       ...{ ...privateRoomStreams(runtime), ...whatsappBridgeStreams() },
       connectRuntime: turnCheckpoints.wrap(
         terminalKey.wrapConnect((purpose, provider, instanceId) => {

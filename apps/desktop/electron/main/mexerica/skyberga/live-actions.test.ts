@@ -58,9 +58,12 @@ function rig(
     nothingSeen?: boolean
     page?: () => { url: string }
     onTrace?: () => void
+    /** How long each reading of the window takes. */
+    traceMs?: number
   } = {},
 ) {
   const sent: unknown[] = []
+  const cut: unknown[] = []
   const opened: string[] = []
   const urls: string[] = []
   let surface = options.surface === undefined ? notes : options.surface
@@ -80,8 +83,10 @@ function rig(
     focus: () =>
       options.focus === undefined ? { role: 'AXTextArea', title: 'Note' } : options.focus,
     page: () => options.page?.() ?? null,
-    trace: async () => {
+    trace: async (_grant, _target, signal) => {
       options.onTrace?.()
+      signal.addEventListener('abort', () => cut.push(signal.reason))
+      if (options.traceMs) await new Promise((resolve) => setTimeout(resolve, options.traceMs))
 
       return String(options.nothingSeen ? 0 : sent.length)
     },
@@ -109,6 +114,7 @@ function rig(
 
   return {
     sent,
+    cut,
     opened,
     urls,
     run: (step: LiveDirectStep, mode: SkybergaGrant['mode'] = 'act') =>
@@ -299,7 +305,7 @@ test('a page or a field that turns into a payment while the window is read is le
 
   assert.equal(await paid.run({ action: 'keys', keys: 'return' }), 'locked')
   assert.equal(paid.sent.length, 0)
-  const options: Parameters<typeof rig>[0] = {
+  const options: NonNullable<Parameters<typeof rig>[0]> = {
     onTrace: () => {
       options.focus = { role: 'AXTextField', title: 'Card number' }
     },
@@ -308,6 +314,24 @@ test('a page or a field that turns into a payment while the window is read is le
 
   assert.equal(await card.run({ action: 'keys', keys: 'return' }), 'locked')
   assert.equal(card.sent.length, 0)
+})
+
+test('a window slow to read never holds the key, and its reading is not cut short', async () => {
+  for (const step of [
+    { action: 'keys', keys: 'cmd+a' },
+    { action: 'window_scroll', direction: 'down', amount: 3 },
+  ] as const) {
+    const r = rig({ traceMs: 1500 })
+    const started = performance.now()
+    const running = r.run(step)
+
+    while (!r.sent.length && performance.now() - started < 2000)
+      await new Promise((resolve) => setTimeout(resolve, 10))
+    assert.equal(r.sent.length, 1)
+    assert.ok(performance.now() - started < 1400, 'it goes before the slow reading ends')
+    assert.equal(await running, 'unconfirmed', 'nothing to compare with, so nothing is claimed')
+    assert.deepEqual(r.cut, [], 'cutting a reading stops the reader and pauses Live')
+  }
 })
 
 test('a step whose result never shows on the screen is not reported as done', async () => {

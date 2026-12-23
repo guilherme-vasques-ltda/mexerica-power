@@ -2,9 +2,11 @@ import type { BotStorageResult } from './client'
 import type { BotStorageOp, StorageCapabilities, StorageQuota } from './contract'
 import type { StoragePlaceOp, StoragePlaceResult } from './places'
 import type { BotDeletionOp, BotDeletionResult } from '../../../shared/mexerica/bot-deletion'
+import type { BotDataOp, BotDataResult } from '../bot-data/records'
 import type { DriveOperation, DriveResponse } from '../drive/contract'
 
 export type StorageWindowApi = {
+  mexericaBotData<Op extends BotDataOp>(op: Op): Promise<BotDataResult<Op['kind']>>
   mexericaDrive(teamId: string, op: DriveOperation): Promise<DriveResponse>
   mexericaStorageCapabilities(): Promise<StorageCapabilities>
   mexericaStorageQuota(): Promise<StorageQuota | null>

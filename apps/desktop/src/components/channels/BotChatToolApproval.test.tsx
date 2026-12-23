@@ -131,8 +131,8 @@ test('the owner allows or denies a waiting tool call from the Bot chat', async (
         capability: 'plan-status-approval-v1',
         planRef: '00000027',
         botName: 'Example Bot',
-        waitUntil: Date.UTC(2026, 0, 1),
-        sevenDaysUntil: Date.UTC(2026, 0, 8),
+        waitUntil: Date.now() + 120_000,
+        sevenDaysUntil: Date.now() + 7 * 86_400_000,
       },
     })
     assert.match(container.textContent ?? '', /View progress for plan 00000027/)
@@ -163,6 +163,24 @@ test('the owner allows or denies a waiting tool call from the Bot chat', async (
     )
     assert.deepEqual(timed, ['once', 'sevenDays'])
     assert.equal(buttons().length, 0)
+
+    // Past the two minutes the server gives no duration, so the card stops offering one.
+    await render('w6', {
+      offer: {
+        capability: 'plan-status-approval-v1',
+        planRef: '00000027',
+        waitUntil: Date.now() - 1,
+        sevenDaysUntil: Date.now() + 7 * 86_400_000,
+      },
+    })
+    assert.equal(container.querySelectorAll('[role="radio"]').length, 1)
+    assert.doesNotMatch(container.textContent ?? '', /7 days|This request expires at/)
+    await act(async () =>
+      buttons()
+        .find((button) => button.textContent === 'Confirm')!
+        .click(),
+    )
+    assert.deepEqual(timed, ['once', 'sevenDays', 'once'])
   } finally {
     await act(() => root.unmount())
     for (const [key, descriptor] of originals)

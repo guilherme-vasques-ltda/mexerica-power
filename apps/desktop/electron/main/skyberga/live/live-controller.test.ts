@@ -735,28 +735,49 @@ test('steps asked for together run in order, a failure skips the ones behind it,
   })
 })
 
-test('a step not confirmed lets the next one run, except typing, whose text may be cut', async (t) => {
-  const ran: string[] = []
+test('a step not confirmed lets the next one run, except typing, whose text may be cut, and keys, which follow the focus', async (t) => {
+  let ran: string[] = []
   const r = rig({
-    tool: async (_snapshot, _grant, { id }) => {
-      ran.push(id)
+    tool: async (_snapshot, _grant, { input }) => {
+      const { action, sure } = input as { action: string; sure?: boolean }
 
-      return id === 'send' ? { ok: true } : { ok: false, reason: 'unconfirmed' }
+      ran.push(action)
+
+      return sure ? { ok: true } : { ok: false, reason: 'unconfirmed' }
     },
   })
 
   t.after(() => r.live.dispose())
   assert.ok((await r.live.command(start)).ok)
-  const both = async (action: string) => {
-    ran.length = 0
+  const together = async (...inputs: { action: string; keys?: string; sure?: boolean }[]) => {
+    ran = []
+    await Promise.all(
+      inputs.map((input, n) => r.provider().tool({ id: 's' + String(n), tool: 'act', input })),
+    )
 
-    return Promise.all([
-      r.provider().tool({ id: 'first', tool: 'act', input: { action } }),
-      r.provider().tool({ id: 'send', tool: 'act', input: { action: 'keys', keys: 'return' } }),
-    ])
+    return ran
   }
+  const all = { action: 'keys', keys: 'cmd+a' }
+  const erase = { action: 'keys', keys: 'delete' }
 
-  assert.deepEqual((await both('click'))[1], { ok: true })
-  assert.deepEqual((await both('type'))[1], { ok: false, reason: 'busy' })
-  assert.deepEqual(ran, ['first'])
+  assert.deepEqual(await together({ action: 'click' }, { action: 'click' }), ['click', 'click'])
+  assert.deepEqual(await together({ action: 'type' }, { action: 'click' }), ['type'])
+  for (const action of ['click', 'right_click', 'scroll', 'type', 'open_app', 'switch_app'])
+    assert.deepEqual(await together({ action }, all, erase), [action])
+  assert.deepEqual(
+    await together({ action: 'click' }, { action: 'window_scroll', sure: true }, all),
+    ['click', 'window_scroll'],
+    'a scroll in between proves nothing about the focus',
+  )
+  assert.deepEqual(await together({ action: 'click', sure: true }, all, erase), [
+    'click',
+    'keys',
+    'keys',
+  ])
+  assert.deepEqual(await together({ action: 'window_scroll' }, all, erase), [
+    'window_scroll',
+    'keys',
+    'keys',
+  ])
+  assert.deepEqual(await together(all), ['keys'], 'the hold ends with the steps asked together')
 })
