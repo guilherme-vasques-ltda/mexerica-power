@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_offline_queued">Dalam antrean di perangkat ini</string>
+    <string name="mexerica_offline_waiting">Menunggu koneksi</string>
+    <string name="mexerica_offline_unconfirmed">Pengiriman belum dikonfirmasi</string>
+    <string name="mexerica_offline_not_sent">Pesan tidak terkirim</string>
+    <string name="mexerica_offline_try_now">Coba sekarang</string>
+</resources>

@@ -34,6 +34,7 @@ import { createTeamMcpProxyHandler } from '@/lib/mcp/proxy'
 import { chatTools } from '@/mexerica/engine/chat'
 import { auditNativeTools } from '@/mexerica/mcp-call-audit/native'
 import { runtimeMcpCatalog } from '@/mexerica/mcp-discovery/runtime-catalog'
+import { withPlanStatus } from '@/mexerica/plan-status-approval/execution'
 import { requireAuth, requireTeamMember } from '@/middleware/auth'
 import { accountScoped } from '@/routes/agent-sessions/aws'
 import { betterStackScoped } from '@/routes/agent-sessions/betterstack'
@@ -213,7 +214,7 @@ teamScoped.post('/mcp-tools', (c) =>
       const current = { ...ctx, blockCodingPlugins: !c.get('previewConversationOwnerUserId') }
       const loadTools = (context: typeof current) =>
         chatTools(context, payload, c.get('engineGrant'))
-      const base = await loadTools(current)
+      const base = withPlanStatus(await loadTools(current), current, payload)
 
       if (current.botTopicAnswerOnly || !config.readBatchTest) return base
       const { addReadBatch } = await import('@/mexerica/read-batch/tool')

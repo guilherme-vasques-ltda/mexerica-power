@@ -13,7 +13,7 @@ import type { WaitAddress } from './decision-routes'
 import type { PreviewDecisionWait } from './decision-wait-loop'
 
 import type { NativeCuaApprovalSummary } from '@/mexerica/computer-use/native-cua'
-import type { ToolRisk } from '@/mexerica/outside-signals/tool-declaration'
+import type { CardExtras } from '@/mexerica/plan-status-approval/card'
 
 export type PreviewWaitKind =
   | 'permission-grant'
@@ -40,7 +40,7 @@ export type PreviewWait = {
   deadlineAt?: number
 }
 
-export type PreviewToolCall = { title: string; input?: unknown; risk?: ToolRisk }
+export type PreviewToolCall = { title: string; input?: unknown } & CardExtras
 
 const SHOWN_INPUT_CHARS = 8000
 
