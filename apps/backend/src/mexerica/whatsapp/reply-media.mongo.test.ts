@@ -12,7 +12,7 @@ import { storageFiles, storageSpaces, storageUsage } from '@/mexerica/bot-storag
 import { verifyStorageTicket } from '@/mexerica/bot-storage/ticket'
 import { trashFile } from '@/mexerica/bot-storage/trash'
 
-import { fileParams, replyMedia, SEND_FILE_FEATURE } from './reply-media'
+import { replyMedia, SEND_FILE_FEATURE, stageFile } from './reply-media'
 
 import type { WhatsappNumber } from './numbers'
 import type { BotStorageContext } from '@/mexerica/bot-storage/files'
@@ -70,15 +70,32 @@ describe.skipIf(!mongoEnabled)('the file a reply sends, with MongoDB', () => {
   test('a file of this bot goes by a link that opens only it', async () => {
     const file = await saved(mine, 'foto.png', 'image/png')
     const ready = await pick()(mine, file._id)
-    const { url, ...params } = fileParams(ready, 'olha')
+    const asked: [string, Record<string, unknown>][] = []
+    const staged = await stageFile(
+      {
+        request: async (method, params) => {
+          asked.push([method, params as Record<string, unknown>])
+
+          return { token: 't1' }
+        },
+      },
+      mine,
+      ready,
+    )
+
+    await staged.drop()
+    const at = { account: mine.botId, generation: mine.generation }
+    const { url, ...params } = asked[0]![1] as { url: string }
 
     expect(params).toEqual({
+      ...at,
       type: 'image',
       mimetype: 'image/png',
       name: 'foto.png',
       bytes: 3,
-      caption: 'olha',
     })
+    expect(asked.map(([method]) => method)).toEqual(['file.fetch', 'media.drop'])
+    expect(asked[1]![1]).toEqual({ ...at, token: staged.token })
     expect(verifyStorageTicket(url.split('/').at(-1)!, 'get')?.f).toBe(file._id)
   })
 

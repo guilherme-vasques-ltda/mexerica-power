@@ -1,4 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+/* eslint-disable max-lines -- the origin's file plus the Mexerica hooks */
 // Run-side state for one Claude Code preview turn: the run frames go to, the
 // tool steps seen so far, and the stream handoff when a blocking decision
 // parks the turn (the desktop needs the SSE stream to END, then re-attaches
@@ -11,6 +12,7 @@ import { usageResetsAtOf } from '@/lib/agent/reply-failed'
 import { requeueTurnQueue } from '@/lib/agent/session-released'
 import { bindPreviewRunFrameBridge } from '@/lib/claude-code-preview/run-frame-bridge'
 import { outOfUsageUntilReset } from '@/lib/claude-code-preview/runtime-refusal'
+import { deliverHeld } from '@/mexerica/queue-delivery/deliver'
 
 import {
   appendAgentRunDone,
@@ -20,6 +22,7 @@ import {
   finishAgentRun,
 } from './run-frames'
 import { createAgentRun, registerAgentRun } from './run-registry'
+import { turnInputMessages } from './turn-start-frame'
 
 import type { AgentChatBody, AgentRun } from './types'
 import type { ConversationTriggerRunKind } from '@/lib/agent/conversation-trigger-run'
@@ -104,16 +107,34 @@ export type PreviewChatTurnArgs = {
 export function queuedHandOff(turn: PreviewChatTurnArgs, state: PreviewRunState) {
   const queued = turn.direct ? undefined : turn.queued
   let taken: Promise<boolean> | undefined
+  let superseded = false
 
   return {
+    /** The agent is about to get the prompt. False when another turn already gave it these. */
+    deliver: async () => {
+      const delivered = await deliverHeld({
+        userId: turn.userId,
+        sessionId: turn.sessionId,
+        // A held send has its own receipt (computer-wait).
+        queued: queued?.computerWait ? undefined : queued,
+        inputs: turnInputMessages(turn.messages).map((message) => message.id),
+      })
+
+      superseded = !delivered
+      if (superseded) state.current().abortController.abort()
+
+      return delivered
+    },
     /** The agent answered. */
     take: () => {
       if (!queued || taken) return
-      taken = takePendingUserMessages(turn.userId, turn.sessionId, [queued]).then((took) => {
-        if (took.length === 0) state.current().abortController.abort()
+      taken = takePendingUserMessages(turn.userId, turn.sessionId, [queued], 'delivered').then(
+        (took) => {
+          if (took.length === 0) state.current().abortController.abort()
 
-        return took.length > 0
-      })
+          return took.length > 0
+        },
+      )
     },
     /** requeueUnsent; a send this turn took from the queue is put back. */
     requeue: async (
@@ -121,7 +142,9 @@ export function queuedHandOff(turn: PreviewChatTurnArgs, state: PreviewRunState)
       steered: UIMessage[],
       stopped = false,
       error?: unknown,
-    ) => await requeueUnsent(turn, carried, steered, stopped, error, taken ? await taken : false),
+    ) =>
+      superseded ||
+      (await requeueUnsent(turn, carried, steered, stopped, error, taken ? await taken : false)),
   }
 }
 

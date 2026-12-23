@@ -74,6 +74,8 @@ export type ConversationPreviewContext = {
   activeTurnCompaction?: true
   botTopicAnswerOnly?: true
   activeScheduledTriggerId?: string
+  /** Mexerica (MEP-1768): that turn may end without telling anyone; `noNews` once its agent said so. */
+  newsTurn?: { noNews?: string }
   /** Server-stamped delivery of local plugin work or a receipt, bound to the active stream. */
   pluginWake?: { streamId: string; messageId: string }
   /** Server-attested app send or single channel wake. Discarded at turn end. */
@@ -156,8 +158,10 @@ export type AgentConversation = ConversationTaskState & {
   /** Incremented at every assistant turn boundary. Absent means zero. */
   activitySeq?: number
   watcherIds?: string[] // Who gets its push notifications; see watch.ts.
-  /** The owner's read marker, in `activitySeq` units. Only ever moves forward. */
+  /** The owner's read marker, in `activitySeq` units. Moves back only with a new mark, below. */
   readSeq?: number
+  /** Mexerica (MEP-1774): the owner's "mark as unread from here". */
+  mexericaUnreadMark?: import('@/mexerica/mark-unread/mark').UnreadMark
   compactionSummary?: string
   compactionMessageCount?: number
   /** Mexerica (MEP-1551): every cut not undone, whose messages are kept apart (rewind/store.ts). */

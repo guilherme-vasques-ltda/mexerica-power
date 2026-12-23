@@ -85,7 +85,7 @@ export function AutomationCalendarView({
   )
   const ownChats = [...sessions.values()].filter((row) => row.isOwner)
   const triggers = useMemo(() => query.data ?? [], [query.data])
-  const { sources, events, hiddenCount, marked, layers, hiddenLayers, changeLayers, google } =
+  const { sources, events, hiddenCount, marked, layers, hiddenLayers, changeLayers, ...own } =
     useCalendarEvents({ teamId, userId, loopsOn, triggers, sessions, days, day, mode, now, hidden })
   const detail =
     query.isError || !detailKey
@@ -195,7 +195,7 @@ export function AutomationCalendarView({
           <NewInCalendar
             teamId={teamId}
             day={day}
-            google={google}
+            google={own.google}
             conversations={ownChats}
             picked={picked}
           />
@@ -286,6 +286,7 @@ export function AutomationCalendarView({
             userId={userId}
             timeZone={timeZone}
             target={target(detail)}
+            personalTasks={own.personalTasks}
             onOpenConversation={onOpenConversation}
             onDone={() => setDetailKey(null)}
           />

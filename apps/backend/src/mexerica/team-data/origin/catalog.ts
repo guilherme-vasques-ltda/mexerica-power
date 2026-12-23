@@ -150,7 +150,10 @@ export const ORIGIN_CATALOG: Record<string, [team: Fate, account: Fate]> = {
   ],
   telegram_bots: [pending('D(T), with the webhook removed at Telegram'), none('A team’s bot')],
   telegram_chats: [pending('D(T)'), none('A team’s chat mapping')],
-  telegram_partial_deliveries: [pending('D(T)'), none('Delivery state of a team’s chat')],
+  telegram_partial_deliveries: [
+    expires('Its TTL; the key is a hash that does not give the team back'),
+    none('Delivery state of a team’s chat'),
+  ],
   telemetry_state: [kept('Installation state'), kept('Installation state')],
   trello_oauth_pending: [by('team-oauth-pending'), by('account-oauth-pending')],
   user_avatars: [by('team-identity'), by('account-identity')],

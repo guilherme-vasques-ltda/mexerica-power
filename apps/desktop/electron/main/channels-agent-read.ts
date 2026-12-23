@@ -42,8 +42,10 @@ export const agentReadChannels = {
     forkSessionId: string,
     teamId?: string,
   ) => agent.recordEditFork(sessionId, forkSessionId, teamId),
-  'agent:markConversationRead': (_e: unknown, sessionId: string, seq: number, teamId?: string) =>
-    agent.markConversationRead(sessionId, seq, teamId),
+  'agent:markConversationRead': (
+    _e: unknown,
+    ...args: Parameters<typeof agent.markConversationRead>
+  ) => agent.markConversationRead(...args),
   'agent:checkConversationMove': (
     _e: unknown,
     sessionId: string,

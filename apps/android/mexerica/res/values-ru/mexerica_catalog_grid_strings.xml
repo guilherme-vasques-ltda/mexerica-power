@@ -59,4 +59,5 @@
     <string name="mexerica_catalog_grid_line_finance">Платежи и учёт.</string>
     <string name="mexerica_catalog_grid_ai">ИИ и Bot</string>
     <string name="mexerica_catalog_grid_line_ai">Модели и инструменты ИИ.</string>
+    <string name="mexerica_catalog_grid_line_other">Ещё один сервис, которым могут пользоваться ваши Боты.</string>
 </resources>

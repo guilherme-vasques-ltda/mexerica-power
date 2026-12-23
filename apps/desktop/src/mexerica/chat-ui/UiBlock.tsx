@@ -7,7 +7,9 @@ import { DataTable } from './DataTable'
 import { InfoCard } from './InfoCard'
 import { LinkPreview } from './LinkPreview'
 import { MapBlock } from './MapBlock'
+import { MessageDraft } from './MessageDraft'
 import { Sources } from './Sources'
+import { StatusList } from './StatusList'
 
 import type { ChatUiBlock } from '@mexerica/chat-ui'
 import type { ComponentType, ReactNode } from 'react'
@@ -26,6 +28,8 @@ export function UiBlockView({
   if (block.type === 'sources') return <Sources block={block} />
   if (block.type === 'link-preview') return <LinkPreview block={block} />
   if (block.type === 'map') return <MapBlock block={block} />
+  if (block.type === 'message-draft') return <MessageDraft block={block} />
+  if (block.type === 'status-list') return <StatusList block={block} />
 
   return null
 }

@@ -39,9 +39,18 @@ export type CatalogSnapshot = {
   readAt: Date
   /** Each kept logo's version, by service, for the address the apps load it from. */
   logos: Map<string, string>
+  /** The services whose kept logo disappears on a dark background. */
+  darkLogos: ReadonlySet<string>
 }
 
-export type StoredLogo = { url: string; version: string; contentType: string; data: Uint8Array }
+export type StoredLogo = {
+  url: string
+  version: string
+  contentType: string
+  data: Uint8Array
+  /** It disappears on a dark background, so the apps put a light one behind it. */
+  dark: boolean
+}
 
 export type CatalogStore = {
   read(): Promise<CatalogSnapshot | null>
@@ -49,7 +58,7 @@ export type CatalogStore = {
   /** Takes the refresh for this instance until `until`, unless another one holds it. */
   claim(now: Date, until: Date): Promise<boolean>
   release(): Promise<void>
-  /** The source address each kept logo was read from, by service. */
+  /** The source address each kept logo was read from, by service; one kept before `dark` is read again. */
   logoSources(): Promise<Map<string, string>>
   saveLogo(slug: string, logo: StoredLogo, readAt: Date): Promise<void>
   dropLogos(keep: readonly string[]): Promise<void>
@@ -63,6 +72,7 @@ type LogoDoc = {
   version: string
   contentType: string
   data: Binary
+  dark?: boolean
   readAt: Date
 }
 
@@ -76,13 +86,14 @@ export function mongoCatalogStore(): CatalogStore {
 
       if (!doc?.rows || !doc.readAt) return null
       const versions = await logos()
-        .find({}, { projection: { version: 1 } })
+        .find({}, { projection: { version: 1, dark: 1 } })
         .toArray()
 
       return {
         rows: doc.rows,
         readAt: doc.readAt,
         logos: new Map(versions.map(({ _id, version }) => [_id, version])),
+        darkLogos: new Set(versions.filter(({ dark }) => dark).map(({ _id }) => _id)),
       }
     },
     async save(rows, readAt) {
@@ -91,7 +102,7 @@ export function mongoCatalogStore(): CatalogStore {
     ...mongoLease(catalog),
     async logoSources() {
       const found = await logos()
-        .find({}, { projection: { url: 1 } })
+        .find({ dark: { $exists: true } }, { projection: { url: 1 } })
         .toArray()
 
       return new Map(found.map(({ _id, url }) => [_id, url]))
@@ -115,6 +126,7 @@ export function mongoCatalogStore(): CatalogStore {
             version: doc.version,
             contentType: doc.contentType,
             data: doc.data.buffer,
+            dark: doc.dark ?? false,
           }
         : null
     },
