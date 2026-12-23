@@ -301,7 +301,6 @@ for (const variant of ['snapshot', 'semantic', 'identity', 'expiry'] as const) {
     await flush()
     if (variant === 'expiry') {
       r.advance(20_000)
-      assert.equal(r.controller.snapshot(owner)?.pauseReason, 'approvalExpired')
     } else {
       await r.command('respondApproval', { ticketId: r.ticket(), decision: 'approve' })
     }
@@ -309,6 +308,7 @@ for (const variant of ['snapshot', 'semantic', 'identity', 'expiry'] as const) {
 
     assert.equal(reply.verification, 'not_dispatched')
     assert.equal(reply.uncertainExecution, false)
+    assert.equal(r.controller.snapshot(owner)?.state, 'error', 'the session is not paused')
     const stop = await r.command('stop')
 
     assert.ok(stop.ok && stop.snapshot.state === 'stopped')
@@ -358,6 +358,45 @@ test('pointer takeover revokes approval and in-flight work before publishing poi
     cancelled: 1,
     uncertain: 1,
   })
+})
+
+test('a request nobody answers ends alone: the next step runs without Continue, and a late yes does nothing', async () => {
+  const sent: string[] = []
+  const r = rig({
+    dispatch: async (observation, _signal, beforeWrite) => {
+      if (!beforeWrite()) return 'not_dispatched'
+      sent.push(observation.intent.requestId)
+
+      return 'verified'
+    },
+  })
+
+  await r.start()
+  await r.command('setMode', { mode: 'act' })
+  await flush()
+  const { generation } = r.scope()
+  const password = r.controller.run(r.intent('password'))
+
+  await flush()
+  const ticketId = r.ticket()
+
+  r.advance(20_000)
+  const result = await password
+
+  assert.ok(result.status === 'failed')
+  assert.equal(result.error, 'approval_expired')
+  assert.equal(r.scope().generation, generation)
+  const late = await r.command('respondApproval', { ticketId, decision: 'approve' })
+
+  assert.deepEqual(late, { ok: false, error: 'approval_invalid' })
+  assert.equal((await r.controller.run(r.intent('look', 'show'))).status, 'completed')
+  const other = r.controller.run(r.intent('other'))
+
+  await flush()
+  assert.notEqual(r.ticket(), ticketId)
+  await r.command('respondApproval', { ticketId: r.ticket(), decision: 'approve' })
+  assert.equal((await other).status, 'completed')
+  assert.deepEqual(sent, ['other'])
 })
 
 test('a ticket that expires during watchdog arming never crosses the driver write boundary', async () => {
