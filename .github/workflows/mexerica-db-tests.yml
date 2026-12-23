@@ -1,0 +1,82 @@
+name: Mexerica database tests
+
+# The backend suites that need a real MongoDB or Redis, which "Mexerica PR
+# checks" leaves out. Informative: nothing here is a required check and
+# `Mexerica PR checks ok` does not read it, so a failure never holds a merge.
+#
+# Every job runs the pull request's own code on a GitHub-hosted Linux runner,
+# with a read-only token, no secrets, no environment and no cache. The databases
+# are containers of the job itself, reachable only from it and gone with it.
+#
+# scripts/mexerica/db-tests.mjs picks the suites the changed files reach, splits
+# them between the parts and says which failures are new. The known ones are in
+# scripts/mexerica/db-tests-known.json.
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - apps/backend/**
+      - .bun-version
+      - .github/workflows/mexerica-db-tests.yml
+      - scripts/mexerica/db-tests*
+
+concurrency:
+  group: mexerica-db-tests-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+permissions: {}
+
+jobs:
+  suites:
+    name: Database tests (${{ matrix.part }}/6, informative)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3, 4, 5, 6]
+    services:
+      redis:
+        image: redis:7.2-alpine@sha256:29e8589c3f9ba699b5f7aa4b3c7733c58852a3626439e619aa0ee78de08c6ca0
+        ports:
+          - 127.0.0.1:6379:6379
+        options: >-
+          --health-cmd "redis-cli ping" --health-interval 5s --health-timeout 3s --health-retries 10
+    steps:
+      # The whole history, to find what the pull request changed since the base.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: 26
+          package-manager-cache: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: .bun-version
+          no-cache: true
+      - name: Install dependencies
+        working-directory: apps/backend
+        run: bun install --frozen-lockfile
+      # The image, rseq setting and single-node replica set of ci.yml: transactions need one,
+      # and a service container takes no command. Its data stays in memory.
+      - name: Start MongoDB
+        run: |
+          docker run -d --name mongo -p 127.0.0.1:27017:27017 --tmpfs /data/db \
+            -e GLIBC_TUNABLES=glibc.pthread.rseq=1 \
+            mongo:8.0.32@sha256:d0d926f94df099bff534b7ee5b5986458131a22489dfff8664509af0c1e2ca9c --replSet rs0 --bind_ip_all
+          timeout 120 bash -c 'until docker exec mongo mongosh --quiet --eval "
+            try { rs.status() } catch (e) { rs.initiate({ _id: \"rs0\", members: [{ _id: 0, host: \"127.0.0.1:27017\" }] }) }
+            quit(db.hello().isWritablePrimary ? 0 : 1)"; do sleep 2; done'
+      - name: Run the suites
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          PART: ${{ matrix.part }}
+          TEST_MONGODB_URI: mongodb://127.0.0.1:27017/?replicaSet=rs0
+          TEST_REDIS_URL: redis://127.0.0.1:6379
+        run: node scripts/mexerica/db-tests.mjs "$PART" 6 "$BASE"
