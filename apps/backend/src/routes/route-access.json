@@ -1039,6 +1039,7 @@
   "GET /teams/:teamId/usage-spike": "member",
   "PUT /teams/:teamId/usage-spike": "member",
   "POST /teams/:teamId/usage-spike/shown": "member",
+  "POST /teams/:teamId/usage-spike/terminal": "member",
   "GET /teams/:teamId/vanta-integrations": "member",
   "GET /teams/:teamId/vanta-integrations/:integrationId": "member",
   "GET /teams/:teamId/vanta-integrations/:integrationId/access": "member",
