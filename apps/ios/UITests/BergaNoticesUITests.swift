@@ -32,7 +32,7 @@ final class BergaNoticesUITests: XCTestCase {
         responses["GET \(route)brief"] = ["status": 404, "body": ["error": ["code": "not_found", "message": "raw"]]]
         try openTower("Light")
         XCTAssertTrue(app.staticTexts["Tudo sob controle"].waitForExistence(timeout: 10), app.debugDescription)
-        XCTAssertFalse(app.staticTexts["Não foi possível carregar os seus avisos."].exists)
+        XCTAssertFalse(app.staticTexts["Não foi possível carregar seus avisos."].exists)
         XCTAssertFalse(app.staticTexts["O que o Berga aprendeu"].exists)
         shot("no-route", "Light")
     }
