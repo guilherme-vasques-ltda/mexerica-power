@@ -11982,6 +11982,7 @@
   "Who turns your speech into text": "将语音转为文字的服务",
   "Who — and which Bots and tasks — may use this connection": "谁（以及哪些 Bot 和工作）可以使用此连接",
   "Whoever runs this server still has to turn on {name}. Copy the request and send it to them. Then you sign in here with your own account.": "管理此服务器的人还需要开启 {name}。复制请求并发给对方。之后，你可以在这里用自己的账号登录。",
+  "Whoever takes care of this Bot decides. A new message from you also gets it going.": "由负责此 Bot 的人决定。你发送新消息也会让它继续。",
   "Whole task": "整个工作",
   "Whole team": "整个团队",
   "Whose messages to transcribe": "转写谁的消息",

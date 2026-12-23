@@ -136,3 +136,45 @@ test('two addresses never fill the same empty contact', () => {
     ['a', undefined],
   )
 })
+
+test('an address two people have belongs to the first, also at the end of a sentence', () => {
+  const { suggestions } = suggestPeople(
+    [{ address: 'ana@loja.invalid', name: '', sent: 1, last: '2026-12-20T10:00:00Z' }],
+    [
+      person('a', 'Loja', { notes: 'Falar com <ana@loja.invalid>.\nOu com Ana@loja.invalid.' }),
+      person('b', 'Ana', { contact: 'ana@loja.invalid' }),
+      person('c', 'Outra', { notes: 'mariana@loja.invalid' }),
+    ],
+  )
+
+  assert.deepEqual(
+    suggestions.map(({ into, sure }) => [into?.id, sure]),
+    [['a', true]],
+  )
+})
+
+test('reads what is written about each person once, however many addresses were found', () => {
+  let reads = 0
+  const people = ['a', 'b', 'c'].map((id) => {
+    const one = person(id, `Pessoa ${id}`)
+
+    return Object.defineProperty(one, 'notes', {
+      get: () => {
+        reads += 1
+
+        return 'Conhecida da feira.'
+      },
+    })
+  })
+
+  suggestPeople(
+    Array.from({ length: 50 }, (_, index) => ({
+      address: `contato${index}@loja.invalid`,
+      name: `Contato ${index}`,
+      sent: 1,
+      last: '2026-12-20T10:00:00Z',
+    })),
+    people,
+  )
+  assert.equal(reads, people.length)
+})

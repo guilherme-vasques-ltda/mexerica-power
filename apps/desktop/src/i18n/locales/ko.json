@@ -11982,6 +11982,7 @@
   "Who turns your speech into text": "음성을 텍스트로 바꾸는 곳",
   "Who — and which Bots and tasks — may use this connection": "이 연결을 사용할 수 있는 사람 및 봇과 작업",
   "Whoever runs this server still has to turn on {name}. Copy the request and send it to them. Then you sign in here with your own account.": "이 서버를 운영하는 분이 아직 {name}을(를) 켜야 합니다. 요청 문구를 복사해 보내 주세요. 그런 다음 여기에서 본인 계정으로 로그인합니다.",
+  "Whoever takes care of this Bot decides. A new message from you also gets it going.": "이 Bot을 관리하는 사람이 결정합니다. 새 메시지를 보내도 다시 진행합니다.",
   "Whole task": "전체 작업",
   "Whole team": "팀 전체",
   "Whose messages to transcribe": "받아쓸 대상",
