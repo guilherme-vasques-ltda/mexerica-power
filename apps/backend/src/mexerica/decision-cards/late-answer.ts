@@ -8,6 +8,7 @@ import { buildPendingUserMessage, enqueuePendingUserMessage } from '@/lib/agent/
 import { sessionReleased } from '@/lib/agent/session-released'
 import { getTeamMembership } from '@/lib/identity'
 import { logError } from '@/lib/observability'
+import { withAskedBy } from '@/mexerica/own-request/mark'
 
 import { agentConversations } from '@/lib/agent/db/shared'
 
@@ -116,7 +117,7 @@ async function deliverLateAnswer(conversation: AgentConversation, card: Approval
 
     return 'failed'
   }
-  const metadata = systemSender('nuphos:decision', 'Nuphos')
+  const metadata = withAskedBy(systemSender('nuphos:decision', 'Nuphos'), actorUserId)
   const text = [
     `The person answered approval card ${JSON.stringify(toolCallId)} for ${JSON.stringify(toolName)} after its deadline: ${decision === 'allow' ? 'allow' : 'reject'}.`,
     'The original operation stopped without running. Treat this as the person’s intent only. Any new attempt must follow current policy and request fresh approval if required.',

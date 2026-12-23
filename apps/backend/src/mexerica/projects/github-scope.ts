@@ -56,6 +56,33 @@ export async function githubScopeOf(sessionId: string | undefined): Promise<Gith
   return { projectId, repositories: new Set(repos.map((repo) => repo.fullName.toLowerCase())) }
 }
 
+/**
+ * Refuses to nest a conversation where it would work for another project, or for none. One that
+ * is in a project by its own field stays there wherever it is nested, and one in no project may
+ * go anywhere.
+ */
+export async function assertStaysInProject(
+  owner: { userId: string; teamId: string | undefined },
+  sessionId: string,
+  parentSessionId: string | null,
+): Promise<void> {
+  const conversation = await getConversationBySessionId(sessionId)
+
+  if (!conversation || conversation.mexericaProjectId || conversation.userId !== owner.userId)
+    return
+  const from = await projectIdOf(sessionId)
+
+  if (!from || (owner.teamId && from.teamId !== owner.teamId)) return
+  const to = parentSessionId ? await projectIdOf(parentSessionId) : null
+
+  if (to?.projectId !== from.projectId)
+    throw new AppError(
+      403,
+      'thread_leaves_project',
+      'This thread works for the project of the conversation it is nested under. Nest it only under a conversation of the same project; its person can move it out in the app.',
+    )
+}
+
 /** The same limit, for the conversation making this request; null for a person. */
 export function githubScopeOfCaller(c: Context): Promise<GithubScope | null> {
   const agent = (c.var as { conversationAgent?: { sessionId?: string } }).conversationAgent

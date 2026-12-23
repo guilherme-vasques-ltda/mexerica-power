@@ -224,4 +224,11 @@
     <string name="chat_bot_edit_instructions">指示</string>
     <string name="chat_bot_edit_instructions_placeholder">この Bot の働き方を伝えてください…</string>
     <string name="chat_bot_edit_save_failed">Bot を保存できませんでした</string>
+    <string name="chat_trigger_run">今すぐ実行</string>
+    <string name="chat_trigger_run_title">「%1$s」を今すぐ実行しますか？</string>
+    <string name="chat_trigger_run_body">この自動化の権限で実際に実行されます。次の予定時刻は変わりません。</string>
+    <string name="chat_trigger_run_body_event">この自動化の権限で実際に実行されます。本物の代わりにテスト用のイベントを使います。</string>
+    <string name="chat_trigger_run_paused">一時停止中です。実行後も一時停止のままです。</string>
+    <string name="chat_trigger_run_started">自動化を開始しました。Bot が作業中の場合は、手が空きしだい実行されます。</string>
+    <string name="chat_trigger_run_failed">自動化を実行できませんでした</string>
 </resources>

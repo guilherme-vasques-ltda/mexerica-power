@@ -15,7 +15,7 @@ const BASE64_RE = /(?<![\w+/-])(?:(?:[\w+/-]{60,}\r?\n)+[\w+/-]+|[\w+/-]{24,})/g
 const HEX_RE = /\b(?:[\da-f]{2}[ :]?){16,}/gi
 
 /** What the text carries in base64 or hexadecimal and reads as text once decoded. */
-function decoded(input: string): string[] {
+export function decoded(input: string): string[] {
   const found: string[] = []
   let left = MAX_DECODED_BYTES
   let texts = [input]

@@ -135,6 +135,7 @@ class ChannelSession(
             questions.answer(sessionId, requestId, answer)
         override suspend fun dismiss(sessionId: String, requestId: String, reason: String?) =
             questions.dismiss(sessionId, requestId, reason)
+        override suspend fun explain(sessionId: String, requestId: String) = questions.explain(sessionId, requestId)
         override suspend fun credentials(sessionId: String) = questions.credentials(sessionId)
         override suspend fun saveCredentials(sessionId: String, access: JsonValue) = questions.saveCredentials(sessionId, access)
     }
@@ -181,6 +182,12 @@ class ChannelSession(
         private set
     private var markedSeq: Long? = null
         private set
+    private var markedVersion = 0L
+    /** Mexerica (MEP-1774): the unread mark this visit opened on; one made during it is not read from here. */
+    var openedOn: Long? = null
+        private set
+    /** The chat came on screen: its next read of the server says which mark it opens on. */
+    fun opened() { openedOn = null }
     private var revision: List<Any?>? = null
 
     /** Posts shown at once, until the chat returns them under the same id. */
@@ -536,6 +543,9 @@ class ChannelSession(
 
     private fun noteActivity(detail: AgentConversationDetail) {
         val seq = detail.activitySeq?.numberValue?.toLong() ?: return
+        if (openedOn == null) openedOn = (HistoryStatus.sequence(detail.readMarkVersion) ?: 0).also { mark ->
+            if (mark > markedVersion) { markedVersion = mark; markedSeq = null }
+        }
         activitySeq = maxOf(activitySeq ?: seq, seq)
     }
 

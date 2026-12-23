@@ -12,6 +12,7 @@ import { personalCredentials } from '@/models'
 import { config } from '@/config'
 import { db } from '@/lib/db'
 import { ownerKey } from '@/mexerica/personal-notes/store'
+import { silencedUntilOf } from '@/mexerica/silence/store'
 import { DAY } from './brief-policy'
 import {
   buildRecentMeetingNotesRecap,
@@ -271,5 +272,6 @@ export const defaultDeps: BriefDeps = {
   decisions: countDecisions,
   sources: readSources,
   director: readDirectorDraft,
+  silencedUntil: silencedUntilOf,
   meetingPrep: readMeetingPrep,
 }

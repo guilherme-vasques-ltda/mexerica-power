@@ -3,8 +3,8 @@ import type { EndReason, RelayCallRequest } from '../relay-contract'
 /** What a live call shows of itself. */
 export type CallPhase = 'connecting' | 'live' | 'ended'
 
-/** Why a call ended: the server's code, or the microphone that would not open here. */
-export type CallEnd = EndReason | 'other' | 'microphone'
+/** Why a call ended: the server's code, or the microphone that would not open here or went away. */
+export type CallEnd = EndReason | 'other' | 'microphone' | 'microphone_missing'
 
 export type CallState = {
   sessionId: string

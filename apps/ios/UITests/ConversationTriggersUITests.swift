@@ -45,6 +45,30 @@ final class ConversationTriggersUITests: XCTestCase {
         shoot("trigger-email-details-5721-ios")
     }
 
+    func testRunNowAsksFirstAndSaysItStarted() {
+        let app = openTriggers()
+        app.buttons["trigger-row-weekly"].firstMatch.tap()
+        let run = app.buttons["trigger-run"].firstMatch
+        XCTAssertTrue(run.waitForExistence(timeout: 5))
+        run.tap()
+        let question = app.alerts.firstMatch
+        XCTAssertTrue(question.waitForExistence(timeout: 5))
+        XCTAssertTrue(question.staticTexts.containing(NSPredicate(format: "label CONTAINS %@", "stays paused")).firstMatch.exists)
+        shoot("trigger-run-question-ios")
+        question.buttons["Run now"].tap()
+        let result = app.staticTexts["trigger-run-result"].firstMatch
+        XCTAssertTrue(result.waitForExistence(timeout: 5))
+        XCTAssertTrue(result.label.hasPrefix("Automation started"), result.label)
+        shoot("trigger-run-started-ios")
+    }
+
+    func testAnOlderServerHasNoRunNow() {
+        let app = openTriggers()
+        app.buttons["trigger-row-digest"].firstMatch.tap()
+        XCTAssertTrue(app.buttons["trigger-edit"].firstMatch.waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["trigger-run"].exists)
+    }
+
     private func openTriggers() -> XCUIApplication {
         let fixture = URL(filePath: #filePath)
             .deletingLastPathComponent().deletingLastPathComponent()

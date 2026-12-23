@@ -315,6 +315,7 @@ test('the card enables the chosen Bot, then the server answers it: the app sends
     calls.map(({ name }) => name),
     ['policies', 'write', 'answer'],
   )
+  assert.match(container.textContent ?? '', /Connected\. Enabled for this Bot\./)
   assert.deepEqual(calls[1]!.args, [
     'team',
     {

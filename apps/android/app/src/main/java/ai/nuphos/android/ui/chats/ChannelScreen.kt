@@ -158,9 +158,10 @@ fun ChannelScreen(
     // up to its newest activity. Coming back reads it at once and marks what arrived meanwhile.
     LaunchedEffect(session, lifecycle) {
         lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            session.opened()
             launch { session.poll() }
             snapshotFlow { session.activitySeq to session.reads }.collect {
-                session.readUpToNewest { seq -> store.markChannelRead(session.teamId, session.channelId, seq) }
+                session.readUpToNewest { seq -> store.markChannelRead(session.teamId, session.channelId, seq, session.openedOn ?: 0) }
             }
         }
     }
@@ -1001,7 +1002,8 @@ internal fun ChannelTranscript(session: ChannelSession, items: List<ChannelItem>
                                 // The Bot's own questions are this chat's; only an agent under it is named.
                                 showsFrom = question.sessionId != session.questionsBotId, onLink = onLink,
                                 failure = session.answerFailure(question), onConnect = { connect(question) },
-                                onDismiss = { if (allowed()) session.dismiss(question, scope) })
+                                onDismiss = { if (allowed()) session.dismiss(question, scope) },
+                                questions = session.open, allowed = allowed)
                         } }
                     }
                 }
