@@ -11,7 +11,7 @@ import { t } from '../../i18n'
 import { useAgentRuntimeStates } from '../../lib/agentRuntimeStates'
 import { runtimeIsExecuting } from '../../lib/runtimeExecution'
 import { BergaTyping } from '../berga/BergaSpeech'
-import { TaskWaitingTip } from '../waiting-tip/TaskWaitingTip'
+import { TaskWaitingNotices } from '../slow-start/TaskWaitingNotices'
 
 import {
   buildBackgroundWorkModel,
@@ -250,7 +250,7 @@ export function InlineBackgroundWork(
       ) : (
         <InlineBackgroundWorkInner {...props} conversations={EMPTY_CONVERSATIONS} />
       )}
-      <TaskWaitingTip {...{ tab, statusLabel, sendingFeedback }} />
+      <TaskWaitingNotices {...{ tab, statusLabel, sendingFeedback }} />
     </>
   )
 }
