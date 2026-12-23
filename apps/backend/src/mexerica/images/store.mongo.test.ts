@@ -5,7 +5,7 @@ import { join } from 'node:path'
 import { afterAll, beforeAll, describe, expect, spyOn, test } from 'bun:test'
 import { Collection, ObjectId } from 'mongodb'
 
-import { closeDb, connectDb } from '@/lib/db'
+import { closeDb, connectDb, db } from '@/lib/db'
 import { encryptLinearSecret } from '@/lib/byos/secrets'
 import * as outbound from '@/lib/net/safe-outbound'
 import { deleteAllPersonalCredentials } from '@/lib/personal-credentials'
@@ -34,6 +34,7 @@ import {
   mongoImageOrderStore,
   mongoImageUsageStore,
 } from './store'
+import { imageRouteDeps } from './wiring'
 import { answer, imageWorld, JPEG, noAnswer, PROMPT, REQUEST_ID } from './test-doubles'
 
 import type { ImageOrder } from './types'
@@ -43,6 +44,16 @@ const kept = () => Promise.resolve(false)
 const id = () => new ObjectId().toHexString()
 const botOf = (userId: string) => ({ teamId: id(), sessionId: `bot-${id()}`, userId })
 const stores = () => ({ orders: mongoImageOrderStore(kept), usage: mongoImageUsageStore() })
+const liveKey = (userId: string) => ({
+  userId,
+  provider: 'fal' as const,
+  secret: encryptLinearSecret('fixture-key'),
+  revision: 'r',
+  last4: '-key',
+  status: 'ok' as const,
+  checkedAt: new Date(),
+  updatedAt: new Date(),
+})
 const byText = (a: string, b: string) => a.localeCompare(b)
 const savedKey = process.env.LINEAR_TOKEN_ENCRYPTION_KEY
 const eachEraser = async (kind: 'eraseAccount' | 'eraseTeam', of: string) => {
@@ -365,21 +376,15 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('images with MongoDB', () => {
     ],
     ['final account deletion', (bot: Maker) => eachEraser('eraseAccount', bot.userId)],
     ['team deletion', (bot: Maker) => eachEraser('eraseTeam', bot.teamId)],
+    [
+      'key refused to an account being deleted',
+      (bot: Maker) => imageRouteDeps().removeAll(bot.userId),
+    ],
   ] as const)('the %s asks fal.ai while the key is still there', async (_name, end) => {
     const bot = maker()
     const order = await put(bot, 'running')
-    const at = new Date()
 
-    await mongoImageKeyStore().put({
-      userId: bot.userId,
-      provider: 'fal',
-      secret: encryptLinearSecret('fixture-key'),
-      revision: 'r',
-      last4: '-key',
-      status: 'ok',
-      checkedAt: at,
-      updatedAt: at,
-    })
+    await mongoImageKeyStore().put(liveKey(bot.userId))
     const asked = spyOn(outbound, 'pinnedFetch').mockImplementation(() =>
       Promise.resolve(new Response('{}', { status: 202 })),
     )
@@ -392,6 +397,57 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('images with MongoDB', () => {
       asked.mockRestore()
     }
     expect(await stateOf(order)).toBeUndefined()
+  })
+
+  test('a fal.ai that never answers keeps neither the images nor the other accounts waiting', async () => {
+    const bot = maker()
+    const order = await put(bot, 'running')
+    const accounts = db().collection('personal_credentials')
+    const { insertedId } = await accounts.insertOne({ userId: bot.userId, provider: 'linear' })
+    const silent = () => new Promise<never>(() => undefined)
+    const asked = spyOn(outbound, 'pinnedFetch').mockImplementation(silent)
+
+    try {
+      await mongoImageKeyStore().put(liveKey(bot.userId))
+      await deleteAllPersonalCredentials(bot.userId)
+      expect(stopped(asked.mock.calls.map(([url]) => url))).toEqual([order.requestId])
+    } finally {
+      asked.mockRestore()
+    }
+    expect(await accounts.countDocuments({ _id: insertedId })).toBe(0)
+    expect(await imageKeyCollection().countDocuments({ userId: new ObjectId(bot.userId) })).toBe(0)
+    expect(await stateOf(order)).toBeUndefined()
+  })
+
+  test('a key that cannot be read holds no account back', async () => {
+    const bot = maker()
+    const { deps, count } = imageWorld(bot, stores())
+    const order = await put(bot, 'running')
+
+    deps.keys.get = () => Promise.reject(new Error('database unavailable'))
+    await endAccountImages(bot.userId, deps)
+    expect(count('cancel')).toBe(0)
+    expect(await stateOf(order)).toBeUndefined()
+  })
+
+  test('what is saved as the deletion is asked for goes alone, so what fal.ai has is still stopped', async () => {
+    const bot = maker()
+    const { deps, calls } = imageWorld(bot, stores())
+    const sent = await put(bot, 'running')
+    const asked = () => Promise.resolve(true)
+    const refused = { code: 'account_deletion_pending' }
+    const late = { ...deps, orders: mongoImageOrderStore(asked) }
+
+    await expect(proposeImage(late, bot, turn(), input)).rejects.toMatchObject(refused)
+    await expect(
+      mongoImageChoiceStore(asked).allowBot(bot.userId, bot.sessionId, true),
+    ).rejects.toMatchObject(refused)
+    expect(await imageChoiceCollection().countDocuments({ _id: bot.userId })).toBe(0)
+    const left = await imageOrderCollection().find({ ownerUserId: bot.userId }).toArray()
+
+    expect(left.map(({ _id }) => _id)).toEqual([sent.id])
+    await endAccountImages(bot.userId, deps)
+    expect(stopped(calls.map(({ url }) => url))).toEqual([sent.requestId])
   })
 
   test("a deleted team takes its orders and nobody else's", async () => {
