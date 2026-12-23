@@ -2,7 +2,7 @@
 // asks the person, even with Full Access, and is never approved for good. A command is read
 // in every way a shell may read it and from every folder it may run in: a folder nobody
 // confirmed is unknown, and is read as the worst place it could be.
-import { ENDLESS, budgetFor, spend } from './budget'
+import { ENDLESS, budgetFor, rereads, spend } from './budget'
 import { fed, scriptsOf } from './interpreters'
 import { MAX_STARTS, launchedScripts, programs, promptScripts } from './launchers'
 import { changesInBulk, mutatesCredentials, redirectsToCredentials } from './mutations'
@@ -156,7 +156,7 @@ function readingVerdict(
     const command = inherits ? { ...written, piped: true } : written
 
     if (!written.piped) feeding = inherits ? input : []
-    if (!spend(reach.budget, feeding.length)) return verdict(ENDLESS)
+    if (!spend(reach.budget, feeding.length + rereads(command.words, here))) return verdict(ENDLESS)
     for (const cwd of here) {
       const context = {
         cwd,

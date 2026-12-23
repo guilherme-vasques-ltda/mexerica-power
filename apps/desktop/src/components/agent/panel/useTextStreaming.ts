@@ -8,7 +8,7 @@ import { currentVoiceToTextAccount } from '../../../mexerica/voice/voice-to-text
 import { registerTextDrainCompletion } from './streamBuffer'
 import { foldTextDeltaIntoTab } from './streamText'
 
-import type { NotificationTarget } from '../../../../shared/mexerica/notification-target.ts'
+import type { StopNotification } from '../../../lib/agentStopNotification.ts'
 import type { PanelCtx } from './ctx'
 
 // More than this between two typing ticks is a replay catching up, not a model typing: shown at once.
@@ -152,10 +152,7 @@ export function useTextStreaming(acc: Acc) {
   // always learns WHY from the notification alone. The main process drops it
   // only if the focused window already shows this conversation.
   const fireStopNotification = useCallback(
-    (
-      notification: { title: string; body: string; target?: NotificationTarget },
-      sessionId: string,
-    ) => {
+    (notification: StopNotification, sessionId: string) => {
       void window.api
         .agentNotifyStopped({
           ...notification,

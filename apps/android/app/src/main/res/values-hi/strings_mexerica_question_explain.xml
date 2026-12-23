@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_question_explain_ask">मुझे समझ नहीं आया</string>
+    <string name="mexerica_question_explain_title">दूसरे शब्दों में</string>
+    <string name="mexerica_question_explain_pending">दूसरे तरीके से समझाया जा रहा है। सवाल खुला रहेगा।</string>
+    <string name="mexerica_question_explain_failed">समझाने का अनुरोध नहीं हो सका। फिर से कोशिश करें।</string>
+    <string name="mexerica_question_explain_asked">सवाल को दूसरे शब्दों में समझाने को कहा</string>
+</resources>
