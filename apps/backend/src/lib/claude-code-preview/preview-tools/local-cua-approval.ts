@@ -12,7 +12,7 @@ import { getActiveAgentRunForSession } from '@/lib/agent/run-store'
 import { nativeCuaApprovalSummary, safeCuaInput } from '@/mexerica/computer-use/native-cua'
 import { toolError } from '@/lib/mcp/protocol'
 
-import { registerPreviewWait } from '../decision-waiter'
+import { previewToolCall, registerPreviewWait } from '../decision-waiter'
 import { OPENAB_PERMISSION_DECISION_TIMEOUT_MS } from '../openab-permission-bridge'
 import { askableInOwnerBotChat } from '../owner-bot-chat'
 import { publishPreviewFrame } from '../run-frame-bridge'
@@ -62,8 +62,13 @@ const defaultDeps: AppApprovalDeps = {
     }),
 }
 
-/** A card of its own, and the wait that parks the turn until someone answers it. */
-function approvalCard(ctx: PreviewToolContext, deps: AppApprovalDeps, toolName: string) {
+/** A card of its own, showing `input`, and the wait that parks the turn until someone answers it. */
+function approvalCard(
+  ctx: PreviewToolContext,
+  deps: AppApprovalDeps,
+  toolName: string,
+  input: Record<string, unknown>,
+) {
   const toolCallId = `nuphos-${randomUUID()}`
   const publish = (frame: Record<string, unknown>) =>
     deps.publish(ctx, { toolCallId, ...frame }).catch(() => {})
@@ -75,12 +80,14 @@ function approvalCard(ctx: PreviewToolContext, deps: AppApprovalDeps, toolName: 
       waitId: toolCallId,
       kind: 'authorization-rule',
       approvalCard: { toolName, chatClosable: true },
+      toolCall: previewToolCall(typeof input.title === 'string' ? input.title : toolName, input),
       timeoutMs: deps.timeoutMs,
       ...(summary ? { nativeCuaSummary: summary } : {}),
     })
     await publish({
       type: 'tool-approval-request',
       approvalId: toolCallId,
+      explainable: true,
       ...(summary ? { hasNativeCuaSummary: true } : {}),
     })
     const outcome = await deps.await({
@@ -117,16 +124,13 @@ export async function approveAppForComputerUse(
   deps: AppApprovalDeps = defaultDeps,
 ): Promise<boolean> {
   // Its own card: one call can ask for several apps, and each answer resumes the turn.
-  const card = approvalCard(ctx, deps, 'local_cua')
+  // `title` is what the card shows as its heading.
+  const input = skybergaEnabled()
+    ? { title: 'Screen control' }
+    : { title: request.message, app: request.meta.tool_params }
+  const card = approvalCard(ctx, deps, 'local_cua', input)
 
-  await card.publish({
-    type: 'tool-input-available',
-    toolName: 'local_cua',
-    // `title` is what the card shows as its heading.
-    input: skybergaEnabled()
-      ? { title: 'Screen control' }
-      : { title: request.message, app: request.meta.tool_params },
-  })
+  await card.publish({ type: 'tool-input-available', toolName: 'local_cua', input })
   if (await fullAccess(ctx, deps)) {
     // The transcript keeps what the agent was allowed to control without asking.
     await card.publish({
@@ -174,13 +178,10 @@ async function refusal(
   // Nobody is there to answer an automatic turn's card, except in the owner's own Bot chat.
   if (ctx.turnOrigin === 'trigger' && !(await deps.ownerBotChat(ctx)))
     return alwaysAsk ? alwaysAskDeniedText(title) : unattendedDeniedText(title)
-  const card = approvalCard(ctx, deps, name)
+  const input = skybergaEnabled() && shown === args && !SHOWN_IN_FULL.has(name) ? { title } : shown
+  const card = approvalCard(ctx, deps, name, input)
 
-  await card.publish({
-    type: 'tool-input-available',
-    toolName: name,
-    input: skybergaEnabled() && shown === args && !SHOWN_IN_FULL.has(name) ? { title } : shown,
-  })
+  await card.publish({ type: 'tool-input-available', toolName: name, input })
 
   const summary = name === 'local_cua' ? nativeCuaApprovalSummary(args) : undefined
 

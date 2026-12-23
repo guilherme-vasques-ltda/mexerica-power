@@ -136,9 +136,8 @@ export async function askChatCardOutcome(
       chatClosable: !input.protectedCard,
     },
     timeoutMs: deps.timeoutMs,
-    ...(command
-      ? { ref: waitId, toolCall: previewToolCall(input.line, { deviceId: input.deviceId }) }
-      : {}),
+    toolCall: previewToolCall(input.line, { deviceId: input.deviceId }),
+    ...(command ? { ref: waitId } : {}),
   })
   await publish(
     command
@@ -147,9 +146,15 @@ export async function askChatCardOutcome(
           toolCallId: waitId,
           approvalId: `openab:${waitId}`,
           source: 'openab',
+          explainable: true,
           options: COMMAND_OPTIONS,
         }
-      : { type: 'tool-approval-request', toolCallId: waitId, approvalId: waitId },
+      : {
+          type: 'tool-approval-request',
+          toolCallId: waitId,
+          approvalId: waitId,
+          explainable: true,
+        },
   )
   const outcome = await deps.awaitDecision({
     userId: ctx.userId,

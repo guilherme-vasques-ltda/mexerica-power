@@ -294,6 +294,7 @@ export async function handleOpenAbPermissionRequest(
     toolCallId,
     approvalId: `openab:${wait.waitId}`,
     source: 'openab',
+    explainable: true,
     ...(summary ? { hasNativeCuaSummary: true } : {}),
     ...risk,
     options: shownOptions,

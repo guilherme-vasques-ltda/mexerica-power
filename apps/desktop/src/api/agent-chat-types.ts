@@ -54,6 +54,9 @@ export type AgentStartArgs = {
   mexericaProjectGroupId?: string
 }
 
+/** Mexerica (MEP-1830): a waiting action in plain words, and whether it can be asked for again. */
+export type ApprovalExplanation = { text: string; more: boolean }
+
 export type NativeCuaApprovalSummary = {
   tool: string
   pid?: number
@@ -101,6 +104,13 @@ export type AgentDecisionApi = {
     requestId: string,
     teamId: string | undefined,
   ): Promise<{ ok: boolean }>
+  /** Mexerica (MEP-1830): the waiting action in plain words; it is never decided by this. */
+  agentExplainToolApproval(
+    sessionId: string,
+    waitId: string,
+    teamId: string | undefined,
+    locale: string,
+  ): Promise<ApprovalExplanation>
   agentAnswerDecision(
     sessionId: string,
     requestId: string,

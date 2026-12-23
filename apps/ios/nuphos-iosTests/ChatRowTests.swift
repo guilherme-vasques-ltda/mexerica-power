@@ -11,6 +11,7 @@ enum ChatRowTests {
         foldsDeliveredMessagesIntoEventLines()
         showsSteeredNoticesAsEventLines()
         showsAnsweredQuestionsInsteadOfTheirNotice()
+        onlyAServerThatExplainsAnApprovalOffersIt()
         decodesSharedConversationPermissions()
         keepsThePlaceOfMessagesThatDoNotDecode()
         windowStartsAfterUnreadableMessages()
@@ -273,6 +274,23 @@ enum ChatRowTests {
         let after = [user("a"), .unreadable(at: 11), reply("b")]
         #expect(ids(ChatMessage.transcriptWindow(after, base: 10, full: false)) == ["b"])
         #expect(ChatMessage.transcriptWindow(after, base: 10, full: false).baseIndex == 12)
+    }
+
+    /// Mexerica (MEP-1830): without `explainable`, as from an older server, the approval draws no button.
+    private static func onlyAServerThatExplainsAnApprovalOffersIt() {
+        func approval(_ extra: [String: JSONValue]) -> ChatPart.ToolPart.Approval? {
+            var stream = UIStreamReducer(message: ChatMessage(role: .assistant, parts: []))
+            _ = stream.apply(.object(["type": .string("tool-input-available"), "toolCallId": .string("a"),
+                                      "toolName": .string("bash"), "input": .object([:])]))
+            _ = stream.apply(.object(["type": .string("tool-approval-request"), "toolCallId": .string("a"),
+                                      "approvalId": .string("openab:w")].merging(extra) { $1 }))
+            guard case .tool(let part)? = stream.message.parts.first else { return nil }
+            return part.approval
+        }
+        #expect(approval([:])?.explainable == false)
+        #expect(approval(["explainable": .bool(true)])?.explainable == true)
+        let answer = try? JSONDecoder().decode(ApprovalExplanation.self, from: Data(#"{"text":"It deletes.","more":false}"#.utf8))
+        #expect(answer == ApprovalExplanation(text: "It deletes.", more: false))
     }
 
     private static func decodesSharedConversationPermissions() {

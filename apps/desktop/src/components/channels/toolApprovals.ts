@@ -20,6 +20,8 @@ export type PendingToolApproval = {
   /** When it was asked, epoch milliseconds. */
   at: number
   persistent?: true
+  /** The server can say it in plain words (MEP-1830). */
+  explainable?: true
   timedOut?: true
 }
 
@@ -55,6 +57,7 @@ export function pendingToolApprovals(
         ...toolRiskField(request.toolCall?.risk),
         at: request.createdAt,
         ...(byId.has(request.waitId) && { persistent: true as const }),
+        ...(byId.get(request.waitId)?.explainable === true && { explainable: true as const }),
       }
     })
   const late = (cards ?? [])

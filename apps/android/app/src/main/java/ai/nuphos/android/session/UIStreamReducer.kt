@@ -169,7 +169,7 @@ class UIStreamReducer(var message: ChatMessage) {
                 updateTool(callId) { part ->
                     part.copy(
                         state = ChatPart.Tool.State.ApprovalRequested,
-                        approval = event["approvalId"]?.stringValue?.let { ChatPart.Tool.Approval(id = it) } ?: part.approval,
+                        approval = event["approvalId"]?.stringValue?.let { ChatPart.Tool.Approval(id = it, explainable = event["explainable"]?.boolValue == true) } ?: part.approval,
                     )
                 }
                 return Outcome.None
