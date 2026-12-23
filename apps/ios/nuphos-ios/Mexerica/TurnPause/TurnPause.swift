@@ -24,7 +24,8 @@ struct TurnPauseCapabilities: Equatable, Sendable {
 
 /// An open pause, as the server tells it. The tool it names is never shown, so it is not read.
 struct TurnPause: Identifiable, Equatable, Sendable {
-    enum Code: String, Sendable { case `repeat`, cycle, error }
+    /// `away` is never the code of a pause: the Bot waits on one of another chat, and nothing more is said.
+    enum Code: String, Sendable { case `repeat`, cycle, error, away }
     struct Candidate: Equatable, Sendable {
         let sessionId: String
         let title: String
@@ -49,16 +50,29 @@ struct TurnPause: Identifiable, Equatable, Sendable {
     /// `GET …/mexerica-turn-pauses`: one per Bot of the chat. An item that does not say whose it is
     /// is dropped, and one that does not say this person decides gets no buttons.
     static func decodeChat(_ data: Data) -> [TurnPause] {
-        let items = (try? JSONDecoder().decode(JSONValue.self, from: data))?["pauses"]?.arrayValue ?? []
-        return items.compactMap { item in
+        let body = try? JSONDecoder().decode(JSONValue.self, from: data)
+        let here: [TurnPause] = (body?["pauses"]?.arrayValue ?? []).compactMap { item in
             guard let sessionId = item["sessionId"]?.stringValue, !sessionId.isEmpty else { return nil }
             return TurnPause(item, sessionId: sessionId, canDecide: item["canDecide"]?.boolValue == true)
         }
+        // An older server does not tell which Bots are away.
+        return here + (body?["away"]?.arrayValue ?? []).compactMap(TurnPause.init(away:))
+    }
+
+    private init?(away json: JSONValue) {
+        guard let sessionId = json["sessionId"]?.stringValue, !sessionId.isEmpty else { return nil }
+        id = "away:" + sessionId
+        self.sessionId = sessionId
+        code = .away
+        count = 0
+        candidates = []
+        botName = json["botName"]?.stringValue
+        canDecide = false
     }
 
     private init?(_ json: JSONValue, sessionId: String, canDecide: Bool) {
         guard json["status"]?.stringValue == "paused", let id = json["id"]?.stringValue, !id.isEmpty,
-              let code = json["code"]?.stringValue.flatMap(Code.init(rawValue:)),
+              let code = json["code"]?.stringValue.flatMap(Code.init(rawValue:)), code != .away,
               let count = json["count"]?.numberValue.flatMap({ Int(exactly: $0.rounded()) }) else { return nil }
         self.id = id
         self.sessionId = sessionId
@@ -77,6 +91,7 @@ struct TurnPause: Identifiable, Equatable, Sendable {
         case .repeat: String(localized: "The bot repeated the same action \(count) times and stopped.")
         case .cycle: String(localized: "The bot went back and forth between the same steps \(count) times and stopped.")
         case .error: String(localized: "The bot ran into the same problem \(count) times and stopped.")
+        case .away: String(localized: "This Bot is paused. It will reply when it is back.")
         }
     }
 

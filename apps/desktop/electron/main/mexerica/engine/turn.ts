@@ -42,6 +42,15 @@ function worker(launch: Launch, bridge: Bridge, turn?: Turn): Promise<Reply> {
       timer = setTimeout(fail, IDLE_TIMEOUT_MS)
     }
 
+    const begin = ({ systemPrompt }: Turn, prompt: string) =>
+      child.send({
+        ticket: bridge.localSession(),
+        prompt,
+        systemPrompt,
+        history: launch.history,
+        responses: launch.responses,
+      })
+
     const receive = (message: WorkerEvent, request: Turn) => {
       switch (message.kind) {
         case 'text':
@@ -159,13 +168,13 @@ function worker(launch: Launch, bridge: Bridge, turn?: Turn): Promise<Reply> {
               turn.monitorStop,
             )
           activity()
-          child.send({
-            ticket: bridge.localSession(),
-            prompt: turn.prompt,
-            systemPrompt: turn.systemPrompt,
-            history: launch.history,
-            responses: launch.responses,
-          })
+          if (turn.starts)
+            void turn.starts
+              .then((prompt) => {
+                if (stage === 'active' && child.connected) begin(turn, prompt)
+              })
+              .catch(fail)
+          else begin(turn, turn.prompt)
 
           return
         }
