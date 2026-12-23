@@ -9,6 +9,7 @@ import { alarmId } from '@/mexerica/todo-policy/continuation'
 
 import { applyStageOutcome } from './machine'
 import { onlyOwnerReads } from './repair/audience'
+import { stepRoom } from './step-bot'
 import { workflowRuns } from './store'
 import { applyTransition } from './transition-write'
 import { isFirstWakeUp } from './transitions'
@@ -27,10 +28,10 @@ export type Withdrawal = 'none' | 'withdrawn' | 'started'
 
 /** A failure here counts as `started`: the delivery still refuses a wake-up nobody waits for. */
 export async function withdrawStageReminder(
-  run: Pick<WorkflowRun, '_id' | 'definitionSnapshot'>,
+  run: Pick<WorkflowRun, '_id' | 'teamId' | 'definitionSnapshot' | 'stageIndex' | 'stepBots'>,
   effectKey: string,
 ): Promise<Withdrawal> {
-  const { createdBy: userId, sessionId } = run.definitionSnapshot
+  const { userId, sessionId } = stepRoom(run)
 
   try {
     const found = await reminders().findOne(
@@ -79,9 +80,7 @@ export async function settleNotStarted(
 
 /** A repair's Bot starts only where the owner alone reads; shared since, its run pauses instead. */
 async function pausedForReaders(run: WorkflowRun, now: Date): Promise<boolean> {
-  const { createdBy: userId, sessionId } = run.definitionSnapshot
-
-  if (!run.repair || (await onlyOwnerReads({ teamId: run.teamId, userId, sessionId }))) return false
+  if (!run.repair || (await onlyOwnerReads(stepRoom(run)))) return false
   const paused = applyStageOutcome(run, run.definitionSnapshot, 'block', now, 'conversation_shared')
 
   if (paused.ok) await applyTransition(run, paused.state, now)

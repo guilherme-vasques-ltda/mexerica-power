@@ -269,6 +269,7 @@ struct ConversationView: View {
                 }
             }
         }
+        .rewindDialogs(session.rewinder)
         .alert("Archive Bot?", isPresented: $confirmBotArchive) {
             Button("Cancel", role: .cancel) {}
             Button("Archive Bot", role: .destructive, action: archiveTask)
@@ -592,7 +593,7 @@ struct ConversationView: View {
     private func rowSpacing(_ row: ChatRow) -> CGFloat {
         switch row {
         case .assistantText: 28
-        case .user, .sending, .failed: 22
+        case .user, .sending, .failed, .rewound: 22
         case .timestamp: 14
         case .reasoning, .tool, .toolRun, .work, .memory, .memoryRecall, .outsideSignals, .downloads: 14
         case .activity, .hint, .event: 18
@@ -630,6 +631,7 @@ struct ConversationView: View {
                                       resolveTransfer: { try await session.transferGroup($0) }, drawsBlocks: true)
                         .environment(\.visualizePrompt, { draft = $0 })
                         .environment(\.addReaction, done ? addReaction(to: messageId) : nil)
+                        .rewindable(session.rewinder, messageId: messageId)
                         .frame(maxWidth: .infinity, alignment: .leading)
                 }
                 BotStickerView(sticker: closing.sticker)
@@ -643,6 +645,7 @@ struct ConversationView: View {
                                   resolveTransfer: { try await session.transferGroup($0) }, drawsBlocks: true)
                     .environment(\.visualizePrompt, { draft = $0 })
                     .environment(\.addReaction, done ? addReaction(to: messageId) : nil)
+                    .rewindable(session.rewinder, messageId: messageId)
                     .frame(maxWidth: .infinity, alignment: .leading)
                 if !streaming { ReadAloudButton(id: id, text: text, bot: readAloudBot) }
                 // Once, under the answer's last text, as Desktop puts them under the message.
@@ -683,6 +686,10 @@ struct ConversationView: View {
             MemoryRecallPill(entries: entries, fetched: fetched)
         case .outsideSignals(_, let parts):
             OutsideSignalsRow(parts: parts)
+        case .rewound(_, let messageId):
+            // Tucked under the reply it follows, inside that row's bottom spacing.
+            RewindNotice(rewinder: session.rewinder, messageId: messageId)
+                .padding(.top, -16)
         case .downloads(_, let groupId):
             TransferCard(groupId: groupId, fromUser: false, session: session)
                 .frame(maxWidth: .infinity, alignment: .leading)

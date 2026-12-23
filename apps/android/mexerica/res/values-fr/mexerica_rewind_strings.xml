@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_rewind_action">Revenir jusqu’ici</string>
+    <string name="mexerica_rewind_title">Revenir à cette réponse ?</string>
+    <string name="mexerica_rewind_body">Les messages qui suivent cette réponse quittent la conversation et le Bot ne les reçoit plus. Les fichiers, les mémoires et les Travaux restent tels quels. Vous pouvez annuler.</string>
+    <string name="mexerica_rewind_chat_body">Les messages qui suivent cette réponse quittent ce chat et le Bot ne les reçoit plus. Ce qui a été dit dans les groupes, les fichiers, les mémoires et les Travaux restent tels quels. Vous pouvez annuler.</string>
+    <string name="mexerica_rewind_confirm">Revenir ici</string>
+    <string name="mexerica_rewind_wait">Attendez la fin de la réponse pour revenir en arrière.</string>
+    <string name="mexerica_rewind_set_aside">Messages mis de côté après cette réponse : %1$d</string>
+    <string name="mexerica_rewind_undo">Annuler</string>
+    <string name="mexerica_rewind_undo_title">Annuler le retour en arrière ?</string>
+    <string name="mexerica_rewind_undo_body">Les messages mis de côté reviennent. Ce qui suit maintenant cette réponse est mis de côté à leur place, et vous pourrez y revenir.</string>
+    <string name="mexerica_rewind_failed">Impossible de revenir en arrière dans la conversation</string>
+    <string name="mexerica_rewind_undo_failed">Impossible d’annuler le retour en arrière</string>
+    <string name="mexerica_rewind_decision_pending">Répondez d’abord à la demande en attente.</string>
+    <string name="mexerica_rewind_busy">Quelque chose est encore en cours ou en attente dans cette conversation. Attendez la fin ou arrêtez-le.</string>
+    <string name="mexerica_rewind_mixed">Après cette réponse, le Bot a aussi travaillé dans un autre chat pendant le même tour, et on ne peut pas séparer les deux. Essayez une réponse plus récente.</string>
+    <string name="mexerica_rewind_inside_reply">Le Bot a continué à travailler après ce message. Revenez au dernier message de cette réponse.</string>
+    <string name="mexerica_rewind_changed">La conversation a changé. Réessayez.</string>
+    <string name="mexerica_rewind_connection">Vérifiez votre connexion et réessayez.</string>
+</resources>

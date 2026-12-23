@@ -360,13 +360,39 @@ test('a choice after a failed step crosses only with the version seen and a boun
     choice: 'confirm',
     version: 7,
   })
+  const handoff = { choice: 'handoff', sessionId: 's2', guidance: 'Shorter' } as const
+
+  assert.deepEqual(workflowsRequest(team, { ...op, ...handoff }).body, { ...handoff, version: 7 })
   for (const bad of [
     { choice: 'cancel' },
     { choice: 'skip', version: undefined },
     { choice: 'skip', guidance: 'x' },
     { choice: 'retry', guidance: 'x'.repeat(501) },
+    { choice: 'handoff' },
+    { choice: 'handoff', sessionId: ' ' },
+    { choice: 'handoff', sessionId: 'x'.repeat(129) },
+    { choice: 'retry', sessionId: 's2' },
   ])
     assert.throws(() => workflowsRequest(team, { ...op, ...bad } as never))
+})
+
+test('a step handed over reads back, and a row it does not know is left out', () => {
+  const read = parseWorkflowRun({
+    ...run,
+    stepBots: [
+      { stageKey: 'a', sessionId: 's2' },
+      { stageKey: 'b', sessionId: null },
+      { stageKey: 'c', sessionId: '' },
+      { sessionId: 's3' },
+    ],
+  })
+
+  assert.deepEqual(read?.stepBots, [
+    { stageKey: 'a', sessionId: 's2' },
+    { stageKey: 'b', sessionId: null },
+    { stageKey: 'c', sessionId: null },
+  ])
+  assert.deepEqual(parseWorkflowRun({ ...run, stepBots: [] }), run)
 })
 
 test('a failed step reads back; an older server and a newer cause never break the page', () => {

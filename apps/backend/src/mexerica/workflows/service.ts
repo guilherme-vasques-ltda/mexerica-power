@@ -2,7 +2,6 @@
 // is conditional on the run's version so concurrent replicas cannot apply a transition twice.
 import { ObjectId } from 'mongodb'
 
-import { agentConversations } from '@/lib/agent/db'
 import { config } from '@/config'
 import { AppError } from '@/lib/errors'
 
@@ -18,6 +17,7 @@ import { MAX_INPUT, MAX_OUTPUT, MAX_SESSION } from './policy'
 import { decideRepair } from './repair/flow'
 import { repairHolds } from './repair/machine'
 import { repairForRun, repairsAutomation } from './repair/start'
+import { ownInProject } from './step-bot'
 import { insertOpenRun, workflowRuns, workflows } from './store'
 import { saveTransition, transitionUpdate } from './transition-write'
 import { withdrawStageReminder } from './withdraw'
@@ -50,12 +50,7 @@ export async function createWorkflow(
     throw new AppError(409, 'repair_off', 'Repairs are switched off on this server')
   if (!sessionId || sessionId.length > MAX_SESSION)
     throw new AppError(400, 'invalid_session', 'The session must be a conversation of this project')
-  const conversation = await agentConversations().findOne(
-    { sessionId, teamId, userId: createdBy, mexericaProjectId: projectId },
-    { projection: { _id: 1 } },
-  )
-
-  if (!conversation)
+  if (!(await ownInProject(projectId, { teamId, userId: createdBy, sessionId })))
     throw new AppError(400, 'invalid_session', 'The session must be a conversation of this project')
   const definition: WorkflowDefinition = {
     _id: new ObjectId(),

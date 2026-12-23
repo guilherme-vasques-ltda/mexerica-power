@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_rewind_action">Bis hierhin zurückspulen</string>
+    <string name="mexerica_rewind_title">Bis zu dieser Antwort zurückspulen?</string>
+    <string name="mexerica_rewind_body">Die Nachrichten nach dieser Antwort verlassen die Unterhaltung, und der Bot erhält sie nicht mehr. Dateien, Erinnerungen und Aufträge bleiben, wie sie sind. Du kannst das rückgängig machen.</string>
+    <string name="mexerica_rewind_chat_body">Die Nachrichten nach dieser Antwort verlassen diesen Chat, und der Bot erhält sie nicht mehr. Was in Gruppen gesagt wurde, Dateien, Erinnerungen und Aufträge bleiben, wie sie sind. Du kannst das rückgängig machen.</string>
+    <string name="mexerica_rewind_confirm">Zurückspulen</string>
+    <string name="mexerica_rewind_wait">Warte zum Zurückspulen, bis die Antwort fertig ist.</string>
+    <string name="mexerica_rewind_set_aside">Nach dieser Antwort beiseitegelegte Nachrichten: %1$d</string>
+    <string name="mexerica_rewind_undo">Rückgängig machen</string>
+    <string name="mexerica_rewind_undo_title">Zurückspulen rückgängig machen?</string>
+    <string name="mexerica_rewind_undo_body">Die beiseitegelegten Nachrichten kommen zurück. Was jetzt auf diese Antwort folgt, wird stattdessen beiseitegelegt, und du kannst dorthin zurückkehren.</string>
+    <string name="mexerica_rewind_failed">Die Unterhaltung konnte nicht zurückgespult werden</string>
+    <string name="mexerica_rewind_undo_failed">Das Zurückspulen konnte nicht rückgängig gemacht werden</string>
+    <string name="mexerica_rewind_decision_pending">Beantworte zuerst die offene Anfrage.</string>
+    <string name="mexerica_rewind_busy">In dieser Unterhaltung läuft oder wartet noch etwas. Warte, bis es fertig ist, oder stoppe es.</string>
+    <string name="mexerica_rewind_mixed">Nach dieser Antwort hat der Bot im selben Durchgang auch in einem anderen Chat gearbeitet, daher lässt sich beides nicht trennen. Versuche es mit einer neueren Antwort.</string>
+    <string name="mexerica_rewind_inside_reply">Der Bot hat nach dieser Nachricht weitergearbeitet. Spule bis zur letzten Nachricht dieser Antwort zurück.</string>
+    <string name="mexerica_rewind_changed">Die Unterhaltung hat sich geändert. Versuche es erneut.</string>
+    <string name="mexerica_rewind_connection">Überprüfe deine Verbindung und versuche es erneut.</string>
+</resources>

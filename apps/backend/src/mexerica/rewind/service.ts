@@ -16,7 +16,7 @@ import { pauseGate } from '@/mexerica/turn-pause/admission'
 import { applyToChat, applyToConversation, changed } from './apply'
 import { cutBot, returnToBot } from './bot-cut'
 import { mixed } from './bot-memory'
-import { botOfChat, onlyTheirs } from './chat'
+import { botOfChat, isReply, onlyTheirs } from './chat'
 import { keptMessages, putBack, scopeOf, stateAfter, syncSearch, takeOut } from './messages'
 import { agentWorking, endAgentSession } from './session'
 import { conversationRewinds } from './store'
@@ -102,12 +102,17 @@ async function whileSettled(
 type Anchor = Pick<AgentMessage, 'messageId' | 'index' | 'createdAt'>
 
 /** Sets aside every message after `anchor`, if any, as a cut of its own that can be undone. */
-async function setAside({ current, bot }: Settled, anchor: Anchor, session: ClientSession) {
+async function setAside(
+  { current, bot }: Settled,
+  anchor: Anchor,
+  session: ClientSession,
+  undoing = false,
+) {
   const id = randomUUID()
   const after = { index: { $gt: anchor.index } }
   const cut =
     bot && (await agentMessages().findOne({ ...scopeOf(current), ...after }, { session }))
-      ? await cutBot(bot, current, anchor, id, session)
+      ? await cutBot(bot, current, anchor, id, session, undoing)
       : undefined
 
   if (bot && !(await onlyTheirs(current, bot, anchor.index, session))) throw mixed()
@@ -148,12 +153,6 @@ async function setAside({ current, bot }: Settled, anchor: Anchor, session: Clie
 
   return { gone, kept, out, marks: [mark], cut }
 }
-
-/** One of the Bot's replies: in a chat, its own post there. */
-const isReply = (message: AgentMessage, bot?: Rewindable) =>
-  bot
-    ? message.metadata?.sender.type === 'agent' && message.metadata.sender.id === bot.sessionId
-    : message.role === 'assistant'
 
 /** After the change landed: no agent session keeps what left, and the search follows. */
 async function followUp(
@@ -258,7 +257,7 @@ export async function undoRewind(
     let marks = before
 
     await withTransaction(async (session) => {
-      const cut = await setAside(settled, anchor, session)
+      const cut = await setAside(settled, anchor, session, true)
       const back = await putBack(rewindId, current, session)
 
       done = cut

@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_notices_title">สำหรับคุณ</string>
+    <string name="mexerica_notices_load_failed">โหลดประกาศของคุณไม่ได้</string>
+    <string name="mexerica_notices_save_failed">บันทึกไม่ได้</string>
+    <string name="mexerica_notices_rules_full">ถึงจำนวนกฎสูงสุดแล้ว เลิกทำหนึ่งกฎใน “สิ่งที่ Berga เรียนรู้”</string>
+    <string name="mexerica_notices_learned_now">Berga เรียนรู้จากคำตอบของคุณ</string>
+    <string name="mexerica_notices_undo">เลิกทำ</string>
+    <string name="mexerica_notices_dismiss">ปิด</string>
+    <string name="mexerica_notices_urgent">ด่วน</string>
+    <string name="mexerica_notices_sooner">เร็วกว่านี้</string>
+    <string name="mexerica_notices_later">ภายหลัง</string>
+    <string name="mexerica_notices_not_needed">ไม่จำเป็น</string>
+    <string name="mexerica_notices_twice">สองครั้งติดกัน: %1$s</string>
+    <string name="mexerica_notices_effect_sooner">แสดงทันทีที่เกิดขึ้น</string>
+    <string name="mexerica_notices_effect_later">ไปอยู่ในสรุปรายวัน</string>
+    <string name="mexerica_notices_effect_never">ไม่แสดง</string>
+    <string name="mexerica_notices_kept">เก็บไว้สำหรับสรุปรายวัน</string>
+    <string name="mexerica_notices_learned">สิ่งที่ Berga เรียนรู้</string>
+    <string name="mexerica_notices_learned_help">คำตอบเดียวกันสองครั้งติดกันจะกลายเป็นกฎ คุณเลิกทำได้ที่นี่</string>
+    <string name="mexerica_notices_learned_none">ยังไม่ได้เรียนรู้อะไร</string>
+    <string name="mexerica_notices_held">พักไว้ตอนนี้: %1$d</string>
+    <string name="mexerica_notices_mail">อีเมล</string>
+    <string name="mexerica_notices_meetings">การประชุม</string>
+    <string name="mexerica_notices_pull">Pull request ไม่ติดขัดแล้ว</string>
+</resources>
