@@ -430,6 +430,7 @@ struct ConversationView: View {
     /// The composer, with what waits on the owner of a shared computer and any queued messages above it.
     private var composer: some View {
         VStack(spacing: 0) {
+            TurnPauseSlot(pauses: session.turnPause)
             if !session.queued.isEmpty || !session.serverQueued.isEmpty || session.queueHold != nil {
                 QueuedStrip(
                     items: session.queued.enumerated().map { .init(id: "local.\($0.offset)", text: $0.element, steering: false) }
@@ -447,6 +448,7 @@ struct ConversationView: View {
                 )
                 .mexericaQueue(session, draft: $draft, takeBack: takeBack)
             }
+            MexericaOfflineStrip(teamId: session.teamId, session: session)
             ChatComposerBar(
                 text: $draft,
                 isStreaming: session.isStreaming,

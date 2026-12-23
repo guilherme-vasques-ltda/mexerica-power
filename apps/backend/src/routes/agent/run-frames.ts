@@ -54,7 +54,7 @@ export function appendAgentRunFrame(run: AgentRun, frame: string) {
   // new for its owner. A pause can still need the owner, so it counts.
   if (
     frameType === AGENT_TURN_PAUSED_EVENT ||
-    (frameType === AGENT_TURN_COMPLETE_EVENT && !run.channelWoken)
+    (frameType === AGENT_TURN_COMPLETE_EVENT && !run.channelWoken && !run.noNews)
   ) {
     recordConversationActivity(run)
   }
@@ -221,6 +221,8 @@ export function appendAgentRunTurnComplete(run: AgentRun) {
       // Lets clients join post-stream work (notably async memory ingest) to
       // this exact turn instead of guessing from session timestamps.
       turnKey: run.trace?.requestId,
+      // Mexerica (MEP-1768): an automation run with no news; a client shows no notice for it.
+      ...(run.noNews ? { quiet: true } : {}),
     })}\n\n`,
   )
 }

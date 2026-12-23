@@ -1,6 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import type { AgentCredentialAccess } from './db'
 import type { ComposioTriggerConfig, ComposioTriggerEvent } from '@/lib/composio-triggers'
+import type { NewsRun, NotifyMode } from '@/mexerica/news-only/mode'
 import type { LastWebhookDelivery } from '@/mexerica/webhook-delivery-status'
 import type { EncryptedSecret } from '@/lib/byos/secrets'
 import type { WebhookAuthMode } from '@/mexerica/webhook-inbound/types'
@@ -112,6 +113,10 @@ export type AgentTrigger = {
   /** Auto-disable after this time (hourly expiry sweep). */
   expiresAt?: Date
   timeoutSeconds?: number
+  /** Mexerica (MEP-1768): `news` tells the owner only when a run found something; absent is `always`. */
+  notifyMode?: NotifyMode
+  /** Mexerica (MEP-1768): how the latest runs in `news` mode ended, oldest first. */
+  newsRuns?: NewsRun[]
   /** Idempotency key for automation callers: create with the same key returns the existing trigger. */
   dedupeKey?: string
   /**

@@ -44,11 +44,8 @@ import type { PostMenu } from './postMenu'
 import type { MouseEvent as ReactMouseEvent, ReactNode } from 'react'
 
 /** Who posted: the sender's id, so consecutive posts from one sender form a run. */
-function senderOf(message: AgentPersistedMessage): string | undefined {
-  const metadata = parseMessageMetadata(message.metadata)
-
-  return metadata?.sender.id
-}
+const senderOf = (message: AgentPersistedMessage) =>
+  parseMessageMetadata(message.metadata)?.sender.id
 
 /** A line from the chat itself: its loop guard paused agents. */
 function Notice({ event }: { event: AgentTimelineEvent }) {

@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_plan_status_view">Lihat progres rencana %1$s</string>
+    <string name="mexerica_plan_status_request_expires">Permintaan ini berakhir pada %1$s</string>
+    <string name="mexerica_plan_status_duration">Durasi otorisasi</string>
+    <string name="mexerica_plan_status_once">Hanya kali ini</string>
+    <string name="mexerica_plan_status_seven_days">7 hari</string>
+    <string name="mexerica_plan_status_expected">Perkiraan waktu kedaluwarsa: %1$s</string>
+    <string name="mexerica_plan_status_confirm">Konfirmasi</string>
+    <string name="mexerica_plan_status_title">Otorisasi untuk melihat progres rencana</string>
+    <string name="mexerica_plan_status_plan">Rencana %1$s</string>
+    <string name="mexerica_plan_status_valid_until">Berlaku hingga %1$s</string>
+    <string name="mexerica_plan_status_revoke">Cabut</string>
+    <string name="mexerica_plan_status_revoke_failed">Otorisasi tidak dapat dicabut</string>
+    <string name="mexerica_plan_status_revoke_title">Cabut otorisasi?</string>
+    <string name="mexerica_plan_status_revoke_body">Bot memerlukan otorisasi Anda untuk melihat rencana ini lagi.</string>
+</resources>

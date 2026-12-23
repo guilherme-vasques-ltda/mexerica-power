@@ -762,7 +762,7 @@ test('bounded autonomy settings IPC validates caps, cooldowns, and audit refusal
   const autoPatch = {
     revision: 4,
     autonomousEnabled: true,
-    dailyAutoSendLimit: 5,
+    dailyAutoSendLimit: 2,
     cooldownMinutes: 120 as const,
   }
 
@@ -774,10 +774,34 @@ test('bounded autonomy settings IPC validates caps, cooldowns, and audit refusal
   for (const bad of [
     { revision: 1, autonomousEnabled: 'yes' },
     { revision: 1, dailyAutoSendLimit: 0 },
+    { revision: 1, dailyAutoSendLimit: 4 },
     { revision: 1, dailyAutoSendLimit: 11 },
     { revision: 1, cooldownMinutes: 45 },
   ])
     assert.throws(() => scheduleWrite(bad), /Invalid autopilot settings/)
+
+  // A server one version behind may still report the older, higher limits.
+  for (const older of [5, 10]) {
+    const { dailyAutoSendLimit, autoSendsRemainingToday } = parseAutopilotSettings({
+      scheduleEnabled: true,
+      paused: false,
+      intervalMinutes: 30,
+      dailyScanLimit: 8,
+      autonomousEnabled: true,
+      dailyAutoSendLimit: older,
+      autoSendsToday: 0,
+      autoSendsRemainingToday: older,
+      revision: 1,
+    })
+
+    assert.deepEqual(
+      { dailyAutoSendLimit, autoSendsRemainingToday },
+      {
+        dailyAutoSendLimit: 3,
+        autoSendsRemainingToday: 3,
+      },
+    )
+  }
 
   // If scheduleEnabled is false, parser forces autonomousEnabled false defensively.
   assert.equal(

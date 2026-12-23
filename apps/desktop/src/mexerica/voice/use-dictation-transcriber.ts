@@ -2,6 +2,8 @@ import { useCallback, useEffect, useRef } from 'react'
 
 import { dictationReserveProvider } from '../../../shared/mexerica/voice/voice-reserve'
 import { api } from '../../api'
+import { parseAtlasError } from '../../api/errors'
+import { VOICE_PROMPT } from '../../components/agent/panel/voiceDictation'
 import { toast } from '../../components/ui/toast'
 import { useCurrentUser } from '../../hooks/useCurrentUser'
 import { locale, t } from '../../i18n'
@@ -24,7 +26,7 @@ import {
 } from './voice-to-text'
 
 import type { VoiceCapabilities } from './contract'
-import type { Recording } from './dictation-take'
+import type { Recording, TakeDeps } from './dictation-take'
 import type { ModelKey } from './model-selection'
 import type { SavedKey } from './saved-keys'
 
@@ -104,6 +106,90 @@ async function voiceOffer(userId: string): Promise<{
   }
 }
 
+/** Who a take is sent as, and how each route reaches the main process. */
+function takeDeps(
+  userId: TakeDeps['userId'],
+  signed: TakeDeps['signed'],
+  signal: AbortSignal | undefined,
+): TakeDeps<{ text: string; language: string | null }> {
+  return {
+    userId,
+    account: currentVoiceToTextAccount,
+    signed,
+    offer: voiceOffer,
+    nuphos: (team, take, words) => api.voiceTranscribe(team, take, words),
+    nuphosAs: (as, team, take, words) =>
+      window.api.mexericaTranscribeAsNuphos(as, team, take, words),
+    provider: (as, provider, take, words, reserveRevision, hintsVersion, model) =>
+      interruptibleTake(
+        (requestId) =>
+          window.api.mexericaTranscribe(
+            as,
+            provider,
+            take,
+            words,
+            reserveRevision,
+            requestId,
+            hintsVersion === 1 ? locale : undefined,
+            ...(model !== undefined ? [model] : []),
+          ),
+        signal,
+      ),
+    reserve: signal
+      ? (id, offer, provider) => accountReserveFor(id, 'dictation', offer, provider)
+      : undefined,
+    reserveUsed: (name) => {
+      const provider = dictationReserveProvider(name)
+
+      if (provider)
+        toast.info(t('Reserve service used: {provider}', { provider: speechToTextName(provider) }))
+    },
+    server: (as, team, take, words) =>
+      interruptibleTake(
+        (requestId) => window.api.mexericaTranscribeOnServer(as, team, take, words, requestId),
+        signal,
+      ),
+    toWav: museWav,
+  }
+}
+
+/**
+ * A recording made outside a chat (a meeting, dictation in other apps, a question about the
+ * screen), sent where the chat's microphone sends: the person's own key or the server's dictation.
+ * `recordedBy` refuses a recording another person made. Throws `TakeDiscarded` once `current` is
+ * false, before anything is sent.
+ */
+export async function transcribeRecording(
+  teamId: string,
+  file: Recording,
+  current: () => boolean,
+  recordedBy?: string,
+): Promise<string> {
+  const signed = (await window.api.mexericaDictationAccount?.()) ?? null
+  const userId = signed?.account.slice(0, signed.account.lastIndexOf('@'))
+
+  if (signed && recordedBy && recordedBy !== userId)
+    throw new Error('The account changed while the take was sent')
+  const reply = await sendTake(
+    takeDeps(() => userId, Promise.resolve(signed), new AbortController().signal),
+    teamId,
+    file,
+    VOICE_PROMPT,
+    () => !current(),
+  )
+
+  return typeof reply?.text === 'string' ? reply.text : ''
+}
+
+/** Why a recording got no text, in words the person can act on; null when only a retry helps. */
+export function recordingFailure(err: unknown): string | null {
+  const { code, message } = parseAtlasError(err)
+
+  if (code === 'voice_to_text') return message
+
+  return voiceToTextFailure(code === 'subscription_required' ? 'voice_key_missing' : code, null)
+}
+
 /**
  * Dictation's transcriber: the provider the person picked in Settings > Voice, read when each take
  * ends, or the server's own dictation. `discarded` is asked right before anything is sent.
@@ -128,48 +214,7 @@ export function useDictationTranscriber() {
       signal?: AbortSignal,
     ) =>
       sendTake(
-        {
-          userId: () => userId.current,
-          account: currentVoiceToTextAccount,
-          signed: account.current,
-          offer: voiceOffer,
-          nuphos: (team, take, words) => api.voiceTranscribe(team, take, words),
-          nuphosAs: (as, team, take, words) =>
-            window.api.mexericaTranscribeAsNuphos(as, team, take, words),
-          provider: (as, provider, take, words, reserveRevision, hintsVersion, model) =>
-            interruptibleTake(
-              (requestId) =>
-                window.api.mexericaTranscribe(
-                  as,
-                  provider,
-                  take,
-                  words,
-                  reserveRevision,
-                  requestId,
-                  hintsVersion === 1 ? locale : undefined,
-                  ...(model !== undefined ? [model] : []),
-                ),
-              signal,
-            ),
-          reserve: signal
-            ? (id, offer, provider) => accountReserveFor(id, 'dictation', offer, provider)
-            : undefined,
-          reserveUsed: (name) => {
-            const provider = dictationReserveProvider(name)
-
-            if (provider)
-              toast.info(
-                t('Reserve service used: {provider}', { provider: speechToTextName(provider) }),
-              )
-          },
-          server: (as, team, take, words) =>
-            interruptibleTake(
-              (requestId) =>
-                window.api.mexericaTranscribeOnServer(as, team, take, words, requestId),
-              signal,
-            ),
-          toWav: museWav,
-        },
+        takeDeps(() => userId.current, account.current, signal),
         teamId,
         file,
         prompt,

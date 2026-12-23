@@ -1,8 +1,10 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+/* eslint-disable max-lines -- the origin's file plus the Mexerica hooks */
 import { followsExistingChat } from '../agent-stream-retry.ts'
 import { t } from '../main/i18n.ts'
 import { rememberConversationFolder } from '../mexerica/checkpoints/electron.ts'
 import { attachmentScope } from '../mexerica/draft-scope'
+import { keepUnsentMessage } from '../mexerica/keep-unsent.ts'
 import { beginWorkspaceTurn } from '../project-workspaces/turns.ts'
 
 import { postChatAttempt, recoverHeldReceipt } from './chat-attempt'
@@ -24,6 +26,9 @@ import { broadcast } from './notify'
 import { abortableSleep, formatAgentLocalError, queuedNotice } from './stream-errors'
 
 import type { ChatStreamCtx, StartChatArgs } from './chat-shared'
+
+/** Tries without any answer before this device keeps the message (MEP-725). */
+const UNANSWERED_ATTEMPTS = 3
 
 export const activeStreams = new Map<string, AbortController>()
 
@@ -153,6 +158,7 @@ export async function startChat(args: StartChatArgs): Promise<void> {
       return
     }
     let attempted = false
+    let answered = false
 
     while (!state.completedSuccessfully && !state.aborted) {
       logLocalTool('posting chat', {
@@ -184,13 +190,13 @@ export async function startChat(args: StartChatArgs): Promise<void> {
         const res = await postChatAttempt(ctx, args, account, attemptAc, shouldResume)
 
         if (!res || ac.signal.aborted) return
+        answered = true
         if (res.status === 202) {
           emit({ type: 'queued', ...(await queuedNotice(res)) })
 
           return
         }
         if (!res.ok) {
-          if (args.noFreshReplay) return
           if ((await handleChatHttpFailure(ctx, res, shouldResume)) === 'stop') return
           continue
         }
@@ -216,6 +222,17 @@ export async function startChat(args: StartChatArgs): Promise<void> {
           break
         }
         state.reconnectAttempts += 1
+        // Mexerica (MEP-725): no answer at all, so this device keeps the message and sends it
+        // again by itself, with the same id, until the server says it has it.
+        if (
+          !answered &&
+          state.reconnectAttempts >= UNANSWERED_ATTEMPTS &&
+          (await keepUnsentMessage(account, args, teamId))
+        ) {
+          emit({ type: 'kept' })
+
+          return
+        }
         traceStream(
           'reconnect',
           { streamId, sessionId },
@@ -228,7 +245,7 @@ export async function startChat(args: StartChatArgs): Promise<void> {
         )
         if (state.reconnectAttempts > CHAT_STREAM_RECONNECT_MAX_ATTEMPTS) {
           if (await recoverHeldReceipt(ctx, args, account)) return
-          if (!args.computerWait && !args.noFreshReplay) {
+          if (!args.computerWait) {
             emit({ type: 'chat-unconfirmed' })
             break
           }
