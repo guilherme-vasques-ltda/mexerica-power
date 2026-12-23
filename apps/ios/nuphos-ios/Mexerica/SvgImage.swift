@@ -34,12 +34,17 @@ enum SvgImage {
 extension SvgImage {
     struct Failure: Error {}
 
-    /// How long WebKit has to answer in each try. It draws in milliseconds once it is running; the last try leaves
-    /// time for a slow start.
-    static let limits: [Duration] = [.seconds(2), .seconds(5), .seconds(20)]
+    /// How long WebKit has in one try. A new page also starts WebKit, which a slow device takes many seconds to do,
+    /// and giving up on it early only starts it again. Once it runs, it answers in milliseconds.
+    struct Limit {
+        var start: Duration = .seconds(20)
+        var answer: Duration = .seconds(5)
+    }
+
+    static let limits = [Limit(), Limit(), Limit()]
 
     /// `data` drawn as an image, one at a time.
-    @MainActor static func render(_ data: Data, side: Int = 256, limits: [Duration] = limits) async throws -> UIImage {
+    @MainActor static func render(_ data: Data, side: Int = 256, limits: [Limit] = limits) async throws -> UIImage {
         try await Renderer.shared.render(data, side: side, limits: limits)
     }
 
@@ -66,7 +71,7 @@ extension SvgImage {
 
         /// WebKit now and then never answers. The logo it left waiting gives its turn to the others, which go on
         /// with a new page, and tries again after them.
-        func render(_ data: Data, side: Int, limits: [Duration]) async throws -> UIImage {
+        func render(_ data: Data, side: Int, limits: [Limit]) async throws -> UIImage {
             let id = String(UUID().uuidString.prefix(4))
             provaTrace("\(id) asked")
             for limit in limits {
@@ -95,10 +100,11 @@ extension SvgImage {
             if waiting.isEmpty { busy = false } else { waiting.removeFirst().resume() }
         }
 
-        private func draw(_ data: Data, side: Int, limit: Duration) async throws -> UIImage {
+        private func draw(_ data: Data, side: Int, limit: Limit) async throws -> UIImage {
+            let running = web != nil
             let web = web ?? makeWeb(side: side)
             self.web = web
-            try await answer(within: limit) { (loaded: Answer<Void>) in
+            try await answer(within: running ? limit.answer : limit.start) { (loaded: Answer<Void>) in
                 self.loaded = loaded
                 web.loadHTMLString(SvgImage.page(for: data, side: side), baseURL: nil)
             }
@@ -106,7 +112,7 @@ extension SvgImage {
             let config = WKSnapshotConfiguration()
             config.rect = CGRect(x: 0, y: 0, width: side, height: side)
             config.afterScreenUpdates = true
-            return try await answer(within: limit) { (drawn: Answer<UIImage>) in
+            return try await answer(within: limit.answer) { (drawn: Answer<UIImage>) in
                 web.takeSnapshot(with: config) { image, error in
                     if let image { drawn.give(.success(image)) } else { drawn.give(.failure(error ?? Failure())) }
                 }
