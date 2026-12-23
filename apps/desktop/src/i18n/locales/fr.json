@@ -12405,6 +12405,7 @@
   "Your Vault was started again on this computer.": "Votre Coffre a été recommencé sur cet ordinateur.",
   "Your account": "Votre compte",
   "Your account at this provider has no credit left. Add credit there and try again.": "Votre compte chez ce fournisseur n’a plus de crédit. Ajoutez du crédit puis réessayez.",
+  "Your account is being deleted, so this Bot does not write to you.": "Votre compte est en cours de suppression, ce Bot ne vous écrit donc pas.",
   "Your account no longer exists": "Ton compte n’existe plus.",
   "Your account, shared across every team you belong to.": "Votre compte, partagé entre toutes vos équipes.",
   "Your accounts, cards, spending and budgets through Open Finance. Read only.": "Vos comptes, cartes, dépenses et budgets via l’Open Finance. Lecture seule.",

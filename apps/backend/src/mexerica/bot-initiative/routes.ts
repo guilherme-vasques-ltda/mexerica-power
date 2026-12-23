@@ -47,12 +47,14 @@ const change = z
 const unavailable = () =>
   new AppError(409, 'initiative_unavailable', 'This Bot has no private chat with you to speak in')
 
-export function presentInitiative(row: Initiative | null, available: boolean) {
+export function presentInitiative(row: Initiative | null, available: boolean, deleting: boolean) {
   const { quietStart, quietEnd } = row ?? DEFAULT_PREFERENCES
 
   return {
     version: 1,
     available,
+    /** Why it is not available, when the account is being deleted. */
+    deletionPending: deleting,
     enabled: row?.enabled ?? false,
     quietStart,
     quietEnd,
@@ -100,9 +102,13 @@ export function createInitiativeRoutes(
 
   app.get('/bots/:botId', async (c) => {
     const bot = await botOf(c)
-    const [row, room] = await Promise.all([readInitiative(bot), roomOf(bot)])
+    const [row, room, deleting] = await Promise.all([
+      readInitiative(bot),
+      roomOf(bot),
+      deps.deletionPending(bot.userId),
+    ])
 
-    return c.json(presentInitiative(row, Boolean(room)))
+    return c.json(presentInitiative(row, Boolean(room), deleting))
   })
 
   app.put('/bots/:botId', async (c) => {
@@ -121,7 +127,7 @@ export function createInitiativeRoutes(
 
     const saved = await saveInitiative(bot, parsed.data, deps.look.now(), !deleting)
 
-    return c.json(presentInitiative(saved, available))
+    return c.json(presentInitiative(saved, available, deleting))
   })
 
   app.post('/bots/:botId/test', async (c) => {

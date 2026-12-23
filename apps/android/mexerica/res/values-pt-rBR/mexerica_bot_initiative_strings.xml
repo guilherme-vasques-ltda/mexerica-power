@@ -5,6 +5,7 @@
     <string name="mexerica_bot_initiative_switch">Deixar este Bot escrever primeiro</string>
     <string name="mexerica_bot_initiative_about">Só sobre o trabalho dele: uma pergunta esperando você, um Trabalho terminado ou um prazo. Ele só fala, nunca age por conta própria.</string>
     <string name="mexerica_bot_initiative_unavailable">Só para um Bot que tem uma conversa particular com você.</string>
+    <string name="mexerica_bot_initiative_deleting">Sua conta está sendo excluída, então este Bot não escreve para você.</string>
     <string name="mexerica_bot_initiative_gave_up">Desligado depois de %1$d mensagens sem resposta sua.</string>
     <string name="mexerica_bot_initiative_limits">Até %1$d mensagens por dia, e %2$d por dia somando todos os seus Bots.</string>
     <string name="mexerica_bot_initiative_quiet">Horário de silêncio</string>

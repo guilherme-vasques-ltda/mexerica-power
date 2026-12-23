@@ -68,7 +68,8 @@ export const readInitiative = ({ userId, botId }: InitiativeChoice) =>
 
 /**
  * Keeps what the person chose. Turning it on again forgets the messages they had not answered.
- * Without `create`, only a choice already kept changes; null when there is none.
+ * Without `create`, only a choice already kept changes; null when there is none. The zone is the
+ * person's: every Bot of theirs follows the latest one, so all count the same day.
  */
 export async function saveInitiative(
   { userId, teamId, botId }: InitiativeChoice,
@@ -78,8 +79,7 @@ export async function saveInitiative(
 ): Promise<Initiative | null> {
   const { quietStart, quietEnd } = DEFAULT_PREFERENCES
   const fresh = { userId, teamId, botId, enabled: false, quietStart, quietEnd, nextLookAt: now }
-
-  return await initiatives().findOneAndUpdate(
+  const saved = await initiatives().findOneAndUpdate(
     { _id: initiativeId(userId, botId) },
     {
       $set: { ...change, updatedAt: now, ...(change.enabled ? { unanswered: 0 } : {}) },
@@ -88,6 +88,10 @@ export async function saveInitiative(
     },
     { upsert: create, returnDocument: 'after' },
   )
+
+  await initiatives().updateMany({ userId }, { $set: { timeZone: change.timeZone } })
+
+  return saved
 }
 
 /** Takes the next Bot due for a look. One server gets it; a lost one is due again after the lease. */
@@ -158,6 +162,14 @@ export async function holdMessage(
   return matchedCount > 0
 }
 
+/** The held message found the person's day full: it was never sent, and it is no failure. */
+export async function dropMessage(row: Initiative, postId: string): Promise<void> {
+  await initiatives().updateOne(
+    { _id: row._id, 'pending.postId': postId },
+    { $unset: { pending: '' } },
+  )
+}
+
 /** The held message was posted, or never will be. Counted once, whoever finishes it. */
 export async function settleMessage(row: Initiative, posted: boolean, now: Date): Promise<void> {
   const { pending } = row
@@ -209,7 +221,8 @@ export async function outreachOn(userId: string, day: string): Promise<number> {
 
 /**
  * Takes one of the person's messages of the day, for anything that speaks unasked. The same `id`
- * takes one place however often it asks; false when the day is full.
+ * takes one place however often it asks; false when the day is full. `day` is in the person's one zone
+ * (`saveInitiative`), or two callers would count two different days.
  */
 export async function claimOutreach(
   userId: string,

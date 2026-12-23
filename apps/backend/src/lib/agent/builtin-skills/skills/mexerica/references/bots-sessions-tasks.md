@@ -205,11 +205,13 @@ A person can let one of their Bots write to them first. It is **off** for every 
 - **It only talks:** the message is text in the private chat between the Bot and the person. No tool runs and nothing is sent anywhere else. Never in a group, and not for a public or archived Bot or for Berga.
 - **Limits:** up to 4 messages a day per Bot and 6 a day for the person from all their Bots together. AI decides whether to write, up to 4 checks a day per Bot, and those checks count in the usual AI usage. With nothing concrete to say, no AI is used.
 - **Quiet:** it respects the Bot's **Quiet hours** (10 PM to 8 AM until changed), the person's own quiet hours, Focus and **Do not disturb**.
+- **Account being deleted:** no Bot writes first. The setting says so and can only be turned off.
+- **Time zone:** all the person's Bots follow the zone of the device where they last changed this, so the quiet hours and the day's limit are the same for all.
 - **No answer:** it waits 1 day, then 2, then 4. After 3 messages in a row without an answer it turns itself off, and the settings say so. Any message from the person in that chat starts the count again.
 - **See what it would say now → Test** shows the message without sending it and uses one of the day's AI checks. **Latest decisions** shows when it wrote or stayed quiet, and why.
 - **iPhone and Android:** open the chat with the Bot → its details → **Start conversations** to turn it on or off and see its quiet hours. Quiet hours, the test and the latest decisions are changed or shown on Desktop only.
 - **In the chat (Desktop):** under a message it started, **Why did I get this?** shows the reason and **Stop starting conversations** turns it off.
-- **Phones:** the message and its notification arrive on iPhone and Android, but turning this on or off is on Desktop only for now. With a server that has not been updated, the setting does not appear.
+- **Phones:** the message and its notification arrive on iPhone and Android. With a server that has not been updated, the setting does not appear.
 
 ## Mentions and choosing a model in a request
 

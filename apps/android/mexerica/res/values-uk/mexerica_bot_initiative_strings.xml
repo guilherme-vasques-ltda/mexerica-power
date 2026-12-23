@@ -5,6 +5,7 @@
     <string name="mexerica_bot_initiative_switch">Дозволити цьому Bot писати першим</string>
     <string name="mexerica_bot_initiative_about">Лише про власну роботу: запитання, що чекає на вас, завершена робота або термін. Він лише говорить і ніколи не діє сам.</string>
     <string name="mexerica_bot_initiative_unavailable">Лише для Bot, який має приватний чат із вами.</string>
+    <string name="mexerica_bot_initiative_deleting">Ваш акаунт видаляється, тому цей Bot вам не пише.</string>
     <string name="mexerica_bot_initiative_gave_up">Вимкнено після %1$d повідомлень без вашої відповіді.</string>
     <string name="mexerica_bot_initiative_limits">До %1$d повідомлень на день і до %2$d на день від усіх ваших Bot разом.</string>
     <string name="mexerica_bot_initiative_quiet">Тихі години</string>

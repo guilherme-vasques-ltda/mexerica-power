@@ -12405,6 +12405,7 @@
   "Your Vault was started again on this computer.": "Ваше хранилище было снова запущено на этом компьютере.",
   "Your account": "Ваш аккаунт",
   "Your account at this provider has no credit left. Add credit there and try again.": "На вашем счету у этого провайдера не осталось средств. Добавьте туда кредит и повторите попытку.",
+  "Your account is being deleted, so this Bot does not write to you.": "Ваш аккаунт удаляется, поэтому этот Bot вам не пишет.",
   "Your account no longer exists": "Ваша учетная запись больше не существует",
   "Your account, shared across every team you belong to.": "Ваша учетная запись, общая для всех команд, к которым вы принадлежите.",
   "Your accounts, cards, spending and budgets through Open Finance. Read only.": "Ваши счета, карты, расходы и бюджеты через Open Finance. Только чтение.",

@@ -378689,6 +378689,130 @@
         }
       }
     },
+    "Your account is being deleted, so this Bot does not write to you." : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "আপনার অ্যাকাউন্ট মুছে ফেলা হচ্ছে, তাই এই Bot আপনাকে লেখে না।"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dein Konto wird gelöscht, daher schreibt dir dieser Bot nicht."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tu cuenta se está eliminando, así que este Bot no te escribe."
+          }
+        },
+        "es-AR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tu cuenta se está eliminando, así que este Bot no te escribe."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Votre compte est en cours de suppression, ce Bot ne vous écrit donc pas."
+          }
+        },
+        "gn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nde cuenta oñembogue hína, upévare ko Bot ndohaimo'ãi ndéve."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "आपका खाता हटाया जा रहा है, इसलिए यह Bot आपको नहीं लिखता।"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Akun Anda sedang dihapus, jadi Bot ini tidak menulis kepada Anda."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il tuo account è in fase di eliminazione, quindi questo Bot non ti scrive."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "アカウントを削除中のため、この Bot からメッセージは届きません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "계정이 삭제되는 중이라 이 Bot은 메시지를 보내지 않습니다."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Twoje konto jest usuwane, więc ten Bot do ciebie nie pisze."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sua conta está sendo excluída, então este Bot não escreve para você."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A sua conta está a ser eliminada, por isso este Bot não lhe escreve."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ваш аккаунт удаляется, поэтому этот Bot вам не пишет."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "บัญชีของคุณกำลังถูกลบ Bot นี้จึงไม่เขียนถึงคุณ"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ваш акаунт видаляється, тому цей Bot вам не пише."
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "آپ کا اکاؤنٹ حذف ہو رہا ہے، اس لیے یہ Bot آپ کو نہیں لکھتا۔"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你的账号正在删除，因此此 Bot 不会给你写消息。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你的帳號正在刪除，因此此 Bot 不會寫訊息給你。"
+          }
+        }
+      }
+    },
     "In live calls with a Bot, this server relays audio between your device and the voice provider. With your own key, the server sends the provider your dictation audio or the text to read aloud." : {
       "localizations" : {
         "bn" : {
