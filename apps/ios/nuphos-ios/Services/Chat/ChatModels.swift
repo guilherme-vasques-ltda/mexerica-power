@@ -331,6 +331,8 @@ enum ChatPart: Equatable, Sendable {
         /// Client-side timing, milliseconds since epoch like the desktop.
         var startedAt: Double?
         var completedAt: Double?
+        /// Mexerica: why what it read may carry an order (Mexerica/OutsideSignals).
+        var outsideSignals: [OutsideSignal] = []
 
         /// `input.label` first — every Atlas tool carries one — then the
         /// usual fallbacks. `toolName` last: on the Claude Code runtime it is
@@ -673,7 +675,8 @@ extension ChatPart: Codable {
             title: json["title"]?.stringValue,
             authorization: json["authorization"],
             startedAt: json["startedAt"]?.numberValue,
-            completedAt: json["completedAt"]?.numberValue
+            completedAt: json["completedAt"]?.numberValue,
+            outsideSignals: OutsideSignal.read(json["outsideSignals"])
         )
     }
 
@@ -736,6 +739,7 @@ extension ChatPart: Codable {
             if let v = p.authorization { o["authorization"] = v }
             if let v = p.startedAt { o["startedAt"] = .number(v) }
             if let v = p.completedAt { o["completedAt"] = .number(v) }
+            if !p.outsideSignals.isEmpty { o["outsideSignals"] = OutsideSignal.json(p.outsideSignals) }
             return .object(o)
         case .other(let v):
             return v
