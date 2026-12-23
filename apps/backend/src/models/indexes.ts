@@ -44,6 +44,7 @@ import { setupTokenRevocationIndexes } from '@/lib/internal-token/revocation'
 import { setupLarkAgentIndexes } from '@/lib/lark/agent-bot'
 import { setupTeamMcpServerIndexes } from '@/lib/mcp/team-servers'
 import { setupNativeAuthIndexes } from '@/lib/native-auth'
+import { setupMcpOAuthIndexes } from '@/lib/oauth/store'
 import { logEvent } from '@/lib/observability'
 import { setupPushDeviceIndexes } from '@/lib/push/devices'
 import { setupLiveActivityIndexes } from '@/lib/push/live-activity-store'
@@ -79,6 +80,7 @@ import { setupMcpElicitationIndexes } from '@/mexerica/mcp-extras/elicitation-st
 import { setupPrivateRoomIndexes } from '@/mexerica/private-rooms/store'
 import { setupMessageSearchIndexes } from '@/mexerica/search/store'
 import { setupSessionRecentsIndexes } from '@/mexerica/session-recents/store'
+import { reportUniqueIndexes, whileStarting } from '@/mexerica/unique-indexes'
 import { setupVaultFileIndexes } from '@/mexerica/vault-entries/files'
 import { setupVaultEntryIndexes } from '@/mexerica/vault-entries/store'
 import { setupVaultPasswordIndexes } from '@/mexerica/vault-password/store'
@@ -153,6 +155,7 @@ export async function setupIndexes(): Promise<void> {
     ['download-link-email', setupDownloadLinkEmailIndexes],
     ['native-auth', setupNativeAuthIndexes],
     ['social-auth', setupSocialAuthIndexes],
+    ['mcp-oauth', setupMcpOAuthIndexes],
     ['cli-tokens', setupCliTokenIndexes],
     ['user-sessions', setupUserSessionIndexes],
     ['mfa-challenges', setupMfaChallengeIndexes],
@@ -224,14 +227,17 @@ export async function setupIndexes(): Promise<void> {
   // biggest startup cost — ~24s of round-trips waiting one index at a time.
   // Each group still gets its own tolerateIndexConflict so one group's
   // conflict/error can't sink the others.
-  await Promise.all(
-    groups.map(async ([label, setup]) => {
-      const t = Date.now()
+  await whileStarting(() =>
+    Promise.all(
+      groups.map(async ([label, setup]) => {
+        const t = Date.now()
 
-      await tolerateIndexConflict(setup, label)
-      logEvent('info', 'backend.mongodb.index_group_ready', { label, ms: Date.now() - t })
-    }),
+        await tolerateIndexConflict(setup, label)
+        logEvent('info', 'backend.mongodb.index_group_ready', { label, ms: Date.now() - t })
+      }),
+    ),
   )
+  reportUniqueIndexes()
 }
 
 async function setupSidebarFavoritesIndexes(): Promise<void> {
