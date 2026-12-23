@@ -55,8 +55,7 @@ const LIVRES = [
 ]
 export const NAVEGADOR = [
   ...['start_session', 'end_session', 'list_windows', 'browser_prepare', 'get_browser_state'],
-  ...['browser_navigate', 'browser_click', 'browser_type', 'browser_select'],
-  ...['browser_pointer', 'browser_dialog', 'browser_download'],
+  'browser_cdp',
 ]
 const lista = (itens, recuo) => itens.map((item) => `${recuo}- ${item}\n`).join('')
 
@@ -104,7 +103,7 @@ export function trava(pasta, nome, apps, porJanela = false) {
   }
 }
 
-/** A second driver that has only the typed browser tools. */
+/** A second driver that has only the browser tools. */
 export function soNavegador(pasta) {
   const regra = path.join(pasta, 'navegador-regra.yaml')
 

@@ -13,7 +13,10 @@ const PAGINAS = {
     'Chat',
     '<h1>Chat</h1><p>Ana: qual o total?</p><div id=log></div><div contenteditable role=textbox aria-label="Mensagem" id=m style="border:1px solid;height:30px"></div><button onclick="log.innerHTML+=\'<p>Eu: \'+m.innerText+\'</p>\';m.innerText=\'\'">Mandar</button>',
   ],
-  '/arq': ['Arquivos', '<h1>Arquivos</h1><a href="/dados.csv" download>Baixar dados</a>'],
+  '/senha': [
+    'Recusas',
+    '<h1>Recusas</h1><label>Senha <input type=password></label><button disabled onclick="document.title=1">Desligado</button><button onclick="document.title=1">Igual</button><button onclick="document.title=1">Igual</button><button onclick="document.title=1" style="position:absolute;top:9000px">Longe</button>',
+  ],
 }
 
 /** A local site that keeps what it received, so a task is checked outside the browser. */
@@ -23,9 +26,7 @@ export async function abrirSite() {
     const url = new URL(req.url, 'http://127.0.0.1')
     const pagina = PAGINAS[url.pathname]
 
-    if (url.pathname === '/dados.csv') {
-      res.writeHead(200, { 'content-type': 'text/csv' }).end('item,valor\ncafe,12\npao,8\n')
-    } else if (url.pathname === '/r' || url.pathname === '/ok') {
+    if (url.pathname === '/r' || url.pathname === '/ok') {
       recebidos.push(url)
       res
         .writeHead(200, { 'content-type': 'text/html; charset=utf-8' })
