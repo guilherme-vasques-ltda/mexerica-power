@@ -6,7 +6,10 @@ nonisolated enum LiveCallServerMessage: Equatable, Sendable {
     static let maximumMessageBytes = 24_000 * 2 * 30
     static let maximumTextBytes = 64 * 1024
 
-    case ready(maxCallSeconds: Int, silenceSeconds: Int?)
+    /// `pace` comes only from a server that can change it on this call; without it the app never asks for one.
+    case ready(maxCallSeconds: Int, silenceSeconds: Int?, pace: String? = nil)
+    /// What became of a pace the app asked for.
+    case pace(String, applied: Bool)
     case phase(String)
     case audio(seq: Int)
     case flush(seq: Int)
@@ -28,7 +31,8 @@ nonisolated enum LiveCallServerMessage: Equatable, Sendable {
         case "ready":
             let limits = root["limits"] as? [String: Any]
             guard let max = count(limits?["maxCallSeconds"]) else { return nil }
-            return .ready(maxCallSeconds: max, silenceSeconds: count(limits?["silenceSeconds"]))
+            return .ready(maxCallSeconds: max, silenceSeconds: count(limits?["silenceSeconds"]), pace: text("pace").flatMap(LiveCallPace.known))
+        case "pace": return text("value").flatMap(LiveCallPace.known).map { .pace($0, applied: root["applied"] as? Bool == true) }
         case "phase": return text("name").map(LiveCallServerMessage.phase)
         case "audio": return count(root["seq"]).map { .audio(seq: $0) }
         case "flush": return count(root["seq"]).map { .flush(seq: $0) }
@@ -54,6 +58,37 @@ nonisolated enum LiveCallServerMessage: Equatable, Sendable {
         let double = number.doubleValue
         guard double >= 0, double == double.rounded(), double <= Double(Int32.max) else { return nil }
         return Int(double)
+    }
+}
+
+/// The speaking pace of an open call: `current` is the one the voice confirmed, never the one just asked for.
+nonisolated struct LiveCallPace: Equatable, Sendable {
+    static let values = ["slow", "normal", "fast"]
+    static func known(_ value: String) -> String? { values.contains(value) ? value : nil }
+
+    private(set) var current: String
+    private(set) var asked: String?
+    private(set) var refused = false
+
+    init(_ current: String) { self.current = current }
+
+    /// Whether the server is to be asked: one pace at a time, and never the one already in use.
+    mutating func ask(_ value: String) -> Bool {
+        guard asked == nil, value != current, Self.known(value) != nil else { return false }
+        asked = value
+        refused = false
+        return true
+    }
+
+    mutating func answered(_ value: String, applied: Bool) {
+        // A late answer to a pace asked for before: the one asked for now still waits for its own.
+        if let asked, asked != value {
+            if applied { current = value }
+            return
+        }
+        asked = nil
+        refused = !applied
+        if applied { current = value }
     }
 }
 
@@ -104,6 +139,7 @@ nonisolated enum LiveCallAppMessage {
 
     static func mute(_ on: Bool) -> String { #"{"type":"mute","on":\#(on)}"# }
     static func played(seq: Int, ms: Int) -> String { #"{"type":"played","seq":\#(seq),"ms":\#(ms)}"# }
+    static func pace(_ value: String) -> String { #"{"type":"pace","value":"\#(value)"}"# }
     static func pong(_ n: Int) -> String { #"{"type":"pong","n":\#(n)}"# }
     /// The yes or no of a button, only in a call the server said takes it.
     static func answer(card: String, allow: Bool) -> String { #"{"type":"answer","card":"\#(card)","allow":\#(allow)}"# }
@@ -239,19 +275,31 @@ nonisolated struct LiveCallState: Sendable {
     /// The last card the server announced could be allowed out loud.
     private(set) var cardByVoice = false
     private(set) var maxCallSeconds = 0
+    /// Nil when this call cannot change its pace: a Gemini call, or a server that does not offer it.
+    private(set) var pace: LiveCallPace?
     var playback = LiveCallPlayback()
 
     var ended: Bool { if case .ended = phase { true } else { false } }
 
-    mutating func audioStarted(maxCallSeconds: Int) {
+    mutating func audioStarted(maxCallSeconds: Int, pace: String? = nil) {
         guard phase == .connecting else { return }
         phase = .live
+        self.pace = pace.map(LiveCallPace.init)
         self.maxCallSeconds = maxCallSeconds
+    }
+
+    /// Asks for a pace; it counts only once the server says the voice took it.
+    mutating func askPace(_ value: String) -> [Effect] {
+        guard phase == .live, pace?.ask(value) == true else { return [] }
+        return [.send(LiveCallAppMessage.pace(value))]
     }
 
     mutating func receive(_ message: LiveCallServerMessage, nowMs: Int) -> [Effect] {
         guard !ended else { return [] }
         switch message {
+        case .pace(let value, let applied):
+            pace?.answered(value, applied: applied)
+            return []
         case .ready, .phase, .notice, .cardState:
             return []
         case .audio(let seq):
