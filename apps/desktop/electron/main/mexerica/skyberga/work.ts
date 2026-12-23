@@ -2,6 +2,7 @@
 // The one pause of Skyberga. Quick commands, Live, the browser and work in several steps all ask here
 // before each step, and nobody else keeps a "paused" of their own: the session controller owns it.
 import type { SkybergaGrant } from '../../../../../../packages/skyberga/src/v1.3.ts'
+import { createHalt } from './halt.ts'
 import type { SkybergaSessionController } from './session-controller.ts'
 
 /** The executor has 2.5 s to be gone after a pause, so Continue waits a little longer than that. */
@@ -69,8 +70,10 @@ export function createWork(controller: Sessions, readyMs = READY_MS) {
     }
   })
   const paused = () => session()?.snapshot.state === 'paused_human'
+  const halt = createHalt(controller)
 
   return {
+    ...halt,
     paused,
     /** Cuts the queue and the step in course before it returns. */
     pause() {
@@ -117,6 +120,7 @@ export function createWork(controller: Sessions, readyMs = READY_MS) {
       }
     },
     dispose() {
+      halt.dispose()
       unsubscribe()
       current?.abort.abort()
       current = null
