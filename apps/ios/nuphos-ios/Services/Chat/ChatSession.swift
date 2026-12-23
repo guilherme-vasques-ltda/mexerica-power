@@ -978,6 +978,30 @@ final class ChatSession {
         startTurn(TurnOptions(streamId: newId(), continueAfterInterruption: true, resumeReason: "approval-decision"))
     }
 
+    /// Mexerica: the durations the server offers for the plan-progress read this call waits on.
+    func planStatusRequest(_ toolCallId: String) -> PlanStatus.Request? {
+        PlanStatus.request(runtimeObservation?.snapshot, toolCallId: toolCallId)
+    }
+
+    /// Mexerica: answers a plan-progress card on its own route; the turn goes on in the server and the poll follows it.
+    func decide(_ request: PlanStatus.Request, _ answer: PlanStatus.Answer) {
+        guard canReply, let (mi, pi, part) = findTool(request.toolCallId), part.state == .approvalRequested else { return }
+        var updated = part
+        updated.state = .approvalResponded
+        updated.approval?.approved = answer != .deny
+        updated.startedAt = Date.now.timeIntervalSince1970 * 1000
+        messages[mi].parts[pi] = .tool(updated)
+        error = nil
+        Task {
+            do {
+                try await PlanStatusAPI(token: token, teamId: teamId, botId: sessionId).decide(request, answer)
+            } catch {
+                if let (mi, pi, now) = findTool(request.toolCallId), now.state == .approvalResponded { messages[mi].parts[pi] = .tool(part) }
+                self.error = error.localizedDescription
+            }
+        }
+    }
+
     // MARK: - Plans
 
     func plan(_ planId: String) async throws -> Plan {

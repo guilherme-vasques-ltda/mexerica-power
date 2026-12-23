@@ -1,10 +1,14 @@
 // MEP-1782: the owner's stop points, in a block of their own ahead of the run. They are read from
-// the automation itself when the turn starts, so an event's text can neither add nor remove one.
+// the automation itself when the turn starts, so an event's text can neither add nor remove one. A
+// question keeps the points of the run that asked it, and the turn its answer starts gets them again.
 import { ObjectId } from 'mongodb'
 
 import { parseMessageMetadata } from '@/lib/agent/message-metadata'
 import { agentTriggers } from '@/lib/agent/trigger-db'
+import { agentConversations } from '@/lib/agent/db/shared'
 import { triggerIdOf } from '@/lib/agent/trigger-missed-runs'
+
+import { answeredStopPoints } from './answered'
 
 /** One line of data that cannot close the block around it. */
 const quoted = (point: string) => JSON.stringify(point).replaceAll('<', String.raw`\u003c`)
@@ -34,18 +38,39 @@ function triggerIdsOf(inputs: readonly { metadata?: unknown }[]): ObjectId[] {
   return [...new Set(ids)].map((id) => new ObjectId(id))
 }
 
-/** A turn's lead with the points of every automation whose fire it delivers. */
-export async function withStopPoints(
-  lead: string | undefined,
-  inputs: readonly { metadata?: unknown }[],
-): Promise<string | undefined> {
+async function automationPoints(inputs: readonly { metadata?: unknown }[]): Promise<string[]> {
   const ids = triggerIdsOf(inputs)
 
-  if (!ids.length) return lead
+  if (!ids.length) return []
   const rows = await agentTriggers()
     .find({ _id: { $in: ids } }, { projection: { stopPoints: 1 } })
     .toArray()
-  const points = [...new Set(rows.flatMap(({ stopPoints }) => stopPoints ?? []))]
 
-  return points.length ? [stopPointsBlock(points), lead].filter(Boolean).join('\n\n') : lead
+  return rows.flatMap(({ stopPoints }) => stopPoints ?? [])
+}
+
+/**
+ * A turn's lead with the points of every automation whose fire it delivers, and of every run whose
+ * question it answers. The turn keeps them, so what it asks in turn carries them on.
+ */
+export async function withStopPoints(
+  lead: string | undefined,
+  inputs: readonly { metadata?: unknown; chat?: { decisionReplyTo?: string } }[],
+  turn: { sessionId: string; teamId: string; turnKey: string; decisionReplyTo?: string },
+): Promise<string | undefined> {
+  const points = [
+    ...new Set([...(await automationPoints(inputs)), ...(await answeredStopPoints(turn, inputs))]),
+  ]
+
+  if (!points.length) return lead
+  await agentConversations().updateOne(
+    {
+      sessionId: turn.sessionId,
+      teamId: turn.teamId,
+      'claudeCodePreviewContext.activeTurnKey': turn.turnKey,
+    },
+    { $set: { 'claudeCodePreviewContext.runStopPoints': points } },
+  )
+
+  return [stopPointsBlock(points), lead].filter(Boolean).join('\n\n')
 }

@@ -622,4 +622,23 @@ class BotQuestionsTest {
             transport.bodies.map { it.compact },
         )
     }
+
+    @Test fun anAnswerSendsBackTheRevisionItsCardShowedAndNoneToAServerWithoutIt() = runTest {
+        fun ask(id: String, revision: Int?) =
+            InputRequest(id, "approval", "Send it?", listOf("Yes", "No"), "2026-11-09T03:01:00Z", revision = revision)
+        val transport = FakeTransport().apply {
+            pending = listOf(AgentConversation(sessionId = "s", title = "Support", isOwner = true,
+                inputRequests = listOf(ask("asked", 0), ask("changed", 2), ask("older-server", null))))
+        }
+        val inbox = OpenQuestions(transport)
+        inbox.refresh()
+        for (id in listOf("asked", "changed", "older-server")) {
+            inbox.answer(inbox.list.single { it.request.id == id }, "Yes", this)
+        }
+        testScheduler.advanceUntilIdle()
+        assertEquals(
+            listOf("""{"choices":["Yes"],"revision":0}""", """{"choices":["Yes"],"revision":2}""", """{"choices":["Yes"]}"""),
+            transport.bodies.map { it.compact },
+        )
+    }
 }

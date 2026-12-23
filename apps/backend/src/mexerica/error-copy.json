@@ -2303,6 +2303,30 @@
       "th": "คุณเป็นเจ้าของทีมที่มีคนอื่นอยู่ด้วย ให้นำพวกเขาออกก่อนที่ สมาชิก หรือลบทีมที่ การตั้งค่า → ทั่วไป บนคอมพิวเตอร์ จากนั้นส่งคำขอลบบัญชีอีกครั้ง",
       "zh-Hans": "你拥有一个还有其他人的团队。请先在“成员”中移除他们，或在电脑上的“设置 → 通用”中删除该团队，然后再次申请删除账号。",
       "zh-Hant": "你擁有一個還有其他人的團隊。請先在「成員」中移除他們，或在電腦上的「設定 → 一般」中刪除該團隊，然後再次申請刪除帳號。"
+    },
+    "decision_changed": {
+      "match": "any",
+      "en": "This question changed. Read it again and answer.",
+      "pt-BR": "Esta pergunta mudou. Leia de novo e responda.",
+      "pt-PT": "Esta pergunta mudou. Leia-a de novo e responda.",
+      "es": "Esta pregunta ha cambiado. Léela de nuevo y responde.",
+      "es-AR": "Esta pregunta cambió. Leela de nuevo y respondé.",
+      "fr": "Cette question a changé. Relisez-la, puis répondez.",
+      "it": "Questa domanda è cambiata. Rileggila e rispondi.",
+      "de": "Diese Frage hat sich geändert. Lies sie noch einmal und antworte.",
+      "pl": "To pytanie się zmieniło. Przeczytaj je ponownie i odpowiedz.",
+      "ru": "Этот вопрос изменился. Прочитайте его ещё раз и ответьте.",
+      "uk": "Це запитання змінилося. Прочитайте його ще раз і дайте відповідь.",
+      "hi": "यह सवाल बदल गया है। इसे फिर से पढ़ें और जवाब दें।",
+      "bn": "এই প্রশ্নটি বদলে গেছে। আবার পড়ে উত্তর দিন।",
+      "ur": "یہ سوال بدل گیا ہے۔ اسے دوبارہ پڑھیں اور جواب دیں۔",
+      "gn": "Ko porandu iñambue. Emoñe’ẽ jey ha embohovái.",
+      "id": "Pertanyaan ini berubah. Baca lagi, lalu jawab.",
+      "ja": "この質問は変更されました。もう一度読んでから回答してください。",
+      "ko": "이 질문이 변경되었습니다. 다시 읽고 답변해 주세요.",
+      "th": "คำถามนี้เปลี่ยนไปแล้ว โปรดอ่านอีกครั้งแล้วตอบ",
+      "zh-Hans": "此问题已更改。请重新阅读后再回答。",
+      "zh-Hant": "此問題已變更。請重新閱讀後再回答。"
     }
   },
   "forbiddenRoles": {

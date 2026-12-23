@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Texts of the card that lets a Bot write first (MEP-1769). -->
+<resources>
+    <string name="mexerica_bot_initiative_title">Oñepyrũ ñemongeta</string>
+    <string name="mexerica_bot_initiative_switch">Eheja ko Bot tohai raẽ ndéve</string>
+    <string name="mexerica_bot_initiative_about">Hembiapo rehegua añoite: peteĩ porandu nera’arõva, tembiapo opámava térã ára paha. Oñe’ẽnte, araka’eve ndojapói mba’eve ijehegui.</string>
+    <string name="mexerica_bot_initiative_unavailable">Peteĩ Bot oguerekóva ñemongeta ñemigua nendive añoite peg̃uarã.</string>
+    <string name="mexerica_bot_initiative_gave_up">Oñembogue %1$d marandu rire nembohovái’ỹre.</string>
+    <string name="mexerica_bot_initiative_limits">%1$d marandu peve peteĩ árape, ha %2$d opaite ne Bot kuéragui oñondive.</string>
+    <string name="mexerica_bot_initiative_quiet">Aravo kirirĩháme</string>
+    <string name="mexerica_bot_initiative_unread">Ndaikatúi oñemyenyhẽ ko ñemboheko.</string>
+</resources>

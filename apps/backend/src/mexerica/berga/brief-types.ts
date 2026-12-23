@@ -1,4 +1,5 @@
 // Shapes of the BERGA brief: what the API returns and the reads it is built from.
+import type { BriefWords } from './brief-copy'
 import type { BriefAnswer } from './brief-learning'
 import type { PreMeetingPrep } from './brief-meeting-prep'
 import type { BriefPreferences, BriefSource } from './brief-policy'
@@ -102,7 +103,7 @@ export type BriefDeps = {
   tasks(scope: BriefScope, now: Date): Promise<TaskCounts>
   decisions(scope: BriefScope, now: Date): Promise<Decisions>
   sources(scope: BriefScope, preferences: BriefPreferences): Promise<BergaBrief['sources']>
-  director(scope: BriefScope, now: Date): Promise<Draft | null>
+  director(scope: BriefScope, now: Date, words: BriefWords): Promise<Draft | null>
   /** Until when the person silenced their notices, in every team. */
   silencedUntil(userId: string): Promise<SilencedUntil>
   meetingPrep?(scope: BriefScope): Promise<PreMeetingPrep>

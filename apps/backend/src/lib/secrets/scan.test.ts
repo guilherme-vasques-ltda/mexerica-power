@@ -488,6 +488,22 @@ describe('redactSecretsSync', () => {
   })
 })
 
+test('a Telegram bot token is masked alone and in the API address, and other pairs are left alone', async () => {
+  // Synthetic: the documented shape, the bot's id and 35 characters, not a real token.
+  const token = `1234567890:A${'0synthetic-0_'.repeat(3).slice(0, 34)}`
+  const address = `curl https://api.telegram.org/bot${token}/sendMessage`
+  const masked = 'curl https://api.telegram.org/bot[REDACTED:telegram-bot-token]/sendMessage'
+
+  expect(await redactTokenShapes(`echo ${token} > x`)).toBe(
+    'echo [REDACTED:telegram-bot-token] > x',
+  )
+  expect((await redactSecrets(address)).redacted).toBe(masked)
+  expect(redactSecretsSync(address)).toBe(masked)
+  const benign = 'at 1234567890:Assertion failed, bot12345:A1 and 10:45:00'
+
+  expect(await redactTokenShapes(benign)).toBe(benign)
+})
+
 test('a SendGrid API key is masked wherever it is, and other SG. words are left alone', async () => {
   // Synthetic: the documented shape, 22 and 43 characters, not a real key.
   const key = `SG.${'0synthetic0'.repeat(2)}.${'0fixture-0_'.repeat(4).slice(0, 43)}`

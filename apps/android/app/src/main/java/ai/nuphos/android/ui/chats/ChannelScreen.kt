@@ -301,6 +301,7 @@ fun ChannelScreen(
                 ai.nuphos.android.mexerica.whatsapp.WhatsappBotCard(session.teamId, shown.sessionId, auth.token!!, shown.loaded && shown.loadError == null && shown.isOwner)
                 ai.nuphos.android.mexerica.planstatus.PlanStatusCard(session.teamId, shown.sessionId, auth.token!!, shown.loaded && shown.loadError == null && shown.isOwner)
                 ai.nuphos.android.mexerica.bottools.BotToolsCard(shown.sessionId, auth.token!!, shown.loaded && shown.loadError == null && shown.isOwner)
+                ai.nuphos.android.mexerica.botinitiative.BotInitiativeCard(shown.sessionId, auth.token!!, shown.loaded && shown.loadError == null && shown.isOwner)
             },
             access = {
                 BotAccessCard(shown)

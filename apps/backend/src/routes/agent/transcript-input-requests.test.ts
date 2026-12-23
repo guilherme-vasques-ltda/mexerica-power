@@ -34,6 +34,29 @@ test('responses carry every open request, oldest first', () => {
   expect(body).not.toHaveProperty('pendingDecision')
 })
 
+test('a request carries its revision, also before any change, and never the points of its run', () => {
+  const asked = {
+    category: 'approval',
+    question: 'Send?',
+    askedAt: askedAt(1),
+    status: 'open',
+    runStopPoints: ['Pay a bill'],
+  }
+  const body = serializeConversationDoc({
+    sessionId: 's1',
+    inputRequests: [
+      { ...asked, id: 'q1' },
+      { ...asked, id: 'q2', askedAt: askedAt(2), revision: 3 },
+    ],
+  })
+
+  expect(body.inputRequests).toMatchObject([
+    { id: 'q1', revision: 0 },
+    { id: 'q2', revision: 3 },
+  ])
+  expect(JSON.stringify(body)).not.toContain('Pay a bill')
+})
+
 test('the field kept before request lists is never sent, and nothing open sends no requests', () => {
   const legacy = serializeConversationDoc({
     sessionId: 's1',
@@ -137,7 +160,7 @@ test('an answer its turn is delivering shows no waiting note', () => {
   expect(delivering).not.toHaveProperty('waitingAnswers')
 })
 
-test('internal Slack decision refs and revision are stripped from public conversation responses', () => {
+test('internal Slack decision refs are stripped from public conversation responses, and the revision is sent', () => {
   const body = serializeConversationDoc({
     sessionId: 's1',
     inputRequests: [
@@ -159,5 +182,5 @@ test('internal Slack decision refs and revision are stripped from public convers
   expect(serialized?.id).toBe('q1')
   expect(serialized).not.toHaveProperty('slackMessages')
   expect(serialized).not.toHaveProperty('slackPublishPending')
-  expect(serialized).not.toHaveProperty('revision')
+  expect(serialized?.revision).toBe(2)
 })

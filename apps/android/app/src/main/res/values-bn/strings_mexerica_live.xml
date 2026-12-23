@@ -48,6 +48,7 @@
     <string name="mexerica_live_ended_server">সার্ভার রিস্টার্ট হয়েছে। একটু পর আবার কল করুন।</string>
     <string name="mexerica_live_ended_consent">AI শেয়ারিং বা এই অ্যাকাউন্টের অ্যাক্সেস পরিবর্তিত হওয়ার কারণে কলটি শেষ হয়েছে৷</string>
     <string name="mexerica_live_ended_connection">ভয়েস সংযোগ সময়ের সীমায় পৌঁছেছে। আবার কল করতে পারেন।</string>
+    <string name="mexerica_live_ended_lost">ভয়েস পরিষেবার সঙ্গে সংযোগ বিচ্ছিন্ন হয়েছে এবং আর ফেরানো যায়নি। আবার কল করুন।</string>
     <string name="mexerica_live_ending">কলটি %1$d সেকেন্ডে শেষ হয়৷</string>
     <string name="mexerica_live_ending_silence">নীরবতার কারণে %1$d সেকেন্ডে কল শেষ হবে। কথা বলুন।</string>
     <string name="mexerica_live_ending_limit">%1$d সেকেন্ডে কলটি তার সময়সীমায় পৌঁছে যায়।</string>
