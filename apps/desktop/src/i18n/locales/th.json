@@ -11882,6 +11882,7 @@
   "Waiting for risk.": "กำลังรอความเสี่ยง",
   "Waiting for someone who can run this workflow to choose how to go on.": "กำลังรอให้คนที่เรียกใช้เวิร์กโฟลว์นี้ได้เลือกว่าจะไปต่ออย่างไร",
   "Waiting for steps.": "กำลังรอขั้นตอน",
+  "Waiting for the AI to be ready. The message goes out by itself.": "กำลังรอให้ AI พร้อม ข้อความจะส่งเอง",
   "Waiting for the QR code…": "กำลังรอคิวอาร์โค้ด…",
   "Waiting for the browser…": "กำลังรอเบราว์เซอร์…",
   "Waiting for the computer to come back online": "กำลังรอให้คอมพิวเตอร์กลับมาออนไลน์",

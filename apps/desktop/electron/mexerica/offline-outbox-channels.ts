@@ -156,7 +156,7 @@ const requestOf = (from: OutboxRequest): OutboxRequest =>
     REQUEST_FIELDS.flatMap((field) => (from[field] === undefined ? [] : [[field, from[field]]])),
   )
 
-async function enqueue(scope: OutboxScope, send: OutboxSend, sent: boolean) {
+async function enqueue(scope: OutboxScope, send: OutboxSend, sent: boolean, busy?: number) {
   const { id, role, parts } = send.message
 
   if (!bounded(id) || role !== 'user' || !Array.isArray(parts) || !Array.isArray(send.filePaths))
@@ -169,6 +169,7 @@ async function enqueue(scope: OutboxScope, send: OutboxSend, sent: boolean) {
       id,
       state: sent ? 'unconfirmed' : 'offline',
       sent,
+      busy,
       createdAt: Date.now(),
       message: send.message,
       request: requestOf(send.request),
@@ -181,14 +182,15 @@ async function enqueue(scope: OutboxScope, send: OutboxSend, sent: boolean) {
   }
 }
 
-onUnsentMessage(async (account, args, teamId) => {
+onUnsentMessage(async (account, args, teamId, why) => {
   const message = args.messages.at(-1) as OutboxMessage | undefined
 
   if (!account.userId || !message || !offlineSendAnnounced(account)) return false
   await enqueue(
     { hub: account.api, userId: account.userId, teamId, sessionId: args.sessionId },
     { message, request: args, filePaths: [], first: args.keepUnsent === 'first' },
-    true,
+    why === 'unanswered',
+    why === 'busy' ? 1 : undefined,
   )
   sender.kick()
 
@@ -216,7 +218,7 @@ export async function forgetSignedOutMessages() {
   }
 }
 
-const itemOf = (sessionId: string, { id, state, message, files }: KeptSend): OutboxItem => {
+const itemOf = (sessionId: string, { id, state, message, files, busy }: KeptSend): OutboxItem => {
   const progress = sender.progress(id)
 
   return {
@@ -226,6 +228,7 @@ const itemOf = (sessionId: string, { id, state, message, files }: KeptSend): Out
     text: messageText(message),
     files: files.map(({ name }) => name),
     ...(progress === undefined ? {} : { progress }),
+    ...(busy ? { busy: true as const } : {}),
   }
 }
 
@@ -275,6 +278,7 @@ export const offlineOutboxChannels = {
           await queue.update(kept.scope, id, {
             state: item.sent ? 'unconfirmed' : 'offline',
             createdAt: Date.now(),
+            busy: undefined,
           })
         sender.kick()
       }

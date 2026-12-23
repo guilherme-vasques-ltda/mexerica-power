@@ -10,6 +10,11 @@ export const TOO_OLD_MS = 24 * 60 * 60_000
 const FIRST_WAIT_MS = 2_000
 const MAX_WAIT_MS = 60_000
 
+/** While the AI takes no message, the same retries and pace as the iOS and Android apps. */
+export const BUSY_RETRIES = 30
+const BUSY_FIRST_WAIT_MS = 500
+const BUSY_MAX_WAIT_MS = 3_000
+
 type Account = Pick<OutboxScope, 'hub' | 'userId'>
 
 export type SendPorts<A extends Account> = {
@@ -59,6 +64,8 @@ export function offlineSender<A extends Account>(
   let running: Promise<void> | null = null
   let again = false
   let tries = 0
+  // The most refusals in a row among the messages this round found the AI busy for.
+  let busiest = 0
   let cancelWait: (() => void) | undefined
 
   /** `next`: go on with the conversation. `later`: it waits, and what was written after it too. */
@@ -132,6 +139,16 @@ export function offlineSender<A extends Account>(
       return await done()
     } catch (error) {
       if (stop.signal.aborted) return 'next' as const
+      if (error instanceof DeliveryFailure && error.busy) {
+        const busy = (send.busy ?? 0) + 1
+
+        await store.update(scope, send.id, { busy })
+        if (busy > BUSY_RETRIES) return await refuse()
+        busiest = Math.max(busiest, busy)
+
+        return 'later' as const
+      }
+      if (send.busy) await store.update(scope, send.id, { busy: undefined })
       if (error instanceof DeliveryFailure && error.passing) return 'later' as const
 
       return await refuse()
@@ -172,6 +189,7 @@ export function offlineSender<A extends Account>(
 
       return
     }
+    busiest = 0
     running = round()
       .catch(() => true)
       .then((waiting) => {
@@ -180,14 +198,17 @@ export function offlineSender<A extends Account>(
           again = false
           kick()
         } else if (waiting) {
-          // Offline costs nothing to look at, and the network's return is what people wait for.
-          const ms = ports.online()
-            ? Math.min(MAX_WAIT_MS, FIRST_WAIT_MS * 2 ** Math.min(tries++, 5))
-            : FIRST_WAIT_MS
-
-          cancelWait = wait(kick, ms)
+          cancelWait = wait(kick, nextWait())
         }
       })
+  }
+
+  function nextWait() {
+    // Offline costs nothing to look at, and the network's return is what people wait for.
+    if (!ports.online()) return FIRST_WAIT_MS
+    if (busiest) return Math.min(BUSY_MAX_WAIT_MS, BUSY_FIRST_WAIT_MS * 2 ** (busiest - 1))
+
+    return Math.min(MAX_WAIT_MS, FIRST_WAIT_MS * 2 ** Math.min(tries++, 5))
   }
 
   async function settled(): Promise<void> {
