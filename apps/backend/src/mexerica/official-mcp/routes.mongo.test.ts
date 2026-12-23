@@ -150,6 +150,15 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('who changes an official connecto
     const { id } = (await done.json()) as { id: string }
     const account = `/helium10/connections/${id}`
 
+    const listed = await person('GET', '')
+
+    expect(listed.status).toBe(200)
+    expect(await listed.json()).toMatchObject({
+      version: 1,
+      providers: expect.arrayContaining([
+        expect.objectContaining({ id: 'helium10', connections: [expect.objectContaining({ id })] }),
+      ]),
+    })
     expect((await person('PUT', `${account}/bots/${botId}`)).status).toBe(200)
     expect((await person('DELETE', `${account}/bots/${botId}`)).status).toBe(200)
     expect((await person('PUT', '/helium10/bots', { botIds: [botId] })).status).toBe(200)
@@ -158,7 +167,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('who changes an official connecto
   })
 
   for (const [who, token] of Object.entries(tokens)) {
-    test(`${who} changes nothing in an account the person connected`, async () => {
+    test(`${who} neither sees nor changes an account the person connected`, async () => {
       const person = as(await createUserSession(userId))
       const done = await person('POST', '/helium10/complete', await connect(person))
       const { id } = (await done.json()) as { id: string }
@@ -167,6 +176,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('who changes an official connecto
       const call = as(await token())
 
       for (const [method, path, body] of [
+        ['GET', ''],
         ['POST', '/helium10/start', { initiator, acceptBroad: true, add: true }],
         ['PUT', `${account}/bots/${botId}`],
         ['DELETE', `${account}/bots/${botId}`],
