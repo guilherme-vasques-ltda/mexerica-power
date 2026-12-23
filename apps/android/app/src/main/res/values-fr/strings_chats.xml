@@ -37,7 +37,6 @@
         <item quantity="many">%1$s, %2$s et %3$d autres travaillent…</item>
         <item quantity="other">%1$s, %2$s et %3$d autres travaillent…</item>
     </plurals>
-    <string name="chats_unread_posts">messages non lus</string>
     <string name="chats_opening">ouverture</string>
     <string name="chats_untitled_chat">Chat sans titre</string>
     <string name="chats_new_bot_create">Créer</string>

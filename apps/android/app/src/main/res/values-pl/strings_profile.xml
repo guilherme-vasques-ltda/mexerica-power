@@ -128,7 +128,6 @@
         <item quantity="many">Pozostało %1$d kodów odzyskiwania</item>
         <item quantity="other">Pozostało %1$d kodu odzyskiwania</item>
     </plurals>
-    <string name="account_danger_zone">Strefa niebezpieczeństwa</string>
     <string name="account_delete_account">Usuń konto</string>
     <string name="profile_usage_data">Wysyłaj dane użycia</string>
     <string name="profile_usage_data_help">Zapisano na tym urządzeniu. Mexerica dla Androida nie wysyła jeszcze danych użycia.</string>

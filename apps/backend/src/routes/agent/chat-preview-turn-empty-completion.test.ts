@@ -339,6 +339,7 @@ describe('runClaudeCodePreviewChatTurn empty completion', () => {
     const parts = seen.interruptions[0]?.orderedParts as Record<string, unknown>[]
 
     expect(parts).toEqual([
+      { type: 'data-mexerica-proof', data: expect.objectContaining({ unconfirmed: 1 }) },
       expect.objectContaining({
         toolCallId: 'tool-running',
         state: 'output-error',
@@ -413,6 +414,10 @@ describe('runClaudeCodePreviewChatTurn empty completion', () => {
     await runClaudeCodePreviewChatTurn(turnArgs('stream-ordered-parts'))
 
     expect(seen.finishes[0]?.orderedParts).toEqual([
+      {
+        type: 'data-mexerica-proof',
+        data: expect.objectContaining({ read: { files: 1, pages: 0, searches: 0 } }),
+      },
       { type: 'text', text: 'Checking the rules.' },
       {
         type: 'tool-Read',

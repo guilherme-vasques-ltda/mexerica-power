@@ -90,12 +90,14 @@ export type VoiceCall = {
   teamId?: string
   provider?: string
   language?: string
+  /** What waited before the call is asked in it too. */
+  cards?: true
 }
 
 /** The real bridge for one person's own conversation, checked when the call opened. */
 export function conversationBridge(call: VoiceCall, asPerson: AsPerson): ChatBridge {
   const { userId, sessionId, teamId } = call
-  const cards = asksOf(call, asPerson)
+  const cards = asksOf(call, asPerson, call.cards ? new Date(0) : undefined)
   /** The run seen at the last look for news, and the last report already told or older than the call's requests. */
   let running: string | undefined
   let reported: string | undefined

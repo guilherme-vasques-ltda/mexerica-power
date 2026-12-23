@@ -38,6 +38,7 @@ import { checkOwnReads } from '@/mexerica/outside-check/own-tools'
 import { guardProjectReads } from '@/mexerica/plugins/turn-guard'
 import { leanToolModules } from '@/mexerica/lean-tools'
 import { linearToolModuleFor } from '@/mexerica/linear/tools'
+import { inReservedBoundary, reservedToolModules } from '@/mexerica/reserved-bots/tools'
 import { ownerDmTurn } from '@/mexerica/memory-control/owner-dm-turn'
 import { methodToolModule } from '@/mexerica/memory-methods/tools'
 import { newsOnlyToolModule } from '@/mexerica/news-only/tool'
@@ -295,11 +296,17 @@ export async function previewToolModules(ctx: PreviewToolContext): Promise<Previ
     previewAiSdkToolSets(ctx),
     Promise.all(EXTRA_MODULES.map((factory) => factory(ctx))),
   ])
+  // Mexerica (MEP-1574): a reserved Bot, and what runs below it, is offered an allow-list only.
+  const reserved = await inReservedBoundary(ctx.sessionId)
+  const guarded = (modules: PreviewToolModule[], turn: PreviewToolContext) =>
+    reserved
+      ? reservedToolModules(guardProjectReads(modules, turn))
+      : guardProjectReads(modules, turn)
 
   return toolModulesForRuntime(
     brandModules(
       // Mexerica: a turn that read a project through Mexerica Plugins keeps it private.
-      guardProjectReads(
+      guarded(
         markOutsideTools(
           [
             // Mexerica: the Berga keeps to the person's own memories, with full access too (MEP-983).

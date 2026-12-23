@@ -35,7 +35,6 @@
         <item quantity="one">%1$s, %2$s ha %3$d ambuéva omba’apo hína…</item>
         <item quantity="other">%1$s, %2$s ha %3$d ambuéva omba’apo hína…</item>
     </plurals>
-    <string name="chats_unread_posts">jehai nemoñe’ẽ’ỹva</string>
     <string name="chats_opening">ojepe’a hína</string>
     <string name="chats_untitled_chat">Ñemongeta ndorekóiva título</string>
     <string name="chats_new_bot_create">Omoheñói</string>

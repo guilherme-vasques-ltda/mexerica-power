@@ -7,6 +7,7 @@ import {
   MODEL_CALL_COST_FIELDS,
   MODEL_CALL_COST_SUMS,
 } from '@/lib/agent/usage-aggregation'
+import { withoutHiddenSessions } from '@/lib/identity/token-team-scope'
 
 import type { ModelCallCostRollup } from './token-usage-db'
 import type { NuphosTeamRole } from '@/lib/identity/types'
@@ -189,7 +190,7 @@ export async function getTeamUsageSeries(
 
   // Per-range top sessions — one faceted aggregation grouped by session.
   const sessionPipeline = (rangeStart: Date) => [
-    { $match: { createdAt: { $gte: rangeStart } } },
+    { $match: { createdAt: { $gte: rangeStart }, ...withoutHiddenSessions() } },
     {
       $group: {
         _id: {

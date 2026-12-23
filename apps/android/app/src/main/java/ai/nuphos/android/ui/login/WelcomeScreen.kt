@@ -1,7 +1,15 @@
 package ai.nuphos.android.ui.login
 
-import android.app.LocaleManager
-import android.os.LocaleList
+import ai.nuphos.android.R
+import ai.nuphos.android.data.BackendOrigin
+import ai.nuphos.android.data.OnboardingLanguage
+import ai.nuphos.android.mexerica.MadeInBrazilFooter
+import ai.nuphos.android.mexerica.settings.AppLanguage
+import ai.nuphos.android.session.AuthSession
+import ai.nuphos.android.session.MobileOnboardingSwitch
+import ai.nuphos.android.session.SignedOutGate
+import ai.nuphos.android.ui.LocalAuthSession
+import ai.nuphos.android.ui.onboarding.rememberReduceMotion
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.tween
@@ -70,8 +78,8 @@ import androidx.compose.ui.graphics.Paint
 import androidx.compose.ui.graphics.ShaderBrush
 import androidx.compose.ui.graphics.TileMode
 import androidx.compose.ui.graphics.drawscope.DrawScope
-import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
+import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
@@ -87,24 +95,13 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
-import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
-import ai.nuphos.android.R
-import ai.nuphos.android.data.BackendOrigin
-import ai.nuphos.android.data.OnboardingLanguage
-import ai.nuphos.android.session.AuthSession
-import ai.nuphos.android.session.MobileOnboardingSwitch
-import ai.nuphos.android.session.SignedOutGate
-import ai.nuphos.android.ui.LocalAuthSession
-import ai.nuphos.android.ui.onboarding.rememberReduceMotion
-import ai.nuphos.android.mexerica.MadeInBrazilFooter
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
@@ -230,31 +227,6 @@ private fun Actions(onSignIn: () -> Unit, onUseOwnServer: () -> Unit) {
     }
 }
 
-/** The 21 languages the app ships, as iOS `OnboardingLanguage.options`, with the tag Android applies. */
-private val languages = listOf(
-    Triple("en", "English (United States)", "en"),
-    Triple("zh-Hant", "繁體中文 (台灣)", "zh-TW"),
-    Triple("zh-Hans", "简体中文 (中国)", "zh-CN"),
-    Triple("ja", "日本語 (日本)", "ja"),
-    Triple("ko", "한국어 (대한민국)", "ko"),
-    Triple("th", "ไทย (ประเทศไทย)", "th"),
-    Triple("id", "Bahasa Indonesia (Indonesia)", "id"),
-    Triple("es", "Español (España)", "es"),
-    Triple("es-AR", "Español (Argentina)", "es-AR"),
-    Triple("pt-BR", "Português (Brasil)", "pt-BR"),
-    Triple("pt-PT", "Português (Portugal)", "pt-PT"),
-    Triple("fr", "Français (France)", "fr"),
-    Triple("hi", "हिन्दी (भारत)", "hi"),
-    Triple("it", "Italiano (Italia)", "it"),
-    Triple("bn", "বাংলা (বাংলাদেশ)", "bn"),
-    Triple("ru", "Русский (Россия)", "ru"),
-    Triple("ur", "اردو (پاکستان)", "ur"),
-    Triple("gn", "Avañe'ẽ (Paraguái)", "gn"),
-    Triple("de", "Deutsch (Deutschland)", "de"),
-    Triple("pl", "Polski (Polska)", "pl"),
-    Triple("uk", "Українська (Україна)", "uk"),
-)
-
 /** Picks the app's language before signing in; Android restarts the screen in it. */
 @Composable
 private fun LanguageMenu() {
@@ -268,17 +240,17 @@ private fun LanguageMenu() {
                 colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.onSurface)) {
                 Icon(Icons.Outlined.Language, contentDescription = null, modifier = Modifier.size(18.dp))
                 Spacer(Modifier.width(6.dp))
-                Text(languages.first { it.first == current }.second, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+                Text(AppLanguage.options.first { it.first == current }.second, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
             }
         }
         DropdownMenu(open, onDismissRequest = { open = false }) {
-            languages.forEach { (code, name, tag) ->
+            AppLanguage.options.forEach { (code, name, tag) ->
                 DropdownMenuItem(
                     text = { Text(name) },
                     trailingIcon = { if (code == current) Icon(Icons.Outlined.Check, contentDescription = null) },
                     onClick = {
                         open = false
-                        context.getSystemService(LocaleManager::class.java).applicationLocales = LocaleList.forLanguageTags(tag)
+                        AppLanguage.choose(context, tag)
                     },
                 )
             }

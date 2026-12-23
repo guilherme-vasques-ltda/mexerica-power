@@ -24,6 +24,7 @@ import type {
 import type { FileTransferDirection, FileTransferGroup, FileTransferItem } from '@/models'
 
 import { config } from '@/config'
+import { withoutHiddenSessions } from '@/lib/identity/token-team-scope'
 import { getStorageProvider } from '@/lib/storage'
 import { joinParts } from '@/mexerica/resumable-upload/parts'
 import { assertConversationReads } from '@/mexerica/transfer-conversation'
@@ -211,7 +212,7 @@ export async function listTransferGroups(
   // turn pushes with the approver's token); without one the list is the caller's.
   const filter: Record<string, unknown> = scope.sessionId
     ? { teamId: scope.teamId, sessionId: scope.sessionId, direction }
-    : { teamId: scope.teamId, userId: scope.userId, direction }
+    : { teamId: scope.teamId, userId: scope.userId, direction, ...withoutHiddenSessions() }
 
   const groups = await fileTransferGroups()
     .find(filter)

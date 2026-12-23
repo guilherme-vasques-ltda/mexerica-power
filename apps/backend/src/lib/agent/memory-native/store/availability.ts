@@ -1,5 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { allows, preferences } from '@/mexerica/memory-control/settings'
+import { reservedViewFor } from '@/mexerica/reserved-bots/boundary'
 
 import type { AgentMemoryRecord, AgentTeamMemory } from '../types'
 import type { Filter } from 'mongodb'
@@ -14,7 +15,11 @@ export async function availableTo(
   const prefs = teamId ? await preferences({ userId, teamId }) : null
 
   if (prefs && !allows(prefs, sessionId ?? '')) return { _id: { $in: [] } }
-  const ignored = prefs ? [...prefs.ignoredSources, ...prefs.temporaryTasks] : []
+  const walled =
+    teamId && sessionId
+      ? await reservedViewFor(teamId, sessionId).then((v) => [...v.roots, ...v.hide])
+      : []
+  const ignored = [...(prefs ? [...prefs.ignoredSources, ...prefs.temporaryTasks] : []), ...walled]
 
   return {
     $and: [

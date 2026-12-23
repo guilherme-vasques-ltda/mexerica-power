@@ -1,3 +1,4 @@
+import { reservedBotCapabilities } from '@/mexerica/reserved-bots/capabilities'
 import { config } from '@/config'
 import { keepFirstSessionPick } from '@/lib/agent/db/conversations-runtime'
 import { parseLocalRuntimeId } from '@/lib/agent/devices/local-runtime/address'
@@ -89,6 +90,7 @@ export const mexericaBotCapabilities = () => ({
   ...ownRequestCapabilities(),
   ...mcpCallAuditCapabilities(),
   ...commandGuardCapabilities(),
+  ...reservedBotCapabilities(),
   ...instructionReviewCapabilities(),
   ...publicBotsCapabilities(),
 })

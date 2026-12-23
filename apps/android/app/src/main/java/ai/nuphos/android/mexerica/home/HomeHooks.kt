@@ -5,6 +5,9 @@ import ai.nuphos.android.model.HomePage
 import ai.nuphos.android.model.NuphosUser
 import ai.nuphos.android.model.Team
 import ai.nuphos.android.session.AgentStore
+import ai.nuphos.android.session.AiAccess
+import ai.nuphos.android.session.ComposerDrafts
+import ai.nuphos.android.ui.LocalAuthSession
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
@@ -13,6 +16,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -43,7 +47,9 @@ fun MexericaCreateItems(home: MexericaHome, enabled: Boolean, close: () -> Unit,
 @Composable
 fun rememberSearchActions(nav: NavHostController, store: AgentStore, home: MexericaHome, selectPage: (HomePage) -> Unit): SearchActions {
     val scope = rememberCoroutineScope()
-    return remember(nav, store, home, scope) {
+    val auth = LocalAuthSession.current
+    val resources = LocalResources.current
+    return remember(nav, store, home, scope, auth, resources) {
         SearchActions(
             openBot = { row ->
                 if (row.isChannel) nav.navigate("channel/${android.net.Uri.encode(row.sessionId)}") { launchSingleTop = true }
@@ -58,12 +64,43 @@ fun rememberSearchActions(nav: NavHostController, store: AgentStore, home: Mexer
                 nav.navigate("${if (hit.isChannel) "channel" else "conversation"}/${android.net.Uri.encode(hit.sessionId)}") { launchSingleTop = true }
             },
             openInbox = { home.searchOpen = false; selectPage(HomePage.Inbox) },
+            openProject = { project -> home.searchOpen = false; selectPage(HomePage.Agent); home.tasksMode = TasksMode.List; home.projects?.opened = project },
+            askBerga = { query ->
+                // A failure is said on the Bots page, which has Berga's card.
+                home.searchOpen = false
+                selectPage(HomePage.Chats)
+                scope.launch {
+                    val sessionId = home.berga.open() ?: return@launch
+                    val account = auth.user?.id
+                    val team = home.teamId
+                    if (account != null && team != null) auth.composerDrafts
+                        .bind(account, team, ComposerDrafts.Destination.Chat(sessionId), AiAccess.bind(auth.token.orEmpty()))
+                        ?.write(resources.getString(R.string.mexerica_look_find, query))
+                    nav.navigate("conversation/${android.net.Uri.encode(sessionId)}") { launchSingleTop = true }
+                }
+            },
         )
     }
 }
 
+/** [base] with the areas this home opens itself, each present only when the server and the plan allow it. */
+fun MexericaHome.areaActions(aiAllowed: Boolean, base: AccountActions): AccountActions {
+    val inTeam = aiAllowed && teamId != null
+    return AccountActions(
+        onAgenda = base.onAgenda, onRuntimes = base.onRuntimes, onPlugins = base.onPlugins, onSwitchSpace = base.onSwitchSpace,
+        onSettings = base.onSettings, onSignOut = base.onSignOut,
+        onNotes = { notesOpen = true }.takeIf { inTeam },
+        onDrive = { driveOpen = true }.takeIf { inTeam && storage.drive },
+        onMail = { mailOpen = true }.takeIf { aiAllowed && mail?.state != null },
+        onPeople = { peopleOpen = true }.takeIf { inTeam },
+        onTower = { towerOpen = true }.takeIf { inTeam },
+        onVault = { vaultOpen = true },
+        onMcp = { mcpOpen = true }.takeIf { inTeam },
+    )
+}
+
 /**
- * Home overlays: Account sheet, Leading Atalhos Drawer, Mexerica Plugins, Notes, People,
+ * Home overlays: Leading Atalhos Drawer, Mexerica Plugins, Notes, People,
  * Control Tower, Vault, and Session sheets.
  */
 @Composable
@@ -73,7 +110,6 @@ fun MexericaHomeOverlays(
     user: NuphosUser,
     teams: List<Team>,
     selectedTeamId: String?,
-    workspaceName: String?,
     inboxCount: Int,
     aiAllowed: Boolean,
     onSelectTeam: (Team) -> Unit,
@@ -81,25 +117,6 @@ fun MexericaHomeOverlays(
     openConversation: (String) -> Unit,
     actions: AccountActions,
 ) {
-    val wrapped = AccountActions(
-        onAgenda = actions.onAgenda?.let { open -> { home.accountOpen = false; open() } },
-        onRuntimes = { home.accountOpen = false; actions.onRuntimes() },
-        onPlugins = actions.onPlugins?.let { open -> { home.accountOpen = false; open() } },
-        onSwitchSpace = actions.onSwitchSpace?.let { open -> { home.accountOpen = false; open() } },
-        onSettings = { home.accountOpen = false; actions.onSettings() },
-        onSignOut = actions.onSignOut,
-        onNotes = { home.accountOpen = false; home.notesOpen = true }.takeIf { aiAllowed && home.teamId != null },
-        onDrive = { home.accountOpen = false; home.driveOpen = true }.takeIf { aiAllowed && home.teamId != null && home.storage.drive },
-        onMail = { home.accountOpen = false; home.mailOpen = true }.takeIf { aiAllowed && home.mail?.state != null },
-        onPeople = { home.accountOpen = false; home.peopleOpen = true }.takeIf { aiAllowed && home.teamId != null },
-        onTower = { home.accountOpen = false; home.towerOpen = true }.takeIf { aiAllowed && home.teamId != null },
-        onVault = { home.accountOpen = false; home.vaultOpen = true },
-        onMcp = { home.accountOpen = false; home.mcpOpen = true }.takeIf { aiAllowed && home.teamId != null },
-    )
-
-    if (home.accountOpen) {
-        MexericaAccountSheet(user, workspaceName, wrapped) { home.accountOpen = false }
-    }
     if (home.drawerOpen) {
         MexericaAtalhosDrawer(
             current = current,
@@ -110,7 +127,7 @@ fun MexericaHomeOverlays(
             inboxCount = inboxCount,
             onSelectTeam = onSelectTeam,
             onSelectPage = onSelectPage,
-            actions = wrapped,
+            actions = actions,
             onDismiss = { home.drawerOpen = false },
         )
     }
