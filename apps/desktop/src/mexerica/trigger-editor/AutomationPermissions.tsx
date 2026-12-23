@@ -15,6 +15,7 @@ import { HomeError } from '../home/client'
 
 import { FOLDER_NOT_FOUND } from './automationAction'
 import { kindLabel } from './kindLabel'
+import { LeftOutSteps } from './LeftOutSteps'
 import { allowAction, permissionsQuery, removePermission } from './permissions'
 
 import type { AutomationAction, PermissionKind } from './automationAction'
@@ -156,6 +157,11 @@ function PermissionList({ teamId, triggerId, unsaved, data }: Props & { data: Pe
         </ul>
       )}
       {data.state === 'ready' && <NewPermission local={local} unsaved={unsaved} onAllow={allow} />}
+      <LeftOutSteps
+        runs={data.leftOut}
+        disabled={unsaved || data.state !== 'ready'}
+        onAllow={(action) => void allow(action)}
+      />
     </fieldset>
   )
 }

@@ -12,6 +12,7 @@ import { agentCallerOf } from '@/mexerica/trigger-guard'
 import { claimRunNow, parseRunRequestId, releaseRunNow } from '@/mexerica/trigger-run-now'
 
 import { standingAutomation } from './automation'
+import { presentLeftOut } from './left-out'
 import { MAX_PERMISSIONS, PERMISSION_KINDS, parseTarget } from './rule'
 import { allowAction, listPermissions, removePermission } from './store'
 
@@ -42,13 +43,15 @@ async function present(
   scope: Parameters<typeof listPermissions>[0],
   automation: StandingAutomation,
 ) {
+  const permissions = await listPermissions(scope)
+
   return {
     state: automation.state,
     /** This server can run it with its owner answering (`/rehearse`). */
     rehearsal: true,
     /** The Bot's computer, so the app offers to choose a folder only on that one. */
     runtimeId: automation.conversation.runtimeId ?? null,
-    permissions: (await listPermissions(scope)).map((permission) => ({
+    permissions: permissions.map((permission) => ({
       id: permission._id.toHexString(),
       kind: permission.kind,
       target: permission.target,
@@ -56,6 +59,11 @@ async function present(
       /** False once the instructions, the Bot or its computer changed: it counts again when allowed again. */
       current: permission.basis === automation.basis,
     })),
+    /** The latest runs that left a step out. */
+    leftOut: await presentLeftOut(
+      scope,
+      permissions.filter(({ basis }) => basis === automation.basis),
+    ),
   }
 }
 

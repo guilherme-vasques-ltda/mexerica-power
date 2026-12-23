@@ -237,12 +237,20 @@ export async function handleOpenAbPermissionRequest(
 
   if (alone === true) return allow('automation', 'The owner allowed this in the automation.')
 
+  const leftOut = (unanswered: boolean) =>
+    void args.automation?.leftOut(request.toolCall, {
+      alwaysAsks: mustAsk || revealedTool !== null,
+      unanswered,
+    })
+
   // Headless turns can only ask in the owner's Bot chat, or in a rehearsal the owner watches.
   if (
     unattended.failFast &&
     !args.automation?.rehearsal &&
     !(await askableInOwnerBotChat(args, deps.inOwnerBotChat))
-  )
+  ) {
+    leftOut(false)
+
     return settleDenied(
       commandGuard.unanswered(guard, () =>
         mustAsk
@@ -251,6 +259,7 @@ export async function handleOpenAbPermissionRequest(
       ),
       'reject',
     )
+  }
 
   const hasPendingMessages = deps.hasPendingMessages ?? hasWaitingMessageFrom
   const pending = () => hasPendingMessages(args.userId, args.conversationId, args.userId)
@@ -332,10 +341,12 @@ export async function handleOpenAbPermissionRequest(
   })
 
   if (resolved.timedOut || args.signal?.aborted) {
+    if (!resolved.timedOut || resolved.reason !== 'timeout')
+      return settleDenied(PERMISSION_CANCELLED_TEXT)
+    leftOut(true)
+
     // A headless turn nobody answered goes on and says it was not run.
-    return resolved.timedOut && resolved.reason === 'timeout'
-      ? settleDenied(PERMISSION_TIMED_OUT_TEXT, unattended.refusal)
-      : settleDenied(PERMISSION_CANCELLED_TEXT)
+    return settleDenied(PERMISSION_TIMED_OUT_TEXT, unattended.refusal)
   }
   args.onDecision?.(resolved.decision)
   const { payload } = resolved.decision

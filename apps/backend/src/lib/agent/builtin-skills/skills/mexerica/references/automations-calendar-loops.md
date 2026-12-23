@@ -95,6 +95,15 @@ When a scheduled automation runs with nobody there, a step that needs your permi
 - **Which Bots:** those that run on Claude Code. Other AIs do not ask before each action in the same way, so the editor says the list does not apply. It also does not count while the Bot has full access. Folders need an up-to-date Mexerica on the Bot's computer; with an older one, the step is skipped and the conversation says so.
 - It is on **Desktop**. **Run now** and the schedule on any device follow the same list. The section is hidden when the server is too old to support it. Webhook and account event automations do not have it.
 
+### What was left out
+
+At the end of that section, **What was left out** shows the latest runs (up to 5, kept for 30 days) that skipped a step because nobody could allow it or nobody answered in time.
+
+- A folder or site has **Allow**, which adds it to the list for the next runs, or says **Allowed now**.
+- Commands, sending, deleting and connected apps appear as **An action that always needs you**, without saying which one; the conversation has the details. They cannot be allowed here.
+- What you denied yourself is not listed.
+- **There is no way to redo only that step.** **Run now** repeats the whole job, including what already worked, so check first whether that would send or save something twice.
+
 ### Rehearse an automation
 
 **Rehearse**, in **Edit** next to **Run now**, runs a scheduled automation once with you there to answer. If the form has changes, it says **Save and rehearse** and saves first.

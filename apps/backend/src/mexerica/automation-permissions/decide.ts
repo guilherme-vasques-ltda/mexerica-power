@@ -1,9 +1,12 @@
 // Automation permissions (MEP-1790): asked by the permission bridge, after everything that always
 // asks and before the refusal of a turn nobody watches.
+import { ObjectId } from 'mongodb'
+
 import { triggerIdOf } from '@/lib/agent/trigger-missed-runs'
 import { logError } from '@/lib/observability'
 
 import { standingAutomation } from './automation'
+import { recordLeftOut } from './left-out'
 import { actionTarget, allowsAction, nativeAction, savesInstructions } from './rule'
 import { listPermissions } from './store'
 
@@ -34,11 +37,15 @@ export const isRehearsal = (messages: PendingUserMessage[]): boolean =>
 export type AutomationOffer = AutomationAction & { triggerId: string }
 
 /** What the permission bridge asks of a run. */
-export type RunPermissions = Pick<AutomationRun, 'decide' | 'offer' | 'askOnly' | 'rehearsal'>
+export type RunPermissions = Pick<
+  AutomationRun,
+  'decide' | 'offer' | 'askOnly' | 'leftOut' | 'rehearsal'
+>
 
 /** One run of an automation. Anything else said in its turn ends what the automation may do alone. */
 export class AutomationRun {
   private joined = false
+  private readonly run = { id: new ObjectId(), at: new Date() }
 
   constructor(
     private readonly scope: {
@@ -105,6 +112,28 @@ export class AutomationRun {
       decide: () => Promise.resolve(undefined),
       offer: () => undefined,
       askOnly: () => this.askOnly(),
+      leftOut: (toolCall, how) => this.leftOut(toolCall, how),
+    }
+  }
+
+  /** Keeps a step that was not done, so its owner sees it and may allow it for the next runs. */
+  async leftOut(
+    toolCall: OpenAbPermissionRequest['toolCall'],
+    { alwaysAsks, unanswered }: { alwaysAsks: boolean; unanswered: boolean },
+  ): Promise<void> {
+    const { sessionId: _sessionId, runtimeId: _runtimeId, ...scope } = this.scope
+
+    try {
+      const action = alwaysAsks ? undefined : nativeAction(toolCall)
+
+      // An automation deleted during its run keeps nothing.
+      if (!(await standingAutomation(scope))) return
+      await recordLeftOut(scope, this.run, {
+        ...(action ? (actionTarget(action) ?? { kind: action.kind }) : {}),
+        ...(unanswered ? { unanswered } : {}),
+      })
+    } catch (error) {
+      logError('mexerica.automation_left_out.failed', error, { trigger_id: scope.triggerId })
     }
   }
 
