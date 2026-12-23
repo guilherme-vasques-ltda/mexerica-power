@@ -122,8 +122,8 @@ struct MexericaCatalogCardRow: View {
             (Text(verbatim: "● ").foregroundStyle(state.needing > 0 ? Color.red : Color.green) + Text(verbatim: summary))
                 .foregroundStyle(state.needing > 0 ? Color.red : Theme.muted)
                 .accessibilityIdentifier("mexericaCatalog.cardState.\(card.slug)")
-        } else if let text = MexericaCatalogGrid.line(card.slug, card.place) {
-            Text(verbatim: text).foregroundStyle(Theme.muted)
+        } else {
+            Text(verbatim: MexericaCatalogGrid.line(card.slug, card.place)).foregroundStyle(Theme.muted)
         }
     }
 
@@ -220,7 +220,7 @@ struct MexericaCatalogServiceSheet: View {
                     Section {
                         HStack(spacing: 12) {
                             MexericaCatalogCardLogo(card: card, size: 28)
-                            Text(verbatim: ["Mexerica Plugins", MexericaCatalogGrid.line(card.slug, card.place)].compactMap { $0 }.joined(separator: " · "))
+                            Text(verbatim: "Mexerica Plugins · \(MexericaCatalogGrid.line(card.slug, card.place))")
                                 .font(Theme.Text.caption)
                                 .foregroundStyle(Theme.muted)
                                 .lineLimit(2)

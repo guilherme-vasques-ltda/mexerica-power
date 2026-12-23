@@ -110,6 +110,8 @@ function sealedStore(root: string, key: SealKey): SessionStore {
 
 function main(): void {
   silenceConsole()
+  // The WhatsApp library writes a file it sends to the temporary folder: only this user reads it.
+  process.umask(0o077)
   const dir = process.env.MEXERICA_WHATSAPP_HOST_DIR ?? ''
   const rawKey = process.env.MEXERICA_WHATSAPP_HOST_KEY ?? ''
 

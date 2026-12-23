@@ -239,6 +239,8 @@ export type TurnInterruptedPart = {
   repeats?: number
   /** Mexerica: why it did not run, when the server names it (mexerica/voice/voice-mark.ts). */
   code?: string
+  /** Mexerica: what Continue sends after a cut reply (mexerica/cut-reply/continueReply.ts). */
+  continueWith?: string
 }
 export type SteeringPart = {
   type: 'data-steering'

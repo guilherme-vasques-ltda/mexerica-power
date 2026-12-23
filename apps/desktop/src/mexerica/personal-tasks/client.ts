@@ -18,7 +18,7 @@ export async function request(scope: TaskScope, operation: Request): Promise<Rep
   }
 }
 
-const known: Feature[] = ['details', 'repeat', 'archive']
+const known: Feature[] = ['details', 'repeat', 'archive', 'blocks']
 
 export function capability(
   value: unknown,

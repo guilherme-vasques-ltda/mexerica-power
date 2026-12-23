@@ -269,13 +269,13 @@ enum AgentChatAPI {
     }
 
     /// `POST /agent/conversations/:id/read` — the server keeps the larger marker.
-    static func markRead(token: String, teamId: String, sessionId: String, seq: Int) async throws -> ConversationUnread.Marker {
-        struct Body: Encodable { var seq: Int }
-        struct State: Decodable { let activitySeq: Int; let readSeq: Int }
+    static func markRead(token: String, teamId: String, sessionId: String, seq: Int, mark: Int) async throws -> ConversationUnread.Marker {
+        struct Body: Encodable { var seq: Int; var markVersion: Int }
+        struct State: Decodable { let activitySeq: Int; let readSeq: Int; let readMarkVersion: Int? }
         let data = try await send("POST", "agent/conversations/\(sessionId)/read",
-            query: [URLQueryItem(name: "teamId", value: teamId)], token: token, body: Body(seq: seq))
+            query: [URLQueryItem(name: "teamId", value: teamId)], token: token, body: Body(seq: seq, markVersion: mark))
         let state = try JSONDecoder().decode(State.self, from: data)
-        return ConversationUnread.Marker(activity: state.activitySeq, read: state.readSeq)
+        return ConversationUnread.Marker(activity: state.activitySeq, read: state.readSeq, mark: state.readMarkVersion ?? 0)
     }
 
     /// `POST /teams/:id/agent-runtimes/:runtimeId/sign-in-requests` — asks whoever can

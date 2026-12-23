@@ -183,6 +183,53 @@ describe('runClaudeCodePreviewChatTurn empty completion', () => {
     }
   })
 
+  test('a reply the model cut keeps its text and says so, once, and only then', async () => {
+    const parts = async (reason: string, extra: Record<string, unknown> = {}) => {
+      promptStopReason = reason
+      promptBehavior = (args) => {
+        args.onAgentUpdate?.({
+          kind: 'tool',
+          toolCallId: 'cut-call',
+          title: 'Write',
+          status: 'in_progress',
+          rawInput: {},
+        })
+        args.onTextDelta('Half of the answer')
+      }
+      const args = { ...turnArgs(`stream-cut-${reason}`), ...extra }
+
+      await runClaudeCodePreviewChatTurn(args)
+
+      return { parts: seen.finishes.at(-1)?.orderedParts as UIMessage['parts'], run: args.run }
+    }
+    const cut = await parts('max_tokens')
+
+    expect(cut.parts.slice(-2)).toEqual([
+      { type: 'text', text: 'Half of the answer' },
+      expect.objectContaining({ type: 'turn-interrupted', code: 'reply_cut' }),
+    ])
+    expect(cut.parts).toContainEqual(
+      expect.objectContaining({ toolCallId: 'cut-call', state: 'output-error' }),
+    )
+    expect(cut.run.frames.filter((frame) => frame.includes('reply_cut'))).toHaveLength(1)
+    expect(cut.run.ranToEnd).toBeUndefined()
+    expect(seen.interruptions).toEqual([])
+    for (const reason of ['end_turn', 'cancelled', 'refusal', 'something_new'])
+      expect(JSON.stringify((await parts(reason)).parts)).not.toContain('turn-interrupted')
+    const compaction = await parts('max_tokens', { turnSource: IDLE_COMPACTION_SOURCE })
+
+    expect(JSON.stringify(compaction.parts)).not.toContain('turn-interrupted')
+  })
+
+  test('a reply cut before its first word still says so', async () => {
+    promptStopReason = 'max_tokens'
+    await runClaudeCodePreviewChatTurn(turnArgs('stream-cut-empty'))
+
+    expect(seen.finishes.at(-1)?.orderedParts).toEqual([
+      expect.objectContaining({ type: 'turn-interrupted', code: 'reply_cut' }),
+    ])
+  })
+
   test('does not cancel after a healthy completion', async () => {
     promptBehavior = (args) => {
       args.onAgentUpdate?.({

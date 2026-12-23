@@ -16,6 +16,7 @@ import { createClaudeCodeAutonomousUpdateHandler } from './chat-preview-autonomo
 import { registerBackgroundToolPersistence } from './chat-preview-background-tools'
 import { createPreviewPlanDisplay } from './chat-preview-plan'
 import { createPreviewRunState, createPreviewToolLog } from './chat-preview-run'
+import { watchNativeReads } from '@/mexerica/outside-check/native-reads'
 import { consumePreviewToolPresentation, handlePreviewToolUpdate } from './chat-preview-tool-update'
 import { createAgentRun, registerAgentRun } from './run-registry'
 
@@ -51,6 +52,14 @@ export const autonomous = createClaudeCodeAutonomousUpdateHandler({
     const proof = observeRunProof()
     const repeats = createTurnRepeatGuard(state.emit)
     const plan = createPreviewPlanDisplay(state.emit, tools)
+    const nativeReads = watchNativeReads(
+      {
+        sessionId: context.conversationId,
+        userId: context.userId,
+        conversationOwnerUserId: context.conversationOwnerUserId,
+      },
+      (update) => handlePreviewToolUpdate(state.emit, tools, update),
+    )
 
     state.consumeFrames((frame) => consumePreviewToolPresentation(state.emit, tools, frame))
 
@@ -73,6 +82,7 @@ export const autonomous = createClaudeCodeAutonomousUpdateHandler({
         repeats.tool(toolUpdate)
         proof.tool(toolUpdate)
         handlePreviewToolUpdate(state.emit, tools, toolUpdate)
+        nativeReads.tool(toolUpdate)
         plan.observe(toolUpdate)
       },
       showPlan: plan.show,
