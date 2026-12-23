@@ -254,9 +254,9 @@ Attach a `.zip` to a message and the Bot receives, with it, the list of the file
 - The server opens the `.zip` to do this. When the server offers the search inside files, it also keeps the text for that search: see **Search messages and attachments**.
 - In a channel, or in a file that arrives from Slack during a task, the Bot gets the `.zip` without this list and opens it with its own tools.
 
-## Window capture (Desktop)
+## Screenshots in the chat (Desktop)
 
-In a Job, Project or Bot chat, open the attachment menu and choose **Capture window**, or press **⌘⇧2** (Ctrl+Shift+2 on Windows and Linux). On macOS, Mexerica steps aside and captures the window right behind it; pressing the shortcut while another app is in front captures that app's window. On macOS the window's on-screen text also arrives as a removable **Window text** chip, with secrets replaced by `[redacted]`. On Windows and Linux a picker shows the open windows, and the chosen one arrives as an image only. The picture is a normal image attachment, so you can draw on it before sending. Nothing is sent automatically: review the draft and send it yourself. Mexerica windows, payment and bank apps or pages, password managers, System Settings and the apps you protected in the screen assistant settings are never captured. If macOS Screen Recording is off, Mexerica tells you and offers **Allow screen recording**. Turn the feature off in **Settings → Appearance → Window capture** (on by default); that also turns off the shortcut and the menu item.
+Take the picture with your system's own screenshot shortcut or the tool you already use, then paste it into the message box. Mexerica does not take over screenshot shortcuts. The old **Capture window** menu item, its ⌘⇧2 (Ctrl+Shift+2) shortcut and its switch in Settings → Appearance were removed. To frame part of the screen and ask about it by voice, use **Show on screen** (see the voice guide).
 
 ## Sidebar counters (Desktop)
 
