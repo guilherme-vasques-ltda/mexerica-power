@@ -165,6 +165,7 @@ test('duplex creates an unstored session with only read tools, and the key never
   assert.equal(created.store, false)
   assert.deepEqual((created.tools as { name: string }[]).map((tool) => tool.name).sort(), [
     'check',
+    'draw',
     'find',
     'show',
   ])

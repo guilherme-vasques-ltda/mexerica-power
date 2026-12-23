@@ -124,7 +124,6 @@
         <item quantity="one">Queda %1$d código de recuperación</item>
         <item quantity="other">Quedan %1$d códigos de recuperación</item>
     </plurals>
-    <string name="account_danger_zone">Zona de peligro</string>
     <string name="account_delete_account">Eliminar cuenta</string>
     <string name="profile_usage_data">Enviar datos de uso</string>
     <string name="profile_usage_data_help">Este ajuste se guardá en este dispositivo. Mexerica para Android todavía no enviá datos de uso.</string>

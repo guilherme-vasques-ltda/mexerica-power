@@ -48,6 +48,11 @@ struct ClockFormatTests {
         precondition(NoticeClock.body(raw.replacingOccurrences(of: "2026-12-20", with: "bad"), original: original, format: .twelveHour) == nil)
         precondition(NoticeClock.body(raw, original: "Other", format: .twelveHour) == nil)
 
+        precondition(ClockFormat.twelveHour.requestValue(systemCycle: .zeroToTwentyThree) == "12h")
+        precondition(ClockFormat.twentyFourHour.requestValue(systemCycle: .oneToTwelve) == "24h")
+        precondition(ClockFormat.system.requestValue(systemCycle: .zeroToTwentyThree) == "24h")
+        precondition(ClockFormat.system.requestValue(systemCycle: .oneToTwelve) == "12h")
+
         print("ClockFormatTests passed")
     }
 }

@@ -20,9 +20,11 @@ export function StatusControls({
 }: {
   decide: (answer: StatusAnswer) => Promise<void>
   pending: boolean
-  sevenDaysUntil: number
+  /** Absent once the server no longer takes seven days for this request. */
+  sevenDaysUntil?: number
 }) {
-  const [duration, setDuration] = useState<Exclude<StatusAnswer, 'deny'>>('once')
+  const [picked, setDuration] = useState<Exclude<StatusAnswer, 'deny'>>('once')
+  const duration = sevenDaysUntil === undefined ? 'once' : picked
   const labels = { once: t('Only this time'), sevenDays: t('7 days') }
 
   return (
@@ -34,7 +36,7 @@ export function StatusControls({
         disabled={pending}
         className="mt-3 flex flex-wrap gap-2"
       >
-        {values.map((value) => (
+        {values.slice(0, sevenDaysUntil === undefined ? 1 : 2).map((value) => (
           <Radio.Root
             key={value}
             value={value}
@@ -44,7 +46,7 @@ export function StatusControls({
           </Radio.Root>
         ))}
       </RadioGroup>
-      {duration === 'sevenDays' && (
+      {duration === 'sevenDays' && sevenDaysUntil !== undefined && (
         <p className="mt-1.5 text-xs text-secondary">
           {t('Expected expiry: {date}', { date: localExpiration(sevenDaysUntil) })}
         </p>

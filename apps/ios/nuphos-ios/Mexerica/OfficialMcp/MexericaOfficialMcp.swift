@@ -26,6 +26,7 @@ enum MexericaOfficialMcp {
         Known(id: "himetrica", name: "Himetrica", category: "research", logo: "logo-official-himetrica", authorizeHost: "app.himetrica.com"),
         Known(id: "dinzo", name: "Dinzo", category: "finance", logo: "logo-official-dinzo", authorizeHost: "api.dinzo.com.br"),
         Known(id: "rankagents", name: "Rank Agents", category: "research", logo: "logo-official-rankagents", authorizeHost: "rankagents.app"),
+        Known(id: "bling", name: "Bling", category: "sales", logo: "logo-official-bling", authorizeHost: "mcp.bling.com.br"),
     ]
 
     static func known(_ id: String) -> Known? { known.first { $0.id == id } }
@@ -143,6 +144,7 @@ enum MexericaOfficialMcp {
         case "himetrica": String(localized: "Website traffic. Needs the Starter plan or higher. Read only.")
         case "dinzo": String(localized: "Spending and balances. Needs the Premium or Ultra plan. Read only.")
         case "rankagents": String(localized: "Reviews and rankings of AI tools. Read only.")
+        case "bling": String(localized: "Products, stock, orders, invoices and bills in Bling. Read only.")
         default: ""
         }
     }

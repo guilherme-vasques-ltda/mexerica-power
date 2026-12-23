@@ -1,8 +1,8 @@
 /**
- * The mark itself, as it sits on a message's metadata: what the server writes when the relay sends
- * a said request or a marked conversation hands work on, and how it is read back. Kept apart from
- * the conversation's marks (origin.ts) so that what stores a message can keep it without reaching
- * the database.
+ * The mark on a message its owner said in a live call: that it was said, through which provider,
+ * and whether the provider placed its words in time. Written by the server alone, for the apps to
+ * show and for the Bot to answer for the ear. It gives and takes no permission: whoever opened the
+ * call is the author of what is said in it, and a said request is worth what a typed one is.
  */
 
 export type VoiceOrigin = { provider: string; proven: boolean }
@@ -24,10 +24,7 @@ export function voiceOriginOf(metadata: unknown): VoiceOrigin | undefined {
     : undefined
 }
 
-/**
- * The mark as the stored form of a message keeps it: whole or not at all. Keeping it gives nothing
- * to whoever wrote the message, since the mark only takes authority away.
- */
+/** The mark as the stored form of a message keeps it: whole or not at all. */
 export function keptVoiceMark(metadata: unknown) {
   const origin = voiceOriginOf(metadata)
 

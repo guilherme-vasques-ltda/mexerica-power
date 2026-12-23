@@ -7,7 +7,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -163,25 +162,19 @@ class BergaState(private val source: BergaSource?, private val locale: () -> Str
     }
 }
 
-/** The Bots list's Berga, read while the list is on screen and the app is in front, every 30 seconds as Desktop's tower. */
+/** Reads [home]'s Berga while Home is on screen and the app is in front, every 30 seconds as Desktop's tower. */
 @Composable
-fun rememberBerga(home: MexericaHome?, active: Boolean): BergaState {
-    val token = home?.token.orEmpty()
-    val teamId = home?.teamId
-    val state = remember(token, teamId) {
-        BergaState(teamId?.takeIf { token.isNotEmpty() }?.let { BergaApi(token, it) })
-    }
+fun BergaPoll(home: MexericaHome, active: Boolean) {
     val lifecycle = LocalLifecycleOwner.current.lifecycle
-    LaunchedEffect(state, active, lifecycle) {
-        if (!active) return@LaunchedEffect
+    LaunchedEffect(home, active, lifecycle) {
+        if (!active || home.teamId == null) return@LaunchedEffect
         lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
             while (true) {
-                state.refresh()
+                home.berga.refresh()
                 delay(POLL_MS)
             }
         }
     }
-    return state
 }
 
 private const val POLL_MS = 30_000L

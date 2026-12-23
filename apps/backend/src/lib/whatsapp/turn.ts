@@ -85,7 +85,7 @@ async function runTurn(args: {
     const sink = new SlackAgentRunSink(say)
     const outcome = await runner.runAgentForTrigger({
       userId: agent.userId,
-      nuphosToken: signNuphosToken(agent.userId, 60 * 60 * 8),
+      nuphosToken: signNuphosToken(agent.userId, 60 * 60 * 8, agent.sessionId),
       teamId: agent.teamId,
       sessionId: agent.sessionId,
       messages: await buildMessagesForLarkTurn({

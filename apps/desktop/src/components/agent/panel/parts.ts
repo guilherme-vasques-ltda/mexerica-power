@@ -8,6 +8,7 @@ import type { AgentMemoryIngestEventItem } from '../../../api'
 import type { TurnPart } from '../../../mexerica/chat/checkpoints/turnPart.ts'
 import type { CloudSetupHandoffPart } from '../../../mexerica/cloud-setup-handoff.ts'
 import type { OutsideSignal } from '../../../mexerica/outside-signals/signals.ts'
+import type { AutomationOffer } from '../../../mexerica/trigger-editor/automationAction.ts'
 import type { ToolRisk } from '../../../mexerica/outside-signals/tool-risk.ts'
 import type { StickerPart } from '../../../mexerica/reactions/sticker.ts'
 import type { ProofPart } from '../../../mexerica/run-proof/proof.ts'
@@ -114,10 +115,14 @@ export type AuthorizationActionContextValue = {
   loadNativeCuaSummary?: (
     approvalId: string,
   ) => Promise<import('../../../api/agent-chat-types').NativeCuaApprovalSummary | undefined>
+  explain?: (
+    approvalId: string,
+  ) => Promise<import('../../../api/agent-chat-types').ApprovalExplanation>
   decide: (toolCallId: string, decision: AuthorizationDecisionAction) => void
   // Only the LAST unresolved require_auth in the conversation shows buttons —
   // earlier blocked calls are stale (superseded by a newer attempt).
   activeToolCallId: string | null
+  teamId?: string
   // Read-only sessions (audit views / foreign / Slack conversations) must never
   // expose approve/deny or rule-confirm actions — an audit surface is view-only.
   readOnly: boolean
@@ -158,8 +163,12 @@ export type ToolPart = {
     signature?: string
     approved?: boolean
     hasNativeCuaSummary?: boolean
+    /** Mexerica (MEP-1830): the server can say the action in plain words. */
+    explainable?: boolean
     /** Mexerica: why the external tool deserves attention. */
     risk?: ToolRisk
+    /** Mexerica: what the owner may allow this automation for good (MEP-1790). */
+    automation?: AutomationOffer
     reason?: string
     /** OpenAB permission relays are one-shot provider decisions, not Nuphos rules. */
     source?: 'openab'

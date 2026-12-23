@@ -72,11 +72,14 @@ export function QuestionExplain({
           </span>
         )}
       </div>
-      {!pending && explain.status === 'available' && (
+      {/* The button's place is kept while it is away, so a second tap never lands on an answer. */}
+      {!pending && explain.status === 'available' ? (
         <Button variant="ghost" size="sm" className="-ml-2 gap-1.5 px-2" onClick={ask}>
           <CircleHelp aria-hidden className="size-3.5" />
           {t("I don't understand")}
         </Button>
+      ) : (
+        <div aria-hidden className="h-8" />
       )}
     </div>
   )

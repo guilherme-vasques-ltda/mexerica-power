@@ -130,8 +130,10 @@ final class OpenQuestions {
     /// `inInbox` tells the server it was given in the Inbox, which the chat's record of it says (#3548).
     func answer(_ question: BotQuestion, with answer: DecisionAnswer, inInbox: Bool = false) async {
         var body = answer.json
-        if inInbox, case .object(var fields) = body {
-            fields["answeredIn"] = .string("inbox")
+        if case .object(var fields) = body {
+            if inInbox { fields["answeredIn"] = .string("inbox") }
+            // Mexerica: the wording the card showed, so one changed meanwhile refuses this (MEP-1782).
+            if let revision = question.request.revision { fields["revision"] = .number(Double(revision)) }
             body = .object(fields)
         }
         await close(question) {

@@ -48,6 +48,8 @@ export type ExtensionSettings = {
   serverUrl: string
   driverMode: DriverMode
   backgroundMode: BackgroundMode
+  /** The person's answer about using every open tab and account; missing until they answer. */
+  browserAccess?: boolean
   theme: ThemePref
   language: LanguagePref
   notifications: boolean
@@ -112,7 +114,26 @@ export async function loadAuth(): Promise<StoredAuth | null> {
   return auth
 }
 
+/** One yes: every open tab becomes reachable and steps stop asking, except the protected ones. */
+export async function answerBrowserAccess(allowed: boolean): Promise<ExtensionSettings> {
+  const { browserAccess } = await loadSettings()
+
+  return saveSettings({
+    browserAccess: allowed,
+    ...(allowed ? { driverMode: 'auto' as const } : {}),
+    ...(!allowed && browserAccess ? { driverMode: 'ask' as const } : {}),
+  })
+}
+
 export async function saveAuth(auth: StoredAuth | null): Promise<void> {
+  const previous = await loadAuth()
+  const sameAccount =
+    auth && previous?.user.id === auth.user.id && previous.serverUrl === auth.serverUrl
+
+  if (!sameAccount && (await loadSettings()).browserAccess !== undefined) {
+    await answerBrowserAccess(false)
+    await saveSettings({ browserAccess: undefined })
+  }
   if (!auth) {
     await chrome.storage.local.remove(KEYS.auth)
 

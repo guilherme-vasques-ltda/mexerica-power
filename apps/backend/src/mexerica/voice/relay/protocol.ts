@@ -1,3 +1,7 @@
+import { paceOf } from '../voice-tuning'
+
+import type { Pace } from '../voice-tuning'
+
 /** The relay's own socket protocol with the apps, the same for every provider (version 1). */
 export const RELAY_PROTOCOL = 1
 export const RELAY_AUDIO = 'pcm16-24k'
@@ -28,6 +32,8 @@ export type EndReason =
   | 'consent'
   /** The provider's connection reached its own time limit (Gemini, ~10 min); call again. */
   | 'connection'
+  /** The connection to the voice provider was lost and could not be opened again. */
+  | 'lost'
 
 /** The app's side of a call: a WebSocket in production. */
 export type AppSocket = {
@@ -44,6 +50,8 @@ export type CallSummary = {
   usageSeconds?: number
   droppedIn: number
   droppedOut: number
+  /** Provider sessions opened to replace a lost one; absent when none was. */
+  reopened?: number
   unknown: number
 }
 
@@ -51,9 +59,19 @@ export type CallSummary = {
 export type AppMessage =
   | { type: 'audio'; pcm: Uint8Array }
   | { type: 'mute'; on: boolean }
+  /** One of the three paces, never words: the server writes what the voice model is told. */
+  | { type: 'pace'; value: Pace }
   | { type: 'played'; seq: number; ms: number }
   | { type: 'hangup' }
   | { type: 'pong'; n: number }
+  /** A button for the yes or no being read, only from a call opened with `cards`. */
+  | { type: 'answer'; card: string; allow: boolean }
+
+/**
+ * `read` once the voice read all of it: a yes counts from then on. `gone` was answered somewhere
+ * else, changed or ran out of time, and `screen` is what only the screen can take.
+ */
+export type CardState = 'read' | 'allowed' | 'denied' | 'answered' | 'gone' | 'screen'
 
 export type ServerMessage =
   | {
@@ -61,13 +79,19 @@ export type ServerMessage =
       protocol: number
       audio: string
       limits: { maxCallSeconds: number; silenceSeconds?: number }
+      /** The pace in use, only when this call can change it: without it an app never sends `pace`. */
+      pace?: Pace
     }
+  /** What became of a pace the app asked for. */
+  | { type: 'pace'; value: Pace; applied: boolean }
   | { type: 'phase'; name: 'connecting' | 'live' }
   | { type: 'audio'; seq: number }
   | { type: 'flush'; seq: number }
   | { type: 'notice'; code: string }
   /** A card waits in the conversation; the app shows it, never its text here. */
   | { type: 'card'; id: string; canAllowByVoice: boolean }
+  /** What became of it, only to a call opened with `cards`: the app shows its buttons by this. */
+  | { type: 'card_state'; id: string; state: CardState }
   | { type: 'ending'; reason: EndReason; inSeconds: number }
   /** The person spoke after a silence warning: the call goes on. */
   | { type: 'ending_cancelled'; reason: 'silence' }
@@ -80,15 +104,26 @@ const count = (value: unknown): value is number =>
 /** Each control's exact fields: one more, one less or one of the wrong kind is refused. */
 const CONTROLS: Record<string, (fields: Record<string, unknown>) => AppMessage | undefined> = {
   mute: ({ on }) => (typeof on === 'boolean' ? { type: 'mute', on } : undefined),
+  pace: ({ value }) => {
+    const pace = paceOf(value)
+
+    return pace && { type: 'pace', value: pace }
+  },
   played: ({ seq, ms }) => (count(seq) && count(ms) ? { type: 'played', seq, ms } : undefined),
   hangup: () => ({ type: 'hangup' }),
   pong: ({ n }) => (count(n) ? { type: 'pong', n } : undefined),
+  answer: ({ card, allow }) =>
+    typeof card === 'string' && /^card-\d{1,6}$/.test(card) && typeof allow === 'boolean'
+      ? { type: 'answer', card, allow }
+      : undefined,
 }
 const FIELDS: Record<string, readonly string[]> = {
   mute: ['on'],
+  pace: ['value'],
   played: ['seq', 'ms'],
   hangup: [],
   pong: ['n'],
+  answer: ['card', 'allow'],
 }
 
 function bytesOf(data: unknown): Uint8Array | undefined {

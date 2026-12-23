@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_notices_title">給你</string>
+    <string name="mexerica_notices_load_failed">無法載入你的通知。</string>
+    <string name="mexerica_notices_save_failed">無法儲存</string>
+    <string name="mexerica_notices_rules_full">規則數量已達上限。請在「Berga 學到的內容」中復原一條。</string>
+    <string name="mexerica_notices_learned_now">Berga 從你的回答中學到了</string>
+    <string name="mexerica_notices_undo">復原</string>
+    <string name="mexerica_notices_dismiss">關閉</string>
+    <string name="mexerica_notices_urgent">緊急</string>
+    <string name="mexerica_notices_sooner">早點提醒</string>
+    <string name="mexerica_notices_later">稍後</string>
+    <string name="mexerica_notices_not_needed">不需要</string>
+    <string name="mexerica_notices_twice">連續兩次：%1$s</string>
+    <string name="mexerica_notices_effect_sooner">發生時顯示</string>
+    <string name="mexerica_notices_effect_later">放入每日摘要</string>
+    <string name="mexerica_notices_effect_never">不顯示</string>
+    <string name="mexerica_notices_kept">留到每日摘要</string>
+    <string name="mexerica_notices_learned">Berga 學到的內容</string>
+    <string name="mexerica_notices_learned_help">連續兩次相同的回答會成為規則。你可以在這裡復原。</string>
+    <string name="mexerica_notices_learned_none">還沒有學到內容。</string>
+    <string name="mexerica_notices_held">目前已攔下：%1$d</string>
+    <string name="mexerica_notices_mail">電子郵件</string>
+    <string name="mexerica_notices_meetings">會議</string>
+    <string name="mexerica_notices_pull">Pull request 已解除阻擋</string>
+    <string name="mexerica_notices_keep_daily">維持每天</string>
+    <string name="mexerica_notices_keep_daily_help">即使未讀，摘要也會每天送達。</string>
+    <string name="mexerica_notices_pace">最近的摘要未讀，改為每 %1$d 天一次。</string>
+</resources>

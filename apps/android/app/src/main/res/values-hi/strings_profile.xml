@@ -124,7 +124,6 @@
         <item quantity="one">%1$d रिकवरी कोड शेष</item>
         <item quantity="other">%1$d रिकवरी कोड शेष</item>
     </plurals>
-    <string name="account_danger_zone">ख़तरे का क्षेत्र</string>
     <string name="account_delete_account">खाता हटाएँ</string>
     <string name="profile_usage_data">उपयोग डेटा भेजें</string>
     <string name="profile_usage_data_help">इस डिवाइस पर सहेजा गया। Android के लिए Mexerica अभी उपयोग डेटा नहीं भेजता।</string>

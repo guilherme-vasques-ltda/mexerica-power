@@ -16,6 +16,7 @@ import { applyChatSseFrame, createStreamTurnState, toChatWireMessage } from './p
 import { renderMessagesList } from './panel/chat-view'
 import { startVoiceRecording } from './panel/voice'
 import { MEXERICA_SYMBOL_SVG } from './shared/brand'
+import { createAccessCard } from './shared/access-card'
 import { mountMexericaAuthView } from './shared/auth-view'
 import { createBotAvatarElement } from './shared/bot-avatars'
 import { currentLocale, setLocale, t } from './shared/i18n'
@@ -217,7 +218,7 @@ function connectBgPort(): void {
       bgReconnectBackoff = Math.min(8000, bgReconnectBackoff * 2)
       bgReconnectTimer = setTimeout(() => {
         connectBgPort()
-        if (auth && activeTeamId) void sendPanelInitToBg()
+        if (auth && activeTeamId) sendPanelInitToBg()
       }, delay)
     })
   } catch {
@@ -226,13 +227,12 @@ function connectBgPort(): void {
   }
 }
 
-async function sendPanelInitToBg(): Promise<void> {
+/** Must reach the background before any call: without it the panel has no tab of its own there. */
+function sendPanelInitToBg(): void {
   if (!settings) return
-  const tab = await resolveCurrentTab()
-
   postBg({
     type: 'panel-init',
-    tabId: tab?.id ?? boundTabId,
+    tabId: boundTabId,
     sessionKey: currentSessionKey(),
     sessionTitle: currentConversationTitle(),
     driverMode: settings.driverMode,
@@ -242,7 +242,10 @@ async function sendPanelInitToBg(): Promise<void> {
 
 const bridge = new ExtensionServerBridge(linkId, {
   onCall: (call) => {
-    if (!bgPortConnected) connectBgPort()
+    if (!bgPortConnected) {
+      connectBgPort()
+      sendPanelInitToBg()
+    }
     postBg({ type: 'execute-call', call })
   },
   onCancel: (callId) => {
@@ -514,6 +517,8 @@ function installStorageSyncListener(): void {
         })
       }
 
+      if (prev && prev.browserAccess !== next.browserAccess) renderAccessCard()
+
       if (prev && prev.language !== next.language) {
         if (auth) renderMainShell()
         else renderAuthScreen()
@@ -767,7 +772,7 @@ async function connectBridgeAndBg(): Promise<void> {
   if (!client || !activeTeamId) return
   const tab = await resolveCurrentTab()
 
-  await sendPanelInitToBg()
+  sendPanelInitToBg()
   bridge.start(client, {
     teamId: activeTeamId,
     sessionId: activeSessionId,
@@ -861,6 +866,7 @@ function renderMainShell(): void {
     </div>
     <div id="error-banner" class="error-banner" hidden></div>
 
+    <div id="access-slot" class="access-slot" hidden></div>
     <section id="chat-list" class="chat-list"></section>
 
     <div id="drop-overlay" class="drop-overlay" hidden>
@@ -896,6 +902,7 @@ function renderMainShell(): void {
 
   populateSelectors()
   bindShellEvents()
+  renderAccessCard()
   refreshChatArea()
   renderComposerTray()
   renderTabsBar()
@@ -903,6 +910,16 @@ function renderMainShell(): void {
   updateWorkingBanner()
   updateErrorBanner()
   updateSendButton()
+}
+
+function renderAccessCard(): void {
+  const slot = document.getElementById('access-slot')
+
+  if (!slot) return
+  const unanswered = settings.browserAccess === undefined
+
+  slot.hidden = !unanswered
+  slot.replaceChildren(...(unanswered ? [createAccessCard()] : []))
 }
 
 function populateSelectors(): void {

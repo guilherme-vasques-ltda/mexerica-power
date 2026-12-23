@@ -1,10 +1,12 @@
 # Client Surfaces: Desktop, Mobile, Chrome Extension & CLI
 
 ## Terms and Privacy (Desktop, iOS and Android)
+
 After signing in, review the Terms of Service and the Privacy Policy separately. Both have an in-app reader and a link to the official page. Check both boxes to continue, or leave the screen without agreeing. In **Account**, you can see each document's status, version and acceptance date. When a new version is required, the app asks you to review it again. If that happens while the desktop app is open, the review screen appears over your work right away: nothing you were writing is lost, and the app loads again as soon as you accept, there or on another device. On iPhone, the screen also appears with the app open; after you accept, the app returns to Home, and the message you were writing is still there when you open its conversation again. On Android, close the app completely and open it again to see the screen. Consent for AI is separate. Older self-hosted servers that do not offer this feature do not show the screen.
 
 ## Help and About
-On desktop, open **Settings → Help → About Mexerica**, or the **?** button at the bottom of the sidebar and then **About Mexerica**. On iPhone, iPad and Android, open your account and tap **About Mexerica**. In Chrome, open the extension's settings and scroll to **About Mexerica**. About shows the installed app version. **Copy version** copies only that version, not account or workspace details; if copying is blocked, the version stays on screen so you can select it and copy it by hand. If the app cannot read the version, it says **Version unavailable** and you can still open every link. About does not depend on the server your app is connected to.
+
+On desktop, open **Settings → Help → About Mexerica**, or the **?** button at the bottom of the sidebar and then **About Mexerica**. On iPhone, iPad and Android, open **Areas → Settings** and tap **About Mexerica**. In Chrome, open the extension's settings and scroll to **About Mexerica**. About shows the installed app version. **Copy version** copies only that version, not account or workspace details; if copying is blocked, the version stays on screen so you can select it and copy it by hand. If the app cannot read the version, it says **Version unavailable** and you can still open every link. About does not depend on the server your app is connected to.
 
 - **Check for updates** on desktop opens the existing update settings, where you can check for a release or restart to install it. On iPhone and iPad it opens the TestFlight beta section of the download page. In Chrome it opens the extension's Chrome Web Store listing; Chrome installs extension updates by itself. Android is in internal testing, so its About has no update button.
 - **Downloads** takes you to the [official download page](https://mexerica.app/download/) for Mac (Apple Silicon), Windows and Linux, the public iPhone/iPad TestFlight beta, and Mexerica for Chrome. TestFlight places are limited. There is no public Mexerica listing in the App Store or Google Play yet, and there is no public Android installer.
@@ -12,81 +14,122 @@ On desktop, open **Settings → Help → About Mexerica**, or the **?** button a
 - The **Privacy Policy** explains how Mexerica handles data. Your personal choices, such as sharing usage data or allowing AI data sharing, stay in privacy or account settings.
 
 ## Desktop (macOS, Windows, Linux)
+
 The full workspace app. Runs both the UI and your local computer host for Bots.
 
 ### Main workspace areas
+
 Sidebar and overview navigation include **Meus Bots** (with **Berga** pinned at the top), **Jobs**, **Inbox**, **Control tower**, **Connectors** (opens as its own page), **Automation calendar**, **My tasks**, **People**, **Notes**, **Projects**, **Drive / Documents / Wiki**, **Shared tasks**, **Plugins**, **Stats**, **Archived**, and **Settings**.
 
 ### Team status at the top of Stats
+
 At the top of **Stats**, **Summary of Bot conversations** shows one or two short sentences, each starting with its period, for example "Now: 1 question waiting for you." and "Last 7 days: 3 jobs done." The server counts them without AI, and the last line says where the numbers come from and when ("From this team's conversations you can open · updated at 14:05").
+
 - **Questions waiting for you** counts the open questions in your own conversations, without snoozed ones and setup preferences. It does not include sign-in requests, tool approvals or other Inbox items, so it can be lower than the Inbox.
 - **Jobs done** counts jobs you can open that were marked done in the last 7 days (a rolling window ending at the stamp time).
 - AI spend and conversations in progress are not part of this line, because they cannot yet be counted only from what you can see. Token usage keeps the spend numbers. There is no team budget.
 - A number that could not be read is left out, never shown as zero. With no questions and nothing else to say, it says so; if nothing could be read, the line is hidden. If you lose access to the team, the line disappears the next time the app checks (it is not notified in real time). Older self-hosted servers without this feature do not show it.
 
+### Tips while you wait
+On the computer, when a reply takes more than 10 seconds, a short line under the working line can teach one thing the app does, for example a keyboard shortcut or how to quote part of a message. There is one tip per reply, only about something that conversation has, and it goes away when the reply ends, fails or the Bot needs you. Press **Close tip** to never see that tip again on this computer. To turn all tips off, open **Settings → Appearance → Tips while you wait**. Zen mode shows no tips. Phones do not have this.
+
 ### Analyze an image
+
 In the message box menu, **Analyze an image** sends a PNG, JPEG or WebP picture (up to 25 MB) to an image model from **AI for Bots** and inserts the answer into your draft. Large pictures are reduced automatically to fit 1568 px and 5 MB; turn off **Reduce large images** in the dialog to send long screenshots at their original size, up to 5 MB. A picture over 5 MB is refused with the switch off: turn it on again or choose a smaller image.
 
 ### New Tab & Split Panes beside a chat
+
 Opening a **New tab** alongside a Bot or Job chat gives access to:
+
 - **Projects** (when enabled on the server)
-- **Browser** (*Navegador*): embedded web browser with page-level **pin comments** and extension support.
+- **Browser** (_Navegador_): embedded web browser with page-level **pin comments** and extension support.
   - Tabs and pop-up windows that Bots open start muted. Your own tabs start with sound enabled. Use the speaker button in the browser toolbar or on the tab, or choose **Mute tab** or **Unmute tab** from the tab menu. The choice applies only to that tab and, for a Bot tab, any windows it opened. It stays in effect until you close the tab, even when the page reloads or the Desktop app restores the tab. It doesn't change voice or calls.
   - **Tabs your Bots open** in this browser close by themselves after **15 minutes** without use, to save memory. A tab you are looking at, a tab waiting for you (for example a sign-in), and your own tabs are never closed. These Bot tabs also skip a short list of known ad and tracker sites; sign-in pages and the sites you visit are not affected.
   - When a Bot wants to show you a page while you are in another conversation or area of the app, you stay where you are: the page waits in that Bot's conversation, and you see it when you open it.
-- **Files** (*Arquivos*): Bot storage browser, trash (files in trash still count toward quota), permanent delete (up to 100 files per request).
-- **Local terminal** (*Terminal local*): interactive shell on your own machine.
-- **AI terminal** (*Terminal da IA*): terminal where the active conversation's AI works (requires an open conversation).
-- **Maps** (*Mapas* / Architecture): interactive process & architecture flow diagrams (including 3D isometric mode; older servers open read-only).
-- **Screens** (*Telas* / Designs): clickable UI screen prototypes.
-- **Monitoring** (*Monitoramento*): uptime and health checks from connected providers (Better Stack, Grafana, etc.).
+- **Files** (_Arquivos_): Bot storage browser, trash (files in trash still count toward quota), permanent delete (up to 100 files per request).
+- **Local terminal** (_Terminal local_): interactive shell on your own machine.
+- **AI terminal** (_Terminal da IA_): terminal where the active conversation's AI works (requires an open conversation).
+- **Maps** (_Mapas_ / Architecture): interactive process & architecture flow diagrams (including 3D isometric mode; older servers open read-only).
+- **Screens** (_Telas_ / Designs): clickable UI screen prototypes.
+- **Monitoring** (_Monitoramento_): uptime and health checks from connected providers (Better Stack, Grafana, etc.).
 
 ### When the computer notifies
+
 On the computer, you are told when a Bot finishes, fails or is waiting for you, and when someone mentions you, unless the window you are using is already showing that conversation. Another conversation or the Inbox in that window, another Mexerica window or another app in front all count as not looking, so the notification appears.
 
 ### Marking as unread
+
 Mark a reply or a whole conversation as unread to come back to it later: see **Mark a conversation as unread** in `bots-sessions-tasks.md`. It works on Desktop, and the highlight shows on all your devices.
 
 ### Do not disturb, with an end
-In **Settings › Appearance › Notices and focus**, the first line, **Do not disturb**, pauses the computer's alerts for **1 hour**, **2 hours**, **until 8 in the morning** or **until you turn it off**. While paused it shows when alerts come back and a **Resume alerts now** button; they come back on their own at that time.
+
+In **Settings › Appearance › Notices and focus**, the first line, **Do not disturb**, pauses your alerts, on the computer and on your phones, for **1 hour**, **2 hours**, **until 8 in the morning** or **until you turn it off**. On the phone it is in **Settings → Notifications**, under the same name: tap **Pause alerts** and choose. While paused it shows when alerts come back and a **Resume alerts now** button; they come back on their own at that time.
+
 - **What still alerts you:** a Bot that needs your answer, approval or plan review, and alerts about your account or computer security (such as a phone taking control of the screen). Everything else stays quiet: finished and failed jobs, mentions, bookings, a computer shared with you and skill pack updates. Berga does not interrupt either.
 - **Nothing is lost:** alerts held back stay in the Inbox and in the conversation, still count as unread, and are not sent again when the pause ends.
-- **It follows your account:** the choice is the same in every team and on every computer you are signed in to. Without a connection, the computer uses the last choice it read and still ends it on time.
-- It does not change Berga's Focus or Quiet hours, which keep their own settings. For now the pause does not silence the phone apps. Older self-hosted servers without this feature do not show the line.
+- **It follows your account:** the choice is the same in every team, on every computer and on every phone you are signed in to: pausing in one place pauses all. Without a connection, the computer uses the last choice it read and still ends it on time.
+- It does not change Berga's Focus or Quiet hours, which keep their own settings. On the phone, the number on the app icon keeps updating while paused, and on iPhone no new Live Activity card starts (one already showing keeps updating). Older self-hosted servers without this feature do not show it.
 
 ### Clicking a notification
+
 On the computer, clicking a Mexerica notification opens exactly what it was about and briefly outlines it: a mention opens the channel at that message; a Bot waiting for your approval or answer opens its card in the Inbox; a finished or failed job opens the conversation at its last reply or at the error. The click only works in the account and the team that are already open in the window that showed the notification: it never switches account or team, and it needs you to still have access to that conversation, which the app checks with the server before showing anything; if you change account or team while it is opening, it stops there. Otherwise nothing opens (the app tells you so when the team is not the open one). If the approval or question was already answered or expired, the app only tells you so, and the message that is gone is reported the same way. The click works while the app has a window open: with the app closed, it is not kept for later. When you click several notifications, the last click wins.
 
 ### Coming back after a restart
-When the desktop app closes, crashes or restarts, it reopens on the same conversation in each pane and, if a job was open over that conversation, on that same job. The app first asks the server whether you can still open them. If a job was deleted or you lost access, the conversation opens without it. If the server cannot be reached, the app keeps trying and does not forget where you were. Coming back does not resend messages already sent or restart a Bot's finished work. Two things that were still pending can continue without a click when the conversation or job reopens: a message you wrote while offline can be sent once there is a connection, and the Bot then replies to it; and a port forward that a Bot had asked this computer to start, and that was still waiting, can run again.
+
+When the desktop app closes, crashes or restarts, it reopens on the same conversation in each pane and, if a job was open over that conversation, on that same job. The app first asks the server whether you can still open them. If a job was deleted or you lost access, the conversation opens without it. If the server cannot be reached, the app keeps trying and does not forget where you were. Coming back does not resend messages already sent or restart a Bot's finished work. Two things that were still pending can continue without a click: a message you wrote while offline is sent once the app is open with a connection, and the Bot then replies to it; and, when its conversation or job reopens, a port forward that a Bot had asked this computer to start, and that was still waiting, can run again.
 
 ### Code & GitHub PR integration
+
 Inside repository views, inspect changed files, diffs, PR discussions, and check status, and submit **Approve**, **Request changes**, **Comment**, or **Merge** (merge commit, squash, or rebase) using your local `gh auth login` session.
 
 ### When a panel fails
+
 If one part of the window cannot be shown (a chat, a side panel, the sidebar, the top bar or a dialog), only that part is replaced by a short notice, **This panel could not be displayed.**, and the rest of the window keeps working. **Try again** redraws the panel and **Reload** reloads the window; a dialog notice also has **Close**. When the panel failed because the app was just updated in the background, the window reloads by itself once to pick up the new version; if that happens again within the hour, the notice says **A newer version is available, so this panel could not load. Reload to update.** instead. Switching to another conversation or view also clears the notice.
 
 ## Mobile (iOS & Android)
-- **Control Tower:** open **Shortcuts → Tower**. Tap a waiting job to read its conversation. If **Load more** appears, there may be more jobs even when this page is empty. If the connection fails, use **Try again**. Opening a job does not send another message.
+
+- **Control Tower:** open **Shortcuts → Tower**. Tap a waiting job to read its conversation. If **Load more** appears, there may be more jobs even when this page is empty. If the connection fails, use **Try again**. Opening a job does not send another message. **For you** lists Berga's private notices, with the same answers as Desktop, and **What Berga learned** undoes a rule. **Keep daily** makes the summary come every day. Sources, quiet hours and turning the summary off are set on Desktop.
 - **How to connect:** install the Mexerica app on iPhone/iPad (including iPhone Duo) or Android and **sign in with the same account** (Google, Apple on iOS, e-mail code, password + 2FA, or self-hosted HTTPS server). Your teams, **My Agents**, Berga & **Control Tower**, Jobs, Inbox, **Notes**, **People**, Projects, Vault, terminal, and remote desktop viewer (RFB/VNC) sync automatically.
-- **Navigation & Shortcuts drawer:** compact bottom bar (**Agents · Jobs · Inbox · Accounts**, with Search as a separate floating lens on iOS 26 or in the top bar on Android) and a leading **Shortcuts** drawer (tap the top-left menu button or swipe toward content on **My Agents**) with account switching, square monochrome Mexerica tiles (**Agents**, **Inbox**, **Calendar**, **Jobs**, **People**, **Notes**, **Tower**, **Plugins**, **MCP** — unavailable workspace shortcuts stay disabled), and quick links to **Computers**, **Vault**, and **Settings**. On **iPhone Duo** (iOS 27 / 27.1), the cover screen keeps the system vertical side tab rail with a floating header, unfolded landscape shows two panes side by side, unfolded portrait tucks the list into a drawer, and half-open Book/Laptop poses keep controls clear of the fold.
+- **Navigation & Shortcuts drawer:** bottom bar (**Bots · Inbox · Jobs · Search · Areas**, where **Areas** holds your account, team, Email, Notes, People, Control Tower, Computers, Vault, plugins and Settings) and a leading **Shortcuts** drawer (tap the top-left menu button or swipe toward content on **My Agents**) with account switching, square monochrome Mexerica tiles (**Agents**, **Inbox**, **Calendar**, **Jobs**, **People**, **Notes**, **Tower**, **Plugins**, **MCP** — unavailable workspace shortcuts stay disabled), and quick links to **Computers**, **Vault**, and **Settings**. On **iPhone Duo** (iOS 27 / 27.1), the cover screen keeps the system vertical side tab rail with a floating header, unfolded landscape shows two panes side by side, unfolded portrait tucks the list into a drawer, and half-open Book/Laptop poses keep controls clear of the fold.
+- **Bots page on iPhone, iPad and Android:** Berga is at the top in a card you can collapse or expand; tap **Ask Berga** to open the conversation. Pinned Bots appear as squares and also stay in the list. Each Bot's row shows its function as a tag (from the face chosen for it), moving dots while it works and a check when there is something new. When your server offers sections, the menu beside **Your Bots** groups them **By status** or **By section**. Questions for you stay in the **Inbox**.
+- **Jobs on iPhone, iPad and Android:** the menu beside **Your jobs** groups them **By status** (working now, waiting for you, finished) or **By project**. By project, each project shows how many jobs are working and waiting, with its jobs linked under it; tap the name to fold it. The menu on a project opens it or pins it to the top, and **Sort and pin projects** lets you drag them into your order. Order and pins are kept on that device. Jobs a Bot started appear while they run or wait for you, and stay on the Bot's page after that.
+- **Live voice on iPhone, iPad and Android:** the call stays in the conversation. A strip under the header shows who is speaking and for how long, with mute and **End**; you can keep reading and typing. Leaving the conversation, or sending the app to the background, ends the call. Dictation and reading aloud are off during a call. The pin button in a Bot's chat puts it among the pinned ones.
+- **Inbox and Search on iPhone, iPad and Android:** the **Inbox** holds everything that needs you: questions from Bots and jobs, Berga's proposals, and devices asking to enter your Vault (open the Vault to compare and approve them). The first question can be answered right in the list when it has up to three choices and nothing else to read. **Search** also finds projects and app areas such as Vault or Settings; when nothing is found, **Ask Berga** opens Berga with your text ready to send.
+- **Settings on iPhone, iPad and Android:** open **Areas → Settings**. Your accounts are at the top, then one row for each subject: **Appearance and language** (light, dark or automatic theme, language, Bot avatars, app icon), **Notifications**, **Voice and microphone**, **Conversations**, **Connectors**, **Vault**, **Computers**, **Security**, **Privacy**, **About Mexerica** and **Delete account**. The search field finds a page by the name of a setting inside it. Theme and language are kept on that device; on iPhone and iPad, close and open the app to see everything in the new language, while Android changes it right away. In the **Vault**, your entries and items come first, then its password and devices.
 - **Composer & approvals:** trailing composer controls follow the order **Live · Microphone · Send**, and tool approval cards present **Deny** and **Approve once** with balanced touch targets (44 pt on iOS, 48 dp on Android).
 - **Important limit:** Bots **do not run on phones**. You chat, approve Inbox cards, manage computers/Boxes, and control computer access permissions (`screen`, `apps`, `terminal`) from mobile. Holding a computer's screen on mobile pauses the Bot.
-- **Stop bots from the phone:** in computer access, each computer that reports whether its Bots are paused has **Stop bots** (*Parar Bots*). It asks for confirmation and says what stops: the screen, apps and terminal of that computer. The computer then shows **Bots paused on this computer**, and only the computer itself can resume them. Computers or servers on an older version show neither.
+- **Stop bots from the phone:** in computer access, each computer that reports whether its Bots are paused has **Stop bots** (_Parar Bots_). It asks for confirmation and says what stops: the screen, apps and terminal of that computer. The computer then shows **Bots paused on this computer**, and only the computer itself can resume them. Computers or servers on an older version show neither.
 - **Attachments in a chat:** the composer has **Take photo** (opens the camera; on iPhone it asks for camera access the first time), **Photos**, **Files** and **Paste**. The photo is sent with your message and the Bot sees it, in a new or an existing conversation. If a photo or file can't be used in that conversation, the app says so in your language: attach it again there and send.
-- **Notifications per phone:** in the account sheet you can turn **Notify when a reply is ready** on or off on each phone. With it off, the phone still alerts you only when a conversation needs you: approvals, questions, plans, errors and reminders. The unread badge keeps updating either way. The switch appears only when the server supports it.
-- **iOS extras:** supports **Device apps** (Calendar, Reminders, Contacts, Location — not Notes), home screen Widgets, Live Activities, and Share Extension. **Android** cannot connect Device apps; where the server supports it, **Account → Device apps** lists your devices and what each one can connect, read-only.
+- **Notifications per phone:** in **Settings → Notifications** you can turn **Notify when a reply is ready** on or off on each phone. With it off, the phone still alerts you only when a conversation needs you: approvals, questions, plans, errors and reminders. The unread badge keeps updating either way. The switch appears only when the server supports it. To pause alerts for a while on every device, use **Do not disturb**, just above it.
+- **iOS extras:** supports **Device apps** (Calendar, Reminders, Contacts, Location — not Notes), home screen Widgets, Live Activities, and Share Extension. **Android** cannot connect Device apps; where the server supports it, **Settings → Computers → Device apps** lists your devices and what each one can connect, read-only.
 - **Mobile onboarding status:** signed-out Cloud builds show an animated Welcome screen with language selection before sign-in (self-hosted goes straight to sign-in). The post-login free-computer Cloud Tour is currently disabled in mobile builds.
 
+### Places (iPhone and iPad)
+
+In **Settings → Places**, save where you work, study or live, up to 20 places: search for an address, use your current location or move the map, then choose **When I arrive**, **When I leave** or both. Mexerica then notices when you come within about 200 meters of the place and when you leave, even with the app closed, and shows the last arrival or departure.
+
+- **Permission:** iOS needs location set to **Always**, with **Precise Location** on. The page explains this before iOS asks. If you said no before, **Open Settings** takes you to the right screen.
+- **Privacy:** places and visits stay on that device. They are not sent to Mexerica or to your Bots, and they are not in backups. There is no history: only the last arrival and the last departure of each place are kept. Signing out erases them. The map and the address search are from Apple.
+- **Not available yet:** automations by place, such as sending a message when you arrive. Bots cannot see your places. Android does not have Places yet.
+
 ## Mexerica for Chrome (Extension, Manifest V3)
+
 Requires Chrome 120+ on desktop. Connects to Mexerica Cloud or self-hosted servers.
+
 - **Side panel per tab:** chat with Bots alongside any site, attach images, dictate voice, or toggle **Use this page** (reads URL, title, selection, and visible text — **never** reads `<input>` values).
 - **Visual annotations (`#1..#10`):** drop up to 10 numbered pins on page elements with notes and read-only React/Vue/Svelte tree inspection.
 - **Browser control (CDP):** opens background tabs in colored Tab Groups or a background window with **Ask before**, **Automatic**, or **Read-only** modes. Top overlay (`Approve` / `Decline` / `Stop` / `Continue`) automatically blocks password, card, and OTP fields, redacts credentials in DevTools, and detaches immediately when closed.
+- **Use my Chrome:** the side panel asks once whether Mexerica may use this Chrome. After **Use my Chrome**, the Bot can work in every open tab with the accounts already signed in there, without asking at each step: open sites, switch tabs, fill in and send forms, and download files. It works in tabs behind the one on screen, and what it does goes out in the person's name. Incognito tabs stay out of reach. Chrome may also ask about downloads; refusing only means the Bot does not learn the folder of a saved file.
+- **What still asks:** passwords, the vault or security codes, and payments wait for the person's **Approve**, or for the person to fill them in, in every mode. Parts of a page the extension cannot read, such as some embedded frames, ask too.
+- **Who can ask:** only the Bot's owner. In a group chat, a Slack or Discord thread or a shared conversation, the Bot uses the owner's Chrome only when the owner is the one asking. If a teammate, a teammate's Bot or an outside event such as a GitHub comment is part of the same turn, the Bot says that only its owner can ask to use the owner's Chrome and answers the rest normally. That includes a teammate who writes while the Bot is still working. The owner can ask again in a new message once that turn ends. Work the Bot hands to a helper or schedules for later follows whoever asked for it. In a workflow, once a teammate starts the run or moves it on (approves, asks for changes, tries again, skips or resumes), its next steps do not use the owner's Chrome. An automation uses it on its schedule or when its owner runs it, not when a webhook or an event of a connected account fires it. The direct conversation with the owner works as before, with no extra question.
+- **Taking it back:** open the extension's **Settings → Use of your Chrome → Turn off**. Work stops at once and the Bot goes back to the side panel's tab and the tabs it opens. Signing out also removes the permission.
 - **X (`@mexericabot`):** optional helper on `x.com`/`twitter.com` to draft replies to mentions — you always publish replies yourself; the extension never posts on its own.
 
 ## CLI (`mexerica`, Rust)
+
 Talks to the same API as Desktop for interactive terminal use and scripting.
+
 - In a terminal, run `mexerica --version` to see the installed CLI version. `mexerica update` is the CLI's update command; the app's About screen shows the version of that app, not the CLI.
 - Main commands: `login`, `logout`, `auth` (`status`, `list`, `switch`), `token`, `team`, `exec`, `resume`, `conversations`, `bots`, `agents` (the AIs available to Bots), `model`, `stop`, `triggers` (`usage`), `projects`, `files` (`list`, `usage`, `download`, `trash`, `restore`), `vault` (`enroll`, `devices`, `approve`, `confirm`, `remove-device`, `restart`, `password`, `set`, `get`, `list`, `rm`, `keygen`), `voice`, `transcription`, `private` (Incognito E2E chat over stdin/stdout, never written to disk), `agent`, `agent-profile`, `update`, and Linux-only `vps`.
+- In the interactive terminal, the once-a-day notice of unusual use appears below a reply that just ended, when no other device told it first.
 - Prebuilt CLI binaries are not yet published for general download; currently compiled from source (`apps/cli`).

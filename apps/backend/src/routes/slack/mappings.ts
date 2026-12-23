@@ -1,4 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+/* eslint-disable max-lines -- the origin's file plus the Mexerica changes */
 import { Hono } from 'hono'
 
 import { steerMembershipNotice } from '@/lib/agent/channel-membership-notice'
@@ -7,6 +8,7 @@ import { listChannelAgents } from '@/lib/agent/db/channel-agents'
 import { isChannel, ownsChannelAgent, removeChannelAgent } from '@/lib/agent/db/channels'
 import { AppError } from '@/lib/errors'
 import { getTeamMembers, getTeamsByIds } from '@/lib/identity'
+import { withoutHiddenSessions } from '@/lib/identity/token-team-scope'
 import { logEvent } from '@/lib/observability'
 import {
   deleteSlackChannelMapping,
@@ -25,7 +27,7 @@ import { resolveInstalledWorkspaceBot } from '@/lib/slack/installations'
 import { assertChannelMappingCreationAllowed } from '@/lib/slack/mapping-authorization'
 import { assertOwnersWordOnTurn } from '@/mexerica/owners-word'
 import { requireAuth } from '@/middleware/auth'
-import { resolveVerifiedTeamId } from '@/routes/agent'
+import { resolveVerifiedTeamId } from '@/routes/agent/team-scope'
 import { normalizeSlackId, requireTeamAdmin, serializeMapping } from '@/routes/slack/shared'
 
 import type { AuthVariables } from '@/middleware/auth'
@@ -116,6 +118,7 @@ export function registerSlackMappingRoutes(
       .find({
         teamId,
         userId: c.get('userId'),
+        ...withoutHiddenSessions(),
         avatar: { $exists: true },
         kind: { $ne: 'channel' },
         archivedAt: { $exists: false },

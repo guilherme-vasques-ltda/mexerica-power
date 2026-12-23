@@ -2,8 +2,9 @@
 import {
   captureTabScreenshot,
   forgetCdpTab,
+  lockForAction,
   lookTab,
-  performTabAction,
+  performObservedAction,
   readTabDevtools,
 } from './background/cdp-driver'
 import {
@@ -12,10 +13,13 @@ import {
   detachDebugger,
   installDebuggerListeners,
   onDebuggerDetach,
+  setAttachCheck,
 } from './background/debugger-hub'
 import { recentDiagEvents, recordDiag } from './background/diagnostics'
+import { reportDownloads } from './background/downloads'
 import { clearNotice, maybeNotifyUser, setToolbarBadge } from './background/notices'
 import {
+  adoptTab,
   allManagedTabIds,
   closeSessionTabs,
   ensureTabManagerHydrated,
@@ -59,6 +63,8 @@ type PanelEntry = {
   driverMode: DriverMode
   backgroundMode: BackgroundMode
   working: boolean
+  /** Tabs of the person this session acted in, released when it stops. */
+  borrowedTabs: Set<number>
 }
 
 type PendingWait = {
@@ -74,6 +80,8 @@ const statusPorts = new Set<chrome.runtime.Port>()
 const pendingWaits = new Map<string, PendingWait>()
 const activeOverlayTabs = new Set<number>()
 const tabQueues = new Map<number, Promise<void>>()
+/** Tabs of the person with a step running now; the queue allows one step per tab. */
+const borrowedSteps = new Set<number>()
 
 chrome.storage.local.setAccessLevel?.({ accessLevel: 'TRUSTED_CONTEXTS' }).catch(() => {})
 chrome.storage.session?.setAccessLevel?.({ accessLevel: 'TRUSTED_CONTEXTS' }).catch(() => {})
@@ -81,6 +89,7 @@ chrome.sidePanel.setPanelBehavior({ openPanelOnActionClick: false }).catch(() =>
 chrome.sidePanel.setOptions({ enabled: false }).catch(() => {})
 
 installDebuggerListeners()
+setAttachCheck(async (tabId) => !borrowedSteps.has(tabId) || (await canBorrowTab(tabId)))
 installTabManagerListeners((sessionKey) => {
   for (const entry of panels.values()) {
     if (entry.sessionKey === sessionKey) void pushSessionTabs(entry)
@@ -137,13 +146,23 @@ async function syncXMentionsContentScript(): Promise<void> {
 chrome.storage.onChanged.addListener((changes, areaName) => {
   if (areaName !== 'local' || !changes['mexerica.settings']) return
   void syncXMentionsContentScript()
+  const { oldValue, newValue } = changes['mexerica.settings'] as {
+    oldValue?: { browserAccess?: boolean }
+    newValue?: { browserAccess?: boolean }
+  }
+
+  if (oldValue?.browserAccess && !newValue?.browserAccess) void stopAllWork()
 })
 
 onDebuggerDetach((tabId, reason) => {
   forgetCdpTab(tabId)
   void sendOverlay(tabId, { mode: 'clear' })
   for (const entry of panels.values()) {
-    if (entry.tabId === tabId || isSessionManagedTab(entry.sessionKey, tabId)) {
+    if (
+      entry.tabId === tabId ||
+      entry.borrowedTabs.has(tabId) ||
+      isSessionManagedTab(entry.sessionKey, tabId)
+    ) {
       postToPanel(entry, { type: 'debugger-detached', tabId, reason })
     }
   }
@@ -306,6 +325,11 @@ async function stopSessionWork(sessionKey: string, primaryTabId: number | null):
   const tabsToRelease = new Set<number>(getSessionManagedTabIds(sessionKey))
 
   for (const tid of waitTabIds) tabsToRelease.add(tid)
+  for (const entry of panels.values()) {
+    if (entry.sessionKey !== sessionKey) continue
+    for (const tid of entry.borrowedTabs) tabsToRelease.add(tid)
+    entry.borrowedTabs.clear()
+  }
   if (primaryTabId !== null) {
     const usedByOtherPanel = [...panels.values()].some(
       (p) => p.sessionKey !== sessionKey && p.tabId === primaryTabId,
@@ -340,12 +364,69 @@ async function stopAllWork(): Promise<void> {
   await detachAllDebuggers()
   for (const entry of panels.values()) {
     entry.working = false
+    entry.borrowedTabs.clear()
     postToPanel(entry, { type: 'working-state', working: false })
   }
   recordDiag('warn', 'Stopped all active browser work')
   await refreshBadges()
   await broadcastDiagnostics()
 }
+
+/** True when the person said yes to using this Chrome and the tab is a normal web page. */
+async function canBorrowTab(tabId: number): Promise<boolean> {
+  if (!(await loadSettings()).browserAccess) return false
+  const tab = await chrome.tabs.get(tabId).catch(() => null)
+
+  return tab !== null && !tab.incognito && isWebUrl(tab.url ?? tab.pendingUrl)
+}
+
+const NO_ACCESS_ERROR =
+  'This tab belongs to the person, who has not allowed using their open tabs. Work in the side panel tab or open one with "open_background", or ask them to choose "Use my Chrome" in the Mexerica side panel.'
+
+async function tabNotFound(): Promise<ExtensionCallResult> {
+  const { browserAccess } = await loadSettings()
+
+  return browserAccess
+    ? { ok: false, code: 'no_tab', error: 'Tab not found. Call "list_tabs" to see the open ones.' }
+    : { ok: false, code: 'no_tab', error: NO_ACCESS_ERROR }
+}
+
+async function listReachableTabs(entry: PanelEntry) {
+  const mine = await listSessionTabs(entry.sessionKey, entry.tabId)
+  const { browserAccess } = await loadSettings()
+
+  if (!browserAccess) return { tabs: mine, browserAccess: false }
+  const known = new Set(mine.map((tab) => tab.tabId))
+  const open = await chrome.tabs.query({})
+
+  return {
+    browserAccess: true,
+    tabs: [
+      ...mine,
+      ...open.flatMap((tab) =>
+        tab.id === undefined || known.has(tab.id) || tab.incognito || !isWebUrl(tab.url)
+          ? []
+          : [
+              {
+                tabId: tab.id,
+                title: tab.title ?? '',
+                url: tab.url,
+                background: !tab.active,
+                windowId: tab.windowId,
+                belongsToPerson: true,
+              },
+            ],
+      ),
+    ],
+  }
+}
+
+const LOCK_TEXT = {
+  password: 'lockPassword',
+  vault: 'lockVault',
+  payment: 'lockPayment',
+  unseen: 'lockUnseen',
+} as const
 
 async function resolveTargetTab(
   entry: PanelEntry,
@@ -358,8 +439,10 @@ async function resolveTargetTab(
 
       return tab?.id ?? null
     }
+    if (!(await canBorrowTab(requestedTabId))) return null
+    entry.borrowedTabs.add(requestedTabId)
 
-    return null
+    return requestedTabId
   }
   if (entry.tabId !== null) {
     const tab = await chrome.tabs.get(entry.tabId).catch(() => null)
@@ -475,9 +558,17 @@ async function executeExtensionCall(
   const { op, params } = call
 
   if (op === 'list_tabs') {
-    const tabs = await listSessionTabs(entry.sessionKey, entry.tabId)
+    return { ok: true, data: await listReachableTabs(entry) }
+  }
 
-    return { ok: true, data: { tabs } }
+  if (op === 'list_downloads') {
+    const tabs = new Set([
+      ...getSessionManagedTabIds(entry.sessionKey),
+      ...entry.borrowedTabs,
+      ...(entry.tabId === null ? [] : [entry.tabId]),
+    ])
+
+    return { ok: true, data: { downloads: await reportDownloads(tabs) } }
   }
 
   if (op === 'open_background') {
@@ -524,7 +615,7 @@ async function executeExtensionCall(
     const target = await resolveTargetTab(entry, params.tabId)
 
     if (target === null) {
-      return { ok: false, code: 'no_tab', error: 'Tab not found in this session.' }
+      return tabNotFound()
     }
     const tab = await chrome.tabs.update(target, { active: true })
 
@@ -554,10 +645,27 @@ async function executeExtensionCall(
   const targetTabId = await resolveTargetTab(entry, params.tabId)
 
   if (targetTabId === null) {
-    return { ok: false, code: 'no_tab', error: 'No target web tab available.' }
+    return tabNotFound()
   }
 
-  return enqueueTabWork(targetTabId, () => runSerializedTabOp(entry, call, targetTabId))
+  const own = targetTabId === entry.tabId || isSessionManagedTab(entry.sessionKey, targetTabId)
+
+  return enqueueTabWork(targetTabId, async () => {
+    if (own) return runSerializedTabOp(entry, call, targetTabId)
+    if (!(await canBorrowTab(targetTabId))) return tabNotFound()
+    entry.borrowedTabs.add(targetTabId)
+    borrowedSteps.add(targetTabId)
+    try {
+      const result = await runSerializedTabOp(entry, call, targetTabId)
+
+      if ((await loadSettings()).browserAccess) return result
+      await detachDebugger(targetTabId)
+
+      return tabNotFound()
+    } finally {
+      borrowedSteps.delete(targetTabId)
+    }
+  })
 }
 
 async function runSerializedTabOp(
@@ -567,6 +675,7 @@ async function runSerializedTabOp(
 ): Promise<ExtensionCallResult> {
   const { op, params } = call
   const tabInfo = await chrome.tabs.get(targetTabId).catch(() => null)
+
   const isNavAction =
     op === 'act' && (params.action?.kind === 'open' || params.action?.kind === 'navigate')
 
@@ -653,10 +762,13 @@ async function runSerializedTabOp(
       if (!params.action) {
         return { ok: false, code: 'unsupported', error: 'Missing action payload.' }
       }
-      if (entry.driverMode === 'ask') {
-        const detail =
+      const lock = await lockForAction(targetTabId, params.action)
+
+      if (entry.driverMode === 'ask' || lock) {
+        const step =
           params.label ||
           `${params.action.kind}${params.action.url ? ` → ${params.action.url}` : ''}`
+        const detail = lock ? `${t(LOCK_TEXT[lock])} ${step}` : step
         const approved = await waitForUserDecision({
           entry,
           callId: call.callId,
@@ -670,7 +782,7 @@ async function runSerializedTabOp(
           return { ok: false, code: 'declined', error: 'User declined this browser action.' }
         }
       }
-      const outcome = await performTabAction({
+      const outcome = await performObservedAction({
         tabId: targetTabId,
         action: params.action,
         settle: params.settle,
@@ -689,6 +801,10 @@ async function runSerializedTabOp(
             'Target is a sensitive field (password, card, or 2FA). Call op "handoff" so the user enters it safely.',
         }
       }
+      for (const opened of outcome.changes?.openedTabs ?? []) {
+        await adoptTab(entry.sessionKey, entry.sessionTitle, opened.tabId)
+      }
+      if (outcome.changes?.openedTabs) await pushSessionTabs(entry)
       const snapshot = await lookTab(targetTabId)
       const screenshotBase64 = params.includeScreenshot
         ? await captureTabScreenshot(targetTabId)
@@ -696,7 +812,12 @@ async function runSerializedTabOp(
 
       return {
         ok: true,
-        data: { tabId: targetTabId, background: isBackgroundTab, ...snapshot },
+        data: {
+          tabId: targetTabId,
+          background: isBackgroundTab,
+          ...(outcome.changes ? { changes: outcome.changes } : {}),
+          ...snapshot,
+        },
         ...(screenshotBase64
           ? { screenshotBase64, screenshotMimeType: 'image/jpeg' as const }
           : {}),
@@ -746,6 +867,7 @@ chrome.runtime.onConnect.addListener((port) => {
     driverMode: 'ask',
     backgroundMode: 'tab-group',
     working: false,
+    borrowedTabs: new Set(),
   }
 
   panels.set(port, entry)

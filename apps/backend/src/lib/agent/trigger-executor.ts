@@ -42,6 +42,8 @@ type TriggerFireOptions = {
   fireId?: string
   /** A scheduled fire's slot, from its scheduler, however late it arrives (MEP-781). */
   scheduledFor?: Date
+  /** Mexerica (MEP-1790): the owner watches this run, so what it asks waits for them. The `permissionBasis` it runs. */
+  rehearsal?: string
 }
 
 export async function executeTrigger(
@@ -95,6 +97,7 @@ export async function fireTrigger(
       ? { scheduledFor: options.scheduledFor }
       : {}),
     ...(gateOutcome.result?.consentStamp ? { gateConsent: gateOutcome.result.consentStamp } : {}),
+    ...(options.rehearsal ? { rehearsal: options.rehearsal } : {}),
   })
 
   return { sessionId: target.sessionId, run }
@@ -155,11 +158,16 @@ function withGateNote(text: string, outcome: { result?: { wakeNote?: string } })
   return note ? `${text}\n\n${note}` : text
 }
 
-/** A fire is the Trigger speaking, never the owner: shown and attributed as such. */
-export function triggerMetadata(trigger: AgentTrigger): MessageMetadata {
+/**
+ * A fire is the Trigger speaking, never the owner: shown and attributed as such. Mexerica: a delivery
+ * from outside is not only its owner's request; the schedule and the owner's own run are.
+ */
+export function triggerMetadata(
+  trigger: AgentTrigger,
+  runKind?: ConversationTriggerRunKind,
+): MessageMetadata {
   const triggerId = trigger._id!.toHexString()
-
-  return withAskedBy(
+  const metadata = withAskedBy(
     systemSender(
       `${TRIGGER_SENDER_PREFIX}${triggerId}`,
       trigger.name,
@@ -167,6 +175,10 @@ export function triggerMetadata(trigger: AgentTrigger): MessageMetadata {
     ),
     trigger.userId,
   )
+
+  return runKind === 'webhook' || runKind === 'event'
+    ? { ...metadata, askedByOthers: true }
+    : metadata
 }
 
 /**
@@ -184,6 +196,7 @@ export async function deliverToTargetSession(
     scheduledFor?: Date
     gateConsent?: string
     heldMessage?: true
+    rehearsal?: string
   },
 ): Promise<{ run: Promise<unknown> }> {
   const triggerId = trigger._id!.toHexString()
@@ -202,7 +215,7 @@ export async function deliverToTargetSession(
     await postChannelMessage(target, {
       id: messageId,
       text,
-      metadata: triggerMetadata(trigger),
+      metadata: triggerMetadata(trigger, delivery.trigger.kind),
       ...(trigger.notifyMode === 'news' ? { newsOnly: true as const } : {}),
     })
     await recordTriggerRan(triggerId, runDeps(), delivery.scheduledFor)
@@ -229,11 +242,13 @@ export async function deliverToTargetSession(
         ...(delivery.scheduledFor ? { scheduledFor: delivery.scheduledFor.toISOString() } : {}),
         ...(delivery.gateConsent ? { gateConsent: delivery.gateConsent } : {}),
         ...(delivery.heldMessage ? { heldMessage: delivery.heldMessage } : {}),
+        // Alone, so nothing else that waits joins a run its owner is answering.
+        ...(delivery.rehearsal ? { rehearsal: delivery.rehearsal, ownTurn: true as const } : {}),
       },
       target,
       text,
       'agent.resource',
-      withTriggerEventSpans(triggerMetadata(trigger), delivery.outside),
+      withTriggerEventSpans(triggerMetadata(trigger, delivery.trigger.kind), delivery.outside),
     ),
   )
 }

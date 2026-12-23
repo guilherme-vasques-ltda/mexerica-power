@@ -15,6 +15,8 @@ data class WhatsappCapabilities(
     val localDisconnect: Boolean,
     /** The inbox routes (`/contacts`) exist on this server. */
     val inbox: Boolean = false,
+    /** The bridge and the message content live on the bot's own computer. */
+    val host: Boolean = false,
 )
 
 data class WhatsappSettings(
@@ -23,6 +25,8 @@ data class WhatsappSettings(
     val power: String,
     val sendMode: String,
     val retentionDays: Int?,
+    /** False only when the server says the owner picked none yet, so none is applied. */
+    val retentionChosen: Boolean = true,
 )
 
 /** Why the bot's last WhatsApp turn did not run; only on a server that reports it. */
@@ -44,6 +48,9 @@ data class Transcription(val audio: Boolean, val video: Boolean, val contacts: S
 object WhatsappContract {
     /** The risk notice this app has a translation for; a newer one asks for a newer app before pairing. */
     const val RISK_NOTICE_VERSION = 1
+
+    /** How a disconnect ended when something kept on the bot's computer was not deleted. */
+    const val CONTENT_LEFT = "content-left"
     val STATES = listOf("off", "pairing", "connected", "reconnecting", "needs-reconnect")
     val WAKE = listOf("on-demand", "each-message", "interval")
     val POWER = listOf("view", "reply-direct", "reply-groups")
@@ -55,6 +62,9 @@ object WhatsappContract {
     val TRANSCRIPTION_CONTACTS = listOf("marked", "all")
     private val INTERVALS = listOf(15, 30, 60, 180, 360, 720, 1440)
     private val PHONE = Regex("^\\d{8,15}$")
+
+    fun disconnectResult(body: JsonValue?): String? =
+        if (body?.get("contentLeft")?.boolValue == true) CONTENT_LEFT else body?.get("result")?.stringValue
 
     /** Null for anything but version 1 with code pairing: the screen then stays hidden, as on an older server. */
     fun parseCapabilities(body: JsonValue?): WhatsappCapabilities? {
@@ -74,6 +84,7 @@ object WhatsappContract {
             retentionDays = json["inbox"]?.get("retentionDays")?.arrayValue.orEmpty().mapNotNull { it.numberValue?.toInt() },
             localDisconnect = json["disconnect"]?.get("local")?.boolValue == true,
             inbox = json["inbox"] is JsonValue.Obj,
+            host = json["host"]?.boolValue == true,
         )
     }
 
@@ -91,6 +102,7 @@ object WhatsappContract {
                 power = settings?.get("power")?.stringValue ?: "view",
                 sendMode = settings?.get("sendMode")?.stringValue ?: "ask",
                 retentionDays = settings?.get("retentionDays")?.numberValue?.toInt(),
+                retentionChosen = settings?.get("retentionChosen")?.boolValue != false,
             ),
             riskAccepted = json["riskAccepted"]?.boolValue == true,
             turnRefusal = json["turnRefusal"]?.let { refusal ->

@@ -34,6 +34,9 @@
     <string name="mexerica_whatsapp_send_ask">Eporandu chéve marandu mboyve</string>
     <string name="mexerica_whatsapp_send_auto">Emondo oporandu’ỹre</string>
     <string name="mexerica_whatsapp_retention_label">Eñongatu marandu</string>
+    <string name="mexerica_whatsapp_retention_unset">Ndojeporavói gueteri</string>
+    <string name="mexerica_whatsapp_retention_help">Ohasa rire ko ára, umi marandu oñembogue avei Bot komputadóragui.</string>
+    <string name="mexerica_whatsapp_retention_unset_help">Neiporavói aja, umi marandu opyta Bot komputadórape, ha katu osẽ app-gui 90 ára rire.</string>
     <plurals name="mexerica_whatsapp_days">
         <item quantity="one">%1$d ára</item>
         <item quantity="other">%1$d ára</item>
@@ -63,6 +66,7 @@
     <string name="mexerica_whatsapp_disconnect_title">Ojedesconecta WhatsApp?</string>
     <string name="mexerica_whatsapp_disconnect_body">Bot opytáta omoñe’ẽ’ỹre ko número.</string>
     <string name="mexerica_whatsapp_disconnect_stopped">Ojepe’a ápe. Ojechauka gueteri ramo, eipe’a WhatsApp-pe.</string>
+    <string name="mexerica_whatsapp_disconnect_content_left">Oĩ gueteri WhatsApp dato bot komputadórape. Eñeha’ã jey hag̃ua embogue, embojoaju WhatsApp ha eipe’a jey peteĩ jey.</string>
     <string name="mexerica_whatsapp_error_unavailable">WhatsApp ndaipóri ko’ág̃a. Eha’ã upéi.</string>
     <string name="mexerica_whatsapp_error_failed">WhatsApp nombohováiri. Eha’ã jey.</string>
     <string name="mexerica_whatsapp_error_already_linked">Ko Bot oguerekóma número. Eipe’a raẽ.</string>

@@ -20,6 +20,8 @@ import { publicSearchUnavailable } from '@/mexerica/engine/public-search-policy'
 import { IDLE_COMPACTION_SOURCE } from '@/mexerica/idle-compaction/policy'
 import { triggerTurnLimits } from '@/mexerica/trigger-timeout'
 import { isPauseNote } from '@/mexerica/turn-pause/actor'
+import { chatDrawsCard } from '@/mexerica/turn-pause/chat'
+import { TurnPaused } from '@/mexerica/turn-pause/guard'
 
 import { ensurePreviewChannelCredentialsSafe } from './chat-preview-credentials'
 import { isHeadlessPublicSearch, runClaudeCodePreviewChatTurn } from './chat-preview-turn'
@@ -269,6 +271,8 @@ export async function executeAgentForTrigger(params: TriggerRunParams): Promise<
       origin: params.origin ?? 'user',
       botTopicQuestionIds: params.botTopicQuestionIds,
       scheduledTriggerId: params.scheduledTriggerId,
+      automationId: params.automationId,
+      rehearsal: params.rehearsal,
       ...triggerTurnLimits(params.triggerTimeoutSeconds, HEADLESS_TURN_DEADLINE_MS),
       turnSource: source,
       compactionTarget: params.compactionTarget,
@@ -278,10 +282,12 @@ export async function executeAgentForTrigger(params: TriggerRunParams): Promise<
       // triggers, agent threads and resource events act as the session owner.
       humanTurn,
       // The app that pressed a pause's button draws the card, so the same loop can pause again.
-      turnPauseClient: isPauseNote({
-        source,
-        metadata: messages.at(-1)?.metadata as MessageMetadata | undefined,
-      }),
+      // In a chat, the app its last person wrote in says whether it draws it (MEP-1787).
+      turnPauseClient:
+        isPauseNote({
+          source,
+          metadata: messages.at(-1)?.metadata as MessageMetadata | undefined,
+        }) || (await chatDrawsCard(params.channelIds)),
       messages,
       firstMessage,
       locale,
@@ -363,6 +369,9 @@ export async function executeAgentForTrigger(params: TriggerRunParams): Promise<
       }
       finishAgentRun(activeRun)
     }
+    // A paused turn did not fail: its card owns what comes next, so its chat gets no error line.
+    if (activeRun.abortController.signal.reason instanceof TurnPaused)
+      return { status: 'completed', finishReason: 'cancelled' }
     throw err
   }
 }

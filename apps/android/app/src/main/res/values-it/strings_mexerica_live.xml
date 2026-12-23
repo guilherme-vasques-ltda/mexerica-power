@@ -28,9 +28,6 @@
     <string name="mexerica_live_loading">Caricamento…</string>
     <string name="mexerica_live_call">Chiama Bot</string>
     <string name="mexerica_live_connecting">Connessione…</string>
-    <string name="mexerica_live_listening">In ascolto</string>
-    <string name="mexerica_live_speaking">Sta parlando</string>
-    <string name="mexerica_live_muted">Disattivato</string>
     <string name="mexerica_live_mute">Muto</string>
     <string name="mexerica_live_unmute">Riattiva</string>
     <string name="mexerica_live_hang_up">Riaggancia</string>
@@ -39,8 +36,6 @@
     <string name="mexerica_live_ended_silence">La telefonata terminò dopo un lungo silenzio.</string>
     <string name="mexerica_live_error_microphone">Consenti il microfono per chiamare il Bot.</string>
     <string name="mexerica_live_error_connection">La chiamata è caduta.</string>
-    <string name="mexerica_live_show">Aperto</string>
-    <string name="mexerica_live_show_chat">Mostra la chat</string>
     <string name="mexerica_live_ended_goodbye">La telefonata si è conclusa con un arrivederci.</string>
     <string name="mexerica_live_ended_limit">La chiamata ha raggiunto il limite di tempo.</string>
     <string name="mexerica_live_ended_provider">Il fornitore vocale ha chiuso la chiamata. Riprova.</string>
@@ -48,6 +43,7 @@
     <string name="mexerica_live_ended_server">Il server si è riavviato. Richiama tra un momento.</string>
     <string name="mexerica_live_ended_consent">La chiamata è terminata perché la condivisione AI o l\'accesso a questo account sono cambiati.</string>
     <string name="mexerica_live_ended_connection">La chiamata ha raggiunto il limite di tempo. Puoi richiamare.</string>
+    <string name="mexerica_live_ended_lost">La connessione al servizio vocale si è interrotta e non è stato possibile ripristinarla. Richiama.</string>
     <string name="mexerica_live_ending">La chiamata termina tra %1$d s.</string>
     <string name="mexerica_live_ending_silence">La chiamata termina tra %1$d s per silenzio. Parla per continuare.</string>
     <string name="mexerica_live_ending_limit">La chiamata raggiunge il suo limite di tempo in %1$d s.</string>

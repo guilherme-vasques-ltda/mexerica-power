@@ -16,6 +16,7 @@ function routes({ auth = {}, on = true, saved = true } = {}) {
     read: mock(async (..._args: unknown[]) => view),
     save: mock(async (..._args: unknown[]) => saved),
     claim: mock(async (..._args: unknown[]) => true),
+    terminal: mock(async (..._args: unknown[]) => ({ title: 'Far above', body: 'Estimate' })),
   }
   const app = new Hono<{ Variables: TeamAuthVariables }>()
 
@@ -74,6 +75,28 @@ test('is absent when off, for a Bot’s run and for the CLI, and for a closing a
   for (const options of [{ on: false }, { auth: { agentRun: {} } }, { auth: { cliToken: {} } }])
     expect((await routes(options).app.request('/?timeZone=UTC')).status).toBe(404)
   expect((await routes({ saved: false }).send('PUT', '/', { enabled: true })).status).toBe(404)
+})
+
+test('the CLI signed in as the person takes the notice and nothing else; a Bot’s token takes none', async () => {
+  const personal = routes({ auth: { cliToken: { kind: 'personal' } } })
+  const body = { language: 'pt-BR' }
+
+  expect(await (await personal.send('POST', '/terminal', body)).json()).toEqual({
+    notice: { title: 'Far above', body: 'Estimate' },
+  })
+  expect(personal.deps.terminal.mock.calls[0]).toEqual([
+    { userId: 'ana', teamId: 'team', teamRole: 'VIEWER' },
+    'pt-BR',
+  ])
+  expect((await personal.send('PUT', '/', { enabled: false })).status).toBe(404)
+  expect((await personal.send('POST', '/shown', { day: '2026-12-22' })).status).toBe(404)
+  expect((await personal.send('POST', '/terminal', { ...body, userId: 'bia' })).status).toBe(400)
+  for (const options of [
+    { on: false },
+    { auth: { cliToken: { kind: 'agent' } } },
+    { auth: { agentRun: {} } },
+  ])
+    expect((await routes(options).send('POST', '/terminal', body)).status).toBe(404)
 })
 
 test('a check that throws or fails never reaches the turn, and counts for who sent it', async () => {

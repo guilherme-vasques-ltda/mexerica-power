@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_notices_title">Para si</string>
+    <string name="mexerica_notices_load_failed">Não foi possível carregar seus avisos.</string>
+    <string name="mexerica_notices_save_failed">Não foi possível guardar</string>
+    <string name="mexerica_notices_rules_full">Atingiu o limite de regras. Anule uma em O que o Berga aprendeu.</string>
+    <string name="mexerica_notices_learned_now">O Berga aprendeu com as suas respostas</string>
+    <string name="mexerica_notices_undo">Desfazer</string>
+    <string name="mexerica_notices_dismiss">Dispensar</string>
+    <string name="mexerica_notices_urgent">Urgente</string>
+    <string name="mexerica_notices_sooner">Mais cedo</string>
+    <string name="mexerica_notices_later">Mais tarde</string>
+    <string name="mexerica_notices_not_needed">Não era preciso</string>
+    <string name="mexerica_notices_twice">Duas vezes seguidas: %1$s</string>
+    <string name="mexerica_notices_effect_sooner">Aparece na altura</string>
+    <string name="mexerica_notices_effect_later">Vai para o resumo diário</string>
+    <string name="mexerica_notices_effect_never">Não aparece</string>
+    <string name="mexerica_notices_kept">Guardados para o resumo diário</string>
+    <string name="mexerica_notices_learned">O que o Berga aprendeu</string>
+    <string name="mexerica_notices_learned_help">Duas respostas iguais seguidas tornam-se uma regra. Pode anulá-la aqui.</string>
+    <string name="mexerica_notices_learned_none">Ainda não aprendeu nada.</string>
+    <string name="mexerica_notices_held">Retidos agora: %1$d</string>
+    <string name="mexerica_notices_mail">E-mail</string>
+    <string name="mexerica_notices_meetings">Reuniões</string>
+    <string name="mexerica_notices_pull">Pull request desbloqueado</string>
+    <string name="mexerica_notices_keep_daily">Manter diário</string>
+    <string name="mexerica_notices_keep_daily_help">O resumo chega todos os dias, mesmo sem ser lido.</string>
+    <string name="mexerica_notices_pace">Resumo diário a cada %1$d dias enquanto os últimos ficam sem leitura.</string>
+</resources>

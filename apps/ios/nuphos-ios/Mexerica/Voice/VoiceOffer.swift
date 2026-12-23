@@ -84,7 +84,7 @@ final class VoiceOffer {
         case .unconfirmed:
             throw Whisper.Failure(errorDescription: String(localized: "Could not reach the voice provider. Try again."))
         case .lost:
-            throw Whisper.Failure(errorDescription: String(localized: "The voice key you chose is not working. Change it in Account > Voice."))
+            throw Whisper.Failure(errorDescription: String(localized: "The voice key you chose is not working. Change it in Settings > Voice."))
         }
     }
 

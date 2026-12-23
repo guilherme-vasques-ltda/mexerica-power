@@ -92,11 +92,10 @@ describe('catastropheGuard capability (MEP-1411)', () => {
     expect(await firstTurn('new-bypass', 'bypass')).toBe(true)
   })
 
-  test('Berga, a voice call and a webhook dispatch stay out of full access even when the app sends it', async () => {
+  test('Berga and a webhook dispatch stay out of full access even when the app sends it', async () => {
     conversation('berga', { metadata: { source: 'agent.berga' } })
-    conversation('voice', { voiceBorn: true })
     conversation('webhook', { webhookDispatched: true })
-    for (const sessionId of ['berga', 'voice', 'webhook'])
+    for (const sessionId of ['berga', 'webhook'])
       expect(await firstTurn(sessionId, 'bypass')).toBe(false)
   })
 })

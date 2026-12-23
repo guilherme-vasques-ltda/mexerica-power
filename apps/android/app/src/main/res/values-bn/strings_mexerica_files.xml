@@ -46,7 +46,7 @@
     <string name="mexerica_files_back">ফিরে</string>
     <string name="mexerica_files_retry">আবার চেষ্টা করুন</string>
     <plurals name="mexerica_files_count">
-        <item quantity="one">1টি ফাইল</item>
+        <item quantity="one">%1$dটি ফাইল</item>
         <item quantity="other">%1$dটি ফাইল</item>
     </plurals>
 </resources>

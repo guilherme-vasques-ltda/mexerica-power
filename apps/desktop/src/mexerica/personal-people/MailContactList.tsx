@@ -1,11 +1,18 @@
+import { useRef } from 'react'
+
 import { Checkbox } from '../../components/ui/checkbox'
 import { fieldClass } from '../../components/ui/input-group'
 import { AppSelect } from '../../components/ui/select'
 import { locale, t } from '../../i18n'
+import { useVirtualRows } from '../virtual-rows/useVirtualRows'
 
 import type { MailSuggestion } from '../../../../../packages/personal-areas/src/people-from-mail'
 
 export type MailRow = MailSuggestion & { chosen: boolean; fill: boolean }
+
+/** Below this many rows every row is drawn; above it, only the ones in view. */
+const VIRTUAL_FROM = 40
+const ROW_HEIGHT = 71
 
 const day = (date: string) =>
   new Date(date).toLocaleDateString(locale, { day: 'numeric', month: 'short' })
@@ -20,10 +27,44 @@ export function MailContactList({
   disabled: boolean
   onChange: (address: string, next: Partial<MailRow>) => void
 }) {
+  const list = useRef<HTMLUListElement>(null)
+  const virtual = rows.length > VIRTUAL_FROM
+  const { virtualizer, margin } = useVirtualRows(list, {
+    count: rows.length,
+    getItemKey: (index) => rows[index].address,
+    estimateSize: () => ROW_HEIGHT,
+    enabled: virtual,
+  })
+  const drawn = virtualizer.getVirtualItems()
+  const first = drawn.at(0)
+  const last = drawn.at(-1)
+  const shown = virtual
+    ? drawn.map(({ index }) => ({ row: rows[index], index }))
+    : rows.map((row, index) => ({ row, index }))
+
   return (
-    <ul className="divide-y divide-main rounded-md border border-main" aria-label={t('People')}>
-      {rows.map((row) => (
-        <li key={row.address} className="flex items-start gap-3 px-3 py-2">
+    <ul
+      ref={list}
+      className="rounded-md border border-main"
+      aria-label={t('People')}
+      style={
+        virtual
+          ? {
+              paddingTop: first ? first.start - margin : 0,
+              paddingBottom: virtualizer.getTotalSize() - (last ? last.end - margin : 0),
+            }
+          : undefined
+      }
+    >
+      {shown.map(({ row, index }) => (
+        <li
+          key={row.address}
+          ref={virtual ? virtualizer.measureElement : undefined}
+          data-index={index}
+          aria-setsize={rows.length}
+          aria-posinset={index + 1}
+          className="flex items-start gap-3 border-b border-main px-3 py-2 last:border-b-0"
+        >
           <Checkbox
             className="mt-2"
             aria-label={row.address}

@@ -257,7 +257,7 @@ export async function handleLarkMessage(
         agentUserId: thread.agentUserId,
         sessionId: thread.sessionId,
         // Act as the mapped user, run-scoped token (same shape as trigger fires).
-        nuphosToken: signNuphosToken(thread.agentUserId, 60 * 60 * 8),
+        nuphosToken: signNuphosToken(thread.agentUserId, 60 * 60 * 8, thread.sessionId),
         messages,
         firstMessage: text,
         sender: { openId, displayName: senderName },

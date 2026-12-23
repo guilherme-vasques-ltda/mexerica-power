@@ -17,6 +17,7 @@ import { anchorSchema, boardsInScope, moveInOrder } from '@/lib/agent/board-orde
 import { isBot } from '@/lib/agent/db/access'
 import { agentConversations } from '@/lib/agent/db/shared'
 import { AppError } from '@/lib/errors'
+import { isHiddenSession, withoutHiddenSessions } from '@/lib/identity/token-team-scope'
 import { parseObjectId } from '@/lib/objectid'
 import { zv } from '@/lib/validate'
 import { requireTeamRole } from '@/middleware/auth'
@@ -57,6 +58,7 @@ function boardFilter(c: BoardContext) {
     _id: parseObjectId(c.req.param('boardId') ?? '', 'boardId'),
     teamId: c.get('teamId'),
     deletedAt: { $exists: false },
+    ...withoutHiddenSessions('botId'),
   }
 }
 
@@ -92,6 +94,7 @@ async function loadBoard(c: BoardContext) {
 
 async function checkBot(c: BoardContext, botId: string | null | undefined) {
   if (!botId) return
+  if (isHiddenSession(botId)) throw new AppError(404, 'bot_not_found', 'Bot not found')
   const bot = await agentConversations().findOne(
     { teamId: c.get('teamId'), userId: c.get('userId'), sessionId: botId },
     { projection: { kind: 1, avatar: 1 } },
@@ -102,7 +105,11 @@ async function checkBot(c: BoardContext, botId: string | null | undefined) {
 
 boardsRoutes.get('/', async (c) => {
   const rows = await boards()
-    .find({ teamId: c.get('teamId'), deletedAt: { $exists: false } })
+    .find({
+      teamId: c.get('teamId'),
+      deletedAt: { $exists: false },
+      ...withoutHiddenSessions('botId'),
+    })
     .project<BoardSummaryFields>({
       title: 1,
       botId: 1,

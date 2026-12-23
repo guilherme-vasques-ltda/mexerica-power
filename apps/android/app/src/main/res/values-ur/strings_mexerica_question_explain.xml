@@ -5,4 +5,7 @@
     <string name="mexerica_question_explain_pending">دوسرے طریقے سے سمجھایا جا رہا ہے۔ سوال کھلا رہے گا۔</string>
     <string name="mexerica_question_explain_failed">وضاحت نہیں مانگی جا سکی۔ دوبارہ کوشش کریں۔</string>
     <string name="mexerica_question_explain_asked">سوال کو دوسرے لفظوں میں سمجھانے کو کہا</string>
+    <string name="mexerica_approval_explain_pending">دوسرے طریقے سے سمجھایا جا رہا ہے۔ درخواست کھلی رہے گی۔</string>
+    <string name="mexerica_approval_explain_note">درخواست سمجھانے کے لیے AI نے لکھا ہے۔ یہ کچھ طے نہیں کرتا: انتخاب آپ کا ہے۔</string>
+    <string name="mexerica_approval_explain_no_model">اس وقت کوئی منسلک AI اسے نہیں سمجھا سکتا۔</string>
 </resources>

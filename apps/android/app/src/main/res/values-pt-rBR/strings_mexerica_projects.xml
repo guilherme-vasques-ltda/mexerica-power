@@ -25,7 +25,7 @@
     <string name="mexerica_projects_branch">Branch</string>
     <string name="mexerica_projects_remove_repo">Tirar %1$s</string>
     <string name="mexerica_projects_loading_repos">Carregando repositórios…</string>
-    <string name="mexerica_projects_no_more_repos">Não há mais repositórios. Conecte o GitHub em Configurações para ver outros.</string>
+    <string name="mexerica_projects_no_more_repos">Não há mais repositórios. Conecte o GitHub em Ajustes para ver outros.</string>
     <string name="mexerica_projects_add_repo">Vincular um repositório do GitHub</string>
     <string name="mexerica_projects_who">Quem vê</string>
     <string name="mexerica_projects_shared_bots">Bots com quem outras pessoas conversam só entram em projetos que a equipe toda vê.</string>
@@ -33,7 +33,7 @@
     <string name="mexerica_projects_create">Criar projeto</string>
     <string name="mexerica_projects_save">Salvar</string>
     <string name="mexerica_projects_delete_title">Apagar %1$s?</string>
-    <string name="mexerica_projects_delete_body">Os trabalhos e os Bots continuam, sem o projeto. Os clones que já estão nos computadores não são apagados.</string>
+    <string name="mexerica_projects_delete_body">Os trabalhos e os Bots continuam, sem o projeto. Os clones que já estão nos computadores não são apagados. As execuções de fluxos de trabalho ainda abertas são canceladas.</string>
     <string name="mexerica_projects_bot_menu">Projeto</string>
     <string name="mexerica_projects_bot_title">Projeto de %1$s</string>
     <string name="mexerica_projects_none">Sem projeto</string>

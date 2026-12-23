@@ -2,7 +2,6 @@
 <resources>
     <string name="home_toolbar_runtimes">Computer und KI</string>
     <string name="home_toolbar_switch_team">Team wechseln</string>
-    <string name="home_toolbar_choose_team">Team wählen</string>
     <string name="home_toolbar_create">Erstellen</string>
     <string name="home_toolbar_new_bot">Neues Bot</string>
     <string name="home_toolbar_new_task">Neuer Auftrag</string>

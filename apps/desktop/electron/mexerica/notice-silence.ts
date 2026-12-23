@@ -1,6 +1,6 @@
 // Reads and changes the person's silence (MEP-1773). The server decides when it ends; the last
 // answer is kept on this computer, so without a connection it still holds and still ends.
-import { readFileSync, writeFileSync } from 'node:fs'
+import { readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 
 import { app } from 'electron'
@@ -42,6 +42,16 @@ function keep(account: SignedIn, silence: NoticeSilence): NoticeSilence {
   }
 
   return silence
+}
+
+/** Nothing of the account that left stays on this computer. */
+export function forgetNoticeSilence(): void {
+  setSilencedUntil(null)
+  try {
+    rmSync(file(), { force: true })
+  } catch {
+    // Another account never reads it.
+  }
 }
 
 export async function noticeSilence(

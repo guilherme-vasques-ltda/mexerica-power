@@ -208,6 +208,24 @@ test('preferences keep only the known fields', () => {
   })
 })
 
+test('the daily choice travels both ways, and stays absent on an older server', () => {
+  assert.deepEqual(
+    bergaRequest(team, { kind: 'preferences', preferences: { keepDaily: true } }).body,
+    { preferences: { keepDaily: true } },
+  )
+  const summary = { id: 'digest.2099-01-01', title: 'T' }
+  const now = parseBrief({
+    items: [{ ...summary, keepDaily: true }],
+    preferences: { keepDaily: false },
+  })
+  const older = parseBrief({ items: [summary], preferences: {} })
+
+  assert.equal(now.items[0].keepDaily, true)
+  assert.equal(now.preferences.keepDaily, false)
+  assert.equal('keepDaily' in older.items[0], false)
+  assert.equal('keepDaily' in older.preferences, false)
+})
+
 test('the tower keeps contract fields only and hides a teammate’s computer', () => {
   const page = parseTower({
     items: [
@@ -308,6 +326,53 @@ test('brief and route views parse defensively', () => {
   assert.equal(view.policy?.maxRunsPerMonth, 20)
   assert.equal(view.usage.runs, 3)
   assert.equal(view.runtimes[0].ready, true)
+})
+
+test('what Berga learned parses defensively, and an older server sends none', () => {
+  const item = { id: 's.1.n1', title: 'T' }
+  const brief = parseBrief({
+    items: [{ ...item, answers: ['never', 'maybe', 'earlier'] }, item],
+    later: [item, { title: 'no id' }],
+    learned: [
+      { id: 'mail:1:a', kind: 'mail', name: 'Boletins', answer: 'never', silenced: 2 },
+      { id: 'x', kind: 'decisions', answer: 'never' },
+      { id: 'y', kind: 'mail', answer: 'maybe' },
+    ],
+    ruleCreated: 'mail:1:a',
+  })
+
+  assert.deepEqual(brief.items[0].answers, ['earlier', 'never'])
+  assert.equal(brief.items[1].answers, undefined)
+  assert.equal(brief.later.length, 1)
+  assert.deepEqual(brief.learned, [
+    { id: 'mail:1:a', kind: 'mail', name: 'Boletins', answer: 'never', silenced: 2 },
+  ])
+  assert.equal(brief.ruleCreated, 'mail:1:a')
+  const old = parseBrief({ items: [item] })
+
+  assert.equal(old.learned, undefined)
+  assert.deepEqual(old.later, [])
+})
+
+test('an answer, an undo and what the summary told become one brief write each', () => {
+  const path = `/teams/${team}/berga/brief`
+  const id = 's.1.n1'
+
+  assert.deepEqual(bergaRequest(team, { kind: 'briefAnswer', id, answer: 'later' }), {
+    method: 'PUT',
+    path,
+    body: { answer: { id, answer: 'later' } },
+  })
+  assert.deepEqual(bergaRequest(team, { kind: 'undoBriefRule', id: 'mail:1:a' }).body, {
+    undoRule: 'mail:1:a',
+  })
+  assert.deepEqual(bergaRequest(team, { kind: 'opened', id: 'digest.d', told: [id] }).body, {
+    openedId: 'digest.d',
+    told: [id],
+  })
+  assert.deepEqual(bergaRequest(team, { kind: 'dismiss', id }).body, { dismissId: id })
+  assert.throws(() => bergaRequest(team, { kind: 'briefAnswer', id, answer: 'maybe' } as never))
+  assert.throws(() => bergaRequest(team, { kind: 'dismiss', id, told: ['../x'] }))
 })
 
 test('autonomy accepts only a rule digest, a safe revision and an explicit decision', () => {

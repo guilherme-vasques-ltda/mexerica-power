@@ -57,6 +57,7 @@ export type Notify = typeof notifyNudge
 
 export function pushOwner(notify: Notify, reminder: Reminder, title: string, body: string): void {
   notify([reminder.userId], {
+    kind: 'routine',
     sessionId: reminder.sessionId,
     teamId: reminder.teamId,
     title,

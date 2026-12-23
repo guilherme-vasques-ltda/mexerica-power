@@ -3,7 +3,14 @@ import { describe, expect, test } from 'bun:test'
 
 import { applyDecision, applyStageOutcome, resumeRun } from './machine'
 import { MAX_STAGE_PROMPT, stagePrompt } from './policy'
-import { MAX_GUIDANCE, MAX_NOTES, previousOutputOf, recoverRun, setAsideNotes } from './recover'
+import {
+  HANDED_OVER_NOTE,
+  MAX_GUIDANCE,
+  MAX_NOTES,
+  previousOutputOf,
+  recoverRun,
+  setAsideNotes,
+} from './recover'
 
 import type { MachineRun, TransitionResult, WorkflowRules } from './machine'
 import type { RecoverChoice, StageDef } from './policy'
@@ -311,11 +318,12 @@ describe('what the next Bot reads', () => {
       input: 'x'.repeat(4000),
       previousOutput: 'p'.repeat(4000),
       guidance,
-      notes: notes ?? '',
+      notes: `${HANDED_OVER_NOTE} ${notes ?? ''}`,
     })
 
     expect(text.length).toBeLessThanOrEqual(MAX_STAGE_PROMPT)
     expect(text).toContain(guidance)
+    expect(text).toContain(HANDED_OVER_NOTE)
     expect(text).toContain(notes ?? 'missing')
     expect(text).toContain('i'.repeat(2000))
     expect(text.trimEnd()).toEndWith('a short summary.')

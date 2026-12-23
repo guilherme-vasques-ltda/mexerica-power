@@ -1,6 +1,11 @@
 // Project workflows (MEP-1389) as the server sends them: a sequence of stages a Bot runs in the
 // project's conversation, with human approvals, gates and notices. Unknown fields are ignored.
-import type { RecoverAnswer, WorkflowFailure, WorkflowSetAside } from './recovery.ts'
+import type {
+  RecoverAnswer,
+  WorkflowFailure,
+  WorkflowSetAside,
+  WorkflowStepBot,
+} from './recovery.ts'
 
 export * from './recovery.ts'
 
@@ -167,6 +172,7 @@ export type WorkflowRun = {
   /** Only while an agent step that failed waits for a person; absent from older servers. */
   failure?: WorkflowFailure
   setAside?: WorkflowSetAside[]
+  stepBots?: WorkflowStepBot[]
   queuedAt: string
   stageStartedAt: string
   stageDeadlineAt: string | null

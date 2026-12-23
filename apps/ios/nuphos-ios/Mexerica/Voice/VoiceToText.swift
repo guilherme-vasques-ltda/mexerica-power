@@ -37,7 +37,7 @@ enum VoiceToText {
     }
 
     static var discardedTake: String { String(localized: "Voice input was discarded because the account or team changed.") }
-    static var personalNoKey: String { String(localized: "To dictate in a personal chat, use your own voice key in Account > Voice.") }
+    static var personalNoKey: String { String(localized: "To dictate in a personal chat, use your own voice key in Settings > Voice.") }
 
     /// A chat without a team: only the person's own key or this iPhone transcribes, never the server's own
     /// dictation, which is billed per team.
@@ -70,7 +70,7 @@ enum VoiceToText {
     static func explain(_ error: Error, token: String) async -> Error {
         guard let failure = error as? Whisper.Failure, failure.errorDescription == "Voice input is not available on this server.",
               await VoiceOffer.shared.offersDictation(for: token) else { return error }
-        return Whisper.Failure(errorDescription: String(localized: "Add a voice key in Account > Voice to use the microphone."))
+        return Whisper.Failure(errorDescription: String(localized: "Add a voice key in Settings > Voice to use the microphone."))
     }
 }
 
@@ -148,13 +148,13 @@ struct VoiceToTextPicker: View {
             .alert("Could not change the backup", isPresented: $switchFailed) { Button("OK", role: .cancel) {} }
         } footer: {
             if lost {
-                Text("The voice key you chose is not working. Change it in Account > Voice.").foregroundStyle(.red)
+                Text("The voice key you chose is not working. Change it in Settings > Voice.").foregroundStyle(.red)
             }
             if shown == VoiceToTextChoice.device {
                 if device {
                     Text("This iPhone turns your voice into text by itself. The recording never leaves it.")
                 } else {
-                    Text("This iPhone cannot recognize your language offline. Pick another option in Account > Voice.").foregroundStyle(.red)
+                    Text("This iPhone cannot recognize your language offline. Pick another option in Settings > Voice.").foregroundStyle(.red)
                 }
             }
             Text("When you dictate with your own key, this server sends the recording to the provider, who may charge you.")

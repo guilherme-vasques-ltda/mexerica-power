@@ -7,7 +7,7 @@ Levantamento feito no código em 18/12/2026 (main), só leitura. Caminhos relati
 | Superfície          | Ação (laranja)                                                            | Base clara                  | Base escura       | Fonte                           |
 | ------------------- | ------------------------------------------------------------------------- | --------------------------- | ----------------- | ------------------------------- |
 | Desktop             | `#B4530A` claro / `#F58A1F` escuro                                        | neutro `#F4F5F6` (MEP-915)  | Ardósia `#0F1113` | Nunito Variable                 |
-| iOS                 | `#B4530A` claro / `#F58A1F` escuro (`Theme.actionPrimary`, `AccentColor`) | neutro `#F4F5F6` (MEP-1115) | Ardósia `#0F1113` | sistema                         |
+| iOS                 | `#B4530A` claro / `#F2F3F5` escuro (`Theme.actionPrimary`, `AccentColor`) | neutro `#F4F5F6` (MEP-1115) | Grafite `#0E0F11` | sistema                         |
 | Android             | `#B4530A` / `#F58A1F`                                                     | neutro `#F4F5F6` (MEP-1115) | Ardósia `#0F1113` | sistema                         |
 | Extensão            | `#B4530A` / `#F58A1F`                                                     | neutro `#F4F5F6` (MEP-1115) | Ardósia `#0F1113` | Nunito pedida, sem `@font-face` |
 | Páginas do servidor | `#F58A1F`                                                                 | `#FFF8EE`                   | `#1B1511`         | Nunito pedida, sem `@font-face` |

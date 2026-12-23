@@ -40,8 +40,19 @@ struct CarPlayAccount {
             case .running: .working
             case .unread, .read: .idle
             }
-            return CarPlayBot(teamId: bot.teamId, botId: bot.botId, name: bot.name, state: state)
+            return CarPlayBot(teamId: bot.teamId, botId: bot.botId, name: bot.name, state: state,
+                              avatar: bot.avatar, background: bot.avatarBackground)
         }
+    }
+
+    /// The Bots, what waits and what works, read again now; nil when the server cannot be reached.
+    func board() async -> CarPlayBoardSource? {
+        guard let teamId else { return nil }
+        async let bots = NuphosAPI.conversations(token: token, teamId: teamId, limit: 50, bots: true)
+        async let recent = NuphosAPI.conversations(token: token, teamId: teamId, limit: 50)
+        async let asking = NuphosAPI.conversations(token: token, teamId: teamId, limit: 50, pendingDecision: true)
+        guard let listed = try? await bots, let latest = try? await recent, let open = try? await asking else { return nil }
+        return CarPlayBoardSource(bots: listed.rows, others: open.rows + latest.rows, teamId: teamId)
     }
 
     /// How many things wait on the person at Berga, nil where this server or account has none.

@@ -304,7 +304,7 @@ internal fun ClaimPage(
                 },
                 provision = { tokenValue ->
                     try {
-                        val team = resolveTeam(tokenValue, context.getString(R.string.my_workspace))
+                        val team = resolveTeam(tokenValue, Words(R.string.my_workspace))
                         teamId = team.id
                         runtime = waitForOpenCode(tokenValue, team.id)
                         revealIfReady()

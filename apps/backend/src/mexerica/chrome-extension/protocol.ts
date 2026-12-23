@@ -19,6 +19,7 @@ export const EXTENSION_OPS = [
   'focus_tab',
   'close_tab',
   'devtools',
+  'list_downloads',
   'handoff',
 ] as const
 export type ExtensionOp = (typeof EXTENSION_OPS)[number]
@@ -75,6 +76,7 @@ export const extensionActionSchema = z
     direction: z.enum(['up', 'down', 'left', 'right']).optional(),
     pixels: z.number().int().min(1).max(10_000).optional(),
     ms: z.number().int().min(50).max(10_000).optional(),
+    dialog: z.enum(['accept', 'dismiss']).optional(),
   })
   .strict()
 

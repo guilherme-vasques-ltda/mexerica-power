@@ -1,5 +1,29 @@
 {
   "codes": {
+    "queued_message_started": {
+      "match": "any",
+      "en": "The message that already started keeps its place. You can move the ones after it.",
+      "pt-BR": "A mensagem que já começou fica no lugar dela. Você pode mover as que vêm depois.",
+      "pt-PT": "A mensagem que já começou mantém o seu lugar. Pode mover as que vêm depois.",
+      "es": "El mensaje que ya empezó conserva su lugar. Puedes mover los que vienen después.",
+      "es-AR": "El mensaje que ya empezó conserva su lugar. Podés mover los que vienen después.",
+      "fr": "Le message déjà commencé garde sa place. Vous pouvez déplacer les suivants.",
+      "it": "Il messaggio già iniziato mantiene il suo posto. Puoi spostare quelli successivi.",
+      "de": "Die bereits gestartete Nachricht behält ihren Platz. Du kannst die Nachrichten danach verschieben.",
+      "pl": "Wiadomość, która już się rozpoczęła, zostaje na swoim miejscu. Możesz przenieść te po niej.",
+      "ru": "Сообщение, которое уже обрабатывается, остаётся на своём месте. Можно переместить следующие за ним.",
+      "uk": "Повідомлення, яке вже обробляється, залишається на своєму місці. Можна перемістити наступні за ним.",
+      "hi": "जो संदेश शुरू हो चुका है, वह अपनी जगह पर रहेगा। आप उसके बाद वाले संदेशों को आगे-पीछे कर सकते हैं।",
+      "bn": "যে বার্তাটি শুরু হয়ে গেছে, সেটি নিজের জায়গায় থাকবে। আপনি তার পরের বার্তাগুলো সরাতে পারেন।",
+      "ur": "جو پیغام شروع ہو چکا ہے وہ اپنی جگہ پر رہے گا۔ آپ اس کے بعد والے پیغامات کی ترتیب بدل سکتے ہیں۔",
+      "gn": "Pe marandu oñepyrũmava opyta hendaguépe. Ikatu remomýi umi oúva hapykuéri.",
+      "id": "Pesan yang sudah dimulai tetap di tempatnya. Anda dapat memindahkan pesan setelahnya.",
+      "ja": "すでに開始したメッセージの位置は変わりません。それより後のメッセージは移動できます。",
+      "ko": "이미 시작된 메시지는 제자리에 유지됩니다. 그다음 메시지는 옮길 수 있습니다.",
+      "th": "ข้อความที่เริ่มแล้วจะอยู่ที่เดิม คุณย้ายข้อความที่อยู่ถัดไปได้",
+      "zh-Hans": "已开始的消息会保持原位。你可以移动它后面的消息。",
+      "zh-Hant": "已開始的訊息會保持原位。你可以移動它後面的訊息。"
+    },
     "public_search_unavailable": {
       "match": "any",
       "en": "Public web search is unavailable for this request.",
@@ -2303,6 +2327,30 @@
       "th": "คุณเป็นเจ้าของทีมที่มีคนอื่นอยู่ด้วย ให้นำพวกเขาออกก่อนที่ สมาชิก หรือลบทีมที่ การตั้งค่า → ทั่วไป บนคอมพิวเตอร์ จากนั้นส่งคำขอลบบัญชีอีกครั้ง",
       "zh-Hans": "你拥有一个还有其他人的团队。请先在“成员”中移除他们，或在电脑上的“设置 → 通用”中删除该团队，然后再次申请删除账号。",
       "zh-Hant": "你擁有一個還有其他人的團隊。請先在「成員」中移除他們，或在電腦上的「設定 → 一般」中刪除該團隊，然後再次申請刪除帳號。"
+    },
+    "decision_changed": {
+      "match": "any",
+      "en": "This question changed. Read it again and answer.",
+      "pt-BR": "Esta pergunta mudou. Leia de novo e responda.",
+      "pt-PT": "Esta pergunta mudou. Leia-a de novo e responda.",
+      "es": "Esta pregunta ha cambiado. Léela de nuevo y responde.",
+      "es-AR": "Esta pregunta cambió. Leela de nuevo y respondé.",
+      "fr": "Cette question a changé. Relisez-la, puis répondez.",
+      "it": "Questa domanda è cambiata. Rileggila e rispondi.",
+      "de": "Diese Frage hat sich geändert. Lies sie noch einmal und antworte.",
+      "pl": "To pytanie się zmieniło. Przeczytaj je ponownie i odpowiedz.",
+      "ru": "Этот вопрос изменился. Прочитайте его ещё раз и ответьте.",
+      "uk": "Це запитання змінилося. Прочитайте його ще раз і дайте відповідь.",
+      "hi": "यह सवाल बदल गया है। इसे फिर से पढ़ें और जवाब दें।",
+      "bn": "এই প্রশ্নটি বদলে গেছে। আবার পড়ে উত্তর দিন।",
+      "ur": "یہ سوال بدل گیا ہے۔ اسے دوبارہ پڑھیں اور جواب دیں۔",
+      "gn": "Ko porandu iñambue. Emoñe’ẽ jey ha embohovái.",
+      "id": "Pertanyaan ini berubah. Baca lagi, lalu jawab.",
+      "ja": "この質問は変更されました。もう一度読んでから回答してください。",
+      "ko": "이 질문이 변경되었습니다. 다시 읽고 답변해 주세요.",
+      "th": "คำถามนี้เปลี่ยนไปแล้ว โปรดอ่านอีกครั้งแล้วตอบ",
+      "zh-Hans": "此问题已更改。请重新阅读后再回答。",
+      "zh-Hant": "此問題已變更。請重新閱讀後再回答。"
     }
   },
   "forbiddenRoles": {
