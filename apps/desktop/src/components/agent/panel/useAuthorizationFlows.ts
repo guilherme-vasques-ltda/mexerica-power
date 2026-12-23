@@ -2,6 +2,7 @@
 import { useCallback, useMemo } from 'react'
 
 import { api } from '../../../api'
+import { locale } from '../../../i18n'
 import { trackError } from '../../../lib/analytics'
 
 import { runDecideAuthorization } from './authorizationDecide'
@@ -165,14 +166,28 @@ export function useAuthorizationFlows(acc: Acc) {
     },
     [sessionId, teamId],
   )
+  const explain = useCallback(
+    (approvalId: string) =>
+      sessionId
+        ? api.agentExplainToolApproval(sessionId, approvalId, teamId, locale)
+        : Promise.reject(new Error('No conversation')),
+    [sessionId, teamId],
+  )
   const authorizationContextValue = useMemo(
     () => ({
       decide: decideAuthorization,
       loadNativeCuaSummary,
+      explain,
       activeToolCallId: activePendingAuthToolCallId,
       readOnly: activeTab?.readOnly ?? false,
     }),
-    [decideAuthorization, loadNativeCuaSummary, activePendingAuthToolCallId, activeTab?.readOnly],
+    [
+      decideAuthorization,
+      loadNativeCuaSummary,
+      explain,
+      activePendingAuthToolCallId,
+      activeTab?.readOnly,
+    ],
   )
 
   return {

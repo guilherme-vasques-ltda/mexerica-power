@@ -1,9 +1,14 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import { attachDebugger } from './debugger-hub'
+import { attachDebugger, isAttached } from './debugger-hub'
+import { actionFactsScript, actionLock, needsFacts } from './action-lock'
+import { onDownloadEvent, reportDownloads, startedDownloads } from './downloads'
 import { keyEvents } from './keyboard'
 import { DATA_RESOURCE_TYPES, NetworkDevtoolsTracker } from './network-devtools'
+import { describeChanges, pageStateScript } from './page-changes'
 import { isWebUrl } from '../shared/protocol'
 
+import type { ActionFacts } from './action-lock'
+import type { PageChanges, PageDialog, PageState } from './page-changes'
 import type { ActionTarget, BrowserAction } from '../shared/protocol'
 
 export type SnapshotElement = {
@@ -26,6 +31,9 @@ export type TabSnapshot = {
 
 const tracker = new NetworkDevtoolsTracker()
 const watchedTabs = new Set<number>()
+type ActingState = { answer: PageDialog['answer']; dialogs: PageDialog[]; opening: Set<string> }
+
+const acting = new Map<number, ActingState>()
 const isolatedWorlds = new Map<number, { key: string; contextId: number }>()
 let cdpEventHooked = false
 
@@ -43,12 +51,33 @@ export function forgetCdpTab(tabId: number): void {
   tracker.forget(tabId)
 }
 
+/** Answers a page dialog opened by the current action, so the page and the action can go on. */
+function onDialog(tabId: number, params: Record<string, unknown> | undefined): void {
+  const current = acting.get(tabId)
+
+  if (!current) return
+  const type = String(params?.type ?? '')
+  const answer = type === 'alert' || type === 'beforeunload' ? 'accept' : current.answer
+
+  current.dialogs.push({ type, message: String(params?.message ?? '').slice(0, 500), answer })
+  void sendCdp(tabId, 'Page.handleJavaScriptDialog', { accept: answer === 'accept' }).catch(
+    () => {},
+  )
+}
+
 async function ensureWatched(tabId: number): Promise<void> {
+  if (!isAttached(tabId)) forgetCdpTab(tabId)
   await attachDebugger(tabId)
   if (!cdpEventHooked && chrome.debugger?.onEvent) {
     cdpEventHooked = true
     chrome.debugger.onEvent.addListener((source, method, params) => {
-      if (source.tabId !== undefined) tracker.onCdpEvent(source.tabId, method, params)
+      if (source.tabId === undefined) return
+      tracker.onCdpEvent(source.tabId, method, params)
+      onDownloadEvent(source.tabId, method, params)
+      if (method === 'Page.javascriptDialogOpening') onDialog(source.tabId, params)
+      if (method === 'Page.windowOpen') {
+        acting.get(source.tabId)?.opening.add(String(params?.url ?? ''))
+      }
     })
   }
   if (watchedTabs.has(tabId)) return
@@ -60,6 +89,8 @@ async function ensureWatched(tabId: number): Promise<void> {
   await sendCdp(tabId, 'Runtime.enable').catch(() => {})
   await sendCdp(tabId, 'Log.enable').catch(() => {})
   await sendCdp(tabId, 'Page.enable').catch(() => {})
+  // A tab behind others does not draw, and mouse input there would wait for a frame that never comes.
+  await sendCdp(tabId, 'Emulation.setFocusEmulationEnabled', { enabled: true }).catch(() => {})
 }
 
 async function getIsolatedContext(tabId: number): Promise<number> {
@@ -195,27 +226,13 @@ async function resolveTargetPoint(
 
     return { x, y, sensitive: Boolean(check?.sensitive) }
   }
-  const res = await evalInIsolated<{
-    ok: boolean
-    x?: number
-    y?: number
-    sensitive?: boolean
-    error?: string
-  }>(
-    tabId,
-    `(() => {
-      const el = globalThis.__mexericaRefs?.get(${JSON.stringify(target.ref)});
-      if (!el || !el.isConnected) return { ok: false, error: 'Element ref is stale; run look again.' };
-      el.scrollIntoView({ block: 'center', inline: 'center', behavior: 'instant' });
-      const r = el.getBoundingClientRect();
-      const t = (el.getAttribute('type') || '').toLowerCase();
-      const ac = (el.getAttribute('autocomplete') || '').toLowerCase();
-      const meta = [el.getAttribute('name'), el.id, el.getAttribute('aria-label'), el.getAttribute('placeholder')].filter(Boolean).join(' ');
-      const sens = t === 'password' || /current-password|new-password|one-time-code|cc-/.test(ac) || /(pass(word|wd)?|secret|otp|2fa|cvv|cvc|card|pin\\b)/i.test(meta);
-      return { ok: true, x: Math.round(r.left + r.width / 2), y: Math.round(r.top + r.height / 2), sensitive: sens };
-    })()`,
-  )
+  const deadline = Date.now() + COVERED_WAIT_MS
+  let res = await locateRef(tabId, target.ref)
 
+  while (res?.covered && Date.now() < deadline) {
+    await sleep(100)
+    res = await locateRef(tabId, target.ref)
+  }
   if (!res?.ok || res.x === undefined || res.y === undefined) {
     throw new Error(res?.error ?? 'Target element not found')
   }
@@ -223,6 +240,45 @@ async function resolveTargetPoint(
   return { x: res.x, y: res.y, sensitive: Boolean(res.sensitive) }
 }
 
+type LocatedRef = {
+  ok: boolean
+  covered?: boolean
+  x?: number
+  y?: number
+  sensitive?: boolean
+  error?: string
+}
+
+function locateRef(tabId: number, ref: string): Promise<LocatedRef> {
+  return evalInIsolated<LocatedRef>(
+    tabId,
+    `(() => {
+      const el = globalThis.__mexericaRefs?.get(${JSON.stringify(ref)});
+      if (!el || !el.isConnected) return { ok: false, error: 'Element ref is stale; run look again.' };
+      el.scrollIntoView({ block: 'center', inline: 'center', behavior: 'instant' });
+      const r = el.getBoundingClientRect();
+      const t = (el.getAttribute('type') || '').toLowerCase();
+      const ac = (el.getAttribute('autocomplete') || '').toLowerCase();
+      const meta = [el.getAttribute('name'), el.id, el.getAttribute('aria-label'), el.getAttribute('placeholder')].filter(Boolean).join(' ');
+      const sens = t === 'password' || /current-password|new-password|one-time-code|cc-/.test(ac) || /(pass(word|wd)?|secret|otp|2fa|cvv|cvc|card|pin\\b)/i.test(meta);
+      const x = Math.round(r.left + r.width / 2), y = Math.round(r.top + r.height / 2);
+      let hit = document.elementFromPoint(x, y);
+      if (hit?.hasAttribute('data-mexerica-overlay')) {
+        const overlay = hit;
+        overlay.style.pointerEvents = 'none';
+        setTimeout(() => { overlay.style.pointerEvents = ''; }, 1000);
+        hit = document.elementFromPoint(x, y);
+      }
+      if (hit && !el.contains(hit) && !hit.contains(el) && hit.closest('label')?.control !== el) {
+        const name = (hit.getAttribute('aria-label') || hit.textContent || '').replace(/\\s+/g, ' ').trim().slice(0, 80);
+        return { ok: false, covered: true, error: 'Another element covers the target and would get the click: <' + hit.tagName.toLowerCase() + '> "' + name + '". Close it or act on it first.' };
+      }
+      return { ok: true, x, y, sensitive: sens };
+    })()`,
+  )
+}
+
+const COVERED_WAIT_MS = 2000
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms))
 
 async function waitForSettle(tabId: number, maxMs = 4500): Promise<void> {
@@ -232,6 +288,135 @@ async function waitForSettle(tabId: number, maxMs = 4500): Promise<void> {
   while (Date.now() < deadline) {
     if (tracker.isQuiet(tabId, 420)) return
     await sleep(160)
+  }
+}
+
+async function readPageState(tabId: number, ref?: string): Promise<PageState> {
+  try {
+    return await evalInIsolated<PageState>(tabId, pageStateScript(ref))
+  } catch {
+    isolatedWorlds.delete(tabId)
+
+    return evalInIsolated<PageState>(tabId, pageStateScript(ref))
+  }
+}
+
+async function focusIsSensitive(tabId: number): Promise<boolean> {
+  return evalInIsolated<boolean>(
+    tabId,
+    `(() => {
+      const el = document.activeElement;
+      if (!el) return false;
+      const meta = [el.getAttribute('name'), el.id, el.getAttribute('aria-label'), el.getAttribute('placeholder')].filter(Boolean).join(' ');
+      return el.type === 'password' || /current-password|new-password|one-time-code|cc-/.test(el.getAttribute('autocomplete') || '') || (el.matches('input,textarea') && /(pass(word|wd)?|secret|otp|2fa|cvv|cvc|card|pin\\b)/i.test(meta));
+    })()`,
+  )
+}
+
+/** Says which protected step an action would take, or null when it may just run. */
+export async function lockForAction(tabId: number, action: BrowserAction) {
+  if (!needsFacts(action)) return null
+  await ensureWatched(tabId)
+  const facts = await evalInIsolated<ActionFacts>(tabId, actionFactsScript(action))
+
+  return actionLock(action, facts)
+}
+
+/**
+ * Finds the tabs this step opened by the address the page asked for, since Chrome names the front
+ * tab as the opener. When the step ran in a tab behind, the person's tab comes back to the front.
+ */
+async function claimOpenedTabs(
+  current: ActingState,
+  created: Set<number>,
+  openedTabs: { tabId: number; url: string }[],
+  frontTabId: number | undefined,
+): Promise<void> {
+  if (current.opening.size === 0) return
+  for (const id of created) {
+    const tab = await chrome.tabs.get(id).catch(() => null)
+    const url = [tab?.url, tab?.pendingUrl].find((entry) => entry && current.opening.has(entry))
+
+    if (!url) continue
+    created.delete(id)
+    openedTabs.push({ tabId: id, url })
+    if (tab?.active && frontTabId !== undefined) {
+      await chrome.tabs.update(frontTabId, { active: true }).catch(() => {})
+    }
+  }
+}
+
+const VISIBLE_EFFECT_MS = 400
+const LOADING_MS = 5000
+const DOWNLOAD_WAIT_MS = 10_000
+const WRITES_FIELD = new Set<BrowserAction['kind']>(['fill', 'type', 'select'])
+const UNOBSERVED = new Set<BrowserAction['kind']>(['hover', 'scroll', 'wait'])
+
+/** Runs an action and says what it changed on the page, so no second reading is needed to know. */
+export async function performObservedAction(
+  args: Parameters<typeof performTabAction>[0],
+): Promise<{ sensitiveBlocked?: boolean; changes?: PageChanges }> {
+  const { tabId, action } = args
+
+  if (UNOBSERVED.has(action.kind)) return performTabAction(args)
+  await ensureWatched(tabId)
+  const ref = action.target && 'ref' in action.target ? action.target.ref : undefined
+  const fieldRef = WRITES_FIELD.has(action.kind) ? ref : undefined
+  const before = await readPageState(tabId, fieldRef).catch(() => null)
+  const startedAt = Date.now()
+  const current: ActingState = {
+    answer: action.dialog ?? 'dismiss',
+    dialogs: [],
+    opening: new Set(),
+  }
+  const created = new Set<number>()
+  const openedTabs: { tabId: number; url: string }[] = []
+  const onCreated = (tab: chrome.tabs.Tab) => {
+    if (tab.id !== undefined) created.add(tab.id)
+  }
+  const acted = await chrome.tabs.get(tabId)
+  const [inFront] = await chrome.tabs.query({ active: true, windowId: acted.windowId })
+
+  acting.set(tabId, current)
+  chrome.tabs.onCreated.addListener(onCreated)
+  try {
+    const outcome = await performTabAction(args)
+
+    if (outcome.sensitiveBlocked) return outcome
+    const effectBy = Date.now() + (args.settle ? 0 : VISIBLE_EFFECT_MS)
+    const loadedBy = startedAt + LOADING_MS
+
+    for (;;) {
+      await claimOpenedTabs(current, created, openedTabs, acted.active ? undefined : inFront?.id)
+      const state = await readPageState(tabId, fieldRef).catch(() => null)
+      const ready = await evalInIsolated<string>(tabId, 'document.readyState').catch(
+        () => 'loading',
+      )
+      const downloading = startedDownloads(tabId, startedAt)
+      const loading = !state || ready === 'loading'
+      const extra = { dialogs: current.dialogs, openedTabs }
+      const changes = before && state ? describeChanges(before, state, extra) : undefined
+      const noticed = downloading || (changes !== undefined && !changes.nothingChanged)
+      const opening = openedTabs.length < current.opening.size
+
+      if ((loading && Date.now() < loadedBy) || ((opening || !noticed) && Date.now() < effectBy)) {
+        await sleep(50)
+        continue
+      }
+      const downloads = downloading
+        ? await reportDownloads(new Set([tabId]), {
+            since: startedAt,
+            waitMs: DOWNLOAD_WAIT_MS,
+          })
+        : []
+
+      if (!before || !state) return {}
+
+      return { changes: describeChanges(before, state, { ...extra, downloads }) }
+    }
+  } finally {
+    chrome.tabs.onCreated.removeListener(onCreated)
+    acting.delete(tabId)
   }
 }
 
@@ -384,6 +569,7 @@ export async function performTabAction(args: {
         await pressKey(tabId, 'Backspace')
       }
     }
+    if (!action.target && (await focusIsSensitive(tabId))) return { sensitiveBlocked: true }
     if (action.text) {
       await sendCdp(tabId, 'Input.insertText', { text: action.text })
     }

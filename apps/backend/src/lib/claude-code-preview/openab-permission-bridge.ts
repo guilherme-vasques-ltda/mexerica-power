@@ -12,7 +12,6 @@ import * as commandGuard from '@/mexerica/command-guard/guard'
 import { nativeCuaApprovalSummary, shownCuaInput } from '@/mexerica/computer-use/native-cua'
 import { answeredOption, permissionCall } from '@/mexerica/dispatched-tool/permission-name'
 import { permissionToolRisk } from '@/mexerica/outside-signals/permission-risk'
-import { rememberPermissionCard } from '@/mexerica/voice/relay/card-identity'
 
 import {
   awaitPreviewDecision,
@@ -273,7 +272,6 @@ export async function handleOpenAbPermissionRequest(
     timeoutMs: OPENAB_PERMISSION_DECISION_TIMEOUT_MS,
   })
 
-  rememberPermissionCard(wait.waitId, { ...call.shown, rawInput: shownInput })
   const conversationOwnerUserId = args.conversationOwnerUserId ?? args.userId
   const supersedePermissions = deps.supersedePermissions ?? supersedePendingAgentPermissions
 
@@ -306,6 +304,7 @@ export async function handleOpenAbPermissionRequest(
     toolCallId,
     approvalId: `openab:${wait.waitId}`,
     source: 'openab',
+    explainable: true,
     ...(summary ? { hasNativeCuaSummary: true } : {}),
     ...risk,
     options: shownOptions,

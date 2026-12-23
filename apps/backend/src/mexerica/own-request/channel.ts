@@ -4,7 +4,11 @@ import { parseMessageMetadata } from '@/lib/agent/message-metadata'
 import type { AgentConversation } from '@/lib/agent/db/shared'
 
 type Page = {
-  messages: { messageId: string; sender: { type: string; fromOwner?: boolean } | null }[]
+  messages: {
+    messageId: string
+    index?: number
+    sender: { type: string; fromOwner?: boolean } | null
+  }[]
 }
 
 /**
@@ -28,3 +32,9 @@ export async function noticeAskedBy(
 
   return parseMessageMetadata(post?.metadata)?.askedBy
 }
+
+/** What a chat's notice says of who asked: that, and where the posts it brings start. */
+export const noticeAsk = async (...args: Parameters<typeof noticeAskedBy>) => ({
+  askedBy: await noticeAskedBy(...args),
+  postsFrom: args[1].messages[0]?.index,
+})

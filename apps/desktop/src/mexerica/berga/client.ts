@@ -8,7 +8,6 @@ import {
   parseAutopilotRulesSuggest,
   parseAutopilotSend,
   parseAutopilotSettings,
-  parseBrief,
   parseRouteView,
   parseTower,
 } from './contract.ts'
@@ -21,7 +20,6 @@ import type {
   AutopilotRuleDecision,
   AutopilotSettingsPatch,
   BergaOperation,
-  BriefPreferences,
   ProposalAnswer,
   RoutePolicy,
 } from './contract.ts'
@@ -186,21 +184,6 @@ export async function answerAutonomy(
   if (!value || typeof value !== 'object' || !('ok' in value) || value.ok !== true)
     throw new Error('Invalid autonomy answer')
 }
-
-export const readBrief = async (teamId: string) =>
-  parseBrief(await request(teamId, { kind: 'brief' }))
-
-export const dismissBrief = async (teamId: string, id: string) =>
-  parseBrief(await request(teamId, { kind: 'dismiss', id }))
-
-/** Opening a notice tells the server it was seen: the daily summary's pace restarts. */
-export const openedBrief = async (teamId: string, id: string) =>
-  parseBrief(await request(teamId, { kind: 'opened', id }))
-
-export const saveBriefPreferences = async (
-  teamId: string,
-  preferences: Partial<BriefPreferences>,
-) => parseBrief(await request(teamId, { kind: 'preferences', preferences }))
 
 export const readRoute = async (teamId: string, botId: string) =>
   parseRouteView(await request(teamId, { kind: 'route', botId }))

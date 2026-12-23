@@ -389,6 +389,7 @@ describe('OpenAB permission bridge', () => {
         toolCallId: 'tool-dangerous',
         approvalId: 'openab:permission-wait-1',
         source: 'openab',
+        explainable: true,
         options: request.options,
       },
     ])

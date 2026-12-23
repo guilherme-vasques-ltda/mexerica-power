@@ -30,6 +30,8 @@ export type ApprovalCard = {
   messageId?: string
   decision?: 'allow' | 'reject'
   delivery?: 'pending' | 'delivered' | 'failed'
+  /** How often it was asked for in plain words, and since when one is on its way; never the words. */
+  explain?: { asked?: number; pendingAt?: Date }
 }
 
 export type CardScope = Pick<AgentConversation, 'sessionId' | 'userId' | 'teamId'>
