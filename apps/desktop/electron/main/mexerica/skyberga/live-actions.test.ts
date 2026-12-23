@@ -56,6 +56,8 @@ function rig(
     focus?: AxFacts | null
     /** What was asked for never shows on the screen. */
     nothingSeen?: boolean
+    page?: () => { url: string }
+    onTrace?: () => void
   } = {},
 ) {
   const sent: unknown[] = []
@@ -77,8 +79,12 @@ function rig(
     surface: () => surface,
     focus: () =>
       options.focus === undefined ? { role: 'AXTextArea', title: 'Note' } : options.focus,
-    page: () => null,
-    trace: async () => String(options.nothingSeen ? 0 : sent.length),
+    page: () => options.page?.() ?? null,
+    trace: async () => {
+      options.onTrace?.()
+
+      return String(options.nothingSeen ? 0 : sent.length)
+    },
     sendWindow: async (_grant, input, target) => {
       sent.push({ input, target })
 
@@ -280,6 +286,28 @@ test('a key the typed-text rules refuse is never sent; scrolling does not depend
   assert.equal(await r.run({ action: 'keys', keys: 'return' }), 'protected_app')
   assert.equal(r.sent.length, 0)
   assert.equal(await r.run({ action: 'window_scroll', direction: 'down', amount: 2 }), 'done')
+})
+
+test('a page or a field that turns into a payment while the window is read is left to the person', async () => {
+  let url = 'https://shop.example/cart'
+  const paid = rig({
+    page: () => ({ url }),
+    onTrace: () => {
+      url = 'https://checkout.stripe.com/x'
+    },
+  })
+
+  assert.equal(await paid.run({ action: 'keys', keys: 'return' }), 'locked')
+  assert.equal(paid.sent.length, 0)
+  const options: Parameters<typeof rig>[0] = {
+    onTrace: () => {
+      options.focus = { role: 'AXTextField', title: 'Card number' }
+    },
+  }
+  const card = rig(options)
+
+  assert.equal(await card.run({ action: 'keys', keys: 'return' }), 'locked')
+  assert.equal(card.sent.length, 0)
 })
 
 test('a step whose result never shows on the screen is not reported as done', async () => {
