@@ -121,3 +121,9 @@ export const hasCalendars = (state: GoogleCalendarState | null | undefined) =>
   Boolean(
     state && (state.accounts.length > 0 || (state.feeds.available && state.feedList.length > 0)),
   )
+
+/** The accounts an event can be created in. */
+export const activeGoogleAccounts = (state: GoogleCalendarState | null) =>
+  (state?.accounts ?? [])
+    .filter(({ status }) => status === 'active')
+    .map(({ id, label, email }) => ({ id, name: label ?? email }))
