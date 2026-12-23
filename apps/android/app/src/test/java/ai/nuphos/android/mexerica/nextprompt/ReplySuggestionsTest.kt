@@ -74,13 +74,22 @@ class ReplySuggestionsTest {
         val server = Server()
         var posts by mutableStateOf(listOf(post("m1", at = Instant.now())))
         var free by mutableStateOf(true)
+        var working by mutableStateOf(false)
         var offer: ReplyOffer? = null
         // The clock moves only by hand, or the first message would settle before the second one arrives.
         compose.mainClock.autoAdvance = false
-        compose.setContent { offer = rememberReplyOffer("ana-1", "team", "chat", posts, free, server.api) }
-        val shown = { change: () -> Unit -> compose.runOnIdle(change); repeat(3) { compose.mainClock.advanceTimeByFrame() } }
-        shown { posts = posts + post("m2", at = Instant.now()) }
-        compose.mainClock.advanceTimeBy(2_000)
+        compose.setContent { offer = rememberReplyOffer("ana-1", "team", "chat", posts, free, working, server.api) }
+        val shown = { change: () -> Unit ->
+            compose.runOnIdle(change)
+            // The write reaches the composition first, then the frames redraw it.
+            compose.waitForIdle()
+            repeat(3) { compose.mainClock.advanceTimeByFrame() }
+            compose.waitForIdle()
+        }
+        // The Bot is still closing its turn: its message is asked about at once and shown once it is done.
+        shown { working = true; posts = posts + post("m2", at = Instant.now()) }
+        compose.runOnIdle { assertEquals(listOf<String?>("m2"), server.asked); assertNull(offer) }
+        shown { working = false }
         compose.runOnIdle {
             assertEquals(listOf<String?>("m2"), server.asked)
             assertEquals(ReplyOffer("m2", listOf("Qual o prazo?", "Prefiro a azul")), offer)
@@ -99,7 +108,7 @@ class ReplySuggestionsTest {
         val servers = listOf(Server(on = false), Server(ai = "missing"), Server(ai = "unsupported"))
         compose.setContent {
             servers.forEachIndexed { index, server ->
-                assertNull(rememberReplyOffer("off-$index", "team", "chat", listOf(post("m", at = Instant.now())), true, server.api))
+                assertNull(rememberReplyOffer("off-$index", "team", "chat", listOf(post("m", at = Instant.now())), true, false, server.api))
             }
         }
         compose.mainClock.advanceTimeBy(5_000)

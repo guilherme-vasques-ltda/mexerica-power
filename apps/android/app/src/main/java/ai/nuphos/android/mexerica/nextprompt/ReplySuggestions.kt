@@ -64,7 +64,7 @@ class ReplySuggestionsApi(private val request: ReplyRequest) {
 }
 
 object ReplySuggestions {
-    /** A Bot may write several messages in a row: only one that stays the newest is asked about. */
+    /** A chat just opened waits this long before asking, so passing by asks for nothing. The server itself waits for the Bot to settle. */
     const val SETTLE_MS = 600L
     /** Opening an old chat asks for nothing. */
     private val FRESH: Duration = Duration.ofHours(24)
@@ -107,23 +107,33 @@ object ReplySuggestions {
 
 /**
  * Suggested replies for the person's private chat with their Bot. [free] says nothing else in the chat
- * waits for them: a question, an approval or the Bot at work always comes first.
+ * waits for them: a question or an approval always comes first. While the Bot is still [working] they are
+ * written, so they are ready when it finishes, and never shown.
  */
 @Composable
 fun rememberReplyOffer(
-    account: String?, teamId: String, channelId: String, posts: List<ChannelPost>, free: Boolean, api: ReplySuggestionsApi,
+    account: String?, teamId: String, channelId: String, posts: List<ChannelPost>, free: Boolean, working: Boolean, api: ReplySuggestionsApi,
 ): ReplyOffer? {
     val answers = remember(account, channelId) { mutableStateMapOf<String, List<String>>() }
     var settled by remember(account, channelId) { mutableStateOf<String?>(null) }
+    var opened by remember(account, channelId) { mutableStateOf(false) }
+    val loaded = posts.isNotEmpty()
     LaunchedEffect(account, teamId, free) {
         if (free && account != null) ReplySuggestions.load(account, teamId, api)
     }
     val switch = ReplySuggestions.of(account)
-    val id = if (free && switch?.enabled == true && switch.ai == ReplyAi.Ready) ReplySuggestions.answerable(posts) else null
-    LaunchedEffect(account, channelId, id) {
-        if (id == null || id in answers) return@LaunchedEffect
-        if (settled != id) delay(ReplySuggestions.SETTLE_MS)
-        settled = id
+    val newest = ReplySuggestions.answerable(posts)
+    val id = if (free && switch?.enabled == true && switch.ai == ReplyAi.Ready) newest else null
+    LaunchedEffect(account, channelId, loaded, newest) {
+        if (!loaded) return@LaunchedEffect
+        val arrived = opened
+        opened = true
+        if (newest == null) return@LaunchedEffect
+        if (!arrived) delay(ReplySuggestions.SETTLE_MS)
+        settled = newest
+    }
+    LaunchedEffect(account, channelId, id, settled) {
+        if (id == null || settled != id || id in answers) return@LaunchedEffect
         answers[id] = try {
             api.suggest(channelId, id)
         } catch (failure: CancellationException) {
@@ -132,5 +142,5 @@ fun rememberReplyOffer(
             emptyList()
         }
     }
-    return id?.let(answers::get)?.takeIf { it.isNotEmpty() }?.let { ReplyOffer(id, it) }
+    return id?.takeUnless { working }?.let(answers::get)?.takeIf { it.isNotEmpty() }?.let { ReplyOffer(id, it) }
 }
