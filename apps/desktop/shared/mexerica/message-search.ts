@@ -29,6 +29,8 @@ export type MessageSearchHit = {
     mimeType?: string
     /** Set when the words were found inside the file: the page the excerpt is on. */
     page?: number
+    /** Set when the words were found inside a .zip: the file in it the excerpt is on. */
+    inside?: string
   }
   snippet: string
   matchRanges: HighlightRange[]
@@ -51,7 +53,7 @@ export type MessageSearchParams = {
   ownerId?: string
   match?: MessageSearchMatchFilter
   archived?: MessageSearchArchivedFilter
-  /** Also search the text inside attached PDFs. */
+  /** Also search the text inside attached PDFs and .zip files. */
   inFiles?: boolean
   limit?: number
   cursor?: string

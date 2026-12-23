@@ -29,7 +29,7 @@
     <string name="switch_page">Перемкнути сторінку</string>
     <string name="approve">Затвердити</string>
     <string name="approve_once">Схвалити один раз</string>
-    <string name="deny">Заперечувати</string>
+    <string name="deny">Відхилити</string>
     <string name="auto_mode">Автоматичний режим</string>
     <string name="bypass_permissions">Повний доступ</string>
     <string name="shell_desktop_trackpad">Тягніть для курсора. Торкніться для кліку; два пальці для прокрутки.</string>

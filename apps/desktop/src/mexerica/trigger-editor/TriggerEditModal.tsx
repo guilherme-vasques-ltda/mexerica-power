@@ -11,6 +11,7 @@ import { locale, t } from '../../i18n'
 import { clockLabel, useClockPresentation } from '../clock-format/preference'
 import { ModalBody, ModalFooter } from '../dialog/ModalLayout'
 import { triggerAnomalyLabel } from './anomalyLabel'
+import { AutomationPermissions } from './AutomationPermissions'
 import {
   canEditStopPoints,
   canEditNotifyMode,
@@ -319,6 +320,9 @@ function TriggerEditForm({
               />
             )}
             {gate.fields}
+            {trigger.triggerType === 'cron' && (
+              <AutomationPermissions teamId={teamId} triggerId={trigger.id} unsaved={changed} />
+            )}
             <div className="space-y-1 border-t border-line-control pt-3 text-xs text-secondary">
               <p>{t('Past runs are kept.')}</p>
               <p>

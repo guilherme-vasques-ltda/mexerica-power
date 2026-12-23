@@ -79,12 +79,22 @@ export async function sendHeldByPause(sessionId: string, signedIn: boolean): Pro
 
 /**
  * A person's own message carries the work on: the open pause ends. Never stops the message. True
- * when there was one to end.
+ * when there was one to end. With `channelId`, only a pause of that chat ends.
  */
-export async function endPauseByMessage(sessionId: string, actorUserId: string): Promise<boolean> {
+export async function endPauseByMessage(
+  sessionId: string,
+  actorUserId: string,
+  channelId?: string,
+): Promise<boolean> {
   if (!turnPauseActive()) return false
 
-  return settleOpenPauses(sessionId, 'resumed', { userId: actorUserId, via: 'message' }).then(
+  return settleOpenPauses(
+    sessionId,
+    'resumed',
+    { userId: actorUserId, via: 'message' },
+    new Date(),
+    channelId,
+  ).then(
     (ended) => ended > 0,
     (error: unknown) => {
       logError('agent.turn_pause.settle_failed', error, { session_id: sessionId })
