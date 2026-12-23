@@ -1,6 +1,8 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // What the CLI host prints when it updates WhatsApp on this computer, in the terminal's language.
-import { matchLocale, type Locale } from '../../src/i18n/languages.ts'
+import { matchLocale } from '../../src/i18n/languages.ts'
+
+type Locale = NonNullable<ReturnType<typeof matchLocale>>
 
 export type WhatsappNotice = 'updated' | 'ready' | 'failed'
 
