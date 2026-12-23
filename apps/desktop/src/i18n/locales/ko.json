@@ -12389,6 +12389,7 @@
   "Your Vault was started again on this computer.": "이 컴퓨터에서 보관함을 다시 시작했습니다.",
   "Your account": "내 계정",
   "Your account at this provider has no credit left. Add credit there and try again.": "이 제공업체 계정에 잔액이 없습니다. 잔액을 충전한 뒤 다시 시도하세요.",
+  "Your account is being deleted, so this Bot does not write to you.": "계정이 삭제되는 중이라 이 Bot은 메시지를 보내지 않습니다.",
   "Your account no longer exists": "계정이 더 이상 존재하지 않습니다.",
   "Your account, shared across every team you belong to.": "소속된 모든 팀에서 공유되는 계정입니다.",
   "Your accounts, cards, spending and budgets through Open Finance. Read only.": "Open Finance를 통한 계좌, 카드, 지출, 예산. 읽기 전용.",

@@ -33,6 +33,11 @@ test('the choice, its limits and its latest decisions are read', () => {
   )
 })
 
+test('an account being deleted is said; a server that does not say is read as before', () => {
+  assert.equal(readBotInitiative(answer).deletionPending, false)
+  assert.equal(readBotInitiative({ ...answer, deletionPending: true }).deletionPending, true)
+})
+
 test('a decision a newer server invented is left out; the rest stays', () => {
   const decisions = [{ ...answer.decisions[0], result: 'sang' }, answer.decisions[1]]
 

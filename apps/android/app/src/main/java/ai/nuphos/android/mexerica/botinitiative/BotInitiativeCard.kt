@@ -68,6 +68,7 @@ internal fun BotInitiativeEntry(model: BotInitiativeModel) {
 
 @Composable
 private fun help(choice: BotInitiative) = when {
+    choice.deletionPending -> stringResource(R.string.mexerica_bot_initiative_deleting)
     !choice.available -> stringResource(R.string.mexerica_bot_initiative_unavailable)
     !choice.enabled && choice.gaveUp -> stringResource(R.string.mexerica_bot_initiative_gave_up, choice.ignored)
     else -> stringResource(R.string.mexerica_bot_initiative_limits, choice.perBot, choice.perPerson)

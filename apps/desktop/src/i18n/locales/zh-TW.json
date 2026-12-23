@@ -12389,6 +12389,7 @@
   "Your Vault was started again on this computer.": "已在這台電腦上重新開始你的保險庫。",
   "Your account": "你的帳號",
   "Your account at this provider has no credit left. Add credit there and try again.": "你在此服務商的帳戶已無餘額。請先在那裡儲值，再試一次。",
+  "Your account is being deleted, so this Bot does not write to you.": "你的帳號正在刪除，因此此 Bot 不會寫訊息給你。",
   "Your account no longer exists": "你的帳戶已不存在。",
   "Your account, shared across every team you belong to.": "你的帳號，適用於你所屬的所有團隊。",
   "Your accounts, cards, spending and budgets through Open Finance. Read only.": "透過 Open Finance 查看你的帳戶、卡片、支出和預算。唯讀。",

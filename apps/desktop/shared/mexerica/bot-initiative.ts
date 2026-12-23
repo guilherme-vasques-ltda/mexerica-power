@@ -14,6 +14,8 @@ export type BotInitiative = {
   supported: true
   /** False without a private chat between the person and the Bot: it has nowhere to speak. */
   available: boolean
+  /** Why it is not available. False from a server that does not say. */
+  deletionPending: boolean
   enabled: boolean
   /** Minutes after midnight. */
   quietStart: number
@@ -78,6 +80,7 @@ export function readBotInitiative(value: unknown): BotInitiative {
   return {
     supported: true,
     available: flag(sent.available),
+    deletionPending: sent.deletionPending === true,
     enabled: flag(sent.enabled),
     quietStart: count(sent.quietStart),
     quietEnd: count(sent.quietEnd),

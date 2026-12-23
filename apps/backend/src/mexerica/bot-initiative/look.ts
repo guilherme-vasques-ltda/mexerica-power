@@ -16,14 +16,16 @@ import { silencedUntilOf } from '@/mexerica/silence/store'
 import { accountDeletionRequested } from '@/mexerica/voice/key-store'
 
 import { nextFact } from './facts'
-import { countsOn, mayStart } from './policy'
+import { mayStart } from './policy'
 import { askWords, speakPrompt } from './speak'
 import {
   claimOutreach,
   clearUnanswered,
   countAsk,
+  dropMessage,
   holdMessage,
   outreachOn,
+  readInitiative,
   recordDecision,
   release,
   settleMessage,
@@ -109,20 +111,26 @@ async function verdict(row: Initiative, now: Date): Promise<InitiativeVerdict> {
   return mayStart({ state: row, person: preferences, silencedUntil, personToday, now })
 }
 
-async function publish(row: Initiative, fact: Fact, words: Words, now: Date) {
-  // The model took a while: someone may have joined the chat, or the Bot been archived or made public.
-  const room = await roomOf(row)
+async function publish(claimed: Initiative, fact: Fact, words: Words, now: Date) {
+  // The model took a while: someone may have joined the chat, the Bot been archived or made public, or
+  // the person changed the quiet hours.
+  const [room, row] = await Promise.all([roomOf(claimed), readInitiative(claimed)])
 
-  if (!room) return false
+  if (!room || !row || row.leaseId !== claimed.leaseId) return false
   const day = localDay(now, row.timeZone)
   const postId = stableId(`bot-initiative:${row._id}:${fact.key}`)
 
   // Quiet hours may have begun meanwhile, or the person silenced their notices.
   if ((await verdict({ ...row, asksToday: 0 }, now)).act !== 'look') return false
-  if (!(await claimOutreach(row.userId, day, postId, now))) return false
   const pending = { postId, fact: fact.key, kind: fact.kind, reason: words.reason, day }
 
+  // Counted only for a choice still kept: an account erased meanwhile gets no new count.
   if (!(await holdMessage(row, pending))) return false
+  if (!(await claimOutreach(row.userId, day, postId, now))) {
+    await dropMessage(row, postId)
+
+    return false
+  }
   const posted = await postChannelMessage(
     room.chat,
     {
@@ -184,9 +192,8 @@ async function consider(row: Initiative, room: Room, fact: Fact, deps: LookDeps)
 
     return
   }
-  const counted = { ...row, day, spokenToday: countsOn(row, day).spoken }
 
-  if (!words.speak || !(await publish(counted, fact, words, deps.now())))
+  if (!words.speak || !(await publish(row, fact, words, deps.now())))
     await decide('quiet', words.reason)
 }
 
