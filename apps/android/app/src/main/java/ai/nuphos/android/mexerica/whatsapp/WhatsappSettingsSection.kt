@@ -82,7 +82,7 @@ internal fun TranscriptionSection(model: WhatsappModel, transcription: Transcrip
 @Composable
 internal fun SwitchRow(title: String, help: String?, on: Boolean, enabled: Boolean, tag: String, change: (Boolean) -> Unit) {
     Row(Modifier.fillMaxWidth().toggleable(on, enabled = enabled, role = Role.Switch, onValueChange = change).testTag(tag),
-        verticalAlignment = Alignment.CenterVertically) {
+        horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
             Text(title, style = MaterialTheme.typography.bodyMedium)
             help?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
