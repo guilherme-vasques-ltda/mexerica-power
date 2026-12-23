@@ -299,6 +299,7 @@ fun ChannelScreen(
                 )
                 BotRuntimeCard(session, shown, quotas, onSwitchAgent = { close(); switchingBot = shown })
                 ai.nuphos.android.mexerica.whatsapp.WhatsappBotCard(session.teamId, shown.sessionId, auth.token!!, shown.loaded && shown.loadError == null && shown.isOwner)
+                ai.nuphos.android.mexerica.planstatus.PlanStatusCard(session.teamId, shown.sessionId, auth.token!!, shown.loaded && shown.loadError == null && shown.isOwner)
                 ai.nuphos.android.mexerica.bottools.BotToolsCard(shown.sessionId, auth.token!!, shown.loaded && shown.loadError == null && shown.isOwner)
             },
             access = {
@@ -467,6 +468,7 @@ fun ChannelScreen(
                     if (own && auth.aiAllowed) ai.nuphos.android.ui.chat.SwitchRuntimeButton { switchingBot = bot }
                 }
             }
+            ai.nuphos.android.mexerica.turnpause.ChannelTurnPauses(session, auth.token, inTurn.map { it.sessionId })
             if (writable) session.replying?.let { ReplyChip(it) { session.replying = null } }
             if (writable && onboarding != null && onboarding.teamId == session.teamId && onboarding.connectorKeys.isNotEmpty()) {
                 OnboardingConnectorActions(onboarding, store, checkNotNull(ai.nuphos.android.ui.LocalConnectorsStore.current), auth.token.orEmpty()) { submission ->

@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_plan_status_view">查看計畫 %1$s 的進度</string>
+    <string name="mexerica_plan_status_request_expires">此請求將於 %1$s 到期</string>
+    <string name="mexerica_plan_status_duration">授權期限</string>
+    <string name="mexerica_plan_status_once">僅此一次</string>
+    <string name="mexerica_plan_status_seven_days">7 天</string>
+    <string name="mexerica_plan_status_expected">預計到期時間：%1$s</string>
+    <string name="mexerica_plan_status_confirm">確認</string>
+    <string name="mexerica_plan_status_title">查看計畫進度的授權</string>
+    <string name="mexerica_plan_status_plan">計畫 %1$s</string>
+    <string name="mexerica_plan_status_valid_until">有效期限至 %1$s</string>
+    <string name="mexerica_plan_status_revoke">撤銷</string>
+    <string name="mexerica_plan_status_revoke_failed">無法撤銷授權</string>
+    <string name="mexerica_plan_status_revoke_title">撤銷授權？</string>
+    <string name="mexerica_plan_status_revoke_body">機器人需要取得你的授權才能再次查看此計畫。</string>
+</resources>

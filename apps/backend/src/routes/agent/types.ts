@@ -10,7 +10,8 @@ import type { UIMessage } from 'ai'
 export type AgentChatBody = {
   id: string
   teamId?: string
-  clientMessageId?: string
+  /** Mexerica (MEP-725): the app may post this message again; it runs once (chat-receipts/send-once). */
+  sendOnce?: boolean
   messages: UIMessage[]
   /** Absolute transcript index of messages[0]. When > 0 the client holds only
    *  a tail of the transcript (paginated open) and the server prepends the

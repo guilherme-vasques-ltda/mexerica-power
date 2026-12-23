@@ -8,7 +8,7 @@ import {
   isManaged,
   managedRevision,
   releaseStaleHolds,
-  reserveMinutes,
+  reserveInTurn,
   settleMinutes,
 } from './usage'
 
@@ -45,13 +45,13 @@ export const mongoJobQueue: JobQueue = {
 export type OwnerKey = { key: string; revision: string }
 
 export type MinuteBook = {
-  reserve: typeof reserveMinutes
+  reserve: typeof reserveInTurn
   settle: typeof settleMinutes
   releaseStale: typeof releaseStaleHolds
 }
 
 export const mongoMinuteBook: MinuteBook = {
-  reserve: reserveMinutes,
+  reserve: reserveInTurn,
   settle: settleMinutes,
   releaseStale: releaseStaleHolds,
 }

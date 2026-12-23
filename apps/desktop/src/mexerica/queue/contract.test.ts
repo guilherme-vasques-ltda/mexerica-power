@@ -33,6 +33,14 @@ test('each part is on only when the server says true', () => {
   )
 })
 
+test('messages kept offline need a server that takes each once and resumes files', () => {
+  const offer = { version: 1, resumeUploads: true }
+
+  assert.equal(parseQueueCapabilities({ offlineSend: offer }).offlineSend, true)
+  for (const offlineSend of [true, {}, { version: 1 }, { ...offer, version: 2 }, null])
+    assert.equal('offlineSend' in parseQueueCapabilities({ offlineSend }), false)
+})
+
 test('a held send for an offline computer is offered only when the server announces version 3', () => {
   const v2 = { version: 2, maxWaitSeconds: 86_400, cancel: true, prepareDraft: true }
   const v3 = {

@@ -26,6 +26,7 @@ export type TurnPauseGuardArgs = {
     turnKey: string
     streamId: () => string
     channelId?: string
+    chatPostId?: () => Promise<string | undefined>
     askedByTeammate?: true
   }
   signal: () => AbortSignal
@@ -85,8 +86,9 @@ export function createTurnPauseGuard(args: TurnPauseGuardArgs) {
 
     try {
       if (!(await clear()) || disposed) return
-      const pausedAt = now()
       const { scope } = args
+      const chatPostId = scope.channelId ? await scope.chatPostId?.() : undefined
+      const pausedAt = now()
       const pause = await store.open({
         teamId: scope.teamId,
         sessionId: scope.sessionId,
@@ -98,6 +100,7 @@ export function createTurnPauseGuard(args: TurnPauseGuardArgs) {
         tool: verdict.tool,
         summary: observer.summary(),
         ...(scope.channelId ? { channelId: scope.channelId } : {}),
+        ...(chatPostId ? { chatPostId } : {}),
         ...(scope.askedByTeammate ? { askedByTeammate: true as const } : {}),
         pausedAt,
         expiresAt: new Date(pausedAt.getTime() + args.ttlMs),

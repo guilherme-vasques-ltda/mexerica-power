@@ -23,8 +23,12 @@ struct MexericaWhatsappSettingsSection: View {
                            label: T.send) { ["sendMode": $0] }
                 }
                 if let days = settings.retentionDays, !offer.retentionDays.isEmpty {
-                    Picker(T.retentionLabel, selection: binding(days) { ["retentionDays": $0] }) {
+                    Picker(T.retentionLabel, selection: binding(settings.retentionChosen ? days : 0) { ["retentionDays": $0] }) {
+                        if !settings.retentionChosen { Text(T.retentionUnset).tag(0) }
                         ForEach(offer.retentionDays, id: \.self) { Text(T.days($0)).tag($0) }
+                    }
+                    if offer.host {
+                        Text(settings.retentionChosen ? T.retentionHint : T.retentionUnsetHint).font(Theme.Text.caption).foregroundStyle(Theme.muted)
                     }
                 }
             }

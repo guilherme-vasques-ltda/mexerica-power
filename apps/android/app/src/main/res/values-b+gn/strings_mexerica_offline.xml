@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_offline_queued">Oñemoĩ fila-pe ko tembipuru’ípe</string>
+    <string name="mexerica_offline_waiting">Oha’arõvo joaju</string>
+    <string name="mexerica_offline_unconfirmed">Entrega noñemoañeteiva\'ekue</string>
+    <string name="mexerica_offline_not_sent">Marandu noñemondóiva</string>
+    <string name="mexerica_offline_try_now">Eñeha’ã ko’áĝa</string>
+</resources>

@@ -141,6 +141,8 @@ export async function postChannelMessage(
       ...(upload ? { upload } : {}),
       ...(mentions?.length ? { mentions } : {}),
       ...(replyTo ? { replyTo } : {}),
+      // This app draws the card of a turn that stops by itself (MEP-1787).
+      clientCapabilities: { turnPause: true },
     },
     undefined,
     account,

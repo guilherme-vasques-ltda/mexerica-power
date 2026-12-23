@@ -56,6 +56,7 @@ import { createPluginRoutes, requirePerson, startPluginWorker } from '@/mexerica
 import { createPrivateRoomRoutes } from '@/mexerica/private-rooms/routes'
 import { persistedMessageToUiMessage } from '@/routes/mcp/transcript'
 import { startMessageSearchBackfill, stopMessageSearchBackfill } from '@/mexerica/search/backfill'
+import { startUnfinishedUploadSweep } from '@/mexerica/resumable-upload/sweep'
 import { startPdfReading, stopPdfReading } from '@/mexerica/search/pdf-queue'
 import { createMessageSearchRoutes } from '@/mexerica/search/routes'
 import { startGmailReviewSweep } from '@/mexerica/gmail-review-live'
@@ -330,6 +331,7 @@ let stopSlackDecisionReconcileSweep: (() => Promise<void>) | undefined
 let stopIdleReplaySweep: (() => void) | undefined
 let stopIdleBoxSweep: (() => void) | undefined
 let stopImageSweep: (() => void) | undefined
+let stopUnfinishedUploadSweep: (() => void) | undefined
 let stopModelCatalogRefresh: (() => void) | undefined
 
 export async function startMexericaJobs(): Promise<void> {
@@ -358,6 +360,7 @@ export async function startMexericaJobs(): Promise<void> {
   startPdfReading()
   startConversationFileMoveSweep()
   stopImageSweep ??= startImageSweep()
+  stopUnfinishedUploadSweep ??= startUnfinishedUploadSweep()
 }
 
 export async function stopMexericaJobs(): Promise<void> {
@@ -371,6 +374,8 @@ export async function stopMexericaJobs(): Promise<void> {
   stopIdleBoxSweep?.()
   stopImageSweep?.()
   stopImageSweep = undefined
+  stopUnfinishedUploadSweep?.()
+  stopUnfinishedUploadSweep = undefined
   stopModelCatalogRefresh?.()
   await Promise.allSettled([
     stopMessageSearchBackfill(),
