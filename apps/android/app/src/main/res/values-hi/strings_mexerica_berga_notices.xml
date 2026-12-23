@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_notices_title">आपके लिए</string>
+    <string name="mexerica_notices_load_failed">आपके नोटिस लोड नहीं किये जा सके.</string>
+    <string name="mexerica_notices_save_failed">सहेजा नहीं जा सका</string>
+    <string name="mexerica_notices_rules_full">नियमों की सीमा पूरी हो गई। “Berga ने क्या सीखा” में से एक को पूर्ववत करें।</string>
+    <string name="mexerica_notices_learned_now">Berga ने आपके जवाबों से सीखा</string>
+    <string name="mexerica_notices_undo">पूर्ववत करें</string>
+    <string name="mexerica_notices_dismiss">ख़ारिज करें</string>
+    <string name="mexerica_notices_urgent">अत्यावश्यक</string>
+    <string name="mexerica_notices_sooner">पहले</string>
+    <string name="mexerica_notices_later">बाद में</string>
+    <string name="mexerica_notices_not_needed">ज़रूरत नहीं थी</string>
+    <string name="mexerica_notices_twice">लगातार दो बार: %1$s</string>
+    <string name="mexerica_notices_effect_sooner">उसी समय दिखती है</string>
+    <string name="mexerica_notices_effect_later">दैनिक सारांश में जाती है</string>
+    <string name="mexerica_notices_effect_never">नहीं दिखती</string>
+    <string name="mexerica_notices_kept">दैनिक सारांश के लिए रखी गईं</string>
+    <string name="mexerica_notices_learned">Berga ने क्या सीखा</string>
+    <string name="mexerica_notices_learned_help">लगातार दो एक जैसे जवाब नियम बन जाते हैं। आप उसे यहाँ पूर्ववत कर सकते हैं।</string>
+    <string name="mexerica_notices_learned_none">अभी कुछ नहीं सीखा।</string>
+    <string name="mexerica_notices_held">अभी रोकी गईं: %1$d</string>
+    <string name="mexerica_notices_mail">ईमेल</string>
+    <string name="mexerica_notices_meetings">बैठकें</string>
+    <string name="mexerica_notices_pull">Pull request की रुकावट हटी</string>
+</resources>

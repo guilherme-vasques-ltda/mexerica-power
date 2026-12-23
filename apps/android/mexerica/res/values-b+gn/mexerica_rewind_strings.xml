@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_rewind_action">Ejevy ko’ápe peve</string>
+    <string name="mexerica_rewind_title">Ejevýta ko ñembohovái peve?</string>
+    <string name="mexerica_rewind_body">Umi marandu ko ñembohovái rire oúva osẽ ñemongetágui, ha Bot nomog̃uahẽvéima. Marandurenda, mandu’a ha Tembiapo opyta oĩháicha. Ikatu rembojevy.</string>
+    <string name="mexerica_rewind_chat_body">Umi marandu ko ñembohovái rire oúva osẽ ko ñemongetágui, ha Bot nomog̃uahẽvéima. Oje’éva atýpe, marandurenda, mandu’a ha Tembiapo opyta oĩháicha. Ikatu rembojevy.</string>
+    <string name="mexerica_rewind_confirm">Ejevy</string>
+    <string name="mexerica_rewind_wait">Eha’arõ opa peve ñembohovái ejevy hag̃ua.</string>
+    <string name="mexerica_rewind_set_aside">Marandu oñeñongatúva ko ñembohovái rire: %1$d</string>
+    <string name="mexerica_rewind_undo">Deshacer</string>
+    <string name="mexerica_rewind_undo_title">Embojevyse pe jevy?</string>
+    <string name="mexerica_rewind_undo_body">Umi marandu oñeñongatúva ojevy. Ko’ág̃a oĩva ko ñembohovái rire oñeñongatu hendaguépe, ha ikatu rejevy upépe.</string>
+    <string name="mexerica_rewind_failed">Ndaikatúi ojevy ñemongetápe</string>
+    <string name="mexerica_rewind_undo_failed">Ndaikatúi oñembojevy pe jevy</string>
+    <string name="mexerica_rewind_decision_pending">Embohovái raẽ pe mba’ejerure ojepe’áva.</string>
+    <string name="mexerica_rewind_busy">Oĩ gueteri oikóva térã oha’arõva ko ñemongetápe. Eha’arõ opa peve, térã embopyta.</string>
+    <string name="mexerica_rewind_mixed">Ko ñembohovái rire, Bot omba’apo avei ambue ñemongetápe upe jeýpe voi, ha ndaikatúi oñemboja’o. Eha’ã ñembohovái ipyahuvéva ndive.</string>
+    <string name="mexerica_rewind_inside_reply">Bot omba’apo gueteri ko marandu rire. Ejevy upe ñembohovái marandu paha peve.</string>
+    <string name="mexerica_rewind_changed">Ñemongeta iñambue. Eha’ã jey.</string>
+    <string name="mexerica_rewind_connection">Ehecháke ne joaju ha eñeha’ã jey.</string>
+</resources>

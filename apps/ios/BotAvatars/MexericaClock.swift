@@ -16,6 +16,14 @@ nonisolated enum ClockFormat: String, CaseIterable, Identifiable {
         Self(rawValue: defaults.string(forKey: key) ?? "") ?? .system
     }
 
+    /// "12h" or "24h", for a server that writes the times itself.
+    func requestValue(systemCycle: Locale.HourCycle) -> String {
+        switch self {
+        case .twelveHour, .twentyFourHour: rawValue
+        case .system: [.zeroToTwentyThree, .oneToTwentyFour].contains(systemCycle) ? "24h" : "12h"
+        }
+    }
+
     func locale(_ language: Locale, systemCycle: Locale.HourCycle) -> Locale {
         var components = Locale.Components(locale: language)
         switch self {

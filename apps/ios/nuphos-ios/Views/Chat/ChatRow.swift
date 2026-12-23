@@ -19,6 +19,8 @@ enum ChatRow: Identifiable, Equatable {
     case memoryRecall(id: String, entries: [MemoryEntry], fetched: Int)
     /// Mexerica: calls of this reply that read something that may carry an order (Mexerica/OutsideSignals).
     case outsideSignals(id: String, parts: [ChatPart.ToolPart])
+    /// Mexerica: what a rewind set aside after this reply, with Undo (Mexerica/Rewind).
+    case rewound(id: String, messageId: String)
     /// Files the agent sent the user during that reply's turn.
     case downloads(id: String, groupId: String)
 
@@ -59,7 +61,7 @@ enum ChatRow: Identifiable, Equatable {
         switch self {
         case .timestamp(let id, _), .user(let id, _, _, _, _, _), .assistantText(let id, _, _, _),
              .reasoning(let id, _), .tool(let id, _, _, _), .toolRun(let id, _, _, _), .work(let id, _, _),
-             .memory(let id, _, _), .memoryRecall(let id, _, _), .outsideSignals(let id, _), .downloads(let id, _), .hint(let id, _, _),
+             .memory(let id, _, _), .memoryRecall(let id, _, _), .outsideSignals(let id, _), .rewound(let id, _), .downloads(let id, _), .hint(let id, _, _),
              .event(let id, _), .answered(let id, _), .channel(let id, _):
             return id
         case .activity: return "activity"

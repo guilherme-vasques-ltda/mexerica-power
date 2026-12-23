@@ -107,6 +107,7 @@ function sealedStore(root: string, key: SealKey): SessionStore {
     },
     clear: (account, generation) => files.clear(account, generation),
     list: (account, generation) => files.list(account, generation),
+    attempts: (account) => files.attempts(account),
   }
 }
 

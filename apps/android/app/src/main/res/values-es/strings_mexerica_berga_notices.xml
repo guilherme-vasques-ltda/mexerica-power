@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_notices_title">Para ti</string>
+    <string name="mexerica_notices_load_failed">No se pudieron cargar tus avisos.</string>
+    <string name="mexerica_notices_save_failed">No se pudo guardar</string>
+    <string name="mexerica_notices_rules_full">Llegaste al límite de reglas. Deshaz una en Lo que Berga aprendió.</string>
+    <string name="mexerica_notices_learned_now">Berga aprendió de tus respuestas</string>
+    <string name="mexerica_notices_undo">Deshacer</string>
+    <string name="mexerica_notices_dismiss">Descartar</string>
+    <string name="mexerica_notices_urgent">Urgente</string>
+    <string name="mexerica_notices_sooner">Antes</string>
+    <string name="mexerica_notices_later">Más tarde</string>
+    <string name="mexerica_notices_not_needed">No hacía falta</string>
+    <string name="mexerica_notices_twice">Dos veces seguidas: %1$s</string>
+    <string name="mexerica_notices_effect_sooner">Aparece al momento</string>
+    <string name="mexerica_notices_effect_later">Va al resumen diario</string>
+    <string name="mexerica_notices_effect_never">No aparece</string>
+    <string name="mexerica_notices_kept">Guardados para el resumen diario</string>
+    <string name="mexerica_notices_learned">Lo que Berga aprendió</string>
+    <string name="mexerica_notices_learned_help">Dos respuestas iguales seguidas se convierten en una regla. Puedes deshacerla aquí.</string>
+    <string name="mexerica_notices_learned_none">Aún no ha aprendido nada.</string>
+    <string name="mexerica_notices_held">Retenidos ahora: %1$d</string>
+    <string name="mexerica_notices_mail">Correo electrónico</string>
+    <string name="mexerica_notices_meetings">Reuniones</string>
+    <string name="mexerica_notices_pull">Pull request desbloqueado</string>
+</resources>
