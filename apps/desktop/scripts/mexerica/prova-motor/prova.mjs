@@ -83,7 +83,11 @@ for (const [name, file, args] of [
   if (/tecla 53 pid 0 fonte 1/.test(heard)) {
     log('using', name)
     escape = () => Number(execFileSync(file, [...args.slice(0, -1), '2'], { encoding: 'utf8' }))
-    person = (what) => Number(execFileSync(file, [...args.slice(0, -1), '1', what], { encoding: 'utf8' }))
+    // Never block this process: the guard counts on its heartbeat.
+    person = (what) =>
+      new Promise((resolve, reject) =>
+        execFile(file, [...args.slice(0, -1), '1', what], (e, o) => (e ? reject(e) : resolve(Number(o)))),
+      )
     canMove = args.at(-2) !== 'teclado'
     break
   }
@@ -269,7 +273,7 @@ if (person) {
     const before = text().length
     if (!(await until(() => text().length > before + 3))) { check(false, `key ${i}: nothing is being typed`); break }
     await sleep(Math.random() * 200)
-    const from = person('z')
+    const from = await person('z')
     keys++
     await sleep(700)
     const last = typed().at(-1)?.t ?? 0
@@ -284,7 +288,7 @@ if (person) {
   check(cuts > cutsAtStart, 'at least one key landed in the middle of a step')
   if (canMove) {
     const before = cuts
-    for (let i = 0; i < 10; i++) { person('mover'); await sleep(60) }
+    for (let i = 0; i < 10; i++) { await person('mover'); await sleep(60) }
     check(cuts === before, 'moving the mouse cuts nothing')
   } else log('moving the mouse was not tried: this keyboard has no mouse')
   check(pauses === 0, `nothing paused while the person typed and moved the mouse (${pauses})`)
