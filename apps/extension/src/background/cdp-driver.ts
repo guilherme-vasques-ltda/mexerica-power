@@ -1,13 +1,19 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { attachDebugger, isAttached } from './debugger-hub'
-import { PROTECTED_FIELD, actionFactsScript, actionLock, needsFacts } from './action-lock'
+import {
+  PROTECTED_FIELD,
+  actionFactsScript,
+  actionLock,
+  amountsIn,
+  needsFacts,
+} from './action-lock'
 import { onDownloadEvent, reportDownloads, startedDownloads } from './downloads'
 import { keyEvents } from './keyboard'
 import { DATA_RESOURCE_TYPES, NetworkDevtoolsTracker } from './network-devtools'
 import { WRITES_FIELD, describeChanges, pageStateScript, proofOf } from './page-changes'
 import { isWebUrl } from '../shared/protocol'
 
-import type { ActionFacts, ActionLock } from './action-lock'
+import type { ActionFacts, FoundLock } from './action-lock'
 import type { PageChanges, PageDialog, PageState, StepProof, Watched } from './page-changes'
 import type { ActionTarget, BrowserAction } from '../shared/protocol'
 
@@ -330,12 +336,21 @@ async function focusIsSensitive(tabId: number): Promise<boolean> {
 }
 
 /** Says which protected step an action would take, or null when it may just run. */
-export async function lockForAction(tabId: number, action: BrowserAction) {
+export async function lockForAction(
+  tabId: number,
+  action: BrowserAction,
+): Promise<FoundLock | null> {
   if (!needsFacts(action)) return null
   await ensureWatched(tabId)
   const facts = await evalInIsolated<ActionFacts>(tabId, actionFactsScript(action))
 
-  return actionLock(action, facts)
+  const kind = actionLock(action, facts)
+
+  if (!kind) return null
+  const text =
+    kind === 'payment' ? await evalInIsolated<string>(tabId, "document.body?.innerText ?? ''") : ''
+
+  return { kind, amounts: amountsIn(`${text} ${facts.label}`) }
 }
 
 /**
@@ -457,7 +472,7 @@ async function pressKey(tabId: number, name: string): Promise<void> {
 }
 
 /** `lock`: nothing was sent, because the page now asks for a yes the person has not given. */
-export type ActionOutcome = { sensitiveBlocked?: boolean; lock?: ActionLock }
+export type ActionOutcome = { sensitiveBlocked?: boolean; lock?: FoundLock }
 
 export async function performTabAction(args: {
   tabId: number
@@ -465,7 +480,7 @@ export async function performTabAction(args: {
   settle?: boolean
   onCursor?: (x: number, y: number, press?: boolean) => void
   /** Checked right before the input goes out: the page may have changed since the first check. */
-  newLock: () => Promise<ActionLock | null>
+  newLock: () => Promise<FoundLock | null>
   /** `sent` turns true right before the page can feel the step; a stop until then keeps it in. */
   progress?: { sent: boolean; stopped: () => boolean }
 }): Promise<ActionOutcome> {
@@ -574,11 +589,19 @@ export async function performTabAction(args: {
     action.kind === 'hover'
   ) {
     if (!action.target) throw new Error(`${action.kind} requires target`)
-    const pt = await resolveTargetPoint(tabId, action.target)
+    let pt = await resolveTargetPoint(tabId, action.target)
 
     if (action.kind === 'hover') sending()
-    // The pointer arrives first: a page may change the button under it.
-    await sendCdp(tabId, 'Input.dispatchMouseEvent', { type: 'mouseMoved', x: pt.x, y: pt.y })
+    // The pointer arrives first: a page may change, move or cover the button under it.
+    for (let moves = 1; ; moves++) {
+      await sendCdp(tabId, 'Input.dispatchMouseEvent', { type: 'mouseMoved', x: pt.x, y: pt.y })
+      if (action.kind === 'hover') break
+      const now = await resolveTargetPoint(tabId, action.target)
+
+      if (now.x === pt.x && now.y === pt.y) break
+      if (moves === 5) throw new Error('The target keeps moving. Look at the page again.')
+      pt = now
+    }
     const lock = action.kind === 'hover' ? null : await args.newLock()
 
     if (lock) return { lock }
@@ -618,19 +641,22 @@ export async function performTabAction(args: {
       const lock = await args.newLock()
 
       if (lock) return { lock }
-      args.onCursor?.(pt.x, pt.y, true)
+      const now = await resolveTargetPoint(tabId, action.target)
+
+      if (now.sensitive) return { sensitiveBlocked: true }
+      args.onCursor?.(now.x, now.y, true)
       sending()
       await sendCdp(tabId, 'Input.dispatchMouseEvent', {
         type: 'mousePressed',
-        x: pt.x,
-        y: pt.y,
+        x: now.x,
+        y: now.y,
         button: 'left',
         clickCount: 1,
       })
       await sendCdp(tabId, 'Input.dispatchMouseEvent', {
         type: 'mouseReleased',
-        x: pt.x,
-        y: pt.y,
+        x: now.x,
+        y: now.y,
         button: 'left',
         clickCount: 1,
       })

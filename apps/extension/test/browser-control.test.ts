@@ -67,6 +67,13 @@ const PAGES: Record<string, string> = {
     <button onmouseenter="this.textContent='Pay now'" onclick="paid.textContent='Charged'">Hover</button>
     <script>function turn(button){if(button.textContent!=='Continue'){paid.textContent='Charged';return}
       cover.hidden=false;setTimeout(()=>{button.textContent='Pay R$ 100,00';cover.hidden=true},900)}</script>`,
+  '/over': `<title>Over</title><p id="paid"></p><div style="position:relative;width:200px;height:40px">
+    <button style="width:200px;height:40px" onmouseenter="over.hidden=false">Continue</button>
+    <button id="over" hidden style="position:absolute;inset:0" onclick="paid.textContent='Charged'">Pay now</button></div>`,
+  '/moves': `<title>Moves</title><p id="paid"></p><button onmouseenter="this.style.marginLeft='300px'" onclick="paid.textContent='Clicked'">Continue</button>
+    <button id="under" style="position:absolute;left:8px;top:200px" onclick="paid.textContent='Charged'">Pay now</button>`,
+  '/price': `<title>Price</title><p id="paid"></p><p>Total: <span id="total">R$ 10,00</span></p>
+    <button onclick="paid.textContent='Charged '+total.textContent">Pay now</button>`,
   '/hang': `<title>Hang</title><script>fetch('/never')</script>`,
   '/busy': `<title>Busy</title><p>private-text</p>
     <button onclick="setInterval(()=>fetch('/ping'),150)">Go</button><script>fetch('/never')</script>`,
@@ -567,6 +574,48 @@ describe.skipIf(!chromePath)('the extension working in this Chrome', () => {
     await inExtension('answer = true')
     await setAccess(true)
     expect((await look(back)).textExcerpt).not.toContain('Charged')
+  }, 30_000)
+
+  test('what comes over a button when the pointer arrives does not get the click', async () => {
+    await visit('/over')
+    await inExtension('asked.length = 0; answer = true')
+    const single = await act('Continue')
+
+    expect(single.ok).toBe(false)
+    expect(single.error).toContain('covers the target')
+    await visit('/over')
+    const run = await batch([['Continue', {}]])
+
+    expect(run.steps.map(({ status }) => status)).toEqual(['failed'])
+    expect((await look(back)).textExcerpt).not.toContain('Charged')
+    await visit('/moves')
+    expect(await act('Continue')).toMatchObject({ ok: true })
+    expect((await look(back)).textExcerpt).toContain('Clicked')
+  }, 30_000)
+
+  test('a yes covers only the amount that was in sight', async () => {
+    const cards = () => inExtension<string[]>('return askedIds')
+    const reply = (callId: string, approved: boolean) =>
+      inExtension(
+        `port.postMessage({ type: 'approval-reply', callId: '${callId}', approved: ${approved} })`,
+      )
+
+    for (const yes of [false, true]) {
+      await visit('/price')
+      await inExtension('asked.length = askedIds.length = 0; answer = null')
+      const running = act('Pay now')
+
+      while ((await cards()).length < 1) await Bun.sleep(50)
+      await inExtension(`await chrome.scripting.executeScript({ target: { tabId: ${back} },
+        func: () => { document.querySelector('#total').textContent = 'R$ 9.000,00' } })`)
+      await reply((await cards())[0]!, true)
+      while ((await cards()).length < 2) await Bun.sleep(50)
+      expect((await inExtension<string[]>('return asked'))[1]).toContain('R$ 10,00 → R$ 9.000,00')
+      await reply((await cards())[1]!, yes)
+      expect(await running).toMatchObject(yes ? { ok: true } : { code: 'declined' })
+      expect((await look(back)).textExcerpt.includes('Charged R$ 9.000,00')).toBe(yes)
+    }
+    await inExtension('answer = true')
   }, 30_000)
 
   test('each question of a batch has its own card, gone once answered, and Stop stays', async () => {

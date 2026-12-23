@@ -48,7 +48,9 @@ import {
 } from './shared/x-mentions'
 
 import type { StepReport } from './background/action-batch'
-import type { ActionLock } from './background/action-lock'
+import { changedAmounts } from './background/action-lock'
+
+import type { FoundLock } from './background/action-lock'
 import type { PageChanges, StepProof, Watched } from './background/page-changes'
 import type { PageOverlayCommand } from './content/page-overlay'
 import type { PendingXMention } from './shared/x-mentions'
@@ -738,10 +740,13 @@ async function performStep(
   const checkStop = () => {
     if (running?.stopped) throw new Error('Stopped by the person.')
   }
-  const approved = new Set<ActionLock>()
+  /** Each lock the person said yes to, with the amounts in sight then. */
+  const approved = new Map<FoundLock['kind'], string[]>()
   let asked = false
-  const ask = async (lock: ActionLock | null): Promise<StepResult | null> => {
+  const ask = async (lock: FoundLock | null): Promise<StepResult | null> => {
     checkStop()
+    const seen = lock && approved.get(lock.kind)
+    const changed = seen ? ` · ${changedAmounts(seen, lock.amounts)}` : ''
     const step = label || `${action.kind}${action.url ? ` → ${action.url}` : ''}`
     // Each question is its own card, so a double click on one never answers the next.
     const callId = batch || asked ? crypto.randomUUID() : call.callId
@@ -754,7 +759,7 @@ async function performStep(
       tabId,
       kind: 'approval',
       title: t('approvalTitle'),
-      detail: lock ? `${t(LOCK_TEXT[lock])} ${step}` : step,
+      detail: lock ? `${t(LOCK_TEXT[lock.kind])} ${step}${changed}` : step,
       ...(batch ? { maxMs: Math.max(0, batch.endsAt - Date.now()) } : {}),
     })
 
@@ -765,7 +770,7 @@ async function performStep(
     }
     // Answering took the banner away with the card, and the batch goes on.
     if (batch) await showWorking(entry, tabId, call.params.label)
-    if (lock) approved.add(lock)
+    if (lock) approved.set(lock.kind, lock.amounts)
 
     return null
   }
@@ -782,7 +787,9 @@ async function performStep(
         checkStop()
         const found = await lockForAction(tabId, action)
 
-        return found && !approved.has(found) ? found : null
+        const seen = found && approved.get(found.kind)
+
+        return seen && !changedAmounts(seen, found.amounts) ? null : found
       },
       settle: call.params.settle,
       ...(batch ? { progress: batch.progress } : {}),

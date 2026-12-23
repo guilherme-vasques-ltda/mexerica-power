@@ -7,6 +7,9 @@ import type { BrowserAction } from '../shared/protocol'
 
 export type ActionLock = 'password' | 'vault' | 'payment' | 'unseen'
 
+/** `amounts`: every value of money in sight when a payment asked for the person's yes. */
+export type FoundLock = { kind: ActionLock; amounts: string[] }
+
 export type ActionFacts = {
   url: string
   label: string
@@ -226,6 +229,26 @@ export function actionFactsScript(action: BrowserAction): string {
       cardForm: submits && has('[autocomplete^="cc-"],[name*="cardnumber" i],[name*="card-number" i],[name*="card_number" i],[name*="cvv" i],[name*="cvc" i]'),
     };
   })()`
+}
+
+const CURRENCY = String.raw`(?:R\$|US\$|[$€£¥₹₩₽₺₴฿₫₦৳]|zł|\b(?:BRL|USD|EUR|GBP|JPY|INR|PLN|UAH|RUB|IDR|MXN|ARS)\b)`
+const NUMBER = String.raw`\p{Nd}(?:[\p{Nd}.,'’\u00a0\u202f]*\p{Nd})?`
+/** A number next to a currency, or one with cents. */
+const AMOUNT = new RegExp(
+  `${CURRENCY}\\s?${NUMBER}|${NUMBER}\\s?${CURRENCY}|\\p{Nd}[\\p{Nd}.,]*[.,]\\p{Nd}{2}(?![\\p{Nd}.,])`,
+  'gu',
+)
+
+export const amountsIn = (text: string): string[] =>
+  [...new Set(text.match(AMOUNT)?.map((amount) => amount.replace(/\s+/g, ' ')))].sort()
+
+/** What changed since the person saw it, in any language: "R$ 10,00 → R$ 90,00". Empty when nothing did. */
+export function changedAmounts(seen: readonly string[], now: readonly string[]): string {
+  const gone = seen.filter((amount) => !now.includes(amount))
+  const come = now.filter((amount) => !seen.includes(amount))
+  const list = (amounts: string[]) => amounts.slice(0, 3).join(', ') || '—'
+
+  return gone.length || come.length ? `${list(gone)} → ${list(come)}` : ''
 }
 
 const POINTER_KINDS = new Set<BrowserAction['kind']>(['click', 'double_click', 'right_click'])
