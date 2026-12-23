@@ -13,7 +13,7 @@ import { logEvent } from '@/lib/observability'
 import { computerWaitBarrier } from '@/mexerica/computer-wait/barrier'
 import { pauseGate } from '@/mexerica/turn-pause/admission'
 
-import { applyToConversation, changed } from './apply'
+import { applyToChat, applyToConversation, changed } from './apply'
 import { cutBot, returnToBot } from './bot-cut'
 import { mixed } from './bot-memory'
 import { botOfChat, onlyTheirs } from './chat'
@@ -97,36 +97,6 @@ async function whileSettled(
   } finally {
     release()
   }
-}
-
-/** Lists the cuts in the chat, which has no agent session of its own, and moves its Bot's place back. */
-async function applyToChat(
-  chat: Rewindable,
-  bot: Rewindable,
-  args: { count: number; marks: RewindMark[]; readIndex?: number },
-  session: ClientSession,
-) {
-  const now = new Date()
-  const result = await agentConversations().updateOne(
-    { ...scopeOf(chat), mexericaRewoundAt: chat.mexericaRewoundAt ?? { $exists: false } },
-    {
-      $set: {
-        mexericaRewinds: args.marks,
-        mexericaRewoundAt: now,
-        messageCount: args.count,
-        transcriptUpdatedAt: now,
-        transcriptWrittenAt: now,
-        ...(args.readIndex === undefined
-          ? {}
-          : { [`agentReadIndex.${bot.sessionId}`]: args.readIndex }),
-      },
-      // Counted by position, which the next post takes again.
-      $unset: { [`agentReminders.${bot.sessionId}`]: '' },
-    },
-    { session },
-  )
-
-  if (!result.matchedCount) throw changed()
 }
 
 type Anchor = Pick<AgentMessage, 'messageId' | 'index' | 'createdAt'>

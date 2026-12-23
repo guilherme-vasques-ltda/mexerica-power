@@ -5,14 +5,12 @@ import { Fragment, useCallback, useMemo, useState } from 'react'
 import { useStableCallback } from '../../hooks/useStableCallback'
 import { t } from '../../i18n'
 import { showBotTrigger } from '../../lib/botDetailsPanel'
-import { ChatRewindNotice, useChatRewind } from '../../mexerica/chat/rewind/ChatRewind'
+import { usePostMarks } from '../../mexerica/chat/rewind/usePostMarks'
 import { useClockPresentation } from '../../mexerica/clock-format/preference'
 import { readableRefText } from '../../mexerica/entity-refs/text'
-import { replyMarkItems } from '../../mexerica/mark-unread/actions'
 import { UnreadFromHere } from '../../mexerica/mark-unread/UnreadFromHere'
 import { PassedTurnLine } from '../../mexerica/guest-bot/GuestBot'
 import { guestFailureRows } from '../../mexerica/guest-bot/guestFailure'
-import { passedTurnAt } from '../../mexerica/guest-bot/passedTurn'
 import { useTakeHome } from '../../mexerica/notebooks/useTakeHome'
 import { useChannelLocalVideo } from '../../mexerica/video-attachments/useChannelLocalVideo'
 import { copyTransferImage } from '../agent/panel/copyTransferImage'
@@ -195,7 +193,7 @@ export function ChannelMessages({
     ? postMenuItems({ ...menu, takeHome: takeHome(menu.messageId) }, onReply)
     : []
   const { from, showEarlier } = useRecentPosts(messages, channelId)
-  const rewind = useChatRewind()
+  const marks = usePostMarks(channelId, viewerId)
   const handleReply = useStableCallback((message: AgentPersistedMessage) => {
     const reply = replyTo(message)
 
@@ -210,13 +208,7 @@ export function ChannelMessages({
         x: event.clientX,
         y: event.clientY,
         messageId: message.id,
-        marking: [
-          ...replyMarkItems(channelId, message.id, senderOf(message) === viewerId),
-          ...rewind.itemsFor(
-            message.id,
-            parseMessageMetadata(message.metadata)?.sender.type === 'agent',
-          ),
-        ],
+        marking: marks.menuItems(message),
         selection,
         text: readableRefText(textOf(message)),
         ...(reply ? { reply } : {}),
@@ -244,7 +236,7 @@ export function ChannelMessages({
               </div>
             )}
             <UnreadFromHere sessionId={channelId} messageId={message.id} />
-            <PassedTurnLine bot={passedTurnAt(messages, i)} />
+            <PassedTurnLine messages={messages} index={i} />
             <div style={isLast ? undefined : DEFERRED_MESSAGE_STYLE}>
               <ChannelMessage
                 message={message}
@@ -261,7 +253,7 @@ export function ChannelMessages({
               />
               {localVideo(message.id, senderOf(message))}
             </div>
-            <ChatRewindNotice messageId={message.id} />
+            {marks.notice(message.id)}
           </>
         ),
       }
@@ -300,7 +292,6 @@ export function ChannelMessages({
           onOpenTask={openTask}
         />
       )}
-      {rewind.dialog}
       {menuItems.length > 0 && menu && (
         <ContextMenu x={menu.x} y={menu.y} onClose={() => setMenu(null)} items={menuItems} />
       )}

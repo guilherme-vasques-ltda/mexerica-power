@@ -42,29 +42,38 @@ mock.module('../../../components/ui/toast', () => ({
   },
 }))
 
-const { ChatRewindNotice, ChatRewindScope, useChatRewind } = await import('./ChatRewind')
+const { ChatRewindScope } = await import('./ChatRewind')
+const { usePostMarks } = await import('./usePostMarks')
 
 const chat = {
   canRewind: true as const,
   messages: ['u1', 'a1', 'u2', 'a2'].map((id) => ({ id })),
 }
 
-function Menu({ messageId, ofBot }: { messageId: string; ofBot: boolean }) {
-  const { itemsFor, dialog } = useChatRewind()
+const post = (id: string, type: string) => ({
+  id,
+  metadata: {
+    version: 1,
+    source: type === 'agent' ? 'agent.thread' : 'nuphos',
+    sender: { type, id: type, displayName: 'A' },
+    sentAt: '2026-01-01T00:00:00.000Z',
+  },
+})
 
-  return (
-    <>
-      {itemsFor(messageId, ofBot).map((item) =>
-        'onSelect' in item ? (
-          <button key={item.key} disabled={item.disabled} onClick={() => item.onSelect?.()}>
-            {item.label}
-          </button>
-        ) : null,
-      )}
-      {dialog}
-    </>
+function Menu({ messageId, ofBot }: { messageId: string; ofBot: boolean }) {
+  const { menuItems } = usePostMarks('c1', 'user')
+
+  return menuItems(post(messageId, ofBot ? 'agent' : 'user') as never).map((item) =>
+    'onSelect' in item ? (
+      <button key={item.key} disabled={item.disabled} onClick={() => item.onSelect?.()}>
+        {item.label}
+      </button>
+    ) : null,
   )
 }
+
+const Notice = ({ messageId }: { messageId: string }) =>
+  usePostMarks('c1', 'user').notice(messageId)
 
 let root: Root | null = null
 let host: HTMLDivElement | null = null
@@ -143,8 +152,8 @@ test('the mark sits under its message and brings the messages back', async () =>
   await render(
     { rewinds, messages: chat.messages.slice(0, 2) },
     <>
-      <ChatRewindNotice messageId="u1" />
-      <ChatRewindNotice messageId="a1" />
+      <Notice messageId="u1" />
+      <Notice messageId="a1" />
     </>,
   )
   assert.match(host?.textContent ?? '', /Messages set aside after this reply: 4/)

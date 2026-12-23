@@ -27,11 +27,10 @@ import { logError } from '@/lib/observability'
 import { getSlackAgentThreadBySessionId } from '@/lib/slack/agent-bot'
 import { isTeamIdShape } from '@/lib/team-id'
 import { withArchivedStorage } from '@/mexerica/bot-storage/archived-usage'
+import { viewerActionFields } from '@/mexerica/conversation-detail'
 import { parseLifecycleParam } from '@/mexerica/conversation-lifecycle/params'
-import { canMarkUnreadField } from '@/mexerica/mark-unread/service'
 import { nextPromptDetail } from '@/mexerica/next-prompt/policy'
 import { replyFailureLines, wantsReplyFailures } from '@/mexerica/reply-failure/timeline'
-import { chatRewindFields } from '@/mexerica/rewind/chat'
 import { taskCompletionListing } from '@/mexerica/task-completion/list'
 
 import { serializeTimelineEvents, timelineEventUserIds } from './conversation-timeline'
@@ -260,7 +259,7 @@ agent.get('/conversations/:sessionId', async (c) => {
 
   return c.json({
     ...conversationForViewer,
-    ...(await canMarkUnreadField(result.conversation, viewer.id)),
+    ...(await viewerActionFields(result.conversation, viewer.id)),
     lifecycle: await viewerLifecycle(
       result.conversation,
       viewer.id,
@@ -269,7 +268,6 @@ agent.get('/conversations/:sessionId', async (c) => {
     ...(inherited ? { credentialSource: { sessionId: source.sessionId } } : {}),
     ...(await channelFacesField(result.conversation, viewer.id, ownerById)),
     ...(await questionsBotField(result.conversation, viewer.id)),
-    ...(await chatRewindFields(result.conversation, viewer.id)),
     // A resolved Slack binding no longer forces read-only: the turn is mirrored
     // into the thread (the Slack-bound branch in routes-chat-post.ts). A FAILED
     // lookup still fails closed: the send path could not build the mirror

@@ -1,7 +1,9 @@
-import { liveAttachment } from '@/lib/agent/db/shared'
+import { agentConversations, liveAttachment } from '@/lib/agent/db/shared'
 import { updateConversationSettings } from '@/lib/agent/db/settings-history'
 import { storedPick } from '@/lib/claude-code-preview/session-config-options'
 import { AppError } from '@/lib/errors'
+
+import { scopeOf } from './messages'
 
 import type { AgentConversation } from '@/lib/agent/db/shared'
 import type { ClientSession } from 'mongodb'
@@ -62,6 +64,36 @@ export async function applyToConversation(
     },
     { actorId: current.userId, via: 'session_lost' },
     session,
+  )
+
+  if (!result.matchedCount) throw changed()
+}
+
+/** Lists the cuts in the chat, which has no agent session of its own, and moves its Bot's place back. */
+export async function applyToChat(
+  chat: Rewindable,
+  bot: Rewindable,
+  args: { count: number; marks: RewindMark[]; readIndex?: number },
+  session: ClientSession,
+) {
+  const now = new Date()
+  const result = await agentConversations().updateOne(
+    { ...scopeOf(chat), mexericaRewoundAt: chat.mexericaRewoundAt ?? { $exists: false } },
+    {
+      $set: {
+        mexericaRewinds: args.marks,
+        mexericaRewoundAt: now,
+        messageCount: args.count,
+        transcriptUpdatedAt: now,
+        transcriptWrittenAt: now,
+        ...(args.readIndex === undefined
+          ? {}
+          : { [`agentReadIndex.${bot.sessionId}`]: args.readIndex }),
+      },
+      // Counted by position, which the next post takes again.
+      $unset: { [`agentReminders.${bot.sessionId}`]: '' },
+    },
+    { session },
   )
 
   if (!result.matchedCount) throw changed()
