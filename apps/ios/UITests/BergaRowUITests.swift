@@ -30,11 +30,6 @@ final class BergaRowUITests: XCTestCase {
         app.launch()
     }
 
-    private func temporaryShot(_ name: String) {
-        guard let folder = ProcessInfo.processInfo.environment["NUPHOS_SHOTS"] else { return }
-        try? XCUIScreen.main.screenshot().pngRepresentation.write(to: URL(filePath: folder).appending(path: "\(name).png"))
-    }
-
     private func requests() -> [[String: Any]] {
         ((try? String(contentsOf: sent, encoding: .utf8)) ?? "").split(separator: "\n").compactMap {
             try? JSONSerialization.jsonObject(with: Data($0.utf8)) as? [String: Any]
@@ -243,11 +238,8 @@ final class BergaRowUITests: XCTestCase {
         XCTAssertTrue(create.wait(for: \.isEnabled, toEqual: true, timeout: 5), "The other proposal stays locked after an answer")
         // The list reads again after an answer; the tap waits for its rows to rest.
         RunLoop.current.run(until: Date().addingTimeInterval(1.5))
-        temporaryShot("berga-antes")
         create.tap()
-        _ = app.alerts.firstMatch.waitForExistence(timeout: 5)
-        temporaryShot("berga-depois")
-        XCTAssertTrue(app.alerts["Create Jurídico?"].waitForExistence(timeout: 5), "\(app.alerts.allElementsBoundByIndex.map(\.label)) \(create.frame) Creating a Bot did not ask first")
+        XCTAssertTrue(app.alerts["Create Jurídico?"].waitForExistence(timeout: 5), "Creating a Bot did not ask first")
         app.alerts.buttons["Cancel"].tap()
     }
 

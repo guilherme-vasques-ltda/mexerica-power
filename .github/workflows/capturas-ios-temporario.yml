@@ -50,15 +50,15 @@ jobs:
           xcrun simctl boot "$id"; xcrun simctl bootstatus "$id" -b > /dev/null
           xcrun simctl status_bar "$id" override --time 9:41 --batteryState charged --batteryLevel 100
           fail=0
-          for style in claro escuro; do
+          for style in claro; do
             xcrun simctl uninstall "$id" "$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' build/Build/Products/Debug-iphonesimulator/nuphos-ios.app/Info.plist 2>/dev/null)" 2>/dev/null
-            outros=$([ $style = claro ] && echo "-only-testing:nuphos-iosUITests/AccountNavigationUITests/testDangerZoneKeepsDeletionSeparateFromAccountSignOut -only-testing:nuphos-iosUITests/BotsAndTasksListUITests/testTeammatesTaskIOnlyReadOffersNoArchive -only-testing:nuphos-iosTests")
+            outros=$([ $style = claro ] && echo "-only-testing:nuphos-iosTests")
             xcrun simctl ui "$id" appearance $([ $style = claro ] && echo light || echo dark)
             TEST_RUNNER_NUPHOS_SHOTS="$RUNNER_TEMP/shots" TEST_RUNNER_NUPHOS_SHOTS_STYLE=$style \
             xcodebuild -xctestrun "$(ls build/Build/Products/*.xctestrun | head -1)" -destination "id=$id" \
-              -parallel-testing-enabled NO -only-testing:nuphos-iosUITests/MexericaBarraCapturasUITests/testTasksGroupByProjectAndAProjectIsPinned -only-testing:nuphos-iosUITests/MexericaBarraCapturasUITests/testALiveCallStaysInTheChat -only-testing:nuphos-iosUITests/BergaRowUITests/testTheRowCountsWhatWaitsAndAProposalIsAnsweredFromTheList $outros \
+              -parallel-testing-enabled NO -only-testing:nuphos-iosUITests/BergaRowUITests/testTheRowCountsWhatWaitsAndAProposalIsAnsweredFromTheList -only-testing:nuphos-iosUITests/BergaRowUITests/testTheRowOpensThePersonsConversation $outros \
               test-without-building > "$RUNNER_TEMP/$style.log" 2>&1 || fail=1
-            grep -E "Test Case .*(failed|skipped)|UITests.*passed|✘|Executed|error:" "$RUNNER_TEMP/$style.log" | cut -c1-300
+            grep -E "Test Case .*(failed|skipped)|UITests.*passed|✘|Test run with|Executed|error:" "$RUNNER_TEMP/$style.log" | cut -c1-300
             tail -5 "$RUNNER_TEMP/$style.log"
           done
           exit $fail

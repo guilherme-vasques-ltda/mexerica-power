@@ -322,38 +322,24 @@ struct MexericaBergaOverlays: ViewModifier {
             }
     }
 
-    private var confirmTitle: String {
-        berga.confirming.map { String(localized: "Create \($0.name)?") } ?? ""
-    }
-
-    private var confirming: Binding<Bool> {
-        Binding(get: { berga.confirming != nil }, set: { if !$0 { berga.confirming = nil } })
-    }
-
-    private var failureTitle: String {
-        switch berga.failure {
-        case .change: String(localized: "Could not update request")
-        case .noSlot: String(localized: "No slot available. Still paused. Try again later.")
-        case .needsComputer: String(localized: "Berga needs a computer")
-        case .answer: String(localized: "Could not answer the proposal")
-        case .open, .none: String(localized: "Could not open Berga")
-        }
-    }
-
     private func confirmAlert(inSheet: Bool) -> ConfirmProposalAlert {
-        ConfirmProposalAlert(berga: berga, title: confirmTitle, active: inSheet == berga.requestsOpen)
+        ConfirmProposalAlert(berga: berga, active: inSheet == berga.requestsOpen)
     }
 
     /// A failure while the list of requests is up shows over it; else over the Bots list.
     private func failureAlert(inSheet: Bool) -> FailureAlert {
-        FailureAlert(berga: berga, title: failureTitle, active: inSheet == berga.requestsOpen)
+        FailureAlert(berga: berga, active: inSheet == berga.requestsOpen)
     }
 }
 
 private struct ConfirmProposalAlert: ViewModifier {
     let berga: MexericaBergaStore
-    let title: String
     let active: Bool
+
+    /// Read here: one handed in by the sheet would still be the empty one from when it opened.
+    private var title: String {
+        berga.confirming.map { String(localized: "Create \($0.name)?") } ?? ""
+    }
 
     func body(content: Content) -> some View {
         content.alert(
@@ -371,8 +357,17 @@ private struct ConfirmProposalAlert: ViewModifier {
 
 private struct FailureAlert: ViewModifier {
     let berga: MexericaBergaStore
-    let title: String
     let active: Bool
+
+    private var title: String {
+        switch berga.failure {
+        case .change: String(localized: "Could not update request")
+        case .noSlot: String(localized: "No slot available. Still paused. Try again later.")
+        case .needsComputer: String(localized: "Berga needs a computer")
+        case .answer: String(localized: "Could not answer the proposal")
+        case .open, .none: String(localized: "Could not open Berga")
+        }
+    }
 
     func body(content: Content) -> some View {
         content.alert(title, isPresented: Binding(get: { active && berga.failure != nil }, set: { if !$0 { berga.failure = nil } }),
