@@ -157,6 +157,16 @@ fun LiveCallHost(session: ChatSession) {
     val context = LocalContext.current
     val language = LocalConfiguration.current.locales[0].toLanguageTag()
     DisposableEffect(session.sessionId) { onDispose { if (LiveCallRequest.sessionId == session.sessionId) LiveCallRequest.sessionId = null } }
+    // A call asked for as the app leaves ends before its strip exists. Google's terms open outside the app, so they stay.
+    var readingTerms by remember(session.sessionId) { mutableStateOf(false) }
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    DisposableEffect(lifecycle, session.sessionId) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_STOP && !readingTerms && LiveCallRequest.sessionId == session.sessionId) LiveCallRequest.sessionId = null
+        }
+        lifecycle.addObserver(observer)
+        onDispose { lifecycle.removeObserver(observer) }
+    }
     if (LiveCallRequest.sessionId != session.sessionId) return
     val offer = VoiceOffer.capabilities?.relay
     val userId = auth.user?.id
@@ -189,8 +199,10 @@ fun LiveCallHost(session: ChatSession) {
             if (provider == LiveCallOptions.GOOGLE && GeminiBot.beforeCall(api, offer) == GeminiBot.Step.Ask) askBot = true else start()
         }
         val close = { call.hangUp(); LiveCallRequest.sessionId = null }
-        if (call.problem == LiveCallProblem.GeminiTerms) GeminiTermsDialog(api, onAccepted = { attempt++ }, onDismiss = close)
-        else LiveCallStrip(session.title, call, close)
+        if (call.problem == LiveCallProblem.GeminiTerms) {
+            DisposableEffect(Unit) { readingTerms = true; onDispose { readingTerms = false } }
+            GeminiTermsDialog(api, onAccepted = { attempt++ }, onDismiss = close)
+        } else LiveCallStrip(session.title, call, close)
         if (askBot) GeminiBotDialog(api) { askBot = false; start() }
     }
 }
@@ -210,7 +222,9 @@ internal fun LiveCallStrip(title: String, call: LiveCall, close: () -> Unit) {
         onDispose { lifecycle.removeObserver(observer) }
     }
     val view = LocalView.current
-    DisposableEffect(view) {
+    val ended = call.phase == LiveCall.Phase.Ended
+    DisposableEffect(view, ended) {
+        if (ended) return@DisposableEffect onDispose {}
         val before = view.keepScreenOn
         view.keepScreenOn = true
         onDispose { view.keepScreenOn = before }
