@@ -42,6 +42,7 @@ export const BY_SESSION: Record<string, string> = {
   memory_runtime_ingest_events: 'conversationId',
   memory_runtime_preview_activity: 'conversationId',
   mexerica_attachment_texts: 'sessionId',
+  mexerica_bot_interviews: 'sessionId',
   mexerica_message_search_index: 'sessionId',
   mexerica_berga_autopilot_audit: 'sessionId',
   mexerica_berga_autopilot_proposals: 'sessionId',
