@@ -83,24 +83,9 @@ test('a new round cancels only an older one of the same event and pull request o
     new URL('../../.github/workflows/mexerica-db-tests.yml', import.meta.url),
     'utf8',
   )
-  const [, template] = workflow.match(
-    /^concurrency:\n {2}group: (.+)\n {2}cancel-in-progress: true$/m,
-  )
-  const group = (github) =>
-    template.replace(/\$\{\{ (.+?) \}\}/g, (_, expression) =>
-      new Function('github', `return ${expression}`)({ event: { pull_request: {} }, ...github }),
-    )
-  const main = { ref: 'refs/heads/main' }
-  const pull = (number) => ({
-    event_name: 'pull_request',
-    ref: `refs/pull/${number}/merge`,
-    event: { pull_request: { number } },
-  })
 
-  assert.notEqual(
-    group({ ...main, event_name: 'schedule' }),
-    group({ ...main, event_name: 'workflow_dispatch' }),
+  assert.match(
+    workflow,
+    /^concurrency:\n {2}group: mexerica-db-tests-\$\{\{ github\.event_name \}\}-\$\{\{ github\.event\.pull_request\.number \|\| github\.ref \}\}\n {2}cancel-in-progress: true$/m,
   )
-  assert.notEqual(group(pull(1)), group(pull(2)))
-  assert.equal(group(pull(1)), group(pull(1)))
 })
