@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_notices_title">Для тебя</string>
+    <string name="mexerica_notices_load_failed">Не удалось загрузить ваши объявления.</string>
+    <string name="mexerica_notices_save_failed">Не удалось сохранить</string>
+    <string name="mexerica_notices_rules_full">Достигнут предел правил. Отмени одно в разделе «Чему научилась Berga».</string>
+    <string name="mexerica_notices_learned_now">Berga научилась на твоих ответах</string>
+    <string name="mexerica_notices_undo">Отменить</string>
+    <string name="mexerica_notices_dismiss">Уволить</string>
+    <string name="mexerica_notices_urgent">Срочно</string>
+    <string name="mexerica_notices_sooner">Раньше</string>
+    <string name="mexerica_notices_later">Позже</string>
+    <string name="mexerica_notices_not_needed">Не нужно было</string>
+    <string name="mexerica_notices_twice">Два раза подряд: %1$s</string>
+    <string name="mexerica_notices_effect_sooner">Появляется сразу</string>
+    <string name="mexerica_notices_effect_later">Попадает в ежедневную сводку</string>
+    <string name="mexerica_notices_effect_never">Не появляется</string>
+    <string name="mexerica_notices_kept">Отложено для ежедневной сводки</string>
+    <string name="mexerica_notices_learned">Чему научилась Berga</string>
+    <string name="mexerica_notices_learned_help">Два одинаковых ответа подряд становятся правилом. Его можно отменить здесь.</string>
+    <string name="mexerica_notices_learned_none">Пока ничего.</string>
+    <string name="mexerica_notices_held">Сейчас придержано: %1$d</string>
+    <string name="mexerica_notices_mail">Электронная почта</string>
+    <string name="mexerica_notices_meetings">Встречи</string>
+    <string name="mexerica_notices_pull">Pull request разблокирован</string>
+</resources>

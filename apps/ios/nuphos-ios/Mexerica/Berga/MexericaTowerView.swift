@@ -10,6 +10,7 @@ struct MexericaTowerView: View {
     let onClose: () -> Void
 
     @State private var berga = MexericaBergaStore()
+    @State private var notices = BergaNoticesModel()
     @State private var loaded = false
     @State private var refreshing = false
 
@@ -62,7 +63,7 @@ struct MexericaTowerView: View {
                         Button {
                             Task {
                                 refreshing = true
-                                await berga.refresh()
+                                await refresh()
                                 refreshing = false
                             }
                         } label: {
@@ -84,6 +85,8 @@ struct MexericaTowerView: View {
                 loaded = false
                 berga.use(MexericaBergaAPI(token: token, teamId: teamId), scope: "\(teamId)\u{0}\(token)")
                 await berga.refresh()
+                notices.use(scope: "\(teamId)\u{0}\(token)", BergaNoticesAPI.send(token: token, teamId: teamId))
+                if berga.enabled { await notices.refresh() }
                 loaded = true
             }
             .mexericaBerga(berga) { sessionId in
@@ -184,6 +187,11 @@ struct MexericaTowerView: View {
                     }
                 }
 
+                BergaNoticesSection(model: notices, openSession: { sessionId in
+                    onClose()
+                    openSession(sessionId)
+                }) { title, count in sectionTitle(title, count: count) }
+
                 if !berga.waiting.requests.isEmpty {
                     sectionTitle("Delegated requests", count: berga.waiting.requests.count)
                     ForEach(berga.waiting.requests) { request in
@@ -207,7 +215,7 @@ struct MexericaTowerView: View {
 
                 if berga.lastReadFailed && !berga.waiting.hasContent {
                     loadError
-                } else if !berga.waiting.hasContent && !berga.waiting.hasMore {
+                } else if !berga.waiting.hasContent && !berga.waiting.hasMore && notices.notices?.items.isEmpty != false {
                     VStack(spacing: 10) {
                         MexericaIcon("tower", size: 32)
                             .foregroundStyle(Theme.muted)
@@ -226,7 +234,13 @@ struct MexericaTowerView: View {
             .padding(16)
         }
         .background(Theme.canvas)
-        .refreshable { await berga.refresh() }
+        .refreshable { await refresh() }
+    }
+
+    private func refresh() async {
+        async let tower: Void = berga.refresh()
+        async let mine: Void = notices.refresh()
+        _ = await (tower, mine)
     }
 
     private var loadError: some View {

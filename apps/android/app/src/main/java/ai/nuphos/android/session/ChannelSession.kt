@@ -70,6 +70,8 @@ class ChannelSession(
         suspend fun runtimeOnline(runtimeId: String, wake: Boolean): Boolean = false
         /** `PUT` adds and `DELETE` removes the viewer's [emoji] on a post. */
         suspend fun react(messageId: String, emoji: String, add: Boolean): Unit = throw UnsupportedOperationException()
+        /** Mexerica (MEP-1851): rewinds the 1:1 chat with a Bot, or undoes it. */
+        suspend fun rewind(change: ai.nuphos.android.mexerica.rewind.RewindChange): Unit = throw UnsupportedOperationException()
         /** What the objects posts name are now, for the viewer, up to 50 at a time. */
         suspend fun resolve(refs: List<EntityRef>): List<ResolvedEntity> = throw UnsupportedOperationException()
         /** Mexerica (MEP-1743): the [limit] posts before position [before]. */
@@ -125,6 +127,8 @@ class ChannelSession(
         }
         override suspend fun react(messageId: String, emoji: String, add: Boolean) =
             AgentChatApi.setReaction(token, teamId, channelId, messageId, emoji, add)
+        override suspend fun rewind(change: ai.nuphos.android.mexerica.rewind.RewindChange) =
+            ai.nuphos.android.mexerica.rewind.RewindApi(token).send(teamId, channelId, change)
         override suspend fun resolve(refs: List<EntityRef>): List<ResolvedEntity> {
             val body = JsonValue.obj("refs" to JsonValue.Arr(refs.map { JsonValue.obj("kind" to JsonValue.Str(it.kind.name), "id" to JsonValue.Str(it.id)) }))
             val data = AgentChatApi.send("POST", "teams/${android.net.Uri.encode(teamId)}/entity-refs/resolve", token, body = body, encodedPath = true)
@@ -162,6 +166,17 @@ class ChannelSession(
         private set
     var loaded by mutableStateOf(false)
         private set
+
+    /** The chat's Bot is in a turn, here or in another chat: the server rewinds nothing until it ends. */
+    var botWorking by mutableStateOf(false)
+    /** Mexerica (MEP-1851): "Rewind to here" and Undo, in the owner's 1:1 chat with a Bot. */
+    val rewinder = ai.nuphos.android.mexerica.rewind.Rewinder(
+        chat = true,
+        lastMessageId = { posts.lastOrNull()?.id },
+        working = { botWorking || sending.isNotEmpty() },
+        send = { transport.rewind(it) },
+        reread = { refresh(force = true) },
+    )
 
     /** The viewer's reactions not yet in the chat's read. */
     val reactionDrafts = ReactionDrafts()
@@ -559,7 +574,7 @@ class ChannelSession(
      * So does a group's photo, which changes without a post too.
      */
     private fun stamp(detail: AgentConversationDetail): List<Any?> =
-        listOf(detail.transcriptUpdatedAt, detail.messageCount ?: detail.messages.size, detail.title, detail.faces, detail.groupPhoto)
+        listOf(detail.transcriptUpdatedAt, detail.messageCount ?: detail.messages.size, detail.title, detail.faces, detail.groupPhoto, detail.canRewind, detail.rewinds)
 
     /** On screen is the read an earlier launch kept, until the next full read replaces it. */
     var fromDevice by mutableStateOf(false)
@@ -607,6 +622,7 @@ class ChannelSession(
         sendingAttachments = sendingAttachments.filterKeys { id -> sending.any { it.id == id } }
         sendingProgress = sendingProgress.filterKeys { id -> sending.any { it.id == id } }
         events = detail.timelineEvents
+        rewinder.follow(detail)
         agents = listed
         // A teammate's Bot is in none of this viewer's lists: its face comes from the chat.
         listed.forEach { BotFaces.learn(it.sessionId, it.avatar, it.avatarBackground) }

@@ -77,9 +77,31 @@ function heardSomeoneElse(turn: Turn, ownerId: string): boolean {
   })
 }
 
+/** The Bot's questions answered in the chat after `anchor`. */
+const answeredAfter = async (chat: Bot, anchor: Anchor, session: ClientSession) =>
+  (await agentMessages().distinct(
+    'metadata.requestId',
+    { sessionId: chat.sessionId, userId: chat.userId, index: { $gt: anchor.index } },
+    { session },
+  )) as string[]
+
+/** Whether the turn was given the answer to one of `requests`, not merely asked it. */
+function tookAnswer(turn: Turn, requests: string[]): boolean {
+  const given = JSON.stringify(
+    turn.messages.map(({ role, parts }) =>
+      role === 'user'
+        ? parts
+        : parts.filter((part) => (part as { type?: string }).type === 'data-steering'),
+    ),
+  )
+
+  return requests.some((id) => given.includes(id))
+}
+
 /**
  * The messages of the Bot's memory that came from this chat after `anchor`, one of the Bot's posts
  * there. Every wake, steer, read and post names its chat by id, so a turn is of the chats it names.
+ * An answer to the Bot's question names only the question, which the chat keeps with the answer.
  */
 export async function turnsOfChatAfter(
   bot: Bot,
@@ -87,17 +109,22 @@ export async function turnsOfChatAfter(
   anchor: Anchor,
   session: ClientSession,
 ): Promise<string[]> {
+  const requests = await answeredAfter(chat, anchor, session)
   const ids: string[] = []
   let firstStart: Date | undefined
 
   for await (const turn of turnsSince(bot, anchor.createdAt, session)) {
     const said = JSON.stringify(turn.messages)
+    const answered = tookAnswer(turn, requests)
 
-    if (!said.includes(chat.sessionId)) continue
+    if (!answered && !said.includes(chat.sessionId)) continue
     const startedAt = turn.messages[0]!.createdAt
 
     // The turn that wrote the reply stays whole.
-    if (startedAt <= anchor.createdAt) break
+    if (startedAt <= anchor.createdAt) {
+      if (answered) throw insideReply()
+      break
+    }
     // Nothing opened it, so nothing says whether it began before the reply.
     if (turn.autonomous || heardSomeoneElse(turn, bot.userId)) throw mixed()
     if (await namesAnotherChat(said, chat.sessionId, session)) throw mixed()

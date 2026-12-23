@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_rewind_action">Rewind to here</string>
+    <string name="mexerica_rewind_title">Rewind to this reply?</string>
+    <string name="mexerica_rewind_body">The messages after this reply leave the conversation, and the Bot no longer receives them. Files, memories and Jobs stay as they are. You can undo this.</string>
+    <string name="mexerica_rewind_chat_body">The messages after this reply leave this chat, and the Bot no longer receives them. What was said in group chats, files, memories and Jobs stay as they are. You can undo this.</string>
+    <string name="mexerica_rewind_confirm">Rewind</string>
+    <string name="mexerica_rewind_wait">Wait for the reply to end to rewind.</string>
+    <string name="mexerica_rewind_set_aside">Messages set aside after this reply: %1$d</string>
+    <string name="mexerica_rewind_undo">Undo</string>
+    <string name="mexerica_rewind_undo_title">Undo the rewind?</string>
+    <string name="mexerica_rewind_undo_body">The messages set aside return. What comes after this reply now is set aside in their place, and you can return to it.</string>
+    <string name="mexerica_rewind_failed">Could not rewind the conversation</string>
+    <string name="mexerica_rewind_undo_failed">Could not undo the rewind</string>
+    <string name="mexerica_rewind_decision_pending">Answer the open request first.</string>
+    <string name="mexerica_rewind_busy">Something is still running or waiting in this conversation. Wait for it to end, or stop it.</string>
+    <string name="mexerica_rewind_mixed">After this reply, the Bot also worked in another chat in the same turn, so the two cannot be separated. Try a later reply.</string>
+    <string name="mexerica_rewind_inside_reply">The Bot kept working after this message. Rewind to its last message of that answer.</string>
+    <string name="mexerica_rewind_changed">The conversation changed. Try again.</string>
+    <string name="mexerica_rewind_connection">Check your connection and try again.</string>
+</resources>

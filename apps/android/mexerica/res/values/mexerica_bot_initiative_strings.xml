@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Texts of the card that lets a Bot write first (MEP-1769). -->
+<resources>
+    <string name="mexerica_bot_initiative_title">Start conversations</string>
+    <string name="mexerica_bot_initiative_switch">Let this Bot write to you first</string>
+    <string name="mexerica_bot_initiative_about">Only about its own work: a question waiting for you, a finished job or a deadline. It only talks and never acts on its own.</string>
+    <string name="mexerica_bot_initiative_unavailable">Only for a Bot that has a private chat with you alone.</string>
+    <string name="mexerica_bot_initiative_gave_up">Turned off after %1$d messages without an answer from you.</string>
+    <string name="mexerica_bot_initiative_limits">Up to %1$d messages a day, and %2$d a day from all your Bots together.</string>
+    <string name="mexerica_bot_initiative_quiet">Quiet hours</string>
+    <string name="mexerica_bot_initiative_unread">Could not load this setting.</string>
+</resources>
