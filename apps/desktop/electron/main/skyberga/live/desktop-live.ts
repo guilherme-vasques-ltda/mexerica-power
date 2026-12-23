@@ -45,6 +45,7 @@ export function registerDesktopLive(
   settingsFrame: typeof trusted,
   credentialDialog: OpenCredentialDialog,
   enabled = true,
+  barShown?: () => boolean,
 ) {
   const { runtime, driver, controller, capture, screenAllowed, appsAllowed, liveInput } = core
 
@@ -223,7 +224,7 @@ export function registerDesktopLive(
       if (controller.signalFor(grant)) controller.revokeOnDisconnect()
     },
   })
-  const offIndicator = installLiveIndicator(live)
+  const offIndicator = installLiveIndicator(live, undefined, barShown)
   const offPhase = live.subscribe((snapshot) => {
     if (snapshot.broadcast.state === 'live_connecting' && phase !== 'live_connecting') {
       streamId = randomUUID()
