@@ -141,6 +141,7 @@ struct LiveCallScreen: View {
     let call: LiveCall
     @Environment(\.dismiss) private var dismiss
     @Environment(\.scenePhase) private var scenePhase
+    @State private var adjusting = false
 
     var body: some View {
         VStack(spacing: 20) {
@@ -172,7 +173,7 @@ struct LiveCallScreen: View {
                     .padding(.horizontal, 32)
             }
             Spacer()
-            HStack(spacing: 48) {
+            HStack(spacing: 32) {
                 if call.shown != .ended {
                     Button(action: call.toggleMute) {
                         Image(systemName: call.muted ? "mic.slash.fill" : "mic.fill")
@@ -183,6 +184,17 @@ struct LiveCallScreen: View {
                     }
                     .buttonStyle(.plain)
                     .accessibilityLabel(call.muted ? Text("Unmute") : Text("Mute"))
+                }
+                if call.state.phase == .live {
+                    Button { adjusting = true } label: {
+                        Image(systemName: "slider.horizontal.3")
+                            .font(.system(size: 24, weight: .medium))
+                            .frame(width: 72, height: 72)
+                            .foregroundStyle(Theme.heading)
+                            .background(Theme.sunken, in: Circle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("Voice and pace")
                 }
                 Button {
                     call.hangUp()
@@ -209,6 +221,7 @@ struct LiveCallScreen: View {
             GeminiBotSheet(answer: call.answerBot)
                 .interactiveDismissDisabled()
         }
+        .sheet(isPresented: $adjusting) { LiveCallVoiceSheet(call: call) }
         .onAppear {
             call.start()
             UIApplication.shared.isIdleTimerDisabled = true
@@ -221,6 +234,8 @@ struct LiveCallScreen: View {
             if phase == .background { call.hangUp() }
         }
         .onChange(of: call.shown) { _, shown in
+            // The end of the call, or an approval that waits, is what the person has to see.
+            if shown == .ended || shown == .approvalWaiting { adjusting = false }
             if shown == .ended, call.failure == nil { dismiss() }
         }
     }

@@ -147,6 +147,16 @@ struct BotLive: Equatable, Sendable {
     /// Nil calls with the person's own pick.
     var choice: BotLiveChoice?
     var silenceSeconds: Int?
+
+    /// This value with something picked on a call with `provider`; nil when the Bot's calls went off or to another
+    /// provider meanwhile, so what was picked elsewhere is never overwritten.
+    func picking(on provider: String, _ edit: (inout BotLiveChoice) -> Void) -> BotLive? {
+        guard enabled, var choice, choice.provider == provider else { return nil }
+        edit(&choice)
+        var next = self
+        next.choice = choice
+        return next
+    }
 }
 
 struct BotToolsValue: Equatable, Sendable {

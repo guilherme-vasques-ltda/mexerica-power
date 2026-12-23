@@ -22,8 +22,10 @@ import androidx.compose.material.icons.outlined.CallEnd
 import androidx.compose.material.icons.outlined.GraphicEq
 import androidx.compose.material.icons.outlined.Mic
 import androidx.compose.material.icons.outlined.MicOff
+import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.FilledIconButton
+import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.FilledTonalIconToggleButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -153,6 +155,11 @@ fun LiveCallHost(session: ChatSession) {
     // A new sign-in, account or attempt is a new call: the old one closes with its screen.
     key(token, userId, attempt) {
         val call = remember { LiveCall(api, { frame -> LiveCallAudio(context, frame) }) }
+        val voices = remember {
+            LiveCallVoices(api, provider, target, bot, LiveCallChoice.saved(context, userId, LiveCallChoice.voiceKey(provider)),
+                saveUsual = { LiveCallChoice.save(context, userId, LiveCallChoice.voiceKey(provider), it) },
+                onSaved = { changed, view -> BotVoiceViews.remember(token, changed, view) })
+        }
         var askBot by remember { mutableStateOf(false) }
         val start = {
             val base = RelayCallRequest(
@@ -171,13 +178,15 @@ fun LiveCallHost(session: ChatSession) {
         }
         val close = { call.hangUp(); LiveCallRequest.sessionId = null }
         if (call.problem == LiveCallProblem.GeminiTerms) GeminiTermsDialog(api, onAccepted = { attempt++ }, onDismiss = close)
-        else LiveCallScreen(session, call, close)
+        else LiveCallScreen(session, call, voices, close)
         if (askBot) GeminiBotDialog(api) { askBot = false; start() }
     }
 }
 
 @Composable
-private fun LiveCallScreen(session: ChatSession, call: LiveCall, close: () -> Unit) {
+private fun LiveCallScreen(session: ChatSession, call: LiveCall, voices: LiveCallVoices, close: () -> Unit) {
+    val scope = rememberCoroutineScope()
+    var adjusting by remember { mutableStateOf(false) }
     DisposableEffect(call) { onDispose { call.hangUp() } }
     // Leaving the app ends the call: the microphone never stays open in the background.
     val lifecycle = LocalLifecycleOwner.current.lifecycle
@@ -191,7 +200,7 @@ private fun LiveCallScreen(session: ChatSession, call: LiveCall, close: () -> Un
     }
     var expanded by remember { mutableStateOf(true) }
     // A card waits in the conversation: the call steps aside so the person can see it.
-    LaunchedEffect(call.card) { if (call.card != null) expanded = false }
+    LaunchedEffect(call.card) { if (call.card != null) { expanded = false; adjusting = false } }
     val status = status(call)
     if (!expanded) {
         Popup(alignment = Alignment.TopCenter) {
@@ -218,22 +227,28 @@ private fun LiveCallScreen(session: ChatSession, call: LiveCall, close: () -> Un
                 Spacer(Modifier.height(48.dp))
                 if (call.phase == LiveCall.Phase.Ended) TextButton(onClick = close) { Text(stringResource(R.string.mexerica_live_close)) }
                 else {
-                    Controls(call, close, 64)
+                    Controls(call, close, 64, onAdjust = { adjusting = true })
                     Spacer(Modifier.height(16.dp))
                     TextButton(onClick = { expanded = false }) { Text(stringResource(R.string.mexerica_live_show_chat)) }
                 }
             }
         }
+        if (adjusting && call.phase == LiveCall.Phase.Live) LiveCallVoicePanel(call, voices, scope) { adjusting = false }
     }
 }
 
 @Composable
-private fun Controls(call: LiveCall, close: () -> Unit, size: Int) {
+private fun Controls(call: LiveCall, close: () -> Unit, size: Int, onAdjust: (() -> Unit)? = null) {
     if (call.phase == LiveCall.Phase.Ended) { TextButton(onClick = close) { Text(stringResource(R.string.mexerica_live_close)) }; return }
     Row(horizontalArrangement = Arrangement.spacedBy((size / 2).dp), verticalAlignment = Alignment.CenterVertically) {
         FilledTonalIconToggleButton(checked = call.muted, onCheckedChange = { call.toggleMute() }, modifier = Modifier.size(size.dp)) {
             Icon(if (call.muted) Icons.Outlined.MicOff else Icons.Outlined.Mic,
                 contentDescription = stringResource(if (call.muted) R.string.mexerica_live_unmute else R.string.mexerica_live_mute))
+        }
+        if (onAdjust != null && call.phase == LiveCall.Phase.Live) {
+            FilledTonalIconButton(onClick = onAdjust, modifier = Modifier.size(size.dp).testTag("mexerica-live-voice-and-pace")) {
+                Icon(Icons.Outlined.Tune, contentDescription = stringResource(R.string.mexerica_live_voice_and_pace))
+            }
         }
         FilledIconButton(
             onClick = close,
