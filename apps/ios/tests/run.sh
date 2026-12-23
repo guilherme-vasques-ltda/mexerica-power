@@ -64,9 +64,13 @@ swiftc -parse-as-library nuphos-ios/Mexerica/Voice/LiveCallPlaces.swift tests/Li
 swiftc -parse-as-library nuphos-ios/Mexerica/Voice/BergaDriveModel.swift tests/support/LinuxLocalized.swift tests/support/LinuxCoreFoundation.swift \
   tests/BergaDriveModelTests.swift -o "$test_dir/berga-drive-model-tests"
 "$test_dir/berga-drive-model-tests"
-# What the car shows: Berga first, the Bots within the car's limit, five voice states and the words of a failed call (MEP-1178).
-swiftc -parse-as-library nuphos-ios/Mexerica/CarPlay/CarPlayModel.swift tests/support/LinuxLocalized.swift tests/CarPlayModelTests.swift -o "$test_dir/carplay-model-tests"
+# What the car shows: Berga first, the Bots within the car's limit, what waits and works, when a yes counts, five voice states and the words of a failed call (MEP-1178).
+swiftc -parse-as-library nuphos-ios/Mexerica/CarPlay/CarPlayModel.swift nuphos-ios/Mexerica/CarPlay/CarPlayBoard.swift \
+  tests/support/LinuxLocalized.swift tests/CarPlayModelTests.swift -o "$test_dir/carplay-model-tests"
 "$test_dir/carplay-model-tests" Shared/Localizable.xcstrings
+# The saved places: twenty at most, what counts as an arrival, and what a moved pin forgets.
+swiftc -parse-as-library nuphos-ios/Mexerica/Places/PlaceBook.swift tests/PlaceBookTests.swift -o "$test_dir/place-book-tests"
+"$test_dir/place-book-tests"
 swiftc -parse-as-library -default-isolation MainActor -D LIVE_CALL_DIAGNOSTICS_TEST \
   nuphos-ios/Mexerica/Voice/LiveCallDiagnostics.swift tests/LiveCallDiagnosticsTests.swift -o "$test_dir/live-call-diagnostics-tests"
 "$test_dir/live-call-diagnostics-tests"

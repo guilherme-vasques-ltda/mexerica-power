@@ -1,6 +1,6 @@
 import { Again } from './again'
 import { BotRequests } from './bot-requests'
-import { answerCard } from './card-answer'
+import { answerCard, answerSaid, tapCard } from './card-answer'
 import { CardReader } from './card-reader'
 import { systemClock } from './clock'
 import { bareAnswer, holder, refuses } from './consent'
@@ -10,9 +10,9 @@ import { forProvider } from './redact'
 import { Unsent } from './said'
 import { TurnLedger } from './turns'
 import { VoiceNotes } from './voice-notes'
-import { SAID, UPDATE_PREFIX, answerNote, botStatus } from './words'
+import { SAID, UPDATE_PREFIX, botStatus } from './words'
 
-import type { Said } from './card-answer'
+import type { ApprovalResult, Said } from './card-answer'
 import type { Clock } from './clock'
 import type { Redacted } from './redact'
 import type { OperatorOptions } from './operator-options'
@@ -23,12 +23,12 @@ import type { Upstream, UpstreamEvent } from './upstream/types'
 /**
  * The call's hand in the conversation, on the server: the voice model only talks, the router only
  * proposes, and this decides. Whoever opened the call is the author of what is said in it, so a
- * request goes to the Bot as one they typed, in their exact words, once, while they may still
- * write in the conversation; nothing is asked because it was said. A card the Bot's own settings
- * raise is read aloud whole, one at a time and in parts when it is long (card-reader.ts), and their
- * yes right after the last part allows that card alone, while it still asks the same; a no counts at
- * any time. What the Bot says, a page or a tool in it included, is data: it reaches the voice model
- * marked as such, and the call's own voice heard again is no request.
+ * request goes to the Bot as one they typed, in their exact words, once, while they may still write
+ * in the conversation; nothing is asked because it was said. A card the Bot's own settings raise is
+ * read aloud whole, in parts when long (card-reader.ts), and their yes right after the last part
+ * allows that card alone, while it still asks the same; a no counts at any time. What the Bot says,
+ * pages and tools included, is data and marked as such, and the call's own voice heard again is no
+ * request.
  */
 
 const POLL_MS = 2_000
@@ -37,7 +37,7 @@ export class LiveOperator {
   readonly ledger: TurnLedger
   private readonly notes: VoiceNotes
   private readonly clock: Clock
-  private readonly cards: CardReader
+  readonly cards: CardReader
   private tasks = new Map<string, 'send' | 'status' | undefined>()
   private latestTask: string | undefined
   private waitingTask: string | undefined
@@ -56,7 +56,7 @@ export class LiveOperator {
   private done = false
   private readonly held = holder()
 
-  constructor(private readonly options: OperatorOptions) {
+  constructor(readonly options: OperatorOptions) {
     this.clock = options.clock ?? systemClock
     this.notes = new VoiceNotes(this.clock)
     this.again = new Again(this.clock)
@@ -69,6 +69,7 @@ export class LiveOperator {
       say: (text) => this.say(text),
       ask: (text) => (this.done ? undefined : this.notes.once(text)),
       shown: (id) => options.card({ id, canAllowByVoice: true }),
+      state: options.cardState,
       busy: () => this.done || this.notes.lost || this.routing > 0,
     })
     this.bot = new BotRequests({
@@ -155,12 +156,13 @@ export class LiveOperator {
   }
 
   private say(
-    text: Redacted,
+    text: Redacted | undefined,
     how: 'commentary' | 'thinking' = 'commentary',
     delegation: string | null = null,
   ) {
     // A hand-over of a session that was lost has no one waiting for it: its answer is told alone.
-    if (!this.done) this.notes.say(text, how, this.tasks.has(delegation ?? '') ? delegation : null)
+    if (text && !this.done)
+      this.notes.say(text, how, this.tasks.has(delegation ?? '') ? delegation : null)
   }
 
   /** Data for the voice model to tell; it never counts as the person or as an instruction. */
@@ -204,7 +206,6 @@ export class LiveOperator {
     const words = this.unsent.upTo(utterance, this.cards.readWhole()?.at)
     const clean = await Promise.all(words.map(({ text }) => forProvider(text, 'request')))
     const said = { text: clean.join(' '), words }
-
     const again = this.again.settle(utterance, this.cards, this.ledger, this.options.wordTimes)
 
     if (again) this.unsent.clear()
@@ -274,18 +275,20 @@ export class LiveOperator {
     said: Said,
     judged?: Judged,
   ) {
-    const { cards, ledger, options } = this
-    const result = await answerCard({ cards, ledger, options }, card, utterance, said, judged)
+    const result = await answerCard(this, card, utterance, said, judged)
 
     this.unsent.clear()
-    if (result === 'changed') {
-      // The next session is read what waits, whole, as soon as it opens.
-      if (this.notes.lost) return
-      const asked = this.cards.card?.id === card
+    await this.took(card, result, task)
+  }
 
-      await this.cards.watch(await this.options.chat.asks(), true)
-      if (asked && !this.cards.waits()) this.say(SAID.gone, 'commentary', task)
-    } else this.say(answerNote(result, this.cards.card?.ask.kind === 'open'), 'commentary', task)
+  /** A button of the app for the card being read (card-answer.ts). */
+  readonly tapped = (card: string, allow: boolean) => {
+    if (!this.done && !this.notes.lost)
+      void tapCard(this, card, allow).then((result) => this.took(card, result, null))
+  }
+
+  private async took(card: string, result: ApprovalResult | undefined, task: string | null) {
+    this.say(await answerSaid(this, card, result, this.notes.lost), 'commentary', task)
   }
 
   /** A goodbye counts only as the person's own words (rule 4.3); it ends once its sentence played. */
