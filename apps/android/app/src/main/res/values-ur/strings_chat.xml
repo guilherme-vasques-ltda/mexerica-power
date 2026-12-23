@@ -228,4 +228,11 @@
     <string name="chat_bot_edit_instructions">ہدایات</string>
     <string name="chat_bot_edit_instructions_placeholder">اس Bot کو بتائیں کہ کیسے کام کرنا ہے…</string>
     <string name="chat_bot_edit_save_failed">Bot کو محفوظ نہیں کیا جا سکا</string>
+    <string name="chat_trigger_run">ابھی چلائیں</string>
+    <string name="chat_trigger_run_title">“%1$s” ابھی چلائیں؟</string>
+    <string name="chat_trigger_run_body">یہ اس آٹومیشن کی اجازتوں کے ساتھ سچ مچ چلے گی۔ اگلا مقررہ وقت نہیں بدلے گا۔</string>
+    <string name="chat_trigger_run_body_event">یہ اس آٹومیشن کی اجازتوں کے ساتھ سچ مچ چلے گی اور اصل کی جگہ ایک آزمائشی واقعہ استعمال کرے گی۔</string>
+    <string name="chat_trigger_run_paused">یہ رکی ہوئی ہے اور اس بار چلنے کے بعد بھی رکی رہے گی۔</string>
+    <string name="chat_trigger_run_started">آٹومیشن شروع ہو گئی۔ اگر Bot مصروف ہے تو اس کے فارغ ہوتے ہی یہ چلے گی۔</string>
+    <string name="chat_trigger_run_failed">آٹومیشن نہیں چل سکی</string>
 </resources>

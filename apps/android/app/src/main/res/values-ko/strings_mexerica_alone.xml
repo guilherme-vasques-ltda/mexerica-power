@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_alone_switch">되돌릴 수 있는 일은 묻지 않고 하기</string>
+    <string name="mexerica_alone_on_help">개인 채팅에서 요청하면 Berga와 자동으로 승인하는 Bot이 바로 실행합니다. 무엇이 바뀌었는지 보고 30일 동안 되돌릴 수 있습니다.</string>
+    <string name="mexerica_alone_off_help">꺼짐: Berga와 내 Bot이 이런 변경을 할 때마다 먼저 묻습니다.</string>
+    <string name="mexerica_alone_always_ask">항상 먼저 묻기</string>
+    <string name="mexerica_alone_always_ask_kind">항상 먼저 묻기: %1$s</string>
+    <string name="mexerica_alone_will_ask">이제부터 먼저 묻습니다</string>
+    <string name="mexerica_alone_load_failed">선택한 내용을 불러오지 못했습니다.</string>
+    <string name="mexerica_alone_save_failed">저장하지 못했습니다. 다시 시도하세요.</string>
+    <string name="mexerica_alone_notes">메모</string>
+    <string name="mexerica_alone_people">사용자</string>
+    <string name="mexerica_alone_bot_faces">Bot 얼굴</string>
+    <string name="mexerica_alone_conversation_names">대화 이름</string>
+    <string name="mexerica_alone_undo">실행 취소</string>
+    <string name="mexerica_alone_undone">되돌렸습니다</string>
+    <string name="mexerica_alone_undo_failed">되돌리지 못했습니다. 다시 시도하세요.</string>
+    <string name="mexerica_alone_changed_after">그 후에 변경되어 아무것도 되돌리지 않았습니다</string>
+    <string name="mexerica_alone_renamed">대화 이름 변경됨: %1$s → %2$s</string>
+    <string name="mexerica_alone_new_face">%1$s의 새 얼굴: %2$s → %3$s</string>
+    <string name="mexerica_alone_contact_added">연락처 추가됨: %1$s</string>
+    <string name="mexerica_alone_contact_updated">연락처를 업데이트했습니다: %1$s</string>
+    <string name="mexerica_alone_note_saved">메모 저장됨: %1$s</string>
+    <string name="mexerica_alone_note_updated">메모를 업데이트했습니다: %1$s</string>
+    <string name="mexerica_alone_field_name">이름</string>
+    <string name="mexerica_alone_field_category">카테고리</string>
+    <string name="mexerica_alone_field_contact">연락처</string>
+    <string name="mexerica_alone_field_title">제목</string>
+    <string name="mexerica_alone_field_text">텍스트</string>
+    <string name="mexerica_alone_field_face">얼굴</string>
+    <string name="mexerica_alone_changes">되돌릴 수 있는 변경</string>
+    <string name="mexerica_alone_changes_empty">아직 기록 없음</string>
+    <string name="mexerica_alone_changes_failed">기록을 불러오지 못했습니다</string>
+    <string name="mexerica_alone_changes_kept">되돌릴 수 있는 변경은 %1$d일 동안 보관됩니다.</string>
+    <string name="mexerica_alone_load_more">더 불러오기</string>
+    <string name="mexerica_alone_bot">Bot</string>
+    <string name="mexerica_alone_today">오늘</string>
+</resources>

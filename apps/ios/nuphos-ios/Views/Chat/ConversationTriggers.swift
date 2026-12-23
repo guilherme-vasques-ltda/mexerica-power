@@ -9,6 +9,8 @@ struct ConversationTrigger: Decodable, Identifiable {
     let cronExpression: String?
     let nextRunAt: String?
     let canManage: Bool?
+    /// This server runs one press of Run now once, paused or not; absent from older servers.
+    let canRunNow: Bool?
     let messageTemplate: String?
     /// The message is the event's text alone, with nothing for the Bot to do; absent from older servers.
     let eventOnlyMessage: Bool?
@@ -36,6 +38,12 @@ struct ConversationTriggers: View {
     @State private var pending: Set<String> = []
     @State private var failure: String?
     @State private var revision = 0
+    @State private var asking: ConversationTrigger?
+    @State private var running: Set<String> = []
+    /// What the last press of each Trigger came to: its text, and whether it was refused.
+    @State private var ran: [String: (text: String, refused: Bool)] = [:]
+    /// A press keeps its id until the server answers, so trying again after a lost answer never runs it twice.
+    @State private var presses: [String: String] = [:]
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
@@ -111,6 +119,18 @@ struct ConversationTriggers: View {
                 Text(trigger.schedule)
                 if let next = nextRunLabel(trigger) { Text(next).foregroundStyle(Theme.muted) }
             }
+            if trigger.canManage == true && trigger.canRunNow == true {
+                Section {
+                    Button("Run now") { asking = trigger }
+                        .disabled(running.contains(trigger.id))
+                        .accessibilityIdentifier("trigger-run")
+                    if let result = ran[trigger.id] {
+                        Text(result.text).font(.footnote).foregroundStyle(result.refused ? .red : Theme.body)
+                            .accessibilityAddTraits(.updatesFrequently)
+                            .accessibilityIdentifier("trigger-run-result")
+                    }
+                }
+            }
             Section {
                 if let onEdit {
                     Button("Edit") {
@@ -125,6 +145,37 @@ struct ConversationTriggers: View {
         }
         .navigationTitle(trigger.name)
         .navigationBarTitleDisplayMode(.inline)
+        .alert(Text("Run “\(trigger.name)” now?"), isPresented: Binding(get: { asking?.id == trigger.id }, set: { if !$0 { asking = nil } })) {
+            Button("Cancel", role: .cancel) {}
+            Button("Run now") { Task { await run(trigger) } }
+        } message: {
+            Text(runWarning(trigger))
+        }
+    }
+
+    private func runWarning(_ trigger: ConversationTrigger) -> String {
+        let what = trigger.triggerType == "cron"
+            ? String(localized: "It runs for real, with the permissions of this automation. The next scheduled time does not change.")
+            : String(localized: "It runs for real, with the permissions of this automation, using a test event instead of a real one.")
+        return trigger.enabled ? what : what + "\n\n" + String(localized: "It is paused and stays paused after this run.")
+    }
+
+    private func run(_ trigger: ConversationTrigger) async {
+        guard running.insert(trigger.id).inserted else { return }
+        defer { running.remove(trigger.id) }
+        ran[trigger.id] = nil
+        let press = presses[trigger.id] ?? UUID().uuidString
+        presses[trigger.id] = press
+        do {
+            struct Started: Decodable { let ok: Bool }
+            let _: Started = try await WorkspaceAPI.request(
+                "agent/triggers/\(trigger.id)/test-fire", query: [URLQueryItem(name: "teamId", value: teamId)], token: token,
+                method: "POST", body: .object(["requestId": .string(press)]))
+            presses[trigger.id] = nil
+            ran[trigger.id] = (String(localized: "Automation started. If the Bot is busy, it runs as soon as the Bot is free."), false)
+            revision += 1
+            await reload()
+        } catch { ran[trigger.id] = (String(localized: "Could not run the automation"), true) }
     }
 
     private func reload() async {

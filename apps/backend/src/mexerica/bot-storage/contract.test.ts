@@ -180,7 +180,9 @@ test('own places for documents are announced with shared spaces only (MEP-427)',
     botStorageDocuments: true,
     driveOwnPlace: true,
     driveMove: true,
+    driveFolders: true,
   })
+  expect(botStorageCapabilities({ enabled: true })).not.toHaveProperty('driveFolders')
   expect(botStorageCapabilities({ enabled: true })).not.toHaveProperty('driveOwnPlace')
   expect(botStorageCapabilities({ enabled: true })).not.toHaveProperty('driveMove')
   expect(botStorageCapabilities({ enabled: false, shared: true })).toEqual({})

@@ -41,6 +41,13 @@
     <string name="chat_trigger_edit">Edit</string>
     <!-- Quoted so the trailing space after the colon survives. -->
     <string name="chat_trigger_edit_draft">"Edit your trigger “%1$s”: "</string>
+    <string name="chat_trigger_run">Run now</string>
+    <string name="chat_trigger_run_title">Run “%1$s” now?</string>
+    <string name="chat_trigger_run_body">It runs for real, with the permissions of this automation. The next scheduled time does not change.</string>
+    <string name="chat_trigger_run_body_event">It runs for real, with the permissions of this automation, using a test event instead of a real one.</string>
+    <string name="chat_trigger_run_paused">It is paused and stays paused after this run.</string>
+    <string name="chat_trigger_run_started">Automation started. If the Bot is busy, it runs as soon as the Bot is free.</string>
+    <string name="chat_trigger_run_failed">Could not run the automation</string>
     <string name="chat_trigger_ask_to_change">Ask here to change this trigger.</string>
     <string name="chat_trigger_event_only_hint">This automation uses only the incoming text. For the Bot to act, write what it should do, for example: Do what the text below asks.</string>
     <string name="chat_trigger_event_only_short">Only the incoming text</string>
