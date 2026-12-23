@@ -48,11 +48,12 @@ export function form(
     fields: fieldsOf(field?.description, 'details'),
     choices:
       field && 'options' in field ? (field.options ?? []).map(({ label }) => label) : undefined,
+    approval: true,
     rev: [record.revision, field?.key],
     reply: async (said) => {
       const { revision } = record
 
-      if (said.verdict === 'no' && field?.type !== 'boolean')
+      if (said.verdict === 'no' && (said.refused || field?.type !== 'boolean'))
         return send(record._id, { action: 'decline', revision })
       if (!field)
         return said.verdict === 'yes'
