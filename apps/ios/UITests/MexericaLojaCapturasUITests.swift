@@ -5,6 +5,14 @@ import XCTest
 /// Skipped unless `NUPHOS_SHOTS` names the folder that receives them; `mexerica/loja/capturas.sh` runs it.
 final class MexericaLojaCapturasUITests: XCTestCase {
     private static let team = "64b5f1c2e4b0a1d2c3e4f5a6"
+    /// Where it is a little past ten now, so what happened "this morning" is neither ahead nor long ago.
+    private static let zone: TimeZone = {
+        var utc = Calendar(identifier: .gregorian)
+        utc.timeZone = .gmt
+        let ahead = 10 - utc.component(.hour, from: .now)
+        let hours = ahead < -11 ? ahead + 24 : ahead
+        return TimeZone(identifier: "Etc/GMT\(hours > 0 ? "-" : "+")\(abs(hours))") ?? .gmt
+    }()
     private var app: XCUIApplication!
     private var folder: URL!
 
@@ -18,6 +26,7 @@ final class MexericaLojaCapturasUITests: XCTestCase {
     }
 
     func test01Bots() throws {
+        try XCTSkipIf(UIDevice.current.userInterfaceIdiom == .pad, "On the iPad the list sits beside the chat, as in the next one")
         try launch(["-page", "chats"])
         shot("01-bots", after: text("Pedidos"))
     }
@@ -39,14 +48,18 @@ final class MexericaLojaCapturasUITests: XCTestCase {
 
     func test05Jobs() throws {
         try launch(["-page", "agent", "-nuphos.agent.foldedThreads", "{}"])
-        shot("05-trabalhos", after: text("Atualizar preços da loja"))
+        let job = text("Relatório de vendas")
+        XCTAssertTrue(job.waitForExistence(timeout: 25), "The jobs did not show")
+        if UIDevice.current.userInterfaceIdiom == .pad { job.tap() }
+        shot("05-trabalhos", after: UIDevice.current.userInterfaceIdiom == .pad ? text("Novembro fechou com 412 pedidos") : text("Atualizar preços da loja"))
     }
 
     func test06Tower() throws {
         try launch(["-page", "chats"])
-        XCTAssertTrue(app.accountEntry.waitForExistence(timeout: 25), "No way to the areas")
-        app.accountEntry.tap()
-        let tower = app.buttons["Torre de controle"].firstMatch
+        let shortcuts = app.buttons["home.shortcuts.button"].firstMatch
+        XCTAssertTrue(shortcuts.waitForExistence(timeout: 25), "No shortcuts")
+        shortcuts.tap()
+        let tower = app.buttons["Torre"].firstMatch
         XCTAssertTrue(tower.waitForExistence(timeout: 10), "No Control Tower")
         tower.tap()
         shot("06-torre", after: text("Repassar para Estoque"))
@@ -66,7 +79,7 @@ final class MexericaLojaCapturasUITests: XCTestCase {
         app = XCUIApplication()
         app.launchArguments = ["-AppleLanguages", "(pt-BR)", "-AppleLocale", "pt_BR", "-previewUserName", "Ana Souza",
                                "-preview-home", "-preview-no-push", "-no-animations", "-mexerica.home.sectionsHintDismissed", "YES"] + arguments
-        app.launchEnvironment = ["NUPHOS_PREVIEW_RESPONSES": live.path]
+        app.launchEnvironment = ["NUPHOS_PREVIEW_RESPONSES": live.path, "TZ": Self.zone.identifier]
         app.launch()
     }
 
@@ -79,7 +92,7 @@ final class MexericaLojaCapturasUITests: XCTestCase {
         }
         source = try today(source)
         var all = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(source.utf8)) as? [String: Any])
-        let roles = ["bling": "feirinha", "titatinos": "amazoja", "estoque": "feirante", "redatora": "lancafruta",
+        let roles = ["bling": "feirinha", "titatinos": "agendrica", "estoque": "feirante", "redatora": "lancafruta",
                      "financeiro": "tesourango", "suporte": "gentileza"]
         let jobs: [String: (project: String?, parent: String?)] = ["t1": ("loja", "financeiro"), "t2": ("loja", nil), "t3": ("loja", nil), "t4": ("blog", nil), "t5": ("blog", nil)]
         func edit(_ key: String, _ change: (inout [String: Any]) -> Void) throws {
@@ -97,7 +110,7 @@ final class MexericaLojaCapturasUITests: XCTestCase {
             if ["t2", "estoque"].contains(id) {
                 state["state"] = "active"
                 state["phase"] = "working"
-                state["label"] = "Trabalhando…"
+                state["label"] = "Trabalhando"
             }
             if id == "estoque" { state["channelIds"] = ["chat-estoque"] }
             row["runtimeState"] = state
@@ -126,7 +139,9 @@ final class MexericaLojaCapturasUITests: XCTestCase {
     private func today(_ source: String) throws -> String {
         let format = ISO8601DateFormatter()
         let last = try XCTUnwrap(format.date(from: "2026-12-11T13:00:00Z"))
-        let end = try XCTUnwrap(Calendar.current.date(bySettingHour: 9, minute: 32, second: 0, of: .now))
+        var here = Calendar(identifier: .gregorian)
+        here.timeZone = Self.zone
+        let end = try XCTUnwrap(here.date(bySettingHour: 9, minute: 32, second: 0, of: .now))
         let shift = end.timeIntervalSince(last)
         let moment = try NSRegularExpression(pattern: #"20\d\d-\d\d-\d\dT\d\d:\d\d:\d\d(\.\d+)?Z"#)
         var result = source

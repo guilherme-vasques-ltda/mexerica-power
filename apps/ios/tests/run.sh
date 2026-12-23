@@ -14,7 +14,7 @@ finish() {
 trap finish EXIT
 type=$(xcrun simctl list devicetypes | grep -F "$device" | head -1 | sed -E 's/.*\((com[^)]*)\).*/\1/')
 sdk=$(xcrun --sdk iphonesimulator --show-sdk-version)
-runtime=$(xcrun simctl list runtimes | grep -F "iOS $sdk" | grep -oE 'com.apple.CoreSimulator.SimRuntime.iOS[^ ]*' | tail -1)
+runtime=$(xcrun simctl list runtimes | grep -F "iOS $sdk" | grep -oE 'com.apple.CoreSimulator.SimRuntime.iOS-[0-9-]+$' | tail -1)
 [ -n "$runtime" ] || runtime=$(xcrun simctl list runtimes | grep -oE 'com.apple.CoreSimulator.SimRuntime.iOS[^ ]*' | tail -1)
 say "$device, $type, $runtime"
 say build
@@ -24,10 +24,14 @@ status=$?
 say "build $status"
 [ "$status" = 0 ] || { grep -E 'error:' "$out/build.log" | sort -u | head; exit 1; }
 id=$(xcrun simctl create loja "$type" "$runtime")
-limit 60 xcrun simctl boot "$id"; limit 420 xcrun simctl bootstatus "$id" -b > /dev/null; say "boot $?"
-limit 60 xcrun simctl spawn "$id" defaults write "Apple Global Domain" AppleLanguages -array pt-BR
-limit 60 xcrun simctl spawn "$id" defaults write "Apple Global Domain" AppleLocale -string pt_BR
-limit 90 xcrun simctl shutdown "$id"; limit 60 xcrun simctl boot "$id"; limit 420 xcrun simctl bootstatus "$id" -b > /dev/null; say "boot em pt-BR $?"
+# The system's own language, for the date on the iPad's bar; written before the first start.
+prefs="$HOME/Library/Developer/CoreSimulator/Devices/$id/data/Library/Preferences"
+mkdir -p "$prefs"
+plutil -create xml1 "$prefs/.GlobalPreferences.plist"
+plutil -insert AppleLanguages -json '["pt-BR"]' "$prefs/.GlobalPreferences.plist"
+plutil -insert AppleLocale -string pt_BR "$prefs/.GlobalPreferences.plist"
+defaults write com.apple.iphonesimulator ConnectHardwareKeyboard -bool false
+limit 60 xcrun simctl boot "$id"; limit 600 xcrun simctl bootstatus "$id" -b > /dev/null; say "boot $?"
 limit 60 xcrun simctl ui "$id" appearance light
 limit 60 xcrun simctl status_bar "$id" override --time "9:41" --batteryState charged --batteryLevel 100 --wifiBars 3 --cellularBars 4
 say "barra $?"
