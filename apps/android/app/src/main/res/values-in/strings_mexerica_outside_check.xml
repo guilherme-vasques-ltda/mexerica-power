@@ -1,0 +1,29 @@
+<resources>
+    <string name="mexerica_outside_check_title">Pemeriksaan perintah tersembunyi</string>
+    <string name="mexerica_outside_check_intro">Halaman, email, atau layanan terhubung bisa menyembunyikan perintah untuk Bot Anda. Mexerica sudah mencarinya, gratis dan tanpa mengirim teks ke siapa pun; AI menemukan lebih banyak.</string>
+    <string name="mexerica_outside_check_switch">Cari perintah tersembunyi dengan AI</string>
+    <string name="mexerica_outside_check_where">Yang dibaca Bot Anda dikirim ke Google dan, jika ragu, ke OpenAI. Kata sandi dan kunci yang kami kenali dihapus lebih dulu.</string>
+    <string name="mexerica_outside_check_needs">Untuk menyalakannya, simpan kunci Google di bawah.</string>
+    <string name="mexerica_outside_check_stopped">Ada masalah pada kunci di bawah, jadi AI tidak memeriksa sebagian teks.</string>
+    <string name="mexerica_outside_check_limit">Hingga %1$s teks per hari. Setelah itu, atau saat AI tidak menjawab, pemeriksaan gratis Mexerica tetap berjalan sendiri.</string>
+    <string name="mexerica_outside_check_cost">Perkiraan biaya</string>
+    <string name="mexerica_outside_check_cost_help">%1$s sampai %2$s per bulan untuk sekitar %3$s teks, ditagih Google dan OpenAI ke akun Anda.</string>
+    <string name="mexerica_outside_check_found">Saat menemukan perintah</string>
+    <string name="mexerica_outside_check_found_help">Anda melihat peringatan, dan Bot tidak bertindak sendiri sampai jawaban itu selesai. Pesan dari webhook menunggu Anda.</string>
+    <string name="mexerica_outside_check_groups">Bot di grup dan webhook</string>
+    <string name="mexerica_outside_check_groups_help">Yang berlaku adalah pilihan dan kunci pemilik Bot, meskipun orang lain yang berbicara dengannya.</string>
+    <string name="mexerica_outside_check_google_help">Memeriksa setiap teks. Gunakan akun dengan penagihan aktif: pada paket gratis, Google dapat memakai teks untuk meningkatkan produknya.</string>
+    <string name="mexerica_outside_check_openai_help">Memutuskan kasus yang meragukan. Tanpanya, Google memutuskan sendiri. Paket ChatGPT tidak mencakup kunci ini.</string>
+    <string name="mexerica_outside_check_refused">%1$s menolak kunci ini. Simpan kunci lain.</string>
+    <string name="mexerica_outside_check_no_credit">Akun %1$s kehabisan saldo atau melewati batasnya.</string>
+    <string name="mexerica_outside_check_ready">Siap</string>
+    <string name="mexerica_outside_check_missing">Belum ada</string>
+    <string name="mexerica_outside_check_optional">Opsional</string>
+    <string name="mexerica_outside_check_attention">Perlu perhatian</string>
+    <string name="mexerica_outside_check_shared_keys">Ini kunci yang sama dengan di Suara: yang Anda ubah di sini juga berubah di sana.</string>
+    <string name="mexerica_outside_check_load_failed">Tidak dapat memuat pemeriksaan perintah tersembunyi.</string>
+    <string name="mexerica_outside_check_failed">Tidak dapat mengubah pemeriksaan perintah tersembunyi</string>
+    <string name="mexerica_outside_check_needs_key">Simpan dulu kunci Google yang berfungsi.</string>
+    <string name="mexerica_outside_check_unreachable">Tidak dapat menghubungi layanan. Coba lagi.</string>
+    <string name="mexerica_outside_check_insecure">Pemeriksaan ini memerlukan server dengan HTTPS agar kunci Anda tetap pribadi.</string>
+</resources>
