@@ -156,6 +156,7 @@ struct ChannelView: View {
                     }
                 }
                 MexericaWhatsappCard(bot: bot)
+                PlanStatusCard(bot: bot)
                 BotToolsCard(bot: bot)
             }
         }
