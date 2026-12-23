@@ -46,12 +46,12 @@ const DAY_MS = 24 * 60 * 60 * 1000
 const PATH = '/conversations/:sessionId/interviews'
 const teamId = z.string().optional()
 const text = z.string().trim().max(TEXT_CHARS)
-const one = zv('param', z.object({ sessionId: z.string(), id: z.uuid() }))
+const one = zv('param', z.object({ sessionId: z.string(), id: z.string().uuid() }))
 const startBody = zv(
   'json',
   z
     .object({
-      id: z.uuid(),
+      id: z.string().uuid(),
       title: z.string().trim().min(1).max(TITLE_CHARS),
       prompt: text.min(1),
       watch: text,
