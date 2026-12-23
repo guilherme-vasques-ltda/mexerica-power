@@ -454,8 +454,11 @@ function mediaView(
 let indexed: Promise<unknown> | undefined
 
 /** Asked once per start; a server whose notices already repeat still takes messages. */
-const readyNotices = () =>
-  (indexed ??= readyInbox().catch(() => console.warn('[mexerica-whatsapp] inbox_index_failed')))
+function readyNotices(): Promise<unknown> {
+  indexed ??= readyInbox().catch(() => console.warn('[mexerica-whatsapp] inbox_index_failed'))
+
+  return indexed
+}
 
 const inboxesCol = () => inboxContacts().db.collection('mexerica_whatsapp_inboxes')
 
