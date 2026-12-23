@@ -11,6 +11,7 @@ import { logEvent } from '@/lib/observability'
 import { recoverAbandonedComputerWait } from '@/mexerica/computer-wait/queries'
 import { recoverQueuedCardReplies } from '@/mexerica/decision-cards/chat-reply'
 import { isLateApprovalNotice } from '@/mexerica/decision-cards/store'
+import { recoverAbandoned } from '@/mexerica/queue-delivery/deliver'
 import { pauseGate } from '@/mexerica/turn-pause/admission'
 
 import { reportUndelivered, runTurn } from './conversation-turn'
@@ -167,6 +168,7 @@ export async function startQueuedTurn(
   let handedOff = false
 
   try {
+    await recoverAbandoned(userId, sessionId)
     const { queue, epochs, blocked } = await runnableQueueWithEpochs(userId, sessionId)
 
     if (epochs === null) {
@@ -191,7 +193,7 @@ export async function startQueuedTurn(
         if (runtime.detached) await holdForReattach(target, [send], true, epoch)
         else handedOff = await launchChat(target, send, release, epoch)
       } else {
-        const head = await takePendingUserMessages(userId, sessionId, next)
+        const head = await takePendingUserMessages(userId, sessionId, next, 'forTurn')
         const first = head[0]
 
         if (!first) (blocked ? retryQueuedTurn : queuedTurnSettled)(userId, sessionId)

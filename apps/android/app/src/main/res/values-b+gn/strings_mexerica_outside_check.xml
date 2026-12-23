@@ -1,0 +1,29 @@
+<resources>
+    <string name="mexerica_outside_check_title">Tembiapoukapy ñemi jehechajey</string>
+    <string name="mexerica_outside_check_intro">Peteĩ kuatiarogue, correo térã servicio ojoajúva ikatu omokañy tembiapoukapy ne Bot-pe g̃uarã. Mexerica ohekáma umíva, gratis ha nomondói moñe’ẽrã avavépe; peteĩ IA ojuhuve.</string>
+    <string name="mexerica_outside_check_switch">Eheka tembiapoukapy ñemi IA rupive</string>
+    <string name="mexerica_outside_check_where">Ne Bots omoñe’ẽva oho Google-pe ha, oĩramo py’amokõi, OpenAI-pe. Raẽve roipe’a contraseña ha llave roikuaáva.</string>
+    <string name="mexerica_outside_check_needs">Remyandy hag̃ua, eñongatu iguýpe peteĩ llave Google mba’éva.</string>
+    <string name="mexerica_outside_check_stopped">Peteĩ llave iguýpe oĩva oreko apañuãi, upévare IA ndohechajeýi moñe’ẽrã mbovymi.</string>
+    <string name="mexerica_outside_check_limit">%1$s moñe’ẽrã peve ára ha ára. Upe rire, térã peteĩ IA nombohováiramo, Mexerica jehechajey gratis oho gueteri ha’eño.</string>
+    <string name="mexerica_outside_check_cost">Hepykue rehegua</string>
+    <string name="mexerica_outside_check_cost_help">%1$s guive %2$s peve peteĩ jasýpe %3$s moñe’ẽrã rupi, Google ha OpenAI ocobra ne cuenta-pe.</string>
+    <string name="mexerica_outside_check_found">Ojuhúvo peteĩ tembiapoukapy</string>
+    <string name="mexerica_outside_check_found_help">Rehecha peteĩ marandu, ha Bot nomba’apói ijehegui opa peve pe ñembohovái. Peteĩ webhook marandu nera’arõ.</string>
+    <string name="mexerica_outside_check_groups">Bots atýpe ha webhooks</string>
+    <string name="mexerica_outside_check_groups_help">Ojeporu Bot jára jeporavo ha illave, ambue tapicha oñe’ẽramo jepe hendive.</string>
+    <string name="mexerica_outside_check_google_help">Ohechajey opaite moñe’ẽrã. Eiporu cuenta orekóva facturación hendýva: plan gratis-pe, Google ikatu oiporu moñe’ẽrã omoporãve hag̃ua iproducto-kuéra.</string>
+    <string name="mexerica_outside_check_openai_help">Odesidi oĩramo py’amokõi. Ndaipóriramo, Google odesidi ha’eño. ChatGPT plan ndoguerekói ko llave.</string>
+    <string name="mexerica_outside_check_refused">%1$s nomoneĩri ko llave. Eñongatu ambue.</string>
+    <string name="mexerica_outside_check_no_credit">%1$s cuenta ndorekovéima crédito térã ohasa límite.</string>
+    <string name="mexerica_outside_check_ready">Oĩma preparádo</string>
+    <string name="mexerica_outside_check_missing">Ofalta</string>
+    <string name="mexerica_outside_check_optional">Opcional</string>
+    <string name="mexerica_outside_check_attention">Oikotevê atención</string>
+    <string name="mexerica_outside_check_shared_keys">Ha’e umi llave Ñe’ẽ-pe g̃uarãite avei: remoambuéva ko’ápe oñemoambue avei upépe.</string>
+    <string name="mexerica_outside_check_load_failed">Ndaikatúi oñemyenyhẽ tembiapoukapy ñemi jehechajey.</string>
+    <string name="mexerica_outside_check_failed">Ndaikatúi oñemoambue tembiapoukapy ñemi jehechajey</string>
+    <string name="mexerica_outside_check_needs_key">Eñongatu raẽ peteĩ llave Google oikóva.</string>
+    <string name="mexerica_outside_check_unreachable">Ndaikatúi oñeñe’ẽ pe servicio ndive. Eñeha’ã jey.</string>
+    <string name="mexerica_outside_check_insecure">Ko jehechajey oikotevẽ servidor HTTPS reheve, ne llavekuéra opyta hag̃ua ñemíme.</string>
+</resources>
