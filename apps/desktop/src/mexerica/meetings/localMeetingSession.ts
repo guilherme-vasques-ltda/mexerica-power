@@ -32,6 +32,9 @@ import type {
 /** Safe ceiling below backend 25 MB / 90 s transcription limits. */
 export const MAX_LOCAL_MEETING_MS = 20 * 60_000
 export const WARN_LOCAL_MEETING_MS = 18 * 60_000
+/** Plenty for speech, and 20 minutes stay near 6 MB: every provider takes them (Google up to 14). */
+const MEETING_AUDIO_BITS = 48_000
+
 export { MAX_LOCAL_AUDIO_BYTES } from './localMeetingSave'
 export type { LocalMeetingUIState, PendingMeetingRecovery } from './localMeetingSave'
 
@@ -148,7 +151,7 @@ export async function startLocalMeeting(input: {
     if (!mic) return false
     activeStream = mic
     const chunks: Blob[] = []
-    const recorder = new MediaRecorder(mic)
+    const recorder = new MediaRecorder(mic, { audioBitsPerSecond: MEETING_AUDIO_BITS })
 
     activeChunks = chunks
     recorder.ondataavailable = (event) => {
@@ -245,7 +248,7 @@ async function transcribeInto(
   audio: Blob,
   noteId?: string,
 ): Promise<PendingMeetingRecovery> {
-  const result = await transcribeMeetingBlob(source.scope, audio, source.mimeType, source.startedAt)
+  const result = await transcribeMeetingBlob(source, audio)
 
   return buildMeetingRecovery(source, { ...result, audio }, noteId)
 }
