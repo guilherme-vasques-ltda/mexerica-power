@@ -66,6 +66,7 @@
     <string name="mexerica_whatsapp_disconnect_title">Ojedesconecta WhatsApp?</string>
     <string name="mexerica_whatsapp_disconnect_body">Bot opytáta omoñe’ẽ’ỹre ko número.</string>
     <string name="mexerica_whatsapp_disconnect_stopped">Ojepe’a ápe. Ojechauka gueteri ramo, eipe’a WhatsApp-pe.</string>
+    <string name="mexerica_whatsapp_disconnect_content_left">Oĩ gueteri WhatsApp dato bot komputadórape. Eñeha’ã jey hag̃ua embogue, embojoaju WhatsApp ha eipe’a jey peteĩ jey.</string>
     <string name="mexerica_whatsapp_error_unavailable">WhatsApp ndaipóri ko’ág̃a. Eha’ã upéi.</string>
     <string name="mexerica_whatsapp_error_failed">WhatsApp nombohováiri. Eha’ã jey.</string>
     <string name="mexerica_whatsapp_error_already_linked">Ko Bot oguerekóma número. Eipe’a raẽ.</string>

@@ -88,6 +88,10 @@ export const waText = {
   disconnected: () => t('WhatsApp disconnected'),
   removeOnPhone: () =>
     t('Also remove this device on your phone, in WhatsApp under Linked devices.'),
+  contentLeft: () =>
+    t(
+      "Some WhatsApp data is still on the bot's computer. To try deleting it again, connect WhatsApp and disconnect it once more.",
+    ),
   changeFailed: () => t('Could not change WhatsApp'),
   linkFailed: () => t('Could not link WhatsApp'),
   conversations: () => t('Conversations'),

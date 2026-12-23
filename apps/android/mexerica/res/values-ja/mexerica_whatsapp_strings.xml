@@ -66,6 +66,7 @@
     <string name="mexerica_whatsapp_disconnect_title">WhatsApp の接続を解除しますか？</string>
     <string name="mexerica_whatsapp_disconnect_body">ボットはこの番号の読み取りと返信をやめます。</string>
     <string name="mexerica_whatsapp_disconnect_stopped">ここでは接続を解除しました。スマートフォンにまだこのデバイスが表示される場合は、WhatsApp > リンク済みデバイス から削除してください。</string>
+    <string name="mexerica_whatsapp_disconnect_content_left">WhatsAppのデータの一部がボットのコンピューターに残っています。もう一度削除を試すには、WhatsAppを接続してから、再度接続を解除してください。</string>
     <string name="mexerica_whatsapp_error_unavailable">現在 WhatsApp を利用できません。後でもう一度お試しください。</string>
     <string name="mexerica_whatsapp_error_failed">WhatsApp から応答がありません。もう一度お試しください。</string>
     <string name="mexerica_whatsapp_error_already_linked">このボットにはすでに番号があります。先に接続を解除してください。</string>

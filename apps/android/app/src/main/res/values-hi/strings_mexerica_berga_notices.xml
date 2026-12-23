@@ -23,4 +23,7 @@
     <string name="mexerica_notices_mail">ईमेल</string>
     <string name="mexerica_notices_meetings">बैठकें</string>
     <string name="mexerica_notices_pull">Pull request की रुकावट हटी</string>
+    <string name="mexerica_notices_keep_daily">रोज़ाना रखें</string>
+    <string name="mexerica_notices_keep_daily_help">सारांश हर दिन आता है, भले ही पढ़ा न जाए।</string>
+    <string name="mexerica_notices_pace">प्रत्येक %1$d दिन में दैनिक सारांश, जबकि अंतिम सारांश बिना पढ़े रह जाते हैं।</string>
 </resources>

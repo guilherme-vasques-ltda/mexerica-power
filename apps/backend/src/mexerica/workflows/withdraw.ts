@@ -10,7 +10,7 @@ import { alarmId } from '@/mexerica/todo-policy/continuation'
 import { applyStageOutcome } from './machine'
 import { BOT_MISSING } from './recover'
 import { onlyOwnerReads } from './repair/audience'
-import { handedMayRun, stepRoom } from './step-bot'
+import { mayRunIn, stepRoom } from './step-bot'
 import { workflowRuns } from './store'
 import { applyTransition } from './transition-write'
 import { isFirstWakeUp } from './transitions'
@@ -89,9 +89,9 @@ async function pausedForReaders(run: WorkflowRun, now: Date): Promise<boolean> {
   return true
 }
 
-/** Whoever took the step over lost their access since: it fails, so someone else can go on with it. */
+/** The Bot's owner lost their access since: the step fails, so someone else can go on with it. */
 async function failedWithoutAccess(run: WorkflowRun, now: Date): Promise<boolean> {
-  if (await handedMayRun(run)) return false
+  if (await mayRunIn(run.projectId, stepRoom(run))) return false
   const failed = applyStageOutcome(run, run.definitionSnapshot, 'fail', now, BOT_MISSING)
 
   if (failed.ok) await applyTransition(run, failed.state, now)

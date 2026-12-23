@@ -156,6 +156,13 @@ class WhatsappContractTest {
         assertNull(model.problem)
     }
 
+    @Test fun contentLeftOnTheBotComputerIsToldApart() {
+        fun result(body: String) = WhatsappContract.disconnectResult(JsonValue.parse(body))
+        assertEquals(WhatsappContract.CONTENT_LEFT, result("""{"result":"stopped","contentLeft":true}"""))
+        assertEquals("stopped", result("""{"result":"stopped"}"""))
+        assertNull(result("{}"))
+    }
+
     @Test fun refusedActionsShowTheirOwnProblem() = runTest {
         val server = Server(mutableMapOf(
             "GET mexerica-whatsapp/capabilities" to { capabilities },

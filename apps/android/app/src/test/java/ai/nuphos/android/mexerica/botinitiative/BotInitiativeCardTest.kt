@@ -42,6 +42,7 @@ class BotInitiativeCardTest {
 
     private var status = 200
     private var available = true
+    private var deletionPending = false
     private var enabled = false
     private var turnedOffAt = "null"
 
@@ -49,7 +50,7 @@ class BotInitiativeCardTest {
         val model = BotInitiativeModel(BotInitiativeApi { _, _, body ->
             if (status != 200) throw AgentChatApi.Conflict.Other("synthetic", "", status)
             body?.get("enabled")?.boolValue?.let { enabled = it }
-            """{"available":$available,"enabled":$enabled,"quietStart":1320,"quietEnd":480,"turnedOffAt":$turnedOffAt,
+            """{"available":$available,"deletionPending":$deletionPending,"enabled":$enabled,"quietStart":1320,"quietEnd":480,"turnedOffAt":$turnedOffAt,
                 "limits":{"perBot":4,"perPerson":6,"ignored":3}}"""
         }, "b1") { "America/Sao_Paulo" }
         runBlocking { model.load() }
@@ -106,6 +107,16 @@ class BotInitiativeCardTest {
         enabled = true
         open()
         switch().assertIsEnabled()
+    }
+
+    @Test fun anAccountBeingDeletedSaysSoAndCanOnlyBeTurnedOff() {
+        available = false
+        deletionPending = true
+        enabled = true
+        open()
+        compose.onNodeWithText("Sua conta está sendo excluída, então este Bot não escreve para você.", useUnmergedTree = true).assertIsDisplayed()
+        save("conta-em-exclusao-claro")
+        switch().assertIsEnabled().performClick().assertIsOff().assertIsNotEnabled()
     }
 
     @Test fun anOlderServerShowsNothing() {

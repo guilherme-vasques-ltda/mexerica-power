@@ -5,9 +5,18 @@ import { Button } from '../../ui/button'
 
 import type { OutboxItem } from '../../../../shared/mexerica/offline-outbox'
 
-function statusOf({ state, progress }: OutboxItem) {
-  if (state === 'failed') return t('Message not sent')
+/** The AI holds this one, or one written before it in the same conversation. */
+const waitsForAi = (item: OutboxItem, items: OutboxItem[]) =>
+  items
+    .slice(0, items.indexOf(item) + 1)
+    .some((kept) => kept.busy && kept.state !== 'failed' && kept.sessionId === item.sessionId)
+
+function statusOf({ state, progress, busy }: OutboxItem, forAi: boolean) {
+  if (state === 'failed')
+    return busy ? t('Your message was not sent. Send it again.') : t('Message not sent')
   if (progress !== undefined && progress < 100) return `${String(progress)}%`
+
+  if (forAi) return t('Waiting for the AI to be ready. The message goes out by itself.')
 
   return state === 'unconfirmed' ? t('Delivery unconfirmed') : t('Waiting for connection')
 }
@@ -44,7 +53,7 @@ export function OfflineQueuedStrip({
               </div>
             )}
             <div className="text-[11px] tabular-nums text-tertiary" role="status">
-              {statusOf(item)}
+              {statusOf(item, !offline && waitsForAi(item, items))}
             </div>
           </div>
           <Button

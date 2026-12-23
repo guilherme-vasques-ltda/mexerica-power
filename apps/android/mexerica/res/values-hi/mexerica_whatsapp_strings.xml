@@ -66,6 +66,7 @@
     <string name="mexerica_whatsapp_disconnect_title">WhatsApp को डिस्कनेक्ट करें?</string>
     <string name="mexerica_whatsapp_disconnect_body">Bot इस नंबर को पढ़ना और उत्तर देना बंद करता है।</string>
     <string name="mexerica_whatsapp_disconnect_stopped">यहाँ डिस्कनेक्ट हुआ। यदि फ़ोन अभी दिखाए तो WhatsApp में हटाएँ।</string>
+    <string name="mexerica_whatsapp_disconnect_content_left">WhatsApp का कुछ डेटा अब भी बॉट के कंप्यूटर पर है। उसे फिर से हटाने की कोशिश के लिए WhatsApp को कनेक्ट करें और एक बार फिर डिस्कनेक्ट करें।</string>
     <string name="mexerica_whatsapp_error_unavailable">WhatsApp अभी उपलब्ध नहीं। बाद में प्रयास करें।</string>
     <string name="mexerica_whatsapp_error_failed">WhatsApp ने उत्तर नहीं दिया। फिर प्रयास करें।</string>
     <string name="mexerica_whatsapp_error_already_linked">इस Bot में पहले से नंबर है। पहले उसे हटाएँ।</string>

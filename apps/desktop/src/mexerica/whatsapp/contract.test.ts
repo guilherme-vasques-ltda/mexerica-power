@@ -3,6 +3,7 @@ import { test } from 'node:test'
 
 import { pairingStreamReader, readWhatsappCapabilities, runWhatsapp } from './client.ts'
 import {
+  parseDisconnect,
   parseTranscriptionCapabilities,
   parseWhatsappCapabilities,
   parseWhatsappNumber,
@@ -252,6 +253,13 @@ const refuse403: WhatsappRequest = () => Promise.reject(new HttpError(403))
 
 test('other refusals of the transcription route are not read as a missing route', async () => {
   await assert.rejects(runWhatsapp(refuse403, 't', 'b', { kind: 'transcription' }))
+})
+
+test('content left on the bot computer is told apart; an older server never says it', () => {
+  assert.equal(parseDisconnect({ result: 'stopped', contentLeft: true }), 'content-left')
+  assert.equal(parseDisconnect({ result: 'stopped' }), 'stopped')
+  assert.equal(parseDisconnect({ result: 'unlinked' }), 'unlinked')
+  assert.equal(parseDisconnect({}), 'stopped')
 })
 
 test('changes go to the routes the server has, with only known fields', async () => {

@@ -5,6 +5,7 @@
     <string name="mexerica_bot_initiative_switch">Pozwól temu Botowi napisać pierwszemu</string>
     <string name="mexerica_bot_initiative_about">Tylko o jego własnej pracy: pytanie, które na ciebie czeka, ukończona praca lub termin. Tylko rozmawia i nigdy nie działa sam.</string>
     <string name="mexerica_bot_initiative_unavailable">Tylko dla Bota, który ma prywatny czat wyłącznie z tobą.</string>
+    <string name="mexerica_bot_initiative_deleting">Twoje konto jest usuwane, więc ten Bot do ciebie nie pisze.</string>
     <string name="mexerica_bot_initiative_gave_up">Wyłączono po %1$d wiadomościach bez twojej odpowiedzi.</string>
     <string name="mexerica_bot_initiative_limits">Do %1$d wiadomości dziennie i %2$d dziennie od wszystkich twoich Botów łącznie.</string>
     <string name="mexerica_bot_initiative_quiet">Ciche godziny</string>

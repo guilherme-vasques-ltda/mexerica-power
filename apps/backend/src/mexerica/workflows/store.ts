@@ -66,6 +66,8 @@ export type WorkflowRun = {
   lastVerdict?: LoopVerdictRecord
   tokens: number
   startedBy: string
+  /** Someone other than the workflow's creator moved the run, or may have: its steps are not only theirs. */
+  askedByOthers?: true
   trigger: WorkflowTrigger
   history: RunHistoryEntry[]
   version: number

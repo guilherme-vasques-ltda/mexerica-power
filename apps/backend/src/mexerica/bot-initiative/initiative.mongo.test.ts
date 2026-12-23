@@ -8,12 +8,22 @@ import { attributionHeader, parseMessageMetadata } from '@/lib/agent/message-met
 import { closeDb, connectDb, db } from '@/lib/db'
 import { errorHandler } from '@/lib/errors'
 import { teams, users } from '@/lib/identity/shared'
+import { localDay } from '@/mexerica/berga/brief-policy'
 import { loops } from '@/mexerica/loops/store'
 
 import { look } from './look'
 import { MAX_ASKS_PER_BOT, MAX_PER_PERSON } from './policy'
 import { createInitiativeRoutes } from './routes'
-import { claimDue, claimOutreach, initiativeId, initiatives, outreach, outreachOn } from './store'
+import {
+  claimDue,
+  claimOutreach,
+  INITIATIVE_TEAM_DATA,
+  initiativeId,
+  initiatives,
+  outreach,
+  outreachOn,
+  saveInitiative,
+} from './store'
 import { sweepInitiatives } from './sweeper'
 
 import type { InitiativeRouteDeps } from './routes'
@@ -264,6 +274,55 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('a Bot that starts a conversation
     expect((await stored()).enabled).toBe(false)
   })
 
+  test('quiet hours that begin while the model is thinking hold the message', async () => {
+    answer = async () => {
+      // 15:00 is now inside them.
+      await initiatives().updateOne({ userId: OWNER }, { $set: { quietStart: 14 * 60 } })
+
+      return SPEAK
+    }
+    await allow()
+    await waiting(['q1'])
+    await sweepInitiatives(deps())
+
+    expect(prompts).toHaveLength(1)
+    expect(await posts()).toEqual([])
+    expect(await outreachOn(OWNER, DAY)).toBe(0)
+  })
+
+  test('an account erased while the model was thinking leaves no count behind', async () => {
+    answer = async () => {
+      for (const { eraseAccount } of INITIATIVE_TEAM_DATA) await eraseAccount?.(OWNER)
+
+      return SPEAK
+    }
+    await allow()
+    await waiting(['q1'])
+    await sweepInitiatives(deps())
+
+    expect(prompts).toHaveLength(1)
+    expect(await posts()).toEqual([])
+    expect(await outreach().countDocuments({ userId: OWNER })).toBe(0)
+    expect(await initiatives().countDocuments({ userId: OWNER })).toBe(0)
+  })
+
+  test('a day that filled up while the model was thinking sends nothing and holds nothing', async () => {
+    answer = async () => {
+      for (let i = 0; i < MAX_PER_PERSON; i++)
+        await claimOutreach(OWNER, DAY, `other-${String(i)}`, T0)
+
+      return SPEAK
+    }
+    await allow()
+    await waiting(['q1'])
+    await sweepInitiatives(deps())
+
+    expect(await posts()).toEqual([])
+    expect((await stored()).pending).toBeUndefined()
+    expect((await stored()).decisions).toMatchObject([{ result: 'quiet' }])
+    expect(await outreachOn(OWNER, DAY)).toBe(MAX_PER_PERSON)
+  })
+
   test('a chat that opened up, or a Bot that changed, while the model was thinking gets nothing', async () => {
     const members = [{ userId: owner, role: 'ADMIN', joinedAt: T0 }] as never
     const changes = [
@@ -407,6 +466,32 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('a Bot that starts a conversation
     expect(prompts).toEqual([])
   })
 
+  test('two Bots turned on in different zones share one day, so never more than the limit', async () => {
+    const other = { userId: OWNER, teamId: TEAM, botId: `other-${TEAM}` }
+    // 23:30 on the 23rd in São Paulo is already the 24th in Tokyo.
+    const late = new Date('2026-12-24T02:30:00Z')
+    const hours = { quietStart: 0, quietEnd: 0 }
+
+    await saveInitiative(
+      { ...other, botId: BOT },
+      { enabled: true, ...hours, timeZone: 'America/Sao_Paulo' },
+      late,
+    )
+    await saveInitiative(other, { enabled: true, ...hours, timeZone: 'Asia/Tokyo' }, late)
+    const rows = await initiatives().find({ userId: OWNER }).toArray()
+
+    expect(rows.map(({ timeZone }) => timeZone)).toEqual(['Asia/Tokyo', 'Asia/Tokyo'])
+    const claims = await Promise.all(
+      rows.flatMap(({ botId, timeZone }) =>
+        Array.from({ length: MAX_PER_PERSON }, (_, i) =>
+          claimOutreach(OWNER, localDay(late, timeZone), `${botId}-${String(i)}`, late),
+        ),
+      ),
+    )
+
+    expect(claims.filter(Boolean)).toHaveLength(MAX_PER_PERSON)
+  })
+
   describe('what the person chooses', () => {
     let who = OWNER
     let deleting = false
@@ -495,8 +580,11 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('a Bot that starts a conversation
     })
 
     test('while the account is being deleted it can only be turned off', async () => {
+      expect((await call('GET')).body).toMatchObject({ deletionPending: false })
       deleting = true
+      expect((await call('GET')).body).toMatchObject({ deletionPending: true })
       expect((await call('PUT', '', { enabled: false, timeZone })).body).toMatchObject({
+        deletionPending: true,
         enabled: false,
       })
       expect(await initiatives().countDocuments({ userId: OWNER })).toBe(0)

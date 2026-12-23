@@ -54,6 +54,7 @@ struct BotInitiativeCard: View {
     }
 
     private func help(_ choice: BotInitiative) -> Text {
+        if choice.deletionPending == true { return Text("Your account is being deleted, so this Bot does not write to you.") }
         if !choice.available { return Text("Only for a Bot that has a private chat with you alone.") }
         if !choice.enabled, choice.turnedOffAt != nil {
             return Text("Turned off after \(choice.limits.ignored) messages without an answer from you.")

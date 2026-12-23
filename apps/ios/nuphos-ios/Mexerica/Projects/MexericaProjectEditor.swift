@@ -6,6 +6,7 @@ import SwiftUI
 struct MexericaProjectEditor: View {
     let project: MexericaProject?
     let saved: (MexericaProject) -> Void
+    var deleted: () -> Void = {}
     @Environment(MexericaHome.self) private var home
     @Environment(AgentStore.self) private var store
     @Environment(\.dismiss) private var dismiss
@@ -102,6 +103,13 @@ struct MexericaProjectEditor: View {
                             Label { Text("Delete project") } icon: { LucideIcon("trash-2") }
                         }
                         .accessibilityIdentifier("projects.delete")
+                        .confirmationDialog(Text("Delete project"), isPresented: $confirmDelete, titleVisibility: .visible) {
+                            Button("Delete project", role: .destructive) { remove() }
+                            Button("Cancel", role: .cancel) {}
+                        } message: {
+                            Text("Its tasks and Bots stay, out of any project. The repositories on GitHub are not touched.")
+                                + Text(verbatim: " ") + Text("Workflow runs still open are cancelled.")
+                        }
                     }
                 }
             }
@@ -122,12 +130,6 @@ struct MexericaProjectEditor: View {
             }
             .alert(Text(failure ?? ""), isPresented: Binding(get: { failure != nil }, set: { if !$0 { failure = nil } })) {
                 Button("OK", role: .cancel) {}
-            }
-            .confirmationDialog(Text("Delete project"), isPresented: $confirmDelete, titleVisibility: .visible) {
-                Button("Delete project", role: .destructive) { remove() }
-                Button("Cancel", role: .cancel) {}
-            } message: {
-                Text("Its tasks and Bots stay, out of any project. The repositories on GitHub are not touched.")
             }
             .interactiveDismissDisabled(saving)
         }
@@ -176,6 +178,7 @@ struct MexericaProjectEditor: View {
             defer { saving = false }
             do {
                 try await home.projects.delete(project)
+                deleted()
                 await store.reload(afterChange: true)
                 dismiss()
             } catch {

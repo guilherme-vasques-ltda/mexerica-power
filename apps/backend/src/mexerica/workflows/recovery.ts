@@ -10,7 +10,7 @@ import { recoverRun } from './recover'
 import { onlyOwnerReads } from './repair/audience'
 import { isRepairPrivate } from './repair/view'
 import { ownInProject, stepRoom } from './step-bot'
-import { saveTransition } from './transition-write'
+import { movedBy, saveTransition } from './transition-write'
 
 import type { RecoverChoice } from './policy'
 import type { WorkflowRun } from './store'
@@ -103,6 +103,7 @@ export async function recover(
   const said = answer.choice === 'confirm' ? run.failure?.said : undefined
 
   return saveTransition(run, result.state, now, {
+    ...movedBy(run, userId),
     ...(said && run.failure ? { lastOutput: said, lastOutputStage: run.failure.stageKey } : {}),
   })
 }

@@ -255,6 +255,8 @@ export const isRepairOff = hasCode('repair_off')
 export const isRepairBusy = hasCode('repair_busy')
 export const isAutomationNotStopped = hasCode('automation_not_stopped')
 
+export const isWorkflowCreatorGone = hasCode('workflow_creator_without_access')
+
 export const isWorkflowDisabled = (error: unknown): boolean =>
   error instanceof WorkflowsError && error.code === 'workflow_disabled'
 

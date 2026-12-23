@@ -178,8 +178,9 @@ describe.skipIf(!uri)('what is kept when the bot computer comes back', () => {
     }
     await service.sweep()
     await handedOver
-    // The last one is kept and its notice crosses the line.
-    await Bun.sleep(1000)
+    // Until the last one is kept and its notice crosses the line; a lost one shows in the counts.
+    for (let waited = 0; arriving.length < CHATS * 3 && waited < 30_000; waited += 50)
+      await Bun.sleep(50)
     await Promise.all(arriving)
     const ids = (await kept.list(bot, 1))
       .filter((name) => name.startsWith('msg:'))

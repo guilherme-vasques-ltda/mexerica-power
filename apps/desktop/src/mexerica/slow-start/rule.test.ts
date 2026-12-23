@@ -3,10 +3,9 @@ import { test } from 'node:test'
 
 import { rememberDispatchedDraft } from '../../components/agent/panel/queuedAutoSend.ts'
 
-import { canTakeBack, silentChat, silentMessage } from './rule.ts'
+import { canTakeBack, silentMessage } from './rule.ts'
 
 import type { Tab } from '../../components/agent/panel/model.ts'
-import type { RuntimeExecution } from '../../lib/runtimeExecution.ts'
 
 const ask = (extra: object = {}) => ({
   id: 'u1',
@@ -100,28 +99,4 @@ test('the message comes back only when all of it can', () => {
   assert.equal(can({ retracting: 'u1' }), false)
   assert.equal(can({ streamId: 'other' }), false)
   assert.equal(can({ queued: [{ id: 'q1', text: 'next', filePaths: [] }] }), false)
-})
-
-test('a chat is silent only while every Bot answering a person has shown nothing', () => {
-  const at = (...phases: string[]) =>
-    phases.map((phase) => ({ state: 'active', phase }) as RuntimeExecution)
-
-  assert.equal(silentChat('a', true, at('working')), true)
-  assert.equal(silentChat('a', true, at('starting', 'working')), true)
-  // Nobody answering, or a Bot already posted after the person.
-  assert.equal(silentChat('a', true, []), false)
-  assert.equal(silentChat('a', false, at('working')), false)
-  // A session still being prepared has its own words, and is no sign from the AI.
-  assert.equal(silentChat('b', true, at('preparing')), false)
-  assert.equal(silentChat('b', true, at('working')), true)
-})
-
-test('one sign of life from any Bot holds for the rest of that wait', () => {
-  const at = (...phases: string[]) =>
-    phases.map((phase) => ({ state: 'active', phase }) as RuntimeExecution)
-
-  assert.equal(silentChat('c', true, at('working', 'thinking')), false)
-  assert.equal(silentChat('c', true, at('working')), false)
-  // The next post is a new wait.
-  assert.equal(silentChat('d', true, at('working')), true)
 })

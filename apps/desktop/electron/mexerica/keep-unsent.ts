@@ -1,9 +1,16 @@
 // The chat stream hands over a message its connection dropped before the server answered
-// (MEP-725). Registered by offline-outbox-channels.ts, so the stream stays free of its storage.
+// (MEP-725), or that the AI could not take yet (MEP-1866). Registered by offline-outbox-channels.ts, so the stream stays free of its storage.
 import type { SignedIn } from '../account-request.ts'
 import type { StartChatArgs } from '../agent/chat-shared.ts'
 
-type Keep = (account: SignedIn, args: StartChatArgs, teamId: string) => Promise<boolean>
+/** `unanswered`: it may have arrived. `busy`: refused, so it did not. */
+type Unsent = 'unanswered' | 'busy'
+type Keep = (
+  account: SignedIn,
+  args: StartChatArgs,
+  teamId: string,
+  why: Unsent,
+) => Promise<boolean>
 
 let keep: Keep | undefined
 
@@ -16,8 +23,9 @@ export async function keepUnsentMessage(
   account: SignedIn,
   args: StartChatArgs,
   teamId: string | undefined,
+  why: Unsent = 'unanswered',
 ): Promise<boolean> {
   if (!args.keepUnsent || !teamId || !keep) return false
 
-  return keep(account, args, teamId).catch(() => false)
+  return keep(account, args, teamId, why).catch(() => false)
 }

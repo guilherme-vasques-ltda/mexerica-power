@@ -28,6 +28,10 @@ export const QUICK_PT_BR = {
   'Keeps the microphone open while the Skyberga panel is open, and what you say after “Skyberga” is sent right away. Anything else is thrown away on this Mac. Any voice near the Mac counts, even one in a video.':
     'Deixa o microfone aberto enquanto o painel do Skyberga está aberto, e o que você diz depois de “Skyberga” é enviado na hora. O resto é descartado neste Mac. Qualquer voz perto do Mac vale, até a de um vídeo.',
   'Say “Skyberga” and what you want.': 'Diga “Skyberga” e o que você quer.',
+  'Your request went past 15 seconds, so Skyberga did not send it. Check the text in the box and send it yourself.':
+    'Seu pedido passou de 15 segundos, então o Skyberga não enviou. Confira o texto na caixa e envie você mesmo.',
+  'Skyberga heard its name but no request. Say “Skyberga” again and what you want.':
+    'O Skyberga ouviu o nome, mas nenhum pedido. Diga “Skyberga” de novo e o que você quer.',
   'Allow Mexerica to use the Microphone and Speech Recognition in System Settings › Privacy & Security, then try again.':
     'Permita que o Mexerica use o Microfone e o Reconhecimento de Fala em Ajustes do Sistema › Privacidade e Segurança e tente de novo.',
   'This Mac does not understand your language on its own yet. Add it in System Settings › Keyboard › Dictation, or turn off Voice on this Mac to use the voice from Settings › Voice.':
@@ -121,6 +125,10 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'Keeps the microphone open while the Skyberga panel is open, and what you say after “Skyberga” is sent right away. Anything else is thrown away on this Mac. Any voice near the Mac counts, even one in a video.':
       'Mantiene el micrófono abierto mientras el panel de Skyberga está abierto, y lo que dices después de “Skyberga” se envía al instante. Todo lo demás se descarta en este Mac. Vale cualquier voz cerca del Mac, incluso la de un vídeo.',
     'Say “Skyberga” and what you want.': 'Di “Skyberga” y lo que quieres.',
+    'Your request went past 15 seconds, so Skyberga did not send it. Check the text in the box and send it yourself.':
+      'Tu petición pasó de 15 segundos, así que Skyberga no la envió. Revisa el texto del cuadro y envíalo tú.',
+    'Skyberga heard its name but no request. Say “Skyberga” again and what you want.':
+      'Skyberga oyó su nombre, pero ninguna petición. Di “Skyberga” otra vez y lo que quieres.',
     'Allow Mexerica to use the Microphone and Speech Recognition in System Settings › Privacy & Security, then try again.':
       'Permite que Mexerica use el Micrófono y el Reconocimiento de voz en Ajustes del Sistema › Privacidad y seguridad e inténtalo de nuevo.',
     'This Mac does not understand your language on its own yet. Add it in System Settings › Keyboard › Dictation, or turn off Voice on this Mac to use the voice from Settings › Voice.':
@@ -209,6 +217,10 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'Keeps the microphone open while the Skyberga panel is open, and what you say after “Skyberga” is sent right away. Anything else is thrown away on this Mac. Any voice near the Mac counts, even one in a video.':
       'Garde le micro ouvert tant que le panneau Skyberga est ouvert, et ce que vous dites après « Skyberga » est envoyé aussitôt. Tout le reste est supprimé sur ce Mac. Toute voix proche du Mac compte, même celle d’une vidéo.',
     'Say “Skyberga” and what you want.': 'Dites « Skyberga » et ce que vous voulez.',
+    'Your request went past 15 seconds, so Skyberga did not send it. Check the text in the box and send it yourself.':
+      'Votre demande a dépassé 15 secondes, Skyberga ne l’a donc pas envoyée. Vérifiez le texte dans la zone de saisie et envoyez-le vous-même.',
+    'Skyberga heard its name but no request. Say “Skyberga” again and what you want.':
+      'Skyberga a entendu son nom, mais aucune demande. Dites à nouveau « Skyberga » et ce que vous voulez.',
     'Allow Mexerica to use the Microphone and Speech Recognition in System Settings › Privacy & Security, then try again.':
       'Autorisez Mexerica à utiliser le Microphone et la Reconnaissance vocale dans Réglages Système › Confidentialité et sécurité, puis réessayez.',
     'This Mac does not understand your language on its own yet. Add it in System Settings › Keyboard › Dictation, or turn off Voice on this Mac to use the voice from Settings › Voice.':
@@ -297,6 +309,10 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'Keeps the microphone open while the Skyberga panel is open, and what you say after “Skyberga” is sent right away. Anything else is thrown away on this Mac. Any voice near the Mac counts, even one in a video.':
       'Mikrofon tetap terbuka selama panel Skyberga terbuka, dan yang Anda ucapkan setelah “Skyberga” langsung dikirim. Selain itu dibuang di Mac ini. Suara siapa pun di dekat Mac berlaku, termasuk dari video.',
     'Say “Skyberga” and what you want.': 'Ucapkan “Skyberga” dan apa yang Anda inginkan.',
+    'Your request went past 15 seconds, so Skyberga did not send it. Check the text in the box and send it yourself.':
+      'Permintaan Anda lebih dari 15 detik, jadi Skyberga tidak mengirimnya. Periksa teks di kotak, lalu kirim sendiri.',
+    'Skyberga heard its name but no request. Say “Skyberga” again and what you want.':
+      'Skyberga mendengar namanya, tetapi tidak ada permintaan. Ucapkan “Skyberga” lagi dan apa yang Anda inginkan.',
     'Allow Mexerica to use the Microphone and Speech Recognition in System Settings › Privacy & Security, then try again.':
       'Izinkan Mexerica memakai Mikrofon dan Pengenalan Ucapan di Pengaturan Sistem › Privasi & Keamanan, lalu coba lagi.',
     'This Mac does not understand your language on its own yet. Add it in System Settings › Keyboard › Dictation, or turn off Voice on this Mac to use the voice from Settings › Voice.':
@@ -384,6 +400,10 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'Keeps the microphone open while the Skyberga panel is open, and what you say after “Skyberga” is sent right away. Anything else is thrown away on this Mac. Any voice near the Mac counts, even one in a video.':
       'Skyberga のパネルが開いている間はマイクを開いたままにし、「Skyberga」の後に話した内容をすぐに送信します。それ以外はこの Mac の中で破棄されます。Mac の近くの声なら、動画の音声でも反応します。',
     'Say “Skyberga” and what you want.': '「Skyberga」に続けて、してほしいことを話してください。',
+    'Your request went past 15 seconds, so Skyberga did not send it. Check the text in the box and send it yourself.':
+      'お願いが15秒を超えたため、Skybergaは送信しませんでした。入力欄の文章を確認して、ご自分で送信してください。',
+    'Skyberga heard its name but no request. Say “Skyberga” again and what you want.':
+      '名前は聞こえましたが、お願いは聞こえませんでした。もう一度「Skyberga」に続けて、してほしいことを話してください。',
     'Allow Mexerica to use the Microphone and Speech Recognition in System Settings › Privacy & Security, then try again.':
       'システム設定 › プライバシーとセキュリティで、Mexerica にマイクと音声認識の使用を許可してから、もう一度試してください。',
     'This Mac does not understand your language on its own yet. Add it in System Settings › Keyboard › Dictation, or turn off Voice on this Mac to use the voice from Settings › Voice.':
@@ -472,6 +492,10 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'Keeps the microphone open while the Skyberga panel is open, and what you say after “Skyberga” is sent right away. Anything else is thrown away on this Mac. Any voice near the Mac counts, even one in a video.':
       'Skyberga 패널이 열려 있는 동안 마이크를 켜 두고, “Skyberga” 다음에 한 말을 바로 보냅니다. 나머지는 이 Mac에서 버려집니다. Mac 근처의 목소리라면 동영상 소리에도 반응합니다.',
     'Say “Skyberga” and what you want.': '“Skyberga”라고 말한 다음 원하는 것을 말하세요.',
+    'Your request went past 15 seconds, so Skyberga did not send it. Check the text in the box and send it yourself.':
+      '요청이 15초를 넘어서 Skyberga가 보내지 않았습니다. 입력란의 글을 확인하고 직접 보내세요.',
+    'Skyberga heard its name but no request. Say “Skyberga” again and what you want.':
+      'Skyberga가 이름은 들었지만 요청은 듣지 못했습니다. “Skyberga”라고 다시 말한 다음 원하는 것을 말하세요.',
     'Allow Mexerica to use the Microphone and Speech Recognition in System Settings › Privacy & Security, then try again.':
       '시스템 설정 › 개인정보 보호 및 보안에서 Mexerica의 마이크와 음성 인식 사용을 허용한 다음 다시 시도하세요.',
     'This Mac does not understand your language on its own yet. Add it in System Settings › Keyboard › Dictation, or turn off Voice on this Mac to use the voice from Settings › Voice.':
@@ -559,6 +583,10 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'Keeps the microphone open while the Skyberga panel is open, and what you say after “Skyberga” is sent right away. Anything else is thrown away on this Mac. Any voice near the Mac counts, even one in a video.':
       'เปิดไมโครโฟนไว้ตลอดเวลาที่แผง Skyberga เปิดอยู่ และส่งสิ่งที่คุณพูดหลังคำว่า “Skyberga” ทันที ส่วนที่เหลือจะถูกทิ้งบน Mac เครื่องนี้ เสียงใดก็ตามที่อยู่ใกล้ Mac ใช้ได้ แม้แต่เสียงจากวิดีโอ',
     'Say “Skyberga” and what you want.': 'พูดว่า “Skyberga” แล้วบอกสิ่งที่คุณต้องการ',
+    'Your request went past 15 seconds, so Skyberga did not send it. Check the text in the box and send it yourself.':
+      'คำขอของคุณยาวเกิน 15 วินาที Skyberga จึงไม่ได้ส่ง ตรวจข้อความในช่องแล้วส่งด้วยตัวเอง',
+    'Skyberga heard its name but no request. Say “Skyberga” again and what you want.':
+      'Skyberga ได้ยินชื่อ แต่ไม่ได้ยินคำขอ พูดว่า “Skyberga” อีกครั้งแล้วบอกสิ่งที่คุณต้องการ',
     'Allow Mexerica to use the Microphone and Speech Recognition in System Settings › Privacy & Security, then try again.':
       'อนุญาตให้ Mexerica ใช้ไมโครโฟนและการจำคำพูดในการตั้งค่าระบบ › ความเป็นส่วนตัวและความปลอดภัย แล้วลองอีกครั้ง',
     'This Mac does not understand your language on its own yet. Add it in System Settings › Keyboard › Dictation, or turn off Voice on this Mac to use the voice from Settings › Voice.':
@@ -644,6 +672,10 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'Keeps the microphone open while the Skyberga panel is open, and what you say after “Skyberga” is sent right away. Anything else is thrown away on this Mac. Any voice near the Mac counts, even one in a video.':
       'Skyberga 面板打开时麦克风保持开启，你在“Skyberga”之后说的话会立即发送。其他内容会在这台 Mac 上丢弃。Mac 附近的任何声音都算，包括视频里的声音。',
     'Say “Skyberga” and what you want.': '说“Skyberga”，再说你想做什么。',
+    'Your request went past 15 seconds, so Skyberga did not send it. Check the text in the box and send it yourself.':
+      '你的请求超过了 15 秒，所以 Skyberga 没有发送。请检查输入框中的文字，然后自己发送。',
+    'Skyberga heard its name but no request. Say “Skyberga” again and what you want.':
+      'Skyberga 听到了名字，但没有听到请求。请再说一次“Skyberga”，再说你想做什么。',
     'Allow Mexerica to use the Microphone and Speech Recognition in System Settings › Privacy & Security, then try again.':
       '请在“系统设置”›“隐私与安全性”中允许 Mexerica 使用麦克风和语音识别，然后重试。',
     'This Mac does not understand your language on its own yet. Add it in System Settings › Keyboard › Dictation, or turn off Voice on this Mac to use the voice from Settings › Voice.':
@@ -725,6 +757,10 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'Keeps the microphone open while the Skyberga panel is open, and what you say after “Skyberga” is sent right away. Anything else is thrown away on this Mac. Any voice near the Mac counts, even one in a video.':
       'Skyberga 面板打開時麥克風保持開啟，你在「Skyberga」之後說的話會立即傳送。其他內容會在這台 Mac 上捨棄。Mac 附近的任何聲音都算，包括影片裡的聲音。',
     'Say “Skyberga” and what you want.': '說「Skyberga」，再說你想做什麼。',
+    'Your request went past 15 seconds, so Skyberga did not send it. Check the text in the box and send it yourself.':
+      '你的請求超過了 15 秒，所以 Skyberga 沒有傳送。請檢查輸入框中的文字，然後自己傳送。',
+    'Skyberga heard its name but no request. Say “Skyberga” again and what you want.':
+      'Skyberga 聽到了名字，但沒有聽到請求。請再說一次「Skyberga」，再說你想做什麼。',
     'Allow Mexerica to use the Microphone and Speech Recognition in System Settings › Privacy & Security, then try again.':
       '請在「系統設定」›「隱私權與安全性」中允許 Mexerica 使用麥克風和語音辨識，然後再試一次。',
     'This Mac does not understand your language on its own yet. Add it in System Settings › Keyboard › Dictation, or turn off Voice on this Mac to use the voice from Settings › Voice.':
@@ -806,6 +842,10 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'Keeps the microphone open while the Skyberga panel is open, and what you say after “Skyberga” is sent right away. Anything else is thrown away on this Mac. Any voice near the Mac counts, even one in a video.':
       'Mantiene el micrófono abierto mientras el panel de Skyberga está abierto, y lo que decís después de “Skyberga” se envía al instante. Todo lo demás se descarta en esta Mac. Vale cualquier voz cerca de la Mac, incluso la de un video.',
     'Say “Skyberga” and what you want.': 'Decí “Skyberga” y lo que querés.',
+    'Your request went past 15 seconds, so Skyberga did not send it. Check the text in the box and send it yourself.':
+      'Tu pedido pasó los 15 segundos, así que Skyberga no lo envió. Revisá el texto del cuadro y envialo vos.',
+    'Skyberga heard its name but no request. Say “Skyberga” again and what you want.':
+      'Skyberga oyó su nombre, pero ningún pedido. Decí “Skyberga” otra vez y lo que querés.',
     'Allow Mexerica to use the Microphone and Speech Recognition in System Settings › Privacy & Security, then try again.':
       'Permití que Mexerica use el Micrófono y el Reconocimiento de voz en Ajustes del Sistema › Privacidad y seguridad y volvé a intentarlo.',
     'This Mac does not understand your language on its own yet. Add it in System Settings › Keyboard › Dictation, or turn off Voice on this Mac to use the voice from Settings › Voice.':
@@ -894,6 +934,10 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'Keeps the microphone open while the Skyberga panel is open, and what you say after “Skyberga” is sent right away. Anything else is thrown away on this Mac. Any voice near the Mac counts, even one in a video.':
       'Mantém o microfone aberto enquanto o painel do Skyberga está aberto, e o que diz depois de “Skyberga” é enviado de imediato. O resto é eliminado neste Mac. Qualquer voz perto do Mac conta, até a de um vídeo.',
     'Say “Skyberga” and what you want.': 'Diga “Skyberga” e o que quer.',
+    'Your request went past 15 seconds, so Skyberga did not send it. Check the text in the box and send it yourself.':
+      'O seu pedido passou de 15 segundos, por isso o Skyberga não o enviou. Verifique o texto na caixa e envie-o.',
+    'Skyberga heard its name but no request. Say “Skyberga” again and what you want.':
+      'O Skyberga ouviu o nome, mas nenhum pedido. Diga “Skyberga” outra vez e o que quer.',
     'Allow Mexerica to use the Microphone and Speech Recognition in System Settings › Privacy & Security, then try again.':
       'Permita que o Mexerica use o Microfone e o Reconhecimento de Fala em Definições do Sistema › Privacidade e Segurança e tente de novo.',
     'This Mac does not understand your language on its own yet. Add it in System Settings › Keyboard › Dictation, or turn off Voice on this Mac to use the voice from Settings › Voice.':
@@ -982,6 +1026,10 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'Keeps the microphone open while the Skyberga panel is open, and what you say after “Skyberga” is sent right away. Anything else is thrown away on this Mac. Any voice near the Mac counts, even one in a video.':
       'Skyberga पैनल खुला रहने तक माइक्रोफ़ोन चालू रखता है, और “Skyberga” के बाद आप जो कहते हैं वह तुरंत भेजा जाता है। बाकी सब इसी Mac पर हटा दिया जाता है। Mac के पास की कोई भी आवाज़ मानी जाती है, वीडियो की भी।',
     'Say “Skyberga” and what you want.': '“Skyberga” कहें और बताएं कि आप क्या चाहते हैं।',
+    'Your request went past 15 seconds, so Skyberga did not send it. Check the text in the box and send it yourself.':
+      'आपका अनुरोध 15 सेकंड से लंबा था, इसलिए Skyberga ने उसे नहीं भेजा। बॉक्स में लिखा टेक्स्ट देखें और खुद भेजें।',
+    'Skyberga heard its name but no request. Say “Skyberga” again and what you want.':
+      'Skyberga ने अपना नाम सुना, लेकिन कोई अनुरोध नहीं सुना। फिर से “Skyberga” कहें और बताएं कि आप क्या चाहते हैं।',
     'Allow Mexerica to use the Microphone and Speech Recognition in System Settings › Privacy & Security, then try again.':
       'सिस्टम सेटिंग्स › गोपनीयता और सुरक्षा में Mexerica को माइक्रोफ़ोन और वाक् पहचान इस्तेमाल करने की अनुमति दें, फिर दोबारा कोशिश करें।',
     'This Mac does not understand your language on its own yet. Add it in System Settings › Keyboard › Dictation, or turn off Voice on this Mac to use the voice from Settings › Voice.':
@@ -1068,6 +1116,10 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'Keeps the microphone open while the Skyberga panel is open, and what you say after “Skyberga” is sent right away. Anything else is thrown away on this Mac. Any voice near the Mac counts, even one in a video.':
       'Tiene aperto il microfono finché il pannello di Skyberga è aperto, e ciò che dici dopo “Skyberga” viene inviato subito. Tutto il resto viene eliminato su questo Mac. Vale qualsiasi voce vicino al Mac, anche quella di un video.',
     'Say “Skyberga” and what you want.': 'Di’ “Skyberga” e cosa vuoi.',
+    'Your request went past 15 seconds, so Skyberga did not send it. Check the text in the box and send it yourself.':
+      'La tua richiesta ha superato i 15 secondi, quindi Skyberga non l’ha inviata. Controlla il testo nella casella e invialo tu.',
+    'Skyberga heard its name but no request. Say “Skyberga” again and what you want.':
+      'Skyberga ha sentito il suo nome, ma nessuna richiesta. Di’ di nuovo “Skyberga” e cosa vuoi.',
     'Allow Mexerica to use the Microphone and Speech Recognition in System Settings › Privacy & Security, then try again.':
       'Consenti a Mexerica di usare il Microfono e il Riconoscimento vocale in Impostazioni di Sistema › Privacy e sicurezza, poi riprova.',
     'This Mac does not understand your language on its own yet. Add it in System Settings › Keyboard › Dictation, or turn off Voice on this Mac to use the voice from Settings › Voice.':
@@ -1157,6 +1209,10 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'Keeps the microphone open while the Skyberga panel is open, and what you say after “Skyberga” is sent right away. Anything else is thrown away on this Mac. Any voice near the Mac counts, even one in a video.':
       'Skyberga প্যানেল খোলা থাকা পর্যন্ত মাইক্রোফোন চালু রাখে, আর “Skyberga”-র পরে আপনি যা বলেন তা সঙ্গে সঙ্গে পাঠানো হয়। বাকি সব এই Mac-এই ফেলে দেওয়া হয়। Mac-এর কাছের যেকোনো কণ্ঠস্বর ধরা হয়, ভিডিওর শব্দও।',
     'Say “Skyberga” and what you want.': '“Skyberga” বলুন, তারপর কী চান বলুন।',
+    'Your request went past 15 seconds, so Skyberga did not send it. Check the text in the box and send it yourself.':
+      'আপনার অনুরোধ ১৫ সেকেন্ডের বেশি হয়েছে, তাই Skyberga তা পাঠায়নি। বক্সের লেখাটি দেখে নিজেই পাঠান।',
+    'Skyberga heard its name but no request. Say “Skyberga” again and what you want.':
+      'Skyberga নিজের নাম শুনেছে, কিন্তু কোনো অনুরোধ শোনেনি। আবার “Skyberga” বলুন, তারপর কী চান বলুন।',
     'Allow Mexerica to use the Microphone and Speech Recognition in System Settings › Privacy & Security, then try again.':
       'সিস্টেম সেটিংস › গোপনীয়তা এবং নিরাপত্তা-এ Mexerica-কে মাইক্রোফোন ও স্পিচ রিকগনিশন ব্যবহারের অনুমতি দিন, তারপর আবার চেষ্টা করুন।',
     'This Mac does not understand your language on its own yet. Add it in System Settings › Keyboard › Dictation, or turn off Voice on this Mac to use the voice from Settings › Voice.':
@@ -1244,6 +1300,10 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'Keeps the microphone open while the Skyberga panel is open, and what you say after “Skyberga” is sent right away. Anything else is thrown away on this Mac. Any voice near the Mac counts, even one in a video.':
       'Держит микрофон включённым, пока открыта панель Skyberga, и сразу отправляет то, что вы говорите после «Skyberga». Всё остальное удаляется на этом Mac. Подойдёт любой голос рядом с Mac, даже из видео.',
     'Say “Skyberga” and what you want.': 'Скажите «Skyberga» и что вам нужно.',
+    'Your request went past 15 seconds, so Skyberga did not send it. Check the text in the box and send it yourself.':
+      'Ваш запрос длился больше 15 секунд, поэтому Skyberga его не отправил. Проверьте текст в поле и отправьте его сами.',
+    'Skyberga heard its name but no request. Say “Skyberga” again and what you want.':
+      'Skyberga услышал своё имя, но не услышал запроса. Ещё раз скажите «Skyberga» и что вам нужно.',
     'Allow Mexerica to use the Microphone and Speech Recognition in System Settings › Privacy & Security, then try again.':
       'Разрешите Mexerica использовать микрофон и распознавание речи в разделе «Системные настройки › Конфиденциальность и безопасность» и повторите попытку.',
     'This Mac does not understand your language on its own yet. Add it in System Settings › Keyboard › Dictation, or turn off Voice on this Mac to use the voice from Settings › Voice.':
@@ -1332,6 +1392,10 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'Keeps the microphone open while the Skyberga panel is open, and what you say after “Skyberga” is sent right away. Anything else is thrown away on this Mac. Any voice near the Mac counts, even one in a video.':
       'جب تک Skyberga کا پینل کھلا ہے مائیکروفون کھلا رکھتا ہے، اور “Skyberga” کے بعد آپ جو کہتے ہیں وہ فوراً بھیج دیا جاتا ہے۔ باقی سب اسی Mac پر ضائع کر دیا جاتا ہے۔ Mac کے قریب کوئی بھی آواز مانی جاتی ہے، ویڈیو کی بھی۔',
     'Say “Skyberga” and what you want.': '“Skyberga” کہیں اور بتائیں کہ آپ کیا چاہتے ہیں۔',
+    'Your request went past 15 seconds, so Skyberga did not send it. Check the text in the box and send it yourself.':
+      'آپ کی درخواست 15 سیکنڈ سے لمبی تھی، اس لیے Skyberga نے اسے نہیں بھیجا۔ باکس میں لکھا متن دیکھیں اور خود بھیجیں۔',
+    'Skyberga heard its name but no request. Say “Skyberga” again and what you want.':
+      'Skyberga نے اپنا نام سنا، لیکن کوئی درخواست نہیں سنی۔ دوبارہ “Skyberga” کہیں اور بتائیں کہ آپ کیا چاہتے ہیں۔',
     'Allow Mexerica to use the Microphone and Speech Recognition in System Settings › Privacy & Security, then try again.':
       'سسٹم سیٹنگز › رازداری اور سیکیورٹی میں Mexerica کو مائیکروفون اور تقریر کی شناخت استعمال کرنے کی اجازت دیں، پھر دوبارہ کوشش کریں۔',
     'This Mac does not understand your language on its own yet. Add it in System Settings › Keyboard › Dictation, or turn off Voice on this Mac to use the voice from Settings › Voice.':
@@ -1418,6 +1482,10 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'Keeps the microphone open while the Skyberga panel is open, and what you say after “Skyberga” is sent right away. Anything else is thrown away on this Mac. Any voice near the Mac counts, even one in a video.':
       'Omoĩ micrófono ijurujái Skyberga panel ijurujái aja, ha pe ere va’ekue “Skyberga” rire oñemondo voi. Opa ambue mba’e oñemombo ko Mac-pe. Oimeraẽ ñe’ẽ Mac ypýpe oiko, vídeo mba’e jepe.',
     'Say “Skyberga” and what you want.': 'Ere “Skyberga” ha pe reipotáva.',
+    'Your request went past 15 seconds, so Skyberga did not send it. Check the text in the box and send it yourself.':
+      'Ne mba’ejerure ohasa 15 segundo, upévare Skyberga nomondói. Ehecha pe jehaipyre oĩva kahápe ha emondo nde voi.',
+    'Skyberga heard its name but no request. Say “Skyberga” again and what you want.':
+      'Skyberga ohendu héra, ha katu nohendúi mba’ejerure. Ere jey “Skyberga” ha pe reipotáva.',
     'Allow Mexerica to use the Microphone and Speech Recognition in System Settings › Privacy & Security, then try again.':
       'Eheja Mexerica oipuru Micrófono ha Reconocimiento de voz Sistema Ñemboheko › Privacidad & Seguridad-pe, upéi eñeha’ã jey.',
     'This Mac does not understand your language on its own yet. Add it in System Settings › Keyboard › Dictation, or turn off Voice on this Mac to use the voice from Settings › Voice.':
@@ -1504,6 +1572,10 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'Keeps the microphone open while the Skyberga panel is open, and what you say after “Skyberga” is sent right away. Anything else is thrown away on this Mac. Any voice near the Mac counts, even one in a video.':
       'Lässt das Mikrofon an, solange das Skyberga-Panel offen ist, und sendet sofort, was du nach „Skyberga“ sagst. Alles andere wird auf diesem Mac verworfen. Jede Stimme in der Nähe des Macs zählt, auch die aus einem Video.',
     'Say “Skyberga” and what you want.': 'Sag „Skyberga“ und was du möchtest.',
+    'Your request went past 15 seconds, so Skyberga did not send it. Check the text in the box and send it yourself.':
+      'Deine Anfrage war länger als 15 Sekunden, deshalb hat Skyberga sie nicht gesendet. Prüfe den Text im Feld und sende ihn selbst.',
+    'Skyberga heard its name but no request. Say “Skyberga” again and what you want.':
+      'Skyberga hat seinen Namen gehört, aber keine Anfrage. Sag noch einmal „Skyberga“ und was du möchtest.',
     'Allow Mexerica to use the Microphone and Speech Recognition in System Settings › Privacy & Security, then try again.':
       'Erlaube Mexerica in Systemeinstellungen › Datenschutz & Sicherheit die Nutzung von Mikrofon und Spracherkennung und versuche es erneut.',
     'This Mac does not understand your language on its own yet. Add it in System Settings › Keyboard › Dictation, or turn off Voice on this Mac to use the voice from Settings › Voice.':
@@ -1593,6 +1665,10 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'Keeps the microphone open while the Skyberga panel is open, and what you say after “Skyberga” is sent right away. Anything else is thrown away on this Mac. Any voice near the Mac counts, even one in a video.':
       'Trzyma mikrofon włączony, dopóki panel Skyberga jest otwarty, i od razu wysyła to, co powiesz po „Skyberga”. Cała reszta jest usuwana na tym Macu. Liczy się każdy głos w pobliżu Maca, nawet z filmu.',
     'Say “Skyberga” and what you want.': 'Powiedz „Skyberga” i czego chcesz.',
+    'Your request went past 15 seconds, so Skyberga did not send it. Check the text in the box and send it yourself.':
+      'Twoja prośba trwała ponad 15 sekund, więc Skyberga jej nie wysłał. Sprawdź tekst w polu i wyślij go samodzielnie.',
+    'Skyberga heard its name but no request. Say “Skyberga” again and what you want.':
+      'Skyberga usłyszał swoje imię, ale nie usłyszał prośby. Powiedz jeszcze raz „Skyberga” i czego chcesz.',
     'Allow Mexerica to use the Microphone and Speech Recognition in System Settings › Privacy & Security, then try again.':
       'Zezwól Mexerica na używanie mikrofonu i rozpoznawania mowy w Ustawienia systemowe › Prywatność i ochrona, a potem spróbuj ponownie.',
     'This Mac does not understand your language on its own yet. Add it in System Settings › Keyboard › Dictation, or turn off Voice on this Mac to use the voice from Settings › Voice.':
@@ -1681,6 +1757,10 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'Keeps the microphone open while the Skyberga panel is open, and what you say after “Skyberga” is sent right away. Anything else is thrown away on this Mac. Any voice near the Mac counts, even one in a video.':
       'Тримає мікрофон увімкненим, доки відкрита панель Skyberga, і одразу надсилає те, що ви кажете після «Skyberga». Усе інше видаляється на цьому Mac. Підійде будь-який голос поруч із Mac, навіть із відео.',
     'Say “Skyberga” and what you want.': 'Скажіть «Skyberga» і що вам потрібно.',
+    'Your request went past 15 seconds, so Skyberga did not send it. Check the text in the box and send it yourself.':
+      'Ваш запит тривав понад 15 секунд, тому Skyberga його не надіслав. Перевірте текст у полі й надішліть його самі.',
+    'Skyberga heard its name but no request. Say “Skyberga” again and what you want.':
+      'Skyberga почув своє ім’я, але не почув запиту. Ще раз скажіть «Skyberga» і що вам потрібно.',
     'Allow Mexerica to use the Microphone and Speech Recognition in System Settings › Privacy & Security, then try again.':
       'Дозвольте Mexerica використовувати мікрофон і розпізнавання мовлення в розділі «Системні параметри › Приватність і безпека» та спробуйте ще раз.',
     'This Mac does not understand your language on its own yet. Add it in System Settings › Keyboard › Dictation, or turn off Voice on this Mac to use the voice from Settings › Voice.':

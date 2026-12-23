@@ -12,6 +12,8 @@ import kotlinx.coroutines.CancellationException
 data class BotInitiative(
     /** False without a private chat between the person and the Bot: it has nowhere to speak. */
     val available: Boolean,
+    /** Why it is not available. False from a server that does not say. */
+    val deletionPending: Boolean = false,
     val enabled: Boolean,
     /** Minutes after midnight. */
     val quietStart: Int,
@@ -30,6 +32,7 @@ data class BotInitiative(
             fun count(value: JsonValue?) = value?.numberValue?.takeIf { it >= 0 && it % 1.0 == 0.0 }?.toInt()
             return BotInitiative(
                 available = sent["available"]?.boolValue ?: return null,
+                deletionPending = sent["deletionPending"]?.boolValue == true,
                 enabled = sent["enabled"]?.boolValue ?: return null,
                 quietStart = count(sent["quietStart"]) ?: return null,
                 quietEnd = count(sent["quietEnd"]) ?: return null,

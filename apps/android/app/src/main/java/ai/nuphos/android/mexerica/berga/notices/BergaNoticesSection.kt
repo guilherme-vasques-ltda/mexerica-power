@@ -1,6 +1,7 @@
 package ai.nuphos.android.mexerica.berga.notices
 
 import ai.nuphos.android.R
+import ai.nuphos.android.mexerica.whatsapp.SwitchRow
 import ai.nuphos.android.session.returnTime
 import ai.nuphos.android.ui.theme.LocalAttention
 import androidx.compose.foundation.BorderStroke
@@ -87,6 +88,8 @@ internal fun BergaNoticesSection(
     }
     notices.items.forEach { NoticeRow(it, it.answers, model, act, open) }
     if (notices.later.isNotEmpty()) Kept(notices.later, model, act, open)
+    // The summary on screen already offers it.
+    notices.pace?.takeIf { notices.items.none { item -> item.offersDaily } }?.let { DailySwitch(it, model, act) }
     notices.learned?.let { Learned(it, model, header, act) }
 }
 
@@ -116,6 +119,11 @@ private fun NoticeRow(
         notice.sessionId?.let { sessionId ->
             TextButton(onClick = { open(notice, sessionId) }) { Text(stringResource(R.string.mexerica_open)) }
         }
+        if (notice.offersDaily) TextButton(
+            onClick = { act { model.keepDaily(true) } },
+            enabled = !model.saving,
+            modifier = Modifier.testTag("berga-keep-daily"),
+        ) { Text(stringResource(R.string.mexerica_notices_keep_daily)) }
         answers.forEach { answer ->
             val twice = stringResource(R.string.mexerica_notices_twice, effect(answer))
             TextButton(
@@ -123,6 +131,17 @@ private fun NoticeRow(
                 enabled = !model.saving,
                 modifier = Modifier.testTag("berga-answer:${answer.raw}:${notice.id}").semantics { stateDescription = twice },
             ) { Text(label(answer), color = MaterialTheme.colorScheme.onSurfaceVariant) }
+        }
+    }
+}
+
+@Composable
+private fun DailySwitch(pace: SummaryPace, model: BergaNoticesModel, act: (suspend () -> Unit) -> Unit) = NoticeCard {
+    val help = if (pace.everyDays > 1) stringResource(R.string.mexerica_notices_pace, pace.everyDays)
+        else stringResource(R.string.mexerica_notices_keep_daily_help)
+    Column(Modifier.padding(top = 8.dp, bottom = 8.dp, end = 10.dp)) {
+        SwitchRow(stringResource(R.string.mexerica_notices_keep_daily), help, pace.daily, !model.saving, "berga-daily-switch") { on ->
+            act { model.keepDaily(on) }
         }
     }
 }

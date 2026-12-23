@@ -1,5 +1,6 @@
 // How a message kept without a connection reaches the server (MEP-725): what the server can take,
 // whether it already has the message, the files it is missing, and the send itself.
+import { MACHINE_MEMORY_FULL, machineMemoryRefusal } from '../../shared/mexerica/machine-memory'
 import { announcesOfflineSend } from '../../src/mexerica/queue/contract'
 import { chatHeaders, CLIENT_CAPABILITIES } from '../agent/chat-request'
 import { call } from '../atlas/client'
@@ -120,9 +121,15 @@ export async function post(
 
       return
     }
-    const body = (await response.json().catch(() => null)) as { error?: { code?: string } } | null
+    const body = (await response.json().catch(() => null)) as {
+      error?: { code?: string; details?: unknown }
+    } | null
 
-    throw new DeliveryFailure(response.status, body?.error?.code)
+    // A full machine answers with the busy AI's code; trying again in a moment does not help it.
+    throw new DeliveryFailure(
+      response.status,
+      machineMemoryRefusal(body?.error?.details) ? MACHINE_MEMORY_FULL : body?.error?.code,
+    )
   } finally {
     release()
   }

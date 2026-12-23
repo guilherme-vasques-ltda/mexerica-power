@@ -23,4 +23,7 @@
     <string name="mexerica_notices_mail">ইমেইল</string>
     <string name="mexerica_notices_meetings">মিটিং</string>
     <string name="mexerica_notices_pull">Pull request-এর বাধা কেটেছে</string>
+    <string name="mexerica_notices_keep_daily">প্রতিদিন রাখুন</string>
+    <string name="mexerica_notices_keep_daily_help">না পড়লেও সারসংক্ষেপ প্রতিদিন আসে।</string>
+    <string name="mexerica_notices_pace">প্রতিদিনের সারাংশ প্রতি %1$d দিন, যখন শেষগুলি অপঠিত হয়।</string>
 </resources>

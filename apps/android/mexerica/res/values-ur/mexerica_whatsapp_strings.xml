@@ -66,6 +66,7 @@
     <string name="mexerica_whatsapp_disconnect_title">WhatsApp کو منقطع کریں؟</string>
     <string name="mexerica_whatsapp_disconnect_body">Bot اس نمبر کو پڑھنا اور جواب دینا بند کرتا ہے۔</string>
     <string name="mexerica_whatsapp_disconnect_stopped">یہاں منقطع۔ فون پر ابھی نظر آئے تو WhatsApp سے ہٹائیں۔</string>
+    <string name="mexerica_whatsapp_disconnect_content_left">WhatsApp کا کچھ ڈیٹا اب بھی بوٹ کے کمپیوٹر پر ہے۔ اسے دوبارہ حذف کرنے کی کوشش کے لیے WhatsApp کو منسلک کریں اور ایک بار پھر منقطع کریں۔</string>
     <string name="mexerica_whatsapp_error_unavailable">WhatsApp ابھی دستیاب نہیں۔ بعد میں کوشش کریں۔</string>
     <string name="mexerica_whatsapp_error_failed">WhatsApp نے جواب نہیں دیا۔ دوبارہ کوشش کریں۔</string>
     <string name="mexerica_whatsapp_error_already_linked">اس Bot پر پہلے ہی نمبر ہے۔ پہلے منقطع کریں۔</string>

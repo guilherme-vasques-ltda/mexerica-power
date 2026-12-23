@@ -23,4 +23,7 @@
     <string name="mexerica_notices_mail">E-mail</string>
     <string name="mexerica_notices_meetings">Incontri</string>
     <string name="mexerica_notices_pull">Pull request sbloccata</string>
+    <string name="mexerica_notices_keep_daily">Mantieni ogni giorno</string>
+    <string name="mexerica_notices_keep_daily_help">Il riepilogo arriva ogni giorno, anche se non letto.</string>
+    <string name="mexerica_notices_pace">Riepilogo giornaliero ogni %1$d giorni mentre gli ultimi non vengono letti.</string>
 </resources>

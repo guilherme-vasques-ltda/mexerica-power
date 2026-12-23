@@ -10,12 +10,18 @@ import { MAX_STAGE_PROMPT, stagePrompt } from './policy'
 import { defaultStageRunners } from './ports'
 import { BOT_MISSING, HANDED_OVER_NOTE, previousOutputOf, setAsideNotes } from './recover'
 import { onlyOwnerReads } from './repair/audience'
-import { handedBot, handedMayRun, stepRoom } from './step-bot'
+import { handedBot, mayRunIn, stepRoom } from './step-bot'
 import { stageReminderKey } from './withdraw'
 
 import type { StageRunners } from './ports'
+import type { WorkflowRun } from './store'
 
 const REMINDER_DELAY_MS = 5_000
+
+/** The creator wrote the steps; whoever started the run, moved it on or took a step over asked too. */
+const onlyCreatorsRequest = (run: WorkflowRun, stepOwner: string) =>
+  !run.askedByOthers &&
+  [run.startedBy, stepOwner].every((userId) => userId === run.definitionSnapshot.createdBy)
 
 export function workflowStageRunners(): StageRunners {
   return {
@@ -36,7 +42,7 @@ export function workflowStageRunners(): StageRunners {
       if (run.repair && !(await onlyOwnerReads(room)))
         return { outcome: 'block', reason: 'conversation_shared' }
       // Moved out of the project since, or its owner lost their access to it.
-      if (!(await handedMayRun(run))) return { outcome: 'fail', reason: BOT_MISSING }
+      if (!(await mayRunIn(run.projectId, room))) return { outcome: 'fail', reason: BOT_MISSING }
 
       try {
         await createReminder({
@@ -47,8 +53,7 @@ export function workflowStageRunners(): StageRunners {
           dedupeKey: stageReminderKey(effectKey),
           dueAt,
           maxText: MAX_STAGE_PROMPT,
-          // Whoever took the step over did not write it: the workflow's creator did.
-          ...(userId === run.definitionSnapshot.createdBy ? {} : { askedByOthers: true as const }),
+          ...(onlyCreatorsRequest(run, userId) ? {} : { askedByOthers: true as const }),
           text: stagePrompt({
             runId: run._id.toHexString(),
             effectKey,

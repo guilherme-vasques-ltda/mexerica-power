@@ -14,7 +14,7 @@
     <string name="mexerica_rewind_undo_failed">Das Zurückspulen konnte nicht rückgängig gemacht werden</string>
     <string name="mexerica_rewind_decision_pending">Beantworte zuerst die offene Anfrage.</string>
     <string name="mexerica_rewind_busy">In dieser Unterhaltung läuft oder wartet noch etwas. Warte, bis es fertig ist, oder stoppe es.</string>
-    <string name="mexerica_rewind_mixed">Nach dieser Antwort hat der Bot im selben Durchgang auch in einem anderen Chat gearbeitet, daher lässt sich beides nicht trennen. Versuche es mit einer neueren Antwort.</string>
+    <string name="mexerica_rewind_mixed">Nach dieser Antwort hat der Bot gleichzeitig auch andere Arbeit erledigt (ein anderer Chat, eine Automatisierung, ein anderer Bot oder eine andere Person), daher lässt sich beides nicht trennen. Versuche es mit einer neueren Antwort.</string>
     <string name="mexerica_rewind_inside_reply">Der Bot hat nach dieser Nachricht weitergearbeitet. Spule bis zur letzten Nachricht dieser Antwort zurück.</string>
     <string name="mexerica_rewind_changed">Die Unterhaltung hat sich geändert. Versuche es erneut.</string>
     <string name="mexerica_rewind_connection">Überprüfe deine Verbindung und versuche es erneut.</string>

@@ -7,8 +7,9 @@ import { useWaitedFor } from '../waiting/waitClock'
 import { chatTipContext } from '../waiting-tip/context'
 import { WaitingTipLine } from '../waiting-tip/WaitingTipLine'
 
+import { noteSigns, silentChat } from './chat'
 import { keepWaiting, useKeptWaiting } from './exits'
-import { silentChat, SLOW_START_MS } from './rule'
+import { SLOW_START_MS } from './rule'
 import { SlowStartNotice } from './SlowStartNotice'
 
 import type { AgentPersistedMessage, ChannelAgent } from '../../api'
@@ -39,16 +40,14 @@ export function ChatWaitingNotices({
   const answering = agents.flatMap((agent) => {
     const state = states.get(agent.sessionId)
 
-    return state && runtimeTypingIn(state, channelId) ? [state] : []
+    return state && runtimeTypingIn(state, channelId) ? [[agent.sessionId, state] as const] : []
   })
-  // Read on every render: it remembers a sign of life that passes before the notice is due.
-  const nothing = silentChat(
-    tip.turnKey,
-    asked !== undefined && asked === messages.at(-1),
-    answering,
-  )
+
+  // The states on screen, for a sign that was there before this module loaded.
+  noteSigns(states)
   // It keeps the tip's place even once closed: one thing under the line per wait.
-  const silent = due && waiting && nothing
+  const silent =
+    due && waiting && silentChat(asked !== undefined && asked === messages.at(-1), answering)
 
   return (
     <div className="-mt-3 ps-[43px]">

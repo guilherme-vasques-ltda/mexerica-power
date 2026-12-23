@@ -14,7 +14,7 @@
     <string name="mexerica_rewind_undo_failed">無法復原倒回</string>
     <string name="mexerica_rewind_decision_pending">請先回應待處理的請求。</string>
     <string name="mexerica_rewind_busy">此對話中仍有內容在執行或等待。請等它結束，或將其停止。</string>
-    <string name="mexerica_rewind_mixed">在這則回覆之後，Bot 在同一輪中也處理了另一個聊天，兩者無法分開。請嘗試較新的回覆。</string>
+    <string name="mexerica_rewind_mixed">在這則回覆之後，Bot 同時也在處理其他工作（另一個聊天、自動化、另一個 Bot 或其他人），兩者無法分開。請嘗試較新的回覆。</string>
     <string name="mexerica_rewind_inside_reply">Bot 在這則訊息之後仍繼續工作。請倒回到那次回答的最後一則訊息。</string>
     <string name="mexerica_rewind_changed">對話已變更。請再試一次。</string>
     <string name="mexerica_rewind_connection">請檢查連線後再試一次。</string>

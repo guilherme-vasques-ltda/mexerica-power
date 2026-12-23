@@ -125,6 +125,8 @@ export type ChatStreamCtx = {
   emit: (event: unknown) => void
   noteFirstFrame: () => void
   state: ChatStreamState
+  /** Mexerica (MEP-1866): keeps a message the AI could not take yet, to send it by itself. */
+  keepBusy?: () => Promise<boolean>
 }
 
 export function createChatStreamState(resumeFrom: number): ChatStreamState {

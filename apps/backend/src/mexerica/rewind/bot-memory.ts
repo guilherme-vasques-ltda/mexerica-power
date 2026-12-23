@@ -19,7 +19,7 @@ export const mixed = () =>
   new AppError(
     409,
     'rewind_mixed',
-    'After this reply the Bot worked in this chat and in another one at the same time',
+    'After this reply the Bot was also doing other work at the same time',
   )
 
 export const insideReply = () =>

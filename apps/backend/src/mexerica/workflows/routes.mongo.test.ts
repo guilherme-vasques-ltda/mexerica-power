@@ -10,6 +10,7 @@ import { closeDb, connectDb } from '@/lib/db'
 import { errorHandler } from '@/lib/errors'
 import { createProjectRoutes } from '@/mexerica/projects/routes'
 
+import { removeAccess, seedProject, seedTeam } from './access-test-support'
 import { reportAgentResult, startRun } from './service'
 import { setupWorkflowIndexes, workflowRuns, workflows } from './store'
 
@@ -172,6 +173,8 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('workflow routes', () => {
   beforeAll(async () => {
     await connectDb()
     await setupWorkflowIndexes()
+    await seedTeam(teamA, [ANA, BIA, CAIO])
+    await seedProject(teamA, projectA, ANA)
   })
   beforeEach(async () => {
     await workflows().deleteMany({ teamId: { $in: [teamA, teamB] } })
@@ -192,6 +195,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('workflow routes', () => {
   afterAll(async () => {
     await workflows().deleteMany({ teamId: { $in: [teamA, teamB] } })
     await workflowRuns().deleteMany({ teamId: { $in: [teamA, teamB] } })
+    await removeAccess(teamA)
     await agentConversations().deleteOne({ sessionId: sessionA })
     await closeDb()
   })

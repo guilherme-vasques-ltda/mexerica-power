@@ -23,4 +23,7 @@
     <string name="mexerica_notices_mail">Email</string>
     <string name="mexerica_notices_meetings">Rapat</string>
     <string name="mexerica_notices_pull">Pull request tidak lagi terhambat</string>
+    <string name="mexerica_notices_keep_daily">Tetap harian</string>
+    <string name="mexerica_notices_keep_daily_help">Ringkasan datang setiap hari, meskipun belum dibaca.</string>
+    <string name="mexerica_notices_pace">Ringkasan harian setiap %1$d hari selama yang terakhir belum dibaca.</string>
 </resources>
