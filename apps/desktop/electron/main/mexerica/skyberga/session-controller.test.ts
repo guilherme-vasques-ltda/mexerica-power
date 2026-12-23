@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { createHash } from 'node:crypto'
+import { EventEmitter, once } from 'node:events'
 import { isActionResult, isSessionSnapshot } from '../../../../../../packages/skyberga/src/v1.3.ts'
 import type {
   ActionIntent,
@@ -1185,8 +1186,8 @@ test('in a session the person opened, their own mouse and keys never pause the B
 test('a key of the person in the same window cuts that step alone, and the next one waits for them', async () => {
   let mono = 1000
   let writes = 0
-  const writing = Promise.withResolvers<void>()
-  const cut = Promise.withResolvers<void>()
+  const events = new EventEmitter()
+  const writing = once(events, 'writing')
   const seen: string[] = []
   const r = rig({
     monotonicNow: () => mono,
@@ -1200,8 +1201,10 @@ test('a key of the person in the same window cuts that step alone, and the next 
     dispatch: async (_observation, _signal, beforeWrite) => {
       if (!beforeWrite()) return 'not_dispatched'
       if (++writes > 1) return 'verified'
-      writing.resolve()
-      await cut.promise
+      const cut = once(events, 'cut')
+
+      events.emit('writing')
+      await cut
 
       return 'unknown'
     },
@@ -1216,12 +1219,12 @@ test('a key of the person in the same window cuts that step alone, and the next 
 
   await flush()
   await r.command('respondApproval', { ticketId: r.ticket(), decision: 'approve' })
-  await writing.promise
+  await writing
   r.controller.handleGuardEvent(
     { ...r.scope(), timestamp: 1, type: 'takeover', source: 'eventTap' },
     'keyboard',
   )
-  cut.resolve()
+  events.emit('cut')
   const result = await first
 
   assert.ok(result.status === 'failed')
