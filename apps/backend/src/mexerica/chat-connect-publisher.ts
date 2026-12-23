@@ -12,6 +12,7 @@ import { logError } from '@/lib/observability'
 import { chatConnectOf } from './chat-connect'
 import { releaseSettingsCard } from './chat-settings/release'
 import { say } from './chat-settings/words'
+import { withAskedBy } from './own-request/mark'
 
 import type { ChatAnswerDeps } from './chat-connect-answer'
 import type * as ConversationTurn from '@/lib/agent/conversation-turn'
@@ -130,7 +131,7 @@ export async function closeAnswer(
       renderedText: notice({ text }),
       source: 'agent.resource',
       actorUserId: args.actor.id,
-      metadata: systemSender('nuphos:decision', 'Nuphos'),
+      metadata: withAskedBy(systemSender('nuphos:decision', 'Nuphos'), args.actor.id),
     }),
     answers: asked,
   })

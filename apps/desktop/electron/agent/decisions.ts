@@ -47,6 +47,19 @@ export function decideToolApproval(
   )
 }
 
+/** Mexerica (MEP-1740): asks for an open question in other words; it is not answered. */
+export function explainDecision(
+  sessionId: string,
+  requestId: string,
+  teamId: string | undefined,
+): Promise<{ ok: boolean }> {
+  return callJson(
+    'POST',
+    `/agent/conversations/${encodeURIComponent(sessionId)}/decisions/${encodeURIComponent(requestId)}/explain${teamQuery(teamId)}`,
+    {},
+  )
+}
+
 /** The owner sets an open question aside until `until` (ISO), or brings it back with null. */
 export function snoozeDecision(
   sessionId: string,

@@ -10,6 +10,7 @@
     <string name="mexerica_official_mcp_reconnect">Увійдіть знову</string>
     <string name="mexerica_official_mcp_connected_line">Підключено · лише ви</string>
     <string name="mexerica_official_mcp_reconnect_line">Увійдіть знову, щоб продовжити</string>
+    <string name="mexerica_official_mcp_on_computer">Підключіть цей обліковий запис у Mexerica на комп’ютері.</string>
     <string name="mexerica_official_mcp_closing">Відключення…</string>
     <string name="mexerica_official_mcp_own_sign_in">Ви входите на сторінці сервісу. Mexerica ніколи не бачить ваш пароль.</string>
     <string name="mexerica_official_mcp_broad_title">Широкий дозвіл</string>

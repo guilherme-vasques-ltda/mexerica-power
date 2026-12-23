@@ -51,7 +51,7 @@ test('live server flags reach the model under product labels, never internal nam
   expect(flags['Workflows: repair a stopped automation']).toBe(
     config.mexericaWorkflows && config.mexericaWorkflowRepairs,
   )
-  expect(Object.keys(flags)).toHaveLength(28)
+  expect(Object.keys(flags)).toHaveLength(29)
 })
 
 test('resolveSiteUrl handles full docs.mexerica.app URLs, locale index routing, and strictly rejects invalid paths', () => {

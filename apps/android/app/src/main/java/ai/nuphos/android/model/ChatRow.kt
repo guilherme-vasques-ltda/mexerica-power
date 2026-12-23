@@ -308,7 +308,9 @@ sealed class ChatRow {
                 is Reasoning, is AssistantText -> true
                 is Tool -> row.part.kind != ChatPart.Tool.Kind.Plan && row.part.kind != ChatPart.Tool.Kind.Question &&
                     row.part.state != ChatPart.Tool.State.ApprovalRequested && ThreadReference.from(row.part) == null &&
-                    ToolCard.from(row.part) == null && ai.nuphos.android.mexerica.chatui.UiBlock.fromTool(row.part) == null
+                    ToolCard.from(row.part) == null &&
+                    ai.nuphos.android.mexerica.actalone.ActAloneContract.acted(row.part) == null &&
+                    ai.nuphos.android.mexerica.chatui.UiBlock.fromTool(row.part) == null
                 is ToolRun -> row.rows.none { it is Tool && it.part.state == ChatPart.Tool.State.ApprovalRequested }
                 else -> false
             }
@@ -352,6 +354,7 @@ sealed class ChatRow {
         internal fun isPlainTool(part: ChatPart.Tool) = part.kind != ChatPart.Tool.Kind.Plan &&
             part.kind != ChatPart.Tool.Kind.Question && part.kind != ChatPart.Tool.Kind.Chart &&
             part.toolName != "render_artifact" && !isHidden(part) && ThreadReference.from(part) == null &&
+            ai.nuphos.android.mexerica.actalone.ActAloneContract.acted(part) == null &&
             ai.nuphos.android.mexerica.chatui.UiBlock.fromTool(part) == null
 
         /**
