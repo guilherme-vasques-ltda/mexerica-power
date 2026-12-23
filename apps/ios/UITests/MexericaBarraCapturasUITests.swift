@@ -138,6 +138,23 @@ final class MexericaBarraCapturasUITests: XCTestCase {
         XCTAssertTrue(call.waitForExistence(timeout: 5), "The live voice button did not come back")
     }
 
+    func testProvaEmIngles() {
+        app.terminate()
+        app.launchArguments = app.launchArguments.map { ["(pt-BR)": "(en)", "pt_BR": "en_US"][$0] ?? $0 }
+        app.launch()
+        let label = app.staticTexts["Inbox"].firstMatch
+        XCTAssertTrue(item("bots").waitForExistence(timeout: 25))
+        shot("ingles-bots-\(style)")
+        XCTAssertTrue(app.staticTexts["Pinned"].firstMatch.exists, "No Pinned header")
+        XCTAssertTrue(item("inbox").label == "Inbox" || label.exists, "The bar says \(item("inbox").label)")
+        app.swipeUp(velocity: .slow)
+        shot("ingles-funcoes-\(style)")
+        let raw = NSPredicate(format: "label CONTAINS 'bot.role.' OR label CONTAINS 'home.bar.' OR label CONTAINS 'bots.pinned'")
+        XCTAssertEqual(app.descendants(matching: .any).matching(raw).count, 0, "A raw key is on screen")
+        item("inbox").tap()
+        shot("ingles-inbox-\(style)")
+    }
+
     func testSettingsFindAPageAndOpenIt() {
         app.openSettings()
         shot("ajustes-\(style)")
