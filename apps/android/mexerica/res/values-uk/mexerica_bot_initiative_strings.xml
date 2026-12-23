@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Texts of the card that lets a Bot write first (MEP-1769). -->
+<resources>
+    <string name="mexerica_bot_initiative_title">Починати розмову</string>
+    <string name="mexerica_bot_initiative_switch">Дозволити цьому Bot писати першим</string>
+    <string name="mexerica_bot_initiative_about">Лише про власну роботу: запитання, що чекає на вас, завершена робота або термін. Він лише говорить і ніколи не діє сам.</string>
+    <string name="mexerica_bot_initiative_unavailable">Лише для Bot, який має приватний чат із вами.</string>
+    <string name="mexerica_bot_initiative_gave_up">Вимкнено після %1$d повідомлень без вашої відповіді.</string>
+    <string name="mexerica_bot_initiative_limits">До %1$d повідомлень на день і до %2$d на день від усіх ваших Bot разом.</string>
+    <string name="mexerica_bot_initiative_quiet">Тихі години</string>
+    <string name="mexerica_bot_initiative_unread">Не вдалося завантажити це налаштування.</string>
+</resources>

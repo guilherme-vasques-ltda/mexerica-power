@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_rewind_action">یہاں تک واپس جائیں</string>
+    <string name="mexerica_rewind_title">اس جواب تک واپس جائیں؟</string>
+    <string name="mexerica_rewind_body">اس جواب کے بعد کے پیغامات گفتگو سے نکل جائیں گے اور یہ Bot کو مزید نہیں بھیجے جائیں گے۔ فائلیں، یادداشتیں اور ٹاسک جوں کے توں رہیں گے۔ آپ اسے کالعدم کر سکتے ہیں۔</string>
+    <string name="mexerica_rewind_chat_body">اس جواب کے بعد کے پیغامات اس چیٹ سے نکل جائیں گے اور یہ Bot کو مزید نہیں بھیجے جائیں گے۔ گروپس میں کہی گئی باتیں، فائلیں، یادداشتیں اور ٹاسک جوں کے توں رہیں گے۔ آپ اسے کالعدم کر سکتے ہیں۔</string>
+    <string name="mexerica_rewind_confirm">واپس جائیں</string>
+    <string name="mexerica_rewind_wait">واپس جانے کے لیے جواب مکمل ہونے کا انتظار کریں۔</string>
+    <string name="mexerica_rewind_set_aside">اس جواب کے بعد الگ رکھے گئے پیغامات: %1$d</string>
+    <string name="mexerica_rewind_undo">کالعدم</string>
+    <string name="mexerica_rewind_undo_title">واپسی کالعدم کریں؟</string>
+    <string name="mexerica_rewind_undo_body">الگ رکھے گئے پیغامات لوٹ آئیں گے۔ اس وقت اس جواب کے بعد جو کچھ ہے وہ ان کی جگہ الگ رکھ دیا جائے گا، اور آپ اس پر واپس آ سکتے ہیں۔</string>
+    <string name="mexerica_rewind_failed">گفتگو کو واپس نہیں لے جایا جا سکا</string>
+    <string name="mexerica_rewind_undo_failed">واپسی کالعدم نہیں ہو سکی</string>
+    <string name="mexerica_rewind_decision_pending">پہلے کھلی درخواست کا جواب دیں۔</string>
+    <string name="mexerica_rewind_busy">اس گفتگو میں ابھی کچھ چل رہا ہے یا انتظار میں ہے۔ اس کے ختم ہونے کا انتظار کریں یا اسے روک دیں۔</string>
+    <string name="mexerica_rewind_mixed">اس جواب کے بعد Bot نے اسی باری میں ایک اور چیٹ میں بھی کام کیا، اس لیے دونوں کو الگ نہیں کیا جا سکتا۔ کوئی نیا جواب آزمائیں۔</string>
+    <string name="mexerica_rewind_inside_reply">Bot اس پیغام کے بعد بھی کام کرتا رہا۔ اس جواب کے آخری پیغام تک واپس جائیں۔</string>
+    <string name="mexerica_rewind_changed">گفتگو بدل گئی ہے۔ دوبارہ کوشش کریں۔</string>
+    <string name="mexerica_rewind_connection">اپنا کنکشن چیک کریں اور دوبارہ کوشش کریں۔</string>
+</resources>

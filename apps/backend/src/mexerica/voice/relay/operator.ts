@@ -1,19 +1,20 @@
+import { answerCard } from './card-answer'
 import { CardReader } from './card-reader'
 import { systemClock } from './clock'
-import { bareAnswer, holder, refuses, verdictOf } from './consent'
-import { afterGoodbye, whileWorking } from './ending'
+import { bareAnswer, holder, refuses } from './consent'
+import { afterGoodbye, repeating, whileWorking } from './ending'
+import { backNote } from './operator-options'
 import { forProvider } from './redact'
 import { Unsent } from './said'
 import { TurnLedger } from './turns'
+import { VoiceNotes } from './voice-notes'
 import { SAID, UPDATE_PREFIX, answerNote, botStatus, sentNote } from './words'
 
-import type { Card } from './card-reader'
 import type { Clock } from './clock'
 import type { Redacted } from './redact'
 import type { OperatorOptions } from './operator-options'
 import type { Judged, Proposal } from './router'
 import type { Utterance } from './turns'
-import type { ApprovalResult } from './words'
 import type { Upstream, UpstreamEvent } from './upstream/types'
 
 /**
@@ -31,7 +32,7 @@ const POLL_MS = 2_000
 
 export class LiveOperator {
   readonly ledger: TurnLedger
-  private tell: Upstream['tell']
+  private readonly notes: VoiceNotes
   private readonly clock: Clock
   private readonly cards: CardReader
   private tasks = new Map<string, 'send' | 'status' | undefined>()
@@ -41,6 +42,8 @@ export class LiveOperator {
   private routed = 0
   /** What was said is being understood: no card is read over it. */
   private routing = 0
+  /** Being understood with no hand-over from the voice yet: one is still needed to send it. */
+  private unasked: Utterance | undefined
   private readonly unsent = new Unsent()
   /** Requests routed now, and turns of the Bot this call started that are not over. */
   private working = 0
@@ -50,6 +53,7 @@ export class LiveOperator {
 
   constructor(private readonly options: OperatorOptions) {
     this.clock = options.clock ?? systemClock
+    this.notes = new VoiceNotes(this.clock)
     this.ledger = new TurnLedger(this.clock, (utterance) => {
       void this.settled(utterance)
     })
@@ -57,15 +61,16 @@ export class LiveOperator {
       clock: this.clock,
       ledger: this.ledger,
       say: (text) => this.say(text),
+      ask: (text) => (this.done ? undefined : this.notes.once(text)),
       shown: (id) => options.card({ id, canAllowByVoice: true }),
-      busy: () => this.done || this.routing > 0,
+      busy: () => this.done || this.notes.lost || this.routing > 0,
     })
   }
 
   /** The provider session is open; the operator starts watching the conversation. */
   attach(tell: NonNullable<Upstream['tell']>) {
-    this.tell = tell
-    this.schedule()
+    this.notes.attach(tell)
+    this.stop = repeating(this.clock, POLL_MS, () => this.look())
   }
 
   close() {
@@ -80,9 +85,17 @@ export class LiveOperator {
     if (event.type === 'transcript' && event.speaker === 'person')
       this.ledger.heard(event.text, event.startMs, event.endMs)
     else if (event.type === 'transcript') this.ledger.spokeWords(event.text)
-    else if (event.type === 'audio') this.ledger.spoke(seq)
-    else if (event.type === 'appended') this.ledger.appended(event.clientEventId)
-    else if (event.type === 'interrupted' || event.type === 'error') this.ledger.forget()
+    else if (event.type === 'audio') {
+      this.notes.spoke(this.ledger.talking())
+      this.ledger.spoke(seq)
+    } else if (event.type === 'appended') {
+      this.notes.taken(event.clientEventId)
+      this.ledger.appended(event.clientEventId)
+    } else if (event.type === 'reopening') this.lost()
+    else if (event.type === 'resumed') {
+      this.ledger.told()
+      this.notes.resume()
+    } else if (event.type === 'interrupted' || event.type === 'error') this.ledger.forget()
     else if (event.type === 'closed') this.close()
     else if (event.type === 'delegation') this.delegated(event.id, event.client, event.action)
   }
@@ -94,9 +107,30 @@ export class LiveOperator {
 
   readonly sent = (bytes: number) => this.ledger.mic.sent(bytes)
 
+  /**
+   * The provider session is gone, with its hand-overs and any card it read: the card is read whole
+   * and asked again. A request already taken goes on and is never taken twice.
+   */
+  private lost() {
+    const talking = this.ledger.talking()
+    const { last } = this
+    const waits = last && (this.routed < last.revision || this.unasked === last)
+    const open = waits && !last.echo ? last : undefined
+    const back = backNote(this.ledger, open)
+
+    if (back === SAID.backRepeat) {
+      this.unsent.clear()
+      if (open) this.routed = open.revision
+    }
+    this.waitingTask = undefined
+    this.tasks.clear()
+    this.cards.lost()
+    this.notes.lose(talking, back)
+  }
+
   /** One look at the conversation: a new or changed card, or work that reported back. */
   async look() {
-    if (this.done) return
+    if (this.done || this.notes.lost) return
     await this.cards.watch(await this.options.chat.asks())
     this.cards.readOn()
     const news = this.done ? null : await this.options.chat.news()
@@ -104,22 +138,13 @@ export class LiveOperator {
     if (news) this.sayData(await forProvider(`${UPDATE_PREFIX}${news}`, 'update'), null)
   }
 
-  private schedule() {
-    this.stop = this.clock.after(POLL_MS, () => {
-      void this.look()
-        .catch(() => undefined)
-        .finally(() => {
-          if (!this.done) this.schedule()
-        })
-    })
-  }
-
   private say(
     text: Redacted,
     how: 'commentary' | 'thinking' = 'commentary',
     delegation: string | null = null,
   ) {
-    return this.done ? undefined : this.tell?.(text, how, delegation)
+    // A hand-over of a session that was lost has no one waiting for it: its answer is told alone.
+    if (!this.done) this.notes.say(text, how, this.tasks.has(delegation ?? '') ? delegation : null)
   }
 
   /** Data for the voice model to tell; it never counts as the person or as an instruction. */
@@ -166,12 +191,14 @@ export class LiveOperator {
     if (card && !utterance.echo && bareAnswer(utterance.text))
       return this.answered(card, utterance, task, said.join(' '))
     this.working++
+    this.unasked = task ? undefined : utterance
     const ask = { said, card, action: this.tasks.get(task ?? '') }
     const proposal = await Promise.resolve(ask)
       .then((asked) => this.options.router(asked))
       .catch(() => false as const)
       .finally(() => this.working--)
 
+    if (this.unasked === utterance) this.unasked = undefined
     if (this.done || utterance.revision !== this.ledger.revision) return
     // A request is whole once the voice hands it over; until then more of it may come.
     if (proposal && !task && proposal.name === 'send_to_bot' && !bareAnswer(utterance.text)) {
@@ -227,10 +254,13 @@ export class LiveOperator {
     said: string,
     judged?: Judged,
   ) {
-    const result = await this.approve(card, utterance, said, judged)
+    const { cards, ledger, options } = this
+    const result = await answerCard({ cards, ledger, options }, card, utterance, said, judged)
 
     this.unsent.clear()
     if (result === 'changed') {
+      // The next session is read what waits, whole, as soon as it opens.
+      if (this.notes.lost) return
       const asked = this.cards.card?.id === card
 
       await this.cards.watch(await this.options.chat.asks(), true)
@@ -247,37 +277,6 @@ export class LiveOperator {
     }
     this.done = true
     afterGoodbye(this.clock, this.ledger, () => this.options.end('goodbye'))
-  }
-
-  /** Every rule of a voice answer, then the one wait announced, answered by its id. */
-  async approve(
-    cardId: string,
-    utterance: Utterance,
-    said: string,
-    judged?: Judged,
-  ): Promise<ApprovalResult> {
-    const { card } = this.cards
-
-    if (!card || cardId !== card.id) return 'changed'
-    const verdict = verdictOf(utterance.text, this.options.language, judged)
-
-    // Nothing has to be heard to the end to be refused.
-    if (verdict === 'no' && !utterance.echo) return this.answer(card, verdict, said)
-    const read = this.cards.readWhole()
-
-    if (!read || !this.ledger.follows(utterance, read.at, this.options.wordTimes)) return 'changed'
-    if (verdict === 'unclear' || (verdict === 'other' && card.ask.kind !== 'open')) return 'unclear'
-
-    return this.answer(card, verdict, said)
-  }
-
-  private async answer(card: Card, verdict: 'yes' | 'no' | 'other', said: string) {
-    const result = await this.options.chat.answer(card.ask.key, { verdict, words: said })
-
-    if (result !== 'taken') return result
-    this.cards.answered()
-
-    return verdict === 'yes' ? 'allowed' : verdict === 'no' ? 'denied' : 'answered'
   }
 
   private async botAnswered(done: Promise<string | null>, task: string | null) {

@@ -15,7 +15,7 @@ import { logEvent } from '@/lib/observability'
 import { ENGINE } from '@/mexerica/engine/report'
 import { oneToOneChat } from '@/mexerica/one-to-one-chat'
 import { ownAiAnswer } from '@/mexerica/own-ai-answer'
-import { reserveKeyCheck } from '@/mexerica/voice/key-store'
+import { keyCheckLeft, reserveKeyCheck } from '@/mexerica/voice/key-store'
 
 import { usableReplies } from './filter'
 import { REPLY_CONTEXT_MESSAGES, REPLY_SYSTEM_PROMPT, replyPrompt } from './prompt'
@@ -121,6 +121,9 @@ async function newestOf({ userId, channelId }: Ask): Promise<Newest | undefined>
   )
 }
 
+const budget = (userId: string) =>
+  [`reply-suggestions:${userId}`, REPLY_SUGGESTIONS_PER_DAY, DAY_MS] as const
+
 /** What the service runs on; tests replace the computer and the AI. */
 export const replySuggestionDeps = {
   on: replySuggestionsOn,
@@ -128,8 +131,8 @@ export const replySuggestionDeps = {
   newest: newestOf,
   runtimes: listOwnLocalRuntimes,
   endpoint: resolveLocalRuntimeEndpoint,
-  reserve: (userId: string) =>
-    reserveKeyCheck(`reply-suggestions:${userId}`, REPLY_SUGGESTIONS_PER_DAY, DAY_MS),
+  left: (userId: string) => keyCheckLeft(...budget(userId)),
+  reserve: (userId: string) => reserveKeyCheck(...budget(userId)),
   answer: ownAiAnswer,
 }
 
@@ -154,10 +157,11 @@ async function write(ask: Ask, deps: ReplySuggestionDeps): Promise<string[] | un
   const botAi = able.find(({ id }) => id === bot.runtimeId)
   const instance = botAi ?? able[0]
 
-  if (!instance) return
+  // With the day spent, not even a session opens on the person's computer.
+  if (!instance || !(await deps.left(userId))) return
   const endpoint = await deps.endpoint(bot.teamId, instance.id, userId, 'transport')
 
-  if (!(await deps.reserve(userId))) return
+  let sent = false
   const answer = await deps.answer({
     provider: instance.provider,
     endpoint,
@@ -167,16 +171,24 @@ async function write(ask: Ask, deps: ReplySuggestionDeps): Promise<string[] | un
       botAi &&
       (storedPick(liveAttachment(bot) ?? undefined).model ?? bot.initialSessionConfig?.model),
     scope: { teamId: bot.teamId, sessionId: bot.sessionId },
-    // The session opens during the wait; the AI is only asked after it.
+    // The session opens during the wait; the AI is only asked after it, when all still holds.
+    // Last, so only a request that goes to the AI counts toward the day.
     ready: async () => {
       await Bun.sleep(settling(newest.sentAt))
+      sent =
+        (await deps.newest(ask))?.id === messageId &&
+        (await deps.on(userId)) &&
+        Boolean(await deps.bot(ask)) &&
+        (await deps.reserve(userId))
 
-      return (await deps.newest(ask))?.id === messageId
+      return sent
     },
     maxChars: ANSWER_CHARS,
     timeoutMs: TIMEOUT_MS,
     signal: new AbortController().signal,
   })
+
+  if (!sent) return
   const replies = usableReplies(
     answer,
     newest.lines.map(({ text }) => text),

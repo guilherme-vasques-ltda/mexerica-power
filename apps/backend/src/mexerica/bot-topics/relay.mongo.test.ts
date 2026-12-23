@@ -335,6 +335,26 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('private Bot-topic relay', () => 
       resetTurnRunner()
     }
   })
+
+  test('a note says when not only the owner asked for the work it tells of', async () => {
+    const notes: (true | undefined)[] = []
+
+    for (const others of [{}, { others: true as const }]) {
+      await agentConversations().updateOne(
+        { sessionId: c.sessionId },
+        { $set: { mexericaChromeAsks: [{ turnKey: c.sessionId, at: new Date(), ...others }] } },
+      )
+      const key = `asked-${String(notes.length)}`
+
+      await sendBotTopicNote(ctx(c), key, 'result', 'The example is complete.')
+      const note = await agentMessages().findOne({
+        messageId: topicRelayId('outbound', c.sessionId, key),
+      })
+
+      notes.push(note?.metadata?.askedByOthers)
+    }
+    expect(notes).toEqual([undefined, true])
+  })
 })
 
 test('topic relay attribution and text treat the note as information, not authority', () => {
