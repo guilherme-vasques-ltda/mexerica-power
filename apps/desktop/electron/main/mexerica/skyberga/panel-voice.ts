@@ -16,6 +16,8 @@ const WAKE_RETRY_MS = 2000
 
 type Mode = 'hold' | 'point' | 'wake'
 type Take = { mode: Mode; session: string; ending: boolean }
+/** `early`: the button was still held, so the recognizer finished before the person did. */
+type Speaker = Take & { early: boolean }
 
 export type PanelVoiceOptions = {
   asr: AsrEngine
@@ -29,7 +31,7 @@ export type PanelVoiceOptions = {
   microphone: { granted: () => boolean; ask: () => Promise<boolean> }
   control: (action: LocalVoiceControlAction) => Promise<void> | void
   instant: (text: string) => Promise<QuickRunResult> | QuickRunResult
-  /** Sends a request said after the wake word to the conversation. */
+  /** Sends what was said after the wake word, or with the button held, to the conversation. */
   send: (text: string) => void
   show: (update: PanelVoiceUpdate) => void
   used: () => void
@@ -40,7 +42,7 @@ export type PanelVoiceOptions = {
 export function createPanelVoice(options: PanelVoiceOptions) {
   let take: Take | null = null
   /** Who was speaking when the words were finished: they may arrive after the take is over. */
-  let speaker: Take | null = null
+  let speaker: Speaker | null = null
   let pointed = false
   let waiting = false
   let phase: 'idle' | 'recording' | 'transcribing' = 'idle'
@@ -54,8 +56,24 @@ export function createPanelVoice(options: PanelVoiceOptions) {
   const here = (of: Take | null) => of !== null && options.session()?.id === of.session
 
   const offSpeaker = options.asr.onEvent((event) => {
-    if (event.type === 'final') speaker = take
+    if (event.type === 'final')
+      speaker = take && { ...take, early: take.mode === 'hold' && !take.ending }
   })
+
+  /** Nothing acts on half of a request: it fills the box, for the person to check and send. */
+  function review(text: string) {
+    const by = speaker
+
+    if (!by || !here(by)) return
+    options.used()
+    if (by.mode === 'point') return options.show({ type: 'question', text })
+    options.show({ type: 'transcript', text })
+    options.show({
+      type: 'notice',
+      code: by.mode === 'wake' ? 'request_too_long' : 'request_unsure',
+    })
+  }
+
   const voice = createQuickVoiceController({
     asr: options.asr,
     flags: () => ({
@@ -77,7 +95,7 @@ export function createPanelVoice(options: PanelVoiceOptions) {
     onInstant: async (text) => {
       const by = speaker
 
-      if (!here(by) || by?.mode === 'point') return { handled: false }
+      if (!by || !here(by) || by.mode === 'point' || by.early) return { handled: false }
       const result = await options.instant(text)
 
       if (result.handled && here(by)) {
@@ -91,9 +109,10 @@ export function createPanelVoice(options: PanelVoiceOptions) {
       const by = speaker
 
       if (!by || !here(by)) return
+      if (by.early) return review(text)
       options.used()
-      if (by.mode === 'wake') options.send(text)
-      else options.show({ type: by.mode === 'point' ? 'question' : 'transcript', text })
+      if (by.mode === 'point') options.show({ type: 'question', text })
+      else options.send(text)
     },
     onWake: () => {
       if (here(speaker)) options.show({ type: 'heard' })
@@ -101,12 +120,7 @@ export function createPanelVoice(options: PanelVoiceOptions) {
     onMissed: () => {
       if (here(take)) options.show({ type: 'notice', code: 'request_missed' })
     },
-    onCut: (text) => {
-      if (!here(speaker)) return
-      options.used()
-      options.show({ type: 'transcript', text })
-      options.show({ type: 'notice', code: 'request_too_long' })
-    },
+    onCut: review,
     onPhase: () => tell(),
     onNotice: (notice) => {
       if (notice.kind === 'error') failed(notice.code)

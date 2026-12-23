@@ -12,7 +12,7 @@ import { SETTINGS_IPC, fields } from './settings-wire.ts'
 import type { PanelState, createDesktopSession } from './desktop-session.ts'
 import type { TrustedFrame } from './ipc.ts'
 import type { QuickRunResult } from './quick-runner.ts'
-import type { WebContents } from 'electron'
+import type { IpcMainInvokeEvent, WebContents } from 'electron'
 
 export type PanelHostHooks = {
   /** Intercepts HUD composer text in main when Quick instant commands are active. */
@@ -34,6 +34,41 @@ export function registerPanelHost(
       hud.webContents.mainFrame.send(INK_STATE_IPC, { type: 'inkState', visible })
   })
 
+  /** What the person wrote or said: done here when it is an instant command, or else sent on. */
+  async function deliver({ sender, senderFrame }: IpcMainInvokeEvent, text: string) {
+    const { source } = state
+    const panel = state.hud?.win
+    const context = active()
+    const grant = controller.grant()
+
+    if (!source || !panel || !context || !grant) return null
+    if (hooks?.onQuickText) {
+      const result = await hooks.onQuickText(text)
+      const current = controller.grant()
+
+      if (
+        state.source !== source ||
+        state.hud?.win !== panel ||
+        !current ||
+        !sameGrant(grant, current) ||
+        !matches(current, active()) ||
+        !frameOf(sender, senderFrame, trusted(sender))
+      )
+        return null
+      if (result.handled) return result.ok ? null : result.error
+    }
+    const { teamId, conversationId } = context
+
+    source.webContents.mainFrame.send(HOST_IPC, {
+      teamId,
+      conversationId,
+      sessionId: grant.sessionId,
+      request: { type: 'send', text },
+    })
+
+    return null
+  }
+
   // Only the two current main frames can exchange these messages. The isolated HUD
   // has no account API, microphone permission, or way to target another conversation.
   ipcMain.handle(HOST_IPC, async (event, request: unknown, sessionId?: unknown) => {
@@ -50,8 +85,19 @@ export function registerPanelHost(
 
         return null
       }
-      if (sessionId === grant.sessionId && isVoiceUpdate(request) && !state.hud.win.isDestroyed())
-        state.hud.win.webContents.mainFrame.send(HOST_IPC, request)
+      const panel = state.hud.win
+
+      if (sessionId !== grant.sessionId || !isVoiceUpdate(request) || panel.isDestroyed())
+        return null
+      if (request.type !== 'transcript' || !request.send) {
+        panel.webContents.mainFrame.send(HOST_IPC, request)
+
+        return null
+      }
+      const code = await deliver(event, request.text)
+
+      if (code && !panel.isDestroyed())
+        panel.webContents.mainFrame.send(HOST_IPC, { type: 'notice', code })
 
       return null
     }
@@ -68,22 +114,7 @@ export function registerPanelHost(
 
       return null
     }
-    if (request.type === 'send' && hooks?.onQuickText) {
-      const source = state.source
-      const result = await hooks.onQuickText(request.text)
-      const current = controller.grant()
-
-      if (
-        state.source !== source ||
-        state.hud?.win.webContents !== sender ||
-        !current ||
-        !sameGrant(grant, current) ||
-        !matches(current, active()) ||
-        !frameOf(sender, senderFrame, trusted(sender))
-      )
-        return null
-      if (result.handled) return result.ok ? null : result.error
-    }
+    if (request.type === 'send') return deliver(event, request.text)
     if (
       (request.type === 'startVoice' ||
         request.type === 'stopVoice' ||

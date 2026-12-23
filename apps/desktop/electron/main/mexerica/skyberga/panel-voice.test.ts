@@ -89,7 +89,7 @@ function rig(over: { granted?: boolean; allow?: boolean } = {}) {
   return { voice, state, say, starts, shown, sent, ran, controls }
 }
 
-test('holding the button writes what was said, and nothing is sent', async () => {
+test('letting go of the button sends what was said, and the box stays as it was', async () => {
   const f = rig()
 
   assert.equal(f.voice.request('startVoice'), true)
@@ -102,11 +102,39 @@ test('holding the button writes what was said, and nothing is sent', async () =>
   assert.deepEqual(f.shown.slice(1), [
     { type: 'phase', phase: 'transcribing' },
     { type: 'phase', phase: 'idle' },
-    { type: 'transcript', text: 'explica esta tela' },
   ])
-  assert.deepEqual(f.sent, [])
+  assert.deepEqual(f.sent, ['explica esta tela'])
   assert.equal(f.state.open, false)
   assert.equal(f.starts[0]?.continuous, false)
+  f.voice.dispose()
+})
+
+test('a take that may be missing its end fills the box: nothing is done or sent', async () => {
+  const f = rig()
+  const review = (text: string) => [
+    { type: 'transcript', text },
+    { type: 'notice', code: 'request_unsure' },
+  ]
+  const words = () => f.shown.filter(({ type }) => type !== 'phase')
+
+  // The last words never came after the button was let go.
+  f.state.result = { handled: true, ok: true, intent: 'scroll' }
+  f.voice.request('startVoice')
+  await settle()
+  f.voice.request('stopVoice')
+  f.say({ type: 'final', text: 'rola para', cut: true })
+  await settle()
+  assert.deepEqual(words(), review('rola para'))
+
+  // The recognizer ended on its own while the button was still held.
+  f.shown.length = 0
+  f.voice.request('startVoice')
+  await settle()
+  f.say({ type: 'final', text: 'abre as notas' })
+  f.voice.request('stopVoice')
+  await settle()
+  assert.deepEqual(words(), review('abre as notas'))
+  assert.deepEqual([f.ran, f.sent], [[], []])
   f.voice.dispose()
 })
 
@@ -230,7 +258,7 @@ test('the wake word sends what comes after it, and the rest is thrown away', asy
   f.state.last = 'explica esta tela'
   f.voice.request('stopVoice')
   await settle()
-  assert.ok(f.shown.some((u) => u.type === 'transcript'))
+  assert.deepEqual(f.sent, ['resume esta página', 'explica esta tela'])
   assert.equal(f.starts.at(-1)?.continuous, true)
   f.voice.dispose()
 })
