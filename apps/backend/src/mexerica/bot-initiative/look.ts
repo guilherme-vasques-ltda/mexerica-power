@@ -13,6 +13,7 @@ import { readPreferences } from '@/mexerica/berga/brief-store'
 import { isBerga } from '@/mexerica/berga/marker'
 import { internalBot } from '@/mexerica/drive/turn-audience'
 import { silencedUntilOf } from '@/mexerica/silence/store'
+import { accountDeletionRequested } from '@/mexerica/voice/key-store'
 
 import { nextFact } from './facts'
 import { countsOn, mayStart } from './policy'
@@ -51,6 +52,7 @@ export async function roomOf(row: InitiativeChoice): Promise<Room | undefined> {
   const chatId = await ownerBotChat(row.botId, row.userId)
 
   if (!chatId || !(await getTeamMembership(row.userId, row.teamId))) return undefined
+  if (await accountDeletionRequested(row.userId)) return undefined
   const owned = { teamId: row.teamId, userId: row.userId, sessionId: row.botId }
 
   if (!(await internalBot(owned, chatId))) return undefined

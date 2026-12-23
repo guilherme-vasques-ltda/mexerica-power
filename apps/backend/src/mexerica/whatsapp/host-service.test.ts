@@ -206,6 +206,11 @@ describe('host whatsapp service (MEP-397)', () => {
     let time = 1_800_000_000_000
     const chat = { chatKey: 'a'.repeat(64), keep: ['W2'], keepChat: true }
     let pending = [{ id: 'n1', at: new Date(time - 90_500), ...chat }]
+    const chatKey = 'c'.repeat(64)
+    let transcripts = [
+      { chatKey, waId: 'T1' },
+      { chatKey, waId: 'GONE' },
+    ]
     let fails = true
     let features = new Set<string>()
     const svc = new HostWhatsappService({
@@ -214,6 +219,10 @@ describe('host whatsapp service (MEP-397)', () => {
         forgotten: async () => pending,
         forgottenThere: async (_botId: string, id: string) => {
           pending = pending.filter((chat) => chat.id !== id)
+        },
+        forgottenTranscripts: async () => transcripts,
+        transcriptForgottenThere: async (_botId: string, { waId }: { waId: string }) => {
+          transcripts = transcripts.filter((transcript) => transcript.waId !== waId)
         },
         chatKeys: async () => ['b'.repeat(64)],
       } as never,
@@ -227,6 +236,10 @@ describe('host whatsapp service (MEP-397)', () => {
         request: async (method: string, params: unknown) => {
           asked.push([method, params])
           if (fails) throw new Error('away')
+          if ((params as { chatKey?: string }).chatKey === 'STUCK')
+            throw Object.assign(new Error('no'), { code: 'internal' })
+          if ((params as { id?: string }).id === 'GONE')
+            throw Object.assign(new Error('no'), { code: 'unknown_message' })
 
           return {}
         },
@@ -244,16 +257,31 @@ describe('host whatsapp service (MEP-397)', () => {
 
     expect(asked).toEqual([
       ['inbox.forget', { ...at, ...chat, ago: 90.5 }],
-      ['inbox.expire', { ...at, before: 1_800_000_000 - 7 * 86_400, keepChats: ['b'.repeat(64)] }],
+      ['inbox.keepTranscript', { ...at, chatKey, id: 'T1', text: null }],
+      ['inbox.keepTranscript', { ...at, chatKey, id: 'GONE', text: null }],
+      [
+        'inbox.expire',
+        {
+          ...at,
+          before: 1_800_000_000 - 7 * 86_400,
+          now: 1_800_000_000,
+          keepChats: ['b'.repeat(64)],
+        },
+      ],
     ])
     expect(pending).toEqual([])
+    expect(transcripts).toEqual([])
     // Going through everything kept is not repeated on every sweep.
     time += 10 * 60_000
     await svc.tidy('bot1')
-    expect(asked).toHaveLength(2)
+    expect(asked).toHaveLength(4)
     time += 6 * 60 * 60_000
     await svc.tidy('bot1')
-    expect(asked).toHaveLength(3)
+    expect(asked).toHaveLength(5)
+    // One the computer could not delete stays noted, and the next one is still asked.
+    pending = ['STUCK', 'FINE'].map((id) => ({ id, at: new Date(time), ...chat, chatKey: id }))
+    await svc.tidy('bot1')
+    expect(pending.map(({ id }) => id)).toEqual(['STUCK'])
   })
 
   test('while the owner picked no time to keep messages, nothing is deleted for its age', async () => {
@@ -264,6 +292,7 @@ describe('host whatsapp service (MEP-397)', () => {
       numbers: fake.store as never,
       notices: {
         forgotten: async () => [],
+        forgottenTranscripts: async () => [],
         cleanRetired: async () => undefined,
         expire: async (...args: unknown[]) => {
           expired.push(args)

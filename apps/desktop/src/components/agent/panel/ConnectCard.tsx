@@ -30,6 +30,7 @@ import {
 import { ConnectHeader, ConnectRow } from './ConnectCardRows'
 import { allCredentialAccess, normalizeCredentialOptions } from './credentialAccess'
 import { LazyConnectBindFlow } from './LazyConnectBindFlow'
+import { currentQuestion } from './openQuestionParts'
 import { PersonalConnectCard } from './PersonalConnectCard'
 import { cardAnswerState } from './replyTarget'
 import { SecretCard } from './SecretCard'
@@ -207,7 +208,7 @@ export function ConnectCard({
 
 /** A user decision: a Connect card when it lists `providers`, a secure input card when it names a `secretName`, a Computer card when it hands over a desktop, else its question card; the plain tool row until the input parses. */
 export function DecisionToolPart({
-  part,
+  part: stored,
   now,
   teamId,
   canReply,
@@ -218,6 +219,7 @@ export function DecisionToolPart({
   canReply: boolean
 }) {
   const openQuestions = useContext(ConnectCardContext)?.openQuestions
+  const part = currentQuestion(stored, openQuestions)
   const failed = isDecisionFailed(part)
   const connect = failed ? null : parseConnectRequest(part.input)
   const secret = failed || connect ? null : parseSecretRequest(part.input)

@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Texts of the card that lets a Bot write first (MEP-1769). -->
+<resources>
+    <string name="mexerica_bot_initiative_title">কথোপকথন শুরু করা</string>
+    <string name="mexerica_bot_initiative_switch">এই Bot-কে আগে লিখতে দিন</string>
+    <string name="mexerica_bot_initiative_about">শুধু নিজের কাজ নিয়ে: আপনার অপেক্ষায় থাকা প্রশ্ন, শেষ হওয়া কাজ বা সময়সীমা। এটি শুধু কথা বলে, নিজে থেকে কখনো কিছু করে না।</string>
+    <string name="mexerica_bot_initiative_unavailable">শুধু সেই Bot-এর জন্য যার কেবল আপনার সঙ্গে ব্যক্তিগত চ্যাট আছে।</string>
+    <string name="mexerica_bot_initiative_gave_up">আপনার উত্তর ছাড়া %1$dটি বার্তার পর বন্ধ হয়েছে।</string>
+    <string name="mexerica_bot_initiative_limits">দিনে সর্বোচ্চ %1$dটি বার্তা, আর আপনার সব Bot মিলিয়ে দিনে %2$dটি।</string>
+    <string name="mexerica_bot_initiative_quiet">শান্ত ঘন্টা</string>
+    <string name="mexerica_bot_initiative_unread">এই সেটিং লোড করা যায়নি।</string>
+</resources>

@@ -51,6 +51,25 @@ final class MexericaTurnPauseUITests: XCTestCase {
         keep("group-pt-BR")
     }
 
+    func testAwayBotLight() throws { try awayBot(.light, "light") }
+    func testAwayBotDark() throws { try awayBot(.dark, "dark") }
+
+    /// A Bot that waits on a pause of another chat: one line, with no card and no buttons.
+    private func awayBot(_ appearance: XCUIDevice.Appearance, _ name: String) throws {
+        try change { $0["GET /agent/conversations/chat-hike/mexerica-turn-pauses"] = ["status": 200, "body": [
+            "pauses": [Any](), "away": [["sessionId": "bot-nina", "botName": "Nina"]],
+        ] as [String: Any]] }
+        open("chat-hike", appearance, ["-AppleLanguages", "(pt-BR)", "-AppleLocale", "pt_BR"])
+        let line = element("turnPause.away")
+        XCTAssertTrue(line.waitForExistence(timeout: 15), app.debugDescription)
+        XCTAssertEqual(line.label, "Nina · Este Bot está em pausa. Ele responde quando voltar.")
+        XCTAssertFalse(element("turnPause.card").exists, "A Bot paused in another chat shows a card")
+        XCTAssertFalse(element("turnPause.continue").exists, "A Bot paused in another chat has buttons")
+        let composer = try XCTUnwrap([app.textViews.firstMatch, app.textFields.firstMatch].first { $0.exists }, "No composer")
+        XCTAssertLessThanOrEqual(line.frame.maxY, composer.frame.minY, "The line is not above the composer")
+        keep("away-pt-BR-\(name)")
+    }
+
     private func directChat(_ appearance: XCUIDevice.Appearance, _ name: String) throws {
         open("chat-bot-trip", appearance)
         XCTAssertTrue(app.staticTexts["The bot repeated the same action 12 times and stopped."].waitForExistence(timeout: 15), app.debugDescription)

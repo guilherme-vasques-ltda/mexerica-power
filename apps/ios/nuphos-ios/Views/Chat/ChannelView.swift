@@ -156,7 +156,9 @@ struct ChannelView: View {
                     }
                 }
                 MexericaWhatsappCard(bot: bot)
+                PlanStatusCard(bot: bot)
                 BotToolsCard(bot: bot)
+                BotInitiativeCard(bot: bot)
             }
         }
         return AgentSummaryPanel(session: bot, close: { shownBot = nil }, archive: {}, lead: AnyView(lead), access: AnyView(BotAccessCard(bot: bot))) { task in

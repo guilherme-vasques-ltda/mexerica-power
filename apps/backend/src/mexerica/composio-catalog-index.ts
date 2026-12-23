@@ -11,17 +11,25 @@ import { createCustomToolkits } from './composio-custom-toolkits'
 import { migratedCatalogToolkits } from './composio-google-toolkits'
 
 import type { CatalogSnapshot, CatalogStore } from './composio-catalog-store'
+import type { LogoTone } from './composio-logo-tone'
 
 /** How long this instance answers from what it last read of the stored catalog. */
 const RELOAD_MS = 5 * 60 * 1000
 
 /**
- * Where the apps load a service's kept logo from, on this server's public https address. `tone=dark`
- * tells them it needs a light background in the dark theme; an older app just loads it.
+ * Where the apps load a service's kept logo from, on this server's public https address. `tone`
+ * names the theme it disappears on, where it needs a background; an older app just loads it.
  */
-export function keptLogoUrl(slug: string, version: string, base: string | undefined, dark = false) {
+export function keptLogoUrl(
+  slug: string,
+  version: string,
+  base: string | undefined,
+  tone: LogoTone | null = null,
+) {
+  const on = tone ? `&tone=${tone}` : ''
+
   return base?.startsWith('https://')
-    ? `${base.replace(/\/$/u, '')}/composio-catalog/logos/${encodeURIComponent(slug)}?v=${version}${dark ? '&tone=dark' : ''}`
+    ? `${base.replace(/\/$/u, '')}/composio-catalog/logos/${encodeURIComponent(slug)}?v=${version}${on}`
     : null
 }
 
@@ -87,7 +95,7 @@ export function createCatalogIndex(
         .map((item) => {
           const version = current.logos.get(item.slug)
           const logoUrl = version
-            ? keptLogoUrl(item.slug, version, base, current.darkLogos.has(item.slug))
+            ? keptLogoUrl(item.slug, version, base, current.tones.get(item.slug))
             : null
 
           return logoUrl ? { ...item, logoUrl } : item

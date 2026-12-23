@@ -2,6 +2,8 @@ import { randomUUID } from 'node:crypto'
 
 import { AppError } from '@/lib/errors'
 
+import { RELAY_RATE } from './protocol'
+
 import type { VoiceProvider } from '../capabilities'
 import type { Delivery } from '../voice-tuning'
 import type { AppMessage } from './protocol'
@@ -89,6 +91,36 @@ export class RelaySlots {
     for (const [id, place] of this.places) {
       if (!place.connected && place.expiresAt <= now) this.places.delete(id)
     }
+  }
+}
+
+/** An app may send up to 1.5x real time; the excess is dropped, with 1 s of slack. */
+const IN_RATE = RELAY_RATE * 2 * 1.5
+/** Audio frames an app may send a second: 1.5x real time in 20 ms frames, the smallest in use. */
+const IN_FRAMES = 75
+
+/** How much microphone audio an app may send. */
+export class MicRate {
+  private bytes = IN_RATE
+  private frames = IN_FRAMES
+
+  constructor(private refilled: number) {}
+
+  refill(now: number) {
+    const seconds = (now - this.refilled) / 1000
+
+    this.bytes = Math.min(IN_RATE, this.bytes + seconds * IN_RATE)
+    this.frames = Math.min(IN_FRAMES, this.frames + seconds * IN_FRAMES)
+    this.refilled = now
+  }
+
+  /** Whether this frame fits. */
+  take(bytes: number) {
+    if (this.bytes < bytes || this.frames < 1) return false
+    this.bytes -= bytes
+    this.frames -= 1
+
+    return true
   }
 }
 

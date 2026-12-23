@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { useCallback, useEffect } from 'react'
 
 import { api } from '../../../api'
@@ -10,6 +11,7 @@ import { toast } from '../../ui/toast'
 import { retractTarget, withoutRetracted } from './composerRecall'
 import { canStopTurn, withoutQueued } from './queuedAutoSend'
 
+import type { ComposerRecall } from './composerRecall'
 import type { PanelCtx } from './ctx'
 import type { Tab } from './model'
 
@@ -69,11 +71,13 @@ export function usePanelQueueWatchdogs({
    * just-sent one whose turn has no output yet (stopping that turn). Null when
    * there is nothing to take back, so Esc keeps stopping the turn.
    */
-  const retractLatest = useCallback(() => {
+  const retractLatest: ComposerRecall['retract'] = (only) => {
     const tab = tabsRef.current.find((candidate) => candidate.id === activeId)
     const target = tab ? retractTarget(tab) : null
 
     if (!tab || !target) return null
+    // The slow-start button names its turn; a message queued meanwhile is not it.
+    if (only && (target.kind !== 'turn' || target.draft.id !== only.turn)) return null
     if (target.kind === 'queued') {
       const { item } = target
 
@@ -124,7 +128,11 @@ export function usePanelQueueWatchdogs({
       },
       (error: unknown) => {
         settle(false)
-        if (parseAtlasError(error).code === 'message_answered') {
+        if (only && parseAtlasError(error).code === 'message_answered') {
+          // Output arrived first: the person asked for another AI, not to lose this answer.
+          setPhase(tab.id, null)
+          toast.info(t('The AI had already started answering, so it keeps going.'))
+        } else if (parseAtlasError(error).code === 'message_answered') {
           // Output arrived first: Esc still stops the turn, as it does once the agent answers.
           stopTab(tab)
           toast.info(t('The turn had already started, so your message stays and the turn stops'))
@@ -138,7 +146,7 @@ export function usePanelQueueWatchdogs({
     )
 
     return Promise.resolve({ text: draft.text, filePaths: draft.filePaths, undone })
-  }, [activeId, setPhase, setTabs, stopTab, tabsRef, teamIdRef])
+  }
 
   useEffect(() => {
     if (!runtimeAllows(activeTab?.runtimeState, 'cancel')) return

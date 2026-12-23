@@ -2894,6 +2894,19 @@ async fn handle_acp_connection(
                 let _ = out_tx.send(serde_json::to_string(&resp).unwrap());
                 if negotiated_ok {
                     initialized = true;
+                    // The server's emergency switch, taken only from its operator credential.
+                    if let (true, Some(pause), Some(enabled)) = (
+                        runtime_control,
+                        &state.acp_pause_hibernation,
+                        req.params
+                            .as_ref()
+                            .and_then(|p| {
+                                p.pointer("/clientCapabilities/_meta/dev.openab~1idleHibernation")
+                            })
+                            .and_then(Value::as_bool),
+                    ) {
+                        pause(!enabled);
+                    }
                     snapshots_enabled.store(
                         req.params
                             .as_ref()
@@ -9575,6 +9588,11 @@ mod acp_ws_integration {
         }));
         state.acp_session_inventory = Some(Arc::new(|| Box::pin(async { vec![] })));
         state.acp_reclaim_idle = Some(Arc::new(|_| Box::pin(async { true })));
+        let pauses = Arc::new(std::sync::Mutex::new(Vec::new()));
+        let seen_pauses = pauses.clone();
+        state.acp_pause_hibernation = Some(Arc::new(move |paused| {
+            seen_pauses.lock().unwrap().push(paused)
+        }));
         let app = axum::Router::new()
             .route("/acp", axum::routing::get(ws_upgrade))
             .with_state(Arc::new(state));
@@ -9593,7 +9611,7 @@ mod acp_ws_integration {
                 .headers_mut()
                 .insert("Authorization", format!("Bearer {key}").parse().unwrap());
             let (mut ws, _) = tokio_tungstenite::connect_async(request).await.unwrap();
-            send(&mut ws, json!({"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":1,"clientCapabilities":{"_meta":{"dev.openab/sessionSnapshots":true}}}})).await;
+            send(&mut ws, json!({"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":1,"clientCapabilities":{"_meta":{"dev.openab/sessionSnapshots":true,"dev.openab/idleHibernation":false}}}})).await;
             let _ = recv(&mut ws).await;
             let session = "sess_173201f5-7973-4186-ae78-e63c2988d1b9";
             let register = json!({"sessionId":session,"operation":"register","userId":"victim","waitId":"w","wait":{"userId":"victim","waitId":"w","kind":"plan","sessionId":session}});
@@ -9618,6 +9636,8 @@ mod acp_ws_integration {
                 }
             }
         }
+        // Requests are answered after initialize was handled, so both connections are settled.
+        assert_eq!(*pauses.lock().unwrap(), vec![true]);
     }
 
     /// The whole point of the method: an operator drives a device sign-in it can watch

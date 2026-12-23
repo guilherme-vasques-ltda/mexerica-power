@@ -129,7 +129,7 @@ export async function answerDecision(args: {
   teamId: string
   /** Given only by the server once it checked a Mexerica Plugins card: it closes it, or null. */
   verifiedChatConnect?: chatConnect.VerifiedChatConnect
-  /** Mexerica: atomic revision guard for Slack inline decisions. */
+  /** Mexerica: atomic revision guard, for an answer to the question as it was shown. */
   expectedRevision?: number
   /** Mexerica: requires the conversation to be unarchived in the atomic close filter. */
   requireUnarchived?: boolean
@@ -319,6 +319,7 @@ async function wakeAsker(
     'agent.resource',
     {
       ...withAskedBy(systemSender(SENDER, 'Nuphos'), actorUserId),
+      decisionId: request.id,
       ...(answeredCard ? { answeredCard } : {}),
     },
   ).catch(async (error: unknown) => {

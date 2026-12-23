@@ -43,6 +43,7 @@ const report: Row = {
 }
 let rows: Row[] = []
 let state = 'ready'
+let leftOut: unknown[] = []
 let announced = true
 let refuse: { kind: string; status: number } | undefined
 const asked: HomeOperation[] = []
@@ -62,7 +63,7 @@ Object.assign(dom, {
       if (op.kind === 'removeAutomationPermission')
         rows = rows.filter((row) => row.id !== op.permissionId)
 
-      return { ok: true, value: { state, runtimeId: 'local_u_d', permissions: rows } }
+      return { ok: true, value: { state, runtimeId: 'local_u_d', permissions: rows, leftOut } }
     },
   },
 })
@@ -129,6 +130,7 @@ beforeEach(async () => {
   shown.length = 0
   asked.length = 0
   rows = []
+  leftOut = []
   state = 'ready'
   announced = true
   refuse = undefined
@@ -228,6 +230,41 @@ test('choosing a folder is offered only on the computer of the Bot', async () =>
   assert.equal((last() as { onThisComputer?: boolean }).onThisComputer, true)
 })
 
+test('a folder already shown is allowed as shown, never looked up again', async () => {
+  here = { userId: 'u', deviceId: 'd' }
+  rows = [{ ...report, current: false }]
+  await mount()
+  await click('Allow again')
+  assert.deepEqual(last(), {
+    kind: 'allowAutomationAction',
+    triggerId: 'b'.repeat(24),
+    action: { kind: 'save_folder', target: '/Users/ana/R' },
+    onThisComputer: false,
+  })
+  await act(async () => unmount?.())
+  dom.document.body.replaceChildren()
+  rows = []
+  leftOut = [
+    {
+      id: 'r1',
+      at: '2026-12-22T11:00:00.000Z',
+      steps: [{ kind: 'save_folder', target: '/Users/ana/Out', allowed: false }],
+    },
+  ]
+  await mount()
+  await act(async () =>
+    [...dom.document.querySelectorAll('li button')]
+      .find((each) => each.textContent === 'Allow')
+      ?.dispatchEvent(new dom.Event('click', { bubbles: true })),
+  )
+  await settle()
+  assert.deepEqual((last() as { action?: unknown }).action, {
+    kind: 'save_folder',
+    target: '/Users/ana/Out',
+  })
+  assert.equal((last() as { onThisComputer?: boolean }).onThisComputer, false)
+})
+
 test('a folder that is not on this computer says so and keeps what was typed', async () => {
   here = { userId: 'u', deviceId: 'd' }
   refuse = { kind: 'allowAutomationAction', status: 422 }
@@ -241,4 +278,42 @@ test('a folder that is not on this computer says so and keeps what was typed', a
 test('for another computer it says how to type the folder, and the truth about a site', async () => {
   await mount()
   assert.match(text(), /exactly as that computer shows it/)
+})
+
+test('a step left out is allowed from where it is shown, and what always needs you is not', async () => {
+  const run = (allowed: boolean) => [
+    {
+      id: 'r1',
+      at: '2026-12-22T11:00:00.000Z',
+      steps: [
+        { kind: 'open_site', target: 'example.com', unanswered: true, allowed },
+        { kind: 'save_folder', allowed: false },
+        { allowed: false },
+      ],
+    },
+  ]
+  const allowStep = () =>
+    [...dom.document.querySelectorAll('li button')].filter((each) => each.textContent === 'Allow')
+
+  leftOut = run(false)
+  await mount(true)
+  assert.equal((allowStep()[0] as unknown as HTMLButtonElement).disabled, true)
+  await act(async () => unmount?.())
+  dom.document.body.replaceChildren()
+  await mount()
+  assert.match(text(), /Steps not done: 3/)
+  assert.match(text(), /Nobody answered in time/)
+  assert.match(text(), /cannot be allowed here/)
+  assert.match(text(), /always needs you/)
+  assert.match(text(), /repeats the whole job/)
+  assert.equal(allowStep().length, 1)
+  leftOut = run(true)
+  await act(async () => (allowStep()[0] as unknown as HTMLElement).click())
+  await settle()
+  assert.deepEqual((last() as { action?: unknown }).action, {
+    kind: 'open_site',
+    target: 'example.com',
+  })
+  assert.equal(allowStep().length, 0)
+  assert.match(text(), /Allowed now/)
 })
