@@ -23,6 +23,8 @@ final class MexericaCarPlayScene: NSObject, CPTemplateApplicationSceneDelegate, 
     private var screen: CarPlayScreen?
     private var loads = 0
     private var readAt = Date.distantPast
+    /// The version of the calls that read what waits, nil where the server has none.
+    private var cards: Int?
 
     func templateApplicationScene(_ templateApplicationScene: CPTemplateApplicationScene,
                                   didConnect interfaceController: CPInterfaceController) {
@@ -60,7 +62,10 @@ final class MexericaCarPlayScene: NSObject, CPTemplateApplicationSceneDelegate, 
         loads += 1
         let load = loads
         #if DEBUG
-        if CarPlayPreview.on { return show(CarPlayPreview.board) }
+        if CarPlayPreview.on {
+            cards = 1
+            return show(CarPlayPreview.board)
+        }
         #endif
         guard let account = CarPlayAccount.current() else {
             self.account = nil
@@ -76,10 +81,12 @@ final class MexericaCarPlayScene: NSObject, CPTemplateApplicationSceneDelegate, 
         }
         async let berga = account.bergaWaiting()
         async let source = account.board()
-        let (proposals, read) = await (berga, source)
+        async let offer: Void = VoiceOffer.shared.refresh(token: account.token, consent: true)
+        let (proposals, read, _) = await (berga, source, offer)
         guard load == loads else { return }
         // The account changed while the lists were read: what was read is another person's, and is dropped.
         guard CarPlayGate.holds(account.signIn, active: CarPlayAccount.current()?.signIn) else { return await reload() }
+        cards = VoiceOffer.shared.capabilities(for: account.token, consent: true)?.relay?.cards
         show(CarPlayBoard(teamId: account.teamId, berga: proposals, bots: read?.bots ?? CarPlayAccount.bots(),
                           waiting: read?.waiting ?? [], jobs: read?.jobs ?? [], now: .now, limit: limit),
              unread: read == nil)
@@ -134,6 +141,8 @@ final class MexericaCarPlayScene: NSObject, CPTemplateApplicationSceneDelegate, 
     private func item(_ row: CarPlayRow) -> CPListItem {
         let side = CPListItem.maximumImageSize.height
         let item = CPListItem(text: row.title, detailText: row.detail, image: CarPlayFaces.image(row.face, mark: row.mark, side: side, scale: scale))
+        item.isEnabled = CarPlayGate.opens(row, cards: cards)
+        guard item.isEnabled else { return item }
         item.handler = { [weak self] _, done in
             Task { @MainActor in self?.start(row) }
             done()
