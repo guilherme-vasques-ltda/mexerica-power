@@ -180,10 +180,10 @@ describe.skipIf(!chromePath)('the side panel after the background restarts', () 
 
     while (!(await welcomed())) await Bun.sleep(50)
     const base = server.url.origin
-    const auth = { token: 'x', serverUrl: base, user: { id: 'u1', email: 'a@example.com' } }
 
     ;[panelTab, otherTab] = await inExtension<[number, number]>(`
-      await chrome.storage.local.set({ 'mexerica.onboarded': true, 'mexerica.auth': ${JSON.stringify(auth)} });
+      const auth = { token: 'x', serverUrl: '${base}', user: { id: 'u1', email: 'a@example.com' } };
+      await chrome.storage.local.set({ 'mexerica.onboarded': true, 'mexerica.auth': auth });
       const { id: windowId, tabs } = await chrome.windows.create({ url: '${base}/panel-page', focused: true });
       const other = await chrome.tabs.create({ windowId, url: '${base}/other', active: true });
       return [tabs[0].id, other.id];`)
