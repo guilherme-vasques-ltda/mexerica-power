@@ -281,6 +281,7 @@ Página de Conectores do Desktop (`mexerica/connectors/ConnectorsPage.tsx`, grad
 - Cada caminho aparece uma vez: adicionar é o próprio catálogo; "Gerenciar conexões" é a ação do topo da página; o servidor MCP próprio é o link "Não achou? Adicione um servidor MCP próprio" no fim da lista.
 - O cartão não leva selo de origem. A linha abaixo do nome é a nossa frase traduzida; sem ela, a linha fica vazia (nunca a frase da categoria repetida nem o texto do catálogo em inglês fora do inglês).
 - O logo carrega sob demanda sobre um quadrado neutro (`state.hover`); sem logo, ou se ele falhar, a inicial aparece no mesmo quadrado neutro, sem cor própria.
+- **Logo escuro no tema escuro:** quando todas as cores de um logo do catálogo somem no cartão escuro (contraste abaixo de 1,6:1), ele ganha um fundo branco com raio 3 e folga de 1 px. A regra é uma só, no servidor (`composio-logo-tone.ts`), que marca o endereço do logo com `tone=dark`; Desktop, iOS e Android só obedecem à marca. Nunca lista de nomes no app. No tema claro e nos outros logos nada muda.
 
 Exceção à escala (pedido do dono, 18/12/2026): o selo de origem "Mexerica Native" e "Mexerica Plugins" (`SourceTag`), que hoje só aparece na lista de conexões dos Bots, onde as duas origens se misturam, usa 8 px com peso normal, e não o Micro de 11 px/500, para não competir com o nome do serviço.
 
