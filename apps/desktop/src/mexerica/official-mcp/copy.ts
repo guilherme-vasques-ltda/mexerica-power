@@ -1,10 +1,7 @@
 import { t } from '../../i18n/index.ts'
 
-import type {
-  OfficialMcpError,
-  OfficialMcpId,
-  OfficialMcpProvider,
-} from '../../../shared/mexerica/official-mcp.ts'
+import type { OfficialMcpId, OfficialMcpProvider } from '../../../shared/mexerica/official-mcp.ts'
+import type { OfficialMcpError } from '../../../shared/mexerica/official-mcp-errors.ts'
 
 /** The card's line, in the app's language. */
 export function officialMcpDescription(id: OfficialMcpId): string {
@@ -33,6 +30,8 @@ export function officialMcpDescription(id: OfficialMcpId): string {
       return t('Look up Amazon products and price history in Keepa. Read only.')
     case 'rankagents':
       return t('Reviews and rankings of AI tools. Read only.')
+    case 'bling':
+      return t('Products, stock, orders, invoices and bills in Bling. Read only.')
   }
 }
 
