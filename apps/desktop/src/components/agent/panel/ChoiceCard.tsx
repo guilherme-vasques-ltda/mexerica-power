@@ -8,6 +8,7 @@ import { snoozedUntil } from '../../../lib/agentInputRequests'
 import { comboText, isMac } from '../../../lib/platform'
 import { returnTime } from '../../../views/inbox/snooze'
 import { useClockPresentation } from '../../../mexerica/clock-format/preference'
+import { CardExplain } from '../../../mexerica/question-explain/CardExplain'
 import { SnoozeMenu } from '../../../views/inbox/SnoozeMenu'
 import { PushedFiles } from '../../channels/ChannelFiles'
 import { Button } from '../../ui/button'
@@ -123,6 +124,7 @@ export function ChoiceCard({
         {question}
       </DecisionTitle>
       <DecisionBody text={ownBody(body, questions)} full={ctx?.fullBody} />
+      {answers && <CardExplain card={card} />}
       {files && teamId && (
         <div className="flex flex-col pt-2">
           <PushedFiles teamId={teamId} groupIds={files} />

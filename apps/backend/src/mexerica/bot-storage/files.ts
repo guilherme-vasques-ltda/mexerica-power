@@ -128,6 +128,9 @@ function escape(text: string): string {
   return text.replace(/[.*+?^${}()|[\]\\]/gu, '\\$&')
 }
 
+const keptUnder = (space: StorageSpace, folder: string) =>
+  (space.folders ?? []).filter((path) => !folder || path.startsWith(`${folder}/`))
+
 export async function listFiles(
   space: StorageSpace,
   folder: string,
@@ -151,6 +154,7 @@ export async function listFiles(
           folder: { $regex: folder ? `^${escape(folder)}/` : '.' },
         })
       )
+        .concat(keptUnder(space, folder))
         .map((path) => path.slice(folder ? folder.length + 1 : 0).split('/')[0] ?? '')
         .filter((name, index, all) => name && all.indexOf(name) === index)
 

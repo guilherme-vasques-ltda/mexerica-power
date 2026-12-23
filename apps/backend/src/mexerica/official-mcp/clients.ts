@@ -24,6 +24,13 @@ export async function forgetClient(provider: OfficialMcpProvider, clientId: stri
   await officialMcpClients().deleteMany({ provider: provider.id, clientId })
 }
 
+const registered = (provider: OfficialMcpProvider, redirectUri: string, fetchImpl?: OAuthFetch) =>
+  registerClient(provider, redirectUri, fetchImpl).catch((error: unknown) => {
+    throw error instanceof OfficialMcpOAuthError && error.kind === 'limited'
+      ? busy()
+      : metadataFailure()
+  })
+
 const finding = new Map<string, Promise<string>>()
 
 /**
@@ -36,6 +43,8 @@ export function clientFor(
   redirectUri: string,
   fetchImpl?: OAuthFetch,
 ): Promise<string> {
+  // The port differs in each sign-in, so this client would never be found again.
+  if (provider.loopback) return registered(provider, redirectUri, fetchImpl)
   const id = `${provider.id}:${redirectUri}`
   const search =
     finding.get(id) ??
@@ -63,13 +72,7 @@ async function findClient(
       return known.clientId
     await forgetClient(provider, known.clientId)
   }
-  const clientId = await registerClient(provider, redirectUri, fetchImpl).catch(
-    (error: unknown) => {
-      throw error instanceof OfficialMcpOAuthError && error.kind === 'limited'
-        ? busy()
-        : metadataFailure()
-    },
-  )
+  const clientId = await registered(provider, redirectUri, fetchImpl)
 
   try {
     await officialMcpClients().insertOne({

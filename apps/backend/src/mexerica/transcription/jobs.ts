@@ -141,13 +141,14 @@ export function openJob(
 export async function claimJob(
   now: Date,
   leaseMs: number,
-  options: { onlyCancelled?: boolean } = {},
+  options: { onlyCancelled?: boolean; skipOwners?: readonly string[] } = {},
 ): Promise<TranscriptionJob | null> {
   await ensureJobIndexes()
 
   return transcriptionJobs().findOneAndUpdate(
     {
       ...(options.onlyCancelled ? { cancelled: true as const } : {}),
+      ...(options.skipOwners?.length ? { ownerId: { $nin: [...options.skipOwners] } } : {}),
       nextAt: { $lte: now },
       expiresAt: { $gt: now },
       $or: [{ leaseUntil: { $exists: false } }, { leaseUntil: { $lte: now } }],
