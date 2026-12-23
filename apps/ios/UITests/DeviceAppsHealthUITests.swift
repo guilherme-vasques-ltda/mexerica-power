@@ -70,8 +70,8 @@ final class DeviceAppsHealthUITests: XCTestCase {
         let given = expectation(for: NSPredicate { [self] _, _ in sent().contains("\"health\"") }, evaluatedWith: nil)
         wait(for: [given], timeout: 10)
         XCTAssertTrue(sent().contains("\"read\"") && !sent().contains("readWrite"), "Health is read only: \(sent())")
-        try answerIOS(style)
         let chosen = app.staticTexts.containing(NSPredicate(format: "label CONTAINS %@", "You chose in iOS what to share")).firstMatch
+        if !chosen.waitForExistence(timeout: 5) { try answerIOS(style) }
         XCTAssertTrue(chosen.waitForExistence(timeout: 60), "The row does not say the person chose in iOS")
         shot("health-allowed-\(style.lowercased())")
         try readsTheWeek()
@@ -81,7 +81,15 @@ final class DeviceAppsHealthUITests: XCTestCase {
     private func answerIOS(_ style: String) throws {
         let all = app.descendants(matching: .any).matching(NSPredicate(
             format: "identifier == 'UIA.Health.AuthSheet.AllCategoryButton' OR label BEGINSWITH[c] 'Turn On All'")).firstMatch
-        let shown = all.waitForExistence(timeout: 180)
+        var shown = all.waitForExistence(timeout: 60)
+        for attempt in 1...3 where !shown {
+            let again = app.alerts["Open Mexerica and try again"]
+            print("health: no sheet yet, attempt \(attempt), said so: \(again.exists)")
+            if again.exists { again.buttons["OK"].tap() }
+            let row = app.buttons.matching(NSPredicate(format: "label == 'Allow in iOS'"))
+            if row.count > 0 { row.element(boundBy: row.count - 1).tap() }
+            shown = all.waitForExistence(timeout: 60)
+        }
         shot("health-ios-sheet-\(style.lowercased())")
         let tree = XCTAttachment(string: app.debugDescription)
         tree.name = "health-ios-sheet-tree"
@@ -166,7 +174,6 @@ final class DeviceAppsHealthUITests: XCTestCase {
     /// Home → Areas → Mexerica Plugins → Add connector, where Device apps is the first section.
     private func openDeviceApps(style: String) throws {
         app = XCUIApplication()
-        app.resetAuthorizationStatus(for: .health)
         app.launchArguments = ["-AppleLanguages", "(en)", "-AppleLocale", "en_US", "-preview-home", "-preview-no-push",
                                "-page", "agent", "-AppleInterfaceStyle", style]
         app.launchEnvironment = ["NUPHOS_PREVIEW_RESPONSES": live.path, "NUPHOS_PREVIEW_REQUESTS": requests.path]

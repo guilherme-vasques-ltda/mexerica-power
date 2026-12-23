@@ -142,7 +142,9 @@ final class MexericaDeviceAppsScreen {
         // Health may take long to answer, and taking it back from the Bot cannot wait for that.
         if app != "health" { busy = app }
         defer { if busy == app { busy = nil } }
-        _ = await MexericaDeviceAppsClient.shared.runner.requestAccess(app)
+        let now = await MexericaDeviceAppsClient.shared.runner.requestAccess(app)
+        // Either answer on iOS's sheet settles it: still not asked means the sheet never came up.
+        if app == "health", now == "not_determined" { failure = String(localized: "Open Mexerica and try again") }
         await revalidate()
     }
 }
