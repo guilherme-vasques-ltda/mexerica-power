@@ -5,9 +5,7 @@ import test, { afterEach } from 'node:test'
 import { registerOwnOrigins } from '../../../mexerica/own-desktop.ts'
 import { ordinaryPage } from './browser-page.ts'
 
-const window = { appPid: 42, windowId: 7 }
-const shows = (...pages: unknown[]) =>
-  ordinaryPage('guard', window, () => JSON.stringify({ pages }))
+const shows = (...pages: unknown[]) => ordinaryPage(pages)
 
 afterEach(() => registerOwnOrigins(() => []))
 
