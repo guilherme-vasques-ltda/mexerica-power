@@ -498,6 +498,12 @@
     color: rgba(var(--color-text-tertiary), 1);
     pointer-events: none;
   }
+  /* The rest of one of the person's own phrases (MEP-1772); the empty text after / keeps it from screen readers. */
+  .atlas-composer[data-phrase]::after {
+    content: attr(data-phrase) / '';
+    color: rgba(var(--color-text-tertiary), 1);
+    pointer-events: none;
+  }
   .atlas-composer {
     white-space: pre-wrap;
     word-break: break-word;
