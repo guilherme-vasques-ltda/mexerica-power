@@ -11,6 +11,7 @@ import { installTurnRunner, resetTurnRunner } from '@/lib/agent/turn-runner'
 import { agentConversations } from '@/lib/agent/db/shared'
 import { closeDb, connectDb } from '@/lib/db'
 import { teams } from '@/lib/identity/shared'
+import { verifyNuphosToken } from '@/lib/identity/token'
 import * as runStore from '@/lib/agent/run-store'
 import * as runtime from '@/lib/claude-code-preview/session-execution-state'
 

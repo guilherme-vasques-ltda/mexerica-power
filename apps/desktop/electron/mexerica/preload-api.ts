@@ -60,6 +60,7 @@ import { storagePreloadApi } from './storage-preload'
 import { supportPreloadApi } from './support-preload'
 import { transcriptionPreloadApi } from './transcription-preload'
 import { reservedBotsPreloadApi } from './reserved-bots-preload'
+import { turnPausePreloadApi } from './turn-pause-preload'
 import { whatsappPreloadApi } from './whatsapp-preload'
 
 import type { AdminOp } from '../../src/mexerica/admin/contract'

@@ -304,20 +304,24 @@ export async function previewToolModules(ctx: PreviewToolContext): Promise<Previ
       ctx,
       // Mexerica: a turn that read a project through Mexerica Plugins keeps it private.
       guarded(
-        [
-          // Mexerica: the Berga keeps to the person's own memories, with full access too (MEP-983).
-          ...Object.values(
-            ctx.bergaRole === 'leader'
-              ? { ...sets, memory: personalMemoryTools(sets.memory ?? {}) }
-              : sets,
-          )
-            .filter((tools) => Object.keys(tools).length > 0)
-            .map((tools) => toolModuleFromAiSdkTools(tools)),
-          ...(await withReactionTools(extras, ctx)),
-          ...(ctx.bergaRole === 'specialist' ? specialistTools() : []),
-          // Mexerica: Berga with full access also keeps its coordination tools (MEP-983).
-          ...(ctx.bergaRole === 'leader' ? leaderTools() : []),
-        ],
+        markOutsideTools(
+          [
+            // Mexerica: the Berga keeps to the person's own memories, with full access too (MEP-983).
+            ...Object.values(
+              ctx.bergaRole === 'leader'
+                ? { ...sets, memory: personalMemoryTools(sets.memory ?? {}) }
+                : sets,
+            )
+              .filter((tools) => Object.keys(tools).length > 0)
+              .map((tools) => toolModuleFromAiSdkTools(tools)),
+            // Mexerica: pages and searches are checked for orders, for a person who turned it on (MEP-1744).
+            ...checkOwnReads(await withReactionTools(extras, ctx), ctx),
+            ...(ctx.bergaRole === 'specialist' ? specialistTools() : []),
+            // Mexerica: Berga with full access also keeps its coordination tools (MEP-983).
+            ...(ctx.bergaRole === 'leader' ? leaderTools() : []),
+          ],
+          ctx,
+        ),
         ctx,
       ),
     ),

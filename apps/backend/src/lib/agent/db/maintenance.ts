@@ -4,6 +4,7 @@ import { isHiddenSession } from '@/lib/identity/token-team-scope'
 import { NOT_BERGA, refuseBerga } from '@/mexerica/berga/marker'
 import { ENGINE } from '@/mexerica/engine/report'
 import { boundaryLeft } from '@/mexerica/reserved-bots/boundary'
+import { assertNoSecretInInstructions } from '@/mexerica/instruction-secrets'
 
 import { isBotChat } from './archive'
 import { pushTimelineEvent } from './participants'

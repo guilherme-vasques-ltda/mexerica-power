@@ -3,7 +3,11 @@ import { ObjectId } from 'mongodb'
 import { db } from '@/lib/db'
 import { AppError } from '@/lib/errors'
 import { getTeamMembership } from '@/lib/identity'
-import { isHiddenSession, withoutHiddenSessions } from '@/lib/identity/token-team-scope'
+import {
+  isHiddenSession,
+  tokenTeamFilter,
+  withoutHiddenSessions,
+} from '@/lib/identity/token-team-scope'
 
 import { getConversationBySessionId } from './db'
 import { isTimeZone, parseDueAt } from './reminder-time'
@@ -238,6 +242,7 @@ export async function getReminder(scope: ReminderScope, id: string): Promise<Rem
         ...notACheck,
         _id: new ObjectId(id),
         userId: scope.userId,
+        ...(tokenTeam ? { teamId: tokenTeam } : {}),
         ...withoutHiddenSessions(),
         ...(scope.sessionId ? { sessionId: scope.sessionId } : {}),
       })

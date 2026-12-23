@@ -1,4 +1,6 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { withoutHiddenSessions } from '@/lib/identity/token-team-scope'
+import { noNewerMark, unreadMarkField, unreadMarkState } from '@/mexerica/mark-unread/mark'
 
 import { readableConversationScope } from './access'
 import { agentConversations, withTeamScope } from './shared'

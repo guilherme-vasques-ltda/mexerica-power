@@ -10,6 +10,7 @@ import { config } from '@/config'
 import { addChannelAgent, removeChannelAgent } from '@/lib/agent/db/bot-membership'
 import { agentConversations } from '@/lib/agent/db/shared'
 import { prepareThread } from '@/lib/agent/thread-delegation'
+import { renameConversationTool } from '@/lib/agent/tools-rename'
 import { closeDb, connectDb } from '@/lib/db'
 import { errorHandler } from '@/lib/errors'
 import { signNuphosToken } from '@/lib/identity/auth'
@@ -18,6 +19,8 @@ import { createUserSession, userSessions } from '@/lib/identity/sessions'
 import { teams, users } from '@/lib/identity/shared'
 import { attachOpenAbSession } from '@/lib/claude-code-preview/openab-session-attach'
 import { readRuntimeFile } from '@/lib/claude-code-preview/runtime-file'
+import { withRenameUndo } from '@/mexerica/act-alone/rename'
+import { aloneActions } from '@/mexerica/act-alone/store'
 import { agent } from '@/routes/agent/router'
 import '@/routes/agent/routes-memories'
 import '@/routes/agent/routes-memories-insights'
@@ -45,6 +48,7 @@ import { SHARE_NOT_OWNER } from './share'
 import { threadShareGate } from './threads'
 
 import type { ShareDeps } from './share'
+import type { PreviewToolContext } from '@/lib/claude-code-preview/preview-tool-context'
 import type { McpCallContext } from '@/routes/mcp/types'
 
 const id = () => new ObjectId().toHexString()
@@ -732,6 +736,39 @@ describe('each surface checks the conversation it resolved (MEP-1574)', () => {
       expect(
         await reservedMemoryGate({ userId: owner, conversationId: secret, input }, approves),
       ).toEqual({})
+    })
+  })
+
+  describe('renaming a conversation', () => {
+    const rename = async (from: string, session_id: string, title: string) => {
+      const turn = { userId: owner, teamId, sessionId: from } as PreviewToolContext
+      const { rename_conversation: tool } = withRenameUndo(
+        { rename_conversation: renameConversationTool(owner, from, teamId) },
+        turn,
+      )
+
+      return tool.execute!({ title, session_id } as never, {} as never)
+    }
+    const titleOf = async (sessionId: string) =>
+      (await agentConversations().findOne({ sessionId }))?.title
+
+    test('crosses the line in neither direction and never tells the name it had', async () => {
+      for (const [from, target] of [
+        [plain, secretChild],
+        [secret, plainChild],
+      ] as const) {
+        const before = await titleOf(target)
+        const result = await rename(from, target, 'Another name')
+
+        expect(result).toEqual({ error: expect.stringContaining('not found') })
+        expect(await titleOf(target)).toBe(before)
+      }
+    })
+
+    test('each still renames what is on its own side', async () => {
+      expect(await rename(secret, secretChild, 'Pages')).toMatchObject({ title: 'Pages' })
+      expect(await rename(plain, plainChild, 'Report')).toMatchObject({ title: 'Report' })
+      await aloneActions().deleteMany({ teamId })
     })
   })
 })

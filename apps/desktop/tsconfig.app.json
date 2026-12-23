@@ -76,8 +76,16 @@
     "test-fixtures/composer-send/*.tsx",
     "test-fixtures/window-capture/*.tsx",
     "test-fixtures/next-prompt/*.tsx",
+    "test-fixtures/method-proposal/*.tsx",
     "test-fixtures/responses-attachments/*.tsx",
-    "test-fixtures/reserved-bots/*.tsx"
+    "test-fixtures/reserved-bots/*.tsx",
+    "test-fixtures/search-palette/*.tsx",
+    "test-fixtures/berga-history/*.tsx",
+    "test-fixtures/team-status/*.tsx",
+    "test-fixtures/usage-spike/*.tsx",
+    "test-fixtures/personal-capy/*.tsx",
+    "test-fixtures/reserved-time/*.tsx",
+    "test-fixtures/question-explain/*.tsx"
   ],
   // Unit tests run under `node --test` (pnpm test), not the renderer build, and
   // import node:test which isn't in the app's lib/types. Keep them out of tsc -b.

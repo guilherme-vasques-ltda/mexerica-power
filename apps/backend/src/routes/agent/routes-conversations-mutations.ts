@@ -174,7 +174,11 @@ agent.on(['PUT', 'DELETE'], '/conversations/:sessionId/parent', async (c) => {
   const sessionId = c.req.param('sessionId')
 
   await refuseAgentAcrossReserved(c, sessionId, ...(parentSessionId ? [parentSessionId] : []))
-  const result = await setConversationParent(sessionId, c.get('userId'), teamId, parentSessionId)
+  const userId = c.get('userId')
+  const result =
+    c.get('agentRun') || c.get('cliToken')?.kind === 'agent'
+      ? await nestInProject({ userId, teamId }, sessionId, parentSessionId)
+      : await setConversationParent(sessionId, userId, teamId, parentSessionId)
 
   if (result === 'not_found') throw new AppError(404, 'not_found', 'Conversation not found')
   if (result === 'invalid_parent') throw new AppError(400, 'invalid_parent', INVALID_PARENT)

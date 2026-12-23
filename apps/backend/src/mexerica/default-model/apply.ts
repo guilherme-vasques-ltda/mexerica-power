@@ -91,6 +91,8 @@ export const mexericaBotCapabilities = () => ({
   ...mcpCallAuditCapabilities(),
   ...commandGuardCapabilities(),
   ...reservedBotCapabilities(),
+  ...instructionReviewCapabilities(),
+  ...publicBotsCapabilities(),
 })
 
 type Placement = Awaited<ReturnType<typeof newBotPlacement>>

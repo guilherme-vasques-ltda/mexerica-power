@@ -3,7 +3,9 @@ import { BotRuntimeSection } from '../../components/channels/BotRuntimeSection'
 import { BotPacksSection } from '../bot-packs/BotPacksSection'
 import { BotToolsSection } from '../bot-tools/BotToolsSection'
 import { BotFilesSection } from '../files/BotFiles'
+import { BotImagesSection } from '../images/BotImagesSection'
 import { ReservedSection } from '../reserved-bots/ReservedSection'
+import { BotResearchSection } from '../research/BotResearchSection'
 import { BotAudioToolsSection } from '../voice/BotAudioToolsSection'
 import { BotVoiceCostSection } from '../voice/BotVoiceCostSection'
 import { BotVoiceSection } from '../voice/BotVoiceSection'
@@ -48,6 +50,7 @@ export function BotSettingsSections({
       <BotImagesSection bot={bot} owned={owned} />
       <BotToolsSection teamId={teamId} bot={bot} owned={owned} />
       <ReservedSection teamId={teamId} bot={bot} owned={owned} />
+      <BotPacksSection teamId={teamId} bot={bot} owned={owned} />
     </>
   )
 }

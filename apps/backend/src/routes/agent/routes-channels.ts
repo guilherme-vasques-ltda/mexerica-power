@@ -180,6 +180,8 @@ channelRoutes.post('/conversations/:sessionId/agents', async (c) => {
   if (!(await mayAddChannelAgent(agentSessionId, userId, teamId)))
     throw new AppError(403, 'forbidden', 'Only its owner can add this private Bot')
   await refuseAgentIntoReserved(c, agentSessionId)
+  // Mexerica: a person sees first that the Bot's owner can read the chat meanwhile (MEP-207).
+  await assertGuestNoticed(c, agentSessionId, teamId, body.ownerReadsNoticed)
 
   const joins = !found.agentSessionIds?.includes(agentSessionId)
 

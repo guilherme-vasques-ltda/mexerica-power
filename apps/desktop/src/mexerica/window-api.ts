@@ -502,6 +502,14 @@ type MexericaBridge = AiBridge & {
   mexericaReservedArchived(teamId: string): Promise<ReservedArchived[]>
   mexericaOincognitoPreview(teamId: string, locale: string): Promise<OIncognitoPreview>
   mexericaOincognitoCreate(teamId: string, locale: string): Promise<Provisioned>
+  mexericaReadFoundFile(teamId: string, file: FoundFile): Promise<Uint8Array<ArrayBuffer> | null>
+  mexericaSearchMemories(teamId: string, query: string): Promise<MemorySearchIpcResponse>
+  /** Forwards a GET or PUT under the packs route; a refusal comes back as its status. */
+  mexericaBotPacksRequest(
+    method: string,
+    path: string,
+    body?: unknown,
+  ): Promise<{ ok: true; body: unknown } | { ok: false; status: number }>
   mexericaSearchMessages(
     teamId: string,
     params: MessageSearchParams,

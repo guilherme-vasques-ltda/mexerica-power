@@ -12,6 +12,7 @@ import { getTeamMembership } from '@/lib/identity'
 import { logError } from '@/lib/observability'
 import { bergaProtected, isBerga } from '@/mexerica/berga/marker'
 import { reservedRootOf, sameBoundary } from '@/mexerica/reserved-bots/boundary'
+import { nestInProject } from '@/mexerica/projects/nesting'
 
 import { getConversationBySessionId, recordAgentEvent, setConversationArchived } from './db'
 import { isChannel } from './db/channels'
@@ -290,7 +291,7 @@ export async function setAgentThreadParent(
     (parentThreadId && !(await sameBoundary(actor.sessionId, parentThreadId)))
   )
     throw new Error('Thread must be a conversation you own in this team.')
-  const result = await setConversationParent(threadId, actor.userId, actor.teamId, parentThreadId)
+  const result = await nestInProject(actor, threadId, parentThreadId)
 
   if (result === 'not_found') throw new Error('Thread must be a conversation you own in this team.')
   if (result === 'invalid_parent') {

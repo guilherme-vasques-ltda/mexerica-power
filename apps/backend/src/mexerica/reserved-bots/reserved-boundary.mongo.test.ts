@@ -356,6 +356,7 @@ describe('the line around a reserved Bot, met with real credentials (MEP-1574)',
 
     test('a change to a skill is told with the conversation it was made in, or not at all', async () => {
       const skill = `skill-${uuid().slice(0, 8)}`
+
       await skillRecords().insertOne({
         scope: `teams/${teamId}`,
         teamId,
@@ -464,7 +465,7 @@ describe('the line around a reserved Bot, met with real credentials (MEP-1574)',
           createdAt: date,
           completedAt: date,
         } as never)
-      const numbers = [secretChild, plainChild].map(() => 100_000 + Math.floor(Math.random() * 9e8))
+      const numbers = [1, 2].map((at) => (Date.now() % 1e9) * 10 + at)
 
       for (const [index, sourceConversationId] of [secretChild, plainChild].entries())
         await plans().insertOne({

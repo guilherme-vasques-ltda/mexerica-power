@@ -42,7 +42,7 @@ export async function reservedMemoryGate(
 
   if (!root) return {}
   if (root !== args.conversationId)
-    return { refusal: 'Only the reserved Bot itself saves memories, not its sub-agents.' }
+    return { refusal: 'Only the reserved Bot itself saves memories, not its helper jobs.' }
   if (args.input.supersedes && args.input.scope === 'team')
     return { refusal: 'A reserved Bot does not replace a shared memory.' }
   if (args.input.scope === 'personal') return { restrictedToSessionId: root }

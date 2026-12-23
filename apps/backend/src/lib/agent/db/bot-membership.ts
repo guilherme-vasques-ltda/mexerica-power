@@ -50,35 +50,32 @@ export async function addChannelAgent(
   await guardReservedJoin(channelId, agentSessionId)
   const { where, whereNew, mark } = await reservedJoinTerms(agentSessionId)
   const base = { sessionId: channelId, kind: 'channel' as const, external: { $exists: false } }
-  const chat = { ...base, ...where }
+  let entered: AgentConversation | null
 
   if (guest) {
     // Joining opens the span its owner may read.
-    const joined = await agentConversations().findOneAndUpdate(
-      { ...base, ...whereNew },
+    entered =
+      (await agentConversations().findOneAndUpdate(
+        { ...base, ...whereNew },
+        {
+          $addToSet: { agentSessionIds: agentSessionId, guestAgentIds: agentSessionId },
+          $push: { guestSpans: { agentSessionId, from: new Date() } },
+          ...mark,
+        },
+        { returnDocument: 'after' },
+      )) ?? (await agentConversations().findOne({ ...base, agentSessionIds: agentSessionId }))
+  } else {
+    await closeGuestSpan(channelId, agentSessionId)
+    entered = await agentConversations().findOneAndUpdate(
+      { ...base, ...where },
       {
-        $addToSet: { agentSessionIds: agentSessionId, guestAgentIds: agentSessionId },
-        $push: { guestSpans: { agentSessionId, from: new Date() } },
+        $addToSet: { agentSessionIds: agentSessionId },
+        $pull: { guestAgentIds: agentSessionId },
         ...mark,
       },
       { returnDocument: 'after' },
     )
-
-    return joined ?? agentConversations().findOne(chat)
   }
-  await closeGuestSpan(channelId, agentSessionId)
-
-  const entered = await agentConversations().findOneAndUpdate(
-    chat,
-    {
-      $addToSet: {
-        agentSessionIds: agentSessionId,
-        ...(guest ? { guestAgentIds: agentSessionId } : {}),
-      },
-      ...mark,
-    },
-    { returnDocument: 'after' },
-  )
 
   // Refused by the terms of the write itself, not for want of a chat: another entry got there first.
   if (!entered && (await agentConversations().countDocuments(base, { limit: 1 })) > 0)

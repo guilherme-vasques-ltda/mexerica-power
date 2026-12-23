@@ -47,7 +47,7 @@ export const teamOf = (c: Ctx) => resolveVerifiedTeamId(c, readTeamIdCandidate(c
 
 async function readable(c: Ctx) {
   const userId = c.get('userId')
-  const teamId = await resolveVerifiedTeamId(c, readTeamIdCandidate(c))
+  const teamId = await teamOf(c)
   const sessionId = c.req.param('sessionId') ?? ''
   // Mexerica (MEP-1574): an agent's token opens nothing inside another Bot's reserved boundary.
   const hidden = !(await callerMayReach(c, sessionId))

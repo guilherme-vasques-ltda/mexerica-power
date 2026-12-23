@@ -52,6 +52,7 @@ const PERMISSION_SUPERSEDED_TEXT =
 type PermissionBridgeDeps = {
   refuseExecution?: typeof refuseExecution
   refuseReserved?: typeof refuseReservedExecution
+  renameAsks?: typeof renameAsks
   getSessionBypass: (conversationId: string, userId: string) => Promise<boolean>
   registerWait: (args: {
     userId: string
@@ -76,6 +77,7 @@ type PermissionBridgeDeps = {
 const defaultDeps: PermissionBridgeDeps = {
   getSessionBypass,
   refuseExecution,
+  renameAsks,
   registerWait: registerPreviewWait,
   awaitDecision: awaitPreviewDecision,
   delegated: inDelegatedTask,

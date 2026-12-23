@@ -149,7 +149,7 @@ export async function assertRoomBelow(sessionId: string): Promise<void> {
   const { root, depth, exhausted } = await locate(sessionId)
 
   if (exhausted || (root !== null && depth + 1 >= MAX_DEPTH))
-    throw new Error('A Task this deep inside a reserved Bot cannot start another one.')
+    throw new Error('A job this deep inside a reserved Bot cannot start another one.')
 }
 
 /**
