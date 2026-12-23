@@ -37,6 +37,7 @@ export type AgentInputRequest = {
   toolCallId?: string
   approvalWaitId?: string
   approvalTimedOut?: boolean
+  approvalExplainable?: boolean
   /** What that call was given, shown as in the Task panel. */
   input?: unknown
   /** Mexerica: why the external tool that call uses deserves attention. */
@@ -65,6 +66,8 @@ export type AgentApprovalCard = {
   status: 'waiting' | 'timed_out' | 'finished' | 'answered' | 'answered_in_chat'
   canAnswer: boolean
   chatClosable?: boolean
+  /** Mexerica (MEP-1830): the server can say the waiting action in plain words. */
+  explainable?: boolean
   late?: boolean
   delivery?: 'pending' | 'delivered' | 'failed'
 }
