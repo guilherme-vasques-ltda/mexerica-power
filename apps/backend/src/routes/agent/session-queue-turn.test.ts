@@ -60,6 +60,7 @@ useDb({
     collection: () => ({
       findOne: async () => null,
       findOneAndUpdate: async () => ({ seq: ++queueSequence }),
+      updateOne: async () => ({ matchedCount: 1 }),
     }),
   }),
 })

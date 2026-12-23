@@ -1,6 +1,7 @@
 package ai.nuphos.android.session
 
 import ai.nuphos.android.data.JsonValue
+import ai.nuphos.android.mexerica.outsidesignals.OutsideSignal
 import ai.nuphos.android.model.ChatMessage
 import ai.nuphos.android.model.ChatPart
 import java.time.Instant
@@ -182,6 +183,7 @@ class UIStreamReducer(var message: ChatMessage) {
                         output = event["output"],
                         completedAt = Instant.now().toEpochMilli().toDouble(),
                         providerExecuted = event["providerExecuted"]?.boolValue ?: part.providerExecuted,
+                        outsideSignals = OutsideSignal.read(event["outsideSignals"]).ifEmpty { part.outsideSignals },
                     )
                 }
                 return Outcome.None
@@ -194,6 +196,7 @@ class UIStreamReducer(var message: ChatMessage) {
                         errorText = event["errorText"]?.stringValue,
                         completedAt = Instant.now().toEpochMilli().toDouble(),
                         providerExecuted = event["providerExecuted"]?.boolValue ?: part.providerExecuted,
+                        outsideSignals = OutsideSignal.read(event["outsideSignals"]).ifEmpty { part.outsideSignals },
                     )
                 }
                 return Outcome.None

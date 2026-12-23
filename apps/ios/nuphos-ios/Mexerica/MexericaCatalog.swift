@@ -56,6 +56,11 @@ enum MexericaCatalog {
         return Page(items: items, nextCursor: body?["nextCursor"]?.stringValue)
     }
 
+    /// Whether the server says a logo disappears on dark; an older server's address never does.
+    static func isDarkLogo(_ url: URL) -> Bool {
+        URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems?.contains(URLQueryItem(name: "tone", value: "dark")) ?? false
+    }
+
     /// An https address without a user or password; anything else is no logo.
     static func httpsURL(_ text: String?) -> URL? {
         guard let text, let url = URL(string: text), url.scheme?.lowercased() == "https", url.host?.isEmpty == false,

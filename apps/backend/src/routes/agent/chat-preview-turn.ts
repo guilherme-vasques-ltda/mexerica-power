@@ -51,6 +51,7 @@ import { IDLE_COMPACTION_SOURCE, isCompactCommandText } from '@/mexerica/idle-co
 import { observeElicitationTurnFrame } from '@/mexerica/mcp-extras/watchdog-registry'
 import { observeRunProof } from '@/mexerica/run-proof/observe'
 import { observeTodoAdoption } from '@/mexerica/todo-policy/adoption'
+import { putBackHeld } from '@/mexerica/queue-delivery/holds'
 import { TriggerTimedOut } from '@/mexerica/trigger-timeout'
 import { createTurnRepeatGuard, turnQuietFrame } from '@/mexerica/turn-guards/frames'
 import { admitTurnToPause, startedByPerson } from '@/mexerica/turn-pause/admission'
@@ -174,7 +175,13 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
 
   appendAgentRunPhase(run, 'connecting-model')
   const [prepared, desktops] = await Promise.all([
-    preparePreviewTurn(args, executionId).then(brandPreparedTurn),
+    preparePreviewTurn(args, executionId)
+      .then(brandPreparedTurn)
+      .catch(async (error: unknown) => {
+        // What it folded in goes back; what started it is its caller's.
+        await putBackHeld(userId, sessionId, new Set(args.messages.map((message) => message.id)))
+        throw error
+      }),
     tracking,
   ])
   const clearActiveTurn = (options?: { preserveHandoff?: boolean }) =>
@@ -325,6 +332,7 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
               return delivery
             }
           : undefined,
+      beforePrompt: handOff.deliver,
       onPromptAccepted: wait
         ? () => {
             if (!receipt.deliveryId) return
