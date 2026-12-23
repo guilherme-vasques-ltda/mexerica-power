@@ -789,7 +789,7 @@ describe('the command line', () => {
 
     expect(code).toBe(0)
     expect(seen).toHaveLength(0)
-    expect(output).toMatch(/38 cenários, 152 chamadas, nenhuma feita/)
+    expect(output).toMatch(/40 cenários, 160 chamadas, nenhuma feita/)
     expect(output).not.toContain(TOKEN)
     expect(output).not.toContain(String(server.port))
   })
@@ -836,9 +836,9 @@ describe('the command line', () => {
     })
 
     expect(code).toBe(0)
-    // 38 scenarios x 2 variants x (2000 + 300).
+    // 40 scenarios x 2 variants x (2000 + 300).
     expect(output).toContain(
-      'Saída: até 174800 tokens (2000 por resposta, 300 por chamada do juiz).',
+      'Saída: até 184000 tokens (2000 por resposta, 300 por chamada do juiz).',
     )
     expect(seen).toHaveLength(0)
   })
@@ -872,7 +872,7 @@ describe('the command line', () => {
     const { output, code } = await cli(['--dry-run', '--samples', '3'])
 
     expect(code).toBe(0)
-    expect(output).toMatch(/38 cenários, 456 chamadas, nenhuma feita/)
+    expect(output).toMatch(/40 cenários, 480 chamadas, nenhuma feita/)
     expect(output).toContain(
       'Amostras: 3 por variante em cada cenário, cada uma julgada sozinha; temperatura da resposta: 0.7; do juiz: 0.',
     )
