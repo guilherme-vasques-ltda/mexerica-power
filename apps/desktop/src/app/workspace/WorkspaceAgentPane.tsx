@@ -20,6 +20,7 @@ import { ActivityDetailMenu } from '../../mexerica/activity-detail/ActivityDetai
 import { BergaFace, bergaSummary, bergaTitle } from '../../mexerica/berga/summary'
 import { TowerSidePanel, TowerToggle } from '../../mexerica/berga/TowerSide'
 import { BotTopicStrip } from '../../mexerica/bot-topics/BotTopicStrip'
+import { InterviewMenuItem } from '../../mexerica/bot-interview/InterviewEntry'
 import { useBotTopicOf } from '../../mexerica/bot-topics/topicOf'
 import { useBotTopicName } from '../../mexerica/bot-topics/topics'
 import { IncognitoSidePanel, IncognitoToggle } from '../../mexerica/private-room/Incognito'

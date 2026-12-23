@@ -11,9 +11,7 @@ import { VersionDiff } from '../text-compare/VersionDiff'
 import type { BotInterviewActions } from './useBotInterview'
 import type { Interview } from '../../../shared/mexerica/bot-interview'
 
-const spinner = (
-  <Loader2 aria-hidden className="size-3.5 animate-spin motion-reduce:animate-none" />
-)
+const spinner = <Loader2 aria-hidden className="size-3.5 animate-spin motion-reduce:animate-none" />
 
 /** What to improve, then the new instructions beside the current ones. Nothing changes until saved. */
 export function AdjustCase({

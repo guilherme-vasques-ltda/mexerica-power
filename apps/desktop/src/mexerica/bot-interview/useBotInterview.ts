@@ -4,7 +4,7 @@ import { api } from '../../api'
 import { parseAtlasError } from '../../api/errors'
 import { setChatInstructions } from '../../components/sidebar/agentSessions'
 import { toast } from '../../components/ui/toast'
-import { getLocale, t } from '../../i18n'
+import { locale, t } from '../../i18n'
 import { queryClient } from '../../lib/query/client'
 import { queryKeys } from '../../lib/query/keys'
 
@@ -59,7 +59,7 @@ export function useBotInterview({ teamId, sessionId }: InterviewBotRef) {
 
   const suggest = useMutation(
     {
-      mutationFn: () => window.api.mexericaSuggestInterviews({ ...bot, locale: getLocale() }),
+      mutationFn: () => window.api.mexericaSuggestInterviews({ ...bot, locale }),
       onError: (error) => explain(t('Could not suggest cases'), error),
     },
     queryClient,
