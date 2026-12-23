@@ -107,7 +107,8 @@ export type BotTranscription = {
   pending: boolean
 }
 
-export type DisconnectResult = 'unlinked' | 'stopped' | 'forgotten' | 'already-off'
+/** `content-left`: unlinked, with something not deleted on the bot's computer. */
+export type DisconnectResult = 'unlinked' | 'stopped' | 'forgotten' | 'already-off' | 'content-left'
 
 export type PairingEvent =
   | { type: 'qr'; qr: string }
@@ -228,10 +229,11 @@ export function parseTranscription(value: unknown): BotTranscription {
 }
 
 export function parseDisconnect(value: unknown): DisconnectResult {
-  return (
-    oneOf(['unlinked', 'stopped', 'forgotten', 'already-off'] as const, record(value).result) ??
-    'stopped'
-  )
+  const { result, contentLeft } = record(value)
+
+  if (contentLeft === true) return 'content-left'
+
+  return oneOf(['unlinked', 'stopped', 'forgotten', 'already-off'] as const, result) ?? 'stopped'
 }
 
 /** One server-sent event of the pairing stream; anything else (a ping) is null. */

@@ -309076,6 +309076,130 @@
         }
       }
     },
+    "Some WhatsApp data is still on the bot's computer. To try deleting it again, connect WhatsApp and disconnect it once more." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Algunos datos de WhatsApp siguen en el ordenador del bot. Para intentar borrarlos de nuevo, vincula WhatsApp y desvincúlalo otra vez."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Des données WhatsApp sont encore sur l’ordinateur du bot. Pour réessayer de les supprimer, connectez WhatsApp puis déconnectez-le à nouveau."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sebagian data WhatsApp masih ada di komputer bot. Untuk mencoba menghapusnya lagi, hubungkan WhatsApp lalu putuskan sekali lagi."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "WhatsAppのデータの一部がボットのコンピューターに残っています。もう一度削除するには、WhatsAppを接続してから、再度接続を解除してください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "일부 WhatsApp 데이터가 아직 봇 컴퓨터에 남아 있습니다. 다시 삭제하려면 WhatsApp을 연결한 다음 한 번 더 연결 해제하세요."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alguns dados do WhatsApp ainda estão no computador do bot. Para tentar apagá-los de novo, conecte o WhatsApp e desconecte-o mais uma vez."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ข้อมูล WhatsApp บางส่วนยังอยู่ในคอมพิวเตอร์ของบอท หากต้องการลองลบอีกครั้ง ให้เชื่อมต่อ WhatsApp แล้วยกเลิกการเชื่อมต่ออีกครั้ง"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "部分 WhatsApp 数据仍在机器人的电脑上。如需再次尝试删除，请连接 WhatsApp，然后再断开一次。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "部分 WhatsApp 資料仍在機器人的電腦上。如需再次嘗試刪除，請連結 WhatsApp，然後再中斷連結一次。"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "WhatsApp का कुछ डेटा अब भी बॉट के कंप्यूटर पर है। उसे फिर से हटाने की कोशिश के लिए WhatsApp को कनेक्ट करें और एक बार फिर डिस्कनेक्ट करें।"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alguns dados do WhatsApp ainda estão no computador do bot. Para tentar apagá-los de novo, ligue o WhatsApp e desligue-o mais uma vez."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alcuni dati di WhatsApp sono ancora sul computer del bot. Per riprovare a eliminarli, connetti WhatsApp e disconnettilo ancora una volta."
+          }
+        },
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "WhatsApp-এর কিছু ডেটা এখনও বটের কম্পিউটারে আছে। আবার মুছে ফেলার চেষ্টা করতে WhatsApp সংযুক্ত করে আরেকবার সংযোগ বিচ্ছিন্ন করুন।"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Часть данных WhatsApp осталась на компьютере бота. Чтобы снова попробовать их удалить, подключите WhatsApp и отключите его ещё раз."
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "WhatsApp کا کچھ ڈیٹا اب بھی بوٹ کے کمپیوٹر پر ہے۔ اسے دوبارہ حذف کرنے کی کوشش کے لیے WhatsApp کو منسلک کریں اور ایک بار پھر منقطع کریں۔"
+          }
+        },
+        "gn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Oĩ gueteri WhatsApp dato bot komputadórape. Eñeha’ã jey hag̃ua embogue, embojoaju WhatsApp ha eipe’a jey peteĩ jey."
+          }
+        },
+        "es-AR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Algunos datos de WhatsApp siguen en la computadora del bot. Para intentar borrarlos de nuevo, vinculá WhatsApp y desvinculalo otra vez."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Einige WhatsApp-Daten sind noch auf dem Computer des Bots. Um sie erneut zu löschen, verbinde WhatsApp und trenne es noch einmal."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Część danych WhatsApp nadal jest na komputerze bota. Aby ponownie spróbować je usunąć, połącz WhatsApp i rozłącz go jeszcze raz."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Частина даних WhatsApp залишилася на комп’ютері бота. Щоб знову спробувати їх видалити, підключіть WhatsApp і відключіть його ще раз."
+          }
+        }
+      }
+    },
     "The new version could not be checked. Check that its files are text. The installed version is unchanged." : {
       "localizations" : {
         "bn" : {

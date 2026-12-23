@@ -9519,6 +9519,7 @@
   "Social media": "โซเชียลมีเดีย",
   "Social networks and posts.": "เครือข่ายสังคมและโพสต์",
   "Some Bots’ settings could not be loaded.": "โหลดการตั้งค่าของ Bots บางตัวไม่ได้",
+  "Some WhatsApp data is still on the bot's computer. To try deleting it again, connect WhatsApp and disconnect it once more.": "ข้อมูล WhatsApp บางส่วนยังอยู่ในคอมพิวเตอร์ของบอท หากต้องการลองลบอีกครั้ง ให้เชื่อมต่อ WhatsApp แล้วยกเลิกการเชื่อมต่ออีกครั้ง",
   "Some checks haven't completed yet": "การตรวจสอบบางรายการยังไม่เสร็จ",
   "Some checks were not successful": "การตรวจสอบบางรายการไม่สำเร็จ",
   "Some checks were not successful, but merging is not blocked.": "การตรวจสอบบางรายการไม่สำเร็จ แต่การ merge ไม่ถูกบล็อก",

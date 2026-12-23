@@ -9519,6 +9519,7 @@
   "Social media": "社群媒體",
   "Social networks and posts.": "社群網路與貼文。",
   "Some Bots’ settings could not be loaded.": "無法載入部分 Bots 的設定。",
+  "Some WhatsApp data is still on the bot's computer. To try deleting it again, connect WhatsApp and disconnect it once more.": "部分 WhatsApp 資料仍在機器人的電腦上。如需再次嘗試刪除，請連結 WhatsApp，然後再中斷連結一次。",
   "Some checks haven't completed yet": "部分檢查尚未完成",
   "Some checks were not successful": "部分檢查未成功",
   "Some checks were not successful, but merging is not blocked.": "部分檢查未成功，但合併並未被封鎖。",

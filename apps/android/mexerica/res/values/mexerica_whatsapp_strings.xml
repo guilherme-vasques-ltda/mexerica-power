@@ -68,6 +68,7 @@
     <string name="mexerica_whatsapp_disconnect_title">Disconnect WhatsApp?</string>
     <string name="mexerica_whatsapp_disconnect_body">The bot stops reading and answering this number.</string>
     <string name="mexerica_whatsapp_disconnect_stopped">Disconnected here. If the phone still lists this device, remove it in WhatsApp > Linked devices.</string>
+    <string name="mexerica_whatsapp_disconnect_content_left">Some WhatsApp data is still on the bot\'s computer. To try deleting it again, connect WhatsApp and disconnect it once more.</string>
     <string name="mexerica_whatsapp_error_unavailable">WhatsApp is not available right now. Try again later.</string>
     <string name="mexerica_whatsapp_error_failed">WhatsApp did not answer. Try again.</string>
     <string name="mexerica_whatsapp_error_already_linked">This bot already has a number. Disconnect it first.</string>

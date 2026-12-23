@@ -66,6 +66,7 @@
     <string name="mexerica_whatsapp_disconnect_title">要中斷 WhatsApp 嗎？</string>
     <string name="mexerica_whatsapp_disconnect_body">機器人將停止讀取和回覆此號碼。</string>
     <string name="mexerica_whatsapp_disconnect_stopped">已在此處中斷。如果手機仍顯示此裝置，請在 WhatsApp > 已連結的裝置中移除。</string>
+    <string name="mexerica_whatsapp_disconnect_content_left">部分 WhatsApp 資料仍在機器人的電腦上。如需再次嘗試刪除，請連結 WhatsApp，然後再中斷連結一次。</string>
     <string name="mexerica_whatsapp_error_unavailable">WhatsApp 目前無法使用。請稍後再試。</string>
     <string name="mexerica_whatsapp_error_failed">WhatsApp 沒有回應。請再試一次。</string>
     <string name="mexerica_whatsapp_error_already_linked">此機器人已有號碼。請先中斷連接。</string>

@@ -9519,6 +9519,7 @@
   "Social media": "Réseaux sociaux",
   "Social networks and posts.": "Réseaux sociaux et publications.",
   "Some Bots’ settings could not be loaded.": "Impossible de charger les réglages de certains Bots.",
+  "Some WhatsApp data is still on the bot's computer. To try deleting it again, connect WhatsApp and disconnect it once more.": "Des données WhatsApp sont encore sur l’ordinateur du bot. Pour réessayer de les supprimer, connectez WhatsApp puis déconnectez-le à nouveau.",
   "Some checks haven't completed yet": "Certaines vérifications ne sont pas encore terminées",
   "Some checks were not successful": "Certaines vérifications ont échoué",
   "Some checks were not successful, but merging is not blocked.": "Certaines vérifications ont échoué, mais la fusion n’est pas bloquée.",

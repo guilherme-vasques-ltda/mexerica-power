@@ -15,6 +15,7 @@ import type { BridgeClient, BridgeEvents } from './bridge-client'
 import type { HostNoticeInbox, MessageNotice } from './host-inbox'
 import type { WhatsappNumber } from './numbers'
 import type { NumberStore } from './numbers'
+import type { Disconnected } from './routes'
 import type { PairingEvent, ServiceDeps } from './service-types'
 import type { Suspension } from './suspension'
 
@@ -165,15 +166,21 @@ export class HostWhatsappService {
     return answer.code
   }
 
-  async disconnect(number: WhatsappNumber, wipe: boolean): Promise<{ unlinked: boolean }> {
+  async disconnect(number: WhatsappNumber, wipe: boolean): Promise<Disconnected> {
     const client = await this.clientFor(number).catch(() => null)
     let unlinked = false
+    let contentLeft = false
 
     if (client) {
       unlinked = await client
         .request('account.logout', { account: number.botId, generation: number.generation })
         .then(() => true)
-        .catch(() => false)
+        .catch((error: unknown) => {
+          // The bridge says so only once WhatsApp unlinked it.
+          contentLeft = (error as { code?: unknown } | null)?.code === 'content_left'
+
+          return contentLeft
+        })
       if (!unlinked) {
         await client
           .request('account.stop', { account: number.botId, generation: number.generation })
@@ -182,7 +189,7 @@ export class HostWhatsappService {
     }
     await this.forget(number, wipe)
 
-    return { unlinked }
+    return { unlinked, ...(contentLeft ? { contentLeft: true as const } : {}) }
   }
 
   async forget(number: WhatsappNumber, wipe = false): Promise<void> {
@@ -276,12 +283,15 @@ export class HostWhatsappService {
     for (const transcript of await this.deps.notices.forgottenTranscripts(botId)) {
       const { chatKey, waId: id } = transcript
 
-      await client
-        .request('inbox.keepTranscript', { ...at, chatKey, id, text: null })
-        .catch((error: unknown) => {
+      const settled = await asked('inbox.keepTranscript', { chatKey, id, text: null }).catch(
+        (error: unknown) => {
           if (!goneThere(error)) throw error
-        })
-      await this.deps.notices.transcriptForgottenThere(botId, transcript)
+
+          return true
+        },
+      )
+
+      if (settled) await this.deps.notices.transcriptForgottenThere(botId, transcript)
     }
     const now = this.now().getTime()
     const days = chosenRetentionOf(number)

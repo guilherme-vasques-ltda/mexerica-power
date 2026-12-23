@@ -9519,6 +9519,7 @@
   "Social media": "ソーシャルメディア",
   "Social networks and posts.": "SNS と投稿。",
   "Some Bots’ settings could not be loaded.": "一部の Bots の設定を読み込めませんでした。",
+  "Some WhatsApp data is still on the bot's computer. To try deleting it again, connect WhatsApp and disconnect it once more.": "WhatsAppのデータの一部がボットのコンピューターに残っています。もう一度削除するには、WhatsAppを接続してから、再度接続を解除してください。",
   "Some checks haven't completed yet": "一部のチェックがまだ完了していません",
   "Some checks were not successful": "一部のチェックが成功しませんでした",
   "Some checks were not successful, but merging is not blocked.": "一部のチェックが成功しませんでしたが、マージはブロックされていません。",
