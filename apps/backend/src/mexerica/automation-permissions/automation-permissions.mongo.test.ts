@@ -346,6 +346,19 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('automation permissions', () => {
     expect((await list()).leftOut[1]?.steps[0]).toEqual({ ...folder, allowed: false })
   })
 
+  test('a step skipped after words of others is listed with nothing to allow for good', async () => {
+    const refused = { alwaysAsks: false, unanswered: false }
+
+    await automationRun(turn(), false)?.askOnly().leftOut(inside, refused)
+    expect((await list()).leftOut[0]?.steps).toEqual([{ kind: 'save_folder', allowed: false }])
+    await leftOutRuns().deleteMany({ teamId })
+    const run = automationRun(turn(), false)
+
+    run?.join()
+    await run?.leftOut(inside, refused)
+    expect((await list()).leftOut[0]?.steps).toEqual([{ kind: 'save_folder', allowed: false }])
+  })
+
   test('keeps ten steps of a run, the five latest runs, and none of a deleted automation', async () => {
     const run = automationRun(turn(), false)
 

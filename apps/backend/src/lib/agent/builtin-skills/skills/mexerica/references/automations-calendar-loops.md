@@ -101,6 +101,7 @@ At the end of that section, **What was left out** shows the latest runs (up to 5
 
 - A folder or site has **Allow**, which adds it to the list for the next runs, or says **Allowed now**.
 - Commands, sending, deleting and connected apps appear as **An action that always needs you**, without saying which one; the conversation has the details. They cannot be allowed here.
+- A step skipped after the Bot read something written by others, or after someone else spoke during the run, shows only its kind and **It cannot be allowed here**. The owner can still add the folder or site to the list by hand.
 - What you denied yourself is not listed.
 - **There is no way to redo only that step.** **Run now** repeats the whole job, including what already worked, so check first whether that would send or save something twice.
 

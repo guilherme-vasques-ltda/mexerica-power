@@ -36,6 +36,8 @@ export const isRehearsal = (messages: PendingUserMessage[]): boolean =>
 /** What a card may offer to allow for good: only in this automation, only this folder or site. */
 export type AutomationOffer = AutomationAction & { triggerId: string }
 
+type SkippedStep = { alwaysAsks: boolean; unanswered: boolean }
+
 /** What the permission bridge asks of a run. */
 export type RunPermissions = Pick<
   AutomationRun,
@@ -112,14 +114,20 @@ export class AutomationRun {
       decide: () => Promise.resolve(undefined),
       offer: () => undefined,
       askOnly: () => this.askOnly(),
-      leftOut: (toolCall, how) => this.leftOut(toolCall, how),
+      leftOut: (toolCall, how) => this.keepLeftOut(toolCall, how, true),
     }
   }
 
   /** Keeps a step that was not done, so its owner sees it and may allow it for the next runs. */
-  async leftOut(
+  leftOut(toolCall: OpenAbPermissionRequest['toolCall'], how: SkippedStep): Promise<void> {
+    return this.keepLeftOut(toolCall, how, false)
+  }
+
+  /** Like a card, it offers no folder or site to allow for good once the turn has words of others. */
+  private async keepLeftOut(
     toolCall: OpenAbPermissionRequest['toolCall'],
-    { alwaysAsks, unanswered }: { alwaysAsks: boolean; unanswered: boolean },
+    { alwaysAsks, unanswered }: SkippedStep,
+    onlyOnce: boolean,
   ): Promise<void> {
     const { sessionId: _sessionId, runtimeId: _runtimeId, ...scope } = this.scope
 
@@ -128,8 +136,10 @@ export class AutomationRun {
 
       // An automation deleted during its run keeps nothing.
       if (!(await standingAutomation(scope))) return
+      const target = action && !onlyOnce && !this.joined ? actionTarget(action) : undefined
+
       await recordLeftOut(scope, this.run, {
-        ...(action ? (actionTarget(action) ?? { kind: action.kind }) : {}),
+        ...(action ? (target ?? { kind: action.kind }) : {}),
         ...(unanswered ? { unanswered } : {}),
       })
     } catch (error) {

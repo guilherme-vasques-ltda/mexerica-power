@@ -230,6 +230,41 @@ test('choosing a folder is offered only on the computer of the Bot', async () =>
   assert.equal((last() as { onThisComputer?: boolean }).onThisComputer, true)
 })
 
+test('a folder already shown is allowed as shown, never looked up again', async () => {
+  here = { userId: 'u', deviceId: 'd' }
+  rows = [{ ...report, current: false }]
+  await mount()
+  await click('Allow again')
+  assert.deepEqual(last(), {
+    kind: 'allowAutomationAction',
+    triggerId: 'b'.repeat(24),
+    action: { kind: 'save_folder', target: '/Users/ana/R' },
+    onThisComputer: false,
+  })
+  await act(async () => unmount?.())
+  dom.document.body.replaceChildren()
+  rows = []
+  leftOut = [
+    {
+      id: 'r1',
+      at: '2026-12-22T11:00:00.000Z',
+      steps: [{ kind: 'save_folder', target: '/Users/ana/Out', allowed: false }],
+    },
+  ]
+  await mount()
+  await act(async () =>
+    [...dom.document.querySelectorAll('li button')]
+      .find((each) => each.textContent === 'Allow')
+      ?.dispatchEvent(new dom.Event('click', { bubbles: true })),
+  )
+  await settle()
+  assert.deepEqual((last() as { action?: unknown }).action, {
+    kind: 'save_folder',
+    target: '/Users/ana/Out',
+  })
+  assert.equal((last() as { onThisComputer?: boolean }).onThisComputer, false)
+})
+
 test('a folder that is not on this computer says so and keeps what was typed', async () => {
   here = { userId: 'u', deviceId: 'd' }
   refuse = { kind: 'allowAutomationAction', status: 422 }
