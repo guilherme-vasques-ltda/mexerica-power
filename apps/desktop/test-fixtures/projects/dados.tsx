@@ -8,7 +8,8 @@ import type { UserInfo } from '../../src/types'
 
 declare const __STORAGE_PREVIEW__: { rows: SavedRecord[]; databases: Usage[] }
 
-// Records written by the real local engine; `?empty` and `?failure` show the other states.
+// Records written by the real local engine; `?empty` and `?failure` show the other states,
+// `?management` the tab of Management.
 const params = new URLSearchParams(location.search)
 
 document.documentElement.classList.toggle('light', !params.has('dark'))
@@ -33,6 +34,14 @@ function answer(op: BotDataOp) {
 
 Object.assign(window, {
   api: {
+    mexericaStorageCapabilities: () =>
+      Promise.resolve({ botStorage: true, shared: false, quota: true }),
+    mexericaStorageQuota: () =>
+      Promise.resolve({
+        bytes: 1_288_490_189,
+        limitBytes: 5_368_709_120,
+        freeBytes: 4_080_218_931,
+      }),
     mexericaBotData: (op: BotDataOp) =>
       new Promise((resolve) => {
         resolve(answer(op))
@@ -40,6 +49,7 @@ Object.assign(window, {
   },
 })
 const { BotDataSection } = await import('../../src/mexerica/bot-data/BotDataSection')
+const { StorageTab } = await import('../../src/mexerica/admin/StorageTab')
 const { ToastProvider } = await import('../../src/components/ui/ToastProvider')
 
 createRoot(document.getElementById('root')!).render(
@@ -47,7 +57,7 @@ createRoot(document.getElementById('root')!).render(
     <ToastProvider>
       <main className="h-screen overflow-auto bg-main">
         <div className="mx-auto max-w-[960px] px-8 py-10">
-          <BotDataSection />
+          {params.has('management') ? <StorageTab /> : <BotDataSection />}
         </div>
       </main>
     </ToastProvider>

@@ -120,7 +120,7 @@ In a private chat, a Bot can keep dated numbers for you and add them up later: p
 
 - **Start:** ask in plain words, for example "Keep track of how many pages I read each day". The Bot shows a card with what it will keep and why; nothing is kept until you approve.
 - **Use:** "Save 24 pages for today", "Change that to 27", "How much did I read this week?". There is one whole number per item and day; for smaller amounts the Bot uses a smaller unit, such as grams, minutes or cents.
-- **Where it stays:** only on your computer, never in the cloud, and separate for each Bot. A Bot that runs on one of your computers keeps them there. Otherwise it uses the one computer you have on, or asks which one.
+- **Where it stays:** the saved records are only on your computer, separate for each Bot, with no copy on the server. What you tell the Bot and what it looks up are part of the chat, like any other message. A Bot that runs on one of your computers keeps them there. Otherwise it uses the one computer you have on, or asks which one.
 - **See and delete:** Mexerica Desktop on that computer, in **Settings > Files and storage > Local databases** (server administrators also have it in **Management > Storage**). Open a dataset to see each record, where it came from and why it was kept. **Preview cleanup** says how many records will go; only you can confirm, and it cannot be undone. A Bot can never delete.
 - **Limits:** 50 datasets for each Bot and 1,000 records for each dataset.
 - **Needs:** the latest Mexerica Desktop, open and signed in, on Mac, Windows or Linux. From a phone or the browser you can chat with the Bot as usual while that computer is on, but the screen exists only on Desktop. It does not work in groups, on schedules, or on a rented computer.
