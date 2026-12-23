@@ -63,9 +63,14 @@ export function createLiveController(options: LiveOptions) {
   let lastBargeInMs = 0
   let pause: LivePauseReason | null = null
   let muted = false
+  /** The session's pause took Live off the air, so continuing the session puts it back. */
+  let held = false
   let speaking = false
   let connecting = false
   const meter = createLiveMeter(now, options.capCents)
+
+  /** With the microphone muted and no screen there is nothing to put on the air. */
+  const silent = () => muted && !config?.videoEnabled
 
   function publish() {
     if (!scope) return null
@@ -73,7 +78,7 @@ export function createLiveController(options: LiveOptions) {
       scope,
       ++revision,
       config,
-      { connecting, muted, speaking, pause },
+      { connecting, muted, speaking, pause, comesBack: held },
       { framesSent, lastBargeInMs, ...meter.metrics() },
     )
     for (const listener of listeners) listener(snapshot)
@@ -104,6 +109,7 @@ export function createLiveController(options: LiveOptions) {
     if (!config || pause === reason) return
     if (pause && reason !== 'consent_revoked' && pause !== 'mic_muted') return
     pause = reason
+    held = false
     close()
     publish()
   }
@@ -120,6 +126,7 @@ export function createLiveController(options: LiveOptions) {
     if (scope?.sessionId !== next?.sessionId) {
       config = null
       pause = null
+      held = false
       muted = false
       framesSent = 0
       lastBargeInMs = 0
@@ -185,6 +192,7 @@ export function createLiveController(options: LiveOptions) {
     if (meter.reached(selected)) return fail('live_cost_cap')
     config = selected
     pause = null
+    held = false
     muted = keepMuted && muted
     connecting = true
     framesSent = 0
@@ -322,26 +330,41 @@ export function createLiveController(options: LiveOptions) {
     }
   }
 
+  /** Goes on by itself only after this pause, with the config, session and mute it had. */
+  function resume(reason: LivePauseReason) {
+    const grant = options.grant()
+
+    if (
+      pause !== reason ||
+      !config ||
+      isVoiceConnectionConfig(config) ||
+      stream ||
+      !grant ||
+      !sameScope(scope, grant)
+    )
+      return
+    if (options.consent && !options.consent(config)) pause = 'consent_revoked'
+    else if (meter.reached(config)) pause = 'cost_cap'
+    else if (silent()) pause = 'mic_muted'
+    else return void start(grant, config, true)
+    publish()
+  }
+
   return {
     sync,
     recheck: () => stream && config && check(stream, config),
-    /** Goes on by itself only after this pause, with the config, session and mute it had. */
-    resume(reason: LivePauseReason) {
-      const grant = options.grant()
-
-      if (
-        pause !== reason ||
-        !config ||
-        isVoiceConnectionConfig(config) ||
-        stream ||
-        !grant ||
-        !sameScope(scope, grant)
-      )
-        return
-      if (options.consent && !options.consent(config)) pause = 'consent_revoked'
-      else if (meter.reached(config)) pause = 'cost_cap'
-      else return void start(grant, config, true)
+    resume,
+    /** The session's pause is what holds Live now. A saved Voice connection asks for a click. */
+    hold() {
+      if (!pause || !config || isVoiceConnectionConfig(config) || held) return
+      held = true
       publish()
+    },
+    /** The session goes on: so does Live, if that pause is what held it. */
+    release() {
+      if (!held || !pause) return
+      held = false
+      resume(pause)
     },
     suspend,
     interrupt,
@@ -402,6 +425,7 @@ export function createLiveController(options: LiveOptions) {
       if (command.type === 'stopLive') {
         config = null
         pause = null
+        held = false
         close()
       } else if (command.type === 'bargeIn') await interrupt()
       else if (
