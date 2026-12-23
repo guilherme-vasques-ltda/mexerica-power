@@ -90,16 +90,19 @@ function HudShell({ api, conversationId, autoStart, now = Date.now, ...props }: 
   }, [selection])
   const dictation = useDictation({
     // What was said only ever fills a box. Sending it is the person's own Enter or click.
-    onText: useCallback((text: string, options?: { pointing?: boolean }) => {
-      const said = text.trim()
+    onText: useCallback(
+      (text: string, options?: { pointing?: boolean }) => {
+        const said = text.trim()
 
-      if (!said) return
-      if (options?.pointing && cropNow.current) setAsked({ of: cropNow.current, text: said })
-      else {
-        setDraft((kept) => (kept.trim() ? `${kept.trimEnd()} ${said}` : said))
-        setDictated((count) => count + 1)
-      }
-    }, []),
+        if (!said) return
+        if (options?.pointing && cropNow.current) setAsked({ of: cropNow.current, text: said })
+        else {
+          setDraft((kept) => (kept.trim() ? `${kept.trimEnd()} ${said}` : said))
+          setDictated((count) => count + 1)
+        }
+      },
+      [setDraft],
+    ),
   })
   const voice = useHudVoice(dictation, scene)
   const point = usePointExtras(api, snapshot)

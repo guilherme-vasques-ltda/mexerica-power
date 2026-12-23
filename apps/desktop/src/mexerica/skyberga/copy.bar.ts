@@ -4,6 +4,7 @@ import type { Locale } from '../../i18n/languages.ts'
 
 // The words of the Skyberga bar at the top of the screen.
 export const BAR_PT_BR = {
+  Ready: 'Pronto',
   Listening: 'Ouvindo',
   Speaking: 'Falando',
   'Getting ready': 'Preparando',
@@ -48,6 +49,7 @@ export type BarKey = keyof typeof BAR_PT_BR
 export const BAR_LOCALES: Record<Exclude<Locale, 'en'>, Record<BarKey, string>> = {
   'pt-BR': BAR_PT_BR,
   'pt-PT': {
+    Ready: 'Pronto',
     Listening: 'A ouvir',
     Speaking: 'A falar',
     'Getting ready': 'A preparar',
@@ -88,6 +90,7 @@ export const BAR_LOCALES: Record<Exclude<Locale, 'en'>, Record<BarKey, string>> 
     'Sending your screen': 'A enviar o seu ecrã',
   },
   es: {
+    Ready: 'Listo',
     Listening: 'Escuchando',
     Speaking: 'Hablando',
     'Getting ready': 'Preparando',
@@ -128,6 +131,7 @@ export const BAR_LOCALES: Record<Exclude<Locale, 'en'>, Record<BarKey, string>> 
     'Sending your screen': 'Enviando tu pantalla',
   },
   'es-AR': {
+    Ready: 'Listo',
     Listening: 'Escuchando',
     Speaking: 'Hablando',
     'Getting ready': 'Preparando',
@@ -168,6 +172,7 @@ export const BAR_LOCALES: Record<Exclude<Locale, 'en'>, Record<BarKey, string>> 
     'Sending your screen': 'Enviando tu pantalla',
   },
   fr: {
+    Ready: 'Prêt',
     Listening: 'À l’écoute',
     Speaking: 'Parle',
     'Getting ready': 'Préparation',
@@ -208,6 +213,7 @@ export const BAR_LOCALES: Record<Exclude<Locale, 'en'>, Record<BarKey, string>> 
     'Sending your screen': 'Envoi de votre écran',
   },
   it: {
+    Ready: 'Pronto',
     Listening: 'In ascolto',
     Speaking: 'Sto parlando',
     'Getting ready': 'Preparazione',
@@ -248,6 +254,7 @@ export const BAR_LOCALES: Record<Exclude<Locale, 'en'>, Record<BarKey, string>> 
     'Sending your screen': 'Invio dello schermo',
   },
   de: {
+    Ready: 'Bereit',
     Listening: 'Hört zu',
     Speaking: 'Spricht',
     'Getting ready': 'Wird vorbereitet',
@@ -288,6 +295,7 @@ export const BAR_LOCALES: Record<Exclude<Locale, 'en'>, Record<BarKey, string>> 
     'Sending your screen': 'Bildschirm wird gesendet',
   },
   pl: {
+    Ready: 'Gotowy',
     Listening: 'Słucham',
     Speaking: 'Mówię',
     'Getting ready': 'Przygotowuję',
@@ -327,6 +335,7 @@ export const BAR_LOCALES: Record<Exclude<Locale, 'en'>, Record<BarKey, string>> 
     'Sending your screen': 'Wysyłanie ekranu',
   },
   ru: {
+    Ready: 'Готов',
     Listening: 'Слушаю',
     Speaking: 'Говорю',
     'Getting ready': 'Готовлюсь',
@@ -367,6 +376,7 @@ export const BAR_LOCALES: Record<Exclude<Locale, 'en'>, Record<BarKey, string>> 
     'Sending your screen': 'Отправка экрана',
   },
   uk: {
+    Ready: 'Готовий',
     Listening: 'Слухаю',
     Speaking: 'Говорю',
     'Getting ready': 'Готуюся',
@@ -407,6 +417,7 @@ export const BAR_LOCALES: Record<Exclude<Locale, 'en'>, Record<BarKey, string>> 
     'Sending your screen': 'Надсилання екрана',
   },
   'zh-CN': {
+    Ready: '就绪',
     Listening: '正在听',
     Speaking: '正在说',
     'Getting ready': '正在准备',
@@ -444,6 +455,7 @@ export const BAR_LOCALES: Record<Exclude<Locale, 'en'>, Record<BarKey, string>> 
     'Sending your screen': '正在发送你的屏幕',
   },
   'zh-TW': {
+    Ready: '就緒',
     Listening: '正在聽',
     Speaking: '正在說',
     'Getting ready': '正在準備',
@@ -482,6 +494,7 @@ export const BAR_LOCALES: Record<Exclude<Locale, 'en'>, Record<BarKey, string>> 
     'Sending your screen': '正在傳送你的螢幕',
   },
   ja: {
+    Ready: '準備OK',
     Listening: '聞いています',
     Speaking: '話しています',
     'Getting ready': '準備中',
@@ -522,6 +535,7 @@ export const BAR_LOCALES: Record<Exclude<Locale, 'en'>, Record<BarKey, string>> 
     'Sending your screen': '画面を送信中',
   },
   ko: {
+    Ready: '준비됨',
     Listening: '듣는 중',
     Speaking: '말하는 중',
     'Getting ready': '준비 중',
@@ -562,6 +576,7 @@ export const BAR_LOCALES: Record<Exclude<Locale, 'en'>, Record<BarKey, string>> 
     'Sending your screen': '화면을 보내는 중',
   },
   th: {
+    Ready: 'พร้อม',
     Listening: 'กำลังฟัง',
     Speaking: 'กำลังพูด',
     'Getting ready': 'กำลังเตรียม',
@@ -601,6 +616,7 @@ export const BAR_LOCALES: Record<Exclude<Locale, 'en'>, Record<BarKey, string>> 
     'Sending your screen': 'กำลังส่งหน้าจอของคุณ',
   },
   id: {
+    Ready: 'Siap',
     Listening: 'Mendengarkan',
     Speaking: 'Berbicara',
     'Getting ready': 'Menyiapkan',
@@ -641,6 +657,7 @@ export const BAR_LOCALES: Record<Exclude<Locale, 'en'>, Record<BarKey, string>> 
     'Sending your screen': 'Mengirim layar Anda',
   },
   hi: {
+    Ready: 'तैयार',
     Listening: 'सुन रहा है',
     Speaking: 'बोल रहा है',
     'Getting ready': 'तैयारी हो रही है',
@@ -681,6 +698,7 @@ export const BAR_LOCALES: Record<Exclude<Locale, 'en'>, Record<BarKey, string>> 
     'Sending your screen': 'आपकी स्क्रीन भेजी जा रही है',
   },
   bn: {
+    Ready: 'প্রস্তুত',
     Listening: 'শুনছে',
     Speaking: 'বলছে',
     'Getting ready': 'প্রস্তুত হচ্ছে',
@@ -721,6 +739,7 @@ export const BAR_LOCALES: Record<Exclude<Locale, 'en'>, Record<BarKey, string>> 
     'Sending your screen': 'আপনার স্ক্রিন পাঠানো হচ্ছে',
   },
   ur: {
+    Ready: 'تیار',
     Listening: 'سن رہا ہے',
     Speaking: 'بول رہا ہے',
     'Getting ready': 'تیاری ہو رہی ہے',
@@ -761,6 +780,7 @@ export const BAR_LOCALES: Record<Exclude<Locale, 'en'>, Record<BarKey, string>> 
     'Sending your screen': 'آپ کی اسکرین بھیجی جا رہی ہے',
   },
   gn: {
+    Ready: 'Oĩma preparádo',
     Listening: 'Ohendu hína',
     Speaking: 'Oñe’ẽ hína',
     'Getting ready': 'Oñembosako’i hína',

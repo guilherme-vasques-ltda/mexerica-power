@@ -41,7 +41,10 @@ function rig(screens = [laptop, monitor]) {
       platform: 'darwin',
       spots: {
         get: (key) => saved.get(key) ?? null,
-        set: (key, spot) => void (spot ? saved.set(key, spot) : saved.delete(key)),
+        set: (key, spot) => {
+          if (spot) saved.set(key, spot)
+          else saved.delete(key)
+        },
       },
     },
   )

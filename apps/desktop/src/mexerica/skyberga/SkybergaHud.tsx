@@ -1,12 +1,13 @@
 import clsx from 'clsx'
 import { useImperativeHandle, useRef, useState } from 'react'
 
-import { Button } from '../../components/ui/button'
 import { isExecutionMode } from '../../../../../packages/skyberga/src/v1.3.ts'
 
-import { liveNeedsPerson } from './bar-view.ts'
+import { barBodyView, liveNeedsPerson } from './bar-view.ts'
+import { BarBody } from './BarBody'
 import { canResumeSession } from './bridge.ts'
 import { sky } from './copy.ts'
+import { headerOf } from './hud-header.ts'
 import { hudView, refusedView } from './hud-view.ts'
 import { HudBody } from './HudBody'
 import { HudComposer } from './HudComposer'
@@ -27,7 +28,6 @@ import type {
   SkybergaShortcuts,
 } from './bridge.ts'
 import type { HudAction } from './hud-copy.ts'
-import type { HudView } from './hud-view.ts'
 import type { HudVoice } from './HudComposer'
 import type { ModeQuestion, SkybergaMode } from './mode.ts'
 import type { HudLive } from './useHudLive.ts'
@@ -158,35 +158,6 @@ function useHudControls(props: SkybergaHudViewProps, modeLocked: boolean) {
   }
 }
 
-/** While Live is on there is something to stop, whatever the session is doing. */
-function headerOf(
-  view: HudView,
-  { live, voice, snapshot, cornerStatus }: SkybergaHudViewProps,
-): HudView {
-  const header = live?.entry.on ? { ...view, headerAction: 'stop' as const } : view
-  const phase = live?.view.phase
-
-  if (
-    (!snapshot || snapshot.state === 'idle') &&
-    (phase === 'paused' || phase === 'connecting' || phase === 'unknown' || live?.error)
-  )
-    return { ...header, title: sky('Live'), subtitle: '' }
-
-  if (!cornerStatus) return header
-
-  if (
-    voice?.recording ||
-    (live?.view.phase === 'listening' &&
-      live.view.media.some(({ kind, state }) => kind === 'mic' && state === 'live'))
-  )
-    return { ...header, title: sky('Listening') }
-  if (snapshot?.state === 'observing' && snapshot.activity !== 'highlighting')
-    return { ...header, title: sky('Thinking') }
-  if (snapshot?.state === 'idle' && !live?.entry.on) return { ...header, title: sky('Ready') }
-
-  return header
-}
-
 /** The view of a snapshot, or of a refusal when there is no session to show. */
 function viewOf({ snapshot, refused, shortcuts }: SkybergaHudViewProps) {
   const options = { pointShortcut: shortcuts?.pointAndAsk }
@@ -226,46 +197,38 @@ export function SkybergaHudView(props: SkybergaHudViewProps) {
   )
   const { inBar } = props
 
-  if (inBar) {
-    const { open, small } = inBar
-    const failed = view.notice?.kind === 'error' ? view.notice : null
+  const body = (
+    <HudBody
+      snapshot={snapshot}
+      view={inBar ? barBodyView(view, inBar.open) : view}
+      refused={refusedLine}
+      resuming={props.resuming ?? false}
+      confirmingMode={controls.confirmingMode}
+      focusShortcut={shortcuts?.focusHud}
+      now={now}
+      approvalRef={controls.approvalRef}
+      onApproval={props.onApproval}
+      onNoticeAction={controls.onNoticeAction}
+      onModeAnswer={controls.answerMode}
+    />
+  )
+  const verified = props.verification && <VerifyNotice notice={props.verification} />
 
+  if (inBar)
     return (
-      <div
-        data-bar-body={open ? 'open' : 'needs'}
-        data-state={snapshot?.state ?? 'none'}
-        className="max-w-full pb-1 empty:hidden"
+      <BarBody
+        open={inBar.open}
+        state={snapshot?.state ?? 'none'}
+        onClearInk={!inBar.small && (props.inkCount ?? 0) > 0 ? props.onClearInk : undefined}
       >
-        {!small && props.onClearInk && (props.inkCount ?? 0) > 0 && (
-          <Button variant="secondary" size="xs" className="mx-3 my-1" onClick={props.onClearInk}>
-            {sky('Clear drawings')}
-          </Button>
-        )}
-        <HudBody
-          snapshot={snapshot}
-          view={{
-            ...view,
-            notice: failed,
-            ...(open ? {} : { hint: null, summary: null, evidence: null }),
-          }}
-          refused={refusedLine}
-          resuming={props.resuming ?? false}
-          confirmingMode={controls.confirmingMode}
-          focusShortcut={shortcuts?.focusHud}
-          now={now}
-          approvalRef={controls.approvalRef}
-          onApproval={props.onApproval}
-          onNoticeAction={controls.onNoticeAction}
-          onModeAnswer={controls.answerMode}
-        />
-        {props.verification && <VerifyNotice notice={props.verification} />}
-        {props.live && (open || liveNeedsPerson(props.live, snapshot)) && (
+        {body}
+        {verified}
+        {props.live && (inBar.open || liveNeedsPerson(props.live, snapshot)) && (
           <LiveStrip live={props.live} />
         )}
-        {open && composer}
-      </div>
+        {inBar.open && composer}
+      </BarBody>
     )
-  }
   const header = headerOf(view, props)
 
   return (
@@ -288,20 +251,8 @@ export function SkybergaHudView(props: SkybergaHudViewProps) {
         onPress={header.headerAction === 'stop' ? props.onStop : props.onClose}
       />
       <HudLine view={view} />
-      <HudBody
-        snapshot={snapshot}
-        view={view}
-        refused={refusedLine}
-        resuming={props.resuming ?? false}
-        confirmingMode={controls.confirmingMode}
-        focusShortcut={shortcuts?.focusHud}
-        now={now}
-        approvalRef={controls.approvalRef}
-        onApproval={props.onApproval}
-        onNoticeAction={controls.onNoticeAction}
-        onModeAnswer={controls.answerMode}
-      />
-      {props.verification && <VerifyNotice notice={props.verification} />}
+      {body}
+      {verified}
       {props.live && <LiveStrip live={props.live} />}
       {composer}
     </section>

@@ -125,6 +125,11 @@ function Words({ view, small }: Pick<SkybergaBarProps, 'view' | 'small'>) {
           {view.detail}
         </p>
       )}
+      {!small && view.back && (
+        <p data-bar-back className="break-words text-[12px] leading-4 text-secondary">
+          {view.back}
+        </p>
+      )}
     </div>
   )
 }

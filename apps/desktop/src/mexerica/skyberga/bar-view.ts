@@ -1,6 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // What the bar at the top of the screen says, in a few words. Pure, like `hud-view.ts`.
 import { canResumeSession } from './bridge.ts'
+import { COMES_BACK } from './live-view.ts'
 import { captionTail } from './useLiveCaptions.ts'
 import { sky, skyLanguage } from './copy.ts'
 
@@ -20,6 +21,8 @@ export type BarView = {
   /** The title of the bar when it is small: the state alone. */
   short: string
   detail: string | null
+  /** What Continue also puts back on the air. */
+  back: string | null
   /** The last thing said, while Live is on the air. */
   said: { who: 'user' | 'model'; text: string } | null
   /** What Live is sending right now. */
@@ -97,10 +100,11 @@ type Part = Pick<BarView, 'mascot' | 'tone' | 'title'> & Partial<BarView>
 
 function pausedPart(
   snapshot: Extract<SessionSnapshot, { state: 'paused_human' }>,
-  by: BarUpdate['by'],
+  { live, update = NO_ACTIVITY }: BarInput,
   say: (key: SkyKey) => string,
 ): Part {
   const { pauseReason } = snapshot
+  const back = live?.view.pause?.comesBack
   const secure = pauseReason === 'secureInput'
   const lost = pauseReason === 'tapLost' || pauseReason === 'disconnected'
 
@@ -108,16 +112,23 @@ function pausedPart(
     mascot: secure ? 'precisa-resposta' : 'dormindo',
     tone: secure ? 'attention' : 'warning',
     title: say(
-      by === 'voice' && pauseReason === 'manual' ? 'Interrupted (voice)' : PAUSED[pauseReason],
+      update.by === 'voice' && pauseReason === 'manual'
+        ? 'Interrupted (voice)'
+        : PAUSED[pauseReason],
     ),
     short: say(secure ? 'I need you' : 'Interrupted'),
-    detail: say(
-      secure
-        ? 'Leave the password field, then choose Continue.'
-        : lost
-          ? 'I stopped to be safe. Continue comes back when I can go on.'
-          : 'I stopped. Choose Continue when you want me back.',
-    ),
+    // What comes back already says that Continue goes on, so it takes the place of that line.
+    detail:
+      back && !secure && !lost
+        ? null
+        : say(
+            secure
+              ? 'Leave the password field, then choose Continue.'
+              : lost
+                ? 'I stopped to be safe. Continue comes back when I can go on.'
+                : 'I stopped. Choose Continue when you want me back.',
+          ),
+    back: back ? say(COMES_BACK[back]) : null,
     action: 'resume',
   }
 }
@@ -173,7 +184,7 @@ function partOf(input: BarInput, say: (key: SkyKey) => string): Part {
     case 'confirming_crop':
       return { ...asking, detail: say('Answer below.') }
     case 'paused_human':
-      return pausedPart(snapshot, update.by, say)
+      return pausedPart(snapshot, input, say)
     case 'error':
       return failed
     case 'stopped':
@@ -202,6 +213,7 @@ export function barView(input: BarInput): BarView {
   return {
     running: false,
     detail: null,
+    back: null,
     action: 'pause',
     end: 'stop',
     ...part,
@@ -223,5 +235,14 @@ export function barView(input: BarInput): BarView {
       snapshot?.state === 'error' ||
       (snapshot?.state === 'paused_human' && snapshot.pauseReason === 'secureInput') ||
       liveNeedsPerson(live, snapshot),
+  }
+}
+
+/** The bar already says the state, so its body keeps only failures, and hints only while open. */
+export function barBodyView<V extends { notice: { kind: string } | null }>(view: V, open: boolean) {
+  return {
+    ...view,
+    notice: view.notice?.kind === 'error' ? view.notice : null,
+    ...(open ? {} : { hint: null, summary: null, evidence: null }),
   }
 }

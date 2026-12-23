@@ -73,7 +73,6 @@ export const skyLanguage = (): SkyLanguage => locale
 export function sky(key: SkyKey, vars?: SkyVars, language: SkyLanguage = skyLanguage()): string {
   if (
     key === 'Open Skyberga' ||
-    key === 'Ready' ||
     key === 'Thinking' ||
     key === 'Change or remove key' ||
     key === 'Only filtered screen labels go to TypeSafe. Never what you typed.'

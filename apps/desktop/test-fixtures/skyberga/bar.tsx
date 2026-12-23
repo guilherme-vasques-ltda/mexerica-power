@@ -18,6 +18,8 @@ document.body.style.overflow = 'auto'
 const { SkybergaBar } = await import('../../src/mexerica/skyberga/SkybergaBar')
 const { SkybergaHudApp } = await import('../../src/mexerica/skyberga/SkybergaHudApp')
 const { barView, NO_ACTIVITY } = await import('../../src/mexerica/skyberga/bar-view')
+const { sky } = await import('../../src/mexerica/skyberga/copy')
+const { COMES_BACK } = await import('../../src/mexerica/skyberga/live-view')
 const { createMemoryBridge } = await import('../../src/mexerica/skyberga/memory-bridge')
 const { createMemorySettingsBridge } = await import('../../src/mexerica/skyberga/memory-settings')
 const { skybergaFixtures: f } = await import('../../../../packages/skyberga/src/fixtures')
@@ -56,10 +58,11 @@ function Bar({
   of,
   small = false,
   onAir = false,
+  back = null,
   ...update
-}: { of: unknown; small?: boolean; onAir?: boolean } & Update) {
+}: { of: unknown; small?: boolean; onAir?: boolean; back?: string | null } & Update) {
   const now = { ...NO_ACTIVITY, ...update }
-  const view = barView({ snapshot: of as Snapshot, update: now })
+  const view = { ...barView({ snapshot: of as Snapshot, update: now }), back }
 
   return (
     <SkybergaBar
@@ -118,7 +121,7 @@ createRoot(root).render(
       <Bar of={f.idle} needs="O portal pediu a senha. Digite na página." />
     </Screen>
     <Screen name="Interrupted by voice">
-      <Bar of={paused('manual')} by="voice" />
+      <Bar of={paused('manual')} by="voice" back={sky(COMES_BACK.both)} />
     </Screen>
     <Screen name="Password field">
       <Bar of={f.secure_input} />

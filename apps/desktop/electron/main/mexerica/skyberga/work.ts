@@ -133,7 +133,9 @@ export function createWork(controller: Sessions, readyMs = READY_MS) {
     onActivity(listener: () => void) {
       listeners.add(listener)
 
-      return () => void listeners.delete(listener)
+      return () => {
+        listeners.delete(listener)
+      }
     },
     /** For work that outlives a pause: it ends only when the session does. */
     signal,

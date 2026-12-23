@@ -138,6 +138,9 @@ test('every word of the bar is in the 21 languages', () => {
       assert.ok(text.trim(), `${code}: ${key}`)
       assert.deepEqual(holes(text), holes(key), `${code}: ${key}`)
     }
+    const idle = barView({ snapshot: fixtures.idle!, language: code })
+
+    assert.equal(idle.title, BAR_LOCALES[code].Ready, `${code}: the bar uses its own words`)
   }
 })
 
@@ -176,6 +179,27 @@ test('it shows what Live is sending whatever Skyberga is doing', () => {
   assert.deepEqual(onAir('live', 'live'), { mic: true, screen: true })
   assert.deepEqual(onAir('muted', 'live'), { mic: false, screen: true })
   assert.deepEqual(barView({ snapshot: fixtures.acting! }).onAir, { mic: false, screen: false })
+})
+
+test('a pause says what Continue also puts back on the air', () => {
+  const back = (reason: string, comesBack: 'mic' | 'both' | null) =>
+    barView({
+      snapshot: paused(reason),
+      live: {
+        view: { phase: 'paused', media: [], pause: { reason: 'user_interrupted', comesBack } },
+        captions: {},
+        question: null,
+        setup: null,
+        error: null,
+        preparingVoiceConnection: false,
+      } as unknown as NonNullable<Parameters<typeof barView>[0]['live']>,
+      language: 'pt-BR',
+    }).back
+
+  assert.match(back('manual', 'both') ?? '', /^O microfone e a tela voltam junto com o Skyberga\./)
+  assert.match(back('secureInput', 'mic') ?? '', /^O microfone volta junto com o Skyberga\./)
+  assert.equal(back('manual', null), null)
+  assert.equal(barView({ snapshot: paused('manual') }).back, null)
 })
 
 test('a pause says where it came from', () => {

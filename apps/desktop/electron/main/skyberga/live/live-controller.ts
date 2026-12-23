@@ -354,9 +354,13 @@ export function createLiveController(options: LiveOptions) {
     sync,
     recheck: () => stream && config && check(stream, config),
     resume,
-    /** The session's pause is what holds Live now. A saved Voice connection asks for a click. */
-    hold() {
+    /**
+     * The session's pause is what holds Live now, unless Live had stopped for a reason of its own
+     * and only took the session with it. A saved Voice connection asks for a click.
+     */
+    hold(reason: LivePauseReason) {
       if (!pause || !config || isVoiceConnectionConfig(config) || held) return
+      if (pause !== reason && pause !== 'user_interrupted') return
       held = true
       publish()
     },

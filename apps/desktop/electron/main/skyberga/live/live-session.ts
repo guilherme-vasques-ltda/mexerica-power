@@ -36,7 +36,7 @@ export function followSession(live: Live) {
       before.state !== 'live_off' &&
       (before.state !== 'live_paused' || before.pausedReason === 'user_interrupted')
     )
-      live.hold()
+      live.hold(reasonOf(snapshot))
     if (snapshot.state === 'idle') live.release()
   }
 }

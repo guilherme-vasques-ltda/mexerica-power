@@ -54,6 +54,19 @@ screen again before acting. A step cut by a pause may have gone out (`uncertainE
 send it again without looking. Work that outlives a pause uses `work.signal(sessionId)`, which
 ends only with the session. Live follows the same pause through `live-session.ts`.
 
+Say what is happening with `work.step(text, { hold })` and what the person has to do with
+`work.needs(text)`; `null` clears either. Both arrive translated, with no password and nothing the
+person typed. `hold` marks an action that goes on until told to stop. `work.pause(by)` says where the
+pause came from: `voice`, `button` or `keyboard`. The session's end clears all of it.
+
+## The bar (`bar-place.ts`, `bar-host.ts`)
+
+The panel is a bar at the top centre of the screen Skyberga works on, or where the person dragged
+it on that screen. The page only reports the gesture; main moves the window and keeps the places in
+`skyberga-bar.json`. A place on a monitor that is gone is not used. The camera housing is worked out
+from the shape of the built-in screen, with no native call. While the bar is visible it shows what
+Live sends, so the menu bar item stays away.
+
 ## Resume readiness (IPC v2)
 
 Call `disconnect()` on transport loss and `reconnect()` after the authenticated transport

@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 380] -- The engine card (MEP-1078) is wired with the other settings. */
+/* eslint max-lines: ["error", 385] -- The engine card (MEP-1078) and the bar are wired with the rest. */
 import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import {
@@ -8,7 +8,6 @@ import {
   globalShortcut,
   ipcMain,
   powerMonitor,
-  screen,
   session,
   systemPreferences,
 } from 'electron'
@@ -18,7 +17,7 @@ import { serveAppAssets } from '../../app-protocol.ts'
 import { onComputerAccessRevoked } from '../../local-runtime/computer-access.ts'
 import { getLocalRuntimeState } from '../../local-runtime/index.ts'
 import { allowsSessionMode, isExecutionMode } from '../../../../../../packages/skyberga/src/v1.3.ts'
-import { createBarSpots } from './bar-spots.ts'
+import { createBarHost } from './bar-host.ts'
 import { registerAvailability } from './availability.ts'
 import { personalConnectionTests } from './decision-providers.ts'
 import { appUrl, createDesktopSession } from './desktop-session.ts'
@@ -58,8 +57,7 @@ export function startSkyberga({ stopLive }: { stopLive?: () => void } = {}) {
   let activation = 0
   let accelerator: string | undefined
   const idle = createIdleStop(stop)
-  const barSpots = createBarSpots(core.dir)
-  const screensChanged = () => state.hud?.screensChanged()
+  const bar = createBarHost(core.dir, state)
 
   function trusted(sender: WebContents): TrustedFrame | undefined {
     const win = BrowserWindow.fromWebContents(sender)
@@ -308,13 +306,7 @@ export function startSkyberga({ stopLive }: { stopLive?: () => void } = {}) {
       idle.start()
       bindShortcut()
       const panel = createSkybergaHudWindow(BrowserWindow, {
-        bar: {
-          screens: () => screen.getAllDisplays(),
-          cursor: () => screen.getCursorScreenPoint(),
-          spots: barSpots,
-          platform: process.platform,
-          moved: () => state.barMoved?.(),
-        },
+        bar: bar.options,
         document: HUD_URL,
         partition,
         preload: join(dirname(fileURLToPath(import.meta.url)), 'preload.cjs'),
@@ -338,9 +330,7 @@ export function startSkyberga({ stopLive }: { stopLive?: () => void } = {}) {
     state.hud?.setClickThrough(!state.measured || snapshot.state === 'pointing')
     voice.refresh()
   })
-  screen.on('display-added', screensChanged)
-  screen.on('display-removed', screensChanged)
-  screen.on('display-metrics-changed', screensChanged)
+
   const detach = attachSkyberga({
     locked: () => Boolean(controller.grant()),
     request: live.request,
@@ -362,9 +352,7 @@ export function startSkyberga({ stopLive }: { stopLive?: () => void } = {}) {
       if (state.closed) return
       state.closed = true
       stopLive?.()
-      screen.off('display-added', screensChanged)
-      screen.off('display-removed', screensChanged)
-      screen.off('display-metrics-changed', screensChanged)
+      bar.dispose()
       detach()
       offAuth()
       offAccess()
