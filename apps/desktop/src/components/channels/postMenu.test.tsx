@@ -123,3 +123,13 @@ test('no eligible Bot or no support on the server: the menu stays as it was', ()
     ['copy', 'sep', 'reply'],
   )
 })
+
+test('Mark as unread from here comes after Reply, before the notebook', () => {
+  const marking = [{ key: 'mark-unread', label: 'Mark as unread from here', onSelect: ignore }]
+  const takeHome = { bots: [{ sessionId: 'b1', title: 'Berga' }], onTake: ignore }
+
+  assert.deepEqual(
+    keys(postMenuItems({ selection: '', text: 'whole', reply, takeHome, marking }, ignore)),
+    ['copy', 'sep', 'reply', 'mark-unread', 'sep-take-home', 'take-home'],
+  )
+})

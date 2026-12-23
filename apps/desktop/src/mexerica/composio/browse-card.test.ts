@@ -21,6 +21,14 @@ test('cards keep their order, sort by name, or put the connected ones first in t
   assert.deepEqual(names(cards), ['Slack', 'Asana', 'Discord', 'Zoom'], 'the list is not changed')
 })
 
+test('cards that cannot connect yet come after the rest, except by name', () => {
+  const cards = [{ ...card('Conty'), waiting: true }, card('Slack'), card('Asana', true)]
+
+  assert.deepEqual(names(sortCards(cards, 'default')), ['Slack', 'Asana', 'Conty'])
+  assert.deepEqual(names(sortCards(cards, 'connected')), ['Asana', 'Slack', 'Conty'])
+  assert.deepEqual(names(sortCards(cards, 'name')), ['Asana', 'Conty', 'Slack'])
+})
+
 test('the tabs keep every card, the connected ones, or the shared ones', () => {
   const cards = [card('Slack'), card('Asana', true), card('Zoom', true, true)]
 

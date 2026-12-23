@@ -197,6 +197,11 @@ swiftc -parse-as-library -default-isolation MainActor nuphos-ios/Mexerica/Mexeri
 swiftc -parse-as-library -default-isolation MainActor nuphos-ios/Mexerica/MexericaNoRedirect.swift nuphos-ios/Mexerica/BotFiles/BotStorage.swift \
   nuphos-ios/Mexerica/BotFiles/BotStorageAPI.swift nuphos-ios/Mexerica/BotFiles/StoragePlaces.swift nuphos-ios/Mexerica/BotFiles/MyStorage.swift \
   tests/MyStorageTests.swift -o "$test_dir/my-storage-tests"
+# Folders of a Bot's files, and renaming and moving what is in them, both ways (MEP-1805).
+swiftc -parse-as-library -default-isolation MainActor nuphos-ios/Mexerica/MexericaNoRedirect.swift nuphos-ios/Mexerica/BotFiles/BotStorage.swift \
+  nuphos-ios/Mexerica/BotFiles/BotStorageAPI.swift nuphos-ios/Mexerica/BotFiles/StoragePlaces.swift nuphos-ios/Mexerica/BotFiles/MyStorage.swift \
+  nuphos-ios/Mexerica/BotFiles/BotFolders.swift tests/BotFoldersTests.swift -o "$test_dir/bot-folders-tests"
+"$test_dir/bot-folders-tests"
 "$test_dir/my-storage-tests"
 # The iPhone's side of the device apps contract, both ways (MEP-194).
 swiftc -parse-as-library -default-isolation MainActor nuphos-ios/Mexerica/DeviceApps/MexericaDeviceAppsWire.swift \
@@ -237,6 +242,7 @@ chat_sources=(
   nuphos-ios/Services/NuphosAPIBase.swift \
   nuphos-ios/Views/OnboardingLanguage.swift \
   nuphos-ios/Services/Chat/ToolRuns.swift \
+  nuphos-ios/Mexerica/ChatUI/UICatalog.swift nuphos-ios/Mexerica/ChatUI/UIBlock.swift nuphos-ios/Mexerica/ChatUI/ReplyCards.swift \
   Shared/SessionLink.swift \
   nuphos-ios/Models/Channel.swift \
   nuphos-ios/Mexerica/ReplyFailure/MexericaReplyFailure.swift \
@@ -250,6 +256,7 @@ chat_sources=(
   nuphos-ios/Services/Chat/MarkdownImages.swift \
   nuphos-ios/Services/Chat/Visualize.swift \
   nuphos-ios/Models/AgentConversation.swift \
+  nuphos-ios/Mexerica/QuestionExplain/QuestionExplanation.swift nuphos-ios/Mexerica/QuestionExplain/QuestionExplainAPI.swift \
   nuphos-ios/Mexerica/NextPrompt/NextPrompt.swift \
   nuphos-ios/Services/ConversationNesting.swift \
   nuphos-ios/Services/Chat/BotQuestions.swift \
@@ -331,7 +338,6 @@ swiftc -target arm64-apple-ios18.0-macabi -sdk "$macos_sdk" -Fsystem "$macos_sdk
   nuphos-ios/Services/AgentStore.swift \
   nuphos-ios/Mexerica/ApprovalDefault/ApprovalDefault.swift nuphos-ios/Mexerica/ApprovalDefault/ApprovalDefaultModel.swift \
   nuphos-ios/Services/Chat/ChatSession.swift \
-  nuphos-ios/Mexerica/ChatUI/UICatalog.swift nuphos-ios/Mexerica/ChatUI/UIBlock.swift \
   nuphos-ios/Mexerica/NextPrompt/NextPromptAPI.swift \
   nuphos-ios/Mexerica/MexericaChatQueue.swift \
   nuphos-ios/Services/Chat/UIStreamReducer.swift \

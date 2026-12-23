@@ -5,14 +5,15 @@ Installed from **Plugins → WhatsApp** (`whatsapp-bridge`), which runs as a sep
 - **Important warning:** this is **not** an official Meta/WhatsApp Business API integration. Mexerica shows a mandatory risk notice recommending a **dedicated phone number** for your Bot.
 - **Two run modes:**
   - **Server mode:** bridge talks to the backend over a local Unix socket; session is encrypted in MongoDB with AES-256-GCM.
-  - **Host mode (on the Bot's computer):** Desktop or CLI runs the bridge locally over stdio; session and inbox stay local and sealed on that computer, sending only HMAC chat keys to the server.
+  - **Host mode (on the Bot's computer):** Desktop or CLI runs the bridge locally over stdio; session and inbox stay local and sealed on that computer, sending the server HMAC chat keys and, for media, its kind, length and size. Received files go to the Bot's storage when storage is on.
 - **Pairing:** QR code or pairing code.
 - **Cautious defaults per Bot (`Bot settings → WhatsApp`):**
   - Wake mode: **`on-demand`** (options: `on-demand`, `each-message`, or `interval` 15–1,440 min, default 60).
   - Power: **`view`** (read-only; options: `view`, `reply-direct`, `reply-groups`).
   - Send mode: **`ask`** (always asks your approval before sending; option: `auto`).
   - Inbox retention: **7, 30 (default), or 90 days**. Recent history import is only readable by the Bot if explicitly enabled.
-  - Audio/video transcription: saved sealed directly onto the incoming message.
+  - Audio/video transcription: saved sealed directly onto the incoming message. In host mode the text stays on the Bot's computer and shows while that computer is on; if it is off for over an hour after the audio arrives, the transcription ends as failed.
+  - Sending files (host mode): in its own conversation with you, the Bot can send a photo, video, audio or document kept in its **Files** to a marked contact, under the same power, send mode and pace settings as text. Server mode and replies the Bot starts on its own when a message wakes it stay text only.
 - **Built-in send rate limits:** wait **20 s** after the contact's last message (0–600 s), max **3 replies/min** (1–20), **30 s** gap per contact (0–3,600 s), **10 s** gap across all chats (0–600 s).
 
 ## Meeting Bots (Recall.ai)

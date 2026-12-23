@@ -3,7 +3,10 @@ import {
   describeStoppedTurn,
 } from '../../../lib/agentStopNotification.ts'
 
-import type { StopNotificationMessage } from '../../../lib/agentStopNotification.ts'
+import type {
+  StopNotification,
+  StopNotificationMessage,
+} from '../../../lib/agentStopNotification.ts'
 
 // The backend persists the assistant turn in its own onFinish, which races the
 // trailing `end` frame the renderer sees. A transcript fetched too early still
@@ -21,7 +24,7 @@ export async function buildClosedConversationNotification(args: {
   title: string
   fetchMessages: () => Promise<readonly StopNotificationMessage[]>
   wait?: (ms: number) => Promise<void>
-}): Promise<{ title: string; body: string }> {
+}): Promise<StopNotification> {
   const { title, fetchMessages, wait = sleep } = args
   let messages: readonly StopNotificationMessage[] = []
 

@@ -365,6 +365,8 @@ describe('classifyCommand', () => {
   })
 })
 
+const FOLDERS = Array.from({ length: 30 }, (_, at) => `f${String(at)}`)
+
 describe('a command longer to follow than to write', () => {
   test.each([
     ['repeated launchers', 'env '.repeat(8000)],
@@ -372,6 +374,10 @@ describe('a command longer to follow than to write', () => {
     ['a script from many places', `parallel ${'-a b '.repeat(3000)}`],
     ['one script for many words', `parallel ${'a '.repeat(500)}::: ${'b '.repeat(500)}`],
     ['scripts inside scripts', 'eval '.repeat(1000)],
+    [
+      'one command from many folders',
+      `${FOLDERS.map((name) => 'cd /' + name).join(';')};${'env '.repeat(31)}curl ${'-d a '.repeat(500)}`,
+    ],
     ['a long pipeline', 'a|'.repeat(2000)],
   ])('%s asks', (_, command) => expect(classifyCommand(command).catastrophic).toBe(true))
 

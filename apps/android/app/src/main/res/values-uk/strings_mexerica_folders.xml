@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_folders_new">Нова папка</string>
+    <string name="mexerica_folders_taken">Папка з такою назвою тут уже є.</string>
+    <string name="mexerica_folders_forbidden">У вас немає дозволу змінювати все, що тут є.</string>
+    <string name="mexerica_folders_invalid">Ця назва містить символ, який не можна використовувати.</string>
+    <string name="mexerica_folders_delete_title">Видалити папку «%1$s»?</string>
+    <string name="mexerica_folders_delete_body">Файли потраплять у кошик, а документи — в архів. І те, і інше можна відновити. Опубліковані з неї сторінки зникнуть із Wiki.</string>
+    <string name="mexerica_folders_move_title">Перемістити %1$s</string>
+    <string name="mexerica_folders_move_here">Перемістити сюди</string>
+</resources>

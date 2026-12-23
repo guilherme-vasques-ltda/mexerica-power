@@ -4,6 +4,8 @@ import { useContext } from 'react'
 
 import { t } from '../../../i18n'
 import { ConversationRefreshButton } from '../../../mexerica/chat-connect/ConversationRefreshButton'
+import { REPLY_CUT } from '../../../mexerica/cut-reply/continueReply'
+import { CutReplyLine } from '../../../mexerica/cut-reply/CutReplyLine'
 import { interruptionText, openCodeStartText } from '../../../mexerica/turn-failure/interruption'
 import { failureReason, failureText } from '../../../mexerica/turn-failure/reason'
 import { voiceNotRunText } from '../../../mexerica/voice/voice-mark'
@@ -32,6 +34,8 @@ export function TurnInterruptedPartView({ part }: { part: TurnInterruptedPart })
     (part.code === 'no_reply' ? part.message : interruptionDetail(part, known))
   const copyText = [HEADLINE[part.reason], detail, part.createdAt].filter(Boolean).join('\n')
   const turnSwitch = useContext(TurnSwitchAgentContext)
+
+  if (part.code === REPLY_CUT) return <CutReplyLine part={part} />
 
   // The agent itself could not run the turn: the row a Bot chat shows, with Switch runtime.
   if (part.cause) {

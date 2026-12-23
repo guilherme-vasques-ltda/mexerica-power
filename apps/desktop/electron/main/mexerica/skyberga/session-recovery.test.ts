@@ -1,0 +1,283 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import assert from 'node:assert/strict'
+import { test } from 'node:test'
+import type { ChildProcessWithoutNullStreams } from 'node:child_process'
+
+import type { ActionIntent, OverlayTarget } from '../../../../../../packages/skyberga/src/v1.3.ts'
+
+import { createActionRunner } from './action-runner.ts'
+import { createAxResolver } from './ax-resolver.ts'
+import type { AxSnapshot } from './ax-resolver.ts'
+import { SkybergaSessionController } from './session-controller.ts'
+import type { SessionDependencies } from './session-controller.ts'
+
+const owner = { deviceId: 'desk', userId: 'user', conversationId: 'chat' }
+const frame = { x: 0, y: 0, width: 800, height: 600 }
+const target: OverlayTarget = {
+  windowId: 1,
+  appPid: 2,
+  displayId: 'display',
+  bounds: frame,
+  scale: 2,
+  snapshotId: 'initial',
+  appName: 'Notes',
+  redactedWindowTitle: null,
+  semantic: {
+    role: 'AXButton',
+    redactedLabel: 'Send',
+    hierarchy: [],
+    relativeBounds: { x: 0, y: 0, width: 1, height: 1 },
+  },
+}
+const unconfirmed = {
+  verification: 'unknown',
+  evidence: { verified: false, via: 'ax-press', observedSummary: 'no_change' },
+} as const
+
+async function rig(overrides: Partial<SessionDependencies> = {}) {
+  let seq = 0
+  const controller = new SkybergaSessionController({
+    enabled: () => true,
+    show: async () => () => true,
+    blockingReason: () => null,
+    captureGate: () => ({
+      kind: 'allowed',
+      surface: { windowId: target.windowId, appPid: target.appPid, identity: 'window' },
+    }),
+    actionGate: () => ({ kind: 'allowed' }),
+    observe: async (intent) => ({
+      intent: { ...intent, target: { ...intent.target, snapshotId: 'snap-' + String(++seq) } },
+      elementToken: 'token-' + String(seq),
+      identity: 'window and control',
+      geometryExpiresAt: performance.now() + 1000,
+      redactedSummary: 'Click Send in Notes',
+      lock: null,
+    }),
+    dispatch: async (_observation, _signal, beforeWrite) =>
+      beforeWrite() ? 'verified' : 'not_dispatched',
+    interrupt: async () => true,
+    capturePointing: async () => null,
+    confirmCrop: () => {},
+    startMode: () => 'act',
+    ...overrides,
+  })
+
+  await controller.command(owner, { type: 'start', conversationId: owner.conversationId })
+  const click = (requestId: string) =>
+    controller.run({
+      requestId,
+      action: 'click',
+      grant: controller.grant()!,
+      target,
+      args: { button: 'left' },
+      browser: null,
+    } satisfies ActionIntent)
+
+  return { controller, click, state: () => controller.snapshot(owner)?.state }
+}
+
+test('20 of 20 clicks go out when none of them can be confirmed', async () => {
+  let sent = 0
+  const r = await rig({
+    dispatch: async (_observation, _signal, beforeWrite) => {
+      if (!beforeWrite()) return 'not_dispatched'
+      sent++
+
+      return unconfirmed
+    },
+  })
+  const grant = r.controller.grant()
+
+  for (let n = 0; n < 20; n++) {
+    const result = await r.click('click-' + String(n))
+
+    assert.equal(result.status, 'failed')
+    assert.equal(result.error, 'verification_failed')
+    assert.equal(result.uncertainExecution, true, 'a click nobody confirmed is never called done')
+  }
+  assert.equal(sent, 20)
+  assert.deepEqual(r.controller.grant(), grant, 'the session stays the same')
+})
+
+test('a control that is not found does not stop the next one', async () => {
+  let missing = true
+  const r = await rig()
+  const resolved = await rig({
+    resolve: async (intent) => {
+      if (missing) return null
+
+      return {
+        intent: { ...intent, target: { ...intent.target, snapshotId: 'found' } },
+        elementToken: 'token',
+        identity: 'window and control',
+        geometryExpiresAt: performance.now() + 1000,
+        redactedSummary: 'Click Send in Notes',
+        lock: null,
+      }
+    },
+  })
+  const failed = await resolved.click('missing')
+
+  assert.ok(failed.status === 'failed')
+  assert.equal(failed.error, 'target_changed')
+  assert.equal(failed.uncertainExecution, false)
+  assert.equal(resolved.state(), 'error')
+  missing = false
+  assert.equal((await resolved.click('present')).status, 'completed')
+  assert.equal(resolved.state(), 'idle')
+  assert.equal((await r.click('plain')).status, 'completed')
+})
+
+test('steps waiting behind a failure do not run on a screen they were not planned for', async () => {
+  let release!: () => void
+  let sent = 0
+  const held = new Promise<void>((resolve) => {
+    release = resolve
+  })
+  const r = await rig({
+    dispatch: async (_observation, _signal, beforeWrite) => {
+      if (!beforeWrite()) return 'not_dispatched'
+      sent++
+      await held
+
+      return unconfirmed
+    },
+  })
+  const first = r.click('first')
+  const second = r.click('second')
+
+  release()
+  assert.equal((await first).status, 'failed')
+  assert.notEqual((await second).status, 'completed')
+  assert.equal(sent, 1)
+})
+
+test('an executor that cannot be released pauses the session instead of letting another step out', async () => {
+  let sent = 0
+  const r = await rig({
+    settle: async () => false,
+    dispatch: async (_observation, _signal, beforeWrite) => {
+      if (!beforeWrite()) return 'not_dispatched'
+      sent++
+
+      return 'unknown'
+    },
+  })
+
+  assert.equal((await r.click('first')).uncertainExecution, true)
+  assert.equal(r.state(), 'paused_human')
+  assert.equal((await r.click('second')).status, 'failed')
+  assert.equal(sent, 1)
+})
+
+test('a slow executor that is released lets the next step out', async () => {
+  const order: string[] = []
+  const r = await rig({
+    settle: async () => {
+      order.push('settled')
+
+      return true
+    },
+    dispatch: async (_observation, _signal, beforeWrite) => {
+      if (!beforeWrite()) return 'not_dispatched'
+      order.push('sent')
+
+      return order.length === 1 ? 'unknown' : 'verified'
+    },
+  })
+
+  await r.click('first')
+  assert.equal((await r.click('second')).status, 'completed')
+  assert.deepEqual(order, ['sent', 'settled', 'sent'])
+})
+
+/** Reads take as long as a slow app needs. The first one may end already too old to act on. */
+async function slowClick(options: { agesMs: number[]; mark?: boolean; similar?: boolean }) {
+  let reads = 0
+  let writes = 0
+  const runner = createActionRunner({
+    browser: {} as never,
+    current: () => true,
+    admit: () => ({ kind: 'allowed' }),
+    resolver: createAxResolver(async () => assert.fail('one local match is enough')),
+    snapshot: async () => {
+      const id = 'read-' + String(++reads)
+
+      return {
+        snapshot_id: id,
+        observedAt: performance.now() - (options.agesMs[reads - 1] ?? 0),
+        pid: target.appPid,
+        window_id: target.windowId,
+        frontmost: true,
+        surfaceIdentity: 'window',
+        windowFrame: frame,
+        displayId: target.displayId,
+        scale: target.scale,
+        appName: target.appName,
+        windowTitle: 'Notes',
+        nodes: [
+          {
+            index: 1,
+            parent_index: null,
+            depth: 0,
+            role: 'AXButton',
+            label: 'Send',
+            frame: { x: 10, y: 10, width: 60, height: 20 },
+            element_token: id + ':1',
+          },
+        ],
+      } satisfies AxSnapshot
+    },
+    highlight: async () => (options.mark === false ? null : new Promise(() => {})),
+    prepare: async () => ({
+      child: {} as ChildProcessWithoutNullStreams,
+      write: async () => {
+        writes++
+
+        return 'sent'
+      },
+      verify: async () => 'verified',
+      discard() {},
+    }),
+  })
+  const r = await rig({
+    resolve: runner.resolve,
+    observe: runner.observe,
+    dispatch: async (observed, signal, beforeWrite) => {
+      const prepared = await runner.prepareDispatch(observed, signal)
+
+      return prepared && beforeWrite(prepared.canWrite) ? prepared.send() : 'not_dispatched'
+    },
+  })
+
+  return { result: await r.click('slow'), reads: () => reads, writes: () => writes }
+}
+
+test('a click does not wait for its mark on the screen', async () => {
+  const { result, writes } = await slowClick({ agesMs: [] })
+
+  assert.equal(result.status, 'completed')
+  assert.equal(writes(), 1)
+})
+
+test('a click whose mark cannot be drawn does not go out', async () => {
+  const { result, writes } = await slowClick({ agesMs: [], mark: false })
+
+  assert.equal(result.status, 'failed')
+  assert.equal(writes(), 0)
+})
+
+test('a read too old to act on is read again and matched, not cancelled', async () => {
+  const { result, reads, writes } = await slowClick({ agesMs: [900] })
+
+  assert.equal(result.status, 'completed')
+  assert.equal(writes(), 1)
+  assert.ok(reads() >= 2)
+})
+
+test('an app that never answers in time ends the step without a click', async () => {
+  const { result, writes } = await slowClick({ agesMs: Array.from({ length: 9 }, () => 900) })
+
+  assert.equal(result.status, 'failed')
+  assert.equal(writes(), 0)
+})

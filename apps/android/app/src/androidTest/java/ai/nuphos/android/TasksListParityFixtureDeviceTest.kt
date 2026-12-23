@@ -271,7 +271,7 @@ class TasksListParityFixtureDeviceTest {
         compose.onNodeWithTag("conversation-row:bot-child-1").assertDoesNotExist()
         compose.onNodeWithTag("conversation-row:bot-grandchild-1").assertDoesNotExist()
 
-        // No redundant bottom "New task" button (top bar '+' creates tasks, matching iOS).
+        // No redundant bottom "New job" button (top bar '+' creates tasks, matching iOS).
         compose.onNodeWithTag("new-task-open").assertDoesNotExist()
 
         // Row geometry matches iOS ListRowMetrics & ThreadTree.
@@ -385,7 +385,7 @@ class TasksListParityFixtureDeviceTest {
         mount()
 
         // Page 1 contains only Bots/Bot-dispatched threads with hasMore=true; AgentPage must keep
-        // loading page 2 automatically rather than getting stuck on "No tasks yet".
+        // loading page 2 automatically rather than getting stuck on "No jobs yet".
         compose.waitUntil(8_000) { compose.onAllNodesWithTag("conversation-row:task-page-2").fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithTag("conversation-row:task-page-2").assertIsDisplayed()
         compose.onNodeWithText("Page 2 human task", useUnmergedTree = true).assertIsDisplayed()
@@ -404,7 +404,7 @@ class TasksListParityFixtureDeviceTest {
         mount()
 
         // When auto-loading page 2 fails while hasMore is still true, stop retrying automatically
-        // and show a manual Load more fallback instead of a false "No tasks yet" empty state.
+        // and show a manual Load more fallback instead of a false "No jobs yet" empty state.
         compose.waitUntil(8_000) { compose.onAllNodesWithTag("tasks-load-more-empty").fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithTag("tasks.empty").assertDoesNotExist()
         failPage2 = false
