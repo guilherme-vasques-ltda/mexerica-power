@@ -60,6 +60,7 @@ export function callRole(
   chats: readonly string[],
 ): CallRole | null {
   const fields = fieldsOf(input)
+
   // The command line itself is never the name of a tool.
   if (update.mcpToolId && update.mcpToolId === fields.command) return { kind: 'command' }
   const own = nuphosToolName(update.mcpToolId ?? update.acpCall?.tool)
