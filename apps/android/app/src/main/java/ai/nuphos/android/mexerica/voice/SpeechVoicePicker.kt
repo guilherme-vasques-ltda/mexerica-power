@@ -106,7 +106,7 @@ internal fun SpeechVoicePicker(api: VoiceApi, provider: String) {
 
 @Composable
 internal fun Choice(
-    title: Int,
+    title: Int?,
     value: String,
     options: List<String>,
     label: (String) -> String,
@@ -116,8 +116,10 @@ internal fun Choice(
 ) {
     var open by remember { mutableStateOf(false) }
     Row(verticalAlignment = Alignment.CenterVertically) {
-        Text(stringResource(title), style = MaterialTheme.typography.bodyMedium)
-        Spacer(Modifier.width(8.dp))
+        if (title != null) {
+            Text(stringResource(title), style = MaterialTheme.typography.bodyMedium)
+            Spacer(Modifier.width(8.dp))
+        }
         Box {
             TextButton(onClick = { open = true }, enabled = enabled, modifier = Modifier.testTag(tag)) { Text(label(value)) }
             DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
