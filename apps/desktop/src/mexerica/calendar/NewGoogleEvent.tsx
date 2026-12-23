@@ -1,12 +1,12 @@
 import { Plus } from 'lucide-react'
-import { useState } from 'react'
 
 import { Modal } from '../../components/Modal'
 import { Button } from '../../components/ui/button'
 import { t } from '../../i18n'
 
+import { activeGoogleAccounts } from './calendarGoogle'
 import { GoogleEventEditor } from './GoogleEventEditor'
-import { blankForm } from './googleEventForm'
+import { formFrom, nextHourOn } from './googleEventForm'
 import { useGoogleEventChanges } from './useGoogleCalendar'
 
 import type { GoogleCalendarState } from '../../../shared/mexerica/google-calendar'
@@ -16,40 +16,41 @@ export function NewGoogleEvent({
   teamId,
   day,
   state,
+  start,
+  onStart,
 }: {
   teamId: string
   day: Date
   state: GoogleCalendarState | null
+  /** When the event being written begins; none while the form is closed. */
+  start?: Date
+  onStart: (start: Date | undefined) => void
 }) {
-  const [open, setOpen] = useState(false)
   const { save } = useGoogleEventChanges(teamId)
-  const accounts = (state?.accounts ?? [])
-    .filter(({ status }) => status === 'active')
-    .map(({ id, label, email }) => ({ id, name: label ?? email }))
+  const accounts = activeGoogleAccounts(state)
+  const close = () => onStart(undefined)
 
   if (!accounts.length) return null
 
   return (
     <>
-      <Button variant="secondary" size="xs" onClick={() => setOpen(true)}>
+      <Button variant="secondary" size="xs" onClick={() => onStart(nextHourOn(day))}>
         <Plus aria-hidden className="size-3.5" />
         {t('New event')}
       </Button>
       <Modal
-        open={open}
+        open={start !== undefined}
         title={t('New event')}
-        onClose={save.isPending ? undefined : () => setOpen(false)}
+        onClose={save.isPending ? undefined : close}
       >
-        {open && (
+        {start && (
           <GoogleEventEditor
-            initial={blankForm(day)}
+            initial={formFrom(start)}
             accounts={accounts}
             teamId={teamId}
             busy={save.isPending}
-            onCancel={() => setOpen(false)}
-            onSave={(ref, input) =>
-              save.mutate({ ref, input }, { onSuccess: () => setOpen(false) })
-            }
+            onCancel={close}
+            onSave={(ref, input) => save.mutate({ ref, input }, { onSuccess: close })}
           />
         )}
       </Modal>
