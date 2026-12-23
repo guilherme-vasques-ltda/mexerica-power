@@ -131,6 +131,31 @@ describe('the receipt of a turn', () => {
       }
     })
 
+    test('a tool the runtime itself names keeps its name, whatever its input repeats', () => {
+      const tool = 'mcp__nuphos-tools__slack_post'
+      const _meta = { claudeCode: { toolName: tool } }
+
+      for (const extra of [
+        {},
+        { command: 'ls' },
+        { command: tool },
+        { description: tool },
+        { command: 'ls', description: tool },
+      ]) {
+        const posts = ['1', '2', '3'].map((n) => {
+          const id = `stated-${String(++next)}`
+          const rawInput = { channelId: `C${n}`, text: 'oi', ...extra }
+
+          return [
+            update(id, { sessionUpdate: 'tool_call', title: tool, kind: 'other', rawInput, _meta }),
+            update(id, { sessionUpdate: 'tool_call_update', status: 'completed', _meta }),
+          ]
+        })
+
+        expect(receipt(posts)?.done).toMatchObject({ messages: 3, commands: 0, other: 0 })
+      }
+    })
+
     test('a helper, a search and a file', () => {
       const title = 'mcp__nuphos-tools__create_bot'
 
