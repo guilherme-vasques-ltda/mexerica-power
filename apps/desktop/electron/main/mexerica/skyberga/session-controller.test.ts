@@ -1298,6 +1298,8 @@ type LockCase = {
   /** What the model asked for. */
   query: string
   url?: string
+  /** What the person's own browser says it shows. */
+  page?: string
   forbidden?: boolean
 }
 
@@ -1318,6 +1320,7 @@ async function lockedRun(c: LockCase, decision: 'approve' | 'deny' = 'deny') {
       category: 'ordinary',
     }),
     browserAllowed: () => false,
+    browserPage: () => c.page ?? null,
     hadSurfaceRead: () => false,
     consumeExecApproval: () => false,
     userForbiddenApps: () => (c.forbidden ? [c.bundleId] : []),
@@ -1522,6 +1525,28 @@ test('the fixed lock is judged on the real observation, before redaction, with t
     ],
   ]
 
+  for (const label of [
+    'Comprar agora',
+    'Finalizar compra',
+    'Place your order',
+    'Confirmar pagamento',
+    'Pagar',
+    'Transferir',
+  ])
+    locked.push([
+      {
+        ...plain,
+        name: 'pay-' + String(locked.length),
+        appName: 'Google Chrome',
+        bundleId: 'com.google.Chrome',
+        windowTitle: 'Loja de ana@example.com',
+        page: 'https://loja.example/checkout',
+        label,
+        query: label,
+      },
+      'payment',
+      'ana@example.com',
+    ])
   for (const [c, lock, raw] of locked) {
     const { result, snapshot, written } = await lockedRun(c)
 

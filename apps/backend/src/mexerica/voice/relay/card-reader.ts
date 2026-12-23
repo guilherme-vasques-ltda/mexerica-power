@@ -1,7 +1,9 @@
+import { onlyByTap } from './car'
 import { SPEECH_GAP_MS } from './turns'
 import { askNote, askParts, screenNote } from './words'
 
 import type { Ask } from './ask'
+import type { CarCall } from './car'
 import type { Clock } from './clock'
 import type { Part } from './reading'
 import type { CardState } from './protocol'
@@ -31,6 +33,10 @@ export type Card = {
 /** A part the voice keeps leaving words out of is read this many times, then once more if they answer. */
 const READ_TRIES = 3
 
+/** A button's yes looks this often, and this long, for the end of what the person is saying. */
+const HEARING_MS = 100
+const HEARING_MAX_MS = 15_000
+
 type Reads = {
   clock: Clock
   ledger: TurnLedger
@@ -39,11 +45,12 @@ type Reads = {
   /** Has it read a card, and gives the note's event id; never told again from an old note. */
   ask: (text: Redacted) => string | undefined
   /** A card is being asked, by the id voice knows it by. */
-  shown: (id: string) => void
+  shown: (id: string, canAllowByVoice: boolean) => void
   /** What became of it, for an app that shows what waits. */
   state?: (id: string, state: CardState) => void
   /** The call is over, or what was just said is being understood: nothing is read over it. */
   busy: () => boolean
+  car?: CarCall
 }
 
 export class CardReader {
@@ -75,6 +82,24 @@ export class CardReader {
   /** Whether anything that can be answered aloud waits. */
   waits() {
     return this.waiting !== ''
+  }
+
+  /** Whether something is being said or understood, or the call is over. */
+  hearing() {
+    return this.reads.busy() || this.reads.ledger.listening()
+  }
+
+  /** Once that is not so; false when it goes on for too long. */
+  async heard() {
+    const { clock } = this.reads
+    const until = clock.now() + HEARING_MAX_MS
+
+    while (this.hearing() && clock.now() < until)
+      await new Promise<void>((resolve) => {
+        clock.after(HEARING_MS, resolve)
+      })
+
+    return !this.hearing()
   }
 
   /** The app played some of it: the next part follows once the voice stops. */
@@ -128,15 +153,15 @@ export class CardReader {
     const id = `${ask.kind === 'open' ? 'question' : 'card'}-${String(++this.count)}`
 
     this.card = { id, ask, parts, at, tries: again ? Math.max(tries, 1) : 0 }
-    this.reads.shown(id)
+    this.reads.shown(id, !onlyByTap(ask, this.reads.car))
     this.read(this.card)
   }
 
   private read(card: Card) {
-    const { ledger, ask } = this.reads
+    const { ledger, ask, car } = this.reads
 
     ledger.told()
-    const eventId = ask(askNote(card, card.tries > 0))
+    const eventId = ask(askNote(card, card.tries > 0, car))
 
     card.tries++
     if (eventId) ledger.announce(card.id, eventId, card.parts[card.at]?.judged ?? '')

@@ -57,6 +57,32 @@ test('a payment asks: card fields, payment names, apps and sites on the closed l
   }
 })
 
+test('a button or a link that finishes a purchase asks, on any site and in every app', () => {
+  for (const role of ['AXButton', 'AXMenuItem', 'Button', 'button'])
+    for (const label of ['Comprar agora', 'Confirmar e pagar', 'Pay $10', 'Transferir', '立即支付'])
+      assert.equal(confirmReason({ role, label }), 'payment', role + ' ' + label)
+  for (const role of ['AXLink', 'Hyperlink', 'AXStaticText', 'AXImage']) {
+    assert.equal(confirmReason({ role, label: 'Pay now' }), 'payment', role)
+    assert.equal(confirmReason({ role, label: 'Why users pay for news' }), null, role)
+  }
+  for (const label of [
+    'Send',
+    'Payments',
+    'Transferir arquivo',
+    'Buyer guide',
+    'Company',
+    'Enviar',
+  ])
+    assert.equal(confirmReason({ role: 'AXButton', label }), null, label)
+  assert.equal(
+    confirmReason({ role: 'AXButton', label: ['Comprar', undefined, 'Comprar'] }),
+    'payment',
+  )
+  // Writing about it is not paying.
+  assert.equal(confirmReason({ role: 'AXTextField', label: 'Pay to' }), null)
+  assert.equal(confirmReason({ role: 'AXWindow', label: 'Pagar' }), null)
+})
+
 test('the focused control is read as an AX role and its names, or not at all', () => {
   assert.deepEqual(focusFacts({ focus: 'control', role: 'AXSecureTextField' }), {
     role: 'AXSecureTextField',
