@@ -124,15 +124,20 @@ final class CarPlayCall {
         chat.userId = account.userID
         Task { await chat.load() }
         let silence = LiveCallModel.silence(saved: LiveCallChoice.silence(for: account.userID), offer: offer?.relay)
-        let call = LiveCall(chat: chat, token: token, provider: provider, userID: account.userID, silenceSeconds: silence,
-                            readsBot: LiveCallModel.readsGeminiBot(provider: provider, offer: offer?.relay), carPlayAttempt: attempt,
-                            readsWaiting: ask != nil)
+        let call = place(chat, provider: provider, silence: silence,
+                         readsBot: LiveCallModel.readsGeminiBot(provider: provider, offer: offer?.relay))
         live = call
         if ask != nil { call.onCard = { [weak self, weak call] in self?.heard($0, from: call) } }
         call.start()
         watch(call)
         guardSignIn(call)
         if ask != nil { followAsk(call) }
+    }
+
+    /// The live call of any row of the car, which tells the server that it is in the car.
+    func place(_ chat: ChatSession, provider: String, silence: Int?, readsBot: Bool) -> LiveCall {
+        LiveCall(chat: chat, token: account.token, provider: provider, userID: account.userID, silenceSeconds: silence,
+                 readsBot: readsBot, carPlayAttempt: attempt, readsWaiting: ask != nil)
     }
 
     /// The iPhone changed account, signed out or took AI sharing back: the call ends at once. Read

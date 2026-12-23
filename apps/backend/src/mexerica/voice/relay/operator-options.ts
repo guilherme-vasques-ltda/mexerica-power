@@ -1,5 +1,6 @@
 import { SAID } from './words'
 
+import type { CarCall } from './car'
 import type { ChatBridge } from './chat'
 import type { Clock } from './clock'
 import type { CardState } from './protocol'
@@ -18,6 +19,8 @@ export type OperatorOptions = {
   cardState?: (id: string, state: CardState) => void
   end: (reason: 'goodbye') => void
   wordTimes?: false
+  /** A call from the car, where an approval takes a tap (car.ts). */
+  car?: CarCall
   clock?: Clock
 }
 
