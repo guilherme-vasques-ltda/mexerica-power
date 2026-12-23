@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 package ai.nuphos.android.session
 
 import ai.nuphos.android.data.JsonValue
@@ -46,22 +47,35 @@ object HistoryStatus {
         val known = valid(current) ?: return incoming
         val next = valid(incoming)
         val activity = maxOf(known.first, next?.first ?: 0)
-        val read = maxOf(known.second, next?.second ?: 0)
-        return incoming.copy(activitySeq = JsonValue.Number(activity.toDouble()), readSeq = JsonValue.Number(read.toDouble()), unread = JsonValue.Bool(activity > read))
+        val knownMark = sequence(current.readMarkVersion) ?: 0
+        val nextMark = sequence(incoming.readMarkVersion) ?: 0
+        // Only a newer "mark as unread" brings the marker back; a page from before it says nothing.
+        val read = when {
+            next == null || nextMark < knownMark -> known.second
+            nextMark > knownMark -> next.second
+            else -> maxOf(known.second, next.second)
+        }
+        return incoming.copy(readMarkVersion = JsonValue.Number(maxOf(knownMark, nextMark).toDouble()).takeIf { maxOf(knownMark, nextMark) > 0 }, activitySeq = JsonValue.Number(activity.toDouble()), readSeq = JsonValue.Number(read.toDouble()), unread = JsonValue.Bool(activity > read))
     }
-    fun mergeRead(row: AgentConversation, requested: Long, activity: Long, read: Long): AgentConversation {
+    fun mergeRead(row: AgentConversation, requested: Long, activity: Long, read: Long, markVersion: Long = 0): AgentConversation {
         if (row.isOwner != true) return row
         val knownActivity = sequence(row.activitySeq) ?: return row
         val mergedActivity = maxOf(knownActivity, activity)
-        val mergedRead = maxOf(sequence(row.readSeq) ?: 0, minOf(requested, read, activity))
-        return row.copy(activitySeq = JsonValue.Number(mergedActivity.toDouble()), readSeq = JsonValue.Number(mergedRead.toDouble()), unread = JsonValue.Bool(mergedActivity > mergedRead))
+        val knownMark = sequence(row.readMarkVersion) ?: 0
+        val knownRead = sequence(row.readSeq) ?: 0
+        val mergedRead = when {
+            markVersion > knownMark -> minOf(read, activity)
+            markVersion < knownMark -> knownRead
+            else -> maxOf(knownRead, minOf(requested, read, activity))
+        }
+        return row.copy(readMarkVersion = JsonValue.Number(maxOf(knownMark, markVersion).toDouble()).takeIf { maxOf(knownMark, markVersion) > 0 }, activitySeq = JsonValue.Number(mergedActivity.toDouble()), readSeq = JsonValue.Number(mergedRead.toDouble()), unread = JsonValue.Bool(mergedActivity > mergedRead))
     }
 }
 
 /** A displayed transcript permits at most one retry, within its visible lifetime. */
 class ConversationReads {
     data class Target(val account: String, val teamId: String, val sessionId: String)
-    data class Ticket(val target: Target, val generation: Long, val seq: Long, val visibility: Long)
+    data class Ticket(val target: Target, val generation: Long, val seq: Long, val visibility: Long, val markVersion: Long = 0)
     private var target: Target? = null
     private var visibility = 0L
     private var pending: Ticket? = null
@@ -70,14 +84,16 @@ class ConversationReads {
     private var acknowledged = false
     fun visible(value: Target) { if (target != value) { hidden(); target = value } }
     fun hidden() { visibility++; target = null; pending = null; marker = null; attempts = 0; acknowledged = false }
-    fun begin(value: Target, generation: Long, seq: Long?): Ticket? {
+    fun begin(value: Target, generation: Long, seq: Long?, markVersion: Long = 0): Ticket? {
         if (target != value || seq == null || seq < 0 || seq > 9007199254740991L) return null
         if (marker != generation to seq) { marker = generation to seq; attempts = 0; acknowledged = false; pending = null }
         if (pending != null || acknowledged || attempts >= 2) return null
-        return Ticket(value, generation, seq, visibility).also { pending = it; attempts++ }
+        return Ticket(value, generation, seq, visibility, markVersion).also { pending = it; attempts++ }
     }
     fun accepts(ticket: Ticket, current: Target, generation: Long, allowed: Boolean) =
         allowed && target == current && ticket.target == current && ticket.visibility == visibility && ticket.generation == generation && pending == ticket
     fun failed(ticket: Ticket) { if (pending == ticket) pending = null }
+    /** The server kept an unread mark this transcript did not know of: the next one, which does, reads it. */
+    fun refused(ticket: Ticket) { if (pending == ticket) { pending = null; attempts = 0 } }
     fun completed(ticket: Ticket) { if (pending == ticket) { pending = null; acknowledged = true } }
 }

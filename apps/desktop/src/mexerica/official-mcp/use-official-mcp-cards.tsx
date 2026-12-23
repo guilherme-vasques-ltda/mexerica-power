@@ -83,6 +83,7 @@ export function officialMcpCards(state: OfficialMcpCardsState, category: string)
     name: provider.name,
     connected: provider.connection !== undefined,
     shared: false,
+    waiting: !provider.available && provider.connection === undefined,
     node: (
       <OfficialMcpCard
         key={`official-${provider.id}`}

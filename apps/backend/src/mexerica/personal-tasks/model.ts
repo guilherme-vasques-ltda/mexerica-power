@@ -2,11 +2,14 @@ import { z } from 'zod'
 
 import { AppError } from '@/lib/errors'
 
+import { applyBlock, blockCommands, followOccurrence, followTask } from './blocks'
+import { base, id, update } from './command'
 import { advanceDue, civilDay, due, resolveDue } from './due'
+import { capacity, conflict, notFound } from './errors'
 import { nextDay, occurrenceId } from './recurrence'
 
+import type { Block } from './blocks'
 import type { Due } from './due'
-
 import type { Repeat } from './recurrence'
 
 export const INBOX = 'inbox'
@@ -15,12 +18,6 @@ export const MAX_RECEIPTS = 4_000
 const MAX_LISTS = 50
 const MAX_ITEMS = 500
 
-const id = z.string().uuid()
-const base = {
-  id,
-  opId: z.string().regex(/^\d{13}-[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/u),
-}
-const update = { ...base, baseRev: z.number().int().min(1).max(Number.MAX_SAFE_INTEGER) }
 const name = z.string().trim().min(1).max(100)
 const repeat = z
   .object({
@@ -50,6 +47,7 @@ export const operation = z.discriminatedUnion('kind', [
   z.object({ ...update, kind: z.literal('item.delete') }).strict(),
   z.object({ ...update, kind: z.literal('item.archive') }).strict(),
   z.object({ ...update, kind: z.literal('item.unarchive') }).strict(),
+  ...blockCommands,
   z.object({ ...base, kind: z.literal('list.create'), name }).strict(),
   z.object({ ...update, kind: z.literal('list.rename'), name }).strict(),
   z.object({ ...update, kind: z.literal('list.move'), direction: z.enum(['up', 'down']) }).strict(),
@@ -67,31 +65,12 @@ export type Item = Fields & {
   occurrence?: string
 }
 export type List = { id: string; rev: number; name: string }
-export type Snapshot = { revision: number; lists: List[]; items: Item[] }
+/** `blocks` is absent on a list that never set time aside, as in every one saved before it existed. */
+export type Snapshot = { revision: number; lists: List[]; items: Item[]; blocks?: Block[] }
 export type Result = { revision: number }
 export type Receipt = { opId: string; fingerprint: string; result: Result }
 export type RecordState = Snapshot & { receipts: Receipt[] }
 export const emptySnapshot = (): Snapshot => ({ revision: 0, lists: [], items: [] })
-
-export function notFound(): never {
-  throw new AppError(404, 'not_found', 'Not found')
-}
-
-function conflict(): never {
-  throw new AppError(
-    409,
-    'personal_tasks_conflict',
-    'This entry has changed. Reload and try again.',
-  )
-}
-
-export function capacity(): never {
-  throw new AppError(
-    409,
-    'personal_tasks_capacity',
-    'The personal tasks pilot limit has been reached.',
-  )
-}
 
 /** A monthly series keeps its anchor day (31 stays 31 through February) unless its date or frequency changes. */
 function anchorDay(resolved: NonNullable<Due>, next: Omit<Repeat, 'day'>, previous?: Item) {
@@ -155,14 +134,18 @@ function completeSeries(snapshot: Snapshot, index: number, now: number) {
   if (items.length >= MAX_ITEMS) capacity()
   const { repeat: _repeat, ...rest } = item
 
-  items.push({
+  const done = {
     ...rest,
     id: copyId,
     seriesId: item.id,
     occurrence: current.date,
     completedAt: new Date(now).toISOString(),
     rev,
-  })
+  }
+
+  items.push(done)
+  if (snapshot.blocks)
+    snapshot.blocks = followOccurrence(snapshot.blocks, item.id, done, next, now, rev)
   items[index] = { ...item, due: advanceDue(current, next), rev }
 
   return true
@@ -213,8 +196,14 @@ function applyItem(
       break
     case 'item.delete':
       items.splice(index, 1)
-      break
+      if (snapshot.blocks)
+        snapshot.blocks = snapshot.blocks.filter((block) => block.taskId !== item.id)
+
+      return
   }
+  const after = items[index]
+
+  if (snapshot.blocks && after) snapshot.blocks = followTask(snapshot.blocks, item, after, now, rev)
 }
 
 function applyList(snapshot: Snapshot, command: Extract<Operation, { kind: `list.${string}` }>) {
@@ -257,10 +246,11 @@ function applyList(snapshot: Snapshot, command: Extract<Operation, { kind: `list
 }
 
 export function apply(snapshot: Snapshot, command: Operation, now: number): Snapshot {
-  const next = {
+  const next: Snapshot = {
     revision: snapshot.revision + 1,
     lists: [...snapshot.lists],
     items: [...snapshot.items],
+    ...(snapshot.blocks ? { blocks: snapshot.blocks } : {}),
   }
 
   switch (command.kind) {
@@ -269,6 +259,11 @@ export function apply(snapshot: Snapshot, command: Operation, now: number): Snap
     case 'list.move':
     case 'list.delete':
       applyList(next, command)
+      break
+    case 'block.create':
+    case 'block.move':
+    case 'block.delete':
+      applyBlock(next, command, now)
       break
     case 'item.create':
     case 'item.edit':

@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_alone_switch">Робити без запитань те, що можна скасувати</string>
+    <string name="mexerica_alone_on_help">Коли ви просите про це в приватному чаті, Berga і Боти з автоматичним схваленням роблять це одразу. Ви бачите, що змінилося, і можете скасувати це протягом 30 днів.</string>
+    <string name="mexerica_alone_off_help">Вимкнено: Berga і ваші Боти питають перед кожною такою зміною.</string>
+    <string name="mexerica_alone_always_ask">Завжди спершу питати</string>
+    <string name="mexerica_alone_always_ask_kind">Завжди спершу питати: %1$s</string>
+    <string name="mexerica_alone_will_ask">Відтепер вас спершу запитають</string>
+    <string name="mexerica_alone_load_failed">Не вдалося завантажити ваш вибір.</string>
+    <string name="mexerica_alone_save_failed">Не вдалося зберегти. Спробуйте знову.</string>
+    <string name="mexerica_alone_notes">Примітки</string>
+    <string name="mexerica_alone_people">люди</string>
+    <string name="mexerica_alone_bot_faces">Обличчя Ботів</string>
+    <string name="mexerica_alone_conversation_names">Назви бесід</string>
+    <string name="mexerica_alone_undo">Скасувати</string>
+    <string name="mexerica_alone_undone">Скасовано</string>
+    <string name="mexerica_alone_undo_failed">Не вдалося скасувати. Спробуйте знову.</string>
+    <string name="mexerica_alone_changed_after">Після цього щось змінилося, тому нічого не скасовано</string>
+    <string name="mexerica_alone_renamed">Бесіду перейменовано: %1$s → %2$s</string>
+    <string name="mexerica_alone_new_face">Нове обличчя %1$s: %2$s → %3$s</string>
+    <string name="mexerica_alone_contact_added">Контакт додано: %1$s</string>
+    <string name="mexerica_alone_contact_updated">Контакт оновлено: %1$s</string>
+    <string name="mexerica_alone_note_saved">Примітку збережено: %1$s</string>
+    <string name="mexerica_alone_note_updated">Примітку оновлено: %1$s</string>
+    <string name="mexerica_alone_field_name">Ім\'я</string>
+    <string name="mexerica_alone_field_category">Категорія</string>
+    <string name="mexerica_alone_field_contact">контакт</string>
+    <string name="mexerica_alone_field_title">Назва</string>
+    <string name="mexerica_alone_field_text">текст</string>
+    <string name="mexerica_alone_field_face">Обличчя</string>
+    <string name="mexerica_alone_changes">Зміни, які можна скасувати</string>
+    <string name="mexerica_alone_changes_empty">Історії ще немає</string>
+    <string name="mexerica_alone_changes_failed">Не вдалося завантажити історію</string>
+    <string name="mexerica_alone_changes_kept">Термін зберігання змін, які можна скасувати, у днях: %1$d.</string>
+    <string name="mexerica_alone_load_more">Завантажте більше</string>
+    <string name="mexerica_alone_bot">Bot</string>
+    <string name="mexerica_alone_today">Сьогодні</string>
+</resources>

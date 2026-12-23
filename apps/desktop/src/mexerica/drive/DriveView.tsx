@@ -13,8 +13,7 @@ import { queryKeys } from '../../lib/query/keys'
 import { DRIVE_NAV_ITEMS } from '../../lib/teamOverviewNav'
 
 import { AccessRecovery } from './AccessRecovery'
-import { DRIVE_RECHECK_MS, recheckDriveBrowser, useDriveBrowser } from './browser'
-import { BrowserDocumentPreview } from './BrowserDocumentPreview'
+import { recheckDriveBrowser, useDriveBrowser } from './browser'
 import { driveChoices, readDocument } from './client'
 import { DriveLibrary } from './DriveLibrary'
 import { PlaceLine } from './DrivePlace'
@@ -34,7 +33,8 @@ type Props = {
   documentId: string
   /** The team folder a shortcut opens. */
   folder?: string
-  browseOnly?: boolean
+  /** Opened from the main rail, which follows the person's access to this team. */
+  rail?: boolean
   onNavigate: (key: DrivePage, id?: string) => void
   onOpenConversation: (id: string) => void
 }
@@ -54,11 +54,11 @@ function noteTeamPlace(teamId: string, userId: string, mine: boolean | undefined
 }
 
 export function DriveView(props: Props) {
-  const check = useDriveAvailability(!props.browseOnly)
-  const browser = useDriveBrowser(props.teamId, props.userId, props.browseOnly === true)
-  const loading = props.browseOnly ? browser.loading : check.isPending
-  const available = props.browseOnly ? browser.available : !check.isError && check.data
-  const retry = props.browseOnly ? browser.refetch : check.refetch
+  const check = useDriveAvailability(!props.rail)
+  const browser = useDriveBrowser(props.teamId, props.userId, props.rail === true)
+  const loading = props.rail ? browser.loading : check.isPending
+  const available = props.rail ? browser.available : !check.isError && check.data
+  const retry = props.rail ? browser.refetch : check.refetch
 
   if (loading)
     return (
@@ -72,7 +72,7 @@ export function DriveView(props: Props) {
         role="alert"
         className="flex items-center justify-center gap-3 p-6 text-sm text-secondary"
       >
-        {props.browseOnly && browser.denied ? t('Access removed') : t('Drive is unavailable.')}
+        {props.rail && browser.denied ? t('Access removed') : t('Drive is unavailable.')}
         <Button size="sm" onClick={() => void retry()}>
           {t('Retry')}
         </Button>
@@ -81,7 +81,7 @@ export function DriveView(props: Props) {
 
   return (
     <DrivePageView
-      key={JSON.stringify([props.teamId, props.userId, props.page, props.browseOnly])}
+      key={JSON.stringify([props.teamId, props.userId, props.page, props.rail])}
       {...props}
     />
   )
@@ -93,13 +93,15 @@ function DrivePageView({
   page,
   documentId,
   folder,
-  browseOnly,
+  rail,
   onNavigate,
   onOpenConversation,
 }: Props) {
   const wiki = page === 'team.wiki'
   const [location, setLocation] = useState(() => start(page, folder))
   const [opened, setOpened] = useState(folder)
+  // The document whose sharing was asked for from its row.
+  const [sharing, setSharing] = useState('')
 
   if (folder !== opened) {
     setOpened(folder)
@@ -107,36 +109,35 @@ function DrivePageView({
   }
   const key = [...queryKeys.team(teamId), 'drive', userId] as const
   const choices = useQuery(
-    { queryKey: [...key, 'choices'], queryFn: () => driveChoices(teamId), enabled: !browseOnly },
+    { queryKey: [...key, 'choices'], queryFn: () => driveChoices(teamId) },
     queryClient,
   )
   const doc = useQuery(
     {
-      queryKey: browseOnly
-        ? [...key, 'browser-document', documentId]
-        : [...key, 'document', wiki, documentId],
+      queryKey: [...key, 'document', wiki, documentId],
       queryFn: () => readDocument(teamId, documentId, wiki ? 'wiki' : undefined),
       enabled: Boolean(documentId),
       gcTime: 0,
       retry: false,
-      refetchInterval: browseOnly ? DRIVE_RECHECK_MS : false,
     },
     queryClient,
   )
   const item = DRIVE_NAV_ITEMS.find((nav) => nav.key === page)!
-  const close = () => onNavigate(page)
+  const close = () => {
+    setSharing('')
+    onNavigate(page)
+  }
 
   useEffect(() => {
-    if (browseOnly) recheckDriveBrowser(teamId, userId, doc.error)
-  }, [browseOnly, doc.error, teamId, userId])
-  const ownPlace = useDriveOwnPlace(!browseOnly)
+    if (rail) recheckDriveBrowser(teamId, userId, doc.error)
+  }, [rail, doc.error, teamId, userId])
+  const ownPlace = useDriveOwnPlace()
   const teamOnComputer = useQuery(
     {
       queryKey: teamPlaceKey(teamId, userId),
       queryFn: () => false,
       staleTime: Infinity,
       gcTime: Infinity,
-      enabled: !browseOnly,
     },
     queryClient,
   ).data
@@ -187,17 +188,6 @@ function DrivePageView({
   }
 
   function content() {
-    if (browseOnly && documentId)
-      return (
-        <BrowserDocumentPreview
-          teamId={teamId}
-          doc={doc.data}
-          error={doc.error}
-          loading={doc.isPending}
-          onClose={close}
-          onRetry={() => void doc.refetch()}
-        />
-      )
     if (documentId && doc.isError)
       return (
         <div role="alert" className="flex flex-col items-center gap-3 p-8 text-sm text-secondary">
@@ -224,7 +214,7 @@ function DrivePageView({
           </div>
         </div>
       )
-    const options = browseOnly ? emptyChoices : (choices.data ?? emptyChoices)
+    const options = choices.data ?? emptyChoices
 
     if (!documentId)
       return (
@@ -237,8 +227,12 @@ function DrivePageView({
           onLocation={setLocation}
           onNavigate={onNavigate}
           onCreated={changed}
+          onShare={(id) => {
+            setSharing(id)
+            onNavigate(page, id)
+          }}
           teamOnComputer={ownPlace && teamOnComputer === true}
-          browseOnly={browseOnly}
+          rail={rail}
         />
       )
     if (!doc.data) return <p className="p-6 text-sm text-secondary">{t('Loading…')}</p>
@@ -267,6 +261,7 @@ function DrivePageView({
           onChange={changed}
           onClose={close}
           onAsk={ask}
+          sharing={sharing === documentId}
         />
       </>
     )
@@ -275,11 +270,11 @@ function DrivePageView({
   return (
     <PageMeta
       pageKey={page}
-      title={browseOnly || doc.isError ? item.label : (doc.data?.title ?? item.label)}
+      title={doc.isError ? item.label : (doc.data?.title ?? item.label)}
       icon={<item.icon className="size-3.5 text-tertiary" />}
     >
       <div className="flex h-full min-h-0 flex-col text-main">
-        {!browseOnly && choices.isError && (
+        {choices.isError && (
           <p role="alert" className="px-5 py-2 text-sm text-warning">
             {t('Could not load people, groups and Bots.')}{' '}
             <Button size="xs" variant="ghost" onClick={() => void choices.refetch()}>

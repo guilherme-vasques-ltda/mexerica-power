@@ -1,9 +1,11 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { useMemo, useState } from 'react'
 
 import { Button } from '../../components/ui/button'
 import { AppSelect } from '../../components/ui/select'
 import { t } from '../../i18n'
 import { useTeamUsageQuery } from '../../lib/query/usage'
+import { UsageSpikeSetting } from '../../mexerica/usage-spike/UsageSpikeSetting'
 
 import { HeatmapSkeleton } from './AgentUsageSkeleton'
 import { PanelHeading } from './RuntimePanel'
@@ -118,6 +120,7 @@ export function TokenUsage({
           { date: usageCacheCutoff() },
         )}
       />
+      <UsageSpikeSetting teamId={teamId} />
       {body}
     </section>
   )

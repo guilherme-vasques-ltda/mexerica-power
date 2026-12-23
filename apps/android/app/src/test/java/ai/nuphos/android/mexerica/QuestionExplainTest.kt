@@ -78,6 +78,13 @@ class QuestionExplainTest {
         runBlocking { questions.refresh() }
         compose.waitUntil(10_000) { compose.onNodeWithText("It is like changing the price tags on a shelf.").isDisplayed() }
         compose.onNodeWithTag("question-explain").assertIsDisplayed()
+
+        // The Bot changed the question: the server no longer sends what explained the one before.
+        source.explain = QuestionExplanation("available")
+        runBlocking { questions.refresh() }
+        compose.waitForIdle()
+        compose.onNodeWithTag("question-explanation").assertDoesNotExist()
+        compose.onNodeWithTag("question-explain").assertIsDisplayed()
     }
 
     @Test fun aServerWithoutItShowsNoButton() {
