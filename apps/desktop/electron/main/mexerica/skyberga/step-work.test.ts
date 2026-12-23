@@ -498,3 +498,52 @@ test('stopping closes the payment card and the session goes on', async () => {
   assert.equal((await all(note, 'next'))?.status, 'done')
   assert.deepEqual(mac.sent, [])
 })
+
+test('a click on a group drawn around a payment button waits for the person', async () => {
+  const { begin, steps, controller, owner, mac } = await rig((mac) => {
+    const { controls } = mac.windows.Safari!
+
+    controls.push({ role: 'AXButton', label: 'Buy now' })
+    controls.push({
+      role: 'AXGroup',
+      label: 'Total',
+      row: controls.length - 1,
+      press: (now) => {
+        now.sent.push('paid')
+      },
+    })
+  })
+  const { id } = begin([site, { action: 'click', role: 'AXGroup', label: 'Total' }])
+  const state = () => controller.snapshot(owner)?.state
+
+  await until(() => state() === 'awaiting_approval' || mac.sent.length > 0)
+  assert.equal(state(), 'awaiting_approval')
+  steps.drop()
+  await steps.wait(id, 5000)
+  assert.deepEqual(mac.sent, [])
+})
+
+test('a conversation opened while the text is being written does not get it sent', async () => {
+  const { begin, steps, mac } = await rig((mac) => {
+    decoy(mac, true)
+    mac.readMs = 20
+  })
+  const { id } = begin(chat)
+
+  await until(() => mac.acted.some((what) => what.includes('type_text')))
+  mac.front = 'Other'
+  assert.equal((await steps.wait(id, 5000))?.steps.at(-1)?.reason, 'target_changed')
+  assert.deepEqual(mac.sent, [])
+})
+
+test('a send stops when the window changes its title at the very last moment', async () => {
+  const { all, mac } = await rig((mac) => {
+    mac.prepared = (action) => {
+      if (action === 'click') mac.windows.Messenger!.title = 'Bruno'
+    }
+  })
+  const report = await all(chat)
+
+  assert.equal(report?.steps.at(-1)?.reason, 'target_changed')
+  assert.deepEqual(mac.sent, [])
+})

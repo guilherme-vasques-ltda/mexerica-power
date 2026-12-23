@@ -1,4 +1,4 @@
-/* eslint max-lines: ["error", 340] -- One small Mac, whole, for the tests that cross several apps. */
+/* eslint max-lines: ["error", 365] -- One small Mac, whole, for the tests that cross several apps. */
 // A small Mac made of data, for the tests that cross several apps: a site with a form, a chat and a
 // note. The session, the locks, the resolver and the steps under test are the real ones.
 import { createActionRunner } from './action-runner.ts'
@@ -23,6 +23,8 @@ export type FakeControl = {
   value?: string
   /** The control that holds it, by position in the window. */
   inside?: number
+  /** The row it is drawn on, when it is not its own position. */
+  row?: number
   press?: (mac: FakeMac) => void
 }
 export type FakeWindow = {
@@ -49,6 +51,8 @@ export type FakeMac = {
   spent: { read: number; act: number }
   /** The next actions that land without anything on the screen showing it. */
   silent: number
+  /** Called when an action is ready and about to be sent. */
+  prepared?: (action: string) => void
 }
 
 const frame = { x: 0, y: 0, width: 800, height: 600 }
@@ -111,6 +115,7 @@ export async function fakeSession(
 ) {
   const owner = { deviceId: 'mac', userId: 'person', conversationId: 'chat' }
   let reads = 0
+  const readings = new Map<string, FakeWindow>()
   const surface = (): Surface | null => {
     const window = mac.front === null ? null : mac.windows[mac.front]
 
@@ -143,6 +148,8 @@ export async function fakeSession(
     if (!window) return null
     const id = 'read-' + String(++reads)
 
+    readings.set(id, window)
+
     return {
       snapshot_id: id,
       observedAt: performance.now(),
@@ -155,7 +162,7 @@ export async function fakeSession(
       scale: 2,
       appName: window.app,
       windowTitle: window.title,
-      nodes: window.controls.map(({ role, label, value, inside }, index) => ({
+      nodes: window.controls.map(({ role, label, value, inside, row }, index) => ({
         index,
         parent_index: inside ?? null,
         depth: inside === undefined ? 0 : 1,
@@ -163,7 +170,7 @@ export async function fakeSession(
         // As the driver does: a field with no name of its own gets what was typed in it.
         label: label ?? value,
         ...(role.startsWith('AXText') && { title: label }),
-        frame: { x: 10, y: 10 + index * 30, width: 200, height: 20 },
+        frame: { x: 10, y: 10 + (row ?? index) * 30, width: 200, height: 20 },
         element_token: id + ':' + String(index),
       })),
     }
@@ -186,8 +193,10 @@ export async function fakeSession(
     highlight: async () => () => true,
     describeSensitiveAction: () => 'Type in the window',
     prepare: async (intent, call) => {
-      const window = Object.values(mac.windows).find(({ id }) => id === intent.target.windowId)
-      const control = window?.controls[Number(String(call.args.element_token).split(':')[1])]
+      // One window can show another conversation: the click lands on what the last reading saw.
+      const [reading, at] = String(call.args.element_token).split(':')
+      const window = readings.get(reading!)
+      const control = window?.controls[Number(at)]
 
       if (!window || !control) return null
       const typed = intent.action === 'type_text'
@@ -228,6 +237,8 @@ export async function fakeSession(
     confirm: (observed, signal) => runner.confirm(observed, signal),
     dispatch: async (observed, signal, beforeWrite) => {
       const prepared = await runner.prepareDispatch(observed, signal)
+
+      mac.prepared?.(observed.intent.action)
 
       return prepared && beforeWrite(prepared.canWrite) ? prepared.send() : 'not_dispatched'
     },

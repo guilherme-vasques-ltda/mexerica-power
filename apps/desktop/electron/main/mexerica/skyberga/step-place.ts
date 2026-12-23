@@ -43,8 +43,7 @@ export function createStepPlace({ steps, shown, here, look, appears }: Deps) {
 
   return {
     /** Typing left this step with no known place: what is open now may be somewhere else. */
-    lost: (index: number) =>
-      !opens(steps[index]!) && !unsettled && feeds(index) && !place?.content,
+    lost: (index: number) => !opens(steps[index]!) && !unsettled && feeds(index) && !place?.content,
     /**
      * Whether this step still belongs to what is in front. After a pause only an unchanged window
      * says so. `unreadable`: there is no window to tell.

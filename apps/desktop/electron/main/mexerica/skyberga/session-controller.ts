@@ -102,6 +102,8 @@ export type Observation = {
   redactedSummary?: string
   /** What the whole window showed in the reading this control came from. */
   place?: () => string
+  /** Whether the window kept its title since that reading. Asked right before the write. */
+  still?: () => boolean
   lock?: ApprovalChallenge['lock'] | null
 }
 export type DriverResult =
@@ -1636,7 +1638,7 @@ export class SkybergaSessionController {
 
         return false
       }
-      if (!fresh()) {
+      if (!fresh() || (job.place !== undefined && observed.still?.() === false)) {
         rejection = 'target_changed'
 
         return false
