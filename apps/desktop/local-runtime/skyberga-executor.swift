@@ -12,7 +12,8 @@ private struct ControlIdentity: Decodable {
     private func digest(_ item: AXUIElement, _ attribute: String) -> (read: Bool, hash: String?) {
         var value: CFTypeRef?
         let status = AXUIElementCopyAttributeValue(item, attribute as CFString, &value)
-        if status == .noValue || status == .attributeUnsupported { return (true, nil) }
+        // A text view, as in TextEdit, answers with a plain failure when it has no description.
+        if [.noValue, .attributeUnsupported, .failure].contains(status) { return (true, nil) }
         guard status == .success, let text = value as? String else { return (false, nil) }
         return (true, text.isEmpty ? nil : SHA256.hash(data: Data(text.utf8))
             .map { String(format: "%02x", $0) }.joined())
@@ -26,8 +27,10 @@ private struct ControlIdentity: Decodable {
         guard currentID.read, currentTitle.read, currentDescription.read,
               currentID.hash == identifier, currentTitle.hash == title,
               currentDescription.hash == description else { return false }
-        guard let label else { return true }
+        // The driver names a text view by what is written in it, which its identifier outlives.
+        guard let label, identifier == nil else { return true }
         return label == currentTitle.hash || label == currentDescription.hash ||
+            label == digest(item, kAXValueAttribute).hash ||
             label == digest(item, "AXLabel").hash
     }
 }
