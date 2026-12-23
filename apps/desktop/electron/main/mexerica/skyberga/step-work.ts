@@ -232,7 +232,8 @@ export function createStepWork(deps: Deps) {
           if (after.grant.generation !== generation) continue
           current.grant = after.grant
           if (reason === 'target_changed' && (await place.gone(index))) return changed()
-          if (!late && MAY_BE_LATE.has(reason)) {
+          // Refused by the executor before it wrote anything: a slow computer, or a mark not drawn.
+          if (!late && (MAY_BE_LATE.has(reason) || (!sent && reason === 'failed'))) {
             late = true
             if (await deps.appears(step, current.grant, signal)) continue
           }
