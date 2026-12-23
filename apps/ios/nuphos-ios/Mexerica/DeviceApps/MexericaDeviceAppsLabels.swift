@@ -36,7 +36,7 @@ enum MexericaDeviceAppsLabels {
 
     static let healthLine = String(localized: "Steps, sleep and workouts by day. Read only.")
     static let healthConsent = String(
-        localized: "When you ask, the daily totals of your steps, sleep and workouts go to the AI you connected to this Bot. Its answers, with the numbers, stay in the conversation. You can turn this off at any time. The Bot does not replace a health professional.")
+        localized: "When you ask, the daily totals of your steps, sleep and workouts go to the AI you connected to this Bot. Its answers, with the numbers, stay in the conversation. You can turn this off at any time. After reading Health, this Bot stays only with you, even if you turn this off: it can’t join groups or Slack. The Bot does not replace a health professional.")
 
     static func system(_ status: String) -> String {
         switch status {
