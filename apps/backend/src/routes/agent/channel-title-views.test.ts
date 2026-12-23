@@ -42,7 +42,10 @@ const chat = () => ({
   agentSessionIds: [],
 })
 
-useDb({ db: (() => memory) as unknown as typeof dbActual.db })
+useDb({
+  db: (() => memory) as unknown as typeof dbActual.db,
+  withTransaction: (body) => body(undefined as never),
+})
 useRedis({ redisEnabled: () => false, withRedis: async () => null })
 useIdentity({
   authenticateToken: async () => ({ user: { id: viewer } }),

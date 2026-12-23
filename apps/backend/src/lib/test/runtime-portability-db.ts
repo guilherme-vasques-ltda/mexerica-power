@@ -215,6 +215,7 @@ export function portabilityDb() {
 
       return cursor
     },
+    createIndex: async () => '',
     insertOne: async (doc: Doc) => {
       rows(name).push(doc)
 
