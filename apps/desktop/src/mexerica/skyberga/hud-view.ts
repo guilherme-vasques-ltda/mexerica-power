@@ -170,12 +170,11 @@ function actingPart(snapshot: Extract<SessionSnapshot, { state: 'acting' }>, say
     }),
     subtitle: say(phase[snapshot.activity], { action }),
     running: true,
-    // In the background the mouse and the keyboard stay with the person: using them is not a
-    // way to take over, so the way out that is named is the one that always works.
+    // Using the mouse or the keyboard does not stop it, so only what does is named.
     hint: say(
       background
-        ? 'Your mouse and keyboard stay with you. Stop, or Esc twice, ends it.'
-        : 'Move the mouse or type to take over.',
+        ? 'Your mouse and keyboard stay with you. Esc twice pauses. Stop ends it.'
+        : 'Esc twice pauses. Stop ends it.',
     ),
   }
 }
