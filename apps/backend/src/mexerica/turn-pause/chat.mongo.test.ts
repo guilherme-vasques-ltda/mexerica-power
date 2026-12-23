@@ -479,6 +479,31 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('a paused turn in a chat', () => 
     await until(async () => (await listPendingUserMessages(owner, bot)).length === 0)
   })
 
+  test('group: a teammate is told a Bot paused elsewhere is away, and nothing else of it', async () => {
+    const away = async (who: string) => {
+      const response = await send(who, `${group}/mexerica-turn-pauses`)
+
+      expect(response.status).toBe(200)
+
+      return (await response.json()) as { pauses: Card[]; away: unknown[] }
+    }
+
+    await say(owner, oneToOne, 'list it')
+    await ran(1)
+    const [card] = await cards(owner, oneToOne)
+
+    expect(await away(mate)).toEqual({ pauses: [], away: [{ sessionId: bot, botName: 'Nina' }] })
+    // Who may decide has the card itself, in the chat that paused.
+    expect(await away(owner)).toEqual({ pauses: [], away: [] })
+    // A guest Bot's turns never wait for its owner's pause.
+    await agentConversations().updateOne({ sessionId: group }, { $set: { guestAgentIds: [bot] } })
+    expect((await away(mate)).away).toEqual([])
+    await agentConversations().updateOne({ sessionId: group }, { $unset: { guestAgentIds: '' } })
+    loops = false
+    expect(await press(owner, card!, 'cancel')).toBe(200)
+    await until(async () => (await away(mate)).away.length === 0)
+  })
+
   test('topic: a private topic takes the Continue of its owner, and no one else’s', async () => {
     const { admitsDelivery } = await import('@/lib/agent/conversation-turn')
     const { TURN_PAUSE_SENDER, pauseNoteId } = await import('./actor')

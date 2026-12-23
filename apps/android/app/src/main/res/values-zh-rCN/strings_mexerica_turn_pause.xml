@@ -6,6 +6,7 @@
     <string name="mexerica_turn_pause_label">机器人已停下，需要你</string>
     <string name="mexerica_turn_pause_nothing_lost">没有任何内容丢失。请选择接下来怎么做。</string>
     <string name="mexerica_turn_pause_others_decide">由负责此 Bot 的人决定。你发送新消息也会让它继续。</string>
+    <string name="mexerica_turn_pause_away">此 Bot 已暂停，恢复后会回复。</string>
     <string name="mexerica_turn_pause_pick">选择接手此工作的 Bot</string>
     <string name="mexerica_turn_pause_back">后退</string>
     <string name="mexerica_turn_pause_continue">继续</string>
