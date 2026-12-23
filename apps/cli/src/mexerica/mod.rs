@@ -17,6 +17,7 @@ pub mod removed;
 pub mod storage;
 pub mod transcription;
 pub mod ui_blocks;
+pub mod usage_notice;
 pub mod vault_approval;
 pub mod vault_password;
 pub mod vault_password_flow;
