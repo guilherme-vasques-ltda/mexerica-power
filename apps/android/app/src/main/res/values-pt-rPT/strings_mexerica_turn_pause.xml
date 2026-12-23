@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_turn_pause_repeat">O bot repetiu a mesma ação %1$s vezes e parou.</string>
+    <string name="mexerica_turn_pause_cycle">O bot foi e voltou entre os mesmos passos %1$s vezes e parou.</string>
+    <string name="mexerica_turn_pause_error">O bot deparou-se com o mesmo problema %1$s vezes e parou.</string>
+    <string name="mexerica_turn_pause_label">O bot parou e precisa de si</string>
+    <string name="mexerica_turn_pause_nothing_lost">Nada se perdeu. Escolha o que acontece a seguir.</string>
+    <string name="mexerica_turn_pause_others_decide">Quem cuida deste Bot decide. Uma nova mensagem sua também o faz continuar.</string>
+    <string name="mexerica_turn_pause_pick">Escolha o Bot que assume este trabalho</string>
+    <string name="mexerica_turn_pause_back">Voltar</string>
+    <string name="mexerica_turn_pause_continue">Continuar</string>
+    <string name="mexerica_turn_pause_reassign">Reatribuir</string>
+    <string name="mexerica_turn_pause_cancel">Cancelar</string>
+    <string name="mexerica_turn_pause_continuing">A continuar…</string>
+    <string name="mexerica_turn_pause_cancelling">A cancelar…</string>
+    <string name="mexerica_turn_pause_reassigning">A reatribuir…</string>
+    <string name="mexerica_turn_pause_cancelled">O trabalho foi cancelado.</string>
+    <string name="mexerica_turn_pause_reassigned">O trabalho passou para %1$s.</string>
+    <string name="mexerica_turn_pause_settled">Isto já foi resolvido noutro local.</string>
+    <string name="mexerica_turn_pause_expired">Isto esperou demasiado e foi encerrado. Envie uma nova mensagem para continuar.</string>
+    <string name="mexerica_turn_pause_gone">Esta pausa já não está aqui.</string>
+    <string name="mexerica_turn_pause_refused">Não pode fazer isto aqui.</string>
+    <string name="mexerica_turn_pause_failed">Não foi possível enviar a sua resposta. Tente novamente.</string>
+</resources>

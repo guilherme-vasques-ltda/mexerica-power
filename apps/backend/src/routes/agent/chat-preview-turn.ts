@@ -27,6 +27,7 @@ import { createTurnDiagnostics } from '@/lib/claude-code-preview/turn-diagnostic
 import { RunHandoff } from '@/lib/lifecycle'
 import { logError } from '@/lib/observability'
 import { appendMcpServerNotices } from '@/lib/mcp/declaration-budget'
+import { automationRun } from '@/mexerica/automation-permissions/decide'
 import { watchOutside } from '@/mexerica/act-alone/outside'
 import { appendPackCatalog } from '@/mexerica/bot-packs/prompt'
 import { hasActiveExtensionLink } from '@/mexerica/chrome-extension/hub'
@@ -135,6 +136,7 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
     sessionId,
     turnKey: requestId,
     channelIds: run.channelIds ?? [],
+    inputs: turnInputMessages(args.messages),
     // Nobody is there to decide a headless or scheduled run: it keeps only the warnings.
     unattended: Boolean(
       args.observeRepeatedFailures || args.scheduledTriggerId || args.isolatedAutomation,
@@ -212,6 +214,8 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
       actorUserId,
     })
   steered.push(...carriedUserMessages(prepared.carried))
+  const automation = automationRun(args, prepared.carried.length > 0)
+
   appendAgentRunPhase(run, 'thinking')
   const adopt = (decision: PreviewDecision) => {
     if (state.onResume(decision)) args.onRunHandoff?.(state.current())
@@ -379,6 +383,7 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
         if (update.kind === 'steering') {
           spokenTo = true
           repeats.stopFailures()
+          automation?.join()
           outside?.message()
           if (update.quiet) {
             orderedParts.breakForSteering()
@@ -419,6 +424,7 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
         turnPermissions(args, state, access.mcpServers, toolLog, {
           handleTool,
           onDecision: adopt,
+          ...(automation ? { automation } : {}),
         }),
       ),
     })

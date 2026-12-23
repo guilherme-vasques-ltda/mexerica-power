@@ -110,18 +110,21 @@ const nameWords = (name: string) =>
 const within = (small: string[], large: string[]) =>
   small.length > 0 && small.every((word) => large.includes(word))
 
-function sameName(a: string, b: string): boolean {
-  const one = nameWords(a)
-  const other = nameWords(b)
+/** Who has each address in their contact or notes; the first one, when two people have it. */
+function byAddress(people: readonly Person[]): Map<string, Person> {
+  const holders = new Map<string, Person>()
 
-  return within(one, other) || within(other, one)
+  for (const person of people)
+    for (const word of `${person.contact ?? ''} ${person.notes}`
+      .toLowerCase()
+      .split(/[\s,;:·<>()[\]"']+/u)) {
+      if (!word.includes('@')) continue
+      for (const address of [word, word.replace(/\.$/u, '')])
+        if (!holders.has(address)) holders.set(address, person)
+    }
+
+  return holders
 }
-
-const holds = (text: string, address: string) =>
-  text
-    .toLowerCase()
-    .split(/[\s,;:·<>()[\]"']+/u)
-    .some((word) => word === address || word === `${address}.`)
 
 /**
  * The people to offer, most written to first, and how many are in People already. The same address
@@ -133,20 +136,22 @@ export function suggestPeople(
 ): { suggestions: MailSuggestion[]; known: number } {
   const suggestions: MailSuggestion[] = []
   const taken = new Set<string>()
+  const holders = byAddress(people)
+  const named = people.map((person) => ({ person, words: nameWords(person.name) }))
   let known = 0
 
   for (const contact of [...found].toSorted(
     (a, b) => b.sent - a.sent || b.last.localeCompare(a.last),
   )) {
-    const same = people.find((person) =>
-      holds(`${person.contact ?? ''} ${person.notes}`, contact.address),
-    )
+    const same = holders.get(contact.address)
 
     if (same?.contact?.trim() || (same && taken.has(same.id))) {
       known += 1
       continue
     }
-    const maybe = same ?? people.find((person) => sameName(contact.name, person.name))
+    const words = nameWords(contact.name)
+    const maybe =
+      same ?? named.find((one) => within(words, one.words) || within(one.words, words))?.person
     const into = maybe && !maybe.contact?.trim() && !taken.has(maybe.id) ? maybe : undefined
 
     if (into) taken.add(into.id)

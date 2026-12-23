@@ -800,6 +800,7 @@ struct NewChatComposer: View {
         }) {
             ComposerControls(selection: $store.credentialSelection, mode: $store.permissionMode, session: nil)
         }
+        .mexericaOfflineStrip(teamId: draftTeam)
         .task {
             guard autoFocus else { return }
             do { try await Task.sleep(for: .milliseconds(350)) } catch { return }

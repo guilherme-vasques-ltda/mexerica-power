@@ -1,0 +1,14 @@
+<resources>
+    <string name="mexerica_silence_title">Не беспокоить</string>
+    <string name="mexerica_silence_help">Вы по-прежнему узнаете, когда Бот ждёт вашего ответа, и о безопасности аккаунта. Ничего не удаляется.</string>
+    <string name="mexerica_silence_pause">Приостановить уведомления</string>
+    <string name="mexerica_silence_one_hour">1 час</string>
+    <string name="mexerica_silence_two_hours">2 часа</string>
+    <string name="mexerica_silence_until">До %1$s</string>
+    <string name="mexerica_silence_by_hand">Пока не выключу</string>
+    <string name="mexerica_silence_paused_until">Уведомления приостановлены до %1$s.</string>
+    <string name="mexerica_silence_paused_by_hand">Уведомления приостановлены, пока вы их не включите.</string>
+    <string name="mexerica_silence_resume">Возобновить уведомления</string>
+    <string name="mexerica_silence_load_failed">Не удалось загрузить эту настройку.</string>
+    <string name="mexerica_silence_save_failed">Не удалось сохранить настройку</string>
+</resources>
