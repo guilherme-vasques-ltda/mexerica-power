@@ -141,6 +141,25 @@ test('password, vault and payment places are left to the person', () => {
   )
 })
 
+test('a button that finishes a purchase is left to the person, on every system', () => {
+  for (const element of [
+    { role: 'AXButton', label: 'Comprar agora' },
+    { role: 'Button', label: 'Place your order' },
+  ])
+    assert.match(
+      judge('click', { element_token: 's1:1' }, seen({ 's1:1': element })) ?? '',
+      /only the person/,
+    )
+  assert.equal(
+    judge(
+      'click',
+      { element_token: 's1:1' },
+      seen({ 's1:1': { role: 'AXButton', label: 'Send' } }),
+    ),
+    undefined,
+  )
+})
+
 test('an element nobody read, or typing with none, does not run', () => {
   assert.match(judge('click', { element_token: 's9:1' }, seen()) ?? '', /get_window_state/)
   assert.match(judge('type_text', { text: 'x' }) ?? '', /get_window_state/)

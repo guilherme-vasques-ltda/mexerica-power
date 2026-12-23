@@ -2,6 +2,7 @@
 // Vault and a payment, where the action waits on the approval card. No setting turns it off.
 // Main asks here with the raw local facts, before any redaction, and the trusted bundle id;
 // only the class leaves. Protected apps and secure input stay refused before.
+import { paysNow } from './pay-labels.ts'
 import {
   PAYMENT_BUNDLES,
   PAYMENT_DOMAINS,
@@ -15,7 +16,8 @@ import type { ApprovalLock } from '../../../../../../packages/skyberga/src/v1.3.
 export type ConfirmReason = ApprovalLock
 export type ConfirmFacts = {
   role?: string
-  label?: string
+  /** Its name, or each of the names it goes by. */
+  label?: string | readonly (string | undefined)[]
   appName?: string
   bundleId?: string
   windowTitle?: string | null
@@ -59,6 +61,16 @@ function paymentHost(url: string | null | undefined): boolean {
   }
 }
 
+/** A named part of a button is pressed as the button, but may also be plain text on the page. */
+const BUTTONS = new Set(['button', 'menuitem', 'menubutton', 'popupbutton'])
+const LINKS = new Set(['link', 'hyperlink', 'statictext', 'text', 'image', 'group'])
+
+function finishesPurchase(role: string, label: string): boolean {
+  const kind = role.replace(/^AX/, '').replace(/\s+/g, '').toLowerCase()
+
+  return (BUTTONS.has(kind) || LINKS.has(kind)) && paysNow(label, LINKS.has(kind))
+}
+
 export type AxFacts = { role: string; label?: string; title?: string; description?: string }
 type AxPlace = { appName: string; windowTitle: string; bundleId?: string }
 
@@ -100,23 +112,32 @@ export function readFocus(output: string): AxFacts | null {
 
 /** The lock for one raw AX node, read in main before any redaction. */
 export const axLock = ({ role, label, title, description }: AxFacts, place: AxPlace) =>
-  confirmReason({ ...place, role, label: [label, title, description].filter(Boolean).join(' ') })
+  confirmReason({ ...place, role, label: [label, title, description] })
+
+/** Pressing the text or the picture inside a button presses the button, so its lock counts too. */
+export const pressLock = (node: AxFacts, ancestors: readonly AxFacts[], place: AxPlace) =>
+  [node, ...ancestors.filter(({ role }) => role === 'AXButton' || role === 'AXLink')]
+    .map((facts) => axLock(facts, place))
+    .find((lock) => lock !== null) ?? null
 
 /** Why this target needs the person's yes, or null when Skyberga may just act. */
 export function confirmReason(facts: ConfirmFacts): ConfirmReason | null {
-  const label = words(facts.label ?? '')
+  const names = [facts.label ?? ''].flat().filter((name) => name !== undefined)
+  const name = names.join(' ')
+  const label = words(name)
   const place = words(`${facts.appName ?? ''} ${facts.windowTitle ?? ''}`)
   const role = facts.role ?? ''
 
   if (
     role === 'AXSecureTextField' ||
     hasWord(label, PASSWORD_WORDS) ||
-    PASSWORD_SCRIPTS.some((word) => (facts.label ?? '').includes(word))
+    PASSWORD_SCRIPTS.some((word) => name.includes(word))
   )
     return 'password'
   if (hasWord(label, VAULT_WORDS) || hasWord(place, VAULT_WORDS)) return 'vault'
   if (
     hasWord(label, PAYMENT_FIELDS) ||
+    names.some((one) => finishesPurchase(role, one)) ||
     hasWord(place, PAYMENT_NAMES) ||
     matchesProtectedApp(PAYMENT_BUNDLES, { bundleId: facts.bundleId ?? '' }) ||
     paymentHost(facts.url)

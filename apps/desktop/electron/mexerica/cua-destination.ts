@@ -188,9 +188,7 @@ const locked = (element: SeenElement, place?: Place) =>
   element.subrole === 'AXSecureTextField' ||
   confirmReason({
     role: element.role,
-    label: [element.label, element.title, element.description, element.placeholder]
-      .filter(Boolean)
-      .join(' '),
+    label: [element.label, element.title, element.description, element.placeholder],
     appName: place?.name,
     bundleId: place?.bundleId,
     windowTitle: place?.title,
