@@ -135,6 +135,7 @@ class ChannelSession(
             questions.answer(sessionId, requestId, answer)
         override suspend fun dismiss(sessionId: String, requestId: String, reason: String?) =
             questions.dismiss(sessionId, requestId, reason)
+        override suspend fun explain(sessionId: String, requestId: String) = questions.explain(sessionId, requestId)
         override suspend fun credentials(sessionId: String) = questions.credentials(sessionId)
         override suspend fun saveCredentials(sessionId: String, access: JsonValue) = questions.saveCredentials(sessionId, access)
     }

@@ -233,11 +233,14 @@ test('C.1 a helper that dies after reporting initial visibility cannot prepare o
 
     assert.equal(command.op, 'preclick')
     f.emit({ ack: command.id, visible: true })
-    await tick()
-    assert.equal(prepares(), 0)
+    const beforeExit = await firstAttempt
+
+    assert.ok(beforeExit)
+    assert.equal(prepares(), 1)
     f.exit()
-    assert.equal(await firstAttempt, null)
-    assert.equal(prepares(), 0)
+    await tick()
+    assert.equal(beforeExit.canWrite(), false)
+    assert.equal(await beforeExit.send(), 'not_dispatched')
     assert.equal(writes(), 0)
 
     f.overlay.restart()

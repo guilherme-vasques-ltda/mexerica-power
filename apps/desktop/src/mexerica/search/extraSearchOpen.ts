@@ -1,6 +1,7 @@
 // Original clean-room implementation for Mexerica (MEP-898).
 import { trackOpened } from '../../components/session-search/searchResultMeta'
 
+import { openFoundPdf } from './foundPdf'
 import { openInboxQuestion } from './inboxSearch'
 import { dispatchMessageSearchReveal } from './useSearchMessageReveal'
 
@@ -15,6 +16,7 @@ export function openMessageHit(args: {
   onOpen: (sessionId: string, beside: boolean) => void
 }): void {
   trackOpened(args.hit.matchSource, args.at, 'mouse', args.query)
+  if (!args.beside && openFoundPdf(args.hit)) return
   dispatchMessageSearchReveal({
     sessionId: args.hit.sessionId,
     messageId: args.hit.messageId,
@@ -49,6 +51,7 @@ export function openExtraSearchByIndex(args: {
 
   if (!hit) return false
   trackOpened(hit.matchSource, args.selectedIndex, 'keyboard', args.query)
+  if (!args.beside && openFoundPdf(hit)) return true
   dispatchMessageSearchReveal({
     sessionId: hit.sessionId,
     messageId: hit.messageId,

@@ -47,6 +47,7 @@ import { nativeChatGrant } from '@/mexerica/engine/topic-turn'
 import { IDLE_COMPACTION_SOURCE } from '@/mexerica/idle-compaction/policy'
 import { brandForModel, brandServerText } from '@/mexerica/model-brand'
 import { modelContextText } from '@/mexerica/model-context'
+import { ownRequestOf } from '@/mexerica/own-request/own-request'
 import { settleOwnerRequest, turnQueue } from '@/mexerica/owner-typed'
 import { withSpokenRequest } from '@/mexerica/voice/relay/spoken-note'
 import { resumedInputs } from '@/mexerica/turn-human'
@@ -261,6 +262,8 @@ export async function persistPreviewTurnContext(
 
 export type PreparedPreviewTurn = {
   publicSearchRevision?: string
+  /** Mexerica: the owner, when this turn is their own request (own-request.ts). */
+  ownRequest?: string
   memory: PreviewTurnMemory | null
   personalMemory?: ReturnType<typeof personalMemoryForTurn>
   systemPrompt: string | undefined
@@ -449,6 +452,7 @@ export async function preparePreviewTurn(
   })
 
   return {
+    ownRequest: ownRequestOf(args, delivered),
     memory,
     personalMemory: personalMemoryForTurn(
       args,

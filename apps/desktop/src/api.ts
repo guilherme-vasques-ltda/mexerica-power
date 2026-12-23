@@ -41,6 +41,7 @@ import { instrumentApi } from './lib/instrumentApi.ts'
 import { withStepUp } from './lib/stepUp.ts'
 
 import type { WindowBootApi } from './api/boot-api.ts'
+import type { AgentTriggerRunApi } from './api/agent-trigger-types.ts'
 import type { WindowAgentApi } from './api/window-agent.ts'
 import type { WindowAppApi } from './api/window-app.ts'
 import type { WindowAwsApi } from './api/window-aws.ts'
@@ -113,6 +114,7 @@ declare global {
       WindowGcpClustersApi &
       WindowGitApi &
       WindowAgentApi &
+      AgentTriggerRunApi &
       WindowShellApi &
       WindowProjectWorkspacesApi &
       WindowMobileSimulatorApi &

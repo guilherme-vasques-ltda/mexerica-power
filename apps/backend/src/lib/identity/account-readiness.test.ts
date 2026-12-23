@@ -109,6 +109,10 @@ useDb({
 
         return { matchedCount: 1 }
       },
+      updateMany: async (filter: Doc, update: Doc) => {
+        for (const doc of docs(name).filter((row) => matches(row, filter)))
+          Object.assign(doc, update.$set)
+      },
       deleteMany: async (filter: Doc) => {
         const kept = docs(name).filter((doc) => !matches(doc, filter))
         const deletedCount = docs(name).length - kept.length

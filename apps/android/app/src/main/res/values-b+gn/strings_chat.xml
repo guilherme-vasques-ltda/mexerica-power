@@ -228,4 +228,11 @@
     <string name="chat_bot_edit_instructions">Ñe’ẽmondo</string>
     <string name="chat_bot_edit_instructions_placeholder">Emombe\'u kóvape Bot mba\'éichapa omba\'apova\'erã...</string>
     <string name="chat_bot_edit_save_failed">Ndaikatúi osalva Bot.</string>
+    <string name="chat_trigger_run">Emomba’apo ko’ág̃a</string>
+    <string name="chat_trigger_run_title">Emomba’apóta “%1$s” ko’ág̃a?</string>
+    <string name="chat_trigger_run_body">Omba’apóta añetehápe, ko automatización permiso reheve. Pe hora oúva noñemoambuéi.</string>
+    <string name="chat_trigger_run_body_event">Omba’apóta añetehápe, ko automatización permiso reheve, oipurúvo peteĩ evento de prueba añetegua rangue.</string>
+    <string name="chat_trigger_run_paused">Opytu’u hína ha opytu’úta gueteri ko jeguata rire.</string>
+    <string name="chat_trigger_run_started">Pe automatización oñepyrũma. Pe Bot oiko ramo hembiapo, omba’apóta opytu’u vove.</string>
+    <string name="chat_trigger_run_failed">Ndaikatúi oñemomba’apo pe automatización</string>
 </resources>

@@ -22,6 +22,20 @@ export function callbackUri(provider: OfficialMcpProvider): string | null {
     : null
 }
 
+/** Where this sign-in returns: our callback, or the port the starting Desktop app listens on. */
+export function redirectUriFor(provider: OfficialMcpProvider, loopbackPort?: number) {
+  if (!provider.loopback) return callbackUri(provider)
+  if (loopbackPort === undefined) {
+    throw new AppError(
+      400,
+      'official_mcp_desktop_only',
+      'Connect this account in the Mexerica app on a computer',
+    )
+  }
+
+  return `http://127.0.0.1:${String(loopbackPort)}/callback`
+}
+
 /** Whether people on this server may sign in to (and use) the provider now. */
 export function providerAvailable(
   provider: OfficialMcpProvider,
