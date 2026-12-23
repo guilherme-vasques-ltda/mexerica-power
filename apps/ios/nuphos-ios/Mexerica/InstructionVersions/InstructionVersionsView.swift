@@ -132,7 +132,7 @@ struct InstructionVersionsSheet: View {
                     note(Text("This version has the same text as the current one."))
                 }
                 Button { confirming = true } label: { Text("Restore version").frame(maxWidth: .infinity) }
-                    .buttonStyle(.borderedProminent)
+                    .buttonStyle(DesignPrimaryButtonStyle(minimumHeight: 50))
                     .controlSize(.large)
                     .disabled(unsaved || opened.instructions == saved || model.busy)
                     .accessibilityIdentifier("instruction-version-restore")
