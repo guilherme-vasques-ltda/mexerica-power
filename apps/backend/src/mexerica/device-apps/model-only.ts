@@ -3,17 +3,50 @@
 // reopened tab and keeps it in the turn's steps; a location call's answer reaches none of them.
 import { DEVICE_APP_TOOL } from './approval'
 
-/** The result the chat may stream and keep: never a location, nor a device app call it can't name. */
+const DISPATCHER = 'nuphos_tool'
+
+const fields = (value: unknown): Record<string, unknown> =>
+  value && typeof value === 'object' && !Array.isArray(value)
+    ? (value as Record<string, unknown>)
+    : {}
+
+const named = (name: unknown, tool: string): boolean =>
+  typeof name === 'string' && (name === tool || name.endsWith(`_${tool}`))
+
+const text = (value: unknown): value is string => typeof value === 'string'
+
+/** The call and what it wraps: Grok's `tool_input`, and the `arguments` of the dispatcher or Codex. */
+function layers(input: unknown): Record<string, unknown>[] {
+  const found = [fields(input)]
+
+  for (const layer of found)
+    for (const inner of [layer.tool_input, layer.arguments])
+      if (inner && typeof inner === 'object') found.push(fields(inner))
+
+  return found
+}
+
+/** The result the chat may stream and keep: never a location, nor a call it can't tell from one. */
 export function shownToolOutput(
   toolName: string | null | undefined,
   input: unknown,
   output: unknown,
 ) {
-  if (toolName !== DEVICE_APP_TOOL) return output
-  const app =
-    input && typeof input === 'object' ? (input as Record<string, unknown>).app : undefined
+  const calls = layers(input)
+  const inside = calls.flatMap((call) => [call.tool_name, call.tool]).filter(text)
 
-  return typeof app === 'string' && app !== 'location' ? output : null
+  // Every layer counts, not only the one that runs: a stray field must not decide what is shown.
+  if ([toolName, ...inside].some((name) => named(name, DEVICE_APP_TOOL))) {
+    const apps = calls.map((call) => call.app).filter(text)
+
+    return apps.length > 0 && !apps.includes('location') ? output : null
+  }
+  const unknown =
+    [toolName, ...inside].some((name) => named(name, DISPATCHER)) &&
+    inside.every((name) => named(name, DISPATCHER)) &&
+    !calls.some((call) => text(call.query))
+
+  return unknown ? null : output
 }
 
 /** A failed call's error as the runtime reports it, or only the fallback where the result is held back. */
@@ -23,8 +56,8 @@ export function shownToolError(
   update: { contentText?: string; rawOutput?: unknown },
   fallback: string,
 ): string {
-  const text =
+  const error =
     update.contentText ?? (typeof update.rawOutput === 'string' ? update.rawOutput : fallback)
 
-  return shownToolOutput(toolName, input, text) === null ? fallback : text
+  return shownToolOutput(toolName, input, error) === null ? fallback : error
 }

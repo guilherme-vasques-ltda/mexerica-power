@@ -341,6 +341,40 @@ describe('relay routes', () => {
     expect(await run(on, { places: true })).toEqual({ places: undefined, reason: 'protocol' })
   })
 
+  test('a call from the car tells the voice that an approval takes a tap, and any other call does not', async () => {
+    const h = harness()
+
+    await h.saveKey()
+    const port = h.serve().port ?? 0
+
+    // An app before `car` says `cards` alone, which only the car's screen asks for.
+    for (const [body, inCar] of [
+      [{}, false],
+      [{ car: 'yes' }, false],
+      [{ car: true }, true],
+      [{ cards: true }, true],
+      [{ car: true, cards: true }, true],
+    ] as const) {
+      const calls = h.logs.length
+      const sessions = h.provider.opened.sent.length
+      const res = await h.send('POST', '/relay/calls', {
+        sessionId: 'conv-1',
+        provider: 'openai',
+        ...body,
+      })
+      const { call } = (await res.json()) as { call: { id: string } }
+      const { socket, got } = connect(port, call.id)
+
+      await until(() => got.texts.some(({ type }) => type === 'ready'))
+      const prompt = JSON.stringify(h.provider.opened.sent.slice(sessions))
+
+      expect(prompt).toContain('Financeiro')
+      expect(prompt.includes('This call is in the car')).toBe(inCar)
+      socket.send('{"type":"hangup"}')
+      await until(() => h.logs.length === calls + 1)
+    }
+  })
+
   test('OpenAI alone is offered by default, even with Gemini Bot on and a saved Gemini key', async () => {
     const settings = { ...on, realtimeProviders: undefined, geminiBot: true }
     const h = harness(settings)

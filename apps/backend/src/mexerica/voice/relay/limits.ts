@@ -32,6 +32,8 @@ export type CallTicket = {
   cards?: true
   /** The app is an iPhone that can start automations by place, and creates the ones asked for. */
   places?: true
+  /** A call from the car: an approval takes a tap (car.ts). */
+  car?: true
 }
 
 type Place = CallTicket & { connected: boolean; expiresAt: number }

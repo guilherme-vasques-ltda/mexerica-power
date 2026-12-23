@@ -763,6 +763,26 @@ test('each pause says its reason and that microphone and screen are paused', asy
   }
 })
 
+test('a pause shared with the session names what comes back with it, and how to keep it off', async () => {
+  for (const [comesBack, line] of [
+    ['both', /The microphone and the screen come back together with Skyberga\. End Live to keep/],
+    ['mic', /The microphone comes back together with Skyberga\. End Live to keep/],
+    ['screen', /The screen comes back together with Skyberga\. End Live to keep/],
+  ] as const) {
+    const live = paused('user_interrupted')
+    const side = main({
+      live: { ...live, broadcast: { ...live.broadcast, comesBack } } as typeof live,
+    })
+    const hud = await mount(side)
+
+    assert.match(hud.text(), line)
+    assert.doesNotMatch(hud.text(), /Live does not come back on its own/)
+    await hud.click('End Live')
+    assert.deepEqual(types(side), ['stopLive'])
+    await hud.unmount()
+  }
+})
+
 test('without the Screen Recording grant, the pause opens that list and says Live comes back alone', async () => {
   const side = main({ live: paused('screen_permission') })
   const hud = await mount(side)

@@ -1,5 +1,6 @@
 import { SAID } from './words'
 
+import type { CarCall } from './car'
 import type { ChatBridge } from './chat'
 import type { Clock } from './clock'
 import type { PlaceAutomations } from './place-automation'
@@ -21,6 +22,8 @@ export type OperatorOptions = {
   /** Automations by place, in a call from an iPhone that can create them. */
   places?: Pick<PlaceAutomations, 'propose'>
   wordTimes?: false
+  /** A call from the car, where an approval takes a tap (car.ts). */
+  car?: CarCall
   clock?: Clock
 }
 

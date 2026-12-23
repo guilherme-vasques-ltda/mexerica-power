@@ -45,6 +45,15 @@ Use one `createSkybergaRuntime` per desktop, after its authenticated backend adv
 - Build and sign `skyberga-guard.swift` in the desktop staging path and pass its absolute path and the bundled `cua-permission` path to `startSkybergaInputGuard`. Use the real direct `ChildProcess` for `prepareDispatch` and pass the Onda A `releaseInputOnInterrupt` hook from the bundled driver config to main. Main can terminate the child and confirm cleanup independently if the watchdog dies. It must defer writing the RPC until the returned closure runs. An authenticated browser attachment also needs its own proven interruption cleanup.
 - Create the HUD with the dedicated preload, pass `onInputScope` to the native guard and wire focus selection to the composer or current approval ticket. The HUD uses content protection. ScreenCaptureKit callers must also exclude `captureExclusion()` from their capture filters. Provide a stable, unredacted surface identity from trusted metadata before AX or pixel capture. The crop adapter must target the exact surface supplied by the controller. Before returning any observation or crop, the trusted adapter checks the surface, redacts displayed fields and keeps AX tokens, raw identity and crop bytes in main.
 
+## One pause (`work.ts`)
+
+`core.work` is the only pause for quick commands, Live and work in several steps. Call
+`checkpoint(grant, signal)` before each step and act with the grant it returns: pausing and
+continuing change the generation, so the earlier grant is refused. With `lookAgain`, read the
+screen again before acting. A step cut by a pause may have gone out (`uncertainExecution`); never
+send it again without looking. Work that outlives a pause uses `work.signal(sessionId)`, which
+ends only with the session. Live follows the same pause through `live-session.ts`.
+
 ## Resume readiness (IPC v2)
 
 Call `disconnect()` on transport loss and `reconnect()` after the authenticated transport

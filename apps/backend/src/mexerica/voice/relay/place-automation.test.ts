@@ -188,7 +188,7 @@ describe('an automation by place in a call', () => {
       0,
     )
     operator.upstream({ type: 'delegation', id: 'd-1', client: true }, 0)
-    for (let i = 0; i < 80 && !told.some((text) => text.includes('Approval card')); i++) {
+    for (let i = 0; i < 80 && !told.some((text) => text.includes('the person asked to: ')); i++) {
       await Bun.sleep(100)
       await operator.look()
     }

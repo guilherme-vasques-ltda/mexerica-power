@@ -125,7 +125,7 @@ export class PlaceAutomations {
     if (reply?.type !== 'place') return SAID.placeNoAnswer
     if (reply.state !== 'ready') return REFUSED[reply.state]
     this.waiting = {
-      ask: { id, key: id, kind: 'yesno', title: 'create an automation', fields },
+      ask: { id, key: id, kind: 'yesno', own: true, title: 'create an automation', fields },
       words,
     }
 
