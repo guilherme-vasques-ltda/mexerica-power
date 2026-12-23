@@ -92,7 +92,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('the answer to a stop point', () 
     if (config.mongoUri !== process.env.TEST_MONGODB_URI || !/test/i.test(config.mongoDb))
       throw new Error('Use an isolated Mongo test database')
     spies[0].mockResolvedValue({ waits: [] } as never)
-    spies[1].mockResolvedValue({ state: 'idle' } as never)
+    spies[1].mockResolvedValue(execution.READY_FOR_NEXT_MESSAGE)
     await connectDb()
     configureTurnRunner(agentRoutes as never)
     await users().insertOne({
@@ -209,6 +209,29 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('the answer to a stop point', () 
     expect((await post('resolve', { resolution: 'dismissed' })).status).toBe(200)
     await ran()
     expect(turns[0]?.text).toContain('2. "Pagar a conta"')
+  })
+
+  test('a plain message that closes the card brings the points of its run, and the next one does not', async () => {
+    const say = (id: string) =>
+      app.request('/agent/chat', {
+        method: 'POST',
+        headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' },
+        body: JSON.stringify({
+          id: sessionId,
+          teamId,
+          messages: [{ id, role: 'user', parts: [{ type: 'text', text: 'Pode enviar.' }] }],
+        }),
+      })
+
+    expect((await say(`first-${teamId}`)).ok).toBe(true)
+    await ran()
+    expect(await isOpen()).toBe(false)
+    expect(turns[0]?.text).toContain('1. "Enviar o e-mail"\n2. "Pagar a conta"')
+    expect(turns[0]?.carried).toEqual(points)
+    await idle()
+    expect((await say(`second-${teamId}`)).ok).toBe(true)
+    await until(() => turns.length > 1)
+    expect(turns[1]?.text).not.toContain('nuphos_stop_points')
   })
 
   test('the answer to a question asked outside such a run brings no points', async () => {
