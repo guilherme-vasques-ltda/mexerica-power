@@ -32,6 +32,8 @@ export type SeenWindow = {
   complete: boolean
   /** The app describes its window in a way that cannot prove which element has the keyboard. */
   noFocus: boolean
+  /** The Mac driver never calls a list complete; here it was read with no filter and no cut. */
+  uncut: boolean
 }
 /** What a read of the window told; `whole` when it asked for every element. */
 export function seenWindow(
@@ -54,6 +56,7 @@ export function seenWindow(
       platform === 'win32' &&
       typeof facts.degraded_reason === 'string' &&
       facts.degraded_reason.startsWith('msaa_fallback_partial'),
+    uncut: platform === 'darwin' && whole && facts.truncated !== true,
   }
 }
 export type Place = AppIdentity & { pid: number; title: string }
@@ -91,12 +94,22 @@ const COMMANDS = new Set(
     ...['phpstorm', 'goland', 'rider', 'clion', 'rubymine', 'datagrip', 'dataspell', 'rustrover'],
     ...['aqua', 'writerside', 'fleet', 'gateway', 'jetbrains_client', 'android studio', 'studio'],
     ...['code-oss', 'windsurf next', 'sublime text', 'idle', 'python', 'pythonw', 'ttermpro'],
+    ...['windowsterminalpreview', 'windsurf-next', 'windsurf - next'],
     ...['tera term', 'fluent terminal', 'fluentterminal.app', 'fluentterminal', 'prompt'],
     ...['docker', 'docker desktop', 'royal ts', 'royalts', 'royal tsx', 'claude', 'codex'],
     // Another computer's screen, where a command window cannot be told apart.
     ...['mstsc', 'msrdc', 'windows app', 'microsoft remote desktop', 'parallels desktop'],
     ...['prl_client_app', 'vmware', 'vmware fusion', 'virtualboxvm', 'virtualbox', 'anydesk'],
-    ...['teamviewer', 'rustdesk', 'screen sharing', 'com.apple.screensharing'],
+    ...['teamviewer_desktop', 'msrdcw', 'vmconnect', 'vmplayer', 'wfica32', 'cdviewer'],
+    ...[
+      'vncviewer',
+      'vnc viewer',
+      'utm',
+      'teamviewer',
+      'rustdesk',
+      'screen sharing',
+      'com.apple.screensharing',
+    ],
     ...['script editor', 'automator', 'shortcuts', 'com.apple.scripteditor2'],
     ...['com.apple.automator', 'com.apple.shortcuts', 'com.apple.spotlight', 'spotlight'],
   ].map(normalizeAppName),
@@ -108,6 +121,7 @@ const baseName = (name: string) =>
     .replace(/ (?:community|professional|ultimate|educational)(?: edition)?\b/, '')
     .replace(/(?: - |[ -])(?:insiders?|preview|nightly|beta|canary|dev|eap)$/, '')
     .replace(/ \d+(?:\.\d+)*$/, '')
+    .replace(/^python\d+(?:\.\d+)*$/, 'python')
     .trim()
 /** The panel an editor names for its terminal, so an editor outside the list is still told apart. */
 const TERMINAL_PART = /^(?:terminal|console|powershell|pwsh|bash|zsh|cmd)\b/iu
@@ -263,7 +277,7 @@ export function actionRefusal(
     if (locked(element, place)) return PERSON
   } else if (!keyed && action.tool !== 'type_text' && action.tool !== 'scroll') {
     // A point does not say what is under it, so the window must have nothing only the person fills in.
-    if (!seen?.complete && !seen?.noFocus) return UNREAD
+    if (!seen?.complete && !seen?.noFocus && !seen?.uncut) return UNREAD
     if (parts.some((part) => locked(part, place))) return POINT
   }
   const typed = action.args.text ?? action.args.value
