@@ -36,6 +36,13 @@ Open the automation in the conversation's side panel, in **Edit Bot → Advanced
 
 **Time limit per run** is optional, from **30 seconds to 30 minutes**. **Server default** restores the server's usual behavior. The clock starts when the Bot accepts the run, not while it waits in the queue. The limit applies to new runs that start a Bot turn, not to automations that post to a channel without starting their own turn. When time runs out, the turn stops and the run counts toward the five consecutive failures that pause an automation. Earlier actions are not undone; check what already happened before trying again. The control is hidden when the server is too old to support it.
 
+**Stop and ask me before…** is optional: write up to **10 points, one per line, up to 200 characters each**, such as "Sending the email". When a run reaches one, the Bot is asked to show a card with exactly what it is about to do and wait. The card also appears in your **Inbox** and on your phone. Approve it, refuse it, or write a change, and the work goes on from there.
+
+- **It is a request to the Bot, not a security lock.** The Bot can miss a point. To really prevent an action, limit the Bot's permissions. Approvals and permissions you already have still apply; a point only adds a stop.
+- **Only you answer.** Berga and other Bots cannot answer for you, and text from an email or webhook cannot add or remove a point.
+- **Only you change the list.** A Bot can add a point to a draft it made, never change or remove one.
+- **Where it works:** you write the points on **Desktop**. Automations that only post to a channel have none, and the field is hidden when the server is too old to support it. Changes apply from the next run.
+
 ### Create an automation in the calendar
 
 On **Desktop**, open the **Automation calendar** in **Week** or **Day** view and click an empty time. Choose **Every week** (on that day), **Weekdays**, or **Every day**, and the short form opens with the time filled in. **New automation** at the top opens the same form, starting at 09:00 every day.
@@ -119,7 +126,7 @@ When a scheduled automation runs with nobody there, a step that needs your permi
   - **Expiration (`expiresAt`):** disabled automatically on an hourly sweep.
   - **Credential scope:** `all` (owner's current access) or `selected` (pinned list).
 - **Auto-pause after 5 consecutive failures:** 5 failures in a row pause the trigger, record the reason, and notify the owner once. A successful run or re-enabling resets the counter.
-- **No stop for your decision:** a run started by a schedule or trigger, with nobody watching, never stops to ask you what to do when a Bot repeats itself; it keeps only the warning in the conversation (see "A Bot that stops and waits for you" in the Bots guide).
+- **No stop for your decision:** a run started by a schedule or trigger, with nobody watching, never stops to ask you what to do when a Bot repeats itself; it keeps only the warning in the conversation (see "A Bot that stops and waits for you" in the Bots guide). This is about repeated steps only: the points you write in **Stop and ask me before…** still ask you.
 - **Scheduled runs on a paused Box:** when a scheduled automation's conversation runs on a rented Box that is paused, the server wakes the Box about 2 minutes before the run, so the run starts on time. If it could not wake it early (the schedule was saved less than 2 minutes before, or the early wake was lost), the run wakes it when it fires, as before. Each run is woken once, also when the schedule is saved twice. Automations with a zero-token check or a precheck are not woken early, since the check may skip the run; their Box wakes only if the run goes ahead. The team's vCPU limit still applies: a Box the limit cannot start is not woken, and the run fails as before. Your own computer is never woken: a run waits until it reconnects. The server does not pause the Box again after the run: a free Box pauses after 30 minutes without use, and a Box on a plan stays on until someone pauses it, as after any other message.
 - **Warm compaction between runs:** when a scheduled trigger or a Loop keeps a long Claude conversation and the next run comes after the model's prompt cache expires, the server compacts the conversation while the cache is still warm, so the next run starts lighter and cheaper. It only runs when the conversation is idle and is skipped if someone writes in it. It is on by default; the server administrator can turn it off.
 
