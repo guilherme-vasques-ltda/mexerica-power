@@ -15,7 +15,7 @@ import type { AgentPersistedMessage } from '../../api'
 export type ReplyOffer = { teamId: string; id: string; options: string[] }
 
 /** A Bot may write several messages in a row: only one that stays the newest is asked about. */
-const SETTLE_MS = 1200
+const SETTLE_MS = 600
 /** Opening an old chat asks for nothing. */
 const FRESH_MS = 24 * 60 * 60 * 1000
 const MAX_OPTIONS = 3

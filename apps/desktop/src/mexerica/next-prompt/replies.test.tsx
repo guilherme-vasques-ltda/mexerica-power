@@ -112,7 +112,7 @@ function Chat({ messages, free = true }: { messages: AgentPersistedMessage[]; fr
 
 /** Past the wait for the Bot's last message, then the answer. */
 async function settle() {
-  await act(() => Bun.sleep(1300))
+  await act(() => Bun.sleep(700))
   await act(() => Bun.sleep(20))
 }
 
