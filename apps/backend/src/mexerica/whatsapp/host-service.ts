@@ -7,8 +7,9 @@
 import { BridgeError } from './bridge-client'
 import { botHost, hostBridgeClient, hostSupportsWhatsapp } from './host-client'
 import { hostMediaBridge, noticeMedia } from './host-media'
-import { takeMedia } from './inbox-intake'
+import { sweepInbox, takeMedia } from './inbox-intake'
 import { PAIRING_WINDOW_MS, PairingFeed } from './service-types'
+import { chosenRetentionOf } from './settings'
 
 import type { BridgeClient, BridgeEvents } from './bridge-client'
 import type { HostNoticeInbox, MessageNotice } from './host-inbox'
@@ -29,12 +30,19 @@ export type HostServiceDeps = Pick<ServiceDeps, 'transcribe' | 'store' | 'onAcco
 
 const SWEEP_MS = 10 * 60_000
 
+/** The bridge can delete a chat, or what is past the retention; an older one is never asked. */
+export const FORGET_FEATURE = 'inbox.forget'
+/** How often a bot computer goes through all it keeps for what is past the retention. */
+const EXPIRE_EVERY_MS = 6 * 60 * 60_000
+const EXPIRE_TIMEOUT_MS = 2 * 60_000
+
 export class HostWhatsappService {
   private readonly clients = new Map<string, BridgeClient>()
   private readonly opening = new Map<string, Promise<BridgeClient>>()
   private stopped = true
   private sweepTimer?: ReturnType<typeof setInterval>
   private readonly feed = new PairingFeed()
+  private readonly expiredAt = new Map<string, number>()
   private readonly now: () => Date
 
   constructor(private readonly deps: HostServiceDeps) {
@@ -232,7 +240,42 @@ export class HostWhatsappService {
     return client && hostMediaBridge(client)
   }
 
+  /**
+   * Has the bot computer delete what was deleted here: chats forgotten, or dropped by the
+   * retention, and now and then every message past the one the owner picked. While that computer is away, or its bridge
+   * is older, the chats stay noted for a later sweep.
+   */
+  async tidy(botId: string): Promise<void> {
+    const number = await this.deps.numbers.get(botId)
+
+    if (number?.state !== 'connected' && number?.state !== 'reconnecting') return
+    if (await this.deps.suspended?.(number)) return
+    const client = await this.clientFor(number)
+
+    if (!client?.features.has(FORGET_FEATURE)) return
+    const at = { account: botId, generation: number.generation }
+
+    for (const { id, ...chat } of await this.deps.notices.forgotten(botId)) {
+      await client.request('inbox.forget', { ...at, ...chat })
+      await this.deps.notices.forgottenThere(botId, id)
+    }
+    const now = this.now().getTime()
+    const days = chosenRetentionOf(number)
+
+    if (days === null || now - (this.expiredAt.get(botId) ?? 0) < EXPIRE_EVERY_MS) return
+    const before = Math.floor(now / 1000) - days * 86_400
+
+    await client.request('inbox.expire', { ...at, before }, EXPIRE_TIMEOUT_MS)
+    this.expiredAt.set(botId, now)
+  }
+
   async sweep(): Promise<void> {
+    // Host mode kept everything until now: only a time the owner picked deletes anything.
+    await sweepInbox(
+      { numbers: this.deps.numbers, inbox: this.deps.notices },
+      this.now(),
+      chosenRetentionOf,
+    )
     for await (const number of this.deps.numbers.all()) {
       try {
         if (!(await this.deps.botAlive(number))) {
@@ -253,6 +296,7 @@ export class HostWhatsappService {
             account: number.botId,
             generation: number.generation,
           })
+          await this.tidy(number.botId)
         }
       } catch {
         this.log('whatsapp.host_sweep_number_failed')

@@ -10,6 +10,7 @@ import {
   refusalOf,
   sweepInbox,
 } from './inbox-intake'
+import { chosenRetentionOf } from './settings'
 
 import type { BridgeEvents } from './bridge-client'
 import type { WhatsappNumber } from './numbers'
@@ -348,6 +349,13 @@ describe('WhatsApp inbox intake', () => {
       new Date(),
     )
     expect(calls).toEqual(['bot1:30', 'bot2:7'])
+    calls.length = 0
+    await sweepInbox(
+      { numbers: numbers([number(), number({ botId: 'bot2', retentionDays: 7 })]), inbox },
+      new Date(),
+      chosenRetentionOf,
+    )
+    expect(calls).toEqual(['clean', 'bot2:7'])
     await sweepInbox({ numbers: numbers([number()]) }, new Date())
   })
 })

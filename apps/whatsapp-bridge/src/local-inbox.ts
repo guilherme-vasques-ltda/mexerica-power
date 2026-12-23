@@ -41,7 +41,7 @@ export class LocalInbox {
     private readonly noticeKey: Buffer,
   ) {}
 
-  async keep(message: IncomingMessage): Promise<MessageNotice> {
+  async keep(message: IncomingMessage, history = false): Promise<MessageNotice> {
     const generation = message.generation ?? 0
     const chatKey = chatKeyOf(this.noticeKey, message.chat)
     const content = {
@@ -51,6 +51,8 @@ export class LocalInbox {
       ...(message.text !== undefined ? { text: message.text } : {}),
       ...(message.media ? { media: message.media } : {}),
       timestamp: message.timestamp,
+      // The age the owner's retention counts: history by its own time, the rest by its arrival.
+      ...(history ? {} : { keptAt: Math.floor(Date.now() / 1000) }),
       fromMe: message.fromMe,
     }
 
@@ -180,6 +182,60 @@ export class LocalInbox {
 
     if (!kept[message]) throw new ProtocolError('unknown_message', 'no such message here')
     await this.store.write(account, generation, { [`transcript:${chatKey}:${id}`]: text })
+  }
+
+  /**
+   * Deletes what is kept of a chat but the messages in `keep`, which came after it was forgotten,
+   * and its address too unless `keepChat`. A chat not kept here is already forgotten.
+   */
+  async forget(
+    account: string,
+    generation: number,
+    chatKey: unknown,
+    keep: unknown,
+    keepChat: unknown,
+  ): Promise<void> {
+    if (typeof chatKey !== 'string' || !CHAT_KEY.test(chatKey) || !Array.isArray(keep)) {
+      throw new ProtocolError('bad_request', 'invalid chat to forget')
+    }
+    const kept = new Set<unknown>(keep)
+    const gone = (await this.store.list(account, generation)).filter((name) => {
+      const [kind, chat, id] = name.split(':')
+
+      return chat === chatKey && (kind === 'chat' ? keepChat !== true : !kept.has(id))
+    })
+
+    await this.store.write(
+      account,
+      generation,
+      Object.fromEntries(gone.map((name) => [name, null])),
+    )
+  }
+
+  /** Deletes the messages older than `before`, in seconds, with their transcripts. */
+  async expire(account: string, generation: number, before: unknown): Promise<void> {
+    if (typeof before !== 'number' || !Number.isSafeInteger(before)) {
+      throw new ProtocolError('bad_request', 'invalid time')
+    }
+    for (const name of await this.store.list(account, generation)) {
+      if (!name.startsWith('msg:')) continue
+      const at = await this.store
+        .read(account, generation, [name])
+        .then((values) => {
+          const content = JSON.parse(values[name] ?? '{}') as Record<string, unknown>
+
+          return Number(content.keptAt ?? content.timestamp)
+        })
+        // One that does not open is left alone, and does not stop the others.
+        .catch(() => NaN)
+
+      if (at < before) {
+        await this.store.write(account, generation, {
+          [name]: null,
+          [name.replace('msg:', 'transcript:')]: null,
+        })
+      }
+    }
   }
 
   clear(account: string, generation: number): Promise<void> {
