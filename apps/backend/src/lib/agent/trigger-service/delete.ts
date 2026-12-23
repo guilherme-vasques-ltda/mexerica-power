@@ -1,5 +1,6 @@
 import { AppError } from '@/lib/errors'
 import { logError } from '@/lib/observability'
+import { removeAutomationPermissions } from '@/mexerica/automation-permissions/store'
 import { revokeReadsGateState } from '@/mexerica/scheduled-gate/reads/state'
 
 import { assertTriggerAccess } from '../trigger-access'
@@ -43,6 +44,8 @@ export async function deleteTrigger(triggerId: string, actor: TriggerActor): Pro
   if (!deleted) {
     throw new AppError(409, 'trigger_changed', 'Trigger changed concurrently; reload it and retry')
   }
+  // Mexerica (MEP-1790): what it could do alone goes with it; without the Trigger it allows nothing.
+  await removeAutomationPermissions(triggerId).catch(() => undefined)
   // Mexerica (MEP-1574): a removed Trigger leaves nothing its reads gate remembered, and nothing can write it back.
   if (trigger.scheduledGate?.kind === 'reads')
     await revokeReadsGateState(

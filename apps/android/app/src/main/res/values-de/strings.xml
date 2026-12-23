@@ -29,7 +29,7 @@
     <string name="switch_page">Seite wechseln</string>
     <string name="approve">Genehmigen</string>
     <string name="approve_once">Einmal genehmigen</string>
-    <string name="deny">Leugnen</string>
+    <string name="deny">Ablehnen</string>
     <string name="auto_mode">Auto-Modus</string>
     <string name="bypass_permissions">Voller Zugriff</string>
     <string name="shell_desktop_trackpad">Ziehen für den Zeiger. Tippen zum Klicken, zwei Finger zum Scrollen.</string>

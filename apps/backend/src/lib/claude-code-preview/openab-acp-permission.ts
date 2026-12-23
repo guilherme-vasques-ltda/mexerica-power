@@ -20,6 +20,8 @@ export type OpenAbPermissionRequest = {
     name?: string
     kind?: string
     rawInput?: unknown
+    /** Mexerica (MEP-1790): where the file really is, links followed, as its own computer says. */
+    realPath?: string
   }
   rootTool?: boolean
   options: OpenAbPermissionOption[]
@@ -32,6 +34,12 @@ type PermissionTarget = {
 }
 
 const cancelled = (): OpenAbPermissionOutcome => ({ outcome: { outcome: 'cancelled' } })
+
+const realPathOf = (meta: unknown) => {
+  const path = (meta as Record<string, unknown> | null | undefined)?.['mexerica/realPath']
+
+  return typeof path === 'string' && path ? { realPath: path } : {}
+}
 
 function parsePermissionRequest(params: unknown): OpenAbPermissionRequest | null {
   if (!params || typeof params !== 'object') return null
@@ -75,6 +83,7 @@ function parsePermissionRequest(params: unknown): OpenAbPermissionRequest | null
       ...(typeof call.name === 'string' ? { name: call.name } : {}),
       ...(typeof call.kind === 'string' ? { kind: call.kind } : {}),
       ...(call.rawInput === undefined ? {} : { rawInput: call.rawInput }),
+      ...realPathOf(call._meta),
     },
     options,
   }
