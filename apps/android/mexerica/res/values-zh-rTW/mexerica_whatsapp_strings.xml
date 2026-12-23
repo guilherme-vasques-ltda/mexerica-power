@@ -36,7 +36,8 @@
     <string name="mexerica_whatsapp_send_auto">直接傳送，不詢問</string>
     <string name="mexerica_whatsapp_retention_label">收到的訊息保留</string>
     <string name="mexerica_whatsapp_retention_unset">尚未選擇</string>
-    <string name="mexerica_whatsapp_retention_help">超過此期限後，訊息也會從機器人的電腦上刪除。在你選擇之前，訊息會一直保留在那裡。</string>
+    <string name="mexerica_whatsapp_retention_help">超過此期限後，訊息也會從機器人的電腦上刪除。</string>
+    <string name="mexerica_whatsapp_retention_unset_help">在你選擇之前，訊息會保留在機器人的電腦上，但 90 天後不再顯示在應用程式中。</string>
     <plurals name="mexerica_whatsapp_days">
         <item quantity="other">%1$d 天</item>
     </plurals>

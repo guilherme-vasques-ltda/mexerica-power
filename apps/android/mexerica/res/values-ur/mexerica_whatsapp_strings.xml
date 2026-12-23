@@ -35,7 +35,8 @@
     <string name="mexerica_whatsapp_send_auto">بغیر پوچھے بھیجیں</string>
     <string name="mexerica_whatsapp_retention_label">موصولہ پیغامات رکھیں</string>
     <string name="mexerica_whatsapp_retention_unset">ابھی منتخب نہیں کیا گیا</string>
-    <string name="mexerica_whatsapp_retention_help">اس مدت کے بعد پیغامات Bot کے کمپیوٹر سے بھی حذف ہو جاتے ہیں۔ جب تک آپ منتخب نہ کریں، وہ وہیں رہتے ہیں۔</string>
+    <string name="mexerica_whatsapp_retention_help">اس مدت کے بعد پیغامات Bot کے کمپیوٹر سے بھی حذف ہو جاتے ہیں۔</string>
+    <string name="mexerica_whatsapp_retention_unset_help">جب تک آپ منتخب نہ کریں، پیغامات Bot کے کمپیوٹر پر رہتے ہیں، لیکن 90 دن بعد ایپ سے ہٹ جاتے ہیں۔</string>
     <plurals name="mexerica_whatsapp_days">
         <item quantity="one">%1$d دن</item>
         <item quantity="other">%1$d دن</item>

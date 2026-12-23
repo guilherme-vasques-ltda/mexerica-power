@@ -67,7 +67,8 @@ enum MexericaWhatsappText {
     }
     static let retentionLabel = String(localized: "Keep messages for")
     static let retentionUnset = String(localized: "Not chosen yet")
-    static let retentionHint = String(localized: "After this time, messages are also deleted from the bot's computer. Until you choose, they stay there.")
+    static let retentionHint = String(localized: "After this time, messages are also deleted from the bot's computer.")
+    static let retentionUnsetHint = String(localized: "Until you choose, messages stay on the bot's computer, but they leave the app after 90 days.")
     static func days(_ days: Int) -> String { String(localized: "\(days) days") }
 
     static let transcriptionTitle = String(localized: "Transcription")

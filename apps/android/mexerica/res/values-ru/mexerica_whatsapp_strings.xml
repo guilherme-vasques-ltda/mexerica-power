@@ -35,7 +35,8 @@
     <string name="mexerica_whatsapp_send_auto">Отправлять без спроса</string>
     <string name="mexerica_whatsapp_retention_label">Хранить полученные сообщения</string>
     <string name="mexerica_whatsapp_retention_unset">Ещё не выбрано</string>
-    <string name="mexerica_whatsapp_retention_help">По истечении этого срока сообщения удаляются и с компьютера Bot. Пока вы не выберете срок, они остаются там.</string>
+    <string name="mexerica_whatsapp_retention_help">По истечении этого срока сообщения удаляются и с компьютера Bot.</string>
+    <string name="mexerica_whatsapp_retention_unset_help">Пока вы не выберете срок, сообщения остаются на компьютере Bot, но исчезают из приложения через 90 дней.</string>
     <plurals name="mexerica_whatsapp_days">
         <item quantity="one">%1$d день</item>
         <item quantity="few">%1$d дня</item>

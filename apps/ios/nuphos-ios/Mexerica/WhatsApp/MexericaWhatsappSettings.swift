@@ -28,7 +28,7 @@ struct MexericaWhatsappSettingsSection: View {
                         ForEach(offer.retentionDays, id: \.self) { Text(T.days($0)).tag($0) }
                     }
                     if offer.host {
-                        Text(T.retentionHint).font(Theme.Text.caption).foregroundStyle(Theme.muted)
+                        Text(settings.retentionChosen ? T.retentionHint : T.retentionUnsetHint).font(Theme.Text.caption).foregroundStyle(Theme.muted)
                     }
                 }
             }

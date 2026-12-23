@@ -35,7 +35,8 @@
     <string name="mexerica_whatsapp_send_auto">Enviar sin preguntar</string>
     <string name="mexerica_whatsapp_retention_label">Guardar los mensajes recibidos durante</string>
     <string name="mexerica_whatsapp_retention_unset">Sin elegir todavía</string>
-    <string name="mexerica_whatsapp_retention_help">Pasado ese tiempo, los mensajes también se borran de la computadora del bot. Mientras no elijas, quedan ahí.</string>
+    <string name="mexerica_whatsapp_retention_help">Pasado ese tiempo, los mensajes también se borran de la computadora del bot.</string>
+    <string name="mexerica_whatsapp_retention_unset_help">Mientras no elijas, los mensajes quedan en la computadora del bot, pero salen de la app después de 90 días.</string>
     <plurals name="mexerica_whatsapp_days">
         <item quantity="one">%1$d día</item>
         <item quantity="other">%1$d días</item>

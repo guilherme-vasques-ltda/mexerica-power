@@ -46,7 +46,9 @@ internal fun WhatsappSettingsSection(model: WhatsappModel, capabilities: Whatsap
             { if (it == 0) stringResource(R.string.mexerica_whatsapp_retention_unset) else pluralStringResource(R.plurals.mexerica_whatsapp_days, it, it) }) {
             save("retentionDays", JsonValue.Number(it.toDouble()))
         }
-        if (capabilities.host) Note(R.string.mexerica_whatsapp_retention_help)
+        if (capabilities.host) {
+            Note(if (settings.retentionChosen) R.string.mexerica_whatsapp_retention_help else R.string.mexerica_whatsapp_retention_unset_help)
+        }
     }
 }
 

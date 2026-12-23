@@ -36,7 +36,8 @@
     <string name="mexerica_whatsapp_send_auto">Kirim tanpa bertanya</string>
     <string name="mexerica_whatsapp_retention_label">Simpan pesan yang diterima selama</string>
     <string name="mexerica_whatsapp_retention_unset">Belum dipilih</string>
-    <string name="mexerica_whatsapp_retention_help">Setelah waktu ini, pesan juga dihapus dari komputer bot. Selama Anda belum memilih, pesan tetap ada di sana.</string>
+    <string name="mexerica_whatsapp_retention_help">Setelah waktu ini, pesan juga dihapus dari komputer bot.</string>
+    <string name="mexerica_whatsapp_retention_unset_help">Selama Anda belum memilih, pesan tetap ada di komputer bot, tetapi hilang dari aplikasi setelah 90 hari.</string>
     <plurals name="mexerica_whatsapp_days">
         <item quantity="other">%1$d hari</item>
     </plurals>
