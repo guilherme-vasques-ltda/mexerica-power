@@ -385,6 +385,7 @@ struct ProfileSheet: View {
 
         }
         .tint(Theme.heading)
+        .toggleStyle(SwitchColor())
     }
 
     private var versionLabel: String {

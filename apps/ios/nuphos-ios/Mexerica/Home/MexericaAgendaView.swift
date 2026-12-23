@@ -401,7 +401,7 @@ private struct AutomationSheet: View {
             Toggle(isOn: Binding(get: { enabled }, set: setEnabled)) {
                 Text("Active").font(.body).foregroundStyle(Theme.muted)
             }
-            .tint(Theme.heading)
+            .tint(Theme.success)
             .disabled(!automation.canManage || saving)
             .padding(.horizontal, 20)
             .frame(minHeight: 60)
