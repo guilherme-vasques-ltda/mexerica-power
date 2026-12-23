@@ -271,3 +271,61 @@ test('a launch is resolved against the installed apps', () => {
     { bundle_id: 'com.apple.TextEdit' },
   )
 })
+
+test('a program that carries a terminal takes no input, whatever the system calls it', () => {
+  for (const name of [
+    ...['wezterm-gui.exe', 'Code - Insiders.exe', 'idea64.exe', 'pycharm64.exe', 'studio64.exe'],
+    ...['devenv.exe', 'VSCodium.exe', 'putty.exe', 'MobaXterm.exe', 'webstorm64.exe'],
+    ...['Antigravity', 'VSCodium', 'Kiro', 'Trae', 'Termius', 'Rio', 'PyCharm Community Edition'],
+  ])
+    assert.match(appRefusal({ name }) ?? '', /local_exec/, name)
+  for (const name of ['notepad.exe', 'EXCEL.EXE', 'soffice.bin', 'Numbers', 'Slack.exe'])
+    assert.equal(appRefusal({ name }), undefined, name)
+  const token = { element_token: 's1:1', text: 'whoami' }
+
+  assert.match(
+    judge(
+      'type_text',
+      token,
+      seen({ 's1:1': { role: 'Edit' }, 's1:2': { label: 'Terminal 1, bash' } }),
+    ) ?? '',
+    /local_exec/,
+  )
+})
+
+test('on Windows cmd is the Windows key', () => {
+  const window = seen({ 's1:1': { role: 'Edit' } })
+
+  for (const key of ['win', 'cmd', 'command'])
+    assert.match(
+      judge('hotkey', { element_token: 's1:1', keys: [key, 'r'] }, window, editor, true, 'win32') ??
+        '',
+      /system/,
+      key,
+    )
+})
+
+test('a point is refused where the window has a place only the person fills in', () => {
+  const locked = seen({
+    's1:1': { role: 'Edit', is_password: true },
+    's1:2': { role: 'Button', label: 'Help' },
+  })
+
+  assert.match(judge('click', { x: 5, y: 5 }, locked) ?? '', /element_token/)
+  assert.match(judge('click', { x: 5, y: 5 }) ?? '', /get_window_state/)
+  assert.equal(judge('click', { element_token: 's1:2' }, locked), undefined)
+  assert.equal(judge('click', { x: 5, y: 5 }, seen({ 's1:1': { role: 'Edit' } })), undefined)
+})
+
+test('a store app on Windows is the one inside the shared frame', async () => {
+  const frame = 'C:\\Windows\\System32\\ApplicationFrameHost.exe'
+  const settings = 'C:\\Windows\\ImmersiveControlPanel\\SystemSettings.exe'
+  const exec = async (_: string, args: string[]) =>
+    args.at(-1)?.includes('FindWindowEx') ? settings : frame
+  const found = await grantedAppOfPid(9, 'win32', exec, 77)
+
+  assert.deepEqual(found?.grant, { executable: settings })
+  assert.match(appRefusal(found?.app ?? {}) ?? '', /never changes/)
+  assert.equal(await grantedAppOfPid(9, 'win32', exec), null)
+  assert.equal(await grantedAppOfPid(9, 'win32', async () => frame, 77), null)
+})

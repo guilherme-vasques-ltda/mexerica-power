@@ -33,6 +33,27 @@ export type SeenWindow = {
   /** The app describes its window in a way that cannot prove which element has the keyboard. */
   noFocus: boolean
 }
+/** What a read of the window told; `whole` when it asked for every element. */
+export function seenWindow(
+  facts: Record<string, unknown>,
+  whole: boolean,
+  platform: NodeJS.Platform,
+): SeenWindow {
+  const elements = Array.isArray(facts.elements) ? (facts.elements as SeenElement[]) : []
+
+  return {
+    elements: new Map(
+      elements.flatMap((element) =>
+        element.element_token ? [[element.element_token, element] as const] : [],
+      ),
+    ),
+    complete: whole && facts.truncated !== true && facts.elements_complete !== false,
+    noFocus:
+      platform === 'win32' &&
+      typeof facts.degraded_reason === 'string' &&
+      facts.degraded_reason.startsWith('msaa_fallback_partial'),
+  }
+}
 export type Place = AppIdentity & { pid: number; title: string }
 
 const PERSON =
@@ -45,19 +66,42 @@ const BROWSER =
   'In a browser window Computer Use only changes tabs and scrolls, so nothing ran. For the page itself use the chrome_ tools or local_browser.'
 const GLOBAL =
   'This shortcut belongs to the system, not to the window, so nothing ran. Open an app with launch_app and name its window.'
+const POINT =
+  'This window has a password, vault or payment place, so a point is not enough and nothing ran. Name the element_token of what to click.'
 const UNREAD =
   'Computer input is blocked because the destination cannot be verified. Read this window again with get_window_state, without query, and use the element_token it returns.'
 
-/** Windows programs that run what is typed into them. */
+/** Programs that run what is typed into them, or that carry a terminal, by file or display name. */
 const COMMANDS = new Set(
   [
     ...['cmd', 'powershell', 'powershell_ise', 'pwsh', 'windowsterminal', 'wt', 'conhost'],
-    ...['openconsole', 'wsl', 'bash', 'mintty', 'git-bash', 'conemu', 'conemu64', 'explorer'],
-    ...['searchhost', 'startmenuexperiencehost', 'regedit', 'mmc', 'taskmgr', 'wscript', 'mshta'],
+    ...['openconsole', 'wsl', 'wslg', 'bash', 'sh', 'mintty', 'git-bash', 'git-cmd', 'conemu'],
+    ...['explorer', 'searchhost', 'startmenuexperiencehost', 'regedit', 'mmc', 'taskmgr'],
+    ...['wscript', 'mshta', 'msys2', 'ubuntu', 'debian', 'nu', 'cmder', 'far', 'totalcmd'],
+    ...['wezterm', 'wezterm-gui', 'alacritty', 'hyper', 'tabby', 'rio', 'kitty', 'warp', 'wave'],
+    ...['ghostty', 'terminus', 'termius', 'putty', 'kitty_portable', 'mobaxterm', 'securecrt'],
+    ...['xshell', 'bitvise', 'bvssh', 'mremoteng', 'royalts', 'solar-putty', 'extraterm'],
+    ...['code', 'visual studio code', 'code - insiders', 'code - oss', 'vscodium', 'codium'],
+    ...['cursor', 'windsurf', 'zed', 'antigravity', 'kiro', 'trae', 'void', 'positron', 'pearai'],
+    ...['devenv', 'visual studio', 'eclipse', 'netbeans', 'sublime_text', 'emacs', 'runemacs'],
+    ...['gvim', 'vim', 'nvim-qt', 'neovide', 'macvim', 'rstudio', 'spyder', 'matlab', 'nova'],
+    ...['idea', 'intellij idea', 'intellij idea ce', 'pycharm', 'pycharm ce', 'webstorm'],
+    ...['phpstorm', 'goland', 'rider', 'clion', 'rubymine', 'datagrip', 'dataspell', 'rustrover'],
+    ...['aqua', 'writerside', 'fleet', 'gateway', 'jetbrains_client', 'android studio', 'studio'],
     ...['script editor', 'automator', 'shortcuts', 'com.apple.scripteditor2'],
     ...['com.apple.automator', 'com.apple.shortcuts', 'com.apple.spotlight', 'spotlight'],
   ].map(normalizeAppName),
 )
+/** `idea64`, `PyCharm Community Edition 2026.2` and `Kiro Insiders` are the program without the rest. */
+const baseName = (name: string) =>
+  name
+    .replace(/(?:32|64|_x64|_x86)$/, '')
+    .replace(/ (?:community|professional|ultimate|educational)(?: edition)?\b/, '')
+    .replace(/(?: - |[ -])(?:insiders?|preview|nightly|beta|canary|dev|eap)$/, '')
+    .replace(/ \d+(?:\.\d+)*$/, '')
+    .trim()
+/** The panel an editor names for its terminal, so an editor outside the list is still told apart. */
+const TERMINAL_PART = /^(?:terminal|console|powershell|pwsh|bash|zsh|cmd)\b/iu
 const WINDOWS_SETTINGS = new Set(['systemsettings', 'control', 'systempropertiesperformance'])
 
 const ids = (app: AppIdentity) =>
@@ -89,7 +133,7 @@ export function appRefusal(app: AppIdentity & { pid?: number }, title = ''): str
   )
     return SYSTEM
   if (
-    names.some((name) => COMMANDS.has(name)) ||
+    names.some((name) => COMMANDS.has(name) || COMMANDS.has(baseName(name))) ||
     ['', ...names].some((appName) => isShellSurface({ ...surface, appName }))
   )
     return SHELL
@@ -101,7 +145,7 @@ export function appRefusal(app: AppIdentity & { pid?: number }, title = ''): str
   return undefined
 }
 
-const keysOf = (action: Action): string[] => {
+const keysOf = (action: Action, platform: NodeJS.Platform): string[] => {
   const { keys, key, modifiers } = action.args
   const all = [
     ...(Array.isArray(keys) ? (keys as unknown[]) : [keys]),
@@ -109,11 +153,15 @@ const keysOf = (action: Action): string[] => {
     ...(Array.isArray(modifiers) ? (modifiers as unknown[]) : [modifiers]),
   ]
 
-  return all
-    .filter((value): value is string => typeof value === 'string')
-    .flatMap((value) => (value.length > 1 ? value.split('+') : [value]))
-    .map((value) => value.trim().toLowerCase())
-    .map((value) => ALIASES[value] ?? value)
+  return (
+    all
+      .filter((value): value is string => typeof value === 'string')
+      .flatMap((value) => (value.length > 1 ? value.split('+') : [value]))
+      .map((value) => value.trim().toLowerCase())
+      .map((value) => ALIASES[value] ?? value)
+      // The driver presses the Windows key for `cmd` there.
+      .map((value) => (platform === 'win32' && value === 'cmd' ? 'win' : value))
+  )
 }
 const ALIASES: Partial<Record<string, string>> = {
   command: 'cmd',
@@ -187,7 +235,7 @@ export function actionRefusal(
 
   if (refused) return refused
   const keyed = action.tool === 'press_key' || action.tool === 'hotkey'
-  const keys = keyed ? keysOf(action) : []
+  const keys = keyed ? keysOf(action, options.platform) : []
 
   if (keyed && (keys.length === 0 || keys.includes('win') || SYSTEM_KEYS.has(combo(...keys))))
     return GLOBAL
@@ -196,11 +244,18 @@ export function actionRefusal(
 
     if (action.tool !== 'scroll' && !(keyed && tabs.has(combo(...keys)))) return BROWSER
   }
+  const parts = [...(seen?.elements.values() ?? [])]
+
+  if (parts.some((part) => TERMINAL_PART.test(part.label ?? part.title ?? ''))) return SHELL
   if (action.token !== undefined) {
     const element = seen?.elements.get(action.token)
 
     if (!element) return UNREAD
     if (locked(element, place)) return PERSON
+  } else if (!keyed && action.tool !== 'type_text' && action.tool !== 'scroll') {
+    // A point does not say what is under it, so the window must have nothing only the person fills in.
+    if (!seen) return UNREAD
+    if (parts.some((part) => locked(part, place))) return POINT
   }
   const typed = action.args.text ?? action.args.value
   // A tab in the text moves on to the next field, and no element at all leaves it to the window.
@@ -210,7 +265,7 @@ export function actionRefusal(
 
   if (!strays) return undefined
   if (!seen) return UNREAD
-  if ([...seen.elements.values()].some((element) => locked(element, place))) return PERSON
+  if (parts.some((part) => locked(part, place))) return PERSON
   if (action.token !== undefined) return seen.complete ? undefined : UNREAD
 
   return seen.noFocus || (!options.front && seen.complete) ? undefined : UNREAD

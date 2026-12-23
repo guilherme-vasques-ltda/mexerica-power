@@ -13,7 +13,8 @@ const reply = (structuredContent: object, value = 'ok') =>
   ({ content: text(value), structuredContent }) as CuaToolResult
 const said = (result: CuaToolResult) => JSON.stringify(result.content)
 
-function setup() {
+function setup(yes = true) {
+  const asked: string[] = []
   const started: { env: Record<string, string>; manifest: string; calls: CuaCall[] }[] = []
   let closed = 0
   const hands = new CuaHands('s1', {
@@ -56,7 +57,11 @@ function setup() {
     hands.run({
       call: { session: 's1', turn: 't', tool, arguments: args, computerAccess: 'apps' },
       signal: new AbortController().signal,
-      elicit: async () => false,
+      elicit: async ({ message }) => {
+        asked.push(message)
+
+        return yes
+      },
       allowed: () => allowed,
       config: { command: 'driver', args: [], env: { A: '1' } },
       look: async (name) => {
@@ -73,7 +78,7 @@ function setup() {
       },
     })
 
-  return { hands, run, started, looked, closed: () => closed }
+  return { hands, run, started, looked, asked, closed: () => closed }
 }
 
 test('a window is read and acted on through one locked driver, named by its conversation', async () => {
@@ -160,4 +165,25 @@ test('a launch names an installed app and reaches only the document it opens', a
     urls: ['/Users/a/nota.txt'],
     session: 's1',
   })
+})
+
+test('each app is asked about once, before anything is sent, and a no is kept out', async () => {
+  const { run, started, asked } = setup()
+
+  await run('get_window_state', EDITOR)
+  assert.deepEqual(asked, [])
+  for (const text of ['a', 'b']) await run('type_text', { ...EDITOR, element_token: 's1:1', text })
+  await run('launch_app', { name: 'TextEdit' })
+  assert.deepEqual(asked, ['com.apple.TextEdit'])
+  assert.equal(started[0]?.calls.length, 4)
+
+  const refused = setup(false)
+
+  await refused.run('get_window_state', EDITOR)
+  assert.match(
+    said(await refused.run('click', { ...EDITOR, element_token: 's1:1' })),
+    /did not allow/,
+  )
+  assert.match(said(await refused.run('launch_app', { name: 'TextEdit' })), /did not allow/)
+  assert.equal(refused.started[0]?.calls.length, 1)
 })
