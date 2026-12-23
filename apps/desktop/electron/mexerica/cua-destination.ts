@@ -49,6 +49,8 @@ export function seenWindow(
     ),
     complete: whole && facts.truncated !== true && facts.elements_complete !== false,
     noFocus:
+      whole &&
+      facts.truncated !== true &&
       platform === 'win32' &&
       typeof facts.degraded_reason === 'string' &&
       facts.degraded_reason.startsWith('msaa_fallback_partial'),
@@ -88,6 +90,13 @@ const COMMANDS = new Set(
     ...['idea', 'intellij idea', 'intellij idea ce', 'pycharm', 'pycharm ce', 'webstorm'],
     ...['phpstorm', 'goland', 'rider', 'clion', 'rubymine', 'datagrip', 'dataspell', 'rustrover'],
     ...['aqua', 'writerside', 'fleet', 'gateway', 'jetbrains_client', 'android studio', 'studio'],
+    ...['code-oss', 'windsurf next', 'sublime text', 'idle', 'python', 'pythonw', 'ttermpro'],
+    ...['tera term', 'fluent terminal', 'fluentterminal.app', 'fluentterminal', 'prompt'],
+    ...['docker', 'docker desktop', 'royal ts', 'royalts', 'royal tsx', 'claude', 'codex'],
+    // Another computer's screen, where a command window cannot be told apart.
+    ...['mstsc', 'msrdc', 'windows app', 'microsoft remote desktop', 'parallels desktop'],
+    ...['prl_client_app', 'vmware', 'vmware fusion', 'virtualboxvm', 'virtualbox', 'anydesk'],
+    ...['teamviewer', 'rustdesk', 'screen sharing', 'com.apple.screensharing'],
     ...['script editor', 'automator', 'shortcuts', 'com.apple.scripteditor2'],
     ...['com.apple.automator', 'com.apple.shortcuts', 'com.apple.spotlight', 'spotlight'],
   ].map(normalizeAppName),
@@ -254,7 +263,7 @@ export function actionRefusal(
     if (locked(element, place)) return PERSON
   } else if (!keyed && action.tool !== 'type_text' && action.tool !== 'scroll') {
     // A point does not say what is under it, so the window must have nothing only the person fills in.
-    if (!seen) return UNREAD
+    if (!seen?.complete && !seen?.noFocus) return UNREAD
     if (parts.some((part) => locked(part, place))) return POINT
   }
   const typed = action.args.text ?? action.args.value

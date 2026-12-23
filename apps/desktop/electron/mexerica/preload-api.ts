@@ -11,6 +11,7 @@ import { agentCredentialsPreloadApi } from './agent-credentials/preload'
 import { approvalDefaultPreloadApi } from './approval-default-preload'
 import { audioToolsPreloadApi, voiceCostPreloadApi } from './audio-tools-preload'
 import { autoCompactionPreloadApi } from './auto-compaction-preload'
+import { usageSpikePreloadApi } from './usage-spike-preload'
 import { botConnectorsPreloadApi } from './bot-connectors-preload'
 import { botTopicsPreloadApi } from './bot-topics-preload'
 import { catalogPreloadApi } from './catalog-preload'
@@ -43,6 +44,7 @@ import { projectsPreloadApi } from './projects-preload'
 import { publicSearchPreloadApi } from './public-search-preload'
 import { sealedPreloadApi } from './sealed-preload'
 import { mcpCallAuditPreloadApi } from './mcp-call-audit-preload'
+import { outsideCheckPreloadApi } from './outside-check-preload'
 import { imagesPreloadApi } from './images-preload'
 import { publicBotsPreloadApi } from './public-bots-preload'
 import { researchPreloadApi } from './research-preload'
@@ -90,6 +92,7 @@ export function mexericaPreloadApi(subscribeDeepLink: Subscribe) {
     ...equivalentModelPreloadApi,
     ...modelCatalogPreloadApi,
     ...autoCompactionPreloadApi,
+    ...usageSpikePreloadApi,
     ...responseStylePreloadApi,
     ...instructionReviewPreloadApi,
     ...approvalDefaultPreloadApi,
@@ -388,6 +391,7 @@ export function mexericaPreloadApi(subscribeDeepLink: Subscribe) {
     ...turnPausePreloadApi,
     ...audioToolsPreloadApi,
     ...researchPreloadApi,
+    ...outsideCheckPreloadApi,
     ...imagesPreloadApi,
     ...voiceCostPreloadApi,
     ...transcriptionPreloadApi,

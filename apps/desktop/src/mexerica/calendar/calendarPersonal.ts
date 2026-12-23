@@ -1,6 +1,7 @@
 // The person's own dated things on the calendar grid: one-time reminders still to come and the
-// due dates of their open personal tasks. Both are read only, from the owner's existing routes.
-import type { Item } from '../personal-tasks/contract.ts'
+// due dates of their open personal tasks, from the owner's existing routes, and the time they set
+// aside for a task, the only one of these changed here.
+import type { Block, Item } from '../personal-tasks/contract.ts'
 
 export type ReminderRow = {
   id: string
@@ -24,7 +25,9 @@ export type TaskOccurrence = {
   start: Date
   /** A task due on a day with no time: it shows above the hours, not at midnight. */
   allDay: boolean
-  status: 'scheduled'
+  /** Present on time set aside for the task; absent on its due date. */
+  block?: Block
+  status: 'scheduled' | 'done'
   color: string
 }
 
@@ -115,5 +118,35 @@ export function taskOccurrences(
     return !Number.isNaN(at.getTime()) && at >= start && at < end
       ? [{ key: `task:${task.id}`, task, start: at, allDay, status: 'scheduled' as const, color }]
       : []
+  })
+}
+
+/** The time set aside for the person's tasks in [start, end): still planned, or done with its task. */
+export function blockOccurrences(
+  blocks: readonly Block[],
+  items: readonly Item[],
+  start: Date,
+  end: Date,
+  color = PERSONAL_SOURCE,
+): TaskOccurrence[] {
+  const tasks = new Map(items.map((item) => [item.id, item]))
+
+  return blocks.flatMap((block) => {
+    const task = tasks.get(block.taskId)
+    const at = new Date(block.instant)
+
+    if (!task || block.status === 'skipped' || at < start || at >= end) return []
+
+    return [
+      {
+        key: `block:${block.id}`,
+        task,
+        block,
+        start: at,
+        allDay: false,
+        status: block.status === 'done' ? ('done' as const) : ('scheduled' as const),
+        color,
+      },
+    ]
   })
 }

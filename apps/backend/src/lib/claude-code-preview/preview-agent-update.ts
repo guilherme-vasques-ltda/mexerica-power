@@ -8,7 +8,7 @@ import { DISPATCH_TOOL } from './preview-tools/antigravity-dispatcher'
 
 import type { BashTerminalEvidence } from './bash-terminal-evidence'
 import type { PlanEntry } from './plan-update'
-import type { OutsideSignal } from '@/mexerica/outside-signals/detect'
+import type { ShownSignal } from '@/mexerica/outside-signals/detect'
 
 export type PreviewTextMetadata = {
   messageId?: string
@@ -58,7 +58,7 @@ export type PreviewAgentUpdate =
        */
       terminalId?: string
       /** Mexerica: why the outside text this call read may carry an order for the Bot. */
-      outsideSignals?: OutsideSignal[]
+      outsideSignals?: ShownSignal[]
     }
   // The provider's reported usage for a finished turn. The runtime relays it as
   // a non-schema `turn_usage` session update carrying ACP `PromptResponse.usage`

@@ -11,6 +11,7 @@ import { logError } from '@/lib/observability'
 import { isBergaSession, refuseBerga } from '@/mexerica/berga/marker'
 import { mayInheritFullAccess } from '@/mexerica/berga/permission-mode'
 import { webhookMarked } from '@/mexerica/bot-dispatch/permission-guard'
+import { inSuspectTurn } from '@/mexerica/outside-check/suspect-turn'
 import { bornOfVoice, voiceMarked } from '@/mexerica/voice/relay/origin'
 
 import type { Collection, ObjectId } from 'mongodb'
@@ -127,6 +128,8 @@ export async function getSessionBypass(conversationId: string, userId: string): 
   if (await voiceMarked(conversationId, source)) return false
   // Mexerica (MEP-903): webhook-dispatched sessions never inherit Full Access from a Bot.
   if (await webhookMarked(conversationId, source)) return false
+  // Mexerica (MEP-1744): a turn that read a hidden order asks before each action until it ends.
+  if (await inSuspectTurn(conversationId, source)) return false
   if (source === conversationId) return true
 
   return mayInheritFullAccess(conversationId, userId, source)

@@ -221,9 +221,9 @@ export class CuaHands {
     return { ...done, content: [...done.content, ...look.content] }
   }
 
-  /** The card before each app, asked once per conversation; the server answers it where it is off. */
+  /** The card before each app, once per turn: who asks changes, and the server answers for each. */
   private async agreed(turn: HandsTurn, { app, grant }: GrantedApp): Promise<boolean> {
-    const key = grantKey(grant)
+    const key = `${turn.call.turn}:${grantKey(grant)}`
     const name = app.name ?? app.bundleId ?? ''
 
     if (!this.agreedApps.has(key)) {
