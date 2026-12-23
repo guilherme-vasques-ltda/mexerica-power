@@ -29,7 +29,7 @@
     <string name="switch_page">Cambia pagina</string>
     <string name="approve">Approvare</string>
     <string name="approve_once">Approvare una volta</string>
-    <string name="deny">Negare</string>
+    <string name="deny">Rifiuta</string>
     <string name="auto_mode">Modalità automatica</string>
     <string name="bypass_permissions">Accesso completo</string>
     <string name="shell_desktop_trackpad">Trascina per muovere il puntatore. Tocca per cliccare, due dita per scorrere.</string>
