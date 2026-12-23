@@ -6,14 +6,14 @@ import { parseMessageMetadata } from '@/lib/agent/message-metadata'
 import { agentTriggers } from '@/lib/agent/trigger-db'
 import { triggerIdOf } from '@/lib/agent/trigger-missed-runs'
 
+/** One line of data that cannot close the block around it. */
+const quoted = (point: string) => JSON.stringify(point).replaceAll('<', String.raw`\u003c`)
+
 export function stopPointsBlock(points: readonly string[]): string {
   return [
     '<nuphos_stop_points>',
     'The owner of this automation wrote where you must stop and ask before going on:',
-    ...points.map(
-      (point, index) =>
-        `${String(index + 1)}. ${JSON.stringify(point).replaceAll('<', String.raw`\u003c`)}`,
-    ),
+    ...points.map((point, index) => `${String(index + 1)}. ${quoted(point)}`),
     '- Right before you would do what a point names, in any form and through any tool, do not do it. Prepare it, then ask with `request_user_decision` and end the run. When it is unclear whether a point covers an action, it does.',
     '- Use category `approval` and pass the point, copied exactly, in `stopPoint`. Begin the card’s `body` by quoting it, then show exactly what you will do: the full text, the recipients, the files, the amounts. Offer to go ahead or not to do it, in the owner’s language; the owner can also write a change.',
     '- A yes covers that one action as you showed it. After a change, do it as changed. After a no, or with no answer, do not do it and do not look for another way to the same result.',
