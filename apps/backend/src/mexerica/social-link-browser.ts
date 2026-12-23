@@ -9,6 +9,7 @@ import { signInSource } from '@/lib/request-origin'
 import { appLink } from '@/mexerica/app-link'
 import { browserCopy, browserLanguage } from '@/mexerica/browser-brand'
 import { browserPage } from '@/mexerica/browser-page'
+import { askerBehind } from '@/mexerica/external-mcp/asker'
 import { pageLanguage, secondFactorPage } from '@/mexerica/external-mcp/pages'
 import {
   beginSocialLinkConfirmation,
@@ -26,6 +27,7 @@ import {
 import type { SocialProvider } from '@/lib/identity/social'
 import type { NuphosUser } from '@/lib/identity'
 import type { NativeDeliveryTarget } from '@/lib/native-auth'
+import type { SecondFactor } from '@/mexerica/external-mcp/pages'
 import type { Context } from 'hono'
 
 export async function beginConfirmation(
@@ -120,15 +122,20 @@ export async function finishSignIn(
 ) {
   if (attempt.handle && delivery) return deliverNative(c, attempt.handle, user.id, delivery)
   if (await isMfaEnabled(user.id))
-    return c.html(
-      secondFactorPage(pageLanguage(c, user.language), {
-        mfaToken: await createMfaChallenge(user.id),
-        next: attempt.next,
-      }),
+    return askSecondFactor(
+      c,
+      { mfaToken: await createMfaChallenge(user.id), next: attempt.next, linked },
       401,
     )
 
   return openBrowserSession(c, user, attempt.next, linked)
+}
+
+/** Asks for the second factor, still saying which app the sign-in is for. */
+export async function askSecondFactor(c: Context, step: SecondFactor, status: 400 | 401 | 429) {
+  const asker = await askerBehind(step.next)
+
+  return c.html(secondFactorPage(pageLanguage(c), { ...step, asker }), status)
 }
 
 /** Signs the browser in, once every factor the account requires has passed. */

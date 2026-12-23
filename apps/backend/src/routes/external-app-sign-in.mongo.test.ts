@@ -99,7 +99,8 @@ describe.skipIf(!uri)('signing in with a provider to answer another app', () => 
       )) as typeof fetch
   }
 
-  test.each(['google', 'apple'] as const)('%s brings the person back signed in', async (name) => {
+  /** An app asks for access; the answer is the address of its consent page. */
+  async function askedByApp() {
     const registered = await app.request(`${BASE}/mexerica/oauth/register`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -116,7 +117,12 @@ describe.skipIf(!uri)('signing in with a provider to answer another app', () => 
         resource: `${BASE}/mexerica/mcp`,
       })}`,
     )
-    const consent = asked.headers.get('Location')!
+
+    return asked.headers.get('Location')!
+  }
+
+  test.each(['google', 'apple'] as const)('%s brings the person back signed in', async (name) => {
+    const consent = await askedByApp()
     const page = await (await app.request(new URL(consent, BASE).href)).text()
     const link = new RegExp(`href="([^"]*/auth/social/${name}/start[^"]*)"`, 'u').exec(page)![1]!
     const start = await app.request(new URL(link.replaceAll('&amp;', '&'), BASE).href)
@@ -151,9 +157,9 @@ describe.skipIf(!uri)('signing in with a provider to answer another app', () => 
   const sessionOf = (response: Response) =>
     response.headers.getSetCookie().find((item) => item.startsWith('__Host-nuphos-social='))
 
-  /** From the list of connected apps to the provider and back, as the browser does it. */
-  async function throughProvider(name: Provider, answer: Record<string, string>) {
-    const page = await (await app.request(MANAGE)).text()
+  /** From one of our pages to the provider and back, as the browser does it. */
+  async function throughProvider(name: Provider, answer: Record<string, string>, from = MANAGE) {
+    const page = await (await app.request(from)).text()
     const link = new RegExp(`href="([^"]*/auth/social/${name}/start[^"]*)"`, 'u').exec(page)![1]!
     const start = await app.request(new URL(link.replaceAll('&amp;', '&'), BASE).href)
     const there = new URL(start.headers.get('Location')!)
@@ -230,6 +236,24 @@ describe.skipIf(!uri)('signing in with a provider to answer another app', () => 
 
       expect(replay.status).toBe(400)
       expect(sessionOf(replay)).toBeUndefined()
+
+      const consent = await askedByApp()
+      const asking = await throughProvider(
+        name,
+        { code: 'provider-code' },
+        new URL(consent, BASE).href,
+      )
+      const forApp = await asking.text()
+      const wrong = await secondFactor({
+        mfa_token: /name="mfa_token" value="([^"]+)"/u.exec(forApp)![1]!,
+        mfa_code: 'wrong-code',
+        next: consent,
+      })
+
+      for (const shown of [forApp, await wrong.text()]) {
+        expect(shown).toContain('App de Teste')
+        expect(shown).toContain('app.example')
+      }
 
       const again = await (await throughProvider(name, { code: 'provider-code' })).text()
       const elsewhere = await secondFactor({

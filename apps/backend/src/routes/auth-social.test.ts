@@ -504,6 +504,7 @@ test('confirming a link does not skip the account’s second factor', async () =
   const confirmation = await confirmLink(pending.cookie, pending.code)
 
   expect(confirmation.status).toBe(401)
+  expect(await confirmation.text()).toContain('name="linked" value="1"')
   expect(
     confirmation.headers.getSetCookie().some((item) => item.startsWith('__Host-nuphos-social=')),
   ).toBe(false)
@@ -554,6 +555,32 @@ test('a failure on the way back to one of our pages says what to do and returns 
   } finally {
     warned.mockRestore()
   }
+})
+
+test('a failure on the way back to the terminal approval never points at the email code it lacks', async () => {
+  const warned = spyOn(console, 'warn').mockImplementation(() => null)
+
+  try {
+    const { response } = await linkCallback({
+      next: '/auth/social/device?code=X',
+      verified: false,
+    })
+    const page = await response.text()
+
+    expect(response.status).toBe(401)
+    expect(page).toContain('nas Configurações')
+    expect(page).toContain('<bdi>Google</bdi>')
+    expect(page).not.toContain('e-mail')
+    expect(page).toContain('href="/auth/social/device?code=X"')
+  } finally {
+    warned.mockRestore()
+  }
+})
+
+test('a malformed return address is dropped', async () => {
+  const start = await app.request(`/google/start?next=${encodeURIComponent('http://[')}`)
+
+  expect(start.status).toBe(302)
 })
 
 test('a provider identity connected to another account before confirmation is refused', async () => {

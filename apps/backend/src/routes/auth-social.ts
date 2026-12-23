@@ -268,7 +268,7 @@ socialAuth.on(['GET', 'POST'], '/:provider/callback', async (c) => {
       return c.redirect(target.toString())
     }
     if (attempt.next && told !== DISPOSABLE_EMAIL_CODE)
-      return socialFailurePage(c, error, attempt.next)
+      return socialFailurePage(c, provider, error, attempt.next)
     if (told) throw error
     throw new AppError(
       401,
