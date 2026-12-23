@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import { describe, expect, test } from 'bun:test'
+import { afterEach, describe, expect, jest, test } from 'bun:test'
 
 import { StaleHandoffAbortError } from '@/mexerica/handoff-turn-fence'
 import { TriggerTimedOut } from '@/mexerica/trigger-timeout'
@@ -109,7 +109,17 @@ async function nextSent(socket: FakeSocket, index: number) {
   return JSON.parse(socket.sent[index]!) as Record<string, unknown>
 }
 
+/** Moves the test's clock and lets what the timers settled run. */
+async function advance(ms: number) {
+  jest.advanceTimersByTime(ms)
+  for (let turn = 0; turn < 20; turn++) await Promise.resolve()
+}
+
 describe('OpenAbAcpClient', () => {
+  afterEach(() => {
+    jest.useRealTimers()
+  })
+
   test('refuses a public-search prompt before writing to a transport without the capability', async () => {
     const h = harness()
     const client = await OpenAbAcpClient.connect({
@@ -327,18 +337,22 @@ describe('OpenAbAcpClient', () => {
       socketFactory: h.connect,
       promptTimeoutMs: 40,
     })
+
+    jest.useFakeTimers()
     let settled = false
     const prompting = client
       .prompt('sess-live', 'hello', () => {})
       .finally(() => {
         settled = true
       })
+
+    await advance(0)
     const promptFrame = await nextSent(h.socket(), 0)
 
     // Four heartbeats at 25ms each span 100ms — far past the 40ms window — but
     // each frame re-arms the timer, so the prompt must not time out.
     for (let i = 0; i < 4; i++) {
-      await Bun.sleep(25)
+      await advance(25)
       h.socket().receive({
         jsonrpc: '2.0',
         method: 'session/update',
@@ -430,21 +444,25 @@ describe('OpenAbAcpClient', () => {
       promptFirstOutputTimeoutMs: 60,
       promptProgressTimeoutMs: 5_000,
     })
+
+    jest.useFakeTimers()
     let settled = false
     const prompting = client
       .prompt('sess-slow', 'hello', () => {})
       .finally(() => {
         settled = true
       })
+
+    await advance(0)
     const promptFrame = await nextSent(h.socket(), 0)
 
-    await Bun.sleep(30)
+    await advance(30)
     h.socket().receive({
       jsonrpc: '2.0',
       method: 'session/update',
       params: { sessionId: 'sess-slow', update: { sessionUpdate: 'agent_thought_chunk' } },
     })
-    await Bun.sleep(120)
+    await advance(120)
     expect(settled).toBe(false)
 
     h.socket().receive({ jsonrpc: '2.0', id: promptFrame.id, result: { stopReason: 'end_turn' } })
@@ -460,16 +478,20 @@ describe('OpenAbAcpClient', () => {
       promptTimeoutMs: 40,
       promptProgressTimeoutMs: 60,
     })
+
+    jest.useFakeTimers()
     let settled = false
     const prompting = client
       .prompt('sess-long', 'hello', () => {})
       .finally(() => {
         settled = true
       })
+
+    await advance(0)
     const promptFrame = await nextSent(h.socket(), 0)
 
     for (let i = 0; i < 10; i++) {
-      await Bun.sleep(20)
+      await advance(20)
       h.socket().receive({
         jsonrpc: '2.0',
         method: 'session/update',
@@ -494,12 +516,16 @@ describe('OpenAbAcpClient', () => {
       promptTimeoutMs: 40,
       promptProgressTimeoutMs: 400,
     })
+
+    jest.useFakeTimers()
     let settled = false
     const prompting = client
       .prompt('sess-deploy-wait', 'hello', () => {})
       .finally(() => {
         settled = true
       })
+
+    await advance(0)
     const promptFrame = await nextSent(h.socket(), 0)
 
     h.socket().receive({
@@ -511,7 +537,7 @@ describe('OpenAbAcpClient', () => {
       },
     })
     for (let i = 0; i < 8; i++) {
-      await Bun.sleep(20)
+      await advance(20)
       h.socket().receive({
         jsonrpc: '2.0',
         method: 'session/update',
