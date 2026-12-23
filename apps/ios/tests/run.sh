@@ -1,16 +1,40 @@
 #!/bin/bash
-# Proof branch only: takes the App Store screenshots and leaves them in the log, the one file this job keeps.
+# Proof branch only: takes the App Store screenshots on one device and leaves them in the log, the one file this job keeps.
 set -uo pipefail
-cd "$(dirname "$0")/../../.."
-out=$(mktemp -d)
-xcrun simctl list devices available | grep -E "iPhone 17 Pro Max|iPad Pro 13" || true
-for name in "iPhone 17 Pro Max" "iPad Pro 13-inch (M5)"; do
-  xcrun simctl list devices available | grep -qF "$name (" || xcrun simctl create "$name" "$name"
-done
-bash apps/ios/mexerica/loja/capturas.sh "$out"
+cd "$(dirname "$0")/.."
+device=$(cat tests/aparelho.txt)
+out=$(mktemp -d); derived=$(mktemp -d)
+say() { echo "$(date +%T) $*"; }
+# Nothing here may hold the job past its limit, which would lose the log.
+limit() { local s=$1; shift; perl -e 'alarm shift; exec @ARGV or die' "$s" "$@"; }
+finish() {
+  tar -C "$out" --exclude build.log -czf "$out.tgz" .
+  echo "INICIO-CAPTURAS"; base64 -b 120 -i "$out.tgz"; echo; echo "FIM-CAPTURAS"
+}
+trap finish EXIT
+type=$(xcrun simctl list devicetypes | grep -F "$device" | head -1 | sed -E 's/.*\((com[^)]*)\).*/\1/')
+sdk=$(xcrun --sdk iphonesimulator --show-sdk-version)
+runtime=$(xcrun simctl list runtimes | grep -F "iOS $sdk" | grep -oE 'com.apple.CoreSimulator.SimRuntime.iOS[^ ]*' | tail -1)
+[ -n "$runtime" ] || runtime=$(xcrun simctl list runtimes | grep -oE 'com.apple.CoreSimulator.SimRuntime.iOS[^ ]*' | tail -1)
+say "$device, $type, $runtime"
+say build
+limit 2400 xcodebuild build-for-testing -project nuphos-ios.xcodeproj -scheme nuphos-ios -destination 'generic/platform=iOS Simulator' \
+  -derivedDataPath "$derived" ARCHS=arm64 ONLY_ACTIVE_ARCH=NO CODE_SIGN_IDENTITY=- CODE_SIGNING_REQUIRED=NO DEVELOPMENT_TEAM= > "$out/build.log" 2>&1
 status=$?
-tar -C "$out" --exclude build.log -czf "$out.tgz" .
-echo "INICIO-CAPTURAS"
-base64 -b 120 -i "$out.tgz"
-echo "FIM-CAPTURAS"
+say "build $status"
+[ "$status" = 0 ] || { grep -E 'error:' "$out/build.log" | sort -u | head; exit 1; }
+id=$(xcrun simctl create loja "$type" "$runtime")
+limit 60 xcrun simctl boot "$id"; limit 420 xcrun simctl bootstatus "$id" -b > /dev/null; say "boot $?"
+limit 60 xcrun simctl spawn "$id" defaults write "Apple Global Domain" AppleLanguages -array pt-BR
+limit 60 xcrun simctl spawn "$id" defaults write "Apple Global Domain" AppleLocale -string pt_BR
+limit 90 xcrun simctl shutdown "$id"; limit 60 xcrun simctl boot "$id"; limit 420 xcrun simctl bootstatus "$id" -b > /dev/null; say "boot em pt-BR $?"
+limit 60 xcrun simctl ui "$id" appearance light
+limit 60 xcrun simctl status_bar "$id" override --time "9:41" --batteryState charged --batteryLevel 100 --wifiBars 3 --cellularBars 4
+say "barra $?"
+TEST_RUNNER_NUPHOS_SHOTS="$out" limit 1500 xcodebuild test-without-building -project nuphos-ios.xcodeproj -scheme nuphos-ios \
+  -destination "id=$id" -derivedDataPath "$derived" -parallel-testing-enabled NO \
+  -only-testing:nuphos-iosUITests/MexericaLojaCapturasUITests > "$out/testes.log" 2>&1
+status=$?
+say "testes $status"
+grep -E "Test Case .*(passed|failed)|error:" "$out/testes.log" | cut -c1-240
 exit "$status"

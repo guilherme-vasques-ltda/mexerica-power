@@ -81,7 +81,7 @@ final class ProvaMailLimiteUITests: XCTestCase {
         let tail = "<p>Fim da mensagem</p>"
         let line = "<p>Papel, caneta e caderno para a loja.</p>"
         // Text takes a little; the rest is a comment, as mail programs leave behind.
-        let middle = String(repeating: line, count: 200)
+        let middle = String(repeating: line, count: 15)
         let room = bytes - head.utf8.count - middle.utf8.count - tail.utf8.count - 7
         XCTAssertGreaterThan(room, 0, "The picture alone is past the limit")
         let html = head + middle + "<!--" + String(repeating: "a", count: room) + "-->" + tail
