@@ -10655,6 +10655,7 @@
   "This Bot is no longer available in this team.": "บอทนี้ไม่มีในทีมนี้อีกแล้ว",
   "This Bot is not allowed to use this plugin.": "Bot นี้ไม่ได้รับอนุญาตให้ใช้ปลั๊กอินนี้",
   "This Bot is not ready to move.": "บอทนี้ยังไม่พร้อมย้าย",
+  "This Bot is paused. It will reply when it is back.": "Bot นี้หยุดพักอยู่ และจะตอบเมื่อกลับมา",
   "This Bot is signed out on its computer.": "Bot นี้ออกจากระบบบนคอมพิวเตอร์ของตัวเองแล้ว",
   "This Bot is still working. Try again when it stops.": "Bot นี้ยังทำงานอยู่ ลองอีกครั้งเมื่อหยุดแล้ว",
   "This Bot may no longer create images. Let it in and try again.": "Bot นี้สร้างรูปภาพไม่ได้แล้ว อนุญาตแล้วลองอีกครั้ง",

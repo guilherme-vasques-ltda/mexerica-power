@@ -10655,6 +10655,7 @@
   "This Bot is no longer available in this team.": "Ce Bot n’est plus disponible dans cette équipe.",
   "This Bot is not allowed to use this plugin.": "Ce Bot n’est pas autorisé à utiliser ce plugin.",
   "This Bot is not ready to move.": "Ce Bot n’est pas prêt à être déplacé.",
+  "This Bot is paused. It will reply when it is back.": "Ce Bot est en pause. Il répondra à son retour.",
   "This Bot is signed out on its computer.": "Ce Bot est déconnecté de son ordinateur.",
   "This Bot is still working. Try again when it stops.": "Ce Bot travaille encore. Réessayez quand il aura terminé.",
   "This Bot may no longer create images. Let it in and try again.": "Ce Bot ne peut plus créer d’images. Autorisez-le et réessayez.",

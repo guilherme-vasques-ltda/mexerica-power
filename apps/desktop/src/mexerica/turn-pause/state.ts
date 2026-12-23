@@ -6,6 +6,7 @@ import { useCurrentUser } from '../../hooks/useCurrentUser'
 import { NO_TURN_PAUSE_CAPABILITIES, offersTurnPause } from '../../../shared/mexerica/turn-pause'
 
 import type {
+  AwayBot,
   ChatTurnPause,
   TurnPause,
   TurnPauseCapabilities,
@@ -65,7 +66,7 @@ export function useTurnPause(
   return { pause: pause.data ?? null, capabilities, key }
 }
 
-const NO_PAUSES: ChatTurnPause[] = []
+const NO_PAUSES: (ChatTurnPause | AwayBot)[] = []
 
 /**
  * The open pauses of a Bot's chat or a group, always read from the server. `revision` changes when
@@ -76,7 +77,7 @@ export function useChatTurnPauses(
   teamId: string,
   options: { visible: boolean; revision: string },
 ): {
-  pauses: ChatTurnPause[]
+  pauses: (ChatTurnPause | AwayBot)[]
   capabilities: TurnPauseCapabilities
   key: readonly unknown[]
   settled: (pauseId: string) => void
@@ -105,7 +106,9 @@ export function useChatTurnPauses(
     capabilities,
     key,
     settled: (pauseId) => {
-      client.setQueryData<ChatTurnPause[]>(key, (last) => last?.filter(({ id }) => id !== pauseId))
+      client.setQueryData<(ChatTurnPause | AwayBot)[]>(key, (last) =>
+        last?.filter(({ id }) => id !== pauseId),
+      )
       void client.invalidateQueries({ queryKey: key, exact: true })
     },
   }

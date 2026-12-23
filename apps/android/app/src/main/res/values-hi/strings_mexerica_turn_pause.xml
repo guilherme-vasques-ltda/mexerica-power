@@ -6,6 +6,7 @@
     <string name="mexerica_turn_pause_label">बॉट रुक गया है और उसे आपकी ज़रूरत है</string>
     <string name="mexerica_turn_pause_nothing_lost">कुछ भी नहीं खोया। आगे क्या हो, यह चुनें।</string>
     <string name="mexerica_turn_pause_others_decide">इस Bot की देखभाल करने वाला व्यक्ति फ़ैसला करता है। आपका नया संदेश भी इसे आगे बढ़ा देता है।</string>
+    <string name="mexerica_turn_pause_away">यह Bot अभी रुका हुआ है। वापस आने पर जवाब देगा।</string>
     <string name="mexerica_turn_pause_pick">वह Bot चुनें जो यह काम संभालेगा</string>
     <string name="mexerica_turn_pause_back">वापस</string>
     <string name="mexerica_turn_pause_continue">जारी रखें</string>
