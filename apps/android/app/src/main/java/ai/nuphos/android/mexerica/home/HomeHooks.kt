@@ -89,6 +89,7 @@ fun MexericaHomeOverlays(
         onSettings = { home.accountOpen = false; actions.onSettings() },
         onSignOut = actions.onSignOut,
         onNotes = { home.accountOpen = false; home.notesOpen = true }.takeIf { aiAllowed && home.teamId != null },
+        onDrive = { home.accountOpen = false; home.driveOpen = true }.takeIf { aiAllowed && home.teamId != null && home.storage.drive },
         onMail = { home.accountOpen = false; home.mailOpen = true }.takeIf { aiAllowed && home.mail?.state != null },
         onPeople = { home.accountOpen = false; home.peopleOpen = true }.takeIf { aiAllowed && home.teamId != null },
         onTower = { home.accountOpen = false; home.towerOpen = true }.takeIf { aiAllowed && home.teamId != null },
@@ -138,6 +139,15 @@ fun MexericaHomeOverlays(
             teamId = teamId,
             userId = user.id,
             onBack = { home.notesOpen = false },
+        )
+    }
+    if (home.driveOpen && aiAllowed && teamId != null) {
+        ai.nuphos.android.mexerica.files.MexericaDrivePage(
+            token = home.token,
+            teamId = teamId,
+            userId = user.id,
+            capabilities = home.storage,
+            onBack = { home.driveOpen = false },
         )
     }
     val mail = home.mail
