@@ -37,6 +37,14 @@ export const MAX_MAP_PIN_LABEL_LENGTH = 60
 /** The longest map image (a `data:` URL) the server sends and the apps accept. */
 export const MAX_MAP_IMAGE_LENGTH = 4_000_000
 
+export const MAX_DRAFT_RECIPIENT_LENGTH = 300
+export const MAX_DRAFT_SUBJECT_LENGTH = 200
+export const MAX_DRAFT_BODY_LENGTH = 4000
+
+export const MAX_STATUS_ITEMS = 50
+export const MAX_STATUS_LABEL_LENGTH = 200
+export const MAX_STATUS_DETAIL_LENGTH = 300
+
 export const CATALOG_LIMITS = Object.freeze({
   catalogVersion: CATALOG_VERSION,
   maxBlockBytes: MAX_BLOCK_BYTES,
