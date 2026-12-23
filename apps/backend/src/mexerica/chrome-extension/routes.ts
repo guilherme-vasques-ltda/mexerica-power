@@ -10,8 +10,10 @@ import * as authMiddleware from '@/middleware/auth'
 
 import {
   attachExtensionStream,
+  holdExtensionWork,
   listExtensionLinks,
   registerExtensionLink,
+  releaseExtensionWork,
   resolveExtensionCallResult,
   touchExtensionLink,
   unregisterExtensionLink,
@@ -25,12 +27,15 @@ const MAX_RESULT_BYTES = 5 * 1024 * 1024
 
 const linkIdParam = z.object({ linkId: z.string().uuid() })
 const resultParams = z.object({ linkId: z.string().uuid(), callId: z.string().uuid() })
-const listQuery = z.object({
-  teamId: z
-    .string()
-    .regex(/^[0-9a-f]{24}$/i)
-    .optional(),
-})
+const teamIdSchema = z.string().regex(/^[0-9a-f]{24}$/i)
+const listQuery = z.object({ teamId: teamIdSchema.optional() })
+const holdSchema = z
+  .object({
+    teamId: teamIdSchema,
+    conversationId: z.string().trim().min(1).max(128),
+    held: z.boolean(),
+  })
+  .strict()
 
 const requireAuth: typeof authMiddleware.requireAuth = (c, next) =>
   authMiddleware.requireAuth(c, next)
@@ -61,6 +66,20 @@ export function createChromeExtensionRoutes() {
     } catch {
       throw new AppError(403, 'forbidden', 'Link id is already registered to another user')
     }
+  })
+
+  // The pause of Skyberga on the person's computer reaches the work in their Chrome through here.
+  routes.put('/hold', zv('json', holdSchema), async (c) => {
+    const userId = c.get('userId')
+    const { teamId, conversationId, held } = c.req.valid('json')
+
+    if (!held) {
+      releaseExtensionWork(userId, teamId, conversationId)
+
+      return c.json({ held })
+    }
+
+    return c.json({ held, stopped: await holdExtensionWork(userId, teamId, conversationId) })
   })
 
   routes.get('/links/:linkId/events', zv('param', linkIdParam), (c) => {

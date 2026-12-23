@@ -12,7 +12,9 @@ import {
   clearExtensionHubForTests,
   dispatchExtensionCall,
   hasActiveExtensionLink,
+  holdExtensionWork,
   registerExtensionLink,
+  releaseExtensionWork,
   resolveExtensionCallResult,
   unregisterExtensionLink,
 } from './hub'
@@ -385,5 +387,103 @@ describe('chrome extension hub & tool', () => {
 
     expect(outcome.ok).toBe(true)
     expect(outcome.screenshotBase64?.length).toBe(1_200_000)
+  })
+})
+
+describe('the pause of Skyberga in Chrome', () => {
+  const connect = (send: (event: ExtensionServerEvent) => void) => {
+    registerExtensionLink(USER_A, {
+      linkId: LINK_1,
+      teamId: TEAM_1,
+      driverMode: 'auto',
+      backgroundMode: 'tab-group',
+    })
+
+    return attachExtensionStream(USER_A, LINK_1, { send, close: () => {} })!
+  }
+  const act = (sessionId = 'sess-1') =>
+    dispatchExtensionCall({
+      userId: USER_A,
+      teamId: TEAM_1,
+      sessionId,
+      agentName: 'Bot',
+      op: 'act',
+      params: {},
+    })
+
+  test('cuts the call going on, waits for its end, and holds only that conversation', async () => {
+    const events: string[] = []
+
+    connect((event) => {
+      events.push(event.type)
+      if (event.type === 'cancel')
+        setTimeout(
+          () =>
+            resolveExtensionCallResult(USER_A, LINK_1, event.callId, {
+              ok: true,
+              data: { status: 'stopped' },
+            }),
+          20,
+        )
+    })
+    const running = act()
+
+    expect(await holdExtensionWork(USER_A, TEAM_1, 'sess-1')).toBe(true)
+    expect(await running).toMatchObject({ ok: true, data: { status: 'stopped' } })
+    expect(events).toEqual(['connected', 'call', 'cancel'])
+
+    expect(await act()).toMatchObject({ ok: false, code: 'stopped' })
+    expect(events).toHaveLength(3)
+    void act('sess-2')
+    expect(events).toHaveLength(4)
+
+    releaseExtensionWork(USER_A, TEAM_1, 'sess-1')
+    void act()
+    expect(events).toHaveLength(5)
+  })
+
+  test('does not say it stopped when Chrome does not answer or its panel is gone', async () => {
+    const detach = connect(() => {})
+    const running = act()
+
+    expect(await holdExtensionWork(USER_A, TEAM_1, 'sess-1', 20)).toBe(false)
+    detach()
+    expect(await running).toMatchObject({ ok: false, code: 'stopped' })
+    expect(await holdExtensionWork(USER_A, TEAM_1, 'sess-1', 20)).toBe(false)
+    expect(await holdExtensionWork(USER_A, TEAM_1, 'sess-2', 20)).toBe(true)
+  })
+
+  test('the route holds only the work of who asks', async () => {
+    const app = new Hono()
+      .onError(errorHandler)
+      .route('/mexerica-chrome', createChromeExtensionRoutes())
+    const hold = async (token: string, held: boolean) => {
+      const response = await app.request('/mexerica-chrome/hold', {
+        method: 'PUT',
+        headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' },
+        body: JSON.stringify({ teamId: TEAM_1, conversationId: 'sess-1', held }),
+      })
+
+      return response.json()
+    }
+    let calls = 0
+
+    connect((event) => {
+      if (event.type === 'call') calls++
+    })
+    expect(await hold('token-b', true)).toEqual({ held: true, stopped: true })
+    void act()
+    expect(calls).toBe(1)
+    releaseExtensionWork(USER_A, TEAM_1, 'sess-1')
+    clearExtensionHubForTests()
+    connect((event) => {
+      if (event.type === 'call') calls++
+    })
+    expect(await hold('token-a', true)).toEqual({ held: true, stopped: true })
+    await act()
+    expect(calls).toBe(1)
+    expect(await hold('token-a', false)).toEqual({ held: false })
+    void act()
+    expect(calls).toBe(2)
   })
 })

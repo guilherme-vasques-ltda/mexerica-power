@@ -37,10 +37,13 @@ type StreamEntry = {
 
 type PendingCall = {
   callId: string
+  /** Whose work it is: one person's, in one conversation. */
+  work: string
   linkId: string
   userId: string
   streamGeneration: number
   resolve: (result: ExtensionCallResult) => void
+  ended: Promise<unknown>
   timer: ReturnType<typeof setTimeout>
 }
 
@@ -51,11 +54,21 @@ const INTERACTIVE_CALL_TIMEOUT_MS = 180_000
 const links = new Map<string, ExtensionLinkRecord>()
 const streams = new Map<string, StreamEntry>()
 const pendingCalls = new Map<string, PendingCall>()
+/** The Desktop renews a hold while Skyberga is paused, so one left by an app that quit ends alone. */
+const HOLD_LEASE_MS = 60_000
+const HALT_WAIT_MS = 3000
+/** Work held by a pause, by `workKey`. */
+const holds = new Map<string, ReturnType<typeof setTimeout>>()
+/** Work whose panel dropped with a call going on: until then Chrome may still be at it. */
+const unheard = new Map<string, number>()
 let streamGenerationSeq = 0
 
 function isLive(link: ExtensionLinkRecord, now = Date.now()): boolean {
   return streams.has(link.linkId) && now - link.lastSeenAt <= LINK_TTL_MS
 }
+
+const workKey = (userId: string, teamId: string, sessionId: string) =>
+  [userId, teamId, sessionId].join(':')
 
 function cancelCallsForLink(linkId: string, reason: string, onlyGeneration?: number): void {
   for (const [callId, pending] of pendingCalls.entries()) {
@@ -63,6 +76,7 @@ function cancelCallsForLink(linkId: string, reason: string, onlyGeneration?: num
     if (onlyGeneration !== undefined && pending.streamGeneration !== onlyGeneration) continue
     clearTimeout(pending.timer)
     pendingCalls.delete(callId)
+    unheard.set(pending.work, Date.now() + INTERACTIVE_CALL_TIMEOUT_MS)
     pending.resolve({ ok: false, code: 'stopped', error: reason })
   }
 }
@@ -189,6 +203,55 @@ export function findActiveExtensionLink(
   return active[0] ?? null
 }
 
+/**
+ * Pauses the work of one conversation in Chrome: cuts the calls going on and refuses new ones until
+ * it is released. True once every call has ended, so no other step goes out; false when that could
+ * not be told in time.
+ */
+export async function holdExtensionWork(
+  userId: string,
+  teamId: string,
+  sessionId: string,
+  waitMs = HALT_WAIT_MS,
+): Promise<boolean> {
+  const work = workKey(userId, teamId, sessionId)
+  const lease = setTimeout(() => holds.delete(work), HOLD_LEASE_MS)
+
+  lease.unref()
+  clearTimeout(holds.get(work))
+  holds.set(work, lease)
+  const running = [...pendingCalls.values()].filter((pending) => pending.work === work)
+
+  for (const { callId, linkId } of running) {
+    try {
+      streams.get(linkId)?.handle.send({ type: 'cancel', callId })
+    } catch {
+      // The panel is going away; the wait below tells.
+    }
+  }
+  let timer: ReturnType<typeof setTimeout> | undefined
+  const late = new Promise<false>((resolve) => {
+    timer = setTimeout(() => resolve(false), waitMs)
+  })
+  const ended = await Promise.race([
+    Promise.all(running.map((pending) => pending.ended)).then(() => true),
+    late,
+  ])
+
+  clearTimeout(timer)
+  if ((unheard.get(work) ?? 0) > Date.now()) return false
+  unheard.delete(work)
+
+  return ended
+}
+
+export function releaseExtensionWork(userId: string, teamId: string, sessionId: string): void {
+  const work = workKey(userId, teamId, sessionId)
+
+  clearTimeout(holds.get(work))
+  holds.delete(work)
+}
+
 export async function dispatchExtensionCall(args: {
   userId: string
   teamId: string
@@ -199,6 +262,16 @@ export async function dispatchExtensionCall(args: {
   linkId?: string
   timeoutMs?: number
 }): Promise<ExtensionCallResult> {
+  const work = workKey(args.userId, args.teamId, args.sessionId)
+
+  if (holds.has(work)) {
+    return {
+      ok: false,
+      code: 'stopped',
+      error:
+        'The person paused Skyberga. Nothing was sent to Chrome. Do not try again until they continue; then look at the page before going on.',
+    }
+  }
   const link = findActiveExtensionLink(args.userId, args.teamId, args.sessionId, args.linkId)
 
   if (!link) {
@@ -222,10 +295,20 @@ export async function dispatchExtensionCall(args: {
       ? INTERACTIVE_CALL_TIMEOUT_MS
       : DEFAULT_CALL_TIMEOUT_MS)
 
-  return new Promise<ExtensionCallResult>((resolve) => {
+  let end!: () => void
+  const ended = new Promise<void>((resolve) => {
+    end = resolve
+  })
+
+  return new Promise<ExtensionCallResult>((settle) => {
+    const resolve = (result: ExtensionCallResult) => {
+      end()
+      settle(result)
+    }
     const timer = setTimeout(() => {
       pendingCalls.delete(callId)
       streamEntry.handle.send({ type: 'cancel', callId })
+      unheard.set(work, Date.now() + INTERACTIVE_CALL_TIMEOUT_MS)
       resolve({
         ok: false,
         code: 'timeout',
@@ -235,6 +318,8 @@ export async function dispatchExtensionCall(args: {
 
     pendingCalls.set(callId, {
       callId,
+      work,
+      ended,
       linkId: link.linkId,
       userId: args.userId,
       streamGeneration: streamEntry.generation,
@@ -279,6 +364,9 @@ export function resolveExtensionCallResult(
 export function clearExtensionHubForTests(): void {
   for (const pending of pendingCalls.values()) clearTimeout(pending.timer)
   pendingCalls.clear()
+  for (const lease of holds.values()) clearTimeout(lease)
+  holds.clear()
+  unheard.clear()
   for (const stream of streams.values()) stream.handle.close()
   streams.clear()
   links.clear()
