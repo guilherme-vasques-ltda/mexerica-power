@@ -43,6 +43,7 @@ const deps: Parameters<typeof advance>[0] = {
     await push(job.userId, {
       teamId: job.teamId,
       kind: 'mexerica-openai-async',
+      about: 'finished',
       key: `openai-task:${job.id}`,
       alert: (language) => ({
         title: 'Mexerica',

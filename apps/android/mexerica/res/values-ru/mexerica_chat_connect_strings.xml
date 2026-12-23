@@ -21,6 +21,8 @@
     <string name="mexerica_chat_connect_finish">Готово</string>
     <plurals name="mexerica_chat_connect_done_this">
         <item quantity="one">Подключено. Включено для %1$d Bot: этого.</item>
+        <item quantity="few">Подключено. Включено для %1$d Bot, включая этот.</item>
+        <item quantity="many">Подключено. Включено для %1$d Bot, включая этот.</item>
         <item quantity="other">Подключено. Включено для %1$d Bot, включая этот.</item>
     </plurals>
     <string name="mexerica_chat_connect_done_not_this">Подключено. Этот Bot не может его использовать.</string>
@@ -28,6 +30,8 @@
     <string name="mexerica_chat_connect_refused">Этот Bot не может использовать то, что вы выбрали.</string>
     <plurals name="mexerica_chat_connect_partial">
         <item quantity="one">Включено для %1$d Bot до сбоя. Проверьте в сведениях о Bot.</item>
+        <item quantity="few">Включено для %1$d Bot до сбоя. Проверьте в сведениях о Bot.</item>
+        <item quantity="many">Включено для %1$d Bot до сбоя. Проверьте в сведениях о Bot.</item>
         <item quantity="other">Включено для %1$d Bot до сбоя. Проверьте в сведениях о Bot.</item>
     </plurals>
     <string name="mexerica_chat_connect_connect_failed">Не удалось подключить услугу</string>
@@ -38,6 +42,8 @@
     <string name="mexerica_chat_connect_error_failed">Соединение не удалось завершить. Попробуйте еще раз.</string>
     <plurals name="mexerica_chat_connect_too_many_bots">
         <item quantity="one">Выберите не более %1$d Bot.</item>
+        <item quantity="few">Выберите не более %1$d Bot.</item>
+        <item quantity="many">Выберите не более %1$d Bot.</item>
         <item quantity="other">Выберите не более %1$d Bot.</item>
     </plurals>
 </resources>

@@ -31,6 +31,7 @@ import { BotTopicPromptUnavailable } from '@/lib/instructions/prompt'
 import { renderStoredMessage, storedMessageBody } from '@/mexerica/stored-message-text'
 import { personsOwnTurn } from '@/mexerica/turn-human'
 import { inTurnLanguage } from '@/mexerica/transfer-conversation'
+import { withStopPoints } from '@/mexerica/stop-points/prompt'
 import { withUnattendedRun } from '@/mexerica/agent-prompt/unattended'
 import { beginCompactionTurn } from '@/mexerica/auto-compaction/active-turn'
 import { coordinationOnlyFor } from '@/mexerica/berga/full-access'
@@ -49,6 +50,7 @@ import { nativeChatGrant } from '@/mexerica/engine/topic-turn'
 import { IDLE_COMPACTION_SOURCE } from '@/mexerica/idle-compaction/policy'
 import { brandForModel, brandServerText } from '@/mexerica/model-brand'
 import { modelContextText } from '@/mexerica/model-context'
+import { stampChromeAsk } from '@/mexerica/chrome-extension/asker'
 import { ownRequestOf } from '@/mexerica/own-request/own-request'
 import { settleOwnerRequest, turnQueue, typedByOwner } from '@/mexerica/owner-typed'
 import { continuedChatPost } from '@/mexerica/turn-pause/chat'
@@ -422,6 +424,20 @@ export async function preparePreviewTurn(
   if (carried.some(searchNotice)) throw publicSearchUnavailable()
   const delivered = [...deliveredInputs, ...carried]
 
+  await stampChromeAsk(
+    {
+      sessionId,
+      teamId,
+      turnKey: requestId,
+      userId,
+      resumed: Boolean(args.resume),
+      channelIds: args.run.channelIds,
+    },
+    delivered,
+  ).catch((err: unknown) => {
+    traceAgentChatError('agent.chat.chrome_ask.error', err, args.run.trace, {})
+  })
+
   // Mexerica: a turn any of whose inputs was said in a live call is a voice turn (voice/relay/origin.ts).
   const heldForVoice = await settleVoiceTurn(
     {
@@ -483,7 +499,12 @@ export async function preparePreviewTurn(
       ...args,
       turnContext: brandForModel(
         await withPageContext(
-          withUnattendedRun(args.turnContext, args.origin, delivered, newsTurn),
+          withUnattendedRun(
+            await withStopPoints(args.turnContext, delivered),
+            args.origin,
+            delivered,
+            newsTurn,
+          ),
           {
             ...args,
             coordinationOnly,

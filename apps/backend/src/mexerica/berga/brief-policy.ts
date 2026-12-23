@@ -150,9 +150,12 @@ const itemId = z
   .max(200)
   .regex(/^[\w.:-]+$/u)
 
+/** The kept cards the summary on screen told about, when the change is about that summary. */
+const toldIds = z.array(itemId).max(200).optional()
+
 const updateInput = z.union([
-  z.object({ dismissId: itemId }).strict(),
-  z.object({ openedId: itemId }).strict(),
+  z.object({ dismissId: itemId, told: toldIds }).strict(),
+  z.object({ openedId: itemId, told: toldIds }).strict(),
   z.object({ preferences: preferencesInput }).strict(),
   z.object({ answer: z.object({ id: itemId, answer: z.enum(BRIEF_ANSWERS) }).strict() }).strict(),
   z.object({ undoRule: itemId }).strict(),

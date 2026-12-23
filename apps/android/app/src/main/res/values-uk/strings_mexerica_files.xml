@@ -46,7 +46,7 @@
     <string name="mexerica_files_back">Назад</string>
     <string name="mexerica_files_retry">Спробуйте знову</string>
     <plurals name="mexerica_files_count">
-        <item quantity="one">1 файл</item>
+        <item quantity="one">%1$d файл</item>
         <item quantity="few">%1$d файли</item>
         <item quantity="many">%1$d файлів</item>
         <item quantity="other">%1$d файлу</item>
