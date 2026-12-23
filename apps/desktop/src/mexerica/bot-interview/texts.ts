@@ -40,6 +40,7 @@ export function refusalText(code: string | undefined): string | undefined {
       return t('You reached today’s limit of tests. Try again tomorrow.')
     case 'secret_not_allowed':
       return t('Use made-up data, without passwords or keys.')
+    case undefined:
     default:
       return undefined
   }
