@@ -24,6 +24,8 @@ export type SeenWindow = {
 }
 /** Enough to list a whole spreadsheet window; a read stops at 250 when it does not say. */
 export const WHOLE_WINDOW = 5000
+/** A read stops after a second when it does not say, and a spreadsheet takes about that long. */
+const WHOLE_WINDOW_MS = 10_000
 
 /** What a read of the window told; `whole` when it asked for every element. */
 export function seenWindow(
@@ -32,6 +34,8 @@ export function seenWindow(
   platform: NodeJS.Platform,
 ): SeenWindow {
   const elements = Array.isArray(facts.elements) ? (facts.elements as SeenElement[]) : []
+  const reason = typeof facts.degraded_reason === 'string' ? facts.degraded_reason : ''
+  const uncut = whole && facts.truncated !== true && !reason.startsWith('ax_window_unresolved')
 
   return {
     elements: new Map(
@@ -39,14 +43,9 @@ export function seenWindow(
         element.element_token ? [[element.element_token, element] as const] : [],
       ),
     ),
-    complete: whole && facts.truncated !== true && facts.elements_complete !== false,
-    noFocus:
-      whole &&
-      facts.truncated !== true &&
-      platform === 'win32' &&
-      typeof facts.degraded_reason === 'string' &&
-      facts.degraded_reason.startsWith('msaa_fallback_partial'),
-    uncut: platform === 'darwin' && whole && facts.truncated !== true,
+    complete: uncut && facts.elements_complete !== false,
+    noFocus: uncut && platform === 'win32' && reason.startsWith('msaa_fallback_partial'),
+    uncut: uncut && platform === 'darwin',
   }
 }
 
@@ -79,6 +78,7 @@ export async function wholeWindow(
     include_screenshot: false,
     tree_format: 'elements',
     max_elements: WHOLE_WINDOW,
+    timeout_ms: WHOLE_WINDOW_MS,
   })
   const facts = (result as { structuredContent?: Record<string, unknown> }).structuredContent
 
