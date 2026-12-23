@@ -123,8 +123,9 @@ class VaultSecretCardFixtureDeviceTest {
         val dark = InstrumentationRegistry.getArguments().getString("fixtureDark") == "true"
         compose.setContent {
             val base = LocalContext.current
+            val configuration = LocalConfiguration.current
             val context = remember(tag) {
-                if (tag == null) base else base.createConfigurationContext(Configuration(base.resources.configuration)
+                if (tag == null) base else base.createConfigurationContext(Configuration(configuration)
                     .apply { setLocale(Locale.forLanguageTag(tag)) })
             }
             val store = remember { AgentStore(token, base) }
