@@ -89,9 +89,11 @@ final class ProvaRebobinarUITests: XCTestCase {
 
         // Undone.
         responses["POST /agent/conversations/\(id)/rewind/undo"] = ["status": 200, "body": ["rewinds": [Any]()]]
-        try conversation(id, chat: chat, rewound: false)
         try write()
         undo.tap()
+        // Only now: the app reads the conversation every 3 seconds, and would bring the messages back before the tap.
+        try conversation(id, chat: chat, rewound: false)
+        try write()
         XCTAssertTrue(undo.waitForNonExistence(timeout: 15), "The messages did not come back")
         XCTAssertFalse(paged, "Rewind is not on the first page of the menu")
     }
