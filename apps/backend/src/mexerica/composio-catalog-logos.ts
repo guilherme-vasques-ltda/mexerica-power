@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto'
 
-import { isDarkLogo } from './composio-logo-tone'
+import { logoTone } from './composio-logo-tone'
 
 import type { StoredLogo } from './composio-catalog-store'
 
@@ -82,7 +82,7 @@ export async function fetchProviderLogo(raw: string, read = fetch): Promise<Stor
     contentType,
     data,
     version: createHash('sha256').update(data).digest('hex').slice(0, 16),
-    dark: isDarkLogo(contentType, data),
+    tone: logoTone(contentType, data),
   }
 }
 

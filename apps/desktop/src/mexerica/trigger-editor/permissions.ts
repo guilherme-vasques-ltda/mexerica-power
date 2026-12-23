@@ -6,7 +6,7 @@ import { askHome, HomeError } from '../home/client.ts'
 
 import { PERMISSION_KINDS } from './automationAction.ts'
 
-import type { AutomationAction } from './automationAction.ts'
+import type { AutomationAction, PermissionKind } from './automationAction.ts'
 
 export type AutomationPermission = AutomationAction & {
   id: string
@@ -14,12 +14,23 @@ export type AutomationPermission = AutomationAction & {
   current: boolean
 }
 
+/** With no `target`, it needs its owner each time; with no `kind` either, it is not one of the list. */
+export type LeftOutStep = {
+  kind?: PermissionKind
+  target?: string
+  unanswered: boolean
+  allowed: boolean
+}
+
+export type LeftOutRun = { id: string; at: string; steps: LeftOutStep[] }
+
 export type AutomationPermissions = {
   state: 'ready' | 'full_access' | 'not_applied' | 'not_started'
   runtimeId?: string
   /** The server can run it with its owner answering what it asks. */
   rehearsal?: true
   permissions: AutomationPermission[]
+  leftOut: LeftOutRun[]
 }
 
 const STATES = ['ready', 'full_access', 'not_applied', 'not_started'] as const
@@ -33,9 +44,36 @@ function parsePermission(value: unknown): AutomationPermission[] {
     : []
 }
 
+function parseStep(value: unknown): LeftOutStep {
+  const { kind: raw, target, unanswered, allowed } = (value ?? {}) as Record<string, unknown>
+  const kind = PERMISSION_KINDS.find((each) => each === raw)
+
+  return {
+    ...(kind ? { kind } : {}),
+    ...(kind && typeof target === 'string' ? { target } : {}),
+    unanswered: unanswered === true,
+    allowed: allowed === true,
+  }
+}
+
+function parseRun(value: unknown): LeftOutRun[] {
+  const { id, at, steps } = (value ?? {}) as Record<string, unknown>
+
+  return typeof id === 'string' &&
+    typeof at === 'string' &&
+    !Number.isNaN(Date.parse(at)) &&
+    Array.isArray(steps) &&
+    steps.length > 0
+    ? [{ id, at, steps: steps.map(parseStep) }]
+    : []
+}
+
 /** A kind of permission this app does not know is left out; an unknown state reads as not applied. */
 export function parsePermissions(value: unknown): AutomationPermissions | null {
-  const { state, runtimeId, rehearsal, permissions } = (value ?? {}) as Record<string, unknown>
+  const { state, runtimeId, rehearsal, permissions, leftOut } = (value ?? {}) as Record<
+    string,
+    unknown
+  >
 
   if (typeof state !== 'string' || !Array.isArray(permissions)) return null
 
@@ -44,6 +82,8 @@ export function parsePermissions(value: unknown): AutomationPermissions | null {
     ...(typeof runtimeId === 'string' ? { runtimeId } : {}),
     ...(rehearsal === true ? { rehearsal } : {}),
     permissions: permissions.flatMap(parsePermission),
+    // An older server says nothing of it.
+    leftOut: Array.isArray(leftOut) ? leftOut.flatMap(parseRun) : [],
   }
 }
 

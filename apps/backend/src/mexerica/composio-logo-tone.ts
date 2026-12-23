@@ -1,12 +1,17 @@
-/** The apps' dark card (`surface.panel`) and how little contrast on it still counts as unseen. */
-const DARK_SURFACE = 0.0144
+/** The apps' dark card (`surface.panel`), their white one, and how little contrast still counts as unseen. */
+const SURFACE = { dark: 0.0144, light: 1 }
 const UNSEEN_BELOW = 1.6
 
 const PAINT = /(?:fill|stroke|stop-color|[\s"';]color)\s*(?:=\s*["']|:)\s*([^"';}]+)/giu
+const SHAPE = /<(?:path|circle|rect|ellipse|polygon|polyline|line|text|use)\b[^<>]*>/giu
 const NOT_A_COLOUR = /^(?:none|transparent|inherit|currentcolor|url\()/iu
+
+/** The theme a logo disappears on, so the apps put the opposite colour behind it there. */
+export type LogoTone = keyof typeof SURFACE
 
 function channels(paint: string): number[] | null {
   if (paint === 'black') return [0, 0, 0]
+  if (paint === 'white') return [255, 255, 255]
   const hex = /^#([0-9a-f]{3}|[0-9a-f]{6})$/u.exec(paint)?.[1]
 
   if (hex) {
@@ -26,7 +31,7 @@ function channels(paint: string): number[] | null {
     : null
 }
 
-function unseen(paint: string): boolean {
+function unseen(paint: string, on: LogoTone): boolean {
   const rgb = channels(paint)
 
   if (!rgb) return false
@@ -36,26 +41,28 @@ function unseen(paint: string): boolean {
     return part <= 0.03928 ? part / 12.92 : ((part + 0.055) / 1.055) ** 2.4
   }) as [number, number, number]
 
-  return (0.2126 * r + 0.7152 * g + 0.0722 * b + 0.05) / (DARK_SURFACE + 0.05) < UNSEEN_BELOW
+  const [low, high] = [0.2126 * r + 0.7152 * g + 0.0722 * b, SURFACE[on]].sort((a, z) => a - z)
+
+  return (high! + 0.05) / (low! + 0.05) < UNSEEN_BELOW
 }
 
 /**
- * Whether a logo disappears on the apps' dark theme: a vector whose every colour is about as dark
- * as the card. One with any lighter colour, a picture inside, or its own dark version is not.
+ * The theme a logo disappears on: a vector whose every colour is about as dark, or about as light, as
+ * that theme's card. A shape that names no colour is drawn black, so a light logo names one in each.
+ * One with any other colour, a picture inside, or its own dark version has no tone.
  */
-export function isDarkLogo(contentType: string, data: Uint8Array): boolean {
-  if (contentType !== 'image/svg+xml') return false
+export function logoTone(contentType: string, data: Uint8Array): LogoTone | null {
+  if (contentType !== 'image/svg+xml') return null
   const svg = new TextDecoder().decode(data)
 
   if (!/<svg\b/iu.test(svg) || /<(?:image|foreignObject)\b|prefers-color-scheme/iu.test(svg)) {
-    return false
+    return null
   }
   const drawn = svg
     .split(/<\/(?:clipPath|mask)>/iu)
     .map((part) => part.split(/<(?:clipPath|mask)\b/iu, 1)[0])
     .join('')
-
-  return [...drawn.matchAll(PAINT)]
+  const paints = [...drawn.matchAll(PAINT)]
     .map(([, paint]) =>
       paint!
         .replace(/!important/iu, '')
@@ -63,5 +70,13 @@ export function isDarkLogo(contentType: string, data: Uint8Array): boolean {
         .toLowerCase(),
     )
     .filter((paint) => !NOT_A_COLOUR.test(paint))
-    .every(unseen)
+
+  if (paints.every((paint) => unseen(paint, 'dark'))) return 'dark'
+  const named = (drawn.match(SHAPE) ?? []).every((shape) =>
+    /\s(?:fill|stroke|class|style)\s*=/iu.test(shape),
+  )
+
+  return named && !/currentcolor/iu.test(drawn) && paints.every((paint) => unseen(paint, 'light'))
+    ? 'light'
+    : null
 }

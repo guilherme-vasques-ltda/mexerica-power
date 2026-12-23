@@ -22,6 +22,7 @@ import { useDraftSources } from '../../../mexerica/chat/useDraftSources'
 import { useHasNextPendingConversation } from '../../../mexerica/quick-send/nextPendingConversation'
 import { QuickSendKeycaps } from '../../../mexerica/quick-send/QuickSendKeycaps'
 import { useSteersOnSend } from '../../../mexerica/queue/state'
+import { useOfferStopAndSwitch } from '../../../mexerica/slow-start/exits'
 import { useResponsesAttachmentsSend } from '../../../mexerica/responses-attachments/useResponsesAttachmentsSend'
 import { modelSupportsNativeAudio } from '../../../mexerica/voice/nativeAudio'
 
@@ -266,6 +267,15 @@ export function Composer({
     recall,
   })
   const { pastes } = actions
+
+  useOfferStopAndSwitch({
+    sessionId: modelSession?.sessionId,
+    canSwitch: Boolean(
+      recall && picker && !readOnly && !modelLocked && picker.data?.status !== 'unsupported',
+    ),
+    takeBack: actions.takeBack,
+    openModels: () => picker?.setOpen(true),
+  })
   const hasPayload = !isEmpty || hasFiles || citations.length > 0
   const sendDisabled = sendBlocked || !hasPayload || readOnly || pastes.failed
   const canCompleteSuggestion =

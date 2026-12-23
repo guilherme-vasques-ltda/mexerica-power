@@ -66,25 +66,28 @@ export type InitiativeChoice = { userId: string; teamId: string; botId: string }
 export const readInitiative = ({ userId, botId }: InitiativeChoice) =>
   initiatives().findOne({ _id: initiativeId(userId, botId) })
 
-/** Keeps what the person chose. Turning it on again forgets the messages they had not answered. */
+/**
+ * Keeps what the person chose. Turning it on again forgets the messages they had not answered.
+ * Without `create`, only a choice already kept changes; null when there is none.
+ */
 export async function saveInitiative(
   { userId, teamId, botId }: InitiativeChoice,
   change: { enabled?: boolean; quietStart?: number; quietEnd?: number; timeZone: string },
   now: Date,
-): Promise<Initiative> {
+  create = true,
+): Promise<Initiative | null> {
   const { quietStart, quietEnd } = DEFAULT_PREFERENCES
   const fresh = { userId, teamId, botId, enabled: false, quietStart, quietEnd, nextLookAt: now }
-  const saved = await initiatives().findOneAndUpdate(
+
+  return await initiatives().findOneAndUpdate(
     { _id: initiativeId(userId, botId) },
     {
       $set: { ...change, updatedAt: now, ...(change.enabled ? { unanswered: 0 } : {}) },
       ...(change.enabled ? { $unset: { turnedOffAt: '' } } : {}),
       $setOnInsert: Object.fromEntries(Object.entries(fresh).filter(([key]) => !(key in change))),
     },
-    { upsert: true, returnDocument: 'after' },
+    { upsert: create, returnDocument: 'after' },
   )
-
-  return saved!
 }
 
 /** Takes the next Bot due for a look. One server gets it; a lost one is due again after the lease. */

@@ -16,6 +16,13 @@ export class MicMarks {
 
   constructor(private readonly clock: Clock) {}
 
+  /** A new provider session counts the audio from zero. */
+  restart() {
+    this.sentMs = 0
+    this.marks = []
+    this.aheadMs = 0
+  }
+
   /** Microphone audio the server passed to the provider, in order. */
   sent(bytes: number) {
     this.sentMs += bytes / BYTES_PER_MS

@@ -369,6 +369,7 @@ export function useComposerActions(
   return {
     pastes,
     onEdit: pastes.edited,
+    takeBack: recalls.takeBack,
     submit,
     submitNow: () => submit('steer'),
     submitAndNext: () =>

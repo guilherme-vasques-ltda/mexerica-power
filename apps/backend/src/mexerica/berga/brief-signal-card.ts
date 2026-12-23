@@ -2,6 +2,7 @@
 import { gitDraft, mailDraft, meetingDraft } from './brief-cards'
 import { answersFor } from './brief-learning'
 
+import type { BriefWords } from './brief-copy'
 import type { BriefPreferences, BriefSource } from './brief-policy'
 import type { BriefScope, BriefSignal } from './brief-store'
 import type { BriefDeps, Draft, Listed } from './brief-types'
@@ -13,11 +14,12 @@ type Reading = {
   revisions: Record<BriefSource, number>
   deps: BriefDeps
   now: Date
+  words: BriefWords
 }
 
 export async function signalDraft(
   signal: BriefSignal,
-  { scope, preferences, revisions, deps, now }: Reading,
+  { scope, preferences, revisions, deps, now, words }: Reading,
 ): Promise<Listed | null> {
   // Consent is checked again: a source turned off shows nothing, even before its cleanup,
   // and a card written before the last revocation of its source never shows again.
@@ -29,7 +31,7 @@ export async function signalDraft(
   if (signal.source === 'git') {
     const resource = await deps.gitResource(signal, scope)
 
-    draft = resource && gitDraft(signal, resource)
+    draft = resource && gitDraft(signal, resource, words)
   } else {
     const check = await deps.trigger(signal, scope)
 
@@ -41,9 +43,9 @@ export async function signalDraft(
           ? await deps.meetingPrep(scope).catch(() => undefined)
           : undefined
 
-      draft = meetingDraft(signal, check, preferences, now, prep)
+      draft = meetingDraft(signal, check, preferences, now, words, prep)
     } else {
-      draft = check && mailDraft(signal, check)
+      draft = check && mailDraft(signal, check, words)
     }
   }
   if (!draft) return null

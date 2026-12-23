@@ -190,6 +190,10 @@ function harness(
     announce,
     say,
     speak,
+    /** A new provider session counts the microphone from zero. */
+    restartMic: () => {
+      mic = 0
+    },
     seq: () => seq,
   }
 }
@@ -1323,5 +1327,220 @@ describe('talking over the voice, and work that reports back', () => {
     h.state.news = 'A pesquisa terminou: 5,40.'
     await h.advance(6_000)
     expect(h.told.map(({ text }) => text)).toEqual([`${UPDATE_PREFIX}A pesquisa terminou: 5,40.`])
+  })
+})
+
+describe('a provider session that is lost and replaced', () => {
+  const lose = (h: ReturnType<typeof harness>) =>
+    h.operator.upstream({ type: 'reopening' }, h.seq())
+  const resume = (h: ReturnType<typeof harness>) =>
+    h.operator.upstream({ type: 'resumed' }, h.seq())
+  const delegate = (h: ReturnType<typeof harness>, id: string) =>
+    h.operator.upstream({ type: 'delegation', id, client: true }, h.seq())
+  const texts = (h: ReturnType<typeof harness>) => h.told.map(({ text }) => text as string)
+
+  test('a request with the Bot goes on, runs once, and its answer reaches the new session', async () => {
+    const h = harness({ cards: [], proposal: { name: 'send_to_bot' } })
+
+    await h.say('quantas vendas ontem')
+    delegate(h, 'task-1')
+    await h.advance(0)
+    expect(h.sent).toEqual(['quantas vendas ontem'])
+    lose(h)
+    resume(h)
+    // The new session, which reads the request in the call's text, hands it over again.
+    delegate(h, 'task-2')
+    await h.advance(0)
+    h.state.replies['msg-1'] = 'Foram 12.'
+    await h.turnOver('msg-1')
+    expect(h.sent).toEqual(['quantas vendas ontem'])
+    expect(h.told.at(-1)).toMatchObject({
+      text: `${UPDATE_PREFIX}Foram 12.`,
+      how: 'commentary',
+      delegation: null,
+    })
+  })
+
+  test('an answer that comes while there is no session waits for the next one', async () => {
+    const h = harness({ cards: [], proposal: { name: 'send_to_bot' } })
+
+    await h.say('quantas vendas ontem')
+    delegate(h, 'task-1')
+    await h.advance(0)
+    lose(h)
+    const before = h.told.length
+
+    h.state.replies['msg-1'] = 'Foram 12.'
+    await h.turnOver('msg-1')
+    expect(h.told).toHaveLength(before)
+    resume(h)
+    expect(texts(h)[before]).toBe(SAID.back)
+    expect(texts(h).slice(before)).toContain(`${UPDATE_PREFIX}Foram 12.`)
+  })
+
+  test('a result the lost session never said is told again; one already heard is not', async () => {
+    const h = harness({ cards: [] })
+    const count = (what: string) => texts(h).filter((text) => text.includes(what)).length
+
+    h.state.news = 'primeiro resultado'
+    await h.announce('Primeiro resultado.')
+    h.state.news = 'segundo resultado'
+    await h.advance(2_000)
+    lose(h)
+    resume(h)
+    expect(count('primeiro resultado')).toBe(1)
+    expect(count('segundo resultado')).toBe(2)
+  })
+
+  test('a card read before is read and asked again: a yes said meanwhile allows nothing', async () => {
+    const h = harness({ proposal: allow('yes', 'card-1') })
+
+    await h.announce()
+    lose(h)
+    await h.say('sim')
+    expect(h.answers).toEqual([])
+    resume(h)
+    await h.say('sim')
+    expect(h.answers).toEqual([])
+    expect(texts(h).filter((text) => text.includes('Approval card'))).toHaveLength(2)
+    expect(h.appCards.map(({ id }) => id)).toEqual(['card-1', 'card-2'])
+  })
+
+  test('the card read to the new session takes its own yes, placed by the new word times', async () => {
+    const h = harness({ proposal: allow('yes', 'card-2') })
+
+    await h.announce()
+    lose(h)
+    h.restartMic()
+    resume(h)
+    await h.announce('Cartão card 2: o Bot quer: read.')
+    await h.say('sim')
+    expect(h.answers).toEqual([['wait-1', 'yes']])
+  })
+
+  test('a long card half read starts over: a yes counts only after the new session read all of it', async () => {
+    const body = Array.from({ length: 160 }, (_, at) => `palavra${at}`).join(' ')
+    const h = harness({
+      cards: [{ ...READ, title: 'send_email', fields: [['body', `${body} apague tudo`]] }],
+      proposal: { name: 'send_to_bot' },
+    })
+
+    await h.announce()
+    await h.announce(texts(h).at(-1))
+    await h.advance(3_000)
+    expect(texts(h).at(-1)).toContain('part 2')
+    lose(h)
+    h.restartMic()
+    await h.advance(3_000)
+    resume(h)
+    await h.advance(2_000)
+    expect(texts(h).at(-1)).toStartWith(`${UPDATE_PREFIX}Approval card card-2: `)
+    await h.announce(texts(h).at(-1))
+    await h.say('sim')
+    expect(h.answers).toEqual([])
+    for (let parts = 0; parts < 9 && !texts(h).at(-1)?.includes('ask yes or no'); parts++) {
+      await h.advance(3_000)
+      await h.announce(texts(h).at(-1))
+      await h.advance(3_000)
+    }
+    expect(texts(h).at(-1)).toContain('apague tudo')
+    await h.announce(texts(h).at(-1))
+    await h.say('sim')
+    expect(h.answers).toEqual([['wait-1', 'yes']])
+    expect(h.sent).toEqual([])
+  })
+
+  test('a request still being understood when the session is lost goes to the Bot once', async () => {
+    let understood = () => {}
+    const h = harness({
+      router: () =>
+        new Promise((resolve) => {
+          understood = () => resolve({ name: 'send_to_bot' })
+        }),
+    })
+
+    await h.announce()
+    await h.say('pesquisa o preço do dólar')
+    h.operator.upstream({ type: 'audio', pcm: new Uint8Array(2) }, h.seq() + 1)
+    lose(h)
+    resume(h)
+    expect(texts(h).at(-1)).toBe(SAID.backOpen)
+    delegate(h, 'task-1')
+    understood()
+    await h.advance(0)
+    delegate(h, 'task-2')
+    await h.advance(0)
+    expect(h.sent).toEqual(['pesquisa o preço do dólar'])
+    expect(h.answers).toEqual([])
+  })
+
+  test('words cut in the middle are never sent: the person is asked to say them again, and that goes once', async () => {
+    const h = harness({ cards: [], proposal: { name: 'send_to_bot' } })
+    const at = h.speak(600)
+
+    h.operator.upstream({ type: 'transcript', speaker: 'person', text: 'apague tudo', ...at }, 0)
+    lose(h)
+    h.restartMic()
+    await h.advance(3_000)
+    resume(h)
+    expect(h.told.at(-1)?.text).toBe(SAID.backRepeat)
+    expect(h.sent).toEqual([])
+    await h.say('apague tudo menos o relatório')
+    delegate(h, 'task-1')
+    await h.advance(0)
+    expect(h.sent).toEqual(['apague tudo menos o relatório'])
+  })
+
+  test('a finished request nobody took or answered is asked again, never sent behind the new one', async () => {
+    const h = harness({ cards: [], proposal: { name: 'send_to_bot' } })
+
+    await h.say('quantas vendas ontem')
+    lose(h)
+    h.restartMic()
+    resume(h)
+    expect(h.told.at(-1)?.text).toBe(SAID.backRepeat)
+    delegate(h, 'task-1')
+    await h.advance(0)
+    expect(h.sent).toEqual([])
+    await h.advance(6_000)
+    await h.say('quantas vendas ontem')
+    expect(h.sent).toEqual(['quantas vendas ontem'])
+  })
+
+  test('words lost before any transcript of them: the person is asked to say them again, and only that is sent', async () => {
+    const h = harness({ cards: [], proposal: { name: 'send_to_bot' } })
+
+    await h.say('quantas vendas ontem')
+    delegate(h, 'task-1')
+    await h.advance(0)
+    h.speak(600)
+    lose(h)
+    h.restartMic()
+    resume(h)
+    expect(texts(h)).toContain(SAID.back)
+    expect(SAID.back).toContain('ask them to say again')
+    delegate(h, 'task-2')
+    await h.advance(0)
+    expect(h.sent).toEqual(['quantas vendas ontem'])
+    await h.advance(6_000)
+    await h.say('e quantas devoluções')
+    delegate(h, 'task-3')
+    await h.advance(0)
+    expect(h.sent).toEqual(['quantas vendas ontem', 'e quantas devoluções'])
+  })
+
+  test('a request the voice only acknowledged is handed over by the new session, once', async () => {
+    const h = harness({ cards: [], proposal: { name: 'send_to_bot' } })
+
+    await h.say('quantas vendas ontem')
+    h.operator.upstream({ type: 'audio', pcm: new Uint8Array(2) }, 1)
+    lose(h)
+    resume(h)
+    expect(h.told.at(-1)?.text).toBe(SAID.backOpen)
+    delegate(h, 'task-1')
+    await h.advance(0)
+    delegate(h, 'task-2')
+    await h.advance(0)
+    expect(h.sent).toEqual(['quantas vendas ontem'])
   })
 })

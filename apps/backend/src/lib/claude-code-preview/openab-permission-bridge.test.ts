@@ -1125,6 +1125,7 @@ describe('an automation its owner lets act alone', () => {
   const ask = async (toolCall: object, answer: true | string | undefined, bypass = false) => {
     const asked: unknown[] = []
     const failed: unknown[] = []
+    const leftOut: unknown[] = []
     const outcome = await handleOpenAbPermissionRequest(
       {
         userId: 'user-1',
@@ -1134,6 +1135,11 @@ describe('an automation its owner lets act alone', () => {
         automation: {
           rehearsal: false,
           offer: () => undefined,
+          leftOut: (_call, how) => {
+            leftOut.push(how)
+
+            return Promise.resolve()
+          },
           askOnly: () => {
             throw new Error('not here')
           },
@@ -1156,7 +1162,7 @@ describe('an automation its owner lets act alone', () => {
       },
     )
 
-    return { asked: asked.length, failed, outcome: outcome.outcome }
+    return { asked: asked.length, failed, leftOut, outcome: outcome.outcome }
   }
   const save = {
     name: 'Write',
@@ -1168,10 +1174,12 @@ describe('an automation its owner lets act alone', () => {
   test('passes what was allowed once, and refuses the rest with its reason', async () => {
     expect(await ask(save, true)).toMatchObject({
       asked: 1,
+      leftOut: [],
       outcome: { outcome: 'selected', optionId: 'allow-once' },
     })
     expect(await ask(save, 'Not run: because')).toMatchObject({
       failed: ['Not run: because'],
+      leftOut: [{ alwaysAsks: false, unanswered: false }],
       outcome: { outcome: 'selected', optionId: 'reject-once' },
     })
   })
@@ -1190,6 +1198,7 @@ describe('an automation its owner lets act alone', () => {
 
   const rehearse = async (toolCall: object, picked = 'allow-once', timedOut = false) => {
     const frames: Record<string, unknown>[] = []
+    const leftOut: unknown[] = []
     const waits: { toolCall: { automation?: unknown } }[] = []
     const offer = { triggerId: 'trigger-1', kind: 'save_folder', target: '/Users/ana/Reports' }
     const outcome = await handleOpenAbPermissionRequest(
@@ -1202,6 +1211,11 @@ describe('an automation its owner lets act alone', () => {
           rehearsal: true,
           decide: () => Promise.resolve('Not run: because'),
           offer: () => offer as never,
+          leftOut: (_call, how) => {
+            leftOut.push(how)
+
+            return Promise.resolve()
+          },
           askOnly: () => {
             throw new Error('not here')
           },
@@ -1237,8 +1251,15 @@ describe('an automation its owner lets act alone', () => {
     )
     const card = frames.find((frame) => frame.type === 'tool-approval-request')
 
-    return { outcome: outcome.outcome, card, wait: waits[0]?.toolCall.automation, offer }
+    return { outcome: outcome.outcome, card, wait: waits[0]?.toolCall.automation, offer, leftOut }
   }
+
+  test('a step that always needs the person is left out as one the list cannot hold', async () => {
+    const name = 'mcp__nuphos-tools__slack_send_message'
+    const send = { name, title: name, rawInput: {} }
+
+    expect((await ask(send, true)).leftOut).toEqual([{ alwaysAsks: true, unanswered: false }])
+  })
 
   test('a rehearsal asks its owner, with what may be allowed for good on the card', async () => {
     const { outcome, card, wait, offer } = await rehearse(save)
@@ -1251,8 +1272,14 @@ describe('an automation its owner lets act alone', () => {
   test('a denied or unanswered rehearsal card runs nothing and lets the run go on', async () => {
     const refused = { outcome: 'selected', optionId: 'reject-once' }
 
-    expect((await rehearse(save, 'deny')).outcome).toEqual(refused as never)
-    expect((await rehearse(save, 'allow-once', true)).outcome).toEqual(refused as never)
+    const denied = await rehearse(save, 'deny')
+    const unanswered = await rehearse(save, 'allow-once', true)
+
+    expect(denied.outcome).toEqual(refused as never)
+    expect(unanswered.outcome).toEqual(refused as never)
+    // What the owner denied is their choice; only what nobody answered was left out.
+    expect(denied.leftOut).toEqual([])
+    expect(unanswered.leftOut).toEqual([{ alwaysAsks: false, unanswered: true }])
   })
 
   test('a rehearsal never offers to allow a connected tool for good', async () => {

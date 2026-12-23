@@ -240,14 +240,16 @@ internal fun ServiceLogo(name: String, logoUrl: String?, nativeKey: String?, loa
     var failed by remember(logoUrl) { mutableStateOf(false) }
     when {
         nativeKey != null && loader != null -> ConnectorLogo(nativeKey, loader)
-        logoUrl != null && loader != null && !failed ->
+        logoUrl != null && loader != null && !failed -> {
+            val dark = MaterialTheme.colorScheme.background.luminance() < 0.5f
             AsyncImage(model = logoUrl, imageLoader = loader, contentDescription = null, onError = { failed = true },
                 modifier = Modifier.size(size).then(
-                    if (MaterialTheme.colorScheme.background.luminance() < 0.5f && CatalogScreenContract.isDarkLogo(logoUrl)) {
-                        Modifier.background(Color.White, RoundedCornerShape(3.dp)).padding(1.dp)
+                    if (CatalogScreenContract.logoDisappears(logoUrl, dark)) {
+                        Modifier.background(if (dark) Color.White else Color.Black, RoundedCornerShape(3.dp)).padding(1.dp)
                     } else {
                         Modifier
                     }))
+        }
         else -> Surface(shape = CircleShape, color = Color.hsl(CatalogGridContract.initialHue(name).toFloat(), 0.55f, 0.45f), modifier = Modifier.size(size)) {
             Box(contentAlignment = Alignment.Center) {
                 Text(name.take(1).uppercase(), color = Color.White, fontSize = (size.value * 0.55f).sp, lineHeight = (size.value * 0.6f).sp)

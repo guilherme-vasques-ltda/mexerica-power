@@ -9,9 +9,13 @@ import { agentTriggers } from '@/lib/agent/trigger-db'
 import { closeDb, connectDb } from '@/lib/db'
 import { AppError } from '@/lib/errors'
 import { teams } from '@/lib/identity/shared'
-import { AUTOMATION_PERMISSIONS_TEAM_DATA } from '@/mexerica/team-data/automation-permissions-data'
+import {
+  AUTOMATION_LEFT_OUT_TEAM_DATA,
+  AUTOMATION_PERMISSIONS_TEAM_DATA,
+} from '@/mexerica/team-data/automation-permissions-data'
 
 import { automationOf, automationRun, rehearsalOf } from './decide'
+import { leftOutRuns } from './left-out'
 import { createAutomationPermissionRoutes } from './routes'
 import { MAX_PERMISSIONS, permissionBasis } from './rule'
 import {
@@ -68,6 +72,7 @@ const write = (realPath?: string) => ({
 const basisNow = () =>
   permissionBasis({ messageTemplate: 'Save the report', targetSessionId: sessionId, runtimeId })
 const inside = write('/Users/ana/Reports/may.md')
+const refused = { alwaysAsks: false, unanswered: false }
 
 type As = {
   user?: string
@@ -102,7 +107,11 @@ const allow = (body: unknown, as?: Parameters<typeof app>[0]) =>
     body: JSON.stringify(body),
   })
 
-type Listed = { state: string; permissions: { id: string; target: string; current: boolean }[] }
+type Listed = {
+  state: string
+  permissions: { id: string; target: string; current: boolean }[]
+  leftOut: { id: string; steps: object[] }[]
+}
 
 const list = async () => (await (await app().request(`/${triggerId}`)).json()) as Listed
 
@@ -113,6 +122,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('automation permissions', () => {
   })
   const clear = async () => {
     await automationPermissions().deleteMany({ teamId })
+    await leftOutRuns().deleteMany({ teamId })
     await agentTriggers().deleteMany({ teamId })
     await agentConversations().deleteMany({ teamId })
     await teams().deleteOne({ _id: new ObjectId(teamId) })
@@ -334,16 +344,81 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('automation permissions', () => {
     expect(fired).toHaveLength(2)
   })
 
+  test('what a run left out names only a folder or a site, and says when it is allowed', async () => {
+    const run = automationRun(turn(), false)
+    const command = { ...inside, name: 'Bash', kind: 'execute', rawInput: { command: 'secret' } }
+
+    await run?.leftOut(inside, refused)
+    await run?.leftOut(write('/Users/ana/Reports/june.md'), refused)
+    await run?.leftOut(write('/Users/ana/.ssh/config'), refused)
+    await run?.askOnly().leftOut(command, { alwaysAsks: true, unanswered: false })
+    await automationRun(turn(), false)?.leftOut(inside, { alwaysAsks: false, unanswered: true })
+    const [latest, first] = (await list()).leftOut
+
+    expect(latest?.steps).toEqual([{ ...folder, unanswered: true, allowed: false }])
+    // Two files of one folder are one step to allow, and nothing says which file or command it was.
+    expect(first?.steps).toEqual([
+      { ...folder, allowed: false },
+      { kind: 'save_folder', allowed: false },
+      { allowed: false },
+    ])
+    const stored = JSON.stringify(await leftOutRuns().find({ teamId }).toArray())
+
+    for (const text of ['secret', '.ssh', 'june']) expect(stored).not.toContain(text)
+    expect((await allow(folder)).status).toBe(200)
+    expect((await list()).leftOut[1]?.steps[0]).toEqual({ ...folder, allowed: true })
+    // Allowed for other instructions is not allowed now.
+    await agentTriggers().updateOne({ teamId }, { $set: { messageTemplate: 'Another job' } })
+    expect((await list()).leftOut[1]?.steps[0]).toEqual({ ...folder, allowed: false })
+  })
+
+  test('a step skipped after words of others is listed with nothing to allow for good', async () => {
+    const refused = { alwaysAsks: false, unanswered: false }
+
+    await automationRun(turn(), false)?.askOnly().leftOut(inside, refused)
+    expect((await list()).leftOut[0]?.steps).toEqual([{ kind: 'save_folder', allowed: false }])
+    await leftOutRuns().deleteMany({ teamId })
+    const run = automationRun(turn(), false)
+
+    run?.join()
+    await run?.leftOut(inside, refused)
+    expect((await list()).leftOut[0]?.steps).toEqual([{ kind: 'save_folder', allowed: false }])
+  })
+
+  test('keeps ten steps of a run, the five latest runs, and none of a deleted automation', async () => {
+    const run = automationRun(turn(), false)
+
+    for (let i = 0; i < 12; i++) await run?.leftOut(write(`/Users/ana/R${String(i)}/a.md`), refused)
+    expect((await list()).leftOut[0]?.steps).toHaveLength(10)
+    for (let i = 0; i < 6; i++) await automationRun(turn(), false)?.leftOut(inside, refused)
+    expect((await list()).leftOut).toHaveLength(5)
+    await leftOutRuns().deleteMany({ teamId })
+    await agentTriggers().deleteMany({ teamId })
+    await run?.leftOut(inside, refused)
+    expect(await leftOutRuns().countDocuments({ teamId })).toBe(0)
+  })
+
   test('goes with the automation, the team and the account', async () => {
     for (const erase of [
       () => removeAutomationPermissions(triggerId),
-      () => AUTOMATION_PERMISSIONS_TEAM_DATA.eraseTeam?.(teamId),
-      () => AUTOMATION_PERMISSIONS_TEAM_DATA.eraseAccount?.(userId),
+      () =>
+        Promise.all([
+          AUTOMATION_PERMISSIONS_TEAM_DATA.eraseTeam?.(teamId),
+          AUTOMATION_LEFT_OUT_TEAM_DATA.eraseTeam?.(teamId),
+        ]),
+      () =>
+        Promise.all([
+          AUTOMATION_PERMISSIONS_TEAM_DATA.eraseAccount?.(userId),
+          AUTOMATION_LEFT_OUT_TEAM_DATA.eraseAccount?.(userId),
+        ]),
     ]) {
       await allow(folder)
+      await automationRun(turn(), false)?.leftOut(inside, refused)
       expect(await automationPermissions().countDocuments({ teamId })).toBe(1)
+      expect(await leftOutRuns().countDocuments({ teamId })).toBe(1)
       await erase()
       expect(await automationPermissions().countDocuments({ teamId })).toBe(0)
+      expect(await leftOutRuns().countDocuments({ teamId })).toBe(0)
     }
   })
 })
