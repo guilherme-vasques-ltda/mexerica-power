@@ -13,6 +13,7 @@ import {
   terminal,
 } from './machine-shared'
 import { GATE_POLL_MS } from './policy'
+import { pauseFailed } from './recover'
 
 import type { MachineRun, TransitionResult, WorkflowRules } from './machine-shared'
 import type { RunHistoryEntry, StageOutcome } from './policy'
@@ -82,6 +83,16 @@ export function applyStageOutcome(
   if (outcome === 'retry') {
     const attempt = run.attempt + 1
 
+    if (attempt >= rules.maxAttemptsPerStage && stage.kind === 'agent_step')
+      return ok(
+        pauseFailed(
+          run,
+          stage,
+          reason === 'timeout' ? 'no_answer' : 'attempts_exhausted',
+          now,
+          entry,
+        ),
+      )
     if (attempt >= rules.maxAttemptsPerStage)
       return terminal(run, 'failed', 'attempts_exhausted', now, effects, failedHistory)
     const status = statusForStage(stage, from)
@@ -100,6 +111,8 @@ export function applyStageOutcome(
       ),
     )
   }
+
+  if (stage.kind === 'agent_step') return ok(pauseFailed(run, stage, 'reported', now, entry))
 
   return terminal(run, 'failed', reason ?? 'failed', now, effects, failedHistory)
 }

@@ -3,10 +3,11 @@ import { randomUUID } from 'node:crypto'
 
 import { db } from '@/lib/db'
 
+import { DEFAULT_DAILY_AUTO_SEND_LIMIT, MAX_DAILY_AUTO_SEND_LIMIT } from './autopilot-auto-limit'
 import { PAUSE_REASON_UNSET } from './autopilot-guards-policy'
 import { countedScan, REVIEW_CLOSED, reviewClaimStage } from './autopilot-review-policy'
 import { recordScheduleEvent } from './autopilot-schedule-events'
-import { DEFAULT_DAILY_AUTO_SEND_LIMIT, normalizeAutopilotScope } from './autopilot-settings-policy'
+import { normalizeAutopilotScope } from './autopilot-settings-policy'
 import { MINUTE } from './brief-policy'
 
 import type {
@@ -223,7 +224,12 @@ export async function reserveAutoSendSlot(
               0,
             ],
           },
-          { $ifNull: ['$dailyAutoSendLimit', DEFAULT_DAILY_AUTO_SEND_LIMIT] },
+          {
+            $min: [
+              { $ifNull: ['$dailyAutoSendLimit', DEFAULT_DAILY_AUTO_SEND_LIMIT] },
+              MAX_DAILY_AUTO_SEND_LIMIT,
+            ],
+          },
         ],
       },
     },

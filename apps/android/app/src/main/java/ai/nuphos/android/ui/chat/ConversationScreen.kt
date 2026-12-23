@@ -575,7 +575,9 @@ fun ConversationScreen(
                         session.agentRuntime == null && session.runtimeDeviceLabel == null -> stringResource(R.string.agent_choose_runtime)
                         else -> ai.nuphos.android.model.RuntimeIdentity.detail(session.agentRuntime, session.runtimeDeviceLabel)
                     }
+                    ai.nuphos.android.mexerica.offline.OfflineStrip(session.offline, onDelivered = session::reloadFromServer)
                     ai.nuphos.android.mexerica.voice.VoiceSuspensionNotice(session)
+                    ai.nuphos.android.mexerica.turnpause.ConversationTurnPause(session, Modifier.weight(1f, fill = false))
                     ChatComposer(
                         nextPromptOffer = { session.nextPromptOffer },
                         dismissNextPrompt = session::dismissNextPrompt,
@@ -735,6 +737,7 @@ private fun ChatRowView(
                 Text(stringResource(R.string.chat_memory_updated), modifier = Modifier.padding(start = 6.dp), style = MaterialTheme.typography.labelMedium)
             }
         }
+        is ChatRow.OutsideSignals -> ai.nuphos.android.mexerica.outsidesignals.OutsideSignalsLine(row)
         is ChatRow.MemoryRecall -> MemoryRecallRow(
             row,
             MemoryRecallAccess(
@@ -1120,7 +1123,7 @@ private fun StepRow(
 
 /** A tappable line with a disclosure chevron, as iOS draws its folds: the row's own content and the chevron 6 dp apart. */
 @Composable
-private fun DisclosureLine(expanded: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier, spacing: androidx.compose.ui.unit.Dp = 6.dp, content: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit) {
+internal fun DisclosureLine(expanded: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier, spacing: androidx.compose.ui.unit.Dp = 6.dp, content: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit) {
     val expandedState = stringResource(if (expanded) R.string.chat_expanded else R.string.chat_collapsed)
     Row(modifier.fillMaxWidth().clickable(onClickLabel = stringResource(if (expanded) R.string.chat_collapse else R.string.chat_expand), onClick = onClick)
         .semantics(mergeDescendants = true) { stateDescription = expandedState },
@@ -1129,7 +1132,7 @@ private fun DisclosureLine(expanded: Boolean, onClick: () -> Unit, modifier: Mod
 
 /** iOS: `chevron-right` at caption2 bold, turned a quarter when open, faint when closed. */
 @Composable
-private fun DisclosureChevron(expanded: Boolean) {
+internal fun DisclosureChevron(expanded: Boolean) {
     val turn by androidx.compose.animation.core.animateFloatAsState(if (expanded) 90f else 0f, label = "chevron")
     Icon(painterResource(R.drawable.chat_lucide_chevron_right), null,
         Modifier.size(11.dp).graphicsLayer { rotationZ = turn; alpha = if (expanded) 0.6f else 0.35f }, tint = LocalMuted.current)
@@ -1207,7 +1210,10 @@ private fun ApprovalActions(part: ChatPart.Tool, enabled: Boolean, session: Chat
             Text(reason?.let { stringResource(R.string.chat_authorization_required_reason, it) } ?: stringResource(R.string.chat_authorization_required),
                 style = IosText.footnote, color = body)
         }
-        if (enabled) {
+        val plan = session.planStatusRequest(part.toolCallId)
+        if (enabled && plan != null) {
+            ai.nuphos.android.mexerica.planstatus.PlanStatusActions(plan, !session.readOnly && session.canReply) { session.decidePlanStatus(plan, it) }
+        } else if (enabled) {
             val canAnswer = !session.readOnly && (if (session.isNative) session.canReply else session.canSubmit)
             val heading = MaterialTheme.colorScheme.primary
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {

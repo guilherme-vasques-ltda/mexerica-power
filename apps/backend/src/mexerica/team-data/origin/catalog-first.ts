@@ -56,7 +56,7 @@ export const FIRST_HALF: Record<string, [team: Fate, account: Fate]> = {
     pending('signIns[] and pendingResets[] inside forgotten computers'),
     pending('The person’s forgotten computers'),
   ],
-  agent_events: [pending('D(sessionId in C)'), pending('D(sessionId in C)')],
+  agent_events: [pending('D(conversationId in C)'), pending('D(conversationId in C)')],
   agent_instructions: [by('team-content'), by('account-personal')],
   agent_journal: [
     pending('WORM: no physical removal without an approved retention rule'),
@@ -157,7 +157,10 @@ export const FIRST_HALF: Record<string, [team: Fate, account: Fate]> = {
   discord_agent_threads: [pending('disconnectDiscord(T)'), pending('The person’s mapping')],
   discord_channel_mappings: [pending('disconnectDiscord(T)'), none('Team channel')],
   discord_decisions: [pending('By C or a proven external tuple'), pending('By C')],
-  discord_events: [pending('By C or a proven external tuple'), pending('By C')],
+  discord_events: [
+    expires('Seven-day TTL; no team identifier, and a team waits 30 days'),
+    expires('Seven-day TTL; no account identifier'),
+  ],
   discord_gateway_leases: [kept('A global lease, never per team'), kept('A global lease')],
   discord_installations: [
     pending('disconnectDiscord(T), per generation'),

@@ -430,6 +430,7 @@ struct ConversationView: View {
     /// The composer, with what waits on the owner of a shared computer and any queued messages above it.
     private var composer: some View {
         VStack(spacing: 0) {
+            TurnPauseSlot(pauses: session.turnPause)
             if !session.queued.isEmpty || !session.serverQueued.isEmpty || session.queueHold != nil {
                 QueuedStrip(
                     items: session.queued.enumerated().map { .init(id: "local.\($0.offset)", text: $0.element, steering: false) }
@@ -447,6 +448,7 @@ struct ConversationView: View {
                 )
                 .mexericaQueue(session, draft: $draft, takeBack: takeBack)
             }
+            MexericaOfflineStrip(teamId: session.teamId, session: session)
             ChatComposerBar(
                 text: $draft,
                 isStreaming: session.isStreaming,
@@ -592,7 +594,7 @@ struct ConversationView: View {
         case .assistantText: 28
         case .user, .sending, .failed: 22
         case .timestamp: 14
-        case .reasoning, .tool, .toolRun, .work, .memory, .memoryRecall, .downloads: 14
+        case .reasoning, .tool, .toolRun, .work, .memory, .memoryRecall, .outsideSignals, .downloads: 14
         case .activity, .hint, .event: 18
         case .answered: 6
         case .channel: 0
@@ -679,6 +681,8 @@ struct ConversationView: View {
             MemoryPill(created: created, updated: updated)
         case .memoryRecall(_, let entries, let fetched):
             MemoryRecallPill(entries: entries, fetched: fetched)
+        case .outsideSignals(_, let parts):
+            OutsideSignalsRow(parts: parts)
         case .downloads(_, let groupId):
             TransferCard(groupId: groupId, fromUser: false, session: session)
                 .frame(maxWidth: .infinity, alignment: .leading)

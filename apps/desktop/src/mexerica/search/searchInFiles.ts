@@ -41,5 +41,5 @@ function subscribe(listener: () => void) {
   }
 }
 
-/** Whether the search also looks inside PDFs: off until the person turns it on, on this device. */
+/** Whether the search also looks inside files: off until the person turns it on, on this device. */
 export const useSearchInFiles = () => useSyncExternalStore(subscribe, readSearchInFiles)

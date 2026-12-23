@@ -131,6 +131,8 @@ export type MessageSearchHit = {
     mimeType?: string
     /** The page the excerpt is on, when the words were found inside the file. */
     page?: number
+    /** The file of a .zip the excerpt is on, when the words were found inside it. */
+    inside?: string
   }
   snippet: string
   matchRanges: HighlightRange[]

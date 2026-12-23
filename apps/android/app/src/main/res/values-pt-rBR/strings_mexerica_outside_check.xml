@@ -1,0 +1,29 @@
+<resources>
+    <string name="mexerica_outside_check_title">Conferência de ordens escondidas</string>
+    <string name="mexerica_outside_check_intro">Uma página, um e-mail ou um serviço conectado pode esconder uma ordem para o seu Bot. O Mexerica já procura por elas, de graça e sem mandar o texto a ninguém; uma IA encontra mais.</string>
+    <string name="mexerica_outside_check_switch">Procurar ordens escondidas com IA</string>
+    <string name="mexerica_outside_check_where">O que seus Bots leem vai para o Google e, na dúvida, para a OpenAI. Antes, tiramos as senhas e chaves que reconhecemos.</string>
+    <string name="mexerica_outside_check_needs">Para ligar, salve abaixo uma chave do Google.</string>
+    <string name="mexerica_outside_check_stopped">Uma chave abaixo está com problema, e a IA não está conferindo alguns textos.</string>
+    <string name="mexerica_outside_check_limit">Até %1$s textos por dia. Depois disso, ou quando uma IA não responde, a conferência grátis do Mexerica continua sozinha.</string>
+    <string name="mexerica_outside_check_cost">Custo estimado</string>
+    <string name="mexerica_outside_check_cost_help">De %1$s a %2$s por mês para cerca de %3$s textos, cobrados pelo Google e pela OpenAI nas suas contas.</string>
+    <string name="mexerica_outside_check_found">Quando encontra uma ordem</string>
+    <string name="mexerica_outside_check_found_help">Você vê um aviso, e o Bot não age sozinho até o fim daquela resposta. A mensagem de um link de aviso espera por você.</string>
+    <string name="mexerica_outside_check_groups">Bots em grupos e links de aviso</string>
+    <string name="mexerica_outside_check_groups_help">Valem a escolha e as chaves do dono do Bot, mesmo quando outra pessoa fala com ele.</string>
+    <string name="mexerica_outside_check_google_help">Confere todos os textos. Use uma conta com cobrança ativada: no plano grátis, o Google pode usar o texto para melhorar os produtos dele.</string>
+    <string name="mexerica_outside_check_openai_help">Decide os casos de dúvida. Sem ela, o Google decide sozinho. O plano do ChatGPT não inclui esta chave.</string>
+    <string name="mexerica_outside_check_refused">%1$s recusou esta chave. Salve outra.</string>
+    <string name="mexerica_outside_check_no_credit">A conta %1$s está sem saldo ou passou do limite.</string>
+    <string name="mexerica_outside_check_ready">Pronto</string>
+    <string name="mexerica_outside_check_missing">Falta</string>
+    <string name="mexerica_outside_check_optional">Opcional</string>
+    <string name="mexerica_outside_check_attention">Requer atenção</string>
+    <string name="mexerica_outside_check_shared_keys">São as mesmas chaves de Voz: o que você muda aqui muda lá também.</string>
+    <string name="mexerica_outside_check_load_failed">Não foi possível carregar a conferência de ordens escondidas.</string>
+    <string name="mexerica_outside_check_failed">Não foi possível mudar a conferência de ordens escondidas</string>
+    <string name="mexerica_outside_check_needs_key">Salve primeiro uma chave do Google que funcione.</string>
+    <string name="mexerica_outside_check_unreachable">Não foi possível falar com o serviço. Tente de novo.</string>
+    <string name="mexerica_outside_check_insecure">Esta conferência precisa de um servidor com HTTPS, para manter suas chaves privadas.</string>
+</resources>
