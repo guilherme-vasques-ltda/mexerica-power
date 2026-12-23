@@ -85,7 +85,7 @@ class RewindScreenTest {
 
     private inner class Chat : ChannelSession.Transport {
         override suspend fun detail(tail: Int): AgentConversationDetail = Http.json.decodeFromString(
-            """{"kind":"channel","title":"Vendas",${fields()},"transcriptUpdatedAt":"t$kept","messageCount":$kept,"messages":[${(1..kept).joinToString(",") {
+            """{"kind":"channel","title":"Vendas","faces":[{"id":"bot","name":"Vendas","agent":{"avatar":"05-rembrandt"}}],${fields()},"transcriptUpdatedAt":"t$kept","messageCount":$kept,"messages":[${(1..kept).joinToString(",") {
                 val sender = if (it % 2 == 1) """"type":"user","id":"me","displayName":"Ana"""" else """"type":"agent","id":"bot","displayName":"Vendas""""
                 """{"id":"m$it","role":"user","metadata":{"version":1,"sender":{$sender},"sentAt":"2026-12-20T09:2$it:00Z"},"parts":[{"type":"text","text":"${words(it)}"}]}"""
             }}]}""")
@@ -124,9 +124,7 @@ class RewindScreenTest {
 
     private fun showChat(dark: Boolean = false): ChannelSession {
         val session = ChannelSession("team", "chat", "Vendas", Chat())
-        session.botId = "bot"
         runBlocking { session.refresh() }
-        session.botId = "bot"
         show(dark) {
             ChannelTranscript(session, ChannelPost.items(session.posts, session.events, emptyList()), viewerId = "me", onLink = {})
             RewindHost(session.rewinder)
@@ -144,14 +142,19 @@ class RewindScreenTest {
     }
 
     private fun hold(text: String) {
+        // A Job lays out its Markdown off the main thread.
+        compose.waitUntil(5_000) { compose.onAllNodes(androidx.compose.ui.test.hasText(text)).fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithText(text).performTouchInput { longClick() }
         compose.waitForIdle()
     }
 
     private fun walk(name: String, theme: String, chat: Boolean) {
-        hold(words(4))
-        compose.onNodeWithTag("mexerica-rewind").assertDoesNotExist()
-        compose.onNodeWithText("Copiar").performClick()
+        // The last message has nothing after it. In this Job it has no menu at all: a long press selects its words.
+        if (chat) {
+            hold(words(4))
+            compose.onNodeWithTag("mexerica-rewind").assertDoesNotExist()
+            compose.onNodeWithText("Copiar").performClick()
+        } else compose.onNodeWithTag("message-actions:m4").assertDoesNotExist()
         hold(words(2))
         shot("$name-menu-$theme")
         compose.onNodeWithTag("mexerica-rewind").assertIsEnabled().performClick()
