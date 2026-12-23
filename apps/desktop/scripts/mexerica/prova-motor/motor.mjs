@@ -57,7 +57,7 @@ const ENTRADA = [
 ]
 const LIVRES = [
   ...['start_session', 'end_session', 'launch_app', 'list_windows', 'get_window_state'],
-  ...['set_value', 'run_steps', 'run_script', 'verify_state', 'zoom', 'invoke_menu'],
+  ...['bring_to_front', 'set_value', 'run_steps', 'run_script', 'verify_state', 'zoom', 'invoke_menu'],
   ...['clipboard_read', 'clipboard_write'],
 ]
 export const NAVEGADOR = [
