@@ -2,6 +2,7 @@
 // those that can be read, taken here with limits.
 import { fenceUntrusted } from '@/lib/agent/untrusted-content'
 
+import { fileKind } from '../search/file-reader'
 import { boundedBytes } from '../search/limited-process'
 
 import { ZIP_LIMITS } from './zip-limits'
@@ -32,9 +33,7 @@ const STATES: Record<ZipFile['state'], string> = {
 }
 
 const isZip = (file: RuntimeAttachment) =>
-  !file.archive &&
-  (/\.zip$/iu.test(file.name) ||
-    /^application\/(?:x-)?zip(?:-compressed)?$/iu.test(file.mimeType ?? ''))
+  !file.archive && fileKind(file.name, file.mimeType) === 'zip'
 
 export function zipDescription({ files, total }: ZipContents): string {
   const lines = files.map(({ name, size, state }) => `- ${name} (${size} bytes): ${STATES[state]}`)
@@ -50,7 +49,7 @@ async function describe(file: RuntimeAttachment, chars: number, signal: AbortSig
   const response = await fetch(file.url, { redirect: 'error', signal })
   const bytes =
     response.ok && response.body ? await boundedBytes(response.body, ZIP_LIMITS.bytes) : null
-  const contents = bytes && (await readZip(bytes, chars, signal))
+  const contents = bytes && (await readZip(bytes, signal, { ...ZIP_LIMITS, chars }))
 
   return contents ? zipDescription(contents) : NOT_OPENED
 }
