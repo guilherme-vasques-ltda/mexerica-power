@@ -136,7 +136,12 @@ describe('a file in a WhatsApp reply (MEP-1803)', () => {
         stage: async () => {
           current = changed
 
-          return { token: 't1', drop: async () => void dropped.push('t1') }
+          return {
+            token: 't1',
+            drop: async () => {
+              dropped.push('t1')
+            },
+          }
         },
       })
 
@@ -158,7 +163,12 @@ describe('a file in a WhatsApp reply (MEP-1803)', () => {
       stage: async () => {
         trashed = true
 
-        return { token: 't1', drop: async () => void dropped.push('t1') }
+        return {
+          token: 't1',
+          drop: async () => {
+            dropped.push('t1')
+          },
+        }
       },
     })
 
