@@ -55,7 +55,10 @@ import { OPENAI_ASYNC_PATH } from '@/mexerica/openai-async/privacy'
 import { createOpenAIAsyncRoutes } from '@/mexerica/openai-async/routes'
 import { createMailRoutes } from '@/mexerica/mail/routes'
 import { createPluginRoutes, requirePerson, startPluginWorker } from '@/mexerica/plugins/routes'
+import { setVoiceApp } from '@/mexerica/voice/relay/app-side'
 import { createPrivateRoomRoutes } from '@/mexerica/private-rooms/routes'
+import { voiceConnections } from '@/routes/agent/voice-connections'
+import { sendSpoken } from '@/routes/agent/voice-send'
 import { persistedMessageToUiMessage } from '@/routes/mcp/transcript'
 import { startMessageSearchBackfill, stopMessageSearchBackfill } from '@/mexerica/search/backfill'
 import { startUnfinishedUploadSweep } from '@/mexerica/resumable-upload/sweep'
@@ -250,6 +253,11 @@ app.route(
   '/mexerica-settings',
   createChatSettingsRoutes(async (path, init) => await app.request(path, init)),
 )
+setVoiceApp({
+  dispatch: async (path, init) => await app.request(path, init),
+  send: sendSpoken,
+  connected: voiceConnections,
+})
 app.route('/mexerica-plugins', createPluginRoutes())
 app.route(
   '/mexerica-mail',

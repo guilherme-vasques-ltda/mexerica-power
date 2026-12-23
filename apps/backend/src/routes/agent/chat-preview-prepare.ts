@@ -19,7 +19,6 @@ import { CHANNEL_SENDER_PREFIX } from '@/lib/agent/db/channel-notes'
 import { isBot } from '@/lib/agent/db/read-state'
 import { attributionHeader, parseMessageMetadata } from '@/lib/agent/message-metadata'
 import { renderInjectedUserMessages } from '@/lib/agent/pending-messages'
-import { conversationParticipantIds } from '@/lib/agent/db/participants'
 import { nuphosToolsVersion } from '@/lib/claude-code-preview/nuphos-tools-mcp'
 import { previewHistoryPreamble } from '@/lib/claude-code-preview/preview-history-preamble'
 import { buildPreviewSystemPrompt, withPageContext } from '@/lib/claude-code-preview/preview-prompt'
@@ -52,12 +51,10 @@ import { brandForModel, brandServerText } from '@/mexerica/model-brand'
 import { modelContextText } from '@/mexerica/model-context'
 import { stampChromeAsk } from '@/mexerica/chrome-extension/asker'
 import { ownRequestOf } from '@/mexerica/own-request/own-request'
-import { settleOwnerRequest, turnQueue, typedByOwner } from '@/mexerica/owner-typed'
+import { settleOwnerRequest, turnQueue } from '@/mexerica/owner-typed'
 import { continuedChatPost } from '@/mexerica/turn-pause/chat'
-import { voicePrompt } from '@/mexerica/voice/relay/restricted-context'
-import { voiceOriginOf } from '@/mexerica/voice/relay/voice-mark'
-import { bergaCallInstructions } from '@/mexerica/voice/relay/berga-call'
-import { resumedInputs, settleVoiceTurn } from '@/mexerica/voice/relay/voice-turn'
+import { withSpokenRequest } from '@/mexerica/voice/relay/spoken-note'
+import { resumedInputs } from '@/mexerica/turn-human'
 import { withReactionsContext } from '@/mexerica/reactions/turn-note'
 
 import { personalMemoryForTurn } from './chat-personal-memory'
@@ -74,7 +71,6 @@ import type { AgentChatBody } from './types'
 import type { PendingUserMessage } from '@/lib/agent/pending-messages'
 import type { PreviewSessionAccessOptions } from '@/lib/claude-code-preview/credentials-mcp'
 import type { RuntimeAttachment } from '@/lib/claude-code-preview/runtime-attachments'
-import type { VoicePrompt } from '@/mexerica/voice/relay/restricted-session'
 import type { UIMessage } from 'ai'
 
 type ResumeReason = NonNullable<AgentChatBody['resumeReason']>
@@ -269,7 +265,6 @@ export async function persistPreviewTurnContext(
 }
 
 export type PreparedPreviewTurn = {
-  voice?: { prompt: VoicePrompt; instructions?: string } | null
   publicSearchRevision?: string
   /** Mexerica (MEP-1768): only automations that speak when there is news started it. */
   newsTurn?: boolean
@@ -438,42 +433,6 @@ export async function preparePreviewTurn(
     traceAgentChatError('agent.chat.chrome_ask.error', err, args.run.trace, {})
   })
 
-  // Mexerica: a turn any of whose inputs was said in a live call is a voice turn (voice/relay/origin.ts).
-  const heldForVoice = await settleVoiceTurn(
-    {
-      sessionId,
-      userId,
-      streamId: args.run.streamId,
-      typedByOwner: typedByOwner(args),
-      engine: args.endpoint.provider,
-      resumed: Boolean(args.resume),
-      queued: Boolean(args.queued) && !args.direct,
-    },
-    delivered,
-  )
-  const onlyInput = inputs[0]
-  const voice = heldForVoice
-    ? !topic &&
-      !args.resume &&
-      !carried.length &&
-      inputs.length === 1 &&
-      onlyInput &&
-      voiceOriginOf(onlyInput.metadata) &&
-      conversation?.userId === actorUserId &&
-      !conversation.external &&
-      conversation.kind !== 'channel' &&
-      !conversation.group &&
-      (!conversation.generalAccess || conversation.generalAccess === 'none') &&
-      conversationParticipantIds(conversation).length === 1
-      ? {
-          // Mexerica: the Berga's call gets no history, only what was just said (berga-call.ts).
-          prompt: voicePrompt(berga ? [] : messages.slice(0, -1), onlyInput),
-          instructions: berga
-            ? bergaCallInstructions({ teamId, userId: actorUserId })
-            : conversation.instructions,
-        }
-      : null
-    : undefined
   // Mexerica: BERGA's intent, open requests and done actions survive a provider change.
   const continuity = await loadBergaContinuity({
     conversation: conversation?.userId === actorUserId ? conversation : null,
@@ -481,7 +440,7 @@ export async function preparePreviewTurn(
     prior: messages.slice(0, messages.length - inputCount),
   })
   const attachments =
-    args.resume || heldForVoice || answerOnly
+    args.resume || answerOnly
       ? []
       : await runtimeAttachments(
           inputs.flatMap((m) => m.parts),
@@ -499,11 +458,14 @@ export async function preparePreviewTurn(
       ...args,
       turnContext: brandForModel(
         await withPageContext(
-          withUnattendedRun(
-            await withStopPoints(args.turnContext, delivered),
-            args.origin,
+          withSpokenRequest(
+            withUnattendedRun(
+              await withStopPoints(args.turnContext, delivered),
+              args.origin,
+              delivered,
+              newsTurn,
+            ),
             delivered,
-            newsTurn,
           ),
           {
             ...args,
@@ -522,7 +484,6 @@ export async function preparePreviewTurn(
 
   return {
     ...(newsTurn ? { newsTurn } : {}),
-    ...(heldForVoice ? { voice } : {}),
     ownRequest: ownRequestOf(args, delivered),
     memory,
     personalMemory: personalMemoryForTurn(
