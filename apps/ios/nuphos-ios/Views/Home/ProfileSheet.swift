@@ -169,7 +169,7 @@ struct ProfileSheet: View {
             }
         case .places:
             #if os(iOS) && !NUPHOS_SHARE_EXTENSION
-            settings(page) { PlacesSections() }
+            PlacesView()
             #endif
         case .security:
             settings(page) {

@@ -8,7 +8,7 @@ final class MexericaLugaresCapturasUITests: XCTestCase {
         guard let shots = ProcessInfo.processInfo.environment["NUPHOS_SHOTS"] else {
             throw XCTSkip("Set NUPHOS_SHOTS to the folder that receives the screenshots")
         }
-        continueAfterFailure = true
+        continueAfterFailure = false
         let folder = URL(filePath: shots)
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         let style = ProcessInfo.processInfo.environment["NUPHOS_SHOTS_STYLE"] ?? "claro"

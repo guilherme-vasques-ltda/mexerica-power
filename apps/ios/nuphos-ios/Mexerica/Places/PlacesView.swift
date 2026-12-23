@@ -3,24 +3,41 @@ import MapKit
 import SwiftUI
 
 /// Settings → Places: the saved spots, what was last noticed at each, and the permission it takes.
-struct PlacesSections: View {
+struct PlacesView: View {
+    /// What the sheet is open for. One sheet on the whole list: on a section, which is several rows, it never opens.
+    private enum Editing: Identifiable {
+        case new, place(SavedPlace)
+        var id: String { if case .place(let place) = self { place.id } else { "new" } }
+        var place: SavedPlace? { if case .place(let place) = self { place } else { nil } }
+    }
+
     private let monitor = PlaceMonitor.shared
-    @State private var editing: SavedPlace?
-    @State private var adding = false
+    @State private var editing: Editing?
 
     var body: some View {
-        if monitor.access != .ready { permission }
+        List {
+            if monitor.access != .ready { permission }
+            places
+        }
+        .listRowSeparator(.hidden)
+        .scrollContentBackground(.hidden)
+        .background(Theme.canvas)
+        .navigationTitle("Places")
+        .navigationBarTitleDisplayMode(.inline)
+        .sheet(item: $editing) { PlaceEditor(place: $0.place) }
+    }
 
+    private var places: some View {
         Section {
             if monitor.book.places.isEmpty {
                 Text("Save where you work, study or live, and Mexerica notices when you arrive and when you leave.")
                     .foregroundStyle(Theme.body)
             }
             ForEach(monitor.book.places) { place in
-                Button { editing = place } label: { row(place) }
+                Button { editing = .place(place) } label: { row(place) }
                     .accessibilityIdentifier("place.\(place.id)")
             }
-            Button("Add place") { adding = true }
+            Button("Add place") { editing = .new }
                 .disabled(monitor.book.isFull)
                 .accessibilityIdentifier("places.add")
         } footer: {
@@ -31,8 +48,6 @@ struct PlacesSections: View {
             }
         }
         .listRowBackground(Theme.surface)
-        .sheet(isPresented: $adding) { PlaceEditor(place: nil) }
-        .sheet(item: $editing) { PlaceEditor(place: $0) }
     }
 
     private var permission: some View {
