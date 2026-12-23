@@ -10,6 +10,7 @@ pub mod files;
 pub mod files_upload;
 pub mod lang;
 pub mod outside_signals;
+pub mod plan_status;
 pub mod prefs_file;
 pub mod private;
 pub mod projects;

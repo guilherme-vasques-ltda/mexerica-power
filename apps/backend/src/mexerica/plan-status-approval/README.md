@@ -3,7 +3,8 @@
 Ligado para todos. No chat privado com o Bot, o cartão de `plugin_status` de um
 plano confirmado oferece "só desta vez" ou "7 dias". No Desktop, o cartão mostra a
 escolha e as configurações do Bot listam e revogam o que está valendo. iOS, Android
-e CLI ignoram o campo novo e mostram o cartão avulso. Um app novo com servidor
+e CLI ignoram o campo novo e mostram o cartão avulso; a CLI avisa que os 7 dias se
+escolhem no app. Um app novo com servidor
 antigo não recebe a oferta e também fica no avulso.
 
 ## Caminho de uma chamada
