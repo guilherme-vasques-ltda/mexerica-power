@@ -132,7 +132,7 @@ export type SafetyDependencies = {
   mandatoryApps?: () => readonly string[]
   userForbiddenApps?: () => readonly string[]
   browserAllowed: (binding: BrowserBinding, grant: SkybergaGrant, windowId: number) => boolean
-  /** The page a browser window shows, from the supervised browser only; null when unproven. */
+  /** The page a browser window shows, told by the browser and never by the title; null when unproven. */
   browserPage?: (surface: Surface) => string | null
   hadSurfaceRead: (grant: SkybergaGrant, turnId: string) => boolean
   /** A trusted, single-use grant for these exact bytes and turn. */

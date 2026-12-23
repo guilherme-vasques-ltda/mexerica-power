@@ -511,6 +511,86 @@ if arguments.first == "--surface" {
     exit(0)
 }
 
+// The pages a browser window shows, as origins only: never a path, a query, a title or any page text.
+// The address comes from the browser itself (the window's document and each web area's URL). A window
+// whose page cannot be read is an error, and the caller refuses it.
+if arguments.first == "--page" {
+    func read(_ item: AXUIElement, _ name: String) -> AnyObject? {
+        var value: AnyObject?
+        return AXUIElementCopyAttributeValue(item, name as CFString, &value) == .success ? value : nil
+    }
+    func frame(_ item: AXUIElement) -> CGRect? {
+        guard let position = read(item, kAXPositionAttribute), let size = read(item, kAXSizeAttribute),
+              CFGetTypeID(position) == AXValueGetTypeID(), CFGetTypeID(size) == AXValueGetTypeID() else { return nil }
+        var origin = CGPoint.zero
+        var dimensions = CGSize.zero
+        guard AXValueGetValue(unsafeBitCast(position, to: AXValue.self), .cgPoint, &origin),
+              AXValueGetValue(unsafeBitCast(size, to: AXValue.self), .cgSize, &dimensions) else { return nil }
+        return CGRect(origin: origin, size: dimensions)
+    }
+    func origin(_ value: AnyObject?) -> String? {
+        guard let url = (value as? URL) ?? (value as? String).flatMap({ URL(string: $0) }),
+              let scheme = url.scheme?.lowercased() else { return nil }
+        if url.absoluteString == "about:blank" { return "about:blank" }
+        guard let host = url.host, !host.isEmpty else { return scheme + ":" }
+        let name = host.contains(":") && !host.hasPrefix("[") ? "[\(host)]" : host
+        return "\(scheme)://\(name)" + (url.port.map { ":\($0)" } ?? "") + "/"
+    }
+    // nil when part of the window could not be read in time.
+    func pages(_ window: AXUIElement, until deadline: Date) -> [String]? {
+        var found: [String] = []
+        if let document = read(window, kAXDocumentAttribute) {
+            guard let page = origin(document) else { return nil }
+            found.append(page)
+        }
+        var emptyAddress = false
+        var queue = [window]
+        var next = 0
+        while next < queue.count {
+            guard next < 600, Date() < deadline else { return nil }
+            let item = queue[next]
+            next += 1
+            if read(item, kAXRoleAttribute) as? String == "AXWebArea" {
+                guard let page = origin(read(item, kAXURLAttribute)) else { return nil }
+                found.append(page)
+                continue
+            }
+            if read(item, kAXIdentifierAttribute) as? String == "WEB_BROWSER_ADDRESS_AND_SEARCH_FIELD",
+               read(item, kAXValueAttribute) as? String == "" { emptyAddress = true }
+            queue.append(contentsOf: read(item, kAXChildrenAttribute) as? [AXUIElement] ?? [])
+        }
+        // Safari's start page has no web area, and its address field is empty.
+        return found.isEmpty && emptyAddress ? ["about:blank"] : found
+    }
+    guard arguments.count == 3, let pid = Int32(arguments[1]), let id = Int(arguments[2]), pid > 1, id > 0,
+          let rows = CGWindowListCopyWindowInfo([.optionIncludingWindow], CGWindowID(id)) as? [[String: Any]],
+          let row = rows.first(where: { $0[kCGWindowNumber as String] as? Int == id }),
+          row[kCGWindowOwnerPID as String] as? Int32 == pid,
+          let info = row[kCGWindowBounds as String] as? [String: Any],
+          let bounds = CGRect(dictionaryRepresentation: info as CFDictionary),
+          AXIsProcessTrusted() else { exit(1) }
+    let app = AXUIElementCreateApplication(pid)
+    AXUIElementSetMessagingTimeout(app, 0.1)
+    let deadline = Date().addingTimeInterval(0.3)
+    // The first question to a browser may only wake its accessibility tree, so ask a second time.
+    for attempt in 0..<2 {
+        if attempt > 0 { usleep(60_000) }
+        // Two windows in the same place cannot be told apart, so both have to answer.
+        let windows = (read(app, kAXWindowsAttribute) as? [AXUIElement] ?? []).filter {
+            guard let frame = frame($0) else { return false }
+            return abs(frame.minX - bounds.minX) <= 1 && abs(frame.minY - bounds.minY) <= 1 &&
+                abs(frame.width - bounds.width) <= 1 && abs(frame.height - bounds.height) <= 1
+        }
+        let answers = windows.map { pages($0, until: deadline) ?? [] }
+        if !answers.isEmpty, answers.allSatisfy({ !$0.isEmpty }) {
+            let result = ["pages": Array(Set(answers.flatMap { $0 })).sorted()]
+            FileHandle.standardOutput.write(try JSONSerialization.data(withJSONObject: result))
+            exit(0)
+        }
+    }
+    exit(1)
+}
+
 // The control that takes the next key in the admitted front window, for the fixed lock. Role and
 // names only, never AXValue; a secure field is reported by role alone. "control" is a focused
 // control; "none" only when AX answers that nothing is focused (kAXErrorNoValue) or that the

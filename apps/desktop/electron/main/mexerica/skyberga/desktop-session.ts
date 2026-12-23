@@ -16,6 +16,7 @@ import { activeWindowPane } from '../../window-session.ts'
 import { describeSensitiveAction } from './action-description.ts'
 import { createActionRunner } from './action-runner.ts'
 import { cloudAvailability } from './availability.ts'
+import { ordinaryPage } from './browser-page.ts'
 import { createAxResolver } from './ax-resolver.ts'
 import { createDecisionClient } from './decision-client.ts'
 import { desktopDriver } from './driver.ts'
@@ -216,7 +217,10 @@ export function createDesktopSession(state: PanelState) {
       isExecutionMode(live?.mode) && !access('apps') ? null : sightSurface(target),
     sightSurface,
     browserAllowed: (browser, grant, windowId) => driver.browser.allows(browser, grant, windowId),
-    browserPage: (surface) => driver.browser.pageOf(surface.appPid, surface.windowId),
+    browserPage: (surface) =>
+      driver.browser.runs(surface.appPid)
+        ? driver.browser.pageOf(surface.appPid, surface.windowId)
+        : ordinaryPage(guardPath, surface),
     userForbiddenApps: () => values().userApps.map((a) => a.bundleId),
     // Raw legacy calls cannot attest their origin or a one-use exec approval.
     hadSurfaceRead: () => true,
