@@ -16,6 +16,8 @@ export type BriefChange =
   | { kind: 'undoRule'; id: string }
   | { kind: 'prefs'; prefs: Partial<BriefPreferences> }
 
+export type BriefWrite = { pending: boolean; mutate: (change: BriefChange) => void }
+
 /** "08:30" for 510 minutes after midnight. */
 export function minuteLabel(minutes: number): string {
   const hours = Math.floor(minutes / 60)

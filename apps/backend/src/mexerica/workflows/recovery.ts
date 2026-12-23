@@ -5,8 +5,11 @@ import { canReplyIn } from '@/lib/agent/devices/conversation-computer'
 import { AppError } from '@/lib/errors'
 
 import { getWorkflowRun } from './management'
+import { RECOVER_CHOICES } from './policy'
 import { recoverRun } from './recover'
+import { onlyOwnerReads } from './repair/audience'
 import { isRepairPrivate } from './repair/view'
+import { ownInProject, stepRoom } from './step-bot'
 import { saveTransition } from './transition-write'
 
 import type { RecoverChoice } from './policy'
@@ -17,6 +20,8 @@ export type RecoverAnswer = {
   /** The version of the run the person was looking at. */
   version: number
   guidance?: string
+  /** The person's own conversation that takes the step over; only with `handoff`. */
+  sessionId?: string
 }
 
 /**
@@ -24,10 +29,35 @@ export type RecoverAnswer = {
  * who may write in that conversation gives one.
  */
 export async function mayGuide(run: WorkflowRun, userId: string): Promise<boolean> {
-  const { sessionId } = run.definitionSnapshot
+  const { sessionId } = stepRoom(run)
   const conversation = await agentConversations().findOne({ sessionId, teamId: run.teamId })
 
   return conversation !== null && canReplyIn(conversation, userId)
+}
+
+/**
+ * The Bot that takes a step over acts for the person who owns it, so nobody hands work to a Bot of
+ * someone else: it is the chooser's own conversation in this project, as for a new workflow.
+ */
+async function assertMayHandOver(run: WorkflowRun, userId: string, sessionId = ''): Promise<void> {
+  const room = { teamId: run.teamId, userId, sessionId }
+  const conversation = await ownInProject(run.projectId, room)
+
+  if (
+    !conversation ||
+    conversation.kind === 'channel' ||
+    conversation.archivedAt ||
+    sessionId === stepRoom(run).sessionId
+  )
+    throw new AppError(400, 'invalid_session', 'Choose another conversation of yours here')
+  if (!(await canReplyIn(conversation, userId)))
+    throw new AppError(403, 'conversation_read_only', 'You cannot write to this Bot')
+  if (run.repair && !(await onlyOwnerReads(room)))
+    throw new AppError(
+      409,
+      'repair_conversation_shared',
+      'A repair needs a conversation only its owner reads',
+    )
 }
 
 /** One conditional write claims the choice, so a second one, or a repeated request, changes nothing. */
@@ -50,7 +80,8 @@ export async function recover(
     throw new AppError(409, 'conflict', 'The run changed; try again')
   const guidance = answer.guidance?.trim()
 
-  if (guidance && !(await mayGuide(run, userId)))
+  if (answer.choice === 'handoff') await assertMayHandOver(run, userId, answer.sessionId)
+  else if (guidance && !(await mayGuide(run, userId)))
     throw new AppError(
       403,
       'conversation_read_only',
@@ -59,7 +90,12 @@ export async function recover(
   const result = recoverRun(
     run,
     run.definitionSnapshot,
-    { choice: answer.choice, by: userId, ...(guidance ? { guidance } : {}) },
+    {
+      choice: answer.choice,
+      by: userId,
+      ...(guidance ? { guidance } : {}),
+      ...(answer.sessionId ? { sessionId: answer.sessionId } : {}),
+    },
     now,
   )
 
@@ -86,7 +122,7 @@ export function failureView(run: WorkflowRun, viewer: RunViewer) {
     at: at.toISOString(),
     version: run.version,
     choices: [
-      ...(viewer.canDecide && !hidden ? (['retry', 'skip', 'confirm'] as const) : []),
+      ...(viewer.canDecide && !hidden ? RECOVER_CHOICES : []),
       ...(viewer.canDecide ? (['cancel'] as const) : []),
     ],
     canGuide: viewer.canDecide && !hidden && viewer.canGuide === true,

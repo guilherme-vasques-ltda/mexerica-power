@@ -8,7 +8,9 @@ import { logError, logEvent } from '@/lib/observability'
 import { alarmId } from '@/mexerica/todo-policy/continuation'
 
 import { applyStageOutcome } from './machine'
+import { BOT_MISSING } from './recover'
 import { onlyOwnerReads } from './repair/audience'
+import { handedMayRun, stepRoom } from './step-bot'
 import { workflowRuns } from './store'
 import { applyTransition } from './transition-write'
 import { isFirstWakeUp } from './transitions'
@@ -27,10 +29,10 @@ export type Withdrawal = 'none' | 'withdrawn' | 'started'
 
 /** A failure here counts as `started`: the delivery still refuses a wake-up nobody waits for. */
 export async function withdrawStageReminder(
-  run: Pick<WorkflowRun, '_id' | 'definitionSnapshot'>,
+  run: Pick<WorkflowRun, '_id' | 'teamId' | 'definitionSnapshot' | 'stageIndex' | 'stepBots'>,
   effectKey: string,
 ): Promise<Withdrawal> {
-  const { createdBy: userId, sessionId } = run.definitionSnapshot
+  const { userId, sessionId } = stepRoom(run)
 
   try {
     const found = await reminders().findOne(
@@ -79,12 +81,20 @@ export async function settleNotStarted(
 
 /** A repair's Bot starts only where the owner alone reads; shared since, its run pauses instead. */
 async function pausedForReaders(run: WorkflowRun, now: Date): Promise<boolean> {
-  const { createdBy: userId, sessionId } = run.definitionSnapshot
-
-  if (!run.repair || (await onlyOwnerReads({ teamId: run.teamId, userId, sessionId }))) return false
+  if (!run.repair || (await onlyOwnerReads(stepRoom(run)))) return false
   const paused = applyStageOutcome(run, run.definitionSnapshot, 'block', now, 'conversation_shared')
 
   if (paused.ok) await applyTransition(run, paused.state, now)
+
+  return true
+}
+
+/** Whoever took the step over lost their access since: it fails, so someone else can go on with it. */
+async function failedWithoutAccess(run: WorkflowRun, now: Date): Promise<boolean> {
+  if (await handedMayRun(run)) return false
+  const failed = applyStageOutcome(run, run.definitionSnapshot, 'fail', now, BOT_MISSING)
+
+  if (failed.ok) await applyTransition(run, failed.state, now)
 
   return true
 }
@@ -100,7 +110,8 @@ async function stepOf(reminder: Pick<Reminder, 'kind' | 'dedupeKey' | 'teamId'>,
   const waited =
     run?.status === 'running' &&
     run.pendingEffectKey === effectKey &&
-    !(await pausedForReaders(run, now))
+    !(await pausedForReaders(run, now)) &&
+    !(await failedWithoutAccess(run, now))
 
   return { effectKey, runId, run, waited }
 }

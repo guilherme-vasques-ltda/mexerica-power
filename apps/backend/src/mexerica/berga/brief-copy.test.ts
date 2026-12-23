@@ -79,6 +79,10 @@ const CARDS: Record<BergaBriefItem['kind'], (words: BriefWords) => (Draft | null
     ),
   digest: (words) => [
     digestDraft('2099-03-10', counts, now, words, [{ title: 'Guardado' }]),
+    ...[2, 4, 7].map((next) =>
+      digestDraft('2099-03-10', counts, now, words, [], { everyDays: 1, next }),
+    ),
+    digestDraft('2099-03-10', counts, now, words, [], { everyDays: 7, next: 7 }),
     digestDraft(
       '2099-03-10',
       { ...counts, waiting: 0, blocked: 0, failed: 0, ready: 0, done: 0 },

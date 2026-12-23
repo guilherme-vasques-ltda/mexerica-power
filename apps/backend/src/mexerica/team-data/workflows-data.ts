@@ -20,7 +20,15 @@ export const WORKFLOWS_TEAM_DATA: TeamDataEntry[] = [
     exported: false,
     why: "Runs refer to this server's projects and conversations",
     eraseTeam: (teamId) => workflowRuns().deleteMany({ teamId: sameTeam(teamId) }),
-    eraseAccount: (userId) => workflowRuns().deleteMany({ startedBy: userId }),
+    eraseAccount: async (userId) => {
+      await workflowRuns().deleteMany({ startedBy: userId })
+      // Someone else's run keeps that the step was handed over, and nothing of the person's Bot.
+      await workflowRuns().updateMany(
+        { 'stepBots.userId': userId },
+        { $set: { 'stepBots.$[row].userId': '', 'stepBots.$[row].sessionId': '' } },
+        { arrayFilters: [{ 'row.userId': userId }] },
+      )
+    },
     expiresWithin: '30 days after the run ends',
   },
 ]

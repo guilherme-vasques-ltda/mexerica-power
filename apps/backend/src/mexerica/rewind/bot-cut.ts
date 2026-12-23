@@ -32,8 +32,9 @@ export async function cutBot(
   anchor: { index: number; createdAt: Date },
   rewindId: string,
   session: ClientSession,
+  undoing: boolean,
 ): Promise<BotCut> {
-  const ids = await turnsOfChatAfter(bot, chat, anchor, session)
+  const ids = await turnsOfChatAfter(bot, chat, anchor, session, undoing)
 
   if (ids.length === 0) return { gone: [], out: {} }
   const first = await agentMessages().findOne(
