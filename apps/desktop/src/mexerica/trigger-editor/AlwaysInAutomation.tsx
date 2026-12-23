@@ -55,7 +55,10 @@ export function AlwaysInAutomation({
       >
         {t('Always in this automation')}
       </Button>
-      <p id={covers} className="order-last basis-full break-all text-xs leading-5 text-secondary">
+      <p
+        id={covers}
+        className="order-last min-w-0 basis-full wrap-anywhere text-xs leading-5 text-secondary"
+      >
         {t('What “Always” covers:')} {kindLabel(kind)} · <bdi dir="ltr">{target}</bdi>
         {kind !== 'open_site' && <> · {t('Subfolders included')}</>}
       </p>
