@@ -67,6 +67,8 @@ export type AgentRunOutcome = {
   pauseReason?: string
   /** Mexerica (MEP-1627): `finishReason` reads 'stop' for a turn a limit cut off too. */
   ranToEnd?: true
+  /** Mexerica (MEP-1768): why the agent said this automation run found nothing new. */
+  noNews?: string
 }
 
 export type ClaimOrEnqueueArgs = {

@@ -255,7 +255,7 @@ export async function handleOpenAbPermissionRequest(
     sessionId: args.conversationId,
     kind: 'agent-permission',
     ref: toolCallId,
-    toolCall: { ...previewToolCall(call.shown.title, shownInput), ...risk },
+    toolCall: { ...previewToolCall(call.shown.title, shownInput), ...risk, ...read?.shown },
     ...(summary ? { nativeCuaSummary: summary } : {}),
     approvalCard,
     timeoutMs: OPENAB_PERMISSION_DECISION_TIMEOUT_MS,

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_offline_queued">В очереди на этом устройстве</string>
+    <string name="mexerica_offline_waiting">Ожидание соединения</string>
+    <string name="mexerica_offline_unconfirmed">Доставка не подтверждена</string>
+    <string name="mexerica_offline_not_sent">Сообщение не отправлено</string>
+    <string name="mexerica_offline_try_now">Попробуйте сейчас</string>
+</resources>

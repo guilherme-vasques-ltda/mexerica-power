@@ -23,6 +23,8 @@ export type PendingToolApproval = {
   /** The server can say it in plain words (MEP-1830). */
   explainable?: true
   timedOut?: true
+  /** Mexerica: the durations the server offers for this read (plan-status-approval). */
+  planStatus?: unknown
 }
 
 /**
@@ -56,6 +58,9 @@ export function pendingToolApprovals(
         input,
         ...toolRiskField(request.toolCall?.risk),
         at: request.createdAt,
+        ...(request.toolCall?.planStatus !== undefined && {
+          planStatus: request.toolCall.planStatus,
+        }),
         ...(byId.has(request.waitId) && { persistent: true as const }),
         ...(byId.get(request.waitId)?.explainable === true && { explainable: true as const }),
       }

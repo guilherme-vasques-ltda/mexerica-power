@@ -12,6 +12,7 @@ import { clockLabel, useClockPresentation } from '../clock-format/preference'
 import { ModalBody, ModalFooter } from '../dialog/ModalLayout'
 import { triggerAnomalyLabel } from './anomalyLabel'
 import {
+  canEditNotifyMode,
   canEditTimeout,
   initialTriggerDraft,
   MAX_TIMEOUT,
@@ -22,6 +23,7 @@ import {
 import { triggerQuery, useUpdateTrigger } from './queries'
 import { RunTriggerButton } from './RunTriggerButton'
 import { TriggerExpiryFields } from './TriggerExpiryFields'
+import { TriggerNewsOnlyFields, TriggerNewsRuns } from './TriggerNewsOnly'
 import { TriggerScheduleFields } from './TriggerScheduleFields'
 import { useReadsGateEditor } from './useReadsGateEditor'
 
@@ -291,6 +293,13 @@ function TriggerEditForm({
                 </div>
               )}
             </div>
+            {canEditNotifyMode(trigger) && (
+              <TriggerNewsOnlyFields
+                checked={draft.newsOnly}
+                disabled={mutation.isPending}
+                onChange={(newsOnly) => setDraft({ ...draft, newsOnly })}
+              />
+            )}
             {gate.fields}
             <div className="space-y-1 border-t border-line-control pt-3 text-xs text-secondary">
               <p>{t('Past runs are kept.')}</p>
@@ -316,6 +325,7 @@ function TriggerEditForm({
                   {changed && <span role="status">{t('Save before running.')}</span>}
                 </div>
               )}
+              <TriggerNewsRuns runs={trigger.newsRuns} />
             </div>
           </fieldset>
         </form>

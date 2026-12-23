@@ -30,6 +30,7 @@ const body = z
     decision: z.enum(['allow', 'reject']),
     waitId: z.string().min(1).max(128).optional(),
     resolutionId: z.string().uuid().optional(),
+    duration: z.literal('sevenDays').optional(),
   })
   .strict()
 
@@ -110,7 +111,7 @@ agent.post('/conversations/:sessionId/tool-approvals/:toolCallId', async (c) => 
     (!parsed.data.waitId || !(await canReplyIn(conversation, userId)))
   )
     throw new AppError(403, 'not_owner', "Only the conversation's owner can decide this request")
-  const { waitId, resolutionId, decision } = parsed.data
+  const { waitId, resolutionId, decision, duration } = parsed.data
   const late = () =>
     answerLateApproval(conversation, {
       actorUserId: userId,
@@ -137,7 +138,7 @@ agent.post('/conversations/:sessionId/tool-approvals/:toolCallId', async (c) => 
     toolCallId,
     waitId,
     decision,
-    appClick: appClick(c.var, conversation),
+    appClick: appClick(c.var, conversation, duration),
   })
 
   if (result === 'forbidden')
