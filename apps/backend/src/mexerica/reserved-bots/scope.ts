@@ -1,0 +1,36 @@
+// The one place an agent's request meets the line around the reserved Bots (MEP-1574). Every way in for
+// an agent's credential (a Bot's or an agent's token, a run's token, a conversation's token) passes
+// through `asAgent`, which decides who is calling from what the server signed or stored, never from the
+// request, and works out once what that caller may not reach. The shared readers and filters of the
+// conversations then leave it out by themselves: `conversationAccess`, `readableByFilter`,
+// `withTeamScope`, and `withoutHiddenSessions` for a collection that only names a conversation.
+import { AppError } from '@/lib/errors'
+import { runWithHiddenSessions } from '@/lib/identity/token-team-scope'
+
+import { reservedViewFor, teamsOf } from './boundary'
+import { namesAny } from './targets'
+
+import type { Context } from 'hono'
+
+export type AgentPrincipal = {
+  /** The conversation the credential was made for, or the Bot it is bound to. '' when it names none. */
+  observer: string
+  userId: string
+  /** The one team the credential is for; without it, every team of its person. */
+  teamId?: string
+}
+
+export async function asAgent(
+  c: Pick<Context, 'req'> & { set: (key: 'reservedObserver', value: string) => void },
+  { observer, userId, teamId }: AgentPrincipal,
+  next: () => Promise<void>,
+): Promise<void> {
+  c.set('reservedObserver', observer)
+  const { hide, roots } = await reservedViewFor(teamId ? [teamId] : await teamsOf(userId), observer)
+  const hidden = new Set([...hide, ...roots])
+
+  if (hidden.size === 0) return next()
+  if (await namesAny(hidden, c.req)) throw new AppError(404, 'not_found', 'Conversation not found')
+
+  return runWithHiddenSessions(hidden, next)
+}

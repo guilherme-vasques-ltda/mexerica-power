@@ -62,7 +62,7 @@
     <string name="connectors_error_need_token_or_login">token یا صارف نام اور پاس ورڈ دیں۔</string>
     <string name="connectors_personal_title">میرے روابط</string>
     <string name="connectors_shared_title">ٹیم کے ساتھ اشتراک کیا</string>
-    <string name="connectors_personal_intro">اپنے اپنے اکاؤنٹس کو جوڑیں تاکہ آپ کا Bots اور کام آپ کی طرح کام کریں۔</string>
+    <string name="connectors_personal_intro">اپنے اکاؤنٹس کو جوڑیں تاکہ آپ کے Bots اور ٹاسک آپ کی طرح کام کریں۔</string>
     <string name="connectors_personal_summary_github">کمٹ، PR اور آپ کے تصنیف کردہ تبصرے۔</string>
     <string name="connectors_personal_summary_linear">آپ کے تصنیف کردہ مسائل اور تبصرے۔</string>
     <string name="connectors_personal_summary_gmail">پڑھیں، ڈرافٹ کریں اور اپنا میل بھیجیں۔</string>
@@ -80,7 +80,7 @@
     <string name="connectors_personal_connect_another">دوسرا اکاؤنٹ جوڑیں</string>
     <string name="connectors_personal_disconnect_failed">%1$s کو منقطع نہیں کیا جا سکا</string>
     <string name="connectors_personal_google_client">ٹیم کی ترتیبات میں Google OAuth کلائنٹ کی ضرورت ہے۔</string>
-    <string name="connectors_personal_disconnect_account">%1$s منقطع ہو گیا اور فراہم کنندہ پر اس کی اجازت منسوخ کر دی گئی۔ آپ کے دوسرے اکاؤنٹس منسلک رہیں گے۔ %1$s استعمال کرنے والے Bots اور کاموں کو دوسرا اکاؤنٹ چننا پڑ سکتا ہے۔</string>
+    <string name="connectors_personal_disconnect_account">%1$s منقطع ہو گیا اور فراہم کنندہ پر اس کی اجازت منسوخ کر دی گئی۔ آپ کے دوسرے اکاؤنٹس منسلک رہیں گے۔ %1$s استعمال کرنے والے Bots اور ٹاسکس کو دوسرا اکاؤنٹ چننا پڑ سکتا ہے۔</string>
     <string name="connectors_personal_disconnect_google">آپ کے Bots اور ٹاسکس کو اب مزید رسائی حاصل نہیں ہوگی۔ جب Gmail اور Google Drive دونوں ہی منسلک نہیں ہوتے ہیں تو Google گرانٹ کو منسوخ کر دیتا ہے۔</string>
     <string name="connectors_personal_disconnect_neutral">%1$s منقطع ہو گیا ہے۔ Bots اور ان ٹاسکس کی جن میں اس کا استعمال کیا گیا تھا ان کی رسائی ختم ہو جاتی ہے۔</string>
     <string name="connectors_category_all">تمام</string>

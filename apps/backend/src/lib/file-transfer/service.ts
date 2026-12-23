@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // Core file-transfer service, shared by the team-scoped (Desktop) and agent-session-scoped
 // (sandbox) routes. Mechanics are symmetric: a producer writes via presigned PUT, finalize
 // confirms, a consumer reads via presigned GET. `direction` only records who produces:
@@ -23,7 +24,9 @@ import type {
 import type { FileTransferDirection, FileTransferGroup, FileTransferItem } from '@/models'
 
 import { config } from '@/config'
+import { withoutHiddenSessions } from '@/lib/identity/token-team-scope'
 import { getStorageProvider } from '@/lib/storage'
+import { joinParts } from '@/mexerica/resumable-upload/parts'
 import { assertConversationReads } from '@/mexerica/transfer-conversation'
 import { fileTransferGroups, fileTransferItems } from '@/models'
 
@@ -137,6 +140,7 @@ export async function finalizeTransfer(
   const checked = items.filter((item) => item.status !== 'ready')
 
   for (const item of checked) {
+    await joinParts(provider, item)
     const head = await provider.headObject({
       bucket: item.bucket,
       region: item.region,
@@ -208,7 +212,7 @@ export async function listTransferGroups(
   // turn pushes with the approver's token); without one the list is the caller's.
   const filter: Record<string, unknown> = scope.sessionId
     ? { teamId: scope.teamId, sessionId: scope.sessionId, direction }
-    : { teamId: scope.teamId, userId: scope.userId, direction }
+    : { teamId: scope.teamId, userId: scope.userId, direction, ...withoutHiddenSessions() }
 
   const groups = await fileTransferGroups()
     .find(filter)

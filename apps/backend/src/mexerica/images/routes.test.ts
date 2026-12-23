@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, test } from 'bun:test'
 
 import { errorHandler } from '@/lib/errors'
 import { useIdentity } from '@/lib/test/doubles/identity'
+import { noReservedBots, useReservedBoundary } from '@/lib/test/doubles/reserved-boundary'
 import { requireAuth } from '@/middleware/auth'
 
 import { proposeImage } from './orders'
@@ -23,6 +24,7 @@ const tokens: Record<string, object> = {
   run: { user: { id: BOT.userId }, agentRun: true },
 }
 
+useReservedBoundary(noReservedBots)
 useIdentity({ authenticateToken: (token) => Promise.resolve((tokens[token] ?? null) as never) })
 
 let world = imageWorld(BOT)

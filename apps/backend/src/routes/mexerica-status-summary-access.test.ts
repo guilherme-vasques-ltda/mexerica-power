@@ -5,6 +5,7 @@ import { ObjectId } from 'mongodb'
 
 import { useDb } from '@/lib/test/doubles/db'
 import { useIdentity } from '@/lib/test/doubles/identity'
+import { noReservedBots, useReservedBoundary } from '@/lib/test/doubles/reserved-boundary'
 
 const TEAM = '64b5f1c2e4b0a1d2c3e4f5a6'
 const ANA = '62e6289482f5f9d9408f1a79'
@@ -29,6 +30,7 @@ const empty = {
 }
 
 useDb({ db: () => ({ collection: () => empty }) })
+useReservedBoundary(noReservedBots)
 useIdentity({
   authenticateToken: (token: string) =>
     Promise.resolve({

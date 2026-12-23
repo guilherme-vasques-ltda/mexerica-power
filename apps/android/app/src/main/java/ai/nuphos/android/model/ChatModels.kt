@@ -4,6 +4,7 @@ package ai.nuphos.android.model
 import ai.nuphos.android.R
 import ai.nuphos.android.data.Instants
 import ai.nuphos.android.data.JsonValue
+import ai.nuphos.android.mexerica.outsidesignals.OutsideSignal
 import android.util.Log
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerializationException
@@ -179,6 +180,8 @@ sealed class ChatPart {
         val authorization: JsonValue? = null,
         val startedAt: Double? = null,
         val completedAt: Double? = null,
+        /** Mexerica: why what it read may carry an order (mexerica/outsidesignals). */
+        val outsideSignals: List<OutsideSignal> = emptyList(),
     ) : ChatPart() {
         enum class State(val raw: String) {
             InputStreaming("input-streaming"),
@@ -200,6 +203,8 @@ sealed class ChatPart {
             val approved: Boolean? = null,
             val reason: String? = null,
             val source: String? = null,
+            /** The server can say the action in plain words (MEP-1830); an older one never says so. */
+            val explainable: Boolean = false,
         )
 
         enum class Kind { Terminal, Read, Write, Edit, Search, Fetch, Todos, Question, Task, Plan, Skill, Memory, Chart, Generic }
@@ -291,7 +296,7 @@ sealed class ChatPart {
                 Kind.Fetch -> "Fetch"
                 Kind.Todos -> "To-dos"
                 Kind.Question -> "Question"
-                Kind.Task -> "Subtask"
+                Kind.Task -> "Helper job"
                 Kind.Plan -> "Plan"
                 Kind.Skill -> "Skill"
                 Kind.Memory -> "Memory"
@@ -420,6 +425,7 @@ sealed class ChatPart {
                 authorization?.let { put("authorization", it) }
                 startedAt?.let { put("startedAt", JsonValue.Number(it)) }
                 completedAt?.let { put("completedAt", JsonValue.Number(it)) }
+                if (outsideSignals.isNotEmpty()) put("outsideSignals", OutsideSignal.json(outsideSignals))
             })
             is Other -> value
         }
@@ -493,6 +499,7 @@ sealed class ChatPart {
                 authorization = json["authorization"],
                 startedAt = json["startedAt"]?.numberValue,
                 completedAt = json["completedAt"]?.numberValue,
+                outsideSignals = OutsideSignal.read(json["outsideSignals"]),
             )
         }
     }

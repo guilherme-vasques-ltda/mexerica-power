@@ -5,6 +5,7 @@ import {
 } from './background-summary-settings.ts'
 import { claimToolCall, isManaged, unavailable } from './bindings.ts'
 import { runNativeToolTurn } from './native-tool-turn.ts'
+import { replyCut } from './reply-cut.ts'
 import { checkedTools } from './policy.ts'
 import { publicSearch, turnPublicSearch } from './public-search.ts'
 import { attachmentError } from './responses-attachment-bytes.ts'
@@ -145,7 +146,7 @@ export async function executeTurn(ready: Ready, turn: Turn, hooks: Hooks) {
       )
         throw unavailable()
 
-      return { coverage: undefined, usage: undefined }
+      return { coverage: undefined, usage: undefined, cut: false }
     }
     if (adapter || turn.attachments) session.summaries.cancel(turn.conversation, true)
     if (
@@ -165,11 +166,11 @@ export async function executeTurn(ready: Ready, turn: Turn, hooks: Hooks) {
         },
       )
 
-      return { coverage, usage: undefined }
+      return { coverage, usage: undefined, cut: false }
     }
     if (adapter) {
       if (turn.attachments || isManaged(binding)) throw unavailable()
-      await runNativeToolTurn(
+      const cut = await runNativeToolTurn(
         adapter,
         {
           ledger: session.exchanges,
@@ -184,7 +185,7 @@ export async function executeTurn(ready: Ready, turn: Turn, hooks: Hooks) {
         turn,
       )
 
-      return { coverage: undefined, usage: undefined }
+      return { coverage: undefined, usage: undefined, cut }
     }
     const plan = await turn.preparePlan?.(signal)
 
@@ -275,7 +276,7 @@ export async function executeTurn(ready: Ready, turn: Turn, hooks: Hooks) {
         { history: finished, toolCalls: [...(session.toolCalls.get(history.id) ?? [])] },
       )
 
-    return { coverage: reply.coverage, usage }
+    return { coverage: reply.coverage, usage, cut: replyCut(reply.history) }
   } catch (error) {
     session.summaries.cancel(turn.conversation, true)
     throw error

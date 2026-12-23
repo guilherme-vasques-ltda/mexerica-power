@@ -1,11 +1,12 @@
 import '@/routes/agent'
 
-import { beforeEach, expect, test } from 'bun:test'
+import { afterAll, beforeEach, expect, test } from 'bun:test'
 import { Hono } from 'hono'
 
 import { useAgentDb } from '@/lib/test/doubles/agent-db'
 import { useDb } from '@/lib/test/doubles/db'
 import { useIdentity } from '@/lib/test/doubles/identity'
+import { noReservedBots, useReservedBoundary } from '@/lib/test/doubles/reserved-boundary'
 import { agent } from '@/routes/agent/router'
 
 import { rewindFields } from './view'
@@ -14,6 +15,7 @@ const teamId = 'aaaaaaaaaaaaaaaaaaaaaaaa'
 const caller = 'bbbbbbbbbbbbbbbbbbbbbbbb'
 let owner = caller
 
+useReservedBoundary(noReservedBots)
 useIdentity({
   authenticateToken: async (token) =>
     ({
@@ -31,6 +33,11 @@ useDb({ db: () => ({ collection: () => ({ findOne: async () => null }) }) as nev
 
 beforeEach(() => {
   owner = caller
+  delete process.env.MEXERICA_CONVERSATION_REWIND
+})
+
+// Any file that runs after this one reads the same environment.
+afterAll(() => {
   delete process.env.MEXERICA_CONVERSATION_REWIND
 })
 

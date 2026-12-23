@@ -245,13 +245,16 @@ fun MexericaAtalhosDrawer(
                         DrawerTile(R.drawable.mexerica_home_mcp, "MCP", false, 0, enabled = actions.onMcp != null) {
                             onDismiss(); actions.onMcp?.invoke()
                         },
-                    )
+                    ) + listOfNotNull(actions.onMail?.let { open ->
+                        DrawerTile(R.drawable.mexerica_home_mail, stringResource(R.string.mexerica_mail_title), false, 0) { onDismiss(); open() }
+                    })
 
                     tiles.chunked(3).forEach { row ->
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             row.forEach { tile ->
                                 ShortcutSquareTile(tile, Modifier.weight(1f))
                             }
+                            repeat(3 - row.size) { Spacer(Modifier.weight(1f)) }
                         }
                     }
 

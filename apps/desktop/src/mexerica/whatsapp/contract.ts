@@ -55,6 +55,8 @@ export type WhatsappCapabilities = {
   mediaStored: boolean
   /** History is imported from the phone, and the bot reads it only with `botReadsHistory`. */
   historyChoice: boolean
+  /** How many days received messages may be kept; empty on a server without the choice. */
+  retentionDays: number[]
   /** Contacts' profile pictures come from `/contacts/:id/picture` (`inbox.pictures`). */
   pictures: boolean
   /** From /agent/mexerica-transcription/capabilities; null hides the transcription block. */
@@ -77,6 +79,9 @@ export type WhatsappSettings = {
   power: Power
   sendMode: SendMode
   botReadsHistory: boolean
+  retentionDays: number
+  /** False only when the server says the owner picked none yet, so none is applied. */
+  retentionChosen: boolean
 }
 
 export type WhatsappNumber = {
@@ -102,7 +107,8 @@ export type BotTranscription = {
   pending: boolean
 }
 
-export type DisconnectResult = 'unlinked' | 'stopped' | 'forgotten' | 'already-off'
+/** `content-left`: unlinked, with something not deleted on the bot's computer. */
+export type DisconnectResult = 'unlinked' | 'stopped' | 'forgotten' | 'already-off' | 'content-left'
 
 export type PairingEvent =
   | { type: 'qr'; qr: string }
@@ -125,6 +131,9 @@ export const text = (value: unknown, max = 100) =>
 
 const whole = (value: unknown) =>
   typeof value === 'number' && Number.isInteger(value) && value > 0 ? value : null
+
+const wholes = (value: unknown) =>
+  Array.isArray(value) ? value.flatMap((entry) => whole(entry) ?? []) : []
 
 /** The server's offer; null for an old server, the area off, or a version this app cannot draw. */
 export function parseWhatsappCapabilities(
@@ -154,6 +163,7 @@ export function parseWhatsappCapabilities(
     contacts: Boolean(body.inbox) && typeof body.inbox === 'object',
     mediaStored: record(body.inbox).stored === true,
     historyChoice: record(body.inbox).history === true,
+    retentionDays: wholes(record(body.inbox).retentionDays),
     pictures: record(body.inbox).pictures === true,
     transcription,
     ...(body.host === true ? { host: true as const } : {}),
@@ -195,6 +205,8 @@ export function parseWhatsappNumber(value: unknown): WhatsappNumber {
       power: oneOf(POWERS, settings.power),
       sendMode: oneOf(SEND_MODES, settings.sendMode),
       botReadsHistory: settings.botReadsHistory === true,
+      retentionDays: whole(settings.retentionDays) ?? undefined,
+      retentionChosen: settings.retentionChosen !== false,
     },
     riskAccepted: body.riskAccepted === true,
     turnRefusal: parseRefusal(body.turnRefusal),
@@ -217,10 +229,11 @@ export function parseTranscription(value: unknown): BotTranscription {
 }
 
 export function parseDisconnect(value: unknown): DisconnectResult {
-  return (
-    oneOf(['unlinked', 'stopped', 'forgotten', 'already-off'] as const, record(value).result) ??
-    'stopped'
-  )
+  const { result, contentLeft } = record(value)
+
+  if (contentLeft === true) return 'content-left'
+
+  return oneOf(['unlinked', 'stopped', 'forgotten', 'already-off'] as const, result) ?? 'stopped'
 }
 
 /** One server-sent event of the pairing stream; anything else (a ping) is null. */

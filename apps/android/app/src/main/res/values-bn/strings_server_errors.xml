@@ -34,4 +34,5 @@
     <string name="mx_server_error_timeout">সার্ভার উত্তর দিতে দেরি করেছে। আবার চেষ্টা করুন।</string>
     <string name="mx_server_error_unreachable">সার্ভারে পৌঁছানো যায়নি। আবার চেষ্টা করুন।</string>
     <string name="mx_server_error_credential_key_unavailable">এই সার্ভারে নিরাপদ স্টোরেজ চালু নেই। যিনি এটি পরিচালনা করেন তাঁকে জানান।</string>
+    <string name="mx_server_error_owns_shared_team">আপনি এমন একটি টিমের মালিক যেখানে অন্য মানুষও আছেন। আগে সদস্যরা থেকে তাঁদের সরান, অথবা কম্পিউটারে সেটিংস → সাধারণ থেকে টিমটি মুছুন। তারপর আবার অ্যাকাউন্ট মোছার অনুরোধ করুন।</string>
 </resources>

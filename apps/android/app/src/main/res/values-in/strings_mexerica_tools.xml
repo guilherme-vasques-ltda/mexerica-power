@@ -8,7 +8,7 @@
     <string name="mx_tool_transcribe_media">Transkripsikan audio atau video</string>
     <string name="mx_tool_translate_text">Terjemahkan teks</string>
     <string name="mx_tool_render_ui">Tampilkan blok visual</string>
-    <string name="mx_step_naming_this_task">Memberi nama tugas ini</string>
+    <string name="mx_step_naming_this_task">Memberi nama pekerjaan ini</string>
     <string name="mx_tool_failed">%1$s gagal</string>
     <string name="mx_tool_method_propose">Sarankan cara kerja</string>
 </resources>

@@ -56,6 +56,8 @@ export type AuthenticatedIdentity = {
   sessionId?: string
   /** A JWT minted for an agent run, not a sign-in. */
   agentRun?: boolean
+  /** The conversation the server minted that run's token for. */
+  runSessionId?: string
 }
 
 /** Compatibility summary for older clients. Access is always free. */

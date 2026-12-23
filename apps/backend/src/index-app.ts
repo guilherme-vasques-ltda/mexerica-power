@@ -44,6 +44,8 @@ import {
   stopIdleCompactionSweeper,
 } from '@/mexerica/idle-compaction/sweeper'
 import { startIdleReplaySweeper } from '@/mexerica/idle-replay/sweeper'
+import { createInitiativeRoutes } from '@/mexerica/bot-initiative/routes'
+import { startInitiativeSweeper, stopInitiativeSweeper } from '@/mexerica/bot-initiative/sweeper'
 import { startLoopSweeper, stopLoopSweeper } from '@/mexerica/loops/sweeper'
 import { startWorkflowSweeper, stopWorkflowSweeper } from '@/mexerica/workflows/sweeper'
 import { ISSUER_PATH, RESOURCE_PATH } from '@/mexerica/external-mcp/contract'
@@ -53,9 +55,15 @@ import { OPENAI_ASYNC_PATH } from '@/mexerica/openai-async/privacy'
 import { createOpenAIAsyncRoutes } from '@/mexerica/openai-async/routes'
 import { createMailRoutes } from '@/mexerica/mail/routes'
 import { createPluginRoutes, requirePerson, startPluginWorker } from '@/mexerica/plugins/routes'
+import { setVoiceApp } from '@/mexerica/voice/relay/app-side'
 import { createPrivateRoomRoutes } from '@/mexerica/private-rooms/routes'
+import { createReservedBotRoutes } from '@/routes/mexerica-reserved'
+import { voiceConnections } from '@/routes/agent/voice-connections'
+import { sendSpoken } from '@/routes/agent/voice-send'
 import { persistedMessageToUiMessage } from '@/routes/mcp/transcript'
 import { startMessageSearchBackfill, stopMessageSearchBackfill } from '@/mexerica/search/backfill'
+import { startUnfinishedUploadSweep } from '@/mexerica/resumable-upload/sweep'
+import { startPdfReading, stopPdfReading } from '@/mexerica/search/pdf-queue'
 import { createMessageSearchRoutes } from '@/mexerica/search/routes'
 import { startGmailReviewSweep } from '@/mexerica/gmail-review-live'
 import { startGoogleRevocationSweep } from '@/mexerica/google-direct-revocations'
@@ -70,8 +78,11 @@ import { installPauseEnded } from '@/mexerica/turn-pause/ended'
 import { UPSTREAM_TELEGRAM_ENABLED } from '@/mexerica/upstream-telegram'
 import { UPSTREAM_WHATSAPP_ENABLED } from '@/mexerica/upstream-whatsapp'
 import { createVaultEntryRoutes } from '@/mexerica/vault-entries/routes'
+import { createOutsideCheckRoutes } from '@/mexerica/outside-check/routes'
+import { outsideCheckRouteDeps } from '@/mexerica/outside-check/wiring'
 import { createImageRoutes } from '@/mexerica/images/routes'
 import { imageRouteDeps, startImageSweep } from '@/mexerica/images/wiring'
+import { createReplySuggestionRoutes } from '@/mexerica/next-prompt/replies/routes'
 import { createResearchRoutes } from '@/mexerica/research/routes'
 import { researchRouteDeps } from '@/mexerica/research/wiring'
 import { createMexericaVoiceRoutes } from '@/mexerica/voice/routes'
@@ -116,6 +127,7 @@ import { linearAppRoutes } from '@/routes/linear-app'
 import { mcp } from '@/routes/mcp'
 import { meetingsRoutes } from '@/routes/meetings'
 import { createAreaPreferenceRoutes } from '@/routes/mexerica-areas'
+import { createSilenceRoutes } from '@/routes/mexerica-silence'
 import { oauthRoutes } from '@/routes/oauth'
 import { personalCredentialRoutes } from '@/routes/personal-credentials'
 import { plaudAppRoutes } from '@/routes/plaud-app'
@@ -230,16 +242,26 @@ app.route(
 )
 app.route('/mexerica-voice', createMexericaVoiceRoutes())
 app.route('/mexerica-research', createResearchRoutes(researchRouteDeps(), requireAuth))
+app.route('/mexerica-outside-check', createOutsideCheckRoutes(outsideCheckRouteDeps(), requireAuth))
 app.route('/mexerica-images', createImageRoutes(imageRouteDeps(), requireAuth))
 app.route('/mexerica-storage', createBotStorageObjectRoutes())
 app.route('/mexerica-private', createPrivateRoomRoutes())
+app.route('/mexerica-reserved', createReservedBotRoutes())
 app.route('/mexerica-areas', createAreaPreferenceRoutes())
+app.route('/mexerica-reply-suggestions', createReplySuggestionRoutes(requireAuth))
+app.route('/mexerica-silence', createSilenceRoutes())
+app.route('/mexerica-initiative', createInitiativeRoutes(requireAuth))
 app.route('/mexerica-vault', createVaultEntryRoutes())
 app.route(OPENAI_ASYNC_PATH, createOpenAIAsyncRoutes(requireAuth))
 app.route(
   '/mexerica-settings',
   createChatSettingsRoutes(async (path, init) => await app.request(path, init)),
 )
+setVoiceApp({
+  dispatch: async (path, init) => await app.request(path, init),
+  send: sendSpoken,
+  connected: voiceConnections,
+})
 app.route('/mexerica-plugins', createPluginRoutes())
 app.route(
   '/mexerica-mail',
@@ -322,6 +344,7 @@ let stopSlackDecisionReconcileSweep: (() => Promise<void>) | undefined
 let stopIdleReplaySweep: (() => void) | undefined
 let stopIdleBoxSweep: (() => void) | undefined
 let stopImageSweep: (() => void) | undefined
+let stopUnfinishedUploadSweep: (() => void) | undefined
 let stopModelCatalogRefresh: (() => void) | undefined
 
 export async function startMexericaJobs(): Promise<void> {
@@ -337,6 +360,7 @@ export async function startMexericaJobs(): Promise<void> {
   startGoogleRevocationSweep()
   startAutopilotScheduler()
   startLoopSweeper()
+  startInitiativeSweeper()
   startWorkflowSweeper()
   startIdleCompactionSweeper(undefined, {
     loadPriorMessages: (intent) =>
@@ -347,14 +371,17 @@ export async function startMexericaJobs(): Promise<void> {
   stopIdleBoxSweep = startIdleBoxSweep()
   stopModelCatalogRefresh = startModelCatalogRefresh()
   startMessageSearchBackfill()
+  startPdfReading()
   startConversationFileMoveSweep()
   stopImageSweep ??= startImageSweep()
+  stopUnfinishedUploadSweep ??= startUnfinishedUploadSweep()
 }
 
 export async function stopMexericaJobs(): Promise<void> {
   stopComputerWaitSweep?.()
   stopBellSweep?.()
   stopLoopSweeper()
+  stopInitiativeSweeper()
   stopWorkflowSweeper()
   stopIdleCompactionSweeper()
   stopIdleReplaySweep?.()
@@ -362,9 +389,12 @@ export async function stopMexericaJobs(): Promise<void> {
   stopIdleBoxSweep?.()
   stopImageSweep?.()
   stopImageSweep = undefined
+  stopUnfinishedUploadSweep?.()
+  stopUnfinishedUploadSweep = undefined
   stopModelCatalogRefresh?.()
   await Promise.allSettled([
     stopMessageSearchBackfill(),
+    stopPdfReading(),
     stopSlackDecisionReconcileSweep?.(),
     stopAutopilotScheduler(),
   ])

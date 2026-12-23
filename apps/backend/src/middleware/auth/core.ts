@@ -14,6 +14,7 @@ import {
 import { runInTokenTeamScope } from '@/lib/identity/token-team-scope'
 import { adoptRequestLanguage } from '@/mexerica/language-adopt'
 import { legalConsentSupported, readLegalConsent } from '@/mexerica/legal-consent/store'
+import { asAgent } from '@/mexerica/reserved-bots/scope'
 
 import type { NuphosTeamRole } from '@/lib/identity'
 import type { AuthVariables, TeamAuthVariables } from '@/middleware/auth/types'
@@ -113,8 +114,24 @@ export const requireAuth: MiddlewareHandler<{ Variables: AuthVariables }> = asyn
   if ('sessionId' in result && result.sessionId) c.set('sessionId', result.sessionId)
   if (cliToken) c.set('cliToken', cliToken)
   if ('agentRun' in result && result.agentRun) c.set('agentRun', true)
-  if (cliToken?.teamId) return runInTokenTeamScope(cliToken.teamId, next)
-  await next()
+  const scoped = () => {
+    if (!limited || limited.kind === 'personal') return next()
+    const runSessionId = 'runSessionId' in result ? result.runSessionId : undefined
+
+    // Mexerica (MEP-1574): an agent works on its own side of the line around a reserved Bot.
+    return asAgent(
+      c,
+      {
+        observer: cliToken ? (cliToken.botSessionId ?? '') : (runSessionId ?? ''),
+        userId: user.id,
+        ...(cliToken?.teamId ? { teamId: cliToken.teamId } : {}),
+      },
+      next,
+    )
+  }
+
+  if (cliToken?.teamId) return runInTokenTeamScope(cliToken.teamId, scoped)
+  await scoped()
 }
 
 export function requireTeamMember(): MiddlewareHandler<{ Variables: TeamAuthVariables }> {

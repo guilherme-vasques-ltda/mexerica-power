@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_notices_title">あなたへ</string>
+    <string name="mexerica_notices_load_failed">お知らせを読み込めませんでした。</string>
+    <string name="mexerica_notices_save_failed">保存できませんでした</string>
+    <string name="mexerica_notices_rules_full">ルールの上限に達しました。「Berga が学んだこと」で1つ取り消してください。</string>
+    <string name="mexerica_notices_learned_now">Berga があなたの回答から学びました</string>
+    <string name="mexerica_notices_undo">元に戻す</string>
+    <string name="mexerica_notices_dismiss">閉じる</string>
+    <string name="mexerica_notices_urgent">緊急</string>
+    <string name="mexerica_notices_sooner">もっと早く</string>
+    <string name="mexerica_notices_later">後で</string>
+    <string name="mexerica_notices_not_needed">不要だった</string>
+    <string name="mexerica_notices_twice">2回続けて選ぶと: %1$s</string>
+    <string name="mexerica_notices_effect_sooner">その場で表示</string>
+    <string name="mexerica_notices_effect_later">毎日のまとめに入る</string>
+    <string name="mexerica_notices_effect_never">表示しない</string>
+    <string name="mexerica_notices_kept">毎日のまとめ用に保留</string>
+    <string name="mexerica_notices_learned">Berga が学んだこと</string>
+    <string name="mexerica_notices_learned_help">同じ回答が2回続くとルールになります。ここで取り消せます。</string>
+    <string name="mexerica_notices_learned_none">まだ何も学んでいません。</string>
+    <string name="mexerica_notices_held">現在保留中: %1$d</string>
+    <string name="mexerica_notices_mail">メール</string>
+    <string name="mexerica_notices_meetings">会議</string>
+    <string name="mexerica_notices_pull">Pull request のブロックが解消</string>
+    <string name="mexerica_notices_keep_daily">毎日のままにする</string>
+    <string name="mexerica_notices_keep_daily_help">未読でも、まとめは毎日届きます。</string>
+    <string name="mexerica_notices_pace">直近のまとめが未読のため、%1$d 日ごとに表示します。</string>
+</resources>

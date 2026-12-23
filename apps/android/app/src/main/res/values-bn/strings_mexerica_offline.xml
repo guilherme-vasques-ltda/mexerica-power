@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_offline_queued">এই ডিভাইসে সারিবদ্ধ</string>
+    <string name="mexerica_offline_waiting">সংযোগের জন্য অপেক্ষা করছে</string>
+    <string name="mexerica_offline_unconfirmed">ডেলিভারি অনিশ্চিত</string>
+    <string name="mexerica_offline_not_sent">বার্তা পাঠানো হয়নি</string>
+    <string name="mexerica_offline_try_now">এখন চেষ্টা করুন</string>
+</resources>

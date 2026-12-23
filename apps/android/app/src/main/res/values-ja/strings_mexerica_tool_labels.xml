@@ -8,7 +8,7 @@
     <string name="mexerica_tool_searching_files">ファイルを検索中</string>
     <string name="mexerica_tool_opening_page">Web ページを開いています</string>
     <string name="mexerica_tool_searching_web">Web を検索中</string>
-    <string name="mexerica_tool_running_subtask">サブタスクを実行中</string>
+    <string name="mexerica_tool_running_subtask">補助ジョブを実行中</string>
     <string name="mexerica_tool_updating_todos">ToDo リストを更新中</string>
     <string name="mexerica_tool_using_tool">ツールを使用中</string>
 

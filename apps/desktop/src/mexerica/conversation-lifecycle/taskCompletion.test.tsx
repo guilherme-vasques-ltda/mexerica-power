@@ -151,7 +151,7 @@ test('Undo sends the merge it saw, the Task returns to Active and it is announce
       action: { automaticCompletion: 'undo', completedAt: MERGED },
     })
     assert.ok(button(view.container, 'Done for now'))
-    assert.equal(dom.document.querySelector('[role="status"]')?.textContent, 'Task back in Active')
+    assert.equal(dom.document.querySelector('[role="status"]')?.textContent, 'Job back in Active')
   } finally {
     await view.close()
   }
@@ -170,7 +170,7 @@ test('Undo racing a newer merge keeps the Task done and says why', async () => {
 
   try {
     await click(view.container, 'Undo completion')
-    assert.deepEqual(toasts, ['info:Another merged pull request completed this Task again.'])
+    assert.deepEqual(toasts, ['info:Another merged pull request completed this Job again.'])
     assert.ok(button(view.container, 'Undo completion'))
   } finally {
     await view.close()
@@ -186,7 +186,7 @@ test('a failed change is shown and the Task stays as it was', async () => {
 
   try {
     await click(view.container, 'Undo completion')
-    assert.deepEqual(toasts, ['error:Could not change the Task'])
+    assert.deepEqual(toasts, ['error:Could not change the Job'])
     assert.ok(button(view.container, 'Undo completion'))
   } finally {
     await view.close()

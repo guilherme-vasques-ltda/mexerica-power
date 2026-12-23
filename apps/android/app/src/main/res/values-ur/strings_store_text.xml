@@ -25,7 +25,7 @@
     <string name="storetext_models_load_failed">ماڈل سیٹنگز لوڈ نہیں ہوئیں۔</string>
     <string name="storetext_models_change_failed">ماڈل سیٹنگز نہیں بدلیں۔</string>
     <string name="storetext_models_apply_failed">ماڈل سیٹنگز لاگو نہیں ہوئیں۔</string>
-    <string name="storetext_runtime_selected">نئے کاموں کے لیے AI انجن منتخب۔</string>
+    <string name="storetext_runtime_selected">نئے ٹاسکس کے لیے AI انجن منتخب۔</string>
     <string name="storetext_runtime_signin_maybe_started">سائن ان شروع ہو سکتا ہے۔</string>
     <string name="storetext_runtime_signin_other_saved">مختلف سائن ان محفوظ ہے۔</string>
     <string name="storetext_runtime_signin_invalid_answer">اس مرحلے کا درست جواب لکھیں۔</string>

@@ -4,16 +4,16 @@
     <string name="mexerica_next_prompt_dismiss">Descartar</string>
     <string name="mexerica_next_prompt_options">Opciones de la sugerencia</string>
     <string name="mexerica_next_prompt_show_here">Mostrar en este dispositivo</string>
-    <string name="mexerica_next_prompt_generate_here">Generar en esta Tarea</string>
+    <string name="mexerica_next_prompt_generate_here">Generar en este Trabajo</string>
     <string name="mexerica_next_prompt_hide_hint">Ocultar solo te afecta a ti en este dispositivo. No cambia lo que ven los demás ni reduce el uso de la IA.</string>
-    <string name="mexerica_next_prompt_off_hint">Desactivar la generación detiene las nuevas sugerencias para todos en esta Tarea.</string>
-    <string name="mexerica_next_prompt_off">Las sugerencias de próximo mensaje están desactivadas en esta Tarea.</string>
+    <string name="mexerica_next_prompt_off_hint">Desactivar la generación detiene las nuevas sugerencias para todos en este Trabajo.</string>
+    <string name="mexerica_next_prompt_off">Las sugerencias de próximo mensaje están desactivadas en este Trabajo.</string>
     <string name="mexerica_next_prompt_turn_on">Activar</string>
     <string name="mexerica_next_prompt_saving">Guardando…</string>
     <string name="mexerica_next_prompt_dismissed">Sugerencia descartada.</string>
     <string name="mexerica_next_prompt_hidden">Sugerencias ocultas en este dispositivo. Puedes volver a mostrarlas en Configuración.</string>
-    <string name="mexerica_next_prompt_turned_on">Sugerencias activadas en esta Tarea.</string>
-    <string name="mexerica_next_prompt_turned_off">Sugerencias desactivadas en esta Tarea.</string>
-    <string name="mexerica_next_prompt_failed">No se pudieron cambiar las sugerencias de esta Tarea. Inténtalo de nuevo.</string>
-    <string name="mexerica_next_prompt_setting">Mostrar el próximo mensaje sugerido en las Tareas en este dispositivo.</string>
+    <string name="mexerica_next_prompt_turned_on">Sugerencias activadas en este Trabajo.</string>
+    <string name="mexerica_next_prompt_turned_off">Sugerencias desactivadas en este Trabajo.</string>
+    <string name="mexerica_next_prompt_failed">No se pudieron cambiar las sugerencias de este Trabajo. Inténtalo de nuevo.</string>
+    <string name="mexerica_next_prompt_setting">Mostrar el próximo mensaje sugerido en los Trabajos en este dispositivo.</string>
 </resources>

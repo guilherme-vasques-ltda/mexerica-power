@@ -37,7 +37,9 @@ export type Receipt = {
   revokedAt?: number
   uses: {
     key: string
-    startedAt: number
+    turn?: string
+    reservedUntil?: number
+    startedAt?: number
     planRevision: string
     releasedAt?: number
     releasedRevision?: string
@@ -54,6 +56,8 @@ export type Ledger = {
     now: number
     scopeKey?: string
   }): Promise<Receipt[]>
+  byUse(key: string): Promise<Receipt | null>
+  reservedIn(turn: string, now: number): Promise<Receipt[]>
   clearInactive(scopeKey: string, now: number): Promise<void>
   replace(before: Receipt, after: Receipt): Promise<boolean>
 }

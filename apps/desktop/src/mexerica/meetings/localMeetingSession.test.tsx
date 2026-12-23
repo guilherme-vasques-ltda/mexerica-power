@@ -5,7 +5,7 @@ import { Window } from 'happy-dom'
 
 import type { NotesCommand } from '../personal-notes/contract'
 
-const dom = new Window()
+const dom = new Window({ url: 'http://localhost/' })
 
 for (const key of ['window', 'document', 'navigator', 'localStorage'] as const)
   Object.defineProperty(globalThis, key, {
@@ -22,6 +22,9 @@ const track = (): Track => ({
   },
 })
 
+let micAway = false
+const askedAudio: unknown[] = []
+const errors: string[] = []
 let grants: ((stream: { getTracks(): Track[] }) => void)[] = []
 const recorders: FakeRecorder[] = []
 const saved: string[] = []
@@ -34,6 +37,7 @@ const micHeld: string[] = []
 let saveFails = true
 let transcribed = 0
 const teamsSent: string[] = []
+const summarized: string[] = []
 
 class FakeRecorder {
   state = 'inactive'
@@ -65,10 +69,15 @@ Object.defineProperty(globalThis, 'MediaRecorder', { configurable: true, value: 
 Object.defineProperty(navigator, 'mediaDevices', {
   configurable: true,
   value: {
-    getUserMedia: () =>
-      new Promise((resolve) => {
+    getUserMedia: ({ audio }: { audio: unknown }) => {
+      askedAudio.push(audio)
+      if (micAway)
+        return Promise.reject(Object.assign(new Error('gone'), { name: 'OverconstrainedError' }))
+
+      return new Promise((resolve) => {
         grants.push(resolve)
-      }),
+      })
+    },
   },
 })
 Object.assign(window, {
@@ -95,6 +104,7 @@ Object.assign(window, {
   },
 })
 mock.module('../personal-notes/actions', () => ({
+  fieldsOf: (note: unknown) => note,
   apply: async (_: unknown, command: NotesCommand) => {
     if (saveFails) throw new Error('offline')
     if (command.kind === 'note.create') saved.push(command.fields.body)
@@ -102,19 +112,30 @@ mock.module('../personal-notes/actions', () => ({
     return { rev: 1 }
   },
 }))
+mock.module('./meetingSummaryStore', () => ({
+  summarizeMeetingNote: async (_: unknown, note: { id: string; body: string }) => {
+    summarized.push(note.body)
+  },
+}))
 mock.module('../../lib/analytics', () => ({ activeTeam: () => team }))
 mock.module('../../components/ui/toast', () => ({
-  toast: { info() {}, error() {}, success() {} },
+  toast: {
+    info() {},
+    error: (_title: string, description?: string) => errors.push(description ?? ''),
+    success() {},
+  },
 }))
 
 const session = await import('./localMeetingSession')
+const { saveMicrophone } = await import('../voice/microphone')
 const scope = (teamId: string) => ({ server: 'https://exemplo.invalid', teamId, userId: 'u1' })
-const start = (teamId: string) =>
+const start = (teamId: string, summarize?: boolean) =>
   session.startLocalMeeting({
     scope: scope(teamId),
     title: 'Pedido de janeiro',
     participants: ['Ana'],
     consentConfirmed: true,
+    summarize,
   })
 
 beforeEach(() => {
@@ -123,6 +144,7 @@ beforeEach(() => {
   recorders.length = 0
   saved.length = 0
   teamsSent.length = 0
+  summarized.length = 0
   transcribed = 0
   transcribeFails = true
   saveFails = true
@@ -131,6 +153,10 @@ beforeEach(() => {
   micTaken = false
   micIpcFails = false
   micHeld.length = 0
+  micAway = false
+  askedAudio.length = 0
+  errors.length = 0
+  saveMicrophone(null)
 })
 
 const flush = () => new Promise((resolve) => setTimeout(resolve, 0))
@@ -296,4 +322,32 @@ test('a recorder that stops by itself saves what was recorded and lets the micro
   assert.deepEqual(micHeld, [])
   assert.equal(saved.length, 1)
   assert.equal(session.getLocalMeetingSnapshot().phase, 'idle')
+})
+
+test('the summary is asked for only after the note is saved, and only when it was left on', async () => {
+  for (const summarize of [true, false]) {
+    const pending = start('team-a', summarize)
+
+    await flush()
+    grants.at(-1)!({ getTracks: () => [track()] })
+    await pending
+    transcribeFails = false
+    saveFails = true
+    await session.stopAndSaveLocalMeeting()
+    assert.equal(summarized.length, summarize ? 0 : 1)
+    saveFails = false
+    await session.retrySaveMeetingRecovery()
+    assert.deepEqual(summarized, [saved[0]])
+  }
+})
+
+test('a meeting asks for the chosen microphone and does not record through another one', async () => {
+  saveMicrophone({ id: 'usb-1', label: 'Headset' })
+  micAway = true
+  assert.equal(await start('team-a'), false)
+  assert.deepEqual(askedAudio, [{ deviceId: { exact: 'usb-1' } }])
+  assert.equal(recorders.length, 0)
+  assert.deepEqual(micHeld, [])
+  assert.equal(session.getLocalMeetingSnapshot().phase, 'idle')
+  assert.match(errors.at(-1) ?? '', /^The microphone you chose is not connected\./)
 })

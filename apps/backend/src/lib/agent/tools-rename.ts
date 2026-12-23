@@ -4,6 +4,7 @@ import { z } from 'zod'
 
 import { bergaProtected, isBergaSession } from '@/mexerica/berga/marker'
 import { renameUnderCard } from '@/mexerica/chat-settings/self-edit'
+import { sameBoundary } from '@/mexerica/reserved-bots/boundary'
 
 import { getConversationBySessionId, renameConversation, updateConversationTitle } from './db'
 import { isUnnamedTask } from './title-fallback'
@@ -13,6 +14,8 @@ const RENAME_DESCRIPTION =
   "Set a conversation's title, as if the user renamed it in the sidebar. Defaults to the current conversation. " +
   'Use it only when the user asks to rename a conversation, or to name this task when the system prompt says it still has no name. ' +
   'Only conversations the user owns in this workspace can be renamed; the new title is kept over any generated one.'
+
+const NOT_FOUND = 'Conversation not found or not owned by the user in this workspace.'
 
 const renameShape = {
   title: z.string().trim().min(1).max(120).describe('New title, 1–120 characters.'),
@@ -39,6 +42,8 @@ export function renameConversationTool(userId: string, conversationId: string, t
       execute: async ({ title, session_id, only_if_unnamed }) => {
         const target = only_if_unnamed ? conversationId : (session_id ?? conversationId)
 
+        // Mexerica (MEP-1574): no rename crosses a reserved Bot's boundary, in either direction.
+        if (!(await sameBoundary(conversationId, target))) return { error: NOT_FOUND }
         if (await isBergaSession(target)) return { error: bergaProtected('rename').message }
         const underCard = await renameUnderCard({
           sessionId: only_if_unnamed ? conversationId : (session_id ?? conversationId),
@@ -62,7 +67,7 @@ export function renameConversationTool(userId: string, conversationId: string, t
         const sessionId = session_id ?? conversationId
 
         if (!(await renameConversation(sessionId, userId, teamId, title))) {
-          return { error: 'Conversation not found or not owned by the user in this workspace.' }
+          return { error: NOT_FOUND }
         }
 
         return { session_id: sessionId, title }

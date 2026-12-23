@@ -35,7 +35,7 @@ const makeRefusal = (
   error: AppError,
 ): SafetyRefusal => ({ ok: false, outcome, markStale, error })
 
-export const busyRefusal = (detail = 'This task is busy or has queued messages.') =>
+export const busyRefusal = (detail = 'This job is busy or has queued messages.') =>
   makeRefusal('refused_busy', false, new AppError(409, 'berga_autopilot_busy', detail))
 
 export const unavailableRefusal = () =>
@@ -45,7 +45,7 @@ export const unavailableRefusal = () =>
     new AppError(
       503,
       'berga_autopilot_unavailable',
-      'Could not confirm this task is idle right now.',
+      'Could not confirm this job is idle right now.',
     ),
   )
 
@@ -56,11 +56,11 @@ export const privacyRefusal = () =>
     new AppError(
       409,
       'berga_autopilot_privacy_changed',
-      'This task is no longer private or has Full Access enabled.',
+      'This job is no longer private or has Full Access enabled.',
     ),
   )
 
-export const staleRefusal = (detail = 'This task changed since the diagnostic check.') =>
+export const staleRefusal = (detail = 'This job changed since the diagnostic check.') =>
   makeRefusal('refused_stale', true, new AppError(409, 'berga_autopilot_stale', detail))
 
 export function normalizeReplyText(
@@ -207,7 +207,7 @@ export async function inspectDeliverySafety(
 ): Promise<{ ok: true; links: Set<string> } | SafetyRefusal> {
   const row = await gate.findConversation(scope, proposal.sessionId)
 
-  if (!row || row.archivedAt) return staleRefusal('This task is no longer available.')
+  if (!row || row.archivedAt) return staleRefusal('This job is no longer available.')
   let links: Set<string>
   let runStates: Awaited<ReturnType<GateDeps['activeRuns']>>
   let fullAccess: boolean
@@ -233,7 +233,7 @@ export async function inspectDeliverySafety(
   const parsed = buildExcerpt(messages, scope.userId)
 
   if (parsed?.lastHumanMessageId !== proposal.lastHumanMessageId)
-    return staleRefusal('This task has newer activity.')
+    return staleRefusal('This job has newer activity.')
 
   const risky = await autoDeliveryRefusal(gate, scope, proposal.sessionId, messages, mode)
 

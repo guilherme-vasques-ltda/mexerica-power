@@ -4,7 +4,7 @@
     <string name="entity_schedule">সময়সূচী</string>
     <string name="entity_inbox">ইনবক্স</string>
     <string name="entity_bot">Bot</string>
-    <string name="entity_task">টাস্ক</string>
+    <string name="entity_task">জব</string>
     <string name="entity_done">সম্পন্ন</string>
     <string name="entity_overdue">ওভারডিউ</string>
     <string name="entity_active">সক্রিয়</string>
@@ -21,7 +21,7 @@
     <string name="entity_unavailable_title">আইটেম অনুপলব্ধ</string>
     <string name="entity_unavailable_detail">সরানো হয়েছে বা আপনার সাথে শেয়ার করা হয়নি</string>
     <string name="entity_unavailable">অনুপলব্ধ</string>
-    <string name="entity_open_task">টাস্ক খুলুন</string>
+    <string name="entity_open_task">জব খুলুন</string>
     <string name="entity_items">আইটেম</string>
     <string name="entity_more">+%1$d আরো</string>
 </resources>

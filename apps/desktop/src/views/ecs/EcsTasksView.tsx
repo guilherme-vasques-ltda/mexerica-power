@@ -73,7 +73,7 @@ export function EcsTasksView({
         columns={[
           {
             key: 'taskId',
-            header: t('Task ID'),
+            header: t('Task ID|ecs'),
             width: 280,
             sortAccessor: (r) => r.taskId,
             render: (r) => <span className="font-mono text-[11.5px] text-primary">{r.taskId}</span>,

@@ -25,6 +25,12 @@ separate connection test before storage. Cloud decisions are not offered.
   standard attachment store. Only a ready transfer ID and size go to the active chat. The host checks the
   session generation and acknowledges both readiness and dispatch. The HUD sends any question separately
   after the attachment is accepted. No temporary image file is created by Skyberga.
+- The person's own browser is admitted only with the address of its page. `skyberga-guard --surface
+--pages` reads it from the browser through Accessibility and returns origins only; `browser-page.ts`
+  refuses the app's own pages, banks, every non-web page and any window without an answer. A title is
+  never proof.
+- Fields inside a web page take real keys from the executor, because Safari and Chrome accept an
+  Accessibility insertion without changing the field. A line break is Shift+Return.
 - The authenticated device operation `prepareBrowser` accepts a grant and an exact origin. The isolated
   driver must attest the foreground Chrome process, native window and one active tab at that origin.
   The action path checks the binding again at dispatch. A blank page, a different origin, an ambiguous
@@ -71,7 +77,7 @@ recovery once a second. Recovery never sends a command or starts another generat
 
 - `packages/skyberga/src/v1.5.ts` and `ink.ts` add contract version `1.5` additively without altering `1.1–1.4`, defining `INK_LIMITS`, `validateInkRequest`, `parseInkLines`, `checkInkBudget`, `LIVE_TOOLS_V15` (`draw`), and `supportsContractVersion`.
 - Bot drawings use `skyberga_ink` on a user-started Show me or Act session, never in Background. A `frame: true` request grants only short-lived window coordinates, not a screenshot or accessibility content. The drawing must send the exact returned frame, window and dimensions in the same turn.
-- The Bot path is available by default. It uses coordinates only: named targets and persistent `keep` annotations are not offered here. Main rechecks window ownership and bounds, and the native overlay clips to the same foreground window. Clearing, changing the window or stopping revokes the coordinates. Live does not advertise `draw` yet.
+- The Bot path is available by default. It uses coordinates only: named targets and persistent `keep` annotations are not offered here. Main rechecks window ownership and bounds, and the native overlay clips to the same foreground window. Clearing, changing the window or stopping revokes the coordinates. Live advertises `draw` to the voice model, with points from 0 to 1000 over the window picture it last saw.
 - `skyberga-overlay.swift` renders ink ops on a dedicated `inkLayer` keeping `ignoresMouseEvents = true`, `sharingType = .none`, `reduce motion` support, and TTL/`keep` limits.
 
 ## Instant local commands (Phase 2)
@@ -97,7 +103,7 @@ disconnects. The controller closes the previous stream and rechecks its
 current grant and consent before a retry. Screen-only Live does not open audio.
 
 - The Quick setting `voiceLocalOnly` is displayed as **Block Live mode**. Enabling it stops Skyberga Live and prevents new Live sessions; turning it off does not restart a session. It does not change other dictation features.
-- The on-device ASR helper, voice controller, buffering, wake-word and correction logic have isolated tests. They are not connected to the production HUD or microphone in this phase.
+- The on-device ASR helper, voice controller, buffering, wake-word and correction logic have isolated tests. `panel-voice.ts` connects them to the panel's microphone. With the wake word on, the helper teaches the Brazilian Portuguese recognizer how "Skyberga" is said (`SFCustomLanguageModelData`, prepared on the Mac; only the name and a few request words are stored, never audio or what was said). Without it the name is written as everyday words, which must not be accepted as the name. What is said while one request closes waits in memory for the next one. A request closes after 1.5 s without a new word, or 15 s after its first one, so someone who keeps talking does not send it all: a request closed by the limit arrives marked as `cut` and only fills the box, with a notice. After the name alone, a request has 6 s to begin, not to end; if none begins, the panel says so.
 
 ## Verification groundwork (Phase 4)
 

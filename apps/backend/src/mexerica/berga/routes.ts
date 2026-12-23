@@ -22,7 +22,7 @@ import {
   readAutopilotSettings,
   updateAutopilotSettings,
 } from './autopilot-settings'
-import { bergaBrief, updateBergaBrief } from './brief'
+import { bergaBrief, briefView, updateBergaBrief } from './brief'
 import { createDirectorRoutes, directorCapabilities } from './director-routes'
 import {
   deliverBergaReport,
@@ -280,14 +280,14 @@ export function createBergaRoutes(options?: {
   )
   app.get('/brief', async (c) => {
     const member = scope(c)
-    const brief = await bergaBrief(member)
+    const brief = await bergaBrief(member, briefView(c.req.query()))
     const autonomySuggested =
       !brief.quiet && !brief.preferences.focus && (await hasSuggestion(member).catch(() => false))
 
     return c.json({ ...brief, autonomySuggested })
   })
   app.put('/brief', zv('json', record), async (c) =>
-    c.json(await updateBergaBrief(scope(c), c.req.valid('json'))),
+    c.json(await updateBergaBrief(scope(c), c.req.valid('json'), briefView(c.req.query()))),
   )
   app.get('/bots/:botId/route', bot, async (c) =>
     c.json(await readBergaRoutePolicy(scope(c), c.req.valid('param').botId)),

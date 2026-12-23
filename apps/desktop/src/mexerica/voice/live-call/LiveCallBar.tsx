@@ -7,6 +7,7 @@ import { t } from '../../../i18n'
 import { liveCallErrorText } from '../live-call-errors'
 
 import { endedText, endingText } from './notices'
+import { PaceControl } from './PaceControl'
 import { liveCalls, useLiveCallState } from './store'
 
 import type { RelayCallRequest } from '../relay-contract'
@@ -70,6 +71,7 @@ export function LiveCallBar({
         )}
       </span>
       <span className="min-w-0 flex-1 truncate text-[13px] text-main">{statusText(mine)}</span>
+      <PaceControl state={mine} />
       <button
         type="button"
         onClick={() => liveCalls.setMuted(!mine.muted)}

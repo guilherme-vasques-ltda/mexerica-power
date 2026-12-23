@@ -113,6 +113,92 @@ test('the content script masks protected fields and reclassifies before click, t
   assert.equal(safe.value, 'ordinary new')
 })
 
+test('a key runs the action the browser would run for it', async (t) => {
+  const window = new Window()
+  const supported = [
+    'document',
+    'getSelection',
+    'HTMLElement',
+    'HTMLInputElement',
+    'HTMLButtonElement',
+    'HTMLTextAreaElement',
+    'HTMLSelectElement',
+    'HTMLLabelElement',
+    'KeyboardEvent',
+  ] as const
+
+  for (const key of supported) replaceGlobal(t, key, window[key])
+  Object.defineProperty(window.Element.prototype, 'checkVisibility', { value: () => true })
+  const edits: unknown[][] = []
+
+  Object.defineProperty(window.document, 'execCommand', {
+    value: (command: string, _ui?: boolean, value?: string) => {
+      edits.push(value === undefined ? [command] : [command, value])
+
+      return true
+    },
+  })
+  Object.defineProperty(window.Selection.prototype, 'modify', { value: () => {} })
+  window.document.body.innerHTML = `
+    <form id="search"><input id="query"><button>Search</button></form>
+    <form id="single"><input id="only"></form>
+    <form id="login"><input id="user"><input type="password"><button>Sign in</button></form>
+    <textarea id="text"></textarea>
+    <button id="plain" type="button">Open</button>
+  `
+  const { pressKey } = await import('../chrome-extension/content-dom.ts')
+  const ref = { tab: 'tab', frame: 'frame', document: 'document', revision: 1, ref: 'ref' }
+  const byId = (id: string) => document.getElementById(id) as HTMLElement
+  const press = (id: string, key: string, modifiers?: string[]) =>
+    pressKey(byId(id), { element: ref, key, modifiers })
+  const submitted: string[] = []
+  let clicks = 0
+  let keyCode = 0
+
+  document.addEventListener('submit', (event) => {
+    event.preventDefault()
+    submitted.push((event.target as HTMLElement).id)
+  })
+  byId('plain').addEventListener('click', () => clicks++)
+  byId('text').addEventListener('keydown', (event) => {
+    keyCode = event.keyCode
+  })
+
+  assert.deepEqual(press('query', 'Enter'), { ok: true })
+  assert.deepEqual(press('only', 'enter'), { ok: true })
+  assert.deepEqual(submitted, ['search', 'single'])
+  assert.deepEqual(press('user', 'Enter'), { ok: false, code: 'SENSITIVE_FIELD' })
+  assert.deepEqual(submitted, ['search', 'single'])
+
+  press('plain', 'enter')
+  press('plain', 'Space')
+  assert.equal(clicks, 2)
+
+  press('text', 'Enter')
+  assert.equal(keyCode, 13)
+  press('text', 'backspace')
+  press('text', 'Delete')
+  press('text', 'space')
+  press('text', 'x')
+  press('text', 'x', ['command'])
+  press('text', 'ArrowLeft')
+  const expected = [
+    ['insertText', '\n'],
+    ['delete'],
+    ['forwardDelete'],
+    ['insertText', ' '],
+    ['insertText', 'x'],
+  ]
+
+  assert.deepEqual(edits, expected)
+
+  byId('text').addEventListener('keydown', () => byId('user').focus(), { once: true })
+  press('text', 'x')
+  byId('text').addEventListener('keydown', (event) => event.preventDefault(), { once: true })
+  press('text', 'x')
+  assert.deepEqual(edits, expected)
+})
+
 test('extension-owned tabs are inactive, scoped, and relinquished by Stop or group removal', async (t) => {
   const noListeners = { addListener: () => {} }
   let groupListener: ((id: number, change: object, tab: object) => void) | undefined

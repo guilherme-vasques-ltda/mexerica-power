@@ -564,6 +564,8 @@ describe('decision tool module', () => {
           'inputRequests.$.updatedAt': expect.any(Date),
         },
         $inc: { 'inputRequests.$.revision': 1 },
+        // Mexerica (MEP-1808): what explained the question before the change goes with it.
+        $unset: { 'inputRequests.$.explain.text': '', 'inputRequests.$.explain.written': '' },
       },
     ])
   })

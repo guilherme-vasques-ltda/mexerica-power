@@ -97,6 +97,12 @@ android {
     androidResources {
         generateLocaleConfig = true
     }
+    // Mexerica: every install carries all languages, so the welcome screen can switch to any of them.
+    bundle {
+        language {
+            enableSplit = false
+        }
+    }
 
     buildFeatures {
         compose = true
@@ -233,6 +239,8 @@ dependencies {
     implementation(libs.androidx.navigation.compose)
     // Home screen Bot widgets (#5803): RemoteViews from Compose-style code, Jetpack's supported way.
     implementation(libs.androidx.glance.appwidget)
+    // The version Glance already brings: messages kept offline go out with the app closed (MEP-725).
+    implementation("androidx.work:work-runtime:2.7.1")
     implementation(libs.androidx.browser)
     implementation(libs.androidx.webkit)
     implementation(libs.androidx.credentials)

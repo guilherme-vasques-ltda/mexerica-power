@@ -14,6 +14,7 @@ import * as identity from '@/lib/identity'
 import * as links from '@/mexerica/internal-audience'
 import { useAgentDb } from '@/lib/test/doubles/agent-db'
 import { useRedis } from '@/lib/test/doubles/redis'
+import { noReservedBots, useReservedBoundary } from '@/lib/test/doubles/reserved-boundary'
 import * as rooms from '@/mexerica/drive/turn-audience'
 import * as settings from '@/mexerica/memory-control/settings'
 
@@ -55,6 +56,7 @@ useAgentDb({
   recordAgentEvent: () => {},
 })
 useRedis({ redisEnabled: () => redis })
+useReservedBoundary(noReservedBots)
 
 beforeEach(() => {
   conversation = {

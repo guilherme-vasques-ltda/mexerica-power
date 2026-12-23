@@ -209,8 +209,8 @@ test('a project lists its groups and Loose, each with counts', async () => {
   try {
     const text = view.container.textContent ?? ''
 
-    assert.match(text, /Front end2 tasks/)
-    assert.match(text, /Loose2 tasks/)
+    assert.match(text, /Front end2 jobs/)
+    assert.match(text, /Loose2 jobs/)
     assert.match(text, /1 done/)
     await act(() => button(view.container, 'Loose').click())
     assert.deepEqual(view.opened, [['filter', `${P}/loose`]])
@@ -280,7 +280,7 @@ test('deleting a group says the tasks stay', async () => {
     await act(() =>
       view.container.querySelector<HTMLButtonElement>('button[aria-label="Delete group"]')!.click(),
     )
-    assert.match(dom.document.body.textContent ?? '', /The tasks stay; they go back to Loose/)
+    assert.match(dom.document.body.textContent ?? '', /The jobs stay; they go back to Loose/)
   } finally {
     await view.close()
   }

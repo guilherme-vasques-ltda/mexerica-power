@@ -134,8 +134,6 @@ describe('route access table', () => {
   test('every non-public route refuses a request without a token', async () => {
     const absentWhenOff = new Set([
       '/mexerica-bot-bridge/owner/:teamId',
-      '/mexerica-plugins/v1/:teamId/capabilities',
-      '/mexerica-plugins/v1/:teamId/catalog',
       '/mexerica-mail/v1/:teamId/state',
       '/mexerica-mail/v1/:teamId/activate',
       '/mexerica-mail/v1/:teamId/deactivate',

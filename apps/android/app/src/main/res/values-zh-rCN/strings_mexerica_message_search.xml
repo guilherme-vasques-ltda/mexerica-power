@@ -3,8 +3,8 @@
 <resources>
     <string name="mexerica_home_filter_messages">消息</string>
     <string name="mexerica_home_filter_unread">未读</string>
-    <string name="mexerica_home_search_placeholder_messages">搜索 Bot、任务和消息</string>
-    <string name="mexerica_home_nothing_body_messages">没有包含“%1$s”的 Bot、任务、问题或消息</string>
+    <string name="mexerica_home_search_placeholder_messages">搜索 Bot、工作和消息</string>
+    <string name="mexerica_home_nothing_body_messages">没有包含“%1$s”的 Bot、工作、问题或消息</string>
     <string name="mexerica_search_failed">无法搜索消息。请检查网络连接。</string>
     <string name="mexerica_search_indexing">较早的消息仍在加入搜索。</string>
     <string name="mexerica_search_opening">正在查找消息…</string>

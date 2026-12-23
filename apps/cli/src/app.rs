@@ -40,9 +40,9 @@ mod approval_tui;
 const ALTERNATE_SCROLL_ON: &str = "\x1b[?1007h";
 const ALTERNATE_SCROLL_OFF: &str = "\x1b[?1007l";
 const TIPS: [&str; 4] = [
-    "Press ctrl+\\ to jump between your tasks.",
+    "Press ctrl+\\ to jump between your jobs.",
     "A reply keeps running on the server when you quit; `mexerica resume` picks it up.",
-    "Use /agents to run this task on another runtime, or to add one.",
+    "Use /agents to run this job on another runtime, or to add one.",
     "Use /model to change the model and reasoning effort.",
 ];
 /// The names of the agents Nuphos can run for a team.
@@ -68,9 +68,9 @@ const COMMANDS: [(&str, &str); 9] = [
     ("/full-access", "approve the agent's actions automatically, or ask first"),
     ("/team", "switch to another team"),
     ("/agents", "choose, add or sign in the runtimes this team runs on"),
-    ("/new", "start a new task"),
-    ("/resume", "continue a previous task"),
-    ("/archive", "archive this task and start a new one"),
+    ("/new", "start a new job"),
+    ("/resume", "continue a previous job"),
+    ("/archive", "archive this job and start a new one"),
     ("/logout", "sign the CLI out of Mexerica; the desktop app stays signed in"),
     ("/quit", "exit"),
 ];
@@ -584,14 +584,14 @@ impl App {
         .areas(area);
         self.draw_top_bar(f, top);
         if let Some(picker) = self.picker.as_ref().filter(|_| sessions) {
-            let empty = if self.sessions_loading { "Loading…" } else { "No tasks yet." };
+            let empty = if self.sessions_loading { "Loading…" } else { "No jobs yet." };
             f.render_widget(Paragraph::new(session_lines(picker, chat_area, empty)), chat_area);
             self.draw_composer(f, composer_area);
             return f.render_widget(Paragraph::new(self.footer_hints(footer.width)), footer);
         }
         if self.loading {
             let spinner = SPINNER[self.tick % SPINNER.len()];
-            let line = Line::from(Span::styled(format!("{spinner} Loading task…"), dim()));
+            let line = Line::from(Span::styled(format!("{spinner} Loading job…"), dim()));
             f.render_widget(Paragraph::new(vec![Line::default(), line]), chat_area);
         }
         let text_area = Rect { width: chat_area.width.saturating_sub(2), ..chat_area };
@@ -622,7 +622,7 @@ impl App {
     fn draw_welcome(&mut self, f: &mut Frame, area: Rect) {
         let bold = Style::default().add_modifier(Modifier::BOLD);
         let menu = [
-            ("Tasks", "ctrl+\\"),
+            ("Jobs", "ctrl+\\"),
             ("Switch team", "/team"),
             ("Runtimes", "/agents"),
             ("Model and effort", "/model"),
@@ -706,7 +706,7 @@ impl App {
 
     /// The conversation's title on the left, the team on the right.
     fn draw_top_bar(&self, f: &mut Frame, area: Rect) {
-        let title = self.title.as_deref().unwrap_or("New task");
+        let title = self.title.as_deref().unwrap_or("New job");
         let team = self.team_label();
         let room = (area.width as usize).saturating_sub(team.width() + 2);
         let title: String = render::clean(title).chars().take(room).collect();
@@ -1079,7 +1079,7 @@ impl App {
             return;
         }
         if self.stream.is_some() || self.loading {
-            let busy = if self.loading { "the task to load" } else { "the reply to finish" };
+            let busy = if self.loading { "the job to load" } else { "the reply to finish" };
             self.notice = Some(format!("Wait for {busy}, or press esc to stop it."));
             return;
         }
@@ -1220,9 +1220,19 @@ impl App {
                 self.stream = None;
                 self.end_turn(error);
                 self.refresh_model_label();
+                self.take_usage_notice();
             }
             _ => {}
         }
+    }
+
+    /// Writes the day's notice of unusual use below the reply, when there is one to tell.
+    fn take_usage_notice(&mut self) {
+        let (api, team) = (self.api.clone(), self.team_id());
+        self.background(false, async move {
+            let lines = crate::mexerica::usage_notice::take(&api, &team).await;
+            Box::new(move |app: &mut App| app.pending_output.extend(lines)) as Apply
+        });
     }
 
     fn is_current(&self, stream_id: &str) -> bool {
@@ -1333,9 +1343,30 @@ impl App {
         if matches!(kind.as_str(), "text-delta" | "reasoning-delta" | "tool-input-start" | "tool-input-available") {
             self.phase = None;
         }
+        let warned = self.written_call(i, &frame).is_some_and(crate::mexerica::outside_signals::flagged);
         if let tx::Outcome::Error(text) = tx::apply(&mut self.messages[i], &frame) {
             self.notice = Some(text);
         }
+        // A page checked after its call was written out: the call is written again, with the warning.
+        if let Some(part) = self.written_call(i, &frame).filter(|_| !warned) {
+            if crate::mexerica::outside_signals::flagged(part) {
+                let lines = render::tool(part);
+                self.pending_output.extend(lines);
+            }
+        }
+    }
+
+    /// The frame's call, when it is already written out above the prompt.
+    fn written_call(&self, message: usize, frame: &Value) -> Option<&Value> {
+        let end = match message.cmp(&self.cursor.msg) {
+            std::cmp::Ordering::Less => usize::MAX,
+            std::cmp::Ordering::Equal => self.cursor.part,
+            std::cmp::Ordering::Greater => 0,
+        };
+        parts(&self.messages[message])
+            .iter()
+            .take(end)
+            .find(|p| is_tool(p) && !frame["toolCallId"].is_null() && p["toolCallId"] == frame["toolCallId"])
     }
 
     // MARK: - Runtimes and models
@@ -1673,7 +1704,7 @@ impl App {
     fn open_conversation_picker(&mut self) {
         self.fetch_sessions();
         self.picker = Some(Picker {
-            title: "Tasks".into(),
+            title: "Jobs".into(),
             items: self.session_items(),
             selected: 0,
             action: PickAction::Conversation,
@@ -1736,7 +1767,7 @@ impl App {
             rows.push(("Pinned", c));
         }
         rows.extend(self.shared_sessions.iter().filter(|c| !is_pinned(c)).map(|c| ("Shared", c.clone())));
-        rows.extend(self.sessions.iter().filter(|c| !is_pinned(c)).map(|c| ("Tasks", c.clone())));
+        rows.extend(self.sessions.iter().filter(|c| !is_pinned(c)).map(|c| ("Jobs", c.clone())));
         rows.into_iter()
             .map(|(section, mut c)| {
                 let mut detail = shared::conversation_time(&c);
@@ -1786,7 +1817,7 @@ impl App {
         self.new_conversation();
         self.session_id = id.clone();
         self.is_new = false;
-        self.title = Some(shared::conversation_title(&summary)).filter(|t| t != "Untitled task");
+        self.title = Some(shared::conversation_title(&summary)).filter(|t| t != "Untitled job");
         self.model_label = None;
         self.loading = true;
         let (api, team) = (self.api.clone(), self.team_id());
@@ -1956,7 +1987,7 @@ impl App {
 /// it was active (and, if shared, whose it is) on the right; ● is running.
 fn session_lines(picker: &Picker, area: Rect, empty: &'static str) -> Vec<Line<'static>> {
     let width = area.width as usize;
-    let mut lines = vec![Line::from(Span::styled("Tasks", Style::default().add_modifier(Modifier::BOLD)))];
+    let mut lines = vec![Line::from(Span::styled("Jobs", Style::default().add_modifier(Modifier::BOLD)))];
     if picker.items.is_empty() {
         lines.extend([Line::default(), Line::from(Span::styled(empty, dim()))]);
     }
@@ -2119,5 +2150,26 @@ mod tests {
         assert!(!app.quit, "/logout closed the TUI although the sign-out was not saved");
         let notice = app.notice.unwrap_or_default();
         assert!(notice.starts_with("Could not sign out: could not save the local sign-out"), "{notice}");
+    }
+
+    #[test]
+    fn a_warning_that_arrives_after_its_call_was_written_is_still_shown_once() {
+        let mut app = App::new(Api::new("http://127.0.0.1:9".into(), String::new()), Prefs::default());
+        let done = json!({ "type": "tool-output-available", "toolCallId": "c1", "output": "page" });
+        let mut warned = done.clone();
+        warned["outsideSignals"] = json!(["model_check"]);
+        app.on_frame(
+            json!({ "type": "tool-input-available", "toolCallId": "c1", "toolName": "WebFetch", "input": {} }),
+        );
+        app.on_frame(done);
+        assert!(!app.take_finished(false).is_empty());
+        assert!(app.pending_output.is_empty());
+
+        app.on_frame(warned.clone());
+        let shown: String = app.pending_output.iter().flat_map(|l| &l.spans).map(|s| s.content.as_ref()).collect();
+        assert_eq!(shown.matches('⚠').count(), 1, "{shown}");
+        let lines = app.pending_output.len();
+        app.on_frame(warned);
+        assert_eq!(app.pending_output.len(), lines);
     }
 }

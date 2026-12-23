@@ -18,9 +18,14 @@ import { t } from '../../i18n.ts'
 import { bundleRoot } from '../../local-runtime/index.ts'
 import { focusedAppWindow, showMainWindow } from '../../windows.ts'
 import { meetingHoldsMic } from '../global-dictation-bridge.ts'
+import {
+  askScreenPermission,
+  protectedNames,
+  screenBlocked,
+  userProtectedApps,
+} from '../screen-guard/access.ts'
+import { isProtectedSurface } from '../screen-guard/protected.ts'
 import { readSurface } from '../skyberga/driver.ts'
-import { protectedNames, screenBlocked, userProtectedApps } from '../window-capture/bridge.ts'
-import { isProtectedSurface } from '../window-capture/frontmost.ts'
 
 import { freezeScreen } from './capture.ts'
 import { createPanel, openSelection } from './windows.ts'
@@ -241,6 +246,9 @@ export const showOnScreenChannels = {
   'show-on-screen:discard': async (event: IpcMainInvokeEvent, path: unknown) => {
     if (appWindow(event) && typeof path === 'string' && saved.delete(path))
       await rm(path, { force: true })
+  },
+  'show-on-screen:allow-screen': async (event: IpcMainInvokeEvent) => {
+    if (appWindow(event)) await askScreenPermission()
   },
   'show-on-screen:raise': (event: IpcMainInvokeEvent) => {
     if (appWindow(event)) raiseWindow(BrowserWindow.fromWebContents(event.sender))

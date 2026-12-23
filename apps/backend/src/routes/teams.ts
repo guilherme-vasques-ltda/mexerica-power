@@ -7,7 +7,12 @@ import { getAgentStats, isTimeZone } from '@/lib/agent/agent-stats'
 import { boxUsageView } from '@/lib/agent/devices/box-instabox-limit'
 import { listBoxUsageHistory } from '@/lib/agent/devices/box-usage-history'
 import { entityRef, resolveEntityRefs } from '@/lib/agent/entity-refs'
-import { ACTIVITY_RANGES, getTeamActivity, withOwnTitles } from '@/lib/agent/team-activity'
+import {
+  ACTIVITY_RANGES,
+  getTeamActivity,
+  withOwnTitles,
+  withoutHidden,
+} from '@/lib/agent/team-activity'
 import { usageNames } from '@/lib/agent/usage-names'
 import { USAGE_BUCKETS, USAGE_DIMENSIONS, queryTeamUsage } from '@/lib/agent/usage-query'
 import { getTeamUsageSeries } from '@/lib/agent/usage-summary'
@@ -47,6 +52,7 @@ import { createSkillsDiscoverRoutes } from '@/mexerica/skills-discover/routes'
 import { createTaskPlanRoutes } from '@/mexerica/task-plan/routes'
 import { githubAccountRulesRoutes } from '@/mexerica/github-account-rules/routes'
 import { createSharedTaskRoutes } from '@/mexerica/shared-tasks/routes'
+import { createUsageSpikeRoutes } from '@/mexerica/usage-spike/routes'
 import { registerSkybergaRoutes } from '@/mexerica/skyberga/wiring'
 import { requireTeamMember, requireTeamRole } from '@/middleware/auth'
 import { agentRemindersRoutes } from '@/routes/agent-reminders'
@@ -198,7 +204,7 @@ teamScoped.get('/agent-changes', teamAgentChanges)
 // Every member sees the whole team's activity and stats; only an administrator
 // sees the titles of other members' sessions.
 teamScoped.get('/agent-activity', zv('query', activityQuerySchema), async (c) => {
-  const activity = await getTeamActivity(c.get('teamId'), c.req.valid('query').range)
+  const activity = withoutHidden(await getTeamActivity(c.get('teamId'), c.req.valid('query').range))
 
   return c.json(
     c.get('teamRole') === 'ADMINISTRATOR' ? activity : withOwnTitles(activity, c.get('userId')),
@@ -271,6 +277,7 @@ teamScoped.route(
   '/equivalent-models',
   createFallbackSettingsRoutes(requireTeamRole('ADMINISTRATOR')),
 )
+teamScoped.route('/usage-spike', createUsageSpikeRoutes())
 teamScoped.route('/default-model', teamDefaultModelRoutes)
 teamScoped.route('/model-catalog', createModelCatalogRoutes())
 teamScoped.route('/instructions', instructionsRoutes)

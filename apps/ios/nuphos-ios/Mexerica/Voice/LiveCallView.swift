@@ -11,16 +11,49 @@ extension EnvironmentValues {
     @Entry var mexericaLiveCall: LiveCallEntry?
 }
 
+/// The live call of the open chat. The chat shows it in a strip under its header, and the composer
+/// stays free to write while it goes on.
+@MainActor @Observable
+final class LiveCallCenter {
+    static let shared = LiveCallCenter()
+    private(set) var call: LiveCall?
+
+    /// A call holds the microphone and the speaker, so nothing else records or plays.
+    var active: Bool { call.map { $0.shown != .ended } ?? false }
+
+    func begin(_ call: LiveCall) {
+        guard !active else { return }
+        self.call = call
+    }
+
+    func clear(_ call: LiveCall) {
+        if self.call === call { self.call = nil }
+    }
+}
+
 extension View {
     /// Offers a live call with this chat's Bot wherever voice is on; it calls once the server announces its relay
-    /// and the person has a working key. The call screen covers the chat and the call ends when it closes.
+    /// and the person has a working key. `mexericaLiveCallStrip` shows it.
     func mexericaLiveCall(_ chat: ChatSession) -> some View { modifier(LiveCallHost(chat: chat)) }
+
+    /// Shows this chat's live call over its messages; leaving the chat ends it.
+    @ViewBuilder
+    func mexericaLiveCallStrip(_ chat: ChatSession?) -> some View {
+        #if os(iOS) && !NUPHOS_SHARE_EXTENSION
+        safeAreaInset(edge: .top, spacing: 0) {
+            if let call = LiveCallCenter.shared.call, let chat, call.chat === chat {
+                LiveCallStrip(call: call).id(call.id)
+            }
+        }
+        #else
+        self
+        #endif
+    }
 }
 
 private struct LiveCallHost: ViewModifier {
     @Environment(AuthSession.self) private var auth
     let chat: ChatSession
-    @State private var call: LiveCall?
     /// Why a call with the person's own Bot did not start: its calls are off, or its settings could not be read.
     @State private var refusal: String?
     @State private var opening = false
@@ -34,13 +67,13 @@ private struct LiveCallHost: ViewModifier {
         let userID = auth.user?.id
         content
             .environment(\.mexericaLiveCall, offer == nil || !canWrite ? nil : LiveCallEntry(blocker: LiveCallModel.blocker(offer: offer, keys: keys)) {
-                guard call == nil, !opening, let token = auth.token else { return }
+                guard !LiveCallCenter.shared.active, !opening, let token = auth.token else { return }
                 let silence = LiveCallModel.silence(saved: LiveCallChoice.silence(for: userID), offer: offer?.relay)
                 let own = LiveCallChoice.provider(for: userID, offered: providers)
                 guard chat.isBot, chat.ownsChat else {
                     guard let own else { return }
-                    call = LiveCall(chat: chat, token: token, provider: own, userID: userID, silenceSeconds: silence,
-                                    readsBot: LiveCallModel.readsGeminiBot(provider: own, offer: offer?.relay))
+                    LiveCallCenter.shared.begin(LiveCall(chat: chat, token: token, provider: own, userID: userID, silenceSeconds: silence,
+                                                         readsBot: LiveCallModel.readsGeminiBot(provider: own, offer: offer?.relay)))
                     return
                 }
                 opening = true
@@ -51,9 +84,6 @@ private struct LiveCallHost: ViewModifier {
             })
             .task(id: "\(auth.token ?? "")|\(auth.aiConsentAccepted)") {
                 await VoiceOffer.shared.refresh(token: auth.token, consent: auth.aiConsentAccepted)
-            }
-            .fullScreenCover(item: $call) { call in
-                LiveCallScreen(call: call)
             }
             .alert("Could not start the call", isPresented: Binding(get: { refusal != nil }, set: { if !$0 { refusal = nil } })) {
                 Button("OK", role: .cancel) {}
@@ -70,8 +100,8 @@ private struct LiveCallHost: ViewModifier {
     /// another way, and its saved voice is never swapped for another. Without the offer the call is as before.
     private func callOwnBot(token: String, own: String?, silence: Int?, offer: VoiceCapabilities?, userID: String?) async {
         let start = { (provider: String, silence: Int?, bot: BotLiveCall?) in
-            call = LiveCall(chat: chat, token: token, provider: provider, userID: userID, silenceSeconds: silence,
-                            readsBot: LiveCallModel.readsGeminiBot(provider: provider, offer: offer?.relay), botSettings: bot)
+            LiveCallCenter.shared.begin(LiveCall(chat: chat, token: token, provider: provider, userID: userID, silenceSeconds: silence,
+                                                 readsBot: LiveCallModel.readsGeminiBot(provider: provider, offer: offer?.relay), botSettings: bot))
         }
         switch await BotVoiceAreasStore.shared.load(token: token, teamId: chat.teamId, consent: auth.aiConsentAccepted) {
         case .absent:
@@ -84,7 +114,7 @@ private struct LiveCallHost: ViewModifier {
                 refusal = BotVoiceAPI.message(for: error)
                 return
             }
-            guard auth.token == token, call == nil else { return }
+            guard auth.token == token, !LiveCallCenter.shared.active else { return }
             guard let view = read.views[chat.sessionId], case .live(let live) = view.value else {
                 refusal = BotVoiceWords.refusal(read.unreadable.contains(chat.sessionId) ? "upgrade" : "not_found")
                 return
@@ -108,7 +138,8 @@ struct LiveCallComposerButton: View {
     @State private var note: String?
 
     var body: some View {
-        if let entry {
+        // During a call its strip has the controls.
+        if let entry, !LiveCallCenter.shared.active {
             Button { tap(entry) } label: {
                 Image(systemName: "waveform")
                     .font(.system(size: 15, weight: .bold))
@@ -131,78 +162,84 @@ struct LiveCallComposerButton: View {
         case .keysFailed:
             VoiceHoldText.retryKeys(auth)
             note = VoiceHoldText.keysFailed
-        case .key: note = String(localized: "To talk live, save an OpenAI or Google key in Account > Voice.")
+        case .key: note = String(localized: "To talk live, save an OpenAI or Google key in Settings > Voice.")
         }
     }
 }
 
 #if os(iOS) && !NUPHOS_SHARE_EXTENSION
-struct LiveCallScreen: View {
+/// The call in the chat: who speaks, for how long, and the controls. A failure stays until it is closed.
+struct LiveCallStrip: View {
     let call: LiveCall
-    @Environment(\.dismiss) private var dismiss
+    @State private var since: Date?
     @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
-        VStack(spacing: 20) {
-            Spacer()
-            AgentAvatar(agentId: call.chat.sessionId, runtime: call.chat.agentRuntime, size: 112, showBadge: false)
-            Text(call.chat.title)
-                .font(.title2.weight(.semibold))
-                .foregroundStyle(Theme.heading)
-                .multilineTextAlignment(.center)
-                .lineLimit(2)
-            Text(status)
-                .font(.body)
-                .foregroundStyle(call.failure == nil ? Theme.body : Theme.attention)
-                .multilineTextAlignment(.center)
-                .padding(.horizontal, 32)
-                .accessibilityAddTraits(.updatesFrequently)
-            if let ending = call.state.ending {
-                Text(ending)
-                    .font(.footnote.weight(.medium))
-                    .foregroundStyle(Theme.attention)
-                    .multilineTextAlignment(.center)
-                    .padding(.horizontal, 32)
-            }
-            if call.allowByVoice {
-                Text("Say \"allow\" to let the Bot do it once, or approve it in the chat.")
-                    .font(.footnote)
-                    .foregroundStyle(Theme.muted)
-                    .multilineTextAlignment(.center)
-                    .padding(.horizontal, 32)
-            }
-            Spacer()
-            HStack(spacing: 48) {
-                if call.shown != .ended {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(spacing: 10) {
+                LiveCallWave(moving: call.shown == .speaking || (call.shown == .listening && !call.muted))
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(status)
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(call.failure == nil ? Theme.heading : Theme.attention)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .accessibilityAddTraits(.updatesFrequently)
+                    if call.shown != .ended {
+                        HStack(spacing: 4) {
+                            Text("Live voice")
+                            if let since { Text(since, style: .timer).monospacedDigit() }
+                        }
+                        .font(.footnote)
+                        .foregroundStyle(Theme.muted)
+                    }
+                }
+                Spacer(minLength: 4)
+                if call.shown == .ended {
+                    Button("Close") { LiveCallCenter.shared.clear(call) }
+                        .font(.subheadline.weight(.medium))
+                        .frame(minHeight: 44)
+                } else {
                     Button(action: call.toggleMute) {
                         Image(systemName: call.muted ? "mic.slash.fill" : "mic.fill")
-                            .font(.system(size: 24, weight: .medium))
-                            .frame(width: 72, height: 72)
+                            .font(.system(size: 16, weight: .medium))
+                            .frame(width: 44, height: 44)
                             .foregroundStyle(call.muted ? Theme.canvas : Theme.heading)
                             .background(call.muted ? Theme.heading : Theme.sunken, in: Circle())
                     }
                     .buttonStyle(.plain)
                     .accessibilityLabel(call.muted ? Text("Unmute") : Text("Mute"))
+                    Button(action: end) {
+                        Text("End")
+                            .font(.subheadline.weight(.semibold))
+                            .foregroundStyle(Theme.canvas)
+                            .padding(.horizontal, 16)
+                            .frame(minHeight: 44)
+                            .background(Theme.danger, in: Capsule())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("Hang up")
+                    .accessibilityIdentifier("call.end")
                 }
-                Button {
-                    call.hangUp()
-                    dismiss()
-                } label: {
-                    Image(systemName: "phone.down.fill")
-                        .font(.system(size: 26, weight: .semibold))
-                        .frame(width: 72, height: 72)
-                        .foregroundStyle(.white)
-                        .background(Color.red, in: Circle())
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel(call.shown == .ended ? Text("Close") : Text("Hang up"))
             }
-            .padding(.bottom, 48)
+            if let ending = call.state.ending {
+                Text(ending).font(.footnote.weight(.medium)).foregroundStyle(Theme.attention)
+            }
+            if call.allowByVoice {
+                Text("Say \"allow\" to let the Bot do it once, or approve it in the chat.")
+                    .font(.footnote)
+                    .foregroundStyle(Theme.muted)
+            }
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(Theme.canvas)
+        .padding(.horizontal, 14)
+        .padding(.vertical, 10)
+        .background(Theme.raised, in: RoundedRectangle(cornerRadius: 16))
+        .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(Theme.outline, lineWidth: 0.5))
+        .padding(.horizontal, 12)
+        .padding(.vertical, 6)
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("call.strip")
         .sheet(isPresented: Binding(get: { call.needsTerms }, set: { _ in })) {
-            GeminiTermsSheet(accept: call.acceptTerms, decline: { call.hangUp(); dismiss() })
+            GeminiTermsSheet(accept: call.acceptTerms, decline: end)
                 .interactiveDismissDisabled()
         }
         .sheet(isPresented: Binding(get: { call.asksBot }, set: { _ in })) {
@@ -214,26 +251,55 @@ struct LiveCallScreen: View {
             UIApplication.shared.isIdleTimerDisabled = true
         }
         .onDisappear {
-            call.hangUp()
+            end()
             UIApplication.shared.isIdleTimerDisabled = false
         }
         .onChange(of: scenePhase) { _, phase in
             if phase == .background { call.hangUp() }
         }
         .onChange(of: call.shown) { _, shown in
-            if shown == .ended, call.failure == nil { dismiss() }
+            if since == nil, shown != .connecting, shown != .ended { since = .now }
+            if shown == .ended, call.failure == nil { LiveCallCenter.shared.clear(call) }
         }
+    }
+
+    private func end() {
+        call.hangUp()
+        LiveCallCenter.shared.clear(call)
     }
 
     private var status: String {
         switch call.shown {
         case .connecting: String(localized: "Connecting…")
-        case .listening: call.muted ? String(localized: "Muted") : String(localized: "Listening")
-        case .speaking: String(localized: "Speaking")
+        case .listening: call.muted ? String(localized: "Your microphone is muted") : String(localized: "Listening to you")
+        case .speaking: String(localized: "\(call.chat.title) is speaking")
         case .botWorking: String(localized: "The Bot is working")
         case .approvalWaiting: String(localized: "An approval is waiting")
         case .ended: call.failure ?? String(localized: "Call ended")
         }
+    }
+}
+
+/// Bars that move while someone may be heard; still with reduced motion.
+private struct LiveCallWave: View {
+    let moving: Bool
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    private static let rest: [CGFloat] = [0.35, 0.7, 1, 0.55, 0.8]
+
+    var body: some View {
+        TimelineView(.animation(minimumInterval: 1 / 20, paused: !moving || reduceMotion)) { context in
+            let time = context.date.timeIntervalSinceReferenceDate
+            HStack(spacing: 3) {
+                ForEach(0..<5) { index in
+                    let level = moving && !reduceMotion ? 0.3 + 0.7 * abs(sin(time * 4 + Double(index) * 1.1)) : moving ? Self.rest[index] : 0.2
+                    Capsule()
+                        .fill(moving ? Theme.link : Theme.muted)
+                        .frame(width: 3, height: 22 * level)
+                }
+            }
+            .frame(width: 27, height: 22)
+        }
+        .accessibilityHidden(true)
     }
 }
 #endif

@@ -5,6 +5,7 @@ import { isBerga } from '@/mexerica/berga/marker'
 
 import { loadAttachmentTextsForGroups, mergeAttachmentTexts } from './attachment-text-contract'
 import { extractPartsForSearch, extractSenderName } from './extract-parts'
+import { deleteIndexedMessages } from './forget-texts'
 import { messageSearchIndex } from './store'
 import { MESSAGE_SEARCH_INDEX_VERSION } from './types'
 
@@ -120,9 +121,12 @@ export async function indexMessageBatch(
     }
   }
 
-  const storedTexts = await loadAttachmentTextsForGroups(teamId, groupIds, {
-    attachmentTextsCollection: deps?.attachmentTextsCollection,
-  })
+  // A text belongs to the conversation it was read for: naming another's group brings nothing.
+  const storedTexts = (
+    await loadAttachmentTextsForGroups(teamId, groupIds, {
+      attachmentTextsCollection: deps?.attachmentTextsCollection,
+    })
+  ).filter((stored) => !stored.sessionId || stored.sessionId === args.sessionId)
   const now = (deps?.now ?? (() => new Date()))()
   const operations = args.messages.map((message) => {
     const doc = buildMessageSearchDoc({
@@ -155,23 +159,13 @@ export async function indexMessageBatch(
   })
 }
 
-export async function deleteIndexedMessages(
-  args: {
-    sessionId: string
-    teamId?: string
-    messageIds?: readonly string[]
-  },
-  deps?: IndexerDeps,
-): Promise<void> {
-  const filter: Record<string, unknown> = {
-    sessionId: args.sessionId,
-    ...(args.teamId ? { teamId: args.teamId } : {}),
-    ...(args.messageIds && args.messageIds.length > 0
-      ? { messageId: { $in: [...args.messageIds] } }
-      : {}),
-  }
+type IndexedMessages = { sessionId: string; messages: readonly IndexableMessage[] }
 
-  await (deps?.messageSearchIndexCollection ?? messageSearchIndex)().deleteMany(filter)
+let messagesIndexed: ((args: IndexedMessages) => void) | undefined
+
+/** Who is told of messages just written and indexed; the history the backfill indexes is not told. */
+export function onMessagesIndexed(listener: typeof messagesIndexed): void {
+  messagesIndexed = listener
 }
 
 export function scheduleMessagesIndexSync(args: {
@@ -185,6 +179,7 @@ export function scheduleMessagesIndexSync(args: {
   if (args.messages.length === 0) return
   void Promise.resolve()
     .then(() => indexMessageBatch(args))
+    .then(() => messagesIndexed?.(args))
     .catch((error: unknown) => {
       logError('mexerica.search.index_sync_failed', error, { sessionId: args.sessionId })
     })
@@ -194,6 +189,7 @@ export function scheduleSessionMessagesDelete(args: {
   sessionId: string
   teamId?: string
   messageIds?: readonly string[]
+  keptGroupIds?: readonly string[]
 }): void {
   if (args.messageIds?.length === 0) return
   void Promise.resolve()
@@ -204,12 +200,25 @@ export function scheduleSessionMessagesDelete(args: {
 }
 
 export function scheduleSearchDelete(
-  data: { sessionId: string; teamId?: string },
+  data: {
+    sessionId: string
+    teamId?: string
+    messages?: readonly { parts: readonly unknown[] }[]
+  },
   staleMessages?: readonly { messageId: string }[],
 ): void {
   const messageIds = staleMessages?.map((message) => message.messageId)
 
-  scheduleSessionMessagesDelete({ sessionId: data.sessionId, teamId: data.teamId, messageIds })
+  const keptGroupIds = data.messages?.flatMap(({ parts }) =>
+    extractPartsForSearch(parts).attachments.flatMap(({ groupId }) => groupId ?? []),
+  )
+
+  scheduleSessionMessagesDelete({
+    sessionId: data.sessionId,
+    teamId: data.teamId,
+    messageIds,
+    keptGroupIds,
+  })
 }
 
 type TranscriptWriteOp = {

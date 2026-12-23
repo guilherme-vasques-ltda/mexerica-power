@@ -8,7 +8,7 @@ final class AgentSummaryUITests: XCTestCase {
         let button = app.buttons["agent-summary-button"]
         XCTAssertTrue(button.waitForExistence(timeout: 10))
         button.tap()
-        XCTAssertTrue(app.staticTexts["Task summary"].firstMatch.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Job summary"].firstMatch.waitForExistence(timeout: 5))
         XCTAssertFalse(app.textFields["dock-search"].exists)
         XCTAssertFalse(app.buttons["dock-new-tab"].exists)
         XCTAssertTrue(app.staticTexts["Ship the release after checks pass?"].waitForExistence(timeout: 10))

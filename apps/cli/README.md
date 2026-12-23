@@ -76,17 +76,17 @@ other agents. `--json` prints machine-readable output.
 echo "..." | "$MEXERICA_CLI" exec --session ID        # continue an agent
 "$MEXERICA_CLI" exec --approve --agent Codex "..."    # allow commands needing approval
 "$MEXERICA_CLI" conversations [QUERY]                 # recent agents / find one by title
-"$MEXERICA_CLI" triggers [SESSION]                    # a task's Triggers (or yours) with last and next run
+"$MEXERICA_CLI" triggers [SESSION]                    # a job's Triggers (or yours) with last and next run
 "$MEXERICA_CLI" triggers usage TRIGGER                # what a trigger spent in the last 7 days
 "$MEXERICA_CLI" team [NAME] [--create]                # list teams / set the default / create
 "$MEXERICA_CLI" agents                                # list runtimes (Claude Code, Codex, …)
-"$MEXERICA_CLI" agents NAME --session ID              # move a task to runtime NAME
-"$MEXERICA_CLI" agents NAME --default                 # start every new task in the team on NAME
+"$MEXERICA_CLI" agents NAME --session ID              # move a job to runtime NAME
+"$MEXERICA_CLI" agents NAME --default                 # start every new job in the team on NAME
 "$MEXERICA_CLI" agents NAME --login                   # sign an existing runtime in
 "$MEXERICA_CLI" bots                                  # list your Bots in the team
 "$MEXERICA_CLI" bots NAME --create [--avatar A]       # create a Bot; it runs with Full Access
 "$MEXERICA_CLI" bots NAME --create --agent RUNTIME    # ... on a chosen runtime
-"$MEXERICA_CLI" bots NAME --token                     # a token that is NAME in its channels and its Tasks over MCP, until NAME is archived
+"$MEXERICA_CLI" bots NAME --token                     # a token that is NAME in its channels and its Jobs over MCP, until NAME is archived
 "$MEXERICA_CLI" model                                 # list the runtime's models
 "$MEXERICA_CLI" model [VALUE] [--effort E] --session ID
 "$MEXERICA_CLI" stop --session ID
@@ -107,7 +107,7 @@ echo -n "..." | "$MEXERICA_CLI" vault set NAME        # save an item; the value 
 Claude Code and Codex you already have installed show up in every team you
 belong to while it runs. Only you can start an agent on them, but once
 you move an agent onto this computer, anyone in that team can continue
-it, and their messages run commands here, as you. It needs Node.js 22 or newer (it fetches Node.js 26 when none is found). Before running the agent, stage a local runtime (OpenAB and the ACP adapters)
+it, and their messages run commands here, as you. It needs Node.js 22 or newer (it fetches Node.js 24 when none is found). Before running the agent, stage a local runtime (OpenAB and the ACP adapters)
 and set `NUPHOS_LOCAL_RUNTIME_DIR` as shown below. On macOS it reuses your terminal Claude
 login; if none exists, it asks you to sign in to that shared login. Linux and
 Windows use a separate Claude sign-in for Mexerica. Codex uses your `codex login`. It
@@ -221,7 +221,7 @@ written to a log or to the runtime's own config. The values reach the agents'
 processes, so the commands an agent runs can read them, as they can read a
 key in any CLI's own environment. On a shared computer, everyone allowed to
 use it already runs commands as its user: anyone you share it with, anyone in a
-team who continues an agent moved onto it, and their Bots and Tasks. They can all
+team who continues an agent moved onto it, and their Bots and Jobs. They can all
 read these variables (see [Working on a shared computer](../../docs/shared-computers.md)),
 so give the computer a dedicated key, scoped to what its agents need. The desktop app never reads these from your
 shell; it has **Custom provider** under each local runtime instead.

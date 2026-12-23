@@ -1,3 +1,6 @@
+import { isMicrophoneMissing } from '../microphone.ts'
+
+import type { Pace } from '../../../../shared/mexerica/voice/bot-voice-areas'
 import type { RelayAppMessage, RelayCallRequest, RelayEvent } from '../relay-contract'
 import type { CallAudio } from './audio'
 import type { CallEnd, CallState } from './state'
@@ -18,6 +21,7 @@ export type CallOptions = {
   openAudio: (
     onFrame: (pcm: Uint8Array) => void,
     report: (seq: number, ms: number) => void,
+    gone: () => void,
   ) => Promise<CallAudio>
   onChange: (state: CallState) => void
   key?: string
@@ -34,6 +38,7 @@ export class LiveCall {
   private opening = false
   /** The Bot's voice that came while the speaker was still opening, played once it is open. */
   private early: Extract<RelayEvent, { type: 'audio' | 'flush' }>[] = []
+  private paceApplied: (() => void) | undefined
   private unsubscribe = () => {}
   private readonly key: string
   private readonly options: CallOptions
@@ -81,16 +86,22 @@ export class LiveCall {
       const audio = await this.options.openAudio(
         (pcm) => this.frame(pcm),
         (seq, ms) => void bridge.send(this.key, { type: 'played', seq, ms }).catch(() => undefined),
+        () => this.lostMicrophone('microphone_missing'),
       )
 
       if (this.over) return audio.close()
       this.audio = audio
       for (const event of this.early.splice(0)) this.toSpeaker(event)
-    } catch {
-      if (this.over) return
-      void bridge.hangup(this.key).catch(() => undefined)
-      this.finish('microphone')
+    } catch (cause) {
+      this.lostMicrophone(isMicrophoneMissing(cause) ? 'microphone_missing' : 'microphone')
     }
+  }
+
+  /** Without a microphone the Bot hears nothing: the call ends here and on the server. */
+  private lostMicrophone(reason: 'microphone' | 'microphone_missing') {
+    if (this.over) return
+    void this.options.bridge.hangup(this.key).catch(() => undefined)
+    this.finish(reason)
   }
 
   private toSpeaker(event: Extract<RelayEvent, { type: 'audio' | 'flush' }>) {
@@ -103,6 +114,34 @@ export class LiveCall {
     if (this.over || this.state.muted === muted) return
     this.set({ muted })
     void this.options.bridge.send(this.key, { type: 'mute', on: muted }).catch(() => undefined)
+  }
+
+  /** Asks for a pace; `applied` runs only once the server says the voice took it. */
+  setPace(value: Pace, applied?: () => void) {
+    const { pace, phase } = this.state
+
+    if (phase !== 'live' || !pace || pace.asked || pace.current === value) return
+    this.paceApplied = applied
+    this.set({ pace: { current: pace.current, asked: value } })
+    this.options.bridge
+      .send(this.key, { type: 'pace', value })
+      .catch(() => this.paceAnswered(value, false))
+  }
+
+  private paceAnswered(value: Pace, applied: boolean) {
+    const { pace } = this.state
+
+    if (this.over || !pace) return
+    // A late answer to a pace asked for before: the one asked for now still waits for its own.
+    if (pace.asked && pace.asked !== value) {
+      if (applied) this.set({ pace: { current: value, asked: pace.asked } })
+
+      return
+    }
+    this.set({ pace: applied ? { current: value } : { current: pace.current, refused: true } })
+    if (!applied) return
+    this.paceApplied?.()
+    this.paceApplied = undefined
   }
 
   /** The person hangs up: the server ends the call, and this window stops at once. */
@@ -121,7 +160,11 @@ export class LiveCall {
     if (this.over) return
     switch (event.type) {
       case 'ready':
+        if (event.pace) this.set({ pace: { current: event.pace } })
+
         return void this.openDevice()
+      case 'pace':
+        return this.paceAnswered(event.value, event.applied)
       case 'phase':
         return this.set({ phase: event.name })
       case 'audio':

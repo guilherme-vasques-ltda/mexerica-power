@@ -4,6 +4,7 @@
 import { takeResponsesAttachmentMeta } from '@/mexerica/engine/responses-attachments'
 
 import { runsBehindAcpShim } from './runtime-provider'
+import { ownRequestMeta } from '@/mexerica/own-request/own-request'
 import { turnUndoMeta } from '@/mexerica/turn-undo/meta'
 
 import type { ProjectMemoryGrant } from './private-task'
@@ -13,12 +14,6 @@ import type { PreviewAgentUpdate, PreviewTextMetadata } from './preview-agent-up
 import type { OpenAbProvider } from './runtime-provider'
 import type { EngineTopicRelay } from '@/mexerica/engine/topic-host'
 import type { TurnWatchdog } from '@/mexerica/turn-guards/turn-watchdog'
-
-export const ACP_INITIALIZE_PARAMS = {
-  protocolVersion: 1,
-  clientCapabilities: { _meta: { 'dev.openab/sessionSnapshots': true } },
-  clientInfo: { name: 'nuphos', version: 'poc' },
-}
 
 export type PendingCall = {
   resolve: (value: Record<string, unknown>) => void
@@ -215,6 +210,7 @@ export type PromptSessionContext = {
   /** Mexerica: registers the active turn's watchdog while `session/prompt` runs. */
   onWatchdog?: (watchdog: TurnWatchdog) => () => void
   turn?: Partial<TurnUndoContext>
+  ownRequest?: string
 }
 
 // Re-presents the turn's session context on every prompt. OpenAB stores it for
@@ -230,6 +226,7 @@ export function promptMeta(
       ? {
           ...(context.executionId ? { 'ai.mexerica/executionId': context.executionId } : {}),
           ...turnUndoMeta(context.turn),
+          ...ownRequestMeta(context.ownRequest),
           ...(context.projectMemory ? { 'ai.mexerica/projectMemory': context.projectMemory } : {}),
           ...(context.computerWaitDelivery
             ? {

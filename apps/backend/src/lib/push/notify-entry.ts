@@ -4,6 +4,7 @@ import { countUnreadConversations, getConversationBySessionId } from '@/lib/agen
 import { findProposedPlanNumberForConversation } from '@/lib/agent/plans'
 import { users } from '@/lib/identity/shared'
 import { logError } from '@/lib/observability'
+import { mayRing } from '@/mexerica/silence/ring'
 
 import { apnsCredentials, sendApns } from './apns'
 import { sendFcm, sendFcmBadge, fcmProjectId } from './fcm'
@@ -13,6 +14,7 @@ import { createTurnNotifier } from './notify'
 import { watcherCanRead } from './watchers'
 
 import type { Alert, NotifiableRun } from './notify'
+import type { NoticeKind } from '@/mexerica/silence/ring'
 
 let notifier: ReturnType<typeof createTurnNotifier> | null = null
 
@@ -38,6 +40,7 @@ function defaultNotifier() {
     },
     now: Date.now,
     onCard: showingOnCard,
+    mayRing,
   })
 
   return notifier
@@ -61,7 +64,7 @@ export function notifyApprovalRequested(run: NotifiableRun): void {
 /** Each user's devices, rate limited like any push; see sign-in-request.ts. */
 export function notifyNudge(
   userIds: string[],
-  push: Alert & { sessionId: string; teamId: string },
+  push: Alert & { sessionId: string; teamId: string; kind: NoticeKind },
 ): void {
   for (const userId of userIds)
     background('push.nudge_failed', () => defaultNotifier().nudge(userId, push))

@@ -40,7 +40,7 @@ class WhatsappApi(
 
     /** Without the bridge, a server that allows it turns the number off on its side only (`forgotten`). */
     suspend fun disconnect(teamId: String, botId: String, local: Boolean): String? =
-        json("DELETE", bot(teamId, botId), query = if (local) listOf("local" to "true") else emptyList())?.get("result")?.stringValue
+        WhatsappContract.disconnectResult(json("DELETE", bot(teamId, botId), query = if (local) listOf("local" to "true") else emptyList()))
 
     /** Whether the server announces transcription; any refusal or other shape is no. */
     suspend fun transcriptionOffered(): Boolean = try {

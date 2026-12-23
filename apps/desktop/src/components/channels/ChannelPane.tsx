@@ -23,10 +23,13 @@ import { useSidechat } from '../../mexerica/bot-topics/useSidechat'
 import { QuoteJumpContext, jumpToMessage } from '../../mexerica/chat-quote/jumpToMessage'
 import { QuoteBanner } from '../../mexerica/chat-quote/QuoteBanner'
 import { QuotePopover } from '../../mexerica/chat-quote/QuotePopover'
+import { ChatRewindScope } from '../../mexerica/chat/rewind/ChatRewind'
 import { PanelErrorBoundary } from '../../mexerica/error-recovery/PanelErrorBoundary'
 import { useBotChatPlan } from '../../mexerica/bot-plan/useBotChatPlan'
 import { heldMessageRows } from '../../mexerica/held-messages/heldMessageRows'
 import { useHeldMessages } from '../../mexerica/held-messages/useHeldMessages'
+import { useReplySuggestions } from '../../mexerica/next-prompt/replies'
+import { useReopenChatAtMark } from '../../mexerica/mark-unread/useReopenChatAtMark'
 import { useMethodProposalDock } from '../../mexerica/method-proposal/useMethodProposalDock'
 import { useChannelPluginPlans } from '../../mexerica/plugins/chatPlanRows'
 import { IncognitoSidePanel, IncognitoToggle } from '../../mexerica/private-room/Incognito'
@@ -35,7 +38,9 @@ import {
   refuseVideo,
 } from '../../mexerica/responses-attachments/post-channel-video'
 import { useBotChatFailure } from '../../mexerica/turn-failure/useBotChatFailure'
+import { ChatTurnPauseSlot } from '../../mexerica/turn-pause/ChatTurnPauseSlot'
 import { BotWhatsappPane } from '../../mexerica/whatsapp/WhatsappPane'
+import { useChatWhereYouLeftOff } from '../../mexerica/where-you-left-off/ChatWhereYouLeftOff'
 import { makeAttachmentTurn } from '../agent/panel/attachments'
 import { ChatColumn } from '../agent/panel/ChatColumn'
 import { Composer } from '../agent/panel/Composer'
@@ -149,6 +154,7 @@ export function ChannelPane({
   )
 
   useConversationRead(channelId, visible)
+  useReopenChatAtMark(channelId)
   const unsent = useRef<{ key: string; id: string } | null>(null)
   const externalPending = useRef(false)
   const externalRequest = useRef<{ stamp: string; id: string } | undefined>(undefined)
@@ -410,12 +416,38 @@ export function ChannelPane({
     },
     messages,
   )
+  // Mexerica (MEP-1777): what changed since the person last looked at this chat.
+  const leftOff = useChatWhereYouLeftOff({
+    teamId,
+    channelId,
+    bot,
+    userId: user.id,
+    visible,
+    detail,
+    runtimeState: botState,
+    questions: [...questions.rows, ...topicQuestions],
+    approvals,
+    plan: botPlan.ended,
+    scrollRef,
+  })
   // Mexerica (MEP-1561): "Keep this way of working?" above the box of the person's own Bot chat.
   const methodProposal = useMethodProposalDock({
     teamId,
     sessionId: channelId,
     enabled: Boolean(visible && bot && botOwned && detail && !detail.readOnly),
     active: preparingFirstReply,
+  })
+  // Mexerica (MEP-1770): what else waits for the person comes before suggested replies.
+  const replies = useReplySuggestions(teamId, channelId, messages, {
+    free:
+      Boolean(visible && bot && botOwned && detail && !detail.readOnly) &&
+      !replying &&
+      !methodProposal &&
+      !pluginPlans.pinned &&
+      approvals.length === 0 &&
+      topicQuestions.length === 0 &&
+      !questions.rows.some(({ key }) => key.startsWith('question-')),
+    working: preparingFirstReply,
   })
   const timelineRows = useMemo(
     () =>
@@ -511,19 +543,27 @@ export function ChannelPane({
                 {detail && (
                   <QuoteJumpContext.Provider value={jumpToQuoted}>
                     <VisualizePromptContext.Provider value={prompt.actions}>
-                      <ChannelMessages
-                        messages={messages}
-                        events={events}
-                        agents={agents}
-                        viewerId={user.id}
+                      <ChatRewindScope
                         teamId={teamId}
-                        onOpenBot={openBot}
-                        onOpenNuphosLink={onOpenNuphosLink}
                         channelId={channelId}
-                        extraRows={timelineRows}
-                        fallbackBot={fallbackBot}
-                        onReply={detail.readOnly ? undefined : handleReply}
-                      />
+                        chat={detail}
+                        busy={preparingFirstReply}
+                        onChanged={refresh}
+                      >
+                        <ChannelMessages
+                          messages={messages}
+                          events={events}
+                          agents={agents}
+                          viewerId={user.id}
+                          teamId={teamId}
+                          onOpenBot={openBot}
+                          onOpenNuphosLink={onOpenNuphosLink}
+                          channelId={channelId}
+                          extraRows={timelineRows}
+                          fallbackBot={fallbackBot}
+                          onReply={detail.readOnly ? undefined : handleReply}
+                        />
+                      </ChatRewindScope>
                     </VisualizePromptContext.Provider>
                   </QuoteJumpContext.Provider>
                 )}
@@ -545,9 +585,17 @@ export function ChannelPane({
                     setReplying(null)
                 }}
               >
+                <ChatTurnPauseSlot
+                  teamId={teamId}
+                  chatId={channelId}
+                  group={!bot}
+                  visible={visible}
+                  revision={`${messages.length}:${String(preparingFirstReply)}`}
+                />
                 <Composer
                   aboveStatus={
                     <>
+                      {leftOff}
                       {botPlan.strip}
                       {replying ? (
                         replying.excerpt ? (
@@ -566,6 +614,7 @@ export function ChannelPane({
                     </>
                   }
                   queued={methodProposal}
+                  replies={replies}
                   onSend={send}
                   onStop={() => {}}
                   readOnly={detail?.readOnly === true || (externalDirect && !bridgeBots.length)}

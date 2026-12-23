@@ -311,7 +311,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('a paused turn', () => {
       const off = await app(owner, false).request('/mexerica-turn-pause/capabilities')
 
       expect(await on.json()).toEqual({
-        turnPause: { version: 1, continue: true, cancel: true, reassign: true },
+        turnPause: { version: 1, continue: true, cancel: true, reassign: true, chats: true },
       })
       expect(await off.json()).toEqual({})
     })

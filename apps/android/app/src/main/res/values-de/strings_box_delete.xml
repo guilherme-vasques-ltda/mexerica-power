@@ -3,5 +3,5 @@
     <string name="box_delete">Computer löschen</string>
     <string name="box_delete_named">%1$s löschen?</string>
     <string name="box_delete_failed">Der Computer konnte nicht gelöscht werden</string>
-    <string name="box_delete_body">Dadurch werden der Computer, seine Dateien und die Anmeldungen seiner Laufzeitumgebungen dauerhaft gelöscht und die darauf ausgeführten Aufgaben werden gestoppt. Dein Aufgabenverlauf bleibt in Nuphos.</string>
+    <string name="box_delete_body">Dadurch werden der Computer, seine Dateien und die Anmeldungen seiner Laufzeitumgebungen dauerhaft gelöscht und die darauf ausgeführten Aufträge werden gestoppt. Dein Auftragsverlauf bleibt in Nuphos.</string>
 </resources>

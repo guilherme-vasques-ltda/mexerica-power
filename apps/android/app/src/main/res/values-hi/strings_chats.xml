@@ -122,9 +122,9 @@
     <string name="chats_wake_starting">कंप्यूटर शुरू हो रहा है…</string>
     <string name="chats_wake_paused">रुका हुआ</string>
     <string name="chats_wake_failed">कंप्यूटर जगाया नहीं जा सका।</string>
-    <string name="chat_integration_pick_hint">इस कार्य में उपयोग के लिए जुड़ा हुआ खाता चुनें।</string>
-    <string name="chat_integration_owner_hint">कार्य का मालिक इस कार्य के लिए क्रेडेंशियल चुन सकता है।</string>
+    <string name="chat_integration_pick_hint">इस काम में उपयोग के लिए जुड़ा हुआ खाता चुनें।</string>
+    <string name="chat_integration_owner_hint">काम का मालिक इस काम के लिए क्रेडेंशियल चुन सकता है।</string>
     <string name="chat_integration_connect_hint_admin">खाता अभी जुड़ा नहीं है? इसे Connectors में जोड़ें, फिर यहाँ आकर चुनें।</string>
     <string name="chat_integration_connect_hint_member">खाता अभी जुड़ा नहीं है? टीम एडमिन से इसे Connectors में जोड़ने को कहें, फिर यहाँ आकर चुनें।</string>
-    <string name="chats_working_open">कार्य खोलें</string>
+    <string name="chats_working_open">काम खोलें</string>
 </resources>

@@ -58,7 +58,7 @@ enum HomeListIndexTests {
         #expect(store.pins.map(\.sessionId) == ["c1"])
         #expect(store.isPinned(chat))
         #expect(!store.isPinned(bot2))
-        #expect(store.nestedBots.map(\.id) == ["b2"])
+        #expect(Set(store.nestedBots.map(\.id)) == ["c1", "b2"], "a pinned Bot left the list")
         store.search = "x"
         #expect(Set(store.nestedBots.map(\.id)) == ["c1", "b2"])
     }

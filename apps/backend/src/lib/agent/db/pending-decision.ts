@@ -31,6 +31,7 @@ import type { SecretField } from '@/lib/agent/tools-skilled/decision-secrets'
 import type { PersonalCredentialRef } from '@/lib/agent/tools-skilled/decision-tools'
 import type { ExplicitUserDecision } from '@/lib/agent/tools-skilled/types'
 import type { WaitingAnswer } from '@/lib/agent/waiting-answers'
+import type { StoredExplanation } from '@/mexerica/question-explain/record'
 import type { ClientSession, Document, Filter } from 'mongodb'
 
 /**
@@ -69,12 +70,18 @@ export type InputRequest = ExplicitUserDecision & {
   snoozedUntil?: Date
   /** When it stops mattering: then it is withdrawn unanswered. */
   expiresAt?: Date
-  /** Mexerica: incremented on update_user_decision so stale Slack buttons cannot confirm outdated options. */
+  /** Mexerica: incremented on update_user_decision so an answer to the question as it was is refused. */
   revision?: number
   /** Mexerica: true once a Slack card publish is in flight, so concurrent closure preserves `resolution`. */
   slackPublishPending?: boolean
   /** Mexerica: Slack decision card message(s) posted for bidirectional reconciliation. */
   slackMessages?: SlackDecisionMessageRef[]
+  /** Mexerica: the plainer words a person asked for (MEP-1740); never an answer. */
+  explain?: StoredExplanation
+  /** Mexerica (MEP-1782): the automation's stop point it asks about, as its owner wrote it. */
+  stopPoint?: string
+  /** Mexerica (MEP-1782): every stop point of the run that asked, for the turn its answer starts. */
+  runStopPoints?: string[]
   /** Always 'open': clients still filter on it. */
   status: 'open'
 }
@@ -189,7 +196,12 @@ export async function updateInputRequest(
   )
   const result = await agentConversations().updateOne(
     { sessionId, userId, 'inputRequests.id': id },
-    { $set: set, $inc: { 'inputRequests.$.revision': 1 } },
+    {
+      $set: set,
+      $inc: { 'inputRequests.$.revision': 1 },
+      // Mexerica (MEP-1808): an explanation is about the question as it was. One asked for stays asked.
+      $unset: { 'inputRequests.$.explain.text': '', 'inputRequests.$.explain.written': '' },
+    },
   )
 
   return result.matchedCount > 0

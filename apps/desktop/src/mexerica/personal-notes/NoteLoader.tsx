@@ -21,6 +21,7 @@ export function NoteLoader({
   categories,
   register,
   offline,
+  summary,
   onGone,
   onBack,
 }: Props & {
@@ -28,6 +29,7 @@ export function NoteLoader({
   categories: readonly Category[]
   register: (note: OpenNote | null) => void
   offline: boolean
+  summary: boolean
   onGone: () => void
   onBack: () => void
 }) {
@@ -57,6 +59,7 @@ export function NoteLoader({
       categories={categories}
       register={register}
       offline={offline}
+      summary={summary}
       onGone={onGone}
       onBack={onBack}
     />

@@ -34,4 +34,5 @@
     <string name="mx_server_error_timeout">Le serveur a mis trop de temps à répondre. Réessaie.</string>
     <string name="mx_server_error_unreachable">Impossible de joindre le serveur. Réessaie.</string>
     <string name="mx_server_error_credential_key_unavailable">Le stockage sécurisé n’est pas disponible sur ce serveur. Prévenez la personne qui l’administre.</string>
+    <string name="mx_server_error_owns_shared_team">Vous êtes propriétaire d’une équipe où il y a d’autres personnes. Retirez-les d’abord dans Membres, ou supprimez l’équipe dans Paramètres → Général sur un ordinateur. Demandez ensuite à nouveau la suppression de votre compte.</string>
 </resources>

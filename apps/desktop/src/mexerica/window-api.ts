@@ -3,14 +3,21 @@
 import type { AgentCredentialsWindowApi } from '../../shared/mexerica/agent-credentials'
 import type { ApprovalDefaultWindowApi } from '../../shared/mexerica/approval-default'
 import type { ComputerUseWindowApi } from '../../shared/mexerica/computer-use'
+import type { TerminalKeyWindowApi } from '../../shared/mexerica/terminal-key'
 import type { CheckpointsWindowApi } from '../../shared/mexerica/turn-undo-screen'
 import type { EquivalentModelsWindowApi } from '../../shared/mexerica/equivalent-models'
 import type { ModelCatalogWindowApi } from '../../shared/mexerica/model-catalog'
 import type { ConnectedAppsWindowApi } from '../../shared/mexerica/connected-apps'
 import type { McpCallAuditWindowApi } from '../../shared/mexerica/mcp-call-audit'
 import type { PublicBotsWindowApi } from '../../shared/mexerica/public-bots'
+import type {
+  ConversationReadWindowApi,
+  MarkUnreadWindowApi,
+} from '../../shared/mexerica/mark-unread'
 import type { RewindWindowApi } from '../../shared/mexerica/rewind'
 import type { AutoCompactionWindowApi } from '../../shared/mexerica/auto-compaction'
+import type { ReplySuggestionsWindowApi } from '../../shared/mexerica/reply-suggestions'
+import type { UsageSpikeWindowApi } from '../../shared/mexerica/usage-spike'
 import type { ResponseStyleWindowApi } from '../../shared/mexerica/response-style'
 import type { InstructionReviewWindowApi } from '../../shared/mexerica/instruction-review'
 import type { BotTopicsWindowApi } from '../../shared/mexerica/bot-topics'
@@ -18,11 +25,14 @@ import type { LegalConsentWindowApi } from '../../shared/mexerica/legal-consent'
 import type { MemoryLimit } from '../../shared/mexerica/machine-memory'
 import type { McpIconWindowApi } from '../../shared/mexerica/mcp-icons'
 import type {
+  FoundFile,
   MemorySearchIpcResponse,
   MessageSearchIpcResponse,
   MessageSearchParams,
 } from '../../shared/mexerica/message-search'
 import type { MetaPdfWindowApi } from '../../shared/mexerica/meta-pdf'
+import type { BotInitiativeWindowApi } from '../../shared/mexerica/bot-initiative'
+import type { NoticeSilenceWindowApi } from '../../shared/mexerica/notice-silence'
 import type { PluginComponentsWindowApi } from '../../shared/mexerica/plugin-components'
 import type { AnyProjectOperation } from '../../shared/mexerica/project-folders'
 import type { PublicSearchWindowApi } from '../../shared/mexerica/public-search'
@@ -39,6 +49,7 @@ import type { LocalRuntimeState } from '../api/device-types'
 import type { PersonalAreasWindowApi } from './areas/window-api'
 import type { BergaOperation, BergaResponse } from './berga/contract'
 import type { BotTools, BotToolsOffer } from './bot-tools/client'
+import type { StatusRule } from './plan-status-approval/contract'
 import type { ChatConnectAnswer, ChatConnectAnswered } from './chat-connect/contract'
 import type {
   ChatSettingsCapabilities,
@@ -91,6 +102,7 @@ import type { ProjectCommand, ProjectResult, RecallMode } from './project-memory
 import type { ProjectResponse } from './projects/contract'
 import type { QueueCapabilities } from './queue/contract'
 import type { BotReactionsPreference, ReactionCapabilities } from './reactions/contract'
+import type { OIncognitoPreview, Provisioned, ReservedArchived } from './reserved-bots/client'
 import type { SealedWindowApi } from './sealed-window-api'
 import type { SessionRecentsWindowApi } from './search/session-recents-window-api'
 import type { TaskOperation, TaskResult, TaskScope } from './shared-tasks/contract'
@@ -109,6 +121,7 @@ import type {
   SkillPackScope,
   SkillPackUpdate,
 } from './skill-packs/contract'
+import type { OutsideCheckWindowApi } from './outside-check/window-api'
 import type { ImagesWindowApi } from './images/window-api'
 import type { ResearchWindowApi } from './research/window-api'
 import type { SkillsDiscoverWindowApi } from './skills-discover/window-api'
@@ -144,6 +157,7 @@ export type MexericaWindowApi = SealedWindowApi &
   TurnPauseWindowApi &
   AudioToolsWindowApi &
   ResearchWindowApi &
+  OutsideCheckWindowApi &
   ImagesWindowApi &
   VoiceCostWindowApi &
   TranscriptionWindowApi &
@@ -166,7 +180,10 @@ export type MexericaWindowApi = SealedWindowApi &
   ShowOnScreenWindowApi &
   ResourceMonitorApi &
   PersonalAreasWindowApi &
+  BotInitiativeWindowApi &
+  NoticeSilenceWindowApi &
   CheckpointsWindowApi &
+  TerminalKeyWindowApi &
   SkillLinksWindowApi &
   SkillsDiscoverWindowApi &
   SkillApprovalWindowApi &
@@ -176,12 +193,16 @@ export type MexericaWindowApi = SealedWindowApi &
   EquivalentModelsWindowApi &
   ModelCatalogWindowApi &
   AutoCompactionWindowApi &
+  ReplySuggestionsWindowApi &
+  UsageSpikeWindowApi &
   ResponseStyleWindowApi &
   InstructionReviewWindowApi &
   McpCallAuditWindowApi &
   PublicBotsWindowApi &
   ConnectedAppsWindowApi &
   RewindWindowApi &
+  MarkUnreadWindowApi &
+  ConversationReadWindowApi &
   ApprovalDefaultWindowApi &
   AgentCredentialsWindowApi &
   McpExtrasWindowApi &
@@ -473,6 +494,22 @@ type MexericaBridge = AiBridge & {
   /** Null on a 404: the card is not shown. */
   mexericaBotTools(botId: string): Promise<BotTools | null>
   mexericaSaveBotTools(botId: string, tools: BotTools): Promise<BotTools>
+  /** False on an older server: nothing about reserved Bots shows. */
+  mexericaReservedOffer(): Promise<boolean>
+  /** Null on a 404: the switch is not shown. */
+  mexericaReservedRead(teamId: string, botId: string): Promise<boolean | null>
+  /** `release` needs the owner's explicit confirmation, asked before this call. */
+  mexericaReservedSet(
+    teamId: string,
+    botId: string,
+    release: boolean,
+  ): Promise<{ reserved: boolean }>
+  mexericaReservedArchived(teamId: string): Promise<ReservedArchived[]>
+  mexericaOincognitoPreview(teamId: string, locale: string): Promise<OIncognitoPreview>
+  mexericaOincognitoCreate(teamId: string, locale: string): Promise<Provisioned>
+  mexericaPlanStatusRules(teamId: string, botId: string): Promise<StatusRule[]>
+  mexericaRevokePlanStatus(teamId: string, botId: string, id: string): Promise<boolean>
+  mexericaReadFoundFile(teamId: string, file: FoundFile): Promise<Uint8Array<ArrayBuffer> | null>
   mexericaSearchMemories(teamId: string, query: string): Promise<MemorySearchIpcResponse>
   /** Forwards a GET or PUT under the packs route; a refusal comes back as its status. */
   mexericaBotPacksRequest(

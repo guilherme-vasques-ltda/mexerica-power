@@ -14,6 +14,7 @@ export const OFFICIAL_MCP_IDS = [
   'dinzo',
   'keepa',
   'rankagents',
+  'bling',
 ] as const
 
 export type OfficialMcpId = (typeof OFFICIAL_MCP_IDS)[number]
@@ -59,6 +60,7 @@ const NAMES: Record<OfficialMcpId, string> = {
   dinzo: 'Dinzo',
   keepa: 'Keepa',
   rankagents: 'Rank Agents',
+  bling: 'Bling',
 }
 
 /** The provider's own name, the same in every language. */
@@ -79,6 +81,7 @@ const CATEGORY: Record<OfficialMcpId, OfficialMcpCategory> = {
   dinzo: 'finance',
   keepa: 'research',
   rankagents: 'research',
+  bling: 'sales',
 }
 
 export const officialMcpCategory = (id: OfficialMcpId): OfficialMcpCategory => CATEGORY[id]
@@ -210,6 +213,7 @@ const AUTHORIZE_HOST: Record<Exclude<OfficialMcpId, 'keepa'>, string> = {
   himetrica: 'app.himetrica.com',
   dinzo: 'api.dinzo.com.br',
   rankagents: 'rankagents.app',
+  bling: 'mcp.bling.com.br',
 }
 
 /** The page a sign-in opens: https on the provider's own host only. */
@@ -283,18 +287,3 @@ export function mediaConfirmation(id: string) {
 
   return `https://${AUTHORIZE_HOST.titanos}/conta/mcp/autorizar?media_upload=${id}`
 }
-
-export type OfficialMcpError =
-  'cancelled' | 'expired' | 'broad_consent' | 'unavailable' | 'too_many' | 'failed'
-
-const ERRORS: Record<string, OfficialMcpError> = {
-  access_denied: 'cancelled',
-  official_mcp_not_ready: 'expired',
-  official_mcp_not_found: 'expired',
-  official_mcp_broad_consent: 'broad_consent',
-  official_mcp_unavailable: 'unavailable',
-  official_mcp_too_many: 'too_many',
-}
-
-export const officialMcpError = (code: string | undefined): OfficialMcpError =>
-  code && Object.hasOwn(ERRORS, code) ? ERRORS[code] : 'failed'

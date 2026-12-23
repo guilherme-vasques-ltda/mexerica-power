@@ -1,6 +1,6 @@
 import { t } from '../../i18n/index.ts'
 
-export { toolRiskField } from './tool-risk.ts'
+export { approvalMarks } from './approval-marks.ts'
 
 const REASONS = {
   override: () => t('Asks the Bot to ignore its instructions or to hide something from you'),
@@ -8,6 +8,7 @@ const REASONS = {
   secret_request: () => t("Asks for passwords, keys or the Bot's private instructions"),
   fake_markup: () => t('Imitates internal messages of the app'),
   hidden_text: () => t('Has text that people cannot see'),
+  model_check: () => t('An AI you turned on read it as an order'),
 }
 
 /** Why a text from outside looks like it carries an order for the Bot; the server decides. */

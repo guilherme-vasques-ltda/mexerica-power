@@ -2,6 +2,7 @@ import { expect, test } from 'bun:test'
 
 import { useAgentDb } from '@/lib/test/doubles/agent-db'
 import { useIdentity } from '@/lib/test/doubles/identity'
+import { noReservedBots, useReservedBoundary } from '@/lib/test/doubles/reserved-boundary'
 
 import { createPreviewToolLog } from '@/routes/agent/chat-preview-tool-log'
 import {
@@ -16,6 +17,7 @@ import { threadToolModule } from './threads'
 import type { PreviewToolContext } from '../preview-tool-context'
 
 useIdentity({ getTeamMembership: async () => ({ role: 'MEMBER' }) })
+useReservedBoundary(noReservedBots)
 useAgentDb({
   getConversationBySessionId: async (id) =>
     id === 'source'

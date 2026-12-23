@@ -62,7 +62,7 @@
     <string name="connectors_error_need_token_or_login">Gib ein token oder Benutzername und Passwort an.</string>
     <string name="connectors_personal_title">Meine Verbindungen</string>
     <string name="connectors_shared_title">Mit dem Team geteilt</string>
-    <string name="connectors_personal_intro">Verbinde deine eigenen Konten, damit deine Bots und Aufgaben wie du agieren.</string>
+    <string name="connectors_personal_intro">Verbinde deine eigenen Konten, damit deine Bots und Aufträge wie du agieren.</string>
     <string name="connectors_personal_summary_github">Von dir verfasste Commits, PRs und Kommentare.</string>
     <string name="connectors_personal_summary_linear">Von dir verfasste Probleme und Kommentare.</string>
     <string name="connectors_personal_summary_gmail">Lesen, verfassen und versende deine E-Mail.</string>
@@ -80,9 +80,9 @@
     <string name="connectors_personal_connect_another">Verbinde ein anderes Konto</string>
     <string name="connectors_personal_disconnect_failed">%1$s konnte nicht getrennt werden</string>
     <string name="connectors_personal_google_client">Benötigt einen Google OAuth-Client in den Teameinstellungen.</string>
-    <string name="connectors_personal_disconnect_account">%1$s wird getrennt und die Berechtigung beim Anbieter widerrufen. Deine anderen Konten bleiben verbunden. Bots und Aufgaben, die %1$s genutzt haben, müssen ggf. ein anderes Konto wählen.</string>
-    <string name="connectors_personal_disconnect_google">Dein Bots und deine Aufgaben haben keinen Zugriff mehr. Google widerruft die Gewährung, sobald weder Gmail noch Google Drive verbunden sind.</string>
-    <string name="connectors_personal_disconnect_neutral">%1$s ist nicht verbunden. Bots und Aufgaben, die es verwendet haben, verlieren den Zugriff.</string>
+    <string name="connectors_personal_disconnect_account">%1$s wird getrennt und die Berechtigung beim Anbieter widerrufen. Deine anderen Konten bleiben verbunden. Bots und Aufträge, die %1$s genutzt haben, müssen ggf. ein anderes Konto wählen.</string>
+    <string name="connectors_personal_disconnect_google">Deine Bots und deine Aufträge haben keinen Zugriff mehr. Google widerruft die Gewährung, sobald weder Gmail noch Google Drive verbunden sind.</string>
+    <string name="connectors_personal_disconnect_neutral">%1$s ist nicht verbunden. Bots und Aufträge, die es verwendet haben, verlieren den Zugriff.</string>
     <string name="connectors_category_all">Alle</string>
     <string name="connectors_status_connected">Verbunden</string>
     <string name="connectors_available_title">Verfügbar</string>

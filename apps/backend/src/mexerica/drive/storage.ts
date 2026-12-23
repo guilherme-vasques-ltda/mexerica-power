@@ -21,6 +21,8 @@ export type Revision = DriveVersion & {
   folder: string
   template: boolean
   automaticSince?: number
+  /** What its folder was called before a rename, for an editor opened before it (MEP-1825). */
+  formerFolders?: string[]
 }
 /**
  * A comment as the database keeps it: who and when. Its text and quote live in a file next to the

@@ -2,10 +2,13 @@
 import { callJson, teamQuery } from './http.ts'
 
 import type {
+  ApprovalExplanation,
   NativeCuaApprovalSummary,
   ToolApprovalIdentity,
   ToolApprovalResult,
 } from '../../src/api/agent-chat-types.ts'
+
+const EXPLAIN_TIMEOUT_MS = 75_000
 
 export function nativeCuaSummary(
   sessionId: string,
@@ -47,6 +50,37 @@ export function decideToolApproval(
   )
 }
 
+/** Mexerica (MEP-1740): asks for an open question in other words; it is not answered. */
+export function explainDecision(
+  sessionId: string,
+  requestId: string,
+  teamId: string | undefined,
+): Promise<{ ok: boolean }> {
+  return callJson(
+    'POST',
+    `/agent/conversations/${encodeURIComponent(sessionId)}/decisions/${encodeURIComponent(requestId)}/explain${teamQuery(teamId)}`,
+    {},
+  )
+}
+
+/** Mexerica (MEP-1830): a waiting tool call in plain words; it is neither allowed nor rejected. */
+export function explainToolApproval(
+  sessionId: string,
+  waitId: string,
+  teamId: string | undefined,
+  locale: string,
+): Promise<ApprovalExplanation> {
+  const query = teamQuery(teamId)
+
+  return callJson(
+    'POST',
+    `/agent/conversations/${encodeURIComponent(sessionId)}/tool-approvals/${encodeURIComponent(waitId)}/explain${query}${query ? '&' : '?'}locale=${encodeURIComponent(locale)}`,
+    {},
+    // An AI writes it: the server gives it a minute.
+    EXPLAIN_TIMEOUT_MS,
+  )
+}
+
 /** The owner sets an open question aside until `until` (ISO), or brings it back with null. */
 export function snoozeDecision(
   sessionId: string,
@@ -70,6 +104,8 @@ export type DecisionAnswer = {
   answeredIn?: 'inbox'
   /** Mexerica: the earlier question whose answer Berga suggested and the person confirmed. */
   suggestedFrom?: string
+  /** Mexerica: the revision of the question it answers, as the card showed it. */
+  revision?: number
 }
 
 export function answerDecision(

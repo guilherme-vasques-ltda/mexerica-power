@@ -3,10 +3,10 @@
 <resources>
     <string name="fixed_use_passkey">Use a passkey</string>
     <string name="fixed_bot_make_failed">Couldn’t make this a Bot. Try again.</string>
-    <string name="fixed_bot_turn_task_failed">Couldn’t turn this into a Task. Try again.</string>
+    <string name="fixed_bot_turn_task_failed">Couldn’t turn this into a Job. Try again.</string>
     <string name="fixed_bot_open_failed">Couldn’t open this Bot. Try again.</string>
     <string name="fixed_agent_rename_owner_only">Only the owner can rename this agent.</string>
-    <string name="fixed_agent_archive_participant_only">Only someone in this task can archive it.</string>
+    <string name="fixed_agent_archive_participant_only">Only someone in this job can archive it.</string>
     <string name="fixed_title_length">Title must contain 1–120 characters.</string>
     <string name="fixed_attachment_batch_limit">Attachment batch exceeds its size limit.</string>
     <string name="fixed_attachment_file_limit">An attachment exceeds the file size limit.</string>

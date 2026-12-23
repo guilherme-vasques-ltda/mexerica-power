@@ -109,7 +109,7 @@ class ConversationCopyMenuDeviceTest {
                 }
             }
         }
-        compose.onNodeWithContentDescription("Task actions").performClick()
+        compose.onNodeWithContentDescription("Job actions").performClick()
     }
     private fun clipboard() = compose.runOnIdle {
         (compose.activity.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager).primaryClip?.getItemAt(0)?.text?.toString()
@@ -127,7 +127,7 @@ class ConversationCopyMenuDeviceTest {
         render("synthetic-task", bot = false)
         compose.onAllNodesWithText("Share").assertCountEquals(0)
         compose.onNodeWithText("Copy link").assertIsDisplayed()
-        compose.onNodeWithText("Copy task ID").assertIsDisplayed()
+        compose.onNodeWithText("Copy job ID").assertIsDisplayed()
         compose.onNodeWithText("Copy Bot ID").assertDoesNotExist()
         shot("task")
     }
@@ -136,7 +136,7 @@ class ConversationCopyMenuDeviceTest {
         render("synthetic-bot", bot = true)
         compose.onNodeWithText("Copy link").assertIsDisplayed()
         compose.onNodeWithText("Copy Bot ID").assertIsDisplayed()
-        compose.onNodeWithText("Copy task ID").assertDoesNotExist()
+        compose.onNodeWithText("Copy job ID").assertDoesNotExist()
         shot("bot")
     }
 
@@ -144,8 +144,8 @@ class ConversationCopyMenuDeviceTest {
         render("synthetic-task", bot = false)
         compose.onNodeWithText("Copy link").performClick()
         assertEquals(ConversationActions.shareUrl(team, "synthetic-task"), clipboard())
-        compose.onNodeWithContentDescription("Task actions").performClick()
-        compose.onNodeWithText("Copy task ID").performClick()
+        compose.onNodeWithContentDescription("Job actions").performClick()
+        compose.onNodeWithText("Copy job ID").performClick()
         assertEquals("synthetic-task", clipboard())
     }
 
@@ -158,6 +158,6 @@ class ConversationCopyMenuDeviceTest {
     @Test fun eNewChatHasNoCopyItems() {
         render("synthetic-new", bot = false, messages = false)
         compose.onNodeWithText("Copy link").assertDoesNotExist()
-        compose.onNodeWithText("Copy task ID").assertDoesNotExist()
+        compose.onNodeWithText("Copy job ID").assertDoesNotExist()
     }
 }

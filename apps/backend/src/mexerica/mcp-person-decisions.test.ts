@@ -8,9 +8,12 @@ import { mcpResourceUrl } from '@/lib/oauth/metadata'
 import { hashToken, signAccessToken } from '@/lib/oauth/tokens'
 import { useDb } from '@/lib/test/doubles/db'
 import { useIdentity } from '@/lib/test/doubles/identity'
+import { noReservedBots, useReservedBoundary } from '@/lib/test/doubles/reserved-boundary'
 import { FakeCoordinationStore } from '@/lib/test/fake-coordination-store'
 
 import type { ToolHandler } from '@/lib/mcp/protocol'
+
+useReservedBoundary(noReservedBots)
 
 const USER = { id: '507f1f77bcf86cd799439011', email: 'ada@example.com', name: 'Ada' }
 const AGENT = 'nup_agent-token'

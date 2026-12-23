@@ -6,6 +6,7 @@ import { db } from '@/lib/db'
 
 import { DEFAULT_PREFERENCES } from './brief-policy'
 
+import type { BriefAnswer, BriefLearning } from './brief-learning'
 import type { BriefPreferences, BriefSource, MailCategory } from './brief-policy'
 import type { Filter, ObjectId, UpdateFilter } from 'mongodb'
 
@@ -18,6 +19,8 @@ export type BriefPreferencesDoc = BriefScope &
     digestState?: { lastShown?: string; lastActed?: string; ignored: number }
     /** Ids of summary and decision items the person set aside. */
     dismissedIds?: string[]
+    /** What the person's answers taught: ids and answers only. */
+    learning?: BriefLearning
     /**
      * Bumped each time a source is turned off. A signal keeps the revision it was written
      * under, so one written by an event in flight during the revocation never shows again.
@@ -59,6 +62,8 @@ export type BriefSignal = BriefScope & {
   round?: number
   /** Card variants the person set aside: a new phase or count shows again. */
   dismissedIds?: string[]
+  /** The person's answer to one variant of this card. */
+  answered?: { id: string; answer: BriefAnswer }
   receivedAt: Date
   updatedAt: Date
   /** Removed by Mongo once past. */

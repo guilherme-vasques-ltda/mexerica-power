@@ -10,6 +10,11 @@ import type { Connection, RecordPlan } from '../plugins/contract'
 const uuid = z.string().uuid()
 
 export const statusInput = z.object({ planId: uuid }).strict()
+/** The call as the agent sends it: the display label is the Bot's text and never leaves here. */
+export const statusCall = z
+  .object({ planId: uuid, label: z.string().max(200).optional() })
+  .strict()
+  .transform(({ planId }) => ({ planId }))
 const id = z.string().min(1).max(200)
 const authorityShape = z
   .object({
@@ -37,7 +42,7 @@ export function verifiedAuthority(raw: unknown) {
 }
 
 export type Authority = NonNullable<ReturnType<typeof verifiedAuthority>>
-type Audience = Pick<Scope, 'teamId' | 'userId' | 'botId' | 'sessionId'>
+export type Audience = Pick<Scope, 'teamId' | 'userId' | 'botId' | 'sessionId'>
 
 function confirmedStructure(plan: RecordPlan) {
   if (

@@ -4,16 +4,16 @@
     <string name="mexerica_next_prompt_dismiss">Entlassen</string>
     <string name="mexerica_next_prompt_options">Optionen für Vorschläge</string>
     <string name="mexerica_next_prompt_show_here">Auf diesem Gerät anzeigen</string>
-    <string name="mexerica_next_prompt_generate_here">In dieser Aufgabe erstellen</string>
+    <string name="mexerica_next_prompt_generate_here">In diesem Auftrag erstellen</string>
     <string name="mexerica_next_prompt_hide_hint">Ausblenden gilt nur für dich auf diesem Gerät. Es ändert nicht, was andere sehen, und senkt die KI-Nutzung nicht.</string>
-    <string name="mexerica_next_prompt_off_hint">Wenn du das Erstellen ausschaltest, gibt es in dieser Aufgabe für alle keine neuen Vorschläge mehr.</string>
-    <string name="mexerica_next_prompt_off">Vorschläge für die nächste Nachricht sind in dieser Aufgabe aus.</string>
+    <string name="mexerica_next_prompt_off_hint">Wenn du das Erstellen ausschaltest, gibt es in diesem Auftrag für alle keine neuen Vorschläge mehr.</string>
+    <string name="mexerica_next_prompt_off">Vorschläge für die nächste Nachricht sind in diesem Auftrag aus.</string>
     <string name="mexerica_next_prompt_turn_on">Einschalten</string>
     <string name="mexerica_next_prompt_saving">Sparen…</string>
     <string name="mexerica_next_prompt_dismissed">Vorschlag abgelehnt.</string>
     <string name="mexerica_next_prompt_hidden">Vorschläge auf diesem Gerät ausgeblendet. Du kannst sie in den Einstellungen wieder anzeigen.</string>
-    <string name="mexerica_next_prompt_turned_on">Vorschläge für diese Aufgabe eingeschaltet.</string>
-    <string name="mexerica_next_prompt_turned_off">Vorschläge für diese Aufgabe ausgeschaltet.</string>
-    <string name="mexerica_next_prompt_failed">Die Vorschläge dieser Aufgabe konnten nicht geändert werden. Versuch es noch einmal.</string>
-    <string name="mexerica_next_prompt_setting">Die vorgeschlagene nächste Nachricht in Aufgaben auf diesem Gerät anzeigen.</string>
+    <string name="mexerica_next_prompt_turned_on">Vorschläge für diesen Auftrag eingeschaltet.</string>
+    <string name="mexerica_next_prompt_turned_off">Vorschläge für diesen Auftrag ausgeschaltet.</string>
+    <string name="mexerica_next_prompt_failed">Die Vorschläge dieses Auftrags konnten nicht geändert werden. Versuch es noch einmal.</string>
+    <string name="mexerica_next_prompt_setting">Die vorgeschlagene nächste Nachricht in Aufträgen auf diesem Gerät anzeigen.</string>
 </resources>

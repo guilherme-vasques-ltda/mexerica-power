@@ -3,8 +3,8 @@
 <resources>
     <string name="mexerica_home_filter_messages">پیغامات</string>
     <string name="mexerica_home_filter_unread">ان پڑھ</string>
-    <string name="mexerica_home_search_placeholder_messages">Bots، کام اور پیغامات تلاش کریں</string>
-    <string name="mexerica_home_nothing_body_messages">“%1$s” والا کوئی Bot، کام، سوال یا پیغام نہیں</string>
+    <string name="mexerica_home_search_placeholder_messages">Bots، ٹاسک اور پیغامات تلاش کریں</string>
+    <string name="mexerica_home_nothing_body_messages">“%1$s” والا کوئی Bot، ٹاسک، سوال یا پیغام نہیں</string>
     <string name="mexerica_search_failed">پیغامات میں تلاش نہیں ہو سکی۔ اپنا کنکشن چیک کریں۔</string>
     <string name="mexerica_search_indexing">پرانے پیغامات ابھی تلاش میں شامل کیے جا رہے ہیں۔</string>
     <string name="mexerica_search_opening">پیغام تلاش کیا جا رہا ہے…</string>

@@ -47,7 +47,7 @@ export function heldSendShape(args: WaitRequest): UIMessage | null {
     body.resume ||
     body.resumeReason ||
     body.continueAfterInterruption ||
-    body.clientMessageId ||
+    body.sendOnce ||
     body.workspace ||
     context.decisionReplyTo ||
     !message ||

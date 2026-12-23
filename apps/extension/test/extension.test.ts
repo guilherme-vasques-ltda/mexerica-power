@@ -69,7 +69,7 @@ describe('manifest & Chrome Web Store readiness', () => {
       ]),
     )
     expect(manifest.permissions).not.toContain('alarms')
-    expect(manifest.optional_permissions).toEqual(['notifications'])
+    expect(manifest.optional_permissions).toEqual(['notifications', 'downloads'])
     expect(manifest.host_permissions).toEqual(['<all_urls>'])
     expect(manifest.key).toBeUndefined()
 
@@ -397,6 +397,28 @@ describe('network & devtools tracker', () => {
     const all = tracker.read(7)
 
     expect(all.console[0]!.text).not.toContain('mysecretjwt12345')
+  })
+
+  test('requests of a frame or page that is gone stop counting as in flight', () => {
+    const tracker = new NetworkDevtoolsTracker()
+    const request = (requestId: string, frameId: string, loaderId: string) =>
+      tracker.onCdpEvent(
+        7,
+        'Network.requestWillBeSent',
+        { requestId, frameId, loaderId, request: { url: 'https://example.com/' } },
+        1000,
+      )
+
+    request('frame', 'child', 'l1')
+    request('old', 'main', 'l1')
+    request('new', 'main', 'l2')
+    tracker.onCdpEvent(7, 'Page.frameDetached', { frameId: 'child', reason: 'swap' }, 1100)
+    expect(tracker.isQuiet(7, 400, 2000)).toBe(false)
+    tracker.onCdpEvent(7, 'Page.frameNavigated', { frame: { id: 'main', loaderId: 'l2' } }, 1200)
+    expect(tracker.isQuiet(7, 400, 2000)).toBe(false)
+    tracker.onCdpEvent(7, 'Network.loadingFinished', { requestId: 'new' }, 1300)
+    expect(tracker.isQuiet(7, 400, 1600)).toBe(false)
+    expect(tracker.isQuiet(7, 400, 1700)).toBe(true)
   })
 })
 

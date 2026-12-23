@@ -197,12 +197,12 @@ fun ConversationScreen(
         withFrameNanos { }
         repeat(2) { attempt ->
             if (!visible || !session.readAllowed || session.readTranscript != transcript || transcript.messages != session.messages) return@LaunchedEffect
-            val ticket = reads.begin(readTarget, transcript.generation, transcript.seq) ?: return@LaunchedEffect
+            val ticket = reads.begin(readTarget, transcript.generation, transcript.seq, transcript.markVersion) ?: return@LaunchedEffect
             try {
-                val state = store.markRead(session.teamId, session.sessionId, ticket.seq)
+                val state = store.markRead(session.teamId, session.sessionId, ticket.seq, ticket.markVersion)
                 if (reads.accepts(ticket, readTarget, session.readTranscript?.generation ?: -1, session.readAllowed && transcript.messages == session.messages)) {
                     store.applyRead(session.teamId, session.sessionId, ticket.seq, state)
-                    reads.completed(ticket)
+                    if (state.markVersion > ticket.markVersion && state.unread) reads.refused(ticket) else reads.completed(ticket)
                 }
                 return@LaunchedEffect
             } catch (e: kotlinx.coroutines.CancellationException) {
@@ -575,7 +575,9 @@ fun ConversationScreen(
                         session.agentRuntime == null && session.runtimeDeviceLabel == null -> stringResource(R.string.agent_choose_runtime)
                         else -> ai.nuphos.android.model.RuntimeIdentity.detail(session.agentRuntime, session.runtimeDeviceLabel)
                     }
+                    ai.nuphos.android.mexerica.offline.OfflineStrip(session.offline, onDelivered = session::reloadFromServer)
                     ai.nuphos.android.mexerica.voice.VoiceSuspensionNotice(session)
+                    ai.nuphos.android.mexerica.turnpause.ConversationTurnPause(session, Modifier.weight(1f, fill = false))
                     ChatComposer(
                         nextPromptOffer = { session.nextPromptOffer },
                         dismissNextPrompt = session::dismissNextPrompt,
@@ -649,11 +651,12 @@ fun ConversationScreen(
         ToolDetailDialog(part, onDismiss = { toolDetail = null })
     }
     ai.nuphos.android.mexerica.voice.LiveCallHost(session)
+    ai.nuphos.android.mexerica.rewind.RewindHost(session.rewinder)
 }
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun ChatRowView(
+internal fun ChatRowView(
     row: ChatRow,
     session: ChatSession,
     onLink: (String) -> Unit,
@@ -676,9 +679,11 @@ private fun ChatRowView(
             val closing = BotSticker.closing(row.id, row.messageId, session.shownMessages)
             val text = closing?.text ?: row.text
             if (closing == null || text.isNotBlank()) {
-                if (row.reactable) MessageActions(
+                if (row.reactable || session.rewinder.offers(row.messageId)) MessageActions(
                     messageId = row.messageId,
                     session = session,
+                    reactable = row.reactable,
+                    rewindable = true,
                     selectable = !row.streaming && text.isNotBlank(),
                     copyText = text.takeIf { !row.streaming && it.isNotBlank() },
                 ) { selecting ->
@@ -705,7 +710,9 @@ private fun ChatRowView(
             val reference = ai.nuphos.android.model.ThreadReference.from(row.part)
             val card = remember(row.part) { ai.nuphos.android.model.ToolCard.from(row.part) }
             val uiBlock = remember(row.part) { ai.nuphos.android.mexerica.chatui.UiBlock.fromTool(row.part) }
-            if (uiBlock != null) ai.nuphos.android.mexerica.chatui.UiBlockView(uiBlock, onLink)
+            val acted = remember(row.part) { ai.nuphos.android.mexerica.actalone.ActAloneContract.acted(row.part) }
+            if (acted != null) ai.nuphos.android.mexerica.actalone.ActedLine(acted)
+            else if (uiBlock != null) ai.nuphos.android.mexerica.chatui.UiBlockView(uiBlock, onLink)
             else if (row.part.secretRequest != null) SecretCard(row.part, session.reply(after = row.messageId), session)
             else if (row.part.isIntegrationRequest && !isAnswered(session.shownMessages, row.part)) IntegrationCard(row.part, session, onOpenConnectors)
             else if (card != null) ToolCardView(card)
@@ -733,6 +740,7 @@ private fun ChatRowView(
                 Text(stringResource(R.string.chat_memory_updated), modifier = Modifier.padding(start = 6.dp), style = MaterialTheme.typography.labelMedium)
             }
         }
+        is ChatRow.OutsideSignals -> ai.nuphos.android.mexerica.outsidesignals.OutsideSignalsLine(row)
         is ChatRow.MemoryRecall -> MemoryRecallRow(
             row,
             MemoryRecallAccess(
@@ -764,9 +772,11 @@ private fun ChatRowView(
             if (retry != null || report != null) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (retry != null) OutlinedButton(onClick = { if (valid()) session.retryFailedTurn(auth.user?.id) },
                     modifier = Modifier.testTag("failed-turn-retry:${row.id}")) {
-                    Icon(androidx.compose.ui.res.painterResource(R.drawable.failed_turn_retry), null, Modifier.size(16.dp))
-                    Spacer(Modifier.width(6.dp))
-                    Text(stringResource(R.string.failed_turn_retry))
+                    if (!retry.continues) {
+                        Icon(androidx.compose.ui.res.painterResource(R.drawable.failed_turn_retry), null, Modifier.size(16.dp))
+                        Spacer(Modifier.width(6.dp))
+                    }
+                    Text(stringResource(if (retry.continues) R.string.chat_continue else R.string.failed_turn_retry))
                 }
                 if (report != null) OutlinedButton(onClick = copy@{
                     if (!valid()) return@copy
@@ -791,6 +801,7 @@ private fun ChatRowView(
             SignInAskButton(session, row)
         }
         is ChatRow.Reactions -> MessageReactionsRow(row, session)
+        is ChatRow.Rewound -> ai.nuphos.android.mexerica.rewind.RewindNotice(session.rewinder, row.messageId)
         ChatRow.Bottom -> Spacer(Modifier.height(1.dp))
     }
 }
@@ -826,6 +837,8 @@ private fun MessageActions(
     session: ChatSession,
     selectable: Boolean,
     copyText: String? = null,
+    reactable: Boolean = true,
+    rewindable: Boolean = false,
     content: @Composable (selecting: Boolean) -> Unit,
 ) {
     val viewer = LocalAuthSession.current.user?.let { ai.nuphos.android.model.Reactor("user", it.id, it.name) }
@@ -838,6 +851,8 @@ private fun MessageActions(
     val add = stringResource(R.string.reactions_add)
     val selectText = stringResource(R.string.chats_select_text)
     val copy = stringResource(R.string.chats_copy)
+    val rewind = stringResource(R.string.mexerica_rewind_action)
+    val rewinds = rewindable && session.rewinder.offers(messageId)
     val copyToClipboard = {
         copyText?.let { text ->
             val clipboard = context.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
@@ -860,15 +875,16 @@ private fun MessageActions(
         }
         .semantics {
             customActions = listOfNotNull(
-                CustomAccessibilityAction(add) { picking = true; true },
+                if (reactable) CustomAccessibilityAction(add) { picking = true; true } else null,
                 if (copyText != null) CustomAccessibilityAction(copy) { copyToClipboard(); true } else null,
                 if (selectable) CustomAccessibilityAction(selectText) { selecting = true; true } else null,
+                if (rewinds && !session.rewinder.busy) CustomAccessibilityAction(rewind) { session.rewinder.ask(messageId); true } else null,
             )
         }
         .testTag("message-actions:$messageId")) {
         content(selecting)
         DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
-            DropdownMenuItem(text = { Text(add) },
+            if (reactable) DropdownMenuItem(text = { Text(add) },
                 leadingIcon = { Icon(Icons.Outlined.AddReaction, null) },
                 onClick = { menu = false; picking = true }, modifier = Modifier.testTag("message-add-reaction"))
             if (copyText != null) DropdownMenuItem(
@@ -879,6 +895,7 @@ private fun MessageActions(
             )
             if (selectable) DropdownMenuItem(text = { Text(selectText) }, leadingIcon = { Icon(Icons.Outlined.TextFields, null) },
                 onClick = { menu = false; selecting = true }, modifier = Modifier.testTag("message-select-text"))
+            if (rewinds) ai.nuphos.android.mexerica.rewind.RewindMenuItem(session.rewinder, messageId) { menu = false }
         }
     }
     if (picking && viewer != null) ReactionPicker(onPick = { emoji ->
@@ -1116,7 +1133,7 @@ private fun StepRow(
 
 /** A tappable line with a disclosure chevron, as iOS draws its folds: the row's own content and the chevron 6 dp apart. */
 @Composable
-private fun DisclosureLine(expanded: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier, spacing: androidx.compose.ui.unit.Dp = 6.dp, content: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit) {
+internal fun DisclosureLine(expanded: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier, spacing: androidx.compose.ui.unit.Dp = 6.dp, content: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit) {
     val expandedState = stringResource(if (expanded) R.string.chat_expanded else R.string.chat_collapsed)
     Row(modifier.fillMaxWidth().clickable(onClickLabel = stringResource(if (expanded) R.string.chat_collapse else R.string.chat_expand), onClick = onClick)
         .semantics(mergeDescendants = true) { stateDescription = expandedState },
@@ -1125,7 +1142,7 @@ private fun DisclosureLine(expanded: Boolean, onClick: () -> Unit, modifier: Mod
 
 /** iOS: `chevron-right` at caption2 bold, turned a quarter when open, faint when closed. */
 @Composable
-private fun DisclosureChevron(expanded: Boolean) {
+internal fun DisclosureChevron(expanded: Boolean) {
     val turn by androidx.compose.animation.core.animateFloatAsState(if (expanded) 90f else 0f, label = "chevron")
     Icon(painterResource(R.drawable.chat_lucide_chevron_right), null,
         Modifier.size(11.dp).graphicsLayer { rotationZ = turn; alpha = if (expanded) 0.6f else 0.35f }, tint = LocalMuted.current)
@@ -1203,8 +1220,14 @@ private fun ApprovalActions(part: ChatPart.Tool, enabled: Boolean, session: Chat
             Text(reason?.let { stringResource(R.string.chat_authorization_required_reason, it) } ?: stringResource(R.string.chat_authorization_required),
                 style = IosText.footnote, color = body)
         }
-        if (enabled) {
+        val plan = session.planStatusRequest(part.toolCallId)
+        if (enabled && plan != null) {
+            ai.nuphos.android.mexerica.planstatus.PlanStatusActions(plan, !session.readOnly && session.canReply) { session.decidePlanStatus(plan, it) }
+        } else if (enabled) {
             val canAnswer = !session.readOnly && (if (session.isNative) session.canReply else session.canSubmit)
+            part.approval?.takeIf { it.explainable && canAnswer }?.let { approval ->
+                ai.nuphos.android.mexerica.approvalexplain.ApprovalExplain(approval.id) { session.explainApproval(approval.id, it) }
+            }
             val heading = MaterialTheme.colorScheme.primary
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
                 androidx.compose.material3.FilledTonalButton(

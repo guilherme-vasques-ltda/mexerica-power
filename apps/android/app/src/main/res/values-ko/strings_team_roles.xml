@@ -9,7 +9,7 @@
     <string name="team_role_can">할 수 있는 작업</string>
     <string name="team_role_cannot">할 수 없는 작업</string>
     <string name="team_capability_view_team">팀의 멤버, 보드, 대시보드, 연결된 계정 보기</string>
-    <string name="team_capability_chat">봇과 대화하고 태스크에서 작업</string>
+    <string name="team_capability_chat">봇과 대화하고 작업에서 일하기</string>
     <string name="team_capability_query_databases">팀의 데이터베이스에 읽기 전용 쿼리 실행</string>
     <string name="team_capability_use_credentials">팀의 클라우드, Kubernetes, Git 자격 증명 사용</string>
     <string name="team_capability_edit_shared_work">보드, 디자인, 아키텍처 다이어그램, 팀 대시보드 만들기 및 편집</string>

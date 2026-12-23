@@ -85,7 +85,7 @@ async function runTurn(args: {
     const sink = new SlackAgentRunSink(say)
     const outcome = await runner.runAgentForTrigger({
       userId: agent.userId,
-      nuphosToken: signNuphosToken(agent.userId, 60 * 60 * 8),
+      nuphosToken: signNuphosToken(agent.userId, 60 * 60 * 8, agent.sessionId),
       teamId: agent.teamId,
       sessionId: agent.sessionId,
       messages: await buildMessagesForLarkTurn({
@@ -105,7 +105,7 @@ async function runTurn(args: {
     if (sink.terminal() === 'paused') {
       await sink.say(
         pausedTurnKind(outcome.pauseReason) === 'budget-exhausted'
-          ? 'This task needs another turn. Reply here and I will continue.'
+          ? 'This job needs another turn. Reply here and I will continue.'
           : 'This turn stopped before finishing. Reply here to resume.',
       )
     } else if (sink.terminal() === 'error') {

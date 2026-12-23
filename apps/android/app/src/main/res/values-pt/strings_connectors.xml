@@ -62,7 +62,7 @@
     <string name="connectors_error_need_token_or_login">Informe uma chave ou o nome de usuário e a senha.</string>
     <string name="connectors_personal_title">Minhas conexões</string>
     <string name="connectors_shared_title">Compartilhado com a equipe</string>
-    <string name="connectors_personal_intro">Conecte suas próprias contas para que seus Bots e tarefas ajam como você.</string>
+    <string name="connectors_personal_intro">Conecte suas próprias contas para que seus Bots e trabalhos ajam como você.</string>
     <string name="connectors_personal_summary_github">Commits, PRs e comentários feitos por você.</string>
     <string name="connectors_personal_summary_linear">Issues e comentários feitos por você.</string>
     <string name="connectors_personal_summary_gmail">Leia, rascunhe e envie seus e-mails.</string>
@@ -80,9 +80,9 @@
     <string name="connectors_personal_connect_another">Conectar outra conta</string>
     <string name="connectors_personal_disconnect_failed">Não foi possível desconectar %1$s</string>
     <string name="connectors_personal_google_client">Precisa de um cliente OAuth do Google nas configurações da equipe.</string>
-    <string name="connectors_personal_disconnect_account">%1$s foi desconectada e a permissão foi revogada no provedor. Suas outras contas continuam conectadas. Bots e tarefas que usavam %1$s podem precisar escolher outra conta.</string>
-    <string name="connectors_personal_disconnect_google">Seus Bots e tarefas não terão mais acesso. O Google revoga a permissão quando nem o Gmail nem o Google Drive estiverem conectados.</string>
-    <string name="connectors_personal_disconnect_neutral">%1$s foi desconectada. Bots e tarefas que a usavam perdem o acesso.</string>
+    <string name="connectors_personal_disconnect_account">%1$s foi desconectada e a permissão foi revogada no provedor. Suas outras contas continuam conectadas. Bots e trabalhos que usavam %1$s podem precisar escolher outra conta.</string>
+    <string name="connectors_personal_disconnect_google">Seus Bots e trabalhos não terão mais acesso. O Google revoga a permissão quando nem o Gmail nem o Google Drive estiverem conectados.</string>
+    <string name="connectors_personal_disconnect_neutral">%1$s foi desconectada. Bots e trabalhos que a usavam perdem o acesso.</string>
     <string name="connectors_category_all">Todos</string>
     <string name="connectors_status_connected">Conectado</string>
     <string name="connectors_available_title">Disponíveis</string>

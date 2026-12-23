@@ -6,6 +6,7 @@ import { ObjectId } from 'mongodb'
 import { config } from '@/config'
 import { errorHandler } from '@/lib/errors'
 import { useIdentity } from '@/lib/test/doubles/identity'
+import { noReservedBots, useReservedBoundary } from '@/lib/test/doubles/reserved-boundary'
 import { requireAuth } from '@/middleware/auth'
 import { memoryDeps } from '@/mexerica/voice/test-doubles'
 
@@ -17,6 +18,8 @@ import type { TranscriptionPreference } from './preferences'
 import type { TranscriptionKeyDeps } from './routes'
 import type { MexericaTranscriptionSettings } from '@/config/mexerica-transcription'
 import type { Upstream } from '@/mexerica/voice/keys'
+
+useReservedBoundary(noReservedBots)
 
 const owner = { id: new ObjectId().toHexString() }
 const tokens: Record<string, object> = {

@@ -4,7 +4,7 @@ import { config } from '@/config'
 import { AppError } from '@/lib/errors'
 
 import { checkStart, placeSignIn, tooMany } from './accounts'
-import { availableProvider, callbackUri, privateMediaEnabled } from './availability'
+import { availableProvider, privateMediaEnabled, redirectUriFor } from './availability'
 import { clientFor, forgetClient, metadataFailure } from './clients'
 import {
   closeConnection,
@@ -13,7 +13,7 @@ import {
   openGrant,
   sweepAbandoned,
 } from './grants'
-import { currentEntry, stillMember } from './membership'
+import { currentEntry, notMember, stillMember } from './membership'
 import {
   OfficialMcpOAuthError,
   authorizeUrl,
@@ -40,9 +40,6 @@ import type { OfficialMcpConnection, OfficialMcpGrant, OfficialMcpPending } from
 const PENDING_TTL_MS = 10 * 60_000
 const INITIATOR = /^[A-Za-z0-9_-]{32,128}$/u
 
-const notMember = () =>
-  new AppError(403, 'forbidden', 'Only a member of this team can sign in here')
-
 /**
  * Starts a sign-in for the person in this team: another account, or one of theirs again. A newer
  * start replaces an older one. A broad-only provider needs the person's explicit acceptance first.
@@ -55,6 +52,8 @@ export async function startSignIn(
     initiator: string
     acceptBroad?: boolean
     privateMedia?: boolean
+    /** Where the starting Desktop app listens on 127.0.0.1, for a provider that needs it. */
+    loopbackPort?: number
     target?: NonNullable<OfficialMcpPending['target']>
   },
   deps: FlowDeps = {},
@@ -80,7 +79,7 @@ export async function startSignIn(
 
   if (membership === null) throw notMember()
   await checkStart({ ...input, provider }, input.target)
-  const redirectUri = callbackUri(provider)
+  const redirectUri = redirectUriFor(provider, input.loopbackPort)
 
   if (!redirectUri) throw new AppError(404, 'official_mcp_unavailable', 'Not available')
   try {

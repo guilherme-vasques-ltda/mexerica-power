@@ -13,6 +13,9 @@ Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: d
 let stoppedTracks = 0
 let resolvePendingMic: ((stream: MediaStream) => void) | null = null
 let holdNextMic = false
+let micAway = false
+const askedAudio: unknown[] = []
+const errors: string[] = []
 
 function makeStream(): MediaStream {
   return {
@@ -21,6 +24,7 @@ function makeStream(): MediaStream {
         stop: () => {
           stoppedTracks += 1
         },
+        addEventListener: () => {},
       },
     ],
   } as unknown as MediaStream
@@ -31,7 +35,10 @@ Object.defineProperty(globalThis, 'navigator', {
   value: {
     languages: ['en'],
     mediaDevices: {
-      getUserMedia: () => {
+      getUserMedia: ({ audio }: { audio: unknown }) => {
+        askedAudio.push(audio)
+        if (micAway)
+          return Promise.reject(Object.assign(new Error('gone'), { name: 'OverconstrainedError' }))
         if (holdNextMic) {
           holdNextMic = false
 
@@ -81,7 +88,11 @@ Object.defineProperty(globalThis, 'AudioContext', { configurable: true, value: F
 Object.defineProperty(globalThis, 'MediaRecorder', { configurable: true, value: FakeMediaRecorder })
 
 mock.module('../../components/ui/toast', () => ({
-  toast: { info: () => {}, error: () => {}, apiError: () => {} },
+  toast: {
+    info: () => {},
+    error: (_title: string, description?: string) => errors.push(description ?? ''),
+    apiError: () => {},
+  },
 }))
 
 const { claimComposerDrafts, loadComposerDraft } =
@@ -94,12 +105,16 @@ const {
   startDictationSession,
   stopDictationSession,
 } = await import('./dictationSession')
+const { saveMicrophone } = await import('./microphone')
 
 beforeEach(() => {
   dom.localStorage.clear()
   claimComposerDrafts('user-1')
   stoppedTracks = 0
   holdNextMic = false
+  micAway = false
+  askedAudio.length = 0
+  errors.length = 0
   resolvePendingMic = null
   resetDictationSession()
 })
@@ -207,4 +222,25 @@ test('a recorder that throws on stop still turns the microphone off', async () =
   }
   assert.equal(stoppedTracks, 1)
   assert.equal(getDictationSessionSnapshot().phase, 'idle')
+})
+
+test('the chosen microphone is asked for exactly, and its absence is said without recording', async () => {
+  const start = () =>
+    startDictationSession({
+      target: { ownerKey: 'a', draftKey: 't1:a', label: 'A', teamId: 't1' },
+      canSubscribe: true,
+      transcribe: async () => ({ text: 'first', language: 'en' }),
+    })
+
+  saveMicrophone({ id: 'usb-1', label: 'Headset' })
+  await start()
+  assert.equal(getDictationSessionSnapshot().phase, 'recording')
+  cancelDictationSession()
+
+  micAway = true
+  await start()
+  assert.equal(getDictationSessionSnapshot().phase, 'idle')
+  assert.deepEqual(askedAudio, [{ deviceId: { exact: 'usb-1' } }, { deviceId: { exact: 'usb-1' } }])
+  assert.equal(errors.length, 1)
+  assert.match(errors[0]!, /^The microphone you chose is not connected\./)
 })

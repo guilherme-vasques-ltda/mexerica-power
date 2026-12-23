@@ -323,7 +323,7 @@ async function typeInto(input: HTMLInputElement, value: string) {
   })
 }
 
-test('a quick task is only its title, saved in the Inbox with no date even from Today', async () => {
+test('a quick task without a date in its text is only its title, saved in the Inbox with no date even from Today', async () => {
   const { view, applied } = await mountWith(v2)
 
   try {
@@ -348,6 +348,145 @@ test('a quick task is only its title, saved in the Inbox with no date even from 
     assert.doesNotMatch(view.container.textContent, /Comprar pão fictício/u)
     await act(() => button(view.container, 'All').click())
     assert.match(view.container.textContent, /Comprar pão fictício/u)
+  } finally {
+    await view.close()
+  }
+})
+
+const quickInput = (container: ReturnType<typeof dom.document.createElement>) => {
+  const input = container.querySelector<HTMLInputElement>('input[aria-label="Add a task"]')
+
+  assert.ok(input)
+
+  return input
+}
+const pressEnter = (input: HTMLInputElement) =>
+  act(() => {
+    input.form?.dispatchEvent(new dom.Event('submit', { bubbles: true, cancelable: true }) as never)
+  })
+const tag = (container: ReturnType<typeof dom.document.createElement>) =>
+  container.querySelector('.personal-task-quick-date [role="status"]')?.textContent ?? ''
+const removeDate = (container: ReturnType<typeof dom.document.createElement>) =>
+  container.querySelector<HTMLButtonElement>('button[aria-label="Remove date"]')
+const dayAfter = (days: number) => {
+  const date = new Date(`${today()}T00:00:00Z`)
+
+  date.setUTCDate(date.getUTCDate() + days)
+
+  return date.toISOString().slice(0, 10)
+}
+
+test('a quick task shows the date it read and saves the title, day and hour', async () => {
+  const { view, applied } = await mountWith(v2)
+
+  try {
+    const input = quickInput(view.container)
+
+    await typeInto(input, 'Call the sample office')
+    assert.equal(tag(view.container), '')
+    assert.equal(removeDate(view.container), null)
+    await typeInto(input, 'Call the sample office tomorrow at 3pm')
+    assert.match(tag(view.container), /^Date: .*(3:00|15:00)/u)
+    await pressEnter(input)
+    assert.deepEqual(applied[0]?.fields, {
+      title: 'Call the sample office',
+      listId: 'inbox',
+      priority: 'none',
+      due: {
+        date: dayAfter(1),
+        time: '15:00',
+        zone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+      },
+    })
+    assert.match(view.container.textContent, /Saved in Inbox/u)
+    assert.equal(input.value, '')
+    assert.equal(tag(view.container), '')
+  } finally {
+    await view.close()
+  }
+})
+
+test('removing the date keeps the whole text, and another date brings the tag back', async () => {
+  const { view, applied } = await mountWith(v2)
+
+  try {
+    const input = quickInput(view.container)
+
+    await typeInto(input, 'Sample party tomorrow')
+    await act(() => removeDate(view.container)?.click())
+    assert.equal(tag(view.container), '')
+    assert.equal(input.value, 'Sample party tomorrow')
+    assert.equal(dom.document.activeElement, input as never)
+    await typeInto(input, 'The sample party tomorrow')
+    assert.equal(tag(view.container), '')
+    await typeInto(input, 'The sample party today')
+    assert.match(tag(view.container), /^Date: /u)
+    await typeInto(input, 'The sample party tomorrow')
+    assert.equal(tag(view.container), '')
+    await pressEnter(input)
+    assert.equal(applied[0]?.fields?.title, 'The sample party tomorrow')
+    assert.equal(applied[0]?.fields?.due, null)
+    await typeInto(input, 'Another one tomorrow')
+    assert.match(tag(view.container), /^Date: /u)
+  } finally {
+    await view.close()
+  }
+})
+
+test('a refused quick task keeps its text and date, and a second Enter while saving is ignored', async () => {
+  const answer = Promise.withResolvers<unknown>()
+  let writes = 0
+  const view = await mount(async (_, op) => {
+    if (op.kind === 'capability') return ready
+    if (op.kind === 'snapshot') return empty
+    writes += 1
+
+    return answer.promise
+  })
+
+  try {
+    const input = quickInput(view.container)
+
+    await typeInto(input, 'Sample call tomorrow 2:30 am')
+    await pressEnter(input)
+    await pressEnter(input)
+    assert.equal(writes, 1)
+    await act(() =>
+      answer.resolve({
+        ok: false,
+        status: 400,
+        code: 'personal_tasks_clock',
+        offsets: ['-03:00', '-02:00'],
+      }),
+    )
+    assert.match(view.container.querySelector('[role="alert"]')?.textContent ?? '', /twice/u)
+    assert.equal(input.value, 'Sample call tomorrow 2:30 am')
+    assert.match(tag(view.container), /2:30/u)
+  } finally {
+    await view.close()
+  }
+})
+
+test('retrying an unconfirmed quick task clears the field, so it is not added again', async () => {
+  let down = true
+  const view = await mount(async (_, op) => {
+    if (op.kind === 'capability') return ready
+    if (op.kind === 'snapshot') return empty
+
+    return down ? { ok: false, status: 503 } : { ok: true, value: { revision: 1 } }
+  })
+
+  try {
+    const input = quickInput(view.container)
+
+    await typeInto(input, 'Sample call tomorrow')
+    await pressEnter(input)
+    assert.equal(input.value, 'Sample call tomorrow')
+    down = false
+    await focus()
+    await act(() => button(view.container, 'Retry same change').click())
+    assert.equal(input.value, '')
+    assert.match(view.container.textContent, /Saved in Inbox/u)
   } finally {
     await view.close()
   }
@@ -647,6 +786,77 @@ test('delete and archive stay apart from save and complete, and delete still ask
     await act(() => button(view.container, 'Delete task').click())
     assert.match(view.container.textContent, /This cannot be undone/u)
     assert.equal(applied.length, 0)
+  } finally {
+    await view.close()
+  }
+})
+
+test('reserves time for a task without leaving the editor, and only where the server offers it', async () => {
+  const sent: Record<string, unknown>[] = []
+  const blocks: Record<string, unknown>[] = []
+  let offered = true
+  const view = await mount(async (_, op) => {
+    if (op.kind === 'capability')
+      return {
+        ok: true,
+        value: { ...ready.value, features: offered ? ['details', 'blocks'] : ['details'] },
+      }
+    if (op.kind === 'snapshot') return { ok: true, value: { ...saved.value, blocks: [...blocks] } }
+    const { operation } = op as unknown as { operation: Record<string, unknown> }
+
+    sent.push(operation)
+    if (operation.kind === 'block.create')
+      blocks.push({
+        ...(operation.start as object),
+        id: operation.id,
+        rev: 2,
+        taskId: operation.taskId,
+        instant: '2026-12-18T13:00:00.000Z',
+        minutes: operation.minutes,
+        status: 'open',
+      })
+    else blocks.length = 0
+
+    return { ok: true, value: { revision: 2 } }
+  })
+  const edit = async () => {
+    await act(() => button(view.container, 'No date').click())
+    const row = view.container.querySelector<HTMLButtonElement>(
+      '[aria-label="Edit Saved private task"]',
+    )
+
+    assert.ok(row)
+    await act(() => row.click())
+  }
+
+  try {
+    await edit()
+    const title = view.container.querySelector<HTMLInputElement>('input[name="title"]')
+
+    assert.ok(title)
+    title.value = draft
+    await act(() => button(view.container, 'Reserve time').click())
+    await act(() => button(view.container, 'Reserve time').click())
+    assert.equal(sent[0]?.kind, 'block.create')
+    assert.equal(sent[0].taskId, 'synthetic-id')
+    assert.equal(sent[0].minutes, 60)
+    assert.equal(
+      view.container.querySelector<HTMLInputElement>('input[name="title"]')?.value,
+      draft,
+    )
+
+    const remove = view.container.querySelector<HTMLButtonElement>(
+      '[aria-label="Remove reserved time"]',
+    )
+
+    assert.ok(remove)
+    await act(() => remove.click())
+    assert.deepEqual([sent[1]?.kind, sent[1]?.baseRev], ['block.delete', 2])
+    assert.equal(view.container.querySelector('[aria-label="Remove reserved time"]'), null)
+
+    offered = false
+    await focus()
+    assert.doesNotMatch(view.container.textContent, /Reserve time/u)
   } finally {
     await view.close()
   }

@@ -34,4 +34,5 @@
     <string name="mx_server_error_timeout">Der Server hat zu lange gebraucht. Versuche es erneut.</string>
     <string name="mx_server_error_unreachable">Server nicht erreichbar. Versuche es erneut.</string>
     <string name="mx_server_error_credential_key_unavailable">Sicherer Speicher ist auf diesem Server nicht verfügbar. Sag der Person Bescheid, die ihn verwaltet.</string>
+    <string name="mx_server_error_owns_shared_team">Dir gehört ein Team, in dem noch andere Personen sind. Entferne sie zuerst unter Mitglieder oder lösche das Team am Computer unter Einstellungen → Allgemein. Beantrage danach die Löschung deines Kontos erneut.</string>
 </resources>

@@ -7,6 +7,7 @@ import { TRANSCRIPT_SOURCES } from '@/lib/agent/pending-message-types'
 import { localQueues, pendingKey, tryRedis } from '@/lib/agent/pending-messages'
 import { applySlotOrder } from '@/lib/agent/pending-reorder'
 import { bumpLocalMoveEpochs, reorderEpochKey } from '@/lib/agent/pending-replace'
+import { AppError } from '@/lib/errors'
 import { computerWaitBarrier } from '@/mexerica/computer-wait/barrier'
 import { abandonReorderedPromotions } from '@/mexerica/computer-wait/promotion-guards'
 import { withReorderFence } from '@/mexerica/computer-wait/reorder-fence'
@@ -182,17 +183,35 @@ async function rewriteQueue<R>(
   return 'unavailable'
 }
 
+const messageStarted = () =>
+  new AppError(
+    409,
+    'queued_message_started',
+    'The message that already started keeps its place. You can move the ones after it.',
+  )
+
 /** Puts the sender's waiting messages in the order of `ids`: their new order, or why it was refused. */
 export async function reorderOwnQueued(
   queue: QueueOwner,
   userId: string,
   ids: string[],
+  startedStreamId?: string,
 ): Promise<{ result: string[] } | RewriteRefusal> {
   const mine = sentBy(queue.userId, userId)
+  const started = (message: PendingUserMessage | null) =>
+    startedStreamId !== undefined && message?.chat?.streamId === startedStreamId
+  const movable = (message: PendingUserMessage | null): message is PendingUserMessage =>
+    mine(message) && !started(message)
 
   return await rewriteQueue(queue, async (entries) => {
     const barrier = await computerWaitBarrier(queue.userId, queue.sessionId)
-    const next = reorderEntries(entries, mine, ids)
+    const asked = reorderEntries(entries, mine, ids)
+    const running = entries.findIndex((entry) => started(entry.message))
+    const runningMoves = running >= 0 && asked[running] !== entries[running]
+
+    // A send stays listed while its turn starts. An app that no longer shows it does not name it.
+    if (runningMoves && ids.includes(entries[running]?.message?.id ?? '')) throw messageStarted()
+    const next = runningMoves ? reorderEntries(entries, movable, ids) : asked
 
     // Mexerica (MEP-796): a held send keeps its place, and nothing moves past it.
     const moved = next.flatMap((entry, index) => (entry === entries[index] ? [] : [index]))

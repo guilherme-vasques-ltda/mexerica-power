@@ -687,26 +687,97 @@ test('Duplex settles at the final provider duration without changing the local c
   assert.equal(r.live.snapshot()?.broadcast.spentMicroUsd, 24_000)
 })
 
-test('a second tool while one runs is refused as busy, and a tool while paused as live_paused', async (t) => {
-  let release: () => void = () => {}
+test('steps asked for together run in order, a failure skips the ones behind it, and a tool while paused is live_paused', async (t) => {
+  const releases: ((ok: boolean) => void)[] = []
+  const ran: string[] = []
   const r = rig({
-    tool: () =>
+    tool: (_snapshot, _grant, { id }) =>
       new Promise((resolve) => {
-        release = () => resolve({ ok: true })
+        ran.push(id)
+        releases.push((ok) => resolve(ok ? { ok: true } : { ok: false, reason: 'target_changed' }))
       }),
   })
+  const settled = () => new Promise((resolve) => setImmediate(resolve))
 
   t.after(() => r.live.dispose())
   assert.ok((await r.live.command(start)).ok)
   const call = { id: 't1', tool: 'show' as const, input: {} }
-  const first = r.provider().tool(call)
+  const [first, second, third] = ['t1', 't2', 't3'].map((id) => r.provider().tool({ ...call, id }))
 
-  assert.deepEqual(await r.provider().tool({ ...call, id: 't2' }), { ok: false, reason: 'busy' })
-  release()
+  await settled()
+  assert.deepEqual(ran, ['t1'])
+  releases[0]!(true)
   assert.deepEqual(await first, { ok: true })
+  await settled()
+  assert.deepEqual(ran, ['t1', 't2'])
+  releases[1]!(false)
+  assert.deepEqual(await second, { ok: false, reason: 'target_changed' })
+  assert.deepEqual(await third, { ok: false, reason: 'busy' })
+  const next = r.provider().tool({ ...call, id: 't4' })
+
+  await settled()
+  assert.deepEqual(ran, ['t1', 't2', 't4'], 'the next request runs after a failure')
+  releases[2]!(true)
+  assert.deepEqual(await next, { ok: true })
+  const queued = Array.from({ length: 9 }, (_, n) =>
+    r.provider().tool({ ...call, id: 'q' + String(n) }),
+  )
+
+  assert.deepEqual(await queued[8], { ok: false, reason: 'busy' }, 'the line has a limit')
   r.block('window_lost')
-  assert.deepEqual(await r.provider().tool({ ...call, id: 't3' }), {
+  await settled()
+  releases[3]!(true)
+  assert.deepEqual(await queued[1], { ok: false, reason: 'live_paused' })
+  assert.equal(ran.length, 4, 'nothing queued runs once Live paused')
+  assert.deepEqual(await r.provider().tool({ ...call, id: 't5' }), {
     ok: false,
     reason: 'live_paused',
   })
+})
+
+test('a step not confirmed lets the next one run, except typing, whose text may be cut, and keys, which follow the focus', async (t) => {
+  let ran: string[] = []
+  const r = rig({
+    tool: async (_snapshot, _grant, { input }) => {
+      const { action, sure } = input as { action: string; sure?: boolean }
+
+      ran.push(action)
+
+      return sure ? { ok: true } : { ok: false, reason: 'unconfirmed' }
+    },
+  })
+
+  t.after(() => r.live.dispose())
+  assert.ok((await r.live.command(start)).ok)
+  const together = async (...inputs: { action: string; keys?: string; sure?: boolean }[]) => {
+    ran = []
+    await Promise.all(
+      inputs.map((input, n) => r.provider().tool({ id: 's' + String(n), tool: 'act', input })),
+    )
+
+    return ran
+  }
+  const all = { action: 'keys', keys: 'cmd+a' }
+  const erase = { action: 'keys', keys: 'delete' }
+
+  assert.deepEqual(await together({ action: 'click' }, { action: 'click' }), ['click', 'click'])
+  assert.deepEqual(await together({ action: 'type' }, { action: 'click' }), ['type'])
+  for (const action of ['click', 'right_click', 'scroll', 'type', 'open_app', 'switch_app'])
+    assert.deepEqual(await together({ action }, all, erase), [action])
+  assert.deepEqual(
+    await together({ action: 'click' }, { action: 'window_scroll', sure: true }, all),
+    ['click', 'window_scroll'],
+    'a scroll in between proves nothing about the focus',
+  )
+  assert.deepEqual(await together({ action: 'click', sure: true }, all, erase), [
+    'click',
+    'keys',
+    'keys',
+  ])
+  assert.deepEqual(await together({ action: 'window_scroll' }, all, erase), [
+    'window_scroll',
+    'keys',
+    'keys',
+  ])
+  assert.deepEqual(await together(all), ['keys'], 'the hold ends with the steps asked together')
 })

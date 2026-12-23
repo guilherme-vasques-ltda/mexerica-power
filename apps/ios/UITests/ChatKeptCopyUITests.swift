@@ -75,7 +75,7 @@ final class ChatKeptCopyUITests: XCTestCase {
         let enabled = XCTNSPredicateExpectation(predicate: NSPredicate(format: "isEnabled == true"), object: send)
         XCTAssertEqual(XCTWaiter().wait(for: [enabled], timeout: 20), .completed, "The secret stayed unsendable after the read")
         send.tap()
-        XCTAssertTrue(app.staticTexts["PREVIEW_TOKEN saved on the task's runtime."].waitForExistence(timeout: 10), "The secret was not saved")
+        XCTAssertTrue(app.staticTexts["PREVIEW_TOKEN saved on the job's runtime."].waitForExistence(timeout: 10), "The secret was not saved")
         attach("secret-sent")
         XCTAssertNotNil(posted(within: 20), "The secret's reply never reached the agent")
     }
@@ -157,7 +157,7 @@ final class ChatKeptCopyUITests: XCTestCase {
         app.launchEnvironment = ["NUPHOS_PREVIEW_RESPONSES": live.path, "NUPHOS_PREVIEW_LAUNCH_CACHE": run,
                                  "NUPHOS_PREVIEW_REQUESTS": requests.path]
         app.launch()
-        let tasks = app.tabBars.buttons["Tasks"].firstMatch
+        let tasks = app.tabBars.buttons["Jobs"].firstMatch
         XCTAssertTrue(tasks.waitForExistence(timeout: 15))
         tasks.tap()
     }

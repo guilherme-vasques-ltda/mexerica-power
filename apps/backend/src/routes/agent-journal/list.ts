@@ -5,6 +5,7 @@ import { db } from '@/lib/db'
 import { AppError } from '@/lib/errors'
 import { JOURNAL_COLLECTION } from '@/lib/journal'
 import { SEAL_STATE_COLLECTION } from '@/lib/journal/sealer'
+import { withoutHiddenSessions } from '@/lib/identity/token-team-scope'
 import { resolveVerifiedTeamId } from '@/routes/agent'
 import { listAuditEventsView } from '@/routes/agent-journal/list-events'
 import {
@@ -50,6 +51,9 @@ export function registerAgentJournalListRoute(agentJournal: Hono<{ Variables: Au
       scope === 'team'
         ? { 'actor.teamId': teamId }
         : { 'actor.userId': userId, ...(teamId ? { 'actor.teamId': teamId } : {}) }
+
+    // Mexerica (MEP-1574): an agent sees nothing of what is reserved from it, its own person's included.
+    Object.assign(base, withoutHiddenSessions())
     const filterUserId = c.req.query('userId')
 
     if (filterUserId) {

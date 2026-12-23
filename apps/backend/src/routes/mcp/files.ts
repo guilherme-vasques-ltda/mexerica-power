@@ -5,6 +5,7 @@ import { getReadableConversation } from '@/lib/agent/db'
 import { AppError } from '@/lib/errors'
 import { listSessionDownloadsSince } from '@/lib/file-transfer/service'
 import { toolError, toolResult } from '@/lib/mcp/protocol'
+import { mcpMayReach } from '@/routes/mcp/reserved'
 
 import type { ToolResult } from '@/lib/mcp/protocol'
 import type { McpCallContext } from '@/routes/mcp/types'
@@ -24,7 +25,8 @@ export async function nuphosFiles(
   const { session_id: sessionId, limit } = parsed.data
   const conversation = await getReadableConversation(sessionId, ctx.userId)
 
-  if (!conversation?.teamId) return toolError(`Session not found: ${sessionId}`)
+  if (!conversation?.teamId || !(await mcpMayReach(ctx, conversation.sessionId)))
+    return toolError(`Session not found: ${sessionId}`)
   try {
     const groups = await listSessionDownloadsSince({
       teamId: new ObjectId(conversation.teamId),

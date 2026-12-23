@@ -1,12 +1,13 @@
 // Moves a conversation's messages out of the transcript and back into it (MEP-1551).
 import { agentMessages } from '@/lib/agent/db/shared'
 import { logError } from '@/lib/observability'
-import { deleteIndexedMessages, indexMessageBatch } from '@/mexerica/search/indexer'
+import { deleteIndexedMessages } from '@/mexerica/search/forget-texts'
+import { indexMessageBatch } from '@/mexerica/search/indexer'
 
 import { rewoundMessages } from './store'
 
 import type { AgentMessage } from '@/lib/agent/db/shared'
-import type { ClientSession } from 'mongodb'
+import type { ClientSession, Filter } from 'mongodb'
 import type { Rewindable } from './rules'
 import type { AsideState } from './store'
 
@@ -14,14 +15,14 @@ const BATCH = 200
 
 export const scopeOf = ({ sessionId, userId }: Rewindable) => ({ sessionId, userId })
 
-/** Moves every message after `anchorIndex` out, under `rewindId`. Returns their ids. */
+/** Moves the messages of `current` that match `which` out, under `rewindId`. Returns their ids. */
 export async function takeOut(
   current: Rewindable,
-  anchorIndex: number,
+  which: Filter<AgentMessage>,
   rewindId: string,
   session: ClientSession,
 ): Promise<string[]> {
-  const after = { ...scopeOf(current), index: { $gt: anchorIndex } }
+  const after = { ...scopeOf(current), ...which }
   const ids: string[] = []
   let batch: AgentMessage[] = []
   const flush = async () => {
@@ -44,14 +45,18 @@ export async function takeOut(
   return ids
 }
 
-/** Moves the messages of `rewindId` back, exactly as they were. */
-export async function putBack(rewindId: string, session: ClientSession): Promise<number> {
+/** Moves the messages of `rewindId` back, exactly as they were. Returns how many the shown one got. */
+export async function putBack(
+  rewindId: string,
+  shown: Rewindable,
+  session: ClientSession,
+): Promise<number> {
   let count = 0
   let batch: AgentMessage[] = []
   const flush = async () => {
     if (batch.length === 0) return
     await agentMessages().insertMany(batch, { session })
-    count += batch.length
+    count += batch.filter(({ sessionId }) => sessionId === shown.sessionId).length
     batch = []
   }
 
@@ -90,7 +95,9 @@ export async function syncSearch(current: Rewindable, gone: string[], backAfter?
   const { sessionId, teamId, userId } = current
 
   try {
-    if (gone.length > 0) await deleteIndexedMessages({ sessionId, teamId, messageIds: gone })
+    // What is set aside can come back, so the text of its files stays with it.
+    if (gone.length > 0)
+      await deleteIndexedMessages({ sessionId, teamId, messageIds: gone, keepTexts: true })
     if (backAfter === undefined) return
     const { source, trigger } = (current.metadata ?? {}) as { source?: string; trigger?: object }
     const index = (messages: AgentMessage[]) =>

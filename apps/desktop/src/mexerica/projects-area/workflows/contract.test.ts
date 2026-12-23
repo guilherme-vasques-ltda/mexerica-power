@@ -268,6 +268,7 @@ test('every workflow route the app asks for is one the server declares', async (
     { kind: 'startWorkflowRun', projectId, workflowId },
     { kind: 'stoppedAutomations', projectId },
     { kind: 'decideWorkflowRun', projectId, runId, decision: 'approve' },
+    { kind: 'recoverWorkflowRun', projectId, runId, choice: 'skip', version: 1 },
     { kind: 'pauseWorkflowRun', projectId, runId },
     { kind: 'resumeWorkflowRun', projectId, runId },
     { kind: 'cancelWorkflowRun', projectId, runId },
@@ -345,6 +346,88 @@ test('a repair reads back, and what only a newer server knows never breaks the p
     { ...repairStage, kind: 'from-the-future' },
   ])
     assert.deepEqual(parseWorkflow({ ...workflow, stages: [stage] })?.stages, [unknown])
+})
+
+test('a choice after a failed step crosses only with the version seen and a bounded guidance', () => {
+  const op = { kind: 'recoverWorkflowRun', projectId, runId, version: 7 } as const
+
+  assert.deepEqual(workflowsRequest(team, { ...op, choice: 'retry', guidance: 'Shorter' }), {
+    method: 'POST',
+    path: `${base}/runs/${runId}/recover`,
+    body: { choice: 'retry', version: 7, guidance: 'Shorter' },
+  })
+  assert.deepEqual(workflowsRequest(team, { ...op, choice: 'confirm' }).body, {
+    choice: 'confirm',
+    version: 7,
+  })
+  const handoff = { choice: 'handoff', sessionId: 's2', guidance: 'Shorter' } as const
+
+  assert.deepEqual(workflowsRequest(team, { ...op, ...handoff }).body, { ...handoff, version: 7 })
+  for (const bad of [
+    { choice: 'cancel' },
+    { choice: 'skip', version: undefined },
+    { choice: 'skip', guidance: 'x' },
+    { choice: 'retry', guidance: 'x'.repeat(501) },
+    { choice: 'handoff' },
+    { choice: 'handoff', sessionId: ' ' },
+    { choice: 'handoff', sessionId: 'x'.repeat(129) },
+    { choice: 'retry', sessionId: 's2' },
+  ])
+    assert.throws(() => workflowsRequest(team, { ...op, ...bad } as never))
+})
+
+test('a step handed over reads back, and a row it does not know is left out', () => {
+  const read = parseWorkflowRun({
+    ...run,
+    stepBots: [
+      { stageKey: 'a', sessionId: 's2' },
+      { stageKey: 'b', sessionId: null },
+      { stageKey: 'c', sessionId: '' },
+      { sessionId: 's3' },
+    ],
+  })
+
+  assert.deepEqual(read?.stepBots, [
+    { stageKey: 'a', sessionId: 's2' },
+    { stageKey: 'b', sessionId: null },
+    { stageKey: 'c', sessionId: null },
+  ])
+  assert.deepEqual(parseWorkflowRun({ ...run, stepBots: [] }), run)
+})
+
+test('a failed step reads back; an older server and a newer cause never break the page', () => {
+  const failure = {
+    stageKey: 'work',
+    cause: 'reported',
+    said: 'No access',
+    version: 7,
+    choices: ['retry', 'skip', 'confirm', 'cancel'],
+    canGuide: true,
+  }
+  const setAside = [{ stageKey: 'plan', choice: 'skip' }]
+  const read = parseWorkflowRun({ ...run, status: 'paused', failure, setAside })
+
+  assert.deepEqual(read?.failure, failure)
+  assert.deepEqual(read?.setAside, setAside)
+  assert.deepEqual(parseWorkflowRun({ ...run, failure: null, setAside: [] }), run)
+  assert.deepEqual(
+    parseWorkflowRun({
+      ...run,
+      failure: {
+        ...failure,
+        cause: 'from-the-future',
+        said: ' ',
+        choices: ['skip', 'explode'],
+        canGuide: 'yes',
+      },
+      setAside: [...setAside, { stageKey: 'x', choice: 'explode' }],
+    })?.failure,
+    { ...failure, cause: 'unknown', said: null, choices: ['skip'], canGuide: false },
+  )
+  assert.equal(
+    parseWorkflowRun({ ...run, failure: { ...failure, version: 'x' } })?.failure,
+    undefined,
+  )
 })
 
 test('stopped automations keep only well-formed entries', () => {

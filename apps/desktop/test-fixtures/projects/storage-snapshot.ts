@@ -59,10 +59,10 @@ export async function storageSnapshot() {
       )
 
     await save('club', 24)
-    const { receipt } = await save('study', 16)
+    await save('study', 16)
     const view = service()
 
-    return { databases: view.measure(), rows: view.records(), openId: receipt.id }
+    return { databases: view.measure(), rows: view.records() }
   } finally {
     rmSync(host, { recursive: true, force: true })
   }

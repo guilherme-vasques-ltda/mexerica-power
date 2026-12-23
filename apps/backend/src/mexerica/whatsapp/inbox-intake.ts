@@ -110,15 +110,27 @@ export async function receiveMessage(
       : {}),
   })
 
-  // Media of a chat the bot may not read is never fetched, transcribed or saved to its storage.
-  if (stored && !history && groupAllowed && event.media && !event.fromMe) {
-    await Promise.all([
-      deps.transcribe?.(number, event).catch(() => {}),
-      deps.store?.(number, event).catch(() => {}),
-    ])
-  }
+  if (stored && !history) await takeMedia(deps, number, event)
 
   return stored
+}
+
+/**
+ * Transcribes and saves the media of one message just stored, as its owner chose. Media of a chat
+ * the bot may not read is never fetched, transcribed or saved to its storage.
+ */
+export async function takeMedia(
+  deps: Pick<IntakeDeps, 'transcribe' | 'store'>,
+  number: WhatsappNumber,
+  event: BridgeEvents['message.received'],
+): Promise<void> {
+  const groupAllowed = !event.group || readSettings(number.settings).power === 'reply-groups'
+
+  if (!groupAllowed || !event.media || event.fromMe) return
+  await Promise.all([
+    deps.transcribe?.(number, event).catch(() => {}),
+    deps.store?.(number, event).catch(() => {}),
+  ])
 }
 
 /** A failure's fixed name for the log: an error code or class, never its message. */
@@ -166,7 +178,8 @@ export function historyIntakeOf(deps: ListenerDeps) {
 
 /**
  * The sweep's inbox upkeep, run once per sweep even with no number left: finishes deleting retired
- * inboxes, then applies each number's retention. A failure never stops the rest of the sweep.
+ * inboxes, then applies each number's retention, unless `retention` gives none. A failure never
+ * stops the rest of the sweep.
  */
 export async function sweepInbox(
   deps: {
@@ -174,12 +187,15 @@ export async function sweepInbox(
     inbox?: Pick<Inbox, 'expire' | 'cleanRetired'>
   },
   now: Date,
+  retention: (number: WhatsappNumber) => number | null = retentionOf,
 ): Promise<void> {
   const { inbox } = deps
 
   if (!inbox) return
   await inbox.cleanRetired(now).catch(() => {})
   for await (const number of deps.numbers.all()) {
-    await inbox.expire(number.botId, retentionOf(number), now).catch(() => {})
+    const days = retention(number)
+
+    if (days !== null) await inbox.expire(number.botId, days, now).catch(() => {})
   }
 }

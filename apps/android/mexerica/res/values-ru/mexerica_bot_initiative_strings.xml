@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Texts of the card that lets a Bot write first (MEP-1769). -->
+<resources>
+    <string name="mexerica_bot_initiative_title">Начинать разговор</string>
+    <string name="mexerica_bot_initiative_switch">Разрешить этому Bot писать первым</string>
+    <string name="mexerica_bot_initiative_about">Только о своей работе: вопрос, который ждёт вас, готовая работа или срок. Он только говорит и никогда не действует сам.</string>
+    <string name="mexerica_bot_initiative_unavailable">Только для Bot, у которого есть личный чат с вами.</string>
+    <string name="mexerica_bot_initiative_deleting">Ваш аккаунт удаляется, поэтому этот Bot вам не пишет.</string>
+    <string name="mexerica_bot_initiative_gave_up">Выключено после %1$d сообщений без вашего ответа.</string>
+    <string name="mexerica_bot_initiative_limits">До %1$d сообщений в день и до %2$d в день от всех ваших Bot вместе.</string>
+    <string name="mexerica_bot_initiative_quiet">Тихие часы</string>
+    <string name="mexerica_bot_initiative_unread">Не удалось загрузить эту настройку.</string>
+</resources>
