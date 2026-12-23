@@ -15,11 +15,11 @@ const say = (line) => { console.log(line); lines.push(line); writeFileSync(path.
 const check = (name, ok, extra = '') => { say(`${ok ? 'ok  ' : 'FAIL'} ${name} ${extra}`); if (!ok) process.exitCode = 1 }
 const win = process.platform === 'win32', mac = process.platform === 'darwin'
 const src = fileURLToPath(new URL('../../../local-runtime/chrome-link/', import.meta.url))
-const HOST = 'app.mexerica.chrome_link_proof', FOLDER = 'MexericaLinkProof'
+const HOST = 'app.mexerica.chrome_link_proof', FOLDER = 'Mexerica'
 
-function extension(dir, name) {
+function extension(dir, name, key) {
   const { publicKey } = generateKeyPairSync('rsa', { modulusLength: 2048 })
-  const der = publicKey.export({ type: 'spki', format: 'der' })
+  const der = key ? Buffer.from(key, 'base64') : publicKey.export({ type: 'spki', format: 'der' })
   const id = [...createHash('sha256').update(der).digest('hex').slice(0, 32)].map((c) => String.fromCharCode(97 + parseInt(c, 16))).join('')
   mkdirSync(dir, { recursive: true })
   writeFileSync(path.join(dir, 'manifest.json'), JSON.stringify({ manifest_version: 3, name, version: '1', key: der.toString('base64'), permissions: ['nativeMessaging'] }))
@@ -27,14 +27,33 @@ function extension(dir, name) {
   return { id, dir }
 }
 const root = mkdtempSync(path.join(os.tmpdir(), 'mxl-'))
-const ours = extension(path.join(root, 'ours'), 'Ours'), other = extension(path.join(root, 'other'), 'Other')
-const exe = path.join(root, win ? 'chrome-link.exe' : 'chrome-link')
-if (mac) { try { execFileSync('go', ['version']) } catch { execFileSync('brew', ['install', 'go'], { stdio: 'inherit' }) } }
-say(`${process.platform} ${process.arch} ${os.release()} ${execFileSync('go', ['version']).toString().trim()}`)
-execFileSync('go', ['build', '-trimpath', `-ldflags=-s -w -X main.extensionID=${ours.id} -X main.appFolder=${FOLDER}`, '-o', exe, '.'], { cwd: src, env: { ...process.env, CGO_ENABLED: '0' }, stdio: 'inherit' })
+const ours = extension(path.join(root, 'ours'), 'Ours', 'MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAsk/qluOAMSVqnon4uYafDwCm0iFDGRnDvpQHULwRpNyB+824qXhyZnvr2rTYOFtEpeuNCFeCYoU1ZmtRZ0xrw1yiiZlYmVZltTTW72sAOjhmen9RjBmqNpzSXRvVV5Y/H9IcD22GUgv8NfXLvGrgqrn/QLNCKRxIwiI/OoclF4ctGrpiUgBAWcipYMme/YH/3TqZ0a/Be5mAELTw9Wz8tzhV6Wv49PXjPzJNsLqx3j4KrFx4xuxiDCa0zyKteg8/0GVYaTaVhhK8DHHrK8hQM/Z5lc9O9YQwn+mAzJ1EH1/g8Qvc2auV7nUyMckCklj4VK0uBEVNfKdUAQwupeG9owIDAQAB'), other = extension(path.join(root, 'other'), 'Other')
+const repo = fileURLToPath(new URL('../../../../../', import.meta.url)), desktop = path.join(repo, 'apps/desktop')
+const sh = (cmd, cwd = desktop) => { console.log('$ ' + cmd); execFileSync(win ? 'bash' : 'sh', ['-c', cmd], { cwd, stdio: 'inherit', env: { ...process.env, CSC_IDENTITY_AUTO_DISCOVERY: 'false' } }) }
+let exe = process.env.LINK_EXE
+if (!exe) {
+  if (mac) { try { execFileSync('go', ['version']) } catch { sh('brew install go') } }
+  sh('git sparse-checkout disable', repo)
+  sh('npm install -g pnpm@10 && pnpm install --frozen-lockfile')
+  sh(`node local-runtime/prepare.mjs --targets ${process.platform}-${process.arch} --no-openab`)
+  sh('pnpm exec vite build')
+  sh(win ? 'pnpm exec electron-builder --win nsis:x64 --publish never' : `pnpm exec electron-builder --mac --${process.arch} --dir --publish never -c.mac.identity=- -c.mac.notarize=false`)
+  if (win) {
+    sh('ls -l release/*.exe')
+    execFileSync('powershell', ['-NoProfile', '-Command', "$f = Get-ChildItem release\\*.exe | Select-Object -First 1; $p = Start-Process -FilePath $f.FullName -ArgumentList '/S' -Wait -PassThru; exit $p.ExitCode"], { cwd: desktop, stdio: 'inherit' })
+    exe = path.join(process.env.LOCALAPPDATA, 'Programs/Mexerica/resources/local-runtime/chrome-link.exe')
+  } else {
+    execFileSync('ditto', [path.join(desktop, `release/mac-${process.arch}/Mexerica.app`), '/Applications/Mexerica.app'])
+    exe = '/Applications/Mexerica.app/Contents/Resources/local-runtime/chrome-link'
+  }
+}
+check('the installed app carries the program', existsSync(exe), exe)
+check('and its licence', existsSync(path.join(path.dirname(exe), 'chrome-link-LICENSE.txt')))
 if (mac) {
-  execFileSync('codesign', ['--force', '--options', 'runtime', '--sign', '-', exe])
-  say(execFileSync('sh', ['-c', `codesign -dv "${exe}" 2>&1 | grep -i flags`]).toString().trim())
+  say(execFileSync('sh', ['-c', `codesign -dv "${exe}" 2>&1 | grep -iE "flags|identifier"`]).toString().trim())
+  execFileSync('codesign', ['--verify', '--strict', exe]); check('its signature verifies', true)
+  let whole = 'ok'; try { execFileSync('codesign', ['--verify', '--deep', '--strict', '/Applications/Mexerica.app']) } catch (e) { whole = String(e.stderr) }
+  check('the whole app verifies with it inside', whole === 'ok', whole)
 }
 const profile = path.join(root, 'profile')
 const manifest = { name: HOST, description: 'proof', path: exe, type: 'stdio', allowed_origins: [`chrome-extension://${ours.id}/`] }
@@ -123,6 +142,6 @@ try {
 } catch (error) { check('proof ran', false, String(error)) } finally {
   browser.kill(); app.close()
   if (win) execFileSync('reg', ['delete', `HKCU\\Software\\Google\\Chrome\\NativeMessagingHosts\\${HOST}`, '/f'])
-  rmSync(path.join(config, FOLDER), { recursive: true, force: true })
+  rmSync(appDir, { recursive: true, force: true })
   setTimeout(() => process.exit(), 1500)
 }
