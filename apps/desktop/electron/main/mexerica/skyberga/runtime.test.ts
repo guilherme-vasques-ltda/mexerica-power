@@ -676,6 +676,50 @@ const quickTarget = {
   surfaceIdentity: surface.identity,
 }
 
+test('a finished browser step frees the watchdog and keeps the browser open', async () => {
+  const ops: Record<string, unknown>[] = []
+  let discarded = 0
+  const f = runtimeFixture({
+    prepareDispatch: async () => ({
+      child: { pid: 5151, exitCode: null, signalCode: null } as unknown as ChildProcess,
+      send: async () => 'verified' as const,
+      discard: () => {
+        discarded++
+      },
+    }),
+  })
+
+  ;(f.watchdogs[0] as unknown as { stdin: PassThrough }).stdin.on('data', (data) => {
+    for (const line of String(data).split('\n').filter(Boolean)) ops.push(JSON.parse(line))
+  })
+  try {
+    await f.start()
+    await f.command('setMode', { mode: 'act' })
+    await tick()
+    const pending = f.runtime.submit(f.intent('click'), 'turn')
+
+    await tick()
+    const waiting = f.runtime.controller.snapshot(owner)
+
+    assert.ok(waiting?.state === 'awaiting_approval')
+    await f.command('respondApproval', {
+      ticketId: waiting.approval.ticketId,
+      decision: 'approve',
+    })
+    assert.equal((await pending).status, 'completed')
+    assert.deepEqual(
+      ops.filter(({ op }) => op === 'arm' || op === 'disarm').map(({ op, pid }) => [op, pid]),
+      [
+        ['arm', 5151],
+        ['disarm', 5151],
+      ],
+    )
+    assert.equal(discarded, 0)
+  } finally {
+    f.runtime.dispose()
+  }
+})
+
 test('Quick keys arm the watchdog for the executor tag, send once and disarm', async () => {
   const f = quickFixture({
     verification: 'unknown',

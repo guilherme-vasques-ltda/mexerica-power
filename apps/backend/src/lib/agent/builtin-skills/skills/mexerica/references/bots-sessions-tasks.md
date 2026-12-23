@@ -169,6 +169,19 @@ For a built-in provider, both the server and the connected Desktop must support 
   - **Generate in this Job** appears only for the Job owner. Turning it off stops new suggestions for everyone in that Job, from future replies on (not an answer already in progress). The switch changes only after the server confirms; if it fails, a short message asks you to try again and nothing changes. While generation is off, the owner sees **Next-message suggestions are off in this Job.** with **Turn on** above the empty box.
 - Older servers do not offer the **Generate in this Job** control; suggestions they send still appear and can be hidden. Bots, channels, group chats, archived Jobs and AIs that do not support next-message suggestions do not show them.
 
+## A Bot that starts a conversation (Desktop)
+
+A person can let one of their Bots write to them first. It is **off** for every Bot until its owner turns it on: open the Bot's settings (**Settings → Bots**, or the Bot's details in its chat) → **Start conversations** → **Let this Bot write to you first**. A Bot cannot turn this on for itself.
+
+- **When it writes:** only about its own work: a question that has waited 2 hours for the person, a finished job nobody went back to for an hour, or a deadline it agreed to follow that comes within 24 hours. "We have not talked in a while" is never a reason, and staying quiet is the normal result.
+- **It only talks:** the message is text in the private chat between the Bot and the person. No tool runs and nothing is sent anywhere else. Never in a group, and not for a public or archived Bot or for Berga.
+- **Limits:** up to 4 messages a day per Bot and 6 a day for the person from all their Bots together. AI decides whether to write, up to 4 checks a day per Bot, and those checks count in the usual AI usage. With nothing concrete to say, no AI is used.
+- **Quiet:** it respects the Bot's **Quiet hours** (10 PM to 8 AM until changed), the person's own quiet hours, Focus and **Do not disturb**.
+- **No answer:** it waits 1 day, then 2, then 4. After 3 messages in a row without an answer it turns itself off, and the settings say so. Any message from the person in that chat starts the count again.
+- **See what it would say now → Test** shows the message without sending it and uses one of the day's AI checks. **Latest decisions** shows when it wrote or stayed quiet, and why.
+- **In the chat:** under a message it started, **Why did I get this?** shows the reason and **Stop starting conversations** turns it off.
+- **Phones:** the message and its notification arrive on iPhone and Android, but turning this on or off is on Desktop only for now. With a server that has not been updated, the setting does not appear.
+
 ## Mentions and choosing a model in a request
 
 - **Finding who to mention (Desktop):** after `@`, type a first name, a surname or the full name, with spaces; accents are optional. The menu stays open while something matches and closes once you are just writing. Right after a space nothing is highlighted, so **Enter** sends the message as typed; use the arrows or click to pick. **Esc** closes the menu until you type another `@`. Text you do not pick from the menu is sent as plain text and mentions nobody.
