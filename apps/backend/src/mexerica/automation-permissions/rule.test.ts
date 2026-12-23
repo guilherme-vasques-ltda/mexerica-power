@@ -150,6 +150,7 @@ test('the files a Bot takes as its rules are read, never saved, alone', () => {
 
   for (const name of [
     ...['CLAUDE.md', 'claude.MD', 'CLAUDE.local.md', 'AGENTS.md', 'sub/Agents.md'],
+    ...['AGENT.md', 'HERMES.md', 'GEMINI.md'],
     ...['.claude/settings.json', '.CLAUDE/rules/x.md', 'sub/.claude/skills/a/SKILL.md'],
   ])
     expect(saves(name)).toBe(false)

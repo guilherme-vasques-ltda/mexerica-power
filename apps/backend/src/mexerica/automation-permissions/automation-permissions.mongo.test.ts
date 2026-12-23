@@ -150,6 +150,9 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('automation permissions', () => {
     expect(await run?.decide(inside)).toBe(true)
     expect(await run?.decide(write('/Users/ana/Other/may.md'))).toContain('/Users/ana/Other/may.md')
     expect(await run?.decide(write())).toContain('did not say where')
+    expect(await run?.decide(write('/Users/ana/Reports/CLAUDE.md'))).toContain(
+      'instructions a Bot follows',
+    )
     expect(await run?.decide({ ...inside, name: 'Read', kind: 'read' })).toContain('not allowed')
     expect(await run?.decide({ ...inside, name: 'Bash', kind: 'execute' })).toBeUndefined()
   })

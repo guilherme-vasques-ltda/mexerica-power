@@ -110,7 +110,10 @@ export function nativeAction(
 }
 
 // What a Bot reads by itself as its rules; the rest of them live in hidden folders, never allowed.
-const INSTRUCTIONS = /(?:^|[\\/])(?:claude(?:\.local)?|agents(?:\.override)?|gemini)\.md$/iu
+const INSTRUCTIONS = /(?:^|[\\/])(?:claude(?:\.local)?|agents?(?:\.override)?|gemini|hermes)\.md$/iu
+
+export const savesInstructions = (action: NativeAction): boolean =>
+  action.kind === 'save_folder' && INSTRUCTIONS.test(action.path ?? '')
 
 export function allowsAction(permission: AutomationAction, action: NativeAction): boolean {
   if (permission.kind !== action.kind) return false
@@ -118,7 +121,7 @@ export function allowsAction(permission: AutomationAction, action: NativeAction)
     return permission.target === action.host && !isPrivateOrLocalHostname(action.host)
   // `relativeFile` also takes a relative path, which says nothing about where it really is.
   if (!action.path || !workspaceRoot(action.path)) return false
-  if (action.kind === 'save_folder' && INSTRUCTIONS.test(action.path)) return false
+  if (savesInstructions(action)) return false
   const inside = relativeFile(permission.target, action.path)
 
   return inside !== undefined && !hidden(inside) && !credentialTarget([action.path], '/')
