@@ -248,6 +248,8 @@ struct MexericaDeviceAppsTests {
         check(health.choices == [.none, .read] && health.needsConfirmation(.read) && !health.needsConfirmation(.none), "Health is read only and confirmed before a Bot gets it")
         let checking = Model.row(.init(app: "health", write: false), system: ["health": "checking"], grants: [], botId: "b", deviceId: "ph")
         check(checking.system == "checking" && !checking.canAsk && !checking.available, "while iOS answers for Health, nothing is said to be missing")
+        let given = Model.row(.init(app: "health", write: false), system: ["health": "checking"], grants: [.init(botId: "b", deviceId: "ph", app: "health", access: .read)], botId: "b", deviceId: "ph")
+        check(given.stillChecking && !checking.stillChecking && !ready.stillChecking, "given while iOS answers: the row does not say iOS blocks it")
         check(!ready.needsConfirmation(.read), "no other app asks twice")
         let keylessHealth = await answered(Wire.Call(id: "c17", app: "health", op: "daily_summary", args: [:]), { _, _, _ in ["sealed": [:]] })
         check(keylessHealth.ran == 0, "a health call without a key reads nothing")

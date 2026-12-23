@@ -270,7 +270,7 @@ struct MexericaDeviceAppsSection: View {
             VStack(alignment: .leading, spacing: 2) {
                 if row.app == "health" { Text(MexericaDeviceAppsLabels.healthLine) }
                 Text(MexericaDeviceAppsLabels.system(row))
-                Text(MexericaDeviceAppsLabels.available(row))
+                if !row.stillChecking { Text(MexericaDeviceAppsLabels.available(row)) }
                 if row.asksEveryTime { Text("Asks you every time") }
             }
             .font(Theme.Text.caption).foregroundStyle(Theme.muted)
@@ -307,10 +307,11 @@ struct MexericaDeviceAppsSection: View {
         if row.needsConfirmation(access) { confirmingHealth = true } else { Task { await screen.set(row.app, access) } }
     }
 
-    /// The person said yes to this Bot; iOS then asks which of the three to share, if it has not yet.
+    /// The person said yes to this Bot; iOS then asks which of the three to share. It shows nothing when it
+    /// has asked before, so this never waits for the row to know that.
     private func allowHealth(_ row: MexericaDeviceAppsModel.Row) async {
         await screen.set(row.app, .read)
-        if row.canAsk, screen.failure == nil { await screen.ask(row.app, active: phase == .active) }
+        if screen.failure == nil { await screen.ask(row.app, active: phase == .active) }
     }
 }
 

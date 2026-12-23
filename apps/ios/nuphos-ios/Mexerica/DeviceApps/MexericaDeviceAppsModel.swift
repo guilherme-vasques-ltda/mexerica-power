@@ -73,6 +73,8 @@ enum MexericaDeviceAppsModel {
         let choices: [Access]
         var available: Bool { access != .none && Self.allows(system, access) }
         var canAsk: Bool { system == "not_determined" }
+        /// Given to the Bot, with iOS's side not known yet: nothing is said about whether it works.
+        var stillChecking: Bool { system == "checking" && access != .none }
         var needsSettings: Bool { ["denied", "restricted", "write_only", "limited"].contains(system) }
         var canRevoke: Bool { access != .none }
         /// Location never runs on a grant alone: each reading asks first.

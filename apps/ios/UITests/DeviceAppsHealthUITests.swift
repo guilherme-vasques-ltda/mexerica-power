@@ -81,7 +81,7 @@ final class DeviceAppsHealthUITests: XCTestCase {
     private func answerIOS(_ style: String) throws {
         let all = app.descendants(matching: .any).matching(NSPredicate(
             format: "identifier == 'UIA.Health.AuthSheet.AllCategoryButton' OR label BEGINSWITH[c] 'Turn On All'")).firstMatch
-        let shown = all.waitForExistence(timeout: 90)
+        let shown = all.waitForExistence(timeout: 180)
         shot("health-ios-sheet-\(style.lowercased())")
         let tree = XCTAttachment(string: app.debugDescription)
         tree.name = "health-ios-sheet-tree"
@@ -89,8 +89,10 @@ final class DeviceAppsHealthUITests: XCTestCase {
         add(tree)
         XCTAssertTrue(shown, "iOS never asked")
         all.tap()
-        let allow = app.buttons.matching(NSPredicate(format: "identifier == 'UIA.Health.Allow.Button' OR label == 'Allow'")).firstMatch
-        XCTAssertTrue(allow.waitForExistence(timeout: 10))
+        let allow = app.descendants(matching: .any).matching(NSPredicate(
+            format: "identifier == 'UIA.Health.Allow.Button' OR label == 'Allow'")).firstMatch
+        for _ in 0..<4 where !(allow.exists && allow.isHittable) { app.swipeUp() }
+        XCTAssertTrue(allow.waitForExistence(timeout: 10), "iOS's sheet has no Allow")
         allow.tap()
     }
 
