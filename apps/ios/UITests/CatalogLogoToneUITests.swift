@@ -52,6 +52,15 @@ final class CatalogLogoToneUITests: XCTestCase {
         shot("logo-tone-light")
     }
 
+    func testLight1() throws { try testALightLogoHasABlackBackgroundOnLightOnly() }
+    func testLight2() throws { try testALightLogoHasABlackBackgroundOnLightOnly() }
+    func testLight3() throws { try testALightLogoHasABlackBackgroundOnLightOnly() }
+    func testLight4() throws { try testALightLogoHasABlackBackgroundOnLightOnly() }
+    func testLight5() throws { try testALightLogoHasABlackBackgroundOnLightOnly() }
+    func testLight6() throws { try testALightLogoHasABlackBackgroundOnLightOnly() }
+    func testLight7() throws { try testALightLogoHasABlackBackgroundOnLightOnly() }
+    func testLight8() throws { try testALightLogoHasABlackBackgroundOnLightOnly() }
+
     /// Home → Account → Mexerica Plugins, with only the sample services left by the search.
     private func openConnectors(style: String) throws {
         app = XCUIApplication()
