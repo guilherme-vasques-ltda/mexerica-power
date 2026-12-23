@@ -8,6 +8,9 @@ import type { Ask } from './ask'
 /** `buttons` when this call's screen has Approve and Decline; `list` when they are under For you. */
 export type CarCall = 'buttons' | 'list'
 
+export const carCall = ({ car, cards }: { car?: true; cards?: true }): CarCall | undefined =>
+  car && (cards ? 'buttons' : 'list')
+
 /** Whether nothing said in this call may allow it. */
 export const onlyByTap = (ask: Ask | undefined, car: CarCall | undefined) =>
   car !== undefined && (ask?.kind === 'yesno' || ask?.approval === true)

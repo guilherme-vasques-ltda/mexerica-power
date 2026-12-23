@@ -1,5 +1,5 @@
 import { onlyByTap } from './car'
-import { verdictOf } from './consent'
+import { bareAnswer, verdictOf } from './consent'
 import { SAID, answerNote, tapNote } from './words'
 
 import type { Said as Answer } from './ask'
@@ -44,14 +44,27 @@ export async function answerCard(
 }
 
 /**
+ * Whether it is for the card, whatever the router made of it: a yes or no while one waits, and all
+ * that is said to an approval asked as a question in the car, which the Bot would take for a yes.
+ */
+export function forCard({ cards, options }: Pick<Call, 'cards' | 'options'>, text: string) {
+  const ask = cards.card?.ask
+  const question = ask?.kind === 'open' && onlyByTap(ask, options.car)
+
+  return cards.waits() && (question || bareAnswer(text) !== undefined)
+}
+
+/**
  * A button of the app, for the yes or no being read: a yes counts once all of it was read out, a no
- * at any time, and neither for anything else. Nothing when the button was for another card.
+ * at any time, and neither for anything else. Nothing when the button was for another card. What is
+ * still being said or understood may be a no, which wins over a yes tapped meanwhile.
  */
 export async function tapCard(
   { cards, options }: Pick<Call, 'cards' | 'options'>,
   cardId: string,
   allow: boolean,
 ): Promise<ApprovalResult | undefined> {
+  if (allow && cards.hearing() && !(await cards.heard())) return 'tap'
   const { card } = cards
 
   if (!card || cardId !== card.id || card.answering || card.ask.kind !== 'yesno') return undefined

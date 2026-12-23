@@ -134,8 +134,9 @@ export function askNote({ id, ask, parts, at }: Reading, again = false, car?: Ca
   const open = ask.kind === 'open'
   const name = `${open ? 'Question' : 'Approval card'} ${id}`
   const lead = at > 0 ? `${name}, part ${String(at + 1)}: ` : `${name}: ${open ? '' : CARD_INTRO}`
-  const asks = open ? 'wait for the answer.' : 'ask yes or no.'
-  const then = ` Then ${car && onlyByTap(ask, car) ? `do not ask yes or no. ${howToAllow(ask, car)}` : asks}`
+  const answer = open ? ' Then wait for the answer.' : ' Then ask yes or no.'
+  const then =
+    car && onlyByTap(ask, car) ? ` Then do not ask yes or no. ${howToAllow(ask, car)}` : answer
   const next = at < parts.length - 1 ? MORE_FOLLOWS : then
 
   return fixedText(
