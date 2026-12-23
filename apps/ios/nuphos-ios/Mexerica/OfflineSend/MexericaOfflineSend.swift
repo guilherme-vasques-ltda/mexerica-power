@@ -59,6 +59,8 @@ final class MexericaOfflineSend {
 
     static func deactivate() { shared.deactivate() }
 
+    static func eraseUnclaimed(signedIn: [String]) { OfflineOutbox.eraseUnclaimed(signedIn: signedIn) }
+
     private static func capabilityKey(_ id: String) -> String { "mexerica.offline-send.\(id)" }
 
     private func watchNetwork() {

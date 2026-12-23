@@ -154,6 +154,7 @@ test('allows one folder, with Enter too, and takes it back', async () => {
     kind: 'allowAutomationAction',
     triggerId: 'b'.repeat(24),
     action: { kind: 'save_folder', target: '/Users/ana/R' },
+    onThisComputer: false,
   })
   assert.equal(input().value, '')
   assert.match(text(), /\/Users\/ana\/R/)
@@ -222,4 +223,22 @@ test('choosing a folder is offered only on the computer of the Bot', async () =>
   await mount()
   await click('Choose folder')
   assert.equal(input().value, '/Users/ana/Picked')
+  assert.doesNotMatch(text(), /exactly as that computer/)
+  await click('Allow')
+  assert.equal((last() as { onThisComputer?: boolean }).onThisComputer, true)
+})
+
+test('a folder that is not on this computer says so and keeps what was typed', async () => {
+  here = { userId: 'u', deviceId: 'd' }
+  refuse = { kind: 'allowAutomationAction', status: 422 }
+  await mount()
+  await type('/Users/ana/Nope')
+  await click('Allow')
+  assert.deepEqual(shown, ['This folder was not found on this computer.'])
+  assert.equal(input().value, '/Users/ana/Nope')
+})
+
+test('for another computer it says how to type the folder, and the truth about a site', async () => {
+  await mount()
+  assert.match(text(), /exactly as that computer shows it/)
 })

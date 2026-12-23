@@ -142,3 +142,18 @@ test('other instructions, another conversation or another computer is another ba
   for (const change of [{ messageTemplate: 'b' }, { targetSessionId: 'z' }, { runtimeId: 'q' }])
     expect(permissionBasis({ ...now, ...change })).not.toBe(permissionBasis(now))
 })
+
+test('the files a Bot takes as its rules are read, never saved, alone', () => {
+  const save = { ...folder, kind: 'save_folder' as const }
+  const saves = (name: string) =>
+    allowsAction(save, { kind: 'save_folder', path: `${folder.target}/${name}` })
+
+  for (const name of [
+    ...['CLAUDE.md', 'claude.MD', 'CLAUDE.local.md', 'AGENTS.md', 'sub/Agents.md'],
+    ...['AGENT.md', 'HERMES.md', 'GEMINI.md'],
+    ...['.claude/settings.json', '.CLAUDE/rules/x.md', 'sub/.claude/skills/a/SKILL.md'],
+  ])
+    expect(saves(name)).toBe(false)
+  for (const name of ['may.md', 'sales-agents.md', 'CLAUDE.md.txt']) expect(saves(name)).toBe(true)
+  expect(allowsAction(folder, read(`${folder.target}/CLAUDE.md`))).toBe(true)
+})

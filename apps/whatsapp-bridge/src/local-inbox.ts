@@ -274,9 +274,9 @@ export class LocalInbox {
       if (!name.startsWith('msg:')) continue
       // One that does not open is left alone, and does not stop the others.
       const content = await this.content(account, generation, name)
-      const at = Number(
-        content?.history ? content.timestamp : (content?.keptAt ?? content?.timestamp),
-      )
+      const sent = Number(content?.timestamp)
+      // The newer of the two: the clock of this computer may have been late when it arrived.
+      const at = content?.history ? sent : Math.max(sent, Number(content?.keptAt ?? sent))
 
       if (at < before) await this.drop(account, generation, name)
     }

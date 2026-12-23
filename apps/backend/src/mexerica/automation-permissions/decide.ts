@@ -4,7 +4,7 @@ import { triggerIdOf } from '@/lib/agent/trigger-missed-runs'
 import { logError } from '@/lib/observability'
 
 import { standingAutomation } from './automation'
-import { allowsAction, nativeAction } from './rule'
+import { allowsAction, nativeAction, savesInstructions } from './rule'
 import { listPermissions } from './store'
 
 import type { PendingUserMessage } from '@/lib/agent/pending-message-types'
@@ -64,6 +64,7 @@ export class AutomationRun {
         return true
 
       if (action.kind === 'open_site') return NOT_ALLOWED
+      if (savesInstructions(action)) return INSTRUCTION_FILE
       if (!action.path) return permissions.length > 0 ? NO_REAL_PATH : NOT_ALLOWED
 
       return `${NOT_ALLOWED} The file is really at ${JSON.stringify(action.path)}.`
@@ -115,6 +116,9 @@ const NOT_ALLOWED =
   'Not run: this automation is not allowed to do this on its own, and nobody was here to approve it. ' +
   'Its owner can allow just this folder or site in the automation, under "What this automation can do alone". ' +
   'Go on with the rest and say this step was not done.'
+const INSTRUCTION_FILE =
+  'Not run: this file holds instructions a Bot follows, so an automation never saves it on its own, ' +
+  'even in a folder its owner allowed. Go on with the rest and say this step was not done.'
 const NO_REAL_PATH =
   'Not run: this computer did not say where this file really is, which an older version never does. ' +
   'Once the owner updates Mexerica on it, the folder they allowed works. Go on with the rest and say this step was not done.'

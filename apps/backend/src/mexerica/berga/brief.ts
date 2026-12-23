@@ -171,9 +171,9 @@ export async function updateBergaBrief(
   } else if ('openedId' in update) {
     // Opening the summary is the engagement that resets its cadence; other cards need nothing.
     if (update.openedId.startsWith('digest.'))
-      await actOnDigest(cleanScope, update.openedId, true, options)
+      await actOnDigest(cleanScope, update.openedId, true, update.told, options)
   } else {
-    await dismiss(cleanScope, update.dismissId, options)
+    await dismiss(cleanScope, update.dismissId, update.told, options)
   }
 
   return bergaBrief(cleanScope, options)
@@ -203,18 +203,32 @@ async function cardOf(scope: BriefScope, id: string, options: BriefOptions) {
   return (await signalDraft(signal, { scope, preferences, revisions, deps, now })) ?? undefined
 }
 
-/** The summary told about the cards kept for it: acting on it settles them too. */
-async function actOnDigest(scope: BriefScope, id: string, opened: boolean, options: BriefOptions) {
+/**
+ * The summary told about the cards kept for it: acting on it settles them too, except one that
+ * arrived after the summary on screen. An app that does not say which it told settles them all.
+ */
+async function actOnDigest(
+  scope: BriefScope,
+  id: string,
+  opened: boolean,
+  told: string[] | undefined,
+  options: BriefOptions,
+) {
   if (!(await markDigest(scope, id, opened, options.now ?? new Date()))) return
   const { later } = await bergaBrief(scope, options)
 
   await deliverLater(
     scope,
-    later.map((item) => item.id),
+    later.map((item) => item.id).filter((kept) => !told || told.includes(kept)),
   )
 }
 
-async function dismiss(scope: BriefScope, id: string, options: BriefOptions) {
+async function dismiss(
+  scope: BriefScope,
+  id: string,
+  told: string[] | undefined,
+  options: BriefOptions,
+) {
   if (id.startsWith('s.')) {
     // Scoped to the person, so an id from someone else's brief matches nothing.
     const result = await briefSignals().updateOne(
@@ -224,7 +238,7 @@ async function dismiss(scope: BriefScope, id: string, options: BriefOptions) {
 
     if (!result.matchedCount) throw notFound()
   } else if (id.startsWith('digest.')) {
-    await actOnDigest(scope, id, false, options)
+    await actOnDigest(scope, id, false, told, options)
   } else if (['decisions.', 'source.', 'director.'].some((prefix) => id.startsWith(prefix))) {
     await briefPreferences().updateOne(
       scope,
