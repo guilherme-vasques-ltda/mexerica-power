@@ -90,6 +90,7 @@ export function registerTriggerItemRoutes(agentTriggersRoutes: Hono<{ Variables:
           ? { webhookSigningSecret: body.webhookSigningSecret as string }
           : {}),
         ...(body.composio !== undefined ? { composio: body.composio } : {}),
+        ...(body.place !== undefined ? { place: body.place } : {}),
         ...(body.scheduledGate !== undefined ? { scheduledGate: body.scheduledGate } : {}),
       },
       {
@@ -164,6 +165,7 @@ export function registerTriggerItemRoutes(agentTriggersRoutes: Hono<{ Variables:
         ? { webhookSigningSecret: body.webhookSigningSecret as string | null }
         : {}),
       ...(body.composioConfig !== undefined ? { composioConfig: body.composioConfig } : {}),
+      ...(body.place !== undefined ? { place: body.place } : {}),
       ...(body.scheduledGate !== undefined ? { scheduledGate: body.scheduledGate } : {}),
     })
 

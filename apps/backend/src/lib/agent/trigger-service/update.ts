@@ -12,6 +12,7 @@ import {
   revokeReadsGateState,
 } from '@/mexerica/scheduled-gate/reads/state'
 import { assertReadsHolder, revokeReadsConsent } from '@/mexerica/scheduled-gate/reads/validate'
+import { parsePlaceStart } from '@/mexerica/place-automations/place'
 import { assertAgentKeepsStopPoints, assertStopPointsTarget } from '@/mexerica/stop-points/points'
 import { assertAgentMayArm, humanArmUpdate } from '@/mexerica/trigger-guard'
 import { parseTriggerPrecheck } from '@/mexerica/trigger-precheck'
@@ -167,6 +168,10 @@ export async function updateTrigger(
   if (patch.composioConfig !== undefined && !trigger.composio) {
     throw new AppError(400, 'invalid_request', 'composioConfig is only valid for composio triggers')
   }
+  if (patch.place !== undefined && trigger.triggerType !== 'place')
+    throw new AppError(400, 'invalid_place', 'place is only valid for a place Trigger')
+  const nextPlace = patch.place === undefined ? trigger.place : parsePlaceStart(patch.place)
+  const placeChanged = nextPlace?.event !== trigger.place?.event
   const composioConfigChanged =
     JSON.stringify(nextComposioConfig ?? {}) !== JSON.stringify(trigger.composio?.config ?? {})
   const nameChanged = nextName !== trigger.name
@@ -204,6 +209,7 @@ export async function updateTrigger(
     webhookSigningSecretChanged ||
     gateChanged ||
     composioConfigChanged ||
+    placeChanged ||
     precheckChanged
 
   if (expiresAtChanged && patch.expiresAt) validateExpiresAt(patch.expiresAt)
@@ -258,6 +264,7 @@ export async function updateTrigger(
       ...(sealedSigningSecret ? { webhookSigningSecret: sealedSigningSecret } : {}),
       ...(gateChanged && nextGate ? { scheduledGate: nextGate } : {}),
       ...(composioChanged && nextComposio ? { composio: nextComposio } : {}),
+      ...(placeChanged && nextPlace ? { place: nextPlace } : {}),
     }
     const updated: AgentTrigger = {
       ...trigger,

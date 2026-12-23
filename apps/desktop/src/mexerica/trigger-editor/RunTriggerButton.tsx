@@ -13,19 +13,27 @@ import { triggerAnomalyLabel } from './anomalyLabel'
 
 import type { AgentTrigger } from '../../api/agent-trigger-types'
 
+/** How it runs now, by what starts it: a place has no time to keep and no event to stand in for. */
+function whatRuns({ triggerType }: AgentTrigger): string {
+  if (triggerType === 'cron')
+    return t(
+      'It runs for real, with the permissions of this automation. The next scheduled time does not change.',
+    )
+  if (triggerType === 'place')
+    return t('It runs for real, with the permissions of this automation.')
+
+  return t(
+    'It runs for real, with the permissions of this automation, using a test event instead of a real one.',
+  )
+}
+
 /** What the person should know before it runs for real, the plainest first. */
 function warnings(trigger: AgentTrigger): string[] {
   const latest = trigger.runAnomalies?.at(-1)
   const cutOff = latest?.reason === 'cut-off-after-tools' && trigger.missedRunAt
 
   return [
-    trigger.triggerType === 'cron'
-      ? t(
-          'It runs for real, with the permissions of this automation. The next scheduled time does not change.',
-        )
-      : t(
-          'It runs for real, with the permissions of this automation, using a test event instead of a real one.',
-        ),
+    whatRuns(trigger),
     ...(trigger.enabled ? [] : [t('It is paused and stays paused after this run.')]),
     ...(cutOff ? [triggerAnomalyLabel(latest.reason)] : []),
   ]

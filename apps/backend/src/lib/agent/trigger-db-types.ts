@@ -2,6 +2,7 @@
 import type { AgentCredentialAccess } from './db'
 import type { ComposioTriggerConfig, ComposioTriggerEvent } from '@/lib/composio-triggers'
 import type { NewsRun, NotifyMode } from '@/mexerica/news-only/mode'
+import type { PlaceStart } from '@/mexerica/place-automations/place'
 import type { LastWebhookDelivery } from '@/mexerica/webhook-delivery-status'
 import type { EncryptedSecret } from '@/lib/byos/secrets'
 import type { WebhookAuthMode } from '@/mexerica/webhook-inbound/types'
@@ -11,7 +12,7 @@ import type { PayloadFilter } from './trigger-payload-filter'
 import type { ScheduledGate } from '@/mexerica/scheduled-gate'
 import type { ObjectId } from 'mongodb'
 
-export const TRIGGER_TYPES = ['cron', 'webhook', 'composio'] as const
+export const TRIGGER_TYPES = ['cron', 'webhook', 'composio', 'place'] as const
 
 export type TriggerType = (typeof TRIGGER_TYPES)[number]
 
@@ -100,6 +101,8 @@ export type AgentTrigger = {
   webhookSigningSecret?: EncryptedSecret | string
   webhookAuthMode?: WebhookAuthMode
   composio?: ComposioTriggerBinding
+  /** Mexerica (MEP-1912): `place` only. Arriving or leaving; where is known only to the iPhone. */
+  place?: PlaceStart
   /**
    * The existing conversation every fire is delivered into. It must belong to
    * the execution principal in the same team. Required on every new Trigger;

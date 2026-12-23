@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { t } from '../../i18n/index.ts'
 
 import { composioEventSummary } from './composioEvent.ts'
@@ -138,11 +139,16 @@ export function scheduleSummary(
     cronExpression?: string
     timeZone?: string
     composio?: AgentTriggerComposio
+    place?: { event: string }
   },
   timeZone: string = viewerTimeZone(),
   now: Date = new Date(),
 ): string {
   if (trigger.triggerType === 'composio') return composioEventSummary(trigger.composio)
+  if (trigger.triggerType === 'place')
+    return trigger.place?.event === 'leave'
+      ? t('When you leave a place')
+      : t('When you arrive at a place')
   if (trigger.triggerType !== 'cron') return t('Runs when its webhook receives a request')
   const expression = trigger.cronExpression?.trim()
 

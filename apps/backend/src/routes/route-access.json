@@ -1554,6 +1554,7 @@
   "POST /teams/:teamId/mexerica-home/automation-permissions/:triggerId/rehearse": "member",
   "DELETE /teams/:teamId/mexerica-home/automation-permissions/:triggerId/:permissionId": "member",
   "POST /teams/:teamId/mexerica-home/held-messages/:heldId/decision": "member",
+  "POST /teams/:teamId/mexerica-home/place-automations/:triggerId/crossings": "member",
   "POST /teams/:teamId/mexerica-home/loops/:loopId/pause": "member",
   "POST /teams/:teamId/mexerica-home/loops/:loopId/resume": "member",
   "DELETE /teams/:teamId/mexerica-home/loops/:loopId": "member",

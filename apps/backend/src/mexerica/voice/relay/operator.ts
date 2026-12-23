@@ -6,17 +6,18 @@ import { systemClock } from './clock'
 import { bareAnswer, holder, refuses } from './consent'
 import { afterGoodbye, repeating } from './ending'
 import { backNote } from './operator-options'
+import { isRequest } from './router'
 import { forProvider } from './redact'
 import { Unsent } from './said'
 import { TurnLedger } from './turns'
 import { VoiceNotes } from './voice-notes'
-import { SAID, UPDATE_PREFIX, botStatus } from './words'
+import { SAID, UPDATE_PREFIX, statusOf } from './words'
 
 import type { ApprovalResult, Said } from './card-answer'
 import type { Clock } from './clock'
 import type { Redacted } from './redact'
 import type { OperatorOptions } from './operator-options'
-import type { Judged, Proposal } from './router'
+import type { HandOver, Judged, Proposal } from './router'
 import type { Utterance } from './turns'
 import type { Upstream, UpstreamEvent } from './upstream/types'
 
@@ -38,7 +39,7 @@ export class LiveOperator {
   private readonly notes: VoiceNotes
   private readonly clock: Clock
   readonly cards: CardReader
-  private tasks = new Map<string, 'send' | 'status' | undefined>()
+  private tasks = new Map<string, HandOver | undefined>()
   private latestTask: string | undefined
   private waitingTask: string | undefined
   private last: Utterance | undefined
@@ -171,7 +172,7 @@ export class LiveOperator {
     this.say(text, 'commentary', delegation)
   }
 
-  private delegated(id: string, client: boolean, action?: 'send' | 'status') {
+  private delegated(id: string, client: boolean, action?: HandOver) {
     if (!client || this.tasks.has(id)) return
     this.tasks.set(id, action)
     this.latestTask = id
@@ -225,7 +226,7 @@ export class LiveOperator {
     if (this.unasked === utterance) this.unasked = undefined
     if (this.done || utterance.revision !== this.ledger.revision) return
     // A request is whole once the voice hands it over; until then more of it may come.
-    if (proposal && !task && proposal.name === 'send_to_bot' && !bareAnswer(utterance.text)) {
+    if (proposal && !task && isRequest(proposal) && !bareAnswer(utterance.text)) {
       task = this.waitingTask ?? null
       this.waitingTask = undefined
       if (!task) {
@@ -246,24 +247,22 @@ export class LiveOperator {
   }
 
   private async act(proposal: Proposal, utterance: Utterance, task: string | null, said: Said) {
-    const { chat } = this.options
-
-    if (proposal.name === 'send_to_bot') {
+    if (isRequest(proposal)) {
       // A yes or no while a card waits is for the card, whatever the router made of it.
       if (this.cards.waits() && bareAnswer(utterance.text))
         return this.answered(this.cards.card?.id ?? '', utterance, task, said)
       const echo = this.held(utterance)
 
       if (!echo) this.unsent.clear()
-      const held = echo ?? this.again.hold(said.text, utterance, this.cards.waits())
+      const place = !echo && proposal.name === 'place_automation' ? proposal : undefined
+      const placed = place && (await this.options.places?.propose(place, said.text))
+      const held = echo ?? placed ?? this.again.hold(said.text, utterance, this.cards.waits())
 
       if (held) this.say(held, 'commentary', task)
       else await this.bot.send(said.text, task)
-    } else if (proposal.name === 'bot_status') {
-      const [working, waiting] = await Promise.all([chat.working(), chat.asks()])
-
-      this.sayData(botStatus(working, this.cards.card?.id ?? waiting.length), task)
-    } else if (proposal.name === 'answer_approval')
+    } else if (proposal.name === 'bot_status')
+      this.sayData(await statusOf(this.options.chat, this.cards.card?.id), task)
+    else if (proposal.name === 'answer_approval')
       await this.answered(proposal.card, utterance, task, said, proposal.answer)
     else this.goodbye(utterance, task)
   }
