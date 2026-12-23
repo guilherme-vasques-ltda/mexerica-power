@@ -9,6 +9,14 @@ import { closeDb, connectDb, db } from '@/lib/db'
 import { teams } from '@/lib/identity/shared'
 import { personalCredentials } from '@/models'
 
+import { disconnectAccount } from '../../google-calendar/connections'
+import {
+  completeSignIn as completeCalendar,
+  finishCallback,
+  startSignIn as startCalendar,
+} from '../../google-calendar/flow'
+import { fakeGoogle } from '../../google-calendar/google.fixture'
+import { googleCalendarConnections } from '../../google-calendar/store'
 import { googleRevocations } from '../../google-direct-revocations'
 import { ACTIVITY_COLLECTION } from '../../plugins/platform/activity'
 import { COLLECTION } from '../../plugins/platform/store'
@@ -36,6 +44,7 @@ const ENV = {
 }
 const savedEnv = Object.fromEntries(Object.keys(ENV).map((name) => [name, process.env[name]]))
 const publicUrl = config.agent.publicBackendUrl
+const calendarConfig = config.mexericaGoogleCalendar
 const ME = 'ana@gmail.com'
 const APP = 'i'.repeat(43)
 const SCOPE = 'https://www.googleapis.com/auth/gmail.'
@@ -148,6 +157,14 @@ beforeAll(async () => {
 beforeEach(async () => {
   Object.assign(process.env, ENV)
   config.agent.publicBackendUrl = 'https://api.example.test'
+  config.mexericaGoogleCalendar = {
+    ...calendarConfig,
+    enabled: true,
+    clientId: '200-calendar.apps.example',
+    clientSecret: 'calendar-secret',
+    agentClientId: undefined,
+    encryptionKey: 'c'.repeat(64),
+  }
   gmail = createTestGmail(ME)
   google = createTestGoogle(gmail)
   subject = `google-${new ObjectId().toHexString()}`
@@ -171,6 +188,8 @@ afterAll(async () => {
     'mexerica_mail_sign_ins',
     'mexerica_google_revocations',
     'personal_credentials',
+    'mexerica_google_calendar_connections',
+    'mexerica_google_calendar_pending',
   ])
     await db()
       .collection(name)
@@ -178,6 +197,7 @@ afterAll(async () => {
   await teams().deleteMany({ _id: { $in: used.map((id) => new ObjectId(id)) } })
   await closeDb()
   config.agent.publicBackendUrl = publicUrl
+  config.mexericaGoogleCalendar = calendarConfig
   for (const [name, value] of Object.entries(savedEnv))
     if (value === undefined) delete process.env[name]
     else process.env[name] = value
@@ -447,6 +467,45 @@ test('a revocation Google did not confirm waits sealed, and a new sign-in cancel
   google.state.revokeDown = false
   await signIn(scope)
   expect(await waiting()).toEqual([])
+})
+
+test('the Calendar of the same Google account and Gmail end apart from each other', async () => {
+  const calendar = fakeGoogle()
+  const connectCalendar = async () => {
+    const { authorizeUrl } = await startCalendar({ ...scope, initiator: APP }, calendar)
+    const back = await finishCallback(calendar.approve(authorizeUrl, subject), calendar)
+
+    if (!('code' in back)) throw new Error(back.error)
+
+    return completeCalendar({ ...scope, ...back, initiator: APP }, calendar)
+  }
+  const stored = () => googleCalendarConnections().findOne({ teamId: scope.teamId })
+
+  calendar.account(subject, ME)
+  await connectCalendar()
+  const before = await stored()
+  const first = await signIn(scope)
+  const calls = calendar.calls.length
+
+  await service.remove(scope, first.id)
+  expect(google.state.revoked).toEqual([subject])
+  expect(await stored()).toEqual(before)
+  expect(calendar.calls).toHaveLength(calls)
+
+  const second = await signIn(scope)
+
+  await disconnectAccount({ ...scope, id: before!._id.toHexString() }, calendar)
+  expect(await stored()).toBeNull()
+  expect(google.state.revoked).toEqual([subject])
+  expect(await codeOf(service.folders(scope, second.id))).toBe('ok')
+})
+
+test("a client from the Calendar's Google project is not offered", async () => {
+  process.env.GOOGLE_GMAIL_OAUTH_CLIENT_ID = '100-gmail.apps.example'
+  expect(stateView(true).mail.signIn).toEqual(['gmail'])
+  process.env.GOOGLE_GMAIL_OAUTH_CLIENT_ID = '200-gmail.apps.example'
+  expect(stateView(true).mail.signIn).toEqual([])
+  expect(await codeOf(start(scope, ['read']))).toBe('mail_gmail_off')
 })
 
 test('leaving the team and erasing take the account and give it back', async () => {

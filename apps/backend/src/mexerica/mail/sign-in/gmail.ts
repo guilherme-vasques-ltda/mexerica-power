@@ -24,10 +24,18 @@ export const GMAIL_SCOPES: Record<MailAccess, string> = {
   send: 'https://www.googleapis.com/auth/gmail.send',
 }
 
+/** Google writes the project's number first in every client id. */
+const projectOf = (clientId: string) => /^\d+(?=-)/u.exec(clientId)?.[0] ?? clientId
+
+/** Not offered from the Calendar's project: ending one permission there would end the other. */
 export function gmailClient(): GoogleClient | null {
   const { enabled, clientId, clientSecret } = config.mexericaMail.gmailDirect
+  const { clientId: calendar, agentClientId } = config.mexericaGoogleCalendar
 
-  return enabled && clientId && clientSecret ? { clientId, clientSecret } : null
+  if (!enabled || !clientId || !clientSecret) return null
+  const shared = [calendar, agentClientId].some((id) => id && projectOf(id) === projectOf(clientId))
+
+  return shared ? null : { clientId, clientSecret }
 }
 
 export const gmailSignInOffered = () => !!gmailClient() && !!callbackUri(GMAIL_CALLBACK)
