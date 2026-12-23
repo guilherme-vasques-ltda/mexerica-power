@@ -1,6 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import clsx from 'clsx'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 
 import { SESSION_DRAG_TYPE } from '../../app/workspace/splitLayout'
@@ -46,6 +46,7 @@ export function SidebarBotPins({
   onPlace,
 }: Props) {
   const [openPreview, setOpenPreview] = useState<string | null>(null)
+  const pressed = useRef<string | null>(null)
   const pins = bots.filter(pinned).sort((a, b) => order.indexOf(a.key) - order.indexOf(b.key))
   const {
     zone: pinZone,
@@ -163,16 +164,24 @@ export function SidebarBotPins({
               <BotPinPreview
                 bot={bot}
                 open={!dragged && openPreview === bot.key}
-                onOpenChange={(open) =>
+                onOpenChange={(open) => {
+                  if (open && pressed.current === bot.key) return
                   setOpenPreview((current) =>
                     open && !dragged ? bot.key : current === bot.key ? null : current,
                   )
-                }
+                }}
                 trigger={
                   <button
                     data-bot-pin-key={bot.key}
                     draggable
                     aria-label={bot.label}
+                    onPointerDown={() => {
+                      pressed.current = bot.key
+                      setOpenPreview(null)
+                    }}
+                    onPointerLeave={() => {
+                      pressed.current = null
+                    }}
                     onFocus={(event) => {
                       if (!dragged && event.currentTarget.matches(':focus-visible'))
                         setOpenPreview(bot.key)

@@ -34,7 +34,27 @@ export function BotPinPreview({
     <PreviewCard.Root open={open} onOpenChange={onOpenChange} triggerId={triggerId}>
       <PreviewCard.Trigger id={triggerId} delay={350} closeDelay={150} render={trigger} />
       <PreviewCard.Portal>
-        <PreviewCard.Positioner side="right" align="start" sideOffset={8} className="z-floating">
+        <PreviewCard.Positioner
+          anchor={() => {
+            const face = document.getElementById(triggerId)
+            const zone = face?.closest('[data-bot-pin-zone]')
+
+            if (!face || !zone) return face
+
+            return {
+              getBoundingClientRect: () => {
+                const { x, width } = zone.getBoundingClientRect()
+                const { y, height } = face.getBoundingClientRect()
+
+                return new DOMRect(x, y, width, height)
+              },
+            }
+          }}
+          side="right"
+          align="start"
+          sideOffset={16}
+          className="z-floating"
+        >
           <PreviewCard.Popup className="w-64 max-w-[calc(100vw-24px)] rounded-lg border border-line-control/60 bg-surface-raised p-3 text-main shadow-[shadow:var(--surface-shadow)] outline-none">
             <div className="flex min-w-0 items-center gap-2">
               <BotPinFace item={bot} size={32} />

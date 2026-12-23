@@ -641,7 +641,7 @@ A revisão espera meio segundo sem digitação e mantém a anterior enquanto a n
 
 Em Ativos, Bots e Trabalhos têm um segundo seletor **Tudo / Não lidas** abaixo do seletor de situação. Não lidas é uma lista plana, inclui fixados sem duplicar linhas e mantém a conversa aberta até sair dela. Perguntas abertas entram na Inbox, não no contador de não lidas. Uma linha recolhida mostra primeiro falha, depois trabalho em execução e, por fim, atividade em segundo plano quando houver mais de um estado escondido.
 
-Um Bot fixado abre um cartão de prévia ao pousar o mouse ou receber foco pelo teclado. Use a superfície elevada e o posicionamento do cartão de prévia existente, com nome, rosto, hora, até três linhas e um estado textual. Esc ou arrastar fecha o cartão; a conversa não é aberta nem marcada como lida.
+Um Bot fixado abre um cartão de prévia ao pousar o mouse ou receber foco pelo teclado. Use a superfície elevada, com nome, rosto, hora, até três linhas e um estado textual. Ancore o cartão na borda da prateleira de fixados para não cobrir o clique dos Bots vizinhos. Esc ou arrastar fecha o cartão; a conversa não é aberta nem marcada como lida.
 
 ## 6. Padrões de tela e estados
 
