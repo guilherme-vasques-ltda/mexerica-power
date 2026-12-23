@@ -74,6 +74,7 @@ export async function deliverTaskReport(id: string) {
       sourceSessionId: child.sessionId,
       sentAt: report.createdAt.toISOString(),
       ...keptVoiceMark(report),
+      ...(report.askedByOthers ? { askedByOthers: true } : {}),
     },
   )
   await taskReports().updateOne({ _id: id }, { $set: { deliveredAt: new Date() } })

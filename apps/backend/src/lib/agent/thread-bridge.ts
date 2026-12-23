@@ -232,6 +232,7 @@ export async function startThreadTurn(data: ThreadTurn) {
   await assertTargetCanRun(target)
   // Lazy so importing the tools does not pull in the route graph.
   const { startHeldTurn } = await import('@/mexerica/voice/relay/held-delivery')
+  const { askMark } = await import('@/mexerica/chrome-extension/asker')
   const prompt = data.prompt + relatedQuestionsNote(target, data.sessionId, 'sub-agent thread')
   const { status, run } = await startHeldTurn(data, target, prompt, 'agent.thread', {
     version: 1,
@@ -244,6 +245,7 @@ export async function startThreadTurn(data: ThreadTurn) {
     source: 'agent.thread',
     sourceSessionId: data.sessionId,
     sentAt: new Date().toISOString(),
+    ...(await askMark(data)),
   })
 
   run.catch((error: unknown) => {
