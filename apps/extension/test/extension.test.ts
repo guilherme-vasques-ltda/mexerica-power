@@ -69,7 +69,7 @@ describe('manifest & Chrome Web Store readiness', () => {
       ]),
     )
     expect(manifest.permissions).not.toContain('alarms')
-    expect(manifest.optional_permissions).toEqual(['notifications'])
+    expect(manifest.optional_permissions).toEqual(['notifications', 'downloads'])
     expect(manifest.host_permissions).toEqual(['<all_urls>'])
     expect(manifest.key).toBeUndefined()
 

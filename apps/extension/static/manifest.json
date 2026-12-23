@@ -40,6 +40,6 @@
     "debugger",
     "identity"
   ],
-  "optional_permissions": ["notifications"],
+  "optional_permissions": ["notifications", "downloads"],
   "host_permissions": ["<all_urls>"]
 }

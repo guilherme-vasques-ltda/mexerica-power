@@ -5,4 +5,7 @@
     <string name="mexerica_question_explain_pending">別の言い方で説明しています。質問は開いたままです。</string>
     <string name="mexerica_question_explain_failed">説明を依頼できませんでした。もう一度お試しください。</string>
     <string name="mexerica_question_explain_asked">質問の言い換えを依頼しました</string>
+    <string name="mexerica_approval_explain_pending">別の言い方で説明しています。リクエストは開いたままです。</string>
+    <string name="mexerica_approval_explain_note">リクエストを説明するためにAIが書いた文章です。何も決定しません。選ぶのはあなたです。</string>
+    <string name="mexerica_approval_explain_no_model">今これを説明できる接続済みのAIがありません。</string>
 </resources>

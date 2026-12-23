@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto'
 
 import { OpenAbRpcError } from '@/lib/claude-code-preview/openab-acp-errors'
 import { logError } from '@/lib/observability'
-import { noticeAskedBy } from '@/mexerica/own-request/channel'
+import { noticeAsk } from '@/mexerica/own-request/channel'
 
 import { newestPost } from './channel-newest-post'
 import { postedSince } from './channel-unanswered'
@@ -206,12 +206,12 @@ export async function withChannelPosts<
         hasUploads: page.messages.some((post) => post.uploads),
       })
     const channelPost = message.metadata && (await newestPost(channel, page))
-    const askedBy = message.metadata && (await noticeAskedBy(channel, page, ownerId))
+    const asked = message.metadata && (await noticeAsk(channel, page, ownerId))
 
     kept.push({
       ...message,
       // What people see of it: the newest post, as the agent got it.
-      ...(channelPost ? { metadata: { ...message.metadata!, channelPost, askedBy } } : {}),
+      ...(channelPost ? { metadata: { ...message.metadata!, channelPost, ...asked } } : {}),
       // From the bare notice, so a requeued one does not carry its posts twice.
       renderedText: `${channelNotice(channel)}\n\n${channelPage(page)}`,
     })

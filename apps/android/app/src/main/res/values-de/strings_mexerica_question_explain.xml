@@ -5,4 +5,7 @@
     <string name="mexerica_question_explain_pending">Wird anders erklärt. Die Frage bleibt offen.</string>
     <string name="mexerica_question_explain_failed">Erklärung konnte nicht angefordert werden. Versuche es erneut.</string>
     <string name="mexerica_question_explain_asked">Hat um die Frage in anderen Worten gebeten</string>
+    <string name="mexerica_approval_explain_pending">Wird anders erklärt. Die Anfrage bleibt offen.</string>
+    <string name="mexerica_approval_explain_note">Von einer KI geschrieben, um die Anfrage zu erklären. Sie entscheidet nichts: Die Wahl liegt bei dir.</string>
+    <string name="mexerica_approval_explain_no_model">Keine verbundene KI kann das gerade erklären.</string>
 </resources>
