@@ -17,3 +17,5 @@ for letra in texto {
   usleep(pausa)
 }
 print("feito")
+fflush(stdout)
+_ = readLine()

@@ -54,13 +54,17 @@ const swift = (from, name) => sh('xcrun', 'swiftc', '-O', '-target', `${process.
 swift(join(native, 'skyberga-guard.swift'), 'skyberga-guard')
 swift(join(native, 'computer-use-permission.swift'), 'cua-permission')
 for (const name of ['alvo-pausa', 'digitador', 'escuta']) swift(here(name + '.swift'), name)
-sh('xcrun', 'clang', '-Wno-deprecated-declarations', here('escape.c'), '-framework', 'IOKit', '-framework', 'CoreFoundation', '-o', bin('escape'))
+swift(here('escape.swift'), 'escape')
+sh('cp', bin('escape'), bin('escape-teclado'))
+sh('codesign', '-f', '-s', '-', '--entitlements', here('teclado.plist'), bin('escape-teclado'))
 
 // How does this Mac label an Escape that goes through the HID system?
 let escape = null
 for (const [name, file, args] of [
-  ['hid', bin('escape'), ['1']],
-  ['hid as root', 'sudo', ['-n', bin('escape'), '1']],
+  ['virtual keyboard', bin('escape-teclado'), ['teclado', '1']],
+  ['virtual keyboard as root', 'sudo', ['-n', bin('escape'), 'teclado', '1']],
+  ['event with no sender', bin('escape'), ['campo', '1']],
+  ['event relabelled by a tap', bin('escape'), ['toque', '1']],
 ]) {
   const ear = spawn(bin('escuta'))
   let heard = ''
@@ -69,12 +73,13 @@ for (const [name, file, args] of [
   try {
     execFileSync(file, args, { encoding: 'utf8' })
   } catch (e) {
-    log(name, 'failed', String(e.stderr))
+    log(name, 'failed', String(e.stderr), e.signal ?? '')
   }
   await sleep(300)
   ear.kill()
   log('escape by', name, '->', heard.trim().replaceAll('\n', ' | '))
   if (/tecla 53 pid 0 fonte 1/.test(heard)) {
+    log('using', name)
     escape = () => Number(execFileSync(file, [...args.slice(0, -1), '2'], { encoding: 'utf8' }))
     break
   }
