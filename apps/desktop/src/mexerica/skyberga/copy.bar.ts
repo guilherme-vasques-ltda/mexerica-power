@@ -38,6 +38,14 @@ export const BAR_PT_BR = {
   'Tell me what to do.': 'Diga o que fazer.',
   'Sending your microphone': 'Enviando o seu microfone',
   'Sending your screen': 'Enviando a sua tela',
+  'I asked and nobody answered, so that step was not done. Ask me again when you are here.':
+    'Pedi e ninguém respondeu, então esse passo não foi feito. Peça de novo quando estiver aqui.',
+  'The time to answer ran out, so I stopped. That step was not done. Choose Continue, then ask me again.':
+    'O tempo para responder acabou, então parei. Esse passo não foi feito. Toque em Continuar e peça de novo.',
+  'Live pauses at the cap. Allow {more} more for this session?':
+    'O Live pausa ao chegar no teto. Permitir mais {more} nesta sessão?',
+  'Allow {more} more': 'Permitir mais {more}',
+  'Keep the cap': 'Manter o teto',
 } as const
 
 export type BarKey = keyof typeof BAR_PT_BR
@@ -80,6 +88,14 @@ export const BAR_LOCALES: Record<Exclude<Locale, 'en'>, Record<BarKey, string>> 
     'Tell me what to do.': 'Diga o que fazer.',
     'Sending your microphone': 'A enviar o seu microfone',
     'Sending your screen': 'A enviar o seu ecrã',
+    'I asked and nobody answered, so that step was not done. Ask me again when you are here.':
+      'Pedi e ninguém respondeu, por isso esse passo não foi feito. Peça de novo quando estiver aqui.',
+    'The time to answer ran out, so I stopped. That step was not done. Choose Continue, then ask me again.':
+      'O tempo para responder acabou, por isso parei. Esse passo não foi feito. Escolha Continuar e peça de novo.',
+    'Live pauses at the cap. Allow {more} more for this session?':
+      'O Live faz uma pausa ao chegar ao limite. Permitir mais {more} nesta sessão?',
+    'Allow {more} more': 'Permitir mais {more}',
+    'Keep the cap': 'Manter o limite',
   },
   es: {
     Ready: 'Listo',
@@ -117,6 +133,14 @@ export const BAR_LOCALES: Record<Exclude<Locale, 'en'>, Record<BarKey, string>> 
     'Tell me what to do.': 'Dime qué hacer.',
     'Sending your microphone': 'Enviando tu micrófono',
     'Sending your screen': 'Enviando tu pantalla',
+    'I asked and nobody answered, so that step was not done. Ask me again when you are here.':
+      'Pregunté y nadie respondió, así que ese paso no se hizo. Pídemelo otra vez cuando estés aquí.',
+    'The time to answer ran out, so I stopped. That step was not done. Choose Continue, then ask me again.':
+      'Se acabó el tiempo para responder, así que me he detenido. Ese paso no se hizo. Elige Continuar y pídemelo otra vez.',
+    'Live pauses at the cap. Allow {more} more for this session?':
+      'Live se pausa al llegar al límite. ¿Permitir {more} más en esta sesión?',
+    'Allow {more} more': 'Permitir {more} más',
+    'Keep the cap': 'Mantener el límite',
   },
   'es-AR': {
     Ready: 'Listo',
@@ -154,6 +178,14 @@ export const BAR_LOCALES: Record<Exclude<Locale, 'en'>, Record<BarKey, string>> 
     'Tell me what to do.': 'Decime qué hacer.',
     'Sending your microphone': 'Enviando tu micrófono',
     'Sending your screen': 'Enviando tu pantalla',
+    'I asked and nobody answered, so that step was not done. Ask me again when you are here.':
+      'Pregunté y nadie respondió, así que ese paso no se hizo. Pedímelo de nuevo cuando estés acá.',
+    'The time to answer ran out, so I stopped. That step was not done. Choose Continue, then ask me again.':
+      'Se acabó el tiempo para responder, así que me detuve. Ese paso no se hizo. Elegí Continuar y pedímelo de nuevo.',
+    'Live pauses at the cap. Allow {more} more for this session?':
+      'Live se pausa al llegar al límite. ¿Permitir {more} más en esta sesión?',
+    'Allow {more} more': 'Permitir {more} más',
+    'Keep the cap': 'Mantener el límite',
   },
   fr: {
     Ready: 'Prêt',
@@ -191,6 +223,14 @@ export const BAR_LOCALES: Record<Exclude<Locale, 'en'>, Record<BarKey, string>> 
     'Tell me what to do.': 'Dites-moi quoi faire.',
     'Sending your microphone': 'Envoi de votre micro',
     'Sending your screen': 'Envoi de votre écran',
+    'I asked and nobody answered, so that step was not done. Ask me again when you are here.':
+      'J’ai demandé et personne n’a répondu : cette étape n’a pas été faite. Redemandez-moi quand vous serez là.',
+    'The time to answer ran out, so I stopped. That step was not done. Choose Continue, then ask me again.':
+      'Le temps de réponse est écoulé, je me suis donc arrêté. Cette étape n’a pas été faite. Choisissez Continuer, puis redemandez-moi.',
+    'Live pauses at the cap. Allow {more} more for this session?':
+      'Live se met en pause au plafond. Autoriser {more} de plus pour cette session ?',
+    'Allow {more} more': 'Autoriser {more} de plus',
+    'Keep the cap': 'Garder le plafond',
   },
   it: {
     Ready: 'Pronto',
@@ -228,6 +268,14 @@ export const BAR_LOCALES: Record<Exclude<Locale, 'en'>, Record<BarKey, string>> 
     'Tell me what to do.': 'Dimmi cosa fare.',
     'Sending your microphone': 'Invio del microfono',
     'Sending your screen': 'Invio dello schermo',
+    'I asked and nobody answered, so that step was not done. Ask me again when you are here.':
+      'Ho chiesto e nessuno ha risposto, quindi quel passaggio non è stato fatto. Chiedimelo di nuovo quando ci sei.',
+    'The time to answer ran out, so I stopped. That step was not done. Choose Continue, then ask me again.':
+      'Il tempo per rispondere è scaduto, quindi mi sono fermato. Quel passaggio non è stato fatto. Scegli Continua e chiedimelo di nuovo.',
+    'Live pauses at the cap. Allow {more} more for this session?':
+      'Live va in pausa al limite. Consentire altri {more} per questa sessione?',
+    'Allow {more} more': 'Consenti altri {more}',
+    'Keep the cap': 'Mantieni il limite',
   },
   de: {
     Ready: 'Bereit',
@@ -265,6 +313,14 @@ export const BAR_LOCALES: Record<Exclude<Locale, 'en'>, Record<BarKey, string>> 
     'Tell me what to do.': 'Sag mir, was ich tun soll.',
     'Sending your microphone': 'Mikrofon wird gesendet',
     'Sending your screen': 'Bildschirm wird gesendet',
+    'I asked and nobody answered, so that step was not done. Ask me again when you are here.':
+      'Ich habe gefragt und niemand hat geantwortet. Dieser Schritt wurde nicht ausgeführt. Bitte mich erneut, wenn du da bist.',
+    'The time to answer ran out, so I stopped. That step was not done. Choose Continue, then ask me again.':
+      'Die Zeit zum Antworten ist abgelaufen, deshalb habe ich angehalten. Dieser Schritt wurde nicht ausgeführt. Wähle Fortsetzen und bitte mich erneut.',
+    'Live pauses at the cap. Allow {more} more for this session?':
+      'Live pausiert am Limit. Für diese Sitzung {more} mehr erlauben?',
+    'Allow {more} more': '{more} mehr erlauben',
+    'Keep the cap': 'Limit beibehalten',
   },
   pl: {
     Ready: 'Gotowy',
@@ -301,6 +357,14 @@ export const BAR_LOCALES: Record<Exclude<Locale, 'en'>, Record<BarKey, string>> 
     'Tell me what to do.': 'Powiedz mi, co zrobić.',
     'Sending your microphone': 'Wysyłanie mikrofonu',
     'Sending your screen': 'Wysyłanie ekranu',
+    'I asked and nobody answered, so that step was not done. Ask me again when you are here.':
+      'Zapytałem i nikt nie odpowiedział, więc ten krok nie został wykonany. Poproś mnie ponownie, gdy tu będziesz.',
+    'The time to answer ran out, so I stopped. That step was not done. Choose Continue, then ask me again.':
+      'Czas na odpowiedź minął, więc się zatrzymałem. Ten krok nie został wykonany. Wybierz Kontynuuj i poproś mnie ponownie.',
+    'Live pauses at the cap. Allow {more} more for this session?':
+      'Live wstrzyma się po osiągnięciu limitu. Zezwolić na dodatkowe {more} w tej sesji?',
+    'Allow {more} more': 'Zezwól na dodatkowe {more}',
+    'Keep the cap': 'Zachowaj limit',
   },
   ru: {
     Ready: 'Готов',
@@ -338,6 +402,14 @@ export const BAR_LOCALES: Record<Exclude<Locale, 'en'>, Record<BarKey, string>> 
     'Tell me what to do.': 'Скажите, что сделать.',
     'Sending your microphone': 'Отправка микрофона',
     'Sending your screen': 'Отправка экрана',
+    'I asked and nobody answered, so that step was not done. Ask me again when you are here.':
+      'Я спросил, но никто не ответил, поэтому этот шаг не выполнен. Попросите меня снова, когда будете здесь.',
+    'The time to answer ran out, so I stopped. That step was not done. Choose Continue, then ask me again.':
+      'Время на ответ истекло, поэтому я остановился. Этот шаг не выполнен. Нажмите «Продолжить» и попросите меня снова.',
+    'Live pauses at the cap. Allow {more} more for this session?':
+      'Live приостановится на лимите. Разрешить ещё {more} для этого сеанса?',
+    'Allow {more} more': 'Разрешить ещё {more}',
+    'Keep the cap': 'Оставить лимит',
   },
   uk: {
     Ready: 'Готовий',
@@ -375,6 +447,14 @@ export const BAR_LOCALES: Record<Exclude<Locale, 'en'>, Record<BarKey, string>> 
     'Tell me what to do.': 'Скажіть, що зробити.',
     'Sending your microphone': 'Надсилання мікрофона',
     'Sending your screen': 'Надсилання екрана',
+    'I asked and nobody answered, so that step was not done. Ask me again when you are here.':
+      'Я запитав, але ніхто не відповів, тому цей крок не виконано. Попросіть мене знову, коли будете тут.',
+    'The time to answer ran out, so I stopped. That step was not done. Choose Continue, then ask me again.':
+      'Час на відповідь минув, тому я зупинився. Цей крок не виконано. Натисніть «Продовжити» і попросіть мене знову.',
+    'Live pauses at the cap. Allow {more} more for this session?':
+      'Live призупиниться на ліміті. Дозволити ще {more} для цього сеансу?',
+    'Allow {more} more': 'Дозволити ще {more}',
+    'Keep the cap': 'Залишити ліміт',
   },
   'zh-CN': {
     Ready: '就绪',
@@ -409,6 +489,14 @@ export const BAR_LOCALES: Record<Exclude<Locale, 'en'>, Record<BarKey, string>> 
     'Tell me what to do.': '告诉我要做什么。',
     'Sending your microphone': '正在发送你的麦克风',
     'Sending your screen': '正在发送你的屏幕',
+    'I asked and nobody answered, so that step was not done. Ask me again when you are here.':
+      '我询问了，但没有人回应，所以那一步没有执行。你在的时候请再让我做一次。',
+    'The time to answer ran out, so I stopped. That step was not done. Choose Continue, then ask me again.':
+      '回应时间已过，所以我停下了。那一步没有执行。请选择“继续”，然后再让我做一次。',
+    'Live pauses at the cap. Allow {more} more for this session?':
+      'Live 达到上限时会暂停。本次会话再允许 {more} 吗？',
+    'Allow {more} more': '再允许 {more}',
+    'Keep the cap': '保持上限',
   },
   'zh-TW': {
     Ready: '就緒',
@@ -444,6 +532,14 @@ export const BAR_LOCALES: Record<Exclude<Locale, 'en'>, Record<BarKey, string>> 
     'Tell me what to do.': '告訴我要做什麼。',
     'Sending your microphone': '正在傳送你的麥克風',
     'Sending your screen': '正在傳送你的螢幕',
+    'I asked and nobody answered, so that step was not done. Ask me again when you are here.':
+      '我詢問了，但沒有人回應，所以那一步沒有執行。你在的時候請再讓我做一次。',
+    'The time to answer ran out, so I stopped. That step was not done. Choose Continue, then ask me again.':
+      '回應時間已過，所以我停下來了。那一步沒有執行。請選擇「繼續」，然後再讓我做一次。',
+    'Live pauses at the cap. Allow {more} more for this session?':
+      'Live 達到上限時會暫停。這次工作階段再允許 {more} 嗎？',
+    'Allow {more} more': '再允許 {more}',
+    'Keep the cap': '保持上限',
   },
   ja: {
     Ready: '準備OK',
@@ -481,6 +577,14 @@ export const BAR_LOCALES: Record<Exclude<Locale, 'en'>, Record<BarKey, string>> 
     'Tell me what to do.': 'してほしいことを教えてください。',
     'Sending your microphone': 'マイクを送信中',
     'Sending your screen': '画面を送信中',
+    'I asked and nobody answered, so that step was not done. Ask me again when you are here.':
+      '確認をお願いしましたが返事がなかったため、その操作は行っていません。戻ったらもう一度頼んでください。',
+    'The time to answer ran out, so I stopped. That step was not done. Choose Continue, then ask me again.':
+      '返事の時間が切れたため、止まりました。その操作は行っていません。「続ける」を選んでから、もう一度頼んでください。',
+    'Live pauses at the cap. Allow {more} more for this session?':
+      'Live は上限に達すると一時停止します。このセッションであと {more} 許可しますか？',
+    'Allow {more} more': 'あと {more} 許可',
+    'Keep the cap': '上限を変えない',
   },
   ko: {
     Ready: '준비됨',
@@ -518,6 +622,14 @@ export const BAR_LOCALES: Record<Exclude<Locale, 'en'>, Record<BarKey, string>> 
     'Tell me what to do.': '무엇을 할지 알려 주세요.',
     'Sending your microphone': '마이크를 보내는 중',
     'Sending your screen': '화면을 보내는 중',
+    'I asked and nobody answered, so that step was not done. Ask me again when you are here.':
+      '요청했지만 응답이 없어서 그 단계는 실행하지 않았어요. 자리에 돌아오면 다시 요청해 주세요.',
+    'The time to answer ran out, so I stopped. That step was not done. Choose Continue, then ask me again.':
+      '응답 시간이 지나서 멈췄어요. 그 단계는 실행하지 않았어요. 계속을 선택한 다음 다시 요청해 주세요.',
+    'Live pauses at the cap. Allow {more} more for this session?':
+      '한도에 도달하면 Live가 일시 중지돼요. 이 세션에서 {more} 더 허용할까요?',
+    'Allow {more} more': '{more} 더 허용',
+    'Keep the cap': '한도 유지',
   },
   th: {
     Ready: 'พร้อม',
@@ -554,6 +666,14 @@ export const BAR_LOCALES: Record<Exclude<Locale, 'en'>, Record<BarKey, string>> 
     'Tell me what to do.': 'บอกฉันว่าให้ทำอะไร',
     'Sending your microphone': 'กำลังส่งไมโครโฟนของคุณ',
     'Sending your screen': 'กำลังส่งหน้าจอของคุณ',
+    'I asked and nobody answered, so that step was not done. Ask me again when you are here.':
+      'ฉันขอแล้วแต่ไม่มีใครตอบ ขั้นตอนนั้นจึงยังไม่ได้ทำ ขอฉันอีกครั้งเมื่อคุณอยู่ตรงนี้',
+    'The time to answer ran out, so I stopped. That step was not done. Choose Continue, then ask me again.':
+      'หมดเวลาตอบแล้ว ฉันจึงหยุด ขั้นตอนนั้นยังไม่ได้ทำ เลือกทำต่อ แล้วขอฉันอีกครั้ง',
+    'Live pauses at the cap. Allow {more} more for this session?':
+      'Live จะหยุดชั่วคราวเมื่อถึงเพดาน อนุญาตเพิ่มอีก {more} สำหรับเซสชันนี้ไหม',
+    'Allow {more} more': 'อนุญาตเพิ่มอีก {more}',
+    'Keep the cap': 'คงเพดานไว้',
   },
   id: {
     Ready: 'Siap',
@@ -591,6 +711,14 @@ export const BAR_LOCALES: Record<Exclude<Locale, 'en'>, Record<BarKey, string>> 
     'Tell me what to do.': 'Beri tahu saya apa yang harus dilakukan.',
     'Sending your microphone': 'Mengirim mikrofon Anda',
     'Sending your screen': 'Mengirim layar Anda',
+    'I asked and nobody answered, so that step was not done. Ask me again when you are here.':
+      'Saya sudah meminta tetapi tidak ada yang menjawab, jadi langkah itu tidak dilakukan. Minta saya lagi saat Anda sudah di sini.',
+    'The time to answer ran out, so I stopped. That step was not done. Choose Continue, then ask me again.':
+      'Waktu untuk menjawab habis, jadi saya berhenti. Langkah itu tidak dilakukan. Pilih Lanjutkan, lalu minta saya lagi.',
+    'Live pauses at the cap. Allow {more} more for this session?':
+      'Live dijeda saat mencapai batas. Izinkan {more} lagi untuk sesi ini?',
+    'Allow {more} more': 'Izinkan {more} lagi',
+    'Keep the cap': 'Pertahankan batas',
   },
   hi: {
     Ready: 'तैयार',
@@ -628,6 +756,14 @@ export const BAR_LOCALES: Record<Exclude<Locale, 'en'>, Record<BarKey, string>> 
     'Tell me what to do.': 'बताएँ कि क्या करना है।',
     'Sending your microphone': 'आपका माइक्रोफ़ोन भेजा जा रहा है',
     'Sending your screen': 'आपकी स्क्रीन भेजी जा रही है',
+    'I asked and nobody answered, so that step was not done. Ask me again when you are here.':
+      'मैंने पूछा और किसी ने जवाब नहीं दिया, इसलिए वह चरण नहीं किया गया। जब आप यहाँ हों, तो मुझसे फिर कहें।',
+    'The time to answer ran out, so I stopped. That step was not done. Choose Continue, then ask me again.':
+      'जवाब देने का समय खत्म हो गया, इसलिए मैं रुक गया। वह चरण नहीं किया गया। जारी रखें चुनें, फिर मुझसे दोबारा कहें।',
+    'Live pauses at the cap. Allow {more} more for this session?':
+      'सीमा पर पहुँचने पर Live रुक जाता है। इस सत्र के लिए {more} और की अनुमति दें?',
+    'Allow {more} more': '{more} और की अनुमति दें',
+    'Keep the cap': 'सीमा बनाए रखें',
   },
   bn: {
     Ready: 'প্রস্তুত',
@@ -665,6 +801,14 @@ export const BAR_LOCALES: Record<Exclude<Locale, 'en'>, Record<BarKey, string>> 
     'Tell me what to do.': 'কী করতে হবে বলুন।',
     'Sending your microphone': 'আপনার মাইক্রোফোন পাঠানো হচ্ছে',
     'Sending your screen': 'আপনার স্ক্রিন পাঠানো হচ্ছে',
+    'I asked and nobody answered, so that step was not done. Ask me again when you are here.':
+      'আমি জিজ্ঞেস করেছি কিন্তু কেউ উত্তর দেয়নি, তাই ওই ধাপটি করা হয়নি। আপনি এখানে থাকলে আমাকে আবার বলুন।',
+    'The time to answer ran out, so I stopped. That step was not done. Choose Continue, then ask me again.':
+      'উত্তর দেওয়ার সময় শেষ, তাই আমি থেমেছি। ওই ধাপটি করা হয়নি। চালিয়ে যান বেছে নিন, তারপর আমাকে আবার বলুন।',
+    'Live pauses at the cap. Allow {more} more for this session?':
+      'সীমায় পৌঁছালে Live থেমে যায়। এই সেশনের জন্য আরও {more} অনুমতি দেবেন?',
+    'Allow {more} more': 'আরও {more} অনুমতি দিন',
+    'Keep the cap': 'সীমা একই রাখুন',
   },
   ur: {
     Ready: 'تیار',
@@ -702,6 +846,14 @@ export const BAR_LOCALES: Record<Exclude<Locale, 'en'>, Record<BarKey, string>> 
     'Tell me what to do.': 'بتائیں کیا کرنا ہے۔',
     'Sending your microphone': 'آپ کا مائیکروفون بھیجا جا رہا ہے',
     'Sending your screen': 'آپ کی اسکرین بھیجی جا رہی ہے',
+    'I asked and nobody answered, so that step was not done. Ask me again when you are here.':
+      'میں نے پوچھا اور کسی نے جواب نہیں دیا، اس لیے وہ مرحلہ نہیں ہوا۔ جب آپ یہاں ہوں تو مجھ سے دوبارہ کہیں۔',
+    'The time to answer ran out, so I stopped. That step was not done. Choose Continue, then ask me again.':
+      'جواب دینے کا وقت ختم ہو گیا، اس لیے میں رک گیا۔ وہ مرحلہ نہیں ہوا۔ جاری رکھیں چنیں، پھر مجھ سے دوبارہ کہیں۔',
+    'Live pauses at the cap. Allow {more} more for this session?':
+      'حد پر پہنچنے پر Live رک جاتا ہے۔ اس سیشن کے لیے مزید {more} کی اجازت دیں؟',
+    'Allow {more} more': 'مزید {more} کی اجازت دیں',
+    'Keep the cap': 'حد برقرار رکھیں',
   },
   gn: {
     Ready: 'Oĩma preparádo',
@@ -739,5 +891,13 @@ export const BAR_LOCALES: Record<Exclude<Locale, 'en'>, Record<BarKey, string>> 
     'Tell me what to do.': 'Ere chéve mba’épa ajapóta.',
     'Sending your microphone': 'Oñemondo ne mikrofóno',
     'Sending your screen': 'Oñemondo ne pantálla',
+    'I asked and nobody answered, so that step was not done. Ask me again when you are here.':
+      'Aporandu ha avave nombohovái, upévare upe mba’e ndojejapói. Ejerure jey chéve reime vove ko’ápe.',
+    'The time to answer ran out, so I stopped. That step was not done. Choose Continue, then ask me again.':
+      'Opa ára embohovái hag̃ua, upévare apyta. Upe mba’e ndojejapói. Eiporavo Eku’ejey ha ejerure jey chéve.',
+    'Live pauses at the cap. Allow {more} more for this session?':
+      'Live opyta og̃uahẽvo límitepe. ¿Remoneĩpa {more} hetave ko sesión-pe g̃uarã?',
+    'Allow {more} more': 'Emoneĩ {more} hetave',
+    'Keep the cap': 'Eheja límite péicha',
   },
 }

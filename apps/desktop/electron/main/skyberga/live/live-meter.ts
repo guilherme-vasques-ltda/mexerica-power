@@ -1,6 +1,8 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import {
   LIVE_CAP_DEFAULT_CENTS,
+  LIVE_CAP_MAX_CENTS,
+  LIVE_CAP_STEP_CENTS,
   liveCost,
   liveRate,
 } from '../../../../../../packages/skyberga/src/v1.4.ts'
@@ -22,6 +24,8 @@ export function createLiveMeter(now: () => number, capCents?: () => number | und
   let timer: ReturnType<typeof setInterval> | undefined
   let liveMs = 0
   let spentMicroUsd = 0
+  /** What the person allowed over the cap, for this session only. */
+  let extraCents = 0
   let airing: {
     config: LiveConfig
     since: number
@@ -38,7 +42,7 @@ export function createLiveMeter(now: () => number, capCents?: () => number | und
       (duplex?.cost(estimate, (ms) => liveCost(config, ms)) ?? liveCost(config, estimate))
     )
   }
-  const cap = () => (capCents?.() ?? LIVE_CAP_DEFAULT_CENTS) * 10_000
+  const cap = () => ((capCents?.() ?? LIVE_CAP_DEFAULT_CENTS) + extraCents) * 10_000
   const reached = (config?: LiveConfig) =>
     spent() +
       (config?.provider === 'gemini_duplex' ? duplexReserve(liveRate(config), TICK_MS) : 0) >=
@@ -80,6 +84,18 @@ export function createLiveMeter(now: () => number, capCents?: () => number | und
       airing = null
       liveMs = 0
       spentMicroUsd = 0
+      extraCents = 0
+    },
+    /** One yes, one step: a repeated click still names the old cap and is refused. */
+    raise(shownMicroUsd: number) {
+      if (
+        shownMicroUsd !== cap() ||
+        cap() + LIVE_CAP_STEP_CENTS * 10_000 > LIVE_CAP_MAX_CENTS * 10_000
+      )
+        return false
+      extraCents += LIVE_CAP_STEP_CENTS
+
+      return true
     },
     reached,
     metrics: () => ({

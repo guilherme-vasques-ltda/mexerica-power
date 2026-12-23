@@ -50,10 +50,11 @@ const line = (v: unknown) => v === null || (typeof v === 'string' && v.length <=
 const positive = (v: unknown) => typeof v === 'number' && Number.isFinite(v) && v > 0
 
 export const isBarUpdate = (v: unknown): v is BarUpdate =>
-  fields(v, ['step', 'needs', 'hold', 'notch', 'home']) &&
+  fields(v, ['step', 'needs', 'hold', 'missed', 'notch', 'home']) &&
   line(v.step) &&
   line(v.needs) &&
   typeof v.hold === 'boolean' &&
+  typeof v.missed === 'boolean' &&
   typeof v.home === 'boolean' &&
   (v.notch === null ||
     (fields(v.notch, ['width', 'height']) && positive(v.notch.width) && positive(v.notch.height)))

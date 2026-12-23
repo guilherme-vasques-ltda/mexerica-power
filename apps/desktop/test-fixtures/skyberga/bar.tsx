@@ -22,7 +22,10 @@ const { sky } = await import('../../src/mexerica/skyberga/copy')
 const { COMES_BACK } = await import('../../src/mexerica/skyberga/live-view')
 const { createMemoryBridge } = await import('../../src/mexerica/skyberga/memory-bridge')
 const { createMemorySettingsBridge } = await import('../../src/mexerica/skyberga/memory-settings')
-const { skybergaFixtures: f } = await import('../../../../packages/skyberga/src/fixtures')
+const { createMemoryLiveBridge } = await import('../../src/mexerica/skyberga/memory-live')
+const { resolveSkybergaPreloadApi } = await import('../../src/mexerica/skyberga/preload-adapter')
+const { skybergaFixtures: f, v14Fixtures } =
+  await import('../../../../packages/skyberga/src/fixtures')
 
 type Snapshot = NonNullable<Parameters<typeof barView>[0]['snapshot']>
 type Update = Partial<typeof NO_ACTIVITY>
@@ -81,17 +84,20 @@ function Bar({
   )
 }
 
-function Panel({ of }: { of: unknown }) {
+function Panel({ of, live }: { of: unknown; live?: object }) {
   return (
     <SkybergaHudApp
-      api={
-        {
+      api={resolveSkybergaPreloadApi({
+        mexericaSkyberga: {
           session: createMemoryBridge(of as Snapshot),
           settings: createMemorySettingsBridge({ enabled: true }),
           getCropPreviewSrc: async () => null,
           onFocusRequest: () => none,
-        } as never
-      }
+          ...(live && {
+            live: { ...createMemoryLiveBridge(live as never), openScreenSettings: none },
+          }),
+        },
+      })}
       conversationId="demo"
       onSend={none}
       onClose={none}
@@ -104,6 +110,16 @@ function Panel({ of }: { of: unknown }) {
 
 const paused = (pauseReason: string) => ({ ...f.paused_human, pauseReason })
 const acting = (action: string) => ({ ...f.acting, action })
+const { listening } = v14Fixtures.snapshots
+const closeToTheCap = {
+  ...listening,
+  broadcast: {
+    ...listening.broadcast,
+    liveMs: 725_000,
+    spentMicroUsd: 830_000,
+    capMicroUsd: 1_000_000,
+  },
+}
 const root = document.getElementById('root')
 
 if (!root) throw new Error('Missing preview mount point')
@@ -141,6 +157,15 @@ createRoot(root).render(
     </Screen>
     <div className="flex justify-center">
       <Panel of={f.awaiting_approval} />
+    </div>
+    <Screen name="Nobody answered">
+      <Bar of={acting('scroll')} missed />
+    </Screen>
+    <Screen name="Nobody answered twice">
+      <Bar of={paused('approvalExpired')} />
+    </Screen>
+    <div className="flex justify-center">
+      <Panel of={f.idle} live={closeToTheCap} />
     </div>
     <div className="flex justify-center" data-open>
       <Panel of={f.idle} />

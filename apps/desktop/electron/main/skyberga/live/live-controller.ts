@@ -433,6 +433,13 @@ export function createLiveController(options: LiveOptions) {
         pause = null
         held = false
         close()
+      } else if (command.type === 'raiseCap') {
+        if (!config || !meter.raise(command.capMicroUsd)) return fail('live_policy_denied')
+        // Stopped at the old cap, it goes on; a saved Voice connection still asks for its click.
+        if (pause === 'cost_cap') {
+          pause = 'user_interrupted'
+          resume(pause)
+        }
       } else if (command.type === 'bargeIn') await interrupt()
       else if (
         command.type === 'unmuteMic' &&

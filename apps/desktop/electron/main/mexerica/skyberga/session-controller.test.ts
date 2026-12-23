@@ -399,6 +399,88 @@ test('a request nobody answers ends alone: the next step runs without Continue, 
   assert.deepEqual(sent, ['other'])
 })
 
+test('the second request in a row nobody answers waits for Continue, and ignoring it sends nothing', async () => {
+  const sent: string[] = []
+  const r = rig({
+    dispatch: async (observation, _signal, beforeWrite) => {
+      if (!beforeWrite()) return 'not_dispatched'
+      sent.push(observation.intent.requestId)
+
+      return 'verified'
+    },
+  })
+  const ask = async (requestId: string, decision?: 'approve') => {
+    const step = r.controller.run(r.intent(requestId))
+
+    await flush()
+    if (decision) await r.command('respondApproval', { ticketId: r.ticket(), decision })
+    else r.advance(20_000)
+
+    return step
+  }
+  const state = () => r.controller.snapshot(owner)!
+
+  await r.start()
+  await r.command('setMode', { mode: 'act' })
+  await flush()
+  await ask('ignored-1')
+  assert.equal(state().state, 'error')
+  await ask('answered', 'approve')
+  await ask('ignored-2')
+  assert.equal(state().state, 'error', 'an answer starts the count again')
+  const last = await ask('ignored-3')
+
+  assert.ok(last.status === 'failed')
+  assert.equal(last.error, 'approval_expired')
+  assert.equal(last.uncertainExecution, false)
+  assert.equal(state().pauseReason, 'approvalExpired')
+  await flush()
+  r.advance(60 * 60_000)
+  assert.equal((await r.controller.run(r.intent('meanwhile', 'show'))).status, 'failed')
+  assert.equal(state().state, 'paused_human', 'only the person takes it out of the pause')
+  assert.deepEqual(sent, ['answered'])
+  assert.ok((await r.command('resume')).ok)
+  await ask('ignored-4')
+  assert.equal(state().state, 'error', 'and Continue starts the count again')
+  assert.deepEqual(sent, ['answered'])
+})
+
+test('an approval past its time does not cross the write boundary even when its timer is late', async () => {
+  let time = 10_000
+  let writes = 0
+  let arm!: () => void
+  const armed = new Promise<void>((resolve) => {
+    arm = resolve
+  })
+  const r = rig({
+    now: () => time,
+    setTimer: () => 0,
+    dispatch: async (_observation, _signal, beforeWrite) => {
+      await armed
+      if (!beforeWrite()) return 'not_dispatched'
+      writes++
+
+      return 'verified'
+    },
+  })
+
+  await r.start()
+  await r.command('setMode', { mode: 'act' })
+  await flush()
+  const step = r.controller.run(r.intent())
+
+  await flush()
+  await r.command('respondApproval', { ticketId: r.ticket(), decision: 'approve' })
+  await flush()
+  time += 20_000
+  arm()
+  const result = await step
+
+  assert.ok(result.status === 'failed')
+  assert.equal(result.verification, 'not_dispatched')
+  assert.equal(writes, 0)
+})
+
 test('a ticket that expires during watchdog arming never crosses the driver write boundary', async () => {
   let release!: () => void
   let writes = 0

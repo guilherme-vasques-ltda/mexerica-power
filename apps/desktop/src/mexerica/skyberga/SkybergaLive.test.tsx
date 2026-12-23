@@ -1212,3 +1212,59 @@ test('with the screen going live, the question says a switched window is seen wi
   await voiceOnly.later(() => voiceOnly.entry()?.click())
   assert.doesNotMatch(voiceOnly.text(), /If you switch to another window/)
 })
+
+const spending = (spentMicroUsd: number, capMicroUsd: number, from: Live = snapshots.listening) =>
+  ({
+    ...from,
+    revision: 10 + spentMicroUsd,
+    broadcast: { ...from.broadcast, liveMs: 60_000, spentMicroUsd, capMicroUsd },
+  }) as Live
+const asksCap = (hud: Awaited<ReturnType<typeof mount>>) => hud.notices().includes('cap')
+const raises = (side: ReturnType<typeof main>) => side.sent.filter((c) => c.type === 'raiseCap')
+
+test('close to the cap the panel asks once, and only a yes allows a step more', async () => {
+  const side = main({ live: spending(700_000, 1_000_000) })
+  const hud = await mount(side)
+
+  assert.equal(asksCap(hud), false)
+  await hud.later(() => side.memory.publish(spending(800_000, 1_000_000)))
+  assert.equal(asksCap(hud), true)
+  assert.match(hud.text(), /Allow \$1\.00 more for this session\?/)
+  assert.deepEqual(raises(side), [], 'the question alone allows nothing')
+  await hud.click('Keep the cap')
+  assert.equal(asksCap(hud), false)
+  await hud.later(() => side.memory.publish(spending(900_000, 1_000_000)))
+  assert.equal(asksCap(hud), false, 'and it is not asked again at the same cap')
+  assert.deepEqual(raises(side), [])
+})
+
+test('a yes names the cap that was shown, and the question goes away', async () => {
+  const live = spending(800_000, 1_000_000)
+  const side = main({ live })
+  const hud = await mount(side)
+
+  await hud.click('Allow $1.00 more')
+  assert.deepEqual(raises(side), [
+    {
+      sessionId: live.sessionId,
+      generation: live.generation,
+      type: 'raiseCap',
+      capMicroUsd: 1_000_000,
+    },
+  ])
+  assert.equal(asksCap(hud), false)
+  assert.equal(side.memory.current()?.broadcast.capMicroUsd, 2_000_000)
+})
+
+test('stopped at the cap Live offers the same step, but not past the highest cap', async () => {
+  const at = async (capMicroUsd: number) => {
+    const hud = await mount(main({ live: spending(capMicroUsd, capMicroUsd, paused('cost_cap')) }))
+
+    assert.deepEqual(hud.notices(), ['paused'])
+
+    return hud.button('Allow $1.00 more') !== undefined
+  }
+
+  assert.equal(await at(1_000_000), true)
+  assert.equal(await at(20_000_000), false)
+})

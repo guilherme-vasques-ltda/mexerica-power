@@ -38,6 +38,7 @@ export const NO_ACTIVITY: BarUpdate = {
   step: null,
   needs: null,
   hold: false,
+  missed: false,
   notch: null,
   home: true,
 }
@@ -70,6 +71,7 @@ export const liveNeedsPerson = (live: HudLive | undefined, snapshot: SessionSnap
   live !== undefined &&
   (live.question !== null ||
     live.preparingVoiceConnection ||
+    Boolean(live.capQuestion) ||
     live.setup !== null ||
     live.error !== null ||
     live.view.phase === 'unknown' ||
@@ -91,6 +93,7 @@ function pausedPart(
   const back = live?.view.pause?.comesBack
   const secure = pauseReason === 'secureInput'
   const lost = pauseReason === 'tapLost' || pauseReason === 'disconnected'
+  const unanswered = pauseReason === 'approvalExpired'
 
   return {
     mascot: secure ? 'precisa-resposta' : 'dormindo',
@@ -98,14 +101,16 @@ function pausedPart(
     title: say(secure ? 'I need you' : 'Paused'),
     // What comes back already says that Continue goes on, so it takes the place of that line.
     detail:
-      back && !secure && !lost
+      back && !secure && !lost && !unanswered
         ? null
         : say(
             secure
               ? 'Leave the password field, then choose Continue.'
               : lost
                 ? 'I stopped to be safe. Continue comes back when I can go on.'
-                : 'I stopped. Choose Continue when you want me back.',
+                : unanswered
+                  ? 'The time to answer ran out, so I stopped. That step was not done. Choose Continue, then ask me again.'
+                  : 'I stopped. Choose Continue when you want me back.',
           ),
     back: back ? say(COMES_BACK[back]) : null,
     action: 'resume',
@@ -183,7 +188,10 @@ export function barView(input: BarInput): BarView {
   const { snapshot, live, refused, update = NO_ACTIVITY, language = skyLanguage() } = input
   const say = (key: SkyKey, vars?: Record<string, string>) => sky(key, vars, language)
   const part = partOf(input, say)
-  const needs = snapshot && snapshot.state !== 'stopped' ? update.needs : null
+  const missed = update.missed
+    ? say('I asked and nobody answered, so that step was not done. Ask me again when you are here.')
+    : null
+  const needs = snapshot && snapshot.state !== 'stopped' ? (update.needs ?? missed) : null
   const phase = live?.view.phase
   const who = phase === 'speaking' ? 'model' : 'user'
   const said = phase === 'speaking' || phase === 'listening' ? live?.captions[who] : null
@@ -217,7 +225,8 @@ export function barView(input: BarInput): BarView {
       snapshot?.state === 'awaiting_approval' ||
       snapshot?.state === 'confirming_crop' ||
       snapshot?.state === 'error' ||
-      (snapshot?.state === 'paused_human' && snapshot.pauseReason === 'secureInput') ||
+      (snapshot?.state === 'paused_human' &&
+        (snapshot.pauseReason === 'secureInput' || snapshot.pauseReason === 'approvalExpired')) ||
       liveNeedsPerson(live, snapshot),
   }
 }

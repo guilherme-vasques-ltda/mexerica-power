@@ -405,3 +405,28 @@ test('around a camera nothing is drawn in the middle of the first line', async (
   await r.render({ notch: null, home: false })
   assert.equal(r.container.querySelector('[data-bar-notch]'), null)
 })
+
+test('a request nobody answered asks for the person, and says the step was not done', async () => {
+  const missed = (snapshot: Snapshot) =>
+    barView({ snapshot, update: { ...NO_ACTIVITY, missed: true }, language: 'pt-BR' })
+
+  for (const name of ['error_409', 'acting', 'idle']) {
+    const view = missed(fixtures[name]!)
+
+    assert.equal(view.title, 'Preciso de você')
+    assert.match(view.detail ?? '', /esse passo não foi feito/)
+    assert.equal(view.attention, true)
+  }
+  assert.doesNotMatch(missed(fixtures.stopped!).detail ?? '', /passo/)
+  const stopped = barView({ snapshot: paused('approvalExpired'), language: 'pt-BR' })
+
+  assert.equal(stopped.title, 'Pausado')
+  assert.match(stopped.detail ?? '', /O tempo para responder acabou/)
+  assert.equal(stopped.attention, true)
+  assert.equal(stopped.action, 'resume')
+  const r = await mount(fixtures.acting!, { missed: true })
+
+  assert.match(r.bar().textContent, /nobody answered/)
+  assert.deepEqual(r.commands, [], 'nothing goes on by itself')
+  assert.equal(r.bar().querySelector('.line-clamp-2'), null, 'what to do is never cut short')
+})

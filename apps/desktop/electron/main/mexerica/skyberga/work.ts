@@ -24,7 +24,7 @@ export function createWork(controller: Sessions, readyMs = READY_MS) {
   /** Moves at each pause asked here, also while already paused: a waiting Continue gives way. */
   let pauses = 0
 
-  let activity: Activity = { step: null, needs: null, hold: false }
+  let activity: Activity = { step: null, needs: null, hold: false, missed: false }
   const listeners = new Set<() => void>()
 
   function show(next: Partial<Activity>) {
@@ -77,8 +77,12 @@ export function createWork(controller: Sessions, readyMs = READY_MS) {
   }
 
   const unsubscribe = controller.subscribe((snapshot) => {
+    if (snapshot.state === 'error' && snapshot.error === 'approval_expired') show({ missed: true })
+    // The next request, or a pause, takes its place on the bar.
+    else if (snapshot.state === 'awaiting_approval' || snapshot.state === 'paused_human')
+      show({ missed: false })
     if (snapshot.state !== 'stopped') return
-    show({ step: null, needs: null, hold: false })
+    show({ step: null, needs: null, hold: false, missed: false })
     if (current?.sessionId === snapshot.sessionId) {
       current.abort.abort()
       current = null

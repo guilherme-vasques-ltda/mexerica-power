@@ -239,11 +239,11 @@ test('a cost pause short of the cap is the margin, and only a spent cap says it 
   assert.equal(margin?.title, 'Live pausado: perto do teto de custo')
   assert.match(margin?.line ?? '', /^Pausei em cerca de .*0[.,]99 de .*1[.,]00 \(estimativa\)/)
   assert.doesNotMatch(`${margin?.title} ${margin?.line}`, /atingido|chegou ao teto/)
-  assert.deepEqual(margin?.actions, ['openSettings', 'end'])
+  assert.deepEqual(margin?.actions, ['raiseCap', 'openSettings', 'end'])
   for (const view of [reached, over]) {
     assert.equal(view?.title, 'Live pausado: teto de custo atingido')
     assert.match(view?.line ?? '', /chegou ao teto de .*1[.,]00/)
-    assert.deepEqual(view?.actions, ['openSettings', 'end'])
+    assert.deepEqual(view?.actions, ['raiseCap', 'openSettings', 'end'])
   }
   // An older snapshot without the meter keeps the words it always had.
   assert.equal(liveView(paused('cost_cap'), false, pt).pause?.title, reached?.title)

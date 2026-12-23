@@ -229,6 +229,45 @@ test('Stop ends the work that a pause only holds', async () => {
   assert.equal(await r.work.resume(), false)
 })
 
+test('a request nobody answered stays on the bar while other work goes on', async () => {
+  const lock = 'password' as const
+  const timers: (() => void)[] = []
+  const r = await rig({
+    observe: async (intent) => ({
+      intent,
+      elementToken: 'token',
+      identity: 'window and control',
+      geometryExpiresAt: performance.now() + 1000,
+      redactedSummary: 'Click Send in Notes',
+      lock: intent.requestId === 'free' ? null : lock,
+    }),
+    setTimer: (work) => timers.push(work),
+    clearTimer: () => {},
+  })
+  const run = (requestId: string) =>
+    r.controller.run({
+      requestId,
+      action: 'click',
+      grant: r.controller.grant()!,
+      target,
+      args: { button: 'left' },
+      browser: null,
+    })
+  const first = run('password')
+
+  await tick()
+  assert.equal(r.work.activity().missed, false)
+  timers.at(-1)!()
+  assert.equal((await first).status, 'failed')
+  assert.equal(r.work.activity().missed, true)
+  assert.equal((await run('free')).status, 'completed')
+  assert.equal(r.work.activity().missed, true)
+  void run('password-again')
+  await tick()
+  assert.equal(r.work.activity().missed, false, 'the card itself takes its place')
+  r.work.stop()
+})
+
 test('a step that gave up while paused does not run after Continue', async () => {
   const r = await rig()
   const gaveUp = new AbortController()
@@ -248,10 +287,15 @@ test('the bar hears the step and what is needed, also across a pause', async () 
   r.work.step('Scrolling', { hold: true })
   r.work.step('Scrolling', { hold: true })
   r.work.pause()
-  assert.deepEqual(r.work.activity(), { step: 'Scrolling', needs: null, hold: true })
+  assert.deepEqual(r.work.activity(), {
+    step: 'Scrolling',
+    needs: null,
+    hold: true,
+    missed: false,
+  })
   assert.equal(await r.work.resume(), true)
   r.work.needs('Type the password')
   r.work.stop()
-  assert.deepEqual(r.work.activity(), { step: null, needs: null, hold: false })
+  assert.deepEqual(r.work.activity(), { step: null, needs: null, hold: false, missed: false })
   assert.equal(seen.length, 3)
 })

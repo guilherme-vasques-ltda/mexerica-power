@@ -14,6 +14,7 @@ import type { ReactNode } from 'react'
 const ACTIONS: Record<LiveAction, SkyKey> = {
   continue: 'Continue Live',
   unmute: 'Unmute microphone',
+  raiseCap: 'Allow {more} more',
   openSettings: 'Open Settings',
   openScreenSettings: 'Open Screen Recording',
   end: 'End Live',
@@ -130,9 +131,31 @@ export function LivePaused({ live }: { live: HudLive }) {
             }
             onClick={() => live.onAction(action)}
           >
-            {sky(ACTIONS[action])}
+            {sky(ACTIONS[action], { more: live.view.raise?.more ?? '' })}
           </Button>
         ))}
+      </Row>
+    </Box>
+  )
+}
+
+/** Asked close to the cap, while Live goes on. With no answer the cap stands. */
+export function LiveCapQuestion({ live }: { live: HudLive }) {
+  if (!live.capQuestion) return null
+  const title = sky('Close to the cap')
+
+  return (
+    <Box tone="warning" kind="cap" role="group" label={title} icon={Hand}>
+      <Title>{title}</Title>
+      <p>{live.capQuestion}</p>
+      <p>{sky('Estimate. The provider bills your account.')}</p>
+      <Row>
+        <Button size="sm" variant="secondary" disabled={live.busy} onClick={() => live.onCap(true)}>
+          {sky(ACTIONS.raiseCap, { more: live.view.raise?.more ?? '' })}
+        </Button>
+        <Button size="sm" variant="ghost" onClick={() => live.onCap(false)}>
+          {sky('Keep the cap')}
+        </Button>
       </Row>
     </Box>
   )
