@@ -66,6 +66,7 @@ final class ActAloneUITests: XCTestCase {
         XCTAssertEqual(app.switches["alone-ask-person"].value as? String, "1")
         XCTAssertEqual(app.switches["alone-ask-note"].value as? String, "0")
         shot("iphone-3-ajustes")
+        try app.switches["alone-on"].assertSwitchIsGreen(dark: style == "escuro")
         changes.tap()
         XCTAssertTrue(app.staticTexts["Lista de compras"].waitForExistence(timeout: 10))
         XCTAssertEqual(app.buttons.matching(identifier: "acted-undo").count, 1)
