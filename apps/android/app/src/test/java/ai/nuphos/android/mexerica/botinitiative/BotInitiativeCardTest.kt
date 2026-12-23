@@ -4,10 +4,10 @@ import ai.nuphos.android.data.AgentChatApi
 import ai.nuphos.android.data.JsonValue
 import ai.nuphos.android.ui.theme.NuphosTheme
 import android.graphics.Bitmap
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.test.assertCountEquals
@@ -55,7 +55,7 @@ class BotInitiativeCardTest {
         runBlocking { model.load() }
         compose.setContent {
             NuphosTheme(darkTheme = dark) {
-                Box(Modifier.background(MaterialTheme.colorScheme.background).padding(16.dp)) { BotInitiativeEntry(model) }
+                Surface(color = MaterialTheme.colorScheme.background) { Box(Modifier.padding(16.dp)) { BotInitiativeEntry(model) } }
             }
         }
     }
