@@ -307,7 +307,10 @@ test('a click that leaves the page stays uncertain and is not sent again', async
   state.leaves = true
   const receipt = await prepared.write(() => true)
 
-  assert.equal(await prepared.verify(receipt, signal), 'unknown')
+  assert.deepEqual(await prepared.verify(receipt, signal), {
+    verification: 'unknown',
+    evidence: {},
+  })
   assert.equal(await prepared.write(() => true), null)
   assert.equal(state.writes, 1)
 })

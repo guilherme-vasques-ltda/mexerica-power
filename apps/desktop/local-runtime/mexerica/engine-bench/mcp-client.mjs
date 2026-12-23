@@ -14,7 +14,7 @@ export class McpClient {
   #pending = new Map()
   #closed = null
 
-  constructor(driver, { args = ['mcp', '--direct'], env = process.env } = {}) {
+  constructor(driver, { args = ['mcp', '--direct', '--legacy-mcp'], env = process.env } = {}) {
     this.#child = spawn(driver, args, {
       stdio: ['pipe', 'pipe', 'ignore'],
       env: { ...env, CUA_DRIVER_RS_TELEMETRY_ENABLED: '0', CUA_DRIVER_RS_UPDATE_CHECK: '0' },

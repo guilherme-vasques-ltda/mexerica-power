@@ -137,7 +137,7 @@ export class Motor {
     // As the Desktop starts it: on a Mac, embedded, so macOS answers for the process that spawned it.
     const embutido = process.platform === 'darwin'
 
-    this.processo = spawn(programa, ['mcp', '--direct', ...(embutido ? ['--embedded'] : [])], {
+    this.processo = spawn(programa, ['mcp', '--direct', embutido ? '--embedded' : '--legacy-mcp'], {
       env: {
         ...process.env,
         ...(embutido ? { CUA_DRIVER_EMBEDDED: '1' } : {}),

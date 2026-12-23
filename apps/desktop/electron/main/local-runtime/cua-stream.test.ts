@@ -692,7 +692,7 @@ test('Desktop runs the Cua Driver embedded in its own grants; the CLI does not',
 
   assert.deepEqual(desktop?.args, ['mcp', '--direct', '--embedded'])
   assert.equal(desktop?.env.CUA_DRIVER_EMBEDDED, '1')
-  assert.deepEqual(cli?.args, ['mcp', '--direct'])
+  assert.deepEqual(cli?.args, ['mcp', '--direct', '--legacy-mcp'])
   assert.equal(cli?.env.CUA_DRIVER_EMBEDDED, undefined)
   assert.equal(cli?.env.CUA_DRIVER_RS_TELEMETRY_ENABLED, '0')
 })
@@ -735,7 +735,7 @@ test('a Windows computer runs the bundle’s cua-driver.exe, never embedded', ()
   const windows = cuaDriverConfig(dir, false, 'win32')
 
   assert.equal(windows?.command, path.join(dir, 'cua-driver.exe'))
-  assert.deepEqual(windows?.args, ['mcp', '--direct'])
+  assert.deepEqual(windows?.args, ['mcp', '--direct', '--legacy-mcp'])
   assert.equal(windows?.env.CUA_DRIVER_EMBEDDED, undefined)
   assert.equal(windows?.env.CUA_DRIVER_RS_UPDATE_CHECK, '0')
 })
