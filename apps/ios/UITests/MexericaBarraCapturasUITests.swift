@@ -95,9 +95,9 @@ final class MexericaBarraCapturasUITests: XCTestCase {
         let arrange = app.buttons["work.arrange"]
         for _ in 0..<5 where !arrange.exists || arrange.frame.maxY > item("tasks").frame.minY { app.swipeUp(velocity: .slow) }
         arrange.tap()
-        XCTAssertTrue(app.buttons["projects.pin.loja"].waitForExistence(timeout: 5), "The projects cannot be arranged")
+        XCTAssertTrue(app.buttons["projects.pin.loja"].firstMatch.waitForExistence(timeout: 5), "The projects cannot be arranged")
         shot("projetos-ordem-\(style)")
-        app.buttons["projects.pin.loja"].tap()
+        app.buttons["projects.pin.loja"].firstMatch.tap()
         app.buttons["Fechar"].firstMatch.tap()
         for _ in 0..<5 where !grouping.isHittable { app.swipeDown(velocity: .slow) }
         grouping.tap()
@@ -121,8 +121,8 @@ final class MexericaBarraCapturasUITests: XCTestCase {
     /// The call stays in the chat: its strip shows while the composer still takes text.
     func testALiveCallStaysInTheChat() {
         let bot = app.staticTexts["Financeiro"].firstMatch
-        XCTAssertTrue(bot.waitForExistence(timeout: 25))
-        for _ in 0..<4 where !bot.isHittable { app.swipeUp(velocity: .slow) }
+        XCTAssertTrue(item("bots").waitForExistence(timeout: 25))
+        for _ in 0..<4 where !bot.waitForExistence(timeout: 2) || bot.frame.maxY > item("bots").frame.minY { app.swipeUp(velocity: .slow) }
         bot.tap()
         let call = app.buttons["Ligar para o Bot"]
         XCTAssertTrue(call.waitForExistence(timeout: 15), "No live voice button")

@@ -90,6 +90,8 @@ struct MexericaProjectsSheet: View {
                 }
             }
             .environment(\.editMode, $arranging)
+            .scrollContentBackground(.hidden)
+            .background(Theme.canvas)
             .navigationTitle("Projects")
             .navigationBarTitleDisplayMode(.inline)
             .refreshable { await projects.reload() }
@@ -105,10 +107,12 @@ struct MexericaProjectsSheet: View {
                         .accessibilityIdentifier("projects.sort")
                     }
                 }
-                ToolbarItem(placement: .primaryAction) {
-                    Button { creating = true } label: { LucideIcon("plus") }
-                        .accessibilityLabel("New project")
-                        .accessibilityIdentifier("projects.new")
+                if !arranging.isEditing {
+                    ToolbarItem(placement: .primaryAction) {
+                        Button { creating = true } label: { LucideIcon("plus") }
+                            .accessibilityLabel("New project")
+                            .accessibilityIdentifier("projects.new")
+                    }
                 }
             }
             .navigationDestination(for: String.self) { id in

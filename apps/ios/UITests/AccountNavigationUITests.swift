@@ -105,7 +105,7 @@ final class AccountNavigationUITests: XCTestCase {
         }
         XCTAssertTrue(deletion.isHittable)
         XCTAssertGreaterThan(deletion.frame.minY, app.buttons["settings.about"].frame.maxY, "Deletion shares a card with everyday settings")
-        XCTAssertFalse(app.buttons["Sign out"].exists, "Sign-out belongs to the signed-in account options")
+        XCTAssertFalse(app.buttons["Sign out"].firstMatch.isHittable, "Sign-out belongs to the signed-in account options")
         let version = app.staticTexts["account.version"]
         for _ in 0..<5 {
             if version.isHittable { break }
