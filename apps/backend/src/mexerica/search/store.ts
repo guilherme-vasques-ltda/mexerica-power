@@ -48,6 +48,11 @@ export async function setupMessageSearchIndexes(): Promise<void> {
       },
     ),
     texts.createIndex(
+      { state: 1, teamId: 1, retryAt: 1 },
+      { name: 'mexerica_att_texts_state', background: true },
+    ),
+    texts.createIndex({ fileId: 1 }, { name: 'mexerica_att_texts_file', background: true }),
+    texts.createIndex(
       { teamId: 1, groupId: 1 },
       { name: 'mexerica_att_texts_team_group', background: true },
     ),

@@ -1,7 +1,8 @@
 // Moves a conversation's messages out of the transcript and back into it (MEP-1551).
 import { agentMessages } from '@/lib/agent/db/shared'
 import { logError } from '@/lib/observability'
-import { deleteIndexedMessages, indexMessageBatch } from '@/mexerica/search/indexer'
+import { deleteIndexedMessages } from '@/mexerica/search/forget-texts'
+import { indexMessageBatch } from '@/mexerica/search/indexer'
 
 import { rewoundMessages } from './store'
 
@@ -90,7 +91,9 @@ export async function syncSearch(current: Rewindable, gone: string[], backAfter?
   const { sessionId, teamId, userId } = current
 
   try {
-    if (gone.length > 0) await deleteIndexedMessages({ sessionId, teamId, messageIds: gone })
+    // What is set aside can come back, so the text of its files stays with it.
+    if (gone.length > 0)
+      await deleteIndexedMessages({ sessionId, teamId, messageIds: gone, keepTexts: true })
     if (backAfter === undefined) return
     const { source, trigger } = (current.metadata ?? {}) as { source?: string; trigger?: object }
     const index = (messages: AgentMessage[]) =>

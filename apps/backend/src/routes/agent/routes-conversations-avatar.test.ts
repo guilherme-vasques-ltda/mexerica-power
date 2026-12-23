@@ -231,6 +231,7 @@ test('advertises support for role avatars', async () => {
     channelReplyFailures: true,
     equivalentFallbackModels: 1,
     autoCompaction: 1,
+    usageSpike: 1,
     teamDefaultModel: 2,
     modelCatalog: 1,
     botResourceMonitor: 1,
@@ -238,6 +239,7 @@ test('advertises support for role avatars', async () => {
     catastropheGuard: 1,
     instructionReview: 1,
     publicBots: 1,
+    ownRequest: 1,
   })
 })
 

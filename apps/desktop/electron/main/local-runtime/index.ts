@@ -84,6 +84,7 @@ import { collectRunningRuntimes } from './memory-protection-host.ts'
 import { OpenabProcess } from './openab-process.ts'
 import { startEngineUpdates, stopEngineUpdates } from '../../mexerica/engine-updates-electron.ts'
 import { turnCheckpoints } from '../../mexerica/checkpoints/electron.ts'
+import { terminalKey } from '../../mexerica/terminal-key/electron.ts'
 import * as sleep from './sleep-prevention-electron.ts'
 import { RuntimeTunnelClient } from './tunnel-client.ts'
 import type { AccountContext } from '../../auth-session.ts'
@@ -218,7 +219,6 @@ const controller: LocalRuntimeController = new LocalRuntimeController({
   },
   userEnv,
   vault: desktopVault(() => readDeviceIdentity().deviceId),
-  probeCli: withCustomAgentStatus(withProviderStatus(probeAgentCli, providerKeys)),
   readUsage: readAgentUsage,
   readCliCache: (userId) => readCliCache(dataDir(), userId),
   writeCliCache: (userId, cli) => writeCliCache(dataDir(), userId, cli),
@@ -226,25 +226,30 @@ const controller: LocalRuntimeController = new LocalRuntimeController({
   onInstanceRemoved: async (owner, instanceId) => {
     if (owner === controller.state().userId) await refreshBorrowed(engineCatalog, instanceId)
   },
-  prepareAgentHome,
   registerDevice: () => syncDeviceRegistration(),
-  createProcess: () =>
-    withCustomAgentLaunch(
-      withProviderKey(
-        withAgentCredentials(
-          withMexericaAi(new OpenabProcess(), mexericaAi),
-          agentCredentials.broker,
-          () =>
-            createHelperWrapper(
-              dataDir(),
-              process.execPath,
-              helperScriptPath(app.isPackaged, process.resourcesPath, app.getAppPath()),
-            ),
+  ...terminalKey.steps({
+    prepareAgentHome,
+    probeCli: withCustomAgentStatus(withProviderStatus(probeAgentCli, providerKeys)),
+    createProcess: () =>
+      withCustomAgentLaunch(
+        withProviderKey(
+          withAgentCredentials(
+            withMexericaAi(new OpenabProcess(), mexericaAi),
+            agentCredentials.broker,
+            () =>
+              createHelperWrapper(
+                dataDir(),
+                process.execPath,
+                helperScriptPath(app.isPackaged, process.resourcesPath, app.getAppPath()),
+              ),
+          ),
+          providerKeys,
         ),
-        providerKeys,
       ),
-    ),
-  probeModels: bundledModelProbe(findBundle, providerKeys, mexericaAi.probe),
+  }),
+  probeModels: bundledModelProbe(findBundle, providerKeys, (provider, agentHome) =>
+    Promise.resolve(terminalKey.probe(agentHome) ?? mexericaAi.probe(provider, agentHome)),
+  ),
   providerKeys,
   createTunnel: (runtime, runtimeStatus, onChange, agentInstances) => {
     // Its owner updates this Nuphos from another computer (app-update-request.ts).
@@ -304,24 +309,26 @@ const controller: LocalRuntimeController = new LocalRuntimeController({
       ...deviceAppsStreams(bundleRoot()),
       connectStorage: () => new BotStorageDeviceStream(),
       ...{ ...privateRoomStreams(runtime), ...whatsappBridgeStreams() },
-      connectRuntime: turnCheckpoints.wrap((purpose, provider, instanceId) => {
-        if ((provider as string) === 'mexerica-engine')
-          return engineActive(authSession.context().signal) &&
-            instanceId &&
-            engineCatalog?.current()?.profiles.some((p) => p.ready && p.instanceId === instanceId)
-            ? (transport?.open(purpose, instanceId) ?? null)
-            : null
-        if (instanceId?.startsWith('engine-')) return null
-        const running = runtime(provider, instanceId)
+      connectRuntime: turnCheckpoints.wrap(
+        terminalKey.wrapConnect((purpose, provider, instanceId) => {
+          if ((provider as string) === 'mexerica-engine')
+            return engineActive(authSession.context().signal) &&
+              instanceId &&
+              engineCatalog?.current()?.profiles.some((p) => p.ready && p.instanceId === instanceId)
+              ? (transport?.open(purpose, instanceId) ?? null)
+              : null
+          if (instanceId?.startsWith('engine-')) return null
+          const running = runtime(provider, instanceId)
 
-        if (!running) return null
-        const key = purpose === 'control' ? running.controlKey : running.authKey
+          if (!running) return null
+          const key = purpose === 'control' ? running.controlKey : running.authKey
 
-        return new WebSocket(`ws://127.0.0.1:${String(running.port)}/acp`, [
-          `openab.bearer.${key}`,
-          'acp.v1',
-        ])
-      }),
+          return new WebSocket(`ws://127.0.0.1:${String(running.port)}/acp`, [
+            `openab.bearer.${key}`,
+            'acp.v1',
+          ])
+        }),
+      ),
       status: announcedStatus,
       onChange,
       ...macScreen.deps(announcedStatus, () => controller.state().userId, instances),
@@ -586,6 +593,7 @@ export function stopLocalRuntime(): Promise<void> {
   resetNativeControl()
   closeEngine()
   mexericaAi.close()
+  terminalKey.close()
   vision.close()
   chatImages.close()
   memoryGuard.stop()
@@ -652,6 +660,10 @@ export async function reconnectLocalRuntime(): Promise<LocalRuntimeViewState> {
 
   return getLocalRuntimeState()
 }
+
+/** Starts this computer's own agents again, not the added ones, which keep their own sign-in. */
+export const restartOwnAgents = (providers: LocalAgentProvider[]) =>
+  controller.refresh(true, providers, false, [])
 
 export async function openLocalRuntimeWorkspace(): Promise<void> {
   const { workspace } = controller.state()

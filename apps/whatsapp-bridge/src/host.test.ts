@@ -40,8 +40,14 @@ class FakeSocket implements SocketLike {
   }
 }
 
-const tick = () => new Promise((resolve) => setTimeout(resolve, 10))
+const tick = () => new Promise((resolve) => setTimeout(resolve, 50))
 const bytes = (text: string) => new TextEncoder().encode(text)
+const waitFor = async (ready: () => boolean) => {
+  for (let tries = 0; !ready(); tries++) {
+    if (tries === 300) throw new Error('no answer')
+    await tick()
+  }
+}
 const NOTICE_KEY = Buffer.alloc(32, 7)
 
 function host(socket: FakeSocket) {
@@ -56,13 +62,20 @@ function host(socket: FakeSocket) {
   const reader = new FrameReader()
   const frames = () => out.flatMap((line) => reader.push(bytes(line)))
 
-  return { bridge, feed, frames, root, inbox }
+  const answered = (...ids: number[]) =>
+    waitFor(() => {
+      const seen = frames()
+
+      return ids.every((id) => seen.some((frame) => frame.t === 'res' && frame.id === id))
+    })
+
+  return { bridge, feed, frames, answered, root, inbox }
 }
 
 describe('host bridge', () => {
   test('a command answers and a received message is an event, with no hello', async () => {
     const socket = new FakeSocket()
-    const { feed, frames } = host(socket)
+    const { feed, frames, answered } = host(socket)
 
     feed(
       bytes(
@@ -74,7 +87,7 @@ describe('host bridge', () => {
         }),
       ),
     )
-    await tick()
+    await answered(1)
     socket.fire('creds.update', {})
     socket.fire('connection.update', { connection: 'open', isNewLogin: false })
     socket.fire('messages.upsert', {
@@ -88,7 +101,9 @@ describe('host bridge', () => {
         },
       ],
     })
-    await tick()
+    await waitFor(() =>
+      frames().some((frame) => frame.t === 'evt' && frame.e === 'message.received'),
+    )
 
     const seen = frames()
     const answer = seen.find((frame) => frame.t === 'res' && frame.id === 1)
@@ -127,7 +142,7 @@ describe('host bridge', () => {
       ),
     )
     feed(bytes(encodeFrame({ t: 'req', id: 4, m: 'message.send', p: {} })))
-    await tick()
+    await answered(2, 3, 4)
     const all = frames()
     const reply = all.find((frame) => frame.t === 'res' && frame.id === 2)
     const unknown = all.find((frame) => frame.t === 'res' && frame.id === 3)
@@ -149,7 +164,7 @@ describe('host bridge', () => {
         }),
       ),
     )
-    await tick()
+    await answered(5)
     feed(
       bytes(
         encodeFrame({
@@ -160,7 +175,7 @@ describe('host bridge', () => {
         }),
       ),
     )
-    await tick()
+    await answered(6)
     const read = frames().find((frame) => frame.t === 'res' && frame.id === 6)
     const items =
       read?.t === 'res' && read.ok
@@ -183,7 +198,7 @@ describe('host bridge', () => {
         }),
       ),
     )
-    await tick()
+    await answered(7)
     feed(
       bytes(
         encodeFrame({
@@ -194,7 +209,7 @@ describe('host bridge', () => {
         }),
       ),
     )
-    await tick()
+    await answered(8)
     const out = frames().find((frame) => frame.t === 'res' && frame.id === 7)
     const after = frames().find((frame) => frame.t === 'res' && frame.id === 8)
 
@@ -204,7 +219,7 @@ describe('host bridge', () => {
 
   test('the session stays in the local store and a clear removes it', async () => {
     const socket = new FakeSocket()
-    const { feed, root } = host(socket)
+    const { feed, answered, root } = host(socket)
 
     feed(
       bytes(
@@ -216,7 +231,7 @@ describe('host bridge', () => {
         }),
       ),
     )
-    await tick()
+    await answered(1)
     const keys = new SessionKeys(
       'bot_1',
       () => Promise.reject(new Error('rpc must not be called')),
@@ -234,5 +249,95 @@ describe('host bridge', () => {
     expect(readdirSync(dir).length).toBeGreaterThan(0)
     await keys.clear()
     expect(readdirSync(dir)).toEqual([])
+  })
+
+  test('a received audio is fetched by chat key and its transcript stays beside the message', async () => {
+    const chat = '55118888888@s.whatsapp.net'
+    const socket = Object.assign(new FakeSocket(), {
+      downloadMedia: async () => new Uint8Array([1, 2, 3]),
+    })
+    const { feed, frames } = host(socket)
+    let id = 0
+    const seen: ReturnType<typeof frames> = []
+    const until = async <T>(find: () => T | undefined): Promise<T> => {
+      for (let tries = 0; tries < 300; tries++) {
+        seen.push(...frames())
+        const found = find()
+
+        if (found !== undefined) return found
+        await tick()
+      }
+      throw new Error('no answer')
+    }
+    const ask = (m: string, p: Record<string, unknown> = {}) => {
+      const mine = ++id
+
+      feed(
+        bytes(encodeFrame({ t: 'req', id: mine, m, p: { account: 'bot_1', generation: 1, ...p } })),
+      )
+
+      return until(() =>
+        seen.flatMap((frame) => (frame.t === 'res' && frame.id === mine ? [frame] : [])).at(0),
+      )
+    }
+    const code = (answer: Awaited<ReturnType<typeof ask>>) => (answer.ok ? 'ok' : answer.e.code)
+    const result = (answer: Awaited<ReturnType<typeof ask>>) =>
+      (answer.ok ? answer.r : {}) as Record<string, unknown>
+
+    expect(result(await ask('host.features')).features).toContain('inbox.transcript')
+    await ask('account.start')
+    socket.fire('connection.update', { connection: 'open' })
+    await ask('account.media', { types: ['audio'], rev: 1 })
+    socket.fire('messages.upsert', {
+      type: 'notify',
+      messages: [
+        {
+          key: { remoteJid: chat, id: 'AUDIO1', fromMe: false },
+          messageTimestamp: 1700000000,
+          message: {
+            audioMessage: { seconds: 4, fileLength: 3, mimetype: 'audio/ogg', mediaKey: 'k' },
+          },
+        },
+      ],
+    })
+    const notice = await until(() =>
+      seen
+        .flatMap((frame) => (frame.t === 'evt' && frame.e === 'message.received' ? [frame.p] : []))
+        .at(0),
+    )
+    const chatKey = chatKeyOf(NOTICE_KEY, chat)
+
+    // The notice says there is an audio, never its type nor the address.
+    expect(notice).toMatchObject({ chatKey, media: { type: 'audio', seconds: 4, bytes: 3 } })
+    expect(JSON.stringify(notice)).not.toContain('ogg')
+    expect(JSON.stringify(notice)).not.toContain('5511')
+
+    // The address is resolved here: one the server names is ignored.
+    const media = { id: 'AUDIO1', maxBytes: 100 }
+
+    expect(code(await ask('media.fetch', { ...media, chat }))).toBe('unknown_chat')
+    const held = result(await ask('media.fetch', { ...media, chatKey, chat: chatKey }))
+
+    expect(held.bytes).toBe(3)
+    expect(code(await ask('media.drop', { token: held.token }))).toBe('ok')
+
+    // An id whose file name no disk takes is a message not kept; the others still come.
+    const page = await ask('inbox.read', { chatKey, ids: ['x'.repeat(128), 'AUDIO1'] })
+
+    expect(result(page).items).toMatchObject([null, { media: { type: 'audio' } }])
+
+    const keep = (p: Record<string, unknown>) => ask('inbox.keepTranscript', { chatKey, ...p })
+    const read = async () =>
+      (result(await ask('inbox.read', { chatKey, ids: ['AUDIO1'] })).items as unknown[])[0]
+
+    expect(code(await keep({ id: 'AUDIO1', text: 'bom dia' }))).toBe('ok')
+    expect(await read()).toMatchObject({ transcript: 'bom dia', media: { mimetype: 'audio/ogg' } })
+    expect(code(await keep({ id: 'NOPE', text: 'x' }))).toBe('unknown_message')
+    expect(code(await keep({ id: 'AUDIO1', text: 7 }))).toBe('bad_request')
+    expect(code(await keep({ id: 'AUDIO1', text: 'x', chatKey: 'f'.repeat(64) }))).toBe(
+      'unknown_chat',
+    )
+    expect(code(await keep({ id: 'AUDIO1', text: null }))).toBe('ok')
+    expect(await read()).not.toHaveProperty('transcript')
   })
 })

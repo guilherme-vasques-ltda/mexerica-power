@@ -47,6 +47,7 @@ let notifyComputerShared: typeof import('./notify.ts').notifyComputerShared
 let notifyAgentStopped: typeof import('./notify.ts').notifyAgentStopped
 let notifyMention: typeof import('./notify.ts').notifyMention
 let setVisibleSessions: typeof import('./notify.ts').setVisibleSessions
+let setSilencedUntil: typeof import('../mexerica/notice-gate.ts').setSilencedUntil
 
 before(async () => {
   mock.module('electron', {
@@ -76,8 +77,10 @@ before(async () => {
   })
   ;({ notifyComputerShared, notifyAgentStopped, notifyMention, setVisibleSessions } =
     await import('./notify.ts'))
+  ;({ setSilencedUntil } = await import('../mexerica/notice-gate.ts'))
 })
 beforeEach(() => {
+  setSilencedUntil(null)
   FakeNotification.shown.length = 0
   opened.length = 0
   switchedTo.length = 0
@@ -360,6 +363,40 @@ test('mentions are announced once, the latest 500 remembered', () => {
   for (let i = 0; i < 500; i++) mention(`m-${String(i)}`)
   mention('first')
   assert.equal(FakeNotification.shown.length, 502)
+})
+
+test('while silenced only a Bot waiting is told, and nothing held back comes later', () => {
+  const behind = win(false)
+
+  windows.push(behind)
+  const tell = (kind: string) =>
+    notifyAgentStopped({
+      title: kind,
+      body: '',
+      sessionId: 'c',
+      kind,
+      parentWindow: behind as never,
+    })
+  const mention = {
+    messageId: 'silenced',
+    title: 'mention',
+    body: '',
+    sessionId: 'c',
+    parentWindow: behind as never,
+  }
+  const titles = () => FakeNotification.shown.map((n) => n.options.title)
+
+  setSilencedUntil(new Date(Date.now() + 3_600_000).toISOString())
+  tell('finished')
+  tell('failed')
+  notifyMention(mention)
+  tell('needs_you')
+  assert.deepEqual(titles(), ['needs_you'])
+  setSilencedUntil(new Date(Date.now() - 1).toISOString())
+  notifyMention(mention)
+  assert.deepEqual(titles(), ['needs_you'])
+  tell('finished')
+  assert.deepEqual(titles(), ['needs_you', 'finished'])
 })
 
 test('no more than 50 notifications are kept alive', () => {

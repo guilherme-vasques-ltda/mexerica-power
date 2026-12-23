@@ -290,7 +290,7 @@ class BotActionsFixtureDeviceTest {
         val tops = tags.map(::menuTop)
         assertEquals("Pin, Archive, Turn into a Task, Watch, Rename, Unlink", tops.sorted(), tops)
         compose.onNodeWithTag("bot-menu-archive:chat-bot1").assertTextEquals("Archive")
-        compose.onNodeWithTag("bot-menu-bot:chat-bot1").assertTextEquals("Turn into a Task")
+        compose.onNodeWithTag("bot-menu-bot:chat-bot1").assertTextEquals("Turn into a Job")
         compose.onNodeWithTag("bot-menu-watch:chat-bot1").assertTextEquals("Watch")
         compose.onNodeWithTag("bot-menu-rename:chat-bot1").assertTextEquals("Rename")
         compose.onNodeWithTag("bot-menu-unlink:chat-bot1").assertTextEquals("Unlink")
