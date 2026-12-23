@@ -10,6 +10,7 @@
     <string name="mexerica_official_mcp_reconnect">重新登录</string>
     <string name="mexerica_official_mcp_connected_line">已连接 · 仅你自己</string>
     <string name="mexerica_official_mcp_reconnect_line">重新登录以继续使用</string>
+    <string name="mexerica_official_mcp_on_computer">请在电脑上的 Mexerica 中连接此账号。</string>
     <string name="mexerica_official_mcp_closing">正在断开…</string>
     <string name="mexerica_official_mcp_own_sign_in">你在服务自己的页面登录。Mexerica 不会看到你的密码，连接仅属于你。</string>
     <string name="mexerica_official_mcp_broad_title">广泛权限</string>

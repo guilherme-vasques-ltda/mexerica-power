@@ -15,10 +15,12 @@ import { revokeSessionTokens } from '@/lib/internal-token/revocation'
 import { releaseAttachments } from '../computer-wait/attachments'
 import { computerWaits } from '../computer-wait/store'
 import { documents } from '../drive/storage'
+import { privatePackets, privateRooms } from '../private-rooms/store'
 
 import { sharedWithBot } from './documents'
 
 import type { BotDeletion } from './store'
+import type { ObjectId } from 'mongodb'
 
 type Ids = Pick<BotDeletion, '_id' | 'teamId' | 'userId' | 'sessionIds'>
 type Row = Record<string, unknown>
@@ -26,6 +28,8 @@ type Row = Record<string, unknown>
 /** Rows of the conversations themselves, by the field that names the conversation. */
 export const BY_SESSION: Record<string, string> = {
   agent_messages: 'sessionId',
+  // Only the memories kept for one conversation name it; the person's own do not, and stay.
+  agent_memories: 'restrictedToSessionId',
   agent_events: 'conversationId',
   agent_reminders: 'sessionId',
   agent_resource_links: 'sessionId',
@@ -35,25 +39,39 @@ export const BY_SESSION: Record<string, string> = {
   auto_mode_authorizations: 'conversationId',
   agent_device_runtime_sessions: 'sessionId',
   push_live_activity_sessions: 'sessionId',
+  memory_runtime_ingest_events: 'conversationId',
+  memory_runtime_preview_activity: 'conversationId',
   mexerica_attachment_texts: 'sessionId',
   mexerica_message_search_index: 'sessionId',
+  mexerica_berga_autopilot_audit: 'sessionId',
+  mexerica_berga_autopilot_proposals: 'sessionId',
+  mexerica_berga_brief_signals: 'sessionId',
   mexerica_computer_access_grants: 'sessionId',
   mexerica_computer_waits: 'sessionId',
   mexerica_chat_receipts: 'sessionId',
   mexerica_chat_setting_proposals: 'sessionId',
   mexerica_conversation_file_moves: 'sessionId',
+  mexerica_conversation_rewinds: 'sessionId',
   mexerica_device_app_human_turns: 'sessionId',
+  mexerica_held_messages: 'sessionId',
   mexerica_idle_compactions: 'sessionId',
   mexerica_linear_item_links: 'sessionId',
   mexerica_loops: 'sessionId',
   mexerica_alone_actions: 'sessionId',
   mexerica_mcp_elicitations: 'sessionId',
+  mexerica_mcp_external_reads: 'sessionId',
+  mexerica_meeting_transcripts: 'sessionId',
+  mexerica_rewound_messages: 'sessionId',
+  mexerica_scheduled_checks: 'sessionId',
+  mexerica_slack_decision_reconcile_jobs: 'sessionId',
+  mexerica_turn_pauses: 'sessionId',
   permission_grant_proposals: 'sessionId',
   slack_agent_threads: 'sessionId',
   slack_reply_feedback: 'sessionId',
   lark_agent_threads: 'sessionId',
   lark_reply_feedback: 'sessionId',
   discord_agent_threads: 'sessionId',
+  discord_decisions: 'sessionId',
   discord_session_messages: 'sessionId',
   whatsapp_agents: 'sessionId',
 }
@@ -61,11 +79,15 @@ export const BY_SESSION: Record<string, string> = {
 /** The Bot's own settings, permissions and pending work, by the field that names the Bot. */
 export const BY_BOT: Record<string, string> = {
   mexerica_bot_voice: '_id',
+  mexerica_bot_packs: '_id',
+  mexerica_bot_pack_sessions: 'botId',
   mexerica_image_orders: 'botId',
   mexerica_bot_dispatch_deliveries: 'botId',
   mexerica_bot_dispatch_sessions: 'botId',
   mexerica_connection_policies: 'botId',
   mexerica_linear_grants: 'botId',
+  mexerica_mcp_device_grants: 'botId',
+  mexerica_plugin_work: 'binding.botId',
   mexerica_device_app_calls: 'botId',
   mexerica_device_app_cards: 'botId',
   mexerica_device_app_grants: 'botId',
@@ -104,6 +126,8 @@ export async function revokeAccess(ids: Ids) {
 /** What only names the Bot stays with its owner or its chat, without the Bot. */
 async function unlink(ids: Ids) {
   const botId = ids._id
+  const sessions = { $in: ids.sessionIds }
+  const inBridge = { $or: [{ 'grants.channel': sessions }, { 'turns.channel': sessions }] }
 
   for (const chat of await agentConversations()
     .find(
@@ -153,6 +177,9 @@ async function unlink(ids: Ids) {
     { ...mine(ids), 'connection.overview': botId },
     { $pull: { 'connection.overview': botId } } as never,
   )
+  await rows('mexerica_external_bot_bridge').updateMany({ ...mine(ids), ...inBridge }, {
+    $pull: { grants: { channel: sessions }, turns: { channel: sessions } },
+  } as never)
   await rows('mexerica_bot_sections').updateMany(
     { ...mine(ids), 'sections.sessionIds': { $in: ids.sessionIds } },
     {
@@ -166,6 +193,35 @@ async function unlink(ids: Ids) {
   )
 }
 
+/** The record of an import keeps each Bot whole: its instructions, memories and schedules. */
+async function eraseImported({ teamId, userId, sessionIds }: Ids) {
+  const imports = rows('agent_bot_imports')
+  const found = await imports
+    .find({ teamId, userId, 'items.sessionId': { $in: sessionIds } })
+    .project<{ _id: ObjectId; items: { key: string; kind: string; sessionId: string }[] }>({
+      items: 1,
+    })
+    .toArray()
+
+  for (const { _id, items } of found)
+    for (const { key } of items.filter(
+      (item) => item.kind === 'bot' && sessionIds.includes(item.sessionId),
+    ))
+      await imports.updateOne({ _id }, {
+        $pull: { 'manifest.bots': { key }, items: { kind: 'bot', key } },
+        $unset: { [`avatars.${key}`]: '' },
+      } as never)
+  // A group that came along lists the Bots it was made with.
+  await imports.updateMany(
+    { teamId, userId, 'items.members': { $in: sessionIds } },
+    {
+      $pull: { 'items.$[].members': { $in: sessionIds } },
+      $unset: { 'items.$[led].lead': '' },
+    } as never,
+    { arrayFilters: [{ 'led.lead': { $in: sessionIds } }] },
+  )
+}
+
 /** The conversations' rows and the Bot's settings. Their files and triggers go before. */
 export async function eraseRows(ids: Ids) {
   const sessions = { $in: ids.sessionIds }
@@ -174,6 +230,7 @@ export async function eraseRows(ids: Ids) {
   for (const wait of await computerWaits().find({ sessionId: sessions }).toArray())
     await releaseAttachments(wait)
   await unlink(ids)
+  await eraseImported(ids)
   for (const sessionId of ids.sessionIds) {
     await purgeConversationTraces(sessionId)
     await purgeConversationAttribution(sessionId)
@@ -187,6 +244,16 @@ export async function eraseRows(ids: Ids) {
     await rows(name).deleteMany({ [field]: sessions })
   for (const [name, field] of Object.entries(BY_BOT))
     await rows(name).deleteMany({ [field]: ids._id })
+  // A way of working the person already accepted is theirs, and stays in Methods.
+  await rows('mexerica_method_proposals').deleteMany({
+    sessionId: sessions,
+    state: { $ne: 'applied' },
+  })
+  const rooms = await privateRooms().find({ botSessionId: sessions }).toArray()
+
+  // The room is what finds its packets again, so it goes last.
+  await privatePackets().deleteMany({ roomId: { $in: rooms.map((room) => room.roomId) } })
+  await privateRooms().deleteMany({ botSessionId: sessions })
   await rows('mexerica_session_queue_sequences').deleteMany({
     _id: { $in: ids.sessionIds.map((id) => `${ids.userId}:${id}`) as never[] },
   })

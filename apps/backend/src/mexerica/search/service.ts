@@ -11,7 +11,9 @@ import {
   parseSearchQuery,
   querySignature,
 } from './query-sanitize'
+import { closedFiles, fileSearchTurn, fileText, textForViewer, unreadFiles } from './file-text'
 import { classifySearchMatch, rankCandidatesByRrf, toMessageSearchHit } from './ranking'
+import { textHasAnyToken, textHasAnyWord } from './snippet'
 import { messageSearchIndex } from './store'
 
 import type { ClassifiedSearchCandidate, ScoredSearchDoc, SearchConvDoc } from './ranking'
@@ -27,6 +29,7 @@ export type MessageSearchServiceDeps = {
   messagesCollection?: () => ReturnType<typeof agentMessages>
   messageSearchIndexCollection?: () => ReturnType<typeof messageSearchIndex>
   isBackfillPending?: () => Promise<boolean>
+  unreadFiles?: typeof unreadFiles
   scheduleDelete?: (args: { sessionId: string; teamId?: string; messageIds?: string[] }) => void
 }
 
@@ -62,6 +65,7 @@ function buildConvFilter(query: MessageSearchQuery): Record<string, unknown> {
 
 async function fetchCandidates(args: {
   query: MessageSearchQuery
+  tokens: readonly string[]
   mongoSearch: string
   offset: number
   convFilter: Record<string, unknown>
@@ -75,51 +79,67 @@ async function fetchCandidates(args: {
 
   if (readable.length === 0) return { docs: [], convBySession: new Map() }
 
-  if (readable.length <= READABLE_FAST_PATH_LIMIT) {
-    const convBySession = new Map(readable.map((conv) => [conv.sessionId, conv]))
-    const docs = (await args.idxCol
+  const all = readable.length <= READABLE_FAST_PATH_LIMIT
+  const channels = all
+    ? readable.filter((conv) => conv.kind === 'channel')
+    : ((await args.convCol
+        .find({ ...args.convFilter, kind: 'channel' }, { projection: CONV_SEARCH_PROJECTION })
+        .limit(READABLE_FAST_PATH_LIMIT)
+        .toArray()) as SearchConvDoc[])
+  const closed = closedFiles(
+    channels.map((conv) => conv.sessionId),
+    args.query.viewerUserId,
+  )
+  const findOpen = (where: object, batch = 0) =>
+    args.idxCol
       .find(
         {
           teamId: args.query.teamId,
-          sessionId: { $in: [...convBySession.keys()] },
+          ...where,
+          $nor: [closed],
           $text: { $search: args.mongoSearch },
         },
         {
-          projection: { score: { $meta: 'textScore' } },
+          projection: { ...fileText(args.query), score: { $meta: 'textScore' } },
           maxTimeMS: MONGO_SEARCH_MAX_TIME_MS,
         },
       )
-      .sort({ score: { $meta: 'textScore' }, messageCreatedAt: -1 })
+      .sort({ score: { $meta: 'textScore' }, messageCreatedAt: -1, _id: 1 })
+      .skip(batch * TEXT_QUERY_BATCH_LIMIT)
       .limit(TEXT_QUERY_BATCH_LIMIT)
-      .toArray()) as ScoredSearchDoc[]
+      .toArray() as Promise<ScoredSearchDoc[]>
+  // Mongo's text search reads every file's text, so messages with a file closed to this person are
+  // matched here, by their visible words alone: neither the results nor their order tell of the rest.
+  const findClosed = async (where: object) => {
+    const docs = await args.idxCol
+      .find(
+        {
+          teamId: args.query.teamId,
+          ...where,
+          'attachments.groupId': { $exists: true },
+          $and: [closed],
+        },
+        { projection: fileText({}), maxTimeMS: MONGO_SEARCH_MAX_TIME_MS },
+      )
+      .toArray()
 
-    return { docs, convBySession }
+    return docs
+      .filter((doc) => textHasAnyWord(`${doc.messageText}\n${doc.attachmentNames}`, args.tokens))
+      .sort((a, b) => b.messageCreatedAt.getTime() - a.messageCreatedAt.getTime())
+      .map((doc): ScoredSearchDoc => ({ ...doc, attachmentText: '', score: 0 }))
+  }
+
+  if (all) {
+    const convBySession = new Map(readable.map((conv) => [conv.sessionId, conv]))
+    const where = { sessionId: { $in: [...convBySession.keys()] } }
+    const [open, visible] = await Promise.all([findOpen(where), findClosed(where)])
+
+    return { docs: [...open, ...visible.slice(0, TEXT_QUERY_BATCH_LIMIT)], convBySession }
   }
 
   const convBySession = new Map<string, SearchConvDoc>()
-  const accepted: ScoredSearchDoc[] = []
-  const targetCount = args.offset + args.query.limit + 15
-
-  for (let batch = 0; batch < FALLBACK_MAX_BATCHES; batch += 1) {
-    const rawBatch = (await args.idxCol
-      .find(
-        {
-          teamId: args.query.teamId,
-          ...(args.query.ownerId ? { ownerUserId: args.query.ownerId } : {}),
-          $text: { $search: args.mongoSearch },
-        },
-        {
-          projection: { score: { $meta: 'textScore' } },
-          maxTimeMS: MONGO_SEARCH_MAX_TIME_MS,
-        },
-      )
-      .sort({ score: { $meta: 'textScore' }, messageCreatedAt: -1 })
-      .skip(batch * TEXT_QUERY_BATCH_LIMIT)
-      .limit(TEXT_QUERY_BATCH_LIMIT)
-      .toArray()) as ScoredSearchDoc[]
-
-    if (rawBatch.length === 0) break
-    const sessionIds = [...new Set(rawBatch.map((doc) => doc.sessionId))]
+  const readableOnly = async (docs: ScoredSearchDoc[]) => {
+    const sessionIds = [...new Set(docs.map((doc) => doc.sessionId))]
     const verified = (await args.convCol
       .find(
         { ...args.convFilter, sessionId: { $in: sessionIds } },
@@ -128,13 +148,23 @@ async function fetchCandidates(args: {
       .toArray()) as SearchConvDoc[]
 
     for (const conv of verified) convBySession.set(conv.sessionId, conv)
-    for (const doc of rawBatch) {
-      if (convBySession.has(doc.sessionId)) accepted.push(doc)
-    }
+
+    return docs.filter((doc) => convBySession.has(doc.sessionId))
+  }
+  const where = args.query.ownerId ? { ownerUserId: args.query.ownerId } : {}
+  const accepted: ScoredSearchDoc[] = []
+  const targetCount = args.offset + args.query.limit + 15
+
+  for (let batch = 0; batch < FALLBACK_MAX_BATCHES; batch += 1) {
+    const rawBatch = await findOpen(where, batch)
+
+    if (rawBatch.length === 0) break
+    accepted.push(...(await readableOnly(rawBatch)))
     if (accepted.length >= targetCount || rawBatch.length < TEXT_QUERY_BATCH_LIMIT) break
   }
+  const visible = await readableOnly(await findClosed(where))
 
-  return { docs: accepted, convBySession }
+  return { docs: [...accepted, ...visible.slice(0, TEXT_QUERY_BATCH_LIMIT)], convBySession }
 }
 
 async function filterLiveMessages(args: {
@@ -175,7 +205,13 @@ async function filterLiveMessages(args: {
   return kept
 }
 
-export async function searchTeamMessages(
+export const searchTeamMessages = (
+  query: MessageSearchQuery,
+  deps?: MessageSearchServiceDeps,
+): Promise<MessageSearchResponse> =>
+  query.inFiles ? fileSearchTurn(() => runSearch(query, deps)) : runSearch(query, deps)
+
+async function runSearch(
   query: MessageSearchQuery,
   deps?: MessageSearchServiceDeps,
 ): Promise<MessageSearchResponse> {
@@ -185,6 +221,7 @@ export async function searchTeamMessages(
     match: query.match,
     archived: query.archived,
     ownerId: query.ownerId,
+    inFiles: query.inFiles,
   })
   const offset = query.cursor ? decodeSearchCursor(query.cursor, qh) : 0
   const checkPending = deps?.isBackfillPending ?? isSearchBackfillPending
@@ -199,6 +236,7 @@ export async function searchTeamMessages(
   const scheduleDelete = deps?.scheduleDelete ?? scheduleSessionMessagesDelete
   const { docs, convBySession } = await fetchCandidates({
     query,
+    tokens: parsed.tokens,
     mongoSearch: parsed.mongoSearch,
     offset,
     convFilter: buildConvFilter(query),
@@ -212,10 +250,21 @@ export async function searchTeamMessages(
     const conv = convBySession.get(doc.sessionId)
 
     if (!conv || !readsConversation(conv, query.viewerUserId)) continue
-    const match = classifySearchMatch(doc, parsed.tokens, query.match)
+    const seen = textForViewer(doc, conv, query)
+
+    // The words may be only in a file's text this search leaves out.
+    if (
+      seen.hidden &&
+      !textHasAnyToken(
+        `${doc.messageText}\n${doc.attachmentNames}\n${seen.doc.attachmentText}`,
+        parsed.tokens,
+      )
+    )
+      continue
+    const match = classifySearchMatch(seen.doc, parsed.tokens, query.match)
 
     if (!match) continue
-    classified.push({ doc, conv, match })
+    classified.push({ doc: seen.doc, conv, match })
   }
 
   const ranked = rankCandidatesByRrf(classified)
@@ -235,5 +284,8 @@ export async function searchTeamMessages(
     nextCursor,
     hasMore,
     indexingPending: await checkPending(),
+    ...(query.inFiles && !query.cursor
+      ? { files: { unread: await (deps?.unreadFiles ?? unreadFiles)(query, convBySession) } }
+      : {}),
   }
 }

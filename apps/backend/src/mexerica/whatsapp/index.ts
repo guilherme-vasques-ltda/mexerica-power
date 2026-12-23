@@ -17,6 +17,7 @@ import { whatsappReady } from './capabilities'
 import { whatsappToolModule } from './bot-tools'
 import { mongoInbox } from './inbox'
 import { hostInboxNoticeStore } from './host-inbox'
+import { describedMedia, hostTranscribes, hostTranscriptWriter, noticeTarget } from './host-media'
 import { HostWhatsappService } from './host-service'
 import { liveInbox } from './inbox-life'
 import { contactPictures } from './contact-pictures'
@@ -37,6 +38,7 @@ import { forgetPace, reserveReply } from './reply-pace'
 import { mongoSealedRows } from './session-rows'
 import { sealedSessionVault } from './session-vault'
 
+import type { HostMessageContent } from './host-inbox'
 import type { Inbox } from './inbox'
 import type { WhatsappNumber } from './numbers'
 import type { BotToolDeps } from './reply-send'
@@ -120,7 +122,7 @@ function noticesFor(settings: MexericaWhatsappSettings) {
       10_000,
     )) as { items?: unknown }
     const items = Array.isArray(answer.items) ? answer.items : []
-    const content = new Map<string, { text?: string; senderName?: string; media?: never }>()
+    const content = new Map<string, HostMessageContent>()
 
     waIds.forEach((waId, index) => {
       const item = items[index] as Record<string, unknown> | null | undefined
@@ -130,6 +132,7 @@ function noticesFor(settings: MexericaWhatsappSettings) {
         ...(typeof item.text === 'string' ? { text: item.text } : {}),
         ...(typeof item.pushName === 'string' ? { senderName: item.pushName } : {}),
         ...(item.media && typeof item.media === 'object' ? { media: item.media as never } : {}),
+        ...(typeof item.transcript === 'string' ? { transcript: item.transcript } : {}),
       })
     })
 
@@ -152,9 +155,36 @@ function whatsappHostService(settings: MexericaWhatsappSettings): HostWhatsappSe
 
       console.info(`[mexerica-whatsapp] ${event} ${detail}`.trimEnd())
     },
+    ...hostMediaHooks(settings),
   })
 
   return hostService
+}
+
+/** The media hooks of host mode; without a session key nothing is queued to be transcribed. */
+function hostMediaHooks(settings: MexericaWhatsappSettings) {
+  const wiring = transcriptionWiring(settings)
+  const hooks = transcriptionServiceHooks(wiring)
+  const save = whatsappMediaStore({
+    ...wiring,
+    settings: () => config.mexericaBotStorage,
+    context: (storage) => storageContext(storage),
+  })
+
+  return {
+    onAccountState: hooks.onAccountState,
+    transcribe: async (...[number, event]: Parameters<typeof hooks.transcribe>) => {
+      const bridge = settings.sessionKey ? await wiring.bridge(number.botId) : null
+
+      // A component that cannot keep the text is not given a file to pay for.
+      if (bridge && hostTranscribes(bridge)) await hooks.transcribe(number, event)
+    },
+    store: async (...[number, event]: Parameters<typeof save>) => {
+      const bridge = config.mexericaBotStorage.enabled ? await wiring.bridge(number.botId) : null
+
+      if (bridge) await save(number, await describedMedia(bridge, number, event))
+    },
+  }
 }
 
 /** The host service as the routes' link: shared pairing seam, host notices as its inbox. */
@@ -178,6 +208,9 @@ function hostLink(settings: MexericaWhatsappSettings) {
 /** What transcription needs of this area: its keys, its numbers and the bridge while linked. */
 function transcriptionWiring(settings: MexericaWhatsappSettings) {
   let keys: SessionSealKeys | undefined
+  const numbers = mongoNumberStore()
+  const hostBridge = async (botId: string) =>
+    (await whatsappHostService(settings)?.mediaBridge(botId)) ?? null
 
   return {
     keys: () => {
@@ -185,14 +218,23 @@ function transcriptionWiring(settings: MexericaWhatsappSettings) {
 
       return keys
     },
-    numbers: mongoNumberStore(),
-    bridge: () => {
-      try {
-        return service?.bridge() ?? null
-      } catch {
-        return null
-      }
-    },
+    numbers,
+    bridge: settings.host
+      ? hostBridge
+      : () => {
+          try {
+            return service?.bridge() ?? null
+          } catch {
+            return null
+          }
+        },
+    ...(settings.host
+      ? {
+          target: noticeTarget,
+          write: hostTranscriptWriter({ numbers, bridge: hostBridge }),
+          sends: hostTranscribes,
+        }
+      : {}),
     log: (event: string) => console.info(`[mexerica-whatsapp] ${event}`),
   }
 }
@@ -217,7 +259,7 @@ function wakeWorker(settings: MexericaWhatsappSettings) {
     liveInboxId: notices
       ? (botId) => notices.liveId(botId)
       : async (botId) => (await liveInbox(sealKeys(), botId, false))?.id ?? null,
-    holdFor: settings.host ? undefined : transcriptionWakeHold,
+    holdFor: transcriptionWakeHold,
     log: (event) => {
       console.info(`[mexerica-whatsapp] ${event}`)
     },
@@ -249,7 +291,7 @@ export function createWhatsappRoutes(settings = config.mexericaWhatsapp) {
   whatsappHostService(settings)?.start()
   if (whatsappReady(settings)) {
     wakeWorker(settings)
-    if (!settings.host) startWhatsappTranscription(transcriptionWiring(settings))
+    startWhatsappTranscription(transcriptionWiring(settings))
   }
   const app = createMexericaWhatsappRoutes(settings, {
     numbers: mongoNumberStore(),
@@ -263,7 +305,8 @@ export function createWhatsappRoutes(settings = config.mexericaWhatsapp) {
       : undefined,
   })
 
-  if (!settings.host) {
+  // Without a session key, host mode cannot seal the queue: the choice is not offered.
+  if (!settings.host || settings.sessionKey) {
     addWhatsappTranscriptionRoutes(app, {
       ...transcriptionWiring(settings),
       owned: ownedBy(ownBotOf),

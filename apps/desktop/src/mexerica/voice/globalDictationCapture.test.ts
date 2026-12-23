@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 
 import { createDictationCapture } from './globalDictationCapture.ts'
+import { MicrophoneMissingError } from './microphone.ts'
 
 import type { DictationCaptureDeps, DictationNotice } from './globalDictationCapture.ts'
 
@@ -238,6 +239,12 @@ test('no team or a refused microphone leaves nothing open', async () => {
   await refused.capture.toggle()
   assert.equal(refused.capture.phase(), 'idle')
   assert.deepEqual(refused.notices, ['mic_unavailable'])
+
+  const away = setup({ getUserMedia: () => Promise.reject(new MicrophoneMissingError()) })
+
+  await away.capture.toggle()
+  assert.equal(away.capture.phase(), 'idle')
+  assert.deepEqual(away.notices, ['mic_missing'])
 })
 
 test('a recorder that fails to start releases the microphone at once', async () => {

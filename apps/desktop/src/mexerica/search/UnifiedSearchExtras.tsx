@@ -7,6 +7,7 @@ import { openMessageHit } from './extraSearchOpen'
 import { InboxResults } from './InboxResults'
 import { openInboxQuestion } from './inboxSearch'
 import { MessageSearchResults } from './MessageSearchResults'
+import { UnreadFiles } from './SearchInFilesOption'
 
 import type { InboxQuestion } from '../../views/inbox/inboxItems'
 import type { MessageSearchHit } from '../../../shared/mexerica/message-search'
@@ -34,6 +35,7 @@ export function UnifiedSearchExtras({
     loadingMore: boolean
     hasMore: boolean
     indexingPending: boolean
+    unread: string[]
     loadMore: () => Promise<void>
   }
   onSelect: (at: number) => void
@@ -67,6 +69,7 @@ export function UnifiedSearchExtras({
         onOpen={(hit, at, beside) => openMessageHit({ hit, at, beside, query, onOpen })}
         onLoadMore={() => void messages.loadMore()}
       />
+      <UnreadFiles names={messages.unread} />
     </>
   )
 }

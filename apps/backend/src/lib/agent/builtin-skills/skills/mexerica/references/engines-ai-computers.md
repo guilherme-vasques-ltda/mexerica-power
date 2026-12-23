@@ -88,7 +88,7 @@ On by default on a server that keeps Bots' files; the server administrator can t
 - **Cost and limits:** fal.ai bills the person's own account. The card shows the most that image can cost at fal.ai's list price; a square one can cost more than the others. By default each Bot creates up to **10** images per day (UTC); the administrator can change it. One image per message.
 - **No credit at fal.ai:** the card says fal.ai refused the request and that nothing was charged. The key stays saved; the person adds credit on fal.ai and asks the Bot again.
 - **Canceling is not a refund:** once sent, fal.ai may still finish and charge.
-- **Deleting the Bot:** an image already sent is asked to stop, and it is not kept. fal.ai may still charge for it.
+- **Deleting the Bot, the team or the account:** an image already sent is asked to stop, and it is not kept. fal.ai may still charge for it.
 - **When the answer is lost:** the card says it is not known whether the image was created. Mexerica never sends it again on its own; the person checks their usage on fal.ai before asking for another.
 - **Where the image goes:** it shows on the card, can be downloaded there, and is kept in the Bot's files, in the artifacts folder, using the person's storage space.
 - **Privacy:** the text goes to fal.ai. Image links there are public by default; Mexerica asks for a restricted link that is deleted after 1 hour and keeps its own copy. What fal.ai does inside its service follows its own terms. The key is stored encrypted, only its last four characters are shown, and it never reaches a Bot. A text that looks like it holds a password or key is refused.

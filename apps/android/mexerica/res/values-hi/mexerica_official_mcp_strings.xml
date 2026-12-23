@@ -10,6 +10,7 @@
     <string name="mexerica_official_mcp_reconnect">पुनः साइन इन करें</string>
     <string name="mexerica_official_mcp_connected_line">जुड़ा हुआ · केवल आप</string>
     <string name="mexerica_official_mcp_reconnect_line">उपयोग जारी रखने के लिए फिर साइन इन करें</string>
+    <string name="mexerica_official_mcp_on_computer">इस खाते को अपने कंप्यूटर पर Mexerica में कनेक्ट करें।</string>
     <string name="mexerica_official_mcp_closing">डिस्कनेक्ट हो रहा है…</string>
     <string name="mexerica_official_mcp_own_sign_in">आप सेवा के पेज पर साइन इन करते हैं। Mexerica आपका पासवर्ड कभी नहीं देखता।</string>
     <string name="mexerica_official_mcp_broad_title">व्यापक अनुमति</string>

@@ -52,12 +52,22 @@ const DELETES = pattern(
   `,
 )
 
+// Where deleted things go. In Russian and Ukrainian the word is also a shopping cart.
+const TRASHES = pattern(
+  `
+  trash bin(?!\\p{L}) lixeir lixo reciclagem papelera corbeille poubelle cestino papierkorb sampah
+  kosz(?:a|u|em)?(?!\\p{L}) перемест\\p{L}*\\sв\\sкорзин переміст\\p{L}*\\s(?:до|в|у)\\sкошик
+  ट्रैश ট্র্যাশ ٹریش ردی\\sکی
+  `,
+  'ゴミ箱 ごみ箱 휴지통 ถังขยะ 废纸篓 回收站 垃圾桶 資源回收筒',
+)
+
 const UNDOES = pattern(
   `
   reset cancel undo unsubscribe redefin desfaz restablec deshac anular réinitialis annul batal
   zurücksetz abbrech stornier reimpost отмен сброс скас скин anuluj resetuj रद्द বাতিল منسوخ
   `,
-  '取り消 キャンセル リセット 취소 초기화 ยกเลิก รีเซ็ต 取消 重置 撤销 重設',
+  '取り消 キャンセル リセット 解除 해제 취소 초기화 ยกเลิก รีเซ็ต 取消 重置 撤销 重設',
 )
 
 const NOT = `
@@ -75,6 +85,7 @@ const DENIES = new RegExp(
 export const careOf = (text: string) => ({
   sends: SENDS.test(text),
   deletes: DELETES.test(text),
+  trashes: TRASHES.test(text),
   undoes: UNDOES.test(text),
   denies: DENIES.test(text),
 })

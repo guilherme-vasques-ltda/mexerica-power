@@ -77,7 +77,7 @@ export async function workJob(deps: WorkerDeps, job: TranscriptionJob): Promise<
   // minutes are settled before the record goes, so a delivered file is always counted, once.
   const write = async ({ billedSeconds, ...result }: JobResult) => {
     try {
-      await deps.write(target, media, result, { fence })
+      await deps.write(target, media, result, { fence, since: job.createdAt })
       await charge(billedSeconds)
       // A text whose kind was turned off meanwhile stays only until the next run writes off.
       if (!(await deps.queue.finish(job, now(), result.state))) {

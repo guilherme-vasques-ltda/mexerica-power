@@ -552,7 +552,7 @@ class BotsPageFixtureDeviceTest {
         tasks()
         waitText(prompt)
         compose.onNodeWithText(adminWords).assertExists()
-        gone("No tasks yet")
+        gone("No jobs yet")
     }
     @Test fun tasksStayListedWithNoRuntime() {
         noRuntimes = true

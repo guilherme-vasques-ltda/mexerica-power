@@ -44,6 +44,8 @@ export const agentApi = {
     teamId: string | undefined,
     until: string | null,
   ) => window.api.agentSnoozeDecision(sessionId, requestId, teamId, until),
+  agentExplainDecision: (sessionId: string, requestId: string, teamId: string | undefined) =>
+    window.api.agentExplainDecision(sessionId, requestId, teamId),
   agentAnswerDecision: (
     sessionId: string,
     requestId: string,

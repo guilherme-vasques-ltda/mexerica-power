@@ -4,7 +4,7 @@ import { test } from 'node:test'
 import type { OverlayTarget } from '../../../../../../packages/skyberga/src/v1.2.ts'
 import { createAxResolver } from './ax-resolver.ts'
 import type { AxSnapshot } from './ax-resolver.ts'
-import { createDecisionClient, createStageTelemetry } from './decision-client.ts'
+import { createDecisionClient, createStageTelemetry, standsIn } from './decision-client.ts'
 import { createDriverWindowObserver, decodeDriverAx } from './driver-window.ts'
 
 const grant = {
@@ -228,6 +228,81 @@ test('a covered name in the request must be on the chosen control', async () => 
   }
 })
 
+test('a part of a name does not find a button whose description says it deletes', async () => {
+  const pick = (label: string, text: string, description: string) =>
+    createAxResolver(async () => {
+      throw new Error('settled on this Mac')
+    }).resolve(
+      {
+        ...snapshot,
+        nodes: [
+          snapshot.nodes[0]!,
+          { ...snapshot.nodes[1]!, label: text, description, element_token: 's1:1' },
+        ],
+      },
+      { ...query, label },
+      signal(),
+    )
+
+  for (const [label, text, description] of [
+    ['Arquivo', 'Arquivo da Ana', 'Excluir'],
+    ['Ana', 'Arquivo da Ana', 'Excluir arquivo da Ana'],
+    ['Foto', 'Foto der Woche', 'Foto löschen'],
+  ] as const)
+    assert.deepEqual(await pick(label, text, description), { error: 'target_not_found' }, label)
+
+  for (const [label, text, description] of [
+    ['Arquivo', 'Arquivo da Ana', 'Abrir'],
+    ['Ana', 'Ana Souza', 'Vou excluir o arquivo amanhã'],
+    ['Lixeira', 'Abrir lixeira', 'Mostrar a lixeira'],
+    ['Excluir', 'Excluir arquivo', 'Excluir'],
+  ] as const)
+    assert.ok('target' in (await pick(label, text, description)), label)
+})
+
+test('a list item opens by its name whatever its preview says, and a control that acts does not', async () => {
+  const pick = (role: string, label: string, text: string, description = '') =>
+    createAxResolver(async () => {
+      throw new Error('settled on this Mac')
+    }).resolve(
+      {
+        ...snapshot,
+        nodes: [
+          snapshot.nodes[0]!,
+          { ...snapshot.nodes[1]!, role, label: text, description, element_token: 's1:1' },
+        ],
+      },
+      { ...query, role, label },
+      signal(),
+    )
+
+  for (const role of ['AXRow', 'AXCell']) {
+    for (const [label, text, description] of [
+      ['Ana', 'Ana, vou excluir o arquivo'],
+      ['Ana', 'Ana, pode mover para a lixeira'],
+      ['Ana', 'Ana, pode cancelar'],
+      ['Ana', 'Ana Souza', 'Excluir o arquivo'],
+    ] as const)
+      assert.ok('target' in (await pick(role, label, text, description)), role + text)
+
+    for (const [label, text] of [
+      ['Conta', 'Conta: excluir'],
+      ['Ana', 'Excluir Ana'],
+      ['Ana', 'Anabela, vou excluir o arquivo'],
+    ] as const)
+      assert.deepEqual(await pick(role, label, text), { error: 'target_not_found' }, role + text)
+  }
+
+  for (const role of ['AXButton', 'AXMenuItem', 'AXLink', 'AXGroup', 'AXStaticText'])
+    assert.deepEqual(
+      await pick(role, 'Ana', 'Ana, vou excluir o arquivo'),
+      { error: 'target_not_found' },
+      role,
+    )
+  assert.equal(standsIn('ana')('ana, vou excluir o arquivo'), false)
+  assert.equal(standsIn('ana')('ana, vou excluir o arquivo', { role: 'AXRow' }), true)
+})
+
 test('a part of a name finds the button, except where a wrong click costs', async () => {
   const pick = (label: string, ...labels: string[]) =>
     createAxResolver(async () => {
@@ -271,7 +346,18 @@ test('a part of a name finds the button, except where a wrong click costs', asyn
     ['Assinatura', 'Cancelar assinatura', 'Voltar'],
     ['Excl', 'Excluir', 'Cancelar'],
     ['Papierkorb', 'Papierkorb leeren', 'Abbrechen'],
+    ['Ana', 'Ana, vou excluir o arquivo', 'Bruno'],
+    ['Mover', 'Mover para a lixeira'],
+    ['Mover', 'Mover para a lixeira', 'Cancelar'],
+    ['Mover', 'Mover para a lixeira', 'Remover'],
+    ['Lixeira', 'Esvaziar lixeira', 'Cancelar'],
+    ['Переместить', 'Переместить в корзину', 'Отмена'],
+    ['移到', '移到废纸篓', '取消'],
     ['Foto', 'Foto löschen', 'Abbrechen'],
+    ['Foto', 'Foto für alle löschen', 'Abbrechen'],
+    ['Foto', 'Foto aus Album entfernen', 'Abbrechen'],
+    ['ミュート', 'ミュート解除', 'キャンセル'],
+    ['음소거', '음소거 해제', '취소'],
     ['ゴミ箱', 'ゴミ箱を空にする', 'キャンセル'],
     ['ट्रैश', 'ट्रैश खाली करें', 'वापस'],
     ['Reencaminhar para Ana', 'Reencaminhar para Anabela', 'Cancelar'],
@@ -293,7 +379,12 @@ test('a part of a name finds the button, except where a wrong click costs', asyn
     ['Instaluj', 'Zainstaluj', 'Anuluj'],
     ['Excluir', 'Excluir conversa', 'Cancelar'],
     ['Canc', 'Cancelar', 'Voltar'],
-    ['Ana', 'Ana, vou excluir o arquivo', 'Bruno'],
+    ['Ana', 'Ana, vou enviar o arquivo', 'Bruno'],
+    ['Lixeira', 'Abrir lixeira', 'Cancelar'],
+    ['Lixe', 'Lixeira', 'Cancelar'],
+    ['Excluir', 'Excluir e mover para a lixeira', 'Cancelar'],
+    ['Lixeira', 'Mover para a lixeira', 'Cancelar'],
+    ['Добавить', 'Добавить в корзину', 'Отмена'],
     ['Não salvar', 'Não salvar alterações', 'Cancelar'],
     ['Download', '↓ Download…', 'Cancelar'],
     ['Ana', 'Anaさんに送信', 'キャンセル'],
