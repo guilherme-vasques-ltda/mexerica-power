@@ -1,3 +1,5 @@
+import { forgetFileText } from '../search/forget-texts'
+
 import { BotStorageError, freeName, now, providerFor } from './files'
 import { removeTrashed } from './quota'
 import { storageFiles, storageSpaces } from './store'
@@ -13,6 +15,8 @@ async function reachable(ctx: BotStorageContext, file: StorageFile) {
 
 export async function trashFile(ctx: BotStorageContext, file: StorageFile) {
   if (!file.trashedAt) await reachable(ctx, file)
+  // Its text leaves the search at once; a restored file is not read again.
+  if (file.origin.kind === 'transfer') await forgetFileText(file.origin.transferItemId)
   const at = now(ctx)
   const trashed = await storageFiles().findOneAndUpdate(
     { _id: file._id, trashedAt: { $exists: false } },

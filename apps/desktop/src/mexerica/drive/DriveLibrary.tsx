@@ -1,4 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import clsx from 'clsx'
 import { RefreshCw, Search } from 'lucide-react'
 import { useLayoutEffect, useRef, useState } from 'react'
 
@@ -16,6 +17,8 @@ import { scopeOptions, targetKey } from './library'
 import { LibraryActions } from './LibraryActions'
 import { Empty, LibraryRows } from './LibraryRows'
 import { useDriveLibrary } from './useDriveLibrary'
+import { useDriveUpload, useFileDrop } from './useDriveUpload'
+import { useItemActions } from './useItemActions'
 
 import type { DriveChoices, DriveDoc } from './contract'
 import type { Source } from './CreateDocument'
@@ -31,7 +34,9 @@ type Props = {
   onLocation: (next: Location) => void
   onNavigate: (page: DrivePage, id?: string) => void
   onCreated: (doc: DriveDoc) => void
-  browseOnly?: boolean
+  onShare: (id: string) => void
+  /** Opened from the main rail: its own title, and the path always in view. */
+  rail?: boolean
   /** The team's documents are on this person's own computer (MEP-427). */
   teamOnComputer?: boolean
 }
@@ -41,15 +46,16 @@ function Filters({
   location,
   page,
   onLocation,
-  browseOnly,
-}: Pick<Props, 'choices' | 'location' | 'page' | 'onLocation' | 'browseOnly'>) {
+  rail,
+}: Pick<Props, 'choices' | 'location' | 'page' | 'onLocation' | 'rail'>) {
   const { target, folder, search, category } = location
   const options = scopeOptions(choices)
-  const categories = [
+  const categories: { value: Location['category']; label: string }[] = [
     { value: 'active', label: t('Active') },
     { value: 'templates', label: t('Templates') },
     { value: 'archived', label: t('Archived') },
-  ] as const
+    ...(page === 'team.drive' ? [{ value: 'trash' as const, label: t('Trash') }] : []),
+  ]
 
   return (
     <>
@@ -75,12 +81,12 @@ function Filters({
             }
           />
         )}
-        {page !== 'team.wiki' && !browseOnly && (
+        {page !== 'team.wiki' && (
           <AppSelect
             size="sm"
             className="w-36 max-w-full"
             ariaLabel={t('Status')}
-            options={[...categories]}
+            options={categories}
             value={category}
             onValueChange={(value) =>
               onLocation({
@@ -92,28 +98,26 @@ function Filters({
             }
           />
         )}
-        {!browseOnly && (
-          <InputGroup className="flex h-8 min-w-40 flex-1 items-center gap-2 rounded-md border border-line-control bg-surface px-2.5">
-            <Search className="size-3.5 shrink-0 text-tertiary" />
-            <InputGroupInput
-              type="search"
-              maxLength={256}
-              aria-label={t('Search')}
-              value={search}
-              placeholder={
-                page === 'team.drive'
-                  ? t('Search documents and files in this folder')
-                  : t('Search documents')
-              }
-              onChange={(event) => onLocation({ ...location, search: event.target.value })}
-            />
-          </InputGroup>
-        )}
+        <InputGroup className="flex h-8 min-w-40 flex-1 items-center gap-2 rounded-md border border-line-control bg-surface px-2.5">
+          <Search className="size-3.5 shrink-0 text-tertiary" />
+          <InputGroupInput
+            type="search"
+            maxLength={256}
+            aria-label={t('Search')}
+            value={search}
+            placeholder={
+              page === 'team.drive'
+                ? t('Search documents and files in this folder')
+                : t('Search documents')
+            }
+            onChange={(event) => onLocation({ ...location, search: event.target.value })}
+          />
+        </InputGroup>
       </div>
       <FolderPath
         folder={folder}
         bot={target?.scope === 'bot'}
-        browseOnly={browseOnly}
+        browseOnly={rail}
         onFolder={(folder) => onLocation({ ...location, folder, search: '' })}
       />
     </>
@@ -121,27 +125,71 @@ function Filters({
 }
 
 export function DriveLibrary(props: Props) {
-  const { page, teamId, choices, location, onLocation, onNavigate, userId, onCreated, browseOnly } =
-    props
+  const { page, teamId, choices, location, onLocation, onNavigate, userId, onCreated, rail } = props
   const [source, setSource] = useState<Source | null>(null)
   const title = useRef<HTMLHeadingElement>(null)
 
   useLayoutEffect(() => {
-    if (browseOnly) title.current?.focus()
-  }, [browseOnly])
-  const { rows, refresh, loading, failed, wiki, canUpload, downloading, onDownload } =
-    useDriveLibrary(props)
+    if (rail) title.current?.focus()
+  }, [rail])
+  const {
+    rows,
+    refresh,
+    loading,
+    failed,
+    wiki,
+    canWrite,
+    canUpload,
+    readOnly,
+    downloading,
+    onDownload,
+  } = useDriveLibrary(props)
   const { target, folder } = location
   const bot = page === 'team.drive' && target?.scope === 'bot' ? target.ref : undefined
   const empty = !rows.folders.length && !rows.files.length && !rows.docs.length
+  const trash = location.category === 'trash'
+  const canCreate = page !== 'team.drive' || (location.category === 'active' && !readOnly)
+  const openFolder = (name: string) =>
+    onLocation({ ...location, folder: folder ? `${folder}/${name}` : name, search: '' })
+  const upload = useDriveUpload({ teamId, userId, target, folder })
+  const drop = useFileDrop(canUpload, upload.send)
+  const items = useItemActions({
+    teamId,
+    userId,
+    location,
+    folders: rows.folders,
+    canWrite,
+    onFolder: openFolder,
+    onOpen: (id) => onNavigate(page, id),
+    onShare: props.onShare,
+    onDownload,
+  })
+  const actions = (short?: boolean) => (
+    <LibraryActions
+      short={short}
+      teamId={teamId}
+      bot={bot}
+      upload={canUpload ? upload : undefined}
+      canCreate={canCreate}
+      onNewFolder={items.onNewFolder}
+      onRefresh={refresh}
+      onCreate={setSource}
+    />
+  )
   const teamNotice =
     props.teamOnComputer && page === 'team.documents' && (!target || target.scope === 'team')
 
   return (
-    <div className="min-h-0 flex-1 overflow-y-auto text-[13px]">
+    <div
+      {...drop.zone}
+      className={clsx(
+        'min-h-0 flex-1 overflow-y-auto text-[13px]',
+        drop.over && 'ring-2 ring-line-focus ring-inset',
+      )}
+    >
       <div className="mx-auto max-w-5xl px-5 pb-10">
         <header className="flex flex-wrap items-center justify-between gap-3 py-5">
-          {browseOnly ? (
+          {rail ? (
             <h1
               ref={title}
               tabIndex={-1}
@@ -165,18 +213,7 @@ export function DriveLibrary(props: Props) {
               ))}
             </nav>
           )}
-          {!wiki && !browseOnly && (
-            <LibraryActions
-              teamId={teamId}
-              userId={userId}
-              bot={bot}
-              canUpload={canUpload}
-              folder={folder}
-              target={target}
-              onRefresh={refresh}
-              onCreate={setSource}
-            />
-          )}
+          {!wiki && actions()}
         </header>
         {teamNotice && <TeamPlaceNotice />}
         <Filters {...props} />
@@ -197,23 +234,27 @@ export function DriveLibrary(props: Props) {
             {t('Loading…')}
           </p>
         )}
-        {!loading && !failed && empty && <Empty search={location.search} wiki={wiki} />}
-        {(!browseOnly || (!loading && !failed)) && (
+        {!loading && !failed && empty && (
+          <Empty search={location.search} wiki={wiki} trash={trash}>
+            {!wiki && !trash && canCreate && actions(true)}
+          </Empty>
+        )}
+        {(!rail || (!loading && !failed)) && (
           <LibraryRows
             rows={rows}
             location={location}
             options={scopeOptions(choices)}
             userId={userId}
             wiki={wiki}
-            onFolder={(name) =>
-              onLocation({ ...location, folder: folder ? `${folder}/${name}` : name, search: '' })
-            }
+            onFolder={openFolder}
             onOpen={(id) => onNavigate(page, id)}
-            onTemplate={browseOnly ? undefined : (entry) => setSource({ kind: 'template', entry })}
+            onTemplate={(entry) => setSource({ kind: 'template', entry })}
             downloading={downloading}
             onDownload={onDownload}
+            {...(wiki ? {} : items.rows)}
           />
         )}
+        {items.dialogs}
         {source && (
           <CreateDocument
             teamId={teamId}

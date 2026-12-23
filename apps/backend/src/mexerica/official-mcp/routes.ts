@@ -36,6 +36,7 @@ const startBody = z
     /** Another account; or `connection`, one of the person's accounts signed in again. */
     add: z.literal(true).optional(),
     connection: accountId.optional(),
+    loopbackPort: z.number().int().min(1024).max(65_535).optional(),
   })
   .strict()
   .refine((body) => !(body.add && body.connection))
@@ -53,6 +54,8 @@ export function createOfficialMcpRoutes(deps: FlowDeps = {}) {
     c.header('Cache-Control', 'no-store')
     await next()
   })
+  // The accounts are seen and changed only by the person, in the app; Bots use their own tools.
+  team.use('*', appSessionGate('your connected accounts'))
 
   team.get('/', async (c) =>
     c.json({
@@ -81,6 +84,7 @@ export function createOfficialMcpRoutes(deps: FlowDeps = {}) {
             ? { privateMedia: true }
             : {}),
           ...(body.acceptBroad === undefined ? {} : { acceptBroad: body.acceptBroad }),
+          ...(body.loopbackPort === undefined ? {} : { loopbackPort: body.loopbackPort }),
           ...(body.add ? { target: { kind: 'add' as const } } : {}),
           ...(body.connection
             ? { target: { kind: 'replace' as const, connectionId: body.connection } }

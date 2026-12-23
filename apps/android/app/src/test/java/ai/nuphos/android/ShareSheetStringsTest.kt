@@ -18,7 +18,7 @@ class ShareSheetStringsTest {
     @Test fun everyLocaleHasTheSheetCopy() {
         assertEquals(22, locales.size)
         for (dir in locales) {
-            // "In this task", as iOS's section header; the old "In this agent" is gone.
+            // "In this job", as iOS's section header; the old "In this agent" is gone.
             assertTrue("chat_share_in_this_task in ${dir.name}", !string(dir, "chat_share_in_this_task").isNullOrBlank())
             assertFalse("chat_share_in_this_agent in ${dir.name}", string(dir, "chat_share_in_this_agent") != null)
             // The role menu's accessibility label names the person and their role.
