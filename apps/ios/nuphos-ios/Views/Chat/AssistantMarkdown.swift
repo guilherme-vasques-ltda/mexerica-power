@@ -323,6 +323,7 @@ private struct MarkdownTextRepresentable: UIViewRepresentable {
         context.coordinator.keepsLineBreaks = keepsLineBreaks
         if let view = view as? ReactionMenuMarkdownTextView {
             view.addReaction = context.environment.addReaction
+            view.rewind = context.environment.rewindMenu
             if view.chips != chips {
                 view.chips = chips
                 view.invalidateInlineDecoration()
@@ -481,6 +482,7 @@ private struct MarkdownTextRepresentable: UIViewRepresentable {
 /// one, as a channel post's menu offers it.
 private final class ReactionMenuMarkdownTextView: MarkdownTextView {
     var addReaction: (() -> Void)?
+    var rewind: RewindMenu?
     /// See `AssistantMarkdown.chips`.
     var chips: [EntityRef: ResolvedEntity]?
 
@@ -530,14 +532,15 @@ private final class ReactionMenuMarkdownTextView: MarkdownTextView {
 
     override func textLabelView(_ textLabelView: TextLabelView, editMenuForSelection range: NSRange,
                                 suggestedActions: [UIMenuElement]) -> UIMenu? {
-        guard addReaction != nil else {
+        guard addReaction != nil || rewind != nil else {
             return super.textLabelView(textLabelView, editMenuForSelection: range, suggestedActions: suggestedActions)
         }
         let add = UIAction(title: String(localized: "Add reaction"), image: UIImage(named: "lucide-smile-plus")) { [weak self, weak textLabelView] _ in
             textLabelView?.selectionRange = nil
             self?.addReaction?()
         }
-        return UIMenu(children: [add] + suggestedActions)
+        let back = rewind?.action { [weak textLabelView] in textLabelView?.selectionRange = nil }
+        return UIMenu(children: (addReaction == nil ? [] : [add]) + suggestedActions + (back.map { [$0] } ?? []))
     }
 }
 #else
