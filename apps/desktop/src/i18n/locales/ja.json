@@ -10666,6 +10666,7 @@
   "This Bot is no longer available in this team.": "この Bot はもうこのチームで使えません。",
   "This Bot is not allowed to use this plugin.": "このBotはこのプラグインを使えません。",
   "This Bot is not ready to move.": "このボットはまだ移動できる状態ではありません。",
+  "This Bot is paused. It will reply when it is back.": "この Bot は一時停止中です。再開したら返信します。",
   "This Bot is signed out on its computer.": "この Bot はコンピューター上でサインアウトしています。",
   "This Bot is still working. Try again when it stops.": "この Bot はまだ作業中です。終わってからもう一度お試しください。",
   "This Bot may no longer create images. Let it in and try again.": "この Bot は画像を作成できなくなりました。許可してからもう一度お試しください。",

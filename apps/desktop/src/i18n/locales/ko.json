@@ -10666,6 +10666,7 @@
   "This Bot is no longer available in this team.": "이 Bot은 더 이상 이 팀에서 사용할 수 없습니다.",
   "This Bot is not allowed to use this plugin.": "이 Bot은 이 플러그인을 사용할 수 없어요.",
   "This Bot is not ready to move.": "이 봇은 아직 이동할 준비가 되지 않았습니다.",
+  "This Bot is paused. It will reply when it is back.": "이 Bot은 일시 중지되었습니다. 다시 시작되면 답장합니다.",
   "This Bot is signed out on its computer.": "이 Bot이 컴퓨터에서 로그아웃되었습니다.",
   "This Bot is still working. Try again when it stops.": "이 Bot이 아직 작업 중입니다. 작업이 끝나면 다시 시도하세요.",
   "This Bot may no longer create images. Let it in and try again.": "이 Bot은 더 이상 이미지를 만들 수 없습니다. 허용한 뒤 다시 시도하세요.",
