@@ -38,6 +38,8 @@ export type BergaBriefItem = {
   suggestion?: string
   /** The Director's summary lines, on its card only. */
   director?: { lines: DirectorLine[] }
+  /** On a summary that is, or is about to be, less than daily: the app may offer to keep it daily. */
+  keepDaily?: true
   /** The answers that teach the brief about cards like this one; absent when it takes none. */
   answers?: readonly BriefAnswer[]
 }

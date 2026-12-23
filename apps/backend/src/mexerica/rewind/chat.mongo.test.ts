@@ -99,6 +99,34 @@ const notice = (where: string, postId?: string) => ({
     : {}),
 })
 
+const fromAgent = (id: string, more: object = {}) => ({
+  version: 1,
+  source: 'agent.thread',
+  sender: { type: 'agent', id, displayName: 'Agent' },
+  sourceSessionId: id,
+  sentAt: new Date().toISOString(),
+  ...more,
+})
+
+/** A Job `parentSessionId` opened, and what its messages carry. */
+async function job(parentSessionId: string, more: object = {}) {
+  const sessionId = randomUUID()
+
+  await agentConversations().insertOne({
+    sessionId,
+    parentSessionId,
+    userId: owner,
+    teamId: team,
+    title: 'Job',
+    firstMessage: '',
+    messageCount: 0,
+    createdAt: new Date(),
+    lastActiveAt: new Date(),
+  })
+
+  return fromAgent(sessionId, more)
+}
+
 const asking = (id: string) => ({
   type: 'tool-request_user_decision',
   toolCallId: `call-${id}`,
@@ -303,6 +331,42 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('rewinding a 1:1 chat with a Bot'
     expect([await stored(chat), await stored(bot)]).toEqual(before)
   })
 
+  test('a Job the Bot opened reports back, and its turn leaves with the chat', async () => {
+    const one = await turn(chat, 'one')
+
+    await put(bot, 'job done', { metadata: await job(bot) })
+    await put(chat, 'it is done', { metadata: asBot() })
+    await put(bot, `told ${chat}`, { role: 'assistant' })
+    await rewindTo(one)
+    expect(await texts(bot)).toEqual([`one: ${chat}`, 'did one'])
+  })
+
+  test('undo brings the messages back past a turn that cannot leave the memory', async () => {
+    const one = await turn(chat, 'one')
+
+    await turn(chat, 'two')
+    const [mark] = await rewindTo(one)
+
+    await turn(chat, 'three')
+    await answer('q1')
+    await put(bot, `told ${group}`, { role: 'assistant' })
+    await turn(chat, 'four')
+    const after = [await stored(chat), await stored(bot)]
+    const mixedTurn = [told('q1'), `told ${group}`]
+    const [swapped] = await undo(mark?.id)
+
+    expect(await texts(chat)).toEqual(['one?', 'one!', 'two?', 'two!'])
+    expect(await texts(bot)).toEqual([
+      `one: ${chat}`,
+      'did one',
+      `two: ${chat}`,
+      'did two',
+      ...mixedTurn,
+    ])
+    await undo(swapped?.id)
+    expect([await stored(chat), await stored(bot)]).toEqual(after)
+  })
+
   describe('refuses, and changes nothing', () => {
     const refused = async (messageId: string, code: string) => {
       const before = [await stored(chat), await stored(bot), await stored(group)]
@@ -354,6 +418,44 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('rewinding a 1:1 chat with a Bot'
         parts: [{ type: 'data-steering', data: { id: 's2', metadata: person(mate) } }],
       })
       await refused(one, 'rewind_mixed')
+    })
+
+    describe.each([
+      ['an automation', () => systemSender(`trigger:${'a'.repeat(24)}`, 'Daily')],
+      ['scheduled work', () => systemSender(`scheduled-work:${'a'.repeat(24)}`, 'Scheduled work')],
+      ['GitHub', () => systemSender('github', 'GitHub')],
+      ['another Bot', () => fromAgent(randomUUID())],
+      ['a Job others asked for', () => job(bot, { askedByOthers: true })],
+      ['another Bot’s Job', () => job(randomUUID())],
+    ] as [string, () => object | Promise<object>][])('a later turn of %s', (_, sender) => {
+      test('that posted in the chat', async () => {
+        const one = await turn(chat, 'one')
+
+        await put(bot, 'work', { metadata: await sender() })
+        await put(chat, 'news', { metadata: asBot() })
+        await put(bot, `told ${chat}`, { role: 'assistant' })
+        await refused(one, 'rewind_mixed')
+      })
+
+      test('that also took the owner’s answer', async () => {
+        const one = await turn(chat, 'one')
+
+        await put(bot, 'work', { metadata: await sender() })
+        await answer('q1')
+        await put(bot, 'noted', { role: 'assistant' })
+        await refused(one, 'rewind_mixed')
+      })
+
+      test('that joined the one the owner’s answer opened', async () => {
+        const one = await turn(chat, 'one')
+
+        await answer('q1')
+        await put(bot, 'noted', {
+          role: 'assistant',
+          parts: [{ type: 'data-steering', data: { id: 's3', metadata: await sender() } }],
+        })
+        await refused(one, 'rewind_mixed')
+      })
     })
 
     test('an answer whose turn also worked in a group', async () => {
