@@ -212,6 +212,15 @@ struct HomeView: View {
             .sheet(isPresented: $showProfile, onDismiss: { resumeTwoFactor = false }) {
                 ProfileSheet(user: user, openTwoFactor: resumeTwoFactor)
             }
+            // Asked for from Areas and from the shortcuts drawer.
+            .sheet(isPresented: $showTeamPicker) {
+                if let store {
+                    TeamSwitcherPopover(store: store)
+                        .presentationDetents([.medium, .large])
+                        .presentationDragIndicator(.visible)
+                        .presentationBackground(.ultraThinMaterial)
+                }
+            }
             .sheet(item: $mexericaSheet) { destination in
                 if let store {
                     mexericaDestinationView(destination, store: store)
@@ -434,44 +443,6 @@ struct HomeView: View {
         }
     }
 
-    @ToolbarContentBuilder
-    private func workspaceToolbarItem(_ store: AgentStore) -> some ToolbarContent {
-        if #available(iOS 27, *) {
-            ToolbarItem(placement: .topBarLeading) { teamButton(store) }
-                .visibilityPriority(.high)
-        } else {
-            ToolbarItem(placement: .topBarLeading) { teamButton(store) }
-        }
-    }
-
-    private func teamButton(_ store: AgentStore) -> some View {
-        Button { showTeamPicker = true } label: {
-            HStack(spacing: 6) {
-                if let team = store.selectedTeam { TeamAvatar(team: team) }
-                if usesCompactWorkspaceSwitcher || usesConversationDrawer {
-                    if store.selectedTeam == nil {
-                        LucideIcon("users", size: 20)
-                    }
-                } else {
-                    Text(store.selectedTeam?.name ?? String(localized: "Choose team"))
-                        .font(.subheadline.weight(.semibold))
-                        .lineLimit(1)
-                        .truncationMode(.tail)
-                        .frame(maxWidth: sizeClass == .regular ? (openChat == nil ? nil : 90) : Self.compactTeamNameWidth, alignment: .leading)
-                    LucideIcon("chevron-down", size: 14)
-                }
-            }
-        }
-        .sheet(isPresented: $showTeamPicker) {
-            TeamSwitcherPopover(store: store)
-                .presentationDetents([.medium, .large])
-                .presentationDragIndicator(.visible)
-                .presentationBackground(.ultraThinMaterial)
-        }
-        .accessibilityLabel("Switch team")
-        .accessibilityValue(store.selectedTeam?.name ?? "")
-    }
-
     /// iOS 27 puts the tab bar beside the content on iPhone Duo's folded cover screen (each
     /// tab measured an 84 pt trailing safe-area inset there, none on an iPhone in portrait) and
     /// moves the navigation bar's trailing items into a column next to it, where Account hung
@@ -514,14 +485,6 @@ struct HomeView: View {
         } else {
             measured
         }
-    }
-
-    /// On an iPhone the team's name takes only the width the rest of the toolbar leaves, so
-    /// Create, Computers and Account never fold into "More". Measured on iOS 27: the team
-    /// pill's margin, avatar, chevron, spacing and padding (82 pt), the trailing pill with
-    /// its margin (136 pt), and a gap between them (16 pt). At most 180 pt.
-    private static var compactTeamNameWidth: CGFloat {
-        min(180, UIScreen.main.bounds.width - 234)
     }
 
     private var pageTitle: LocalizedStringKey {

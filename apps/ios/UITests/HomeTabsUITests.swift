@@ -223,7 +223,7 @@ final class HomeTabsUITests: XCTestCase {
         XCTAssertTrue(app.accountEntry.waitForExistence(timeout: 10))
         let window = app.windows.firstMatch.frame
         let bar = app.buttons["home.dock.areas"].exists
-        let anchor = app.buttons[bar ? "home.shortcuts.button" : "Switch team"].firstMatch.frame
+        let anchor = app.buttons["home.shortcuts.button"].firstMatch.frame
         for name in bar ? ["New Job"] : ["New Job", "Computers & AI", "Account"] {
             let button = app.buttons[name].firstMatch
             XCTAssertTrue(button.isHittable, "\(name) must be tappable")
