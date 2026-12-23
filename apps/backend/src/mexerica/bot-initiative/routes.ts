@@ -110,15 +110,18 @@ export function createInitiativeRoutes(
     const parsed = change.safeParse(await c.req.json().catch(() => null))
 
     if (!parsed.success) throw new AppError(422, 'invalid_input', 'Invalid choice')
-    if (await deps.deletionPending(bot.userId))
+    const deleting = await deps.deletionPending(bot.userId)
+
+    // It can still be turned off, but nothing new is kept.
+    if (deleting && parsed.data.enabled !== false)
       throw new AppError(409, 'account_deletion_pending', 'This account is being deleted')
     const available = Boolean(await roomOf(bot))
 
     if (parsed.data.enabled && !available) throw unavailable()
 
-    return c.json(
-      presentInitiative(await saveInitiative(bot, parsed.data, deps.look.now()), available),
-    )
+    const saved = await saveInitiative(bot, parsed.data, deps.look.now(), !deleting)
+
+    return c.json(presentInitiative(saved, available))
   })
 
   app.post('/bots/:botId/test', async (c) => {
