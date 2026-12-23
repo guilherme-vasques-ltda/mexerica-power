@@ -4,12 +4,14 @@ import UIKit
 
 /// Tells the server that a border was crossed. First right away, in the few seconds iOS gives an app it
 /// woke; without internet, such as in a garage, iOS keeps the notice and delivers it when the network is
-/// back, with the app closed too. The notice's id makes it start once, whichever way it arrives.
+/// back, with the app closed too. A server that cannot answer now is asked once more the same way,
+/// minutes later. The notice's id makes it start once, whichever way it arrives.
 @MainActor
 final class PlaceNotices: NSObject {
     static let shared = PlaceNotices()
 
     private static let session = "mexerica.places"
+    private static let serverRest: TimeInterval = 5 * 60
     /// Handed by iOS when it opens the app to hear how the kept notices went.
     var finished: (() -> Void)?
 
@@ -46,7 +48,9 @@ final class PlaceNotices: NSObject {
             request.httpBody = body
             request.timeoutInterval = 15
             let (data, response) = try await URLSession.shared.data(for: request, delegate: LiveCallNoRedirect.shared)
-            return PlaceNoticeRequest.outcome(status: (response as? HTTPURLResponse)?.statusCode ?? 0, data: data)
+            let outcome = PlaceNoticeRequest.outcome(status: (response as? HTTPURLResponse)?.statusCode ?? 0, data: data)
+            if outcome == nil { await keep(start, body: body, token: token, after: Self.serverRest) }
+            return outcome
         } catch {
             await keep(start, body: body, token: token)
             return nil
@@ -57,12 +61,13 @@ final class PlaceNotices: NSObject {
         later.getAllTasks { tasks in tasks.forEach { $0.cancel() } }
     }
 
-    private func keep(_ start: PlaceStart, body: Data, token: String) async {
+    private func keep(_ start: PlaceStart, body: Data, token: String, after wait: TimeInterval = 0) async {
         guard await !later.allTasks.contains(where: { $0.taskDescription == start.id }) else { return }
         let file = FileManager.default.temporaryDirectory.appending(path: "place-\(start.id).json")
         do { try body.write(to: file, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication]) } catch { return }
         let task = later.uploadTask(with: request(start, token: token), fromFile: file)
         task.taskDescription = start.id
+        if wait > 0 { task.earliestBeginDate = .now.addingTimeInterval(wait) }
         task.resume()
     }
 

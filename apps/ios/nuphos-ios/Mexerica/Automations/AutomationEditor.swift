@@ -149,6 +149,7 @@ struct AutomationEditor: View {
         Section {
             if let schedule = draft.schedule {
                 DatePicker("Time", selection: clock(schedule), displayedComponents: .hourAndMinute)
+                    .environment(\.locale, AutomationMoment.locale)
                     .accessibilityIdentifier("automation.time")
                 days(schedule)
             } else if let editing {
@@ -183,7 +184,9 @@ struct AutomationEditor: View {
             ForEach(order, id: \.self) { day in
                 let on = schedule.days.contains(day)
                 Button { draft.schedule?.days.formSymmetricDifference([day]) } label: {
-                    Text(verbatim: calendar.veryShortStandaloneWeekdaySymbols[day - 1])
+                    Text(verbatim: calendar.shortStandaloneWeekdaySymbols[day - 1])
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.8)
                         .font(.subheadline.weight(.medium))
                         .frame(maxWidth: .infinity, minHeight: 44)
                         .foregroundStyle(on ? Theme.textInverse : Theme.heading)

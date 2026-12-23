@@ -9,7 +9,7 @@ extension MexericaAutomation {
             return placeEvent == .leave ? String(localized: "When I leave") : String(localized: "When I arrive")
         case .time:
             return AutomationRule.parse(cron: cronExpression, timeZone: timeZone, device: .current, today: .now)?
-                .text(.app, locale: HistoryTime.appLanguage, device: .current) ?? scheduleDescription ?? String(localized: "At a time")
+                .text(.app, locale: AutomationMoment.locale, device: .current) ?? scheduleDescription ?? String(localized: "At a time")
         case .notice:
             switch composio?.event {
             case "gmail.new_message": return String(localized: "When a new email arrives")
@@ -39,12 +39,18 @@ extension AutomationTime.Outcome {
 }
 
 enum AutomationMoment {
+    /// The app's language with the 12 or 24 hours chosen in it.
+    static var locale: Locale {
+        let clock = ClockPreference.shared
+        return clock.selection.locale(HistoryTime.appLanguage, systemCycle: clock.systemCycle)
+    }
+
     static func text(_ date: Date) -> String {
         date.formatted(Date.RelativeFormatStyle(presentation: .named, unitsStyle: .wide, locale: HistoryTime.appLanguage))
     }
 
     static func clock(_ date: Date) -> String {
-        date.formatted(.dateTime.weekday(.wide).day().month().hour().minute().locale(HistoryTime.appLanguage))
+        date.formatted(.dateTime.weekday(.wide).day().month().hour().minute().locale(locale))
     }
 }
 #endif

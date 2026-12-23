@@ -69,12 +69,12 @@ struct AutomationsView: View {
         case .loading:
             ProgressView().tint(Theme.muted).frame(maxWidth: .infinity, maxHeight: .infinity)
         case .offline, .failed:
-            VStack(spacing: 14) {
+            VStack(spacing: 12) {
                 Text(phase == .offline ? "No internet. Try again when you are connected." : "Couldn't load your automations")
                     .font(.subheadline).foregroundStyle(Theme.body).multilineTextAlignment(.center)
                 Button("Try again") { phase = .loading; Task { await reload() } }.prominentButton()
             }
-            .padding(28)
+            .padding(24)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         case .ready:
             list
@@ -85,10 +85,12 @@ struct AutomationsView: View {
         List {
             if automations.isEmpty {
                 Section {
-                    Text("No automations yet. Make one here, or ask a Bot in its conversation.").foregroundStyle(Theme.body)
-                    Button("New automation") { creating = true }
+                    PageEmptyState(image: "mx-repeat", title: "Automations",
+                                   message: "No automations yet. Make one here, or ask a Bot in its conversation.") {
+                        Button("New automation") { creating = true }.prominentButton()
+                    }
                 }
-                .listRowBackground(Theme.surface)
+                .listRowBackground(Color.clear)
             }
             if waitsForPermission { Section { PlacePermission() }.listRowBackground(Theme.surface) }
             group(.place, Text("By place"))
@@ -127,7 +129,7 @@ struct AutomationsView: View {
         let place = monitor.book.place(of: automation.id)
         return HStack(spacing: 12) {
             Button { opened = automation.id } label: {
-                VStack(alignment: .leading, spacing: 3) {
+                VStack(alignment: .leading, spacing: 2) {
                     Text(verbatim: automation.name).foregroundStyle(Theme.heading)
                     Text(verbatim: [automation.startText, place?.name].compactMap(\.self).joined(separator: " · "))
                         .font(.footnote).foregroundStyle(Theme.muted)
@@ -262,7 +264,10 @@ private struct AutomationDetail: View {
 
             times
             if automation.canDelete == true {
-                Section { Button("Delete automation", role: .destructive) { deleting = true }.disabled(busy) }.listRowBackground(Theme.surface)
+                Section {
+                    Button("Delete automation", role: .destructive) { deleting = true }.foregroundStyle(Theme.danger).disabled(busy)
+                }
+                .listRowBackground(Theme.surface)
             }
         }
         .scrollContentBackground(.hidden)

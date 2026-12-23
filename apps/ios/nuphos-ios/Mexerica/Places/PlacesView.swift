@@ -140,6 +140,7 @@ struct PlaceEditor: View {
                 if !isNew {
                     Section {
                         Button("Delete place", role: .destructive) { deleting = true }
+                            .foregroundStyle(Theme.danger)
                             .confirmationDialog(Text("Delete “\(place.name)”?"), isPresented: $deleting, titleVisibility: .visible) {
                                 Button("Delete place", role: .destructive) { if monitor.remove(place.id) { dismiss() } else { failed = true } }
                             } message: {

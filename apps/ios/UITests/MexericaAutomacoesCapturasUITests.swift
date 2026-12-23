@@ -72,7 +72,15 @@ final class MexericaAutomacoesCapturasUITests: XCTestCase {
         newAutomation(app)
         XCTAssertTrue(app.buttons["automation.start.time"].firstMatch.exists)
         XCTAssertFalse(app.buttons["automation.start.arrive"].exists, "An older server cannot start one by place")
+        app.buttons["automation.start.time"].firstMatch.tap()
         shot("automacoes-nova-horario")
+    }
+
+    func testTheFirstOneIsOffered() throws {
+        let app = try open(places: true, none: true)
+        let empty = app.descendants(matching: .any)["page.empty"].firstMatch
+        XCTAssertTrue(empty.waitForExistence(timeout: 20), "An empty list does not say what to do")
+        shot("automacoes-vazia")
     }
 
     private func newAutomation(_ app: XCUIApplication) {
@@ -87,7 +95,7 @@ final class MexericaAutomacoesCapturasUITests: XCTestCase {
         XCTAssertTrue(element.exists && element.isHittable, "\(element) is out of reach")
     }
 
-    private func open(places: Bool) throws -> XCUIApplication {
+    private func open(places: Bool, none: Bool = false) throws -> XCUIApplication {
         let fixture = URL(filePath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
             .appending(path: "tests/fixtures/mexerica-home-responses.json")
         var responses = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(contentsOf: fixture)) as? [String: Any])
@@ -95,7 +103,7 @@ final class MexericaAutomacoesCapturasUITests: XCTestCase {
         var offered: [String: Any] = ["botSections": 1, "automationCalendar": 1]
         if places { offered["placeAutomations"] = 1 }
         responses["GET /teams/\(team)/mexerica-home/capabilities"] = ["status": 200, "body": offered]
-        responses["GET /agent/triggers"] = ["status": 200, "body": places ? byPlace + others : others]
+        responses["GET /agent/triggers"] = ["status": 200, "body": none ? [] : places ? byPlace + others : others]
         responses["POST /agent/triggers"] = ["status": 201, "body": ["id": "place-new"]]
         let live = URL.temporaryDirectory.appending(path: "automacoes-\(UUID()).json")
         try JSONSerialization.data(withJSONObject: responses).write(to: live)
