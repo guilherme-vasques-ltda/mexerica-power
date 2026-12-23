@@ -35,7 +35,12 @@ export const systemDictationDeps = {
 
     return recorder
   },
-  transcribe: async (teamId, blob, mimeType, current) => {
+  account: async () => {
+    const signed = await window.api.mexericaDictationAccount?.().catch(() => null)
+
+    return signed?.account ?? null
+  },
+  transcribe: async (teamId, blob, mimeType, current, recordedBy) => {
     const bytes = new Uint8Array(await blob.arrayBuffer())
 
     try {
@@ -43,6 +48,7 @@ export const systemDictationDeps = {
         teamId,
         { filename: `dictation-${String(Date.now())}.webm`, bytes, contentType: mimeType },
         current,
+        (await recordedBy) ?? null,
       )
     } catch (err) {
       if (err instanceof TakeDiscarded) return ''

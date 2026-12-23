@@ -43,7 +43,12 @@ export type InboxDoc = {
   retiredAt: Date | null
   cleanedAt: Date | null
   createdAt: Date
+  /** Host mode: chats deleted here whose content the bot computer has not deleted yet. */
+  forgotten?: ForgottenChat[]
 }
+
+/** `at`: when it was forgotten; what the bot computer got after that stays. */
+export type ForgottenChat = { id: ObjectId; at: Date; contactId: ObjectId; chatKey: string }
 
 /** `touchedAt`: when a message last arrived, which retention reads; `lastAt`: newest message. */
 export type ContactDoc = {
