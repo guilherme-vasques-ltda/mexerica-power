@@ -5,6 +5,7 @@ import { AppError } from '@/lib/errors'
 
 import { normalizeId } from '../composio-departure-marks'
 
+import { dailyAutoSendLimitSchema, effectiveDailyAutoSendLimit } from './autopilot-auto-limit'
 import { guardPatchShape, guardView, oneOf } from './autopilot-guards-policy'
 import { inQuietHours, localDay, localMinutes, MINUTE } from './brief-policy'
 
@@ -23,10 +24,6 @@ export const DEFAULT_DAILY_SCAN_LIMIT = 8
 export const AUTOPILOT_COOLDOWN_OPTIONS = [15, 30, 60, 120, 360] as const
 export type AutopilotCooldownMinutes = (typeof AUTOPILOT_COOLDOWN_OPTIONS)[number]
 export const DEFAULT_COOLDOWN_MINUTES: AutopilotCooldownMinutes = 60
-
-export const MIN_DAILY_AUTO_SEND_LIMIT = 1
-export const MAX_DAILY_AUTO_SEND_LIMIT = 10
-export const DEFAULT_DAILY_AUTO_SEND_LIMIT = 3
 
 export const AUTOPILOT_SKIP_REASONS = [
   'quiet_hours',
@@ -96,12 +93,7 @@ const settingsPatchSchema = z
     intervalMinutes: intervalSchema.optional(),
     dailyScanLimit: z.number().int().min(MIN_DAILY_SCAN_LIMIT).max(MAX_DAILY_SCAN_LIMIT).optional(),
     autonomousEnabled: z.boolean().optional(),
-    dailyAutoSendLimit: z
-      .number()
-      .int()
-      .min(MIN_DAILY_AUTO_SEND_LIMIT)
-      .max(MAX_DAILY_AUTO_SEND_LIMIT)
-      .optional(),
+    dailyAutoSendLimit: dailyAutoSendLimitSchema.optional(),
     cooldownMinutes: cooldownSchema.optional(),
     locale: localeSchema.optional(),
     ...guardPatchShape,
@@ -189,7 +181,7 @@ function autoSettingsView(
   day: string,
   autoFlagEnabled: boolean,
 ) {
-  const dailyAutoSendLimit = doc?.dailyAutoSendLimit ?? DEFAULT_DAILY_AUTO_SEND_LIMIT
+  const dailyAutoSendLimit = effectiveDailyAutoSendLimit(doc?.dailyAutoSendLimit)
   const autoSendsToday = effectiveAutoSendsToday(doc, day)
 
   return {

@@ -899,6 +899,39 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('BERGA autopilot on MongoDB', () 
     expect(doc?.scansToday).toBe(2)
   })
 
+  test('a stored daily limit of 5 or 10 lets only 3 automatic replies through', async () => {
+    const t0 = new Date('2026-12-13T14:00:00Z')
+    const day = '2026-12-13'
+
+    for (const stored of [5, 10]) {
+      const legacyScope = {
+        teamId: new ObjectId().toHexString(),
+        userId: new ObjectId().toHexString(),
+      }
+
+      await updateAutopilotSettings(
+        legacyScope,
+        { revision: 0, scheduleEnabled: true, autonomousEnabled: true },
+        t0,
+      )
+      await autopilotSettings().updateOne(legacyScope, { $set: { dailyAutoSendLimit: stored } })
+
+      expect(await readAutopilotSettings(legacyScope, t0)).toMatchObject({
+        dailyAutoSendLimit: 3,
+        autoSendsRemainingToday: 3,
+      })
+      const raced = await Promise.all(
+        Array.from({ length: stored }, () => reserveAutoSendSlot(legacyScope, day, t0, t0)),
+      )
+
+      expect(raced.filter(Boolean)).toHaveLength(3)
+
+      await updateAutopilotSettings(legacyScope, { revision: 1, cooldownMinutes: 120 }, t0)
+      expect((await autopilotSettings().findOne(legacyScope))?.dailyAutoSendLimit).toBe(3)
+      await autopilotSettings().deleteOne(legacyScope)
+    }
+  })
+
   test('bounded autonomy enforces schedule dependency, atomic concurrent daily caps, refunds, and per-task cooldown', async () => {
     const t0 = new Date('2026-12-13T14:00:00Z')
     const day = '2026-12-13'

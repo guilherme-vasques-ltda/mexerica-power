@@ -3,6 +3,7 @@
 import { join } from 'node:path'
 import { app, clipboard } from 'electron'
 import { keychainFor } from '../../../auth/token-store.ts'
+import { browsersAllowedHere } from '../../../mexerica/cua-policy.ts'
 import { captureHeld } from '../../../mexerica/vault-totp/capture-guard.ts'
 import { authSession } from '../../../auth-session.ts'
 import { raiseWindow } from '../../../window-raise.ts'
@@ -16,6 +17,7 @@ import { activeWindowPane } from '../../window-session.ts'
 import { describeSensitiveAction } from './action-description.ts'
 import { createActionRunner } from './action-runner.ts'
 import { cloudAvailability } from './availability.ts'
+import { ordinaryPage } from './browser-page.ts'
 import { createAxResolver } from './ax-resolver.ts'
 import { createDecisionClient } from './decision-client.ts'
 import { desktopDriver } from './driver.ts'
@@ -216,7 +218,12 @@ export function createDesktopSession(state: PanelState) {
       isExecutionMode(live?.mode) && !access('apps') ? null : sightSurface(target),
     sightSurface,
     browserAllowed: (browser, grant, windowId) => driver.browser.allows(browser, grant, windowId),
-    browserPage: (surface) => driver.browser.pageOf(surface.appPid, surface.windowId),
+    browserPage: (surface) =>
+      driver.browser.runs(surface.appPid)
+        ? driver.browser.pageOf(surface.appPid, surface.windowId)
+        : browsersAllowedHere()
+          ? ordinaryPage(surface.pages)
+          : null,
     userForbiddenApps: () => values().userApps.map((a) => a.bundleId),
     // Raw legacy calls cannot attest their origin or a one-use exec approval.
     hadSurfaceRead: () => true,
