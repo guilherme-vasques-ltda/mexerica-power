@@ -20,7 +20,7 @@ const computer = (provider: string, local: Partial<Local> = {}) =>
     local: { ownerUserId: userId, online: true, ...local },
   }) as unknown as LocalRuntimeInstance
 
-function setup(messageId: string, own = computer('claude-code')) {
+function setup(messageId: string, own = computer(ENGINE)) {
   const drafts: ReplySuggestionDeps['answer'] = () =>
     Promise.resolve('["Qual fica pronto primeiro?","Obrigado"]')
   const answer = mock(drafts)
@@ -63,7 +63,7 @@ test('the Bot’s own AI is asked once per message, however many windows ask', a
   expect(second).toEqual(first)
   expect(deps.answer).toHaveBeenCalledTimes(1)
   expect(deps.answer.mock.calls[0]?.[0]).toMatchObject({
-    provider: 'claude-code',
+    provider: ENGINE,
     model: 'chosen',
     scope: { teamId: 'team', sessionId: 'bot' },
   })
@@ -88,9 +88,11 @@ test('off, spent for the day or another newest message: no AI is asked', async (
 test('only the person’s own connection writes: never Mexerica’s, a teammate’s or an unproven one', async () => {
   for (const own of [
     computer(ENGINE, { engine: { kind: 'managed' } as Local['engine'] }),
-    computer('claude-code', { ownerUserId: 'teammate' }),
-    computer('claude-code', { shared: { level: 'use' } as unknown as Local['shared'] }),
+    computer(ENGINE, { ownerUserId: 'teammate' }),
+    computer(ENGINE, { shared: { level: 'use' } as unknown as Local['shared'] }),
     computer('codex'),
+    // Signed in with a subscription plan.
+    computer('claude-code'),
   ]) {
     const one = ask()
     const deps = setup(one.messageId, own)
@@ -114,13 +116,13 @@ test('a Bot on an AI that cannot write them uses another the person connected, o
   const one = ask()
   const deps = setup(one.messageId, computer('codex'))
   const offline = { ...computer(ENGINE, { online: false }), id: 'offline' }
-  const claude = { ...computer('claude-code'), id: 'claude' }
+  const keyed = { ...computer(ENGINE), id: 'keyed' }
 
-  deps.runtimes.mockResolvedValue([computer('codex'), offline, claude])
+  deps.runtimes.mockResolvedValue([computer('codex'), offline, keyed])
   expect(await suggestReplies(one, deps.all)).toHaveLength(1)
-  expect(deps.endpoint).toHaveBeenCalledWith('team', 'claude', userId, 'transport')
+  expect(deps.endpoint).toHaveBeenCalledWith('team', 'keyed', userId, 'transport')
   expect(deps.answer.mock.calls[0]?.[0]).toMatchObject({
-    provider: 'claude-code',
+    provider: ENGINE,
     model: undefined,
   })
 })
@@ -159,8 +161,9 @@ test('the switch’s note tells a missing AI from one that cannot write suggesti
     replyAi('team', userId, () => Promise.resolve(list))
 
   expect(await ai()).toBe('missing')
-  expect(await ai(computer('claude-code', { signedIn: false }))).toBe('missing')
-  expect(await ai(computer('claude-code', { ownerUserId: 'teammate' }))).toBe('missing')
+  expect(await ai(computer(ENGINE, { signedIn: false }))).toBe('missing')
+  expect(await ai(computer(ENGINE, { ownerUserId: 'teammate' }))).toBe('missing')
   expect(await ai(computer('codex'))).toBe('unsupported')
-  expect(await ai(computer('codex'), computer('claude-code'))).toBe('ready')
+  expect(await ai(computer('claude-code'))).toBe('unsupported')
+  expect(await ai(computer('claude-code'), computer(ENGINE))).toBe('ready')
 })

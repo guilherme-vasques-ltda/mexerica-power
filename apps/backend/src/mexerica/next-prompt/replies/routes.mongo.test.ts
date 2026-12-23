@@ -169,7 +169,7 @@ describe.skipIf(!hasMongo)('reply suggestions with real sessions and MongoDB', (
       endpoint: () => Promise.resolve({}),
       runtimes: () =>
         Promise.resolve([
-          { id: 'mine', provider: 'claude-code', local: { ownerUserId: me, online: true } },
+          { id: 'mine', provider: 'mexerica-engine', local: { ownerUserId: me, online: true } },
         ]),
       answer,
     } as unknown as ReplySuggestionDeps
