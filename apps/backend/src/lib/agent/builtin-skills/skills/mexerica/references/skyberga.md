@@ -27,6 +27,7 @@ With **Allow the modes that act** on (the default), every session starts in **Ac
   - clicks, right-clicks, types and scrolls on a control;
   - presses keys, including Enter, ⌘A, ⌘C, ⌘V, Delete, ⌘W and ⌘Q (never lock screen, log out or force quit, and never on Mexerica itself). It does not type in terminal apps, and in a code editor or another window that may have a terminal inside it leaves Enter to you after pasting or picking an earlier command;
   - scrolls the whole window, opens or switches apps, and opens http/https sites;
+  - works in the person's own browser (Safari, Chrome and other browsers that tell macOS their page address): fills in fields and presses buttons and links in the page in front. It stays out of Mexerica's own pages, banks and payment sites, password managers on the web, browser settings, saved passwords, extension pages and local files, and out of any page whose address the browser does not tell. With **Keep bots out of browsers** turned on, it stays out of the person's browser altogether;
   - points at things with an arrow and a short note such as "click here", in Show me and Act.
   - The HUD shows **You / Skyberga / Now** lines, for example "Now: Clicking Send". When something fails, Live says it aloud and the Now line shows the reason in plain words.
   - Live follows the window or app you switch to without asking again. While you switch, or when no window it may see is in front, Live keeps listening and the picture waits for the next window; it does not pause.

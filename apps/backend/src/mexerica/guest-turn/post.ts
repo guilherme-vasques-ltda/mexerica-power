@@ -3,7 +3,7 @@ import type { noteReplyFailed } from '@/lib/agent/reply-failed'
 
 type ChatHooks = {
   post: typeof postAsAgent
-  wake: typeof wakeChannelAgents
+  wake: (...args: Parameters<typeof wakeChannelAgents>) => Promise<unknown>
   failed: typeof noteReplyFailed
 }
 

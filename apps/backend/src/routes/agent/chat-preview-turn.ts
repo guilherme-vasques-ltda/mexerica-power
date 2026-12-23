@@ -49,6 +49,7 @@ import {
 import { brandPreparedTurn, brandSystemPrompt } from '@/mexerica/model-brand'
 import { IDLE_COMPACTION_SOURCE, isCompactCommandText } from '@/mexerica/idle-compaction/policy'
 import { observeElicitationTurnFrame } from '@/mexerica/mcp-extras/watchdog-registry'
+import { noNewsReason } from '@/mexerica/news-only/turn'
 import { observeRunProof } from '@/mexerica/run-proof/observe'
 import { observeTodoAdoption } from '@/mexerica/todo-policy/adoption'
 import { putBackHeld } from '@/mexerica/queue-delivery/holds'
@@ -169,6 +170,7 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
   const pauses = new AbortController()
   const steered: UIMessage[] = []
   const steer = trackSteerCutOff(state.emit, toolLog)
+  let spokenTo = false
   const handOff = queuedHandOff(args, state)
   const wait = args.queued?.computerWait
   const receipt: { deliveryId?: string; accepted?: Promise<void | boolean> } = {}
@@ -378,6 +380,7 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
         if (!consumeTurnUsage(update, args.onTurnUsage)) return
         steer.observe(update)
         if (update.kind === 'steering') {
+          spokenTo = true
           repeats.stopFailures()
           outside?.message()
           if (update.quiet) {
@@ -574,6 +577,18 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
   const [input] = turnInputMessages(args.messages)
 
   await nativeReads.settled()
+
+  // Mexerica (MEP-1768): read before the turn closes, which is what tells people of it. Someone
+  // who wrote or decided meanwhile is owed the usual ending.
+  if (prepared.newsTurn && completed.stopReason === 'end_turn' && !spokenTo && !state.handedOff()) {
+    const noNews = await noNewsReason(
+      { sessionId, teamId, userId, turnKey: executionId },
+      new Date(startedAt),
+    )
+
+    if (noNews) state.current().noNews = noNews
+  }
+
   try {
     await finishAnsweredTurn({
       ...args,
