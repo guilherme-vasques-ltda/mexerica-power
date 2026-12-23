@@ -42,7 +42,7 @@ struct RewindRefused: Error {
         case "conversation_busy", "runtime_moving":
             String(localized: "Something is still running or waiting in this conversation. Wait for it to end, or stop it.")
         case "rewind_mixed":
-            String(localized: "After this reply, the Bot also worked in another chat in the same turn, so the two cannot be separated. Try a later reply.")
+            String(localized: "After this reply, the Bot was also doing other work at the same time (another chat, an automation, another Bot or another person), so the two cannot be separated. Try a later reply.")
         case "rewind_inside_reply":
             String(localized: "The Bot kept working after this message. Rewind to its last message of that answer.")
         case "rewind_changed", "rewind_not_found", "message_not_found":

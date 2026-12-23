@@ -580,7 +580,7 @@
   "After reconnecting, choose again in each Bot which connections it may use": "पुन: कनेक्ट करने के बाद, प्रत्येक Bot में फिर से चुनें कि वह किस कनेक्शन का उपयोग कर सकता है",
   "After step {number}": "चरण {number} के बाद",
   "After that, choose another model to keep sending. Your chats stay as they are.": "उसके बाद, भेजना जारी रखने के लिए कोई दूसरा मॉडल चुनें। आपकी चैट जैसी हैं वैसी ही रहेंगी।",
-  "After this reply, the Bot also worked in another chat in the same turn, so the two cannot be separated. Try a later reply.": "इस जवाब के बाद Bot ने उसी बारी में दूसरी चैट में भी काम किया, इसलिए दोनों को अलग नहीं किया जा सकता। कोई नया जवाब चुनकर देखें।",
+  "After this reply, the Bot was also doing other work at the same time (another chat, an automation, another Bot or another person), so the two cannot be separated. Try a later reply.": "इस जवाब के बाद Bot उसी समय दूसरा काम भी कर रहा था (दूसरी चैट, कोई स्वचालन, दूसरा Bot या कोई और व्यक्ति), इसलिए दोनों को अलग नहीं किया जा सकता। कोई नया जवाब चुनकर देखें।",
   "After this time, messages are also deleted from the bot's computer.": "इस समय के बाद संदेश Bot के कंप्यूटर से भी हटा दिए जाते हैं।",
   "After transcription, ask in the conversation: “Translate to Spanish.” Translation uses Mamute.": "ट्रांसक्रिप्शन के बाद बातचीत में कहें: “स्पैनिश में अनुवाद करो।” अनुवाद Mamute से होता है।",
   "After you approve": "आपकी मंज़ूरी के बाद",

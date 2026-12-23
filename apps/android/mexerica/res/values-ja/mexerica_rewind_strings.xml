@@ -14,7 +14,7 @@
     <string name="mexerica_rewind_undo_failed">巻き戻しを取り消せませんでした</string>
     <string name="mexerica_rewind_decision_pending">先に未回答のリクエストに答えてください。</string>
     <string name="mexerica_rewind_busy">この会話ではまだ実行中または待機中のものがあります。終わるまで待つか、停止してください。</string>
-    <string name="mexerica_rewind_mixed">この返信の後、Botは同じターンで別のチャットの作業もしたため、分けることができません。より新しい返信で試してください。</string>
+    <string name="mexerica_rewind_mixed">この返信の後、Botは同時に別の作業（別のチャット、自動化、別のBot、または別の人）もしていたため、分けることができません。より新しい返信で試してください。</string>
     <string name="mexerica_rewind_inside_reply">Botはこのメッセージの後も作業を続けました。その回答の最後のメッセージまで巻き戻してください。</string>
     <string name="mexerica_rewind_changed">会話が変更されました。もう一度お試しください。</string>
     <string name="mexerica_rewind_connection">接続を確認して、もう一度お試しください。</string>

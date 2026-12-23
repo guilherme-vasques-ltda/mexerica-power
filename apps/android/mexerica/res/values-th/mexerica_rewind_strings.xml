@@ -14,7 +14,7 @@
     <string name="mexerica_rewind_undo_failed">เลิกทำการย้อนกลับไม่สำเร็จ</string>
     <string name="mexerica_rewind_decision_pending">ตอบคำขอที่ค้างอยู่ก่อน</string>
     <string name="mexerica_rewind_busy">ยังมีบางอย่างทำงานหรือรออยู่ในการสนทนานี้ รอให้จบหรือหยุดก่อน</string>
-    <string name="mexerica_rewind_mixed">หลังคำตอบนี้ Bot ทำงานในแชทอื่นในรอบเดียวกันด้วย จึงแยกออกจากกันไม่ได้ ลองเลือกคำตอบที่ใหม่กว่า</string>
+    <string name="mexerica_rewind_mixed">หลังคำตอบนี้ Bot ทำงานอื่นในเวลาเดียวกันด้วย (แชทอื่น ระบบอัตโนมัติ Bot อื่น หรือบุคคลอื่น) จึงแยกออกจากกันไม่ได้ ลองเลือกคำตอบที่ใหม่กว่า</string>
     <string name="mexerica_rewind_inside_reply">Bot ยังทำงานต่อหลังข้อความนี้ ให้ย้อนกลับไปที่ข้อความสุดท้ายของคำตอบนั้น</string>
     <string name="mexerica_rewind_changed">การสนทนาเปลี่ยนไปแล้ว ลองอีกครั้ง</string>
     <string name="mexerica_rewind_connection">ตรวจสอบการเชื่อมต่อแล้วลองอีกครั้ง</string>

@@ -14,7 +14,7 @@
     <string name="mexerica_rewind_undo_failed">Impossible d’annuler le retour en arrière</string>
     <string name="mexerica_rewind_decision_pending">Répondez d’abord à la demande en attente.</string>
     <string name="mexerica_rewind_busy">Quelque chose est encore en cours ou en attente dans cette conversation. Attendez la fin ou arrêtez-le.</string>
-    <string name="mexerica_rewind_mixed">Après cette réponse, le Bot a aussi travaillé dans un autre chat pendant le même tour, et on ne peut pas séparer les deux. Essayez une réponse plus récente.</string>
+    <string name="mexerica_rewind_mixed">Après cette réponse, le Bot faisait aussi un autre travail en même temps (un autre chat, une automatisation, un autre Bot ou une autre personne), et on ne peut pas séparer les deux. Essayez une réponse plus récente.</string>
     <string name="mexerica_rewind_inside_reply">Le Bot a continué à travailler après ce message. Revenez au dernier message de cette réponse.</string>
     <string name="mexerica_rewind_changed">La conversation a changé. Réessayez.</string>
     <string name="mexerica_rewind_connection">Vérifiez votre connexion et réessayez.</string>

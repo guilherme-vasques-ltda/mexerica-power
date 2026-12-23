@@ -14,7 +14,7 @@
     <string name="mexerica_rewind_undo_failed">Não foi possível desfazer o rebobinar</string>
     <string name="mexerica_rewind_decision_pending">Responda primeiro ao pedido aberto.</string>
     <string name="mexerica_rewind_busy">Ainda há algo em andamento ou esperando nesta conversa. Espere terminar ou pare.</string>
-    <string name="mexerica_rewind_mixed">Depois desta resposta, o Bot também trabalhou em outro chat no mesmo turno, e não dá para separar os dois. Tente uma resposta mais recente.</string>
+    <string name="mexerica_rewind_mixed">Depois desta resposta, o Bot também fazia outro trabalho ao mesmo tempo (outra conversa, uma automação, outro Bot ou outra pessoa), e não dá para separar os dois. Tente uma resposta mais recente.</string>
     <string name="mexerica_rewind_inside_reply">O Bot continuou trabalhando depois desta mensagem. Rebobine até a última mensagem dessa resposta.</string>
     <string name="mexerica_rewind_changed">A conversa mudou. Tente de novo.</string>
     <string name="mexerica_rewind_connection">Verifique sua conexão e tente de novo.</string>

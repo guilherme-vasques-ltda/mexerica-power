@@ -580,7 +580,7 @@
   "After reconnecting, choose again in each Bot which connections it may use": "Dopo la riconnessione, scegli nuovamente in ogni Bot quali connessioni può utilizzare",
   "After step {number}": "Dopo il passaggio {number}",
   "After that, choose another model to keep sending. Your chats stay as they are.": "Dopo quella data, scegli un altro modello per continuare a inviare. Le tue chat restano come sono.",
-  "After this reply, the Bot also worked in another chat in the same turn, so the two cannot be separated. Try a later reply.": "Dopo questa risposta il Bot ha lavorato anche in un’altra chat nello stesso turno, quindi non è possibile separarle. Prova con una risposta più recente.",
+  "After this reply, the Bot was also doing other work at the same time (another chat, an automation, another Bot or another person), so the two cannot be separated. Try a later reply.": "Dopo questa risposta il Bot svolgeva anche un altro lavoro nello stesso momento (un’altra chat, un’automazione, un altro Bot o un’altra persona), quindi non è possibile separarli. Prova con una risposta più recente.",
   "After this time, messages are also deleted from the bot's computer.": "Trascorso questo tempo, i messaggi vengono eliminati anche dal computer del Bot.",
   "After transcription, ask in the conversation: “Translate to Spanish.” Translation uses Mamute.": "Dopo la trascrizione, chiedi nella conversazione: “Traduci in spagnolo.” La traduzione usa Mamute.",
   "After you approve": "Dopo la tua approvazione",

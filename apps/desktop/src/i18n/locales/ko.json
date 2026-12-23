@@ -580,7 +580,7 @@
   "After reconnecting, choose again in each Bot which connections it may use": "다시 연결한 뒤 각 Bot에서 사용할 수 있는 연결을 다시 선택하세요",
   "After step {number}": "{number}단계 이후",
   "After that, choose another model to keep sending. Your chats stay as they are.": "그 이후에는 다른 모델을 선택해 계속 보내세요. 대화는 그대로 남습니다.",
-  "After this reply, the Bot also worked in another chat in the same turn, so the two cannot be separated. Try a later reply.": "이 답변 이후 Bot이 같은 턴에서 다른 채팅 작업도 했기 때문에 둘을 분리할 수 없습니다. 더 최근 답변으로 시도하세요.",
+  "After this reply, the Bot was also doing other work at the same time (another chat, an automation, another Bot or another person), so the two cannot be separated. Try a later reply.": "이 답변 이후 Bot이 동시에 다른 작업(다른 채팅, 자동화, 다른 Bot 또는 다른 사람)도 하고 있었기 때문에 둘을 분리할 수 없습니다. 더 최근 답변으로 시도하세요.",
   "After this time, messages are also deleted from the bot's computer.": "이 기간이 지나면 메시지가 봇 컴퓨터에서도 삭제됩니다.",
   "After transcription, ask in the conversation: “Translate to Spanish.” Translation uses Mamute.": "전사 후 대화에서 “스페인어로 번역해 줘.”라고 요청하세요. 번역에는 Mamute를 사용합니다.",
   "After you approve": "승인 후",
