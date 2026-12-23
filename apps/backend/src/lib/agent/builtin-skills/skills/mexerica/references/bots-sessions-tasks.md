@@ -171,8 +171,8 @@ For a built-in provider, both the server and the connected Desktop must support 
 
 ## Suggested replies in Bot chats
 
-- After your own Bot writes to you in its private chat, up to three short **Suggested replies** can appear above the empty message box (Desktop). Choosing one (or **Tab** for the first) only puts it in the box: you edit it and send it yourself. **Dismiss** (or **Esc**) removes them for that message.
-- **On by default:** turn them off (or on again) in **Settings → Appearance → Suggested replies**, or with the options button next to the suggestions. The choice follows your account.
+- After your own Bot writes to you in its private chat, up to three short **Suggested replies** can appear above the empty message box (Desktop, iPhone and Android). Choosing one (or **Tab** for the first on a keyboard) only puts it in the box: you edit it and send it yourself. **Dismiss** (or **Esc**) removes them for that message.
+- **On by default:** turn them off (or on again) in **Settings → Appearance → Suggested replies** (on a phone, in the Appearance part of Settings), or, on Desktop and Android, with the options button next to the suggestions. The choice follows your account.
 - **Whose AI writes them:** the AI you connected with your own key on Desktop, and it counts toward that use; the line above the suggestions says so. It is never Mexerica's AI or a teammate's. The Bot's own AI is used when it can; otherwise another one you connected. Subscription plans, such as Claude's or ChatGPT's, are not used for suggestions yet. Without an AI connected by key, Settings says so and offers **Connect an AI**. Your computer has to be online.
 - **When they do not appear:** the Bot is working, sent its own buttons, or a question, approval or plan is waiting for you; the message is more than a day old; you already wrote something; the chat is a channel or group; nothing useful to suggest; or the daily limit of 200 requests was reached. Hiding **Suggested next message** on a device hides these there too.
 - They are not saved. Older servers do not offer the setting.
