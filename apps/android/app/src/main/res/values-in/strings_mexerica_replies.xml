@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_replies_title">Saran balasan</string>
+    <string name="mexerica_replies_own_ai">Saran ini memakai AI Anda sendiri.</string>
+    <string name="mexerica_replies_toggle">Sarankan balasan di chat Bot saya</string>
+    <string name="mexerica_replies_setting">Sarankan hingga tiga balasan setelah Bot menulis kepada Anda.</string>
+    <string name="mexerica_replies_off">Saran balasan nonaktif. Anda dapat mengaktifkannya lagi di Pengaturan.</string>
+    <string name="mexerica_replies_failed">Tidak dapat mengubah saran balasan. Coba lagi.</string>
+    <string name="mexerica_replies_hidden">Saran disembunyikan di perangkat ini oleh opsi di atas.</string>
+    <string name="mexerica_replies_hint">Saran ditulis oleh AI yang Anda hubungkan dan dihitung dalam pemakaiannya. Memilih satu saran hanya mengisi kotak pesan.</string>
+    <string name="mexerica_replies_unsupported">AI yang Anda hubungkan belum bisa menulis saran. Di Mexerica di komputer Anda, hubungkan AI dengan kunci.</string>
+    <string name="mexerica_replies_missing">Belum ada AI yang terhubung di komputer Anda. Hubungkan di Mexerica di komputer Anda.</string>
+</resources>

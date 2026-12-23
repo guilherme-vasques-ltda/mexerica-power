@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_replies_title">返信の候補</string>
+    <string name="mexerica_replies_own_ai">これらの提案には、あなた自身のAIが使われます。</string>
+    <string name="mexerica_replies_toggle">自分の Bot チャットで返信の候補を表示</string>
+    <string name="mexerica_replies_setting">Bot からメッセージが届いたら、返信の候補を 3 つまで表示します。</string>
+    <string name="mexerica_replies_off">返信の候補をオフにしました。設定からもう一度オンにできます。</string>
+    <string name="mexerica_replies_failed">返信の候補の設定を変更できませんでした。もう一度お試しください。</string>
+    <string name="mexerica_replies_hidden">上の設定により、このデバイスでは候補が非表示になっています。</string>
+    <string name="mexerica_replies_hint">候補は接続済みの AI が作成し、その利用量に含まれます。選んでもメッセージ欄に入力されるだけです。</string>
+    <string name="mexerica_replies_unsupported">接続済みの AI はまだ候補を作成できません。パソコンの Mexerica で、キーを使って AI を接続してください。</string>
+    <string name="mexerica_replies_missing">このコンピューターにはまだ AI が接続されていません。パソコンの Mexerica で接続してください。</string>
+</resources>

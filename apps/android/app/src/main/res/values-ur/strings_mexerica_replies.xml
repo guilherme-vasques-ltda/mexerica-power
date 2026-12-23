@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_replies_title">تجویز کردہ جوابات</string>
+    <string name="mexerica_replies_own_ai">یہ تجاویز آپ کا اپنا AI استعمال کرتی ہیں۔</string>
+    <string name="mexerica_replies_toggle">میری Bot چیٹس میں جوابات تجویز کریں</string>
+    <string name="mexerica_replies_setting">جب کوئی Bot آپ کو لکھے تو تین تک جوابات تجویز کریں۔</string>
+    <string name="mexerica_replies_off">تجویز کردہ جوابات بند ہیں۔ آپ انہیں ترتیبات میں دوبارہ آن کر سکتے ہیں۔</string>
+    <string name="mexerica_replies_failed">تجویز کردہ جوابات تبدیل نہیں ہو سکے۔ دوبارہ کوشش کریں۔</string>
+    <string name="mexerica_replies_hidden">اوپر کے اختیار کی وجہ سے اس آلے پر تجاویز چھپی ہوئی ہیں۔</string>
+    <string name="mexerica_replies_hint">تجاویز آپ کا منسلک کردہ AI لکھتا ہے اور یہ اس کے استعمال میں شمار ہوتی ہیں۔ کوئی تجویز چننے سے صرف پیغام کا خانہ بھرتا ہے۔</string>
+    <string name="mexerica_replies_unsupported">آپ کا منسلک کردہ AI ابھی تجاویز نہیں لکھ سکتا۔ اپنے کمپیوٹر پر Mexerica میں کلید والا AI منسلک کریں۔</string>
+    <string name="mexerica_replies_missing">آپ کے کمپیوٹر پر ابھی کوئی AI منسلک نہیں ہے۔ اپنے کمپیوٹر پر Mexerica میں ایک منسلک کریں۔</string>
+</resources>

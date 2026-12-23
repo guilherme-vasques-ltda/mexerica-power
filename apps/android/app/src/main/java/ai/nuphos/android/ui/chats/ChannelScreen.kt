@@ -479,7 +479,11 @@ fun ChannelScreen(
                 }
             }
             ChannelComposer(session, writable && session.wakingPostId == null && !session.wakeFailed,
-                waking = bot?.runtimeId?.takeIf { pausedBox != null }?.let { ChannelSession.BoxWake(it) })
+                waking = bot?.runtimeId?.takeIf { pausedBox != null }?.let { ChannelSession.BoxWake(it) },
+                // What else waits for the person, or the Bot at work, comes before suggested replies.
+                repliesFree = writable && ownsBot && session.agents.size == 1 && !wakeShown && session.questions.isEmpty() &&
+                    session.replying == null && typing.isEmpty() && inTurn.isEmpty() && fallbackBot == null &&
+                    store.agentRuntime(session.botId.orEmpty()).let { !RuntimeObservation.turnActive(it) && !RuntimeObservation.holdsRequest(it) })
         }
         }
     }
@@ -1421,7 +1425,7 @@ internal fun TypingDots(modifier: Modifier = Modifier, size: androidx.compose.ui
 
 /** The conversation composer, posting to the chat: photos, files, paste and dictation work as there. */
 @Composable
-private fun ChannelComposer(session: ChannelSession, writable: Boolean, waking: ChannelSession.BoxWake? = null) {
+private fun ChannelComposer(session: ChannelSession, writable: Boolean, waking: ChannelSession.BoxWake? = null, repliesFree: Boolean = false) {
     val context = androidx.compose.ui.platform.LocalContext.current.applicationContext
     val store = LocalAgentStore.current
     val auth = LocalAuthSession.current
@@ -1431,6 +1435,11 @@ private fun ChannelComposer(session: ChannelSession, writable: Boolean, waking: 
         account?.let { auth.composerDrafts.bind(it, session.teamId, ai.nuphos.android.session.ComposerDrafts.Destination.Chat(session.channelId),
             AiAccess.bind(auth.token.orEmpty())) }
     }
+    val token = auth.token.orEmpty()
+    val repliesApi = remember(token) { ai.nuphos.android.mexerica.nextprompt.ReplySuggestionsApi(token) }
+    val replyOffer = ai.nuphos.android.mexerica.nextprompt.rememberReplyOffer(account, session.teamId, session.channelId, session.posts,
+        repliesFree && ai.nuphos.android.mexerica.nextprompt.NextPromptPreference.shows(context, account) && token.isNotEmpty() && auth.aiAllowed && store.selectedTeam?.id == session.teamId, repliesApi)
+    var dismissedReplies by remember(session) { mutableStateOf<String?>(null) }
     session.sendError?.let { message ->
         AlertDialog(onDismissRequest = { session.sendError = null }, title = { Text(stringResource(R.string.chats_send_failed_title)) },
             text = { Text(message) }, confirmButton = { TextButton(onClick = { session.sendError = null }) { Text(stringResource(R.string.chats_ok)) } })
@@ -1476,6 +1485,14 @@ private fun ChannelComposer(session: ChannelSession, writable: Boolean, waking: 
         placeholder = stringResource(R.string.chats_message_placeholder, session.title),
         // Choosing to reply raises the keyboard.
         focusRequest = session.replyRequests,
+        replies = replyOffer?.takeIf { it.messageId != dismissedReplies }?.let { offer ->
+            { fill ->
+                ai.nuphos.android.mexerica.nextprompt.ReplyControls(offer,
+                    onUse = { text -> fill(text).also { if (it) dismissedReplies = offer.messageId } },
+                    onDismiss = { dismissedReplies = offer.messageId },
+                    setEnabled = { on -> account != null && ai.nuphos.android.mexerica.nextprompt.ReplySuggestions.set(account, on, repliesApi) })
+            }
+        },
     )
 }
 

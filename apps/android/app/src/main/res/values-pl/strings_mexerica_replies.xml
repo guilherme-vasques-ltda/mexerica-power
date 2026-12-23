@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_replies_title">Sugerowane odpowiedzi</string>
+    <string name="mexerica_replies_own_ai">Te propozycje korzystają z Twojej własnej AI.</string>
+    <string name="mexerica_replies_toggle">Sugeruj odpowiedzi w moich czatach z Botami</string>
+    <string name="mexerica_replies_setting">Sugeruj do trzech odpowiedzi, gdy Bot do Ciebie napisze.</string>
+    <string name="mexerica_replies_off">Sugerowane odpowiedzi są wyłączone. Możesz je ponownie włączyć w Ustawieniach.</string>
+    <string name="mexerica_replies_failed">Nie udało się zmienić sugerowanych odpowiedzi. Spróbuj ponownie.</string>
+    <string name="mexerica_replies_hidden">Sugestie są ukryte na tym urządzeniu przez opcję powyżej.</string>
+    <string name="mexerica_replies_hint">Sugestie pisze połączona przez Ciebie AI i wliczają się one do jej użycia. Wybranie sugestii tylko wypełnia pole wiadomości.</string>
+    <string name="mexerica_replies_unsupported">Połączona AI nie potrafi jeszcze pisać sugestii. W Mexerica na komputerze połącz AI z kluczem.</string>
+    <string name="mexerica_replies_missing">Na Twoim komputerze nie połączono jeszcze żadnej AI. Połącz ją w Mexerica na komputerze.</string>
+</resources>

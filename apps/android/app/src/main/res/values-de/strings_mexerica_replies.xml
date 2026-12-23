@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_replies_title">Vorgeschlagene Antworten</string>
+    <string name="mexerica_replies_own_ai">Diese Vorschläge nutzen deine eigene KI.</string>
+    <string name="mexerica_replies_toggle">Antworten in meinen Bot-Chats vorschlagen</string>
+    <string name="mexerica_replies_setting">Bis zu drei Antworten vorschlagen, nachdem ein Bot dir geschrieben hat.</string>
+    <string name="mexerica_replies_off">Vorgeschlagene Antworten sind aus. Du kannst sie in den Einstellungen wieder einschalten.</string>
+    <string name="mexerica_replies_failed">Vorgeschlagene Antworten konnten nicht geändert werden. Versuche es erneut.</string>
+    <string name="mexerica_replies_hidden">Vorschläge sind auf diesem Gerät durch die Option oben ausgeblendet.</string>
+    <string name="mexerica_replies_hint">Die Vorschläge schreibt die KI, die du verbunden hast. Sie zählen zu deren Nutzung. Eine Auswahl füllt nur das Nachrichtenfeld.</string>
+    <string name="mexerica_replies_unsupported">Die verbundene KI kann noch keine Vorschläge schreiben. Verbinde in Mexerica auf deinem Computer eine KI mit Schlüssel.</string>
+    <string name="mexerica_replies_missing">Auf deinem Computer ist noch keine KI verbunden. Verbinde eine in Mexerica auf deinem Computer.</string>
+</resources>

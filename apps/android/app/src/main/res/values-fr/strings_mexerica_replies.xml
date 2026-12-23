@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_replies_title">Réponses suggérées</string>
+    <string name="mexerica_replies_own_ai">Ces suggestions utilisent votre propre IA.</string>
+    <string name="mexerica_replies_toggle">Suggérer des réponses dans mes discussions avec les Bots</string>
+    <string name="mexerica_replies_setting">Suggérer jusqu’à trois réponses après le message d’un Bot.</string>
+    <string name="mexerica_replies_off">Les réponses suggérées sont désactivées. Vous pouvez les réactiver dans les Réglages.</string>
+    <string name="mexerica_replies_failed">Impossible de modifier les réponses suggérées. Réessayez.</string>
+    <string name="mexerica_replies_hidden">Les suggestions sont masquées sur cet appareil par l’option ci-dessus.</string>
+    <string name="mexerica_replies_hint">Les suggestions sont écrites par l’IA que vous avez connectée et comptent dans son utilisation. En choisir une remplit seulement la zone de message.</string>
+    <string name="mexerica_replies_unsupported">L’IA que vous avez connectée ne peut pas encore écrire de suggestions. Dans Mexerica, sur votre ordinateur, connectez une IA avec une clé.</string>
+    <string name="mexerica_replies_missing">Aucune IA n’est encore connectée sur votre ordinateur. Connectez-en une dans Mexerica, sur votre ordinateur.</string>
+</resources>

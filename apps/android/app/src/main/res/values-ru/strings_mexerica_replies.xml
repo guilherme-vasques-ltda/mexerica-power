@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_replies_title">Предложенные ответы</string>
+    <string name="mexerica_replies_own_ai">Эти подсказки используют ваш собственный ИИ.</string>
+    <string name="mexerica_replies_toggle">Предлагать ответы в моих чатах с Bot</string>
+    <string name="mexerica_replies_setting">Предлагать до трёх ответов, когда Bot вам пишет.</string>
+    <string name="mexerica_replies_off">Предложенные ответы выключены. Их можно снова включить в настройках.</string>
+    <string name="mexerica_replies_failed">Не удалось изменить предложенные ответы. Попробуйте ещё раз.</string>
+    <string name="mexerica_replies_hidden">Варианты скрыты на этом устройстве настройкой выше.</string>
+    <string name="mexerica_replies_hint">Варианты пишет подключённый вами ИИ, и они учитываются в его использовании. Выбор варианта только заполняет поле сообщения.</string>
+    <string name="mexerica_replies_unsupported">Подключённый ИИ пока не умеет писать варианты. В Mexerica на компьютере подключите ИИ с ключом.</string>
+    <string name="mexerica_replies_missing">На вашем компьютере ещё не подключён ИИ. Подключите его в Mexerica на компьютере.</string>
+</resources>
