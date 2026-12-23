@@ -2,9 +2,11 @@ package ai.nuphos.android.mexerica.voice
 
 import ai.nuphos.android.R
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -30,6 +32,9 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
+
+/** A text button's own padding, taken back so its words line up with the title above. */
+private val TEXT_BUTTON_INSET = (-12).dp
 
 /** The voice and the pace of the call in progress, over the call's screen. */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -63,15 +68,17 @@ internal fun LiveCallVoiceChoices(pace: LiveCall.Pace?, voices: LiveCallVoices, 
         val voice = voices.voice
         when {
             options != null && voice != null -> {
-                Choice(null, voice, options.voices, SpeechVoices::label, voices.saving == null, "mexerica-live-next-voice") {
-                    scope.launch { voices.pickVoice(it) }
+                Box(Modifier.offset(x = TEXT_BUTTON_INSET)) {
+                    Choice(null, voice, options.voices, SpeechVoices::label, voices.saving == null, "mexerica-live-next-voice") {
+                        scope.launch { voices.pickVoice(it) }
+                    }
                 }
                 Note(if (voices.own) R.string.mexerica_live_voice_next_bot else R.string.mexerica_live_voice_next_usual, "mexerica-live-voice-note")
                 if (voices.voiceNotSaved) Problem(R.string.mexerica_live_voice_not_saved)
             }
             voices.optionsFailed -> {
                 Problem(R.string.mexerica_live_voices_failed)
-                TextButton(onClick = { scope.launch { voices.load() } }) { Text(stringResource(R.string.try_again)) }
+                TextButton(onClick = { scope.launch { voices.load() } }, modifier = Modifier.offset(x = TEXT_BUTTON_INSET)) { Text(stringResource(R.string.try_again)) }
             }
             else -> Note(R.string.mexerica_live_loading, "mexerica-live-voice-note")
         }
