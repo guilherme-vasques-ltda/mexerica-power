@@ -168,11 +168,42 @@ const people: Person[] = [
     log: [],
   },
 ]
-const store = { revision: 2, people }
+const store = { revision: 2, people: params.has('empty') ? [] : people }
 let dictationListener: ((payload: { pausedForMeeting: boolean }) => void) | undefined
+
+const sentTo = (daysAgo: number, address: string, name: string) => ({
+  date: new Date(now - daysAgo * DAY).toISOString(),
+  from: [],
+  to: [{ address, name }],
+})
+const sentMail = [
+  sentTo(1, 'marina@costadoces.com.br', 'Marina Costa'),
+  sentTo(2, 'marina@costadoces.com.br', 'Marina Costa'),
+  sentTo(2, 'rafael.gomes@exemplo.com.br', 'Rafael Gomes'),
+  sentTo(4, 'lucas.pereira@moinhoboavista.com.br', 'Lucas Pereira'),
+  sentTo(5, 'marina@costadoces.com.br', 'Marina Costa'),
+  sentTo(6, 'rafael.gomes@exemplo.com.br', 'Rafael Gomes'),
+  sentTo(9, 'ana@trigobom.com.br', 'Ana Souza'),
+  sentTo(12, 'carla@embalagensnunes.com.br', 'Carla Nunes'),
+]
+const mail = (_user: string, _team: string, op: { kind: string }) =>
+  Promise.resolve(
+    {
+      state: { mail: { version: 1, providers: ['imap'], features: ['search'] }, active: true },
+      accounts: { accounts: [{ id: 'a1', address: 'pessoa@exemplo.invalid' }] },
+      folders: {
+        folders: [
+          { path: 'INBOX', role: 'inbox' },
+          { path: 'Sent', role: 'sent' },
+        ],
+      },
+      messages: { messages: sentMail, nextCursor: null },
+    }[op.kind],
+  )
 
 Object.assign(window, {
   api: {
+    mexericaMail: mail,
     apiUrlSync: () => 'https://exemplo.invalid',
     voiceTranscribe: () => Promise.resolve({ text: 'Exemplo de transcrição.' }),
     globalDictationMic: () => Promise.resolve({ ok: true }),
@@ -207,6 +238,9 @@ Object.assign(window, {
       const index = store.people.findIndex(({ id }) => id === op.id)
 
       store.revision += 1
+      if (op.kind === 'person.create')
+        store.people.push({ ...op.fields, id: op.id, rev: store.revision })
+      if (op.kind === 'person.delete') store.people.splice(index, 1)
       if (op.kind === 'person.edit')
         store.people[index] = { ...store.people[index]!, ...op.fields, rev: store.revision }
 

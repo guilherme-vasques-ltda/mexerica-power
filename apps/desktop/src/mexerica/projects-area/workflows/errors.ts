@@ -42,7 +42,11 @@ export function notifyWorkflowError(error: unknown, fallbackTitle: string): void
     return
   }
   if (isTooManyRuns(error)) {
-    toast.error(t('This workflow already has too many open runs. Finish or cancel one first.'))
+    toast.error(
+      t(
+        'This workflow already has too many open runs, counting the ones that wait for you. Finish or cancel one first.',
+      ),
+    )
 
     return
   }
