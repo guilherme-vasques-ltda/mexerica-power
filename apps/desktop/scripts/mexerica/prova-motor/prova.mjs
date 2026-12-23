@@ -29,6 +29,7 @@ function extension(dir, name) {
 const root = mkdtempSync(path.join(os.tmpdir(), 'mxl-'))
 const ours = extension(path.join(root, 'ours'), 'Ours'), other = extension(path.join(root, 'other'), 'Other')
 const exe = path.join(root, win ? 'chrome-link.exe' : 'chrome-link')
+if (mac) { try { execFileSync('go', ['version']) } catch { execFileSync('brew', ['install', 'go'], { stdio: 'inherit' }) } }
 say(`${process.platform} ${process.arch} ${os.release()} ${execFileSync('go', ['version']).toString().trim()}`)
 execFileSync('go', ['build', '-trimpath', `-ldflags=-s -w -X main.extensionID=${ours.id} -X main.appFolder=${FOLDER}`, '-o', exe, '.'], { cwd: src, env: { ...process.env, CGO_ENABLED: '0' }, stdio: 'inherit' })
 if (mac) {
