@@ -304,7 +304,7 @@ class VoiceApi(private val token: String, private val client: OkHttpClient = Htt
     internal suspend fun send(method: String, path: String, body: String? = null, expect: Int? = null): String = withContext(Dispatchers.IO) {
         if (!body.isNullOrEmpty() && !VoiceCapabilities.originIsSafe(origin)) throw Refused("voice_insecure_server")
         val request = Request.Builder()
-            .url("$origin/$routes/$path")
+            .url("$origin/$routes/$path".trimEnd('/'))
             .method(method, body?.let(::oneShot))
             .header("Authorization", "Bearer $token")
             .header("Accept", "application/json")

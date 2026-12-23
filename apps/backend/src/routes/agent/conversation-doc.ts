@@ -20,6 +20,9 @@ export function serializeConversationDoc(
     // Sent to the owner as `rewinds` (mexerica/rewind/view.ts).
     mexericaRewinds: _mexericaRewinds,
     mexericaRewoundAt: _mexericaRewoundAt,
+    // Sent per viewer with the read state (mexerica/mark-unread/mark.ts).
+    mexericaUnreadMark: _mexericaUnreadMark,
+    mexericaMemberUnreadMarks: _mexericaMemberUnreadMarks,
     previousRuntimeUrls: _previousRuntimeUrls,
     mexericaPreviousEngine: _mexericaPreviousEngine,
     // Raw ids; the detail route sends them rendered (conversation-timeline.ts).
@@ -36,6 +39,7 @@ export function serializeConversationDoc(
     taskCompletionPendingMerges: _taskCompletionPendingMerges,
     taskCompletionUncertainMerges: _taskCompletionUncertainMerges,
     groupPhoto: _groupPhoto,
+    queueDelivery: _queueDelivery,
     // Send only open requests. Legacy pendingDecision is no longer read or sent.
     pendingDecision: _pendingDecision,
     inputRequests: _inputRequests,

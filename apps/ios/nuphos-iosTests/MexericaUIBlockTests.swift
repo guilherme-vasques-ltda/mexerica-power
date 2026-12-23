@@ -110,7 +110,7 @@ enum MexericaUIBlockTests {
         #expect(InfoCardFormat.asOf("not a date", locale: us) == "not a date")
     }
 
-    @Test static func theAppAnnouncesTheInfoCard() {
-        #expect(MexericaUICatalog.announced == ["info-card@1"])
+    @Test static func theAppAnnouncesTheBlocksItDraws() {
+        #expect(MexericaUICatalog.announced == ["info-card@1", "message-draft@1", "status-list@1"])
     }
 }

@@ -78,9 +78,11 @@ type Held = {
   generation: number
   signal: AbortSignal
   timer: ReturnType<typeof setTimeout>
+  /** Only on a file the bot sends: how WhatsApp shows it. */
+  file?: { type: MediaType; name: string }
 }
 
-/** How long a downloaded media waits for the server to send or drop it. */
+/** How long a downloaded media or file waits for the server to send or drop it. */
 const HOLD_MS = 60_000
 
 type Account = {
@@ -403,13 +405,13 @@ export class Accounts {
   }
 
   /**
-   * Sends one of the bot's files to a chat, bound to one pairing attempt like `reply`. The bytes
-   * come from the one-time https address the server gives; until they are all here nothing leaves,
-   * and a number stopped or paired again meanwhile sends nothing.
+   * Downloads one of the bot's files from the one-time https address the server gives and holds it
+   * for a short while under a one-time token. Nothing leaves yet: the server checks again that its
+   * owner still wants it sent, then calls `sendFile`, or `dropMedia`.
    */
-  async sendFile(params: unknown): Promise<{ id: string }> {
+  async fetchFile(params: unknown): Promise<{ token: string; bytes: number }> {
     const p = (params ?? {}) as Record<string, unknown>
-    const { to, type, mimetype, bytes, caption, generation } = p
+    const { type, mimetype, bytes, generation } = p
 
     if (typeof generation !== 'number')
       throw new ProtocolError('bad_request', 'generation required')
@@ -417,7 +419,6 @@ export class Accounts {
     const kind = MEDIA_TYPES.find((known) => known === type)
     const name = documentName(p.name)
 
-    if (!isJid(to)) throw new ProtocolError('bad_request', 'invalid recipient')
     if (
       !kind ||
       !name ||
@@ -431,14 +432,7 @@ export class Accounts {
     ) {
       throw new ProtocolError('bad_request', 'invalid file')
     }
-    if (
-      caption !== undefined &&
-      (typeof caption !== 'string' || caption.length > MAX_TEXT_LENGTH || kind === 'audio')
-    ) {
-      throw new ProtocolError('bad_request', 'invalid caption')
-    }
     const url = uploadUrlOf(p.url)
-    const quoted = quoteOf(to, p.quote)
 
     if (account.state !== 'open') throw new ProtocolError('not_connected', 'not connected')
     this.roomFor(bytes)
@@ -452,19 +446,81 @@ export class Accounts {
     try {
       const data = await getFile(url, bytes, signal, this.put)
 
-      if (signal.aborted || this.running(p.account, generation) !== account)
-        throw new ProtocolError('cancelled', 'file transfer cancelled')
+      if (signal.aborted) throw new ProtocolError('cancelled', 'file transfer cancelled')
+
+      return this.hold({
+        upload,
+        bytes: data,
+        mimetype,
+        generation,
+        signal,
+        file: { type: kind, name },
+      })
+    } catch (error) {
+      this.uploads.delete(upload)
+      throw error
+    }
+  }
+
+  /**
+   * Sends a file `fetchFile` holds to a chat, once, bound to one pairing attempt like `reply`. A
+   * number stopped meanwhile sends nothing. WhatsApp that never answers, or a number stopped while
+   * it is asked, frees the place; then it is not known whether the file went.
+   */
+  async sendFile(params: unknown): Promise<{ id: string }> {
+    const p = (params ?? {}) as Record<string, unknown>
+    const { to, token, caption, generation } = p
+
+    if (typeof generation !== 'number')
+      throw new ProtocolError('bad_request', 'generation required')
+    const account = this.running(p.account, generation)
+    const held = typeof token === 'string' ? this.held.get(token) : undefined
+
+    if (!held?.file || held.upload.account !== account) {
+      throw new ProtocolError('media_gone', 'file is no longer held')
+    }
+    this.held.delete(token as string)
+    clearTimeout(held.timer)
+    // One try per token: a bad request also frees what was held.
+    try {
+      if (!isJid(to)) throw new ProtocolError('bad_request', 'invalid recipient')
+      if (
+        caption !== undefined &&
+        (typeof caption !== 'string' ||
+          caption.length > MAX_TEXT_LENGTH ||
+          held.file.type === 'audio')
+      ) {
+        throw new ProtocolError('bad_request', 'invalid caption')
+      }
+      const quoted = quoteOf(to, p.quote)
+
       if (account.state !== 'open' || !account.socket)
         throw new ProtocolError('not_connected', 'account is not connected')
-      const content = fileContent(kind, data, { mimetype, name, caption })
-      const sent = await account.socket.sendMessage(to, content, quoted ? { quoted } : undefined)
+      const content = fileContent(held.file.type, held.bytes, {
+        mimetype: held.mimetype,
+        name: held.file.name,
+        caption,
+      })
+      const signal = AbortSignal.any([
+        held.upload.controller.signal,
+        AbortSignal.timeout(UPLOAD_DEADLINE_MS),
+      ])
+      const givenUp = new Promise<never>((_, reject) => {
+        signal.addEventListener('abort', () =>
+          reject(new ProtocolError('send_unconfirmed', 'no answer from WhatsApp')),
+        )
+      })
+      const sent = await Promise.race([
+        account.socket.sendMessage(to, content, quoted ? { quoted } : undefined),
+        givenUp,
+      ])
       const id = sent?.key?.id
 
       if (typeof id !== 'string') throw new ProtocolError('send_unconfirmed', 'no message id')
 
       return { id }
     } finally {
-      this.uploads.delete(upload)
+      this.uploads.delete(held.upload)
     }
   }
 
@@ -579,20 +635,14 @@ export class Accounts {
         throw new ProtocolError('download_failed', 'media download failed')
       }
       this.stillAllowed(upload, entry.generation, signal)
-      const token = randomUUID()
-      const timer = setTimeout(() => this.release(token), HOLD_MS)
 
-      timer.unref?.()
-      this.held.set(token, {
+      return this.hold({
         upload,
         bytes,
         mimetype: entry.media.mimetype,
         generation: entry.generation,
         signal,
-        timer,
       })
-
-      return { token, bytes: bytes.length }
     } catch (error) {
       this.uploads.delete(upload)
       throw error
@@ -639,6 +689,17 @@ export class Accounts {
     if (held?.upload.account === account) this.release(token as string)
 
     return {}
+  }
+
+  /** Keeps downloaded bytes for HOLD_MS under a new one-time token. */
+  private hold(held: Omit<Held, 'timer'>): { token: string; bytes: number } {
+    const token = randomUUID()
+    const timer = setTimeout(() => this.release(token), HOLD_MS)
+
+    timer.unref?.()
+    this.held.set(token, { ...held, timer })
+
+    return { token, bytes: held.bytes.length }
   }
 
   private release(token: string): void {

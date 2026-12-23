@@ -1,0 +1,29 @@
+<resources>
+    <string name="mexerica_outside_check_title">Перевірка на приховані накази</string>
+    <string name="mexerica_outside_check_intro">Сторінка, лист або під’єднаний сервіс може приховувати наказ для вашого Bot. Mexerica вже шукає їх безкоштовно й нікому не надсилаючи текст; ШІ знаходить більше.</string>
+    <string name="mexerica_outside_check_switch">Шукати приховані накази за допомогою ШІ</string>
+    <string name="mexerica_outside_check_where">Те, що читають ваші Bots, надсилається до Google, а в разі сумніву до OpenAI. Спершу ми прибираємо паролі й ключі, які розпізнаємо.</string>
+    <string name="mexerica_outside_check_needs">Щоб увімкнути, збережіть нижче ключ Google.</string>
+    <string name="mexerica_outside_check_stopped">З одним із ключів нижче проблема, і ШІ не перевіряє частину текстів.</string>
+    <string name="mexerica_outside_check_limit">До %1$s текстів на день. Далі, або якщо ШІ не відповідає, безкоштовна перевірка Mexerica працює сама.</string>
+    <string name="mexerica_outside_check_cost">Орієнтовна вартість</string>
+    <string name="mexerica_outside_check_cost_help">Від %1$s до %2$s на місяць приблизно за %3$s текстів; Google і OpenAI списують їх з ваших рахунків.</string>
+    <string name="mexerica_outside_check_found">Коли знайдено наказ</string>
+    <string name="mexerica_outside_check_found_help">Ви бачите попередження, і Bot не діє сам до кінця цієї відповіді. Повідомлення від webhook чекає на ваше рішення.</string>
+    <string name="mexerica_outside_check_groups">Bots у групах і webhooks</string>
+    <string name="mexerica_outside_check_groups_help">Діють вибір і ключі власника Bot, навіть якщо з ним говорить хтось інший.</string>
+    <string name="mexerica_outside_check_google_help">Перевіряє кожен текст. Використовуйте обліковий запис з увімкненою оплатою: на безкоштовному тарифі Google може використовувати текст для поліпшення своїх продуктів.</string>
+    <string name="mexerica_outside_check_openai_help">Вирішує сумнівні випадки. Без нього Google вирішує сам. Підписка ChatGPT не містить цього ключа.</string>
+    <string name="mexerica_outside_check_refused">%1$s не прийняв цей ключ. Збережіть інший.</string>
+    <string name="mexerica_outside_check_no_credit">На рахунку %1$s закінчилися кошти або перевищено ліміт.</string>
+    <string name="mexerica_outside_check_ready">Готовий</string>
+    <string name="mexerica_outside_check_missing">Бракує</string>
+    <string name="mexerica_outside_check_optional">Додатково</string>
+    <string name="mexerica_outside_check_attention">Потребує уваги</string>
+    <string name="mexerica_outside_check_shared_keys">Це ті самі ключі, що й у розділі «Голос»: зміни тут діють і там.</string>
+    <string name="mexerica_outside_check_load_failed">Не вдалося завантажити перевірку на приховані накази.</string>
+    <string name="mexerica_outside_check_failed">Не вдалося змінити перевірку на приховані накази</string>
+    <string name="mexerica_outside_check_needs_key">Спершу збережіть робочий ключ Google.</string>
+    <string name="mexerica_outside_check_unreachable">Не вдалося зв’язатися із сервісом. Спробуйте ще раз.</string>
+    <string name="mexerica_outside_check_insecure">Для цієї перевірки потрібен сервер із HTTPS, щоб ваші ключі залишалися приватними.</string>
+</resources>

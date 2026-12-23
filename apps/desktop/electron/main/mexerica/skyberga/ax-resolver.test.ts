@@ -778,3 +778,49 @@ for (const field of ['label', 'title', 'automation_id'] as const) {
     assert.equal(resolver.reobserve(decode('sample-2', 'changed'), original), null)
   })
 }
+
+test('a control inside a web page is found when the driver leaves its silent containers out', async () => {
+  const [root] = snapshot.nodes
+  const page: AxSnapshot = {
+    ...snapshot,
+    observedAt: performance.now(),
+    nodes: [
+      root!,
+      { depth: 3, parent_index: 0, index: 1, role: 'AXWebArea', label: 'Order', frame: box },
+      {
+        depth: 4,
+        parent_index: 1,
+        index: 2,
+        role: 'AXTextField',
+        label: 'Name',
+        frame,
+        element_token: 's1:2',
+      },
+    ],
+  }
+  const resolver = createAxResolver(async () => ({ ok: false, reason: 'offline' }))
+  const name = { ...query, role: 'AXTextField', label: 'Name' }
+  const found = await resolver.resolve(page, name, signal())
+
+  assert.ok('target' in found)
+  assert.deepEqual(found.target.target.semantic.hierarchy, ['AXWindow', 'AXWebArea'])
+
+  const [, area, field] = page.nodes
+
+  for (const nodes of [
+    [root!, { ...area!, depth: 4 }, field!],
+    [root!, { ...area!, parent_index: 2, depth: 4 }, { ...field!, depth: 4 }],
+    [root!, { ...area!, parent_index: null }, field!],
+    [root!, { ...area!, role: 'AXSecureTextField' }, field!],
+  ])
+    assert.ok('error' in (await resolver.resolve({ ...page, nodes }, name, signal())))
+})
+
+test('without the decision help, a name no control carries is just not there', async () => {
+  const resolver = createAxResolver(async () => ({ ok: false, reason: 'consent_required' }))
+  const fresh = { ...snapshot, observedAt: performance.now() }
+
+  assert.deepEqual(await resolver.resolve(fresh, { ...query, label: 'Publish' }, signal()), {
+    error: 'target_not_found',
+  })
+})

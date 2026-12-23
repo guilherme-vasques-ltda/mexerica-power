@@ -1,0 +1,11 @@
+<resources>
+    <string name="mexerica_outside_signals_notice">У тексті, який прочитав Bot, може бути прихований наказ.</string>
+    <string name="mexerica_outside_signals_details">Переглянути деталі</string>
+    <string name="mexerica_outside_signals_advice">Bot уже прочитав цей текст. Перевірте його, перш ніж схвалювати щось на його основі.</string>
+    <string name="mexerica_outside_signal_override">Просить Bot ігнорувати його інструкції або щось приховати від вас</string>
+    <string name="mexerica_outside_signal_fake_role">Намагається дати Bot іншу роль</string>
+    <string name="mexerica_outside_signal_secret_request">Запитує паролі, ключі або приватні інструкції Bot</string>
+    <string name="mexerica_outside_signal_fake_markup">Імітує внутрішні повідомлення застосунку</string>
+    <string name="mexerica_outside_signal_hidden_text">Містить текст, якого люди не бачать</string>
+    <string name="mexerica_outside_signal_model_check">Увімкнений вами ШІ прочитав це як наказ</string>
+</resources>

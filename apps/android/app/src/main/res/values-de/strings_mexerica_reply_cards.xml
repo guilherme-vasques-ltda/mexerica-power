@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_draft_title">Text zum Versenden</string>
+    <string name="mexerica_draft_to">An</string>
+    <string name="mexerica_draft_subject">Betreff</string>
+    <string name="mexerica_draft_hint">Die Taste kopiert nur die Nachricht. Es wird nichts gesendet.</string>
+    <string name="mexerica_item_failed">Fehlgeschlagen</string>
+    <string name="mexerica_item_waiting">Wartet</string>
+    <string name="mexerica_item_done">Fertig</string>
+</resources>

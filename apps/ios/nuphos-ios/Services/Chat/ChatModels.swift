@@ -331,6 +331,8 @@ enum ChatPart: Equatable, Sendable {
         /// Client-side timing, milliseconds since epoch like the desktop.
         var startedAt: Double?
         var completedAt: Double?
+        /// Mexerica: why what it read may carry an order (Mexerica/OutsideSignals).
+        var outsideSignals: [OutsideSignal] = []
 
         /// `input.label` first — every Atlas tool carries one — then the
         /// usual fallbacks. `toolName` last: on the Claude Code runtime it is
@@ -534,6 +536,10 @@ enum ChatPart: Equatable, Sendable {
         var createdAt: String
         /// Mexerica: why the turn did not run, when the server names it (Mexerica/Voice/VoiceMark.swift).
         var code: String?
+        /// Mexerica: what Continue sends after a cut reply (MEP-1781).
+        var continueWith: String?
+        /// The model stopped the reply at its length limit; what it wrote is kept.
+        var isCut: Bool { code == "reply_cut" }
 
         init(id: String, reason: String?, message: String, createdAt: String) {
             self.id = id
@@ -549,6 +555,7 @@ enum ChatPart: Equatable, Sendable {
             self.init(id: id, reason: json["reason"]?.stringValue, message: message,
                       createdAt: json["createdAt"]?.stringValue ?? ISO8601DateFormatter().string(from: .now))
             code = json["code"]?.stringValue
+            continueWith = json["continueWith"]?.stringValue
         }
     }
 }
@@ -673,7 +680,8 @@ extension ChatPart: Codable {
             title: json["title"]?.stringValue,
             authorization: json["authorization"],
             startedAt: json["startedAt"]?.numberValue,
-            completedAt: json["completedAt"]?.numberValue
+            completedAt: json["completedAt"]?.numberValue,
+            outsideSignals: OutsideSignal.read(json["outsideSignals"])
         )
     }
 
@@ -697,6 +705,7 @@ extension ChatPart: Codable {
                 "message": .string(p.message), "createdAt": .string(p.createdAt),
             ]
             if let code = p.code { o["code"] = .string(code) }
+            if let text = p.continueWith { o["continueWith"] = .string(text) }
             return .object(o)
         case .stepStart:
             return .object(["type": .string("step-start")])
@@ -736,6 +745,7 @@ extension ChatPart: Codable {
             if let v = p.authorization { o["authorization"] = v }
             if let v = p.startedAt { o["startedAt"] = .number(v) }
             if let v = p.completedAt { o["completedAt"] = .number(v) }
+            if !p.outsideSignals.isEmpty { o["outsideSignals"] = OutsideSignal.json(p.outsideSignals) }
             return .object(o)
         case .other(let v):
             return v

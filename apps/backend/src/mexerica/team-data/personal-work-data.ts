@@ -5,6 +5,7 @@ import { PERSONAL_NOTES_TEAM_DATA } from '../personal-notes/team-data'
 import { PERSONAL_PEOPLE_TEAM_DATA } from '../personal-people/team-data'
 import { NOTICE_SILENCE_DATA } from '../silence/store'
 import { SHARED_TASK_DATA } from '../shared-tasks/erasure'
+import { USAGE_SPIKE_DATA } from '../usage-spike/store'
 
 import { PERSONAL_TASKS_TEAM_DATA } from './personal-tasks-data'
 
@@ -18,4 +19,5 @@ export const PERSONAL_WORK_TEAM_DATA: TeamDataEntry[] = [
   AREA_PREFERENCES_DATA,
   REPLY_SUGGESTIONS_DATA,
   NOTICE_SILENCE_DATA,
+  USAGE_SPIKE_DATA,
 ]

@@ -25,17 +25,11 @@ function cooldownLabel(minutes: AutopilotCooldownMinutes): string {
   return t('6 hours cooldown')
 }
 
-function dailyAutoOptions(current: number) {
-  const values = new Set<number>(AUTOPILOT_DAILY_AUTO_OPTIONS)
-
-  values.add(current)
-
-  return [...values]
-    .sort((a, b) => a - b)
-    .map((count) => ({
-      value: String(count),
-      label: count === 1 ? t('1 reply per day') : t('{count} replies per day', { count }),
-    }))
+function dailyAutoOptions() {
+  return AUTOPILOT_DAILY_AUTO_OPTIONS.map((count) => ({
+    value: String(count),
+    label: count === 1 ? t('1 reply per day') : t('{count} replies per day', { count }),
+  }))
 }
 
 function AutoConsentBody({ limit }: { limit: number }) {
@@ -107,7 +101,7 @@ export function AutopilotAutoSection({
               size="sm"
               ariaLabel={t('Daily automatic reply limit')}
               value={String(settings.dailyAutoSendLimit)}
-              options={dailyAutoOptions(settings.dailyAutoSendLimit)}
+              options={dailyAutoOptions()}
               disabled={busy}
               onValueChange={(value) => onSave({ dailyAutoSendLimit: Number(value) })}
             />

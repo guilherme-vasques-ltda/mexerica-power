@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_draft_title">보낼 준비가 된 글</string>
+    <string name="mexerica_draft_to">받는 사람</string>
+    <string name="mexerica_draft_subject">제목</string>
+    <string name="mexerica_draft_hint">버튼은 메시지만 복사합니다. 아무것도 전송되지 않습니다.</string>
+    <string name="mexerica_item_failed">실패</string>
+    <string name="mexerica_item_waiting">대기 중</string>
+    <string name="mexerica_item_done">완료</string>
+</resources>

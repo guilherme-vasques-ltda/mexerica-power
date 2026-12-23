@@ -59,4 +59,5 @@
     <string name="mexerica_catalog_grid_line_finance">付款與會計。</string>
     <string name="mexerica_catalog_grid_ai">AI 與工具</string>
     <string name="mexerica_catalog_grid_line_ai">AI 模型與工具。</string>
+    <string name="mexerica_catalog_grid_line_other">你的 Bot 可以使用的又一項服務。</string>
 </resources>
