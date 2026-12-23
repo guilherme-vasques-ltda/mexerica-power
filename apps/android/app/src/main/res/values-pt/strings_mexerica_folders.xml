@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_folders_new">Nova pasta</string>
+    <string name="mexerica_folders_taken">Já existe uma pasta com este nome aqui.</string>
+    <string name="mexerica_folders_forbidden">Você não tem permissão para mudar tudo o que está aqui.</string>
+    <string name="mexerica_folders_invalid">Este nome tem um caractere que não pode ser usado.</string>
+    <string name="mexerica_folders_delete_title">Excluir a pasta “%1$s”?</string>
+    <string name="mexerica_folders_delete_body">Os arquivos dela vão para a lixeira e os documentos são arquivados. Você pode restaurar os dois. Páginas publicadas a partir dela saem da Wiki.</string>
+    <string name="mexerica_folders_move_title">Mover %1$s</string>
+    <string name="mexerica_folders_move_here">Mover para cá</string>
+</resources>

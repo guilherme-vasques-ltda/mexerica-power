@@ -100,7 +100,7 @@ class UiBlockTest {
     }
 
     @Test
-    fun theAppAnnouncesTheInfoCard() {
-        assertEquals(listOf("info-card@1"), MexericaUiCatalog.announced)
+    fun theAppAnnouncesTheBlocksItDraws() {
+        assertEquals(listOf("info-card@1", "message-draft@1", "status-list@1"), MexericaUiCatalog.announced)
     }
 }

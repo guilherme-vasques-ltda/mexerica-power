@@ -1,6 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { agentConversations } from '@/lib/agent/db/shared'
 import { takeTurnQueue } from '@/lib/agent/pending-queue'
+import { undelivered } from '@/mexerica/queue-delivery/deliver'
 import { pauseOfNote } from '@/mexerica/turn-pause/actor'
 import { pauseGate } from '@/mexerica/turn-pause/admission'
 
@@ -142,5 +143,8 @@ export async function turnQueue(turn: Turn, actorUserId: string): Promise<Pendin
   if (turn.isolatedAutomation || typedByOwner(turn) || engineWake) return []
   const paused = await pauseGate(turn.sessionId)
 
-  return takeTurnQueue(turn.userId, turn.sessionId, actorUserId, turn.channelTurn, paused?.admits)
+  return undelivered(
+    turn,
+    await takeTurnQueue(turn.userId, turn.sessionId, actorUserId, turn.channelTurn, paused?.admits),
+  )
 }

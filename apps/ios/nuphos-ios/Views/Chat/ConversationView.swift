@@ -593,7 +593,7 @@ struct ConversationView: View {
         case .assistantText: 28
         case .user, .sending, .failed: 22
         case .timestamp: 14
-        case .reasoning, .tool, .toolRun, .work, .memory, .memoryRecall, .downloads: 14
+        case .reasoning, .tool, .toolRun, .work, .memory, .memoryRecall, .outsideSignals, .downloads: 14
         case .activity, .hint, .event: 18
         case .answered: 6
         case .channel: 0
@@ -680,6 +680,8 @@ struct ConversationView: View {
             MemoryPill(created: created, updated: updated)
         case .memoryRecall(_, let entries, let fetched):
             MemoryRecallPill(entries: entries, fetched: fetched)
+        case .outsideSignals(_, let parts):
+            OutsideSignalsRow(parts: parts)
         case .downloads(_, let groupId):
             TransferCard(groupId: groupId, fromUser: false, session: session)
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -701,6 +703,7 @@ struct ConversationView: View {
                 onSwitchRuntime: session.canManage && AgentChatAPI.switchRuntimeErrors.contains(text) ? { showRuntimes = true } : nil,
                 ask: signInAskRow(for: row),
                 onRetry: session.failedTurn?.rowId == id ? { session.retryFailedTurn() } : nil,
+                continues: session.failedTurn?.continues == true,
                 copyText: isError ? ChatRow.failureReport(rowId: id, in: session.shownMessages) : nil
             )
         case .event(let id, let event):
@@ -1007,6 +1010,8 @@ struct HintRow: View {
     var ask: Ask? = nil
     /// Set on the latest failed turn's line when its prompt can be resent.
     var onRetry: (() -> Void)? = nil
+    /// The reply was cut: `onRetry` goes on from there instead of asking again.
+    var continues = false
     /// Set on a failed turn's line: the report Copy puts on the clipboard.
     var copyText: String? = nil
 
@@ -1047,7 +1052,11 @@ struct HintRow: View {
                         SwitchRuntimeButton(action: onSwitchRuntime)
                     }
                     if let onRetry {
-                        DesignButton("Retry", image: "lucide-rotate-cw", action: onRetry)
+                        if continues {
+                            Button("Continue", action: onRetry)
+                        } else {
+                            DesignButton("Retry", image: "lucide-rotate-cw", action: onRetry)
+                        }
                     }
                     if let copyText {
                         DesignButton(copied ? "Copied" : "Copy", image: copied ? "lucide-check" : "lucide-copy") {
