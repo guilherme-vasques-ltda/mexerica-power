@@ -35,6 +35,7 @@ const decisionSchema = questionSchema.extend({
   id: z.string(),
   category: z.enum(topicDecisionCategories),
   questions: z.array(questionSchema).optional(),
+  revision: z.number().int().describe('Sent back with an answer; a changed question refuses it.'),
 })
 
 export const botTopicOperations = [

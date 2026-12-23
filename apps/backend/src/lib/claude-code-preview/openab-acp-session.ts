@@ -15,12 +15,6 @@ import type { OpenAbProvider } from './runtime-provider'
 import type { EngineTopicRelay } from '@/mexerica/engine/topic-host'
 import type { TurnWatchdog } from '@/mexerica/turn-guards/turn-watchdog'
 
-export const ACP_INITIALIZE_PARAMS = {
-  protocolVersion: 1,
-  clientCapabilities: { _meta: { 'dev.openab/sessionSnapshots': true } },
-  clientInfo: { name: 'nuphos', version: 'poc' },
-}
-
 export type PendingCall = {
   resolve: (value: Record<string, unknown>) => void
   reject: (error: Error) => void

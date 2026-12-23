@@ -76,6 +76,8 @@ export type ConversationPreviewContext = {
   activeScheduledTriggerId?: string
   /** Mexerica (MEP-1768): that turn may end without telling anyone; `noNews` once its agent said so. */
   newsTurn?: { noNews?: string }
+  /** Mexerica (MEP-1782): the owner's stop points that turn runs under. */
+  runStopPoints?: string[]
   /** Server-stamped delivery of local plugin work or a receipt, bound to the active stream. */
   pluginWake?: { streamId: string; messageId: string }
   /** Server-attested app send or single channel wake. Discarded at turn end. */
@@ -170,6 +172,8 @@ export type AgentConversation = ConversationTaskState & {
   mexericaRewinds?: import('@/mexerica/rewind/store').RewindMark[]
   /** Mexerica (MEP-1551): when a rewind, or its undo, last ended the agent's session here. */
   mexericaRewoundAt?: Date
+  /** Mexerica (MEP-1787): the last position a rewind took a message from; none after it is used again. */
+  mexericaIndexFloor?: number
   parentSessionId?: string // The managing conversation: create_thread's opener or set_thread_parent's choice.
   botTopicOf?: string
   botTopicInstructions?: string

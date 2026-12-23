@@ -1,7 +1,21 @@
 import { bergaRequest } from '../../src/mexerica/berga/contract.ts'
 import { agentAccount, AtlasHttpError, callJson } from '../agent/http.ts'
+import { activeLocaleCode } from '../main/i18n.ts'
+
+import { clockSettings } from './clock-format.ts'
 
 import type { BergaOperation, BergaResponse } from '../../src/mexerica/berga/contract.ts'
+
+/** The server writes the notices, so it is told the app's language and how the app shows times. */
+async function briefView(): Promise<string> {
+  const { format, system } = await clockSettings()
+  const systemClock = system === 'h12' ? '12h' : '24h'
+
+  return new URLSearchParams({
+    lang: activeLocaleCode(),
+    clock: format === 'system' ? systemClock : format,
+  }).toString()
+}
 
 /**
  * One BERGA operation as the signed-in account. The status comes back as data: Electron drops it
@@ -11,9 +25,10 @@ export async function runBerga(teamId: string, op: BergaOperation): Promise<Berg
   try {
     const { method, path, body } = bergaRequest(teamId, op)
     const account = await agentAccount()
+    const route = path.endsWith('/berga/brief') ? `${path}?${await briefView()}` : path
     const timeout = op.kind === 'autopilotDiagnose' ? 60_000 : 30_000
 
-    return { ok: true, value: await callJson(method, path, body, timeout, account) }
+    return { ok: true, value: await callJson(method, route, body, timeout, account) }
   } catch (error) {
     if (error instanceof AtlasHttpError)
       return {

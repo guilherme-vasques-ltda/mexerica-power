@@ -20,6 +20,7 @@ import {
 } from './whatsapp-bridge-component.ts'
 
 import type { SocketEvent, SocketLike } from '../main/local-runtime/tunnel-client.ts'
+import type { ComponentStore } from './plugin-components.ts'
 
 const OPEN = 1
 const CLOSED = 3
@@ -213,20 +214,16 @@ export class WhatsappBridgeStream implements SocketLike {
  * The tunnel's `whatsapp` stream, run by the bridge component installed on this computer
  * (whatsapp-bridge-component.ts); nothing GPL ships in the app. On the Desktop the person
  * installs it from Plugins, so a stream without it closes. The CLI host, which has no screen,
- * installs it on first use (`install`).
+ * installs and updates it itself (`program`, whatsapp-cli-update.ts).
  */
 export function whatsappBridgeStreams(
   sessionsDir?: string,
   componentDir?: string,
-  install = false,
+  program: (store: ComponentStore) => Promise<string> = async (store) => store.entry(),
 ) {
   const store = () => whatsappBridgeStore(componentDir ?? whatsappComponentDir())
 
   return {
-    connectWhatsapp: () =>
-      new WhatsappBridgeStream(
-        () => (install ? store().ensure() : Promise.resolve().then(() => store().entry())),
-        sessionsDir,
-      ),
+    connectWhatsapp: () => new WhatsappBridgeStream(async () => program(store()), sessionsDir),
   }
 }

@@ -206,6 +206,7 @@ export function ToolPartView({
           explainId={part.approval?.explainable ? part.approval.id : undefined}
           reason={part.authorization?.reason}
           risk={part.approval?.risk}
+          automation={part.approval?.automation}
           action={label}
         />
       )}

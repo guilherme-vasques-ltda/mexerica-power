@@ -79,6 +79,7 @@ In **Settings → AI for Bots → Guide for choosing an AI** (a page, shown only
 ## Notices (Briefing) & Focus Mode
 Configured in **Settings → Appearance → Notices and focus** or **Notice settings** in the Tower:
 - **Sources:** Calendar, E-mail, and Git — **all off by default**. Without active sources, zero notices does not mean nothing is pending.
+- **Language and time:** notices come in the app's language and with its **Time format** (12-hour or 24-hour). An app that does not say its language, such as an older version, gets the language saved in the account, or English when there is none. The names of your triggers and pull requests stay as you wrote them.
 - **Meeting notice recap:** when the Calendar source warns that a meeting is about to start, the notice can add up to **3 short lines** from your newest notes in the **Meetings** category of Notes (only yours, archived ones left out). It uses no AI.
 - **Quiet hours:** default **22:00 to 08:00** (`America/Sao_Paulo`). Setting start = end disables quiet hours.
 - **Daily summary:** on by default, **uses no AI**, backs off automatically when unread (`1, 1, 2, 4, 7` days).

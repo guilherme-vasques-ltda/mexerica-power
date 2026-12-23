@@ -9,11 +9,15 @@ import { agentTriggers } from '@/lib/agent/trigger-db'
 import { closeDb, connectDb } from '@/lib/db'
 import { AppError } from '@/lib/errors'
 import { teams } from '@/lib/identity/shared'
-import { AUTOMATION_PERMISSIONS_TEAM_DATA } from '@/mexerica/team-data/automation-permissions-data'
+import {
+  AUTOMATION_LEFT_OUT_TEAM_DATA,
+  AUTOMATION_PERMISSIONS_TEAM_DATA,
+} from '@/mexerica/team-data/automation-permissions-data'
 
-import { automationOf, automationRun } from './decide'
+import { automationOf, automationRun, rehearsalOf } from './decide'
+import { leftOutRuns } from './left-out'
 import { createAutomationPermissionRoutes } from './routes'
-import { MAX_PERMISSIONS } from './rule'
+import { MAX_PERMISSIONS, permissionBasis } from './rule'
 import {
   automationPermissions,
   removeAutomationPermissions,
@@ -64,9 +68,19 @@ const write = (realPath?: string) => ({
   kind: 'edit',
   ...(realPath ? { realPath } : {}),
 })
+/** What the automation of these tests is when a rehearsal of it starts. */
+const basisNow = () =>
+  permissionBasis({ messageTemplate: 'Save the report', targetSessionId: sessionId, runtimeId })
 const inside = write('/Users/ana/Reports/may.md')
+const refused = { alwaysAsks: false, unanswered: false }
 
-function app(as: { user?: string; vars?: Record<string, unknown> } = {}) {
+type As = {
+  user?: string
+  vars?: Record<string, unknown>
+  fire?: NonNullable<Parameters<typeof createAutomationPermissionRoutes>[0]>
+}
+
+function app(as: As = {}) {
   const hono = new Hono<{ Variables: TeamAuthVariables }>()
 
   hono.onError((error, c) =>
@@ -81,7 +95,7 @@ function app(as: { user?: string; vars?: Record<string, unknown> } = {}) {
     for (const [key, value] of Object.entries(as.vars ?? {})) c.set(key as never, value as never)
     await next()
   })
-  hono.route('/', createAutomationPermissionRoutes())
+  hono.route('/', createAutomationPermissionRoutes(as.fire))
 
   return hono
 }
@@ -93,7 +107,11 @@ const allow = (body: unknown, as?: Parameters<typeof app>[0]) =>
     body: JSON.stringify(body),
   })
 
-type Listed = { state: string; permissions: { id: string; target: string; current: boolean }[] }
+type Listed = {
+  state: string
+  permissions: { id: string; target: string; current: boolean }[]
+  leftOut: { id: string; steps: object[] }[]
+}
 
 const list = async () => (await (await app().request(`/${triggerId}`)).json()) as Listed
 
@@ -104,6 +122,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('automation permissions', () => {
   })
   const clear = async () => {
     await automationPermissions().deleteMany({ teamId })
+    await leftOutRuns().deleteMany({ teamId })
     await agentTriggers().deleteMany({ teamId })
     await agentConversations().deleteMany({ teamId })
     await teams().deleteOne({ _id: new ObjectId(teamId) })
@@ -253,18 +272,171 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('automation permissions', () => {
     expect((await allow({ ...folder, target: '/Users/ana/R0' })).status).toBe(200)
   })
 
+  test('a rehearsal offers only the folder of the call, until someone speaks in it', async () => {
+    const run = automationRun(turn({ rehearsal: basisNow() }), false)
+    const offered = { triggerId, ...folder, basis: basisNow() }
+
+    expect(run?.offer(inside)).toEqual(offered as never)
+    expect(run?.offer(write('/Users/ana/.ssh/config'))).toBeUndefined()
+    expect(run?.offer(write())).toBeUndefined()
+    expect(run?.askOnly().rehearsal).toBe(true)
+    expect(run?.askOnly().offer(inside)).toBeUndefined()
+    expect(automationRun(turn(), false)?.offer(inside)).toBeUndefined()
+    // What the card offers is what the owner's list then takes, and the same run goes on alone.
+    expect(typeof (await run?.decide(inside))).toBe('string')
+    expect((await allow(folder)).status).toBe(200)
+    expect(await run?.decide(inside)).toBe(true)
+    run?.join()
+    expect(run?.offer(inside)).toBeUndefined()
+  })
+
+  test('what a rehearsal offers is refused once the automation is not what was rehearsed', async () => {
+    const card = async () => {
+      const { triggerId: _automation, ...offer } = automationRun(
+        turn({ rehearsal: basisNow() }),
+        false,
+      )!.offer(inside)!
+
+      return allow(offer)
+    }
+
+    await agentTriggers().updateOne({ _id: trigger }, { $set: { name: 'Weekly' } })
+    expect((await card()).status).toBe(200)
+    await automationPermissions().deleteMany({ teamId })
+    await agentTriggers().updateOne({ _id: trigger }, { $set: { messageTemplate: 'Another' } })
+    const refused = await card()
+
+    expect(refused.status).toBe(412)
+    expect(await refused.json()).toEqual({ code: 'automation_changed' })
+    expect(await automationPermissions().countDocuments({ teamId })).toBe(0)
+    // Chosen in the editor, for the automation as it is now.
+    expect((await allow(folder)).status).toBe(200)
+  })
+
+  test('a rehearsal is one run per press, started only by the owner', async () => {
+    const fired: unknown[] = []
+    const fire: As['fire'] = (_trigger, _payload, options) => {
+      fired.push(options)
+
+      return Promise.resolve({ sessionId, run: Promise.resolve() })
+    }
+    const start = (requestId: string, as: As = {}) =>
+      app({ fire, ...as }).request(`/${triggerId}/rehearse`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ requestId }),
+      })
+
+    expect(await (await start('press-0001')).json()).toEqual({ sessionId })
+    expect((await start('press-0001')).status).toBe(200)
+    expect(fired).toEqual([{ runKind: 'manual', fireId: 'press-0001', rehearsal: basisNow() }])
+    expect((await start('press-0002', { user: otherId })).status).toBe(404)
+    expect((await start('press-0003', { vars: { cliToken: { kind: 'agent' } } })).status).toBe(404)
+    expect((await start('no')).status).toBe(400)
+
+    // Refused before it started: the same press may be tried again.
+    const refused: As['fire'] = () => Promise.reject(new AppError(409, 'busy', 'busy'))
+
+    expect((await start('press-0004', { fire: refused })).status).toBe(409)
+    expect((await start('press-0004')).status).toBe(200)
+    await agentConversations().updateOne({ sessionId }, { $set: { agentRuntime: 'codex' } })
+    expect((await start('press-0005')).status).toBe(409)
+    expect(fired).toHaveLength(2)
+  })
+
+  test('what a run left out names only a folder or a site, and says when it is allowed', async () => {
+    const run = automationRun(turn(), false)
+    const command = { ...inside, name: 'Bash', kind: 'execute', rawInput: { command: 'secret' } }
+
+    await run?.leftOut(inside, refused)
+    await run?.leftOut(write('/Users/ana/Reports/june.md'), refused)
+    await run?.leftOut(write('/Users/ana/.ssh/config'), refused)
+    await run?.askOnly().leftOut(command, { alwaysAsks: true, unanswered: false })
+    await automationRun(turn(), false)?.leftOut(inside, { alwaysAsks: false, unanswered: true })
+    const [latest, first] = (await list()).leftOut
+
+    expect(latest?.steps).toEqual([{ ...folder, unanswered: true, allowed: false }])
+    // Two files of one folder are one step to allow, and nothing says which file or command it was.
+    expect(first?.steps).toEqual([
+      { ...folder, allowed: false },
+      { kind: 'save_folder', allowed: false },
+      { allowed: false },
+    ])
+    const stored = JSON.stringify(await leftOutRuns().find({ teamId }).toArray())
+
+    for (const text of ['secret', '.ssh', 'june']) expect(stored).not.toContain(text)
+    expect((await allow(folder)).status).toBe(200)
+    expect((await list()).leftOut[1]?.steps[0]).toEqual({ ...folder, allowed: true })
+    // Allowed for other instructions is not allowed now.
+    await agentTriggers().updateOne({ teamId }, { $set: { messageTemplate: 'Another job' } })
+    expect((await list()).leftOut[1]?.steps[0]).toEqual({ ...folder, allowed: false })
+  })
+
+  test('a step skipped after words of others is listed with nothing to allow for good', async () => {
+    const refused = { alwaysAsks: false, unanswered: false }
+
+    await automationRun(turn(), false)?.askOnly().leftOut(inside, refused)
+    expect((await list()).leftOut[0]?.steps).toEqual([{ kind: 'save_folder', allowed: false }])
+    await leftOutRuns().deleteMany({ teamId })
+    const run = automationRun(turn(), false)
+
+    run?.join()
+    await run?.leftOut(inside, refused)
+    expect((await list()).leftOut[0]?.steps).toEqual([{ kind: 'save_folder', allowed: false }])
+  })
+
+  test('keeps ten steps of a run, the five latest runs, and none of a deleted automation', async () => {
+    const run = automationRun(turn(), false)
+
+    for (let i = 0; i < 12; i++) await run?.leftOut(write(`/Users/ana/R${String(i)}/a.md`), refused)
+    expect((await list()).leftOut[0]?.steps).toHaveLength(10)
+    for (let i = 0; i < 6; i++) await automationRun(turn(), false)?.leftOut(inside, refused)
+    expect((await list()).leftOut).toHaveLength(5)
+    await leftOutRuns().deleteMany({ teamId })
+    await agentTriggers().deleteMany({ teamId })
+    await run?.leftOut(inside, refused)
+    expect(await leftOutRuns().countDocuments({ teamId })).toBe(0)
+  })
+
   test('goes with the automation, the team and the account', async () => {
     for (const erase of [
       () => removeAutomationPermissions(triggerId),
-      () => AUTOMATION_PERMISSIONS_TEAM_DATA.eraseTeam?.(teamId),
-      () => AUTOMATION_PERMISSIONS_TEAM_DATA.eraseAccount?.(userId),
+      () =>
+        Promise.all([
+          AUTOMATION_PERMISSIONS_TEAM_DATA.eraseTeam?.(teamId),
+          AUTOMATION_LEFT_OUT_TEAM_DATA.eraseTeam?.(teamId),
+        ]),
+      () =>
+        Promise.all([
+          AUTOMATION_PERMISSIONS_TEAM_DATA.eraseAccount?.(userId),
+          AUTOMATION_LEFT_OUT_TEAM_DATA.eraseAccount?.(userId),
+        ]),
     ]) {
       await allow(folder)
+      await automationRun(turn(), false)?.leftOut(inside, refused)
       expect(await automationPermissions().countDocuments({ teamId })).toBe(1)
+      expect(await leftOutRuns().countDocuments({ teamId })).toBe(1)
       await erase()
       expect(await automationPermissions().countDocuments({ teamId })).toBe(0)
+      expect(await leftOutRuns().countDocuments({ teamId })).toBe(0)
     }
   })
+})
+
+test('only a run the owner started, marked by the server, is a rehearsal', () => {
+  const fire = {
+    source: 'agent.resource',
+    manualFire: true,
+    rehearsal: 'basis',
+    metadata: { sender: { id: `trigger:${triggerId}` } },
+  }
+  const of = (...messages: object[]) => rehearsalOf(messages as never)
+
+  expect(of(fire)).toBe('basis')
+  expect(of({ ...fire, rehearsal: undefined })).toBeUndefined()
+  expect(of({ ...fire, manualFire: undefined, scheduledTriggerId: triggerId })).toBeUndefined()
+  expect(of({ ...fire, source: 'app' })).toBeUndefined()
+  expect(of(fire, fire)).toBeUndefined()
 })
 
 test('the automation of a turn comes only from what the server queued', () => {

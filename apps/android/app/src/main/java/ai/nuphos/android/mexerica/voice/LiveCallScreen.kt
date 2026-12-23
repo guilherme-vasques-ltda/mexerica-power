@@ -272,6 +272,7 @@ internal fun endedText(reason: String?): Int = when (reason) {
     "server" -> R.string.mexerica_live_ended_server
     "consent" -> R.string.mexerica_live_ended_consent
     "connection" -> R.string.mexerica_live_ended_connection
+    "lost" -> R.string.mexerica_live_ended_lost
     else -> R.string.mexerica_live_ended
 }
 

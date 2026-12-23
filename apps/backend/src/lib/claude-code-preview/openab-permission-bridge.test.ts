@@ -1125,6 +1125,7 @@ describe('an automation its owner lets act alone', () => {
   const ask = async (toolCall: object, answer: true | string | undefined, bypass = false) => {
     const asked: unknown[] = []
     const failed: unknown[] = []
+    const leftOut: unknown[] = []
     const outcome = await handleOpenAbPermissionRequest(
       {
         userId: 'user-1',
@@ -1132,6 +1133,16 @@ describe('an automation its owner lets act alone', () => {
         request: { ...request, toolCall: { ...request.toolCall, ...toolCall } },
         run: headless,
         automation: {
+          rehearsal: false,
+          offer: () => undefined,
+          leftOut: (_call, how) => {
+            leftOut.push(how)
+
+            return Promise.resolve()
+          },
+          askOnly: () => {
+            throw new Error('not here')
+          },
           decide: (call) => {
             asked.push(call)
 
@@ -1151,7 +1162,7 @@ describe('an automation its owner lets act alone', () => {
       },
     )
 
-    return { asked: asked.length, failed, outcome: outcome.outcome }
+    return { asked: asked.length, failed, leftOut, outcome: outcome.outcome }
   }
   const save = {
     name: 'Write',
@@ -1163,10 +1174,12 @@ describe('an automation its owner lets act alone', () => {
   test('passes what was allowed once, and refuses the rest with its reason', async () => {
     expect(await ask(save, true)).toMatchObject({
       asked: 1,
+      leftOut: [],
       outcome: { outcome: 'selected', optionId: 'allow-once' },
     })
     expect(await ask(save, 'Not run: because')).toMatchObject({
       failed: ['Not run: because'],
+      leftOut: [{ alwaysAsks: false, unanswered: false }],
       outcome: { outcome: 'selected', optionId: 'reject-once' },
     })
   })
@@ -1181,5 +1194,104 @@ describe('an automation its owner lets act alone', () => {
       expect(result.asked).toBe(0)
       expect(result.outcome).not.toMatchObject({ optionId: 'allow-once' })
     }
+  })
+
+  const rehearse = async (toolCall: object, picked = 'allow-once', timedOut = false) => {
+    const frames: Record<string, unknown>[] = []
+    const leftOut: unknown[] = []
+    const waits: { toolCall: { automation?: unknown } }[] = []
+    const offer = { triggerId: 'trigger-1', kind: 'save_folder', target: '/Users/ana/Reports' }
+    const outcome = await handleOpenAbPermissionRequest(
+      {
+        userId: 'user-1',
+        conversationId: 'conversation-1',
+        request: { ...request, toolCall: { ...request.toolCall, ...toolCall } },
+        run: headless,
+        automation: {
+          rehearsal: true,
+          decide: () => Promise.resolve('Not run: because'),
+          offer: () => offer as never,
+          leftOut: (_call, how) => {
+            leftOut.push(how)
+
+            return Promise.resolve()
+          },
+          askOnly: () => {
+            throw new Error('not here')
+          },
+        },
+        emit: (frame) => frames.push(frame),
+        handleTool: () => undefined,
+      },
+      {
+        getSessionBypass: () => Promise.resolve(false),
+        hasPendingMessages: () => Promise.resolve(false),
+        registerWait: (wait) => {
+          waits.push(wait)
+
+          return Promise.resolve({ ...wait, waitId: 'wait-1', createdAt: 1 })
+        },
+        awaitDecision: () =>
+          Promise.resolve(
+            timedOut
+              ? { timedOut: true, reason: 'timeout' }
+              : {
+                  timedOut: false,
+                  decision: {
+                    payload:
+                      picked === 'deny'
+                        ? { decision: 'rejected' }
+                        : { decision: 'approved', selectedOptionId: picked },
+                    resolvedAt: 1,
+                  },
+                },
+          ),
+        inOwnerBotChat: () => Promise.resolve(false),
+      },
+    )
+    const card = frames.find((frame) => frame.type === 'tool-approval-request')
+
+    return { outcome: outcome.outcome, card, wait: waits[0]?.toolCall.automation, offer, leftOut }
+  }
+
+  test('a step that always needs the person is left out as one the list cannot hold', async () => {
+    const name = 'mcp__nuphos-tools__slack_send_message'
+    const send = { name, title: name, rawInput: {} }
+
+    expect((await ask(send, true)).leftOut).toEqual([{ alwaysAsks: true, unanswered: false }])
+  })
+
+  test('a rehearsal asks its owner, with what may be allowed for good on the card', async () => {
+    const { outcome, card, wait, offer } = await rehearse(save)
+
+    expect(outcome).toEqual({ outcome: 'selected', optionId: 'allow-once' })
+    expect(card?.automation).toEqual(offer)
+    expect(wait).toEqual(offer)
+  })
+
+  test('a denied or unanswered rehearsal card runs nothing and lets the run go on', async () => {
+    const refused = { outcome: 'selected', optionId: 'reject-once' }
+
+    const denied = await rehearse(save, 'deny')
+    const unanswered = await rehearse(save, 'allow-once', true)
+
+    expect(denied.outcome).toEqual(refused as never)
+    expect(unanswered.outcome).toEqual(refused as never)
+    // What the owner denied is their choice; only what nobody answered was left out.
+    expect(denied.leftOut).toEqual([])
+    expect(unanswered.leftOut).toEqual([{ alwaysAsks: false, unanswered: true }])
+  })
+
+  test('a rehearsal never offers to allow a connected tool for good', async () => {
+    const { card, wait } = await rehearse({
+      name: 'mcp__nuphos-tools__slack_send_message',
+      title: 'mcp__nuphos-tools__slack_send_message',
+      kind: 'other',
+      rawInput: {},
+    })
+
+    expect(card).toBeDefined()
+    expect(card?.automation).toBeUndefined()
+    expect(wait).toBeUndefined()
   })
 })

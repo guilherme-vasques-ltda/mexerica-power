@@ -6,6 +6,7 @@
     <string name="mexerica_turn_pause_label">บอตหยุดและต้องการคุณ</string>
     <string name="mexerica_turn_pause_nothing_lost">ไม่มีอะไรหาย เลือกสิ่งที่จะเกิดขึ้นต่อ</string>
     <string name="mexerica_turn_pause_others_decide">ผู้ที่ดูแล Bot นี้เป็นคนตัดสินใจ ข้อความใหม่จากคุณก็ทำให้ Bot ทำงานต่อได้เช่นกัน</string>
+    <string name="mexerica_turn_pause_away">Bot นี้หยุดพักอยู่ และจะตอบเมื่อกลับมา</string>
     <string name="mexerica_turn_pause_pick">เลือก Bot ที่จะรับภารกิจนี้</string>
     <string name="mexerica_turn_pause_back">ย้อนกลับ</string>
     <string name="mexerica_turn_pause_continue">ดำเนินการต่อ</string>

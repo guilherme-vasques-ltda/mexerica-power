@@ -4,6 +4,7 @@ import { useEffect, useRef } from 'react'
 import { caretAtEdge, historyStep, IDLE_CURSOR, recallKey } from './composerRecall'
 import { focusAtEnd, restoreEditorText, serializeNode } from './composerSerialize'
 
+import type { AgentMessageMention } from '../../../api/agent-types'
 import type { ComposerRecall } from './composerRecall'
 import type { ComposerState } from './useComposerState'
 import type { KeyboardEvent as ReactKeyboardEvent } from 'react'
@@ -18,6 +19,47 @@ function replaceDraft(state: ComposerState, text: string, filePaths: string[] = 
     state.setFilePaths((prev) => Array.from(new Set([...prev, ...filePaths])))
   state.syncEmpty()
   focusAtEnd(el)
+}
+
+/**
+ * Put a taken-back message above whatever is being written, losing neither.
+ * Returns how to remove it again, which does nothing once the field was edited.
+ */
+function restoreAbove(
+  state: ComposerState,
+  text: string,
+  filePaths: string[],
+  keep: boolean,
+  mentions?: AgentMessageMention[],
+): () => void {
+  const el = state.ref.current
+
+  if (!el) return () => {}
+  const holder = document.createElement('div')
+
+  restoreEditorText(holder, text, 0, mentions)
+  if (keep) holder.append(document.createElement('br'), document.createElement('br'))
+  else el.replaceChildren()
+  const added = [...holder.childNodes]
+
+  el.prepend(...added)
+  const restored = state.readText()
+  let attached: string[] = []
+
+  state.setFilePaths((prev) => {
+    attached = filePaths.filter((path) => !prev.includes(path))
+
+    return [...prev, ...attached]
+  })
+  state.syncEmpty()
+  focusAtEnd(el)
+
+  return () => {
+    if (state.readText() !== restored) return
+    added.forEach((node) => node.remove())
+    state.setFilePaths((prev) => prev.filter((path) => !attached.includes(path)))
+    state.syncEmpty()
+  }
 }
 
 /** The editor's text on each side of the caret, or null with no caret in it. */
@@ -131,5 +173,19 @@ export function useComposerRecall(
     return true
   }
 
-  return { onKeyDown }
+  /** The slow-start button: true once the server has let go of the message. */
+  async function takeBack(turn: string, mentions?: AgentMessageMention[]): Promise<boolean> {
+    const draft = await (readOnly ? null : recall?.retract({ turn }))
+
+    if (!draft) return false
+    const keep = Boolean(state.readText().trim()) || hasPendingPaste()
+    const remove = restoreAbove(state, draft.text, draft.filePaths, keep, mentions)
+    const refused = await draft.undone
+
+    if (refused) remove()
+
+    return !refused
+  }
+
+  return { onKeyDown, takeBack }
 }

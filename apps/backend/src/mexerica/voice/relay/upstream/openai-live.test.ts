@@ -1,4 +1,4 @@
-import { expect, test } from 'bun:test'
+import { expect, setSystemTime, test } from 'bun:test'
 
 import { keyInDoubt } from '../../provider-socket'
 
@@ -209,4 +209,68 @@ test('a provider error mid-call ends it with our code, never its text', async ()
     { type: 'closed', reason: 'provider' },
   ])
   expect(JSON.stringify(events)).not.toContain(KEY)
+})
+
+test('an adjustment is confirmed by its own id; one the provider refuses never ends the call', async () => {
+  const { peer, events, upstream } = await started()
+  const taken = upstream.adjust?.('Speak slowly.' as never)
+  const refused = upstream.adjust?.('Speak fast.' as never)
+
+  expect(peer.sent.at(-2)).toEqual({
+    type: 'session.instructions.append',
+    event_id: taken,
+    content: 'Speak slowly.',
+    delegation_id: null,
+  })
+  peer.say(JSON.stringify({ type: 'session.instructions.appended', client_event_id: taken }))
+  peer.say(
+    JSON.stringify({ type: 'error', error: { code: 'invalid_value', client_event_id: refused } }),
+  )
+  // Another note of the server, such as the warning before the end, is nobody's adjustment.
+  peer.say(JSON.stringify({ type: 'session.instructions.appended', client_event_id: 'evt_other' }))
+  expect(events).toEqual([
+    { type: 'adjusted', clientEventId: taken ?? '', applied: true },
+    { type: 'adjusted', clientEventId: refused ?? '', applied: false },
+  ])
+  expect(peer.closed).toBe(0)
+  peer.say(
+    JSON.stringify({ type: 'error', error: { code: 'server_error', client_event_id: refused } }),
+  )
+  expect(events.at(-1)).toEqual({ type: 'closed', reason: 'provider' })
+})
+
+test('a queue that does not move for 1.5 s is a stalled connection: the session is left at once', async () => {
+  const { peer, events, upstream } = await started()
+
+  try {
+    setSystemTime(new Date(1_000_000))
+    upstream.sendAudio(PCM)
+    peer.bufferedAmount = 5_000
+    upstream.sendAudio(PCM)
+    setSystemTime(new Date(1_001_400))
+    expect(upstream.sendAudio(PCM)).toBe(true)
+    expect(events).toEqual([])
+    setSystemTime(new Date(1_001_500))
+    expect(upstream.sendAudio(PCM)).toBe(false)
+  } finally {
+    setSystemTime()
+  }
+  expect(events).toEqual([{ type: 'closed', reason: 'dropped' }])
+  expect(peer.sent.at(-1)).toEqual({ type: 'session.close' })
+  expect(peer.closed).toBe(1)
+})
+
+test('a slow connection that still moves is not a stalled one', async () => {
+  const { peer, events, upstream } = await started()
+
+  try {
+    for (let i = 0; i < 40; i++) {
+      setSystemTime(new Date(1_000_000 + i * 100))
+      peer.bufferedAmount = 9_000 - i
+      expect(upstream.sendAudio(PCM)).toBe(true)
+    }
+  } finally {
+    setSystemTime()
+  }
+  expect(events).toEqual([])
 })

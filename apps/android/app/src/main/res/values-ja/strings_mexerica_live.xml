@@ -48,6 +48,7 @@
     <string name="mexerica_live_ended_server">サーバーが再起動しました。しばらくしてからかけ直してください。</string>
     <string name="mexerica_live_ended_consent">AI との共有またはこのアカウントへのアクセスが変わったため、通話が終了しました。</string>
     <string name="mexerica_live_ended_connection">音声接続が最大時間に達しました。もう一度かけられます。</string>
+    <string name="mexerica_live_ended_lost">音声サービスとの接続が切れ、復旧できませんでした。もう一度電話してください。</string>
     <string name="mexerica_live_ending">%1$d 秒後に通話が終了します。</string>
     <string name="mexerica_live_ending_silence">無音のため %1$d 秒後に通話が終了します。話すと続きます。</string>
     <string name="mexerica_live_ending_limit">%1$d 秒後に通話が最大時間に達します。</string>

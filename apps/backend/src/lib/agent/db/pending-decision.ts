@@ -70,7 +70,7 @@ export type InputRequest = ExplicitUserDecision & {
   snoozedUntil?: Date
   /** When it stops mattering: then it is withdrawn unanswered. */
   expiresAt?: Date
-  /** Mexerica: incremented on update_user_decision so stale Slack buttons cannot confirm outdated options. */
+  /** Mexerica: incremented on update_user_decision so an answer to the question as it was is refused. */
   revision?: number
   /** Mexerica: true once a Slack card publish is in flight, so concurrent closure preserves `resolution`. */
   slackPublishPending?: boolean
@@ -80,6 +80,8 @@ export type InputRequest = ExplicitUserDecision & {
   explain?: StoredExplanation
   /** Mexerica (MEP-1782): the automation's stop point it asks about, as its owner wrote it. */
   stopPoint?: string
+  /** Mexerica (MEP-1782): every stop point of the run that asked, for the turn its answer starts. */
+  runStopPoints?: string[]
   /** Always 'open': clients still filter on it. */
   status: 'open'
 }

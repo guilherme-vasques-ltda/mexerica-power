@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
 import { parseSecretRequest } from './connectCardModel.ts'
-import { openQuestionParts, withoutQuestionRows } from './openQuestionParts.ts'
+import { currentQuestion, openQuestionParts, withoutQuestionRows } from './openQuestionParts.ts'
 import { INTERRUPTED_TOOL_MESSAGE } from './toolInterruption.ts'
 import { isDecisionCardPart, isPlainToolPart } from './toolRuns.ts'
 
@@ -141,4 +141,20 @@ test('a genuinely failed call keeps its row', () => {
 
   assert.equal(part, failed.parts[0])
   assert.equal(isPlainToolPart(part), true)
+})
+
+test('a stored card shows the question as the Bot changed it, and as asked until then', () => {
+  const input = { category: 'approval', question: 'Send it?', body: 'To: Ana', options: ['Send'] }
+  const part = stored('q1', input).parts[1]
+
+  assert.ok(part.type === 'tool')
+  const now = { id: 'q1', question: 'Send it?', body: 'To: everyone', options: ['Send'] }
+
+  assert.equal(currentQuestion(part, [{ ...now, revision: 0 }]), part)
+  assert.equal(currentQuestion(part, [now]), part, 'a server that lists no revision')
+  assert.equal(currentQuestion(part, []), part)
+  assert.deepEqual(currentQuestion(part, [{ ...now, revision: 1 }]).input, {
+    ...input,
+    body: 'To: everyone',
+  })
 })

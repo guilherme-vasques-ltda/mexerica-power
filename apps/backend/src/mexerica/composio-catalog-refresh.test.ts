@@ -33,7 +33,7 @@ const row = (slug: string, meta: Record<string, unknown> = {}) => ({
 })
 const page = (items: unknown[], next_cursor: string | null = null) => ({ items, next_cursor })
 const logo = (url: string): StoredLogo => ({
-  dark: url.endsWith('/intercom'),
+  tone: url.endsWith('/intercom') ? 'dark' : url.endsWith('/mapflow') ? 'light' : null,
   url,
   version: 'abcdef0123456789',
   contentType: 'image/svg+xml',
@@ -174,9 +174,9 @@ test('logos are read once from the provider host, kept, dropped with their servi
   expect(await store.readLogo('notion')).toBeNull()
 })
 
-test('the address of a logo that disappears on dark says so, and only that one', async () => {
+test('the address of a logo that disappears on one theme names it, and only then', async () => {
   const store = memoryCatalogStore()
-  const request = () => Promise.resolve(page([row('notion'), row('intercom')]))
+  const request = () => Promise.resolve(page([row('notion'), row('intercom'), row('mapflow')]))
   const refresh = createCatalogRefresh({
     request,
     store,
@@ -194,6 +194,7 @@ test('the address of a logo that disappears on dark says so, and only that one',
   expect(items.map(({ logoUrl }) => logoUrl)).toEqual([
     'https://api.example.test/composio-catalog/logos/notion?v=abcdef0123456789',
     'https://api.example.test/composio-catalog/logos/intercom?v=abcdef0123456789&tone=dark',
+    'https://api.example.test/composio-catalog/logos/mapflow?v=abcdef0123456789&tone=light',
   ])
 })
 

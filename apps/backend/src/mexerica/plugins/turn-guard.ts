@@ -273,11 +273,12 @@ export async function permissionAfterPluginRead(
   const bridge = deps.bridge ?? bridgeDeps
 
   if (!afterRead) return handleOpenAbPermissionRequest(input, bridge)
-  const { reads: _reads, automation: _automation, ...asked } = input
+  const { reads: _reads, ...asked } = input
 
   return handleOpenAbPermissionRequest(
     {
       ...asked,
+      automation: input.automation?.askOnly(),
       request: { ...input.request, options: onceOnly(input.request.options) },
       emit: (frame) =>
         input.emit(
