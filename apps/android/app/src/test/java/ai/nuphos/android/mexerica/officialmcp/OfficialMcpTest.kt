@@ -4,6 +4,7 @@ import ai.nuphos.android.BuildConfig
 import ai.nuphos.android.R
 import ai.nuphos.android.data.AgentChatApi
 import ai.nuphos.android.data.JsonValue
+import ai.nuphos.android.mexerica.CatalogCard
 import ai.nuphos.android.mexerica.CatalogGridContract
 import kotlinx.coroutines.test.runTest
 import org.junit.After
@@ -47,10 +48,15 @@ class OfficialMcpTest {
 
     @Test fun eachLogoIsBundled() {
         val root = listOf(File("../mexerica/assets/official-mcp-logos"), File("apps/android/mexerica/assets/official-mcp-logos")).first { it.isDirectory }
-        val initialInsteadOfLogo = setOf("conty", "himetrica", "dinzo")
-        assertEquals(initialInsteadOfLogo, OfficialMcpContract.KNOWN.filter { it.logo == null }.map { it.id }.toSet())
-        OfficialMcpContract.KNOWN.mapNotNull { it.logo }.forEach { assertTrue(it, File(root, it).isFile) }
+        OfficialMcpContract.KNOWN.map { it.logo }.forEach { assertTrue(it, File(root, it).isFile) }
         assertTrue(File(root, "ORIGEM.md").isFile)
+    }
+
+    @Test fun aProviderTheServerHasNotTurnedOnComesAfterTheOnesThatWork() {
+        val providers = listOf(OfficialMcpProvider("conty", false, false, null), OfficialMcpProvider("otto", true, false, null))
+        val merged = CatalogGridContract.merge(listOf("Reddit"), { it }, OfficialMcpContract.cards(providers, ""))
+        assertEquals(listOf("official-mcp:otto", "Reddit", "official-mcp:conty"), merged.map { (it as? CatalogCard)?.slug ?: it })
+        assertFalse(OfficialMcpContract.waiting(OfficialMcpProvider("conty", false, false, OfficialMcpConnection("active", emptyList(), emptyList()))))
     }
 
     @Test fun theListKeepsKnownProvidersAndReadsTheirState() {

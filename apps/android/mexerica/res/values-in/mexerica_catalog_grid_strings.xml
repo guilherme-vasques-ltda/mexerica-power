@@ -59,4 +59,5 @@
     <string name="mexerica_catalog_grid_line_finance">Pembayaran dan akuntansi.</string>
     <string name="mexerica_catalog_grid_ai">AI dan alat</string>
     <string name="mexerica_catalog_grid_line_ai">Model AI dan alat.</string>
+    <string name="mexerica_catalog_grid_line_other">Satu layanan lagi yang bisa digunakan Bot Anda.</string>
 </resources>

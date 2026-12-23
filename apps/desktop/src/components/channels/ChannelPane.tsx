@@ -415,6 +415,7 @@ export function ChannelPane({
   const leftOff = useChatWhereYouLeftOff({
     teamId,
     channelId,
+    bot,
     userId: user.id,
     visible,
     detail,

@@ -51,6 +51,9 @@ const STAYS: Record<string, string[]> = {
     'users',
     'vault_devices',
   ],
+  'the id is of one of the person’s own tasks, not of a conversation': [
+    'mexerica_personal_tasks_v1',
+  ],
   'it is the team’s or the person’s own work, which only says where it came from': [
     'agent_team_memories',
     'agent_team_memory_proposals',
