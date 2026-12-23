@@ -1,8 +1,7 @@
 import SwiftUI
 
-/// The iOS home shell: compact 44 pt Liquid Glass floating bar (with separated Search lens),
-/// leading-edge swipe-to-open Atalhos drawer (works on iPhone, iPhone Duo, and iPad), Search over
-/// the open tab, the Account sheet, Session sheets, and toasts.
+/// The iOS home shell: the bottom bar, the leading-edge swipe-to-open Atalhos drawer (works on
+/// iPhone, iPhone Duo, and iPad), Search over the open tab, Session sheets, and toasts.
 struct MexericaHomeShell: ViewModifier {
     let enabled: Bool
     let page: HomePage
@@ -12,12 +11,12 @@ struct MexericaHomeShell: ViewModifier {
     let openConversation: (String) -> Bool
     let openMessage: (MessageHit) -> Void
     let account: (MexericaAccountSheet.Destination) -> Void
+    let askBerga: (String) -> Void
     @Environment(AgentStore.self) private var store
     @Environment(MexericaHome.self) private var home
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.layoutDirection) private var layoutDirection
-    @State private var after: MexericaAccountSheet.Destination?
 
     func body(content: Content) -> some View {
         @Bindable var home = home
@@ -61,9 +60,17 @@ struct MexericaHomeShell: ViewModifier {
                             home.searchOpen = false
                             select(.inbox)
                             inbox?.selected = question.id
-                        }
+                        },
+                        openProject: { id in
+                            home.searchOpen = false
+                            home.tasksView = .list
+                            select(.agent)
+                            home.projectsRoute = .project(id)
+                        },
+                        openArea: account,
+                        askBerga: askBerga
                     )
-                    .safeAreaPadding(.bottom, 70)
+                    .safeAreaPadding(.bottom, MexericaHomeBar.room)
                 }
             }
             .overlay(alignment: .bottom) {
@@ -73,7 +80,7 @@ struct MexericaHomeShell: ViewModifier {
                             MexericaToastView(toast: toast)
                                 .transition(.move(edge: .bottom).combined(with: .opacity))
                         }
-                        MexericaHomeBar(page: page, user: user, inboxCount: inbox?.waiting.count ?? 0, select: select)
+                        MexericaHomeBar(page: page, inboxCount: (inbox?.waiting.count ?? 0) + home.inboxExtras, select: select)
                     }
                     .animation(reduceMotion ? nil : .snappy(duration: 0.24), value: home.toast)
                 } else if !enabled, let toast = home.toast {
@@ -85,7 +92,7 @@ struct MexericaHomeShell: ViewModifier {
                     MexericaRailDrawer(
                         page: page,
                         user: user,
-                        inboxCount: inbox?.waiting.count ?? 0,
+                        inboxCount: (inbox?.waiting.count ?? 0) + home.inboxExtras,
                         select: select,
                         account: account,
                         close: {
@@ -106,17 +113,6 @@ struct MexericaHomeShell: ViewModifier {
                     .environment(store)
                     .environment(home)
             }
-            .sheet(isPresented: $home.showAccount, onDismiss: {
-                if let after { account(after) }
-                after = nil
-            }) {
-                MexericaAccountSheet(user: user) { destination in
-                    after = destination
-                    home.showAccount = false
-                }
-                .environment(store)
-                .environment(home)
-            }
             .task(id: scenePhase == .active ? store.selectedTeam?.id : nil) {
                 guard scenePhase == .active, let team = store.selectedTeam?.id else { return }
                 await home.refresh(token: store.token, teamId: team)
@@ -125,12 +121,12 @@ struct MexericaHomeShell: ViewModifier {
 }
 
 extension View {
-    /// A tab under the floating bar: no system tab bar, and room at the bottom for the 50 pt dock.
+    /// A tab under the bottom bar: no system tab bar, and room at the bottom for ours.
     @ViewBuilder
     func mexericaTab(_ enabled: Bool) -> some View {
         if enabled {
             toolbar(.hidden, for: .tabBar)
-                .safeAreaPadding(.bottom, 70)
+                .safeAreaPadding(.bottom, MexericaHomeBar.room)
         } else {
             self
         }
