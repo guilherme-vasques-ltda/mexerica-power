@@ -13,7 +13,7 @@ const state = { session: { id: 's1', pointing: false }, live: false, locale: 'pt
 let got: any[] = []; let t0 = 0
 const note = (kind: string, v: unknown) => { got.push([Math.round(performance.now() - t0), kind, v]) }
 const asr = createAppleSpeechAsrEngine({ executable: process.env.LAB_ROOT + '/skyberga-asr' })
-asr.onEvent((e: any) => { if (e.type !== 'level' && e.type !== 'partial') note('asr', e) })
+asr.onEvent((e: any) => { if (e.type !== 'level') note('asr', e) })
 const voice = createPanelVoice({
   asr, settings: () => ({ quick: state.quick, listenWhilePointing: true }), session: () => state.session, liveOn: () => state.live,
   microphone: { granted: () => true, ask: async () => true },
@@ -28,16 +28,17 @@ async function hold(name: string, locale: string, v: string | undefined, text: s
   for (let k = 0; k < 60 && !got.some((g) => g[1] === 'asr' || g[2]?.type === 'notice'); k++) await wait(100)
   await wait(300); await say(v, text); await wait(300); note('solta', text); voice.request('stopVoice'); await wait(4000); report(name)
 }
-for (let i = 1; i <= 3; i++) await hold('segurar pt ' + i, 'pt-BR', pt, 'Explica para mim o que aparece nesta tela')
-await hold('comando pt', 'pt-BR', pt, 'Pausar')
-await hold('segurar en', 'en-US', en, 'Explain what is on this screen')
-await hold('comando en', 'en-US', en, 'Stop')
-await hold('idioma ausente', 'gn', en, 'hello')
-for (const [locale, v, noise, call] of [['pt-BR', pt, 'Vamos almoçar mais tarde', 'Skyberga, abre a agenda de amanhã'], ['en-US', en, 'Let us have lunch later', 'Skyberga, open the calendar for tomorrow']] as const) {
+for (const [locale, v, noise, call] of [
+  ['pt-BR', pt, 'Vamos almoçar mais tarde', 'Skyberga, abre a agenda de amanhã'],
+  ['pt-BR', pt, 'Hoje está chovendo', 'Skyberga abre a agenda de amanhã'],
+  ['pt-BR', pt, 'Vamos almoçar mais tarde', 'Skyberga, abre a agenda de amanhã'],
+  ['pt-BR', pt, 'Hoje está chovendo', 'Skyberga, explica para mim o que aparece nesta tela'],
+  ['en-US', en, 'Let us have lunch later', 'Skyberga, open the calendar for tomorrow'],
+  ['en-US', en, 'It is raining today', 'Skyberga, explain what is on this screen'],
+] as const) {
   if (!v) continue
   state.locale = locale; start(); state.quick.voiceContinuous = true; state.session = { id: 'w' + locale, pointing: false }; voice.changed(); await wait(2500)
-  await say(v, noise); await wait(3500); note('marca', 'agora com o nome'); await say(v, call); await wait(5000)
-  state.live = true; voice.refresh(); await wait(300); note('marca', 'live ligado'); state.live = false; state.quick.voiceContinuous = false; voice.changed(); await wait(300); report('palavra ' + locale)
+  await say(v, noise); await wait(3500); note('marca', 'agora com o nome'); await say(v, call); note('marca', 'fim da fala'); await wait(6000)
+  state.live = true; voice.refresh(); await wait(300); note('marca', 'live ligado'); state.live = false; state.quick.voiceContinuous = false; voice.changed(); await wait(300); report('palavra ' + locale + ' ' + call)
 }
-state.locale = 'pt-BR'; start(); state.session = { id: 's9', pointing: true }; voice.refresh(); await wait(2000); if (pt) await say(pt, 'O que é este botão'); await wait(300); state.session = { id: 's9', pointing: false }; voice.refresh(); await wait(4000); report('apontar')
 voice.dispose(); process.exit(0)
