@@ -38,12 +38,14 @@ class ConversationTriggersFixtureDeviceTest {
     private val fixtureToken = "synthetic-no-credentials"
     @Volatile private var weeklyEnabled = false
     @Volatile private var none = false
+    @Volatile private var runFails = false
+    private val presses = CopyOnWriteArrayList<String>()
     @Suppress("UNCHECKED_CAST") private fun accessState() = AiAccess::class.java.getDeclaredField("state").also { it.isAccessible = true }.get(AiAccess) as MutableState<Any?>
 
     private fun triggers() = if (none) "[]" else """[
         {"id": "digest", "name": "Morning PR digest", "enabled": true, "triggerType": "cron", "cronExpression": "0 9 * * 1-5", "scheduleDescription": "Weekdays at 09:00 UTC", "nextRunAt": "2027-01-04T09:00:00.000Z", "canManage": true, "messageTemplate": "Summarize the pull requests merged since yesterday and post the list here."},
         {"id": "watch", "name": "Production alerts", "enabled": true, "triggerType": "webhook", "scheduleDescription": "When a webhook arrives", "canManage": true},
-        {"id": "weekly", "name": "Weekly dependency review", "enabled": $weeklyEnabled, "triggerType": "cron", "cronExpression": "0 10 * * 1", "scheduleDescription": "Mondays at 10:00 UTC", "canManage": true},
+        {"id": "weekly", "name": "Weekly dependency review", "enabled": $weeklyEnabled, "triggerType": "cron", "cronExpression": "0 10 * * 1", "scheduleDescription": "Mondays at 10:00 UTC", "canManage": true, "canRunNow": true},
         {"id": "inbox", "name": "Invoice inbox", "enabled": true, "triggerType": "composio", "scheduleDescription": "When a new email arrives", "canManage": true, "messageTemplate": "File each new invoice email in the finance tracker."}
     ]"""
 
@@ -60,12 +62,16 @@ class ConversationTriggersFixtureDeviceTest {
             val toggle = request.method == "PATCH" && path == "/agent/triggers/weekly"
             if (toggle) weeklyEnabled = !weeklyEnabled
             val listing = request.method == "GET" && path == "/agent/triggers"
+            val run = request.method == "POST" && path == "/agent/triggers/weekly/test-fire"
+            if (run) presses += okio.Buffer().also { request.body?.writeTo(it) }.readUtf8()
+            val started = run && !runFails
             val body = when {
                 listing -> triggers()
                 toggle -> "{}"
+                started -> "{\"ok\":true,\"fired\":\"Weekly dependency review\"}"
                 else -> "{\"error\":{\"message\":\"Fixture polling unavailable\"}}"
             }
-            Response.Builder().request(request).protocol(Protocol.HTTP_1_1).code(if (listing || toggle) 200 else 503)
+            Response.Builder().request(request).protocol(Protocol.HTTP_1_1).code(if (listing || toggle || started) 200 else 503)
                 .message("fixture").body(body.toResponseBody(Http.jsonMedia)).build()
         }.build()
         for (name in listOf("client", "chatClient")) {
@@ -204,6 +210,35 @@ class ConversationTriggersFixtureDeviceTest {
         compose.onNodeWithTag("trigger-title").assertTextEquals("Invoice inbox")
         compose.onNodeWithText("When a new email arrives").assertIsDisplayed()
         compose.onNodeWithText("No upcoming runs").assertDoesNotExist()
+    }
+
+    @Test fun runNowAsksFirstAndALostAnswerRepeatsTheSamePress() {
+        runFails = true
+        render()
+        openTriggers("trigger-row-weekly")
+        compose.onNodeWithTag("trigger-row-weekly").performScrollTo().performClick()
+        compose.onNodeWithTag("trigger-run").performScrollTo().performClick()
+        compose.onNodeWithText("It is paused and stays paused after this run.").assertIsDisplayed()
+        compose.onNodeWithText("Cancel").performClick()
+        Assert.assertTrue("It ran without a yes", presses.isEmpty())
+
+        compose.onNodeWithTag("trigger-run").performClick()
+        compose.onNodeWithTag("trigger-run-confirm").performClick()
+        compose.waitUntil(10_000) { compose.onAllNodesWithText("Could not run the automation").fetchSemanticsNodes().isNotEmpty() }
+        runFails = false
+        compose.onNodeWithTag("trigger-run").performClick()
+        compose.onNodeWithTag("trigger-run-confirm").performClick()
+        compose.waitUntil(10_000) { compose.onAllNodesWithText("Automation started", substring = true).fetchSemanticsNodes().isNotEmpty() }
+        Assert.assertEquals(2, presses.size)
+        Assert.assertEquals("Trying again was a new press", presses[0], presses[1])
+    }
+
+    @Test fun anOlderServerHasNoRunNow() {
+        render()
+        openTriggers()
+        compose.onNodeWithTag("trigger-row-digest").performClick()
+        compose.onNodeWithTag("trigger-edit").assertIsDisplayed()
+        compose.onNodeWithTag("trigger-run").assertDoesNotExist()
     }
 
     @Test fun emptySheetAsksHere() {

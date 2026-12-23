@@ -9,6 +9,7 @@ import { randomUUID } from 'node:crypto'
 import { AppError } from '@/lib/errors'
 import { logError } from '@/lib/observability'
 import * as chatConnect from '@/mexerica/chat-connect-publisher'
+import { withAskedBy } from '@/mexerica/own-request/mark'
 import { isSensitiveSecretRequest } from '@/mexerica/slack-decision-blocks'
 import { reconcileSlackDecisionCards } from '@/mexerica/slack-decision-reconcile'
 
@@ -316,7 +317,10 @@ async function wakeAsker(
     conversation,
     notice,
     'agent.resource',
-    { ...systemSender(SENDER, 'Nuphos'), ...(answeredCard ? { answeredCard } : {}) },
+    {
+      ...withAskedBy(systemSender(SENDER, 'Nuphos'), actorUserId),
+      ...(answeredCard ? { answeredCard } : {}),
+    },
   ).catch(async (error: unknown) => {
     await reopenInputRequest(conversation.sessionId, conversation.userId, request)
     throw error
@@ -372,7 +376,7 @@ async function tellAbout(
         target,
         answerNotice(request, answer, who, asker),
         'agent.resource',
-        systemSender(SENDER, 'Nuphos'),
+        withAskedBy(systemSender(SENDER, 'Nuphos'), who.id),
       )
 
       run.catch((error: unknown) => {

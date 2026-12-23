@@ -30,6 +30,8 @@ export const agentApi = {
     teamId: string | undefined,
     until: string | null,
   ) => ipcRenderer.invoke('agent:snoozeDecision', sessionId, requestId, teamId, until),
+  agentExplainDecision: (sessionId: string, requestId: string, teamId: string | undefined) =>
+    ipcRenderer.invoke('agent:explainDecision', sessionId, requestId, teamId),
   agentAnswerDecision: (
     sessionId: string,
     requestId: string,
@@ -223,6 +225,8 @@ export const agentApi = {
     },
     teamId?: string,
   ) => ipcRenderer.invoke('agent:updateTrigger', triggerId, patch, teamId),
+  agentRunTrigger: (triggerId: string, requestId: string, teamId?: string) =>
+    ipcRenderer.invoke('agent:runTrigger', triggerId, requestId, teamId),
   agentDeleteTrigger: (triggerId: string, teamId?: string) =>
     ipcRenderer.invoke('agent:deleteTrigger', triggerId, teamId),
   appOpenExternal: (url: string) => ipcRenderer.invoke('app:openExternal', url),

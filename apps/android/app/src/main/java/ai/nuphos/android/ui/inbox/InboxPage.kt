@@ -148,6 +148,7 @@ fun InboxPage(inbox: OpenQuestions?, nav: NavHostController, allowed: () -> Bool
                         advance()
                         inbox.snooze(selected, until, scope)
                     } },
+                    questions = inbox, allowed = allowed,
                 ) }
             }
             // As iOS: pull to refresh over the list and the empty page alike, 16 under the bar.

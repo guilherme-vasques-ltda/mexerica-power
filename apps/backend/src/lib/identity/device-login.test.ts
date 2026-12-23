@@ -415,6 +415,7 @@ describe('what each token kind may call', () => {
       ['PUT', `/teams/${TEAM}/runtime-fallback`],
       ['POST', '/agent/conversations/c1/decisions/q1/answer'],
       ['POST', '/agent/conversations/c1/decisions/q1/resolve'],
+      ['POST', '/agent/conversations/c1/decisions/q1/explain'],
       ['POST', '/agent/conversations/c1/tool-approvals/t1'],
       ['PUT', '/agent/auto-mode/bypass'],
       ['POST', '/vault/devices'],

@@ -26,7 +26,8 @@ const STATUSES = new Map<string, PlanStatus>([
   ['deleted', 'dropped'],
 ])
 
-function planText(value: unknown): string {
+/** Someone's words on one short line, with what looks like a secret hidden. */
+export function planText(value: unknown): string {
   if (typeof value !== 'string') return ''
   const text = redactText(stripInvisibleChars(value))
     .replace(/[\p{Cc}\u2028\u2029]+/gu, ' ')

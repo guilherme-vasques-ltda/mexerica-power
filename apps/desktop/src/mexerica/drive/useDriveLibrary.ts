@@ -8,7 +8,13 @@ import { queryClient } from '../../lib/query/client'
 import { queryKeys } from '../../lib/query/keys'
 
 import { DRIVE_RECHECK_MS, recheckDriveBrowser } from './browser'
-import { downloadDriveFile, listBrowserDocuments, listDocuments, listDriveFiles } from './client'
+import {
+  downloadDriveFile,
+  listBrowserDocuments,
+  listDocuments,
+  listDriveFiles,
+  listDriveTrash,
+} from './client'
 import { browse, canListFiles } from './library'
 
 import type { DriveTarget } from './contract'
@@ -21,11 +27,16 @@ type Options = {
   userId: string
   page: DrivePage
   location: Location
+  /** Only looks: the picker of a folder and a project's shortcut. */
   browseOnly?: boolean
+  /** Opened from the main rail, whose access check follows a refusal here. */
+  rail?: boolean
 }
 
-export function useDriveLibrary({ teamId, userId, page, location, browseOnly }: Options) {
+export function useDriveLibrary({ teamId, userId, page, location, browseOnly, rail }: Options) {
   const { folder, target } = location
+  /** Access is checked again and again there, so a refusal shows at once. */
+  const watched = browseOnly || rail
   const key = [...queryKeys.team(teamId), 'drive', userId]
   const wiki = page === 'team.wiki'
   const query = useDebouncedValue(wiki ? location.search : '', 220)
@@ -36,20 +47,29 @@ export function useDriveLibrary({ teamId, userId, page, location, browseOnly }: 
         browseOnly ? listBrowserDocuments(teamId) : listDocuments(teamId, wiki, query),
       staleTime: 0,
       gcTime: 0,
-      refetchInterval: browseOnly ? DRIVE_RECHECK_MS : false,
-      ...(browseOnly ? { retry: false } : {}),
+      refetchInterval: watched ? DRIVE_RECHECK_MS : false,
+      ...(watched ? { retry: false } : {}),
     },
     queryClient,
   )
-  const showFiles = page === 'team.drive' && canListFiles(location)
+  const trash = page === 'team.drive' && location.category === 'trash' && target !== null
+  const showFiles = trash || (page === 'team.drive' && canListFiles(location))
   const files = useQuery(
     {
-      queryKey: [...key, browseOnly ? 'browser-files' : 'files', target, folder],
-      queryFn: () => listDriveFiles(teamId, target!, folder, browseOnly),
+      queryKey: [
+        ...key,
+        browseOnly ? 'browser-files' : 'files',
+        target,
+        ...(trash ? ['', 'trash'] : [folder]),
+      ],
+      queryFn: () =>
+        trash
+          ? listDriveTrash(teamId, target)
+          : listDriveFiles(teamId, target!, folder, browseOnly),
       enabled: showFiles,
       staleTime: 0,
       gcTime: 0,
-      ...(browseOnly ? { retry: false } : {}),
+      ...(watched ? { retry: false } : {}),
     },
     queryClient,
   )
@@ -68,8 +88,8 @@ export function useDriveLibrary({ teamId, userId, page, location, browseOnly }: 
   )
 
   useEffect(() => {
-    if (browseOnly) recheckDriveBrowser(teamId, userId, docs.error ?? files.error)
-  }, [browseOnly, docs.error, files.error, teamId, userId])
+    if (watched) recheckDriveBrowser(teamId, userId, docs.error ?? files.error)
+  }, [watched, docs.error, files.error, teamId, userId])
 
   function refresh() {
     void docs.refetch()
@@ -82,13 +102,17 @@ export function useDriveLibrary({ teamId, userId, page, location, browseOnly }: 
     rows,
     refresh,
     wiki,
-    canUpload: listing?.canWrite === true,
+    canWrite: listing?.canWrite === true,
+    canUpload: !trash && listing?.canWrite === true,
+    /** The place is known to accept nothing from this person, or not known yet. */
+    readOnly: showFiles && listing?.canWrite !== true,
     downloading: download.isPending ? download.variables.file.id : undefined,
-    onDownload: browseOnly
-      ? undefined
-      : (file: StoredFile) => {
-          if (target) download.mutate({ from: target, file })
-        },
+    onDownload:
+      browseOnly || trash
+        ? undefined
+        : (file: StoredFile) => {
+            if (target) download.mutate({ from: target, file })
+          },
     loading: docs.isPending || (showFiles && files.isPending),
     failed: docs.isError || (showFiles && files.isError),
   }

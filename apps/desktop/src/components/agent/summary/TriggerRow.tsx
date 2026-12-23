@@ -5,6 +5,7 @@ import { t } from '../../../i18n'
 import { WebhookDeliveryStatus } from '../../../mexerica/WebhookDeliveryStatus'
 import { useClockPresentation } from '../../../mexerica/clock-format/preference'
 import { EditTriggerButton } from '../../../mexerica/trigger-editor/EditTriggerButton'
+import { RunTriggerButton } from '../../../mexerica/trigger-editor/RunTriggerButton'
 import { composioConditions } from '../../../views/triggers/composioEvent'
 import { viewerTimeZone } from '../../../views/triggers/cronTime'
 import { sourceScheduleRule } from '../../../views/triggers/scheduleDisplay'
@@ -124,7 +125,10 @@ export function TriggerRow({
           ))}
           {/* A paused row already says why above. */}
           {trigger.triggerType === 'cron' && trigger.enabled && <NextRuns trigger={trigger} />}
-          <EditTriggerButton teamId={teamId} trigger={trigger} disabled={busy} />
+          <div className="flex flex-wrap gap-2">
+            <EditTriggerButton teamId={teamId} trigger={trigger} disabled={busy} />
+            <RunTriggerButton teamId={teamId} trigger={trigger} disabled={busy} />
+          </div>
         </div>
       )}
     </div>

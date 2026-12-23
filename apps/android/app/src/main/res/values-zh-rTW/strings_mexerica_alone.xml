@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_alone_switch">可以復原的操作直接執行</string>
+    <string name="mexerica_alone_on_help">你在私人聊天中提出要求時，Berga 和自動核准的 Bot 會立即執行。你可以看到變更內容，並在 30 天內復原。</string>
+    <string name="mexerica_alone_off_help">已關閉：Berga 和你的 Bot 會在每次進行這些變更前詢問。</string>
+    <string name="mexerica_alone_always_ask">一律先詢問</string>
+    <string name="mexerica_alone_always_ask_kind">一律先詢問：%1$s</string>
+    <string name="mexerica_alone_will_ask">之後會先詢問你</string>
+    <string name="mexerica_alone_load_failed">無法載入你的選擇。</string>
+    <string name="mexerica_alone_save_failed">無法儲存，請再試一次。</string>
+    <string name="mexerica_alone_notes">筆記</string>
+    <string name="mexerica_alone_people">成員</string>
+    <string name="mexerica_alone_bot_faces">Bot 頭像</string>
+    <string name="mexerica_alone_conversation_names">對話名稱</string>
+    <string name="mexerica_alone_undo">復原</string>
+    <string name="mexerica_alone_undone">已復原</string>
+    <string name="mexerica_alone_undo_failed">無法復原，請再試一次。</string>
+    <string name="mexerica_alone_changed_after">之後又有變更，因此沒有復原任何內容</string>
+    <string name="mexerica_alone_renamed">對話已重新命名：%1$s → %2$s</string>
+    <string name="mexerica_alone_new_face">%1$s 的新頭像：%2$s → %3$s</string>
+    <string name="mexerica_alone_contact_added">已新增聯絡人：%1$s</string>
+    <string name="mexerica_alone_contact_updated">已更新聯絡人：%1$s</string>
+    <string name="mexerica_alone_note_saved">已儲存筆記：%1$s</string>
+    <string name="mexerica_alone_note_updated">已更新筆記：%1$s</string>
+    <string name="mexerica_alone_field_name">名稱</string>
+    <string name="mexerica_alone_field_category">類別</string>
+    <string name="mexerica_alone_field_contact">聯絡方式</string>
+    <string name="mexerica_alone_field_title">標題</string>
+    <string name="mexerica_alone_field_text">文字</string>
+    <string name="mexerica_alone_field_face">頭像</string>
+    <string name="mexerica_alone_changes">可復原的變更</string>
+    <string name="mexerica_alone_changes_empty">尚無紀錄</string>
+    <string name="mexerica_alone_changes_failed">無法載入歷史記錄</string>
+    <string name="mexerica_alone_changes_kept">可復原的變更保留 %1$d 天。</string>
+    <string name="mexerica_alone_load_more">載入更多</string>
+    <string name="mexerica_alone_bot">Bot</string>
+    <string name="mexerica_alone_today">今天</string>
+</resources>

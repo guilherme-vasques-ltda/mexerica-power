@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
+import { MicrophoneMissingError } from '../microphone.ts'
+
 import { RelayPlayer, pcm16ToFloat } from './audio.ts'
 import { LiveCall } from './call.ts'
 
@@ -8,7 +10,10 @@ import type { RelayAppMessage, RelayEvent } from '../relay-contract.ts'
 import type { PlayerContext } from './audio.ts'
 import type { CallState } from './state.ts'
 
-function harness({ openFails = false, startFails = false } = {}) {
+function harness({
+  openFails = false,
+  startFails = false,
+}: { openFails?: boolean | Error; startFails?: boolean } = {}) {
   const sent: RelayAppMessage[] = []
   const played: [string, number][] = []
   const states: CallState[] = []
@@ -17,6 +22,7 @@ function harness({ openFails = false, startFails = false } = {}) {
   let closed = 0
   let hungUp = 0
   let opened = 0
+  let unplug = (): void => undefined
   const call = new LiveCall({
     key: 'k',
     request: { sessionId: 's1', provider: 'openai', language: 'en' },
@@ -38,10 +44,11 @@ function harness({ openFails = false, startFails = false } = {}) {
         }
       },
     },
-    openAudio: async (onFrame) => {
+    openAudio: async (onFrame, _report, gone) => {
       opened++
-      if (openFails) throw new Error('denied')
+      if (openFails) throw openFails === true ? new Error('denied') : openFails
       frame = onFrame
+      unplug = gone
 
       return {
         player: {
@@ -67,6 +74,7 @@ function harness({ openFails = false, startFails = false } = {}) {
     closed: () => closed,
     hungUp: () => hungUp,
     opened: () => opened,
+    unplug: () => unplug(),
     /** The server says the call is ready, and the microphone has had its turn to open. */
     ready: async () => {
       listener('k', { type: 'ready', maxCallSeconds: 1800 })
@@ -178,6 +186,24 @@ test('a microphone that will not open ends the call and hangs up on the server',
   await h.ready()
   assert.equal(h.call.current.ended, 'microphone')
   assert.equal(h.hungUp(), 1)
+})
+
+test('a chosen microphone that is away, or goes away in the call, ends it with its own reason', async () => {
+  const away = harness({ openFails: new MicrophoneMissingError() })
+
+  await away.call.start()
+  await away.ready()
+  assert.equal(away.call.current.ended, 'microphone_missing')
+  assert.equal(away.hungUp(), 1)
+
+  const lost = harness()
+
+  await lost.call.start()
+  await lost.ready()
+  lost.unplug()
+  lost.unplug()
+  assert.equal(lost.call.current.ended, 'microphone_missing')
+  assert.deepEqual([lost.hungUp(), lost.closed()], [1, 1])
 })
 
 function fakeContext() {

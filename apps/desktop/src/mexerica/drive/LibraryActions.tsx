@@ -1,6 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { useMutation } from '@tanstack/react-query'
-import { FileUp, Plus, Upload } from 'lucide-react'
+import { FileUp, FolderPlus, Plus, Upload } from 'lucide-react'
 import { useRef, useState } from 'react'
 
 import { Modal } from '../../components/Modal'
@@ -8,23 +8,21 @@ import { Button } from '../../components/ui/button'
 import { toast } from '../../components/ui/toast'
 import { t } from '../../i18n'
 import { queryClient } from '../../lib/query/client'
-import { queryKeys } from '../../lib/query/keys'
 import { BotFilesView } from '../files/BotFiles'
 import { useStorageCapabilities } from '../files/use-bot-files'
 
-import { uploadDriveFile } from './client'
-import { MAX_DRIVE_UPLOAD } from './contract'
 import { importText } from './library'
 
-import type { DriveTarget } from './contract'
 import type { Source } from './CreateDocument'
+import type { DriveUpload } from './useDriveUpload'
 
 type Props = {
-  userId: string
   teamId: string
-  target: DriveTarget | null
-  folder: string
-  canUpload: boolean
+  upload?: DriveUpload
+  canCreate: boolean
+  onNewFolder?: () => void
+  /** Only the ways to start, for an empty folder. */
+  short?: boolean
   bot?: string
   onRefresh: () => void
   onCreate: (source: Source) => void
@@ -65,34 +63,16 @@ function BotManager({
 
 export function LibraryActions({
   teamId,
-  userId,
-  target,
-  folder,
-  canUpload,
+  upload,
+  canCreate,
+  onNewFolder,
   bot,
   onRefresh,
   onCreate,
+  short,
 }: Props) {
   const uploadInput = useRef<HTMLInputElement>(null)
   const importInput = useRef<HTMLInputElement>(null)
-  const upload = useMutation(
-    {
-      mutationFn: ({ to, path, file }: { to: DriveTarget; path: string; file: File }) =>
-        uploadDriveFile(teamId, to, path, file),
-      onSuccess: (_, { to, path }) => {
-        toast.success(t('File uploaded'))
-        if (to.scope === 'bot')
-          void queryClient.invalidateQueries({
-            queryKey: [...queryKeys.team(teamId), 'mexerica-files', to.ref],
-          })
-        void queryClient.invalidateQueries({
-          queryKey: [...queryKeys.team(teamId), 'drive', userId, 'files', to, path],
-        })
-      },
-      onError: (error) => toast.apiError(t('Could not upload the file'), error),
-    },
-    queryClient,
-  )
   const importing = useMutation(
     {
       mutationFn: importText,
@@ -104,67 +84,76 @@ export function LibraryActions({
 
   return (
     <div className="flex flex-wrap items-center gap-2">
-      {bot && <BotManager teamId={teamId} bot={bot} onRefresh={onRefresh} />}
-      {canUpload && target && (
+      {bot && !short && <BotManager teamId={teamId} bot={bot} onRefresh={onRefresh} />}
+      {onNewFolder && (
+        <Button variant="secondary" size="sm" onClick={onNewFolder}>
+          <FolderPlus className="size-3.5" />
+          {t('New folder')}
+        </Button>
+      )}
+      {upload && (
         <>
           <input
             hidden
+            multiple
             ref={uploadInput}
             aria-label={t('Upload file')}
             type="file"
             onChange={(event) => {
-              const file = event.target.files?.[0]
+              const files = [...(event.target.files ?? [])]
 
               event.target.value = ''
-              if (!file) return
-              if (file.size > MAX_DRIVE_UPLOAD) {
-                toast.error(t('Choose a file up to 100 MiB.'))
-
-                return
-              }
-              upload.mutate({ to: target, path: folder, file })
+              upload.send(files)
             }}
           />
           <Button
             variant="secondary"
             size="sm"
-            disabled={upload.isPending}
+            disabled={upload.uploading}
             onClick={() => uploadInput.current?.click()}
           >
             <Upload className="size-3.5" />
-            {upload.isPending ? t('Uploading…') : t('Upload file')}
+            {upload.uploading ? t('Uploading…') : t('Upload file')}
           </Button>
         </>
       )}
-      <input
-        hidden
-        ref={importInput}
-        type="file"
-        aria-label={t('Import document')}
-        accept=".md,.txt"
-        onChange={(event) => {
-          const file = event.target.files?.[0]
+      {canCreate && (
+        <>
+          {!short && (
+            <>
+              <input
+                hidden
+                ref={importInput}
+                type="file"
+                aria-label={t('Import document')}
+                accept=".md,.txt"
+                onChange={(event) => {
+                  const file = event.target.files?.[0]
 
-          event.target.value = ''
-          if (file)
-            importing.mutate(file, {
-              onSuccess: (result) => onCreate({ kind: 'import', ...result }),
-            })
-        }}
-      />
-      <Button
-        variant="secondary"
-        size="sm"
-        disabled={importing.isPending}
-        onClick={() => importInput.current?.click()}
-      >
-        <FileUp className="size-3.5" />
-        {t('Import .md or .txt')}
-      </Button>
-      <Button size="sm" onClick={() => onCreate({ kind: 'blank' })}>
-        <Plus className="size-4" />
-        {t('New document')}
-      </Button>
+                  event.target.value = ''
+                  if (file)
+                    importing.mutate(file, {
+                      onSuccess: (result) => onCreate({ kind: 'import', ...result }),
+                    })
+                }}
+              />
+              <Button
+                variant="secondary"
+                size="sm"
+                disabled={importing.isPending}
+                onClick={() => importInput.current?.click()}
+              >
+                <FileUp className="size-3.5" />
+                {t('Import .md or .txt')}
+              </Button>
+            </>
+          )}
+          <Button size="sm" onClick={() => onCreate({ kind: 'blank' })}>
+            <Plus className="size-4" />
+            {t('New document')}
+          </Button>
+        </>
+      )}
     </div>
   )
 }

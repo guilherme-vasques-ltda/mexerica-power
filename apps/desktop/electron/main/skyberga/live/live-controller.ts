@@ -33,13 +33,17 @@ import { connectMedia } from './live-media.ts'
 import { createLiveMeter } from './live-meter.ts'
 import type { Media, LiveOptions } from './live-media.ts'
 import { LiveFault, refused } from './live-transport.ts'
+import type { ToolOutcome } from './live-transport.ts'
 
 type Stream = Media & {
   grant: SkybergaGrant
   provider: LiveConfig['provider']
   abort: AbortController
   tools: number
+  /** Ends with the last step asked for. False when it failed, so the ones behind it do not run. */
+  steps: Promise<boolean>
 }
+const MAX_QUEUED_TOOLS = 8
 const fail = (error: LiveError): LiveCommandReply => ({ ok: false, error })
 
 export function createLiveController(options: LiveOptions) {
@@ -188,6 +192,7 @@ export function createLiveController(options: LiveOptions) {
       provider: selected.provider,
       abort: new AbortController(),
       tools: 0,
+      steps: Promise.resolve(true),
     }
     const signal = active.abort.signal
 
@@ -245,15 +250,30 @@ export function createLiveController(options: LiveOptions) {
         muted: () => muted,
         tool: async (call) => {
           if (!snapshot?.broadcast.active || !check(active, selected)) return refused('live_paused')
-          if (active.tools) return refused('busy')
-          active.tools++
-          try {
-            const outcome = await options.tool(snapshot, grant, call, signal)
+          if (active.tools >= MAX_QUEUED_TOOLS) return refused('busy')
+          const before = active.tools ? active.steps : Promise.resolve(true)
 
-            return outcome.ok && !check(active, selected) ? refused('live_paused') : outcome
-          } finally {
-            active.tools--
-          }
+          active.tools++
+          const step = before.then(async (succeeded): Promise<ToolOutcome> => {
+            try {
+              if (!snapshot?.broadcast.active || !check(active, selected))
+                return refused('live_paused')
+              // Steps asked for together were planned on the screen before the failure.
+              if (!succeeded) return refused('busy')
+              const outcome = await options.tool(snapshot, grant, call, signal)
+
+              return outcome.ok && !check(active, selected) ? refused('live_paused') : outcome
+            } finally {
+              active.tools--
+            }
+          })
+
+          active.steps = step.then(
+            ({ ok }) => ok,
+            () => false,
+          )
+
+          return step
         },
       })
 
