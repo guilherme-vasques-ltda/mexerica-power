@@ -125,6 +125,7 @@ private struct PlaceEditor: View {
                     .listRowBackground(Theme.surface)
                 }
             }
+            .toggleStyle(SwitchColor())
             .scrollContentBackground(.hidden)
             .background(Theme.canvas)
             .navigationTitle(isNew ? Text("New place") : Text("Edit place"))
