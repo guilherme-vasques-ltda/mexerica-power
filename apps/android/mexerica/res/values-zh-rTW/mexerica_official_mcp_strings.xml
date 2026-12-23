@@ -27,9 +27,13 @@
     <string name="mexerica_official_mcp_error_expired">登入已過期或在別處發起。請再試一次。</string>
     <string name="mexerica_official_mcp_error_cancelled">登入已取消。</string>
     <string name="mexerica_official_mcp_error_failed">無法連線。請再試一次。</string>
-    <string name="mexerica_official_mcp_text_conty">Conty 中的創作者推廣活動及成效。唯讀。</string>
-    <string name="mexerica_official_mcp_text_himetrica">Himetrica 中的網站流量和成效。唯讀。</string>
-    <string name="mexerica_official_mcp_text_dinzo">Dinzo 中的個人支出和餘額。唯讀。</string>
+    <string name="mexerica_official_mcp_text_conty">創作者行銷活動。需要已訂閱的品牌帳號。唯讀。</string>
+    <string name="mexerica_official_mcp_text_himetrica">網站流量。需要 Starter 或更高方案。唯讀。</string>
+    <string name="mexerica_official_mcp_text_dinzo">支出和餘額。需要 Premium 或 Ultra 方案。唯讀。</string>
     <string name="mexerica_official_mcp_disconnect_dinzo">Bot 會立即失去存取權。若也要撤銷 Dinzo 端的授權，請在 Dinzo 的設定中解除與 Mexerica 的連結。</string>
     <string name="mexerica_official_mcp_text_rankagents">AI 工具評測和排名。唯讀。</string>
+    <string name="mexerica_official_mcp_off">尚未開啟</string>
+    <string name="mexerica_official_mcp_ask">管理此伺服器的人還需要開啟 %1$s。複製請求並傳給對方。之後，你可以在這裡用自己的帳號登入。</string>
+    <string name="mexerica_official_mcp_request">請在我們的 Mexerica 伺服器上開啟 %1$s，這樣我就能用自己的帳號登入。</string>
+    <string name="mexerica_official_mcp_copy_request">複製請求</string>
 </resources>

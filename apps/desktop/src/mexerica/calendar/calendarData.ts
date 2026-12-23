@@ -198,6 +198,7 @@ export function eventKindLabel(row: CalendarEvent): string {
   if (isReminderEvent(row)) return t('Reminder')
   if (isGoogleEvent(row)) return row.google.calendarName
   if (isOttoEvent(row)) return t('Scheduled post')
+  if (row.block) return row.status === 'done' ? t('Done') : t('Reserved time')
 
   return t('My tasks')
 }
