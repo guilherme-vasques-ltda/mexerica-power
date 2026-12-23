@@ -33,7 +33,7 @@
     <string name="mexerica_team_name_in_team">Имя в команде</string>
     <string name="mexerica_team_name_blocked">Это имя уже используется в команде. Выберите другой для одобрения.</string>
     <string name="mexerica_team_approve_note">После публикации он оставляет частные подключения своего владельца, и его могут использовать только те участники, которым вы разрешили.</string>
-    <string name="mexerica_team_decline">Снижение</string>
+    <string name="mexerica_team_decline">Отклонить</string>
     <string name="mexerica_team_approve">Утвердить</string>
     <string name="mexerica_team_error_members">Не удалось сохранить информацию о том, кто может этим пользоваться.</string>
     <string name="mexerica_team_error_remove">Не удалось удалить соединение</string>

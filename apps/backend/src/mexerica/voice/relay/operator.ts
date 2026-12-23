@@ -1,6 +1,6 @@
 import { Again } from './again'
 import { BotRequests } from './bot-requests'
-import { answerCard, answerSaid, tapCard } from './card-answer'
+import { answerCard, answerSaid, forCard, tapCard } from './card-answer'
 import { CardReader } from './card-reader'
 import { systemClock } from './clock'
 import { bareAnswer, holder, refuses } from './consent'
@@ -68,9 +68,10 @@ export class LiveOperator {
       ledger: this.ledger,
       say: (text) => this.say(text),
       ask: (text) => (this.done ? undefined : this.notes.once(text)),
-      shown: (id) => options.card({ id, canAllowByVoice: true }),
+      shown: (id, canAllowByVoice) => options.card({ id, canAllowByVoice }),
       state: options.cardState,
       busy: () => this.done || this.notes.lost || this.routing > 0,
+      car: options.car,
     })
     this.bot = new BotRequests({
       clock: this.clock,
@@ -249,8 +250,7 @@ export class LiveOperator {
     const { chat } = this.options
 
     if (proposal.name === 'send_to_bot') {
-      // A yes or no while a card waits is for the card, whatever the router made of it.
-      if (this.cards.waits() && bareAnswer(utterance.text))
+      if (forCard(this, utterance.text))
         return this.answered(this.cards.card?.id ?? '', utterance, task, said)
       const echo = this.held(utterance)
 
