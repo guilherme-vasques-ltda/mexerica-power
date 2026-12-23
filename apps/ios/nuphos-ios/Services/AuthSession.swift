@@ -26,14 +26,7 @@ final class AuthSession {
                 if aiConsentAccepted, let version = aiConsentVersion {
                     LaunchCache.write(LaunchCache.User(user: user, aiConsentVersion: version))
                 }
-                #if os(iOS) && !NUPHOS_SHARE_EXTENSION
-                PlaceMonitor.shared.follow(savedAccounts.active?.id)
-                #endif
-            case .signedOut:
-                Analytics.shared.reset()
-                #if os(iOS) && !NUPHOS_SHARE_EXTENSION
-                PlaceMonitor.shared.follow(nil)
-                #endif
+            case .signedOut: Analytics.shared.reset()
             case .restoring, .signingIn: break
             }
         }
@@ -356,15 +349,8 @@ final class AuthSession {
         do { try savedAccounts.remove(id) }
         catch { accountError = String(localized: "We could not remove this saved account. Try again."); return }
         MexericaOfflineSend.signedOut(id)
-        erasePlaces(of: id)
         let cleanup = pushCleanup
         if let token = account.token { Task { await cleanup?.value; await AccountAPI.endSession(token: token) } }
-    }
-
-    private func erasePlaces(of account: String) {
-        #if os(iOS) && !NUPHOS_SHARE_EXTENSION
-        PlaceMonitor.shared.erase(account)
-        #endif
     }
 
     private func resetIdentity() {
@@ -607,10 +593,7 @@ final class AuthSession {
             do { try savedAccounts.remove(id) }
             catch { accountError = String(localized: "We could not sign out. Try again."); return }
             // An expired session keeps its unsent messages for the same account's next sign-in.
-            if error == nil {
-                MexericaOfflineSend.signedOut(id)
-                erasePlaces(of: id)
-            }
+            if error == nil { MexericaOfflineSend.signedOut(id) }
         }
         Analytics.shared.track("logout")
         resetIdentity()
