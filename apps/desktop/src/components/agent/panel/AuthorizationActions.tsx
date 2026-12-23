@@ -13,12 +13,14 @@ import {
 } from '../../../mexerica/chat/approval-copy'
 import { externalMcpCopy } from '../../../mexerica/mcp-external-copy'
 import { ToolRiskNotice } from '../../../mexerica/outside-signals/ToolRiskNotice'
+import { AlwaysInAutomation } from '../../../mexerica/trigger-editor/AlwaysInAutomation'
 import { Button } from '../../ui/button'
 
 import { AuthorizationActionContext } from './parts'
 import { useDecisionKeys } from './useDecisionKeys'
 
 import type { NativeCuaApprovalSummary } from '../../../api/agent-chat-types'
+import type { AutomationOffer } from '../../../mexerica/trigger-editor/automationAction'
 import type { ToolRisk } from '../../../mexerica/outside-signals/tool-risk'
 
 export function AuthorizationApprovalActions({
@@ -28,6 +30,7 @@ export function AuthorizationApprovalActions({
   explainId,
   action: label,
   risk,
+  automation,
 }: {
   toolCallId: string
   reason?: string
@@ -37,6 +40,7 @@ export function AuthorizationApprovalActions({
   /** What the call does, as its line shows it: the card and its button name it (MEP-983). */
   action?: string
   risk?: ToolRisk
+  automation?: AutomationOffer
 }) {
   const action = approvalAction(label)
   const ctx = useContext(AuthorizationActionContext)
@@ -134,6 +138,13 @@ export function AuthorizationApprovalActions({
         >
           <span className="max-w-[36ch] truncate">{approveButtonText(action)}</span>
         </Button>
+        {automation && ctx?.teamId && (
+          <AlwaysInAutomation
+            teamId={ctx.teamId}
+            offer={automation}
+            onAllowed={() => act(() => decide('once'))}
+          />
+        )}
         <button
           type="button"
           title={t('Deny ({shortcut})', { shortcut: comboText('mod+backspace') })}

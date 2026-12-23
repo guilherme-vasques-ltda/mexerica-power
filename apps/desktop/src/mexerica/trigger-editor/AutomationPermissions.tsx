@@ -14,19 +14,13 @@ import { agentTier } from '../../lib/agentName'
 import { HomeError } from '../home/client'
 
 import { FOLDER_NOT_FOUND } from './automationAction'
+import { kindLabel } from './kindLabel'
 import { allowAction, permissionsQuery, removePermission } from './permissions'
 
 import type { AutomationAction, PermissionKind } from './automationAction'
 import type { AutomationPermissions as Permissions } from './permissions'
 
 const ICONS = { read_folder: FolderOpen, save_folder: FolderInput, open_site: Globe }
-
-const kindLabel = (kind: PermissionKind) =>
-  kind === 'read_folder'
-    ? t('Read files in a folder')
-    : kind === 'save_folder'
-      ? t('Save files in a folder')
-      : t('Open a site')
 
 const kindHint = (kind: PermissionKind) =>
   kind === 'read_folder'

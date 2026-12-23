@@ -127,6 +127,15 @@ export function allowsAction(permission: AutomationAction, action: NativeAction)
   return inside !== undefined && !hidden(inside) && !credentialTarget([action.path], '/')
 }
 
+/** The narrowest permission that covers one call: its own folder or site, or none that may be given. */
+export function actionTarget(action: NativeAction): AutomationAction | undefined {
+  const raw = action.kind === 'open_site' ? action.host : action.path?.replace(/[\\/][^\\/]*$/u, '')
+  const target = raw && parseTarget(action.kind, raw)
+  const permission = target ? { kind: action.kind, target } : undefined
+
+  return permission && allowsAction(permission, action) ? permission : undefined
+}
+
 /** What a permission was given for: other instructions, Bot or computer ask the owner again. */
 export const permissionBasis = (automation: {
   messageTemplate: string

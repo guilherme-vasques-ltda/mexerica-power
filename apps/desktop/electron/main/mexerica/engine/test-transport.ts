@@ -99,6 +99,7 @@ export async function connect(
       'dev.openab/permissionRelay': true,
       'dev.openab/sessionAuthority': 2,
       'dev.openab/credentialRefresh': true,
+      'ai.mexerica/toollessTurn': 1,
     },
   })
 
