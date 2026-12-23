@@ -67,6 +67,7 @@ function setup(over: Partial<BotToolDeps> = {}) {
 
       return photo
     },
+    stage: async () => ({ token: 't1', drop: async () => undefined }),
     ...over,
   } as unknown as BotToolDeps
   const call = async (args: Record<string, unknown>) => {
@@ -91,7 +92,7 @@ describe('a file in a WhatsApp reply (MEP-1803)', () => {
     expect(await call({ fileId: 'f1', text: 'olha' })).toBe('sent')
     expect(await call({ fileId: 'f1' })).toBe('sent')
     expect(sent).toMatchObject([
-      { chatKey: 'k', generation: 4, text: 'olha', file: photo },
+      { chatKey: 'k', generation: 4, text: 'olha', file: { ...photo, token: 't1' } },
       { text: '', file: photo },
     ])
     expect(kept[0]).toMatchObject({ id: 'W1', text: 'olha', media: { type: 'image', seconds: 0 } })
@@ -116,8 +117,61 @@ describe('a file in a WhatsApp reply (MEP-1803)', () => {
     expect(sent).toEqual([])
   })
 
+  test('what the owner changes while the file downloads still holds', async () => {
+    const settings = (over: object) =>
+      ({ ...number, settings: { ...number.settings, ...over } }) as WhatsappNumber
+    const changes: WhatsappNumber[] = [
+      settings({ power: 'view' }),
+      settings({ sendMode: 'ask' }),
+      { ...number, replyTo: [] },
+      { ...number, policyRev: 1 } as WhatsappNumber,
+      { ...number, generation: 5 },
+    ]
+
+    for (const changed of changes) {
+      let current = number
+      const dropped: string[] = []
+      const { call, sent, kept } = setup({
+        numbers: { get: async () => current },
+        stage: async () => {
+          current = changed
+
+          return { token: 't1', drop: async () => void dropped.push('t1') }
+        },
+      })
+
+      expect(await call({ fileId: 'f1' })).toBe('unavailable')
+      expect([...sent, ...kept]).toEqual([])
+      expect(dropped).toEqual(['t1'])
+    }
+  })
+
+  test('a file put in the trash while it downloads, or not downloaded, is not sent', async () => {
+    let trashed = false
+    const dropped: string[] = []
+    const { call, sent } = setup({
+      file: async () => {
+        if (trashed) throw new Refused('No such file in your storage.')
+
+        return photo
+      },
+      stage: async () => {
+        trashed = true
+
+        return { token: 't1', drop: async () => void dropped.push('t1') }
+      },
+    })
+
+    expect(await call({ fileId: 'f1' })).toContain('No such file')
+    expect(dropped).toEqual(['t1'])
+    const failed = setup({ stage: () => Promise.reject(new Error('download_failed')) })
+
+    expect(await failed.call({ fileId: 'f1' })).toBe('unavailable')
+    expect([...sent, ...failed.sent, ...failed.kept]).toEqual([])
+  })
+
   test('a file that never left is not reported as maybe delivered', async () => {
-    for (const code of ['host_offline', 'download_failed', 'busy', 'cancelled']) {
+    for (const code of ['host_offline', 'download_failed', 'busy', 'cancelled', 'media_gone']) {
       const { call, kept } = setup({
         send: async () => {
           throw Object.assign(new Error('no'), { code })

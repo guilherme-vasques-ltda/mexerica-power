@@ -13,8 +13,8 @@ import type { BridgeMediaType } from '@/mexerica/transcription/bridge-media'
 import type { BridgeClient } from './bridge-client'
 import type { WhatsappNumber } from './numbers'
 
-export const SEND_FILE_FEATURE = 'message.file'
-/** Past the bridge's own 5 minutes for the download. */
+export const SEND_FILE_FEATURE = 'message.fileStaged'
+/** Past the bridge's own 5 minutes, for the download and again for the send. */
 export const SEND_FILE_TIMEOUT_MS = 6 * 60_000
 
 export type ReplyFile = {
@@ -24,6 +24,9 @@ export type ReplyFile = {
   mimetype: string
   bytes: number
 }
+
+/** A file the bot's computer already downloaded and holds for a minute; `drop` forgets it. */
+export type StagedFile = { token: string; drop: () => Promise<void> }
 
 const SHOWN: Partial<Record<string, BridgeMediaType>> = {
   'image/jpeg': 'image',
@@ -92,8 +95,31 @@ export function replyMedia(deps: {
 }
 
 /** The bridge's own fields for a file, with a link that opens only it, for minutes. */
-export const fileParams = ({ fileId, ...file }: ReplyFile, text: string) => ({
+export const fileParams = ({ fileId, ...file }: ReplyFile) => ({
   ...file,
   url: objectUrl(signStorageTicket(fileId, 'get').ticket),
-  ...(text ? { caption: text } : {}),
 })
+
+/**
+ * Has the bot's computer download the file, which may take minutes, and hold it. Nothing goes to
+ * WhatsApp yet, so the owner's choices are read again before the send.
+ */
+export async function stageFile(
+  bridge: Pick<BridgeClient, 'request'>,
+  number: Pick<WhatsappNumber, 'botId' | 'generation'>,
+  file: ReplyFile,
+): Promise<StagedFile> {
+  const at = { account: number.botId, generation: number.generation }
+  const { token } = (await bridge.request(
+    'file.fetch',
+    { ...at, ...fileParams(file) },
+    SEND_FILE_TIMEOUT_MS,
+  )) as { token: string }
+
+  return {
+    token,
+    drop: async () => {
+      await bridge.request('media.drop', { ...at, token }).catch(() => undefined)
+    },
+  }
+}
