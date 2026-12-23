@@ -2,13 +2,13 @@
 // owner whoever wrote, so the turn alone does not say who asked: its messages do.
 import { ObjectId } from 'mongodb'
 
-import { wokenBy } from '@/lib/agent/channel-unanswered'
 import { agentConversations, agentMessages } from '@/lib/agent/db/shared'
 import { conversationParticipantIds } from '@/lib/agent/db/participants'
 import { parseMessageMetadata } from '@/lib/agent/message-metadata'
 import { SCHEDULED_WORK_SENDER } from '@/lib/agent/message-system-sender'
 import { speaksInOf } from '@/lib/agent/pending-message-types'
 import { db } from '@/lib/db'
+import { wokenBy } from '@/mexerica/own-request/woken-by'
 import { isPauseNote, pauseOfNote } from '@/mexerica/turn-pause/actor'
 
 import type { MessageMetadata } from '@/lib/agent/message-metadata'
@@ -136,6 +136,11 @@ export async function askedByOwner(turn: Asker): Promise<boolean> {
   return ask ? askIsOwners(ask, userId, sessionId) : false
 }
 
+/** For what a conversation hands over: kept with it, since later turns there say nothing of it. */
+export async function askMark(turn: Asker): Promise<{ askedByOthers?: true }> {
+  return (await askedByOwner(turn)) ? {} : { askedByOthers: true }
+}
+
 /** The same for the turn another conversation was in when it sent a message. */
 async function sentForOwner(sessionId: string, sentAt: string, ownerId: string) {
   const asks = (await askRecord(sessionId))?.mexericaChromeAsks ?? []
@@ -153,11 +158,11 @@ async function askerOf(
   ownerId: string,
   id = '',
 ): Promise<'owner' | 'others' | 'last' | 'earlier'> {
-  const { sender, askedBy, sourceSessionId, sentAt } = metadata
+  const { sender, askedBy, askedByOthers, sourceSessionId, sentAt } = metadata
 
   if (sender.type === 'user') return writtenByOwner(metadata, ownerId) ? 'owner' : 'others'
   if (sender.type === 'agent') {
-    if (!(await fromOwnAgent(metadata, ownerId))) return 'others'
+    if (askedByOthers || !(await fromOwnAgent(metadata, ownerId))) return 'others'
 
     return !sourceSessionId || (await sentForOwner(sourceSessionId, sentAt, ownerId))
       ? 'owner'

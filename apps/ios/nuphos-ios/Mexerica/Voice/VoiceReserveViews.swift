@@ -134,6 +134,9 @@ struct VoiceReserveSection: View {
                     } header: { Text(heading) }
                 } else if hasSaved || !targets.isEmpty {
                     content(offer, token: token)
+                } else if area == .readAloud ? saved == nil : savedDictation == nil {
+                    // An empty view runs no task, so the section that loads the backup has to exist.
+                    Section { ProgressView() } header: { Text(heading) }
                 }
             }
             .task(id: "\(token)|\(area.rawValue)") { await load(token) }
@@ -275,8 +278,9 @@ struct VoiceReserveSection: View {
         failed = false
         do {
             if area == .readAloud {
-                saved = try await VoiceReserveStore.shared.readAloud(token: token, force: force)
+                // The voices first: the loading row, which holds this task, leaves once the backup is known.
                 if catalog == nil { catalog = try? await VoiceAPI.speechVoices(token: token) }
+                saved = try await VoiceReserveStore.shared.readAloud(token: token, force: force)
             } else {
                 savedDictation = try await VoiceReserveStore.shared.dictation(token: token, force: force)
             }

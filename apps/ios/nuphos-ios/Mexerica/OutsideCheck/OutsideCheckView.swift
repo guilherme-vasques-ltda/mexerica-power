@@ -1,22 +1,14 @@
 import SwiftUI
 
 /// Settings → Security → Hidden order check, only where the server offers it.
+/// `mexericaSettingsOffers` loads the offer: this row is empty until then, and an empty view runs no task.
 struct OutsideCheckLink: View {
-    @Environment(AuthSession.self) private var session
-    @State private var readsPerDay: Int?
+    let readsPerDay: Int?
 
     var body: some View {
-        Group {
-            if let readsPerDay {
-                NavigationLink("Hidden order check") { OutsideCheckView(readsPerDay: readsPerDay) }
-                    .accessibilityIdentifier("profile-outside-check")
-            }
-        }
-        .task(id: "\(session.token ?? "")|\(session.aiConsentAccepted)") {
-            readsPerDay = nil
-            guard let token = session.token, session.aiConsentAccepted else { return }
-            let offered = try? await OutsideCheckAPI.readsPerDay(token: token)
-            if !Task.isCancelled { readsPerDay = offered }
+        if let readsPerDay {
+            NavigationLink("Hidden order check") { OutsideCheckView(readsPerDay: readsPerDay) }
+                .accessibilityIdentifier("profile-outside-check")
         }
     }
 }

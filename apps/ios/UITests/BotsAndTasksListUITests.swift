@@ -243,7 +243,7 @@ final class BotsAndTasksListUITests: XCTestCase {
     private func teammatesTask(_ title: String) -> XCUIElement {
         launch(page: "agent")
         let row = app.staticTexts[title].firstMatch
-        XCTAssertTrue(app.buttons["work.grouping"].waitForExistence(timeout: 10) || app.staticTexts["Your tasks"].exists, "Tasks did not load")
+        XCTAssertTrue(app.buttons["work.grouping"].waitForExistence(timeout: 10) || app.staticTexts["Your jobs"].exists, "Tasks did not load")
         for _ in 0..<5 where !row.exists || row.frame.maxY > app.buttons["home.dock.bots"].frame.minY - 40 { app.swipeUp(velocity: .slow) }
         XCTAssertTrue(row.isHittable, "\(title) is not listed")
         return row

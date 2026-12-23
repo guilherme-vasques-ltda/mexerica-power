@@ -311467,7 +311467,7 @@
         }
       }
     },
-    "Your tasks" : {
+    "Your jobs" : {
       "localizations" : {
         "bn" : {
           "stringUnit" : {
@@ -311484,7 +311484,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Your tasks"
+            "value" : "Your jobs"
           }
         },
         "es" : {
@@ -413118,7 +413118,7 @@
         }
       }
     },
-    "Group tasks" : {
+    "Group jobs" : {
       "localizations" : {
         "bn" : {
           "stringUnit" : {
@@ -413135,7 +413135,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Group tasks"
+            "value" : "Group jobs"
           }
         },
         "es" : {

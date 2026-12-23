@@ -77,7 +77,7 @@ struct WorkList<Row: View>: View {
         // A task in a folder is grouped too, on a server with no projects.
         let canGroup = !projects.isEmpty || store.conversations.contains { $0.workspace?.path != nil }
         Section {
-            MexericaGroupHeader(title: "Your tasks", menu: "Group tasks", identifier: "work.grouping", selection: $grouping,
+            MexericaGroupHeader(title: "Your jobs", menu: "Group jobs", identifier: "work.grouping", selection: $grouping,
                                 options: canGroup ? [(.status, "By status"), (.project, "By project")] : [])
                 .listRowInsets(EdgeInsets())
                 .listRowBackground(Color.clear)
