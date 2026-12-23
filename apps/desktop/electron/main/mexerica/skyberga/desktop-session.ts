@@ -219,6 +219,7 @@ export function createDesktopSession(state: PanelState) {
     surface: (target) =>
       isExecutionMode(live?.mode) && !access('apps') ? null : sightSurface(target),
     sightSurface,
+    openAllowed: () => access('screen') && access('apps'),
     browserAllowed: (browser, grant, windowId) => driver.browser.allows(browser, grant, windowId),
     browserPage: (surface) =>
       driver.browser.runs(surface.appPid)
