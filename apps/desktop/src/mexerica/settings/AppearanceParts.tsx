@@ -40,6 +40,7 @@ function BergaNotices({ teamId, userId }: { teamId: string; userId: string }) {
           brief={brief.data}
           pending={write.isPending}
           onChange={(prefs) => write.mutate({ kind: 'prefs', prefs })}
+          onUndoRule={(id) => write.mutate({ kind: 'undoRule', id })}
         />
       )}
     </>

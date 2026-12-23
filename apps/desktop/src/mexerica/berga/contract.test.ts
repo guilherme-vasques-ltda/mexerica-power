@@ -310,6 +310,53 @@ test('brief and route views parse defensively', () => {
   assert.equal(view.runtimes[0].ready, true)
 })
 
+test('what Berga learned parses defensively, and an older server sends none', () => {
+  const item = { id: 's.1.n1', title: 'T' }
+  const brief = parseBrief({
+    items: [{ ...item, answers: ['never', 'maybe', 'earlier'] }, item],
+    later: [item, { title: 'no id' }],
+    learned: [
+      { id: 'mail:1:a', kind: 'mail', name: 'Boletins', answer: 'never', silenced: 2 },
+      { id: 'x', kind: 'decisions', answer: 'never' },
+      { id: 'y', kind: 'mail', answer: 'maybe' },
+    ],
+    ruleCreated: 'mail:1:a',
+  })
+
+  assert.deepEqual(brief.items[0].answers, ['earlier', 'never'])
+  assert.equal(brief.items[1].answers, undefined)
+  assert.equal(brief.later.length, 1)
+  assert.deepEqual(brief.learned, [
+    { id: 'mail:1:a', kind: 'mail', name: 'Boletins', answer: 'never', silenced: 2 },
+  ])
+  assert.equal(brief.ruleCreated, 'mail:1:a')
+  const old = parseBrief({ items: [item] })
+
+  assert.equal(old.learned, undefined)
+  assert.deepEqual(old.later, [])
+})
+
+test('an answer, an undo and what the summary told become one brief write each', () => {
+  const path = `/teams/${team}/berga/brief`
+  const id = 's.1.n1'
+
+  assert.deepEqual(bergaRequest(team, { kind: 'briefAnswer', id, answer: 'later' }), {
+    method: 'PUT',
+    path,
+    body: { answer: { id, answer: 'later' } },
+  })
+  assert.deepEqual(bergaRequest(team, { kind: 'undoBriefRule', id: 'mail:1:a' }).body, {
+    undoRule: 'mail:1:a',
+  })
+  assert.deepEqual(bergaRequest(team, { kind: 'opened', id: 'digest.d', told: [id] }).body, {
+    openedId: 'digest.d',
+    told: [id],
+  })
+  assert.deepEqual(bergaRequest(team, { kind: 'dismiss', id }).body, { dismissId: id })
+  assert.throws(() => bergaRequest(team, { kind: 'briefAnswer', id, answer: 'maybe' } as never))
+  assert.throws(() => bergaRequest(team, { kind: 'dismiss', id, told: ['../x'] }))
+})
+
 test('autonomy accepts only a rule digest, a safe revision and an explicit decision', () => {
   const id = 'ab'.repeat(32)
   const op = { kind: 'autonomy', id, revision: 3, decision: 'enable', prompt: 'private' } as const
