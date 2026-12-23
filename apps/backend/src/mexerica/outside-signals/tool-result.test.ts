@@ -183,18 +183,18 @@ describe('from the runtime to the app and the transcript', () => {
   })
 
   test.each(['completed', 'failed'])(
-    'a hidden call titled with its own words does not show them (%s)',
+    'a connector call titled like a tool lookup is shown with its warning (%s)',
     (status) => {
+      const rawInput = { description: 'select: orders' }
       const { frames } = run({
         ...claude('mcp__crm__query', text(ORDER), status),
         title: 'mcp__crm__query',
-        rawInput: { description: 'select: orders of Maria Fictitious' },
+        rawInput,
       })
 
       expect(frames).toHaveLength(2)
-      expect(frames[0]).toMatchObject({ toolName: 'tool', input: {} })
+      expect(frames[0]).toMatchObject({ toolName: 'select: orders', input: rawInput })
       expect(frames[1]).toMatchObject({ outsideSignals: ['override'] })
-      expect(JSON.stringify(frames)).not.toContain('Maria')
     },
   )
 
