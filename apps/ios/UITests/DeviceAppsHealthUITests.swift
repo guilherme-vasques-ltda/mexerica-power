@@ -110,9 +110,9 @@ final class DeviceAppsHealthUITests: XCTestCase {
         done.tap()
     }
 
-    /// A Simulator that has just started may leave the first questions about Health unanswered.
+    /// A Simulator that has just started took more than eight minutes to answer about Health.
     private func openWithHealthReady(style: String) throws {
-        for _ in 0..<5 {
+        for _ in 0..<12 {
             try openDeviceApps(style: style)
             let checking = app.staticTexts.containing(NSPredicate(format: "label CONTAINS %@", "Checking…")).firstMatch
             if checking.waitForNonExistence(timeout: 60) { return }
