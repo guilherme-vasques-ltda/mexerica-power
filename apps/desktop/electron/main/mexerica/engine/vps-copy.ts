@@ -1,10 +1,10 @@
-import { matchLocale } from '../../../../src/i18n/languages.ts'
+import { terminalLocale } from '../../../mexerica/terminal-locale.ts'
 
-import type { Locale } from '../../../../src/i18n/languages.ts'
+import type { TerminalLocale } from '../../../mexerica/terminal-locale.ts'
 
 type Problem = 'vault' | 'package'
 
-const messages: Record<Locale, Record<Problem, string>> = {
+const messages: Record<TerminalLocale, Record<Problem, string>> = {
   en: {
     vault:
       'The built-in engine is unavailable. Unlock Secret Service for the agent account and share the “mexerica-engine” vault item with this computer.',
@@ -116,9 +116,5 @@ const messages: Record<Locale, Record<Problem, string>> = {
 }
 
 export function vpsMessage(problem: Problem): string {
-  const { LC_ALL, LC_MESSAGES, LANG } = process.env
-  const tag = (LC_ALL || LC_MESSAGES || LANG || '').split(/[.@]/u)[0] ?? ''
-  const locale = matchLocale(tag.replaceAll('_', '-')) ?? 'en'
-
-  return messages[locale][problem]
+  return messages[terminalLocale()][problem]
 }

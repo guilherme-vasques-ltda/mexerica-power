@@ -6,6 +6,7 @@
     <string name="mexerica_turn_pause_label">Bot berhenti dan membutuhkan Anda</string>
     <string name="mexerica_turn_pause_nothing_lost">Tidak ada yang hilang. Pilih langkah selanjutnya.</string>
     <string name="mexerica_turn_pause_others_decide">Orang yang mengurus Bot ini yang memutuskan. Pesan baru dari Anda juga membuatnya lanjut.</string>
+    <string name="mexerica_turn_pause_away">Bot ini sedang dijeda. Bot akan membalas saat kembali.</string>
     <string name="mexerica_turn_pause_pick">Pilih Bot yang mengambil pekerjaan ini</string>
     <string name="mexerica_turn_pause_back">Kembali</string>
     <string name="mexerica_turn_pause_continue">Lanjutkan</string>
