@@ -67,6 +67,37 @@ describe('the receipt of a turn', () => {
     expect({ type: PROOF_PART, data }).toEqual(fixture as never)
   })
 
+  test('a file named by an address shows only its last part', () => {
+    const names = (file_path: string) =>
+      receipt([call('Write', { file_path, content: 'x' })])?.items.map(({ name }) => name)
+
+    expect(names('https://files.example/pasta/a.pdf?token=abc#x')).toEqual(['a.pdf'])
+    expect(names('https://ana:senha@files.example/?token=abc')).toEqual(['files.example'])
+    expect(names('/home/ana/what?.md')).toEqual(['what?.md'])
+  })
+
+  test('a command of OpenCode counts as done only when it ended well', () => {
+    const run = (title: string, exit: number) => {
+      const id = `shell-${String(++next)}`
+      const rawInput = { command: title }
+
+      return [
+        update(id, { sessionUpdate: 'tool_call', title: 'bash', status: 'pending', rawInput: {} }),
+        update(id, {
+          sessionUpdate: 'tool_call_update',
+          title,
+          kind: 'execute',
+          status: 'completed',
+          rawInput,
+          rawOutput: { output: '', metadata: { exit } },
+        }),
+      ]
+    }
+
+    expect(receipt([run('pnpm build', 0)])).toMatchObject({ done: { commands: 1 }, failed: 0 })
+    expect(receipt([run('pnpm build', 2)])).toMatchObject({ done: { commands: 0 }, failed: 1 })
+  })
+
   test('a turn with no calls, or with only the Bot’s bookkeeping, has none', () => {
     expect(receipt([])).toBeUndefined()
     expect(

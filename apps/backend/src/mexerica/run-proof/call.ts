@@ -60,6 +60,8 @@ export function callRole(
   chats: readonly string[],
 ): CallRole | null {
   const fields = fieldsOf(input)
+  // The command line itself is never the name of a tool.
+  if (update.mcpToolId && update.mcpToolId === fields.command) return { kind: 'command' }
   const own = nuphosToolName(update.mcpToolId ?? update.acpCall?.tool)
   const name = (own ?? update.acpCall?.tool ?? update.title).toLowerCase()
 
@@ -95,6 +97,18 @@ function shortName(value: string): string | undefined {
 /** What the call was about: a key to tell it from another, and the only name that is shown. */
 export type Subject = { key: string; name?: string }
 
+/** The last part of a path. An address gives no more than that: not its sign-in, query or fragment. */
+function fileName(path: string): string {
+  const address = /^[a-z][a-z\d+.-]+:\/\//iu.test(path)
+  const url = address ? URL.parse(path) : null
+
+  return (
+    (address ? (url?.pathname ?? '') : path).split(/[\\/]/u).findLast(Boolean) ??
+    url?.hostname ??
+    ''
+  )
+}
+
 function filePaths(update: ToolUpdate, input: Fields): string[] {
   const direct = input.file_path ?? input.filePath ?? input.path
 
@@ -112,7 +126,7 @@ export function subjectsOf(update: ToolUpdate, input: unknown, { kind }: CallRol
   if (kind === 'file')
     return filePaths(update, fields).map((path) => ({
       key: path,
-      name: shortName(path.split(/[\\/]/u).findLast(Boolean) ?? ''),
+      name: shortName(fileName(path)),
     }))
   if (kind === 'page' && typeof fields.url === 'string') {
     const url = URL.parse(fields.url)

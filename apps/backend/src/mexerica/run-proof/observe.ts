@@ -25,8 +25,12 @@ const badExit = (value: unknown) => typeof value === 'number' && value !== 0
 function saysFailed(output: unknown): boolean {
   const outer = fieldsOf(output)
 
-  return [outer, fieldsOf(outer.result)].some(
-    (one) => one.isError === true || badExit(one.exitCode) || badExit(one.exit_code),
+  // OpenCode says how a command ended in `metadata.exit`.
+  return (
+    badExit(fieldsOf(outer.metadata).exit) ||
+    [outer, fieldsOf(outer.result)].some(
+      (one) => one.isError === true || badExit(one.exitCode) || badExit(one.exit_code),
+    )
   )
 }
 
