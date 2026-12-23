@@ -9120,6 +9120,7 @@
   "Sharding": "শেয়ারিং",
   "Sharding metadata is unavailable to this database account or deployment. Nuphos does not request elevated privileges to discover it.": "এই ডাটাবেস অ্যাকাউন্ট বা স্থাপনায় মেটাডেটা ভাগ করা অনুপলব্ধ। Nuphos এটি আবিষ্কার করার জন্য উন্নত বিশেষাধিকারের অনুরোধ করে না।",
   "Share": "শেয়ার করুন",
+  "Share of total": "মোটের অংশ",
   "Share computers with your teammates": "আপনার সতীর্থদের সাথে কম্পিউটার শেয়ার করুন",
   "Share document": "নথি ভাগ করুন",
   "Share entry": "শেয়ার এন্ট্রি",

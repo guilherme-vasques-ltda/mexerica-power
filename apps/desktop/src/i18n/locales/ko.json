@@ -9120,6 +9120,7 @@
   "Sharding": "샤딩",
   "Sharding metadata is unavailable to this database account or deployment. Nuphos does not request elevated privileges to discover it.": "이 데이터베이스 계정 또는 배포에서는 샤딩 메타데이터를 사용할 수 없습니다. Nuphos는 이를 확인하기 위해 상위 권한을 요청하지 않습니다.",
   "Share": "공유",
+  "Share of total": "비율",
   "Share computers with your teammates": "팀원과 컴퓨터 공유",
   "Share document": "문서 공유",
   "Share entry": "기록 공유",

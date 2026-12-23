@@ -9120,6 +9120,7 @@
   "Sharding": "Fragmentação",
   "Sharding metadata is unavailable to this database account or deployment. Nuphos does not request elevated privileges to discover it.": "Os metadados de sharding não estão disponíveis para esta conta de base de dados ou deployment. O Nuphos não solicita privilégios elevados para obtê-los.",
   "Share": "Partilhar",
+  "Share of total": "Parte do total",
   "Share computers with your teammates": "Partilhe computadores com seus colegas",
   "Share document": "Partilhar documento",
   "Share entry": "Partilhar registo",

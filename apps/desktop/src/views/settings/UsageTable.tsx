@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { t } from '../../i18n'
 
 import {
@@ -41,7 +42,7 @@ export function UsageTable({
       >
         <span role="columnheader">{usageGroupLabel(group)}</span>
         {heading(t('Total'))}
-        {heading(t('Share'))}
+        {heading(t('Share of total'))}
         {heading(t('vs previous'))}
         {heading(t('Input'))}
         {heading(t('Output'))}

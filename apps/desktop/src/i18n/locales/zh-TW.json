@@ -9120,6 +9120,7 @@
   "Sharding": "分片",
   "Sharding metadata is unavailable to this database account or deployment. Nuphos does not request elevated privileges to discover it.": "此資料庫帳號或部署無法取得分片中繼資料。Nuphos 不會為了探索它而要求提高權限。",
   "Share": "分享",
+  "Share of total": "占比",
   "Share computers with your teammates": "與隊友共用電腦",
   "Share document": "分享文件",
   "Share entry": "分享記錄",

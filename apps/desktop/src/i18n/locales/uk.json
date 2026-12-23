@@ -9120,6 +9120,7 @@
   "Sharding": "Шардинг",
   "Sharding metadata is unavailable to this database account or deployment. Nuphos does not request elevated privileges to discover it.": "Метадані сегментування недоступні для цього облікового запису бази даних або розгортання. Nuphos не вимагає підвищених привілеїв для його виявлення.",
   "Share": "Поділіться",
+  "Share of total": "Частка",
   "Share computers with your teammates": "Поділіться комп’ютерами зі своїми товаришами по команді",
   "Share document": "Поділитися документом",
   "Share entry": "Поділитися записом",
