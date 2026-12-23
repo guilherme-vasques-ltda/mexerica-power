@@ -158,10 +158,14 @@ export class LiveOperator {
 
   private async decide(utterance: Utterance, task: string | null) {
     this.routed = utterance.revision
-    this.working++
     const card = this.cards.card?.id ?? null
     const words = this.unsent.upTo(utterance, this.cards.readWhole()?.at)
     const said = await Promise.all(words.map(({ text }) => forProvider(text, 'request')))
+
+    // A plain yes or no needs nobody to understand it: it counts at once, even right before hanging up.
+    if (card && !utterance.echo && bareAnswer(utterance.text))
+      return this.answered(card, utterance, task, said.join(' '))
+    this.working++
     const ask = { said, card, action: this.tasks.get(task ?? '') }
     const proposal = await Promise.resolve(ask)
       .then((asked) => this.options.router(asked))
