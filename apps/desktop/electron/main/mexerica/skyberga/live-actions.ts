@@ -73,6 +73,9 @@ type Deps = {
   openExternal: (url: string) => Promise<void>
 }
 
+/** Whether this is still the window a key or a scroll was meant for. */
+export type StillThere = (surface: Surface) => Promise<boolean>
+
 /** An app or a site can take longer to come to the front than a button to answer. */
 const OPEN_WATCH = { watchMs: 4000, pollMs: 250 }
 /** The reading before a key or a scroll never holds it for longer than this. */
@@ -106,6 +109,7 @@ export function createLiveDirect(deps: Deps) {
     grant: SkybergaGrant,
     input: QuickInput | LiveKeysInput,
     signal: AbortSignal,
+    there?: StillThere,
   ): Promise<LiveDirectResult> {
     if (grant.mode !== 'act') return 'act_only'
     const admitted = deps.checkCapture(grant)
@@ -128,6 +132,7 @@ export function createLiveDirect(deps: Deps) {
       pauseFor(TRACE_MS, signal).then(() => null),
     ])
 
+    if (there && !(await there(surface))) return 'target_changed'
     // The page and the focus may change during that reading, so every lock is read after it.
     if (!ready(grant, signal)) return 'live_paused'
     const again = deps.checkCapture(grant)
@@ -230,15 +235,16 @@ export function createLiveDirect(deps: Deps) {
     step: LiveDirectStep,
     grant: SkybergaGrant,
     signal: AbortSignal,
+    there?: StillThere,
   ): Promise<LiveDirectResult> => {
     if (!ready(grant, signal)) return grant.mode === 'show' ? 'act_only' : 'live_paused'
     switch (step.action) {
       case 'keys':
         return isLiveShortcut(step.keys)
-          ? frontWindow(grant, { action: 'live_keys', keys: step.keys }, signal)
+          ? frontWindow(grant, { action: 'live_keys', keys: step.keys }, signal, there)
           : 'invalid_request'
       case 'window_scroll':
-        return frontWindow(grant, step, signal)
+        return frontWindow(grant, step, signal, there)
       case 'open_app':
         return app(grant, step.app, false, signal)
       case 'switch_app':
@@ -253,8 +259,13 @@ export function createLiveDirect(deps: Deps) {
 export function liveDirectTool(deps: Deps) {
   const direct = createLiveDirect(deps)
 
-  return async (step: LiveDirectStep, grant: SkybergaGrant, signal: AbortSignal) => {
-    const result = await direct(step, grant, signal)
+  return async (
+    step: LiveDirectStep,
+    grant: SkybergaGrant,
+    signal: AbortSignal,
+    there?: StillThere,
+  ) => {
+    const result = await direct(step, grant, signal, there)
 
     return result === 'done' ? toolDone : refused(result)
   }

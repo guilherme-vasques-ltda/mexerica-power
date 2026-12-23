@@ -24,6 +24,9 @@ export const stepsToolDefinition = {
     'failed: nothing left for that step; read screen and try another way. ' +
     'uncertain: it may have happened; look at screen and never send it again unless you can see ' +
     'that it did not go. cancelled: the person said no; do not try again. ' +
+    'A failed step with target_changed means the window is not the one the steps were in, or no ' +
+    'longer shows the same thing: make sure from screen that it is the right one, or go back to ' +
+    'it, before sending anything. ' +
     'stopped: the person stopped it or wrote something new; read that before doing what is left. ' +
     "locked is a password, Vault or payment place: that part is the person's, so tell them.",
   inputSchema: {
@@ -122,7 +125,8 @@ export async function handleSkybergaSteps(params: Params) {
     steps.length > MAX_STEPS
   )
     return toolError('invalid_command')
-  const deadline = now() + ANSWER_MS
+  const asked = now()
+  const deadline = asked + ANSWER_MS
 
   try {
     const link = await resolveLink(ctx, device)
@@ -135,7 +139,13 @@ export async function handleSkybergaSteps(params: Params) {
 
     if (id === undefined) {
       id = randomUUID()
-      const started = await link.request('steps', { grant: link.grant, turnId, work: id, steps })
+      const started = await link.request('steps', {
+        grant: link.grant,
+        turnId,
+        work: id,
+        steps,
+        asked,
+      })
 
       if (!reportOf(started)) return toolError('invalid_command')
     }

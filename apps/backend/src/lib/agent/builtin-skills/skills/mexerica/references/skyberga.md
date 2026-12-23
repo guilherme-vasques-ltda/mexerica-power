@@ -20,13 +20,14 @@ With **Allow the modes that act** on (the default), every session starts in **Ac
 ## Asking for Several Things at Once
 Type one request in the panel that crosses apps and sites ("fill in the form, tell Ana it is done, write it in my note") and the Bot does all of it, one step after another, without asking at each step.
 - **It waits for a slow screen** and tries again once when nothing was sent. If a step still does not work, the Bot reads the window and looks for another way.
-- **Pause keeps your place.** Continue goes on from the step that was next.
+- **Pause keeps your place.** Continue goes on from the step that was next. If something else is open by then, the Bot looks at the screen again before going on.
+- **It stays in the right window.** A step only happens in the window the steps were in. If you open another app or another conversation, also during the three seconds, nothing is sent or deleted there: the Bot looks again and decides.
 - **Three seconds before sending or deleting for good.** It goes on by itself unless you press `Esc` or pause. Several sends in one request share one wait. If you ask only to write something, it stays written and is not sent.
 - **It never sends twice on a doubt.** When it cannot confirm that something went out, it stops and tells you instead of sending again.
 - **Change your mind midway:** stop the Bot, or write to it while it works, and the steps still left are dropped right away. The Bot then reads what you wrote.
 - **Scroll until you say so:** "keep scrolling until I say stop" goes on until you pause it, or the page ends.
 - A new request takes the place of what was left of the one before.
-- The Bot gets the names of the buttons and fields of the window in front, never passwords or what is typed in them. In the panel it still stops at the fixed lock.
+- The Bot gets the title of the window in front, the names of its buttons and fields, and texts it shows, which can include parts of a conversation or a page. It never gets passwords or what is typed in a field. In the panel it still stops at the fixed lock.
 - Needs Act or Background, **Open and use apps** on, and an up-to-date Mexerica on the computer.
 
 ## Features Inside Skyberga

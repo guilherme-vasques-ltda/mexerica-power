@@ -16,6 +16,7 @@ import type { VisualConfirmation } from './overlay-host.ts'
 
 import { AX_GEOMETRY_TTL_MS, isFreshGeometry } from './geometry.ts'
 import { watchFor, windowTrace } from './step-evidence.ts'
+import { placeOf } from './window-view.ts'
 
 /** What is left for the executor to start and write. With less, the control is read again. */
 const MIN_WRITE_MS = 150
@@ -179,6 +180,7 @@ export function createActionRunner(options: Options) {
       identity: ax.identity,
       elementToken: ax.token,
       redactedSummary,
+      place: () => placeOf(state),
       geometryExpiresAt: ax.geometryExpiresAt,
       lock: ax.lock ?? confirmReason({ url: updated.browser?.url }),
     }

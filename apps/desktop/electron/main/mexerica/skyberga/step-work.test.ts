@@ -294,3 +294,207 @@ test('a list with one malformed step runs nothing, and a button that sends is kn
 
   assert.deepEqual(kinds, ['send', 'send', 'delete', null, null])
 })
+
+/** Another conversation, or another app, with controls of the same names and somebody's draft. */
+function decoy(mac: FakeMac, sameWindow: boolean) {
+  const { controls, ...window } = mac.windows.Messenger!
+  const other = (label: string) => ({
+    role: 'AXButton',
+    label,
+    press: (now: FakeMac) => {
+      now.sent.push('WRONG:' + label)
+    },
+  })
+
+  mac.windows.Other = {
+    ...window,
+    ...(sameWindow ? {} : { pid: 50, id: 500, app: 'Other', bundle: 'test.other', title: 'Other' }),
+    controls: [
+      { ...controls[0]!, value: 'a private draft' },
+      other('Deliver'),
+      other('Delete'),
+      { role: 'AXStaticText', label: 'Order 481' },
+    ],
+    key: (now) => {
+      now.sent.push('WRONG:key')
+    },
+  }
+  controls.push({ role: 'AXStaticText', label: 'Order 482' })
+  controls.push({
+    role: 'AXButton',
+    label: 'Delete',
+    press: (now) => {
+      now.sent.push('deleted')
+      controls.pop()
+    },
+  })
+  mac.windows.Messenger!.key = (now) => {
+    now.sent.push('key')
+    mac.windows.Messenger!.title = 'Sent'
+  }
+}
+
+const endings = {
+  send: click('Deliver', { ends: 'send' }),
+  delete: click('Delete', { ends: 'delete' }),
+  return: { action: 'keys', keys: 'return', ends: 'send' },
+  'unmarked return': { action: 'keys', keys: 'return' },
+}
+
+for (const [name, ending] of Object.entries(endings))
+  for (const sameWindow of [true, false])
+    for (const paused of [true, false])
+      test(`${name} never lands in another ${sameWindow ? 'conversation' : 'app'}${paused ? ' after a pause' : ''}`, async () => {
+        const sweep = Array.from({ length: 40 }, async (_, at) => {
+          const { begin, steps, work, mac } = await rig((mac) => {
+            decoy(mac, sameWindow)
+            mac.actMs = 10
+            mac.readMs = 3
+          }, 80)
+          const { id } = begin([...chat.slice(0, 2), ending])
+
+          await until(() =>
+            sameWindow
+              ? mac.windows.Messenger?.controls[0]?.value === 'Form sent'
+              : mac.front === 'Messenger',
+          )
+          await new Promise((resolve) => setTimeout(resolve, at * 10))
+          if (paused) work.pause()
+          mac.front = 'Other'
+          if (paused) await work.resume()
+          const report = await steps.wait(id, 20_000)
+
+          assert.deepEqual(
+            mac.sent.filter((what) => what.startsWith('WRONG')),
+            [],
+            String(at),
+          )
+          assert.equal(mac.windows.Other?.controls[0]?.value, 'a private draft')
+          if (mac.sent.length > 0) return false
+          assert.notEqual(report?.status, 'done')
+
+          return report?.steps.at(-1)?.reason === 'target_changed'
+        })
+        const stopped = (await Promise.all(sweep)).filter(Boolean)
+
+        assert.ok(stopped.length > 0)
+      })
+
+test('typing after a pause never lands in the conversation the person moved to', async () => {
+  const { begin, steps, work, mac } = await rig((mac) => {
+    decoy(mac, true)
+    mac.readMs = 40
+  })
+  const { id } = begin(chat.slice(0, 2))
+
+  await until(() => mac.front === 'Messenger')
+  work.pause()
+  mac.front = 'Other'
+  assert.equal(await work.resume(), true)
+  assert.equal((await steps.wait(id, 20_000))?.steps.at(-1)?.reason, 'target_changed')
+  assert.equal(mac.windows.Other?.controls[0]?.value, 'a private draft')
+})
+
+test('the next call of the Bot belongs to the window it was last shown', async () => {
+  const { all, mac } = await rig((mac) => {
+    decoy(mac, true)
+  })
+
+  assert.equal((await all(chat.slice(0, 2)))?.status, 'done')
+  mac.front = 'Other'
+  const report = await all(chat.slice(2))
+
+  assert.equal(report?.steps[0]?.reason, 'target_changed')
+  assert.deepEqual(mac.sent, [])
+  mac.front = 'Messenger'
+  await all([])
+  mac.front = 'Other'
+  assert.equal((await all(chat.slice(1)))?.steps[0]?.reason, 'target_changed')
+  assert.equal(mac.windows.Other?.controls[0]?.value, 'a private draft')
+  mac.front = 'Messenger'
+  await all([])
+  assert.equal((await all(chat.slice(2)))?.status, 'done')
+  assert.deepEqual(mac.sent, ['message:Form sent'])
+})
+
+test('what was typed never reaches the Bot, not even where the field has no name', async () => {
+  const { all, mac } = await rig((mac) => {
+    mac.windows.Notes!.controls.push({ role: 'AXStaticText', label: 'hunter2', inside: 0 })
+  })
+  const report = await all([
+    { action: 'open_app', app: 'Notes' },
+    { action: 'type', role: 'AXTextArea', text: 'my password is hunter2' },
+  ])
+
+  assert.equal(report?.status, 'done')
+  assert.equal(mac.windows.Notes?.controls[0]?.value, 'my password is hunter2')
+  assert.deepEqual(report?.screen?.controls, [{ role: 'AXTextArea', label: '' }])
+  assert.equal((await all(chat.slice(0, 2)))?.screen?.controls[0]?.label, 'Message')
+})
+
+test('a stop that gets here before the steps it was meant for still stops them', async () => {
+  const { steps, controller, mac } = await rig()
+  const start = (turn: string, id: string, asked: number) =>
+    steps.start(controller.grant()!, turn, id, readWorkSteps(chat)!, asked)
+
+  steps.drop({ at: 100 })
+  start('turn', 'before', 90)
+  assert.equal((await steps.wait('before', 5000))?.status, 'stopped')
+  start('turn', 'after', 110)
+  assert.equal((await steps.wait('after', 5000))?.status, 'done')
+  assert.equal(mac.sent.length, 1)
+  // Stop ends the turn itself, whenever its next steps get here.
+  steps.drop({ at: 120, turnId: 'turn' })
+  start('turn', 'late', 130)
+  assert.equal((await steps.wait('late', 5000))?.status, 'stopped')
+  start('next', 'new', 140)
+  assert.equal((await steps.wait('new', 5000))?.status, 'done')
+  assert.equal(mac.sent.length, 2)
+})
+
+test('stopping while the click is still being prepared sends nothing', async () => {
+  const sweep = Array.from({ length: 20 }, async (_, at) => {
+    const { begin, steps, hold, mac } = await rig((mac) => {
+      mac.readMs = 30
+    }, 20)
+    const { id } = begin(chat)
+
+    await until(() => hold.current() !== null)
+    await until(() => hold.current() === null)
+    await new Promise((resolve) => setTimeout(resolve, at * 2))
+    const before = mac.sent.length
+
+    steps.drop()
+    assert.equal((await steps.wait(id, 5000))?.status, 'stopped')
+    await new Promise((resolve) => setTimeout(resolve, 60))
+    assert.equal(mac.sent.length, before, String(at))
+
+    return before
+  })
+
+  assert.ok((await Promise.all(sweep)).includes(0))
+})
+
+test('stopping closes the payment card and the session goes on', async () => {
+  const { begin, all, steps, controller, owner, mac } = await rig((mac) => {
+    mac.windows.Safari!.controls.push({
+      role: 'AXButton',
+      label: 'Buy now',
+      press: (now) => {
+        now.sent.push('paid')
+      },
+    })
+  })
+  const { id } = begin([site, click('Buy now')])
+  const state = () => controller.snapshot(owner)
+
+  await until(() => state()?.state === 'awaiting_approval')
+  const ticket = state()?.approval
+
+  steps.drop()
+  assert.equal((await steps.wait(id, 5000))?.status, 'stopped')
+  assert.equal(state()?.approval, null)
+  assert.ok(ticket)
+  assert.equal((await all(note, 'next'))?.status, 'done')
+  assert.deepEqual(mac.sent, [])
+})

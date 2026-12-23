@@ -155,12 +155,14 @@ export async function fakeSession(
       scale: 2,
       appName: window.app,
       windowTitle: window.title,
-      nodes: window.controls.map(({ role, label, inside }, index) => ({
+      nodes: window.controls.map(({ role, label, value, inside }, index) => ({
         index,
         parent_index: inside ?? null,
         depth: inside === undefined ? 0 : 1,
         role,
-        label,
+        // As the driver does: a field with no name of its own gets what was typed in it.
+        label: label ?? value,
+        ...(role.startsWith('AXText') && { title: label }),
         frame: { x: 10, y: 10 + index * 30, width: 200, height: 20 },
         element_token: id + ':' + String(index),
       })),
@@ -298,12 +300,12 @@ export async function fakeSession(
       )
     },
     snapshot,
-    direct: async (step, grant, signal) => {
-      const result = await direct(step, grant, signal)
+    direct: async (step, grant, signal, there) => {
+      const result = await direct(step, grant, signal, there)
 
       return result === 'done' ? toolDone : refused(result)
     },
-    submit: (intent) => controller.run(intent),
+    submit: (intent, _turnId, only) => controller.run(intent, only),
     finishTurn: () => {},
     signalFor: (grant) => controller.signalFor(grant),
   })

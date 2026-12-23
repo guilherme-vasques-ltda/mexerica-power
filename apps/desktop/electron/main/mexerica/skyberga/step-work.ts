@@ -2,10 +2,13 @@
 // Work in several steps across apps. It keeps what is left to do, waits out a pause, gives a slow
 // screen time to catch up and stops only when it is done or no longer knows what happened.
 import { pauseFor } from './step-evidence.ts'
+import { createStepPlace, opens } from './step-place.ts'
 
 import type { EndingKind, SkybergaHold } from './hold.ts'
 import type { SkybergaWork } from './work.ts'
-import type { WindowView } from './window-view.ts'
+import type { SurfaceIdentity } from './safety-gate.ts'
+import type { Place } from './step-place.ts'
+import type { Sight, WindowView } from './window-view.ts'
 import type { WorkStep } from './work-step.ts'
 import type { ToolOutcome, ToolRefusal } from '../../skyberga/live/live-transport.ts'
 import type { SkybergaGrant } from '../../../../../../packages/skyberga/src/v1.3.ts'
@@ -34,10 +37,13 @@ type Deps = {
     grant: SkybergaGrant,
     turnId: string,
     signal: AbortSignal,
+    place: Place | null,
   ) => Promise<StepResult>
+  /** The window in front, or null while there is none that may be worked on. */
+  here: (grant: SkybergaGrant) => SurfaceIdentity | null
   /** Waits for the control a step names to show up. False when it never did. */
   appears: (step: WorkStep, grant: SkybergaGrant, signal: AbortSignal) => Promise<boolean>
-  look: (grant: SkybergaGrant, signal: AbortSignal) => Promise<WindowView | null>
+  look: (grant: SkybergaGrant, signal: AbortSignal) => Promise<Sight | null>
 }
 
 type Job = {
@@ -62,15 +68,16 @@ const MAY_BE_LATE: ReadonlySet<ToolRefusal> = new Set([
 const SCROLL_PAUSE_MS = 350
 const SCROLL_MAX_MS = 10 * 60_000
 
-const opens = ({ direct }: WorkStep) =>
-  direct?.action === 'open_app' || direct?.action === 'switch_app' || direct?.action === 'open_url'
-
 export function createStepWork(deps: Deps) {
   let job: Job | null = null
   /** The last text typed, and the sends nobody could confirm: neither is ever sent twice. */
   let typed = ''
   let doubtful = new Set<string>()
   let session = ''
+  /** What the Bot was last shown: its next steps are meant for that window. */
+  let shown: { turnId: string; place: Place } | null = null
+  /** The last time the person stopped the Bot or wrote to it, and the turns stopped for good. */
+  const dropped = { at: -1, turns: new Set<string>() }
 
   const sendKey = (step: WorkStep) => JSON.stringify([step.direct, step.selector, step.step, typed])
 
@@ -78,7 +85,16 @@ export function createStepWork(deps: Deps) {
     const cleared = new Set<EndingKind>()
     /** Typing nobody could confirm since the last app was opened. */
     let textInDoubt = false
+    const look = () => deps.look(current.grant, signal).catch(() => null)
+    const place = createStepPlace({
+      steps: current.steps,
+      shown: shown?.turnId === current.turnId ? shown.place : null,
+      here: () => deps.here(current.grant),
+      look,
+      appears: (step) => deps.appears(step, current.grant, signal),
+    })
 
+    shown = null
     for (const [index, step] of current.steps.entries()) {
       const report = (status: StepReport['status'], reason?: ToolRefusal) => {
         current.report.steps.push({ index, status, ...(reason && { reason }) })
@@ -89,6 +105,12 @@ export function createStepWork(deps: Deps) {
 
         return 'uncertain'
       }
+      const lost = place.lost(index)
+      const changed = (): Ending => {
+        report('failed', 'target_changed')
+
+        return 'failed'
+      }
       let late = false
       const scrollUntil = performance.now() + SCROLL_MAX_MS
 
@@ -97,6 +119,17 @@ export function createStepWork(deps: Deps) {
 
         if (!go) return 'stopped'
         current.grant = go.grant
+        if (lost) return changed()
+        const still = await place.check(index, go.lookAgain && !step.keepsGoing)
+
+        if (signal.aborted) return 'stopped'
+        if (still === 'changed') return changed()
+        if (still === 'unreadable') {
+          if (deps.work.paused()) continue
+          report('failed', 'screen_unavailable')
+
+          return 'failed'
+        }
         if (step.ends && !cleared.has(step.ends)) {
           const kind = step.ends
           const count = current.steps.slice(index).filter(({ ends }) => ends === kind).length
@@ -112,7 +145,13 @@ export function createStepWork(deps: Deps) {
           cleared.add(kind)
         }
         const { generation } = current.grant
-        const { outcome, sent } = await deps.run(step, current.grant, current.turnId, signal)
+        const { outcome, sent } = await deps.run(
+          step,
+          current.grant,
+          current.turnId,
+          signal,
+          place.of(index),
+        )
 
         if (signal.aborted) {
           if (sent) report('uncertain')
@@ -134,6 +173,7 @@ export function createStepWork(deps: Deps) {
           report('done')
           if (opens(step)) textInDoubt = false
           if (step.step?.action === 'type_text') typed = step.step.args.text
+          await place.settle(index)
           break
         }
         const { reason } = outcome
@@ -144,6 +184,8 @@ export function createStepWork(deps: Deps) {
           if (!after) return 'stopped'
           // A pause cut it before anything was sent, so it is still the next step.
           if (after.grant.generation !== generation) continue
+          current.grant = after.grant
+          if (reason === 'target_changed' && (await place.gone(index))) return changed()
           if (!late && MAY_BE_LATE.has(reason)) {
             late = true
             if (await deps.appears(step, current.grant, signal)) continue
@@ -158,6 +200,7 @@ export function createStepWork(deps: Deps) {
         }
         if (reason === 'unconfirmed' && !step.ends) {
           report('unconfirmed')
+          await place.settle(index)
           break
         }
         if (step.ends) doubtful.add(sendKey(step))
@@ -175,7 +218,14 @@ export function createStepWork(deps: Deps) {
     // Esc during the countdown also pauses: the answer does not wait for Continue.
     const go = deps.work.paused() ? null : await deps.work.checkpoint(current.grant, signal)
 
-    if (go) current.report.screen = await deps.look(go.grant, signal).catch(() => null)
+    const sight = go && (await deps.look(go.grant, signal).catch(() => null))
+
+    if (sight) {
+      const { screen, window, content } = sight
+
+      current.report.screen = screen
+      shown = { turnId: current.turnId, place: { window, content } }
+    }
     current.report.status = ending ?? 'done'
   }
 
@@ -188,8 +238,15 @@ export function createStepWork(deps: Deps) {
     /**
      * Starts the steps, or returns the same work when the request is repeated. A new request from
      * the person takes the place of what was left. Null while this turn's work is still running.
+     * `asked` is when the server got the request, on the same clock as `drop`.
      */
-    start(grant: SkybergaGrant, turnId: string, id: string, steps: readonly WorkStep[]) {
+    start(
+      grant: SkybergaGrant,
+      turnId: string,
+      id: string,
+      steps: readonly WorkStep[],
+      asked = Infinity,
+    ) {
       if (job?.id === id) return reported(job)
       if (job?.report.status === 'running' && job.turnId === turnId) return null
       const ended = deps.work.signal(grant.sessionId)
@@ -206,6 +263,9 @@ export function createStepWork(deps: Deps) {
       // Only the person can ask for the same send again.
       if (previous && previous.turnId !== turnId) doubtful = new Set()
       const abort = new AbortController()
+
+      // A stop can get here before the steps it was meant for.
+      if (asked <= dropped.at || dropped.turns.has(turnId)) abort.abort()
       const next: Job = {
         id,
         turnId,
@@ -224,7 +284,9 @@ export function createStepWork(deps: Deps) {
       return reported(next)
     },
     /** The person stopped the Bot or wrote something new: what is left is not wanted as it was. */
-    drop() {
+    drop({ at, turnId }: { at?: number; turnId?: string } = {}) {
+      dropped.at = Math.max(dropped.at, at ?? -1)
+      if (turnId !== undefined) dropped.turns = new Set([...dropped.turns, turnId].slice(-20))
       job?.abort.abort()
     },
     /** The report once the work ends, or how far it got when `ms` is up. */

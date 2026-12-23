@@ -31,6 +31,8 @@ export function matches(owner: SessionOwner, other: SessionOwner | null) {
 const STEPS_WAIT_MS = 15_000
 const isTurnId = (value: unknown): value is string =>
   typeof value === 'string' && /^[a-zA-Z0-9._:-]{1,128}$/.test(value)
+const isMoment = (value: unknown): value is number =>
+  typeof value === 'number' && Number.isSafeInteger(value)
 
 type Options = {
   runtime: ReturnType<typeof createSkybergaRuntime>
@@ -104,17 +106,21 @@ export function desktopRequest(options: Options) {
           !isSkybergaGrant(body.grant) ||
           !sameGrant(grant, body.grant) ||
           !isTurnId(body.turnId) ||
-          !isTurnId(body.work)
+          !isTurnId(body.work) ||
+          !isMoment(body.asked)
         )
           return null
 
-        return options.steps.start(grant, body.turnId, body.work, steps)
+        return options.steps.start(grant, body.turnId, body.work, steps, body.asked)
       }
       // The grant changes at each pause, so the work itself is what is asked for.
       case 'steps-wait':
         return isTurnId(body.work) ? (options.steps?.wait(body.work, STEPS_WAIT_MS) ?? null) : null
       case 'steps-stop':
-        options.steps?.drop()
+        options.steps?.drop({
+          ...(isMoment(body.at) && { at: body.at }),
+          ...(isTurnId(body.turnId) && { turnId: body.turnId }),
+        })
 
         return true
       case 'ink-frame':

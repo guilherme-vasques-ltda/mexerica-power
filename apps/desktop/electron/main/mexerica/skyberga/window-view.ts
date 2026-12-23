@@ -1,11 +1,14 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // What the Bot is told of the window in front: names of controls, never values, passwords or pixels.
+import { createHash } from 'node:crypto'
+
 import { redactAxLabel } from './decision-client.ts'
 
 import type { AxSnapshot } from './ax-resolver.ts'
+import type { SurfaceIdentity } from './safety-gate.ts'
 
 const MAX_CONTROLS = 150
-const NAMELESS = new Set(['AXTextField', 'AXTextArea', 'AXComboBox', 'AXSearchField'])
+const FIELDS = new Set(['AXTextField', 'AXTextArea', 'AXComboBox', 'AXSearchField'])
 
 export type WindowView = {
   app: string
@@ -15,12 +18,78 @@ export type WindowView = {
   more: boolean
 }
 
-export function windowView(snapshot: AxSnapshot): WindowView {
-  const controls = snapshot.nodes.flatMap(({ role, label, title, description, enabled }) => {
-    if (role === 'AXSecureTextField' || enabled === false) return []
-    const name = redactAxLabel(label || title || description || '')
+/** One window as it was at one moment. `content` tells two conversations of one window apart. */
+export type Sight = {
+  screen: WindowView
+  window: SurfaceIdentity
+  content: string
+  /** The content that typing leaves as it is: no fields, and no buttons, which often follow them. */
+  around: string
+}
 
-    return name || NAMELESS.has(role) ? [{ role, label: name }] : []
+const FOLLOWS_TYPING = /Button$|^AXImage$|^AXMenuItem$/
+
+/** Whether a node is inside a field: what was typed shows there too. */
+function insideField({ nodes }: AxSnapshot) {
+  const byIndex = new Map(nodes.map((node) => [node.index, node]))
+
+  return (parent: number | null) => {
+    for (let at = parent, depth = 0; at !== null && depth < 64; depth++) {
+      const node = byIndex.get(at)
+
+      if (!node) return false
+      if (FIELDS.has(node.role) || node.role === 'AXSecureTextField') return true
+      at = node.parent_index
+    }
+
+    return false
+  }
+}
+
+/** Every text of the window, digits too: another order number is another conversation. */
+const contentOf = ({ nodes, windowTitle }: Pick<AxSnapshot, 'nodes' | 'windowTitle'>) =>
+  createHash('sha256')
+    .update(
+      JSON.stringify([
+        windowTitle,
+        nodes.map(({ role, label, title, description }) => [role, label, title, description]),
+      ]),
+    )
+    .digest('hex')
+
+/** The same content as `Sight.content`, only of this window. */
+export const placeOf = (snapshot: AxSnapshot) =>
+  [snapshot.pid, snapshot.window_id, snapshot.surfaceIdentity, contentOf(snapshot)].join(':')
+
+export function sightOf(snapshot: AxSnapshot): Sight {
+  const typed = insideField(snapshot)
+  const nodes = snapshot.nodes.filter(
+    ({ role, parent_index }) =>
+      !FIELDS.has(role) && !FOLLOWS_TYPING.test(role) && !typed(parent_index),
+  )
+
+  return {
+    screen: windowView(snapshot),
+    window: {
+      appPid: snapshot.pid,
+      windowId: snapshot.window_id,
+      identity: snapshot.surfaceIdentity,
+    },
+    content: placeOf(snapshot),
+    around: contentOf({ ...snapshot, nodes }),
+  }
+}
+
+export function windowView(snapshot: AxSnapshot): WindowView {
+  const typed = insideField(snapshot)
+  const controls = snapshot.nodes.flatMap((node) => {
+    const { role, label, title, description, enabled, parent_index } = node
+
+    if (role === 'AXSecureTextField' || enabled === false || typed(parent_index)) return []
+    // The driver gives a field with no name what was typed in it as its label.
+    const name = redactAxLabel((FIELDS.has(role) ? '' : label) || title || description || '')
+
+    return name || FIELDS.has(role) ? [{ role, label: name }] : []
   })
 
   return {
