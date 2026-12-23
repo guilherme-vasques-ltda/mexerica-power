@@ -71,7 +71,8 @@ import java.util.concurrent.CopyOnWriteArrayList
 class QuickTapAndCallScreenTest {
     @get:Rule val compose = createComposeRule()
     private val originals = mutableMapOf<String, OkHttpClient>()
-    private val token = "quick-tap-fixture"
+    /** One per test: what the voice offer remembers belongs to a sign-in. */
+    private val token = "quick-tap-${System.nanoTime()}"
     private val team = Team("64b5f1c2e4b0a1d2c3e4f5a6", "Pomar", role = "ADMINISTRATOR", isOwner = true)
     private val user = NuphosUser(id = "fixture-user", email = "nina@example.test", name = "Nina Prado")
     private val posts = CopyOnWriteArrayList<String>()
@@ -186,7 +187,7 @@ class QuickTapAndCallScreenTest {
                 NuphosTheme { LiveCallHost(session) }
             }
         }
-        compose.waitUntil(20_000) { VoiceOffer.confirmed(token) }
+        compose.waitUntil(20_000) { compose.waitForIdle(); VoiceOffer.confirmed(token) }
     }
 
     @Test fun aCallThatFailedLetsTheScreenSleep() {
