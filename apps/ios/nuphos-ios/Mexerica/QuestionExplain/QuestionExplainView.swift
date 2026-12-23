@@ -42,6 +42,9 @@ struct QuestionExplainView: View {
                     }
                     .buttonStyle(.plain)
                     .accessibilityIdentifier("question.explain")
+                } else {
+                    // The button's place is kept while it is away, so what stands below never moves up.
+                    Color.clear.frame(width: 1, height: 44).accessibilityHidden(true)
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)

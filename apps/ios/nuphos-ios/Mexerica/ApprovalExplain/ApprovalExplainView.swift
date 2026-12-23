@@ -6,9 +6,9 @@ struct ApprovalExplainView: View {
     let onAsk: () async throws -> ApprovalExplanation
 
     @State private var shown: ApprovalExplanation?
-    @State private var pending = false
+    @State var pending = false
     @State private var failed = false
-    @State private var noModel = false
+    @State var noModel = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
@@ -51,6 +51,9 @@ struct ApprovalExplainView: View {
                 }
                 .buttonStyle(.plain)
                 .accessibilityIdentifier("approval.explain")
+            } else {
+                // The button's place is kept while it is away, so what stands below never moves up.
+                Color.clear.frame(width: 1, height: 44).accessibilityHidden(true)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)

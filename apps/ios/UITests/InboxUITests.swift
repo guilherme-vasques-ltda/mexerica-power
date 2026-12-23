@@ -66,6 +66,44 @@ final class InboxUITests: XCTestCase {
         XCTAssertNil(body["answeredIn"], "An answer in the chat says it was given in the Inbox")
     }
 
+    /// Mexerica (MEP-1899): "I don't understand" keeps its place while it is away, so a second tap on the
+    /// same point answers nothing, in a Bot's chat and in the Inbox.
+    func testASecondTapOnExplainAnswersNothingInAChat() throws {
+        try openBotChat(listing: [InboxUITests.row("bot-release", "Release Lead", explainable("bot-release"))])
+        try tapExplainTwice("explain-chat")
+    }
+
+    func testASecondTapOnExplainAnswersNothingInTheInbox() throws {
+        try listQuestions([InboxUITests.row("agent-ops", "Release ops", explainable("agent-ops"))])
+        app = launch(page: "inbox")
+        XCTAssertTrue(listed("Roll out 1.4 to production?").waitForExistence(timeout: 15), "The Inbox did not load")
+        openQuestion("Roll out 1.4 to production?")
+        try tapExplainTwice("explain-inbox")
+    }
+
+    private func explainable(_ session: String) -> [String: Any] {
+        responses["POST /agent/conversations/\(session)/decisions/q-deploy/explain"] = ["status": 200, "body": ["ok": true], "delayMs": 20_000]
+        var ask = (deploy["inputRequests"] as? [[String: Any]])?.first ?? [:]
+        ask["explain"] = ["status": "available"]
+        return ask
+    }
+
+    private func tapExplainTwice(_ name: String) throws {
+        let button = app.buttons["question.explain"]
+        XCTAssertTrue(button.waitForExistence(timeout: 10), "The card has no button")
+        sleep(1) // past the card's entry animation
+        let frame = button.frame
+        let point = app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: frame.minX + 24, dy: frame.maxY - 1))
+        point.tap()
+        point.tap()
+        XCTAssertTrue(app.staticTexts["question.explain.note"].waitForExistence(timeout: 5), "The first tap asked for nothing")
+        sleep(2)
+        shot(name)
+        XCTAssertTrue(app.buttons["Ship it"].exists, "The second tap closed the question")
+        let answers = ((try? String(contentsOf: sent, encoding: .utf8)) ?? "").split(separator: "\n").filter { $0.contains("answer") }
+        XCTAssertEqual(answers, [], "The second tap answered")
+    }
+
     /// #5969: a named chat the backend asks a Bot's questions in shows them, as its push says.
     func testANamedBotChatShowsTheBotsQuestion() throws {
         let ask = (deploy["inputRequests"] as? [[String: Any]])?.first ?? [:]
