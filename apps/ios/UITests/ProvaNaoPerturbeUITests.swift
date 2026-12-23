@@ -43,8 +43,12 @@ final class ProvaNaoPerturbeUITests: XCTestCase {
         for _ in 0..<10 where !(pause.exists && pause.frame.maxY < 700) { app.swipeUp(velocity: .slow) }
         XCTAssertTrue(pause.exists && pause.isHittable, app.debugDescription)
         shot("nao-perturbe-desligado", style)
-        pause.tap()
         let hour = app.buttons["1 hora"].firstMatch
+        // The middle of the row, then its words: which part answers a tap?
+        pause.tap()
+        let middle = hour.waitForExistence(timeout: 4)
+        XCTContext.runActivity(named: "PROVA meio da linha abre o menu: \(middle)") { _ in }
+        if !middle { pause.coordinate(withNormalizedOffset: CGVector(dx: 0.15, dy: 0.5)).tap() }
         XCTAssertTrue(hour.waitForExistence(timeout: 5), app.debugDescription)
         shot("nao-perturbe-opcoes", style)
         hour.tap()
