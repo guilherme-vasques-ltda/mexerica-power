@@ -163,6 +163,8 @@ export type AgentConversation = ConversationTaskState & {
   compactionSummary?: string
   compactionMessageCount?: number
   /** Mexerica (MEP-1551): every cut not undone, whose messages are kept apart (rewind/store.ts). */
+  /** Mexerica: who asked for its last turns, for the owner's Chrome (chrome-extension/asker.ts). */
+  mexericaChromeAsks?: import('@/mexerica/chrome-extension/asker').ChromeAsk[]
   mexericaRewinds?: import('@/mexerica/rewind/store').RewindMark[]
   /** Mexerica (MEP-1551): when a rewind, or its undo, last ended the agent's session here. */
   mexericaRewoundAt?: Date

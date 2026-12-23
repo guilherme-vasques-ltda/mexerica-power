@@ -48,6 +48,7 @@ import { nativeChatGrant } from '@/mexerica/engine/topic-turn'
 import { IDLE_COMPACTION_SOURCE } from '@/mexerica/idle-compaction/policy'
 import { brandForModel, brandServerText } from '@/mexerica/model-brand'
 import { modelContextText } from '@/mexerica/model-context'
+import { stampChromeAsk } from '@/mexerica/chrome-extension/asker'
 import { ownRequestOf } from '@/mexerica/own-request/own-request'
 import { settleOwnerRequest, turnQueue, typedByOwner } from '@/mexerica/owner-typed'
 import { voicePrompt } from '@/mexerica/voice/relay/restricted-context'
@@ -417,6 +418,13 @@ export async function preparePreviewTurn(
 
   if (carried.some(searchNotice)) throw publicSearchUnavailable()
   const delivered = [...deliveredInputs, ...carried]
+
+  await stampChromeAsk(
+    { sessionId, teamId, turnKey: requestId, userId, resumed: Boolean(args.resume) },
+    delivered,
+  ).catch((err: unknown) => {
+    traceAgentChatError('agent.chat.chrome_ask.error', err, args.run.trace, {})
+  })
 
   // Mexerica: a turn any of whose inputs was said in a live call is a voice turn (voice/relay/origin.ts).
   const heldForVoice = await settleVoiceTurn(

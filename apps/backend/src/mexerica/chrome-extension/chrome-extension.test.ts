@@ -185,9 +185,9 @@ describe('chrome extension hub & tool', () => {
       expect(JSON.stringify(result)).not.toContain('Inbox')
     }
     expect(sent).toHaveLength(calls)
-    expect(chromeExtTurnLine({ ...turn, teamId: TEAM_1, sessionId: 'sess-1' })).toBeNull()
+    expect(await chromeExtTurnLine({ ...turn, teamId: TEAM_1, sessionId: 'sess-1' })).toBeNull()
     expect(
-      chromeExtTurnLine({ userId: USER_A, conversationOwnerUserId: USER_A, teamId: TEAM_1 }),
+      await chromeExtTurnLine({ userId: USER_A, conversationOwnerUserId: USER_A, teamId: TEAM_1 }),
     ).toContain('Inbox')
   })
 

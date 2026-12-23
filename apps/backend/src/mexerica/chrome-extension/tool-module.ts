@@ -3,6 +3,7 @@ import { toolError } from '@/lib/mcp/protocol'
 import { toolInputJsonSchema } from '@/lib/claude-code-preview/preview-tools/ai-sdk-adapter'
 import { logEvent } from '@/lib/observability'
 
+import { askedByOwner } from './asker'
 import { dispatchExtensionCall, listExtensionLinks } from './hub'
 import {
   chromeExtensionToolInputSchema,
@@ -40,6 +41,11 @@ export const chromeExtNote =
   'Use `look`, `capture`, `act`, `open_background`, `list_tabs`, `focus_tab`, `close_tab`, `devtools`, `list_downloads`, and `handoff` (for login, 2FA, CAPTCHA, or payment). ' +
   'If no panel is connected and a task needs the user’s Chrome browser, ask the user to open the Mexerica side panel in Chrome and then check `op: "status"`.'
 
+const OWNER_ONLY =
+  "Refused: only this Bot's owner can ask to use their Chrome, and this turn has a request from someone else. " +
+  "Tell the person plainly, in their language, that only this Bot's owner can ask to use the owner's Chrome. " +
+  'Do not retry or look for another way into that Chrome, and answer the rest of the request normally.'
+
 function summarizeLink(link: ExtensionLinkRecord, sessionId?: string) {
   return {
     linkId: link.linkId,
@@ -56,21 +62,24 @@ function summarizeLink(link: ExtensionLinkRecord, sessionId?: string) {
   }
 }
 
-/** The Chrome belongs to one person, so only a turn that person wrote reaches it. */
-const writtenByAnother = (ctx: { userId?: string; conversationOwnerUserId?: string }) =>
-  Boolean(ctx.conversationOwnerUserId && ctx.conversationOwnerUserId !== ctx.userId)
-
 /** Per-turn live summary of connected Chrome side panels for this user and team. */
-export function chromeExtTurnLine(args: {
+export async function chromeExtTurnLine(args: {
   userId?: string
   conversationOwnerUserId?: string
   teamId?: string | null
   sessionId?: string
-}): string | null {
-  if (!args.userId || !args.teamId || writtenByAnother(args)) return null
-  const active = listExtensionLinks(args.userId, args.teamId)
+}): Promise<string | null> {
+  const { userId, teamId, conversationOwnerUserId, sessionId } = args
+
+  if (!userId || !teamId) return null
+  const active = listExtensionLinks(userId, teamId)
 
   if (active.length === 0) return null
+  if (sessionId) {
+    const turn = { userId, conversationOwnerUserId, sessionId }
+
+    if (!(await askedByOwner(turn).catch(() => false))) return null
+  } else if (conversationOwnerUserId && conversationOwnerUserId !== userId) return null
   const summaries = active.map((link) => summarizeLink(link, args.sessionId))
   const label = active.length === 1 ? '1 active side panel' : `${active.length} active side panels`
 
@@ -123,11 +132,7 @@ export function chromeExtensionToolModule(ctx: PreviewToolContext): PreviewToolM
     ],
     handlers: () => ({
       chrome_extension: async (rawArgs) => {
-        if (writtenByAnother(ctx)) {
-          return toolError(
-            'Chrome is only available when the owner of this conversation writes the message. Continue without it.',
-          )
-        }
+        if (!(await askedByOwner(ctx))) return toolError(OWNER_ONLY)
         const parsed = chromeExtensionToolInputSchema.safeParse(rawArgs)
 
         if (!parsed.success) {
