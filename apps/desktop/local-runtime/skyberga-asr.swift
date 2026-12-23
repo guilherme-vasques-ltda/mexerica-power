@@ -3,7 +3,8 @@
 // Audio stays strictly in memory (`requiresOnDeviceRecognition = true`); never writes to disk.
 //
 // One line of JSON per message. In: start, stop (keep what was said) and cancel. Out: ready (the
-// microphone is open), partial, final, level, end (nothing more will come) and error.
+// microphone is open), partial, final (`cut` when it went past the longest request), level, end
+// (nothing more will come) and error.
 import AVFoundation
 import Carbon
 import Foundation
@@ -41,7 +42,7 @@ private func dialects(for requested: String, supported: [String], region: String
 
 /// Silence after the last new word that closes one request, with the microphone left open.
 private let utteranceGap: TimeInterval = 1.5
-/// The longest one request goes on. Someone who keeps talking after it does not send it all.
+/// The longest one request goes on. What goes past it is marked as cut, and nobody acts on half of it.
 private let requestAtMost: TimeInterval = 15
 /// A take that is being closed never waits longer than this for its last words.
 private let finishWait: TimeInterval = 2
@@ -167,6 +168,7 @@ private final class LocalAsrHost: @unchecked Sendable {
     private var heard = Heard()
     /// When the first word of this request came.
     private var began: DispatchTime?
+    private var cut = false
     private var model: SFSpeechLanguageModel.Configuration?
     private var gap: DispatchWorkItem?
     private var failures = 0
@@ -267,6 +269,7 @@ private final class LocalAsrHost: @unchecked Sendable {
         asked.customizedLanguageModel = model
         heard = Heard()
         began = nil
+        cut = false
         request = asked
         intake.set(asked)
         task = recognizer.recognitionTask(with: asked) { [weak self] result, error in
@@ -299,18 +302,19 @@ private final class LocalAsrHost: @unchecked Sendable {
         guard request != nil else { return }
         gap?.cancel()
         let now = DispatchTime.now()
-        let first = began ?? now
-        began = first
+        let quiet = now + utteranceGap
+        let limit = (began ?? now) + requestAtMost
+        began = began ?? now
         let work = DispatchWorkItem { [weak self] in
             guard let self, self.turn == of, self.open else { return }
             self.intake.hold()
             self.request?.endAudio()
             self.request = nil
+            self.cut = limit < quiet
             self.giveUp(of)
         }
         gap = work
-        DispatchQueue.main.asyncAfter(
-            deadline: min(now + utteranceGap, first + requestAtMost), execute: work)
+        DispatchQueue.main.asyncAfter(deadline: min(quiet, limit), execute: work)
     }
 
     /// The recognizer may never answer a request that was closed: what was heard is still said once.
@@ -330,7 +334,7 @@ private final class LocalAsrHost: @unchecked Sendable {
         task = nil
         request = nil
         turn += 1
-        if !said.isEmpty { emit(["type": "final", "text": said]) }
+        if !said.isEmpty { emit(["type": "final", "text": said, "cut": cut]) }
         guard open else { return emit(["type": "end"]) }
         guard continuous else {
             // Silence ends a request with an error on some versions: that is not a broken microphone.
