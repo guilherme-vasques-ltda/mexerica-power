@@ -1,3 +1,4 @@
+import { peak } from './loudness'
 import { fixedText } from './redact'
 
 import type { EndReason, ServerMessage } from './protocol'
@@ -117,17 +118,6 @@ export class SilenceClock implements CallWatch {
       this.options.warn(SILENCE_WARN_SECONDS)
     }
   }
-}
-
-/** The highest sample of 16-bit little-endian PCM. */
-function peak(pcm: Uint8Array) {
-  const samples = new DataView(pcm.buffer, pcm.byteOffset, pcm.byteLength)
-  let top = 0
-
-  for (let at = 0; at + 1 < pcm.byteLength; at += 2)
-    top = Math.max(top, Math.abs(samples.getInt16(at, true)))
-
-  return top
 }
 
 /** The silence clock of one call, told to the app and to the voice model through the call. */
