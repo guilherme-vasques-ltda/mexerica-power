@@ -14,6 +14,7 @@ const { toolSchema, toolInstructions, liveInstructions } = await import(D + 'sky
 const { v14Fixtures } = await import('../packages/skyberga/src/fixtures.ts')
 const own = await import('../apps/desktop/electron/mexerica/own-desktop.ts'); const { existsSync } = await import('node:fs')
 if (existsSync(process.env.HOME + '/LAB_OWN')) own.registerOwnOrigins(() => ['http://127.0.0.1:8765'])
+;(await import('../apps/desktop/electron/mexerica/cua-policy.ts')).registerBrowserAccess(() => true)
 const out = (v: unknown) => process.stdout.write(JSON.stringify(v) + '\n')
 const owner = { userId: 'u', deviceId: 'd', conversationId: 'chat' }
 const win = { isDestroyed: () => false, webContents: { getURL: () => 'app://./index.html', send() {}, mainFrame: { url: 'app://./index.html' } } }
