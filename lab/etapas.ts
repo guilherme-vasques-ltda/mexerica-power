@@ -72,9 +72,15 @@ const steps = createStepWork({
   work, hold, sessions: controller,
   ...createStepHands({
     allowAct: () => core.values().allowAct, appsAllowed: core.appsAllowed, checkCapture: runtime.checkCapture,
-    metadata: driver.metadata, snapshot: driver.snapshot, direct,
+    metadata: driver.metadata, direct,
+    snapshot: async (read: any, signal: any) => {
+      const from = performance.now()
+      const seen = await driver.snapshot(read, signal).catch((e: Error) => { console.log('   reading threw', e.message); return null })
+      if (!seen) console.log('   empty reading, ms', Math.round(performance.now() - from), signal.aborted ? 'cut' : '')
+      return seen
+    },
     submit: async (intent: any, turn: string, only: any) => {
-      const r = await runtime.submit(intent, turn, only)
+      const r = await Promise.resolve().then(() => runtime.submit(intent, turn, only)).catch((e: Error) => { console.log('   submit threw', e.message); throw e })
       if (r.status !== 'completed') console.log('   action', intent.action, intent.target.semantic.redactedLabel, r.status, r.error, r.observedSummary ?? '')
       return r
     },
@@ -177,15 +183,20 @@ try {
   check(told.length >= 2 && told.some((t) => t.includes('"to":"Bia","result":"clicked, and the window changed after it"')), 'Live was told how the steps ended')
   console.log('## recipient')
   await reset()
+  await end(begin(chat('Only Bia'), 'r-right'), 'the right conversation')
+  check(file('/tmp/recados.txt') === 'Bia:Only Bia\n', 'the right conversation gets it once ' + JSON.stringify(file('/tmp/recados.txt')))
+  await reset()
   for (const when of ['before writing', 'while counting']) for (let i = 0; i < 5; i++) {
     rmSync('/tmp/recados.txt', { force: true })
     execFileSync('/usr/bin/open', ['-a', 'Recados']); await wait(1200); openChat('Bia'); await wait(200)
-    const id = begin(chat('For Bia ' + i), 'r' + when + i)
+    const id = begin(chat('For Bia ' + i), 'r-' + when.replace(' ', '-') + i)
     await until(() => when === 'while counting' ? hold.current() : (steps.current()?.steps.length ?? 0) >= 2, 30000)
     await wait(i * 60)
+    const reached = steps.current()?.steps.length ?? 0
     openChat('Caio')
     const r = await end(id, when + ' ' + i)
-    check(!file('/tmp/recados.txt').includes('Caio'), when + ' ' + i + ': nothing reached Caio ' + JSON.stringify(file('/tmp/recados.txt')))
+    check(!file('/tmp/recados.txt').includes('Caio'), when + ' ' + i + ': nothing reached Caio (after ' + reached + ' steps) ' + JSON.stringify(file('/tmp/recados.txt')))
+    check(reached >= 2, when + ' ' + i + ': the change came during the work')
     check(r.status !== 'done' || file('/tmp/recados.txt').startsWith('Bia'), when + ' ' + i + ': no false done')
     await reset()
   }
