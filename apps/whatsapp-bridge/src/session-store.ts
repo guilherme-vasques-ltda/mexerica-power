@@ -15,6 +15,8 @@ export type SessionStore = {
   read(account: string, generation: number, keys: string[]): Promise<Record<string, string | null>>
   write(account: string, generation: number, values: Record<string, string | null>): Promise<void>
   clear(account: string, generation: number): Promise<void>
+  /** The keys an attempt keeps, in no order. */
+  list(account: string, generation: number): Promise<string[]>
 }
 
 const ACCOUNT = /^[A-Za-z0-9_-]{1,64}$/
@@ -102,6 +104,14 @@ export function fileSessionStore(root: string): SessionStore {
 
       for (const name of await readdir(dir))
         await unlink(path.join(dir, name)).catch(() => undefined)
+    },
+    async list(account, generation) {
+      const names = await readdir(await attemptDir(root, account, generation))
+
+      // A name with a dot is a write that has not finished.
+      return names
+        .filter((name) => !name.includes('.'))
+        .map((name) => Buffer.from(name, 'base64url').toString('utf8'))
     },
   }
 }

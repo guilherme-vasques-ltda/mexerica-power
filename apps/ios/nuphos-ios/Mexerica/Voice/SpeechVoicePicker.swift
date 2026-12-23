@@ -6,6 +6,7 @@ struct SpeechVoicePicker: View {
     @Environment(AuthSession.self) private var session
     let provider: String
     @State private var offer: SpeechVoiceOffer?
+    @State private var loading = true
     @State private var loadFailed = false
     @State private var saving = false
     @State private var failure: String?
@@ -38,15 +39,20 @@ struct SpeechVoicePicker: View {
                 }
                 .disabled(saving)
                 if let failure { Text(failure).foregroundStyle(Theme.attention) }
+            } else if loading {
+                // An empty view runs no task, so the row that loads the voices has to exist.
+                ProgressView()
             }
         }
         .task(id: provider) { await load() }
     }
 
     private func load() async {
-        guard let token = session.token else { return }
+        guard let token = session.token else { loading = false; return }
+        loading = true
         loadFailed = false
-        do { offer = try await VoiceAPI.speechVoices(token: token)[provider] } catch is CancellationError {} catch { loadFailed = true }
+        do { offer = try await VoiceAPI.speechVoices(token: token)[provider] } catch is CancellationError { return } catch { loadFailed = true }
+        loading = false
     }
 
     private func pick(_ choice: SpeechChoice) {

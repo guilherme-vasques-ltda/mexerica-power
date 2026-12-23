@@ -1,0 +1,14 @@
+<resources>
+    <string name="mexerica_silence_title">परेशान न करें</string>
+    <string name="mexerica_silence_help">जब किसी Bot को आपके जवाब की ज़रूरत हो और आपके खाते की सुरक्षा के बारे में, आपको सूचना मिलती रहेगी। कुछ भी मिटाया नहीं जाता।</string>
+    <string name="mexerica_silence_pause">सूचनाएँ रोकें</string>
+    <string name="mexerica_silence_one_hour">1 घंटा</string>
+    <string name="mexerica_silence_two_hours">2 घंटे</string>
+    <string name="mexerica_silence_until">%1$s तक</string>
+    <string name="mexerica_silence_by_hand">जब तक मैं बंद न करूँ</string>
+    <string name="mexerica_silence_paused_until">सूचनाएँ %1$s तक रुकी हैं।</string>
+    <string name="mexerica_silence_paused_by_hand">सूचनाएँ तब तक रुकी हैं जब तक आप उन्हें फिर चालू न करें।</string>
+    <string name="mexerica_silence_resume">सूचनाएँ अभी फिर चालू करें</string>
+    <string name="mexerica_silence_load_failed">यह सेटिंग लोड नहीं हो सकी।</string>
+    <string name="mexerica_silence_save_failed">सेटिंग सहेजी नहीं जा सकी</string>
+</resources>

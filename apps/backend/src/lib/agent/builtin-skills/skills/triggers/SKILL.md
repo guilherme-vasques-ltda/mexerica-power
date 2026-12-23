@@ -65,8 +65,14 @@ the template as `payload`; several arrive as
 `payload = { coalesced: N, deliveries: [...] }`, oldest first. Without a queue
 to fire from, the endpoint answers `429` with `Retry-After`.
 
+`stopPoints` is an optional list of up to 10 short texts (200 characters each)
+that say where the run must stop and ask its owner first, such as
+`["sending the email"]`. When your owner asks for one, put it here, in their own
+words, instead of inside `messageTemplate`. You can add points to your own draft,
+never change or remove one. They are a request to the Bot, not a lock.
+
 PATCH accepts `name`, `messageTemplate`, `enabled`, `cronExpression`,
-`timeZone`, `minIntervalSeconds` and `expiresAt`. A new `expiresAt` must be a
+`timeZone`, `minIntervalSeconds`, `stopPoints` and `expiresAt`. A new `expiresAt` must be a
 future ISO timestamp; `null` removes the expiry. A Trigger the hourly sweep
 already turned off stays off until you also send `{ "enabled": true }`.
 
