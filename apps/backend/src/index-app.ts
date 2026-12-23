@@ -81,6 +81,7 @@ import { createOutsideCheckRoutes } from '@/mexerica/outside-check/routes'
 import { outsideCheckRouteDeps } from '@/mexerica/outside-check/wiring'
 import { createImageRoutes } from '@/mexerica/images/routes'
 import { imageRouteDeps, startImageSweep } from '@/mexerica/images/wiring'
+import { createReplySuggestionRoutes } from '@/mexerica/next-prompt/replies/routes'
 import { createResearchRoutes } from '@/mexerica/research/routes'
 import { researchRouteDeps } from '@/mexerica/research/wiring'
 import { createMexericaVoiceRoutes } from '@/mexerica/voice/routes'
@@ -245,6 +246,7 @@ app.route('/mexerica-images', createImageRoutes(imageRouteDeps(), requireAuth))
 app.route('/mexerica-storage', createBotStorageObjectRoutes())
 app.route('/mexerica-private', createPrivateRoomRoutes())
 app.route('/mexerica-areas', createAreaPreferenceRoutes())
+app.route('/mexerica-reply-suggestions', createReplySuggestionRoutes(requireAuth))
 app.route('/mexerica-silence', createSilenceRoutes())
 app.route('/mexerica-initiative', createInitiativeRoutes(requireAuth))
 app.route('/mexerica-vault', createVaultEntryRoutes())

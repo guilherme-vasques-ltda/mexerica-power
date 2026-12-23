@@ -6,6 +6,7 @@
     <string name="mexerica_turn_pause_label">ボットが止まり、あなたの確認を待っています</string>
     <string name="mexerica_turn_pause_nothing_lost">何も失われていません。次の動きを選んでください。</string>
     <string name="mexerica_turn_pause_others_decide">この Bot の担当者が決めます。あなたが新しいメッセージを送った場合も、続きが始まります。</string>
+    <string name="mexerica_turn_pause_away">この Bot は一時停止中です。再開したら返信します。</string>
     <string name="mexerica_turn_pause_pick">このジョブを引き受ける Bot を選んでください</string>
     <string name="mexerica_turn_pause_back">戻る</string>
     <string name="mexerica_turn_pause_continue">続行</string>

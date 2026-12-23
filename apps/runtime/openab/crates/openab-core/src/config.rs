@@ -1748,9 +1748,10 @@ pub struct PoolConfig {
     /// and facade token are released, while the ACP session ID and metadata stay
     /// preserved for transparent `session/load` resumption on the next prompt.
     ///
+    /// On by default (`DEFAULT_IDLE_HIBERNATE_SECS`); `0` turns it off.
     /// Overridable via `OPENAB_IDLE_HIBERNATE_SECS` (`0`, `off`, `none`,
     /// `false`, or `disabled` explicitly disables proactive hibernation).
-    #[serde(default)]
+    #[serde(default = "default_idle_hibernate_secs")]
     pub idle_hibernate_secs: Option<u64>,
     /// Config options to set automatically after session creation.
     /// Keys are config option IDs (e.g. "mode", "model"), values are the
@@ -1986,6 +1987,13 @@ fn default_error_hold_ms() -> u64 {
     2_500
 }
 
+/// Idle time before a finished conversation's CLI is hibernated.
+pub const DEFAULT_IDLE_HIBERNATE_SECS: u64 = 30 * 60;
+
+fn default_idle_hibernate_secs() -> Option<u64> {
+    Some(DEFAULT_IDLE_HIBERNATE_SECS)
+}
+
 /// Environment variable overriding `[pool].idle_hibernate_secs`.
 pub const IDLE_HIBERNATE_SECS_ENV: &str = "OPENAB_IDLE_HIBERNATE_SECS";
 
@@ -2036,7 +2044,7 @@ impl Default for PoolConfig {
             prompt_hard_timeout_secs: default_prompt_hard_timeout_secs(),
             liveness_check_secs: default_liveness_check_secs(),
             hung_grace_secs: default_hung_grace_secs(),
-            idle_hibernate_secs: None,
+            idle_hibernate_secs: default_idle_hibernate_secs(),
             default_config_options: HashMap::new(),
             prewarm: false,
         }
@@ -4075,9 +4083,18 @@ cancel_strategy = "noop"
     }
 
     #[test]
-    fn pool_config_idle_hibernate_secs_defaults_to_none_and_parses_toml() {
+    fn pool_config_idle_hibernate_secs_is_on_by_default_and_parses_toml() {
         let default_cfg: Config = toml::from_str("").expect("empty config parses");
-        assert_eq!(default_cfg.pool.idle_hibernate_secs, None);
+        assert_eq!(default_cfg.pool.idle_hibernate_secs, Some(1_800));
+        let partial: Config =
+            toml::from_str("[pool]\nsession_ttl_hours = 1\n").expect("partial pool parses");
+        assert_eq!(partial.pool.idle_hibernate_secs, Some(1_800));
+        let off: Config =
+            toml::from_str("[pool]\nidle_hibernate_secs = 0\n").expect("disabled pool parses");
+        assert_eq!(
+            resolve_idle_hibernate_secs(off.pool.idle_hibernate_secs, None),
+            None
+        );
 
         let configured: Config = toml::from_str(
             r#"
