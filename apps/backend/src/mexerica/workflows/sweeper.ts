@@ -6,6 +6,7 @@ import { logError } from '@/lib/observability'
 import { applyStageOutcome, enterApproval } from './machine'
 import { MAX_RUNNING_PER_TEAM } from './policy'
 import { runStage, setStageRunners } from './ports'
+import { cancelRunsOfGoneProjects } from './project-gone'
 import { followRepairs } from './repair/flow'
 import { SLOTLESS_PHASES } from './repair/types'
 import { workflowStageRunners } from './runners'
@@ -187,6 +188,7 @@ async function timeoutStages(now: Date): Promise<number> {
 }
 
 export async function sweepWorkflows(now = new Date()): Promise<void> {
+  await cancelRunsOfGoneProjects(now)
   await promoteQueued(now)
   await executeRunning(now)
   await timeoutStages(now)

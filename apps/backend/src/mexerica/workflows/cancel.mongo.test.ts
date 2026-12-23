@@ -20,6 +20,7 @@ import { closeDb, connectDb } from '@/lib/db'
 import { teams } from '@/lib/identity/shared'
 import { awaitQueuedTurn } from '@/routes/agent/run-registry'
 
+import { removeAccess, seedProject } from './access-test-support'
 import { cancelledStageView } from './cancel'
 import { resetStageRunners, setStageRunners } from './ports'
 import { workflowStageRunners } from './runners'
@@ -111,6 +112,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('cancelling a workflow run', () =
     await connectDb()
     await setupReminderIndexes()
     await setupWorkflowIndexes()
+    await seedProject(team, projectId, userId)
     await teams().insertOne({
       _id: teamId,
       name: 'cancel-test',
@@ -119,7 +121,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('cancelling a workflow run', () =
       contactEmails: [],
       createdAt: now(),
       updatedAt: now(),
-      members: [{ userId: new ObjectId(userId), role: 'ADMIN', joinedAt: now() }],
+      members: [{ userId: new ObjectId(userId), role: 'ADMINISTRATOR', joinedAt: now() }],
     } as never)
     await agentConversations().insertOne({
       sessionId,
@@ -140,7 +142,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('cancelling a workflow run', () =
   afterAll(async () => {
     await clean()
     await agentConversations().deleteOne({ sessionId })
-    await teams().deleteOne({ _id: teamId })
+    await removeAccess(team)
     resetStageRunners()
     await closeDb()
   })

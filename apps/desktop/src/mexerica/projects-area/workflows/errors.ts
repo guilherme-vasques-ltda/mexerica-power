@@ -10,6 +10,7 @@ import {
   isRepairOff,
   isTooManyRuns,
   isWorkflowConflict,
+  isWorkflowCreatorGone,
   isWorkflowDisabled,
   isWorkflowForbidden,
   isWorkflowInvalidSession,
@@ -52,6 +53,15 @@ export function notifyWorkflowError(error: unknown, fallbackTitle: string): void
   }
   if (isWorkflowDisabled(error)) {
     toast.error(t('This workflow is off. Turn it on to start a run.'))
+
+    return
+  }
+  if (isWorkflowCreatorGone(error)) {
+    toast.error(
+      t(
+        'This workflow cannot start: the person who created it lost access to this project, or its Bot conversation left the project. Create another workflow.',
+      ),
+    )
 
     return
   }

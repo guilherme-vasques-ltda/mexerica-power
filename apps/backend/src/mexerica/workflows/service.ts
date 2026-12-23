@@ -17,7 +17,7 @@ import { MAX_INPUT, MAX_OUTPUT, MAX_SESSION } from './policy'
 import { decideRepair } from './repair/flow'
 import { repairHolds } from './repair/machine'
 import { repairForRun, repairsAutomation } from './repair/start'
-import { ownInProject } from './step-bot'
+import { mayRunIn, ownInProject } from './step-bot'
 import { insertOpenRun, workflowRuns, workflows } from './store'
 import { saveTransition, transitionUpdate } from './transition-write'
 import { withdrawStageReminder } from './withdraw'
@@ -98,6 +98,14 @@ export async function startRun(input: StartRunInput, now = new Date()): Promise<
 
   if (!definition) throw new AppError(404, 'not_found', 'Workflow not found')
   if (!definition.enabled) throw new AppError(409, 'workflow_disabled', 'The workflow is disabled')
+  const { teamId, projectId, sessionId, createdBy } = definition
+
+  if (!(await mayRunIn(projectId, { teamId, sessionId, userId: createdBy })))
+    throw new AppError(
+      409,
+      'workflow_creator_without_access',
+      'Whoever created this workflow lost access to the project, or its Bot conversation left it',
+    )
   const first = definition.stages[0]
 
   if (!first) throw new AppError(500, 'workflow_invalid', 'The workflow has no stages')

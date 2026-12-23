@@ -33,7 +33,7 @@
     <string name="mexerica_projects_create">Create project</string>
     <string name="mexerica_projects_save">Save</string>
     <string name="mexerica_projects_delete_title">Delete %1$s?</string>
-    <string name="mexerica_projects_delete_body">Its jobs and Bots stay, without the project. Clones already on computers are not deleted.</string>
+    <string name="mexerica_projects_delete_body">Its jobs and Bots stay, without the project. Clones already on computers are not deleted. Workflow runs still open are cancelled.</string>
     <string name="mexerica_projects_bot_menu">Project</string>
     <string name="mexerica_projects_bot_title">Project for %1$s</string>
     <string name="mexerica_projects_none">No project</string>

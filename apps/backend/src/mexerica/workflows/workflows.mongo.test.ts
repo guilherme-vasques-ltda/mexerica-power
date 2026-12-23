@@ -7,6 +7,7 @@ import { config } from '@/config'
 import { agentConversations } from '@/lib/agent/db/shared'
 import { closeDb, connectDb } from '@/lib/db'
 
+import { removeAccess, seedProject, seedTeam } from './access-test-support'
 import { GATE_POLL_MS, MAX_OPEN_RUNS_PER_WORKFLOW } from './policy'
 import { defaultStageRunners, resetStageRunners, setStageRunners } from './ports'
 import {
@@ -74,6 +75,8 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Workflows', () => {
   beforeAll(async () => {
     await connectDb()
     await setupWorkflowIndexes()
+    await seedTeam(teamA, [userA])
+    await seedProject(teamA, projectA, userA)
     await agentConversations().deleteMany({ sessionId: sessionA })
     await agentConversations().insertOne({
       sessionId: sessionA,
@@ -96,6 +99,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Workflows', () => {
     await workflows().deleteMany({ teamId: { $in: [teamA, teamB] } })
     await workflowRuns().deleteMany({ teamId: { $in: [teamA, teamB] } })
     await agentConversations().deleteMany({ sessionId: sessionA })
+    await removeAccess(teamA)
     resetStageRunners()
     await closeDb()
   })

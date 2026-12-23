@@ -10,7 +10,7 @@ import { MAX_STAGE_PROMPT, stagePrompt } from './policy'
 import { defaultStageRunners } from './ports'
 import { BOT_MISSING, HANDED_OVER_NOTE, previousOutputOf, setAsideNotes } from './recover'
 import { onlyOwnerReads } from './repair/audience'
-import { handedBot, handedMayRun, stepRoom } from './step-bot'
+import { handedBot, mayRunIn, stepRoom } from './step-bot'
 import { stageReminderKey } from './withdraw'
 
 import type { StageRunners } from './ports'
@@ -36,7 +36,7 @@ export function workflowStageRunners(): StageRunners {
       if (run.repair && !(await onlyOwnerReads(room)))
         return { outcome: 'block', reason: 'conversation_shared' }
       // Moved out of the project since, or its owner lost their access to it.
-      if (!(await handedMayRun(run))) return { outcome: 'fail', reason: BOT_MISSING }
+      if (!(await mayRunIn(run.projectId, room))) return { outcome: 'fail', reason: BOT_MISSING }
 
       try {
         await createReminder({
