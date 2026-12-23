@@ -29,11 +29,12 @@ import { prepareAgentHome } from './agent-home.ts'
 import { npmAgentUpdate } from './agent-update-request.ts'
 import { withE2eStagedUpdate } from './app-update-request.ts'
 import { localFileConnectors } from './attachment-stream.ts'
-import { cliAutoUpdate } from './cli-auto-update.ts'
+import { cliAutoUpdate, readCliAutoInstall } from './cli-auto-update.ts'
 import { cliBrowser } from './cli-browser.ts'
 import { readCliCache, writeCliCache } from './cli-cache.ts'
 import { findBrowser } from './cli-chromium.ts'
 import { whatsappBridgeStreams } from '../../mexerica/whatsapp-bridge-stream.ts'
+import { cliWhatsappProgram } from '../../mexerica/whatsapp-cli-update.ts'
 import {
   cliSession,
   formatRuntimeSummary,
@@ -223,7 +224,7 @@ const deps: ConstructorParameters<typeof LocalRuntimeController>[0] = {
         : whatsappBridgeStreams(
             path.join(dataDir, 'whatsapp-bridge', 'sessions'),
             path.join(dataDir, 'whatsapp-bridge', 'component'),
-            true,
+            whatsappProgram,
           )),
       connectRuntime: (purpose, provider, instanceId) => {
         if ((provider as string) === 'mexerica-engine')
@@ -268,6 +269,9 @@ const macScreenHost = cliMacScreenHost(bundleRoot, () => owner)
 // Keeps this computer's Nuphos current when idle (cli-auto-update.ts) and an agent CLI on request.
 const autoUpdate = cliAutoUpdate(apiUrl, sendStatus)
 const agentUpdates = npmAgentUpdate(deps.ownsMachine, deps.userEnv, controller, sendStatus)
+const whatsappProgram = cliWhatsappProgram({
+  enabled: () => readCliAutoInstall(dataDir).enabled,
+})
 const memoryLimit = hostMemoryLimit(() => dataDir, sendStatus)
 const memoryGuard = hostMemoryProtection(() => dataDir, sendStatus, {
   ownsMachine: ownsMachine(deviceCredential),

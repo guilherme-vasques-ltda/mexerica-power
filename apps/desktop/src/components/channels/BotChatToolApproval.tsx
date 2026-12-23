@@ -1,7 +1,9 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { ShieldCheck } from 'lucide-react'
 import { useRef, useState } from 'react'
-import { t } from '../../i18n'
+import { api } from '../../api'
+import { locale, t } from '../../i18n'
+import { ApprovalExplain } from '../../mexerica/approval-explain/ApprovalExplain'
 import { statusOffer } from '../../mexerica/plan-status-approval/contract'
 import { localExpiration } from '../../mexerica/plan-status-approval/format'
 import { StatusControls } from '../../mexerica/plan-status-approval/StatusControls'
@@ -104,6 +106,11 @@ export function BotChatToolApproval({
             input={approval.input}
             risk={approval.risk}
           />
+          {approval.explainable && !reply.result?.ok && (
+            <ApprovalExplain
+              onAsk={() => api.agentExplainToolApproval(botId, approval.waitId, teamId, locale)}
+            />
+          )}
           <ApprovalReplyStatus timedOut={approval.timedOut} {...reply} />
         </>
       )}

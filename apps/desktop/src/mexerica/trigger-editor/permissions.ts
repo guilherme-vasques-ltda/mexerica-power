@@ -117,7 +117,7 @@ export async function readPermissions(
 export const allowAction = (
   teamId: string,
   triggerId: string,
-  action: AutomationAction,
+  action: AutomationAction & { basis?: string },
   onThisComputer = false,
 ) => answered(askHome(teamId, { kind: 'allowAutomationAction', triggerId, action, onThisComputer }))
 

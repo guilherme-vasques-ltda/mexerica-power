@@ -42,8 +42,8 @@ type TriggerFireOptions = {
   fireId?: string
   /** A scheduled fire's slot, from its scheduler, however late it arrives (MEP-781). */
   scheduledFor?: Date
-  /** Mexerica (MEP-1790): the owner watches this run, so what it asks waits for them. */
-  rehearsal?: true
+  /** Mexerica (MEP-1790): the owner watches this run, so what it asks waits for them. The `permissionBasis` it runs. */
+  rehearsal?: string
 }
 
 export async function executeTrigger(
@@ -187,7 +187,7 @@ export async function deliverToTargetSession(
     scheduledFor?: Date
     gateConsent?: string
     heldMessage?: true
-    rehearsal?: true
+    rehearsal?: string
   },
 ): Promise<{ run: Promise<unknown> }> {
   const triggerId = trigger._id!.toHexString()

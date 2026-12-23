@@ -1,0 +1,24 @@
+import type { Pace } from '../voice-tuning'
+import type { CallAudio } from './call-audio'
+import type { AppSocket, CallSummary, EndReason } from './protocol'
+import type { CallWatch, Upstream, UpstreamListener } from './upstream/types'
+
+export type RelayCallOptions = {
+  socket: AppSocket
+  maxCallSeconds: number
+  /** Silence before the call ends, told to the app in \`ready\`. */
+  silenceSeconds?: number
+  /** The pace the voice starts with, when the provider takes one. */
+  pace?: Pace
+  /** Opens the provider session; its events come to `onEvent`. */
+  connect: (onEvent: UpstreamListener, signal: AbortSignal) => Promise<Upstream>
+  /** How a failure to open ends the call: `key`, `busy` or `provider`. */
+  failed: (error: unknown) => Promise<EndReason>
+  /** Once, when the call is over on both sides. */
+  onEnd: (summary: CallSummary, audio: CallAudio['evidence']) => void
+  shuttingDown: () => boolean
+  /** Whether consent, the account and the sign-in still hold; false or a failure ends the call. */
+  allowed?: () => Promise<boolean>
+  watch?: CallWatch
+  now?: () => number
+}

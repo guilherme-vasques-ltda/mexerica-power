@@ -92,8 +92,8 @@ export type PendingUserMessage = {
   heldMessage?: true
   /** Mexerica (MEP-1780): the owner pressed Run now, so it runs even while its Trigger is paused. */
   manualFire?: true
-  /** Mexerica (MEP-1790): the owner watches this run and answers what it asks. */
-  rehearsal?: true
+  /** Mexerica (MEP-1790): the owner watches this run. Its value is what the automation was then. */
+  rehearsal?: string
 }
 
 // A resource wake-up is only "<event> on <PR>"; the session reads the PR itself.
@@ -122,7 +122,7 @@ export function usageHeld(head: PendingUserMessage | undefined) {
 }
 
 /** A chat a turn shows typing in though no post there woke it: an answered question's, or a new Bot's own. */
-export const speaksInOf = (message: PendingUserMessage) =>
+export const speaksInOf = (message: Pick<PendingUserMessage, 'answers' | 'speaksIn'>) =>
   message.answers?.channelId ?? message.speaksIn
 
 // Answered in the transcript, so any turn can take them. A channel message

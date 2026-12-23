@@ -15,6 +15,9 @@ import { trashFile } from '../bot-storage/trash'
 
 import { deleteIndexedMessages, forgetFileText } from './forget-texts'
 import { indexMessageBatch } from './indexer'
+import { readFileText } from './file-reader'
+import { requeueGivenUp } from './given-up'
+import { ReaderStopped } from './limited-process'
 import { PDF_LIMITS } from './pdf-reader'
 import { queuePdfs, readNextPdf } from './pdf-queue'
 import { searchTeamMessages } from './service'
@@ -118,10 +121,14 @@ async function upload(
   }
 }
 
+const retryNow = () =>
+  attachmentTexts().updateMany({ state: 'pending' }, { $set: { retryAt: new Date(0) } })
+
 async function send(
   sessionId: string,
   file: { groupId: string; names: string[] },
   { by = ana, text = 'Segue o arquivo', messageId = crypto.randomUUID() } = {},
+  reading = deps,
 ) {
   const at = new Date()
   const message = {
@@ -151,7 +158,7 @@ async function send(
 
   await indexMessageBatch(indexed)
   await queuePdfs(indexed, [0])
-  while (await readNextPdf(deps));
+  while (await readNextPdf(reading)) await retryNow()
 
   return messageId
 }
@@ -431,6 +438,127 @@ describe.skipIf(!database)('search inside files on MongoDB', () => {
     }
     expect(calls).toBe(3)
     expect((await texts())[0]?.state).toBe('unreadable')
+  })
+
+  test('a reader that stops says nothing of the file, which is read on the next try', async () => {
+    const sessionId = await chat()
+
+    await send(sessionId, await upload({ 'contrato.pdf': contract() }, { sessionId }))
+    const read = { state: 'pending', attempts: 0, retryAt: new Date(0), extractedText: '' } as const
+
+    await attachmentTexts().updateMany({}, { $set: read })
+    const stops: PdfQueueDeps = { ...deps, read: () => Promise.reject(new ReaderStopped()) }
+
+    await readNextPdf(stops)
+    expect(await texts()).toMatchObject([{ state: 'pending', attempts: 1 }])
+    expect((await search('rescisao')).files?.unread).toEqual([])
+    expect(await readNextPdf(deps)).toBe(false)
+    do await retryNow()
+    while (await readNextPdf(deps))
+    expect(await texts()).toMatchObject([{ state: 'read' }])
+    expect((await texts())[0]?.extractedText).toContain('rescisao')
+  })
+
+  test('a file that stops the reader every time is given up after three tries, a .zip with its names', async () => {
+    const sessionId = await chat()
+    const bomb = makePdf(['x'], Buffer.alloc(400 * 1024 * 1024, ' '))
+    const tries: string[] = []
+    const counting: PdfQueueDeps = {
+      ...deps,
+      read: (bytes, kind, ...rest) => {
+        tries.push(kind)
+
+        return readFileText(bytes, kind, ...rest)
+      },
+    }
+    const zip = zipSync({ 'leia.txt': strToU8('Nada aqui'), 'planta.pdf': bomb }).slice()
+
+    await send(
+      sessionId,
+      await upload({ 'bomba.pdf': bomb, 'obra.zip': zip }, { sessionId }),
+      {},
+      counting,
+    )
+    expect(tries.toSorted((a, b) => a.localeCompare(b))).toEqual([
+      ...Array.from({ length: 3 }, () => 'pdf'),
+      ...Array.from({ length: 3 }, () => 'zip'),
+    ])
+    expect((await search('planta')).hits).toHaveLength(1)
+    expect((await search('planta')).files?.unread).toEqual(['bomba.pdf'])
+  }, 60_000)
+
+  test('a file an earlier version gave up is tried once more; what has text is not', async () => {
+    const sessionId = await chat()
+    const names = ['caiu.pdf', 'lido.pdf', 'enorme.pdf']
+
+    for (const name of names)
+      await send(sessionId, await upload({ [name]: contract() }, { sessionId }))
+    const old = (fileName: string, patch: object) =>
+      attachmentTexts().updateOne({ fileName }, { $set: { extractorVersion: 1, ...patch } })
+
+    await old('caiu.pdf', { state: 'unreadable', attempts: 1, extractedText: '' })
+    await old('lido.pdf', {})
+    await old('enorme.pdf', { state: 'unreadable', attempts: 0, extractedText: '' })
+    const states = async () =>
+      Object.fromEntries((await texts()).map(({ fileName, state }) => [fileName, state]))
+
+    await requeueGivenUp()
+    expect(await states()).toEqual({
+      'caiu.pdf': 'pending',
+      'lido.pdf': 'read',
+      'enorme.pdf': 'unreadable',
+    })
+    const none: PdfQueueDeps = { ...deps, read: () => Promise.resolve(null) }
+
+    await readNextPdf(none)
+    expect((await states())['caiu.pdf']).toBe('unreadable')
+    await requeueGivenUp()
+    expect(await readNextPdf(none)).toBe(false)
+  })
+
+  test('a .zip an earlier version kept with names only is read again, and keeps them if it cannot be', async () => {
+    const sessionId = await chat()
+    const photo = { 'foto.png': new Uint8Array([0x89, 0, 1]) }
+    const zips = {
+      'caiu.zip': { 'contratos/resumo.txt': strToU8('Aviso de rescisao') },
+      'sumiu.zip': { 'plantas/terreo.txt': strToU8('Escada caracol') },
+      'lido.zip': { 'leia.txt': strToU8('Varanda') },
+      'fotos.zip': photo,
+    }
+    const ids = new Map<string, string>()
+
+    for (const [name, files] of Object.entries(zips)) {
+      const stopped = name === 'caiu.zip' || name === 'sumiu.zip'
+      const file = await upload({ [name]: zipSync(files).slice() }, { sessionId })
+
+      ids.set(name, file.fileId)
+      await send(
+        sessionId,
+        file,
+        {},
+        {
+          ...deps,
+          read: async (bytes, kind, ...rest) =>
+            stopped
+              ? { text: `${Object.keys(files)[0]!}\n`, partial: true }
+              : readFileText(bytes, kind, ...rest),
+        },
+      )
+    }
+    await attachmentTexts().updateMany({}, { $set: { extractorVersion: 1 } })
+    expect(await finds('rescisao')).toBe(0)
+    objects.delete(ids.get('sumiu.zip')!)
+
+    await requeueGivenUp()
+    const waiting = await attachmentTexts().distinct('fileName', { teamId: team, state: 'pending' })
+
+    expect(waiting.toSorted((a, b) => a.localeCompare(b))).toEqual(['caiu.zip', 'sumiu.zip'])
+    while (await readNextPdf(deps)) await retryNow()
+    expect(await finds('rescisao')).toBe(1)
+    expect(await finds('terreo')).toBe(1)
+    expect((await search('terreo')).files?.unread).toEqual([])
+    await requeueGivenUp()
+    expect(await readNextPdf(deps)).toBe(false)
   })
 
   test('deleting the message takes the text, unless the conversation still sends the file', async () => {

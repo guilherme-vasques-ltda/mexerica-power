@@ -27,14 +27,17 @@ export function automationOf(messages: PendingUserMessage[]): string | undefined
     : undefined
 }
 
-/** Whether the owner watches this run and answers what it asks. Only the server marks it. */
-export const isRehearsal = (messages: PendingUserMessage[]): boolean =>
-  automationOf(messages) !== undefined &&
-  messages[0]?.rehearsal === true &&
-  messages[0].manualFire === true
+/** What a run its owner watches started from, or nothing for any other. Only the server marks it. */
+export const rehearsalOf = (messages: PendingUserMessage[]): string | undefined =>
+  automationOf(messages) !== undefined && messages[0]?.manualFire === true
+    ? messages[0].rehearsal
+    : undefined
 
-/** What a card may offer to allow for good: only in this automation, only this folder or site. */
-export type AutomationOffer = AutomationAction & { triggerId: string }
+/**
+ * What a card may offer to allow for good: only in this automation, only this folder or site, and
+ * only while the automation is what was rehearsed (`basis`).
+ */
+export type AutomationOffer = AutomationAction & { triggerId: string; basis: string }
 
 type SkippedStep = { alwaysAsks: boolean; unanswered: boolean }
 
@@ -48,6 +51,8 @@ export type RunPermissions = Pick<
 export class AutomationRun {
   private joined = false
   private readonly run = { id: new ObjectId(), at: new Date() }
+  /** Its owner is there: what is not allowed asks them instead of being refused. */
+  readonly rehearsal: boolean
 
   constructor(
     private readonly scope: {
@@ -57,9 +62,11 @@ export class AutomationRun {
       sessionId: string
       runtimeId: string
     },
-    /** Its owner is there: what is not allowed asks them instead of being refused. */
-    readonly rehearsal = false,
-  ) {}
+    /** The `permissionBasis` a rehearsal started from. */
+    private readonly rehearsed?: string,
+  ) {
+    this.rehearsal = rehearsed !== undefined
+  }
 
   join(): void {
     this.joined = true
@@ -101,10 +108,11 @@ export class AutomationRun {
 
   /** What the owner may allow for good from this call's card, in a rehearsal nobody else spoke in. */
   offer(toolCall: OpenAbPermissionRequest['toolCall']): AutomationOffer | undefined {
-    const action = this.rehearsal && !this.joined ? nativeAction(toolCall) : undefined
+    const basis = this.joined ? undefined : this.rehearsed
+    const action = basis ? nativeAction(toolCall) : undefined
     const target = action && actionTarget(action)
 
-    return target && { triggerId: this.scope.triggerId, ...target }
+    return basis && target ? { triggerId: this.scope.triggerId, ...target, basis } : undefined
   }
 
   /** For a turn that read what others wrote: a rehearsal still asks its owner, only for this once. */
@@ -156,7 +164,7 @@ export class AutomationRun {
 export function automationRun(
   turn: {
     automationId?: string
-    rehearsal?: true
+    rehearsal?: string
     teamId: string
     userId: string
     actorUserId?: string
@@ -178,7 +186,7 @@ export function automationRun(
 
   return new AutomationRun(
     { triggerId: automationId, teamId, userId, sessionId, runtimeId: endpoint.runtimeId },
-    turn.rehearsal === true,
+    turn.rehearsal,
   )
 }
 

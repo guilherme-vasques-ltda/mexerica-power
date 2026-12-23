@@ -50,7 +50,7 @@ class OfflineChatTest {
     private fun open(online: Boolean) {
         hub = OfflineHub(OfflineOutbox(folder.root), server, scope, online, Dispatchers.Unconfined)
         OfflineSends.hub = hub
-        hub.start()
+        hub.start(emptyList())
         hub.inUse("token", "team")
     }
 

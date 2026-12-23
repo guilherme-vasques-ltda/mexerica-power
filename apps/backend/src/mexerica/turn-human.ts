@@ -21,3 +21,14 @@ export function personsOwnTurn(turn: StampedTurn, incomingIds: readonly string[]
     incomingIds[0] === turn.queued.id
   )
 }
+
+/**
+ * The inputs of the turn a resume takes up again: the last messages a person or another
+ * conversation sent, whatever was stored after them.
+ */
+export function resumedInputs<M extends { role: string }>(messages: readonly M[]): M[] {
+  const end = messages.findLastIndex((message) => message.role === 'user') + 1
+  const start = messages.slice(0, end).findLastIndex((message) => message.role !== 'user') + 1
+
+  return messages.slice(start, end)
+}
