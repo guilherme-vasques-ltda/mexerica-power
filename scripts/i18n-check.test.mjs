@@ -120,10 +120,12 @@ test('the phones name every Bot role in English as the shared catalog does', () 
   const android = read('apps/android/app/src/main/res/values/strings_mexerica_roles.xml')
 
   assert.ok(roles.length > 100)
+
   for (const { id, en } of roles) {
     assert.equal(ios[`bot.role.${id}`]?.localizations?.en?.stringUnit?.value, en, `iOS ${id}`)
     const name = `mexerica_role_${id.replaceAll('-', '_')}`
     const text = android.match(new RegExp(`name="${name}">([^<]*)<`))?.[1]
+
     assert.equal(text?.replaceAll('&amp;', '&').replaceAll("\\'", "'"), en, `Android ${id}`)
   }
 })
