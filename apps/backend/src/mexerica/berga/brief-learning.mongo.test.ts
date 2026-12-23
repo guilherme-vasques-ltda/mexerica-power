@@ -187,6 +187,28 @@ describe.skipIf(!mongoEnabled)('what the BERGA brief learned, in Mongo', () => {
     expect(tomorrow.items.find((item) => item.kind === 'digest')?.detail).toContain('Boletins')
   })
 
+  test('acting on the summary settles only the cards it told about', async () => {
+    for (const act of ['openedId', 'dismissId']) {
+      const scope = await person()
+      const [news, bills] = [
+        await triggerFor(scope, 'Boletins'),
+        await triggerFor(scope, 'Faturas'),
+      ]
+      const seen = await answerNext(scope, news, 'later', 1)
+      const digest = seen.items.find((item) => item.kind === 'digest')!
+
+      // It arrives, and is kept, while the first summary is still on the screen.
+      await answerNext(scope, bills, 'later', 2)
+      const told = seen.later.map((item) => item.id)
+      const { later } = await change(scope, { [act]: digest.id, told }, 3)
+
+      expect(later.map((item) => item.title)).toEqual(['1 e-mail novo em “Faturas”'])
+      const tomorrow = await read(scope, nextDay)
+
+      expect(tomorrow.items.find((item) => item.kind === 'digest')?.detail).toContain('Faturas')
+    }
+  })
+
   test('“later” shows at once when the summary is off or no longer daily', async () => {
     const scope = await person()
     const news = await triggerFor(scope, 'Boletins')

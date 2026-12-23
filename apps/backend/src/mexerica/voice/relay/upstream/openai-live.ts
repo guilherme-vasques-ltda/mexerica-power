@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto'
 
 import { AppError } from '@/lib/errors'
 
+import { voiceOnly } from '../loudness'
 import {
   connectProviderSocket,
   openaiLiveTarget,
@@ -62,6 +63,7 @@ class OpenAILiveSession implements Upstream {
   private closing = false
   private muted = false
   private drops: number[] = []
+  private readonly spoken = voiceOnly(OPENAI_LIVE_RATE)
   private readonly seen = new Set<string>()
   private closeTimer: ReturnType<typeof setTimeout> | undefined
 
@@ -145,8 +147,9 @@ class OpenAILiveSession implements Upstream {
     const type = typeof event.type === 'string' ? event.type : ''
 
     if (type === 'session.output_audio.delta') {
-      if (typeof event.delta === 'string')
-        this.emit({ type: 'audio', pcm: Buffer.from(event.delta, 'base64') })
+      const pcm = Buffer.from(typeof event.delta === 'string' ? event.delta : '', 'base64')
+
+      if (pcm.length > 0 && this.spoken(pcm)) this.emit({ type: 'audio', pcm })
     } else if (
       type === 'session.input_transcript.delta' ||
       type === 'session.output_transcript.delta'
@@ -164,16 +167,14 @@ class OpenAILiveSession implements Upstream {
     } else if (type === 'session.commentary.appended' || type === 'session.thinking.appended') {
       if (typeof event.client_event_id === 'string')
         this.emit({ type: 'appended', clientEventId: event.client_event_id })
-    } else if (type === 'session.usage.updated') {
-      this.usage(event)
-    } else if (type === 'session.closed') {
+    } else if (type === 'session.usage.updated') this.usage(event)
+    else if (type === 'session.closed') {
       this.usage(event)
       this.finish(
         this.closing ? 'client' : event.reason === 'connection_lost' ? 'dropped' : 'provider',
       )
-    } else if (type === 'error') {
-      this.finish('provider', providerSocketError(event))
-    } else if (
+    } else if (type === 'error') this.finish('provider', providerSocketError(event))
+    else if (
       !SKIPPED.has(type) &&
       !/^(?:transport|decision|session\.output_audio\.fixture)\./u.test(type)
     ) {

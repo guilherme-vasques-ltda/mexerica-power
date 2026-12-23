@@ -78,6 +78,8 @@ export type InputRequest = ExplicitUserDecision & {
   slackMessages?: SlackDecisionMessageRef[]
   /** Mexerica: the plainer words a person asked for (MEP-1740); never an answer. */
   explain?: StoredExplanation
+  /** Mexerica (MEP-1782): the automation's stop point it asks about, as its owner wrote it. */
+  stopPoint?: string
   /** Always 'open': clients still filter on it. */
   status: 'open'
 }

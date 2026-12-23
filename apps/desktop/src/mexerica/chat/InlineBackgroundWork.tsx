@@ -11,6 +11,7 @@ import { t } from '../../i18n'
 import { useAgentRuntimeStates } from '../../lib/agentRuntimeStates'
 import { runtimeIsExecuting } from '../../lib/runtimeExecution'
 import { BergaTyping } from '../berga/BergaSpeech'
+import { TaskWaitingTip } from '../waiting-tip/TaskWaitingTip'
 
 import {
   buildBackgroundWorkModel,
@@ -240,9 +241,16 @@ function InlineBackgroundWorkWithTeam(
 export function InlineBackgroundWork(
   props: Omit<Parameters<typeof InlineBackgroundWorkInner>[0], 'conversations'>,
 ) {
-  if (props.teamId) {
-    return <InlineBackgroundWorkWithTeam {...props} teamId={props.teamId} />
-  }
+  const { tab, teamId, statusLabel, sendingFeedback } = props
 
-  return <InlineBackgroundWorkInner {...props} conversations={EMPTY_CONVERSATIONS} />
+  return (
+    <>
+      {teamId ? (
+        <InlineBackgroundWorkWithTeam {...props} teamId={teamId} />
+      ) : (
+        <InlineBackgroundWorkInner {...props} conversations={EMPTY_CONVERSATIONS} />
+      )}
+      <TaskWaitingTip {...{ tab, statusLabel, sendingFeedback }} />
+    </>
+  )
 }

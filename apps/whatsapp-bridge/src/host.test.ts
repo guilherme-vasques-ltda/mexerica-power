@@ -15,6 +15,7 @@ import { SessionKeys } from './session'
 import { codec } from './whatsapp'
 
 import type { SocketLike } from './accounts'
+import type { IncomingMessage } from './protocol'
 
 class FakeSocket implements SocketLike {
   listeners = new Map<string, Array<(payload: any) => void>>()
@@ -215,6 +216,108 @@ describe('host bridge', () => {
 
     expect(out?.t === 'res' && out.ok).toBe(true)
     expect(after?.t === 'res' && !after.ok && after.e.code).toBe('unknown_chat')
+  })
+
+  test('a forgotten chat keeps only what came after, and old messages go with their transcripts', async () => {
+    const { feed, frames, answered, inbox, root } = host(new FakeSocket())
+    const store = fileSessionStore(join(root, 'inbox'))
+    const now = Math.floor(Date.now() / 1000)
+    const chat = '55118888888@s.whatsapp.net'
+    const other = '55117777777@s.whatsapp.net'
+    const message = (id: string, over: Partial<IncomingMessage> = {}): IncomingMessage => ({
+      account: 'bot_1',
+      generation: 1,
+      id,
+      chat,
+      sender: chat,
+      fromMe: false,
+      group: false,
+      kind: 'text',
+      text: id,
+      timestamp: now - 100 * 86_400,
+      ...over,
+    })
+    let id = 0
+    const ask = async (m: string, p: Record<string, unknown>) => {
+      const mine = ++id
+
+      feed(
+        bytes(encodeFrame({ t: 'req', id: mine, m, p: { account: 'bot_1', generation: 1, ...p } })),
+      )
+      await answered(mine)
+      const answer = frames().find((frame) => frame.t === 'res' && frame.id === mine)
+
+      return answer?.t === 'res' && (answer.ok ? 'ok' : answer.e.code)
+    }
+    const left = async () => (await store.list('bot_1', 1)).sort()
+    const key = chatKeyOf(NOTICE_KEY, chat)
+    const otherKey = chatKeyOf(NOTICE_KEY, other)
+
+    // Late but just arrived, and history: the same time, two ages.
+    await inbox.keep(message('LATE'))
+    await inbox.keep(message('OLD'), true)
+    await inbox.keepTranscript('bot_1', 1, key, 'OLD', 'bom dia')
+    await inbox.keep(message('THEIRS', { chat: other }))
+    await store.write('bot_1', 1, {
+      [`msg:${key}:BROKEN`]: 'not json',
+      // Just sent, and kept while the clock here was 40 days late.
+      [`msg:${key}:LATE_CLOCK`]: JSON.stringify({ timestamp: now, keptAt: now - 40 * 86_400 }),
+    })
+    expect(await ask('inbox.expire', { before: now - 30 * 86_400, keepChats: [] })).toBe('ok')
+    expect(await left()).toEqual(
+      [
+        `chat:${key}`,
+        `chat:${otherKey}`,
+        `msg:${key}:BROKEN`,
+        `msg:${key}:LATE`,
+        `msg:${key}:LATE_CLOCK`,
+        `msg:${otherKey}:THEIRS`,
+      ].sort(),
+    )
+
+    await inbox.keep(message('AFTER'))
+    const forget = { chatKey: key, ago: 0, keep: ['AFTER'], keepChat: true }
+
+    expect(await ask('inbox.forget', forget)).toBe('ok')
+    expect(await left()).toEqual(
+      [`chat:${key}`, `chat:${otherKey}`, `msg:${key}:AFTER`, `msg:${otherKey}:THEIRS`].sort(),
+    )
+    // Forgotten a minute before the request: what arrived meanwhile stays, whatever its own time,
+    // even when the server did not know of it yet.
+    await inbox.keep(message('HANDED_OVER'), true)
+    await inbox.keepTranscript('bot_1', 1, key, 'HANDED_OVER', 'bom dia')
+    await store.write('bot_1', 1, {
+      [`msg:${key}:BEFORE`]: JSON.stringify({ text: 'x', timestamp: now, keptAt: now - 120 }),
+      [`transcript:${key}:BEFORE`]: 'x',
+      [`transcript:${key}:ALONE`]: 'x',
+    })
+    const request = { chatKey: key, ago: 60, keep: [], keepChat: false }
+
+    expect(await ask('inbox.forget', request)).toBe('ok')
+    expect(await left()).toEqual(
+      [
+        `chat:${key}`,
+        `chat:${otherKey}`,
+        `msg:${key}:AFTER`,
+        `msg:${key}:HANDED_OVER`,
+        `msg:${otherKey}:THEIRS`,
+        `transcript:${key}:HANDED_OVER`,
+      ].sort(),
+    )
+    for (const _ of [1, 2]) expect(await ask('inbox.forget', { ...request, ago: 0 })).toBe('ok')
+    expect(await left()).toEqual([`chat:${otherKey}`, `msg:${otherKey}:THEIRS`].sort())
+    expect(await ask('inbox.forget', { chatKey: otherKey, ago: 0 })).toBe('bad_request')
+    expect(await ask('inbox.forget', { chatKey: otherKey, keep: [] })).toBe('bad_request')
+    expect(await ask('inbox.expire', {})).toBe('bad_request')
+    expect(await left()).toHaveLength(2)
+
+    // The address goes with the last message, unless the server still has the chat.
+    const all = { before: now + 3600 }
+
+    expect(await ask('inbox.expire', { ...all, keepChats: [otherKey] })).toBe('ok')
+    expect(await left()).toEqual([`chat:${otherKey}`])
+    expect(await ask('inbox.expire', { ...all, keepChats: [] })).toBe('ok')
+    expect(await left()).toEqual([])
   })
 
   test('the session stays in the local store and a clear removes it', async () => {

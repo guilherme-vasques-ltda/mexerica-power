@@ -47,6 +47,8 @@ export type ClosedInputRequest = {
   slackMessages?: SlackDecisionMessageRef[]
   /** Mexerica: the owner's own answer, so Berga can suggest it when the same question returns. */
   stated?: StatedAnswer
+  /** Mexerica (MEP-1782): the automation's stop point it asked about. */
+  stopPoint?: string
 }
 
 function resolveClosureMeta(
@@ -97,6 +99,7 @@ export async function closeInputRequestRecord(
     const closed: ClosedInputRequest = {
       id,
       question: request.question,
+      ...(request.stopPoint && { stopPoint: request.stopPoint }),
       outcome,
       ...(messageId && { messageId }),
       ...(wantsResolution(observedRefs, request.slackPublishPending) && {

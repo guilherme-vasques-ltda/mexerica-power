@@ -1,0 +1,14 @@
+<resources>
+    <string name="mexerica_silence_title">Ne pas déranger</string>
+    <string name="mexerica_silence_help">Vous êtes toujours prévenu quand un Bot attend votre réponse et pour la sécurité de votre compte. Rien n’est effacé.</string>
+    <string name="mexerica_silence_pause">Suspendre les alertes</string>
+    <string name="mexerica_silence_one_hour">1 heure</string>
+    <string name="mexerica_silence_two_hours">2 heures</string>
+    <string name="mexerica_silence_until">Jusqu’à %1$s</string>
+    <string name="mexerica_silence_by_hand">Jusqu’à ce que je le désactive</string>
+    <string name="mexerica_silence_paused_until">Alertes suspendues jusqu’à %1$s.</string>
+    <string name="mexerica_silence_paused_by_hand">Alertes suspendues jusqu’à ce que vous les réactiviez.</string>
+    <string name="mexerica_silence_resume">Réactiver les alertes</string>
+    <string name="mexerica_silence_load_failed">Impossible de charger ce réglage.</string>
+    <string name="mexerica_silence_save_failed">Impossible d’enregistrer le réglage</string>
+</resources>

@@ -3,7 +3,7 @@
 // Full Access path here: a switch or a real "yes" in the chat is the only way through.
 import { randomUUID } from 'node:crypto'
 
-import { previewToolCall, registerPreviewWait } from '@/lib/claude-code-preview/decision-waiter'
+import { registerPreviewWait } from '@/lib/claude-code-preview/decision-waiter'
 import { OPENAB_PERMISSION_DECISION_TIMEOUT_MS } from '@/lib/claude-code-preview/openab-permission-bridge'
 import { awaitDecisionOnce } from '@/lib/claude-code-preview/preview-tools/decision-wait'
 import { publishPreviewFrame } from '@/lib/claude-code-preview/run-frame-bridge'
@@ -136,7 +136,8 @@ export async function askChatCardOutcome(
       chatClosable: !input.protectedCard,
     },
     timeoutMs: deps.timeoutMs,
-    toolCall: previewToolCall(input.line, { deviceId: input.deviceId }),
+    // The line is all there is to approve: with nothing beside it, a live call has to read it whole.
+    toolCall: { title: input.line },
     ...(command ? { ref: waitId } : {}),
   })
   await publish(

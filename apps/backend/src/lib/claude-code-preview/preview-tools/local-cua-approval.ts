@@ -25,6 +25,7 @@ import {
 
 import { awaitDecisionOnce } from './decision-wait'
 
+import type { PreviewToolCall } from '../decision-waiter'
 import type { PreviewToolContext, PreviewToolModule } from '../preview-tool-context'
 import type { NativeCuaApprovalSummary } from '@/mexerica/computer-use/native-cua'
 import type { OpenAbProvider } from '../runtime-provider'
@@ -62,26 +63,25 @@ const defaultDeps: AppApprovalDeps = {
     }),
 }
 
-/** A card of its own, showing `input`, and the wait that parks the turn until someone answers it. */
-function approvalCard(
-  ctx: PreviewToolContext,
-  deps: AppApprovalDeps,
-  toolName: string,
-  input: Record<string, unknown>,
-) {
+/** A card of its own, and the wait that parks the turn until someone answers it. */
+function approvalCard(ctx: PreviewToolContext, deps: AppApprovalDeps, toolName: string) {
   const toolCallId = `nuphos-${randomUUID()}`
   const publish = (frame: Record<string, unknown>) =>
     deps.publish(ctx, { toolCallId, ...frame }).catch(() => {})
 
-  const ask = async (summary?: NativeCuaApprovalSummary): Promise<boolean> => {
+  // Mexerica: the wait says what it asks, so a live call can ask it aloud.
+  const ask = async (
+    summary?: NativeCuaApprovalSummary,
+    toolCall?: PreviewToolCall,
+  ): Promise<boolean> => {
     await deps.register({
       userId: ctx.userId,
       sessionId: ctx.sessionId,
       waitId: toolCallId,
       kind: 'authorization-rule',
       approvalCard: { toolName, chatClosable: true },
-      toolCall: previewToolCall(typeof input.title === 'string' ? input.title : toolName, input),
       timeoutMs: deps.timeoutMs,
+      ...(toolCall ? { toolCall } : {}),
       ...(summary ? { nativeCuaSummary: summary } : {}),
     })
     await publish({
@@ -124,13 +124,16 @@ export async function approveAppForComputerUse(
   deps: AppApprovalDeps = defaultDeps,
 ): Promise<boolean> {
   // Its own card: one call can ask for several apps, and each answer resumes the turn.
-  // `title` is what the card shows as its heading.
-  const input = skybergaEnabled()
-    ? { title: 'Screen control' }
-    : { title: request.message, app: request.meta.tool_params }
-  const card = approvalCard(ctx, deps, 'local_cua', input)
+  const card = approvalCard(ctx, deps, 'local_cua')
 
-  await card.publish({ type: 'tool-input-available', toolName: 'local_cua', input })
+  await card.publish({
+    type: 'tool-input-available',
+    toolName: 'local_cua',
+    // `title` is what the card shows as its heading.
+    input: skybergaEnabled()
+      ? { title: 'Screen control' }
+      : { title: request.message, app: request.meta.tool_params },
+  })
   if (await fullAccess(ctx, deps)) {
     // The transcript keeps what the agent was allowed to control without asking.
     await card.publish({
@@ -144,7 +147,7 @@ export async function approveAppForComputerUse(
     return true
   }
 
-  return card.ask()
+  return card.ask(undefined, { title: request.message })
 }
 
 // Claude Code asks before each `nuphos-tools` call, and Antigravity before each call
@@ -178,14 +181,19 @@ async function refusal(
   // Nobody is there to answer an automatic turn's card, except in the owner's own Bot chat.
   if (ctx.turnOrigin === 'trigger' && !(await deps.ownerBotChat(ctx)))
     return alwaysAsk ? alwaysAskDeniedText(title) : unattendedDeniedText(title)
-  const input = skybergaEnabled() && shown === args && !SHOWN_IN_FULL.has(name) ? { title } : shown
-  const card = approvalCard(ctx, deps, name, input)
+  const card = approvalCard(ctx, deps, name)
 
-  await card.publish({ type: 'tool-input-available', toolName: name, input })
+  await card.publish({
+    type: 'tool-input-available',
+    toolName: name,
+    input: skybergaEnabled() && shown === args && !SHOWN_IN_FULL.has(name) ? { title } : shown,
+  })
 
   const summary = name === 'local_cua' ? nativeCuaApprovalSummary(args) : undefined
 
-  return (await card.ask(summary)) ? undefined : `Not run: ${title} was not approved.`
+  return (await card.ask(summary, previewToolCall(name, shown)))
+    ? undefined
+    : `Not run: ${title} was not approved.`
 }
 
 /** Asks on the approval card before one call; undefined once it may run. For tools that approve themselves. */

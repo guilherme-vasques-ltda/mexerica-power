@@ -132,4 +132,63 @@ describe.skipIf(!mongoEnabled)('WhatsApp host notice inbox with MongoDB', () => 
     expect(await store.replyTargetHost(bot, direct, old.id, closed)).not.toHaveProperty('quote')
     expect(await store.replyTargetHost(bot, direct, old.id, open)).toHaveProperty('quote')
   })
+  test('a chat forgotten here stays noted until the bot computer deletes it too', async () => {
+    const bot = newBot()
+    const store = hostInboxNoticeStore()
+    const live = { generation: 1 }
+
+    await store.receiveNotice(bot, notice('F1'), now, live)
+    const [contact] = (await store.contacts(bot)).contacts
+
+    expect(await store.forgotten(bot)).toEqual([])
+    expect(await store.forget(bot, contact!.id)).toBe(true)
+    expect(await store.forgotten(bot)).toMatchObject([{ chatKey, keep: [], keepChat: false }])
+    // The person writes again before the computer is back: only that stays.
+    await store.receiveNotice(bot, notice('F2'), now, live)
+    const [first] = await store.forgotten(bot)
+
+    expect(first).toMatchObject({ chatKey, keep: ['F2'], keepChat: true })
+    const [again] = (await store.contacts(bot)).contacts
+
+    await store.forget(bot, again!.id)
+    // The answer to the first request does not settle the second.
+    await store.forgottenThere(bot, first!.id)
+    expect(await store.forgotten(bot)).toMatchObject([{ chatKey, keep: [], keepChat: false }])
+  })
+
+  test('the retention drops old messages, and only the owner has a chat forgotten', async () => {
+    const bot = newBot()
+    const store = hostInboxNoticeStore()
+    const later = new Date(Date.now() + 40 * 86_400_000)
+    const marked = 'b'.repeat(64)
+
+    await store.receiveNotice(bot, notice('R1'), now, { generation: 1 })
+    await store.receiveNotice(bot, { ...notice('R2'), chatKey: marked }, now, { generation: 1 })
+    for (const contact of (await store.contacts(bot)).contacts)
+      if ((await store.chatKeyOf(bot, contact.id)) === marked)
+        await store.update(bot, contact.id, { marked: true })
+    await store.expire(bot, 90, now)
+    expect(await inboxMessages().countDocuments({ botId: bot })).toBe(2)
+    await store.expire(bot, 30, later)
+    expect(await inboxMessages().countDocuments({ botId: bot })).toBe(0)
+    // A marked contact stays, and so does its address on the bot computer.
+    expect((await store.contacts(bot)).contacts).toMatchObject([{ marked: true }])
+    expect(await store.chatKeys(bot)).toEqual([marked])
+    // The bot computer goes by the age of each message: nothing is asked for a whole chat.
+    expect(await store.forgotten(bot)).toEqual([])
+  })
+
+  test('the first notices make one inbox, repeat no message, and go after 90 days', async () => {
+    const bot = newBot()
+    const store = hostInboxNoticeStore()
+
+    await Promise.all(
+      [1, 2, 3, 4].map(() => store.receiveNotice(bot, notice('ONCE'), now, { generation: 1 })),
+    )
+    expect(await inboxes().countDocuments({ botId: bot })).toBe(1)
+    expect(await inboxMessages().countDocuments({ botId: bot })).toBe(1)
+    expect(await inboxMessages().indexes()).toContainEqual(
+      expect.objectContaining({ key: { receivedAt: 1 }, expireAfterSeconds: 90 * 86_400 }),
+    )
+  })
 })

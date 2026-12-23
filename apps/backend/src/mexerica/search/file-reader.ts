@@ -19,10 +19,11 @@ export function fileKind(name: string, type?: string | null): keyof typeof FILE_
 }
 
 /** Each file of the .zip in the place of a page: its name, a line break and its text. */
-async function readZipText(bytes: Uint8Array, signal?: AbortSignal) {
+async function readZipText(bytes: Uint8Array, signal?: AbortSignal, lastTry = true) {
   const zip = await readZip(bytes, signal, {
     chars: MAX_PER_ATTACHMENT_CHARS,
     fileChars: ZIP_FILE_CHARS,
+    listOnStop: lastTry,
   })
 
   if (!zip?.files.length) return null
@@ -37,9 +38,13 @@ async function readZipText(bytes: Uint8Array, signal?: AbortSignal) {
   }
 }
 
-/** The text to search in a PDF or a .zip, or null when there is none. */
+/**
+ * The text to search in a PDF or a .zip, or null when there is none. It throws when the reader
+ * stops; on the last try, a .zip still gives the names in it.
+ */
 export const readFileText = (
   bytes: Uint8Array,
   kind: keyof typeof FILE_TYPES,
   signal?: AbortSignal,
-) => (kind === 'zip' ? readZipText(bytes, signal) : readPdf(bytes, signal))
+  lastTry?: boolean,
+) => (kind === 'zip' ? readZipText(bytes, signal, lastTry) : readPdf(bytes, signal))

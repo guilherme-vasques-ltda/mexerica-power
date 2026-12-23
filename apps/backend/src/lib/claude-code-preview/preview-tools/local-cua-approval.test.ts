@@ -62,8 +62,8 @@ describe('approveAppForComputerUse', () => {
         waitId: card,
         kind: 'authorization-rule',
         approvalCard: { toolName: 'local_cua', chatClosable: true },
-        toolCall: { title: (frames[0]?.input as { title: string }).title, input: frames[0]?.input },
         timeoutMs: deps.timeoutMs,
+        toolCall: { title: request.message },
       },
     ])
 

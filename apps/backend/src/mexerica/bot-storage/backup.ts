@@ -84,6 +84,7 @@ async function schedulesOf(bot: AgentConversation) {
           cronExpression: 1,
           timeZone: 1,
           messageTemplate: 1,
+          stopPoints: 1,
           enabled: 1,
         },
       },
@@ -101,7 +102,14 @@ async function schedulesOf(bot: AgentConversation) {
 
   for (const trigger of triggers) {
     const name = await named(trigger.name, 'Rotina')
-    const prompt = await masked(trigger.messageTemplate)
+    // The bundle has no field for stop points: they go on in the instructions, never lost.
+    const prompt = await masked(
+      [
+        trigger.messageTemplate,
+        ...(trigger.stopPoints?.length ? ['', 'Stop and ask me before:'] : []),
+        ...(trigger.stopPoints ?? []).map((point) => `- ${point}`),
+      ].join('\n'),
+    )
 
     const cron = trigger.triggerType === 'cron' && trigger.cronExpression
     const room = cron ? schedules.length < MAX.schedules : manualTasks.length < MAX.manualTasks

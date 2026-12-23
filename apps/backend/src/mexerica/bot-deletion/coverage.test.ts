@@ -75,7 +75,6 @@ const STAYS: Record<string, string[]> = {
     'mexerica_external_mcp_keys',
     'mexerica_research_choices',
     'mexerica_voice_audio_tools',
-    'mexerica_voice_preferences',
     'push_devices',
     'teams',
   ],
