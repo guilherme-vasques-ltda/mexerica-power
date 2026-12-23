@@ -74,15 +74,14 @@ final class ProvaRebobinarUITests: XCTestCase {
         let target = try XCTUnwrap(text.allElementsBoundByIndex.last { $0.isHittable }, "The reply is not on screen")
         target.coordinate(withNormalizedOffset: CGVector(dx: 0.2, dy: 0.5)).press(forDuration: 1.2)
         let item = app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", "Rebobinar até aqui")).firstMatch
-        if !item.waitForExistence(timeout: 5) {
+        if !item.waitForExistence(timeout: 5) || !item.isHittable {
             shot("rebobinar-\(place)-sem-item-na-primeira-pagina", style)
             // The text menu is a bar that pages.
             let next = app.buttons["Página Seguinte"]
-            for _ in 0..<4 where !item.exists && next.exists && next.isHittable { next.tap(); _ = item.waitForExistence(timeout: 2) }
+            for _ in 0..<4 where !(item.exists && item.isHittable) && next.exists && next.isHittable { paged = true; next.tap(); _ = item.waitForExistence(timeout: 2) }
         }
         XCTAssertTrue(item.exists, "The menu has no Rewind: \(app.debugDescription)")
         if shots { shot("rebobinar-\(place)-menu", style) }
-        if app.buttons["Página Anterior"].exists && app.buttons["Página Anterior"].isEnabled && app.buttons["Página Anterior"].isHittable { paged = true }
         item.tap()
         XCTAssertTrue(app.alerts.buttons["Rebobinar"].waitForExistence(timeout: 5), "Rewind does not ask first")
         if shots { shot("rebobinar-\(place)-confirma", style) }
