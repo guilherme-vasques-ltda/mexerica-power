@@ -231,6 +231,7 @@ export async function startThreadTurn(data: ThreadTurn) {
 
   await assertTargetCanRun(target)
   // Lazy so importing the tools does not pull in the route graph.
+  const { askMark } = await import('@/mexerica/chrome-extension/asker')
   const { startConversationTurn } = await import('./conversation-turn')
   const prompt = data.prompt + relatedQuestionsNote(target, data.sessionId, 'sub-agent thread')
   const { status, run } = await startConversationTurn(data, target, prompt, 'agent.thread', {
@@ -244,6 +245,7 @@ export async function startThreadTurn(data: ThreadTurn) {
     source: 'agent.thread',
     sourceSessionId: data.sessionId,
     sentAt: new Date().toISOString(),
+    ...(await askMark(data)),
   })
 
   run.catch((error: unknown) => {

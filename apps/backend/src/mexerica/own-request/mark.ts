@@ -17,5 +17,11 @@ export const keptPostsFrom = (metadata: { source?: unknown; postsFrom?: unknown 
     ? { postsFrom: metadata.postsFrom as number }
     : {}
 
+/** On what one of the person's Bots sends another: someone else asked for that work, or may have. */
+export const keptAskedByOthers = (metadata: { source?: unknown; askedByOthers?: unknown }) =>
+  metadata.source === 'agent.thread' && metadata.askedByOthers === true
+    ? { askedByOthers: true as const }
+    : {}
+
 export const withAskedBy = (metadata: MessageMetadata, userId: string | undefined) =>
   userId ? { ...metadata, askedBy: userId } : metadata

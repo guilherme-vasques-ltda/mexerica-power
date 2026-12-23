@@ -101,6 +101,7 @@ struct PlanStatusCard: View {
                         Text("Could not revoke authorization").font(Theme.Text.caption).foregroundStyle(Theme.attention)
                     }
                 }
+                .padding(.top, 16)
                 .disabled(model.busy)
                 .alert("Revoke authorization?", isPresented: Binding(get: { revoking != nil }, set: { if !$0 { revoking = nil } }), presenting: revoking) { rule in
                     Button("Revoke", role: .destructive) { Task { await model.revoke(rule) } }
