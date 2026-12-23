@@ -65,7 +65,8 @@ export function ApprovalExplain({ onAsk }: { onAsk: () => Promise<ApprovalExplan
           </span>
         )}
       </div>
-      {!state.pending && state.more && (
+      {/* The button's place is kept while it is away, so a second tap never lands on a choice. */}
+      {!state.pending && state.more ? (
         <Button
           type="button"
           variant="ghost"
@@ -76,6 +77,8 @@ export function ApprovalExplain({ onAsk }: { onAsk: () => Promise<ApprovalExplan
           <CircleHelp aria-hidden className="size-3.5" />
           {t("I don't understand")}
         </Button>
+      ) : (
+        <div aria-hidden className="h-8" />
       )}
     </div>
   )
