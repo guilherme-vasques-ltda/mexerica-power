@@ -239,6 +239,7 @@ struct HomeView: View {
                 if CommandLine.arguments.contains("-preview-logos") { LogoPreviewGrid() }
             }
             #endif
+            .toggleStyle(ActionColorSwitch())
         } detail: {
             // One stable root. Collapsed, swapping the column's root between
             // these views made a reopened chat appear and vanish at once: its
