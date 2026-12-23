@@ -35,6 +35,9 @@
     <string name="mexerica_whatsapp_send_ask">ถามฉันก่อนทุกข้อความ</string>
     <string name="mexerica_whatsapp_send_auto">ส่งโดยไม่ถาม</string>
     <string name="mexerica_whatsapp_retention_label">เก็บข้อความที่ได้รับไว้</string>
+    <string name="mexerica_whatsapp_retention_unset">ยังไม่ได้เลือก</string>
+    <string name="mexerica_whatsapp_retention_help">เมื่อพ้นระยะเวลานี้ ข้อความจะถูกลบออกจากคอมพิวเตอร์ของบอทด้วย</string>
+    <string name="mexerica_whatsapp_retention_unset_help">ข้อความจะยังอยู่ในคอมพิวเตอร์ของบอทจนกว่าคุณจะเลือก แต่จะหายไปจากแอปหลังจาก 90 วัน</string>
     <plurals name="mexerica_whatsapp_days">
         <item quantity="other">%1$d วัน</item>
     </plurals>
@@ -63,6 +66,7 @@
     <string name="mexerica_whatsapp_disconnect_title">ยกเลิกการเชื่อมต่อ WhatsApp ไหม</string>
     <string name="mexerica_whatsapp_disconnect_body">บอทจะหยุดอ่านและตอบหมายเลขนี้</string>
     <string name="mexerica_whatsapp_disconnect_stopped">ยกเลิกการเชื่อมต่อที่นี่แล้ว หากโทรศัพท์ยังแสดงอุปกรณ์นี้ ให้ลบใน WhatsApp > อุปกรณ์ที่เชื่อมโยง</string>
+    <string name="mexerica_whatsapp_disconnect_content_left">ข้อมูล WhatsApp บางส่วนยังอยู่ในคอมพิวเตอร์ของบอท หากต้องการลองลบอีกครั้ง ให้เชื่อมต่อ WhatsApp แล้วยกเลิกการเชื่อมต่ออีกครั้ง</string>
     <string name="mexerica_whatsapp_error_unavailable">WhatsApp ใช้งานไม่ได้ในขณะนี้ ลองอีกครั้งภายหลัง</string>
     <string name="mexerica_whatsapp_error_failed">WhatsApp ไม่ตอบ ลองอีกครั้ง</string>
     <string name="mexerica_whatsapp_error_already_linked">บอทนี้มีหมายเลขอยู่แล้ว ยกเลิกการเชื่อมต่อก่อน</string>

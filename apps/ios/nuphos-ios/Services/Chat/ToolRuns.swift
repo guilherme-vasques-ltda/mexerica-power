@@ -17,7 +17,8 @@ enum ToolRuns {
 
     static func isPlainTool(_ tool: ChatPart.ToolPart) -> Bool {
         tool.kind != .plan && tool.kind != .question && tool.kind != .chart && tool.toolName != "render_artifact" && !isHidden(tool) && ThreadReference(tool) == nil
-            && tool.input?["mexericaDeviceApp"] == nil && ActedItem(tool) == nil
+            && tool.input?["mexericaDeviceApp"] == nil
+            && UIBlock(tool: tool) == nil && ActedItem(tool) == nil
     }
 
     /// Parts that render as nothing; they neither join nor split a run.

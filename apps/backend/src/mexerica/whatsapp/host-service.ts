@@ -6,14 +6,16 @@
 // record, the pairing window and the wake intent — never the session, never the text.
 import { BridgeError } from './bridge-client'
 import { botHost, hostBridgeClient, hostSupportsWhatsapp } from './host-client'
-import { hostMediaBridge, noticeMedia } from './host-media'
-import { takeMedia } from './inbox-intake'
+import { goneThere, hostMediaBridge, noticeMedia } from './host-media'
+import { sweepInbox, takeMedia } from './inbox-intake'
 import { PAIRING_WINDOW_MS, PairingFeed } from './service-types'
+import { chosenRetentionOf } from './settings'
 
 import type { BridgeClient, BridgeEvents } from './bridge-client'
 import type { HostNoticeInbox, MessageNotice } from './host-inbox'
 import type { WhatsappNumber } from './numbers'
 import type { NumberStore } from './numbers'
+import type { Disconnected } from './routes'
 import type { PairingEvent, ServiceDeps } from './service-types'
 import type { Suspension } from './suspension'
 
@@ -29,12 +31,19 @@ export type HostServiceDeps = Pick<ServiceDeps, 'transcribe' | 'store' | 'onAcco
 
 const SWEEP_MS = 10 * 60_000
 
+/** The bridge can delete a chat, or what is past the retention; an older one is never asked. */
+export const FORGET_FEATURE = 'inbox.forget'
+/** How often a bot computer goes through all it keeps for what is past the retention. */
+const EXPIRE_EVERY_MS = 6 * 60 * 60_000
+const EXPIRE_TIMEOUT_MS = 2 * 60_000
+
 export class HostWhatsappService {
   private readonly clients = new Map<string, BridgeClient>()
   private readonly opening = new Map<string, Promise<BridgeClient>>()
   private stopped = true
   private sweepTimer?: ReturnType<typeof setInterval>
   private readonly feed = new PairingFeed()
+  private readonly expiredAt = new Map<string, number>()
   private readonly now: () => Date
 
   constructor(private readonly deps: HostServiceDeps) {
@@ -157,15 +166,21 @@ export class HostWhatsappService {
     return answer.code
   }
 
-  async disconnect(number: WhatsappNumber, wipe: boolean): Promise<{ unlinked: boolean }> {
+  async disconnect(number: WhatsappNumber, wipe: boolean): Promise<Disconnected> {
     const client = await this.clientFor(number).catch(() => null)
     let unlinked = false
+    let contentLeft = false
 
     if (client) {
       unlinked = await client
         .request('account.logout', { account: number.botId, generation: number.generation })
         .then(() => true)
-        .catch(() => false)
+        .catch((error: unknown) => {
+          // The bridge says so only once WhatsApp unlinked it.
+          contentLeft = (error as { code?: unknown } | null)?.code === 'content_left'
+
+          return contentLeft
+        })
       if (!unlinked) {
         await client
           .request('account.stop', { account: number.botId, generation: number.generation })
@@ -174,7 +189,7 @@ export class HostWhatsappService {
     }
     await this.forget(number, wipe)
 
-    return { unlinked }
+    return { unlinked, ...(contentLeft ? { contentLeft: true as const } : {}) }
   }
 
   async forget(number: WhatsappNumber, wipe = false): Promise<void> {
@@ -232,7 +247,72 @@ export class HostWhatsappService {
     return client && hostMediaBridge(client)
   }
 
+  /**
+   * Has the bot computer delete the chats and transcripts forgotten here and, now and then, every message past
+   * the retention the owner picked. While that computer is away, or its bridge is older, the
+   * chats stay noted for a later sweep.
+   */
+  async tidy(botId: string): Promise<void> {
+    const number = await this.deps.numbers.get(botId)
+
+    if (number?.state !== 'connected' && number?.state !== 'reconnecting') return
+    if (await this.deps.suspended?.(number)) return
+    const client = await this.clientFor(number)
+
+    if (!client?.features.has(FORGET_FEATURE)) return
+    const at = { account: botId, generation: number.generation }
+    // What that computer could not delete is asked again later, and does not hold the rest.
+    const asked = (method: string, params: object, timeoutMs?: number) =>
+      client.request(method, { ...at, ...params }, timeoutMs).then(
+        () => true,
+        (error: unknown) => {
+          if ((error as { code?: unknown } | null)?.code !== 'internal') throw error
+          this.log('whatsapp.host_tidy_incomplete')
+
+          return false
+        },
+      )
+
+    for (const { id, at: forgottenAt, ...chat } of await this.deps.notices.forgotten(botId)) {
+      // How long ago, and not when: the clock of that computer may be another.
+      const ago = Math.max(0, this.now().getTime() - forgottenAt.getTime()) / 1000
+
+      if (await asked('inbox.forget', { ...chat, ago }))
+        await this.deps.notices.forgottenThere(botId, id)
+    }
+    for (const transcript of await this.deps.notices.forgottenTranscripts(botId)) {
+      const { chatKey, waId: id } = transcript
+
+      const settled = await asked('inbox.keepTranscript', { chatKey, id, text: null }).catch(
+        (error: unknown) => {
+          if (!goneThere(error)) throw error
+
+          return true
+        },
+      )
+
+      if (settled) await this.deps.notices.transcriptForgottenThere(botId, transcript)
+    }
+    const now = this.now().getTime()
+    const days = chosenRetentionOf(number)
+
+    if (days === null || now - (this.expiredAt.get(botId) ?? 0) < EXPIRE_EVERY_MS) return
+    const seconds = Math.floor(now / 1000)
+    const before = seconds - days * 86_400
+
+    const keepChats = await this.deps.notices.chatKeys(botId)
+
+    await asked('inbox.expire', { before, now: seconds, keepChats }, EXPIRE_TIMEOUT_MS)
+    this.expiredAt.set(botId, now)
+  }
+
   async sweep(): Promise<void> {
+    // Host mode kept everything until now: only a time the owner picked deletes anything.
+    await sweepInbox(
+      { numbers: this.deps.numbers, inbox: this.deps.notices },
+      this.now(),
+      chosenRetentionOf,
+    )
     for await (const number of this.deps.numbers.all()) {
       try {
         if (!(await this.deps.botAlive(number))) {
@@ -253,6 +333,7 @@ export class HostWhatsappService {
             account: number.botId,
             generation: number.generation,
           })
+          await this.tidy(number.botId)
         }
       } catch {
         this.log('whatsapp.host_sweep_number_failed')

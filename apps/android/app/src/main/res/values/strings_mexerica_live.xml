@@ -48,6 +48,7 @@
     <string name="mexerica_live_ended_server">The server restarted. Call again in a moment.</string>
     <string name="mexerica_live_ended_consent">The call ended because AI sharing or access to this account changed.</string>
     <string name="mexerica_live_ended_connection">The voice connection reached its time limit. You can call again.</string>
+    <string name="mexerica_live_ended_lost">The connection to the voice service was lost and could not be restored. Call again.</string>
     <string name="mexerica_live_ending">The call ends in %1$d s.</string>
     <string name="mexerica_live_ending_silence">The call ends in %1$d s because of silence. Speak to keep it going.</string>
     <string name="mexerica_live_ending_limit">The call reaches its time limit in %1$d s.</string>

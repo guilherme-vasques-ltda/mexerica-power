@@ -3,12 +3,16 @@ import { X } from 'lucide-react'
 import { useState } from 'react'
 
 import { IconButton } from '../../components/ui/icon-button'
+import { Button } from '../../components/ui/button'
 import { StatusDot } from '../../components/ui/status-dot'
+import { Tooltip } from '../../components/ui/tooltip'
 import { t } from '../../i18n'
 
+import { answerLabel, ruleEffect } from './brief-model'
 import { shortTime } from './labels'
 
-import type { BriefItem } from './contract'
+import type { BriefAnswer, BriefItem } from './contract'
+import type { ReactNode } from 'react'
 
 /** One private notice, with what was and was not checked behind it. */
 export function BriefNotice({
@@ -17,14 +21,19 @@ export function BriefNotice({
   pending,
   onOpen,
   onSeen,
+  onAnswer,
   onDismiss,
+  children,
 }: {
   item: BriefItem
   focus: boolean
   pending: boolean
   onOpen?: () => void
   onSeen: () => void
+  onAnswer: (answer: BriefAnswer) => void
   onDismiss: () => void
+  /** A choice this notice offers, under its text. */
+  children?: ReactNode
 }) {
   const [checks, setChecks] = useState(false)
   const checksId = `berga-notice-checks-${item.id.replace(/[^\w-]/gu, '-')}`
@@ -96,6 +105,36 @@ export function BriefNotice({
             </button>
           )}
         </p>
+        {children && <div className="mt-1">{children}</div>}
+        {item.answers && (
+          <div
+            role="group"
+            aria-label={t('About notices like this')}
+            className="-ms-2 mt-0.5 flex flex-wrap"
+          >
+            {item.answers.map((answer) => {
+              const effect = t('Twice in a row: {effect}', { effect: ruleEffect({ answer }) })
+
+              return (
+                <Tooltip
+                  key={answer}
+                  content={effect}
+                  trigger={
+                    <Button
+                      size="xs"
+                      variant="ghost"
+                      aria-description={effect}
+                      disabled={pending}
+                      onClick={() => onAnswer(answer)}
+                    />
+                  }
+                >
+                  {answerLabel(answer)}
+                </Tooltip>
+              )
+            })}
+          </div>
+        )}
       </div>
       <IconButton
         size="sm"

@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_rewind_action">Rebobinar até aqui</string>
+    <string name="mexerica_rewind_title">Rebobinar até esta resposta?</string>
+    <string name="mexerica_rewind_body">As mensagens depois desta resposta saem da conversa e o Bot deixa de as receber. Ficheiros, memórias e Trabalhos ficam como estão. Pode anular esta ação.</string>
+    <string name="mexerica_rewind_chat_body">As mensagens depois desta resposta saem deste chat e o Bot deixa de as receber. O que foi dito em grupos, ficheiros, memórias e Trabalhos ficam como estão. Pode anular esta ação.</string>
+    <string name="mexerica_rewind_confirm">Rebobinar</string>
+    <string name="mexerica_rewind_wait">Aguarde que a resposta termine para rebobinar.</string>
+    <string name="mexerica_rewind_set_aside">Mensagens guardadas depois desta resposta: %1$d</string>
+    <string name="mexerica_rewind_undo">Desfazer</string>
+    <string name="mexerica_rewind_undo_title">Anular o rebobinar?</string>
+    <string name="mexerica_rewind_undo_body">As mensagens guardadas regressam. O que vem agora depois desta resposta fica guardado no lugar delas, e pode voltar a esse ponto.</string>
+    <string name="mexerica_rewind_failed">Não foi possível rebobinar a conversa</string>
+    <string name="mexerica_rewind_undo_failed">Não foi possível anular o rebobinar</string>
+    <string name="mexerica_rewind_decision_pending">Responda primeiro ao pedido em aberto.</string>
+    <string name="mexerica_rewind_busy">Ainda há algo em curso ou à espera nesta conversa. Aguarde que termine ou pare-o.</string>
+    <string name="mexerica_rewind_mixed">Depois desta resposta, o Bot também fazia outro trabalho ao mesmo tempo (outra conversa, uma automação, outro Bot ou outra pessoa), e não é possível separar os dois. Tente uma resposta mais recente.</string>
+    <string name="mexerica_rewind_inside_reply">O Bot continuou a trabalhar depois desta mensagem. Rebobine até à última mensagem dessa resposta.</string>
+    <string name="mexerica_rewind_changed">A conversa mudou. Tente novamente.</string>
+    <string name="mexerica_rewind_connection">Verifique sua ligação e tente de novo.</string>
+</resources>

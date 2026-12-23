@@ -88,6 +88,8 @@
     <string name="connectors_available_title">в наявності</string>
     <plurals name="connectors_connected_count">
         <item quantity="one">%1$d підключено</item>
+        <item quantity="few">%1$d підключено</item>
+        <item quantity="many">%1$d підключено</item>
         <item quantity="other">%1$d підключено</item>
     </plurals>
     <plurals name="connectors_accounts_count">

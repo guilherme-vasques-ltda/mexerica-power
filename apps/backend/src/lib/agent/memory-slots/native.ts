@@ -123,6 +123,8 @@ export const nativeMemoryProvider: MemoryProvider = {
       'mexerica_memory_controls',
       'mexerica_memory_reviews',
       'mexerica_memory_writes',
+      // Mexerica (MEP-1574): read only, to tell whether a Bot is reserved before it saves.
+      'agent_conversations',
     ],
   }),
   setup: () => setupTeamMemoryIndexes(),

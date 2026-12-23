@@ -32,11 +32,21 @@ text of a transcribed audio or video is kept beside its message on that computer
 it) and comes back with `inbox.read`; a bridge without it is given nothing to
 transcribe.
 
-With `message.file`, `message.fileTo {account, generation, chatKey, url, bytes,
-type, mimetype, name, caption, quote}` sends one of the bot's files: the bridge
-downloads exactly `bytes` (100 MiB at most) from the https address, with no
-redirect, and only then sends it. An audio takes no caption, and an Ogg one goes
-as a voice message.
+With `message.fileStaged`, one of the bot's files goes in two steps, so the server
+can ask the owner's choices again in between. `file.fetch {account, generation,
+url, bytes, type, mimetype, name}` downloads exactly `bytes` (100 MiB at most)
+from the https address, with no redirect, and answers a `token` good for one
+minute. `message.fileTo {account, generation, chatKey, token, caption, quote}`
+sends it, once; `media.drop` forgets it. An audio takes no caption, and an Ogg one
+goes as a voice message.
+
+With `inbox.forget`, the bridge also deletes from what it keeps.
+`inbox.forget {account, generation, chatKey, ago, keep, keepChat}` deletes one
+chat, forgotten `ago` seconds before the request: what arrived here after that
+stays, and so do the message ids in `keep`. Its address goes when no message is
+left, unless `keepChat`. `inbox.expire {account, generation, before, keepChats}`
+deletes messages older than `before`, in seconds, with their transcripts, and
+then the address of each chat with no message left that is not in `keepChats`.
 
 ## What stays on the server
 

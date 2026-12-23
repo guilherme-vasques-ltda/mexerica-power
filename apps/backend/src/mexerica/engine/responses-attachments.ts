@@ -132,10 +132,13 @@ export function takeResponsesAttachmentMeta(provider: string | undefined) {
   return meta
 }
 
+/** A reply cut at its length limit still read the files. */
+const COVERED = new Set(['end_turn', 'max_tokens'])
+
 export function emitResponsesAttachmentCoverage(result: Record<string, unknown>) {
   const active = relay.getStore()
 
-  if (!active?.forwarded || result.stopReason !== 'end_turn') return
+  if (!active?.forwarded || !COVERED.has(String(result.stopReason))) return
   active.forwarded = false
   const value = (result._meta as Record<string, unknown> | undefined)?.[responsesAttachmentMeta]
   const parsed = coverageFrame.safeParse(value)

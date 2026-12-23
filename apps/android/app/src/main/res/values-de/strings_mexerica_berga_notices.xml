@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_notices_title">Für dich</string>
+    <string name="mexerica_notices_load_failed">Deine Mitteilungen konnten nicht geladen werden.</string>
+    <string name="mexerica_notices_save_failed">Konnte nicht gespeichert werden</string>
+    <string name="mexerica_notices_rules_full">Du hast die maximale Zahl an Regeln erreicht. Mach eine unter „Was Berga gelernt hat“ rückgängig.</string>
+    <string name="mexerica_notices_learned_now">Berga hat aus deinen Antworten gelernt</string>
+    <string name="mexerica_notices_undo">Rückgängig machen</string>
+    <string name="mexerica_notices_dismiss">Entlassen</string>
+    <string name="mexerica_notices_urgent">Dringend</string>
+    <string name="mexerica_notices_sooner">Früher</string>
+    <string name="mexerica_notices_later">Später</string>
+    <string name="mexerica_notices_not_needed">Nicht nötig</string>
+    <string name="mexerica_notices_twice">Zweimal hintereinander: %1$s</string>
+    <string name="mexerica_notices_effect_sooner">Erscheint sofort</string>
+    <string name="mexerica_notices_effect_later">Kommt in die tägliche Zusammenfassung</string>
+    <string name="mexerica_notices_effect_never">Erscheint nicht</string>
+    <string name="mexerica_notices_kept">Für die tägliche Zusammenfassung aufgehoben</string>
+    <string name="mexerica_notices_learned">Was Berga gelernt hat</string>
+    <string name="mexerica_notices_learned_help">Zwei gleiche Antworten hintereinander werden zur Regel. Hier kannst du sie rückgängig machen.</string>
+    <string name="mexerica_notices_learned_none">Noch nichts gelernt.</string>
+    <string name="mexerica_notices_held">Derzeit zurückgehalten: %1$d</string>
+    <string name="mexerica_notices_mail">E-Mail</string>
+    <string name="mexerica_notices_meetings">Treffen</string>
+    <string name="mexerica_notices_pull">Pull Request nicht mehr blockiert</string>
+    <string name="mexerica_notices_keep_daily">Täglich beibehalten</string>
+    <string name="mexerica_notices_keep_daily_help">Die Zusammenfassung kommt jeden Tag, auch ungelesen.</string>
+    <string name="mexerica_notices_pace">Tägliche Zusammenfassung alle %1$d Tage, wobei die letzten ungelesen bleiben.</string>
+</resources>

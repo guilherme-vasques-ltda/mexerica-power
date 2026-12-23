@@ -7,6 +7,8 @@ import type {
   OverlayTarget,
   SkybergaGrant,
 } from '../../../../../../packages/skyberga/src/v1.5.ts'
+import { drawOps } from './live-draw.ts'
+import type { DrawShape } from './live-draw.ts'
 import type { createBotInk } from '../../mexerica/skyberga/bot-ink.ts'
 
 type Ink = Pick<ReturnType<typeof createBotInk>, 'issue' | 'submit'>
@@ -71,6 +73,25 @@ export function createLivePoint(options: {
       }
   })
 
+  async function put(
+    grant: SkybergaGrant,
+    turnId: string,
+    ops: (ticket: NonNullable<Awaited<ReturnType<Ink['issue']>>>) => InkOp[] | null,
+  ) {
+    const ticket = await options.ink.issue(grant, turnId)
+    const drawing = ticket && ops(ticket)
+
+    if (!ticket || !drawing) return false
+    const { frameId, windowId, frameSize } = ticket
+    const result = await options.ink.submit(
+      { frameId, windowId, frameSize, ops: drawing },
+      grant,
+      turnId,
+    )
+
+    return result.ok
+  }
+
   return {
     forget() {
       shown = null
@@ -84,21 +105,15 @@ export function createLivePoint(options: {
           : null
 
       if (!target) return false
-      const ticket = await options.ink.issue(grant, turnId)
 
-      if (!ticket || ticket.windowId !== target.windowId) return false
-      const result = await options.ink.submit(
-        {
-          frameId: ticket.frameId,
-          windowId: ticket.windowId,
-          frameSize: ticket.frameSize,
-          ops: pointOps(target.semantic.relativeBounds, ticket.frameSize, note),
-        },
-        grant,
-        turnId,
+      return put(grant, turnId, ({ windowId, frameSize }) =>
+        windowId === target.windowId
+          ? pointOps(target.semantic.relativeBounds, frameSize, note)
+          : null,
       )
-
-      return result.ok
     },
+    /** Free drawing on the window in front. */
+    sketch: (grant: SkybergaGrant, shapes: readonly DrawShape[], turnId: string) =>
+      put(grant, turnId, ({ frameSize }) => drawOps(shapes, frameSize)),
   }
 }

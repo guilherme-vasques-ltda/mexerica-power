@@ -14,6 +14,8 @@
     <string name="chats_question_choose_any">Выбирайте любой</string>
     <plurals name="chats_question_answer_more">
         <item quantity="one">Ответить ещё на %1$d</item>
+        <item quantity="few">Ответить ещё на %1$d</item>
+        <item quantity="many">Ответить ещё на %1$d</item>
         <item quantity="other">Ответить ещё на %1$d</item>
     </plurals>
     <string name="chats_file_save_failed">Не удалось сохранить файл. Попробуйте снова.</string>
@@ -33,6 +35,8 @@
     <string name="chats_working_two">%1$s и %2$s работают…</string>
     <plurals name="chats_working_others">
         <item quantity="one">%1$s, %2$s и ещё %3$d работают…</item>
+        <item quantity="few">%1$s, %2$s и ещё %3$d работают…</item>
+        <item quantity="many">%1$s, %2$s и ещё %3$d работают…</item>
         <item quantity="other">%1$s, %2$s и ещё %3$d работают…</item>
     </plurals>
     <string name="chats_unread_posts">непрочитанные сообщения</string>

@@ -1,5 +1,8 @@
 import { homeRequest } from '../../src/mexerica/home/contract.ts'
+import { FOLDER_NOT_FOUND } from '../../src/mexerica/trigger-editor/automationAction.ts'
 import { agentAccount, AtlasHttpError, callJson } from '../agent/http.ts'
+
+import { withRealFolder } from './automation-folder.ts'
 
 import type { HomeOperation, HomeResponse } from '../../src/mexerica/home/contract.ts'
 
@@ -7,8 +10,11 @@ import type { HomeOperation, HomeResponse } from '../../src/mexerica/home/contra
  * One home operation as the signed-in account. The status comes back as data: Electron drops it
  * from a thrown IPC error, and the renderer needs 404 (old server) and 409 (changed elsewhere).
  */
-export async function runHome(teamId: string, op: HomeOperation): Promise<HomeResponse> {
+export async function runHome(teamId: string, asked: HomeOperation): Promise<HomeResponse> {
   try {
+    const op = await withRealFolder(asked)
+
+    if (!op) return { ok: false, status: FOLDER_NOT_FOUND, message: 'Folder not found' }
     const { method, path, body } = homeRequest(teamId, op)
     const account = await agentAccount()
 

@@ -34,7 +34,7 @@ import { botTurnRuntime, noteTurnRefusal } from './turn-runtime'
 import { turnsOn, turnsOnFor } from './turn-gate'
 import { whatsappSuspended } from './suspension'
 import { runWakeTurn } from './wake-turn'
-import { fileParams, replyMedia, SEND_FILE_TIMEOUT_MS } from './reply-media'
+import { replyMedia, SEND_FILE_TIMEOUT_MS, stageFile } from './reply-media'
 import { forgetPace, reserveReply } from './reply-pace'
 import { mongoSealedRows } from './session-rows'
 import { sealedSessionVault } from './session-vault'
@@ -328,7 +328,17 @@ function hostNoticesInbox(settings: MexericaWhatsappSettings) {
     messages: (...args: Parameters<Inbox['messages']>) => hostNotices!.messages(...args),
     update: (botId: string, contactId: string, patch: { marked?: boolean; read?: true }) =>
       hostNotices!.update(botId, contactId, patch),
-    forget: (botId: string, contactId: string) => hostNotices!.forget(botId, contactId),
+    forget: async (botId: string, contactId: string) => {
+      const forgotten = await hostNotices!.forget(botId, contactId)
+
+      // Not waited for: with the computer away, the sweep asks again.
+      if (forgotten)
+        void whatsappHostService(settings)
+          ?.tidy(botId)
+          .catch(() => undefined)
+
+      return forgotten
+    },
     wipe: (botId: string, generation: number) => hostNotices!.wipe(botId, generation),
     keepSent: async (
       botId: string,
@@ -426,7 +436,7 @@ function botToolDeps(settings: MexericaWhatsappSettings): BotToolDeps {
         return params.file
           ? client.request(
               'message.fileTo',
-              { ...to, ...fileParams(params.file, params.text) },
+              { ...to, token: params.file.token, ...(params.text ? { caption: params.text } : {}) },
               SEND_FILE_TIMEOUT_MS,
             )
           : client.request('message.replyTo', { ...to, text: params.text })
@@ -435,6 +445,13 @@ function botToolDeps(settings: MexericaWhatsappSettings): BotToolDeps {
         context: () => (config.mexericaBotStorage.enabled ? storageContext() : null),
         bridge: async (botId) => (await whatsappHostService(settings)?.mediaBridge(botId)) ?? null,
       }),
+      stage: async (number, file) => {
+        const client = await whatsappHostService(settings)?.bridgeFor(number.botId)
+
+        if (!client) throw new Error('the bot computer is off')
+
+        return stageFile(client, number, file)
+      },
     }
   }
 

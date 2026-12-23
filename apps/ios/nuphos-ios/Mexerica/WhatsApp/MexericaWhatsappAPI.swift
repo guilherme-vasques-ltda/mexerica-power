@@ -101,7 +101,7 @@ struct MexericaWhatsappAPI: MexericaWhatsappServer, MexericaWhatsappContactsServ
 
     func disconnect(local: Bool) async throws -> (number: MexericaWhatsapp.Number, result: String) {
         let body = try await send("DELETE", local ? "\(bot)?local=true" : bot).body
-        return (try Self.number(body), body?["result"]?.stringValue ?? "")
+        return (try Self.number(body), MexericaWhatsapp.disconnectResult(body))
     }
 
     private static func number(_ body: JSONValue?) throws -> MexericaWhatsapp.Number {

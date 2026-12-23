@@ -34,6 +34,9 @@
     <string name="mexerica_whatsapp_send_ask">প্রতিটি বার্তার আগে জিজ্ঞাসা করুন</string>
     <string name="mexerica_whatsapp_send_auto">জিজ্ঞাসা না করে পাঠান</string>
     <string name="mexerica_whatsapp_retention_label">প্রাপ্ত বার্তা রাখুন</string>
+    <string name="mexerica_whatsapp_retention_unset">এখনো বেছে নেওয়া হয়নি</string>
+    <string name="mexerica_whatsapp_retention_help">এই সময়ের পরে বার্তাগুলো Bot-এর কম্পিউটার থেকেও মুছে ফেলা হয়।</string>
+    <string name="mexerica_whatsapp_retention_unset_help">আপনি বেছে না নেওয়া পর্যন্ত বার্তাগুলো Bot-এর কম্পিউটারে থাকে, তবে ৯০ দিন পরে অ্যাপ থেকে সরে যায়।</string>
     <plurals name="mexerica_whatsapp_days">
         <item quantity="one">%1$d দিন</item>
         <item quantity="other">%1$d দিন</item>
@@ -63,6 +66,7 @@
     <string name="mexerica_whatsapp_disconnect_title">WhatsApp সংযোগ বিচ্ছিন্ন করবেন?</string>
     <string name="mexerica_whatsapp_disconnect_body">Bot এই নম্বর পড়া ও উত্তর দেওয়া বন্ধ করে।</string>
     <string name="mexerica_whatsapp_disconnect_stopped">এখানে বিচ্ছিন্ন। ফোনে এখনো দেখালে WhatsApp থেকে সরান।</string>
+    <string name="mexerica_whatsapp_disconnect_content_left">WhatsApp-এর কিছু ডেটা এখনও বটের কম্পিউটারে আছে। আবার মুছে ফেলার চেষ্টা করতে WhatsApp সংযুক্ত করে আরেকবার সংযোগ বিচ্ছিন্ন করুন।</string>
     <string name="mexerica_whatsapp_error_unavailable">WhatsApp এখন উপলব্ধ নয়। পরে চেষ্টা করুন।</string>
     <string name="mexerica_whatsapp_error_failed">WhatsApp উত্তর দেয়নি। আবার চেষ্টা করুন।</string>
     <string name="mexerica_whatsapp_error_already_linked">এই Bot-এ আগেই নম্বর আছে। আগে বিচ্ছিন্ন করুন।</string>

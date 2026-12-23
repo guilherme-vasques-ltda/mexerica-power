@@ -253,7 +253,27 @@ describe.skipIf(!mongoEnabled)('transcripts of the bot computer with MongoDB', (
     const states = new Set((await bot.shown()).map((message) => message.transcript?.state))
 
     expect(states).toEqual(new Set(['failed', 'off'] as const))
+    expect(await bot.store.forgottenTranscripts(bot.botId)).toEqual([])
     expect(await noticeTarget(bot.botId, 'c'.repeat(64), 'A1')).toBeNull()
     expect(await noticeTarget('another_bot', chatKey, 'A1')).toBeNull()
+  })
+
+  test('a transcript turned off with the computer away is noted until it is deleted there', async () => {
+    const bot = await linked()
+    const write = hostTranscriptWriter(bot.deps)
+    const noted = { chatKey, waId: 'A1' }
+
+    await bot.receive('A1')
+    const target = (await noticeTarget(bot.botId, chatKey, 'A1'))!
+
+    await write(target, media, { state: 'done', text: 'x' })
+    bot.computer.away = true
+    for (const _ of [1, 2]) expect(await write(target, media, { state: 'off' })).toBe(true)
+    expect(await bot.shown()).toMatchObject([{ transcript: { state: 'off' } }])
+    expect(await bot.store.forgottenTranscripts(bot.botId)).toEqual([noted])
+    await bot.store.transcriptForgottenThere(bot.botId, { ...noted, waId: 'A2' })
+    expect(await bot.store.forgottenTranscripts(bot.botId)).toHaveLength(1)
+    await bot.store.transcriptForgottenThere(bot.botId, noted)
+    expect(await bot.store.forgottenTranscripts(bot.botId)).toEqual([])
   })
 })

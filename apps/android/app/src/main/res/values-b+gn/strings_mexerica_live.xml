@@ -48,6 +48,7 @@
     <string name="mexerica_live_ended_server">Servidor oñepyrũ jey. Ehenói sapy’ami rire.</string>
     <string name="mexerica_live_ended_consent">Oñemohu’ã ñehenói oñemoambuégui AI ñemboja’o térã jeike ko cuenta-pe.</string>
     <string name="mexerica_live_ended_connection">Llamada og̃uahẽ hi’ára límite-pe. Ikatu rehenói jey.</string>
+    <string name="mexerica_live_ended_lost">Okañy joaju servicio de voz ndive ha ndaikatúi ojejapo jey. Ehenói jey.</string>
     <string name="mexerica_live_ending">Pe ñehenói opa %1$d s-pe.</string>
     <string name="mexerica_live_ending_silence">Llamada opáta %1$d s rire okirirĩgui. Eñe’ẽ.</string>
     <string name="mexerica_live_ending_limit">Pe ñehenói ohupyty itiempo límite %1$d s-pe.</string>

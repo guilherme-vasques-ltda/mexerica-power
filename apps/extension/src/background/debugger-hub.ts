@@ -6,6 +6,12 @@ type DetachListener = (tabId: number, reason: string) => void
 const attached = new Set<number>()
 const listeners = new Set<DetachListener>()
 let installed = false
+let mayAttach: (tabId: number) => Promise<boolean> = async () => true
+
+/** Sets the check every tab passes right before the debugger attaches and right after. */
+export function setAttachCheck(check: (tabId: number) => Promise<boolean>): void {
+  mayAttach = check
+}
 
 export function installDebuggerListeners(): void {
   if (installed || !chrome.debugger?.onDetach) return
@@ -35,6 +41,7 @@ export function isAttached(tabId: number): boolean {
 export async function attachDebugger(tabId: number): Promise<void> {
   installDebuggerListeners()
   if (attached.has(tabId)) return
+  if (!(await mayAttach(tabId))) throw new Error('This tab is not available.')
   try {
     await chrome.debugger.attach({ tabId }, '1.3')
     attached.add(tabId)
@@ -42,13 +49,12 @@ export async function attachDebugger(tabId: number): Promise<void> {
   } catch (error) {
     const msg = error instanceof Error ? error.message : String(error)
 
-    if (/already attached/i.test(msg)) {
-      attached.add(tabId)
-
-      return
-    }
-    throw error
+    if (!/already attached/i.test(msg)) throw error
+    attached.add(tabId)
   }
+  if (await mayAttach(tabId)) return
+  await detachDebugger(tabId)
+  throw new Error('This tab is not available.')
 }
 
 export async function detachDebugger(tabId: number): Promise<void> {

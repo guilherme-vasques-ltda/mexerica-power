@@ -1,5 +1,7 @@
 import { createHash } from 'node:crypto'
 
+import { logoTone } from './composio-logo-tone'
+
 import type { StoredLogo } from './composio-catalog-store'
 
 /** Only the provider's own logo host is read, over https, and each logo is small and an image. */
@@ -80,6 +82,7 @@ export async function fetchProviderLogo(raw: string, read = fetch): Promise<Stor
     contentType,
     data,
     version: createHash('sha256').update(data).digest('hex').slice(0, 16),
+    tone: logoTone(contentType, data),
   }
 }
 

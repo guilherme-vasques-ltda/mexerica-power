@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Texts of the card that lets a Bot write first (MEP-1769). -->
+<resources>
+    <string name="mexerica_bot_initiative_title">Iniciar conversaciones</string>
+    <string name="mexerica_bot_initiative_switch">Permitir que este Bot escriba primero</string>
+    <string name="mexerica_bot_initiative_about">Solo sobre su propio trabajo: una pregunta que te espera, un trabajo terminado o un plazo. Solo habla, nunca actúa por su cuenta.</string>
+    <string name="mexerica_bot_initiative_unavailable">Solo para un Bot que tiene un chat privado contigo.</string>
+    <string name="mexerica_bot_initiative_deleting">Tu cuenta se está eliminando, así que este Bot no te escribe.</string>
+    <string name="mexerica_bot_initiative_gave_up">Desactivado tras %1$d mensajes sin respuesta tuya.</string>
+    <string name="mexerica_bot_initiative_limits">Hasta %1$d mensajes al día, y %2$d al día entre todos tus Bots.</string>
+    <string name="mexerica_bot_initiative_quiet">Horas de silencio</string>
+    <string name="mexerica_bot_initiative_unread">No se pudo cargar este ajuste.</string>
+</resources>

@@ -118,7 +118,7 @@ struct ConnectorsPage: View {
                             adding = true
                         } label: {
                             Label("Add connector", image: "lucide-plus")
-                                .font(.system(size: 15))
+                                .font(.body)
                                 .foregroundStyle(Theme.brandText)
                         }
                     }
@@ -158,10 +158,10 @@ private struct BindingRow: View {
                 .foregroundStyle(Theme.heading)
             VStack(alignment: .leading, spacing: 2) {
                 Text(binding.label)
-                    .font(.system(size: 15))
+                    .font(.body)
                     .foregroundStyle(Theme.heading)
                 Text(binding.detail.map { connector.key == "github" ? Self.accountType($0) : $0 } ?? connector.title)
-                    .font(.system(size: 12))
+                    .font(.footnote)
                     .foregroundStyle(Theme.muted)
                     .lineLimit(1)
                     .truncationMode(.middle)

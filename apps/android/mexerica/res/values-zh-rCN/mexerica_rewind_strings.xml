@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_rewind_action">回退到此处</string>
+    <string name="mexerica_rewind_title">回退到这条回复？</string>
+    <string name="mexerica_rewind_body">这条回复之后的消息会移出对话，Bot 不再收到它们。文件、记忆和工作保持不变。你可以撤销。</string>
+    <string name="mexerica_rewind_chat_body">这条回复之后的消息会移出此聊天，Bot 不再收到它们。群聊中的内容、文件、记忆和工作保持不变。你可以撤销。</string>
+    <string name="mexerica_rewind_confirm">回退</string>
+    <string name="mexerica_rewind_wait">请等回复结束后再回退。</string>
+    <string name="mexerica_rewind_set_aside">此回复之后已搁置的消息：%1$d</string>
+    <string name="mexerica_rewind_undo">撤销</string>
+    <string name="mexerica_rewind_undo_title">撤销回退？</string>
+    <string name="mexerica_rewind_undo_body">已搁置的消息会恢复。现在这条回复之后的内容会改为搁置，你之后可以再回到那里。</string>
+    <string name="mexerica_rewind_failed">无法回退对话</string>
+    <string name="mexerica_rewind_undo_failed">无法撤销回退</string>
+    <string name="mexerica_rewind_decision_pending">请先回应待处理的请求。</string>
+    <string name="mexerica_rewind_busy">此对话中仍有内容在运行或等待。请等它结束，或将其停止。</string>
+    <string name="mexerica_rewind_mixed">在这条回复之后，Bot 同时还在处理其他工作（另一个聊天、自动化、另一个 Bot 或其他人），两者无法分开。请尝试更新的回复。</string>
+    <string name="mexerica_rewind_inside_reply">Bot 在这条消息之后仍在继续工作。请回退到那次回答的最后一条消息。</string>
+    <string name="mexerica_rewind_changed">对话已更改。请重试。</string>
+    <string name="mexerica_rewind_connection">请检查网络连接后重试。</string>
+</resources>

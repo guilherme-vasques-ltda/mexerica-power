@@ -3,6 +3,7 @@ import { useSyncExternalStore } from 'react'
 import { openCallAudio } from './audio'
 import { LiveCall } from './call'
 
+import type { Pace } from '../../../../shared/mexerica/voice/bot-voice-areas'
 import type { RelayCallRequest } from '../relay-contract'
 import type { CallBridge, CallState } from './call'
 
@@ -58,6 +59,9 @@ export const liveCalls = {
   lastRequest: () => last,
   setMuted(muted: boolean) {
     call?.setMuted(muted)
+  },
+  setPace(pace: Pace, applied: () => void) {
+    call?.setPace(pace, applied)
   },
 }
 

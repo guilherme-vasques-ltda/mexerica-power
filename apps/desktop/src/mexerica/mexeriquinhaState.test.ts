@@ -13,12 +13,26 @@ const at = (snapshot: Partial<RuntimeExecution>) =>
 test('a failure outranks everything, then a pending question, then work', () => {
   assert.equal(at({ state: 'active', phase: 'failed', requestPending: true }), 'erro')
   assert.equal(at({ state: 'idle', phase: 'failed' }), 'erro')
-  assert.equal(at({ state: 'active', requestPending: true }), 'precisa-resposta')
+  for (const kind of ['question', 'agent-permission'])
+    assert.equal(
+      at({
+        state: 'active',
+        requestPending: true,
+        requests: [{ waitId: 'w', kind, createdAt: 1 }],
+      }),
+      'precisa-resposta',
+      kind,
+    )
+  // The prompt in flight asks nothing, and neither does a tool the device runs on its own.
+  assert.equal(at({ state: 'active', requestPending: true, requests: [] }), 'trabalhando')
   assert.equal(
-    at({ state: 'active', requests: [{ waitId: 'w', kind: 'question', createdAt: 1 }] }),
-    'precisa-resposta',
+    at({
+      state: 'active',
+      requestPending: true,
+      requests: [{ waitId: 't', kind: 'client-tool', createdAt: 1 }],
+    }),
+    'trabalhando',
   )
-  assert.equal(at({ state: 'idle', requestPending: true }), 'precisa-resposta')
   assert.equal(at({ state: 'active', requests: [] }), 'trabalhando')
   assert.equal(at({ state: 'active' }), 'trabalhando')
 })

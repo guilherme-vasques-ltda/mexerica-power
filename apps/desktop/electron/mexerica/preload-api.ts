@@ -26,6 +26,7 @@ import { enginePreload } from './engine-preload'
 import { engineUpdatesPreloadApi } from './engine-updates-preload'
 import { equivalentModelPreloadApi } from './equivalent-models-preload'
 import { modelCatalogPreloadApi } from './model-catalog-preload'
+import { replySuggestionsPreloadApi } from './reply-suggestions-preload'
 import { responseStylePreloadApi } from './response-style-preload'
 import { instructionReviewPreloadApi } from './instruction-review-preload'
 import { gmailReviewPreloadApi } from './gmail-review-preload'
@@ -35,6 +36,7 @@ import { machineMemoryPreloadApi } from './machine-memory-preload'
 import { mcpExtrasPreloadApi } from './mcp-extras-preload'
 import { mcpIconsPreloadApi } from './mcp-icons-preload'
 import { memoryPreloadApi } from './memory-preload'
+import { botInitiativePreloadApi } from './bot-initiative-preload'
 import { noticeSilencePreloadApi } from './notice-silence-preload'
 import { personalAreasPreloadApi } from './personal-areas-preload'
 import { pluginComponentsPreloadApi } from './plugin-components-preload'
@@ -59,6 +61,7 @@ import { skillsDiscoverPreloadApi } from './skills-discover-preload'
 import { storagePreloadApi } from './storage-preload'
 import { supportPreloadApi } from './support-preload'
 import { transcriptionPreloadApi } from './transcription-preload'
+import { reservedBotsPreloadApi } from './reserved-bots-preload'
 import { turnPausePreloadApi } from './turn-pause-preload'
 import { whatsappPreloadApi } from './whatsapp-preload'
 
@@ -93,6 +96,7 @@ export function mexericaPreloadApi(subscribeDeepLink: Subscribe) {
     ...equivalentModelPreloadApi,
     ...modelCatalogPreloadApi,
     ...autoCompactionPreloadApi,
+    ...replySuggestionsPreloadApi,
     ...usageSpikePreloadApi,
     ...responseStylePreloadApi,
     ...instructionReviewPreloadApi,
@@ -381,6 +385,7 @@ export function mexericaPreloadApi(subscribeDeepLink: Subscribe) {
     mexericaTaskPlan: (...args: PlanArgs) => ipcRenderer.invoke('agent:mexericaTaskPlan', ...args),
     ...sharedTasksPreloadApi,
     ...personalAreasPreloadApi,
+    ...botInitiativePreloadApi,
     ...noticeSilencePreloadApi,
     ...checkpointsPreloadApi,
     ...terminalKeyPreloadApi,
@@ -459,6 +464,7 @@ export function mexericaPreloadApi(subscribeDeepLink: Subscribe) {
       ipcRenderer.invoke('agent:mexericaDeviceAppsOpenSettings', app),
     ...deviceAppsPreloadApi,
     ...whatsappPreloadApi(),
+    ...reservedBotsPreloadApi(),
     ...sealedPreloadApi,
     ...engineUpdatesPreloadApi,
     ...pluginComponentsPreloadApi,

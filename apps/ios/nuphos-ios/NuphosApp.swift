@@ -54,12 +54,14 @@ struct NuphosApp: App {
                     .environment(session)
                     .environment(\.locale, OnboardingLanguage.picked(onboardingLanguage) ?? Locale.current)
                     .task { OnboardingLanguage.persist(picked: onboardingLanguage) }
+                    .mexericaAppearance()
             }
             #else
             RootView()
                 .environment(session)
                 .environment(\.locale, OnboardingLanguage.picked(onboardingLanguage) ?? Locale.current)
                 .task { OnboardingLanguage.persist(picked: onboardingLanguage) }
+                .mexericaAppearance()
             #endif
         }
         .commands { NewChatCommand() }

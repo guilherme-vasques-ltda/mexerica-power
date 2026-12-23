@@ -813,14 +813,19 @@ test('two releases racing for one session start its head once', async () => {
 test('with Redis, a take removes exactly its own messages', async () => {
   const list: string[] = []
   const client = {
-    lrange: async () => [...list],
-    lrem: async (_key: string, _count: number, value: string) => {
-      const index = list.indexOf(value)
+    // The take script: ARGV[4] = the wanted messages. The other one drops their reservation.
+    eval: async (_script: string, _keys: number, ...args: string[]) => {
+      if (!args[6]?.startsWith('[')) return 1
+      const wanted = JSON.parse(args[6]) as string[]
+      const taken = list.filter((raw) => {
+        const { id, source, actorUserId = '' } = JSON.parse(raw) as PendingUserMessage
 
-      if (index < 0) return 0
-      list.splice(index, 1)
+        return wanted.includes(` ${source} ${actorUserId} ${id}`)
+      })
 
-      return 1
+      list.splice(0, list.length, ...list.filter((raw) => !taken.includes(raw)))
+
+      return taken
     },
   }
   const enabled = config.redis.enabled

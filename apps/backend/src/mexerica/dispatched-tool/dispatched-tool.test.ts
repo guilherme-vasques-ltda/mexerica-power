@@ -1,3 +1,4 @@
+import { noReservedBots, useReservedBoundary } from '@/lib/test/doubles/reserved-boundary'
 import { describe, expect, test } from 'bun:test'
 
 import { useDb } from '@/lib/test/doubles/db'
@@ -5,6 +6,8 @@ import { portabilityDb } from '@/lib/test/runtime-portability-db'
 import { withBergaFullAccess } from '@/mexerica/berga/full-access-test-support'
 
 import type { UnattendedRun } from '@/lib/claude-code-preview/unattended-permission'
+
+useReservedBoundary(noReservedBots)
 
 const memory = portabilityDb()
 
@@ -283,6 +286,30 @@ describe('a dispatcher call whose tool is not known yet takes the strictest rule
     expect((await decide(lookupOnly, { conversationId: PLAIN, fullAccess: true })).decision).toBe(
       'asked',
     )
+  })
+})
+
+describe('a request the agent sent without a title', () => {
+  const setting = { conversationId: PLAIN }
+  const permission = { title: 'OpenAB tool request' }
+  const called = (server: string, tool: string) => ({
+    title: `mcp.${server}.${tool}`,
+    status: 'in_progress',
+    rawInput: { server, tool, arguments: { product: 'x' } },
+  })
+
+  test.each([
+    ['a tool of ours', [called('nuphos-tools', 'memory_get')], 'mcp__nuphos-tools__memory_get'],
+    ['a connected service', [called('Stock', 'read_stock')], 'mcp__Stock__read_stock'],
+    ['one nothing is known of', [], 'OpenAB tool request'],
+  ])('its card names %s', async (_what, updates, title) => {
+    expect((await decide({ updates, permission }, setting)).card?.title).toBe(title)
+  })
+
+  test('its card names the command', async () => {
+    const call = { updates: [], permission: { ...permission, rawInput: { command: 'ls -la' } } }
+
+    expect((await decide(call, setting)).card?.title).toBe('ls -la')
   })
 })
 

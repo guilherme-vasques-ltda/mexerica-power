@@ -10,9 +10,10 @@ import { formatTokens } from '../../loops/contract'
 
 import { cancelWorkflowRun, decideWorkflowRun, pauseWorkflowRun, resumeWorkflowRun } from './client'
 import { notifyWorkflowError } from './errors'
+import { FailurePanel } from './FailurePanel'
 import { runDateLabel } from './labels'
 import { isOpenRun } from './model'
-import { refreshWorkflows } from './queries'
+import { refreshWorkflows, useWorkflowSessions } from './queries'
 import { repairStepOf } from './repair'
 import { RepairPanel } from './RepairPanel'
 import { RunStatusChip } from './RunStatusChip'
@@ -44,6 +45,8 @@ export function RunCard({
 }) {
   const [confirmCancel, setConfirmCancel] = useState(false)
   const current = workflow.stages.at(run.stageIndex)
+  const sessions = useWorkflowSessions(teamId, Boolean(run.stepBots?.length))
+  const botNames = Object.fromEntries((sessions ?? []).map((row) => [row.sessionId, row.title]))
   const refresh = () => refreshWorkflows(teamId, userId, projectId)
   const decide = useMutation(
     {
@@ -91,23 +94,32 @@ export function RunCard({
   const waitsForOther = run.repair?.mine === false && run.status === 'waiting_approval'
   const approvalPrompt =
     current?.kind === 'human_approval' && run.status === 'waiting_approval' ? current.prompt : null
+  const { failure } = run
   const open = isOpenRun(run.status)
   const when = runDateLabel(run.createdAt)
 
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap items-center gap-2">
-        <RunStatusChip
-          status={run.status}
-          label={waitsForOther ? t('Waiting for approval') : undefined}
-        />
+        {failure ? (
+          <RunStatusChip
+            status={run.status}
+            label={t('A step failed')}
+            tone="text-status-attention"
+          />
+        ) : (
+          <RunStatusChip
+            status={run.status}
+            label={waitsForOther ? t('Waiting for approval') : undefined}
+          />
+        )}
         {when && <span className="text-[12px] text-tertiary">{when}</span>}
         {run.cancelledStage === 'finished' && run.tokens > 0 && (
           <span className="text-[12px] text-tertiary">
             {t('{tokens} tokens', { tokens: formatTokens(run.tokens, locale) })}
           </span>
         )}
-        {open && (
+        {open && !failure && (
           <div className="ml-auto flex items-center gap-1">
             {run.status === 'paused' ? (
               <Button size="xs" variant="ghost" disabled={busy} onClick={() => resume.mutate()}>
@@ -131,13 +143,25 @@ export function RunCard({
           </div>
         )}
       </div>
-      <StageLine stages={workflow.stages} run={run} />
+      <StageLine stages={workflow.stages} run={run} botNames={botNames} />
       {run.status === 'paused' && run.reason === 'conversation_shared' && (
         <p className="text-[12.5px] text-secondary">
           {t(
             'Other people can now read the conversation of this workflow, so the Bot was not called. Make it only yours again and resume, or cancel the run.',
           )}
         </p>
+      )}
+      {failure && (
+        <FailurePanel
+          teamId={teamId}
+          userId={userId}
+          projectId={projectId}
+          workflow={workflow}
+          run={run}
+          failure={failure}
+          busy={busy}
+          onCancel={() => setConfirmCancel(true)}
+        />
       )}
       {approvalPrompt && (
         <div className="space-y-2">

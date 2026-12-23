@@ -3,4 +3,5 @@
     <string name="mexerica_live_voice_button">เสียงสด</string>
     <string name="mexerica_live_voice_off">เสียงสดไม่พร้อมใช้งานบนเซิร์ฟเวอร์นี้</string>
     <string name="mexerica_live_voice_needs_key">หากต้องการคุยสด ให้บันทึกคีย์ OpenAI หรือ Google ใน การตั้งค่า &gt; เสียง</string>
+    <string name="mexerica_bot_live_off">การโทรปิดอยู่สำหรับบอทนี้ เปิดได้ที่ การตั้งค่า &gt; เสียง</string>
 </resources>

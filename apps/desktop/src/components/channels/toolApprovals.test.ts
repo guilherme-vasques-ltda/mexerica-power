@@ -119,3 +119,29 @@ test('the persisted card survives timeout and a later terminal state masks a sta
   )
   assert.deepEqual(pendingToolApprovals(undefined, [{ ...card, canAnswer: false }]), [])
 })
+
+test('a plan-progress read carries the durations the server offers, and no other call does', () => {
+  const planStatus = { capability: 'plan-status-approval-v1' }
+  const [offered, ordinary] = pendingToolApprovals({
+    state: 'active',
+    requests: [
+      {
+        waitId: 'w1',
+        kind: 'agent-permission',
+        ref: 'a',
+        toolCall: { title: 'plugin_status', planStatus },
+        createdAt: 1,
+      },
+      {
+        waitId: 'w2',
+        kind: 'agent-permission',
+        ref: 'b',
+        toolCall: { title: 'Bash' },
+        createdAt: 2,
+      },
+    ],
+  })
+
+  assert.equal(offered?.planStatus, planStatus)
+  assert.equal('planStatus' in ordinary!, false)
+})

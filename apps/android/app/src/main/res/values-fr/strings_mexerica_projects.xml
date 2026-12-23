@@ -33,7 +33,7 @@
     <string name="mexerica_projects_create">Créer le projet</string>
     <string name="mexerica_projects_save">Enregistrer</string>
     <string name="mexerica_projects_delete_title">Supprimer %1$s ?</string>
-    <string name="mexerica_projects_delete_body">Ses travaux et ses Bots restent, sans le projet. Les clones déjà présents sur les ordinateurs ne sont pas supprimés.</string>
+    <string name="mexerica_projects_delete_body">Ses travaux et ses Bots restent, sans le projet. Les clones déjà présents sur les ordinateurs ne sont pas supprimés. Les exécutions de workflow encore ouvertes sont annulées.</string>
     <string name="mexerica_projects_bot_menu">Projet</string>
     <string name="mexerica_projects_bot_title">Projet de %1$s</string>
     <string name="mexerica_projects_none">Aucun projet</string>

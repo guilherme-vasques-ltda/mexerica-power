@@ -71,6 +71,7 @@ function harness(triggers: CalendarTrigger[] = []) {
   app.route(
     '/',
     createMexericaHomeRoutes({
+      gateReads: false,
       store,
       triggers: async () => triggers,
       now: () => NOW,
@@ -113,24 +114,30 @@ describe('capabilities', () => {
       automationCalendar: 1,
       heldMessages: 1,
       statusSummary: 1,
+      automationPermissions: 1,
     })
     expect(MEXERICA_HOME_CAPABILITIES).toEqual({
       botSections: 1,
       automationCalendar: 1,
       heldMessages: 1,
       statusSummary: 1,
+      automationPermissions: 1,
     })
   })
 
   test('announces loops only while they are on, and serves them only then', async () => {
     const on = new Hono<{ Variables: TeamAuthVariables }>()
 
-    on.route('/', createMexericaHomeRoutes({ loops: true, scheduledChecks: false }))
+    on.route(
+      '/',
+      createMexericaHomeRoutes({ loops: true, gateReads: false, scheduledChecks: false }),
+    )
     expect(homeCapabilities(true)).toEqual({
       botSections: 1,
       automationCalendar: 1,
       heldMessages: 1,
       statusSummary: 1,
+      automationPermissions: 1,
       loops: 1,
     })
     expect(homeCapabilities(false)).toEqual({
@@ -138,6 +145,7 @@ describe('capabilities', () => {
       automationCalendar: 1,
       heldMessages: 1,
       statusSummary: 1,
+      automationPermissions: 1,
     })
     expect(await (await on.request('/capabilities')).json()).toEqual(homeCapabilities(true))
     expect((await harness().app.request('/loops')).status).toBe(404)
@@ -146,12 +154,16 @@ describe('capabilities', () => {
   test('announces scheduledChecks only while they are on, and serves them only then', async () => {
     const on = new Hono<{ Variables: TeamAuthVariables }>()
 
-    on.route('/', createMexericaHomeRoutes({ loops: false, scheduledChecks: true }))
+    on.route(
+      '/',
+      createMexericaHomeRoutes({ loops: false, gateReads: false, scheduledChecks: true }),
+    )
     expect(await (await on.request('/capabilities')).json()).toEqual({
       botSections: 1,
       automationCalendar: 1,
       heldMessages: 1,
       statusSummary: 1,
+      automationPermissions: 1,
       scheduledChecks: 1,
     })
     expect((await harness().app.request('/scheduled-checks')).status).toBe(404)
@@ -170,6 +182,7 @@ describe('capabilities', () => {
       automationCalendar: 1,
       heldMessages: 1,
       statusSummary: 1,
+      automationPermissions: 1,
       gateReads: 1,
     })
     expect(homeCapabilities(true, true)).toEqual({
@@ -177,6 +190,7 @@ describe('capabilities', () => {
       automationCalendar: 1,
       heldMessages: 1,
       statusSummary: 1,
+      automationPermissions: 1,
       loops: 1,
       gateReads: 1,
     })
@@ -185,6 +199,7 @@ describe('capabilities', () => {
       automationCalendar: 1,
       heldMessages: 1,
       statusSummary: 1,
+      automationPermissions: 1,
     })
     expect(await (await on.request('/capabilities')).json()).toEqual(homeCapabilities(false, true))
     expect((await harness().app.request(`/trigger-gate-reads/${id}`)).status).toBe(404)

@@ -198,10 +198,10 @@ export class ComponentStore {
 
   /**
    * Installs a release: its files go to a fresh folder, are checked one by one, and the folder
-   * takes the version's name only when all match. The state then names it, and the version it
-   * replaces stays as the one to go back to. Older folders are removed.
+   * takes the version's name only when all match. If `tryOut` throws, nothing is switched. The
+   * state then names it, keeps the version it replaces to go back to, and drops older folders.
    */
-  async install(): Promise<ComponentState> {
+  async install(tryOut?: (program: string) => Promise<void>): Promise<ComponentState> {
     const feed = await this.#signedFeed()
     const target = feed?.release ?? this.#bundledFallback()
     const before = this.state()
@@ -215,6 +215,7 @@ export class ComponentStore {
 
     if (!this.#matches(target, dir)) await this.#fetchVersion(target, dir)
     if (feed) writeFeedProof(dir, feed.bytes, feed.signature)
+    await tryOut?.(path.join(dir, this.spec.entry))
     const previous = [before.installed, before.previous].find(
       (kept) => kept && kept.version !== target.version,
     )

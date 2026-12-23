@@ -1,6 +1,12 @@
 // Project workflows (MEP-1389): shared by the renderer and main, which routes these operations.
 import { boundedInput, draftValue, fail } from './input.ts'
-import { isRunDecision, isWorkflowsOperation } from './model.ts'
+import {
+  GUIDANCE_LIMIT,
+  isRecoverChoice,
+  isRunDecision,
+  isWorkflowsOperation,
+  WORKFLOW_LIMITS,
+} from './model.ts'
 
 import type { WorkflowsOperation } from './model.ts'
 
@@ -12,6 +18,8 @@ const uuid = (value: unknown): string =>
   typeof value === 'string' && PROJECT_ID.test(value) ? value : fail('Invalid id')
 const objectId = (value: unknown): string =>
   typeof value === 'string' && OBJECT_ID.test(value) ? value : fail('Invalid id')
+const sessionIdValue = (value: unknown): value is string =>
+  typeof value === 'string' && value.trim() !== '' && value.length <= WORKFLOW_LIMITS.sessionId
 const teamIdValue = (value: unknown): string =>
   typeof value === 'string' && SEGMENT.test(value) ? value : fail('Invalid id')
 
@@ -78,6 +86,37 @@ export function workflowsRequest(
       method: 'POST',
       path: `${runPath(base, unchecked.runId)}/decide`,
       body: { decision, ...(version === undefined ? {} : { version }) },
+    }
+  }
+  if (unchecked.kind === 'recoverWorkflowRun') {
+    const choice: unknown = unchecked.choice
+    const version: unknown = unchecked.version
+    const guidance: unknown = unchecked.guidance
+    const sessionId: unknown = unchecked.sessionId
+
+    if (!isRecoverChoice(choice)) fail('Invalid choice')
+    if (!(Number.isSafeInteger(version) && (version as number) >= 0)) fail('Invalid version')
+    if (
+      guidance !== undefined &&
+      !(
+        (choice === 'retry' || choice === 'handoff') &&
+        typeof guidance === 'string' &&
+        guidance.length <= GUIDANCE_LIMIT
+      )
+    )
+      fail('Invalid guidance')
+    if (choice === 'handoff' ? !sessionIdValue(sessionId) : sessionId !== undefined)
+      fail('Invalid conversation')
+
+    return {
+      method: 'POST',
+      path: `${runPath(base, unchecked.runId)}/recover`,
+      body: {
+        choice,
+        version,
+        ...(guidance === undefined ? {} : { guidance }),
+        ...(sessionId === undefined ? {} : { sessionId }),
+      },
     }
   }
   const action = RUN_ACTION[unchecked.kind]

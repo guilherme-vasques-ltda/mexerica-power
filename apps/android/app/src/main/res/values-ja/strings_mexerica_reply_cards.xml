@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_draft_title">送信用の文章</string>
+    <string name="mexerica_draft_to">宛先</string>
+    <string name="mexerica_draft_subject">件名</string>
+    <string name="mexerica_draft_hint">ボタンはメッセージをコピーするだけです。何も送信されません。</string>
+    <string name="mexerica_item_failed">失敗</string>
+    <string name="mexerica_item_waiting">待機中</string>
+    <string name="mexerica_item_done">完了</string>
+</resources>

@@ -9,9 +9,12 @@ import { useCredentialOptions } from '@/lib/test/doubles/credential-options'
 import { useIdentity } from '@/lib/test/doubles/identity'
 import { useModels } from '@/lib/test/doubles/models'
 import { useTokenRevocation } from '@/lib/test/doubles/token-revocation'
+import { noReservedBots, useReservedBoundary } from '@/lib/test/doubles/reserved-boundary'
 import { agentSessions } from '@/routes/agent-sessions'
 
 import type { EncryptedSecret } from '@/lib/byos/secrets'
+
+useReservedBoundary(noReservedBots)
 
 // get_credential vends a Personal credential's `credentialPath` by dispatching it into
 // this router under /:sessionId/teams/:teamId. These tests send that request through

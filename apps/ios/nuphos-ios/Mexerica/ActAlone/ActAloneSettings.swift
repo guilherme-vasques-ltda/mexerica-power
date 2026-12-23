@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Account -> "Act without asking when it can be undone": the one place that turns it off, whole or by kind.
+/// Settings -> Conversations -> "Act without asking when it can be undone": the one place that turns it off, whole or by kind.
 struct ActAloneSettingsSection: View {
     let model: AloneSettingsModel
     let token: String
@@ -50,7 +50,7 @@ struct ActAloneSettingsSection: View {
     }
 }
 
-/// Account -> "Changes you can undo": the last 30 days, each with its undo, after its chat line is long gone.
+/// Settings -> Conversations -> "Changes you can undo": the last 30 days, each with its undo, after its chat line is long gone.
 struct AloneChangesPage: View {
     private let undoOf: (_ id: String, _ kind: AloneKind) -> UndoModel
     private let onUndone: () -> Void

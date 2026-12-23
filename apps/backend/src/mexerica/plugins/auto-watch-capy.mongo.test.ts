@@ -57,7 +57,7 @@ async function sendWith(thread: () => Response) {
     { project: c.name, steps: [{ destination: c.id, prompt: 'Fix', result: true }] },
     undefined,
     person,
-    { held: async () => false, onlyReads: async () => false, records: proven },
+    { onlyReads: async () => false, records: proven },
   )
 
   expect(sent.approval).toBe('sent_by_rule')

@@ -31,7 +31,7 @@ type ReadTurn = {
   privateRun: () => Promise<boolean>
 }
 
-type Permission = {
+export type Permission = {
   conversationId: string
   conversationOwnerUserId?: string
   userId: string
@@ -68,22 +68,32 @@ const personal = (tool: OwnerTool): tool is keyof typeof PERSONAL_AREA_TOOLS =>
   tool in PERSONAL_AREA_TOOLS
 
 function readTool({ request, knownTool }: Permission) {
-  const { name, title, rawInput } = request.toolCall
+  const { name, rawInput } = request.toolCall
   const tool = name && tools.get(name)
+
+  return tool && identified({ request, knownTool }, tool)
+    ? readArguments(tool, rawInput)
+    : undefined
+}
+
+/** Whether the request is the agent's own call of this Mexerica tool, not a subagent's or a lookalike. */
+export function identified(
+  { request, knownTool }: Pick<Permission, 'request' | 'knownTool'>,
+  tool: string,
+) {
+  const { name, title, rawInput } = request.toolCall
 
   // Only Claude's structured SDK name identifies a tool. A shell description
   // can set the same title. Codex asks by id alone and dispatchers wrap calls.
-  if (!request.rootTool || !tool || title !== name) return
-  if (
+  if (!request.rootTool || name !== `mcp__nuphos-tools__${tool}` || title !== name) return false
+
+  return !(
     knownTool &&
     (knownTool.mcpToolName !== tool ||
       (knownTool.input !== undefined && !isDeepStrictEqual(knownTool.input, rawInput)) ||
       'parentToolUseId' in knownTool ||
       'subagent' in knownTool)
   )
-    return
-
-  return readArguments(tool, rawInput)
 }
 
 function readArguments(tool: OwnerTool, rawInput: unknown) {
@@ -136,7 +146,7 @@ function plainLabel(label: unknown) {
   )
 }
 
-function unambiguousOnce({ options }: OpenAbPermissionRequest) {
+export function unambiguousOnce({ options }: OpenAbPermissionRequest) {
   const once = options.filter((option) => option.kind === 'allow_once')
 
   return (
@@ -214,7 +224,19 @@ export function readPermissions(turn: ReadTurn, renamesAlone = bergaRenamesAlone
   }
 }
 
-export type ReadPermissions = ReturnType<typeof readPermissions>
+export type ReadPermissions = (
+  args: Permission,
+  pending: () => Promise<boolean>,
+) => Promise<
+  | {
+      allowed: boolean
+      waitId: string
+      /** What the card shows beside the call itself. */
+      shown?: { planStatus: unknown }
+      observe: (payload: Record<string, unknown>, bypass: () => Promise<boolean>) => Promise<void>
+    }
+  | undefined
+>
 
 export async function privateRun(run: {
   userId: string

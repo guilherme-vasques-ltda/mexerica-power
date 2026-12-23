@@ -1,0 +1,179 @@
+name: Mexerica prova iPhone
+
+# Builds the iPhone app for the Simulator on a standard hosted Mac, which costs nothing on a public
+# repository, and runs the tests asked for: unit tests, UI tests in light and in dark, and
+# apps/ios/tests/run.sh. Dispatch-only, on any branch. It uses no secret and no environment, signs
+# nothing, publishes nothing and writes nothing to the repository; the logs and screenshots are
+# kept as artifacts. A test needs the -only-testing form, such as
+# nuphos-iosUITests/MexericaTurnPauseUITests/testDirectChatDark.
+on:
+  workflow_dispatch:
+    inputs:
+      unitarios:
+        description: Unit tests to run, space-separated (empty runs none)
+        type: string
+        default: ''
+      claro:
+        description: UI tests to run with the Simulator in light, space-separated (empty runs none)
+        type: string
+        default: ''
+      escuro:
+        description: UI tests to run with the Simulator in dark, space-separated (empty runs none)
+        type: string
+        default: ''
+      suites:
+        description: Also run apps/ios/tests/run.sh, on a Mac of its own
+        type: boolean
+        default: true
+
+concurrency:
+  group: mexerica-prova-ios-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions: {}
+
+env:
+  DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
+
+jobs:
+  app:
+    name: Build and tests on the Simulator
+    if: github.repository == 'guilherme-vasques-ltda/mexerica-power'
+    runs-on: xcode-27
+    timeout-minutes: 120
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Check the test names
+        env:
+          TESTES: ${{ inputs.unitarios }} ${{ inputs.claro }} ${{ inputs.escuro }}
+        run: |
+          set -euo pipefail
+          for t in $TESTES; do
+            [[ "$t" =~ ^nuphos-ios(UI)?Tests(/[A-Za-z0-9_]+){0,2}$ ]] || { echo "::error::A test name is not in the -only-testing form"; exit 1; }
+          done
+          mkdir -p "$RUNNER_TEMP/prova"
+      - name: Build for testing
+        id: build
+        working-directory: apps/ios
+        run: |
+          set -euo pipefail
+          status=0
+          xcodebuild build-for-testing -project nuphos-ios.xcodeproj -scheme nuphos-ios \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath "$RUNNER_TEMP/dd" \
+            ARCHS=arm64 ONLY_ACTIVE_ARCH=NO CODE_SIGN_IDENTITY=- CODE_SIGNING_REQUIRED=NO DEVELOPMENT_TEAM= \
+            > "$RUNNER_TEMP/prova/build.log" 2>&1 || status=$?
+          grep -E '(^|[^a-z])error: ' "$RUNNER_TEMP/prova/build.log" | sort -u | head -40 || true
+          exit "$status"
+      - name: Boot an iPhone
+        id: iphone
+        run: |
+          set -euo pipefail
+          type=$(xcrun simctl list devicetypes | sed -n 's/^iPhone 17 Pro (\(.*\))$/\1/p' | head -1)
+          # The newest iOS this Xcode's SDK covers that runs that iPhone.
+          sdk=$(xcrun --sdk iphonesimulator --show-sdk-version)
+          runtime=$(xcrun simctl list runtimes -j | SDK="$sdk" node -e '
+            const order = (a, b) => a.localeCompare(b, undefined, { numeric: true })
+            const minor = (v) => v.split(".").slice(0, 2).join(".")
+            const ios = JSON.parse(require("fs").readFileSync(0, "utf8")).runtimes
+              .filter((r) => r.isAvailable && r.identifier.includes("SimRuntime.iOS"))
+              .filter((r) => order(minor(r.version), process.env.SDK) <= 0)
+              .filter((r) => r.supportedDeviceTypes.some((d) => d.name === "iPhone 17 Pro"))
+              .sort((a, b) => order(a.version, b.version))
+            console.log(ios.at(-1).identifier)')
+          udid=$(xcrun simctl create prova "$type" "$runtime")
+          xcrun simctl boot "$udid"
+          xcrun simctl bootstatus "$udid" -b > /dev/null
+          echo "udid=$udid" >> "$GITHUB_OUTPUT"
+          echo "iPhone 17 Pro, $runtime" >> "$GITHUB_STEP_SUMMARY"
+          cat > "$RUNNER_TEMP/testar.sh" <<'EOF'
+          # testar.sh <name> <tests...>: runs them, keeps the log and the screenshots, and fails
+          # when a test fails or when none ran.
+          set -euo pipefail
+          nome=$1; shift
+          pasta="$RUNNER_TEMP/prova/$nome"; mkdir -p "$pasta/telas"
+          only=(); for t in "$@"; do only+=("-only-testing:$t"); done
+          status=0
+          TEST_RUNNER_NUPHOS_SHOTS="$pasta/telas" TEST_RUNNER_NUPHOS_SHOTS_STYLE="$nome" \
+            xcodebuild test-without-building -project nuphos-ios.xcodeproj -scheme nuphos-ios \
+            -destination "id=$UDID" -derivedDataPath "$RUNNER_TEMP/dd" -testLanguage en -testRegion US \
+            -parallel-testing-enabled NO "${only[@]}" -resultBundlePath "$RUNNER_TEMP/$nome.xcresult" \
+            > "$pasta/xcodebuild.log" 2>&1 || status=$?
+          grep -E "^Test Case .*(passed|failed)|✘|✔ Test run|[^a-z]error: " "$pasta/xcodebuild.log" || true
+          xcrun xcresulttool export attachments --path "$RUNNER_TEMP/$nome.xcresult" --output-path "$pasta/anexos" > /dev/null || true
+          xcrun xcresulttool get test-results summary --path "$RUNNER_TEMP/$nome.xcresult" > "$pasta/resumo.json"
+          NOME="$nome" node -e '
+            const s = JSON.parse(require("fs").readFileSync(0, "utf8"))
+            console.log(`${process.env.NOME}: passed ${s.passedTests}, failed ${s.failedTests}, skipped ${s.skippedTests}`)
+            if (!(s.passedTests > 0)) process.exit(1)' < "$pasta/resumo.json" | tee -a "$GITHUB_STEP_SUMMARY"
+          exit "$status"
+          EOF
+      - name: Unit tests
+        if: ${{ !cancelled() && steps.iphone.outcome == 'success' && inputs.unitarios != '' }}
+        working-directory: apps/ios
+        env:
+          UDID: ${{ steps.iphone.outputs.udid }}
+          TESTES: ${{ inputs.unitarios }}
+        run: |
+          read -ra testes <<< "$TESTES"
+          bash "$RUNNER_TEMP/testar.sh" unitarios "${testes[@]}"
+      - name: UI tests in light
+        if: ${{ !cancelled() && steps.iphone.outcome == 'success' && inputs.claro != '' }}
+        working-directory: apps/ios
+        env:
+          UDID: ${{ steps.iphone.outputs.udid }}
+          TESTES: ${{ inputs.claro }}
+        run: |
+          xcrun simctl ui "$UDID" appearance light
+          read -ra testes <<< "$TESTES"
+          bash "$RUNNER_TEMP/testar.sh" claro "${testes[@]}"
+      # The app follows only when the test also passes `-AppleInterfaceStyle Dark` to it.
+      - name: UI tests in dark
+        if: ${{ !cancelled() && steps.iphone.outcome == 'success' && inputs.escuro != '' }}
+        working-directory: apps/ios
+        env:
+          UDID: ${{ steps.iphone.outputs.udid }}
+          TESTES: ${{ inputs.escuro }}
+        run: |
+          xcrun simctl ui "$UDID" appearance dark
+          read -ra testes <<< "$TESTES"
+          bash "$RUNNER_TEMP/testar.sh" escuro "${testes[@]}"
+      - name: Upload the logs and screenshots
+        if: always()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
+        with:
+          name: prova-ios-app-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/prova
+          if-no-files-found: warn
+          retention-days: 14
+
+  suites:
+    name: tests/run.sh
+    if: github.repository == 'guilherme-vasques-ltda/mexerica-power' && inputs.suites
+    runs-on: xcode-27
+    timeout-minutes: 90
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Run the suites
+        run: |
+          set -euo pipefail
+          status=0
+          bash apps/ios/tests/run.sh > "$RUNNER_TEMP/run.log" 2>&1 || status=$?
+          grep -E '[Pp]assed|FAIL|(^|[^a-z])error: ' "$RUNNER_TEMP/run.log" || true
+          echo "run.sh exit $status" | tee -a "$GITHUB_STEP_SUMMARY"
+          exit "$status"
+      - name: Upload the log
+        if: always()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
+        with:
+          name: prova-ios-suites-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/run.log
+          if-no-files-found: warn
+          retention-days: 14

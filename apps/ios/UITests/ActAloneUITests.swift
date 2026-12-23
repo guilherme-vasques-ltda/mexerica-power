@@ -1,7 +1,7 @@
 import XCTest
 
 /// What a Bot did without asking (MEP-1707), in Brazilian Portuguese on the offline home fixture: the
-/// chat line and its undo, the choices in Account and the list of changes. Nothing here reaches a
+/// chat line and its undo, the choices in Settings and the list of changes. Nothing here reaches a
 /// server. `NUPHOS_SHOTS` names a folder that also receives the screenshots. `NUPHOS_SHOTS_STYLE` is
 /// "claro" or "escuro", to match the Simulator's own appearance (`simctl ui appearance`): changing it
 /// from here does not reach the app, so each screenshot is named for what it shows.
@@ -28,7 +28,7 @@ final class ActAloneUITests: XCTestCase {
 
     func testAnOlderServerShowsNoneOfIt() throws {
         try launch(announces: false, ["-page", "chats", "-preview-saved-account"])
-        openAccount()
+        app.openSettings("conversation")
         let approval = app.staticTexts["Aprovação das ações"]
         for _ in 0..<16 where !approval.exists { app.swipeUp(velocity: .slow) }
         XCTAssertTrue(approval.exists)
@@ -57,9 +57,9 @@ final class ActAloneUITests: XCTestCase {
         XCTAssertEqual(requests(), ["POST \(team)actions/\(contact)/undo", "PUT \(team)alone"])
     }
 
-    func testAccountHasTheChoicesAndTheChanges() throws {
+    func testSettingsHaveTheChoicesAndTheChanges() throws {
         try launch(["-page", "chats", "-preview-saved-account"])
-        openAccount()
+        app.openSettings("conversation")
         let changes = app.descendants(matching: .any)["alone-changes"].firstMatch
         for _ in 0..<16 where !(changes.exists && changes.isHittable) { app.swipeUp(velocity: .slow) }
         XCTAssertEqual(app.switches["alone-on"].value as? String, "1")
@@ -80,15 +80,6 @@ final class ActAloneUITests: XCTestCase {
         RunLoop.current.run(until: Date().addingTimeInterval(1))
         let next = text("Conversa renomeada: Nova conversa → Viagem para Salvador")
         XCTAssertLessThanOrEqual(button.frame.maxY, next.frame.minY, "The first line's button covers the second line")
-    }
-
-    private func openAccount() {
-        let account = app.buttons.matching(NSPredicate(format: "label IN %@", ["Account", "Conta"])).firstMatch
-        XCTAssertTrue(account.waitForExistence(timeout: 25), "Account is not in the home bar")
-        account.tap()
-        let settings = app.buttons.matching(NSPredicate(format: "label IN %@", ["Settings", "Ajustes"])).firstMatch
-        if settings.waitForExistence(timeout: 3) { settings.tap() }
-        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label IN %@", ["Close account", "Fechar conta"])).firstMatch.waitForExistence(timeout: 15))
     }
 
     private func launch(announces: Bool = true, _ arguments: [String]) throws {

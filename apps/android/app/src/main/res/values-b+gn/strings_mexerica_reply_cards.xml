@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_draft_title">Moñe’ẽrã oĩma oñemondo hag̃ua</string>
+    <string name="mexerica_draft_to">Ohupytýva</string>
+    <string name="mexerica_draft_subject">Mba’erehegua</string>
+    <string name="mexerica_draft_hint">Pe votõ okopia ñe’ẽmondo añónte. Ndojeguerahaukái mba’eve.</string>
+    <string name="mexerica_item_failed">Ndoikói</string>
+    <string name="mexerica_item_waiting">Oha’arõ</string>
+    <string name="mexerica_item_done">Oĩma</string>
+</resources>

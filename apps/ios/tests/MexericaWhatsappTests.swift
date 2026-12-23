@@ -34,6 +34,10 @@ struct MexericaWhatsappTests {
         let plain = W.number(json(numberJSON(state: "connected")))
         check(plain?.state == "connected" && plain?.linked == true && plain?.turnRefusal == nil, "a server without turnRefusal")
         check(plain?.settings.retentionDays == 30 && plain?.pairedAt != nil, "settings and date")
+        check(plain?.settings.retentionChosen == true, "a server that says nothing applies the retention it sends")
+        let unset = numberJSON(state: "connected").replacingOccurrences(of: #""retentionDays":30"#, with: #""retentionDays":30,"retentionChosen":false"#)
+        check(W.number(json(unset))?.settings.retentionChosen == false, "no retention picked yet")
+        check(caps?.host == false && W.capabilities(json(String(offer.dropLast()) + #","host":true}"#))?.host == true, "the bot's computer")
         check(W.number(json(numberJSON(refusal: "null")))?.turnRefusal == nil, "turnRefusal null")
         let refused = W.number(json(numberJSON(refusal: #"{"reason":"runtime_outdated","at":"2026-12-05T10:00:00.000Z"}"#)))
         check(refused?.turnRefusal?.reason == "runtime_outdated" && refused?.turnRefusal?.at != nil, "turnRefusal read")
@@ -199,6 +203,12 @@ struct MexericaWhatsappTests {
         await transcribing.disconnect(local: true)
         check(withRoute.calls.last == "disconnect true" && !transcribing.canForget && transcribing.number?.state == "off", "turned off here")
         check(transcribing.notice == MexericaWhatsappText.removeOnPhone, "asks to remove the device on the phone")
+        // Content left on the bot's computer is told apart; an older server never says it.
+        check(W.disconnectResult(json(#"{"result":"stopped","contentLeft":true}"#)) == W.contentLeft, "content left read")
+        check(W.disconnectResult(json(#"{"result":"stopped"}"#)) == "stopped", "an older answer stays as it was")
+        withRoute.disconnectAnswer = .success(W.contentLeft)
+        await transcribing.disconnect()
+        check(transcribing.notice == MexericaWhatsappText.contentLeft, "says what stayed on the bot's computer")
         // Contacts: listed only where the offer has `inbox`; a 404 also hides them. Never messages or deleting.
         check(caps?.inbox == true, "inbox offered")
         let noInbox = W.capabilities(json(offer.replacingOccurrences(of: #","inbox":{"retentionDays":[7,30,90],"defaultRetentionDays":30}"#, with: "")))
