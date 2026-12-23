@@ -147,7 +147,7 @@ async function known(
     from(() => openDeviceAppCards(userId, sessionId, now)),
   ])
 
-  // What already waited when the call opened stays where it is; a running turn's permission is always asked.
+  // What waited before `since` stays where it is; a running turn's permission is always asked.
   const during = (at: Date) => new Date(at) >= since
 
   const questions = await Promise.all(
