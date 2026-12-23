@@ -40,5 +40,6 @@ test('the card shows the latest message or empty state and the highest status', 
     /11:40.*Attachment.*Failed/,
   )
   assert.match(render({ foldedIndicator: 'turn' }), /Working/)
+  assert.match(render({ foldedIndicator: 'background' }), /Working/)
   assert.doesNotMatch(render({ foldedIndicator: 'none' }), /Working|Failed|Needs your input/)
 })
