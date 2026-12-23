@@ -3,8 +3,8 @@
 
 /// The app's languages other than English, in the order of each row of `TEXTS`.
 const LANGS: [&str; 20] = [
-    "pt-BR", "pt-PT", "es", "es-AR", "fr", "id", "ja", "ko", "th", "zh-CN", "zh-TW", "hi", "it", "bn", "ru", "ur",
-    "gn", "de", "pl", "uk",
+    "pt-BR", "pt-PT", "es", "es-AR", "fr", "id", "ja", "ko", "th", "zh-CN", "zh-TW", "hi",
+    "it", "bn", "ru", "ur", "gn", "de", "pl", "uk",
 ];
 
 pub const WAIT_FOR_REPLY: &str = "Wait for the reply to start, or press esc to stop it.";
