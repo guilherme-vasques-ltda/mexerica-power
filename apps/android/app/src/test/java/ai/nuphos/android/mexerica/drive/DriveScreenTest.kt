@@ -7,6 +7,7 @@ import ai.nuphos.android.mexerica.files.DrivePage
 import ai.nuphos.android.mexerica.files.DriveScope
 import ai.nuphos.android.mexerica.files.FileListing
 import ai.nuphos.android.mexerica.files.StorageCapabilities
+import ai.nuphos.android.mexerica.files.createDocument
 import ai.nuphos.android.mexerica.files.driveRows
 import ai.nuphos.android.mexerica.files.folderRefusal
 import ai.nuphos.android.mexerica.files.foldersIn
@@ -33,6 +34,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextReplacement
 import com.sun.net.httpserver.HttpServer
+import kotlinx.coroutines.runBlocking
 import okhttp3.OkHttpClient
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -100,7 +102,9 @@ class DriveScreenTest {
         }
     }
 
-    private fun open(dark: Boolean = false, folders: Boolean = true) {
+    private val allDark = System.getenv("DRIVE_RENDERS_DARK") != null
+
+    private fun open(dark: Boolean = allDark, folders: Boolean = true) {
         val capabilities = StorageCapabilities.parse(
             """{"botStorage":true,"botStorageShared":true,"botStorageDocuments":true,"driveFolders":$folders}""")
         compose.setContent {
@@ -122,22 +126,13 @@ class DriveScreenTest {
         tap(action, scroll = false)
     }
 
-    /** A text field in a dialog never lets the clock rest here, so these tests move it by hand. */
-    private fun byHand(tag: String) {
-        repeat(200) {
-            if (compose.onAllNodesWithTag(tag).fetchSemanticsNodes().isNotEmpty()) return
-            compose.mainClock.advanceTimeBy(50)
-            Thread.sleep(20)
-        }
-        error("no $tag")
-    }
-
+    /** Pictures for review, in light or, with DRIVE_RENDERS_DARK, in dark. */
     private fun save(name: String, dialog: Boolean = false, popup: Boolean = false) {
         val out = System.getenv("DRIVE_RENDERS") ?: return
         compose.waitForIdle()
         val node = if (dialog) compose.onNode(isDialog()) else if (popup) compose.onNode(isPopup()) else compose.onRoot()
         File(out).mkdirs()
-        File(out, "android-$name.png").outputStream().use { node.captureToImage().asAndroidBitmap().compress(Bitmap.CompressFormat.PNG, 100, it) }
+        File(out, "android-${if (allDark) name.replace("claro", "escuro") else name}.png").outputStream().use { node.captureToImage().asAndroidBitmap().compress(Bitmap.CompressFormat.PNG, 100, it) }
     }
 
     @Test fun anOlderServerHasNoDrive() {
@@ -231,20 +226,13 @@ class DriveScreenTest {
         until { sent("POST /agent/teams/t1/personal/mexerica-storage/files/f1/restore").size == 1 }
     }
 
-    @Test fun aNewFolderIsMadeAtTheTop() {
-        open()
-        waitFor("mexerica-folders-new")
-        compose.mainClock.autoAdvance = false
-        compose.onNodeWithTag("mexerica-folders-new").performClick()
-        byHand("mexerica-folders-name")
-        compose.onNodeWithTag("mexerica-folders-name").performTextReplacement("Imagens")
-        compose.mainClock.advanceTimeBy(100)
-        compose.onNodeWithTag("mexerica-folders-confirm").assertIsNotEnabled()
-        compose.onNodeWithTag("mexerica-folders-name").performTextReplacement("Fornecedores")
-        compose.mainClock.advanceTimeBy(100)
-        compose.onNodeWithTag("mexerica-folders-confirm").performClick()
-        repeat(200) { if (sent("POST").isEmpty()) { compose.mainClock.advanceTimeBy(50); Thread.sleep(20) } }
+    /** Straight on the client: Compose never goes idle here with a text field inside a dialog, so the two naming dialogs are not driven. */
+    @Test fun aNewFolderAndANewDocumentAskWhatTheServerExpects() = runBlocking {
+        val api = BotStorageApi("token", "t1", "", OkHttpClient(), "http://127.0.0.1:${server.address.port}", OkHttpClient(), DriveScope.PERSONAL)
+        api.createFolder("Fornecedores")
         assertEquals("""POST /agent/teams/t1/personal/mexerica-storage/folders {"folder":"Fornecedores"}""", sent("POST").single())
+        assertEquals("novo", api.createDocument("", "Pauta", null).entry.id)
+        assertEquals("""POST /agent/teams/t1/drive/documents {"scope":"personal","title":"Pauta","content":"","folder":"","template":false}""", sent("POST").last())
     }
 
     @Test fun aDocumentMovesWithWhatIsWritten() {
@@ -261,21 +249,6 @@ class DriveScreenTest {
         until { sent("PATCH").isNotEmpty() }
         val body = sent("PATCH /agent/teams/t1/drive/documents/d1").single()
         assertTrue(body, "\"folder\":\"Clientes\"" in body && "Abrir a loja" in body && "\"title\":\"Plano da loja\"" in body)
-    }
-
-    @Test fun aNewDocumentOpensAfterItIsMade() {
-        open()
-        waitFor("mexerica-drive-new-document")
-        compose.mainClock.autoAdvance = false
-        compose.onNodeWithTag("mexerica-drive-new-document").performClick()
-        byHand("mexerica-drive-name")
-        compose.onNodeWithTag("mexerica-drive-create").assertIsNotEnabled()
-        compose.onNodeWithTag("mexerica-drive-name").performTextReplacement("Pauta")
-        compose.mainClock.advanceTimeBy(100)
-        compose.onNodeWithTag("mexerica-drive-create").performClick()
-        byHand("mexerica-drive-content")
-        assertEquals("""POST /agent/teams/t1/drive/documents {"scope":"personal","title":"Pauta","content":"","folder":"","template":false}""", sent("POST").single())
-        assertEquals(1, sent("GET /agent/teams/t1/drive/documents/novo").size)
     }
 
     @Test fun aSaveNeverCoversANewerVersionUnasked() {
