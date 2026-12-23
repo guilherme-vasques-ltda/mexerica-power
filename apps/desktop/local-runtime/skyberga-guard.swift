@@ -475,46 +475,10 @@ private final class SkybergaGuard {
     }
 }
 
-// Native metadata only. An explicit background window is sampled by both PID and CGWindowID.
-let arguments = Array(CommandLine.arguments.dropFirst())
-if arguments.first == "--surface" {
-    let target: (Int32, Int)?
-    if arguments.count == 3, let pid = Int32(arguments[1]), let id = Int(arguments[2]), pid > 1, id > 0 {
-        target = (pid, id)
-    } else if arguments.count == 1 { target = nil }
-    else { exit(1) }
-    guard let windows = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements],
-              kCGNullWindowID) as? [[String: Any]],
-          let window = windows.first(where: { row in
-              guard row[kCGWindowLayer as String] as? Int == 0 else { return false }
-              guard let target else { return true }
-              return row[kCGWindowOwnerPID as String] as? Int32 == target.0 &&
-                     row[kCGWindowNumber as String] as? Int == target.1
-          }),
-          let pid = window[kCGWindowOwnerPID as String] as? Int32,
-          let app = NSRunningApplication(processIdentifier: pid), target != nil || app.isActive,
-          let bundle = app.bundleIdentifier, let name = app.localizedName,
-          let process = ProcessIdentity.find(pid)?.identity,
-          let id = window[kCGWindowNumber as String] as? Int,
-          let title = window[kCGWindowName as String] as? String,
-          let bounds = window[kCGWindowBounds as String] as? [String: Double],
-          let x = bounds["X"], let y = bounds["Y"], let w = bounds["Width"], let h = bounds["Height"],
-          w > 0, h > 0 else { exit(1) }
-    let result: [String: Any] = [
-        "appPid": pid, "windowId": id, "appName": name, "bundleId": bundle,
-        "windowTitle": title, "identity": "\(pid):\(process.startSeconds):\(process.startMicroseconds):\(id):\(title)",
-        "startTime": "\(process.startSeconds):\(process.startMicroseconds)",
-        "focused": app.isActive,
-        "windowFrame": ["x": x, "y": y, "width": w, "height": h]
-    ]
-    FileHandle.standardOutput.write(try JSONSerialization.data(withJSONObject: result))
-    exit(0)
-}
-
 // The pages a browser window shows, as origins only: never a path, a query, a title or any page text.
-// The address comes from the browser itself (the window's document and each web area's URL). A window
-// whose page cannot be read is an error, and the caller refuses it.
-if arguments.first == "--page" {
+// The address comes from the browser itself (the window's document and each web area's URL). Nil when
+// it cannot be read, and the caller refuses the window.
+func browserPages(_ pid: pid_t, _ bounds: CGRect) -> [String]? {
     func read(_ item: AXUIElement, _ name: String) -> AnyObject? {
         var value: AnyObject?
         return AXUIElementCopyAttributeValue(item, name as CFString, &value) == .success ? value : nil
@@ -562,16 +526,10 @@ if arguments.first == "--page" {
         // Safari's start page has no web area, and its address field is empty.
         return found.isEmpty && emptyAddress ? ["about:blank"] : found
     }
-    guard arguments.count == 3, let pid = Int32(arguments[1]), let id = Int(arguments[2]), pid > 1, id > 0,
-          let rows = CGWindowListCopyWindowInfo([.optionIncludingWindow], CGWindowID(id)) as? [[String: Any]],
-          let row = rows.first(where: { $0[kCGWindowNumber as String] as? Int == id }),
-          row[kCGWindowOwnerPID as String] as? Int32 == pid,
-          let info = row[kCGWindowBounds as String] as? [String: Any],
-          let bounds = CGRect(dictionaryRepresentation: info as CFDictionary),
-          AXIsProcessTrusted() else { exit(1) }
+    guard AXIsProcessTrusted() else { return nil }
     let app = AXUIElementCreateApplication(pid)
     AXUIElementSetMessagingTimeout(app, 0.1)
-    let deadline = Date().addingTimeInterval(0.3)
+    let deadline = Date().addingTimeInterval(0.25)
     // The first question to a browser may only wake its accessibility tree, so ask a second time.
     for attempt in 0..<2 {
         if attempt > 0 { usleep(60_000) }
@@ -583,12 +541,56 @@ if arguments.first == "--page" {
         }
         let answers = windows.map { pages($0, until: deadline) ?? [] }
         if !answers.isEmpty, answers.allSatisfy({ !$0.isEmpty }) {
-            let result = ["pages": Array(Set(answers.flatMap { $0 })).sorted()]
-            FileHandle.standardOutput.write(try JSONSerialization.data(withJSONObject: result))
-            exit(0)
+            return Array(Set(answers.flatMap { $0 })).sorted()
         }
     }
-    exit(1)
+    return nil
+}
+
+// Native metadata only. An explicit background window is sampled by both PID and CGWindowID.
+// "--pages <pattern>" at the end also reports the pages of an app whose bundle or name matches it.
+var arguments = Array(CommandLine.arguments.dropFirst())
+var pageApps: String?
+if arguments.first == "--surface", let flag = arguments.firstIndex(of: "--pages") {
+    guard flag + 2 == arguments.count else { exit(1) }
+    pageApps = arguments[flag + 1]
+    arguments.removeSubrange(flag...)
+}
+if arguments.first == "--surface" {
+    let target: (Int32, Int)?
+    if arguments.count == 3, let pid = Int32(arguments[1]), let id = Int(arguments[2]), pid > 1, id > 0 {
+        target = (pid, id)
+    } else if arguments.count == 1 { target = nil }
+    else { exit(1) }
+    guard let windows = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements],
+              kCGNullWindowID) as? [[String: Any]],
+          let window = windows.first(where: { row in
+              guard row[kCGWindowLayer as String] as? Int == 0 else { return false }
+              guard let target else { return true }
+              return row[kCGWindowOwnerPID as String] as? Int32 == target.0 &&
+                     row[kCGWindowNumber as String] as? Int == target.1
+          }),
+          let pid = window[kCGWindowOwnerPID as String] as? Int32,
+          let app = NSRunningApplication(processIdentifier: pid), target != nil || app.isActive,
+          let bundle = app.bundleIdentifier, let name = app.localizedName,
+          let process = ProcessIdentity.find(pid)?.identity,
+          let id = window[kCGWindowNumber as String] as? Int,
+          let title = window[kCGWindowName as String] as? String,
+          let bounds = window[kCGWindowBounds as String] as? [String: Double],
+          let x = bounds["X"], let y = bounds["Y"], let w = bounds["Width"], let h = bounds["Height"],
+          w > 0, h > 0 else { exit(1) }
+    var result: [String: Any] = [
+        "appPid": pid, "windowId": id, "appName": name, "bundleId": bundle,
+        "windowTitle": title, "identity": "\(pid):\(process.startSeconds):\(process.startMicroseconds):\(id):\(title)",
+        "startTime": "\(process.startSeconds):\(process.startMicroseconds)",
+        "focused": app.isActive,
+        "windowFrame": ["x": x, "y": y, "width": w, "height": h]
+    ]
+    if let pageApps, [bundle, name].contains(where: {
+        $0.range(of: pageApps, options: [.regularExpression, .caseInsensitive]) != nil
+    }) { result["pages"] = browserPages(pid, CGRect(x: x, y: y, width: w, height: h)) }
+    FileHandle.standardOutput.write(try JSONSerialization.data(withJSONObject: result))
+    exit(0)
 }
 
 // The control that takes the next key in the admitted front window, for the fixed lock. Role and

@@ -45,6 +45,8 @@ export type Surface = SurfaceIdentity & {
   bundleId: string
   appName: string
   windowTitle: string
+  /** The pages a browser window shows, as the browser itself reports them. */
+  pages?: unknown
   category: 'ordinary' | 'credentials' | 'finance' | 'privacy' | 'unknown'
   focused: boolean
 }

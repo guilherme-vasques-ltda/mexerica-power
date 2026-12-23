@@ -220,7 +220,7 @@ export function createDesktopSession(state: PanelState) {
     browserPage: (surface) =>
       driver.browser.runs(surface.appPid)
         ? driver.browser.pageOf(surface.appPid, surface.windowId)
-        : ordinaryPage(guardPath, surface),
+        : ordinaryPage(surface.pages),
     userForbiddenApps: () => values().userApps.map((a) => a.bundleId),
     // Raw legacy calls cannot attest their origin or a one-use exec approval.
     hadSurfaceRead: () => true,

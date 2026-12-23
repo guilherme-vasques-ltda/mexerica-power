@@ -18,17 +18,6 @@ test('an ordinary site and an empty tab are named by the browser', () => {
   assert.equal(shows('chrome://newtab/'), 'chrome://newtab/')
 })
 
-test('the guard is asked about that exact window', () => {
-  let asked: string[] = []
-
-  ordinaryPage('guard', window, (_, args) => {
-    asked = args
-
-    return '{}'
-  })
-  assert.deepEqual(asked, ['--page', '42', '7'])
-})
-
 test('a page of the app stays out of reach, alone or beside another page', () => {
   registerOwnOrigins(() => ['http://127.0.0.1:4100', 'https://team.example.com'])
 
@@ -53,14 +42,6 @@ test('no answer, an unreadable one and a window without pages are refused', () =
   assert.equal(shows(), null)
   assert.equal(shows(3), null)
   assert.equal(shows('not an address'), null)
-  assert.equal(
-    ordinaryPage('guard', window, () => 'nope'),
-    null,
-  )
-  assert.equal(
-    ordinaryPage('guard', window, () => {
-      throw new Error('exit 1')
-    }),
-    null,
-  )
+  assert.equal(ordinaryPage(undefined), null)
+  assert.equal(ordinaryPage('https://example.com/'), null)
 })
