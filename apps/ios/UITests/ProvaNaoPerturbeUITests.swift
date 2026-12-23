@@ -39,7 +39,8 @@ final class ProvaNaoPerturbeUITests: XCTestCase {
 
         let pause = app.descendants(matching: .any)["notices.pause"].firstMatch
         _ = pause.waitForExistence(timeout: 5)
-        for _ in 0..<10 where !(pause.exists && pause.isHittable) { app.swipeUp(velocity: .slow) }
+        // Clear of the home indicator, which takes the taps at the bottom edge.
+        for _ in 0..<10 where !(pause.exists && pause.frame.maxY < 700) { app.swipeUp(velocity: .slow) }
         XCTAssertTrue(pause.exists && pause.isHittable, app.debugDescription)
         shot("nao-perturbe-desligado", style)
         pause.tap()
