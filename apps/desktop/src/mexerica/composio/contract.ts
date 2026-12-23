@@ -18,6 +18,10 @@ export type CatalogService = {
   setupRequested?: true
 }
 
+/** Whether the server says a logo disappears on dark; an older server's address never does. */
+export const isDarkLogo = (logoUrl: string) =>
+  URL.parse(logoUrl)?.searchParams.get('tone') === 'dark'
+
 export type CatalogPage = { items: CatalogService[]; nextCursor: string | null }
 
 export type CatalogConnection = {

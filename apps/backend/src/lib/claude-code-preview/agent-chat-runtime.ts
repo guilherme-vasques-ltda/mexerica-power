@@ -14,6 +14,7 @@ import {
 } from '@/mexerica/bot-topics/model'
 import { computerWaitDeliveryFor } from '@/mexerica/computer-wait/rules'
 import { publicSearchUnavailable } from '@/mexerica/engine/public-search-policy'
+import { CUT_STOP_REASON, isClaudeCut } from '@/mexerica/cut-reply/cut'
 import { prepareFileTouchTurn } from '@/mexerica/file-touch/preview'
 import { mexericaPromptContext } from '@/mexerica/turn-undo/prompt-context'
 import { withZipContents } from '@/mexerica/zip/attached-zips'
@@ -273,6 +274,8 @@ async function promptTurn(args: PromptTurnArgs): Promise<PreviewPromptResult> {
     if (topicModel)
       await confirmTopicPromptModel(client, session.openabSessionId, topicModel.modelId)
     if (activeTurn.cancelled) return { stopReason: 'cancelled', unsent: true }
+    if (args.beforePrompt && !(await args.beforePrompt()))
+      return { stopReason: 'cancelled', unsent: true }
     const result = await client
       .prompt(
         session.openabSessionId,
@@ -305,6 +308,7 @@ async function promptTurn(args: PromptTurnArgs): Promise<PreviewPromptResult> {
         [personal, fileTouchLead, lead].filter(Boolean).join('\n\n'),
       )
       .catch(async (error: unknown) => {
+        if (isClaudeCut(error)) return { stopReason: CUT_STOP_REASON }
         throw await promptFailure(error, session, nextContext.runtime.defaults)
       })
       .finally(() => text.flush())

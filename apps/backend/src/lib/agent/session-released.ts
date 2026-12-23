@@ -9,6 +9,7 @@ import { logError, logEvent } from '@/lib/observability'
 import { claimRun, pingRedis } from '@/lib/redis'
 import { computerWaitRecheckAt } from '@/mexerica/computer-wait/rules'
 import { withoutResponsesAttachments } from '@/mexerica/engine/responses-attachments'
+import { retireHeld } from '@/mexerica/queue-delivery/holds'
 import { sweepStaleClaims } from '@/mexerica/steer-claim-store'
 
 import { getConversationBySessionId } from './db'
@@ -146,7 +147,15 @@ export async function requeueTurnQueue(
   expectedEpoch?: number,
 ): Promise<void> {
   if (!queued) {
-    for (const entry of carried) await enqueuePendingUserMessage(userId, sessionId, entry)
+    // Counted: the turn may have been told its agent had them (queue-delivery).
+    for (const entry of carried)
+      if (
+        await enqueuePendingUserMessage(userId, sessionId, {
+          ...entry,
+          attempts: (entry.attempts ?? 0) + 1,
+        })
+      )
+        await retireHeld(userId, sessionId, new Set([entry.id]))
 
     return
   }

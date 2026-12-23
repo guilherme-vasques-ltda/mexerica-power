@@ -102,11 +102,12 @@ ENV PATH="/opt/nuphos-claude-agent-acp/node_modules/.bin:${PATH}" \
     ENABLE_CLAUDEAI_MCP_SERVERS=false
 # Mexerica: a session that asks for it runs as a WhatsApp turn or a public Bot's guest turn
 # (mexerica/whatsapp-turn-profile.mjs), and the backend sends either only to a runtime that
-# reports its mark on initialize.
+# reports its mark on initialize. guest-turn.2 is the current guest profile; .1 stays for a
+# server that still asks for that one.
 COPY mexerica/whatsapp-turn-profile.mjs /opt/nuphos-claude-agent-acp/
 RUN node /opt/nuphos-claude-agent-acp/whatsapp-turn-profile.mjs \
       /opt/nuphos-claude-agent-acp/node_modules/@agentclientprotocol/claude-agent-acp/dist/acp-agent.js
-ENV OPENAB_ADAPTER_VERSION="${OPENAB_ADAPTER_VERSION}+mexerica-whatsapp-turn.1+mexerica-guest-turn.1+mexerica-toolless-turn.1"
+ENV OPENAB_ADAPTER_VERSION="${OPENAB_ADAPTER_VERSION}+mexerica-whatsapp-turn.1+mexerica-guest-turn.1+mexerica-guest-turn.2+mexerica-toolless-turn.1"
 COPY mexerica/voice-turn-profile.mjs /opt/nuphos-claude-agent-acp/
 RUN node /opt/nuphos-claude-agent-acp/voice-turn-profile.mjs \
       /opt/nuphos-claude-agent-acp/node_modules/@agentclientprotocol/claude-agent-acp/dist/acp-agent.js

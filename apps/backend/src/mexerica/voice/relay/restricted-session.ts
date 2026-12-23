@@ -25,6 +25,7 @@ type Turn = Pick<
   | 'onAgentUpdate'
   | 'onPermissionRequest'
   | 'onPromptAccepted'
+  | 'beforePrompt'
 > & { voice: VoicePrompt | null }
 
 type Client = Pick<
@@ -74,6 +75,8 @@ export async function promptRestrictedVoice(
 
     sessionId = session.sessionId
     if (turn.signal.aborted) return { stopReason: 'cancelled', unsent: true }
+    if (turn.beforePrompt && !(await turn.beforePrompt()))
+      return { stopReason: 'cancelled', unsent: true }
 
     const result = await client.prompt(
       sessionId,
