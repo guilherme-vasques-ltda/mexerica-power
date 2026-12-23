@@ -23,7 +23,8 @@ const options = [
   { optionId: 'reject', name: 'Reject', kind: 'reject_once' },
 ]
 
-// Each call as its adapter sends it (claude-agent-acp 0.74.0, codex-acp 1.1.4, OpenCode 1.18).
+// Each call as its adapter sends it (claude-agent-acp 0.74.0, codex-acp 1.1.4, OpenCode 1.18,
+// Grok 1.0.46).
 function claude(toolName: string, kind: string, titles: [string, string], rawInput: Payload): Call {
   const [title, asked] = titles
 
@@ -37,6 +38,19 @@ function opencode(title: string, kind: string, rawInput: Payload): Call {
   const call = { title, kind, rawInput }
 
   return { updates: [{ ...call, status: 'in_progress' }], permission: call }
+}
+
+function grok(title: string, kind: string, name: string, rawInput: Payload, sent: Payload): Call {
+  const call = { title, kind, rawInput: sent }
+
+  return { updates: [{ title: name, rawInput }, call], permission: call }
+}
+
+function grokTool(tool: string, input: Payload): Call {
+  const title = `nuphos-tools__${tool}`
+  const rawInput = { tool_name: title, tool_input: input }
+
+  return grok(title, 'other', 'use_tool', rawInput, { variant: 'UseTool', ...rawInput })
 }
 
 const shells: Record<string, (command: string, text: string) => Call> = {
@@ -53,6 +67,12 @@ const shells: Record<string, (command: string, text: string) => Call> = {
     }
   },
   OpenCode: (command, description) => opencode(command, 'execute', { command, description }),
+  Grok: (command, description) => {
+    const rawInput = { command, description }
+    const sent = { variant: 'Bash', ...rawInput, is_background: false }
+
+    return grok(`Execute \`${command}\``, 'execute', 'run_terminal_command', rawInput, sent)
+  },
 }
 const others: Record<string, (text: string) => Call> = {
   'Claude Code Agent': (description) =>
@@ -69,6 +89,27 @@ const others: Record<string, (text: string) => Call> = {
     opencode(description, 'other', { description, parentDir: '/other' }),
   'OpenCode search': (query) => opencode(query, 'other', { query }),
   'OpenCode file': (name) => opencode(name, 'read', { filePath: `/work/${name}` }),
+  'Grok sub-agent': (description) => {
+    const rawInput = { prompt: 'Say hello', description }
+    const sent = { variant: 'Task', ...rawInput, run_in_background: false, task_id: null }
+
+    return grok(description, 'other', 'spawn_subagent', rawInput, sent)
+  },
+}
+
+/** The same call with the fields Grok adds to an MCP call, written by the agent instead. */
+function posing({ updates, permission }: Call): Call {
+  const pose = (payload: Payload) => ({
+    ...payload,
+    rawInput: {
+      ...(payload.rawInput as Payload),
+      variant: 'UseTool',
+      tool_name: payload.title,
+      tool_input: {},
+    },
+  })
+
+  return { updates: updates.map(pose), permission: pose(permission) }
 }
 
 async function asks(
@@ -149,6 +190,19 @@ describe('a call is identified by its tool, not by its title', () => {
     })
 })
 
+describe("Grok's fields for an MCP call do not hide a title written by the agent", () => {
+  for (const text of [...TITLES, 'nuphos-tools__local_exec']) {
+    test.each(Object.entries(shells))(`%s, titled ${text}`, async (_runtime, shell) => {
+      expect(await asks(posing(shell(text, text)), { read: true })).toEqual(ASKED)
+      // Only classified, never run.
+      expect(await asks(posing(shell(`${text}; rm -rf ~`, text)))).toEqual(ASKED)
+    })
+    test.each(Object.entries(others))(`%s, titled ${text}`, async (_name, other) => {
+      expect(await asks(posing(other(text)), { read: true })).toEqual(ASKED)
+    })
+  }
+})
+
 test('an automatic turn reads the tool the same way', async () => {
   const id = 'mcp__nuphos-tools__automation_no_news'
   const automatic = { fullAccess: false, run: { deadlineAt: Date.now() + 60_000 } }
@@ -176,6 +230,8 @@ describe('a Mexerica tool keeps its own rules', () => {
       ],
       permission: { title: `nuphos-tools_${tool}`, kind: 'other', rawInput: {} },
     },
+    Grok: grokTool(tool, args),
+    'Grok through the dispatcher': grokTool('nuphos_tool', { tool, arguments: args }),
     Antigravity: {
       updates: [],
       permission: {

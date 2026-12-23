@@ -19,6 +19,13 @@ function statedName(call: Fields) {
   return typeof name === 'string' && name ? name : undefined
 }
 
+/** The input without the tool's name, which Grok itself writes there when it calls an MCP tool. */
+function writtenInput(rawInput: unknown): Fields {
+  const { tool_name: toolName, ...input } = fieldsOf(rawInput)
+
+  return input.variant === 'UseTool' ? input : { ...input, tool_name: toolName }
+}
+
 /** Whether the call's title is its own text rather than the name of the tool it runs. */
 export function titledByItsText(call: object): boolean {
   const { kind, rawInput, title, ...rest } = call as Fields
@@ -26,7 +33,7 @@ export function titledByItsText(call: object): boolean {
 
   if (typeof title !== 'string') return false
   if (name !== undefined) return name !== title && !/mcp/iu.test(name)
-  const input = fieldsOf(rawInput)
+  const input = writtenInput(rawInput)
 
   return (
     (kind === 'execute' && COMMAND_FIELDS.some((field) => field in input)) ||
