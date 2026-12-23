@@ -6,6 +6,7 @@ import {
   isWorkflowRunStatus,
   isWorkflowStageKind,
 } from './contract.ts'
+import { parseFailure, parseSetAside, parseStepBots } from './parse-recovery.ts'
 import { parseRepair } from './parse-repair.ts'
 import { parseVerdict } from './verdict.ts'
 
@@ -149,6 +150,9 @@ export function parseWorkflowRun(value: unknown): WorkflowRun | null {
 
   if (run.lastVerdict !== null && run.lastVerdict !== undefined && !lastVerdict) return null
   const repair = parseRepair(run.repair)
+  const failure = parseFailure(run.failure)
+  const setAside = parseSetAside(run.setAside)
+  const stepBots = parseStepBots(run.stepBots)
 
   return {
     id: run.id,
@@ -164,6 +168,9 @@ export function parseWorkflowRun(value: unknown): WorkflowRun | null {
     reason: run.reason,
     ...(isWorkflowCancelledStage(run.cancelledStage) ? { cancelledStage: run.cancelledStage } : {}),
     ...(repair ? { repair } : {}),
+    ...(failure ? { failure } : {}),
+    ...(setAside.length > 0 ? { setAside } : {}),
+    ...(stepBots.length > 0 ? { stepBots } : {}),
     queuedAt: run.queuedAt,
     stageStartedAt: run.stageStartedAt,
     stageDeadlineAt: run.stageDeadlineAt,

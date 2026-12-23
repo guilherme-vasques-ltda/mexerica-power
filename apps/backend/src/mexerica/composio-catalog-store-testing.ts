@@ -17,6 +17,9 @@ export function memoryCatalogStore(): CatalogStore & { leaseUntil: Date | null }
         catalog && {
           ...catalog,
           logos: new Map([...logos].map(([slug, { version }]) => [slug, version])),
+          tones: new Map(
+            [...logos].flatMap(([slug, { tone }]) => (tone ? [[slug, tone] as const] : [])),
+          ),
         },
       )
     },

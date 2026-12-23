@@ -3,4 +3,5 @@
     <string name="mexerica_live_voice_button">सजीव आवाज</string>
     <string name="mexerica_live_voice_off">इस सर्वर पर लाइव वॉयस उपलब्ध नहीं है.</string>
     <string name="mexerica_live_voice_needs_key">लाइव बात करने के लिए, सेटिंग &gt; वॉयस में OpenAI या Google कुंजी सहेजें।</string>
+    <string name="mexerica_bot_live_off">इस बॉट के लिए कॉल बंद हैं। सेटिंग &gt; वॉयस में चालू करें।</string>
 </resources>

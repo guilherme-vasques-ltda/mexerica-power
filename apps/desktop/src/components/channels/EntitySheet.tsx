@@ -1,4 +1,5 @@
 import { t } from '../../i18n'
+import { atRevision } from '../../mexerica/decision-revision'
 import { answerDecision } from '../../views/inbox/useInbox'
 import { useSessionInputRequests } from '../agent/summary/useSessionInputRequests'
 import { Modal } from '../Modal'
@@ -64,7 +65,12 @@ export function EntitySheet({
             teamId={teamId}
             fullBody
             onAnswer={(answer, requestId) => {
-              void answerDecision(teamId, request.sessionId, requestId, answer)
+              void answerDecision(
+                teamId,
+                request.sessionId,
+                requestId,
+                atRevision(answer, request.inputRequest),
+              )
               onClose()
             }}
           />

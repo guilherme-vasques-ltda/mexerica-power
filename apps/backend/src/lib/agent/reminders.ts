@@ -34,6 +34,8 @@ export type Reminder = {
   kind?: ReminderKind
   /** Who scheduled a task: its owner, or the conversation itself with its own token. */
   createdBy?: 'owner' | 'conversation'
+  /** Mexerica: the conversation scheduled it in a turn its owner did not ask for. */
+  askedByOthers?: true
   status: ReminderStatus
   /** When a `task` was accepted by its conversation. It is never dispatched again. */
   dispatchedAt?: Date
@@ -104,6 +106,10 @@ type CreateReminder = {
   kind?: ReminderKind
   /** The authenticated conversation when an agent is the caller. It may only act on itself. */
   callerSessionId?: string
+  /** Mexerica (MEP-1791): room for a text the server itself wrote. A request never sets it. */
+  maxText?: number
+  /** Mexerica (MEP-1791): the server knows the words are not the owner's. A request never sets it. */
+  askedByOthers?: true
 }
 
 /** Who is asking: the owner, narrowed to one conversation when an agent conversation is. */
@@ -131,9 +137,10 @@ export async function createReminder(
   now = new Date(),
 ): Promise<{ reminder: Reminder; created: boolean }> {
   const text = input.text.trim()
+  const maxText = input.maxText ?? MAX_TEXT
 
-  if (!text || text.length > MAX_TEXT)
-    throw new AppError(400, 'invalid_request', `text must be 1-${String(MAX_TEXT)} characters`)
+  if (!text || text.length > maxText)
+    throw new AppError(400, 'invalid_request', `text must be 1-${String(maxText)} characters`)
   if (input.timeZone && !isTimeZone(input.timeZone))
     throw new AppError(400, 'invalid_request', 'timeZone must be an IANA time zone name')
   const dueAt = parseDueAt(input.dueAt, input.timeZone)
@@ -158,6 +165,10 @@ export async function createReminder(
   const conversation = await ownConversation(input.userId, sessionId, input.teamId)
 
   if (!conversation) throw new AppError(404, 'not_found', 'Conversation not found')
+  const { askedByOwner } = await import('@/mexerica/chrome-extension/asker')
+  const askedByOthers =
+    input.askedByOthers ||
+    (Boolean(input.callerSessionId) && !(await askedByOwner({ userId: input.userId, sessionId })))
   const reminder: Reminder = {
     _id: new ObjectId(),
     userId: input.userId,
@@ -170,6 +181,7 @@ export async function createReminder(
       ? {
           kind: input.kind,
           createdBy: input.callerSessionId ? ('conversation' as const) : ('owner' as const),
+          ...(askedByOthers ? { askedByOthers: true as const } : {}),
         }
       : {}),
     status: 'pending',

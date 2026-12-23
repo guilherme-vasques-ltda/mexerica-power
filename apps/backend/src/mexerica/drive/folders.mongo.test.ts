@@ -3,7 +3,7 @@ import { mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
-import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test } from 'bun:test'
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, spyOn, test } from 'bun:test'
 import { Hono } from 'hono'
 import { ObjectId } from 'mongodb'
 
@@ -16,11 +16,12 @@ import { teams, users } from '@/lib/identity/shared'
 import { requireAuth } from '@/middleware/auth'
 
 import { storageContext } from '../bot-storage/context'
-import { listFiles } from '../bot-storage/files'
+import * as storage from '../bot-storage/files'
 import { createBotStorageObjectRoutes, createBotStorageRoutes } from '../bot-storage/routes'
 import { storageFiles, storageSpaces, storageUsage } from '../bot-storage/store'
 
 import { DEFAULT_FOLDERS } from './default-folders'
+import { keepDocumentFolder } from './folders'
 import { createBotDocument } from './service'
 import { documents } from './storage'
 
@@ -250,6 +251,55 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Drive folders on MongoDB', () =>
     expect((await documents().findOne({ _id: mine.id }))?.head.folder).toBe('A.b')
   })
 
+  test('a document open during a rename is saved in the renamed folder', async () => {
+    const doc = await write(editor, { scope: 'team', folder: 'Antes/sub' })
+    const save = (version: number, change: Partial<DriveInput>) =>
+      json<DriveDoc>(
+        call(editor, `${docs}/${doc.id}`, 'PATCH', {
+          version,
+          change: {
+            action: 'edit',
+            title: 'Doc',
+            content: 'x',
+            folder: 'Antes/sub',
+            template: false,
+            ...change,
+          },
+        }),
+      )
+
+    await json(rename(editor, teamDrive, 'Antes', 'Meio'))
+    await json(rename(editor, teamDrive, 'Meio', 'Depois'))
+    expect((await save(1, { content: 'y' })).folder).toBe('Depois/sub')
+    expect((await save(2, { content: 'z' })).folder).toBe('Depois/sub')
+    expect((await save(3, { content: 'z', folder: 'Meio/sub' })).folder).toBe('Meio/sub')
+    await json(rename(editor, teamDrive, 'Meio', 'Fim'))
+    expect((await save(4, { content: 'w', folder: 'Outra' })).folder).toBe('Outra')
+    expect((await save(5, { content: 'v', folder: 'Meio/sub' })).folder).toBe('Meio/sub')
+  })
+
+  test('keeping the folder a document left neither changes who pays nor fails the save', async () => {
+    const doc = await write(editor, { scope: 'team', folder: 'Vazia' })
+    const row = (await documents().findOne({ _id: doc.id }))!
+    const key = { teamId: team, kind: 'team' as const, ref: team }
+
+    await storage.ensureSpace({ ...key, payerUserId: owner })
+    await keepDocumentFolder(row, editor, 'Vazia')
+    const space = await storageSpaces().findOne(key)
+
+    expect(space?.payerUserId).toBe(owner)
+    expect(space?.folders).toContain('Vazia')
+    await storageSpaces().deleteOne(key)
+    const broken = spyOn(storage, 'ensureSpace').mockRejectedValue(new Error('offline'))
+
+    try {
+      await keepDocumentFolder(row, editor, 'Vazia')
+      expect(broken).toHaveBeenCalledTimes(1)
+    } finally {
+      broken.mockRestore()
+    }
+  })
+
   test('deleting a folder keeps its files in the trash and archives its documents', async () => {
     const file = await upload(editor, teamDrive, 'Velho/sub')
     const kept = await upload(editor, teamDrive, 'Velho 2')
@@ -301,7 +351,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Drive folders on MongoDB', () =>
     const space = await storageSpaces().findOne({ teamId: team, kind: 'bot' })
 
     expect(space?.defaultFoldersAt).toBeUndefined()
-    expect((await listFiles(space!, 'artifacts')).folders).toEqual(['Relatórios'])
+    expect((await storage.listFiles(space!, 'artifacts')).folders).toEqual(['Relatórios'])
     expect((await make(owner, botDrive, 'artifacts/x')).status).toBe(404)
     await createBotDocument(bot, { title: 'T', content: 'x', folder: 'artifacts/Relatórios' })
     expect(await json<Removed>(remove(editor, botDrive, 'artifacts/Relatórios'))).toEqual({

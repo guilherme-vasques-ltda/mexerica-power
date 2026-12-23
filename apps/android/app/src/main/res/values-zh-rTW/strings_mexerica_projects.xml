@@ -33,7 +33,7 @@
     <string name="mexerica_projects_create">建立專案</string>
     <string name="mexerica_projects_save">儲存</string>
     <string name="mexerica_projects_delete_title">刪除 %1$s？</string>
-    <string name="mexerica_projects_delete_body">其工作和 Bot 會保留，但不再屬於專案。電腦上已有的複製不會被刪除。</string>
+    <string name="mexerica_projects_delete_body">其工作和 Bot 會保留，但不再屬於專案。電腦上已有的複製不會被刪除。仍未完成的工作流程執行會被取消。</string>
     <string name="mexerica_projects_bot_menu">專案</string>
     <string name="mexerica_projects_bot_title">%1$s 的專案</string>
     <string name="mexerica_projects_none">無專案</string>

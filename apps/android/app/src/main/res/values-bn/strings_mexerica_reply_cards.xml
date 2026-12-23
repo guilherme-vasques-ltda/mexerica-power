@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_draft_title">পাঠানোর জন্য প্রস্তুত লেখা</string>
+    <string name="mexerica_draft_to">প্রতি</string>
+    <string name="mexerica_draft_subject">বিষয়</string>
+    <string name="mexerica_draft_hint">বোতামটি শুধু বার্তাটি কপি করে। কিছুই পাঠানো হয় না।</string>
+    <string name="mexerica_item_failed">ব্যর্থ</string>
+    <string name="mexerica_item_waiting">অপেক্ষায়</string>
+    <string name="mexerica_item_done">সম্পন্ন</string>
+</resources>

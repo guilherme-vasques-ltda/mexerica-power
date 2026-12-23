@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_plan_status_view">Fortschritt für Plan %1$s anzeigen</string>
+    <string name="mexerica_plan_status_request_expires">Diese Anfrage läuft am %1$s ab</string>
+    <string name="mexerica_plan_status_duration">Autorisierungsdauer</string>
+    <string name="mexerica_plan_status_once">Nur dieses Mal</string>
+    <string name="mexerica_plan_status_seven_days">7 Tage</string>
+    <string name="mexerica_plan_status_expected">Voraussichtlicher Ablauf: %1$s</string>
+    <string name="mexerica_plan_status_confirm">Bestätigen</string>
+    <string name="mexerica_plan_status_title">Berechtigungen zum Ansehen des Planfortschritts</string>
+    <string name="mexerica_plan_status_plan">Plan %1$s</string>
+    <string name="mexerica_plan_status_valid_until">Gültig bis %1$s</string>
+    <string name="mexerica_plan_status_revoke">Widerrufen</string>
+    <string name="mexerica_plan_status_revoke_failed">Die Autorisierung konnte nicht widerrufen werden</string>
+    <string name="mexerica_plan_status_revoke_title">Berechtigung widerrufen?</string>
+    <string name="mexerica_plan_status_revoke_body">Der Bot benötigt deine Genehmigung, um diesen Plan erneut lesen zu können.</string>
+</resources>

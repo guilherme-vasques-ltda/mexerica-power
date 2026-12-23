@@ -3,6 +3,8 @@ import { useMemo } from 'react'
 
 import { BotChatQuestion } from '../../components/channels/BotChatQuestions'
 
+import { atRevision } from '../decision-revision'
+
 import { answerTopicDecision, topicAnswerKey } from './topics'
 
 import type { BotTopicDecision } from '../../../shared/mexerica/bot-topics'
@@ -44,7 +46,13 @@ export function TopicDecision({
       source={<TopicSource name={name} />}
       answerKey={topicAnswerKey(topicSessionId, decision.id)}
       onAnswer={(answer, requestId) =>
-        void answerTopicDecision(teamId, bot, topicSessionId, requestId, answer)
+        void answerTopicDecision(
+          teamId,
+          bot,
+          topicSessionId,
+          requestId,
+          atRevision(answer, decision),
+        )
       }
     />
   )

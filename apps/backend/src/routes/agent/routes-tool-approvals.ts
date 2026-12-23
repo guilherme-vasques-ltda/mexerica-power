@@ -11,8 +11,10 @@ import { recordNativeCuaSummaryRead } from '@/lib/claude-code-preview/native-cua
 import { decideToolApproval } from '@/lib/claude-code-preview/tool-approval-decide'
 import { AppError } from '@/lib/errors'
 import { logEvent } from '@/lib/observability'
+import { explainApproval } from '@/mexerica/approval-explain/request'
 import { appClick } from '@/mexerica/berga/autonomy-read-click'
 import { isAgentCaller } from '@/mexerica/berga/guard'
+import { localeOf } from '@/mexerica/chat-settings/outcome'
 import { finishApprovalWait } from '@/mexerica/decision-cards/store'
 import { answerLateApproval } from '@/mexerica/decision-cards/late-answer'
 
@@ -28,6 +30,7 @@ const body = z
     decision: z.enum(['allow', 'reject']),
     waitId: z.string().min(1).max(128).optional(),
     resolutionId: z.string().uuid().optional(),
+    duration: z.literal('sevenDays').optional(),
   })
   .strict()
 
@@ -53,6 +56,41 @@ agent.get('/conversations/:sessionId/tool-approvals/:toolCallId', async (c) => {
   return c.json({ summary: wait.nativeCuaSummary })
 })
 
+/**
+ * Mexerica (MEP-1830): the waiting action in plain words, for the person who decides it. It is never
+ * an approval or a refusal: the card stays open with the same choices.
+ */
+agent.post('/conversations/:sessionId/tool-approvals/:waitId/explain', async (c) => {
+  const userId = c.get('userId')
+  const sessionId = c.req.param('sessionId')
+  const waitId = c.req.param('waitId').replace(/^openab:/, '')
+  const teamId = await resolveVerifiedTeamId(c, readTeamIdCandidate(c))
+  const conversation = await getReadableConversation(sessionId, userId, teamId)
+
+  if (!conversation?.teamId || !waitId || waitId.length > 200)
+    throw new AppError(404, 'not_found', 'Conversation not found')
+  if (isAgentCaller(c))
+    throw new AppError(403, 'wrong_principal', 'This requires a person’s answer')
+  if (conversation.userId !== userId && !(await canReplyIn(conversation, userId)))
+    throw new AppError(403, 'conversation_read_only', 'You can only view this conversation')
+  const card = conversation.approvalCards?.find((entry) => entry.waitId === waitId)
+
+  if (card && card.actorUserId !== userId)
+    throw new AppError(403, 'wrong_principal', 'This request waits for someone else')
+  const explanation = await explainApproval({
+    userId,
+    teamId: conversation.teamId,
+    sessionId,
+    waitId,
+    locale: localeOf(c, conversation),
+  })
+
+  logEvent('info', 'agent.tool_approval.explained', { session_id: sessionId, wait_id: waitId })
+  c.header('Cache-Control', 'no-store')
+
+  return c.json(explanation)
+})
+
 /** The owner allows or rejects a tool call their conversation's turn is waiting on. */
 agent.post('/conversations/:sessionId/tool-approvals/:toolCallId', async (c) => {
   const userId = c.get('userId')
@@ -73,7 +111,7 @@ agent.post('/conversations/:sessionId/tool-approvals/:toolCallId', async (c) => 
     (!parsed.data.waitId || !(await canReplyIn(conversation, userId)))
   )
     throw new AppError(403, 'not_owner', "Only the conversation's owner can decide this request")
-  const { waitId, resolutionId, decision } = parsed.data
+  const { waitId, resolutionId, decision, duration } = parsed.data
   const late = () =>
     answerLateApproval(conversation, {
       actorUserId: userId,
@@ -100,7 +138,7 @@ agent.post('/conversations/:sessionId/tool-approvals/:toolCallId', async (c) => 
     toolCallId,
     waitId,
     decision,
-    appClick: appClick(c.var, conversation),
+    appClick: appClick(c.var, conversation, duration),
   })
 
   if (result === 'forbidden')

@@ -9,6 +9,8 @@
     <string name="reactions_names_two">%1$s i %2$s</string>
     <plurals name="reactions_names_more">
         <item quantity="one">%1$s, %2$s i %3$d inna osoba</item>
+        <item quantity="few">%1$s, %2$s i %3$d inne osoby</item>
+        <item quantity="many">%1$s, %2$s i %3$d innych</item>
         <item quantity="other">%1$s, %2$s i %3$d innych</item>
     </plurals>
 </resources>

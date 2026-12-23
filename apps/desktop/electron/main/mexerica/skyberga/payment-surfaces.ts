@@ -12,6 +12,7 @@ export const PAYMENT_DOMAINS: readonly string[] = Object.freeze([
   'pagbank.com.br',
   'picpay.com',
   'bb.com.br',
+  'bancobrasil.com.br',
   'caixa.gov.br',
   'itau.com.br',
   'bradesco.com.br',

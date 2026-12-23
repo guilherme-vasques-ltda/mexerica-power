@@ -9,11 +9,13 @@ const LEASE_MS = 8 * 60_000
 /** The bridge sends at most two media at once. */
 const PARALLEL = 2
 const TICK_MS = 2_000
+/** A database that has not answered by then is asked again; a record it took late waits its lease. */
+const CLAIM_MS = 60_000
 /** How often holds left by a stopped server are looked for, in ticks. */
 const SWEEP_TICKS = 150
 
 /** Polls the queue every few seconds, at most two records at once; returns its stop. */
-export function startTranscriptionWorker(deps: WorkerDeps): () => void {
+export function startTranscriptionWorker(deps: WorkerDeps, claimMs = CLAIM_MS): () => void {
   const state = {
     asking: false,
     owners: new Set<string>(),
@@ -23,16 +25,17 @@ export function startTranscriptionWorker(deps: WorkerDeps): () => void {
   }
   const tick = async (onlyCancelled: boolean) => {
     while (!state.stopped && state.running < PARALLEL) {
-      const job = await deps.queue
-        .claim((deps.now ?? (() => new Date()))(), LEASE_MS, {
+      const job = await withDeadline(
+        deps.queue.claim((deps.now ?? (() => new Date()))(), LEASE_MS, {
           onlyCancelled,
           skipOwners: [...state.owners],
-        })
-        .catch(() => {
-          deps.log?.('transcription.claim_failed')
+        }),
+        claimMs,
+      ).catch(() => {
+        deps.log?.('transcription.claim_failed')
 
-          return null
-        })
+        return null
+      })
 
       if (!job) return
       state.running++
@@ -69,4 +72,13 @@ export function startTranscriptionWorker(deps: WorkerDeps): () => void {
     state.stopped = true
     clearInterval(timer)
   }
+}
+
+function withDeadline<T>(work: Promise<T>, ms: number): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined
+  const late = new Promise<never>((_resolve, reject) => {
+    timer = setTimeout(() => reject(new Error('late')), ms)
+  })
+
+  return Promise.race([work, late]).finally(() => clearTimeout(timer))
 }

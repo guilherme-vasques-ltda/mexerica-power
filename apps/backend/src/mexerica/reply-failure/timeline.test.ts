@@ -38,6 +38,18 @@ describe("a channel's couldn't-reply record, between app and server (MEP-430)", 
     ).toMatchObject({ reason: 'unknown', cause: 'context_too_long' })
   })
 
+  test('only a Bot that is a guest in the chat is marked as one', () => {
+    const lines = replyFailureLines(
+      [failed({ reason: 'opencode_config' }), failed({ agentId: 'own', reason: 'auth' })],
+      ['ops'],
+    )
+
+    expect(lines.map((line) => [line.agentId, line.guest])).toEqual([
+      ['ops', true],
+      ['own', undefined],
+    ])
+  })
+
   test('an app that does not ask sees the timeline it always saw', () => {
     const invited: ConversationTimelineEvent = {
       kind: 'participant_invited',

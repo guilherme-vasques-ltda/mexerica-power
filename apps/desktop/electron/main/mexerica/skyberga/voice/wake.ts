@@ -3,6 +3,9 @@
 // Discards utterances heard before the configured wake word and debounces repeated triggers.
 import { VOICE_LIMITS } from '../../../../../../../packages/skyberga/src/quick.ts'
 
+/** Longer than any request the recognizer lets through, counting the time it takes to close one. */
+const REQUEST_MS = 20_000
+
 export type WakeGateResult =
   | { allowed: false; error: 'voice_wake_required'; stripped: '' }
   | { allowed: true; armedOnly: boolean; stripped: string }
@@ -16,6 +19,42 @@ const fold = (value: string) =>
     .trim()
 
 const GREETINGS = ['ei', 'oi', 'ola', 'hey', 'hi', 'ok', 'okay'] as const
+
+/** How many letters differ between two words, counting each one added, dropped or changed. */
+function lettersApart(a: string, b: string): number {
+  let row = Array.from({ length: b.length + 1 }, (_, i) => i)
+
+  for (const [i, letter] of Array.from(a).entries()) {
+    const next = [i + 1]
+
+    for (const [j, other] of Array.from(b).entries())
+      next.push(Math.min(next[j]! + 1, row[j + 1]! + 1, row[j]! + (letter === other ? 0 : 1)))
+    row = next
+  }
+
+  return row[b.length]!
+}
+
+/**
+ * The recognizer has never seen a made-up name, and writes it as it sounds: "sky berga",
+ * "Skyberg". A long wake word is matched by up to two letters apart, over at most two words.
+ */
+function stripHeardAs(candidate: string, wakeFolded: string) {
+  const none = { matched: false, stripped: '' }
+
+  if (wakeFolded.length < 7 || wakeFolded.includes(' ')) return none
+  const words = candidate.split(/\s+/)
+
+  for (const count of [2, 1]) {
+    if (words.length < count) continue
+    const heard = fold(words.slice(0, count).join('')).replace(/[^\p{L}\p{N}]/gu, '')
+
+    if (heard.startsWith(wakeFolded.slice(0, 1)) && lettersApart(heard, wakeFolded) <= 2)
+      return { matched: true, stripped: words.slice(count).join(' ').trim() }
+  }
+
+  return none
+}
 
 function stripWakePrefix(text: string, wakeFolded: string): { matched: boolean; stripped: string } {
   const trimmed = text.trim()
@@ -43,7 +82,7 @@ function stripWakePrefix(text: string, wakeFolded: string): { matched: boolean; 
     candidateFolded.startsWith(`${wakeFolded},`) ||
     candidateFolded.startsWith(`${wakeFolded}:`)
 
-  if (!hasBoundary) return { matched: false, stripped: '' }
+  if (!hasBoundary) return stripHeardAs(candidate, wakeFolded)
   let rest = candidate.slice(wakeFolded.length)
 
   while (rest.startsWith(' ') || rest.startsWith(',') || rest.startsWith(':')) {
@@ -59,6 +98,8 @@ export function createWakeWordGate(
     debounceMs?: number
     armWindowMs?: number
     now?: () => number
+    /** The wake word was said alone, and no request began in time. */
+    onMissed?: () => void
   } = {},
 ) {
   const now = options.now ?? (() => performance.now())
@@ -67,6 +108,22 @@ export function createWakeWordGate(
   let wakeFolded = fold(options.wakeWord || 'skyberga') || 'skyberga'
   let armedUntil = -Infinity
   let lastTriggerAt = -Infinity
+  let missed: ReturnType<typeof setTimeout> | undefined
+
+  function disarm() {
+    clearTimeout(missed)
+    missed = undefined
+    armedUntil = -Infinity
+  }
+  function arm(t: number) {
+    disarm()
+    armedUntil = t + armWindowMs
+    missed = setTimeout(() => {
+      disarm()
+      options.onMissed?.()
+    }, armWindowMs)
+    missed.unref?.()
+  }
 
   return {
     setWakeWord(next: string) {
@@ -77,8 +134,14 @@ export function createWakeWordGate(
     isArmed() {
       return now() <= armedUntil
     },
+    /** Words began to come: a request that starts in time may take as long as it needs. */
+    begin() {
+      if (!missed) return
+      disarm()
+      armedUntil = now() + REQUEST_MS
+    },
     reset() {
-      armedUntil = -Infinity
+      disarm()
       lastTriggerAt = -Infinity
     },
     check(text: string, isFinal: boolean): WakeGateResult {
@@ -92,11 +155,11 @@ export function createWakeWordGate(
         }
         lastTriggerAt = t
         if (!hit.stripped) {
-          armedUntil = t + armWindowMs
+          arm(t)
 
           return { allowed: true, armedOnly: true, stripped: '' }
         }
-        if (isFinal) armedUntil = -Infinity
+        if (isFinal) disarm()
 
         return { allowed: true, armedOnly: false, stripped: hit.stripped }
       }
@@ -105,7 +168,7 @@ export function createWakeWordGate(
         const cleaned = text.trim()
 
         if (!cleaned) return { allowed: true, armedOnly: true, stripped: '' }
-        if (isFinal) armedUntil = -Infinity
+        if (isFinal) disarm()
 
         return { allowed: true, armedOnly: false, stripped: cleaned }
       }

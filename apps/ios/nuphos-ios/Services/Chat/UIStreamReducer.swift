@@ -161,7 +161,7 @@ struct UIStreamReducer {
             let callId = event["toolCallId"]?.stringValue ?? ""
             updateTool(callId: callId) { part in
                 part.state = .approvalRequested
-                if let id = event["approvalId"]?.stringValue { part.approval = .init(id: id) }
+                if let id = event["approvalId"]?.stringValue { part.approval = .init(id: id, explainable: event["explainable"]?.boolValue == true) }
             }
             return .none
         case "tool-output-available":
@@ -171,6 +171,8 @@ struct UIStreamReducer {
                 part.output = event["output"]
                 part.completedAt = part.completedAt ?? nowMs
                 part.providerExecuted = event["providerExecuted"]?.boolValue ?? part.providerExecuted
+                let signals = OutsideSignal.read(event["outsideSignals"])
+                if !signals.isEmpty { part.outsideSignals = signals }
             }
             return .none
         case "tool-output-error":
@@ -180,6 +182,8 @@ struct UIStreamReducer {
                 part.errorText = event["errorText"]?.stringValue
                 part.completedAt = part.completedAt ?? nowMs
                 part.providerExecuted = event["providerExecuted"]?.boolValue ?? part.providerExecuted
+                let signals = OutsideSignal.read(event["outsideSignals"])
+                if !signals.isEmpty { part.outsideSignals = signals }
             }
             return .none
         case "tool-output-denied":

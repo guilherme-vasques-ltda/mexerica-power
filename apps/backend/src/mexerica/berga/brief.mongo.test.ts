@@ -4,13 +4,14 @@ import { ObjectId } from 'mongodb'
 import { agentConversations } from '@/lib/agent/db/shared'
 import { agentTriggers } from '@/lib/agent/trigger-db'
 import { closeDb, connectDb } from '@/lib/db'
+import { users } from '@/lib/identity/shared'
 import { personalCredentials } from '@/models'
 
 import { bergaBrief, setupBergaBrief, updateBergaBrief } from './brief'
 import { noteBergaComposioEvent, noteBergaResourceEvent } from './brief-signals'
 import { briefPreferences, briefSignals } from './brief-store'
 
-import type { BriefDeps } from './brief'
+import type { BriefDeps, BriefOptions } from './brief'
 import type { AgentConversation } from '@/lib/agent/db'
 import type { PullHealth } from '@/lib/agent/github-pull-health'
 import type { AgentTrigger } from '@/lib/agent/trigger-db'
@@ -26,9 +27,10 @@ const aliceScope = { teamId: team, userId: alice }
 const bobScope = { teamId: team, userId: bob }
 const account = 'ca_alice'
 // 14:00 in São Paulo, outside the default quiet hours.
-const t0 = new Date('2026-12-11T17:00:00Z')
+const t0 = new Date('2099-12-11T17:00:00Z')
 const at = (minutes: number) => new Date(t0.getTime() + minutes * 60_000)
 const aliceSession = `berga-brief-${team}-alice`
+const language = 'pt-BR'
 const noGit: Partial<BriefDeps> = { gitResource: () => Promise.resolve(null) }
 
 async function credentialFor(userId: string, teamId: string) {
@@ -76,7 +78,7 @@ async function triggerFor(
 }
 
 const calendarOn = (scope = aliceScope) =>
-  updateBergaBrief(scope, { preferences: { calendar: true } }, { now: t0, deps: noGit })
+  updateBergaBrief(scope, { preferences: { calendar: true } }, { language, now: t0, deps: noGit })
 
 const event = (name: ComposioTriggerEvent, ids: Record<string, string>) => ({
   event: name,
@@ -84,7 +86,7 @@ const event = (name: ComposioTriggerEvent, ids: Record<string, string>) => ({
 })
 
 const briefAt = (minutes: number, scope = aliceScope, deps: Partial<BriefDeps> = noGit) =>
-  bergaBrief(scope, { now: at(minutes), deps })
+  bergaBrief(scope, { language, now: at(minutes), deps })
 
 const meetings = async (minutes: number) =>
   (await briefAt(minutes)).items.filter((item) => item.source === 'calendar')
@@ -178,12 +180,24 @@ describe.skipIf(!mongoEnabled)('BERGA brief in Mongo', () => {
     expect(await meetings(15)).toHaveLength(0)
 
     // Focus holds the alert: listed, never interrupting.
-    await updateBergaBrief(aliceScope, { preferences: { focus: true } }, { now: t0, deps: noGit })
+    await updateBergaBrief(
+      aliceScope,
+      { preferences: { focus: true } },
+      { language, now: t0, deps: noGit },
+    )
     expect((await meetings(12))[0]).toMatchObject({ urgent: false, held: true })
-    await updateBergaBrief(aliceScope, { preferences: { focus: false } }, { now: t0, deps: noGit })
+    await updateBergaBrief(
+      aliceScope,
+      { preferences: { focus: false } },
+      { language, now: t0, deps: noGit },
+    )
 
     // Dismissing the T-15 card does not hide the T-4 one.
-    await updateBergaBrief(aliceScope, { dismissId: early[0]!.id }, { now: at(1), deps: noGit })
+    await updateBergaBrief(
+      aliceScope,
+      { dismissId: early[0]!.id },
+      { language, now: at(1), deps: noGit },
+    )
     expect(await meetings(1)).toHaveLength(0)
     expect(await meetings(12)).toHaveLength(1)
   })
@@ -238,7 +252,11 @@ describe.skipIf(!mongoEnabled)('BERGA brief in Mongo', () => {
   })
 
   test('mail counts each message once and claims nothing about its content', async () => {
-    await updateBergaBrief(aliceScope, { preferences: { email: true } }, { now: t0, deps: noGit })
+    await updateBergaBrief(
+      aliceScope,
+      { preferences: { email: true } },
+      { language, now: t0, deps: noGit },
+    )
     const bills = await triggerFor(alice, 'gmail.new_message', {}, 'Faturas')
 
     await noteBergaComposioEvent(bills, event('gmail.new_message', { message_id: 'x1' }), t0)
@@ -248,7 +266,11 @@ describe.skipIf(!mongoEnabled)('BERGA brief in Mongo', () => {
     expect(mail).toHaveLength(1)
     expect(mail[0]?.title).toBe('1 e-mail novo em “Faturas”')
     expect(mail[0]?.unverified.join(' ')).toContain('vencimento')
-    await updateBergaBrief(aliceScope, { dismissId: mail[0]!.id }, { now: at(2), deps: noGit })
+    await updateBergaBrief(
+      aliceScope,
+      { dismissId: mail[0]!.id },
+      { language, now: at(2), deps: noGit },
+    )
     expect((await briefAt(2)).items.filter((item) => item.source === 'email')).toHaveLength(0)
 
     await noteBergaComposioEvent(bills, event('gmail.new_message', { message_id: 'x2' }), at(3))
@@ -274,9 +296,9 @@ describe.skipIf(!mongoEnabled)('BERGA brief in Mongo', () => {
         item.id.startsWith('s.'),
       ),
     ).toEqual([])
-    await expect(updateBergaBrief(bobScope, { dismissId: id }, { now: at(1) })).rejects.toThrow(
-      'Brief item not found',
-    )
+    await expect(
+      updateBergaBrief(bobScope, { dismissId: id }, { language, now: at(1) }),
+    ).rejects.toThrow('Brief item not found')
     expect((await briefAt(1)).items.some((item) => item.id === id)).toBe(true)
   })
 
@@ -290,7 +312,7 @@ describe.skipIf(!mongoEnabled)('BERGA brief in Mongo', () => {
     const brief = await updateBergaBrief(
       aliceScope,
       { preferences: { calendar: false, quietStart: 60, quietEnd: 300 } },
-      { now: t0, deps: noGit },
+      { language, now: t0, deps: noGit },
     )
 
     expect(brief.preferences).toMatchObject({
@@ -320,7 +342,7 @@ describe.skipIf(!mongoEnabled)('BERGA brief in Mongo', () => {
 
     await noteBergaResourceEvent(conversation, { ...resource, health: 'checks_failed' }, t0)
     expect(await briefSignals().countDocuments(scope)).toBe(0)
-    await updateBergaBrief(scope, { preferences: { git: true } }, { now: t0, deps })
+    await updateBergaBrief(scope, { preferences: { git: true } }, { language, now: t0, deps })
     for (const minute of [0, 1, 2])
       await noteBergaResourceEvent(
         conversation,
@@ -328,7 +350,7 @@ describe.skipIf(!mongoEnabled)('BERGA brief in Mongo', () => {
         at(minute),
       )
     expect(await briefSignals().countDocuments(scope)).toBe(1)
-    let git = (await bergaBrief(scope, { now: at(3), deps })).items.filter((i) =>
+    let git = (await bergaBrief(scope, { language, now: at(3), deps })).items.filter((i) =>
       i.kind.startsWith('git_'),
     )
 
@@ -336,17 +358,17 @@ describe.skipIf(!mongoEnabled)('BERGA brief in Mongo', () => {
     expect(git[0]).toMatchObject({ kind: 'git_blocked', sessionId: 'git-session' })
     const blockedId = git[0]!.id
 
-    await updateBergaBrief(scope, { dismissId: blockedId }, { now: at(3), deps })
+    await updateBergaBrief(scope, { dismissId: blockedId }, { language, now: at(3), deps })
     current = { ...current, health: null }
     await noteBergaResourceEvent(conversation, { ...resource, health: null }, at(4))
-    git = (await bergaBrief(scope, { now: at(5), deps })).items.filter((i) =>
+    git = (await bergaBrief(scope, { language, now: at(5), deps })).items.filter((i) =>
       i.kind.startsWith('git_'),
     )
     expect(git[0]?.kind).toBe('git_recovered')
 
     current = { ...current, health: 'checks_failed' }
     await noteBergaResourceEvent(conversation, { ...resource, health: 'checks_failed' }, at(6))
-    git = (await bergaBrief(scope, { now: at(7), deps })).items.filter((i) =>
+    git = (await bergaBrief(scope, { language, now: at(7), deps })).items.filter((i) =>
       i.kind.startsWith('git_'),
     )
     expect(git[0]?.kind).toBe('git_blocked')
@@ -354,10 +376,32 @@ describe.skipIf(!mongoEnabled)('BERGA brief in Mongo', () => {
   })
 
   test('a consented source that cannot watch says so instead of “all clear”', async () => {
-    const brief = await updateBergaBrief(bobScope, { preferences: { email: true } }, { now: t0 })
+    const brief = await updateBergaBrief(
+      bobScope,
+      { preferences: { email: true } },
+      { language, now: t0 },
+    )
 
     expect(brief.sources.email).toBe('no_trigger')
     expect(brief.items.some((item) => item.id === 'source.email.no_trigger')).toBe(true)
+  })
+
+  test('an app that does not say its language gets the one saved in the account', async () => {
+    const user = new ObjectId()
+    const scope = { teamId: team, userId: user.toHexString() }
+    const deps = { ...noGit, decisions: () => Promise.resolve({ count: 2, latest: t0 }) }
+    const title = async (options: { language?: 'ja' }) =>
+      (await bergaBrief(scope, { ...options, now: t0, deps })).items[0]?.title
+
+    expect(await title({})).toBe('2 decisions are waiting for you')
+    await users().insertOne({
+      _id: user,
+      email: `${String(user)}@example.test`,
+      language: 'de',
+    } as never)
+    expect(await title({})).toBe('2 Entscheidungen warten auf dich')
+    expect(await title({ language: 'ja' })).toBe('2件の判断があなたを待っています')
+    await users().deleteOne({ _id: user })
   })
 
   test('summary of visible Tasks, open decisions and an adaptive cadence', async () => {
@@ -393,11 +437,11 @@ describe.skipIf(!mongoEnabled)('BERGA brief in Mongo', () => {
       },
     ] as never[])
     const deps = { ...noGit, ownSessions: () => Promise.resolve(new Set<string>()) }
-    let brief = await bergaBrief(scope, { now: t0, deps })
+    let brief = await bergaBrief(scope, { language, now: t0, deps })
     const digest = brief.items.find((item) => item.kind === 'digest')
 
     expect(digest?.detail).toBe(
-      '1 bloqueada, 1 aguardando, 1 concluída. Prontas e concluídas contam as últimas 24 h.',
+      'Bloqueados: 1 · Aguardando: 1 · Concluídos: 1 · Prontos e concluídos contam as últimas 24 h.',
     )
     expect(digest?.detail).not.toContain('private')
     expect(brief.items.find((item) => item.kind === 'decisions')?.title).toBe(
@@ -405,26 +449,92 @@ describe.skipIf(!mongoEnabled)('BERGA brief in Mongo', () => {
     )
 
     // Day 1 set aside, day 2 never acted on: the third summary waits two days.
-    await updateBergaBrief(scope, { dismissId: digest!.id }, { now: t0, deps })
-    brief = await bergaBrief(scope, { now: at(24 * 60), deps })
+    await updateBergaBrief(scope, { dismissId: digest!.id }, { language, now: t0, deps })
+    brief = await bergaBrief(scope, { language, now: at(24 * 60), deps })
     expect(brief.items.some((item) => item.kind === 'digest')).toBe(true)
-    brief = await bergaBrief(scope, { now: at(48 * 60), deps })
+    brief = await bergaBrief(scope, { language, now: at(48 * 60), deps })
     expect(brief.cadence).toEqual({ everyDays: 2, ignored: 2 })
     expect(brief.items.some((item) => item.kind === 'digest')).toBe(false)
-    brief = await bergaBrief(scope, { now: at(72 * 60), deps })
+    brief = await bergaBrief(scope, { language, now: at(72 * 60), deps })
     const third = brief.items.find((item) => item.kind === 'digest')
 
     expect(third).toBeDefined()
     // Opening it resets the cadence.
-    brief = await updateBergaBrief(scope, { openedId: third!.id }, { now: at(72 * 60), deps })
+    brief = await updateBergaBrief(
+      scope,
+      { openedId: third!.id },
+      { language, now: at(72 * 60), deps },
+    )
     expect(brief.cadence).toEqual({ everyDays: 1, ignored: 0 })
     expect(brief.items.some((item) => item.kind === 'digest')).toBe(false)
+  })
+
+  test('the summary warns before each slower pace, and the daily choice holds until undone', async () => {
+    const scope = { teamId: team, userId: new ObjectId().toHexString() }
+    const deps: Partial<BriefDeps> = {
+      ...noGit,
+      tasks: () => Promise.resolve({ waiting: 1, blocked: 0, failed: 0, ready: 0, done: 0 }),
+      decisions: () => Promise.resolve({ count: 1, latest: t0 }),
+    }
+    const on = (day: number): BriefOptions => ({ language, now: at(day * 24 * 60), deps })
+    const read = async (day: number) => {
+      const brief = await bergaBrief(scope, on(day))
+
+      // What waits for the person shows every day, whatever the summary's pace.
+      expect(brief.items.some((item) => item.kind === 'decisions')).toBe(true)
+
+      return brief.items.find((item) => item.kind === 'digest')
+    }
+
+    const first = await read(0)
+
+    expect(first?.detail).not.toContain('Se você não abrir')
+    expect(first).not.toHaveProperty('keepDaily')
+
+    const warned = await read(1)
+
+    expect(warned?.detail).toContain('Se você não abrir este resumo, o próximo chega em 2 dias.')
+    expect(warned?.keepDaily).toBe(true)
+    expect(await read(2)).toBeUndefined()
+    expect((await read(3))?.detail).toContain('o próximo chega em 4 dias.')
+    expect(await read(6)).toBeUndefined()
+    expect((await read(7))?.detail).toContain('o próximo chega em 7 dias.')
+    expect(await read(13)).toBeUndefined()
+
+    const weekly = await read(14)
+
+    expect(weekly?.detail).toContain('Chega a cada 7 dias porque os últimos não foram abertos.')
+    expect(weekly?.keepDaily).toBe(true)
+
+    const kept = await updateBergaBrief(scope, { preferences: { keepDaily: true } }, on(14))
+
+    expect(kept.preferences.keepDaily).toBe(true)
+    expect(kept.cadence).toEqual({ everyDays: 1, ignored: 0 })
+    expect(kept.items.find((item) => item.kind === 'digest')).not.toHaveProperty('keepDaily')
+    for (const day of [15, 16, 17, 18, 19]) {
+      const daily = await read(day)
+
+      expect(daily).toBeDefined()
+      expect(daily).not.toHaveProperty('keepDaily')
+    }
+
+    // Undone: the count starts again, with the warning before the first slower pace.
+    const undone = await updateBergaBrief(scope, { preferences: { keepDaily: false } }, on(19))
+
+    expect(undone.cadence).toEqual({ everyDays: 1, ignored: 0 })
+    expect((await read(20))?.keepDaily).toBe(true)
+    expect(await read(21)).toBeUndefined()
+    expect(await read(22)).toBeDefined()
   })
 
   test('a guaranteed invoice filter suggests checking renewal and deadline, per config revision', async () => {
     const scope = { teamId: team, userId: new ObjectId().toHexString() }
 
-    await updateBergaBrief(scope, { preferences: { email: true } }, { now: t0, deps: noGit })
+    await updateBergaBrief(
+      scope,
+      { preferences: { email: true } },
+      { language, now: t0, deps: noGit },
+    )
     const bills = await triggerFor(
       scope.userId,
       'gmail.new_message',
@@ -441,7 +551,9 @@ describe.skipIf(!mongoEnabled)('BERGA brief in Mongo', () => {
     await noteBergaComposioEvent(bills, event('gmail.new_message', { message_id: 'f1' }), t0)
     await noteBergaComposioEvent(loose, event('gmail.new_message', { message_id: 'o1' }), t0)
     const mail = async () =>
-      (await bergaBrief(scope, { now: at(1), deps: noGit })).items.filter((i) => i.kind === 'mail')
+      (await bergaBrief(scope, { language, now: at(1), deps: noGit })).items.filter(
+        (i) => i.kind === 'mail',
+      )
     const [billCard, otherCard] = [
       (await mail()).find((item) => item.title.includes('Contas')),
       (await mail()).find((item) => item.title.includes('Outros')),
@@ -464,7 +576,11 @@ describe.skipIf(!mongoEnabled)('BERGA brief in Mongo', () => {
   test('past cards are filtered before the TTL monitor removes them', async () => {
     const scope = { teamId: team, userId: new ObjectId().toHexString() }
 
-    await updateBergaBrief(scope, { preferences: { calendar: true } }, { now: t0, deps: noGit })
+    await updateBergaBrief(
+      scope,
+      { preferences: { calendar: true } },
+      { language, now: t0, deps: noGit },
+    )
     const soon = await triggerFor(scope.userId, 'google-calendar.event_starting_soon', {
       minutesBeforeStart: 30,
     })
@@ -475,7 +591,7 @@ describe.skipIf(!mongoEnabled)('BERGA brief in Mongo', () => {
       t0,
     )
     const cards = async () =>
-      (await bergaBrief(scope, { now: at(1), deps: noGit })).items.filter(
+      (await bergaBrief(scope, { language, now: at(1), deps: noGit })).items.filter(
         (i) => i.kind === 'meeting',
       )
 
@@ -512,7 +628,11 @@ describe.skipIf(!mongoEnabled)('BERGA brief in Mongo', () => {
       createdAt: t0,
       lastActiveAt: t0,
     })
-    await updateBergaBrief(scope, { preferences: { calendar: true } }, { now: t0, deps: noGit })
+    await updateBergaBrief(
+      scope,
+      { preferences: { calendar: true } },
+      { language, now: t0, deps: noGit },
+    )
     const soon = {
       ...(await triggerFor(scope.userId, 'google-calendar.event_starting_soon', {
         minutesBeforeStart: 30,
@@ -526,7 +646,8 @@ describe.skipIf(!mongoEnabled)('BERGA brief in Mongo', () => {
       t0,
     )
     const link = async () =>
-      (await bergaBrief(scope, { now: at(1) })).items.find((i) => i.kind === 'meeting')?.sessionId
+      (await bergaBrief(scope, { language, now: at(1) })).items.find((i) => i.kind === 'meeting')
+        ?.sessionId
 
     expect(await link()).toBe(sessionId)
     const changes: Partial<AgentConversation>[] = [
@@ -551,7 +672,11 @@ describe.skipIf(!mongoEnabled)('BERGA brief in Mongo', () => {
   test('a cancellation wins over a reminder arriving at the same time', async () => {
     const scope = { teamId: team, userId: new ObjectId().toHexString() }
 
-    await updateBergaBrief(scope, { preferences: { calendar: true } }, { now: t0, deps: noGit })
+    await updateBergaBrief(
+      scope,
+      { preferences: { calendar: true } },
+      { language, now: t0, deps: noGit },
+    )
     const soon = await triggerFor(scope.userId, 'google-calendar.event_starting_soon', {
       minutesBeforeStart: 30,
     })
@@ -572,7 +697,7 @@ describe.skipIf(!mongoEnabled)('BERGA brief in Mongo', () => {
       ).toBe('meeting_canceled')
     }
     expect(
-      (await bergaBrief(scope, { now: at(1), deps: noGit })).items.filter(
+      (await bergaBrief(scope, { language, now: at(1), deps: noGit })).items.filter(
         (i) => i.kind === 'meeting',
       ),
     ).toEqual([])
@@ -581,34 +706,54 @@ describe.skipIf(!mongoEnabled)('BERGA brief in Mongo', () => {
   test('cards from before a revocation or a reconnection never reappear', async () => {
     const scope = { teamId: team, userId: new ObjectId().toHexString() }
     const mail = async () =>
-      (await bergaBrief(scope, { now: at(5), deps: noGit })).items.filter((i) => i.kind === 'mail')
+      (await bergaBrief(scope, { language, now: at(5), deps: noGit })).items.filter(
+        (i) => i.kind === 'mail',
+      )
 
-    await updateBergaBrief(scope, { preferences: { email: true } }, { now: t0, deps: noGit })
+    await updateBergaBrief(
+      scope,
+      { preferences: { email: true } },
+      { language, now: t0, deps: noGit },
+    )
     const inbox = await triggerFor(scope.userId, 'gmail.new_message', {}, 'Caixa')
 
     // An event racing the revocation: whichever lands first, nothing survives it.
     await Promise.all([
       noteBergaComposioEvent(inbox, event('gmail.new_message', { message_id: 'r1' }), t0),
-      updateBergaBrief(scope, { preferences: { email: false } }, { now: t0, deps: noGit }),
+      updateBergaBrief(
+        scope,
+        { preferences: { email: false } },
+        { language, now: t0, deps: noGit },
+      ),
     ])
     // Simulate the worst order: the in-flight write lands after the cleanup.
-    await briefSignals().insertOne({
-      ...scope,
-      key: `mail:${String(inbox._id)}:r0:2026-12-11`,
-      source: 'email',
-      kind: 'mail',
-      consentRevision: 0,
-      triggerId: String(inbox._id),
-      connectedAccountId: account,
-      credentialId: inbox.composio!.credentialId,
-      configRevision: 0,
-      messageIds: ['r1'],
-      count: 1,
-      receivedAt: t0,
-      updatedAt: t0,
-      expiresAt: at(60 * 24),
-    })
-    await updateBergaBrief(scope, { preferences: { email: true } }, { now: at(1), deps: noGit })
+    // It may have landed that way already: the same card either way.
+    const late = { ...scope, key: `mail:${String(inbox._id)}:r0:2099-12-11` }
+
+    await briefSignals().replaceOne(
+      late,
+      {
+        ...late,
+        source: 'email',
+        kind: 'mail',
+        consentRevision: 0,
+        triggerId: String(inbox._id),
+        connectedAccountId: account,
+        credentialId: inbox.composio!.credentialId,
+        configRevision: 0,
+        messageIds: ['r1'],
+        count: 1,
+        receivedAt: t0,
+        updatedAt: t0,
+        expiresAt: at(60 * 24),
+      },
+      { upsert: true },
+    )
+    await updateBergaBrief(
+      scope,
+      { preferences: { email: true } },
+      { language, now: at(1), deps: noGit },
+    )
     expect(await mail()).toEqual([])
     // The next message starts a fresh count instead of adding to the revoked one.
     await noteBergaComposioEvent(inbox, event('gmail.new_message', { message_id: 'r2' }), at(2))

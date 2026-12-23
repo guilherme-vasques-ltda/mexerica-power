@@ -13,10 +13,12 @@ import { announce } from '../a11y/announce'
 import { useNextPromptGeneration } from './generation'
 import { dismissNextPrompt } from './offer'
 import { setShowsNextPrompt, useShowsNextPrompt } from './preference'
+import { ReplyOptions } from './ReplyOptions'
 
 import type { NextPromptCapability } from '../../../shared/mexerica/next-prompt'
 import type { NextPromptSession } from './generation'
 import type { NextPromptOffer } from './offer'
+import type { ReplyOffer } from './replies'
 import type { KeyboardEvent, RefObject } from 'react'
 
 /**
@@ -26,6 +28,7 @@ import type { KeyboardEvent, RefObject } from 'react'
  */
 export function NextPromptBar({
   offer,
+  replies,
   capability,
   session,
   idle,
@@ -33,12 +36,14 @@ export function NextPromptBar({
   onAct,
 }: {
   offer: NextPromptOffer | null
+  /** In a Bot's chat, the replies the offer stands for; choosing any of them settles it. */
+  replies?: ReplyOffer
   capability?: NextPromptCapability
   session?: NextPromptSession
   /** The composer is empty and free, so the "off in this Task" line may show. */
   idle: boolean
   editorRef: RefObject<HTMLDivElement | null>
-  onAct: (offer: NextPromptOffer, insert: boolean) => boolean
+  onAct: (offer: NextPromptOffer, insert: boolean, text?: string) => boolean
 }) {
   const textId = useId()
   const hideHintId = useId()
@@ -52,9 +57,9 @@ export function NextPromptBar({
     editorRef.current?.focus()
   }
 
-  function use(current: NextPromptOffer) {
+  function use(current: NextPromptOffer, text?: string) {
     focusEditor()
-    onAct(current, true)
+    onAct(current, true, text)
   }
 
   function dismiss(current: NextPromptOffer) {
@@ -117,6 +122,15 @@ export function NextPromptBar({
     </Menu>
   )
 
+  if (shown && replies)
+    return (
+      <ReplyOptions
+        replies={replies}
+        onUse={(text) => use(shown, text)}
+        onDismiss={() => dismiss(shown)}
+        onOff={focusEditor}
+      />
+    )
   if (!shown) {
     if (!idle || !generation.canManage || generation.enabled) return null
 

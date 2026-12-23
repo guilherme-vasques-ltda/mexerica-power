@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_plan_status_view">ดูความคืบหน้าของแผน %1$s</string>
+    <string name="mexerica_plan_status_request_expires">คำขอนี้หมดอายุเมื่อ %1$s</string>
+    <string name="mexerica_plan_status_duration">ระยะเวลาการอนุญาต</string>
+    <string name="mexerica_plan_status_once">ครั้งนี้เท่านั้น</string>
+    <string name="mexerica_plan_status_seven_days">7 วัน</string>
+    <string name="mexerica_plan_status_expected">คาดว่าจะหมดอายุ: %1$s</string>
+    <string name="mexerica_plan_status_confirm">ยืนยัน</string>
+    <string name="mexerica_plan_status_title">การอนุญาตให้ดูความคืบหน้าของแผน</string>
+    <string name="mexerica_plan_status_plan">แผน %1$s</string>
+    <string name="mexerica_plan_status_valid_until">ใช้ได้ถึง %1$s</string>
+    <string name="mexerica_plan_status_revoke">เพิกถอน</string>
+    <string name="mexerica_plan_status_revoke_failed">เพิกถอนการอนุญาตไม่ได้</string>
+    <string name="mexerica_plan_status_revoke_title">เพิกถอนการอนุญาตหรือไม่</string>
+    <string name="mexerica_plan_status_revoke_body">บอตต้องได้รับอนุญาตจากคุณเพื่อดูแผนนี้อีกครั้ง</string>
+</resources>

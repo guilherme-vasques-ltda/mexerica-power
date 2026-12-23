@@ -26,6 +26,7 @@ import { pluginConnections, pluginReads } from '@/mexerica/plugins/store'
 import { AFTER_READ } from '@/mexerica/plugins/turn-guard'
 import * as agentRoutes from '@/routes/agent'
 
+import { removeAccess, seedProject } from './access-test-support'
 import { resetStageRunners, setStageRunners } from './ports'
 import { STAGE_REPORT_TOOL } from './policy'
 import { presentRun } from './present'
@@ -237,6 +238,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('a workflow after a plugin read',
       createdAt: now(),
       updatedAt: now(),
     } as never)
+    await seedProject(teamId, projectId, userId)
     await teams().insertOne({
       _id: team,
       name: 'Test',
@@ -301,7 +303,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('a workflow after a plugin read',
       await (collection as ReturnType<typeof workflows>).deleteMany({ teamId })
     await reminders().deleteMany({ userId })
     await agentMessages().deleteMany({ userId })
-    await teams().deleteOne({ _id: team })
+    await removeAccess(teamId)
     await users().deleteOne({ _id: owner })
     await closeDb()
   })
@@ -326,7 +328,9 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('a workflow after a plugin read',
 
       expect(saved).toMatchObject({ status, stageIndex: 1, lastOutput: '' })
       expect(saved.lastVerdict).toBeUndefined()
-      expect(JSON.stringify(presentRun(saved, now(), 'someone-else'))).not.toContain(SECRET)
+      expect(
+        JSON.stringify(presentRun(saved, now(), { userId: 'someone-else', canDecide: true })),
+      ).not.toContain(SECRET)
       expect(JSON.stringify(saved)).not.toContain(SECRET)
     }
   }, 30_000)
