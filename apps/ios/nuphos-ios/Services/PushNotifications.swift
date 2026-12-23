@@ -256,6 +256,9 @@ final class PushAppDelegate: NSObject, UIApplicationDelegate {
         PushNotifications.shared.install()
         #if os(iOS)
         TurnLiveActivity.observe()
+        #if !NUPHOS_SHARE_EXTENSION
+        PlaceMonitor.shared.launch()
+        #endif
         #endif
         return true
     }

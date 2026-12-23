@@ -189,13 +189,13 @@ nonisolated struct CarPlayAsk: Equatable, Sendable {
 
 extension CarPlayWords {
     static var forYou: String { String(localized: "For you") }
-    static var jobs: String { String(localized: "Jobs") }
+    static var jobs: String { String(localized: "Tasks") }
     /// Work that no Bot started: its title is never shown.
-    static var job: String { String(localized: "Job") }
+    static var job: String { String(localized: "Task") }
     static var tapToTalk: String { String(localized: "Tap to talk") }
     static var yourBots: String { String(localized: "Your Bots") }
     static var approve: String { String(localized: "Approve") }
-    static var refuse: String { String(localized: "Refuse") }
+    static var refuse: String { String(localized: "Decline") }
     static var later: String { String(localized: "Later") }
     static var nothingWaits: String { String(localized: "Nothing is waiting for you") }
     static var nothingRuns: String { String(localized: "Nothing running now") }
@@ -235,7 +235,7 @@ extension CarPlayWords {
         case .asking: String(localized: "Your answer?")
         case .deciding: String(localized: "Approve? Say yes or no")
         case .approved: String(localized: "Approved")
-        case .refused: String(localized: "Refused")
+        case .refused: String(localized: "Declined")
         case .answered: String(localized: "Answer sent")
         }
     }

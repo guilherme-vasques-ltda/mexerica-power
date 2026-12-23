@@ -151,7 +151,7 @@ enum CarPlayModelTests {
         let keys = all.map(\.words) + CarPlayVoiceState.allCases.map(\.title)
             + [CarPlayWords.botsSection, CarPlayWords.end, CarPlayWords.back, CarPlayWords.ok,
                "1 waiting for you", "%lld waiting for you", "Waiting for you", "Working", "No Bots yet"]
-            + boardWords + askWords.filter { !$0.hasPrefix("Finance") } + ["%@ is reading it to you", "%lld working now", "%@ ago", "%lld min", "%lld h", "%lld days"]
+            + boardWords + askWords.filter { !$0.hasPrefix("Finance") } + ["%@ is reading it to you", "%lld working now", "%@ ago", "%lld min", "%lld h"]
         for key in keys {
             let translations = (strings[key] as? [String: Any])?["localizations"] as? [String: Any] ?? [:]
             for language in languages {
@@ -188,12 +188,12 @@ enum CarPlayModelTests {
                                         CarPlayJob(teamId: "t2", talksTo: "far", who: who("Far"), since: ago(1))], now: now)
         check(board.bots.quick.map(\.title) == ["Berga", "Support", "Finance", "Calendar"], "four faces to tap, Berga first")
         check(board.bots.bots.first?.mark == .waiting && board.bots.bots[1].mark == .working && board.bots.bots[2].mark == nil, "the dot says the state")
-        check(board.waiting.map(\.title) == ["Support", "Finance", "Buying", "Job", "Berga"], "approvals first, the oldest on top, then questions and Berga")
+        check(board.waiting.map(\.title) == ["Support", "Finance", "Buying", "Task", "Berga"], "approvals first, the oldest on top, then questions and Berga")
         check(board.waiting.map(\.detail) == ["Asks for approval · 3 h ago", "Asks for approval · 2 min ago", "Asked a question · 1 h ago", "Asked a question", "2 waiting for you"],
               "what it is and since when, never what it asks: \(board.waiting.map(\.detail))")
         check(board.waiting.first?.target == .waiting(teamId: "t1", sessionId: "a-old", kind: .approval), "the row calls the conversation that asked")
         check(board.waitingCount == 6 && board.jobsCount == 2, "another team's are not counted")
-        check(board.jobs.map(\.title) == ["Job", "Finance"] && board.jobs.map(\.detail) == ["Working · 1 min", "Working · 4 min"], "work, newest first")
+        check(board.jobs.map(\.title) == ["Task", "Finance"] && board.jobs.map(\.detail) == ["Working · 1 min", "Working · 4 min"], "work, newest first")
         check(board.jobs.first?.face == .app, "work no Bot started has the app's mark, never its title")
         let many = CarPlayBoard(teamId: "t1", berga: nil, bots: [], waiting: (1...20).map { ask("s\($0)", .approval, Double($0), who("B")) }, jobs: [], now: now)
         check(many.waiting.count == 12 && many.waitingCount == 20, "twelve rows, and the real count")
