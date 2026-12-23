@@ -14,10 +14,7 @@ export function trazerCodigo() {
   if (existsSync(path.join(RAIZ, SKYBERGA, 'browser-cdp.ts'))) return
   execFileSync(
     'git',
-    [
-      ...['sparse-checkout', 'add', 'apps/desktop/electron', 'apps/desktop/src'],
-      ...['apps/backend/src/mexerica', 'packages', 'brand'],
-    ],
+    ['sparse-checkout', 'add', 'apps/desktop', 'apps/backend/src', 'packages', 'brand'],
     { cwd: RAIZ, stdio: 'inherit' },
   )
 }
