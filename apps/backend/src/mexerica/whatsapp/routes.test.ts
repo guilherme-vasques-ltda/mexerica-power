@@ -58,6 +58,7 @@ function setup(
   const bridge: {
     connected: boolean
     unlinked: boolean
+    contentLeft?: true
     owns: boolean
     allow?: () => boolean
     pairFails?: string
@@ -86,7 +87,10 @@ function setup(
       calls.push('disconnect')
       await numbers.update(number.botId, { state: 'off', maskedNumber: null })
 
-      return { unlinked: bridge.unlinked }
+      return {
+        unlinked: bridge.unlinked,
+        ...(bridge.contentLeft ? { contentLeft: bridge.contentLeft } : {}),
+      }
     },
     async forget(number) {
       calls.push('forget')
@@ -385,6 +389,22 @@ describe('WhatsApp routes', () => {
     })
     expect((await call('DELETE', base)).body).toMatchObject({ state: 'off', result: 'already-off' })
     expect(calls).toEqual(['pair', 'disconnect'])
+  })
+
+  test('content left on the bot computer is said apart, under a result every app knows', async () => {
+    const { call, numbers, bridge } = setup()
+
+    await numbers.ensure({ botId: bot, teamId: team, ownerId: owner })
+    await numbers.update(bot, { state: 'connected' })
+    bridge.contentLeft = true
+    expect((await call('DELETE', base)).body).toMatchObject({
+      state: 'off',
+      result: 'stopped',
+      contentLeft: true,
+    })
+    await numbers.update(bot, { state: 'connected' })
+    bridge.contentLeft = undefined
+    expect((await call('DELETE', base)).body).not.toHaveProperty('contentLeft')
   })
 
   test('a disconnect that only stopped the socket says so, and without the bridge it is explicit', async () => {

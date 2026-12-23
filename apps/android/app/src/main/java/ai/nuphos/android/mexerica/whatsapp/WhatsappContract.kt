@@ -48,6 +48,9 @@ data class Transcription(val audio: Boolean, val video: Boolean, val contacts: S
 object WhatsappContract {
     /** The risk notice this app has a translation for; a newer one asks for a newer app before pairing. */
     const val RISK_NOTICE_VERSION = 1
+
+    /** How a disconnect ended when something kept on the bot's computer was not deleted. */
+    const val CONTENT_LEFT = "content-left"
     val STATES = listOf("off", "pairing", "connected", "reconnecting", "needs-reconnect")
     val WAKE = listOf("on-demand", "each-message", "interval")
     val POWER = listOf("view", "reply-direct", "reply-groups")
@@ -59,6 +62,9 @@ object WhatsappContract {
     val TRANSCRIPTION_CONTACTS = listOf("marked", "all")
     private val INTERVALS = listOf(15, 30, 60, 180, 360, 720, 1440)
     private val PHONE = Regex("^\\d{8,15}$")
+
+    fun disconnectResult(body: JsonValue?): String? =
+        if (body?.get("contentLeft")?.boolValue == true) CONTENT_LEFT else body?.get("result")?.stringValue
 
     /** Null for anything but version 1 with code pairing: the screen then stays hidden, as on an older server. */
     fun parseCapabilities(body: JsonValue?): WhatsappCapabilities? {

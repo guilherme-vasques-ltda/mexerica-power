@@ -68,6 +68,7 @@
     <string name="mexerica_whatsapp_disconnect_title">Odłączyć WhatsApp?</string>
     <string name="mexerica_whatsapp_disconnect_body">Bot przestaje czytać i odpowiadać na ten numer.</string>
     <string name="mexerica_whatsapp_disconnect_stopped">Rozłączono tutaj. Jeśli telefon wciąż pokazuje urządzenie, usuń je w WhatsApp.</string>
+    <string name="mexerica_whatsapp_disconnect_content_left">Część danych WhatsApp nadal jest na komputerze bota. Aby ponownie spróbować je usunąć, połącz WhatsApp i rozłącz go jeszcze raz.</string>
     <string name="mexerica_whatsapp_error_unavailable">WhatsApp jest chwilowo niedostępny. Spróbuj później.</string>
     <string name="mexerica_whatsapp_error_failed">WhatsApp nie odpowiedział. Spróbuj ponownie.</string>
     <string name="mexerica_whatsapp_error_already_linked">Ten Bot ma już numer. Rozłącz go najpierw.</string>
