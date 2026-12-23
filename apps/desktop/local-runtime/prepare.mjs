@@ -207,21 +207,25 @@ async function buildAdapter(provider) {
 
 /**
  * The Cua Driver (MIT, github.com/trycua/cua) behind `local_cua` on a Mac or a Windows computer,
- * pinned to one release and a digest per archive. Its LICENSE and THIRD_PARTY_NOTICES ship beside
- * it. The Mac's archive is universal; Windows publishes one per architecture.
+ * pinned to one release per system and a digest per archive. The Mac stays on the older one until
+ * the newer is as fast there and finishes a long batch in the window in front. Its LICENSE and
+ * THIRD_PARTY_NOTICES ship beside it. The Mac's archive is universal; Windows publishes one per
+ * architecture.
  */
 const CUA_DRIVER = {
-  version: '0.85.0',
   archives: {
     'darwin-universal': {
+      version: '0.76.7',
       ext: 'tar.gz',
-      sha256: '7f262b7e5c14ff78ebc70f8c32c65ba0b220255b5c4ade4a1ca18efc61b27207',
+      sha256: '8cd60adefe259bae9145709963b19c743b867523fa043c1d24bc59347ab8c2bd',
     },
     'windows-x86_64': {
+      version: '0.85.0',
       ext: 'zip',
       sha256: '1e351a02c6166c6199ecbf11faf32b44e99482b0cd6d9c1e9f76d5edd39a13bc',
     },
     'windows-arm64': {
+      version: '0.85.0',
       ext: 'zip',
       sha256: 'a8d874d09995f4d12ad3dc3dac460925e009ee046bca3b552b604e8c0b404a4a',
     },
@@ -237,8 +241,8 @@ function bsdtar() {
 
 /** Downloads one pinned Cua Driver archive once, verifies its digest, and returns its directory. */
 function cuaDriverRelease(flavour) {
-  const { ext, sha256 } = CUA_DRIVER.archives[flavour]
-  const name = `cua-driver-rs-${CUA_DRIVER.version}-${flavour}`
+  const { version, ext, sha256 } = CUA_DRIVER.archives[flavour]
+  const name = `cua-driver-rs-${version}-${flavour}`
   const dir = join(homedir(), '.cache', 'nuphos', name)
   const archive = `${dir}.${ext}`
 
@@ -251,7 +255,7 @@ function cuaDriverRelease(flavour) {
     '-fsSL',
     '-o',
     archive,
-    `https://github.com/trycua/cua/releases/download/cua-driver-rs-v${CUA_DRIVER.version}/${name}.${ext}`,
+    `https://github.com/trycua/cua/releases/download/cua-driver-rs-v${version}/${name}.${ext}`,
   ])
   const digest = createHash('sha256').update(readFileSync(archive)).digest('hex')
 

@@ -6,6 +6,12 @@ import { createInterface } from 'node:readline'
 import { fileURLToPath } from 'node:url'
 
 export const SESSAO = 'prova'
+/** As the Desktop starts it on each system. */
+export const ARGUMENTOS = [
+  ...['mcp', '--direct'],
+  ...(process.platform === 'darwin' ? ['--embedded'] : []),
+  ...(process.platform === 'win32' ? ['--legacy-mcp'] : []),
+]
 const PREPARE = fileURLToPath(new URL('../../../local-runtime/prepare.mjs', import.meta.url))
 
 /** Downloads the driver prepare.mjs pins for this system, with the same digest check. */
@@ -15,8 +21,9 @@ export function baixarMotor(destino) {
     ? `windows-${process.arch === 'arm64' ? 'arm64' : 'x86_64'}`
     : 'darwin-universal'
   const fonte = readFileSync(PREPARE, 'utf8')
-  const versao = /const CUA_DRIVER = \{\s*version: '([^']+)'/.exec(fonte)?.[1]
-  const digest = new RegExp(`'${sabor}': \\{[^}]*sha256: '([0-9a-f]{64})'`).exec(fonte)?.[1]
+  const [, versao, digest] =
+    new RegExp(`'${sabor}': \\{\\s*version: '([^']+)'[^}]*sha256: '([0-9a-f]{64})'`).exec(fonte) ??
+    []
 
   if (!versao || !digest) throw new Error(`no pinned driver for ${sabor}`)
   const nome = `cua-driver-rs-${versao}-${sabor}`
@@ -55,7 +62,13 @@ const LIVRES = [
 ]
 export const NAVEGADOR = [
   ...['start_session', 'end_session', 'list_windows', 'browser_prepare', 'get_browser_state'],
-  'browser_cdp',
+  // The Windows driver has no page tools, and the Desktop reaches no page through it there.
+  ...(process.platform === 'win32'
+    ? []
+    : [
+        ...['browser_navigate', 'browser_click', 'browser_type', 'browser_select'],
+        ...['browser_pointer', 'browser_dialog', 'browser_download'],
+      ]),
 ]
 const lista = (itens, recuo) => itens.map((item) => `${recuo}- ${item}\n`).join('')
 
@@ -103,7 +116,7 @@ export function trava(pasta, nome, apps, porJanela = false) {
   }
 }
 
-/** A second driver that has only the browser tools. */
+/** A second driver that has only the typed browser tools. */
 export function soNavegador(pasta) {
   const regra = path.join(pasta, 'navegador-regra.yaml')
 
@@ -137,7 +150,7 @@ export class Motor {
     // As the Desktop starts it: on a Mac, embedded, so macOS answers for the process that spawned it.
     const embutido = process.platform === 'darwin'
 
-    this.processo = spawn(programa, ['mcp', '--direct', embutido ? '--embedded' : '--legacy-mcp'], {
+    this.processo = spawn(programa, ARGUMENTOS, {
       env: {
         ...process.env,
         ...(embutido ? { CUA_DRIVER_EMBEDDED: '1' } : {}),

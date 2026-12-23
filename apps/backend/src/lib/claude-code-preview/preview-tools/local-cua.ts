@@ -60,7 +60,6 @@ const AUDIT_ACTIONS = new Map([
   ['browser_click', 'browser'],
   ['browser_type', 'browser'],
   ['browser_navigate', 'browser'],
-  ['browser_cdp', 'browser'],
   ['run_steps', 'batch'],
   ['run_script', 'script'],
 ])

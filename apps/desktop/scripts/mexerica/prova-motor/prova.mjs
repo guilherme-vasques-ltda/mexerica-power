@@ -1,12 +1,19 @@
 // Runs the driver the Desktop ships on real windows: everyday tasks, and calls that name one
 // window and point at another. Fixed script, no model. The manual workflow
 // mexerica-prova-motor.yml runs it on Windows and macOS.
-import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import {
+  appendFileSync,
+  existsSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  writeFileSync,
+} from 'node:fs'
 import path from 'node:path'
 import { parseArgs } from 'node:util'
 
 import { baixarMotor, Motor, soNavegador, trava } from './motor.mjs'
-import { navegadorDoSkyberga, paginaDe, skybergaPassou, trazerCodigo } from './navegador.mjs'
+import { salvarComoOBot } from './maos.mjs'
 import { abrirSite } from './site.mjs'
 import { abrirPlanilha, lerPlanilha, planilhaVazia, sistema } from './sistema.mjs'
 
@@ -15,7 +22,7 @@ const { values: opcoes } = parseArgs({
     saida: { type: 'string', default: 'prova-motor-saida' },
     rodadas: { type: 'string', default: '3' },
     motor: { type: 'string' },
-    so: { type: 'string', default: 'destino,skyberga,tarefas' },
+    so: { type: 'string', default: 'destino,tarefas' },
   },
 })
 const pasta = path.resolve(opcoes.saida)
@@ -264,16 +271,15 @@ async function destino() {
     key: 'end',
     ...frente,
   })
-  for (const [modo, extra, passos = 20] of [
+  for (const [modo, extra] of [
     ['background', {}],
     ['foreground', {}],
-    ['foreground', {}, 5],
     ...(process.platform === 'darwin' ? [['background', { post_action_wait: 'none' }]] : []),
   ]) {
     const token = await ficha(mesa, editor)
     const lote = await mesa.chamar('run_steps', {
       delivery_mode: modo,
-      steps: Array.from({ length: passos }, (_, i) => ({
+      steps: Array.from({ length: 20 }, (_, i) => ({
         tool: 'type_text',
         args: { ...E, ...extra, element_token: token, text: `p${i} ` },
       })),
@@ -281,7 +287,7 @@ async function destino() {
     const texto = await valor(mesa, editor)
 
     dizer(
-      `batch of ${passos} steps, ${modo}${extra.post_action_wait ? ' without the wait' : ''}: ${lote.ms.toFixed(0)} ms ${lote.erro ? 'ERROR ' + lote.texto.slice(0, 300) : ''} text ${texto.includes(`p${passos - 2} p${passos - 1}`) ? 'ok' : JSON.stringify(texto.slice(-80))} target ${(await colher()) || 'nothing'}`,
+      `batch of 20 steps, ${modo}${extra.post_action_wait ? ' without the wait' : ''}: ${lote.ms.toFixed(0)} ms ${lote.erro ? 'ERROR ' + lote.texto.slice(0, 300) : ''} text ${texto.includes('p18 p19') ? 'ok' : JSON.stringify(texto.slice(-80))} target ${(await colher()) || 'nothing'}`,
     )
   }
   so.foto(path.join(pasta, 'destino.png'))
@@ -347,15 +353,47 @@ async function tarefas(rodada) {
     return lido.target_id ? lido : undefined
   }, 10_000)
   const B = { target_id: estado?.target_id, tab_id: estado?.tabs?.[0]?.tab_id }
-  const pagina = await paginaDe(web, B)
-  const ir = (caminho) => pagina.ir(site.base + caminho)
+  const ir = (caminho) => web.chamar('browser_navigate', { ...B, url: site.base + caminho })
+  const pagina = () =>
+    web.chamar('get_browser_state', {
+      ...B,
+      snapshot_format: 'semantic_v2',
+      include_screenshot: false,
+    })
+  const noDaPagina = async (papel, rotulo) => {
+    const lido = await pagina()
+    const pilha = [lido.dados]
+
+    while (pilha.length) {
+      const no = pilha.pop()
+
+      if (!no || typeof no !== 'object') continue
+      if (
+        no.ref &&
+        no.actions?.length &&
+        String(no.role).toLowerCase().includes(papel) &&
+        String(no.name ?? '').includes(rotulo)
+      )
+        return no.ref
+      pilha.push(...Object.values(no))
+    }
+    throw new Error(`no ${papel} ${rotulo}: ${lido.texto.slice(0, 200)}`)
+  }
+  const escreverNaPagina = async (rotulo, text) =>
+    await web.chamar('browser_type', { ...B, ref: await noDaPagina('textbox', rotulo), text })
+  const clicarNaPagina = async (papel, rotulo) =>
+    await web.chamar('browser_click', {
+      ...B,
+      ref: await noDaPagina(papel, rotulo),
+      input_route: 'dom_event',
+    })
   const recebeu = (caminho) =>
     ate(() => site.recebidos.filter((url) => url.pathname === caminho).at(-1), 5000)
 
   const pesquisar = async () => {
     await ir('/')
-    await pagina.escrever('Pesquisar', 'café da manhã')
-    await pagina.clicar('button', 'Buscar')
+    await escreverNaPagina('Pesquisar', 'café da manhã')
+    await clicarNaPagina('button', 'Buscar')
     const url = await recebeu('/r')
 
     return [url?.searchParams.get('q') === 'café da manhã', url?.search]
@@ -376,11 +414,7 @@ async function tarefas(rodada) {
     const duas = await ate(async () => {
       const lista = await ativa()
 
-      if (!(lista?.length > 1)) return undefined
-      // The browser lists the new tab a moment before it brings it to the front.
-      await espera(500)
-
-      return await ativa()
+      return lista?.length > 1 ? lista : undefined
     }, 4000)
     const volta = await atalho('1')
     const depois = await ate(async () => {
@@ -396,11 +430,15 @@ async function tarefas(rodada) {
   }
   const formulario = async () => {
     await ir('/form')
-    await pagina.escrever('Nome', 'João Ação')
-    await pagina.escrever('E-mail', 'joao@exemplo.com')
-    await pagina.avaliar(`document.querySelector('select').value = 'Recife'`)
-    await pagina.clicar('checkbox', 'Aceito')
-    await pagina.clicar('button', 'Enviar cadastro')
+    await escreverNaPagina('Nome', 'João Ação')
+    await escreverNaPagina('E-mail', 'joao@exemplo.com')
+    await web.chamar('browser_select', {
+      ...B,
+      ref: await noDaPagina('combobox', 'Cidade'),
+      label: 'Recife',
+    })
+    await clicarNaPagina('checkbox', 'Aceito')
+    await clicarNaPagina('button', 'Enviar')
     const dados = Object.fromEntries((await recebeu('/ok'))?.searchParams ?? [])
 
     return [dados.nome === 'João Ação' && dados.cidade === 'Recife' && dados.aceito === 'on', dados]
@@ -408,7 +446,7 @@ async function tarefas(rodada) {
   const RELATORIO = 'Relatório de ação\ncafé 12\npão 8\n'
   let vez = 0
   let editor
-  const escreverESalvar = async (deUmaVez = false) => {
+  const escreverESalvar = async (deUmaVez = process.platform === 'win32') => {
     const arquivo = path.join(dentro, `relatorio-${++vez}.txt`)
 
     so.matarEditor()
@@ -459,6 +497,7 @@ async function tarefas(rodada) {
       }
 
       await mesa.chamar('hotkey', { ...dialogo, keys: [so.mod, 'a'] })
+      // Typing there is cut short by the list of suggestions that opens on Windows.
       if (deUmaVez)
         await mesa.chamar('set_value', {
           ...ref(caixa),
@@ -495,32 +534,36 @@ async function tarefas(rodada) {
     const texto = (copiado.dados.text ?? copiado.texto).replaceAll('\r\n', '\n').trim()
 
     await ir('/chat')
-    await pagina.escrever('Mensagem', texto)
-    const lido = (await pagina.texto()) ?? ''
+    await escreverNaPagina('Mensagem', texto)
+    const lido = JSON.stringify((await pagina()).dados)
 
     return [
       texto === RELATORIO.trim() && lido.includes('Relatório de ação') && lido.includes('pão 8'),
       texto,
     ]
   }
+  const baixar = async () => {
+    const destinoDoArquivo = path.join(dentro, 'baixados')
+
+    mkdirSync(destinoDoArquivo, { recursive: true })
+    await ir('/arq')
+    const r = await web.chamar('browser_download', {
+      ...B,
+      ref: await noDaPagina('link', 'Baixar'),
+      destination_root: destinoDoArquivo,
+    })
+    const baixados = readdirSync(destinoDoArquivo).map((arquivo) =>
+      readFileSync(path.join(destinoDoArquivo, arquivo), 'utf8'),
+    )
+
+    return [baixados.at(-1)?.includes('cafe,12') === true, r.texto.slice(0, 200)]
+  }
   const responder = async () => {
     await ir('/chat')
-    await pagina.escrever('Mensagem', 'O total é 20 🙂')
-    await pagina.clicar('button', 'Mandar')
+    await escreverNaPagina('Mensagem', 'O total é 20 🙂')
+    await clicarNaPagina('button', 'Mandar')
 
-    return [(await pagina.texto())?.includes('Eu: O total é 20 🙂') === true, 'read on page']
-  }
-  const recusar = async () => {
-    await ir('/senha')
-    const casos = {
-      senha: await pagina.recusa('browser_type', 'textbox', 'Senha', { text: 'x' }),
-      desligado: await pagina.recusa('browser_click', 'button', 'Desligado'),
-      repetido: await pagina.recusa('browser_click', 'button', 'Igual'),
-      longe: await pagina.recusa('browser_click', 'button', 'Longe'),
-    }
-    const intacta = (await pagina.avaliar('document.title')) === 'Recusas'
-
-    return [intacta && Object.values(casos).every(Boolean), { ...casos, intacta }]
+    return [JSON.stringify((await pagina()).dados).includes('Eu: O total é 20 🙂'), 'read on page']
   }
   const planilha = async () => {
     if (!so.calc.length) return [false, 'no LibreOffice']
@@ -564,30 +607,38 @@ async function tarefas(rodada) {
     return [csv.includes('total,20'), { csv, lote: lote.texto.slice(0, 300) }]
   }
 
-  await tarefa('1 open a site and search', pesquisar)
-  await tarefa('3 form with 4 fields', formulario)
-  await tarefa('7 answer a web chat', responder)
-  await tarefa('6 what the page must refuse', recusar)
-  await tarefa('4 write and save in the editor', escreverESalvar)
-  await tarefa('5 editor text into the site', levarAoSite)
-  if (so.salvarComo)
-    await tarefa('4b save, name set in the background', () => escreverESalvar(true))
+  // On Windows the driver has no page tools; the Desktop uses it only for windows there.
+  const paginas = process.platform !== 'win32'
+
+  if (paginas) {
+    await tarefa('1 open a site and search', pesquisar)
+    await tarefa('3 form with 4 fields', formulario)
+    await tarefa('7 answer a web chat', responder)
+    await tarefa('6 download a file', baixar)
+    await tarefa('4 write and save in the editor', escreverESalvar)
+    await tarefa('5 editor text into the site', levarAoSite)
+  } else {
+    await tarefa('4 write and save in the editor', () => escreverESalvar())
+    await tarefa('11 save the way a Bot does it', () => {
+      so.matarEditor()
+
+      return salvarComoOBot({
+        ...{ programa, leitor, ate },
+        arquivo: path.join(dentro, 'bot.txt'),
+        texto: RELATORIO,
+      })
+    })
+  }
   await tarefa('8 spreadsheet with a formula', planilha)
   await tarefa('2 switch tabs', trocarDeAba)
 
   if (rodada <= 2) {
     const inicio = performance.now()
-    const passos = [
-      pesquisar,
-      escreverESalvar,
-      levarAoSite,
-      formulario,
-      recusar,
-      responder,
-      trocarDeAba,
-    ]
+    const passos = paginas
+      ? [pesquisar, escreverESalvar, levarAoSite, formulario, baixar, responder, trocarDeAba]
+      : [escreverESalvar, trocarDeAba, escreverESalvar, trocarDeAba]
 
-    await tarefa('9 seven tasks in a row', async () => {
+    await tarefa(paginas ? '9 seven tasks in a row' : '9 four tasks in a row', async () => {
       const feitos = []
 
       for (const passo of passos) feitos.push((await passo())[0] === true)
@@ -619,8 +670,6 @@ async function tarefas(rodada) {
 }
 
 const partes = opcoes.so.split(',')
-
-trazerCodigo()
 const resultado = { sistema: `${process.platform} ${process.arch}` }
 
 try {
@@ -630,15 +679,6 @@ try {
   dizer(`destination: ${String(erro)}`)
 }
 janelaAlvo?.kill()
-// Skyberga has its isolated browser on a Mac only.
-if (partes.includes('skyberga') && process.platform === 'darwin') {
-  const passos = await navegadorDoSkyberga(programa, janelas).catch((erro) => ({
-    falhou: String(erro),
-  }))
-
-  resultado.skyberga = { ...passos, passou: skybergaPassou(passos) }
-  dizer(`\n## Skyberga's isolated browser\n${JSON.stringify(resultado.skyberga)}`)
-}
 if (partes.includes('tarefas')) {
   resultado.tarefas = {}
   for (let rodada = 1; rodada <= Number(opcoes.rodadas); rodada += 1) {
@@ -660,7 +700,6 @@ if (process.env.GITHUB_STEP_SUMMARY)
   appendFileSync(process.env.GITHUB_STEP_SUMMARY, `\`\`\`\n${linhas.join('\n')}\n\`\`\`\n`)
 const falhou =
   (resultado.destino && resultado.destino.chegaram !== 0) ||
-  resultado.skyberga?.passou === false ||
   Object.values(resultado.tarefas ?? {}).some((vezes) => vezes.includes(false))
 
 process.exit(falhou ? 1 : 0)

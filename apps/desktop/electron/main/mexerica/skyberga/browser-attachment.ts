@@ -1,7 +1,9 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { isBrowserStartOrigin } from '../../../../../../packages/skyberga/src/v1.3.ts'
-import type { BrowserBinding } from '../../../../../../packages/skyberga/src/v1.3.ts'
+import type { ActionIntent, BrowserBinding } from '../../../../../../packages/skyberga/src/v1.3.ts'
 import type { CuaToolResult } from '../../local-runtime/cua-host.ts'
+import { controlIdentityOf } from './control-identity.ts'
+import type { ControlIdentity } from './control-identity.ts'
 
 export type Attachment = { pid: number; windowId: number; method: 'exact'; browser: BrowserBinding }
 type Row = Record<string, unknown>
@@ -96,4 +98,65 @@ export function exactAttachment(
   } catch {
     return null
   }
+}
+
+export function samePage(value: unknown, b: BrowserBinding): value is Row {
+  return (
+    record(value) &&
+    value.status === 'ok' &&
+    value.mode === 'snapshot' &&
+    value.target_id === b.target_id &&
+    value.tab_id === b.tab_id &&
+    record(value.page) &&
+    value.page.url === b.url
+  )
+}
+
+const roles: Record<string, string> = {
+  AXButton: 'button',
+  AXLink: 'link',
+  AXCheckBox: 'checkbox',
+  AXTextField: 'textbox',
+  AXTextArea: 'textbox',
+}
+
+export function semanticRef(value: unknown, intent: ActionIntent, control?: ControlIdentity) {
+  if (
+    !control ||
+    !intent.browser ||
+    !samePage(value, intent.browser) ||
+    !Array.isArray(value.refs) ||
+    !record(value.snapshot) ||
+    value.snapshot.format !== 'semantic_v2' ||
+    value.snapshot.complete !== true
+  )
+    return
+  const role = roles[intent.target.semantic.role]
+  const action = intent.action === 'browser_type' ? 'type' : 'click'
+  const matches = (value.refs as unknown[]).filter((ref): ref is Row => {
+    if (!record(ref) || !role || ref.role !== role || !ref.name || typeof ref.name !== 'string')
+      return false
+    const hash = controlIdentityOf({ label: ref.name }).label
+
+    return hash !== null && (control.label ?? control.title) === hash
+  })
+  const hit = matches[0]
+
+  if (
+    matches.length !== 1 ||
+    hit.frame !== 'main' ||
+    hit.visibility !== 'in_viewport' ||
+    !Array.isArray(hit.actions) ||
+    !hit.actions.includes(action) ||
+    !record(hit.states) ||
+    hit.states.disabled ||
+    hit.states.protected ||
+    hit.states.password ||
+    (action === 'type' && hit.states.editable !== 'plaintext') ||
+    typeof hit.ref !== 'string' ||
+    !/^p\d+:\d+$/.test(hit.ref)
+  )
+    return
+
+  return hit.ref
 }

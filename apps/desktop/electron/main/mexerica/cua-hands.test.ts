@@ -13,7 +13,7 @@ const reply = (structuredContent: object, value = 'ok') =>
   ({ content: text(value), structuredContent }) as CuaToolResult
 const said = (result: CuaToolResult) => JSON.stringify(result.content)
 
-function setup(yes = true, window: { facts?: object; whole?: object } = {}) {
+function setup(yes = true, window: { facts?: object; whole?: object; fails?: string } = {}) {
   const asked: string[] = []
   const started: { env: Record<string, string>; manifest: string; calls: CuaCall[] }[] = []
   let closed = 0
@@ -37,6 +37,8 @@ function setup(yes = true, window: { facts?: object; whole?: object } = {}) {
       return {
         run: async (call: CuaCall) => {
           calls.push(call)
+          if (window.fails && call.tool !== 'get_window_state')
+            return { content: text(window.fails), isError: true } as CuaToolResult
           if (call.tool !== 'get_window_state') return reply({}, 'did ' + String(call.tool))
 
           return reply({
@@ -260,4 +262,21 @@ test('a window the driver could not find again is not the whole window', async (
   assert.equal(lost.started[0]?.calls.length, 1)
   await drawn.run('get_window_state', EDITOR)
   assert.match(said(await drawn.run('click', point)), /did click/)
+})
+
+test('typing cut by something that opened says how to go on, and no other failure does', async () => {
+  const cut = 'input interrupted: desktop changed after target validation'
+  const act = async (fails: string, tool: string, args: Record<string, unknown>) => {
+    const { run } = setup(true, { fails })
+
+    await run('get_window_state', EDITOR)
+
+    return await run(tool, { ...EDITOR, element_token: 's1:1', ...args })
+  }
+  const typed = await act(cut, 'type_text', { text: 'C:\\notes.txt', delivery_mode: 'foreground' })
+
+  assert.equal(typed.isError, true)
+  assert.match(said(typed), /desktop changed after target validation.*set_value/)
+  assert.doesNotMatch(said(await act(cut, 'press_key', { key: 'enter' })), /set_value/)
+  assert.doesNotMatch(said(await act('window closed', 'type_text', { text: 'a' })), /set_value/)
 })

@@ -4,6 +4,8 @@ import { spawn } from 'node:child_process'
 import { createInterface } from 'node:readline'
 
 const PROTOCOL = '2025-06-18'
+/** As the Desktop starts it: the Windows driver lists every tool by name only when told to. */
+const ARGS = ['mcp', '--direct', ...(process.platform === 'win32' ? ['--legacy-mcp'] : [])]
 
 /** The driver is gone: it exited, crashed or closed its output. */
 export class DriverCrash extends Error {}
@@ -14,7 +16,7 @@ export class McpClient {
   #pending = new Map()
   #closed = null
 
-  constructor(driver, { args = ['mcp', '--direct', '--legacy-mcp'], env = process.env } = {}) {
+  constructor(driver, { args = ARGS, env = process.env } = {}) {
     this.#child = spawn(driver, args, {
       stdio: ['pipe', 'pipe', 'ignore'],
       env: { ...env, CUA_DRIVER_RS_TELEMETRY_ENABLED: '0', CUA_DRIVER_RS_UPDATE_CHECK: '0' },
