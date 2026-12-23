@@ -28,6 +28,8 @@ import type { LocalRuntimeInstance } from '@/lib/claude-code-preview/local-runti
 /** The most one person's own AI is asked in a day (UTC). */
 export const REPLY_SUGGESTIONS_PER_DAY = 200
 const DAY_MS = 24 * 60 * 60 * 1000
+/** A Bot may write several messages in a row: the AI only gets one that is still the newest by then. */
+const SETTLE_MS = 600
 const TIMEOUT_MS = 20_000
 const ANSWER_CHARS = 2000
 const OWN_BUTTON = ':codex-followup['
@@ -35,7 +37,12 @@ const OWN_BUTTON = ':codex-followup['
 export type ReplyAi = 'ready' | 'unsupported' | 'missing'
 type Ask = { userId: string; channelId: string; messageId: string }
 type Bot = AgentConversation & { teamId: string }
-type Newest = { id: string; from: ReplyLine['from'] | undefined; lines: ReplyLine[] }
+type Newest = {
+  id: string
+  from: ReplyLine['from'] | undefined
+  sentAt?: string
+  lines: ReplyLine[]
+}
 
 /** The AI the person connected with a key on their own computer; a plan, or one a teammate lends or Mexerica pays for is not. */
 const ownAi = ({ local, provider }: LocalRuntimeInstance, userId: string) =>
@@ -90,11 +97,17 @@ async function newestOf({ userId, channelId }: Ask): Promise<Newest | undefined>
     .limit(REPLY_CONTEXT_MESSAGES)
     .toArray()
   const read = recent.toReversed().map((message) => {
-    const type = parseMessageMetadata(message.metadata)?.sender.type
+    const metadata = parseMessageMetadata(message.metadata)
+    const type = metadata?.sender.type
     const from: ReplyLine['from'] | undefined =
       type === 'agent' ? 'bot' : type === 'user' ? 'person' : undefined
 
-    return { id: message.messageId, from, text: postText(message.parts).trim() }
+    return {
+      id: message.messageId,
+      from,
+      sentAt: metadata?.sentAt,
+      text: postText(message.parts).trim(),
+    }
   })
   const last = read.at(-1)
 
@@ -102,6 +115,7 @@ async function newestOf({ userId, channelId }: Ask): Promise<Newest | undefined>
     last && {
       id: last.id,
       from: last.from,
+      sentAt: last.sentAt,
       lines: read.flatMap(({ from, text }) => (from && text ? [{ from, text }] : [])),
     }
   )
@@ -120,6 +134,10 @@ export const replySuggestionDeps = {
 }
 
 export type ReplySuggestionDeps = typeof replySuggestionDeps
+
+/** What is left of the wait since the Bot's message, never more than the whole of it. */
+const settling = (sentAt?: string) =>
+  sentAt ? Math.min(SETTLE_MS, Math.max(0, Date.parse(sentAt) + SETTLE_MS - Date.now())) : 0
 
 /** The suggestions, or nothing when the AI was not asked: then a later request may still ask. */
 async function write(ask: Ask, deps: ReplySuggestionDeps): Promise<string[] | undefined> {
@@ -149,6 +167,12 @@ async function write(ask: Ask, deps: ReplySuggestionDeps): Promise<string[] | un
       botAi &&
       (storedPick(liveAttachment(bot) ?? undefined).model ?? bot.initialSessionConfig?.model),
     scope: { teamId: bot.teamId, sessionId: bot.sessionId },
+    // The session opens during the wait; the AI is only asked after it.
+    ready: async () => {
+      await Bun.sleep(settling(newest.sentAt))
+
+      return (await deps.newest(ask))?.id === messageId
+    },
     maxChars: ANSWER_CHARS,
     timeoutMs: TIMEOUT_MS,
     signal: new AbortController().signal,
