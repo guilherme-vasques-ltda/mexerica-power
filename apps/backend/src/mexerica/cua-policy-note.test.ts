@@ -15,6 +15,12 @@ describe('local_cua tells the model about the computer-side guard (MEP-712)', ()
     expect(CUA_POLICY_NOTE).toMatch(/allowed apps/i)
   })
 
+  test('the note says how an action names its destination (MEP-1818)', () => {
+    for (const part of ['pid and window_id', 'element_token', 'run_steps', 'launch_app'])
+      expect(CUA_POLICY_NOTE).toContain(part)
+    expect(CUA_POLICY_NOTE).toMatch(/browser window only tab shortcuts/)
+  })
+
   test('the tool description carries the note', () => {
     expect(description).toContain(CUA_POLICY_NOTE)
   })
