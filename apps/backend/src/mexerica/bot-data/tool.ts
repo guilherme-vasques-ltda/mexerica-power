@@ -1,5 +1,5 @@
 // `local_data` (MEP-825): a Bot keeps dated numbers for its owner on the owner's own computer and
-// sums them later. Only in the owner's private chat, in a turn they started. Starting to keep
+// sums them later. Only in the owner's private chats with the Bot, in a turn they started. Starting to keep
 // something asks them on a card. Deleting is never here: the person does it on that computer.
 import { z } from 'zod'
 
@@ -9,14 +9,17 @@ import { toolInputJsonSchema } from '@/lib/claude-code-preview/preview-tools/ai-
 import { toolError, toolResult } from '@/lib/mcp/protocol'
 
 import { botOfConversation } from '../bot-storage/bots'
-import { askChatCard } from '../computer-access/access-card'
+import { askChatCardOutcome, defaultAccessCardDeps } from '../computer-access/access-card'
+import { COMMAND_CARD_WAIT_MS } from '../computer-access/command-approval'
 import { normalizeLanguage } from '../error-copy'
+import { ownerDmTurn } from '../memory-control/owner-dm-turn'
 import { ownerTurn } from '../personal-areas-tools/gate'
 import { secretIn } from '../personal-areas-tools/secrets'
 
 import consentCopy from './consent-copy.json'
 import { askComputer, computerOfRuntime, recordComputers } from './device'
 
+import type { CardOutcome } from '../computer-access/access-card'
 import type { BotDataAnswer, BotDataRequest, Computer } from './device'
 import type {
   PreviewToolContext,
@@ -67,12 +70,13 @@ type Deps = {
   ) => Promise<{ sessionId: string; name: string; runtimeId?: string } | null>
   computers: (userId: string) => Promise<Computer[]>
   ask: (deviceId: string, teamId: string, message: BotDataRequest) => Promise<BotDataAnswer | null>
-  consent: (ctx: PreviewToolContext, line: string, deviceId: string) => Promise<boolean>
+  consent: (ctx: PreviewToolContext, line: string, deviceId: string) => Promise<CardOutcome>
 }
 
 const live: Deps = {
   enabled: () => config.mexericaBotData,
-  turn: ownerTurn,
+  // In the owner's 1:1 chat with the Bot, their own post wakes it as a trigger.
+  turn: async (ctx) => (await ownerTurn(ctx)) || ownerDmTurn(ctx),
   bot: async (ctx) => {
     const found = await botOfConversation(ctx.sessionId, ctx.teamId)
 
@@ -88,13 +92,20 @@ const live: Deps = {
   computers: recordComputers,
   ask: askComputer,
   consent: (ctx, text, deviceId) =>
-    askChatCard(ctx, { toolName: BOT_DATA_TOOL, line: text, deviceId, access: 'apps' }),
+    askChatCardOutcome(
+      ctx,
+      { toolName: BOT_DATA_TOOL, line: text, deviceId, access: 'command' },
+      { ...defaultAccessCardDeps, timeoutMs: COMMAND_CARD_WAIT_MS },
+    ),
 }
 
-export function consentLine(locale: string, bot: string, purpose: string) {
-  const copy = consentCopy[normalizeLanguage(locale) ?? 'en']
+type Asked = { bot: string; computer: string; name: string; unit: string; purpose: string }
 
-  return `${copy.ask.replace('{bot}', () => bot)} ${copy.purpose}: ${purpose}`
+export function consentLine(locale: string, asked: Asked) {
+  const copy = consentCopy[normalizeLanguage(locale) ?? 'en']
+  const ask = copy.ask.replace(/\{(bot|computer)\}/gu, (_, key: 'bot' | 'computer') => asked[key])
+
+  return `${ask} ${asked.name} (${asked.unit}). ${copy.purpose}: ${asked.purpose}`
 }
 
 function pick(computers: Computer[], home?: string, requested?: string) {
@@ -147,14 +158,27 @@ export function botDataToolModule(overrides: Partial<Deps> = {}): PreviewToolMod
             return toolError('This looks like a password, code or key. It is never kept here.')
         }
         if (request.op === 'create') {
-          if (!request.purpose) return toolError('Say why these numbers are kept, in purpose.')
-          if (
-            !(await deps.consent(
-              ctx,
-              consentLine(ctx.locale, bot.name, request.purpose),
-              computer.deviceId,
-            ))
+          const { name, unit, purpose } = request
+
+          if (!name || !unit || !purpose)
+            return toolError('Say what is kept, its unit and why, in name, unit and purpose.')
+          const outcome = await deps.consent(
+            ctx,
+            consentLine(ctx.locale, {
+              bot: bot.name,
+              computer: computer.label,
+              name,
+              unit,
+              purpose,
+            }),
+            computer.deviceId,
           )
+
+          if (outcome === 'unanswered')
+            return toolError(
+              'Nobody answered the card in time, so nothing was created. Tell the person, and ask again only when they say so.',
+            )
+          if (outcome !== 'approved')
             return toolError('The person did not approve. Nothing was created.')
         }
         const answer = await deps.ask(computer.deviceId, ctx.teamId, {

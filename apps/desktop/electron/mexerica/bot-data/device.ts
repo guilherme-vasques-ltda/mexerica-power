@@ -1,6 +1,8 @@
 // The Bot's `local_data` tool on this computer (MEP-825): one request and one answer per stream of
 // the device tunnel. The server names the person, and a stream for anyone but the one signed in
 // here is refused.
+import { BotDataRefusal, requireValue } from './contract.ts'
+
 import type { SocketEvent, SocketLike } from '../../main/local-runtime/tunnel-streams.ts'
 import type { LocalRuntimeTunnelStatus } from '../../main/local-runtime/tunnel-protocol.ts'
 import type { Account, BotDataHost, Scope } from './host.ts'
@@ -64,10 +66,12 @@ export class BotDataDeviceStream implements SocketLike {
         request: unknown
       }
 
-      if (!owner || owner !== this.account()?.owner) throw new Error('Local data unavailable')
+      requireValue(owner && owner === this.account()?.owner)
       message = { result: await this.host.call(scope, request, this.abort.signal) }
     } catch (error) {
-      message = { error: error instanceof Error ? error.message : 'Local data unavailable' }
+      message = {
+        error: error instanceof BotDataRefusal ? error.message : 'Local data unavailable',
+      }
     }
     if (this.readyState !== 1) return
     this.emit('message', { data: JSON.stringify(message) })

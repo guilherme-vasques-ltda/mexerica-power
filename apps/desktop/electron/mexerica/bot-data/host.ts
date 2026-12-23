@@ -15,7 +15,7 @@ import {
 import { homedir } from 'node:os'
 import { join } from 'node:path'
 
-import { describeDataset, digest, requireValue } from './contract.ts'
+import { BotDataRefusal, describeDataset, digest, requireValue } from './contract.ts'
 import { localData } from './local.ts'
 import { createPrivateRoot, privateRoot } from './private-files.ts'
 
@@ -141,8 +141,11 @@ export function botDataHost(account: () => Account, rootOf: () => string = () =>
 
     requireValue(!Object.keys(rest).length && typeof id === 'string' && ID.test(id))
     if (known.some((entry) => entry.dataset.id === id))
-      throw new Error('This dataset already exists. Use list, then extend it or save to it.')
-    if (known.length >= MAX_DATASETS) throw new Error('This Bot already keeps 50 datasets.')
+      throw new BotDataRefusal(
+        'This dataset already exists. Use list, then extend it or save to it.',
+      )
+    if (known.length >= MAX_DATASETS)
+      throw new BotDataRefusal('This Bot already keeps 50 datasets.')
     const entry: Entry = {
       ...mine,
       team: scope.team,
@@ -196,7 +199,7 @@ export function botDataHost(account: () => Account, rootOf: () => string = () =>
         return { datasets: known.map(({ dataset, purpose }) => ({ ...dataset, purpose })) }
       const entry = known.find(({ dataset }) => dataset.id === args.dataset)
 
-      if (!entry) throw new Error('No such dataset. Use list to see what this Bot keeps.')
+      if (!entry) throw new BotDataRefusal('No such dataset. Use list to see what this Bot keeps.')
       if (args.op === 'extend') return extend(entry, args)
       // A renamed Bot shows its new name from its next use on.
       if (entry.botName !== scope.botName) store({ ...entry, botName: scope.botName })

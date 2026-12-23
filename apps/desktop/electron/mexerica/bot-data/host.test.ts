@@ -168,6 +168,19 @@ test('the tool can never delete, and refuses what the contract does not name', a
   assert.equal(host.view().databases.length, 1)
 })
 
+test('a system error never carries a path or its own text to the Bot', async () => {
+  const fail = () => Promise.reject(new Error("EACCES: permission denied, open '/home/ana/x'"))
+  const stream = new BotDataDeviceStream({ call: fail }, () => ({ server: 's', owner: 'ana' }))
+  const answer = new Promise((resolve) => {
+    stream.addEventListener('message', ({ data }) => resolve(JSON.parse(String(data))))
+  })
+
+  stream.addEventListener('open', () =>
+    stream.send(JSON.stringify({ owner: 'ana', scope, request: { op: 'list' } })),
+  )
+  assert.deepEqual(await answer, { error: 'Local data unavailable' })
+})
+
 test('a linked folder is refused, and the computer says it keeps records', (t) => {
   const { home } = setup(t)
 

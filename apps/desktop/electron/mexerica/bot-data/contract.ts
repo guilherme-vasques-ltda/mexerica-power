@@ -35,8 +35,11 @@ export type Context = {
   permissions: readonly Right[]
 }
 
+/** A refusal in our own words; anything else may carry a path or a system message. */
+export class BotDataRefusal extends Error {}
+
 export function requireValue(value: unknown): asserts value {
-  if (!value) throw new Error('Local data unavailable')
+  if (!value) throw new BotDataRefusal('Local data unavailable')
 }
 
 export function digest(...parts: string[]) {

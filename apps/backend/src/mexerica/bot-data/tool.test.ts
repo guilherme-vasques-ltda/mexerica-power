@@ -46,7 +46,7 @@ function setup(over: NonNullable<Parameters<typeof botDataToolModule>[0]> = {}) 
     consent: async (_ctx, line) => {
       asked.push(line)
 
-      return true
+      return 'approved'
     },
     ...over,
   })
@@ -103,7 +103,9 @@ test('nothing reaches the computer without the person, their yes, or with a secr
   const refused = [
     [setup({ turn: async () => false }), create],
     [setup({ bot: async () => null }), create],
-    [setup({ consent: async () => false }), create],
+    [setup({ consent: async () => 'rejected' }), create],
+    [setup({ consent: async () => 'unanswered' }), create],
+    [setup(), { ...create, unit: undefined }],
     [setup(), { ...create, labels: { club: 'senha: hunter2222' } }],
     [setup(), { ...create, purpose: undefined }],
     [setup(), { op: 'remove', dataset: 'reading' }],
@@ -156,6 +158,15 @@ test('an older Desktop refuses the stream', () => {
 test('the card speaks every language the apps ship', () => {
   for (const language of SUPPORTED_LANGUAGES) {
     expect(Object.keys(consentCopy)).toContain(language)
-    expect(consentLine(language, 'Flora', 'x')).toContain('Flora')
+    const line = consentLine(language, {
+      bot: 'Flora',
+      computer: 'Mac',
+      name: 'Leituras',
+      unit: 'páginas',
+      purpose: 'x',
+    })
+
+    for (const text of ['Flora', 'Mac', 'Leituras', 'páginas']) expect(line).toContain(text)
+    expect(line).not.toContain('{')
   }
 })
