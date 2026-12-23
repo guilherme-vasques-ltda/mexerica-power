@@ -69,6 +69,7 @@ async function put(
 }
 
 const person = (id: string) => ({
+  version: 1,
   source: 'nuphos',
   sender: { type: 'user', id, displayName: 'P' },
   sentAt: new Date().toISOString(),
@@ -247,6 +248,16 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('rewinding a 1:1 chat with a Bot'
     expect(await read(bot)).toMatchObject({ compactionSummary: 'covers one' })
   })
 
+  test('what the owner said in the Bot’s own conversation leaves with the turn', async () => {
+    const one = await turn(chat, 'one')
+
+    await put(bot, 'tell me there', { metadata: person(owner) })
+    await put(chat, 'here it is', { metadata: asBot() })
+    await put(bot, `told ${chat}`, { role: 'assistant' })
+    expect(await rewindTo(one)).toHaveLength(1)
+    expect(await texts(bot)).toEqual([`one: ${chat}`, 'did one'])
+  })
+
   describe('refuses, and changes nothing', () => {
     const refused = async (messageId: string, code: string) => {
       const before = [await stored(chat), await stored(bot), await stored(group)]
@@ -276,6 +287,27 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('rewinding a 1:1 chat with a Bot'
       const one = await turn(chat, 'one')
 
       await turn(chat, 'two', owner, [{ type: 'tool', input: { channelId: group } }])
+      await refused(one, 'rewind_mixed')
+    })
+
+    test('a later turn a teammate opened in the Bot’s own conversation', async () => {
+      const one = await turn(chat, 'one')
+
+      await put(bot, 'tell her', { metadata: person(mate) })
+      await put(chat, 'Ana asked for it', { metadata: asBot() })
+      await put(bot, `told ${chat}`, { role: 'assistant' })
+      await refused(one, 'rewind_mixed')
+    })
+
+    test('a later turn a teammate joined in the Bot’s own conversation', async () => {
+      const one = await turn(chat, 'one')
+
+      await put(bot, 'tell me there', { metadata: person(owner) })
+      await put(chat, 'here it is', { metadata: asBot() })
+      await put(bot, `told ${chat}`, {
+        role: 'assistant',
+        parts: [{ type: 'data-steering', data: { id: 's2', metadata: person(mate) } }],
+      })
       await refused(one, 'rewind_mixed')
     })
 

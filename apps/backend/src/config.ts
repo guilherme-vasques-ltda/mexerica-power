@@ -42,7 +42,10 @@ import { mexericaGithubAccountRulesConfig } from './config/mexerica-github-accou
 import { mexericaMemoryConfig } from './config/mexerica-memory'
 import { mexericaIdleWarmCompactionEnabled } from './config/mexerica-idle-compaction'
 import { mexericaUsageSpikeEnabled } from './config/mexerica-usage-spike'
-import { mexericaIdleMemoryMinutes } from './config/mexerica-idle-memory'
+import {
+  mexericaIdleHibernationEnabled,
+  mexericaIdleMemoryMinutes,
+} from './config/mexerica-idle-memory'
 import { mexericaHeldMessagesEnabled } from './config/mexerica-held-messages'
 import { mexericaLoopsEnabled } from './config/mexerica-loops'
 import {
@@ -147,6 +150,7 @@ export const config = {
   mexericaBotData: mexericaBotDataEnabled(),
   mexericaUsageSpike: mexericaUsageSpikeEnabled(),
   mexericaIdleMemoryMinutes: mexericaIdleMemoryMinutes(),
+  mexericaIdleHibernation: mexericaIdleHibernationEnabled(),
   mexericaHeldMessages: mexericaHeldMessagesEnabled(),
   mexericaLoops: mexericaLoopsEnabled(),
   mexericaOfflineSend: mexericaOfflineSendEnabled(),

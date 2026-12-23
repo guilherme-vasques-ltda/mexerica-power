@@ -73,7 +73,8 @@ test('a Task is not waiting when it asks for the person, failed or ended', () =>
   assert.equal(waiting({ error: 'boom' }), false)
   assert.equal(waiting({ agentSetupRequired: true }), false)
   assert.equal(waiting({ phase: 'stopping' }), false)
-  assert.equal(waiting(active({ requestPending: true })), false)
+  // True for the whole turn while the runtime runs the prompt.
+  assert.equal(waiting(active({ requestPending: true })), true)
   assert.equal(
     waiting(active({ requests: [{ waitId: 'w', kind: 'agent-permission', createdAt: 1 }] })),
     false,
