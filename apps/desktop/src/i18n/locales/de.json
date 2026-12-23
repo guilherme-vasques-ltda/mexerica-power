@@ -11876,7 +11876,7 @@
   "Waiting for folder selection…": "Warten auf Ordnerauswahl…",
   "Waiting for input": "Warten auf Eingabe",
   "Waiting for logs…": "Warten auf Protokolle…",
-  "Waiting for memory to free up on {name}. The message goes out by itself.": "Warten auf die Freigabe von Speicher auf {name}. Die Meldung erlischt von alleine.",
+  "Waiting for memory to free up on {name}. The message goes out by itself.": "Warten, bis auf {name} Speicher frei wird. Die Nachricht wird automatisch gesendet.",
   "Waiting for metrics": "Warten auf Messwerte",
   "Waiting for microphone permission…": "Warte auf die Mikrofonberechtigung…",
   "Waiting for plan approval": "Warten auf Plangenehmigung",

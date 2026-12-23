@@ -11876,7 +11876,7 @@
   "Waiting for folder selection…": "Очікування вибору папки…",
   "Waiting for input": "Очікування введення",
   "Waiting for logs…": "Очікування журналів…",
-  "Waiting for memory to free up on {name}. The message goes out by itself.": "Очікування звільнення пам’яті на {name}. Повідомлення виходить само собою.",
+  "Waiting for memory to free up on {name}. The message goes out by itself.": "Очікування звільнення пам’яті на {name}. Повідомлення надішлеться саме.",
   "Waiting for metrics": "Очікування показників",
   "Waiting for microphone permission…": "Очікування дозволу на мікрофон…",
   "Waiting for plan approval": "Очікування затвердження плану",
