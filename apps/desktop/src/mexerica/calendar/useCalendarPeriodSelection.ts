@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 
 import { calendarDays, shiftCalendarPeriod } from './calendarPeriod'
 
+import type { CalendarEvent } from './calendarData'
 import type { CalendarViewMode } from './calendarPeriod'
 import type { KeyboardEvent } from 'react'
 
@@ -9,7 +10,7 @@ export function useCalendarPeriodSelection(active: boolean, dataUpdatedAt: numbe
   const [clock, setClock] = useState(() => new Date())
   const [day, setDay] = useState(clock)
   const [mode, setMode] = useState<CalendarViewMode>('week')
-  const [detailKey, setDetailKey] = useState<string | null>(null)
+  const [opened, setOpened] = useState<CalendarEvent>()
   const upcoming = mode === 'upcoming'
   const now = useMemo(
     () => new Date(Math.max(clock.getTime(), dataUpdatedAt)),
@@ -20,7 +21,11 @@ export function useCalendarPeriodSelection(active: boolean, dataUpdatedAt: numbe
 
   useEffect(() => {
     if (!active || !upcoming) return
-    const refresh = () => setClock(new Date())
+    const refresh = () => {
+      const next = new Date()
+
+      setClock((previous) => (minuteOf(previous) === minuteOf(next) ? previous : next))
+    }
     const timer = window.setInterval(refresh, 15_000)
 
     document.addEventListener('visibilitychange', refresh)
@@ -35,13 +40,13 @@ export function useCalendarPeriodSelection(active: boolean, dataUpdatedAt: numbe
 
   function selectDay(next: Date) {
     setDay(next)
-    setDetailKey(null)
+    setOpened(undefined)
   }
 
   function changeMode(next: CalendarViewMode) {
     if (next === 'upcoming') setClock(new Date())
     setMode(next)
-    setDetailKey(null)
+    setOpened(undefined)
   }
 
   function step(direction: -1 | 1) {
@@ -73,8 +78,8 @@ export function useCalendarPeriodSelection(active: boolean, dataUpdatedAt: numbe
     upcoming,
     periodDay,
     days,
-    detailKey,
-    setDetailKey,
+    opened,
+    setOpened,
     selectDay,
     changeMode,
     step,
@@ -82,3 +87,5 @@ export function useCalendarPeriodSelection(active: boolean, dataUpdatedAt: numbe
     onKeyDown,
   }
 }
+
+const minuteOf = (date: Date) => Math.floor(date.getTime() / 60_000)
