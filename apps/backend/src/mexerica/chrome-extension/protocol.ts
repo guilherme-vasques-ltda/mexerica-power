@@ -88,6 +88,7 @@ export const extensionBatchActionSchema = extensionActionSchema
       .object({ ref: z.string().trim().min(1).max(32) })
       .strict()
       .optional(),
+    id: z.string().trim().min(1).max(128).optional(),
     label: z.string().trim().min(1).max(160).optional(),
   })
   .strict()

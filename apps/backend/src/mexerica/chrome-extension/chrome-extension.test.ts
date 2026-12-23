@@ -223,9 +223,9 @@ describe('chrome extension hub & tool', () => {
     })
     const actions = [
       { kind: 'fill', target: { ref: 'e1' }, text: 'Ana' },
-      { kind: 'click', target: { ref: 'e2' }, label: 'Enviar o formulário' },
+      { kind: 'click', target: { ref: 'e2' }, id: 'send-form', label: 'Enviar o formulário' },
     ]
-    const report = { status: 'done', steps: [{ index: 0, status: 'done' }] }
+    const report = { status: 'done', steps: [{ index: 0, status: 'confirmed' }] }
     const received: ExtensionServerEvent[] = []
     let older = false
 

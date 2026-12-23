@@ -9,6 +9,7 @@ import {
   lookTab,
   performObservedAction,
   readTabDevtools,
+  stillHolds,
 } from './background/cdp-driver'
 import {
   attachedTabIds,
@@ -47,7 +48,7 @@ import {
 } from './shared/x-mentions'
 
 import type { StepReport } from './background/action-batch'
-import type { PageChanges } from './background/page-changes'
+import type { PageChanges, StepProof, Watched } from './background/page-changes'
 import type { PageOverlayCommand } from './content/page-overlay'
 import type { PendingXMention } from './shared/x-mentions'
 import type {
@@ -709,7 +710,10 @@ async function showWorking(entry: PanelEntry, tabId: number, label?: string): Pr
   })
 }
 
-type StepResult = { refused: ExtensionCallResult } | { changes?: PageChanges }
+/** Steps that may send what was filled in before them. */
+const USES_FIELDS = new Set<BrowserAction['kind']>(['click', 'double_click', 'press'])
+
+type StepResult = { refused: ExtensionCallResult } | { changes?: PageChanges; proof?: StepProof }
 
 /** One action on a page: the fixed lock and the person's mode first, then the action itself. */
 async function performStep(
@@ -782,7 +786,7 @@ async function performStep(
   }
   if (outcome.changes?.openedTabs) await pushSessionTabs(entry)
 
-  return outcome.changes ? { changes: outcome.changes } : {}
+  return outcome.changes ? { changes: outcome.changes, proof: outcome.proof } : {}
 }
 
 async function performBatch(
@@ -794,6 +798,8 @@ async function performBatch(
   const running = runningBatches.get(call.callId)
   const receivedAt = running?.receivedAt ?? 0
   const stopped = () => running?.stopped !== false
+  /** Fields filled since the last click or key, which is what sends them. */
+  const filled: Watched[] = []
 
   const step = async (action: BatchAction): Promise<Omit<StepReport, 'index'>> => {
     const progress = { sent: false, stopped }
@@ -803,6 +809,17 @@ async function performBatch(
 
       if (url && !isWebUrl(url) && action.kind !== 'open' && action.kind !== 'navigate') {
         return { status: 'failed', error: 'Chrome internal pages cannot be inspected.' }
+      }
+      if (USES_FIELDS.has(action.kind)) {
+        for (const field of filled.splice(0)) {
+          if (await stillHolds(tabId, field)) continue
+
+          return {
+            status: 'failed',
+            error:
+              'Not sent: a field filled earlier in this batch no longer holds its text. Look at the page again.',
+          }
+        }
       }
       // A page the last step opened has no banner yet.
       await showWorking(entry, tabId, call.params.label)
@@ -815,11 +832,38 @@ async function performBatch(
       if ('refused' in result) {
         return { status: 'refused', code: result.refused.code, error: result.refused.error }
       }
-      if (result.changes) return { status: 'done', changes: result.changes }
+      if (leavesNoTrace(action.kind)) return { status: 'pressed' }
+      if (!result.changes) {
+        return {
+          status: 'uncertain',
+          error: 'It was sent, but the page could not be read after it.',
+        }
+      }
+      const { changes, proof } = result
 
-      return leavesNoTrace(action.kind)
-        ? { status: 'done' }
-        : { status: 'uncertain', error: 'It was sent, but the page could not be read after it.' }
+      if (proof === 'wrong') {
+        return {
+          status: 'failed',
+          error: 'The field does not hold what was sent. Look at it before going on.',
+          changes,
+        }
+      }
+      if (proof !== 'confirmed' && proof !== 'changed') {
+        return {
+          status: 'uncertain',
+          error: 'It was sent, but nothing on the page shows that it worked.',
+          changes,
+        }
+      }
+      const ref = action.target && 'ref' in action.target ? action.target.ref : undefined
+
+      if (ref && (action.kind === 'fill' || action.kind === 'select')) {
+        const sent = (action.kind === 'fill' ? action.text : action.value) ?? ''
+
+        filled.push({ kind: action.kind, ref, sent })
+      }
+
+      return { status: proof, changes }
     } catch (error) {
       return {
         status: progress.sent ? 'uncertain' : 'failed',

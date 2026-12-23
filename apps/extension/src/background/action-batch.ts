@@ -1,11 +1,17 @@
 import type { PageChanges } from './page-changes'
 import type { BatchAction, ExtensionCallResult } from '../shared/protocol'
 
-/** `uncertain`: it went out and nothing shows how it ended, so it must not be sent again blindly. */
-export type StepStatus = 'done' | 'failed' | 'refused' | 'uncertain'
+/**
+ * `confirmed`: the field holds the value, or the address asked for opened. `changed`: the page shows
+ * an effect, which is not yet proof of the goal. `pressed`: went out and never leaves a sign, such as
+ * a scroll. `uncertain`: went out and nothing shows how it ended, so it is not sent again blindly.
+ */
+export type StepStatus = 'confirmed' | 'changed' | 'pressed' | 'uncertain' | 'failed' | 'refused'
 
 export type StepReport = {
   index: number
+  /** The one the caller gave this step. */
+  id?: string
   status: StepStatus
   code?: ExtensionCallResult['code']
   error?: string
@@ -50,9 +56,10 @@ export async function runActionBatch(args: {
     }
     const report = await args.step(action)
 
-    steps.push({ index, ...report })
+    steps.push({ index, ...(action.id ? { id: action.id } : {}), ...report })
     if (report.status === 'uncertain') return { status: 'uncertain', steps }
-    if (report.status !== 'done') return { status: 'stopped', steps }
+    if (report.status === 'failed' || report.status === 'refused')
+      return { status: 'stopped', steps }
   }
 
   return { status: 'done', steps }

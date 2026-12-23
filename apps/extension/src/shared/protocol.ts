@@ -47,8 +47,8 @@ export type BrowserAction = {
   dialog?: 'accept' | 'dismiss'
 }
 
-/** One step of a batch. `label` says it in the person's words, for the card that asks them. */
-export type BatchAction = BrowserAction & { label?: string }
+/** One step of a batch. `label` says it in the person's words, for the card that asks them; `id` comes back with it. */
+export type BatchAction = BrowserAction & { label?: string; id?: string }
 
 export type ExtensionCall = {
   callId: string

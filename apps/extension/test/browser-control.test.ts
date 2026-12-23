@@ -25,7 +25,7 @@ const PAGE = `<!doctype html><title>Page</title>
 <button onclick="setTimeout(()=>document.querySelector('#out').textContent='Late',250)">Slow</button>
 <button>Idle</button>
 <button onclick="if(confirm('Delete it?'))document.querySelector('#out').textContent='Deleted'">Delete</button>
-<button onclick="document.title='paid'">Pay now</button>
+<button onclick="document.title='paid';document.querySelector('#paid').textContent+='1'">Pay now</button><p id="paid"></p>
 <a href="/popup" target="_blank">Popup</a>
 <a href="/report.csv">Report</a>
 <form action="/sent"><input name="user" placeholder="User"><input type="password" name="p" placeholder="Key"><button>Enter account</button></form>
@@ -52,6 +52,14 @@ const PAGES: Record<string, string> = {
   '/shown': '<title>Shown</title><input name="senha" placeholder="Digite" value="saved-secret">',
   '/coupon': `<title>Coupon</title><form onsubmit="document.title='paid';return false">
     <input name="coupon" placeholder="Coupon"><button>Pay now</button></form>`,
+  '/order': `<title>Order</title><form action="/sent">
+    <select name="size" aria-label="Size"><option value="s">Small</option><option value="m">Medium</option></select>
+    <input name="phone" placeholder="Phone" oninput="const d=this.value.replace(/\\D/g,'');this.value=d.length>6?'('+d.slice(0,2)+') '+d.slice(2,7)+'-'+d.slice(7):d">
+    <input name="price" placeholder="Price" oninput="const d=this.value.replace(/\\D/g,'');this.value=d.length>2?d.slice(0,-2)+','+d.slice(-2):d">
+    <input name="fixed" placeholder="Fixed" readonly value="old">
+    <input name="late" placeholder="Late" oninput="setTimeout(()=>{this.value=''},300)">
+    <label><input type="checkbox" name="terms" aria-label="Terms"> I agree</label>
+    <button type="button">Nothing</button><button>Send</button></form>`,
   '/hang': `<title>Hang</title><script>fetch('/never')</script>`,
   '/busy': `<title>Busy</title><p>private-text</p>
     <button onclick="setInterval(()=>fetch('/ping'),150)">Go</button><script>fetch('/never')</script>`,
@@ -75,6 +83,8 @@ describe.skipIf(!chromePath)('the extension working in this Chrome', () => {
   let nextId = 0
   let front = 0
   let back = 0
+  /** How many times the site got a form. */
+  let sent = 0
 
   const send = <T>(method: string, params: object = {}, sessionId?: string): Promise<T> =>
     new Promise((done, fail) => {
@@ -179,6 +189,7 @@ describe.skipIf(!chromePath)('the extension working in this Chrome', () => {
       fetch: (request) => {
         const { pathname } = new URL(request.url)
 
+        if (pathname === '/sent') sent++
         if (pathname === '/never') return new Promise<Response>(() => {})
         if (pathname === '/report.csv') {
           return new Response('a,b\n1,2\n', {
@@ -364,7 +375,7 @@ describe.skipIf(!chromePath)('the extension working in this Chrome', () => {
     ])
 
     expect(sent.status).toBe('done')
-    expect(sent.steps.map(({ status }) => status)).toEqual(['done', 'done', 'done'])
+    expect(sent.steps.map(({ status }) => status)).toEqual(['confirmed', 'confirmed', 'changed'])
     expect(sent.steps[0]!.changes).toEqual({ field: 'Ana' })
     expect(sent.steps[2]!.changes?.url?.to).toContain('/sent?name=Ana&city=Recife')
     expect(sent.page?.url).toContain('/sent')
@@ -396,6 +407,74 @@ describe.skipIf(!chromePath)('the extension working in this Chrome', () => {
     expect(failed.page?.textExcerpt).not.toContain('Saved')
   }, 20_000)
 
+  test('nothing is sent after a step the page does not confirm', async () => {
+    const order = async (...steps: [string, Partial<BatchAction>][]) => {
+      await visit('/order')
+      const already = sent
+      const result = await batch([...steps, ['Send', {}]])
+
+      return { result, sent: sent - already }
+    }
+    const stoppedAt = (status: string, step: object) => ({
+      sent: 0,
+      result: { status, steps: [step] },
+    })
+
+    expect(await order(['Size', { kind: 'select', value: 'Huge' }])).toMatchObject(
+      stoppedAt('stopped', {
+        status: 'failed',
+        error: 'This list has no such option. It has: Small | Medium',
+      }),
+    )
+    expect(await order(['Price', { kind: 'fill', text: '1050' }])).toMatchObject(
+      stoppedAt('stopped', { status: 'failed', changes: { field: '10,50' } }),
+    )
+    expect(await order(['Fixed', { kind: 'fill', text: 'new' }])).toMatchObject(
+      stoppedAt('stopped', { status: 'failed' }),
+    )
+    expect(await order(['Nothing', {}])).toMatchObject(
+      stoppedAt('uncertain', { status: 'uncertain', changes: { nothingChanged: true } }),
+    )
+    const late = await order(
+      ['Late', { kind: 'fill', text: 'x' }],
+      ['Phone', { kind: 'fill', text: '11987654321' }],
+      ['Late', { kind: 'wait', ms: 400 }],
+    )
+
+    expect(late).toMatchObject({ sent: 0, result: { status: 'stopped' } })
+    expect(late.result.steps.map(({ status }) => status)).toEqual([
+      'confirmed',
+      'confirmed',
+      'pressed',
+      'failed',
+    ])
+  }, 40_000)
+
+  test('what the page confirms goes on: a list by its label, a mask, a checkbox, a value already there', async () => {
+    await visit('/order')
+    const already = sent
+    const { status, steps, page } = await batch([
+      ['Size', { kind: 'select', value: 'Medium' }],
+      ['Phone', { kind: 'fill', text: '11987654321' }],
+      ['Phone', { kind: 'fill', text: '11987654321' }],
+      ['Terms', {}],
+      ['Send', {}],
+    ])
+
+    expect(steps.map((step) => step.status)).toEqual([
+      'confirmed',
+      'confirmed',
+      'confirmed',
+      'changed',
+      'changed',
+    ])
+    expect(status).toBe('done')
+    expect(steps[3]!.changes).toEqual({ control: 'checked: true' })
+    expect(page?.url).toContain('size=m&phone=%2811%29+98765-4321')
+    expect(page?.url).toContain('terms=on')
+    expect(sent - already).toBe(1)
+  }, 20_000)
+
   test('payments and passwords wait for the person inside a batch too', async () => {
     await fresh()
     await inExtension('asked.length = 0; answer = false')
@@ -406,7 +485,7 @@ describe.skipIf(!chromePath)('the extension working in this Chrome', () => {
     ])
 
     expect(paying.status).toBe('stopped')
-    expect(paying.steps.map(({ status }) => status)).toEqual(['done', 'refused'])
+    expect(paying.steps.map(({ status }) => status)).toEqual(['changed', 'refused'])
     expect(paying.steps[1]!.code).toBe('declined')
     expect((await inExtension<string[]>('return asked'))[0]).toContain('Pay the order')
     const typing = await batch([['[SENSITIVE FIELD]', { kind: 'fill', text: 'x' }]])
@@ -451,13 +530,17 @@ describe.skipIf(!chromePath)('the extension working in this Chrome', () => {
   test('a stop reaches a batch between its steps', async () => {
     await fresh()
     const running = batch([
-      [null, { kind: 'wait', ms: 1500 }],
+      [null, { kind: 'wait', ms: 10_000 }],
       ['Save', {}],
     ])
 
     await Bun.sleep(700)
+    const askedAt = Date.now()
+
     await inExtension(`port.postMessage({ type: 'stop-session' })`)
     const stopped = await running
+
+    expect(Date.now() - askedAt).toBeLessThan(1000)
 
     expect(stopped).toMatchObject({ status: 'stopped', reason: 'person' })
     expect(stopped.page).toBeUndefined()

@@ -4,11 +4,11 @@ import { actionFactsScript, actionLock, needsFacts } from './action-lock'
 import { onDownloadEvent, reportDownloads, startedDownloads } from './downloads'
 import { keyEvents } from './keyboard'
 import { DATA_RESOURCE_TYPES, NetworkDevtoolsTracker } from './network-devtools'
-import { describeChanges, pageStateScript } from './page-changes'
+import { WRITES_FIELD, describeChanges, pageStateScript, proofOf } from './page-changes'
 import { isWebUrl } from '../shared/protocol'
 
 import type { ActionFacts } from './action-lock'
-import type { PageChanges, PageDialog, PageState } from './page-changes'
+import type { PageChanges, PageDialog, PageState, StepProof, Watched } from './page-changes'
 import type { ActionTarget, BrowserAction } from '../shared/protocol'
 
 export type SnapshotElement = {
@@ -296,14 +296,25 @@ async function waitForSettle(tabId: number, maxMs = 4500): Promise<void> {
   }
 }
 
-async function readPageState(tabId: number, ref?: string): Promise<PageState> {
+async function readPageState(
+  tabId: number,
+  ...watched: Parameters<typeof pageStateScript>
+): Promise<PageState> {
   try {
-    return await evalInIsolated<PageState>(tabId, pageStateScript(ref))
+    return await evalInIsolated<PageState>(tabId, pageStateScript(...watched))
   } catch {
     isolatedWorlds.delete(tabId)
 
-    return evalInIsolated<PageState>(tabId, pageStateScript(ref))
+    return evalInIsolated<PageState>(tabId, pageStateScript(...watched))
   }
+}
+
+/** Whether a field filled earlier still holds its text: a page may take it back a moment later. */
+export async function stillHolds(tabId: number, field: Watched): Promise<boolean> {
+  return readPageState(tabId, field, 'after').then(
+    ({ held }) => held === true,
+    () => false,
+  )
 }
 
 async function focusIsSensitive(tabId: number): Promise<boolean> {
@@ -352,9 +363,10 @@ async function claimOpenedTabs(
 }
 
 const VISIBLE_EFFECT_MS = 400
+/** In a batch the rest depends on this step, so a slow page gets longer to show it worked. */
+const BATCH_EFFECT_MS = 2000
 const LOADING_MS = 5000
 const DOWNLOAD_WAIT_MS = 10_000
-const WRITES_FIELD = new Set<BrowserAction['kind']>(['fill', 'type', 'select'])
 const UNOBSERVED = new Set<BrowserAction['kind']>(['hover', 'scroll', 'wait'])
 
 /** Steps that never show a change, so having none to report says nothing about them. */
@@ -363,14 +375,19 @@ export const leavesNoTrace = (kind: BrowserAction['kind']) => UNOBSERVED.has(kin
 /** Runs an action and says what it changed on the page, so no second reading is needed to know. */
 export async function performObservedAction(
   args: Parameters<typeof performTabAction>[0],
-): Promise<{ sensitiveBlocked?: boolean; changes?: PageChanges }> {
+): Promise<{ sensitiveBlocked?: boolean; changes?: PageChanges; proof?: StepProof }> {
   const { tabId, action } = args
 
   if (UNOBSERVED.has(action.kind)) return performTabAction(args)
   await ensureWatched(tabId)
   const ref = action.target && 'ref' in action.target ? action.target.ref : undefined
-  const fieldRef = WRITES_FIELD.has(action.kind) ? ref : undefined
-  const before = await readPageState(tabId, fieldRef).catch(() => null)
+  const writes = WRITES_FIELD.has(action.kind)
+  const watched: Watched = {
+    kind: action.kind,
+    ...(ref ? { ref } : {}),
+    ...(writes ? { sent: (action.kind === 'select' ? action.value : action.text) ?? '' } : {}),
+  }
+  const before = await readPageState(tabId, watched).catch(() => null)
   const startedAt = Date.now()
   const current: ActingState = {
     answer: action.dialog ?? 'dismiss',
@@ -391,12 +408,13 @@ export async function performObservedAction(
     const outcome = await performTabAction(args)
 
     if (outcome.sensitiveBlocked) return outcome
-    const effectBy = Date.now() + (args.settle ? 0 : VISIBLE_EFFECT_MS)
+    const effectBy =
+      Date.now() + (args.progress ? BATCH_EFFECT_MS : args.settle ? 0 : VISIBLE_EFFECT_MS)
     const loadedBy = startedAt + LOADING_MS
 
     for (;;) {
       await claimOpenedTabs(current, created, openedTabs, acted.active ? undefined : inFront?.id)
-      const state = await readPageState(tabId, fieldRef).catch(() => null)
+      const state = await readPageState(tabId, watched, 'after').catch(() => null)
       const ready = await evalInIsolated<string>(tabId, 'document.readyState').catch(
         () => 'loading',
       )
@@ -404,7 +422,11 @@ export async function performObservedAction(
       const loading = !state || ready === 'loading'
       const extra = { dialogs: current.dialogs, openedTabs }
       const changes = before && state ? describeChanges(before, state, extra) : undefined
-      const noticed = downloading || (changes !== undefined && !changes.nothingChanged)
+      const noticed =
+        downloading ||
+        (state &&
+          changes !== undefined &&
+          ['confirmed', 'changed'].includes(proofOf(action, state, changes)))
       const opening = openedTabs.length < current.opening.size
 
       if ((loading && Date.now() < loadedBy) || ((opening || !noticed) && Date.now() < effectBy)) {
@@ -420,7 +442,9 @@ export async function performObservedAction(
 
       if (!before || !state) return {}
 
-      return { changes: describeChanges(before, state, { ...extra, downloads }) }
+      const seen = describeChanges(before, state, { ...extra, downloads })
+
+      return { changes: seen, proof: proofOf(action, state, seen) }
     }
   } finally {
     chrome.tabs.onCreated.removeListener(onCreated)
@@ -467,7 +491,11 @@ export async function performTabAction(args: {
   }
 
   if (action.kind === 'wait') {
-    await sleep(Math.min(10_000, Math.max(50, action.ms ?? 800)))
+    const until = Date.now() + Math.min(10_000, Math.max(50, action.ms ?? 800))
+
+    while (Date.now() < until && !args.progress?.stopped()) {
+      await sleep(Math.min(100, until - Date.now()))
+    }
 
     return {}
   }
@@ -502,21 +530,25 @@ export async function performTabAction(args: {
   if (action.kind === 'select') {
     if (!action.target || !('ref' in action.target)) throw new Error('select requires a target ref')
     sending()
-    const ok = await evalInIsolated<boolean>(
+    const missing = await evalInIsolated<string | null>(
       tabId,
       `(() => {
         const el = globalThis.__mexericaRefs?.get(${JSON.stringify(action.target.ref)});
-        if (!el || el.tagName !== 'SELECT') return false;
-        el.value = ${JSON.stringify(action.value ?? '')};
+        if (!el || el.tagName !== 'SELECT') return 'Could not select option on target element';
+        const wanted = ${JSON.stringify(action.value ?? '')};
+        const options = [...el.options].filter((option) => !option.disabled && !option.parentElement.disabled);
+        const option = options.find(({ value }) => value === wanted) ?? options.find(({ text }) => text.trim() === wanted.trim());
+        if (!option) return 'This list has no such option. It has: ' + options.slice(0, 20).map(({ text }) => text.trim().slice(0, 40)).join(' | ');
+        option.selected = true;
         el.dispatchEvent(new Event('input', { bubbles: true }));
         el.dispatchEvent(new Event('change', { bubbles: true }));
-        return true;
+        return null;
       })()`,
     )
 
-    if (!ok) {
+    if (missing) {
       if (args.progress) args.progress.sent = false
-      throw new Error('Could not select option on target element')
+      throw new Error(missing)
     }
     if (args.settle) await waitForSettle(tabId)
 
