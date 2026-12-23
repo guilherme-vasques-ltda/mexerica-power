@@ -1,0 +1,7 @@
+[
+  {"name":"three levels, listed out of order","nested":true,"folders":["Projetos/2026/Recibos","Projetos","Projetos/2026"],"tree":[[0,"Projetos","Projetos"],[1,"2026","Projetos/2026"],[2,"Recibos","Projetos/2026/Recibos"]]},
+  {"name":"missing parents become rows with no folder","nested":true,"folders":["Clientes/Ana/Contratos"],"tree":[[0,"Clientes",null],[1,"Ana",null],[2,"Contratos","Clientes/Ana/Contratos"]]},
+  {"name":"the same name on two branches stays two folders","nested":true,"folders":["Pessoal/Recibos","Trabalho/Recibos","Recibos"],"tree":[[0,"Pessoal",null],[1,"Recibos","Pessoal/Recibos"],[0,"Recibos","Recibos"],[0,"Trabalho",null],[1,"Recibos","Trabalho/Recibos"]]},
+  {"name":"a name with an empty part is one folder","nested":true,"folders":["a//b"],"tree":[[0,"a//b","a//b"]]},
+  {"name":"another provider keeps the server's flat list and order","nested":false,"folders":["Zeta","a/b","Alfa"],"tree":[[0,"Zeta","Zeta"],[0,"a/b","a/b"],[0,"Alfa","Alfa"]]}
+]

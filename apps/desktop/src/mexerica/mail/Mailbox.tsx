@@ -19,6 +19,7 @@ import { messageKey } from './model'
 import { ListSkeleton } from './parts'
 import { mailKeys, useMailAccounts, useMailDrafts, useMailFolders, useMailState } from './queries'
 import { Reader } from './Reader'
+import { useCompactFolders } from './use-compact-folders'
 import { useMailActions } from './use-mail-actions'
 
 import type { MailScope } from './client'
@@ -113,6 +114,7 @@ function Reading({
   const drafts = useMailDrafts(scope)
   const state = useMailState(scope)
   const place = placeFor(chosen, accounts)
+  const [compact, toggleCompact] = useCompactFolders()
   const accountId = place.kind === 'folder' ? place.accountId : undefined
   const folders = useMailFolders(scope, accountId)
   const inbox = folders.data?.find((folder) => folder.role === 'inbox')?.path ?? 'INBOX'
@@ -167,6 +169,8 @@ function Reading({
         folders={folders.data ?? []}
         draftCount={drafts.data?.length ?? 0}
         writing={Boolean(writing)}
+        compact={compact}
+        onToggleCompact={toggleCompact}
         onPlace={go}
         onWrite={write}
         onManage={onManage}
@@ -178,6 +182,8 @@ function Reading({
           accounts={accounts}
           place={place}
           folders={folders.data ?? []}
+          compact={compact}
+          onToggleCompact={toggleCompact}
           onPlace={go}
           onWrite={write}
           onManage={onManage}
