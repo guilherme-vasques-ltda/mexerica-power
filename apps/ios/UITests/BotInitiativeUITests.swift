@@ -27,6 +27,8 @@ final class BotInitiativeUITests: XCTestCase {
     }
 
     private var toggle: XCUIElement { app.switches["bot-initiative-switch"].firstMatch }
+    /// The name and the hours are one element.
+    private var quiet: XCUIElement { app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "Horário de silêncio")).firstMatch }
 
     private func card(_ style: String) throws {
         responses["GET \(route)"] = ["status": 500, "body": ["error": ["code": "internal", "message": "raw"]]]
@@ -42,14 +44,15 @@ final class BotInitiativeUITests: XCTestCase {
         retry.tap()
         reach(toggle, "Trying again does not bring the switch")
         XCTAssertEqual(toggle.value as? String, "0")
-        XCTAssertFalse(app.staticTexts["Horário de silêncio"].exists)
+        XCTAssertFalse(quiet.exists)
         shot("off", style)
 
         responses["PUT \(route)"] = answer(enabled: true)
         responses["GET \(route)"] = answer(enabled: true)
         try write()
         toggle.coordinate(withNormalizedOffset: CGVector(dx: 0.93, dy: 0.5)).tap()
-        reach(app.staticTexts["Horário de silêncio"].firstMatch, "Turned on, the card does not say its quiet hours")
+        reach(quiet, "Turned on, the card does not say its quiet hours")
+        XCTAssertTrue(quiet.label.contains("22:00 – 08:00"), quiet.label)
         XCTAssertEqual(toggle.value as? String, "1")
         shot("on", style)
     }
