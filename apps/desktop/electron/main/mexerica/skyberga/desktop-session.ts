@@ -35,6 +35,7 @@ import { createSingleCapture } from './point-capture.ts'
 import { sameGrant, sameSurface } from './safety-gate.ts'
 import { createBotInk } from './bot-ink.ts'
 import { cloudRequest, matches } from './session-link.ts'
+import { createHold } from './hold.ts'
 import { createWork } from './work.ts'
 import { skybergaProviderKeychain } from './settings-ipc.ts'
 import { desktopFeatures } from '../../../../../../packages/skyberga/src/release.ts'
@@ -262,6 +263,7 @@ export function createDesktopSession(state: PanelState) {
   })
   const { controller } = runtime
   const work = createWork(controller)
+  const hold = createHold(controller, work)
   const inkEnabled = (grant: SkybergaGrant) =>
     grant.mode !== 'background' && current(grant) && effectiveQuickSettings(values()).ink
   const ink = createBotInk({
@@ -289,6 +291,7 @@ export function createDesktopSession(state: PanelState) {
     crops,
     controller,
     work,
+    hold,
     driver,
     overlay,
     current,

@@ -17,6 +17,17 @@ With **Allow the modes that act** on (the default), every session starts in **Ac
 **No per-action approval:** in Background and Act, Skyberga acts right away. It stops and asks you (approval card with a "Why" line) only at the **fixed lock**, which cannot be turned off: a **password field**, the **Vault** (or a verification / one-time code field), and **payments** (a closed list of payment and bank sites and apps, and card fields such as card number, CVV or expiry). Live keys, scrolling, opening apps and opening sites never ask: on a locked target they simply stop and tell you that part is yours.
 - **Emergency stop:** press **`Esc` twice (`Esc Esc`)** anytime to stop immediately. Moving your physical mouse/keyboard or entering a macOS Secure Input (password) field also pauses Skyberga automatically.
 
+## Asking for Several Things at Once
+Type one request in the panel that crosses apps and sites ("fill in the form, tell Ana it is done, write it in my note") and the Bot does all of it, one step after another, without asking at each step.
+- **It waits for a slow screen** and tries again once when nothing was sent. If a step still does not work, the Bot reads the window and looks for another way.
+- **Pause keeps your place.** Continue goes on from the step that was next.
+- **Three seconds before sending or deleting for good.** It goes on by itself unless you press `Esc` or pause. Several sends in one request share one wait. If you ask only to write something, it stays written and is not sent.
+- **It never sends twice on a doubt.** When it cannot confirm that something went out, it stops and tells you instead of sending again.
+- **Scroll until you say so:** "keep scrolling until I say stop" goes on until you pause it, or the page ends.
+- A new request takes the place of what was left of the one before.
+- The Bot gets the names of the buttons and fields of the window in front, never passwords or what is typed in them. In the panel it still stops at the fixed lock.
+- Needs Act or Background, **Open and use apps** on, and an up-to-date Mexerica on the computer.
+
 ## Features Inside Skyberga
 - **Listen while you point** (on by default; settings already saved with it off keep it off): with the shortcut held, what you say becomes the text of the question, for you to check. It works once the microphone is allowed; pointing never asks for the permission.
 - **Point and Ask (`Ctrl+Shift`):** hold shortcut to click UI elements or drag a region (min `16×16` pt), drop up to **5 pins**, inspect crops (60 s TTL in memory), copy answers, or paste into the target (Act mode only, never into protected surfaces).

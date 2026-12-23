@@ -1,0 +1,241 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+// Work in several steps across apps. It keeps what is left to do, waits out a pause, gives a slow
+// screen time to catch up and stops only when it is done or no longer knows what happened.
+import { pauseFor } from './step-evidence.ts'
+
+import type { EndingKind, SkybergaHold } from './hold.ts'
+import type { SkybergaWork } from './work.ts'
+import type { WindowView } from './window-view.ts'
+import type { WorkStep } from './work-step.ts'
+import type { ToolOutcome, ToolRefusal } from '../../skyberga/live/live-transport.ts'
+import type { SkybergaGrant } from '../../../../../../packages/skyberga/src/v1.3.ts'
+
+/** `sent`: the action left for the window, whatever could be seen of it afterwards. */
+export type StepResult = { outcome: ToolOutcome; sent: boolean }
+export type StepReport = {
+  index: number
+  status: 'done' | 'unconfirmed' | 'failed' | 'uncertain' | 'cancelled'
+  reason?: ToolRefusal
+}
+export type WorkReport = {
+  work: string
+  status: 'running' | 'paused' | 'done' | 'failed' | 'uncertain' | 'cancelled' | 'stopped'
+  steps: StepReport[]
+  total: number
+  /** The window in front once it ended. */
+  screen: WindowView | null
+}
+
+type Deps = {
+  work: Pick<SkybergaWork, 'checkpoint' | 'signal' | 'paused'>
+  hold: Pick<SkybergaHold, 'wait'>
+  run: (
+    step: WorkStep,
+    grant: SkybergaGrant,
+    turnId: string,
+    signal: AbortSignal,
+  ) => Promise<StepResult>
+  /** Waits for the control a step names to show up. False when it never did. */
+  appears: (step: WorkStep, grant: SkybergaGrant, signal: AbortSignal) => Promise<boolean>
+  look: (grant: SkybergaGrant, signal: AbortSignal) => Promise<WindowView | null>
+}
+
+type Job = {
+  id: string
+  turnId: string
+  grant: SkybergaGrant
+  steps: readonly WorkStep[]
+  report: WorkReport
+  abort: AbortController
+  finished: Promise<void>
+}
+type Ending = Exclude<WorkReport['status'], 'running' | 'paused' | 'done'>
+
+/** Nothing was sent and the screen may only be late: a page still loading, an app coming up. */
+const MAY_BE_LATE: ReadonlySet<ToolRefusal> = new Set([
+  'target_changed',
+  'not_found',
+  'screen_unavailable',
+  'person_busy',
+  'live_paused',
+])
+const SCROLL_PAUSE_MS = 350
+const SCROLL_MAX_MS = 10 * 60_000
+
+const opens = ({ direct }: WorkStep) =>
+  direct?.action === 'open_app' || direct?.action === 'switch_app' || direct?.action === 'open_url'
+
+export function createStepWork(deps: Deps) {
+  let job: Job | null = null
+  /** The last text typed, and the sends nobody could confirm: neither is ever sent twice. */
+  let typed = ''
+  let doubtful = new Set<string>()
+  let session = ''
+
+  const sendKey = (step: WorkStep) => JSON.stringify([step.direct, step.selector, step.step, typed])
+
+  async function perform(current: Job, signal: AbortSignal): Promise<Ending | null> {
+    const cleared = new Set<EndingKind>()
+    /** Typing nobody could confirm since the last app was opened. */
+    let textInDoubt = false
+
+    for (const [index, step] of current.steps.entries()) {
+      const report = (status: StepReport['status'], reason?: ToolRefusal) => {
+        current.report.steps.push({ index, status, ...(reason && { reason }) })
+      }
+
+      if (step.ends && (textInDoubt || doubtful.has(sendKey(step)))) {
+        report('failed', textInDoubt ? 'unconfirmed' : 'already_handled')
+
+        return 'uncertain'
+      }
+      let late = false
+      const scrollUntil = performance.now() + SCROLL_MAX_MS
+
+      for (;;) {
+        const go = await deps.work.checkpoint(current.grant, signal)
+
+        if (!go) return 'stopped'
+        current.grant = go.grant
+        if (step.ends && !cleared.has(step.ends)) {
+          const kind = step.ends
+          const count = current.steps.slice(index).filter(({ ends }) => ends === kind).length
+          const held = await deps.hold.wait(current.grant, { kind, count }, signal)
+
+          if (!held) return 'stopped'
+          if (held === 'cancelled') {
+            report('cancelled')
+
+            return 'cancelled'
+          }
+          current.grant = held.grant
+          cleared.add(kind)
+        }
+        const { generation } = current.grant
+        const { outcome, sent } = await deps.run(step, current.grant, current.turnId, signal)
+
+        if (signal.aborted) {
+          if (sent) report('uncertain')
+          if (sent && step.ends) doubtful.add(sendKey(step))
+
+          return 'stopped'
+        }
+        if (step.keepsGoing && performance.now() < scrollUntil) {
+          const after = await deps.work.checkpoint(current.grant, signal)
+
+          if (!after) return 'stopped'
+          // A pause cuts the scroll in course, which is not the end of the page.
+          if (outcome.ok || after.grant.generation !== generation) {
+            await pauseFor(SCROLL_PAUSE_MS, signal)
+            continue
+          }
+        }
+        if (outcome.ok || (step.keepsGoing && outcome.reason === 'unconfirmed')) {
+          report('done')
+          if (opens(step)) textInDoubt = false
+          if (step.step?.action === 'type_text') typed = step.step.args.text
+          break
+        }
+        const { reason } = outcome
+
+        if (!sent || opens(step)) {
+          const after = await deps.work.checkpoint(current.grant, signal)
+
+          if (!after) return 'stopped'
+          // A pause cut it before anything was sent, so it is still the next step.
+          if (after.grant.generation !== generation) continue
+          if (!late && MAY_BE_LATE.has(reason)) {
+            late = true
+            if (await deps.appears(step, current.grant, signal)) continue
+          }
+          report('failed', reason)
+
+          return 'failed'
+        }
+        if (step.step?.action === 'type_text') {
+          typed = step.step.args.text
+          textInDoubt = true
+        }
+        if (reason === 'unconfirmed' && !step.ends) {
+          report('unconfirmed')
+          break
+        }
+        if (step.ends) doubtful.add(sendKey(step))
+        report('uncertain', reason)
+
+        return 'uncertain'
+      }
+    }
+
+    return null
+  }
+
+  async function finish(current: Job, signal: AbortSignal) {
+    const ending = await perform(current, signal).catch((): Ending => 'uncertain')
+    // Esc during the countdown also pauses: the answer does not wait for Continue.
+    const go = deps.work.paused() ? null : await deps.work.checkpoint(current.grant, signal)
+
+    if (go) current.report.screen = await deps.look(go.grant, signal).catch(() => null)
+    current.report.status = ending ?? 'done'
+  }
+
+  const reported = ({ report }: Job): WorkReport =>
+    structuredClone(
+      report.status === 'running' && deps.work.paused() ? { ...report, status: 'paused' } : report,
+    )
+
+  return {
+    /**
+     * Starts the steps, or returns the same work when the request is repeated. A new request from
+     * the person takes the place of what was left. Null while this turn's work is still running.
+     */
+    start(grant: SkybergaGrant, turnId: string, id: string, steps: readonly WorkStep[]) {
+      if (job?.id === id) return reported(job)
+      if (job?.report.status === 'running' && job.turnId === turnId) return null
+      const ended = deps.work.signal(grant.sessionId)
+
+      if (!ended) return null
+      if (session !== grant.sessionId) {
+        session = grant.sessionId
+        typed = ''
+        doubtful = new Set()
+      }
+      const previous = job
+
+      previous?.abort.abort()
+      // Only the person can ask for the same send again.
+      if (previous && previous.turnId !== turnId) doubtful = new Set()
+      const abort = new AbortController()
+      const next: Job = {
+        id,
+        turnId,
+        grant,
+        steps,
+        abort,
+        report: { work: id, status: 'running', steps: [], total: steps.length, screen: null },
+        finished: Promise.resolve(),
+      }
+
+      next.finished = (previous?.finished ?? Promise.resolve()).then(() =>
+        finish(next, AbortSignal.any([ended, abort.signal])),
+      )
+      job = next
+
+      return reported(next)
+    },
+    /** The report once the work ends, or how far it got when `ms` is up. */
+    async wait(id: string, ms: number): Promise<WorkReport | null> {
+      const current = job
+
+      if (current?.id !== id) return null
+      const timer = new AbortController()
+
+      await Promise.race([current.finished, pauseFor(ms, timer.signal)])
+      timer.abort()
+
+      return reported(current)
+    },
+  }
+}
+
+export type SkybergaStepWork = ReturnType<typeof createStepWork>

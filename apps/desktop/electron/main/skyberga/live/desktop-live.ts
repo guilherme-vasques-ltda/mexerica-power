@@ -32,6 +32,8 @@ import { sameScope } from './live-snapshot.ts'
 import { liveStepText } from './live-step-copy.ts'
 import { LiveFault } from './live-transport.ts'
 import { liveDirectFor } from '../../mexerica/skyberga/live-actions.ts'
+import { createStepHands } from '../../mexerica/skyberga/step-hands.ts'
+import { createStepWork } from '../../mexerica/skyberga/step-work.ts'
 import { permitsLive } from './live-preferences.ts'
 import { sightPause } from './live-surface.ts'
 import { createScreenPermission } from './live-screen-permission.ts'
@@ -109,9 +111,25 @@ export function registerDesktopLive(
       )
     },
   })
+  const direct = liveDirectFor(core)
+  const steps = createStepWork({
+    work: core.work,
+    hold: core.hold,
+    ...createStepHands({
+      allowAct: () => core.values().allowAct,
+      appsAllowed,
+      checkCapture: runtime.checkCapture,
+      metadata: driver.metadata,
+      snapshot: driver.snapshot,
+      direct,
+      submit: (intent, turnId) => runtime.submit(intent, turnId),
+      finishTurn: (grant, turnId) => runtime.finishTurn(grant, turnId),
+      signalFor: controller.signalFor.bind(controller),
+    }),
+  })
   const pointer = createLivePoint({ ink: core.ink, sessions: controller })
   const tool = createLiveToolBridge({
-    direct: liveDirectFor(core),
+    direct,
     context(grant) {
       const current = controller.grant()
       const access = allowed(grant)
@@ -294,6 +312,7 @@ export function registerDesktopLive(
       binding: core.active,
       current: core.current,
       ink: core.ink,
+      steps,
       cloudConsent: () =>
         core.sessionDecision().source === 'cloud' && core.sessionDecision().consent,
       prepareBrowser: driver.prepareBrowser,
