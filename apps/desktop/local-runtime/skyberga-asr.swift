@@ -40,7 +40,7 @@ private func dialects(for requested: String, supported: [String], region: String
 }
 
 /// Silence after the last new word that closes one request, with the microphone left open.
-private let utteranceGap: TimeInterval = 1.2
+private let utteranceGap: TimeInterval = 1.5
 /// A take that is being closed never waits longer than this for its last words.
 private let finishWait: TimeInterval = 2
 /// The most audio that waits in memory for the next request.
