@@ -24,6 +24,8 @@ export const queryKeys = {
     [...queryKeys.triggers(teamId), 'list', ...scope] as const,
   trigger: (teamId: string, triggerId: string) =>
     [...queryKeys.triggers(teamId), 'detail', triggerId] as const,
+  triggerItems: (teamId: string, triggerId: string) =>
+    [...queryKeys.triggers(teamId), 'items', triggerId] as const,
   visualDesigns: (teamId: string) => [...queryKeys.team(teamId), 'designs'] as const,
   visualDesign: (teamId: string, id: string) => [...queryKeys.visualDesigns(teamId), id] as const,
   visualMap: (teamId: string, id: string) =>

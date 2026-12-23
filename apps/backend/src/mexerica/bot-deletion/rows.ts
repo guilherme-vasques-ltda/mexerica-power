@@ -66,6 +66,7 @@ export const BY_SESSION: Record<string, string> = {
   mexerica_scheduled_checks: 'sessionId',
   mexerica_slack_decision_reconcile_jobs: 'sessionId',
   mexerica_turn_pauses: 'sessionId',
+  mexerica_trigger_items: 'sessionId',
   permission_grant_proposals: 'sessionId',
   slack_agent_threads: 'sessionId',
   slack_reply_feedback: 'sessionId',

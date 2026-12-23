@@ -23,6 +23,7 @@ export const TRIGGER_CONFIG = [
   'expiresAt',
   'timeoutSeconds',
   'stopPoints',
+  'itemJobs',
   'minIntervalSeconds',
   'payloadFilters',
   'webhookAuthMode',

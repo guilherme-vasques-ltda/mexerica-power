@@ -17137,6 +17137,9 @@
                                   "type": "string"
                                 }
                               },
+                              "itemJobs": {
+                                "type": "boolean"
+                              },
                               "minIntervalSeconds": {
                                 "type": "number"
                               },
@@ -17220,6 +17223,9 @@
                                 "items": {
                                   "type": "string"
                                 }
+                              },
+                              "itemJobs": {
+                                "type": "boolean"
                               },
                               "minIntervalSeconds": {
                                 "type": "number"

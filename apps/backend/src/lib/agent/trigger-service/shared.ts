@@ -40,6 +40,7 @@ export type CreateTriggerInput = {
   expiresAt?: Date
   timeoutSeconds?: number
   stopPoints?: string[]
+  itemJobs?: boolean
   /** Idempotency key: creating again with the same key returns the existing trigger. */
   dedupeKey?: string
   /** Ordinary trigger creation defaults to enabled. */
@@ -71,6 +72,7 @@ export type UpdateTriggerPatch = {
   timeoutSeconds?: number | null
   /** An empty list removes the points. */
   stopPoints?: string[]
+  itemJobs?: boolean
   /** An empty list removes the rules. */
   payloadFilters?: unknown
   /** Webhook only: optional authentication pinning ('auto' by default). */
@@ -221,6 +223,7 @@ export function serializeTrigger(
     ...rest,
     timeoutSeconds: rest.timeoutSeconds ?? null,
     stopPoints: rest.stopPoints ?? [],
+    itemJobs: rest.itemJobs ?? false,
     ...(rest.scheduledGate
       ? {
           scheduledGate: sanitizeScheduledGateForRead(rest.scheduledGate, {

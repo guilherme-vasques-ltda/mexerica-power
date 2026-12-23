@@ -290,6 +290,10 @@ export const agentApi = {
     window.api.agentCreateTrigger(input, teamId),
   agentRunTrigger: (triggerId: string, requestId: string, teamId?: string) =>
     window.api.agentRunTrigger(triggerId, requestId, teamId),
+  agentTriggerItems: (triggerId: string, teamId?: string) =>
+    window.api.agentTriggerItems(triggerId, teamId),
+  agentTriggerItemAgain: (triggerId: string, itemId: string, again: boolean, teamId?: string) =>
+    window.api.agentTriggerItemAgain(triggerId, itemId, again, teamId),
   agentDeleteTrigger: (triggerId: string, teamId?: string) =>
     window.api.agentDeleteTrigger(triggerId, teamId),
 }

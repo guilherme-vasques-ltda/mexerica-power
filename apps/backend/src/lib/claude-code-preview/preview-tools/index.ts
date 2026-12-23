@@ -36,6 +36,7 @@ import { calendlyToolModule } from '@/mexerica/calendly/tools'
 import { driveToolModule } from '@/mexerica/drive/tools'
 import { checkOwnReads } from '@/mexerica/outside-check/own-tools'
 import { guardProjectReads } from '@/mexerica/plugins/turn-guard'
+import { itemJobToolModule } from '@/mexerica/item-jobs/tool'
 import { leanToolModules } from '@/mexerica/lean-tools'
 import { linearToolModuleFor } from '@/mexerica/linear/tools'
 import { ownerDmTurn } from '@/mexerica/memory-control/owner-dm-turn'
@@ -207,7 +208,8 @@ type ModuleFactory = (ctx: PreviewToolContext) => Promise<PreviewToolModule>
 // AI SDK adaptation above.
 export const EXTRA_MODULES: ModuleFactory[] = [
   () => Promise.resolve(sessionResourceToolModule()),
-  () => Promise.resolve(threadToolModule()),
+  // Mexerica: where an automation opens one job per item, create_thread also takes the item (MEP-1783).
+  (ctx) => itemJobToolModule(ctx, threadToolModule()),
   async (ctx) => channelToolModule((await channelsOf(ctx.sessionId)).length > 0),
   () => Promise.resolve(reactionToolModule()),
   () => Promise.resolve(channelInviteToolModule()),

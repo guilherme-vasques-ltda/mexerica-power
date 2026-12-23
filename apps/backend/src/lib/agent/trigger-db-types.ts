@@ -114,6 +114,8 @@ export type AgentTrigger = {
   timeoutSeconds?: number
   /** Mexerica (MEP-1782): where its owner asked the Bot to stop and ask first. */
   stopPoints?: string[]
+  /** Mexerica (MEP-1783): each run opens one job per item and skips what it already handled. */
+  itemJobs?: boolean
   /** Idempotency key for automation callers: create with the same key returns the existing trigger. */
   dedupeKey?: string
   /**

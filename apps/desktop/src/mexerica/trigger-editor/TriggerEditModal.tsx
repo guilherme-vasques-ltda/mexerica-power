@@ -12,6 +12,7 @@ import { clockLabel, useClockPresentation } from '../clock-format/preference'
 import { ModalBody, ModalFooter } from '../dialog/ModalLayout'
 import { triggerAnomalyLabel } from './anomalyLabel'
 import {
+  canEditItemJobs,
   canEditStopPoints,
   canEditTimeout,
   initialTriggerDraft,
@@ -26,6 +27,7 @@ import { triggerQuery, useUpdateTrigger } from './queries'
 import { RunTriggerButton } from './RunTriggerButton'
 import { TriggerExpiryFields } from './TriggerExpiryFields'
 import { TriggerScheduleFields } from './TriggerScheduleFields'
+import { TriggerItemJobsField } from './TriggerItemJobsField'
 import { TriggerStopPointsField } from './TriggerStopPointsField'
 import { useReadsGateEditor } from './useReadsGateEditor'
 
@@ -204,7 +206,7 @@ function TriggerEditForm({
     >
       <ModalBody>
         <form ref={formElement} id={form} noValidate onSubmit={submit} className="text-sm">
-          <fieldset className="space-y-4" disabled={mutation.isPending}>
+          <fieldset className="min-w-0 space-y-4" disabled={mutation.isPending}>
             <label className="block space-y-1 text-secondary">
               <span>{t('Name')}</span>
               <input
@@ -250,6 +252,17 @@ function TriggerEditForm({
                   setInvalid(undefined)
                   setDraft({ ...draft, stopPoints })
                 }}
+              />
+            )}
+            {canEditItemJobs(trigger) && (
+              <TriggerItemJobsField
+                teamId={teamId}
+                triggerId={trigger.id}
+                value={draft.itemJobs}
+                saved={trigger.itemJobs === true}
+                disabled={mutation.isPending}
+                onChange={(itemJobs) => setDraft({ ...draft, itemJobs })}
+                onOpenConversation={onOpenConversation}
               />
             )}
             {trigger.triggerType === 'cron' && (

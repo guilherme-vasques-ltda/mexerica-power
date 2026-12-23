@@ -16,6 +16,7 @@ import { mayDeliverBotTopicRelay } from '@/mexerica/bot-topics/relay-authorizati
 import { resolveBotTopicRoot } from '@/mexerica/bot-topics/root'
 import { standingEmptyReplyNotes } from '@/mexerica/empty-reply/standing'
 import { scheduleIdleWarmCompactionAfterTurn } from '@/mexerica/idle-compaction/schedule'
+import { noteItemJobFailed } from '@/mexerica/item-jobs/store'
 import { isPublicSearchNotice } from '@/mexerica/engine/public-search-notice'
 import { claimReadsDelivery, readsFireStands } from '@/mexerica/scheduled-gate/reads/delivery'
 import { filterAutomaticFollowups } from '@/mexerica/todo-policy/continuation'
@@ -444,6 +445,10 @@ export async function reportUndelivered(
   error?: unknown,
 ): Promise<void> {
   await recordFailedFires(error, messages)
+  await noteItemJobFailed(
+    data.targetSessionId,
+    messages.map(({ id }) => id),
+  )
   for (const message of messages) {
     const senderId = message.metadata?.sourceSessionId
 

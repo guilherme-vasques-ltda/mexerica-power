@@ -7,6 +7,7 @@ import { dispatcherModule } from '@/lib/claude-code-preview/preview-tools/antigr
 import { logEvent } from '@/lib/observability'
 import { BERGA_ALWAYS_LOADED, alwaysLoaded } from '@/mexerica/berga/always-loaded'
 import { leaderTools } from '@/mexerica/berga/tools'
+import { CHECK_ITEMS_TOOL } from '@/mexerica/item-jobs/tool-name'
 
 import type { PreviewToolModule } from '@/lib/claude-code-preview/preview-tool-context'
 
@@ -33,6 +34,7 @@ export const EAGER_TOOLS: ReadonlySet<string> = new Set([
   'memory_get',
   'render_artifact',
   'create_thread',
+  CHECK_ITEMS_TOOL,
 ])
 
 const DESCRIPTION =

@@ -17,6 +17,10 @@ export const MAX_STOP_POINT_CHARS = 200
 export const canEditStopPoints = (trigger: AgentTrigger) =>
   trigger.stopPoints !== undefined && trigger.timeoutEditable !== false
 
+/** Needs a run of its own, too; a server that does not know it sends nothing. */
+export const canEditItemJobs = (trigger: AgentTrigger) =>
+  trigger.itemJobs !== undefined && trigger.timeoutEditable !== false
+
 /** One point per line, as the server keeps them: no blanks and no repeats. */
 export function stopPointLines(text: string): string[] {
   const points = new Map<string, string>()
@@ -43,6 +47,7 @@ export function initialTriggerDraft(trigger: AgentTrigger) {
       seconds == null ? 'default' : TIMEOUT_PRESETS.includes(seconds) ? String(seconds) : 'custom',
     customSeconds: seconds == null ? '' : String(seconds),
     stopPoints: (trigger.stopPoints ?? []).join('\n'),
+    itemJobs: trigger.itemJobs ?? false,
   }
 }
 
@@ -115,6 +120,8 @@ export function triggerEditPatch(
       return { problem: 'stopPoints' }
     if (points.join('\n') !== before.stopPoints) patch.stopPoints = points
   }
+  if (canEditItemJobs(trigger) && draft.itemJobs !== before.itemJobs)
+    patch.itemJobs = draft.itemJobs
 
   return { patch }
 }
