@@ -1,5 +1,8 @@
 import { locale, t } from '../../i18n/index.ts'
 
+import { categoryOf } from './catalog-categories.ts'
+
+import type { PluginCategoryId } from './catalog-categories.ts'
 import type { CatalogAuthState, CatalogService, queryCatalogCards } from './contract.ts'
 
 export function authLabel(state: CatalogAuthState) {
@@ -81,6 +84,50 @@ const ownWords = (): Record<string, string> => ({
   canva: t('Designs and images.'),
 })
 
+/** What a category's services are for, the same words as on iOS and Android. */
+function categoryLine(category: PluginCategoryId | null): string {
+  switch (category) {
+    case 'messaging':
+      return t('Messages and email.')
+    case 'project-management':
+      return t('Tasks and projects.')
+    case 'document':
+      return t('Files and documents.')
+    case 'design':
+      return t('Designs and images.')
+    case 'meetings':
+      return t('Meetings and calendar.')
+    case 'sales':
+      return t('Customers and sales.')
+    case 'research':
+      return t('Web search and data.')
+    case 'social':
+      return t('Social networks and posts.')
+    case 'media':
+      return t('Video, audio and music.')
+    case 'maps':
+      return t('Maps, places and weather.')
+    case 'finance':
+      return t('Payments and accounting.')
+    case 'ai':
+      return t('AI models and tools.')
+    case 'source-control':
+      return t('Code and repositories.')
+    case 'infrastructure':
+      return t('Cloud services.')
+    case 'observability':
+      return t('Errors and metrics.')
+    case 'databases':
+      return t('Data and databases.')
+    case 'networking':
+    case 'compliance':
+    case 'custom':
+    case 'yours':
+    case null:
+      return t('One more service your Bots can use.')
+  }
+}
+
 function describe(slug: string): string | null {
   const words = ownWords()
 
@@ -89,17 +136,21 @@ function describe(slug: string): string | null {
 
 /**
  * The line under a catalog service's name, always in the app's language: our own words when we
- * have them; else, in English only, the service's own description from the catalog; else nothing,
- * since the category's title already says what it is for.
+ * have them; else, in English only, the service's own description from the catalog; else what its
+ * category is for, so no card is left without a line.
  */
 export function catalogServiceText(
-  service: Pick<CatalogService, 'slug' | 'authState'> & { description?: string },
+  service: Pick<CatalogService, 'slug' | 'authState'> & {
+    description?: string
+    category?: string
+  },
   language: string = locale,
 ): string {
   return (
     describe(service.slug) ??
     ((language === 'en' && service.description?.trim()) || null) ??
-    (service.authState === 'needs_setup' ? authLabel(service.authState) : '')
+    (service.authState === 'needs_setup' ? authLabel(service.authState) : null) ??
+    categoryLine(categoryOf(service.slug, service.category))
   )
 }
 

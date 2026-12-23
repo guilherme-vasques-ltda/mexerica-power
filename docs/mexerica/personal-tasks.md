@@ -28,6 +28,17 @@ for a deleted team or a due account; it also closes writes for a due account
 before that account's identity is gone. Lists and notes are not included in the
 team ZIP or its reconnect checklist.
 
+Time set aside for a task (`blocks`) lives in the same document, so a task and its
+time change in one write, and one erasure removes both. It is on by default and
+announced as the `blocks` feature; `MEXERICA_PERSONAL_TASKS_BLOCKS=false` hides and
+refuses only it, without deleting what was saved. Completing a task closes its time up
+to today, in the zone each one was set in, and removes what was ahead; archiving skips
+it; reopening on the same day brings today's back; deleting the task removes it. A
+finished occurrence of a repeating task takes the time set before the next one. The
+limit is 500 per list; finished time older than 90 days makes room for new. A server
+from before this feature keeps tasks working but drops the reserved time of a list it
+writes to, which matters only when rolling a server back. An older app ignores it.
+
 The pilot does not queue edits offline. A missing write response can be retried
 with the same operation from the open page. When a refresh fails temporarily,
 the open page keeps its draft in memory for the same server, account and team,
@@ -36,4 +47,5 @@ successful refresh. An access denial or scope change clears the draft and list.
 Before offering offline edits, add
 an account-scoped, protected local store with a durable outbox; then verify
 restart, lost responses, reconciliation, logout and missing system protection.
-There are no agent, calendar, notification or external-account side effects.
+There are no notification or external-account side effects, and reserved time never
+starts a Bot or an automation.

@@ -110,6 +110,7 @@ final class MexericaTurnPauseUITests: XCTestCase {
         app = XCUIApplication()
         app.launchArguments = ["-preview-home", "-preview-no-push", "-open-links",
                                "https://web.mexerica.app/teams/64b5f1c2e4b0a1d2c3e4f5a6/agent/\(session)"] + language
+            + ["-AppleInterfaceStyle", appearance == .dark ? "Dark" : "Light"]
         app.launchEnvironment = ["NUPHOS_PREVIEW_RESPONSES": responses.path, "NUPHOS_PREVIEW_REQUESTS": sent.path]
         app.launch()
     }

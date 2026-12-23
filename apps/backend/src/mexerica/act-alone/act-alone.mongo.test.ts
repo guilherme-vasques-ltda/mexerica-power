@@ -18,6 +18,7 @@ import { teams, users } from '@/lib/identity/shared'
 import { BERGA_SOURCE } from '../berga/marker'
 import { createBergaRoutes } from '../berga/routes'
 import { botAvatar } from '../chat-settings/catalog-bot'
+import { markSuspectTurn, suspectTurns } from '../outside-check/suspect-turn'
 import { personalAreasToolModule } from '../personal-areas-tools'
 import { opId, services } from '../personal-areas-tools/run-shared'
 
@@ -322,6 +323,16 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('what can be undone needs no card
     expect(await mayActAlone(turn(BOT), 'note')).toBe(false)
     await agentConversations().updateOne({ sessionId: BOT }, { $set: { voiceTurn: true } as never })
     expect(await all(turn(BOT))).toEqual(every(false))
+  })
+
+  test('a reply that read a hidden order asks, in Berga and in a Bot', async () => {
+    for (const sessionId of [BERGA, BOT]) {
+      expect(await may(turn(sessionId), 'note')).toBe(true)
+      await markSuspectTurn(sessionId)
+      expect(await may(turn(sessionId), 'note')).toBe(false)
+      await suspectTurns().deleteOne({ _id: sessionId })
+      expect(await may(turn(sessionId), 'note')).toBe(true)
+    }
   })
 
   test('a turn that read something from outside asks, and only that turn', async () => {
