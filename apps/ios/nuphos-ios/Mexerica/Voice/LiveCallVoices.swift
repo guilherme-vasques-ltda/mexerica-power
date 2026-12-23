@@ -141,6 +141,9 @@ struct LiveCallVoiceSheet: View {
                 Picker("Voice", selection: Binding(get: { current }, set: { picked in Task { await voices.pickVoice(picked) } })) {
                     ForEach(options.voices + (options.voices.contains(current) ? [] : [current]), id: \.self) { Text(SpeechVoices.label($0)).tag($0) }
                 }
+                // The section's title already says it; the label stays for VoiceOver.
+                .labelsHidden()
+                .frame(maxWidth: .infinity, alignment: .leading)
                 .disabled(voices.saving != nil)
             } else if voices.failed {
                 Text("Could not load the voices").foregroundStyle(Theme.attention)

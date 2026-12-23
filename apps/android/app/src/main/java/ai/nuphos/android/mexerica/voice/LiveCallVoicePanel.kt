@@ -63,7 +63,7 @@ internal fun LiveCallVoiceChoices(pace: LiveCall.Pace?, voices: LiveCallVoices, 
         val voice = voices.voice
         when {
             options != null && voice != null -> {
-                Choice(R.string.mexerica_live_voice, voice, options.voices, SpeechVoices::label, voices.saving == null, "mexerica-live-next-voice") {
+                Choice(null, voice, options.voices, SpeechVoices::label, voices.saving == null, "mexerica-live-next-voice") {
                     scope.launch { voices.pickVoice(it) }
                 }
                 Note(if (voices.own) R.string.mexerica_live_voice_next_bot else R.string.mexerica_live_voice_next_usual, "mexerica-live-voice-note")
