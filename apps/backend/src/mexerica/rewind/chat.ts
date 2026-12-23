@@ -10,7 +10,7 @@ import { isRewindable } from './rules'
 import { serializeRewinds } from './view'
 
 import type { Rewindable } from './rules'
-import type { AgentConversation } from '@/lib/agent/db/shared'
+import type { AgentConversation, AgentMessage } from '@/lib/agent/db/shared'
 import type { ClientSession } from 'mongodb'
 
 /**
@@ -31,6 +31,12 @@ export async function botOfChat(chat: AgentConversation): Promise<Rewindable | n
 
   return bot && isRewindable(bot, linked) ? bot : null
 }
+
+/** One of the Bot's replies: in a chat, its own post there. */
+export const isReply = (message: AgentMessage, bot?: Rewindable) =>
+  bot
+    ? message.metadata?.sender.type === 'agent' && message.metadata.sender.id === bot.sessionId
+    : message.role === 'assistant'
 
 /** Whether every message after `index` is the owner's, this Bot's, or the server's own. */
 export async function onlyTheirs(
