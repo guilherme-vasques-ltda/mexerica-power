@@ -18,6 +18,7 @@ import {
   useMeetingSummary,
   withMeetingSummary,
 } from './meetingSummaryStore'
+import { SharedComputerNote } from './SharedComputerNote'
 
 import type { NoteFields, NotesScope } from '../personal-notes/contract'
 
@@ -113,6 +114,7 @@ export function MeetingSummaryLine({
               : t('Create summary')}
         </Button>
       )}
+      {available && state?.status !== 'ready' && <SharedComputerNote scope={scope} />}
     </div>
   )
 }
@@ -170,7 +172,12 @@ export function MeetingNextSteps({
 
           return (
             <li key={`${String(index)}-${step.text}`} className="flex items-center gap-2 py-1">
-              <span className="min-w-0 flex-1 text-[13px] text-main">{step.text}</span>
+              <span className="min-w-0 flex-1 text-[13px] text-main">
+                {step.text}
+                {step.quote && (
+                  <span className="block text-[12px] text-secondary">{step.quote}</span>
+                )}
+              </span>
               <Button
                 size="xs"
                 variant="ghost"

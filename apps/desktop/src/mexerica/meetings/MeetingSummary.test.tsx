@@ -45,6 +45,7 @@ const { body: recorded } = buildMeetingNote({
 })
 let note: Note
 let supported = true
+let shared: boolean | undefined
 let answer: () => Promise<NotesReply>
 let asked: string[] = []
 let writes = 0
@@ -54,6 +55,8 @@ const ok = (value: unknown): NotesReply => ({ ok: true, value })
 async function server(_: NotesScope, request: NotesRequest): Promise<NotesReply> {
   if (request.kind === 'capability')
     return ok({ personalNotes: true, version: 1, ...(supported ? { meetingSummary: 1 } : {}) })
+  if (request.kind === 'summary-computer')
+    return shared === undefined ? { ok: false, status: 404 } : ok({ sharedComputer: shared })
   if (request.kind === 'summarize') {
     asked.push(request.transcript)
 
@@ -159,6 +162,7 @@ beforeEach(async () => {
     updatedAt: at,
   }
   supported = true
+  shared = undefined
   asked = []
   writes = 0
   tasks.length = 0
@@ -245,10 +249,32 @@ test('an older server shows no summary button, and a plain note never does', asy
   assert.equal(button('Create summary'), undefined)
 })
 
+test('says before anything is sent that a shared computer may read it, and only then', async () => {
+  const line = /may go to Claude on a shared computer/
+
+  for (const [value, said] of [
+    [true, true],
+    [false, false],
+    [undefined, false],
+  ] as const) {
+    shared = value
+    await open()
+    assert.ok(button('Create summary'))
+    assert.equal(line.test(page.textContent ?? ''), said)
+    assert.equal(asked.length, 0)
+    await act(() => root?.unmount())
+    queryClient.clear()
+  }
+})
+
 test('a next step becomes one task, and only on a click', async () => {
   await open()
   await press('Create summary')
   assert.equal(tasks.length, 0)
+  assert.match(
+    page.querySelector('section[aria-label="Next steps"]')?.textContent ?? '',
+    /“Eu envio a planilha amanhã”/,
+  )
   await press('Create task: Enviar a planilha')
   assert.equal(tasks.length, 1)
   const [request] = tasks

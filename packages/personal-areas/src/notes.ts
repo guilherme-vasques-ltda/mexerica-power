@@ -30,7 +30,8 @@ export type NotesRequest =
   | { kind: 'read'; id: string }
   | { kind: 'search'; query: string }
   | { kind: 'apply'; operation: NotesOperation }
-  /** Only to a server that announces `meetingSummary`. */
+  /** Both only to a server that announces `meetingSummary`. */
+  | { kind: 'summary-computer' }
   | { kind: 'summarize'; transcript: string; locale: string }
 export type NotesReply = { ok: true; value: unknown } | { ok: false; status: number; code?: string }
 

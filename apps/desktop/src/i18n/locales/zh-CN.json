@@ -10339,6 +10339,7 @@
   "The token in it is shown once and we keep no copy. To cut access off later, scale the deployment to zero — that is instant and does not need us.": "其中的令牌仅显示一次，我们不会保留副本。如需之后切断访问，将该 Deployment 缩容为零即可，立即生效，无需我们参与。",
   "The token-creator grant this account needs isn't offered here — it goes on the account itself, in the next step.": "此账号所需的 token-creator 授权不在这里提供；它要设置在账号本身上，将在下一步处理。",
   "The tool stopped waiting. Nothing was run.": "工具已停止等待，未执行任何操作。",
+  "The transcript may go to Claude on a shared computer.": "转写内容可能会发送给共享电脑上的 Claude。",
   "The trash is empty": "回收站是空的",
   "The trust agency you create is exactly what Nuphos can do in your account — note its name, it goes in the last step.": "你创建的信任委托决定了 Nuphos 能在你的账号中做什么。请记下它的名称，最后一步会用到。",
   "The tunnel carries bytes; it does not authenticate to Kubernetes. Run this to create a persistent ServiceAccount credential with cluster-admin access, then paste the kubeconfig it prints. Full access is required for resource management, terminals, port forwarding, and actions by Bots and tasks. Nuphos still applies your permission and confirmation settings before privileged actions. Delete the ServiceAccount Secret to revoke access.": "隧道只负责传输数据，不向 Kubernetes 进行身份验证。请运行此命令创建具有 cluster-admin 权限的持久 ServiceAccount 凭证，然后粘贴其输出的 kubeconfig。资源管理、终端、端口转发以及 Bot 和工作执行的操作都需要完整权限。在执行特权操作之前，Nuphos 仍会应用你的权限和确认设置。删除该 ServiceAccount Secret 即可撤销访问。",

@@ -216,6 +216,7 @@ Object.assign(window, {
     mexericaPersonalNotes: (_: unknown, request: { kind: string; id?: string; query?: string }) => {
       if (request.kind === 'capability')
         return ok({ personalNotes: true, version: 1, noteExtras: 1, meetingSummary: 1 })
+      if (request.kind === 'summary-computer') return ok({ sharedComputer: params.has('shared') })
       if (request.kind === 'summarize')
         return params.get('summary') === 'none'
           ? Promise.resolve({ ok: false, status: 409, code: 'meeting_summary_no_model' })

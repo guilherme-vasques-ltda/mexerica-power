@@ -58,6 +58,8 @@ export function personalNotes(scope: NotesScope, request: NotesRequest): Promise
         : refuse
     case 'apply':
       return areaRequest('personal-notes', scope, 'apply', request.operation)
+    case 'summary-computer':
+      return areaRequest('personal-notes', scope, 'meeting-summary')
     case 'summarize':
       return typeof request.transcript === 'string' && typeof request.locale === 'string'
         ? summarize(scope, request.transcript, request.locale)

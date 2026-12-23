@@ -149,6 +149,17 @@ export function usePersonalNotesEnabled(teamId: string, userId: string): boolean
   return useQuery(notesCapabilityQuery(notesScope(teamId, userId)), queryClient).data != null
 }
 
+/** An older server has no answer, and then nothing is said. */
+export const summaryComputerQuery = (scope: NotesScope) => ({
+  queryKey: [...notesKeys.all(scope), 'summary-computer'] as const,
+  queryFn: async () => {
+    const reply = await notesCall(scope, { kind: 'summary-computer' })
+
+    return (reply as { sharedComputer?: unknown } | null)?.sharedComputer === true
+  },
+  retry: false,
+})
+
 export const notesListQuery = (scope: NotesScope) => ({
   queryKey: notesKeys.list(scope),
   queryFn: async () => summaries(await notesCall(scope, { kind: 'list' })),

@@ -8,6 +8,7 @@ import { t } from '../../i18n'
 import { useLocalMeetingPhase } from './localMeetingHooks'
 import { cancelLocalMeeting, startLocalMeeting } from './localMeetingSession'
 import { readMeetingSummaryPref, saveMeetingSummaryPref } from './meetingSummaryPref'
+import { SharedComputerNote } from './SharedComputerNote'
 
 import type { NotesScope } from '../personal-notes/contract'
 
@@ -128,6 +129,7 @@ export function LocalMeetingSetup({
             <span className="block text-[12px] text-secondary">
               {t('Your AI reads the transcript and writes the summary, decisions and next steps.')}
             </span>
+            <SharedComputerNote scope={scope} />
           </label>
         </div>
       )}
