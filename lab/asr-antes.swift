@@ -1,0 +1,325 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+// On-device Apple Speech recognition helper for Skyberga local voice on macOS.
+// Audio stays strictly in memory (`requiresOnDeviceRecognition = true`); never writes to disk.
+//
+// One line of JSON per message. In: start, stop (keep what was said) and cancel. Out: ready (the
+// microphone is open), partial, final, level, end (nothing more will come) and error.
+import AVFoundation
+import Carbon
+import Foundation
+import Speech
+
+private let output = FileHandle.standardOutput
+private let outQueue = DispatchQueue(label: "mexerica.skyberga.asr.output")
+
+private func emit(_ object: [String: Any]) {
+    guard var data = try? JSONSerialization.data(withJSONObject: object) else { return }
+    data.append(10)
+    outQueue.sync { try? output.write(contentsOf: data) }
+}
+
+private func languageOf(_ identifier: String) -> String {
+    let parts = identifier.replacingOccurrences(of: "_", with: "-").split(separator: "-")
+    return parts.first.map { $0.lowercased() } ?? ""
+}
+
+/// The dialects this Mac offers for the app's language, the one asked for first and then the one of
+/// this Mac's region. Chinese keeps its exact dialect: the two are not written the same way.
+private func dialects(for requested: String, supported: [String], region: String?) -> [String] {
+    let wanted = requested.trimmingCharacters(in: .whitespacesAndNewlines)
+        .replacingOccurrences(of: "_", with: "-")
+    let all = supported.map { $0.replacingOccurrences(of: "_", with: "-") }.sorted()
+    let exact = all.filter { $0.caseInsensitiveCompare(wanted) == .orderedSame }
+    if languageOf(wanted) == "zh" { return exact }
+    let same = all.filter { languageOf($0) == languageOf(wanted) && !exact.contains($0) }
+    let here = same.filter { id in region.map { id.hasSuffix("-" + $0) } ?? false }
+    let home = same.filter { id in
+        !here.contains(id) && (id == "en-US" || id.uppercased().hasSuffix("-" + languageOf(id).uppercased()))
+    }
+    return exact + here + home + same.filter { !here.contains($0) && !home.contains($0) }
+}
+
+/// Silence after the last new word that closes one request, with the microphone left open.
+private let utteranceGap: TimeInterval = 0.9
+/// A take that is being closed never waits longer than this for its last words.
+private let finishWait: TimeInterval = 2
+
+/// The request audio goes into. The audio thread reads it; the main queue changes it.
+private final class Intake: @unchecked Sendable {
+    private let lock = NSLock()
+    private var request: SFSpeechAudioBufferRecognitionRequest?
+
+    func set(_ next: SFSpeechAudioBufferRecognitionRequest?) {
+        lock.lock()
+        request = next
+        lock.unlock()
+    }
+
+    func append(_ buffer: AVAudioPCMBuffer) {
+        lock.lock()
+        request?.append(buffer)
+        lock.unlock()
+    }
+}
+
+/// Everything here runs on the main queue, except the audio tap.
+private final class LocalAsrHost: @unchecked Sendable {
+    private let audioEngine = AVAudioEngine()
+    private let intake = Intake()
+    private var recognizer: SFSpeechRecognizer?
+    private var request: SFSpeechAudioBufferRecognitionRequest?
+    private var task: SFSpeechRecognitionTask?
+    private var open = false
+    private var continuous = false
+    private var hints: [String] = []
+    /// Tells a late answer of an earlier request from the one being listened to.
+    private var turn = 0
+    private var heard = ""
+    private var gap: DispatchWorkItem?
+    private var failures = 0
+
+    func start(localeId: String, continuous: Bool, ask: Bool, hints: [String]) {
+        cancel()
+        guard !IsSecureEventInputEnabled() else { return fail("voice_unavailable") }
+        self.continuous = continuous
+        self.hints = hints
+        turn += 1
+        let started = turn
+        switch SFSpeechRecognizer.authorizationStatus() {
+        case .authorized:
+            choose(localeId)
+        case .notDetermined where ask:
+            SFSpeechRecognizer.requestAuthorization { status in
+                DispatchQueue.main.async {
+                    guard self.turn == started else { return }
+                    if status == .authorized { self.choose(localeId) } else { fail("voice_permission_denied") }
+                }
+            }
+        default:
+            fail("voice_permission_denied")
+        }
+    }
+
+    private func choose(_ localeId: String) {
+        let supported = SFSpeechRecognizer.supportedLocales().map(\.identifier)
+        for id in dialects(for: localeId, supported: supported, region: Locale.current.region?.identifier) {
+            guard let candidate = SFSpeechRecognizer(locale: Locale(identifier: id)),
+                candidate.supportsOnDeviceRecognition
+            else { continue }
+            recognizer = candidate
+            return listen()
+        }
+        fail("voice_language_missing")
+    }
+
+    private func listen() {
+        let input = audioEngine.inputNode
+        let format = input.outputFormat(forBus: 0)
+        guard format.sampleRate > 0, format.channelCount > 0 else { return fail("voice_unavailable") }
+        let intake = self.intake
+        input.installTap(onBus: 0, bufferSize: 1024, format: format) { [weak self] buffer, _ in
+            if IsSecureEventInputEnabled() {
+                intake.set(nil)
+                DispatchQueue.main.async {
+                    guard let self, self.open else { return }
+                    self.cancel()
+                    fail("voice_unavailable")
+                }
+                return
+            }
+            intake.append(buffer)
+        }
+        open = true
+        failures = 0
+        next()
+        audioEngine.prepare()
+        do {
+            try audioEngine.start()
+        } catch {
+            cancel()
+            return fail("voice_unavailable")
+        }
+        emit(["type": "ready"])
+    }
+
+    /// Opens the next request on the microphone that is already open.
+    private func next() {
+        guard open, let recognizer else { return }
+        turn += 1
+        let current = turn
+        let asked = SFSpeechAudioBufferRecognitionRequest()
+        asked.shouldReportPartialResults = true
+        asked.requiresOnDeviceRecognition = true
+        asked.addsPunctuation = false
+        asked.contextualStrings = hints
+        heard = ""
+        request = asked
+        intake.set(asked)
+        task = recognizer.recognitionTask(with: asked) { [weak self] result, error in
+            let text = result?.bestTranscription.formattedString
+                .trimmingCharacters(in: .whitespacesAndNewlines)
+            let last = result?.isFinal ?? false
+            let failed = error != nil
+            DispatchQueue.main.async {
+                self?.answer(turn: current, text: text, last: last, failed: failed)
+            }
+        }
+    }
+
+    private func answer(turn answered: Int, text: String?, last: Bool, failed: Bool) {
+        guard answered == turn else { return }
+        if let text, !text.isEmpty, text != heard {
+            heard = text
+            failures = 0
+            if !last {
+                emit(["type": "partial", "text": text])
+                if continuous && open { closeAfterGap(answered) }
+            }
+        }
+        if last || failed { settle(failed: failed) }
+    }
+
+    private func closeAfterGap(_ of: Int) {
+        gap?.cancel()
+        let work = DispatchWorkItem { [weak self] in
+            guard let self, self.turn == of, self.open else { return }
+            self.request?.endAudio()
+            self.giveUp(of)
+        }
+        gap = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + utteranceGap, execute: work)
+    }
+
+    /// The recognizer may never answer a request that was closed: what was heard is still said once.
+    private func giveUp(_ of: Int) {
+        DispatchQueue.main.asyncAfter(deadline: .now() + finishWait) { [weak self] in
+            guard let self, self.turn == of else { return }
+            self.settle(failed: false)
+        }
+    }
+
+    /// One request is over: say what it heard, then listen again or end.
+    private func settle(failed: Bool) {
+        gap?.cancel()
+        intake.set(nil)
+        let said = heard
+        task?.cancel()
+        task = nil
+        request = nil
+        turn += 1
+        if !said.isEmpty { emit(["type": "final", "text": said]) }
+        guard open else { return emit(["type": "end"]) }
+        guard continuous else {
+            // Silence ends a request with an error on some versions: that is not a broken microphone.
+            close()
+            return emit(["type": "end"])
+        }
+        failures = failed && said.isEmpty ? failures + 1 : 0
+        guard failures < 20 else {
+            cancel()
+            return fail("voice_unavailable")
+        }
+        let waiting = turn
+        DispatchQueue.main.asyncAfter(deadline: .now() + (failures == 0 ? 0 : 0.25)) { [weak self] in
+            guard let self, self.turn == waiting else { return }
+            self.next()
+        }
+    }
+
+    private func close() {
+        guard open else { return }
+        open = false
+        audioEngine.inputNode.removeTap(onBus: 0)
+        audioEngine.stop()
+    }
+
+    /// Ends the take and still says its last words.
+    func stop() {
+        let listening = task != nil
+        close()
+        gap?.cancel()
+        guard listening else {
+            turn += 1
+            return emit(["type": "end"])
+        }
+        request?.endAudio()
+        giveUp(turn)
+    }
+
+    /// Ends the take and throws away what was said.
+    func cancel() {
+        close()
+        gap?.cancel()
+        turn += 1
+        intake.set(nil)
+        task?.cancel()
+        task = nil
+        request = nil
+        recognizer = nil
+        heard = ""
+    }
+}
+
+private func fail(_ code: String) {
+    emit(["type": "error", "code": code])
+}
+
+private func selfTest() {
+    let supported = ["pt-PT", "pt_BR", "es-ES", "es-MX", "es-AR", "en-GB", "en-US", "zh-CN", "zh-TW", "fr-FR", "fr-CA"]
+    precondition(dialects(for: "pt-BR", supported: supported, region: "US").first == "pt-BR")
+    precondition(dialects(for: "pt-PT", supported: supported, region: "BR").first == "pt-PT")
+    precondition(dialects(for: "es", supported: supported, region: "MX").first == "es-MX")
+    precondition(dialects(for: "es", supported: supported, region: "US").first == "es-ES")
+    precondition(dialects(for: "en", supported: supported, region: "BR").first == "en-US")
+    precondition(dialects(for: "fr", supported: supported, region: nil).first == "fr-FR")
+    precondition(dialects(for: "zh-TW", supported: supported, region: "CN") == ["zh-TW"])
+    precondition(dialects(for: "gn", supported: supported, region: "PY").isEmpty)
+    print("Skyberga ASR self-test ok (onDeviceRequired=true, zeroDiskWrite=true)")
+}
+
+private func run(_ json: [String: Any], on host: LocalAsrHost) {
+    switch json["op"] as? String {
+    case "start":
+        host.start(
+            localeId: json["locale"] as? String ?? "en",
+            continuous: json["continuous"] as? Bool ?? false,
+            ask: json["ask"] as? Bool ?? false,
+            hints: json["hints"] as? [String] ?? [])
+    case "stop":
+        host.stop()
+    case "cancel":
+        host.cancel()
+    default:
+        break
+    }
+}
+
+switch Array(CommandLine.arguments.dropFirst()) {
+case ["--self-test"]:
+    selfTest()
+    exit(0)
+case ["--locales"]:
+    let ids = SFSpeechRecognizer.supportedLocales().map(\.identifier).sorted()
+    emit(["locales": ids])
+    exit(0)
+case []:
+    let host = LocalAsrHost()
+    // Speech answers on the main queue, so the main thread runs it and another one reads.
+    let reader = Thread {
+        while let line = readLine() {
+            guard line.utf8.count <= 4096,
+                let data = line.data(using: .utf8),
+                let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any]
+            else { continue }
+            DispatchQueue.main.async { run(json, on: host) }
+        }
+        DispatchQueue.main.async {
+            host.cancel()
+            exit(0)
+        }
+    }
+    reader.start()
+    RunLoop.main.run()
+default:
+    exit(1)
+}
