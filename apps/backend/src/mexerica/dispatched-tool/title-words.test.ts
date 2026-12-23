@@ -1,12 +1,15 @@
 import { describe, expect, test } from 'bun:test'
 
 import { parseToolUpdate } from '@/lib/claude-code-preview/preview-agent-update'
+import { noReservedBots, useReservedBoundary } from '@/lib/test/doubles/reserved-boundary'
 import { permissionAfterPluginRead } from '@/mexerica/plugins/turn-guard'
 import { createPreviewToolLog } from '@/routes/agent/chat-preview-tool-log'
 import { handlePreviewToolUpdate } from '@/routes/agent/chat-preview-tool-update'
 
 import type { handleOpenAbPermissionRequest } from '@/lib/claude-code-preview/openab-permission-bridge'
 import type { UnattendedRun } from '@/lib/claude-code-preview/unattended-permission'
+
+useReservedBoundary(noReservedBots)
 
 type Payload = Record<string, unknown>
 type Call = { updates: Payload[]; permission: Payload }
@@ -144,7 +147,6 @@ async function asks(
     },
     {
       turnRead: async () => read,
-      held: async () => false,
       bridge: {
         getSessionBypass: async () => fullAccess,
         hasPendingMessages: async () => false,
