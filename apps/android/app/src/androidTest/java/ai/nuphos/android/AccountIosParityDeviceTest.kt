@@ -47,20 +47,11 @@ class AccountIosParityDeviceTest {
 
     private fun top(text: String) = compose.onNodeWithText(text).fetchSemanticsNode().positionInRoot.y
 
-    @Test fun vaultSitsBetweenDevicesAndTwoFactorLikeIos() {
+    @Test fun theVaultOpensFromTheListBeforeSecurity() {
         render()
-        val line = compose.onNodeWithTag("profile-account-line-vault").fetchSemanticsNode().positionInRoot.y
-        assertTrue(top("Signed-in devices") < top("Vault"))
-        assertTrue(top("Vault") < line && line < top("Two-factor authentication"))
-        compose.onNodeWithText("Vault").performClick()
-        compose.onNodeWithText("Two-factor authentication").performClick()
-        assertEquals(listOf("vault", "twoFactor"), calls)
-    }
-
-    @Test fun sectionHeadersUseTheInsetGroupedHeaderHeight() {
-        render()
-        compose.onNodeWithTag("profile-header-Account").assertHeightIsAtLeast(40.dp)
-        compose.onNodeWithTag("profile-header-Danger zone").performScrollTo().assertHeightIsAtLeast(40.dp)
+        assertTrue(top("Vault") < top("Security"))
+        compose.onNodeWithTag("settings-vault").performScrollTo().performClick()
+        assertEquals(listOf("vault"), calls)
     }
 
     @Test fun footerStacksLogoNameAndVersion() {

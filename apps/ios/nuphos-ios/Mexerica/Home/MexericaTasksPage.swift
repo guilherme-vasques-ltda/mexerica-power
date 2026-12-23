@@ -16,6 +16,7 @@ struct MexericaTasksPage<Content: View>: View {
                 MexericaProjectsSheet(route: route) { exit = $0 }
                     .environment(home)
                     .environment(store)
+                    .toggleStyle(SwitchColor())
             }
     }
 

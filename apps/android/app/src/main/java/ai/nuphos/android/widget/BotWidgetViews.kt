@@ -203,9 +203,9 @@ private fun openChat(context: Context, bot: BotWidgetSnapshot.Bot): Action =
     androidx.glance.appwidget.action.actionStartActivity(chatIntent(context, bot))
 
 // Text follows the system's dark theme as the backgrounds' colors_widget.xml do.
-private val Heading = ColorProvider(day = Color(0xFF242424), night = Color(0xFFF3F4F6))
-private val Body = ColorProvider(day = Color(0xFF494B4E), night = Color(0xFFAEB4BC))
-private val Muted = ColorProvider(day = Color(0xFF5E6064), night = Color(0xFF9AA1AA))
+private val Heading = ColorProvider(day = Color(0xFF242424), night = Color(0xFFF2F3F5))
+private val Body = ColorProvider(day = Color(0xFF494B4E), night = Color(0xFFB4B7BD))
+private val Muted = ColorProvider(day = Color(0xFF5E6064), night = Color(0xFFA0A3AA))
 
 private fun GlanceModifier.widget(@androidx.annotation.ColorRes color: Int) = fillMaxSize().appWidgetBackground()
     .cornerRadius(android.R.dimen.system_app_widget_background_radius).background(color)

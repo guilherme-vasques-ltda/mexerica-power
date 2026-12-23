@@ -62,7 +62,7 @@ fun parseTaskListBlock(rawList: String): List<ParsedTaskItem>? {
 @Composable
 private fun taskDoneColor(): Color {
     val dark = MaterialTheme.colorScheme.surface.luminance() < 0.5f
-    return if (dark) Color(0xFF7DBB5B) else Color(0xFF3A7023)
+    return if (dark) Color(0xFF8CC56E) else Color(0xFF3A7023)
 }
 
 /** Read-only Material icon checkbox used when a standalone GFM checkbox node renders. */

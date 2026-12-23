@@ -47,8 +47,11 @@ object IosColor {
     val attention: Color @Composable @ReadOnlyComposable get() = if (dark) AttentionDark else AttentionLight
     /** `Theme.swipeAction`: behind a row's swipe button, whose icon and word are white. */
     val swipeAction: Color @Composable @ReadOnlyComposable get() = if (dark) SwipeActionDark else SwipeActionLight
-    /** `Theme.link` (`brandText`): rows that add, and the Bot's add mark. */
+    /** `Theme.link`: links, rows that add, and work in progress. */
     val link: Color @Composable @ReadOnlyComposable get() = if (dark) BrandTextDark else BrandTextLight
+    /** `Theme.bergaCard` and `Theme.bergaInk`. */
+    val bergaCard: Color @Composable @ReadOnlyComposable get() = if (dark) BergaCardDark else BergaCardLight
+    val bergaInk: Color @Composable @ReadOnlyComposable get() = if (dark) BergaInkDark else BergaInkLight
     /** Shared danger/destructive red (`status.danger` in `packages/design-tokens`). */
     val destructive: Color @Composable @ReadOnlyComposable get() = MaterialTheme.colorScheme.error
     /** Subtle warm hairline divider matching `Theme.hairline` / `line.control`. */
