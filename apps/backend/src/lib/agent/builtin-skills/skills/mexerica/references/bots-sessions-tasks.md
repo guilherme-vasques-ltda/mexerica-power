@@ -169,7 +169,7 @@ For a built-in provider, both the server and the connected Desktop must support 
   - **Generate in this Job** appears only for the Job owner. Turning it off stops new suggestions for everyone in that Job, from future replies on (not an answer already in progress). The switch changes only after the server confirms; if it fails, a short message asks you to try again and nothing changes. While generation is off, the owner sees **Next-message suggestions are off in this Job.** with **Turn on** above the empty box.
 - Older servers do not offer the **Generate in this Job** control; suggestions they send still appear and can be hidden. Bots, channels, group chats, archived Jobs and AIs that do not support next-message suggestions do not show them.
 
-## A Bot that starts a conversation (Desktop)
+## A Bot that starts a conversation
 
 A person can let one of their Bots write to them first. It is **off** for every Bot until its owner turns it on: open the Bot's settings (**Settings → Bots**, or the Bot's details in its chat) → **Start conversations** → **Let this Bot write to you first**. A Bot cannot turn this on for itself.
 
@@ -179,7 +179,8 @@ A person can let one of their Bots write to them first. It is **off** for every 
 - **Quiet:** it respects the Bot's **Quiet hours** (10 PM to 8 AM until changed), the person's own quiet hours, Focus and **Do not disturb**.
 - **No answer:** it waits 1 day, then 2, then 4. After 3 messages in a row without an answer it turns itself off, and the settings say so. Any message from the person in that chat starts the count again.
 - **See what it would say now → Test** shows the message without sending it and uses one of the day's AI checks. **Latest decisions** shows when it wrote or stayed quiet, and why.
-- **In the chat:** under a message it started, **Why did I get this?** shows the reason and **Stop starting conversations** turns it off.
+- **iPhone and Android:** open the chat with the Bot → its details → **Start conversations** to turn it on or off and see its quiet hours. Quiet hours, the test and the latest decisions are changed or shown on Desktop only.
+- **In the chat (Desktop):** under a message it started, **Why did I get this?** shows the reason and **Stop starting conversations** turns it off.
 - **Phones:** the message and its notification arrive on iPhone and Android, but turning this on or off is on Desktop only for now. With a server that has not been updated, the setting does not appear.
 
 ## Mentions and choosing a model in a request

@@ -96,6 +96,9 @@ swiftc -parse-as-library nuphos-ios/Mexerica/Voice/VoiceCapabilities.swift nupho
 # The bot's transcription and translation tools, against servers with and without them (MEP-191).
 swiftc -parse-as-library -default-isolation MainActor nuphos-ios/Mexerica/Transcription/BotTools.swift tests/BotToolsTests.swift -o "$test_dir/bot-tools-tests"
 "$test_dir/bot-tools-tests"
+# Whether a Bot may write first, against servers with and without it (MEP-1769).
+swiftc -parse-as-library -default-isolation MainActor nuphos-ios/Mexerica/BotInitiative/BotInitiative.swift tests/BotInitiativeTests.swift -o "$test_dir/bot-initiative-tests"
+"$test_dir/bot-initiative-tests"
 "$test_dir/origin-host-guard-tests"
 swiftc nuphos-ios/Mexerica/SkillPacks/SkillPacksContract.swift tests/SkillPacksContractTests.swift -o "$test_dir/skill-packs-contract-tests"
 # The bot's sticker: which reply parts the app draws, and which row they replace (MEP-171).
