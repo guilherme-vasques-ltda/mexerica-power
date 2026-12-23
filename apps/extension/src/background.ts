@@ -648,14 +648,12 @@ async function executeExtensionCall(
     return tabNotFound()
   }
 
-  const own =
-    params.tabId === undefined ||
-    targetTabId === entry.tabId ||
-    isSessionManagedTab(entry.sessionKey, targetTabId)
+  const own = targetTabId === entry.tabId || isSessionManagedTab(entry.sessionKey, targetTabId)
 
   return enqueueTabWork(targetTabId, async () => {
     if (own) return runSerializedTabOp(entry, call, targetTabId)
     if (!(await canBorrowTab(targetTabId))) return tabNotFound()
+    entry.borrowedTabs.add(targetTabId)
     borrowedSteps.add(targetTabId)
     try {
       const result = await runSerializedTabOp(entry, call, targetTabId)
