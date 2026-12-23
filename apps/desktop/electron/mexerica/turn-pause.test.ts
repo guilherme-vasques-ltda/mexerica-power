@@ -35,6 +35,7 @@ test('an old server, or any failure, turns the card off', async () => {
     continue: false,
     cancel: false,
     reassign: false,
+    chats: false,
   })
   server.reply = () => ({})
   assert.equal((await pause.readTurnPauseCapabilities()).continue, false)
@@ -43,12 +44,13 @@ test('an old server, or any failure, turns the card off', async () => {
 test('a server that announces the pause turns its parts on', async () => {
   calls.length = 0
   server.reply = () => ({
-    turnPause: { version: 1, continue: true, cancel: true, reassign: false },
+    turnPause: { version: 1, continue: true, cancel: true, reassign: false, chats: true },
   })
   assert.deepEqual(await pause.readTurnPauseCapabilities(), {
     continue: true,
     cancel: true,
     reassign: false,
+    chats: true,
   })
   assert.equal(calls[0]?.route, '/agent/mexerica-turn-pause/capabilities')
 })
@@ -64,6 +66,25 @@ test('the open pause is read from the server for the conversation, and a failure
     throw new Error('offline')
   }
   assert.equal(await pause.readTurnPause('s1'), null)
+})
+
+test('the pauses of a chat are read from the chat, and a failed read is not an empty list', async () => {
+  calls.length = 0
+  const item = { id: 'p1', status: 'paused', code: 'repeat', count: 12, candidates: [] }
+
+  server.reply = () => ({ pauses: [{ ...item, sessionId: 'bot-a', botName: 'Nina' }] })
+  assert.deepEqual(
+    (await pause.readChatTurnPauses('c 1', 'team1')).map(({ sessionId, canDecide }) => [
+      sessionId,
+      canDecide,
+    ]),
+    [['bot-a', false]],
+  )
+  assert.equal(calls[0]?.route, '/agent/conversations/c%201/mexerica-turn-pauses?teamId=team1')
+  server.reply = () => {
+    throw new Error('offline')
+  }
+  await assert.rejects(pause.readChatTurnPauses('c1'))
 })
 
 test('each answer goes to its own route; Reassign names the Bot', async () => {

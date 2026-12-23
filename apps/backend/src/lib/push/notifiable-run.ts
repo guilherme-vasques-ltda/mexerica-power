@@ -10,4 +10,5 @@ export type NotifiableRun = {
   activityRecorded?: Promise<unknown>
   trace?: { userId: string; teamId?: string }
   channelWoken?: boolean // see AgentRun.channelWoken
+  noNews?: string // see AgentRun.noNews
 }

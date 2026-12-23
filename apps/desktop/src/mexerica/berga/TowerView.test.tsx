@@ -1591,6 +1591,10 @@ test('bounded autonomous replies require explicit consent, offer instant pause, 
 
   assert.ok(singular)
   assert.ok(options.some((item) => item.textContent === '3 replies per day'))
+  assert.deepEqual(
+    options.map((item) => item.textContent),
+    ['1 reply per day', '2 replies per day', '3 replies per day'],
+  )
   await act(() => singular.click())
   await settle()
   assert.match(view.text(), /1 reply per day/)

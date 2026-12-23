@@ -29,7 +29,7 @@ export const BERGA_TEAM_DATA: TeamDataEntry[] = [
   personal('mexerica_berga_proposals', 'Bot and handoff proposals, answers and receipts'),
   personal(
     'mexerica_berga_brief_preferences',
-    'Sources, quiet hours, focus and digest preferences',
+    'Sources, quiet hours, focus, digest preferences and the rules learned from answers',
   ),
   personal('mexerica_berga_brief_signals', 'Brief source references, timing and dismissals'),
   personal('mexerica_berga_autonomy', 'Private suggestions, bounded grants and approval receipts'),
