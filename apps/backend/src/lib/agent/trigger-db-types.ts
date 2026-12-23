@@ -112,6 +112,8 @@ export type AgentTrigger = {
   /** Auto-disable after this time (hourly expiry sweep). */
   expiresAt?: Date
   timeoutSeconds?: number
+  /** Mexerica (MEP-1782): where its owner asked the Bot to stop and ask first. */
+  stopPoints?: string[]
   /** Idempotency key for automation callers: create with the same key returns the existing trigger. */
   dedupeKey?: string
   /**

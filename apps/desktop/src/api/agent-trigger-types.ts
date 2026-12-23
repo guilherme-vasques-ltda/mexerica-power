@@ -72,6 +72,8 @@ export type AgentTrigger = {
   expiresAt?: string
   timeoutSeconds?: number | null
   timeoutEditable?: false
+  /** MEP-1782: where the owner asked the Bot to stop and ask first. Absent from older servers. */
+  stopPoints?: string[]
   // Webhook flood guard: min seconds between runs (unset = server default).
   minIntervalSeconds?: number
   // Webhook and email/calendar Triggers: an event that fails these rules starts no turn.
@@ -137,6 +139,8 @@ export type UpdateAgentTriggerInput = {
   timeZone?: string
   expiresAt?: string | null
   timeoutSeconds?: number | null
+  /** An empty list removes them; only sent when the server gave `stopPoints`. */
+  stopPoints?: string[]
   /** `null` takes the check away; only sent when a server announced `gateReads`. */
   scheduledGate?: AgentTriggerReadsGateInput | AgentTriggerReadsRevokeInput | null
   enabled?: boolean

@@ -39,6 +39,7 @@ export type CreateTriggerInput = {
   /** Auto-disable after this time (hourly expiry sweep). */
   expiresAt?: Date
   timeoutSeconds?: number
+  stopPoints?: string[]
   /** Idempotency key: creating again with the same key returns the existing trigger. */
   dedupeKey?: string
   /** Ordinary trigger creation defaults to enabled. */
@@ -68,6 +69,8 @@ export type UpdateTriggerPatch = {
   /** A new expiry, or null to remove it. */
   expiresAt?: Date | null
   timeoutSeconds?: number | null
+  /** An empty list removes the points. */
+  stopPoints?: string[]
   /** An empty list removes the rules. */
   payloadFilters?: unknown
   /** Webhook only: optional authentication pinning ('auto' by default). */
@@ -217,6 +220,7 @@ export function serializeTrigger(
     ...(_id ? entityLink('trigger', _id.toString()) : {}),
     ...rest,
     timeoutSeconds: rest.timeoutSeconds ?? null,
+    stopPoints: rest.stopPoints ?? [],
     ...(rest.scheduledGate
       ? {
           scheduledGate: sanitizeScheduledGateForRead(rest.scheduledGate, {
