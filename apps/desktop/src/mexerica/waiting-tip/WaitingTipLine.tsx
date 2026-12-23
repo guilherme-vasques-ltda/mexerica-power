@@ -26,6 +26,7 @@ export function WaitingTipLine({
   waiting,
   available,
   replaced = false,
+  since,
   className,
 }: {
   /** Names the answer being waited for: one tip each. */
@@ -36,12 +37,14 @@ export function WaitingTipLine({
   available: readonly TipId[]
   /** Another notice holds the place under the waiting line; the count goes on. */
   replaced?: boolean
+  /** When the answer was asked for, where that is known. */
+  since?: number
   className?: string
 }) {
   const enabled = useWaitingTipsEnabled()
   const zen = useActivityDetailLevel() === 'zen'
   const dismissed = useDismissedTips()
-  const due = useWaitedFor(turnKey, waiting, TIP_DELAY_MS)
+  const due = useWaitedFor(turnKey, waiting, TIP_DELAY_MS, since)
 
   if (!waiting || !enabled || zen) return null
 

@@ -51,6 +51,15 @@ On Desktop, iPhone and Android, press **Continue** and the Bot goes on from wher
 - Claude Code tries to finish by itself a few times first; the line appears only if it still could not. Codex and models connected by key or plan in the Desktop app say it right away. OpenCode does not tell anyone that a reply was cut, so no line appears there: if a reply ends in the middle, ask the Bot to continue.
 - The terminal app shows the line without the button. Type "continue" there.
 
+## When the AI takes long to start (Desktop)
+
+In a job, if 30 seconds pass after you send and the AI has shown nothing yet (no text, thinking, step or plan), a calm notice appears under the working line: **The AI is taking a while to start.**
+
+- **Stop and switch AI** stops that reply, puts your message and its files back in the box and opens the model picker. Choose another one and send when you are ready. Nothing is sent again by itself. Anything you had started writing stays below your message. If the AI starts answering at that very moment, the reply keeps going and your message stays sent.
+- **Keep waiting** closes the notice for that reply.
+
+**Stop and switch AI** only shows for a message you sent from this window that can be given back whole, where you can change the model: not for a message that quotes another one or asks for a subtask model, and not after reloading the app. Someone who can only read the job sees the notice without buttons. It does not show while a question or approval is waiting, a message is queued, the request is being retried, or in runs started by an automation. Bot chats, phones, the CLI and the Chrome extension do not have it yet.
+
 ## Topics with the same Bot (Desktop)
 
 Open **Bots** and choose your own private Bot. Select **+** beside its name in the conversation to start a blank topic. Select the Bot’s name to return to the main conversation, or a topic to resume it. Switching tabs does not stop a reply in another tab.
