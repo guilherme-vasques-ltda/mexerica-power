@@ -6,7 +6,7 @@ import XCTest
 final class ActAloneUITests: XCTestCase {
     private let team = "/teams/64b5f1c2e4b0a1d2c3e4f5a6/berga/"
     private let contact = "0b7c1b9e-6f0a-4c1e-9d55-0f6f2f9f1a11"
-    private let name = "0b7c1b9e-6f0a-4c1e-9d55-0f6f2f9f1a12"
+    private let rename = "0b7c1b9e-6f0a-4c1e-9d55-0f6f2f9f1a12"
     private let note = "0b7c1b9e-6f0a-4c1e-9d55-0f6f2f9f1a13"
     private var app: XCUIApplication!
     private var live: URL!
@@ -98,7 +98,7 @@ final class ActAloneUITests: XCTestCase {
         answer("GET \(team)capabilities", announces ? ["berga": 1, "history": 1, "actAlone": 1] : ["berga": 1])
         answer("GET \(team)alone", ["off": false, "ask": ["person"]])
         answer("PUT \(team)alone", ["off": false, "ask": ["person"]])
-        for id in [contact, name, note] {
+        for id in [contact, rename, note] {
             answer("GET \(team)actions/\(id)", ["state": "done"])
             answer("POST \(team)actions/\(id)/undo", ["state": "undone"])
         }
@@ -119,7 +119,7 @@ final class ActAloneUITests: XCTestCase {
             call("c1", "mcp__nuphos-tools__personal_person_update",
                  ["updated": ["title": "Ana Souza", "changes": [phone], "acted": ["id": contact, "teamId": "64b5f1c2e4b0a1d2c3e4f5a6"]]]),
             call("c2", "mcp__nuphos-tools__rename_conversation",
-                 ["ok": true, "acted": ["id": name, "teamId": "64b5f1c2e4b0a1d2c3e4f5a6", "kind": "rename", "title": "Viagem para Salvador", "changes": [title]]]),
+                 ["ok": true, "acted": ["id": rename, "teamId": "64b5f1c2e4b0a1d2c3e4f5a6", "kind": "rename", "title": "Viagem para Salvador", "changes": [title]]]),
             ["type": "text", "text": "Pronto: troquei o telefone da Ana e o nome da conversa."],
         ]
         body["messages"] = messages

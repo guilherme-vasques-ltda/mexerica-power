@@ -127,7 +127,8 @@ enum ActAloneContract {
 
     private static func object(_ value: JSONValue?) -> JSONValue? {
         guard let value else { return nil }
-        let read = value.stringValue.map { $0.utf16.count < maxText ? JSONValue.parse($0) : nil } ?? value
+        let read: JSONValue?
+        if let text = value.stringValue { read = text.utf16.count < maxText ? JSONValue.parse(text) : nil } else { read = value }
         return read?.objectValue == nil ? nil : read
     }
 
