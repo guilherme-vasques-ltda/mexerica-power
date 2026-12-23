@@ -35,6 +35,7 @@ import { machineMemoryPreloadApi } from './machine-memory-preload'
 import { mcpExtrasPreloadApi } from './mcp-extras-preload'
 import { mcpIconsPreloadApi } from './mcp-icons-preload'
 import { memoryPreloadApi } from './memory-preload'
+import { botInitiativePreloadApi } from './bot-initiative-preload'
 import { noticeSilencePreloadApi } from './notice-silence-preload'
 import { personalAreasPreloadApi } from './personal-areas-preload'
 import { pluginComponentsPreloadApi } from './plugin-components-preload'
@@ -381,6 +382,7 @@ export function mexericaPreloadApi(subscribeDeepLink: Subscribe) {
     mexericaTaskPlan: (...args: PlanArgs) => ipcRenderer.invoke('agent:mexericaTaskPlan', ...args),
     ...sharedTasksPreloadApi,
     ...personalAreasPreloadApi,
+    ...botInitiativePreloadApi,
     ...noticeSilencePreloadApi,
     ...checkpointsPreloadApi,
     ...terminalKeyPreloadApi,
