@@ -14,7 +14,7 @@ import { MAX_PERMISSIONS, PERMISSION_KINDS, parseTarget } from './rule'
 import { allowAction, listPermissions, removePermission } from './store'
 
 import type { StandingAutomation } from './automation'
-import type { TeamAuthVariables } from '@/middleware/auth'
+import type { TeamAuthVariables } from '@/lib/identity/request-variables'
 import type { Context } from 'hono'
 
 const id = z.string().regex(/^[a-f\d]{24}$/u)
