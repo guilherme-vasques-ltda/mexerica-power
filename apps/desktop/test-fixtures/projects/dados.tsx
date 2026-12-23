@@ -42,10 +42,7 @@ Object.assign(window, {
         limitBytes: 5_368_709_120,
         freeBytes: 4_080_218_931,
       }),
-    mexericaBotData: (op: BotDataOp) =>
-      new Promise((resolve) => {
-        resolve(answer(op))
-      }),
+    mexericaBotData: (op: BotDataOp) => Promise.resolve(op).then(answer),
   },
 })
 const { BotDataSection } = await import('../../src/mexerica/bot-data/BotDataSection')
