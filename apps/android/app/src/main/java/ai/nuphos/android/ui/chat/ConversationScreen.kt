@@ -706,7 +706,9 @@ private fun ChatRowView(
             val reference = ai.nuphos.android.model.ThreadReference.from(row.part)
             val card = remember(row.part) { ai.nuphos.android.model.ToolCard.from(row.part) }
             val uiBlock = remember(row.part) { ai.nuphos.android.mexerica.chatui.UiBlock.fromTool(row.part) }
-            if (uiBlock != null) ai.nuphos.android.mexerica.chatui.UiBlockView(uiBlock, onLink)
+            val acted = remember(row.part) { ai.nuphos.android.mexerica.actalone.ActAloneContract.acted(row.part) }
+            if (acted != null) ai.nuphos.android.mexerica.actalone.ActedLine(acted)
+            else if (uiBlock != null) ai.nuphos.android.mexerica.chatui.UiBlockView(uiBlock, onLink)
             else if (row.part.secretRequest != null) SecretCard(row.part, session.reply(after = row.messageId), session)
             else if (row.part.isIntegrationRequest && !isAnswered(session.shownMessages, row.part)) IntegrationCard(row.part, session, onOpenConnectors)
             else if (card != null) ToolCardView(card)

@@ -3,6 +3,7 @@ import { parseBotTopicRelay, relayBody } from '@/mexerica/bot-topics/relay-types
 import { keptGuestMark } from '@/mexerica/guest-turn/mark'
 import { attributionWithHint, modelHintMetadata } from '@/mexerica/model-hint'
 import { keptOutsideSpans, outsideSpansBody } from '@/mexerica/outside-content'
+import { keptAskedBy } from '@/mexerica/own-request/mark'
 import { keptVoiceMark } from '@/mexerica/voice/relay/voice-mark'
 
 import { trustedAvatarURL } from '../identity/avatar-url'
@@ -64,6 +65,7 @@ export type MessageMetadata = MessageHintMetadata & {
   /** Triggers a Bot was set up with, shown as a line above its first message. */
   createdTriggers?: CreatedTrigger[]
   guest?: true // Mexerica: posted by a public Bot's guest turn, for people to see
+  askedBy?: string // Mexerica: the person behind a system message (own-request/mark.ts)
   outsideSpans?: [number, number][] // Mexerica: a meeting message's call ranges, fenced for the model
 }
 
@@ -205,6 +207,7 @@ export function parseMessageMetadata(value: unknown): MessageMetadata | undefine
     ...(createdTriggers ? { createdTriggers } : {}),
     ...keptVoiceMark(m), // Mexerica: a request said in a live call stays one when stored
     ...keptGuestMark(m),
+    ...keptAskedBy(m),
     ...keptOutsideSpans(m),
   })
 }
@@ -242,6 +245,7 @@ export function attributionHeader(id: string, metadata: unknown): string {
     channelPost: _channelPost,
     answeredCard: _answeredCard,
     guest: _guest,
+    askedBy: _askedBy,
     outsideSpans: _outsideSpans,
     ...trusted
   } = attribution

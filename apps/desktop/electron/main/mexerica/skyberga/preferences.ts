@@ -20,7 +20,7 @@ import type { JevKeyStatus } from '../../../../../../packages/skyberga/src/v1.3.
 import type { MutableSettings, SkybergaSettingsPatch } from './settings-wire.ts'
 
 const defaults = (): MutableSettings => ({
-  enabled: false,
+  enabled: true,
   openrouterModel: JEV_MODELS.openrouter,
   liveConfig: null,
   liveConsent: false,
@@ -86,8 +86,8 @@ export function preferences(dir: string) {
             ...value,
             quick: { ...DEFAULT_QUICK_SETTINGS, ...value.quick },
           }
-          // Older builds saved `enabled: true` as a default the person never chose.
-          if (current.enabled && !existsSync(chosen(path))) current.enabled = false
+          // Older builds saved `enabled: false` as a default the person never chose.
+          if (!existsSync(chosen(path))) current.enabled = true
           if (current.decision.source === 'openrouter') {
             current.openrouterModel = selectedOpenRouterModel(current)
             current.decision.model = current.openrouterModel

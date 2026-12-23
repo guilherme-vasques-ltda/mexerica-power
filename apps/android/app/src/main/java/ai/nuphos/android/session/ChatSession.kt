@@ -1487,6 +1487,7 @@ class ChatSession(
                     "localTools" to JsonValue.Bool(false),
                     "serverQueue" to JsonValue.Bool(true),
                     "secretCard" to JsonValue.Bool(true),
+                    "actionUndo" to JsonValue.Bool(true),
                     "chartTypes" to JsonValue.Arr(listOf("area", "bar", "line", "pie", "donut").map(JsonValue::Str)),
                     "uiCatalog" to JsonValue.Arr(MexericaUiCatalog.announced.map(JsonValue::Str)),
                     TurnPauses.ANNOUNCED,

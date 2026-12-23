@@ -83,6 +83,43 @@ test('the read-only browser has distinct scoped GET routes and no legacy fallbac
   )
 })
 
+test('folder and file changes go to the space of each scope, with names in the body', () => {
+  const group = { scope: 'group', ref: 'room' } as const
+  const space = '/agent/channels/room/mexerica-storage'
+
+  assert.deepEqual(driveRequest('team', { kind: 'createFolder', target: group, folder: 'a/b' }), {
+    method: 'POST',
+    path: `${space}/folders?teamId=team`,
+    body: { folder: 'a/b' },
+  })
+  assert.deepEqual(driveRequest('team', { kind: 'renameFolder', target, folder: 'a', to: 'b?&' }), {
+    method: 'PATCH',
+    path: '/agent/teams/team/personal/mexerica-storage/folders',
+    body: { folder: 'a', to: 'b?&' },
+  })
+  assert.deepEqual(driveRequest('team', { kind: 'deleteFolder', target: group, folder: 'a&b' }), {
+    method: 'DELETE',
+    path: `${space}/folders?teamId=team&folder=a%26b`,
+  })
+  assert.deepEqual(
+    driveRequest('team', { kind: 'changeFile', target: { scope: 'team' }, id: 'f', folder: '' }),
+    {
+      method: 'PATCH',
+      path: '/agent/teams/team/mexerica-storage/files/f',
+      body: { folder: '' },
+    },
+  )
+  assert.deepEqual(driveRequest('team', { kind: 'restoreFile', target, id: 'f' }), {
+    method: 'POST',
+    path: '/agent/teams/team/personal/mexerica-storage/files/f/restore',
+  })
+  assert.equal(
+    driveRequest('team', { kind: 'trash', target }).path,
+    '/agent/teams/team/personal/mexerica-storage/files?trash=true',
+  )
+  assert.throws(() => driveRequest('team', { kind: 'trashFile', target, id: '../x' }))
+})
+
 class HttpError extends Error {
   status = 409
 }

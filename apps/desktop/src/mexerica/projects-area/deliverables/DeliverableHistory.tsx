@@ -11,6 +11,7 @@ import { t } from '../../../i18n'
 import { useTeamMembers } from '../../../lib/bindingAccess'
 import { queryClient } from '../../../lib/query/client'
 import { LoadFailed } from '../../../views/settings/shared'
+import { VersionDiff } from '../../text-compare/VersionDiff'
 
 import { isDeliverableConflict, isDeliverableForbidden, isDeliverableMissing } from './client'
 import { DeliverableMissing, DeliverableSkeleton } from './DeliverableParts'
@@ -25,7 +26,6 @@ import {
   refreshDeliverables,
   useDeliverableHistoryEnabled,
 } from './queries'
-import { VersionDiff } from './VersionDiff'
 
 import type { Deliverable } from './contract'
 import type { DeliverableVersion } from './history'
