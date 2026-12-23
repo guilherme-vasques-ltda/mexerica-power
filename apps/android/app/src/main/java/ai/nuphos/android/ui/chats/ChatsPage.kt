@@ -109,7 +109,7 @@ internal fun ChatsPage(nav: NavHostController, selectedSessionId: String? = null
     val unreadOnly = home?.unreadBots == true
     val rows = if (unreadOnly) ai.nuphos.android.mexerica.home.UnreadFilter.bots(store.botsList) else store.botsList
     val sections = ai.nuphos.android.mexerica.home.rememberBotSections()
-    val berga = ai.nuphos.android.mexerica.berga.rememberBerga(ai.nuphos.android.mexerica.home.LocalMexericaHome.current, active)
+    val berga = home?.berga ?: remember { ai.nuphos.android.mexerica.berga.BergaState(null) }
     val openSession: (String) -> Unit = { nav.navigate("conversation/${android.net.Uri.encode(it)}") { launchSingleTop = true } }
     var pinRetry by remember(team, store.workspaceRevision) { mutableStateOf<Pair<AgentConversation, Boolean>?>(null) }
     fun pin(row: AgentConversation, pinned: Boolean) {

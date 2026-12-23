@@ -431,6 +431,7 @@ fun ChannelScreen(
     ) { padding ->
         // The keyboard inset replaces, rather than adds to, the bar inset the scaffold already applied.
         Column(Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding).imePadding()) {
+        liveCallBot?.let { key(it) { ai.nuphos.android.mexerica.voice.LiveCallHost(it) } }
         Box(Modifier.weight(1f).fillMaxWidth()) {
             when {
                 !session.loaded -> CircularProgressIndicator(Modifier.align(Alignment.Center), color = LocalMuted.current)
@@ -506,7 +507,6 @@ fun ChannelScreen(
         }
         }
     }
-    liveCallBot?.let { key(it) { ai.nuphos.android.mexerica.voice.LiveCallHost(it) } }
     val entity = shownEntity
     if (entity != null && auth.token != null) {
         val bot = entity.sessionId

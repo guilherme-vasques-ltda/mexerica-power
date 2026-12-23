@@ -47,4 +47,6 @@
     <string name="mexerica_look_count_waiting">%1$d menunggu</string>
     <string name="mexerica_look_move_up">Pindahkan ke atas</string>
     <string name="mexerica_look_move_down">Pindahkan ke bawah</string>
+    <string name="mexerica_look_security">Keamanan</string>
+    <string name="mexerica_look_remove">Hapus %1$s</string>
 </resources>

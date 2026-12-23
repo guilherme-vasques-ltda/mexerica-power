@@ -423,7 +423,7 @@ fun HomeScreen(
         }
     }
     val context = LocalContext.current
-    var showProfile by remember { mutableStateOf(TwoFactorResume.pending(context)) }
+    var showProfile by rememberSaveable { mutableStateOf(TwoFactorResume.pending(context)) }
     var showSetup by remember { mutableStateOf(false) }
     var showInvitations by remember { mutableStateOf(false) }
     val auth = LocalAuthSession.current
@@ -507,6 +507,10 @@ fun HomeScreen(
     LaunchedEffect(invitations, lifecycle) {
         lifecycle.repeatOnLifecycle(androidx.lifecycle.Lifecycle.State.RESUMED) { invitations.refresh() }
     }
+    ai.nuphos.android.mexerica.berga.BergaPoll(mexericaHome, listVisible)
+    LaunchedEffect(mexericaHome, lifecycle) {
+        lifecycle.repeatOnLifecycle(androidx.lifecycle.Lifecycle.State.RESUMED) { mexericaHome.refreshVault(context, user.id) }
+    }
     LaunchedEffect(inbox, lifecycle) {
         if (inbox == null) return@LaunchedEffect
         lifecycle.repeatOnLifecycle(androidx.lifecycle.Lifecycle.State.RESUMED) {
@@ -536,7 +540,7 @@ fun HomeScreen(
         page = destination.route
     }
 
-    val inboxCount = inbox?.waiting?.size ?: 0
+    val inboxCount = (inbox?.waiting?.size ?: 0) + mexericaHome.inboxExtras
     val areas = mexericaHome.areaActions(auth.aiAllowed, ai.nuphos.android.mexerica.home.AccountActions(
         onAgenda = { selectPage(HomePage.Agent); mexericaHome.searchOpen = false; mexericaHome.openAgenda() }.takeIf { mexericaHome.calendarAvailable },
         onRuntimes = { showRuntimes = true },
@@ -677,7 +681,7 @@ fun HomeScreen(
                     Button(onClick = { page = HomePage.Agent.route }, modifier = Modifier.padding(top = 16.dp)) { Text(stringResource(R.string.shell_back_to_tasks)) }
                 }
             } else {
-            if (mexericaHome.searchOpen) ai.nuphos.android.mexerica.home.MexericaSearchPage(mexericaHome, store.botsList, inbox,
+            if (mexericaHome.searchOpen) ai.nuphos.android.mexerica.home.MexericaSearchPage(mexericaHome, store.botsList, inbox, areas,
                 ai.nuphos.android.mexerica.home.rememberSearchActions(nav, store, mexericaHome) { selectPage(it) }, Modifier.weight(1f))
             else AnimatedContent(current, modifier = Modifier.weight(1f), label = "page") { dest ->
                 when (dest) {
@@ -731,7 +735,7 @@ fun HomeScreen(
                         val team = store.selectedTeam?.id
                         ai.nuphos.android.ui.inbox.InboxPage(inbox, nav, allowed = {
                             AiAccess.revision == consent && store.selectedTeam?.id == team && auth.aiAllowed
-                        }, onDetail = { inboxDetail = it })
+                        }, onDetail = { inboxDetail = it }, home = mexericaHome)
                     }
                     HomePage.Areas -> ai.nuphos.android.mexerica.home.MexericaAreasPage(user, store.selectedTeam?.name, areas)
                     }

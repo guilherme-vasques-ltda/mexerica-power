@@ -47,4 +47,6 @@
     <string name="mexerica_look_count_waiting">%1$d 個等待中</string>
     <string name="mexerica_look_move_up">上移</string>
     <string name="mexerica_look_move_down">下移</string>
+    <string name="mexerica_look_security">安全性</string>
+    <string name="mexerica_look_remove">移除%1$s</string>
 </resources>

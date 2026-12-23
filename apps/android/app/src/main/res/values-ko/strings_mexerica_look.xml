@@ -47,4 +47,6 @@
     <string name="mexerica_look_count_waiting">%1$d개 대기 중</string>
     <string name="mexerica_look_move_up">위로 이동</string>
     <string name="mexerica_look_move_down">아래로 이동</string>
+    <string name="mexerica_look_security">보안</string>
+    <string name="mexerica_look_remove">%1$s 제거</string>
 </resources>

@@ -2,48 +2,54 @@
 package ai.nuphos.android.ui.inbox
 
 import ai.nuphos.android.R
+import ai.nuphos.android.data.VaultDevice
+import ai.nuphos.android.mexerica.berga.BergaOverlays
+import ai.nuphos.android.mexerica.berga.BergaState
+import ai.nuphos.android.mexerica.home.MexericaHome
+import ai.nuphos.android.model.HistoryTime
 import ai.nuphos.android.session.BotQuestion
 import ai.nuphos.android.session.BotQuestions
-import ai.nuphos.android.session.returnTime
 import ai.nuphos.android.session.OpenQuestions
-import ai.nuphos.android.ui.chats.BotQuestionCard
+import ai.nuphos.android.session.returnTime
+import ai.nuphos.android.ui.LocalAuthSession
+import ai.nuphos.android.ui.chats.cardReplies
 import ai.nuphos.android.ui.chats.rememberQuestionConnect
 import ai.nuphos.android.ui.components.AgentAvatar
 import ai.nuphos.android.ui.components.PageEmptyState
 import ai.nuphos.android.ui.components.SetupEmptyState
+import ai.nuphos.android.ui.theme.IosColor
 import ai.nuphos.android.ui.theme.IosText
-import ai.nuphos.android.ui.theme.LocalChatCanvas
 import ai.nuphos.android.ui.theme.LocalMuted
 import ai.nuphos.android.ui.theme.NuphosRadius
+import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -59,25 +65,31 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavHostController
-import kotlinx.coroutines.launch
 import java.time.Instant
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.launch
 
-/** Questions grouped by their Bot or Task, with one answer card open at a time. */
+/**
+ * The one place for what needs the person: questions grouped by the Bot or job that asked, what Berga proposes and
+ * a device asking into the Vault. The first question answers here when it is a single choice of a few options;
+ * any other opens its own page.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun InboxPage(inbox: OpenQuestions?, nav: NavHostController, allowed: () -> Boolean, onDetail: (Boolean) -> Unit = {}) {
+fun InboxPage(inbox: OpenQuestions?, nav: NavHostController, allowed: () -> Boolean, onDetail: (Boolean) -> Unit = {},
+    home: MexericaHome? = null) {
     val scope = rememberCoroutineScope()
     val connect = key(inbox?.workspaceId) { rememberQuestionConnect(inbox, allowed) }
     val detailsState = key(inbox?.workspaceId) { rememberSaveableStateHolder() }
@@ -97,6 +109,13 @@ fun InboxPage(inbox: OpenQuestions?, nav: NavHostController, allowed: () -> Bool
     DisposableEffect(Unit) { onDispose { onDetail(false) } }
 
     var refreshing by remember(inbox) { mutableStateOf(false) }
+    val context = LocalContext.current
+    val user = LocalAuthSession.current.user?.id
+    LaunchedEffect(home, user) { if (home != null && user != null) home.refreshVault(context, user) }
+    val extras = home?.inboxExtras ?: 0
+    if (home != null) BergaOverlays(home.berga, { nav.navigate("conversation/${android.net.Uri.encode(it)}") { launchSingleTop = true } }) {
+        Toast.makeText(context, it, Toast.LENGTH_SHORT).show()
+    }
 
     Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).testTag("inbox")) {
         when {
@@ -153,27 +172,38 @@ fun InboxPage(inbox: OpenQuestions?, nav: NavHostController, allowed: () -> Bool
             }
             // As iOS: pull to refresh over the list and the empty page alike, 16 under the bar.
             else -> PullToRefreshBox(isRefreshing = refreshing, onRefresh = {
-                scope.launch { refreshing = true; try { inbox.refresh() } finally { refreshing = false } }
+                scope.launch {
+                    refreshing = true
+                    try {
+                        inbox.refresh()
+                        home?.berga?.refresh()
+                        if (user != null) home?.refreshVault(context, user)
+                    } finally { refreshing = false }
+                }
             }, modifier = Modifier.fillMaxSize().padding(top = InboxMetrics.top)) {
                 // The empty page is a list too, so it can still be pulled.
-                if (groups.isEmpty() && inbox.snoozed.isEmpty()) LazyColumn(Modifier.fillMaxSize()) {
+                if (groups.isEmpty() && inbox.snoozed.isEmpty() && extras == 0) LazyColumn(Modifier.fillMaxSize()) {
                     item(key = "caught-up") { CaughtUp(Modifier.fillParentMaxSize()) }
                 } else LazyColumn(
                     Modifier.fillMaxSize().testTag("inbox-list"),
                     state = listState,
                     contentPadding = PaddingValues(bottom = InboxMetrics.groupGap),
                 ) {
-                    if (groups.isEmpty()) item(key = "caught-up") { CaughtUp(Modifier.fillMaxWidth().padding(vertical = 32.dp)) }
+                    item(key = "summary") { Summary(questions.size + extras) }
                     groups.forEachIndexed { index, group ->
                         val source = group.first()
                         item(key = "source:${source.sourceId}") {
                             InboxSource(source, Modifier.padding(top = if (index == 0) 0.dp else InboxMetrics.groupGap))
                         }
                         itemsIndexed(group, key = { _, it -> it.id }) { row, question ->
-                            InboxRow(question, first = row == 0, last = row == group.lastIndex,
-                                failure = inbox.failures[question.id]) { selectedId = question.id }
+                            val quick = if (index == 0 && row == 0) question.quickOptions else emptyList()
+                            InboxRow(question, first = row == 0, last = row == group.lastIndex, quick = quick,
+                                failure = inbox.failures[question.id],
+                                onQuick = { if (allowed()) inbox.answer(question, it, scope, inInbox = true) }) { selectedId = question.id }
                         }
                     }
+                    if (home != null) bergaProposals(home.berga, scope)
+                    if (home != null) vaultDevices(home.vaultPending) { home.vaultOpen = true }
                     if (inbox.snoozed.isNotEmpty()) item(key = "snoozed") {
                         Snoozed(inbox.snoozed.asReversed(), inbox.failures,
                             onUnsnooze = { if (allowed()) inbox.snooze(it, null, scope) })
@@ -216,44 +246,126 @@ private fun InboxSource(question: BotQuestion, modifier: Modifier = Modifier) {
     }
 }
 
-/**
- * One row of a group's card, as iOS's row over `InboxRowBackground`: the question in one 15sp line, a Bot's
- * question followed by its Task's title in the faint colour, and a chevron; the card's corners on the
- * group's first and last row, and a hairline under every row but the last.
- */
+/** How many things wait for the person, over the list. */
 @Composable
-private fun InboxRow(question: BotQuestion, first: Boolean, last: Boolean, failure: String?, onClick: () -> Unit) {
+private fun Summary(waiting: Int) {
+    Text(if (waiting == 0) stringResource(R.string.mexerica_look_needs_nothing) else stringResource(R.string.mexerica_look_needs_you, waiting),
+        Modifier.padding(start = InboxMetrics.margin + 4.dp, end = InboxMetrics.margin, bottom = 12.dp).testTag("inbox-summary"),
+        style = IosText.subheadline, color = LocalMuted.current)
+}
+
+/** One tap answers it in the list: a single choice of a few options, with nothing more to read first. */
+internal val BotQuestion.quickOptions: List<String>
+    get() {
+        if (form != null || ownBody != null || request.planId != null || request.desktop != null || !request.files.isNullOrEmpty() ||
+            request.mexericaSettings != null || request.mexericaConnect != null) return emptyList()
+        return cardReplies(this)?.map { it.second }?.takeIf { it.size in 1..3 }.orEmpty()
+    }
+
+private fun cardShape(first: Boolean, last: Boolean): RoundedCornerShape {
     val radius = NuphosRadius.cardCorner
-    val shape = RoundedCornerShape(
+    return RoundedCornerShape(
         topStart = if (first) radius else 0.dp, topEnd = if (first) radius else 0.dp,
         bottomStart = if (last) radius else 0.dp, bottomEnd = if (last) radius else 0.dp,
     )
-    val heading = MaterialTheme.colorScheme.onSurface
-    val faint = LocalMuted.current
-    val separator = heading.copy(alpha = 0.08f)
-    Box(
-        Modifier.fillMaxWidth().padding(horizontal = InboxMetrics.margin).clip(shape).background(LocalChatCanvas.current)
-            .clickable(role = Role.Button, onClick = onClick).testTag("inbox-question"),
-    ) {
-        Column(Modifier.fillMaxWidth().heightIn(min = InboxMetrics.rowHeight).padding(horizontal = InboxMetrics.inset),
-            verticalArrangement = Arrangement.Center) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                val line = buildAnnotatedString {
-                    withStyle(SpanStyle(color = heading)) { append(question.request.question) }
-                    // A Bot's group names the Task that asked after the question, as on Desktop.
-                    if (question.sourceBot != null) withStyle(SpanStyle(color = faint)) { append(" · ${question.title}") }
-                }
-                Text(line, Modifier.weight(1f).testTag("inbox-question-text"), style = IosText.subheadline,
-                    maxLines = 1, overflow = TextOverflow.Ellipsis)
-                // `LucideIcon("chevron-right")` keeps its 16pt frame: the `.font` iOS sets does not size an image.
-                Icon(painterResource(R.drawable.chats_lucide_chevron_right), null,
-                    Modifier.size(16.dp).testTag("inbox-chevron"), tint = faint)
+}
+
+/** One piece of a group's card, on its surface; a hairline under every one but the last. */
+@Composable
+private fun CardRow(first: Boolean, last: Boolean, modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
+    Box(Modifier.fillMaxWidth().padding(horizontal = InboxMetrics.margin).clip(cardShape(first, last)).background(MaterialTheme.colorScheme.surface).then(modifier)) {
+        Column(Modifier.fillMaxWidth().heightIn(min = InboxMetrics.rowHeight), verticalArrangement = Arrangement.Center, content = content)
+        if (!last) HorizontalDivider(Modifier.align(Alignment.BottomStart).padding(start = InboxMetrics.inset).testTag("inbox-separator"),
+            thickness = 0.5.dp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f))
+    }
+}
+
+/**
+ * One question of a group's card: the question in up to three lines, under it the job that asked, when a Bot's, and
+ * when. [quick] are its answers, in the list.
+ */
+@Composable
+private fun InboxRow(question: BotQuestion, first: Boolean, last: Boolean, quick: List<String>, failure: String?, onQuick: (String) -> Unit, onClick: () -> Unit) {
+    CardRow(first, last) {
+        Row(Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onClick).heightIn(min = InboxMetrics.rowHeight)
+            .padding(horizontal = InboxMetrics.inset, vertical = 10.dp).testTag("inbox-question"),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(question.request.question, Modifier.testTag("inbox-question-text"), style = IosText.body, fontWeight = FontWeight.Medium,
+                    color = MaterialTheme.colorScheme.onSurface, maxLines = 3, overflow = TextOverflow.Ellipsis)
+                val about = listOfNotNull(question.title.takeIf { question.sourceBot != null && it.isNotBlank() },
+                    question.request.askedAt?.let { runCatching { Instant.parse(it) }.getOrNull() }?.let { HistoryTime.stamp(it) })
+                if (about.isNotEmpty()) Text(about.joinToString(" · "), Modifier.testTag("inbox-question-about"), style = IosText.footnote,
+                    color = LocalMuted.current, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
-            if (failure != null) Text(stringResource(R.string.chats_question_send_failed, failure),
-                Modifier.padding(bottom = 8.dp), style = IosText.footnote, color = MaterialTheme.colorScheme.error)
+            Icon(painterResource(R.drawable.mexerica_lucide_circle_help), null, Modifier.size(19.dp).testTag("inbox-mark"), tint = IosColor.attention)
         }
-        if (!last) HorizontalDivider(Modifier.align(Alignment.BottomStart).padding(start = InboxMetrics.inset)
-            .testTag("inbox-separator"), thickness = 0.5.dp, color = separator)
+        if (quick.isNotEmpty()) Column(Modifier.fillMaxWidth().padding(start = InboxMetrics.inset, end = InboxMetrics.inset, bottom = 14.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            quick.forEach { option -> QuietButton(option, Modifier.fillMaxWidth().testTag("inbox-quick")) { onQuick(option) } }
+        }
+        if (failure != null) Text(stringResource(R.string.chats_question_send_failed, failure),
+            Modifier.padding(start = InboxMetrics.inset, end = InboxMetrics.inset, bottom = 10.dp), style = IosText.footnote, color = MaterialTheme.colorScheme.error)
+    }
+}
+
+@Composable
+private fun QuietButton(text: String, modifier: Modifier = Modifier, enabled: Boolean = true, onClick: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    Button(onClick, modifier.heightIn(min = 48.dp), enabled = enabled, shape = RoundedCornerShape(12.dp), contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+        colors = ButtonDefaults.buttonColors(containerColor = colors.surfaceVariant, contentColor = colors.onSurface)) {
+        Text(text, style = IosText.subheadline, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center)
+    }
+}
+
+@Composable
+private fun SectionTitle(text: String) {
+    Text(text, Modifier.padding(start = InboxMetrics.margin + 4.dp, end = InboxMetrics.margin, top = InboxMetrics.groupGap, bottom = InboxMetrics.headerGap)
+        .semantics { heading() }, style = IosText.footnote, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurfaceVariant)
+}
+
+/** What Berga proposes, a handoff or a new Bot, answered here. A new Bot asks a confirmation first. */
+private fun LazyListScope.bergaProposals(berga: BergaState, scope: CoroutineScope) {
+    val list = berga.waiting.proposals
+    if (list.isEmpty()) return
+    item(key = "berga") { SectionTitle(stringResource(R.string.mexerica_look_from_berga)) }
+    itemsIndexed(list, key = { _, it -> "berga:${it.id}" }) { index, proposal ->
+        CardRow(index == 0, index == list.lastIndex) {
+            Column(Modifier.fillMaxWidth().padding(horizontal = InboxMetrics.inset, vertical = 12.dp).testTag("inbox-proposal"), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(stringResource(if (proposal.handoff) R.string.mexerica_berga_handoff_kind else R.string.mexerica_berga_specialist_kind),
+                    style = IosText.footnote, color = LocalMuted.current)
+                Text(if (proposal.handoff) stringResource(R.string.mexerica_berga_pass_to, proposal.name) else proposal.name,
+                    style = IosText.body, fontWeight = FontWeight.Medium, color = MaterialTheme.colorScheme.onSurface)
+                if (proposal.role.isNotBlank()) Text(proposal.role, style = IosText.subheadline, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    val free = berga.answering == null
+                    QuietButton(stringResource(R.string.mexerica_not_now), Modifier.weight(1f).testTag("inbox-decline"), free) { scope.launch { berga.answer(proposal, false) } }
+                    QuietButton(stringResource(if (proposal.handoff) R.string.mexerica_berga_approve_handoff else R.string.mexerica_berga_create_bot),
+                        Modifier.weight(1f).testTag("inbox-approve"), free) {
+                        if (proposal.handoff) scope.launch { berga.answer(proposal, true) } else berga.confirming = proposal
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** A device asking into the Vault: its code is compared and it is approved in the Vault itself. */
+private fun LazyListScope.vaultDevices(devices: List<VaultDevice>, open: () -> Unit) {
+    if (devices.isEmpty()) return
+    item(key = "vault") { SectionTitle(stringResource(R.string.mexerica_look_security)) }
+    itemsIndexed(devices, key = { _, it -> "vault:${it.id}" }) { index, device ->
+        CardRow(index == 0, index == devices.lastIndex) {
+            Row(Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = open).padding(horizontal = InboxMetrics.inset, vertical = 12.dp).testTag("inbox-vault"),
+                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Icon(painterResource(R.drawable.mexerica_home_vault), null, Modifier.size(20.dp), tint = MaterialTheme.colorScheme.onSurface)
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(stringResource(R.string.mexerica_look_vault_device), style = IosText.body, fontWeight = FontWeight.Medium, color = MaterialTheme.colorScheme.onSurface)
+                    Text(device.name, style = IosText.footnote, color = LocalMuted.current, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+                Icon(painterResource(R.drawable.chats_lucide_chevron_right), null, Modifier.size(16.dp), tint = LocalMuted.current)
+            }
+        }
     }
 }
 
@@ -302,7 +414,7 @@ private fun Snoozed(
                 topStart = if (index == 0) radius else 0.dp, topEnd = if (index == 0) radius else 0.dp,
                 bottomStart = if (index == questions.lastIndex) radius else 0.dp, bottomEnd = if (index == questions.lastIndex) radius else 0.dp,
             )
-            Box(Modifier.fillMaxWidth().padding(horizontal = InboxMetrics.margin).clip(shape).background(LocalChatCanvas.current)) {
+            Box(Modifier.fillMaxWidth().padding(horizontal = InboxMetrics.margin).clip(shape).background(MaterialTheme.colorScheme.surface)) {
                 Column(Modifier.fillMaxWidth().heightIn(min = InboxMetrics.rowHeight).padding(horizontal = InboxMetrics.inset),
                     verticalArrangement = Arrangement.Center) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {

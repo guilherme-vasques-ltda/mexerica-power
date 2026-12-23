@@ -47,4 +47,6 @@
     <string name="mexerica_look_count_waiting">%1$d a aguardar</string>
     <string name="mexerica_look_move_up">Mover para cima</string>
     <string name="mexerica_look_move_down">Mover para baixo</string>
+    <string name="mexerica_look_security">Segurança</string>
+    <string name="mexerica_look_remove">Remover %1$s</string>
 </resources>

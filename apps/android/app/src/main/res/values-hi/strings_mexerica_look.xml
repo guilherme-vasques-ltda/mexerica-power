@@ -47,4 +47,6 @@
     <string name="mexerica_look_count_waiting">%1$d प्रतीक्षा कर रहा है</string>
     <string name="mexerica_look_move_up">ऊपर बढ़ो</string>
     <string name="mexerica_look_move_down">नीचे जाएँ</string>
+    <string name="mexerica_look_security">सुरक्षा</string>
+    <string name="mexerica_look_remove">%1$s निकालें</string>
 </resources>

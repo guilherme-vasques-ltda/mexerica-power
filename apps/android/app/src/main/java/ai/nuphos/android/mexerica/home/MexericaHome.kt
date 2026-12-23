@@ -32,6 +32,27 @@ class MexericaHome(
     val messages: ai.nuphos.android.mexerica.messagesearch.MessageSearchState = ai.nuphos.android.mexerica.messagesearch.MessageSearchState(
         teamId?.let { ai.nuphos.android.mexerica.messagesearch.MessageSearchApi(token, it) }),
 ) {
+    /** What Berga offers and proposes, for its card on the Bots page and for the Inbox. */
+    val berga = ai.nuphos.android.mexerica.berga.BergaState(
+        teamId?.takeIf { token.isNotEmpty() }?.let { ai.nuphos.android.mexerica.berga.BergaApi(token, it) })
+    /** The person's other devices asking into their Vault, read only on a device that is already in it. */
+    var vaultPending by mutableStateOf<List<ai.nuphos.android.data.VaultDevice>>(emptyList())
+        internal set
+    /** What waits for the person besides the Bots' questions. */
+    val inboxExtras: Int get() = berga.waiting.proposals.size + vaultPending.size
+
+    /** Reads [vaultPending]; a failed read keeps what is shown. */
+    suspend fun refreshVault(context: android.content.Context, userId: String) {
+        val mine = ai.nuphos.android.vault.VaultKeys(context, userId).device()
+        if (mine == null || token.isEmpty()) { vaultPending = emptyList(); return }
+        try {
+            vaultPending = VaultWaiting.of(ai.nuphos.android.data.VaultApi(token).devices(), mine.deviceId)
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (_: Exception) {
+        }
+    }
+
     var capabilities by mutableStateOf(MexericaHomeCapabilities.None)
         internal set
     var searchOpen by mutableStateOf(false)
@@ -147,6 +168,12 @@ class MexericaHome(
         fun rowTitle(row: ai.nuphos.android.model.AgentConversation): String =
             row.title.ifBlank { row.faces?.singleOrNull()?.name?.takeIf { it.isNotBlank() } ?: row.displayTitle }
     }
+}
+
+/** Which devices ask into the Vault, seen from [mine]; none while [mine] is not in it itself. */
+internal object VaultWaiting {
+    fun of(devices: List<ai.nuphos.android.data.VaultDevice>, mine: String) =
+        if (devices.none { it.id == mine && it.enrolled }) emptyList() else devices.filter { !it.enrolled && it.id != mine }
 }
 
 val LocalMexericaHome = compositionLocalOf<MexericaHome?> { null }

@@ -28,9 +28,6 @@
     <string name="mexerica_live_loading">Loading…</string>
     <string name="mexerica_live_call">Call the Bot</string>
     <string name="mexerica_live_connecting">Connecting…</string>
-    <string name="mexerica_live_listening">Listening</string>
-    <string name="mexerica_live_speaking">Speaking</string>
-    <string name="mexerica_live_muted">Muted</string>
     <string name="mexerica_live_mute">Mute</string>
     <string name="mexerica_live_unmute">Unmute</string>
     <string name="mexerica_live_hang_up">Hang up</string>
@@ -39,8 +36,6 @@
     <string name="mexerica_live_ended_silence">The call ended after a long silence.</string>
     <string name="mexerica_live_error_microphone">Allow the microphone to call the Bot.</string>
     <string name="mexerica_live_error_connection">The call dropped.</string>
-    <string name="mexerica_live_show">Open</string>
-    <string name="mexerica_live_show_chat">Show the chat</string>
     <string name="mexerica_live_ended_goodbye">The call ended with a goodbye.</string>
     <string name="mexerica_live_ended_limit">The call reached its time limit.</string>
     <string name="mexerica_live_ended_provider">The voice provider ended the call. Try again.</string>

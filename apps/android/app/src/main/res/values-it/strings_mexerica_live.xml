@@ -28,9 +28,6 @@
     <string name="mexerica_live_loading">Caricamento…</string>
     <string name="mexerica_live_call">Chiama Bot</string>
     <string name="mexerica_live_connecting">Connessione…</string>
-    <string name="mexerica_live_listening">In ascolto</string>
-    <string name="mexerica_live_speaking">Sta parlando</string>
-    <string name="mexerica_live_muted">Disattivato</string>
     <string name="mexerica_live_mute">Muto</string>
     <string name="mexerica_live_unmute">Riattiva</string>
     <string name="mexerica_live_hang_up">Riaggancia</string>
@@ -39,8 +36,6 @@
     <string name="mexerica_live_ended_silence">La telefonata terminò dopo un lungo silenzio.</string>
     <string name="mexerica_live_error_microphone">Consenti il microfono per chiamare il Bot.</string>
     <string name="mexerica_live_error_connection">La chiamata è caduta.</string>
-    <string name="mexerica_live_show">Aperto</string>
-    <string name="mexerica_live_show_chat">Mostra la chat</string>
     <string name="mexerica_live_ended_goodbye">La telefonata si è conclusa con un arrivederci.</string>
     <string name="mexerica_live_ended_limit">La chiamata ha raggiunto il limite di tempo.</string>
     <string name="mexerica_live_ended_provider">Il fornitore vocale ha chiuso la chiamata. Riprova.</string>

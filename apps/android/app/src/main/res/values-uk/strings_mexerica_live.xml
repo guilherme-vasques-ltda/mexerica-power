@@ -28,9 +28,6 @@
     <string name="mexerica_live_loading">Завантаження…</string>
     <string name="mexerica_live_call">Телефонуйте Bot</string>
     <string name="mexerica_live_connecting">Підключення…</string>
-    <string name="mexerica_live_listening">Слухає</string>
-    <string name="mexerica_live_speaking">Говорить</string>
-    <string name="mexerica_live_muted">Без звуку</string>
     <string name="mexerica_live_mute">Вимкнути звук</string>
     <string name="mexerica_live_unmute">Увімкнути звук</string>
     <string name="mexerica_live_hang_up">Поклади трубку</string>
@@ -39,8 +36,6 @@
     <string name="mexerica_live_ended_silence">Дзвінок закінчився після тривалого мовчання.</string>
     <string name="mexerica_live_error_microphone">Дозвольте мікрофон, щоб телефонувати Bot.</string>
     <string name="mexerica_live_error_connection">Дзвінок обірвався.</string>
-    <string name="mexerica_live_show">відкритий</string>
-    <string name="mexerica_live_show_chat">Показати чат</string>
     <string name="mexerica_live_ended_goodbye">Дзвінок закінчився прощанням.</string>
     <string name="mexerica_live_ended_limit">Час дзвінка вичерпано.</string>
     <string name="mexerica_live_ended_provider">Голосовий постачальник завершив дзвінок. Спробуйте ще раз.</string>

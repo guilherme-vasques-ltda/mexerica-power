@@ -47,4 +47,6 @@
     <string name="mexerica_look_count_waiting">%1$d ожидание</string>
     <string name="mexerica_look_move_up">Вверх</string>
     <string name="mexerica_look_move_down">Двигаться вниз</string>
+    <string name="mexerica_look_security">Безопасность</string>
+    <string name="mexerica_look_remove">Удалить %1$s</string>
 </resources>

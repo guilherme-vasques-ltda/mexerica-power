@@ -47,4 +47,6 @@
     <string name="mexerica_look_count_waiting">%1$d oha’arõva</string>
     <string name="mexerica_look_move_up">Eñemongu’e yvate gotyo</string>
     <string name="mexerica_look_move_down">Eñemongu’e oguejy haguã</string>
+    <string name="mexerica_look_security">Seguridad rehegua</string>
+    <string name="mexerica_look_remove">Ojepe\'a %1$s.</string>
 </resources>
