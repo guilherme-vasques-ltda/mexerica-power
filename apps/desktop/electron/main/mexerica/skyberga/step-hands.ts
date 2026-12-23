@@ -7,11 +7,13 @@ import { actionOutcome } from '../../skyberga/live/live-tool-bridge.ts'
 import { refused } from '../../skyberga/live/live-transport.ts'
 import { windowSelector } from './driver-window.ts'
 import { pauseFor, watchFor } from './step-evidence.ts'
-import { windowView } from './window-view.ts'
+import { sameSurface } from './safety-gate.ts'
+import { placeOf, sightOf } from './window-view.ts'
 
 import type { AxSnapshot } from './ax-resolver.ts'
-import type { LiveDirectStep } from './live-actions.ts'
-import type { CaptureAdmission, WindowAddress } from './safety-gate.ts'
+import type { LiveDirectStep, StillThere } from './live-actions.ts'
+import type { CaptureAdmission, SurfaceIdentity, WindowAddress } from './safety-gate.ts'
+import type { Place } from './step-place.ts'
 import type { StepResult } from './step-work.ts'
 import type { WorkStep } from './work-step.ts'
 import type { ToolOutcome } from '../../skyberga/live/live-transport.ts'
@@ -30,8 +32,17 @@ type Deps = {
     read: { grant: SkybergaGrant; target: WindowAddress },
     signal: AbortSignal,
   ) => Promise<AxSnapshot | null>
-  direct: (step: LiveDirectStep, grant: SkybergaGrant, signal: AbortSignal) => Promise<ToolOutcome>
-  submit: (intent: ActionIntent, turnId: string) => Promise<ActionResult>
+  direct: (
+    step: LiveDirectStep,
+    grant: SkybergaGrant,
+    signal: AbortSignal,
+    there: StillThere,
+  ) => Promise<ToolOutcome>
+  submit: (
+    intent: ActionIntent,
+    turnId: string,
+    only: { signal: AbortSignal; place?: string },
+  ) => Promise<ActionResult>
   finishTurn: (grant: SkybergaGrant, turnId: string) => void
   /** Aborts when this grant is paused, replaced or ended. */
   signalFor: (grant: SkybergaGrant) => AbortSignal | null
@@ -55,6 +66,8 @@ export function createStepHands(deps: Deps) {
     { selector, step }: Extract<WorkStep, { direct: null }>,
     grant: SkybergaGrant,
     turnId: string,
+    signal: AbortSignal,
+    place: Place | null,
   ): Promise<StepResult> {
     const nothing = (reason: Parameters<typeof refused>[0]) => ({
       outcome: refused(reason),
@@ -64,6 +77,8 @@ export function createStepHands(deps: Deps) {
 
     if (admitted.kind === 'busy_human') return nothing('person_busy')
     if (admitted.kind === 'policy_denied') return nothing('protected_app')
+    if (admitted.kind === 'allowed' && place && !sameSurface(admitted.surface, place.window))
+      return nothing('target_changed')
     const metadata = admitted.kind === 'allowed' ? deps.metadata(admitted.surface) : null
 
     if (!metadata) return nothing('screen_unavailable')
@@ -79,7 +94,10 @@ export function createStepHands(deps: Deps) {
 
     if (!isActionIntent(intent)) return nothing('invalid_request')
     try {
-      const result = await deps.submit(intent, turnId)
+      const result = await deps.submit(intent, turnId, {
+        signal,
+        ...(place?.content && { place: place.content }),
+      })
 
       return { outcome: actionOutcome(result), sent: result.verification !== 'not_dispatched' }
     } finally {
@@ -88,18 +106,19 @@ export function createStepHands(deps: Deps) {
   }
 
   return {
-    here(grant: SkybergaGrant) {
+    /** The window in front, when it may be worked on. */
+    here(grant: SkybergaGrant): SurfaceIdentity | null {
       const admitted = deps.checkCapture(grant)
 
-      return admitted.kind === 'allowed'
-        ? (admitted.surface.bundleId ?? admitted.surface.appName)
-        : null
+      return admitted.kind === 'allowed' ? admitted.surface : null
     },
+    /** `place`: the only window, and what it has to show, where this step may land. */
     async run(
       step: WorkStep,
       grant: SkybergaGrant,
       turnId: string,
       signal: AbortSignal,
+      place: Place | null,
     ): Promise<StepResult> {
       const refusal =
         grant.mode === 'show'
@@ -111,11 +130,19 @@ export function createStepHands(deps: Deps) {
               : 'apps_off'
 
       if (refusal) return { outcome: refused(refusal), sent: false }
-      if (!step.direct) return control(step, grant, turnId)
+      if (!step.direct) return control(step, grant, turnId, signal, place)
       const live = deps.signalFor(grant)
 
       if (!live) return { outcome: refused('live_paused'), sent: false }
-      const outcome = await deps.direct(step.direct, grant, AbortSignal.any([signal, live]))
+      const either = AbortSignal.any([signal, live])
+      const outcome = await deps.direct(step.direct, grant, either, async (surface) => {
+        if (!place) return true
+        if (!sameSurface(surface, place.window)) return false
+        if (!place.content) return true
+        const state = await read(grant, either).catch(() => null)
+
+        return state !== null && placeOf(state) === place.content
+      })
 
       return {
         outcome,
@@ -149,7 +176,7 @@ export function createStepHands(deps: Deps) {
     async look(grant: SkybergaGrant, signal: AbortSignal) {
       const state = await read(grant, signal)
 
-      return state && windowView(state)
+      return state && sightOf(state)
     },
   }
 }

@@ -16,6 +16,7 @@ import type { VisualConfirmation } from './overlay-host.ts'
 
 import { AX_GEOMETRY_TTL_MS, isFreshGeometry } from './geometry.ts'
 import { watchFor, windowTrace } from './step-evidence.ts'
+import { placeOf } from './window-view.ts'
 
 /** What is left for the executor to start and write. With less, the control is read again. */
 const MIN_WRITE_MS = 150
@@ -101,7 +102,7 @@ type Options = {
   /** get_window_state from the direct cua-driver, with no pixels or AXValue requested. */
   snapshot: (intent: ActionIntent, signal: AbortSignal) => Promise<AxSnapshot | null>
   /** The window in front, never one of ours. Tells a step that opened another window. */
-  front?: () => { windowId: number } | null
+  front?: () => { windowId: number; windowTitle?: string } | null
   resolver: ReturnType<typeof createAxResolver>
   browser: ReturnType<typeof createBrowserSupervisor>
   /** Prepare locally. It cannot write the driver call before the supervisor and ticket permit it. */
@@ -172,6 +173,7 @@ export function createActionRunner(options: Options) {
     handles.set(updated, ax)
     traces.set(updated, windowTrace(state))
     const description = describeAction(updated, options.describeSensitiveAction)
+    const title = options.front?.()?.windowTitle
     const redactedSummary = description ? redactAxLabel(description) || undefined : undefined
 
     return {
@@ -179,8 +181,13 @@ export function createActionRunner(options: Options) {
       identity: ax.identity,
       elementToken: ax.token,
       redactedSummary,
+      place: () => placeOf(state),
+      still: () => options.front?.()?.windowTitle === title,
       geometryExpiresAt: ax.geometryExpiresAt,
-      lock: ax.lock ?? confirmReason({ url: updated.browser?.url }),
+      lock:
+        ax.lock ??
+        (intent.action === 'click' ? ax.clickLock : null) ??
+        confirmReason({ url: updated.browser?.url }),
     }
   }
 

@@ -1,4 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+/* eslint max-lines: ["error", 310] -- Every lock of a key or a scroll is read here, in order. */
 // Live steps with no located control: keys and scrolling on the front window, opening or
 // switching apps and opening a web address. They run right away; protected apps, secure input
 // and Mexerica itself are refused, and a payment, password or Vault place is left to the person.
@@ -65,13 +66,16 @@ type Deps = {
     signal: AbortSignal,
   ) => Promise<QuickInputOutcome>
   apps: {
-    resolve: (name: string) => Promise<ResolvedQuickApp | null>
+    resolve: (name: string) => Promise<ResolvedQuickApp | 'ambiguous' | null>
     resolveBundle: (bundleId: string) => ResolvedQuickApp | null
     running: (app: ResolvedQuickApp) => Promise<boolean>
     open: (app: ResolvedQuickApp) => Promise<void>
   }
   openExternal: (url: string) => Promise<void>
 }
+
+/** Whether this is still the window a key or a scroll was meant for. */
+export type StillThere = (surface: Surface) => Promise<boolean>
 
 /** An app or a site can take longer to come to the front than a button to answer. */
 const OPEN_WATCH = { watchMs: 4000, pollMs: 250 }
@@ -106,6 +110,7 @@ export function createLiveDirect(deps: Deps) {
     grant: SkybergaGrant,
     input: QuickInput | LiveKeysInput,
     signal: AbortSignal,
+    there?: StillThere,
   ): Promise<LiveDirectResult> {
     if (grant.mode !== 'act') return 'act_only'
     const admitted = deps.checkCapture(grant)
@@ -128,6 +133,7 @@ export function createLiveDirect(deps: Deps) {
       pauseFor(TRACE_MS, signal).then(() => null),
     ])
 
+    if (there && !(await there(surface))) return 'target_changed'
     // The page and the focus may change during that reading, so every lock is read after it.
     if (!ready(grant, signal)) return 'live_paused'
     const again = deps.checkCapture(grant)
@@ -175,7 +181,7 @@ export function createLiveDirect(deps: Deps) {
       ? deps.apps.resolveBundle(wanted)
       : await deps.apps.resolve(wanted)
 
-    if (!resolved) return 'not_found'
+    if (!resolved || resolved === 'ambiguous') return 'not_found'
     if (resolved.sensitive || resolved.ownApp) return 'protected_app'
     if (confirmReason({ appName: resolved.name, bundleId: resolved.bundleId })) return 'locked'
     if (mustRun && !(await deps.apps.running(resolved))) return 'not_found'
@@ -230,15 +236,16 @@ export function createLiveDirect(deps: Deps) {
     step: LiveDirectStep,
     grant: SkybergaGrant,
     signal: AbortSignal,
+    there?: StillThere,
   ): Promise<LiveDirectResult> => {
     if (!ready(grant, signal)) return grant.mode === 'show' ? 'act_only' : 'live_paused'
     switch (step.action) {
       case 'keys':
         return isLiveShortcut(step.keys)
-          ? frontWindow(grant, { action: 'live_keys', keys: step.keys }, signal)
+          ? frontWindow(grant, { action: 'live_keys', keys: step.keys }, signal, there)
           : 'invalid_request'
       case 'window_scroll':
-        return frontWindow(grant, step, signal)
+        return frontWindow(grant, step, signal, there)
       case 'open_app':
         return app(grant, step.app, false, signal)
       case 'switch_app':
@@ -253,8 +260,13 @@ export function createLiveDirect(deps: Deps) {
 export function liveDirectTool(deps: Deps) {
   const direct = createLiveDirect(deps)
 
-  return async (step: LiveDirectStep, grant: SkybergaGrant, signal: AbortSignal) => {
-    const result = await direct(step, grant, signal)
+  return async (
+    step: LiveDirectStep,
+    grant: SkybergaGrant,
+    signal: AbortSignal,
+    there?: StillThere,
+  ) => {
+    const result = await direct(step, grant, signal, there)
 
     return result === 'done' ? toolDone : refused(result)
   }

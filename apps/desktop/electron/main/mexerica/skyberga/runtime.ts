@@ -576,13 +576,13 @@ export function createSkybergaRuntime(options: Options) {
 
       return { gate: result, value: send(exact, signal) }
     },
-    submit(intent: unknown, turnId: string) {
+    submit(intent: unknown, turnId: string, only?: Parameters<typeof controller.run>[1]) {
       if (!isActionIntent(intent) || !validTurn(turnId))
         throw new TypeError('Invalid Skyberga intent or turn')
       // All logical actions can read the target before dispatch, including actions later refused.
       if (controller.signalFor(intent.grant)) surfaceReads.add(turnKey(intent.grant, turnId))
 
-      return controller.run(intent)
+      return controller.run(intent, only)
     },
     finishTurn(grant: SkybergaGrant, turnId: string) {
       surfaceReads.delete(turnKey(grant, turnId))

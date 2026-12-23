@@ -122,7 +122,7 @@ export function registerDesktopLive(
       metadata: driver.metadata,
       snapshot: driver.snapshot,
       direct,
-      submit: (intent, turnId) => runtime.submit(intent, turnId),
+      submit: (intent, turnId, only) => runtime.submit(intent, turnId, only),
       finishTurn: (grant, turnId) => runtime.finishTurn(grant, turnId),
       signalFor: controller.signalFor.bind(controller),
     }),

@@ -81,7 +81,11 @@ export async function stopConversationTurn(
     conversation.sessionId,
   )
   // The steps Skyberga is doing on the computer stop with it (MEP-1923); never waited on.
-  void stopSkybergaSteps(conversation)
+  void stopSkybergaSteps(
+    conversation,
+    undefined,
+    conversation.claudeCodePreviewContext?.activeTurnKey,
+  )
   const runStopped = await cancelSessionRun(userId, sessionId)
 
   if (conversation.botTopicOf)

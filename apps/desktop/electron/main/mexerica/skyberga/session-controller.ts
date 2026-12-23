@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 1810] -- Keep generation changes, approval, and dispatch in one state machine. */
+/* eslint max-lines: ["error", 1845] -- Keep generation changes, approval, and dispatch in one state machine. */
 import { randomUUID } from 'node:crypto'
 import { isDeepStrictEqual } from 'node:util'
 
@@ -84,6 +84,7 @@ type Job = {
   finish: (result: ActionResult) => void
   dispatched: boolean
   done: boolean
+  place?: string
 }
 type Approval = {
   challenge: ApprovalChallenge
@@ -99,6 +100,10 @@ export type Observation = {
   /** Native capability, private to main and obtained again after approval. */
   elementToken?: string
   redactedSummary?: string
+  /** What the whole window showed in the reading this control came from. */
+  place?: () => string
+  /** Whether the window kept its title since that reading. Asked right before the write. */
+  still?: () => boolean
   lock?: ApprovalChallenge['lock'] | null
 }
 export type DriverResult =
@@ -912,7 +917,14 @@ export class SkybergaSessionController {
     return this.reply()
   }
 
-  run(intent: ActionIntent): Promise<ActionResult> {
+  /**
+   * `signal` drops the action while nothing was sent, with its approval card. With `place` it only
+   * goes to a window that still shows exactly that.
+   */
+  run(
+    intent: ActionIntent,
+    { signal, place }: { signal?: AbortSignal; place?: string } = {},
+  ): Promise<ActionResult> {
     if (!isActionIntent(intent)) throw new TypeError('Invalid Skyberga intent')
     const grant = this.grant()
 
@@ -937,8 +949,22 @@ export class SkybergaSessionController {
     if (this.queue.length >= 32)
       return Promise.resolve(this.actionFailure(intent, 'busy_human', false))
 
-    return new Promise((finish) => {
-      this.queue.push({ intent: structuredClone(intent), finish, dispatched: false, done: false })
+    return new Promise((resolve) => {
+      const drop = () => this.dropJob(job)
+      const job: Job = {
+        intent: structuredClone(intent),
+        finish: (result) => {
+          signal?.removeEventListener('abort', drop)
+          resolve(result)
+        },
+        dispatched: false,
+        done: false,
+        ...(place !== undefined && { place }),
+      }
+
+      this.queue.push(job)
+      if (signal?.aborted) return drop()
+      signal?.addEventListener('abort', drop, { once: true })
       this.pump()
     })
   }
@@ -1434,6 +1460,19 @@ export class SkybergaSessionController {
     }
   }
 
+  /** What already left for the window is followed to its end; anything before that is not sent. */
+  private dropJob(job: Job): void {
+    if (job.done || job.dispatched) return
+    const waiting = this.queue.indexOf(job)
+
+    if (waiting >= 0) this.queue.splice(waiting, 1)
+    this.finishInterrupted(job)
+    if (this.active !== job) return
+    this.slot.revoke()
+    this.clearApproval()
+    this.publish('idle', 'none')
+  }
+
   private pump(): void {
     if (this.active || !this.queue.length) return
     const job = this.queue.shift()!
@@ -1479,6 +1518,8 @@ export class SkybergaSessionController {
       !isFreshGeometry(observed.geometryExpiresAt, this.monotonicNow()) ||
       !this.sameIntent(request, observed.intent, !!this.deps.resolve)
     )
+      return this.failJob(job, 'target_changed')
+    if (job.place !== undefined && observed.place?.() !== job.place)
       return this.failJob(job, 'target_changed')
     const initial = { ...observed, intent: structuredClone(observed.intent) }
     const observedGate = this.admit(initial.intent)
@@ -1540,6 +1581,7 @@ export class SkybergaSessionController {
     if (
       !fresh ||
       !isFreshGeometry(fresh.geometryExpiresAt, this.monotonicNow()) ||
+      (job.place !== undefined && fresh.place?.() !== job.place) ||
       !this.sameIntent(initial.intent, fresh.intent) ||
       fresh.identity !== initial.identity ||
       (initial.intent.browser === null &&
@@ -1596,7 +1638,7 @@ export class SkybergaSessionController {
 
         return false
       }
-      if (!fresh()) {
+      if (!fresh() || (job.place !== undefined && observed.still?.() === false)) {
         rejection = 'target_changed'
 
         return false

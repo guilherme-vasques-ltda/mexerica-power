@@ -43,6 +43,7 @@ test('starts the steps once with the session grant and waits until they end', as
   expect(reply.structuredContent).toMatchObject({ status: 'done' })
   expect(calls.map(({ op }) => op)).toEqual(['mark', 'steps', 'steps-wait', 'steps-wait'])
   expect(calls[1]!.fields).toMatchObject({ grant, turnId: 'turn', steps })
+  expect(calls[1]!.fields!.asked).toBeNumber()
   expect(calls[2]!.fields).toEqual({ work: calls[1]!.fields!.work })
 })
 
