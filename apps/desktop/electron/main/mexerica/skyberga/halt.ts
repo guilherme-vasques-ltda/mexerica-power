@@ -7,13 +7,29 @@ import type { SkybergaSessionController } from './session-controller.ts'
 export const HALT_MS = 3000
 
 export type Halt = 'running' | 'stopping' | 'stopped' | 'unconfirmed'
+/** Stop, or whatever ends the session without saying why; 30 minutes unused; the app closing. */
+export type EndReason = 'stop' | 'idle' | 'closed'
 export type HaltHook = {
-  /** Called once per pause. Rejects when it cannot confirm that the executor stopped. */
+  /**
+   * Called once per pause, and has to settle: until it does, neither `go` nor another `stop` comes.
+   * Rejects when it cannot confirm that the executor stopped.
+   */
   stop: () => Promise<void>
-  /** The person continued or the session ended. Never comes before `stop` is over. */
+  /** The person pressed Continue in this same session, and `stop` is over. Nothing else calls it. */
   go: () => void
+  /**
+   * The session ended or the app is closing, paused or not. Never lets paused work go on.
+   * Comes at once, even with `stop` in course, whose answer no longer counts.
+   */
+  end: (reason: EndReason) => void
 }
-type Held = HaltHook & { answer: Halt; busy: boolean }
+type Held = {
+  hook: HaltHook
+  answer: Halt
+  /** From the moment `stop` is called until `go` or `end`. */
+  held: boolean
+  stopping: symbol | null
+}
 
 export function createHalt(
   controller: Pick<SkybergaSessionController, 'subscribe'>,
@@ -21,62 +37,90 @@ export function createHalt(
 ) {
   const hooks = new Set<Held>()
   const listeners = new Set<() => void>()
+  let session: string | null = null
   let paused = false
 
-  function answered(hook: Held, answer: Halt) {
-    hook.answer = answer
-    for (const listener of listeners) listener()
+  function safely(call: () => void) {
+    try {
+      call()
+    } catch (error) {
+      console.warn('[skyberga] a pause callback failed', error)
+    }
   }
 
-  async function confirmed(hook: Held): Promise<boolean> {
-    let timer: ReturnType<typeof setTimeout> | undefined
-    const late = new Promise<boolean>((resolve) => {
-      timer = setTimeout(resolve, haltMs, false)
-    })
+  function answered(held: Held, answer: Halt) {
+    if (held.answer === answer) return
+    held.answer = answer
+    for (const listener of listeners) safely(listener)
+  }
+
+  async function stop(held: Held) {
+    const turn = Symbol('stop')
+    const settled = (answer: Halt) => {
+      if (held.stopping === turn) answered(held, answer)
+    }
+
+    held.held = true
+    held.stopping = turn
+    const timer = setTimeout(settled, haltMs, 'unconfirmed')
+    let answer: Halt = 'stopped'
 
     try {
-      return await Promise.race([hook.stop().then(() => true), late])
+      const asked = held.hook.stop()
+
+      answered(held, 'stopping')
+      await asked
     } catch {
-      return false
-    } finally {
-      clearTimeout(timer)
+      answer = 'unconfirmed'
     }
+    clearTimeout(timer)
+    settled(answer)
+    if (held.stopping !== turn) return
+    held.stopping = null
+    follow(held)
   }
 
-  /** One at a time for each hook, until it is where the session is. */
-  async function follow(hook: Held) {
-    if (hook.busy) return
-    hook.busy = true
-    while (hooks.has(hook) && paused !== (hook.answer !== 'running')) {
-      if (paused) {
-        answered(hook, 'stopping')
-        answered(hook, (await confirmed(hook)) ? 'stopped' : 'unconfirmed')
-      } else {
-        try {
-          hook.go()
-        } catch (error) {
-          console.warn('[skyberga] an executor did not take the go-ahead', error)
-        }
-        answered(hook, 'running')
-      }
+  /** Brings one executor to where the session is, one call at a time. */
+  function follow(held: Held) {
+    if (!hooks.has(held) || held.stopping || paused === held.held) return
+    if (paused) {
+      void stop(held)
+
+      return
     }
-    hook.busy = false
+    held.held = false
+    safely(held.hook.go)
+    answered(held, 'running')
+  }
+
+  function end(reason: EndReason) {
+    if (session === null) return
+    session = null
+    paused = false
+    for (const held of hooks) {
+      held.held = false
+      held.stopping = null
+      safely(() => held.hook.end(reason))
+      answered(held, 'running')
+    }
   }
 
   const unsubscribe = controller.subscribe((snapshot) => {
-    const next = snapshot.state === 'paused_human'
-
-    if (next === paused) return
-    paused = next
-    for (const hook of hooks) void follow(hook)
+    if (snapshot.state === 'stopped' || snapshot.sessionId !== session) end('stop')
+    if (snapshot.state === 'stopped') return
+    session = snapshot.sessionId
+    // Only Continue takes a paused session to idle. Pointing leaves the pause and comes back to it.
+    if (snapshot.state === 'paused_human') paused = true
+    else if (snapshot.state === 'idle') paused = false
+    for (const held of hooks) follow(held)
   })
 
   return {
     onHalt(hook: HaltHook): () => void {
-      const held: Held = { stop: hook.stop, go: hook.go, answer: 'running', busy: false }
+      const held: Held = { hook, answer: 'running', held: false, stopping: null }
 
       hooks.add(held)
-      void follow(held)
+      follow(held)
 
       return () => {
         hooks.delete(held)
@@ -85,7 +129,7 @@ export function createHalt(
     /** What the person may be told: "paused" only once every executor stopped. */
     halt(): Halt {
       if (!paused) return 'running'
-      const answers = [...hooks].map((hook) => hook.answer)
+      const answers = [...hooks].map((held) => held.answer)
 
       if (answers.some((answer) => answer === 'stopping' || answer === 'running')) return 'stopping'
 
@@ -98,10 +142,12 @@ export function createHalt(
         listeners.delete(listener)
       }
     },
+    /** For who ends the session for another reason than Stop, right before ending it. */
+    end,
     dispose() {
       unsubscribe()
-      paused = false
-      for (const hook of hooks) void follow(hook)
+      end('closed')
+      hooks.clear()
       listeners.clear()
     },
   }

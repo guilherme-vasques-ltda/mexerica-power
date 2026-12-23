@@ -54,6 +54,10 @@ screen again before acting. A step cut by a pause may have gone out (`uncertainE
 send it again without looking. Work that outlives a pause uses `work.signal(sessionId)`, which
 ends only with the session. Live follows the same pause through `live-session.ts`.
 
+An executor outside the session, such as a batch in Chrome, registers with
+`core.work.onHalt({ stop, go, end })`. Only Continue calls `go`; pointing during a pause keeps it
+stopped. The end of the session and closing the app call `end`, paused or not, with the reason.
+
 ## Resume readiness (IPC v2)
 
 Call `disconnect()` on transport loss and `reconnect()` after the authenticated transport

@@ -239,3 +239,62 @@ test('a step that gave up while paused does not run after Continue', async () =>
   gaveUp.abort()
   assert.equal(await waiting, null)
 })
+
+test('with the real session, an outside executor goes on only by Continue', async () => {
+  const paths: [string, (r: Awaited<ReturnType<typeof rig>>) => unknown, string[]][] = [
+    ['continue', (r) => r.work.resume(), ['stop', 'go']],
+    ['stop', (r) => r.work.stop(), ['stop', 'end stop']],
+    ['point', (r) => r.controller.beginPointing(), ['stop']],
+    [
+      'point and release',
+      (r) => {
+        r.controller.beginPointing()
+        r.controller.endPointing()
+      },
+      ['stop'],
+    ],
+    ['connection lost', (r) => r.controller.revokeOnDisconnect(), ['stop']],
+    ['close', (r) => r.work.dispose(), ['stop', 'end closed']],
+    [
+      'left alone',
+      (r) => {
+        r.work.end('idle')
+
+        return r.controller.shutdown()
+      },
+      ['stop', 'end idle'],
+    ],
+  ]
+
+  for (const [name, leave, expected] of paths) {
+    const r = await rig()
+    const calls: string[] = []
+
+    r.work.onHalt({
+      stop: async () => void calls.push('stop'),
+      go: () => void calls.push('go'),
+      end: (reason) => void calls.push('end ' + reason),
+    })
+    r.work.pause()
+    await tick()
+    assert.equal(r.work.halt(), 'stopped')
+    await leave(r)
+    await tick()
+    assert.deepEqual(calls, expected, name)
+  }
+})
+
+test('with the real session, Stop without a pause drops the outside work', async () => {
+  const r = await rig()
+  const calls: string[] = []
+
+  assert.equal((await r.click()).status, 'completed')
+  r.work.onHalt({
+    stop: async () => void calls.push('stop'),
+    go: () => void calls.push('go'),
+    end: (reason) => void calls.push('end ' + reason),
+  })
+  r.work.stop()
+  await tick()
+  assert.deepEqual(calls, ['end stop'])
+})
