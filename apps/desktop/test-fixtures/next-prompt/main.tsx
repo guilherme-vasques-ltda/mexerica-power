@@ -2,6 +2,7 @@
 // ?theme=light|dark, ?style=classic, ?locale=pt-BR|ur and
 // ?state=offer|menu|guest|off|settings|hero|replies|replies-menu, and
 // ?ai=ready|missing|unsupported with ?on=0 for the replies switch in settings.
+// ?phrases=1 starts with a few of the person's own phrases already learned.
 import '@fontsource-variable/nunito'
 
 import { createRoot } from 'react-dom/client'
@@ -16,6 +17,17 @@ localStorage.setItem('atlas.theme', theme)
 localStorage.setItem('nuphos.theme', theme)
 if (params.get('style') === 'classic') localStorage.setItem('mexerica.style', 'classic')
 document.documentElement.classList.toggle('light', theme === 'light')
+if (params.get('phrases') === '1') {
+  const { learnPhrase } = await import('../../src/mexerica/phrase-complete/store')
+
+  for (const text of [
+    'Pode revisar o texto antes de enviar?',
+    'Me mostra o que mudou desde ontem',
+    'Me manda o resumo da semana em tópicos',
+    'اس ہفتے کا خلاصہ بھیج دیں',
+  ])
+    for (let sent = 0; sent < 2; sent += 1) learnPhrase('pessoa-exemplo', text)
+}
 
 const idle = {
   schemaVersion: 2,
@@ -60,6 +72,7 @@ const { Composer } = await import('../../src/components/agent/panel/Composer')
 const { NextPromptPreference } = await import('../../src/mexerica/next-prompt/NextPromptPreference')
 const { ReplySuggestionsPreference } =
   await import('../../src/mexerica/next-prompt/ReplySuggestionsPreference')
+const { PhrasePreference } = await import('../../src/mexerica/phrase-complete/PhrasePreference')
 const { t } = await import('../../src/i18n')
 
 await import('../../src/index.css')
@@ -117,6 +130,7 @@ export function Preview() {
       <div className="mx-auto max-w-[640px] rounded-xl bg-surface-sheet p-8">
         <NextPromptPreference />
         <ReplySuggestionsPreference teamId="equipe" />
+        <PhrasePreference />
       </div>
     )
 

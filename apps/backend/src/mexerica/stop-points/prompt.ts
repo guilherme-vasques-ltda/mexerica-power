@@ -55,7 +55,7 @@ async function automationPoints(inputs: readonly { metadata?: unknown }[]): Prom
  */
 export async function withStopPoints(
   lead: string | undefined,
-  inputs: readonly { metadata?: unknown; chat?: { decisionReplyTo?: string } }[],
+  inputs: Parameters<typeof answeredStopPoints>[1],
   turn: { sessionId: string; teamId: string; turnKey: string; decisionReplyTo?: string },
 ): Promise<string | undefined> {
   const points = [

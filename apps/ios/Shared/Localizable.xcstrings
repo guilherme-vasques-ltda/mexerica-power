@@ -399180,6 +399180,1246 @@
         }
       }
     },
+    "Suggested replies" : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "প্রস্তাবিত উত্তর"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vorgeschlagene Antworten"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Respuestas sugeridas"
+          }
+        },
+        "es-AR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Respuestas sugeridas"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Réponses suggérées"
+          }
+        },
+        "gn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ñembohovái oñeikuave’ẽva"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "सुझाए गए जवाब"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Saran balasan"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Risposte suggerite"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "返信の候補"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "추천 답장"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sugerowane odpowiedzi"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Respostas sugeridas"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Respostas sugeridas"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Предложенные ответы"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "คำตอบที่แนะนำ"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Запропоновані відповіді"
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "تجویز کردہ جوابات"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "建议的回复"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "建議的回覆"
+          }
+        }
+      }
+    },
+    "These suggestions use your own AI." : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "এই পরামর্শগুলো আপনার নিজের AI ব্যবহার করে।"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diese Vorschläge nutzen deine eigene KI."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Estas sugerencias usan tu propia IA."
+          }
+        },
+        "es-AR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Estas sugerencias usan tu propia IA."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ces suggestions utilisent votre propre IA."
+          }
+        },
+        "gn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ko'ã ñe'ẽ oipuru nde IA teete."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ये सुझाव आपके अपने AI का उपयोग करते हैं।"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Saran ini memakai AI Anda sendiri."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Questi suggerimenti usano la tua IA."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "これらの提案には、あなた自身のAIが使われます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 제안은 회원님의 AI를 사용합니다."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Te propozycje korzystają z Twojej własnej AI."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Estas sugestões usam a sua própria IA."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Estas sugestões usam a sua própria IA."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Эти подсказки используют ваш собственный ИИ."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "คำแนะนำเหล่านี้ใช้ AI ของคุณเอง"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ці підказки використовують ваш власний ШІ."
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "یہ تجاویز آپ کا اپنا AI استعمال کرتی ہیں۔"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "这些建议使用你自己的 AI。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "這些建議會使用你自己的 AI。"
+          }
+        }
+      }
+    },
+    "Suggest replies in my Bot chats" : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "আমার Bot চ্যাটে উত্তর প্রস্তাব করুন"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Antworten in meinen Bot-Chats vorschlagen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sugerir respuestas en mis chats con Bots"
+          }
+        },
+        "es-AR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sugerir respuestas en mis chats con Bots"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Suggérer des réponses dans mes discussions avec les Bots"
+          }
+        },
+        "gn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eikuave’ẽ ñembohovái che ñomongeta Bot ndive"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "मेरी Bot चैट में जवाब सुझाएँ"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sarankan balasan di chat Bot saya"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Suggerisci risposte nelle mie chat con i Bot"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "自分の Bot チャットで返信の候補を表示"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "내 Bot 채팅에서 답장 추천"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sugeruj odpowiedzi w moich czatach z Botami"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sugerir respostas nas minhas conversas com Bots"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sugerir respostas nas minhas conversas com Bots"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Предлагать ответы в моих чатах с Bot"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "แนะนำคำตอบในแชต Bot ของฉัน"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Пропонувати відповіді в моїх чатах із Bot"
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "میری Bot چیٹس میں جوابات تجویز کریں"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在我的 Bot 聊天中建议回复"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在我的 Bot 對話中建議回覆"
+          }
+        }
+      }
+    },
+    "Suggest up to three replies after a Bot writes to you." : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "কোনো Bot আপনাকে লিখলে সর্বোচ্চ তিনটি উত্তর প্রস্তাব করুন।"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bis zu drei Antworten vorschlagen, nachdem ein Bot dir geschrieben hat."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sugerir hasta tres respuestas después de que un Bot te escriba."
+          }
+        },
+        "es-AR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sugerir hasta tres respuestas después de que un Bot te escribe."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Suggérer jusqu’à trois réponses après le message d’un Bot."
+          }
+        },
+        "gn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eikuave’ẽ mbohapy peve ñembohovái peteĩ Bot ohai rire ndéve."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "जब कोई Bot आपको लिखे, तो तीन तक जवाब सुझाएँ।"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sarankan hingga tiga balasan setelah Bot menulis kepada Anda."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Suggerisci fino a tre risposte dopo che un Bot ti scrive."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bot からメッセージが届いたら、返信の候補を 3 つまで表示します。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bot이 메시지를 보내면 답장을 최대 세 개까지 추천합니다."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sugeruj do trzech odpowiedzi, gdy Bot do Ciebie napisze."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sugerir até três respostas depois que um Bot escreve para você."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sugerir até três respostas depois de um Bot lhe escrever."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Предлагать до трёх ответов, когда Bot вам пишет."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "แนะนำคำตอบได้สูงสุดสามข้อหลังจากที่ Bot เขียนถึงคุณ"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Пропонувати до трьох відповідей, коли Bot вам пише."
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "جب کوئی Bot آپ کو لکھے تو تین تک جوابات تجویز کریں۔"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bot 给你发消息后，最多建议三条回复。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bot 傳訊息給你後，建議最多三則回覆。"
+          }
+        }
+      }
+    },
+    "Suggested replies are off. You can turn them on again in Settings." : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "প্রস্তাবিত উত্তর বন্ধ আছে। আপনি সেটিংসে আবার চালু করতে পারেন।"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vorgeschlagene Antworten sind aus. Du kannst sie in den Einstellungen wieder einschalten."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Las respuestas sugeridas están desactivadas. Puedes volver a activarlas en Ajustes."
+          }
+        },
+        "es-AR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Las respuestas sugeridas están desactivadas. Podés volver a activarlas en Configuración."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les réponses suggérées sont désactivées. Vous pouvez les réactiver dans les Réglages."
+          }
+        },
+        "gn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Umi ñembohovái oñeikuave’ẽva oñembogue. Ikatu remyandy jey Ñemboheko-pe."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "सुझाए गए जवाब बंद हैं। आप इन्हें सेटिंग में फिर चालू कर सकते हैं।"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Saran balasan nonaktif. Anda dapat mengaktifkannya lagi di Pengaturan."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le risposte suggerite sono disattivate. Puoi riattivarle nelle Impostazioni."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "返信の候補をオフにしました。設定からもう一度オンにできます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "추천 답장이 꺼졌습니다. 설정에서 다시 켤 수 있습니다."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sugerowane odpowiedzi są wyłączone. Możesz je ponownie włączyć w Ustawieniach."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "As respostas sugeridas estão desligadas. Você pode ligar de novo em Configurações."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "As respostas sugeridas estão desligadas. Pode voltar a ligá-las nas Definições."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Предложенные ответы выключены. Их можно снова включить в настройках."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ปิดคำตอบที่แนะนำแล้ว คุณเปิดอีกครั้งได้ในการตั้งค่า"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Запропоновані відповіді вимкнено. Їх можна знову ввімкнути в налаштуваннях."
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "تجویز کردہ جوابات بند ہیں۔ آپ انہیں ترتیبات میں دوبارہ آن کر سکتے ہیں۔"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "建议的回复已关闭。你可以在设置中重新开启。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "建議的回覆已關閉。你可以在設定中重新開啟。"
+          }
+        }
+      }
+    },
+    "Could not change suggested replies. Try again." : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "প্রস্তাবিত উত্তর পরিবর্তন করা যায়নি। আবার চেষ্টা করুন।"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vorgeschlagene Antworten konnten nicht geändert werden. Versuche es erneut."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se han podido cambiar las respuestas sugeridas. Inténtalo de nuevo."
+          }
+        },
+        "es-AR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pudieron cambiar las respuestas sugeridas. Probá de nuevo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossible de modifier les réponses suggérées. Réessayez."
+          }
+        },
+        "gn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ndaikatúi oñemoambue umi ñembohovái oñeikuave’ẽva. Eha’ã jey."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "सुझाए गए जवाब बदले नहीं जा सके। फिर कोशिश करें।"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tidak dapat mengubah saran balasan. Coba lagi."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossibile modificare le risposte suggerite. Riprova."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "返信の候補の設定を変更できませんでした。もう一度お試しください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "추천 답장 설정을 변경하지 못했습니다. 다시 시도하세요."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nie udało się zmienić sugerowanych odpowiedzi. Spróbuj ponownie."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Não foi possível mudar as respostas sugeridas. Tente de novo."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Não foi possível alterar as respostas sugeridas. Tente novamente."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не удалось изменить предложенные ответы. Попробуйте ещё раз."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เปลี่ยนการตั้งค่าคำตอบที่แนะนำไม่ได้ ลองอีกครั้ง"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не вдалося змінити запропоновані відповіді. Спробуйте ще раз."
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "تجویز کردہ جوابات تبدیل نہیں ہو سکے۔ دوبارہ کوشش کریں۔"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法更改建议的回复。请重试。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "無法變更建議的回覆。請再試一次。"
+          }
+        }
+      }
+    },
+    "Suggestions are hidden on this device by the option above." : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "উপরের বিকল্পের কারণে এই ডিভাইসে প্রস্তাবগুলো লুকানো আছে।"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vorschläge sind auf diesem Gerät durch die Option oben ausgeblendet."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Las sugerencias están ocultas en este dispositivo por la opción de arriba."
+          }
+        },
+        "es-AR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Las sugerencias están ocultas en este dispositivo por la opción de arriba."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les suggestions sont masquées sur cet appareil par l’option ci-dessus."
+          }
+        },
+        "gn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Umi ñeikuave’ẽ oñemokañy ko mba’e’okápe pe opción yvategua rupive."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ऊपर के विकल्प से इस डिवाइस पर सुझाव छिपे हुए हैं।"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Saran disembunyikan di perangkat ini oleh opsi di atas."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "I suggerimenti sono nascosti su questo dispositivo dall’opzione qui sopra."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "上の設定により、このデバイスでは候補が非表示になっています。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "위 옵션 때문에 이 기기에서 추천이 숨겨져 있습니다."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sugestie są ukryte na tym urządzeniu przez opcję powyżej."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "As sugestões estão escondidas neste dispositivo pela opção acima."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "As sugestões estão ocultas neste dispositivo pela opção acima."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Варианты скрыты на этом устройстве настройкой выше."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "คำแนะนำถูกซ่อนบนอุปกรณ์นี้ด้วยตัวเลือกด้านบน"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Варіанти приховано на цьому пристрої параметром вище."
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "اوپر کے اختیار کی وجہ سے اس آلے پر تجاویز چھپی ہوئی ہیں۔"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "上方的选项已在此设备上隐藏建议。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "上方的選項已在此裝置上隱藏建議。"
+          }
+        }
+      }
+    },
+    "Suggestions are written by the AI you connected with your key, and count toward its use. Choosing one only fills the message box." : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "প্রস্তাবগুলো আপনার কী দিয়ে সংযুক্ত AI লেখে, এবং তা তার ব্যবহারে গণনা হয়। একটি বেছে নিলে শুধু বার্তার ঘরটি পূরণ হয়।"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Vorschläge schreibt die KI, die du mit deinem Schlüssel verbunden hast. Sie zählen zu deren Nutzung. Eine Auswahl füllt nur das Nachrichtenfeld."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Las sugerencias las escribe la IA que has conectado con tu clave y cuentan en su uso. Elegir una solo rellena el cuadro de mensaje."
+          }
+        },
+        "es-AR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Las sugerencias las escribe la IA que conectaste con tu clave y cuentan en su uso. Elegir una solo completa el cuadro de mensaje."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les suggestions sont écrites par l’IA que vous avez connectée avec votre clé et comptent dans son utilisation. En choisir une remplit seulement la zone de message."
+          }
+        },
+        "gn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Umi ñeikuave’ẽ ohai pe IA rembojoajuva’ekue nde clave rupive, ha ojepapa ijeporúpe. Reiporavóramo peteĩ, omyenyhẽnte pe marandu ryru."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "सुझाव वह AI लिखता है जिसे आपने अपनी कुंजी से जोड़ा है, और वे उसके उपयोग में गिने जाते हैं। कोई सुझाव चुनने पर वह सिर्फ़ संदेश बॉक्स में आता है।"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Saran ditulis oleh AI yang Anda hubungkan dengan kunci Anda dan dihitung dalam pemakaiannya. Memilih satu saran hanya mengisi kotak pesan."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "I suggerimenti sono scritti dall’IA che hai collegato con la tua chiave e contano nel suo utilizzo. Sceglierne uno riempie solo la casella del messaggio."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "候補は、あなたのキーで接続した AI が作成し、その利用量に含まれます。選んでもメッセージ欄に入力されるだけです。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "추천 답장은 내 키로 연결한 AI가 작성하며 해당 AI의 사용량에 포함됩니다. 선택하면 메시지 입력란에만 채워집니다."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sugestie pisze AI połączona Twoim kluczem i wliczają się one do jej użycia. Wybranie sugestii tylko wypełnia pole wiadomości."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "As sugestões são escritas pela IA que você conectou com a sua chave e contam no uso dela. Escolher uma só preenche a caixa de mensagem."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "As sugestões são escritas pela IA que ligou com a sua chave e contam para o uso dela. Escolher uma só preenche a caixa de mensagem."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Варианты пишет ИИ, подключённый с вашим ключом, и они учитываются в его использовании. Выбор варианта только заполняет поле сообщения."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "คำแนะนำเขียนโดย AI ที่คุณเชื่อมต่อด้วยคีย์ของคุณ และนับรวมในการใช้งานของ AI นั้น การเลือกคำแนะนำเพียงเติมข้อความลงในช่องข้อความ"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Варіанти пише ШІ, підключений із вашим ключем, і вони враховуються в його використанні. Вибір варіанта лише заповнює поле повідомлення."
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "تجاویز وہ AI لکھتا ہے جسے آپ نے اپنی کلید سے منسلک کیا ہے، اور یہ اس کے استعمال میں شمار ہوتی ہیں۔ کوئی تجویز چننے سے صرف پیغام کا خانہ بھرتا ہے۔"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "建议由你用密钥连接的 AI 撰写，并计入其用量。选择建议只会填入消息框。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "建議由你用金鑰連接的 AI 撰寫，並計入其用量。選擇建議只會填入訊息框。"
+          }
+        }
+      }
+    },
+    "Suggestions do not use subscription plans yet. In Mexerica on your computer, connect an AI with a key." : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "প্রস্তাবগুলো এখনও সাবস্ক্রিপশন প্ল্যান ব্যবহার করে না। আপনার কম্পিউটারে Mexerica-তে কী দিয়ে একটি AI সংযুক্ত করুন।"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vorschläge nutzen noch keine Abos. Verbinde in Mexerica auf deinem Computer eine KI mit Schlüssel."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Las sugerencias todavía no usan planes de suscripción. En Mexerica, en tu ordenador, conecta una IA con clave."
+          }
+        },
+        "es-AR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Las sugerencias todavía no usan planes de suscripción. En Mexerica, en tu computadora, conectá una IA con clave."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les suggestions n’utilisent pas encore les abonnements. Dans Mexerica, sur votre ordinateur, connectez une IA avec une clé."
+          }
+        },
+        "gn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Umi ñeikuave’ẽ ndoipurúi gueteri plan de suscripción. Mexerica-pe nde computadora-pe, embojoaju peteĩ IA clave reheve."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "सुझाव अभी सब्सक्रिप्शन प्लान का उपयोग नहीं करते। अपने कंप्यूटर पर Mexerica में कुंजी वाला AI जोड़ें।"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Saran belum memakai paket langganan. Di Mexerica di komputer Anda, hubungkan AI dengan kunci."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "I suggerimenti non usano ancora i piani in abbonamento. In Mexerica sul computer, collega un’IA con una chiave."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "候補はまだサブスクリプションのプランでは使えません。パソコンの Mexerica で、キーを使って AI を接続してください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "추천 답장은 아직 구독 요금제를 사용하지 않습니다. 컴퓨터의 Mexerica에서 키로 AI를 연결하세요."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sugestie nie korzystają jeszcze z planów subskrypcji. W Mexerica na komputerze połącz AI z kluczem."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "As sugestões ainda não usam plano de assinatura. No Mexerica do computador, conecte uma IA com chave."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "As sugestões ainda não usam planos de assinatura. No Mexerica do computador, ligue uma IA com chave."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Подсказки пока не работают по подписке. В Mexerica на компьютере подключите ИИ с ключом."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "คำแนะนำยังไม่ใช้แพ็กเกจสมาชิก ใน Mexerica บนคอมพิวเตอร์ ให้เชื่อมต่อ AI ด้วยคีย์"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Підказки поки не працюють за підпискою. У Mexerica на комп’ютері підключіть ШІ з ключем."
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "تجاویز ابھی سبسکرپشن پلان استعمال نہیں کرتیں۔ اپنے کمپیوٹر پر Mexerica میں کلید والا AI منسلک کریں۔"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "建议目前不使用订阅套餐。请在电脑上的 Mexerica 中用密钥连接一个 AI。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "建議目前不使用訂閱方案。請在電腦上的 Mexerica 中用金鑰連接一個 AI。"
+          }
+        }
+      }
+    },
+    "No AI is connected on your computer yet. Connect one in Mexerica on your computer." : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "আপনার কম্পিউটারে এখনও কোনো AI সংযুক্ত নেই। আপনার কম্পিউটারে Mexerica-তে একটি সংযুক্ত করুন।"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Auf deinem Computer ist noch keine KI verbunden. Verbinde eine in Mexerica auf deinem Computer."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Todavía no hay ninguna IA conectada en tu ordenador. Conecta una en Mexerica, en tu ordenador."
+          }
+        },
+        "es-AR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Todavía no hay ninguna IA conectada en tu computadora. Conectá una en Mexerica, en tu computadora."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aucune IA n’est encore connectée sur votre ordinateur. Connectez-en une dans Mexerica, sur votre ordinateur."
+          }
+        },
+        "gn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ndaipóri gueteri IA oñembojoajúva nde mohendahápe. Embojoaju peteĩ Mexerica-pe, nde computadora-pe."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "आपके कंप्यूटर पर अभी कोई AI जुड़ा नहीं है। अपने कंप्यूटर पर Mexerica में एक जोड़ें।"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Belum ada AI yang terhubung di komputer Anda. Hubungkan di Mexerica di komputer Anda."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sul tuo computer non è ancora collegata nessuna IA. Collegane una in Mexerica sul computer."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このコンピューターにはまだ AI が接続されていません。パソコンの Mexerica で接続してください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "아직 컴퓨터에 연결된 AI가 없습니다. 컴퓨터의 Mexerica에서 연결하세요."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Na Twoim komputerze nie połączono jeszcze żadnej AI. Połącz ją w Mexerica na komputerze."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ainda não há nenhuma IA conectada no seu computador. Conecte uma no Mexerica do computador."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ainda não há nenhuma IA ligada no seu computador. Ligue uma no Mexerica do computador."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "На вашем компьютере ещё не подключён ИИ. Подключите его в Mexerica на компьютере."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ยังไม่มี AI ที่เชื่อมต่อบนคอมพิวเตอร์ของคุณ เชื่อมต่อได้ใน Mexerica บนคอมพิวเตอร์ของคุณ"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "На вашому комп’ютері ще не підключено ШІ. Підключіть його в Mexerica на комп’ютері."
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "آپ کے کمپیوٹر پر ابھی کوئی AI منسلک نہیں ہے۔ اپنے کمپیوٹر پر Mexerica میں ایک منسلک کریں۔"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你的电脑尚未连接任何 AI。请在电脑上的 Mexerica 中连接。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你的電腦尚未連接任何 AI。請在電腦上的 Mexerica 中連接。"
+          }
+        }
+      }
+    },
     "View progress for plan %@" : {
       "localizations" : {
         "bn" : {

@@ -335,3 +335,132 @@ test('a long chat wait shows one tip for the whole crowd, gone when it ends or o
       else Reflect.deleteProperty(globalThis, key)
   }
 })
+
+/** A chat with one person's post `ago` milliseconds old, and whatever came after it. */
+const posts = (ago: number, ...after: ('agent' | 'user')[]) =>
+  (['user', ...after] as const).map((type, index) => ({
+    id: `m${index}`,
+    role: type === 'user' ? 'user' : 'assistant',
+    parts: [],
+    metadata: {
+      version: 1,
+      sender: { type, id: type, displayName: type },
+      source: type === 'user' ? 'nuphos' : 'agent.thread',
+      sentAt: new Date(Date.now() - ago).toISOString(),
+    },
+  })) as never
+
+test('a silent Bot brings one notice with a way to keep waiting, and no stop', async () => {
+  const dom = new Window()
+  const values = {
+    window: dom,
+    document: dom.document,
+    localStorage: dom.localStorage,
+    HTMLElement: dom.HTMLElement,
+    Element: dom.Element,
+    Node: dom.Node,
+    IS_REACT_ACT_ENVIRONMENT: true,
+  }
+  const originals = Object.keys(values).map(
+    (key) => [key, Object.getOwnPropertyDescriptor(globalThis, key)] as const,
+  )
+
+  for (const [key, value] of Object.entries(values))
+    Object.defineProperty(globalThis, key, { configurable: true, writable: true, value })
+  const { createRoot } = await import('react-dom/client')
+  const { SLOW_START_MS } = await import('../../mexerica/slow-start/rule')
+  const container = dom.document.createElement('div')
+
+  dom.document.body.append(container)
+  const root = createRoot(container as unknown as HTMLElement)
+  const pair = [
+    { sessionId: 'jack', title: 'Jack' },
+    { sessionId: 'jesse', title: 'Jesse' },
+  ] as ChannelAgent[]
+  let chat = 0
+  const notices = () => container.querySelectorAll('[data-slow-start]').length
+  const tips = () => container.querySelectorAll('[data-waiting-tip]').length
+  const buttons = () =>
+    [...container.querySelectorAll('[data-slow-start] button')].map((b) => b.textContent)
+  const show = (messages: never, canReply = true) =>
+    act(() =>
+      root.render(
+        createElement(Typing, {
+          agents: pair,
+          channelId: `chat-${String(chat)}`,
+          messages,
+          canReply,
+        }),
+      ),
+    )
+  const wait = (ms: number) => act(async () => void jest.advanceTimersByTime(ms))
+  const answering = (phase: string, extra: Partial<RuntimeExecution> = {}) =>
+    running({ phase, channelIds: [`chat-${String(chat)}`], tools: [], ...extra })
+  const newWait = (phase = 'working') => {
+    chat += 1
+    states.clear()
+    states.set('jack', answering(phase))
+    states.set('jesse', answering(phase))
+  }
+
+  jest.useFakeTimers()
+  try {
+    newWait()
+    const asked = posts(0)
+
+    await show(asked)
+    await wait(SLOW_START_MS - 1)
+    assert.equal(notices(), 0)
+    await wait(1)
+    assert.equal(notices(), 1)
+    assert.equal(tips(), 0)
+    assert.deepEqual(buttons(), ['Keep waiting'])
+    await act(async () =>
+      (container.querySelector('[data-slow-start] button') as unknown as HTMLElement).click(),
+    )
+    assert.equal(notices(), 0)
+    assert.equal(tips(), 0)
+
+    // The count is from the send, so a chat opened late shows it at once.
+    newWait()
+    await show(posts(SLOW_START_MS))
+    await wait(0)
+    assert.equal(notices(), 1)
+    // The first sign of life closes it, and it does not come back between two steps.
+    states.set('jesse', answering('thinking'))
+    await show(posts(SLOW_START_MS))
+    assert.equal(notices(), 0)
+    states.set('jesse', answering('working'))
+    await show(posts(SLOW_START_MS))
+    assert.equal(notices(), 0)
+
+    newWait()
+    await show(posts(SLOW_START_MS, 'agent'))
+    await wait(0)
+    assert.equal(notices(), 0)
+
+    newWait()
+    states.set(
+      'jack',
+      answering('waiting_for_input', {
+        requests: [{ waitId: 'w', kind: 'question', createdAt: 1 }],
+      }),
+    )
+    await show(posts(SLOW_START_MS))
+    await wait(0)
+    assert.equal(notices(), 0)
+
+    // Someone who only reads sees the sentence and nothing to press.
+    newWait()
+    await show(posts(SLOW_START_MS), false)
+    await wait(0)
+    assert.equal(notices(), 1)
+    assert.deepEqual(buttons(), [])
+  } finally {
+    jest.useRealTimers()
+    await act(() => root.unmount())
+    for (const [key, descriptor] of originals)
+      if (descriptor) Object.defineProperty(globalThis, key, descriptor)
+      else Reflect.deleteProperty(globalThis, key)
+  }
+})

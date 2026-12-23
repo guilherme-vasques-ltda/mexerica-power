@@ -1,6 +1,6 @@
 import '@/routes/agent'
 
-import { beforeEach, expect, test } from 'bun:test'
+import { afterAll, beforeEach, expect, test } from 'bun:test'
 import { Hono } from 'hono'
 
 import { useAgentDb } from '@/lib/test/doubles/agent-db'
@@ -31,6 +31,11 @@ useDb({ db: () => ({ collection: () => ({ findOne: async () => null }) }) as nev
 
 beforeEach(() => {
   owner = caller
+  delete process.env.MEXERICA_CONVERSATION_REWIND
+})
+
+// Any file that runs after this one reads the same environment.
+afterAll(() => {
   delete process.env.MEXERICA_CONVERSATION_REWIND
 })
 

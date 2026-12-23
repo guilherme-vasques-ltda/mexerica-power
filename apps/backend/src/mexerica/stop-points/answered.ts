@@ -3,12 +3,13 @@ import { agentConversations } from '@/lib/agent/db/shared'
 
 import { keptDecisionId } from './decision-id'
 
-type Delivered = { metadata?: unknown; chat?: { decisionReplyTo?: string } }
+type Delivered = { id?: string; metadata?: unknown; chat?: { decisionReplyTo?: string } }
 type Turn = { sessionId: string; teamId: string; decisionReplyTo?: string }
 
 /**
- * The points of the runs whose questions these messages answer, by the server's notice or by the
- * person's own reply in the chat. Read from the question's record, never from what a message says.
+ * The points of the runs whose questions these messages answer: by the server's notice, by the
+ * person's reply to the card, or by a plain message that closed it. Read from the question's record,
+ * never from what a message says.
  */
 export async function answeredStopPoints(
   turn: Turn,
@@ -24,15 +25,22 @@ export async function answeredStopPoints(
     ].filter((id) => id !== undefined),
   )
 
-  if (!ids.size) return []
+  const messageIds = new Set(inputs.flatMap(({ id }) => id || []))
+
+  if (!ids.size && !messageIds.size) return []
   const asked = await agentConversations().findOne(
     { sessionId: turn.sessionId, teamId: turn.teamId },
     { projection: { inputRequests: 1, closedInputRequests: 1 } },
   )
 
-  return [...(asked?.inputRequests ?? []), ...(asked?.closedInputRequests ?? [])].flatMap(
-    ({ id, runStopPoints }) => (ids.has(id) ? (runStopPoints ?? []) : []),
-  )
+  const answered = [
+    ...(asked?.inputRequests ?? []).filter(({ id }) => ids.has(id)),
+    ...(asked?.closedInputRequests ?? []).filter(
+      ({ id, messageId }) => ids.has(id) || (messageId && messageIds.has(messageId)),
+    ),
+  ]
+
+  return answered.flatMap(({ runStopPoints }) => runStopPoints ?? [])
 }
 
 /** The points the running turn is under, to keep with a question it asks. */

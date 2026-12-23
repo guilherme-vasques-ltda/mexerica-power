@@ -13,7 +13,7 @@ import { notifyWorkflowError } from './errors'
 import { FailurePanel } from './FailurePanel'
 import { runDateLabel } from './labels'
 import { isOpenRun } from './model'
-import { refreshWorkflows } from './queries'
+import { refreshWorkflows, useWorkflowSessions } from './queries'
 import { repairStepOf } from './repair'
 import { RepairPanel } from './RepairPanel'
 import { RunStatusChip } from './RunStatusChip'
@@ -45,6 +45,8 @@ export function RunCard({
 }) {
   const [confirmCancel, setConfirmCancel] = useState(false)
   const current = workflow.stages.at(run.stageIndex)
+  const sessions = useWorkflowSessions(teamId, Boolean(run.stepBots?.length))
+  const botNames = Object.fromEntries((sessions ?? []).map((row) => [row.sessionId, row.title]))
   const refresh = () => refreshWorkflows(teamId, userId, projectId)
   const decide = useMutation(
     {
@@ -141,7 +143,7 @@ export function RunCard({
           </div>
         )}
       </div>
-      <StageLine stages={workflow.stages} run={run} />
+      <StageLine stages={workflow.stages} run={run} botNames={botNames} />
       {run.status === 'paused' && run.reason === 'conversation_shared' && (
         <p className="text-[12.5px] text-secondary">
           {t(

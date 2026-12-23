@@ -41,6 +41,8 @@ private func dialects(for requested: String, supported: [String], region: String
 
 /// Silence after the last new word that closes one request, with the microphone left open.
 private let utteranceGap: TimeInterval = 1.5
+/// The longest one request goes on. Someone who keeps talking after it does not send it all.
+private let requestAtMost: TimeInterval = 15
 /// A take that is being closed never waits longer than this for its last words.
 private let finishWait: TimeInterval = 2
 /// The most audio that waits in memory for the next request.
@@ -163,6 +165,8 @@ private final class LocalAsrHost: @unchecked Sendable {
     /// Tells a late answer of an earlier request from the one being listened to.
     private var turn = 0
     private var heard = Heard()
+    /// When the first word of this request came.
+    private var began: DispatchTime?
     private var model: SFSpeechLanguageModel.Configuration?
     private var gap: DispatchWorkItem?
     private var failures = 0
@@ -207,6 +211,7 @@ private final class LocalAsrHost: @unchecked Sendable {
         let started = turn
         let ready = { [weak self] (taught: SFSpeechLanguageModel.Configuration?) in
             guard let self, self.turn == started else { return }
+            self.turn += 1
             self.model = taught
             self.listen()
         }
@@ -218,6 +223,8 @@ private final class LocalAsrHost: @unchecked Sendable {
     }
 
     private func listen() {
+        // Teaching the name takes a while: a password field may have come up since the start.
+        guard !IsSecureEventInputEnabled() else { return fail("voice_unavailable") }
         let input = audioEngine.inputNode
         let format = input.outputFormat(forBus: 0)
         guard format.sampleRate > 0, format.channelCount > 0 else { return fail("voice_unavailable") }
@@ -259,6 +266,7 @@ private final class LocalAsrHost: @unchecked Sendable {
         asked.contextualStrings = hints
         asked.customizedLanguageModel = model
         heard = Heard()
+        began = nil
         request = asked
         intake.set(asked)
         task = recognizer.recognitionTask(with: asked) { [weak self] result, error in
@@ -288,15 +296,21 @@ private final class LocalAsrHost: @unchecked Sendable {
     }
 
     private func closeAfterGap(_ of: Int) {
+        guard request != nil else { return }
         gap?.cancel()
+        let now = DispatchTime.now()
+        let first = began ?? now
+        began = first
         let work = DispatchWorkItem { [weak self] in
             guard let self, self.turn == of, self.open else { return }
             self.intake.hold()
             self.request?.endAudio()
+            self.request = nil
             self.giveUp(of)
         }
         gap = work
-        DispatchQueue.main.asyncAfter(deadline: .now() + utteranceGap, execute: work)
+        DispatchQueue.main.asyncAfter(
+            deadline: min(now + utteranceGap, first + requestAtMost), execute: work)
     }
 
     /// The recognizer may never answer a request that was closed: what was heard is still said once.

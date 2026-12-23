@@ -1,6 +1,6 @@
 import { isRecoverChoice, isWorkflowFailureCause } from './contract.ts'
 
-import type { WorkflowFailure, WorkflowSetAside } from './contract.ts'
+import type { WorkflowFailure, WorkflowSetAside, WorkflowStepBot } from './contract.ts'
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value)
@@ -32,6 +32,21 @@ export function parseSetAside(value: unknown): WorkflowSetAside[] {
     typeof row.stageKey === 'string' &&
     (row.choice === 'skip' || row.choice === 'confirm')
       ? [{ stageKey: row.stageKey, choice: row.choice }]
+      : [],
+  )
+}
+
+export function parseStepBots(value: unknown): WorkflowStepBot[] {
+  if (!Array.isArray(value)) return []
+
+  return value.flatMap((row: unknown): WorkflowStepBot[] =>
+    isRecord(row) && typeof row.stageKey === 'string'
+      ? [
+          {
+            stageKey: row.stageKey,
+            sessionId: typeof row.sessionId === 'string' && row.sessionId ? row.sessionId : null,
+          },
+        ]
       : [],
   )
 }

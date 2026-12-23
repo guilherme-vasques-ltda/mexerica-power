@@ -58,7 +58,9 @@ In a job, if 30 seconds pass after you send and the AI has shown nothing yet (no
 - **Stop and switch AI** stops that reply, puts your message and its files back in the box and opens the model picker. Choose another one and send when you are ready. Nothing is sent again by itself. Anything you had started writing stays below your message. If the AI starts answering at that very moment, the reply keeps going and your message stays sent.
 - **Keep waiting** closes the notice for that reply.
 
-**Stop and switch AI** only shows for a message you sent from this window that can be given back whole, where you can change the model: not for a message that quotes another one or asks for a subtask model, and not after reloading the app. Someone who can only read the job sees the notice without buttons. It does not show while a question or approval is waiting, a message is queued, the request is being retried, or in runs started by an automation. Bot chats, phones, the CLI and the Chrome extension do not have it yet.
+**Stop and switch AI** only shows for a message you sent from this window that can be given back whole, where you can change the model: not for a message that quotes another one or asks for a subtask model, and not after reloading the app. Someone who can only read the job sees the notice without buttons. It does not show while a question or approval is waiting, a message is queued, the request is being retried, or in runs started by an automation. Phones, the CLI and the Chrome extension do not have it yet.
+
+In a chat with a Bot, the same notice appears under the **Thinking…** line, 30 seconds after your message, if no Bot answering it has shown anything or posted. It has only **Keep waiting**: a message sent in a chat cannot be taken back, so there is no stop button there. Several Bots share one notice, and someone who can only read the chat sees it without the button.
 
 ## Topics with the same Bot (Desktop)
 
@@ -180,11 +182,19 @@ For a built-in provider, both the server and the connected Desktop must support 
 
 ## Suggested replies in Bot chats
 
-- After your own Bot writes to you in its private chat, up to three short **Suggested replies** can appear above the empty message box (Desktop). Choosing one (or **Tab** for the first) only puts it in the box: you edit it and send it yourself. **Dismiss** (or **Esc**) removes them for that message.
-- **On by default:** turn them off (or on again) in **Settings → Appearance → Suggested replies**, or with the options button next to the suggestions. The choice follows your account.
+- After your own Bot writes to you in its private chat, up to three short **Suggested replies** can appear above the empty message box (Desktop, iPhone and Android). Choosing one (or **Tab** for the first on a keyboard) only puts it in the box: you edit it and send it yourself. **Dismiss** (or **Esc**) removes them for that message.
+- **On by default:** turn them off (or on again) in **Settings → Appearance → Suggested replies** (on a phone, in the Appearance part of Settings), or, on Desktop and Android, with the options button next to the suggestions. The choice follows your account.
 - **Whose AI writes them:** the AI you connected with your own key on Desktop, and it counts toward that use; the line above the suggestions says so. It is never Mexerica's AI or a teammate's. The Bot's own AI is used when it can; otherwise another one you connected. Subscription plans, such as Claude's or ChatGPT's, are not used for suggestions yet. Without an AI connected by key, Settings says so and offers **Connect an AI**. Your computer has to be online.
 - **When they do not appear:** the Bot is working, sent its own buttons, or a question, approval or plan is waiting for you; the message is more than a day old; you already wrote something; the chat is a channel or group; nothing useful to suggest; or the daily limit of 200 requests was reached. Hiding **Suggested next message** on a device hides these there too.
 - They are not saved. Older servers do not offer the setting.
+
+## My phrases (Desktop)
+
+- While you type in the message box, the rest of a phrase you have sent before can appear in grey. **Tab** (or the arrow key that goes forward) accepts it, **Esc** hides it until the box is empty. The grey text is not part of the message, and accepting never sends it.
+- **How it learns:** a phrase of 8 to 120 characters that you typed yourself and sent twice, up to 200. Pasted, dictated or suggested text is not learned.
+- **Privacy:** no AI is used. Phrases stay on this computer, separate for each account, and signing out deletes them. Text with passwords, codes, links, e-mail addresses or long numbers is left out.
+- **On by default:** in **Settings → Appearance → My phrases** you can turn it off, forget one phrase or delete them all.
+- It never appears together with suggested replies: those need an empty box.
 
 ## A Bot that starts a conversation
 
@@ -267,7 +277,7 @@ When a Bot running on this computer changes files while it replies, a line under
 
 In a Job, to go back to an earlier point, hover one of the Bot's earlier replies (on iPhone and Android, press and hold it) and choose **Rewind to here**, then confirm with **Rewind**. The messages after that reply leave the conversation and the Bot no longer receives them: its next answer starts from the messages that stayed. **Files, memories and Jobs stay as they are**; to undo file changes, use **Undo a Bot reply**. Nothing is deleted: under the reply, **Messages set aside after this reply** shows how many there are and when they were set aside, with **Undo** to bring them back. If you already sent newer messages, undoing sets those aside in their place, and you can return to them too. After several tries from the same reply, each one has its own line with its own **Undo**, the original included. A line whose reply is itself set aside shows again when that reply returns. Because files stay, a Bot can still find in them something it wrote after that point.
 
-In your own chat with a Bot, right-click one of the Bot's earlier messages (on iPhone and Android, press and hold it) and choose **Rewind to here**. The messages after it leave that chat, and the Bot forgets only the turns of that chat: what was said to it in group chats stays, both in the groups and in what the Bot remembers. Mexerica refuses, says why and changes nothing in two cases: when, after that point, the Bot worked in your chat and in another one in the same turn, or heard a teammate in its own conversation in that turn, because the two cannot be separated; and when the Bot went on with the same answer after that message, in which case rewind to its last message of that answer.
+In your own chat with a Bot, right-click one of the Bot's earlier messages (on iPhone and Android, press and hold it) and choose **Rewind to here**. The messages after it leave that chat, and the Bot forgets only the turns of that chat: what was said to it in group chats stays, both in the groups and in what the Bot remembers. Mexerica refuses, says why and changes nothing in two cases: when, after that point, the Bot worked in your chat and in another one in the same turn, heard a teammate in its own conversation in that turn, or in that turn also did work brought by an automation, a scheduled reminder or another Bot, because the two cannot be separated; and when the Bot went on with the same answer after that message, in which case rewind to its last message of that answer. **Undo** is not refused for such a mixed turn: the messages come back to the chat, the newer ones are set aside, and the Bot keeps remembering that turn.
 
 - **Who can:** only the person who owns the Job, or the owner of the Bot in their own chat with it. It is not available in group chats, private topics, the conversation with Berga, or conversations linked to Slack, Discord, Lark or Telegram. It works in the Desktop app and in the iPhone and Android apps.
 - **When:** wait for the reply to end (or stop it), let queued messages go, and answer any open question or approval first.
