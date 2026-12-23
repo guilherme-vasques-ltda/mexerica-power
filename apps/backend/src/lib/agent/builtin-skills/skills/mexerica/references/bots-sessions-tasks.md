@@ -186,6 +186,14 @@ For a built-in provider, both the server and the connected Desktop must support 
 - **When they do not appear:** the Bot is working, sent its own buttons, or a question, approval or plan is waiting for you; the message is more than a day old; you already wrote something; the chat is a channel or group; nothing useful to suggest; or the daily limit of 200 requests was reached. Hiding **Suggested next message** on a device hides these there too.
 - They are not saved. Older servers do not offer the setting.
 
+## My phrases (Desktop)
+
+- While you type in the message box, the rest of a phrase you have sent before can appear in grey. **Tab** (or the arrow key that goes forward) accepts it, **Esc** hides it until the box is empty. The grey text is not part of the message, and accepting never sends it.
+- **How it learns:** a phrase of 8 to 120 characters that you typed yourself and sent twice, up to 200. Pasted, dictated or suggested text is not learned.
+- **Privacy:** no AI is used. Phrases stay on this computer, separate for each account, and signing out deletes them. Text with passwords, codes, links, e-mail addresses or long numbers is left out.
+- **On by default:** in **Settings → Appearance → My phrases** you can turn it off, forget one phrase or delete them all.
+- It never appears together with suggested replies: those need an empty box.
+
 ## A Bot that starts a conversation
 
 A person can let one of their Bots write to them first. It is **off** for every Bot until its owner turns it on: open the Bot's settings (**Settings → Bots**, or the Bot's details in its chat) → **Start conversations** → **Let this Bot write to you first**. A Bot cannot turn this on for itself.
