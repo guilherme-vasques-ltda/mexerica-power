@@ -206,10 +206,15 @@ enum MexericaCatalogGrid {
             case .official(let provider): provider.known.name.lowercased()
             }
         }
+
+        /// The server still has to turn it on: listed after the ones that work.
+        var waiting: Bool {
+            if case .official(let provider) = self { MexericaOfficialMcp.waiting(provider) } else { false }
+        }
     }
 
     /// The bindings of `native` that match the search, and the cards placed here, mixed and sorted by name
-    /// (a native connector's bindings stay in their order).
+    /// (a native connector's bindings stay in their order), the ones the server still has to turn on last.
     static func items(_ place: Place, native: [(Connector, [ConnectorBinding])], cards: [Card], query: String,
                       official: [MexericaOfficialMcp.Provider] = []) -> [Item] {
         let bound = native.flatMap { connector, bindings in
@@ -219,9 +224,10 @@ enum MexericaCatalogGrid {
         let signIns = official
             .filter { self.place(serverCategory: $0.known.category) == place && matches(query, $0.known.name, $0.id) }
             .map(Item.official)
-        return (bound + placed + signIns).enumerated()
+        let sorted = (bound + placed + signIns).enumerated()
             .sorted { $0.element.sortName == $1.element.sortName ? $0.offset < $1.offset : $0.element.sortName < $1.element.sortName }
             .map(\.element)
+        return sorted.filter { !$0.waiting } + sorted.filter(\.waiting)
     }
 
     // MARK: - Words
@@ -254,8 +260,8 @@ enum MexericaCatalogGrid {
         }
     }
 
-    /// The line under a service's name: our words for it, else its category's, else nothing; never the catalog's.
-    static func line(_ slug: String, _ place: Place) -> String? {
+    /// The line under a service's name: our words for it, else its category's; never the catalog's, and never empty.
+    static func line(_ slug: String, _ place: Place) -> String {
         describe(slug) ?? placeLine(place)
     }
 
@@ -286,7 +292,7 @@ enum MexericaCatalogGrid {
         }
     }
 
-    private static func placeLine(_ place: Place) -> String? {
+    private static func placeLine(_ place: Place) -> String {
         switch place {
         case .native(.email): String(localized: "Messages and email.")
         case .native(.projectManagement): String(localized: "Tasks and projects.")
@@ -303,7 +309,7 @@ enum MexericaCatalogGrid {
         case .native(.sourceControl): String(localized: "Code and repositories.")
         case .native(.infrastructure): String(localized: "Cloud services.")
         case .native(.observability): String(localized: "Errors and metrics.")
-        default: nil
+        default: String(localized: "One more service your Bots can use.")
         }
     }
 

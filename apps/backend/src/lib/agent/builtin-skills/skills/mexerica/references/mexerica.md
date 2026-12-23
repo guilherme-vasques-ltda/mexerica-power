@@ -14,7 +14,7 @@ Desktop organizes settings into clear groups:
 - **AI and voice:** AI for Bots, Voice.
 - **Computers:** This computer, Device apps (macOS when enabled), Skyberga (Desktop), and the team's computers.
 - **Connections:** Webhooks.
-- **Privacy and security:** Security, Signed-in devices, Vault, Privacy (includes Broadcast mode), Action approval, and Automatic approvals (when Berga is active).
+- **Privacy and security:** Security, Signed-in devices, Vault, Privacy (includes Broadcast mode), Hidden order check (when the server offers it), Action approval, and Automatic approvals (when Berga is active).
 - **Updates** and **Help** (plus **Server administration** only for server operators when enabled).
 
 ## Profile

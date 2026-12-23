@@ -53,9 +53,9 @@ export const FEATURES = [
 /**
  * What the bridge on the bot's own computer answers to `host.features`; one older than the method
  * refuses it as unknown. `inbox.transcript`: it keeps a message's transcript beside the message.
- * `message.file`: it sends a file of the bot to a chat.
+ * `message.fileStaged`: it downloads a file of the bot, and sends it to a chat only when told to.
  */
-export const HOST_FEATURES = [...FEATURES, 'inbox.transcript', 'message.file'] as const
+export const HOST_FEATURES = [...FEATURES, 'inbox.transcript', 'message.fileStaged'] as const
 
 export type IncomingMessage = {
   account: string
