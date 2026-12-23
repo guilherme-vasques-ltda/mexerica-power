@@ -10,6 +10,7 @@ import { HostBridge } from './host-server'
 import { LocalInbox } from './local-inbox'
 import { silenceConsole, say } from './quiet'
 import { fileSessionStore, type SessionStore } from './session-store'
+import { dropLeftFiles, useOwnTempDir } from './temp-files'
 import { codec, connectWhatsApp } from './whatsapp'
 
 const TALLY_MS = 10 * 60_000
@@ -105,10 +106,11 @@ function sealedStore(root: string, key: SealKey): SessionStore {
       return files.write(account, generation, sealed)
     },
     clear: (account, generation) => files.clear(account, generation),
+    list: (account, generation) => files.list(account, generation),
   }
 }
 
-function main(): void {
+async function main(): Promise<void> {
   silenceConsole()
   // The WhatsApp library writes a file it sends to the temporary folder: only this user reads it.
   process.umask(0o077)
@@ -119,7 +121,11 @@ function main(): void {
     say('host session directory or key is not set; not starting')
     process.exit(0)
   }
-  void mkdir(dir, { mode: 0o700, recursive: true })
+  const temp = path.join(dir, 'tmp')
+
+  await mkdir(dir, { mode: 0o700, recursive: true })
+  await useOwnTempDir(temp)
+  void dropLeftFiles(temp)
   const key = sealKeyOf(rawKey)
   const noticeKey = createHash('sha256')
     .update('mexerica-whatsapp-notice\n')
@@ -147,6 +153,7 @@ function main(): void {
   process.stdin.on('error', () => bridge.closed())
   say('listening (stdio)')
   setInterval(() => {
+    void dropLeftFiles(temp)
     const line = bridge.accounts.tally.take()
 
     if (line) say(`last 10 min: ${line}`)
@@ -160,4 +167,4 @@ function main(): void {
   process.on('SIGINT', shutdown)
 }
 
-if (import.meta.main) main()
+if (import.meta.main) await main()

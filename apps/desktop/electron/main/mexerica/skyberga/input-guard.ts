@@ -108,7 +108,7 @@ export class InputGuard {
   }
 
   /** Arm the watchdog with the OS PID of the main process's real, direct child before any input. */
-  disarm(scope: Scope, pid: number | undefined, eventTag: number): Promise<boolean> {
+  disarm(scope: Scope, pid: number | undefined, eventTag?: number): Promise<boolean> {
     return sameScope(scope, this.scope)
       ? this.request({ op: 'disarm', ...scope, pid, eventTag })
       : Promise.resolve(false)

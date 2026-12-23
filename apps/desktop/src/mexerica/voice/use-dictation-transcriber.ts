@@ -156,19 +156,19 @@ function takeDeps(
 /**
  * A recording made outside a chat (a meeting, dictation in other apps, a question about the
  * screen), sent where the chat's microphone sends: the person's own key or the server's dictation.
- * `recordedBy` refuses a recording another person made. Throws `TakeDiscarded` once `current` is
- * false, before anything is sent.
+ * `recordedBy`, `<user>@<server>`, refuses a recording another account made. Throws `TakeDiscarded`
+ * once `current` is false, before anything is sent.
  */
 export async function transcribeRecording(
   teamId: string,
   file: Recording,
   current: () => boolean,
-  recordedBy?: string,
+  recordedBy: string | null,
 ): Promise<string> {
   const signed = (await window.api.mexericaDictationAccount?.()) ?? null
   const userId = signed?.account.slice(0, signed.account.lastIndexOf('@'))
 
-  if (signed && recordedBy && recordedBy !== userId)
+  if (signed && recordedBy && recordedBy !== signed.account)
     throw new Error('The account changed while the take was sent')
   const reply = await sendTake(
     takeDeps(() => userId, Promise.resolve(signed), new AbortController().signal),

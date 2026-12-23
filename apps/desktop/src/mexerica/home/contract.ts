@@ -1,6 +1,8 @@
+import { PERMISSION_KINDS } from '../trigger-editor/automationAction.ts'
 import { MAX_SECTIONS, MAX_SECTION_NAME, MAX_SESSION_ID } from './sections.ts'
 
 import type { HeldDecision } from '../held-messages/contract.ts'
+import type { AutomationAction } from '../trigger-editor/automationAction.ts'
 import type { NewCheck } from '../one-time-checks/contract.ts'
 import type { BotSection } from './sections.ts'
 
@@ -21,6 +23,15 @@ export type HomeOperation =
   | { kind: 'createCheck'; check: NewCheck }
   | { kind: 'approveCheck' | 'cancelCheck'; checkId: string }
   | { kind: 'gateReadsStatus'; triggerId: string }
+  | { kind: 'automationPermissions'; triggerId: string }
+  | {
+      kind: 'allowAutomationAction'
+      triggerId: string
+      action: AutomationAction
+      /** The Bot runs here: main looks the folder up and sends where it really is. */
+      onThisComputer?: boolean
+    }
+  | { kind: 'removeAutomationPermission'; triggerId: string; permissionId: string }
   | { kind: 'gateReadsTest'; triggerId: string; scheduledGate: unknown }
 
 export type HomeResponse =
@@ -90,6 +101,30 @@ function gatePath(base: string, triggerId: unknown): string {
   if (typeof triggerId !== 'string' || !LOOP_ID.test(triggerId)) throw new Error('Invalid trigger')
 
   return `${base}/trigger-gate-reads/${triggerId}`
+}
+
+function permissionsPath(base: string, triggerId: unknown, permissionId?: unknown): string {
+  const ids = permissionId === undefined ? [triggerId] : [triggerId, permissionId]
+
+  if (!ids.every((id) => typeof id === 'string' && LOOP_ID.test(id)))
+    throw new Error('Invalid permission')
+
+  return `${base}/automation-permissions/${ids.join('/')}`
+}
+
+function checkedAction(value: unknown): AutomationAction {
+  const { kind, target } = (value ?? {}) as Partial<AutomationAction>
+
+  if (
+    !kind ||
+    !PERMISSION_KINDS.includes(kind) ||
+    typeof target !== 'string' ||
+    !target ||
+    target.length > 4096
+  )
+    throw new Error('Invalid permission')
+
+  return { kind, target }
 }
 
 /** A draft of the reads gate: a small object with a few steps; the server checks every field. */
@@ -209,6 +244,19 @@ export function homeRequest(teamId: string, op: HomeOperation): HomeHttpRequest 
       return { method: 'DELETE', path: checkPath(base, unchecked.checkId) }
     case 'gateReadsStatus':
       return { method: 'GET', path: gatePath(base, unchecked.triggerId) }
+    case 'automationPermissions':
+      return { method: 'GET', path: permissionsPath(base, unchecked.triggerId) }
+    case 'allowAutomationAction':
+      return {
+        method: 'POST',
+        path: permissionsPath(base, unchecked.triggerId),
+        body: checkedAction(unchecked.action),
+      }
+    case 'removeAutomationPermission':
+      return {
+        method: 'DELETE',
+        path: permissionsPath(base, unchecked.triggerId, unchecked.permissionId ?? null),
+      }
     case 'gateReadsTest':
       return {
         method: 'POST',

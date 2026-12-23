@@ -36,6 +36,13 @@ Open the automation in the conversation's side panel, in **Edit Bot → Advanced
 
 **Time limit per run** is optional, from **30 seconds to 30 minutes**. **Server default** restores the server's usual behavior. The clock starts when the Bot accepts the run, not while it waits in the queue. The limit applies to new runs that start a Bot turn, not to automations that post to a channel without starting their own turn. When time runs out, the turn stops and the run counts toward the five consecutive failures that pause an automation. Earlier actions are not undone; check what already happened before trying again. The control is hidden when the server is too old to support it.
 
+**Stop and ask me before…** is optional: write up to **10 points, one per line, up to 200 characters each**, such as "Sending the email". When a run reaches one, the Bot is asked to show a card with exactly what it is about to do and wait. The card also appears in your **Inbox** and on your phone. Approve it, refuse it, or write a change, and the work goes on from there.
+
+- **It is a request to the Bot, not a security lock.** The Bot can miss a point. To really prevent an action, limit the Bot's permissions. Approvals and permissions you already have still apply; a point only adds a stop.
+- **Only you answer.** Berga and other Bots cannot answer for you, and text from an email or webhook cannot add or remove a point.
+- **Only you change the list.** A Bot can add a point to a draft it made, never change or remove one.
+- **Where it works:** you write the points on **Desktop**. Automations that only post to a channel have none, and the field is hidden when the server is too old to support it. Changes apply from the next run.
+
 ### Create an automation in the calendar
 
 On **Desktop**, open the **Automation calendar** in **Week** or **Day** view and click an empty time. Choose **Every week** (on that day), **Weekdays**, or **Every day**, and the short form opens with the time filled in. **New automation** at the top opens the same form, starting at 09:00 every day.
@@ -72,6 +79,22 @@ A scheduled automation can look at your own data first and wake the Bot only if 
 - **If a read fails:** the Bot is not woken. After 3 failures in a row the automation is paused, you get one notice, and the editor says it was paused; fix the check and turn the automation on again.
 - **Loops:** this kind of check is for scheduled automations (Triggers) only; Loops do not use it.
 
+### What an automation can do alone
+
+When a scheduled automation runs with nobody there, a step that needs your permission is skipped and the Bot goes on with the rest. In **Edit**, under **What this automation can do alone**, the owner can allow just what that automation needs, instead of turning on full access for the whole Bot.
+
+- **What can be allowed:** **Read files in a folder**, **Save files in a folder** and **Open a site**. One folder or one site at a time, up to **20** per automation.
+- **Folders:** the full path on the computer where the Bot runs, with what is inside it. A shortcut inside the folder that leads somewhere else does not count. Your whole home folder, system folders and hidden folders are not accepted, and hidden files inside an allowed folder stay out. **Choose folder** appears when the Bot runs on the computer you are using; there, a shortcut you type is replaced by the folder it leads to, and a folder that does not exist is refused. For another computer, type the folder exactly as that computer shows it: a shortcut or different capital letters do not work.
+- **Reading is by file name:** write the names in the instructions. The Bot does not list the folder. Saving creates files; to change one that exists, allow reading the folder too.
+- **Sites:** only that address, such as `example.com`, with or without `www`. The site can see what the Bot writes in the address it opens. Another address of the same site, such as `news.example.com`, needs its own permission.
+- **Bot instruction files stay out:** saving over files such as `CLAUDE.md` or `AGENTS.md` always needs you, even inside an allowed folder.
+- **Never included:** commands, sending, publishing, deleting, spending and passwords. They keep asking, or are skipped when nobody is there.
+- **Only in that automation:** it does not apply to your chat with the Bot, to another automation or to another Bot it calls. If someone writes in the conversation during the run, the rest of that run asks as usual.
+- **It works right away, without saving the form,** and so does removing it, even in the middle of a run. When the instructions, the conversation or the computer change, it stops until you choose **Allow again**. Changing only the name or the time keeps it.
+- **Only the owner,** signed in to the app, can allow or remove. A Bot never can.
+- **Which Bots:** those that run on Claude Code. Other AIs do not ask before each action in the same way, so the editor says the list does not apply. It also does not count while the Bot has full access. Folders need an up-to-date Mexerica on the Bot's computer; with an older one, the step is skipped and the conversation says so.
+- It is on **Desktop**. **Run now** and the schedule on any device follow the same list. The section is hidden when the server is too old to support it. Webhook and account event automations do not have it.
+
 ### Notify only when there is news
 
 **Edit** has a switch, **Notify only when there is news**, one per automation and off by default. With it on, a run that finds nothing new since the earlier runs sends no notification and does not mark the conversation unread. It still ran: it counts as a good run and uses tokens as usual.
@@ -93,7 +116,7 @@ A scheduled automation can look at your own data first and wake the Bot only if 
   - **Expiration (`expiresAt`):** disabled automatically on an hourly sweep.
   - **Credential scope:** `all` (owner's current access) or `selected` (pinned list).
 - **Auto-pause after 5 consecutive failures:** 5 failures in a row pause the trigger, record the reason, and notify the owner once. A successful run or re-enabling resets the counter.
-- **No stop for your decision:** a run started by a schedule or trigger, with nobody watching, never stops to ask you what to do when a Bot repeats itself; it keeps only the warning in the conversation (see "A Bot that stops and waits for you" in the Bots guide).
+- **No stop for your decision:** a run started by a schedule or trigger, with nobody watching, never stops to ask you what to do when a Bot repeats itself; it keeps only the warning in the conversation (see "A Bot that stops and waits for you" in the Bots guide). This is about repeated steps only: the points you write in **Stop and ask me before…** still ask you.
 - **Scheduled runs on a paused Box:** when a scheduled automation's conversation runs on a rented Box that is paused, the server wakes the Box about 2 minutes before the run, so the run starts on time. If it could not wake it early (the schedule was saved less than 2 minutes before, or the early wake was lost), the run wakes it when it fires, as before. Each run is woken once, also when the schedule is saved twice. Automations with a zero-token check or a precheck are not woken early, since the check may skip the run; their Box wakes only if the run goes ahead. The team's vCPU limit still applies: a Box the limit cannot start is not woken, and the run fails as before. Your own computer is never woken: a run waits until it reconnects. The server does not pause the Box again after the run: a free Box pauses after 30 minutes without use, and a Box on a plan stays on until someone pauses it, as after any other message.
 - **Warm compaction between runs:** when a scheduled trigger or a Loop keeps a long Claude conversation and the next run comes after the model's prompt cache expires, the server compacts the conversation while the cache is still warm, so the next run starts lighter and cheaper. It only runs when the conversation is idle and is skipped if someone writes in it. It is on by default; the server administrator can turn it off.
 

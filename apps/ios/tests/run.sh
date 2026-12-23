@@ -130,6 +130,10 @@ swiftc -parse-as-library nuphos-ios/Services/Chat/JSONValue.swift nuphos-ios/Mex
 swiftc -parse-as-library nuphos-ios/Services/Chat/JSONValue.swift nuphos-ios/Mexerica/Notifications/NotifyOnCompletion.swift \
   tests/NotifyOnCompletionTests.swift -o "$test_dir/notify-on-completion-tests"
 "$test_dir/notify-on-completion-tests"
+# Do not disturb: the server's answer, an older server and a change that was not saved (MEP-1773).
+swiftc -parse-as-library -default-isolation MainActor nuphos-ios/Services/Chat/JSONValue.swift nuphos-ios/Mexerica/Notifications/NoticeSilence.swift \
+  nuphos-ios/Mexerica/Notifications/NoticeSilenceModel.swift tests/NoticeSilenceTests.swift -o "$test_dir/notice-silence-tests"
+"$test_dir/notice-silence-tests"
 # Two-factor setup against servers with and without secret storage (MEP-563).
 swiftc -parse-as-library nuphos-ios/Mexerica/TwoFactor/MexericaTwoFactorAvailability.swift tests/MexericaTwoFactorAvailabilityTests.swift -o "$test_dir/mexerica-two-factor-availability-tests"
 "$test_dir/mexerica-two-factor-availability-tests"
@@ -275,6 +279,7 @@ chat_sources=(
   nuphos-ios/Services/Chat/Visualize.swift \
   nuphos-ios/Models/AgentConversation.swift \
   nuphos-ios/Mexerica/QuestionExplain/QuestionExplanation.swift nuphos-ios/Mexerica/QuestionExplain/QuestionExplainAPI.swift \
+  nuphos-ios/Mexerica/ApprovalExplain/ApprovalExplanation.swift \
   nuphos-ios/Mexerica/NextPrompt/NextPrompt.swift \
   nuphos-ios/Services/ConversationNesting.swift \
   nuphos-ios/Services/Chat/BotQuestions.swift \

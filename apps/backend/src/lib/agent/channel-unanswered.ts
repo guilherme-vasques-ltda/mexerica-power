@@ -79,7 +79,7 @@ export async function postedSince(
 const REMINDER_SENDER_PREFIX = 'nuphos:channel-reminder:'
 
 /** channelIdOf: channel-wake re-exports this module, so this cannot import it from there. */
-const wokenBy = (m: Pick<PendingUserMessage, 'source' | 'metadata'>) => {
+export const wokenBy = (m: Pick<PendingUserMessage, 'source' | 'metadata'>) => {
   const id = m.metadata?.sender?.id
 
   if (m.source !== 'agent.resource') return undefined
@@ -143,11 +143,14 @@ async function remindOne(agent: AgentConversation, channelId: string, start: Sta
     agent,
     `${unansweredNotice(channel)}\n\n${post}`,
     'agent.resource',
-    systemSender(
-      `${REMINDER_SENDER_PREFIX}${channelId}`,
-      'Nuphos',
-      `/teams/${channel.teamId}/agent/${channelId}`,
-    ),
+    {
+      ...systemSender(
+        `${REMINDER_SENDER_PREFIX}${channelId}`,
+        'Nuphos',
+        `/teams/${channel.teamId}/agent/${channelId}`,
+      ),
+      postsFrom: newest.index,
+    },
   )
 
   run.catch((error: unknown) => {

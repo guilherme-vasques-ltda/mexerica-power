@@ -31,6 +31,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -64,6 +65,7 @@ fun PrivateRoomSheet(
     onOpenedRoom: (String) -> Unit = {},
 ) {
     val context = LocalContext.current
+    val resources = LocalResources.current
     val scope = rememberCoroutineScope()
     val api = remember(token) { PrivateRoomApi(token) }
     val deviceKey = remember(context) { PrivateRoomDeviceKey(context) }
@@ -122,7 +124,7 @@ fun PrivateRoomSheet(
                 phase = "warn"
             } catch (e: Exception) {
                 if (e is kotlinx.coroutines.CancellationException) throw e
-                fail(context.getString(R.string.mexerica_private_failed))
+                fail(resources.getString(R.string.mexerica_private_failed))
             }
         }
     }
@@ -135,14 +137,14 @@ fun PrivateRoomSheet(
                 val (myId, privateKey) = withContext(Dispatchers.IO) { ensureMyDevice() }
                 val devices = api.vaultDevices()
                 if (devices.firstOrNull { it.id == myId }?.state != "enrolled") {
-                    fail(context.getString(R.string.mexerica_private_approve_first))
+                    fail(resources.getString(R.string.mexerica_private_approve_first))
                     return@launch
                 }
                 val host = when (val choice = chooseHostVaultDevice(devices, myId, bot.runtimeId, ownerId)) {
                     is HostChoice.Linked -> choice.device
                     is HostChoice.SingleOther -> choice.device
                     HostChoice.None -> {
-                        fail(context.getString(R.string.mexerica_private_host_ambiguous))
+                        fail(resources.getString(R.string.mexerica_private_host_ambiguous))
                         return@launch
                     }
                 }
@@ -150,7 +152,7 @@ fun PrivateRoomSheet(
                 when (hostPinState(withContext(Dispatchers.IO) { deviceKey.pinnedHost() }, host.id, fingerprint)) {
                     HostPinState.Mismatch -> {
                         // The Bot computer key changed since the person pinned it: block.
-                        fail(context.getString(R.string.mexerica_private_host_pin_changed))
+                        fail(resources.getString(R.string.mexerica_private_host_pin_changed))
                         return@launch
                     }
                     HostPinState.Matches -> createRoomWithHost(bot, host, privateKey)
@@ -164,7 +166,7 @@ fun PrivateRoomSheet(
                 }
             } catch (e: Exception) {
                 if (e is kotlinx.coroutines.CancellationException) throw e
-                fail(e.message ?: context.getString(R.string.mexerica_private_failed))
+                fail(e.message ?: resources.getString(R.string.mexerica_private_failed))
             }
         }
     }
@@ -204,7 +206,7 @@ fun PrivateRoomSheet(
                 pullPackets()
             } catch (e: Exception) {
                 if (e is kotlinx.coroutines.CancellationException) throw e
-                error = e.message ?: context.getString(R.string.mexerica_private_failed)
+                error = e.message ?: resources.getString(R.string.mexerica_private_failed)
             }
         }
     }

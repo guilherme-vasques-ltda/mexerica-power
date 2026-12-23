@@ -21,6 +21,8 @@
     <string name="mexerica_chat_connect_finish">Gotowe</string>
     <plurals name="mexerica_chat_connect_done_this">
         <item quantity="one">Połączono. Włączono dla %1$d Bot: tego.</item>
+        <item quantity="few">Połączono. Włączono dla %1$d Bot, w tym tego.</item>
+        <item quantity="many">Połączono. Włączono dla %1$d Bot, w tym tego.</item>
         <item quantity="other">Połączono. Włączono dla %1$d Bot, w tym tego.</item>
     </plurals>
     <string name="mexerica_chat_connect_done_not_this">Połączony. Ten Bot nie może z niego korzystać.</string>
@@ -28,6 +30,8 @@
     <string name="mexerica_chat_connect_refused">Ten Bot nie może używać tego, co wybrałeś.</string>
     <plurals name="mexerica_chat_connect_partial">
         <item quantity="one">Włączono dla %1$d Bot przed wystąpieniem błędu. Sprawdź w szczegółach Bot.</item>
+        <item quantity="few">Włączono dla %1$d Bot przed wystąpieniem błędu. Sprawdź w szczegółach Bot.</item>
+        <item quantity="many">Włączono dla %1$d Bot przed wystąpieniem błędu. Sprawdź w szczegółach Bot.</item>
         <item quantity="other">Włączono dla %1$d Bot przed wystąpieniem błędu. Sprawdź w szczegółach Bot.</item>
     </plurals>
     <string name="mexerica_chat_connect_connect_failed">Nie można połączyć usługi</string>
@@ -38,6 +42,8 @@
     <string name="mexerica_chat_connect_error_failed">Nie można zakończyć połączenia. Spróbuj ponownie.</string>
     <plurals name="mexerica_chat_connect_too_many_bots">
         <item quantity="one">Wybierz maksymalnie %1$d Bot.</item>
+        <item quantity="few">Wybierz maksymalnie %1$d Bot.</item>
+        <item quantity="many">Wybierz maksymalnie %1$d Bot.</item>
         <item quantity="other">Wybierz maksymalnie %1$d Bot.</item>
     </plurals>
 </resources>
