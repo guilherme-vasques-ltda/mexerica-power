@@ -92,7 +92,7 @@ export async function chromeExtTurnLine(args: {
 
 function formatExtensionResult(
   op: string,
-  result: Awaited<ReturnType<typeof dispatchExtensionCall>>,
+  result: Awaited<ReturnType<typeof callChrome>>,
 ): ToolResult {
   if (!result.ok) {
     const codeSuffix = result.code ? ` (${result.code})` : ''
