@@ -41,6 +41,7 @@ import { mexericaGmailReviewConfig } from './config/mexerica-gmail-review'
 import { mexericaGithubAccountRulesConfig } from './config/mexerica-github-account-rules'
 import { mexericaMemoryConfig } from './config/mexerica-memory'
 import { mexericaIdleWarmCompactionEnabled } from './config/mexerica-idle-compaction'
+import { mexericaUsageSpikeEnabled } from './config/mexerica-usage-spike'
 import { mexericaIdleMemoryMinutes } from './config/mexerica-idle-memory'
 import { mexericaHeldMessagesEnabled } from './config/mexerica-held-messages'
 import { mexericaLoopsEnabled } from './config/mexerica-loops'
@@ -81,6 +82,7 @@ import { mexericaMailConfig } from './config/mexerica-mail'
 import { mexericaPluginPlatformConfig } from './config/mexerica-plugin-platform'
 import { mexericaTranscriptionConfig } from './config/mexerica-transcription'
 import { mexericaVaultEntriesConfig } from './config/mexerica-vault-entries'
+import { mexericaOutsideCheckConfig } from './config/mexerica-outside-check'
 import { mexericaImagesConfig } from './config/mexerica-images'
 import { mexericaResearchConfig } from './config/mexerica-research'
 import { mexericaVoiceConfig } from './config/mexerica-voice'
@@ -140,6 +142,7 @@ export const config = {
   ...mexericaMemoryConfig(),
   mexericaMessageQueue: mexericaMessageQueueConfig(),
   mexericaIdleWarmCompaction: mexericaIdleWarmCompactionEnabled(),
+  mexericaUsageSpike: mexericaUsageSpikeEnabled(),
   mexericaIdleMemoryMinutes: mexericaIdleMemoryMinutes(),
   mexericaHeldMessages: mexericaHeldMessagesEnabled(),
   mexericaLoops: mexericaLoopsEnabled(),
@@ -190,6 +193,7 @@ export const config = {
   mexericaVoice: mexericaVoiceConfig(),
   mexericaWebsearch: mexericaWebsearchConfig(),
   mexericaResearch: mexericaResearchConfig(),
+  mexericaOutsideCheck: mexericaOutsideCheckConfig(),
   mexericaImages: mexericaImagesConfig(),
   mexericaDirectSearch: mexericaDirectSearchConfig(),
   codingPlugins: {

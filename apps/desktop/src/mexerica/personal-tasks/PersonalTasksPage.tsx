@@ -202,6 +202,7 @@ function PersonalTasksContent({
           initialList={targetList}
           initialDate={show === 'today' ? today : ''}
           lists={lists}
+          blocks={snapshot.blocks ?? []}
           zone={zone}
           blocked={blocked}
           busy={tasks.busy}
@@ -210,6 +211,7 @@ function PersonalTasksContent({
           features={features}
           close={close}
           submit={send}
+          reserve={tasks.submit}
           remove={(item) => open({ kind: 'deleteItem', item })}
         />
       )}

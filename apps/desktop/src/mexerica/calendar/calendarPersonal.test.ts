@@ -3,10 +3,11 @@ import { mock, test } from 'node:test'
 
 import { calendarSources } from './calendarSources.ts'
 
-import type { Item } from '../personal-tasks/contract.ts'
+import type { Block, Item } from '../personal-tasks/contract.ts'
 
 mock.module('../../api.ts', { namedExports: { api: {} } })
 const {
+  blockOccurrences,
   PERSONAL_SOURCE,
   parseReminders,
   reminderOccurrences,
@@ -14,8 +15,15 @@ const {
   reminderSourceItems,
   taskOccurrences,
 } = await import('./calendarPersonal.ts')
-const { eventName, eventSessionId, eventTime, isAllDay, isRecord, occurrenceLabel } =
-  await import('./calendarData.ts')
+const {
+  eventKindLabel,
+  eventName,
+  eventSessionId,
+  eventTime,
+  isAllDay,
+  isRecord,
+  occurrenceLabel,
+} = await import('./calendarData.ts')
 
 const reminder = (id: string, patch: Record<string, unknown> = {}) => ({
   id,
@@ -147,4 +155,39 @@ test('the person’s tasks have their own "Personal" source, listed after the Bo
   )
   assert.equal(sourceOf({ id: PERSONAL_SOURCE }), PERSONAL_SOURCE)
   assert.notEqual(colorOf({ id: PERSONAL_SOURCE }), colorOf({ id: 'daily' }))
+})
+
+test('time set aside shows at its hour with the task’s name, even without a deadline', () => {
+  const block = (id: string, patch: Partial<Block> = {}): Block => ({
+    id,
+    rev: 1,
+    taskId: 'report',
+    date: '2026-12-18',
+    time: '10:00',
+    zone: 'America/Sao_Paulo',
+    instant: new Date(2026, 11, 18, 10).toISOString(),
+    minutes: 60,
+    status: 'open',
+    ...patch,
+  })
+  const rows = blockOccurrences(
+    [
+      block('plan'),
+      block('done', { status: 'done' }),
+      block('skipped', { status: 'skipped' }),
+      block('orphan', { taskId: 'gone' }),
+      block('tomorrow', { instant: next.toISOString() }),
+    ],
+    [task('report', { due: null })],
+    day,
+    next,
+  )
+
+  assert.deepEqual(
+    rows.map((row) => [row.key, eventName(row), isAllDay(row), isRecord(row), eventKindLabel(row)]),
+    [
+      ['block:plan', 'Task report', false, false, 'Reserved time'],
+      ['block:done', 'Task report', false, true, 'Done'],
+    ],
+  )
 })

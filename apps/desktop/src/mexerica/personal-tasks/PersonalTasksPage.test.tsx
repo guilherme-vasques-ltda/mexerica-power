@@ -790,3 +790,74 @@ test('delete and archive stay apart from save and complete, and delete still ask
     await view.close()
   }
 })
+
+test('reserves time for a task without leaving the editor, and only where the server offers it', async () => {
+  const sent: Record<string, unknown>[] = []
+  const blocks: Record<string, unknown>[] = []
+  let offered = true
+  const view = await mount(async (_, op) => {
+    if (op.kind === 'capability')
+      return {
+        ok: true,
+        value: { ...ready.value, features: offered ? ['details', 'blocks'] : ['details'] },
+      }
+    if (op.kind === 'snapshot') return { ok: true, value: { ...saved.value, blocks: [...blocks] } }
+    const { operation } = op as unknown as { operation: Record<string, unknown> }
+
+    sent.push(operation)
+    if (operation.kind === 'block.create')
+      blocks.push({
+        ...(operation.start as object),
+        id: operation.id,
+        rev: 2,
+        taskId: operation.taskId,
+        instant: '2026-12-18T13:00:00.000Z',
+        minutes: operation.minutes,
+        status: 'open',
+      })
+    else blocks.length = 0
+
+    return { ok: true, value: { revision: 2 } }
+  })
+  const edit = async () => {
+    await act(() => button(view.container, 'No date').click())
+    const row = view.container.querySelector<HTMLButtonElement>(
+      '[aria-label="Edit Saved private task"]',
+    )
+
+    assert.ok(row)
+    await act(() => row.click())
+  }
+
+  try {
+    await edit()
+    const title = view.container.querySelector<HTMLInputElement>('input[name="title"]')
+
+    assert.ok(title)
+    title.value = draft
+    await act(() => button(view.container, 'Reserve time').click())
+    await act(() => button(view.container, 'Reserve time').click())
+    assert.equal(sent[0]?.kind, 'block.create')
+    assert.equal(sent[0].taskId, 'synthetic-id')
+    assert.equal(sent[0].minutes, 60)
+    assert.equal(
+      view.container.querySelector<HTMLInputElement>('input[name="title"]')?.value,
+      draft,
+    )
+
+    const remove = view.container.querySelector<HTMLButtonElement>(
+      '[aria-label="Remove reserved time"]',
+    )
+
+    assert.ok(remove)
+    await act(() => remove.click())
+    assert.deepEqual([sent[1]?.kind, sent[1]?.baseRev], ['block.delete', 2])
+    assert.equal(view.container.querySelector('[aria-label="Remove reserved time"]'), null)
+
+    offered = false
+    await focus()
+    assert.doesNotMatch(view.container.textContent, /Reserve time/u)
+  } finally {
+    await view.close()
+  }
+})
