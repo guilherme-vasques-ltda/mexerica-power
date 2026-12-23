@@ -107,11 +107,15 @@ async function verdict(row: Initiative, now: Date): Promise<InitiativeVerdict> {
   return mayStart({ state: row, person: preferences, silencedUntil, personToday, now })
 }
 
-async function publish(row: Initiative, room: Room, fact: Fact, words: Words, now: Date) {
+async function publish(row: Initiative, fact: Fact, words: Words, now: Date) {
+  // The model took a while: someone may have joined the chat, or the Bot been archived or made public.
+  const room = await roomOf(row)
+
+  if (!room) return false
   const day = localDay(now, row.timeZone)
   const postId = stableId(`bot-initiative:${row._id}:${fact.key}`)
 
-  // The model took a while: quiet hours may have begun, or the person silenced their notices.
+  // Quiet hours may have begun meanwhile, or the person silenced their notices.
   if ((await verdict({ ...row, asksToday: 0 }, now)).act !== 'look') return false
   if (!(await claimOutreach(row.userId, day, postId, now))) return false
   const pending = { postId, fact: fact.key, kind: fact.kind, reason: words.reason, day }
@@ -180,7 +184,7 @@ async function consider(row: Initiative, room: Room, fact: Fact, deps: LookDeps)
   }
   const counted = { ...row, day, spokenToday: countsOn(row, day).spoken }
 
-  if (!words.speak || !(await publish(counted, room, fact, words, deps.now())))
+  if (!words.speak || !(await publish(counted, fact, words, deps.now())))
     await decide('quiet', words.reason)
 }
 
