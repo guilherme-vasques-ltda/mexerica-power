@@ -8,15 +8,19 @@ import { canReplyIn } from '@/lib/agent/devices/conversation-computer'
 import { AppError } from '@/lib/errors'
 
 import { cancelPause, continuePause, reassignPause } from './actions'
+import { pausesOfChat } from './chat'
 import { currentPause } from './recovery'
 import { decidedStatus, findTurnPause } from './store'
 
 import type { PauseActionDeps, PauseOutcome } from './actions'
+import type { TurnPause } from './store'
 import type { Context, Env } from 'hono'
 
 /** What this server says about paused turns; each key present only when on. */
 export const turnPauseCapabilities = (enabled: boolean) =>
-  enabled ? { turnPause: { version: 1, continue: true, cancel: true, reassign: true } } : {}
+  enabled
+    ? { turnPause: { version: 1, continue: true, cancel: true, reassign: true, chats: true } }
+    : {}
 
 const reassignBody = z.object({ targetSessionId: z.string().min(1).max(128) })
 
@@ -40,6 +44,16 @@ async function actingScope<E extends Env>(c: Context<E>, deps: TurnPauseRouteDep
 
   return { userId, conversation, human }
 }
+
+/** What any card says of a pause. */
+const shown = (pause: TurnPause) => ({
+  id: pause._id,
+  status: pause.status,
+  code: pause.code,
+  count: pause.count,
+  pausedAt: pause.pausedAt.toISOString(),
+  expiresAt: pause.expiresAt.toISOString(),
+})
 
 function answer(c: Context, outcome: PauseOutcome | { kind: 'not_allowed' }) {
   if (outcome.kind === 'done' || outcome.kind === 'already')
@@ -86,17 +100,37 @@ export function createTurnPauseRoutes<E extends Env>(deps: TurnPauseRouteDeps<E>
 
     return c.json({
       pause: {
-        id: pause._id,
-        status: pause.status,
-        code: pause.code,
-        count: pause.count,
+        ...shown(pause),
         tool: pause.tool,
         steps: pause.summary.steps,
         failed: pause.summary.failed,
-        pausedAt: pause.pausedAt.toISOString(),
-        expiresAt: pause.expiresAt.toISOString(),
         candidates: (await actions.candidates(pause, userId)).slice(0, 20),
       },
+    })
+  })
+
+  // The cards of a Bot's own chat or a group (MEP-1787): one per Bot whose turn there is paused.
+  // Everyone in the chat sees that it stopped; only who may decide gets the tool and the choices.
+  app.get('/conversations/:sessionId/mexerica-turn-pauses', async (c) => {
+    const { userId, teamId, human } = await deps.identify(c)
+    const chat = await getReadableConversation(c.req.param('sessionId'), userId, teamId)
+
+    if (!chat) throw new AppError(404, 'not_found', 'Conversation not found')
+    c.header('Cache-Control', 'no-store')
+    if (!enabled() || !chat.teamId || chat.kind !== 'channel') return c.json({ pauses: [] })
+    const found = await pausesOfChat(chat, { userId, teamId: chat.teamId, human })
+
+    return c.json({
+      pauses: await Promise.all(
+        found.map(async ({ pause, botName, canDecide }) => ({
+          ...shown(pause),
+          sessionId: pause.sessionId,
+          botName,
+          canDecide,
+          tool: canDecide ? pause.tool : null,
+          candidates: canDecide ? (await actions.candidates(pause, userId)).slice(0, 20) : [],
+        })),
+      ),
     })
   })
 
