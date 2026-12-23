@@ -398,7 +398,7 @@ private func selfTest() {
     precondition(
         phonemes.isEmpty
             || phonemes.isSuperset(of: brazilianName.flatMap { $0.split(separator: " ").map(String.init) }))
-    print("Skyberga ASR self-test ok (onDeviceRequired=true, zeroDiskWrite=true)")
+    print("Skyberga ASR self-test ok (onDeviceRequired=true, audioOnDisk=false)")
 }
 
 private func run(_ json: [String: Any], on host: LocalAsrHost) {
