@@ -32,12 +32,15 @@ type Recorder = {
 export type DictationCaptureDeps = {
   getUserMedia: () => Promise<Stream>
   createRecorder: (stream: Stream, onData: (data: Blob) => void) => Recorder
+  /** The account signed in, read when the recording starts and handed to `transcribe`. */
+  account?: () => Promise<string | null>
   /** `current` turns false once the capture is cancelled: nothing may be sent after that. */
   transcribe: (
     teamId: string,
     blob: Blob,
     mimeType: string,
     current: () => boolean,
+    recordedBy: Promise<string | null> | undefined,
   ) => Promise<string>
   deliver: (text: string) => Promise<void>
   activeTeam: () => string | null
@@ -66,6 +69,7 @@ export function createDictationCapture(deps: DictationCaptureDeps) {
   let recorder: Recorder | null = null
   let chunks: Blob[] = []
   let teamId: string | null = null
+  let account: Promise<string | null> | undefined
   let capTimer: unknown = null
   let micRelease: (() => void) | null = null
 
@@ -118,6 +122,7 @@ export function createDictationCapture(deps: DictationCaptureDeps) {
     const mine = ++generation
 
     teamId = team
+    account = deps.account?.()
     setPhase('starting')
     const claimed = await deps.claimMic()
 
@@ -192,6 +197,7 @@ export function createDictationCapture(deps: DictationCaptureDeps) {
     const own = stream
     const mimeType = active?.mimeType || 'audio/webm'
     const team = teamId
+    const recordedBy = account
 
     setPhase('transcribing')
     try {
@@ -226,7 +232,7 @@ export function createDictationCapture(deps: DictationCaptureDeps) {
     }
     try {
       const current = () => mine === generation && deps.activeTeam() === team
-      const text = (await deps.transcribe(team, blob, mimeType, current)).trim()
+      const text = (await deps.transcribe(team, blob, mimeType, current, recordedBy)).trim()
 
       if (mine !== generation) return
       if (!current()) deps.notify('team_changed')
