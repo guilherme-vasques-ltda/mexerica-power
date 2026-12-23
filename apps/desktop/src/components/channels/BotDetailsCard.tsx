@@ -6,6 +6,7 @@ import { Suspense, lazy, useState } from 'react'
 import { api } from '../../api'
 import { openSessionDesktop } from '../../app/workspace/openSessionDesktop'
 import { t } from '../../i18n'
+import { InterviewButton } from '../../mexerica/bot-interview/InterviewEntry'
 import { showDesktopOpenError } from '../../mexerica/desktop-permission-toast'
 import { AgentAvatar } from '../agent/AgentAvatar'
 import { AgentProviderIcon } from '../agent/panel/icons'
@@ -81,8 +82,9 @@ export function BotDetailsCard({
       <p className="mt-2.5 max-w-full truncate px-16 text-[15px] font-semibold text-main">
         {title}
       </p>
-      {(onOpenTask !== undefined || canOpenDesktop) && (
-        <div className="mt-3 flex flex-wrap justify-center gap-2">
+      {(owned || onOpenTask !== undefined || canOpenDesktop) && (
+        <div className="mt-3 flex flex-wrap justify-center gap-2 empty:hidden">
+          {owned && <InterviewButton teamId={teamId} sessionId={bot} name={title} />}
           {onOpenTask && (
             <Button variant="secondary" size="sm" title={t('Open session')} onClick={onOpenTask}>
               <AgentProviderIcon provider={agent?.provider} className="size-3.5" />

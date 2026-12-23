@@ -35,6 +35,7 @@ import { autoCompactionChannels } from './auto-compaction'
 import { replySuggestionChannels } from './reply-suggestions'
 import { usageSpikeChannels } from './usage-spike'
 import { responseStyleChannels } from './response-style'
+import { botInterviewChannels } from './bot-interview'
 import { instructionReviewChannels } from './instruction-review'
 import { readGithubAccountRules, writeGithubAccountRules } from './github-account-rules'
 import { readGmailAccounts, writeGmailAccount } from './gmail-accounts'
@@ -105,6 +106,7 @@ export const mexericaAppChannels = {
   ...usageSpikeChannels,
   ...responseStyleChannels,
   ...instructionReviewChannels,
+  ...botInterviewChannels,
   ...memoryCenterChannels,
   ...memoryMethodChannels,
   ...projectMemoryChannels,

@@ -232,7 +232,18 @@ export function WorkspaceAgentPane({
               onRename={() => setRenamingSessionId(savedSessionId)}
               onFork={() => setAgentSidebarPendingFork(savedSessionId)}
               canFork={!selectedSessionReadOnly && !project.managed}
-              projectMenu={project.menu}
+              projectMenu={
+                <>
+                  {mayRename && (
+                    <InterviewMenuItem
+                      teamId={teamId}
+                      sessionId={savedSessionId}
+                      name={currentHeading.title}
+                    />
+                  )}
+                  {project.menu}
+                </>
+              }
               onClosePane={pane?.split ? pane.closePane : undefined}
               summaryInMenu={tight}
             />

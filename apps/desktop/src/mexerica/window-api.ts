@@ -19,6 +19,7 @@ import type { AutoCompactionWindowApi } from '../../shared/mexerica/auto-compact
 import type { ReplySuggestionsWindowApi } from '../../shared/mexerica/reply-suggestions'
 import type { UsageSpikeWindowApi } from '../../shared/mexerica/usage-spike'
 import type { ResponseStyleWindowApi } from '../../shared/mexerica/response-style'
+import type { BotInterviewWindowApi } from '../../shared/mexerica/bot-interview'
 import type { InstructionReviewWindowApi } from '../../shared/mexerica/instruction-review'
 import type { BotTopicsWindowApi } from '../../shared/mexerica/bot-topics'
 import type { LegalConsentWindowApi } from '../../shared/mexerica/legal-consent'
@@ -196,6 +197,7 @@ export type MexericaWindowApi = SealedWindowApi &
   UsageSpikeWindowApi &
   ResponseStyleWindowApi &
   InstructionReviewWindowApi &
+  BotInterviewWindowApi &
   McpCallAuditWindowApi &
   PublicBotsWindowApi &
   ConnectedAppsWindowApi &
