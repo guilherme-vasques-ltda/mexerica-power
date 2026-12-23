@@ -228,17 +228,14 @@ test('a covered name in the request must be on the chosen control', async () => 
   }
 })
 
-test('a part of a name does not find a button whose description says it deletes', async () => {
-  const pick = (label: string, text: string, description: string) =>
+test('a part of a name does not find a button whose title or description says it deletes', async () => {
+  const pick = (label: string, texts: { label: string; title?: string; description?: string }) =>
     createAxResolver(async () => {
       throw new Error('settled on this Mac')
     }).resolve(
       {
         ...snapshot,
-        nodes: [
-          snapshot.nodes[0]!,
-          { ...snapshot.nodes[1]!, label: text, description, element_token: 's1:1' },
-        ],
+        nodes: [snapshot.nodes[0]!, { ...snapshot.nodes[1]!, ...texts, element_token: 's1:1' }],
       },
       { ...query, label },
       signal(),
@@ -249,7 +246,15 @@ test('a part of a name does not find a button whose description says it deletes'
     ['Ana', 'Arquivo da Ana', 'Excluir arquivo da Ana'],
     ['Foto', 'Foto der Woche', 'Foto löschen'],
   ] as const)
-    assert.deepEqual(await pick(label, text, description), { error: 'target_not_found' }, label)
+    for (const other of ['title', 'description'])
+      assert.deepEqual(
+        await pick(label, { label: text, [other]: description }),
+        { error: 'target_not_found' },
+        label + other,
+      )
+  assert.deepEqual(await pick('Arquivo', { label: 'Excluir', title: 'Arquivo da Ana' }), {
+    error: 'target_not_found',
+  })
 
   for (const [label, text, description] of [
     ['Arquivo', 'Arquivo da Ana', 'Abrir'],
@@ -257,7 +262,12 @@ test('a part of a name does not find a button whose description says it deletes'
     ['Lixeira', 'Abrir lixeira', 'Mostrar a lixeira'],
     ['Excluir', 'Excluir arquivo', 'Excluir'],
   ] as const)
-    assert.ok('target' in (await pick(label, text, description)), label)
+    for (const other of ['title', 'description'])
+      assert.ok(
+        'target' in (await pick(label, { label: text, [other]: description })),
+        label + other,
+      )
+  assert.ok('target' in (await pick('Lixe', { label: 'Lixeira', title: 'Lixeira' })))
 })
 
 test('a list item opens by its name whatever its preview says, and a control that acts does not', async () => {
@@ -281,6 +291,7 @@ test('a list item opens by its name whatever its preview says, and a control tha
       ['Ana', 'Ana, vou excluir o arquivo'],
       ['Ana', 'Ana, pode mover para a lixeira'],
       ['Ana', 'Ana, pode cancelar'],
+      ['Ana', 'Ana, vou excluir Ana'],
       ['Ana', 'Ana Souza', 'Excluir o arquivo'],
     ] as const)
       assert.ok('target' in (await pick(role, label, text, description)), role + text)
@@ -289,6 +300,7 @@ test('a list item opens by its name whatever its preview says, and a control tha
       ['Conta', 'Conta: excluir'],
       ['Ana', 'Excluir Ana'],
       ['Ana', 'Anabela, vou excluir o arquivo'],
+      ['Ana', 'Anabela, vou excluir Ana'],
     ] as const)
       assert.deepEqual(await pick(role, label, text), { error: 'target_not_found' }, role + text)
   }
@@ -352,6 +364,9 @@ test('a part of a name finds the button, except where a wrong click costs', asyn
     ['Mover', 'Mover para a lixeira', 'Remover'],
     ['Lixeira', 'Esvaziar lixeira', 'Cancelar'],
     ['Переместить', 'Переместить в корзину', 'Отмена'],
+    ['Отправить', 'Отправить в корзину', 'Отмена'],
+    ['Выбросить', 'Выбросить в корзину', 'Отмена'],
+    ['Mover', 'Mover a la basura', 'Cancelar'],
     ['移到', '移到废纸篓', '取消'],
     ['Foto', 'Foto löschen', 'Abbrechen'],
     ['Foto', 'Foto für alle löschen', 'Abbrechen'],
@@ -763,3 +778,49 @@ for (const field of ['label', 'title', 'automation_id'] as const) {
     assert.equal(resolver.reobserve(decode('sample-2', 'changed'), original), null)
   })
 }
+
+test('a control inside a web page is found when the driver leaves its silent containers out', async () => {
+  const [root] = snapshot.nodes
+  const page: AxSnapshot = {
+    ...snapshot,
+    observedAt: performance.now(),
+    nodes: [
+      root!,
+      { depth: 3, parent_index: 0, index: 1, role: 'AXWebArea', label: 'Order', frame: box },
+      {
+        depth: 4,
+        parent_index: 1,
+        index: 2,
+        role: 'AXTextField',
+        label: 'Name',
+        frame,
+        element_token: 's1:2',
+      },
+    ],
+  }
+  const resolver = createAxResolver(async () => ({ ok: false, reason: 'offline' }))
+  const name = { ...query, role: 'AXTextField', label: 'Name' }
+  const found = await resolver.resolve(page, name, signal())
+
+  assert.ok('target' in found)
+  assert.deepEqual(found.target.target.semantic.hierarchy, ['AXWindow', 'AXWebArea'])
+
+  const [, area, field] = page.nodes
+
+  for (const nodes of [
+    [root!, { ...area!, depth: 4 }, field!],
+    [root!, { ...area!, parent_index: 2, depth: 4 }, { ...field!, depth: 4 }],
+    [root!, { ...area!, parent_index: null }, field!],
+    [root!, { ...area!, role: 'AXSecureTextField' }, field!],
+  ])
+    assert.ok('error' in (await resolver.resolve({ ...page, nodes }, name, signal())))
+})
+
+test('without the decision help, a name no control carries is just not there', async () => {
+  const resolver = createAxResolver(async () => ({ ok: false, reason: 'consent_required' }))
+  const fresh = { ...snapshot, observedAt: performance.now() }
+
+  assert.deepEqual(await resolver.resolve(fresh, { ...query, label: 'Publish' }, signal()), {
+    error: 'target_not_found',
+  })
+})

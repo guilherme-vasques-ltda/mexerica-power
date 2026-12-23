@@ -359,7 +359,8 @@ private final class SkybergaGuard {
             let tag = value["eventTag"] as? Int64
             let paste = value["protectedPaste"] as? Bool == true
             guard Scope(value) == scope,
-                  phase == "acting" || phase == "observing" || (phase == "idle" && paste && tag != nil),
+                  phase == "acting" || phase == "observing" ||
+                    (["idle", "error"].contains(phase) && paste && tag != nil), // A failed step ends alone.
                   tag == nil || tag! > 0,
                   tapHealthy, !IsSecureEventInputEnabled(), !cleanupFailed, monotonicNow() >= humanUntil,
                   stopping == nil, releasing == nil, !hadHumanEvent,
@@ -475,8 +476,115 @@ private final class SkybergaGuard {
     }
 }
 
+func axFrame(_ item: AXUIElement) -> CGRect? {
+    var position: AnyObject?
+    var size: AnyObject?
+    guard AXUIElementCopyAttributeValue(item, kAXPositionAttribute as CFString, &position) == .success,
+          AXUIElementCopyAttributeValue(item, kAXSizeAttribute as CFString, &size) == .success,
+          let position, CFGetTypeID(position) == AXValueGetTypeID(),
+          let size, CFGetTypeID(size) == AXValueGetTypeID() else { return nil }
+    var origin = CGPoint.zero
+    var dimensions = CGSize.zero
+    guard AXValueGetValue(unsafeBitCast(position, to: AXValue.self), .cgPoint, &origin),
+          AXValueGetValue(unsafeBitCast(size, to: AXValue.self), .cgSize, &dimensions) else { return nil }
+    return CGRect(origin: origin, size: dimensions)
+}
+
+func sameFrame(_ a: CGRect, _ b: CGRect) -> Bool {
+    abs(a.minX - b.minX) <= 1 && abs(a.minY - b.minY) <= 1 &&
+        abs(a.width - b.width) <= 1 && abs(a.height - b.height) <= 1
+}
+
+// The pages a browser window shows, as origins only: never a path, a query, a title or any page text.
+// The address comes from the browser itself (the window's document and each web area's URL). Nil when
+// it cannot be read, and the caller refuses the window.
+func browserPages(_ pid: pid_t, _ bounds: CGRect) -> [String]? {
+    func read(_ item: AXUIElement, _ name: String) -> AnyObject? {
+        var value: AnyObject?
+        return AXUIElementCopyAttributeValue(item, name as CFString, &value) == .success ? value : nil
+    }
+    func origin(_ value: AnyObject?) -> String? {
+        guard let url = (value as? URL) ?? (value as? String).flatMap({ URL(string: $0) }),
+              let scheme = url.scheme?.lowercased() else { return nil }
+        if url.absoluteString == "about:blank" { return "about:blank" }
+        guard let host = url.host, !host.isEmpty else { return scheme + ":" }
+        let name = host.contains(":") && !host.hasPrefix("[") ? "[\(host)]" : host
+        return "\(scheme)://\(name)" + (url.port.map { ":\($0)" } ?? "") + "/"
+    }
+    // nil when part of the window could not be read in time.
+    func pages(_ window: AXUIElement, until deadline: Date) -> [String]? {
+        var found: [String] = []
+        if let document = read(window, kAXDocumentAttribute) {
+            guard let page = origin(document) else { return nil }
+            found.append(page)
+        }
+        var emptyAddress = false
+        var queue = [window]
+        var next = 0
+        while next < queue.count {
+            guard next < 600, Date() < deadline else { return nil }
+            let item = queue[next]
+            next += 1
+            if read(item, kAXRoleAttribute) as? String == "AXWebArea" {
+                guard let page = origin(read(item, kAXURLAttribute)) else { return nil }
+                found.append(page)
+                continue
+            }
+            if read(item, kAXIdentifierAttribute) as? String == "WEB_BROWSER_ADDRESS_AND_SEARCH_FIELD",
+               read(item, kAXValueAttribute) as? String == "" { emptyAddress = true }
+            queue.append(contentsOf: read(item, kAXChildrenAttribute) as? [AXUIElement] ?? [])
+        }
+        // Safari's start page has no web area, and its address field is empty.
+        return found.isEmpty && emptyAddress ? ["about:blank"] : found
+    }
+    guard AXIsProcessTrusted() else { return nil }
+    let app = AXUIElementCreateApplication(pid)
+    AXUIElementSetMessagingTimeout(app, 0.1)
+    let deadline = Date().addingTimeInterval(0.25)
+    // The first question to a browser may only wake its accessibility tree, so ask a second time.
+    for attempt in 0..<2 {
+        if attempt > 0 { usleep(60_000) }
+        // Two windows in the same place cannot be told apart, so both have to answer.
+        let windows = (read(app, kAXWindowsAttribute) as? [AXUIElement] ?? []).filter {
+            axFrame($0).map { sameFrame($0, bounds) } == true
+        }
+        let answers = windows.map { pages($0, until: deadline) ?? [] }
+        if !answers.isEmpty, answers.allSatisfy({ !$0.isEmpty }) {
+            return Array(Set(answers.flatMap { $0 })).sorted()
+        }
+    }
+    return nil
+}
+
+// The window of the front app that takes the keys. A bubble it opened, such as Chrome's offer to
+// translate, is drawn above that window without taking its place.
+func keyWindow(_ windows: [[String: Any]]) -> [String: Any]? {
+    guard let pid = NSWorkspace.shared.frontmostApplication?.processIdentifier,
+          windows.first(where: { $0[kCGWindowLayer as String] as? Int == 0 })?[kCGWindowOwnerPID as String]
+            as? Int32 == pid, AXIsProcessTrusted() else { return nil }
+    let app = AXUIElementCreateApplication(pid)
+    AXUIElementSetMessagingTimeout(app, 0.05)
+    var value: AnyObject?
+    guard AXUIElementCopyAttributeValue(app, kAXFocusedWindowAttribute as CFString, &value) == .success,
+          let value, CFGetTypeID(value) == AXUIElementGetTypeID(),
+          let focused = axFrame(unsafeBitCast(value, to: AXUIElement.self)) else { return nil }
+    return windows.first { row in
+        guard row[kCGWindowLayer as String] as? Int == 0, row[kCGWindowOwnerPID as String] as? Int32 == pid,
+              let info = row[kCGWindowBounds as String] as? [String: Any],
+              let frame = CGRect(dictionaryRepresentation: info as CFDictionary) else { return false }
+        return sameFrame(frame, focused)
+    }
+}
+
 // Native metadata only. An explicit background window is sampled by both PID and CGWindowID.
-let arguments = Array(CommandLine.arguments.dropFirst())
+// "--pages <pattern>" at the end also reports the pages of an app whose bundle or name matches it.
+var arguments = Array(CommandLine.arguments.dropFirst())
+var pageApps: String?
+if arguments.first == "--surface", let flag = arguments.firstIndex(of: "--pages") {
+    guard flag + 2 == arguments.count else { exit(1) }
+    pageApps = arguments[flag + 1]
+    arguments.removeSubrange(flag...)
+}
 if arguments.first == "--surface" {
     let target: (Int32, Int)?
     if arguments.count == 3, let pid = Int32(arguments[1]), let id = Int(arguments[2]), pid > 1, id > 0 {
@@ -485,7 +593,7 @@ if arguments.first == "--surface" {
     else { exit(1) }
     guard let windows = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements],
               kCGNullWindowID) as? [[String: Any]],
-          let window = windows.first(where: { row in
+          let window = (target == nil && pageApps != nil ? keyWindow(windows) : nil) ?? windows.first(where: { row in
               guard row[kCGWindowLayer as String] as? Int == 0 else { return false }
               guard let target else { return true }
               return row[kCGWindowOwnerPID as String] as? Int32 == target.0 &&
@@ -500,13 +608,16 @@ if arguments.first == "--surface" {
           let bounds = window[kCGWindowBounds as String] as? [String: Double],
           let x = bounds["X"], let y = bounds["Y"], let w = bounds["Width"], let h = bounds["Height"],
           w > 0, h > 0 else { exit(1) }
-    let result: [String: Any] = [
+    var result: [String: Any] = [
         "appPid": pid, "windowId": id, "appName": name, "bundleId": bundle,
         "windowTitle": title, "identity": "\(pid):\(process.startSeconds):\(process.startMicroseconds):\(id):\(title)",
         "startTime": "\(process.startSeconds):\(process.startMicroseconds)",
         "focused": app.isActive,
         "windowFrame": ["x": x, "y": y, "width": w, "height": h]
     ]
+    if let pageApps, [bundle, name].contains(where: {
+        $0.range(of: pageApps, options: [.regularExpression, .caseInsensitive]) != nil
+    }) { result["pages"] = browserPages(pid, CGRect(x: x, y: y, width: w, height: h)) }
     FileHandle.standardOutput.write(try JSONSerialization.data(withJSONObject: result))
     exit(0)
 }
