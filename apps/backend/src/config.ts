@@ -76,6 +76,7 @@ import { mexericaSkillPacksConfig } from './config/mexerica-skill-packs'
 import { mexericaSkillApprovalConfig } from './config/mexerica-skill-approval'
 import { mexericaSkillsDiscoverConfig } from './config/mexerica-skills-discover'
 import { mexericaChatMapsConfig } from './config/mexerica-chat-maps'
+import { mexericaBotDataEnabled } from './config/mexerica-bot-data'
 import { mexericaBotPacksConfig } from './config/mexerica-bot-packs'
 import { mexericaLinearConfig } from './config/mexerica-linear'
 import { mexericaMailConfig } from './config/mexerica-mail'
@@ -142,6 +143,7 @@ export const config = {
   ...mexericaMemoryConfig(),
   mexericaMessageQueue: mexericaMessageQueueConfig(),
   mexericaIdleWarmCompaction: mexericaIdleWarmCompactionEnabled(),
+  mexericaBotData: mexericaBotDataEnabled(),
   mexericaUsageSpike: mexericaUsageSpikeEnabled(),
   mexericaIdleMemoryMinutes: mexericaIdleMemoryMinutes(),
   mexericaHeldMessages: mexericaHeldMessagesEnabled(),
