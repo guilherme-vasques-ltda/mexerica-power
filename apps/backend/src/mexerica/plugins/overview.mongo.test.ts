@@ -39,6 +39,7 @@ const PERSONAL_AREA_TOOLS = [
 ]
 /** Every other tool known today: refused after a read. */
 const REVIEWED_BLOCKED = new Set([
+  ...['mexerica_settings_read', 'mexerica_settings_propose', 'device_app'],
   ...[
     'bind_session_resource',
     'unlink_session_resource',
