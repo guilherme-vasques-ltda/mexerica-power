@@ -135,6 +135,7 @@ private fun connects(apps: List<String>?): String {
             "reminders" -> R.string.mexerica_device_apps_reminders
             "notes" -> R.string.mexerica_device_apps_notes
             "contacts" -> R.string.mexerica_device_apps_contacts
+            "health" -> R.string.mexerica_device_apps_health
             else -> R.string.mexerica_device_apps_location
         })
     }

@@ -1534,6 +1534,91 @@ describe('the location goes back sealed to the one call that asked', () => {
     expect(w.held()).toBe(0)
   })
 
+  test('the health summary goes the same way: only from an app that seals it, and only to the tool', async () => {
+    const w = world()
+    const root = w.server()
+    const HEALTH = { ...OPS, health: ['status', 'daily_summary', 'raw_samples'] }
+    const old = await register(root, { operations: { ...HEALTH, sealed: ['location'] } })
+    const fresh = await register(root, {
+      operations: { ...HEALTH, sealed: ['location', 'health'] },
+    })
+    const listed = (body: Record<string, unknown>) =>
+      (body.operations as string[]).filter((op) => op.startsWith('health.'))
+
+    expect(listed(old.body)).toEqual([])
+    expect(listed(fresh.body)).toEqual(['health.status', 'health.daily_summary'])
+
+    const ask = () => call('daily_summary', 'health')
+    const phoneOf = async (body: Record<string, unknown>): Promise<Phone> => {
+      const phone = { id: String(body.installationId), credential: String(body.credential) }
+
+      await w.grants.set(
+        { userId: ANA, teamId: TEAM, botId: BOT, deviceId: phone.id, app: 'health' },
+        'read',
+      )
+
+      return phone
+    }
+    const refused = await tool(w, () => Promise.resolve()).call(
+      target((await phoneOf(old.body)).id),
+      ask(),
+    )
+
+    expect(refused).toMatchObject({ ok: false, error: { code: 'unsupported' } })
+    expect(JSON.stringify(refused)).toContain('needs an update')
+
+    const phone = await phoneOf(fresh.body)
+    const WEEK = { days: [{ date: '2026-12-21', steps: 98431 }] }
+    const seen: string[] = []
+    let result: DeviceAppResult | undefined
+    const lines = await logged(async () => {
+      result = await tool(w, async (tick) => {
+        if (tick !== 1) return
+        const taken = await take(root, phone)
+
+        await answer(root, phone, taken.id, sealedOnIphone(String(taken.seal), taken.id, WEEK))
+        seen.push(JSON.stringify(w.pending.docs))
+      }).call(target(phone.id), ask())
+    })
+
+    expect(result).toEqual({ ok: true, data: WEEK })
+    expect([...seen, JSON.stringify(w.bus.published), lines].join('\n')).not.toContain('98431')
+
+    const statuses: number[] = []
+    const clear = await tool(w, async (tick) => {
+      if (tick !== 1) return
+      const taken = await take(root, phone)
+      const res = await root.request(
+        `/mexerica-device-apps/installations/${phone.id}/results/${taken.id}`,
+        {
+          method: 'POST',
+          headers: { 'content-type': 'application/json', ...withCredential(phone.credential) },
+          body: JSON.stringify({ t: 'result', v: 1, id: taken.id, ok: true, data: WEEK }),
+        },
+      )
+
+      statuses.push(res.status)
+    }).call(target(phone.id), ask())
+
+    expect(statuses).toEqual([400])
+    expect(clear).toMatchObject({ ok: false })
+    expect(JSON.stringify([clear, w.bus.published])).not.toContain('98431')
+
+    const revoked = await tool(w, async (tick) => {
+      if (tick !== 1) return
+      const taken = await take(root, phone)
+
+      await w.grants.set(
+        { userId: ANA, teamId: TEAM, botId: BOT, deviceId: phone.id, app: 'health' },
+        null,
+      )
+      await answer(root, phone, taken.id, sealedOnIphone(String(taken.seal), taken.id, WEEK))
+    }).call(target(phone.id), ask())
+
+    expect(revoked).toMatchObject({ ok: false })
+    expect(JSON.stringify(revoked)).not.toContain('98431')
+  })
+
   test('another app’s call carries no key and its answer comes back as sent', async () => {
     const w = world()
     const root = w.server()

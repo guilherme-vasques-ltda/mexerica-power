@@ -221,6 +221,7 @@ describe('Calendar and Reminders through the Mac', () => {
       'contacts',
       'notes',
       'location',
+      'health',
     ])
     expect(
       deviceAppsToolModule({ enabled: () => false, ready: READY_DEVICE_APPS } as DeviceAppToolDeps)

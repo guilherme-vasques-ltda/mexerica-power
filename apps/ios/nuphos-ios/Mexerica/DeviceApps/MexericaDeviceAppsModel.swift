@@ -12,8 +12,8 @@ enum MexericaDeviceAppsModel {
     }
 
     /// Notes stays on the Mac: the iPhone has no public way into it (owner's decision).
-    static let phoneApps = ["calendar", "reminders", "contacts", "location"]
-    static let knownApps: Set<String> = ["calendar", "reminders", "notes", "contacts", "location"]
+    static let phoneApps = ["calendar", "reminders", "contacts", "location", "health"]
+    static let knownApps: Set<String> = ["calendar", "reminders", "notes", "contacts", "location", "health"]
     static let systemStatuses: Set<String> = [
         "authorized", "write_only", "limited", "denied", "restricted", "not_determined", "unsupported",
     ]
@@ -77,6 +77,8 @@ enum MexericaDeviceAppsModel {
         var canRevoke: Bool { access != .none }
         /// Location never runs on a grant alone: each reading asks first.
         var asksEveryTime: Bool { app == "location" }
+        /// Health goes to the person's AI, so giving it to a Bot is confirmed first, in words.
+        func needsConfirmation(_ next: Access) -> Bool { app == "health" && access == .none && next != .none }
 
         static func allows(_ system: String, _ access: Access) -> Bool {
             system == "authorized" || (system == "limited" && access == .read)

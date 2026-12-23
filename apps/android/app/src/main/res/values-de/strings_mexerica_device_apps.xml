@@ -13,4 +13,5 @@
     <string name="mexerica_device_apps_notes">Notizen</string>
     <string name="mexerica_device_apps_contacts">Kontakte</string>
     <string name="mexerica_device_apps_location">Standort</string>
+    <string name="mexerica_device_apps_health">Health</string>
 </resources>

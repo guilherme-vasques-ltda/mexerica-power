@@ -7,9 +7,24 @@
 export const DEVICE_APPS_VERSION = 1
 
 /** The apps of the first version. Messages, Mail, Home and Alarms come later. */
-export const DEVICE_APP_IDS = ['calendar', 'reminders', 'notes', 'contacts', 'location'] as const
+export const DEVICE_APP_IDS = [
+  'calendar',
+  'reminders',
+  'notes',
+  'contacts',
+  'location',
+  'health',
+] as const
 
 export type DeviceAppId = (typeof DEVICE_APP_IDS)[number]
+
+/**
+ * The apps whose answer is for the model only: it leaves the iPhone sealed to the call's own key
+ * and never reaches the chat stream, Redis or the turn's steps.
+ */
+const SEALED_APPS: ReadonlySet<unknown> = new Set<DeviceAppId>(['location', 'health'])
+
+export const isSealedApp = (app: unknown): boolean => SEALED_APPS.has(app)
 
 /** The systems that host a device app; Windows, Linux and Android host none in version 1. */
 export const DEVICE_APP_PLATFORMS = ['macos', 'ios'] as const

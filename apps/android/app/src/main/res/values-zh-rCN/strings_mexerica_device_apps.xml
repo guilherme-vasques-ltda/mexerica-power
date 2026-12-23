@@ -13,4 +13,5 @@
     <string name="mexerica_device_apps_notes">备忘录</string>
     <string name="mexerica_device_apps_contacts">通讯录</string>
     <string name="mexerica_device_apps_location">位置</string>
+    <string name="mexerica_device_apps_health">健康</string>
 </resources>

@@ -23,6 +23,7 @@ export function appLabel(app: DeviceAppId): string {
     notes: t('Notes|deviceApp'),
     contacts: t('Contacts|deviceApp'),
     location: t('Location|deviceApp'),
+    health: t('Health|deviceApp'),
   }[app]
 }
 
@@ -53,6 +54,7 @@ export function capabilityText(app: DeviceAppId, access: DeviceAppAccess): strin
       : t('Can search and read your notes.'),
     contacts: t('Can look up your contacts.'),
     location: accessLabel(access),
+    health: t('Steps, sleep and workouts by day. Read only.'),
   }[app]
 }
 
@@ -194,6 +196,7 @@ const APPS: ReadonlySet<string> = new Set([
   'notes',
   'contacts',
   'location',
+  'health',
 ])
 
 /** Reads only the card's own fields; a card's arguments are never shown. */

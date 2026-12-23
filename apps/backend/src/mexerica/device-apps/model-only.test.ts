@@ -72,6 +72,21 @@ describe('the location reaches the model only, never the chat', () => {
     expect(JSON.stringify([frames, steps])).not.toContain(SPOT)
   })
 
+  test('a revealed health call, answered or failed, streams and keeps no number', () => {
+    const asked = { app: 'health', operation: 'daily_summary' }
+    const answer = { content: [{ type: 'text', text: '{"steps":98431}' }] }
+
+    for (const end of [
+      { status: 'completed', rawOutput: answer },
+      { status: 'failed', contentText: JSON.stringify(answer) },
+    ]) {
+      const { frames, steps } = revealed(asked, end)
+
+      expect(steps).toHaveLength(1)
+      expect(JSON.stringify([frames, steps])).not.toContain('98431')
+    }
+  })
+
   test('another app and any other tool keep their output', () => {
     const output = { events: [] }
 

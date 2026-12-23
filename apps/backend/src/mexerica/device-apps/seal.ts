@@ -1,6 +1,6 @@
-// The location's answer, sealed on the iPhone to a key this replica makes for that one call
+// The answer of a sealed app (the location and the health summary), sealed on the iPhone to a key this replica makes for that one call
 // (MEP-194). The iPhone answers through whichever replica it reaches, and the answer comes back
-// over Redis pub/sub (bodies.ts): sealed, the coordinate is readable only in the memory of the
+// over Redis pub/sub (bodies.ts): sealed, it is readable only in the memory of the
 // replica whose tool asked, and then in the tool's result for the model. X25519, HKDF-SHA256 with
 // the call's id as salt, and AES-256-GCM; the iPhone's side is MexericaDeviceAppsSeal.swift.
 import {
@@ -14,6 +14,7 @@ import {
 import { refusal } from './transport'
 
 import type { DeviceAppResult } from './transport'
+import type { DeviceAppId } from './types'
 import type { KeyObject } from 'node:crypto'
 
 export const SEAL_INFO = 'mexerica-device-apps-seal-v1'
@@ -21,6 +22,11 @@ const KEY_BYTES = 32
 const NONCE_BYTES = 12
 const TAG_BYTES = 16
 const MAX_BOX_BYTES = 65_536
+const NOT_SHARED: Partial<Record<DeviceAppId, string>> = {
+  location: 'The iPhone did not share the location.',
+  health:
+    'The iPhone did not share the health summary. It may be locked, or the person has not chosen what Mexerica may read yet, in the app under Device apps.',
+}
 const BASE64 = /^[A-Za-z0-9+/]+={0,2}$/
 
 export type CallSeal = {
@@ -60,8 +66,8 @@ function boxOf(data: unknown): { theirs: Buffer; box: Buffer } | null {
  * What may travel on for a sealed call, checked before anything is published: an answer that is
  * only a well-formed box, or an error with its code alone. Null for anything else.
  */
-export function sealedAnswer(result: DeviceAppResult): DeviceAppResult | null {
-  if (!result.ok) return refusal(result.error.code, 'The iPhone did not share the location.')
+export function sealedAnswer(app: DeviceAppId, result: DeviceAppResult): DeviceAppResult | null {
+  if (!result.ok) return refusal(result.error.code, NOT_SHARED[app] ?? 'The iPhone did not answer.')
 
   return boxOf(result.data) ? result : null
 }

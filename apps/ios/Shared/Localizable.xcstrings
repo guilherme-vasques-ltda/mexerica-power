@@ -64435,6 +64435,130 @@
         }
       }
     },
+    "Health" : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "স্বাস্থ্য"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Health"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Salud"
+          }
+        },
+        "es-AR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Salud"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Santé"
+          }
+        },
+        "gn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tesãi"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "स्वास्थ्य"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kesehatan"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Salute"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ヘルスケア"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "건강"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zdrowie"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Saúde"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Saúde"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Здоровье"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "สุขภาพ"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Здоров’я"
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "صحت"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "健康"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "健康"
+          }
+        }
+      }
+    },
     "Held back now: %lld" : {
       "localizations" : {
         "bn" : {
@@ -65299,6 +65423,130 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "還沒有學到內容。"
+          }
+        }
+      }
+    },
+    "Let this Bot read Health?" : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "এই Bot-কে স্বাস্থ্য ডেটা পড়তে দেবেন?"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Darf dieser Bot Health lesen?"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Permitir que este Bot lea Salud?"
+          }
+        },
+        "es-AR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Permitir que este Bot lea Salud?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Autoriser ce Bot à lire Santé ?"
+          }
+        },
+        "gn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rehejápa ko Bot omoñe’ẽ Tesãi?"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "इस Bot को स्वास्थ्य डेटा पढ़ने दें?"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Izinkan Bot ini membaca Kesehatan?"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Consentire a questo Bot di leggere Salute?"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このボットに「ヘルスケア」の読み取りを許可しますか？"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 봇이 건강 데이터를 읽도록 허용할까요?"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pozwolić temu Botowi czytać Zdrowie?"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Permitir que este Bot leia o app Saúde?"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Permitir que este Bot leia a app Saúde?"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Разрешить этому Боту читать «Здоровье»?"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "อนุญาตให้บอทนี้อ่านแอปสุขภาพหรือไม่"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Дозволити цьому Боту читати «Здоров’я»?"
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "اس Bot کو صحت کا ڈیٹا پڑھنے دیں؟"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "允许此 Bot 读取“健康”吗？"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "允許此 Bot 讀取「健康」嗎？"
           }
         }
       }
@@ -99115,6 +99363,130 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "主動開啟對話"
+          }
+        }
+      }
+    },
+    "Steps, sleep and workouts by day. Read only." : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "দিন অনুযায়ী পদক্ষেপ, ঘুম ও ব্যায়াম। শুধু পড়ুন।"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schritte, Schlaf und Trainings pro Tag. Nur lesen."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pasos, sueño y entrenamientos por día. Solo lectura."
+          }
+        },
+        "es-AR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pasos, sueño y entrenamientos por día. Solo lectura."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pas, sommeil et entraînements par jour. Lecture seule."
+          }
+        },
+        "gn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pyrũ, ke ha ñembokatupyry ára ha ára. Moñe’ẽrãnte."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "दिन के हिसाब से कदम, नींद और कसरत। केवल पढ़ें।"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Langkah, tidur, dan olahraga per hari. Hanya-baca."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Passi, sonno e allenamenti per giorno. Sola lettura."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "日ごとの歩数、睡眠、ワークアウト。読み取り専用。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "일별 걸음 수, 수면, 운동. 읽기 전용."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kroki, sen i treningi według dni. Tylko do odczytu."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Passos, sono e treinos por dia. Somente leitura."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Passos, sono e treinos por dia. Somente leitura."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Шаги, сон и тренировки по дням. Только чтение."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ก้าวเดิน การนอน และการออกกำลังกายรายวัน อ่านอย่างเดียว"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Кроки, сон і тренування за днями. Тільки для читання."
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "دن کے حساب سے قدم، نیند اور ورزش۔ صرف پڑھیں۔"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "按天显示步数、睡眠和体能训练。只读。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "每日步數、睡眠和體能訓練。唯讀。"
           }
         }
       }
@@ -282168,6 +282540,130 @@
         }
       }
     },
+    "When you ask, the daily totals of your steps, sleep and workouts go to the AI you connected to this Bot. Its answers, with the numbers, stay in the conversation. You can turn this off at any time. The Bot does not replace a health professional." : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "আপনি জিজ্ঞাসা করলে আপনার পদক্ষেপ, ঘুম ও ব্যায়ামের দৈনিক মোট এই Bot-এর সঙ্গে আপনার যুক্ত করা AI-এর কাছে যায়। সংখ্যাসহ এর উত্তর কথোপকথনে থেকে যায়। আপনি যেকোনো সময় এটি বন্ধ করতে পারেন। Bot কোনো স্বাস্থ্য পেশাদারের বিকল্প নয়।"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wenn du fragst, gehen die Tagessummen deiner Schritte, deines Schlafs und deiner Trainings an die KI, die du mit diesem Bot verbunden hast. Seine Antworten mit den Zahlen bleiben in der Unterhaltung. Du kannst das jederzeit ausschalten. Der Bot ersetzt keine medizinische Fachkraft."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cuando preguntes, los totales diarios de tus pasos, sueño y entrenamientos van a la IA que conectaste a este Bot. Sus respuestas, con los números, quedan en la conversación. Puedes desactivarlo cuando quieras. El Bot no sustituye a un profesional de la salud."
+          }
+        },
+        "es-AR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cuando preguntes, los totales diarios de tus pasos, sueño y entrenamientos van a la IA que conectaste a este Bot. Sus respuestas, con los números, quedan en la conversación. Podés desactivarlo cuando quieras. El Bot no reemplaza a un profesional de la salud."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quand vous posez une question, les totaux quotidiens de vos pas, de votre sommeil et de vos entraînements sont envoyés à l’IA que vous avez connectée à ce Bot. Ses réponses, avec les chiffres, restent dans la conversation. Vous pouvez désactiver cet accès à tout moment. Le Bot ne remplace pas un professionnel de santé."
+          }
+        },
+        "gn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reporandúvo, ne pyrũ, ne ke ha ne ñembokatupyry ára ha áragua oho pe IA rembojoajuva’ekue ko Bot rehe. Iñembohovái, papapykuéra ndive, opyta ñemongetápe. Ikatu rembogue oimeraẽ jave. Bot ndaha’éi tesãi rehegua katupyry rekovia."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "जब आप पूछते हैं, तो आपके कदमों, नींद और कसरत के रोज़ के जोड़ उस AI को भेजे जाते हैं जिसे आपने इस Bot से जोड़ा है। इसके जवाब, संख्याओं के साथ, बातचीत में रहते हैं। आप इसे कभी भी बंद कर सकते हैं। Bot किसी स्वास्थ्य विशेषज्ञ की जगह नहीं लेता।"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Saat Anda bertanya, total harian langkah, tidur, dan olahraga Anda dikirim ke AI yang Anda hubungkan ke Bot ini. Jawabannya, beserta angkanya, tetap ada di percakapan. Anda bisa mematikannya kapan saja. Bot tidak menggantikan tenaga kesehatan."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quando fai una domanda, i totali giornalieri di passi, sonno e allenamenti vanno all’IA che hai collegato a questo Bot. Le sue risposte, con i numeri, restano nella conversazione. Puoi disattivarlo in qualsiasi momento. Il Bot non sostituisce un professionista sanitario."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "あなたが質問すると、歩数、睡眠、ワークアウトの日ごとの合計が、このボットに接続した AI に送られます。数値を含む回答は会話に残ります。いつでもオフにできます。ボットは医療専門家の代わりにはなりません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "질문하면 걸음 수, 수면, 운동의 일별 합계가 이 봇에 연결한 AI로 전송됩니다. 숫자가 포함된 답변은 대화에 남습니다. 언제든지 끌 수 있습니다. 봇은 의료 전문가를 대신하지 않습니다."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gdy zapytasz, dzienne sumy Twoich kroków, snu i treningów trafią do AI połączonej z tym Botem. Jego odpowiedzi z liczbami zostają w rozmowie. Możesz to wyłączyć w każdej chwili. Bot nie zastępuje specjalisty ochrony zdrowia."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quando você perguntar, os totais por dia dos seus passos, sono e treinos vão para a IA que você conectou a este Bot. As respostas dele, com os números, ficam na conversa. Você pode desligar quando quiser. O Bot não substitui um profissional de saúde."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quando perguntares, os totais por dia dos teus passos, sono e treinos vão para a IA que ligaste a este Bot. As respostas dele, com os números, ficam na conversa. Podes desligar quando quiseres. O Bot não substitui um profissional de saúde."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Когда вы спрашиваете, суммы ваших шагов, сна и тренировок за день отправляются ИИ, который вы подключили к этому Боту. Его ответы с числами остаются в переписке. Это можно отключить в любой момент. Бот не заменяет медицинского специалиста."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เมื่อคุณถาม ยอดรวมรายวันของก้าวเดิน การนอน และการออกกำลังกายของคุณจะถูกส่งไปยัง AI ที่คุณเชื่อมต่อกับบอทนี้ คำตอบพร้อมตัวเลขจะอยู่ในการสนทนา คุณปิดได้ทุกเมื่อ บอทไม่สามารถแทนผู้เชี่ยวชาญด้านสุขภาพได้"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Коли ви запитуєте, денні підсумки ваших кроків, сну й тренувань надсилаються ШІ, який ви підключили до цього Бота. Його відповіді з числами залишаються в розмові. Це можна вимкнути будь-коли. Бот не замінює медичного фахівця."
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "جب آپ پوچھتے ہیں تو آپ کے قدموں، نیند اور ورزش کے روزانہ کے مجموعے اس AI کو جاتے ہیں جسے آپ نے اس Bot سے جوڑا ہے۔ اس کے جوابات، نمبروں سمیت، گفتگو میں رہتے ہیں۔ آپ اسے کسی بھی وقت بند کر سکتے ہیں۔ Bot صحت کے ماہر کا متبادل نہیں ہے۔"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "当你提问时，你每天的步数、睡眠和体能训练总计会发送给你为此 Bot 连接的 AI。它的回答和其中的数字会保留在对话中。你可以随时关闭。Bot 不能代替医疗专业人员。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "當你提問時，你每天的步數、睡眠和體能訓練總計會傳送給你為此 Bot 連接的 AI。它的回答和其中的數字會保留在對話中。你可以隨時關閉。Bot 不能取代醫療專業人員。"
+          }
+        }
+      }
+    },
     "Where do I find this?" : {
       "localizations" : {
         "bn" : {
@@ -289507,6 +290003,130 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Тут цього зробити не можна."
+          }
+        }
+      }
+    },
+    "You chose in iOS what to share. To change it, open the Health app." : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "কী শেয়ার করবেন তা আপনি iOS-এ বেছে নিয়েছেন। বদলাতে Health অ্যাপ খুলুন।"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Du hast in iOS gewählt, was du teilst. Zum Ändern öffne die App „Health“."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elegiste en iOS qué compartir. Para cambiarlo, abre la app Salud."
+          }
+        },
+        "es-AR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elegiste en iOS qué compartir. Para cambiarlo, abrí la app Salud."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vous avez choisi dans iOS ce que vous partagez. Pour le modifier, ouvrez l’app Santé."
+          }
+        },
+        "gn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reiporavóma iOS-pe mba’épa remoherakuãta. Remoambue hag̃ua, eipe’a app Health."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "आपने iOS में चुना है कि क्या साझा करना है। बदलने के लिए Health ऐप खोलें।"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anda sudah memilih di iOS apa yang dibagikan. Untuk mengubahnya, buka app Kesehatan."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hai scelto in iOS cosa condividere. Per cambiarlo, apri l’app Salute."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "共有する項目は iOS で選択済みです。変更するには「ヘルスケア」アプリを開いてください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "공유할 항목은 iOS에서 선택했습니다. 변경하려면 건강 앱을 여세요."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "W iOS wybrano, co udostępniasz. Aby to zmienić, otwórz aplikację Zdrowie."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Você escolheu no iOS o que compartilhar. Para mudar, abra o app Saúde."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Escolheste no iOS o que partilhar. Para mudar, abre a app Saúde."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Вы выбрали в iOS, чем делиться. Чтобы изменить это, откройте приложение «Здоровье»."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "คุณเลือกสิ่งที่จะแชร์ใน iOS แล้ว หากต้องการเปลี่ยน ให้เปิดแอปสุขภาพ"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ви вибрали в iOS, чим ділитися. Щоб змінити це, відкрийте програму «Здоров’я»."
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "آپ نے iOS میں چن لیا ہے کہ کیا شیئر کرنا ہے۔ بدلنے کے لیے Health ایپ کھولیں۔"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你已在 iOS 中选择要共享的内容。如需更改，请打开“健康”App。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你已在 iOS 中選擇要分享的內容。如需更改，請打開「健康」App。"
           }
         }
       }

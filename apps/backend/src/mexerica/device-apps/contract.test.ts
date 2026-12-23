@@ -49,18 +49,26 @@ describe('the server announces device apps only when on', () => {
     expect(deviceAppsCapabilities({ enabled: false }, [calendar])).toEqual({})
   })
 
-  test('Calendar and Reminders work end to end with writing, Contacts reading only, on the Mac and the iPhone; Notes on the Mac only; the location on the iPhone only', () => {
+  test('Calendar and Reminders work end to end with writing, Contacts reading only, on the Mac and the iPhone; Notes on the Mac only; the location and the health summary on the iPhone only', () => {
     expect(READY_DEVICE_APPS).toEqual([
       { app: 'calendar', platforms: ['macos', 'ios'], write: true },
       { app: 'reminders', platforms: ['macos', 'ios'], write: true },
       { app: 'contacts', platforms: ['macos', 'ios'], write: false },
       { app: 'notes', platforms: ['macos'], write: true },
       { app: 'location', platforms: ['ios'], write: false },
+      { app: 'health', platforms: ['ios'], write: false },
     ])
   })
 
-  test('the first version covers five apps on the Mac and the iPhone, nothing else', () => {
-    expect([...DEVICE_APP_IDS]).toEqual(['calendar', 'reminders', 'notes', 'contacts', 'location'])
+  test('the first version covers six apps on the Mac and the iPhone, nothing else', () => {
+    expect([...DEVICE_APP_IDS]).toEqual([
+      'calendar',
+      'reminders',
+      'notes',
+      'contacts',
+      'location',
+      'health',
+    ])
     expect([...DEVICE_APP_PLATFORMS]).toEqual(['macos', 'ios'])
   })
 })

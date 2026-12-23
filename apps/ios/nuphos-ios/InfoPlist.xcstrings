@@ -528,6 +528,138 @@
         }
       }
     },
+    "NSHealthShareUsageDescription" : {
+      "comment" : "Permission prompt for device apps (Mexerica)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "আপনি অনুমতি দেওয়া কোনো Bot-কে জিজ্ঞাসা করলে Mexerica দিন অনুযায়ী আপনার পদক্ষেপ, ঘুম ও ব্যায়াম পড়ে এবং সেই মোট আপনার যুক্ত করা AI-এর কাছে পাঠায়।"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mexerica liest deine Schritte, deinen Schlaf und deine Trainings pro Tag, wenn du einen erlaubten Bot fragst, und sendet diese Summen an die KI, die du verbunden hast."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Mexerica reads your steps, sleep and workouts by day when you ask a bot you allowed, and sends those totals to the AI you connected."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mexerica lee tus pasos, sueño y entrenamientos por día cuando preguntas a un bot que permitiste, y envía esos totales a la IA que conectaste."
+          }
+        },
+        "es-AR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mexerica lee tus pasos, sueño y entrenamientos por día cuando le preguntás a un Bot que permitiste, y envía esos totales a la IA que conectaste."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mexerica lit vos pas, votre sommeil et vos entraînements par jour quand vous interrogez un bot autorisé, et envoie ces totaux à l’IA que vous avez connectée."
+          }
+        },
+        "gn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reporandúvo peteĩ Bot rehejava’ekuépe, Mexerica omoñe’ẽ ne pyrũ, ne ke ha ne ñembokatupyry ára ha ára, ha omondo umi papapy pe IA rembojoajuva’ekuépe."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "जब आप किसी अनुमति वाले Bot से पूछते हैं, तो Mexerica दिन के हिसाब से आपके कदम, नींद और कसरत पढ़ता है और ये जोड़ आपके जोड़े गए AI को भेजता है।"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mexerica membaca langkah, tidur, dan olahraga Anda per hari saat Anda bertanya kepada bot yang Anda izinkan, lalu mengirim totalnya ke AI yang Anda hubungkan."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mexerica legge passi, sonno e allenamenti per giorno quando chiedi a un Bot che hai autorizzato, e invia questi totali all’IA che hai collegato."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "許可したボットに質問すると、Mexerica は歩数、睡眠、ワークアウトを日ごとに読み取り、その合計を接続した AI に送ります。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "허용한 봇에게 질문하면 Mexerica가 걸음 수, 수면, 운동을 일별로 읽고 그 합계를 연결한 AI로 보냅니다."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mexerica odczytuje Twoje kroki, sen i treningi według dni, gdy pytasz Bota, któremu na to pozwalasz, i wysyła te sumy do połączonej przez Ciebie AI."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O Mexerica lê seus passos, sono e treinos por dia quando você pergunta a um bot que permitiu, e envia esses totais para a IA que você conectou."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O Mexerica lê os teus passos, sono e treinos por dia quando perguntas a um Bot que permitiste, e envia esses totais para a IA que ligaste."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mexerica читает ваши шаги, сон и тренировки по дням, когда вы спрашиваете разрешённого Бота, и отправляет эти суммы подключённому вами ИИ."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mexerica อ่านก้าวเดิน การนอน และการออกกำลังกายรายวันของคุณเมื่อคุณถามบอทที่อนุญาตไว้ แล้วส่งยอดรวมไปยัง AI ที่คุณเชื่อมต่อ"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mexerica читає ваші кроки, сон і тренування за днями, коли ви запитуєте дозволеного Бота, і надсилає ці підсумки підключеному вами ШІ."
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "جب آپ کسی اجازت یافتہ Bot سے پوچھتے ہیں تو Mexerica دن کے حساب سے آپ کے قدم، نیند اور ورزش پڑھتا ہے اور یہ مجموعے آپ کے جوڑے ہوئے AI کو بھیجتا ہے۔"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "当你向已允许的 Bot 提问时，Mexerica 会按天读取你的步数、睡眠和体能训练，并将这些总计发送给你连接的 AI。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "當你向已允許的 Bot 提問時，Mexerica 會按天讀取你的步數、睡眠和體能訓練，並將這些總計傳送給你連接的 AI。"
+          }
+        }
+      }
+    },
     "NSLocationWhenInUseUsageDescription" : {
       "comment" : "Permission prompt for device apps (Mexerica)",
       "extractionState" : "manual",

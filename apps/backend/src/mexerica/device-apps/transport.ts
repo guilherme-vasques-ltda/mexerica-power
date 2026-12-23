@@ -11,7 +11,7 @@ export type DeviceAppCall = {
   app: DeviceAppId
   op: string
   args: Record<string, unknown>
-  /** For the location only: the key of this call its answer is sealed to (seal.ts). */
+  /** For a sealed app only: the key of this call its answer is sealed to (seal.ts). */
   seal?: string
 }
 

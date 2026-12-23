@@ -108,6 +108,7 @@ describe('the app asks the server before showing device apps', () => {
           { app: 'calendar', platforms: ['macos', 'ios', 'android'], write: true, batch: true },
           { app: 'contacts', platforms: ['windows'], write: false },
           { app: 'location', platforms: ['ios'] },
+          { app: 'health', platforms: ['ios'] },
           { app: 'calendar', platforms: ['ios'], write: false },
         ],
       },
@@ -117,6 +118,7 @@ describe('the app asks the server before showing device apps', () => {
       apps: [
         { app: 'calendar', platforms: ['macos', 'ios'], write: true },
         { app: 'location', platforms: ['ios'], write: false },
+        { app: 'health', platforms: ['ios'], write: false },
       ],
     })
   })

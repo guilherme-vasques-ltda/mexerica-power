@@ -57,6 +57,6 @@ class AccountDevicesApi(private val http: suspend (path: String, query: List<Pai
     private companion object {
         const val ROOT = "agent/mexerica-device-apps"
         const val VERSION = 1.0
-        val KNOWN = setOf("calendar", "reminders", "notes", "contacts", "location")
+        val KNOWN = setOf("calendar", "reminders", "notes", "contacts", "location", "health")
     }
 }

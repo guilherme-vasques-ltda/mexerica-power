@@ -1,5 +1,5 @@
 import clsx from 'clsx'
-import { CalendarDays, Contact, ListChecks, MapPin, StickyNote } from 'lucide-react'
+import { CalendarDays, Contact, HeartPulse, ListChecks, MapPin, StickyNote } from 'lucide-react'
 
 import { Button } from '../../components/ui/button'
 import { t } from '../../i18n'
@@ -18,6 +18,7 @@ const ICONS: Record<DeviceAppId, LucideIcon> = {
   contacts: Contact,
   notes: StickyNote,
   location: MapPin,
+  health: HeartPulse,
 }
 
 /** One app: its icon, what the Bot can do with it now, the choice, and only what blocks it. */

@@ -2,8 +2,8 @@
 // call, the app takes it while it is open and answers once, and the tool reads that answer. If
 // nothing comes back in time the bot says so and never pretends to have a current answer. The
 // database keeps only the call's references and state; its arguments and its answer stay in this
-// replica's memory and travel only over pub/sub (bodies.ts), the location's answer sealed to a key
-// of that one call (seal.ts). While it waits the tool checks again that the turn, the team and the
+// replica's memory and travel only over pub/sub (bodies.ts), a sealed app's answer (types.ts) sealed to a
+// key of that one call (seal.ts). While it waits the tool checks again that the turn, the team and the
 // grant still hold, and an answer that arrives after they stop is thrown away.
 import { logEvent } from '@/lib/observability'
 
@@ -12,6 +12,7 @@ import { mongoDeviceAppInstallationStore } from './installations'
 import { mongoPendingCallStore } from './pending'
 import { sealFor } from './seal'
 import { ENDED, ENDED_UNSENT, refusal } from './transport'
+import { isSealedApp } from './types'
 import { isWrite, unknownOutcome } from './writes'
 
 import type { DeviceAppBodyRelay, HeldCall } from './bodies'
@@ -93,7 +94,7 @@ async function answerOf(
   return (await still()) ? result : unknownOutcome(call, ENDED)
 }
 
-/** The location's answer, opened here; one not sealed to this call's key is never used. */
+/** A sealed app's answer, opened here; one not sealed to this call's key is never used. */
 function opened(seal: CallSeal | null, result: DeviceAppResult): DeviceAppResult {
   if (!seal || !result.ok) return result
   const data = seal.open(result.data)
@@ -149,15 +150,20 @@ export function iphoneTransport(overrides: Partial<IphoneTransportDeps> = {}): D
 
       if (!install) return refusal('failed', 'This iPhone is no longer connected.')
       if (!install.operations.includes(`${call.app}.${call.op}`))
-        return refusal('unsupported', 'This iPhone does not offer this.')
+        return refusal(
+          'unsupported',
+          call.app === 'health'
+            ? 'Mexerica on this iPhone needs an update to read the health summary. Nothing was read.'
+            : 'This iPhone does not offer this.',
+        )
       if (isWrite(call.app, call.op) && !install.writeKeys)
         return refusal(
           'unsupported',
           'Mexerica on this iPhone needs an update to change this. Nothing was changed.',
         )
-      const seal = call.app === 'location' ? sealFor(call.id) : null
+      const seal = isSealedApp(call.app) ? sealFor(call.id) : null
 
-      if (seal && !install.sealsLocation)
+      if (call.app === 'location' && !install.sealsLocation)
         return refusal(
           'unsupported',
           'Mexerica on this iPhone needs an update to share the location. Nothing was read.',
