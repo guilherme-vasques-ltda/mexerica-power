@@ -52,6 +52,10 @@ export function presentRun(workflowRun: WorkflowRun, now: Date, viewer: RunViewe
     cancelledStage: cancelledStageView(workflowRun.cancelledStage, now),
     failure: failureView(workflowRun, viewer),
     setAside: (workflowRun.setAside ?? []).map(({ stageKey, choice }) => ({ stageKey, choice })),
+    stepBots: (workflowRun.stepBots ?? []).map(({ stageKey, sessionId, userId }) => ({
+      stageKey,
+      sessionId: userId === viewerId ? sessionId : null,
+    })),
     repair: repairView(workflowRun, viewerId),
     queuedAt: workflowRun.queuedAt.toISOString(),
     stageStartedAt: workflowRun.stageStartedAt.toISOString(),

@@ -7,8 +7,12 @@ import type { MachineRun, RunState, TransitionResult, WorkflowRules } from './ma
 import type { RecoverChoice, RunHistoryEntry, SetAside, StageDef, StageFailure } from './policy'
 
 export const STAGE_FAILED = 'stage_failed'
+/** Why a step whose Bot conversation is gone fails: nobody was woken for it. */
+export const BOT_MISSING = 'conversation_missing'
 export const MAX_GUIDANCE = 500
 export const MAX_NOTES = 240
+export const HANDED_OVER_NOTE =
+  'Another Bot had this stage before and did not finish it, so part of it may already be done.'
 
 /** The step keeps its place in the run: nothing after it starts until a person chooses. */
 export function pauseFailed(
@@ -26,22 +30,32 @@ export function pauseFailed(
   })
 }
 
-/** Applies a person's choice. Only an agent step that failed can be tried again, skipped or passed. */
+/** Applies a person's choice. Only an agent step that failed can be tried again, handed over, skipped or passed. */
 export function recoverRun(
   run: MachineRun,
   rules: WorkflowRules,
-  answer: { choice: RecoverChoice; by: string; guidance?: string },
+  answer: { choice: RecoverChoice; by: string; guidance?: string; sessionId?: string },
   now: Date,
 ): TransitionResult {
-  const { choice, by, guidance } = answer
+  const { choice, by, guidance, sessionId } = answer
   const stage = rules.stages[run.stageIndex]
 
   if (run.status !== 'paused' || !run.failure || stage?.kind !== 'agent_step')
     return fail('illegal_transition')
-  if (choice === 'retry') {
+  if (choice === 'retry' || choice === 'handoff') {
     const again = resumeRun(run, rules, now, by, choice)
 
-    return again.ok ? ok({ ...again.state, guidance: guidance ?? null }) : again
+    if (!again.ok) return again
+    const state = { ...again.state, guidance: guidance ?? null }
+
+    if (choice === 'retry') return ok(state)
+    if (!sessionId) return fail('illegal_transition')
+    const others = (run.stepBots ?? []).filter((row) => row.stageKey !== stage.key)
+
+    return ok({
+      ...state,
+      stepBots: [...others, { stageKey: stage.key, sessionId, userId: by, at: now }],
+    })
   }
   const next = advanceFrom(
     runIdOf(run),
