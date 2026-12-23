@@ -6,6 +6,7 @@ cd apps/desktop
 xcrun swiftc -O -target arm64-apple-macosx14.0 local-runtime/skyberga-asr.swift -o $RT/skyberga-asr || exit 1
 xcrun swiftc -O -target arm64-apple-macosx14.0 $R/lab/asr-antes.swift -o $RT/asr-antes || exit 1
 xcrun swiftc $R/lab/idiomas.swift -o $RT/idiomas
+xcrun swiftc $R/lab/senha.swift -o $RT/senha || exit 1
 xcrun swiftc -parse-as-library -target arm64-apple-macosx26.0 $R/lab/instalar.swift -o $RT/instalar
 cd $R; $RT/skyberga-asr --self-test
 A=/Applications/Prova.app/Contents; sudo mkdir -p $A/MacOS; sudo chown -R $USER /Applications/Prova.app; xcrun swiftc lab/app.swift -o $A/MacOS/Prova
