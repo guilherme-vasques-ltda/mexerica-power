@@ -5,6 +5,7 @@ import { keptGuestMark } from '@/mexerica/guest-turn/mark'
 import { attributionWithHint, modelHintMetadata } from '@/mexerica/model-hint'
 import { keptOutsideSpans, outsideSpansBody } from '@/mexerica/outside-content'
 import { keptAskedBy, keptAskedByOthers, keptPostsFrom } from '@/mexerica/own-request/mark'
+import { keptDecisionId } from '@/mexerica/stop-points/decision-id'
 import { keptVoiceMark } from '@/mexerica/voice/relay/voice-mark'
 
 import { trustedAvatarURL } from '../identity/avatar-url'
@@ -67,6 +68,7 @@ export type MessageMetadata = MessageHintMetadata & {
   /** Triggers a Bot was set up with, shown as a line above its first message. */
   createdTriggers?: CreatedTrigger[]
   guest?: true // Mexerica: posted by a public Bot's guest turn, for people to see
+  decisionId?: string // Mexerica: the question a decision notice closes (stop-points/decision-id.ts)
   initiative?: InitiativeMark // Mexerica: the Bot started this on its own (bot-initiative/mark.ts)
   askedBy?: string // Mexerica: the person behind a system message (own-request/mark.ts)
   askedByOthers?: true // Mexerica: work a Bot hands over that not only its owner asked for (own-request/mark.ts)
@@ -214,6 +216,7 @@ export function parseMessageMetadata(value: unknown): MessageMetadata | undefine
     ...keptGuestMark(m),
     ...keptInitiativeMark(m),
     ...keptAskedBy(m),
+    ...keptDecisionId(m),
     ...keptAskedByOthers(m),
     ...keptPostsFrom(m),
     ...keptOutsideSpans(m),
@@ -255,6 +258,7 @@ export function attributionHeader(id: string, metadata: unknown): string {
     guest: _guest,
     initiative: _initiative,
     askedBy: _askedBy,
+    decisionId: _decisionId,
     askedByOthers: _askedByOthers,
     postsFrom: _postsFrom,
     outsideSpans: _outsideSpans,

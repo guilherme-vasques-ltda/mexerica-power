@@ -1,6 +1,8 @@
 package ai.nuphos.android.mexerica.berga
 
 import ai.nuphos.android.R
+import ai.nuphos.android.mexerica.berga.notices.BergaNoticesModel
+import ai.nuphos.android.mexerica.berga.notices.BergaNoticesSection
 import ai.nuphos.android.ui.profile.PushedPage
 import ai.nuphos.android.ui.theme.LocalAttention
 import ai.nuphos.android.ui.theme.NuphosRadius
@@ -67,6 +69,7 @@ fun MexericaTowerPage(
     val state = remember(token, teamId) {
         BergaState(teamId.takeIf { token.isNotEmpty() }?.let { BergaApi(token, it) })
     }
+    val notices = remember(token, teamId) { BergaNoticesModel(token, teamId) }
     var loaded by remember(state) { mutableStateOf(false) }
     var refreshing by remember(state) { mutableStateOf(false) }
     var notice by remember(state) { mutableStateOf<String?>(null) }
@@ -74,6 +77,7 @@ fun MexericaTowerPage(
 
     LaunchedEffect(state) {
         state.refresh()
+        if (state.enabled) notices.refresh()
         loaded = true
     }
 
@@ -97,6 +101,7 @@ fun MexericaTowerPage(
                         scope.launch {
                             refreshing = true
                             state.refresh()
+                            notices.refresh()
                             refreshing = false
                         }
                     },
@@ -313,6 +318,11 @@ fun MexericaTowerPage(
                     }
                 }
 
+                BergaNoticesSection(notices, header = { title, count -> TowerSectionHeader(title, count) }) { sessionId ->
+                    onBack()
+                    openSession(sessionId)
+                }
+
                 if (state.waiting.requests.isNotEmpty()) {
                     TowerSectionHeader(stringResource(R.string.mexerica_tower_delegated), state.waiting.requests.size)
                     state.waiting.requests.forEach { request ->
@@ -350,7 +360,7 @@ fun MexericaTowerPage(
                             Text(stringResource(R.string.try_again))
                         }
                     }
-                } else if (!state.waiting.hasContent && !state.waiting.hasMore) {
+                } else if (!state.waiting.hasContent && !state.waiting.hasMore && notices.notices?.items.isNullOrEmpty()) {
                     Column(
                         Modifier.fillMaxWidth().padding(vertical = 28.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,

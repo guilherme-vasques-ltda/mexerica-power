@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Texts of the card that lets a Bot write first (MEP-1769). -->
+<resources>
+    <string name="mexerica_bot_initiative_title">대화 시작하기</string>
+    <string name="mexerica_bot_initiative_switch">이 Bot이 먼저 메시지를 보내도록 허용</string>
+    <string name="mexerica_bot_initiative_about">자기 작업에 대해서만 말합니다. 답을 기다리는 질문, 끝난 작업, 기한 등입니다. 말만 하고 스스로 행동하지 않습니다.</string>
+    <string name="mexerica_bot_initiative_unavailable">나와 단둘이 비공개 채팅이 있는 Bot만 가능합니다.</string>
+    <string name="mexerica_bot_initiative_gave_up">답장 없는 메시지가 %1$d개 이어져 꺼졌습니다.</string>
+    <string name="mexerica_bot_initiative_limits">하루 최대 %1$d개, 모든 Bot을 합쳐 하루 최대 %2$d개입니다.</string>
+    <string name="mexerica_bot_initiative_quiet">방해 금지 시간</string>
+    <string name="mexerica_bot_initiative_unread">이 설정을 불러올 수 없습니다.</string>
+</resources>

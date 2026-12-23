@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_notices_title">آپ کے لیے</string>
+    <string name="mexerica_notices_load_failed">آپ کے نوٹس لوڈ نہیں ہو سکے۔</string>
+    <string name="mexerica_notices_save_failed">بچا نہیں سکا</string>
+    <string name="mexerica_notices_rules_full">اصولوں کی حد پوری ہو گئی۔ “Berga نے کیا سیکھا” میں سے ایک کو کالعدم کریں۔</string>
+    <string name="mexerica_notices_learned_now">Berga نے آپ کے جوابات سے سیکھا</string>
+    <string name="mexerica_notices_undo">کالعدم</string>
+    <string name="mexerica_notices_dismiss">برطرف کرنا</string>
+    <string name="mexerica_notices_urgent">ارجنٹ</string>
+    <string name="mexerica_notices_sooner">پہلے</string>
+    <string name="mexerica_notices_later">بعد میں</string>
+    <string name="mexerica_notices_not_needed">ضرورت نہیں تھی</string>
+    <string name="mexerica_notices_twice">لگاتار دو بار: %1$s</string>
+    <string name="mexerica_notices_effect_sooner">اسی وقت دکھائی دیتی ہے</string>
+    <string name="mexerica_notices_effect_later">روزانہ خلاصے میں جاتی ہے</string>
+    <string name="mexerica_notices_effect_never">دکھائی نہیں دیتی</string>
+    <string name="mexerica_notices_kept">روزانہ خلاصے کے لیے رکھی گئیں</string>
+    <string name="mexerica_notices_learned">Berga نے کیا سیکھا</string>
+    <string name="mexerica_notices_learned_help">لگاتار دو ایک جیسے جواب اصول بن جاتے ہیں۔ آپ اسے یہاں کالعدم کر سکتے ہیں۔</string>
+    <string name="mexerica_notices_learned_none">ابھی کچھ نہیں سیکھا۔</string>
+    <string name="mexerica_notices_held">ابھی روکی گئیں: %1$d</string>
+    <string name="mexerica_notices_mail">ای میل</string>
+    <string name="mexerica_notices_meetings">ملاقاتیں</string>
+    <string name="mexerica_notices_pull">Pull request کی رکاوٹ ختم ہوئی</string>
+</resources>

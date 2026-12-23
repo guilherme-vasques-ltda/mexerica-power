@@ -96,6 +96,12 @@ swiftc -parse-as-library nuphos-ios/Mexerica/Voice/VoiceCapabilities.swift nupho
 # The bot's transcription and translation tools, against servers with and without them (MEP-191).
 swiftc -parse-as-library -default-isolation MainActor nuphos-ios/Mexerica/Transcription/BotTools.swift tests/BotToolsTests.swift -o "$test_dir/bot-tools-tests"
 "$test_dir/bot-tools-tests"
+# Whether a Bot may write first, against servers with and without it (MEP-1769).
+swiftc -parse-as-library -default-isolation MainActor nuphos-ios/Mexerica/BotInitiative/BotInitiative.swift tests/BotInitiativeTests.swift -o "$test_dir/bot-initiative-tests"
+"$test_dir/bot-initiative-tests"
+# Checking one plan's progress once or for seven days (MEP-775).
+swiftc -parse-as-library -default-isolation MainActor nuphos-ios/Services/Chat/JSONValue.swift nuphos-ios/Mexerica/PlanStatus/PlanStatus.swift tests/PlanStatusTests.swift -o "$test_dir/plan-status-tests"
+"$test_dir/plan-status-tests"
 "$test_dir/origin-host-guard-tests"
 swiftc nuphos-ios/Mexerica/SkillPacks/SkillPacksContract.swift tests/SkillPacksContractTests.swift -o "$test_dir/skill-packs-contract-tests"
 # The bot's sticker: which reply parts the app draws, and which row they replace (MEP-171).
@@ -117,6 +123,10 @@ swiftc -parse-as-library -default-isolation MainActor nuphos-ios/Services/Chat/J
 # Berga on the Bots list: the count, the routes and the answers, with and without the server's Berga (MEP-657).
 swiftc -parse-as-library nuphos-ios/Mexerica/Berga/MexericaBerga.swift tests/MexericaBergaTests.swift -o "$test_dir/mexerica-berga-tests"
 "$test_dir/mexerica-berga-tests"
+# Berga's notices in the Tower: the answers, what the summary told and an older server (MEP-322).
+swiftc -parse-as-library -default-isolation MainActor nuphos-ios/Services/Chat/JSONValue.swift nuphos-ios/Mexerica/Berga/Notices/BergaNotices.swift \
+  nuphos-ios/Mexerica/Berga/Notices/BergaNoticesModel.swift tests/BergaNoticesTests.swift -o "$test_dir/berga-notices-tests"
+"$test_dir/berga-notices-tests"
 # Projects' pure rules: capabilities, names the server accepts, the bodies sent, a project's rows (MEP-500).
 swiftc -parse-as-library tests/support/LinuxLocalized.swift nuphos-ios/Mexerica/Projects/MexericaProjects.swift tests/MexericaProjectsTests.swift -o "$test_dir/mexerica-projects-tests"
 # A removed person: the app's label, never the server's English name, only for an exact true (MEP-1272).
@@ -362,6 +372,7 @@ swiftc -target arm64-apple-ios18.0-macabi -sdk "$macos_sdk" -Fsystem "$macos_sdk
   nuphos-ios/Mexerica/ApprovalDefault/ApprovalDefault.swift nuphos-ios/Mexerica/ApprovalDefault/ApprovalDefaultModel.swift \
   nuphos-ios/Services/Chat/ChatSession.swift nuphos-ios/Mexerica/OfflineSend/ChatSession+OfflineSend.swift \
   nuphos-ios/Mexerica/NextPrompt/NextPromptAPI.swift \
+  nuphos-ios/Mexerica/PlanStatus/PlanStatus.swift nuphos-ios/Mexerica/PlanStatus/PlanStatusAPI.swift \
   nuphos-ios/Mexerica/MexericaChatQueue.swift \
   nuphos-ios/Services/Chat/UIStreamReducer.swift \
   nuphos-ios/Services/Chat/RuntimeTranscript.swift \

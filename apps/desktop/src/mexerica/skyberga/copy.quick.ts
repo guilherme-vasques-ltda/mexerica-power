@@ -25,8 +25,8 @@ export const QUICK_PT_BR = {
   'The microphone in the panel understands you on this Mac, and the sound never leaves it. In English and Portuguese, short commands such as opening a site or an app, scrolling and changing tabs happen right away. Off, it uses the voice from Settings › Voice.':
     'O microfone do painel entende você neste Mac, e o som nunca sai dele. Em português e inglês, comandos curtos, como abrir um site ou um app, rolar e trocar de aba, acontecem na hora. Desligado, ele usa a voz de Configurações › Voz.',
   'Answer when I say “Skyberga”': 'Responder quando eu disser “Skyberga”',
-  'Keeps the microphone open while the Skyberga panel is open, and what you say after “Skyberga” is sent right away. Anything else is thrown away on this Mac.':
-    'Deixa o microfone aberto enquanto o painel do Skyberga está aberto, e o que você diz depois de “Skyberga” é enviado na hora. O resto é descartado neste Mac.',
+  'Keeps the microphone open while the Skyberga panel is open, and what you say after “Skyberga” is sent right away. Anything else is thrown away on this Mac. Any voice near the Mac counts, even one in a video.':
+    'Deixa o microfone aberto enquanto o painel do Skyberga está aberto, e o que você diz depois de “Skyberga” é enviado na hora. O resto é descartado neste Mac. Qualquer voz perto do Mac vale, até a de um vídeo.',
   'Say “Skyberga” and what you want.': 'Diga “Skyberga” e o que você quer.',
   'Allow Mexerica to use the Microphone and Speech Recognition in System Settings › Privacy & Security, then try again.':
     'Permita que o Mexerica use o Microfone e o Reconhecimento de Fala em Ajustes do Sistema › Privacidade e Segurança e tente de novo.',
@@ -118,8 +118,8 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'The microphone in the panel understands you on this Mac, and the sound never leaves it. In English and Portuguese, short commands such as opening a site or an app, scrolling and changing tabs happen right away. Off, it uses the voice from Settings › Voice.':
       'El micrófono del panel te entiende en este Mac y el sonido nunca sale de él. En inglés y portugués, los comandos cortos, como abrir un sitio o una app, desplazarse y cambiar de pestaña, ocurren al instante. Si está desactivado, usa la voz de Configuración › Voz.',
     'Answer when I say “Skyberga”': 'Responder cuando diga “Skyberga”',
-    'Keeps the microphone open while the Skyberga panel is open, and what you say after “Skyberga” is sent right away. Anything else is thrown away on this Mac.':
-      'Mantiene el micrófono abierto mientras el panel de Skyberga está abierto, y lo que dices después de “Skyberga” se envía al instante. Todo lo demás se descarta en este Mac.',
+    'Keeps the microphone open while the Skyberga panel is open, and what you say after “Skyberga” is sent right away. Anything else is thrown away on this Mac. Any voice near the Mac counts, even one in a video.':
+      'Mantiene el micrófono abierto mientras el panel de Skyberga está abierto, y lo que dices después de “Skyberga” se envía al instante. Todo lo demás se descarta en este Mac. Vale cualquier voz cerca del Mac, incluso la de un vídeo.',
     'Say “Skyberga” and what you want.': 'Di “Skyberga” y lo que quieres.',
     'Allow Mexerica to use the Microphone and Speech Recognition in System Settings › Privacy & Security, then try again.':
       'Permite que Mexerica use el Micrófono y el Reconocimiento de voz en Ajustes del Sistema › Privacidad y seguridad e inténtalo de nuevo.',
@@ -206,8 +206,8 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'The microphone in the panel understands you on this Mac, and the sound never leaves it. In English and Portuguese, short commands such as opening a site or an app, scrolling and changing tabs happen right away. Off, it uses the voice from Settings › Voice.':
       'Le micro du panneau vous comprend sur ce Mac, et le son n’en sort jamais. En anglais et en portugais, les commandes courtes, comme ouvrir un site ou une app, faire défiler et changer d’onglet, s’exécutent aussitôt. Désactivé, il utilise la voix de Paramètres › Voix.',
     'Answer when I say “Skyberga”': 'Répondre quand je dis « Skyberga »',
-    'Keeps the microphone open while the Skyberga panel is open, and what you say after “Skyberga” is sent right away. Anything else is thrown away on this Mac.':
-      'Garde le micro ouvert tant que le panneau Skyberga est ouvert, et ce que vous dites après « Skyberga » est envoyé aussitôt. Tout le reste est supprimé sur ce Mac.',
+    'Keeps the microphone open while the Skyberga panel is open, and what you say after “Skyberga” is sent right away. Anything else is thrown away on this Mac. Any voice near the Mac counts, even one in a video.':
+      'Garde le micro ouvert tant que le panneau Skyberga est ouvert, et ce que vous dites après « Skyberga » est envoyé aussitôt. Tout le reste est supprimé sur ce Mac. Toute voix proche du Mac compte, même celle d’une vidéo.',
     'Say “Skyberga” and what you want.': 'Dites « Skyberga » et ce que vous voulez.',
     'Allow Mexerica to use the Microphone and Speech Recognition in System Settings › Privacy & Security, then try again.':
       'Autorisez Mexerica à utiliser le Microphone et la Reconnaissance vocale dans Réglages Système › Confidentialité et sécurité, puis réessayez.',
@@ -294,8 +294,8 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'The microphone in the panel understands you on this Mac, and the sound never leaves it. In English and Portuguese, short commands such as opening a site or an app, scrolling and changing tabs happen right away. Off, it uses the voice from Settings › Voice.':
       'Mikrofon di panel memahami Anda di Mac ini, dan suaranya tidak pernah keluar dari Mac. Dalam bahasa Inggris dan Portugis, perintah singkat seperti membuka situs atau app, menggulir, dan berpindah tab langsung dijalankan. Jika dimatikan, mikrofon memakai suara dari Pengaturan › Suara.',
     'Answer when I say “Skyberga”': 'Jawab saat saya mengucapkan “Skyberga”',
-    'Keeps the microphone open while the Skyberga panel is open, and what you say after “Skyberga” is sent right away. Anything else is thrown away on this Mac.':
-      'Mikrofon tetap terbuka selama panel Skyberga terbuka, dan yang Anda ucapkan setelah “Skyberga” langsung dikirim. Selain itu dibuang di Mac ini.',
+    'Keeps the microphone open while the Skyberga panel is open, and what you say after “Skyberga” is sent right away. Anything else is thrown away on this Mac. Any voice near the Mac counts, even one in a video.':
+      'Mikrofon tetap terbuka selama panel Skyberga terbuka, dan yang Anda ucapkan setelah “Skyberga” langsung dikirim. Selain itu dibuang di Mac ini. Suara siapa pun di dekat Mac berlaku, termasuk dari video.',
     'Say “Skyberga” and what you want.': 'Ucapkan “Skyberga” dan apa yang Anda inginkan.',
     'Allow Mexerica to use the Microphone and Speech Recognition in System Settings › Privacy & Security, then try again.':
       'Izinkan Mexerica memakai Mikrofon dan Pengenalan Ucapan di Pengaturan Sistem › Privasi & Keamanan, lalu coba lagi.',
@@ -381,8 +381,8 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'The microphone in the panel understands you on this Mac, and the sound never leaves it. In English and Portuguese, short commands such as opening a site or an app, scrolling and changing tabs happen right away. Off, it uses the voice from Settings › Voice.':
       'パネルのマイクはこの Mac の中で音声を理解し、音が外に出ることはありません。英語とポルトガル語では、サイトやアプリを開く、スクロールする、タブを切り替えるなどの短いコマンドがすぐに実行されます。オフにすると、設定 › 音声 の音声を使います。',
     'Answer when I say “Skyberga”': '「Skyberga」と言ったら応答する',
-    'Keeps the microphone open while the Skyberga panel is open, and what you say after “Skyberga” is sent right away. Anything else is thrown away on this Mac.':
-      'Skyberga のパネルが開いている間はマイクを開いたままにし、「Skyberga」の後に話した内容をすぐに送信します。それ以外はこの Mac の中で破棄されます。',
+    'Keeps the microphone open while the Skyberga panel is open, and what you say after “Skyberga” is sent right away. Anything else is thrown away on this Mac. Any voice near the Mac counts, even one in a video.':
+      'Skyberga のパネルが開いている間はマイクを開いたままにし、「Skyberga」の後に話した内容をすぐに送信します。それ以外はこの Mac の中で破棄されます。Mac の近くの声なら、動画の音声でも反応します。',
     'Say “Skyberga” and what you want.': '「Skyberga」に続けて、してほしいことを話してください。',
     'Allow Mexerica to use the Microphone and Speech Recognition in System Settings › Privacy & Security, then try again.':
       'システム設定 › プライバシーとセキュリティで、Mexerica にマイクと音声認識の使用を許可してから、もう一度試してください。',
@@ -469,8 +469,8 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'The microphone in the panel understands you on this Mac, and the sound never leaves it. In English and Portuguese, short commands such as opening a site or an app, scrolling and changing tabs happen right away. Off, it uses the voice from Settings › Voice.':
       '패널의 마이크가 이 Mac 안에서 말을 알아듣고, 소리는 밖으로 나가지 않습니다. 영어와 포르투갈어로는 사이트나 앱 열기, 스크롤, 탭 전환 같은 짧은 명령이 바로 실행됩니다. 끄면 설정 › 음성의 음성을 사용합니다.',
     'Answer when I say “Skyberga”': '“Skyberga”라고 말하면 응답',
-    'Keeps the microphone open while the Skyberga panel is open, and what you say after “Skyberga” is sent right away. Anything else is thrown away on this Mac.':
-      'Skyberga 패널이 열려 있는 동안 마이크를 켜 두고, “Skyberga” 다음에 한 말을 바로 보냅니다. 나머지는 이 Mac에서 버려집니다.',
+    'Keeps the microphone open while the Skyberga panel is open, and what you say after “Skyberga” is sent right away. Anything else is thrown away on this Mac. Any voice near the Mac counts, even one in a video.':
+      'Skyberga 패널이 열려 있는 동안 마이크를 켜 두고, “Skyberga” 다음에 한 말을 바로 보냅니다. 나머지는 이 Mac에서 버려집니다. Mac 근처의 목소리라면 동영상 소리에도 반응합니다.',
     'Say “Skyberga” and what you want.': '“Skyberga”라고 말한 다음 원하는 것을 말하세요.',
     'Allow Mexerica to use the Microphone and Speech Recognition in System Settings › Privacy & Security, then try again.':
       '시스템 설정 › 개인정보 보호 및 보안에서 Mexerica의 마이크와 음성 인식 사용을 허용한 다음 다시 시도하세요.',
@@ -556,8 +556,8 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'The microphone in the panel understands you on this Mac, and the sound never leaves it. In English and Portuguese, short commands such as opening a site or an app, scrolling and changing tabs happen right away. Off, it uses the voice from Settings › Voice.':
       'ไมโครโฟนในแผงเข้าใจคำพูดของคุณบน Mac เครื่องนี้ และเสียงไม่ออกจากเครื่อง ในภาษาอังกฤษและโปรตุเกส คำสั่งสั้นๆ เช่น เปิดเว็บไซต์หรือแอป เลื่อนหน้า และสลับแท็บ จะทำงานทันที เมื่อปิด จะใช้เสียงจากการตั้งค่า › เสียง',
     'Answer when I say “Skyberga”': 'ตอบเมื่อฉันพูดว่า “Skyberga”',
-    'Keeps the microphone open while the Skyberga panel is open, and what you say after “Skyberga” is sent right away. Anything else is thrown away on this Mac.':
-      'เปิดไมโครโฟนไว้ตลอดเวลาที่แผง Skyberga เปิดอยู่ และส่งสิ่งที่คุณพูดหลังคำว่า “Skyberga” ทันที ส่วนที่เหลือจะถูกทิ้งบน Mac เครื่องนี้',
+    'Keeps the microphone open while the Skyberga panel is open, and what you say after “Skyberga” is sent right away. Anything else is thrown away on this Mac. Any voice near the Mac counts, even one in a video.':
+      'เปิดไมโครโฟนไว้ตลอดเวลาที่แผง Skyberga เปิดอยู่ และส่งสิ่งที่คุณพูดหลังคำว่า “Skyberga” ทันที ส่วนที่เหลือจะถูกทิ้งบน Mac เครื่องนี้ เสียงใดก็ตามที่อยู่ใกล้ Mac ใช้ได้ แม้แต่เสียงจากวิดีโอ',
     'Say “Skyberga” and what you want.': 'พูดว่า “Skyberga” แล้วบอกสิ่งที่คุณต้องการ',
     'Allow Mexerica to use the Microphone and Speech Recognition in System Settings › Privacy & Security, then try again.':
       'อนุญาตให้ Mexerica ใช้ไมโครโฟนและการจำคำพูดในการตั้งค่าระบบ › ความเป็นส่วนตัวและความปลอดภัย แล้วลองอีกครั้ง',
@@ -641,8 +641,8 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'The microphone in the panel understands you on this Mac, and the sound never leaves it. In English and Portuguese, short commands such as opening a site or an app, scrolling and changing tabs happen right away. Off, it uses the voice from Settings › Voice.':
       '面板里的麦克风在这台 Mac 上听懂你说的话，声音不会离开它。使用英语和葡萄牙语时，打开网站或应用、滚动、切换标签页等简短命令会立即执行。关闭后，使用“设置 › 语音”中的语音。',
     'Answer when I say “Skyberga”': '我说“Skyberga”时回应',
-    'Keeps the microphone open while the Skyberga panel is open, and what you say after “Skyberga” is sent right away. Anything else is thrown away on this Mac.':
-      'Skyberga 面板打开时麦克风保持开启，你在“Skyberga”之后说的话会立即发送。其他内容会在这台 Mac 上丢弃。',
+    'Keeps the microphone open while the Skyberga panel is open, and what you say after “Skyberga” is sent right away. Anything else is thrown away on this Mac. Any voice near the Mac counts, even one in a video.':
+      'Skyberga 面板打开时麦克风保持开启，你在“Skyberga”之后说的话会立即发送。其他内容会在这台 Mac 上丢弃。Mac 附近的任何声音都算，包括视频里的声音。',
     'Say “Skyberga” and what you want.': '说“Skyberga”，再说你想做什么。',
     'Allow Mexerica to use the Microphone and Speech Recognition in System Settings › Privacy & Security, then try again.':
       '请在“系统设置”›“隐私与安全性”中允许 Mexerica 使用麦克风和语音识别，然后重试。',
@@ -722,8 +722,8 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'The microphone in the panel understands you on this Mac, and the sound never leaves it. In English and Portuguese, short commands such as opening a site or an app, scrolling and changing tabs happen right away. Off, it uses the voice from Settings › Voice.':
       '面板裡的麥克風在這台 Mac 上聽懂你說的話，聲音不會離開它。使用英文和葡萄牙文時，打開網站或 App、捲動、切換分頁等簡短指令會立即執行。關閉後，使用「設定 › 語音」中的語音。',
     'Answer when I say “Skyberga”': '我說「Skyberga」時回應',
-    'Keeps the microphone open while the Skyberga panel is open, and what you say after “Skyberga” is sent right away. Anything else is thrown away on this Mac.':
-      'Skyberga 面板打開時麥克風保持開啟，你在「Skyberga」之後說的話會立即傳送。其他內容會在這台 Mac 上捨棄。',
+    'Keeps the microphone open while the Skyberga panel is open, and what you say after “Skyberga” is sent right away. Anything else is thrown away on this Mac. Any voice near the Mac counts, even one in a video.':
+      'Skyberga 面板打開時麥克風保持開啟，你在「Skyberga」之後說的話會立即傳送。其他內容會在這台 Mac 上捨棄。Mac 附近的任何聲音都算，包括影片裡的聲音。',
     'Say “Skyberga” and what you want.': '說「Skyberga」，再說你想做什麼。',
     'Allow Mexerica to use the Microphone and Speech Recognition in System Settings › Privacy & Security, then try again.':
       '請在「系統設定」›「隱私權與安全性」中允許 Mexerica 使用麥克風和語音辨識，然後再試一次。',
@@ -803,8 +803,8 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'The microphone in the panel understands you on this Mac, and the sound never leaves it. In English and Portuguese, short commands such as opening a site or an app, scrolling and changing tabs happen right away. Off, it uses the voice from Settings › Voice.':
       'El micrófono del panel te entiende en esta Mac y el sonido nunca sale de ella. En inglés y portugués, los comandos cortos, como abrir un sitio o una app, desplazarse y cambiar de pestaña, pasan al instante. Si está desactivado, usa la voz de Configuración › Voz.',
     'Answer when I say “Skyberga”': 'Responder cuando diga “Skyberga”',
-    'Keeps the microphone open while the Skyberga panel is open, and what you say after “Skyberga” is sent right away. Anything else is thrown away on this Mac.':
-      'Mantiene el micrófono abierto mientras el panel de Skyberga está abierto, y lo que decís después de “Skyberga” se envía al instante. Todo lo demás se descarta en esta Mac.',
+    'Keeps the microphone open while the Skyberga panel is open, and what you say after “Skyberga” is sent right away. Anything else is thrown away on this Mac. Any voice near the Mac counts, even one in a video.':
+      'Mantiene el micrófono abierto mientras el panel de Skyberga está abierto, y lo que decís después de “Skyberga” se envía al instante. Todo lo demás se descarta en esta Mac. Vale cualquier voz cerca de la Mac, incluso la de un video.',
     'Say “Skyberga” and what you want.': 'Decí “Skyberga” y lo que querés.',
     'Allow Mexerica to use the Microphone and Speech Recognition in System Settings › Privacy & Security, then try again.':
       'Permití que Mexerica use el Micrófono y el Reconocimiento de voz en Ajustes del Sistema › Privacidad y seguridad y volvé a intentarlo.',
@@ -891,8 +891,8 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'The microphone in the panel understands you on this Mac, and the sound never leaves it. In English and Portuguese, short commands such as opening a site or an app, scrolling and changing tabs happen right away. Off, it uses the voice from Settings › Voice.':
       'O microfone do painel percebe o que diz neste Mac, e o som nunca sai dele. Em português e inglês, comandos curtos, como abrir um site ou uma app, deslocar e mudar de separador, acontecem de imediato. Desligado, usa a voz de Definições › Voz.',
     'Answer when I say “Skyberga”': 'Responder quando eu disser “Skyberga”',
-    'Keeps the microphone open while the Skyberga panel is open, and what you say after “Skyberga” is sent right away. Anything else is thrown away on this Mac.':
-      'Mantém o microfone aberto enquanto o painel do Skyberga está aberto, e o que diz depois de “Skyberga” é enviado de imediato. O resto é eliminado neste Mac.',
+    'Keeps the microphone open while the Skyberga panel is open, and what you say after “Skyberga” is sent right away. Anything else is thrown away on this Mac. Any voice near the Mac counts, even one in a video.':
+      'Mantém o microfone aberto enquanto o painel do Skyberga está aberto, e o que diz depois de “Skyberga” é enviado de imediato. O resto é eliminado neste Mac. Qualquer voz perto do Mac conta, até a de um vídeo.',
     'Say “Skyberga” and what you want.': 'Diga “Skyberga” e o que quer.',
     'Allow Mexerica to use the Microphone and Speech Recognition in System Settings › Privacy & Security, then try again.':
       'Permita que o Mexerica use o Microfone e o Reconhecimento de Fala em Definições do Sistema › Privacidade e Segurança e tente de novo.',
@@ -979,8 +979,8 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'The microphone in the panel understands you on this Mac, and the sound never leaves it. In English and Portuguese, short commands such as opening a site or an app, scrolling and changing tabs happen right away. Off, it uses the voice from Settings › Voice.':
       'पैनल का माइक्रोफ़ोन आपकी बात इसी Mac पर समझता है, और आवाज इससे बाहर नहीं जाती। अंग्रेज़ी और पुर्तगाली में साइट या ऐप खोलने, स्क्रॉल करने और टैब बदलने जैसे छोटे कमांड तुरंत चलते हैं। बंद होने पर यह सेटिंग्स › आवाज वाली आवाज इस्तेमाल करता है।',
     'Answer when I say “Skyberga”': '“Skyberga” कहने पर जवाब दें',
-    'Keeps the microphone open while the Skyberga panel is open, and what you say after “Skyberga” is sent right away. Anything else is thrown away on this Mac.':
-      'Skyberga पैनल खुला रहने तक माइक्रोफ़ोन चालू रखता है, और “Skyberga” के बाद आप जो कहते हैं वह तुरंत भेजा जाता है। बाकी सब इसी Mac पर हटा दिया जाता है।',
+    'Keeps the microphone open while the Skyberga panel is open, and what you say after “Skyberga” is sent right away. Anything else is thrown away on this Mac. Any voice near the Mac counts, even one in a video.':
+      'Skyberga पैनल खुला रहने तक माइक्रोफ़ोन चालू रखता है, और “Skyberga” के बाद आप जो कहते हैं वह तुरंत भेजा जाता है। बाकी सब इसी Mac पर हटा दिया जाता है। Mac के पास की कोई भी आवाज़ मानी जाती है, वीडियो की भी।',
     'Say “Skyberga” and what you want.': '“Skyberga” कहें और बताएं कि आप क्या चाहते हैं।',
     'Allow Mexerica to use the Microphone and Speech Recognition in System Settings › Privacy & Security, then try again.':
       'सिस्टम सेटिंग्स › गोपनीयता और सुरक्षा में Mexerica को माइक्रोफ़ोन और वाक् पहचान इस्तेमाल करने की अनुमति दें, फिर दोबारा कोशिश करें।',
@@ -1065,8 +1065,8 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'The microphone in the panel understands you on this Mac, and the sound never leaves it. In English and Portuguese, short commands such as opening a site or an app, scrolling and changing tabs happen right away. Off, it uses the voice from Settings › Voice.':
       'Il microfono del pannello ti capisce su questo Mac e il suono non ne esce mai. In inglese e portoghese, i comandi brevi, come aprire un sito o un’app, scorrere e cambiare scheda, vengono eseguiti subito. Se disattivata, usa la voce di Impostazioni › Voce.',
     'Answer when I say “Skyberga”': 'Rispondi quando dico “Skyberga”',
-    'Keeps the microphone open while the Skyberga panel is open, and what you say after “Skyberga” is sent right away. Anything else is thrown away on this Mac.':
-      'Tiene aperto il microfono finché il pannello di Skyberga è aperto, e ciò che dici dopo “Skyberga” viene inviato subito. Tutto il resto viene eliminato su questo Mac.',
+    'Keeps the microphone open while the Skyberga panel is open, and what you say after “Skyberga” is sent right away. Anything else is thrown away on this Mac. Any voice near the Mac counts, even one in a video.':
+      'Tiene aperto il microfono finché il pannello di Skyberga è aperto, e ciò che dici dopo “Skyberga” viene inviato subito. Tutto il resto viene eliminato su questo Mac. Vale qualsiasi voce vicino al Mac, anche quella di un video.',
     'Say “Skyberga” and what you want.': 'Di’ “Skyberga” e cosa vuoi.',
     'Allow Mexerica to use the Microphone and Speech Recognition in System Settings › Privacy & Security, then try again.':
       'Consenti a Mexerica di usare il Microfono e il Riconoscimento vocale in Impostazioni di Sistema › Privacy e sicurezza, poi riprova.',
@@ -1154,8 +1154,8 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'The microphone in the panel understands you on this Mac, and the sound never leaves it. In English and Portuguese, short commands such as opening a site or an app, scrolling and changing tabs happen right away. Off, it uses the voice from Settings › Voice.':
       'প্যানেলের মাইক্রোফোন এই Mac-এই আপনার কথা বোঝে, আর শব্দ কখনো এর বাইরে যায় না। ইংরেজি ও পর্তুগিজে সাইট বা অ্যাপ খোলা, স্ক্রল করা ও ট্যাব বদলানোর মতো ছোট কমান্ড সঙ্গে সঙ্গে চলে। বন্ধ থাকলে এটি সেটিংস › ভয়েস-এর ভয়েস ব্যবহার করে।',
     'Answer when I say “Skyberga”': 'আমি “Skyberga” বললে সাড়া দাও',
-    'Keeps the microphone open while the Skyberga panel is open, and what you say after “Skyberga” is sent right away. Anything else is thrown away on this Mac.':
-      'Skyberga প্যানেল খোলা থাকা পর্যন্ত মাইক্রোফোন চালু রাখে, আর “Skyberga”-র পরে আপনি যা বলেন তা সঙ্গে সঙ্গে পাঠানো হয়। বাকি সব এই Mac-এই ফেলে দেওয়া হয়।',
+    'Keeps the microphone open while the Skyberga panel is open, and what you say after “Skyberga” is sent right away. Anything else is thrown away on this Mac. Any voice near the Mac counts, even one in a video.':
+      'Skyberga প্যানেল খোলা থাকা পর্যন্ত মাইক্রোফোন চালু রাখে, আর “Skyberga”-র পরে আপনি যা বলেন তা সঙ্গে সঙ্গে পাঠানো হয়। বাকি সব এই Mac-এই ফেলে দেওয়া হয়। Mac-এর কাছের যেকোনো কণ্ঠস্বর ধরা হয়, ভিডিওর শব্দও।',
     'Say “Skyberga” and what you want.': '“Skyberga” বলুন, তারপর কী চান বলুন।',
     'Allow Mexerica to use the Microphone and Speech Recognition in System Settings › Privacy & Security, then try again.':
       'সিস্টেম সেটিংস › গোপনীয়তা এবং নিরাপত্তা-এ Mexerica-কে মাইক্রোফোন ও স্পিচ রিকগনিশন ব্যবহারের অনুমতি দিন, তারপর আবার চেষ্টা করুন।',
@@ -1241,8 +1241,8 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'The microphone in the panel understands you on this Mac, and the sound never leaves it. In English and Portuguese, short commands such as opening a site or an app, scrolling and changing tabs happen right away. Off, it uses the voice from Settings › Voice.':
       'Микрофон на панели понимает вас прямо на этом Mac, и звук никогда его не покидает. На английском и португальском короткие команды, например открыть сайт или приложение, прокрутить страницу или сменить вкладку, выполняются сразу. Если выключить, используется голос из раздела «Настройки › Голос».',
     'Answer when I say “Skyberga”': 'Отвечать, когда я говорю «Skyberga»',
-    'Keeps the microphone open while the Skyberga panel is open, and what you say after “Skyberga” is sent right away. Anything else is thrown away on this Mac.':
-      'Держит микрофон включённым, пока открыта панель Skyberga, и сразу отправляет то, что вы говорите после «Skyberga». Всё остальное удаляется на этом Mac.',
+    'Keeps the microphone open while the Skyberga panel is open, and what you say after “Skyberga” is sent right away. Anything else is thrown away on this Mac. Any voice near the Mac counts, even one in a video.':
+      'Держит микрофон включённым, пока открыта панель Skyberga, и сразу отправляет то, что вы говорите после «Skyberga». Всё остальное удаляется на этом Mac. Подойдёт любой голос рядом с Mac, даже из видео.',
     'Say “Skyberga” and what you want.': 'Скажите «Skyberga» и что вам нужно.',
     'Allow Mexerica to use the Microphone and Speech Recognition in System Settings › Privacy & Security, then try again.':
       'Разрешите Mexerica использовать микрофон и распознавание речи в разделе «Системные настройки › Конфиденциальность и безопасность» и повторите попытку.',
@@ -1329,8 +1329,8 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'The microphone in the panel understands you on this Mac, and the sound never leaves it. In English and Portuguese, short commands such as opening a site or an app, scrolling and changing tabs happen right away. Off, it uses the voice from Settings › Voice.':
       'پینل کا مائیکروفون آپ کی بات اسی Mac پر سمجھتا ہے، اور آواز کبھی اس سے باہر نہیں جاتی۔ انگریزی اور پرتگالی میں سائٹ یا ایپ کھولنے، اسکرول کرنے اور ٹیب بدلنے جیسی مختصر کمانڈز فوراً چلتی ہیں۔ بند ہونے پر یہ ترتیبات › آواز والی آواز استعمال کرتا ہے۔',
     'Answer when I say “Skyberga”': 'جب میں “Skyberga” کہوں تو جواب دیں',
-    'Keeps the microphone open while the Skyberga panel is open, and what you say after “Skyberga” is sent right away. Anything else is thrown away on this Mac.':
-      'جب تک Skyberga کا پینل کھلا ہے مائیکروفون کھلا رکھتا ہے، اور “Skyberga” کے بعد آپ جو کہتے ہیں وہ فوراً بھیج دیا جاتا ہے۔ باقی سب اسی Mac پر ضائع کر دیا جاتا ہے۔',
+    'Keeps the microphone open while the Skyberga panel is open, and what you say after “Skyberga” is sent right away. Anything else is thrown away on this Mac. Any voice near the Mac counts, even one in a video.':
+      'جب تک Skyberga کا پینل کھلا ہے مائیکروفون کھلا رکھتا ہے، اور “Skyberga” کے بعد آپ جو کہتے ہیں وہ فوراً بھیج دیا جاتا ہے۔ باقی سب اسی Mac پر ضائع کر دیا جاتا ہے۔ Mac کے قریب کوئی بھی آواز مانی جاتی ہے، ویڈیو کی بھی۔',
     'Say “Skyberga” and what you want.': '“Skyberga” کہیں اور بتائیں کہ آپ کیا چاہتے ہیں۔',
     'Allow Mexerica to use the Microphone and Speech Recognition in System Settings › Privacy & Security, then try again.':
       'سسٹم سیٹنگز › رازداری اور سیکیورٹی میں Mexerica کو مائیکروفون اور تقریر کی شناخت استعمال کرنے کی اجازت دیں، پھر دوبارہ کوشش کریں۔',
@@ -1415,8 +1415,8 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'The microphone in the panel understands you on this Mac, and the sound never leaves it. In English and Portuguese, short commands such as opening a site or an app, scrolling and changing tabs happen right away. Off, it uses the voice from Settings › Voice.':
       'Pe panel micrófono nehendu ha nentende ko Mac-pe, ha pe tyapu ndosẽi chugui. Inglés ha portugués-pe, umi comando mbyky, ojepe’a haguã peteĩ sitio térã app, ojeku’e haguã ha oñemoambue haguã pestaña, oiko voi. Oñembogue jave, oipuru pe ñe’ẽ oĩva Ñemboheko › Ñe’ẽ-pe.',
     'Answer when I say “Skyberga”': 'Embohovái ha’e jave “Skyberga”',
-    'Keeps the microphone open while the Skyberga panel is open, and what you say after “Skyberga” is sent right away. Anything else is thrown away on this Mac.':
-      'Omoĩ micrófono ijurujái Skyberga panel ijurujái aja, ha pe ere va’ekue “Skyberga” rire oñemondo voi. Opa ambue mba’e oñemombo ko Mac-pe.',
+    'Keeps the microphone open while the Skyberga panel is open, and what you say after “Skyberga” is sent right away. Anything else is thrown away on this Mac. Any voice near the Mac counts, even one in a video.':
+      'Omoĩ micrófono ijurujái Skyberga panel ijurujái aja, ha pe ere va’ekue “Skyberga” rire oñemondo voi. Opa ambue mba’e oñemombo ko Mac-pe. Oimeraẽ ñe’ẽ Mac ypýpe oiko, vídeo mba’e jepe.',
     'Say “Skyberga” and what you want.': 'Ere “Skyberga” ha pe reipotáva.',
     'Allow Mexerica to use the Microphone and Speech Recognition in System Settings › Privacy & Security, then try again.':
       'Eheja Mexerica oipuru Micrófono ha Reconocimiento de voz Sistema Ñemboheko › Privacidad & Seguridad-pe, upéi eñeha’ã jey.',
@@ -1501,8 +1501,8 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'The microphone in the panel understands you on this Mac, and the sound never leaves it. In English and Portuguese, short commands such as opening a site or an app, scrolling and changing tabs happen right away. Off, it uses the voice from Settings › Voice.':
       'Das Mikrofon im Panel versteht dich auf diesem Mac, und der Ton verlässt ihn nie. Auf Englisch und Portugiesisch werden kurze Befehle wie eine Website oder App öffnen, scrollen und den Tab wechseln sofort ausgeführt. Ausgeschaltet nutzt es die Stimme aus Einstellungen › Stimme.',
     'Answer when I say “Skyberga”': 'Antworten, wenn ich „Skyberga“ sage',
-    'Keeps the microphone open while the Skyberga panel is open, and what you say after “Skyberga” is sent right away. Anything else is thrown away on this Mac.':
-      'Lässt das Mikrofon an, solange das Skyberga-Panel offen ist, und sendet sofort, was du nach „Skyberga“ sagst. Alles andere wird auf diesem Mac verworfen.',
+    'Keeps the microphone open while the Skyberga panel is open, and what you say after “Skyberga” is sent right away. Anything else is thrown away on this Mac. Any voice near the Mac counts, even one in a video.':
+      'Lässt das Mikrofon an, solange das Skyberga-Panel offen ist, und sendet sofort, was du nach „Skyberga“ sagst. Alles andere wird auf diesem Mac verworfen. Jede Stimme in der Nähe des Macs zählt, auch die aus einem Video.',
     'Say “Skyberga” and what you want.': 'Sag „Skyberga“ und was du möchtest.',
     'Allow Mexerica to use the Microphone and Speech Recognition in System Settings › Privacy & Security, then try again.':
       'Erlaube Mexerica in Systemeinstellungen › Datenschutz & Sicherheit die Nutzung von Mikrofon und Spracherkennung und versuche es erneut.',
@@ -1590,8 +1590,8 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'The microphone in the panel understands you on this Mac, and the sound never leaves it. In English and Portuguese, short commands such as opening a site or an app, scrolling and changing tabs happen right away. Off, it uses the voice from Settings › Voice.':
       'Mikrofon w panelu rozumie Cię na tym Macu, a dźwięk nigdy go nie opuszcza. Po angielsku i portugalsku krótkie polecenia, takie jak otwarcie strony lub aplikacji, przewijanie i zmiana karty, wykonują się od razu. Po wyłączeniu używa głosu z Ustawienia › Głos.',
     'Answer when I say “Skyberga”': 'Odpowiadaj, gdy powiem „Skyberga”',
-    'Keeps the microphone open while the Skyberga panel is open, and what you say after “Skyberga” is sent right away. Anything else is thrown away on this Mac.':
-      'Trzyma mikrofon włączony, dopóki panel Skyberga jest otwarty, i od razu wysyła to, co powiesz po „Skyberga”. Cała reszta jest usuwana na tym Macu.',
+    'Keeps the microphone open while the Skyberga panel is open, and what you say after “Skyberga” is sent right away. Anything else is thrown away on this Mac. Any voice near the Mac counts, even one in a video.':
+      'Trzyma mikrofon włączony, dopóki panel Skyberga jest otwarty, i od razu wysyła to, co powiesz po „Skyberga”. Cała reszta jest usuwana na tym Macu. Liczy się każdy głos w pobliżu Maca, nawet z filmu.',
     'Say “Skyberga” and what you want.': 'Powiedz „Skyberga” i czego chcesz.',
     'Allow Mexerica to use the Microphone and Speech Recognition in System Settings › Privacy & Security, then try again.':
       'Zezwól Mexerica na używanie mikrofonu i rozpoznawania mowy w Ustawienia systemowe › Prywatność i ochrona, a potem spróbuj ponownie.',
@@ -1678,8 +1678,8 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'The microphone in the panel understands you on this Mac, and the sound never leaves it. In English and Portuguese, short commands such as opening a site or an app, scrolling and changing tabs happen right away. Off, it uses the voice from Settings › Voice.':
       'Мікрофон на панелі розуміє вас прямо на цьому Mac, і звук ніколи його не залишає. Англійською та португальською короткі команди, як-от відкрити сайт чи програму, прокрутити сторінку або змінити вкладку, виконуються одразу. Якщо вимкнути, використовується голос із розділу «Налаштування › Голос».',
     'Answer when I say “Skyberga”': 'Відповідати, коли я кажу «Skyberga»',
-    'Keeps the microphone open while the Skyberga panel is open, and what you say after “Skyberga” is sent right away. Anything else is thrown away on this Mac.':
-      'Тримає мікрофон увімкненим, доки відкрита панель Skyberga, і одразу надсилає те, що ви кажете після «Skyberga». Усе інше видаляється на цьому Mac.',
+    'Keeps the microphone open while the Skyberga panel is open, and what you say after “Skyberga” is sent right away. Anything else is thrown away on this Mac. Any voice near the Mac counts, even one in a video.':
+      'Тримає мікрофон увімкненим, доки відкрита панель Skyberga, і одразу надсилає те, що ви кажете після «Skyberga». Усе інше видаляється на цьому Mac. Підійде будь-який голос поруч із Mac, навіть із відео.',
     'Say “Skyberga” and what you want.': 'Скажіть «Skyberga» і що вам потрібно.',
     'Allow Mexerica to use the Microphone and Speech Recognition in System Settings › Privacy & Security, then try again.':
       'Дозвольте Mexerica використовувати мікрофон і розпізнавання мовлення в розділі «Системні параметри › Приватність і безпека» та спробуйте ще раз.',

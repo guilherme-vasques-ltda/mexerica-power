@@ -4,6 +4,7 @@ import { ObjectId } from 'mongodb'
 
 import { db } from '@/lib/db'
 
+import { leftOutRuns, setupLeftOutIndexes } from './left-out'
 import { MAX_PERMISSIONS } from './rule'
 
 import type { AutomationAction } from './rule'
@@ -30,6 +31,7 @@ export async function setupAutomationPermissionIndexes(): Promise<void> {
   )
   await automationPermissions().createIndex({ teamId: 1 }, { name: 'automation_permission_team' })
   await automationPermissions().createIndex({ userId: 1 }, { name: 'automation_permission_user' })
+  await setupLeftOutIndexes()
 }
 
 export const listPermissions = ({ triggerId, teamId, userId }: PermissionScope) =>
@@ -60,4 +62,7 @@ export async function removePermission(
 }
 
 export const removeAutomationPermissions = (triggerId: string) =>
-  automationPermissions().deleteMany({ triggerId })
+  Promise.all([
+    automationPermissions().deleteMany({ triggerId }),
+    leftOutRuns().deleteMany({ triggerId }),
+  ])
