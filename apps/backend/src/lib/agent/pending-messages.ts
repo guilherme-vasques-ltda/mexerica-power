@@ -10,8 +10,10 @@ import type { Redis } from 'ioredis'
 import { config } from '@/config'
 import { logEvent } from '@/lib/observability'
 import { withRedis } from '@/lib/redis'
+import { claimsKey } from '@/mexerica/queue-delivery/claims'
+import { askRedis, settle } from '@/mexerica/queue-delivery/settle'
+import { takeStored } from '@/mexerica/queue-delivery/take'
 
-import { DRAIN_ALL, DRAIN_FOR_ACTOR } from './pending-drain-scripts'
 import { parkedFor, wakeUpKey } from './pending-message-types'
 
 export { renderInjectedUserMessages } from './pending-message-render'
@@ -87,6 +89,14 @@ function queuedAfter(entry: PendingUserMessage, message: PendingUserMessage): bo
   return Boolean(message.computerWait) && entry.receivedAt > message.receivedAt
 }
 
+// How long Redis remembers an enqueue, so that asking for it again stores nothing twice.
+const ENQUEUE_OP_SECONDS = 600
+const WITHDRAW = `
+  redis.call('SET', 'atlas:agentrun-pending-op:' .. ARGV[2], '0', 'EX', ARGV[3])
+  redis.call('LREM', KEYS[1], 1, ARGV[1])
+  return 1
+`
+
 /** False when the message could not be parked anywhere — the caller must not
  *  report it as queued. */
 export async function enqueuePendingUserMessage(
@@ -114,9 +124,15 @@ export async function enqueuePendingUserMessage(
 
     return true
   }
-  const stored = await tryRedis((c) =>
+  const raw = JSON.stringify(message)
+  const op = randomUUID()
+  const stored = await askRedis((c) =>
     c.eval(
       `
+        local op = 'atlas:agentrun-pending-op:' .. ARGV[6]
+        if redis.call('SET', op, '1', 'NX', 'EX', ARGV[7]) == false then
+          return redis.call('GET', op) == '1' and 1 or 0
+        end
         redis.call('SADD', KEYS[2], ARGV[3])
         local later = nil
         local seq = tonumber(ARGV[4])
@@ -146,15 +162,20 @@ export async function enqueuePendingUserMessage(
       2,
       key,
       QUEUED_SESSIONS_KEY,
-      JSON.stringify(message),
+      raw,
       wakeUp,
       queuedSession(userId, sessionId),
       typeof message.queueSequence === 'number' ? String(message.queueSequence) : '',
       message.computerWait ? message.receivedAt : '',
+      op,
+      ENQUEUE_OP_SECONDS,
     ),
   )
 
   if (stored === 1) return true
+  // Redis never answered, so it may have stored it, or still will: the sender is told it was not
+  // accepted, and it must not run.
+  await settle(key, (c) => c.eval(WITHDRAW, 1, key, raw, op, ENQUEUE_OP_SECONDS))
   logEvent('error', 'agent.pending_messages.enqueue_failed', {
     user_id: userId,
     session_id: sessionId,
@@ -210,9 +231,9 @@ export async function removePendingUserMessage(
   return removedLocal || removedRedis === 1
 }
 
-/** Takes everything queued and empties the queue in one atomic step, so two
- *  drains racing (a step boundary and the round boundary) cannot both deliver
- *  the same message. */
+/** Takes everything queued up to a held computer wait. Each message is taken in
+ *  one atomic step, so two drains racing (a step boundary and the round boundary)
+ *  cannot both deliver it. It stays reserved until its agent has it (queue-delivery). */
 export async function drainPendingUserMessages(
   userId: string,
   sessionId: string,
@@ -220,30 +241,32 @@ export async function drainPendingUserMessages(
   sources?: readonly string[],
 ): Promise<PendingUserMessage[]> {
   const key = pendingKey(userId, sessionId)
-  const allowActorless = actorUserId === userId
-  const result = await tryRedis((c) =>
-    actorUserId
-      ? c.eval(
-          DRAIN_FOR_ACTOR,
-          1,
-          key,
-          actorUserId,
-          allowActorless ? '1' : '0',
-          sources ? JSON.stringify(sources) : '',
-        )
-      : c.eval(DRAIN_ALL, 1, key),
+  const matches = actorUserId ? parkedFor(userId, actorUserId, sources) : () => true
+  const select = (queue: PendingUserMessage[]) => {
+    const heldAt = queue.findIndex((message) => message.computerWait)
+
+    return (heldAt < 0 ? queue : queue.slice(0, heldAt)).filter(matches)
+  }
+  const waiting = await askRedis((c) => c.lrange(key, 0, -1))
+  const result = await takeStored(
+    { userId, sessionId, key, index: QUEUED_SESSIONS_KEY },
+    select(parseAll(waiting)),
+    { forTurn: true },
   )
   const local = takeLocal(key)
-  const matches = actorUserId ? parkedFor(userId, actorUserId, sources) : () => true
-  const heldAt = local.findIndex((message) => message.computerWait)
-  const selectedLocal = (heldAt < 0 ? local : local.slice(0, heldAt)).filter(matches)
+  const selectedLocal = select(local)
   const selected = new Set(selectedLocal)
   const remaining = local.filter((message) => !selected.has(message))
 
   if (remaining.length > 0) localQueues.set(key, remaining)
+
+  return [...selectedLocal, ...parseAll(result)]
+}
+
+function parseAll(raws: unknown): PendingUserMessage[] {
   const messages: PendingUserMessage[] = []
 
-  for (const raw of Array.isArray(result) ? result : []) {
+  for (const raw of Array.isArray(raws) ? raws : []) {
     if (typeof raw !== 'string') continue
     try {
       const parsed = JSON.parse(raw) as PendingUserMessage
@@ -254,7 +277,7 @@ export async function drainPendingUserMessages(
     }
   }
 
-  return [...selectedLocal, ...messages]
+  return messages
 }
 
 export async function hasPendingUserMessages(
@@ -279,7 +302,16 @@ export async function hasPendingUserMessage(
   sessionId: string,
   messageId: string,
 ): Promise<boolean> {
-  return await someParked(pendingKey(userId, sessionId), (message) => message.id === messageId)
+  if (await someParked(pendingKey(userId, sessionId), (message) => message.id === messageId))
+    return true
+  // Taken by a turn whose agent does not have it yet: it may still go back.
+  const reserved = await tryRedis((c) => c.hvals(claimsKey(userId, sessionId)))
+
+  return (Array.isArray(reserved) ? reserved : []).some((value) => {
+    const claim = JSON.parse(value) as { raw: string; turn?: boolean }
+
+    return claim.turn === true && parseAll([claim.raw])[0]?.id === messageId
+  })
 }
 
 async function someParked(key: string, matches: (message: PendingUserMessage) => boolean) {

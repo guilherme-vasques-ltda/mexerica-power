@@ -415,6 +415,9 @@ pub async fn exec(
                         .map(String::from)
                         .unwrap_or_else(|| part["input"].to_string());
                     eprintln!("? approval needed:\n{}", clean_block(&command));
+                    if let Some(hint) = crate::mexerica::plan_status::hint(part) {
+                        eprintln!("  {hint}");
+                    }
                     eprintln!(
                         "  → {}",
                         if approve { "approved (--approve)" } else { "denied (pass --approve to allow)" }
@@ -479,6 +482,9 @@ fn tool_line(part: &Value) -> String {
                 error.to_string()
             })
         ));
+    }
+    for text in crate::mexerica::outside_signals::texts(part, crate::mexerica::lang::current()) {
+        line.push_str(&format!("\n{text}"));
     }
     line
 }

@@ -6,6 +6,7 @@ import { Modal } from '../../components/Modal'
 import { Button } from '../../components/ui/button'
 import { fieldClass } from '../../components/ui/input-group'
 import { t } from '../../i18n'
+import { keepsBotData } from '../bot-data/available'
 import { ModalBody, ModalFooter } from '../dialog/ModalLayout'
 import { size } from '../files/labels'
 
@@ -71,6 +72,7 @@ function keptLines({ keepsTasks, keepsGroups, keepsDocuments }: BotDeletionPrevi
   if (keepsTasks > 0) lines.push([t('Tasks'), keepsTasks])
   if (keepsGroups > 0) lines.push([t('Group chats'), keepsGroups])
   if (keepsDocuments > 0) lines.push([t('Personal documents it could open'), keepsDocuments])
+  if (keepsBotData()) lines.push([`${t('Local databases')} · ${t('This computer')}`])
   lines.push([t('Files shared with groups or the team')])
 
   return lines

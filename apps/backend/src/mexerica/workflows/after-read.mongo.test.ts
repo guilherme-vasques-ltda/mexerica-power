@@ -326,7 +326,9 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('a workflow after a plugin read',
 
       expect(saved).toMatchObject({ status, stageIndex: 1, lastOutput: '' })
       expect(saved.lastVerdict).toBeUndefined()
-      expect(JSON.stringify(presentRun(saved, now(), 'someone-else'))).not.toContain(SECRET)
+      expect(
+        JSON.stringify(presentRun(saved, now(), { userId: 'someone-else', canDecide: true })),
+      ).not.toContain(SECRET)
       expect(JSON.stringify(saved)).not.toContain(SECRET)
     }
   }, 30_000)

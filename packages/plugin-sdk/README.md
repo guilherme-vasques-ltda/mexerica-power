@@ -143,11 +143,11 @@ No client switches a plugin on or off yet, and none gets more power than the sig
 
 ### Flag and states
 
-Two server flags, both **off by default**:
+Two server flags:
 
-- `MEXERICA_PLUGIN_CATALOG` shows the read-only catalog and nothing else. The existing integrations
+- `MEXERICA_PLUGIN_CATALOG`, **on by default**, shows the read-only catalog and nothing else. The existing integrations
   (delegation, WhatsApp, Gmail) behave exactly as before, and no plugin tool or job runs.
-- `MEXERICA_PLUGIN_PLATFORM` turns on the platform itself: plugin tools, jobs and the restrictions on
+- `MEXERICA_PLUGIN_PLATFORM`, **off by default**, turns on the platform itself: plugin tools, jobs and the restrictions on
   existing integrations. It also shows the catalog.
 
 While both are off, the catalog routes answer "not found", so no app shows anything.

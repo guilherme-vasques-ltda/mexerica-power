@@ -8,6 +8,8 @@ struct UIBlockView: View {
     var body: some View {
         switch block {
         case .card(let card): InfoCardView(card: card)
+        case .draft(let draft): MessageDraftView(draft: draft)
+        case .statusList(let list): StatusListView(list: list)
         case .fallback(let markdown): AssistantMarkdown(text: markdown, onLink: onLink, drawsBlocks: false)
         }
     }

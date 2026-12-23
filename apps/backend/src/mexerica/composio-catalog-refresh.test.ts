@@ -33,6 +33,7 @@ const row = (slug: string, meta: Record<string, unknown> = {}) => ({
 })
 const page = (items: unknown[], next_cursor: string | null = null) => ({ items, next_cursor })
 const logo = (url: string): StoredLogo => ({
+  dark: url.endsWith('/intercom'),
   url,
   version: 'abcdef0123456789',
   contentType: 'image/svg+xml',
@@ -171,6 +172,29 @@ test('logos are read once from the provider host, kept, dropped with their servi
   rows = [row('elsewhere', { logo: 'https://example.com/logo.png' })]
   await refresh()
   expect(await store.readLogo('notion')).toBeNull()
+})
+
+test('the address of a logo that disappears on dark says so, and only that one', async () => {
+  const store = memoryCatalogStore()
+  const request = () => Promise.resolve(page([row('notion'), row('intercom')]))
+  const refresh = createCatalogRefresh({
+    request,
+    store,
+    readLogo: (url) => Promise.resolve(logo(url)),
+    wait: noWait,
+  })
+
+  await refresh()
+  const { items } = await createCatalogIndex(request, {
+    store,
+    refresh,
+    logoBase: () => 'https://api.example.test',
+  })()
+
+  expect(items.map(({ logoUrl }) => logoUrl)).toEqual([
+    'https://api.example.test/composio-catalog/logos/notion?v=abcdef0123456789',
+    'https://api.example.test/composio-catalog/logos/intercom?v=abcdef0123456789&tone=dark',
+  ])
 })
 
 test('a kept logo address needs this server on https', () => {

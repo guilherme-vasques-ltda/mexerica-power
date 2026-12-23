@@ -1,3 +1,5 @@
+import { CUT_STOP_REASON, isCodexCut } from '@/mexerica/cut-reply/cut'
+
 import { CodexTurnFailedError } from './codex-turn-failure'
 import { conversationExecutionState } from './session-execution-state'
 
@@ -50,6 +52,12 @@ export async function settledCodexStopReason(
 ): Promise<string> {
   const stopReason = typeof result.stopReason === 'string' ? result.stopReason : 'end_turn'
 
+  if (
+    stopReason === 'end_turn' &&
+    session.endpoint.provider === 'codex' &&
+    isCodexCut(lastTextChunk)
+  )
+    return CUT_STOP_REASON
   if (stopReason === 'end_turn') await assertCodexTurnSucceeded(session, lastTextChunk)
 
   return stopReason

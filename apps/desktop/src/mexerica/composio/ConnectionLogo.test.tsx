@@ -140,6 +140,20 @@ test('an image that fails to load falls back to the initial', async () => {
   await view.unmount()
 })
 
+test('only a logo the server marks as dark gets the white background of the dark theme', async () => {
+  const at = 'https://api.example.test/composio-catalog/logos'
+  const view = await render([
+    { toolkit: 'intercom', name: 'Intercom', logoUrl: `${at}/intercom?v=1&tone=dark` },
+    { toolkit: 'miro', name: 'Miro', logoUrl: `${at}/miro?v=1` },
+  ])
+  const plated = (row: string) =>
+    view.container.querySelector(`[data-row="${row}"] img`)?.className.includes('dark:bg-white')
+
+  assert.equal(plated('intercom'), true)
+  assert.equal(plated('miro'), false)
+  await view.unmount()
+})
+
 test('a logo shows on a neutral square while it loads, and the square goes once it has', async () => {
   const view = await render([
     {

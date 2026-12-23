@@ -32,6 +32,7 @@
     <string name="mexerica_official_mcp_text_dinzo">Gastos e saldos. Precisa do plano Premium ou Ultra. Só leitura.</string>
     <string name="mexerica_official_mcp_disconnect_dinzo">Os Bots perdem acesso na hora. Para remover o acesso lá também, desconecte o Mexerica nas configurações do Dinzo.</string>
     <string name="mexerica_official_mcp_text_rankagents">Análises e rankings de ferramentas de IA. Só leitura.</string>
+    <string name="mexerica_official_mcp_text_bling">Produtos, estoque, pedidos, notas fiscais e contas no Bling. Só leitura.</string>
     <string name="mexerica_official_mcp_off">Ainda não está ligado</string>
     <string name="mexerica_official_mcp_ask">Quem cuida deste servidor ainda precisa ligar o %1$s. Copie o pedido e envie para essa pessoa. Depois, você entra aqui com a sua própria conta.</string>
     <string name="mexerica_official_mcp_request">Por favor, ligue o %1$s no nosso servidor do Mexerica, para eu entrar com a minha conta.</string>

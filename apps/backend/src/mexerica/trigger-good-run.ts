@@ -8,17 +8,20 @@ import { logError } from '@/lib/observability'
 
 import type { Delivered } from '@/lib/agent/trigger-missed-runs'
 
-/** Whether the outcome a runtime kept of a turn says that it ran to its end. */
-export function endedWell(outcome: unknown): boolean {
-  if (!(outcome instanceof Object)) return false
+/** Why the outcome a runtime kept of a turn says that it stopped; nothing for one that failed. */
+export function stopReasonOf(outcome: unknown): string | undefined {
+  if (!(outcome instanceof Object)) return undefined
   const { stopReason, result, error } = outcome as {
     stopReason?: string
     result?: { stopReason?: string }
     error?: unknown
   }
 
-  return !error && (result?.stopReason ?? stopReason) === 'end_turn'
+  return error ? undefined : (result?.stopReason ?? stopReason)
 }
+
+/** Whether it ran to its end. */
+export const endedWell = (outcome: unknown) => stopReasonOf(outcome) === 'end_turn'
 
 /**
  * One fire that finished. One settled late never replaces a newer one. Never throws: the run

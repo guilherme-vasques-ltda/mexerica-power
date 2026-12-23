@@ -4,6 +4,7 @@ import ai.nuphos.android.R
 import ai.nuphos.android.model.ConnectorBinding
 import ai.nuphos.android.model.ConnectorCatalog
 import ai.nuphos.android.ui.connectors.ConnectorLogo
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -50,6 +51,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
@@ -239,7 +241,13 @@ internal fun ServiceLogo(name: String, logoUrl: String?, nativeKey: String?, loa
     when {
         nativeKey != null && loader != null -> ConnectorLogo(nativeKey, loader)
         logoUrl != null && loader != null && !failed ->
-            AsyncImage(model = logoUrl, imageLoader = loader, contentDescription = null, modifier = Modifier.size(size), onError = { failed = true })
+            AsyncImage(model = logoUrl, imageLoader = loader, contentDescription = null, onError = { failed = true },
+                modifier = Modifier.size(size).then(
+                    if (MaterialTheme.colorScheme.background.luminance() < 0.5f && CatalogScreenContract.isDarkLogo(logoUrl)) {
+                        Modifier.background(Color.White, RoundedCornerShape(3.dp)).padding(1.dp)
+                    } else {
+                        Modifier
+                    }))
         else -> Surface(shape = CircleShape, color = Color.hsl(CatalogGridContract.initialHue(name).toFloat(), 0.55f, 0.45f), modifier = Modifier.size(size)) {
             Box(contentAlignment = Alignment.Center) {
                 Text(name.take(1).uppercase(), color = Color.White, fontSize = (size.value * 0.55f).sp, lineHeight = (size.value * 0.6f).sp)

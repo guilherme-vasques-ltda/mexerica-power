@@ -73,3 +73,23 @@ test('a turn only channel posts started records activity for a pause, not for it
   ])
   run.releaseOwnership()
 })
+
+test('an automation run with no news ends quietly: no activity, and the end frame says so', async () => {
+  const run = createAgentRun('owner', 'session-c', 'stream-c')
+
+  run.noNews = 'Olhei os pedidos: nenhum novo.'
+  appendAgentRunTurnComplete(run)
+  await settled()
+  expect(bumps).toEqual([])
+  expect(run.frames.at(-1)).toContain('"quiet":true')
+  expect(run.frames.join('')).not.toContain('nenhum novo')
+  run.releaseOwnership()
+})
+
+test('any other end carries no quiet mark', () => {
+  const run = createAgentRun('owner', 'session-d', 'stream-d')
+
+  appendAgentRunTurnComplete(run)
+  expect(run.frames.join('')).not.toContain('quiet')
+  run.releaseOwnership()
+})
