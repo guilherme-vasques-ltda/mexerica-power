@@ -21,6 +21,7 @@ import {
 import { openClaimedMicrophone } from '../voice/micClaim'
 
 import { announceMeetingStarting } from './meetingStartSignal'
+import { summarizeMeetingNote } from './meetingSummaryStore'
 
 import type { NotesScope } from '../personal-notes/contract'
 import type {
@@ -32,8 +33,20 @@ import type {
 /** Safe ceiling below backend 25 MB / 90 s transcription limits. */
 export const MAX_LOCAL_MEETING_MS = 20 * 60_000
 export const WARN_LOCAL_MEETING_MS = 18 * 60_000
+/** Plenty for speech, and 20 minutes stay near 6 MB: every provider takes them (Google up to 14). */
+const MEETING_AUDIO_BITS = 48_000
+
 export { MAX_LOCAL_AUDIO_BYTES } from './localMeetingSave'
 export type { LocalMeetingUIState, PendingMeetingRecovery } from './localMeetingSave'
+
+type MeetingInput = {
+  scope: NotesScope
+  title: string
+  participants: string[]
+  consentConfirmed: boolean
+  summarize?: boolean
+  onSaved?: (noteId: string) => void
+}
 
 const controller = createLocalMeetingController()
 const listeners = new Set<() => void>()
@@ -42,9 +55,7 @@ let activeRecorder: MediaRecorder | null = null
 let activeStream: MediaStream | null = null
 let micRelease: (() => void) | null = null
 let activeChunks: Blob[] = []
-let activeScope: NotesScope | null = null
-let activeParticipants: string[] = []
-let activeOnSaved: ((noteId: string) => void) | undefined
+let active: MeetingInput | null = null
 let elapsedTimer: ReturnType<typeof setInterval> | null = null
 let warnTimer: ReturnType<typeof setTimeout> | null = null
 let capTimer: ReturnType<typeof setTimeout> | null = null
@@ -112,13 +123,7 @@ function startTimers(startedAt: number): void {
   }, MAX_LOCAL_MEETING_MS)
 }
 
-export async function startLocalMeeting(input: {
-  scope: NotesScope
-  title: string
-  participants: string[]
-  consentConfirmed: boolean
-  onSaved?: (noteId: string) => void
-}): Promise<boolean> {
+export async function startLocalMeeting(input: MeetingInput): Promise<boolean> {
   if (!input.consentConfirmed || startingInFlight || uiState.phase !== 'idle') return false
   if (!navigator.mediaDevices?.getUserMedia) {
     toast.error(
@@ -148,7 +153,7 @@ export async function startLocalMeeting(input: {
     if (!mic) return false
     activeStream = mic
     const chunks: Blob[] = []
-    const recorder = new MediaRecorder(mic)
+    const recorder = new MediaRecorder(mic, { audioBitsPerSecond: MEETING_AUDIO_BITS })
 
     activeChunks = chunks
     recorder.ondataavailable = (event) => {
@@ -164,9 +169,7 @@ export async function startLocalMeeting(input: {
     recorder.start(1_000)
     const startedAt = Date.now()
 
-    activeScope = input.scope
-    activeParticipants = input.participants
-    activeOnSaved = input.onSaved
+    active = input
     controller.start({
       meetingId: crypto.randomUUID(),
       title,
@@ -199,9 +202,7 @@ export function cancelLocalMeeting(): void {
   }
   releaseMedia()
   activeChunks = []
-  activeScope = null
-  activeParticipants = []
-  activeOnSaved = undefined
+  active = null
   startingInFlight = false
   controller.cancel()
   emit(IDLE_LOCAL_MEETING_UI)
@@ -230,11 +231,11 @@ async function saveRecovery(recovery: PendingMeetingRecovery): Promise<void> {
       ? t('Added under Meetings. Audio was kept in the bar so you can download it.')
       : t('Added under the Meetings category.'),
   )
-  const onSaved = activeOnSaved
+  if (recovery.source.summarize)
+    void summarizeMeetingNote(recovery.scope, { id: recovery.noteId, body: recovery.body })
+  const onSaved = active?.onSaved
 
-  activeOnSaved = undefined
-  activeScope = null
-  activeParticipants = []
+  active = null
   if (audioKept) emit({ phase: 'error', error: t('Audio kept for download'), recovery })
   else emit(IDLE_LOCAL_MEETING_UI)
   onSaved?.(recovery.noteId)
@@ -245,7 +246,7 @@ async function transcribeInto(
   audio: Blob,
   noteId?: string,
 ): Promise<PendingMeetingRecovery> {
-  const result = await transcribeMeetingBlob(source.scope, audio, source.mimeType, source.startedAt)
+  const result = await transcribeMeetingBlob(source, audio)
 
   return buildMeetingRecovery(source, { ...result, audio }, noteId)
 }
@@ -264,14 +265,15 @@ export async function stopAndSaveLocalMeeting(): Promise<void> {
   if (uiState.phase !== 'recording') return
   const recorder = activeRecorder
   const chunks = activeChunks
-  const scope = activeScope
+  const input = active
   const snapshot = controller.markTranscribing(Date.now())
   const source = {
-    scope,
+    scope: input?.scope,
     title: snapshot.title,
     startedAt: snapshot.startedAtMs ?? Date.now(),
     durationMs: snapshot.durationMs,
-    participants: [...activeParticipants],
+    participants: input?.participants ?? [],
+    summarize: input?.summarize ?? false,
     mimeType: recorder?.mimeType || 'audio/webm',
   }
 

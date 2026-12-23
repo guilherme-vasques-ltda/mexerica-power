@@ -3,6 +3,7 @@ package ai.nuphos.android.mexerica.whatsapp
 import ai.nuphos.android.R
 import ai.nuphos.android.data.JsonValue
 import ai.nuphos.android.mexerica.voice.Choice
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -19,6 +20,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
 
 /** What the bot does with the number: each choice the server offers, saved on its own as soon as it is picked. */
@@ -40,10 +42,15 @@ internal fun WhatsappSettingsSection(model: WhatsappModel, capabilities: Whatsap
         { stringResource(WhatsappText.power(it)) }) { save("power", JsonValue.Str(it)) }
     Group(R.string.mexerica_whatsapp_send_label, capabilities.sendModes, settings.sendMode, "send", model.busy,
         { stringResource(WhatsappText.sendMode(it)) }) { save("sendMode", JsonValue.Str(it)) }
-    val retention = settings.retentionDays
+    val retention = if (settings.retentionChosen) settings.retentionDays else 0
     if (retention != null && capabilities.retentionDays.isNotEmpty()) {
         Group(R.string.mexerica_whatsapp_retention_label, capabilities.retentionDays, retention, "retention", model.busy,
-            { pluralStringResource(R.plurals.mexerica_whatsapp_days, it, it) }) { save("retentionDays", JsonValue.Number(it.toDouble())) }
+            { if (it == 0) stringResource(R.string.mexerica_whatsapp_retention_unset) else pluralStringResource(R.plurals.mexerica_whatsapp_days, it, it) }) {
+            save("retentionDays", JsonValue.Number(it.toDouble()))
+        }
+        if (capabilities.host) {
+            Note(if (settings.retentionChosen) R.string.mexerica_whatsapp_retention_help else R.string.mexerica_whatsapp_retention_unset_help)
+        }
     }
 }
 
@@ -77,7 +84,7 @@ internal fun TranscriptionSection(model: WhatsappModel, transcription: Transcrip
 @Composable
 internal fun SwitchRow(title: String, help: String?, on: Boolean, enabled: Boolean, tag: String, change: (Boolean) -> Unit) {
     Row(Modifier.fillMaxWidth().toggleable(on, enabled = enabled, role = Role.Switch, onValueChange = change).testTag(tag),
-        verticalAlignment = Alignment.CenterVertically) {
+        horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
             Text(title, style = MaterialTheme.typography.bodyMedium)
             help?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }

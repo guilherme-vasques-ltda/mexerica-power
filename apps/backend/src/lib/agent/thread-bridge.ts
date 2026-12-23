@@ -29,6 +29,8 @@ export type ThreadTurn = ThreadActor & {
   targetSessionId: string
   messageId: string
   prompt: string
+  /** Mexerica: known by the caller, when the work it hands over is not the sender's own. */
+  askedByOthers?: true
 }
 
 export async function authorizeThreadActor(actor: ThreadActor): Promise<AgentConversation> {
@@ -231,9 +233,10 @@ export async function startThreadTurn(data: ThreadTurn) {
 
   await assertTargetCanRun(target)
   // Lazy so importing the tools does not pull in the route graph.
-  const { startHeldTurn } = await import('@/mexerica/voice/relay/held-delivery')
+  const { askMark } = await import('@/mexerica/chrome-extension/asker')
+  const { startConversationTurn } = await import('./conversation-turn')
   const prompt = data.prompt + relatedQuestionsNote(target, data.sessionId, 'sub-agent thread')
-  const { status, run } = await startHeldTurn(data, target, prompt, 'agent.thread', {
+  const { status, run } = await startConversationTurn(data, target, prompt, 'agent.thread', {
     version: 1,
     sender: {
       type: 'agent',
@@ -244,6 +247,7 @@ export async function startThreadTurn(data: ThreadTurn) {
     source: 'agent.thread',
     sourceSessionId: data.sessionId,
     sentAt: new Date().toISOString(),
+    ...(data.askedByOthers ? { askedByOthers: true } : await askMark(data)),
   })
 
   run.catch((error: unknown) => {

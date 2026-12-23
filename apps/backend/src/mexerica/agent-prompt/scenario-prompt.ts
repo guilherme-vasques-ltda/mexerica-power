@@ -18,6 +18,7 @@ export const SCENARIO_SESSION: Record<ScenarioKind, string> = {
   tarefa: 'task',
   canal: 'channel-bot',
   automacao: 'bot',
+  'automacao-novidade': 'bot',
 }
 
 export function scenarioRows() {
@@ -69,7 +70,11 @@ export async function scenarioPrompt(
   })
 
   if (provider !== 'claude-code') return brandSystemPrompt(text)
-  const lead = kind === 'automacao' ? withUnattendedRun(undefined, 'trigger', [FIRE]) : undefined
+  const newsOnly = kind === 'automacao-novidade'
+  const lead =
+    kind === 'automacao' || newsOnly
+      ? withUnattendedRun(undefined, 'trigger', [FIRE], newsOnly)
+      : undefined
 
   return [brandSystemPrompt(text), lead && brandForModel(lead)].filter(Boolean).join('\n\n')
 }

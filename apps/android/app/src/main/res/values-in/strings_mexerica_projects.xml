@@ -33,7 +33,7 @@
     <string name="mexerica_projects_create">Buat proyek</string>
     <string name="mexerica_projects_save">Simpan</string>
     <string name="mexerica_projects_delete_title">Hapus %1$s?</string>
-    <string name="mexerica_projects_delete_body">Pekerjaan dan Bot-nya tetap ada, tanpa proyek. Klon yang sudah ada di komputer tidak dihapus.</string>
+    <string name="mexerica_projects_delete_body">Pekerjaan dan Bot-nya tetap ada, tanpa proyek. Klon yang sudah ada di komputer tidak dihapus. Proses alur kerja yang masih terbuka dibatalkan.</string>
     <string name="mexerica_projects_bot_menu">Proyek</string>
     <string name="mexerica_projects_bot_title">Proyek untuk %1$s</string>
     <string name="mexerica_projects_none">Tanpa proyek</string>

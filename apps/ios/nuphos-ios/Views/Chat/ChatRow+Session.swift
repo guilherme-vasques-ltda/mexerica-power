@@ -39,12 +39,13 @@ extension ChatRow {
                 if let row = userRow(message, id: "user.\(message.id)", messageId: message.id, fallback: me) { rows.append(row) }
             case .assistant:
                 let isLive = session.isStreaming && index == messages.count - 1
-                rows.append(contentsOf: assistantRows(message, live: isLive, lastApprovalCallId: lastApprovalCallId))
+                rows.append(contentsOf: withOutsideSignals(assistantRows(message, live: isLive, lastApprovalCallId: lastApprovalCallId), message))
                 rows.append(contentsOf: (downloads[message.id] ?? []).map { .downloads(id: "downloads.\($0.groupId)", groupId: $0.groupId) })
                 let interrupted = message.parts.contains { if case .turnInterrupted = $0 { return true }; return false }
                 if message.stoppedByUser == true, !isLive, !interrupted {
                     rows.append(.hint(id: "stopped.\(message.id)", text: stoppedText(message), isError: false))
                 }
+                if !session.rewinder.after(message.id).isEmpty { rows.append(.rewound(id: "rewound.\(message.id)", messageId: message.id)) }
             case .system:
                 continue
             }

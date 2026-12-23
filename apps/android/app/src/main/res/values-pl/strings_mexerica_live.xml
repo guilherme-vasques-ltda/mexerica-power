@@ -48,6 +48,7 @@
     <string name="mexerica_live_ended_server">Serwer uruchomił się ponownie. Zadzwoń za chwilę.</string>
     <string name="mexerica_live_ended_consent">Rozmowa zakończyła się, ponieważ zmieniło się udostępnianie AI lub dostęp do tego konta.</string>
     <string name="mexerica_live_ended_connection">Połączenie osiągnęło limit czasu. Możesz zadzwonić ponownie.</string>
+    <string name="mexerica_live_ended_lost">Połączenie z usługą głosową zostało przerwane i nie udało się go przywrócić. Zadzwoń ponownie.</string>
     <string name="mexerica_live_ending">Połączenie kończy się za %1$d s.</string>
     <string name="mexerica_live_ending_silence">Połączenie skończy się za %1$d s z powodu ciszy. Odezwij się.</string>
     <string name="mexerica_live_ending_limit">Połączenie osiąga swój limit czasu za %1$d s.</string>

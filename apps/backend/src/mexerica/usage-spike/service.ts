@@ -8,6 +8,7 @@ import { logError } from '@/lib/observability'
 import { localDay } from '../berga/brief-policy'
 
 import { decideSpike } from './decide'
+import { pushUsageSpike } from './push'
 import { readSpikeRow, saveNotice, saveSpikeChoice, takeCheck } from './store'
 import { readTopConversation, readUsageDays } from './usage'
 
@@ -18,13 +19,24 @@ import type { NuphosTeamRole } from '@/lib/identity/types'
 export const usageSpikeCapabilities = () => (config.mexericaUsageSpike ? { usageSpike: 1 } : {})
 
 /** Compares now, unless this team was compared in the last minutes or the day has its notice. */
-export async function checkUsageSpike(userId: string, teamId: string, now = new Date()) {
+export async function checkUsageSpike(
+  userId: string,
+  teamId: string,
+  now = new Date(),
+  tellPhone?: typeof pushUsageSpike,
+) {
   const row = await takeCheck(userId, teamId, now)
 
   if (!row?.timeZone) return
   const day = localDay(now, row.timeZone)
 
-  if (row.notice && row.notice.day >= day) return
+  if (row.notice && row.notice.day >= day) {
+    // Found at an earlier check and still untold: no Desktop was open to say it.
+    if (row.notice.day === day && row.notice.teamId === teamId && !row.notice.shown)
+      await tellPhone?.(userId, row.notice, row.timeZone, now)
+
+    return
+  }
   const spike = decideSpike(
     await readUsageDays({ userId, teamId, timeZone: row.timeZone }, now),
     day,
@@ -36,7 +48,8 @@ export async function checkUsageSpike(userId: string, teamId: string, now = new 
 /** After a turn's usage is stored. Never awaited, and a failure is only logged. */
 export function noteUsageRecorded(
   turn: { teamId: string; userId: string; actorUserId?: string },
-  check: typeof checkUsageSpike = checkUsageSpike,
+  check: (userId: string, teamId: string) => Promise<void> = (userId, teamId) =>
+    checkUsageSpike(userId, teamId, new Date(), pushUsageSpike),
 ): void {
   const person = turn.actorUserId ?? turn.userId
 

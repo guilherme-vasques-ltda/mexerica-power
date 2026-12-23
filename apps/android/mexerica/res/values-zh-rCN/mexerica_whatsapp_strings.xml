@@ -35,6 +35,9 @@
     <string name="mexerica_whatsapp_send_ask">每条消息发送前询问我</string>
     <string name="mexerica_whatsapp_send_auto">直接发送，不询问</string>
     <string name="mexerica_whatsapp_retention_label">收到的消息保留</string>
+    <string name="mexerica_whatsapp_retention_unset">尚未选择</string>
+    <string name="mexerica_whatsapp_retention_help">超过此期限后，消息也会从机器人的电脑上删除。</string>
+    <string name="mexerica_whatsapp_retention_unset_help">在你选择之前，消息会保留在机器人的电脑上，但 90 天后不再显示在应用中。</string>
     <plurals name="mexerica_whatsapp_days">
         <item quantity="other">%1$d 天</item>
     </plurals>
@@ -63,6 +66,7 @@
     <string name="mexerica_whatsapp_disconnect_title">断开 WhatsApp？</string>
     <string name="mexerica_whatsapp_disconnect_body">机器人将停止读取和回复此号码。</string>
     <string name="mexerica_whatsapp_disconnect_stopped">已在此处断开。如果手机仍显示此设备，请在 WhatsApp > 已关联设备中移除。</string>
+    <string name="mexerica_whatsapp_disconnect_content_left">部分 WhatsApp 数据仍在机器人的电脑上。如需再次尝试删除，请连接 WhatsApp，然后再断开一次。</string>
     <string name="mexerica_whatsapp_error_unavailable">WhatsApp 暂时不可用。请稍后再试。</string>
     <string name="mexerica_whatsapp_error_failed">WhatsApp 没有响应。请重试。</string>
     <string name="mexerica_whatsapp_error_already_linked">此机器人已有号码。请先断开连接。</string>

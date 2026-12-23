@@ -5,6 +5,7 @@ import { useContext, useEffect, useRef, useState } from 'react'
 
 import { t } from '../../../i18n'
 import { comboText } from '../../../lib/platform'
+import { ApprovalExplain } from '../../../mexerica/approval-explain/ApprovalExplain'
 import {
   approvalAction,
   approvalSentence,
@@ -12,27 +13,34 @@ import {
 } from '../../../mexerica/chat/approval-copy'
 import { externalMcpCopy } from '../../../mexerica/mcp-external-copy'
 import { ToolRiskNotice } from '../../../mexerica/outside-signals/ToolRiskNotice'
+import { AlwaysInAutomation } from '../../../mexerica/trigger-editor/AlwaysInAutomation'
 import { Button } from '../../ui/button'
 
 import { AuthorizationActionContext } from './parts'
 import { useDecisionKeys } from './useDecisionKeys'
 
 import type { NativeCuaApprovalSummary } from '../../../api/agent-chat-types'
+import type { AutomationOffer } from '../../../mexerica/trigger-editor/automationAction'
 import type { ToolRisk } from '../../../mexerica/outside-signals/tool-risk'
 
 export function AuthorizationApprovalActions({
   toolCallId,
   reason,
   nativeApprovalId,
+  explainId,
   action: label,
   risk,
+  automation,
 }: {
   toolCallId: string
   reason?: string
   nativeApprovalId?: string
+  /** The approval to ask about in plain words, where the server offers it (MEP-1830). */
+  explainId?: string
   /** What the call does, as its line shows it: the card and its button name it (MEP-983). */
   action?: string
   risk?: ToolRisk
+  automation?: AutomationOffer
 }) {
   const action = approvalAction(label)
   const ctx = useContext(AuthorizationActionContext)
@@ -42,6 +50,7 @@ export function AuthorizationApprovalActions({
   // nothing (the newer attempt's card owns the prompt).
   const live = Boolean(ctx && !ctx.readOnly && ctx.activeToolCallId === toolCallId)
   const loadSummary = ctx?.loadNativeCuaSummary
+  const explain = ctx?.explain
   const [details, setDetails] = useState<{ id: string; summary?: NativeCuaApprovalSummary }>()
   const summary = details?.id === nativeApprovalId ? details?.summary : undefined
   const ready = !nativeApprovalId || Boolean(summary)
@@ -118,6 +127,7 @@ export function AuthorizationApprovalActions({
           )}
         </div>
       )}
+      {explain && explainId && <ApprovalExplain key={explainId} onAsk={() => explain(explainId)} />}
       <div className="mt-2.5 flex flex-wrap items-center gap-2">
         <Button
           size="sm"
@@ -128,6 +138,13 @@ export function AuthorizationApprovalActions({
         >
           <span className="max-w-[36ch] truncate">{approveButtonText(action)}</span>
         </Button>
+        {automation && ctx?.teamId && (
+          <AlwaysInAutomation
+            teamId={ctx.teamId}
+            offer={automation}
+            onAllowed={() => act(() => decide('once'))}
+          />
+        )}
         <button
           type="button"
           title={t('Deny ({shortcut})', { shortcut: comboText('mod+backspace') })}

@@ -23,6 +23,7 @@ import { releaseStaleCharHolds } from './translation-usage'
 
 import type { TranscriptionJob } from './jobs'
 import type { TranscriptionUsage } from './types'
+import type { Filter } from 'mongodb'
 import type { MexericaTranscriptionSettings } from '@/config/mexerica-transcription'
 
 const MANAGED = 'managed:'
@@ -67,11 +68,44 @@ const usageOf = (job: Job) => ({
  * the provider measured past it take room too, though the person does not pay for them.
  */
 export async function reserveMinutes(job: Job, settings: Settings, now: Date): Promise<boolean> {
+  return hold(job, settings, now)
+}
+
+/**
+ * The same, for a received file, whose length is only what the sender declares: `wait` while
+ * another file of the person holds minutes, so each starts knowing what the one before really took.
+ */
+export async function reserveInTurn(
+  job: Job,
+  settings: Settings,
+  now: Date,
+): Promise<boolean | 'wait'> {
+  if (await hold(job, settings, now, { $or: [{ holds: { $exists: false } }, { holds: {} }] })) {
+    return true
+  }
+  const usage = await transcriptionUsage().findOne({ _id: usageOf(job)._id })
+
+  if (!usage) return false
+  if (Object.keys(usage.holds ?? {}).length > 0) return 'wait'
+  const taken = usage.minutes + (usage.absorbed ?? 0) + usage.reserved
+
+  // It fits now: the file before this one ended between the two reads, so this one asks again.
+  return taken + minutesOf(job.seconds) <= (await limitMinutes(job.ownerId, settings))
+    ? 'wait'
+    : false
+}
+
+async function hold(
+  job: Job,
+  settings: Settings,
+  now: Date,
+  only: Filter<TranscriptionUsage> = {},
+): Promise<boolean> {
   await ensureTranscriptionIndexes()
   const { _id, month } = usageOf(job)
   const minutes = minutesOf(job.seconds)
   const limit = await limitMinutes(job.ownerId, settings)
-  const hold = `holds.${job._id}`
+  const field = `holds.${job._id}`
 
   // Two first files of a month may both insert: the loser finds the document there.
   await transcriptionUsage()
@@ -83,13 +117,14 @@ export async function reserveMinutes(job: Job, settings: Settings, now: Date): P
     .catch(ignoreDuplicate)
   const held = await transcriptionUsage().updateOne(
     {
+      ...only,
       _id,
-      [hold]: { $exists: false },
+      [field]: { $exists: false },
       $expr: {
         $lte: [{ $add: ['$minutes', { $ifNull: ['$absorbed', 0] }, '$reserved', minutes] }, limit],
       },
     },
-    { $inc: { reserved: minutes }, $set: { [hold]: { minutes, at: now }, updatedAt: now } },
+    { $inc: { reserved: minutes }, $set: { [field]: { minutes, at: now }, updatedAt: now } },
   )
 
   // Checked after the write, so a month opened after the account's erasure never outlives it.
@@ -101,7 +136,7 @@ export async function reserveMinutes(job: Job, settings: Settings, now: Date): P
   if (held.modifiedCount === 1) return true
 
   // A retry of the same record already holds its minutes.
-  return (await transcriptionUsage().countDocuments({ _id, [hold]: { $exists: true } })) === 1
+  return (await transcriptionUsage().countDocuments({ _id, [field]: { $exists: true } })) === 1
 }
 
 /**

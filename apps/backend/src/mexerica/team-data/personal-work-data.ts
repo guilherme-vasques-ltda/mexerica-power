@@ -1,5 +1,6 @@
 // Personal and shared work areas (tasks, people, notes): one registry entry per collection.
 import { AREA_PREFERENCES_DATA } from '../area-preferences/store'
+import { REPLY_SUGGESTIONS_DATA } from '../next-prompt/replies/store'
 import { PERSONAL_NOTES_TEAM_DATA } from '../personal-notes/team-data'
 import { PERSONAL_PEOPLE_TEAM_DATA } from '../personal-people/team-data'
 import { NOTICE_SILENCE_DATA } from '../silence/store'
@@ -16,6 +17,7 @@ export const PERSONAL_WORK_TEAM_DATA: TeamDataEntry[] = [
   PERSONAL_PEOPLE_TEAM_DATA,
   PERSONAL_NOTES_TEAM_DATA,
   AREA_PREFERENCES_DATA,
+  REPLY_SUGGESTIONS_DATA,
   NOTICE_SILENCE_DATA,
   USAGE_SPIKE_DATA,
 ]

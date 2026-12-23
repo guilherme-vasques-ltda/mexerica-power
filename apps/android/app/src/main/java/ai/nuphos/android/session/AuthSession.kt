@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 package ai.nuphos.android.session
 
 import android.app.Activity
@@ -145,6 +146,7 @@ class AuthSession(
     fun removeAccount(id: String) {
         val account = savedAccounts.firstOrNull { it.id == id } ?: return
         if (account.token != null && account.token == token) return signOut()
+        ai.nuphos.android.mexerica.offline.OfflineSends.forget(id)
         saveAccounts(SavedAccounts.forget(savedAccounts, id))
         if (addingFrom == id) addingFrom = null
         account.token?.let { ended ->
@@ -766,7 +768,8 @@ class AuthSession(
 
     fun signOut(error: String? = null) {
         val ended = token
-        // Every sign-out with an error is a rejected session.
+        // Every sign-out with an error is a rejected session; its kept messages wait for the next sign-in.
+        if (ended != null && error == null) ai.nuphos.android.mexerica.offline.OfflineSends.forget(savedAccounts.firstOrNull { it.token == ended }?.id)
         if (ended != null) saveAccounts(SavedAccounts.signedOut(savedAccounts, ended, rejected = error != null))
         addingFrom = null
         val expected = beginIdentity()

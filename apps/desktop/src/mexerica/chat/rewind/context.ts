@@ -12,6 +12,8 @@ export type RewindTarget = {
   busy: boolean
   /** The last message shown; what comes after the cut is set aside when the rewind is undone. */
   lastMessageId?: string
+  /** Opens the confirmation where the action is in a menu, as in a chat. */
+  ask?: (messageId: string) => void
 }
 
 export const RewindContext = createContext<RewindTarget | null>(null)

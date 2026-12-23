@@ -48,6 +48,7 @@
     <string name="mexerica_live_ended_server">सर्वर फिर से शुरू हुआ। थोड़ी देर में कॉल करें।</string>
     <string name="mexerica_live_ended_consent">कॉल समाप्त हो गई क्योंकि AI साझाकरण या इस खाते तक पहुंच बदल गई।</string>
     <string name="mexerica_live_ended_connection">वॉइस कनेक्शन की समय सीमा पूरी हुई। आप फिर से कॉल कर सकते हैं।</string>
+    <string name="mexerica_live_ended_lost">वॉइस सेवा से कनेक्शन टूट गया और दोबारा नहीं जुड़ सका। फिर से कॉल करें।</string>
     <string name="mexerica_live_ending">कॉल %1$d s में समाप्त होती है।</string>
     <string name="mexerica_live_ending_silence">खामोशी के कारण कॉल %1$d सेकंड में समाप्त होगी। बोलें।</string>
     <string name="mexerica_live_ending_limit">कॉल %1$d s में अपनी समय सीमा तक पहुँचती है।</string>

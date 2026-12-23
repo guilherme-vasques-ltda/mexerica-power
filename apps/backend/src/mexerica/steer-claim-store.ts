@@ -13,6 +13,8 @@ import {
   queuedSession,
 } from '@/lib/agent/pending-messages'
 import { withRedis } from '@/lib/redis'
+import { CLAIMED_SESSIONS_KEY, claimsKey } from '@/mexerica/queue-delivery/claims'
+import { returnAbandoned } from '@/mexerica/queue-delivery/deliver'
 
 import { computerWaitPinned } from './computer-wait/rules'
 
@@ -22,13 +24,14 @@ import type { Redis } from 'ioredis'
 /** Longer than any steer round trip (connect, files, call), so only an abandoned one expires. */
 export const STEER_CLAIM_MS = 120_000
 
-type Claim = { raw: string; owner: string; steerId: string; untilMs: number }
-
-const claimsKey = (userId: string, sessionId: string) =>
-  `atlas:agentrun-steer-claims:${userId}:${sessionId}`
-
-// The sessions holding a reservation, so the sweep never walks the keyspace.
-const CLAIMED_SESSIONS_KEY = 'atlas:agentrun-steer-claimed-sessions'
+type Claim = {
+  raw: string
+  owner: string
+  steerId: string
+  untilMs: number
+  /** Taken by a turn whose agent did not have it yet (queue-delivery). */
+  turn?: boolean
+}
 
 export const localClaims = new Map<string, Map<string, Claim>>()
 
@@ -235,6 +238,13 @@ export async function settleStaleClaims(
   for (const [id, claim] of entries) {
     if (claim.untilMs > now) {
       held = true
+      continue
+    }
+    if (claim.turn) {
+      const returned = await returnAbandoned(userId, sessionId, id, claim).catch(() => null)
+
+      if (returned === null) held = true
+      else if (returned) back += 1
       continue
     }
     const delivered = await onRecord(userId, sessionId, claim.steerId).catch(() => null)

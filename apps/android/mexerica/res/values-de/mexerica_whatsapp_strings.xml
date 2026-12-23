@@ -34,6 +34,9 @@
     <string name="mexerica_whatsapp_send_ask">Vor jeder Nachricht fragen</string>
     <string name="mexerica_whatsapp_send_auto">Ohne Rückfrage senden</string>
     <string name="mexerica_whatsapp_retention_label">Empfangene Nachrichten aufbewahren für</string>
+    <string name="mexerica_whatsapp_retention_unset">Noch nicht ausgewählt</string>
+    <string name="mexerica_whatsapp_retention_help">Nach dieser Zeit werden Nachrichten auch auf dem Computer des Bots gelöscht.</string>
+    <string name="mexerica_whatsapp_retention_unset_help">Solange du nichts auswählst, bleiben Nachrichten auf dem Computer des Bots, verschwinden aber nach 90 Tagen aus der App.</string>
     <plurals name="mexerica_whatsapp_days">
         <item quantity="one">%1$d Tag</item>
         <item quantity="other">%1$d Tage</item>
@@ -63,6 +66,7 @@
     <string name="mexerica_whatsapp_disconnect_title">WhatsApp trennen?</string>
     <string name="mexerica_whatsapp_disconnect_body">Der Bot liest und beantwortet diese Nummer nicht mehr.</string>
     <string name="mexerica_whatsapp_disconnect_stopped">Hier getrennt. Wenn das Telefon das Gerät noch zeigt, entferne es in WhatsApp.</string>
+    <string name="mexerica_whatsapp_disconnect_content_left">Einige WhatsApp-Daten sind noch auf dem Computer des Bots. Um noch einmal zu versuchen, sie zu löschen, verbinde WhatsApp und trenne es erneut.</string>
     <string name="mexerica_whatsapp_error_unavailable">WhatsApp ist gerade nicht verfügbar. Versuche es später.</string>
     <string name="mexerica_whatsapp_error_failed">WhatsApp hat nicht geantwortet. Versuche es erneut.</string>
     <string name="mexerica_whatsapp_error_already_linked">Dieser Bot hat schon eine Nummer. Trenne sie zuerst.</string>

@@ -2,7 +2,9 @@ import { voicePace, voiceTone } from '../../../../shared/mexerica/voice/bot-voic
 import { AppSelect } from '../../../components/ui/select'
 import { locale, t } from '../../../i18n'
 
-import type { Pace, ReadTuning, Tone } from '../../../../shared/mexerica/voice/bot-voice-areas'
+import { paceLabel } from './bot-voice-options'
+
+import type { ReadTuning, Tone } from '../../../../shared/mexerica/voice/bot-voice-areas'
 import type { ModelControls } from '../bot-voice-area-offer'
 import type { ReactNode } from 'react'
 
@@ -45,12 +47,6 @@ const toneLabel = (tone: Tone) =>
     animated: t('Animated|voiceTone'),
     formal: t('Formal'),
   })[tone]
-const paceLabel = (pace: Pace) =>
-  ({
-    slow: t('Slow'),
-    normal: t('Normal'),
-    fast: t('Fast'),
-  })[pace]
 
 export function VoiceTone({
   control,

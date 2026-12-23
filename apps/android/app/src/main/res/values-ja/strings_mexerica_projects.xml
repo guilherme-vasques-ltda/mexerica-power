@@ -33,7 +33,7 @@
     <string name="mexerica_projects_create">プロジェクトを作成</string>
     <string name="mexerica_projects_save">保存</string>
     <string name="mexerica_projects_delete_title">%1$s を削除しますか？</string>
-    <string name="mexerica_projects_delete_body">ジョブと Bot はプロジェクトなしで残ります。コンピューター上の既存のクローンは削除されません。</string>
+    <string name="mexerica_projects_delete_body">ジョブと Bot はプロジェクトなしで残ります。コンピューター上の既存のクローンは削除されません。未完了のワークフローの実行はキャンセルされます。</string>
     <string name="mexerica_projects_bot_menu">プロジェクト</string>
     <string name="mexerica_projects_bot_title">%1$s のプロジェクト</string>
     <string name="mexerica_projects_none">プロジェクトなし</string>

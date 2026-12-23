@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_notices_title">나에게</string>
+    <string name="mexerica_notices_load_failed">알림을 불러올 수 없습니다.</string>
+    <string name="mexerica_notices_save_failed">저장할 수 없습니다</string>
+    <string name="mexerica_notices_rules_full">규칙 한도에 도달했습니다. ‘Berga가 배운 것’에서 하나를 실행 취소하세요.</string>
+    <string name="mexerica_notices_learned_now">Berga가 회원님의 답에서 배웠습니다</string>
+    <string name="mexerica_notices_undo">실행 취소</string>
+    <string name="mexerica_notices_dismiss">닫기</string>
+    <string name="mexerica_notices_urgent">긴급</string>
+    <string name="mexerica_notices_sooner">더 일찍</string>
+    <string name="mexerica_notices_later">나중에</string>
+    <string name="mexerica_notices_not_needed">필요 없었음</string>
+    <string name="mexerica_notices_twice">두 번 연속 선택하면: %1$s</string>
+    <string name="mexerica_notices_effect_sooner">바로 표시</string>
+    <string name="mexerica_notices_effect_later">일일 요약에 포함</string>
+    <string name="mexerica_notices_effect_never">표시 안 함</string>
+    <string name="mexerica_notices_kept">일일 요약용으로 보관됨</string>
+    <string name="mexerica_notices_learned">Berga가 배운 것</string>
+    <string name="mexerica_notices_learned_help">같은 답이 두 번 이어지면 규칙이 됩니다. 여기에서 실행 취소할 수 있습니다.</string>
+    <string name="mexerica_notices_learned_none">아직 배운 것이 없습니다.</string>
+    <string name="mexerica_notices_held">현재 보류 중: %1$d</string>
+    <string name="mexerica_notices_mail">이메일</string>
+    <string name="mexerica_notices_meetings">회의</string>
+    <string name="mexerica_notices_pull">Pull request 차단 해제됨</string>
+    <string name="mexerica_notices_keep_daily">매일 받기</string>
+    <string name="mexerica_notices_keep_daily_help">읽지 않아도 요약이 매일 옵니다.</string>
+    <string name="mexerica_notices_pace">최근 요약을 읽지 않아 %1$d일마다 표시합니다.</string>
+</resources>

@@ -75,6 +75,14 @@ class WhatsappContractTest {
         assertEquals(Transcription(audio = true, video = false, contacts = "marked", ready = true, pending = false), model.transcription)
     }
 
+    @Test fun retentionReadsAsPickedUnlessTheServerSaysOtherwise() {
+        val chosen = { body: String -> WhatsappContract.parseNumber(JsonValue.parse(body))!!.settings.retentionChosen }
+        assertTrue("an older server applies what it sends", chosen("$number}"))
+        assertFalse(chosen("$number}".replace(""""retentionDays":30""", """"retentionDays":30,"retentionChosen":false""")))
+        assertFalse(WhatsappContract.parseCapabilities(JsonValue.parse(capabilities))!!.host)
+        assertTrue(WhatsappContract.parseCapabilities(JsonValue.parse(capabilities.dropLast(1) + ""","host":true}"""))!!.host)
+    }
+
     @Test fun serverWithoutTranscriptionHidesTheSwitches() = runTest {
         val cases = listOf<Map<String, () -> String>>(
             emptyMap(),
@@ -146,6 +154,13 @@ class WhatsappContractTest {
         model.disconnect()
         assertEquals("forgotten", model.disconnected)
         assertNull(model.problem)
+    }
+
+    @Test fun contentLeftOnTheBotComputerIsToldApart() {
+        fun result(body: String) = WhatsappContract.disconnectResult(JsonValue.parse(body))
+        assertEquals(WhatsappContract.CONTENT_LEFT, result("""{"result":"stopped","contentLeft":true}"""))
+        assertEquals("stopped", result("""{"result":"stopped"}"""))
+        assertNull(result("{}"))
     }
 
     @Test fun refusedActionsShowTheirOwnProblem() = runTest {

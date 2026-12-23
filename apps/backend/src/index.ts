@@ -48,7 +48,6 @@ import { initInternalTokens } from '@/lib/internal-token'
 import { initJournalSealer, shutdownJournalSealer } from '@/lib/journal/seal-scheduler'
 import { runLegacyBindingMigrations } from '@/lib/legacy-binding-migrations'
 import { markShuttingDown } from '@/lib/lifecycle'
-import { setupMcpOAuthIndexes } from '@/lib/oauth/store'
 import { logError, logEvent } from '@/lib/observability'
 import { shutdownPostHog } from '@/lib/posthog'
 import { startLiveActivityIdleSweep } from '@/lib/push/live-activity-sweep'
@@ -61,7 +60,7 @@ import { startMemoryReview, stopMemoryReview } from '@/mexerica/memory-control/s
 import { localEncoder, closeLocalEncoder } from '@/mexerica/memory-hybrid/encoder'
 import { reportEncoderFailures } from '@/mexerica/memory-hybrid/health'
 import { UPSTREAM_WHATSAPP_ENABLED } from '@/mexerica/upstream-whatsapp'
-import { setupIndexes, tolerateIndexConflict } from '@/models'
+import { setupIndexes } from '@/models'
 import { drainInFlightAgentRuns, startAgentRunStallSweeper } from '@/routes/agent'
 
 // A killed terminal/launcher cannot run its normal process-group teardown.
@@ -87,9 +86,9 @@ assertRegistryInvariants()
 // Build indexes before listening (groups run in parallel). Several carry UNIQUE indexes
 // (identity, email-otp, invitations, slack/lark, …), and serving before they exist would let
 // duplicate records in on a fresh deploy. Index-spec conflicts (Mongo 85/86) are tolerated per
-// group (see tolerateIndexConflict); anything else fails the boot.
+// group (see tolerateIndexConflict), and repeated data under a unique index only warns
+// (mexerica/unique-indexes); anything else fails the boot.
 await setupIndexes()
-await tolerateIndexConflict(setupMcpOAuthIndexes, 'mcp-oauth')
 logEvent('info', 'backend.mongodb.indexes_ready')
 await recoverDashboardPanelExecutions()
 

@@ -12,6 +12,7 @@ import {
   revokeReadsGateState,
 } from '@/mexerica/scheduled-gate/reads/state'
 import { assertReadsHolder, revokeReadsConsent } from '@/mexerica/scheduled-gate/reads/validate'
+import { assertAgentKeepsStopPoints, assertStopPointsTarget } from '@/mexerica/stop-points/points'
 import { assertAgentMayArm, humanArmUpdate } from '@/mexerica/trigger-guard'
 import { parseTriggerPrecheck } from '@/mexerica/trigger-precheck'
 import { assertRepairRevision, repairInTime, repairMark } from '@/mexerica/trigger-repair-write'
@@ -70,6 +71,8 @@ export async function updateTrigger(
   assertAgentMayArm(actor, patch)
   assertRepairRevision(trigger, repair)
   await assertTriggerTimeoutTarget(patch.timeoutSeconds, trigger.targetSessionId)
+  await assertStopPointsTarget(patch.stopPoints, trigger.targetSessionId)
+  assertAgentKeepsStopPoints(actor, trigger.stopPoints, patch.stopPoints)
 
   const nextName =
     typeof patch.name === 'string' && patch.name.trim()
@@ -182,6 +185,11 @@ export async function updateTrigger(
   const timeoutChanged =
     patch.timeoutSeconds !== undefined &&
     (patch.timeoutSeconds ?? undefined) !== trigger.timeoutSeconds
+  const stopPointsChanged =
+    patch.stopPoints !== undefined &&
+    JSON.stringify(patch.stopPoints) !== JSON.stringify(trigger.stopPoints ?? [])
+  const notifyModeChanged =
+    patch.notifyMode !== undefined && patch.notifyMode !== (trigger.notifyMode ?? 'always')
   const substantiveChanged =
     messageTemplateChanged ||
     cronChanged ||
@@ -189,6 +197,8 @@ export async function updateTrigger(
     minIntervalChanged ||
     expiresAtChanged ||
     timeoutChanged ||
+    stopPointsChanged ||
+    notifyModeChanged ||
     filtersChanged ||
     webhookAuthModeChanged ||
     webhookSigningSecretChanged ||
@@ -239,6 +249,8 @@ export async function updateTrigger(
       ...(minIntervalChanged ? { minIntervalSeconds: patch.minIntervalSeconds } : {}),
       ...(expiresAtChanged && patch.expiresAt ? { expiresAt: patch.expiresAt } : {}),
       ...(timeoutChanged && patch.timeoutSeconds ? { timeoutSeconds: patch.timeoutSeconds } : {}),
+      ...(stopPointsChanged && patch.stopPoints?.length ? { stopPoints: patch.stopPoints } : {}),
+      ...(notifyModeChanged ? { notifyMode: patch.notifyMode } : {}),
       ...(filtersChanged && nextFilters?.length ? { payloadFilters: nextFilters } : {}),
       ...(webhookAuthModeChanged && nextWebhookAuthMode
         ? { webhookAuthMode: nextWebhookAuthMode }
@@ -256,6 +268,7 @@ export async function updateTrigger(
 
     if (expiresAtChanged && patch.expiresAt === null) delete updated.expiresAt
     if (timeoutChanged && patch.timeoutSeconds === null) delete updated.timeoutSeconds
+    if (stopPointsChanged && !patch.stopPoints?.length) delete updated.stopPoints
     if (webhookSigningSecretCleared) delete updated.webhookSigningSecret
     if (gateChanged && !nextGate) delete updated.scheduledGate
     if (precheckChanged && !nextPrecheck) delete updated.precheck
@@ -276,6 +289,7 @@ export async function updateTrigger(
     Object.assign($unset, armed.$unset)
     if (expiresAtChanged && patch.expiresAt === null) $unset.expiresAt = true
     if (timeoutChanged && patch.timeoutSeconds === null) $unset.timeoutSeconds = true
+    if (stopPointsChanged && !patch.stopPoints?.length) $unset.stopPoints = true
     if (precheckChanged && !nextPrecheck) $unset.precheck = true
     if (precheckChanged) $unset.precheckState = true
     if (filtersChanged && !nextFilters?.length) $unset.payloadFilters = true

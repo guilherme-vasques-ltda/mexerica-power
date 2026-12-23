@@ -269,6 +269,7 @@ struct ConversationView: View {
                 }
             }
         }
+        .rewindDialogs(session.rewinder)
         .alert("Archive Bot?", isPresented: $confirmBotArchive) {
             Button("Cancel", role: .cancel) {}
             Button("Archive Bot", role: .destructive, action: archiveTask)
@@ -430,6 +431,7 @@ struct ConversationView: View {
     /// The composer, with what waits on the owner of a shared computer and any queued messages above it.
     private var composer: some View {
         VStack(spacing: 0) {
+            TurnPauseSlot(pauses: session.turnPause)
             if !session.queued.isEmpty || !session.serverQueued.isEmpty || session.queueHold != nil {
                 QueuedStrip(
                     items: session.queued.enumerated().map { .init(id: "local.\($0.offset)", text: $0.element, steering: false) }
@@ -447,6 +449,7 @@ struct ConversationView: View {
                 )
                 .mexericaQueue(session, draft: $draft, takeBack: takeBack)
             }
+            MexericaOfflineStrip(teamId: session.teamId, session: session)
             ChatComposerBar(
                 text: $draft,
                 isStreaming: session.isStreaming,
@@ -590,9 +593,9 @@ struct ConversationView: View {
     private func rowSpacing(_ row: ChatRow) -> CGFloat {
         switch row {
         case .assistantText: 28
-        case .user, .sending, .failed: 22
+        case .user, .sending, .failed, .rewound: 22
         case .timestamp: 14
-        case .reasoning, .tool, .toolRun, .work, .memory, .memoryRecall, .downloads: 14
+        case .reasoning, .tool, .toolRun, .work, .memory, .memoryRecall, .outsideSignals, .downloads: 14
         case .activity, .hint, .event: 18
         case .answered: 6
         case .channel: 0
@@ -628,6 +631,7 @@ struct ConversationView: View {
                                       resolveTransfer: { try await session.transferGroup($0) }, drawsBlocks: true)
                         .environment(\.visualizePrompt, { draft = $0 })
                         .environment(\.addReaction, done ? addReaction(to: messageId) : nil)
+                        .rewindable(session.rewinder, messageId: messageId)
                         .frame(maxWidth: .infinity, alignment: .leading)
                 }
                 BotStickerView(sticker: closing.sticker)
@@ -641,6 +645,7 @@ struct ConversationView: View {
                                   resolveTransfer: { try await session.transferGroup($0) }, drawsBlocks: true)
                     .environment(\.visualizePrompt, { draft = $0 })
                     .environment(\.addReaction, done ? addReaction(to: messageId) : nil)
+                    .rewindable(session.rewinder, messageId: messageId)
                     .frame(maxWidth: .infinity, alignment: .leading)
                 if !streaming { ReadAloudButton(id: id, text: text, bot: readAloudBot) }
                 // Once, under the answer's last text, as Desktop puts them under the message.
@@ -679,6 +684,12 @@ struct ConversationView: View {
             MemoryPill(created: created, updated: updated)
         case .memoryRecall(_, let entries, let fetched):
             MemoryRecallPill(entries: entries, fetched: fetched)
+        case .outsideSignals(_, let parts):
+            OutsideSignalsRow(parts: parts)
+        case .rewound(_, let messageId):
+            // Tucked under the reply it follows, inside that row's bottom spacing.
+            RewindNotice(rewinder: session.rewinder, messageId: messageId)
+                .padding(.top, -16)
         case .downloads(_, let groupId):
             TransferCard(groupId: groupId, fromUser: false, session: session)
                 .frame(maxWidth: .infinity, alignment: .leading)
