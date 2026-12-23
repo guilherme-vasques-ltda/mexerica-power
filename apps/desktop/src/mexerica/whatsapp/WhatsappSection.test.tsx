@@ -299,6 +299,43 @@ test('before the notice is accepted, only the notice shows', async () => {
   }
 })
 
+test('the person sees how long messages are kept, and what happens while none is picked', async () => {
+  const kept = { ...LINKED.settings, retentionDays: 30 }
+  const choice = { ...OFFER, retentionDays: [7, 30, 90] }
+
+  for (const [offer, settings, shown, hidden] of [
+    [
+      { ...choice, host: true },
+      { ...kept, retentionChosen: false },
+      /Not chosen yet.*they leave the app after 90 days/u,
+      /30 days/u,
+    ],
+    [
+      { ...choice, host: true },
+      { ...kept, retentionChosen: true },
+      /30 days.*also deleted from the bot's computer/u,
+      /Not chosen yet/u,
+    ],
+    // The server keeps the messages: nothing is said about a computer.
+    [choice, { ...kept, retentionChosen: true }, /30 days/u, /bot's computer/u],
+    [OFFER, LINKED.settings, /When the bot wakes/u, /Keep received messages for/u],
+  ] as const) {
+    capabilities = offer
+    number = { ...LINKED, settings }
+    const view = await render()
+
+    try {
+      await view.open()
+      const text = view.container.textContent ?? ''
+
+      assert.match(text, shown)
+      assert.doesNotMatch(text, hidden)
+    } finally {
+      await view.unmount()
+    }
+  }
+})
+
 test('with the bridge on the bot computer, a runtime without it explains instead of linking', async () => {
   capabilities = { ...OFFER, host: true }
   const off: WhatsappNumber = { ...LINKED, state: 'off', maskedNumber: null }
