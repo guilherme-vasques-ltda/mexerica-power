@@ -422,7 +422,7 @@ async function web(dentro: string) {
   })
   await passo('6 download a file', async () => {
     await pedir({ action: 'navigate', tab, url: `${site.base}/arq` })
-    await pedir({ action: 'eval', tab, script: "(()=>{document.querySelector('a').click();return 1})()" })
+    await pedir({ action: 'eval', tab, script: "(()=>{setTimeout(()=>document.querySelector('a').click(),50);return 1})()" })
     const dito = await ate(async () => /Downloaded: (.+?\.csv)/.exec(await pedir({ action: 'tabs' }))?.[1], 8000)
 
     return [Boolean(dito && readFileSync(dito, 'utf8').includes('cafe,12')), dito && path.basename(dito)]
