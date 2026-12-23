@@ -186,9 +186,8 @@ export function SidebarBotPins({
                     }
                     onClick={(event) => {
                       setOpenPreview(null)
-                      return bot.onActivate
-                        ? bot.onActivate(event.metaKey || event.ctrlKey)
-                        : onSelect(bot.key)
+                      if (bot.onActivate) bot.onActivate(event.metaKey || event.ctrlKey)
+                      else onSelect(bot.key)
                     }}
                     onContextMenu={(event) => {
                       setOpenPreview(null)
