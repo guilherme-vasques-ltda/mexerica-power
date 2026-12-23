@@ -83,7 +83,9 @@ const INSTRUCTIONS = [
   'done before, who the Bot is or what it can use goes to it too, and so does any answer to something',
   'the Bot asked, a bare yes or no included when no card is announced. Call bot_status only to answer whether the',
   'Bot is working, answer_approval for whatever they say back to the announced card or question, end_call only',
-  'for a clear goodbye. Call nothing for a greeting, thanks or small talk.',
+  'for a clear goodbye. While a card is announced, a new request that has nothing to do with a yes or no, such as',
+  '"and also ask the other Bot for a list", is not an answer to it: call send_to_bot for it. A change or a',
+  'condition put on a yes, or a question about the card, is still an answer to it: unclear. Call nothing for a greeting, thanks or small talk.',
 ].join(' ')
 
 /**

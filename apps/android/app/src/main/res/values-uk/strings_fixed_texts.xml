@@ -2,10 +2,10 @@
 <resources>
     <string name="fixed_use_passkey">Використовуйте ключ доступу</string>
     <string name="fixed_bot_make_failed">Не вдалося зробити це Bot. Спробуйте ще раз.</string>
-    <string name="fixed_bot_turn_task_failed">Не вдалося перетворити на завдання. Спробуйте ще раз.</string>
+    <string name="fixed_bot_turn_task_failed">Не вдалося перетворити на доручення. Спробуйте ще раз.</string>
     <string name="fixed_bot_open_failed">Не вдалося відкрити цей Bot. Спробуйте ще раз.</string>
     <string name="fixed_agent_rename_owner_only">Лише власник може перейменувати це завдання.</string>
-    <string name="fixed_agent_archive_participant_only">Лише учасник цього завдання може його архівувати.</string>
+    <string name="fixed_agent_archive_participant_only">Лише учасник цього доручення може його архівувати.</string>
     <string name="fixed_title_length">Заголовок має містити 1–120 символів.</string>
     <string name="fixed_attachment_batch_limit">Розмір вкладень перевищує ліміт.</string>
     <string name="fixed_attachment_file_limit">Вкладення перевищує ліміт розміру.</string>

@@ -26,6 +26,10 @@ export const detailText = (destination: Pick<Destination, 'detail' | 'target'>) 
       )
     : destination.detail
 
+/** A Devin session ends for good when stopped, unless the server announces it only archives it. */
+export const stopsForGood = (destination: Destination | undefined) =>
+  destination?.target.provider === 'devin' && !destination.actions.includes('resume')
+
 /** A service's own id (like project_01…) means nothing to a person, so it is never shown. */
 export const isRawId = (value: string) => /^[a-z]+_[0-9a-z]{16,}$/iu.test(value.trim())
 
@@ -120,6 +124,9 @@ export const statusText = {
 export const planCardKey = (plan: Plan) =>
   plan.state === 'draft' ? `${plan.id}:${plan.revision}` : plan.id
 
+/** A step nobody can tell started waits for the person to look in the service. */
+export const asksPerson = (plan: Plan) => plan.steps.some((step) => step.ask)
+
 export function visiblePlans(plans: Plan[], history: boolean) {
   const recent = [...plans].sort((a, b) => b.createdAt.localeCompare(a.createdAt))
 
@@ -127,7 +134,7 @@ export function visiblePlans(plans: Plan[], history: boolean) {
   let closed = false
 
   return recent.filter((plan) => {
-    if (plan.state === 'draft' || plan.state === 'active') return true
+    if (plan.state === 'draft' || plan.state === 'active' || asksPerson(plan)) return true
     if (closed) return false
     closed = true
 
@@ -136,7 +143,7 @@ export function visiblePlans(plans: Plan[], history: boolean) {
 }
 
 /** Only a plan waiting for the person stays above the composer; the rest belong to the chat. */
-export const pinnedPlan = (plan: Plan) => plan.state === 'draft'
+export const pinnedPlan = (plan: Plan) => plan.state === 'draft' || asksPerson(plan)
 
 const statusOrder: Plan['steps'][number]['status'][] = [
   'failed',

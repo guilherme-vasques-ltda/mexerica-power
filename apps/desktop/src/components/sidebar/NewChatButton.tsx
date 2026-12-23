@@ -8,7 +8,7 @@ import { useStableCallback } from '../../hooks/useStableCallback'
 import { locale, t } from '../../i18n'
 import { receiveAgentAvatars } from '../../lib/agentAvatarChoices'
 import { usable } from '../../lib/agentName'
-import { PUBLIC_BOTS_ENABLED } from '../../mexerica/availability'
+import { usePublicBots } from '../../mexerica/guest-bot/usePublicBots'
 import { binding, newBotBinding } from '../../mexerica/engine/newBot'
 import { useBotVps } from '../../mexerica/engine/useBotVps'
 import {
@@ -317,6 +317,7 @@ function NewBotForm({
   const [coordinate, setCoordinate] = useState(false)
   const [linkedEngine, setLinkedEngine] = useState<{ id: string; model?: string }>()
   // A new Bot is private until its maker makes it public.
+  const publicBots = usePublicBots()
   const [isPublic, setIsPublic] = useState(false)
   const [createdBot, setCreatedBot] = useState<{
     sessionId: string
@@ -459,7 +460,7 @@ function NewBotForm({
                 )}
           </p>
         </div>
-        {PUBLIC_BOTS_ENABLED && (
+        {publicBots && (
           <PublicBotField
             checked={isPublic}
             onChange={setIsPublic}

@@ -2,13 +2,10 @@ import { config } from '@/config'
 import { NOT_A_BOT } from '@/lib/agent/db/read-state'
 import { agentConversations } from '@/lib/agent/db/shared'
 import { agentTriggers } from '@/lib/agent/trigger-db'
-import { projects } from '@/mexerica/projects/store'
-import { canDecideOnRun } from '@/mexerica/workflows/management'
-import { currentStep } from '@/mexerica/workflows/repair/machine'
-import { workflowRuns, workflows } from '@/mexerica/workflows/store'
 
 import { autopilotSettings, normalizeAutopilotScope } from './autopilot-settings'
 import { bergaRequests, clip } from './dispatch-store'
+import { waitingWorkflowRuns } from './workflow-attention'
 
 import type { BergaReasonCode, BergaScope } from './dispatch-store'
 import type { NuphosTeamRole } from '@/lib/identity/types'
@@ -30,6 +27,7 @@ export type BergaAttentionItem = {
     | 'autopilot_review'
     | 'workflow_waiting'
     | 'workflow_repair'
+    | 'workflow_failed'
   title: string
   /** Unread notices behind an automatic-check pause. */
   unread?: number
@@ -40,9 +38,9 @@ export type BergaAttentionItem = {
   reasonCode?: BergaReasonCode
   /** The conversation that holds the case: the failed Task, or where the routine posts. */
   sessionId?: string
-  /** The project of a workflow waiting for approval. */
+  /** The project of a workflow that waits for a person. */
   projectId?: string
-  /** The workflow run waiting for approval. */
+  /** The workflow run that waits for a person. */
   runId?: string
   at: string
 }
@@ -169,73 +167,6 @@ async function autopilotAttention(scope: BergaScope): Promise<BergaAttentionItem
       at,
     },
   ]
-}
-
-/** Workflow runs waiting for approval in projects this person can decide on; none without a team role. */
-async function waitingWorkflowRuns(
-  scope: BergaScope,
-  role?: NuphosTeamRole,
-): Promise<BergaAttentionItem[]> {
-  if (!config.mexericaWorkflows || role === undefined) return []
-  const projectIds = await workflowRuns().distinct('projectId', {
-    teamId: scope.teamId,
-    status: 'waiting_approval',
-  })
-
-  if (projectIds.length === 0) return []
-  const allowed = (
-    await projects()
-      .find({ teamId: scope.teamId, _id: { $in: projectIds } })
-      .toArray()
-  )
-    .filter((project) => canDecideOnRun(project, scope.userId, role))
-    .map((project) => project._id)
-
-  if (allowed.length === 0) return []
-  const relevant = await workflowRuns()
-    .find({
-      teamId: scope.teamId,
-      status: 'waiting_approval',
-      projectId: { $in: allowed },
-      $or: [{ repair: { $exists: false } }, { 'repair.ownerUserId': scope.userId }],
-    })
-    .sort({ stageStartedAt: -1, _id: -1 })
-    .limit(KEPT)
-    .toArray()
-
-  if (relevant.length === 0) return []
-  const definitions = await workflows()
-    .find({
-      teamId: scope.teamId,
-      _id: { $in: [...new Set(relevant.map((run) => run.workflowId))] },
-    })
-    .toArray()
-  const byId = new Map(definitions.map((definition) => [String(definition._id), definition]))
-
-  return relevant.flatMap((run) => {
-    const definition = byId.get(String(run.workflowId))
-
-    if (!definition) return []
-    const stage = run.definitionSnapshot.stages[run.stageIndex]
-    const step = run.repair && currentStep(run)
-    const prompt = stage?.kind === 'human_approval' ? stage.prompt : step?.preview?.name
-    const round = step ? `:${step.phase}:${String(step.preview?.version ?? 0)}` : ''
-
-    return [
-      {
-        key: `workflow:${run._id.toHexString()}:${String(run.stageIndex)}:${String(run.attempt)}${round}`,
-        // A repair is approved on its card, for the version shown there. An app that only knows how
-        // to approve from the list drops a kind it does not know.
-        kind: run.repair ? ('workflow_repair' as const) : ('workflow_waiting' as const),
-        title: definition.name,
-        ...(prompt ? { detail: clip(prompt, DETAIL) } : {}),
-        sessionId: definition.sessionId,
-        projectId: run.projectId,
-        runId: run._id.toHexString(),
-        at: run.stageStartedAt.toISOString(),
-      },
-    ]
-  })
 }
 
 /**

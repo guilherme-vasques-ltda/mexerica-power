@@ -86,7 +86,7 @@ test('typing is only suggested when the server says it resumes; otherwise the te
   )
   assert.equal(
     text({ by: 'voice', waiting: true, resume: 'type' }),
-    'Acesso total suspenso por um pedido de voz. Quando a tarefa terminar, digite um novo pedido para retomar.',
+    'Acesso total suspenso por um pedido de voz. Quando o trabalho terminar, digite um novo pedido para retomar.',
   )
   // Nothing waits, and still typing would not resume it (a mark above, a Berga step, a reader
   // who is not the owner): the server leaves `resume` out.

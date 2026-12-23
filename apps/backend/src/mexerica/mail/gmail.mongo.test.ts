@@ -57,11 +57,12 @@ const page = (change: object = {}) =>
   service.messages(scope, accountId, { folder: 'INBOX', ...change })
 const act = (messageIds: string[], action: ActionBody['action']) =>
   service.act(scope, accountId, { messageIds, action })
-const write = (change: object = {}) =>
+const create = (change: object = {}) =>
   service.createDraft(
     scope,
     createDraftBody.parse({ accountId, to: [bia], subject: 'Plan', text: 'Hello', ...change }),
   )
+const write = async (change: object = {}) => (await create(change)).draft
 const send = ({ id, revision, digest }: Draft) => service.send(scope, id, { revision, digest })
 const only = async () => (await service.drafts(scope))[0]
 const rawOf = (index = 0) => Buffer.from(gmail.state.sent[index]!.raw, 'base64url').toString()
@@ -331,4 +332,19 @@ test('a connection that is gone leaves the draft as it was', async () => {
   expect(await codeOf(send(draft))).toBe('mail_gmail_reconnect')
   expect(await only()).toMatchObject({ state: 'draft', revision: draft.revision })
   expect(gmail.state.sent).toEqual([])
+})
+
+test('a forwarded message takes every file along, in one conversation of its own', async () => {
+  gmail.state.messages.push(gmailMessage('a1', 'Plan'))
+  const { draft, leftOut } = await create({ forward: 'a1' })
+
+  expect(leftOut).toEqual([])
+  expect(draft.attachments.map(({ name, bytes }) => [name, bytes])).toEqual([
+    ['small.csv', 3],
+    ['plan.pdf', 10],
+  ])
+  expect(await send(draft)).toMatchObject({ state: 'sent' })
+  expect(gmail.state.sent[0]!.threadId).toBeUndefined()
+  expect(rawOf()).toContain('small.csv')
+  expect(rawOf()).not.toMatch(/^(?:in-reply-to|references):/imu)
 })

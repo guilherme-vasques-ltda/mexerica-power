@@ -6,6 +6,8 @@ import { afterEach, beforeEach, mock, test } from 'bun:test'
 import { Window } from 'happy-dom'
 import { act, createElement } from 'react'
 
+import { buildAtlasError } from '../../../electron/atlas/error'
+
 import type {
   Draft,
   MailAccount,
@@ -76,17 +78,24 @@ type Server = {
   drafts: Draft[]
   /** What the server offers; `gmail` lists the addresses not in E-mail yet. */
   gmail?: string[]
+  features?: string[]
+  /** Accounts that refuse every search. */
+  noSearch?: string[]
 }
 let server: Server
 let ops: MailOp[]
 
 const state = () => ({
-  mail: { version: 1, providers: server.gmail ? ['imap', 'gmail'] : ['imap'] },
+  mail: {
+    version: 1,
+    providers: server.gmail ? ['imap', 'gmail'] : ['imap'],
+    features: server.features,
+  },
   active: server.active,
 })
 const message = (op: Extract<MailOp, { kind: 'message' }>): Message => ({
   ...(server.messages[op.accountId].find((item) => item.id === op.messageId) as MessageSummary),
-  cc: [],
+  cc: [{ name: '', address: 'caio@example.com' }],
   replyTo: [],
   text: 'Plain body',
   html: '<p>Hello <img src="https://img.example.com/a.png"></p>',
@@ -127,6 +136,9 @@ function answer(op: MailOp): unknown {
     case 'folders':
       return { folders: [{ path: 'INBOX', name: 'INBOX', role: 'inbox', unread: 0 }] }
     case 'messages':
+      if (op.q && server.noSearch?.includes(op.accountId))
+        throw buildAtlasError('No', 'mail_search_unsupported')
+
       return { messages: server.messages[op.accountId], nextCursor: null }
     case 'message':
       return { message: message(op) }
@@ -137,18 +149,22 @@ function answer(op: MailOp): unknown {
 
       return { draft: server.drafts[0] }
     case 'createDraft':
+    case 'forward':
       draft = {
         ...op.body,
         id: 'draft-1',
-        isReply: Boolean(op.body.replyTo),
-        attachments: [],
+        isReply: op.kind === 'createDraft' && Boolean(op.body.replyTo),
+        attachments:
+          op.kind === 'forward'
+            ? [{ id: 'f1', name: 'plan.pdf', type: 'application/pdf', bytes: 10 }]
+            : [],
         state: 'draft',
         revision: 1,
         digest: 'a'.repeat(64),
         updatedAt: '2026-01-01T00:00:00.000Z',
       }
 
-      return { draft }
+      return { draft, leftOut: op.kind === 'forward' ? ['large.zip'] : [] }
     case 'send':
       return { state: 'sent', rejected: [], savedToSent: true }
     default:
@@ -324,6 +340,56 @@ test('all accounts are merged, and a selection is archived account by account', 
   )
 })
 
+test('a filter is written in the search, and an account that cannot do it is named', async () => {
+  server.features = ['search']
+  server.noSearch = ['b']
+  server.accounts = [account('a', 'ana@example.com'), account('b', 'ana@example.test')]
+  server.messages.a = [summary('a', 'a1', 1)]
+  server.messages.b = [summary('b', 'b2', 2)]
+  await render()
+
+  await until(() => text().includes('Subject b2'))
+  await click(await button('Search filters'))
+  await click(
+    await until(() =>
+      all<HTMLElement>('[role="menuitem"]').find((item) => item.textContent === 'Last 7 days'),
+    ),
+  )
+  await until(() => text().includes('This search does not work in: ana@example.test'))
+  assert.equal(text().includes("Couldn't load"), false)
+  assert.ok(text().includes('Subject a1'))
+  assert.deepEqual(
+    ops.flatMap((op) => (op.kind === 'messages' && op.q ? [op.q] : [])),
+    ['newer_than:7d', 'newer_than:7d'],
+  )
+})
+
+test('an older server offers no filters, and a refused search says why', async () => {
+  server.noSearch = ['a']
+  server.accounts = [account('a', 'ana@example.com')]
+  server.messages.a = [summary('a', 'a1', 1)]
+  await render()
+
+  await until(() => text().includes('Subject a1'))
+  assert.equal(all('[aria-label="Search filters"]').length, 0)
+  await type(all<HTMLInputElement>('input[aria-label="Search email"]')[0], 'has:attachment')
+  await until(() => text().includes('This account cannot do this search.'))
+  assert.equal(
+    all('button').some((item) => item.textContent === 'Try again'),
+    false,
+  )
+})
+
+test('a selection made as soon as the list opens stays', async () => {
+  server.accounts = [account('a', 'ana@example.com')]
+  server.messages.a = [summary('a', 'a1', 1)]
+  await render()
+
+  await click(await checkbox('Select message: Subject a1'))
+  await act(() => new Promise<void>((resolve) => setTimeout(resolve, 500)))
+  assert.ok(text().includes('1 selected'))
+})
+
 test('nothing is sent until Send, which carries the saved revision and digest', async () => {
   server.accounts = [account('a', 'ana@example.com')]
   server.messages.a = []
@@ -348,6 +414,53 @@ test('nothing is sent until Send, which carries the saved revision and digest', 
   assert.deepEqual(
     ops.find((op) => op.kind === 'send'),
     { kind: 'send', draftId: 'draft-1', revision: 1, digest: 'a'.repeat(64) },
+  )
+})
+
+async function openMessage() {
+  server.accounts = [account('a', 'ana@example.com')]
+  server.messages.a = [summary('a', 'm1', 1)]
+  await render()
+  await click(await until(() => all<HTMLElement>('li button:not([role])').at(-1)))
+}
+
+test('Reply all writes to everyone else and still waits for Send', async () => {
+  await openMessage()
+  await click(await button('Reply all'))
+
+  assert.equal((await field('To')).value, 'Bo Lima <bo@example.com>')
+  assert.equal((await field('Cc')).value, 'caio@example.com')
+  assert.equal((await field('Bcc')).value, '')
+  assert.equal(
+    ops.some((op) => op.kind === 'send'),
+    false,
+  )
+})
+
+test('Forward brings the files, says which stayed out, and still waits for Send', async () => {
+  server.features = ['forward']
+  await openMessage()
+  await click(await button('Forward'))
+  await until(() => text().includes('plan.pdf'))
+  assert.ok(text().includes('were left out: large.zip'))
+  const op = ops.find((item) => item.kind === 'forward')
+
+  assert.equal(op?.kind === 'forward' && op.body.forward, 'm1')
+  assert.equal((await button('Send')).disabled, true)
+  await type(await field('To'), 'dani@example.com')
+  assert.equal((await button('Send')).disabled, false)
+  assert.equal(
+    ops.some((item) => item.kind === 'send'),
+    false,
+  )
+})
+
+test('a server that cannot forward shows no button for it', async () => {
+  await openMessage()
+  await button('Reply all')
+  assert.equal(
+    all('button').some((item) => item.textContent === 'Forward'),
+    false,
   )
 })
 

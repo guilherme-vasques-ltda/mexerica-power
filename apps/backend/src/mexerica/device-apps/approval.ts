@@ -62,16 +62,7 @@ export async function approveDeviceAppCall(
     createdAt,
     expiresAt,
   })
-  rememberCardWords(
-    id,
-    [
-      card.operation,
-      card.item?.title && JSON.stringify(card.item.title),
-      `in ${card.app} on ${card.device}`,
-    ]
-      .filter(Boolean)
-      .join(' '),
-  )
+  rememberCardWords(id, card)
   await publish({
     type: 'tool-input-available',
     toolName: DEVICE_APP_TOOL,

@@ -1,0 +1,14 @@
+<resources>
+    <string name="mexerica_silence_title">Não incomodar</string>
+    <string name="mexerica_silence_help">Continua a receber avisos quando um Bot precisa da sua resposta e sobre a segurança da sua conta. Nada é apagado.</string>
+    <string name="mexerica_silence_pause">Pausar avisos</string>
+    <string name="mexerica_silence_one_hour">1 hora</string>
+    <string name="mexerica_silence_two_hours">2 horas</string>
+    <string name="mexerica_silence_until">Até %1$s</string>
+    <string name="mexerica_silence_by_hand">Até eu desligar</string>
+    <string name="mexerica_silence_paused_until">Avisos em pausa até %1$s.</string>
+    <string name="mexerica_silence_paused_by_hand">Avisos em pausa até voltar a ligá-los.</string>
+    <string name="mexerica_silence_resume">Voltar a avisar agora</string>
+    <string name="mexerica_silence_load_failed">Não foi possível carregar esta definição.</string>
+    <string name="mexerica_silence_save_failed">Não foi possível guardar a definição</string>
+</resources>

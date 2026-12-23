@@ -514,16 +514,52 @@ describe('Devin v3 REST', () => {
     ).toEqual({ id: 'abc123', status: 'unknown' })
     expect(h.calls).toHaveLength(1)
   })
-  test('follow-up uses message field and stop permanently terminates without archive', async () => {
-    const h = harness(session, { ...session, status: 'exit' })
+  test('follow-up uses message field and stop archives, never deletes', async () => {
+    const h = harness(session, { ...session, status: 'suspended', is_archived: true })
     const r: Remote = { id: 'abc123', status: 'waiting' }
 
     await h.devin.followUp!(devinTarget, token, r, 'next', 'req')
     expect(h.calls[0]!.body).toEqual({ message: 'next' })
     expect(h.calls[0]!.url).toEndWith('/sessions/devin-abc123/messages')
     expect((await h.devin.stop!(devinTarget, token, r)).status).toBe('stopped')
-    expect(h.calls[1]!.init.method).toBe('DELETE')
-    expect(h.calls[1]!.url).toEndWith('/sessions/devin-abc123')
+    expect(h.calls[1]!.init.method).toBe('POST')
+    expect(h.calls[1]!.url).toEndWith('/sessions/devin-abc123/archive')
+  })
+  test('a stop is only reported once the archived session sleeps', async () => {
+    const archived = { ...session, is_archived: true }
+    const h = harness(
+      archived,
+      { ...archived, status: 'suspended' },
+      { ...session, status: 'suspended' },
+    )
+    const r: Remote = { id: 'abc123', status: 'running' }
+
+    expect((await h.devin.stop!(devinTarget, token, r)).status).toBe('running')
+    expect((await h.devin.status(devinTarget, token, r, false)).status).toBe('stopped')
+    expect((await h.devin.status(devinTarget, token, r, false)).status).toBe('waiting')
+  })
+  test('a refused archive never falls back to ending the session', async () => {
+    const h = harness(new Response('', { status: 403 }))
+
+    await expect(
+      h.devin.stop!(devinTarget, token, { id: 'abc123', status: 'running' }),
+    ).rejects.toBeInstanceOf(Rejected)
+    expect(h.calls.map((call) => call.init.method)).toEqual(['POST'])
+  })
+  test('a new instruction resumes the same archived session, even if unarchiving is refused', async () => {
+    const archived = { ...session, is_archived: true }
+    const r: Remote = { id: 'abc123', status: 'stopped' }
+
+    for (const last of [session, new Response('', { status: 403 })]) {
+      const h = harness(archived, last)
+      const sent = await h.devin.followUp!(devinTarget, token, r, 'go on', 'req')
+
+      expect(sent).toMatchObject({ id: 'abc123', status: 'running' })
+      expect(h.calls.map((call) => new URL(call.url).pathname.split('/').at(-1))).toEqual([
+        'messages',
+        'unarchive',
+      ])
+    }
   })
   test.each([
     'http://app.devin.ai/sessions/abc123',

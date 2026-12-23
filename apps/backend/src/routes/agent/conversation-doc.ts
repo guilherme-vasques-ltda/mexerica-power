@@ -2,6 +2,7 @@
 import { openInputRequests } from '@/lib/agent/db/pending-decision'
 import { withCostUsd } from '@/lib/agent/model-pricing'
 import { waitingNotes } from '@/lib/agent/waiting-answers'
+import { publicExplanation } from '@/mexerica/question-explain/record'
 import { serializeSessionCheckpoint } from '@/mexerica/session-checkpoint'
 
 import type { ClosedInputRequest } from '@/lib/agent/db/closed-input-requests'
@@ -16,9 +17,13 @@ export function serializeConversationDoc(
     _id,
     runtimeOperation: _runtimeOperation,
     mexericaTaskPlan: _mexericaTaskPlan,
+    mexericaChromeAsks: _mexericaChromeAsks,
     // Sent to the owner as `rewinds` (mexerica/rewind/view.ts).
     mexericaRewinds: _mexericaRewinds,
     mexericaRewoundAt: _mexericaRewoundAt,
+    // Sent per viewer with the read state (mexerica/mark-unread/mark.ts).
+    mexericaUnreadMark: _mexericaUnreadMark,
+    mexericaMemberUnreadMarks: _mexericaMemberUnreadMarks,
     previousRuntimeUrls: _previousRuntimeUrls,
     mexericaPreviousEngine: _mexericaPreviousEngine,
     // Raw ids; the detail route sends them rendered (conversation-timeline.ts).
@@ -35,6 +40,7 @@ export function serializeConversationDoc(
     taskCompletionPendingMerges: _taskCompletionPendingMerges,
     taskCompletionUncertainMerges: _taskCompletionUncertainMerges,
     groupPhoto: _groupPhoto,
+    queueDelivery: _queueDelivery,
     // Send only open requests. Legacy pendingDecision is no longer read or sent.
     pendingDecision: _pendingDecision,
     inputRequests: _inputRequests,
@@ -57,9 +63,20 @@ export function serializeConversationDoc(
       slackMessages: _slackMessages,
       slackPublishPending: _slackPublishPending,
       revision: _revision,
+      explain: _explain,
       ...publicRequest
     }) => publicRequest,
   )
+
+  // Mexerica (MEP-1740): its presence tells an app this server can explain the question.
+  for (const request of open) {
+    const stored = (conversation as ConversationInputRequests).inputRequests?.find(
+      ({ id }) => id === request.id,
+    )
+    const explain = stored && publicExplanation(stored, conversation.botTopicOf)
+
+    if (explain) Object.assign(request, { explain })
+  }
 
   if (open.length > 0) rest.inputRequests = open
   const answeredInChat = (closedInputRequests as ClosedInputRequest[] | undefined)

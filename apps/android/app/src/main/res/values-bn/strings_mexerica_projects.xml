@@ -3,7 +3,7 @@
     <string name="mexerica_projects_title">প্রকল্প</string>
     <string name="mexerica_projects_leave">প্রকল্প ছাড়ুন</string>
     <string name="mexerica_projects_failed">বাঁচাতে পারেনি। আবার চেষ্টা করুন</string>
-    <string name="mexerica_projects_empty">এখনো কোনো প্রকল্প নেই। প্রকল্প টিমের GitHub রিপোজিটরি ও নির্দেশনা একত্র করে।</string>
+    <string name="mexerica_projects_empty">এখনো কোনো প্রকল্প নেই। প্রকল্প টিমের GitHub রিপোজিটরি (প্রতিটির একটি করে ব্রাঞ্চ) ও তার প্রতিটি জবের নির্দেশনা একত্র করে।</string>
     <plurals name="mexerica_projects_repos_count">
         <item quantity="one">%1$dটি রিপোজিটরি</item>
         <item quantity="other">%1$dটি রিপোজিটরি</item>
@@ -17,9 +17,9 @@
     <string name="mexerica_projects_repos">GitHub সংগ্রহস্থল</string>
     <string name="mexerica_projects_no_repos">এখনো কোনো রিপোজিটরি নেই।</string>
     <string name="mexerica_projects_instructions">প্রকল্প নির্দেশাবলী</string>
-    <string name="mexerica_projects_inside">এর ভেতরের কাজ ও Bots</string>
+    <string name="mexerica_projects_inside">এর ভেতরের জব ও Bots</string>
     <string name="mexerica_projects_inside_empty">এই প্রকল্পে এখনো কিছু খোলা হয়নি।</string>
-    <string name="mexerica_projects_new_task">এই প্রকল্পে নতুন কাজ</string>
+    <string name="mexerica_projects_new_task">এই প্রকল্পে নতুন জব</string>
     <string name="mexerica_projects_name">প্রকল্পের নাম</string>
     <string name="mexerica_projects_branch">শাখা</string>
     <string name="mexerica_projects_remove_repo">%1$s সরান</string>
@@ -32,7 +32,7 @@
     <string name="mexerica_projects_create">প্রকল্প তৈরি করুন</string>
     <string name="mexerica_projects_save">সংরক্ষণ করুন</string>
     <string name="mexerica_projects_delete_title">%1$s মুছবেন?</string>
-    <string name="mexerica_projects_delete_body">এর কাজ এবং Bots প্রকল্প ছাড়াই থাকে। ইতিমধ্যে কম্পিউটারে থাকা ক্লোনগুলি মুছে ফেলা হয় না৷</string>
+    <string name="mexerica_projects_delete_body">এর জব এবং Bots প্রকল্প ছাড়াই থাকে। ইতিমধ্যে কম্পিউটারে থাকা ক্লোনগুলি মুছে ফেলা হয় না৷</string>
     <string name="mexerica_projects_bot_menu">প্রকল্প</string>
     <string name="mexerica_projects_bot_title">%1$s-এর প্রকল্প</string>
     <string name="mexerica_projects_none">কোনো প্রকল্প নেই</string>

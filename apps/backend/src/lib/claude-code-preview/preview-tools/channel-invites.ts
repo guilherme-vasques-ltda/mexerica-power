@@ -99,7 +99,7 @@ export function channelInviteToolModule(): PreviewToolModule {
       {
         name: 'channel_invite',
         description:
-          'Invite teammates, or add Bots (the owner’s own or a teammate’s public Bot), to a ' +
+          'Invite teammates, or add the owner’s own Bots, to a ' +
           'group chat this conversation is already in. Cannot be used on a 1-on-1 Bot chat — ' +
           'use channel_create to open a separate group chat instead. Find people and Bots with ' +
           'team_directory first.',
@@ -111,7 +111,7 @@ export function channelInviteToolModule(): PreviewToolModule {
           'List or search the members of this team (id, name, email) and the Bots you can ' +
           'reach them through: each teammate’s public Bots, and all of your owner’s own. Use ' +
           'it to find who to invite, or which Bot to talk to, before channel_create or ' +
-          'channel_invite.',
+          'channel_invite. Only a person can add a teammate’s public Bot to a chat, in the app.',
         inputSchema: toolInputJsonSchema(directory),
       },
     ],

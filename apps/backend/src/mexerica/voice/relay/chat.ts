@@ -2,13 +2,15 @@ import { getConversationWithMessages } from '@/lib/agent/db'
 import { parseMessageMetadata } from '@/lib/agent/message-metadata'
 import { activeRunForSession, conversationTurnInFlight } from '@/lib/agent/run-admission'
 import { listPendingPreviewWaits } from '@/lib/claude-code-preview/decision-waiter'
+
 import { partsToText } from '@/routes/mcp/transcript'
 
 import { voiceApp } from './app-side'
 import { asksOf } from './asks'
 import { followed } from './followed'
+import { STOPPED } from './words'
 
-import type { Ask, AsPerson, Outcome, Said } from './asks'
+import type { Ask, AsPerson, Outcome, Said } from './ask'
 
 /**
  * How the server reaches the conversation and its Bot during a call, without the app: the same
@@ -147,6 +149,16 @@ export function conversationBridge(call: VoiceCall, asPerson: AsPerson): ChatBri
 
 type Stored = { messageId: string; role: string; parts: unknown[]; metadata?: unknown }
 
+/** What a runtime writes at the end of a turn that was cut off. */
+const INTERRUPTED = '*Conversation interrupted*'
+
+/** What the Bot wrote between its tools, apart, and whether it was cut off. */
+const textOf = (parts: unknown[]) =>
+  parts
+    .map((part) => partsToText([part]).replace(INTERRUPTED, `\n\n${STOPPED}`).trim())
+    .filter(Boolean)
+    .join('\n\n')
+
 /** The Bot's text after this message and before the next one anybody sent. */
 export function replyTo(messages: Stored[], messageId: string): string | null {
   const asked = messages.findIndex((message) => message.messageId === messageId)
@@ -156,7 +168,7 @@ export function replyTo(messages: Stored[], messageId: string): string | null {
   const next = after.findIndex((message) => message.role === 'user')
   const texts = (next < 0 ? after : after.slice(0, next))
     .filter((message) => message.role === 'assistant')
-    .map((message) => partsToText(message.parts))
+    .map((message) => textOf(message.parts))
     .filter(Boolean)
 
   return texts.join('\n\n') || null

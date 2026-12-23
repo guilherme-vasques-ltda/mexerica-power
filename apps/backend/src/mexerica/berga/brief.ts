@@ -4,22 +4,18 @@
 // resource), so a revoked or removed source drops out instead of lingering.
 import { ObjectId } from 'mongodb'
 
-import {
-  decisionsDraft,
-  digestDraft,
-  gitDraft,
-  mailDraft,
-  meetingDraft,
-  sourceDraft,
-} from './brief-cards'
-import { digestDay, markDigest, notFound } from './brief-digest'
+import { decisionsDraft, digestDraft, sourceDraft } from './brief-cards'
+import { dailySummary, digestDay, markDigest, notFound } from './brief-digest'
+import { answersFor } from './brief-learning'
+import { answerCard, deliverLater, liveRules, placeCards, undoRule } from './brief-learning-store'
 import { inQuietHours, mayInterrupt, parseBriefUpdate } from './brief-policy'
 import { defaultDeps } from './brief-reads'
+import { signalDraft } from './brief-signal-card'
 import { briefPreferences, briefSignals, readPreferences, setupBriefIndexes } from './brief-store'
 
 import type { BriefPreferences, BriefSource } from './brief-policy'
 import type { BriefScope, BriefSignal } from './brief-store'
-import type { BergaBrief, BergaBriefItem, BriefDeps, Draft } from './brief-types'
+import type { BergaBrief, BergaBriefItem, BriefDeps, Draft, Listed } from './brief-types'
 
 export type {
   BergaBrief,
@@ -31,55 +27,7 @@ export type {
 
 export type BriefOptions = { now?: Date; deps?: Partial<BriefDeps> }
 
-type Listed = Draft & { dismissed: boolean }
-
-/** One signal's card, read again from its source; null when the source no longer vouches. */
-type Reading = {
-  scope: BriefScope
-  preferences: BriefPreferences
-  revisions: Record<BriefSource, number>
-  deps: BriefDeps
-  now: Date
-}
-
-async function signalDraft(
-  signal: BriefSignal,
-  { scope, preferences, revisions, deps, now }: Reading,
-): Promise<Listed | null> {
-  // Consent is checked again: a source turned off shows nothing, even before its cleanup,
-  // and a card written before the last revocation of its source never shows again.
-  if (!preferences[signal.source] || signal.consentRevision !== revisions[signal.source])
-    return null
-  let draft: Draft | null
-
-  if (signal.source === 'git') {
-    const resource = await deps.gitResource(signal, scope)
-
-    draft = resource && gitDraft(signal, resource)
-  } else {
-    const check = await deps.trigger(signal, scope)
-
-    if (check && signal.source === 'calendar') {
-      const prep =
-        signal.kind === 'meeting' && signal.startsAt && deps.meetingPrep
-          ? await deps.meetingPrep(scope).catch(() => undefined)
-          : undefined
-
-      draft = meetingDraft(signal, check, preferences, now, prep)
-    } else {
-      draft = check && mailDraft(signal, check)
-    }
-  }
-  if (!draft) return null
-
-  return {
-    ...draft,
-    ...(signal.sessionId ? { sessionId: signal.sessionId } : {}),
-    dismissed: Boolean(signal.dismissedIds?.includes(draft.id)),
-  }
-}
-
-/** Drops set-aside cards, keeps links the person may open, applies quiet hours and focus. */
+/** Keeps links the person may open, applies quiet hours, focus and silence. */
 async function finalItems(
   drafts: Listed[],
   scope: BriefScope,
@@ -91,16 +39,18 @@ async function finalItems(
   const linked = await deps.ownSessions(scope, [
     ...new Set(drafts.flatMap((draft) => (draft.sessionId ? [draft.sessionId] : []))),
   ])
-  const interruptible = mayInterrupt(preferences, now)
+  const interruptible = mayInterrupt(preferences, now, await deps.silencedUntil(scope.userId))
 
   return drafts
-    .filter((draft) => !draft.dismissed)
-    .map(({ critical, dismissed: _dismissed, sessionId, ...draft }) => ({
-      ...draft,
-      ...(sessionId && linked.has(sessionId) ? { sessionId } : {}),
-      urgent: critical && interruptible,
-      held: critical && !interruptible,
-    }))
+    .map(
+      ({ critical, dismissed: _d, answered: _a, ruleKey, subject: _s, sessionId, ...draft }) => ({
+        ...draft,
+        ...(ruleKey ? { answers: answersFor(draft.kind) } : {}),
+        ...(sessionId && linked.has(sessionId) ? { sessionId } : {}),
+        urgent: critical && interruptible,
+        held: critical && !interruptible,
+      }),
+    )
     .sort(
       (a, b) =>
         Number(b.urgent) - Number(a.urgent) ||
@@ -131,8 +81,6 @@ export async function bergaBrief(
     preferences.digest ? deps.tasks(cleanScope, now) : Promise.resolve(null),
     deps.director(cleanScope, now),
   ])
-  const summary = (day: string) => (tasks ? digestDraft(day, tasks, now) : null)
-  const digest = await digestDay(cleanScope, doc, preferences, Boolean(summary('today')), now)
   const drafts: Listed[] = []
   const reading = { scope: cleanScope, preferences, revisions, deps, now }
 
@@ -141,6 +89,10 @@ export async function bergaBrief(
 
     if (draft) drafts.push(draft)
   }
+  const rules = await liveRules(cleanScope, doc?.learning?.rules ?? [], deps)
+  const placed = placeCards(drafts, rules, dailySummary(doc, preferences, now))
+  const summary = (day: string) => (tasks ? digestDraft(day, tasks, now, placed.later) : null)
+  const digest = await digestDay(cleanScope, doc, preferences, Boolean(summary('today')), now)
   const dismissed = new Set(doc?.dismissedIds ?? [])
   const extra = [
     decisionsDraft(decisions),
@@ -152,11 +104,16 @@ export async function bergaBrief(
   ]
 
   for (const draft of extra)
-    if (draft) drafts.push({ ...draft, dismissed: dismissed.has(draft.id) })
-  const items = await finalItems(drafts, cleanScope, preferences, deps, now)
+    if (draft && !dismissed.has(draft.id)) placed.shown.push({ ...draft, dismissed: false })
+  const [items, later] = await Promise.all([
+    finalItems(placed.shown, cleanScope, preferences, deps, now),
+    finalItems(placed.later, cleanScope, preferences, deps, now),
+  ])
 
   return {
     items,
+    later,
+    learned: placed.learned,
     preferences,
     preferencesSaved: saved,
     sources,
@@ -168,7 +125,8 @@ export async function bergaBrief(
 }
 
 /**
- * Applies one of `{dismissId}`, `{openedId}` or `{preferences}` and returns the brief again.
+ * Applies one of `{dismissId}`, `{openedId}`, `{preferences}`, `{answer}` or `{undoRule}` and
+ * returns the brief again.
  * Turning a source off deletes what it left, so no pending alert of it survives.
  */
 export async function updateBergaBrief(
@@ -201,42 +159,85 @@ export async function updateBergaBrief(
     )
 
     if (off.length) await briefSignals().deleteMany({ ...cleanScope, source: { $in: off } })
+  } else if ('answer' in update) {
+    const card = await cardOf(cleanScope, update.answer.id, options)
+    const deps = { ...defaultDeps, ...options.deps }
+    const ruleCreated = await answerCard(cleanScope, update.answer, card, deps, now)
+    const brief = await bergaBrief(cleanScope, options)
+
+    return ruleCreated ? { ...brief, ruleCreated } : brief
+  } else if ('undoRule' in update) {
+    await undoRule(cleanScope, update.undoRule, now)
   } else if ('openedId' in update) {
     // Opening the summary is the engagement that resets its cadence; other cards need nothing.
     if (update.openedId.startsWith('digest.'))
-      await markDigest(cleanScope, update.openedId, true, now)
+      await actOnDigest(cleanScope, update.openedId, true, options)
   } else {
-    const id = update.dismissId
-
-    if (id.startsWith('s.')) {
-      const hex = id.split('.')[1] ?? ''
-
-      if (!/^[a-f\d]{24}$/u.test(hex)) throw notFound()
-      // Scoped to the person, so an id from someone else's brief matches nothing.
-      const result = await briefSignals().updateOne(
-        { _id: new ObjectId(hex), ...cleanScope },
-        { $addToSet: { dismissedIds: id } },
-      )
-
-      if (!result.matchedCount) throw notFound()
-    } else if (id.startsWith('digest.')) {
-      await markDigest(cleanScope, id, false, now)
-    } else if (['decisions.', 'source.', 'director.'].some((prefix) => id.startsWith(prefix))) {
-      await briefPreferences().updateOne(
-        cleanScope,
-        {
-          $push: { dismissedIds: { $each: [id], $slice: -50 } },
-          $set: { updatedAt: now },
-          $setOnInsert: cleanScope,
-        },
-        { upsert: true },
-      )
-    } else {
-      throw notFound()
-    }
+    await dismiss(cleanScope, update.dismissId, options)
   }
 
   return bergaBrief(cleanScope, options)
+}
+
+function signalId(id: string): ObjectId {
+  const hex = /^s\.([a-f\d]{24})\./u.exec(id)?.[1]
+
+  if (!hex) throw notFound()
+
+  return new ObjectId(hex)
+}
+
+/** The signal's card as it reads now. Scoped, so an id from someone else's brief matches nothing. */
+async function cardOf(scope: BriefScope, id: string, options: BriefOptions) {
+  const now = options.now ?? new Date()
+  const signal = await briefSignals().findOne({
+    _id: signalId(id),
+    ...scope,
+    expiresAt: { $gt: now },
+  })
+
+  if (!signal) return undefined
+  const { preferences, revisions } = await readPreferences(scope)
+  const deps = { ...defaultDeps, ...options.deps }
+
+  return (await signalDraft(signal, { scope, preferences, revisions, deps, now })) ?? undefined
+}
+
+/** The summary told about the cards kept for it: acting on it settles them too. */
+async function actOnDigest(scope: BriefScope, id: string, opened: boolean, options: BriefOptions) {
+  if (!(await markDigest(scope, id, opened, options.now ?? new Date()))) return
+  const { later } = await bergaBrief(scope, options)
+
+  await deliverLater(
+    scope,
+    later.map((item) => item.id),
+  )
+}
+
+async function dismiss(scope: BriefScope, id: string, options: BriefOptions) {
+  if (id.startsWith('s.')) {
+    // Scoped to the person, so an id from someone else's brief matches nothing.
+    const result = await briefSignals().updateOne(
+      { _id: signalId(id), ...scope },
+      { $addToSet: { dismissedIds: id } },
+    )
+
+    if (!result.matchedCount) throw notFound()
+  } else if (id.startsWith('digest.')) {
+    await actOnDigest(scope, id, false, options)
+  } else if (['decisions.', 'source.', 'director.'].some((prefix) => id.startsWith(prefix))) {
+    await briefPreferences().updateOne(
+      scope,
+      {
+        $push: { dismissedIds: { $each: [id], $slice: -50 } },
+        $set: { updatedAt: options.now ?? new Date() },
+        $setOnInsert: scope,
+      },
+      { upsert: true },
+    )
+  } else {
+    throw notFound()
+  }
 }
 
 /** Creates the brief's indexes; the boot calls it once. */

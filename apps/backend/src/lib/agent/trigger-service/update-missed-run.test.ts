@@ -87,3 +87,27 @@ describe('the missed-run marker belongs to the schedule it was raised for', () =
     expect(await edit({ name: 'Renamed' })).toBeUndefined()
   })
 })
+
+describe('stop points', () => {
+  const save = async (stopPoints: string[], actor: Parameters<typeof updateTrigger>[1] = OWNER) => {
+    await updateTrigger(triggerId.toHexString(), actor, { stopPoints })
+
+    return writes[0]
+  }
+
+  afterEach(() => {
+    delete (cronTrigger as { stopPoints?: string[] }).stopPoints
+  })
+
+  test('are kept, and an empty list removes the field', async () => {
+    expect((await save(['Send the email']))?.$set).toMatchObject({ stopPoints: ['Send the email'] })
+    writes.length = 0
+    Object.assign(cronTrigger, { stopPoints: ['Send the email'] })
+    expect((await save([]))?.$unset).toMatchObject({ stopPoints: true })
+  })
+
+  test('the same list writes nothing', async () => {
+    Object.assign(cronTrigger, { stopPoints: ['Send the email'] })
+    expect(await save(['Send the email'])).toBeUndefined()
+  })
+})

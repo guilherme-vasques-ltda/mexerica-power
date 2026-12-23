@@ -4,6 +4,8 @@ import { useContext } from 'react'
 
 import { t } from '../../../i18n'
 import { ConversationRefreshButton } from '../../../mexerica/chat-connect/ConversationRefreshButton'
+import { REPLY_CUT } from '../../../mexerica/cut-reply/continueReply'
+import { CutReplyLine } from '../../../mexerica/cut-reply/CutReplyLine'
 import { interruptionText, openCodeStartText } from '../../../mexerica/turn-failure/interruption'
 import { failureReason, failureText } from '../../../mexerica/turn-failure/reason'
 import { voiceNotRunText } from '../../../mexerica/voice/voice-mark'
@@ -26,9 +28,14 @@ export function TurnInterruptedPartView({ part }: { part: TurnInterruptedPart })
   // Mexerica: a known reason is said in the person's language; the server's own line is the fallback.
   const known = part.reason === 'cancelled' ? 'unknown' : failureReason(part.message, part)
   // The code the server names comes first; its English line is only what an older server sends.
-  const detail = voiceNotRunText(part.code) ?? interruptionDetail(part, known)
+  // A Task that ended without an answer (MEP-1739): the server's line is already in the person's language.
+  const detail =
+    voiceNotRunText(part.code) ??
+    (part.code === 'no_reply' ? part.message : interruptionDetail(part, known))
   const copyText = [HEADLINE[part.reason], detail, part.createdAt].filter(Boolean).join('\n')
   const turnSwitch = useContext(TurnSwitchAgentContext)
+
+  if (part.code === REPLY_CUT) return <CutReplyLine part={part} />
 
   // The agent itself could not run the turn: the row a Bot chat shows, with Switch runtime.
   if (part.cause) {

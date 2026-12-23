@@ -14,18 +14,24 @@ import {
   afterCursor,
   cursorOf,
   inboxContacts,
+  inboxes,
   inboxMessages,
   isDuplicate,
   PAGE_LIMIT,
   parseObjectId,
+  readyInbox,
   wakeFields,
 } from './inbox-docs'
+import { readScope } from './inbox-history'
 import { cleanRetired, inboxIsLive } from './inbox-life'
+import { doneView, pageOf } from './inbox-transcript'
+import { storedView } from './stored-media'
 
-import type { ContactDoc, MessageDoc, WakeRequest } from './inbox-docs'
+import type { ContactDoc, Cursor, ForgottenChat, MessageDoc, WakeRequest } from './inbox-docs'
 import type { LiveInbox } from './inbox-life'
 import type { BotView } from './inbox-history'
 import type { ContactView, MessageView } from './inbox-views'
+import type { MessageMedia } from './transcript-field'
 
 export type MessageNotice = {
   account: string
@@ -36,6 +42,8 @@ export type MessageNotice = {
   fromMe: boolean
   group: boolean
   kind: 'text' | 'other'
+  /** An audio, video, photo or document: its kind and length, never its name or type. */
+  media?: MessageMedia
   timestamp: number
   history?: boolean
 }
@@ -51,7 +59,9 @@ export type NoticeOptions = {
 export type HostMessageContent = {
   text?: string
   senderName?: string
-  media?: import('./transcript-field').MessageMedia
+  media?: MessageMedia
+  /** What its audio or video says, kept on the bot computer. */
+  transcript?: string
 }
 export type HostContentReader = (
   botId: string,
@@ -63,6 +73,7 @@ export type HostContentReader = (
 export type NoticeSentReply = {
   id?: string
   text: string
+  media?: MessageMedia
   at: Date
   stillLive: () => Promise<boolean>
 }
@@ -112,6 +123,7 @@ export function hostInboxNoticeStore(readContent?: HostContentReader) {
           waId: notice.id,
           fromMe: notice.fromMe,
           kind: notice.kind,
+          ...(notice.media ? { media: notice.media } : {}),
           sealed: null,
           at,
           receivedAt: options.history ? at : now,
@@ -125,7 +137,7 @@ export function hostInboxNoticeStore(readContent?: HostContentReader) {
       }
       if (!(await (options.stillLive?.() ?? true)) || !(await inboxIsLive(inboxId))) {
         await inboxMessages().deleteOne({ _id })
-        await dropNoticeIfEmpty(contact._id)
+        await dropNoticeIfEmpty(contact._id, new Date())
 
         return false
       }
@@ -133,11 +145,12 @@ export function hostInboxNoticeStore(readContent?: HostContentReader) {
       return true
     },
 
-    async contacts(botId: string, cursor?: import('./inbox-docs').Cursor) {
+    async contacts(botId: string, cursor?: Cursor, view?: BotView) {
       const inboxId = await liveNoticeInboxId(botId, 0, false)
+      const scope = await readScope(botId, view)
       const docs = inboxId
         ? await inboxContacts()
-            .find({ inboxId, ...afterCursor('lastAt', cursor) })
+            .find({ inboxId, ...scope.contact, ...afterCursor('lastAt', cursor) })
             .sort({ lastAt: -1, _id: -1 })
             .limit(PAGE_LIMIT)
             .toArray()
@@ -150,20 +163,21 @@ export function hostInboxNoticeStore(readContent?: HostContentReader) {
       }
     },
 
-    async messages(botId: string, contactId: string, cursor?: import('./inbox-docs').Cursor) {
+    /** Newest first; null when the contact is not one of this bot's, or not in `view`. */
+    async messages(botId: string, contactId: string, cursor?: Cursor, view?: BotView) {
       const _id = parseObjectId(contactId)
       const inboxId = await liveNoticeInboxId(botId, 0, false)
 
       if (!_id || !inboxId) return null
-      const contact = await inboxContacts().findOne({ _id, inboxId, botId })
+      const scope = await readScope(botId, view)
+      const contact = await inboxContacts().findOne({ _id, inboxId, botId, ...scope.contact })
 
       if (!contact) return null
       const docs = await inboxMessages()
-        .find({ contactId: contact._id, ...afterCursor('at', cursor) })
+        .find({ contactId: contact._id, ...scope.message, ...afterCursor('at', cursor) })
         .sort({ at: -1, _id: -1 })
         .limit(PAGE_LIMIT)
         .toArray()
-      const last = docs.length === PAGE_LIMIT ? docs.at(-1) : undefined
 
       const chatKey = contact.key.startsWith('notice:') ? contact.key.slice(7) : null
       const content =
@@ -175,24 +189,22 @@ export function hostInboxNoticeStore(readContent?: HostContentReader) {
             ).catch(() => new Map<string, HostMessageContent>())
           : new Map<string, HostMessageContent>()
 
-      return {
-        messages: docs.map((doc): MessageView => {
-          const kept = content.get(doc.waId)
+      return pageOf(docs, cursor, (doc): MessageView => {
+        const kept = content.get(doc.waId)
 
-          return {
-            id: doc._id.toHexString(),
-            fromMe: doc.fromMe,
-            by: doc.fromMe ? ((doc as { by?: 'bot' }).by ?? 'phone') : 'contact',
-            ...(doc.delivery ? { delivery: doc.delivery } : {}),
-            kind: doc.kind,
-            text: kept?.text ?? null,
-            senderName: kept?.senderName ?? null,
-            at: doc.at.toISOString(),
-            ...(kept?.media ? { media: kept.media } : {}),
-          }
-        }),
-        next: last ? cursorOf(last.at, last._id) : null,
-      }
+        return {
+          id: doc._id.toHexString(),
+          fromMe: doc.fromMe,
+          by: doc.fromMe ? ((doc as { by?: 'bot' }).by ?? 'phone') : 'contact',
+          ...(doc.delivery ? { delivery: doc.delivery } : {}),
+          kind: doc.kind,
+          text: kept?.text || null,
+          senderName: kept?.senderName ?? null,
+          at: doc.at.toISOString(),
+          ...mediaView(doc, kept),
+          ...(doc.stored ? { stored: storedView(doc.stored) } : {}),
+        }
+      })
     },
 
     async update(
@@ -223,19 +235,22 @@ export function hostInboxNoticeStore(readContent?: HostContentReader) {
       const inboxId = await liveNoticeInboxId(botId, 0, false)
       const contact = _id && inboxId ? await inboxContacts().findOne({ _id, inboxId, botId }) : null
 
-      if (!contact) return false
+      if (!contact || !inboxId) return false
+      // Noted first, so a server that stops halfway still has it deleted on the bot computer.
+      await noteForgotten(inboxId, contact)
       await inboxContacts().deleteOne({ _id: contact._id })
       await inboxMessages().deleteMany({ contactId: contact._id })
 
       return true
     },
 
-    async contact(botId: string, contactId: string) {
+    async contact(botId: string, contactId: string, view?: BotView) {
       const _id = parseObjectId(contactId)
       const inboxId = await liveIdOf(botId)
 
       if (!_id || !inboxId) return null
-      const doc = await inboxContacts().findOne({ _id, inboxId, botId })
+      const scope = await readScope(botId, view)
+      const doc = await inboxContacts().findOne({ _id, inboxId, botId, ...scope.contact })
 
       return doc ? contactView(doc) : null
     },
@@ -250,11 +265,15 @@ export function hostInboxNoticeStore(readContent?: HostContentReader) {
       return doc?.key.startsWith('notice:') ? doc.key.slice(7) : null
     },
 
-    /** The chat a reply goes to, by the notice's key; never an address. */
-    async replyTargetHost(botId: string, contactId: string, inReplyTo?: string) {
+    /** The chat a reply goes to, by the notice's key; never an address, nor one not in `view`. */
+    async replyTargetHost(botId: string, contactId: string, inReplyTo?: string, view?: BotView) {
       const _id = parseObjectId(contactId)
       const inboxId = _id ? await liveIdOf(botId) : null
-      const contact = _id && inboxId ? await inboxContacts().findOne({ _id, inboxId, botId }) : null
+      const scope = await readScope(botId, view)
+      const contact =
+        _id && inboxId
+          ? await inboxContacts().findOne({ _id, inboxId, botId, ...scope.contact })
+          : null
       const chatKey = contact?.key.startsWith('notice:') ? contact.key.slice(7) : null
 
       if (!contact || !chatKey) return null
@@ -264,7 +283,8 @@ export function hostInboxNoticeStore(readContent?: HostContentReader) {
       )
       const quotedId = inReplyTo ? parseObjectId(inReplyTo) : null
       const quoted =
-        quotedId && (await inboxMessages().findOne({ _id: quotedId, contactId: contact._id }))
+        quotedId &&
+        (await inboxMessages().findOne({ _id: quotedId, contactId: contact._id, ...scope.message }))
 
       return {
         contactId: contact._id.toHexString(),
@@ -297,7 +317,8 @@ export function hostInboxNoticeStore(readContent?: HostContentReader) {
           fromMe: true,
           by: 'bot',
           ...(sent.id ? {} : { delivery: 'unknown' as const }),
-          kind: 'text',
+          kind: sent.media ? 'other' : 'text',
+          ...(sent.media ? { media: sent.media } : {}),
           sealed: null,
           at: sent.at,
           receivedAt: now,
@@ -343,6 +364,66 @@ export function hostInboxNoticeStore(readContent?: HostContentReader) {
       const cut = new Date(now.getTime() - days * 86_400_000)
 
       await inboxMessages().deleteMany({ inboxId, receivedAt: { $lt: cut } })
+      for await (const contact of inboxContacts().find({
+        inboxId,
+        marked: false,
+        touchedAt: { $lt: cut },
+      })) {
+        // Not noted as forgotten: the bot computer goes by each message's age, so one that is still
+        // to be handed over when it comes back is never taken for an old one.
+        await dropNoticeIfEmpty(contact._id, cut)
+      }
+    },
+
+    /** The chats still here, by the key the bot computer knows them by. */
+    async chatKeys(botId: string): Promise<string[]> {
+      const inboxId = await liveNoticeInboxId(botId, 0, false)
+      const kept = inboxId
+        ? await inboxContacts()
+            .find({ inboxId, key: /^notice:/ }, { projection: { key: 1 } })
+            .toArray()
+        : []
+
+      return kept.map(({ key }) => key.slice('notice:'.length))
+    },
+
+    /**
+     * The chats still to be deleted on the bot computer, with what came after each was forgotten.
+     * One whose contact is still here is left for later: its deletion has not finished.
+     */
+    async forgotten(botId: string) {
+      const inbox = await inboxes().findOne({ botId, retired: false })
+      const chats: (Pick<ForgottenChat, 'id' | 'at' | 'chatKey'> & {
+        keep: string[]
+        keepChat: boolean
+      })[] = []
+
+      for (const { id, at, contactId, chatKey } of inbox?.forgotten ?? []) {
+        if (await inboxContacts().findOne({ _id: contactId }, { projection: { _id: 1 } })) continue
+        const again = await inboxContacts().findOne({
+          inboxId: inbox!._id,
+          key: `notice:${chatKey}`,
+        })
+        const kept = again
+          ? await inboxMessages()
+              .find({ contactId: again._id }, { projection: { waId: 1 } })
+              .toArray()
+          : []
+
+        chats.push({
+          id,
+          at,
+          chatKey,
+          keep: kept.map(({ waId }) => waId),
+          keepChat: again !== null,
+        })
+      }
+
+      return chats
+    },
+
+    async forgottenThere(botId: string, id: ObjectId): Promise<void> {
+      await inboxes().updateOne({ botId, retired: false }, { $pull: { forgotten: { id } } })
     },
 
     cleanRetired: (now: Date) => cleanRetired(now),
@@ -351,6 +432,34 @@ export function hostInboxNoticeStore(readContent?: HostContentReader) {
 
 export type HostNoticeInbox = ReturnType<typeof hostInboxNoticeStore>
 
+/** A message's media, and its transcript once the bot computer gave the text. */
+function mediaView(
+  doc: MessageDoc,
+  kept: HostMessageContent | undefined,
+): Pick<MessageView, 'media' | 'transcript'> {
+  const found = doc.media ?? kept?.media
+  const field = doc.transcript
+
+  if (!found) return {}
+  const media = { type: found.type, seconds: found.seconds }
+  const language = field?.language ?? null
+
+  // Done, with the computer away: like the message's text, it is just not there now.
+  if (!field || (field.state === 'done' && !kept)) return { media }
+  if (field.state !== 'done') return { media, transcript: { state: field.state, language } }
+
+  return { media, transcript: doneView(kept?.transcript ?? null, language) }
+}
+
+let indexed: Promise<unknown> | undefined
+
+/** Asked once per start; a server whose notices already repeat still takes messages. */
+function readyNotices(): Promise<unknown> {
+  indexed ??= readyInbox().catch(() => console.warn('[mexerica-whatsapp] inbox_index_failed'))
+
+  return indexed
+}
+
 const inboxesCol = () => inboxContacts().db.collection('mexerica_whatsapp_inboxes')
 
 async function liveNoticeInboxId(
@@ -358,6 +467,7 @@ async function liveNoticeInboxId(
   generation = 0,
   create = true,
 ): Promise<ObjectId | null> {
+  await readyNotices()
   const col = inboxesCol()
   const found = await col.findOne(
     { botId, retired: false },
@@ -428,9 +538,21 @@ async function noticeContact(
   return doc
 }
 
-async function dropNoticeIfEmpty(contactId: ObjectId): Promise<void> {
+async function dropNoticeIfEmpty(contactId: ObjectId, before: Date): Promise<void> {
   if (await inboxMessages().findOne({ contactId }, { projection: { _id: 1 } })) return
-  await inboxContacts().deleteOne({ _id: contactId, marked: false })
+  await inboxContacts().deleteOne({ _id: contactId, marked: false, touchedAt: { $lte: before } })
+}
+
+async function noteForgotten(inboxId: ObjectId, contact: ContactDoc): Promise<void> {
+  if (!contact.key.startsWith('notice:')) return
+  const chat = {
+    id: new ObjectId(),
+    at: new Date(),
+    contactId: contact._id,
+    chatKey: contact.key.slice(7),
+  }
+
+  await inboxes().updateOne({ _id: inboxId }, { $push: { forgotten: chat } })
 }
 
 /** The chat hash the host bridge puts on a notice: HMAC of the chat under the host key. */

@@ -180,7 +180,7 @@ export function MailPlaceSelect({
   ]
 
   return (
-    <div className="flex items-center gap-2 px-3 pt-3 @3xl/mail:hidden">
+    <div className="flex items-center gap-2 pt-3 pl-3 pr-[var(--dock-toggle-pad)] @3xl/mail:hidden">
       <AppSelect
         size="sm"
         className="min-w-0 flex-1"

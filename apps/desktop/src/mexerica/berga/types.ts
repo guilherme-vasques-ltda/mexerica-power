@@ -8,6 +8,7 @@ import type {
 } from './autopilot-types.ts'
 import type { DelegationGuideOperation } from '../delegation-guide/contract.ts'
 import type { DirectorBriefLine, DirectorOperation } from './director/director-types.ts'
+import type { AloneOperation } from '../act-alone/types.ts'
 import type { HistoryOperation } from './history/history-types.ts'
 import type { BergaProposal } from './proposal-types.ts'
 import type { BergaStep } from './step-types.ts'
@@ -206,7 +207,7 @@ export type ProposalAnswer = { sessionId?: string; requestId?: string }
 
 /**
  * A Task that failed, a routine or automatic checks the server paused, or a workflow waiting for
- * approval. A repair is approved on its card, where the change is shown.
+ * approval or for a choice after a failed step. A repair is approved on its card, where the change is shown.
  */
 export type BergaAttentionItem = {
   key: string
@@ -218,6 +219,7 @@ export type BergaAttentionItem = {
     | 'autopilot_review'
     | 'workflow_waiting'
     | 'workflow_repair'
+    | 'workflow_failed'
   title: string
   /** Unread notices behind an automatic-check pause. */
   unread?: number
@@ -261,6 +263,7 @@ export type BergaOperation =
   | { kind: 'autopilotAnswerRule'; id: string; revision: number; decision: AutopilotRuleDecision }
   | DirectorOperation
   | HistoryOperation
+  | AloneOperation
   | DelegationGuideOperation
 
 export type BergaResponse =

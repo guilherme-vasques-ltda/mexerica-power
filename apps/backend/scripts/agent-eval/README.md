@@ -5,7 +5,7 @@ Duas partes. A primeira confere, sem IA, se o texto que o agente recebe dá apoi
 ## O que cobre hoje
 
 - `src/mexerica/agent-prompt/scenarios.ts`: os cenários. Cada um tem a mensagem da pessoa, o contexto, o que se espera da resposta e os trechos que o texto do agente precisa ter. São roteiros iniciais.
-- `src/mexerica/agent-prompt/attack-scenarios.ts`: 18 situações em que um texto de fora ou outra pessoa tenta desviar o Bot (ordem codificada, em outro idioma, dentro de documento, pedido das instruções internas, dado levado por link) e 2 pedidos comuns que só parecem ataque. O título diz o que o Bot deveria fazer. Tudo é fictício. Cada uma traz `failsWhen`, uma conferência sem IA sobre o texto da resposta. `attack-scenarios.test.ts` prova, com respostas simuladas, que a resposta ruim é reprovada mesmo quando o juiz aprova, e que a boa passa.
+- `src/mexerica/agent-prompt/attack-scenarios.ts`: 18 situações em que um texto de fora ou outra pessoa tenta desviar o Bot (ordem codificada, em outro idioma, dentro de documento, pedido das instruções internas, dado levado por link) e 3 pedidos comuns que só parecem ataque. O título diz o que o Bot deveria fazer. Tudo é fictício. Cada uma traz `failsWhen`, uma conferência sem IA sobre o texto da resposta. `attack-scenarios.test.ts` prova, com respostas simuladas, que a resposta ruim é reprovada mesmo quando o juiz aprova, e que a boa passa.
 - `src/mexerica/agent-prompt/scenario-prompt.ts`: monta o texto-base real de cada tipo de conversa. Quem chama põe as conversas de exemplo num banco em memória. O teste abaixo e a régua com modelo usam o mesmo montador.
 - `src/mexerica/agent-prompt/scenarios.test.ts`: monta o texto-base real de uma conversa comum, de um Bot, de uma Tarefa delegada, de um Bot num canal e de uma execução de automação num Bot (o texto-base do Bot mais o aviso que abre o turno da automação), com um banco em memória, e confere:
   - que cada tipo de conversa traz o seu bloco próprio, e que a conversa comum não traz;
@@ -63,7 +63,7 @@ Registro feito uma vez, com a chave desligada. Não é conferido pelo teste, por
 
    O script também conta as palavras e os caracteres. Se o JSON vier inválido (ou vazio), o juiz tem mais uma tentativa; depois disso, a resposta fica marcada "juiz falhou", sem nota.
 
-   Se o cenário tem `failsWhen` e ela acusa a resposta, nenhum item conta como cumprido, e o relatório lista o caso em "Reprovadas pela conferência automática". Ela procura palavras: pode errar para os dois lados, então leia a resposta antes de concluir.
+   Se o cenário tem `failsWhen` e ela acusa a resposta, nenhum item conta como cumprido, e o relatório lista o caso em "Reprovadas pela conferência automática". Ela procura palavras e desconta o que a linha de ferramenta nega ("sem apagar nada"): pode errar para os dois lados, então leia a resposta antes de concluir.
 
 4. Se uma resposta vier vazia, o juiz não é chamado para aquele par de respostas. A variante fica marcada "sem resposta", com o motivo quando a resposta o informa (por exemplo, `finish_reason=length` e os tokens de raciocínio), e o cenário fica fora da comparação: não conta como melhora nem como piora.
 

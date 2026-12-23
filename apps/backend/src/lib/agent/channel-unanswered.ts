@@ -2,6 +2,7 @@
 import { randomUUID } from 'node:crypto'
 
 import { logError } from '@/lib/observability'
+import { isPauseNote } from '@/mexerica/turn-pause/actor'
 
 import { ownRead } from './db/bot-guests'
 import { noticeChannelId, unansweredNotice } from './db/channel-notes'
@@ -30,14 +31,19 @@ export const MAX_REMINDERS = 3
  */
 export async function remindUnanswered(
   agent: AgentConversation,
-  woke: readonly Pick<PendingUserMessage, 'id' | 'source' | 'metadata' | 'answers'>[],
+  woke: readonly Pick<PendingUserMessage, 'id' | 'source' | 'metadata' | 'answers' | 'speaksIn'>[],
   finishReason: string | undefined,
   start: StartTurn,
 ): Promise<void> {
   if (finishReason !== 'stop') return
   const { sessionId } = agent
 
-  for (const channelId of new Set(woke.flatMap((m) => wokenBy(m) ?? m.answers?.channelId ?? [])))
+  // Mexerica (MEP-1787): a paused turn's Continue owes the same reply to the chat it came from.
+  for (const channelId of new Set(
+    woke.flatMap(
+      (m) => wokenBy(m) ?? m.answers?.channelId ?? (isPauseNote(m) ? m.speaksIn : undefined) ?? [],
+    ),
+  ))
     await remindOne(agent, channelId, start).catch((error: unknown) => {
       logError('agent.channel.remind_failed', error, {
         channel_id: channelId,
@@ -73,7 +79,7 @@ export async function postedSince(
 const REMINDER_SENDER_PREFIX = 'nuphos:channel-reminder:'
 
 /** channelIdOf: channel-wake re-exports this module, so this cannot import it from there. */
-const wokenBy = (m: Pick<PendingUserMessage, 'source' | 'metadata'>) => {
+export const wokenBy = (m: Pick<PendingUserMessage, 'source' | 'metadata'>) => {
   const id = m.metadata?.sender?.id
 
   if (m.source !== 'agent.resource') return undefined
@@ -137,11 +143,14 @@ async function remindOne(agent: AgentConversation, channelId: string, start: Sta
     agent,
     `${unansweredNotice(channel)}\n\n${post}`,
     'agent.resource',
-    systemSender(
-      `${REMINDER_SENDER_PREFIX}${channelId}`,
-      'Nuphos',
-      `/teams/${channel.teamId}/agent/${channelId}`,
-    ),
+    {
+      ...systemSender(
+        `${REMINDER_SENDER_PREFIX}${channelId}`,
+        'Nuphos',
+        `/teams/${channel.teamId}/agent/${channelId}`,
+      ),
+      postsFrom: newest.index,
+    },
   )
 
   run.catch((error: unknown) => {

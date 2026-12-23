@@ -101,7 +101,7 @@ export function WorkSection({
 
   return (
     <SummarySection
-      title={t('Work')}
+      title={t('Progress|work-section')}
       header={
         <p className="pt-0.5 text-[12px] leading-4 text-tertiary">
           {workStateLabel(view.state)}

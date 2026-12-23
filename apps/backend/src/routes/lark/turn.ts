@@ -129,7 +129,7 @@ export async function executeLarkAgentTurn(args: {
         replyInThread: args.isGroup,
         text:
           pausedTurnKind(outcome.pauseReason) === 'budget-exhausted'
-            ? "This task needs more than one turn — reply in this thread and I'll pick up from where I left off."
+            ? "This job needs more than one turn — reply in this thread and I'll pick up from where I left off."
             : "This turn was interrupted before it finished — reply in this thread and I'll resume.",
       })
     }

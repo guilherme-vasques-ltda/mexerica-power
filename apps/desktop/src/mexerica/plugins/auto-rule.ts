@@ -92,11 +92,17 @@ export function heldText(reason: HeldBy | undefined) {
 }
 
 /** A step the rule interrupted reads in the app's language, not as the server wrote it. */
-export function stepErrorText(step: Pick<Step, 'error' | 'errorCode'>) {
+export function stepErrorText(step: Partial<Step>) {
   if (step.errorCode === 'spend_limit')
     return t('Stopped by your rule: the task passed its spending cap.')
   if (step.errorCode === 'spend_unread')
     return t('Stopped by your rule: the task’s spending could not be confirmed.')
+  if (step.ask)
+    return t(
+      'Mexerica could not confirm whether this work started. Check in the service before you ask for it again.',
+    )
+  if (step.status === 'unknown')
+    return t('The service has not confirmed this work yet. It is never sent again on its own.')
 
   return step.error
 }

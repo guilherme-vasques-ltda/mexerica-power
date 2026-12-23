@@ -62,7 +62,7 @@ test('Restart asks first, and only Update in the dialog restarts', async () => {
     const dialog = dom.document.querySelector('[role="alertdialog"]')
 
     assert.match(dialog?.textContent ?? '', /Update ready/)
-    assert.match(dialog?.textContent ?? '', /Bots and tasks on this computer stop/)
+    assert.match(dialog?.textContent ?? '', /Bots and jobs on this computer stop/)
     const update = [...(dialog?.querySelectorAll('button') ?? [])].find(
       (button) => button.textContent === 'Update',
     )

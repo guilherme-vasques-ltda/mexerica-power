@@ -77,10 +77,12 @@ export type WindowChannelsApi = {
   agentListChannelAgents(channelId: string, teamId: string): Promise<{ agents: ChannelAgent[] }>
   agentGetBotChatPlan(channelId: string, teamId: string): Promise<unknown>
   agentGetWorkPlan(sessionId: string, teamId: string): Promise<unknown>
+  /** `ownerReadsNoticed`: for a teammate's Bot, once the person saw that its owner can read the chat. */
   agentAddChannelAgent(
     channelId: string,
     teamId: string,
     agentSessionId: string,
+    ownerReadsNoticed?: boolean,
   ): Promise<{ agents: ChannelAgent[] }>
   agentRemoveChannelAgent(channelId: string, teamId: string, agentSessionId: string): Promise<void>
   /** The conversations this window is showing: their alerts stay quiet while it is in front. */

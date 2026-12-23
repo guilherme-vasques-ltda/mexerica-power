@@ -8,6 +8,16 @@ import type { BotStorageContext } from '../bot-storage/files'
 import type { DocumentRow, Revision } from './storage'
 import type { Coverage } from './wiki-search'
 
+export type View = number | 'wiki' | undefined
+
+/** The revision a request asks for. */
+export function selected(row: DocumentRow, view: View) {
+  if (view === 'wiki') return row.archived ? undefined : row.published
+  if (view === undefined || view === row.head.version) return row.head
+
+  return row.history.find((v) => v.version === view)
+}
+
 export const readonly = { canManage: false, canEdit: false, canPublish: false }
 
 /** A group whose owner left, seen by the team owner before moving it: title only (MEP-427). */

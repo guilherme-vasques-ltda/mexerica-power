@@ -1,0 +1,14 @@
+<resources>
+    <string name="mexerica_silence_title">ห้ามรบกวน</string>
+    <string name="mexerica_silence_help">คุณจะยังได้รับแจ้งเมื่อ Bot ต้องการคำตอบจากคุณ และเรื่องความปลอดภัยของบัญชี ไม่มีอะไรถูกลบ</string>
+    <string name="mexerica_silence_pause">พักการแจ้งเตือน</string>
+    <string name="mexerica_silence_one_hour">1 ชั่วโมง</string>
+    <string name="mexerica_silence_two_hours">2 ชั่วโมง</string>
+    <string name="mexerica_silence_until">จนถึง %1$s</string>
+    <string name="mexerica_silence_by_hand">จนกว่าฉันจะปิด</string>
+    <string name="mexerica_silence_paused_until">พักการแจ้งเตือนจนถึง %1$s</string>
+    <string name="mexerica_silence_paused_by_hand">พักการแจ้งเตือนจนกว่าคุณจะเปิดอีกครั้ง</string>
+    <string name="mexerica_silence_resume">กลับมาแจ้งเตือนตอนนี้</string>
+    <string name="mexerica_silence_load_failed">โหลดการตั้งค่านี้ไม่ได้</string>
+    <string name="mexerica_silence_save_failed">บันทึกการตั้งค่าไม่ได้</string>
+</resources>

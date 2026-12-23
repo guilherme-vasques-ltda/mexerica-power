@@ -4,7 +4,7 @@
     <string name="entity_schedule">Horario rehegua</string>
     <string name="entity_inbox">Bandeja de entrada</string>
     <string name="entity_bot">Bot</string>
-    <string name="entity_task">Tembiaporã</string>
+    <string name="entity_task">Tembiapo</string>
     <string name="entity_done">Ojejapo</string>
     <string name="entity_overdue">Ohasáma va’ekue</string>
     <string name="entity_active">Activo</string>
@@ -21,7 +21,7 @@
     <string name="entity_unavailable_title">Artículo ndojeguerekóiva</string>
     <string name="entity_unavailable_detail">Ojepe’a térã noñembohasái nendive</string>
     <string name="entity_unavailable">Ndojeguerekói</string>
-    <string name="entity_open_task">Tembiaporã Abierta rehegua</string>
+    <string name="entity_open_task">Eipe’a tembiapo</string>
     <string name="entity_items">Umi mba’e</string>
     <string name="entity_more">+%1$d hetave</string>
 </resources>

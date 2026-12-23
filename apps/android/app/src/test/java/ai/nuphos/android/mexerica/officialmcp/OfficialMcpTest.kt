@@ -4,6 +4,7 @@ import ai.nuphos.android.BuildConfig
 import ai.nuphos.android.R
 import ai.nuphos.android.data.AgentChatApi
 import ai.nuphos.android.data.JsonValue
+import ai.nuphos.android.mexerica.CatalogCard
 import ai.nuphos.android.mexerica.CatalogGridContract
 import kotlinx.coroutines.test.runTest
 import org.junit.After
@@ -35,22 +36,27 @@ class OfficialMcpTest {
     @After fun reset() = OfficialMcpReturns.clear()
 
     @Test fun theProvidersSitInTheirContractCategories() {
-        assertEquals(listOf("titanos", "otto", "visor", "higgsfield", "helium10", "junglescout", "conty", "himetrica", "dinzo"), OfficialMcpContract.KNOWN.map { it.id })
-        assertEquals(listOf("Titanos", "Otto Doti", "Visor Finance", "Higgsfield", "Helium 10", "Jungle Scout", "Conty", "Himetrica", "Dinzo"), OfficialMcpContract.KNOWN.map { it.name })
+        assertEquals(listOf("titanos", "otto", "visor", "higgsfield", "helium10", "junglescout", "conty", "himetrica", "dinzo", "rankagents", "bling"), OfficialMcpContract.KNOWN.map { it.id })
+        assertEquals(listOf("Titanos", "Otto Doti", "Visor Finance", "Higgsfield", "Helium 10", "Jungle Scout", "Conty", "Himetrica", "Dinzo", "Rank Agents", "Bling"), OfficialMcpContract.KNOWN.map { it.name })
         val providers = OfficialMcpContract.KNOWN.map { OfficialMcpProvider(it.id, true, false, null) }
         assertEquals(
             listOf(CatalogGridContract.SALES, CatalogGridContract.SOCIAL, CatalogGridContract.FINANCE, CatalogGridContract.MEDIA,
-                CatalogGridContract.SALES, CatalogGridContract.SALES, CatalogGridContract.SOCIAL, CatalogGridContract.RESEARCH, CatalogGridContract.FINANCE),
+                CatalogGridContract.SALES, CatalogGridContract.SALES, CatalogGridContract.SOCIAL, CatalogGridContract.RESEARCH, CatalogGridContract.FINANCE, CatalogGridContract.RESEARCH, CatalogGridContract.SALES),
             OfficialMcpContract.cards(providers, "").map { it.category })
         assertEquals(listOf("official-mcp:helium10"), OfficialMcpContract.cards(providers, "helium").map { it.slug })
     }
 
     @Test fun eachLogoIsBundled() {
         val root = listOf(File("../mexerica/assets/official-mcp-logos"), File("apps/android/mexerica/assets/official-mcp-logos")).first { it.isDirectory }
-        val initialInsteadOfLogo = setOf("conty", "himetrica", "dinzo")
-        assertEquals(initialInsteadOfLogo, OfficialMcpContract.KNOWN.filter { it.logo == null }.map { it.id }.toSet())
-        OfficialMcpContract.KNOWN.mapNotNull { it.logo }.forEach { assertTrue(it, File(root, it).isFile) }
+        OfficialMcpContract.KNOWN.map { it.logo }.forEach { assertTrue(it, File(root, it).isFile) }
         assertTrue(File(root, "ORIGEM.md").isFile)
+    }
+
+    @Test fun aProviderTheServerHasNotTurnedOnComesAfterTheOnesThatWork() {
+        val providers = listOf(OfficialMcpProvider("conty", false, false, null), OfficialMcpProvider("otto", true, false, null))
+        val merged = CatalogGridContract.merge(listOf("Reddit"), { it }, OfficialMcpContract.cards(providers, ""))
+        assertEquals(listOf("official-mcp:otto", "Reddit", "official-mcp:conty"), merged.map { (it as? CatalogCard)?.slug ?: it })
+        assertFalse(OfficialMcpContract.waiting(OfficialMcpProvider("conty", false, false, OfficialMcpConnection("active", emptyList(), emptyList()))))
     }
 
     @Test fun theListKeepsKnownProvidersAndReadsTheirState() {
@@ -88,6 +94,17 @@ class OfficialMcpTest {
         assertEquals(body["initiator"]?.stringValue, OfficialMcpReturns.waiting()?.initiator)
     }
 
+    @Test fun anAccountThatConnectsOnTheComputerNeverStartsHere() = runTest {
+        fun parse(status: String?) = OfficialMcpContract.parseList(JsonValue.parse(
+            list(row("titanos", status = status).replace("\"broadOnly\"", "\"desktopOnly\":true,\"broadOnly\""))))!!.single()
+        assertEquals(listOf(OfficialMcpAction.Computer, OfficialMcpAction.Computer, OfficialMcpAction.Manage),
+            listOf(null, "reconnect", "active").map { OfficialMcpContract.action(parse(it)) })
+        val fake = Fake { "{}" }
+        assertNull(OfficialMcpModel(fake.api, "team1").start(parse(null), acceptBroad = true))
+        assertTrue(fake.calls.isEmpty())
+        assertEquals(R.string.mexerica_official_mcp_on_computer, OfficialMcpContract.errorText("official_mcp_desktop_only"))
+    }
+
     @Test fun aNarrowProviderNeverSendsTheAcceptance() = runTest {
         val fake = Fake { """{"authorizeUrl":"https://www.titanos.com.br/oauth","expiresAt":"later"}""" }
         OfficialMcpModel(fake.api, "team1").start(OfficialMcpProvider("titanos", true, false, null), acceptBroad = true)
@@ -104,6 +121,7 @@ class OfficialMcpTest {
         assertTrue(OfficialMcpContract.isAuthorizeLink("conty", "https://mcp.appconty.com/authorize"))
         assertTrue(OfficialMcpContract.isAuthorizeLink("himetrica", "https://app.himetrica.com/oauth/authorize"))
         assertTrue(OfficialMcpContract.isAuthorizeLink("dinzo", "https://api.dinzo.com.br/oauth/authorize"))
+        assertTrue(OfficialMcpContract.isAuthorizeLink("rankagents", "https://rankagents.app/oauth/authorize"))
         assertFalse(OfficialMcpContract.isAuthorizeLink("himetrica", "https://api.dinzo.com.br/oauth/authorize"))
     }
 

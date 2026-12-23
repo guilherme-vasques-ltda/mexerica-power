@@ -62,6 +62,8 @@ final class ChannelSession {
     var me: ChatMessage.Sender? { didSet { updateReactionViewer() } }
     /// The posts' reactions as shown, with the viewer's own changes while they save.
     let reactions: MessageReactions
+    /// The Bots here whose turn stopped by itself (Mexerica).
+    let turnPauses: TurnPauses
 
     private let token: String
     private(set) var revision: AgentConversationDetail.ChannelRevision?
@@ -75,6 +77,7 @@ final class ChannelSession {
         self.title = title
         questions = OpenQuestions(token: token, teamId: teamId)
         reactions = MessageReactions(token: token, teamId: teamId, sessionId: channelId)
+        turnPauses = TurnPauses(client: .chat(token: token, teamId: teamId, chatId: channelId), inChat: true)
         // The chat opens on its last read, as a messaging app does; `refresh` reads it again.
         if let detail = NuphosAPI.cachedConversationDetail(token: token, sessionId: channelId) {
             let agents = LaunchCache.chat(Self.agentsName(channelId), token: token)
@@ -98,6 +101,7 @@ final class ChannelSession {
     /// does and polls only while that stream is down. Its questions are polled either way.
     func poll() async {
         reads = 0
+        Task { await turnPauses.read() }
         let (wakes, wake) = AsyncStream.makeStream(of: Wake.self)
         let ticker = Task {
             while !Task.isCancelled {
@@ -116,12 +120,15 @@ final class ChannelSession {
             switch reason {
             case .up:
                 pushed = true
+                Task { await turnPauses.read() }
                 await refresh(force: true)
             case .down: pushed = false
             case .changed:
                 changePending = false
+                Task { await turnPauses.read() }
                 await refresh(force: true)
             case .tick:
+                Task { await turnPauses.read(olderThan: TurnPauses.chatLifetime) }
                 // A pushed chat's posts are read only when it changes; who is here, and its links, still are.
                 await refresh(probe: !pushed)
                 await refreshQuestions()
@@ -218,8 +225,24 @@ final class ChannelSession {
         }
     }
 
+    /// Mexerica (MEP-1743): the last read's messages with the first one's position, and the older ones read to open a post a search found.
+    private var lastRead: (messages: [ChatMessage], first: Int) = ([], 0)
+    @ObservationIgnored private lazy var earlier = EarlierTranscript<ChatMessage>(page: { [token, teamId, channelId] before, limit in
+        try await NuphosAPI.earlierMessages(token: token, teamId: teamId, sessionId: channelId, before: before, limit: limit)
+    })
+    /// The server's read is on screen, not the one this device kept.
+    var fresh: Bool { reads > 0 }
+
+    func reach(_ target: MessageTarget) async -> Reached? {
+        let reached = await earlier.reach(target, tail: { self.lastRead.messages }, base: { self.lastRead.first })
+        stored = earlier.kept.shown(lastRead.messages, base: lastRead.first).compactMap(ChannelPost.init)
+        return reached
+    }
+
     private func apply(_ detail: AgentConversationDetail, agents listed: [ChannelAgent]) {
-        stored = detail.messages.compactMap(ChannelPost.init)
+        lastRead = (detail.messages, detail.messagesFirstIndex ?? 0)
+        earlier.follow(lastRead.messages, base: lastRead.first)
+        stored = earlier.kept.shown(lastRead.messages, base: lastRead.first).compactMap(ChannelPost.init)
         sending = ChannelPost.stillSending(stored: stored, sending: sending)
         sendingUploads = sendingUploads.filter { id, _ in sending.contains { $0.id == id } }
         events = detail.timelineEvents
@@ -465,7 +488,7 @@ final class ChannelSession {
 
     private func deliver(id: String, text: String, reply: ChannelReply?, upload: SendingUpload?,
                          check: (() throws -> Void)? = nil) async throws {
-        var body: [String: JSONValue] = ["text": .string(text), "id": .string(id)]
+        var body: [String: JSONValue] = ["text": .string(text), "id": .string(id), "clientCapabilities": .object(["turnPause": .bool(true)])]
         if let replyId = reply?.id { body["replyTo"] = .string(replyId) }
         if let upload {
             let group = try await SubmissionAdmission.prepare(check: check) {

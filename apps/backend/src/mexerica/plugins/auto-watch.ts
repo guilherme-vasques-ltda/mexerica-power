@@ -16,7 +16,8 @@ export const MAX_MISSES = 3
 /** A step the rule sent with a spending cap, once it left. */
 export const watched = (plan: RecordPlan, index: number, step: Step) =>
   Boolean(plan.sentByRule) && plan.caps?.[index] != null && step.status !== 'sending'
-const live = (step: Step) => step.status === 'running' || step.status === 'waiting'
+/** Uncertain work may be spending too: the cap does not wait for it to be confirmed. */
+const live = (step: Step) => ['running', 'waiting', 'unknown'].includes(step.status)
 
 export const spendInterrupted = (step: Step): step is Step & { errorCode: keyof typeof errors } =>
   step.errorCode === 'spend_limit' || step.errorCode === 'spend_unread'

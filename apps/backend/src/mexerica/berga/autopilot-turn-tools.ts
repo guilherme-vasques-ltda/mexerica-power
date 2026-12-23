@@ -103,7 +103,7 @@ export const OUTSIDE_TOOLS: ReadonlySet<string> = new Set([
   ...['skyberga_show', 'skyberga_act', 'skyberga_browser', 'skyberga_ink'],
   ...['personal_tasks_list', 'personal_task_create', 'personal_people_find'],
   ...['personal_person_create', 'personal_notes_find', 'personal_note_create'],
-  ...['personal_person_update', 'personal_note_update'],
+  ...['personal_person_update', 'personal_note_update', 'local_data'],
   ...[
     'local_cua',
     'local_browser',
@@ -117,6 +117,7 @@ export const OUTSIDE_TOOLS: ReadonlySet<string> = new Set([
   ...['meeting_join', 'meeting_chat', 'meeting_leave', 'bot_files_save', 'bot_files_list'],
   ...['notebook_save', 'notebook_search', 'bot_documents_create', 'bot_documents_patch'],
   ...['web_search', 'web_fetch', 'social_search', 'research_search', 'research_read_page'],
+  ...['image_create', 'device_app', 'mexerica_settings_read', 'mexerica_settings_propose'],
 ])
 
 const MEXERICA_SERVER = 'nuphos-tools'

@@ -122,9 +122,9 @@
     <string name="chats_wake_starting">Iniciando o computador…</string>
     <string name="chats_wake_paused">Pausado</string>
     <string name="chats_wake_failed">Não foi possível acordar o computador.</string>
-    <string name="chat_integration_pick_hint">Escolha uma conta ligada para esta tarefa usar.</string>
-    <string name="chat_integration_owner_hint">Quem é dono da tarefa pode escolher as contas dela.</string>
+    <string name="chat_integration_pick_hint">Escolha uma conta ligada para este trabalho usar.</string>
+    <string name="chat_integration_owner_hint">Quem é dono do trabalho pode escolher as contas deste trabalho.</string>
     <string name="chat_integration_connect_hint_admin">A conta ainda não está ligada? Adicione em Conectores, volte aqui e escolha.</string>
     <string name="chat_integration_connect_hint_member">A conta ainda não está ligada? Peça a um administrador da equipa para adicionar em Conectores, depois volte aqui e escolha.</string>
-    <string name="chats_working_open">Abrir a tarefa</string>
+    <string name="chats_working_open">Abrir o trabalho</string>
 </resources>

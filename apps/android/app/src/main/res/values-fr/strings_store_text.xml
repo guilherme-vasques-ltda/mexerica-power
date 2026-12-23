@@ -26,7 +26,7 @@
     <string name="storetext_models_load_failed">Impossible de charger les paramètres du modèle. Réessayez.</string>
     <string name="storetext_models_change_failed">Impossible de modifier les paramètres du modèle. Réessayez.</string>
     <string name="storetext_models_apply_failed">Impossible d’appliquer les paramètres du modèle. Réessayez ou annulez les modifications en attente.</string>
-    <string name="storetext_runtime_selected">Environnement d’exécution sélectionné pour les nouvelles tâches. L’enregistrement ne confirme pas que le fournisseur est prêt.</string>
+    <string name="storetext_runtime_selected">Environnement d’exécution sélectionné pour les nouveaux travaux. L’enregistrement ne confirme pas que le fournisseur est prêt.</string>
     <string name="storetext_runtime_signin_maybe_started">La connexion a peut-être démarré. Consultez son état enregistré avant de recommencer.</string>
     <string name="storetext_runtime_signin_other_saved">Une autre connexion est enregistrée. Cette tentative ne peut ni l’envoyer ni l’annuler.</string>
     <string name="storetext_runtime_signin_invalid_answer">Saisissez une réponse valide pour l’étape de connexion en cours.</string>

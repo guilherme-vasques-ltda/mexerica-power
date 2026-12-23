@@ -180,7 +180,7 @@ function parseAutoBounds(
   const rem = raw.autoSendsRemainingToday
   const autoSendsRemainingToday =
     typeof rem === 'number' && Number.isSafeInteger(rem) && rem >= 0
-      ? rem
+      ? Math.min(rem, dailyAutoSendLimit)
       : Math.max(0, dailyAutoSendLimit - autoSendsToday)
 
   return {

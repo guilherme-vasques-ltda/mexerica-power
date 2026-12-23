@@ -195,6 +195,7 @@ export const portableSchemas = {
       cronExpression: text.optional(),
       timeZone: text.optional(),
       messageTemplate: text,
+      stopPoints: z.array(text).optional(),
       expiresAt: date.optional(),
       minIntervalSeconds: z.number().optional(),
       payloadFilters: z.unknown().optional(),

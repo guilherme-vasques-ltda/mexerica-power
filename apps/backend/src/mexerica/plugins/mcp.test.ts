@@ -261,6 +261,30 @@ describe('Paradev native adapter', () => {
     expect('followUp' in adapter).toBe(false)
     expect('stop' in adapter).toBe(false)
   })
+  test.each([
+    ['working', 'running'],
+    ['needs_input', 'waiting'],
+    ['idle', 'unknown'],
+    [null, 'unknown'],
+  ] as const)(
+    'a wait that fails on a workspace that says %s reads as %s',
+    async (agentStatus, status) => {
+      const h = harness((call) => {
+        if (call.name === 'agents_wait') throw new Error('timed out')
+
+        return { id: workspaceId, agentStatus }
+      })
+
+      expect(
+        await createParadevAdapter(h.transport).status(
+          hostTarget,
+          apiKey,
+          { id: workspaceId, runId: 'chat:s1', status: 'running' },
+          false,
+        ),
+      ).toEqual({ id: workspaceId, runId: 'chat:s1', status })
+    },
+  )
   test('cloud machine awake is not evidence that an agent finished', async () => {
     const h = harness(() => ({ id: workspaceId, status: 'awake', agentStatus: null }))
 

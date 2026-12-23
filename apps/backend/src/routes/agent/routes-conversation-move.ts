@@ -113,6 +113,14 @@ agent.post('/conversations/:sessionId/runtime', async (c) => {
     })
     .strict()
     .parse(await c.req.json())
+
+  // As on /agent/devices: only the person gives someone use of their computer.
+  if (body.grantComputerUse && (c.get('agentRun') || c.get('cliToken')?.kind === 'agent'))
+    throw new AppError(
+      403,
+      'cli_token_forbidden',
+      'A bot or job cannot give teammates use of a computer.',
+    )
   const { conversation, userId } = await ownedConversation(c, body.teamId)
   const gap = body.grantComputerUse
     ? await participantsLosingReply(conversation, userId, body.runtimeId)

@@ -8,7 +8,7 @@
     <string name="mexerica_tool_searching_files">Searching files</string>
     <string name="mexerica_tool_opening_page">Opening a web page</string>
     <string name="mexerica_tool_searching_web">Searching the web</string>
-    <string name="mexerica_tool_running_subtask">Running a subtask</string>
+    <string name="mexerica_tool_running_subtask">Running a helper job</string>
     <string name="mexerica_tool_updating_todos">Updating the to-do list</string>
     <string name="mexerica_tool_using_tool">Using a tool</string>
 

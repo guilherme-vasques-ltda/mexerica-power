@@ -3,6 +3,7 @@ import { ObjectId } from 'mongodb'
 import { db } from '@/lib/db'
 import { AppError } from '@/lib/errors'
 import { getTeamMembership } from '@/lib/identity'
+import { tokenTeamFilter } from '@/lib/identity/token-team-scope'
 
 import { getConversationBySessionId } from './db'
 import { isTimeZone, parseDueAt } from './reminder-time'
@@ -33,6 +34,8 @@ export type Reminder = {
   kind?: ReminderKind
   /** Who scheduled a task: its owner, or the conversation itself with its own token. */
   createdBy?: 'owner' | 'conversation'
+  /** Mexerica: the conversation scheduled it in a turn its owner did not ask for. */
+  askedByOthers?: true
   status: ReminderStatus
   /** When a `task` was accepted by its conversation. It is never dispatched again. */
   dispatchedAt?: Date
@@ -103,6 +106,8 @@ type CreateReminder = {
   kind?: ReminderKind
   /** The authenticated conversation when an agent is the caller. It may only act on itself. */
   callerSessionId?: string
+  /** Mexerica (MEP-1791): room for a text the server itself wrote. A request never sets it. */
+  maxText?: number
 }
 
 /** Who is asking: the owner, narrowed to one conversation when an agent conversation is. */
@@ -130,9 +135,10 @@ export async function createReminder(
   now = new Date(),
 ): Promise<{ reminder: Reminder; created: boolean }> {
   const text = input.text.trim()
+  const maxText = input.maxText ?? MAX_TEXT
 
-  if (!text || text.length > MAX_TEXT)
-    throw new AppError(400, 'invalid_request', `text must be 1-${String(MAX_TEXT)} characters`)
+  if (!text || text.length > maxText)
+    throw new AppError(400, 'invalid_request', `text must be 1-${String(maxText)} characters`)
   if (input.timeZone && !isTimeZone(input.timeZone))
     throw new AppError(400, 'invalid_request', 'timeZone must be an IANA time zone name')
   const dueAt = parseDueAt(input.dueAt, input.timeZone)
@@ -157,6 +163,9 @@ export async function createReminder(
   const conversation = await ownConversation(input.userId, sessionId, input.teamId)
 
   if (!conversation) throw new AppError(404, 'not_found', 'Conversation not found')
+  const { askedByOwner } = await import('@/mexerica/chrome-extension/asker')
+  const askedByOthers =
+    Boolean(input.callerSessionId) && !(await askedByOwner({ userId: input.userId, sessionId }))
   const reminder: Reminder = {
     _id: new ObjectId(),
     userId: input.userId,
@@ -169,6 +178,7 @@ export async function createReminder(
       ? {
           kind: input.kind,
           createdBy: input.callerSessionId ? ('conversation' as const) : ('owner' as const),
+          ...(askedByOthers ? { askedByOthers } : {}),
         }
       : {}),
     status: 'pending',
@@ -183,10 +193,23 @@ export async function createReminder(
 
     return { reminder, created: true }
   } catch (error) {
+    const tokenTeam = tokenTeamFilter(undefined)
     const existing = input.dedupeKey
-      ? await reminders().findOne({ userId: input.userId, dedupeKey: input.dedupeKey })
+      ? await reminders().findOne({
+          userId: input.userId,
+          dedupeKey: input.dedupeKey,
+          ...(tokenTeam ? { teamId: tokenTeam } : {}),
+          ...(input.callerSessionId ? { sessionId: input.callerSessionId } : {}),
+        })
       : null
 
+    // The key belongs to a reminder this token or conversation may not see.
+    if (
+      !existing &&
+      (tokenTeam || input.callerSessionId) &&
+      (error as { code?: unknown }).code === 11000
+    )
+      throw new AppError(409, 'dedupe_key_in_use', 'dedupeKey is already in use; choose another')
     if (!existing) throw error
 
     return { reminder: existing, created: false }
@@ -216,11 +239,13 @@ export async function listReminders(
 }
 
 export async function getReminder(scope: ReminderScope, id: string): Promise<Reminder> {
+  const tokenTeam = tokenTeamFilter(undefined)
   const found = ObjectId.isValid(id)
     ? await reminders().findOne({
         ...notACheck,
         _id: new ObjectId(id),
         userId: scope.userId,
+        ...(tokenTeam ? { teamId: tokenTeam } : {}),
         ...(scope.sessionId ? { sessionId: scope.sessionId } : {}),
       })
     : null

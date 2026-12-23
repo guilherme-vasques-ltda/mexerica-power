@@ -30,10 +30,12 @@ import { BotTopicPromptUnavailable } from '@/lib/instructions/prompt'
 import { renderStoredMessage, storedMessageBody } from '@/mexerica/stored-message-text'
 import { personsOwnTurn } from '@/mexerica/turn-human'
 import { inTurnLanguage } from '@/mexerica/transfer-conversation'
+import { withStopPoints } from '@/mexerica/stop-points/prompt'
 import { withUnattendedRun } from '@/mexerica/agent-prompt/unattended'
 import { beginCompactionTurn } from '@/mexerica/auto-compaction/active-turn'
 import { coordinationOnlyFor } from '@/mexerica/berga/full-access'
 import { loadBergaContinuity } from '@/mexerica/berga/history'
+import { openNewsTurn } from '@/mexerica/news-only/turn'
 import { isBerga, isBergaSession } from '@/mexerica/berga/marker'
 import { withoutQuestionIds } from '@/mexerica/berga/prompt'
 import { resolveTurnReply, takenWithReply as reply } from '@/mexerica/chat-connect-reply'
@@ -47,7 +49,10 @@ import { nativeChatGrant } from '@/mexerica/engine/topic-turn'
 import { IDLE_COMPACTION_SOURCE } from '@/mexerica/idle-compaction/policy'
 import { brandForModel, brandServerText } from '@/mexerica/model-brand'
 import { modelContextText } from '@/mexerica/model-context'
+import { stampChromeAsk } from '@/mexerica/chrome-extension/asker'
+import { ownRequestOf } from '@/mexerica/own-request/own-request'
 import { settleOwnerRequest, turnQueue } from '@/mexerica/owner-typed'
+import { continuedChatPost } from '@/mexerica/turn-pause/chat'
 import { withSpokenRequest } from '@/mexerica/voice/relay/spoken-note'
 import { resumedInputs } from '@/mexerica/turn-human'
 import { withReactionsContext } from '@/mexerica/reactions/turn-note'
@@ -210,7 +215,7 @@ export async function persistPreviewTurnContext(
     const fromResource =
       channelId && source?.channelPost?.id
         ? { channelId, messageId: source.channelPost.id }
-        : undefined
+        : await continuedChatPost(args, incoming)
     const notebookSource =
       ownerRequestId && isDirectTaskTurn(args, 0)
         ? { messageId: ownerRequestId }
@@ -240,6 +245,7 @@ export async function persistPreviewTurnContext(
         : {}),
       ...(args.localToolsEnabled ? { localTools: true } : {}),
       ...(args.secretCardEnabled ? { secretCard: true } : {}),
+      ...(args.actionUndo ? { actionUndo: true } : {}),
       ...(args.chartTypes?.length ? { chartTypes: args.chartTypes } : {}),
       ...(args.uiCatalog?.length ? { uiCatalog: args.uiCatalog } : {}),
       ...(args.diagramId ? { diagramId: args.diagramId } : {}),
@@ -260,6 +266,10 @@ export async function persistPreviewTurnContext(
 
 export type PreparedPreviewTurn = {
   publicSearchRevision?: string
+  /** Mexerica (MEP-1768): only automations that speak when there is news started it. */
+  newsTurn?: boolean
+  /** Mexerica: the owner, when this turn is their own request (own-request.ts). */
+  ownRequest?: string
   memory: PreviewTurnMemory | null
   personalMemory?: ReturnType<typeof personalMemoryForTurn>
   systemPrompt: string | undefined
@@ -409,6 +419,20 @@ export async function preparePreviewTurn(
   if (carried.some(searchNotice)) throw publicSearchUnavailable()
   const delivered = [...deliveredInputs, ...carried]
 
+  await stampChromeAsk(
+    {
+      sessionId,
+      teamId,
+      turnKey: requestId,
+      userId,
+      resumed: Boolean(args.resume),
+      channelIds: args.run.channelIds,
+    },
+    delivered,
+  ).catch((err: unknown) => {
+    traceAgentChatError('agent.chat.chrome_ask.error', err, args.run.trace, {})
+  })
+
   // Mexerica: BERGA's intent, open requests and done actions survive a provider change.
   const continuity = await loadBergaContinuity({
     conversation: conversation?.userId === actorUserId ? conversation : null,
@@ -422,6 +446,9 @@ export async function preparePreviewTurn(
           inputs.flatMap((m) => m.parts),
           { teamId, userId: actorUserId, sessionId },
         ).catch(inTurnLanguage(args.locale))
+  const newsTurn =
+    !args.resume &&
+    (await openNewsTurn({ sessionId, teamId, turnKey: requestId }, args.origin, delivered))
   // Mexerica: BERGA never reads a question's internal id, which it would repeat to the person.
   const forModel = (value: string) => (berga ? withoutQuestionIds(value) : value)
   const { lead, text } = turnPrompt({
@@ -431,7 +458,15 @@ export async function preparePreviewTurn(
       ...args,
       turnContext: brandForModel(
         await withPageContext(
-          withSpokenRequest(withUnattendedRun(args.turnContext, args.origin, delivered), delivered),
+          withSpokenRequest(
+            withUnattendedRun(
+              await withStopPoints(args.turnContext, delivered),
+              args.origin,
+              delivered,
+              newsTurn,
+            ),
+            delivered,
+          ),
           {
             ...args,
             coordinationOnly,
@@ -448,6 +483,8 @@ export async function preparePreviewTurn(
   })
 
   return {
+    ...(newsTurn ? { newsTurn } : {}),
+    ownRequest: ownRequestOf(args, delivered),
     memory,
     personalMemory: personalMemoryForTurn(
       args,

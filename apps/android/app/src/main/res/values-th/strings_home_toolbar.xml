@@ -5,7 +5,7 @@
     <string name="home_toolbar_choose_team">เลือกทีม</string>
     <string name="home_toolbar_create">สร้าง</string>
     <string name="home_toolbar_new_bot">บอทใหม่</string>
-    <string name="home_toolbar_new_task">งานใหม่</string>
+    <string name="home_toolbar_new_task">ภารกิจใหม่</string>
     <string name="home_toolbar_account">บัญชี</string>
     <string name="home_toolbar_close_workspace">ปิด</string>
     <string name="home_toolbar_add_computer">เพิ่มคอมพิวเตอร์</string>

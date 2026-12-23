@@ -5,14 +5,15 @@ Installed from **Plugins → WhatsApp** (`whatsapp-bridge`), which runs as a sep
 - **Important warning:** this is **not** an official Meta/WhatsApp Business API integration. Mexerica shows a mandatory risk notice recommending a **dedicated phone number** for your Bot.
 - **Two run modes:**
   - **Server mode:** bridge talks to the backend over a local Unix socket; session is encrypted in MongoDB with AES-256-GCM.
-  - **Host mode (on the Bot's computer):** Desktop or CLI runs the bridge locally over stdio; session and inbox stay local and sealed on that computer, sending only HMAC chat keys to the server.
+  - **Host mode (on the Bot's computer):** Desktop or CLI runs the bridge locally over stdio; session and inbox stay local and sealed on that computer, sending the server HMAC chat keys and, for media, its kind, length and size. Received files go to the Bot's storage when storage is on.
 - **Pairing:** QR code or pairing code.
 - **Cautious defaults per Bot (`Bot settings → WhatsApp`):**
   - Wake mode: **`on-demand`** (options: `on-demand`, `each-message`, or `interval` 15–1,440 min, default 60).
   - Power: **`view`** (read-only; options: `view`, `reply-direct`, `reply-groups`).
   - Send mode: **`ask`** (always asks your approval before sending; option: `auto`).
-  - Inbox retention: **7, 30 (default), or 90 days**. Recent history import is only readable by the Bot if explicitly enabled.
-  - Audio/video transcription: saved sealed directly onto the incoming message.
+  - Inbox retention: **7, 30 (default), or 90 days**. Recent history import is only readable by the Bot if explicitly enabled. In host mode, no message is deleted for its age until the owner picks one of the three on iPhone or Android; a deleted conversation and messages past the retention are deleted on the Bot's computer too, once it is on and its WhatsApp component is up to date.
+  - Audio/video transcription: saved sealed directly onto the incoming message. In host mode the text stays on the Bot's computer and shows while that computer is on; if it is off for over an hour after the audio arrives, the transcription ends as failed.
+  - Sending files (host mode): in its own conversation with you, the Bot can send a photo, video, audio or document kept in its **Files** to a marked contact, under the same power, send mode and pace settings as text. Server mode and replies the Bot starts on its own when a message wakes it stay text only.
 - **Built-in send rate limits:** wait **20 s** after the contact's last message (0–600 s), max **3 replies/min** (1–20), **30 s** gap per contact (0–3,600 s), **10 s** gap across all chats (0–600 s).
 
 ## Meeting Bots (Recall.ai)
@@ -20,7 +21,7 @@ Configured by a team Admin under **Settings → General → Meeting bots** (BYOK
 - **Regions:** `us-west-2` (default), `us-east-1`, `eu-central-1`, `ap-northeast-1`.
 - **Real-time transcription:** **Deepgram (`nova-3`)** with `multi` language (covers 9 of 10 app languages; Traditional Chinese `zh-TW` requires setting `zh-TW` explicitly) or `recallai`. Optional separate speaker streams.
 - **Default limits:** waiting room timeout **5 min**, empty call timeout **5 min**, max meeting duration **2 hours**, **1 concurrent meeting bot per team**, up to **20 meeting bots per team per 24 h**.
-- **Reading your meetings from another AI app:** an AI app connected to Mexerica with **your own key** can list your meeting bots, see a meeting's speakers and read its transcript page by page (read only). It sees only meetings you started in that team; keys of a Bot or of a task cannot read them. Transcripts are kept for **90 days**.
+- **Reading your meetings from another AI app:** an AI app connected to Mexerica with **your own key** can list your meeting bots, see a meeting's speakers and read its transcript page by page (read only). It sees only meetings you started in that team; keys of a Bot or of a job cannot read them. Transcripts are kept for **90 days**.
 - **Joining a meeting via Berga:** Berga checks the Bot's `meetingJoin` status and points you to the Bot's direct chat so you approve the meeting card yourself — Berga does not delegate joining directly.
 
 ## Other Channels

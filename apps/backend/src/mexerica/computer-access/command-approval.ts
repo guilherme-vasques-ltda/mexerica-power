@@ -13,6 +13,7 @@ import { activeRunForSession, runChannels } from '@/lib/agent/run-admission'
 import { pickDevice } from '@/lib/agent/tools-skilled/local-tools'
 import { TRIGGER_SENDER_PREFIX } from '@/lib/agent/trigger-missed-runs'
 import { wokenInOwnerBotChat } from '@/lib/claude-code-preview/owner-bot-chat'
+import { inDelegatedTask } from '@/mexerica/command-guard/delegated'
 import {
   SHOWN_COMMAND_CHARS,
   TOO_LONG,
@@ -26,8 +27,10 @@ import {
 } from '@/mexerica/command-guard/reflection'
 
 import { askChatCardOutcome, defaultAccessCardDeps } from './access-card'
+import { askedUnanswered, keepUnanswered } from './unanswered-commands'
 
 import type { LocalExecDevice } from '@/lib/agent/tools-skilled/local-tools'
+import type { Outward } from '@/mexerica/command-guard/outward'
 import type { ReflectionAttempt, ReflectionTurn } from '@/mexerica/command-guard/reflection'
 
 /** Agents that send a permission request for each Mexerica tool call. Any other, or none known, is asked here. */
@@ -44,12 +47,15 @@ export type CommandApproval = (
   /** A destructive command: asked for even with Full Access. */
   catastrophic?: boolean,
   reflect?: ReflectionAttempt,
+  /** Sends work out or opens a secret: asked for in a delegated Task even with Full Access. */
+  outward?: Outward,
 ) => Promise<string | null>
 
 export type CommandApprovalDeps = {
   bypass: (conversationId: string, userId: string) => Promise<boolean>
   ask: typeof askChatCardOutcome
   reflect?: typeof commandReflection
+  delegated?: typeof inDelegatedTask
   /**
    * When the running turn answers its owner's own chat with this Bot: null otherwise, and
    * the schedule's name when a scheduled Trigger's post in that chat woke it.
@@ -114,6 +120,7 @@ export async function runInOwnerBotChat(
 export const defaultCommandApprovalDeps: CommandApprovalDeps = {
   bypass: getSessionBypass,
   reflect: commandReflection,
+  delegated: inDelegatedTask,
   ask: (ctx, card) =>
     askChatCardOutcome(ctx, card, { ...defaultAccessCardDeps, timeoutMs: COMMAND_CARD_WAIT_MS }),
   ownerBotChat: (conversationId, ownerUserId) => runInOwnerBotChat(conversationId, ownerUserId),
@@ -123,30 +130,12 @@ export const defaultCommandApprovalDeps: CommandApprovalDeps = {
 export const COMMAND_CARD_WAIT_MS = 45_000
 
 export { SHOWN_COMMAND_CHARS, TOO_LONG }
+export { UNANSWERED_KEPT, unansweredCount } from './unanswered-commands'
 
 export const NOT_APPROVED = 'Not run: the command was not approved in the conversation.'
 export const NOT_ANSWERED = `Not run: the approval did not arrive in time (${String(COMMAND_CARD_WAIT_MS / 1000)} s). The card remains open for a late reply. Tell the person they can still answer it, and do not ask again in this turn.`
 export const NOT_ANSWERED_UNATTENDED = `Not run: nobody approved the command in time (${String(COMMAND_CARD_WAIT_MS / 1000)} s). Do not ask for it again in this turn: tell the person they can still answer the card in the chat.`
 
-/** Commands an automatic turn already asked for without an answer, so it does not ask again. */
-const unanswered = new Map<string, number>()
-const UNANSWERED_KEPT_MS = 30 * 60_000
-
-/** At most this many are kept; the oldest goes first. */
-export const UNANSWERED_KEPT = 500
-
-/** How many unanswered commands this replica remembers, for tests. */
-export function unansweredCount(): number {
-  return unanswered.size
-}
-
-function askedUnanswered(key: string): boolean {
-  const now = Date.now()
-
-  for (const [entry, at] of unanswered) if (now - at > UNANSWERED_KEPT_MS) unanswered.delete(entry)
-
-  return unanswered.has(key)
-}
 export const UNATTENDED_REFUSAL =
   'Not run: commands on a computer need approval in the conversation, and nobody is here to give it in this automatic turn.'
 
@@ -163,10 +152,20 @@ export function commandApproval(
   const alwaysAsk = agentRuntime !== undefined && SHELL_DENIED.has(agentRuntime)
   const turnKey = turn.turnKey ?? randomUUID()
 
-  return async (device, action, justification, protectedCard, catastrophic, reflect) => {
+  return async (device, action, justification, protectedCard, catastrophic, reflect, outward) => {
     const owner = turn.conversationOwnerUserId ?? turn.userId
+    // Unknown counts as delegated: the worst it costs is one card.
+    const asksOutward =
+      outward !== undefined &&
+      turn.human !== true &&
+      ((await deps.delegated?.(turn.sessionId).catch(() => true)) ?? false)
+
+    if (asksOutward && !catastrophic && outward.advice) return outward.advice
     const bypass =
-      !alwaysAsk && !catastrophic && (await deps.bypass(turn.sessionId, owner).catch(() => false))
+      !alwaysAsk &&
+      !catastrophic &&
+      !asksOutward &&
+      (await deps.bypass(turn.sessionId, owner).catch(() => false))
 
     if (bypass && !reflect) return null
     if (action.length > SHOWN_COMMAND_CHARS) return TOO_LONG(action.length)
@@ -217,11 +216,7 @@ export function commandApproval(
 
     if (outcome === 'approved') return null
     if (outcome !== 'unanswered') return NOT_APPROVED
-    unanswered.set(repeatKey, Date.now())
-    for (const oldest of unanswered.keys()) {
-      if (unanswered.size <= UNANSWERED_KEPT) break
-      unanswered.delete(oldest)
-    }
+    keepUnanswered(repeatKey)
 
     return attended ? NOT_ANSWERED : NOT_ANSWERED_UNATTENDED
   }
@@ -283,7 +278,8 @@ export function gateComputerTools(
               justification,
               name === 'vault_get',
               guard.catastrophic,
-              ...(reflection ? [reflection] : []),
+              reflection,
+              guard.outward,
             )
 
             const reviewReceipt = reflection?.offered

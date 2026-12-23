@@ -5,6 +5,8 @@ import { ChevronRight, ShieldCheck, Terminal, Wrench } from 'lucide-react'
 import { useContext, useState } from 'react'
 
 import { t } from '../../../i18n'
+import { readActed } from '../../../mexerica/act-alone/acted'
+import { ActedLine } from '../../../mexerica/act-alone/ActedLine'
 import { detailsInput } from '../../../mexerica/chat/approval-copy'
 import { readCreatedItem } from '../../../mexerica/chat/created-item'
 import { CreatedItemLine } from '../../../mexerica/chat/CreatedItemLine'
@@ -98,6 +100,10 @@ export function ToolPartView({
   const created = part.state === 'output-available' && readCreatedItem(part.toolName, part.output)
 
   if (created) return <CreatedItemLine item={created} />
+  // Mexerica: a new name or face set without asking reads as one line too, with its undo (MEP-1707).
+  const acted = part.state === 'output-available' && readActed(part.toolName, part.output)
+
+  if (acted) return <ActedLine item={acted} />
 
   return (
     <div className="text-[12.5px]" data-tool-call-id={part.toolCallId}>

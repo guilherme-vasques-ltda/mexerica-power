@@ -34,4 +34,5 @@
     <string name="mx_server_error_timeout">El servidor tardó demasiado en responder. Inténtalo de nuevo.</string>
     <string name="mx_server_error_unreachable">No se pudo contactar con el servidor. Inténtalo de nuevo.</string>
     <string name="mx_server_error_credential_key_unavailable">El almacenamiento seguro no está disponible en este servidor. Avisale a quien lo administra.</string>
+    <string name="mx_server_error_owns_shared_team">Sos propietario de un equipo en el que hay otras personas. Primero sacalas en Miembros o eliminá el equipo en Configuración → General, en la computadora. Después volvé a pedir que se elimine tu cuenta.</string>
 </resources>

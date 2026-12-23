@@ -10,6 +10,7 @@ import { Sandbox } from '@insforge/instabox-sdk'
 
 import { AppError } from '@/lib/errors'
 import { logError, logEvent } from '@/lib/observability'
+import { DEFAULT_IDLE_MINUTES } from '@/mexerica/box-idle/policy'
 import { requireTeamAccount } from '@/mexerica/box-team-account'
 import { protectBox } from '@/mexerica/vault-readers'
 
@@ -94,7 +95,7 @@ export async function createBox(
       provider: 'instabox' as const,
       ...account,
       createdBy: userId,
-      ...(accountId ? {} : { vcpus: size.vcpus }),
+      ...(accountId ? { idleMinutes: DEFAULT_IDLE_MINUTES } : { vcpus: size.vcpus }),
     },
   }
 

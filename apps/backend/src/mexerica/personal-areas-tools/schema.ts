@@ -105,11 +105,11 @@ export const inputs = {
 } satisfies Record<PersonalAreaTool, z.ZodType>
 
 const AUTO =
-  ' When the person turned saving on their own off, nothing is written: the result is a suggestion they confirm in the chat. Replacing a saved value (a different phone, e-mail, name, category, title or text) is also a suggestion; adding is saved at once.'
+  ' When the person turned saving on their own off, nothing is written: the result is a suggestion they confirm in the chat. Adding is saved at once. Replacing a saved value (a different phone, e-mail, name, category, title or text) is saved at once only where the person can undo it, and is a suggestion otherwise: the result says which, so never announce a change before reading it.'
 
 export const DESCRIPTIONS: Record<PersonalAreaTool, string> = {
   personal_tasks_list:
-    "List the person's open tasks and appointments in My tasks (title, date, list), optionally filtered by words in the title.",
+    "List the person's open tasks and appointments in My tasks (title, date, list, and the time they reserved to work on it), optionally filtered by words in the title.",
   personal_task_create:
     "Create a task or reminder in My tasks, in the Inbox list, right away. Use date (YYYY-MM-DD) for a day; add time (HH:MM) only with the person's IANA timeZone.",
   personal_people_find:

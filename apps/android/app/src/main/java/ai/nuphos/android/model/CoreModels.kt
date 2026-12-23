@@ -92,7 +92,7 @@ data class TeamMembersEnvelope(val members: List<TeamMember> = emptyList())
 
 enum class HomePage(val title: String, val route: String) {
     Chats("Bots", "chats"),
-    Agent("Tasks", "agent"),
+    Agent("Jobs", "agent"),
     Inbox("Inbox", "inbox");
 
     companion object {

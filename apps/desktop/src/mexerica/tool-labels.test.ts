@@ -149,7 +149,7 @@ test('runtime tools are named by what they do', () => {
   assert.match(mexericaToolLabel('Grep'), /Searching files/)
   assert.match(mexericaToolLabel('WebFetch'), /Opening a web page/)
   assert.match(mexericaToolLabel('WebSearch'), /Searching the web/)
-  assert.match(mexericaToolLabel('Task'), /Running a subtask/)
+  assert.match(mexericaToolLabel('Task'), /Running a helper job/)
   assert.match(mexericaToolLabel('TodoWrite'), /Updating the to-do list/)
 })
 

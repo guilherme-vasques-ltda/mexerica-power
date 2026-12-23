@@ -12,6 +12,7 @@ import { areaPreferenceChannels } from './area-preferences'
 import { attachmentUploadChannels } from './attachment-upload'
 import { bergaChannels } from './berga'
 import { botBridgeChannels } from './bot-bridge'
+import { botDataChannels } from './bot-data/channels'
 import { botStorageChannels } from './bot-storage'
 import { checkpointChannels } from './checkpoints/channels'
 import { chatConnectChannels } from './chat-connect-channels'
@@ -31,6 +32,7 @@ import { engineUpdatesChannels } from './engine-updates-electron'
 import { equivalentModelChannels } from './equivalent-models'
 import { modelCatalogChannels } from './model-catalog'
 import { autoCompactionChannels } from './auto-compaction'
+import { usageSpikeChannels } from './usage-spike'
 import { responseStyleChannels } from './response-style'
 import { instructionReviewChannels } from './instruction-review'
 import { readGithubAccountRules, writeGithubAccountRules } from './github-account-rules'
@@ -52,6 +54,7 @@ import { mcpIconChannels } from './mcp-icons'
 import { memoryCenterChannels } from './memory-center'
 import { memoryMethodChannels } from './memory-methods'
 import { metaPdfChannels } from './meta-pdf-channels.ts'
+import { noticeSilenceChannels } from './notice-silence'
 import { offlineOutboxChannels } from './offline-outbox-channels'
 import { personalNotesChannels } from './personal-notes'
 import { personalPeopleChannels } from './personal-people'
@@ -62,6 +65,7 @@ import { privateRoomChannels } from './private-room-channels'
 import { projectChannels } from './projects'
 import { responsesAttachmentChannels } from './responses-attachment-channels'
 import { terminalBrowserChannels } from './terminal-browser-channels'
+import { terminalKeyChannels } from './terminal-key-channels'
 import { vaultEntryChannels } from './vault-entries/channels'
 import { vaultFileChannels } from './vault-entries/file-channels'
 import { vaultPasswordChannels } from './vault-password/channels'
@@ -70,6 +74,8 @@ import { vaultTotpChannels } from './vault-totp/channels'
 import { vaultTrustChannels } from './vault-trust-channels'
 import { connectedAppsChannels } from './connected-apps'
 import { mcpCallAuditChannels } from './mcp-call-audit'
+import { publicBotsChannels } from './public-bots'
+import { markUnreadChannels } from './mark-unread'
 import { rewindChannels } from './rewind'
 import { searchChannels } from './search'
 import { selectedVideoHistoryChannels } from './video-attachments/history'
@@ -93,6 +99,7 @@ export const mexericaAppChannels = {
   ...equivalentModelChannels,
   ...modelCatalogChannels,
   ...autoCompactionChannels,
+  ...usageSpikeChannels,
   ...responseStyleChannels,
   ...instructionReviewChannels,
   ...memoryCenterChannels,
@@ -102,6 +109,7 @@ export const mexericaAppChannels = {
   ...windowCaptureChannels,
   ...showOnScreenChannels,
   ...botStorageChannels,
+  ...botDataChannels,
   ...bergaChannels,
   ...pluginChannels,
   ...mailChannels,
@@ -115,11 +123,14 @@ export const mexericaAppChannels = {
   ...personalPeopleChannels,
   ...personalNotesChannels,
   ...areaPreferenceChannels,
+  ...noticeSilenceChannels,
   ...taskCompletionChannels,
   ...searchChannels,
   ...mcpCallAuditChannels,
+  ...publicBotsChannels,
   ...connectedAppsChannels,
   ...rewindChannels,
+  ...markUnreadChannels,
   ...privateRoomChannels,
   ...vaultEntryChannels(),
   ...vaultRestartChannels(),
@@ -130,6 +141,7 @@ export const mexericaAppChannels = {
   ...engineUpdatesChannels,
   ...pluginComponentChannels,
   ...terminalBrowserChannels,
+  ...terminalKeyChannels,
   'atlas:gmailAccounts': (_e: unknown, teamId: string, botId?: string) =>
     readGmailAccounts(teamId, botId),
   'atlas:writeGmailAccount': (_e: unknown, teamId: string, change: GmailChange) =>

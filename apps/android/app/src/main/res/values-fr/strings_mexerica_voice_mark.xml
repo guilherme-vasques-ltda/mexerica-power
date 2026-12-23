@@ -4,6 +4,6 @@
     <string name="mexerica_voice_mark_delegated">Origine : appel</string>
     <string name="mexerica_voice_suspended">Accès complet suspendu par une demande vocale.</string>
     <string name="mexerica_voice_suspended_type">Accès complet suspendu par une demande vocale. Saisissez une nouvelle demande pour le rétablir.</string>
-    <string name="mexerica_voice_suspended_type_waiting">Accès complet suspendu par une demande vocale. Une fois la tâche terminée, saisissez une nouvelle demande pour le rétablir.</string>
+    <string name="mexerica_voice_suspended_type_waiting">Accès complet suspendu par une demande vocale. Une fois le travail terminé, saisissez une nouvelle demande pour le rétablir.</string>
     <string name="mexerica_voice_not_run">Cette demande vocale n\'a pas été exécutée. Saisissez la demande dans l\'application.</string>
 </resources>

@@ -28,7 +28,6 @@ import { useComposerPaste } from './useComposerPaste'
 import { useComposerRecall } from './useComposerRecall'
 import { useComposerSeed } from './useComposerSeed'
 import { useComposerSubmit } from './useComposerSubmit.ts'
-import { useOfflineSubmit } from './useOfflineSubmit.ts'
 
 import type { LocalAgentSessionInfo, LocalSessionSource } from '../../../api'
 import type { AgentMessageMention } from '../../../api/agent-types'
@@ -54,7 +53,6 @@ export function useComposerActions(
     streaming,
     onSend,
     onSendFirstQueued,
-    onSendWhenOnline,
     pendingSeed,
     onSeedConsumed,
     dropRegisterRef,
@@ -72,7 +70,6 @@ export function useComposerActions(
     streaming: boolean
     onSend: ComposerSend
     onSendFirstQueued?: () => void
-    onSendWhenOnline?: (text: string) => Promise<boolean>
     pendingSeed?: AgentPromptSeed | null
     onSeedConsumed?: () => void
     dropRegisterRef?: { current: ((dt: DataTransfer) => void) | null }
@@ -82,14 +79,6 @@ export function useComposerActions(
   const pastes = useComposerPaste(state, draftKey, readOnly, attachPaths, sendWaiting)
   const recalls = useComposerRecall(state, readOnly, recall, pastes.hasPending)
   const secretGuard = usePastedSecretGuard(state.ref, state.syncEmpty, draftKey)
-  const submitOffline = useOfflineSubmit(
-    state,
-    secretGuard.hold,
-    clearDraft,
-    readOnly ? undefined : onSendWhenOnline,
-    pastes.hasPending,
-    composeOutgoing,
-  )
 
   function clearDraft() {
     state.clearEditor()
@@ -376,7 +365,6 @@ export function useComposerActions(
     submitNow: () => submit('steer'),
     submitAndNext: () =>
       runSendAndNext(() => rawSubmit(keyboardSendMode(readComposerSendKeyMode()))),
-    submitOffline,
     secretDialog: secretGuard.dialog,
     secretChips: secretGuard.chips,
     hasSecretDraft: secretGuard.hasSecretDraft,

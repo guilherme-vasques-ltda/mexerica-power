@@ -9,6 +9,7 @@ import { signInWithPassword } from '@/lib/identity/password'
 import { users } from '@/lib/identity/shared'
 import { deleteAllPersonalCredentials } from '@/lib/personal-credentials'
 import { endConnectionsOf } from '@/mexerica/external-mcp/store'
+import { ownsSharedTeam } from '@/mexerica/team-data/origin/account-teams'
 import { endLiveCallsOf } from '@/mexerica/voice/live-calls'
 
 import type { NuphosUser } from '@/lib/identity'
@@ -62,6 +63,14 @@ export async function requestAccountDeletion(user: NuphosUser, input: unknown) {
 }
 
 async function storeRequest(user: NuphosUser, body: { code?: unknown; password?: unknown }) {
+  // Before the code is spent, so the same one still works once the team is settled.
+  if (await ownsSharedTeam(user.id)) {
+    throw new AppError(
+      409,
+      'owns_shared_team',
+      'You own a team that has other people in it. First remove them in Members, or delete the team in Settings → General on a computer. Then ask to delete your account again.',
+    )
+  }
   const verified =
     typeof body.password === 'string'
       ? await signInWithPassword({ email: user.email, password: body.password })

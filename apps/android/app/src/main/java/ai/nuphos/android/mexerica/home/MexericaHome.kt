@@ -26,15 +26,24 @@ class MexericaHome(
     val sections: BotSectionsStore?,
     /** The team's projects with GitHub repositories (MEP-500); null when signed out or without AI access. */
     val projects: ai.nuphos.android.mexerica.projects.ProjectsState? = null,
+    /** The person's E-mail (MEP-1722); its state stays null on a server without it. */
+    val mail: ai.nuphos.android.mexerica.mail.MailStore? = null,
+    /** The Search tab's messages (MEP-1743), kept here so a result opened and left finds them again. */
+    val messages: ai.nuphos.android.mexerica.messagesearch.MessageSearchState = ai.nuphos.android.mexerica.messagesearch.MessageSearchState(
+        teamId?.let { ai.nuphos.android.mexerica.messagesearch.MessageSearchApi(token, it) }),
 ) {
     var capabilities by mutableStateOf(MexericaHomeCapabilities.None)
         internal set
     var searchOpen by mutableStateOf(false)
+    /** Whether each list shows only what is unread (MEP-1743). */
+    var unreadBots by mutableStateOf(false)
+    var unreadTasks by mutableStateOf(false)
     var accountOpen by mutableStateOf(false)
     var drawerOpen by mutableStateOf(false)
     var pluginsOpen by mutableStateOf(false)
     var mcpOpen by mutableStateOf(false)
     var notesOpen by mutableStateOf(false)
+    var mailOpen by mutableStateOf(false)
     var peopleOpen by mutableStateOf(false)
     var towerOpen by mutableStateOf(false)
     var vaultOpen by mutableStateOf(false)
@@ -122,7 +131,8 @@ fun rememberMexericaHome(token: String, teamId: String?, allowed: Boolean): Mexe
     val home = remember(token, teamId, allowed) {
         val api = teamId?.takeIf { allowed && token.isNotEmpty() }?.let { MexericaHomeApi(token, it) }
         MexericaHome(token, teamId.takeIf { api != null }, api?.let { BotSectionsStore(it, scope) },
-            teamId?.takeIf { api != null }?.let { ai.nuphos.android.mexerica.projects.ProjectsState(ai.nuphos.android.mexerica.projects.ProjectsApi(token, it)) })
+            teamId?.takeIf { api != null }?.let { ai.nuphos.android.mexerica.projects.ProjectsState(ai.nuphos.android.mexerica.projects.ProjectsApi(token, it)) },
+            teamId?.takeIf { api != null }?.let { ai.nuphos.android.mexerica.mail.MailStore(ai.nuphos.android.mexerica.mail.MailApi(token, it), scope) })
             .also { it.hintDismissed = MexericaHome.hintDismissed(context) }
     }
     val lifecycle = LocalLifecycleOwner.current.lifecycle
@@ -133,6 +143,7 @@ fun rememberMexericaHome(token: String, teamId: String?, allowed: Boolean): Mexe
             home.capabilities = api.capabilities()
             if (home.capabilities.botSections) home.sections?.load()
             home.projects?.load()
+            home.mail?.refresh()
         }
     }
     return home

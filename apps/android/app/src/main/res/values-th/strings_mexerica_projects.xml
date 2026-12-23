@@ -4,7 +4,7 @@
     <string name="mexerica_projects_title">โปรเจกต์</string>
     <string name="mexerica_projects_leave">ออกจากโปรเจกต์</string>
     <string name="mexerica_projects_failed">บันทึกไม่ได้ ลองอีกครั้ง</string>
-    <string name="mexerica_projects_empty">ยังไม่มีโปรเจกต์ โปรเจกต์รวมรีโพสิทอรี GitHub ของทีม แต่ละอันมีสาขาของตัวเอง พร้อมคำแนะนำสำหรับทุกงาน</string>
+    <string name="mexerica_projects_empty">ยังไม่มีโปรเจกต์ โปรเจกต์รวมรีโพสิทอรี GitHub ของทีม แต่ละอันมีสาขาของตัวเอง พร้อมคำแนะนำสำหรับทุกภารกิจ</string>
     <plurals name="mexerica_projects_repos_count">
         <item quantity="one">%1$d รีโพสิทอรี</item>
         <item quantity="other">%1$d รีโพสิทอรี</item>
@@ -18,9 +18,9 @@
     <string name="mexerica_projects_repos">รีโพสิทอรี GitHub</string>
     <string name="mexerica_projects_no_repos">ยังไม่มีรีโพสิทอรี</string>
     <string name="mexerica_projects_instructions">คำแนะนำของโปรเจกต์</string>
-    <string name="mexerica_projects_inside">งานและบอทในโปรเจกต์</string>
+    <string name="mexerica_projects_inside">ภารกิจและบอทในโปรเจกต์</string>
     <string name="mexerica_projects_inside_empty">ยังไม่มีอะไรเปิดในโปรเจกต์นี้</string>
-    <string name="mexerica_projects_new_task">งานใหม่ในโปรเจกต์นี้</string>
+    <string name="mexerica_projects_new_task">ภารกิจใหม่ในโปรเจกต์นี้</string>
     <string name="mexerica_projects_name">ชื่อโปรเจกต์</string>
     <string name="mexerica_projects_branch">สาขา</string>
     <string name="mexerica_projects_remove_repo">นำ %1$s ออก</string>
@@ -33,7 +33,7 @@
     <string name="mexerica_projects_create">สร้างโปรเจกต์</string>
     <string name="mexerica_projects_save">บันทึก</string>
     <string name="mexerica_projects_delete_title">ลบ %1$s ไหม</string>
-    <string name="mexerica_projects_delete_body">งานและบอทยังคงอยู่โดยไม่มีโปรเจกต์ โคลนที่อยู่บนคอมพิวเตอร์แล้วจะไม่ถูกลบ</string>
+    <string name="mexerica_projects_delete_body">ภารกิจและบอทยังคงอยู่โดยไม่มีโปรเจกต์ โคลนที่อยู่บนคอมพิวเตอร์แล้วจะไม่ถูกลบ</string>
     <string name="mexerica_projects_bot_menu">โปรเจกต์</string>
     <string name="mexerica_projects_bot_title">โปรเจกต์ของ %1$s</string>
     <string name="mexerica_projects_none">ไม่มีโปรเจกต์</string>

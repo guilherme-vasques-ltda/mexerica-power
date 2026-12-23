@@ -30,9 +30,11 @@ struct InfoCard: Equatable, Sendable {
     var asOf: String?
 }
 
-/// What the chat shows for a block: the card this app draws, or its Markdown fallback.
+/// What the chat shows for a block: a card this app draws, or its Markdown fallback.
 enum UIBlock: Equatable, Sendable {
     case card(InfoCard)
+    case draft(MessageDraft)
+    case statusList(StatusList)
     case fallback(String)
 
     static let fence = "mexerica-ui"
@@ -48,10 +50,12 @@ enum UIBlock: Equatable, Sendable {
     private static let statKeys: Set<String> = ["label", "value", "unit", "delta"]
     private static let deltaKeys: Set<String> = ["value", "direction", "good"]
 
-    /// The block is validated again here against the catalog's limits; only an `info-card` is drawn.
-    /// Any other block, or an invalid one, shows the fallback the server stored.
+    /// The block is validated again here against the catalog's limits; only the blocks in
+    /// `MexericaUICatalog` are drawn. Any other block, or an invalid one, shows the fallback the server stored.
     static func resolve(_ value: JSONValue?) -> UIBlock? {
         if let card = infoCard(value) { return .card(card) }
+        if let draft = MessageDraft(value) { return .draft(draft) }
+        if let list = StatusList(value) { return .statusList(list) }
         guard let fallback = value?["fallback"]?.stringValue?.trimmingCharacters(in: .whitespacesAndNewlines),
               !fallback.isEmpty else { return nil }
         return .fallback(String(fallback.prefix(maxFallback)))
@@ -67,8 +71,10 @@ enum UIBlock: Equatable, Sendable {
     static func capped(_ parts: [ChatPart]) -> [ChatPart] {
         var drawn = 0
         func admit(_ block: UIBlock?) -> Bool {
-            guard case .card = block else { return true }
-            drawn += 1
+            switch block {
+            case .none, .fallback: return true
+            case .card, .draft, .statusList: drawn += 1
+            }
             return drawn <= maxBlocksPerMessage
         }
         func fallback(_ value: JSONValue?) -> String {
@@ -110,13 +116,19 @@ enum UIBlock: Equatable, Sendable {
         self = block
     }
 
-    static func infoCard(_ value: JSONValue?) -> InfoCard? {
+    /// The props of a block of `type` in a valid envelope, with no key the catalog does not know.
+    static func props(of value: JSONValue?, type: String, keys: Set<String>) -> [String: JSONValue]? {
         guard let block = value?.objectValue, Set(block.keys).isSubset(of: envelope),
-              block["v"]?.numberValue == 1, block["type"]?.stringValue == "info-card" else { return nil }
+              block["v"]?.numberValue == 1, block["type"]?.stringValue == type else { return nil }
         if let fallback = block["fallback"] {
             guard let text = fallback.stringValue, text.utf16.count <= maxFallback else { return nil }
         }
-        guard let props = block["props"]?.objectValue, Set(props.keys).isSubset(of: propKeys),
+        guard let props = block["props"]?.objectValue, Set(props.keys).isSubset(of: keys) else { return nil }
+        return props
+    }
+
+    static func infoCard(_ value: JSONValue?) -> InfoCard? {
+        guard let props = props(of: value, type: "info-card", keys: propKeys),
               let stats = props["stats"]?.arrayValue, (1...6).contains(stats.count),
               let title = text(props["title"], max: 120) else { return nil }
         var parsed: [InfoCard.Stat] = []
@@ -158,16 +170,16 @@ enum UIBlock: Equatable, Sendable {
 
     /// Trimmed before it is measured, as the catalog does; blank is invalid. Lengths count UTF-16
     /// units, as the catalog's Zod schema does.
-    private static func text(_ value: JSONValue?, max: Int) -> String? {
+    static func text(_ value: JSONValue?, max: Int) -> String? {
         guard let string = value?.stringValue?.trimmingCharacters(in: .whitespacesAndNewlines),
               (1...max).contains(string.utf16.count) else { return nil }
         return string
     }
 
     /// `.some(nil)` when absent, `.some(text)` when valid, nil when present but invalid.
-    private static func optional(_ value: JSONValue?, max: Int) -> String?? {
+    static func optional(_ value: JSONValue?, max: Int, read: (JSONValue?, Int) -> String? = { text($0, max: $1) }) -> String?? {
         guard let value else { return .some(nil) }
-        guard let string = text(value, max: max) else { return nil }
+        guard let string = read(value, max) else { return nil }
         return .some(string)
     }
 

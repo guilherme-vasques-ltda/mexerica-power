@@ -256,7 +256,7 @@ class ConversationLinksFixtureDeviceTest {
         val seen = mutableSetOf<String>()
         compose.waitUntil(20_000) {
             runCatching {
-                if (compose.onAllNodesWithText("Task").fetchSemanticsNodes().isNotEmpty()) seen += "Task title"
+                if (compose.onAllNodesWithText("Job").fetchSemanticsNodes().isNotEmpty()) seen += "Task title"
                 if (compose.onAllNodesWithText("Ask Nuphos anything", substring = true).fetchSemanticsNodes().isNotEmpty()) seen += "Task composer"
                 compose.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty()
             }.getOrDefault(false)
@@ -283,14 +283,14 @@ class ConversationLinksFixtureDeviceTest {
         awaitText("Fixture content: fixture-chat")
         snapshot("selected-chat")
         val wide = activity!!.resources.configuration.screenWidthDp >= 600
-        if (wide) compose.onNodeWithText("New task").performClick()
+        if (wide) compose.onNodeWithText("New job").performClick()
         else compose.onNodeWithContentDescription("Back").performClick()
         compose.waitUntil(8_000) {
             compose.onAllNodes(androidx.compose.ui.test.hasTestTag("home-tab-agent")).fetchSemanticsNodes().isNotEmpty()
         }
         compose.onNodeWithTag("home-tab-agent").performClick()
         awaitText("Fixture first")
-        if (wide) awaitText("Start a new task")
+        if (wide) awaitText("Start a new job")
         // A new task is written in its own sheet (top bar '+' on compact, detail launcher on wide).
         if (wide) {
             compose.onNodeWithTag("new-task-open").performClick()
@@ -463,7 +463,7 @@ class ConversationLinksFixtureDeviceTest {
     @Test fun nonMemberLinkNeverReadsConversation() {
         identity()
         launch(link("507f1f77bcf86cd799439099"))
-        awaitText("This task is unavailable or your account does not have access.")
+        awaitText("This job is unavailable or your account does not have access.")
         assertFalse(requests.any { it.url.encodedPath == "/agent/conversations/fixture-chat" })
         assertNull(app.conversationLinks.value.value)
     }
@@ -472,12 +472,12 @@ class ConversationLinksFixtureDeviceTest {
         identity()
         detailStatus = 403
         launch(link())
-        awaitText("This task is unavailable or your account does not have access.")
+        awaitText("This job is unavailable or your account does not have access.")
         assertTrue(compose.onAllNodesWithText("Fixture content: fixture-chat").fetchSemanticsNodes().isEmpty())
         detailStatus = 404
         warm(link(id = "deleted-fixture-chat"))
         compose.waitUntil(10_000) { requests.any { it.url.encodedPath.endsWith("/deleted-fixture-chat") } && app.conversationLinks.value.value == null }
-        awaitText("This task is unavailable or your account does not have access.")
+        awaitText("This job is unavailable or your account does not have access.")
         assertTrue(compose.onAllNodesWithText("Fixture content: deleted-fixture-chat").fetchSemanticsNodes().isEmpty())
     }
 
@@ -519,7 +519,7 @@ class ConversationLinksFixtureDeviceTest {
         detailStatus = 403
         warm(link(id = "denied-fixture-chat"))
         compose.waitUntil(10_000) { requests.any { it.url.encodedPath.endsWith("/denied-fixture-chat") } && app.conversationLinks.value.value == null }
-        awaitText("This task is unavailable or your account does not have access.")
+        awaitText("This job is unavailable or your account does not have access.")
         assertTrue(compose.onAllNodesWithText("Fixture content: denied-fixture-chat").fetchSemanticsNodes().isEmpty())
     }
 

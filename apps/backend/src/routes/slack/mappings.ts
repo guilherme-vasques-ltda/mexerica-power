@@ -23,6 +23,7 @@ import {
 } from '@/lib/slack/external-chats'
 import { resolveInstalledWorkspaceBot } from '@/lib/slack/installations'
 import { assertChannelMappingCreationAllowed } from '@/lib/slack/mapping-authorization'
+import { assertOwnersWordOnTurn } from '@/mexerica/owners-word'
 import { requireAuth } from '@/middleware/auth'
 import { resolveVerifiedTeamId } from '@/routes/agent/team-scope'
 import { normalizeSlackId, requireTeamAdmin, serializeMapping } from '@/routes/slack/shared'
@@ -188,6 +189,7 @@ export function registerSlackMappingRoutes(
     const { record, userId, teamId } = await connectedChannel(c, body.teamId)
     const botSessionId = typeof body.botSessionId === 'string' ? body.botSessionId : ''
 
+    await assertOwnersWordOnTurn(c, teamId)
     if (!(await ownsChannelAgent(botSessionId, userId, teamId)))
       throw new AppError(403, 'forbidden', 'Only a Bot’s owner can bring it into a Slack channel')
     if (!(await bringExternalChatBot(record, botSessionId, userId)))

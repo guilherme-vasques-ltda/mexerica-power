@@ -20,6 +20,8 @@ import type { AgentMessageMetadata } from '../../../api/agent-types'
 import type { ReactNode } from 'react'
 
 const BOT_START = new Set(['nuphos:bot-onboarding', 'nuphos:bot-greeting'])
+// Mexerica: a person asked for a question in other words (MEP-1740), told to the Bot the same way.
+const EXPLAIN_ASKED = 'mexerica:question-explain'
 
 function autopilotBadgeLabel(metadata: AgentMessageMetadata): string | null {
   if (metadata.source !== 'agent.resource') return null
@@ -137,12 +139,19 @@ export function AgentEventMessage({
     )
 
   // A new Bot's first turn is instructions for the Bot: people get only what it is.
-  if (metadata.source === 'agent.resource' && BOT_START.has(metadata.sender.id))
+  if (
+    metadata.source === 'agent.resource' &&
+    (BOT_START.has(metadata.sender.id) || metadata.sender.id === EXPLAIN_ASKED)
+  )
     return (
       <Rule title={new Date(metadata.sentAt).toLocaleString()}>
         <Avatar name={displayName} size={14} className="shrink-0 rounded-full" />
         <span className="shrink-0 font-medium text-primary">{displayName}</span>
-        <span className="min-w-0 truncate">{t('Getting started')}</span>
+        <span className="min-w-0 truncate">
+          {metadata.sender.id === EXPLAIN_ASKED
+            ? t('Asked for the question in other words')
+            : t('Getting started')}
+        </span>
       </Rule>
     )
 

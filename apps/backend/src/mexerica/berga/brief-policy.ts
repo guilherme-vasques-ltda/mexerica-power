@@ -4,6 +4,10 @@ import { z } from 'zod'
 
 import { AppError } from '@/lib/errors'
 
+import { mayNotifyNow } from '../../../../../packages/notice-rule/src/notice-rule.ts'
+
+import type { SilencedUntil } from '../../../../../packages/notice-rule/src/notice-rule.ts'
+
 export type BriefSource = 'calendar' | 'email' | 'git'
 
 export type BriefPreferences = {
@@ -90,9 +94,16 @@ export function inQuietHours(prefs: BriefPreferences, now: Date): boolean {
   return start < end ? minutes >= start && minutes < end : minutes >= start || minutes < end
 }
 
-/** Nothing interrupts during quiet hours or focus: no urgent exception is configurable yet. */
-export const mayInterrupt = (prefs: BriefPreferences, now: Date) =>
-  !prefs.focus && !inQuietHours(prefs, now)
+/**
+ * Nothing interrupts during quiet hours, focus or a silence of the person's notices: no urgent
+ * exception is configurable yet.
+ */
+export const mayInterrupt = (
+  prefs: BriefPreferences,
+  now: Date,
+  silencedUntil: SilencedUntil = null,
+) =>
+  !prefs.focus && !inQuietHours(prefs, now) && mayNotifyNow({ kind: 'other', silencedUntil, now })
 
 /** Days between summaries: each ignored one in a row stretches the wait, up to a week. */
 const CADENCE_DAYS = [1, 1, 2, 4, 7] as const
@@ -110,6 +121,9 @@ export function meetingPhase(startsAt: Date, now: Date): MeetingPhase {
 
   return left <= IMMINENT_MINUTES * MINUTE ? 'imminent' : 'soon'
 }
+
+/** Show it when it happens, keep it for the daily summary, or do not show it. */
+export const BRIEF_ANSWERS = ['earlier', 'later', 'never'] as const
 
 const minuteOfDay = z.number().int().min(0).max(1439)
 const preferencesInput = z
@@ -137,6 +151,8 @@ const updateInput = z.union([
   z.object({ dismissId: itemId }).strict(),
   z.object({ openedId: itemId }).strict(),
   z.object({ preferences: preferencesInput }).strict(),
+  z.object({ answer: z.object({ id: itemId, answer: z.enum(BRIEF_ANSWERS) }).strict() }).strict(),
+  z.object({ undoRule: itemId }).strict(),
 ])
 
 export type BriefUpdate = z.infer<typeof updateInput>
@@ -148,7 +164,7 @@ export function parseBriefUpdate(input: unknown): BriefUpdate {
     throw new AppError(
       400,
       'invalid_berga_brief',
-      'Send exactly one of {dismissId}, {openedId} or {preferences} with known fields',
+      'Send exactly one of {dismissId}, {openedId}, {preferences}, {answer} or {undoRule} with known fields',
     )
   }
 

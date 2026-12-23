@@ -104,9 +104,7 @@ const create = z
       .array(z.string().min(1))
       .max(20)
       .optional()
-      .describe(
-        'Bots to add, by sessionId from team_directory: the owner’s own, or a teammate’s public Bot.',
-      ),
+      .describe('Bots to add, by sessionId from team_directory: the owner’s own.'),
   })
   .strict()
   .refine((input) => (input.people?.length ?? 0) + (input.agents?.length ?? 0) > 0, {
@@ -207,8 +205,8 @@ export function channelToolModule(inChat = false): PreviewToolModule {
           'into it, with you in it as a member. Use it when the user asks you to start a ' +
           'channel or chat with people, or when work needs several teammates (or agents) to ' +
           'talk together; for a one-person question use request_user_decision instead. Only ' +
-          'team members can be invited; Bots you add must be the owner’s or a teammate’s ' +
-          'public Bot (find them with team_directory). With only a Bot in `agents` and no ' +
+          'team members can be invited; Bots you add must be the owner’s (find them with ' +
+          'team_directory): a person adds a teammate’s public Bot. With only a Bot in `agents` and no ' +
           'people, it is a direct chat between you and that Bot. A chat holds ' +
           'people and Bots: a Task is not a member, the Bot above it joins for it. Post your ' +
           'opening words with channel_post, and reply with it when woken.',

@@ -1,7 +1,8 @@
 // Original clean-room implementation for Mexerica (MEP-898).
 import { isBot } from '@/lib/agent/db/access'
 
-import { buildSafeSnippet, textHasAnyToken } from './snippet'
+import { fileKind } from './file-reader'
+import { bestPage, buildSafeSnippet, textHasAnyToken } from './snippet'
 
 import type {
   MessageSearchAttachmentEntry,
@@ -140,12 +141,32 @@ export function rankCandidatesByRrf<T extends { doc: ScoredSearchDoc }>(candidat
   })
 }
 
+/** A file of a .zip as it is stored: its name in the first line, its text in the others. */
+function zippedFile(stored: string, tokens: readonly string[]) {
+  const [name = '', ...lines] = stored.split('\n')
+  const text = lines.join('\n')
+
+  return { name, text: textHasAnyToken(text, tokens) ? text : name }
+}
+
 export function toMessageSearchHit(
   candidate: ClassifiedSearchCandidate,
   tokens: readonly string[],
 ): MessageSearchHit {
   const { doc, conv, match } = candidate
-  const { snippet, matchRanges } = buildSafeSnippet(match.snippetSourceText, tokens)
+  // Words found inside a file are shown from the page, or the file of a .zip, that has most of them.
+  const inside =
+    match.attachment?.extractedText && match.snippetSourceText === match.attachment.extractedText
+      ? bestPage(match.snippetSourceText, tokens)
+      : null
+  const zipped =
+    inside && fileKind(match.attachment?.fileName ?? '', match.attachment?.mimeType) === 'zip'
+      ? zippedFile(inside.text, tokens)
+      : null
+  const { snippet, matchRanges } = buildSafeSnippet(
+    zipped?.text ?? inside?.text ?? match.snippetSourceText,
+    tokens,
+  )
 
   return {
     sessionId: doc.sessionId,
@@ -165,7 +186,9 @@ export function toMessageSearchHit(
           attachment: {
             fileName: match.attachment.fileName,
             ...(match.attachment.groupId ? { groupId: match.attachment.groupId } : {}),
+            ...(match.attachment.fileId ? { fileId: match.attachment.fileId } : {}),
             ...(match.attachment.mimeType ? { mimeType: match.attachment.mimeType } : {}),
+            ...(zipped ? { inside: zipped.name } : inside ? { page: inside.page } : {}),
           },
         }
       : {}),

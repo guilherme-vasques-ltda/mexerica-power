@@ -16,6 +16,8 @@ data class OfficialMcpProvider(
     val available: Boolean,
     val broadOnly: Boolean,
     val connection: OfficialMcpConnection?,
+    /** The provider returns only to the person's computer: the account is connected in the Desktop app. */
+    val desktopOnly: Boolean = false,
 ) {
     val known: OfficialMcpContract.Known get() = OfficialMcpContract.known(id)!!
 }
@@ -23,7 +25,7 @@ data class OfficialMcpProvider(
 data class OfficialMcpConnection(val status: String, val scopes: List<String>, val botIds: List<String>)
 
 /** What a provider's card offers now. */
-enum class OfficialMcpAction { Unavailable, Connect, Reconnect, Manage, Closing }
+enum class OfficialMcpAction { Unavailable, Connect, Reconnect, Computer, Manage, Closing }
 
 /** A sign-in's return to `<scheme>://official-mcp-callback`: our one-time code, never the provider's, or an error code. */
 data class OfficialMcpReturn(val state: String?, val code: String?, val provider: String?, val error: String?)
@@ -38,7 +40,7 @@ object OfficialMcpContract {
     const val SLUG_PREFIX = "official-mcp:"
 
     /** A provider this app draws: its name, its category's server id, its own line, its logo and the host its sign-in opens. */
-    data class Known(val id: String, val name: String, val category: String, @StringRes val text: Int, val logo: String?, val authorizeHost: String)
+    data class Known(val id: String, val name: String, val category: String, @StringRes val text: Int, val logo: String, val authorizeHost: String)
 
     val KNOWN = listOf(
         Known("titanos", "Titanos", "sales", R.string.mexerica_official_mcp_text_titanos, "titanos.png", "www.titanos.com.br"),
@@ -47,9 +49,11 @@ object OfficialMcpContract {
         Known("higgsfield", "Higgsfield", "media", R.string.mexerica_official_mcp_text_higgsfield, "higgsfield.png", "higgsfield.ai"),
         Known("helium10", "Helium 10", "sales", R.string.mexerica_official_mcp_text_helium10, "helium10.png", "members.helium10.com"),
         Known("junglescout", "Jungle Scout", "sales", R.string.mexerica_official_mcp_text_junglescout, "junglescout.svg", "ai.junglescout.com"),
-        Known("conty", "Conty", "social", R.string.mexerica_official_mcp_text_conty, null, "mcp.appconty.com"),
-        Known("himetrica", "Himetrica", "research", R.string.mexerica_official_mcp_text_himetrica, null, "app.himetrica.com"),
-        Known("dinzo", "Dinzo", "finance", R.string.mexerica_official_mcp_text_dinzo, null, "api.dinzo.com.br"),
+        Known("conty", "Conty", "social", R.string.mexerica_official_mcp_text_conty, "conty.png", "mcp.appconty.com"),
+        Known("himetrica", "Himetrica", "research", R.string.mexerica_official_mcp_text_himetrica, "himetrica.png", "app.himetrica.com"),
+        Known("dinzo", "Dinzo", "finance", R.string.mexerica_official_mcp_text_dinzo, "dinzo.png", "api.dinzo.com.br"),
+        Known("rankagents", "Rank Agents", "research", R.string.mexerica_official_mcp_text_rankagents, "rankagents.png", "rankagents.app"),
+        Known("bling", "Bling", "sales", R.string.mexerica_official_mcp_text_bling, "bling.png", "mcp.bling.com.br"),
     )
 
     fun known(id: String): Known? = KNOWN.firstOrNull { it.id == id }
@@ -63,7 +67,8 @@ object OfficialMcpContract {
         val rows = json["providers"]?.arrayValue ?: return null
         return rows.mapNotNull { row ->
             val id = row["id"]?.stringValue?.takeIf { known(it) != null } ?: return@mapNotNull null
-            OfficialMcpProvider(id, row["available"]?.boolValue == true, row["broadOnly"]?.boolValue == true, parseConnection(row["connection"]))
+            OfficialMcpProvider(id, row["available"]?.boolValue == true, row["broadOnly"]?.boolValue == true, parseConnection(row["connection"]),
+                desktopOnly = row["desktopOnly"]?.boolValue == true)
         }.distinctBy { it.id }
     }
 
@@ -75,14 +80,21 @@ object OfficialMcpContract {
 
     fun action(provider: OfficialMcpProvider): OfficialMcpAction = when (provider.connection?.status) {
         "active" -> OfficialMcpAction.Manage
-        "reconnect" -> OfficialMcpAction.Reconnect
+        "reconnect" -> if (provider.desktopOnly) OfficialMcpAction.Computer else OfficialMcpAction.Reconnect
         "closing" -> OfficialMcpAction.Closing
-        else -> if (provider.available) OfficialMcpAction.Connect else OfficialMcpAction.Unavailable
+        else -> when {
+            !provider.available -> OfficialMcpAction.Unavailable
+            provider.desktopOnly -> OfficialMcpAction.Computer
+            else -> OfficialMcpAction.Connect
+        }
     }
+
+    /** The server still has to turn it on, and the person has no account to manage. */
+    fun waiting(provider: OfficialMcpProvider): Boolean = action(provider) == OfficialMcpAction.Unavailable
 
     /** A sign-in may start: the server offers it, and a broad-only provider's acceptance was given. */
     fun canStart(provider: OfficialMcpProvider, acceptedBroad: Boolean): Boolean =
-        provider.available && provider.connection?.status != "closing" && (!provider.broadOnly || acceptedBroad)
+        provider.available && !provider.desktopOnly && provider.connection?.status != "closing" && (!provider.broadOnly || acceptedBroad)
 
     /** The cards of the Connectors list, each in its contract category; [query] filters as the catalog's search does. */
     fun cards(providers: List<OfficialMcpProvider>, query: String): List<CatalogCard> = providers.map { provider ->
@@ -113,6 +125,7 @@ object OfficialMcpContract {
     fun errorText(code: String?): Int = when (code) {
         "official_mcp_broad_consent" -> R.string.mexerica_official_mcp_error_broad
         "official_mcp_unavailable" -> R.string.mexerica_official_mcp_unavailable
+        "official_mcp_desktop_only" -> R.string.mexerica_official_mcp_on_computer
         "official_mcp_provider_changed" -> R.string.mexerica_official_mcp_error_changed
         "official_mcp_not_ready", "expired" -> R.string.mexerica_official_mcp_error_expired
         "access_denied", "cancelled" -> R.string.mexerica_official_mcp_error_cancelled

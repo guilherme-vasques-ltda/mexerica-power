@@ -48,6 +48,12 @@ import {
   projectToWorld,
 } from './blocks/map.mjs'
 import {
+  MESSAGE_DRAFT_LIMITS,
+  messageDraftBlockSpec,
+  messageDraftPropsSchema,
+  messageDraftToMarkdown,
+} from './blocks/message-draft.mjs'
+import {
   SOURCES_LIMITS,
   sourceFileRefSchema,
   sourceItemSchema,
@@ -55,6 +61,15 @@ import {
   sourcesPropsSchema,
   sourcesToMarkdown,
 } from './blocks/sources.mjs'
+import {
+  sortStatusItems,
+  STATUS_LIST_LIMITS,
+  STATUS_LIST_STATUSES,
+  statusListBlockSpec,
+  statusListItemSchema,
+  statusListPropsSchema,
+  statusListToMarkdown,
+} from './blocks/status-list.mjs'
 import { createBlockDefinition, createCatalog, formatBlockId, parseBlockId } from './registry.mjs'
 
 export * from './limits.mjs'
@@ -105,6 +120,17 @@ export {
   sourcesBlockSpec,
   sourcesPropsSchema,
   sourcesToMarkdown,
+  MESSAGE_DRAFT_LIMITS,
+  messageDraftBlockSpec,
+  messageDraftPropsSchema,
+  messageDraftToMarkdown,
+  sortStatusItems,
+  STATUS_LIST_LIMITS,
+  STATUS_LIST_STATUSES,
+  statusListBlockSpec,
+  statusListItemSchema,
+  statusListPropsSchema,
+  statusListToMarkdown,
   createBlockDefinition,
   createCatalog,
   formatBlockId,
@@ -118,6 +144,8 @@ export const BUILTIN_BLOCK_SPECS = Object.freeze([
   sourcesBlockSpec,
   linkPreviewBlockSpec,
   mapBlockSpec,
+  messageDraftBlockSpec,
+  statusListBlockSpec,
 ])
 
 export const CATALOG = createCatalog(BUILTIN_BLOCK_SPECS)

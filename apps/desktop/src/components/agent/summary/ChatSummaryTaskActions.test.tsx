@@ -80,5 +80,5 @@ test('the server refusing archive hides it, and the owner keeps it', async () =>
 
 test('with no action to offer, the Task actions card is left out instead of shown empty', async () => {
   assert.equal(await rendered({ isOwner: true, canManage: true, canArchive: false }), '')
-  assert.match(await rendered({ isOwner: true, canManage: true, canArchive: true }), /Task actions/)
+  assert.match(await rendered({ isOwner: true, canManage: true, canArchive: true }), /Job actions/)
 })

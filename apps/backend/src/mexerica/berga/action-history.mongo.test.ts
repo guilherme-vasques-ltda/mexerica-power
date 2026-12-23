@@ -212,7 +212,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('BERGA action history', () => {
     expect(JSON.stringify(entries)).not.toContain('with details')
     expect({ unavailable, nextCursor }).toEqual({ unavailable: [], nextCursor: null })
     expect(bots).toEqual([{ botId: INBOX, name: 'Inbox' }])
-    expect(retentionDays).toEqual({ reply: 90, plugin: 7 })
+    expect(retentionDays).toEqual({ reply: 90, plugin: 7, change: 30 })
   })
 
   test('schedule events kept in the same log are not replies', async () => {

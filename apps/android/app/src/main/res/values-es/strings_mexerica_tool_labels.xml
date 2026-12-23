@@ -8,7 +8,7 @@
     <string name="mexerica_tool_searching_files">Buscando en los archivos</string>
     <string name="mexerica_tool_opening_page">Abriendo una página web</string>
     <string name="mexerica_tool_searching_web">Buscando en la web</string>
-    <string name="mexerica_tool_running_subtask">Ejecutando una subtarea</string>
+    <string name="mexerica_tool_running_subtask">Ejecutando un trabajo auxiliar</string>
     <string name="mexerica_tool_updating_todos">Actualizando la lista de tareas</string>
     <string name="mexerica_tool_using_tool">Usando una herramienta</string>
 

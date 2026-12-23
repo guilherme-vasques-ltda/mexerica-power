@@ -4,6 +4,6 @@
     <string name="mexerica_voice_mark_delegated">উৎস: কল</string>
     <string name="mexerica_voice_suspended">একটি ভয়েস অনুরোধ দ্বারা সম্পূর্ণ অ্যাক্সেস স্থগিত করা হয়েছে।</string>
     <string name="mexerica_voice_suspended_type">একটি ভয়েস অনুরোধ দ্বারা সম্পূর্ণ অ্যাক্সেস স্থগিত করা হয়েছে। পুনরায় শুরু করার জন্য একটি নতুন অনুরোধ টাইপ করুন৷</string>
-    <string name="mexerica_voice_suspended_type_waiting">ভয়েস অনুরোধে পূর্ণ অ্যাক্সেস স্থগিত। শেষে নতুন অনুরোধ লিখুন।</string>
+    <string name="mexerica_voice_suspended_type_waiting">ভয়েস অনুরোধে পূর্ণ অ্যাক্সেস স্থগিত। জব শেষ হলে নতুন অনুরোধ লিখুন।</string>
     <string name="mexerica_voice_not_run">এই ভয়েস অনুরোধ চালানো হয়নি. অ্যাপটিতে অনুরোধটি টাইপ করুন।</string>
 </resources>

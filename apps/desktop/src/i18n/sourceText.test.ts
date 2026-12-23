@@ -24,7 +24,7 @@ test('the error inside a repeated-failure message survives', () => {
 
   assert.equal(
     sanitizeReportText(shown),
-    "socket closed (This has failed 3 times in a row — retrying the same way won't help. If it persists, reopen this task or continue in a new one.)",
+    "socket closed (This has failed 3 times in a row — retrying the same way won't help. If it persists, reopen this job or continue in a new one.)",
   )
 })
 

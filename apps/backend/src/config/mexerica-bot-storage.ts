@@ -51,7 +51,7 @@ export type MexericaBotStorageSettings = {
   driveManaged?: boolean
   /** Drive documents may sit on this server's own disk: only for a self-hosted server that asks. */
   driveServerDisk?: boolean
-  /** A person may delete one of their own archived Bots for good, with its files (MEP-1606). */
+  /** A person may delete one of their own archived Bots for good, with its files (MEP-1606). On unless turned off. */
   botDeletion?: boolean
 }
 
@@ -136,6 +136,6 @@ export function mexericaBotStorageConfig(): MexericaBotStorageSettings {
     device: bool('MEXERICA_BOT_STORAGE_DEVICE', false),
     driveManaged: bool('MEXERICA_DRIVE_MANAGED', false),
     driveServerDisk: bool('MEXERICA_DRIVE_SERVER_DISK', false),
-    botDeletion: bool('MEXERICA_BOT_DELETION', false),
+    botDeletion: bool('MEXERICA_BOT_DELETION', true),
   }
 }

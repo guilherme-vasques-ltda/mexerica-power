@@ -6,6 +6,7 @@ import { ObjectId } from 'mongodb'
 
 import { getInstallationToken } from '@/lib/byos/github'
 import { GITHUB_API, githubFetch } from '@/lib/byos/github-http'
+import { githubScopeOf, inGithubScope } from '@/mexerica/projects/github-scope'
 import { teamByosBindings } from '@/models'
 
 import { pullOf, UNTIL_LIMITS } from './types'
@@ -130,7 +131,13 @@ export async function readChecks(installationId: number, until: BergaUntil): Pro
 }
 
 /** Whether this conversation may use the installation now; asked again at every reading. */
-export async function mayRead(conversation: AgentConversation, installationId: number) {
+export async function mayRead(
+  conversation: AgentConversation,
+  installationId: number,
+  until: BergaUntil,
+) {
+  if (!inGithubScope(await githubScopeOf(conversation.sessionId), pullOf(until).repository))
+    return false
   // Lazy: the credential options reach the route graph.
   const { resourceCredentialAllowed } = await import('@/lib/agent/session-resource-lookup')
 
@@ -152,7 +159,7 @@ export async function findConnection(
   )
 
   for (const { installationId: id } of team?.githubInstallations ?? []) {
-    if (!(await mayRead(bot, id))) continue
+    if (!(await mayRead(bot, id, until))) continue
     try {
       await readChecks(id, until)
 

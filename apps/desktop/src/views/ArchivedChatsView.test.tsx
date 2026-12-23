@@ -179,7 +179,7 @@ test('only the person’s own Bot can be deleted, once its name is typed', async
     assert.ok(dialog.textContent.includes('The Bot’s documents2 · 1.5 MB'))
     assert.ok(dialog.textContent.includes('Personal documents it could open1'))
     assert.ok(dialog.textContent.includes('Files kept on your computer are deleted when it is on.'))
-    assert.ok(dialog.querySelector('[aria-label="Will stay"]')!.textContent.includes('Tasks4'))
+    assert.ok(dialog.querySelector('[aria-label="Will stay"]')!.textContent.includes('Jobs4'))
     assert.equal(buttons('Delete for good')[0]!.disabled, true)
     await type('suporte')
     assert.equal(buttons('Delete for good')[0]!.disabled, true)

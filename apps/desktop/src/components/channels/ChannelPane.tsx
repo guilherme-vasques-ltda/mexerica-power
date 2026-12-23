@@ -27,6 +27,7 @@ import { PanelErrorBoundary } from '../../mexerica/error-recovery/PanelErrorBoun
 import { useBotChatPlan } from '../../mexerica/bot-plan/useBotChatPlan'
 import { heldMessageRows } from '../../mexerica/held-messages/heldMessageRows'
 import { useHeldMessages } from '../../mexerica/held-messages/useHeldMessages'
+import { useReopenChatAtMark } from '../../mexerica/mark-unread/useReopenChatAtMark'
 import { useMethodProposalDock } from '../../mexerica/method-proposal/useMethodProposalDock'
 import { useChannelPluginPlans } from '../../mexerica/plugins/chatPlanRows'
 import { IncognitoSidePanel, IncognitoToggle } from '../../mexerica/private-room/Incognito'
@@ -35,7 +36,9 @@ import {
   refuseVideo,
 } from '../../mexerica/responses-attachments/post-channel-video'
 import { useBotChatFailure } from '../../mexerica/turn-failure/useBotChatFailure'
+import { ChatTurnPauseSlot } from '../../mexerica/turn-pause/ChatTurnPauseSlot'
 import { BotWhatsappPane } from '../../mexerica/whatsapp/WhatsappPane'
+import { useChatWhereYouLeftOff } from '../../mexerica/where-you-left-off/ChatWhereYouLeftOff'
 import { makeAttachmentTurn } from '../agent/panel/attachments'
 import { ChatColumn } from '../agent/panel/ChatColumn'
 import { Composer } from '../agent/panel/Composer'
@@ -149,6 +152,7 @@ export function ChannelPane({
   )
 
   useConversationRead(channelId, visible)
+  useReopenChatAtMark(channelId)
   const unsent = useRef<{ key: string; id: string } | null>(null)
   const externalPending = useRef(false)
   const externalRequest = useRef<{ stamp: string; id: string } | undefined>(undefined)
@@ -410,6 +414,20 @@ export function ChannelPane({
     },
     messages,
   )
+  // Mexerica (MEP-1777): what changed since the person last looked at this chat.
+  const leftOff = useChatWhereYouLeftOff({
+    teamId,
+    channelId,
+    bot,
+    userId: user.id,
+    visible,
+    detail,
+    runtimeState: botState,
+    questions: [...questions.rows, ...topicQuestions],
+    approvals,
+    plan: botPlan.ended,
+    scrollRef,
+  })
   // Mexerica (MEP-1561): "Keep this way of working?" above the box of the person's own Bot chat.
   const methodProposal = useMethodProposalDock({
     teamId,
@@ -545,9 +563,17 @@ export function ChannelPane({
                     setReplying(null)
                 }}
               >
+                <ChatTurnPauseSlot
+                  teamId={teamId}
+                  chatId={channelId}
+                  group={!bot}
+                  visible={visible}
+                  revision={`${messages.length}:${String(preparingFirstReply)}`}
+                />
                 <Composer
                   aboveStatus={
                     <>
+                      {leftOff}
                       {botPlan.strip}
                       {replying ? (
                         replying.excerpt ? (

@@ -17,6 +17,7 @@ import { logError } from '@/lib/observability'
 import { clearOrReleaseHandoffTurn } from '@/mexerica/handoff-turn-fence'
 import { permissionAfterPluginRead } from '@/mexerica/plugins/turn-guard'
 
+import { settleHandedOnTurn } from './chat-preview-empty-reply'
 import { CONNECTION_LOST_TOOL_ERROR } from './chat-preview-handoff'
 
 import type {
@@ -82,6 +83,7 @@ async function finishTurn(
   turn: AutonomousTurn,
   interrupted?: ReturnType<typeof turnInterruptedPart>,
   toolError?: string,
+  outcome?: unknown,
 ): Promise<void> {
   // The transcript belongs to the conversation owner, not to whoever happened
   // to run the last interactive turn.
@@ -99,6 +101,7 @@ async function finishTurn(
     ...withoutEmptyTurnSentinel(turn.orderedParts.materialize(steps)),
     ...(interrupted ? [interrupted as unknown as UIMessage['parts'][number]] : []),
   ]
+  const empty = handedOffTurnKey ? await settleHandedOnTurn(turn, parts, outcome) : {}
 
   // Clear handedOffTurnKey / adoption lease BEFORE releasing the run and BEFORE awaiting transcript storage,
   // so no concurrent re-adoption can observe the completed handoff and call loadSession again.
@@ -140,6 +143,7 @@ async function finishTurn(
         }),
       )
     }
+    await empty.ask?.()
   } catch (error) {
     logError('agent.chat.preview_autonomous_persist.error', error, {
       session_id: conversationId,
@@ -219,7 +223,7 @@ export function createClaudeCodeAutonomousUpdateHandler(deps: AutonomousTurnDeps
           turn.emit({ type: 'runtime-state', snapshot: update.update.runtimeSnapshot })
         turns.delete(key)
         if (update.update.kind === 'complete') {
-          void finishTurn(turn)
+          void finishTurn(turn, undefined, undefined, update.update.runtimeSnapshot?.lastOutcome)
 
           return
         }

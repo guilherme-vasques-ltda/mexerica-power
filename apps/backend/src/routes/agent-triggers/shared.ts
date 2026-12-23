@@ -3,6 +3,7 @@ import { config } from '@/config'
 import { agentCallerOf } from '@/mexerica/trigger-guard'
 import { stripTrailingSlashes } from '@/lib/agent/text-scan'
 import { AppError } from '@/lib/errors'
+import { tokenTeamScope } from '@/lib/identity/token-team-scope'
 import { resolveVerifiedTeamId } from '@/routes/agent'
 
 import type { TriggerActorContext } from '@/lib/agent/trigger-access'
@@ -36,7 +37,8 @@ export async function triggerActor(
   if (pathTeamId && requested && requested !== pathTeamId) {
     throw new AppError(403, 'team_out_of_scope', 'teamId does not match the team in the path')
   }
-  const candidate = pathTeamId ?? requested
+  // An agent token that names no team means its own, never every team its person is in.
+  const candidate = pathTeamId ?? requested ?? tokenTeamScope()
   const conversationAgent = variables.get('conversationAgent')
   // Mexerica (MEP-713): a Bot or a task acting through its own token is never the person.
   const agent = agentCallerOf(c as never)

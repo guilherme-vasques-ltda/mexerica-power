@@ -877,7 +877,8 @@ final class AgentStore {
         observations = RuntimeObservations.forAccount(token)
         Task { [weak self] in await self?.approvalDefault.load() }
         unread.markRead = { team, session, seq in
-            try? await AgentChatAPI.markRead(token: token, teamId: team, sessionId: session, seq: seq)
+            let mark = ConversationUnread.forAccount(token).mark(team: team, session: session)
+            return try? await AgentChatAPI.markRead(token: token, teamId: team, sessionId: session, seq: seq, mark: mark)
         }
         unread.probe = { team, session in
             _ = try? await NuphosAPI.conversationDetail(token: token, teamId: team, sessionId: session, tail: 1)
@@ -1022,7 +1023,7 @@ final class AgentStore {
                 return
             }
             rowActionFailure = RowActionFailure(
-                title: "Couldn't refresh tasks",
+                title: "Couldn't refresh jobs",
                 message: afterChange ? "Your change was saved, but the list could not refresh." : error.localizedDescription,
                 retry: { [weak self] in await self?.reload() }
             )

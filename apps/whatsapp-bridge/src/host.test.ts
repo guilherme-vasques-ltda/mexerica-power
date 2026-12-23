@@ -15,6 +15,7 @@ import { SessionKeys } from './session'
 import { codec } from './whatsapp'
 
 import type { SocketLike } from './accounts'
+import type { IncomingMessage } from './protocol'
 
 class FakeSocket implements SocketLike {
   listeners = new Map<string, Array<(payload: any) => void>>()
@@ -40,8 +41,14 @@ class FakeSocket implements SocketLike {
   }
 }
 
-const tick = () => new Promise((resolve) => setTimeout(resolve, 10))
+const tick = () => new Promise((resolve) => setTimeout(resolve, 50))
 const bytes = (text: string) => new TextEncoder().encode(text)
+const waitFor = async (ready: () => boolean) => {
+  for (let tries = 0; !ready(); tries++) {
+    if (tries === 300) throw new Error('no answer')
+    await tick()
+  }
+}
 const NOTICE_KEY = Buffer.alloc(32, 7)
 
 function host(socket: FakeSocket) {
@@ -56,13 +63,20 @@ function host(socket: FakeSocket) {
   const reader = new FrameReader()
   const frames = () => out.flatMap((line) => reader.push(bytes(line)))
 
-  return { bridge, feed, frames, root, inbox }
+  const answered = (...ids: number[]) =>
+    waitFor(() => {
+      const seen = frames()
+
+      return ids.every((id) => seen.some((frame) => frame.t === 'res' && frame.id === id))
+    })
+
+  return { bridge, feed, frames, answered, root, inbox }
 }
 
 describe('host bridge', () => {
   test('a command answers and a received message is an event, with no hello', async () => {
     const socket = new FakeSocket()
-    const { feed, frames } = host(socket)
+    const { feed, frames, answered } = host(socket)
 
     feed(
       bytes(
@@ -74,7 +88,7 @@ describe('host bridge', () => {
         }),
       ),
     )
-    await tick()
+    await answered(1)
     socket.fire('creds.update', {})
     socket.fire('connection.update', { connection: 'open', isNewLogin: false })
     socket.fire('messages.upsert', {
@@ -88,7 +102,9 @@ describe('host bridge', () => {
         },
       ],
     })
-    await tick()
+    await waitFor(() =>
+      frames().some((frame) => frame.t === 'evt' && frame.e === 'message.received'),
+    )
 
     const seen = frames()
     const answer = seen.find((frame) => frame.t === 'res' && frame.id === 1)
@@ -127,7 +143,7 @@ describe('host bridge', () => {
       ),
     )
     feed(bytes(encodeFrame({ t: 'req', id: 4, m: 'message.send', p: {} })))
-    await tick()
+    await answered(2, 3, 4)
     const all = frames()
     const reply = all.find((frame) => frame.t === 'res' && frame.id === 2)
     const unknown = all.find((frame) => frame.t === 'res' && frame.id === 3)
@@ -149,7 +165,7 @@ describe('host bridge', () => {
         }),
       ),
     )
-    await tick()
+    await answered(5)
     feed(
       bytes(
         encodeFrame({
@@ -160,7 +176,7 @@ describe('host bridge', () => {
         }),
       ),
     )
-    await tick()
+    await answered(6)
     const read = frames().find((frame) => frame.t === 'res' && frame.id === 6)
     const items =
       read?.t === 'res' && read.ok
@@ -183,7 +199,7 @@ describe('host bridge', () => {
         }),
       ),
     )
-    await tick()
+    await answered(7)
     feed(
       bytes(
         encodeFrame({
@@ -194,7 +210,7 @@ describe('host bridge', () => {
         }),
       ),
     )
-    await tick()
+    await answered(8)
     const out = frames().find((frame) => frame.t === 'res' && frame.id === 7)
     const after = frames().find((frame) => frame.t === 'res' && frame.id === 8)
 
@@ -202,9 +218,111 @@ describe('host bridge', () => {
     expect(after?.t === 'res' && !after.ok && after.e.code).toBe('unknown_chat')
   })
 
+  test('a forgotten chat keeps only what came after, and old messages go with their transcripts', async () => {
+    const { feed, frames, answered, inbox, root } = host(new FakeSocket())
+    const store = fileSessionStore(join(root, 'inbox'))
+    const now = Math.floor(Date.now() / 1000)
+    const chat = '55118888888@s.whatsapp.net'
+    const other = '55117777777@s.whatsapp.net'
+    const message = (id: string, over: Partial<IncomingMessage> = {}): IncomingMessage => ({
+      account: 'bot_1',
+      generation: 1,
+      id,
+      chat,
+      sender: chat,
+      fromMe: false,
+      group: false,
+      kind: 'text',
+      text: id,
+      timestamp: now - 100 * 86_400,
+      ...over,
+    })
+    let id = 0
+    const ask = async (m: string, p: Record<string, unknown>) => {
+      const mine = ++id
+
+      feed(
+        bytes(encodeFrame({ t: 'req', id: mine, m, p: { account: 'bot_1', generation: 1, ...p } })),
+      )
+      await answered(mine)
+      const answer = frames().find((frame) => frame.t === 'res' && frame.id === mine)
+
+      return answer?.t === 'res' && (answer.ok ? 'ok' : answer.e.code)
+    }
+    const left = async () => (await store.list('bot_1', 1)).sort()
+    const key = chatKeyOf(NOTICE_KEY, chat)
+    const otherKey = chatKeyOf(NOTICE_KEY, other)
+
+    // Late but just arrived, and history: the same time, two ages.
+    await inbox.keep(message('LATE'))
+    await inbox.keep(message('OLD'), true)
+    await inbox.keepTranscript('bot_1', 1, key, 'OLD', 'bom dia')
+    await inbox.keep(message('THEIRS', { chat: other }))
+    await store.write('bot_1', 1, {
+      [`msg:${key}:BROKEN`]: 'not json',
+      // Just sent, and kept while the clock here was 40 days late.
+      [`msg:${key}:LATE_CLOCK`]: JSON.stringify({ timestamp: now, keptAt: now - 40 * 86_400 }),
+    })
+    expect(await ask('inbox.expire', { before: now - 30 * 86_400, keepChats: [] })).toBe('ok')
+    expect(await left()).toEqual(
+      [
+        `chat:${key}`,
+        `chat:${otherKey}`,
+        `msg:${key}:BROKEN`,
+        `msg:${key}:LATE`,
+        `msg:${key}:LATE_CLOCK`,
+        `msg:${otherKey}:THEIRS`,
+      ].sort(),
+    )
+
+    await inbox.keep(message('AFTER'))
+    const forget = { chatKey: key, ago: 0, keep: ['AFTER'], keepChat: true }
+
+    expect(await ask('inbox.forget', forget)).toBe('ok')
+    expect(await left()).toEqual(
+      [`chat:${key}`, `chat:${otherKey}`, `msg:${key}:AFTER`, `msg:${otherKey}:THEIRS`].sort(),
+    )
+    // Forgotten a minute before the request: what arrived meanwhile stays, whatever its own time,
+    // even when the server did not know of it yet.
+    await inbox.keep(message('HANDED_OVER'), true)
+    await inbox.keepTranscript('bot_1', 1, key, 'HANDED_OVER', 'bom dia')
+    await store.write('bot_1', 1, {
+      [`msg:${key}:BEFORE`]: JSON.stringify({ text: 'x', timestamp: now, keptAt: now - 120 }),
+      [`transcript:${key}:BEFORE`]: 'x',
+      [`transcript:${key}:ALONE`]: 'x',
+    })
+    const request = { chatKey: key, ago: 60, keep: [], keepChat: false }
+
+    expect(await ask('inbox.forget', request)).toBe('ok')
+    expect(await left()).toEqual(
+      [
+        `chat:${key}`,
+        `chat:${otherKey}`,
+        `msg:${key}:AFTER`,
+        `msg:${key}:HANDED_OVER`,
+        `msg:${otherKey}:THEIRS`,
+        `transcript:${key}:HANDED_OVER`,
+      ].sort(),
+    )
+    for (const _ of [1, 2]) expect(await ask('inbox.forget', { ...request, ago: 0 })).toBe('ok')
+    expect(await left()).toEqual([`chat:${otherKey}`, `msg:${otherKey}:THEIRS`].sort())
+    expect(await ask('inbox.forget', { chatKey: otherKey, ago: 0 })).toBe('bad_request')
+    expect(await ask('inbox.forget', { chatKey: otherKey, keep: [] })).toBe('bad_request')
+    expect(await ask('inbox.expire', {})).toBe('bad_request')
+    expect(await left()).toHaveLength(2)
+
+    // The address goes with the last message, unless the server still has the chat.
+    const all = { before: now + 3600 }
+
+    expect(await ask('inbox.expire', { ...all, keepChats: [otherKey] })).toBe('ok')
+    expect(await left()).toEqual([`chat:${otherKey}`])
+    expect(await ask('inbox.expire', { ...all, keepChats: [] })).toBe('ok')
+    expect(await left()).toEqual([])
+  })
+
   test('the session stays in the local store and a clear removes it', async () => {
     const socket = new FakeSocket()
-    const { feed, root } = host(socket)
+    const { feed, answered, root } = host(socket)
 
     feed(
       bytes(
@@ -216,7 +334,7 @@ describe('host bridge', () => {
         }),
       ),
     )
-    await tick()
+    await answered(1)
     const keys = new SessionKeys(
       'bot_1',
       () => Promise.reject(new Error('rpc must not be called')),
@@ -234,5 +352,95 @@ describe('host bridge', () => {
     expect(readdirSync(dir).length).toBeGreaterThan(0)
     await keys.clear()
     expect(readdirSync(dir)).toEqual([])
+  })
+
+  test('a received audio is fetched by chat key and its transcript stays beside the message', async () => {
+    const chat = '55118888888@s.whatsapp.net'
+    const socket = Object.assign(new FakeSocket(), {
+      downloadMedia: async () => new Uint8Array([1, 2, 3]),
+    })
+    const { feed, frames } = host(socket)
+    let id = 0
+    const seen: ReturnType<typeof frames> = []
+    const until = async <T>(find: () => T | undefined): Promise<T> => {
+      for (let tries = 0; tries < 300; tries++) {
+        seen.push(...frames())
+        const found = find()
+
+        if (found !== undefined) return found
+        await tick()
+      }
+      throw new Error('no answer')
+    }
+    const ask = (m: string, p: Record<string, unknown> = {}) => {
+      const mine = ++id
+
+      feed(
+        bytes(encodeFrame({ t: 'req', id: mine, m, p: { account: 'bot_1', generation: 1, ...p } })),
+      )
+
+      return until(() =>
+        seen.flatMap((frame) => (frame.t === 'res' && frame.id === mine ? [frame] : [])).at(0),
+      )
+    }
+    const code = (answer: Awaited<ReturnType<typeof ask>>) => (answer.ok ? 'ok' : answer.e.code)
+    const result = (answer: Awaited<ReturnType<typeof ask>>) =>
+      (answer.ok ? answer.r : {}) as Record<string, unknown>
+
+    expect(result(await ask('host.features')).features).toContain('inbox.transcript')
+    await ask('account.start')
+    socket.fire('connection.update', { connection: 'open' })
+    await ask('account.media', { types: ['audio'], rev: 1 })
+    socket.fire('messages.upsert', {
+      type: 'notify',
+      messages: [
+        {
+          key: { remoteJid: chat, id: 'AUDIO1', fromMe: false },
+          messageTimestamp: 1700000000,
+          message: {
+            audioMessage: { seconds: 4, fileLength: 3, mimetype: 'audio/ogg', mediaKey: 'k' },
+          },
+        },
+      ],
+    })
+    const notice = await until(() =>
+      seen
+        .flatMap((frame) => (frame.t === 'evt' && frame.e === 'message.received' ? [frame.p] : []))
+        .at(0),
+    )
+    const chatKey = chatKeyOf(NOTICE_KEY, chat)
+
+    // The notice says there is an audio, never its type nor the address.
+    expect(notice).toMatchObject({ chatKey, media: { type: 'audio', seconds: 4, bytes: 3 } })
+    expect(JSON.stringify(notice)).not.toContain('ogg')
+    expect(JSON.stringify(notice)).not.toContain('5511')
+
+    // The address is resolved here: one the server names is ignored.
+    const media = { id: 'AUDIO1', maxBytes: 100 }
+
+    expect(code(await ask('media.fetch', { ...media, chat }))).toBe('unknown_chat')
+    const held = result(await ask('media.fetch', { ...media, chatKey, chat: chatKey }))
+
+    expect(held.bytes).toBe(3)
+    expect(code(await ask('media.drop', { token: held.token }))).toBe('ok')
+
+    // An id whose file name no disk takes is a message not kept; the others still come.
+    const page = await ask('inbox.read', { chatKey, ids: ['x'.repeat(128), 'AUDIO1'] })
+
+    expect(result(page).items).toMatchObject([null, { media: { type: 'audio' } }])
+
+    const keep = (p: Record<string, unknown>) => ask('inbox.keepTranscript', { chatKey, ...p })
+    const read = async () =>
+      (result(await ask('inbox.read', { chatKey, ids: ['AUDIO1'] })).items as unknown[])[0]
+
+    expect(code(await keep({ id: 'AUDIO1', text: 'bom dia' }))).toBe('ok')
+    expect(await read()).toMatchObject({ transcript: 'bom dia', media: { mimetype: 'audio/ogg' } })
+    expect(code(await keep({ id: 'NOPE', text: 'x' }))).toBe('unknown_message')
+    expect(code(await keep({ id: 'AUDIO1', text: 7 }))).toBe('bad_request')
+    expect(code(await keep({ id: 'AUDIO1', text: 'x', chatKey: 'f'.repeat(64) }))).toBe(
+      'unknown_chat',
+    )
+    expect(code(await keep({ id: 'AUDIO1', text: null }))).toBe('ok')
+    expect(await read()).not.toHaveProperty('transcript')
   })
 })

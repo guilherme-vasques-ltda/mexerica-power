@@ -168,7 +168,7 @@ test('a nearly full disk names the computer and how full, and frees space in pla
   let opened = 0
   const copy = diskFullCopy({ label: 'Build Box', percent: 93 }, () => opened++)
 
-  assert.equal(copy.text, 'Build Box’s disk is almost full (93%). Bots and tasks on it may fail.')
+  assert.equal(copy.text, 'Build Box’s disk is almost full (93%). Bots and jobs on it may fail.')
   assert.equal(copy.action?.label, 'Free space')
   copy.action?.run()
   assert.equal(opened, 1)
@@ -180,7 +180,7 @@ test('an outdated computer is named, and its Update opens the update in place', 
   let confirming = 0
   const copy = outdatedCopy('Studio Mac', { update: () => confirming++ })
 
-  assert.equal(copy.text, 'Mexerica on Studio Mac is out of date. Bots and tasks on it may fail.')
+  assert.equal(copy.text, 'Mexerica on Studio Mac is out of date. Bots and jobs on it may fail.')
   assert.equal(copy.action?.label, 'Update')
   copy.action?.run()
   assert.equal(confirming, 1)
@@ -191,7 +191,7 @@ test('an outdated computer this viewer cannot update says who can, with no butto
 
   assert.equal(
     copy.text,
-    'Mexerica on Studio Mac is out of date. Bots and tasks on it may fail. Ask its owner to update Nuphos on it.',
+    'Mexerica on Studio Mac is out of date. Bots and jobs on it may fail. Ask its owner to update Nuphos on it.',
   )
   assert.equal(copy.action, null)
 })
@@ -211,6 +211,6 @@ test('a nearly full Box this viewer can clear opens Clear caches in place', () =
 test('a nearly full computer with nothing to clear from here says so, with no button', () => {
   const copy = noticeCopy({ kind: 'disk', label: 'Studio Mac', percent: 93 }, {})
 
-  assert.equal(copy.text, 'Studio Mac’s disk is almost full (93%). Bots and tasks on it may fail.')
+  assert.equal(copy.text, 'Studio Mac’s disk is almost full (93%). Bots and jobs on it may fail.')
   assert.equal(copy.action, null)
 })

@@ -6,6 +6,7 @@ import { queryClient } from '../../lib/query/client'
 import { queryKeys } from '../../lib/query/keys'
 
 import { mailClient } from './client'
+import { mailErrorCode } from './errors'
 
 import type { MailScope } from './client'
 import type {
@@ -106,6 +107,8 @@ type ListPage = {
   cursors: Cursors
   /** Accounts that could not be read in the merged view. */
   failed: string[]
+  /** Accounts in it whose server cannot do this search. */
+  unsupported: string[]
   inboxes: { accountId: string; messages: MessageSummary[] }[]
 }
 
@@ -141,6 +144,8 @@ async function readPage(
   )
   const read = results.flatMap((result) => (result.status === 'fulfilled' ? [result.value] : []))
   const failure = results.find((result) => result.status === 'rejected')
+  const cannot = (result: (typeof results)[number]) =>
+    result.status === 'rejected' && mailErrorCode(result.reason) === 'mail_search_unsupported'
 
   // Loading older messages is all or nothing, so no account is silently skipped.
   if (failure && (cursors || !read.length)) throw failure.reason
@@ -148,7 +153,8 @@ async function readPage(
   return {
     messages: read.flatMap(({ page }) => page.messages),
     cursors: Object.fromEntries(read.map(({ accountId, page }) => [accountId, page.nextCursor])),
-    failed: wanted.filter((id) => !read.some((item) => item.accountId === id)),
+    failed: wanted.filter((_, at) => results[at].status === 'rejected' && !cannot(results[at])),
+    unsupported: wanted.filter((_, at) => cannot(results[at])),
     inboxes: read.map(({ accountId, page }) => ({ accountId, messages: page.messages })),
   }
 }

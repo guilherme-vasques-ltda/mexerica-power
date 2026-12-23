@@ -36,7 +36,7 @@ import { startOpenAILive } from './upstream/openai-live'
 
 import type { VoiceProvider } from '../capabilities'
 import type { VoiceRouteDeps } from '../routes'
-import type { AsPerson } from './asks'
+import type { AsPerson } from './ask'
 import type { CallTicket } from './limits'
 import type { RelayDeps } from './relay-deps'
 import type { Upstream, UpstreamListener } from './upstream/types'

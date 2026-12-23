@@ -9,6 +9,8 @@ export type OfficialMcpProviderId =
   | 'conty'
   | 'himetrica'
   | 'dinzo'
+  | 'rankagents'
+  | 'bling'
 
 export type OfficialMcpProvider = {
   id: OfficialMcpProviderId
@@ -38,6 +40,23 @@ export type OfficialMcpProvider = {
    * else is refused until it is classified here; remote annotations are never trusted for this.
    */
   readTools: ReadonlySet<string>
+  /**
+   * The sign-in lapses on the provider's schedule even while in use, and so does our registered
+   * client. The client is checked before each sign-in, and a conversation is told to sign in again
+   * instead of losing the tools.
+   */
+  signInLapses?: true
+  /**
+   * The provider answers a refresh token repeated right after its rotation with the same new pair,
+   * so a renewal whose answer was lost is asked once more and the grant is kept.
+   */
+  refreshRepeatable?: true
+  /**
+   * The provider returns the browser only to the person's own computer (RFC 8252), so the Desktop
+   * app receives that return on 127.0.0.1 and hands it on to our callback. Each sign-in has its
+   * own port, and so its own registered client.
+   */
+  loopback?: true
   /** A meta-tool that runs another tool by name: allowed only for a read tool named in `name`. */
   dispatchTool?: { name: string; argument: string; local: ReadonlySet<string> }
 }

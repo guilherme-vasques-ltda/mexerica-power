@@ -8,7 +8,7 @@
  * "Send to Ana" out as "send to [redacted]".
  *
  * Add only what software itself writes on its controls. Leave out words that are also given names
- * (Mark, Skip, Star, Cari, Ton, Eike), kinds of document (contract, report) and sensitive subjects.
+ * (Mark, Skip, Star, Cari, Ton, Eike, マイク, 마이크), kinds of document (contract, report) and sensitive subjects.
  */
 export const BUTTON_LABELS: Record<string, string> = {
   en: `
@@ -150,7 +150,7 @@ export const BUTTON_LABELS: Record<string, string> = {
     設定, 環境設定, ヘルプ, ホーム, 履歴, お気に入り, 最近使った項目, 受信トレイ, 送信済み, 下書き, ゴミ箱
     迷惑メール, 連絡先, カレンダー, 通知, プライバシー, プライバシーとセキュリティ, セキュリティ, 一般
     アカウント, プロフィール, アクセシビリティ, 外観, ディスプレイ, サウンド, キーボード, マウス
-    ネットワーク, バッテリー, ストレージ, 言語, カメラ, マイク
+    ネットワーク, バッテリー, ストレージ, 言語, カメラ
     *に送信, *に返信, *に転送, *と共有, *に移動, *にコピー, *に追加, *から削除, *で開く, *に書き出す
     *でログイン, *でサインイン, *で続ける
   `,
@@ -169,7 +169,7 @@ export const BUTTON_LABELS: Record<string, string> = {
     설정, 환경설정, 도움말, 홈, 기록, 즐겨찾기, 최근 항목, 받은 편지함, 보낸 편지함, 임시 보관함, 휴지통
     스팸, 연락처, 캘린더, 알림, 개인정보 보호, 개인정보 보호 및 보안, 보안, 일반, 계정, 프로필
     손쉬운 사용, 접근성, 화면 모드, 디스플레이, 사운드, 키보드, 마우스, 네트워크, 배터리, 저장 공간, 언어
-    카메라, 마이크
+    카메라
     *에게 보내기, *에게 답장, *에게 전달, *와 공유, *과 공유, *에게 공유, *로 이동, *로 복사, *에 추가
     *에서 삭제, *에서 열기, *로 열기, *로 내보내기, *로 로그인, *로 계속
   `,

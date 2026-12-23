@@ -36,7 +36,7 @@ test('five chips, the chosen one pressed, and pressing another asks for it', asy
 
   assert.deepEqual(
     chips.map((chip) => chip.textContent),
-    ['All', 'Bots', 'Tasks', 'Messages', 'Inbox'],
+    ['All', 'Bots', 'Jobs', 'Messages', 'Inbox'],
   )
   assert.deepEqual(
     chips.map((chip) => chip.getAttribute('aria-pressed')),

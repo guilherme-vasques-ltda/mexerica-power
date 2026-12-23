@@ -105,7 +105,7 @@
     <string name="profile_deletion_status_completed">Ukończono</string>
     <string name="profile_deletion_status_unknown">Nieznany status (%1$s)</string>
     <string name="profile_deletion_requested_at">Zażądano: %1$s</string>
-    <string name="profile_deletion_complete_by">Zakończ do: %1$s</string>
+    <string name="profile_deletion_complete_by">Konto wyłączone od: %1$s</string>
     <string name="profile_deletion_send_code_to">Wyślij kod weryfikacyjny na %1$s.</string>
     <string name="profile_deletion_send_code_failed">Nie udało się wysłać kodu. Spróbuj ponownie.</string>
     <string name="profile_deletion_no_receipt">Serwer nie zwrócił potwierdzenia. Sprawdź status przed ponowną próbą.</string>
@@ -118,6 +118,8 @@
     <string name="profile_two_factor_remove_passkey_body">„%1$s” nie będzie już działać dla tego konta. Wpisz kod, aby potwierdzić.</string>
     <plurals name="profile_devices_signed_out_others">
         <item quantity="one">Wylogowano %1$d inne urządzenie.</item>
+        <item quantity="few">Wylogowano %1$d inne urządzenia.</item>
+        <item quantity="many">Wylogowano %1$d innych urządzeń.</item>
         <item quantity="other">Wylogowano %1$d innych urządzeń.</item>
     </plurals>
     <plurals name="profile_two_factor_recovery_codes_left">

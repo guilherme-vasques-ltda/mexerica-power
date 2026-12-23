@@ -917,7 +917,7 @@ class HomeNavigationFixtureDeviceTest {
         compose.onNodeWithTag("home-search").assertDoesNotExist()
         compose.onNodeWithContentDescription("Search").assertDoesNotExist()
         compose.onNodeWithTag("home-filter").assertDoesNotExist()
-        compose.onNodeWithContentDescription("Filter tasks").assertDoesNotExist()
+        compose.onNodeWithContentDescription("Filter jobs").assertDoesNotExist()
         shot("agents-toolbar")
         assertFixedListSelectors(); noWrites()
     }
@@ -926,7 +926,7 @@ class HomeNavigationFixtureDeviceTest {
         render(teams = emptyList())
         waitText(app.getString(ai.nuphos.android.R.string.shell_no_team_title))
         // As iOS's home (HomeView.swift `.navigationTitle("")`): the tab's name is only on its tab.
-        for ((route, label) in listOf("chats" to "Bots", "agent" to "Tasks", "inbox" to "Inbox")) {
+        for ((route, label) in listOf("chats" to "Bots", "agent" to "Jobs", "inbox" to "Inbox")) {
             select(route)
             compose.onNodeWithTag("home-tab-$route").assertIsSelected()
             // As iOS's AgentPage and InboxPage: each no-team page is the shared `SetupEmptyState`.
@@ -1075,10 +1075,10 @@ class HomeNavigationFixtureDeviceTest {
     @Test fun archiveRequiresConfirmationAndRemovesTheRowFromTheList() {
         render(); select("agent"); waitText("Synthetic active conversation")
         compose.onNodeWithText("Synthetic active conversation").performTouchInput { longClick() }
-        compose.onNodeWithText("Archive").performClick(); waitText("Archive task?")
+        compose.onNodeWithText("Archive").performClick(); waitText("Archive job?")
         compose.onNodeWithText("Cancel").performClick(); assertFalse(archived); noWrites()
         compose.onNodeWithText("Synthetic active conversation").performTouchInput { longClick() }
-        compose.onNodeWithText("Archive").performClick(); waitText("Archive task?")
+        compose.onNodeWithText("Archive").performClick(); waitText("Archive job?")
         compose.onAllNodesWithText("Archive").onLast().performClick()
         compose.waitUntil(8_000) { archived && agent.conversations.isEmpty() && agent.rowActionSessionId == null }
         compose.onNodeWithText("Synthetic active conversation").assertDoesNotExist()
@@ -1090,7 +1090,7 @@ class HomeNavigationFixtureDeviceTest {
     @Test fun archiveFailureKeepsTheRowAndOffersExplicitRetry() {
         archiveFailure = true; render(); select("agent"); waitText("Synthetic active conversation")
         compose.onNodeWithText("Synthetic active conversation").performTouchInput { longClick() }
-        compose.onNodeWithText("Archive").performClick(); waitText("Archive task?")
+        compose.onNodeWithText("Archive").performClick(); waitText("Archive job?")
         compose.onAllNodesWithText("Archive").onLast().performClick()
         waitText("Action failed. Refresh the list and try again.")
         assertFalse(archived); compose.onNodeWithText("Synthetic active conversation").assertExists()

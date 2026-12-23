@@ -2,7 +2,13 @@
 // What the composer holds as typed text, and what a draft session reads from and reports.
 import { formatRecipients } from './model.ts'
 
-import type { Draft, DraftInput, SendResult } from '../../../shared/mexerica/mail-contract.ts'
+import type {
+  CreatedDraft,
+  Draft,
+  DraftInput,
+  ForwardInput,
+  SendResult,
+} from '../../../shared/mexerica/mail-contract.ts'
 
 export type DraftFields = {
   accountId: string
@@ -15,6 +21,7 @@ export type DraftFields = {
 
 export type DraftApi = {
   createDraft(body: DraftInput): Promise<Draft>
+  forward(body: ForwardInput): Promise<CreatedDraft>
   updateDraft(draftId: string, revision: number, body: DraftInput): Promise<Draft>
   drafts(): Promise<Draft[]>
   send(draftId: string, revision: number, digest: string): Promise<SendResult>
@@ -24,9 +31,16 @@ export type DraftApi = {
   deleteDraft(draftId: string): Promise<void>
 }
 
+/** What the composer opens with; `forward` is the message whose files come along. */
+export type DraftStart = DraftInput & { forward?: string }
+
 export type DraftSnapshot = {
   fields: DraftFields
   draft: Draft | null
+  /** A forwarded message whose files are not in the draft yet: it cannot be sent. */
+  files: 'waiting' | 'failed' | null
+  /** Files of the forwarded message that did not fit in the draft. */
+  leftOut: string[]
   busy: 'saving' | 'attaching' | 'sending' | null
   /** The last send got no clear answer: it waits until the person says they checked. */
   unconfirmed: boolean

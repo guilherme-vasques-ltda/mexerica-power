@@ -67,6 +67,7 @@ fun ProfileSheet(user: NuphosUser, workspaceName: String? = null, onWorkspace: (
     }
     val notifyOnCompletionSupported = ai.nuphos.android.mexerica.notifications.MexericaPushPreferences
         .supportsNotifyOnCompletion(pushPrefs)
+    val noticeSilence = ai.nuphos.android.mexerica.notifications.rememberNoticeSilence(subscriptionToken)
     var showingConnectors by remember(auth.generation) { mutableStateOf(false) }
     var choosingWorkspace by remember(auth.generation) { mutableStateOf(false) }
     var showingMembers by remember(auth.generation, teamId) { mutableStateOf(false) }
@@ -75,7 +76,11 @@ fun ProfileSheet(user: NuphosUser, workspaceName: String? = null, onWorkspace: (
     var deletion by remember(user.id) { mutableStateOf(false) }
     var devices by remember(user.id) { mutableStateOf(false) }
     var deviceApps by remember(auth.generation, teamId) { mutableStateOf(false) }
+    var aloneChanges by remember(auth.generation, teamId) { mutableStateOf(false) }
+    val alone = ai.nuphos.android.mexerica.actalone.rememberAloneSettings(auth.token.takeIf { auth.aiAllowed }, teamId)
     val deviceAppsOffered = ai.nuphos.android.mexerica.deviceapps.rememberAccountDevicesOffered(auth.token, teamId)
+    var outsideCheck by remember(auth.generation) { mutableStateOf(false) }
+    val outsideCheckOffer = ai.nuphos.android.mexerica.outsidecheck.rememberOutsideCheckOffer(auth.token, auth.aiAllowed)
     var twoFactor by remember(user.id) { mutableStateOf(TwoFactorResume.take(context)) }
     var vault by remember(user.id) { mutableStateOf(false) }
     var withdraw by remember(user.id) { mutableStateOf(false) }
@@ -89,6 +94,7 @@ fun ProfileSheet(user: NuphosUser, workspaceName: String? = null, onWorkspace: (
                 consentError = auth.consentError,
                 onDevices = { devices = true },
                 onDeviceApps = if (deviceAppsOffered) ({ deviceApps = true }) else null,
+                onOutsideCheck = if (outsideCheckOffer != null) ({ outsideCheck = true }) else null,
                 onTwoFactor = { twoFactor = true },
                 onVault = { vault = true },
                 onPrivacy = { uri.openUri("https://www.mexerica.app/privacy") },
@@ -96,6 +102,8 @@ fun ProfileSheet(user: NuphosUser, workspaceName: String? = null, onWorkspace: (
                 onDeletion = { deletion = true },
                 onAppIcon = { appIcon = true },
                 onAbout = { about = true },
+                alone = alone,
+                onAloneChanges = { aloneChanges = true },
                 accounts = { SavedAccountsList(auth, allowAdding = true, onSwitch = close, onEditProfile = { edit = true }) },
                 voiceSettings = {
                     ai.nuphos.android.voice.VoiceSettingsField(voiceServices)
@@ -103,6 +111,9 @@ fun ProfileSheet(user: NuphosUser, workspaceName: String? = null, onWorkspace: (
                 },
                 onComputerNotifications = if (canSubscribe) ({ computerNotifications = true }) else null,
                 onComputerAccess = if (canManageAccess) ({ computerAccess = true }) else null,
+                noticeSilence = noticeSilence?.takeIf { it.offered }?.let { model ->
+                    { ai.nuphos.android.mexerica.notifications.NoticeSilenceRows(model) }
+                },
                 notifyOnCompletion = if (notifyOnCompletionSupported) ({
                     ai.nuphos.android.mexerica.notifications.MexericaNotifyOnCompletionRow()
                 }) else null,
@@ -174,6 +185,12 @@ fun ProfileSheet(user: NuphosUser, workspaceName: String? = null, onWorkspace: (
         if (deviceApps && teamId != null && subscriptionToken != null) {
             ai.nuphos.android.mexerica.deviceapps.AccountDevicesPage(subscriptionToken, teamId) { deviceApps = false }
         }
+        if (outsideCheck && outsideCheckOffer != null && subscriptionToken != null) {
+            ai.nuphos.android.mexerica.outsidecheck.OutsideCheckPage(subscriptionToken, outsideCheckOffer) { outsideCheck = false }
+        }
+        if (aloneChanges && teamId != null && subscriptionToken != null) {
+            ai.nuphos.android.mexerica.actalone.AloneChangesPage(subscriptionToken, teamId) { aloneChanges = false }
+        }
         if (twoFactor) ai.nuphos.android.mexerica.AuthenticationPage((auth.user ?: user).email, onDismiss = { twoFactor = false })
         if (vault) ai.nuphos.android.ui.vault.VaultPage(onDismiss = { vault = false })
         if (deletion) AccountDeletionSheet(onDismiss = { deletion = false })
@@ -212,6 +229,7 @@ internal fun ProfileContent(
     workspaceSettings: (@Composable () -> Unit)? = null,
     onComputerNotifications: (() -> Unit)? = null,
     onComputerAccess: (() -> Unit)? = null,
+    noticeSilence: (@Composable () -> Unit)? = null,
     notifyOnCompletion: (@Composable () -> Unit)? = null,
     accounts: (@Composable () -> Unit)? = null,
     appearanceSettings: (@Composable () -> Unit)? = null,
@@ -220,6 +238,9 @@ internal fun ProfileContent(
     integrations: (@Composable () -> Unit)? = null,
     onAbout: (() -> Unit)? = null,
     onDeviceApps: (() -> Unit)? = null,
+    onOutsideCheck: (() -> Unit)? = null,
+    alone: ai.nuphos.android.mexerica.actalone.AloneSettingsModel? = null,
+    onAloneChanges: () -> Unit = {},
 ) {
     Column(
         Modifier
@@ -246,6 +267,10 @@ internal fun ProfileContent(
                     ProfileAction(stringResource(R.string.vault_title), disclosure = true, onClick = onVault)
                     ProfileDivider(Modifier.testTag("profile-account-line-vault"))
                 }
+                if (onOutsideCheck != null) {
+                    ProfileAction(stringResource(R.string.mexerica_outside_check_title), disclosure = true, onClick = onOutsideCheck)
+                    ProfileDivider(Modifier.testTag("profile-account-line-outside-check"))
+                }
                 ProfileAction(stringResource(R.string.mexerica_auth_title), disclosure = true, onClick = onTwoFactor)
                 if (workspaceSettings != null) {
                     ProfileDivider(Modifier.testTag("profile-account-line-workspace"))
@@ -258,6 +283,10 @@ internal fun ProfileContent(
             ) {
                 Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) { voiceSettings() }
             }
+            if (noticeSilence != null) ProfileGroup(
+                stringResource(R.string.mexerica_silence_title),
+                footer = stringResource(R.string.mexerica_silence_help),
+            ) { noticeSilence() }
             if (notifyOnCompletion != null) {
                 ProfileGroup(
                     stringResource(R.string.account_notifications),
@@ -295,6 +324,11 @@ internal fun ProfileContent(
                 ProfileGroup(stringResource(R.string.mexerica_action_approval), footer = stringResource(R.string.mexerica_action_approval_help)) {
                     ai.nuphos.android.mexerica.approvaldefault.ActionApprovalSetting(model)
                 }
+            }
+            if (alone?.offered == true) ProfileGroup(footer = ai.nuphos.android.mexerica.actalone.aloneSettingsHelp(alone)) {
+                ai.nuphos.android.mexerica.actalone.AloneSettingsRows(alone)
+                ProfileDivider()
+                ProfileAction(stringResource(R.string.mexerica_alone_changes), disclosure = true, onClick = onAloneChanges)
             }
             if (legalSettings != null) ProfileGroup(stringResource(R.string.mexerica_legal_section_title)) { legalSettings() }
             ProfileGroup(

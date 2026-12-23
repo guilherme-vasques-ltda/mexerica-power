@@ -66,6 +66,7 @@ export function composerActions(scope: MailScope, session: DraftSession, onClose
       attempt(t("Couldn't attach the file"), async () => {
         for (const file of files) await session.attach(file)
       }),
+    copyFiles: () => attempt(t("Couldn't copy the files"), () => session.prepare()),
     detach: (attachmentId: string) =>
       attempt(t("Couldn't remove the file"), () => session.detach(attachmentId)),
     reopen: () => attempt(t("Couldn't reopen the draft"), () => session.reopen()),

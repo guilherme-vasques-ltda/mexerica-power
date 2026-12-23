@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // Core file-transfer service, shared by the team-scoped (Desktop) and agent-session-scoped
 // (sandbox) routes. Mechanics are symmetric: a producer writes via presigned PUT, finalize
 // confirms, a consumer reads via presigned GET. `direction` only records who produces:
@@ -24,6 +25,7 @@ import type { FileTransferDirection, FileTransferGroup, FileTransferItem } from 
 
 import { config } from '@/config'
 import { getStorageProvider } from '@/lib/storage'
+import { joinParts } from '@/mexerica/resumable-upload/parts'
 import { assertConversationReads } from '@/mexerica/transfer-conversation'
 import { fileTransferGroups, fileTransferItems } from '@/models'
 
@@ -137,6 +139,7 @@ export async function finalizeTransfer(
   const checked = items.filter((item) => item.status !== 'ready')
 
   for (const item of checked) {
+    await joinParts(provider, item)
     const head = await provider.headObject({
       bucket: item.bucket,
       region: item.region,

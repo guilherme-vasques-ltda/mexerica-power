@@ -3,7 +3,7 @@ package ai.nuphos.android.mexerica.home
 import android.content.Context
 import java.text.Normalizer
 
-enum class SearchFilter { All, Bots, Tasks, Inbox }
+enum class SearchFilter { All, Messages, Bots, Tasks, Inbox }
 
 /** Matching for the Search tab: no difference between accents or letter case, with the matched span to underline. */
 object SearchText {
