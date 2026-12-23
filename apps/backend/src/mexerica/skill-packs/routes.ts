@@ -1,5 +1,5 @@
-// Skill pack routes, mounted at /teams/:teamId/mexerica-skill-packs and off
-// unless MEXERICA_SKILL_PACKS is set. The flag is announced on /capabilities: an
+// Skill pack routes, mounted at /teams/:teamId/mexerica-skill-packs and on
+// unless MEXERICA_SKILL_PACKS is false. The flag is announced on /capabilities: an
 // app asks before showing packs, and a server without them answers 404.
 import { createHash } from 'node:crypto'
 

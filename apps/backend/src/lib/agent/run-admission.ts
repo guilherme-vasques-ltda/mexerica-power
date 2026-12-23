@@ -5,6 +5,7 @@ import { config } from '@/config'
 import { assertConversationRuntimeAvailable } from '@/lib/claude-code-preview/runtime-portability-store'
 import { AppError } from '@/lib/errors'
 import { redisEnabled } from '@/lib/redis'
+import { letGoHeld } from '@/mexerica/queue-delivery/holds'
 
 import {
   getActiveAgentRunForSession,
@@ -168,13 +169,20 @@ export async function claimAgentRunForSession(
     () => {
       if (released) return
       released = true
-      if (agentRunSessionReservations.get(key) === token) {
-        agentRunSessionReservations.delete(key)
+      const letGo = () => {
+        if (agentRunSessionReservations.get(key) === token) {
+          agentRunSessionReservations.delete(key)
+        }
+        // Only once the reservation is gone can the next turn claim the session.
+        void releaseRemoteReservation().then(() => {
+          sessionReleased(userId, sessionId)
+        })
       }
-      // Only once the reservation is gone can the next turn claim the session.
-      void releaseRemoteReservation().then(() => {
-        sessionReleased(userId, sessionId)
-      })
+      // What no turn ran waits again first, so nothing that arrived later overtakes it.
+      const left = letGoHeld(userId, sessionId)
+
+      if (left) void left.then(letGo, letGo)
+      else letGo()
     },
     {
       token,
