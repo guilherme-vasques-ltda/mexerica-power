@@ -43,6 +43,22 @@ class FailedTurnTest {
         assertNull(ChatRow.failedTurn(listOf(prompt(), two), "viewer", false))
     }
 
+    @Test fun cutReplyContinuesWithTheServersMessageInsteadOfAskingAgain() {
+        fun cut(extra: String) = reply(ChatPart.Other(JsonValue.parse(
+            """{"type":"turn-interrupted","id":"cut","reason":"error","code":"reply_cut","message":"Cut.","createdAt":"2026-12-22T03:00:00Z"$extra}""")!!))
+        val offered = cut(""","continueWith":"Continue from there."""")
+        assertEquals(ChatRow.FailedTurn("interrupted.reply.cut", "Continue from there.", continues = true),
+            ChatRow.failedTurn(listOf(prompt(), offered), "viewer", false))
+        val file = prompt(listOf(ChatPart.Text(text = "Read"), ChatPart.Other(JsonValue.obj("type" to JsonValue.Str("file")))))
+        assertTrue(ChatRow.failedTurn(listOf(file, offered), "viewer", false)!!.continues)
+        assertNull(ChatRow.failedTurn(listOf(prompt(), cut("")), "viewer", false))
+        assertNull(ChatRow.failedTurn(listOf(prompt(), offered, prompt()), "viewer", false))
+        assertNull(ChatRow.failureReport("interrupted.reply.cut", listOf(offered)))
+        val line = ChatRow.rows(listOf(prompt(), offered)).filterIsInstance<ChatRow.Hint>().single { it.id == "interrupted.reply.cut" }
+        assertEquals("Cut.", line.text)
+        assertFalse(line.isError)
+    }
+
     @Test fun reportContainsLocalizedHeadlineExactErrorAndRecordedTime() {
         assertEquals("Turn failed.\nSynthetic provider failure\n2026-11-19T03:00:00Z",
             ChatRow.failureReport("interrupted.reply.failure", listOf(reply())))
