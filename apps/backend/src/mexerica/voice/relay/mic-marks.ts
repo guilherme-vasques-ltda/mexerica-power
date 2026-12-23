@@ -35,7 +35,7 @@ export class MicMarks {
     const first = this.marks[0]
     const sentMs = (offsetMs ?? Number.NaN) - this.aheadMs
 
-    if (!first || !(sentMs >= first.endMs - 1_000)) return Number.NaN
+    if (!first || Number.isNaN(sentMs) || sentMs < first.endMs - 1_000) return Number.NaN
 
     return (this.marks.find((mark) => mark.endMs > sentMs) ?? this.marks.at(-1))?.at ?? Number.NaN
   }
