@@ -49,7 +49,7 @@ const cut = said('a1', 'assistant', [
   },
 ])
 
-function Chat() {
+export function Chat() {
   const [messages, setMessages] = useState([
     said('u1', 'user', [{ type: 'text', text: 'Escreva o plano completo de lançamento da loja.' }]),
     cut,

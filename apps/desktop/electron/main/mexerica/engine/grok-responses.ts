@@ -233,7 +233,7 @@ export function createGrokResponses({
         revalidateReplay(exchange, state.batches)
         signal.throwIfAborted()
         state.posts++
-        let isCut = false
+        const cuts: true[] = []
         const output = await postGrokResponse({
           send,
           now,
@@ -243,21 +243,19 @@ export function createGrokResponses({
           key,
           reflectsKey,
           report: reportUsage,
-          cut: () => {
-            isCut = true
-          },
+          cut: () => cuts.push(true),
         })
 
         if ((await connection.key()) !== key) throw failed()
         check(model, signal)
-        const parsed = grokOutput(output, isCut)
+        const parsed = grokOutput(output, cuts.length > 0)
 
         if (blockedOutput(parsed.text.join(''), parsed.calls)) throw failed()
         if (!parsed.calls.length) {
           exchange.close()
           local = undefined
           for (const part of parsed.text) if (part) request.text(part)
-          if (isCut) cut?.()
+          if (cuts.length) cut?.()
 
           return
         }

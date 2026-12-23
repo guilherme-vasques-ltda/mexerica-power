@@ -81,10 +81,12 @@ test('the line says the reply was cut, not that the turn failed, and two clicks 
 
   await render(
     continueReply(tab, (text) => {
-      if (refused) return (refused = false)
-      sent.push(text)
+      const accepted = !refused
 
-      return true
+      refused = false
+      if (accepted) sent.push(text)
+
+      return accepted
     }),
   )
   assert.equal(container.textContent, 'A resposta foi cortada.Continue')
