@@ -18,7 +18,7 @@ import {
 } from './decision-client.ts'
 import type { DecisionAnswer, DecisionFailure, DecisionQuery } from './decision-client.ts'
 
-import { pressLock } from './confirm-policy.ts'
+import { axLocks } from './confirm-policy.ts'
 import { controlIdentityOf } from './control-identity.ts'
 import type { ControlIdentity } from './control-identity.ts'
 import { AX_GEOMETRY_TTL_MS } from './geometry.ts'
@@ -53,13 +53,12 @@ export type AxSnapshot = {
   bundleId?: string
   nodes: readonly Node[]
 }
-export type AxTarget = {
+export type AxTarget = ReturnType<ReturnType<typeof axLocks>> & {
   target: OverlayTarget
   identity: string
   controlIdentity: ControlIdentity
   token: string
   geometryExpiresAt: number
-  lock: ReturnType<typeof pressLock>
 }
 export type AxQuery = {
   grant: SkybergaGrant
@@ -106,6 +105,7 @@ function members(snapshot: AxSnapshot): { node: Node; ax: AxTarget; ancestors: N
   const byIndex = new Map(snapshot.nodes.map((node) => [node.index, node]))
 
   if (byIndex.size !== snapshot.nodes.length) return []
+  const locks = axLocks(snapshot.nodes, snapshot)
 
   return snapshot.nodes.flatMap((node) => {
     if (
@@ -181,7 +181,7 @@ function members(snapshot: AxSnapshot): { node: Node; ax: AxTarget; ancestors: N
           controlIdentity: controlIdentityOf(node),
           token: node.element_token,
           geometryExpiresAt: snapshot.observedAt + AX_GEOMETRY_TTL_MS,
-          lock: pressLock(node, ancestors, snapshot),
+          ...locks(node, ancestors),
         },
       },
     ]

@@ -182,7 +182,10 @@ export function createActionRunner(options: Options) {
       redactedSummary,
       place: () => placeOf(state),
       geometryExpiresAt: ax.geometryExpiresAt,
-      lock: ax.lock ?? confirmReason({ url: updated.browser?.url }),
+      lock:
+        ax.lock ??
+        (intent.action === 'click' ? ax.clickLock : null) ??
+        confirmReason({ url: updated.browser?.url }),
     }
   }
 
