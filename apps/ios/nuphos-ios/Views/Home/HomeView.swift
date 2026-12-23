@@ -211,11 +211,13 @@ struct HomeView: View {
             .onAppear { if TwoFactorView.takeResume() { resumeTwoFactor = true; showProfile = true } }
             .sheet(isPresented: $showProfile, onDismiss: { resumeTwoFactor = false }) {
                 ProfileSheet(user: user, openTwoFactor: resumeTwoFactor)
+                    .toggleStyle(ActionColorSwitch())
             }
             .sheet(item: $mexericaSheet) { destination in
                 if let store {
                     mexericaDestinationView(destination, store: store)
                         .environment(home)
+                        .toggleStyle(ActionColorSwitch())
                 }
             }
             .mexericaApprovalNotice(store?.approvalDefault) { showProfile = true }
