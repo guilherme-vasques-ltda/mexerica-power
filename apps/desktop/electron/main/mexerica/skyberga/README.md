@@ -26,7 +26,7 @@ separate connection test before storage. Cloud decisions are not offered.
   session generation and acknowledges both readiness and dispatch. The HUD sends any question separately
   after the attachment is accepted. No temporary image file is created by Skyberga.
 - The person's own browser is admitted only with the address of its page. `skyberga-guard --surface
-  --pages` reads it from the browser through Accessibility and returns origins only; `browser-page.ts`
+--pages` reads it from the browser through Accessibility and returns origins only; `browser-page.ts`
   refuses the app's own pages, banks, every non-web page and any window without an answer. A title is
   never proof.
 - Fields inside a web page take real keys from the executor, because Safari and Chrome accept an
