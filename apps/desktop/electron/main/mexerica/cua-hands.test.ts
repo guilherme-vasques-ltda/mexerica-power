@@ -54,6 +54,7 @@ function setup(yes = true, window: { facts?: object; whole?: object } = {}) {
     },
   })
   const looked: string[] = []
+  const wholeReads: Record<string, unknown>[] = []
   const run = (tool: string, args: Record<string, unknown>, allowed = true, turn = 't') =>
     hands.run({
       call: { session: 's1', turn, tool, arguments: args, computerAccess: 'apps' },
@@ -65,12 +66,15 @@ function setup(yes = true, window: { facts?: object; whole?: object } = {}) {
       },
       allowed: () => allowed,
       config: { command: 'driver', args: [], env: { A: '1' } },
-      look: async (name) => {
+      look: async (name, args) => {
         looked.push(name)
-        if (name === 'get_window_state')
+        if (name === 'get_window_state') {
+          wholeReads.push(args)
+
           return window.whole
             ? reply(window.whole)
             : ({ content: text('no'), isError: true } as CuaToolResult)
+        }
 
         return name === 'list_apps'
           ? reply({ apps: [{ name: 'TextEdit', bundle_id: 'com.apple.TextEdit' }] })
@@ -83,7 +87,7 @@ function setup(yes = true, window: { facts?: object; whole?: object } = {}) {
       },
     })
 
-  return { hands, run, started, looked, asked, closed: () => closed }
+  return { hands, run, started, looked, wholeReads, asked, closed: () => closed }
 }
 
 test('a window is read and acted on through one locked driver, named by its conversation', async () => {
@@ -207,6 +211,10 @@ test('a large window is looked at whole before a point or a key with no element'
   const step = { tool: 'click', args: point }
 
   assert.match(said(await good.run('run_steps', { steps: [step, step] })), /did run_steps/)
+  assert.deepEqual(
+    good.wholeReads.map(({ max_elements, timeout_ms }) => ({ max_elements, timeout_ms })),
+    [{ max_elements: 5000, timeout_ms: 10_000 }],
+  )
   assert.equal(good.looked.filter((name) => name === 'get_window_state').length, 1)
   await good.run('click', { ...EDITOR, element_token: 's1:1' })
   assert.equal(good.looked.filter((name) => name === 'get_window_state').length, 1)

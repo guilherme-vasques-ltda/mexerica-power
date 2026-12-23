@@ -24,6 +24,8 @@ export type SeenWindow = {
 }
 /** Enough to list a whole spreadsheet window; a read stops at 250 when it does not say. */
 export const WHOLE_WINDOW = 5000
+/** A read stops after a second when it does not say, and a spreadsheet takes about that long. */
+const WHOLE_WINDOW_MS = 10_000
 
 /** What a read of the window told; `whole` when it asked for every element. */
 export function seenWindow(
@@ -76,6 +78,7 @@ export async function wholeWindow(
     include_screenshot: false,
     tree_format: 'elements',
     max_elements: WHOLE_WINDOW,
+    timeout_ms: WHOLE_WINDOW_MS,
   })
   const facts = (result as { structuredContent?: Record<string, unknown> }).structuredContent
 
