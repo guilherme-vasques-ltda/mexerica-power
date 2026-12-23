@@ -137,6 +137,7 @@ export function registerDesktopLive(
       live.caption.step(grant, liveStepText(line, activeLocaleCode()))
     },
     point: pointer.draw,
+    sketch: pointer.sketch,
   })
   const consent = (config: unknown) => permitsLive(config, core.values())
   const voice = desktopVoiceVault(core, () => live)
