@@ -21,7 +21,7 @@ import { LiveOperator } from './operator'
 import { appSocket } from './app-socket'
 import { startGeminiCall } from './gemini-call'
 import { startOpenAICall } from './openai-call'
-import { PlaceAutomations } from './place-automation'
+import { placesFor } from './place-automation'
 import { whoSpeaks } from './persona'
 import { asPersonOf, defaultRelayDeps, watchSignIn } from './relay-deps'
 import {
@@ -188,12 +188,10 @@ export function mountRelayRoutes(
     let releaseLive = () => {}
     let over = false
     const gemini = ticket.provider === 'google'
-    const places = ticket.places
-      ? new PlaceAutomations({
-          send: (message) => call?.send(message),
-          bot: async () => (await relay.persona(ticket))?.name,
-        })
-      : undefined
+    const places = placesFor(ticket, {
+      send: (message) => call?.send(message),
+      bot: async () => (await relay.persona(ticket))?.name,
+    })
     const chat = relay.chat(ticket, asPerson)
     const operator = reachesChat(ticket)
       ? new LiveOperator({

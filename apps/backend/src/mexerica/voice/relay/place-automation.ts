@@ -168,3 +168,7 @@ export class PlaceAutomations {
     })
   }
 }
+
+/** The automations by place of a call, when its app takes them. */
+export const placesFor = (ticket: { places?: true }, options: Options) =>
+  ticket.places && new PlaceAutomations(options)
