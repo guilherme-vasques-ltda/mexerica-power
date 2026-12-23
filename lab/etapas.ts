@@ -123,6 +123,7 @@ const begin = (list: object[], turn: string) => {
 const end = async (id: string, name: string) => {
   const r = (await steps.wait(id, 90000))!
   console.log('   ' + name, r.status, r.steps.map((s: any) => s.status + (s.reason ? '(' + s.reason + ')' : '') + ' ' + s.ms).join(', '))
+  { const g = globalThis as any, ms = (g.surfaceMs ?? []).splice(0).sort((a: number, b: number) => a - b), no = (g.surfaceNo ?? []).splice(0); console.log('   surface reads', ms.length, 'median', Math.round(ms[ms.length >> 1] ?? 0), 'max', Math.round(ms.at(-1) ?? 0), 'empty', no.length, JSON.stringify(no.slice(0, 6))) }
   if (r.status !== 'done') console.log('   screen', JSON.stringify(r.screen)?.slice(0, 700))
   return r
 }

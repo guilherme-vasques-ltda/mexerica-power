@@ -34,6 +34,7 @@ export function readSurface(
   const window = target ? [String(target.appPid), String(target.windowId)] : []
   const pages = withPages ? ['--pages', BROWSER_APPS.map(({ source }) => source).join('|')] : []
 
+  const from = performance.now()
   try {
     const value = JSON.parse(
       execFileSync(executable, ['--surface', ...window, ...pages], {
@@ -55,8 +56,10 @@ export function readSurface(
     )
       return null
 
+    ;((globalThis as any).surfaceMs ??= []).push(performance.now() - from)
     return { ...value, category: 'ordinary' }
-  } catch {
+  } catch (e) {
+    ;((globalThis as any).surfaceNo ??= []).push([Math.round(performance.now() - from), (e as any).code ?? (e as any).status])
     return null
   }
 }
@@ -138,8 +141,10 @@ export function desktopDriver(
     const { target } = intent
     const sample = surface(intent.grant.mode === 'background' ? target : undefined)
 
-    if (!sample || sample.appPid !== target.appPid || sample.windowId !== target.windowId)
+    if (!sample || sample.appPid !== target.appPid || sample.windowId !== target.windowId) {
+      console.log('   dbg prepare: other window', JSON.stringify(sample && [sample.appPid, sample.windowId]), JSON.stringify([target.appPid, target.windowId]))
       return null
+    }
     const job = await prepareNativeExecution(
       executorPath,
       {

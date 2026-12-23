@@ -293,13 +293,14 @@ export function createActionRunner(options: Options) {
           (receipt) => {
             visual = receipt
             marked = receipt !== null
+            if (!marked) console.log('   dbg mark null, fresh', fresh(), geometryExpiresAt - now())
           },
           () => {
             marked = false
           },
         )
         await new Promise((resolve) => setImmediate(resolve))
-        if (!marked || !ready(intent, signal) || !fresh()) return null
+        if (!marked || !ready(intent, signal) || !fresh()) { console.log('   dbg before prepare', marked, JSON.stringify(options.admit(intent)), geometryExpiresAt - now()); return null }
       }
       let prepared: Prepared | null
 
@@ -328,10 +329,11 @@ export function createActionRunner(options: Options) {
           ? { ...intent, browser: { ...intent.browser, url: intent.args.url } }
           : intent
 
-      if (!prepared) return null
+      if (!prepared) { console.log('   dbg no executor', geometryExpiresAt - now()); return null }
       const canWrite = () => fresh() && marked && (!visual || visual())
 
       if (!canWrite()) {
+        console.log('   dbg cannot write', marked, !!visual, visual?.(), geometryExpiresAt - now())
         prepared.discard()
 
         return null

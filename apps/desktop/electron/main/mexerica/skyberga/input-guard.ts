@@ -335,8 +335,10 @@ export async function dispatchWithInputGuard<T>(
   dispatch: () => Promise<T>,
   eventTag?: number,
 ): Promise<T | 'not_dispatched'> {
-  if (signal.aborted || !(await guard.arm(scope, child, eventTag)) || signal.aborted)
+  if (signal.aborted || !(await guard.arm(scope, child, eventTag)) || signal.aborted) {
+    console.log('   dbg not armed', signal.aborted, guard.blockingReason(), JSON.stringify(guard.health()))
     return 'not_dispatched'
+  }
 
   return dispatch()
 }

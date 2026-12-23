@@ -99,6 +99,7 @@ export async function prepareNativeExecution(
   })
 
   if (!clock || !canWrite()) {
+    console.log('   dbg executor not ready', !!clock, signal.aborted, expiresAt - performance.now())
     lines.close()
     discard()
 
