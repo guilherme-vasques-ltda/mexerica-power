@@ -13,7 +13,10 @@ import type { WaitAddress } from './decision-routes'
 import type { PreviewDecisionWait } from './decision-wait-loop'
 
 import type { NativeCuaApprovalSummary } from '@/mexerica/computer-use/native-cua'
-import type { ToolRisk } from '@/mexerica/outside-signals/tool-declaration'
+import type { PreviewToolCall } from '@/mexerica/decision-cards/shown-call'
+
+export { previewToolCall } from '@/mexerica/decision-cards/shown-call'
+export type { PreviewToolCall } from '@/mexerica/decision-cards/shown-call'
 
 export type PreviewWaitKind =
   | 'permission-grant'
@@ -38,21 +41,6 @@ export type PreviewWait = {
   /** Server-owned metadata. Never contains the command or its inputs. */
   approvalCard?: { toolName: string; chatClosable: boolean }
   deadlineAt?: number
-}
-
-export type PreviewToolCall = { title: string; input?: unknown; risk?: ToolRisk }
-
-const SHOWN_INPUT_CHARS = 8000
-
-/** A call as a list of waits carries it: what it was given is cut long, so a snapshot stays small. */
-export function previewToolCall(title: string, input: unknown): PreviewToolCall {
-  if (input === undefined) return { title }
-  const text = JSON.stringify(input) ?? ''
-
-  return {
-    title,
-    input: text.length > SHOWN_INPUT_CHARS ? `${text.slice(0, SHOWN_INPUT_CHARS)}…` : input,
-  }
 }
 
 export type PreviewClientToolCall = {

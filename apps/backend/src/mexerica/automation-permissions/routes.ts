@@ -5,9 +5,11 @@ import { Hono } from 'hono'
 import { z } from 'zod'
 
 import { AppError } from '@/lib/errors'
-import { logEvent } from '@/lib/observability'
+import { fireTrigger } from '@/lib/agent/trigger-executor'
+import { logError, logEvent } from '@/lib/observability'
 import { zv } from '@/lib/validate'
 import { agentCallerOf } from '@/mexerica/trigger-guard'
+import { claimRunNow, parseRunRequestId, releaseRunNow } from '@/mexerica/trigger-run-now'
 
 import { standingAutomation } from './automation'
 import { MAX_PERMISSIONS, PERMISSION_KINDS, parseTarget } from './rule'
@@ -19,6 +21,7 @@ import type { Context } from 'hono'
 
 const id = z.string().regex(/^[a-f\d]{24}$/u)
 const triggerParam = z.object({ triggerId: id })
+const rehearseBody = z.object({ requestId: z.string() }).strict()
 const allowBody = z
   .object({ kind: z.enum(PERMISSION_KINDS), target: z.string().min(1).max(4096) })
   .strict()
@@ -41,6 +44,8 @@ async function present(
 ) {
   return {
     state: automation.state,
+    /** This server can run it with its owner answering (`/rehearse`). */
+    rehearsal: true,
     /** The Bot's computer, so the app offers to choose a folder only on that one. */
     runtimeId: automation.conversation.runtimeId ?? null,
     permissions: (await listPermissions(scope)).map((permission) => ({
@@ -54,7 +59,7 @@ async function present(
   }
 }
 
-export function createAutomationPermissionRoutes() {
+export function createAutomationPermissionRoutes(fire: typeof fireTrigger = fireTrigger) {
   const app = new Hono<Env>()
 
   app.get('/:triggerId', zv('param', triggerParam), async (c) => {
@@ -91,6 +96,39 @@ export function createAutomationPermissionRoutes() {
 
     return c.json(await present(scope, automation))
   })
+
+  // The first run its owner watches: it does the work for real, and asks instead of skipping.
+  app.post(
+    '/:triggerId/rehearse',
+    zv('param', triggerParam),
+    zv('json', rehearseBody),
+    async (c) => {
+      const { scope, automation } = await owned(c, c.req.valid('param').triggerId)
+      const { trigger } = automation
+      const requestId = parseRunRequestId(c.req.valid('json').requestId)!
+      const failed = (error: unknown) => {
+        logError('mexerica.automation_rehearsal.failed', error, { trigger_id: scope.triggerId })
+      }
+
+      if (automation.state !== 'ready')
+        throw new AppError(409, 'permission_not_applied', 'This Bot does not use these permissions')
+      if (await claimRunNow(trigger._id, requestId))
+        try {
+          const { run } = await fire(trigger, undefined, {
+            runKind: 'manual',
+            fireId: requestId,
+            rehearsal: true,
+          })
+
+          void run.catch(failed)
+        } catch (error) {
+          await releaseRunNow(trigger._id, requestId).catch(failed)
+          throw error
+        }
+
+      return c.json({ sessionId: automation.conversation.sessionId })
+    },
+  )
 
   app.delete(
     '/:triggerId/:permissionId',

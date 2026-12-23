@@ -193,4 +193,13 @@ test('automation permissions: list, allow one and take one back, with nothing el
   for (const value of [null, {}, { ...action, kind: 'run_command' }, { ...action, target: '' }])
     assert.throws(() => allow(value))
   for (const id of [undefined, '../x', 7]) assert.throws(() => remove(id))
+  const rehearse = (requestId: unknown) =>
+    homeRequest('team1', { kind: 'rehearseAutomation', triggerId, requestId } as never)
+
+  assert.deepEqual(rehearse('press-0001'), {
+    method: 'POST',
+    path: `${path}/rehearse`,
+    body: { requestId: 'press-0001' },
+  })
+  for (const id of [undefined, '../x', 7]) assert.throws(() => rehearse(id))
 })

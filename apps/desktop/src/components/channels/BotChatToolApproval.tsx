@@ -5,6 +5,7 @@ import { t } from '../../i18n'
 import { statusOffer } from '../../mexerica/plan-status-approval/contract'
 import { localExpiration } from '../../mexerica/plan-status-approval/format'
 import { StatusControls } from '../../mexerica/plan-status-approval/StatusControls'
+import { AlwaysInAutomation } from '../../mexerica/trigger-editor/AlwaysInAutomation'
 import { Button } from '../ui/button'
 import { toast, toastManager } from '../ui/toast'
 
@@ -107,6 +108,14 @@ export function BotChatToolApproval({
           >
             {approval.timedOut ? t('Send approval') : t('Approve once')}
           </Button>
+          {approval.automation && !approval.timedOut && (
+            <AlwaysInAutomation
+              teamId={teamId}
+              offer={approval.automation}
+              disabled={reply.sending}
+              onAllowed={() => void reply.decide('allow')}
+            />
+          )}
           <button
             type="button"
             disabled={reply.sending}

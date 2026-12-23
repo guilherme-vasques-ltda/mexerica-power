@@ -45,6 +45,8 @@ export type PreviewChatTurnArgs = {
   scheduledTriggerId?: string
   /** Mexerica (MEP-1790): the automation this turn runs, by its schedule or by Run now. */
   automationId?: string
+  /** Its owner watches this run and answers what it asks. */
+  rehearsal?: true
   isolatedAutomation?: boolean
   triggerTimeoutMs?: number
   turnSource?: string

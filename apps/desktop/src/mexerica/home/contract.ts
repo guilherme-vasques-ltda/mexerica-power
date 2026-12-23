@@ -30,6 +30,7 @@ export type HomeOperation =
       action: AutomationAction
     }
   | { kind: 'removeAutomationPermission'; triggerId: string; permissionId: string }
+  | { kind: 'rehearseAutomation'; triggerId: string; requestId: string }
   | { kind: 'gateReadsTest'; triggerId: string; scheduledGate: unknown }
 
 export type HomeResponse =
@@ -108,6 +109,12 @@ function permissionsPath(base: string, triggerId: unknown, permissionId?: unknow
     throw new Error('Invalid permission')
 
   return `${base}/automation-permissions/${ids.join('/')}`
+}
+
+function checkedRequestId(value: unknown): string {
+  if (typeof value !== 'string' || !SECTION_ID.test(value)) throw new Error('Invalid request')
+
+  return value
 }
 
 function checkedAction(value: unknown): AutomationAction {
@@ -254,6 +261,12 @@ export function homeRequest(teamId: string, op: HomeOperation): HomeHttpRequest 
       return {
         method: 'DELETE',
         path: permissionsPath(base, unchecked.triggerId, unchecked.permissionId ?? null),
+      }
+    case 'rehearseAutomation':
+      return {
+        method: 'POST',
+        path: `${permissionsPath(base, unchecked.triggerId)}/rehearse`,
+        body: { requestId: checkedRequestId(unchecked.requestId) },
       }
     case 'gateReadsTest':
       return {

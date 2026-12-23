@@ -171,8 +171,15 @@ export function useAuthorizationFlows(acc: Acc) {
       loadNativeCuaSummary,
       activeToolCallId: activePendingAuthToolCallId,
       readOnly: activeTab?.readOnly ?? false,
+      teamId,
     }),
-    [decideAuthorization, loadNativeCuaSummary, activePendingAuthToolCallId, activeTab?.readOnly],
+    [
+      decideAuthorization,
+      loadNativeCuaSummary,
+      activePendingAuthToolCallId,
+      activeTab?.readOnly,
+      teamId,
+    ],
   )
 
   return {

@@ -1,6 +1,6 @@
 import { t } from '../../i18n/index.ts'
 
-export { toolRiskField } from './tool-risk.ts'
+export { approvalMarks } from './approval-marks.ts'
 
 const REASONS = {
   override: () => t('Asks the Bot to ignore its instructions or to hide something from you'),

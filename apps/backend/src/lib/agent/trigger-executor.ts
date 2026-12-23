@@ -42,6 +42,8 @@ type TriggerFireOptions = {
   fireId?: string
   /** A scheduled fire's slot, from its scheduler, however late it arrives (MEP-781). */
   scheduledFor?: Date
+  /** Mexerica (MEP-1790): the owner watches this run, so what it asks waits for them. */
+  rehearsal?: true
 }
 
 export async function executeTrigger(
@@ -95,6 +97,7 @@ export async function fireTrigger(
       ? { scheduledFor: options.scheduledFor }
       : {}),
     ...(gateOutcome.result?.consentStamp ? { gateConsent: gateOutcome.result.consentStamp } : {}),
+    ...(options.rehearsal ? { rehearsal: options.rehearsal } : {}),
   })
 
   return { sessionId: target.sessionId, run }
@@ -184,6 +187,7 @@ export async function deliverToTargetSession(
     scheduledFor?: Date
     gateConsent?: string
     heldMessage?: true
+    rehearsal?: true
   },
 ): Promise<{ run: Promise<unknown> }> {
   const triggerId = trigger._id!.toHexString()
@@ -229,6 +233,8 @@ export async function deliverToTargetSession(
         ...(delivery.scheduledFor ? { scheduledFor: delivery.scheduledFor.toISOString() } : {}),
         ...(delivery.gateConsent ? { gateConsent: delivery.gateConsent } : {}),
         ...(delivery.heldMessage ? { heldMessage: delivery.heldMessage } : {}),
+        // Alone, so nothing else that waits joins a run its owner is answering.
+        ...(delivery.rehearsal ? { rehearsal: delivery.rehearsal, ownTurn: true as const } : {}),
       },
       target,
       text,

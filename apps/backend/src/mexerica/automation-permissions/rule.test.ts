@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 
-import { allowsAction, nativeAction, parseTarget, permissionBasis } from './rule'
+import { actionTarget, allowsAction, nativeAction, parseTarget, permissionBasis } from './rule'
 
 const read = (path?: string) => ({ kind: 'read_folder' as const, path })
 const folder = { kind: 'read_folder' as const, target: '/Users/ana/Reports' }
@@ -141,4 +141,46 @@ test('other instructions, another conversation or another computer is another ba
   expect(permissionBasis({ ...now })).toBe(permissionBasis(now))
   for (const change of [{ messageTemplate: 'b' }, { targetSessionId: 'z' }, { runtimeId: 'q' }])
     expect(permissionBasis({ ...now, ...change })).not.toBe(permissionBasis(now))
+})
+
+test('the files a Bot takes as its instructions are read, never written, alone', () => {
+  for (const name of ['CLAUDE.md', 'claude.MD', 'CLAUDE.local.md', 'sub/AGENTS.md']) {
+    const path = `${folder.target}/${name}`
+
+    expect(allowsAction(folder, read(path))).toBe(true)
+    expect(allowsAction({ ...folder, kind: 'save_folder' }, { kind: 'save_folder', path })).toBe(
+      false,
+    )
+    expect(actionTarget({ kind: 'save_folder', path })).toBeUndefined()
+  }
+  expect(
+    allowsAction(
+      { ...folder, kind: 'save_folder' },
+      { kind: 'save_folder', path: `${folder.target}/sales-agents.md` },
+    ),
+  ).toBe(true)
+})
+
+describe('what a card offers to allow for good', () => {
+  test.each([
+    ['/Users/ana/Reports/may.md', '/Users/ana/Reports'],
+    ['C:\\Users\\ana\\Reports\\may.md', 'C:/Users/ana/Reports'],
+    ['/Users/ana/may.md', undefined],
+    ['/etc/hosts', undefined],
+    ['/Users/ana/.ssh/config', undefined],
+    ['/Users/ana/Reports/.env', undefined],
+    [undefined, undefined],
+  ])('the folder of %s', (path, target) => {
+    const kind = 'save_folder' as const
+
+    expect(actionTarget({ kind, path })).toEqual(target ? { kind, target } : undefined)
+  })
+
+  test('the exact site, never one of the local network', () => {
+    const site = (host: string) => actionTarget({ kind: 'open_site', host })
+
+    expect(site('news.example.com')).toEqual({ kind: 'open_site', target: 'news.example.com' })
+    expect(site('localhost')).toBeUndefined()
+    expect(site('192.168.0.1')).toBeUndefined()
+  })
 })

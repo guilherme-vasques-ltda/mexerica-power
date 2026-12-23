@@ -2,3 +2,16 @@
 export const PERMISSION_KINDS = ['read_folder', 'save_folder', 'open_site'] as const
 export type PermissionKind = (typeof PERMISSION_KINDS)[number]
 export type AutomationAction = { kind: PermissionKind; target: string }
+
+/** What a card of a rehearsal may allow for good: one folder or site, only in that automation. */
+export type AutomationOffer = AutomationAction & { triggerId: string }
+
+/** The offer of an approval request, or nothing when absent or unreadable. */
+export function automationOfferField(value: unknown): { automation?: AutomationOffer } {
+  const { triggerId, kind, target } = (value ?? {}) as Partial<Record<string, unknown>>
+  const known = PERMISSION_KINDS.find((each) => each === kind)
+
+  return typeof triggerId === 'string' && known && typeof target === 'string' && target
+    ? { automation: { triggerId, kind: known, target } }
+    : {}
+}

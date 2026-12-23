@@ -4,9 +4,10 @@ import { triggerIdOf } from '@/lib/agent/trigger-missed-runs'
 import { logError } from '@/lib/observability'
 
 import { standingAutomation } from './automation'
-import { allowsAction, nativeAction } from './rule'
+import { actionTarget, allowsAction, nativeAction } from './rule'
 import { listPermissions } from './store'
 
+import type { AutomationAction } from './rule'
 import type { PendingUserMessage } from '@/lib/agent/pending-message-types'
 import type { OpenAbPermissionRequest } from '@/lib/claude-code-preview/openab-acp-session'
 
@@ -23,6 +24,18 @@ export function automationOf(messages: PendingUserMessage[]): string | undefined
     : undefined
 }
 
+/** Whether the owner watches this run and answers what it asks. Only the server marks it. */
+export const isRehearsal = (messages: PendingUserMessage[]): boolean =>
+  automationOf(messages) !== undefined &&
+  messages[0]?.rehearsal === true &&
+  messages[0].manualFire === true
+
+/** What a card may offer to allow for good: only in this automation, only this folder or site. */
+export type AutomationOffer = AutomationAction & { triggerId: string }
+
+/** What the permission bridge asks of a run. */
+export type RunPermissions = Pick<AutomationRun, 'decide' | 'offer' | 'askOnly' | 'rehearsal'>
+
 /** One run of an automation. Anything else said in its turn ends what the automation may do alone. */
 export class AutomationRun {
   private joined = false
@@ -35,6 +48,8 @@ export class AutomationRun {
       sessionId: string
       runtimeId: string
     },
+    /** Its owner is there: what is not allowed asks them instead of being refused. */
+    readonly rehearsal = false,
   ) {}
 
   join(): void {
@@ -74,6 +89,24 @@ export class AutomationRun {
     }
   }
 
+  /** What the owner may allow for good from this call's card, in a rehearsal nobody else spoke in. */
+  offer(toolCall: OpenAbPermissionRequest['toolCall']): AutomationOffer | undefined {
+    const action = this.rehearsal && !this.joined ? nativeAction(toolCall) : undefined
+    const target = action && actionTarget(action)
+
+    return target && { triggerId: this.scope.triggerId, ...target }
+  }
+
+  /** For a turn that read what others wrote: a rehearsal still asks its owner, only for this once. */
+  askOnly(): RunPermissions {
+    return {
+      rehearsal: this.rehearsal,
+      decide: () => Promise.resolve(undefined),
+      offer: () => undefined,
+      askOnly: () => this.askOnly(),
+    }
+  }
+
   private isJoined(): boolean {
     return this.joined
   }
@@ -83,6 +116,7 @@ export class AutomationRun {
 export function automationRun(
   turn: {
     automationId?: string
+    rehearsal?: true
     teamId: string
     userId: string
     actorUserId?: string
@@ -102,13 +136,10 @@ export function automationRun(
   )
     return
 
-  return new AutomationRun({
-    triggerId: automationId,
-    teamId,
-    userId,
-    sessionId,
-    runtimeId: endpoint.runtimeId,
-  })
+  return new AutomationRun(
+    { triggerId: automationId, teamId, userId, sessionId, runtimeId: endpoint.runtimeId },
+    turn.rehearsal === true,
+  )
 }
 
 const NOT_ALLOWED =

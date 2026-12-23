@@ -11,7 +11,7 @@ import { AppError } from '@/lib/errors'
 import { teams } from '@/lib/identity/shared'
 import { AUTOMATION_PERMISSIONS_TEAM_DATA } from '@/mexerica/team-data/automation-permissions-data'
 
-import { automationOf, automationRun } from './decide'
+import { automationOf, automationRun, isRehearsal } from './decide'
 import { createAutomationPermissionRoutes } from './routes'
 import { MAX_PERMISSIONS } from './rule'
 import {
@@ -66,7 +66,13 @@ const write = (realPath?: string) => ({
 })
 const inside = write('/Users/ana/Reports/may.md')
 
-function app(as: { user?: string; vars?: Record<string, unknown> } = {}) {
+type As = {
+  user?: string
+  vars?: Record<string, unknown>
+  fire?: NonNullable<Parameters<typeof createAutomationPermissionRoutes>[0]>
+}
+
+function app(as: As = {}) {
   const hono = new Hono<{ Variables: TeamAuthVariables }>()
 
   hono.onError((error, c) =>
@@ -81,7 +87,7 @@ function app(as: { user?: string; vars?: Record<string, unknown> } = {}) {
     for (const [key, value] of Object.entries(as.vars ?? {})) c.set(key as never, value as never)
     await next()
   })
-  hono.route('/', createAutomationPermissionRoutes())
+  hono.route('/', createAutomationPermissionRoutes(as.fire))
 
   return hono
 }
@@ -250,6 +256,55 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('automation permissions', () => {
     expect((await allow({ ...folder, target: '/Users/ana/R0' })).status).toBe(200)
   })
 
+  test('a rehearsal offers only the folder of the call, until someone speaks in it', async () => {
+    const run = automationRun(turn({ rehearsal: true }), false)
+    const offered = { triggerId, ...folder }
+
+    expect(run?.offer(inside)).toEqual(offered as never)
+    expect(run?.offer(write('/Users/ana/.ssh/config'))).toBeUndefined()
+    expect(run?.offer(write())).toBeUndefined()
+    expect(run?.askOnly().rehearsal).toBe(true)
+    expect(run?.askOnly().offer(inside)).toBeUndefined()
+    expect(automationRun(turn(), false)?.offer(inside)).toBeUndefined()
+    // What the card offers is what the owner's list then takes, and the same run goes on alone.
+    expect(typeof (await run?.decide(inside))).toBe('string')
+    expect((await allow(folder)).status).toBe(200)
+    expect(await run?.decide(inside)).toBe(true)
+    run?.join()
+    expect(run?.offer(inside)).toBeUndefined()
+  })
+
+  test('a rehearsal is one run per press, started only by the owner', async () => {
+    const fired: unknown[] = []
+    const fire: As['fire'] = (_trigger, _payload, options) => {
+      fired.push(options)
+
+      return Promise.resolve({ sessionId, run: Promise.resolve() })
+    }
+    const start = (requestId: string, as: As = {}) =>
+      app({ fire, ...as }).request(`/${triggerId}/rehearse`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ requestId }),
+      })
+
+    expect(await (await start('press-0001')).json()).toEqual({ sessionId })
+    expect((await start('press-0001')).status).toBe(200)
+    expect(fired).toEqual([{ runKind: 'manual', fireId: 'press-0001', rehearsal: true }])
+    expect((await start('press-0002', { user: otherId })).status).toBe(404)
+    expect((await start('press-0003', { vars: { cliToken: { kind: 'agent' } } })).status).toBe(404)
+    expect((await start('no')).status).toBe(400)
+
+    // Refused before it started: the same press may be tried again.
+    const refused: As['fire'] = () => Promise.reject(new AppError(409, 'busy', 'busy'))
+
+    expect((await start('press-0004', { fire: refused })).status).toBe(409)
+    expect((await start('press-0004')).status).toBe(200)
+    await agentConversations().updateOne({ sessionId }, { $set: { agentRuntime: 'codex' } })
+    expect((await start('press-0005')).status).toBe(409)
+    expect(fired).toHaveLength(2)
+  })
+
   test('goes with the automation, the team and the account', async () => {
     for (const erase of [
       () => removeAutomationPermissions(triggerId),
@@ -262,6 +317,22 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('automation permissions', () => {
       expect(await automationPermissions().countDocuments({ teamId })).toBe(0)
     }
   })
+})
+
+test('only a run the owner started, marked by the server, is a rehearsal', () => {
+  const fire = {
+    source: 'agent.resource',
+    manualFire: true,
+    rehearsal: true,
+    metadata: { sender: { id: `trigger:${triggerId}` } },
+  }
+  const of = (...messages: object[]) => isRehearsal(messages as never)
+
+  expect(of(fire)).toBe(true)
+  expect(of({ ...fire, rehearsal: undefined })).toBe(false)
+  expect(of({ ...fire, manualFire: undefined, scheduledTriggerId: triggerId })).toBe(false)
+  expect(of({ ...fire, source: 'app' })).toBe(false)
+  expect(of(fire, fire)).toBe(false)
 })
 
 test('the automation of a turn comes only from what the server queued', () => {

@@ -13,19 +13,13 @@ import { t } from '../../i18n'
 import { agentTier } from '../../lib/agentName'
 import { HomeError } from '../home/client'
 
+import { kindLabel } from './kindLabel'
 import { allowAction, permissionsQuery, removePermission } from './permissions'
 
 import type { AutomationAction, PermissionKind } from './automationAction'
 import type { AutomationPermissions as Permissions } from './permissions'
 
 const ICONS = { read_folder: FolderOpen, save_folder: FolderInput, open_site: Globe }
-
-const kindLabel = (kind: PermissionKind) =>
-  kind === 'read_folder'
-    ? t('Read files in a folder')
-    : kind === 'save_folder'
-      ? t('Save files in a folder')
-      : t('Open a site')
 
 const kindHint = (kind: PermissionKind) =>
   kind === 'read_folder'
@@ -34,7 +28,9 @@ const kindHint = (kind: PermissionKind) =>
       ? t(
           'The Bot creates files there. To change a file that exists, also allow reading the folder.',
         )
-      : t('Only this exact address, and only to read the page.')
+      : t(
+          'Only this address, with or without “www”. The site can see what the Bot writes in the address it opens.',
+        )
 
 const stateText = (state: Permissions['state']) =>
   state === 'full_access'

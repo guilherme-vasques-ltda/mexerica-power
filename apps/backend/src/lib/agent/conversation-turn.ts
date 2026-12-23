@@ -6,7 +6,7 @@ import { outOfUsageUntilReset, refusedForNow } from '@/lib/claude-code-preview/r
 import { AppError } from '@/lib/errors'
 import { getTeamMembership, signNuphosToken } from '@/lib/identity'
 import { logError, logEvent } from '@/lib/observability'
-import { automationOf } from '@/mexerica/automation-permissions/decide'
+import { automationOf, isRehearsal } from '@/mexerica/automation-permissions/decide'
 import {
   claimOrDeferTurn,
   throwDeferredRefusal,
@@ -76,6 +76,7 @@ type ConversationTurn = {
   | 'triggerTimeoutSeconds'
   | 'gateConsent'
   | 'heldMessage'
+  | 'rehearsal'
 >
 
 type TurnArgs = [
@@ -106,6 +107,7 @@ export async function startConversationTurn(
     ...scheduledFireStamp(data.trigger, data.scheduledFor),
     ...(data.gateConsent ? { gateConsent: data.gateConsent } : {}),
     ...(data.heldMessage ? { heldMessage: data.heldMessage } : {}),
+    ...(data.rehearsal ? { rehearsal: data.rehearsal } : {}),
     ...(data.triggerTimeoutSeconds !== undefined
       ? { triggerTimeoutSeconds: data.triggerTimeoutSeconds }
       : {}),
@@ -354,6 +356,7 @@ export async function runTurn(
         ...(botTopicQuestionIds.length ? { botTopicQuestionIds } : {}),
         scheduledTriggerId,
         automationId: automationOf(fresh),
+        ...(isRehearsal(fresh) ? { rehearsal: true as const } : {}),
         ...(head.triggerTimeoutSeconds !== undefined
           ? { triggerTimeoutSeconds: head.triggerTimeoutSeconds }
           : {}),
