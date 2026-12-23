@@ -4,6 +4,7 @@ import test, { afterEach } from 'node:test'
 
 import { registerOwnOrigins } from '../../../mexerica/own-desktop.ts'
 import { ordinaryPage } from './browser-page.ts'
+import { PAYMENT_DOMAINS } from './payment-surfaces.ts'
 
 const shows = (...pages: unknown[]) => ordinaryPage(pages)
 
@@ -34,6 +35,25 @@ test('banks, browser settings, saved passwords, extensions and files stay out of
     'file:',
   ])
     assert.equal(shows(page), null, page)
+})
+
+test('every payment site of the fixed lock stays out of reach, whatever its title says', () => {
+  assert.ok(PAYMENT_DOMAINS.includes('bancobrasil.com.br'))
+  for (const domain of PAYMENT_DOMAINS)
+    for (const page of [`https://${domain}/`, `https://conta.${domain}/`, `https://${domain}./`])
+      assert.equal(shows(page), null, page)
+})
+
+test('password managers on the web stay out of reach, and a lookalike name does not count', () => {
+  for (const page of [
+    'https://passwords.google.com/',
+    'https://vault.bitwarden.com/',
+    'https://my.1password.com/',
+    'https://pass.proton.me/',
+  ])
+    assert.equal(shows(page), null, page)
+  assert.equal(shows('https://not1password.com/'), 'https://not1password.com/')
+  assert.equal(shows('https://mail.google.com/'), 'https://mail.google.com/')
 })
 
 test('no answer, an unreadable one and a window without pages are refused', () => {

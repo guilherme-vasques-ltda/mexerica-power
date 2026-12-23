@@ -63,7 +63,8 @@ const usageOf = (job: Job) => ({
 
 /**
  * Holds the file's minutes; false when they do not fit whole in what is left this month, or when
- * the account's deletion was asked for.
+ * the account's deletion was asked for. The hold is the length the sender declares, so the minutes
+ * the provider measured past it take room too, though the person does not pay for them.
  */
 export async function reserveMinutes(job: Job, settings: Settings, now: Date): Promise<boolean> {
   await ensureTranscriptionIndexes()
@@ -84,7 +85,9 @@ export async function reserveMinutes(job: Job, settings: Settings, now: Date): P
     {
       _id,
       [hold]: { $exists: false },
-      $expr: { $lte: [{ $add: ['$minutes', '$reserved', minutes] }, limit] },
+      $expr: {
+        $lte: [{ $add: ['$minutes', { $ifNull: ['$absorbed', 0] }, '$reserved', minutes] }, limit],
+      },
     },
     { $inc: { reserved: minutes }, $set: { [hold]: { minutes, at: now }, updatedAt: now } },
   )
@@ -211,7 +214,7 @@ export async function monthUsage(userId: string, settings: Settings, now: Date) 
 
   return {
     month: usageMonth(now),
-    usedMinutes: usage?.minutes ?? 0,
+    usedMinutes: (usage?.minutes ?? 0) + (usage?.absorbed ?? 0),
     reservedMinutes: usage?.reserved ?? 0,
     limitMinutes: await limitMinutes(userId, settings),
   }
