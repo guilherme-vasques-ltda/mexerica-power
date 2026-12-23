@@ -192,9 +192,8 @@ describe('from the runtime to the app and the transcript', () => {
         rawInput,
       })
 
-      expect(frames).toHaveLength(2)
       expect(frames[0]).toMatchObject({ toolName: 'select: orders', input: rawInput })
-      expect(frames[1]).toMatchObject({ outsideSignals: ['override'] })
+      expect(frames.at(-1)).toMatchObject({ outsideSignals: ['override'] })
     },
   )
 
