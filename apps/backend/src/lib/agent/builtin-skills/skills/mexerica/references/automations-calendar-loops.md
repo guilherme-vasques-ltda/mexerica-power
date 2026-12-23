@@ -95,6 +95,16 @@ When a scheduled automation runs with nobody there, a step that needs your permi
 - **Which Bots:** those that run on Claude Code. Other AIs do not ask before each action in the same way, so the editor says the list does not apply. It also does not count while the Bot has full access. Folders need an up-to-date Mexerica on the Bot's computer; with an older one, the step is skipped and the conversation says so.
 - It is on **Desktop**. **Run now** and the schedule on any device follow the same list. The section is hidden when the server is too old to support it. Webhook and account event automations do not have it.
 
+### Rehearse an automation
+
+**Rehearse**, in **Edit** next to **Run now**, runs a scheduled automation once with you there to answer. If the form has changes, it says **Save and rehearse** and saves first.
+
+- **It is a real run, not a simulation:** files are saved and sites are opened. The app says so before it starts.
+- **How to answer:** the conversation opens, and each step that needs your permission shows a card. Allow it once, deny it, or choose **Always in this automation**, which adds only the folder or site shown on the card to **What this automation can do alone**. A folder includes its subfolders. If the automation changed after the rehearsal started, **Always** is refused: allow the step once, or rehearse again. Each card waits up to 2 minutes; without an answer, that step is skipped.
+- **When Always is missing:** the step is a command, a message, a deletion or something else that must always ask, or its folder cannot be allowed. It also goes away if someone writes in the conversation during the run.
+- **If the Bot is busy,** the rehearsal starts when it is free.
+- **Only the owner** can start it, on **Desktop**, for Bots that ask before acting. It is hidden when the server is too old or the Bot has full access.
+
 ### Notify only when there is news
 
 **Edit** has a switch, **Notify only when there is news**, one per automation and off by default. With it on, a run that finds nothing new since the earlier runs sends no notification and does not mark the conversation unread. It still ran: it counts as a good run and uses tokens as usual.

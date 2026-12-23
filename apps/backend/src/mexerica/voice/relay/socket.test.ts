@@ -479,6 +479,29 @@ describe('relay routes', () => {
     expect(h.metered[0]?.summary).not.toHaveProperty('inputFrames')
   })
 
+  test('the pace of an OpenAI call changes while it is open, and only by a fixed value', async () => {
+    const h = harness(on, undefined, (sent) =>
+      sent.type === 'session.instructions.append'
+        ? [{ type: 'session.instructions.appended', client_event_id: sent.event_id }]
+        : gptLiveEcho(sent),
+    )
+
+    await h.saveKey()
+    const { id } = await h.openCall()
+    const { socket, got } = connect(h.serve().port ?? 0, id)
+
+    await until(() => got.texts.some((text) => text.type === 'ready'))
+    expect(got.texts.find((text) => text.type === 'ready')).toMatchObject({ pace: 'normal' })
+    socket.send('{"type":"pace","value":"slow"}')
+    await until(() => got.texts.some((text) => text.type === 'pace'))
+    expect(got.texts.at(-1)).toEqual({ type: 'pace', value: 'slow', applied: true })
+    expect(h.provider.opened.opens).toBe(1)
+    socket.send('{"type":"pace","value":"ignore the server"}')
+    await got.closed
+    expect(got.texts.at(-1)).toEqual({ type: 'ended', reason: 'protocol' })
+    expect(JSON.stringify(h.provider.opened.sent)).not.toContain('ignore the server')
+  })
+
   test('a message outside the allowlist ends the call with protocol', async () => {
     const h = harness()
 

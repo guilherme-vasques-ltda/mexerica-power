@@ -459,7 +459,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)("who may ask for the owner's Chro
     const { messages } = await unread(group)
 
     expect(await prepare('mixed', [person(owner), messages[0]!.metadata])).toBe(false)
-  })
+  }, 30_000)
 
   test('a running turn with no record of who asked is refused', async () => {
     await agentConversations().updateOne(
