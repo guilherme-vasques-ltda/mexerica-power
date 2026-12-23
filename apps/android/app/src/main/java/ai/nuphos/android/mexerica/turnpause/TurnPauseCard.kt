@@ -95,7 +95,7 @@ private fun TurnPauseCards(pauses: TurnPauses, named: Boolean, modifier: Modifie
         verticalArrangement = Arrangement.spacedBy(8.dp)) {
         pauses.list.forEach { pause ->
             key(pause.id) {
-                TurnPauseCard(pause, pauses.capabilities.reassign, named, pauses.working[pause.id],
+                if (pause.away) AwayLine(pause) else TurnPauseCard(pause, pauses.capabilities.reassign, named, pauses.working[pause.id],
                     pauses.notice?.takeIf { it.pauseId == pause.id }) { action, target ->
                     scope.launch { pauses.answer(pause, action, target) }
                 }
@@ -103,6 +103,15 @@ private fun TurnPauseCards(pauses: TurnPauses, named: Boolean, modifier: Modifie
         }
         gone?.let { NoticeLine(it, Modifier.padding(horizontal = 4.dp, vertical = 8.dp)) }
     }
+}
+
+/** A Bot that waits on a pause of another chat: its name and that it is paused, without a reason or a choice. */
+@Composable
+private fun AwayLine(pause: TurnPause) {
+    val text = stringResource(pause.headline)
+    Text(pause.botName?.let { "$it · $text" } ?: text,
+        Modifier.padding(horizontal = 4.dp, vertical = 4.dp).testTag("turn-pause-away").semantics { liveRegion = LiveRegionMode.Polite },
+        style = IosText.footnote, color = LocalMuted.current)
 }
 
 @Composable

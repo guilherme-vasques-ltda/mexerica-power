@@ -10594,6 +10594,7 @@
   "This Bot is no longer available in this team.": "此 Bot 已不在本团队中可用。",
   "This Bot is not allowed to use this plugin.": "此 Bot 不能使用此插件。",
   "This Bot is not ready to move.": "此 Bot 尚不能移动。",
+  "This Bot is paused. It will reply when it is back.": "此 Bot 已暂停，恢复后会回复。",
   "This Bot is signed out on its computer.": "这个 Bot 在它的电脑上已退出登录。",
   "This Bot is still working. Try again when it stops.": "此 Bot 仍在工作。请等它停止后重试。",
   "This Bot may no longer create images. Let it in and try again.": "此 Bot 不能再创建图片。请允许后重试。",
