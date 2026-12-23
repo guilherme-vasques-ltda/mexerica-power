@@ -11,7 +11,6 @@ import {
   session,
   systemPreferences,
 } from 'electron'
-import { call } from '../../../atlas/client.ts'
 import { authSession } from '../../../auth-session.ts'
 import { activeLocaleCode } from '../../i18n.ts'
 import { serveAppAssets } from '../../app-protocol.ts'
@@ -38,7 +37,6 @@ import { registerDesktopLive } from '../../skyberga/live/desktop-live.ts'
 import { desktopFeatures } from '../../../../../../packages/skyberga/src/release.ts'
 import { keyDialog, scopedKeyDialog } from './byok-dialog.ts'
 import { ownDecisionPatch } from './byok-settings.ts'
-import { createChromeHold } from './chrome-hold.ts'
 import { credentialDialogs } from './credential-window.ts'
 import { matches } from './session-link.ts'
 import { registerSkybergaSettingsIpc, pickMacProtectedApp } from './settings-ipc.ts'
@@ -284,8 +282,6 @@ export function startSkyberga({ stopLive }: { stopLive?: () => void } = {}) {
     overlay.dispose()
   }
   const offUse = live.onUse?.(idle.used)
-
-  core.work.onHalt(createChromeHold(call, active))
   const offVisual = controller.subscribe((snapshot, expiresAt, points) =>
     overlay.render(snapshot, expiresAt, points),
   )

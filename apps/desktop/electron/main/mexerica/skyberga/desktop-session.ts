@@ -1,7 +1,8 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 320] -- The Skyberga wiring stays in one place. */
+/* eslint max-lines: ["error", 330] -- The Skyberga wiring stays in one place. */
 import { join } from 'node:path'
 import { app, clipboard } from 'electron'
+import { call } from '../../../atlas/client.ts'
 import { keychainFor } from '../../../auth/token-store.ts'
 import { browsersAllowedHere } from '../../../mexerica/cua-policy.ts'
 import { captureHeld } from '../../../mexerica/vault-totp/capture-guard.ts'
@@ -30,6 +31,7 @@ import { createOverlayHost } from './overlay-host.ts'
 import { preferences } from './preferences.ts'
 import { createSkybergaRuntime } from './runtime.ts'
 import { hasExecutionGrant, isExecutionMode } from '../../../../../../packages/skyberga/src/v1.3.ts'
+import { createChromeHold } from './chrome-hold.ts'
 import { createCaptureAdapter, createLiveCapture } from './capture-adapter.ts'
 import { createCropDelivery } from './crop-delivery.ts'
 import { createSingleCapture } from './point-capture.ts'
@@ -266,6 +268,8 @@ export function createDesktopSession(state: PanelState) {
   })
   const { controller } = runtime
   const work = createWork(controller)
+
+  work.onHalt(createChromeHold(call, active))
   const inkEnabled = (grant: SkybergaGrant) =>
     grant.mode !== 'background' && current(grant) && effectiveQuickSettings(values()).ink
   const ink = createBotInk({
