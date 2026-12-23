@@ -21,8 +21,8 @@ const computer = (provider: string, local: Partial<Local> = {}) =>
   }) as unknown as LocalRuntimeInstance
 
 function setup(messageId: string, own = computer(ENGINE)) {
-  const drafts: ReplySuggestionDeps['answer'] = () =>
-    Promise.resolve('["Qual fica pronto primeiro?","Obrigado"]')
+  const drafts: ReplySuggestionDeps['answer'] = async ({ ready }) =>
+    (await ready?.()) ? '["Qual fica pronto primeiro?","Obrigado"]' : undefined
   const answer = mock(drafts)
   const deps = {
     on: mock(() => Promise.resolve(true)),
@@ -77,10 +77,11 @@ test('off, spent for the day or another newest message: no AI is asked', async (
 
   off.on.mockResolvedValue(false)
   spent.reserve.mockResolvedValue(false)
-  for (const deps of [off, spent, moved]) {
-    expect(await suggestReplies(one, deps.all)).toEqual([])
-    expect(deps.answer).not.toHaveBeenCalled()
-  }
+  for (const deps of [off, spent, moved]) expect(await suggestReplies(one, deps.all)).toEqual([])
+  expect(off.answer).not.toHaveBeenCalled()
+  expect(moved.answer).not.toHaveBeenCalled()
+  // The day's limit is read last: the session opened, and the AI got no text.
+  expect(await spent.answer.mock.results[0]?.value).toBeUndefined()
   // Nothing was asked, so the same message may still get its suggestions.
   expect(await suggestReplies(one, setup(one.messageId).all)).toHaveLength(1)
 })
@@ -179,16 +180,39 @@ test('the AI waits 0.6 s from the Bot’s message and is not asked if another on
   expect(Date.now() - start).toBeLessThan(300)
 })
 
+test('what changes while the session opens sends no text and spends nothing of the day', async () => {
+  for (const change of ['on', 'bot', 'newest'] as const) {
+    const one = ask()
+    const deps = setup(one.messageId)
+    let words: boolean | undefined
+
+    deps.answer.mockImplementation(async ({ ready }) => {
+      if (change === 'on') deps.on.mockResolvedValue(false)
+      if (change === 'bot') deps.bot.mockResolvedValue(undefined as never)
+      if (change === 'newest') deps.newest.mockResolvedValue({ id: 'newer', from: 'bot', lines: [] })
+      words = await ready?.()
+
+      return words ? '["Qual fica pronto primeiro?"]' : undefined
+    })
+    expect(await suggestReplies(one, deps.all)).toEqual([])
+    expect(words).toBe(false)
+    expect(deps.reserve).not.toHaveBeenCalled()
+    // Nothing was asked, so the same message may still get its suggestions.
+    expect(await suggestReplies(one, setup(one.messageId).all)).toHaveLength(1)
+  }
+})
+
 test('an answer that arrives late, or fails, shows nothing', async () => {
   const late = ask()
   const deps = setup(late.messageId)
   const broken = ask()
   const failing = setup(broken.messageId)
 
-  deps.answer.mockImplementation(() => {
+  deps.answer.mockImplementation(async ({ ready }) => {
+    await ready?.()
     deps.newest.mockResolvedValue({ id: 'newer', from: 'person', lines: [] })
 
-    return Promise.resolve('["Qual fica pronto primeiro?"]')
+    return '["Qual fica pronto primeiro?"]'
   })
   failing.answer.mockRejectedValue(new Error('offline'))
   expect(await suggestReplies(late, deps.all)).toEqual([])

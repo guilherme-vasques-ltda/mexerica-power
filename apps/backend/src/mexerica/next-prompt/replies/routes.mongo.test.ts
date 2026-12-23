@@ -161,8 +161,8 @@ describe.skipIf(!hasMongo)('reply suggestions with real sessions and MongoDB', (
   }
 
   function computer() {
-    const drafts: ReplySuggestionDeps['answer'] = () =>
-      Promise.resolve('["Qual fica pronto primeiro?"]')
+    const drafts: ReplySuggestionDeps['answer'] = async ({ ready }) =>
+      (await ready?.()) ? '["Qual fica pronto primeiro?"]' : undefined
     const answer = mock(drafts)
     const deps = {
       ...replySuggestionDeps,
@@ -216,6 +216,7 @@ describe.skipIf(!hasMongo)('reply suggestions with real sessions and MongoDB', (
         { $set: { count: 200 } },
       )
     expect(await suggestReplies(await chatWith(), deps)).toEqual([])
-    expect(answer).not.toHaveBeenCalled()
+    // The session opened, and the AI got no text.
+    expect(await answer.mock.results[0]?.value).toBeUndefined()
   })
 })

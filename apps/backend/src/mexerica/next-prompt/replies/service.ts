@@ -157,7 +157,7 @@ async function write(ask: Ask, deps: ReplySuggestionDeps): Promise<string[] | un
   if (!instance) return
   const endpoint = await deps.endpoint(bot.teamId, instance.id, userId, 'transport')
 
-  if (!(await deps.reserve(userId))) return
+  let sent = false
   const answer = await deps.answer({
     provider: instance.provider,
     endpoint,
@@ -167,16 +167,24 @@ async function write(ask: Ask, deps: ReplySuggestionDeps): Promise<string[] | un
       botAi &&
       (storedPick(liveAttachment(bot) ?? undefined).model ?? bot.initialSessionConfig?.model),
     scope: { teamId: bot.teamId, sessionId: bot.sessionId },
-    // The session opens during the wait; the AI is only asked after it.
+    // The session opens during the wait; the AI is only asked after it, when all still holds.
+    // Last, so only a request that goes to the AI counts toward the day.
     ready: async () => {
       await Bun.sleep(settling(newest.sentAt))
+      sent =
+        (await deps.newest(ask))?.id === messageId &&
+        (await deps.on(userId)) &&
+        Boolean(await deps.bot(ask)) &&
+        (await deps.reserve(userId))
 
-      return (await deps.newest(ask))?.id === messageId
+      return sent
     },
     maxChars: ANSWER_CHARS,
     timeoutMs: TIMEOUT_MS,
     signal: new AbortController().signal,
   })
+
+  if (!sent) return
   const replies = usableReplies(
     answer,
     newest.lines.map(({ text }) => text),
