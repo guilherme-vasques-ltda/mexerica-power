@@ -1,6 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // The person typed or clicked in the very window Skyberga was writing in. That step was cut, and the
-// next one waits until they are done. Nothing is paused, and moving the mouse never counts.
+// next one waits until they are done and is planned again. Nothing is paused, and moving the mouse never counts.
 import { pauseFor } from './step-evidence.ts'
 
 /** Without a key or a click for this long, the window is free again. */
@@ -17,14 +17,18 @@ export function createSharedInput(now: () => number) {
       until = now() + QUIET_MS
     },
     active,
-    /** False when the person is still there after the longest wait. */
-    async over(signal: AbortSignal): Promise<boolean> {
+    /**
+     * True when there was someone to wait for. What was planned before that is out of date, whether
+     * they are done or still there: the caller ends its step and the next one looks again.
+     */
+    async waited(signal: AbortSignal): Promise<boolean> {
+      if (!active()) return false
       const deadline = now() + SHARED_WAIT_MS
 
       while (active() && now() < deadline && !signal.aborted)
         await pauseFor(Math.max(1, until - now()), signal)
 
-      return !active()
+      return true
     },
   }
 }

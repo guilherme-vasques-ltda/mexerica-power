@@ -472,8 +472,8 @@ export function createSkybergaRuntime(options: Options) {
 
     if (!options.prepareQuickInput || !watchdog || activeExecutor || !isWindowInput(input))
       return 'refused'
-    if (!(await controller.sharedInput.over(signal)) || !allowed() || activeExecutor)
-      return 'refused'
+    // The caller waits before it reads the locks: a wait in here would outlast them.
+    if (controller.sharedInput.active() || !allowed()) return 'refused'
     const pending = await options.prepareQuickInput(input, target, signal)
 
     if (!pending) return 'refused'
@@ -494,7 +494,7 @@ export function createSkybergaRuntime(options: Options) {
     }
 
     armed = await watchdog.arm(grant, pending.child, eventTag, true, target)
-    if (!armed || !allowed() || pending.canWrite?.() === false) {
+    if (!armed || !allowed() || controller.sharedInput.active() || pending.canWrite?.() === false) {
       await release()
 
       return 'refused'

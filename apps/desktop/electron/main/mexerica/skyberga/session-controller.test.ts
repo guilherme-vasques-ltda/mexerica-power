@@ -1183,7 +1183,7 @@ test('in a session the person opened, their own mouse and keys never pause the B
   assert.equal((await r.controller.run(r.intent('while-typing', 'show'))).status, 'completed')
 })
 
-test('a key of the person in the same window cuts that step alone, and the next one waits for them', async () => {
+test('a key of the person in the same window cuts that step alone, and one planned before they were done is not sent', async () => {
   let mono = 1000
   let writes = 0
   const events = new EventEmitter()
@@ -1240,10 +1240,21 @@ test('a key of the person in the same window cuts that step alone, and the next 
   assert.equal(seen.length, looks)
   assert.equal(writes, 1)
   mono += 2000
-  while (seen.length === looks) await flush()
+  const waited = await second
+
+  // The person may have moved to another conversation in this window: it has to look again.
+  assert.ok(waited.status === 'failed')
+  assert.equal(waited.error, 'busy_human')
+  assert.equal(waited.uncertainExecution, false)
+  assert.equal(seen.length, looks)
+  assert.equal(writes, 1)
+  assert.equal(r.controller.snapshot(owner)?.state, 'idle')
+
+  const third = r.controller.run(r.intent('third'))
+
   await flush()
   await r.command('respondApproval', { ticketId: r.ticket(), decision: 'approve' })
-  assert.equal((await second).status, 'completed')
+  assert.equal((await third).status, 'completed')
   assert.ok(seen.length > looks)
   assert.equal(writes, 2)
 })
