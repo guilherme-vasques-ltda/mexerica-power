@@ -120,7 +120,11 @@ export class CuaHands {
     if (result.isError || args.include_accessibility_tree === false) return result
     this.seen.set(
       windowKey(args.pid, args.window_id),
-      seenWindow(structured(result), args.query === undefined, this.deps.platform),
+      seenWindow(
+        structured(result),
+        args.query === undefined && args.max_depth === undefined,
+        this.deps.platform,
+      ),
     )
     if (form === 'both' || form === 'elements') return result
     const { elements: _elements, tree_markdown: _tree, ...shown } = structured(result)

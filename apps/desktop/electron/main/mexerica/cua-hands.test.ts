@@ -226,3 +226,30 @@ test('a large window is looked at whole before a point or a key with no element'
     assert.equal(window.started[0]?.calls.length, 1)
   }
 })
+
+test('a read that stops at a depth is not the whole window', async () => {
+  const hidden = { element_token: 's9:3', role: 'AXTextField', subrole: 'AXSecureTextField' }
+  const facts = { truncated: false, elements_complete: false }
+  const { run, looked, started } = setup(true, {
+    facts,
+    whole: { ...facts, elements: [hidden] },
+  })
+
+  await run('get_window_state', { ...EDITOR, max_depth: 1 })
+  assert.match(said(await run('click', { ...EDITOR, x: 1, y: 1 })), /element_token/)
+  assert.equal(looked.filter((name) => name === 'get_window_state').length, 1)
+  assert.equal(started[0]?.calls.length, 1)
+})
+
+test('a window the driver could not find again is not the whole window', async () => {
+  const facts = { truncated: false, elements: [], degraded_reason: 'ax_window_unresolved' }
+  const lost = setup(true, { facts, whole: facts })
+  const drawn = setup(true, { facts: { ...facts, degraded_reason: 'ax_tree_empty' } })
+  const point = { ...EDITOR, x: 1, y: 1 }
+
+  await lost.run('get_window_state', EDITOR)
+  assert.match(said(await lost.run('click', point)), /get_window_state/)
+  assert.equal(lost.started[0]?.calls.length, 1)
+  await drawn.run('get_window_state', EDITOR)
+  assert.match(said(await drawn.run('click', point)), /did click/)
+})

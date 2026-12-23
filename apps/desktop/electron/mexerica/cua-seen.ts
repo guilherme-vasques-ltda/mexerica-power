@@ -32,6 +32,8 @@ export function seenWindow(
   platform: NodeJS.Platform,
 ): SeenWindow {
   const elements = Array.isArray(facts.elements) ? (facts.elements as SeenElement[]) : []
+  const reason = typeof facts.degraded_reason === 'string' ? facts.degraded_reason : ''
+  const uncut = whole && facts.truncated !== true && !reason.startsWith('ax_window_unresolved')
 
   return {
     elements: new Map(
@@ -39,14 +41,9 @@ export function seenWindow(
         element.element_token ? [[element.element_token, element] as const] : [],
       ),
     ),
-    complete: whole && facts.truncated !== true && facts.elements_complete !== false,
-    noFocus:
-      whole &&
-      facts.truncated !== true &&
-      platform === 'win32' &&
-      typeof facts.degraded_reason === 'string' &&
-      facts.degraded_reason.startsWith('msaa_fallback_partial'),
-    uncut: platform === 'darwin' && whole && facts.truncated !== true,
+    complete: uncut && facts.elements_complete !== false,
+    noFocus: uncut && platform === 'win32' && reason.startsWith('msaa_fallback_partial'),
+    uncut: uncut && platform === 'darwin',
   }
 }
 
