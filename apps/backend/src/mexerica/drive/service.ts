@@ -9,7 +9,7 @@ import { parsed, unavailable } from '../bot-storage/http'
 import { actorFor, denied, missing, permissions, verifyGrants } from './access'
 import { listFor, readonly, selected, summary, titleOnly } from './catalog'
 import { readComments, writeComment } from './comments'
-import { keepDocumentFolder } from './folders'
+import { keepDocumentFolder, savedBeforeRename } from './folders'
 import { retainRevision } from './retention'
 import { changeSchema, createSchema, withdrawalSchema } from './schema'
 import { placeOf } from './place-view'
@@ -166,6 +166,10 @@ export async function changeFor(ctx: BotStorageContext, actor: Actor, id: string
   if ('expectedSequence' in change && change.expectedSequence !== row.sequence) return conflict()
   row.sequence++
   if (change.action === 'edit') {
+    const { folder: before, formerFolders } = row.head
+    const stale = rights.canEdit && (await savedBeforeRename(ctx, row, change))
+
+    if (stale) change.folder = before
     if (
       !rights.canEdit ||
       (actor.botId &&
@@ -174,10 +178,10 @@ export async function changeFor(ctx: BotStorageContext, actor: Actor, id: string
           change.template !== row.head.template))
     )
       return denied()
-    const before = row.head.folder
     const automatic = Boolean(change.automatic && row.scope === 'personal' && !actor.botId)
     const retired = retainRevision(row, revision(actor, change, version + 1), automatic)
 
+    if (stale) row.head.formerFolders = formerFolders
     await writeContent(ctx, actor, rights.payer, row, change.content, retired)
     if (before !== change.folder) await keepDocumentFolder(row, rights.payer, before)
 

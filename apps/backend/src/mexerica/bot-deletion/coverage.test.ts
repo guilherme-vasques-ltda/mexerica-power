@@ -73,7 +73,6 @@ const STAYS: Record<string, string[]> = {
   'it is a choice or permission of the person that only lists the id of a Bot': [
     'mexerica_external_mcp_connections',
     'mexerica_external_mcp_keys',
-    'mexerica_plan_status_approvals',
     'mexerica_research_choices',
     'mexerica_voice_audio_tools',
     'push_devices',

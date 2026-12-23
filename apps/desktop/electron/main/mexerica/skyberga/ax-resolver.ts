@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 316] -- The fixed lock (MEP-1220) is read here, on the raw node, before redaction. */
+/* eslint max-lines: ["error", 320] -- The fixed lock (MEP-1220) is read here, on the raw node, before redaction. */
 import { createHash } from 'node:crypto'
 import { isOverlayTarget } from '../../../../../../packages/skyberga/src/v1.3.ts'
 import type {
@@ -125,14 +125,15 @@ function members(snapshot: AxSnapshot): { node: Node; ax: AxTarget; ancestors: N
     const ancestors: Node[] = []
     let entry = node
 
-    for (let depth = node.depth; depth > 0; depth--) {
-      const parent = entry.parent_index === null ? undefined : byIndex.get(entry.parent_index)
+    // The driver skips silent containers, as around a web page, but keeps the depth.
+    while (entry.parent_index !== null) {
+      const parent = byIndex.get(entry.parent_index)
 
-      if (!parent || parent.depth !== depth - 1 || parent.role === 'AXSecureTextField') return []
+      if (!parent || parent.depth >= entry.depth || parent.role === 'AXSecureTextField') return []
       ancestors.unshift(parent)
       entry = parent
     }
-    if (entry.parent_index !== null) return []
+    if (entry.depth !== 0) return []
     const relativeBounds = relative(node.frame, snapshot.windowFrame)
     const target: OverlayTarget = {
       windowId: snapshot.window_id,
@@ -256,7 +257,10 @@ export function createAxResolver(
       )
 
       if (signal.aborted) return { error: 'target_changed' }
-      if (!answer.ok) return { decisionFailure: answer.reason }
+      if (!answer.ok)
+        return best.score === 0 && answer.reason === 'consent_required'
+          ? { error: 'target_not_found' }
+          : { decisionFailure: answer.reason }
       const selected = candidates.findIndex((c) => c.id === answer.candidateId)
       const picked = sendable[selected]
       const chosen = picked ?? (best.score > 0 ? best : null)

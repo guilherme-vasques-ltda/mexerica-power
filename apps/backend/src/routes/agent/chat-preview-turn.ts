@@ -38,6 +38,7 @@ import {
   markComputerWaitDispatched,
   settleComputerWait,
 } from '@/mexerica/computer-wait/transitions'
+import { CUT_STOP_REASON } from '@/mexerica/cut-reply/cut'
 import { isPublicSearchNotice } from '@/mexerica/engine/public-search-notice'
 import { publicSearchUnavailable } from '@/mexerica/engine/public-search-policy'
 import { agentHostAway } from '@/lib/claude-code-preview/openab-acp-connect'
@@ -48,7 +49,9 @@ import {
 import { brandPreparedTurn, brandSystemPrompt } from '@/mexerica/model-brand'
 import { IDLE_COMPACTION_SOURCE, isCompactCommandText } from '@/mexerica/idle-compaction/policy'
 import { observeElicitationTurnFrame } from '@/mexerica/mcp-extras/watchdog-registry'
+import { noNewsReason } from '@/mexerica/news-only/turn'
 import { observeTodoAdoption } from '@/mexerica/todo-policy/adoption'
+import { putBackHeld } from '@/mexerica/queue-delivery/holds'
 import { TriggerTimedOut } from '@/mexerica/trigger-timeout'
 import { createTurnRepeatGuard, turnQuietFrame } from '@/mexerica/turn-guards/frames'
 import { admitTurnToPause, startedByPerson } from '@/mexerica/turn-pause/admission'
@@ -131,6 +134,7 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
     sessionId,
     turnKey: requestId,
     channelIds: run.channelIds ?? [],
+    inputs: turnInputMessages(args.messages),
     // Nobody is there to decide a headless or scheduled run: it keeps only the warnings.
     unattended: Boolean(
       args.observeRepeatedFailures || args.scheduledTriggerId || args.isolatedAutomation,
@@ -164,13 +168,20 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
   const pauses = new AbortController()
   const steered: UIMessage[] = []
   const steer = trackSteerCutOff(state.emit, toolLog)
+  let spokenTo = false
   const handOff = queuedHandOff(args, state)
   const wait = args.queued?.computerWait
   const receipt: { deliveryId?: string; accepted?: Promise<void | boolean> } = {}
 
   appendAgentRunPhase(run, 'connecting-model')
   const [prepared, desktops] = await Promise.all([
-    preparePreviewTurn(args, executionId).then(brandPreparedTurn),
+    preparePreviewTurn(args, executionId)
+      .then(brandPreparedTurn)
+      .catch(async (error: unknown) => {
+        // What it folded in goes back; what started it is its caller's.
+        await putBackHeld(userId, sessionId, new Set(args.messages.map((message) => message.id)))
+        throw error
+      }),
     tracking,
   ])
   const clearActiveTurn = (options?: { preserveHandoff?: boolean }) =>
@@ -309,6 +320,7 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
               return delivery
             }
           : undefined,
+      beforePrompt: handOff.deliver,
       onPromptAccepted: wait
         ? () => {
             if (!receipt.deliveryId) return
@@ -354,6 +366,7 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
         if (!consumeTurnUsage(update, args.onTurnUsage)) return
         steer.observe(update)
         if (update.kind === 'steering') {
+          spokenTo = true
           repeats.stopFailures()
           outside?.message()
           if (update.quiet) {
@@ -532,6 +545,9 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
     return 'cancelled'
   }
   await todoAdoption?.flush()
+  const cut = completed.stopReason === CUT_STOP_REASON && !compact
+  const steps = cut ? interruptToolSteps(toolLog.list()) : toolLog.list()
+
   if (
     !compact &&
     !isCompactCommandText(prepared.text) &&
@@ -542,14 +558,27 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
   const [input] = turnInputMessages(args.messages)
 
   await nativeReads.settled()
+
+  // Mexerica (MEP-1768): read before the turn closes, which is what tells people of it. Someone
+  // who wrote or decided meanwhile is owed the usual ending.
+  if (prepared.newsTurn && completed.stopReason === 'end_turn' && !spokenTo && !state.handedOff()) {
+    const noNews = await noNewsReason(
+      { sessionId, teamId, userId, turnKey: executionId },
+      new Date(startedAt),
+    )
+
+    if (noNews) state.current().noNews = noNews
+  }
+
   try {
     await finishAnsweredTurn({
       ...args,
       requestId,
       text: acc.text,
       reasoning: acc.reasoning,
-      orderedParts: orderedParts.materialize(toolLog.list()),
-      toolSteps: toolLog.list(),
+      orderedParts: orderedParts.materialize(steps),
+      toolSteps: steps,
+      ...(cut ? { cutFor: actorUserId } : {}),
       finalStepStart: 0,
       steered,
       memory: prepared.memory,

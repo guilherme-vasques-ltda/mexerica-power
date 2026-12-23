@@ -1,0 +1,110 @@
+import assert from 'node:assert/strict'
+import { registerHooks } from 'node:module'
+import { mock, test } from 'node:test'
+
+registerHooks({
+  resolve(specifier, context, next) {
+    if (specifier.startsWith('.') && !/\.[a-z]+$/u.test(specifier)) {
+      try {
+        return next(`${specifier}.ts`, context)
+      } catch {
+        return next(specifier, context)
+      }
+    }
+
+    return next(specifier, context)
+  },
+})
+
+const events: { type: string }[] = []
+
+mock.module('./http.ts', {
+  namedExports: {
+    agentAccount: async () => ({
+      api: 'https://chat.invalid',
+      token: 'fixture',
+      userId: 'ana',
+      signal: new AbortController().signal,
+    }),
+    teamIdFromUrl: () => undefined,
+  },
+})
+mock.module('./notify.ts', {
+  namedExports: {
+    broadcast: (_: string, value: { event: (typeof events)[number] }) => events.push(value.event),
+  },
+})
+mock.module('./local-exec.ts', { namedExports: { logLocalTool: () => {} } })
+mock.module('../main/i18n.ts', { namedExports: { t: (key: string) => key } })
+mock.module('../main/device-identity.ts', {
+  namedExports: { readDeviceIdentity: () => ({ deviceId: 'fixture-device' }) },
+})
+mock.module('../client-version.ts', {
+  namedExports: { CLIENT_VERSION_HEADER: 'x-test', CLIENT_VERSION_VALUE: 'test' },
+})
+mock.module('../analytics.ts', { namedExports: { captureMain: () => {} } })
+mock.module('../mexerica/checkpoints/electron.ts', {
+  namedExports: { rememberConversationFolder: () => {} },
+})
+mock.module('../mexerica/mcp-catalog.ts', { namedExports: { catalogDevelopment: () => false } })
+mock.module('../project-workspaces/turns.ts', {
+  namedExports: { beginWorkspaceTurn: async () => undefined },
+})
+mock.module('./stream-errors.ts', {
+  namedExports: {
+    ...(await import('./stream-errors.ts')),
+    abortableSleep: async () => {},
+  },
+})
+
+const { startChat } = await import('./chat.ts')
+const { onUnsentMessage } = await import('../mexerica/keep-unsent.ts')
+const args = {
+  streamId: 'stream',
+  sessionId: 'conversation',
+  teamId: 'team',
+  messages: [{ id: 'request', role: 'user' }],
+}
+const posts = () => {
+  const calls: string[] = []
+
+  mock.method(globalThis, 'fetch', async (url: unknown) => {
+    if (!String(url).endsWith('/agent/chat')) return new Response(null, { status: 204 })
+    calls.push(String(url))
+    throw new TypeError('fetch failed')
+  })
+
+  return calls
+}
+
+test('a send that never got an answer is handed to this device after three tries', async () => {
+  const kept: unknown[] = []
+  const calls = posts()
+
+  onUnsentMessage(async (_account, { messages }, teamId) => {
+    kept.push([messages.at(-1), teamId])
+
+    return true
+  })
+  events.length = 0
+  await startChat({ ...args, keepUnsent: 'turn' })
+  assert.equal(calls.length, 3)
+  assert.deepEqual(kept, [[{ id: 'request', role: 'user' }, 'team']])
+  assert.deepEqual(
+    events.map(({ type }) => type),
+    ['kept', 'end'],
+  )
+})
+
+test('any other send still says it could not be confirmed', async () => {
+  const calls = posts()
+
+  onUnsentMessage(() => Promise.reject(new Error('must not be asked')))
+  events.length = 0
+  await startChat(args)
+  assert.ok(calls.length > 3)
+  assert.deepEqual(
+    events.map(({ type }) => type),
+    ['chat-unconfirmed', 'end'],
+  )
+})

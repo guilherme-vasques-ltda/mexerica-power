@@ -1,0 +1,11 @@
+<resources>
+    <string name="mexerica_outside_signals_notice">Sesuatu yang dibaca Bot mungkin berisi perintah tersembunyi.</string>
+    <string name="mexerica_outside_signals_details">Lihat detail</string>
+    <string name="mexerica_outside_signals_advice">Bot sudah membaca teks ini. Periksa dulu sebelum menyetujui apa pun yang didasarkan padanya.</string>
+    <string name="mexerica_outside_signal_override">Meminta Bot mengabaikan instruksinya atau menyembunyikan sesuatu dari Anda</string>
+    <string name="mexerica_outside_signal_fake_role">Mencoba memberi Bot peran lain</string>
+    <string name="mexerica_outside_signal_secret_request">Meminta kata sandi, kunci, atau instruksi pribadi Bot</string>
+    <string name="mexerica_outside_signal_fake_markup">Meniru pesan internal aplikasi</string>
+    <string name="mexerica_outside_signal_hidden_text">Berisi teks yang tidak bisa dilihat orang</string>
+    <string name="mexerica_outside_signal_model_check">AI yang Anda nyalakan membacanya sebagai perintah</string>
+</resources>
