@@ -54,7 +54,7 @@ das bancas e o Caju revisa a programação. Estas telas do Desktop usam dados de
 pergunta sobre a capa e um convite que aguarda aprovação. As outras mostram
 o trabalho em andamento e o que já ficou pronto.
 
-[![Quadro da Feira do Pomar com duas tarefas esperando você, três em andamento e três prontas](mexerica/galeria/quadro.png)](mexerica/galeria/quadro.png)
+[![Quadro da Feira do Pomar com dois trabalhos esperando você, três em andamento e três prontos](mexerica/galeria/quadro.png)](mexerica/galeria/quadro.png)
 
 **Qual foto vai na capa?** No chat, a Nina explica a diferença entre as fotos.
 Você pode escolher uma delas, sugerir outra opção ou adiar a decisão.

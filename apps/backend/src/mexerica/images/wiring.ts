@@ -8,12 +8,12 @@ import { ownedBot } from '@/mexerica/bot-storage/access'
 import { botOfConversation } from '@/mexerica/bot-storage/bots'
 import { accountDeletionRequested } from '@/mexerica/voice/key-store'
 
+import { endAccountImages } from './bot-gone'
 import { botImageFiles } from './files'
 import { imageToolModuleWith } from './module'
 import { falFetch } from './net'
 import { pursueImage, sweepImages } from './pursue'
 import {
-  eraseAccountImages,
   mongoImageChoiceStore,
   mongoImageKeyStore,
   mongoImageOrderStore,
@@ -66,7 +66,7 @@ async function follow(orderId: string) {
 export const imageRouteDeps = (): ImageRouteDeps => ({
   ...liveDeps(),
   ownedBot,
-  removeAll: eraseAccountImages,
+  removeAll: (userId) => endAccountImages(userId),
   // The sweep takes over whatever this leaves.
   follow: (orderId) => void follow(orderId).catch(() => undefined),
 })

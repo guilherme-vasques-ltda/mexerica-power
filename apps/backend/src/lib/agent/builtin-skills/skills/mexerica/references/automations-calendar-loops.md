@@ -36,6 +36,18 @@ Open the automation in the conversation's side panel, in **Edit Bot → Advanced
 
 **Time limit per run** is optional, from **30 seconds to 30 minutes**. **Server default** restores the server's usual behavior. The clock starts when the Bot accepts the run, not while it waits in the queue. The limit applies to new runs that start a Bot turn, not to automations that post to a channel without starting their own turn. When time runs out, the turn stops and the run counts toward the five consecutive failures that pause an automation. Earlier actions are not undone; check what already happened before trying again. The control is hidden when the server is too old to support it.
 
+### Run an automation now
+
+**Run now** runs an automation once, right away, to test it or to make up for a missed run. On **Desktop** it is in the automation's row in the conversation's side panel, in its **Automation Calendar** details and in **Edit**. On **iPhone** and **Android**, open the conversation's automations and tap one. Only the owner sees it, and a Bot can never use it.
+
+- **It is a real run:** it uses the automation's permissions, can send messages and spends the same as any other run. The app asks before it starts.
+- **One press, one run:** a double click or a retry after losing the connection does not run it twice.
+- **The schedule does not change.** A paused automation runs this once and stays paused.
+- **Webhook and account event automations** get a test event instead of a real one, so the Bot may find nothing to act on.
+- **If the Bot is busy,** the run waits until the Bot is free. In **Edit**, save your changes first.
+- **If it cannot start,** for example because the conversation is archived, the app says so. What happens after it starts appears in the conversation; a run that is lost or times out also appears in the calendar as **Manual run**.
+- The button is hidden when the server is too old to support it.
+
 ### Check before waking (reads)
 
 A scheduled automation can look at your own data first and wake the Bot only if something changed. When nothing changed, the Bot is not woken, no turn starts and no tokens are spent. It is part of **Edit**, under **Check before waking**, and appears only when the server has it turned on (it is off by default, and a server that does not have it simply hides the option).
@@ -84,6 +96,7 @@ Loops let a Bot schedule a future check on itself when waiting for something ext
 A workflow is a short sequence of steps that runs inside one project, with a Bot doing the work and a person approving when needed. On the project page, open **Workflows** to create one from a template with **New workflow**, turn it on or off, start a run with **Start run**, approve a waiting step with **Approve** or **Ask for changes**, pause, resume or cancel runs, and remove a workflow.
 
 - **Stages:** an **agent step** wakes the project conversation and asks the Bot to do a piece of work; a **human approval** waits for a person to approve or reject; a **gate check** watches an outside condition before moving on; and a **notice** posts a message in the conversation without waking the Bot.
+- **After reading a plugin:** if you asked the Bot, in the same conversation, to read data through Mexerica Plugins and have not written to it since, its next agent steps can only read and say how they ended. The run moves on, but shows no summary from the Bot, because other people of the project can read it. Write to the Bot again to let the next steps work as usual.
 - **Approval:** when a workflow reaches a human approval stage it waits until a person who can see the project and is not a Viewer approves, rejects or cancels the run. A waiting approval costs nothing and holds no running slot; it waits until someone answers or cancels the run.
 - **Controls:** pause, resume or cancel a run at any time. Cancelling also cancels the work that had not started yet: the next steps will not start and the Bot is not woken for them. The step it was on says what happened: **Did not start**, **May still finish** when the Bot was already working, **Finished after the cancel** once it reports (the result and its token usage are kept, and the run stays cancelled), or **No answer** when the step's time runs out. To stop the Bot itself, use **Stop** in its conversation. Resuming a paused run starts its current step again: the Bot is called again right away, and what it reports about the earlier call does not count. Deleting a workflow is refused while it still has runs in progress.
 - **Repairing a stopped automation:** the **Stopped automation** template helps when one of your own automations of the project turned itself off after failing several times in a row. **Start run** asks which stopped automation it is for. The Bot first reads its settings and latest runs and reports the likely cause; it changes nothing. Then the run waits for you and shows the automation, how it is now and how it will be. **Turn on** turns it back on with the failure count at zero, and **Leave off** ends the run without changing anything. If the automation was edited meanwhile, the change is shown again before anything happens.

@@ -224,4 +224,11 @@
     <string name="chat_bot_edit_instructions">Instruksi</string>
     <string name="chat_bot_edit_instructions_placeholder">Beri tahu Bot ini cara bekerja…</string>
     <string name="chat_bot_edit_save_failed">Tidak dapat menyimpan Bot</string>
+    <string name="chat_trigger_run">Jalankan sekarang</string>
+    <string name="chat_trigger_run_title">Jalankan “%1$s” sekarang?</string>
+    <string name="chat_trigger_run_body">Ini benar-benar dijalankan, dengan izin otomatisasi ini. Jadwal berikutnya tidak berubah.</string>
+    <string name="chat_trigger_run_body_event">Ini benar-benar dijalankan, dengan izin otomatisasi ini, memakai peristiwa uji alih-alih yang asli.</string>
+    <string name="chat_trigger_run_paused">Otomatisasi ini dijeda dan tetap dijeda setelah dijalankan.</string>
+    <string name="chat_trigger_run_started">Otomatisasi dimulai. Jika Bot sedang sibuk, otomatisasi berjalan begitu Bot senggang.</string>
+    <string name="chat_trigger_run_failed">Tidak dapat menjalankan otomatisasi</string>
 </resources>

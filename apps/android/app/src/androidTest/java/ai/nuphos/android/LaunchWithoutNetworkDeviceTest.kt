@@ -219,7 +219,7 @@ class LaunchWithoutNetworkDeviceTest {
         compose.waitUntil(10_000) { auth.aiAllowed }
         // Teams failed with the rest: the list has no team to read until they are read again.
         showTasks()
-        awaitText("Couldn't load tasks")
+        awaitText("Couldn't load jobs")
         me = "ok"
         compose.onNodeWithText("Try again").performClick()
         awaitText("Draft the release notes")
@@ -346,7 +346,7 @@ class LaunchWithoutNetworkDeviceTest {
         val auth = launch()
         compose.waitUntil(10_000) { auth.aiAllowed }
         showTasks()
-        awaitText("Couldn't load tasks")
+        awaitText("Couldn't load jobs")
         compose.onNodeWithText("Plan the launch").assertDoesNotExist()
         assertNotNull("another login keeps its own lists", lists.read(otherToken))
     }

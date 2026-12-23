@@ -18,6 +18,7 @@ import { notifyNudge } from '@/lib/push/notify-entry'
 import { plainText, truncate } from '@/lib/push/turn-outcome'
 import { decisionFilesEnabled } from '@/mexerica/decision-files'
 import { releaseSettingsCardById } from '@/mexerica/chat-settings/release'
+import { explanationCall } from '@/mexerica/question-explain/tool'
 import { refreshSlackDecisionCards } from '@/mexerica/slack-decision-cards'
 import { fileTransferItems } from '@/models/diagrams'
 
@@ -75,6 +76,13 @@ const requestFollowUps = {
 
     if (closed) return closed
     const ownerUserId = requestOwner(ctx)
+    const explained = await explanationCall(
+      { sessionId: ctx.sessionId, userId: ownerUserId },
+      requestId,
+      patch,
+    )
+
+    if (explained) return explained
     const updated = await updateInputRequest(ctx.sessionId, ownerUserId, requestId, patch)
 
     if (!updated) return toolError(NOT_OPEN)
@@ -89,6 +97,7 @@ const requestFollowUps = {
   },
   withdraw_user_decision: async (ctx: PreviewToolContext, { requestId }: RequestFollowUp) =>
     (await closedNotice(ctx, requestId)) ??
+    (await explanationCall({ sessionId: ctx.sessionId, userId: requestOwner(ctx) }, requestId)) ??
     ((await releaseSettingsCardById(ctx.sessionId, requestOwner(ctx), requestId)) &&
     (await withdrawInputRequest(ctx.sessionId, requestOwner(ctx), requestId))
       ? toolResult({ ok: true, requestId, status: 'withdrawn' })

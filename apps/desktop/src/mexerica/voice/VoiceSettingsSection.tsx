@@ -6,6 +6,7 @@ import { t } from '../../i18n'
 import { VoiceBlocksScreen } from './blocks/VoiceBlocksScreen'
 import { availableVoiceKeyProviders, keysOnlyToRemove } from './contract'
 import { LiveCallSetting } from './LiveCallSetting'
+import { MicrophoneSetting } from './MicrophoneSetting'
 import { VOICE_PROVIDER_INFO } from './providers'
 import { ReadAloudSetting } from './ReadAloudSetting'
 import { LIVE_CALL_PROVIDERS, saveLiveCallPicks, savedLiveCallPicks } from './realtime-contract'
@@ -194,6 +195,7 @@ export function VoiceSettingsSection({
           <ReadAloudSetting userId={userId} providers={[]} choices={[]} keys={undefined} />
         )}
         {removable}
+        <MicrophoneSetting />
         <TranscriptionSettings userId={userId} />
       </div>
     )
@@ -213,6 +215,7 @@ export function VoiceSettingsSection({
   return (
     <div>
       <VoiceIntro voice={voice} />
+      <MicrophoneSetting />
       <SettingsCard>
         {engine && (
           <SettingsRow

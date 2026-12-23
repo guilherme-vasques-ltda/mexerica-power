@@ -9,9 +9,12 @@ import { readBotChatPlan } from './chatPlan.ts'
 import { PlannedLine } from './PlannedLine.tsx'
 import { PlanStrip } from './PlanStrip.tsx'
 
+import type { BotChatPlan } from './chatPlan.ts'
 import type { AgentPersistedMessage } from '../../api'
 import type { TimelineRow } from '../../components/channels/ChannelMessages.tsx'
 import type { ReactNode } from 'react'
+
+type EndedPlan = Extract<BotChatPlan, { state: 'ended' }>
 
 const POLL_MS = 3_000
 const NO_ROWS: TimelineRow[] = []
@@ -39,7 +42,7 @@ export function useBotChatPlan(
     turnActive: boolean
   },
   messages: readonly AgentPersistedMessage[],
-): { strip: ReactNode; rows: TimelineRow[] } {
+): { strip: ReactNode; rows: TimelineRow[]; ended: EndedPlan | null } {
   // A turn starting or ending is another key: what was read before it is never read again.
   const { data, isError } = useQuery({
     queryKey: [...queryKeys.botChatPlan(teamId, channelId), turnActive ? 'running' : 'resting'],
@@ -72,6 +75,7 @@ export function useBotChatPlan(
   )
 
   return {
+    ended,
     strip: turnActive && plan?.state === 'live' ? <PlanStrip items={plan.items} /> : null,
     rows,
   }

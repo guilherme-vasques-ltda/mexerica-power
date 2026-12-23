@@ -92,6 +92,9 @@ internal fun InboxQuestionDetail(
     onDismiss: (String?) -> Unit,
     onSnooze: (Instant) -> Unit,
     modifier: Modifier = Modifier,
+    /** Mexerica: the Inbox's list, which asks for the question in other words (MEP-1740). */
+    questions: ai.nuphos.android.session.OpenQuestions? = null,
+    allowed: () -> Boolean = { true },
 ) {
     val form = question.form
     val secret = question.secretPart
@@ -120,6 +123,7 @@ internal fun InboxQuestionDetail(
             Row(verticalAlignment = Alignment.CenterVertically) { QuestionSourceRow(question, onOpen, prominent = false) }
             if (secret == null) DetailTitle(question)
             question.ownBody?.let { QuestionBodyFull(it, Modifier.padding(top = DetailMetrics.bodyTop)) }
+            ai.nuphos.android.mexerica.questionexplain.QuestionExplain(question, questions, allowed, Modifier.padding(top = 8.dp))
             QuestionFiles(question, Modifier.padding(top = DetailMetrics.bodyTop))
             DetailComputer(question)
             if (!instant) Column(Modifier.padding(top = DetailMetrics.answersTop)) {

@@ -29,13 +29,18 @@ useIdentity({
 const { createMessageSearchRoutes } = await import('./routes')
 const { resolveVerifiedTeamId } = await import('@/routes/agent/team-scope')
 
-function buildApp(captured?: MessageSearchQuery[], memories?: unknown[]) {
+function buildApp(
+  captured?: MessageSearchQuery[],
+  memories?: unknown[],
+  offersFiles?: () => boolean,
+) {
   const app = new Hono()
 
   app.route(
     '/mexerica-search',
     createMessageSearchRoutes({
       verifyTeamId: resolveVerifiedTeamId,
+      offersFiles,
       searchMemories: async (viewer, query) => {
         memories?.push({ ...viewer, query })
 
@@ -119,6 +124,7 @@ describe('GET /mexerica-search/messages', () => {
       nextCursor: null,
       hasMore: false,
       indexingPending: false,
+      files: { unread: [] },
     })
     expect(captured).toEqual([
       {
@@ -132,6 +138,18 @@ describe('GET /mexerica-search/messages', () => {
         cursor: undefined,
       },
     ])
+  })
+
+  test('with the files turned off, never announces them nor searches inside them', async () => {
+    const captured: MessageSearchQuery[] = []
+    const res = await buildApp(captured, [], () => false).request(
+      `/mexerica-search/messages?teamId=${TEAM_ID}&q=deploy&inFiles=1`,
+      { headers: { Authorization: 'Bearer valid-token' } },
+    )
+
+    expect(res.status).toBe(200)
+    expect(await res.json()).not.toHaveProperty('files')
+    expect(captured[0]?.inFiles).toBeFalsy()
   })
 })
 

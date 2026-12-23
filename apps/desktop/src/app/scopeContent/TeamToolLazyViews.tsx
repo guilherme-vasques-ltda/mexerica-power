@@ -30,7 +30,7 @@ const DriveInner = lazy(() =>
 )
 
 export function LazyDriveView({ ctx, page }: { ctx: ScopeRenderContext; page: DrivePage }) {
-  const browseOnly = page === 'team.drive' && ctx.filter.startsWith(DRIVE_BROWSER)
+  const rail = page === 'team.drive' && ctx.filter.startsWith(DRIVE_BROWSER)
 
   return (
     <Suspense fallback={fallback}>
@@ -38,13 +38,10 @@ export function LazyDriveView({ ctx, page }: { ctx: ScopeRenderContext; page: Dr
         page={page}
         teamId={ctx.scope.teamId}
         userId={ctx.currentUserId}
-        {...(browseOnly ? driveBrowserIntent(ctx.filter) : { documentId: ctx.filter })}
-        browseOnly={browseOnly}
+        {...(rail ? driveBrowserIntent(ctx.filter) : { documentId: ctx.filter })}
+        rail={rail}
         onNavigate={(key, id) =>
-          ctx.onSelectActive(
-            key,
-            browseOnly && key === 'team.drive' ? `${DRIVE_BROWSER}${id ?? ''}` : id,
-          )
+          ctx.onSelectActive(key, rail && key === 'team.drive' ? `${DRIVE_BROWSER}${id ?? ''}` : id)
         }
         onOpenConversation={ctx.onOpenConversation}
       />

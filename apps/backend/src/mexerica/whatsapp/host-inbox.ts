@@ -20,12 +20,16 @@ import {
   parseObjectId,
   wakeFields,
 } from './inbox-docs'
+import { readScope } from './inbox-history'
 import { cleanRetired, inboxIsLive } from './inbox-life'
+import { doneView, pageOf } from './inbox-transcript'
+import { storedView } from './stored-media'
 
-import type { ContactDoc, MessageDoc, WakeRequest } from './inbox-docs'
+import type { ContactDoc, Cursor, MessageDoc, WakeRequest } from './inbox-docs'
 import type { LiveInbox } from './inbox-life'
 import type { BotView } from './inbox-history'
 import type { ContactView, MessageView } from './inbox-views'
+import type { MessageMedia } from './transcript-field'
 
 export type MessageNotice = {
   account: string
@@ -36,6 +40,8 @@ export type MessageNotice = {
   fromMe: boolean
   group: boolean
   kind: 'text' | 'other'
+  /** An audio, video, photo or document: its kind and length, never its name or type. */
+  media?: MessageMedia
   timestamp: number
   history?: boolean
 }
@@ -51,7 +57,9 @@ export type NoticeOptions = {
 export type HostMessageContent = {
   text?: string
   senderName?: string
-  media?: import('./transcript-field').MessageMedia
+  media?: MessageMedia
+  /** What its audio or video says, kept on the bot computer. */
+  transcript?: string
 }
 export type HostContentReader = (
   botId: string,
@@ -112,6 +120,7 @@ export function hostInboxNoticeStore(readContent?: HostContentReader) {
           waId: notice.id,
           fromMe: notice.fromMe,
           kind: notice.kind,
+          ...(notice.media ? { media: notice.media } : {}),
           sealed: null,
           at,
           receivedAt: options.history ? at : now,
@@ -133,11 +142,12 @@ export function hostInboxNoticeStore(readContent?: HostContentReader) {
       return true
     },
 
-    async contacts(botId: string, cursor?: import('./inbox-docs').Cursor) {
+    async contacts(botId: string, cursor?: Cursor, view?: BotView) {
       const inboxId = await liveNoticeInboxId(botId, 0, false)
+      const scope = await readScope(botId, view)
       const docs = inboxId
         ? await inboxContacts()
-            .find({ inboxId, ...afterCursor('lastAt', cursor) })
+            .find({ inboxId, ...scope.contact, ...afterCursor('lastAt', cursor) })
             .sort({ lastAt: -1, _id: -1 })
             .limit(PAGE_LIMIT)
             .toArray()
@@ -150,20 +160,21 @@ export function hostInboxNoticeStore(readContent?: HostContentReader) {
       }
     },
 
-    async messages(botId: string, contactId: string, cursor?: import('./inbox-docs').Cursor) {
+    /** Newest first; null when the contact is not one of this bot's, or not in `view`. */
+    async messages(botId: string, contactId: string, cursor?: Cursor, view?: BotView) {
       const _id = parseObjectId(contactId)
       const inboxId = await liveNoticeInboxId(botId, 0, false)
 
       if (!_id || !inboxId) return null
-      const contact = await inboxContacts().findOne({ _id, inboxId, botId })
+      const scope = await readScope(botId, view)
+      const contact = await inboxContacts().findOne({ _id, inboxId, botId, ...scope.contact })
 
       if (!contact) return null
       const docs = await inboxMessages()
-        .find({ contactId: contact._id, ...afterCursor('at', cursor) })
+        .find({ contactId: contact._id, ...scope.message, ...afterCursor('at', cursor) })
         .sort({ at: -1, _id: -1 })
         .limit(PAGE_LIMIT)
         .toArray()
-      const last = docs.length === PAGE_LIMIT ? docs.at(-1) : undefined
 
       const chatKey = contact.key.startsWith('notice:') ? contact.key.slice(7) : null
       const content =
@@ -175,24 +186,22 @@ export function hostInboxNoticeStore(readContent?: HostContentReader) {
             ).catch(() => new Map<string, HostMessageContent>())
           : new Map<string, HostMessageContent>()
 
-      return {
-        messages: docs.map((doc): MessageView => {
-          const kept = content.get(doc.waId)
+      return pageOf(docs, cursor, (doc): MessageView => {
+        const kept = content.get(doc.waId)
 
-          return {
-            id: doc._id.toHexString(),
-            fromMe: doc.fromMe,
-            by: doc.fromMe ? ((doc as { by?: 'bot' }).by ?? 'phone') : 'contact',
-            ...(doc.delivery ? { delivery: doc.delivery } : {}),
-            kind: doc.kind,
-            text: kept?.text ?? null,
-            senderName: kept?.senderName ?? null,
-            at: doc.at.toISOString(),
-            ...(kept?.media ? { media: kept.media } : {}),
-          }
-        }),
-        next: last ? cursorOf(last.at, last._id) : null,
-      }
+        return {
+          id: doc._id.toHexString(),
+          fromMe: doc.fromMe,
+          by: doc.fromMe ? ((doc as { by?: 'bot' }).by ?? 'phone') : 'contact',
+          ...(doc.delivery ? { delivery: doc.delivery } : {}),
+          kind: doc.kind,
+          text: kept?.text ?? null,
+          senderName: kept?.senderName ?? null,
+          at: doc.at.toISOString(),
+          ...mediaView(doc, kept),
+          ...(doc.stored ? { stored: storedView(doc.stored) } : {}),
+        }
+      })
     },
 
     async update(
@@ -230,12 +239,13 @@ export function hostInboxNoticeStore(readContent?: HostContentReader) {
       return true
     },
 
-    async contact(botId: string, contactId: string) {
+    async contact(botId: string, contactId: string, view?: BotView) {
       const _id = parseObjectId(contactId)
       const inboxId = await liveIdOf(botId)
 
       if (!_id || !inboxId) return null
-      const doc = await inboxContacts().findOne({ _id, inboxId, botId })
+      const scope = await readScope(botId, view)
+      const doc = await inboxContacts().findOne({ _id, inboxId, botId, ...scope.contact })
 
       return doc ? contactView(doc) : null
     },
@@ -250,11 +260,15 @@ export function hostInboxNoticeStore(readContent?: HostContentReader) {
       return doc?.key.startsWith('notice:') ? doc.key.slice(7) : null
     },
 
-    /** The chat a reply goes to, by the notice's key; never an address. */
-    async replyTargetHost(botId: string, contactId: string, inReplyTo?: string) {
+    /** The chat a reply goes to, by the notice's key; never an address, nor one not in `view`. */
+    async replyTargetHost(botId: string, contactId: string, inReplyTo?: string, view?: BotView) {
       const _id = parseObjectId(contactId)
       const inboxId = _id ? await liveIdOf(botId) : null
-      const contact = _id && inboxId ? await inboxContacts().findOne({ _id, inboxId, botId }) : null
+      const scope = await readScope(botId, view)
+      const contact =
+        _id && inboxId
+          ? await inboxContacts().findOne({ _id, inboxId, botId, ...scope.contact })
+          : null
       const chatKey = contact?.key.startsWith('notice:') ? contact.key.slice(7) : null
 
       if (!contact || !chatKey) return null
@@ -264,7 +278,8 @@ export function hostInboxNoticeStore(readContent?: HostContentReader) {
       )
       const quotedId = inReplyTo ? parseObjectId(inReplyTo) : null
       const quoted =
-        quotedId && (await inboxMessages().findOne({ _id: quotedId, contactId: contact._id }))
+        quotedId &&
+        (await inboxMessages().findOne({ _id: quotedId, contactId: contact._id, ...scope.message }))
 
       return {
         contactId: contact._id.toHexString(),
@@ -350,6 +365,25 @@ export function hostInboxNoticeStore(readContent?: HostContentReader) {
 }
 
 export type HostNoticeInbox = ReturnType<typeof hostInboxNoticeStore>
+
+/** A message's media, and its transcript once the bot computer gave the text. */
+function mediaView(
+  doc: MessageDoc,
+  kept: HostMessageContent | undefined,
+): Pick<MessageView, 'media' | 'transcript'> {
+  const found = doc.media ?? kept?.media
+  const field = doc.transcript
+
+  if (!found) return {}
+  const media = { type: found.type, seconds: found.seconds }
+  const language = field?.language ?? null
+
+  // Done, with the computer away: like the message's text, it is just not there now.
+  if (!field || (field.state === 'done' && !kept)) return { media }
+  if (field.state !== 'done') return { media, transcript: { state: field.state, language } }
+
+  return { media, transcript: doneView(kept?.transcript ?? null, language) }
+}
 
 const inboxesCol = () => inboxContacts().db.collection('mexerica_whatsapp_inboxes')
 

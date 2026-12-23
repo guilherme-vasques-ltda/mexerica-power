@@ -29,6 +29,7 @@ export type ShowOnScreenNotice =
   | 'paused_for_meeting'
   | 'mic_busy'
   | 'mic_unavailable'
+  | 'mic_missing'
   | 'no_team'
   | 'no_conversation'
   | 'team_changed'

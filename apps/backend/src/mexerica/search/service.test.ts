@@ -30,7 +30,11 @@ function matchesFilter(doc: Record<string, unknown>, filter: Record<string, unkn
     const value = key.includes('.')
       ? key
           .split('.')
-          .reduce<unknown>((acc, part) => (acc as Record<string, unknown> | undefined)?.[part], doc)
+          .reduce<unknown>(
+            (acc, part) =>
+              (Array.isArray(acc) ? acc[0] : (acc as Record<string, unknown> | undefined))?.[part],
+            doc,
+          )
       : doc[key]
 
     if (cond && typeof cond === 'object' && !Array.isArray(cond)) {
@@ -41,6 +45,14 @@ function matchesFilter(doc: Record<string, unknown>, filter: Record<string, unkn
 
         if (obj.$exists !== exists) return false
       }
+      if ('$nin' in obj && (obj.$nin as unknown[]).includes(value)) return false
+      if (
+        '$elemMatch' in obj &&
+        !(value as Record<string, unknown>[]).some((entry) =>
+          matchesFilter(entry, obj.$elemMatch as Record<string, unknown>),
+        )
+      )
+        return false
       if ('$ne' in obj && value === obj.$ne) return false
       if ('$in' in obj && Array.isArray(obj.$in) && !obj.$in.includes(value)) return false
       continue
@@ -401,5 +413,54 @@ describe('searchTeamMessages', () => {
 
     expect(page2.hasMore).toBe(false)
     expect(new Set(combinedIds).size).toBe(3)
+  })
+
+  test('past 2000 conversations, a file closed to the person leaves no trace either', async () => {
+    const conversations: ConvRow[] = Array.from({ length: 2_005 }, (_, i) => ({
+      sessionId: `c-${i}`,
+      userId: 'viewer',
+      teamId: 'team-1',
+    }))
+    const closed = makeDoc({
+      sessionId: 'c-1',
+      messageId: 'closed',
+      messageText: 'contratos enviados',
+      attachmentNames: 'a.pdf',
+      attachments: [
+        {
+          fileName: 'a.pdf',
+          groupId: 'g',
+          extractedText: 'segredo',
+          extractedAt: new Date(),
+          uploadedBy: 'other',
+        },
+      ],
+      messageCreatedAt: new Date('2026-12-01T00:00:00Z'),
+      score: 99,
+    })
+    const open = makeDoc({
+      sessionId: 'c-2',
+      messageId: 'open',
+      messageText: 'contratos abertos',
+      messageCreatedAt: new Date('2026-12-02T00:00:00Z'),
+    })
+    const ask = async (q: string) =>
+      (
+        await searchTeamMessages(
+          {
+            teamId: 'team-1',
+            viewerUserId: 'viewer',
+            q,
+            match: 'all',
+            archived: 'exclude',
+            limit: 10,
+          },
+          makeDeps({ conversations, indexDocs: [closed, open], liveMessages: [closed, open] }),
+        )
+      ).hits.map((hit) => hit.messageId)
+
+    expect(await ask('contratos')).toEqual(['open', 'closed'])
+    expect(await ask('contratos segredo')).toEqual(['open', 'closed'])
+    expect(await ask('contrato segredo')).not.toContain('closed')
   })
 })

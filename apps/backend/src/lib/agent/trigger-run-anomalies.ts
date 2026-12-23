@@ -53,7 +53,9 @@ export const scheduledFireStamp = (
 ) =>
   trigger?.kind === 'scheduled'
     ? { scheduledTriggerId: trigger.id, ...(scheduledFor ? { scheduledFor } : {}) }
-    : {}
+    : trigger?.kind === 'manual'
+      ? { manualFire: true as const }
+      : {}
 
 /** A delivered fire: when it arrived, whether the schedule sent it, and for which slot. */
 export type DroppedFire = { firedAt: Date; scheduled: boolean; dueAt?: Date; messageId?: string }

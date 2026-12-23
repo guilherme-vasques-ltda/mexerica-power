@@ -118,6 +118,19 @@ describe.skipIf(!mongoEnabled)('transcription queue and transcript with MongoDB'
     expect(await transcriptionJobs().countDocuments({ botId: bot })).toBe(0)
   })
 
+  test('an owner whose file is on its way is passed over; the next owner is not', async () => {
+    const mine = newJob()
+
+    await enqueueJob(keys, mine, new Date(now.getTime() - 1000))
+    await enqueueJob(keys, newJob({ ownerId: 'other-owner' }), now)
+    const next = await claimJob(now, 60_000, { skipOwners: [mine.ownerId] })
+
+    expect(next?.ownerId).toBe('other-owner')
+    expect(await claimJob(now, 60_000, { skipOwners: [mine.ownerId] })).toBeNull()
+    expect((await claimJob(now, 60_000))?.ownerId).toBe(mine.ownerId)
+    await transcriptionJobs().deleteMany({ botId: bot })
+  })
+
   test('turning one kind off makes only that kind due, for the worker to end it', async () => {
     const later = new Date(now.getTime() + 60_000)
 
