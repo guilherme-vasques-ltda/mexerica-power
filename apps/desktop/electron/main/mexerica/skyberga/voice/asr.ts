@@ -1,4 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+/* eslint max-lines: ["error", 320] -- The engine, its stub and its replay share one contract. */
 // Common AsrEngine interface with macOS Apple Speech adapter, Windows/Linux stub, and WAV replay fake.
 // Audio stays strictly in memory; no PCM or WAV files are ever written to disk.
 import { spawn } from 'node:child_process'

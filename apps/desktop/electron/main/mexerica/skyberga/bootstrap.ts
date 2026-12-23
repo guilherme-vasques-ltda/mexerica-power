@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 370] -- The engine card (MEP-1078) is wired with the other settings. */
+/* eslint max-lines: ["error", 372] -- The engine card (MEP-1078) is wired with the other settings. */
 import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import {
@@ -203,7 +203,7 @@ export function startSkyberga({ stopLive }: { stopLive?: () => void } = {}) {
       granted: () => systemPreferences.getMediaAccessStatus('microphone') === 'granted',
       ask: () => systemPreferences.askForMediaAccess('microphone'),
     },
-    control: quickHost.control,
+    control: (...args) => quickHost.control(...args),
     instant: quickHost.onQuickText,
     send(text) {
       const context = active()
@@ -229,7 +229,7 @@ export function startSkyberga({ stopLive }: { stopLive?: () => void } = {}) {
   })
   const removeHost = registerPanelHost(state, core, trusted, {
     onQuickText: quickHost.onQuickText,
-    onVoice: voice.request,
+    onVoice: (...args) => voice.request(...args),
   })
   const offLive = live.onPhase?.(voice.refresh)
 

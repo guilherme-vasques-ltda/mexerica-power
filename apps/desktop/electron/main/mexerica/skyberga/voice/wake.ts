@@ -21,10 +21,10 @@ const GREETINGS = ['ei', 'oi', 'ola', 'hey', 'hi', 'ok', 'okay'] as const
 function lettersApart(a: string, b: string): number {
   let row = Array.from({ length: b.length + 1 }, (_, i) => i)
 
-  for (const [i, letter] of [...a].entries()) {
+  for (const [i, letter] of Array.from(a).entries()) {
     const next = [i + 1]
 
-    for (const [j, other] of [...b].entries())
+    for (const [j, other] of Array.from(b).entries())
       next.push(Math.min(next[j]! + 1, row[j + 1]! + 1, row[j]! + (letter === other ? 0 : 1)))
     row = next
   }
@@ -46,7 +46,7 @@ function stripHeardAs(candidate: string, wakeFolded: string) {
     if (words.length < count) continue
     const heard = fold(words.slice(0, count).join('')).replace(/[^\p{L}\p{N}]/gu, '')
 
-    if (heard[0] === wakeFolded[0] && lettersApart(heard, wakeFolded) <= 2)
+    if (heard.startsWith(wakeFolded.slice(0, 1)) && lettersApart(heard, wakeFolded) <= 2)
       return { matched: true, stripped: words.slice(count).join(' ').trim() }
   }
 

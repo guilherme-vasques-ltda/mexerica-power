@@ -240,9 +240,30 @@ test('Live, the end of the session and the setting close the microphone', async 
 
   f.state.quick.voiceContinuous = true
   for (const [close, reopen] of [
-    [() => (f.state.live = true), () => (f.state.live = false)],
-    [() => (f.state.session = null), () => (f.state.session = { id: 's2', pointing: false })],
-    [() => (f.state.quick.voiceContinuous = false), () => (f.state.quick.voiceContinuous = true)],
+    [
+      () => {
+        f.state.live = true
+      },
+      () => {
+        f.state.live = false
+      },
+    ],
+    [
+      () => {
+        f.state.session = null
+      },
+      () => {
+        f.state.session = { id: 's2', pointing: false }
+      },
+    ],
+    [
+      () => {
+        f.state.quick.voiceContinuous = false
+      },
+      () => {
+        f.state.quick.voiceContinuous = true
+      },
+    ],
   ] as const) {
     f.voice.refresh()
     await settle()

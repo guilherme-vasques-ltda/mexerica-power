@@ -298,7 +298,7 @@ export function registerDesktopLive(
     voiceConnection: voice.availability,
     /** Whether Live has the microphone, and each time that may have changed. */
     on: () => (live.snapshot()?.broadcast.state ?? 'live_off') !== 'live_off',
-    onPhase: live.subscribe,
+    onPhase: (listener: Parameters<typeof live.subscribe>[0]) => live.subscribe(listener),
     request: desktopRequest({
       runtime,
       binding: core.active,
