@@ -123,6 +123,10 @@ swiftc -parse-as-library nuphos-ios/Mexerica/Home/BotSections.swift nuphos-ios/M
 swiftc -parse-as-library -default-isolation MainActor nuphos-ios/Services/Chat/JSONValue.swift nuphos-ios/Mexerica/MessageSearch/MessageSearch.swift \
   nuphos-ios/Mexerica/MessageSearch/EarlierTranscript.swift tests/MessageSearchTests.swift -o "$test_dir/message-search-tests"
 "$test_dir/message-search-tests"
+# A Bot's interview: the server's answers, and trying, judging and adjusting a case (MEP-1793).
+swiftc -parse-as-library -default-isolation MainActor nuphos-ios/Services/Chat/JSONValue.swift \
+  nuphos-ios/Mexerica/BotInterview/BotInterview.swift tests/BotInterviewTests.swift -o "$test_dir/bot-interview-tests"
+"$test_dir/bot-interview-tests"
 # Berga on the Bots list: the count, the routes and the answers, with and without the server's Berga (MEP-657).
 swiftc -parse-as-library nuphos-ios/Mexerica/Berga/MexericaBerga.swift tests/MexericaBergaTests.swift -o "$test_dir/mexerica-berga-tests"
 "$test_dir/mexerica-berga-tests"
