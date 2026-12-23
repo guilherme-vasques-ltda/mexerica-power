@@ -163,7 +163,7 @@ export function registerDesktopLive(
       if (!health?.tapActive) return 'window_lost'
 
       return sightPause({
-        access: runtime.checkSight(grant),
+        access: runtime.checkGlance(grant),
         focused: () => !!driver.surface()?.focused,
         blocked: runtime.sightBlocked(grant),
         screenMissing: config.videoEnabled && screen.missing(),

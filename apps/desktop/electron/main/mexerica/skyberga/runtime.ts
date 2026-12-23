@@ -51,6 +51,8 @@ type Options = Omit<
     deferGuard?: boolean
     /** The window in front for seeing only; acting keeps `surface`. Defaults to `surface`. */
     sightSurface?: SafetyDependencies['surface']
+    /** The same window without waiting for it, for Live to decide whether it goes on. */
+    glanceSurface?: SafetyDependencies['surface']
     /** This computer lets Skyberga open apps. Told apart from a desk with no window. */
     openAllowed?: () => boolean
     launchGuard: (options: InputGuardOptions) => InputGuard
@@ -110,6 +112,9 @@ export function createSkybergaRuntime(options: Options) {
   const sightGate = options.sightSurface
     ? new SafetyGate({ ...gateDeps, surface: options.sightSurface })
     : gate
+  const glanceGate = options.glanceSurface
+    ? new SafetyGate({ ...gateDeps, surface: options.glanceSurface })
+    : sightGate
 
   function stopExecutor(child: Child): Promise<boolean> {
     const stopping = stoppedExecutors.get(child)
@@ -206,6 +211,13 @@ export function createSkybergaRuntime(options: Options) {
     if (!connected() || inputCleanup.blocked) return offline
 
     return options.grantAllowed(grant) ? sightGate.capture(grant) : denied
+  }
+
+  /** Whether Live may go on with the window in front. A picture and an action ask `checkSight`. */
+  function checkGlance(grant: SkybergaGrant) {
+    if (!connected() || inputCleanup.blocked) return offline
+
+    return options.grantAllowed(grant) ? glanceGate.capture(grant) : denied
   }
 
   /** Something other than the window in front keeps Live from seeing, so it never just waits. */
@@ -527,6 +539,7 @@ export function createSkybergaRuntime(options: Options) {
     checkCapture,
     checkOpen,
     checkSight,
+    checkGlance,
     sightBlocked,
     checkKey,
     quickInput,
