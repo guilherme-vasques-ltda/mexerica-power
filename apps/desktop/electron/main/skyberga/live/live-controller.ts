@@ -269,9 +269,11 @@ export function createLiveController(options: LiveOptions) {
           })
 
           // A step that was sent but not confirmed does not hold the next one: that one finds its
-          // own target first.
+          // own target first. Typing does, because half a text must not be sent by the step behind.
+          const typing = (call.input as { action?: unknown } | null)?.action === 'type'
+
           active.steps = step.then(
-            (outcome) => outcome.ok || outcome.reason === 'unconfirmed',
+            (outcome) => outcome.ok || (outcome.reason === 'unconfirmed' && !typing),
             () => false,
           )
 
