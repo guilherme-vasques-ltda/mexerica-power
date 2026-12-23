@@ -516,6 +516,51 @@ describe.skipIf(!database)('search inside files on MongoDB', () => {
     expect(await readNextPdf(none)).toBe(false)
   })
 
+  test('a .zip an earlier version kept with names only is read again, and keeps them if it cannot be', async () => {
+    const sessionId = await chat()
+    const photo = { 'foto.png': new Uint8Array([0x89, 0, 1]) }
+    const zips = {
+      'caiu.zip': { 'contratos/resumo.txt': strToU8('Aviso de rescisao') },
+      'sumiu.zip': { 'plantas/terreo.txt': strToU8('Escada caracol') },
+      'lido.zip': { 'leia.txt': strToU8('Varanda') },
+      'fotos.zip': photo,
+    }
+    const ids = new Map<string, string>()
+
+    for (const [name, files] of Object.entries(zips)) {
+      const stopped = name === 'caiu.zip' || name === 'sumiu.zip'
+      const file = await upload({ [name]: zipSync(files).slice() }, { sessionId })
+
+      ids.set(name, file.fileId)
+      await send(
+        sessionId,
+        file,
+        {},
+        {
+          ...deps,
+          read: async (bytes, kind, ...rest) =>
+            stopped
+              ? { text: `${Object.keys(files)[0]!}\n`, partial: true }
+              : readFileText(bytes, kind, ...rest),
+        },
+      )
+    }
+    await attachmentTexts().updateMany({}, { $set: { extractorVersion: 1 } })
+    expect(await finds('rescisao')).toBe(0)
+    objects.delete(ids.get('sumiu.zip')!)
+
+    await requeueGivenUp()
+    const waiting = await attachmentTexts().distinct('fileName', { teamId: team, state: 'pending' })
+
+    expect(waiting.toSorted((a, b) => a.localeCompare(b))).toEqual(['caiu.zip', 'sumiu.zip'])
+    while (await readNextPdf(deps)) await retryNow()
+    expect(await finds('rescisao')).toBe(1)
+    expect(await finds('terreo')).toBe(1)
+    expect((await search('terreo')).files?.unread).toEqual([])
+    await requeueGivenUp()
+    expect(await readNextPdf(deps)).toBe(false)
+  })
+
   test('deleting the message takes the text, unless the conversation still sends the file', async () => {
     const sessionId = await chat()
     const file = await upload({ 'contrato.pdf': contract() }, { sessionId })

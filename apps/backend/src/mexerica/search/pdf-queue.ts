@@ -234,7 +234,7 @@ export async function readNextPdf(deps: PdfQueueDeps = {}): Promise<boolean> {
   } else
     await attachmentTexts().updateOne(
       { _id: file._id, state: 'pending' },
-      { $set: { state: 'unreadable', updatedAt: new Date() } },
+      { $set: { state: file.extractedText ? 'read' : 'unreadable', updatedAt: new Date() } },
     )
   logEvent('info', 'mexerica.search.pdf_read', { read: Boolean(found) })
 
