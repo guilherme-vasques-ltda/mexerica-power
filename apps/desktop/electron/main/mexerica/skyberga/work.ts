@@ -1,0 +1,124 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+// The one pause of Skyberga. Quick commands, Live, the browser and work in several steps all ask here
+// before each step, and nobody else keeps a "paused" of their own: the session controller owns it.
+import type { SkybergaGrant } from '../../../../../../packages/skyberga/src/v1.3.ts'
+import type { SkybergaSessionController } from './session-controller.ts'
+
+/** The executor has 2.5 s to be gone after a pause, so Continue waits a little longer than that. */
+const READY_MS = 3000
+
+export type Go = {
+  /** Pausing and continuing change the generation: the grant from before is refused. */
+  grant: SkybergaGrant
+  /** The screen may have changed since the grant that was passed: read it before acting. */
+  lookAgain: boolean
+}
+
+type Sessions = Pick<SkybergaSessionController, 'grant' | 'snapshot' | 'command' | 'subscribe'>
+
+export function createWork(controller: Sessions, readyMs = READY_MS) {
+  let current: { sessionId: string; abort: AbortController } | null = null
+  /** Moves at each pause, so a Continue still waiting for the executor gives way to it. */
+  let pauses = 0
+
+  const session = () => {
+    const grant = controller.grant()
+
+    return grant && { grant, snapshot: controller.snapshot(grant)! }
+  }
+  const command = (type: 'pause' | 'resume' | 'stop') => {
+    const grant = controller.grant()
+
+    return grant
+      ? controller.command(grant, {
+          type,
+          sessionId: grant.sessionId,
+          generation: grant.generation,
+        })
+      : null
+  }
+
+  /** Settles at the next change of the session, or when `signal` ends. */
+  function change(signal: AbortSignal): Promise<void> {
+    return new Promise((resolve) => {
+      const done = () => {
+        off()
+        signal.removeEventListener('abort', done)
+        resolve()
+      }
+      const off = controller.subscribe(done)
+
+      signal.addEventListener('abort', done, { once: true })
+    })
+  }
+
+  function signal(sessionId: string): AbortSignal | null {
+    if (controller.grant()?.sessionId !== sessionId) return null
+    if (current?.sessionId !== sessionId) {
+      current?.abort.abort()
+      current = { sessionId, abort: new AbortController() }
+    }
+
+    return current.abort.signal
+  }
+
+  const unsubscribe = controller.subscribe((snapshot) => {
+    if (snapshot.state === 'stopped' && current?.sessionId === snapshot.sessionId) {
+      current.abort.abort()
+      current = null
+    }
+  })
+  const paused = () => session()?.snapshot.state === 'paused_human'
+
+  return {
+    paused,
+    /** Cuts the queue and the step in course before it returns. */
+    pause() {
+      pauses++
+      if (!paused()) void command('pause')
+    },
+    /** False while something still keeps it paused, such as a password field in focus. */
+    async resume(): Promise<boolean> {
+      const asked = pauses
+      const deadline = AbortSignal.timeout(readyMs)
+
+      for (;;) {
+        const now = session()
+
+        if (!now || asked !== pauses) return false
+        if (now.snapshot.state !== 'paused_human') return true
+        if (now.snapshot.canResume) return (await command('resume'))?.ok === true
+        if (deadline.aborted) return false
+        await change(deadline)
+      }
+    },
+    stop() {
+      void command('stop')
+    },
+    /** For work that outlives a pause: it ends only when the session does. */
+    signal,
+    /**
+     * Ask before each step. Goes on at once while running and waits while paused. Null when the
+     * session ended or `signal` did.
+     */
+    async checkpoint(grant: SkybergaGrant, signal: AbortSignal): Promise<Go | null> {
+      for (;;) {
+        const now = session()
+
+        if (signal.aborted || now?.grant.sessionId !== grant.sessionId) return null
+        const { state } = now.snapshot
+
+        if (state !== 'paused_human' && state !== 'pointing' && state !== 'confirming_crop')
+          return { grant: now.grant, lookAgain: now.grant.generation !== grant.generation }
+        await change(signal)
+      }
+    },
+    dispose() {
+      unsubscribe()
+      current?.abort.abort()
+      current = null
+    },
+  }
+}
+
+export type SkybergaWork = ReturnType<typeof createWork>
