@@ -125,14 +125,15 @@ function members(snapshot: AxSnapshot): { node: Node; ax: AxTarget; ancestors: N
     const ancestors: Node[] = []
     let entry = node
 
-    for (let depth = node.depth; depth > 0; depth--) {
-      const parent = entry.parent_index === null ? undefined : byIndex.get(entry.parent_index)
+    // The driver leaves out containers with nothing to say, as around a web page, and keeps the depth.
+    while (entry.parent_index !== null) {
+      const parent = byIndex.get(entry.parent_index)
 
-      if (!parent || parent.depth !== depth - 1 || parent.role === 'AXSecureTextField') return []
+      if (!parent || parent.depth >= entry.depth || parent.role === 'AXSecureTextField') return []
       ancestors.unshift(parent)
       entry = parent
     }
-    if (entry.parent_index !== null) return []
+    if (entry.depth !== 0) return []
     const relativeBounds = relative(node.frame, snapshot.windowFrame)
     const target: OverlayTarget = {
       windowId: snapshot.window_id,
