@@ -202,9 +202,12 @@ export class SafetyGate {
     }
   }
 
-  /** Surface facts are trusted metadata only. Call before requesting AX, geometry or pixels. */
-  capture(grant: SkybergaGrant): CaptureAdmission {
-    const admitted = this.inspect(grant)
+  /**
+   * Surface facts are trusted metadata only. Call before requesting AX, geometry or pixels.
+   * `seen` is the window the caller has just looked at; without it, the gate looks itself.
+   */
+  capture(grant: SkybergaGrant, seen?: Surface | null): CaptureAdmission {
+    const admitted = this.inspect(grant, undefined, seen)
 
     if (admitted.kind !== 'allowed') return admitted
     const { windowId, appPid, identity, bundleId, appName } = admitted.surface
@@ -252,6 +255,7 @@ export class SafetyGate {
   private inspect(
     grant: SkybergaGrant,
     backgroundTarget?: WindowAddress,
+    seen?: Surface | null,
   ): { kind: 'allowed'; surface: Surface } | Exclude<CuaGateResult, { kind: 'allowed' }> {
     try {
       const current = this.deps.currentGrant()
@@ -262,7 +266,7 @@ export class SafetyGate {
 
       if (!tapActive || secureInput) return OFFLINE
       if (human) return BUSY
-      const surface = this.deps.surface(backgroundTarget)
+      const surface = seen === undefined ? this.deps.surface(backgroundTarget) : seen
 
       if (!isSurfaceIdentity(surface)) return OFFLINE
       if (

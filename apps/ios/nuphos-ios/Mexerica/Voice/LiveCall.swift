@@ -285,11 +285,15 @@ final class LiveCall: Identifiable {
         session.finishTasksAndInvalidate()
     }
 
+    /// What opening this call asks of the server.
+    func callBody(model: String?, voice: String?) -> [String: Any] {
+        LiveCallModel.callBody(sessionId: chat.sessionId, provider: provider, model: model, voice: voice,
+                               language: LiveCallAPI.language, silenceSeconds: silenceSeconds,
+                               useBotSettings: botSettings != nil, cards: readsWaiting, car: fromCar)
+    }
+
     private func openCall(model: String?, voice: String?) async throws -> String {
-        let body = LiveCallModel.callBody(sessionId: chat.sessionId, provider: provider, model: model, voice: voice,
-                                          language: LiveCallAPI.language, silenceSeconds: silenceSeconds,
-                                          useBotSettings: botSettings != nil, cards: readsWaiting)
-        let opened = try await LiveCallAPI.openCall(teamId: chat.teamId, body: body, token: token)
+        let opened = try await LiveCallAPI.openCall(teamId: chat.teamId, body: callBody(model: model, voice: voice), token: token)
         takesAnswers = readsWaiting && opened.cards
         return opened.id
     }

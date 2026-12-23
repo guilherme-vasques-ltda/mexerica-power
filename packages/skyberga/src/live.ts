@@ -135,7 +135,8 @@ export const isLiveBroadcastState = union(
       pausedReason: isLivePauseReason,
       provider: isLiveProvider,
     },
-    metrics,
+    // What continuing the session also puts back on the air. Left out, nothing comes back.
+    { ...metrics, comesBack: literal('mic', 'screen', 'both') },
   ),
   refine(
     record({ ...connected, state: literal('live_listening'), speaking: off }, metrics),

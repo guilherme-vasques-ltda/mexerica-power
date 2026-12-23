@@ -415,6 +415,50 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('what waits on the person in a ca
     )
   })
 
+  test('a no to the whole form declines it, also where the field takes a yes or no', async () => {
+    for (const keys of [['backup'], ['backup', 'notify']]) {
+      const record = await defaultElicitationStore.create({
+        teamId: TEAM,
+        sessionId: BOT,
+        actorUserId: OWNER,
+        serverId: `s-${String(keys.length)}`,
+        serverName: `Banco ${String(keys.length)}`,
+        mode: 'form',
+        message: 'Apagar a base',
+        fields: keys.map((key) => ({ key, label: key, type: 'boolean', required: true })),
+      } as never)
+
+      expect(await answer(`Banco ${String(keys.length)}`, { ...no, refused: true })).toBe('taken')
+      expect(posts).toHaveLength(1)
+      expect(posts[0]).toMatchObject({
+        path: `/agent/conversations/${BOT}/mcp-elicitations/${record._id}/respond`,
+        body: { action: 'decline' },
+      })
+    }
+  })
+
+  test('an approval asked as a question or a form is told apart from an ordinary question', async () => {
+    for (const [category, approval] of [
+      ['approval', true],
+      ['risk_tradeoff', true],
+      ['preference', undefined],
+    ] as const) {
+      await question({ category, question: 'Seguir com a mudança?' })
+      expect((await ask('Seguir com a mudança?'))?.approval).toBe(approval)
+    }
+    await defaultElicitationStore.create({
+      teamId: TEAM,
+      sessionId: BOT,
+      actorUserId: OWNER,
+      serverId: 's3',
+      serverName: 'Banco',
+      mode: 'form',
+      message: 'Pagar',
+      fields: [{ key: 'value', label: 'Valor', type: 'integer', required: true }],
+    } as never)
+    expect((await ask('Banco: Pagar'))?.approval).toBe(true)
+  })
+
   test('what already waited when the call opened is not brought up', async () => {
     await question({ category: 'preference', question: 'De ontem?', askedAt: new Date(0) })
     const now = asksOf({ userId: OWNER, sessionId: BOT, teamId: TEAM }, () => Promise.resolve(true))
