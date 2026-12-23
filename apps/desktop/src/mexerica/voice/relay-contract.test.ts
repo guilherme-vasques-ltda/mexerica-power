@@ -216,3 +216,14 @@ test("the server's answer about that choice is read strictly: only a decided yes
   assert.throws(() => parseGeminiBot({ decided: true, allowed: true }))
   assert.throws(() => parseGeminiBot(null))
 })
+
+test('a voice service that could not be reached again has its own end; a newer code reads as a plain end', () => {
+  assert.deepEqual(parseRelayText('{"type":"ended","reason":"lost"}'), {
+    type: 'ended',
+    reason: 'lost',
+  })
+  assert.deepEqual(parseRelayText('{"type":"ended","reason":"from-the-future"}'), {
+    type: 'ended',
+    reason: 'other',
+  })
+})

@@ -29,6 +29,7 @@ export const END_REASONS = [
   'server',
   'consent',
   'connection',
+  'lost',
 ] as const
 export type EndReason = (typeof END_REASONS)[number]
 

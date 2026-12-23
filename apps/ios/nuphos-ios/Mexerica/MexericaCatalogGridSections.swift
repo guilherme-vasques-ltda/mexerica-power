@@ -190,10 +190,11 @@ struct MexericaCatalogLogo: View {
             case .remote(let url):
                 RemoteImage(url: url) { phase in
                     if let image = phase.image {
-                        let plate = colorScheme == .dark && MexericaCatalog.isDarkLogo(url)
+                        let dark = colorScheme == .dark
+                        let plate = MexericaCatalog.logoDisappears(url, dark: dark)
                         image.resizable().scaledToFit()
                             .padding(plate ? 1 : 0)
-                            .background(plate ? Color.white : .clear, in: RoundedRectangle(cornerRadius: 3))
+                            .background(plate ? (dark ? Color.white : .black) : .clear, in: RoundedRectangle(cornerRadius: 3))
                     } else {
                         initial
                     }

@@ -15,6 +15,7 @@ import { HomeError } from '../home/client'
 
 import { FOLDER_NOT_FOUND } from './automationAction'
 import { kindLabel } from './kindLabel'
+import { LeftOutSteps } from './LeftOutSteps'
 import { allowAction, permissionsQuery, removePermission } from './permissions'
 
 import type { AutomationAction, PermissionKind } from './automationAction'
@@ -64,9 +65,10 @@ function PermissionList({ teamId, triggerId, unsaved, data }: Props & { data: Pe
   })
   const local =
     data.runtimeId !== undefined && agentTier({ id: data.runtimeId, label: '' }, here) === 'local'
-  const allow = (action: AutomationAction) =>
+  /** `find`: a folder just typed is looked up on this computer; one already shown is allowed as shown. */
+  const allow = (action: AutomationAction, find = false) =>
     change
-      .mutateAsync(() => allowAction(teamId, triggerId, action, local))
+      .mutateAsync(() => allowAction(teamId, triggerId, action, find))
       .then(
         () => true,
         (error: unknown) => {
@@ -155,7 +157,14 @@ function PermissionList({ teamId, triggerId, unsaved, data }: Props & { data: Pe
           })}
         </ul>
       )}
-      {data.state === 'ready' && <NewPermission local={local} unsaved={unsaved} onAllow={allow} />}
+      {data.state === 'ready' && (
+        <NewPermission local={local} unsaved={unsaved} onAllow={(action) => allow(action, local)} />
+      )}
+      <LeftOutSteps
+        runs={data.leftOut}
+        disabled={unsaved || data.state !== 'ready'}
+        onAllow={(action) => void allow(action)}
+      />
     </fieldset>
   )
 }

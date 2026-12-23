@@ -48,6 +48,7 @@
     <string name="mexerica_live_ended_server">O servidor reiniciou. Ligue de novo daqui a pouco.</string>
     <string name="mexerica_live_ended_consent">A ligação terminou porque o partilha com IA ou o acesso a esta conta mudou.</string>
     <string name="mexerica_live_ended_connection">A conexão de voz chegou ao tempo máximo dela. Você pode ligar de novo.</string>
+    <string name="mexerica_live_ended_lost">A ligação ao serviço de voz caiu e não foi possível retomá-la. Ligue de novo.</string>
     <string name="mexerica_live_ending">A ligação termina em %1$d s.</string>
     <string name="mexerica_live_ending_silence">A ligação termina em %1$d s por silêncio. Fale para continuar.</string>
     <string name="mexerica_live_ending_limit">A ligação chega ao tempo máximo em %1$d s.</string>

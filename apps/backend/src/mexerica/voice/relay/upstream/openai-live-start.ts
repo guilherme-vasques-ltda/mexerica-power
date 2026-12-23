@@ -5,7 +5,7 @@ import { objectOf, parse } from './openai-live-messages'
 import type { ProviderSocket } from '../../provider-socket'
 import type { AppError } from '@/lib/errors'
 
-export type LiveSocket = ProviderSocket & { bufferedAmount?: number }
+export type LiveSocket = ProviderSocket & { bufferedAmount?: number; terminate?: () => void }
 
 export const closeQuietly = (socket: ProviderSocket) => {
   try {
@@ -13,6 +13,20 @@ export const closeQuietly = (socket: ProviderSocket) => {
   } catch {
     // already closed
   }
+}
+
+/**
+ * Leaves a session whose connection stalled: the provider is asked to end it, should the line come
+ * back, and the socket is cut if it has not closed by then.
+ */
+export function abandon(socket: LiveSocket, waitMs: number) {
+  try {
+    socket.send(JSON.stringify({ type: 'session.close' }))
+  } catch {
+    // already closed
+  }
+  closeQuietly(socket)
+  setTimeout(() => socket.terminate?.(), waitMs).unref()
 }
 
 /** Waits for `session.started`: the microphone goes to the provider only after it. */

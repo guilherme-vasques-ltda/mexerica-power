@@ -117,6 +117,9 @@ struct AgentConversation: Codable, Identifiable, Equatable, Hashable, Sendable {
         /// Mexerica: whether the Bot can be asked to say it in other words, and what it said (MEP-1740).
         /// Absent from a server without it.
         var explain: QuestionExplanation? = nil
+        /// Mexerica: which wording of the question this is, sent back with an answer (MEP-1782).
+        /// Absent from a server without it.
+        var revision: Int? = nil
     }
 
     /// The Box display a `computer` question hands over, and the title its card shows.

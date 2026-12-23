@@ -51,6 +51,15 @@ On Desktop, iPhone and Android, press **Continue** and the Bot goes on from wher
 - Claude Code tries to finish by itself a few times first; the line appears only if it still could not. Codex and models connected by key or plan in the Desktop app say it right away. OpenCode does not tell anyone that a reply was cut, so no line appears there: if a reply ends in the middle, ask the Bot to continue.
 - The terminal app shows the line without the button. Type "continue" there.
 
+## When the AI takes long to start (Desktop)
+
+In a job, if 30 seconds pass after you send and the AI has shown nothing yet (no text, thinking, step or plan), a calm notice appears under the working line: **The AI is taking a while to start.**
+
+- **Stop and switch AI** stops that reply, puts your message and its files back in the box and opens the model picker. Choose another one and send when you are ready. Nothing is sent again by itself. Anything you had started writing stays below your message. If the AI starts answering at that very moment, the reply keeps going and your message stays sent.
+- **Keep waiting** closes the notice for that reply.
+
+**Stop and switch AI** only shows for a message you sent from this window that can be given back whole, where you can change the model: not for a message that quotes another one or asks for a subtask model, and not after reloading the app. Someone who can only read the job sees the notice without buttons. It does not show while a question or approval is waiting, a message is queued, the request is being retried, or in runs started by an automation. Bot chats, phones, the CLI and the Chrome extension do not have it yet.
+
 ## Topics with the same Bot (Desktop)
 
 Open **Bots** and choose your own private Bot. Select **+** beside its name in the conversation to start a blank topic. Select the Bot’s name to return to the main conversation, or a topic to resume it. Switching tabs does not stop a reply in another tab.
@@ -177,7 +186,7 @@ For a built-in provider, both the server and the connected Desktop must support 
 - **When they do not appear:** the Bot is working, sent its own buttons, or a question, approval or plan is waiting for you; the message is more than a day old; you already wrote something; the chat is a channel or group; nothing useful to suggest; or the daily limit of 200 requests was reached. Hiding **Suggested next message** on a device hides these there too.
 - They are not saved. Older servers do not offer the setting.
 
-## A Bot that starts a conversation (Desktop)
+## A Bot that starts a conversation
 
 A person can let one of their Bots write to them first. It is **off** for every Bot until its owner turns it on: open the Bot's settings (**Settings → Bots**, or the Bot's details in its chat) → **Start conversations** → **Let this Bot write to you first**. A Bot cannot turn this on for itself.
 
@@ -187,7 +196,8 @@ A person can let one of their Bots write to them first. It is **off** for every 
 - **Quiet:** it respects the Bot's **Quiet hours** (10 PM to 8 AM until changed), the person's own quiet hours, Focus and **Do not disturb**.
 - **No answer:** it waits 1 day, then 2, then 4. After 3 messages in a row without an answer it turns itself off, and the settings say so. Any message from the person in that chat starts the count again.
 - **See what it would say now → Test** shows the message without sending it and uses one of the day's AI checks. **Latest decisions** shows when it wrote or stayed quiet, and why.
-- **In the chat:** under a message it started, **Why did I get this?** shows the reason and **Stop starting conversations** turns it off.
+- **iPhone and Android:** open the chat with the Bot → its details → **Start conversations** to turn it on or off and see its quiet hours. Quiet hours, the test and the latest decisions are changed or shown on Desktop only.
+- **In the chat (Desktop):** under a message it started, **Why did I get this?** shows the reason and **Stop starting conversations** turns it off.
 - **Phones:** the message and its notification arrive on iPhone and Android, but turning this on or off is on Desktop only for now. With a server that has not been updated, the setting does not appear.
 
 ## Mentions and choosing a model in a request
@@ -257,7 +267,7 @@ When a Bot running on this computer changes files while it replies, a line under
 
 In a Job, to go back to an earlier point, hover one of the Bot's earlier replies and choose **Rewind to here**, then confirm with **Rewind**. The messages after that reply leave the conversation and the Bot no longer receives them: its next answer starts from the messages that stayed. **Files, memories and Jobs stay as they are**; to undo file changes, use **Undo a Bot reply**. Nothing is deleted: under the reply, **Messages set aside after this reply** shows how many there are and when they were set aside, with **Undo** to bring them back. If you already sent newer messages, undoing sets those aside in their place, and you can return to them too. After several tries from the same reply, each one has its own line with its own **Undo**, the original included. A line whose reply is itself set aside shows again when that reply returns. Because files stay, a Bot can still find in them something it wrote after that point.
 
-In your own chat with a Bot, right-click one of the Bot's earlier messages and choose **Rewind to here**. The messages after it leave that chat, and the Bot forgets only the turns of that chat: what was said to it in group chats stays, both in the groups and in what the Bot remembers. Mexerica refuses, says why and changes nothing in two cases: when, after that point, the Bot worked in your chat and in another one in the same turn, because the two cannot be separated; and when the Bot went on with the same answer after that message, in which case rewind to its last message of that answer.
+In your own chat with a Bot, right-click one of the Bot's earlier messages and choose **Rewind to here**. The messages after it leave that chat, and the Bot forgets only the turns of that chat: what was said to it in group chats stays, both in the groups and in what the Bot remembers. Mexerica refuses, says why and changes nothing in two cases: when, after that point, the Bot worked in your chat and in another one in the same turn, or heard a teammate in its own conversation in that turn, because the two cannot be separated; and when the Bot went on with the same answer after that message, in which case rewind to its last message of that answer.
 
 - **Who can:** only the person who owns the Job, or the owner of the Bot in their own chat with it. It is not available in group chats, private topics, the conversation with Berga, or conversations linked to Slack, Discord, Lark or Telegram. It is only in the Desktop app for now.
 - **When:** wait for the reply to end (or stop it), let queued messages go, and answer any open question or approval first.
