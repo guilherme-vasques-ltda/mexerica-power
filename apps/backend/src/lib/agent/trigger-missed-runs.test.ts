@@ -225,6 +225,7 @@ describe('sweepMissedTriggerRuns', () => {
     expect(await sweepMissedTriggerRuns(STARTED_EARLY, NOW, deps)).toBe(0)
     expect(notify).toHaveBeenCalledTimes(1)
     expect(notify).toHaveBeenCalledWith(['principal'], {
+      kind: 'routine',
       sessionId: 'session-1',
       teamId: 'team-1',
       title: 'Trigger missed a run',
@@ -382,6 +383,7 @@ describe('a fire its offline computer dropped', () => {
     await recordDroppedFire(TRIGGER_ID, scheduledFire(DUE), deps)
     expect(state.row.missedRunAt).toEqual(DUE)
     expect(notify).toHaveBeenCalledWith(['owner'], {
+      kind: 'routine',
       sessionId: 'session-1',
       teamId: 'team-1',
       title: 'Trigger missed a run',
@@ -396,6 +398,7 @@ describe('a fire its offline computer dropped', () => {
     await recordDroppedFire(TRIGGER_ID, scheduledFire(DUE), deps, 'cut-off-after-tools')
     expect(state.row.missedRunAt).toEqual(DUE)
     expect(notify).toHaveBeenCalledWith(['owner'], {
+      kind: 'routine',
       sessionId: 'session-1',
       teamId: 'team-1',
       title: 'Trigger run cut off',

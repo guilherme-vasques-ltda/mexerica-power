@@ -34,7 +34,7 @@
     <string name="mexerica_projects_create">Створити проект</string>
     <string name="mexerica_projects_save">зберегти</string>
     <string name="mexerica_projects_delete_title">Видалити %1$s?</string>
-    <string name="mexerica_projects_delete_body">Його доручення та Bots залишаються, без проекту. Клони, які вже є на комп’ютерах, не видаляються.</string>
+    <string name="mexerica_projects_delete_body">Його доручення та Bots залишаються, без проекту. Клони, які вже є на комп’ютерах, не видаляються. Незавершені запуски робочих процесів скасовуються.</string>
     <string name="mexerica_projects_bot_menu">Проект</string>
     <string name="mexerica_projects_bot_title">Проєкт для %1$s</string>
     <string name="mexerica_projects_none">Жодного проекту</string>

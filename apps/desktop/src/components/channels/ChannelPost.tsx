@@ -6,6 +6,7 @@ import { memo } from 'react'
 import { t } from '../../i18n'
 import { trustedAvatarURL } from '../../lib/avatarUrl'
 import { quotableMessageAttrs } from '../../mexerica/chat-quote/contract'
+import { WhyThisMessage } from '../../mexerica/bot-initiative/WhyThisMessage'
 import { useClockPresentation } from '../../mexerica/clock-format/preference'
 import { EntityList } from '../../mexerica/entity-refs/EntityList'
 import { GuestBadge } from '../../mexerica/guest-bot/GuestBot'
@@ -276,6 +277,7 @@ export const ChannelMessage = memo(function ChannelMessage({
           )}
           {chips}
           {answered}
+          {agentId && <WhyThisMessage metadata={metadata} />}
         </div>
         {reply && (text ? room : <ReplyButton onReply={reply} />)}
         {!text && react()}

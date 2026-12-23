@@ -209,10 +209,14 @@ export function evaluateCuaCall(call: CuaPolicyCall, ctx: CuaPolicyContext): Cua
   if (unresolved || windowWithoutProcess(call.arguments)) return refuse(UNPROVEN)
   if (!targeted && !NO_SCREEN.has(call.tool ?? '')) {
     // Untargeted input and JavaScript land on the app in front, and a capture shows it.
-    if (!ctx.frontmost && !ctx.target) return refuse(UNPROVEN)
-    if (ctx.frontmost && isOwnApp(ctx.frontmost)) return refuse(OWN_APP)
-    if (ctx.frontmost && blocked(ctx.frontmost)) return refuse(BROWSER_PAGE)
-    if (ctx.frontmost && isSensitiveApp(ctx.frontmost)) return refuse(SENSITIVE)
+    // The list of windows shows none of them, so the app in front does not matter to it: the
+    // person usually asks from Mexerica itself, and Windows never tells which one it is.
+    if (call.tool !== 'list_windows') {
+      if (!ctx.frontmost && !ctx.target) return refuse(UNPROVEN)
+      if (ctx.frontmost && isOwnApp(ctx.frontmost)) return refuse(OWN_APP)
+      if (ctx.frontmost && blocked(ctx.frontmost)) return refuse(BROWSER_PAGE)
+      if (ctx.frontmost && isSensitiveApp(ctx.frontmost)) return refuse(SENSITIVE)
+    }
     if (scoped && capturesScreen) return refuse(WHOLE_SCREEN)
   }
   if (scoped && (targeted || input) && call.code === undefined) {

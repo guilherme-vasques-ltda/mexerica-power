@@ -4,13 +4,13 @@ import { delegationGuideRequest } from '../delegation-guide/contract.ts'
 import { directorRequest } from './director/request-director.ts'
 import { historyRequest } from './history/request-history.ts'
 import { autopilotRequest } from './request-autopilot.ts'
-import { AUTONOMY_ID, isMinute } from './types.ts'
+import { AUTONOMY_ID, BRIEF_ANSWERS, isMinute } from './types.ts'
 
 import type { BergaHttpRequest, BergaOperation, BriefPreferences } from './types.ts'
 
 const ID = /^[\w.:-]{1,128}$/u
 const NOTICE_ID = /^[\w.:-]{1,200}$/u
-const PREFERENCE_KEYS = ['calendar', 'email', 'git', 'focus', 'digest'] as const
+const PREFERENCE_KEYS = ['calendar', 'email', 'git', 'focus', 'digest', 'keepDaily'] as const
 
 function checked(value: unknown, pattern: RegExp): string {
   if (typeof value !== 'string' || !pattern.test(value)) throw new Error('Invalid id')
@@ -86,15 +86,40 @@ function routeWrite(base: string, op: Op<'setRoute'>): BergaHttpRequest {
   }
 }
 
-/** The brief's writes: exactly one of a dismissal, an opening or preferences. */
-function briefWrite(base: string, op: Op<'dismiss' | 'opened' | 'preferences'>): BergaHttpRequest {
+type BriefWrite = Op<'dismiss' | 'opened' | 'preferences' | 'briefAnswer' | 'undoBriefRule'>
+
+function toldIds(told: unknown): { told?: string[] } {
+  if (told === undefined) return {}
+  if (!Array.isArray(told) || told.length > 200) throw new Error('Invalid notices')
+
+  return { told: told.map((id) => checked(id, NOTICE_ID)) }
+}
+
+/** The brief's writes: exactly one change each. */
+function briefWrite(base: string, op: BriefWrite): BergaHttpRequest {
   const path = `${base}/brief`
 
   if (op.kind === 'preferences')
     return { method: 'PUT', path, body: { preferences: preferencesBody(op.preferences) } }
   const id = checked(op.id, NOTICE_ID)
 
-  return { method: 'PUT', path, body: op.kind === 'dismiss' ? { dismissId: id } : { openedId: id } }
+  if (op.kind === 'undoBriefRule') return { method: 'PUT', path, body: { undoRule: id } }
+  if (op.kind === 'briefAnswer') {
+    const answer = BRIEF_ANSWERS.find((entry) => entry === op.answer)
+
+    if (!answer) throw new Error('Invalid answer')
+
+    return { method: 'PUT', path, body: { answer: { id, answer } } }
+  }
+
+  return {
+    method: 'PUT',
+    path,
+    body: {
+      ...(op.kind === 'dismiss' ? { dismissId: id } : { openedId: id }),
+      ...toldIds(op.told),
+    },
+  }
 }
 
 function chatRequest(base: string, op: Op<'chat'>): BergaHttpRequest {
@@ -134,6 +159,8 @@ const HANDLERS: {
   dismiss: briefWrite,
   opened: briefWrite,
   preferences: briefWrite,
+  briefAnswer: briefWrite,
+  undoBriefRule: briefWrite,
   route: (base, op) => ({ method: 'GET', path: `${base}/bots/${segment(op.botId)}/route` }),
   setRoute: routeWrite,
   autopilotProposals: autopilotRequest,

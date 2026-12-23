@@ -1,40 +1,47 @@
-// Rewinding a conversation to an earlier reply, and undoing it (MEP-1551).
+// Rewinding a conversation to an earlier reply, and undoing it (MEP-1551). In the owner's 1:1 chat
+// with a Bot (MEP-1787) the turns of that chat leave the Bot's own conversation in the same step.
 import { randomUUID } from 'node:crypto'
 
-import { agentConversations, agentMessages, liveAttachment } from '@/lib/agent/db/shared'
-import { updateConversationSettings } from '@/lib/agent/db/settings-history'
+import { agentConversations, agentMessages } from '@/lib/agent/db/shared'
 import { withTranscriptWriteLock } from '@/lib/agent/db/transcript-write-lock'
 import { hasQueuedTranscriptMessage } from '@/lib/agent/pending-queue'
 import { claimAgentRunForSession } from '@/lib/agent/run-admission'
 import { getActiveAgentRunForSession } from '@/lib/agent/run-store'
-import { storedPick } from '@/lib/claude-code-preview/session-config-options'
 import { withTransaction } from '@/lib/db'
 import { AppError } from '@/lib/errors'
 import { logEvent } from '@/lib/observability'
 import { computerWaitBarrier } from '@/mexerica/computer-wait/barrier'
+import { pauseGate } from '@/mexerica/turn-pause/admission'
 
+import { applyToChat, applyToConversation, changed } from './apply'
+import { cutBot, returnToBot } from './bot-cut'
+import { mixed } from './bot-memory'
+import { botOfChat, isReply, onlyTheirs } from './chat'
 import { keptMessages, putBack, scopeOf, stateAfter, syncSearch, takeOut } from './messages'
 import { agentWorking, endAgentSession } from './session'
 import { conversationRewinds } from './store'
 
+import type { AgentMessage } from '@/lib/agent/db/shared'
 import type { ClientSession } from 'mongodb'
+import type { BotCut } from './bot-cut'
 import type { Rewindable } from './rules'
-import type { AsideState, RewindMark } from './store'
+import type { ConversationRewind, RewindMark } from './store'
+
+/** What is shown, and the conversation its Bot works in when that is another one. */
+type Settled = { current: Rewindable; bot?: Rewindable }
 
 const busy = () =>
   new AppError(409, 'conversation_busy', 'Wait for the current response to end, or stop it first')
 
-const changed = () =>
-  new AppError(409, 'rewind_changed', 'The conversation changed. Reload it and try again.')
-
 /** Nothing may be running, queued or waiting on the person: each could act on what leaves. */
-async function assertSettled(conversation: Rewindable) {
+async function assertSettled(conversation: Rewindable, ofChat: boolean) {
   const { userId, sessionId } = conversation
 
   if (
     conversation.inputRequests?.some((request) => request.status === 'open') ||
     conversation.approvalCards?.some((card) => card.status === 'waiting') ||
-    conversation.waitingAnswers?.length
+    conversation.waitingAnswers?.length ||
+    (ofChat && (await pauseGate(sessionId)))
   )
     throw new AppError(409, 'decision_pending', 'Answer or dismiss the open request first')
   if (
@@ -46,86 +53,70 @@ async function assertSettled(conversation: Rewindable) {
     throw busy()
 }
 
+const isChat = (conversation: Rewindable) => conversation.kind === 'channel'
+
+const read = async ({ sessionId, userId, teamId }: Rewindable): Promise<Rewindable> => {
+  const current = await agentConversations().findOne({ sessionId, userId, teamId })
+
+  if (!current) throw new AppError(404, 'not_found', 'Conversation not found')
+
+  return { ...current, teamId }
+}
+
+const botOf = async (chat: Rewindable): Promise<Rewindable> => {
+  const bot = await botOfChat(chat)
+
+  if (!bot) throw new AppError(409, 'rewind_unsupported', 'This conversation cannot be rewound')
+
+  return bot
+}
+
 /** Runs `change` on the conversation as it is once no turn can start in it. */
 async function whileSettled(
   conversation: Rewindable,
-  change: (current: Rewindable) => Promise<RewindMark[]>,
+  change: (settled: Settled) => Promise<RewindMark[]>,
 ): Promise<RewindMark[]> {
-  const { sessionId, userId, teamId } = conversation
+  const chat = isChat(conversation)
+  const works = chat ? await botOf(conversation) : conversation
 
-  await assertSettled(conversation)
-  const release = await claimAgentRunForSession(userId, sessionId)
+  await assertSettled(works, chat)
+  const release = await claimAgentRunForSession(works.userId, works.sessionId)
 
   if (!release) throw busy()
   try {
-    return await withTranscriptWriteLock(sessionId, userId, async () => {
-      const current = await agentConversations().findOne({ sessionId, userId, teamId })
+    return await withTranscriptWriteLock(works.sessionId, works.userId, async () => {
+      if (!chat) return change({ current: await read(works) })
 
-      if (!current) throw new AppError(404, 'not_found', 'Conversation not found')
+      return withTranscriptWriteLock(conversation.sessionId, conversation.userId, async () => {
+        const current = await read(conversation)
 
-      return change({ ...current, teamId })
+        // Read again now that nothing runs: it may have become a group since.
+        return change({ current, bot: await botOf(current) })
+      })
     })
   } finally {
     release()
   }
 }
 
-/**
- * The conversation starts its next turn like one just moved: no agent session anywhere, so the
- * next prompt opens one from the stored transcript. The model settings carry over.
- */
-async function applyToConversation(
-  current: Rewindable,
-  args: { count: number; marks: RewindMark[]; out: AsideState; back: AsideState },
-  session: ClientSession,
-) {
-  const attachment = liveAttachment(current)
-  const pick = attachment ? storedPick(attachment, current.agentRuntime) : {}
-  const cleared = Object.keys(args.out).filter((field) => !(field in args.back))
-  const now = new Date()
-  const result = await updateConversationSettings(
-    {
-      sessionId: current.sessionId,
-      userId: current.userId,
-      teamId: current.teamId,
-      mexericaRewoundAt: current.mexericaRewoundAt ?? { $exists: false },
-      'inputRequests.status': { $ne: 'open' },
-    },
-    {
-      $set: {
-        ...args.back,
-        ...(Object.keys(pick).length > 0 ? { initialSessionConfig: pick } : {}),
-        mexericaRewinds: args.marks,
-        mexericaRewoundAt: now,
-        messageCount: args.count,
-        transcriptUpdatedAt: now,
-        transcriptWrittenAt: now,
-      },
-      $unset: {
-        ...Object.fromEntries(cleared.map((field) => [field, ''])),
-        claudeCodePreview: '',
-        claudeCodePreviewContext: '',
-        claudeCodePreviewRetractedAt: '',
-        claudeCodePreviewWorkLost: '',
-        instructionsDigest: '',
-        pendingUnsignedSteers: '',
-      },
-    },
-    { actorId: current.userId, via: 'session_lost' },
-    session,
-  )
-
-  if (!result.matchedCount) throw changed()
-}
+type Anchor = Pick<AgentMessage, 'messageId' | 'index' | 'createdAt'>
 
 /** Sets aside every message after `anchor`, if any, as a cut of its own that can be undone. */
 async function setAside(
-  current: Rewindable,
-  anchor: { messageId: string; index: number },
+  { current, bot }: Settled,
+  anchor: Anchor,
   session: ClientSession,
+  undoing = false,
 ) {
   const id = randomUUID()
-  const gone = await takeOut(current, anchor.index, id, session)
+  const after = { index: { $gt: anchor.index } }
+  const cut =
+    bot && (await agentMessages().findOne({ ...scopeOf(current), ...after }, { session }))
+      ? await cutBot(bot, current, anchor, id, session, undoing)
+      : undefined
+
+  if (bot && !(await onlyTheirs(current, bot, anchor.index, session))) throw mixed()
+  const gone = await takeOut(current, after, id, session)
   const kept = await keptMessages(current, anchor.index, session)
   const out = stateAfter(current, kept)
 
@@ -136,6 +127,7 @@ async function setAside(
     at: new Date(),
     hidden: gone.length,
   }
+  const readIndex = bot && current.agentReadIndex?.[bot.sessionId]
 
   await conversationRewinds().insertOne(
     {
@@ -145,11 +137,39 @@ async function setAside(
       anchorIndex: anchor.index,
       mark,
       aside: out,
+      ...(bot && cut
+        ? {
+            bot: {
+              sessionId: bot.sessionId,
+              aside: cut.out,
+              ...(cut.fromIndex === undefined ? {} : { fromIndex: cut.fromIndex }),
+              ...(readIndex === undefined ? {} : { readIndex }),
+            },
+          }
+        : {}),
     },
     { session },
   )
 
-  return { gone, kept, out, marks: [mark] }
+  return { gone, kept, out, marks: [mark], cut }
+}
+
+/** After the change landed: no agent session keeps what left, and the search follows. */
+async function followUp(
+  { current, bot }: Settled,
+  gone: string[],
+  cut: BotCut | undefined,
+  back?: ConversationRewind,
+) {
+  await syncSearch(current, gone, back?.anchorIndex)
+  if (!bot) return endAgentSession(current)
+  if (!cut?.gone.length && back?.bot?.fromIndex === undefined) return
+  await endAgentSession(bot)
+  await syncSearch(
+    bot,
+    cut?.gone ?? [],
+    back?.bot?.fromIndex === undefined ? undefined : back.bot.fromIndex - 1,
+  )
 }
 
 /**
@@ -160,40 +180,50 @@ export async function rewindConversation(
   conversation: Rewindable,
   messageId: string,
 ): Promise<RewindMark[]> {
-  return whileSettled(conversation, async (current) => {
+  return whileSettled(conversation, async (settled) => {
+    const { current, bot } = settled
     const before = current.mexericaRewinds ?? []
-    const anchor = await agentMessages().findOne(
-      { ...scopeOf(current), messageId },
-      { projection: { messageId: 1, index: 1, role: 1 } },
-    )
+    const anchor = await agentMessages().findOne({ ...scopeOf(current), messageId })
 
     if (!anchor) throw new AppError(404, 'message_not_found', 'Message not found')
-    if (anchor.role !== 'assistant')
+    if (!isReply(anchor, bot))
       throw new AppError(409, 'message_not_rewindable', 'Rewind to one of the Bot’s replies')
-    let gone: string[] = []
+    let done: Awaited<ReturnType<typeof setAside>> | undefined
     let marks = before
 
     await withTransaction(async (session) => {
-      const cut = await setAside(current, anchor, session)
+      const cut = await setAside(settled, anchor, session)
 
-      gone = cut.gone
+      done = cut
       marks = [...before, ...cut.marks]
+      if (cut.gone.length === 0) return
+      if (bot) {
+        const read = current.agentReadIndex?.[bot.sessionId] ?? anchor.index
 
-      if (gone.length > 0)
-        await applyToConversation(
+        await applyToChat(
           current,
-          { count: cut.kept.count, marks, out: cut.out, back: {} },
+          bot,
+          { count: cut.kept.count, marks, readIndex: Math.min(read, anchor.index) },
           session,
         )
+        if (cut.cut?.gone.length) await returnToBot(bot, cut.cut, undefined, session)
+
+        return
+      }
+      await applyToConversation(
+        current,
+        { count: cut.kept.count, marks, out: cut.out, back: {} },
+        session,
+      )
     })
 
-    if (gone.length === 0) return before
-    await endAgentSession(current)
-    await syncSearch(current, gone)
+    if (!done?.gone.length) return before
+    await followUp(settled, done.gone, done.cut)
     logEvent('info', 'mexerica.conversation.rewound', {
       session_id: current.sessionId,
       team_id: current.teamId,
-      hidden: gone.length,
+      hidden: done.gone.length,
+      ...(bot ? { bot_messages: done.cut?.gone.length ?? 0 } : {}),
     })
 
     return marks
@@ -209,43 +239,56 @@ export async function undoRewind(
   conversation: Rewindable,
   rewindId: string,
 ): Promise<RewindMark[]> {
-  return whileSettled(conversation, async (current) => {
+  return whileSettled(conversation, async (settled) => {
+    const { current, bot } = settled
     const before = current.mexericaRewinds ?? []
     const rewind = await conversationRewinds().findOne({ _id: rewindId, ...scopeOf(current) })
 
     if (!rewind) throw new AppError(404, 'rewind_not_found', 'Rewind not found')
     if (rewind.undoneAt) return before
-    const anchor = { messageId: rewind.mark.messageId, index: rewind.anchorIndex }
+    const anchor = await agentMessages().findOne({
+      ...scopeOf(current),
+      messageId: rewind.mark.messageId,
+      index: rewind.anchorIndex,
+    })
 
-    if (!(await agentMessages().findOne({ ...scopeOf(current), ...anchor }))) throw changed()
-    let gone: string[] = []
+    if (!anchor) throw changed()
+    let done: Awaited<ReturnType<typeof setAside>> | undefined
     let marks = before
 
     await withTransaction(async (session) => {
-      const cut = await setAside(current, anchor, session)
-      const back = await putBack(rewindId, session)
+      const cut = await setAside(settled, anchor, session, true)
+      const back = await putBack(rewindId, current, session)
 
-      gone = cut.gone
+      done = cut
       marks = [...before.filter(({ id }) => id !== rewindId), ...cut.marks]
 
-      await applyToConversation(
-        current,
-        { count: cut.kept.count + back, marks, out: cut.out, back: rewind.aside },
-        session,
-      )
+      if (bot) {
+        await applyToChat(
+          current,
+          bot,
+          { count: cut.kept.count + back, marks, readIndex: rewind.bot?.readIndex },
+          session,
+        )
+        await returnToBot(bot, cut.cut, rewind.bot, session)
+      } else
+        await applyToConversation(
+          current,
+          { count: cut.kept.count + back, marks, out: cut.out, back: rewind.aside },
+          session,
+        )
       await conversationRewinds().updateOne(
         { _id: rewindId },
-        { $set: { undoneAt: new Date(), aside: {} } },
+        { $set: { undoneAt: new Date(), aside: {}, ...(rewind.bot ? { 'bot.aside': {} } : {}) } },
         { session },
       )
     })
 
-    await endAgentSession(current)
-    await syncSearch(current, gone, rewind.anchorIndex)
+    await followUp(settled, done?.gone ?? [], done?.cut, rewind)
     logEvent('info', 'mexerica.conversation.rewind_undone', {
       session_id: current.sessionId,
       team_id: current.teamId,
-      set_aside: gone.length,
+      set_aside: done?.gone.length ?? 0,
     })
 
     return marks

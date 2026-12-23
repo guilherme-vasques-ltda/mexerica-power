@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Texts of the card that lets a Bot write first (MEP-1769). -->
+<resources>
+    <string name="mexerica_bot_initiative_title">主動開啟對話</string>
+    <string name="mexerica_bot_initiative_switch">允許此 Bot 先寫訊息給你</string>
+    <string name="mexerica_bot_initiative_about">只談它自己的工作：等你回答的問題、已完成的工作或期限。它只說話，絕不擅自行動。</string>
+    <string name="mexerica_bot_initiative_unavailable">僅適用於與你單獨私聊的 Bot。</string>
+    <string name="mexerica_bot_initiative_deleting">你的帳號正在刪除，因此此 Bot 不會寫訊息給你。</string>
+    <string name="mexerica_bot_initiative_gave_up">連續 %1$d 則訊息沒有得到你的回覆，已關閉。</string>
+    <string name="mexerica_bot_initiative_limits">每天最多 %1$d 則，所有 Bot 合計每天最多 %2$d 則。</string>
+    <string name="mexerica_bot_initiative_quiet">勿擾時段</string>
+    <string name="mexerica_bot_initiative_unread">無法載入此設定。</string>
+</resources>

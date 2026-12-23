@@ -6108,12 +6108,17 @@
                                     ],
                                     "additionalProperties": false
                                   }
+                                },
+                                "revision": {
+                                  "type": "integer",
+                                  "description": "Sent back with an answer; a changed question refuses it."
                                 }
                               },
                               "required": [
                                 "question",
                                 "id",
-                                "category"
+                                "category",
+                                "revision"
                               ],
                               "additionalProperties": false
                             }
@@ -17131,6 +17136,19 @@
                               "timeoutSeconds": {
                                 "type": "integer"
                               },
+                              "stopPoints": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                }
+                              },
+                              "notifyMode": {
+                                "type": "string",
+                                "enum": [
+                                  "always",
+                                  "news"
+                                ]
+                              },
                               "minIntervalSeconds": {
                                 "type": "number"
                               },
@@ -17208,6 +17226,19 @@
                               },
                               "timeoutSeconds": {
                                 "type": "integer"
+                              },
+                              "stopPoints": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                }
+                              },
+                              "notifyMode": {
+                                "type": "string",
+                                "enum": [
+                                  "always",
+                                  "news"
+                                ]
                               },
                               "minIntervalSeconds": {
                                 "type": "number"

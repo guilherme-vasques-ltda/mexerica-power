@@ -81,6 +81,7 @@ export async function visibleTopicDecisions(topic: TopicRequests) {
   return (await pendingTopicDecisions(topic)).map((request) => ({
     id: request.id,
     category: request.category,
+    revision: request.revision ?? 0,
     ...projectQuestion(request),
     ...(request.questions?.length ? { questions: request.questions.map(projectQuestion) } : {}),
   }))

@@ -81,9 +81,9 @@ export const AUTOPILOT_MAX_DAILY_SCAN_LIMIT = 24
 export const AUTOPILOT_COOLDOWN_OPTIONS = [15, 30, 60, 120, 360] as const
 export type AutopilotCooldownMinutes = (typeof AUTOPILOT_COOLDOWN_OPTIONS)[number]
 export const AUTOPILOT_DEFAULT_COOLDOWN_MINUTES: AutopilotCooldownMinutes = 60
-export const AUTOPILOT_DAILY_AUTO_OPTIONS = [1, 3, 5, 10] as const
+export const AUTOPILOT_DAILY_AUTO_OPTIONS = [1, 2, 3] as const
 export const AUTOPILOT_MIN_DAILY_AUTO_SEND_LIMIT = 1
-export const AUTOPILOT_MAX_DAILY_AUTO_SEND_LIMIT = 10
+export const AUTOPILOT_MAX_DAILY_AUTO_SEND_LIMIT = 3
 export const AUTOPILOT_DEFAULT_DAILY_AUTO_SEND_LIMIT = 3
 export const AUTOPILOT_SKIP_REASONS = [
   'quiet_hours',

@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_rewind_action">Вернуться к этому месту</string>
+    <string name="mexerica_rewind_title">Вернуться к этому ответу?</string>
+    <string name="mexerica_rewind_body">Сообщения после этого ответа уйдут из беседы, и Бот перестанет их получать. Файлы, воспоминания и Работы останутся как есть. Это можно отменить.</string>
+    <string name="mexerica_rewind_chat_body">Сообщения после этого ответа уйдут из этого чата, и Бот перестанет их получать. Сказанное в группах, файлы, воспоминания и Работы останутся как есть. Это можно отменить.</string>
+    <string name="mexerica_rewind_confirm">Вернуться</string>
+    <string name="mexerica_rewind_wait">Чтобы вернуться, дождитесь конца ответа.</string>
+    <string name="mexerica_rewind_set_aside">Отложено сообщений после этого ответа: %1$d</string>
+    <string name="mexerica_rewind_undo">Отменить</string>
+    <string name="mexerica_rewind_undo_title">Отменить возврат?</string>
+    <string name="mexerica_rewind_undo_body">Отложенные сообщения вернутся. То, что сейчас идёт после этого ответа, будет отложено вместо них, и к этому можно будет вернуться.</string>
+    <string name="mexerica_rewind_failed">Не удалось вернуть беседу назад</string>
+    <string name="mexerica_rewind_undo_failed">Не удалось отменить возврат</string>
+    <string name="mexerica_rewind_decision_pending">Сначала ответьте на открытый запрос.</string>
+    <string name="mexerica_rewind_busy">В этой беседе что-то ещё выполняется или ожидает. Дождитесь завершения или остановите.</string>
+    <string name="mexerica_rewind_mixed">После этого ответа Бот одновременно выполнял и другую работу (другой чат, автоматизация, другой Бот или другой человек), поэтому разделить их нельзя. Попробуйте более поздний ответ.</string>
+    <string name="mexerica_rewind_inside_reply">Бот продолжил работу после этого сообщения. Вернитесь к последнему сообщению этого ответа.</string>
+    <string name="mexerica_rewind_changed">Беседа изменилась. Попробуйте ещё раз.</string>
+    <string name="mexerica_rewind_connection">Проверьте подключение и повторите попытку.</string>
+</resources>

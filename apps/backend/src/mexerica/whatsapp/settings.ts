@@ -40,12 +40,17 @@ export const DEFAULT_SETTINGS: WhatsappSettings = {
  */
 export const DEFAULT_RETENTION_DAYS: RetentionDays = 30
 
-export function retentionOf(number: { retentionDays?: number | null } | null | undefined) {
+type Kept = { retentionDays?: number | null } | null | undefined
+
+/** The days the owner picked, or null while they picked none. */
+export function chosenRetentionOf(number: Kept): RetentionDays | null {
   const days = number?.retentionDays
 
-  return (RETENTION_DAYS as readonly number[]).includes(days ?? 0)
-    ? (days as RetentionDays)
-    : DEFAULT_RETENTION_DAYS
+  return (RETENTION_DAYS as readonly number[]).includes(days ?? 0) ? (days as RetentionDays) : null
+}
+
+export function retentionOf(number: Kept): RetentionDays {
+  return chosenRetentionOf(number) ?? DEFAULT_RETENTION_DAYS
 }
 
 export const settingsBody = z

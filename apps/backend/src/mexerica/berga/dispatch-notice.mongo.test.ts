@@ -19,12 +19,14 @@ import { registerBerga } from './routes'
 
 import type { AgentConversation } from '@/lib/agent/db'
 import type { TaskStatus } from '@/lib/agent/task-reports'
+import type { ThreadTurn } from '@/lib/agent/thread-bridge'
 
 const id = () => new ObjectId().toHexString()
 const USER = id()
 const TEAM = id()
 const BERGA = id()
 const INBOX = id()
+const OTHER = id()
 const actor = { userId: USER, teamId: TEAM, sessionId: BERGA, locale: 'pt-BR' }
 
 const real = { ...bergaDispatchDeps }
@@ -66,7 +68,12 @@ const conversation = (sessionId: string, extra: Partial<AgentConversation> = {})
 })
 const requestOf = async () => (await bergaRequests().findOne({ userId: USER }))!
 
-async function report(taskId: string, status: TaskStatus, summary: string) {
+async function report(
+  taskId: string,
+  status: TaskStatus,
+  summary: string,
+  { bot = INBOX, ...mark }: { bot?: string; askedByOthers?: true } = {},
+) {
   const reportId = id()
   const at = new Date()
   const data = { outcome: 'done', evidence: 'Checked the source.', remaining: '' }
@@ -76,11 +83,12 @@ async function report(taskId: string, status: TaskStatus, summary: string) {
     userId: USER,
     teamId: TEAM,
     sessionId: taskId,
-    parentSessionId: INBOX,
+    parentSessionId: bot,
     reportId,
     status,
     summary,
     data,
+    ...mark,
     createdAt: at,
   })
   await agentConversations().updateOne(
@@ -165,4 +173,39 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('BERGA result notice on a busy ch
     expect(doc.delivery?.deliveredAt).toBeInstanceOf(Date)
     expect(doc.delivery?.via).toBe('turn')
   })
+
+  test.each([{}, { askedByOthers: true as const }])(
+    'a report keeps who asked for it, in the next step and in the result (%o)',
+    async (mark) => {
+      humanTurnActive = true
+      const started: ThreadTurn[] = []
+
+      bergaDispatchDeps.startTurn = (turn) => {
+        started.push(turn)
+
+        return Promise.resolve()
+      }
+      await agentConversations().insertOne(
+        conversation(OTHER, {
+          title: 'Other',
+          avatar: '05-rembrandt',
+          agentRuntime: 'claude-code',
+          runtimeId: 'runtime-1',
+        }),
+      )
+      await dispatchBerga(actor, 'two-steps', [
+        { botId: INBOX, title: 'Check the contract', prompt: 'Find it.' },
+        { botId: OTHER, title: 'Send it', prompt: 'Send it.', dependsOn: [0] },
+      ])
+      const { deliverTaskReport } = await import('@/lib/agent/task-report-delivery')
+      const [first, second] = (await requestOf()).steps
+
+      await deliverTaskReport(await report(first!.sessionId, 'done', 'Contract saved.', mark))
+      await deliverTaskReport(await report(second!.sessionId, 'done', 'Sent.', { bot: OTHER }))
+      const [notice] = localQueues.get(pendingKey(USER, BERGA)) ?? []
+
+      expect(started.map((turn) => turn.askedByOthers)).toEqual([undefined, mark.askedByOthers])
+      expect(notice?.metadata?.askedByOthers).toBe(mark.askedByOthers)
+    },
+  )
 })

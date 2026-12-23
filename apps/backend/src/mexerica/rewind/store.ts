@@ -29,6 +29,8 @@ export type ConversationRewind = {
   anchorIndex: number
   mark: RewindMark
   aside: AsideState
+  /** In a 1:1 chat with a Bot (MEP-1787): what left the Bot's own conversation with it. */
+  bot?: { sessionId: string; fromIndex?: number; aside: AsideState; readIndex?: number }
   undoneAt?: Date
 }
 
