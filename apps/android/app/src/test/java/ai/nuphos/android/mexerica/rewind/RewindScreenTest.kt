@@ -165,7 +165,7 @@ class RewindScreenTest {
         compose.waitUntil(5_000) { compose.onAllNodes(androidx.compose.ui.test.hasTestTag("mexerica-rewind-undo:r1")).fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithText(words(4)).assertDoesNotExist()
         compose.onNodeWithText("Mensagens guardadas depois desta resposta: 2", substring = true).assertExists()
-        compose.onNodeWithTag("mexerica-rewound:r1").assertHeightIsAtLeast(48.dp)
+        compose.onNodeWithTag("mexerica-rewound:r1", useUnmergedTree = true).assertHeightIsAtLeast(48.dp)
         shot("$name-desfazer-$theme")
         compose.onNodeWithTag("mexerica-rewind-undo:r1").performClick()
         compose.waitUntil(5_000) { asked.size == 2 }
