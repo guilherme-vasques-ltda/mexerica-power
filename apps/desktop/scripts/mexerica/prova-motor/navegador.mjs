@@ -12,11 +12,7 @@ const codigo = (arquivo) => import(new URL(`../../../${arquivo}`, import.meta.ur
 /** The workflow checks out only the scripts; the code under proof comes from the same commit. */
 export function trazerCodigo() {
   if (existsSync(path.join(RAIZ, SKYBERGA, 'browser-cdp.ts'))) return
-  execFileSync(
-    'git',
-    ['sparse-checkout', 'add', 'apps/desktop', 'apps/backend/src', 'packages', 'brand'],
-    { cwd: RAIZ, stdio: 'inherit' },
-  )
+  execFileSync('git', ['sparse-checkout', 'disable'], { cwd: RAIZ, stdio: 'inherit' })
 }
 
 const PAPEIS = {
