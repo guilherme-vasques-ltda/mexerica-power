@@ -26,7 +26,8 @@ type Context = {
   allowAct: boolean
   /** Act or Background with this computer's "Open and use apps" switch off: Live only sees. */
   appsOff?: boolean
-  target: OverlayTarget
+  /** The window in front, or null when there is none it may see. */
+  target: OverlayTarget | null
 }
 type Options = {
   context: (grant: SkybergaGrant) => Context | null
@@ -55,6 +56,10 @@ function doingOf(tool: ToolCall['tool'], step: LiveStep | null, note: string | n
 
   return tool === 'check' ? 'check' : 'find'
 }
+
+/** Opening an app or a site works with no window in front. */
+const opens = (step: LiveDirectStep | null) =>
+  step?.action === 'open_app' || step?.action === 'switch_app' || step?.action === 'open_url'
 
 /** What a finished action tells the model: done, or the closest plain reason it was not. */
 export function actionOutcome(
@@ -115,7 +120,7 @@ export function createLiveToolBridge(options: Options) {
     const { selector, step, note, direct, shapes } = parsed
     const fresh = options.context(grant)
 
-    if (!fresh) return refused('screen_unavailable')
+    if (!fresh || (!fresh.target && !opens(direct))) return refused('screen_unavailable')
     if (fresh.appsOff) return refused('apps_off')
     if (!readTool(call.tool)) {
       if (!fresh.allowAct) return refused('actions_disabled')
@@ -177,7 +182,7 @@ export function createLiveToolBridge(options: Options) {
         const read = readTool(routed.request.tool)
 
         if (
-          !local ||
+          !local?.target ||
           !sameGrant(local.grant, grant) ||
           (read
             ? routed.policy !== 'read_only'

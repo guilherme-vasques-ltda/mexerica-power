@@ -116,13 +116,13 @@ export function registerDesktopLive(
       const access = allowed(grant)
       const metadata = access && driver.metadata(access)
 
-      if (!metadata || !current) return null
+      if (!current) return null
 
       return {
         grant: current,
         allowAct: core.values().allowAct,
         appsOff: isExecutionMode(current.mode) && !appsAllowed(),
-        target: windowSelector(metadata, 'live-selector'),
+        target: metadata && windowSelector(metadata, 'live-selector'),
       }
     },
     async submit(intent, turnId) {
