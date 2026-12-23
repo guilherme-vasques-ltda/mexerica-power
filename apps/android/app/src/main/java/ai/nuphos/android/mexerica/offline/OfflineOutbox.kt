@@ -84,9 +84,10 @@ internal class OfflineOutbox(private val root: File) {
         kept ?: Kept(account)
     }
 
-    /** Saves what [change] makes of the account's record before anyone sees it. */
+    /** Saves what [change] makes of the account's record before anyone sees it. Only an account in use gets here. */
     @Synchronized fun update(account: String, change: (Kept) -> Kept): Kept {
         val before = read(account)
+        File(folder(account), UNCLAIMED).delete()
         val next = change(before)
         if (next == before) return before
         folder(account).mkdirs()
@@ -100,6 +101,26 @@ internal class OfflineOutbox(private val root: File) {
     @Synchronized fun erase(account: String) {
         loaded.remove(account)
         folder(account).deleteRecursively()
+    }
+
+    /**
+     * A refused session keeps its messages for the same account's next sign-in, which a deleted account
+     * never has: they go once nobody was signed in to it for [UNCLAIMED_MS].
+     */
+    @Synchronized fun eraseUnclaimed(signedIn: List<String>, now: Long) {
+        val claimed = signedIn.map { folder(it).name }.toSet()
+        root.listFiles { file -> file.isDirectory }?.forEach { folder ->
+            val mark = File(folder, UNCLAIMED)
+            val since = runCatching { mark.readText().toLong() }.getOrNull()?.takeIf { it <= now }
+            when {
+                folder.name in claimed -> mark.delete()
+                since == null -> runCatching { mark.writeText(now.toString()) }
+                now - since >= UNCLAIMED_MS -> {
+                    loaded.keys.removeAll { folder(it).name == folder.name }
+                    folder.deleteRecursively()
+                }
+            }
+        }
     }
 
     fun copy(account: String, attachments: List<ComposerAttachment>): List<KeptFile> {
@@ -138,5 +159,12 @@ internal class OfflineOutbox(private val root: File) {
     private fun sweep(account: String, sends: List<KeptSend>) {
         val held = sends.flatMap { it.files }.map { it.file }.toSet()
         files(account).listFiles()?.filter { it.name !in held }?.forEach { it.delete() }
+    }
+
+    internal companion object {
+        /** Since when nobody is signed in to the folder's account; using the account clears it. */
+        private const val UNCLAIMED = "unclaimed"
+        /** How long the messages of an account nobody is signed in to wait for its next sign-in. */
+        const val UNCLAIMED_MS = 30 * 24 * 60 * 60 * 1000L
     }
 }
