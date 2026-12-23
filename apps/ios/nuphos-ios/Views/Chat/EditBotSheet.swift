@@ -6,7 +6,7 @@ struct EditBotSheet: View {
     let title: String
     let avatar: String
     let background: String
-    let versions: InstructionVersionsAPI?
+    let versions: InstructionVersionsServer?
     let onRestored: (String) -> Void
     /// What the server has: a restored version takes its place without Save.
     @State private var instructions: String
@@ -23,7 +23,7 @@ struct EditBotSheet: View {
     private let tints = ["none"] + BotAvatars.backgrounds.keys.sorted { BotAvatars.backgroundHex($0) < BotAvatars.backgroundHex($1) }
 
     init(title: String, avatar: String, background: String?, instructions: String?,
-         versions: InstructionVersionsAPI? = nil, onRestored: @escaping (String) -> Void = { _ in },
+         versions: InstructionVersionsServer? = nil, onRestored: @escaping (String) -> Void = { _ in },
          save: @escaping (String?, (avatar: String, background: String)?, String?) async throws -> Void) {
         self.title = title
         self.avatar = avatar

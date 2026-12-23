@@ -17,7 +17,8 @@ struct InstructionVersionsEntry: View {
     }
 
     var body: some View {
-        Group {
+        // A stack, not a Group: a Group with nothing in it never appears, so it would never ask.
+        VStack(spacing: 0) {
             if model.offered {
                 Button { open = true } label: {
                     Label("Versions", systemImage: "clock.arrow.circlepath").font(.subheadline.weight(.medium))
@@ -86,19 +87,26 @@ struct InstructionVersionsSheet: View {
         .scrollContentBackground(.hidden)
     }
 
+    @ViewBuilder
     private func row(_ version: InstructionVersion, current: Bool) -> some View {
-        Button { Task { await model.open(version) } } label: {
-            VStack(alignment: .leading, spacing: 2) {
-                (current ? Text("Current version · v\(version.revision)") : Text(verbatim: "v\(version.revision)"))
-                    .foregroundStyle(Theme.heading)
-                about(version)
+        if current {
+            words(of: version, title: Text("Current version · v\(version.revision)")).accessibilityElement(children: .combine)
+        } else {
+            Button { Task { await model.open(version) } } label: {
+                words(of: version, title: Text(verbatim: "v\(version.revision)")).contentShape(Rectangle())
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .contentShape(Rectangle())
+            .buttonStyle(.plain)
+            .disabled(model.busy)
+            .accessibilityIdentifier("instruction-version-\(version.revision)")
         }
-        .buttonStyle(.plain)
-        .disabled(current || model.busy)
-        .accessibilityIdentifier("instruction-version-\(version.revision)")
+    }
+
+    private func words(of version: InstructionVersion, title: Text) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            title.foregroundStyle(Theme.heading)
+            about(version)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     private func text(_ opened: InstructionVersionsModel.Opened) -> some View {
