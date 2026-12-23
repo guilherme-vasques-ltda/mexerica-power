@@ -66,7 +66,7 @@
     <string name="mexerica_whatsapp_disconnect_title">WhatsApp trennen?</string>
     <string name="mexerica_whatsapp_disconnect_body">Der Bot liest und beantwortet diese Nummer nicht mehr.</string>
     <string name="mexerica_whatsapp_disconnect_stopped">Hier getrennt. Wenn das Telefon das Gerät noch zeigt, entferne es in WhatsApp.</string>
-    <string name="mexerica_whatsapp_disconnect_content_left">Einige WhatsApp-Daten sind noch auf dem Computer des Bots. Um sie erneut zu löschen, verbinde WhatsApp und trenne es noch einmal.</string>
+    <string name="mexerica_whatsapp_disconnect_content_left">Einige WhatsApp-Daten sind noch auf dem Computer des Bots. Um noch einmal zu versuchen, sie zu löschen, verbinde WhatsApp und trenne es erneut.</string>
     <string name="mexerica_whatsapp_error_unavailable">WhatsApp ist gerade nicht verfügbar. Versuche es später.</string>
     <string name="mexerica_whatsapp_error_failed">WhatsApp hat nicht geantwortet. Versuche es erneut.</string>
     <string name="mexerica_whatsapp_error_already_linked">Dieser Bot hat schon eine Nummer. Trenne sie zuerst.</string>
