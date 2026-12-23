@@ -90,6 +90,9 @@ export function actionOutcome(
   }
 }
 
+/** How far back a call sent again is told apart from a new one. */
+const REMEMBERED_CALLS = 256
+
 // The provider proposes a semantic selector. Main supplies the window, geometry and grant.
 export function createLiveToolBridge(options: Options) {
   let stream: AbortSignal | undefined
@@ -109,7 +112,7 @@ export function createLiveToolBridge(options: Options) {
 
     if (!config || signal.aborted) return refused('live_paused')
     if (seen.has(call.id)) return refused('already_handled')
-    const parsed = seen.size < 256 ? readCall(call.tool, call.input) : null
+    const parsed = readCall(call.tool, call.input)
 
     if (!parsed) return refused('invalid_request')
     const { selector, step, note, direct, shapes } = parsed
@@ -149,6 +152,7 @@ export function createLiveToolBridge(options: Options) {
 
     if (!route) return refused('screen_unavailable')
     seen.add(call.id)
+    if (seen.size > REMEMBERED_CALLS) seen.delete(seen.values().next().value!)
     if (direct) {
       if (!options.direct || !sameGrant(fresh.grant, grant)) return refused('screen_unavailable')
       options.step?.(grant, directLine(direct))
