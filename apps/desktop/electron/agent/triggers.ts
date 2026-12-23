@@ -2,11 +2,14 @@ import { callJson, teamQuery } from './http'
 
 import type {
   AgentTrigger,
+  CreateAgentTriggerInput as NewTrigger,
   DeleteAgentTriggerResult,
+  RunAgentTriggerResult,
   UpdateAgentTriggerInput as TriggerPatch,
 } from '../../src/api/agent-trigger-types'
 
 export type UpdateAgentTriggerInput = TriggerPatch
+export type CreateAgentTriggerInput = NewTrigger
 
 export async function listAgentTriggers(
   teamId?: string,
@@ -36,6 +39,25 @@ export async function updateAgentTrigger(
     'PATCH',
     `/agent/triggers/${encodeURIComponent(triggerId)}${teamQuery(teamId)}`,
     patch,
+  )
+}
+
+export async function createAgentTrigger(
+  input: CreateAgentTriggerInput,
+  teamId: string,
+): Promise<AgentTrigger> {
+  return callJson<AgentTrigger>('POST', '/agent/triggers', { ...input, teamId })
+}
+
+export async function runAgentTrigger(
+  triggerId: string,
+  requestId: string,
+  teamId?: string,
+): Promise<RunAgentTriggerResult> {
+  return callJson<RunAgentTriggerResult>(
+    'POST',
+    `/agent/triggers/${encodeURIComponent(triggerId)}/test-fire${teamQuery(teamId)}`,
+    { requestId },
   )
 }
 

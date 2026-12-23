@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_question_explain_ask">Saya belum paham</string>
+    <string name="mexerica_question_explain_title">Dengan kata lain</string>
+    <string name="mexerica_question_explain_pending">Sedang dijelaskan dengan cara lain. Pertanyaannya tetap terbuka.</string>
+    <string name="mexerica_question_explain_failed">Tidak dapat meminta penjelasan. Coba lagi.</string>
+    <string name="mexerica_question_explain_asked">Meminta pertanyaan ini dengan kata lain</string>
+</resources>

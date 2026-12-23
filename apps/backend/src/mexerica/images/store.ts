@@ -50,12 +50,17 @@ export async function eraseAccountImages(userId: string): Promise<void> {
 
 const duplicate = (error: unknown) => error instanceof MongoServerError && error.code === 11000
 
-/** What a person saves while their account deletion is asked for never outlives the request. */
-const settler = (deletionRequested: typeof accountDeletionRequested) => async (userId: string) => {
-  if (!(await deletionRequested(userId))) return
-  await eraseAccountImages(userId)
-  throw new AppError(409, 'account_deletion_pending', 'This account is being deleted')
-}
+/**
+ * What a person saves while their account deletion is asked for never outlives the request. Only
+ * that goes here: the deletion itself erases the rest, once it asked fal.ai to stop.
+ */
+const settler =
+  (deletionRequested: typeof accountDeletionRequested) =>
+  async (userId: string, undo: () => Promise<unknown>) => {
+    if (!(await deletionRequested(userId))) return
+    await undo()
+    throw new AppError(409, 'account_deletion_pending', 'This account is being deleted')
+  }
 
 export function mongoImageChoiceStore(
   deletionRequested = accountDeletionRequested,
@@ -84,7 +89,7 @@ export function mongoImageChoiceStore(
         { $addToSet: { bots: botId }, $set: { updatedAt: new Date() } },
         { upsert: true },
       )
-      await settled(userId)
+      await settled(userId, () => imageChoiceCollection().deleteOne({ _id: userId }))
     },
   }
 }
@@ -131,7 +136,7 @@ export function mongoImageOrderStore(
         },
         { $set: { state: 'canceled', problem: 'replaced', updatedAt: order.createdAt } },
       )
-      await settled(order.ownerUserId)
+      await settled(order.ownerUserId, () => orders().deleteOne({ _id: order._id }))
 
       return true
     },

@@ -1,3 +1,4 @@
+import { openMicrophoneStream } from '../microphone.ts'
 import { RELAY_FRAME_BYTES, RELAY_RATE } from '../relay-contract.ts'
 
 /** Turns the microphone into 40 ms PCM16 frames at the context's 24 kHz, in the audio thread. */
@@ -182,8 +183,9 @@ export const CALL_MICROPHONE = {
 export async function openCallAudio(
   onFrame: (pcm: Uint8Array) => void,
   report: (seq: number, ms: number) => void,
+  gone: () => void,
 ): Promise<CallAudio> {
-  const stream = await navigator.mediaDevices.getUserMedia({ audio: CALL_MICROPHONE })
+  const stream = await openMicrophoneStream(CALL_MICROPHONE, gone)
   const ctx = new AudioContext({ sampleRate: RELAY_RATE, latencyHint: 'interactive' })
   const close = () => {
     for (const track of stream.getTracks()) track.stop()

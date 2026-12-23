@@ -224,4 +224,11 @@
     <string name="chat_bot_edit_instructions">คำสั่ง</string>
     <string name="chat_bot_edit_instructions_placeholder">บอก Bot นี้ว่าควรทำงานอย่างไร…</string>
     <string name="chat_bot_edit_save_failed">บันทึก Bot ไม่สำเร็จ</string>
+    <string name="chat_trigger_run">เรียกใช้ตอนนี้</string>
+    <string name="chat_trigger_run_title">เรียกใช้ “%1$s” ตอนนี้ไหม</string>
+    <string name="chat_trigger_run_body">ระบบจะทำงานจริงด้วยสิทธิ์ของงานอัตโนมัตินี้ เวลาที่กำหนดครั้งถัดไปไม่เปลี่ยน</string>
+    <string name="chat_trigger_run_body_event">ระบบจะทำงานจริงด้วยสิทธิ์ของงานอัตโนมัตินี้ โดยใช้เหตุการณ์ทดสอบแทนเหตุการณ์จริง</string>
+    <string name="chat_trigger_run_paused">งานนี้หยุดชั่วคราวอยู่ และจะยังหยุดต่อไปหลังการทำงานครั้งนี้</string>
+    <string name="chat_trigger_run_started">งานอัตโนมัติเริ่มแล้ว หาก Bot ไม่ว่าง งานจะเริ่มทันทีที่ Bot ว่าง</string>
+    <string name="chat_trigger_run_failed">เรียกใช้งานอัตโนมัติไม่ได้</string>
 </resources>

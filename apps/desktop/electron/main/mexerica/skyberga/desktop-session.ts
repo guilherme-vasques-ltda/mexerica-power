@@ -260,7 +260,7 @@ export function createDesktopSession(state: PanelState) {
       if (!inkEnabled(grant)) return null
       const snapshot = controller.snapshot(grant)
 
-      if (snapshot?.state !== 'idle' && snapshot?.state !== 'observing') return null
+      if (!snapshot || !['idle', 'observing', 'error'].includes(snapshot.state)) return null
       const admitted = runtime.checkCapture(grant)
 
       if (admitted.kind !== 'allowed') return null
