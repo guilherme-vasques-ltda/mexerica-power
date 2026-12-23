@@ -53,7 +53,8 @@ export function missingCatalog(catalog, languages) {
     const source = plural ? `<plural>${key}` : (entry.localizations?.en?.stringUnit?.value ?? key)
 
     for (const language of KEY_NAME.test(key) ? ['en', ...languages] : languages) {
-      if (entry.localizations?.[language]) continue
+      const text = entry.localizations?.[language]
+      if (text && !(language === 'en' && text.stringUnit?.value === key)) continue
       out[language] ??= {}
       out[language][key] = source
     }
