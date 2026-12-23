@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_replies_title">建議的回覆</string>
+    <string name="mexerica_replies_own_ai">這些建議會使用你自己的 AI。</string>
+    <string name="mexerica_replies_toggle">在我的 Bot 對話中建議回覆</string>
+    <string name="mexerica_replies_setting">Bot 傳訊息給你後，建議最多三則回覆。</string>
+    <string name="mexerica_replies_off">建議的回覆已關閉。你可以在設定中重新開啟。</string>
+    <string name="mexerica_replies_failed">無法變更建議的回覆。請再試一次。</string>
+    <string name="mexerica_replies_hidden">上方的選項已在此裝置上隱藏建議。</string>
+    <string name="mexerica_replies_hint">建議由你用金鑰連接的 AI 撰寫，並計入其用量。選擇建議只會填入訊息框。</string>
+    <string name="mexerica_replies_unsupported">建議目前不使用訂閱方案。請在電腦上的 Mexerica 中用金鑰連接一個 AI。</string>
+    <string name="mexerica_replies_missing">你的電腦尚未連接任何 AI。請在電腦上的 Mexerica 中連接。</string>
+</resources>
