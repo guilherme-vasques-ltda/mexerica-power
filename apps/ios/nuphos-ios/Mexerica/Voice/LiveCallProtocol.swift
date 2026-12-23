@@ -14,6 +14,10 @@ nonisolated enum LiveCallServerMessage: Equatable, Sendable {
     case card(id: String, canAllowByVoice: Bool)
     /// What became of a card, only in a call opened to show what waits.
     case cardState(id: String, state: String)
+    /// The server asks whether this iPhone knows a place the person named, only in a call opened with `places`.
+    case place(id: String, name: String)
+    /// The person said yes to the whole automation: this iPhone creates it.
+    case placeCreate(id: String, leaving: Bool, task: String)
     case ending(reason: String, inSeconds: Int)
     case endingCancelled
     case ended(reason: String)
@@ -39,6 +43,13 @@ nonisolated enum LiveCallServerMessage: Equatable, Sendable {
         case "card_state":
             guard let id = text("id"), let state = text("state") else { return nil }
             return .cardState(id: id, state: state)
+        case "place":
+            guard let id = text("id"), let name = words(root["place"], max: 80) else { return nil }
+            return .place(id: id, name: name)
+        case "place_create":
+            guard let id = text("id"), let event = text("event"), ["arrive", "leave"].contains(event),
+                  let task = words(root["task"], max: 1000) else { return nil }
+            return .placeCreate(id: id, leaving: event == "leave", task: task)
         case "ending":
             guard let reason = text("reason"), let seconds = count(root["inSeconds"]) else { return nil }
             return .ending(reason: reason, inSeconds: seconds)
@@ -47,6 +58,10 @@ nonisolated enum LiveCallServerMessage: Equatable, Sendable {
         case "ping": return count(root["n"]).map { .ping(n: $0) }
         default: return nil
         }
+    }
+
+    private static func words(_ value: Any?, max: Int) -> String? {
+        (value as? String).flatMap { $0.isEmpty || $0.utf16.count > max ? nil : $0 }
     }
 
     private static func count(_ value: Any?) -> Int? {
@@ -74,6 +89,7 @@ nonisolated struct LiveCallOpeningBuffer {
             case .audio(let pcm): pcm.count
             case .control(.phase(let text)), .control(.notice(let text)), .control(.card(let text, _)),
                  .control(.cardState(let text, _)), .control(.ending(let text, _)), .control(.ended(let text)): text.utf8.count
+            case .control(.place(_, let text)), .control(.placeCreate(_, _, let text)): text.utf8.count
             default: 0
             }
         }
@@ -107,6 +123,9 @@ nonisolated enum LiveCallAppMessage {
     static func pong(_ n: Int) -> String { #"{"type":"pong","n":\#(n)}"# }
     /// The yes or no of a button, only in a call the server said takes it.
     static func answer(card: String, allow: Bool) -> String { #"{"type":"answer","card":"\#(card)","allow":\#(allow)}"# }
+    /// Whether an automation can start at the place asked about, and whether one was created; never which places there are.
+    static func place(id: String, state: String) -> String { #"{"type":"place","id":"\#(id)","state":"\#(state)"}"# }
+    static func placeCreated(id: String, ok: Bool) -> String { #"{"type":"place_created","id":"\#(id)","ok":\#(ok)}"# }
     static let hangup = #"{"type":"hangup"}"#
 }
 
@@ -252,7 +271,7 @@ nonisolated struct LiveCallState: Sendable {
     mutating func receive(_ message: LiveCallServerMessage, nowMs: Int) -> [Effect] {
         guard !ended else { return [] }
         switch message {
-        case .ready, .phase, .notice, .cardState:
+        case .ready, .phase, .notice, .cardState, .place, .placeCreate:
             return []
         case .audio(let seq):
             playback.announce(seq)

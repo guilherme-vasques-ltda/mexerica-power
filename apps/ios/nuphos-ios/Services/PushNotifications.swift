@@ -256,9 +256,20 @@ final class PushAppDelegate: NSObject, UIApplicationDelegate {
         PushNotifications.shared.install()
         #if os(iOS)
         TurnLiveActivity.observe()
+        #if !NUPHOS_SHARE_EXTENSION
+        PlaceMonitor.shared.launch()
+        #endif
         #endif
         return true
     }
+
+    #if os(iOS) && !NUPHOS_SHARE_EXTENSION
+    func application(_ application: UIApplication, handleEventsForBackgroundURLSession identifier: String, completionHandler: @escaping () -> Void) {
+        guard PlaceNotices.owns(identifier) else { return completionHandler() }
+        PlaceNotices.shared.finished = completionHandler
+        PlaceNotices.shared.resume()
+    }
+    #endif
 
     func application(_ application: UIApplication, didRegisterForRemoteNotificationsWithDeviceToken deviceToken: Data) {
         PushNotifications.shared.didRegister(deviceToken: deviceToken)
