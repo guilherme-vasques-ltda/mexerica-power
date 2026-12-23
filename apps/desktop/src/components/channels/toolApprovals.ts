@@ -1,10 +1,11 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { isToolApproval } from '../../lib/runtimeExecution.ts'
-import { toolRiskField } from '../../mexerica/outside-signals/tool-risk.ts'
+import { approvalMarks } from '../../mexerica/outside-signals/approval-marks.ts'
 
 import type { AgentApprovalCard } from '../../api/agent-input-request'
 import type { RuntimeExecution } from '../../lib/runtimeExecution.ts'
 import type { ToolRisk } from '../../mexerica/outside-signals/tool-risk.ts'
+import type { AutomationOffer } from '../../mexerica/trigger-editor/automationAction.ts'
 
 /** A tool call the Bot's turn waits on, for its owner to allow or reject. */
 export type PendingToolApproval = {
@@ -17,10 +18,16 @@ export type PendingToolApproval = {
   input?: unknown
   /** Mexerica: why the external tool deserves attention. */
   risk?: ToolRisk
+  /** Mexerica: what the owner may allow this automation for good (MEP-1790). */
+  automation?: AutomationOffer
   /** When it was asked, epoch milliseconds. */
   at: number
   persistent?: true
+  /** The server can say it in plain words (MEP-1830). */
+  explainable?: true
   timedOut?: true
+  /** Mexerica: the durations the server offers for this read (plan-status-approval). */
+  planStatus?: unknown
 }
 
 /**
@@ -52,9 +59,13 @@ export function pendingToolApprovals(
         title: (request.toolCall?.title ?? tool?.title)?.trim() ?? '',
         description: (tool?.description ?? (typeof said === 'string' ? said : ''))?.trim() ?? '',
         input,
-        ...toolRiskField(request.toolCall?.risk),
+        ...approvalMarks(request.toolCall),
         at: request.createdAt,
+        ...(request.toolCall?.planStatus !== undefined && {
+          planStatus: request.toolCall.planStatus,
+        }),
         ...(byId.has(request.waitId) && { persistent: true as const }),
+        ...(byId.get(request.waitId)?.explainable === true && { explainable: true as const }),
       }
     })
   const late = (cards ?? [])

@@ -11,7 +11,7 @@ import { jobFailed } from './item'
 import { runCounts, triggerItems } from './store'
 
 import type { TriggerActorContext } from '@/lib/agent/trigger-access'
-import type { AuthVariables } from '@/middleware/auth'
+import type { AuthVariables } from '@/lib/identity/request-variables'
 import type { Hono } from 'hono'
 
 const LISTED = 100

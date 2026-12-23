@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import assert from 'node:assert/strict'
 import { mkdtemp, writeFile, rm, symlink } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
@@ -11,7 +12,7 @@ const png = Buffer.from(
   'base64',
 )
 const groupId = '0123456789abcdef01234567'
-const marker = `https://nuphos.ai/_reply-images/${groupId}`
+const marker = `https://mexerica.app/_reply-images/${groupId}`
 const env = {
   NUPHOS_TOKEN: 'test-only',
   NUPHOS_SESSION_ID: 'session',

@@ -1,4 +1,6 @@
 // Shapes of the BERGA brief: what the API returns and the reads it is built from.
+import type { BriefWords } from './brief-copy'
+import type { BriefAnswer } from './brief-learning'
 import type { PreMeetingPrep } from './brief-meeting-prep'
 import type { BriefPreferences, BriefSource } from './brief-policy'
 import type { BriefScope, BriefSignal } from './brief-store'
@@ -36,12 +38,34 @@ export type BergaBriefItem = {
   suggestion?: string
   /** The Director's summary lines, on its card only. */
   director?: { lines: DirectorLine[] }
+  /** On a summary that is, or is about to be, less than daily: the app may offer to keep it daily. */
+  keepDaily?: true
+  /** The answers that teach the brief about cards like this one; absent when it takes none. */
+  answers?: readonly BriefAnswer[]
+}
+
+/** A rule born from two equal answers, as its owner sees and undoes it. */
+export type LearnedRule = {
+  id: string
+  kind: 'mail' | 'meeting' | 'git_recovered'
+  /** The Trigger's current name, when the rule covers one. */
+  name?: string
+  answer: BriefAnswer
+  /** Cards it is silencing now. */
+  silenced: number
+  at: string
 }
 
 export type BriefSourceState = 'off' | 'watching' | 'paused' | 'no_trigger' | 'no_links'
 
 export type BergaBrief = {
   items: BergaBriefItem[]
+  /** Cards kept for the daily summary, which counts them. */
+  later: BergaBriefItem[]
+  /** The rules learned from the person's answers. Its presence tells the app the server learns. */
+  learned: LearnedRule[]
+  /** The rule this very answer completed. */
+  ruleCreated?: string
   preferences: BriefPreferences
   /** Whether the person ever saved preferences; until then the defaults apply. */
   preferencesSaved: boolean
@@ -55,7 +79,12 @@ export type BergaBrief = {
   generatedAt: string
 }
 
-export type TriggerCheck = { status: 'ok' | 'paused'; name: string; configRevision: number } | null
+export type TriggerCheck = {
+  status: 'ok' | 'paused'
+  name: string
+  configRevision: number
+  filter: string
+} | null
 export type GitResource = { title: string; state: string; health?: PullHealth | null }
 export type TaskCounts = Record<'waiting' | 'blocked' | 'failed' | 'ready' | 'done', number> & {
   /** A blocked or failed Task to open first, else the latest one. */
@@ -66,16 +95,33 @@ export type Decisions = { count: number; sessionId?: string; latest?: Date }
 /** The reads behind the brief, injectable for tests. */
 export type BriefDeps = {
   trigger(signal: BriefSignal, scope: BriefScope): Promise<TriggerCheck>
+  /** The person's Triggers behind learned rules, by id; deleted ones are missing. */
+  ruleTriggers(
+    scope: BriefScope,
+    ids: string[],
+  ): Promise<Map<string, { name: string; filter: string }>>
   gitResource(signal: BriefSignal, scope: BriefScope): Promise<GitResource | null>
   ownSessions(scope: BriefScope, sessionIds: string[]): Promise<Set<string>>
   tasks(scope: BriefScope, now: Date): Promise<TaskCounts>
   decisions(scope: BriefScope, now: Date): Promise<Decisions>
   sources(scope: BriefScope, preferences: BriefPreferences): Promise<BergaBrief['sources']>
-  director(scope: BriefScope, now: Date): Promise<Draft | null>
+  director(scope: BriefScope, now: Date, words: BriefWords): Promise<Draft | null>
   /** Until when the person silenced their notices, in every team. */
   silencedUntil(userId: string): Promise<SilencedUntil>
   meetingPrep?(scope: BriefScope): Promise<PreMeetingPrep>
 }
 
 /** A card before quiet hours, focus and dismissals are applied. */
-export type Draft = Omit<BergaBriefItem, 'urgent' | 'held'> & { critical: boolean }
+export type Draft = Omit<BergaBriefItem, 'urgent' | 'held' | 'answers'> & { critical: boolean }
+
+/** A card with what its owner said about it. */
+export type Listed = Draft & {
+  dismissed: boolean
+  answered?: BriefAnswer
+  /** The rule that would cover it, for cards that take answers. */
+  ruleKey?: string
+  /** What counts as one notice: both alerts of a meeting are the same. */
+  subject?: string
+}
+
+export type Placed = { shown: Listed[]; later: Listed[]; learned: LearnedRule[] }

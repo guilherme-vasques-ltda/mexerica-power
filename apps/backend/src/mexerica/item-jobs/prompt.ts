@@ -18,6 +18,7 @@ export function itemJobsBlock(runs: readonly { triggerId: string }[]): string {
     `- A run opens up to ${String(MAX_JOBS_PER_RUN)} jobs. What is left waits for the next run on its own.`,
     '- End with one short line in the owner’s language with the `soFar` numbers of the last answer, like "3 new, 1 redone, 12 already handled", and say how many failed or were left, when any. Use those numbers, never your own count.',
     '- When there are no items, say so in one line and open nothing.',
+    '- If `<nuphos_news_only>` is here too, a run where no item was new, redone, failed or left has no news: follow that block instead of ending with the line.',
     '</nuphos_item_jobs>',
   ].join('\n')
 }

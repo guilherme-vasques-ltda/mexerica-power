@@ -11,9 +11,11 @@ import { locale, t } from '../../i18n'
 import { clockLabel, useClockPresentation } from '../clock-format/preference'
 import { ModalBody, ModalFooter } from '../dialog/ModalLayout'
 import { triggerAnomalyLabel } from './anomalyLabel'
+import { AutomationPermissions } from './AutomationPermissions'
 import {
   canEditItemJobs,
   canEditStopPoints,
+  canEditNotifyMode,
   canEditTimeout,
   initialTriggerDraft,
   MAX_STOP_POINT_CHARS,
@@ -24,8 +26,10 @@ import {
   triggerEditPatch,
 } from './editorState'
 import { triggerQuery, useUpdateTrigger } from './queries'
+import { RehearseButton } from './RehearseButton'
 import { RunTriggerButton } from './RunTriggerButton'
 import { TriggerExpiryFields } from './TriggerExpiryFields'
+import { TriggerNewsOnlyFields, TriggerNewsRuns } from './TriggerNewsOnly'
 import { TriggerScheduleFields } from './TriggerScheduleFields'
 import { TriggerItemJobsField } from './TriggerItemJobsField'
 import { TriggerStopPointsField } from './TriggerStopPointsField'
@@ -145,17 +149,16 @@ function TriggerEditForm({
     if (invalid) formElement.current?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus()
   }, [invalid])
 
-  function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault()
-    event.stopPropagation()
-    if (saving.current || !changed) return
+  /** Whether what is in the form is now stored. */
+  async function save(): Promise<boolean> {
+    if (saving.current) return false
     const expiryField = formElement.current?.ownerDocument.getElementById(expiryId)
 
     if (expiryField?.matches(':invalid')) {
       expiryField.focus()
       toast.error(invalidMessage.expiry)
 
-      return
+      return false
     }
     const result = triggerEditPatch(trigger, draft, new Date())
 
@@ -163,21 +166,27 @@ function TriggerEditForm({
       setInvalid(result.problem)
       toast.error(invalidMessage[result.problem])
 
-      return
+      return false
     }
     const patch = gate.save(result.patch)
 
-    if (!patch || !Object.keys(patch).length) return
+    if (!patch || !Object.keys(patch).length) return false
     saving.current = true
-    mutation.mutate(
-      { id: trigger.id, patch },
-      {
-        onSuccess: onClose,
-        onSettled: () => {
-          saving.current = false
-        },
-      },
-    )
+    try {
+      await mutation.mutateAsync({ id: trigger.id, patch })
+
+      return true
+    } catch {
+      return false
+    } finally {
+      saving.current = false
+    }
+  }
+
+  function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    event.stopPropagation()
+    if (changed) void save().then((saved) => saved && onClose())
   }
 
   return (
@@ -322,7 +331,17 @@ function TriggerEditForm({
                 </div>
               )}
             </div>
+            {canEditNotifyMode(trigger) && (
+              <TriggerNewsOnlyFields
+                checked={draft.newsOnly}
+                disabled={mutation.isPending}
+                onChange={(newsOnly) => setDraft({ ...draft, newsOnly })}
+              />
+            )}
             {gate.fields}
+            {trigger.triggerType === 'cron' && (
+              <AutomationPermissions teamId={teamId} triggerId={trigger.id} unsaved={changed} />
+            )}
             <div className="space-y-1 border-t border-line-control pt-3 text-xs text-secondary">
               <p>{t('Past runs are kept.')}</p>
               <p>
@@ -344,9 +363,22 @@ function TriggerEditForm({
                     disabled={changed}
                     onOpenConversation={onOpenConversation}
                   />
+                  {trigger.triggerType === 'cron' && (
+                    <RehearseButton
+                      teamId={teamId}
+                      trigger={trigger}
+                      unsaved={changed}
+                      onSave={save}
+                      onStarted={(sessionId) => {
+                        onClose()
+                        if (sessionId) onOpenConversation?.(sessionId)
+                      }}
+                    />
+                  )}
                   {changed && <span role="status">{t('Save before running.')}</span>}
                 </div>
               )}
+              <TriggerNewsRuns runs={trigger.newsRuns} />
             </div>
           </fieldset>
         </form>

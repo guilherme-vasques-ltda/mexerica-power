@@ -4,7 +4,7 @@ import { mock, test } from 'bun:test'
 import { Window } from 'happy-dom'
 import { act } from 'react'
 
-import type { AgentPersistedMessage } from '../../api'
+import type { AgentPersistedMessage, AgentTimelineEvent, ChannelAgent } from '../../api'
 
 const dom = new Window()
 const browser: Record<string, unknown> = {
@@ -51,7 +51,7 @@ const post = ({ type, id, name, guest }: Speaker, index: number) => {
   } as unknown as AgentPersistedMessage
 }
 
-function draw(speakers: Speaker[]) {
+function draw(speakers: Speaker[], events: AgentTimelineEvent[] = []) {
   const host = document.createElement('div')
 
   document.body.appendChild(host)
@@ -61,8 +61,8 @@ function draw(speakers: Speaker[]) {
     root.render(
       <ChannelMessages
         messages={speakers.map(post)}
-        events={[]}
-        agents={[]}
+        events={events}
+        agents={[{ sessionId: 'store', title: 'Store Assistant' } as ChannelAgent]}
         viewerId="u1"
         teamId="t"
         onOpenBot={() => {}}
@@ -136,5 +136,32 @@ test('only the exact mark on a Bot’s post counts', () => {
 
   assert.equal(chat.badges.length, 0)
   assert.deepEqual(chat.lines, [])
+  chat.close()
+})
+
+test('a guest Bot that could not reply says why in the chat, and only a guest does', () => {
+  const failed = (extra: object) =>
+    ({
+      kind: 'agent_reply_failed',
+      at: new Date(Date.UTC(2026, 11, 21, 12, 0, 5)).toISOString(),
+      text: 'A Bot could not reply.',
+      ...extra,
+    }) as AgentTimelineEvent
+  const chat = draw(
+    [mei],
+    [
+      failed({ agentId: 'store', guest: true, reason: 'opencode_config' }),
+      failed({ agentId: 'legal', guest: true, reason: 'a code from a newer server' }),
+      failed({ agentId: 'analyst', reason: 'offline' }),
+    ],
+  )
+  const lines = [...chat.host.querySelectorAll('[data-guest-failure]')].map(
+    (line) => line.textContent,
+  )
+
+  assert.deepEqual(lines, [
+    "Store Assistant · The app on the bot's computer is too old for this bot to reply. Update the app on that computer.",
+    'The message could not be answered. Try again.',
+  ])
   chat.close()
 })

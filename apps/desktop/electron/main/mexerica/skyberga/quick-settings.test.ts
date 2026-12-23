@@ -103,6 +103,45 @@ test('an account that never chose starts on, and one turned off by choice stays 
   assert.equal(preferences(dir).load('legacy-acct').enabled, false)
 })
 
+test('listening while pointing starts on only without saved settings, and an old choice stays', (t) => {
+  const dir = mkdtempSync(join(tmpdir(), 'skyberga-listen-legacy-'))
+  const listens = (account: string) => preferences(dir).load(account).listenWhilePointing
+
+  t.after(() => rmSync(dir, { recursive: true, force: true }))
+  assert.equal(listens('new-acct'), true)
+  for (const saved of [false, true]) {
+    const account = 'saved-' + String(saved)
+
+    writeFileSync(
+      accountFile(dir, account),
+      JSON.stringify({
+        enabled: true,
+        allowAct: true,
+        listenWhilePointing: saved,
+        userApps: [],
+        shortcuts: { pointAndAsk: 'ctrl+shift', focusHud: 'ctrl+shift+space' },
+        decision: { source: 'cloud', consent: false, availability: 'offline' },
+        cloudSpend: null,
+      }),
+      { mode: 0o600 },
+    )
+    assert.equal(listens(account), saved)
+    preferences(dir).update(account, { allowAct: false })
+    assert.equal(listens(account), saved, 'another setting does not change it')
+    preferences(dir).update(account, { listenWhilePointing: !saved })
+    assert.equal(listens(account), !saved, 'only the person changes it')
+  }
+  for (const [account, text] of [
+    ['broken', '{'],
+    ['incomplete', '{"enabled":true}'],
+  ] as const) {
+    writeFileSync(accountFile(dir, account), text, { mode: 0o600 })
+    assert.equal(listens(account), false, 'a file nobody can read turns no microphone on')
+    preferences(dir).update(account, { enabled: true })
+    assert.equal(listens(account), false)
+  }
+})
+
 test('corrupted quick settings in persisted JSON fail closed', (t) => {
   const dir = mkdtempSync(join(tmpdir(), 'skyberga-quick-corrupt-'))
 

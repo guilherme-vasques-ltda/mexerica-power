@@ -1,5 +1,7 @@
 import { track } from '../../../lib/analytics.ts'
 
+import { takeQuietEnd } from '../../../mexerica/news-only/quietEnd.ts'
+
 import { decideEndOfStream, emptyEndDecision } from './endEventDecision.ts'
 import { runEndEventEffects } from './endEventEffects.ts'
 
@@ -39,6 +41,7 @@ export function runEndEvent(ctx: EndEventCtx, streamId: string) {
   const sawTurnComplete = turnCompleteRef.current.has(streamId)
 
   turnCompleteRef.current.delete(streamId)
+  const quiet = takeQuietEnd(streamId, tabsRef.current)
   const sawTurnPaused = turnPausedRef.current.get(streamId)
 
   turnPausedRef.current.delete(streamId)
@@ -90,7 +93,13 @@ export function runEndEvent(ctx: EndEventCtx, streamId: string) {
       return
     }
     effectsApplied = true
-    runEndEventEffects(ctx, { streamId, sawTurnComplete, sawTurnPaused, streamOwner, decision })
+    runEndEventEffects(quiet ? { ...ctx, fireStopNotification: () => {} } : ctx, {
+      streamId,
+      sawTurnComplete,
+      sawTurnPaused,
+      streamOwner,
+      decision,
+    })
   }
 
   if (decision.updaterRan) applyEndEventEffects()

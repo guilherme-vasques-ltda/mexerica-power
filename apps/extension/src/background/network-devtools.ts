@@ -22,7 +22,7 @@ export type NetworkEntry = {
 
 type TabWatchState = {
   since: number
-  inflight: Set<string>
+  inflight: Map<string, { frameId: string; loaderId: string }>
   lastActivity: number
   console: ConsoleEntry[]
   requests: NetworkEntry[]
@@ -42,7 +42,7 @@ export class NetworkDevtoolsTracker {
     if (!state) {
       state = {
         since: now,
-        inflight: new Set(),
+        inflight: new Map(),
         lastActivity: now,
         console: [],
         requests: [],
@@ -73,7 +73,10 @@ export class NetworkDevtoolsTracker {
         { url?: string; method?: string; headers?: Record<string, string> } | undefined
 
       if (!requestId || !req?.url) return
-      state.inflight.add(requestId)
+      state.inflight.set(requestId, {
+        frameId: String(params.frameId ?? ''),
+        loaderId: String(params.loaderId ?? ''),
+      })
       state.lastActivity = now
       const entry: NetworkEntry = {
         id: requestId,
@@ -124,6 +127,26 @@ export class NetworkDevtoolsTracker {
       return
     }
 
+    // Chrome sends no end event for the requests of a frame that moved to another process or of a
+    // page the tab left, so they would count as in flight for as long as the tab is watched.
+    if (method === 'Page.frameDetached') {
+      this.dropInflight(state, now, (request) => request.frameId === params.frameId)
+
+      return
+    }
+
+    if (method === 'Page.frameNavigated') {
+      const frame = params.frame as { id?: string; loaderId?: string } | undefined
+
+      this.dropInflight(
+        state,
+        now,
+        (request) => request.frameId === frame?.id && request.loaderId !== frame.loaderId,
+      )
+
+      return
+    }
+
     if (method === 'Runtime.consoleAPICalled') {
       const args = Array.isArray(params.args) ? params.args : []
       const text = args
@@ -145,6 +168,18 @@ export class NetworkDevtoolsTracker {
       if (entry?.text) {
         this.pushConsole(state, now, String(entry.level ?? 'info'), entry.text)
       }
+    }
+  }
+
+  private dropInflight(
+    state: TabWatchState,
+    now: number,
+    gone: (request: { frameId: string; loaderId: string }) => boolean,
+  ): void {
+    for (const [requestId, request] of state.inflight) {
+      if (!gone(request)) continue
+      state.inflight.delete(requestId)
+      state.lastActivity = now
     }
   }
 

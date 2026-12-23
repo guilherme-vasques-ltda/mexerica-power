@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'bun:test'
 import { strToU8, zipSync } from 'fflate'
 
+import { ReaderStopped } from '../search/limited-process'
 import { makePdf } from '../search/test-pdf'
 
 import { ZIP_LIMITS } from './zip-limits'
@@ -21,7 +22,7 @@ function locked(zip: Uint8Array) {
   return bytes
 }
 
-// The memory limit is the shell's `ulimit -v`, which only Linux applies.
+// The memory in use is read from /proc, which only Linux has.
 describe.skipIf(process.platform !== 'linux')('reading a ZIP in its own limited process', () => {
   test('lists the files and gives the text of those that have it', async () => {
     const found = await readZip(
@@ -36,7 +37,7 @@ describe.skipIf(process.platform !== 'linux')('reading a ZIP in its own limited 
     )
 
     expect(found).toEqual({
-      total: 4,
+      total: 5,
       files: [
         { name: 'pasta/leia.txt', size: 14, state: 'read', text: 'Olá, reunião' },
         { name: 'pasta/planilha.csv', size: 4, state: 'read', text: 'João' },
@@ -80,6 +81,34 @@ describe.skipIf(process.platform !== 'linux')('reading a ZIP in its own limited 
     expect(await readZip(locked(zipSync({ 'a.txt': text })))).toEqual({
       total: 1,
       files: [{ name: 'a.txt', size: 7, state: 'locked' }],
+    })
+  })
+
+  test('tells of a link to a folder, what is under it, and the name another tool would use', async () => {
+    const text = strToU8('x')
+    const link = { os: 3, attrs: 0o120777 << 16 }
+    const renamed = (to: string) => ({
+      extra: { 0x7075: new Uint8Array([1, 0, 0, 0, 0, ...strToU8(to)]) },
+    })
+
+    expect(
+      await states(
+        zipSync({
+          'pasta/dentro.txt': text,
+          'pasta/': [new Uint8Array(), link],
+          'pastas/fora.txt': text,
+          'a.txt': [text, renamed('../../fora.txt')],
+          '../b.txt': [text, renamed('b.txt')],
+          'c.txt': [text, renamed('ação.txt')],
+        }),
+      ),
+    ).toEqual({
+      'pasta/dentro.txt': 'unsafe',
+      'pasta/': 'unsafe',
+      'pastas/fora.txt': 'read',
+      '../../fora.txt': 'unsafe',
+      'b.txt': 'unsafe',
+      'ação.txt': 'read',
     })
   })
 
@@ -143,19 +172,17 @@ describe.skipIf(process.platform !== 'linux')('reading a ZIP in its own limited 
   test('a file that ends the process still leaves the list', async () => {
     const bomb = makePdf(['x'], Buffer.alloc(400 * 1024 * 1024, ' '))
 
-    expect(await states(zipSync({ 'a.txt': strToU8('x'), 'bomba.pdf': bomb }))).toEqual({
-      'a.txt': 'skipped',
-      'bomba.pdf': 'skipped',
-    })
+    const zip = zipSync({ 'a.txt': strToU8('x'), 'bomba.pdf': bomb })
+
+    expect(await states(zip)).toEqual({ 'a.txt': 'skipped', 'bomba.pdf': 'skipped' })
+    await expect(
+      readZip(zip, undefined, { ...ZIP_LIMITS, listOnStop: false }),
+    ).rejects.toBeInstanceOf(ReaderStopped)
   }, 60_000)
 
   test('stops when its time runs out', async () => {
     const stop = new AbortController()
-    const reading = readZip(
-      zipSync({ 'a.txt': strToU8('x') }),
-      ZIP_LIMITS.chars,
-      stop.signal,
-    ).catch(() => null)
+    const reading = readZip(zipSync({ 'a.txt': strToU8('x') }), stop.signal).catch(() => null)
 
     stop.abort()
     expect(await reading).toBeNull()

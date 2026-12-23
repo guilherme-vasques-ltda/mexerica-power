@@ -49,6 +49,8 @@ export type ClosedInputRequest = {
   stated?: StatedAnswer
   /** Mexerica (MEP-1782): the automation's stop point it asked about. */
   stopPoint?: string
+  /** Mexerica (MEP-1782): every stop point of the run that asked, for the turn its answer starts. */
+  runStopPoints?: string[]
 }
 
 function resolveClosureMeta(
@@ -100,6 +102,7 @@ export async function closeInputRequestRecord(
       id,
       question: request.question,
       ...(request.stopPoint && { stopPoint: request.stopPoint }),
+      ...(request.runStopPoints && { runStopPoints: request.runStopPoints }),
       outcome,
       ...(messageId && { messageId }),
       ...(wantsResolution(observedRefs, request.slackPublishPending) && {

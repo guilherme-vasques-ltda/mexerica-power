@@ -1,6 +1,6 @@
 // The summary, decisions and next steps of one recording. Nothing is stored here.
 import { AppError } from '@/lib/errors'
-import { redactSecretsSync } from '@/lib/secrets/scan'
+import { redactSecrets } from '@/lib/secrets/scan'
 
 import {
   MAX_SUMMARY_TRANSCRIPT,
@@ -68,7 +68,7 @@ export async function summarizeMeeting(
 ): Promise<MeetingSummary> {
   const deps = { ...live, ...overrides }
   // A key read aloud stays out of the question, and the quotes are held against what was sent.
-  const words = redactSecretsSync(transcript).slice(0, MAX_SUMMARY_TRANSCRIPT)
+  const words = (await redactSecrets(transcript)).redacted.slice(0, MAX_SUMMARY_TRANSCRIPT)
   const deadlineAt = deps.now().getTime() + SUMMARY_BUDGET_MS
 
   try {

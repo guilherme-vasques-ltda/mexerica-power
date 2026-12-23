@@ -36,7 +36,7 @@ Open the automation in the conversation's side panel, in **Edit Bot → Advanced
 
 **Time limit per run** is optional, from **30 seconds to 30 minutes**. **Server default** restores the server's usual behavior. The clock starts when the Bot accepts the run, not while it waits in the queue. The limit applies to new runs that start a Bot turn, not to automations that post to a channel without starting their own turn. When time runs out, the turn stops and the run counts toward the five consecutive failures that pause an automation. Earlier actions are not undone; check what already happened before trying again. The control is hidden when the server is too old to support it.
 
-**Stop and ask me before…** is optional: write up to **10 points, one per line, up to 200 characters each**, such as "Sending the email". When a run reaches one, the Bot is asked to show a card with exactly what it is about to do and wait. The card also appears in your **Inbox** and on your phone. Approve it, refuse it, or write a change, and the work goes on from there.
+**Stop and ask me before…** is optional: write up to **10 points, one per line, up to 200 characters each**, such as "Sending the email". When a run reaches one, the Bot is asked to show a card with exactly what it is about to do and wait. The card also appears in your **Inbox** and on your phone. Approve it, refuse it, or write a change, and the work goes on from there. The other points still hold after your answer: the Bot is reminded of them each time the work goes on. If the Bot changes the question while you are reading it, an answer to the old version is not accepted: the card comes back with the new question for you to read and answer. This needs an up-to-date app.
 
 - **It is a request to the Bot, not a security lock.** The Bot can miss a point. To really prevent an action, limit the Bot's permissions. Approvals and permissions you already have still apply; a point only adds a stop.
 - **Only you answer.** Berga and other Bots cannot answer for you, and text from an email or webhook cannot add or remove a point.
@@ -89,6 +89,52 @@ A scheduled automation can look at your own data first and wake the Bot only if 
 - **If a read fails:** the Bot is not woken. After 3 failures in a row the automation is paused, you get one notice, and the editor says it was paused; fix the check and turn the automation on again.
 - **Loops:** this kind of check is for scheduled automations (Triggers) only; Loops do not use it.
 
+### What an automation can do alone
+
+When a scheduled automation runs with nobody there, a step that needs your permission is skipped and the Bot goes on with the rest. In **Edit**, under **What this automation can do alone**, the owner can allow just what that automation needs, instead of turning on full access for the whole Bot.
+
+- **What can be allowed:** **Read files in a folder**, **Save files in a folder** and **Open a site**. One folder or one site at a time, up to **20** per automation.
+- **Folders:** the full path on the computer where the Bot runs, with what is inside it. A shortcut inside the folder that leads somewhere else does not count. Your whole home folder, system folders and hidden folders are not accepted, and hidden files inside an allowed folder stay out. **Choose folder** appears when the Bot runs on the computer you are using; there, a shortcut you type is replaced by the folder it leads to, and a folder that does not exist is refused. For another computer, type the folder exactly as that computer shows it: a shortcut or different capital letters do not work.
+- **Reading is by file name:** write the names in the instructions. The Bot does not list the folder. Saving creates files; to change one that exists, allow reading the folder too.
+- **Sites:** only that address, such as `example.com`, with or without `www`. The site can see what the Bot writes in the address it opens. Another address of the same site, such as `news.example.com`, needs its own permission.
+- **Bot instruction files stay out:** saving over files such as `CLAUDE.md` or `AGENTS.md` always needs you, even inside an allowed folder.
+- **Never included:** commands, sending, publishing, deleting, spending and passwords. They keep asking, or are skipped when nobody is there.
+- **Only in that automation:** it does not apply to your chat with the Bot, to another automation or to another Bot it calls. If someone writes in the conversation during the run, the rest of that run asks as usual.
+- **It works right away, without saving the form,** and so does removing it, even in the middle of a run. When the instructions, the conversation or the computer change, it stops until you choose **Allow again**. Changing only the name or the time keeps it.
+- **Only the owner,** signed in to the app, can allow or remove. A Bot never can.
+- **Which Bots:** those that run on Claude Code. Other AIs do not ask before each action in the same way, so the editor says the list does not apply. It also does not count while the Bot has full access. Folders need an up-to-date Mexerica on the Bot's computer; with an older one, the step is skipped and the conversation says so.
+- It is on **Desktop**. **Run now** and the schedule on any device follow the same list. The section is hidden when the server is too old to support it. Webhook and account event automations do not have it.
+
+### What was left out
+
+At the end of that section, **What was left out** shows the latest runs (up to 5, kept for 30 days) that skipped a step because nobody could allow it or nobody answered in time.
+
+- A folder or site has **Allow**, which adds it to the list for the next runs, or says **Allowed now**.
+- Commands, sending, deleting and connected apps appear as **An action that always needs you**, without saying which one; the conversation has the details. They cannot be allowed here.
+- A step skipped after the Bot read something written by others, or after someone else spoke during the run, shows only its kind and **It cannot be allowed here**. The owner can still add the folder or site to the list by hand.
+- What you denied yourself is not listed.
+- **There is no way to redo only that step.** **Run now** repeats the whole job, including what already worked, so check first whether that would send or save something twice.
+
+### Rehearse an automation
+
+**Rehearse**, in **Edit** next to **Run now**, runs a scheduled automation once with you there to answer. If the form has changes, it says **Save and rehearse** and saves first.
+
+- **It is a real run, not a simulation:** files are saved and sites are opened. The app says so before it starts.
+- **How to answer:** the conversation opens, and each step that needs your permission shows a card. Allow it once, deny it, or choose **Always in this automation**, which adds only the folder or site shown on the card to **What this automation can do alone**. A folder includes its subfolders. If the automation changed after the rehearsal started, **Always** is refused: allow the step once, or rehearse again. Each card waits up to 2 minutes; without an answer, that step is skipped.
+- **When Always is missing:** the step is a command, a message, a deletion or something else that must always ask, or its folder cannot be allowed. It also goes away if someone writes in the conversation during the run.
+- **If the Bot is busy,** the rehearsal starts when it is free.
+- **Only the owner** can start it, on **Desktop**, for Bots that ask before acting. It is hidden when the server is too old or the Bot has full access.
+
+### Notify only when there is news
+
+**Edit** has a switch, **Notify only when there is news**, one per automation and off by default. With it on, a run that finds nothing new since the earlier runs sends no notification and does not mark the conversation unread. It still ran: it counts as a good run and uses tokens as usual.
+
+- **The Bot has to say so.** Only when the Bot records "nothing new" with a one-line reason is the run quiet. If it does not, you are notified as usual.
+- **What always notifies you:** an error, the time limit, an approval request, a question or a plan waiting for you, and any run in which someone wrote to the Bot. In a Bot's chat, what the Bot posts stays there and notifies as usual.
+- **History:** **Edit** lists the latest five runs since the switch was turned on, as **Ran, with news**, **Ran, nothing new** (with the Bot's reason, which only the automation's owner sees) or **Did not finish**.
+- **With Check before waking:** the two add up. That check decides whether the Bot wakes at all; this switch decides whether a run that happened notifies you.
+- **Phones:** iPhone and Android follow the switch, but it is changed on Desktop. It is hidden when the server is too old to support it.
+
 ### Safety rules & limits
 
 - **Check the day before switching on (Desktop):** the confirmation you get when you switch an automation on from its card in the conversation names the next run with weekday, date, time and your time zone.
@@ -128,6 +174,13 @@ A workflow is a short sequence of steps that runs inside one project, with a Bot
 - **After reading a plugin:** if you asked the Bot, in the same conversation, to read data through Mexerica Plugins and have not written to it since, its next agent steps can only read and say how they ended. The run moves on, but shows no summary from the Bot, because other people of the project can read it. Write to the Bot again to let the next steps work as usual.
 - **Approval:** when a workflow reaches a human approval stage it waits until a person who can see the project and is not a Viewer approves, rejects or cancels the run. A waiting approval costs nothing and holds no running slot; it waits until someone answers or cancels the run.
 - **Controls:** pause, resume or cancel a run at any time. Cancelling also cancels the work that had not started yet: the next steps will not start and the Bot is not woken for them. The step it was on says what happened: **Did not start**, **May still finish** when the Bot was already working, **Finished after the cancel** once it reports (the result and its token usage are kept, and the run stays cancelled), or **No answer** when the step's time runs out. To stop the Bot itself, use **Stop** in its conversation. Resuming a paused run starts its current step again: the Bot is called again right away, and what it reports about the earlier call does not count. Deleting a workflow is refused while it still has runs in progress.
+- **When an agent step fails:** the run stops at that step and waits for a person instead of ending, so what was already done is kept. This happens when the Bot says it cannot finish, when it does not answer in time, when it used up its tries, or when its conversation is no longer available. The run shows **A step failed**, the reason, what the Bot said and the steps already done. Choose one:
+  - **Try again:** the Bot starts the step over, with all its tries back. Write up to **500 characters** in **Guidance for the Bot** to ask for something different, such as a smaller part. The field appears only for who can also write to that Bot's conversation; others can try again without it. If the step sends or publishes something, check whether it already went out first.
+  - **Hand to another Bot:** another of your own Bot conversations in the same project takes over that one step, with all the tries back; the next steps go back to the Bot of the workflow. The window shows the instructions the Bot will get, and you can add guidance. When someone else wrote the workflow, the step does not count as your own request, so the Bot cannot use your Chrome for it. The same goes for a run someone else started or moved on, and for an automation fired by a webhook or by an event of a connected account. The new Bot does not read the other conversation: it gets the instructions of the step, what the run started with and the last result, and is told that part of the step may already be done. Everyone who sees the project reads what it reports. The step says **Handed to another Bot**, and only you see which one. The Bot that had the step can no longer report on it. You cannot hand a step to someone else's Bot; they do that themselves. If the person who took the step can no longer see the project, or becomes a viewer, their Bot is not called: the step fails, and someone else chooses how to go on.
+  - **I checked it, go on:** the step is marked **Checked by a person** and the next one starts.
+  - **Skip this step:** the next step is told that this one has no result.
+  - **Cancel run:** ends the run.
+  - A run that waits like this never ends by itself and counts toward the 20 open runs. A new try spends from the same token limit of the run. A refused approval, a run over its token limit, and a gate check, notice or repair that fails still end the run as **Failed**. A Bot can never make this choice.
 - **Repairing a stopped automation:** the **Stopped automation** template helps when one of your own automations of the project turned itself off after failing several times in a row. **Start run** asks which stopped automation it is for. The Bot first reads its settings and latest runs and reports the likely cause; it changes nothing. Then the run waits for you and shows the automation, how it is now and how it will be. **Turn on** turns it back on with the failure count at zero, and **Leave off** ends the run without changing anything. If the automation was edited meanwhile, the change is shown again before anything happens.
   - **On does not mean fixed:** after you approve, the run waits up to **30 days** for the automation's next run. Only a run that goes to the end shows **Fixed**. If it fails again, you choose **Turn off again** or **Leave on**. If no run finishes in that time, the repair ends as **Not proved** and the automation stays on.
   - **Turning it off again** does not take back what the automation sent or changed meanwhile. If someone edited the automation after the repair, it is left as it is.
@@ -136,8 +189,10 @@ A workflow is a short sequence of steps that runs inside one project, with a Bot
   - **It needs a conversation only you can read:** the Bot gets the automation's name and why it stopped in the workflow's conversation. If that conversation is shared with someone or linked to an outside channel, the repair does not start; create the workflow in a conversation only you can read. If it was shared while the run waited, the run is paused and says so. If you share the conversation later, whoever opens it reads what is already there.
   - The server owner can turn repairs off; the template then disappears and new repairs do not start.
 - **Limits:** by default a workflow runs up to **2 runs at once**; a team runs up to **10** at once, and one workflow can have at most **20 open runs** waiting at once. Ended runs stay listed for **7 days** from the project list, and stored runs are cleaned up after **30 days**.
-- **Who can do what:** people who see the project can read its workflows and runs; people who can edit the project create, enable or remove workflows; anyone who sees the project and is not a Viewer can start runs and pause, resume, approve or cancel them.
-- **Server switch:** the server owner can turn Workflows off for the whole server; when off, apps do not show them and their routes answer not found. Bots report finished agent stages and can start an enabled workflow only from the workflow's own conversation.
+- **Who can do what:** people who see the project can read its workflows and runs; people who can edit the project create, enable or remove workflows; anyone who sees the project and is not a Viewer can start runs, pause, resume, approve or cancel them, and choose how to go on after a failed step. When the workflow repairs an automation, only the owner of that automation makes that choice.
+- **When who created it loses access:** a workflow wakes the Bot of the person who created it, so it runs only while that person sees the project, is not a Viewer and keeps the Bot conversation in the project. After that, a run already open stops at its next agent step as a failed step, and someone else can hand it to a Bot of their own. A new run does not start; create another workflow.
+- **When the project is deleted:** its open runs are cancelled, in about 30 seconds. The workflows are not erased, but none of them starts again.
+- **Server switch:** the server owner can turn Workflows off for the whole server; when off, apps do not show them and their routes answer not found. Bots report finished agent stages and can start an enabled workflow only from the workflow's own conversation; a step handed to another Bot is reported from that Bot's conversation.
 
 ## One-time checks
 

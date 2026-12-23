@@ -48,6 +48,7 @@
     <string name="mexerica_live_ended_server">Сервер перезапустился. Позвоните чуть позже.</string>
     <string name="mexerica_live_ended_consent">Разговор завершился, поскольку изменился обмен AI или доступ к этой учетной записи.</string>
     <string name="mexerica_live_ended_connection">Превышен лимит времени звонка. Можно позвонить снова.</string>
+    <string name="mexerica_live_ended_lost">Соединение с голосовым сервисом прервалось, восстановить его не удалось. Позвоните ещё раз.</string>
     <string name="mexerica_live_ending">Вызов заканчивается через %1$d с.</string>
     <string name="mexerica_live_ending_silence">Звонок завершится через %1$d с из-за тишины. Скажите что-нибудь.</string>
     <string name="mexerica_live_ending_limit">Вызов достигает своего лимита времени через %1$d с.</string>

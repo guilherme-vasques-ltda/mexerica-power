@@ -9,6 +9,8 @@
     <string name="reactions_names_two">%1$s та %2$s</string>
     <plurals name="reactions_names_more">
         <item quantity="one">%1$s, %2$s і ще %3$d</item>
+        <item quantity="few">%1$s, %2$s і ще %3$d</item>
+        <item quantity="many">%1$s, %2$s і ще %3$d</item>
         <item quantity="other">%1$s, %2$s і ще %3$d</item>
     </plurals>
 </resources>

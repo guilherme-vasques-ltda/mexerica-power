@@ -56,7 +56,6 @@ export type StartChatArgs = {
   decisionReplyTo?: string
   attachmentScope?: string
   responsesAttachments?: { version: 1; receipt: string; turnId: string }
-  noFreshReplay?: boolean
   streamId: string
   sessionId: string
   teamId?: string
@@ -92,6 +91,8 @@ export type StartChatArgs = {
   mexericaProjectGroupId?: string
   /** Mexerica (MEP-796): its sender chose to wait up to 24 hours for an offline computer. */
   computerWait?: { intentId: string }
+  /** Mexerica (MEP-725): a message this device keeps and sends later if no answer comes back. */
+  keepUnsent?: 'first' | 'turn'
   /** Offer that wait (409 `computer_wait_available`) when the computer is offline mid-send. */
   offlineComputerPolicy?: 'ask'
 }
@@ -124,6 +125,8 @@ export type ChatStreamCtx = {
   emit: (event: unknown) => void
   noteFirstFrame: () => void
   state: ChatStreamState
+  /** Mexerica (MEP-1866): keeps a message the AI could not take yet, to send it by itself. */
+  keepBusy?: () => Promise<boolean>
 }
 
 export function createChatStreamState(resumeFrom: number): ChatStreamState {

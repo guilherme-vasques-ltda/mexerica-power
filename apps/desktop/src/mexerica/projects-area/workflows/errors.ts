@@ -10,6 +10,7 @@ import {
   isRepairOff,
   isTooManyRuns,
   isWorkflowConflict,
+  isWorkflowCreatorGone,
   isWorkflowDisabled,
   isWorkflowForbidden,
   isWorkflowInvalidSession,
@@ -42,12 +43,25 @@ export function notifyWorkflowError(error: unknown, fallbackTitle: string): void
     return
   }
   if (isTooManyRuns(error)) {
-    toast.error(t('This workflow already has too many open runs. Finish or cancel one first.'))
+    toast.error(
+      t(
+        'This workflow already has too many open runs, counting the ones that wait for you. Finish or cancel one first.',
+      ),
+    )
 
     return
   }
   if (isWorkflowDisabled(error)) {
     toast.error(t('This workflow is off. Turn it on to start a run.'))
+
+    return
+  }
+  if (isWorkflowCreatorGone(error)) {
+    toast.error(
+      t(
+        'This workflow cannot start: the person who created it lost access to this project, or its Bot conversation left the project. Create another workflow.',
+      ),
+    )
 
     return
   }

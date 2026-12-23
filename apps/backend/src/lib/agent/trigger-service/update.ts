@@ -192,6 +192,8 @@ export async function updateTrigger(
     JSON.stringify(patch.stopPoints) !== JSON.stringify(trigger.stopPoints ?? [])
   const itemJobsChanged =
     patch.itemJobs !== undefined && patch.itemJobs !== (trigger.itemJobs ?? false)
+  const notifyModeChanged =
+    patch.notifyMode !== undefined && patch.notifyMode !== (trigger.notifyMode ?? 'always')
   const substantiveChanged =
     messageTemplateChanged ||
     cronChanged ||
@@ -201,6 +203,7 @@ export async function updateTrigger(
     timeoutChanged ||
     stopPointsChanged ||
     itemJobsChanged ||
+    notifyModeChanged ||
     filtersChanged ||
     webhookAuthModeChanged ||
     webhookSigningSecretChanged ||
@@ -253,6 +256,7 @@ export async function updateTrigger(
       ...(timeoutChanged && patch.timeoutSeconds ? { timeoutSeconds: patch.timeoutSeconds } : {}),
       ...(stopPointsChanged && patch.stopPoints?.length ? { stopPoints: patch.stopPoints } : {}),
       ...(itemJobsChanged && patch.itemJobs ? { itemJobs: true } : {}),
+      ...(notifyModeChanged ? { notifyMode: patch.notifyMode } : {}),
       ...(filtersChanged && nextFilters?.length ? { payloadFilters: nextFilters } : {}),
       ...(webhookAuthModeChanged && nextWebhookAuthMode
         ? { webhookAuthMode: nextWebhookAuthMode }

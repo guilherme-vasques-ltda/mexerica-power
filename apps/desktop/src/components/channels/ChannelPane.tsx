@@ -23,10 +23,12 @@ import { useSidechat } from '../../mexerica/bot-topics/useSidechat'
 import { QuoteJumpContext, jumpToMessage } from '../../mexerica/chat-quote/jumpToMessage'
 import { QuoteBanner } from '../../mexerica/chat-quote/QuoteBanner'
 import { QuotePopover } from '../../mexerica/chat-quote/QuotePopover'
+import { ChatRewindScope } from '../../mexerica/chat/rewind/ChatRewind'
 import { PanelErrorBoundary } from '../../mexerica/error-recovery/PanelErrorBoundary'
 import { useBotChatPlan } from '../../mexerica/bot-plan/useBotChatPlan'
 import { heldMessageRows } from '../../mexerica/held-messages/heldMessageRows'
 import { useHeldMessages } from '../../mexerica/held-messages/useHeldMessages'
+import { useReplySuggestions } from '../../mexerica/next-prompt/replies'
 import { useReopenChatAtMark } from '../../mexerica/mark-unread/useReopenChatAtMark'
 import { useMethodProposalDock } from '../../mexerica/method-proposal/useMethodProposalDock'
 import { useChannelPluginPlans } from '../../mexerica/plugins/chatPlanRows'
@@ -36,6 +38,7 @@ import {
   refuseVideo,
 } from '../../mexerica/responses-attachments/post-channel-video'
 import { useBotChatFailure } from '../../mexerica/turn-failure/useBotChatFailure'
+import { ChatTurnPauseSlot } from '../../mexerica/turn-pause/ChatTurnPauseSlot'
 import { BotWhatsappPane } from '../../mexerica/whatsapp/WhatsappPane'
 import { useChatWhereYouLeftOff } from '../../mexerica/where-you-left-off/ChatWhereYouLeftOff'
 import { makeAttachmentTurn } from '../agent/panel/attachments'
@@ -434,6 +437,18 @@ export function ChannelPane({
     enabled: Boolean(visible && bot && botOwned && detail && !detail.readOnly),
     active: preparingFirstReply,
   })
+  // Mexerica (MEP-1770): what else waits for the person comes before suggested replies.
+  const replies = useReplySuggestions(teamId, channelId, messages, {
+    free:
+      Boolean(visible && bot && botOwned && detail && !detail.readOnly) &&
+      !replying &&
+      !methodProposal &&
+      !pluginPlans.pinned &&
+      approvals.length === 0 &&
+      topicQuestions.length === 0 &&
+      !questions.rows.some(({ key }) => key.startsWith('question-')),
+    working: preparingFirstReply,
+  })
   const timelineRows = useMemo(
     () =>
       failure.length === 0 && pluginPlans.rows.length === 0 && botPlan.rows.length === 0
@@ -528,19 +543,27 @@ export function ChannelPane({
                 {detail && (
                   <QuoteJumpContext.Provider value={jumpToQuoted}>
                     <VisualizePromptContext.Provider value={prompt.actions}>
-                      <ChannelMessages
-                        messages={messages}
-                        events={events}
-                        agents={agents}
-                        viewerId={user.id}
+                      <ChatRewindScope
                         teamId={teamId}
-                        onOpenBot={openBot}
-                        onOpenNuphosLink={onOpenNuphosLink}
                         channelId={channelId}
-                        extraRows={timelineRows}
-                        fallbackBot={fallbackBot}
-                        onReply={detail.readOnly ? undefined : handleReply}
-                      />
+                        chat={detail}
+                        busy={preparingFirstReply}
+                        onChanged={refresh}
+                      >
+                        <ChannelMessages
+                          messages={messages}
+                          events={events}
+                          agents={agents}
+                          viewerId={user.id}
+                          teamId={teamId}
+                          onOpenBot={openBot}
+                          onOpenNuphosLink={onOpenNuphosLink}
+                          channelId={channelId}
+                          extraRows={timelineRows}
+                          fallbackBot={fallbackBot}
+                          onReply={detail.readOnly ? undefined : handleReply}
+                        />
+                      </ChatRewindScope>
                     </VisualizePromptContext.Provider>
                   </QuoteJumpContext.Provider>
                 )}
@@ -562,6 +585,13 @@ export function ChannelPane({
                     setReplying(null)
                 }}
               >
+                <ChatTurnPauseSlot
+                  teamId={teamId}
+                  chatId={channelId}
+                  group={!bot}
+                  visible={visible}
+                  revision={`${messages.length}:${String(preparingFirstReply)}`}
+                />
                 <Composer
                   aboveStatus={
                     <>
@@ -584,6 +614,7 @@ export function ChannelPane({
                     </>
                   }
                   queued={methodProposal}
+                  replies={replies}
                   onSend={send}
                   onStop={() => {}}
                   readOnly={detail?.readOnly === true || (externalDirect && !bridgeBots.length)}

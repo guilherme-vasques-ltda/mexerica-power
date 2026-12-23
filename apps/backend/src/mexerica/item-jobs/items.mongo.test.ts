@@ -5,6 +5,7 @@ import { randomUUID } from 'node:crypto'
 
 import { ObjectId } from 'mongodb'
 
+import { clearConversationPreviewTurn } from '@/lib/agent/db/conversations-runtime'
 import { agentConversations } from '@/lib/agent/db/shared'
 import { systemSender } from '@/lib/agent/message-metadata'
 import { agentTriggers } from '@/lib/agent/trigger-db'
@@ -13,7 +14,7 @@ import { toolError, toolResult } from '@/lib/mcp/protocol'
 
 import { MAX_JOBS_PER_RUN, OPENING_LEASE_MS, itemId } from './item'
 import { askAgain, listItems } from './routes'
-import { withItemJobs } from './run'
+import { activeItemRuns, withItemJobs } from './run'
 import {
   eraseTriggerItemsOf,
   noteItemJobFailed,
@@ -288,6 +289,23 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('one job per item', () => {
     await agentTriggers().updateMany({ teamId }, { $unset: { itemJobs: '' } })
     expect((await run()).module).toBe(jobs)
     await agentTriggers().updateMany({ teamId }, { $set: { itemJobs: true } })
+  })
+
+  test('a turn that ended leaves no run behind', async () => {
+    const turnKey = randomUUID()
+
+    await agentConversations().updateOne(
+      { sessionId },
+      { $set: { claudeCodePreviewContext: { activeTurnKey: turnKey } } },
+    )
+    const turn = { sessionId, teamId, turnKey }
+
+    await withItemJobs(undefined, turn, 'trigger', [fire(_id, randomUUID())])
+    expect(await activeItemRuns(turn)).toHaveLength(1)
+    await clearConversationPreviewTurn(sessionId, teamId, turnKey)
+    const after = await agentConversations().findOne({ sessionId })
+
+    expect(after?.claudeCodePreviewContext?.itemRuns).toBeUndefined()
   })
 
   test('the items go with their automation', async () => {

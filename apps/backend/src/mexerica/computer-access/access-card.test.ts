@@ -1,6 +1,8 @@
 import { describe, expect, test } from 'bun:test'
 
-import { askAccessCard } from './access-card'
+import { partsOf, readOut } from '@/mexerica/voice/relay/reading'
+
+import { askAccessCard, askChatCardOutcome } from './access-card'
 
 import type { AccessCardDeps } from './access-card'
 
@@ -70,6 +72,31 @@ describe('computer access card', () => {
       await askAccessCard(
         { ctx, deviceId: 'mac-b', kind: 'screen', toolLabel: 'Computer Use', label: 'MacBook' },
         deps,
+      ),
+    ).toBe(true)
+  })
+})
+
+describe('a command’s card in a live call', () => {
+  test('keeps the command as all there is to read, so a call has to say it before a yes', async () => {
+    const line = 'Allow on MacBook: ls ~/Documents/reports then open summary'
+    const { deps, registered } = harness({ status: 'unanswered', payload: {}, cardText: '' })
+
+    await askChatCardOutcome(
+      ctx,
+      { toolName: 'local_terminal', line, deviceId: 'mac-b', access: 'command' },
+      deps,
+    )
+    expect(registered).toEqual([
+      expect.objectContaining({ kind: 'agent-permission', toolCall: { title: line } }),
+    ])
+    const [part] = await partsOf(line, [])
+
+    expect(readOut('May I run a command on your MacBook?', part?.judged ?? '')).toBe(false)
+    expect(
+      readOut(
+        'Allow on MacBook: ls Documents reports then open summary. Yes or no?',
+        part?.judged ?? '',
       ),
     ).toBe(true)
   })

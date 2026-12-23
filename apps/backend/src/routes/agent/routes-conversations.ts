@@ -27,8 +27,8 @@ import { logError } from '@/lib/observability'
 import { getSlackAgentThreadBySessionId } from '@/lib/slack/agent-bot'
 import { isTeamIdShape } from '@/lib/team-id'
 import { withArchivedStorage } from '@/mexerica/bot-storage/archived-usage'
+import { viewerActionFields } from '@/mexerica/conversation-detail'
 import { parseLifecycleParam } from '@/mexerica/conversation-lifecycle/params'
-import { canMarkUnreadField } from '@/mexerica/mark-unread/service'
 import { nextPromptDetail } from '@/mexerica/next-prompt/policy'
 import { replyFailureLines, wantsReplyFailures } from '@/mexerica/reply-failure/timeline'
 import { taskCompletionListing } from '@/mexerica/task-completion/list'
@@ -259,7 +259,7 @@ agent.get('/conversations/:sessionId', async (c) => {
 
   return c.json({
     ...conversationForViewer,
-    ...(await canMarkUnreadField(result.conversation, viewer.id)),
+    ...(await viewerActionFields(result.conversation, viewer.id)),
     lifecycle: await viewerLifecycle(
       result.conversation,
       viewer.id,
@@ -281,7 +281,7 @@ agent.get('/conversations/:sessionId', async (c) => {
       ...serializeTimelineEvents(result.conversation.timelineEvents, ownerById),
       ...settingsLines,
       ...(wantsReplyFailures(c.req.query('replyFailures'))
-        ? replyFailureLines(result.conversation.timelineEvents)
+        ? replyFailureLines(result.conversation.timelineEvents, result.conversation.guestAgentIds)
         : []),
     ].sort((a, b) => a.at.localeCompare(b.at)),
     runtimeState,

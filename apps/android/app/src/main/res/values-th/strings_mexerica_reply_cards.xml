@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_draft_title">ข้อความพร้อมส่ง</string>
+    <string name="mexerica_draft_to">ถึง</string>
+    <string name="mexerica_draft_subject">หัวเรื่อง</string>
+    <string name="mexerica_draft_hint">ปุ่มนี้คัดลอกเฉพาะข้อความ ไม่มีการส่งอะไรออกไป</string>
+    <string name="mexerica_item_failed">ล้มเหลว</string>
+    <string name="mexerica_item_waiting">กำลังรอ</string>
+    <string name="mexerica_item_done">เสร็จแล้ว</string>
+</resources>

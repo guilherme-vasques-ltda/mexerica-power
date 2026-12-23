@@ -76,6 +76,10 @@ export type AgentTrigger = {
   stopPoints?: string[]
   /** MEP-1783: each run opens one job per item and skips what it handled. Absent from older servers. */
   itemJobs?: boolean
+  /** MEP-1768: `news` tells the person only when a run found something. Absent from older servers. */
+  notifyMode?: AgentTriggerNotifyMode
+  /** MEP-1768: how the latest runs in `news` mode ended, oldest first. */
+  newsRuns?: AgentTriggerNewsRun[]
   // Webhook flood guard: min seconds between runs (unset = server default).
   minIntervalSeconds?: number
   // Webhook and email/calendar Triggers: an event that fails these rules starts no turn.
@@ -113,6 +117,18 @@ export type AgentTriggerRunAnomaly = {
   reason?: 'did-not-run' | 'cut-off-after-tools' | 'timed-out'
 }
 
+export type AgentTriggerNotifyMode = 'always' | 'news'
+
+/** MEP-1768: one run of a Trigger in `news` mode; no `result` while it runs or when nobody knows. */
+export type AgentTriggerNewsRun = {
+  id: string
+  at: string
+  kind?: 'scheduled' | 'manual' | 'webhook'
+  result?: 'news' | 'no-news' | 'failed'
+  /** Why there was no news, in the Bot's words. Only the owner gets it. */
+  reason?: string
+}
+
 export type AgentTriggerWebhookDeliveryStatus = 'fired' | 'held' | 'filtered' | 'paused' | 'failed'
 
 export type AgentTriggerWebhookDeliveryReason =
@@ -145,6 +161,7 @@ export type UpdateAgentTriggerInput = {
   stopPoints?: string[]
   /** Only sent when the server gave `itemJobs`. */
   itemJobs?: boolean
+  notifyMode?: AgentTriggerNotifyMode
   /** `null` takes the check away; only sent when a server announced `gateReads`. */
   scheduledGate?: AgentTriggerReadsGateInput | AgentTriggerReadsRevokeInput | null
   enabled?: boolean

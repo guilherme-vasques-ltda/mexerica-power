@@ -80,6 +80,8 @@ export function useUpdateTrigger(teamId: string) {
             timeoutSeconds: updated.timeoutSeconds,
             stopPoints: updated.stopPoints,
             itemJobs: updated.itemJobs,
+            notifyMode: updated.notifyMode,
+            newsRuns: updated.newsRuns,
             scheduledGate: updated.scheduledGate,
             updatedAt: updated.updatedAt,
             enabled,

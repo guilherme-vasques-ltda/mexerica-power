@@ -6,6 +6,7 @@ import { queryClient } from '../lib/query/client.ts'
 import { queryKeys } from '../lib/query/keys.ts'
 import { receiveSubAgents } from '../lib/subAgentIds.ts'
 import { conversationLifecycleAgentApi } from '../mexerica/conversation-lifecycle/agent-api.ts'
+import { triggerItemsAgentApi } from '../mexerica/trigger-editor/agent-api.ts'
 
 import type { CloudCliProvider } from '../lib/cloudCli.ts'
 import type { AgentProvider } from '../types/runtime.ts'
@@ -46,6 +47,8 @@ export const agentApi = {
   ) => window.api.agentSnoozeDecision(sessionId, requestId, teamId, until),
   agentExplainDecision: (sessionId: string, requestId: string, teamId: string | undefined) =>
     window.api.agentExplainDecision(sessionId, requestId, teamId),
+  agentExplainToolApproval: (...args: Parameters<WindowAgentApi['agentExplainToolApproval']>) =>
+    window.api.agentExplainToolApproval(...args),
   agentAnswerDecision: (
     sessionId: string,
     requestId: string,
@@ -290,10 +293,7 @@ export const agentApi = {
     window.api.agentCreateTrigger(input, teamId),
   agentRunTrigger: (triggerId: string, requestId: string, teamId?: string) =>
     window.api.agentRunTrigger(triggerId, requestId, teamId),
-  agentTriggerItems: (triggerId: string, teamId?: string) =>
-    window.api.agentTriggerItems(triggerId, teamId),
-  agentTriggerItemAgain: (triggerId: string, itemId: string, again: boolean, teamId?: string) =>
-    window.api.agentTriggerItemAgain(triggerId, itemId, again, teamId),
+  ...triggerItemsAgentApi,
   agentDeleteTrigger: (triggerId: string, teamId?: string) =>
     window.api.agentDeleteTrigger(triggerId, teamId),
 }

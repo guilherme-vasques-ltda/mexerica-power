@@ -326,6 +326,7 @@ enum LiveCallModelTests {
         check(deaf.phase == .ended("Could not open the microphone."), "an audio failure is told")
         var cut = LiveCallState()
         check(cut.dropped() == [.close(hangUp: false)] && cut.phase == .ended("The call was cut off."), "a socket that closes is a cut")
+        check(LiveCallWords.ended("lost") == "The connection to the voice service was lost and could not be restored. Call again.", "a lost voice service is told apart from a cut")
         check(LiveCallWords.ended("goodbye") == nil && LiveCallWords.ended("hangup") == nil, "a goodbye closes quietly")
         for reason in ["silence", "limit", "dropped", "provider", "key", "busy", "protocol", "server", "consent", "connection", "new_reason"] {
             check(!(LiveCallWords.ended(reason) ?? "").isEmpty, "\(reason) has words")

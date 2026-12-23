@@ -48,6 +48,8 @@ object ClockPreference {
     var format by mutableStateOf(ClockFormat.System)
         private set
     private var system24Hours by mutableStateOf(false)
+    /** How the app shows times now, for a server that writes them. */
+    val uses24Hours: Boolean get() = format.uses24Hours(system24Hours)
     private var deviceZone by mutableStateOf<ZoneId?>(null)
 
     fun install(context: Context, appearance: SharedPreferences) {

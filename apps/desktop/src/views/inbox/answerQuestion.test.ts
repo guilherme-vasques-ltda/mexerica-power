@@ -160,3 +160,16 @@ test('an Inbox dismissal leaves at once and is sent at once with its reason', ()
   assert.equal(count(), 0)
   assert.deepEqual(dismissals, [['agent', 'd1', 'team', 'dismissed', 'Not now']])
 })
+
+test("a conversation's card answers with the revision it showed, and none to a server without it", async () => {
+  const card = { toolCallId: 'r1', question: 'Send it?' }
+  const listed = { id: 'r1', question: 'Send it?' }
+
+  publish([waiting('r1')])
+  await inbox.cardAnswers('team', 'agent', [{ ...listed, revision: 2 }])({ text: 'Yes' }, card)
+  assert.deepEqual(answers.at(-1), ['agent', 'r1', 'team', { text: 'Yes', revision: 2 }])
+  await inbox.cardAnswers('team', 'agent', [{ ...listed, revision: 0 }])({ text: 'Yes' }, card)
+  assert.deepEqual(answers.at(-1), ['agent', 'r1', 'team', { text: 'Yes', revision: 0 }])
+  await inbox.cardAnswers('team', 'agent', [listed])({ text: 'Yes' }, card)
+  assert.deepEqual(answers.at(-1), ['agent', 'r1', 'team', { text: 'Yes' }])
+})

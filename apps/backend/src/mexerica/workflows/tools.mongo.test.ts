@@ -7,6 +7,7 @@ import { agentConversations } from '@/lib/agent/db/shared'
 import { agentTokenUsage } from '@/lib/agent/token-usage-db'
 import { closeDb, connectDb } from '@/lib/db'
 
+import { removeAccess, seedProject, seedTeam } from './access-test-support'
 import { defaultStageRunners, resetStageRunners, setStageRunners } from './ports'
 import { createWorkflow, startRun } from './service'
 import { setupWorkflowIndexes, workflowRuns, workflows } from './store'
@@ -65,6 +66,8 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('workflow tools', () => {
   beforeAll(async () => {
     await connectDb()
     await setupWorkflowIndexes()
+    await seedTeam(teamId, [userId])
+    await seedProject(teamId, projectId, userId)
   })
   beforeEach(async () => {
     await workflows().deleteMany({ teamId })
@@ -79,6 +82,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('workflow tools', () => {
     await workflowRuns().deleteMany({ teamId })
     await agentTokenUsage().deleteMany({ sessionId: { $in: [sessionId, otherSession] } })
     await agentConversations().deleteMany({ sessionId: { $in: [sessionId, otherSession] } })
+    await removeAccess(teamId)
     resetStageRunners()
     await closeDb()
   })

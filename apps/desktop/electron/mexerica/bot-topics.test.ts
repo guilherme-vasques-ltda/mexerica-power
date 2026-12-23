@@ -144,7 +144,7 @@ test('answers a topic decision on the topic session, naming the Bot, with only t
     'topic-3',
     'call-1',
     'bot-1',
-    { text: 'Later', questions: [{ choices: ['A'] }] },
+    { text: 'Later', questions: [{ choices: ['A'] }], revision: 0 },
   )
   assert.deepEqual(calls, [
     {
@@ -157,7 +157,7 @@ test('answers a topic decision on the topic session, naming the Bot, with only t
     {
       method: 'POST',
       route: '/agent/conversations/topic-3/decisions/call-1/answer?teamId=team-1&botTopicOf=bot-1',
-      body: { text: 'Later', questions: [{ choices: ['A'] }] },
+      body: { text: 'Later', questions: [{ choices: ['A'] }], revision: 0 },
       timeoutMs: BOT_TOPICS_TIMEOUT_MS,
     },
   ])

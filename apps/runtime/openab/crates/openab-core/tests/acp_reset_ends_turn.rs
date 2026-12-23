@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 #![cfg(target_os = "linux")]
 //! Ending a session for good (`session/close`) must end an agent that is still
 //! working: it ignores `session/cancel`, so waiting for its turn to finish
@@ -70,7 +71,15 @@ async fn pool_with_session(tmp: &Path, hung_secs: u64) -> std::sync::Arc<Session
         inherit_env: vec![],
         command_explicit: true,
     };
-    let pool = std::sync::Arc::new(SessionPool::new(config, 1, hung_secs, HashMap::new()));
+    let pool = {
+        // The pool takes its `.openab` folder from HOME once, here. Each test gives it its own:
+        // two pools on the same files break each other, and must not touch the real ones.
+        static HOME: std::sync::Mutex<()> = std::sync::Mutex::new(());
+        let _home = HOME.lock().unwrap_or_else(|e| e.into_inner());
+
+        std::env::set_var("HOME", tmp);
+        std::sync::Arc::new(SessionPool::new(config, 1, hung_secs, HashMap::new()))
+    };
 
     pool.get_or_create("acp:session", None, &[], None)
         .await

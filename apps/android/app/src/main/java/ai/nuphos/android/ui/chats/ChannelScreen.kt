@@ -182,6 +182,9 @@ fun ChannelScreen(
     val inTurn = session.agents.filter {
         store.typingIn(it.sessionId, session.channelId) && !RuntimeObservation.holdsRequest(store.agentRuntime(it.sessionId))
     }
+    val botWorking = session.agents.any { RuntimeObservation.turnActive(store.agentRuntime(it.sessionId)) }
+    androidx.compose.runtime.SideEffect { session.botWorking = botWorking }
+    ai.nuphos.android.mexerica.rewind.RewindHost(session.rewinder)
     LaunchedEffect(session, lifecycle, inTurn.map { it.sessionId }) {
         lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
             while (inTurn.map { it.sessionId } != typing.map { it.sessionId }) {
@@ -236,6 +239,16 @@ fun ChannelScreen(
     // A Bot whose computer is a paused Box its owner can resume: a post wakes it first, as on iOS (ChannelView.swift:42-50).
     val botPresence = session.agents.firstOrNull { it.sessionId == session.botId }?.presence?.state
     val ownsBot = viewerId != null && session.agents.any { it.sessionId == session.botId && it.ownerId == viewerId }
+    // Mexerica: the owner calls the Bot from its direct chat too, under the rules of iOS (ChannelView.swift, liveCallBot).
+    val liveCallBot = bot?.takeIf {
+        ai.nuphos.android.mexerica.voice.BotDirectCall.allows(
+            channelId = session.channelId, directBotId = session.botId, sessionId = it.sessionId,
+            channelTeamId = session.teamId, sessionTeamId = it.teamId, activeTeamId = teamId,
+            currentSignIn = auth.token != null && viewerId != null, consent = auth.aiAllowed, ownsChannelBot = ownsBot,
+            channelWritable = session.loaded && session.loadError == null && !session.readOnly,
+            botWritable = it.isBot && it.loaded && it.isOwner && !it.readOnly && !it.fromDevice && it.loadError == null,
+        )
+    }
     LaunchedEffect(store, session.botId, botPresence) {
         if (session.botId != null && botPresence != null) store.refreshRuntimeDevices()
     }
@@ -299,7 +312,9 @@ fun ChannelScreen(
                 )
                 BotRuntimeCard(session, shown, quotas, onSwitchAgent = { close(); switchingBot = shown })
                 ai.nuphos.android.mexerica.whatsapp.WhatsappBotCard(session.teamId, shown.sessionId, auth.token!!, shown.loaded && shown.loadError == null && shown.isOwner)
+                ai.nuphos.android.mexerica.planstatus.PlanStatusCard(session.teamId, shown.sessionId, auth.token!!, shown.loaded && shown.loadError == null && shown.isOwner)
                 ai.nuphos.android.mexerica.bottools.BotToolsCard(shown.sessionId, auth.token!!, shown.loaded && shown.loadError == null && shown.isOwner)
+                ai.nuphos.android.mexerica.botinitiative.BotInitiativeCard(shown.sessionId, auth.token!!, shown.loaded && shown.loadError == null && shown.isOwner)
             },
             access = {
                 BotAccessCard(shown)
@@ -467,6 +482,7 @@ fun ChannelScreen(
                     if (own && auth.aiAllowed) ai.nuphos.android.ui.chat.SwitchRuntimeButton { switchingBot = bot }
                 }
             }
+            ai.nuphos.android.mexerica.turnpause.ChannelTurnPauses(session, auth.token, inTurn.map { it.sessionId })
             if (writable) session.replying?.let { ReplyChip(it) { session.replying = null } }
             if (writable && onboarding != null && onboarding.teamId == session.teamId && onboarding.connectorKeys.isNotEmpty()) {
                 OnboardingConnectorActions(onboarding, store, checkNotNull(ai.nuphos.android.ui.LocalConnectorsStore.current), auth.token.orEmpty()) { submission ->
@@ -480,10 +496,17 @@ fun ChannelScreen(
                 }
             }
             ChannelComposer(session, writable && session.wakingPostId == null && !session.wakeFailed,
-                waking = bot?.runtimeId?.takeIf { pausedBox != null }?.let { ChannelSession.BoxWake(it) })
+                waking = bot?.runtimeId?.takeIf { pausedBox != null }?.let { ChannelSession.BoxWake(it) },
+                // What else waits for the person comes before suggested replies.
+                repliesFree = writable && ownsBot && session.agents.size == 1 && !wakeShown && session.questions.isEmpty() &&
+                    session.replying == null && fallbackBot == null &&
+                    !RuntimeObservation.holdsRequest(store.agentRuntime(session.botId.orEmpty())),
+                botWorking = typing.isNotEmpty() || inTurn.isNotEmpty() || RuntimeObservation.turnActive(store.agentRuntime(session.botId.orEmpty())),
+                liveCall = liveCallBot?.let { { ai.nuphos.android.mexerica.voice.LiveCallButton(it) } })
         }
         }
     }
+    liveCallBot?.let { key(it) { ai.nuphos.android.mexerica.voice.LiveCallHost(it) } }
     val entity = shownEntity
     if (entity != null && auth.token != null) {
         val bot = entity.sessionId
@@ -966,7 +989,8 @@ internal fun ChannelTranscript(session: ChannelSession, items: List<ChannelItem>
         val inRun = if (wide) 8.dp else 6.dp
         val around = AroundPost(reactions = { session.reactionDrafts.shown(it.id, it.reactions) },
             sendingFiles = { it.sending && !session.sendingAttachments[it.id].isNullOrEmpty() },
-            wakeLine = { session.showsWakeLine(it.id) })
+            wakeLine = { session.showsWakeLine(it.id) },
+            rewound = { session.rewinder.after(it.id).isNotEmpty() })
         LazyColumn(Modifier.fillMaxSize().testTag("channel-transcript"), state = state, reverseLayout = true,
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             item(key = "typing") { Box(Modifier.widthIn(max = READABLE_WIDTH).fillMaxWidth()) { TypingSlot(typing, gap, workOf, fallback = typingFallback) } }
@@ -1029,7 +1053,8 @@ private val WIDE_SCREEN = 600.dp
 /** What shows around a post besides what it holds: the reactions on screen, files it is still sending, and the wake line above it. */
 internal class AroundPost(val reactions: (ChannelPost) -> List<MessageReaction> = { it.reactions },
                           val sendingFiles: (ChannelPost) -> Boolean = { false },
-                          val wakeLine: (ChannelPost) -> Boolean = { false })
+                          val wakeLine: (ChannelPost) -> Boolean = { false },
+                          val rewound: (ChannelPost) -> Boolean = { false })
 
 /**
  * The space under a transcript row, given the newer row below it, the space where the sender changes and the
@@ -1051,7 +1076,7 @@ internal fun bubblesMeet(row: ChannelItem?, newer: ChannelItem?, around: AroundP
     if (!sameRun(row, newer)) return false
     val above = (row as ChannelItem.Post).post
     val below = (newer as ChannelItem.Post).post
-    return above.bubbled && below.bubbled && above.downloads.isEmpty() && above.refs.isEmpty() && around.reactions(above).isEmpty() &&
+    return above.bubbled && below.bubbled && above.downloads.isEmpty() && above.refs.isEmpty() && around.reactions(above).isEmpty() && !around.rewound(above) &&
         below.uploads.isEmpty() && !around.sendingFiles(above) && !around.sendingFiles(below) && !around.wakeLine(below)
 }
 
@@ -1107,6 +1132,7 @@ private fun PostRow(session: ChannelSession, post: ChannelPost, first: Boolean, 
                     onClick = { menu = false; selecting = true }, modifier = Modifier.testTag("post-select-text"))
                 if (post.text.isNotEmpty()) DropdownMenuItem(text = { Text(stringResource(R.string.chats_copy)) }, leadingIcon = { Icon(Icons.Outlined.ContentCopy, null) },
                     onClick = { menu = false; clipboard.setText(AnnotatedString(post.text)) })
+                if (post.isAgent) ai.nuphos.android.mexerica.rewind.RewindMenuItem(session.rewinder, post.id) { menu = false }
             }
             // Name 12 medium in the body color; the Bot tag 10 medium, muted, as iOS (ChannelView.swift:742-761).
             if (first && !mine) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -1166,6 +1192,7 @@ private fun PostRow(session: ChannelSession, post: ChannelPost, first: Boolean, 
                 // Picking one the viewer already gave keeps it: the chip takes it back.
                 if (reactions.none { it.emoji == emoji && it.reactedBy(viewer) }) setReaction(emoji, true)
             }, onDismiss = { picking = false })
+            ai.nuphos.android.mexerica.rewind.RewindNotice(session.rewinder, post.id)
         }
         if (!mine) Spacer(Modifier.width(48.dp))
     }
@@ -1422,7 +1449,8 @@ internal fun TypingDots(modifier: Modifier = Modifier, size: androidx.compose.ui
 
 /** The conversation composer, posting to the chat: photos, files, paste and dictation work as there. */
 @Composable
-private fun ChannelComposer(session: ChannelSession, writable: Boolean, waking: ChannelSession.BoxWake? = null) {
+private fun ChannelComposer(session: ChannelSession, writable: Boolean, waking: ChannelSession.BoxWake? = null, repliesFree: Boolean = false, botWorking: Boolean = false,
+    liveCall: (@Composable () -> Unit)? = null) {
     val context = androidx.compose.ui.platform.LocalContext.current.applicationContext
     val store = LocalAgentStore.current
     val auth = LocalAuthSession.current
@@ -1432,6 +1460,11 @@ private fun ChannelComposer(session: ChannelSession, writable: Boolean, waking: 
         account?.let { auth.composerDrafts.bind(it, session.teamId, ai.nuphos.android.session.ComposerDrafts.Destination.Chat(session.channelId),
             AiAccess.bind(auth.token.orEmpty())) }
     }
+    val token = auth.token.orEmpty()
+    val repliesApi = remember(token) { ai.nuphos.android.mexerica.nextprompt.ReplySuggestionsApi(token) }
+    val replyOffer = ai.nuphos.android.mexerica.nextprompt.rememberReplyOffer(account, session.teamId, session.channelId, session.posts,
+        repliesFree && ai.nuphos.android.mexerica.nextprompt.NextPromptPreference.shows(context, account) && token.isNotEmpty() && auth.aiAllowed && store.selectedTeam?.id == session.teamId, botWorking, repliesApi)
+    var dismissedReplies by remember(session) { mutableStateOf<String?>(null) }
     session.sendError?.let { message ->
         AlertDialog(onDismissRequest = { session.sendError = null }, title = { Text(stringResource(R.string.chats_send_failed_title)) },
             text = { Text(message) }, confirmButton = { TextButton(onClick = { session.sendError = null }) { Text(stringResource(R.string.chats_ok)) } })
@@ -1477,6 +1510,15 @@ private fun ChannelComposer(session: ChannelSession, writable: Boolean, waking: 
         placeholder = stringResource(R.string.chats_message_placeholder, session.title),
         // Choosing to reply raises the keyboard.
         focusRequest = session.replyRequests,
+        replies = replyOffer?.takeIf { it.messageId != dismissedReplies }?.let { offer ->
+            { fill ->
+                ai.nuphos.android.mexerica.nextprompt.ReplyControls(offer,
+                    onUse = { text -> fill(text).also { if (it) dismissedReplies = offer.messageId } },
+                    onDismiss = { dismissedReplies = offer.messageId },
+                    setEnabled = { on -> account != null && ai.nuphos.android.mexerica.nextprompt.ReplySuggestions.set(account, on, repliesApi) })
+            }
+        },
+        liveCall = liveCall,
     )
 }
 

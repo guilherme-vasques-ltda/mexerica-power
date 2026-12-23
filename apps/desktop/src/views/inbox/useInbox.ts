@@ -3,11 +3,12 @@ import { useEffect, useRef, useSyncExternalStore } from 'react'
 
 import { parseAtlasError } from '../../api/errors.ts'
 import { api } from '../../api.ts'
-import { cardReplyId } from '../../components/agent/panel/replyTarget.ts'
+import { cardReplyId, matchInputRequest } from '../../components/agent/panel/replyTarget.ts'
 import { useAgentSessions } from '../../components/sidebar/agentSessions.ts'
 import { useAgentAvatarPicks, isBotRow } from '../../lib/agentAvatarChoices.ts'
 import { useAgentRuntimeStates } from '../../lib/agentRuntimeStates.ts'
 import { refreshInputRequests } from '../../lib/inputRequestRefresh.ts'
+import { atRevision } from '../../mexerica/decision-revision.ts'
 import { localizedServerError } from '../../mexerica/serverErrors.ts'
 
 import { answeredIn, inboxCount } from './inboxItems.ts'
@@ -70,6 +71,7 @@ export function answeringInbox<T>(requestId: string | undefined, send: Promise<T
     },
     (error: unknown) => {
       answered.delete(requestId)
+      refreshInputRequests()
       // The server's own words, not the IPC wrapper and sentinel around them.
       const { code, message } = parseAtlasError(error)
 
@@ -206,7 +208,12 @@ export function cardAnswers(
   questions: readonly ReplyQuestion[] | undefined,
 ) {
   return (answer: DecisionAnswer, card: DecisionCardRef) =>
-    answerDecision(teamId, sessionId, cardReplyId(card, questions), answer)
+    answerDecision(
+      teamId,
+      sessionId,
+      cardReplyId(card, questions),
+      atRevision(answer, questions && matchInputRequest(card, questions)),
+    )
 }
 
 /** Why the last answer to this question failed, until it is answered again. */

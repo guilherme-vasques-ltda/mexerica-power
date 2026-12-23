@@ -136,7 +136,7 @@ private fun androidx.compose.foundation.layout.RowScope.Segment(label: String, s
 private fun AgendaPage(home: MexericaHome, bots: List<AgentConversation>, openConversation: (String) -> Unit) {
     val teamId = home.teamId ?: return
     val zone = remember { ZoneId.systemDefault() }
-    val locale = LocalConfiguration.current.locales[0] ?: Locale.getDefault()
+    val locale = LocalConfiguration.current.locales[0]
     val today = LocalDate.now(zone)
     var view by rememberSaveable { mutableStateOf(AgendaView.Month) }
     var day by rememberSaveable { mutableStateOf(today) }
@@ -343,7 +343,7 @@ private fun AutomationRow(automation: CalendarAutomation?, bot: AgentConversatio
 @Composable
 private fun timeColumnWidth(): Dp {
     val style = MaterialTheme.typography.bodyMedium
-    val locale = LocalConfiguration.current.locales[0] ?: Locale.getDefault()
+    val locale = LocalConfiguration.current.locales[0]
     val measurer = rememberTextMeasurer()
     val density = LocalDensity.current
     return remember(locale, style, density) {
@@ -367,7 +367,7 @@ private fun ruleText(automation: CalendarAutomation): String? {
         join = stringResource(R.string.mexerica_home_rule_join),
         joinLast = stringResource(R.string.mexerica_home_rule_join_last),
     )
-    val locale = LocalConfiguration.current.locales[0] ?: Locale.getDefault()
+    val locale = LocalConfiguration.current.locales[0]
     val zone = remember { ZoneId.systemDefault() }
     val rule = remember(automation.cronExpression, automation.timeZone, zone) {
         AutomationRule.parse(automation.cronExpression, automation.timeZone, zone, LocalDate.now(zone))

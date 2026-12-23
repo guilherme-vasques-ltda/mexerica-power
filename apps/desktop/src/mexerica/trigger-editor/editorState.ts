@@ -34,6 +34,9 @@ export function stopPointLines(text: string): string[] {
   return [...points.values()]
 }
 
+/** An older server does not say how the automation notifies, so the switch stays out. */
+export const canEditNotifyMode = (trigger: AgentTrigger) => trigger.notifyMode !== undefined
+
 export function initialTriggerDraft(trigger: AgentTrigger) {
   const seconds = trigger.timeoutSeconds
 
@@ -48,6 +51,7 @@ export function initialTriggerDraft(trigger: AgentTrigger) {
     customSeconds: seconds == null ? '' : String(seconds),
     stopPoints: (trigger.stopPoints ?? []).join('\n'),
     itemJobs: trigger.itemJobs ?? false,
+    newsOnly: trigger.notifyMode === 'news',
   }
 }
 
@@ -122,6 +126,8 @@ export function triggerEditPatch(
   }
   if (canEditItemJobs(trigger) && draft.itemJobs !== before.itemJobs)
     patch.itemJobs = draft.itemJobs
+  if (canEditNotifyMode(trigger) && draft.newsOnly !== before.newsOnly)
+    patch.notifyMode = draft.newsOnly ? 'news' : 'always'
 
   return { patch }
 }

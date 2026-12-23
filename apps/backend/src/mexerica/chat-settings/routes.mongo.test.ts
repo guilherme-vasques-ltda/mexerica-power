@@ -152,6 +152,13 @@ describe.skipIf(!mongoEnabled)('settings changed from the chat, through the real
     expect(await title()).toBe('Raced name')
   })
 
+  test('the index that lets one change per setting run at a time is there', async () => {
+    const indexes = await db().collection('mexerica_chat_setting_proposals').indexes()
+
+    expect(indexes).toHaveLength(3)
+    expect(indexes.find((index) => index.key.running)).toMatchObject({ unique: true })
+  })
+
   test('two proposals for the same name racing: only one is written', async () => {
     const first = await propose('Name A', 'card-4')
     const second = await propose('Name B', 'card-5')

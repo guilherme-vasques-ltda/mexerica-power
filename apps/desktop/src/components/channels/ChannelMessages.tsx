@@ -5,12 +5,12 @@ import { Fragment, useCallback, useMemo, useState } from 'react'
 import { useStableCallback } from '../../hooks/useStableCallback'
 import { t } from '../../i18n'
 import { showBotTrigger } from '../../lib/botDetailsPanel'
+import { usePostMarks } from '../../mexerica/chat/rewind/usePostMarks'
 import { useClockPresentation } from '../../mexerica/clock-format/preference'
 import { readableRefText } from '../../mexerica/entity-refs/text'
-import { replyMarkItems } from '../../mexerica/mark-unread/actions'
 import { UnreadFromHere } from '../../mexerica/mark-unread/UnreadFromHere'
 import { PassedTurnLine } from '../../mexerica/guest-bot/GuestBot'
-import { passedTurnAt } from '../../mexerica/guest-bot/passedTurn'
+import { guestFailureRows } from '../../mexerica/guest-bot/guestFailure'
 import { useTakeHome } from '../../mexerica/notebooks/useTakeHome'
 import { useChannelLocalVideo } from '../../mexerica/video-attachments/useChannelLocalVideo'
 import { copyTransferImage } from '../agent/panel/copyTransferImage'
@@ -43,11 +43,8 @@ import type { PostMenu } from './postMenu'
 import type { MouseEvent as ReactMouseEvent, ReactNode } from 'react'
 
 /** Who posted: the sender's id, so consecutive posts from one sender form a run. */
-function senderOf(message: AgentPersistedMessage): string | undefined {
-  const metadata = parseMessageMetadata(message.metadata)
-
-  return metadata?.sender.id
-}
+const senderOf = (message: AgentPersistedMessage) =>
+  parseMessageMetadata(message.metadata)?.sender.id
 
 /** A line from the chat itself: its loop guard paused agents. */
 function Notice({ event }: { event: AgentTimelineEvent }) {
@@ -196,6 +193,7 @@ export function ChannelMessages({
     ? postMenuItems({ ...menu, takeHome: takeHome(menu.messageId) }, onReply)
     : []
   const { from, showEarlier } = useRecentPosts(messages, channelId)
+  const marks = usePostMarks(channelId, viewerId)
   const handleReply = useStableCallback((message: AgentPersistedMessage) => {
     const reply = replyTo(message)
 
@@ -210,7 +208,7 @@ export function ChannelMessages({
         x: event.clientX,
         y: event.clientY,
         messageId: message.id,
-        marking: replyMarkItems(channelId, message.id, senderOf(message) === viewerId),
+        marking: marks.menuItems(message),
         selection,
         text: readableRefText(textOf(message)),
         ...(reply ? { reply } : {}),
@@ -238,7 +236,7 @@ export function ChannelMessages({
               </div>
             )}
             <UnreadFromHere sessionId={channelId} messageId={message.id} />
-            <PassedTurnLine bot={passedTurnAt(messages, i)} />
+            <PassedTurnLine messages={messages} index={i} />
             <div style={isLast ? undefined : DEFERRED_MESSAGE_STYLE}>
               <ChannelMessage
                 message={message}
@@ -255,6 +253,7 @@ export function ChannelMessages({
               />
               {localVideo(message.id, senderOf(message))}
             </div>
+            {marks.notice(message.id)}
           </>
         ),
       }
@@ -267,6 +266,7 @@ export function ChannelMessages({
         key: `event-${event.kind}-${event.at}`,
         node: <Notice event={event} />,
       })),
+    ...guestFailureRows(events, agents),
     ...extraRows,
   ].sort((a, b) => a.at - b.at)
 
@@ -283,7 +283,7 @@ export function ChannelMessages({
       {rows.map((row) => (
         <Fragment key={row.key}>{row.node}</Fragment>
       ))}
-      <Typing agents={agents} channelId={channelId} fallbackBot={fallbackBot} />
+      <Typing {...{ agents, channelId, fallbackBot, messages }} canReply={Boolean(onReply)} />
       {sheet && (
         <EntitySheet
           teamId={teamId}
