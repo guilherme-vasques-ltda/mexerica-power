@@ -263,7 +263,9 @@ describe('host whatsapp service (MEP-397)', () => {
       notices: {
         forgotten: async () => [],
         cleanRetired: async () => undefined,
-        expire: async (...args: unknown[]) => void expired.push(args),
+        expire: async (...args: unknown[]) => {
+          expired.push(args)
+        },
       } as never,
       botAlive: async () => true,
     })
@@ -271,7 +273,11 @@ describe('host whatsapp service (MEP-397)', () => {
     svc.clientFor = async () =>
       ({
         features: new Set([FORGET_FEATURE]),
-        request: async (method: string) => void asked.push(method),
+        request: async (method: string) => {
+          asked.push(method)
+
+          return {}
+        },
       }) as never
     await svc.sweep()
     expect(expired).toEqual([])

@@ -58,17 +58,17 @@ test('a slow database is asked once at a time, so one owner never takes both pla
 }, 15_000)
 
 test('a database that never answers is asked again, so the queue does not stop for good', async () => {
-  let asked = 0
+  const asked: number[] = []
   const stop = worker(() => {
-    asked++
+    asked.push(Date.now())
 
     return never
   }, 50)
 
   try {
-    for (let tries = 0; asked < 2 && tries < 200; tries++) await Bun.sleep(40)
+    for (let tries = 0; asked.length < 2 && tries < 200; tries++) await Bun.sleep(40)
   } finally {
     stop()
   }
-  expect(asked).toBeGreaterThan(1)
+  expect(asked.length).toBeGreaterThan(1)
 }, 15_000)

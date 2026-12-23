@@ -338,6 +338,9 @@ describe('WhatsApp routes', () => {
     const kept = async () => (await call('GET', base)).body.settings
 
     expect(await kept()).toMatchObject({ retentionDays: 30, retentionChosen: false })
+    expect(
+      (await call('PATCH', `${base}/settings`, 'owner', { power: 'view' })).body.settings,
+    ).toMatchObject({ retentionChosen: false })
     await call('PATCH', `${base}/settings`, 'owner', { retentionDays: 30 })
     expect(await kept()).toMatchObject({ retentionDays: 30, retentionChosen: true })
   })
