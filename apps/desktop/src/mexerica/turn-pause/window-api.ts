@@ -1,4 +1,5 @@
 import type {
+  AwayBot,
   ChatTurnPause,
   PauseAction,
   PauseActionResult,
@@ -10,7 +11,7 @@ import type {
 export type TurnPauseWindowApi = {
   mexericaTurnPauseCapabilities(): Promise<TurnPauseCapabilities>
   mexericaTurnPause(sessionId: string, teamId?: string): Promise<TurnPause | null>
-  mexericaChatTurnPauses(chatId: string, teamId?: string): Promise<ChatTurnPause[]>
+  mexericaChatTurnPauses(chatId: string, teamId?: string): Promise<(ChatTurnPause | AwayBot)[]>
   mexericaAnswerTurnPause(
     sessionId: string,
     pauseId: string,

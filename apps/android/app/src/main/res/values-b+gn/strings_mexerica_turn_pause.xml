@@ -6,6 +6,7 @@
     <string name="mexerica_turn_pause_label">Pe bot opyta ha oikotevẽ ndéve</string>
     <string name="mexerica_turn_pause_nothing_lost">Mba’eve ndojepeve’ẽi. Eiporavo mba’épa oikóta.</string>
     <string name="mexerica_turn_pause_others_decide">Pe oñangarekóva ko Bot rehe oporavo. Peteĩ mensáje pyahu nde hegui omoku’ejey avei chupe.</string>
+    <string name="mexerica_turn_pause_away">Ko Bot opyta sapy’a. Ombohováita ou jey vove.</string>
     <string name="mexerica_turn_pause_pick">Eiporavo pe Bot ojapóva ko tembiapo</string>
     <string name="mexerica_turn_pause_back">Ojevy jey</string>
     <string name="mexerica_turn_pause_continue">Esegíkena</string>

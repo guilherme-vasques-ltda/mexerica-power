@@ -2,6 +2,7 @@
 // it is in. Rewinding the 1:1 takes out of it only the turns that were about that chat; what
 // teammates said in a group stays. When the two cannot be told apart, nothing is rewound.
 import { agentConversations, agentMessages } from '@/lib/agent/db/shared'
+import { parseMessageMetadata } from '@/lib/agent/message-metadata'
 import { AppError } from '@/lib/errors'
 
 import type { AgentConversation, AgentMessage } from '@/lib/agent/db/shared'
@@ -61,6 +62,21 @@ async function namesAnotherChat(said: string, chatId: string, session: ClientSes
   )
 }
 
+/** Whether someone other than the owner spoke in the turn, as in the Bot's own conversation. */
+function heardSomeoneElse(turn: Turn, ownerId: string): boolean {
+  const said = turn.messages.flatMap(({ metadata, parts }) => [
+    metadata,
+    ...parts.map((part) => (part as { data?: { metadata?: unknown } }).data?.metadata),
+  ])
+
+  return said.some((metadata) => {
+    const sender = parseMessageMetadata(metadata)?.sender
+    const person = sender?.type === 'user' ? sender.id : sender?.onBehalfOf?.id
+
+    return person !== undefined && person !== ownerId
+  })
+}
+
 /**
  * The messages of the Bot's memory that came from this chat after `anchor`, one of the Bot's posts
  * there. Every wake, steer, read and post names its chat by id, so a turn is of the chats it names.
@@ -83,7 +99,8 @@ export async function turnsOfChatAfter(
     // The turn that wrote the reply stays whole.
     if (startedAt <= anchor.createdAt) break
     // Nothing opened it, so nothing says whether it began before the reply.
-    if (turn.autonomous || (await namesAnotherChat(said, chat.sessionId, session))) throw mixed()
+    if (turn.autonomous || heardSomeoneElse(turn, bot.userId)) throw mixed()
+    if (await namesAnotherChat(said, chat.sessionId, session)) throw mixed()
     ids.push(...turn.messages.map(({ messageId }) => messageId))
     firstStart = startedAt
   }

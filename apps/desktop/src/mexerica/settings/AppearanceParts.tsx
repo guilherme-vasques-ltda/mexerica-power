@@ -8,6 +8,7 @@ import { useBrief } from '../berga/useBrief'
 import { NoticeSilenceRow } from '../notice-silence/NoticeSilenceRow'
 import { useNoticeSilence } from '../notice-silence/useNoticeSilence'
 import { NextPromptPreference } from '../next-prompt/NextPromptPreference'
+import { ReplySuggestionsPreference } from '../next-prompt/ReplySuggestionsPreference'
 import { BotReactionsSection } from '../reactions/BotReactionsSection'
 import { BOT_REACTIONS_SECTION } from '../reactions/settings-nav'
 import { TurnChangesPreference } from '../turn-changes/TurnChangesPreference'
@@ -79,6 +80,7 @@ export function AppearanceWithParts({
         <ActivityDetailPreference />
         <WaitingTipsPreference />
         <NextPromptPreference />
+        <ReplySuggestionsPreference teamId={teamId} />
         <WindowCapturePreference />
         <BotFixPreference />
         <PromptLinkPreference />
