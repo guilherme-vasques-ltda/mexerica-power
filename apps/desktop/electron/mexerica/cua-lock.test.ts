@@ -99,6 +99,7 @@ const seen = (
   elements: new Map(Object.entries(elements)),
   complete: true,
   noFocus: false,
+  uncut: false,
   ...facts,
 })
 const editor = { pid: 7, bundleId: 'com.apple.TextEdit', name: 'TextEdit', title: 'nota.txt' }
@@ -283,6 +284,11 @@ test('a program that carries a terminal takes no input, whatever the system call
       'Sublime Text',
       'Royal TSX',
       'mstsc.exe',
+      'TeamViewer_Desktop.exe',
+      'VNC Viewer',
+      'python3.13',
+      'WindowsTerminalPreview',
+      'Windsurf - Next',
       'Windows App',
     ],
   ])
@@ -308,6 +314,27 @@ test('a filtered or cut read never says the app has no focus to tell', () => {
   assert.equal(seenWindow(facts, false, 'win32').noFocus, false)
   assert.equal(seenWindow({ ...facts, truncated: true }, true, 'win32').noFocus, false)
   assert.equal(seenWindow(facts, true, 'darwin').noFocus, false)
+})
+
+test('on a Mac, whose driver never says complete, a whole read is enough for a point', () => {
+  const facts = {
+    elements_complete: false,
+    elements: [{ element_token: 's1:1', role: 'AXButton' }],
+  }
+  const click = (window: SeenWindow) => judge('click', { x: 5, y: 5 }, window)
+  const password = { element_token: 's1:2', role: 'AXTextField', subrole: 'AXSecureTextField' }
+
+  assert.equal(click(seenWindow(facts, true, 'darwin')), undefined)
+  assert.match(click(seenWindow(facts, false, 'darwin')) ?? '', /get_window_state/)
+  assert.match(
+    click(seenWindow({ ...facts, truncated: true }, true, 'darwin')) ?? '',
+    /get_window_state/,
+  )
+  assert.match(click(seenWindow(facts, true, 'win32')) ?? '', /get_window_state/)
+  assert.match(
+    click(seenWindow({ ...facts, elements: [...facts.elements, password] }, true, 'darwin')) ?? '',
+    /element_token/,
+  )
 })
 
 test('on Windows cmd is the Windows key', () => {
