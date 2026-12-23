@@ -10,6 +10,7 @@ import type { BridgeMediaRef } from './bridge-media'
 import type { TranscriptionJob } from './jobs'
 import type { SignedUpload } from './mamute'
 import type { MediaFile } from './media-source'
+import type { WorkerDeps } from './worker-deps'
 import type { Upstream } from '@/mexerica/voice/keys'
 import type { BridgeClient } from '@/mexerica/whatsapp/bridge-client'
 import type { TranscriptTarget } from '@/mexerica/whatsapp/inbox-transcript'
@@ -194,7 +195,7 @@ export async function senderFor(
   deps: {
     settings: () => { uploadHosts: readonly string[]; maxFileBytes: number }
     stored?: (target: TranscriptTarget, since: Date) => Promise<StoredMediaSource | null>
-    bridge: () => Pick<BridgeClient, 'request' | 'features'> | null
+    bridge: WorkerDeps['bridge']
     upstream?: Upstream
   },
   job: Pick<TranscriptionJob, 'botId' | 'generation' | 'createdAt'>,
@@ -207,7 +208,7 @@ export async function senderFor(
   if (source?.kind === 'file') return storedSender(source, settings.uploadHosts, deps.upstream)
   if (source?.kind === 'wait') return 'wait'
   // Not saved: the bridge may still hold the media; if the storage took it, the bridge says gone.
-  const bridge = deps.bridge()
+  const bridge = await deps.bridge(job.botId)
   const media = {
     account: job.botId,
     generation: job.generation,

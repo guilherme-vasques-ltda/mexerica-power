@@ -12,7 +12,7 @@ import { checkTurnTokens } from '@/mexerica/loops/advance'
 import { parseVerdictRecord } from '@/mexerica/loops/verdict'
 
 import { getWorkflowRun } from './management'
-import { MAX_INPUT, MAX_OUTPUT } from './policy'
+import { MAX_INPUT, MAX_OUTPUT, STAGE_REPORT_TOOL } from './policy'
 import { reportAgentResult, startRun } from './service'
 import { workflows } from './store'
 
@@ -23,7 +23,7 @@ import type {
 } from '@/lib/claude-code-preview/preview-tool-context'
 import type { ToolHandler } from '@/lib/mcp/protocol'
 
-export const STAGE_REPORT_TOOL = 'workflow_stage_report'
+export { STAGE_REPORT_TOOL } from './policy'
 export const START_TOOL = 'workflow_start'
 
 const reportSchema = z.object({

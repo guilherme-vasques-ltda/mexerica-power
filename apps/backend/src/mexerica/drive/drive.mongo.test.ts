@@ -35,6 +35,7 @@ import {
 } from '../bot-storage/store'
 import { purgeExpiredTrash } from '../bot-storage/trash'
 
+import { DEFAULT_FOLDERS } from './default-folders'
 import { createBotDocument, editBotDocument, listBotDocuments, readBotDocument } from './service'
 import { documents, sweepStagedDocuments } from './storage'
 import { internalBot, internalChannel } from './turn-audience'
@@ -878,7 +879,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Drive on MongoDB', () => {
     expect(await json<Record<string, unknown>>(call(editor, files))).toEqual({
       canWrite: true,
       files: [],
-      folders: [],
+      folders: DEFAULT_FOLDERS.en,
     })
     for (const prefix of [files, `${base}/mexerica-storage/files`]) {
       const path = `${prefix}/${revision._id}`
@@ -907,7 +908,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Drive on MongoDB', () => {
     expect(await json<Record<string, unknown>>(call(owner, files))).toEqual({
       canWrite: true,
       files: [],
-      folders: [],
+      folders: DEFAULT_FOLDERS.en,
     })
     await rejects(call(owner, `${path}/download`), 404, 'not_found')
     await rejects(call(owner, `${path}/trash`, 'POST'), 404, 'not_found')

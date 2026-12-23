@@ -56,6 +56,7 @@ import { createPluginRoutes, requirePerson, startPluginWorker } from '@/mexerica
 import { createPrivateRoomRoutes } from '@/mexerica/private-rooms/routes'
 import { persistedMessageToUiMessage } from '@/routes/mcp/transcript'
 import { startMessageSearchBackfill, stopMessageSearchBackfill } from '@/mexerica/search/backfill'
+import { startPdfReading, stopPdfReading } from '@/mexerica/search/pdf-queue'
 import { createMessageSearchRoutes } from '@/mexerica/search/routes'
 import { startGmailReviewSweep } from '@/mexerica/gmail-review-live'
 import { startGoogleRevocationSweep } from '@/mexerica/google-direct-revocations'
@@ -70,6 +71,8 @@ import { installPauseEnded } from '@/mexerica/turn-pause/ended'
 import { UPSTREAM_TELEGRAM_ENABLED } from '@/mexerica/upstream-telegram'
 import { UPSTREAM_WHATSAPP_ENABLED } from '@/mexerica/upstream-whatsapp'
 import { createVaultEntryRoutes } from '@/mexerica/vault-entries/routes'
+import { createOutsideCheckRoutes } from '@/mexerica/outside-check/routes'
+import { outsideCheckRouteDeps } from '@/mexerica/outside-check/wiring'
 import { createImageRoutes } from '@/mexerica/images/routes'
 import { imageRouteDeps, startImageSweep } from '@/mexerica/images/wiring'
 import { createResearchRoutes } from '@/mexerica/research/routes'
@@ -116,6 +119,7 @@ import { linearAppRoutes } from '@/routes/linear-app'
 import { mcp } from '@/routes/mcp'
 import { meetingsRoutes } from '@/routes/meetings'
 import { createAreaPreferenceRoutes } from '@/routes/mexerica-areas'
+import { createSilenceRoutes } from '@/routes/mexerica-silence'
 import { oauthRoutes } from '@/routes/oauth'
 import { personalCredentialRoutes } from '@/routes/personal-credentials'
 import { plaudAppRoutes } from '@/routes/plaud-app'
@@ -230,10 +234,12 @@ app.route(
 )
 app.route('/mexerica-voice', createMexericaVoiceRoutes())
 app.route('/mexerica-research', createResearchRoutes(researchRouteDeps(), requireAuth))
+app.route('/mexerica-outside-check', createOutsideCheckRoutes(outsideCheckRouteDeps(), requireAuth))
 app.route('/mexerica-images', createImageRoutes(imageRouteDeps(), requireAuth))
 app.route('/mexerica-storage', createBotStorageObjectRoutes())
 app.route('/mexerica-private', createPrivateRoomRoutes())
 app.route('/mexerica-areas', createAreaPreferenceRoutes())
+app.route('/mexerica-silence', createSilenceRoutes())
 app.route('/mexerica-vault', createVaultEntryRoutes())
 app.route(OPENAI_ASYNC_PATH, createOpenAIAsyncRoutes(requireAuth))
 app.route(
@@ -347,6 +353,7 @@ export async function startMexericaJobs(): Promise<void> {
   stopIdleBoxSweep = startIdleBoxSweep()
   stopModelCatalogRefresh = startModelCatalogRefresh()
   startMessageSearchBackfill()
+  startPdfReading()
   startConversationFileMoveSweep()
   stopImageSweep ??= startImageSweep()
 }
@@ -365,6 +372,7 @@ export async function stopMexericaJobs(): Promise<void> {
   stopModelCatalogRefresh?.()
   await Promise.allSettled([
     stopMessageSearchBackfill(),
+    stopPdfReading(),
     stopSlackDecisionReconcileSweep?.(),
     stopAutopilotScheduler(),
   ])

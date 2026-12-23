@@ -17,6 +17,8 @@ import { ACTION_APPROVAL_SECTION } from '../approval-default/mode.ts'
 import { BERGA_NAME } from '../berga/name.ts'
 import { STORAGE_CONNECT_ANCHOR } from '../files/settings-link.ts'
 import { MEMORY_SETTINGS_SECTION, resolveMemorySettings } from '../memory-center/settings-route.ts'
+import { OUTSIDE_CHECK_SECTION } from '../outside-check/settings-nav.ts'
+import { isMac } from '../../lib/platform.ts'
 import { BOT_REACTIONS_SECTION } from '../reactions/settings-nav.ts'
 import { desktopBridge, SKYBERGA_SECTION } from '../skyberga/desktop-bridge.ts'
 
@@ -66,6 +68,8 @@ export type SettingsOffers = {
   /** The server lets other apps read the person's Bots, or one still does. */
   connectedApps?: boolean
   teamChatSettings?: boolean
+  /** The server keeps when the person silenced their notices. */
+  silence?: boolean
 }
 
 /** The one Settings screen (MEP-494): every section in plain words, in this order. */
@@ -110,6 +114,7 @@ const LAYOUT: { title: string; keys: string[] }[] = [
       CONNECTED_APPS_SECTION,
       'account.vault',
       'device.privacy',
+      OUTSIDE_CHECK_SECTION,
       ACTION_APPROVAL_SECTION,
       APPROVALS_SECTION,
     ],
@@ -144,15 +149,6 @@ const KEYWORDS: Partial<Record<string, string[]>> = {
     t('What the Bot changed'),
     t('Shows what the Bot changed in each task.'),
     t('Technical activity'),
-  ],
-  [NOTICES_SECTION]: [
-    t('Focus'),
-    t('Quiet hours'),
-    t('Daily summary'),
-    t('Time zone'),
-    t('Sources Berga may read for notices'),
-    t('Notice settings'),
-    BERGA_NAME,
   ],
   'preferences.localSetup': [t('My preferences')],
   [FILES_SECTION]: [
@@ -219,6 +215,8 @@ const KEYWORDS: Partial<Record<string, string[]>> = {
     t('Workspace folder'),
     t('Prevent Mac auto-sleep'),
     t('Protect against low memory'),
+    t('Token usage'),
+    t('Tell me when my use is far above my normal'),
     'vCPU',
   ],
   'device.updates': [
@@ -243,15 +241,38 @@ function withoutAccents(words: string[]): string[] {
   return [...new Set([...words, ...plain].filter(Boolean))]
 }
 
+const BERGA_NOTICE_WORDS = [
+  t('Focus'),
+  t('Quiet hours'),
+  t('Daily summary'),
+  t('Time zone'),
+  t('Sources Berga may read for notices'),
+  t('Notice settings'),
+  BERGA_NAME,
+]
+
 /** The sections only Mexerica has, each shown when there is something behind it. */
 function ownItems(offers: SettingsOffers): SettingsNavItem[] {
   return [
-    ...(desktopBridge() ? [{ key: SKYBERGA_SECTION, label: 'Skyberga', icon: Accessibility }] : []),
-    ...(offers.berga
+    // Off the Mac the section is one sentence that says so, instead of nothing at all.
+    ...(desktopBridge() || !isMac
+      ? [{ key: SKYBERGA_SECTION, label: 'Skyberga', icon: Accessibility }]
+      : []),
+    ...(offers.berga || offers.silence
       ? [
-          { key: NOTICES_SECTION, label: t('Notices and focus'), icon: Bell },
-          { key: APPROVALS_SECTION, label: t('Automatic approvals'), icon: ShieldCheck },
+          {
+            key: NOTICES_SECTION,
+            label: t('Notices and focus'),
+            icon: Bell,
+            keywords: [
+              ...(offers.silence ? [t('Do not disturb'), t('Pause alerts')] : []),
+              ...(offers.berga ? BERGA_NOTICE_WORDS : []),
+            ],
+          },
         ]
+      : []),
+    ...(offers.berga
+      ? [{ key: APPROVALS_SECTION, label: t('Automatic approvals'), icon: ShieldCheck }]
       : []),
     ...(offers.files
       ? [{ key: FILES_SECTION, label: t('Files and storage'), icon: FolderOpen }]

@@ -1,0 +1,92 @@
+import { useMemo } from 'react'
+
+import { parseMessageMetadata } from '../../components/agent/panel/messageMetadata'
+import { textOf } from '../../components/channels/channelReply'
+import { showBotQuestion } from '../../components/channels/showBotQuestion'
+import { runtimeTypingIn } from '../../lib/runtimeExecution'
+import { jumpToMessage } from '../chat-quote/jumpToMessage'
+
+import { useWhereYouLeftOff } from './useWhereYouLeftOff'
+import { WhereYouLeftOffCard } from './WhereYouLeftOffCard'
+
+import type { AgentConversationDetail } from '../../api'
+import type { RuntimeExecution } from '../../lib/runtimeExecution'
+import type { BotChatPlan } from '../bot-plan/chatPlan'
+import type { SeenMessage } from './rule'
+import type { ReactNode, RefObject } from 'react'
+
+/** The card of a chat with a Bot or a group, or null with nothing to say. */
+export function useChatWhereYouLeftOff({
+  teamId,
+  channelId,
+  userId,
+  visible,
+  detail,
+  runtimeState,
+  questions,
+  approvals,
+  plan,
+  scrollRef,
+}: {
+  teamId: string
+  channelId: string
+  userId: string
+  visible: boolean
+  detail: AgentConversationDetail | null
+  runtimeState: RuntimeExecution | undefined
+  /** The questions and approvals as the chat draws them. */
+  questions: readonly { key: string }[]
+  approvals: readonly { key: string }[]
+  /** The Bot's checklist, and the message it was written with. */
+  plan: Extract<BotChatPlan, { state: 'ended' }> | null
+  scrollRef: RefObject<HTMLElement | null>
+}): ReactNode {
+  const stored = detail?.messages
+  const messages = useMemo(
+    () =>
+      (stored ?? []).map((message): SeenMessage => {
+        const meta = parseMessageMetadata(message.metadata)
+        const mine = meta?.sender.type === 'user' && meta.sender.id === userId
+
+        return {
+          id: message.id,
+          at: Date.parse(meta?.sentAt ?? message.createdAt ?? '') || 0,
+          mine,
+          text: mine ? textOf(message) : '',
+        }
+      }),
+    [stored, userId],
+  )
+  const asked = questions.filter(({ key }) => key !== 'choose-access')
+  const back = useWhereYouLeftOff({
+    userId,
+    sessionId: channelId,
+    visible,
+    messages,
+    hasEarlier: (detail?.messagesFirstIndex ?? 0) > 0,
+    asks: [...asked, ...approvals].map(({ key }) => key),
+    busy: runtimeTypingIn(runtimeState, channelId) && !runtimeState?.requests?.length,
+    unavailable: Boolean(detail?.archivedAt),
+  })
+
+  if (!back) return null
+  const { brief, dismiss } = back
+  const first = brief.fresh[0]
+  const steps = plan && brief.fresh.includes(plan.after) ? plan : null
+
+  return (
+    <WhereYouLeftOffCard
+      brief={brief}
+      replies={false}
+      approvals={asked.length === 0}
+      steps={
+        steps
+          ? { items: steps.items, at: messages.find(({ id }) => id === steps.after)?.at ?? 0 }
+          : undefined
+      }
+      onDismiss={dismiss}
+      onFirstFresh={() => first && jumpToMessage(first, { scrollRoot: scrollRef.current })}
+      onAsk={() => showBotQuestion(scrollRef.current, teamId, '')}
+    />
+  )
+}

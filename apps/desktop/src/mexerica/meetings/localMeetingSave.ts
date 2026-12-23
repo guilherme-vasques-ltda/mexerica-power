@@ -8,6 +8,8 @@ import { toast } from '../../components/ui/toast'
 import { locale, t } from '../../i18n'
 import { apply } from '../personal-notes/actions'
 import { recordingFailure, transcribeRecording } from '../voice/use-dictation-transcriber'
+import { MicBusyError } from '../voice/micClaim'
+import { isMicrophoneMissing, microphoneMissingText } from '../voice/microphone'
 
 import type { MeetingTranscriptLine } from '../../../../../packages/personal-areas/src/meeting-note'
 import type { NotesScope } from '../personal-notes/contract'
@@ -219,4 +221,13 @@ export async function copyMeetingBody(body: string | undefined): Promise<void> {
   } catch {
     toast.error(t('Could not copy'), t('Select and copy the text manually.'))
   }
+}
+
+/** Why a meeting could not start recording, in words the person can act on. */
+export function startFailure(cause: unknown): string {
+  if (isMicrophoneMissing(cause)) return microphoneMissingText()
+
+  return cause instanceof MicBusyError
+    ? t('The microphone is already recording in a conversation. Finish that first.')
+    : t('Check microphone permission in your system settings and try again.')
 }

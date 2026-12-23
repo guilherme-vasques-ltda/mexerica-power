@@ -109,13 +109,22 @@ export class BridgeClient {
     if (!this.options.vault) {
       // Host bridge: the tunnel already proved this computer, so there is no token to prove.
       this.authenticated = true
-      this.features = new Set([
-        'media.revision',
-        'media.staged',
-        'media.files',
-        'message.history',
-        'contact.picture',
-      ])
+      const told = (await this.request('host.features', {}, 15_000).catch((error: unknown) => {
+        if ((error as { code?: unknown })?.code === 'closed') throw error
+
+        return null
+      })) as { features?: unknown } | null
+
+      // A component older than the question refuses it, and has exactly these.
+      this.features = Array.isArray(told?.features)
+        ? featuresOf(told.features)
+        : new Set([
+            'media.revision',
+            'media.staged',
+            'media.files',
+            'message.history',
+            'contact.picture',
+          ])
 
       return { bridge: 'host' }
     }

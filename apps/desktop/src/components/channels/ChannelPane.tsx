@@ -36,6 +36,7 @@ import {
 } from '../../mexerica/responses-attachments/post-channel-video'
 import { useBotChatFailure } from '../../mexerica/turn-failure/useBotChatFailure'
 import { BotWhatsappPane } from '../../mexerica/whatsapp/WhatsappPane'
+import { useChatWhereYouLeftOff } from '../../mexerica/where-you-left-off/ChatWhereYouLeftOff'
 import { makeAttachmentTurn } from '../agent/panel/attachments'
 import { ChatColumn } from '../agent/panel/ChatColumn'
 import { Composer } from '../agent/panel/Composer'
@@ -410,6 +411,19 @@ export function ChannelPane({
     },
     messages,
   )
+  // Mexerica (MEP-1777): what changed since the person last looked at this chat.
+  const leftOff = useChatWhereYouLeftOff({
+    teamId,
+    channelId,
+    userId: user.id,
+    visible,
+    detail,
+    runtimeState: botState,
+    questions: [...questions.rows, ...topicQuestions],
+    approvals,
+    plan: botPlan.ended,
+    scrollRef,
+  })
   // Mexerica (MEP-1561): "Keep this way of working?" above the box of the person's own Bot chat.
   const methodProposal = useMethodProposalDock({
     teamId,
@@ -548,6 +562,7 @@ export function ChannelPane({
                 <Composer
                   aboveStatus={
                     <>
+                      {leftOff}
                       {botPlan.strip}
                       {replying ? (
                         replying.excerpt ? (

@@ -39,7 +39,10 @@ export type ServiceDeps = {
   /** True while the plugin platform has a number switched off: it is not reopened, nor fed. */
   suspended?: Suspension
   /** Hears each number's socket state, with the bridge that sent it; it never throws. */
-  onAccountState?: (bridge: BridgeClient, event: BridgeEvents['account.state']) => void
+  onAccountState?: (
+    bridge: Pick<BridgeClient, 'request' | 'features'>,
+    event: BridgeEvents['account.state'],
+  ) => void
 }
 
 /**

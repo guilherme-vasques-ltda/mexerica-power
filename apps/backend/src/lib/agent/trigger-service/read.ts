@@ -50,6 +50,7 @@ export async function listTriggers(
       scheduleDescription: triggerScheduleDescription(trigger),
       canManage: owns,
       canDelete: owns,
+      ...(owns ? { canRunNow: true as const } : {}),
       nextRunAt:
         trigger.enabled && trigger.triggerType === 'cron' && trigger.cronExpression
           ? (nextCronRuns(trigger.cronExpression, 1, trigger.timeZone)[0] ?? null)
@@ -62,7 +63,7 @@ export async function listTriggers(
 export async function getTrigger(
   triggerId: string,
   actor: TriggerActor,
-): Promise<SerializedTrigger & { canManage: boolean; timeoutEditable?: false }> {
+): Promise<SerializedTrigger & { canManage: boolean; canRunNow?: true; timeoutEditable?: false }> {
   const trigger = await findManagedTrigger(parseTriggerId(triggerId))
 
   await assertTriggerAccess(trigger, actor, 'read')
@@ -79,6 +80,8 @@ export async function getTrigger(
     }),
     // As in the list, so a card shows its switch only to whoever may flip it.
     canManage,
+    // Mexerica (MEP-1780): tells the apps this server runs one press once, paused or not.
+    ...(canManage ? { canRunNow: true as const } : {}),
     ...(!target || target.kind === 'channel' ? { timeoutEditable: false as const } : {}),
   }
 }
