@@ -142,7 +142,9 @@ struct ApprovalActions: View {
             }
             .foregroundStyle(Theme.body)
 
-            if enabled {
+            if enabled, let plan = session.planStatusRequest(part.toolCallId) {
+                PlanStatusActions(request: plan, enabled: session.canReply) { session.decide(plan, $0) }
+            } else if enabled {
                 HStack(spacing: 10) {
                     Button(role: .destructive) { session.decide(toolCallId: part.toolCallId, .deny) } label: {
                         Text("Deny")
