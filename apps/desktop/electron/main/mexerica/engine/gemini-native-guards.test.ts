@@ -332,3 +332,33 @@ test('Gemini does not place the fixture credential from a tool result in a conti
   assert.equal(ran, true)
   assert.equal(posts, 1)
 })
+
+test('Gemini cut at its output limit keeps the text and says so; a cut tool call still fails', async (t) => {
+  const { host, id } = setup(t)
+
+  await host.connect(id, { ...config, model, baseUrl }, credential)
+  const run = (parts: unknown[], finishReason: string) => {
+    const text: string[] = []
+    const native = createGeminiNativeTurn({
+      model,
+      access,
+      tools,
+      authorizeTool: () => true,
+      transport: async () =>
+        stream({
+          candidates: [{ index: 0, content: { role: 'model', parts }, finishReason }],
+          modelVersion: model,
+        }),
+    })
+    const turn = { ...request, text: (part: string) => text.push(part) }
+
+    return { text, ended: host.turnWithToolExchange(id, turn, native.adapter) }
+  }
+  const cut = run([{ text: 'Half' }], 'MAX_TOKENS')
+
+  assert.equal((await cut.ended).cut, true)
+  assert.deepEqual(cut.text, ['Half'])
+  assert.equal((await run([{ text: 'Whole' }], 'STOP').ended).cut, false)
+  await assert.rejects(run([call], 'MAX_TOKENS').ended, /Gemini/)
+  await assert.rejects(run([{ text: 'Half' }], 'SAFETY').ended, /Gemini/)
+})

@@ -1,6 +1,6 @@
 // The Desktop asks here which skill pack updates the signed-in person has not
 // seen yet, shows them as system notifications, then marks them seen. Mounted at
-// /mexerica-skill-packs; off (404) unless MEXERICA_SKILL_PACKS is set.
+// /mexerica-skill-packs; off (404) when MEXERICA_SKILL_PACKS is false.
 import { Hono } from 'hono'
 import { z } from 'zod'
 

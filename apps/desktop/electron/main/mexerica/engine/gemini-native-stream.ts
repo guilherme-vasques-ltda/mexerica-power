@@ -184,6 +184,7 @@ async function readGeminiStream(
     calls,
     text,
     complete: finish === 'STOP' && reportedModel !== undefined,
+    cut: finish === 'MAX_TOKENS' && reportedModel !== undefined && calls.length === 0,
     usage: finish && reportedModel ? usage : undefined,
   }
 }
@@ -208,6 +209,7 @@ export async function postGemini({
   check,
   dispatched,
   onUsage,
+  cut,
 }: Readonly<{
   transport: typeof fetch
   signal: AbortSignal
@@ -217,6 +219,8 @@ export async function postGemini({
   reflectsKey?: (text: string) => boolean
   check: (returned?: string) => void
   dispatched: () => void
+  /** Set by a caller that keeps the text of a reply cut at the output limit; without it, one fails. */
+  cut?: () => void
   onUsage?: UsageReporter
 }>) {
   if (reflectsKey(body)) throw geminiFailure()
@@ -262,7 +266,8 @@ export async function postGemini({
     check(modelId)
     usage = geminiUsage(result.usage)
     outcome = result.complete ? 'completed' : 'incomplete'
-    if (!result.complete) throw geminiFailure()
+    if (result.cut && cut) cut()
+    else if (!result.complete) throw geminiFailure()
 
     return { parts: result.parts, calls: result.calls, text: result.text, modelId }
   } finally {

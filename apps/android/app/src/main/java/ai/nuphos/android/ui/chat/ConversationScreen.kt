@@ -766,9 +766,11 @@ private fun ChatRowView(
             if (retry != null || report != null) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (retry != null) OutlinedButton(onClick = { if (valid()) session.retryFailedTurn(auth.user?.id) },
                     modifier = Modifier.testTag("failed-turn-retry:${row.id}")) {
-                    Icon(androidx.compose.ui.res.painterResource(R.drawable.failed_turn_retry), null, Modifier.size(16.dp))
-                    Spacer(Modifier.width(6.dp))
-                    Text(stringResource(R.string.failed_turn_retry))
+                    if (!retry.continues) {
+                        Icon(androidx.compose.ui.res.painterResource(R.drawable.failed_turn_retry), null, Modifier.size(16.dp))
+                        Spacer(Modifier.width(6.dp))
+                    }
+                    Text(stringResource(if (retry.continues) R.string.chat_continue else R.string.failed_turn_retry))
                 }
                 if (report != null) OutlinedButton(onClick = copy@{
                     if (!valid()) return@copy
