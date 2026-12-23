@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_plan_status_view">%1$s পরিকল্পনার অগ্রগতি দেখুন</string>
+    <string name="mexerica_plan_status_request_expires">এই অনুরোধের মেয়াদ %1$s এ শেষ হবে</string>
+    <string name="mexerica_plan_status_duration">অনুমোদনের সময়কাল</string>
+    <string name="mexerica_plan_status_once">শুধু এই সময়</string>
+    <string name="mexerica_plan_status_seven_days">7 দিন</string>
+    <string name="mexerica_plan_status_expected">প্রত্যাশিত মেয়াদ: %1$s</string>
+    <string name="mexerica_plan_status_confirm">নিশ্চিত করুন</string>
+    <string name="mexerica_plan_status_title">পরিকল্পনা অগ্রগতি অনুমোদন</string>
+    <string name="mexerica_plan_status_plan">%1$s পরিকল্পনা করুন</string>
+    <string name="mexerica_plan_status_valid_until">%1$s পর্যন্ত বৈধ</string>
+    <string name="mexerica_plan_status_revoke">প্রত্যাহার করুন</string>
+    <string name="mexerica_plan_status_revoke_failed">অনুমোদন প্রত্যাহার করা যায়নি</string>
+    <string name="mexerica_plan_status_revoke_title">অনুমোদন প্রত্যাহার করবেন?</string>
+    <string name="mexerica_plan_status_revoke_body">এই প্ল্যানটি আবার পড়ার জন্য বটটির আপনার অনুমোদনের প্রয়োজন হবে।</string>
+</resources>

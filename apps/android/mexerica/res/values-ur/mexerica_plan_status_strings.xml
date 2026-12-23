@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_plan_status_view">پلان %1$s کے لیے پیش رفت دیکھیں</string>
+    <string name="mexerica_plan_status_request_expires">یہ درخواست %1$s پر ختم ہو جاتی ہے</string>
+    <string name="mexerica_plan_status_duration">اجازت کی مدت</string>
+    <string name="mexerica_plan_status_once">صرف اس بار</string>
+    <string name="mexerica_plan_status_seven_days">7 دن</string>
+    <string name="mexerica_plan_status_expected">متوقع میعاد ختم: %1$s</string>
+    <string name="mexerica_plan_status_confirm">تصدیق کریں</string>
+    <string name="mexerica_plan_status_title">پیشرفت کی اجازتوں کی منصوبہ بندی کریں</string>
+    <string name="mexerica_plan_status_plan">پلان %1$s</string>
+    <string name="mexerica_plan_status_valid_until">%1$s تک درست</string>
+    <string name="mexerica_plan_status_revoke">منسوخ کرنا</string>
+    <string name="mexerica_plan_status_revoke_failed">اجازت کو منسوخ نہیں کیا جا سکا</string>
+    <string name="mexerica_plan_status_revoke_title">اجازت منسوخ کریں؟</string>
+    <string name="mexerica_plan_status_revoke_body">بوٹ کو اس پلان کو دوبارہ پڑھنے کے لیے آپ کی اجازت درکار ہوگی۔</string>
+</resources>

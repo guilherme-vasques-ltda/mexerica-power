@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_plan_status_view">योजना %1$s की प्रगति देखें</string>
+    <string name="mexerica_plan_status_request_expires">यह अनुरोध %1$s पर समाप्त होता है</string>
+    <string name="mexerica_plan_status_duration">प्राधिकरण अवधि</string>
+    <string name="mexerica_plan_status_once">केवल इस बार</string>
+    <string name="mexerica_plan_status_seven_days">7 दिन</string>
+    <string name="mexerica_plan_status_expected">अपेक्षित समाप्ति: %1$s</string>
+    <string name="mexerica_plan_status_confirm">पुष्टि करें</string>
+    <string name="mexerica_plan_status_title">योजना प्रगति प्राधिकरण</string>
+    <string name="mexerica_plan_status_plan">योजना %1$s</string>
+    <string name="mexerica_plan_status_valid_until">%1$s तक वैध</string>
+    <string name="mexerica_plan_status_revoke">निरस्त करें</string>
+    <string name="mexerica_plan_status_revoke_failed">प्राधिकरण रद्द नहीं किया जा सका</string>
+    <string name="mexerica_plan_status_revoke_title">प्राधिकरण रद्द करें?</string>
+    <string name="mexerica_plan_status_revoke_body">इस योजना को दोबारा पढ़ने के लिए बॉट को आपके प्राधिकरण की आवश्यकता होगी।</string>
+</resources>

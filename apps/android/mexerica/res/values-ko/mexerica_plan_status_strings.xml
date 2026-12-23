@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_plan_status_view">계획 %1$s의 진행 상황 보기</string>
+    <string name="mexerica_plan_status_request_expires">이 요청은 %1$s에 만료됩니다</string>
+    <string name="mexerica_plan_status_duration">승인 기간</string>
+    <string name="mexerica_plan_status_once">이번만</string>
+    <string name="mexerica_plan_status_seven_days">7일</string>
+    <string name="mexerica_plan_status_expected">예상 만료 시각: %1$s</string>
+    <string name="mexerica_plan_status_confirm">확인</string>
+    <string name="mexerica_plan_status_title">계획 진행 상황 조회 승인</string>
+    <string name="mexerica_plan_status_plan">계획 %1$s</string>
+    <string name="mexerica_plan_status_valid_until">%1$s까지 유효</string>
+    <string name="mexerica_plan_status_revoke">취소</string>
+    <string name="mexerica_plan_status_revoke_failed">승인을 철회하지 못했습니다</string>
+    <string name="mexerica_plan_status_revoke_title">승인을 철회할까요?</string>
+    <string name="mexerica_plan_status_revoke_body">봇이 이 계획을 다시 확인하려면 승인이 필요합니다.</string>
+</resources>

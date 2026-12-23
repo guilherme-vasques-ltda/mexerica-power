@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_plan_status_view">Переглянути перебіг виконання плану %1$s</string>
+    <string name="mexerica_plan_status_request_expires">Термін дії цього запиту закінчується %1$s</string>
+    <string name="mexerica_plan_status_duration">Тривалість авторизації</string>
+    <string name="mexerica_plan_status_once">Тільки цього разу</string>
+    <string name="mexerica_plan_status_seven_days">7 днів</string>
+    <string name="mexerica_plan_status_expected">Очікуваний термін дії: %1$s</string>
+    <string name="mexerica_plan_status_confirm">Підтвердити</string>
+    <string name="mexerica_plan_status_title">План авторизації прогресу</string>
+    <string name="mexerica_plan_status_plan">План %1$s</string>
+    <string name="mexerica_plan_status_valid_until">Дійсний до %1$s</string>
+    <string name="mexerica_plan_status_revoke">Відкликати</string>
+    <string name="mexerica_plan_status_revoke_failed">Не вдалося скасувати авторизацію</string>
+    <string name="mexerica_plan_status_revoke_title">Відкликати авторизацію?</string>
+    <string name="mexerica_plan_status_revoke_body">Боту знадобиться ваша авторизація, щоб знову прочитати цей план.</string>
+</resources>
