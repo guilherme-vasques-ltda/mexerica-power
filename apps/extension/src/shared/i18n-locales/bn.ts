@@ -104,6 +104,7 @@ export const BN: Record<MessageKey, string> = {
   lockPassword: 'এই ধাপে পাসওয়ার্ড ব্যবহার হয়।',
   lockVault: 'এই ধাপটি ভল্ট বা নিরাপত্তা কোডের সঙ্গে যুক্ত।',
   lockPayment: 'এই ধাপে পেমেন্ট হতে পারে।',
+  lockUnseen: 'Mexerica পৃষ্ঠার এই অংশে কী আছে তা দেখতে পায় না।',
   driverAsk: 'আগে জিজ্ঞাসা করুন',
   driverAskDesc: 'প্রতিটি ক্লিক বা ফর্ম পূরণের আগে আপনার অনুমতি নেয়।',
   driverAuto: 'স্বয়ংক্রিয়',

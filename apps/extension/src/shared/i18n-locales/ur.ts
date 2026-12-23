@@ -104,6 +104,7 @@ export const UR: Record<MessageKey, string> = {
   lockPassword: 'اس قدم میں پاس ورڈ استعمال ہوتا ہے۔',
   lockVault: 'یہ قدم والٹ یا سکیورٹی کوڈ سے متعلق ہے۔',
   lockPayment: 'اس قدم سے ادائیگی ہو سکتی ہے۔',
+  lockUnseen: 'Mexerica صفحے کے اس حصے کا مواد نہیں دیکھ سکتا۔',
   driverAsk: 'پہلے پوچھیں',
   driverAskDesc: 'ہر کلک یا فارم بھرنے سے پہلے آپ کی اجازت لیتا ہے۔',
   driverAuto: 'خودکار',

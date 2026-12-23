@@ -1,3 +1,5 @@
+import { PROTECTED_FIELD } from './action-lock'
+
 import type { DownloadReport } from './downloads'
 
 export type PageState = {
@@ -29,7 +31,7 @@ export function pageStateScript(ref?: string): string {
   return `(() => {
     const el = ${ref ? `globalThis.__mexericaRefs?.get(${JSON.stringify(ref)})` : 'null'};
     const lines = (document.body?.innerText || '').split('\\n').map((l) => l.replace(/\\s+/g, ' ').trim()).filter(Boolean).slice(0, 2000);
-    const value = !el || !el.isConnected ? undefined : 'value' in el ? String(el.value) : el.isContentEditable ? el.innerText : undefined;
+    const value = !el || !el.isConnected || ${PROTECTED_FIELD}(el) ? undefined : 'value' in el ? String(el.value) : el.isContentEditable ? el.innerText : undefined;
     return { url: location.href, title: document.title, lines, ...(value === undefined ? {} : { field: value.slice(0, 4000) }) };
   })()`
 }

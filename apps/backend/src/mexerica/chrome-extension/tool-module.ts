@@ -56,6 +56,10 @@ function summarizeLink(link: ExtensionLinkRecord, sessionId?: string) {
   }
 }
 
+/** The Chrome belongs to one person, so only a turn that person wrote reaches it. */
+const writtenByAnother = (ctx: { userId?: string; conversationOwnerUserId?: string }) =>
+  Boolean(ctx.conversationOwnerUserId && ctx.conversationOwnerUserId !== ctx.userId)
+
 /** Per-turn live summary of connected Chrome side panels for this user and team. */
 export function chromeExtTurnLine(args: {
   userId?: string
@@ -63,10 +67,8 @@ export function chromeExtTurnLine(args: {
   teamId?: string | null
   sessionId?: string
 }): string | null {
-  const actorUserId = args.conversationOwnerUserId ?? args.userId
-
-  if (!actorUserId || !args.teamId) return null
-  const active = listExtensionLinks(actorUserId, args.teamId)
+  if (!args.userId || !args.teamId || writtenByAnother(args)) return null
+  const active = listExtensionLinks(args.userId, args.teamId)
 
   if (active.length === 0) return null
   const summaries = active.map((link) => summarizeLink(link, args.sessionId))
@@ -111,8 +113,6 @@ function formatExtensionResult(
 
 /** Always exposes `chrome_extension` so bots can inspect connection status and operate Chrome. */
 export function chromeExtensionToolModule(ctx: PreviewToolContext): PreviewToolModule {
-  const actorUserId = ctx.conversationOwnerUserId ?? ctx.userId
-
   return {
     definitions: [
       {
@@ -123,6 +123,11 @@ export function chromeExtensionToolModule(ctx: PreviewToolContext): PreviewToolM
     ],
     handlers: () => ({
       chrome_extension: async (rawArgs) => {
+        if (writtenByAnother(ctx)) {
+          return toolError(
+            'Chrome is only available when the owner of this conversation writes the message. Continue without it.',
+          )
+        }
         const parsed = chromeExtensionToolInputSchema.safeParse(rawArgs)
 
         if (!parsed.success) {
@@ -131,7 +136,7 @@ export function chromeExtensionToolModule(ctx: PreviewToolContext): PreviewToolM
         const input = parsed.data
 
         if (input.op === 'status') {
-          const active = listExtensionLinks(actorUserId, ctx.teamId)
+          const active = listExtensionLinks(ctx.userId, ctx.teamId)
           const payload = {
             connected: active.length > 0,
             count: active.length,
@@ -177,7 +182,7 @@ export function chromeExtensionToolModule(ctx: PreviewToolContext): PreviewToolM
         }
 
         const result = await dispatchExtensionCall({
-          userId: actorUserId,
+          userId: ctx.userId,
           teamId: ctx.teamId,
           sessionId: ctx.sessionId,
           agentName: 'Mexerica',

@@ -104,6 +104,7 @@ export const JA: Record<MessageKey, string> = {
   lockPassword: 'この手順ではパスワードを使います。',
   lockVault: 'この手順はボールトまたはセキュリティコードに関わります。',
   lockPayment: 'この手順では支払いが行われる可能性があります。',
+  lockUnseen: 'Mexerica はページのこの部分の内容を確認できません。',
   driverAsk: '毎回確認する',
   driverAskDesc: 'クリックや入力のたびに許可を求めます。',
   driverAuto: '自動',

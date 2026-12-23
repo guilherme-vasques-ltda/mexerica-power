@@ -421,6 +421,7 @@ const LOCK_TEXT = {
   password: 'lockPassword',
   vault: 'lockVault',
   payment: 'lockPayment',
+  unseen: 'lockUnseen',
 } as const
 
 async function resolveTargetTab(
@@ -643,7 +644,20 @@ async function executeExtensionCall(
     return tabNotFound()
   }
 
-  return enqueueTabWork(targetTabId, () => runSerializedTabOp(entry, call, targetTabId))
+  const own =
+    params.tabId === undefined ||
+    targetTabId === entry.tabId ||
+    isSessionManagedTab(entry.sessionKey, targetTabId)
+
+  return enqueueTabWork(targetTabId, async () => {
+    if (!own && !(await canBorrowTab(targetTabId))) return tabNotFound()
+    const result = await runSerializedTabOp(entry, call, targetTabId)
+
+    if (own || (await loadSettings()).browserAccess) return result
+    await detachDebugger(targetTabId)
+
+    return tabNotFound()
+  })
 }
 
 async function runSerializedTabOp(
@@ -654,9 +668,6 @@ async function runSerializedTabOp(
   const { op, params } = call
   const tabInfo = await chrome.tabs.get(targetTabId).catch(() => null)
 
-  if (entry.borrowedTabs.has(targetTabId) && !(await canBorrowTab(targetTabId))) {
-    return tabNotFound()
-  }
   const isNavAction =
     op === 'act' && (params.action?.kind === 'open' || params.action?.kind === 'navigate')
 

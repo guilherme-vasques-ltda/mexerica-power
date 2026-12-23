@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import { attachDebugger } from './debugger-hub'
+import { attachDebugger, isAttached } from './debugger-hub'
 import { actionFactsScript, actionLock, needsFacts } from './action-lock'
 import { onDownloadEvent, reportDownloads, startedDownloads } from './downloads'
 import { keyEvents } from './keyboard'
@@ -66,6 +66,7 @@ function onDialog(tabId: number, params: Record<string, unknown> | undefined): v
 }
 
 async function ensureWatched(tabId: number): Promise<void> {
+  if (!isAttached(tabId)) forgetCdpTab(tabId)
   await attachDebugger(tabId)
   if (!cdpEventHooked && chrome.debugger?.onEvent) {
     cdpEventHooked = true
@@ -348,6 +349,7 @@ async function claimOpenedTabs(
 const VISIBLE_EFFECT_MS = 400
 const LOADING_MS = 5000
 const DOWNLOAD_WAIT_MS = 10_000
+const WRITES_FIELD = new Set<BrowserAction['kind']>(['fill', 'type', 'select'])
 const UNOBSERVED = new Set<BrowserAction['kind']>(['hover', 'scroll', 'wait'])
 
 /** Runs an action and says what it changed on the page, so no second reading is needed to know. */
@@ -359,7 +361,7 @@ export async function performObservedAction(
   if (UNOBSERVED.has(action.kind)) return performTabAction(args)
   await ensureWatched(tabId)
   const ref = action.target && 'ref' in action.target ? action.target.ref : undefined
-  const fieldRef = action.kind === 'press' ? undefined : ref
+  const fieldRef = WRITES_FIELD.has(action.kind) ? ref : undefined
   const before = await readPageState(tabId, fieldRef).catch(() => null)
   const startedAt = Date.now()
   const current: ActingState = {

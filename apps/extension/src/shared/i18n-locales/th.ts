@@ -103,6 +103,7 @@ export const TH: Record<MessageKey, string> = {
   lockPassword: 'ขั้นตอนนี้ใช้รหัสผ่าน',
   lockVault: 'ขั้นตอนนี้เกี่ยวกับห้องนิรภัยหรือรหัสความปลอดภัย',
   lockPayment: 'ขั้นตอนนี้อาจมีการชำระเงิน',
+  lockUnseen: 'Mexerica มองไม่เห็นเนื้อหาในส่วนนี้ของหน้า',
   driverAsk: 'ถามก่อนทุกครั้ง',
   driverAskDesc: 'ขออนุญาตจากคุณก่อนคลิกหรือกรอกข้อมูลทุกครั้ง',
   driverAuto: 'อัตโนมัติ',

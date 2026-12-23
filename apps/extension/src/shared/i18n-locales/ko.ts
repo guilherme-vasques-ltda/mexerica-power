@@ -104,6 +104,7 @@ export const KO: Record<MessageKey, string> = {
   lockPassword: '이 단계는 비밀번호를 사용합니다.',
   lockVault: '이 단계는 보관함이나 보안 코드와 관련됩니다.',
   lockPayment: '이 단계에서 결제가 이루어질 수 있습니다.',
+  lockUnseen: 'Mexerica가 페이지의 이 부분에 있는 내용을 볼 수 없습니다.',
   driverAsk: '먼저 물어보기',
   driverAskDesc: '클릭하거나 입력하기 전에 매번 허락을 받습니다.',
   driverAuto: '자동',

@@ -106,6 +106,7 @@ export const DE: Record<MessageKey, string> = {
   lockPassword: 'Dieser Schritt verwendet ein Passwort.',
   lockVault: 'Dieser Schritt betrifft den Tresor oder einen Sicherheitscode.',
   lockPayment: 'Dieser Schritt kann eine Zahlung auslösen.',
+  lockUnseen: 'Mexerica kann den Inhalt dieses Seitenbereichs nicht sehen.',
   driverAsk: 'Vorher fragen',
   driverAskDesc: 'Fragt vor jedem Klick oder Formulareintrag nach deiner Freigabe.',
   driverAuto: 'Automatisch',

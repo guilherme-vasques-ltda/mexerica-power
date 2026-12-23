@@ -102,6 +102,7 @@ export const ZH_CN: Record<MessageKey, string> = {
   lockPassword: '这一步会用到密码。',
   lockVault: '这一步涉及保险库或安全码。',
   lockPayment: '这一步可能会付款。',
+  lockUnseen: 'Mexerica 看不到页面这个部分的内容。',
   driverAsk: '先询问我',
   driverAskDesc: '每次点击或填写前都会征求你的同意。',
   driverAuto: '自动执行',

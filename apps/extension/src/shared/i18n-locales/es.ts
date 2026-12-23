@@ -105,6 +105,7 @@ export const ES: Record<MessageKey, string> = {
   lockPassword: 'Este paso usa una contraseña.',
   lockVault: 'Este paso toca la bóveda o un código de seguridad.',
   lockPayment: 'Este paso puede hacer un pago.',
+  lockUnseen: 'Mexerica no puede ver qué hay en esta parte de la página.',
   driverAsk: 'Preguntar antes',
   driverAskDesc: 'Pide tu aprobación antes de cada clic o relleno de formulario.',
   driverAuto: 'Automático',

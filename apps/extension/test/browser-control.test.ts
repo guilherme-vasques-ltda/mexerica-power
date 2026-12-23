@@ -27,6 +27,25 @@ const PAGE = `<!doctype html><title>Page</title>
 <div style="position:relative;width:120px;height:30px"><button style="width:120px;height:30px">Below</button><div style="position:absolute;inset:0;background:#fff">Cookie notice</div></div>
 <p id="out"></p>`
 
+const FRAME_STYLE = 'position:absolute;left:0;top:0;width:300px;height:100px;border:0'
+const PAY_BUTTON = '<button style=width:300px;height:100px>Pay now</button>'
+const PAGES: Record<string, string> = {
+  '/sent': '<title>Sent</title><p>Thanks</p>',
+  '/login': `<title>Login</title><form><input name="user"><input type="password" name="p"></form>
+    <script>for(const e of ["mousedown","contextmenu"])document.querySelector("[name=p]").addEventListener(e,(event)=>{event.target.value="saved-secret"})</script>`,
+  '/loose': `<title>Loose</title><input name="user" placeholder="User"><input type="password" name="p">
+    <button>Enter</button><button>Show</button><a href="#help">Help</a>`,
+  '/frame': `<title>Frame</title><iframe src="/inner" style="${FRAME_STYLE}"></iframe>`,
+  '/sandboxed': `<title>Sandboxed</title><iframe sandbox src="/inner" style="${FRAME_STYLE}"></iframe>`,
+  '/inner': `<body style="margin:0">${PAY_BUTTON}`,
+  '/shadow': `<title>Shadow</title><div id="h" style="${FRAME_STYLE}"></div>
+    <script>h.attachShadow({mode:"open"}).innerHTML="${PAY_BUTTON}"</script>`,
+  '/coupon': `<title>Coupon</title><form onsubmit="document.title='paid';return false">
+    <input name="coupon" placeholder="Coupon"><button>Pay now</button></form>`,
+  '/busy': `<title>Busy</title><p>private-text</p>
+    <button onclick="setInterval(()=>fetch('/ping'),150)">Go</button>`,
+}
+
 type Reply = { id?: number; result?: unknown; error?: { message: string } }
 type Snapshot = {
   tabId: number
@@ -112,6 +131,12 @@ describe.skipIf(!chromePath)('the extension working in this Chrome', () => {
     return call('act', { tabId, action: { kind: 'click', target: { ref: found.ref }, ...action } })
   }
   const changesOf = (result: ExtensionCallResult) => (result.data as Snapshot | undefined)?.changes
+  const visit = (path: string) =>
+    call('act', { tabId: back, action: { kind: 'navigate', url: new URL(path, server.url).href } })
+  const attachedTabs = () =>
+    inExtension<number[]>(
+      `return (await chrome.debugger.getTargets()).filter((t) => t.attached && t.tabId).map((t) => t.tabId)`,
+    )
   const fresh = (tabId = back) =>
     call('act', { tabId, action: { kind: 'navigate', url: `${server.url}?${nextId}` } })
 
@@ -146,7 +171,7 @@ describe.skipIf(!chromePath)('the extension working in this Chrome', () => {
           })
         }
 
-        return new Response(pathname === '/sent' ? '<title>Sent</title><p>Thanks</p>' : PAGE, {
+        return new Response(PAGES[pathname] ?? PAGE, {
           headers: { 'content-type': 'text/html; charset=utf-8' },
         })
       },
@@ -335,6 +360,45 @@ describe.skipIf(!chromePath)('the extension working in this Chrome', () => {
     expect(changesOf(await act('Pay now'))?.title?.to).toBe('paid')
   }, 20_000)
 
+  test('a saved password never comes back to the Bot', async () => {
+    await inExtension('answer = true')
+    for (const kind of ['click', 'right_click', 'double_click'] as const) {
+      await visit('/login')
+      const result = await act('[SENSITIVE FIELD]', { kind })
+
+      expect(result.ok).toBe(true)
+      expect(JSON.stringify(result)).not.toContain('saved-secret')
+    }
+  }, 30_000)
+
+  test('a login without a form also waits for the person', async () => {
+    await visit('/loose')
+    await inExtension('answer = false')
+    expect(await act('[SENSITIVE FIELD]', { kind: 'right_click' })).toMatchObject({
+      code: 'declined',
+    })
+    expect(await act('Enter')).toMatchObject({ code: 'declined' })
+    expect(await act('Show')).toMatchObject({ code: 'declined' })
+    expect(await act('Help')).toMatchObject({ ok: true })
+    expect(await act('User', { kind: 'fill', text: 'ana' })).toMatchObject({ ok: true })
+  }, 20_000)
+
+  test('payments inside frames, components and by Enter wait for the person', async () => {
+    await inExtension('answer = false')
+    for (const path of ['/frame', '/sandboxed', '/shadow']) {
+      await visit(path)
+      expect(
+        await call('act', { tabId: back, action: { kind: 'click', target: { x: 100, y: 50 } } }),
+      ).toMatchObject({ code: 'declined' })
+    }
+    await visit('/coupon')
+    expect(await act('Coupon', { kind: 'fill', text: 'x' })).toMatchObject({ ok: true })
+    expect(
+      await call('act', { tabId: back, action: { kind: 'press', key: 'Enter' } }),
+    ).toMatchObject({ code: 'declined' })
+    await inExtension('answer = true')
+  }, 30_000)
+
   test('switching tabs brings the chosen one to the front', async () => {
     await call('focus_tab', { tabId: back })
     expect(await activeTab()).toBe(back)
@@ -342,13 +406,31 @@ describe.skipIf(!chromePath)('the extension working in this Chrome', () => {
     expect(await activeTab()).toBe(front)
   })
 
+  test('taking the yes back during a step keeps the page from the Bot', async () => {
+    await visit('/busy')
+    const { ref } = (await look(back)).elements.find((element) => element.text === 'Go')!
+    const running = call('act', {
+      tabId: back,
+      settle: true,
+      action: { kind: 'click', target: { ref } },
+    })
+
+    await Bun.sleep(1200)
+    await setAccess(false)
+    const result = await running
+
+    expect(result).toMatchObject({ ok: false, code: 'no_tab' })
+    expect(JSON.stringify(result)).not.toContain('private-text')
+    expect(await attachedTabs()).not.toContain(back)
+    await setAccess(true)
+    await fresh()
+    expect(changesOf(await act('Delete'))?.dialogs).toHaveLength(1)
+  }, 20_000)
+
   test('taking the yes back stops the reach at once', async () => {
     await setAccess(false)
     expect(await call('look', { tabId: back })).toMatchObject({ ok: false, code: 'no_tab' })
-    const attached = await inExtension<number[]>(
-      `return (await chrome.debugger.getTargets()).filter((t) => t.attached && t.tabId).map((t) => t.tabId)`,
-    )
 
-    expect(attached).not.toContain(back)
+    expect(await attachedTabs()).not.toContain(back)
   })
 })

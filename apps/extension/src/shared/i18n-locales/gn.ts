@@ -104,6 +104,7 @@ export const GN: Record<MessageKey, string> = {
   lockPassword: 'Ko paso oipuru peteĩ ñe’ẽñemi.',
   lockVault: 'Ko paso opoko bóveda térã peteĩ código de seguridad rehe.',
   lockPayment: 'Ko paso ikatu ojapo peteĩ jehepyme’ẽ.',
+  lockUnseen: 'Mexerica ndaikatúi ohecha mba’épa oĩ ko páhina pehẽme.',
   driverAsk: 'Eporandu raẽ',
   driverAskDesc: 'Ojerure ne moneĩ cada clic térã jehai mboyve.',
   driverAuto: 'Ijehegui',

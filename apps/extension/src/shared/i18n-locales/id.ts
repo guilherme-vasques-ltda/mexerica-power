@@ -105,6 +105,7 @@ export const ID: Record<MessageKey, string> = {
   lockPassword: 'Langkah ini memakai kata sandi.',
   lockVault: 'Langkah ini menyentuh Vault atau kode keamanan.',
   lockPayment: 'Langkah ini bisa melakukan pembayaran.',
+  lockUnseen: 'Mexerica tidak bisa melihat isi bagian halaman ini.',
   driverAsk: 'Tanya dulu',
   driverAskDesc: 'Meminta izin Anda sebelum setiap klik atau pengisian form.',
   driverAuto: 'Otomatis',

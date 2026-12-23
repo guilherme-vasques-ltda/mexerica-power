@@ -5,18 +5,35 @@ import {
 
 import type { BrowserAction } from '../shared/protocol'
 
-export type ActionLock = 'password' | 'vault' | 'payment'
+export type ActionLock = 'password' | 'vault' | 'payment' | 'unseen'
 
 export type ActionFacts = {
   url: string
   label: string
+  link: boolean
   activates: boolean
+  /** Inside a frame or component the extension cannot read. */
+  unseen: boolean
   passwordForm: boolean
+  nestedPassword: boolean
   cardForm: boolean
 }
 
-/** Buttons that finish a purchase, as the whole label or its first words. */
+/** Words that finish a purchase, anywhere in a button or at the start of a link. */
 const PAY_LABELS = [
+  'make payment',
+  'submit payment',
+  'submit order',
+  'order now',
+  'book now',
+  'send money',
+  'transfer money',
+  'enviar pix',
+  'fazer pix',
+  'enviar dinheiro',
+  'enviar dinero',
+  'reservar agora',
+  'reservar ahora',
   'pay',
   'buy now',
   'place order',
@@ -65,6 +82,30 @@ const PAY_LABELS = [
   'ادائیگی کریں',
   'ابھی خریدیں',
 ]
+/** Pay words joined to another one, also looked for anywhere in a link. */
+const PAY_JOINED = ['and pay', 'e pagar', 'y pagar', 'et payer', 'e paga', 'und bezahlen']
+/** Words too common to look for inside a longer label. */
+const PAY_WHOLE = [
+  'buy',
+  'transfer',
+  'comprar',
+  'transferir',
+  'acheter',
+  'virer',
+  'acquista',
+  'trasferisci',
+  'kaufen',
+  'überweisen',
+  'kup',
+  'купить',
+  'перевести',
+  'купити',
+  'переказати',
+  'beli',
+  'खरीदें',
+  'কিনুন',
+  'خریدیں',
+]
 const PAY_SCRIPTS = [
   '支払う',
   '今すぐ買う',
@@ -102,14 +143,28 @@ function paymentSite(url: string): boolean {
   }
 }
 
-function paysNow(label: string): boolean {
-  const text = plain(label)
+function paysNow(label: string, link: boolean): boolean {
+  const text = words(label)
+  const withoutAmount = words(label.replace(/r\$|\p{N}/giu, ' '))
 
   return (
-    PAY_LABELS.some((entry) => text === entry || text.startsWith(`${entry} `)) ||
-    PAY_SCRIPTS.some((entry) => text.includes(entry))
+    PAY_LABELS.some((entry) =>
+      link ? text.startsWith(words(entry)) : text.includes(words(entry)),
+    ) ||
+    PAY_JOINED.some((entry) => text.includes(words(entry))) ||
+    PAY_WHOLE.some((entry) => withoutAmount === words(entry)) ||
+    PAY_SCRIPTS.some((entry) => plain(label).includes(entry))
   )
 }
+
+/** Page code that tells whether an element is a password, code or card field. */
+export const PROTECTED_FIELD = `((el) => {
+  if (!el?.getAttribute) return false;
+  if ((el.getAttribute('type') || '').toLowerCase() === 'password') return true;
+  if (/current-password|new-password|one-time-code|cc-/.test((el.getAttribute('autocomplete') || '').toLowerCase())) return true;
+  const meta = [el.getAttribute('name'), el.id, el.getAttribute('aria-label'), el.getAttribute('placeholder')].filter(Boolean).join(' ');
+  return /(pass(word|wd)?|secret|token|otp|2fa|cvv|cvc|card|pin\\b)/i.test(meta);
+})`
 
 /** Describes what an action would reach, before anything is sent to the page. */
 export function actionFactsScript(action: BrowserAction): string {
@@ -121,24 +176,54 @@ export function actionFactsScript(action: BrowserAction): string {
       : `document.elementFromPoint(${Number(target.x)}, ${Number(target.y)})`
 
   return `(() => {
-    const hit = ${find};
+    let hit = ${find};
+    let nested = false;
+    let unseen = false;
+    const point = ${target && 'x' in target ? `{ x: ${Number(target.x)}, y: ${Number(target.y)} }` : 'null'};
+    while (hit) {
+      const frame = hit.matches('iframe,frame,object,embed');
+      let root = hit.shadowRoot;
+      if (frame) try { root = hit.contentDocument; } catch { root = null; }
+      if (!root) {
+        unseen = frame || (hit.localName.includes('-') && !hit.innerText?.trim());
+        break;
+      }
+      if (point && frame) {
+        const box = hit.getBoundingClientRect();
+        point.x -= box.left + hit.clientLeft;
+        point.y -= box.top + hit.clientTop;
+      }
+      const inner = point ? root.elementFromPoint(point.x, point.y) : root.activeElement;
+      if (!inner || inner === hit) break;
+      nested = true;
+      hit = inner;
+    }
     const control = hit?.closest?.('a[href],button,input,textarea,select,summary,[role="button"],[role="link"],[role="menuitem"],[contenteditable="true"]') ?? hit;
     const form = control?.form ?? control?.closest?.('form');
     const has = (selector) => Boolean(form?.querySelector(selector));
     const typed = control?.matches?.('input:not([type=submit]):not([type=button]):not([type=image]):not([type=reset]),textarea,select,[contenteditable="true"]') ?? false;
-    const submits = Boolean(form) && (typed ? control.tagName === 'INPUT' : control?.matches?.('button:not([type=button]):not([type=reset]),input[type=submit],input[type=image]') ?? false);
-    const label = [control?.getAttribute?.('aria-label'), control?.getAttribute?.('placeholder'), control?.tagName === 'INPUT' && !typed ? control.value : '', typed ? '' : control?.innerText].filter(Boolean).join(' ').slice(0, 300);
+    const submitter = 'button:not([type=button]):not([type=reset]),input[type=submit],input[type=image]';
+    const submits = Boolean(form) && (typed ? control.tagName === 'INPUT' : control?.matches?.(submitter) ?? false);
+    const link = control?.matches?.('a[href]:not([role="button"])') ?? false;
+    const textOf = (el) => [el?.getAttribute?.('aria-label'), el?.getAttribute?.('title'), el?.tagName === 'INPUT' ? el.value : el?.innerText].filter(Boolean).join(' ');
+    const sentBy = ${action.kind === 'press'} && typed && submits ? [...form.elements].find((el) => el.matches(submitter)) ?? form.querySelector('input[type=image]') : null;
+    const label = (typed ? [control.getAttribute('aria-label'), control.getAttribute('placeholder'), textOf(sentBy)].filter(Boolean).join(' ') : textOf(control)).slice(0, 300);
+    const loosePassword = () => [...(control?.getRootNode?.() ?? document).querySelectorAll('input[type=password]')].some((el) => !el.form && el.getClientRects().length > 0);
+    const beside = form ? has('input[type=password]') : loosePassword();
     return {
       url: location.href,
       label,
-      activates: !typed || submits,
-      passwordForm: control?.type === 'password' || (submits && has('input[type=password]')),
+      link,
+      unseen,
+      activates: nested || !typed || submits || control.type === 'password',
+      nestedPassword: nested && control?.type === 'password',
+      passwordForm: control?.type === 'password' || (beside && !link && (!typed || submits || (!form && ${action.kind === 'press'}))),
       cardForm: submits && has('[autocomplete^="cc-"],[name*="cardnumber" i],[name*="card-number" i],[name*="card_number" i],[name*="cvv" i],[name*="cvc" i]'),
     };
   })()`
 }
 
-const POINTER_KINDS = new Set<BrowserAction['kind']>(['click', 'double_click'])
+const POINTER_KINDS = new Set<BrowserAction['kind']>(['click', 'double_click', 'right_click'])
 const TYPING_KINDS = new Set<BrowserAction['kind']>(['fill', 'type', 'select'])
 
 export function needsFacts(action: BrowserAction): boolean {
@@ -153,9 +238,11 @@ export function needsFacts(action: BrowserAction): boolean {
  * of places and words comes from the one Skyberga uses (MEP-1220); this adds what only a page can tell.
  */
 export function actionLock(action: BrowserAction, facts: ActionFacts): ActionLock | null {
+  if (facts.unseen) return 'unseen'
+  if (facts.nestedPassword) return 'password'
   const activates = facts.activates && !TYPING_KINDS.has(action.kind)
 
-  if (activates && (facts.cardForm || paysNow(facts.label))) return 'payment'
+  if (activates && (facts.cardForm || paysNow(facts.label, facts.link))) return 'payment'
   if (activates && facts.passwordForm) return 'password'
 
   if (paymentSite(facts.url) || hasWord(facts.label, PAYMENT_FIELDS)) return 'payment'

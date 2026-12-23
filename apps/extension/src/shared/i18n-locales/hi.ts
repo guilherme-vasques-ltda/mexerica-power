@@ -104,6 +104,7 @@ export const HI: Record<MessageKey, string> = {
   lockPassword: 'इस कदम में पासवर्ड इस्तेमाल होता है।',
   lockVault: 'यह कदम वॉल्ट या सुरक्षा कोड से जुड़ा है।',
   lockPayment: 'इस कदम से भुगतान हो सकता है।',
+  lockUnseen: 'Mexerica पेज के इस हिस्से की सामग्री नहीं देख सकता।',
   driverAsk: 'पहले पूछें',
   driverAskDesc: 'हर क्लिक या फ़ॉर्म भरने से पहले आपकी मंज़ूरी लेता है।',
   driverAuto: 'अपने आप',
