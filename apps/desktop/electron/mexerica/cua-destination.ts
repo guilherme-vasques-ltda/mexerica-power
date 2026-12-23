@@ -14,51 +14,8 @@ import { isBrowserApp, isOwnApp } from './own-desktop.ts'
 
 import type { AppIdentity } from './cua-sensitive-apps.ts'
 import type { Action } from './cua-lock.ts'
+import type { SeenElement, SeenWindow } from './cua-seen.ts'
 
-export type SeenElement = {
-  element_token?: string
-  role?: string
-  subrole?: string
-  label?: string
-  title?: string
-  description?: string
-  placeholder?: string
-  is_password?: boolean
-}
-/** One window as the driver last described it to this session. */
-export type SeenWindow = {
-  elements: ReadonlyMap<string, SeenElement>
-  /** Every element was listed, with no filter and no cut. */
-  complete: boolean
-  /** The app describes its window in a way that cannot prove which element has the keyboard. */
-  noFocus: boolean
-  /** The Mac driver never calls a list complete; here it was read with no filter and no cut. */
-  uncut: boolean
-}
-/** What a read of the window told; `whole` when it asked for every element. */
-export function seenWindow(
-  facts: Record<string, unknown>,
-  whole: boolean,
-  platform: NodeJS.Platform,
-): SeenWindow {
-  const elements = Array.isArray(facts.elements) ? (facts.elements as SeenElement[]) : []
-
-  return {
-    elements: new Map(
-      elements.flatMap((element) =>
-        element.element_token ? [[element.element_token, element] as const] : [],
-      ),
-    ),
-    complete: whole && facts.truncated !== true && facts.elements_complete !== false,
-    noFocus:
-      whole &&
-      facts.truncated !== true &&
-      platform === 'win32' &&
-      typeof facts.degraded_reason === 'string' &&
-      facts.degraded_reason.startsWith('msaa_fallback_partial'),
-    uncut: platform === 'darwin' && whole && facts.truncated !== true,
-  }
-}
 export type Place = AppIdentity & { pid: number; title: string }
 
 const PERSON =
@@ -121,7 +78,7 @@ const baseName = (name: string) =>
     .replace(/ (?:community|professional|ultimate|educational)(?: edition)?\b/, '')
     .replace(/(?: - |[ -])(?:insiders?|preview|nightly|beta|canary|dev|eap)$/, '')
     .replace(/ \d+(?:\.\d+)*$/, '')
-    .replace(/^python\d+(?:\.\d+)*$/, 'python')
+    .replace(/^(pythonw?)\d+(?:\.\d+)*$/, '$1')
     .trim()
 /** The panel an editor names for its terminal, so an editor outside the list is still told apart. */
 const TERMINAL_PART = /^(?:terminal|console|powershell|pwsh|bash|zsh|cmd)\b/iu

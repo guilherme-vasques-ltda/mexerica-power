@@ -13,7 +13,7 @@ const reply = (structuredContent: object, value = 'ok') =>
   ({ content: text(value), structuredContent }) as CuaToolResult
 const said = (result: CuaToolResult) => JSON.stringify(result.content)
 
-function setup(yes = true) {
+function setup(yes = true, window: { facts?: object; whole?: object } = {}) {
   const asked: string[] = []
   const started: { env: Record<string, string>; manifest: string; calls: CuaCall[] }[] = []
   let closed = 0
@@ -43,6 +43,7 @@ function setup(yes = true) {
             elements: [{ element_token: `s${String(started.length)}:1`, role: 'AXTextArea' }],
             tree_markdown: 'tree',
             window_id: call.arguments?.window_id,
+            ...window.facts,
           })
         },
         close: async () => {
@@ -66,6 +67,10 @@ function setup(yes = true) {
       config: { command: 'driver', args: [], env: { A: '1' } },
       look: async (name) => {
         looked.push(name)
+        if (name === 'get_window_state')
+          return window.whole
+            ? reply(window.whole)
+            : ({ content: text('no'), isError: true } as CuaToolResult)
 
         return name === 'list_apps'
           ? reply({ apps: [{ name: 'TextEdit', bundle_id: 'com.apple.TextEdit' }] })
@@ -188,4 +193,36 @@ test('each app is asked about once a turn, before anything is sent, and a no is 
   )
   assert.match(said(await refused.run('launch_app', { name: 'TextEdit' })), /did not allow/)
   assert.equal(refused.started[0]?.calls.length, 1)
+})
+
+test('a large window is looked at whole before a point or a key with no element', async () => {
+  const facts = { truncated: true, elements_complete: false }
+  const whole = { truncated: false, elements: [{ element_token: 's1:1', role: 'AXButton' }] }
+  const good = setup(true, { facts, whole })
+  const point = { ...EDITOR, x: 1, y: 1 }
+
+  assert.match(said(await good.run('click', point)), /get_window_state/)
+  assert.equal(good.looked.includes('get_window_state'), false)
+  await good.run('get_window_state', EDITOR)
+  const step = { tool: 'click', args: point }
+
+  assert.match(said(await good.run('run_steps', { steps: [step, step] })), /did run_steps/)
+  assert.equal(good.looked.filter((name) => name === 'get_window_state').length, 1)
+  await good.run('click', { ...EDITOR, element_token: 's1:1' })
+  assert.equal(good.looked.filter((name) => name === 'get_window_state').length, 1)
+
+  const hidden = { element_token: 's9:300', role: 'AXTextField', subrole: 'AXSecureTextField' }
+  const secret = setup(true, { facts, whole: { truncated: false, elements: [hidden] } })
+  const longer = setup(true, { facts, whole: { truncated: true, elements: [] } })
+  const failed = setup(true, { facts })
+
+  for (const [window, reason] of [
+    [secret, /element_token/],
+    [longer, /get_window_state/],
+    [failed, /get_window_state/],
+  ] as const) {
+    await window.run('get_window_state', EDITOR)
+    assert.match(said(await window.run('click', point)), reason)
+    assert.equal(window.started[0]?.calls.length, 1)
+  }
 })
