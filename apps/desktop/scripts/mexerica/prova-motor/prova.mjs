@@ -82,12 +82,15 @@ for (const [name, file, args] of [
   log('escape by', name, '->', heard.trim().replaceAll('\n', ' | '))
   if (/tecla 53 pid 0 fonte 1/.test(heard)) {
     log('using', name)
-    escape = () => Number(execFileSync(file, [...args.slice(0, -1), '2'], { encoding: 'utf8' }))
-    // Never block this process: the guard counts on its heartbeat.
-    person = (what) =>
-      new Promise((resolve, reject) =>
-        execFile(file, [...args.slice(0, -1), '1', what], (e, o) => (e ? reject(e) : resolve(Number(o)))),
-      )
+    const hands = spawn(bin('escape'), ['servir', '1'], { stdio: ['pipe', 'pipe', 'inherit'] })
+    hands.unref()
+    const press = (what, times) =>
+      new Promise((resolve) => {
+        hands.stdout.once('data', (d) => resolve(Number(String(d))))
+        hands.stdin.write(`${what} ${times}\n`)
+      })
+    escape = () => press('esc', 2)
+    person = (what) => press(what, 1)
     canMove = args.at(-2) !== 'teclado'
     break
   }
@@ -232,6 +235,19 @@ const job = (async () => {
 })()
 job.catch((e) => check(false, 'the work broke: ' + String(e?.stack ?? e)))
 
+let whole = true
+/** Says in which part a character went missing or came twice. */
+function intact(part) {
+  const a = text()
+  const b = want.join('')
+  if (!whole || b.startsWith(a)) return whole && log('text whole so far, after', part, a.length)
+  whole = false
+  let at = 0
+  while (a[at] === b[at]) at++
+  const t = typed()
+  log('TEXT BROKE during', part, 'at', at, a.slice(at - 12, at + 12), '| wanted', b.slice(at - 12, at + 12))
+  log('keys around it', t.slice(at - 4, at + 5).map((e) => `${e.c}@${Math.round(e.t - t[at].t)}`))
+}
 const late = { pause: [], escape: [] }
 const back = { pause: [], escape: [] }
 async function round(kind, i) {
@@ -242,7 +258,7 @@ async function round(kind, i) {
   if (kind === 'pause') {
     from = Date.now()
     work.pause()
-  } else from = escape()
+  } else from = await escape()
   const stopped = await until(() => state.state === 'paused_human', 1000)
   check(stopped && state.pauseReason === (kind === 'pause' ? 'manual' : 'escape'), `${kind} ${i}: paused (${state.pauseReason ?? state.state})`)
   const b = live.snapshot()?.broadcast
@@ -258,8 +274,8 @@ async function round(kind, i) {
   back[kind].push(Date.now() - t)
   if (!(await until(() => live.snapshot()?.broadcast.active, 1000))) check(false, `${kind} ${i}: Live did not come back`)
 }
-for (let i = 1; i <= 20; i++) await round('pause', i)
-if (escape) for (let i = 1; i <= 10; i++) await round('escape', i)
+for (let i = 1; i <= 20; i++) (await round('pause', i), intact('pause ' + i))
+if (escape) for (let i = 1; i <= 20; i++) (await round('escape', i), intact('escape ' + i))
 // The person types in the very window, or only moves the mouse: nothing pauses, and Live stays on.
 const shared = { cut: [], again: [] }
 if (person) {
@@ -276,11 +292,13 @@ if (person) {
     const from = await person('z')
     keys++
     await sleep(700)
-    const last = typed().at(-1)?.t ?? 0
+    // He may go on after one quiet second, so only what came before that counts as late.
+    const last = typed().filter((e) => e.t < from + 900).at(-1)?.t ?? 0
     shared.cut.push(Math.max(0, Math.round(last - from)))
     const size = text().length
     if (!(await until(() => text().length > size, 5000))) { check(false, `key ${i}: he did not go on by himself`); break }
     shared.again.push(Date.now() - Math.round(from))
+    intact('key ' + i)
   }
   const mine = read().filter((e) => e.k === 6).length
   check(mine === keys, `the person's own keys all reached the window (${mine} of ${keys})`)
@@ -289,6 +307,7 @@ if (person) {
   if (canMove) {
     const before = cuts
     for (let i = 0; i < 10; i++) { await person('mover'); await sleep(60) }
+    intact('mouse')
     check(cuts === before, 'moving the mouse cuts nothing')
   } else log('moving the mouse was not tried: this keyboard has no mouse')
   check(pauses === 0, `nothing paused while the person typed and moved the mouse (${pauses})`)

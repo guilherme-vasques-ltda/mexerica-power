@@ -7,7 +7,7 @@ import IOKit.hid
 let modo = CommandLine.arguments[1]
 let vezes = Int(CommandLine.arguments[2])!
 // esc, z (the person's own letter) or mover (the mouse moves)
-let oque = CommandLine.arguments.count > 3 ? CommandLine.arguments[3] : "esc"
+var oque = CommandLine.arguments.count > 3 ? CommandLine.arguments[3] : "esc"
 var ultimo = 0.0
 func agora() -> Double { Date().timeIntervalSince1970 * 1000 }
 let fonte = CGEventSource(stateID: .hidSystemState)
@@ -31,7 +31,7 @@ switch modo {
 case "campo":
   apertar { postar($0, 0) }
   fim()
-case "toque":
+case "toque", "servir":
   // A tap in front of the others clears the sender, which is what a real key has.
   let toque = CGEvent.tapCreate(tap: .cghidEventTap, place: .headInsertEventTap, options: .defaultTap,
     eventsOfInterest: 1 << CGEventType.keyDown.rawValue | 1 << CGEventType.keyUp.rawValue | 1 << CGEventType.mouseMoved.rawValue, callback: { _, _, e, _ in
@@ -43,7 +43,20 @@ case "toque":
     }, userInfo: nil)
   guard let toque else { fputs("no tap\n", stderr); exit(3) }
   CFRunLoopAddSource(CFRunLoopGetMain(), CFMachPortCreateRunLoopSource(nil, toque, 0), .commonModes)
-  DispatchQueue.global().asyncAfter(deadline: .now() + 0.1) { apertar { postar($0, 5353) }; usleep(50_000); fim() }
+  DispatchQueue.global().asyncAfter(deadline: .now() + 0.1) {
+    if modo == "toque" { apertar { postar($0, 5353) }; usleep(50_000); fim() }
+    // Stays up, so that no key of someone else is in this tap when it goes away.
+    while let linha = readLine() {
+      let partes = linha.split(separator: " ")
+      oque = String(partes[0])
+      for _ in 0..<Int(partes[1])! {
+        ultimo = agora()
+        postar(true, 5353); usleep(20_000); postar(false, 5353); usleep(100_000)
+      }
+      print(ultimo); fflush(stdout)
+    }
+    exit(0)
+  }
   CFRunLoopRun()
 case "teclado":
   // A virtual USB keyboard.
