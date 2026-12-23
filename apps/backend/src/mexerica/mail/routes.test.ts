@@ -77,6 +77,22 @@ describe('mail routes', () => {
     })
   })
 
+  test('the provider\u2019s return needs no sign-in, tells nothing and opens the app', async () => {
+    const app = createMailRoutes<AuthVariables>(
+      { guards: [requireAuth, requireTeamMember()], person: requirePerson },
+      service,
+      () => true,
+    )
+    const answer = await app.request('/oauth/gmail/callback?state=made-up&code=secret-code')
+    const page = await answer.text()
+
+    expect(answer.status).toBe(200)
+    expect(answer.headers.get('cache-control')).toBe('no-store')
+    expect(answer.headers.get('referrer-policy')).toBe('no-referrer')
+    expect(page).toContain('mail-sign-in-callback?error=mail_sign_in_expired')
+    expect(page).not.toContain('secret-code')
+  })
+
   test('are offered by default, but not on a server without its credential key', async () => {
     const names = ['LINEAR_TOKEN_ENCRYPTION_KEY', 'MEXERICA_MAIL'] as const
     const saved = names.map((name) => process.env[name])

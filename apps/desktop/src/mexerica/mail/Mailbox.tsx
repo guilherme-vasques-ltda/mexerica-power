@@ -20,6 +20,7 @@ import { ListSkeleton } from './parts'
 import { mailKeys, useMailAccounts, useMailDrafts, useMailFolders, useMailState } from './queries'
 import { Reader } from './Reader'
 import { useMailActions } from './use-mail-actions'
+import { useSignInReturn } from './use-sign-in-return'
 
 import type { MailScope } from './client'
 import type { MailAccount, MessageAction } from '../../../shared/mexerica/mail-contract'
@@ -31,6 +32,9 @@ import type { ComposerStart } from './use-draft'
 export function Mailbox({ scope }: { scope: MailScope }) {
   const accounts = useMailAccounts(scope)
   const [screen, setScreen] = useState<'mail' | 'accounts' | 'connect'>('mail')
+  const onConnected = useCallback(() => setScreen('mail'), [])
+
+  useSignInReturn(scope, onConnected)
 
   if (accounts.isPending) return <ListSkeleton />
   if (!accounts.data)
@@ -58,7 +62,7 @@ export function Mailbox({ scope }: { scope: MailScope }) {
           </header>
           <ConnectAccountForm
             scope={scope}
-            onConnected={() => setScreen('mail')}
+            onConnected={onConnected}
             onCancel={first ? undefined : () => setScreen('accounts')}
           />
           {first && <TurnOffEmail scope={scope} />}

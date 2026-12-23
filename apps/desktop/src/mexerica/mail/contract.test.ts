@@ -7,11 +7,19 @@ import { test } from 'node:test'
 import {
   ACCOUNT_COLORS,
   FOLDER_ROLES,
+  MAIL_ACCESS,
   MAIL_FEATURES,
   MAIL_LIMITS,
   MESSAGE_ACTIONS,
+  SIGN_IN_PROVIDERS,
 } from '../../../shared/mexerica/mail-contract.ts'
-import { downloadPath, mailRequest, uploadRequest } from '../../../shared/mexerica/mail-request.ts'
+import {
+  completeSignInRequest,
+  downloadPath,
+  mailRequest,
+  signInRequest,
+  uploadRequest,
+} from '../../../shared/mexerica/mail-request.ts'
 
 import type { DraftInput, MailOp } from '../../../shared/mexerica/mail-contract.ts'
 
@@ -77,6 +85,8 @@ test('limits, colors, folder roles and actions are the server\u2019s', () => {
   assert.deepEqual([...ACCOUNT_COLORS], list('ACCOUNT_COLORS'))
   assert.deepEqual([...FOLDER_ROLES], list('FOLDER_ROLES'))
   assert.deepEqual([...MESSAGE_ACTIONS], list('MESSAGE_ACTIONS'))
+  assert.deepEqual([...SIGN_IN_PROVIDERS], list('SIGN_IN_PROVIDERS'))
+  assert.deepEqual([...MAIL_ACCESS], list('MAIL_ACCESS'))
 })
 
 test('every answer of the server is read with the same fields', () => {
@@ -134,6 +144,7 @@ test('each operation is exactly one route of the contract', () => {
         { kind: 'connectGmail', body: { address: 'ana@gmail.com', displayName: '' } },
         { kind: 'updateAccount', accountId: 'a', body: { color: 'blue' } },
         { kind: 'removeAccount', accountId: 'a' },
+        { kind: 'leaveSignIn', accountId: 'a' },
         { kind: 'folders', accountId: 'a' },
         { kind: 'messages', accountId: 'a', folder: 'INBOX', q: 'x y', cursor: 'c' },
         { kind: 'message', accountId: 'a', messageId: 'm' },
@@ -159,6 +170,7 @@ test('each operation is exactly one route of the contract', () => {
       'POST /accounts/gmail',
       'PATCH /accounts/a',
       'DELETE /accounts/a',
+      'DELETE /accounts/a/sign-in',
       'GET /accounts/a/folders',
       'GET /accounts/a/messages?folder=INBOX&q=x+y&cursor=c',
       'GET /accounts/a/messages/m',
@@ -237,6 +249,40 @@ test('request bodies carry the fields the server\u2019s strict schemas name and 
     'digest',
     'revision',
   ])
+})
+
+test('a sign-in carries the fields the server names, and always asks to read', () => {
+  const named = (start: RegExp) => names(server, start, /[{,\n]/u).sort()
+  const started = signInRequest(
+    'team-1',
+    { provider: 'gmail', access: ['send'], displayName: 'Ana', accountId: 'a', extra: 1 } as never,
+    'i'.repeat(43),
+  )
+  const finished = completeSignInRequest('team-1', { state: 's', code: 'c', initiator: 'i' })
+
+  assert.equal(started.path, `${base}/sign-in`)
+  assert.deepEqual(Object.keys(started.body as object).sort(), [
+    'access',
+    'accountId',
+    'displayName',
+    'initiator',
+    'provider',
+  ])
+  assert.match(
+    server,
+    /startSignInBody = z[^]+?provider:[^]+?access:[^]+?displayName:[^]+?accountId:[^]+?initiator,/u,
+  )
+  assert.deepEqual((started.body as { access: string[] }).access, ['read', 'send'])
+  assert.equal(finished.path, `${base}/sign-in/complete`)
+  assert.deepEqual(
+    Object.keys(finished.body as object).sort(),
+    named(/export const completeSignInBody = z\s*\.object\(\{/u)
+      .concat('initiator')
+      .sort(),
+  )
+  assert.throws(() =>
+    signInRequest('team-1', { provider: 'other', access: [], displayName: '' } as never, 'i'),
+  )
 })
 
 test('an id cannot leave its place in the path, and a refusal never repeats a value', () => {
