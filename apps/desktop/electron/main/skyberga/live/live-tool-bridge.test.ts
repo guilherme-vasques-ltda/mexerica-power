@@ -340,6 +340,9 @@ test('a Live act carries exactly one step: click, right click, typing or scrolli
     await act({ role: 'AXTextField', label: 'Subject', action: 'type', text: 'Olá, tudo bem?' }),
     { ok: true },
   )
+  assert.deepEqual(await act({ role: 'AXTextArea', action: 'type', text: 'um\ndois' }), {
+    ok: true,
+  })
   assert.deepEqual(
     await act({ role: 'AXScrollArea', label: 'Inbox', action: 'scroll', direction: 'down' }),
     {
@@ -355,6 +358,7 @@ test('a Live act carries exactly one step: click, right click, typing or scrolli
       role: 'AXTextField',
       label: 'Subject',
     },
+    { action: 'type_text', args: { text: 'um\ndois' }, role: 'AXTextArea', label: '' },
     {
       action: 'scroll',
       args: { direction: 'down', amount: 3 },
@@ -364,6 +368,8 @@ test('a Live act carries exactly one step: click, right click, typing or scrolli
   ])
   const malformed = [
     { role: 'AXTextField', label: 'Subject', action: 'type' },
+    { role: 'AXTextArea', label: 'Body', action: 'type', text: 'tab\there' },
+    { role: 'AXButton', action: 'click' },
     { role: 'AXTextField', label: 'Subject', action: 'type', text: 'line\nbreak' },
     { role: 'AXTextField', label: 'Subject', action: 'type', text: 'x'.repeat(2001) },
     { role: 'AXButton', label: 'Save', action: 'click', text: 'extra' },

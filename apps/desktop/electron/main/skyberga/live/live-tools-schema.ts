@@ -30,9 +30,14 @@ const stepProperties = {
     description:
       'What to do. click, right_click, type and scroll act on the control named by role and ' +
       'label; omit action for a click. keys, window_scroll, open_app, switch_app and open_url ' +
-      'take no role or label.',
+      'take no role or label. For type, leave label out when the field has no name, such as the ' +
+      'body of a note or a document (role AXTextArea): it works when that is the only one.',
   },
-  text: { type: 'string', description: 'For type: the exact text to type into that field.' },
+  text: {
+    type: 'string',
+    description:
+      'For type: the exact text to type into that field. Only an AXTextArea takes line breaks.',
+  },
   direction: { type: 'string', enum: ['up', 'down'], description: 'For scroll and window_scroll.' },
   amount: {
     type: 'integer',
@@ -125,11 +130,14 @@ export function readCall(tool: LiveTool, input: unknown) {
   if (
     !keys.every((key) => allowed.includes(key)) ||
     typeof value.role !== 'string' ||
-    !/^AX[A-Za-z]{1,60}$/.test(value.role) ||
-    !plain(value.label, 120)
+    !/^AX[A-Za-z]{1,60}$/.test(value.role)
   )
     return null
-  const selector = { role: value.role, redactedLabel: value.label }
+  // The body of a note or a document has no name, so typing may leave it out.
+  const nameless = writeTool(tool) && value.action === 'type' && !value.label
+
+  if (!nameless && !plain(value.label, 120)) return null
+  const selector = { role: value.role, redactedLabel: nameless ? '' : (value.label as string) }
 
   if (!writeTool(tool)) {
     if (value.note === undefined) return { selector, step: null, note: null, direct: null }
@@ -217,6 +225,7 @@ export const toolInstructions =
   'This part is yours." in the language the user speaks. ' +
   'failed means the action may have happened anyway: look at the screen, and never send it again ' +
   'unless you can see that it did not work. ' +
+  'invalid_request means the call was incomplete: send the role, and the label when the control has one. ' +
   'After any other failure, look at the screen again and try a different way before giving up. ' +
   'Never repeat an action that may already have worked.'
 
