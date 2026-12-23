@@ -125,6 +125,16 @@ test('main bootstrap binds one authenticated pane, opens a private passive HUD o
       subscribe: () => () => {},
     },
   })
+  const chrome: { conversationId: string; state: string }[] = []
+
+  stub('../atlas/client.ts', {
+    call: async (_method: string, _route: string, body: (typeof chrome)[number]) => {
+      await new Promise((resolve) => setTimeout(resolve, 20))
+      chrome.push(body)
+
+      return { stopped: true }
+    },
+  })
   stub('../auth/token-store.ts', {
     keychainFor: () => ({
       get: async (name: string) => (name.startsWith('TYPESAFE_API_KEY:') ? 'fixture-key' : null),
@@ -589,6 +599,11 @@ test('main bootstrap binds one authenticated pane, opens a private passive HUD o
     await app.dispose()
     await app.dispose()
   }
+  assert.deepEqual(
+    chrome.map(({ conversationId, state }) => [conversationId, state]),
+    Array.from({ length: 3 }, () => ['chat', 'ended']),
+    'closing the app waits for the server to hear that the last session ended',
+  )
   assert.equal(handlers.size + protocols.size, 0)
   assert.deepEqual(screens.eventNames(), [])
   assert.equal(entry.skybergaLocked(), false)
