@@ -2,11 +2,14 @@ package ai.nuphos.android.mexerica.berga.notices
 
 import ai.nuphos.android.data.AgentChatApi
 import ai.nuphos.android.data.JsonValue
+import ai.nuphos.android.data.OnboardingLanguage
+import ai.nuphos.android.mexerica.clock.ClockPreference
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import java.net.URLEncoder
+import java.util.Locale
 import kotlinx.coroutines.CancellationException
 
 internal typealias BergaNoticesSend = suspend (method: String, body: JsonValue?) -> String
@@ -15,7 +18,7 @@ internal typealias BergaNoticesSend = suspend (method: String, body: JsonValue?)
 @Stable
 internal class BergaNoticesModel(private val send: BergaNoticesSend) {
     constructor(token: String, teamId: String) : this({ method, body ->
-        AgentChatApi.send(method, "teams/${URLEncoder.encode(teamId, "UTF-8")}/berga/brief", token, body = body)
+        AgentChatApi.send(method, "teams/${URLEncoder.encode(teamId, "UTF-8")}/berga/brief", token, view(Locale.getDefault(), ClockPreference.uses24Hours), body)
     })
 
     enum class Failure { Save, RulesFull }
@@ -97,7 +100,11 @@ internal class BergaNoticesModel(private val send: BergaNoticesSend) {
         }
     }
 
-    private companion object {
-        val MISSING = setOf(403, 404)
+    companion object {
+        private val MISSING = setOf(403, 404)
+
+        /** The server writes the notices, so each request says the app's language and how it shows times. */
+        fun view(locale: Locale, uses24Hours: Boolean) =
+            listOf("lang" to OnboardingLanguage.code(locale), "clock" to if (uses24Hours) "24h" else "12h")
     }
 }

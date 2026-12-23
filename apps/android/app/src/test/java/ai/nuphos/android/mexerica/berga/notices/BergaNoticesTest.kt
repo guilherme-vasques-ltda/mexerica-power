@@ -2,6 +2,7 @@ package ai.nuphos.android.mexerica.berga.notices
 
 import ai.nuphos.android.data.AgentChatApi
 import ai.nuphos.android.data.JsonValue
+import java.util.Locale
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -24,6 +25,11 @@ class BergaNoticesTest {
     private fun last() = sent.last()
     private fun body(vararg pairs: Pair<String, JsonValue>) = JsonValue.obj(*pairs).toString()
     private fun str(value: String) = JsonValue.Str(value)
+
+    @Test fun everyRequestSaysTheLanguageAndTheClock() {
+        assertEquals(listOf("lang" to "pt-BR", "clock" to "24h"), BergaNoticesModel.view(Locale.forLanguageTag("pt-BR"), true))
+        assertEquals(listOf("lang" to "zh-Hant", "clock" to "12h"), BergaNoticesModel.view(Locale.forLanguageTag("zh-TW"), false))
+    }
 
     @Test fun readsWhatItKnowsAndDropsTheRest() {
         val notices = BergaNotices.parse(JsonValue.parse(FULL))
