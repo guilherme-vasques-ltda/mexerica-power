@@ -124,7 +124,6 @@
         <item quantity="one">%1$d ریکوری کوڈ باقی</item>
         <item quantity="other">%1$d ریکوری کوڈز باقی</item>
     </plurals>
-    <string name="account_danger_zone">خطرہ زون</string>
     <string name="account_delete_account">اکاؤنٹ حذف کریں</string>
     <string name="profile_usage_data">استعمال کا ڈیٹا بھیجیں</string>
     <string name="profile_usage_data_help">اس ڈیوائس پر محفوظ ہے۔ Android کے لیے Mexerica ابھی ڈیٹا نہیں بھیجتا۔</string>

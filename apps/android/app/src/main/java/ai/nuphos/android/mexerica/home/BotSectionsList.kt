@@ -17,7 +17,6 @@ import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -174,9 +173,26 @@ private fun Modifier.dropTarget(home: MexericaHome, to: String?, index: Int? = n
     }, target = target)
 }
 
-/** The Bots page's rows: in Sessions when [home] has them, else the plain list as before. */
-fun botItems(scope: LazyListScope, home: MexericaHome?, rows: List<AgentConversation>, row: @Composable (AgentConversation) -> Unit) {
-    if (home == null) scope.items(rows, key = { it.sessionId }) { row(it) } else botSectionItems(scope, home, rows, row)
+/**
+ * The Bots page's rows under "Your Bots", whose menu groups them by status or, when [home] has Sessions, by Session.
+ * With no [home] (no Sessions, or only what is unread) they list plainly.
+ */
+fun botItems(scope: LazyListScope, home: MexericaHome?, rows: List<AgentConversation>, activity: (AgentConversation) -> BotActivity,
+    row: @Composable (AgentConversation) -> Unit) {
+    if (home == null) return scope.items(rows, key = { it.sessionId }) { row(it) }
+    scope.item(key = "bots-header") {
+        val context = LocalContext.current
+        GroupHeader(stringResource(R.string.mexerica_look_your_bots), stringResource(R.string.mexerica_look_group_bots), "bots-grouping",
+            BotGrouping.entries.map { it to stringResource(it.title) }, home.botGrouping) { home.groupBots(it, context) }
+    }
+    if (home.botGrouping == BotGrouping.Section) return botSectionItems(scope, home, rows, row)
+    // Nobody arranges states by hand, so these rows do not drag.
+    val states = rows.groupBy(activity)
+    BotActivity.entries.forEach { state ->
+        val members = states[state] ?: return@forEach
+        scope.item(key = "bots-state:$state") { StateHeader(stringResource(state.title)) }
+        scope.items(members, key = { it.sessionId }) { row(it) }
+    }
 }
 
 /**

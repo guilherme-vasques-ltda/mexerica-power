@@ -12,8 +12,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.semantics.ProgressBarRangeInfo
-import androidx.compose.ui.test.hasProgressBarRangeInfo
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -53,7 +53,7 @@ class HistoryStatusLocaleDeviceTest {
         assertEquals(zh.getString(R.string.convtext_status_running), status)
     }
 
-    @Test fun runningRowShowsSpinnerInChinese() {
+    @Test fun runningRowSaysSoInChinese() {
         Words.context = zh
         val running = row("running", "working")
         compose.setContent {
@@ -61,6 +61,6 @@ class HistoryStatusLocaleDeviceTest {
                 MaterialTheme { ConversationRow(running, label(running), onClick = {}) }
             }
         }
-        compose.onNode(hasProgressBarRangeInfo(ProgressBarRangeInfo.Indeterminate), useUnmergedTree = true).assertExists()
+        compose.onNode(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, zh.getString(R.string.convtext_status_running)), useUnmergedTree = true).assertExists()
     }
 }

@@ -108,7 +108,7 @@ fun PieChartBody(
 ) {
     val dark = ai.nuphos.android.ui.theme.LocalDarkTheme.current
     val palette = listOf(
-        if (dark) ai.nuphos.android.ui.theme.BrandTextDark else ai.nuphos.android.ui.theme.BrandTextLight,
+        if (dark) Color(0xFF7C9CCB) else Color(0xFF2F4F7F),
         MaterialTheme.colorScheme.primary,
         if (dark) ai.nuphos.android.ui.theme.SuccessDark else ai.nuphos.android.ui.theme.SuccessLight,
         if (dark) ai.nuphos.android.ui.theme.DangerDark else ai.nuphos.android.ui.theme.DangerLight,

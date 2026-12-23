@@ -2,9 +2,10 @@ package ai.nuphos.android.mexerica.berga
 
 import ai.nuphos.android.R
 import ai.nuphos.android.ui.components.BotFace
+import ai.nuphos.android.ui.theme.IosColor
 import ai.nuphos.android.ui.theme.IosText
-import ai.nuphos.android.ui.theme.LocalAttention
 import ai.nuphos.android.ui.theme.LocalMuted
+import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -30,6 +31,8 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
@@ -41,7 +44,10 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -50,7 +56,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.launch
 
 /** The name people see for Berga, never translated. */
@@ -58,11 +63,13 @@ const val BERGA_NAME = "Berga"
 private const val BERGA_FACE = "mexeriquinha-berga.webp"
 
 /** Berga's line, first in the Bots list, when the server offers it. */
-fun bergaItem(scope: LazyListScope, berga: BergaState, openSession: (String) -> Unit) {
+fun bergaItem(scope: LazyListScope, berga: BergaState, home: ai.nuphos.android.mexerica.home.MexericaHome?, openSession: (String) -> Unit) {
     if (!berga.enabled) return
     scope.item(key = "berga-row") {
         val launch = rememberCoroutineScope()
+        val context = LocalContext.current
         BergaRow(pending = berga.waiting.count, needsComputer = berga.needsComputer, opening = berga.opening, hasRequests = berga.waiting.requests.isNotEmpty(),
+            expanded = home?.bergaExpanded != false, onExpand = { home?.expandBerga(it, context) },
             onOpen = { launch.launch { berga.open()?.let(openSession) } }, onOpenRequests = { berga.requestsOpen = true })
     }
 }
@@ -75,55 +82,64 @@ private fun supportText(pending: Int, needsComputer: Boolean): String = when {
 }
 
 /**
- * Berga's face, name and state on the brand's tint, as Desktop's row at the top of the Bots list.
- * Tapping opens the person's conversation; the count opens what waits on their decision.
+ * Berga over the Bots: the brand's orange in light, graphite in dark. Open, it greets and offers to be asked;
+ * closed, it is one line. Tapping opens the person's conversation; the count opens what waits on their decision.
  */
 @Composable
-fun BergaRow(pending: Int, needsComputer: Boolean, opening: Boolean, onOpen: () -> Unit, onOpenRequests: () -> Unit, hasRequests: Boolean = false) {
-    val colors = MaterialTheme.colorScheme
-    val brand = colors.primary
-    val waiting = pending > 0
+fun BergaRow(pending: Int, needsComputer: Boolean, opening: Boolean, onOpen: () -> Unit, onOpenRequests: () -> Unit, hasRequests: Boolean = false,
+    expanded: Boolean = true, onExpand: (Boolean) -> Unit = {}) {
+    val ink = IosColor.bergaInk
     val support = supportText(pending, needsComputer)
     val chatLabel = stringResource(R.string.mexerica_berga_chat)
-    Box(Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, top = 10.dp, bottom = 6.dp).testTag("berga-row")) {
+    val shape = RoundedCornerShape(16.dp)
+    /** Reads as a field, and opens the conversation where the message is written. */
+    @Composable
+    fun Ask(modifier: Modifier) {
+        val color = if (expanded) LocalMuted.current else ink
         Row(
-            Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp))
-                .background(brand.copy(alpha = 0.14f))
-                .border(1.dp, brand.copy(alpha = 0.32f), RoundedCornerShape(14.dp))
-                .heightIn(min = 76.dp),
-            verticalAlignment = Alignment.CenterVertically,
+            modifier.heightIn(min = 48.dp).then(if (expanded) Modifier.clip(RoundedCornerShape(12.dp)).background(MaterialTheme.colorScheme.surface) else Modifier)
+                .clickable(enabled = !opening, role = Role.Button, onClick = onOpen)
+                .semantics(mergeDescendants = true) { contentDescription = "$chatLabel, $support" }
+                .testTag("berga-open").padding(horizontal = if (expanded) 14.dp else 0.dp),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            Row(
-                Modifier.weight(1f).clickable(enabled = !opening, role = Role.Button, onClick = onOpen)
-                    .semantics { contentDescription = "$chatLabel, $support" }
-                    .testTag("berga-open")
-                    .padding(horizontal = 12.dp, vertical = 12.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                BotFace(BERGA_FACE, 48.dp)
+            if (!expanded) BotFace(BERGA_FACE, 36.dp)
+            Text(stringResource(R.string.mexerica_look_ask_berga), Modifier.weight(1f), style = IosText.callout, color = color, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            if (opening) CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 1.5.dp, color = color)
+        }
+    }
+    Column(
+        Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface).padding(horizontal = 16.dp, vertical = 8.dp).testTag("berga-row")
+            .clip(shape).background(IosColor.bergaCard).border(0.75.dp, IosColor.outline, shape).animateContentSize()
+            .padding(start = 12.dp, end = if (expanded) 12.dp else 4.dp, top = if (expanded) 12.dp else 4.dp, bottom = if (expanded) 12.dp else 4.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            if (expanded) Row(Modifier.weight(1f).semantics(mergeDescendants = true) {}, verticalAlignment = Alignment.CenterVertically) {
+                BotFace(BERGA_FACE, 56.dp)
                 Spacer(Modifier.width(12.dp))
-                Column(Modifier.weight(1f)) {
-                    Text(BERGA_NAME, style = IosText.headline, color = colors.onSurface, maxLines = 1, modifier = Modifier.testTag("berga-name"))
-                    Text(support, style = IosText.footnote, color = if (waiting || needsComputer) LocalAttention.current else LocalMuted.current,
-                        maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.testTag("berga-status"))
+                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(BERGA_NAME, Modifier.testTag("berga-name"), style = IosText.subheadline, fontWeight = FontWeight.Medium, color = ink, maxLines = 1)
+                    Text(stringResource(R.string.mexerica_look_berga_hello), style = IosText.headline, color = ink)
                 }
-                if (opening) CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 1.5.dp, color = LocalMuted.current)
-            }
-            if (!waiting && hasRequests) TextButton(onClick = onOpenRequests, modifier = Modifier.testTag("berga-orders")) {
-                Text(stringResource(R.string.mexerica_berga_orders))
-            } else if (waiting) Box(
-                Modifier.padding(end = 12.dp).sizeIn(minWidth = 44.dp, minHeight = 44.dp).clip(CircleShape)
-                    .clickable(role = Role.Button, onClick = onOpenRequests)
-                    .semantics { contentDescription = support }
-                    .testTag("berga-count"),
+            } else Ask(Modifier.weight(1f))
+            if (pending > 0) Box(
+                Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp).clip(CircleShape).clickable(role = Role.Button, onClick = onOpenRequests)
+                    .semantics { contentDescription = support }.testTag("berga-count"),
                 contentAlignment = Alignment.Center,
             ) {
-                Box(Modifier.sizeIn(minWidth = 24.dp, minHeight = 24.dp).clip(CircleShape).background(LocalAttention.current).padding(horizontal = 7.dp),
-                    contentAlignment = Alignment.Center) {
-                    Text(if (pending > 99) "99+" else "$pending", color = colors.surface, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+                Box(Modifier.sizeIn(minWidth = 24.dp, minHeight = 24.dp).clip(CircleShape).background(ink).padding(horizontal = 7.dp), contentAlignment = Alignment.Center) {
+                    Text(if (pending > 99) "99+" else "$pending", style = IosText.caption, color = IosColor.bergaCard, fontWeight = FontWeight.SemiBold, maxLines = 1)
                 }
+            } else if (hasRequests) TextButton(onClick = onOpenRequests, modifier = Modifier.testTag("berga-orders")) {
+                Text(stringResource(R.string.mexerica_berga_orders), color = ink)
+            }
+            IconButton(onClick = { onExpand(!expanded) }, modifier = Modifier.testTag("berga-toggle")) {
+                Icon(painterResource(R.drawable.mexerica_home_chev_d), stringResource(if (expanded) R.string.mexerica_look_berga_close else R.string.mexerica_look_berga_open),
+                    Modifier.size(18.dp).rotate(if (expanded) 180f else 0f), tint = ink)
             }
         }
+        if (expanded) Ask(Modifier.fillMaxWidth())
     }
 }
 

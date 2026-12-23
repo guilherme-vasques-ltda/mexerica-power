@@ -3,7 +3,7 @@ package ai.nuphos.android.mexerica.home
 import android.content.Context
 import java.text.Normalizer
 
-enum class SearchFilter { All, Messages, Bots, Tasks, Inbox }
+enum class SearchFilter { All, Bots, Tasks, Projects, Messages, Inbox }
 
 /** Matching for the Search tab: no difference between accents or letter case, with the matched span to underline. */
 object SearchText {
@@ -41,6 +41,8 @@ class RecentSearches(context: Context) {
     fun list(): List<String> = prefs.getString(KEY, null)?.split(SEPARATOR)?.filter { it.isNotBlank() }.orEmpty()
 
     fun add(query: String): List<String> = save(remember(list(), query))
+
+    fun remove(query: String): List<String> = save(list() - query)
 
     fun clear(): List<String> = save(emptyList())
 

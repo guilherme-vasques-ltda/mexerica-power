@@ -28,9 +28,6 @@
     <string name="mexerica_live_loading">불러오는 중…</string>
     <string name="mexerica_live_call">봇에게 전화</string>
     <string name="mexerica_live_connecting">연결 중…</string>
-    <string name="mexerica_live_listening">듣는 중</string>
-    <string name="mexerica_live_speaking">말하는 중</string>
-    <string name="mexerica_live_muted">음소거됨</string>
     <string name="mexerica_live_mute">음소거</string>
     <string name="mexerica_live_unmute">음소거 해제</string>
     <string name="mexerica_live_hang_up">통화 종료</string>
@@ -39,8 +36,6 @@
     <string name="mexerica_live_ended_silence">오래 조용해서 통화가 끝났습니다.</string>
     <string name="mexerica_live_error_microphone">봇에게 전화하려면 마이크를 허용하세요.</string>
     <string name="mexerica_live_error_connection">통화가 끊겼습니다.</string>
-    <string name="mexerica_live_show">열기</string>
-    <string name="mexerica_live_show_chat">채팅 보기</string>
     <string name="mexerica_live_ended_goodbye">작별 인사로 통화가 끝났습니다.</string>
     <string name="mexerica_live_ended_limit">통화가 최대 시간에 도달했습니다.</string>
     <string name="mexerica_live_ended_provider">음성 제공업체가 통화를 종료했습니다. 다시 시도하세요.</string>

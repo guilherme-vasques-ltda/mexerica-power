@@ -2,7 +2,6 @@
 <resources>
     <string name="home_toolbar_runtimes">Комп’ютери та ШІ</string>
     <string name="home_toolbar_switch_team">Змінити команду</string>
-    <string name="home_toolbar_choose_team">Вибрати команду</string>
     <string name="home_toolbar_create">Створити</string>
     <string name="home_toolbar_new_bot">Новий Bot</string>
     <string name="home_toolbar_new_task">Нове доручення</string>
