@@ -309099,13 +309099,13 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "WhatsAppのデータの一部がボットのコンピューターに残っています。もう一度削除するには、WhatsAppを接続してから、再度接続を解除してください。"
+            "value" : "WhatsAppのデータの一部がボットのコンピューターに残っています。もう一度削除を試すには、WhatsAppを接続してから、再度接続を解除してください。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "일부 WhatsApp 데이터가 아직 봇 컴퓨터에 남아 있습니다. 다시 삭제하려면 WhatsApp을 연결한 다음 한 번 더 연결 해제하세요."
+            "value" : "일부 WhatsApp 데이터가 아직 봇 컴퓨터에 남아 있습니다. 다시 삭제를 시도하려면 WhatsApp을 연결한 다음 한 번 더 연결 해제하세요."
           }
         },
         "pt-BR" : {
@@ -309183,7 +309183,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Einige WhatsApp-Daten sind noch auf dem Computer des Bots. Um sie erneut zu löschen, verbinde WhatsApp und trenne es noch einmal."
+            "value" : "Einige WhatsApp-Daten sind noch auf dem Computer des Bots. Um noch einmal zu versuchen, sie zu löschen, verbinde WhatsApp und trenne es erneut."
           }
         },
         "pl" : {
