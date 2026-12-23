@@ -10,6 +10,7 @@ var lm: [String: SFSpeechLanguageModel.Configuration] = [:]
 
 let said = ["i s k a j b \"E h g 6", "s k a j b \"E h g 6", "e s k a j b \"E h g 6", "i s k i b \"E h g 6", "s k i b \"E h g 6", "i s k a j b \"E 4 g 6", "s k i b \"E 4 g 6"]
 let asks = ["abre", "abra", "rola", "pausar", "para", "explica", "me ajuda", "que", "qual", "procura", "clica", "escreve", "mostra", "fecha", "volta"]
+let many = asks + ["abre a", "abre o", "abrir", "rola para", "pausa", "parar", "cancela", "continua", "o que", "que horas", "qual é", "quais", "quanto", "quando", "quem", "onde", "como", "por que", "me", "me mostra", "me diz", "me explica", "lê", "resume", "traduz", "escreva", "digita", "manda", "responde", "marca", "cria", "faz", "coloca", "apaga", "copia", "cola", "vai para", "volta para", "próxima", "aba", "nova aba", "troca", "busca", "pesquisa", "liga", "desliga", "olha", "vê", "confere", "corrige", "salva", "baixa", "aumenta", "diminui", "preciso", "quero", "você", "pode", "tem", "isso", "esse", "eu"]
 
 func prepare(_ name: String) async {
     let locale = Locale(identifier: "pt-BR")
@@ -20,12 +21,15 @@ func prepare(_ name: String) async {
             SFCustomLanguageModelData.CustomPronunciation(grapheme: "Skyberga", phonemes: said)
             SFCustomLanguageModelData.PhraseCount(phrase: "Skyberga", count: name == "leve" ? 10 : 100)
         }
-        if name == "frases" { for a in asks { data.insert(phraseCount: .init(phrase: "Skyberga " + a, count: 100)) } }
+        for a in name == "frases" ? asks : many { data.insert(phraseCount: .init(phrase: "Skyberga " + a, count: name == "muitas" || name == "frases" ? 100 : 1000)) }
         let dir = FileManager.default.temporaryDirectory.appendingPathComponent(name)
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         let asset = dir.appendingPathComponent("nome.bin")
         try await data.export(to: asset)
-        let config = SFSpeechLanguageModel.Configuration(languageModel: dir.appendingPathComponent("nome.lm"), vocabulary: dir.appendingPathComponent("nome.vocab"))
+        var config = SFSpeechLanguageModel.Configuration(languageModel: dir.appendingPathComponent("nome.lm"), vocabulary: dir.appendingPathComponent("nome.vocab"))
+        #if PESO
+        if name == "forte", #available(macOS 26.0, *) { config = SFSpeechLanguageModel.Configuration(languageModel: dir.appendingPathComponent("nome.lm"), vocabulary: dir.appendingPathComponent("nome.vocab"), weight: 1.0); say(["peso": String(describing: config.weight)]) }
+        #endif
         let t = Date()
         try await SFSpeechLanguageModel.prepareCustomLanguageModel(for: asset, clientIdentifier: "computer.mexerica." + name, configuration: config)
         let sizes = (try? FileManager.default.contentsOfDirectory(at: dir, includingPropertiesForKeys: [.fileSizeKey]).map { "\($0.lastPathComponent) \((try? $0.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? -1)" }) ?? []
