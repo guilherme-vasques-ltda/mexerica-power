@@ -138,6 +138,25 @@ final class MexericaBarraCapturasUITests: XCTestCase {
         XCTAssertTrue(call.waitForExistence(timeout: 5), "The live voice button did not come back")
     }
 
+    func testProvaVozERitmoNaFaixa() {
+        let bot = app.staticTexts["Financeiro"].firstMatch
+        XCTAssertTrue(item("bots").waitForExistence(timeout: 25))
+        for _ in 0..<4 where !bot.waitForExistence(timeout: 2) || bot.frame.maxY > item("bots").frame.minY { app.swipeUp(velocity: .slow) }
+        bot.tap()
+        let call = app.buttons["Ligar para o Bot"]
+        XCTAssertTrue(call.waitForExistence(timeout: 15))
+        call.tap()
+        let adjust = app.buttons["call.voiceAndPace"]
+        XCTAssertTrue(adjust.waitForExistence(timeout: 10), "The strip has no Voice and pace")
+        XCTAssertTrue(adjust.isHittable)
+        XCTAssertGreaterThanOrEqual(adjust.frame.height, 44)
+        shot("faixa-\(style)")
+        adjust.tap()
+        XCTAssertTrue(app.navigationBars.firstMatch.waitForExistence(timeout: 5))
+        sleep(3)
+        shot("voz-e-ritmo-\(style)")
+    }
+
     func testSettingsFindAPageAndOpenIt() {
         app.openSettings()
         shot("ajustes-\(style)")
