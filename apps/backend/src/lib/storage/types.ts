@@ -22,6 +22,8 @@ export type StorageObjectHead = {
   contentType: string | null
 }
 
+export type StoredPart = { number: number; size: number; etag: string }
+
 export type StorageProvider = {
   // Stable key persisted on transfer records (e.g. 's3').
   readonly id: string
@@ -56,4 +58,18 @@ export type StorageProvider = {
   // Mexerica (MEP-796): restarts the object's age for the bucket lifecycle rule, so a file a
   // held send still needs outlives the rule's backstop. Providers without it keep the rule's age.
   refreshObject?(ref: StorageObjectRef): Promise<void>
+
+  // Mexerica (MEP-725): an upload in parts, all five or none. listParts and joinParts treat an
+  // upload the store no longer knows as gone (null, or nothing to join), not as an error.
+  startParts?(key: string, contentType: string | null): Promise<string>
+  presignPart?(
+    ref: StorageObjectRef,
+    uploadId: string,
+    number: number,
+    expiresInSeconds: number,
+    size: number,
+  ): Promise<PresignedUrl>
+  listParts?(ref: StorageObjectRef, uploadId: string): Promise<StoredPart[] | null>
+  joinParts?(ref: StorageObjectRef, uploadId: string, parts: StoredPart[]): Promise<void>
+  abortParts?(ref: StorageObjectRef, uploadId: string): Promise<void>
 }

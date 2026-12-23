@@ -4,12 +4,15 @@ import { test } from 'node:test'
 import {
   NO_TURN_PAUSE_CAPABILITIES,
   offersTurnPause,
+  parseChatTurnPauses,
   parseTurnPause,
   parseTurnPauseCapabilities,
 } from '../../../shared/mexerica/turn-pause.ts'
 
 // The same literals the server's routes answer (apps/backend/src/mexerica/turn-pause/contract.test.ts).
-const announced = { turnPause: { version: 1, continue: true, cancel: true, reassign: true } }
+const announced = {
+  turnPause: { version: 1, continue: true, cancel: true, reassign: true, chats: true },
+}
 const stored = {
   pause: {
     id: 'p1',
@@ -45,6 +48,7 @@ test('each part is on only when the server says true', () => {
     continue: true,
     cancel: true,
     reassign: true,
+    chats: true,
   })
   const partial = parseTurnPauseCapabilities({
     turnPause: { version: 1, continue: true, cancel: 'yes', reassign: true },
@@ -97,4 +101,33 @@ test('a candidate that is not a Bot with a title is dropped, and the tool may be
 
   assert.equal(pause?.tool, null)
   assert.deepEqual(pause?.candidates, [{ sessionId: 'b', title: 'B' }])
+})
+
+test('a server from before chats had the card still offers it in a direct conversation', () => {
+  const before = parseTurnPauseCapabilities({
+    turnPause: { version: 1, continue: true, cancel: true, reassign: true },
+  })
+
+  assert.equal(offersTurnPause(before), true)
+  assert.equal(before.chats, false)
+})
+
+test('the pauses of a chat say whose turn each is and who may decide', () => {
+  const entry = { ...stored.pause, sessionId: 'bot-a', botName: 'Nina', canDecide: true }
+
+  assert.deepEqual(parseChatTurnPauses({ pauses: [entry] }), [
+    { ...parseTurnPause(stored), sessionId: 'bot-a', botName: 'Nina', canDecide: true },
+  ])
+  // Anything but a literal true leaves the card without buttons.
+  assert.equal(
+    parseChatTurnPauses({ pauses: [{ ...entry, canDecide: 'yes' }] })[0]?.canDecide,
+    false,
+  )
+  for (const body of [
+    null,
+    {},
+    { pauses: 'x' },
+    { pauses: [null, { ...entry, sessionId: undefined }, { ...entry, status: 'resumed' }] },
+  ])
+    assert.deepEqual(parseChatTurnPauses(body), [])
 })

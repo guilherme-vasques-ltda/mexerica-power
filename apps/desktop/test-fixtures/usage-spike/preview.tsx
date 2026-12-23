@@ -7,6 +7,8 @@ import { ToastProvider } from '../../src/components/ui/ToastProvider'
 import { ThemeProvider } from '../../src/hooks/ThemeProvider'
 import { CurrentUserContext } from '../../src/hooks/useCurrentUser'
 import { queryClient } from '../../src/lib/query/client'
+import { locale } from '../../src/i18n'
+import { startClockPreference } from '../../src/mexerica/clock-format/preference'
 import { applyStyle, readStyle } from '../../src/mexerica/theme/style'
 import { UsageSpikeHost } from '../../src/mexerica/usage-spike/UsageSpikeHost'
 import { TokenUsage } from '../../src/views/settings/TokenUsage'
@@ -71,6 +73,10 @@ const spike: UsageSpike = {
 Object.assign(window, {
   api: {
     appSetNativeTheme: () => Promise.resolve(),
+    clock: {
+      get: () => Promise.resolve({ format: 'system', system: 'h23' }),
+      subscribe: () => () => undefined,
+    },
     atlasQueryTeamUsage: (_team: string, query: TeamUsageQuery) => Promise.resolve(usage(query)),
     mexericaReadUsageSpike: () => Promise.resolve(spike),
     mexericaSaveUsageSpike: (_team: string, enabled: boolean) => {
@@ -84,6 +90,7 @@ Object.assign(window, {
 // The notice goes to the system when the window has no focus; the preview always shows it here.
 document.hasFocus = () => true
 applyStyle(readStyle())
+startClockPreference(locale)
 
 const user = { id: 'demo', name: 'Ana', username: 'demo', email: 'demo@example.invalid' }
 
