@@ -6,6 +6,7 @@ import { outOfUsageUntilReset, refusedForNow } from '@/lib/claude-code-preview/r
 import { AppError } from '@/lib/errors'
 import { getTeamMembership, signNuphosToken } from '@/lib/identity'
 import { logError, logEvent } from '@/lib/observability'
+import { automationOf } from '@/mexerica/automation-permissions/decide'
 import {
   claimOrDeferTurn,
   throwDeferredRefusal,
@@ -349,6 +350,7 @@ export async function runTurn(
         ...(history.conversation.botTopicOf ? { botTopicDelivery: true } : {}),
         ...(botTopicQuestionIds.length ? { botTopicQuestionIds } : {}),
         scheduledTriggerId,
+        automationId: automationOf(fresh),
         ...(head.triggerTimeoutSeconds !== undefined
           ? { triggerTimeoutSeconds: head.triggerTimeoutSeconds }
           : {}),

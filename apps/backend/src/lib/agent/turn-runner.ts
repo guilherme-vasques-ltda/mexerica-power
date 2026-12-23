@@ -18,6 +18,8 @@ export type TriggerRunParams = {
   botTopicDelivery?: true
   botTopicQuestionIds?: string[]
   scheduledTriggerId?: string
+  /** Mexerica (MEP-1790): the automation this turn runs, by its schedule or by Run now. */
+  automationId?: string
   triggerTimeoutSeconds?: number
   // Actor for this turn. Tools and credentials always resolve as this user.
   userId: string

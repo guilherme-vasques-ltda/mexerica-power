@@ -108,7 +108,7 @@ export function turnPermissions(
   state: PreviewRunState,
   servers: AcpHttpMcpServer[],
   toolLog: ReturnType<typeof createPreviewToolLog>,
-  callbacks: Pick<Bridge, 'handleTool' | 'onDecision'>,
+  callbacks: Pick<Bridge, 'handleTool' | 'onDecision' | 'automation'>,
 ): OpenAbPermissionHandler {
   const turn = ownerReadTurn(args, servers, state)
   const reads = turn && readPermissions(turn)

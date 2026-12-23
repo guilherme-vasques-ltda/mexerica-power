@@ -38,6 +38,7 @@ import type { OpenAbPermissionOutcome, OpenAbPermissionRequest } from './openab-
 import type { wokenInOwnerBotChat } from './owner-bot-chat'
 import type { PreviewAgentUpdate } from './preview-agent-update'
 import type { KnownTool, UnattendedRun } from './unattended-permission'
+import type { AutomationRun } from '@/mexerica/automation-permissions/decide'
 import type { ReadPermissions } from '@/mexerica/berga/autonomy-read'
 
 // Keep the human decision inside OpenAB's ACP prompt deadline.
@@ -92,6 +93,8 @@ export async function handleOpenAbPermissionRequest(
     /** What the call itself already said: codex-acp asks about an MCP call by its id alone. */
     knownTool?: KnownTool
     reads?: ReadPermissions
+    /** Mexerica (MEP-1790): the automation this turn runs, and what its owner lets it do alone. */
+    automation?: Pick<AutomationRun, 'decide'>
     emit: (frame: Record<string, unknown>) => void
     handleTool: (update: Extract<PreviewAgentUpdate, { kind: 'tool' }>) => void
     /** Stops waiting when the turn is stopped; the agent is then answered with a cancel. */
@@ -227,11 +230,20 @@ export async function handleOpenAbPermissionRequest(
   )
     return allow('unattended', 'An automatic turn may read, and reply where it was called.')
 
+  const alone =
+    !mustAsk && revealedTool === null && unattended.headless
+      ? await args.automation?.decide(request.toolCall)
+      : undefined
+
+  if (alone === true) return allow('automation', 'The owner allowed this in the automation.')
+
   // Headless turns can only ask in the owner's Bot chat.
   if (unattended.failFast && !(await askableInOwnerBotChat(args, deps.inOwnerBotChat)))
     return settleDenied(
       commandGuard.unanswered(guard, () =>
-        mustAsk ? alwaysAskDeniedText(call.shown.title) : unattendedDeniedText(call.shown.title),
+        mustAsk
+          ? alwaysAskDeniedText(call.shown.title)
+          : (alone ?? unattendedDeniedText(call.shown.title)),
       ),
       'reject',
     )
