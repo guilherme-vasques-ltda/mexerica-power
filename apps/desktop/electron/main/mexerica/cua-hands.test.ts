@@ -53,9 +53,9 @@ function setup(yes = true) {
     },
   })
   const looked: string[] = []
-  const run = (tool: string, args: Record<string, unknown>, allowed = true) =>
+  const run = (tool: string, args: Record<string, unknown>, allowed = true, turn = 't') =>
     hands.run({
-      call: { session: 's1', turn: 't', tool, arguments: args, computerAccess: 'apps' },
+      call: { session: 's1', turn, tool, arguments: args, computerAccess: 'apps' },
       signal: new AbortController().signal,
       elicit: async ({ message }) => {
         asked.push(message)
@@ -167,7 +167,7 @@ test('a launch names an installed app and reaches only the document it opens', a
   })
 })
 
-test('each app is asked about once, before anything is sent, and a no is kept out', async () => {
+test('each app is asked about once a turn, before anything is sent, and a no is kept out', async () => {
   const { run, started, asked } = setup()
 
   await run('get_window_state', EDITOR)
@@ -176,6 +176,8 @@ test('each app is asked about once, before anything is sent, and a no is kept ou
   await run('launch_app', { name: 'TextEdit' })
   assert.deepEqual(asked, ['com.apple.TextEdit'])
   assert.equal(started[0]?.calls.length, 4)
+  await run('type_text', { ...EDITOR, element_token: 's1:1', text: 'c' }, true, 'next')
+  assert.equal(asked.length, 2)
 
   const refused = setup(false)
 

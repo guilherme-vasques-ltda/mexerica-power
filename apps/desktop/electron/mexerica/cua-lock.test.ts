@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
 import { grantedAppOfPid, listedApp } from './cua-app-identity.ts'
-import { actionRefusal, appRefusal } from './cua-destination.ts'
+import { actionRefusal, appRefusal, seenWindow } from './cua-destination.ts'
 import { localFile, lockManifest, lockPolicy, planInput } from './cua-lock.ts'
 
 import type { SeenWindow } from './cua-destination.ts'
@@ -277,6 +277,14 @@ test('a program that carries a terminal takes no input, whatever the system call
     ...['wezterm-gui.exe', 'Code - Insiders.exe', 'idea64.exe', 'pycharm64.exe', 'studio64.exe'],
     ...['devenv.exe', 'VSCodium.exe', 'putty.exe', 'MobaXterm.exe', 'webstorm64.exe'],
     ...['Antigravity', 'VSCodium', 'Kiro', 'Trae', 'Termius', 'Rio', 'PyCharm Community Edition'],
+    ...[
+      'ttermpro.exe',
+      'Docker Desktop.exe',
+      'Sublime Text',
+      'Royal TSX',
+      'mstsc.exe',
+      'Windows App',
+    ],
   ])
     assert.match(appRefusal({ name }) ?? '', /local_exec/, name)
   for (const name of ['notepad.exe', 'EXCEL.EXE', 'soffice.bin', 'Numbers', 'Slack.exe'])
@@ -291,6 +299,15 @@ test('a program that carries a terminal takes no input, whatever the system call
     ) ?? '',
     /local_exec/,
   )
+})
+
+test('a filtered or cut read never says the app has no focus to tell', () => {
+  const facts = { degraded_reason: 'msaa_fallback_partial: x' }
+
+  assert.equal(seenWindow(facts, true, 'win32').noFocus, true)
+  assert.equal(seenWindow(facts, false, 'win32').noFocus, false)
+  assert.equal(seenWindow({ ...facts, truncated: true }, true, 'win32').noFocus, false)
+  assert.equal(seenWindow(facts, true, 'darwin').noFocus, false)
 })
 
 test('on Windows cmd is the Windows key', () => {
@@ -313,6 +330,9 @@ test('a point is refused where the window has a place only the person fills in',
 
   assert.match(judge('click', { x: 5, y: 5 }, locked) ?? '', /element_token/)
   assert.match(judge('click', { x: 5, y: 5 }) ?? '', /get_window_state/)
+  const part = seen({ 's1:1': { role: 'Edit' } }, { complete: false })
+
+  assert.match(judge('click', { x: 5, y: 5 }, part) ?? '', /get_window_state/)
   assert.equal(judge('click', { element_token: 's1:2' }, locked), undefined)
   assert.equal(judge('click', { x: 5, y: 5 }, seen({ 's1:1': { role: 'Edit' } })), undefined)
 })
