@@ -189,6 +189,16 @@ test('automation permissions: list, allow one and take one back, with nothing el
     path,
   })
   assert.deepEqual(allow({ ...action, userId: 'other' }), { method: 'POST', path, body: action })
+  // Which computer it is stays in the app.
+  assert.deepEqual(
+    homeRequest('team1', {
+      kind: 'allowAutomationAction',
+      triggerId,
+      action,
+      onThisComputer: true,
+    }),
+    { method: 'POST', path, body: action },
+  )
   assert.deepEqual(remove(permissionId), { method: 'DELETE', path: `${path}/${permissionId}` })
   for (const value of [null, {}, { ...action, kind: 'run_command' }, { ...action, target: '' }])
     assert.throws(() => allow(value))

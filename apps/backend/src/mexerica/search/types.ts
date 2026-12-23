@@ -39,7 +39,8 @@ export type MessageSearchDoc = {
 
 /**
  * 'pending' waits to be read; 'unreadable' has no text to find (scanned, protected, damaged, too
- * large or gone); 'removed' is a file the person deleted, kept without text so it is not read again.
+ * large, gone, or stopped the reader every time); 'removed' is a file the person deleted, kept
+ * without text so it is not read again.
  */
 export type AttachmentReadState = 'pending' | 'read' | 'unreadable' | 'removed'
 

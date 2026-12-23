@@ -19,7 +19,7 @@ export const PDF_LIMITS = {
 const MAX_ANSWER_BYTES = PDF_LIMITS.chars * 6 + 64 * 1024
 const WORKER = fileURLToPath(new URL('./pdf-worker.ts', import.meta.url))
 
-/** The PDF's text with its pages apart, or null when it has none that can be read. */
+/** The PDF's text with its pages apart, or null when it has none; throws when the reader stops. */
 export async function readPdf(
   bytes: Uint8Array,
   signal?: AbortSignal,
@@ -34,7 +34,7 @@ export async function readPdf(
     MAX_ANSWER_BYTES,
     signal,
   )
-  const text = answer?.pages?.join(PAGE_BREAK) ?? ''
+  const text = answer.pages?.join(PAGE_BREAK) ?? ''
 
-  return text.trim() ? { text, partial: answer?.partial === true } : null
+  return text.trim() ? { text, partial: answer.partial === true } : null
 }

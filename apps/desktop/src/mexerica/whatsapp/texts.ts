@@ -51,6 +51,14 @@ export const waText = {
   botReadsHistory: () => t('Let the bot read older messages'),
   botReadsHistoryHint: () =>
     t('Messages brought from the phone when it was linked. Off: only you see them here.'),
+  retention: () => t('Keep received messages for'),
+  retentionDays: (n: number) => t('{n} days', { n }),
+  retentionUnset: () => t('Not chosen yet'),
+  retentionHint: () => t("After this time, messages are also deleted from the bot's computer."),
+  retentionUnsetHint: () =>
+    t(
+      "Until you choose, messages stay on the bot's computer, but they leave the app after 90 days.",
+    ),
   transcription: () => t('Transcription'),
   transcribeAudio: () => t('Transcribe audio'),
   transcribeAudioHint: () => t('Includes voice notes. The bot gets the text along with the audio.'),

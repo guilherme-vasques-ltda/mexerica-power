@@ -1,0 +1,26 @@
+import { request } from './client'
+import { parseBrief } from './contract'
+
+import type { BriefAnswer, BriefPreferences } from './contract'
+
+export const readBrief = async (teamId: string) =>
+  parseBrief(await request(teamId, { kind: 'brief' }))
+
+/** `told`: the kept notices the summary on screen spoke of, when `id` is that summary. */
+export const dismissBrief = async (teamId: string, id: string, told?: string[]) =>
+  parseBrief(await request(teamId, { kind: 'dismiss', id, ...(told && { told }) }))
+
+/** Opening a notice tells the server it was seen: the daily summary's pace restarts. */
+export const openedBrief = async (teamId: string, id: string, told?: string[]) =>
+  parseBrief(await request(teamId, { kind: 'opened', id, ...(told && { told }) }))
+
+export const answerBrief = async (teamId: string, id: string, answer: BriefAnswer) =>
+  parseBrief(await request(teamId, { kind: 'briefAnswer', id, answer }))
+
+export const undoBriefRule = async (teamId: string, id: string) =>
+  parseBrief(await request(teamId, { kind: 'undoBriefRule', id }))
+
+export const saveBriefPreferences = async (
+  teamId: string,
+  preferences: Partial<BriefPreferences>,
+) => parseBrief(await request(teamId, { kind: 'preferences', preferences }))
