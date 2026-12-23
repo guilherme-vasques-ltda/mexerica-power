@@ -139,8 +139,9 @@ final class MexericaDeviceAppsScreen {
             failure = String(localized: "Open Mexerica and try again")
             return
         }
-        busy = app
-        defer { busy = nil }
+        // Health may take long to answer, and taking it back from the Bot cannot wait for that.
+        if app != "health" { busy = app }
+        defer { if busy == app { busy = nil } }
         _ = await MexericaDeviceAppsClient.shared.runner.requestAccess(app)
         await revalidate()
     }

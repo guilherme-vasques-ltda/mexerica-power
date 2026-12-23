@@ -50,7 +50,7 @@ final class DeviceAppsHealthUITests: XCTestCase {
     func testHealthSaysWhereTheNumbersGoBeforeABotGetsItDark() throws { try confirm(style: "Dark") }
 
     private func confirm(style: String) throws {
-        try openDeviceApps(style: style)
+        try openWithHealthReady(style: style)
         chooseReadOnly()
         let question = app.alerts["Let this Bot read Health?"]
         XCTAssertTrue(question.waitForExistence(timeout: 5), "Health was given without asking")
@@ -94,6 +94,23 @@ final class DeviceAppsHealthUITests: XCTestCase {
         for _ in 0..<4 where !(allow.exists && allow.isHittable) { app.swipeUp() }
         XCTAssertTrue(allow.waitForExistence(timeout: 10), "iOS's sheet has no Allow")
         allow.tap()
+        let everything = app.staticTexts["All Recorded Data and Future Data"].firstMatch
+        guard everything.waitForExistence(timeout: 15) else { return }
+        everything.tap()
+        let done = app.buttons.matching(NSPredicate(format: "label == 'Allow'")).firstMatch
+        wait(for: [expectation(for: NSPredicate(format: "isEnabled == true"), evaluatedWith: done)], timeout: 10)
+        done.tap()
+    }
+
+    /// A Simulator that has just started may leave the first questions about Health unanswered.
+    private func openWithHealthReady(style: String) throws {
+        for _ in 0..<5 {
+            try openDeviceApps(style: style)
+            let checking = app.staticTexts.containing(NSPredicate(format: "label CONTAINS %@", "Checking…")).firstMatch
+            if checking.waitForNonExistence(timeout: 60) { return }
+            app.terminate()
+        }
+        XCTFail("Health never answered on this Simulator")
     }
 
     /// The server asks for the week: the iPhone reads Health and answers only this call's key.
@@ -149,6 +166,7 @@ final class DeviceAppsHealthUITests: XCTestCase {
     /// Home → Areas → Mexerica Plugins → Add connector, where Device apps is the first section.
     private func openDeviceApps(style: String) throws {
         app = XCUIApplication()
+        app.resetAuthorizationStatus(for: .health)
         app.launchArguments = ["-AppleLanguages", "(en)", "-AppleLocale", "en_US", "-preview-home", "-preview-no-push",
                                "-page", "agent", "-AppleInterfaceStyle", style]
         app.launchEnvironment = ["NUPHOS_PREVIEW_RESPONSES": live.path, "NUPHOS_PREVIEW_REQUESTS": requests.path]
