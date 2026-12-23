@@ -24,6 +24,8 @@ export type StorageObjectHead = {
 
 export type StoredPart = { number: number; size: number; etag: string }
 
+export type OpenUpload = { key: string; uploadId: string; startedAt: Date }
+
 export type StorageProvider = {
   // Stable key persisted on transfer records (e.g. 's3').
   readonly id: string
@@ -72,4 +74,6 @@ export type StorageProvider = {
   listParts?(ref: StorageObjectRef, uploadId: string): Promise<StoredPart[] | null>
   joinParts?(ref: StorageObjectRef, uploadId: string, parts: StoredPart[]): Promise<void>
   abortParts?(ref: StorageObjectRef, uploadId: string): Promise<void>
+  // Uploads under `prefix` that were started and neither joined nor aborted (MEP-1840).
+  openUploads?(prefix: string): Promise<OpenUpload[]>
 }

@@ -178,8 +178,8 @@ enum MexericaCatalogGridTests {
         // The official MCP cards sit in their contract's category, sorted with the rest (MEP-1032).
         let official = MexericaOfficialMcp.known.map { MexericaOfficialMcp.Provider(id: $0.id, available: true, broadOnly: false, connection: nil) }
         let sales = Grid.items(.sales, native: [], cards: Grid.cards(services: [entry("hubspot", "HubSpot")], rows: [], query: ""), query: "", official: official)
-        check(sales.map(\.id) == ["official-mcp:helium10", "catalog:hubspot", "official-mcp:junglescout", "official-mcp:titanos"],
-              "Titanos, Helium 10 and Jungle Scout are with sales")
+        check(sales.map(\.id) == ["official-mcp:bling", "official-mcp:helium10", "catalog:hubspot", "official-mcp:junglescout", "official-mcp:titanos"],
+              "Titanos, Helium 10, Jungle Scout and Bling are with sales")
         check(Grid.items(.social, native: [], cards: [], query: "", official: official).map(\.id) == ["official-mcp:conty", "official-mcp:otto"],
               "Conty and Otto Doti are with social media")
         check(Grid.items(.finance, native: [], cards: [], query: "", official: official).map(\.id) == ["official-mcp:dinzo", "official-mcp:visor"],

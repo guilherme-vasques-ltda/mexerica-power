@@ -15,6 +15,8 @@ data class WhatsappCapabilities(
     val localDisconnect: Boolean,
     /** The inbox routes (`/contacts`) exist on this server. */
     val inbox: Boolean = false,
+    /** The bridge and the message content live on the bot's own computer. */
+    val host: Boolean = false,
 )
 
 data class WhatsappSettings(
@@ -23,6 +25,8 @@ data class WhatsappSettings(
     val power: String,
     val sendMode: String,
     val retentionDays: Int?,
+    /** False only when the server says the owner picked none yet, so none is applied. */
+    val retentionChosen: Boolean = true,
 )
 
 /** Why the bot's last WhatsApp turn did not run; only on a server that reports it. */
@@ -74,6 +78,7 @@ object WhatsappContract {
             retentionDays = json["inbox"]?.get("retentionDays")?.arrayValue.orEmpty().mapNotNull { it.numberValue?.toInt() },
             localDisconnect = json["disconnect"]?.get("local")?.boolValue == true,
             inbox = json["inbox"] is JsonValue.Obj,
+            host = json["host"]?.boolValue == true,
         )
     }
 
@@ -91,6 +96,7 @@ object WhatsappContract {
                 power = settings?.get("power")?.stringValue ?: "view",
                 sendMode = settings?.get("sendMode")?.stringValue ?: "ask",
                 retentionDays = settings?.get("retentionDays")?.numberValue?.toInt(),
+                retentionChosen = settings?.get("retentionChosen")?.boolValue != false,
             ),
             riskAccepted = json["riskAccepted"]?.boolValue == true,
             turnRefusal = json["turnRefusal"]?.let { refusal ->

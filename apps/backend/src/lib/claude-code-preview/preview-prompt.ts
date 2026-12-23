@@ -246,7 +246,9 @@ export async function withPageContext(
           : forProvider(args.provider, buildDiagramMessage(args.diagramId)))),
     await urlContextSection(args.currentUrl),
     args.sessionId && (await channelsLine(args.sessionId).catch(() => null)),
-    !args.coordinationOnly && args.provider !== 'mexerica-engine' && chromeExtTurnLine(args),
+    !args.coordinationOnly &&
+      args.provider !== 'mexerica-engine' &&
+      (await chromeExtTurnLine(args)),
     args.teamId && args.sessionId && (await turnPending(args.teamId, args.sessionId)),
   ]
     .filter(Boolean)

@@ -1,5 +1,6 @@
 import { t } from '../../../i18n/index.ts'
 import { trustedAvatarURL } from '../../../lib/avatarUrl.ts'
+import { initiativeMarkOf } from '../../../../shared/mexerica/bot-initiative.ts'
 import { guestMarkOf } from '../../../mexerica/guest-bot/guestMark.ts'
 import { removedPersonName } from '../../../mexerica/removed-person/removedPerson.ts'
 import { voiceMarkOf } from '../../../mexerica/voice/voice-mark.ts'
@@ -152,6 +153,7 @@ export function parseMessageMetadata(value: unknown): AgentMessageMetadata | und
     ...(createdTriggers ? { createdTriggers } : {}),
     ...voiceMarkOf(m),
     ...guestMarkOf(m),
+    ...initiativeMarkOf(m),
   }
 }
 

@@ -203,6 +203,8 @@ sealed class ChatPart {
             val approved: Boolean? = null,
             val reason: String? = null,
             val source: String? = null,
+            /** The server can say the action in plain words (MEP-1830); an older one never says so. */
+            val explainable: Boolean = false,
         )
 
         enum class Kind { Terminal, Read, Write, Edit, Search, Fetch, Todos, Question, Task, Plan, Skill, Memory, Chart, Generic }

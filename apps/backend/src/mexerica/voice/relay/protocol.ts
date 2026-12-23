@@ -1,3 +1,7 @@
+import { paceOf } from '../voice-tuning'
+
+import type { Pace } from '../voice-tuning'
+
 /** The relay's own socket protocol with the apps, the same for every provider (version 1). */
 export const RELAY_PROTOCOL = 1
 export const RELAY_AUDIO = 'pcm16-24k'
@@ -51,6 +55,8 @@ export type CallSummary = {
 export type AppMessage =
   | { type: 'audio'; pcm: Uint8Array }
   | { type: 'mute'; on: boolean }
+  /** One of the three paces, never words: the server writes what the voice model is told. */
+  | { type: 'pace'; value: Pace }
   | { type: 'played'; seq: number; ms: number }
   | { type: 'hangup' }
   | { type: 'pong'; n: number }
@@ -61,7 +67,11 @@ export type ServerMessage =
       protocol: number
       audio: string
       limits: { maxCallSeconds: number; silenceSeconds?: number }
+      /** The pace in use, only when this call can change it: without it an app never sends `pace`. */
+      pace?: Pace
     }
+  /** What became of a pace the app asked for. */
+  | { type: 'pace'; value: Pace; applied: boolean }
   | { type: 'phase'; name: 'connecting' | 'live' }
   | { type: 'audio'; seq: number }
   | { type: 'flush'; seq: number }
@@ -80,12 +90,18 @@ const count = (value: unknown): value is number =>
 /** Each control's exact fields: one more, one less or one of the wrong kind is refused. */
 const CONTROLS: Record<string, (fields: Record<string, unknown>) => AppMessage | undefined> = {
   mute: ({ on }) => (typeof on === 'boolean' ? { type: 'mute', on } : undefined),
+  pace: ({ value }) => {
+    const pace = paceOf(value)
+
+    return pace && { type: 'pace', value: pace }
+  },
   played: ({ seq, ms }) => (count(seq) && count(ms) ? { type: 'played', seq, ms } : undefined),
   hangup: () => ({ type: 'hangup' }),
   pong: ({ n }) => (count(n) ? { type: 'pong', n } : undefined),
 }
 const FIELDS: Record<string, readonly string[]> = {
   mute: ['on'],
+  pace: ['value'],
   played: ['seq', 'ms'],
   hangup: [],
   pong: ['n'],

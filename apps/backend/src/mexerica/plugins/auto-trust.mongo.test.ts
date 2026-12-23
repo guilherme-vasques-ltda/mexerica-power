@@ -48,7 +48,7 @@ async function turnRunning(tools: string[]) {
       { project: c.name, steps: [{ destination: c.id, prompt: 'Fix', result: false }] },
       turnKey,
       { ...person, turnKey },
-      { held: async () => false, onlyReads: async () => false, records: proven },
+      { onlyReads: async () => false, records: proven },
     )
 
   return { h, turnKey, propose }
@@ -126,7 +126,7 @@ describe.skipIf(!database)('Plugins • tools a turn may run and still send by r
         emit: () => {},
         handleTool: () => undefined,
       },
-      { bridge, turnRead: async () => false, held: async () => false },
+      { bridge, turnRead: async () => false },
     )
     const sent = await propose()
 

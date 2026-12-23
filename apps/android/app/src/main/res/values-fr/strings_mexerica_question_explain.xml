@@ -5,4 +5,7 @@
     <string name="mexerica_question_explain_pending">Nouvelle explication en cours. La question reste ouverte.</string>
     <string name="mexerica_question_explain_failed">Impossible de demander une explication. Réessayez.</string>
     <string name="mexerica_question_explain_asked">A demandé la question en d’autres termes</string>
+    <string name="mexerica_approval_explain_pending">Nouvelle explication en cours. La demande reste ouverte.</string>
+    <string name="mexerica_approval_explain_note">Écrit par une IA pour expliquer la demande. Elle ne décide de rien : le choix vous appartient.</string>
+    <string name="mexerica_approval_explain_no_model">Aucune IA connectée ne peut expliquer cela pour le moment.</string>
 </resources>
