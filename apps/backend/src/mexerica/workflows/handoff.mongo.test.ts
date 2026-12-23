@@ -171,6 +171,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('handing a failed step to another
     const wake = await wakeUp(run)
 
     expect(wake).toMatchObject({ sessionId: second, userId: ana, status: 'pending' })
+    expect(wake?.askedByOthers).toBeUndefined()
     for (const part of ['Do b', 'Use the archive', HANDED_OVER_NOTE, `${first} says advance`])
       expect(wake?.text).toContain(part)
     // The Bot that had the step can no longer answer for it, even with the right key.
@@ -205,7 +206,12 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('handing a failed step to another
     expect(await read(run)).toEqual(run)
     await handOver(run, bia, biaBot)
     await sweepWorkflows(later(11))
-    expect(await wakeUp(run)).toMatchObject({ sessionId: biaBot, userId: bia })
+    // Ana wrote the step, so the wake-up does not count as asked by Bia.
+    expect(await wakeUp(run)).toMatchObject({
+      sessionId: biaBot,
+      userId: bia,
+      askedByOthers: true,
+    })
   })
 
   test('pausing takes the wake-up back from the other Bot, and resuming calls it again', async () => {

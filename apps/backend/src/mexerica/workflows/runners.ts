@@ -48,6 +48,8 @@ export function workflowStageRunners(): StageRunners {
           dedupeKey: stageReminderKey(effectKey),
           dueAt,
           maxText: MAX_STAGE_PROMPT,
+          // Whoever took the step over did not write it: the workflow's creator did.
+          ...(userId === run.definitionSnapshot.createdBy ? {} : { askedByOthers: true as const }),
           text: stagePrompt({
             runId: run._id.toHexString(),
             effectKey,

@@ -693,7 +693,10 @@ test('a failed step goes to another Bot of the person, with the guidance already
     await write(view.container as unknown as ParentNode, 'Só o resumo')
     await click(button(view.container, 'Passar para outro Bot'))
     await settle(() => modal()?.querySelector('select') !== null, 'the conversations')
-    assert.match((modal() as Element).textContent ?? '', /Ele não lê a outra conversa/)
+    assert.match(
+      (modal() as Element).textContent ?? '',
+      /Faça o trabalho.*Ele não lê a outra conversa/,
+    )
     assert.deepEqual(
       [...modal().querySelectorAll('option')].map((entry) => entry.getAttribute('value')),
       ['s2'],

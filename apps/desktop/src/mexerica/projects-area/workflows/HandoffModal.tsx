@@ -51,7 +51,8 @@ export function HandoffModal({
   const others = workflowConversations(sessions, projectId, userId).filter(
     (row) => row.sessionId !== current,
   )
-  const step = workflow.stages.find((stage) => stage.key === stageKey)?.title ?? ''
+  const stage = workflow.stages.find((row) => row.key === stageKey)
+  const instructions = stage?.kind === 'agent_step' ? stage.instructions : ''
 
   return (
     <Modal
@@ -60,7 +61,7 @@ export function HandoffModal({
       title={t('Hand to another Bot')}
       description={t(
         'Only “{step}” goes to that Bot. The next steps go back to the Bot of this workflow.',
-        { step },
+        { step: stage?.title ?? '' },
       )}
       width={480}
       closeOnBackdrop={false}
@@ -107,6 +108,17 @@ export function HandoffModal({
                 disabled={sending}
               />
             </div>
+            {instructions && (
+              <div className="space-y-1">
+                <p className="text-secondary">{t('Instructions')}</p>
+                <p
+                  dir="auto"
+                  className="max-h-32 overflow-y-auto whitespace-pre-wrap break-words text-main"
+                >
+                  {instructions}
+                </p>
+              </div>
+            )}
             <div className="space-y-1">
               <label htmlFor={guidanceId} className="block text-secondary">
                 {t('Guidance for the Bot (optional)')}
