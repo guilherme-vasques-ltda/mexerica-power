@@ -49,7 +49,7 @@ async function sendableConversation(conversationId: string, userId: string, team
 }
 
 // Never accept grants from tool arguments. Resolve the owner's selected computer on each turn.
-const connect: Link = async (ctx, device) => {
+export const connect: Link = async (ctx, device) => {
   if (!enabled() || (ctx.conversationOwnerUserId && ctx.conversationOwnerUserId !== ctx.userId))
     return null
   const { resolveAvailableLocalExecDevices } =

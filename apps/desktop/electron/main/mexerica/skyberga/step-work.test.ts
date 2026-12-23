@@ -249,6 +249,22 @@ test('scrolling goes on until the person pauses, continues after it and ends wit
   assert.equal(page, 4)
 })
 
+test('stopping the Bot, or writing to it, drops what is left before it is sent', async () => {
+  const { begin, all, steps, hold, mac } = await rig(() => {}, 5000)
+  const { id } = begin(chat)
+
+  await until(() => hold.current() !== null)
+  steps.drop()
+  const report = await steps.wait(id, 5000)
+
+  assert.equal(report?.status, 'stopped')
+  assert.deepEqual(statuses(report), ['done', 'done'])
+  assert.equal(hold.current(), null)
+  assert.deepEqual(mac.sent, [])
+  // The session goes on, so the Bot can do what the person asks now.
+  assert.equal((await all(note))?.status, 'done')
+})
+
 test('a new request takes the place of the one in progress, and a repeated one runs once', async () => {
   const { begin, steps, controller, mac } = await rig(undefined, 5000)
   const { id } = begin(chat)

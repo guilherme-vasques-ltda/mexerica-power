@@ -113,6 +113,10 @@ export function desktopRequest(options: Options) {
       // The grant changes at each pause, so the work itself is what is asked for.
       case 'steps-wait':
         return isTurnId(body.work) ? (options.steps?.wait(body.work, STEPS_WAIT_MS) ?? null) : null
+      case 'steps-stop':
+        options.steps?.drop()
+
+        return true
       case 'ink-frame':
       case 'ink':
         if (

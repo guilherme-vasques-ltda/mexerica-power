@@ -10,6 +10,7 @@ import { leaveMeetingByBotId } from '@/lib/meetings/leave'
 import { logError } from '@/lib/observability'
 import { cancelBotTopicRelays } from '@/mexerica/bot-topics/relay'
 import { cancelApprovalWaits } from '@/mexerica/decision-cards/store'
+import { stopSkybergaSteps } from '@/mexerica/skyberga/steps-stop'
 import { arbitrateStopWithPause } from '@/mexerica/turn-pause/stop'
 
 import type { StopOfPause } from '@/mexerica/turn-pause/stop'
@@ -79,6 +80,8 @@ export async function stopConversationTurn(
     conversation.teamId,
     conversation.sessionId,
   )
+  // The steps Skyberga is doing on the computer stop with it (MEP-1923); never waited on.
+  void stopSkybergaSteps(conversation)
   const runStopped = await cancelSessionRun(userId, sessionId)
 
   if (conversation.botTopicOf)

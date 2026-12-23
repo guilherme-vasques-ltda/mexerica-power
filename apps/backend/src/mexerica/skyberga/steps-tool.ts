@@ -24,6 +24,7 @@ export const stepsToolDefinition = {
     'failed: nothing left for that step; read screen and try another way. ' +
     'uncertain: it may have happened; look at screen and never send it again unless you can see ' +
     'that it did not go. cancelled: the person said no; do not try again. ' +
+    'stopped: the person stopped it or wrote something new; read that before doing what is left. ' +
     "locked is a password, Vault or payment place: that part is the person's, so tell them.",
   inputSchema: {
     type: 'object',

@@ -223,6 +223,10 @@ export function createStepWork(deps: Deps) {
 
       return reported(next)
     },
+    /** The person stopped the Bot or wrote something new: what is left is not wanted as it was. */
+    drop() {
+      job?.abort.abort()
+    },
     /** The report once the work ends, or how far it got when `ms` is up. */
     async wait(id: string, ms: number): Promise<WorkReport | null> {
       const current = job

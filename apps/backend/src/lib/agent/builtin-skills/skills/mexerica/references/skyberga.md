@@ -23,6 +23,7 @@ Type one request in the panel that crosses apps and sites ("fill in the form, te
 - **Pause keeps your place.** Continue goes on from the step that was next.
 - **Three seconds before sending or deleting for good.** It goes on by itself unless you press `Esc` or pause. Several sends in one request share one wait. If you ask only to write something, it stays written and is not sent.
 - **It never sends twice on a doubt.** When it cannot confirm that something went out, it stops and tells you instead of sending again.
+- **Change your mind midway:** stop the Bot, or write to it while it works, and the steps still left are dropped right away. The Bot then reads what you wrote.
 - **Scroll until you say so:** "keep scrolling until I say stop" goes on until you pause it, or the page ends.
 - A new request takes the place of what was left of the one before.
 - The Bot gets the names of the buttons and fields of the window in front, never passwords or what is typed in them. In the panel it still stops at the fixed lock.
