@@ -201,6 +201,28 @@
       ],
       "parts": [
         {
+          "type": "data-mexerica-proof",
+          "data": {
+            "v": 1,
+            "read": {
+              "files": 0,
+              "pages": 0,
+              "searches": 0
+            },
+            "done": {
+              "files": 0,
+              "messages": 0,
+              "commands": 0,
+              "other": 1
+            },
+            "asked": 0,
+            "failed": 0,
+            "unconfirmed": 0,
+            "refused": 0,
+            "items": []
+          }
+        },
+        {
           "type": "text",
           "text": "Vou conferir os valores."
         },
