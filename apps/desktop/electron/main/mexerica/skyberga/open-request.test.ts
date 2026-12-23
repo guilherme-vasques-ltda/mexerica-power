@@ -3,12 +3,16 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 
+import { createLiveDirect } from './live-actions.ts'
 import { createPanelVoice } from './panel-voice.ts'
 import { createQuickApps } from './quick-app.ts'
 import { createQuickHostHooks } from './quick-host.ts'
+import { SafetyGate } from './safety-gate.ts'
 
 import type { PanelVoiceUpdate } from './host-wire.ts'
+import type { Surface } from './safety-gate.ts'
 import type { AsrEngine, AsrEvent } from './voice/asr.ts'
+import type { SkybergaGrant } from '../../../../../../packages/skyberga/src/v1.3.ts'
 
 const disk: Record<string, readonly [bundleId: string, shown: string]> = {
   'Safari.app': ['com.apple.Safari', 'Safari'],
@@ -17,40 +21,95 @@ const disk: Record<string, readonly [bundleId: string, shown: string]> = {
   'Calendar.app': ['com.apple.iCal', 'Calendário'],
   'Reminders.app': ['com.apple.reminders', 'Lembretes'],
 }
+const ordinary: Surface = {
+  bundleId: 'com.apple.TextEdit',
+  appName: 'TextEdit',
+  windowTitle: 'Untitled',
+  identity: 'fixture-window',
+  category: 'ordinary',
+  windowId: 1,
+  appPid: 7,
+  focused: true,
+}
 const entryOf = (path: string) => path.split('/').find((part) => part.endsWith('.app')) ?? ''
 
-function desktop() {
+/** The Mac behind both ways of asking, with the real rules for opening. Starts with no window. */
+function desktop(front: Surface | null = null) {
   const opened: string[] = []
-  const grant = { sessionId: 's1', generation: 1, mode: 'act' }
+  const grant: SkybergaGrant = {
+    sessionId: 's1',
+    generation: 1,
+    mode: 'act',
+    userId: 'u',
+    deviceId: 'd',
+    conversationId: 'c',
+  }
+  let surface = front
+  const show = (bundleId: string) => {
+    opened.push(bundleId)
+    surface = { ...ordinary, bundleId, appName: bundleId }
+  }
+  const gate = new SafetyGate({
+    enabled: () => true,
+    currentGrant: () => grant,
+    surface: () => surface,
+    health: () => ({ tapActive: true, secureInput: false, human: false }),
+    userForbiddenApps: () => [],
+    browserAllowed: () => false,
+    browserPage: () => null,
+    hadSurfaceRead: () => false,
+    consumeExecApproval: () => false,
+  })
+  const apps = createQuickApps({
+    platform: 'darwin',
+    protectedApps: () => [],
+    folders: ['/Applications'],
+    list: async () => Object.keys(disk),
+    run: async (file, args) => {
+      if (file === '/usr/bin/osascript')
+        return JSON.stringify(args.slice(4).map((path) => disk[entryOf(path)]?.[1]))
+      if (file === '/usr/bin/plutil') return disk[entryOf(String(args.at(-1)))]?.[0] ?? ''
+      show(String(args[1]))
+
+      return ''
+    },
+  })
+  const openExternal = async (url: string) => show(url)
   const core = {
     values: () => ({ enabled: true, quick: { enabled: true, instant: true }, userApps: [] }),
     active: () => grant,
     current: () => true,
     controller: { grant: () => grant, snapshot: () => ({ state: 'idle' }) },
-    driver: { surface: () => ({ windowId: 1, appPid: 7, identity: 'fixture-window' }) },
-    runtime: { checkOpen: () => ({ kind: 'allowed' }) },
+    driver: { surface: () => surface },
+    runtime: { checkOpen: (of: SkybergaGrant) => gate.open(of) },
   }
   const hooks = createQuickHostHooks(
     core as unknown as Parameters<typeof createQuickHostHooks>[0],
-    async () => ({ openExternal: async (url: string) => void opened.push(url) }),
-    createQuickApps({
-      platform: 'darwin',
-      protectedApps: () => [],
-      folders: ['/Applications'],
-      list: async () => Object.keys(disk),
-      run: async (file, args) => {
-        if (file === '/usr/bin/osascript')
-          return JSON.stringify(args.slice(4).map((path) => disk[entryOf(path)]?.[1]))
-        if (file === '/usr/bin/plutil') return disk[entryOf(String(args.at(-1)))]?.[0] ?? ''
-        opened.push(String(args[1]))
-
-        return ''
-      },
-    }),
+    async () => ({ openExternal }),
+    apps,
     'darwin',
   )
 
-  return { hooks, opened }
+  const live = createLiveDirect({
+    platform: 'darwin',
+    current: () => true,
+    checkCapture: (of) => gate.capture(of),
+    checkOpen: (of) => gate.open(of),
+    checkKey: () => assert.fail('opening presses no key'),
+    surface: () => surface,
+    focus: () => assert.fail('opening reads no control'),
+    page: () => null,
+    trace: async () => assert.fail('opening reads no window'),
+    sendWindow: async () => assert.fail('opening sends nothing to a window'),
+    apps,
+    openExternal,
+  })
+
+  return {
+    hooks,
+    opened,
+    live: (app: string) => live({ action: 'open_app', app }, grant, new AbortController().signal),
+  }
 }
 
 /** Says one sentence with the button held, or after the wake word. */
@@ -177,4 +236,35 @@ test('spoken: the rest is kept whole, with no "not found" notice', async () => {
       [[text], [], [], []],
     )
   }
+})
+
+test('panel and Live find the same app and open it from an empty desk', async () => {
+  for (const [text, name, bundleId] of [
+    ['abre o Chrome', 'Chrome', 'com.google.Chrome'],
+    ['abre as notas', 'notas', 'com.apple.Notes'],
+    ['open the calendar', 'calendar', 'com.apple.iCal'],
+  ] as const) {
+    const panel = desktop(null)
+    const live = desktop(null)
+
+    assert.deepEqual(await panel.hooks.onQuickText(text), {
+      handled: true,
+      ok: true,
+      intent: 'open_app',
+    })
+    assert.equal(await live.live(name), 'done')
+    assert.deepEqual([panel.opened, live.opened], [[bundleId], [bundleId]], text)
+  }
+})
+
+test('a protected window in front still refuses opening, from the panel and from Live', async () => {
+  const vault = { ...ordinary, bundleId: 'com.1password.1password', appName: '1Password' }
+  const panel = desktop(vault)
+  const live = desktop(vault)
+  const refused = await panel.hooks.onQuickText('abre o Chrome')
+
+  assert.ok(refused.handled && !refused.ok)
+  assert.equal(refused.error, 'quick_protected_app')
+  assert.equal(await live.live('Chrome'), 'protected_app')
+  assert.deepEqual([panel.opened, live.opened], [[], []])
 })

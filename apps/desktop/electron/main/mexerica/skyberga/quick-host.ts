@@ -166,6 +166,7 @@ export function createQuickHostHooks(
 
       if (before.kind !== 'allowed') return { ok: false, error: refusal(before.kind) }
       const front = core.driver.surface()
+
       pendingUrl?.abort()
       const opening = new AbortController()
 
