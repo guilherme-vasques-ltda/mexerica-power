@@ -82,7 +82,8 @@ export function useWhatsappChange(teamId: string, bot: string) {
           queryClient.setQueryData([...whatsappKey(teamId, bot), 'number'], number)
           toast.success(waText.disconnected())
           if (result === 'stopped' || result === 'forgotten') toast.info(waText.removeOnPhone())
-          if (result === 'content-left') toast.info(waText.contentLeft())
+          if (result === 'content-left')
+            toast.info(waText.contentLeft(), undefined, { timeoutMs: 0 })
         } else if (
           !['pairCode', 'contacts', 'markContact', 'messages', 'readContact'].includes(op.kind)
         )
