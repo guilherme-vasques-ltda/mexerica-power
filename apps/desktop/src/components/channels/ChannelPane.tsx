@@ -436,22 +436,17 @@ export function ChannelPane({
     active: preparingFirstReply,
   })
   // Mexerica (MEP-1770): what else waits for the person comes before suggested replies.
-  const replies = useReplySuggestions(
-    teamId,
-    channelId,
-    messages,
-    {
-      free:
-        Boolean(visible && bot && botOwned && detail && !detail.readOnly) &&
-        !replying &&
-        !methodProposal &&
-        !pluginPlans.pinned &&
-        approvals.length === 0 &&
-        topicQuestions.length === 0 &&
-        !questions.rows.some(({ key }) => key.startsWith('question-')),
-      working: preparingFirstReply,
-    },
-  )
+  const replies = useReplySuggestions(teamId, channelId, messages, {
+    free:
+      Boolean(visible && bot && botOwned && detail && !detail.readOnly) &&
+      !replying &&
+      !methodProposal &&
+      !pluginPlans.pinned &&
+      approvals.length === 0 &&
+      topicQuestions.length === 0 &&
+      !questions.rows.some(({ key }) => key.startsWith('question-')),
+    working: preparingFirstReply,
+  })
   const timelineRows = useMemo(
     () =>
       failure.length === 0 && pluginPlans.rows.length === 0 && botPlan.rows.length === 0
