@@ -4,7 +4,7 @@ import { MINUTE, meetingPhase } from './brief-policy'
 
 import type { BriefTextKey, BriefWords } from './brief-copy'
 import type { PreMeetingPrep } from './brief-meeting-prep'
-import type { BriefPreferences, BriefSource } from './brief-policy'
+import type { BriefPreferences, BriefSource, SummaryPace } from './brief-policy'
 import type { BriefSignal } from './brief-store'
 import type {
   BriefSourceState,
@@ -227,6 +227,7 @@ export function digestDraft(
   now: Date,
   words: BriefWords,
   later: readonly Pick<Draft, 'title'>[] = [],
+  { everyDays, next }: SummaryPace = { everyDays: 1, next: 1 },
 ): Draft | null {
   const { say } = words
   const said = countLine(words, [
@@ -239,6 +240,10 @@ export function digestDraft(
 
   // An empty sweep says nothing rather than "all clear".
   if (said.length === 0 && later.length === 0) return null
+  // Said before it gets rarer, and while it stays rare.
+  const slowing = next > everyDays ? [say('digestSlowing', { n: next })] : []
+  const slowed = next === everyDays && everyDays > 1 ? [say('digestSlowed', { n: everyDays })] : []
+  const pace = [...slowing, ...slowed]
   const titles = later.map((card) => card.title).join('; ')
 
   return {
@@ -248,12 +253,14 @@ export function digestDraft(
       ...said,
       ...(said.length ? [say('digestWindow')] : []),
       ...(titles ? [say('digestKept', { titles })] : []),
+      ...pace,
     ].join(' · '),
     ...(counts.sessionId ? { sessionId: counts.sessionId } : {}),
     at: now.toISOString(),
     source: 'tasks',
     kind: 'digest',
     critical: false,
+    ...(pace.length ? { keepDaily: true as const } : {}),
     verified: [say('digestSeen')],
     unverified: [say('digestMissing')],
   }

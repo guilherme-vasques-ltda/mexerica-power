@@ -11,7 +11,7 @@ import { bergaBrief, setupBergaBrief, updateBergaBrief } from './brief'
 import { noteBergaComposioEvent, noteBergaResourceEvent } from './brief-signals'
 import { briefPreferences, briefSignals } from './brief-store'
 
-import type { BriefDeps } from './brief'
+import type { BriefDeps, BriefOptions } from './brief'
 import type { AgentConversation } from '@/lib/agent/db'
 import type { PullHealth } from '@/lib/agent/github-pull-health'
 import type { AgentTrigger } from '@/lib/agent/trigger-db'
@@ -467,6 +467,64 @@ describe.skipIf(!mongoEnabled)('BERGA brief in Mongo', () => {
     )
     expect(brief.cadence).toEqual({ everyDays: 1, ignored: 0 })
     expect(brief.items.some((item) => item.kind === 'digest')).toBe(false)
+  })
+
+  test('the summary warns before each slower pace, and the daily choice holds until undone', async () => {
+    const scope = { teamId: team, userId: new ObjectId().toHexString() }
+    const deps: Partial<BriefDeps> = {
+      ...noGit,
+      tasks: () => Promise.resolve({ waiting: 1, blocked: 0, failed: 0, ready: 0, done: 0 }),
+      decisions: () => Promise.resolve({ count: 1, latest: t0 }),
+    }
+    const on = (day: number): BriefOptions => ({ language, now: at(day * 24 * 60), deps })
+    const read = async (day: number) => {
+      const brief = await bergaBrief(scope, on(day))
+
+      // What waits for the person shows every day, whatever the summary's pace.
+      expect(brief.items.some((item) => item.kind === 'decisions')).toBe(true)
+
+      return brief.items.find((item) => item.kind === 'digest')
+    }
+
+    const first = await read(0)
+
+    expect(first?.detail).not.toContain('Se você não abrir')
+    expect(first).not.toHaveProperty('keepDaily')
+
+    const warned = await read(1)
+
+    expect(warned?.detail).toContain('Se você não abrir este resumo, o próximo chega em 2 dias.')
+    expect(warned?.keepDaily).toBe(true)
+    expect(await read(2)).toBeUndefined()
+    expect((await read(3))?.detail).toContain('o próximo chega em 4 dias.')
+    expect(await read(6)).toBeUndefined()
+    expect((await read(7))?.detail).toContain('o próximo chega em 7 dias.')
+    expect(await read(13)).toBeUndefined()
+
+    const weekly = await read(14)
+
+    expect(weekly?.detail).toContain('Chega a cada 7 dias porque os últimos não foram abertos.')
+    expect(weekly?.keepDaily).toBe(true)
+
+    const kept = await updateBergaBrief(scope, { preferences: { keepDaily: true } }, on(14))
+
+    expect(kept.preferences.keepDaily).toBe(true)
+    expect(kept.cadence).toEqual({ everyDays: 1, ignored: 0 })
+    expect(kept.items.find((item) => item.kind === 'digest')).not.toHaveProperty('keepDaily')
+    for (const day of [15, 16, 17, 18, 19]) {
+      const daily = await read(day)
+
+      expect(daily).toBeDefined()
+      expect(daily).not.toHaveProperty('keepDaily')
+    }
+
+    // Undone: the count starts again, with the warning before the first slower pace.
+    const undone = await updateBergaBrief(scope, { preferences: { keepDaily: false } }, on(19))
+
+    expect(undone.cadence).toEqual({ everyDays: 1, ignored: 0 })
+    expect((await read(20))?.keepDaily).toBe(true)
+    expect(await read(21)).toBeUndefined()
+    expect(await read(22)).toBeDefined()
   })
 
   test('a guaranteed invoice filter suggests checking renewal and deadline, per config revision', async () => {

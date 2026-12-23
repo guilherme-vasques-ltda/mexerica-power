@@ -12,6 +12,7 @@ import { answerLabel, ruleEffect } from './brief-model'
 import { shortTime } from './labels'
 
 import type { BriefAnswer, BriefItem } from './contract'
+import type { ReactNode } from 'react'
 
 /** One private notice, with what was and was not checked behind it. */
 export function BriefNotice({
@@ -22,6 +23,7 @@ export function BriefNotice({
   onSeen,
   onAnswer,
   onDismiss,
+  children,
 }: {
   item: BriefItem
   focus: boolean
@@ -30,6 +32,8 @@ export function BriefNotice({
   onSeen: () => void
   onAnswer: (answer: BriefAnswer) => void
   onDismiss: () => void
+  /** A choice this notice offers, under its text. */
+  children?: ReactNode
 }) {
   const [checks, setChecks] = useState(false)
   const checksId = `berga-notice-checks-${item.id.replace(/[^\w-]/gu, '-')}`
@@ -101,6 +105,7 @@ export function BriefNotice({
             </button>
           )}
         </p>
+        {children && <div className="mt-1">{children}</div>}
         {item.answers && (
           <div
             role="group"

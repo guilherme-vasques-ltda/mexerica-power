@@ -17,7 +17,7 @@ import { signalDraft } from './brief-signal-card'
 import { briefPreferences, briefSignals, readPreferences, setupBriefIndexes } from './brief-store'
 
 import type { BriefClock } from './brief-copy'
-import type { BriefPreferences, BriefSource } from './brief-policy'
+import type { BriefPreferences, BriefSource, SummaryPace } from './brief-policy'
 import type { BriefScope, BriefSignal } from './brief-store'
 import type { BergaBrief, BergaBriefItem, BriefDeps, Draft, Listed } from './brief-types'
 import type { SupportedLanguage } from '@/mexerica/error-copy'
@@ -108,8 +108,8 @@ export async function bergaBrief(
   }
   const rules = await liveRules(cleanScope, doc?.learning?.rules ?? [], deps)
   const placed = placeCards(drafts, rules, dailySummary(doc, preferences, now))
-  const summary = (day: string) =>
-    tasks ? digestDraft(day, tasks, now, words, placed.later) : null
+  const summary = (day: string, pace?: SummaryPace) =>
+    tasks ? digestDraft(day, tasks, now, words, placed.later, pace) : null
   const digest = await digestDay(cleanScope, doc, preferences, Boolean(summary('today')), now)
   const dismissed = new Set(doc?.dismissedIds ?? [])
   const extra = [
@@ -117,7 +117,7 @@ export async function bergaBrief(
     ...(['calendar', 'email', 'git'] as const).map((source) =>
       sourceDraft(source, sources[source], now, words),
     ),
-    digest.day ? summary(digest.day) : null,
+    digest.day ? summary(digest.day, digest.pace) : null,
     director,
   ]
 
@@ -137,7 +137,7 @@ export async function bergaBrief(
     sources,
     quiet: inQuietHours(preferences, now),
     interrupt: items.some((item) => item.urgent),
-    cadence: { everyDays: digest.everyDays, ignored: digest.ignored },
+    cadence: { everyDays: digest.pace.everyDays, ignored: digest.ignored },
     generatedAt: now.toISOString(),
   }
 }
@@ -167,7 +167,12 @@ export async function updateBergaBrief(
     await briefPreferences().updateOne(
       cleanScope,
       {
-        $set: { ...update.preferences, updatedAt: now },
+        $set: {
+          ...update.preferences,
+          // The choice starts the count again, so leaving it never jumps to a summary a week.
+          ...(update.preferences.keepDaily === undefined ? {} : { 'digestState.ignored': 0 }),
+          updatedAt: now,
+        },
         ...(off.length
           ? { $inc: Object.fromEntries(off.map((source) => [`consentRevision.${source}`, 1])) }
           : {}),

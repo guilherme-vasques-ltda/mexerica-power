@@ -10,7 +10,7 @@ import type { BergaHttpRequest, BergaOperation, BriefPreferences } from './types
 
 const ID = /^[\w.:-]{1,128}$/u
 const NOTICE_ID = /^[\w.:-]{1,200}$/u
-const PREFERENCE_KEYS = ['calendar', 'email', 'git', 'focus', 'digest'] as const
+const PREFERENCE_KEYS = ['calendar', 'email', 'git', 'focus', 'digest', 'keepDaily'] as const
 
 function checked(value: unknown, pattern: RegExp): string {
   if (typeof value !== 'string' || !pattern.test(value)) throw new Error('Invalid id')
