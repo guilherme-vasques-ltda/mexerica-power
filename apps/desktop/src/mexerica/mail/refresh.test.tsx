@@ -50,9 +50,13 @@ let accounts: MailAccount[]
 /** Requests to the mail provider, as the server makes them for each call of the app. */
 let spent: Record<string, number>
 let calls: { team: string; op: MailOp }[]
+/** Holds the answer about the accounts, as a slow server does. */
+let slowAccounts: Promise<void> | null
+let offline: boolean
 
 function answer(team: string, op: MailOp): unknown {
   calls.push({ team, op })
+  if (op.kind === 'accounts') return { accounts: accounts.map((item) => ({ ...item })) }
   const owner = 'accountId' in op ? accounts.find((item) => item.id === op.accountId) : undefined
   const pay = (count: number) => {
     if (owner) spent[owner.provider] = (spent[owner.provider] ?? 0) + count
@@ -61,8 +65,6 @@ function answer(team: string, op: MailOp): unknown {
   switch (op.kind) {
     case 'state':
       return { mail: { version: 1, providers: ['imap', 'gmail'], features: [] }, active: true }
-    case 'accounts':
-      return { accounts }
     case 'folders':
       pay(2)
 
@@ -99,7 +101,14 @@ function answer(team: string, op: MailOp): unknown {
 }
 
 Object.assign(dom, {
-  api: { mexericaMail: async (_user: string, team: string, op: MailOp) => answer(team, op) },
+  api: {
+    mexericaMail: async (_user: string, team: string, op: MailOp) => {
+      if (op.kind === 'accounts') await slowAccounts
+      if (op.kind === 'accounts' && offline) throw new Error('offline')
+
+      return answer(team, op)
+    },
+  },
 })
 
 const { createRoot } = await import('react-dom/client')
@@ -116,6 +125,8 @@ beforeEach(() => {
   accounts = [account('a')]
   spent = {}
   calls = []
+  slowAccounts = null
+  offline = false
 })
 afterEach(async () => {
   for (const close of mounted.splice(0)) await close()
@@ -172,6 +183,26 @@ async function refocus() {
   })
   await pass(500)
 }
+
+const text = () => dom.document.body.textContent ?? ''
+
+async function openFirstMessage() {
+  const row = dom.document.body.querySelector('li button:not([role])')
+
+  assert.ok(row, 'no message to open')
+  await act(async () => (row as unknown as HTMLButtonElement).click())
+  await pass(500)
+  assert.ok(text().includes('Body'), 'the message did not open')
+}
+
+/** Every list and message text still in memory. */
+const kept = () =>
+  JSON.stringify(
+    queryClient
+      .getQueryCache()
+      .findAll({ predicate: ({ queryKey }) => ['list', 'message'].includes(String(queryKey[4])) })
+      .map((query) => [query.queryKey, query.state.data]),
+  )
 
 /** What was spent since the last time this was asked. */
 function paid(provider = 'gmail') {
@@ -240,6 +271,91 @@ test('another team never answers from this team’s memory', async () => {
 
   assert.equal(paid(), FIRST_PAGE)
   assert.ok(calls.every((call) => call.team === 'other'))
+})
+
+const unlink = (id: string) => {
+  accounts = accounts.map((item) => (item.id === id ? { ...item, status: 'reconnect' } : item))
+}
+
+test('a Gmail unlinked while away shows nothing kept, at no cost in Gmail requests', async () => {
+  const close = await open()
+
+  await openFirstMessage()
+  paid()
+  await close()
+  unlink('a')
+  let release!: () => void
+
+  slowAccounts = new Promise<void>((resolve) => {
+    release = resolve
+  })
+  await open()
+  // Before the server has answered, the list in memory is not drawn.
+  assert.equal(text().includes('Subject a'), false)
+  release()
+  await pass(500)
+
+  assert.equal(text().includes('Subject a'), false)
+  assert.equal(text().includes('Body'), false)
+  assert.equal(kept().includes('Subject a'), false)
+  assert.equal(kept().includes('Body'), false)
+  assert.ok(text().includes('Gmail'), text())
+  assert.equal(paid(), 0)
+})
+
+test('nothing kept from Gmail shows when the server cannot say it is still linked', async () => {
+  const close = await open()
+
+  await close()
+  paid()
+  offline = true
+  await open()
+  await pass(5000)
+
+  assert.equal(text().includes('Subject a'), false)
+  assert.ok(text().includes('Try again'), text())
+  assert.equal(paid(), 0)
+})
+
+test('a Gmail unlinked with the page open is cleared on coming back to the window', async () => {
+  await open()
+  await openFirstMessage()
+  paid()
+  unlink('a')
+
+  await refocus()
+
+  assert.equal(text().includes('Subject a'), false)
+  assert.equal(text().includes('Body'), false)
+  assert.equal(kept().includes('Subject a'), false)
+  assert.equal(paid(), 0)
+})
+
+test('unlinking one account of the merged view removes only its messages', async () => {
+  accounts = [account('a'), account('b')]
+  await open()
+  paid()
+  unlink('a')
+
+  await refocus()
+
+  assert.equal(text().includes('Subject a'), false)
+  assert.ok(text().includes('Subject b'))
+  assert.equal(kept().includes('Subject a'), false)
+  assert.equal(paid(), 1 + PAGE)
+})
+
+test('changing team drops the list and message of the one left', async () => {
+  const close = await open('team')
+
+  await openFirstMessage()
+  await close()
+  await open('other')
+
+  assert.equal(kept().includes('"team","team"'), false)
+  paid()
+  await open('team')
+  assert.equal(paid(), FIRST_PAGE)
 })
 
 test('an IMAP account keeps refreshing on its own and on coming back', async () => {

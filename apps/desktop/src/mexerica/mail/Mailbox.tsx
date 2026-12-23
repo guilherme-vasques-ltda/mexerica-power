@@ -19,6 +19,7 @@ import { messageKey } from './model'
 import { ListSkeleton } from './parts'
 import {
   isGmail,
+  isUnlinked,
   mailKeys,
   useMailAccounts,
   useMailDrafts,
@@ -39,8 +40,12 @@ export function Mailbox({ scope }: { scope: MailScope }) {
   const accounts = useMailAccounts(scope)
   const [screen, setScreen] = useState<'mail' | 'accounts' | 'connect'>('mail')
 
-  if (accounts.isPending) return <ListSkeleton />
-  if (!accounts.data)
+  const [openedAt] = useState(Date.now)
+  // Nothing kept from Gmail shows until the server, asked since this opening, says it is linked.
+  const unchecked = accounts.data?.some(isGmail) && accounts.dataUpdatedAt < openedAt
+
+  if (accounts.isPending || (unchecked && !accounts.isError)) return <ListSkeleton />
+  if (!accounts.data || unchecked)
     return (
       <div className="flex flex-col items-start gap-2 p-6" role="status">
         <p className="text-secondary">{describeMailError(mailErrorCode(accounts.error))}</p>
@@ -122,7 +127,11 @@ function Reading({
   const place = placeFor(chosen, accounts)
   const accountId = place.kind === 'folder' ? place.accountId : undefined
   const account = accounts.find((item) => item.id === accountId)
-  const folders = useMailFolders(scope, account)
+  const unlinked = account ? isUnlinked(account) : false
+  const readable = accounts.filter((item) => !isUnlinked(item))
+  // A message of an account since unlinked or removed closes by itself.
+  const shown = open && readable.some((item) => item.id === open.accountId) ? open : null
+  const folders = useMailFolders(scope, unlinked ? undefined : account)
   const inbox = folders.data?.find((folder) => folder.role === 'inbox')?.path ?? 'INBOX'
   const folder = place.kind === 'folder' ? (place.folder ?? inbox) : undefined
   const role = folders.data?.find((item) => item.path === folder)?.role
@@ -165,7 +174,7 @@ function Reading({
   }
   const offered = state.data?.mail.features ?? []
   const answers = answersFor(accounts, offered.includes('forward'), compose)
-  const detail = Boolean(writing ?? open)
+  const detail = Boolean(writing ?? shown)
 
   return (
     <div className="@container/mail flex min-h-0 flex-1">
@@ -196,13 +205,17 @@ function Reading({
             openId={writing?.draft?.id}
             onOpen={(id) => void openDraft(id)}
           />
+        ) : unlinked ? (
+          <p className="p-4 text-secondary" role="status">
+            {describeMailError('mail_gmail_reconnect')}
+          </p>
         ) : (
           <MessageList
             key={JSON.stringify(place)}
             scope={scope}
             place={
               place.kind === 'all'
-                ? { all: accounts }
+                ? { all: readable }
                 : {
                     accountId: place.accountId,
                     folder: folder ?? inbox,
@@ -212,7 +225,7 @@ function Reading({
             accounts={accounts}
             showRecipients={role === 'sent' || role === 'drafts'}
             searchFilters={offered.includes('search')}
-            openKey={open ? messageKey(open) : null}
+            openKey={shown ? messageKey(shown) : null}
             busy={actions.busy}
             onOpen={(message) => {
               setWriting(null)
@@ -234,19 +247,19 @@ function Reading({
             onClose={() => setWriting(null)}
             onFlush={onFlush}
           />
-        ) : open ? (
+        ) : shown ? (
           <Reader
-            key={messageKey(open)}
+            key={messageKey(shown)}
             scope={scope}
-            open={open}
+            open={shown}
             accounts={accounts}
             busy={actions.busy}
             onBack={() => setOpen(null)}
             answers={answers}
             onAct={(action) =>
-              void act([{ accountId: open.accountId, messageIds: [open.id] }], action)
+              void act([{ accountId: shown.accountId, messageIds: [shown.id] }], action)
             }
-            onShowImages={() => setOpen({ ...open, images: true })}
+            onShowImages={() => setOpen({ ...shown, images: true })}
           />
         ) : (
           <div className="flex flex-1 flex-col items-center justify-center gap-2 p-6 text-center">

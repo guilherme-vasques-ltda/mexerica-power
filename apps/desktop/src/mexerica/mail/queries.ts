@@ -1,6 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // Every key starts with the team and the person, so another account or team never sees this cache.
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query'
+import { useEffect } from 'react'
 
 import { queryClient } from '../../lib/query/client'
 import { queryKeys } from '../../lib/query/keys'
@@ -52,7 +53,47 @@ export const isGmail = (account: MailAccount | undefined) => account?.provider =
 const listPolicy = (gmail: boolean) =>
   gmail ? { ...GMAIL_KEPT, gcTime: GMAIL_MEMORY_MS } : { refetchInterval: LIST_REFRESH_MS }
 
+/** A Gmail account whose connection was removed: nothing read from it may show again. */
+export const isUnlinked = (account: MailAccount) =>
+  isGmail(account) && account.status === 'reconnect'
+
+/** The accounts a kept list, folder tree or message was read from. */
+function readFrom(key: readonly unknown[], at: number): unknown[] {
+  if (key[at] === 'message') return [key[at + 1]]
+  if (key[at] !== 'list') return []
+  if (key[at + 1] === 'folders') return [key[at + 2]]
+
+  // One account's folder, or `all` followed by every account; the search comes last.
+  return key[at + 2] === 'all' ? key.slice(at + 3, -1) : [key[at + 2]]
+}
+
+/** Drops what was read from an account that is gone or unlinked. */
+function forgetUnlinked(scope: MailScope, accounts: MailAccount[]) {
+  const live = new Set<unknown>(accounts.filter((item) => !isUnlinked(item)).map((item) => item.id))
+  const root = mailKeys.all(scope)
+
+  queryClient.removeQueries({
+    queryKey: root,
+    predicate: ({ queryKey }) => readFrom(queryKey, root.length).some((id) => !live.has(id)),
+  })
+}
+
+/** Only the team and person in use keep mail in memory. */
+function forgetOtherScopes({ teamId, userId }: MailScope) {
+  queryClient.removeQueries({
+    predicate: ({ queryKey: [kind, team, area, user] }) =>
+      kind === 'team' && area === 'mail' && (team !== teamId || user !== userId),
+  })
+}
+
 export function useMailState(scope: MailScope, enabled = true) {
+  const { teamId, userId } = scope
+
+  // The app's rail asks this for the team on screen, so changing team is seen here.
+  useEffect(() => {
+    if (teamId && userId) forgetOtherScopes({ teamId, userId })
+  }, [teamId, userId])
+
   return useQuery(
     {
       queryKey: mailKeys.state(scope),
@@ -64,9 +105,25 @@ export function useMailState(scope: MailScope, enabled = true) {
   )
 }
 
+/**
+ * The server answers this from its own records, at no cost in Gmail requests, so it is asked on
+ * every opening and return: it is how a Gmail unlinked anywhere is noticed.
+ */
 export function useMailAccounts(scope: MailScope) {
   return useQuery(
-    { queryKey: mailKeys.accounts(scope), queryFn: () => mailClient(scope).accounts() },
+    {
+      queryKey: mailKeys.accounts(scope),
+      queryFn: async () => {
+        const accounts = await mailClient(scope).accounts()
+
+        forgetUnlinked(scope, accounts)
+
+        return accounts
+      },
+      refetchOnMount: 'always',
+      refetchOnWindowFocus: 'always',
+      refetchInterval: (query) => (query.state.data?.some(isGmail) ? LIST_REFRESH_MS : false),
+    },
     queryClient,
   )
 }
