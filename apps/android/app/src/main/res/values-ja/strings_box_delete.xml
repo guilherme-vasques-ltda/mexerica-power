@@ -2,5 +2,5 @@
     <string name="box_delete">コンピュータを削除</string>
     <string name="box_delete_named">%1$s を削除しますか？</string>
     <string name="box_delete_failed">コンピュータを削除できませんでした</string>
-    <string name="box_delete_body">コンピュータ、そのファイル、ランタイムのサインイン情報を完全に削除し、実行中のタスクを停止します。タスク履歴は Nuphos に残ります。</string>
+    <string name="box_delete_body">コンピュータ、そのファイル、ランタイムのサインイン情報を完全に削除し、実行中のジョブを停止します。ジョブ履歴は Nuphos に残ります。</string>
 </resources>

@@ -35,6 +35,8 @@ export type PreviewToolContext = {
   localTools?: boolean
   /** Whether that client draws the secure input card, as the phone apps do without local tools. */
   secretCard?: boolean
+  /** Whether that client shows what was done without asking, with its undo (MEP-1707). */
+  actionUndo?: boolean
   /** Chart types that client can render. */
   chartTypes?: string[]
   /** Chat UI blocks that client draws, as catalog ids. */

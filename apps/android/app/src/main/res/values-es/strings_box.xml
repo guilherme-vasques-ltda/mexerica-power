@@ -4,7 +4,7 @@
     <string name="box_title">Computadora de Mexerica</string>
     <string name="box_setup">Configurar la IA</string>
     <string name="box_connect">Conectar un ordenador</string>
-    <string name="box_guide_body">Tus Bots y tareas necesitan una IA para trabajar: conecta tu ordenador con Mexerica Desktop o pide una a un administrador del equipo.</string>
+    <string name="box_guide_body">Tus Bots y trabajos necesitan una IA para trabajar: conecta tu ordenador con Mexerica Desktop o pide una a un administrador del equipo.</string>
     <string name="box_description">Una computadora en la nube de Mexerica, con Claude Code, Codex y otras IA. Inicia sesión con tu propia cuenta.</string>
     <string name="box_description_opencode">Una computadora en la nube de Mexerica, con Claude Code, Codex y otras IA. Inicia sesión con tu propia cuenta.</string>
     <string name="box_step1">1. Abre Mexerica en tu ordenador.</string>

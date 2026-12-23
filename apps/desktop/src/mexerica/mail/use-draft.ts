@@ -10,11 +10,17 @@ import { mailError } from './errors'
 import { mailKeys } from './queries'
 
 import type { MailScope } from './client'
-import type { Draft, DraftInput } from '../../../shared/mexerica/mail-contract'
+import type { DraftStart } from './draft-fields'
+import type { Draft } from '../../../shared/mexerica/mail-contract'
 
 const AUTOSAVE_MS = 1200
 
-export type ComposerStart = { accountId: string; draft?: Draft; prefill?: DraftInput }
+export type ComposerStart = {
+  accountId: string
+  draft?: Draft
+  prefill?: DraftStart
+  note?: string
+}
 
 const saveFailed = (error: unknown) => mailError(t("Couldn't save the draft"), error)
 
@@ -27,6 +33,10 @@ export function useDraft(
   const [session] = useState(() => createDraftSession({ api: mailClient(scope), ...start }))
   const snapshot = useSyncExternalStore(session.subscribe, session.snapshot)
   const { fields, draft, done } = snapshot
+
+  useEffect(() => {
+    session.prepare().catch(saveFailed)
+  }, [session])
 
   useEffect(() => {
     const timer = setTimeout(() => {

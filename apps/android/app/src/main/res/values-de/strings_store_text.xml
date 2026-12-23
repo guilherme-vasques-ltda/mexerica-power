@@ -25,7 +25,7 @@
     <string name="storetext_models_load_failed">Modelleinstellungen konnten nicht geladen werden.</string>
     <string name="storetext_models_change_failed">Modelleinstellungen konnten nicht geändert werden.</string>
     <string name="storetext_models_apply_failed">Modelleinstellungen konnten nicht angewendet werden.</string>
-    <string name="storetext_runtime_selected">KI-Engine für neue Aufgaben ausgewählt.</string>
+    <string name="storetext_runtime_selected">KI-Engine für neue Aufträge ausgewählt.</string>
     <string name="storetext_runtime_signin_maybe_started">Anmeldung hat möglicherweise begonnen. Prüfe den Status.</string>
     <string name="storetext_runtime_signin_other_saved">Eine andere Anmeldung ist gespeichert.</string>
     <string name="storetext_runtime_signin_invalid_answer">Gib eine gültige Antwort für diesen Schritt ein.</string>

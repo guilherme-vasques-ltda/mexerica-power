@@ -96,7 +96,7 @@ pub async fn runtime(ctx: &mut Ctx, name: Option<String>, session: Option<String
     let target = shared::find(&runtimes, &name, "runtime")?;
     let target_id = target["id"].as_str().unwrap_or_default().to_string();
     match session {
-        None if !make_default => bail!("pass --session ID to move a task, or --default to pick it for new tasks"),
+        None if !make_default => bail!("pass --session ID to move a job, or --default to pick it for new jobs"),
         None => {
             let team = ctx.team_id();
             if !crate::mexerica::prefs_file::save(&mut ctx.prefs, |p| {
@@ -107,7 +107,7 @@ pub async fn runtime(ctx: &mut Ctx, name: Option<String>, session: Option<String
             if ctx.json {
                 ctx.print_json(&target);
             } else {
-                println!("New tasks in {} run on {}", label(&ctx.team), label(&target));
+                println!("New jobs in {} run on {}", label(&ctx.team), label(&target));
             }
         }
         Some(id) => {
@@ -228,7 +228,7 @@ pub async fn model(
     }
 
     if value.is_some() || effort.is_some() {
-        bail!("Pick a model per task: pass --session, or choose one in the app before the first message.");
+        bail!("Pick a model per job: pass --session, or choose one in the app before the first message.");
     }
     let runtimes = ctx.runtimes().await?;
     let runtime = shared::default_runtime(&runtimes, &ctx.prefs, &team, &ctx.me_id)
@@ -346,7 +346,7 @@ pub async fn exec(
             body["agentRuntime"] = r["provider"].clone();
         }
     } else if runtime.is_some() {
-        bail!("--agent picks the runtime for a new task; use `mexerica agents NAME --session ID` to move one.");
+        bail!("--agent picks the runtime for a new job; use `mexerica agents NAME --session ID` to move one.");
     }
 
     let (sender, mut rx) = unbounded_channel();

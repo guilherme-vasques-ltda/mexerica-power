@@ -8,7 +8,7 @@
     <string name="mexerica_tool_searching_files">Пошук файлів</string>
     <string name="mexerica_tool_opening_page">Відкриття веб-сторінки</string>
     <string name="mexerica_tool_searching_web">Пошук в Інтернеті</string>
-    <string name="mexerica_tool_running_subtask">Виконання підзавдання</string>
+    <string name="mexerica_tool_running_subtask">Виконання допоміжного доручення</string>
     <string name="mexerica_tool_updating_todos">Оновлення списку справ</string>
     <string name="mexerica_tool_using_tool">Використання інструменту</string>
     <string name="mexerica_tool_linear_accounts">Показати облікові записи Linear</string>

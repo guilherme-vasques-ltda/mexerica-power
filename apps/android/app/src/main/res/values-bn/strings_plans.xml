@@ -31,8 +31,8 @@
         <item quantity="other">%1$dটি ধাপ</item>
     </plurals>
     <plurals name="plans_job_count">
-        <item quantity="one">%1$dটি কাজ</item>
-        <item quantity="other">%1$dটি কাজ</item>
+        <item quantity="one">%1$dটি জব</item>
+        <item quantity="other">%1$dটি জব</item>
     </plurals>
     <plurals name="plans_command_count">
         <item quantity="one">%1$dটি কমান্ড</item>

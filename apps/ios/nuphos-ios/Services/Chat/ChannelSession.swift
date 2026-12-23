@@ -218,8 +218,24 @@ final class ChannelSession {
         }
     }
 
+    /// Mexerica (MEP-1743): the last read's messages with the first one's position, and the older ones read to open a post a search found.
+    private var lastRead: (messages: [ChatMessage], first: Int) = ([], 0)
+    @ObservationIgnored private lazy var earlier = EarlierTranscript<ChatMessage>(page: { [token, teamId, channelId] before, limit in
+        try await NuphosAPI.earlierMessages(token: token, teamId: teamId, sessionId: channelId, before: before, limit: limit)
+    })
+    /// The server's read is on screen, not the one this device kept.
+    var fresh: Bool { reads > 0 }
+
+    func reach(_ target: MessageTarget) async -> Reached? {
+        let reached = await earlier.reach(target, tail: { self.lastRead.messages }, base: { self.lastRead.first })
+        stored = earlier.kept.shown(lastRead.messages, base: lastRead.first).compactMap(ChannelPost.init)
+        return reached
+    }
+
     private func apply(_ detail: AgentConversationDetail, agents listed: [ChannelAgent]) {
-        stored = detail.messages.compactMap(ChannelPost.init)
+        lastRead = (detail.messages, detail.messagesFirstIndex ?? 0)
+        earlier.follow(lastRead.messages, base: lastRead.first)
+        stored = earlier.kept.shown(lastRead.messages, base: lastRead.first).compactMap(ChannelPost.init)
         sending = ChannelPost.stillSending(stored: stored, sending: sending)
         sendingUploads = sendingUploads.filter { id, _ in sending.contains { $0.id == id } }
         events = detail.timelineEvents

@@ -37,14 +37,14 @@
     <string name="mexerica_home_settings">Pengaturan</string>
     <string name="mexerica_home_sign_out_confirm">Keluar dari akun ini?</string>
     <string name="mexerica_home_search_label">Cari</string>
-    <string name="mexerica_home_search_placeholder">Cari bot, tugas, dan kotak masuk</string>
+    <string name="mexerica_home_search_placeholder">Cari bot, pekerjaan, dan kotak masuk</string>
     <string name="mexerica_home_search_clear">Hapus pencarian</string>
     <string name="mexerica_home_filter_all">Semua</string>
     <string name="mexerica_home_recent">Pencarian terbaru</string>
     <string name="mexerica_home_searching">mencari</string>
     <string name="mexerica_home_nothing">Tidak ditemukan</string>
-    <string name="mexerica_home_nothing_body">Tidak ada bot, tugas, atau pertanyaan dengan “%1$s”</string>
-    <string name="mexerica_home_search_failed">Gagal mencari tugas</string>
+    <string name="mexerica_home_nothing_body">Tidak ada bot, pekerjaan, atau pertanyaan dengan “%1$s”</string>
+    <string name="mexerica_home_search_failed">Gagal mencari pekerjaan</string>
     <string name="mexerica_home_list">Daftar</string>
     <string name="mexerica_home_agenda">Jadwal</string>
     <string name="mexerica_home_month">Bulan</string>

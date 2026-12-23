@@ -69,7 +69,7 @@ test("the card shows the Bot's face and name, with Edit Bot for its owner", asyn
   assert.match(card.container.textContent, /Scout/)
   // Where it runs is Bot details' Runtime section, not a line under the name.
   assert.doesNotMatch(card.container.textContent, /Claude Code/)
-  assert.ok(card.button('Task'))
+  assert.ok(card.button('Job'))
   assert.ok(card.button('Desktop'))
   const edit = card.button('Edit Bot')
 
@@ -93,7 +93,7 @@ test("a teammate's Bot has no Edit Bot, and no Task or Desktop it may not open",
   const card = await render({ owned: false })
 
   assert.equal(card.button('Edit Bot'), undefined)
-  assert.equal(card.button('Task'), undefined)
+  assert.equal(card.button('Job'), undefined)
   assert.equal(card.button('Desktop'), undefined)
   await card.unmount()
 })

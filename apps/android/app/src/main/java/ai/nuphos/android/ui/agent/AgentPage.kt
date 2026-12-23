@@ -122,7 +122,10 @@ fun AgentPage(
     val consentRevision = ai.nuphos.android.session.AiAccess.revision
     LaunchedEffect(store, team, revision) { store.loadCredentialOptions() }
     val authGeneration = auth.generation
-    val listedConversations = remember(store.conversations, store.bots) { store.listedConversations }
+    val home = ai.nuphos.android.mexerica.home.LocalMexericaHome.current
+    val unreadOnly = home?.unreadTasks == true
+    val allTasks = remember(store.conversations, store.bots) { store.listedConversations }
+    val listedConversations = remember(allTasks, unreadOnly) { if (unreadOnly) ai.nuphos.android.mexerica.home.UnreadFilter.tasks(allTasks) else allTasks }
     val rowInteractions = remember(store, revision, consentRevision, authGeneration, team?.id) { ConversationRowInteractions() }
     val rowOrder = listedConversations.map { it.sessionId to it.parentSessionId }
     LaunchedEffect(rowOrder) { rowInteractions.dismiss() }
@@ -210,8 +213,9 @@ fun AgentPage(
     }
     val noProject = stringResource(R.string.agent_no_project)
     val serverProjects = ai.nuphos.android.mexerica.home.LocalMexericaHome.current?.projects?.projects.orEmpty()
-    val tree = remember(listedConversations, foldedIds, account, noProject, serverProjects) {
-        ConversationNesting.nest(
+    val tree = remember(listedConversations, foldedIds, account, noProject, serverProjects, unreadOnly) {
+        if (unreadOnly) ai.nuphos.android.mexerica.home.UnreadFilter.flat(listedConversations, account)
+        else ConversationNesting.nest(
             ai.nuphos.android.mexerica.projects.ProjectsContract.withServerProjects(
                 ConversationNesting.withProjects(listedConversations, noProject), serverProjects, noProject),
             foldedIds.toSet(),
@@ -221,7 +225,7 @@ fun AgentPage(
         )
     }
     LaunchedEffect(tree.rows.map { Triple(it.conversation.sessionId, it.depth, it.section) }) { rowInteractions.dismiss() }
-    LaunchedEffect(listState, store.hasMore, listedConversations) {
+    LaunchedEffect(listState, store.hasMore, listedConversations, store.conversations.size) {
         snapshotFlow { listState.layoutInfo.visibleItemsInfo.map { it.key } }
             .collect { keys ->
                 // Source tail IDs may be folded or move in tree order; the explicit footer remains available.
@@ -245,6 +249,8 @@ fun AgentPage(
             showArchived = false
             nav.navigate("conversation/${android.net.Uri.encode(row.sessionId)}") { launchSingleTop = true }
         }
+        if (home != null && !showInitialLoading && (unreadOnly || allTasks.isNotEmpty()))
+            ai.nuphos.android.mexerica.home.UnreadFilterBar(unreadOnly) { home.unreadTasks = it }
         PullToRefreshBox(
             isRefreshing = store.isRefreshing && !showInitialLoading,
             onRefresh = store::refresh,
@@ -323,6 +329,7 @@ fun AgentPage(
                         }
                     }
                 }
+                unreadOnly && listedConversations.isEmpty() -> RefreshableHistoryState { ai.nuphos.android.mexerica.home.NothingUnread(R.drawable.home_tab_tasks) }
                 // With any task, the list stays, as on iOS.
                 store.hasRuntimes == false && listedConversations.isEmpty() -> {
                     RefreshableHistoryState { FirstRuntimePrompt() }

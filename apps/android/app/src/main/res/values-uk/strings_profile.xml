@@ -105,7 +105,7 @@
     <string name="profile_deletion_status_completed">Виконано</string>
     <string name="profile_deletion_status_unknown">Невідомий статус (%1$s)</string>
     <string name="profile_deletion_requested_at">Запитано: %1$s</string>
-    <string name="profile_deletion_complete_by">Завершити до: %1$s</string>
+    <string name="profile_deletion_complete_by">Обліковий запис вимкнено з: %1$s</string>
     <string name="profile_deletion_send_code_to">Надіслати код підтвердження на %1$s.</string>
     <string name="profile_deletion_send_code_failed">Не вдалося надіслати код. Спробуйте ще раз.</string>
     <string name="profile_deletion_no_receipt">Сервер не повернув підтвердження. Перевірте статус перед повтором.</string>

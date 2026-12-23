@@ -2,10 +2,10 @@
 <resources>
     <string name="fixed_use_passkey">ใช้พาสคีย์</string>
     <string name="fixed_bot_make_failed">ไม่สามารถเปลี่ยนเป็น Bot ได้ ลองอีกครั้ง</string>
-    <string name="fixed_bot_turn_task_failed">ไม่สามารถเปลี่ยนเป็นงานได้ ลองอีกครั้ง</string>
+    <string name="fixed_bot_turn_task_failed">ไม่สามารถเปลี่ยนเป็นภารกิจได้ ลองอีกครั้ง</string>
     <string name="fixed_bot_open_failed">ไม่สามารถเปิด Bot นี้ได้ ลองอีกครั้ง</string>
     <string name="fixed_agent_rename_owner_only">เฉพาะเจ้าของเท่านั้นที่เปลี่ยนชื่องานนี้ได้</string>
-    <string name="fixed_agent_archive_participant_only">เฉพาะผู้ที่อยู่ในงานนี้เท่านั้นที่สามารถเก็บถาวรได้</string>
+    <string name="fixed_agent_archive_participant_only">เฉพาะผู้ที่อยู่ในภารกิจนี้เท่านั้นที่สามารถเก็บถาวรได้</string>
     <string name="fixed_title_length">ชื่อต้องมี 1–120 ตัวอักษร</string>
     <string name="fixed_attachment_batch_limit">ขนาดไฟล์แนบรวมเกินขีดจำกัด</string>
     <string name="fixed_attachment_file_limit">ไฟล์แนบมีขนาดเกินขีดจำกัด</string>

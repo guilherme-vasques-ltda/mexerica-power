@@ -122,9 +122,9 @@
     <string name="chats_wake_starting">Запуск комп’ютера…</string>
     <string name="chats_wake_paused">Призупинено</string>
     <string name="chats_wake_failed">Не вдалося розбудити комп’ютер.</string>
-    <string name="chat_integration_pick_hint">Виберіть підключений обліковий запис, щоб завдання могло його використовувати.</string>
-    <string name="chat_integration_owner_hint">Власник завдання може вибрати облікові дані для цього завдання.</string>
+    <string name="chat_integration_pick_hint">Виберіть підключений обліковий запис, щоб доручення могло його використовувати.</string>
+    <string name="chat_integration_owner_hint">Власник доручення може вибрати облікові дані для цього доручення.</string>
     <string name="chat_integration_connect_hint_admin">Обліковий запис ще не підключено? Додайте його в Connectors, а потім поверніться сюди й виберіть.</string>
     <string name="chat_integration_connect_hint_member">Обліковий запис ще не підключено? Попросіть адміністратора команди додати його в Connectors, а потім поверніться сюди й виберіть.</string>
-    <string name="chats_working_open">Відкрийте завдання</string>
+    <string name="chats_working_open">Відкрийте доручення</string>
 </resources>

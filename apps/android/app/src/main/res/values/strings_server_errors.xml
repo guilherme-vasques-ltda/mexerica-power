@@ -34,4 +34,5 @@
     <string name="mx_server_error_timeout">The server took too long to respond. Try again.</string>
     <string name="mx_server_error_unreachable">Couldn\'t reach the server. Try again.</string>
     <string name="mx_server_error_credential_key_unavailable">Secure storage is not available on this server. Tell whoever manages it.</string>
+    <string name="mx_server_error_owns_shared_team">You own a team that has other people in it. First remove them in Members, or delete the team in Settings → General on a computer. Then ask to delete your account again.</string>
 </resources>

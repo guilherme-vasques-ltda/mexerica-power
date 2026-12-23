@@ -172,7 +172,7 @@ test('a listed Bot chat opens with its name, runtime and credentials before it l
   )
 
   // The title bar holds the Bot's name and status, and its details open from the name.
-  for (const name of ['Triggers', 'Task', 'Desktop', 'Edit Bot: Ada'])
+  for (const name of ['Triggers', 'Job', 'Desktop', 'Edit Bot: Ada'])
     assert.equal(buttonNamed(container, name), undefined, `the title bar has no ${name}`)
   const toggle = buttonNamed(container, 'Bot details')
 
@@ -244,7 +244,7 @@ test('a listed Bot chat opens with its name, runtime and credentials before it l
 
   for (const [name, control] of [
     ['Bot', botControl],
-    ['Task', taskControl],
+    ['Job', taskControl],
   ] as const) {
     const line = dom.document.createElement('div')
 
@@ -785,12 +785,12 @@ test("a Bot's name and face in a group chat open its details, and a second Bot's
   await act(() => nameOf('Bo')?.click())
   assert.ok(panel()?.textContent.includes('Bo'), "a teammate's Bot opens too, in place of Ada's")
   assert.ok(
-    ![...(panel()?.querySelectorAll('button') ?? [])].some((b) => b.textContent === 'Task'),
+    ![...(panel()?.querySelectorAll('button') ?? [])].some((b) => b.textContent === 'Job'),
     "a teammate's Bot has no Task to open",
   )
   await act(() => nameOf('Ada')?.click())
   assert.ok(
-    [...(panel()?.querySelectorAll('button') ?? [])].some((b) => b.textContent === 'Task'),
+    [...(panel()?.querySelectorAll('button') ?? [])].some((b) => b.textContent === 'Job'),
     'the owner can open their own Bot from a group chat',
   )
   await act(() => setBotDetailsOpen('ada', false))

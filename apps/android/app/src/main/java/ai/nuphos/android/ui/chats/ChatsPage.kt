@@ -102,7 +102,9 @@ internal fun ChatsPage(nav: NavHostController, selectedSessionId: String? = null
             }
         }
     }
-    val rows = store.listedBots
+    val home = ai.nuphos.android.mexerica.home.LocalMexericaHome.current
+    val unreadOnly = home?.unreadBots == true
+    val rows = if (unreadOnly) ai.nuphos.android.mexerica.home.UnreadFilter.bots(store.botsList) else store.listedBots
     val sections = ai.nuphos.android.mexerica.home.rememberBotSections()
     val berga = ai.nuphos.android.mexerica.berga.rememberBerga(ai.nuphos.android.mexerica.home.LocalMexericaHome.current, active)
     val openSession: (String) -> Unit = { nav.navigate("conversation/${android.net.Uri.encode(it)}") { launchSingleTop = true } }
@@ -182,7 +184,10 @@ internal fun ChatsPage(nav: NavHostController, selectedSessionId: String? = null
     val notices = remember { SnackbarHostState() }
     LaunchedEffect(store.notice) { store.notice?.let { notices.showSnackbar(it); store.notice = null } }
     val showInitialLoading = store.hasRuntimes != false && !store.channelsLoaded && store.botsList.isEmpty()
-    Box(Modifier.fillMaxSize()) {
+    Column(Modifier.fillMaxSize()) {
+    if (home != null && store.hasRuntimes != false && (unreadOnly || store.botsList.isNotEmpty()))
+        ai.nuphos.android.mexerica.home.UnreadFilterBar(unreadOnly) { swipes.dismiss(); home.unreadBots = it }
+    Box(Modifier.weight(1f).fillMaxWidth()) {
         PullToRefreshBox(
             isRefreshing = store.isRefreshing && !showInitialLoading,
             onRefresh = store::refresh,
@@ -202,6 +207,7 @@ internal fun ChatsPage(nav: NavHostController, selectedSessionId: String? = null
                         )
                     }
                 }
+                unreadOnly && rows.isEmpty() -> RefreshableChatsState { ai.nuphos.android.mexerica.home.NothingUnread(R.drawable.home_tab_bots) }
                 // As iOS's: an empty workspace says what a Bot is, and the top bar's "+" makes the first one.
                 rows.isEmpty() && store.pins.isEmpty() && !berga.enabled -> RefreshableChatsState {
                     PageEmptyState(
@@ -219,8 +225,8 @@ internal fun ChatsPage(nav: NavHostController, selectedSessionId: String? = null
                         .dismissRowActionsOnOutsidePress(swipes),
                     state = listState,
                 ) {
-                    ai.nuphos.android.mexerica.berga.bergaItem(this, berga, openSession)
-                    if (store.pins.isNotEmpty()) item(key = "pinned-bots-shelf") {
+                    if (!unreadOnly) ai.nuphos.android.mexerica.berga.bergaItem(this, berga, openSession)
+                    if (!unreadOnly && store.pins.isNotEmpty()) item(key = "pinned-bots-shelf") {
                         PinShelf(
                             store.pins,
                             status = { pinStatus(it, store.bots + store.conversations) },
@@ -233,7 +239,7 @@ internal fun ChatsPage(nav: NavHostController, selectedSessionId: String? = null
                             onUnpin = { pin(it, false) },
                         )
                     }
-                    ai.nuphos.android.mexerica.home.botItems(this, sections, rows) { row ->
+                    ai.nuphos.android.mexerica.home.botItems(this, sections.takeUnless { unreadOnly }, rows) { row ->
                         // As iOS's `acted`: a Bot's chat acts on its Bot; a group chat has no Bot, so only Pin.
                         val bot = (if (row.isChannel) row.botId else row.sessionId)?.let(store::botRow)?.takeIf { it.isBot }
                         val rowActions = actions(bot)
@@ -269,6 +275,7 @@ internal fun ChatsPage(nav: NavHostController, selectedSessionId: String? = null
         }
         ai.nuphos.android.mexerica.berga.BergaOverlays(berga, openSession) { scope.launch { notices.showSnackbar(it) } }
         SnackbarHost(notices, Modifier.align(Alignment.BottomCenter))
+    }
     }
 }
 

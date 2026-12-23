@@ -4,7 +4,7 @@
     <string name="box_title">คอมพิวเตอร์ของ Mexerica</string>
     <string name="box_setup">ตั้งค่ารันไทม์</string>
     <string name="box_connect">เชื่อมต่อคอมพิวเตอร์</string>
-    <string name="box_guide_body">Bot และงานต้องใช้รันไทม์ เชื่อมต่อคอมพิวเตอร์ด้วย Mexerica Desktop หรือขอให้ผู้ดูแลทีมแชร์รันไทม์</string>
+    <string name="box_guide_body">Bot และภารกิจต้องใช้รันไทม์ เชื่อมต่อคอมพิวเตอร์ด้วย Mexerica Desktop หรือขอให้ผู้ดูแลทีมแชร์รันไทม์</string>
     <string name="box_description">คอมพิวเตอร์ Linux ที่ Mexerica ดูแลให้ พร้อม Claude Code, Codex, Mexerica Engine และเอเจนต์อื่น ๆ ลงชื่อเข้าใช้ด้วยบัญชีของคุณเอง</string>
     <string name="box_description_opencode">คอมพิวเตอร์ Linux ที่ Mexerica ดูแลให้ พร้อม Claude Code, Codex, OpenCode และเอเจนต์อื่น ๆ ลงชื่อเข้าใช้ด้วยบัญชีของคุณเอง</string>
     <string name="box_step1">1. เปิด Mexerica บนคอมพิวเตอร์</string>

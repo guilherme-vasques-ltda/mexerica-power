@@ -18,6 +18,7 @@ import { noteBergaRunEnd } from '@/mexerica/berga/run-crash-hook'
 import { createBotBridge, GROK_BRIDGE_PATH } from '@/mexerica/bot-bridge/routes'
 import { startBridgeSweeps } from '@/mexerica/bot-bridge/sweeps'
 import { createBotStorageObjectRoutes } from '@/mexerica/bot-storage/routes'
+import { startIdleBoxSweep } from '@/mexerica/box-idle/sweep'
 import { calendlyHookRoutes, createCalendlyNoticeRoutes } from '@/mexerica/calendly/hook-routes'
 import { createChatSettingsRoutes } from '@/mexerica/chat-settings/routes'
 import { createChromeExtensionRoutes } from '@/mexerica/chrome-extension/routes'
@@ -55,6 +56,7 @@ import { createPluginRoutes, requirePerson, startPluginWorker } from '@/mexerica
 import { createPrivateRoomRoutes } from '@/mexerica/private-rooms/routes'
 import { persistedMessageToUiMessage } from '@/routes/mcp/transcript'
 import { startMessageSearchBackfill, stopMessageSearchBackfill } from '@/mexerica/search/backfill'
+import { startPdfReading, stopPdfReading } from '@/mexerica/search/pdf-queue'
 import { createMessageSearchRoutes } from '@/mexerica/search/routes'
 import { startGmailReviewSweep } from '@/mexerica/gmail-review-live'
 import { startGoogleRevocationSweep } from '@/mexerica/google-direct-revocations'
@@ -115,6 +117,7 @@ import { linearAppRoutes } from '@/routes/linear-app'
 import { mcp } from '@/routes/mcp'
 import { meetingsRoutes } from '@/routes/meetings'
 import { createAreaPreferenceRoutes } from '@/routes/mexerica-areas'
+import { createSilenceRoutes } from '@/routes/mexerica-silence'
 import { oauthRoutes } from '@/routes/oauth'
 import { personalCredentialRoutes } from '@/routes/personal-credentials'
 import { plaudAppRoutes } from '@/routes/plaud-app'
@@ -233,6 +236,7 @@ app.route('/mexerica-images', createImageRoutes(imageRouteDeps(), requireAuth))
 app.route('/mexerica-storage', createBotStorageObjectRoutes())
 app.route('/mexerica-private', createPrivateRoomRoutes())
 app.route('/mexerica-areas', createAreaPreferenceRoutes())
+app.route('/mexerica-silence', createSilenceRoutes())
 app.route('/mexerica-vault', createVaultEntryRoutes())
 app.route(OPENAI_ASYNC_PATH, createOpenAIAsyncRoutes(requireAuth))
 app.route(
@@ -319,6 +323,7 @@ let stopComputerWaitSweep: (() => void) | undefined
 let stopBellSweep: (() => void) | undefined
 let stopSlackDecisionReconcileSweep: (() => Promise<void>) | undefined
 let stopIdleReplaySweep: (() => void) | undefined
+let stopIdleBoxSweep: (() => void) | undefined
 let stopImageSweep: (() => void) | undefined
 let stopModelCatalogRefresh: (() => void) | undefined
 
@@ -342,8 +347,10 @@ export async function startMexericaJobs(): Promise<void> {
   })
   stopIdleReplaySweep ??= startIdleReplaySweeper()
   startComposioCatalogRefresh()
+  stopIdleBoxSweep = startIdleBoxSweep()
   stopModelCatalogRefresh = startModelCatalogRefresh()
   startMessageSearchBackfill()
+  startPdfReading()
   startConversationFileMoveSweep()
   stopImageSweep ??= startImageSweep()
 }
@@ -356,11 +363,13 @@ export async function stopMexericaJobs(): Promise<void> {
   stopIdleCompactionSweeper()
   stopIdleReplaySweep?.()
   stopIdleReplaySweep = undefined
+  stopIdleBoxSweep?.()
   stopImageSweep?.()
   stopImageSweep = undefined
   stopModelCatalogRefresh?.()
   await Promise.allSettled([
     stopMessageSearchBackfill(),
+    stopPdfReading(),
     stopSlackDecisionReconcileSweep?.(),
     stopAutopilotScheduler(),
   ])

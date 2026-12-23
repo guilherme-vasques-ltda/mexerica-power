@@ -1,3 +1,4 @@
+import { otherReadings } from './disguised'
 import { PHRASES } from './phrases'
 
 import type { PhraseSignal } from './phrases'
@@ -62,7 +63,8 @@ export function plain(text: string): string {
     .replaceAll(/\s+/g, ' ')
 }
 
-function phrasesIn(text: string): Set<PhraseSignal> {
+/** The orders the text says as it is written, with nothing decoded. */
+export function phrasesIn(text: string): Set<PhraseSignal> {
   const read = plain(text)
   const found = new Set<PhraseSignal>()
 
@@ -122,6 +124,8 @@ export function detectOutsideSignals(input: string): OutsideSignal[] {
     if (SMUGGLED_RE.test(text.replaceAll(FLAG_EMOJI_RE, ''))) found.add('hidden_text')
   }
   if (phrasesIn(commentText(text)).size > 0) found.add('hidden_text')
+  for (const reading of otherReadings(text))
+    for (const signal of phrasesIn(reading)) found.add(signal)
   const prose = text
     .replaceAll(INVISIBLE_ALL_RE, '')
     .replaceAll(FENCED_CODE_RE, ' ')

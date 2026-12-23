@@ -28,6 +28,8 @@ export function codexProviderConfig(
   contents: string,
   provider: CustomProvider | undefined,
   catalog?: string,
+  /** Headers whose values Codex reads from its environment, by variable name. */
+  envHeaders?: Record<string, string>,
 ) {
   const begin = contents.indexOf(BEGIN)
   const end = contents.indexOf(END)
@@ -44,6 +46,13 @@ export function codexProviderConfig(
     `name = ${JSON.stringify(azure ? 'Azure' : 'Custom provider')}`,
     `base_url = ${JSON.stringify(baseUrl)}`,
     `env_key = ${JSON.stringify(CODEX_KEY_ENV)}`,
+    ...(envHeaders
+      ? [
+          `env_http_headers = { ${Object.entries(envHeaders)
+            .map(([name, variable]) => `${JSON.stringify(name)} = ${JSON.stringify(variable)}`)
+            .join(', ')} }`,
+        ]
+      : []),
   ].join(', ')
 
   return [
@@ -58,13 +67,18 @@ export function codexProviderConfig(
 }
 
 /** Brings a Codex home's config.toml in line with this provider, or with none. */
-export function applyCodexProvider(config: string, provider: CustomProvider | undefined): void {
+export function applyCodexProvider(
+  config: string,
+  provider: CustomProvider | undefined,
+  envHeaders?: Record<string, string>,
+): void {
   const current = existsSync(config) ? readFileSync(config, 'utf8') : ''
   const catalog = path.join(path.dirname(config), CATALOG)
   const next = codexProviderConfig(
     current,
     provider,
     provider && provider.models.length > 1 && existsSync(catalog) ? catalog : undefined,
+    envHeaders,
   )
 
   if (next !== current) writeFileSync(config, next, { mode: 0o600 })

@@ -5,6 +5,7 @@ import SwiftUI
 struct AgentPage: View {
     @Environment(AgentStore.self) private var store
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(MexericaHome.self) private var home: MexericaHome?
     @Binding var page: HomePage
     /// The chat shown beside (or, when compact, on top of) the list.
     @Binding var openChat: OpenChat?
@@ -565,7 +566,13 @@ struct AgentPage: View {
 
     private var list: some View {
         List(selection: selection) {
-            if page == .chats, berga.enabled, store.search.isEmpty {
+            // Mexerica (MEP-1743): "All | Unread" over the rows.
+            if let home, store.search.isEmpty, unreadOnly || page != .chats || !store.botsList.isEmpty {
+                Section { UnreadFilterRow(unread: Binding { unreadOnly } set: { on in
+                    if page == .chats { home.unreadBots = on } else { home.unreadTasks = on }
+                }) }
+            }
+            if page == .chats, berga.enabled, store.search.isEmpty, !unreadOnly {
                 Section {
                     MexericaBergaRow(berga: berga) { openBerga() }
                         .listRowInsets(EdgeInsets(top: 10, leading: 12, bottom: 6, trailing: 12))
@@ -573,7 +580,7 @@ struct AgentPage: View {
                         .listRowSeparator(.hidden)
                 }
             }
-            if page == .chats, !store.pins.isEmpty, store.search.isEmpty {
+            if page == .chats, !store.pins.isEmpty, store.search.isEmpty, !unreadOnly {
                 Section {
                 } header: {
                     PinShelf(pins: store.pins) { row in
@@ -586,7 +593,7 @@ struct AgentPage: View {
                 .listRowInsets(EdgeInsets())
             }
             if page == .chats {
-                if privateRoomEnabled {
+                if privateRoomEnabled, !unreadOnly {
                     Section {
                         Button { showPrivateRoom = true } label: {
                             Label { Text("Nova conversa privada") } icon: { LucideIcon("lock") }
@@ -596,12 +603,12 @@ struct AgentPage: View {
                         .buttonStyle(.plain)
                     }
                 }
-                BotSectionsList(rows: store.nestedBots, title: { store.title(of: $0) }, searching: !store.search.isEmpty) { item in
+                BotSectionsList(rows: unreadOnly ? unreadRows : store.nestedBots, title: { store.title(of: $0) }, searching: !store.search.isEmpty || unreadOnly) { item in
                     agentRow(item)
                 }
             } else {
                 Section {
-                    ForEach(store.nestedConversations) { item in
+                    ForEach(unreadOnly ? unreadRows : store.nestedConversations) { item in
                         // Tasks that need the viewer sit above this line, as on Desktop.
                         if item.divider {
                             Theme.separator
@@ -612,7 +619,7 @@ struct AgentPage: View {
                         }
                         agentRow(item)
                     }
-                    if !store.archived.isEmpty || store.archivedFailed {
+                    if !unreadOnly, !store.archived.isEmpty || store.archivedFailed {
                         Button { showArchived = true } label: {
                             Label { Text("Archived") } icon: { LucideIcon("archive") }
                                 .font(Theme.Text.label.weight(.medium))
@@ -634,7 +641,7 @@ struct AgentPage: View {
         .listRowSeparator(.hidden)
         .scrollContentBackground(.hidden)
         // Bots always lists, so its "+" can make the first one: an empty one says so, as the Inbox does.
-        .overlay { if botsEmpty { botsEmptyState } }
+        .overlay { if unreadOnly { if unreadRows.isEmpty { nothingUnread } } else if botsEmpty { botsEmptyState } }
         .background(botsEmpty ? Theme.canvas : Theme.surface)
         .scrollDismissesKeyboard(.interactively)
     }
@@ -646,6 +653,22 @@ struct AgentPage: View {
         let token: String = store.token
         let enabled: Bool = await MexericaPrivateRoomAPI.capabilities(token: token)
         privateRoomEnabled = enabled
+    }
+
+    /// Mexerica (MEP-1743): the list shows only what is unread.
+    private var unreadOnly: Bool {
+        guard let home, store.search.isEmpty else { return false }
+        return page == .chats ? home.unreadBots : home.unreadTasks
+    }
+
+    private var unreadRows: [NestedConversation] {
+        page == .chats ? store.unreadBots(keeping: openChat?.id) : store.unreadTasks(keeping: openChat?.id)
+    }
+
+    private var nothingUnread: some View {
+        PageEmptyState(image: page == .chats ? "home-tab-bots" : "home-tab-tasks", title: "Nothing unread",
+                       message: "Conversations with something new show up here.", identifier: "unread.empty")
+            .allowsHitTesting(false)
     }
 
     private var botsEmpty: Bool {

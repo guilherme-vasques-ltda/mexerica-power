@@ -17,6 +17,8 @@ export type QueuedChatTurn = {
   initialSessionConfig?: RuntimeDefaults
   /** The sender's client draws the secure input card. */
   secretCard?: boolean
+  /** The sender's client shows an undo for what was done without asking. */
+  actionUndo?: boolean
   /** Chart types the sender's client can draw. */
   chartTypes?: string[]
   /** Chat UI blocks the sender's client can draw. */
@@ -88,6 +90,8 @@ export type PendingUserMessage = {
   queueSequence?: number
   /** Mexerica (MEP-1558): a webhook message its owner released. Each is its own, whatever its text. */
   heldMessage?: true
+  /** Mexerica (MEP-1780): the owner pressed Run now, so it runs even while its Trigger is paused. */
+  manualFire?: true
 }
 
 // A resource wake-up is only "<event> on <PR>"; the session reads the PR itself.

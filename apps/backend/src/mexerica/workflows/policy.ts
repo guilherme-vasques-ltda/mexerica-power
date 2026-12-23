@@ -7,6 +7,9 @@ const MINUTE = 60_000
 const HOUR = 60 * MINUTE
 const DAY = 24 * HOUR
 
+/** The Bot tool that says how an agent step ended. */
+export const STAGE_REPORT_TOOL = 'workflow_stage_report'
+
 export const MAX_STAGES = 12
 export const MAX_NAME = 80
 export const MAX_TITLE = 80

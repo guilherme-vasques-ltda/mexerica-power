@@ -1,5 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { t } from '../../../i18n/index.ts'
+import { kindName } from '../../act-alone/labels.ts'
 import { AUTOPILOT_AUDIT_OUTCOMES } from '../autopilot-types.ts'
 import { auditOutcomeLabel } from '../autopilot-notices.ts'
 import { outcomeKindLabel } from '../labels.ts'
@@ -37,6 +38,8 @@ export function kindLabel(kind: HistoryKind): string {
       return t('Work handed to Bots')
     case 'plugin':
       return t('Outside services')
+    case 'change':
+      return t('Changes you can undo')
   }
 }
 
@@ -44,6 +47,7 @@ export function kindLabel(kind: HistoryKind): string {
 export function actionLabel(entry: HistoryEntry): string {
   if (entry.kind === 'reply') return t('Reply to a stalled task')
   if (entry.kind === 'delegation') return t('Work handed over')
+  if (entry.kind === 'change') return entry.subject ? kindName(entry.subject) : ''
   const { service } = entry
 
   if (!service) return t('Step for the Bot itself')
@@ -91,6 +95,8 @@ export function outcomeLabel(outcome: HistoryOutcome): string {
       return t('Stopped')
     case 'skipped':
       return t('Skipped')
+    case 'undone':
+      return t('Undone')
   }
 }
 

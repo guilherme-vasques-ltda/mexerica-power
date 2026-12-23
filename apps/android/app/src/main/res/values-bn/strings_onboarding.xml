@@ -4,10 +4,10 @@
     <string name="onboarding_switch_account">অ্যাকাউন্ট পরিবর্তন করুন</string>
     <string name="onboarding_continue">চালিয়ে যান</string>
     <string name="onboarding_next">পরবর্তী</string>
-    <string name="onboarding_app_title">Bots, কাজ, এবং আপনার ইনবক্স</string>
-    <string name="onboarding_app_detail">Bots হল টিমমেট যারা আপনার কাজ মনে রাখে, একা বা চ্যানেলে আপনার দলের সাথে। টাস্কগুলি Claude Code, Codex, বা Grok বিল্ডে এক-বার কাজ নেয়৷ আপনার ইনবক্সে আপনার যে কোনো কিছুর প্রয়োজন।</string>
+    <string name="onboarding_app_title">Bots, জব, এবং আপনার ইনবক্স</string>
+    <string name="onboarding_app_detail">Bots হল টিমমেট যারা আপনার কাজ মনে রাখে, একা বা চ্যানেলে আপনার দলের সাথে। জবগুলি এককালীন কাজ Claude Code, Codex, বা Grok Build-এর কাছে নিয়ে যায়। যা কিছুতে আপনাকে প্রয়োজন তা আপনার ইনবক্সে আসে।</string>
     <string name="onboarding_app_tab_bots">Bots</string>
-    <string name="onboarding_app_tab_tasks">কাজ</string>
+    <string name="onboarding_app_tab_tasks">জব</string>
     <string name="onboarding_app_tab_inbox">ইনবক্স</string>
     <string name="onboarding_app_badge_team">দল</string>
     <string name="onboarding_app_badge_reply">উত্তর দিন</string>

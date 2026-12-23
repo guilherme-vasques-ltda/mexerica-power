@@ -83,7 +83,7 @@ final class BoxStartingUITests: XCTestCase {
         responses[runtimes] = runtimeList([codex])
         try write()
         XCTAssertTrue(app.staticTexts[starting].waitForNonExistence(timeout: 15), "Home did not move on to the runtime list")
-        let create = app.buttons["New Task"]
+        let create = app.buttons["New Job"]
         XCTAssertTrue(create.waitForExistence(timeout: 5), "No New Task button")
         XCTAssertFalse(create.isEnabled, "Create is on with only a runtime that is not signed in")
         responses[runtimes] = runtimeList([codex, opencode])

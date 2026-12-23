@@ -165,7 +165,11 @@ const kept: Draft = {
 let draft: Draft | null = scene === 'sending' || scene === 'uncertain' ? kept : null
 const gmail = scene?.startsWith('gmail')
 const state = () => ({
-  mail: { version: 1, providers: gmail ? ['imap', 'gmail'] : ['imap'] },
+  mail: {
+    version: 1,
+    providers: gmail ? ['imap', 'gmail'] : ['imap'],
+    features: ['forward', 'search'],
+  },
   active,
 })
 
@@ -189,6 +193,9 @@ function answer(op: MailOp): unknown {
     case 'folders':
       return { folders }
     case 'messages':
+      if (op.q?.includes('has:') && op.accountId === 'work')
+        throw buildAtlasError('No', 'mail_search_unsupported')
+
       return {
         messages:
           op.folder === 'INBOX' ? messages.filter((item) => item.accountId === op.accountId) : [],
@@ -208,20 +215,24 @@ function answer(op: MailOp): unknown {
 
       return { draft }
     case 'createDraft':
+    case 'forward':
     case 'updateDraft':
       if (scene === 'limit') throw buildAtlasError('Too many drafts', 'mail_draft_limit')
       draft = {
         ...op.body,
         id: 'd1',
-        isReply: Boolean(op.body.replyTo),
-        attachments: [],
+        isReply: op.kind !== 'forward' && Boolean(op.body.replyTo),
+        attachments:
+          op.kind === 'forward'
+            ? [{ id: 'f1', name: 'proposta-pomar.pdf', type: 'application/pdf', bytes: 248_000 }]
+            : (draft?.attachments ?? []),
         state: 'draft',
         revision: (draft?.revision ?? 0) + 1,
         digest: 'a'.repeat(64),
         updatedAt: new Date().toISOString(),
       }
 
-      return { draft }
+      return { draft, leftOut: scene === 'large' ? ['fotos-do-evento.zip'] : [] }
     case 'deleteDraft':
       draft = null
 

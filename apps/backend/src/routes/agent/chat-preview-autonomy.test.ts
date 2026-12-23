@@ -76,13 +76,13 @@ beforeEach(() => {
   })
 })
 
-function fixture() {
+function fixture(renames?: () => Promise<boolean>) {
   const layers: unknown[] = []
   const turn = ownerReadTurn(args, [mount], state)
   const waits: PreviewWait[] = []
 
   if (!turn) throw new Error('Missing turn')
-  const reads = readPermissions(turn)
+  const reads = readPermissions(turn, renames)
 
   async function ask(fields: Record<string, unknown> = {}, mode = '', options = [always, once]) {
     const sent: OpenAbPermissionOutcome[] = []
@@ -217,6 +217,7 @@ test('ambiguous calls, nested tools, other tools and unattended runs still ask',
     tool('personal_note_create', { body: 'x', owner: 'other' }),
     tool('personal_person_update', { id: 'not-an-id', addNote: 'x' }),
     tool('personal_note_update', { id: '0b7c3f8e-2d4a-4f6b-9c1e-5a7d9e3b2c11' }),
+    tool('rename_conversation', { title: 'Vendas' }),
     tool('berga_tower', { status: 'everything' }),
     tool('berga_tower', { cursor: 'x', channelId: 'chat' }),
   ]) {
@@ -236,6 +237,21 @@ test('ambiguous calls, nested tools, other tools and unattended runs still ask',
   await f.ask({}, '', [always])
   await f.ask({ toolCallId: 'other' }, '', [once, once])
   expect(f.layers).not.toContain('berga_autonomy')
+})
+
+test('Berga renames a conversation without a card only where it can be undone', async () => {
+  const renamed = async (input: unknown, may: boolean) => {
+    const f = fixture(() => Promise.resolve(may))
+
+    await f.ask(tool('rename_conversation', input))
+
+    return f.layers.includes('berga_autonomy')
+  }
+
+  expect(await renamed({ title: 'Vendas', session_id: 'task', label: 'Renomear' }, true)).toBe(true)
+  expect(await renamed({ title: 'Vendas' }, false)).toBe(false)
+  for (const input of [{ title: '' }, { title: 'x', only_if_unnamed: true }, { title: 'x', to: 1 }])
+    expect(await renamed(input, true)).toBe(false)
 })
 
 test('a chat that is no longer private, or a newer turn, asks again', async () => {

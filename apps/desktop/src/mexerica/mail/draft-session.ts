@@ -8,7 +8,13 @@ import { emptyFields, fieldsOf, hasContent } from './draft-fields.ts'
 import { parseRecipients } from './model.ts'
 
 import type { Draft, DraftInput } from '../../../shared/mexerica/mail-contract.ts'
-import type { DraftApi, DraftFields, DraftSnapshot, SendOutcome } from './draft-fields.ts'
+import type {
+  DraftApi,
+  DraftFields,
+  DraftSnapshot,
+  DraftStart,
+  SendOutcome,
+} from './draft-fields.ts'
 
 /** The refusals that say for certain the message did not leave. */
 const NOT_SENT = new Set([
@@ -36,9 +42,9 @@ export function createDraftSession({
   api: DraftApi
   accountId: string
   draft?: Draft
-  prefill?: DraftInput
+  prefill?: DraftStart
 }) {
-  const replyTo = prefill?.replyTo
+  const { replyTo, forward } = prefill ?? {}
   const payload = (fields: DraftFields): DraftInput => ({
     accountId: fields.accountId,
     to: parseRecipients(fields.to).people,
@@ -54,6 +60,8 @@ export function createDraftSession({
   let savedKey = keyOf(fields)
   let operation: 'saving' | 'attaching' | null = null
   let sending = false
+  let failed = false
+  let leftOut: string[] = []
   let unconfirmed = false
   let done = false
   let tail: Promise<unknown> = Promise.resolve()
@@ -61,6 +69,8 @@ export function createDraftSession({
   const read = (): DraftSnapshot => ({
     fields,
     draft,
+    files: !forward || draft || done ? null : failed ? 'failed' : 'waiting',
+    leftOut,
     busy: sending ? 'sending' : operation,
     unconfirmed,
     done,
@@ -110,6 +120,20 @@ export function createDraftSession({
       emit()
     }
   }
+  const create = async (body: DraftInput): Promise<Draft> => {
+    if (!forward) return api.createDraft(body)
+    failed = false
+    try {
+      const made = await api.forward({ ...body, forward })
+
+      leftOut = made.leftOut
+
+      return made.draft
+    } catch (error) {
+      failed = true
+      throw error
+    }
+  }
   /** Writes what is on screen; `required` creates the draft even when nothing was typed yet. */
   const write = async (required: boolean): Promise<Draft | null> => {
     if (done || (draft && draft.state !== 'draft')) return draft
@@ -120,9 +144,7 @@ export function createDraftSession({
     if (!draft && !required && (key === savedKey || !hasContent(fields))) return null
 
     return during('saving', async () => {
-      draft = draft
-        ? await api.updateDraft(draft.id, draft.revision, body)
-        : await api.createDraft(body)
+      draft = draft ? await api.updateDraft(draft.id, draft.revision, body) : await create(body)
       savedKey = key
 
       return draft
@@ -187,6 +209,8 @@ export function createDraftSession({
       fields = { ...fields, ...patch }
       emit()
     },
+    /** Asks for the files of a forwarded message as soon as it opens, so the person sees them. */
+    prepare: () => enqueue(() => (forward ? write(true) : Promise.resolve(null))),
     save: () => enqueue(() => write(false)),
     /** Saves what is left when the composer closes. */
     flush: () => (done || sending ? Promise.resolve(null) : enqueue(() => write(false))),
@@ -209,7 +233,7 @@ export function createDraftSession({
         })
       }),
     async send(): Promise<SendOutcome> {
-      if (sending || done || unconfirmed || (draft && draft.state !== 'draft'))
+      if (sending || done || unconfirmed || read().files || (draft && draft.state !== 'draft'))
         return { state: 'ignored' }
       sending = true
       emit()

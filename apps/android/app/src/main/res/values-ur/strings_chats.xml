@@ -122,8 +122,8 @@
     <string name="chats_wake_starting">کمپیوٹر شروع ہو رہا ہے…</string>
     <string name="chats_wake_paused">روک دیا گیا</string>
     <string name="chats_wake_failed">کمپیوٹر جگایا نہیں جا سکا۔</string>
-    <string name="chat_integration_pick_hint">اس کام میں استعمال کے لیے منسلک اکاؤنٹ منتخب کریں۔</string>
-    <string name="chat_integration_owner_hint">کام کا مالک اس کام کے لیے اسناد منتخب کر سکتا ہے۔</string>
+    <string name="chat_integration_pick_hint">اس ٹاسک میں استعمال کے لیے منسلک اکاؤنٹ منتخب کریں۔</string>
+    <string name="chat_integration_owner_hint">ٹاسک کا مالک اس ٹاسک کے لیے اسناد منتخب کر سکتا ہے۔</string>
     <string name="chat_integration_connect_hint_admin">اکاؤنٹ ابھی منسلک نہیں؟ اسے Connectors میں شامل کریں، پھر یہاں آ کر منتخب کریں۔</string>
     <string name="chat_integration_connect_hint_member">اکاؤنٹ ابھی منسلک نہیں؟ ٹیم ایڈمن سے اسے Connectors میں شامل کرنے کو کہیں، پھر یہاں آ کر منتخب کریں۔</string>
     <string name="chats_working_open">ٹاسک کھولیں</string>

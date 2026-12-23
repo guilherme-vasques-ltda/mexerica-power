@@ -172,7 +172,7 @@ test('expands inline, lists active and recent done sub-tasks, avoids NaN, and op
   assert.equal(region.textContent?.includes('NaN'), false)
 
   const openBtn = region.querySelector(
-    'button[aria-label="Open task: Audit logs"]',
+    'button[aria-label="Open job: Audit logs"]',
   ) as HTMLButtonElement
 
   assert.ok(openBtn)

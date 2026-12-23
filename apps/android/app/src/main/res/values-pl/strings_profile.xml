@@ -105,7 +105,7 @@
     <string name="profile_deletion_status_completed">Ukończono</string>
     <string name="profile_deletion_status_unknown">Nieznany status (%1$s)</string>
     <string name="profile_deletion_requested_at">Zażądano: %1$s</string>
-    <string name="profile_deletion_complete_by">Zakończ do: %1$s</string>
+    <string name="profile_deletion_complete_by">Konto wyłączone od: %1$s</string>
     <string name="profile_deletion_send_code_to">Wyślij kod weryfikacyjny na %1$s.</string>
     <string name="profile_deletion_send_code_failed">Nie udało się wysłać kodu. Spróbuj ponownie.</string>
     <string name="profile_deletion_no_receipt">Serwer nie zwrócił potwierdzenia. Sprawdź status przed ponowną próbą.</string>

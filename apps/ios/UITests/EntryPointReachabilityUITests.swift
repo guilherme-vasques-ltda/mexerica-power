@@ -121,7 +121,7 @@ final class EntryPointReachabilityUITests: XCTestCase {
     /// for, and both have been lost before: New Bot by being disabled (#3947).
     func testHomeReachesNewTaskAndNewBot() throws {
         launch(page: "agent")
-        let newTask = app.buttons["New Task"].firstMatch
+        let newTask = app.buttons["New Job"].firstMatch
         XCTAssertTrue(newTask.waitForExistence(timeout: 15), "Tasks has no New Task")
         XCTAssertTrue(newTask.isEnabled, "New Task is disabled, so no Task can be started")
         app.tabBars.buttons["Bots"].tap()

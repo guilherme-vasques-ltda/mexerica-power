@@ -213,7 +213,7 @@ agent.post('/bots', async (c) => {
   if (!body.success) throw new AppError(400, 'invalid_request', 'Invalid Bot request')
   // Public is the person's to say, here as on the visibility route.
   if (body.data.public && isAgentCaller(c))
-    throw new AppError(403, 'cli_token_forbidden', 'A bot or task cannot make a Bot public')
+    throw new AppError(403, 'cli_token_forbidden', 'A bot or job cannot make a Bot public')
   const { runtimeId, agentRuntime, runtimeLabel } = body.data
 
   validateRequestedRuntimeId(runtimeId)
@@ -271,7 +271,7 @@ agent.post('/conversations/:sessionId/bot', async (c) => {
   if (conversation.avatar) return c.json({ avatar: conversation.avatar })
   // A sub-task stays its parent's: as a Bot it would show both there and in Bots.
   if (conversation.parentSessionId)
-    throw new AppError(400, 'invalid_request', 'A sub-task cannot become a Bot')
+    throw new AppError(400, 'invalid_request', 'A helper job cannot become a Bot')
   const avatar = derivedAvatar(sessionId)
 
   // A second click that lost the race finds the face set: nothing more to do.

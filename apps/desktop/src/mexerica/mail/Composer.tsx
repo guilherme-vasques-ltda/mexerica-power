@@ -10,7 +10,7 @@ import { AppSelect } from '../../components/ui/select'
 import { t } from '../../i18n'
 
 import { ComposerAttachments } from './ComposerAttachments'
-import { ComposerNotice } from './ComposerNotice'
+import { ComposerNotes, ComposerNotice } from './ComposerNotice'
 import { MAIL_LIMITS } from '../../../shared/mexerica/mail-contract'
 import { AccountDot } from './parts'
 import { composerActions } from './use-composer-actions'
@@ -103,7 +103,7 @@ export function Composer({
   onFlush: (saving: Promise<unknown>) => void
 }) {
   const { session, snapshot } = useDraft(scope, start, onFlush)
-  const { fields, draft, busy, unconfirmed, dirty } = snapshot
+  const { fields, draft, files, leftOut, busy, unconfirmed, dirty } = snapshot
   const [copies, setCopies] = useState(() => Boolean(fields.cc || fields.bcc))
   const [discarding, setDiscarding] = useState(false)
   const actions = composerActions(scope, session, onClose)
@@ -113,6 +113,7 @@ export function Composer({
   const edit = (patch: Partial<DraftFields>) => session.edit(patch)
   const hasSomething = Boolean(draft) || dirty
   const hasRecipient = [fields.to, fields.cc, fields.bcc].some((value) => value.trim())
+  const title = isReply ? t('Reply') : start.prefill?.forward ? t('Forward|email') : t('New email')
   let status = ''
 
   if (busy === 'saving') status = t('Saving…')
@@ -120,14 +121,9 @@ export function Composer({
   else if (draft && !dirty && draft.state === 'draft') status = t('Draft saved')
 
   return (
-    <section
-      aria-label={isReply ? t('Reply') : t('New email')}
-      className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto p-4"
-    >
+    <section aria-label={title} className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto p-4">
       <div className="flex shrink-0 items-center gap-2 pr-[calc(var(--dock-toggle-pad)-1rem)]">
-        <h2 className="min-w-0 flex-1 truncate text-[15px] font-semibold text-primary">
-          {isReply ? t('Reply') : t('New email')}
-        </h2>
+        <h2 className="min-w-0 flex-1 truncate text-[15px] font-semibold text-primary">{title}</h2>
         <span className="text-[12px] text-tertiary" role="status">
           {status}
         </span>
@@ -138,11 +134,23 @@ export function Composer({
         onReopen={() => void actions.reopen()}
         onRefresh={() => void actions.refresh()}
         onChecked={() => session.acknowledge()}
+        onCopyFiles={() => void actions.copyFiles()}
+      />
+      <ComposerNotes
+        notes={[
+          start.note,
+          leftOut.length > 0 &&
+            t('These files did not fit and were left out: {files}', { files: leftOut.join(', ') }),
+        ]}
       />
       <From
         accounts={accounts}
         accountId={fields.accountId}
-        disabled={locked || (isReply && accounts.some((item) => item.id === fields.accountId))}
+        disabled={
+          locked ||
+          files !== null ||
+          (isReply && accounts.some((item) => item.id === fields.accountId))
+        }
         onChange={(accountId) => edit({ accountId })}
       />
       <Line label={t('To|email')} name="to" value={fields.to} readOnly={locked} onEdit={edit} />
@@ -181,7 +189,9 @@ export function Composer({
       <div className="flex shrink-0 items-center gap-2">
         {(!draft || draft.state === 'draft') && (
           <Button
-            disabled={locked || busy === 'attaching' || unconfirmed || !hasRecipient}
+            disabled={
+              locked || busy === 'attaching' || unconfirmed || files !== null || !hasRecipient
+            }
             onClick={() => void actions.send()}
           >
             {busy === 'sending' ? t('Sending…') : t('Send')}

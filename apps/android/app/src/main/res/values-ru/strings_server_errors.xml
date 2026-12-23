@@ -34,4 +34,5 @@
     <string name="mx_server_error_timeout">Сервер отвечал слишком долго. Попробуйте снова.</string>
     <string name="mx_server_error_unreachable">Не удалось связаться с сервером. Попробуйте снова.</string>
     <string name="mx_server_error_credential_key_unavailable">Безопасное хранилище недоступно на этом сервере. Сообщи администратору.</string>
+    <string name="mx_server_error_owns_shared_team">Вы владеете командой, в которой есть другие люди. Сначала удалите их в разделе «Члены» или удалите команду в разделе «Настройки → Общий» на компьютере. Затем снова запросите удаление аккаунта.</string>
 </resources>

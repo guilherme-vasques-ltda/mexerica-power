@@ -251,7 +251,7 @@ test('the group board shows the grip, says how to drag until the first move, and
   const view = await render(board())
 
   try {
-    assert.match(view.container.textContent ?? '', /Drag a task to change its group\./)
+    assert.match(view.container.textContent ?? '', /Drag a job to change its group\./)
     assert.equal(view.container.querySelectorAll('.projects-grip').length, 9)
     const more = [...view.container.querySelectorAll('button')].find(
       (b) => b.textContent === 'See 3 more',
@@ -267,14 +267,14 @@ test('the group board shows the grip, says how to drag until the first move, and
     drop.dataTransfer = { getData: () => 'task:x' }
     await act(() => front!.dispatchEvent(drop as never))
     assert.deepEqual(moves, [['task:x', G]])
-    assert.doesNotMatch(view.container.textContent ?? '', /Drag a task/)
+    assert.doesNotMatch(view.container.textContent ?? '', /Drag a job/)
   } finally {
     await view.close()
   }
   const again = await render(board())
 
   try {
-    assert.doesNotMatch(again.container.textContent ?? '', /Drag a task/)
+    assert.doesNotMatch(again.container.textContent ?? '', /Drag a job/)
   } finally {
     await again.close()
   }

@@ -91,7 +91,7 @@ sealed class ChatRow {
 
         /** `presence`: how the conversation's computer stands right now. */
         fun rows(session: ChatSession, presence: ComputerPresence = ComputerPresence.Online): List<ChatRow> = rows(
-            messages = session.messages,
+            messages = session.shownMessages,
             isStreaming = session.isStreaming,
             phaseLabel = session.phaseLabel,
             runtimeStatus = session.runtimeLabel,
@@ -102,7 +102,7 @@ sealed class ChatRow {
             downloads = if (session.canReadDownloads) session.downloads else emptyList(),
             timeline = session.timelineEvents,
             waiting = session.waitingAnswers,
-            hasEarlier = session.baseIndex > 0,
+            hasEarlier = session.hasEarlierMessages,
             localSender = session::localSender,
             presence = presence,
             sendQueued = session.serverQueue.items.isNotEmpty(),
@@ -308,7 +308,8 @@ sealed class ChatRow {
                 is Reasoning, is AssistantText -> true
                 is Tool -> row.part.kind != ChatPart.Tool.Kind.Plan && row.part.kind != ChatPart.Tool.Kind.Question &&
                     row.part.state != ChatPart.Tool.State.ApprovalRequested && ThreadReference.from(row.part) == null &&
-                    ToolCard.from(row.part) == null
+                    ToolCard.from(row.part) == null &&
+                    ai.nuphos.android.mexerica.actalone.ActAloneContract.acted(row.part) == null
                 is ToolRun -> row.rows.none { it is Tool && it.part.state == ChatPart.Tool.State.ApprovalRequested }
                 else -> false
             }
@@ -351,7 +352,8 @@ sealed class ChatRow {
         /** iOS `ToolRuns.isPlainTool`: the calls that render as one line in a run. */
         internal fun isPlainTool(part: ChatPart.Tool) = part.kind != ChatPart.Tool.Kind.Plan &&
             part.kind != ChatPart.Tool.Kind.Question && part.kind != ChatPart.Tool.Kind.Chart &&
-            part.toolName != "render_artifact" && !isHidden(part) && ThreadReference.from(part) == null
+            part.toolName != "render_artifact" && !isHidden(part) && ThreadReference.from(part) == null &&
+            ai.nuphos.android.mexerica.actalone.ActAloneContract.acted(part) == null
 
         /**
          * The desktop's `segmentParts`: plain tool calls, and the thinking between them, form one run,

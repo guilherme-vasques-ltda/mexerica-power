@@ -9,7 +9,7 @@
     <string name="team_role_can">可以</string>
     <string name="team_role_cannot">不可以</string>
     <string name="team_capability_view_team">查看團隊的成員、看板、儀表板和已連接的帳號</string>
-    <string name="team_capability_chat">與 Bot 對話並在任務中工作</string>
+    <string name="team_capability_chat">與 Bot 對話，在工作中處理事務</string>
     <string name="team_capability_query_databases">對團隊的資料庫執行唯讀查詢</string>
     <string name="team_capability_use_credentials">使用團隊的雲端、Kubernetes 和 Git 憑證</string>
     <string name="team_capability_edit_shared_work">建立和編輯看板、設計、架構圖和團隊儀表板</string>

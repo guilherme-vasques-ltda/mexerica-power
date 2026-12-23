@@ -2,10 +2,10 @@
 <resources>
     <string name="fixed_use_passkey">Gunakan kunci sandi</string>
     <string name="fixed_bot_make_failed">Tidak bisa menjadikannya Bot. Coba lagi.</string>
-    <string name="fixed_bot_turn_task_failed">Tidak bisa mengubahnya menjadi Tugas. Coba lagi.</string>
+    <string name="fixed_bot_turn_task_failed">Tidak bisa mengubahnya menjadi Pekerjaan. Coba lagi.</string>
     <string name="fixed_bot_open_failed">Tidak bisa membuka Bot ini. Coba lagi.</string>
     <string name="fixed_agent_rename_owner_only">Hanya pemilik yang dapat mengganti nama tugas ini.</string>
-    <string name="fixed_agent_archive_participant_only">Hanya orang di tugas ini yang dapat mengarsipkannya.</string>
+    <string name="fixed_agent_archive_participant_only">Hanya orang di pekerjaan ini yang dapat mengarsipkannya.</string>
     <string name="fixed_title_length">Judul harus berisi 1–120 karakter.</string>
     <string name="fixed_attachment_batch_limit">Total ukuran lampiran melebihi batas.</string>
     <string name="fixed_attachment_file_limit">Ada lampiran yang melebihi batas ukuran file.</string>

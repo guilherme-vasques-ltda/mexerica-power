@@ -19,6 +19,15 @@ final class ChatSession {
     private(set) var lastSubmittedRowID: String?
     /// Absolute transcript index of `messages[0]` (tail window).
     private(set) var baseIndex: Int = 0
+    /// Mexerica (MEP-1743): older messages read to open a message a search found; shown, never written back.
+    @ObservationIgnored private(set) lazy var earlier = EarlierTranscript<ChatMessage>(page: { [token, teamId, sessionId] before, limit in
+        try await NuphosAPI.earlierMessages(token: token, teamId: teamId, sessionId: sessionId, before: before, limit: limit)
+    })
+    var shownMessages: [ChatMessage] { earlier.kept.shown(messages, base: baseIndex) }
+    var hasEarlierMessages: Bool { earlier.kept.reaches(baseIndex) ? earlier.kept.first > 0 : baseIndex > 0 }
+    func reach(_ target: MessageTarget) async -> Reached? {
+        await earlier.reach(target, tail: { self.messages }, base: { self.baseIndex })
+    }
     private(set) var transportStreaming = false
     /// Status line under the reply while nothing renderable has arrived.
     private(set) var phaseLabel: String?

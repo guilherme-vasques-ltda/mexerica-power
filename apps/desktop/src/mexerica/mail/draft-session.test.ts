@@ -29,7 +29,13 @@ const stored = (body: DraftInput, revision: number, patch: Partial<Draft> = {}):
 const refusal = (code: string) => buildAtlasError('refused', code)
 
 /** A server that keeps one draft, with each call recorded. */
-function server(answer: { send?: () => Promise<SendResult>; update?: () => Promise<Draft> } = {}) {
+function server(
+  answer: {
+    send?: () => Promise<SendResult>
+    update?: () => Promise<Draft>
+    forward?: () => Promise<void>
+  } = {},
+) {
   const calls: unknown[][] = []
   let kept: Draft | null = null
   const api: DraftApi = {
@@ -38,6 +44,13 @@ function server(answer: { send?: () => Promise<SendResult>; update?: () => Promi
       kept = stored(body, 1)
 
       return kept
+    },
+    async forward(body) {
+      calls.push(['forward', body])
+      if (answer.forward) await answer.forward()
+      kept = stored(body, 1)
+
+      return { draft: kept, leftOut: ['large.zip'] }
     },
     async updateDraft(id, revision, body) {
       calls.push(['update', id, revision, body])
@@ -118,6 +131,58 @@ test('a wrong or missing address never reaches the server', async () => {
   writing.edit({ to: 'ana@example.com, not an address' })
   assert.equal((await writing.send()).state, 'invalid')
   assert.deepEqual(fake.calls, [])
+})
+
+const forwarding = (api: DraftApi) =>
+  createDraftSession({
+    api,
+    accountId: 'account-1',
+    prefill: {
+      accountId: 'account-1',
+      to: [],
+      cc: [],
+      bcc: [],
+      subject: 'Fwd: One',
+      text: 'One',
+      forward: 'message-1',
+    },
+  })
+
+test('a forwarded message is sent only after its files are in the draft', async () => {
+  const fake = server()
+  const writing = forwarding(fake.api)
+
+  writing.edit({ to: 'ana@example.com' })
+  assert.equal(writing.snapshot().files, 'waiting')
+  assert.equal((await writing.send()).state, 'ignored')
+  await Promise.all([writing.prepare(), writing.prepare()])
+  assert.deepEqual(fake.names(), ['forward'])
+  assert.equal((fake.calls[0][1] as { forward: string }).forward, 'message-1')
+  assert.equal(writing.snapshot().files, null)
+  assert.deepEqual(writing.snapshot().leftOut, ['large.zip'])
+  writing.edit({ text: 'Two' })
+  assert.equal((await writing.send()).state, 'sent')
+  assert.deepEqual(fake.names(), ['forward', 'update', 'send'])
+  assert.equal('forward' in (fake.calls[1][3] as object), false)
+})
+
+test('files that could not be copied hold the send until another try', async () => {
+  let down = true
+  const fake = server({
+    forward: async () => {
+      if (down) throw refusal('mail_unreachable')
+    },
+  })
+  const writing = forwarding(fake.api)
+
+  writing.edit({ to: 'ana@example.com' })
+  await assert.rejects(writing.prepare())
+  assert.equal(writing.snapshot().files, 'failed')
+  assert.equal((await writing.send()).state, 'ignored')
+  down = false
+  await writing.prepare()
+  assert.equal((await writing.send()).state, 'sent')
+  assert.deepEqual(fake.names(), ['forward', 'forward', 'send'])
 })
 
 test('two clicks send once', async () => {

@@ -34,4 +34,5 @@
     <string name="mx_server_error_timeout">伺服器響應逾時。請重試。</string>
     <string name="mx_server_error_unreachable">無法連線到伺服器。請重試。</string>
     <string name="mx_server_error_credential_key_unavailable">此伺服器無法使用安全儲存空間。請告知管理員。</string>
+    <string name="mx_server_error_owns_shared_team">你擁有一個還有其他人的團隊。請先在「成員」中移除他們，或在電腦上的「設定 → 一般」中刪除該團隊，然後再次申請刪除帳號。</string>
 </resources>

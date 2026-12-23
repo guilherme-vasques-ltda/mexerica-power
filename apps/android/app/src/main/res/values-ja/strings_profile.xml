@@ -105,7 +105,7 @@
     <string name="profile_deletion_status_completed">完了</string>
     <string name="profile_deletion_status_unknown">不明なステータス（%1$s）</string>
     <string name="profile_deletion_requested_at">リクエスト日時：%1$s</string>
-    <string name="profile_deletion_complete_by">完了期限：%1$s</string>
+    <string name="profile_deletion_complete_by">アカウントの無効化開始日: %1$s</string>
     <string name="profile_deletion_send_code_to">%1$s に確認コードを送信します。</string>
     <string name="profile_deletion_send_code_failed">コードを送信できませんでした。もう一度お試しください。</string>
     <string name="profile_deletion_no_receipt">サーバーから受付確認が返されませんでした。再試行する前にリクエストの状況を確認してください。</string>

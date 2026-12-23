@@ -9,6 +9,7 @@ import {
   MAX_UNDO_BODY,
   opId,
   page,
+  saved,
   SUGGESTED,
   suggestion,
   valid,
@@ -51,7 +52,11 @@ export const NOTES_RUN = {
 
       return { note: SUGGESTED, proposed: suggestion('notes', title, page(owner, 'notes'), op) }
     }
-    const { rev } = await store.notes.apply(owner, command)
+    const { rev, acted } = await saved(
+      from,
+      { kind: 'note', title, target: id },
+      async () => (await store.notes.apply(owner, command)).rev,
+    )
 
     return {
       created: {
@@ -60,6 +65,7 @@ export const NOTES_RUN = {
         title,
         open: page(owner, 'notes'),
         ...(rev ? { undo: { id, rev } } : {}),
+        ...acted,
       },
     }
   },
@@ -91,15 +97,30 @@ export const NOTES_RUN = {
 
       return { note: SUGGESTED, proposed: suggestion('notes', title, open, op) }
     }
-    // Adding text is automatic; replacing what is saved waits for the person, and the old text stays.
-    const changes = replaced(before, asked)
+    // Adding text is automatic; replacing what is saved waits for the person, and the old text
+    // stays, unless the replacement can be undone and the person lets it run.
+    const replaces = replaced(before, asked)
+    const alone = from.replace === true && note.body.length <= MAX_UNDO_BODY
+    const changes = alone ? [] : replaces
     const keptBody = changes.some(({ field }) => field === 'body')
     const kept = Object.fromEntries(
       changes.map(({ field }) => [field, before[field as keyof typeof asked]]),
     )
     const fields = { ...wanted, ...kept, body: keptBody ? withAppend(note.body) : wanted.body }
     const wrote = JSON.stringify(fields) !== JSON.stringify(before)
-    const rev = wrote ? (await store.notes.apply(owner, edit(note.rev, fields))).rev : note.rev
+    const { rev, acted } = wrote
+      ? await saved(
+          from,
+          {
+            kind: 'note',
+            title: title.trim() || fields.title || fields.body.slice(0, 80),
+            target: note.id,
+            before,
+            ...(alone && replaces.length ? { changes: replaces, strict: true } : {}),
+          },
+          async () => (await store.notes.apply(owner, edit(note.rev, fields))).rev,
+        )
+      : { rev: note.rev, acted: {} }
     const undoable = wrote && rev !== null && note.body.length <= MAX_UNDO_BODY
     const pending =
       changes.length && rev !== null
@@ -119,6 +140,8 @@ export const NOTES_RUN = {
               title: fields.title || fields.body.slice(0, 80),
               open,
               ...(undoable ? { undo: { id: note.id, rev, fields: before } } : {}),
+              ...(alone && replaces.length ? { changes: replaces } : {}),
+              ...acted,
             },
           }
         : {}),

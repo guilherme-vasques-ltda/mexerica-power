@@ -17,7 +17,7 @@ const noticeText = (reminder: Reminder) =>
     ? `Scheduled work due ${describeDueAt(reminder.dueAt, reminder.timeZone)} was handed to this conversation, ` +
       `but the Bot never confirmed it. It may or may not have run, and it was not run again: ` +
       `check before repeating it.\n\n${reminder.text}`
-    : `A ${reminder.kind === 'task' ? 'scheduled task' : 'reminder'} due ${describeDueAt(reminder.dueAt, reminder.timeZone)} could not be delivered: ` +
+    : `A ${reminder.kind === 'task' ? 'scheduled job' : 'reminder'} due ${describeDueAt(reminder.dueAt, reminder.timeZone)} could not be delivered: ` +
       `${reminder.failureReason ?? 'delivery failed'}.\n\n${reminder.text}`
 
 /**

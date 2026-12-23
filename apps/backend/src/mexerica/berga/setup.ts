@@ -1,3 +1,5 @@
+import { setupAloneIndexes } from '../act-alone/store'
+
 import { setupAutonomy } from './autonomy-store'
 import { setupAutopilotAudit } from './autopilot-audit'
 import { setupAutopilotRules } from './autopilot-rules-store'
@@ -14,6 +16,7 @@ export async function setupBergaIndexes() {
   await Promise.all([
     setupBergaIdentity().then(renameStoredTitles).then(grantOwnerConnections),
     setupAutonomy(),
+    setupAloneIndexes(),
     setupAutopilot(),
     setupAutopilotAudit(),
     setupAutopilotRules(),

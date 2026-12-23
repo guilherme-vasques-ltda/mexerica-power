@@ -34,6 +34,11 @@ export const BERGA_TEAM_DATA: TeamDataEntry[] = [
   personal('mexerica_berga_brief_signals', 'Brief source references, timing and dismissals'),
   personal('mexerica_berga_autonomy', 'Private suggestions, bounded grants and approval receipts'),
   personal(
+    'mexerica_alone_actions',
+    'Private record of what Bots changed for the member, with the earlier value for the undo, for 30 days',
+  ),
+  personal('mexerica_alone_settings', 'What the member wants to be asked about first'),
+  personal(
     'mexerica_berga_autopilot_proposals',
     'Private stalled-task diagnostic proposals and dismissals',
   ),

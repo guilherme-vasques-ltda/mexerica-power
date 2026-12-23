@@ -105,7 +105,7 @@
     <string name="profile_deletion_status_completed">Oñemohu’ãma</string>
     <string name="profile_deletion_status_unknown">Estado ndojeikuaái (%1$s)</string>
     <string name="profile_deletion_requested_at">Ojejerure: %1$s</string>
-    <string name="profile_deletion_complete_by">Emohu’ã mboyve: %1$s</string>
+    <string name="profile_deletion_complete_by">Kuénta oñemboty guive: %1$s</string>
     <string name="profile_deletion_send_code_to">Emondo moneĩ código %1$s-pe.</string>
     <string name="profile_deletion_send_code_failed">Ndaikatúi oñemondo código. Eha’ã jey.</string>
     <string name="profile_deletion_no_receipt">Servidor nome’ẽi comprobante. Ehecha estado eha’ã jey mboyve.</string>

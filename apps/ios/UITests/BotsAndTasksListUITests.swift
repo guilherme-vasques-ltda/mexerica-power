@@ -110,7 +110,7 @@ final class BotsAndTasksListUITests: XCTestCase {
     func testBotRowsHaveNoExpandControl() throws {
         launch(page: "chats")
         XCTAssertTrue(app.staticTexts["Release Lead"].firstMatch.waitForExistence(timeout: 10), "Bots did not load")
-        let expand = app.buttons.matching(NSPredicate(format: "label ENDSWITH 'sub-tasks'"))
+        let expand = app.buttons.matching(NSPredicate(format: "label ENDSWITH 'helper jobs'"))
         XCTAssertEqual(expand.count, 0, "A Bot row has a control that expands its Tasks")
         for thread in ["Check the CI flake", "Rerun the iOS job", "Fix broken links", "Collect crash logs"] {
             XCTAssertFalse(app.staticTexts[thread].exists, "\(thread) is listed under Bots")
@@ -255,10 +255,10 @@ final class BotsAndTasksListUITests: XCTestCase {
         responses["GET /agent/conversations?pendingDecision=true"] = Self.page(pending)
         try JSONSerialization.data(withJSONObject: responses).write(to: live, options: .atomic)
 
-        for (question, list) in [("Ship 2.4 today?", "Bots"), ("Retry the flaky iOS job?", "Bots"), ("Scale the staging pool?", "Tasks")] {
+        for (question, list) in [("Ship 2.4 today?", "Bots"), ("Retry the flaky iOS job?", "Bots"), ("Scale the staging pool?", "Jobs")] {
             launch(page: "inbox")
             // The home tabs show over a list and leave the screen when a chat is open on top of it.
-            let menu = app.buttons.matching(NSPredicate(format: "label == 'Tasks' AND identifier != 'BackButton'")).firstMatch
+            let menu = app.buttons.matching(NSPredicate(format: "label == 'Jobs' AND identifier != 'BackButton'")).firstMatch
             let row = app.descendants(matching: .any)
                 .matching(NSPredicate(format: "identifier == %@ AND label BEGINSWITH %@", "inbox.row", question)).firstMatch
             XCTAssertTrue(row.waitForExistence(timeout: 10), "\(question) is not in the Inbox")

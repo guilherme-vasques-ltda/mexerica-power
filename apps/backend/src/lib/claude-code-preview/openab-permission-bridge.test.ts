@@ -60,6 +60,50 @@ describe('OpenAB permission bridge', () => {
     expect(frames).toEqual([])
   })
 
+  test('Full Access does not skip a rename the person asked to decide', async () => {
+    for (const asks of [true, false]) {
+      const waits: string[] = []
+      const outcome = await handleOpenAbPermissionRequest(
+        {
+          userId: 'user-1',
+          conversationId: 'conversation-1',
+          request: {
+            ...request,
+            toolCall: {
+              toolCallId: 'rename',
+              title: 'mcp__nuphos-tools__rename_conversation',
+              rawInput: { title: 'Sales' },
+            },
+          },
+          emit: () => undefined,
+          handleTool: () => undefined,
+        },
+        {
+          renameAsks: (_session, user, tool, input) => {
+            expect([user, tool, input]).toEqual([
+              'user-1',
+              'rename_conversation',
+              { title: 'Sales' },
+            ])
+
+            return Promise.resolve(asks)
+          },
+          getSessionBypass: () => Promise.resolve(true),
+          registerWait: (wait) => {
+            waits.push(wait.ref)
+
+            return Promise.resolve({ ...wait, waitId: 'wait' } as never)
+          },
+          hasPendingMessages: () => Promise.resolve(false),
+          awaitDecision: () => Promise.resolve({ timedOut: true }),
+        },
+      )
+
+      expect(waits).toEqual(asks ? ['rename'] : [])
+      expect(outcome.outcome.outcome).toBe(asks ? 'cancelled' : 'selected')
+    }
+  })
+
   test('a tool refused outright is shown as failed, never left running', async () => {
     const frames: unknown[] = []
     const tools: Record<string, unknown>[] = []

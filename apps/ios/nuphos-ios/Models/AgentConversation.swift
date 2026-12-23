@@ -114,6 +114,9 @@ struct AgentConversation: Codable, Identifiable, Equatable, Hashable, Sendable {
         var mexericaConnect: JSONValue? = nil
         /// The settings change a `preference` question asks to authorize (MEP-141).
         var mexericaSettings: JSONValue? = nil
+        /// Mexerica: whether the Bot can be asked to say it in other words, and what it said (MEP-1740).
+        /// Absent from a server without it.
+        var explain: QuestionExplanation? = nil
     }
 
     /// The Box display a `computer` question hands over, and the title its card shows.
@@ -404,6 +407,24 @@ private struct LossyMessage: Decodable {
         } catch {
             message = nil
             Logger(subsystem: "ai.nuphos.ios", category: "chat").error("hid undecodable message: \(String(describing: error), privacy: .public)")
+        }
+    }
+}
+
+/// Mexerica (MEP-1743): `GET /agent/conversations/:id/messages`, the messages before a position.
+struct EarlierMessagesPage: Decodable, Sendable {
+    let messages: [ChatMessage]
+    /// Position of `messages[0]`.
+    let firstIndex: Int
+
+    private enum CodingKeys: String, CodingKey { case messages, firstIndex }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        let first = try c.decode(Int.self, forKey: .firstIndex)
+        firstIndex = first
+        messages = try c.decode([LossyMessage].self, forKey: .messages).enumerated().map { index, entry in
+            entry.message ?? .unreadable(at: first + index)
         }
     }
 }

@@ -1,8 +1,10 @@
 // Opening a folder and reading the parts of a message, always up to a size.
+import { LIMITS } from './contract'
 import { mailErrors } from './errors'
-import { inlineImageIds } from './html'
+import { cleanHtml, inlineImageIds, textOfHtml } from './html'
 import { bytesOf, numberOf } from './message-view'
 
+import type { Message } from './contract'
 import type { ImapFlow, MessageStructureObject } from 'imapflow'
 
 const INLINE_IMAGE = { type: /^image\/(png|jpe?g|gif|webp)$/u, bytes: 1024 * 1024, count: 20 }
@@ -47,11 +49,10 @@ export async function read(client: ImapFlow, uid: number, part: string, max: num
   return { bytes: bytes.subarray(0, max), over: bytes.length > max }
 }
 
-export async function inlineImages(
-  read: (part: string, max: number) => Promise<{ bytes: Buffer; over: boolean }>,
-  parts: MessageStructureObject[],
-  html: string,
-) {
+type ReadPart = (part: string, max: number) => Promise<{ bytes: Buffer; over: boolean }>
+type Body = { text: string; over: boolean }
+
+async function inlineImages(read: ReadPart, parts: MessageStructureObject[], html: string) {
   const wanted = new Set(inlineImageIds(html))
   const inline = new Map<string, string>()
 
@@ -66,4 +67,24 @@ export async function inlineImages(
   }
 
   return inline
+}
+
+/** What a message says, from the plain text and the HTML it brings, either of which may be missing. */
+export async function shownBody(
+  { plain, rich }: { plain?: Body; rich?: Body },
+  parts: MessageStructureObject[],
+  read: ReadPart,
+  images: boolean,
+): Promise<Pick<Message, 'text' | 'html' | 'blockedImages' | 'truncated'>> {
+  const shown =
+    rich && cleanHtml(rich.text, { inline: await inlineImages(read, parts, rich.text), images })
+  const words = plain?.text ?? textOfHtml(shown?.html ?? '')
+
+  return {
+    text: words.slice(0, LIMITS.bodyChars),
+    html: shown?.html ?? null,
+    blockedImages: shown?.blockedImages ?? 0,
+    truncated:
+      !!plain?.over || !!rich?.over || !!shown?.truncated || words.length > LIMITS.bodyChars,
+  }
 }
