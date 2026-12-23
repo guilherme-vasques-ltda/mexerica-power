@@ -299,7 +299,7 @@ test('a page or a field that turns into a payment while the window is read is le
 
   assert.equal(await paid.run({ action: 'keys', keys: 'return' }), 'locked')
   assert.equal(paid.sent.length, 0)
-  const options: Parameters<typeof rig>[0] = {
+  const options: NonNullable<Parameters<typeof rig>[0]> = {
     onTrace: () => {
       options.focus = { role: 'AXTextField', title: 'Card number' }
     },
