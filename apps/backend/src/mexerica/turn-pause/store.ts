@@ -178,9 +178,11 @@ export async function settleOpenPauses(
   to: 'cancelled' | 'resumed',
   by: { userId?: string; via: TurnPauseVia },
   now = new Date(),
+  /** Only the pause of a turn that answered this chat. */
+  channelId?: string,
 ): Promise<number> {
   const result = await turnPauses().updateMany(
-    { sessionId, ...open(now) },
+    { sessionId, ...open(now), ...(channelId ? { channelId } : {}) },
     {
       $set: {
         status: to,
