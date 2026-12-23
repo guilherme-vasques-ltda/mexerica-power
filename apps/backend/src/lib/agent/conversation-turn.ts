@@ -18,6 +18,7 @@ import { standingEmptyReplyNotes } from '@/mexerica/empty-reply/standing'
 import { scheduleIdleWarmCompactionAfterTurn } from '@/mexerica/idle-compaction/schedule'
 import { isPublicSearchNotice } from '@/mexerica/engine/public-search-notice'
 import { claimReadsDelivery, readsFireStands } from '@/mexerica/scheduled-gate/reads/delivery'
+import { heldOver } from '@/mexerica/queue-delivery/holds'
 import { filterAutomaticFollowups } from '@/mexerica/todo-policy/continuation'
 import { pauseActorOf } from '@/mexerica/turn-pause/actor'
 import { standingPauseNotes } from '@/mexerica/turn-pause/note-permission'
@@ -249,6 +250,7 @@ export async function runTurn(
   source: string,
   pending: PendingUserMessage[],
 ): Promise<string | undefined> {
+  const given = pending
   let taken = pending
   let started = false
   let unmarkRead: ((cutOff?: PendingUserMessage[]) => Promise<PendingUserMessage[]>) | undefined
@@ -427,6 +429,8 @@ export async function runTurn(
       error,
     )
     throw error
+  } finally {
+    heldOver(data.userId, data.targetSessionId, given)
   }
 }
 
@@ -443,6 +447,7 @@ export async function reportUndelivered(
   reason: string,
   error?: unknown,
 ): Promise<void> {
+  heldOver(data.userId, data.targetSessionId, messages)
   await recordFailedFires(error, messages)
   for (const message of messages) {
     const senderId = message.metadata?.sourceSessionId
