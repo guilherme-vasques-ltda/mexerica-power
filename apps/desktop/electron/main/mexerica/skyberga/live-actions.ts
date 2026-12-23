@@ -63,7 +63,7 @@ type Deps = {
     signal: AbortSignal,
   ) => Promise<QuickInputOutcome>
   apps: {
-    resolve: (name: string) => Promise<ResolvedQuickApp | null>
+    resolve: (name: string) => Promise<ResolvedQuickApp | 'ambiguous' | null>
     resolveBundle: (bundleId: string) => ResolvedQuickApp | null
     running: (app: ResolvedQuickApp) => Promise<boolean>
     open: (app: ResolvedQuickApp) => Promise<void>
@@ -173,7 +173,7 @@ export function createLiveDirect(deps: Deps) {
       ? deps.apps.resolveBundle(wanted)
       : await deps.apps.resolve(wanted)
 
-    if (!resolved) return 'not_found'
+    if (!resolved || resolved === 'ambiguous') return 'not_found'
     if (resolved.sensitive || resolved.ownApp) return 'protected_app'
     if (confirmReason({ appName: resolved.name, bundleId: resolved.bundleId })) return 'locked'
     if (mustRun && !(await deps.apps.running(resolved))) return 'not_found'
