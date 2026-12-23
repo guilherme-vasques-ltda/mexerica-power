@@ -8,12 +8,18 @@ import ai.nuphos.android.model.ChatMessage
 import ai.nuphos.android.model.ChatPart
 import ai.nuphos.android.session.UIStreamReducer
 import ai.nuphos.android.ui.theme.NuphosTheme
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.material3.Button
+import androidx.compose.material3.Text
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.awaitCancellation
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -22,6 +28,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
 
 /** "I don't understand" on an approval card (MEP-1830): it brings plainer words and never decides. */
 @RunWith(RobolectricTestRunner::class)
@@ -54,6 +61,24 @@ class ApprovalExplainTest {
         compose.onNodeWithTag("approval-explain").assertDoesNotExist()
         assertEquals(listOf("en-US", "en-US"), asked)
     }
+
+    /** The choices under the button, spaced as the approval card spaces them. */
+    private fun aSecondTapChoosesNothing(height: Float, answer: suspend () -> ApprovalExplanation) {
+        var chosen = 0
+        compose.setContent { NuphosTheme(darkTheme = false) {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                ApprovalExplain("openab:wait") { asked += it; answer() }
+                Button(onClick = { chosen++ }) { Text("Choice") }
+            }
+        } }
+        compose.tapTwiceOn("approval-explain", height)
+        assertEquals(1, asked.size)
+        assertEquals(0, chosen)
+    }
+
+    @Test @GraphicsMode(GraphicsMode.Mode.NATIVE) fun aSecondTapOnTheMiddleChoosesNothing() = aSecondTapChoosesNothing(0.5f) { awaitCancellation() }
+    @Test @GraphicsMode(GraphicsMode.Mode.NATIVE) fun aSecondTapOnTheBottomChoosesNothing() = aSecondTapChoosesNothing(0.95f) { awaitCancellation() }
+    @Test @GraphicsMode(GraphicsMode.Mode.NATIVE) fun aSecondTapWithoutAnAiChoosesNothing() = aSecondTapChoosesNothing(0.95f) { throw NoExplainModel() }
 
     @Test fun aFailureCanBeTriedAgainAndWithoutAnAiItSaysSo() {
         show({ error("offline") }, { throw NoExplainModel() })
