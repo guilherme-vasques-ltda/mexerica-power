@@ -199,6 +199,10 @@ test('automation permissions: list, allow one and take one back, with nothing el
     }),
     { method: 'POST', path, body: action },
   )
+  const rehearsed = { ...action, basis: 'a'.repeat(64) }
+
+  assert.deepEqual(allow(rehearsed), { method: 'POST', path, body: rehearsed })
+  assert.throws(() => allow({ ...action, basis: 'x' }))
   assert.deepEqual(remove(permissionId), { method: 'DELETE', path: `${path}/${permissionId}` })
   for (const value of [null, {}, { ...action, kind: 'run_command' }, { ...action, target: '' }])
     assert.throws(() => allow(value))

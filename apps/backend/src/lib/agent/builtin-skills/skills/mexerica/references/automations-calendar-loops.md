@@ -100,7 +100,7 @@ When a scheduled automation runs with nobody there, a step that needs your permi
 **Rehearse**, in **Edit** next to **Run now**, runs a scheduled automation once with you there to answer. If the form has changes, it says **Save and rehearse** and saves first.
 
 - **It is a real run, not a simulation:** files are saved and sites are opened. The app says so before it starts.
-- **How to answer:** the conversation opens, and each step that needs your permission shows a card. Allow it once, deny it, or choose **Always in this automation**, which adds only the folder or site shown on the card to **What this automation can do alone**. Each card waits up to 2 minutes; without an answer, that step is skipped.
+- **How to answer:** the conversation opens, and each step that needs your permission shows a card. Allow it once, deny it, or choose **Always in this automation**, which adds only the folder or site shown on the card to **What this automation can do alone**. A folder includes its subfolders. If the automation changed after the rehearsal started, **Always** is refused: allow the step once, or rehearse again. Each card waits up to 2 minutes; without an answer, that step is skipped.
 - **When Always is missing:** the step is a command, a message, a deletion or something else that must always ask, or its folder cannot be allowed. It also goes away if someone writes in the conversation during the run.
 - **If the Bot is busy,** the rehearsal starts when it is free.
 - **Only the owner** can start it, on **Desktop**, for Bots that ask before acting. It is hidden when the server is too old or the Bot has full access.

@@ -11,9 +11,9 @@ import { AppError } from '@/lib/errors'
 import { teams } from '@/lib/identity/shared'
 import { AUTOMATION_PERMISSIONS_TEAM_DATA } from '@/mexerica/team-data/automation-permissions-data'
 
-import { automationOf, automationRun, isRehearsal } from './decide'
+import { automationOf, automationRun, rehearsalOf } from './decide'
 import { createAutomationPermissionRoutes } from './routes'
-import { MAX_PERMISSIONS } from './rule'
+import { MAX_PERMISSIONS, permissionBasis } from './rule'
 import {
   automationPermissions,
   removeAutomationPermissions,
@@ -64,6 +64,9 @@ const write = (realPath?: string) => ({
   kind: 'edit',
   ...(realPath ? { realPath } : {}),
 })
+/** What the automation of these tests is when a rehearsal of it starts. */
+const basisNow = () =>
+  permissionBasis({ messageTemplate: 'Save the report', targetSessionId: sessionId, runtimeId })
 const inside = write('/Users/ana/Reports/may.md')
 
 type As = {
@@ -260,8 +263,8 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('automation permissions', () => {
   })
 
   test('a rehearsal offers only the folder of the call, until someone speaks in it', async () => {
-    const run = automationRun(turn({ rehearsal: true }), false)
-    const offered = { triggerId, ...folder }
+    const run = automationRun(turn({ rehearsal: basisNow() }), false)
+    const offered = { triggerId, ...folder, basis: basisNow() }
 
     expect(run?.offer(inside)).toEqual(offered as never)
     expect(run?.offer(write('/Users/ana/.ssh/config'))).toBeUndefined()
@@ -275,6 +278,29 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('automation permissions', () => {
     expect(await run?.decide(inside)).toBe(true)
     run?.join()
     expect(run?.offer(inside)).toBeUndefined()
+  })
+
+  test('what a rehearsal offers is refused once the automation is not what was rehearsed', async () => {
+    const card = async () => {
+      const { triggerId: _automation, ...offer } = automationRun(
+        turn({ rehearsal: basisNow() }),
+        false,
+      )!.offer(inside)!
+
+      return allow(offer)
+    }
+
+    await agentTriggers().updateOne({ _id: trigger }, { $set: { name: 'Weekly' } })
+    expect((await card()).status).toBe(200)
+    await automationPermissions().deleteMany({ teamId })
+    await agentTriggers().updateOne({ _id: trigger }, { $set: { messageTemplate: 'Another' } })
+    const refused = await card()
+
+    expect(refused.status).toBe(412)
+    expect(await refused.json()).toEqual({ code: 'automation_changed' })
+    expect(await automationPermissions().countDocuments({ teamId })).toBe(0)
+    // Chosen in the editor, for the automation as it is now.
+    expect((await allow(folder)).status).toBe(200)
   })
 
   test('a rehearsal is one run per press, started only by the owner', async () => {
@@ -293,7 +319,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('automation permissions', () => {
 
     expect(await (await start('press-0001')).json()).toEqual({ sessionId })
     expect((await start('press-0001')).status).toBe(200)
-    expect(fired).toEqual([{ runKind: 'manual', fireId: 'press-0001', rehearsal: true }])
+    expect(fired).toEqual([{ runKind: 'manual', fireId: 'press-0001', rehearsal: basisNow() }])
     expect((await start('press-0002', { user: otherId })).status).toBe(404)
     expect((await start('press-0003', { vars: { cliToken: { kind: 'agent' } } })).status).toBe(404)
     expect((await start('no')).status).toBe(400)
@@ -326,16 +352,16 @@ test('only a run the owner started, marked by the server, is a rehearsal', () =>
   const fire = {
     source: 'agent.resource',
     manualFire: true,
-    rehearsal: true,
+    rehearsal: 'basis',
     metadata: { sender: { id: `trigger:${triggerId}` } },
   }
-  const of = (...messages: object[]) => isRehearsal(messages as never)
+  const of = (...messages: object[]) => rehearsalOf(messages as never)
 
-  expect(of(fire)).toBe(true)
-  expect(of({ ...fire, rehearsal: undefined })).toBe(false)
-  expect(of({ ...fire, manualFire: undefined, scheduledTriggerId: triggerId })).toBe(false)
-  expect(of({ ...fire, source: 'app' })).toBe(false)
-  expect(of(fire, fire)).toBe(false)
+  expect(of(fire)).toBe('basis')
+  expect(of({ ...fire, rehearsal: undefined })).toBeUndefined()
+  expect(of({ ...fire, manualFire: undefined, scheduledTriggerId: triggerId })).toBeUndefined()
+  expect(of({ ...fire, source: 'app' })).toBeUndefined()
+  expect(of(fire, fire)).toBeUndefined()
 })
 
 test('the automation of a turn comes only from what the server queued', () => {

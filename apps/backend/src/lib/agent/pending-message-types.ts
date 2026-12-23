@@ -92,8 +92,8 @@ export type PendingUserMessage = {
   heldMessage?: true
   /** Mexerica (MEP-1780): the owner pressed Run now, so it runs even while its Trigger is paused. */
   manualFire?: true
-  /** Mexerica (MEP-1790): the owner watches this run and answers what it asks. */
-  rehearsal?: true
+  /** Mexerica (MEP-1790): the owner watches this run. Its value is what the automation was then. */
+  rehearsal?: string
 }
 
 // A resource wake-up is only "<event> on <PR>"; the session reads the PR itself.

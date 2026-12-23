@@ -25,14 +25,16 @@ const shown: string[] = []
 mock.module('../../components/ui/toast', () => ({
   toast: {
     success: (title: string) => shown.push(title),
+    error: (title: string) => shown.push(title),
     apiError: (title: string) => shown.push(title),
   },
 }))
 
 const triggerId = 'b'.repeat(24)
-const offer = { triggerId, kind: 'save_folder', target: '/Users/ana/Reports' } as const
+const offer = { triggerId, kind: 'save_folder', target: '/Users/ana/Reports', basis: 'b' } as const
 let state: object = {}
 let refuse = false
+let refusal = 409
 const asked: HomeOperation[] = []
 
 Object.assign(dom, {
@@ -41,7 +43,7 @@ Object.assign(dom, {
       asked.push(op)
       if (op.kind === 'capabilities') return { ok: true, value: { automationPermissions: 1 } }
       if (op.kind !== 'automationPermissions' && refuse)
-        return { ok: false, status: 409, message: 'no' }
+        return { ok: false, status: refusal, message: 'no' }
       if (op.kind === 'rehearseAutomation') return { ok: true, value: { sessionId: 's-1' } }
 
       return { ok: true, value: { state: 'ready', rehearsal: true, permissions: [], ...state } }
@@ -106,6 +108,7 @@ beforeEach(async () => {
   started.length = 0
   state = {}
   refuse = false
+  refusal = 409
 })
 
 test('it is offered only where the Bot asks and the server can do it', async () => {
@@ -176,17 +179,24 @@ test('Always allows only the folder it names, then answers the card', async () =
 
   refuse = true
   await card()
-  assert.match(dom.document.body.textContent, /Save files in a folder · \/Users\/ana\/Reports/)
+  assert.match(
+    dom.document.body.textContent,
+    /Save files in a folder · \/Users\/ana\/Reports · Subfolders included/,
+  )
   await press('Always in this automation')
   assert.equal(answered, 0, 'what was not allowed for good answers nothing')
   assert.deepEqual(shown, ['Could not allow it. Try again.'])
+  refusal = 412
+  await press('Always in this automation')
+  assert.equal(answered, 0)
+  assert.match(shown.at(-1) ?? '', /changed after the rehearsal started/)
   refuse = false
   await press('Always in this automation')
   assert.equal(answered, 1)
   assert.deepEqual(asked.at(-1), {
     kind: 'allowAutomationAction',
     triggerId,
-    action: { kind: offer.kind, target: offer.target },
+    action: { kind: offer.kind, target: offer.target, basis: offer.basis },
     onThisComputer: false,
   })
 })

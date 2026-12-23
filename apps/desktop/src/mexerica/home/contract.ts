@@ -27,7 +27,8 @@ export type HomeOperation =
   | {
       kind: 'allowAutomationAction'
       triggerId: string
-      action: AutomationAction
+      /** `basis`, from a rehearsal's card: what was rehearsed. */
+      action: AutomationAction & { basis?: string }
       /** The Bot runs here: main looks the folder up and sends where it really is. */
       onThisComputer?: boolean
     }
@@ -119,19 +120,20 @@ function checkedRequestId(value: unknown): string {
   return value
 }
 
-function checkedAction(value: unknown): AutomationAction {
-  const { kind, target } = (value ?? {}) as Partial<AutomationAction>
+function checkedAction(value: unknown): AutomationAction & { basis?: string } {
+  const { kind, target, basis } = (value ?? {}) as Partial<AutomationAction & { basis: string }>
 
   if (
     !kind ||
     !PERMISSION_KINDS.includes(kind) ||
     typeof target !== 'string' ||
     !target ||
-    target.length > 4096
+    target.length > 4096 ||
+    (basis !== undefined && !(typeof basis === 'string' && /^[a-f\d]{64}$/u.test(basis)))
   )
     throw new Error('Invalid permission')
 
-  return { kind, target }
+  return { kind, target, ...(basis === undefined ? {} : { basis }) }
 }
 
 /** A draft of the reads gate: a small object with a few steps; the server checks every field. */

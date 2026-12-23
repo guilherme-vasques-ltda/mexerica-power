@@ -23,7 +23,12 @@ const id = z.string().regex(/^[a-f\d]{24}$/u)
 const triggerParam = z.object({ triggerId: id })
 const rehearseBody = z.object({ requestId: z.string() }).strict()
 const allowBody = z
-  .object({ kind: z.enum(PERMISSION_KINDS), target: z.string().min(1).max(4096) })
+  .object({
+    kind: z.enum(PERMISSION_KINDS),
+    target: z.string().min(1).max(4096),
+    /** From a rehearsal's card: what was rehearsed, so nothing changed since is allowed by it. */
+    basis: z.string().max(64).optional(),
+  })
   .strict()
 
 type Env = { Variables: TeamAuthVariables }
@@ -70,7 +75,7 @@ export function createAutomationPermissionRoutes(fire: typeof fireTrigger = fire
 
   app.post('/:triggerId', zv('param', triggerParam), zv('json', allowBody), async (c) => {
     const { scope, automation } = await owned(c, c.req.valid('param').triggerId)
-    const { kind, target: raw } = c.req.valid('json')
+    const { kind, target: raw, basis } = c.req.valid('json')
     const target = parseTarget(kind, raw)
 
     if (!target)
@@ -83,6 +88,8 @@ export function createAutomationPermissionRoutes(fire: typeof fireTrigger = fire
       )
     if (automation.state !== 'ready' || !automation.basis)
       throw new AppError(409, 'permission_not_applied', 'This Bot does not use these permissions')
+    if (basis !== undefined && basis !== automation.basis)
+      throw new AppError(412, 'automation_changed', 'This automation changed since the rehearsal')
     if (!(await allowAction(scope, { kind, target }, automation.basis, new Date())))
       throw new AppError(
         409,
@@ -110,14 +117,14 @@ export function createAutomationPermissionRoutes(fire: typeof fireTrigger = fire
         logError('mexerica.automation_rehearsal.failed', error, { trigger_id: scope.triggerId })
       }
 
-      if (automation.state !== 'ready')
+      if (automation.state !== 'ready' || !automation.basis)
         throw new AppError(409, 'permission_not_applied', 'This Bot does not use these permissions')
       if (await claimRunNow(trigger._id, requestId))
         try {
           const { run } = await fire(trigger, undefined, {
             runKind: 'manual',
             fireId: requestId,
-            rehearsal: true,
+            rehearsal: automation.basis,
           })
 
           void run.catch(failed)
