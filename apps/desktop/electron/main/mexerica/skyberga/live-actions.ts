@@ -177,7 +177,9 @@ export function createLiveDirect(deps: Deps) {
 
     if (!resolved || resolved === 'ambiguous') return 'not_found'
     if (resolved.sensitive || resolved.ownApp) return 'protected_app'
-    if (confirmReason({ appName: resolved.name, bundleId: resolved.bundleId })) return 'locked'
+    const { bundleId, name: file, shown = file } = resolved
+
+    if ([file, shown].some((appName) => confirmReason({ appName, bundleId }))) return 'locked'
     if (mustRun && !(await deps.apps.running(resolved))) return 'not_found'
     if (!ready(grant, signal) || deps.checkOpen(grant).kind !== 'allowed') return 'live_paused'
     try {

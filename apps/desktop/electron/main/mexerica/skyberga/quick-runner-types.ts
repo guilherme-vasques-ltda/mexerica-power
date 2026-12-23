@@ -41,6 +41,8 @@ export type QuickSurfaceState =
 
 export type ResolvedQuickApp = {
   name: string
+  /** The name on the screen, when it is not the file name. */
+  shown?: string
   bundleId: string
   sensitive: boolean
   ownApp: boolean
@@ -77,7 +79,7 @@ export type QuickRunnerDeps = {
     grant: SkybergaGrant
     signal: AbortSignal
   }) => Promise<{ ok: boolean; error?: QuickRunError }>
-  /** `ambiguous` when the name fits more than one installed app. */
+  /** `ambiguous` when an installed app has the name, but which one to open is not certain. */
   resolveApp: (name: string) => Promise<ResolvedQuickApp | 'ambiguous' | null>
   openApp: (
     app: ResolvedQuickApp,

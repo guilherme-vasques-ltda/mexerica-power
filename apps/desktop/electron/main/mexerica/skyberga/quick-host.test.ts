@@ -26,7 +26,7 @@ test('production host passes unimplemented label clicks to the model before any 
   assert.deepEqual(await hooks.onQuickText?.('explique esta página'), { handled: false })
 })
 
-test('production host refuses to open a link when the original grant or window changed during loading', async () => {
+test('production host refuses to open a link when the grant, the window or the rules changed during loading', async () => {
   const initial = {
     userId: 'fixture-owner',
     conversationId: 'fixture-chat',
@@ -36,7 +36,8 @@ test('production host refuses to open a link when the original grant or window c
     mode: 'act',
   }
 
-  for (const change of ['session', 'window', 'flag', 'cancel', 'none'] as const) {
+  for (const change of ['session', 'window', 'flag', 'cancel', 'gate', 'none'] as const) {
+    let gate = 'allowed'
     let current = initial
     let windowId = 1
     let enabled = true
@@ -51,10 +52,11 @@ test('production host refuses to open a link when the original grant or window c
           snapshot: () => ({ state: 'idle' }),
         },
         driver: { surface: () => ({ windowId, appPid: 7, identity: 'fixture-window' }) },
-        runtime: { checkOpen: () => ({ kind: 'allowed' }) },
+        runtime: { checkOpen: () => ({ kind: gate }) },
       }),
       async () => {
         await Promise.resolve()
+        if (change === 'gate') gate = 'comm_error'
         if (change === 'session') current = { ...current, generation: 2 }
         if (change === 'window') windowId = 2
         if (change === 'flag') enabled = false
