@@ -1,10 +1,5 @@
 import { getDocumentProxy } from 'unpdf'
 
-/** In a limited process: an error for lack of memory ends it, since it says nothing about the file. */
-export function endWithoutMemory(error: unknown): void {
-  if (error instanceof Error && /out of memory/iu.test(error.message)) process.exit(1)
-}
-
 /** A PDF's text page by page. Only for a limited process (limited-process.ts): the file comes from anyone. */
 export async function pdfPages(bytes: Uint8Array, maxPages: number, maxChars: number) {
   const document = await getDocumentProxy(bytes, { verbosity: 0 })

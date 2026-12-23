@@ -22,7 +22,7 @@ function locked(zip: Uint8Array) {
   return bytes
 }
 
-// The memory limit is the shell's `ulimit -v`, which only Linux applies.
+// The memory in use is read from /proc, which only Linux has.
 describe.skipIf(process.platform !== 'linux')('reading a ZIP in its own limited process', () => {
   test('lists the files and gives the text of those that have it', async () => {
     const found = await readZip(
