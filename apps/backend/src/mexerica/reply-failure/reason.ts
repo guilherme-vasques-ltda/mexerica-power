@@ -23,7 +23,10 @@ export type FailureReason = (typeof REPLY_FAILURE_REASONS)[number]
 type Hint = { cause?: string; reason?: string }
 
 const PATTERNS: [FailureReason, RegExp][] = [
-  ['opencode_config', /could not validate the effective opencode configuration/i],
+  [
+    'opencode_config',
+    /could not validate the effective opencode configuration|app on the bot's computer needs an update/i,
+  ],
   ['no_model', /no model chosen: connect an ai or choose a model/i],
   ['chat_model_incompatible', /^This model does not support chat\. Choose another model\.$/m],
   [

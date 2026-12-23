@@ -1333,9 +1333,30 @@ impl App {
         if matches!(kind.as_str(), "text-delta" | "reasoning-delta" | "tool-input-start" | "tool-input-available") {
             self.phase = None;
         }
+        let warned = self.written_call(i, &frame).is_some_and(crate::mexerica::outside_signals::flagged);
         if let tx::Outcome::Error(text) = tx::apply(&mut self.messages[i], &frame) {
             self.notice = Some(text);
         }
+        // A page checked after its call was written out: the call is written again, with the warning.
+        if let Some(part) = self.written_call(i, &frame).filter(|_| !warned) {
+            if crate::mexerica::outside_signals::flagged(part) {
+                let lines = render::tool(part);
+                self.pending_output.extend(lines);
+            }
+        }
+    }
+
+    /// The frame's call, when it is already written out above the prompt.
+    fn written_call(&self, message: usize, frame: &Value) -> Option<&Value> {
+        let end = match message.cmp(&self.cursor.msg) {
+            std::cmp::Ordering::Less => usize::MAX,
+            std::cmp::Ordering::Equal => self.cursor.part,
+            std::cmp::Ordering::Greater => 0,
+        };
+        parts(&self.messages[message])
+            .iter()
+            .take(end)
+            .find(|p| is_tool(p) && !frame["toolCallId"].is_null() && p["toolCallId"] == frame["toolCallId"])
     }
 
     // MARK: - Runtimes and models
@@ -2119,5 +2140,26 @@ mod tests {
         assert!(!app.quit, "/logout closed the TUI although the sign-out was not saved");
         let notice = app.notice.unwrap_or_default();
         assert!(notice.starts_with("Could not sign out: could not save the local sign-out"), "{notice}");
+    }
+
+    #[test]
+    fn a_warning_that_arrives_after_its_call_was_written_is_still_shown_once() {
+        let mut app = App::new(Api::new("http://127.0.0.1:9".into(), String::new()), Prefs::default());
+        let done = json!({ "type": "tool-output-available", "toolCallId": "c1", "output": "page" });
+        let mut warned = done.clone();
+        warned["outsideSignals"] = json!(["model_check"]);
+        app.on_frame(
+            json!({ "type": "tool-input-available", "toolCallId": "c1", "toolName": "WebFetch", "input": {} }),
+        );
+        app.on_frame(done);
+        assert!(!app.take_finished(false).is_empty());
+        assert!(app.pending_output.is_empty());
+
+        app.on_frame(warned.clone());
+        let shown: String = app.pending_output.iter().flat_map(|l| &l.spans).map(|s| s.content.as_ref()).collect();
+        assert_eq!(shown.matches('⚠').count(), 1, "{shown}");
+        let lines = app.pending_output.len();
+        app.on_frame(warned);
+        assert_eq!(app.pending_output.len(), lines);
     }
 }

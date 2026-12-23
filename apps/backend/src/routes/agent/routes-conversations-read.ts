@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { countUnreadConversations, markConversationRead } from '@/lib/agent/db/read-state'
 import { AppError } from '@/lib/errors'
 import { notifyBadgeChanged } from '@/lib/push/notify-entry'
@@ -15,8 +16,16 @@ agent.post('/conversations/:sessionId/read', async (c) => {
   if (typeof seq !== 'number' || !Number.isSafeInteger(seq) || seq < 0) {
     throw new AppError(400, 'invalid_request', 'seq must be a non-negative integer')
   }
+  const { markVersion } = body
+
+  if (
+    markVersion !== undefined &&
+    (typeof markVersion !== 'number' || !Number.isSafeInteger(markVersion) || markVersion < 0)
+  ) {
+    throw new AppError(400, 'invalid_request', 'markVersion must be a non-negative integer')
+  }
   const teamId = await resolveVerifiedTeamId(c, readTeamIdCandidate(c, body.teamId))
-  const state = await markConversationRead(sessionId, userId, teamId, seq)
+  const state = await markConversationRead(sessionId, userId, teamId, seq, markVersion)
 
   if (!state) throw new AppError(404, 'not_found', 'Conversation not found')
   notifyBadgeChanged(userId)

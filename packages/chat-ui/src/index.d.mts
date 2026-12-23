@@ -26,6 +26,12 @@ export const MAX_SOURCE_SNIPPET_LENGTH: number
 export const MAX_MAP_PINS: number
 export const MAX_MAP_PIN_LABEL_LENGTH: number
 export const MAX_MAP_IMAGE_LENGTH: number
+export const MAX_DRAFT_RECIPIENT_LENGTH: number
+export const MAX_DRAFT_SUBJECT_LENGTH: number
+export const MAX_DRAFT_BODY_LENGTH: number
+export const MAX_STATUS_ITEMS: number
+export const MAX_STATUS_LABEL_LENGTH: number
+export const MAX_STATUS_DETAIL_LENGTH: number
 
 export const CATALOG_LIMITS: Readonly<{
   catalogVersion: number
@@ -250,11 +256,72 @@ export function openStreetMapUrl(view: MapView, marker?: boolean): string
 export function mapToMarkdown(block: MapBlock): string
 export const mapBlockSpec: BlockSpec<'map', MapProps>
 
+export interface MessageDraftProps {
+  to?: string
+  subject?: string
+  body: string
+}
+
+export interface MessageDraftBlock {
+  v: 1
+  type: 'message-draft'
+  props: MessageDraftProps
+  fallback?: string
+}
+
+export const messageDraftPropsSchema: z.ZodType<MessageDraftProps>
+export const MESSAGE_DRAFT_LIMITS: Readonly<Record<string, number>>
+export function messageDraftToMarkdown(block: MessageDraftBlock): string
+export const messageDraftBlockSpec: BlockSpec<'message-draft', MessageDraftProps>
+
+export type StatusListStatus = 'failed' | 'waiting' | 'done'
+
+export interface StatusListItem {
+  label: string
+  status: StatusListStatus
+  detail?: string
+}
+
+export interface StatusListProps {
+  title: string
+  items: StatusListItem[]
+}
+
+export interface StatusListBlock {
+  v: 1
+  type: 'status-list'
+  props: StatusListProps
+  fallback?: string
+}
+
+/** In the order a list shows them: problems first. */
+export const STATUS_LIST_STATUSES: readonly StatusListStatus[]
+export const statusListItemSchema: z.ZodType<StatusListItem>
+export const statusListPropsSchema: z.ZodType<StatusListProps>
+export const STATUS_LIST_LIMITS: Readonly<Record<string, number>>
+export function sortStatusItems(items: readonly StatusListItem[]): StatusListItem[]
+export function statusListToMarkdown(block: StatusListBlock): string
+export const statusListBlockSpec: BlockSpec<'status-list', StatusListProps>
+
 export type ChatUiBlock =
-  CalloutBlock | InfoCardBlock | DataTableBlock | SourcesBlock | LinkPreviewBlock | MapBlock
+  | CalloutBlock
+  | InfoCardBlock
+  | DataTableBlock
+  | SourcesBlock
+  | LinkPreviewBlock
+  | MapBlock
+  | MessageDraftBlock
+  | StatusListBlock
 export type ChatUiBlockType = ChatUiBlock['type']
 export type ChatUiCatalogId =
-  'callout@1' | 'info-card@1' | 'data-table@1' | 'sources@1' | 'link-preview@1' | 'map@1'
+  | 'callout@1'
+  | 'info-card@1'
+  | 'data-table@1'
+  | 'sources@1'
+  | 'link-preview@1'
+  | 'map@1'
+  | 'message-draft@1'
+  | 'status-list@1'
 
 export interface BlockEnvelope<TType extends string = string, TProps = unknown> {
   v: 1
@@ -269,6 +336,8 @@ export interface BlockSpec<TType extends string = string, TProps = unknown> {
   readonly schema: z.ZodType<TProps>
   readonly toMarkdown: (block: BlockEnvelope<TType, TProps>) => string
   readonly limits?: Readonly<Record<string, number>>
+  /** The fallback is always `toMarkdown`: the Bot's own could say something the card does not. */
+  readonly generatedFallbackOnly?: boolean
 }
 
 export interface BlockDefinition<TType extends string = string, TProps = unknown> extends BlockSpec<
@@ -278,6 +347,7 @@ export interface BlockDefinition<TType extends string = string, TProps = unknown
   readonly id: `${TType}@${number}`
   readonly envelopeSchema: z.ZodType<BlockEnvelope<TType, TProps>>
   readonly limits: Readonly<Record<string, number>>
+  readonly generatedFallbackOnly: boolean
 }
 
 export interface ParseBlockOptions {
@@ -324,6 +394,8 @@ export const BUILTIN_BLOCK_SPECS: readonly [
   typeof sourcesBlockSpec,
   typeof linkPreviewBlockSpec,
   typeof mapBlockSpec,
+  typeof messageDraftBlockSpec,
+  typeof statusListBlockSpec,
 ]
 
 export const CATALOG: Catalog<ChatUiBlock>
