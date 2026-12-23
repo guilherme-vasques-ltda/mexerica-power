@@ -10,12 +10,17 @@ import {
 } from '@/lib/agent/db'
 import { isBotChat } from '@/lib/agent/db/archive'
 import { conversationParticipantIds } from '@/lib/agent/db/participants'
+import { isBot } from '@/lib/agent/db/read-state'
 import { systemSender } from '@/lib/agent/message-metadata'
 import { AppError } from '@/lib/errors'
+import { isAgentCaller } from '@/mexerica/berga/guard'
 
 import { buildConversationOwnerMap } from './conversation-view'
 import { agent } from './router'
 import { readTeamIdCandidate, resolveVerifiedTeamId } from './team-scope'
+
+import type { AgentConversation } from '@/lib/agent/db/shared'
+import type { AgentCaller } from '@/mexerica/berga/guard'
 
 agent.patch('/conversations/:sessionId/title', async (c) => {
   const body = await c.req.json<Record<string, unknown>>()
@@ -27,6 +32,8 @@ agent.patch('/conversations/:sessionId/title', async (c) => {
   const sessionId = c.req.param('sessionId')
   const teamId = await resolveVerifiedTeamId(c, readTeamIdCandidate(c, body.teamId))
   const chat = await getReadableConversation(sessionId, userId, teamId)
+
+  refuseAgentRename(c, chat)
   // Any member of a group chat renames it as its owner would; a Task or a Bot stays its owner's.
   const groupChat =
     chat?.kind === 'channel' &&
@@ -43,6 +50,12 @@ agent.patch('/conversations/:sessionId/title', async (c) => {
 
   return c.json({ title: title.data })
 })
+
+/** A Bot's name is its person's to change here, through its own chat too; the Bot changes it in the chat (MEP-1834). */
+function refuseAgentRename(c: AgentCaller, chat: AgentConversation | null) {
+  if (isAgentCaller(c) && chat && (isBot(chat) || isBotChat(chat)))
+    throw new AppError(403, 'cli_token_forbidden', 'A bot or job cannot rename a Bot')
+}
 
 /** The chat says who renamed it. */
 async function announceRename(

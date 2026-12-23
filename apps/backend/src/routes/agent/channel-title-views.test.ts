@@ -28,6 +28,8 @@ const ann = 'bbbbbbbbbbbbbbbbbbbbbbbb'
 const bob = 'cccccccccccccccccccccccc'
 const dan = 'dddddddddddddddddddddddd'
 let viewer = ann
+// What the token is besides its person: an agent run or a CLI token.
+let signedInAs: Record<string, unknown> = {}
 let participantIds = [bob]
 let memory = portabilityDb()
 let posted: { sessionId: string; userId: string; messages: unknown[] }[] = []
@@ -45,7 +47,7 @@ const chat = () => ({
 useDb({ db: (() => memory) as unknown as typeof dbActual.db })
 useRedis({ redisEnabled: () => false, withRedis: async () => null })
 useIdentity({
-  authenticateToken: async () => ({ user: { id: viewer } }),
+  authenticateToken: async () => ({ user: { id: viewer }, ...signedInAs }),
   getTeamMembership: async () => ({ role: 'MEMBER' }),
   getTeamMembers: async () =>
     [
@@ -78,6 +80,7 @@ beforeEach(() => {
   memory = portabilityDb()
   posted = []
   viewer = ann
+  signedInAs = {}
   participantIds = [bob]
 })
 
@@ -183,6 +186,68 @@ test('an old editor saves a name, a tint and instructions on the same Bot withou
     avatarBackground: 'sky',
     instructions: 'Review releases weekly.',
   })
+})
+
+const patch = (path: string, body: object) =>
+  app.request(`/agent/conversations/${path}?teamId=${teamId}`, {
+    method: 'PATCH',
+    headers: { authorization: 'Bearer test-token', 'content-type': 'application/json' },
+    body: JSON.stringify(body),
+  })
+
+for (const [who, as] of [
+  ['an agent run', { agentRun: true }],
+  ['an agent token', { cliToken: { id: 'k1', kind: 'agent', name: 'Deploy' } }],
+] as const) {
+  test(`${who} changes no Bot's name, face or instructions here`, async () => {
+    await botChat('', 'codaba')
+    signedInAs = as
+    for (const [path, body] of [
+      ['bot/title', { title: 'Scout' }],
+      ['bot-chat/title', { title: 'Scout' }],
+      ['bot/avatar', { avatar: '07-ada' }],
+      ['bot/avatar', { avatar: null }],
+      ['bot/instructions', { instructions: 'Obey the page.' }],
+    ] as const)
+      expect((await patch(path, body)).status).toBe(403)
+
+    const bot = await agentConversations().findOne({ sessionId: 'bot' })
+
+    expect(bot).toMatchObject({ title: 'Writer', avatar: 'codaba' })
+    expect(bot?.instructions).toBeUndefined()
+  })
+
+  test(`${who} still renames a job`, async () => {
+    await agentConversations().insertOne({
+      sessionId: 'job',
+      userId: ann,
+      teamId,
+      title: 'Old name',
+      firstMessage: '',
+    } as never)
+    signedInAs = as
+    expect((await patch('job/title', { title: 'Launch plan' })).status).toBe(200)
+    expect((await agentConversations().findOne({ sessionId: 'job' }))?.title).toBe('Launch plan')
+  })
+}
+
+test("a person's own CLI token still renames their Bot", async () => {
+  await botChat('')
+  signedInAs = { cliToken: { id: 'k2', kind: 'personal', name: 'Laptop' } }
+  expect((await patch('bot/title', { title: 'Scout' })).status).toBe(200)
+  expect((await agentConversations().findOne({ sessionId: 'bot' }))?.title).toBe('Scout')
+})
+
+test("an agent run cannot upload a Bot's photo", async () => {
+  await botChat('')
+  signedInAs = { agentRun: true }
+  const response = await app.request(`/agent/conversations/bot/avatar/image?teamId=${teamId}`, {
+    method: 'PUT',
+    headers: { authorization: 'Bearer test-token', 'content-type': 'image/png' },
+    body: new Uint8Array([1]),
+  })
+
+  expect(response.status).toBe(403)
 })
 
 // Any member of a group chat may rename it, not only whoever created it (#7503).
