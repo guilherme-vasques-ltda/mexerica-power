@@ -1119,7 +1119,8 @@ require('node:readline').createInterface({ input: process.stdin }).on('line', (l
       })
     }
     active = { id: m.id, text }
-    timer = setTimeout(finish, 80)
+    // Long enough for a steer to arrive on a loaded machine before the turn ends by itself.
+    timer = setTimeout(finish, 1000)
     return
   }
   send({ jsonrpc: '2.0', id: m.id, result: {} })
