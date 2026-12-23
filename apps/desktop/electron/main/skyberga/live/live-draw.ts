@@ -15,7 +15,7 @@ const MAX_SHAPES = 8
 const MAX_PEN_POINTS = 48
 const MAX_TEXT = 80
 // Control, separator and bidirectional override characters a drawing may not carry.
-const unsafe = /[\u0000-\u001f\u007f-\u009f\u2028\u2029\u202a-\u202e\u2066-\u2069]/u
+const unsafe = /[\p{Cc}\u2028\u2029\u202a-\u202e\u2066-\u2069]/u
 
 function readShape(value: unknown): DrawShape | null {
   if (typeof value !== 'object' || value === null || Array.isArray(value)) return null
@@ -37,7 +37,10 @@ function readShape(value: unknown): DrawShape | null {
   if (text === undefined ? kind === 'text' : kind !== 'text' && kind !== 'arrow') return null
   if (
     text !== undefined &&
-    (typeof text !== 'string' || !text.trim() || unsafe.test(text) || [...text].length > MAX_TEXT)
+    (typeof text !== 'string' ||
+      !text.trim() ||
+      unsafe.test(text) ||
+      Array.from(text).length > MAX_TEXT)
   )
     return null
   const flat = points as number[]
@@ -88,6 +91,8 @@ export function drawOps(
         return { op: 'stroke', points: at }
       case 'text':
         return { op: 'text', ...a, text: text ?? '' }
+      default:
+        return shape satisfies never
     }
   })
 }
