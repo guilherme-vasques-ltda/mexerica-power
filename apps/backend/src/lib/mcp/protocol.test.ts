@@ -35,6 +35,7 @@ describe('handleMcpMessage', () => {
     expect(result.serverInfo.name).toBe('nuphos-agent')
     expect(result.instructions).toContain('bot: true')
     expect(result.instructions).toContain('parent_session_id')
+    expect(result.instructions).toContain('wait: false to get the job’s session_id')
     expect(result.instructions).toContain('job’s own session_id with nuphos_check')
   })
 
