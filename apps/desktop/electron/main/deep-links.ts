@@ -20,6 +20,7 @@ import * as personalCredentialDeepLink from '../personal-credential-deeplink'
 import * as catalogConnection from '../mexerica/composio-connections'
 import * as googleCalendar from '../mexerica/google-calendar'
 import * as calendarAgent from '../mexerica/google-calendar-agent'
+import * as mailSignIn from '../mexerica/mail-sign-in'
 import * as officialMcp from '../mexerica/official-mcp'
 import * as todoist from '../mexerica/todoist'
 import * as plaudInstall from '../plaud-install'
@@ -267,6 +268,15 @@ export function handleDeepLink(url: string) {
     captureMain('deep_link_opened', { kind: 'todoist' })
     void todoist.completeTodoistUrl(url).then((result) => {
       if (result) queueDeepLink('deep-link:todoist', result)
+    })
+
+    return
+  }
+  if (mailSignIn.isMailSignInUrl(url)) {
+    // Only the kind: state and code are one-time secrets.
+    captureMain('deep_link_opened', { kind: 'mail_sign_in' })
+    void mailSignIn.completeMailSignIn(url).then((result) => {
+      if (result) queueDeepLink('deep-link:mail-sign-in', result)
     })
 
     return

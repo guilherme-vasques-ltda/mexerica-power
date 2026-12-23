@@ -52,6 +52,7 @@ import {
 import { homeChannels } from './home'
 import { legalConsentChannels } from './legal-consent'
 import { mailChannels } from './mail'
+import { startMailSignIn } from './mail-sign-in'
 import { mcpExtrasChannels } from './mcp-extras'
 import { mcpIconChannels } from './mcp-icons'
 import { memoryCenterChannels } from './memory-center'
@@ -87,6 +88,7 @@ import { selectedVideoHistoryChannels } from './video-attachments/history'
 import { voiceChannels } from './voice-realtime'
 import { taskCompletionChannels } from './task-completion'
 
+import type { SignInInput } from '../../shared/mexerica/mail-contract'
 import type {
   ConnectionNameTarget,
   ConnectionRenameChange,
@@ -122,6 +124,8 @@ export const mexericaAppChannels = {
   ...bergaChannels,
   ...pluginChannels,
   ...mailChannels,
+  'mexerica:mailSignIn': (_event: unknown, userId: string, teamId: string, input: SignInInput) =>
+    startMailSignIn(userId, teamId, input).then(openExternal),
   ...botBridgeChannels,
   ...homeChannels,
   ...legalConsentChannels,

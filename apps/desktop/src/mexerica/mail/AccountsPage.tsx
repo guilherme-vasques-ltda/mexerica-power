@@ -16,8 +16,9 @@ import { ACCOUNT_COLORS, MAIL_LIMITS } from '../../../shared/mexerica/mail-contr
 import { describeMailError, mailError } from './errors'
 import { OpenConnectors } from './GmailFields'
 import { AccountDot } from './parts'
-import { keepMailState, mailKeys } from './queries'
-import { refusalOf } from './refusals'
+import { keepMailState, mailKeys, useMailState } from './queries'
+import { askAgain, refusalOf } from './refusals'
+import { SignIn } from './SignIn'
 
 import type { MailScope } from './client'
 import type {
@@ -44,6 +45,10 @@ function AccountCard({ scope, account }: { scope: MailScope; account: MailAccoun
   const [busy, setBusy] = useState(false)
   const gmail = account.provider === 'gmail'
   const refusal = refusalOf(account, {})
+  const mail = useMailState(scope).data?.mail
+  const canSignIn = gmail && !account.off && (mail?.signIn?.includes('gmail') ?? false)
+  const lost = account.status === 'reconnect'
+  const [signingIn, setSigningIn] = useState(false)
   const refresh = () => queryClient.invalidateQueries({ queryKey: mailKeys.all(scope) })
   const update = async (body: UpdateAccountBody) => {
     setBusy(true)
@@ -56,6 +61,18 @@ function AccountCard({ scope, account }: { scope: MailScope; account: MailAccoun
       mailError(t("Couldn't update the account"), error)
     } finally {
       if (body.password) setPassword('')
+      setBusy(false)
+    }
+  }
+  const leaveSignIn = async () => {
+    setBusy(true)
+    try {
+      await mailClient(scope).leaveSignIn(account.id)
+      askAgain(scope, account.id)
+      await refresh()
+    } catch (error) {
+      mailError(t("Couldn't update the account"), error)
+    } finally {
       setBusy(false)
     }
   }
@@ -138,8 +155,23 @@ function AccountCard({ scope, account }: { scope: MailScope; account: MailAccoun
           </Button>
         </form>
       )}
-      <div className="flex gap-2">
-        {refusal && <OpenConnectors teamId={scope.teamId} />}
+      {canSignIn && (signingIn || (lost && account.direct)) && (
+        <SignIn key={account.direct?.join()} scope={scope} account={account} />
+      )}
+      <div className="flex flex-wrap gap-2">
+        {refusal && refusal !== 'mail_sign_in_again' && (
+          <OpenConnectors teamId={scope.teamId} />
+        )}
+        {canSignIn && !signingIn && !(lost && account.direct) && account.direct?.length !== 3 && (
+          <Button size="sm" variant="ghost" onClick={() => setSigningIn(true)}>
+            {account.direct ? t('Allow more') : t('Sign in with Google')}
+          </Button>
+        )}
+        {account.direct && mail?.providers.includes('gmail') && (
+          <Button size="sm" variant="ghost" disabled={busy} onClick={() => void leaveSignIn()}>
+            {t('Use the Connectors connection')}
+          </Button>
+        )}
         {!changing && !gmail && (
           <Button size="sm" variant="ghost" onClick={() => setChanging(true)}>
             {t('Change password')}

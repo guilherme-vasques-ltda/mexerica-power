@@ -186,6 +186,8 @@ export function mexericaPreloadApi(subscribeDeepLink: Subscribe) {
       subscribeDeepLink('deep-link:google-calendar', cb),
     onTodoistDeepLink: (cb: (payload: unknown) => void) =>
       subscribeDeepLink('deep-link:todoist', cb),
+    onMailSignIn: (cb: (payload: unknown) => void) =>
+      subscribeDeepLink('deep-link:mail-sign-in', cb),
     onGoogleCalendarAgentDeepLink: (cb: (payload: unknown) => void) =>
       subscribeDeepLink('deep-link:google-calendar-agent', cb),
     atlasConnectionNames: (target: ConnectionNameTarget) =>
