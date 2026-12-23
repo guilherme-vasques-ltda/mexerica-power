@@ -778,7 +778,8 @@ test('a step handed over names the Bot to its owner and only says so to others',
     const view = await mount()
 
     try {
-      await settle(() => view.container.textContent?.includes(words) === true, words)
+      await settle(() => view.container.textContent?.includes('Passada para') === true, words)
+      assert.ok(view.container.textContent?.includes(words))
     } finally {
       await view.close()
     }
