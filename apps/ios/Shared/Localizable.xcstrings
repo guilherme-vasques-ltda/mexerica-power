@@ -63071,6 +63071,130 @@
         }
       }
     },
+    "Products, stock, orders, invoices and bills in Bling. Read only." : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bling-এ পণ্য, স্টক, অর্ডার, ইনভয়েস ও বিল। শুধু পড়ার জন্য।"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Produkte, Bestand, Bestellungen, Rechnungen und Zahlungen in Bling. Nur Lesen."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Productos, stock, pedidos, facturas y cuentas en Bling. Solo lectura."
+          }
+        },
+        "es-AR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Productos, stock, pedidos, facturas y cuentas en Bling. Solo lectura."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Produits, stock, commandes, factures et comptes dans Bling. Lecture seule."
+          }
+        },
+        "gn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mba’erepy, stock, mba’ejerure, factura ha cuenta Bling-pe. Moñe’ẽrãnte."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bling में उत्पाद, स्टॉक, ऑर्डर, इनवॉइस और बिल। सिर्फ़ पढ़ने की अनुमति।"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Produk, stok, pesanan, faktur, dan tagihan di Bling. Hanya baca."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prodotti, scorte, ordini, fatture e conti in Bling. Sola lettura."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Blingの商品、在庫、注文、請求書、支払い。読み取り専用。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bling의 상품, 재고, 주문, 송장 및 청구 내역. 읽기 전용."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Produkty, stany magazynowe, zamówienia, faktury i płatności w Bling. Tylko odczyt."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Produtos, estoque, pedidos, notas fiscais e contas no Bling. Só leitura."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Produtos, stock, encomendas, faturas e contas no Bling. Só leitura."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Товары, остатки, заказы, счета и платежи в Bling. Только чтение."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "สินค้า สต็อก คำสั่งซื้อ ใบกำกับภาษี และบิลใน Bling อ่านอย่างเดียว"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Товари, залишки, замовлення, рахунки та платежі в Bling. Лише читання."
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bling میں مصنوعات، اسٹاک، آرڈرز، انوائسز اور بل۔ صرف پڑھنے کے لیے۔"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bling 中的商品、库存、订单、发票和账单。只读。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bling 中的商品、庫存、訂單、發票和帳單。唯讀。"
+          }
+        }
+      }
+    },
     "iPhone and iPad beta" : {
       "localizations" : {
         "bn" : {
