@@ -13,11 +13,7 @@ import type { Document } from 'mongodb'
 /** What the rows are found by: the id in either form, and the ids of what hangs from it. */
 type RowKeys = Pick<Target, 'id' | 'oid'> & { sessions: string[]; importFiles: unknown[] }
 type TeamKeys = RowKeys & { boxes: string[] }
-type AccountKeys = RowKeys & {
-  dashboards: unknown[]
-  panels: unknown[]
-  transferGroups: unknown[]
-}
+type AccountKeys = RowKeys & Record<'dashboards' | 'panels' | 'transferGroups', unknown[]>
 
 type Where<Keys> = (keys: Keys) => Document
 
