@@ -12,6 +12,7 @@ import type {
   AgentMemoryScorecard,
 } from './agent-audit-types.ts'
 import type { AgentDecisionApi, AgentStartArgs } from './agent-chat-types.ts'
+import type { ConversationReadWindowApi } from '../../shared/mexerica/mark-unread'
 import type { ComputerWaitRecovery, ComputerWaitRef } from '../mexerica/computer-wait/contract.ts'
 import type {
   AgentTrigger,
@@ -45,7 +46,7 @@ export type ArchiveResult = {
   botSessionId?: string
 }
 
-export type WindowAgentApi = AgentDecisionApi & {
+export type WindowAgentApi = AgentDecisionApi & ConversationReadWindowApi & {
   cloudProbeCliVersion(provider: CloudCliProvider, probeId?: string): Promise<string | null>
   cloudProbeCli(provider: CloudCliProvider): Promise<CloudCliProbe>
   agentCheckConversationMove(
@@ -154,12 +155,6 @@ export type WindowAgentApi = AgentDecisionApi & {
     forkSessionId: string,
     teamId?: string,
   ): Promise<{ ok: boolean }>
-  agentMarkConversationRead(
-    sessionId: string,
-    seq: number,
-    teamId?: string,
-    markVersion?: number,
-  ): Promise<import('../../shared/mexerica/mark-unread').MarkedReadState>
   agentCancelRuntime(sessionId: string, teamId?: string): Promise<{ ok: boolean; status: string }>
   agentRetractMessage(
     sessionId: string,

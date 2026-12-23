@@ -22,3 +22,13 @@ export type MarkUnreadWindowApi = {
     teamId: string | undefined,
   ): Promise<MarkedReadState>
 }
+
+export type ConversationReadWindowApi = {
+  agentMarkConversationRead(
+    sessionId: string,
+    seq: number,
+    teamId?: string,
+    /** The newest mark this device knows: a read never clears a later one. */
+    markVersion?: number,
+  ): Promise<MarkedReadState>
+}
