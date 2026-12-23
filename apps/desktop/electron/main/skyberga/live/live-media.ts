@@ -132,7 +132,7 @@ export async function connectMedia(
     }
     media.audio = audio
   }
-  let video: ReturnType<typeof createLiveVideo> | undefined
+  const shown: { video?: ReturnType<typeof createLiveVideo> } = {}
   const transport = await options.connect(config, signal, {
     audio(bytes) {
       try {
@@ -163,7 +163,9 @@ export async function connectMedia(
       const outcome = await options.tool(call)
 
       // The model reads the result with the last picture it got, so the new one goes first.
-      if (config.videoEnabled && !readTool(call.tool)) await video?.settled(AFTER_STEP_MS, signal)
+      if (config.videoEnabled && !readTool(call.tool)) {
+        await shown.video?.settled(AFTER_STEP_MS, signal)
+      }
 
       return outcome
     },
@@ -199,7 +201,7 @@ export async function connectMedia(
     options.now,
   )
 
-  video = pictures
+  shown.video = pictures
   media.clearVideo = () => pictures.clear()
 
   return () => {
