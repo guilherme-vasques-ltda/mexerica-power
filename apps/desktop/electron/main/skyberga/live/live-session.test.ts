@@ -18,7 +18,7 @@ const config: LiveConfig = {
 }
 const settle = () => new Promise<void>((resolve) => setTimeout(resolve, 10))
 
-async function rig(t: TestContext) {
+async function rig(t: TestContext, selected = config) {
   const calls = { opened: 0, closed: 0 }
   let consent = true
   const session = new SkybergaSessionController({
@@ -50,7 +50,7 @@ async function rig(t: TestContext) {
         },
       }
     },
-    openAudio: async () => assert.fail('no voice here'),
+    openAudio: async () => ({ mute() {}, interrupt: async () => {}, close() {} }) as never,
     capture: async () => null,
     tool: async () => ({ ok: true }),
     cancelTools() {},
@@ -64,7 +64,7 @@ async function rig(t: TestContext) {
   })
   await session.command(owner, { type: 'start', conversationId: owner.conversationId })
   const { sessionId, generation } = session.grant()!
-  const started = await live.command({ type: 'startLive', sessionId, generation, config })
+  const started = await live.command({ type: 'startLive', sessionId, generation, config: selected })
 
   assert.equal(started.ok, true)
 
@@ -73,6 +73,11 @@ async function rig(t: TestContext) {
     work,
     calls,
     state: () => live.snapshot()?.broadcast.state,
+    comesBack: () => {
+      const broadcast = live.snapshot()?.broadcast
+
+      return broadcast?.state === 'live_paused' ? (broadcast.comesBack ?? null) : null
+    },
     scope: () => ({
       sessionId: session.grant()!.sessionId,
       generation: session.grant()!.generation,
@@ -146,4 +151,62 @@ test('consent taken back during the pause keeps Live closed', async (t) => {
   await settle()
   assert.equal(r.calls.opened, 1)
   assert.equal(r.live.snapshot()?.broadcast.pausedReason, 'consent_revoked')
+})
+
+test('the pause says whether Continue brings Live back, and that is what happens', async (t) => {
+  for (const [before, back] of [
+    [null, true],
+    ['user_interrupted', true],
+    ['cost_cap', false],
+    ['provider_disconnected', false],
+    ['secure_input', false],
+    ['protected_app', false],
+  ] as const) {
+    const r = await rig(t)
+
+    if (before) r.live.suspend(before)
+    r.work.pause()
+    await settle()
+    assert.equal(r.comesBack(), back ? 'screen' : null, String(before))
+    assert.equal(await r.work.resume(), true)
+    await settle()
+    assert.equal(r.live.snapshot()?.broadcast.active, back, String(before))
+    assert.equal(r.comesBack(), null)
+  }
+})
+
+test('only what comes back is named: a muted microphone stays muted', async (t) => {
+  const both = { ...config, voiceEnabled: true }
+  const open = await rig(t, both)
+
+  open.work.pause()
+  await settle()
+  assert.equal(open.comesBack(), 'both')
+
+  const muted = await rig(t, both)
+
+  assert.equal((await muted.live.command({ ...muted.scope(), type: 'muteMic' })).ok, true)
+  muted.work.pause()
+  await settle()
+  assert.equal(muted.comesBack(), 'screen')
+  assert.equal(await muted.work.resume(), true)
+  await settle()
+  const broadcast = muted.live.snapshot()?.broadcast
+
+  assert.equal(broadcast?.micLive, false)
+  assert.equal(broadcast?.screenLive, true)
+})
+
+test('a muted Live with no screen stays muted after Continue, and opens nothing', async (t) => {
+  const r = await rig(t, { ...config, voiceEnabled: true, videoEnabled: false, maxFps: 0 })
+
+  assert.equal((await r.live.command({ ...r.scope(), type: 'muteMic' })).ok, true)
+  r.live.suspend('user_interrupted')
+  r.work.pause()
+  await settle()
+  assert.equal(r.comesBack(), null)
+  assert.equal(await r.work.resume(), true)
+  await settle()
+  assert.equal(r.calls.opened, 1)
+  assert.equal(r.live.snapshot()?.broadcast.pausedReason, 'mic_muted')
 })

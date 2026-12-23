@@ -174,6 +174,34 @@ test('a new pause wins over a Continue that is still waiting', async () => {
   assert.equal(r.work.paused(), true)
 })
 
+test('a pause from the panel or the keyboard also wins over a Continue that is still waiting', async () => {
+  for (const by of ['panel', 'escape'] as const) {
+    const gone: ((ok: boolean) => void)[] = []
+    const r = await rig({ interrupt: () => new Promise((resolve) => gone.push(resolve)) })
+
+    r.work.pause()
+    const resumed = r.work.resume()
+
+    if (by === 'panel')
+      void r.controller.command(owner, {
+        type: 'pause',
+        sessionId: r.controller.grant()!.sessionId,
+        generation: r.controller.grant()!.generation,
+      })
+    else
+      r.controller.handleGuardEvent({
+        type: 'escape',
+        timestamp: 1,
+        source: 'eventTap',
+        sessionId: r.controller.grant()!.sessionId,
+        generation: r.controller.grant()!.generation,
+      })
+    for (const settle of gone) settle(true)
+    assert.equal(await resumed, false, by)
+    assert.equal(r.work.paused(), true, by)
+  }
+})
+
 test('a password field in focus keeps it paused', async () => {
   let reason: PauseReason | null = null
   const r = await rig({ blockingReason: () => reason }, 20)

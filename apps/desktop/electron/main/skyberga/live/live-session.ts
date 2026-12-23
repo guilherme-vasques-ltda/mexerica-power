@@ -5,7 +5,7 @@ import type { createLiveController } from './live-controller.ts'
 
 type Live = Pick<
   ReturnType<typeof createLiveController>,
-  'snapshot' | 'suspend' | 'sync' | 'resume'
+  'snapshot' | 'suspend' | 'sync' | 'hold' | 'release'
 >
 
 const reasonOf = (
@@ -22,27 +22,21 @@ const reasonOf = (
  * session's own pause is what took it off the air, never after a pause Live had by itself.
  */
 export function followSession(live: Live) {
-  let held: LivePauseReason | null = null
-
   return (snapshot: SessionSnapshot) => {
-    if (snapshot.state === 'paused_human') {
-      const before = live.snapshot()?.broadcast
-      const reason = reasonOf(snapshot)
+    const before = live.snapshot()?.broadcast
+    const paused = snapshot.state === 'paused_human'
 
-      if (before && before.state !== 'live_off' && before.state !== 'live_paused') held = reason
-      // Escape reaches Live first: it is the same pause, seen from the other side.
-      else if (before?.pausedReason === 'user_interrupted') held = 'user_interrupted'
-      live.suspend(reason)
-    } else if (snapshot.state === 'stopped') {
-      held = null
-      live.suspend('consent_revoked')
-    }
+    if (paused) live.suspend(reasonOf(snapshot))
+    else if (snapshot.state === 'stopped') live.suspend('consent_revoked')
     live.sync(snapshot.state === 'stopped' ? null : snapshot)
-    if (held && snapshot.state === 'idle') {
-      const reason = held
-
-      held = null
-      live.resume(reason)
-    }
+    // Escape reaches Live first: it is the same pause, seen from the other side.
+    if (
+      paused &&
+      before &&
+      before.state !== 'live_off' &&
+      (before.state !== 'live_paused' || before.pausedReason === 'user_interrupted')
+    )
+      live.hold()
+    if (snapshot.state === 'idle') live.release()
   }
 }
