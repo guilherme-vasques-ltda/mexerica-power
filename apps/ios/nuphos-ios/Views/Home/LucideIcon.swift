@@ -157,7 +157,7 @@ struct DesignLabel: View {
         self.symbol = systemImage
     }
     @_disfavoredOverload
-    init(_ title: String, systemImage: String) {
+    init(_ title: some StringProtocol, systemImage: String) {
         self.title = Text(title)
         self.symbol = systemImage
     }
@@ -175,7 +175,7 @@ struct DesignButton: View {
         self.title = Text(title); self.image = image; self.role = role; self.action = action
     }
     @_disfavoredOverload
-    init(_ title: String, image: String, role: ButtonRole? = nil, action: @escaping () -> Void) {
+    init(_ title: some StringProtocol, image: String, role: ButtonRole? = nil, action: @escaping () -> Void) {
         self.title = Text(title); self.image = image; self.role = role; self.action = action
     }
     var body: some View {
