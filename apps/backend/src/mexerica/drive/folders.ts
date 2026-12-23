@@ -9,12 +9,12 @@ import { storageFiles, storageSpaces } from '../bot-storage/store'
 import { trashFile } from '../bot-storage/trash'
 
 import { actorFor, denied, permissions } from './access'
-import { documents } from './storage'
+import { documents, readContent } from './storage'
 
 import type { SpaceAccess } from '../bot-storage/access'
 import type { BotStorageContext } from '../bot-storage/files'
 import type { StorageSpace } from '../bot-storage/types'
-import type { DriveScope } from './contract'
+import type { DriveInput, DriveScope } from './contract'
 import type { DocumentRow } from './storage'
 import type { Filter } from 'mongodb'
 
@@ -69,7 +69,16 @@ export async function keepDocumentFolder(row: DocumentRow, payerUserId: string, 
   const { teamId, scope } = row
   const ref = scope === 'personal' ? row.ownerId : scope === 'team' ? teamId : (row.ref ?? '')
 
-  await keepFolder(await ensureSpace({ teamId, kind: scope, ref, payerUserId }), folder)
+  // The document is already saved, so nothing here fails it. A space that exists keeps its payer.
+  try {
+    const space =
+      (await storageSpaces().findOne({ teamId, kind: scope, ref })) ??
+      (await ensureSpace({ teamId, kind: scope, ref, payerUserId }))
+
+    await keepFolder(space, folder)
+  } catch {
+    // The folder is only missing while empty; the next document or file in it brings it back.
+  }
 }
 
 /** The folder's documents, once the person may do `right` to every one of them. */
@@ -157,7 +166,17 @@ export async function renameFolder(access: SpaceAccess, from: string, to: string
     // The sequence fences an edit already on its way, which would bring the old folder back.
     await documents().updateMany(
       { ...documentsIn(space, from), _id: { $in: rows.map((row) => row._id) } },
-      [{ $set: { 'head.folder': renamed('$head.folder'), sequence: { $add: ['$sequence', 1] } } }],
+      [
+        {
+          $set: {
+            'head.folder': renamed('$head.folder'),
+            'head.formerFolders': {
+              $setUnion: [{ $ifNull: ['$head.formerFolders', []] }, ['$head.folder']],
+            },
+            sequence: { $add: ['$sequence', 1] },
+          },
+        },
+      ],
       { session },
     )
   })
@@ -195,6 +214,25 @@ export async function deleteFolder(ctx: BotStorageContext, access: SpaceAccess, 
   await storageSpaces().updateOne({ _id: space._id }, { $pull: { folders: under(folder) } })
 
   return { files: files.length, documents: rows.length }
+}
+
+/**
+ * An editor opened before a folder was renamed still names the old one. Its save stays in the
+ * renamed folder; a change of nothing but the folder is a person moving the document (MEP-1825).
+ * The saved revision keeps the old names: what was typed meanwhile still carries one.
+ */
+export async function savedBeforeRename(
+  ctx: BotStorageContext,
+  { teamId, head }: DocumentRow,
+  change: Omit<DriveInput, 'scope' | 'ref'>,
+) {
+  if (change.folder === head.folder || !head.formerFolders?.includes(change.folder)) return false
+
+  return (
+    change.title !== head.title ||
+    change.template !== head.template ||
+    change.content !== (await readContent(ctx, teamId, head))
+  )
 }
 
 /** The top folders that documents of the space are in. */

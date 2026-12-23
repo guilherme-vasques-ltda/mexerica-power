@@ -72,6 +72,16 @@ A scheduled automation can look at your own data first and wake the Bot only if 
 - **If a read fails:** the Bot is not woken. After 3 failures in a row the automation is paused, you get one notice, and the editor says it was paused; fix the check and turn the automation on again.
 - **Loops:** this kind of check is for scheduled automations (Triggers) only; Loops do not use it.
 
+### Notify only when there is news
+
+**Edit** has a switch, **Notify only when there is news**, one per automation and off by default. With it on, a run that finds nothing new since the earlier runs sends no notification and does not mark the conversation unread. It still ran: it counts as a good run and uses tokens as usual.
+
+- **The Bot has to say so.** Only when the Bot records "nothing new" with a one-line reason is the run quiet. If it does not, you are notified as usual.
+- **What always notifies you:** an error, the time limit, an approval request, a question or a plan waiting for you, and any run in which someone wrote to the Bot. In a Bot's chat, what the Bot posts stays there and notifies as usual.
+- **History:** **Edit** lists the latest five runs since the switch was turned on, as **Ran, with news**, **Ran, nothing new** (with the Bot's reason, which only the automation's owner sees) or **Did not finish**.
+- **With Check before waking:** the two add up. That check decides whether the Bot wakes at all; this switch decides whether a run that happened notifies you.
+- **Phones:** iPhone and Android follow the switch, but it is changed on Desktop. It is hidden when the server is too old to support it.
+
 ### Safety rules & limits
 
 - **Check the day before switching on (Desktop):** the confirmation you get when you switch an automation on from its card in the conversation names the next run with weekday, date, time and your time zone.

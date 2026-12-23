@@ -161,6 +161,7 @@ struct ProfileSheet: View {
                         }
                     }
                     NavigationLink("Authentication") { twoFactor }
+                    OutsideCheckLink()
                 }
                 .listRowBackground(Theme.surface)
             }

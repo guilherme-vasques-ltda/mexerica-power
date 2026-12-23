@@ -592,7 +592,7 @@ struct ConversationView: View {
         case .assistantText: 28
         case .user, .sending, .failed: 22
         case .timestamp: 14
-        case .reasoning, .tool, .toolRun, .work, .memory, .memoryRecall, .downloads: 14
+        case .reasoning, .tool, .toolRun, .work, .memory, .memoryRecall, .outsideSignals, .downloads: 14
         case .activity, .hint, .event: 18
         case .answered: 6
         case .channel: 0
@@ -679,6 +679,8 @@ struct ConversationView: View {
             MemoryPill(created: created, updated: updated)
         case .memoryRecall(_, let entries, let fetched):
             MemoryRecallPill(entries: entries, fetched: fetched)
+        case .outsideSignals(_, let parts):
+            OutsideSignalsRow(parts: parts)
         case .downloads(_, let groupId):
             TransferCard(groupId: groupId, fromUser: false, session: session)
                 .frame(maxWidth: .infinity, alignment: .leading)
