@@ -190,6 +190,7 @@ nonisolated enum LiveCallWords {
         case "server": String(localized: "The server is restarting. Call again in a moment.")
         case "consent": String(localized: "Voice is off for this account now.")
         case "connection": String(localized: "The provider's connection reached its time limit. Call again.")
+        case "lost": String(localized: "The connection to the voice service was lost and could not be restored. Call again.")
         case "audio": String(localized: "Could not open the microphone.")
         case "playback", "protocol": String(localized: "The call was cut off.")
         case "unreachable": String(localized: "Could not connect the call. Try again.")

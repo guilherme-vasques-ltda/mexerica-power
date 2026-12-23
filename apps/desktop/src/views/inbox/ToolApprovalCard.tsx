@@ -1,10 +1,12 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { ShieldCheck } from 'lucide-react'
+import { api } from '../../api'
 import { ApprovalReplyStatus } from '../../components/channels/ApprovalReplyStatus'
 import { useToolApproval } from '../../components/channels/useToolApproval'
 import { ToolApprovalDetails } from '../../components/channels/ToolApprovalDetails'
 import { Button } from '../../components/ui/button'
-import { t } from '../../i18n'
+import { locale, t } from '../../i18n'
+import { ApprovalExplain } from '../../mexerica/approval-explain/ApprovalExplain'
 
 import { QuestionSource } from './QuestionRail'
 
@@ -32,6 +34,7 @@ export function ToolApprovalCard({
     teamId,
     request.approvalWaitId,
   )
+  const waitId = request.approvalWaitId
   const sent = reply.sending || reply.result?.ok
 
   return (
@@ -52,6 +55,13 @@ export function ToolApprovalCard({
           <span className="min-w-0 break-words">{request.question}</span>
         </h1>
         <ToolApprovalDetails description={request.body} input={request.input} risk={request.risk} />
+        {request.approvalExplainable && waitId && !reply.result?.ok && (
+          <ApprovalExplain
+            onAsk={() =>
+              api.agentExplainToolApproval(conversation.sessionId, waitId, teamId, locale)
+            }
+          />
+        )}
         <ApprovalReplyStatus timedOut={request.approvalTimedOut} {...reply} />
         {!reply.result?.ok && (
           <div className="mt-4 flex flex-wrap items-center gap-2">

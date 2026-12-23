@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_notices_title">Для тебе</string>
+    <string name="mexerica_notices_load_failed">Не вдалося завантажити ваші повідомлення.</string>
+    <string name="mexerica_notices_save_failed">Не вдалося зберегти</string>
+    <string name="mexerica_notices_rules_full">Досягнуто ліміту правил. Скасуй одне в розділі «Чого навчилася Berga».</string>
+    <string name="mexerica_notices_learned_now">Berga навчилася з твоїх відповідей</string>
+    <string name="mexerica_notices_undo">Скасувати</string>
+    <string name="mexerica_notices_dismiss">Відхилити</string>
+    <string name="mexerica_notices_urgent">Терміново</string>
+    <string name="mexerica_notices_sooner">Раніше</string>
+    <string name="mexerica_notices_later">Пізніше</string>
+    <string name="mexerica_notices_not_needed">Не було потреби</string>
+    <string name="mexerica_notices_twice">Двічі поспіль: %1$s</string>
+    <string name="mexerica_notices_effect_sooner">З’являється одразу</string>
+    <string name="mexerica_notices_effect_later">Потрапляє до щоденного підсумку</string>
+    <string name="mexerica_notices_effect_never">Не з’являється</string>
+    <string name="mexerica_notices_kept">Збережено для щоденного підсумку</string>
+    <string name="mexerica_notices_learned">Чого навчилася Berga</string>
+    <string name="mexerica_notices_learned_help">Дві однакові відповіді поспіль стають правилом. Його можна скасувати тут.</string>
+    <string name="mexerica_notices_learned_none">Поки що нічого.</string>
+    <string name="mexerica_notices_held">Зараз притримано: %1$d</string>
+    <string name="mexerica_notices_mail">Електронна пошта</string>
+    <string name="mexerica_notices_meetings">Зустрічі</string>
+    <string name="mexerica_notices_pull">Pull request розблоковано</string>
+    <string name="mexerica_notices_keep_daily">Залишити щоденним</string>
+    <string name="mexerica_notices_keep_daily_help">Підсумок надходить щодня, навіть непрочитаний.</string>
+    <string name="mexerica_notices_pace">Щоденний підсумок кожні %1$d днів, а останні залишаються непрочитаними.</string>
+</resources>

@@ -161,7 +161,7 @@ struct UIStreamReducer {
             let callId = event["toolCallId"]?.stringValue ?? ""
             updateTool(callId: callId) { part in
                 part.state = .approvalRequested
-                if let id = event["approvalId"]?.stringValue { part.approval = .init(id: id) }
+                if let id = event["approvalId"]?.stringValue { part.approval = .init(id: id, explainable: event["explainable"]?.boolValue == true) }
             }
             return .none
         case "tool-output-available":

@@ -5,7 +5,12 @@ import type { AgentProvider } from '../types/runtime.ts'
 import type { AgentCredentialSelection } from './agent-types.ts'
 import type { SessionConfigPick } from './session-config-types.ts'
 
-export type ToolApprovalIdentity = { waitId: string; resolutionId: string }
+export type ToolApprovalIdentity = {
+  waitId: string
+  resolutionId: string
+  /** Mexerica: how long the owner allows this same read, on a card that offers it. */
+  duration?: 'sevenDays'
+}
 
 export type ToolApprovalResult = {
   ok: boolean
@@ -24,7 +29,7 @@ export type AgentStartArgs = {
   attachmentScope?: string
   /** Mexerica (MEP-1447): one-time receipt for the PDF and WAV parts the person confirmed; never stored. */
   responsesAttachments?: SendMeta
-  noFreshReplay?: boolean
+  keepUnsent?: 'first' | 'turn'
   decisionReplyTo?: string
   streamId: string
   sessionId: string
@@ -53,6 +58,9 @@ export type AgentStartArgs = {
   /** The person's group in that project (Projects area); an older server ignores it. */
   mexericaProjectGroupId?: string
 }
+
+/** Mexerica (MEP-1830): a waiting action in plain words, and whether it can be asked for again. */
+export type ApprovalExplanation = { text: string; more: boolean }
 
 export type NativeCuaApprovalSummary = {
   tool: string
@@ -101,6 +109,13 @@ export type AgentDecisionApi = {
     requestId: string,
     teamId: string | undefined,
   ): Promise<{ ok: boolean }>
+  /** Mexerica (MEP-1830): the waiting action in plain words; it is never decided by this. */
+  agentExplainToolApproval(
+    sessionId: string,
+    waitId: string,
+    teamId: string | undefined,
+    locale: string,
+  ): Promise<ApprovalExplanation>
   agentAnswerDecision(
     sessionId: string,
     requestId: string,
@@ -118,4 +133,6 @@ export type DecisionAnswer = {
   answeredIn?: 'inbox'
   /** Mexerica: the earlier question whose answer Berga suggested and the person confirmed. */
   suggestedFrom?: string
+  /** Mexerica: the revision of the question it answers, as the card showed it. */
+  revision?: number
 }

@@ -34,6 +34,9 @@
     <string name="mexerica_whatsapp_send_ask">Pytaj mnie przed każdą wiadomością</string>
     <string name="mexerica_whatsapp_send_auto">Wysyłaj bez pytania</string>
     <string name="mexerica_whatsapp_retention_label">Przechowuj odebrane wiadomości przez</string>
+    <string name="mexerica_whatsapp_retention_unset">Jeszcze nie wybrano</string>
+    <string name="mexerica_whatsapp_retention_help">Po tym czasie wiadomości są też usuwane z komputera Bota.</string>
+    <string name="mexerica_whatsapp_retention_unset_help">Dopóki nie wybierzesz, wiadomości pozostają na komputerze Bota, ale znikają z aplikacji po 90 dniach.</string>
     <plurals name="mexerica_whatsapp_days">
         <item quantity="one">%1$d dzień</item>
         <item quantity="few">%1$d dni</item>
@@ -65,6 +68,7 @@
     <string name="mexerica_whatsapp_disconnect_title">Odłączyć WhatsApp?</string>
     <string name="mexerica_whatsapp_disconnect_body">Bot przestaje czytać i odpowiadać na ten numer.</string>
     <string name="mexerica_whatsapp_disconnect_stopped">Rozłączono tutaj. Jeśli telefon wciąż pokazuje urządzenie, usuń je w WhatsApp.</string>
+    <string name="mexerica_whatsapp_disconnect_content_left">Część danych WhatsApp nadal jest na komputerze bota. Aby ponownie spróbować je usunąć, połącz WhatsApp i rozłącz go jeszcze raz.</string>
     <string name="mexerica_whatsapp_error_unavailable">WhatsApp jest chwilowo niedostępny. Spróbuj później.</string>
     <string name="mexerica_whatsapp_error_failed">WhatsApp nie odpowiedział. Spróbuj ponownie.</string>
     <string name="mexerica_whatsapp_error_already_linked">Ten Bot ma już numer. Rozłącz go najpierw.</string>

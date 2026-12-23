@@ -4,7 +4,7 @@ import { ipcRenderer } from 'electron'
 import { withTranscriptTail } from '../agent/transcript-window.ts'
 
 import type { AgentProvider } from '../../src/types/runtime'
-import type { decideToolApproval } from '../agent/decisions.ts'
+import type { decideToolApproval, explainToolApproval, snoozeDecision } from '../agent/decisions.ts'
 import type { catalogApproval } from '../mexerica/mcp-catalog.ts'
 
 export const agentApi = {
@@ -24,14 +24,12 @@ export const agentApi = {
     ...[sessionId, toolId, teamId, decision, identity]: Parameters<typeof decideToolApproval>
   ) =>
     ipcRenderer.invoke('agent:decideToolApproval', sessionId, toolId, teamId, decision, identity),
-  agentSnoozeDecision: (
-    sessionId: string,
-    requestId: string,
-    teamId: string | undefined,
-    until: string | null,
-  ) => ipcRenderer.invoke('agent:snoozeDecision', sessionId, requestId, teamId, until),
+  agentSnoozeDecision: (...args: Parameters<typeof snoozeDecision>) =>
+    ipcRenderer.invoke('agent:snoozeDecision', ...args),
   agentExplainDecision: (sessionId: string, requestId: string, teamId: string | undefined) =>
     ipcRenderer.invoke('agent:explainDecision', sessionId, requestId, teamId),
+  agentExplainToolApproval: (...args: Parameters<typeof explainToolApproval>) =>
+    ipcRenderer.invoke('agent:explainToolApproval', ...args),
   agentAnswerDecision: (
     sessionId: string,
     requestId: string,

@@ -446,14 +446,14 @@ fi
 
 ligada="$work/receita-ligada"
 mkdir -p "$ligada/apps/backend/src" "$ligada/deploy/mexerica" "$ligada/deploy/compose"
-printf "const a = bool('MEXERICA_BERGA_AUTOPILOT_AUTO', true)\n" >"$ligada/apps/backend/src/c.ts"
-printf 'services:\n  backend:\n    environment:\n      MEXERICA_BERGA_AUTOPILOT_AUTO: ${MEXERICA_BERGA_AUTOPILOT_AUTO:-true}\n' >"$ligada/deploy/mexerica/docker-compose.override.yml"
-printf 'MEXERICA_BERGA_AUTOPILOT_AUTO=true\n' >"$ligada/deploy/mexerica/env.exemplo"
+printf "const a = bool('MEXERICA_VOICE_META_DICTATION_AUTHORIZED', true)\n" >"$ligada/apps/backend/src/c.ts"
+printf 'services:\n  backend:\n    environment:\n      MEXERICA_VOICE_META_DICTATION_AUTHORIZED: ${MEXERICA_VOICE_META_DICTATION_AUTHORIZED:-true}\n' >"$ligada/deploy/mexerica/docker-compose.override.yml"
+printf 'MEXERICA_VOICE_META_DICTATION_AUTHORIZED=true\n' >"$ligada/deploy/mexerica/env.exemplo"
 : >"$ligada/deploy/compose/docker-compose.yml"
 expect 1 "receita: uma flag que a receita deve subir desligada e vem ligada falha" bash "$flags" "$ligada"
-expect_output "receita: diz qual vem ligada" "receita liga por padrao: MEXERICA_BERGA_AUTOPILOT_AUTO"
-printf 'services:\n  backend:\n    environment:\n      MEXERICA_BERGA_AUTOPILOT_AUTO: ${MEXERICA_BERGA_AUTOPILOT_AUTO:-false}\n' >"$ligada/deploy/mexerica/docker-compose.override.yml"
-printf 'MEXERICA_BERGA_AUTOPILOT_AUTO=false\n' >"$ligada/deploy/mexerica/env.exemplo"
+expect_output "receita: diz qual vem ligada" "receita liga por padrao: MEXERICA_VOICE_META_DICTATION_AUTHORIZED"
+printf 'services:\n  backend:\n    environment:\n      MEXERICA_VOICE_META_DICTATION_AUTHORIZED: ${MEXERICA_VOICE_META_DICTATION_AUTHORIZED:-false}\n' >"$ligada/deploy/mexerica/docker-compose.override.yml"
+printf 'MEXERICA_VOICE_META_DICTATION_AUTHORIZED=false\n' >"$ligada/deploy/mexerica/env.exemplo"
 expect 0 "receita: desligada no override e no env.exemplo passa" bash "$flags" "$ligada"
 
 printf "const engine = bool('MEXERICA_ENGINE_ENABLED', false)\n" >>"$ligada/apps/backend/src/c.ts"
@@ -533,6 +533,9 @@ expect 0 "layers: repo stays within layer import ceilings" node "$root/scripts/c
 # ---- path case collision check -----------------------------------------------
 expect 0 "path-case: testes unitarios passam" node --test "$root/scripts/check-path-case.test.mjs"
 expect 0 "path-case: sem colisoes de caixa no repositorio" node "$root/scripts/check-path-case.mjs" "$root"
+
+# ---- database tests ----------------------------------------------------------
+expect 0 "db-tests: testes unitarios passam" node --test "$root/scripts/mexerica/db-tests.test.mjs"
 
 # ---- GitHub release drafts ---------------------------------------------------
 expect 0 "github-release: testes unitarios passam" node --test "$root/scripts/mexerica/github-release.test.mjs"

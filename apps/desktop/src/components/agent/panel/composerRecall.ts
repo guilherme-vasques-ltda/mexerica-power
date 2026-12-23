@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // What Esc and the arrow keys bring back into an empty composer: the message
 // you just sent or queued, or the ones you sent before.
 import { dispatchedDraft, waitingMessages } from './queuedAutoSend.ts'
@@ -20,9 +21,20 @@ function isOutput(part: Message['parts'][number]): boolean {
   )
 }
 
+/** Whether anything was said or done after the message at `index`, or someone else spoke. */
+export function answeredAfter(messages: Tab['messages'], index: number): boolean {
+  return messages
+    .slice(index + 1)
+    .some((message) => message.role === 'user' || message.parts.some(isOutput))
+}
+
 export type ComposerRecall = {
-  /** What Esc put back, once taken back; null when there is nothing to take back. */
-  retract: () => Promise<RetractedDraft | null> | null
+  /**
+   * What Esc put back, once taken back; null when there is nothing to take back.
+   * With `only`, it takes back that running turn or nothing, and a turn that
+   * had already answered keeps running.
+   */
+  retract: (only?: { turn: string }) => Promise<RetractedDraft | null> | null
   /** Your sent messages, oldest first. */
   history: string[]
 }
@@ -56,11 +68,8 @@ export function retractTarget(
   const index = tab.messages.findIndex((message) => message.id === draft?.id)
 
   if (!draft || index < 0 || draft.turnKind === 'plan-approval') return null
-  const after = tab.messages.slice(index + 1)
 
-  return after.some((message) => message.role === 'user' || message.parts.some(isOutput))
-    ? null
-    : { kind: 'turn', draft }
+  return answeredAfter(tab.messages, index) ? null : { kind: 'turn', draft }
 }
 
 /** Drop a taken-back message and the empty turn after it. */

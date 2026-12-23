@@ -11,9 +11,9 @@ import {
   eligibleBot,
   reasonOf,
   refuseStep,
+  reportedForOthers,
   scopeOf,
   stopTask,
-  voiceStepMayStart,
 } from '../dispatch-deps'
 import { hasStopped, isBusy, taskThreads } from '../dispatch-idle'
 import { ingestReport } from '../dispatch-report'
@@ -78,7 +78,6 @@ async function startAttempt(doc: BergaRequestDoc, step: Repeating, failed: strin
     throw refuseStep('You no longer belong to this team.')
   const bot = await eligibleBot(scopeOf(doc), step.botId, doc.originSessionId)
 
-  await voiceStepMayStart(doc, step.botId)
   // Counts against the Bot's monthly limits like any other run, on the machine the Task is on.
   const route = await bergaDispatchDeps.pickRoute(
     scopeOf(doc),
@@ -94,6 +93,7 @@ async function startAttempt(doc: BergaRequestDoc, step: Repeating, failed: strin
     targetSessionId: step.sessionId,
     messageId: `delegation-${step.sessionId}-attempt-${String(number)}`,
     prompt: attemptBrief(step, { number, max: step.until.maxAttempts, failed }),
+    ...(await reportedForOthers(doc)),
   })
 }
 

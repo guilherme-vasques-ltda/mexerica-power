@@ -385,16 +385,9 @@ for (const outcome of ['sent', 'failed'] as const) {
   })
 }
 
-test('the offline queue refuses a draft with a pending paste, as it refuses a file', async () => {
-  const queued: string[] = []
-  const pane = await pendingPaste({
-    sendBlocked: true,
-    onSendWhenOnline: async (text) => {
-      queued.push(text)
-
-      return true
-    },
-  })
+test('offline with a server that takes only text, a draft with a pending paste stays', async () => {
+  // The composer blocks the send here: only text can be kept (MEP-725).
+  const pane = await pendingPaste({ sendBlocked: true })
 
   try {
     pane.editor.textContent = 'later'
@@ -402,11 +395,10 @@ test('the offline queue refuses a draft with a pending paste, as it refuses a fi
 
     await act(async () => {
       pane.key('Enter')
-      pane.actions().submitOffline()
+      pane.actions().submit()
     })
     await act(async () => image.resolve(['/first.png']))
-    await act(async () => pane.actions().submitOffline())
-    assert.deepEqual(queued, [])
+    await act(async () => pane.actions().submit())
     assert.deepEqual(pane.sent, [])
     assert.match(pane.editor.textContent ?? '', /^later Image #1/)
   } finally {

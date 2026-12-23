@@ -18,6 +18,10 @@ struct MexericaWhatsappCard: View {
                     .accessibilityIdentifier("bot-details-whatsapp")
                 }
                 .buttonStyle(.plain)
+                .padding(.top, 16)
+            } else {
+                // An empty view runs no task, so this stands in until the server answers.
+                Color.clear.frame(height: 0)
             }
         }
         .task(id: "\(LaunchCache.accountKey(session.token ?? ""))|\(bot.sessionId)|\(bot.ownsChat)") {

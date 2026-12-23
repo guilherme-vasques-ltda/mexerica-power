@@ -23,8 +23,6 @@ type ToolCall = { toolCallId: string; title: string; rawInput?: unknown }
 const always = { optionId: 'allow-always', name: 'Always allow', kind: 'allow_always' }
 
 type Ask = {
-  /** The conversation is held as started from a live call; a function stands for the read of it. */
-  held?: boolean | (() => Promise<boolean>)
   offered?: typeof options
   /** The option the person's answer names, when it names one. */
   chosen?: string
@@ -34,7 +32,7 @@ function ask(
   toolCall: ToolCall,
   mode: { fullAccess: boolean; headless?: boolean },
   read: boolean,
-  { held = false, offered = options, chosen }: Ask = {},
+  { offered = options, chosen }: Ask = {},
 ) {
   const frames: Record<string, unknown>[] = []
   const waits: string[] = []
@@ -71,7 +69,6 @@ function ask(
     },
     {
       turnRead: async () => read,
-      held: typeof held === 'function' ? held : async () => held,
       bridge: deps,
     },
   )
@@ -115,84 +112,50 @@ describe('a call the person decides themselves gets no standing answer', () => {
   const card = (frames: Record<string, unknown>[]) =>
     frames.find((frame) => frame.type === 'tool-approval-request')?.options
 
-  test.each([
-    ['after a plugin read', true, false],
-    ['in a conversation held as started from a live call', false, true],
-    ['in a conversation that cannot be told to be held or not', false, 'unreadable'],
-  ] as const)('%s: the card offers once or refuse, in Full Access too', async (_, read, held) => {
-    const h = ask(native, { fullAccess: true }, read, {
-      held: held === 'unreadable' ? () => Promise.reject(new Error('unavailable')) : held,
-      offered,
-    })
+  test('after a plugin read the card offers once or refuse, in Full Access too', async () => {
+    const h = ask(native, { fullAccess: true }, true, { offered })
 
     expect(await h.outcome).toEqual({ outcome: { outcome: 'selected', optionId: 'allow-once' } })
     expect(h.waits).toEqual(['call-1'])
     expect(card(h.frames)).toEqual(options)
   })
 
-  test.each([
-    ['after a plugin read', true, false],
-    ['in a held conversation', false, true],
-  ] as const)('%s: "always allow", chosen or forged, is a refusal', async (_, read, held) => {
-    const h = ask(native, { fullAccess: true }, read, { held, offered, chosen: 'allow-always' })
+  test('after a plugin read "always allow", chosen or forged, is a refusal', async () => {
+    const h = ask(native, { fullAccess: true }, true, { offered, chosen: 'allow-always' })
 
     // Not run: the turn is told the call was not allowed.
     expect(await h.outcome).toEqual({ outcome: { outcome: 'cancelled' } })
   })
 
   test('a runtime that only offers "always allow" is left with the refusal', async () => {
-    const h = ask(native, { fullAccess: true }, false, {
-      held: true,
-      offered: [always, options[1]!],
-    })
+    const h = ask(native, { fullAccess: true }, true, { offered: [always, options[1]!] })
 
     // Not run: the turn is told the call was not allowed.
     expect(await h.outcome).toEqual({ outcome: { outcome: 'cancelled' } })
-    const none = ask(native, { fullAccess: true }, false, { held: true, offered: [always] })
+    const none = ask(native, { fullAccess: true }, true, { offered: [always] })
 
     expect(await none.outcome).toEqual({ outcome: { outcome: 'cancelled' } })
     expect(none.waits).toEqual([])
   })
 
-  test('a held conversation asks for the Mexerica tools too', async () => {
-    const h = ask(mexerica, { fullAccess: true }, false, { held: true, offered })
-
-    await h.outcome
-    expect(h.waits).toEqual(['call-2'])
-    expect(card(h.frames)).toEqual(options)
-  })
-
-  test("with no read and no hold nothing changes: the card is the runtime's, and a standing answer stands", async () => {
+  test("with no read nothing changes: the card is the runtime's, and a standing answer stands", async () => {
     const h = ask(native, { fullAccess: false }, false, { offered, chosen: 'allow-always' })
 
     expect(await h.outcome).toEqual({ outcome: { outcome: 'selected', optionId: 'allow-always' } })
     expect(card(h.frames)).toEqual(offered)
   })
 
-  test('a held conversation is never the automatic turn that may answer where it was called', async () => {
+  test('an automatic turn answers the channel that woke it without asking', async () => {
     const post = {
       toolCallId: 'call-3',
       title: 'mcp__nuphos-tools__channel_post',
       rawInput: { channelId: 'woke-1', text: 'done' },
     }
-    const woken = { fullAccess: false, headless: true }
-    // Not held: the channel that woke the turn is answered without asking, as before.
-    const free = ask(post, woken, false)
+    const free = ask(post, { fullAccess: false, headless: true }, false)
 
     await free.outcome
     expect(free.waits).toEqual([])
     expect(free.frames.some((frame) => frame.type === 'tool-approval-request')).toBe(false)
-    // Held: the same call is asked, with once or refuse.
-    const h = ask(post, woken, false, { held: true, offered })
-
-    expect(await h.outcome).toEqual({ outcome: { outcome: 'selected', optionId: 'allow-once' } })
-    expect(h.waits).toEqual(['call-3'])
-    expect(card(h.frames)).toEqual(options)
-    // And a call with a deadline and no channel, as a turn started from a call has.
-    const said = ask(native, { fullAccess: true, headless: true }, false, { held: true, offered })
-
-    await said.outcome
-    expect(said.waits).toEqual(['call-1'])
   })
 
   test('after a plugin read a Mexerica tool gets no standing answer either, and Full Access still answers for it', async () => {

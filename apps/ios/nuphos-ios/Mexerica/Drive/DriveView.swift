@@ -135,9 +135,6 @@ struct MexericaDriveView: View {
             .disabled(busy)
         }
         Section {
-            if inTrash {
-                Text("Files in the trash still take up space. Restore them or delete them for good.").font(.caption).foregroundStyle(.secondary)
-            }
             if !place.folder.isEmpty {
                 Button { go(Place(scope: place.scope, shown: place.shown, folder: botPathParent(place.folder))) } label: {
                     Label { Text("Back") } icon: { Image(systemName: "chevron.backward") }

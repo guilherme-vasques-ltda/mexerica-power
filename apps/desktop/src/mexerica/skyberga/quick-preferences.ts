@@ -6,7 +6,9 @@ export type SkybergaQuickSettings = {
   ink: boolean
   instant: boolean
   instantInShow: boolean
+  /** Blocks Live. The voice on this Mac is `voiceLocal`. */
   voiceLocalOnly: boolean
+  voiceLocal: boolean
   voiceContinuous: boolean
   wakeWord: string
   verify: boolean
@@ -24,6 +26,7 @@ const DISABLED_QUICK_SETTINGS: Readonly<SkybergaQuickSettings> = Object.freeze({
   instant: false,
   instantInShow: false,
   voiceLocalOnly: false,
+  voiceLocal: false,
   voiceContinuous: false,
   wakeWord: DEFAULT_WAKE_WORD,
   verify: false,
@@ -36,6 +39,7 @@ export const DEFAULT_QUICK_SETTINGS = Object.freeze({
   enabled: true,
   ink: true,
   instant: true,
+  voiceLocal: true,
 })
 
 export const QUICK_BOOLEAN_FIELDS = [
@@ -44,6 +48,7 @@ export const QUICK_BOOLEAN_FIELDS = [
   'instant',
   'instantInShow',
   'voiceLocalOnly',
+  'voiceLocal',
   'voiceContinuous',
   'verify',
   'verifyRetryOnce',
@@ -55,6 +60,7 @@ export const QUICK_CHILD_BOOLEAN_FIELDS = [
   'instant',
   'instantInShow',
   'voiceLocalOnly',
+  'voiceLocal',
   'voiceContinuous',
   'verify',
   'verifyRetryOnce',
@@ -162,7 +168,8 @@ export function effectiveQuickSettings(state: {
     instant: raw.instant,
     instantInShow: raw.instant && raw.instantInShow,
     voiceLocalOnly: raw.voiceLocalOnly,
-    voiceContinuous: raw.voiceContinuous,
+    voiceLocal: raw.voiceLocal,
+    voiceContinuous: raw.voiceLocal && raw.voiceContinuous,
     wakeWord: raw.wakeWord,
     verify: raw.verify,
     verifyRetryOnce: raw.verify && raw.verifyRetryOnce,

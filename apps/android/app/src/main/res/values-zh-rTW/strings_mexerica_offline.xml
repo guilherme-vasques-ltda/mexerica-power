@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_offline_queued">在此裝置排隊</string>
+    <string name="mexerica_offline_waiting">等待連線</string>
+    <string name="mexerica_offline_unconfirmed">傳送尚未確認</string>
+    <string name="mexerica_offline_not_sent">訊息未傳送</string>
+    <string name="mexerica_offline_try_now">立即嘗試</string>
+</resources>

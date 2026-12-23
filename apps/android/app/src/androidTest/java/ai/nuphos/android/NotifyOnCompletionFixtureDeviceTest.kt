@@ -160,8 +160,9 @@ class NotifyOnCompletionFixtureDeviceTest {
         }
         compose.setContent {
             val base = LocalContext.current
+            val configuration = LocalConfiguration.current
             val context = remember {
-                base.createConfigurationContext(Configuration(base.resources.configuration).apply {
+                base.createConfigurationContext(Configuration(configuration).apply {
                     setLocale(Locale.forLanguageTag("pt-BR"))
                 })
             }

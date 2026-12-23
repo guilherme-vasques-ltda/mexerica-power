@@ -28,7 +28,7 @@ export async function admitComputerWaitRequest(
     body.messages.length !== 1 ||
     body.messages[0]?.role !== 'user' ||
     body.resume ||
-    body.clientMessageId ||
+    body.sendOnce ||
     body.resumeReason ||
     body.continueAfterInterruption ||
     body.decisionReplyTo

@@ -16,6 +16,7 @@ import type {
 } from '../../shared/mexerica/mark-unread'
 import type { RewindWindowApi } from '../../shared/mexerica/rewind'
 import type { AutoCompactionWindowApi } from '../../shared/mexerica/auto-compaction'
+import type { ReplySuggestionsWindowApi } from '../../shared/mexerica/reply-suggestions'
 import type { UsageSpikeWindowApi } from '../../shared/mexerica/usage-spike'
 import type { ResponseStyleWindowApi } from '../../shared/mexerica/response-style'
 import type { InstructionReviewWindowApi } from '../../shared/mexerica/instruction-review'
@@ -30,6 +31,7 @@ import type {
   MessageSearchParams,
 } from '../../shared/mexerica/message-search'
 import type { MetaPdfWindowApi } from '../../shared/mexerica/meta-pdf'
+import type { BotInitiativeWindowApi } from '../../shared/mexerica/bot-initiative'
 import type { NoticeSilenceWindowApi } from '../../shared/mexerica/notice-silence'
 import type { PluginComponentsWindowApi } from '../../shared/mexerica/plugin-components'
 import type { AnyProjectOperation } from '../../shared/mexerica/project-folders'
@@ -47,6 +49,7 @@ import type { LocalRuntimeState } from '../api/device-types'
 import type { PersonalAreasWindowApi } from './areas/window-api'
 import type { BergaOperation, BergaResponse } from './berga/contract'
 import type { BotTools, BotToolsOffer } from './bot-tools/client'
+import type { StatusRule } from './plan-status-approval/contract'
 import type { ChatConnectAnswer, ChatConnectAnswered } from './chat-connect/contract'
 import type {
   ChatSettingsCapabilities,
@@ -176,6 +179,7 @@ export type MexericaWindowApi = SealedWindowApi &
   ShowOnScreenWindowApi &
   ResourceMonitorApi &
   PersonalAreasWindowApi &
+  BotInitiativeWindowApi &
   NoticeSilenceWindowApi &
   CheckpointsWindowApi &
   TerminalKeyWindowApi &
@@ -188,6 +192,7 @@ export type MexericaWindowApi = SealedWindowApi &
   EquivalentModelsWindowApi &
   ModelCatalogWindowApi &
   AutoCompactionWindowApi &
+  ReplySuggestionsWindowApi &
   UsageSpikeWindowApi &
   ResponseStyleWindowApi &
   InstructionReviewWindowApi &
@@ -488,6 +493,8 @@ type MexericaBridge = AiBridge & {
   /** Null on a 404: the card is not shown. */
   mexericaBotTools(botId: string): Promise<BotTools | null>
   mexericaSaveBotTools(botId: string, tools: BotTools): Promise<BotTools>
+  mexericaPlanStatusRules(teamId: string, botId: string): Promise<StatusRule[]>
+  mexericaRevokePlanStatus(teamId: string, botId: string, id: string): Promise<boolean>
   mexericaReadFoundFile(teamId: string, file: FoundFile): Promise<Uint8Array<ArrayBuffer> | null>
   mexericaSearchMemories(teamId: string, query: string): Promise<MemorySearchIpcResponse>
   /** Forwards a GET or PUT under the packs route; a refusal comes back as its status. */

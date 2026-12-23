@@ -2,16 +2,17 @@
 import { agentConversations } from '@/lib/agent/db/shared'
 import { takeTurnQueue } from '@/lib/agent/pending-queue'
 import { undelivered } from '@/mexerica/queue-delivery/deliver'
+import { pauseOfNote } from '@/mexerica/turn-pause/actor'
 import { pauseGate } from '@/mexerica/turn-pause/admission'
 
 import type { PendingUserMessage } from '@/lib/agent/pending-messages'
 
 /**
  * What counts as the owner's own typed request. Authority comes only from what the server itself
- * authenticated: a send from a signed-in app, by the conversation's owner, alone in its turn. A
- * message that reached the conversation any other way (said in a live call, sent through MCP,
- * left in the queue) is stored as the person's, but is never that: joined to a typed send it takes
- * the turn's stamp away, and it never counts as the owner writing again.
+ * authenticated: a send from a signed-in app, typed or said in a live call, by the conversation's
+ * owner, alone in its turn. A message that reached the conversation any other way (sent through MCP,
+ * typed and left in the queue) is stored as the person's, but is never that: joined to a typed send
+ * it takes the turn's stamp away, and it never counts as the owner writing again.
  */
 
 type Typed = { ownerTypedAt?: Date }
@@ -117,6 +118,7 @@ type Turn = {
   isolatedAutomation?: boolean
   run?: { channelWoken?: boolean }
   endpoint?: { provider?: string }
+  messages?: readonly { id: string }[]
 }
 
 /** A send the server authenticated as typed by the conversation's owner in a signed-in app. */
@@ -131,11 +133,12 @@ export const typedByOwner = (turn: Turn) =>
  * What a starting turn takes from the queue. The owner's typed request takes nothing: what waits
  * there came in another way (a live call, MCP) and runs after it, in arrival order, as a turn of
  * its own that the queue starts when this one ends. So the typed request keeps its stamp, and
- * nothing that waited is lost or answered twice. A chat's wake of the built-in AI takes nothing
- * either: only alone may it answer there. Any other turn folds its sender's messages in.
+ * nothing that waited is lost or answered twice. A chat's wake of the built-in AI, or the Continue
+ * of one that paused, takes nothing either: only alone may it answer there. Any other turn folds its sender's messages in.
  */
 export async function turnQueue(turn: Turn, actorUserId: string): Promise<PendingUserMessage[]> {
-  const engineWake = turn.run?.channelWoken && turn.endpoint?.provider === 'mexerica-engine'
+  const wake = turn.run?.channelWoken || pauseOfNote(turn.messages?.at(-1)?.id ?? '') !== null
+  const engineWake = wake && turn.endpoint?.provider === 'mexerica-engine'
 
   if (turn.isolatedAutomation || typedByOwner(turn) || engineWake) return []
   const paused = await pauseGate(turn.sessionId)

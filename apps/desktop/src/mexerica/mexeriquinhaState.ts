@@ -10,12 +10,16 @@ export type MexeriquinhaState = 'erro' | 'precisa-resposta' | 'trabalhando' | 'd
  * chat row shows its error indicator (`chatRowIndicator`), so a row never shows an alert beside
  * a calm face: a failed or resume-failed phase, a stopped one, and any runtime state other than
  * idle or dormant outside a turn (disconnected, interrupted, a dropped turn, unknown…).
+ *
+ * `requestPending` is the prompt in flight, not a question. The person is waited on only by a
+ * registered request they answer: a client tool runs on its own.
  */
 export function mexeriquinhaState(snapshot: RuntimeExecution | undefined): MexeriquinhaState {
   if (!snapshot) return 'livre'
   if (failureOf(snapshot) !== undefined || chatRowIndicator(snapshot, false) === 'error')
     return 'erro'
-  if (snapshot.requestPending || (snapshot.requests?.length ?? 0) > 0) return 'precisa-resposta'
+  if (snapshot.requests?.some((request) => request.kind !== 'client-tool'))
+    return 'precisa-resposta'
   if (runtimeTurnActive(snapshot)) return 'trabalhando'
   if (snapshot.state === 'dormant') return 'dormindo'
 

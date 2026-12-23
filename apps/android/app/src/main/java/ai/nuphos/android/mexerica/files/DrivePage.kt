@@ -169,7 +169,6 @@ private fun DriveFolder(
         }
         transfers.refused?.let { RefusalNote(R.string.mexerica_files_upload_failed, it) }
     }
-    if (inTrash) Text(stringResource(R.string.mexerica_files_trash_note), style = MaterialTheme.typography.bodySmall)
     if (place.folder.isNotEmpty()) TextButton(onClick = { onFolder(parentOf(place.folder)) }, modifier = Modifier.testTag("mexerica-drive-up")) {
         Text(stringResource(R.string.mexerica_files_back) + " · " + drivePath(context, place.folder))
     }

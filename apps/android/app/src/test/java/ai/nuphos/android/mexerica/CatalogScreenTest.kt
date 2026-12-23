@@ -197,6 +197,15 @@ class CatalogScreenTest {
         }
     }
 
+    @Test fun aLogoDisappearsOnlyOnTheThemeTheServerNames() {
+        val at = "https://api.example.test/composio-catalog/logos/intercom"
+        for (dark in listOf(true, false)) {
+            assertEquals(dark, CatalogScreenContract.logoDisappears("$at?v=1&tone=dark", dark))
+            assertEquals(!dark, CatalogScreenContract.logoDisappears("$at?v=1&tone=light", dark))
+        }
+        for (older in listOf(at, "$at?v=1", "$at?v=tone%3Ddark")) assertFalse(CatalogScreenContract.logoDisappears(older, true))
+    }
+
     @Test fun aLogoThatIsNotHttpsIsNotKept() {
         val parsed = CatalogScreenContract.parsePage(json("""{"items":[
             {"slug":"a","name":"A","description":"","logoUrl":"http://x.example/a.png","authState":"composio_managed"},

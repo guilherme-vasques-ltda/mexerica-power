@@ -17,6 +17,7 @@ import { pendingCollections } from './catalog'
 import { runJob } from './executor'
 import { teamBoxes, teamRuntimes } from './machines'
 import { accountParent, teamParent } from './parents'
+import { countPendingRows } from './pending-rows'
 import { BLOCKED, ensureJob, jobId, jobs } from './store'
 import { teamContent, teamIdentity, teamPush } from './team-domains'
 import { tracesDomain } from './traces'
@@ -82,9 +83,16 @@ async function due(now: Date) {
   return found
 }
 
-/** Counts what each domain would erase for each due team and account, and writes nothing. */
+/**
+ * Counts what each domain would erase for each due team and account, and writes nothing.
+ * `pending` counts the rows no domain erases yet.
+ */
 export async function dryRunOriginErasure(now = new Date(), domains = ORIGIN_DOMAINS) {
-  const report: { job: string; counts: Record<string, Record<string, number>> }[] = []
+  const report: {
+    job: string
+    counts: Record<string, Record<string, number>>
+    pending: Record<string, number>
+  }[] = []
 
   for (const { kind, id, generation } of await due(now)) {
     const target: Target = {
@@ -98,7 +106,7 @@ export async function dryRunOriginErasure(now = new Date(), domains = ORIGIN_DOM
 
     for (const domain of planFor(kind, domains).domains)
       counts[domain.name] = (await domain.discover(target)).counts
-    report.push({ job: target.jobId, counts })
+    report.push({ job: target.jobId, counts, pending: await countPendingRows(target) })
   }
 
   return report
