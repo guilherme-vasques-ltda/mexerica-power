@@ -158,11 +158,16 @@ function withGateNote(text: string, outcome: { result?: { wakeNote?: string } })
   return note ? `${text}\n\n${note}` : text
 }
 
-/** A fire is the Trigger speaking, never the owner: shown and attributed as such. */
-export function triggerMetadata(trigger: AgentTrigger): MessageMetadata {
+/**
+ * A fire is the Trigger speaking, never the owner: shown and attributed as such. Mexerica: a delivery
+ * from outside is not only its owner's request; the schedule and the owner's own run are.
+ */
+export function triggerMetadata(
+  trigger: AgentTrigger,
+  runKind?: ConversationTriggerRunKind,
+): MessageMetadata {
   const triggerId = trigger._id!.toHexString()
-
-  return withAskedBy(
+  const metadata = withAskedBy(
     systemSender(
       `${TRIGGER_SENDER_PREFIX}${triggerId}`,
       trigger.name,
@@ -170,6 +175,10 @@ export function triggerMetadata(trigger: AgentTrigger): MessageMetadata {
     ),
     trigger.userId,
   )
+
+  return runKind === 'webhook' || runKind === 'event'
+    ? { ...metadata, askedByOthers: true }
+    : metadata
 }
 
 /**
@@ -206,7 +215,7 @@ export async function deliverToTargetSession(
     await postChannelMessage(target, {
       id: messageId,
       text,
-      metadata: triggerMetadata(trigger),
+      metadata: triggerMetadata(trigger, delivery.trigger.kind),
       ...(trigger.notifyMode === 'news' ? { newsOnly: true as const } : {}),
     })
     await recordTriggerRan(triggerId, runDeps(), delivery.scheduledFor)
@@ -239,7 +248,7 @@ export async function deliverToTargetSession(
       target,
       text,
       'agent.resource',
-      withTriggerEventSpans(triggerMetadata(trigger), delivery.outside),
+      withTriggerEventSpans(triggerMetadata(trigger, delivery.trigger.kind), delivery.outside),
     ),
   )
 }

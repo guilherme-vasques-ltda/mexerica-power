@@ -15,7 +15,12 @@ type TransitionExtra = {
   lastOutputStage?: string
   lastVerdict?: LoopVerdictRecord
   repair?: RepairState
+  askedByOthers?: true
 }
+
+/** On a run a person moves on: whether that person is not the workflow's creator. */
+export const movedBy = (run: WorkflowRun, userId?: string): { askedByOthers?: true } =>
+  userId && userId !== run.definitionSnapshot.createdBy ? { askedByOthers: true } : {}
 
 export function transitionUpdate(
   state: RunState,
@@ -48,6 +53,7 @@ export function transitionUpdate(
     ...(extra.lastOutputStage === undefined ? {} : { lastOutputStage: extra.lastOutputStage }),
     ...(extra.lastVerdict === undefined ? {} : { lastVerdict: extra.lastVerdict }),
     ...(extra.repair === undefined ? {} : { repair: extra.repair }),
+    ...(extra.askedByOthers ? { askedByOthers: true } : {}),
   }
   const unset: Record<string, ''> = {}
 
