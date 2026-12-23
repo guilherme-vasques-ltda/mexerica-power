@@ -1,5 +1,5 @@
 // Reply suggestions in a person's private chat with their own Bot (MEP-1770), written by an AI the
-// person connected on their own computer, their plan or their key: the Bot's own when it can, else
+// person connected with a key on their own computer, never a subscription plan: the Bot's own when it can, else
 // another of theirs. Never Mexerica's account, nor a teammate's.
 // Asked for by an app that has the chat open, after the Bot's message is already there.
 import { getConversationBySessionId } from '@/lib/agent/db'
@@ -13,8 +13,9 @@ import {
 } from '@/lib/claude-code-preview/local-runtime-catalog'
 import { storedPick } from '@/lib/claude-code-preview/session-config-options'
 import { logEvent } from '@/lib/observability'
+import { ENGINE } from '@/mexerica/engine/report'
 import { oneToOneChat } from '@/mexerica/one-to-one-chat'
-import { answersWithoutTools, ownAiAnswer } from '@/mexerica/own-ai-answer'
+import { ownAiAnswer } from '@/mexerica/own-ai-answer'
 import { reserveKeyCheck } from '@/mexerica/voice/key-store'
 
 import { usableReplies } from './filter'
@@ -37,12 +38,12 @@ type Ask = { userId: string; channelId: string; messageId: string }
 type Bot = AgentConversation & { teamId: string }
 type Newest = { id: string; from: ReplyLine['from'] | undefined; lines: ReplyLine[] }
 
-/** The person's own AI on their own computer; one a teammate lends or Mexerica pays for is not. */
+/** The AI the person connected with a key on their own computer; a plan, or one a teammate lends or Mexerica pays for is not. */
 const ownAi = ({ local, provider }: LocalRuntimeInstance, userId: string) =>
   local.ownerUserId === userId &&
   !local.shared &&
   local.engine?.kind !== 'managed' &&
-  answersWithoutTools(provider)
+  provider === ENGINE
 
 /** Whether any AI the person connected can write suggestions, for the switch's own note. */
 export async function replyAi(
