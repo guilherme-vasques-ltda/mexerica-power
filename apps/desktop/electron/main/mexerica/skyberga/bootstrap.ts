@@ -379,6 +379,7 @@ export function startSkyberga({ stopLive }: { stopLive?: () => void } = {}) {
         await Promise.allSettled([pending, driver.close()])
       } finally {
         core.work.dispose()
+        await core.chrome.settled()
         runtime.dispose()
       }
     },
