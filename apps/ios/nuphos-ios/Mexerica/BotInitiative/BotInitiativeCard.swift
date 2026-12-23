@@ -18,6 +18,10 @@ struct BotInitiativeCard: View {
                         Button("Try again") { Task { await model.load() } }.font(.subheadline)
                     }
                 }
+                .padding(.top, 16)
+            } else {
+                // An empty view runs no task, so this stands in until the server answers.
+                Color.clear.frame(height: 0)
             }
         }
         .task(id: "\(LaunchCache.accountKey(session.token ?? ""))|\(bot.sessionId)|\(bot.ownsChat)") {
