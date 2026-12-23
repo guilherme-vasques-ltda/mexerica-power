@@ -108,6 +108,9 @@ struct PlanStatusCard: View {
                 } message: { _ in
                     Text("The bot will need your authorization to read this plan again.")
                 }
+            } else {
+                // An empty view runs no task, so this stands in until the server answers.
+                Color.clear.frame(height: 0)
             }
         }
         .task(id: "\(LaunchCache.accountKey(session.token ?? ""))|\(bot.teamId)|\(bot.sessionId)|\(bot.ownsChat)") {
