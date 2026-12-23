@@ -97,8 +97,7 @@ final class AccountNavigationUITests: XCTestCase {
     func testDangerZoneKeepsDeletionSeparateFromAccountSignOut() throws {
         continueAfterFailure = false
         let app = launchPreview()
-        XCTAssertTrue(app.accountEntry.waitForExistence(timeout: 15))
-        app.accountEntry.tap()
+        app.openSettings()
         let deletion = app.buttons["Delete account"]
         for _ in 0..<8 {
             if deletion.isHittable { break }
@@ -118,7 +117,7 @@ final class AccountNavigationUITests: XCTestCase {
         XCTAssertTrue(app.navigationBars["Delete account"].waitForExistence(timeout: 5))
         app.navigationBars.buttons["BackButton"].tap()
         app.buttons["Close account"].tap()
-        XCTAssertTrue(app.tabBars.firstMatch.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.accountEntry.waitForExistence(timeout: 5))
     }
 
     private func launchPreview() -> XCUIApplication {

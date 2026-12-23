@@ -94,20 +94,21 @@ struct WorkList<Row: View>: View {
                 .map { store.indicator(for: $0, team: $0.teamId ?? store.selectedTeam?.id ?? "") }
                 .max { $0.urgency < $1.urgency } ?? .none)
         }
-        ForEach(WorkStatus.allCases, id: \.self) { state in
-            let members = zip(families, states).filter { $0.1 == state }.flatMap { $0.0 }
-            if !members.isEmpty {
-                Section {
-                    ForEach(members) { item in row(item) }
-                } header: {
+        // One section: a header of its own per state would add the list's gap over each.
+        Section {
+            ForEach(WorkStatus.allCases, id: \.self) { state in
+                let members = zip(families, states).filter { $0.1 == state }.flatMap { $0.0 }
+                if !members.isEmpty {
                     Text(state.title)
                         .font(.body.weight(.medium))
                         .foregroundStyle(Theme.heading)
-                        .frame(maxWidth: .infinity, minHeight: 36, alignment: .leading)
-                        .textCase(nil)
-                }
-            } else if state == .running {
-                Section {
+                        .accessibilityAddTraits(.isHeader)
+                        .frame(maxWidth: .infinity, minHeight: 32, alignment: .bottomLeading)
+                        .listRowBackground(Color.clear)
+                        .listRowInsets(EdgeInsets(top: 4, leading: 20, bottom: 0, trailing: 16))
+                        .listRowSeparator(.hidden)
+                    ForEach(members) { item in row(item) }
+                } else if state == .running {
                     Text("Nothing running now")
                         .font(.subheadline)
                         .foregroundStyle(Theme.muted)

@@ -23,7 +23,7 @@ final class TwoFactorUITests: XCTestCase {
 
     private func openTwoFactor(_ app: XCUIApplication) {
         app.openSettings("security")
-        tapRow("Two-factor authentication", in: app)
+        tapRow("Authentication", in: app)
     }
 
     /// The account rows sit below the fold of the account sheet.
@@ -115,7 +115,7 @@ final class TwoFactorUITests: XCTestCase {
         code.typeText("123456")
         // Back on two-factor authentication, not on the home screen.
         XCTAssertTrue(app.buttons["Turn on"].waitForExistence(timeout: 10))
-        XCTAssertTrue(app.navigationBars["Two-factor authentication"].exists)
+        XCTAssertTrue(app.navigationBars["Authentication"].exists)
         capture("Back on two-factor after signing in")
     }
 

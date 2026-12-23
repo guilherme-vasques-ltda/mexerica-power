@@ -160,6 +160,8 @@ struct ListRow<Gutter: View, Avatar: View, Detail: View, Accessory: View>: View 
                                 .font(.footnote.monospacedDigit())
                                 .foregroundStyle(Theme.stamp)
                                 .lineLimit(1)
+                                // A long title is cut before its time.
+                                .fixedSize()
                             Group {
                                 if busy { ProgressView().controlSize(.mini) } else { Image(systemName: "chevron.forward") }
                             }

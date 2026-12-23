@@ -1,7 +1,7 @@
 # Plano: novo visual do app iOS
 
-Desenho em `docs/superpowers/specs/2026-12-22-ios-novo-visual-design.md`. Um pull request por etapa, e o
-app funciona inteiro ao fim de cada uma.
+Desenho em `docs/superpowers/specs/2026-12-22-ios-novo-visual-design.md`. As seis etapas foram
+em um pull request só, a pedido do dono.
 
 | Etapa | Entrega                                                    | Onde                                                                                                                |
 | ----- | ---------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |

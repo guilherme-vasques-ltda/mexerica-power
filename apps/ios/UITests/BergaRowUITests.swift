@@ -236,6 +236,8 @@ final class BergaRowUITests: XCTestCase {
         // A new specialist asks first, as on Desktop.
         let create = app.buttons["berga.approve.p-bot"]
         XCTAssertTrue(create.wait(for: \.isEnabled, toEqual: true, timeout: 5), "The other proposal stays locked after an answer")
+        // The list reads again after an answer; the tap waits for its rows to rest.
+        RunLoop.current.run(until: Date().addingTimeInterval(1.5))
         create.tap()
         XCTAssertTrue(app.alerts["Create Jurídico?"].waitForExistence(timeout: 5), "Creating a Bot did not ask first")
         app.alerts.buttons["Cancel"].tap()

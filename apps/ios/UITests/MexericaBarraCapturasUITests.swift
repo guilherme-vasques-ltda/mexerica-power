@@ -92,11 +92,14 @@ final class MexericaBarraCapturasUITests: XCTestCase {
             RunLoop.current.run(until: Date().addingTimeInterval(1)); return store.frame.minY < blog.frame.minY
         }(), "A pinned project does not come first")
         shot("trabalhos-projeto-\(style)")
-        app.buttons["work.arrange"].tap()
+        let arrange = app.buttons["work.arrange"]
+        for _ in 0..<5 where !arrange.exists || arrange.frame.maxY > item("tasks").frame.minY { app.swipeUp(velocity: .slow) }
+        arrange.tap()
         XCTAssertTrue(app.buttons["projects.pin.loja"].waitForExistence(timeout: 5), "The projects cannot be arranged")
         shot("projetos-ordem-\(style)")
         app.buttons["projects.pin.loja"].tap()
         app.buttons["Fechar"].firstMatch.tap()
+        for _ in 0..<5 where !grouping.isHittable { app.swipeDown(velocity: .slow) }
         grouping.tap()
         app.buttons["Por status"].tap()
     }
@@ -210,6 +213,17 @@ final class MexericaBarraCapturasUITests: XCTestCase {
         all["GET \(path)/mexerica-projects/capabilities"] = ["status": 200, "body": ["projects": 1, "botProjects": 1]]
         all["GET \(path)/mexerica-projects"] = ["status": 200, "body": ["projects": projects]]
         all["PUT" + favorites.dropFirst(3)] = pinned
+        // The Financeiro chat as the Bot's own, so it can be called.
+        var chat = try XCTUnwrap(all["GET /agent/conversations/chat-financeiro"] as? [String: Any])
+        var chatBody = try XCTUnwrap(chat["body"] as? [String: Any])
+        chatBody["botId"] = "financeiro"
+        chat["body"] = chatBody
+        all["GET /agent/conversations/chat-financeiro"] = chat
+        var own = try XCTUnwrap(all["GET /agent/conversations/t3"] as? [String: Any])
+        var bot = try XCTUnwrap(own["body"] as? [String: Any])
+        bot["sessionId"] = "financeiro"; bot["title"] = "Financeiro"; bot["avatar"] = "tesourango"; bot["messages"] = [Any]()
+        own["body"] = bot
+        all["GET /agent/conversations/financeiro"] = own
         all["GET \(path)/connectors"] = ["status": 200, "body": ["github": [["id": "gh-1", "installationId": 101, "accountLogin": "loja-da-ana", "accountType": "Organization"]]]]
         let key = "KfEKSDv4ory6uq1oyRHiabWkgKrj856gju07QfOcJEo="
         all["GET /vault/devices"] = ["status": 200, "body": ["devices": [
