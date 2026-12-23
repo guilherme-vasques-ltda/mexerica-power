@@ -131,6 +131,9 @@ data class AgentConversationDetail(
     val avatar: String? = null,
     /** The Bot whose questions the backend asks in this chat, for its owner, named chat or not. */
     val questionsBotId: String? = null,
+    /** Mexerica (MEP-1551): the viewer may rewind it. Absent from an older server, which has no such action. */
+    val canRewind: Boolean? = null,
+    val rewinds: List<ai.nuphos.android.mexerica.rewind.ConversationRewind>? = null,
 ) {
     val isChannel: Boolean get() = kind == "channel"
 

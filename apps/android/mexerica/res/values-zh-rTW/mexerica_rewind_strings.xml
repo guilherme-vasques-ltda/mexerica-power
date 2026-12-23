@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_rewind_action">倒回到這裡</string>
+    <string name="mexerica_rewind_title">倒回到這則回覆？</string>
+    <string name="mexerica_rewind_body">這則回覆之後的訊息會移出對話，Bot 不會再收到它們。檔案、記憶和工作維持不變。你可以復原。</string>
+    <string name="mexerica_rewind_chat_body">這則回覆之後的訊息會移出此聊天，Bot 不會再收到它們。群組中的內容、檔案、記憶和工作維持不變。你可以復原。</string>
+    <string name="mexerica_rewind_confirm">倒回</string>
+    <string name="mexerica_rewind_wait">請等回覆結束後再倒回。</string>
+    <string name="mexerica_rewind_set_aside">此回覆之後已擱置的訊息：%1$d</string>
+    <string name="mexerica_rewind_undo">復原</string>
+    <string name="mexerica_rewind_undo_title">復原倒回？</string>
+    <string name="mexerica_rewind_undo_body">已擱置的訊息會恢復。現在這則回覆之後的內容會改為擱置，你之後可以再回到那裡。</string>
+    <string name="mexerica_rewind_failed">無法倒回對話</string>
+    <string name="mexerica_rewind_undo_failed">無法復原倒回</string>
+    <string name="mexerica_rewind_decision_pending">請先回應待處理的請求。</string>
+    <string name="mexerica_rewind_busy">此對話中仍有內容在執行或等待。請等它結束，或將其停止。</string>
+    <string name="mexerica_rewind_mixed">在這則回覆之後，Bot 在同一輪中也處理了另一個聊天，兩者無法分開。請嘗試較新的回覆。</string>
+    <string name="mexerica_rewind_inside_reply">Bot 在這則訊息之後仍繼續工作。請倒回到那次回答的最後一則訊息。</string>
+    <string name="mexerica_rewind_changed">對話已變更。請再試一次。</string>
+    <string name="mexerica_rewind_connection">請檢查連線後再試一次。</string>
+</resources>

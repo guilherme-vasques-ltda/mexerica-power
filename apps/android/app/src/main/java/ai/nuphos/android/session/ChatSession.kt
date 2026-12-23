@@ -70,6 +70,8 @@ class ChatSession(
     },
     private val answerPlanStatus: suspend (String, String, ai.nuphos.android.mexerica.planstatus.PlanStatusRequest, ai.nuphos.android.mexerica.planstatus.PlanStatusAnswer) -> Unit =
         ai.nuphos.android.mexerica.planstatus.PlanStatusApi(token)::decide,
+    private val sendRewind: suspend (String, String, ai.nuphos.android.mexerica.rewind.RewindChange) -> Unit =
+        ai.nuphos.android.mexerica.rewind.RewindApi(token)::send,
 ) {
     private val localSenders = ai.nuphos.android.model.LocalMessageSenders()
     private var localSenderKey: String? = null
@@ -219,6 +221,16 @@ class ChatSession(
     val shownMessages: List<ChatMessage> get() = earlier.kept.shown(messages, baseIndex)
     val hasEarlierMessages: Boolean get() = if (earlier.kept.reaches(baseIndex)) earlier.kept.first > 0 else baseIndex > 0
     suspend fun reach(target: ai.nuphos.android.mexerica.messagesearch.MessageTarget) = earlier.reach(target, { messages }, { baseIndex })
+    /** Mexerica (MEP-1851): "Rewind to here" and Undo. */
+    val rewinder = ai.nuphos.android.mexerica.rewind.Rewinder(
+        chat = false,
+        lastMessageId = { messages.lastOrNull()?.id },
+        working = { isStreaming || runtimeTurnActive || submissionPending },
+        send = { sendRewind(teamId, sessionId, it) },
+        reread = ::reloadFromServer,
+    )
+    /** The conversation was rewound or brought back since these messages were read: the server's replace them, even when they are fewer. */
+    private var rewound = false
     var isStreaming by mutableStateOf(false)
         private set
     var phaseLabel by mutableStateOf<String?>(null)
@@ -493,6 +505,7 @@ class ChatSession(
             keep(detail)
             refreshMetadata(detail, observedAt, watchReadRevision)
             var msgs = detail.messages
+            rewound = false
             baseIndex = detail.messagesFirstIndex ?: 0
             isArchived = detail.archivedAt != null
             readOnly = detail.readOnly ?: false
@@ -558,6 +571,7 @@ class ChatSession(
         if (detail.isChannel) markChannel()
         credentialAccess = CredentialSelection(detail.credentialAccess ?: JsonValue.Obj(emptyMap()))
         followsBot = detail.credentialSource != null
+        rewinder.follow(detail)
         baseIndex = detail.messagesFirstIndex ?: 0
         messages = detail.messages
         loaded = true
@@ -1266,6 +1280,7 @@ class ChatSession(
         readOnly = detail.readOnly ?: false
         timelineEvents = detail.timelineEvents
         waitingAnswers = detail.waitingAnswers.associate { it.requestId to it.note }
+        if (rewinder.follow(detail)) rewound = true
         isOwner = detail.isOwner ?: false
         if (!isOwner) downloads = emptyList()
         manages = detail.canManage ?: isOwner
@@ -1404,6 +1419,7 @@ class ChatSession(
 
     private fun adoptMessages(server: List<ChatMessage>, serverBase: Int) {
         if (server.isEmpty()) return
+        rewound = false
         val old = messages
         val oldBase = baseIndex
         messages = server.mapIndexed { index, message ->
@@ -1469,7 +1485,7 @@ class ChatSession(
         reconcileAdmission(detail)
         if (isStreaming) { recallRows = emptySet(); readTranscript = null; return }
         val serverTotal = (detail.messagesFirstIndex ?: 0) + detail.messages.size
-        if (isNative || serverTotal >= baseIndex + messages.size) { adoptMessages(detail.messages, detail.messagesFirstIndex ?: 0); keep(detail) }
+        if (isNative || rewound || serverTotal >= baseIndex + messages.size) { adoptMessages(detail.messages, detail.messagesFirstIndex ?: 0); keep(detail) }
         else adoptReactions(detail.messages)
         recordReadTranscript(detail)
         lastSyncedSignature = signature()
@@ -1509,7 +1525,7 @@ class ChatSession(
                     continue
                 }
                 if (!isStreaming) adoptReactions(detail.messages)
-                if (!isStreaming && (isNative || (detail.messagesFirstIndex ?: 0) + detail.messages.size > baseIndex + messages.size)) {
+                if (!isStreaming && (isNative || rewound || (detail.messagesFirstIndex ?: 0) + detail.messages.size > baseIndex + messages.size)) {
                     adoptMessages(detail.messages, detail.messagesFirstIndex ?: 0)
                     recordReadTranscript(detail)
                     lastSyncedSignature = signature()
@@ -1541,6 +1557,7 @@ class ChatSession(
     }
 
     private fun adoptBeforeFollowing(detail: AgentConversationDetail) {
+        rewound = false
         recallRows = emptySet()
         readTranscript = null
         if (isNative) adoptMessages(detail.messages, detail.messagesFirstIndex ?: 0)

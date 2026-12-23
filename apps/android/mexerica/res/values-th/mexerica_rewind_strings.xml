@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_rewind_action">ย้อนกลับมาที่นี่</string>
+    <string name="mexerica_rewind_title">ย้อนกลับไปที่คำตอบนี้ไหม</string>
+    <string name="mexerica_rewind_body">ข้อความหลังคำตอบนี้จะออกจากการสนทนา และ Bot จะไม่ได้รับอีก ไฟล์ ความจำ และภารกิจยังอยู่เหมือนเดิม คุณเลิกทำได้</string>
+    <string name="mexerica_rewind_chat_body">ข้อความหลังคำตอบนี้จะออกจากแชทนี้ และ Bot จะไม่ได้รับอีก สิ่งที่พูดในกลุ่ม ไฟล์ ความจำ และภารกิจยังอยู่เหมือนเดิม คุณเลิกทำได้</string>
+    <string name="mexerica_rewind_confirm">ย้อนกลับ</string>
+    <string name="mexerica_rewind_wait">รอให้คำตอบจบก่อนจึงจะย้อนกลับได้</string>
+    <string name="mexerica_rewind_set_aside">ข้อความที่เก็บแยกไว้หลังคำตอบนี้: %1$d</string>
+    <string name="mexerica_rewind_undo">เลิกทำ</string>
+    <string name="mexerica_rewind_undo_title">เลิกทำการย้อนกลับไหม</string>
+    <string name="mexerica_rewind_undo_body">ข้อความที่เก็บแยกไว้จะกลับมา สิ่งที่อยู่หลังคำตอบนี้ตอนนี้จะถูกเก็บแยกไว้แทน และคุณกลับไปหาได้</string>
+    <string name="mexerica_rewind_failed">ย้อนการสนทนาไม่สำเร็จ</string>
+    <string name="mexerica_rewind_undo_failed">เลิกทำการย้อนกลับไม่สำเร็จ</string>
+    <string name="mexerica_rewind_decision_pending">ตอบคำขอที่ค้างอยู่ก่อน</string>
+    <string name="mexerica_rewind_busy">ยังมีบางอย่างทำงานหรือรออยู่ในการสนทนานี้ รอให้จบหรือหยุดก่อน</string>
+    <string name="mexerica_rewind_mixed">หลังคำตอบนี้ Bot ทำงานในแชทอื่นในรอบเดียวกันด้วย จึงแยกออกจากกันไม่ได้ ลองเลือกคำตอบที่ใหม่กว่า</string>
+    <string name="mexerica_rewind_inside_reply">Bot ยังทำงานต่อหลังข้อความนี้ ให้ย้อนกลับไปที่ข้อความสุดท้ายของคำตอบนั้น</string>
+    <string name="mexerica_rewind_changed">การสนทนาเปลี่ยนไปแล้ว ลองอีกครั้ง</string>
+    <string name="mexerica_rewind_connection">ตรวจสอบการเชื่อมต่อแล้วลองอีกครั้ง</string>
+</resources>
