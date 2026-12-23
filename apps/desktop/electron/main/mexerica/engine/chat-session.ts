@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto'
 
 import { unavailable } from './bindings.ts'
 import { fields } from './chat-tools.ts'
-import { chatTurn } from './chat-turn.ts'
+import { chatTurn, toollessTurn } from './chat-turn.ts'
 import { responsesAttachmentMeta } from './responses-attachment-host.ts'
 
 import type { Runtime } from './chat-turn.ts'
@@ -14,10 +14,12 @@ export type Session = {
   id: string
   scope: string
   model?: string
+  /** Opened to write one answer: no actions, no credential, no saved history. */
+  toolless?: boolean
   owner?: symbol
   epoch: string
   revision: number
-  active?: ReturnType<typeof chatTurn>
+  active?: ReturnType<typeof chatTurn> | ReturnType<typeof toollessTurn>
   lastOutcome?: { result: { stopReason: string } } | { error: { message: string } }
 }
 
@@ -32,7 +34,8 @@ export function idleNativeSession(
   allowActive = false,
 ) {
   const matches = [...sessions.values()].filter(
-    (session) => session.scope === scope && session.model === model && session.owner,
+    (session) =>
+      session.scope === scope && session.model === model && session.owner && !session.toolless,
   )
   const session = matches.at(0)
 
@@ -92,7 +95,9 @@ export async function prompt({
   notify,
 }: Request) {
   if (session.active) throw unavailable()
-  const turn = chatTurn(runtime, instanceId, session, params)
+  const turn = session.toolless
+    ? toollessTurn(runtime, session, params)
+    : chatTurn(runtime, instanceId, session, params)
   const sessionId = session.id
   const send = (update: Fields) => notify('session/update', { sessionId, update })
   const pushState = () => {

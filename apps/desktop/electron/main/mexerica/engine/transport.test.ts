@@ -190,6 +190,62 @@ test('two sessions share a connection without sharing history, cancellation or p
   assert.ok((await control.call('_openab/session/state', { sessionId })).error)
 })
 
+const bare = {
+  'ai.nuphos/session': {
+    env: { NUPHOS_SESSION_ID: 'bot', NUPHOS_TEAM_ID: 'team', MEXERICA_TOOLLESS_TURN: '1' },
+    systemPrompt: 'Write drafts.',
+  },
+}
+
+test('a session without actions answers one text, keeps nothing and stays apart from the chat', async (t) => {
+  const { client, control, host, id, meta, sessionId, transport } = await session(t)
+  const texts = (chat: string) =>
+    client.updates
+      .filter(({ params }) => params.sessionId === chat)
+      .flatMap(({ params }) => params.update?.content?.text ?? [])
+
+  await client.get('session/prompt', message(sessionId, 'secret plan', meta))
+  const { sessionId: apart } = await client.get('session/new', { _meta: bare })
+
+  assert.ok(typeof apart === 'string' && apart !== sessionId)
+  assert.ok(await transport.nativeTestTarget(id, 'team', 'bot', config.model))
+  assert.deepEqual(await client.get('session/prompt', message(apart, 'draft', bare)), {
+    stopReason: 'end_turn',
+  })
+  assert.deepEqual(texts(apart), ['[]', 'draft'])
+  for (const [chat, other] of [
+    [apart, meta],
+    [sessionId, bare],
+  ] as const) {
+    assert.ok((await client.call('session/prompt', message(chat, 'mixed', other))).error)
+    assert.ok((await client.call('session/resume', { sessionId: chat, _meta: other })).error)
+  }
+  assert.ok((await client.call('session/resume', { sessionId: apart, _meta: bare })).error)
+  const refresh = { sessionId: apart, expected: {}, credentials: {} }
+
+  assert.ok((await control.call('_openab/session/credentials', refresh)).error)
+  await client.get('session/close', { sessionId: apart })
+  await client.get('session/prompt', message(sessionId, 'still here', meta))
+  assert.deepEqual(texts(sessionId).slice(-2), ['["secret plan"]', 'still here'])
+  assert.equal((await host.probe(id)).tokens, 21)
+})
+
+test('the AI Mexerica pays for never writes in a session without actions', async (t) => {
+  const { host, id } = setup(t, {
+    managed: { resolve: async () => ({ ...config, key: async () => null }) },
+  })
+  const transport = engineTransport(host)
+
+  t.after(() => transport.close())
+  await host.connectManaged(id, config.model)
+  const client = await connect(transport, id)
+  const { sessionId } = await client.get('session/new', { _meta: bare })
+
+  assert.ok(typeof sessionId === 'string')
+  assert.ok((await client.call('session/prompt', message(sessionId, 'draft', bare))).error)
+  assert.equal((await host.probe(id)).tokens, 0)
+})
+
 test('a new session of the same conversation starts without what the last one held', async (t) => {
   const { client, meta, sessionId } = await session(t)
 

@@ -13,6 +13,10 @@ import type { TopicRelayScope } from './topic-relay.ts'
 export type Runtime = Awaited<ReturnType<EngineHost['runtime']>>
 type Fields = Record<string, unknown>
 
+/** Told to the server: this app can write one answer in a session without actions. */
+export const toollessTurnMeta = 'ai.mexerica/toollessTurn'
+const toollessTurnEnv = 'MEXERICA_TOOLLESS_TURN'
+
 const chatPrompt = [
   'You are a Mexerica bot. Reply in the person’s language. Use only the four provided actions.',
   'Use channel_read and channel_post only in the chat that triggered this turn. Post your answer using channel_post so that the person sees it.',
@@ -71,6 +75,7 @@ export function chatContext(meta: Fields, model: string, available: readonly str
     chat,
     env,
     systemPrompt: agent.systemPrompt,
+    toolless: env[toollessTurnEnv] === '1',
     model: typeof defaults.model === 'string' ? defaults.model : model,
   }
 }
@@ -97,6 +102,51 @@ function promptText(value: unknown) {
     .join('\n')
 }
 
+/**
+ * One answer to one text, with the person's own connection only: nothing to act with, no
+ * credential of theirs, and never the AI Mexerica pays for.
+ */
+export function toollessTurn(
+  runtime: Runtime,
+  session: { id: string; scope: string; model?: string },
+  params: Fields,
+) {
+  const meta = fields(fields(params._meta)['dev.openab/sessionMeta'])
+  const { scope, systemPrompt, model, toolless } = chatContext(
+    meta,
+    session.model ?? runtime.model,
+    runtime.readModels().available,
+  )
+
+  if (
+    !toolless ||
+    scope !== session.scope ||
+    runtime.managed ||
+    typeof systemPrompt !== 'string' ||
+    !systemPrompt
+  )
+    throw unavailable()
+  runtime.checkChatModel(model)
+  const stop = new AbortController()
+
+  return {
+    request: {
+      conversation: session.id,
+      model,
+      signal: stop.signal,
+      monitorStop: () => stop.abort(),
+      revision: runtime.revision,
+      prompt: promptText(params.prompt),
+      systemPrompt,
+      tools: [],
+    },
+    cancel: () => stop.abort(),
+    refresh() {
+      throw unavailable()
+    },
+  }
+}
+
 // Consume the host-only credentials here. Nothing from env, MCP declarations or paths
 // belongs in the worker's request. Every prompt must supply its own live authorization.
 export function chatTurn(
@@ -111,13 +161,13 @@ export function chatTurn(
 
   if (topicScope === 'invalid') throw unavailable()
   const attachments = readAttachmentIntent(frameMeta[responsesAttachmentMeta])
-  const { scope, team, chat, env, systemPrompt, model } = chatContext(
+  const { scope, team, chat, env, systemPrompt, model, toolless } = chatContext(
     meta,
     session.model ?? runtime.model,
     runtime.readModels().available,
   )
 
-  if (scope !== session.scope) throw unavailable()
+  if (scope !== session.scope || toolless) throw unavailable()
   if ((topicScope === 'topic' || topicScope === 'answer') && attachments) throw unavailable()
   if (attachments && (!Array.isArray(params.prompt) || params.prompt.length !== 1))
     throw unavailable()
