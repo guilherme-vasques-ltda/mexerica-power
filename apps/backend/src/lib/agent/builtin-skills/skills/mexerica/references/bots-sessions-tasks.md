@@ -26,6 +26,18 @@ If it still writes nothing, the job shows that there is no answer and, if notifi
 
 This works on every app and has nothing to turn on. It does not happen when you stopped the reply, when the job is paused or archived, when a question or approval is waiting for you, when the Bot already delivered the result another way (a message to another job, a card, a plan), when something is still running in the background, or when you already wrote again. Work started by a schedule, a trigger or another Bot is not asked again this way, because it may be meant to stay quiet. A Bot's own chat has its own reminder.
 
+## A reply that was cut off
+
+An AI model can write only so much in one reply. When it stops because it reached that limit, a line under the reply says that it was cut off. What was already written stays.
+
+On Desktop, iPhone and Android, press **Continue** and the Bot goes on from where it stopped. It is told not to repeat what it wrote or redo an action it already did. Continue sends a normal message as you, so it uses the AI plan or key connected to that Bot, like any other message. Mexerica never continues by itself.
+
+- The button is only on the latest reply. After you continue or write something else, the line stays and the button goes away.
+- The line is still there when you open the conversation again. If notifications are on, your phone says that the reply did not finish.
+- An action that arrived cut off is not run.
+- Claude Code tries to finish by itself a few times first; the line appears only if it still could not. Codex and models connected by key or plan in the Desktop app say it right away. OpenCode does not tell anyone that a reply was cut, so no line appears there: if a reply ends in the middle, ask the Bot to continue.
+- The terminal app shows the line without the button. Type "continue" there.
+
 ## Topics with the same Bot (Desktop)
 
 Open **Bots** and choose your own private Bot. Select **+** beside its name in the conversation to start a blank topic. Select the Bot’s name to return to the main conversation, or a topic to resume it. Switching tabs does not stop a reply in another tab.

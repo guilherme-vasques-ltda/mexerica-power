@@ -162,7 +162,7 @@ export function createGrokResponses({
     signal.throwIfAborted()
   }
 
-  async function run({ connection, exchange, request, signal }: Run, resume?: ToolTurnRef) {
+  async function run({ connection, exchange, request, signal, cut }: Run, resume?: ToolTurnRef) {
     const { model, baseUrl } = connection
 
     if (busy || (!resume ? started : !local || !isDeepStrictEqual(local.ref, resume))) {
@@ -233,6 +233,7 @@ export function createGrokResponses({
         revalidateReplay(exchange, state.batches)
         signal.throwIfAborted()
         state.posts++
+        let isCut = false
         const output = await postGrokResponse({
           send,
           now,
@@ -242,17 +243,21 @@ export function createGrokResponses({
           key,
           reflectsKey,
           report: reportUsage,
+          cut: () => {
+            isCut = true
+          },
         })
 
         if ((await connection.key()) !== key) throw failed()
         check(model, signal)
-        const parsed = grokOutput(output)
+        const parsed = grokOutput(output, isCut)
 
         if (blockedOutput(parsed.text.join(''), parsed.calls)) throw failed()
         if (!parsed.calls.length) {
           exchange.close()
           local = undefined
           for (const part of parsed.text) if (part) request.text(part)
+          if (isCut) cut?.()
 
           return
         }

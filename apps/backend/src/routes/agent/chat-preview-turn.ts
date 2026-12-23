@@ -38,6 +38,7 @@ import {
   markComputerWaitDispatched,
   settleComputerWait,
 } from '@/mexerica/computer-wait/transitions'
+import { CUT_STOP_REASON } from '@/mexerica/cut-reply/cut'
 import { isPublicSearchNotice } from '@/mexerica/engine/public-search-notice'
 import { publicSearchUnavailable } from '@/mexerica/engine/public-search-policy'
 import { agentHostAway } from '@/lib/claude-code-preview/openab-acp-connect'
@@ -537,6 +538,9 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
     return 'cancelled'
   }
   await todoAdoption?.flush()
+  const cut = completed.stopReason === CUT_STOP_REASON && !compact
+  const steps = cut ? interruptToolSteps(toolLog.list()) : toolLog.list()
+
   if (
     !compact &&
     !isCompactCommandText(prepared.text) &&
@@ -553,8 +557,9 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
       requestId,
       text: acc.text,
       reasoning: acc.reasoning,
-      orderedParts: orderedParts.materialize(toolLog.list()),
-      toolSteps: toolLog.list(),
+      orderedParts: orderedParts.materialize(steps),
+      toolSteps: steps,
+      ...(cut ? { cutFor: actorUserId } : {}),
       finalStepStart: 0,
       steered,
       memory: prepared.memory,

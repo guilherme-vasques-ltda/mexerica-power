@@ -1,4 +1,5 @@
 import { runNativeToolTurn } from './native-tool-turn.ts'
+import { replyCut } from './reply-cut.ts'
 import { checkedTools } from './policy.ts'
 import { attachmentError } from './responses-attachment-bytes.ts'
 import { attachmentCoverage, attachmentReferences } from './responses-attachment-coverage.ts'
@@ -48,7 +49,7 @@ export async function executeSelectedVideo(
         const nativeVideo = adapter.id === 'google-generate-content'
 
         if (!nativeVideo) turn.selectedVideoDispatched?.()
-        await runNativeToolTurn(
+        const cut = await runNativeToolTurn(
           adapter,
           {
             ledger: session.exchanges,
@@ -71,7 +72,7 @@ export async function executeSelectedVideo(
           },
         )
 
-        return { usage: undefined, legacy: [] }
+        return { usage: undefined, legacy: [], cut }
       }
       const tools: readonly EngineTool[] = []
       const history = turnHistory(ready, turn, turn.tools ? checkedTools(turn.tools) : ready.tools)
@@ -120,9 +121,10 @@ export async function executeSelectedVideo(
         legacy: attachmentCoverage(options.selections, attachmentReferences(reply.history)).filter(
           ({ submitted }) => submitted.kind !== 'video',
         ),
+        cut: replyCut(reply.history),
       }
     },
   )
 
-  return { coverage: [...value.legacy, ...coverage], usage: value.usage }
+  return { coverage: [...value.legacy, ...coverage], usage: value.usage, cut: value.cut }
 }

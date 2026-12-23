@@ -16,6 +16,7 @@ import { CitationDraftKeyContext } from '../../../mexerica/citations/citationCon
 import { ComputerWaitRecoveryCards } from '../../../mexerica/computer-wait/ComputerWaitRecovery'
 import { promoteQueued } from '../../../mexerica/computer-wait/promote'
 import { onLocalRuntime } from '../../../mexerica/computer-wait/sendFields'
+import { continueReply, ContinueReplyContext } from '../../../mexerica/cut-reply/continueReply'
 import { GmailReviewPanel } from '../../../mexerica/gmail-review/GmailReviewPanel'
 import { MethodProposalDock } from '../../../mexerica/method-proposal/MethodProposalDock'
 import { McpCatalogApproval } from '../../../mexerica/McpCatalogApproval'
@@ -156,6 +157,10 @@ export function PanelConversationPage({ c }: { c: PanelViewCtx }) {
   // a background refresh — instead of rendering the whole transcript each time.
   const fork = useStableCallback(forkConversation)
   const stableSendInActive = useStableCallback(sendInActive)
+  const continuing = useMemo(
+    () => continueReply(activeTab, (text) => stableSendInActive(text, [])),
+    [activeTab, stableSendInActive],
+  )
   const handleLoadEarlier = useStableCallback((tabId: string) => void loadEarlierMessages(tabId))
   const hasActiveTab = activeTab !== null
   const activeSessionId = activeTab?.sessionId ?? ''
@@ -410,28 +415,32 @@ export function PanelConversationPage({ c }: { c: PanelViewCtx }) {
                               : undefined
                           }
                         >
-                          <RetainedConversations
-                            tabs={c.tabs}
-                            shown={shown}
-                            visible={c.visible && c.showingConversationPage}
-                            teamId={teamId}
-                            isTeamAdmin={isTeamAdmin}
-                            currentUrl={url}
-                            sidebar={isSidebarMode}
-                            composer={composer}
-                            onLoadEarlier={handleLoadEarlier}
-                            onMessageFeedback={handleMessageFeedback}
-                            // Only show docking where a sidebar host exists.
-                            onDockToSidebar={
-                              variant === 'page' && onDockToSidebar ? dockCurrentSession : undefined
-                            }
-                            activePlanCanAct={activePlanCanAct}
-                            onOpenNuphosLink={onOpenNuphosLink}
-                            onOpenAgentSettings={onOpenAgentSettings}
-                            onEditMessage={editMessage}
-                            onSendPrompt={(text) => stableSendInActive(text, [])}
-                            onQuote={quote.handleQuoteSelection}
-                          />
+                          <ContinueReplyContext.Provider value={continuing}>
+                            <RetainedConversations
+                              tabs={c.tabs}
+                              shown={shown}
+                              visible={c.visible && c.showingConversationPage}
+                              teamId={teamId}
+                              isTeamAdmin={isTeamAdmin}
+                              currentUrl={url}
+                              sidebar={isSidebarMode}
+                              composer={composer}
+                              onLoadEarlier={handleLoadEarlier}
+                              onMessageFeedback={handleMessageFeedback}
+                              // Only show docking where a sidebar host exists.
+                              onDockToSidebar={
+                                variant === 'page' && onDockToSidebar
+                                  ? dockCurrentSession
+                                  : undefined
+                              }
+                              activePlanCanAct={activePlanCanAct}
+                              onOpenNuphosLink={onOpenNuphosLink}
+                              onOpenAgentSettings={onOpenAgentSettings}
+                              onEditMessage={editMessage}
+                              onSendPrompt={(text) => stableSendInActive(text, [])}
+                              onQuote={quote.handleQuoteSelection}
+                            />
+                          </ContinueReplyContext.Provider>
                         </CitationDraftKeyContext.Provider>
                       </ChatUiTeamContext.Provider>
                     </VisualizePromptContext.Provider>
