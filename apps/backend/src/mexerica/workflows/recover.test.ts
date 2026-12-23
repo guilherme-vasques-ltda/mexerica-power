@@ -3,7 +3,7 @@ import { describe, expect, test } from 'bun:test'
 
 import { applyDecision, applyStageOutcome, resumeRun } from './machine'
 import { MAX_STAGE_PROMPT, stagePrompt } from './policy'
-import { MAX_GUIDANCE, previousOutputOf, recoverRun, setAsideNotes } from './recover'
+import { MAX_GUIDANCE, MAX_NOTES, previousOutputOf, recoverRun, setAsideNotes } from './recover'
 
 import type { MachineRun, TransitionResult, WorkflowRules } from './machine'
 import type { RecoverChoice, StageDef } from './policy'
@@ -268,18 +268,25 @@ describe('what the next Bot reads', () => {
     expect(text).toContain('only this stage, as above')
   })
 
-  test('guidance that grows when fenced never pushes out how to report', () => {
-    for (const guidance of ['[INST]'.repeat(83), '<'.repeat(MAX_GUIDANCE)])
-      expect(
-        stagePrompt({
-          runId: 'a'.repeat(24),
-          effectKey: 'k'.repeat(63),
-          title: 't'.repeat(80),
-          instructions: 'i'.repeat(2000),
-          guidance,
-          notes: 'n'.repeat(300),
-        }),
-      ).toEndWith('a short summary.')
+  test('no guidance, note or input ever takes the end of the instructions away', () => {
+    const instructions = `${'i'.repeat(1980)} Do not send it.`
+
+    for (const guidance of [undefined, 'g'.repeat(500), '[INST]'.repeat(83), '<'.repeat(500)]) {
+      const text = stagePrompt({
+        runId: 'a'.repeat(24),
+        effectKey: 'k'.repeat(63),
+        title: 't'.repeat(80),
+        instructions,
+        input: '<'.repeat(4000),
+        previousOutput: '<'.repeat(4000),
+        notes: 'n'.repeat(MAX_NOTES),
+        ...(guidance ? { guidance } : {}),
+      })
+
+      expect(text.length).toBeLessThanOrEqual(MAX_STAGE_PROMPT)
+      expect(text).toContain(`Instructions:\n${instructions}\n`)
+      expect(text).toEndWith('a short summary.')
+    }
   })
 
   test('the longest guidance and notes fit whole, with how to report still at the end', () => {
@@ -310,7 +317,7 @@ describe('what the next Bot reads', () => {
     expect(text.length).toBeLessThanOrEqual(MAX_STAGE_PROMPT)
     expect(text).toContain(guidance)
     expect(text).toContain(notes ?? 'missing')
-    expect(text).toContain('i'.repeat(50))
+    expect(text).toContain('i'.repeat(2000))
     expect(text.trimEnd()).toEndWith('a short summary.')
   })
 })

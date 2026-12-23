@@ -123,6 +123,30 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('workflow runners', () => {
     expect(rows[0]!.text).toContain('workflow_stage_report')
   })
 
+  test('the longest instructions reach the Bot whole, next to the longest guidance', async () => {
+    const instructions = `${'i'.repeat(1984)} Do not send it.`
+    const definition = await create([{ ...agent('work'), instructions } as StageDef])
+    const run = await start(definition._id)
+    const effectKey = `${run._id.toHexString()}:work:0`
+    const runners = workflowStageRunners()
+    const guidance = 'g'.repeat(500)
+
+    expect(
+      await runners.agentStep(
+        { ...run, guidance, input: 'x'.repeat(4000) },
+        definition.stages[0] as AgentStepStage,
+        effectKey,
+      ),
+    ).toEqual({ started: true })
+    const row = await reminders().findOne({ userId, dedupeKey: `wf-${effectKey}` })
+
+    expect(row?.text).toContain(`Instructions:\n${instructions}\n`)
+    expect(row?.text).toContain(guidance)
+    await expect(
+      create([{ ...agent('work'), instructions: `${instructions}!` } as StageDef]),
+    ).rejects.toThrow()
+  })
+
   test('the wake-up carries the guidance and says which step before it was skipped', async () => {
     const definition = await create([agent('first'), agent('second')])
     const run = await start(definition._id)

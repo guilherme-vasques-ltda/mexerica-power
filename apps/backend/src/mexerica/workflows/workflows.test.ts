@@ -5,7 +5,7 @@ import { UNTRUSTED_NOTE } from '@/lib/agent/untrusted-content'
 
 import { applyDecision, applyStageOutcome, enterApproval, pauseRun, resumeRun } from './machine'
 import { validateWorkflowInput } from './definition-input'
-import { GATE_POLL_MS, stagePrompt } from './policy'
+import { GATE_POLL_MS, MAX_STAGE_PROMPT, stagePrompt } from './policy'
 
 import type { MachineRun, RunState, WorkflowRules } from './machine'
 import type {
@@ -168,7 +168,7 @@ describe('stagePrompt', () => {
       previousOutput: 'p'.repeat(9000),
     })
 
-    expect(text.length).toBeLessThanOrEqual(2000)
+    expect(text.length).toBeLessThanOrEqual(MAX_STAGE_PROMPT)
     expect(text).toContain('r'.repeat(60))
     expect(text).toContain('e'.repeat(200))
     expect(text).toContain('workflow_stage_report')

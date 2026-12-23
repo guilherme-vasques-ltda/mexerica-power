@@ -6,7 +6,7 @@ import { createReminder } from '@/lib/agent/reminders'
 import { AppError } from '@/lib/errors'
 import { BRAND_NAME } from '@/mexerica/brand'
 
-import { stagePrompt } from './policy'
+import { MAX_STAGE_PROMPT, stagePrompt } from './policy'
 import { defaultStageRunners } from './ports'
 import { previousOutputOf, setAsideNotes } from './recover'
 import { onlyOwnerReads } from './repair/audience'
@@ -37,6 +37,7 @@ export function workflowStageRunners(): StageRunners {
           kind: 'alarm',
           dedupeKey: stageReminderKey(effectKey),
           dueAt,
+          maxText: MAX_STAGE_PROMPT,
           text: stagePrompt({
             runId: run._id.toHexString(),
             effectKey,

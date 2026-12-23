@@ -10,7 +10,6 @@ const DAY = 24 * HOUR
 export const MAX_STAGES = 12
 export const MAX_NAME = 80
 export const MAX_TITLE = 80
-export const MAX_INSTRUCTIONS = 2000
 export const MAX_PROMPT = 500
 export const MAX_MESSAGE = 500
 export const MAX_INPUT = 4000
@@ -146,5 +145,5 @@ export type SetAside = {
   at: Date
 }
 
-export { MAX_STAGE_PROMPT, stagePrompt } from './stage-prompt'
+export { MAX_INSTRUCTIONS, MAX_STAGE_PROMPT, stagePrompt } from './stage-prompt'
 export type { StagePromptInput } from './stage-prompt'

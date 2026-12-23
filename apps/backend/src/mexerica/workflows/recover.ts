@@ -8,7 +8,7 @@ import type { RecoverChoice, RunHistoryEntry, SetAside, StageDef, StageFailure }
 
 export const STAGE_FAILED = 'stage_failed'
 export const MAX_GUIDANCE = 500
-const MAX_NOTES = 240
+export const MAX_NOTES = 240
 
 /** The step keeps its place in the run: nothing after it starts until a person chooses. */
 export function pauseFailed(
