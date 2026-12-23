@@ -17,6 +17,11 @@ export type RedactedKind = keyof typeof REDACTED_MAX
 export const MORE = ' (the rest is in the chat)'
 const LONG_CODE = /[A-Za-z0-9_+/=-]{24,}/gu
 
+/** Where a secret was taken out of a text. */
+const SECRET_MASK = /\[REDACTED:[a-z\d-]+\]/u
+
+export const masksSecret = (text: string) => SECRET_MASK.test(text)
+
 /** In a card, words joined by marks are a name to be read, unless they are an id. */
 const CARD_CODE = /[a-z\d+=]{24,}|\b[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}\b/giu
 

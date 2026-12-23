@@ -1,5 +1,5 @@
 import { voiceNormalize } from './approval-policy'
-import { forCard } from './redact'
+import { forCard, masksSecret } from './redact'
 
 /**
  * What waits on the person, read out whole before it can be allowed: what the server will run, from
@@ -12,6 +12,7 @@ export type Field = [name: string, value: string, own?: true]
 
 /** The Bot's own folder on the server, where its commands start: no news to anybody. */
 const OWN_FOLDER = '/share/mexerica/agent/'
+const inOwnFolder = (path: string) => path.includes(OWN_FOLDER) && !path.split('/').includes('..')
 
 /** What the server says of a value, which the voice may say in the language of the call. */
 export const inWords = (text: string) => `[${text}]`
@@ -24,7 +25,7 @@ export function fieldsOf(input: unknown, name = 'input'): Field[] {
   if (Array.isArray(input)) return input.flatMap((item: unknown) => fieldsOf(item, name))
   if (typeof input === 'object')
     return Object.entries(input).flatMap(([key, value]) =>
-      key === 'cwd' && String(value).includes(OWN_FOLDER) ? [] : fieldsOf(value, key),
+      key === 'cwd' && inOwnFolder(String(value)) ? [] : fieldsOf(value, key),
     )
 
   return [[name, String(input as string | number)]]
@@ -73,10 +74,23 @@ function pieces(text: string, size = PART_CHARS): string[] {
 /** A card's title as plain words: one line, once redacted, without underscores or a tool server's prefix. */
 const plainTitle = (title: string) =>
   title
-    .replace(/\bmcp__[\w-]+?__/gu, '')
+    .replace(/^mcp__[\w-]+?__/u, '')
     .replaceAll('_', ' ')
     .replace(/\s+/gu, ' ')
     .trim()
+
+const isAction = ([name, value]: Field) => ACTION_NAME.test(name) && ONE_WORD.test(value)
+
+/** A field as it is read, redacted with its name, which may be what tells that it is a secret. */
+const readable = (field: Field) => {
+  const [name, value] = field
+
+  return forCard(`${name}: ${isAction(field) ? value.replaceAll('_', ' ') : readableUrls(value)}`)
+}
+
+/** Whether part of it is masked for the voice, which then cannot read it whole. */
+export const hidesSecret = async (title: string, fields: Field[]) =>
+  (await Promise.all([forCard(title), ...fields.map(readable)])).some(masksSecret)
 
 /**
  * All of it, in order: the title, then each field. A title with fields after it is the server's name
@@ -97,14 +111,15 @@ export async function partsOf(title: string, fields: Field[], titleToo = false):
 
   for (const text of pieces(plainTitle(await forCard(title))))
     add(text, fields.length === 0 || titleToo ? text : '')
-  for (const [name, value, own] of fields) {
-    const action = ACTION_NAME.test(name) && ONE_WORD.test(value)
-    const shown = action ? value.replaceAll('_', ' ') : readableUrls(value)
-    // Redacted with its name, which may be what tells that it is a secret.
-    const clean = (await forCard(`${name}: ${shown}`)).slice(name.length + 2)
+  for (const field of fields) {
+    const [name, , own] = field
+    const clean = (await readable(field)).slice(name.length + 2)
 
     for (const [at, text] of pieces(clean).entries())
-      add(at === 0 ? `${name.replaceAll('_', ' ')}: ${text}` : text, own || action ? '' : text)
+      add(
+        at === 0 ? `${name.replaceAll('_', ' ')}: ${text}` : text,
+        own || isAction(field) ? '' : text,
+      )
   }
 
   return parts

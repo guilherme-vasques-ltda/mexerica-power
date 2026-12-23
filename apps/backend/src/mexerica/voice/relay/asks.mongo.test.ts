@@ -161,10 +161,12 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('what waits on the person in a ca
     }
   })
 
-  test('one kept cut, or that names nothing it runs, is never allowed by voice', async () => {
+  test('one kept cut, that names nothing it runs or that has a masked part is never allowed by voice', async () => {
     for (const toolCall of [
       previewToolCall('Write', { file_path: 'a.txt', content: 'x '.repeat(5_000) }),
       { title: UNNAMED, input: {} },
+      previewToolCall('Bash', { command: 'API_KEY="$(cat key.txt)" ls' }),
+      { title: 'Allow on Mac: API_KEY="$(cat key.txt)" ls' },
       undefined,
     ]) {
       const wait = await registerPreviewWait({

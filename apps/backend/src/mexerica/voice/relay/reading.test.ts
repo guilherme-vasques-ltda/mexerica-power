@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 
-import { PART_CHARS, fieldsOf, partsOf, readOut } from './reading'
+import { PART_CHARS, fieldsOf, hidesSecret, partsOf, readOut } from './reading'
 
 describe('what waits on the person, whole', () => {
   test('every value of a request is a field, whatever its shape, and none is left out', () => {
@@ -24,6 +24,9 @@ describe('what waits on the person, whole', () => {
     ])
     expect(fieldsOf({ cwd: '/share/mexerica/agent/x' })).toEqual([])
     expect(fieldsOf({ cwd: '/etc' })).toEqual([['cwd', '/etc']])
+    const out = '/share/mexerica/agent/x/../../../../Users/ana/Documents'
+
+    expect(fieldsOf({ cwd: out })).toEqual([['cwd', out]])
   })
 
   test('long content goes in parts, in order, with nothing lost', async () => {
@@ -52,6 +55,30 @@ describe('what waits on the person, whole', () => {
     expect(part?.text).not.toContain(code)
     expect(part?.text).toContain('city=recife')
     expect(part?.text).toContain('/home/reports/2026-monthly-sales-summary-final')
+  })
+})
+
+describe('a request with a masked part', () => {
+  test('is not read whole, whatever field or title it is in', async () => {
+    for (const [name, value] of [
+      ['command', 'API_KEY="$(cat key.txt)" ls'],
+      ['command', 'export API_TOKEN="$(cat key.txt)"'],
+      ['command', 'ls --token=girassol-1984-lua'],
+      ['recipient_token', 'ana@example.com'],
+    ] as const)
+      expect(await hidesSecret('run a command', [[name, value]])).toBe(true)
+    expect(await hidesSecret('Allow on Mac: API_KEY="$(cat key.txt)" ls', [])).toBe(true)
+  })
+
+  test('nothing masked stays for the voice, codes and long paths included', async () => {
+    expect(
+      await hidesSecret('send email', [
+        ['to', 'ana@example.com'],
+        ['command', 'ls /home/reports/2026-monthly-sales-summary-final && rm -rf reports'],
+        ['url', 'https://www.google.com/search?q=museu+do+amanh%C3%A3'],
+        ['id', '0b8f5c1e-3c1d-4b7e-9d53-0a1b2c3d4e5f'],
+      ]),
+    ).toBe(false)
   })
 })
 

@@ -11,7 +11,7 @@ import { mongoStore as pluginStore } from '@/mexerica/plugins/store'
 import { never, yesNo } from './ask'
 import { form } from './ask-form'
 import { appAction, permission } from './ask-permission'
-import { fieldsOf, inWords } from './reading'
+import { fieldsOf, hidesSecret, inWords } from './reading'
 
 import type { Ask, AsPerson, Known, Outcome, Said } from './ask'
 import type { Drafts } from './ask-form'
@@ -94,6 +94,19 @@ async function question(
   }
 }
 
+/** The same ask, or for the screen when part of it is masked for the call. */
+const heardWhole = async (ask: Known): Promise<Known> => {
+  const { title, fields = [], choices = [] } = ask
+  const hidden = await hidesSecret(title, [
+    ...fields,
+    ...choices.map((choice): Field => ['choice', choice]),
+  ])
+
+  return hidden && ask.kind !== 'screen'
+    ? { ...ask, kind: 'screen', unread: true, reply: never }
+    : ask
+}
+
 async function known(
   call: VoiceCall,
   asPerson: AsPerson,
@@ -145,7 +158,7 @@ async function known(
       .map((request) => question(call, request, asPerson)),
   )
 
-  return [
+  const all = [
     ...waits.filter(({ kind }) => WAITS.has(kind)).map((wait) => permission(call, wait)),
     ...mails.map((mail): Known => ({
       id: mail._id,
@@ -195,6 +208,8 @@ async function known(
     })),
     ...questions.filter((ask) => ask !== null),
   ]
+
+  return Promise.all(all.map(heardWhole))
 }
 
 const shown = ({ id, kind, title, fields, choices, unread, rev }: Known): Ask => ({
