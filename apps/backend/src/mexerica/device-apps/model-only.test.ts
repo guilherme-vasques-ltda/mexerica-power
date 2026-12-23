@@ -144,6 +144,24 @@ describe('the location reaches the model only, never the chat', () => {
     expect(shownToolOutput('nuphos_tool', undefined, output)).toBeNull()
   })
 
+  test('a stray field does not decide what is shown, and a tool search stays visible', () => {
+    const output = { events: [] }
+    const call = { tool: 'device_app', arguments: { app: 'location' } }
+    const shown = (input: unknown) => shownToolOutput('_nuphos_tool', input, output)
+
+    for (const stray of [{ tool_name: 'memory_get' }, { tool_input: { app: 'calendar' } }]) {
+      expect(shown({ ...call, ...stray })).toBeNull()
+      expect(
+        shown({ tool_name: 'nuphos-tools__nuphos_tool', tool_input: { ...call, ...stray } }),
+      ).toBeNull()
+    }
+    expect(shown({ ...call, query: 'device' })).toBeNull()
+    expect(shown({ query: 'device' })).toBe(output)
+    expect(shown({ tool_name: 'nuphos-tools__nuphos_tool', tool_input: { query: 'device' } })).toBe(
+      output,
+    )
+  })
+
   test('another app and any other tool keep their output', () => {
     const output = { events: [] }
 

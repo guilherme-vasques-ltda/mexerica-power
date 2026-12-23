@@ -5,7 +5,6 @@ import { DEVICE_APP_TOOL } from './approval'
 import { isSealedApp } from './types'
 
 const DISPATCHER = 'nuphos_tool'
-const WRAPPERS_MAX = 4
 
 const fields = (value: unknown): Record<string, unknown> =>
   value && typeof value === 'object' && !Array.isArray(value)
@@ -15,21 +14,17 @@ const fields = (value: unknown): Record<string, unknown> =>
 const named = (name: unknown, tool: string): boolean =>
   typeof name === 'string' && (name === tool || name.endsWith(`_${tool}`))
 
-/** The tool a call runs in the end and its input, out of the dispatcher's and Grok's wrapping. */
-function innermost(name: unknown, input: unknown): { name: unknown; input: unknown } {
-  let call = { name, input }
+const text = (value: unknown): value is string => typeof value === 'string'
 
-  for (let depth = 0; depth < WRAPPERS_MAX; depth += 1) {
-    const at = fields(call.input)
-    const inner = at.tool_name ?? at.tool
+/** The call and what it wraps: Grok's `tool_input`, and the `arguments` of the dispatcher or Codex. */
+function layers(input: unknown): Record<string, unknown>[] {
+  const found = [fields(input)]
 
-    if (typeof inner !== 'string' || named(call.name, DEVICE_APP_TOOL)) {
-      if (typeof at.app === 'string' || !('tool_input' in at)) return call
-      call = { name: call.name, input: at.tool_input }
-    } else call = { name: inner, input: at.tool_input ?? at.arguments }
-  }
+  for (const layer of found)
+    for (const inner of [layer.tool_input, layer.arguments])
+      if (inner && typeof inner === 'object') found.push(fields(inner))
 
-  return call
+  return found
 }
 
 /** The result the chat may stream and keep: never a sealed app's, nor a call it can't tell from one. */
@@ -38,13 +33,21 @@ export function shownToolOutput(
   input: unknown,
   output: unknown,
 ) {
-  const call = innermost(toolName, input)
+  const calls = layers(input)
+  const inside = calls.flatMap((call) => [call.tool_name, call.tool]).filter(text)
 
-  if (named(call.name, DISPATCHER)) return null
-  if (!named(call.name, DEVICE_APP_TOOL)) return output
-  const { app } = fields(call.input)
+  // Every layer counts, not only the one that runs: a stray field must not decide what is shown.
+  if ([toolName, ...inside].some((name) => named(name, DEVICE_APP_TOOL))) {
+    const apps = calls.map((call) => call.app).filter(text)
 
-  return typeof app === 'string' && !isSealedApp(app) ? output : null
+    return apps.length > 0 && !apps.some(isSealedApp) ? output : null
+  }
+  const unknown =
+    [toolName, ...inside].some((name) => named(name, DISPATCHER)) &&
+    inside.every((name) => named(name, DISPATCHER)) &&
+    !calls.some((call) => text(call.query))
+
+  return unknown ? null : output
 }
 
 /** A failed call's error as the runtime reports it, or only the fallback where the result is held back. */
@@ -54,8 +57,8 @@ export function shownToolError(
   update: { contentText?: string; rawOutput?: unknown },
   fallback: string,
 ): string {
-  const text =
+  const error =
     update.contentText ?? (typeof update.rawOutput === 'string' ? update.rawOutput : fallback)
 
-  return shownToolOutput(toolName, input, text) === null ? fallback : text
+  return shownToolOutput(toolName, input, error) === null ? fallback : error
 }
