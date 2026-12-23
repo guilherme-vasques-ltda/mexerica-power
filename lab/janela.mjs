@@ -23,6 +23,5 @@ for (const [name, args] of cases) {
   for (let i = 0; i < 3; i++) { const r = await ask('tool', { tool: 'act', input: { action: 'keys', keys: 'down' } }); keys.push([r.outcome, r.ms]); await wait(300) }
   const s = await ask('state')
   p(name, { front: s.surface && [s.surface.appName, s.surface.windowTitle], reads, keys, st: s.snapshot?.state, pause: s.snapshot?.pauseReason, err: s.snapshot?.error, health: s.health, seen: s.seen?.filter((x) => x[2]).slice(-4) })
-  try { execFileSync('/usr/sbin/screencapture', ['-x', O + '/' + name.replace(/ /g, '-') + '.png']) } catch {}
 }
 c.stdin.write('{"op":"quit"}\n')
