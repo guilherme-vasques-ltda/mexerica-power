@@ -2,6 +2,12 @@
   "apps/backend/src/lib/agent/queue-backstop.test.ts": {
     "queue backstop cost per tick > a tick reads every indexed queue in one round trip and starts only a waiting one": "MEP-1843"
   },
+  "apps/backend/src/lib/agent/trigger-lost-turn.mongo.test.ts": {
+    "MEP-781: a lost turn settles its slot > only a turn that ran to its end is a good run, also when it is known after a drop": "MEP-1853"
+  },
+  "apps/backend/src/mexerica/bot-storage/connections.mongo.test.ts": {
+    "a person’s own bucket > of two key changes at once, the keys in use are the ones that got a yes": "needs a file store that accepts any access key; this one checks it"
+  },
   "apps/backend/src/mexerica/engine/plan-turn.mongo.test.ts": {
     "*": "needs the engine's own build, which this workflow does not have"
   },
