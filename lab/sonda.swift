@@ -3,31 +3,35 @@ import AVFoundation
 import Foundation
 import Speech
 
-struct Case: Decodable { let id: String; let file: String; let locale: String; let hints: [String]; let speed: Double; let model: Bool? }
+struct Case: Decodable { let id: String; let file: String; let locale: String; let hints: [String]; let speed: Double; let model: String? }
 let out = FileHandle.standardOutput
 func say(_ o: [String: Any]) { var d = try! JSONSerialization.data(withJSONObject: o); d.append(10); out.write(d) }
-var lm: SFSpeechLanguageModel.Configuration?
+var lm: [String: SFSpeechLanguageModel.Configuration] = [:]
 
-func prepare() async {
+let said = ["i s k a j b \"E h g 6", "s k a j b \"E h g 6", "e s k a j b \"E h g 6", "i s k i b \"E h g 6", "s k i b \"E h g 6", "i s k a j b \"E 4 g 6", "s k i b \"E 4 g 6"]
+let asks = ["abre", "abra", "rola", "pausar", "para", "explica", "me ajuda", "que", "qual", "procura", "clica", "escreve", "mostra", "fecha", "volta"]
+
+func prepare(_ name: String) async {
     let locale = Locale(identifier: "pt-BR")
-    let phonemes = SFCustomLanguageModelData.supportedPhonemes(locale: locale)
-    say(["fonemas": phonemes])
+    let known = Set(SFCustomLanguageModelData.supportedPhonemes(locale: locale))
+    say(["fora": said.flatMap { $0.split(separator: " ").map(String.init) }.filter { !known.contains($0) }])
     do {
-        let said = ["s k a j b E R g a", "i s k a j b E R g a", "i s k i b E R g a", "s k i b E R g a"]
-        let data = SFCustomLanguageModelData(locale: locale, identifier: "computer.mexerica.nome", version: "1") {
+        let data = SFCustomLanguageModelData(locale: locale, identifier: "computer.mexerica." + name, version: "1") {
             SFCustomLanguageModelData.CustomPronunciation(grapheme: "Skyberga", phonemes: said)
-            SFCustomLanguageModelData.PhraseCount(phrase: "Skyberga", count: 100)
-            SFCustomLanguageModelData.PhraseCount(phrase: "Skyberga abre", count: 50)
+            SFCustomLanguageModelData.PhraseCount(phrase: "Skyberga", count: name == "leve" ? 10 : 100)
         }
-        let dir = FileManager.default.temporaryDirectory
+        if name == "frases" { for a in asks { data.insert(phraseCount: .init(phrase: "Skyberga " + a, count: 100)) } }
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent(name)
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         let asset = dir.appendingPathComponent("nome.bin")
         try await data.export(to: asset)
         let config = SFSpeechLanguageModel.Configuration(languageModel: dir.appendingPathComponent("nome.lm"), vocabulary: dir.appendingPathComponent("nome.vocab"))
         let t = Date()
-        try await SFSpeechLanguageModel.prepareCustomLanguageModel(for: asset, clientIdentifier: "computer.mexerica.nome", configuration: config)
-        say(["modelo": "ok", "s": Date().timeIntervalSince(t)])
-        lm = config
-    } catch { say(["modelo": String(describing: error)]) }
+        try await SFSpeechLanguageModel.prepareCustomLanguageModel(for: asset, clientIdentifier: "computer.mexerica." + name, configuration: config)
+        let sizes = (try? FileManager.default.contentsOfDirectory(at: dir, includingPropertiesForKeys: [.fileSizeKey]).map { "\($0.lastPathComponent) \((try? $0.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? -1)" }) ?? []
+        say(["modelo": name, "s": Date().timeIntervalSince(t), "arquivos": sizes])
+        lm[name] = config
+    } catch { say(["modelo": name, "erro": String(describing: error)]) }
 }
 
 func run(_ c: Case, _ recognizer: SFSpeechRecognizer) {
@@ -37,7 +41,7 @@ func run(_ c: Case, _ recognizer: SFSpeechRecognizer) {
     request.requiresOnDeviceRecognition = true
     request.addsPunctuation = false
     request.contextualStrings = c.hints
-    if c.model == true { guard let lm else { return say(["id": c.id, "erro": "sem modelo"]) }; request.customizedLanguageModel = lm }
+    if let m = c.model { guard let config = lm[m] else { return say(["id": c.id, "erro": "sem modelo"]) }; request.customizedLanguageModel = config }
     let start = Date()
     var log: [[Any]] = []
     let done = DispatchSemaphore(value: 0)
@@ -88,7 +92,9 @@ let cases = try JSONDecoder().decode([Case].self, from: Data(contentsOf: URL(fil
 say(["fala": SFSpeechRecognizer.authorizationStatus().rawValue, "casos": cases.count])
 Thread {
     let ready = DispatchSemaphore(value: 0)
-    if cases.contains(where: { $0.model == true }) { Task { await prepare(); ready.signal() }; ready.wait() }
+    let names = Set(cases.compactMap(\.model)).sorted()
+    Task { for n in names { await prepare(n) }; ready.signal() }
+    ready.wait()
     var kept: [String: SFSpeechRecognizer] = [:]
     for c in cases {
         if kept[c.locale] == nil {

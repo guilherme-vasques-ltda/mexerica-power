@@ -1,26 +1,23 @@
 import { execFileSync, spawnSync } from 'node:child_process'
-import { mkdirSync, writeFileSync } from 'node:fs'
-const O = process.env.LAB_OUT, dir = O + '/fala'; mkdirSync(dir, { recursive: true })
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+const O = process.env.LAB_OUT, dir = O + '/fala', part = readFileSync('lab/parte', 'utf8').trim(); mkdirSync(dir, { recursive: true })
 const list = execFileSync('/usr/bin/say', ['-v', '?']).toString().split('\n')
 const voices = list.filter((l) => /pt_BR/.test(l)).map((l) => l.split(/\s{2,}|\s+pt_BR/)[0].trim())
-console.log('VOZES', JSON.stringify(voices), JSON.stringify(list.filter((l) => /pt_PT/.test(l))))
-const names = { sky: 'Skyberga', iscai: 'Iscaibérga', esqui: 'Isquibérga' }
-const asks = { virg: (n) => n + ', abre a agenda de amanhã', liso: (n) => n + ' abre a agenda de amanhã', tela: (n) => n + ', explica para mim o que aparece nesta tela', pausa: (n) => n + ' [[slnc 900]] rola para baixo' }
-const cases = []
-let k = 0
-for (const v of voices) for (const [nk, n] of Object.entries(names)) for (const [ak, a] of Object.entries(asks)) {
-  if (nk === 'esqui' && ak !== 'liso') continue
+const cases = []; let k = 0
+const modes = [['dica'], ['leve', 'leve'], ['peso', 'peso'], ['frases', 'frases']]
+function add(v, id, text) {
   const f = dir + '/' + (k++) + '.wav'
-  const r = spawnSync('/usr/bin/say', ['-v', v, '-o', f, '--file-format=WAVE', '--data-format=LEI16@22050', a(n)])
-  if (r.status) { console.log('say', v, String(r.stderr)); continue }
-  const id = [v, nk, ak].join('|')
-  cases.push({ id: id + '|dica', file: f, locale: 'pt-BR', hints: ['Skyberga'], speed: 1 })
-  if (ak === 'liso' || ak === 'virg') {
-    cases.push({ id: id + '|nada', file: f, locale: 'pt-BR', hints: [], speed: 1 })
-    cases.push({ id: id + '|modelo', file: f, locale: 'pt-BR', hints: ['Skyberga'], speed: 1, model: true })
-  }
-  if (ak === 'virg') cases.push({ id: id + '|rapido', file: f, locale: 'pt-BR', hints: ['Skyberga'], speed: 8 })
+  const r = spawnSync('/usr/bin/say', ['-v', v, '-o', f, '--file-format=WAVE', '--data-format=LEI16@22050', text])
+  if (r.status) return console.log('say', v, String(r.stderr))
+  for (const [m, model] of modes) cases.push({ id: v.split(' ')[0] + '|' + id + '|' + m, file: f, locale: 'pt-BR', hints: ['Skyberga'], speed: 10, model })
 }
-writeFileSync('/tmp/casos.json', JSON.stringify(cases))
-console.log('CASOS', cases.length)
+if (part === 'nome') {
+  const names = { sky: 'Skyberga', iscai: 'Iscaibérga', scai: 'Scaibérga', esqui: 'Isquibérga' }
+  const asks = ['abre a agenda de amanhã', 'abre o Safari', 'rola para baixo', 'pausar', 'que horas são', 'me ajuda a escrever este e-mail', 'qual é o total desta planilha', 'procura um voo para Recife']
+  for (const v of voices) for (const [nk, n] of Object.entries(names)) asks.forEach((a, i) => { add(v, nk + '|' + i + ',', n + ', ' + a); if (i < 3) add(v, nk + '|' + i, n + ' ' + a) })
+} else {
+  const { duros, comuns } = JSON.parse(readFileSync('lab/comuns.json', 'utf8'))
+  for (const v of voices.filter((x) => /Luciana|Reed|Shelley/.test(x))) { duros.forEach((t) => add(v, 'duro|' + t, t)); comuns.forEach((t) => add(v, 'comum|' + t, t)) }
+}
+writeFileSync('/tmp/casos.json', JSON.stringify(cases)); console.log('CASOS', cases.length)
 spawnSync(process.env.LAB_ROOT + '/sonda', ['/tmp/casos.json'], { stdio: 'inherit', timeout: 1500000 })
