@@ -8,6 +8,8 @@ export const SIGN_IN_PATH = `${ISSUER_PATH}/sign-in`
 export const SIGN_OUT_PATH = `${ISSUER_PATH}/sign-out`
 /** The person's own list of connected apps, in the browser. */
 export const MANAGE_PATH = `${ISSUER_PATH}/manage`
+/** Where a browser sign-in with Google or Apple sends its second factor. */
+export const SECOND_FACTOR_PATH = '/auth/social/second-factor'
 export const SCOPE = 'bots:list'
 /** The only MCP revisions this resource speaks, newest first. */
 export const PROTOCOL_VERSIONS = ['2026-07-28', '2025-11-25']

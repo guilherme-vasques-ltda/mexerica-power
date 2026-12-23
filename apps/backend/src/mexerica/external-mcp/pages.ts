@@ -5,7 +5,14 @@ import { browserFavicon } from '@/mexerica/browser-brand'
 import { browserPage, providerButton } from '@/mexerica/browser-page'
 import { languageFromAcceptLanguage, normalizeLanguage } from '@/mexerica/error-copy'
 
-import { CONSENT_PATH, DURATIONS, MANAGE_PATH, SIGN_IN_PATH, SIGN_OUT_PATH } from './contract'
+import {
+  CONSENT_PATH,
+  DURATIONS,
+  MANAGE_PATH,
+  SECOND_FACTOR_PATH,
+  SIGN_IN_PATH,
+  SIGN_OUT_PATH,
+} from './contract'
 import copyJson from './copy.json'
 
 import type { TeamChoice } from './bots'
@@ -152,6 +159,27 @@ export function signInPage(
     `${why}${offered}<form method="post" action="${SIGN_IN_PATH}">${hidden('request', asker?.handle ?? '')}${signInFields(lang, state)}</form>${again}`,
   )
 }
+
+/** The second factor of a sign-in with Google or Apple that started in the browser. */
+export const secondFactorPage = (
+  lang: SupportedLanguage,
+  opts: { mfaToken: string; next?: string; error?: CopyKey },
+) =>
+  page(
+    lang,
+    'signIn',
+    `<form method="post" action="${SECOND_FACTOR_PATH}">${hidden('next', opts.next ?? '')}${signInFields(lang, { step: 'mfa', mfaToken: opts.mfaToken, error: opts.error })}</form><a class="switch" href="${escapeHtml(opts.next ?? '/auth/social/login')}">${say(lang, 'signIn')}</a>`,
+  )
+
+export type SignInFailure = 'failedCancelled' | 'failedEmail' | 'failedProvider'
+
+/** Why Google or Apple did not sign the person in, with the way back to where they started. */
+export const signInFailedPage = (lang: SupportedLanguage, why: SignInFailure, next: string) =>
+  page(
+    lang,
+    'signIn',
+    `${alert(lang, why)}<a class="btn" href="${escapeHtml(next)}">${say(lang, 'startAgain')}</a>`,
+  )
 
 const choice = (type: 'checkbox' | 'radio', name: string, value: string, label: string) =>
   `<label class="choice"><input type="${type}" name="${name}" value="${escapeHtml(value)}"${type === 'radio' ? ' required' : ''}><span>${label}</span></label>`

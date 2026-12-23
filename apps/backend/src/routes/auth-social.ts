@@ -30,11 +30,13 @@ import { googleLink, accountSocialLinks } from '@/mexerica/google-link-routes'
 import { GOOGLE_SIGNUP_NEEDS_CODE } from '@/mexerica/google-signup'
 import { beginConfirmation, confirmSocialLink, finishSignIn } from '@/mexerica/social-link-browser'
 import { SOCIAL_LINK_CAPABILITY, socialLinkPage } from '@/mexerica/social-link-page'
+import { logSocialFailure, SIGN_IN_CANCELLED, socialFailurePage } from '@/mexerica/social-failure'
 import {
   finishVaultRestartSocial,
   vaultRestartBrowserRoutes,
 } from '@/mexerica/vault-restart/routes'
 import { deviceApproval, escapeHtml, providerName, safeNext } from '@/routes/device-approval'
+import { confirmSecondFactor } from '@/routes/social-second-factor'
 
 import type { SocialProvider } from '@/lib/identity/social'
 
@@ -104,6 +106,7 @@ socialAuth.route('/device', deviceApproval)
 socialAuth.route('/google/link', googleLink)
 socialAuth.route('/account-links', accountSocialLinks)
 socialAuth.post('/confirm-link', confirmSocialLink)
+socialAuth.post('/second-factor', confirmSecondFactor)
 socialAuth.route('/vault-restart', vaultRestartBrowserRoutes())
 
 socialAuth.get('/session', async (c) => {
@@ -205,7 +208,7 @@ socialAuth.on(['GET', 'POST'], '/:provider/callback', async (c) => {
     throw new AppError(400, 'invalid_handle', 'Start sign-in again from the app')
   try {
     if (typeof input.code !== 'string' || !input.code || input.error)
-      throw new Error('Provider sign-in was cancelled')
+      throw new AppError(401, SIGN_IN_CANCELLED, 'Provider sign-in was cancelled')
     const claims = await exchangeSocialCode(provider, input.code, attempt.nonce)
     const restart = await finishVaultRestartSocial(c, provider, claims, attempt)
 
@@ -249,6 +252,7 @@ socialAuth.on(['GET', 'POST'], '/:provider/callback', async (c) => {
   } catch (error) {
     const told = error instanceof AppError && TOLD_CODES.has(error.code) ? error.code : null
 
+    logSocialFailure(provider, error)
     if (attempt.handle) {
       if (attempt.accountLink) await discardAccountSocialLink(attempt.handle)
       await abandonNativeSession(attempt.handle)
@@ -263,6 +267,8 @@ socialAuth.on(['GET', 'POST'], '/:provider/callback', async (c) => {
 
       return c.redirect(target.toString())
     }
+    if (attempt.next && told !== DISPOSABLE_EMAIL_CODE)
+      return socialFailurePage(c, error, attempt.next)
     if (told) throw error
     throw new AppError(
       401,
