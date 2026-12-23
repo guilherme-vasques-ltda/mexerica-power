@@ -9,6 +9,6 @@
     "build": "bun scripts/build.ts",
     "build:zip": "bun scripts/build.ts --zip",
     "typecheck": "tsc --noEmit",
-    "test": "bun test test/"
+    "test": "bun scripts/build.ts && bun test test/"
   }
 }

@@ -77,6 +77,13 @@ enum MexericaWhatsapp {
         let code: String?
     }
 
+    /// How a disconnect ended when something kept on the bot's computer was not deleted.
+    static let contentLeft = "content-left"
+
+    static func disconnectResult(_ body: JSONValue?) -> String {
+        body?["contentLeft"]?.boolValue == true ? contentLeft : body?["result"]?.stringValue ?? ""
+    }
+
     /// The version of the risk notice whose text this app carries.
     static let riskNoticeVersion = 1
     static let states = ["off", "pairing", "connected", "reconnecting", "needs-reconnect"]

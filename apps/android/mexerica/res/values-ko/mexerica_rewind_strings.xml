@@ -14,7 +14,7 @@
     <string name="mexerica_rewind_undo_failed">되감기를 취소할 수 없습니다</string>
     <string name="mexerica_rewind_decision_pending">먼저 열려 있는 요청에 답하세요.</string>
     <string name="mexerica_rewind_busy">이 대화에서 아직 실행 중이거나 대기 중인 항목이 있습니다. 끝날 때까지 기다리거나 중지하세요.</string>
-    <string name="mexerica_rewind_mixed">이 답변 이후 Bot이 같은 턴에서 다른 채팅 작업도 했기 때문에 둘을 분리할 수 없습니다. 더 최근 답변으로 시도하세요.</string>
+    <string name="mexerica_rewind_mixed">이 답변 이후 Bot이 동시에 다른 작업(다른 채팅, 자동화, 다른 Bot 또는 다른 사람)도 하고 있었기 때문에 둘을 분리할 수 없습니다. 더 최근 답변으로 시도하세요.</string>
     <string name="mexerica_rewind_inside_reply">Bot이 이 메시지 이후에도 계속 작업했습니다. 그 답변의 마지막 메시지까지 되감으세요.</string>
     <string name="mexerica_rewind_changed">대화가 변경되었습니다. 다시 시도하세요.</string>
     <string name="mexerica_rewind_connection">연결을 확인한 후 다시 시도하세요.</string>

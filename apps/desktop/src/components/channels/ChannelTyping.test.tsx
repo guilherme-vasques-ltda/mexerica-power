@@ -396,7 +396,8 @@ test('a silent Bot brings one notice with a way to keep waiting, and no stop', a
   const wait = (ms: number) => act(async () => void jest.advanceTimersByTime(ms))
   const answering = (phase: string, extra: Partial<RuntimeExecution> = {}) =>
     running({ phase, channelIds: [`chat-${String(chat)}`], tools: [], ...extra })
-  const newWait = (phase = 'working') => {
+  // A new turn starts before the AI picks it up.
+  const newWait = (phase = 'starting') => {
     chat += 1
     states.clear()
     states.set('jack', answering(phase))

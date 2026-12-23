@@ -11,6 +11,7 @@ import { installTurnRunner, resetTurnRunner } from '@/lib/agent/turn-runner'
 import { agentConversations } from '@/lib/agent/db/shared'
 import { closeDb, connectDb } from '@/lib/db'
 import { teams } from '@/lib/identity/shared'
+import { verifyNuphosToken } from '@/lib/identity/token'
 import * as runStore from '@/lib/agent/run-store'
 import * as runtime from '@/lib/claude-code-preview/session-execution-state'
 
@@ -187,6 +188,26 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
           note(guest, TURN_PAUSE_SENDER),
         ])
         expect(delivered[0]).toMatchObject({ userId: guest, conversationOwnerUserId: owner })
+      })
+
+      test('the turn’s own token names who acts and the conversation it runs in', async () => {
+        const delivered = capture()
+
+        for (const [actor, sender] of [
+          [guest, TURN_PAUSE_SENDER],
+          [guest, 'someone-else'],
+          [owner, 'someone-else'],
+        ] as const)
+          await runTurn({ userId: owner, teamId, targetSessionId: bot }, conv, 'agent.resource', [
+            note(actor, sender),
+          ])
+        expect(
+          delivered.map(({ nuphosToken }) => verifyNuphosToken(nuphosToken ?? '')),
+        ).toMatchObject([
+          { sub: guest, sid: bot },
+          { sub: guest, sid: bot },
+          { sub: owner, sid: bot },
+        ])
       })
 
       test('any other queued message keeps running as the owner', async () => {

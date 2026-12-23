@@ -17,8 +17,8 @@ final class MexericaVaultEntryUITests: XCTestCase {
         app.launchEnvironment = ["NUPHOS_PREVIEW_RESPONSES": file.path]
         app.launch()
 
-        XCTAssertTrue(app.buttons["Account"].waitForExistence(timeout: 15))
-        app.buttons["Account"].tap()
+        XCTAssertTrue(app.accountEntry.waitForExistence(timeout: 15))
+        app.accountEntry.tap()
         // Account opens a menu; its Settings row opens the account page.
         let settings = app.buttons["Settings"]
         XCTAssertTrue(settings.waitForExistence(timeout: 5))

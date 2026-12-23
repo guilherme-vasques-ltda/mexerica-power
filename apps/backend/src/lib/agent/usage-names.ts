@@ -6,6 +6,7 @@ import { agentConversations } from '@/lib/agent/db/shared'
 import { agentDevices } from '@/lib/agent/devices/store'
 import { agentTriggers } from '@/lib/agent/trigger-db'
 import { getTeamMembers } from '@/lib/identity'
+import { withoutHiddenSessions } from '@/lib/identity/token-team-scope'
 
 import type { UsageDimension, UsageQueryRow } from '@/lib/agent/usage-query'
 import type { NuphosTeamRole } from '@/lib/identity/types'
@@ -35,6 +36,7 @@ const NAMED: Partial<Record<UsageDimension, ReadNames>> = {
       await agentTriggers()
         .find({
           teamId,
+          ...withoutHiddenSessions('targetSessionId'),
           _id: { $in: ids.filter((id) => ObjectId.isValid(id)).map((id) => new ObjectId(id)) },
         })
         .project<{ _id: ObjectId; name: string }>({ name: 1 })
@@ -57,7 +59,7 @@ async function conversationTitles(
   viewer: Viewer,
 ): Promise<[string, string | null][]> {
   const conversations = await agentConversations()
-    .find({ teamId, sessionId: { $in: ids } })
+    .find({ teamId, ...withoutHiddenSessions(), sessionId: { $in: ids } })
     .project<{ sessionId: string; title: string; userId: string; generalAccess?: string }>({
       _id: 0,
       sessionId: 1,

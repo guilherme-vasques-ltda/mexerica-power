@@ -15,7 +15,7 @@ export function rewindErrorText(code: string | undefined): string {
       )
     case 'rewind_mixed':
       return t(
-        'After this reply, the Bot also worked in another chat in the same turn, so the two cannot be separated. Try a later reply.',
+        'After this reply, the Bot was also doing other work at the same time (another chat, an automation, another Bot or another person), so the two cannot be separated. Try a later reply.',
       )
     case 'rewind_inside_reply':
       return t(

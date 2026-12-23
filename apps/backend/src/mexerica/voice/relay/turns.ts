@@ -223,6 +223,11 @@ export class TurnLedger {
       : this.firsthand(utterance, after)
   }
 
+  /** When the voice finished the first thing it began to say after `after`, if it did. */
+  saidSince(after: number) {
+    return this.talks.find(({ from, to }) => from >= after && to !== Infinity)?.to
+  }
+
   /** Whether the operator is talking now, until the app played its last audio. */
   talking() {
     return this.operatorTalking(this.clock.now())

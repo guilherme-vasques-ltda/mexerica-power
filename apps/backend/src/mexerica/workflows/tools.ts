@@ -8,6 +8,7 @@ import { agentConversations } from '@/lib/agent/db'
 import { toolInputJsonSchema } from '@/lib/claude-code-preview/preview-tools/ai-sdk-adapter'
 import { AppError } from '@/lib/errors'
 import { toolError, toolResult } from '@/lib/mcp/protocol'
+import { askMark } from '@/mexerica/chrome-extension/asker'
 import { checkTurnTokens } from '@/mexerica/loops/advance'
 import { parseVerdictRecord } from '@/mexerica/loops/verdict'
 
@@ -146,6 +147,7 @@ export function workflowToolModule(enabled = config.mexericaWorkflows): PreviewT
           projectId,
           workflowId: data.data.workflowId,
           startedBy: owner(ctx),
+          ...(await askMark(ctx)),
           ...(data.data.input === undefined ? {} : { input: data.data.input }),
         })
 

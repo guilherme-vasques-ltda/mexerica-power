@@ -14,7 +14,7 @@
     <string name="mexerica_rewind_undo_failed">واپسی کالعدم نہیں ہو سکی</string>
     <string name="mexerica_rewind_decision_pending">پہلے کھلی درخواست کا جواب دیں۔</string>
     <string name="mexerica_rewind_busy">اس گفتگو میں ابھی کچھ چل رہا ہے یا انتظار میں ہے۔ اس کے ختم ہونے کا انتظار کریں یا اسے روک دیں۔</string>
-    <string name="mexerica_rewind_mixed">اس جواب کے بعد Bot نے اسی باری میں ایک اور چیٹ میں بھی کام کیا، اس لیے دونوں کو الگ نہیں کیا جا سکتا۔ کوئی نیا جواب آزمائیں۔</string>
+    <string name="mexerica_rewind_mixed">اس جواب کے بعد Bot اسی وقت دوسرا کام بھی کر رہا تھا (کوئی اور چیٹ، کوئی آٹومیشن، دوسرا Bot یا کوئی اور شخص)، اس لیے دونوں کو الگ نہیں کیا جا سکتا۔ کوئی نیا جواب آزمائیں۔</string>
     <string name="mexerica_rewind_inside_reply">Bot اس پیغام کے بعد بھی کام کرتا رہا۔ اس جواب کے آخری پیغام تک واپس جائیں۔</string>
     <string name="mexerica_rewind_changed">گفتگو بدل گئی ہے۔ دوبارہ کوشش کریں۔</string>
     <string name="mexerica_rewind_connection">اپنا کنکشن چیک کریں اور دوبارہ کوشش کریں۔</string>

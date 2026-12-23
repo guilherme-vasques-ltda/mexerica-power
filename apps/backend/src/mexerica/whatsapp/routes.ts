@@ -25,12 +25,15 @@ import type { StreamAccess } from './stream-access'
 import type { MexericaWhatsappSettings } from '@/config/mexerica-whatsapp'
 import type { AuthVariables } from '@/middleware/auth'
 
+/** `contentLeft`: unlinked, but the bot's computer could not delete all it kept. */
+export type Disconnected = { unlinked: boolean; contentLeft?: true }
+
 /** What the routes need from the WhatsApp service; the real one is `WhatsappService`. */
 export type WhatsappLink = {
   connected(): boolean
   startPairing(number: WhatsappNumber): Promise<WhatsappNumber>
   pairingCode(botId: string, generation: number, phone: string): Promise<string>
-  disconnect(number: WhatsappNumber, wipe: boolean): Promise<{ unlinked: boolean }>
+  disconnect(number: WhatsappNumber, wipe: boolean): Promise<Disconnected>
   forget(number: WhatsappNumber): Promise<void>
   subscribe(botId: string, generation: number, listener: (event: PairingEvent) => void): () => void
 }
@@ -59,6 +62,8 @@ const disconnectQuery = z.object({ local: z.enum(['true', 'false']).optional() }
 /**
  * How a disconnect ended: `unlinked` when WhatsApp confirmed the logout; otherwise the number is
  * off here but the phone may still list the device, which the person removes on the phone.
+ * With content left on the bot's computer it is `stopped`, which every app knows, and the answer
+ * also carries `contentLeft` for the apps that can say what happened.
  */
 export type DisconnectResult = 'unlinked' | 'stopped' | 'forgotten' | 'already-off'
 
@@ -250,8 +255,12 @@ export function createMexericaWhatsappRoutes(
   app.delete('/:teamId/bots/:botId', zv('query', disconnectQuery), async (c) => {
     const { botId } = await owned(c)
     const number = await deps.numbers.get(botId)
-    const answer = async (result: DisconnectResult) =>
-      c.json({ ...numberView(await deps.numbers.get(botId), settings.host), result })
+    const answer = async (result: DisconnectResult, contentLeft?: true) =>
+      c.json({
+        ...numberView(await deps.numbers.get(botId), settings.host),
+        result,
+        ...(contentLeft ? { contentLeft } : {}),
+      })
 
     if (!number || number.state === 'off') return answer('already-off')
     const link = deps.link()
@@ -261,9 +270,9 @@ export function createMexericaWhatsappRoutes(
 
       return answer('forgotten')
     }
-    const { unlinked } = await linked().disconnect(number, false).catch(bridgeFailure)
+    const { unlinked, contentLeft } = await linked().disconnect(number, false).catch(bridgeFailure)
 
-    return answer(unlinked ? 'unlinked' : 'stopped')
+    return answer(unlinked && !contentLeft ? 'unlinked' : 'stopped', contentLeft)
   })
   addInboxRoutes(app, {
     inbox: deps.inbox,

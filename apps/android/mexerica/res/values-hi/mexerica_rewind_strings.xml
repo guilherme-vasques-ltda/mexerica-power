@@ -14,7 +14,7 @@
     <string name="mexerica_rewind_undo_failed">वापस जाना पूर्ववत नहीं हो सका</string>
     <string name="mexerica_rewind_decision_pending">पहले खुले अनुरोध का जवाब दें।</string>
     <string name="mexerica_rewind_busy">इस बातचीत में अभी कुछ चल रहा है या इंतज़ार में है। उसके पूरा होने तक रुकें या उसे रोकें।</string>
-    <string name="mexerica_rewind_mixed">इस जवाब के बाद Bot ने उसी बारी में दूसरी चैट में भी काम किया, इसलिए दोनों को अलग नहीं किया जा सकता। कोई नया जवाब चुनकर देखें।</string>
+    <string name="mexerica_rewind_mixed">इस जवाब के बाद Bot उसी समय दूसरा काम भी कर रहा था (दूसरी चैट, कोई स्वचालन, दूसरा Bot या कोई और व्यक्ति), इसलिए दोनों को अलग नहीं किया जा सकता। कोई नया जवाब चुनकर देखें।</string>
     <string name="mexerica_rewind_inside_reply">Bot इस संदेश के बाद भी काम करता रहा। उस जवाब के आखिरी संदेश तक वापस जाएँ।</string>
     <string name="mexerica_rewind_changed">बातचीत बदल गई है। फिर से कोशिश करें।</string>
     <string name="mexerica_rewind_connection">अपना कनेक्शन जांचें और पुनः प्रयास करें।</string>

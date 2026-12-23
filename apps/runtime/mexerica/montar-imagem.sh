@@ -211,6 +211,7 @@ montar() {
     local commit_tag="$image:commit-$commit-$variant"
     dk buildx build --platform "$platforms" --push -t "$commit_tag" "${labels[@]}" \
       --build-arg "BASE_IMAGE=$base" \
+      --build-arg QEMU_CPU=cortex-a72 \
       --build-arg "OPENAB_BUILD_SHA=${openab_tree:0:12}" \
       --build-arg "RUNTIME_PROVIDER=$variant" \
       --build-arg "RUNTIME_LOGIN_COMMAND=$LOGIN_COMMAND" \

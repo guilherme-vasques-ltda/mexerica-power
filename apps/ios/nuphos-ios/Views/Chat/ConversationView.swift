@@ -169,7 +169,7 @@ struct ConversationView: View {
             #if os(iOS)
             // The transcript's controller also docks the composer, so it is
             // there while the chat loads too.
-            transcript
+            transcript.mexericaLiveCallStrip(session)
             #else
             if showsTranscript { transcript } else { placeholder }
             #endif

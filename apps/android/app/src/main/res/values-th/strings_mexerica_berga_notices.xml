@@ -23,4 +23,7 @@
     <string name="mexerica_notices_mail">อีเมล</string>
     <string name="mexerica_notices_meetings">การประชุม</string>
     <string name="mexerica_notices_pull">Pull request ไม่ติดขัดแล้ว</string>
+    <string name="mexerica_notices_keep_daily">ให้มาทุกวัน</string>
+    <string name="mexerica_notices_keep_daily_help">สรุปมาทุกวัน แม้ยังไม่ได้อ่าน</string>
+    <string name="mexerica_notices_pace">สรุปรายวันทุก %1$d วัน ขณะที่ฉบับล่าสุดยังไม่ได้อ่าน</string>
 </resources>

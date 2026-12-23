@@ -167,7 +167,7 @@ export function BotInitiativeSection({ bot, owned }: { bot: string; owned: boole
     )
   if (!read.data?.supported) return null
   const state = read.data
-  const { available, enabled, limits, turnedOffAt, decisions } = state
+  const { available, deletionPending, enabled, limits, turnedOffAt, decisions } = state
   const label = t('Let this Bot write to you first')
 
   return (
@@ -180,16 +180,18 @@ export function BotInitiativeSection({ bot, owned }: { bot: string; owned: boole
       <SettingsRow
         label={label}
         description={
-          !available
-            ? t('Only for a Bot that has a private chat with you alone.')
-            : !enabled && turnedOffAt
-              ? t('Turned off after {count} messages without an answer from you.', {
-                  count: limits.ignored,
-                })
-              : t('Up to {bot} messages a day, and {all} a day from all your Bots together.', {
-                  bot: limits.perBot,
-                  all: limits.perPerson,
-                })
+          deletionPending
+            ? t('Your account is being deleted, so this Bot does not write to you.')
+            : !available
+              ? t('Only for a Bot that has a private chat with you alone.')
+              : !enabled && turnedOffAt
+                ? t('Turned off after {count} messages without an answer from you.', {
+                    count: limits.ignored,
+                  })
+                : t('Up to {bot} messages a day, and {all} a day from all your Bots together.', {
+                    bot: limits.perBot,
+                    all: limits.perPerson,
+                  })
         }
         control={
           <Switch
@@ -202,7 +204,7 @@ export function BotInitiativeSection({ bot, owned }: { bot: string; owned: boole
           />
         }
       />
-      {enabled && <QuietHours bot={bot} state={state} />}
+      {enabled && !deletionPending && <QuietHours bot={bot} state={state} />}
       {enabled && available && <TryIt bot={bot} checks={limits.asksPerBot} />}
       {decisions.length > 0 && <Decisions decisions={decisions} />}
     </SettingsCard>

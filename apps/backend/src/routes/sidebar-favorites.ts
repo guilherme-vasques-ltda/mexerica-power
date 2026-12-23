@@ -3,6 +3,7 @@ import { MongoServerError, ObjectId } from 'mongodb'
 import { z } from 'zod'
 
 import { AppError } from '@/lib/errors'
+import { hiddenSessionIds } from '@/lib/identity/token-team-scope'
 import { parseObjectId } from '@/lib/objectid'
 import { zv } from '@/lib/validate'
 import { userTeamSidebarFavorites } from '@/models'
@@ -46,9 +47,18 @@ const replaceSchema = z
     }
   })
 
+type Favorite = UserTeamSidebarFavorites['entries'][number]
+
+/** Whether an entry names a conversation kept from this caller: its label is that conversation's title. */
+function keptFromCaller(entry: Favorite) {
+  const target = entry.key ?? entry.href ?? ''
+
+  return hiddenSessionIds().some((id) => target.includes(id))
+}
+
 function serializeFavorites(doc: UserTeamSidebarFavorites | null) {
   return {
-    entries: doc?.entries ?? [],
+    entries: (doc?.entries ?? []).filter((entry) => !keptFromCaller(entry)),
     revision: doc?.revision ?? 0,
     updatedAt: doc?.updatedAt.toISOString() ?? null,
   }
@@ -88,10 +98,15 @@ sidebarFavoritesRoutes.put('/', zv('json', replaceSchema), async (c) => {
       if (!(error instanceof MongoServerError) || error.code !== 11000) throw error
     }
   } else {
+    // What this caller was not shown it cannot have meant to remove.
+    const kept = hiddenSessionIds().length
+      ? ((await collection.findOne({ teamId, userId, revision: expectedRevision }))?.entries ?? [])
+      : []
+
     saved = await collection.findOneAndUpdate(
       { teamId, userId, revision: expectedRevision },
       {
-        $set: { entries, updatedAt: now },
+        $set: { entries: [...entries, ...kept.filter(keptFromCaller)], updatedAt: now },
         $inc: { revision: 1 },
       },
       { returnDocument: 'after' },

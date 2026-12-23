@@ -4,6 +4,7 @@ import { Hono } from 'hono'
 import { errorHandler, notFoundHandler } from '@/lib/errors'
 import { useDb } from '@/lib/test/doubles/db'
 import { useIdentity } from '@/lib/test/doubles/identity'
+import { noReservedBots, useReservedBoundary } from '@/lib/test/doubles/reserved-boundary'
 
 import { chatConnectAnswerRefused } from '../chat-connect-publisher'
 
@@ -13,6 +14,8 @@ import { fakeName, memoryProposalStore } from './test-doubles'
 
 import type { ChatSettingsRouteDeps } from './route-deps'
 import type { AgentConversation } from '@/lib/agent/db'
+
+useReservedBoundary(noReservedBots)
 
 const owner = { id: '64b5f1c2e4b0a1d2c3e4f5aa' }
 const other = { id: '64b5f1c2e4b0a1d2c3e4f5ab' }

@@ -10,6 +10,7 @@ import { logEvent } from '@/lib/observability'
 import { HandoffContentionError, admitSessionResumeGeneration } from '@/mexerica/handoff-admission'
 import { StaleHandoffAbortError } from '@/mexerica/handoff-turn-fence'
 import { assertMachineMemoryRoom } from '@/mexerica/machine-memory/admission'
+import { assertFolderSeparate } from '@/mexerica/reserved-bots/folders'
 
 import type { HandoffLoadFence, SessionResumeFence } from '@/mexerica/handoff-admission'
 
@@ -116,6 +117,10 @@ export async function attachOpenAbSession(
     ...(conversation?.botTopicModel ? { model: conversation.botTopicModel.modelId } : {}),
   }
   const workingDirectory = workspaceDirectory(conversation, endpoint.runtimeId)
+
+  // Mexerica (MEP-1574): nothing runs in a folder a reserved Bot shares with another session.
+  if (workingDirectory)
+    await assertFolderSeparate(conversationId, teamId, workingDirectory, endpoint.runtimeId)
   const sessionRuntime = { ...runtime, defaults, ...(workingDirectory && { workingDirectory }) }
 
   // Final serialized fence after acquireClient and DB reads: acquires the session

@@ -47,8 +47,9 @@ const PAGES: Record<string, string> = {
   '/shown': '<title>Shown</title><input name="senha" placeholder="Digite" value="saved-secret">',
   '/coupon': `<title>Coupon</title><form onsubmit="document.title='paid';return false">
     <input name="coupon" placeholder="Coupon"><button>Pay now</button></form>`,
+  '/hang': `<title>Hang</title><script>fetch('/never')</script>`,
   '/busy': `<title>Busy</title><p>private-text</p>
-    <button onclick="setInterval(()=>fetch('/ping'),150)">Go</button>`,
+    <button onclick="setInterval(()=>fetch('/ping'),150)">Go</button><script>fetch('/never')</script>`,
 }
 
 type Reply = { id?: number; result?: unknown; error?: { message: string } }
@@ -167,9 +168,11 @@ describe.skipIf(!chromePath)('the extension working in this Chrome', () => {
     server = Bun.serve({
       port: 0,
       hostname: '127.0.0.1',
+      idleTimeout: 0,
       fetch: (request) => {
         const { pathname } = new URL(request.url)
 
+        if (pathname === '/never') return new Promise<Response>(() => {})
         if (pathname === '/report.csv') {
           return new Response('a,b\n1,2\n', {
             headers: { 'content-disposition': 'attachment; filename="report.csv"' },
@@ -221,7 +224,13 @@ describe.skipIf(!chromePath)('the extension working in this Chrome', () => {
 
     page = (await send<{ sessionId: string }>('Target.attachToTarget', { targetId, flatten: true }))
       .sessionId
-    await Bun.sleep(1000)
+    // The welcome tab opens in front after the install, so the test tabs wait for it.
+    const welcomed = () =>
+      inExtension<boolean>(
+        `return (await chrome.tabs.query({})).some((t) => t.url.endsWith('/onboarding.html'))`,
+      ).catch(() => false)
+
+    while (!(await welcomed())) await Bun.sleep(50)
     const tabs = await inExtension<number[]>(`
       const open = (active) => chrome.tabs.create({ url: '${server.url}', active });
       const front = await open(true);
@@ -418,6 +427,16 @@ describe.skipIf(!chromePath)('the extension working in this Chrome', () => {
     await inExtension('answer = true')
   }, 30_000)
 
+  test('a page with a frame or a pending request does not slow the next steps', async () => {
+    for (const path of ['/sandboxed', '/hang']) {
+      await visit(path)
+      const started = Date.now()
+
+      expect(await visit('/sent')).toMatchObject({ ok: true })
+      expect(Date.now() - started).toBeLessThan(4000)
+    }
+  }, 30_000)
+
   test('switching tabs brings the chosen one to the front', async () => {
     await call('focus_tab', { tabId: back })
     expect(await activeTab()).toBe(back)
@@ -436,6 +455,10 @@ describe.skipIf(!chromePath)('the extension working in this Chrome', () => {
 
     await Bun.sleep(1200)
     await setAccess(false)
+    let ended = false
+
+    void running.finally(() => (ended = true))
+    while (!ended) expect(await attachedTabs()).not.toContain(back)
     const result = await running
 
     expect(result).toMatchObject({ ok: false, code: 'no_tab' })

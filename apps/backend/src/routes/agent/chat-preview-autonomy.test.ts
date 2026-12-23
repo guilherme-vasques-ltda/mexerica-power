@@ -1,4 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { noReservedBots, useReservedBoundary } from '@/lib/test/doubles/reserved-boundary'
 import { beforeEach, expect, test } from 'bun:test'
 
 import { mintPreviewMcpToken } from '@/lib/claude-code-preview/mcp-token'
@@ -14,6 +15,8 @@ import type {
   OpenAbPermissionHandler,
   OpenAbPermissionOutcome,
 } from '@/lib/claude-code-preview/openab-acp-session'
+
+useReservedBoundary(noReservedBots)
 
 const memory = portabilityDb()
 

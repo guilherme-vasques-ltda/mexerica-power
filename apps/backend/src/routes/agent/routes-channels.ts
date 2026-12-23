@@ -35,6 +35,7 @@ import { appDirectory, assertGuestNoticed } from '@/mexerica/guest-turn/add'
 import { announcesTurnPause } from '@/mexerica/turn-pause/chat'
 
 import { buildConversationOwnerMap } from './conversation-view'
+import { refuseAgentIntoReserved } from './reserved-guard'
 import { postAsBot, readAsBot } from './routes-channels-bot'
 import {
   assertConversationSendable,
@@ -179,6 +180,7 @@ channelRoutes.post('/conversations/:sessionId/agents', async (c) => {
     throw new AppError(400, 'invalid_request', 'sessionId must name the agent’s conversation')
   if (!(await mayAddChannelAgent(agentSessionId, userId, teamId)))
     throw new AppError(403, 'forbidden', 'Only its owner can add this private Bot')
+  await refuseAgentIntoReserved(c, agentSessionId)
   // Mexerica: a person sees first that the Bot's owner can read the chat meanwhile (MEP-207).
   await assertGuestNoticed(c, agentSessionId, teamId, body.ownerReadsNoticed)
 
@@ -202,6 +204,8 @@ channelRoutes.delete('/conversations/:sessionId/agents/:agentSessionId', async (
   const teamId = await requireTeam(c)
   const channelId = c.req.param('sessionId')
   const agentSessionId = c.req.param('agentSessionId')
+
+  await refuseAgentIntoReserved(c, agentSessionId)
   const found = await getConversationBySessionId(channelId)
   const channel = channelOrNotFound(found?.teamId === teamId ? found : null)
 

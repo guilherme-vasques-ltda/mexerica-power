@@ -1,6 +1,8 @@
 import { getConversationBySessionId } from '@/lib/agent/db'
 import { isBot } from '@/lib/agent/db/access'
+import { taskReports } from '@/lib/agent/task-reports'
 import { AppError } from '@/lib/errors'
+import { sameBoundary } from '@/mexerica/reserved-bots/boundary'
 
 import { clip, LIMITS } from './dispatch-store'
 import { BERGA_SOURCE } from './marker'
@@ -66,6 +68,8 @@ export async function eligibleBot(scope: BergaScope, botId: string, originSessio
     throw refuseStep(`Bot ${botId}: only your own Bots in this team can take a Berga step.`)
   if (bot.sessionId === originSessionId)
     throw refuseStep(`Bot ${botId}: delegate to another Bot, not to the chat that asks.`)
+  if (!(await sameBoundary(originSessionId, bot.sessionId)))
+    throw refuseStep(`Bot ${botId} is reserved by its owner: no other Bot gives it work.`)
   if (bot.archivedAt) throw refuseStep(`Bot ${botId} is archived.`)
   if (bot.botOnboarding === 'pending' || bot.botOnboarding === 'active')
     throw refuseStep(`Bot ${botId} is still being set up by its owner.`)
@@ -84,6 +88,16 @@ export const botActor = (doc: BergaRequestDoc, botId: string): ThreadActor => ({
   sessionId: botId,
   locale: doc.locale,
 })
+
+/** On what a request sends once a report not only the owner asked for is in it (own-request/mark.ts). */
+export async function reportedForOthers(doc: BergaRequestDoc): Promise<{ askedByOthers?: true }> {
+  const report = await taskReports().findOne(
+    { sessionId: { $in: doc.steps.map((step) => step.sessionId) }, askedByOthers: true },
+    { projection: { _id: 1 } },
+  )
+
+  return report ? { askedByOthers: true } : {}
+}
 
 export async function stopTask(doc: BergaRequestDoc, step: StoredStep) {
   try {

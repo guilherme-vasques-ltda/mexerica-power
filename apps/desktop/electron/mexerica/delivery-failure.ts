@@ -9,6 +9,11 @@ export class DeliveryFailure extends Error {
     this.code = code
   }
 
+  /** The AI takes no message now (MEP-1866), so the server kept nothing of this one. */
+  get busy() {
+    return this.status === 409 && this.code === 'runtime_not_accepting_message'
+  }
+
   /** Whether the same request may work later without its person doing anything. */
   get passing() {
     return (

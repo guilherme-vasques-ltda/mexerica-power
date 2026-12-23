@@ -66,6 +66,7 @@
     <string name="mexerica_whatsapp_disconnect_title">¿Desvincular WhatsApp?</string>
     <string name="mexerica_whatsapp_disconnect_body">El bot deja de leer y responder este número.</string>
     <string name="mexerica_whatsapp_disconnect_stopped">Desconectado aquí. Si el teléfono aún muestra este dispositivo, quítalo en WhatsApp &gt; Dispositivos vinculados.</string>
+    <string name="mexerica_whatsapp_disconnect_content_left">Algunos datos de WhatsApp siguen en la computadora del bot. Para intentar borrarlos de nuevo, vinculá WhatsApp y desvinculalo otra vez.</string>
     <string name="mexerica_whatsapp_error_unavailable">WhatsApp no está disponible ahora. Inténtalo más tarde.</string>
     <string name="mexerica_whatsapp_error_failed">WhatsApp no respondió. Inténtalo de nuevo.</string>
     <string name="mexerica_whatsapp_error_already_linked">Este bot ya tiene un número. Desconéctalo primero.</string>

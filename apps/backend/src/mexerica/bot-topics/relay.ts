@@ -135,11 +135,11 @@ export async function sendBotTopicNote(
   if (!pair) throw refused()
   const { root, room } = pair
   const id = topicRelayId('outbound', ctx.sessionId, requestKey)
-  const metadata = relayMetadata(
-    actor,
-    kind === 'question' ? { kind, questionId: id } : { kind },
-    sentAt,
-  )
+  const { askMark } = await import('@/mexerica/chrome-extension/asker')
+  const metadata = {
+    ...relayMetadata(actor, kind === 'question' ? { kind, questionId: id } : { kind }, sentAt),
+    ...(await askMark(ctx)),
+  }
   const { appendConversationMessages } = await import('@/lib/agent/db/transcript-autonomous')
   const appended = await appendConversationMessages({
     sessionId: room.sessionId,

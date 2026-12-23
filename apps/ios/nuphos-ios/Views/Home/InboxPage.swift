@@ -10,7 +10,12 @@ struct InboxPage: View {
     /// The question opens beside the list. The window's size class, not this column's: a split
     /// view's sidebar reports compact.
     let wide: Bool
+    let userId: String
+    let openVault: () -> Void
+    @Environment(MexericaHome.self) private var home
     @State private var showWorkspaceSetup = false
+    /// A new specialist asks first, as on Desktop.
+    @State private var confirming: BergaProposal?
 
     /// Between a group and the screen's edge.
     fileprivate static let margin: CGFloat = 16
@@ -21,6 +26,24 @@ struct InboxPage: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .background(Theme.canvas)
             .sheet(isPresented: $showWorkspaceSetup) { WorkspaceSetupSheet() }
+            .task(id: store.selectedTeam?.id) {
+                await home.refreshVault(token: store.token, userId: userId)
+                await home.berga.poll(token: store.token, teamId: store.selectedTeam?.id)
+            }
+            .alert(confirming.map { String(localized: "Create \($0.name)?") } ?? "", isPresented: Binding(get: { confirming != nil }, set: { if !$0 { confirming = nil } }), presenting: confirming) { proposal in
+                Button("Cancel", role: .cancel) {}
+                Button("Create Bot") { Task { await home.berga.answer(proposal, accept: true) } }
+            } message: { _ in
+                Text("The Bot is created with no connections. You choose what it may reach later, in its settings.")
+            }
+    }
+
+    /// One tap answers it here: a single choice of a few options, with nothing more to read first.
+    private func quickOptions(_ question: BotQuestion) -> [String] {
+        guard !wide, question.id == inbox?.groups.first?.first?.id, question.form == nil, question.ownBody == nil,
+              question.request.planId == nil, question.request.desktop == nil, question.request.files?.isEmpty != false,
+              let options = question.options, (1...3).contains(options.count) else { return [] }
+        return options
     }
 
     @ViewBuilder
@@ -28,7 +51,7 @@ struct InboxPage: View {
         if store.phase == .loaded, store.selectedTeam == nil {
             SetupEmptyState(title: "No team yet", message: "Your Inbox will show requests from your team once you join one.", actionTitle: "Set up a team") { showWorkspaceSetup = true }
         } else if let inbox, inbox.loaded {
-            if inbox.list.isEmpty {
+            if inbox.list.isEmpty, home.inboxExtras == 0 {
                 PageEmptyState(image: "lucide-inbox", title: "You're all caught up",
                                message: "When a Bot or task needs you to decide something, it shows up here. Answer it and it leaves the Inbox.",
                                identifier: "inbox.empty")
@@ -36,27 +59,15 @@ struct InboxPage: View {
                 // On iPhone the list's selection pushes the question. Wide, a tap opens it beside the
                 // list, and its fill marks it: the system's selection would ring it on iPad.
                 List(selection: wide ? nil : Bindable(inbox).selected) {
+                    Section {} header: { summary(inbox.waiting.count + home.inboxExtras) }
                     ForEach(inbox.groups, id: \.[0].sourceId) { group in
                         Section {
                             ForEach(group) { question in
-                                HStack(spacing: 8) {
-                                    // A Bot's group names the Task that asked after the question, as on Desktop.
-                                    (Text(question.request.question).foregroundStyle(Theme.heading)
-                                        + Text(verbatim: question.bot == nil ? "" : " · \(question.title)").foregroundStyle(Theme.faint))
-                                        .font(.system(size: 15))
-                                        .lineLimit(1)
-                                        .truncationMode(.tail)
-                                    // On iPhone a row pushes its question.
-                                    if !wide {
-                                        Spacer(minLength: 0)
-                                        LucideIcon("chevron-right")
-                                            .font(.system(size: 12, weight: .semibold))
-                                            .foregroundStyle(Theme.faint)
-                                    }
-                                }
+                                let quick = quickOptions(question)
+                                questionRow(question)
                                 .listRowInsets(EdgeInsets(top: 0, leading: Self.margin + 14, bottom: 0, trailing: Self.margin + 14))
                                 .listRowBackground(InboxRowBackground(
-                                    first: question.id == group.first?.id, last: question.id == group.last?.id,
+                                    first: question.id == group.first?.id, last: question.id == group.last?.id && quick.isEmpty, ruled: quick.isEmpty,
                                     // Wide, the open question stays marked.
                                     selected: wide && inbox.selected == question.id))
                                 .listRowSeparator(.hidden)
@@ -68,12 +79,21 @@ struct InboxPage: View {
                                 .accessibilityIdentifier("inbox.row")
                                 // Wide, VoiceOver says the tap opens it; on iPhone the list's selection does.
                                 .accessibilityAddTraits(wide ? .isButton : [])
+                                if !quick.isEmpty {
+                                    options(quick, for: question, inbox)
+                                        .listRowInsets(EdgeInsets(top: 0, leading: Self.margin + 14, bottom: 0, trailing: Self.margin + 14))
+                                        .listRowBackground(InboxRowBackground(first: false, last: question.id == group.last?.id, selected: false))
+                                        .listRowSeparator(.hidden)
+                                        .selectionDisabled()
+                                }
                             }
                         } header: {
                             InboxSource(question: group[0])
                                 .listRowInsets(EdgeInsets(top: 0, leading: Self.margin + 4, bottom: 6, trailing: Self.margin))
                         }
                     }
+                    if !home.berga.waiting.proposals.isEmpty { proposals }
+                    if !home.vaultPending.isEmpty { security }
                     if !inbox.snoozed.isEmpty { snoozed(inbox) }
                 }
                 // Grouped, not inset: the groups' corners and margins are drawn by InboxRowBackground.
@@ -93,6 +113,144 @@ struct InboxPage: View {
 }
 
 extension InboxPage {
+    private func summary(_ waiting: Int) -> some View {
+        Group {
+            if waiting == 0 { Text("Nothing needs you now") } else { Text("Needs you: \(waiting)") }
+        }
+        .font(.subheadline)
+        .foregroundStyle(Theme.muted)
+        .textCase(nil)
+        .listRowInsets(EdgeInsets(top: 0, leading: Self.margin + 4, bottom: 0, trailing: Self.margin))
+        .accessibilityIdentifier("inbox.summary")
+    }
+
+    private func questionRow(_ question: BotQuestion) -> some View {
+        HStack(spacing: 10) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(question.request.question)
+                    .font(.body.weight(.medium))
+                    .foregroundStyle(Theme.heading)
+                    .lineLimit(3)
+                // A Bot's group names the Task that asked under the question, as on Desktop.
+                if question.bot != nil || question.asked != nil {
+                    Text([question.bot == nil ? nil : question.title, question.asked].compactMap(\.self).joined(separator: " · "))
+                        .font(.footnote)
+                        .foregroundStyle(Theme.muted)
+                        .lineLimit(1)
+                }
+            }
+            Spacer(minLength: 0)
+            LucideIcon("circle-help", size: 19).foregroundStyle(Theme.attention).accessibilityHidden(true)
+        }
+        .padding(.vertical, 10)
+    }
+
+    /// The answers of the first question, in the list; "Other…", Snooze and Dismiss are on its page.
+    private func options(_ options: [String], for question: BotQuestion, _ inbox: OpenQuestions) -> some View {
+        VStack(spacing: 8) {
+            ForEach(options, id: \.self) { option in
+                Button { Task { await inbox.answer(question, with: DecisionAnswer(choices: [option]), inInbox: true) } } label: {
+                    Text(option)
+                        .font(.body.weight(.medium))
+                        .foregroundStyle(Theme.heading)
+                        .frame(maxWidth: .infinity, minHeight: 44)
+                        .padding(.horizontal, 12)
+                        .background(Theme.sunken, in: RoundedRectangle(cornerRadius: 12))
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.borderless)
+                .accessibilityIdentifier("inbox.quick")
+            }
+            if let failure = inbox.failures[question.id] {
+                Text("Couldn't send the answer · \(failure)").font(Theme.Text.caption).foregroundStyle(Theme.danger)
+            }
+        }
+        .padding(.bottom, 14)
+    }
+
+    private func title(_ text: LocalizedStringKey) -> some View {
+        Text(text)
+            .font(.system(size: 13, weight: .semibold))
+            .foregroundStyle(Theme.body)
+            .textCase(nil)
+            .listRowInsets(EdgeInsets(top: 0, leading: Self.margin + 4, bottom: 6, trailing: Self.margin))
+    }
+
+    /// What Berga proposes: a handoff or a new Bot, answered here.
+    fileprivate var proposals: some View {
+        let list = home.berga.waiting.proposals
+        return Section {
+            ForEach(list) { proposal in
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(proposal.handoff ? LocalizedStringKey("Handoff between Bots") : LocalizedStringKey("New specialist"))
+                        .font(.footnote).foregroundStyle(Theme.muted)
+                    Text(proposal.handoff ? String(localized: "Pass to \(proposal.name)") : proposal.name)
+                        .font(.body.weight(.medium)).foregroundStyle(Theme.heading)
+                    if !proposal.role.isEmpty { Text(proposal.role).font(.subheadline).foregroundStyle(Theme.body) }
+                    HStack(spacing: 8) {
+                        action("Not now", id: "inbox.decline.\(proposal.id)") { Task { await home.berga.answer(proposal, accept: false) } }
+                        action(proposal.handoff ? "Approve handoff" : "Create Bot", id: "inbox.approve.\(proposal.id)") {
+                            if proposal.handoff { Task { await home.berga.answer(proposal, accept: true) } } else { confirming = proposal }
+                        }
+                    }
+                    .disabled(home.berga.answering != nil)
+                    .padding(.top, 8)
+                }
+                .padding(.vertical, 12)
+                .listRowInsets(EdgeInsets(top: 0, leading: Self.margin + 14, bottom: 0, trailing: Self.margin + 14))
+                .listRowBackground(InboxRowBackground(first: proposal.id == list.first?.id, last: proposal.id == list.last?.id, selected: false))
+                .listRowSeparator(.hidden)
+                .selectionDisabled()
+            }
+        } header: {
+            title("From Berga")
+        }
+    }
+
+    private func action(_ text: LocalizedStringKey, id: String, _ run: @escaping () -> Void) -> some View {
+        Button(action: run) {
+            Text(text)
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(Theme.heading)
+                .multilineTextAlignment(.center)
+                .padding(.horizontal, 8)
+                .frame(maxWidth: .infinity, minHeight: 44)
+                .background(Theme.sunken, in: RoundedRectangle(cornerRadius: 12))
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.borderless)
+        .accessibilityIdentifier(id)
+    }
+
+    /// A device asking into the Vault is compared and approved in the Vault itself.
+    fileprivate var security: some View {
+        Section {
+            ForEach(home.vaultPending) { device in
+                Button(action: openVault) {
+                    HStack(spacing: 12) {
+                        MexericaIcon("vault", size: 20).foregroundStyle(Theme.heading)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("A device wants to open your Vault").font(.body.weight(.medium)).foregroundStyle(Theme.heading)
+                            Text(device.name).font(.footnote).foregroundStyle(Theme.muted).lineLimit(1)
+                        }
+                        Spacer(minLength: 0)
+                        LucideIcon("chevron-right", size: 13).foregroundStyle(Theme.faint)
+                    }
+                    .padding(.vertical, 12)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .listRowInsets(EdgeInsets(top: 0, leading: Self.margin + 14, bottom: 0, trailing: Self.margin + 14))
+                .listRowBackground(InboxRowBackground(first: device.id == home.vaultPending.first?.id, last: device.id == home.vaultPending.last?.id, selected: false))
+                .listRowSeparator(.hidden)
+                .selectionDisabled()
+                .accessibilityIdentifier("inbox.vault")
+            }
+        } header: {
+            title("Security")
+        }
+    }
+
     /// The snoozed questions, each with when it comes back and Unsnooze to bring it back now.
     /// They open nothing: a snoozed question is answered from its chat, or once it is back.
     fileprivate func snoozed(_ inbox: OpenQuestions) -> some View {
@@ -136,6 +294,8 @@ extension InboxPage {
 private struct InboxRowBackground: View {
     let first: Bool
     let last: Bool
+    /// Whether a rule closes the row; not over a question's own answers.
+    var ruled = true
     let selected: Bool
 
     var body: some View {
@@ -144,9 +304,16 @@ private struct InboxRowBackground: View {
             bottomTrailingRadius: last ? 14 : 0, topTrailingRadius: first ? 14 : 0, style: .continuous)
             .fill(selected ? Theme.selected : Theme.surface)
             .overlay(alignment: .bottom) {
-                if !last { Theme.separator.frame(height: 0.5).padding(.leading, 14) }
+                if !last, ruled { Theme.separator.frame(height: 0.5).padding(.leading, 14) }
             }
             .padding(.horizontal, InboxPage.margin)
+    }
+}
+
+extension BotQuestion {
+    /// When it was asked, in the list's short form.
+    var asked: String? {
+        request.askedAt.flatMap { AutomationCalendar.date($0) }.map { HistoryTime.stamp($0) }
     }
 }
 

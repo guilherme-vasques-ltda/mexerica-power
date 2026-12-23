@@ -41,3 +41,23 @@ test('a refused message says so, and offline only Cancel works', () => {
   expect(html).toContain('Message not sent')
   expect(html.match(/ disabled=""/g)?.length).toBe(1)
 })
+
+test('a message the AI cannot take yet says it goes by itself, until the tries run out', () => {
+  const waiting = 'Waiting for the AI to be ready. The message goes out by itself.'
+
+  expect(show([item('one', { busy: true })])).toContain(waiting)
+  // Its try is under way: still the same wait for its person.
+  expect(show([item('one', { state: 'unconfirmed', busy: true })])).toContain(waiting)
+  expect(show([item('one', { busy: true })], true)).toContain('Waiting for connection')
+  expect(show([item('one', { state: 'failed', busy: true })])).toContain(
+    'Your message was not sent. Send it again.',
+  )
+})
+
+test('what was written after it waits for the AI too, in that conversation only', () => {
+  const count = (items: OutboxItem[]) => show(items).match(/Waiting for the AI/g)?.length ?? 0
+
+  expect(count([item('one', { busy: true }), item('two')])).toBe(2)
+  expect(count([item('one', { busy: true }), item('two', { sessionId: 's2' })])).toBe(1)
+  expect(count([item('one', { busy: true, state: 'failed' }), item('two')])).toBe(0)
+})

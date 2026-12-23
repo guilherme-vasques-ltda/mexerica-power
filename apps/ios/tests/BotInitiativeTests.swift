@@ -27,6 +27,9 @@ private func sent(available: Bool = true, enabled: Bool = false, turnedOffAt: St
         + #""turnedOffAt":\#(turnedOffAt),"limits":{"perBot":4,"perPerson":6,"asksPerBot":4,"ignored":3},"decisions":[],"future":1}"#
 }
 
+/// While the account is being deleted, from a server that says so.
+private let deleting = sent(available: false, enabled: true).replacingOccurrences(of: #""version":1"#, with: #""version":1,"deletionPending":true"#)
+
 private func decode(_ json: String) -> BotInitiative? { try? JSONDecoder().decode(BotInitiative.self, from: Data(json.utf8)) }
 
 @main
@@ -40,6 +43,8 @@ enum BotInitiativeTests {
         }
         check(decode(sent(available: false))!.canChange == false, "without a private chat it cannot be turned on")
         check(decode(sent(available: false, enabled: true))!.canChange, "one already on can still be turned off")
+        check(decode(deleting)!.deletionPending == true && decode(deleting)!.canChange, "an account being deleted is said, and it can be turned off")
+        check(decode(sent())!.deletionPending == nil, "a server that does not say is read as before")
         check(decode(sent(enabled: true))!.hasQuietHours && !decode(sent(enabled: true, quietEnd: 1320))!.hasQuietHours, "same start and end: no quiet hours")
 
         // An older server, or someone else's Bot: no card, and no error.

@@ -73,6 +73,12 @@ class BotInitiativeContractTest {
         assertTrue(BotInitiative.parse(JsonValue.parse(sent(turnedOffAt = "\"2026-12-23T10:00:00.000Z\"")))!!.gaveUp)
     }
 
+    @Test fun anAccountBeingDeletedIsReadAndAServerThatDoesNotSayIsReadAsBefore() {
+        val said = sent(available = false).replace("\"version\":1", "\"version\":1,\"deletionPending\":true")
+        assertTrue(BotInitiative.parse(JsonValue.parse(said))!!.deletionPending)
+        assertFalse(BotInitiative.parse(JsonValue.parse(sent(available = false)))!!.deletionPending)
+    }
+
     @Test fun anIdThatCouldChangeTheRouteIsRefused() = runTest {
         val api = BotInitiativeApi { _, _, _ -> sent() }
         for (id in listOf("a/b", "..", "a?x=1", "a%2Fb", "a#b", "")) {

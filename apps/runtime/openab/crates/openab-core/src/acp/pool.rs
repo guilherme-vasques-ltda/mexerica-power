@@ -21135,10 +21135,22 @@ for raw in sys.stdin:
             drop(state);
             conn.lock().await.replace_teardown_handle(failing_teardown);
         }
-        assert!(
-            !pool.reclaim_idle_session(1).await,
-            "reclaim_idle_session must return false when teardown fails"
-        );
+        // The worker that claims a new session may hold its connection a moment longer, and reclaim
+        // passes over a held one, also returning false. Only its teardown leaves the barrier.
+        tokio::time::timeout(std::time::Duration::from_secs(10), async {
+            loop {
+                assert!(
+                    !pool.reclaim_idle_session(1).await,
+                    "reclaim_idle_session must return false when teardown fails"
+                );
+                if pool.state.read().await.hibernating.contains_key(key_fail) {
+                    break;
+                }
+                tokio::time::sleep(std::time::Duration::from_millis(10)).await;
+            }
+        })
+        .await
+        .expect("the idle session is reclaimed once nothing holds it");
         assert_eq!(
             *pool
                 .state

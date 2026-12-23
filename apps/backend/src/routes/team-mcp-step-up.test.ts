@@ -7,8 +7,11 @@ import { errorHandler } from '@/lib/errors'
 import { hashToken } from '@/lib/oauth/tokens'
 import { useDb } from '@/lib/test/doubles/db'
 import { useIdentity } from '@/lib/test/doubles/identity'
+import { noReservedBots, useReservedBoundary } from '@/lib/test/doubles/reserved-boundary'
 import { requireAuth } from '@/middleware/auth/core'
 import { conversationTeamApiRoute } from '@/routes/teams/conversation-auth'
+
+useReservedBoundary(noReservedBots)
 
 const user = { id: '507f1f77bcf86cd799439011', email: 'person@example.test', name: 'Fixture' }
 const sessionId = '64b7f0c2a1b2c3d4e5f60001'

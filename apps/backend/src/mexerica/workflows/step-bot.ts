@@ -1,6 +1,10 @@
 // Workflows (MEP-1791): which conversation the current step of a run wakes. It is the workflow's own,
 // unless a person handed that one step to another of their Bots.
 import { agentConversations } from '@/lib/agent/db'
+import { getTeamMembership } from '@/lib/identity/teams'
+import { mongoProjectStore } from '@/mexerica/projects/store'
+
+import { canDecideOnRun } from './management'
 
 import type { StepBot } from './policy'
 import type { WorkflowRun } from './store'
@@ -31,3 +35,19 @@ export function stepRoom(run: StepRun): Room {
 /** A conversation of that project the person owns: the only kind they may put to work in it. */
 export const ownInProject = (projectId: string, { teamId, userId, sessionId }: Room) =>
   agentConversations().findOne({ sessionId, teamId, userId, mexericaProjectId: projectId })
+
+/**
+ * Whether the person whose Bot a workflow wakes may still run it: their conversation is in the
+ * project, they see it, and their role lets them act on its runs.
+ */
+export async function mayRunIn(projectId: string, room: Room): Promise<boolean> {
+  const [bot, project, membership] = await Promise.all([
+    ownInProject(projectId, room),
+    mongoProjectStore.get(room.teamId, projectId),
+    getTeamMembership(room.userId, room.teamId),
+  ])
+
+  return Boolean(
+    bot && project && membership && canDecideOnRun(project, room.userId, membership.role),
+  )
+}

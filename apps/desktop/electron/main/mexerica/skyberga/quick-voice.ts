@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 330] -- One place decides who holds the microphone. */
+/* eslint max-lines: ["error", 350] -- One place decides who holds the microphone. */
 // Main-process orchestrator for Skyberga Quick local voice, continuous wake word, mute,
 // barge-in, single microphone ownership with Live, and honest correction reconciliation.
 import { evaluateVoiceUtterance, reconcileVoiceCorrection } from './voice/veto.ts'
@@ -52,6 +52,12 @@ export type QuickVoiceDeps = {
   onForwardText: (text: string, meta: { correction: boolean }) => Promise<void> | void
   onPhase?: (phase: QuickVoicePhase) => void
   onNotice?: (notice: QuickVoiceNotice) => void
+  /** The wake word was heard: what the last request left to say is over. */
+  onWake?: () => void
+  /** The wake word was said alone, and no request came. */
+  onMissed?: () => void
+  /** Only the beginning of a request that went on for too long: nothing acts on it. */
+  onCut?: (text: string) => void
   onTelemetry?: (event: QuickVoiceTelemetry) => void
   locale?: () => string
   now?: () => number
@@ -65,6 +71,7 @@ export function createQuickVoiceController(deps: QuickVoiceDeps) {
   const wake = createWakeWordGate({
     wakeWord: deps.flags().wakeWord,
     now: deps.now,
+    onMissed: () => deps.onMissed?.(),
   })
 
   const setPhase = (next: QuickVoicePhase) => {
@@ -96,6 +103,7 @@ export function createQuickVoiceController(deps: QuickVoiceDeps) {
     rawText: string,
     source: 'local' | 'live',
     earlyUsed = false,
+    cut = false,
   ): Promise<void> {
     if (muted) {
       log(rawText.length, 'muted', earlyUsed)
@@ -126,6 +134,7 @@ export function createQuickVoiceController(deps: QuickVoiceDeps) {
 
         return
       }
+      deps.onWake?.()
       if (checked.armedOnly) {
         setPhase('listening')
 
@@ -133,6 +142,7 @@ export function createQuickVoiceController(deps: QuickVoiceDeps) {
       }
       text = checked.stripped
     }
+    if (cut) return deps.onCut?.(text)
 
     const decision = evaluateVoiceUtterance(text)
 
@@ -205,6 +215,7 @@ export function createQuickVoiceController(deps: QuickVoiceDeps) {
       return
     }
     if (event.type === 'partial') {
+      wake.begin()
       // Safety rule: partial transcripts NEVER execute commands; they only trigger barge-in pause or UI phase.
       if (deps.isExecuting()) handleBargeIn()
       else setPhase('transcribing')
@@ -212,7 +223,9 @@ export function createQuickVoiceController(deps: QuickVoiceDeps) {
       return
     }
     if (event.type === 'final') {
-      void processFinalTranscript(event.text, 'local', Boolean(event.earlyUsed)).finally(() => {
+      const { text, earlyUsed = false, cut = false } = event
+
+      void processFinalTranscript(text, 'local', earlyUsed, cut).finally(() => {
         if (active && !muted) setPhase('listening')
       })
 
@@ -220,6 +233,7 @@ export function createQuickVoiceController(deps: QuickVoiceDeps) {
     }
     if (event.type === 'error') {
       active = false
+      wake.reset()
       micOwner = 'none'
       setPhase('idle')
       deps.onNotice?.({ kind: 'error', code: event.code })
