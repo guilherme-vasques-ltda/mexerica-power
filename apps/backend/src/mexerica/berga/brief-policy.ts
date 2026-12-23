@@ -85,7 +85,10 @@ export function localTime(at: Date, timeZone: string): string {
 export const daysBetween = (from: string, to: string) =>
   Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / DAY)
 
-export function inQuietHours(prefs: BriefPreferences, now: Date): boolean {
+export function inQuietHours(
+  prefs: Pick<BriefPreferences, 'quietStart' | 'quietEnd' | 'timeZone'>,
+  now: Date,
+): boolean {
   const { quietStart: start, quietEnd: end } = prefs
 
   if (start === end) return false
@@ -125,7 +128,7 @@ export function meetingPhase(startsAt: Date, now: Date): MeetingPhase {
 /** Show it when it happens, keep it for the daily summary, or do not show it. */
 export const BRIEF_ANSWERS = ['earlier', 'later', 'never'] as const
 
-const minuteOfDay = z.number().int().min(0).max(1439)
+export const minuteOfDay = z.number().int().min(0).max(1439)
 const preferencesInput = z
   .object({
     calendar: z.boolean(),

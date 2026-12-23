@@ -5,6 +5,7 @@ import { useContext, useEffect, useRef, useState } from 'react'
 
 import { t } from '../../../i18n'
 import { comboText } from '../../../lib/platform'
+import { ApprovalExplain } from '../../../mexerica/approval-explain/ApprovalExplain'
 import {
   approvalAction,
   approvalSentence,
@@ -26,6 +27,7 @@ export function AuthorizationApprovalActions({
   toolCallId,
   reason,
   nativeApprovalId,
+  explainId,
   action: label,
   risk,
   automation,
@@ -33,6 +35,8 @@ export function AuthorizationApprovalActions({
   toolCallId: string
   reason?: string
   nativeApprovalId?: string
+  /** The approval to ask about in plain words, where the server offers it (MEP-1830). */
+  explainId?: string
   /** What the call does, as its line shows it: the card and its button name it (MEP-983). */
   action?: string
   risk?: ToolRisk
@@ -46,6 +50,7 @@ export function AuthorizationApprovalActions({
   // nothing (the newer attempt's card owns the prompt).
   const live = Boolean(ctx && !ctx.readOnly && ctx.activeToolCallId === toolCallId)
   const loadSummary = ctx?.loadNativeCuaSummary
+  const explain = ctx?.explain
   const [details, setDetails] = useState<{ id: string; summary?: NativeCuaApprovalSummary }>()
   const summary = details?.id === nativeApprovalId ? details?.summary : undefined
   const ready = !nativeApprovalId || Boolean(summary)
@@ -122,6 +127,7 @@ export function AuthorizationApprovalActions({
           )}
         </div>
       )}
+      {explain && explainId && <ApprovalExplain key={explainId} onAsk={() => explain(explainId)} />}
       <div className="mt-2.5 flex flex-wrap items-center gap-2">
         <Button
           size="sm"

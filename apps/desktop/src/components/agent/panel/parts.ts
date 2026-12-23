@@ -114,6 +114,9 @@ export type AuthorizationActionContextValue = {
   loadNativeCuaSummary?: (
     approvalId: string,
   ) => Promise<import('../../../api/agent-chat-types').NativeCuaApprovalSummary | undefined>
+  explain?: (
+    approvalId: string,
+  ) => Promise<import('../../../api/agent-chat-types').ApprovalExplanation>
   decide: (toolCallId: string, decision: AuthorizationDecisionAction) => void
   // Only the LAST unresolved require_auth in the conversation shows buttons —
   // earlier blocked calls are stale (superseded by a newer attempt).
@@ -159,6 +162,8 @@ export type ToolPart = {
     signature?: string
     approved?: boolean
     hasNativeCuaSummary?: boolean
+    /** Mexerica (MEP-1830): the server can say the action in plain words. */
+    explainable?: boolean
     /** Mexerica: why the external tool deserves attention. */
     risk?: ToolRisk
     /** Mexerica: what the owner may allow this automation for good (MEP-1790). */

@@ -87,6 +87,7 @@ function approvalCard(ctx: PreviewToolContext, deps: AppApprovalDeps, toolName: 
     await publish({
       type: 'tool-approval-request',
       approvalId: toolCallId,
+      explainable: true,
       ...(summary ? { hasNativeCuaSummary: true } : {}),
     })
     const outcome = await deps.await({

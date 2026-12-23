@@ -64,7 +64,8 @@ let indexReady = false
 export async function setupBergaIdentity(): Promise<void> {
   try {
     await agentConversations().createIndex(INDEX_SPEC.key, INDEX_SPEC.options)
-    indexReady = true
+    // At startup repeated data does not throw (mexerica/unique-indexes), so it is read back.
+    indexReady = await listed()
   } catch (error) {
     logError('mexerica.berga.identity_index_failed', error)
   }

@@ -64,7 +64,7 @@ const AGENT_DENIED: [RegExp, RegExp][] = [
   [/^POST$/, /^\/agent\/conversations\/[^/]+\/decisions\/[^/]+\/(answer|resolve|explain)\/?$/],
   // So are a tool call's approval, a conversation's Full Access and credentials, and
   // importing Bots, which start in Full Access.
-  [/^POST$/, /^\/agent\/conversations\/[^/]+\/tool-approvals\/[^/]+\/?$/],
+  [/^POST$/, /^\/agent\/conversations\/[^/]+\/tool-approvals\/[^/]+(\/explain)?\/?$/],
   [/^PUT$/, /^\/agent\/auto-mode\/bypass\/?$/],
   [/^PATCH$/, /^\/agent\/conversations\/[^/]+\/credentials\/?$/],
   // Who else reads a conversation, or may bring in or talk to a Bot, is the person's to say:

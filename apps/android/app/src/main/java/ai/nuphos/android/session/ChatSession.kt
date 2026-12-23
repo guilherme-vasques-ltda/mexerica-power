@@ -875,6 +875,10 @@ class ChatSession(
     /** iOS `ApprovalDecision`: a call is approved once or denied. */
     enum class ApprovalDecision { Once, Deny }
 
+    /** The waiting action in plain words (MEP-1830); the call stays as it is. */
+    suspend fun explainApproval(approvalId: String, locale: String) =
+        ai.nuphos.android.mexerica.approvalexplain.ApprovalExplainApi.ask(token, teamId, sessionId, approvalId, locale)
+
     fun decide(toolCallId: String, decision: ApprovalDecision) {
         observationClock = RuntimeObservation.now()
         if (!permissions.writable || (isNative && !canReply) || submissionPending) return
