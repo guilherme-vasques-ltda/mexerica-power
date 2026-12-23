@@ -1225,6 +1225,9 @@ private fun ApprovalActions(part: ChatPart.Tool, enabled: Boolean, session: Chat
             ai.nuphos.android.mexerica.planstatus.PlanStatusActions(plan, !session.readOnly && session.canReply) { session.decidePlanStatus(plan, it) }
         } else if (enabled) {
             val canAnswer = !session.readOnly && (if (session.isNative) session.canReply else session.canSubmit)
+            part.approval?.takeIf { it.explainable && canAnswer }?.let { approval ->
+                ai.nuphos.android.mexerica.approvalexplain.ApprovalExplain(approval.id) { session.explainApproval(approval.id, it) }
+            }
             val heading = MaterialTheme.colorScheme.primary
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
                 androidx.compose.material3.FilledTonalButton(

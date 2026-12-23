@@ -105,14 +105,16 @@ function BriefStatus({ data }: { data: Brief }) {
 
 function BriefItems({
   data,
+  items,
   write,
   onOpenSession,
 }: {
   data: Brief
+  items: BriefItem[]
   write: Write
   onOpenSession: (sessionId: string) => void
 }) {
-  if (!data.items.length)
+  if (!items.length)
     return <p className="text-[12.5px] text-secondary">{t('Nothing new for you.')}</p>
 
   function openerOf(item: BriefItem) {
@@ -128,7 +130,7 @@ function BriefItems({
 
   return (
     <ul className="flex flex-col gap-1">
-      {data.items.map((item) =>
+      {items.map((item) =>
         item.kind === 'director' && item.director ? (
           <DirectorBriefCard
             key={item.id}
@@ -149,11 +151,54 @@ function BriefItems({
             pending={write.pending}
             onOpen={openerOf(item)}
             onSeen={() => write.mutate({ kind: 'opened', id: item.id })}
+            onAnswer={(answer) => write.mutate({ kind: 'answer', id: item.id, answer })}
             onDismiss={() => write.mutate({ kind: 'dismiss', id: item.id })}
           />
         ),
       )}
     </ul>
+  )
+}
+
+/** The notices the daily summary will tell about, closed until asked for. */
+function KeptItems(props: {
+  data: Brief
+  write: Write
+  onOpenSession: (sessionId: string) => void
+}) {
+  const [open, setOpen] = useState(false)
+  const { later } = props.data
+
+  if (!later.length) return null
+  // It is already kept for later: what is left to say is the opposite.
+  const items = later.map((item) => ({
+    ...item,
+    answers: item.answers?.filter((answer) => answer !== 'later'),
+  }))
+
+  return (
+    <div className="flex flex-col items-start gap-1">
+      <Button
+        size="xs"
+        variant="ghost"
+        aria-expanded={open}
+        aria-controls="berga-kept-notices"
+        onClick={() => setOpen(!open)}
+      >
+        {open ? (
+          <ChevronDown aria-hidden className="size-3" />
+        ) : (
+          <ChevronRight aria-hidden className="size-3" />
+        )}
+        {t('Kept for the daily summary')}
+        <span className="tabular-nums text-secondary">{later.length}</span>
+      </Button>
+      {open && (
+        <div id="berga-kept-notices" className="w-full">
+          <BriefItems {...props} items={items} />
+        </div>
+      )}
+    </div>
   )
 }
 
@@ -197,10 +242,14 @@ export function BriefPanel({
             brief={data}
             pending={write.isPending}
             onChange={(prefs) => write.mutate({ kind: 'prefs', prefs })}
+            onUndoRule={(id) => write.mutate({ kind: 'undoRule', id })}
           />
         </div>
       )}
-      {data && <BriefItems data={data} write={writer} onOpenSession={onOpenSession} />}
+      {data && (
+        <BriefItems data={data} items={data.items} write={writer} onOpenSession={onOpenSession} />
+      )}
+      {data && <KeptItems data={data} write={writer} onOpenSession={onOpenSession} />}
     </section>
   )
 }

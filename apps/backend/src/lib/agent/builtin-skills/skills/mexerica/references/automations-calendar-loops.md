@@ -84,15 +84,26 @@ A scheduled automation can look at your own data first and wake the Bot only if 
 When a scheduled automation runs with nobody there, a step that needs your permission is skipped and the Bot goes on with the rest. In **Edit**, under **What this automation can do alone**, the owner can allow just what that automation needs, instead of turning on full access for the whole Bot.
 
 - **What can be allowed:** **Read files in a folder**, **Save files in a folder** and **Open a site**. One folder or one site at a time, up to **20** per automation.
-- **Folders:** the full path on the computer where the Bot runs, with what is inside it. A shortcut inside the folder that leads somewhere else does not count. Your whole home folder, system folders and hidden folders are not accepted, and hidden files inside an allowed folder stay out. **Choose folder** appears when the Bot runs on the computer you are using.
+- **Folders:** the full path on the computer where the Bot runs, with what is inside it. A shortcut inside the folder that leads somewhere else does not count. Your whole home folder, system folders and hidden folders are not accepted, and hidden files inside an allowed folder stay out. **Choose folder** appears when the Bot runs on the computer you are using; there, a shortcut you type is replaced by the folder it leads to, and a folder that does not exist is refused. For another computer, type the folder exactly as that computer shows it: a shortcut or different capital letters do not work.
 - **Reading is by file name:** write the names in the instructions. The Bot does not list the folder. Saving creates files; to change one that exists, allow reading the folder too.
-- **Sites:** only the exact address, such as `example.com`. Another address of the same site, such as `news.example.com`, needs its own permission.
+- **Sites:** only that address, such as `example.com`, with or without `www`. The site can see what the Bot writes in the address it opens. Another address of the same site, such as `news.example.com`, needs its own permission.
+- **Bot instruction files stay out:** saving over files such as `CLAUDE.md` or `AGENTS.md` always needs you, even inside an allowed folder.
 - **Never included:** commands, sending, publishing, deleting, spending and passwords. They keep asking, or are skipped when nobody is there.
 - **Only in that automation:** it does not apply to your chat with the Bot, to another automation or to another Bot it calls. If someone writes in the conversation during the run, the rest of that run asks as usual.
 - **It works right away, without saving the form,** and so does removing it, even in the middle of a run. When the instructions, the conversation or the computer change, it stops until you choose **Allow again**. Changing only the name or the time keeps it.
 - **Only the owner,** signed in to the app, can allow or remove. A Bot never can.
 - **Which Bots:** those that run on Claude Code. Other AIs do not ask before each action in the same way, so the editor says the list does not apply. It also does not count while the Bot has full access. Folders need an up-to-date Mexerica on the Bot's computer; with an older one, the step is skipped and the conversation says so.
 - It is on **Desktop**. **Run now** and the schedule on any device follow the same list. The section is hidden when the server is too old to support it. Webhook and account event automations do not have it.
+
+### Rehearse an automation
+
+**Rehearse**, in **Edit** next to **Run now**, runs a scheduled automation once with you there to answer. If the form has changes, it says **Save and rehearse** and saves first.
+
+- **It is a real run, not a simulation:** files are saved and sites are opened. The app says so before it starts.
+- **How to answer:** the conversation opens, and each step that needs your permission shows a card. Allow it once, deny it, or choose **Always in this automation**, which adds only the folder or site shown on the card to **What this automation can do alone**. A folder includes its subfolders. If the automation changed after the rehearsal started, **Always** is refused: allow the step once, or rehearse again. Each card waits up to 2 minutes; without an answer, that step is skipped.
+- **When Always is missing:** the step is a command, a message, a deletion or something else that must always ask, or its folder cannot be allowed. It also goes away if someone writes in the conversation during the run.
+- **If the Bot is busy,** the rehearsal starts when it is free.
+- **Only the owner** can start it, on **Desktop**, for Bots that ask before acting. It is hidden when the server is too old or the Bot has full access.
 
 ### Notify only when there is news
 

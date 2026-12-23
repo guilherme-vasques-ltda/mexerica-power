@@ -286,6 +286,30 @@ describe('a dispatcher call whose tool is not known yet takes the strictest rule
   })
 })
 
+describe('a request the agent sent without a title', () => {
+  const setting = { conversationId: PLAIN }
+  const permission = { title: 'OpenAB tool request' }
+  const called = (server: string, tool: string) => ({
+    title: `mcp.${server}.${tool}`,
+    status: 'in_progress',
+    rawInput: { server, tool, arguments: { product: 'x' } },
+  })
+
+  test.each([
+    ['a tool of ours', [called('nuphos-tools', 'memory_get')], 'mcp__nuphos-tools__memory_get'],
+    ['a connected service', [called('Stock', 'read_stock')], 'mcp__Stock__read_stock'],
+    ['one nothing is known of', [], 'OpenAB tool request'],
+  ])('its card names %s', async (_what, updates, title) => {
+    expect((await decide({ updates, permission }, setting)).card?.title).toBe(title)
+  })
+
+  test('its card names the command', async () => {
+    const call = { updates: [], permission: { ...permission, rawInput: { command: 'ls -la' } } }
+
+    expect((await decide(call, setting)).card?.title).toBe('ls -la')
+  })
+})
+
 describe('a lookup through the dispatcher stays harmless where its input shows it', () => {
   const run = { deadlineAt: Date.now() + 60_000, channelIds: ['channel-1'] }
 

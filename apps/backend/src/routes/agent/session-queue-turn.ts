@@ -24,6 +24,7 @@ import { inDurableOrder } from '@/mexerica/computer-wait/sequence'
 import { closeCardsForAcceptedSend } from '@/mexerica/decision-cards/chat-reply'
 import { deliveryOf, recordStarting } from '@/mexerica/queue-delivery/record'
 import { endPauseByMessage, sendHeldByPause } from '@/mexerica/turn-pause/admission'
+import { voiceOriginOf } from '@/mexerica/voice/relay/voice-mark'
 
 import { launchAcceptedChatTurn } from './chat-post-run'
 import { buildSlackBoundTurnPlan, findSlackBoundThread } from './chat-slack-bound'
@@ -203,10 +204,14 @@ export async function launchQueuedChatTurn(
   conversation: AgentConversation,
   item: PendingUserMessage & { chat: QueuedChatTurn },
   releaseClaim: () => void,
+  /** Mexerica: sent just now, in a live call, so it is not in the queue. */
+  direct = false,
 ): Promise<void> {
   const sessionId = conversation.sessionId
   const teamId = conversation.teamId
   const actorUserId = item.actorUserId ?? conversation.userId
+  // Mexerica: said by its owner in a live call, now or while the Bot was busy: their own request.
+  const signedIn = voiceOriginOf(item.metadata) !== undefined && item.chat.signedIn === true
 
   if (!teamId) throw new Error('A queued message lost its conversation team.')
   if (
@@ -279,6 +284,7 @@ export async function launchQueuedChatTurn(
     diagramId: chat.diagramId,
     isInApp: true,
     agentOrigin: 'user',
+    ...(signedIn ? { signedIn } : {}),
   }
   const runTrace: AgentRunTrace = {
     requestId,
@@ -323,5 +329,14 @@ export async function launchQueuedChatTurn(
       : null,
     chatRuntime,
     queued: item,
+    ...(direct && {
+      direct,
+      onPersisted: () =>
+        closeCardsForAcceptedSend(conversation, {
+          actorUserId,
+          messageId: item.id,
+          acceptedAt: new Date(item.receivedAt),
+        }),
+    }),
   })
 }

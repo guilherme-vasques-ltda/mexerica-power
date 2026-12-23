@@ -5,4 +5,7 @@
     <string name="mexerica_question_explain_pending">Sedang dijelaskan dengan cara lain. Pertanyaannya tetap terbuka.</string>
     <string name="mexerica_question_explain_failed">Tidak dapat meminta penjelasan. Coba lagi.</string>
     <string name="mexerica_question_explain_asked">Meminta pertanyaan ini dengan kata lain</string>
+    <string name="mexerica_approval_explain_pending">Sedang dijelaskan dengan cara lain. Permintaannya tetap terbuka.</string>
+    <string name="mexerica_approval_explain_note">Ditulis oleh AI untuk menjelaskan permintaan. AI tidak memutuskan apa pun: pilihan ada di tangan Anda.</string>
+    <string name="mexerica_approval_explain_no_model">Tidak ada AI terhubung yang dapat menjelaskan ini sekarang.</string>
 </resources>

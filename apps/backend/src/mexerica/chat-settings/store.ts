@@ -91,23 +91,24 @@ const collection = (): Collection<SettingProposal> =>
 let indexes: Promise<unknown> | undefined
 
 function ensureIndexes() {
-  indexes ??= Promise.all([
-    collection().createIndex(
-      { sessionId: 1, status: 1, expiresAt: 1 },
-      { name: 'mexerica_chat_setting_proposals_open' },
-    ),
-    collection().createIndex(
-      { running: 1 },
+  // One command: two sent at once on a new collection can both answer ok and leave one index out.
+  indexes ??= collection()
+    .createIndexes([
       {
+        key: { sessionId: 1, status: 1, expiresAt: 1 },
+        name: 'mexerica_chat_setting_proposals_open',
+      },
+      {
+        key: { running: 1 },
         name: 'mexerica_chat_setting_proposals_running',
         unique: true,
         partialFilterExpression: { running: { $type: 'string' } },
       },
-    ),
-  ]).catch((error: unknown) => {
-    indexes = undefined
-    throw error
-  })
+    ])
+    .catch((error: unknown) => {
+      indexes = undefined
+      throw error
+    })
 
   return indexes
 }

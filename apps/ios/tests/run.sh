@@ -280,6 +280,7 @@ chat_sources=(
   nuphos-ios/Models/AgentConversation.swift \
   nuphos-ios/Mexerica/Rewind/Rewind.swift nuphos-ios/Mexerica/Rewind/RewindAPI.swift \
   nuphos-ios/Mexerica/QuestionExplain/QuestionExplanation.swift nuphos-ios/Mexerica/QuestionExplain/QuestionExplainAPI.swift \
+  nuphos-ios/Mexerica/ApprovalExplain/ApprovalExplanation.swift \
   nuphos-ios/Mexerica/NextPrompt/NextPrompt.swift \
   nuphos-ios/Services/ConversationNesting.swift \
   nuphos-ios/Services/Chat/BotQuestions.swift \

@@ -18,10 +18,10 @@ import {
   readAutopilotProposals,
   readAutopilotRules,
   readAutopilotSettings,
-  readBrief,
   readRoute,
   readTower,
 } from './client'
+import { readBrief } from './client-brief'
 import { mergePages, pendingDecisions } from './tower-model'
 
 /** Every BERGA read is the viewer's own: under the team and the person, never shared between them. */
