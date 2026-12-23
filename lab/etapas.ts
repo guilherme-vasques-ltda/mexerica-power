@@ -1,0 +1,194 @@
+// Throwaway proof (MEP-1923): one request, typed and then said, through a real site in Safari, a real
+// chat window and a real note, with the app's own session, guard, driver, executor, steps and Live.
+// The Bot's model, the Live provider and the microphone are simulated. No paid service is called.
+import { execFileSync } from 'node:child_process'
+import { existsSync, readFileSync, rmSync } from 'node:fs'
+import { createServer } from 'node:http'
+const D = '../apps/desktop/electron/main/'
+const { createDesktopSession } = await import(D + 'mexerica/skyberga/desktop-session.ts')
+const { liveDirectFor } = await import(D + 'mexerica/skyberga/live-actions.ts')
+const { createStepHands } = await import(D + 'mexerica/skyberga/step-hands.ts')
+const { createStepWork } = await import(D + 'mexerica/skyberga/step-work.ts')
+const { readWorkSteps } = await import(D + 'mexerica/skyberga/work-step.ts')
+const { createLiveToolBridge } = await import(D + 'skyberga/live/live-tool-bridge.ts')
+const { createLiveController } = await import(D + 'skyberga/live/live-controller.ts')
+const { createLiveHandoff } = await import(D + 'skyberga/live/live-handoff.ts')
+const { followSession } = await import(D + 'skyberga/live/live-session.ts')
+;(await import('../apps/desktop/electron/mexerica/cua-policy.ts')).registerBrowserAccess(() => true)
+const wait = (ms: number) => new Promise((r) => setTimeout(r, ms))
+const until = async (ready: () => unknown, ms = 20000) => {
+  const end = performance.now() + ms
+  while (!ready()) {
+    if (performance.now() > end) return false
+    await wait(10)
+  }
+  return true
+}
+let bad = 0
+const check = (ok: unknown, what: string) => {
+  if (!ok) bad++
+  console.log(ok ? 'ok  ' : 'FAIL', what)
+  return !!ok
+}
+const file = (path: string) => (existsSync(path) ? readFileSync(path, 'utf8') : '')
+const shot = (name: string) => {
+  try { execFileSync('/usr/sbin/screencapture', ['-x', process.env.LAB_OUT + '/' + name + '.png']) } catch {}
+}
+const openChat = (name: string) => execFileSync(process.env.LAB_ROOT + '/abrir', [name])
+
+const forms: string[] = []
+let number = ''
+const page = `<!doctype html><title>Test site</title><h1>Test site</h1><form id=f>
+<label>Name <input id=n aria-label=Name></label><p><label>Email <input id=e aria-label=Email></label><p>
+<button type=submit>Send form</button></form><div id=r></div>
+<script>f.onsubmit=async(ev)=>{ev.preventDefault();const t=await(await fetch('/send',{method:'POST',body:n.value+'|'+e.value})).text();
+r.innerHTML='<p>Protocol</p><p>'+t+'</p>'}</script>`
+createServer((q, s) => {
+  if (q.method === 'POST') {
+    let body = ''
+    q.on('data', (d) => (body += d)).on('end', () => {
+      forms.push(body)
+      number = '4821349' + String(Math.floor(Math.random() * 90000) + 10000)
+      s.end(number)
+    })
+  } else s.setHeader('content-type', 'text/html; charset=utf-8').end(page)
+}).listen(8765, '127.0.0.1')
+
+const owner = { userId: 'u', deviceId: 'd', conversationId: 'chat' }
+const win = { isDestroyed: () => false, webContents: { getURL: () => 'app://./index.html', send() {}, mainFrame: { url: 'app://./index.html' } } }
+const core: any = createDesktopSession({ closed: false, source: win, binding: { ...owner, teamId: 'team' }, measured: true } as any)
+const { controller, runtime, overlay, driver, work, hold } = core
+controller.subscribe((s: any, e: any, p: any) => {
+  overlay.render(s, e, p)
+  if (s.pauseReason || s.error) console.log('   session', s.state, s.pauseReason ?? s.error)
+})
+runtime.ensureGuard()
+overlay.restart()
+await until(() => runtime.guard?.health().tapActive, 10000)
+console.log('guard', JSON.stringify(runtime.guard?.health()))
+if (!check((await controller.command(owner, { type: 'start', conversationId: 'chat' })).ok, 'session open')) process.exit(1)
+const direct = liveDirectFor(core)
+const steps = createStepWork({
+  work, hold, sessions: controller,
+  ...createStepHands({
+    allowAct: () => core.values().allowAct, appsAllowed: core.appsAllowed, checkCapture: runtime.checkCapture,
+    metadata: driver.metadata, snapshot: driver.snapshot, direct,
+    submit: async (intent: any, turn: string, only: any) => {
+      const r = await runtime.submit(intent, turn, only)
+      if (r.status !== 'completed') console.log('   action', intent.action, intent.target.semantic.redactedLabel, r.status, r.error, r.observedSummary ?? '')
+      return r
+    },
+    finishTurn: (g: any, t: string) => runtime.finishTurn(g, t), signalFor: controller.signalFor.bind(controller),
+  } as any),
+})
+const requests: string[] = []
+const told: string[] = []
+let provider: any
+let streams = 0
+const handoff = createLiveHandoff({
+  send: (_: any, text: string) => requests.push(text) > 0, steps,
+  tell: (text: string) => live.tell(text), session: () => controller.grant()?.sessionId ?? null,
+})
+const live: any = createLiveController({
+  grant: () => controller.grant(), consent: () => true, blocked: () => null,
+  connect: async (_: any, __: any, events: any) => {
+    provider = events
+    streams++
+    return { audio: () => true, frame: () => true, tell: (t: string) => told.push(t) > 0, mute() {}, interrupt() {}, close() {} }
+  },
+  openAudio: async () => ({ play: () => true, async interrupt() {}, mute() {}, close() {} }),
+  capture: async () => null, heard: handoff.hear, cancelTools() {},
+  tool: createLiveToolBridge({
+    context: () => ({ grant: controller.grant()!, allowAct: core.values().allowAct, target: null }),
+    submit: async () => ({ ok: true }), direct, askBot: handoff.ask, botWorking: handoff.working, acted: handoff.forget,
+  } as any),
+} as any)
+live.sync(controller.grant())
+controller.subscribe(followSession(live))
+live.subscribe((s: any) => s.broadcast.active && handoff.flush())
+
+let count = 0
+const begin = (list: object[], turn: string) => {
+  const id = 'work-' + ++count
+  const parsed = readWorkSteps(list)
+  if (!parsed || !steps.start(controller.grant()!, turn, id, parsed)) throw new Error('not started ' + JSON.stringify(list))
+  return id
+}
+const end = async (id: string, name: string) => {
+  const r = (await steps.wait(id, 90000))!
+  console.log('   ' + name, r.status, r.steps.map((s: any) => s.status + (s.reason ? '(' + s.reason + ')' : '') + ' ' + s.ms).join(', '))
+  if (r.status !== 'done') console.log('   screen', JSON.stringify(r.screen)?.slice(0, 700))
+  return r
+}
+const type = (label: string, text: string) => ({ action: 'type', role: 'AXTextField', label, text })
+const send = (label: string, what: string, to: string) => ({ action: 'click', role: 'AXButton', label, ends: 'send', what, to })
+const chat = (text: string) => [{ action: 'open_app', app: 'Recados' }, { action: 'click', role: 'AXButton', label: 'Bia' }, type('Message', text), send('Deliver', 'message', 'Bia')]
+const note = (text: string) => [{ action: 'open_app', app: 'Caderno' }, { action: 'type', role: 'AXTextArea', text, what: 'note', to: 'Caderno' }]
+
+async function whole(kind: string) {
+  console.log('## ' + kind)
+  const from = performance.now()
+  rmSync('/tmp/recados.txt', { force: true }); rmSync('/tmp/caderno.txt', { force: true }); forms.length = 0
+  const site = await end(begin([{ action: 'open_url', url: 'http://127.0.0.1:8765/form' }, type('Name', 'Ana'), type('Email', 'ana at lab'), send('Send form', 'form', '127.0.0.1')], kind), 'site')
+  shot(kind + '-site')
+  let seen = site.screen
+  for (let i = 0; i < 10 && !seen?.controls.some((c: any) => c.label.includes(number)); i++) { await wait(300); seen = (await end(begin([], kind), 'look')).screen }
+  check(forms.length === 1 && forms[0] === 'Ana|ana at lab', kind + ': the form arrived once, whole ' + JSON.stringify(forms))
+  const found = seen?.controls.map((c: any) => c.label).find((l: string) => /^\d{12}$/.test(l)) ?? ''
+  if (!check(number && found === number, kind + ': the Bot got the whole number from the page')) return
+  let id = begin([...chat('Your number is ' + found), ...note('Number ' + found)], kind)
+  check(await until(() => (steps.current()?.steps.length ?? 0) >= 3 || steps.current()?.status === 'failed', 60000), kind + ': the message was written')
+  const paused = performance.now()
+  work.pause()
+  check(work.paused(), kind + ': paused')
+  execFileSync('/usr/bin/open', ['-a', 'Safari'])
+  await wait(1500)
+  check(file('/tmp/recados.txt') === '', kind + ': nothing was sent while paused')
+  check(await work.resume(), kind + ': continued')
+  console.log('   paused for ms', Math.round(performance.now() - paused))
+  let r = await end(id, 'message, cut by the pause')
+  check(file('/tmp/recados.txt') === '', kind + ': nothing was sent from the other window')
+  if (r.status !== 'done') {
+    id = begin([{ action: 'switch_app', app: 'Recados' }], kind); await end(id, 'back')
+    r = await end(begin([send('Deliver', 'message', 'Bia'), ...note('Number ' + found)], kind), 'message and note')
+  }
+  shot(kind + '-end')
+  check(r.status === 'done', kind + ': every step ended well')
+  check(file('/tmp/recados.txt') === 'Bia:Your number is ' + number + '\n', kind + ': Bia got it once: ' + JSON.stringify(file('/tmp/recados.txt')))
+  check(file('/tmp/caderno.txt') === 'Number ' + number, kind + ': the note is saved: ' + JSON.stringify(file('/tmp/caderno.txt')))
+  console.log('   whole ms', Math.round(performance.now() - from))
+}
+async function reset() {
+  for (const app of ['Recados', 'Caderno', 'Safari']) try { execFileSync('/usr/bin/pkill', ['-x', app]) } catch {}
+  await wait(1500)
+}
+
+try {
+  await whole('typed')
+  await reset()
+  const scope = () => { const g = controller.grant()!; return { sessionId: g.sessionId, generation: g.generation } }
+  const config = { provider: 'gemini_live', credentialSource: 'byok', voiceEnabled: true, videoEnabled: false, maxFps: 0 }
+  check((await live.command({ type: 'startLive', ...scope(), config })).ok, 'Live is on the air (simulated provider)')
+  const request = 'Fill in the test site, send it, and take the number to Bia and to a note'
+  provider.caption('user', request)
+  check((await provider.tool({ id: 'call-1', tool: 'ask_bot', input: {} })).ok && requests.length === 1 && requests[0] === request, 'the words said went to the Bot once')
+  await whole('said')
+  check(streams === 2 && live.snapshot()?.broadcast.active, 'Live went off with the pause and came back')
+  check(told.length >= 2 && told.some((t) => t.includes('"to":"Bia","result":"clicked, and the window changed after it"')), 'Live was told how the steps ended')
+  console.log('## recipient')
+  await reset()
+  for (const when of ['before writing', 'while counting']) for (let i = 0; i < 5; i++) {
+    rmSync('/tmp/recados.txt', { force: true })
+    execFileSync('/usr/bin/open', ['-a', 'Recados']); await wait(1200); openChat('Bia'); await wait(200)
+    const id = begin(chat('For Bia ' + i), 'r' + when + i)
+    await until(() => when === 'while counting' ? hold.current() : (steps.current()?.steps.length ?? 0) >= 2, 30000)
+    await wait(i * 60)
+    openChat('Caio')
+    const r = await end(id, when + ' ' + i)
+    check(!file('/tmp/recados.txt').includes('Caio'), when + ' ' + i + ': nothing reached Caio ' + JSON.stringify(file('/tmp/recados.txt')))
+    check(r.status !== 'done' || file('/tmp/recados.txt').startsWith('Bia'), when + ' ' + i + ': no false done')
+    await reset()
+  }
+} catch (e) { check(false, String((e as Error).stack)) }
+console.log(bad ? bad + ' checks failed' : 'ALL PASSED')
+await controller.shutdown(); runtime.dispose(); overlay.dispose(); process.exit(bad ? 1 : 0)
