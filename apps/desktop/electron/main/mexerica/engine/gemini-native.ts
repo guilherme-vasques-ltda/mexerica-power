@@ -163,7 +163,7 @@ export function createGeminiNativeTurn(input: GeminiNativeOptions) {
     authorizeTool: (definition, key) => options.authorizeTool(structuredClone(definition), key),
     approval: options.approval,
     async run(run) {
-      const { connection, exchange, request, signal } = run
+      const { connection, exchange, request, signal, cut } = run
       const check = (returned?: string) => {
         signal.throwIfAborted()
         if (
@@ -224,6 +224,7 @@ export function createGeminiNativeTurn(input: GeminiNativeOptions) {
             reflectsKey,
             body,
             check,
+            cut,
             dispatched: () => {
               approved?.check()
               approved?.dispatched?.()

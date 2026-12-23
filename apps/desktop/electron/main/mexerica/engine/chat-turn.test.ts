@@ -58,6 +58,31 @@ test('a prompt without the chat marker leaves only the chat rules', () => {
   assert.equal(systemPrompt(' [Mexerica chat v1]\nUse short replies.'), rules)
 })
 
+test('a reply cut at the output limit ends as one, and a whole reply does not', async () => {
+  const meta = {
+    'dev.openab/credentials': { NUPHOS_TOKEN: 'token' },
+    'ai.nuphos/session': { env: { NUPHOS_TEAM_ID: 'team', NUPHOS_SESSION_ID: 'bot' } },
+  }
+
+  for (const cut of [true, false]) {
+    const session = startSession('session', JSON.stringify(['team', 'bot']))
+    const { stopReason } = await prompt({
+      host: {
+        turn: () => Promise.resolve({ usage: undefined, coverage: undefined, cut }),
+      } as unknown as EngineHost,
+      runtime,
+      session,
+      instanceId: 'instance',
+      params: { prompt: [{ type: 'text', text: 'oi' }], _meta: { 'dev.openab/sessionMeta': meta } },
+      requestId: 1,
+      notify: () => undefined,
+    })
+
+    assert.equal(stopReason, cut ? 'max_tokens' : 'end_turn')
+    assert.deepEqual(session.lastOutcome, { result: { stopReason } })
+  }
+})
+
 test('a Responses turn sends one usage frame in both the old and new formats', async () => {
   const meta = {
     'dev.openab/credentials': { NUPHOS_TOKEN: 'token' },

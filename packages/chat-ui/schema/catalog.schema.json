@@ -10,7 +10,9 @@
     "data-table@1",
     "sources@1",
     "link-preview@1",
-    "map@1"
+    "map@1",
+    "message-draft@1",
+    "status-list@1"
   ],
   "x-limits": {
     "catalogVersion": 1,
@@ -41,6 +43,12 @@
     },
     {
       "$ref": "#/definitions/map@1"
+    },
+    {
+      "$ref": "#/definitions/message-draft@1"
+    },
+    {
+      "$ref": "#/definitions/status-list@1"
     }
   ],
   "definitions": {
@@ -550,6 +558,120 @@
         "maxTitleLength": 120,
         "minZoom": 1,
         "maxZoom": 18
+      }
+    },
+    "message-draft@1": {
+      "type": "object",
+      "properties": {
+        "v": {
+          "type": "number",
+          "const": 1
+        },
+        "type": {
+          "type": "string",
+          "const": "message-draft"
+        },
+        "props": {
+          "type": "object",
+          "properties": {
+            "to": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 300
+            },
+            "subject": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            },
+            "body": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 4000
+            }
+          },
+          "required": ["body"],
+          "additionalProperties": false
+        },
+        "fallback": {
+          "type": "string",
+          "maxLength": 8000
+        }
+      },
+      "required": ["v", "type", "props"],
+      "additionalProperties": false,
+      "x-block-id": "message-draft@1",
+      "x-block-version": 1,
+      "x-limits": {
+        "maxRecipientLength": 300,
+        "maxSubjectLength": 200,
+        "maxBodyLength": 4000
+      }
+    },
+    "status-list@1": {
+      "type": "object",
+      "properties": {
+        "v": {
+          "type": "number",
+          "const": 1
+        },
+        "type": {
+          "type": "string",
+          "const": "status-list"
+        },
+        "props": {
+          "type": "object",
+          "properties": {
+            "title": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 120
+            },
+            "items": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "label": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  },
+                  "status": {
+                    "type": "string",
+                    "enum": ["failed", "waiting", "done"]
+                  },
+                  "detail": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 300
+                  }
+                },
+                "required": ["label", "status"],
+                "additionalProperties": false
+              },
+              "minItems": 1,
+              "maxItems": 50
+            }
+          },
+          "required": ["title", "items"],
+          "additionalProperties": false
+        },
+        "fallback": {
+          "type": "string",
+          "maxLength": 8000
+        }
+      },
+      "required": ["v", "type", "props"],
+      "additionalProperties": false,
+      "x-block-id": "status-list@1",
+      "x-block-version": 1,
+      "x-limits": {
+        "maxTitleLength": 120,
+        "minItems": 1,
+        "maxItems": 50,
+        "maxLabelLength": 200,
+        "maxDetailLength": 300
       }
     }
   }

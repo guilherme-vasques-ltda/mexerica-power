@@ -41,12 +41,19 @@ const requester = ({ askedByTeammate }: Pick<TurnPause, 'askedByTeammate'>) =>
     : []
 
 /** What the same Bot reads when the person chooses Continue. */
-export function continueNote(pause: Reason & Pick<TurnPause, 'askedByTeammate'>): string {
+export function continueNote(
+  pause: Reason & Pick<TurnPause, 'askedByTeammate' | 'channelId'>,
+): string {
   return [
     `This turn was paused because ${pauseReason(pause)}. The person chose to continue.`,
     ...requester(pause),
     'Nothing is run again for you: the step that was in progress is not repeated.',
     'Do not repeat that step the same way. Look at what you already have and change your approach: another tool, different input, or a smaller step. Say in one sentence what you will do differently. If you are stuck, ask the person.',
+    ...(pause.channelId
+      ? [
+          `You were answering in the chat ${pause.channelId}: say it there with channel_post, since your turn's own text is never shown in the chat.`,
+        ]
+      : []),
     'Anything that needs approval asks again.',
   ].join(' ')
 }

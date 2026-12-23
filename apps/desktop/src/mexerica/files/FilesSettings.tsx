@@ -2,38 +2,16 @@ import { useRef, useState } from 'react'
 
 import { Button } from '../../components/ui/button'
 import { t } from '../../i18n'
-import { LoadFailed, SectionHeader } from '../../views/settings/shared'
+import { SectionHeader } from '../../views/settings/shared'
+import { BotDataSection } from '../bot-data/BotDataSection'
 
 import { serviceHelp } from './connect-help'
 import { ConnectStoragePage } from './ConnectStorage'
+import { MexericaUsage } from './MexericaUsage'
 import { ServiceLogo } from './ServicePicker'
 import { StoragePlace } from './StoragePlace'
-import { StorageUsageBar } from './StorageUsageBar'
-import { useStorageCapabilities, useStorageQuotaQuery } from './use-bot-files'
+import { useStorageCapabilities } from './use-bot-files'
 import { useConnectPage } from './use-storage-place'
-
-function MexericaUsage() {
-  const quota = useStorageQuotaQuery(true)
-
-  return (
-    <section className="space-y-2 rounded-lg bg-surface-raised p-4">
-      <h2 className="text-[15px] font-semibold text-main">{t('Space in Mexerica storage')}</h2>
-      {quota.isPending ? (
-        <p className="text-[13px] text-secondary">{t('Loading…')}</p>
-      ) : quota.isError || !quota.data ? (
-        <LoadFailed
-          message={t('Could not measure your storage use.')}
-          onRetry={() => void quota.refetch()}
-        />
-      ) : (
-        <StorageUsageBar quota={quota.data} usage={undefined} account />
-      )}
-      <p className="text-[13px] text-secondary">
-        {t('Files in your own storage do not count here.')}
-      </p>
-    </section>
-  )
-}
 
 function StorageOptions({
   teamId,
@@ -131,6 +109,7 @@ export function FilesSettings({
         description={t('How much space your files take and where new ones go.')}
       />
       {capabilities.quota && <MexericaUsage />}
+      <BotDataSection />
       {capabilities.move && (
         <>
           <StoragePlace teamId={teamId} />

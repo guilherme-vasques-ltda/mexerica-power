@@ -49,6 +49,7 @@ export function liveServerFlags(): Record<string, boolean> {
     WhatsApp: config.mexericaWhatsapp.enabled,
     Voice: config.mexericaVoice.enabled,
     'Audio and video transcription': config.mexericaTranscription.enabled,
+    'Messages kept while offline': config.mexericaOfflineSend,
     Loops: config.mexericaLoops,
     'One-time checks': config.mexericaScheduledChecks,
     Workflows: config.mexericaWorkflows,
