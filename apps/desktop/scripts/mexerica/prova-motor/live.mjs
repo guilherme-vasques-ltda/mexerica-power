@@ -5,6 +5,7 @@ import { execFileSync, fork, spawn, spawnSync } from 'node:child_process'
 import { registerHooks } from 'node:module'
 import { createInterface } from 'node:readline'
 import path from 'node:path'
+import { writeFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 
 const RAIZ = fileURLToPath(new URL('../../../../../', import.meta.url))
@@ -60,17 +61,23 @@ if (process.argv[2] === 'botao') {
     mic.kill(); botao.kill(); live.dispose()
     console.log(JSON.stringify({ caso: nome, segundos: +duracao.toFixed(1), chequesPorSegundo: +(cheques / duracao).toFixed(1), consultasPorSegundo: +(tempos.length / duracao).toFixed(1), achouJanela: `${achou}/${tempos.length}`, consultaMs: resumo(tempos), processoPresoPorCento: Math.round(tempos.reduce((a, b) => a + b, 0) / duracao / 10), pacotesTratados: `${enviados}/${Math.floor((segundos * 1000) / pacoteMs)}`, atrasoDaVozMs: resumo(atrasoVoz), atrasoDoPausarMs: resumo(atrasos) }))
   }
+  const sonda = path.join(pasta, 'sonda')
+  execFileSync('xcrun', ['swiftc', fileURLToPath(new URL('sonda.swift', import.meta.url)), '-o', sonda], { stdio: 'inherit' })
   for (const app of ['Google Chrome', 'TextEdit']) {
     if (app === 'TextEdit') spawnSync('open', ['-a', app, fonte], { timeout: 20_000 })
     else spawnSync('open', ['-n', '-a', app, '--args', '--no-first-run', '--no-default-browser-check', `--user-data-dir=${pasta}/chrome`, 'https://example.com'], { timeout: 20_000 })
     await espera(8000)
     const direto = spawnSync(guarda, ['--surface'], { encoding: 'utf8' })
+    for (const pausa of [0, 4000, 12000]) { await espera(pausa); spawnSync(sonda, [], { stdio: 'inherit' }); for (const extra of [[], ['--pages', 'Chrome']]) { const o = spawnSync(guarda, ['--surface', ...extra], { encoding: 'utf8' }); console.log('PROBE guard', extra.join(' '), o.status, o.stdout.slice(0, 300)) } }
+    spawnSync('screencapture', ['-x', path.join(pasta, `${app}.png`)])
     console.log(`\n## ${app} in front: ${direto.stdout.slice(0, 200) || `no answer, exit ${direto.status}`}`)
     await ensaio(`${app}: no lookup (control)`, { leituras: 0, pacoteMs: 21.3 })
     await ensaio(`${app}: today, 100 ms packets`, { leituras: 2, pacoteMs: 100 })
     await ensaio(`${app}: today, 21 ms packets`, { leituras: 2, pacoteMs: 21.3 })
     await ensaio(`${app}: today, 100 ms packets, voice playing`, { leituras: 2, pacoteMs: 100, tocar: true })
     await ensaio(`${app}: one lookup per decision, 100 ms packets`, { leituras: 1, pacoteMs: 100 })
+    await ensaio(`${app}: one lookup per decision, 21 ms packets`, { leituras: 1, pacoteMs: 21.3 })
+    await ensaio(`${app}: one lookup per decision, 100 ms packets, voice playing`, { leituras: 1, pacoteMs: 100, tocar: true })
   }
   process.exit()
 }
