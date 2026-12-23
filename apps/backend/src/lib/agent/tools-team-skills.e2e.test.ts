@@ -203,6 +203,12 @@ useDb({
   db: () => ({
     collection: () => ({
       aggregate: () => ({ toArray: async () => [] }),
+      // The locks a skill write holds while skill packs are on: always free here.
+      createIndex: async () => 'until_1',
+      updateOne: async () => ({ matchedCount: 1 }),
+      updateMany: async () => ({ matchedCount: 1 }),
+      deleteMany: async () => ({ deletedCount: 1 }),
+      find: () => ({ toArray: async () => [] }),
       insertOne: async (doc: { _id: string; mutationId: string; claimedAt: Date }) => {
         if (nameClaims.has(doc._id)) throw Object.assign(new Error('duplicate'), { code: 11000 })
         nameClaims.set(doc._id, doc)

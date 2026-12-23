@@ -1,3 +1,12 @@
+import { createHash } from 'node:crypto'
+
+export type {
+  BotDataOp,
+  BotDataView,
+  SavedRecord,
+  Usage,
+} from '../../../src/mexerica/bot-data/records.ts'
+
 export type Dataset = {
   id: string
   name: string
@@ -26,8 +35,15 @@ export type Context = {
   permissions: readonly Right[]
 }
 
+/** A refusal in our own words; anything else may carry a path or a system message. */
+export class BotDataRefusal extends Error {}
+
 export function requireValue(value: unknown): asserts value {
-  if (!value) throw new Error('Local data unavailable')
+  if (!value) throw new BotDataRefusal('Local data unavailable')
+}
+
+export function digest(...parts: string[]) {
+  return createHash('sha256').update(JSON.stringify(parts)).digest('hex')
 }
 
 export function describeDataset(d: Dataset) {
@@ -48,6 +64,21 @@ export function describeDataset(d: Dataset) {
     name: d.name,
     labels: Object.fromEntries(labels),
   })
+}
+
+/** Whether `schema` is `stored` itself or only adds labels to it. */
+export function extendsDataset(stored: unknown, schema: string) {
+  if (stored === schema) return true
+  if (typeof stored !== 'string') return false
+  const { labels: before, ...old } = JSON.parse(stored) as Dataset
+  const { labels: after, ...next } = JSON.parse(schema) as Dataset
+
+  return (
+    JSON.stringify(old) === JSON.stringify(next) &&
+    Object.entries(before).every(
+      ([key, label]) => Object.hasOwn(after, key) && after[key] === label,
+    )
+  )
 }
 
 function day(value: unknown): asserts value is string {
