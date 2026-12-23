@@ -6,7 +6,6 @@ import { getConversationBySessionId } from '@/lib/agent/db'
 import { postText } from '@/lib/agent/db/channels'
 import { agentMessages, liveAttachment } from '@/lib/agent/db/shared'
 import { parseMessageMetadata } from '@/lib/agent/message-metadata'
-import { hasActiveAgentRunForSession } from '@/lib/agent/run-admission'
 import {
   listOwnLocalRuntimes,
   resolveLocalRuntimeEndpoint,
@@ -60,7 +59,10 @@ export async function replyAi(
   return connected.some((instance) => ownAi(instance, userId)) ? 'ready' : 'unsupported'
 }
 
-/** The person's own Bot when this is their one private chat with it and it waits for them. */
+/**
+ * The person's own Bot when this is their one private chat with it and no question of its waits.
+ * It may still be closing its turn: the app asks then, and shows the answer once the Bot is done.
+ */
 async function waitingBot({ userId, channelId }: Ask): Promise<Bot | undefined> {
   const chat = await getConversationBySessionId(channelId)
   const [botId, ...others] = chat?.agentSessionIds ?? []
@@ -74,8 +76,7 @@ async function waitingBot({ userId, channelId }: Ask): Promise<Bot | undefined> 
     !bot.teamId ||
     bot.teamId !== chat.teamId ||
     bot.archivedAt ||
-    bot.inputRequests?.some(({ status }) => status === 'open') ||
-    (await hasActiveAgentRunForSession(userId, botId))
+    bot.inputRequests?.some(({ status }) => status === 'open')
   )
     return
 
