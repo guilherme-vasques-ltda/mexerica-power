@@ -59,7 +59,7 @@ final class CatalogLogoToneUITests: XCTestCase {
                                "-page", "agent", "-AppleInterfaceStyle", style]
         app.launchEnvironment = ["NUPHOS_PREVIEW_RESPONSES": live.path]
         app.launch()
-        let account = app.buttons.matching(NSPredicate(format: "label IN %@", ["Account", "Accounts"])).firstMatch
+        let account = app.buttons["Account"].firstMatch
         XCTAssertTrue(account.waitForExistence(timeout: 15), "The home screen has no Account")
         account.tap()
         let plugins = app.buttons["Mexerica Plugins"].firstMatch
