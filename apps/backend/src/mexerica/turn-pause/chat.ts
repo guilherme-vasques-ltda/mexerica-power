@@ -2,6 +2,7 @@
 // so what the app announced is kept on the post, and the turn the post woke reads it there. It
 // outlasts a restart and a notice that waited in the queue, and no app has to announce it twice.
 import { isBotChat } from '@/lib/agent/db/archive'
+import { guestOf } from '@/lib/agent/db/bot-guests'
 import { CHANNEL_SENDER_PREFIX } from '@/lib/agent/db/channel-notes'
 import { agentConversations, agentMessages } from '@/lib/agent/db/shared'
 import { parseMessageMetadata } from '@/lib/agent/message-metadata'
@@ -122,16 +123,22 @@ export async function continuedChatPost(
 
 export type ChatPause = { pause: TurnPause; botName: string; canDecide: boolean }
 
-/** The open pauses of the turns that answered this chat, and whether this person may decide each. */
+/** A Bot whose answers here wait on a pause of another chat. It says neither which nor why. */
+export type AwayBot = { sessionId: string; botName: string }
+
+/**
+ * The open pauses of the turns that answered this chat, and whether this person may decide each.
+ * One of another chat is only told as `away`, to who cannot decide it: their message waits for it.
+ */
 export async function pausesOfChat(
-  channel: Pick<AgentConversation, 'sessionId' | 'agentSessionIds'>,
+  channel: Pick<AgentConversation, 'sessionId' | 'agentSessionIds' | 'guestAgentIds'>,
   asking: { userId: string; teamId: string; human: boolean },
-): Promise<ChatPause[]> {
+): Promise<{ here: ChatPause[]; away: AwayBot[] }> {
   const found = await Promise.all(
-    (channel.agentSessionIds ?? []).map(async (sessionId): Promise<ChatPause | null> => {
+    (channel.agentSessionIds ?? []).map(async (sessionId) => {
       const pause = await currentPause(sessionId)
 
-      if (pause?.status !== 'paused' || pause.channelId !== channel.sessionId) return null
+      if (pause?.status !== 'paused') return null
       const bot = await agentConversations().findOne({ sessionId }, { projection: { title: 1 } })
 
       return {
@@ -142,6 +149,16 @@ export async function pausesOfChat(
       }
     }),
   )
+  const pauses = found.filter((entry) => entry !== null)
+  const isHere = ({ pause }: ChatPause) => pause.channelId === channel.sessionId
+  // A guest's turns never wait for a pause.
+  const waits = ({ pause, canDecide }: ChatPause) =>
+    !canDecide && !guestOf(channel, pause.sessionId)
 
-  return found.filter((entry) => entry !== null)
+  return {
+    here: pauses.filter(isHere),
+    away: pauses
+      .filter((entry) => !isHere(entry) && waits(entry))
+      .map(({ pause, botName }) => ({ sessionId: pause.sessionId, botName })),
+  }
 }

@@ -43,16 +43,28 @@ data class TurnPause(
     val candidates: List<PauseCandidate> = emptyList(),
     val botName: String? = null,
     val canDecide: Boolean = true,
+    /** The Bot waits on a pause of another chat, of which nothing more is said. */
+    val away: Boolean = false,
 ) {
     companion object {
         /** `{pause}` of a conversation; anything strange is no pause at all. */
         fun ofConversation(data: String, sessionId: String): List<TurnPause> =
             listOfNotNull(JsonValue.parse(data)?.get("pause")?.let { from(it, sessionId, canDecide = true) })
 
-        /** `{pauses}` of a chat with Bots, each with the Bot's own conversation. */
-        fun ofChat(data: String): List<TurnPause> = JsonValue.parse(data)?.get("pauses")?.arrayValue.orEmpty().mapNotNull { item ->
-            item["sessionId"]?.stringValue?.let { from(item, it, canDecide = item["canDecide"]?.boolValue == true) }
-        }.distinctBy { it.id }
+        /** `{pauses}` of a chat with Bots, each with the Bot's own conversation, then `{away}`, which an older server does not tell. */
+        fun ofChat(data: String): List<TurnPause> {
+            val json = JsonValue.parse(data)
+            val here = json?.get("pauses")?.arrayValue.orEmpty().mapNotNull { item ->
+                item["sessionId"]?.stringValue?.let { from(item, it, canDecide = item["canDecide"]?.boolValue == true) }
+            }
+            val away = json?.get("away")?.arrayValue.orEmpty().mapNotNull { item ->
+                item["sessionId"]?.stringValue?.takeIf { it.isNotBlank() }?.let {
+                    TurnPause("away:$it", it, R.string.mexerica_turn_pause_away, 0,
+                        botName = item["botName"]?.stringValue?.takeIf(String::isNotBlank), canDecide = false, away = true)
+                }
+            }
+            return (here + away).distinctBy { it.id }
+        }
 
         private fun from(json: JsonValue, sessionId: String, canDecide: Boolean): TurnPause? {
             if (json["status"]?.stringValue != "paused") return null

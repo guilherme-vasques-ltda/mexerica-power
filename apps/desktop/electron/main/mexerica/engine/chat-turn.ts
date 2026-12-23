@@ -14,7 +14,19 @@ export type Runtime = Awaited<ReturnType<EngineHost['runtime']>>
 type Fields = Record<string, unknown>
 
 /** Told to the server: this app can write one answer in a session without actions. */
-export const toollessTurnMeta = 'ai.mexerica/toollessTurn'
+/** What this AI answers when a connection opens. */
+export const initialize = {
+  protocolVersion: 1,
+  agentCapabilities: {
+    _meta: {
+      'dev.openab/permissionRelay': true,
+      'dev.openab/sessionAuthority': 2,
+      'dev.openab/credentialRefresh': true,
+      'ai.mexerica/toollessTurn': 1,
+    },
+  },
+}
+
 const toollessTurnEnv = 'MEXERICA_TOOLLESS_TURN'
 
 const chatPrompt = [
