@@ -178,7 +178,8 @@ export function historyIntakeOf(deps: ListenerDeps) {
 
 /**
  * The sweep's inbox upkeep, run once per sweep even with no number left: finishes deleting retired
- * inboxes, then applies each number's retention. A failure never stops the rest of the sweep.
+ * inboxes, then applies each number's retention, unless `retention` gives none. A failure never
+ * stops the rest of the sweep.
  */
 export async function sweepInbox(
   deps: {
@@ -186,12 +187,15 @@ export async function sweepInbox(
     inbox?: Pick<Inbox, 'expire' | 'cleanRetired'>
   },
   now: Date,
+  retention: (number: WhatsappNumber) => number | null = retentionOf,
 ): Promise<void> {
   const { inbox } = deps
 
   if (!inbox) return
   await inbox.cleanRetired(now).catch(() => {})
   for await (const number of deps.numbers.all()) {
-    await inbox.expire(number.botId, retentionOf(number), now).catch(() => {})
+    const days = retention(number)
+
+    if (days !== null) await inbox.expire(number.botId, days, now).catch(() => {})
   }
 }

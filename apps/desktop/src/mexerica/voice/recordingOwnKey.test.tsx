@@ -26,6 +26,7 @@ const errors: [string, string | undefined][] = []
 const sent: { via: string; account: string; seconds?: number; prompt?: string }[] = []
 let keys: { provider: string; status: string; last4: string }[] = []
 let account = `u1@${SERVER}`
+let server = SERVER
 let providerFails: string | null = null
 const bitRates: (number | undefined)[] = []
 
@@ -57,7 +58,7 @@ Object.defineProperty(navigator, 'mediaDevices', {
 })
 Object.assign(window, {
   api: {
-    apiUrlSync: () => SERVER,
+    apiUrlSync: () => server,
     globalDictationMic: async () => ({ ok: true }),
     globalDictationCopy: async (text: string) => {
       copied.push(text)
@@ -127,6 +128,7 @@ beforeEach(() => {
   for (const list of [saved, copied, infos, errors, sent, bitRates]) list.length = 0
   keys = [ownKey]
   account = `u1@${SERVER}`
+  server = SERVER
   providerFails = null
 })
 
@@ -207,4 +209,32 @@ test('a meeting recorded by one account is never sent under another', async () =
   await meeting.stopAndSaveLocalMeeting()
   assert.deepEqual(sent, [])
   assert.ok(meeting.getLocalMeetingSnapshot().recovery?.audioBlob)
+})
+
+test('nor under the same person id on another server', async () => {
+  await meeting.startLocalMeeting({
+    scope: { server: SERVER, teamId: 'team-a', userId: 'u1' },
+    title: 'Pedido de janeiro',
+    participants: [],
+    consentConfirmed: true,
+  })
+  server = 'https://outro.invalid'
+  account = `u1@${server}`
+  await meeting.stopAndSaveLocalMeeting()
+  assert.deepEqual(sent, [])
+  assert.ok(meeting.getLocalMeetingSnapshot().recovery?.audioBlob)
+})
+
+test('dictation in other apps started by one account is never sent under another', async () => {
+  const notices: string[] = []
+  const off = onDictationNotice((notice) => notices.push(notice))
+
+  await globalDictation.toggle()
+  account = `u2@${SERVER}`
+  await globalDictation.toggle()
+  off()
+  assert.deepEqual(sent, [])
+  assert.deepEqual(copied, [])
+  assert.equal(notices.at(-1), 'failed')
+  assert.equal(globalDictation.phase(), 'idle')
 })

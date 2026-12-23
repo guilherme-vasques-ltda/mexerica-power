@@ -31,6 +31,7 @@ import { BotTopicPromptUnavailable } from '@/lib/instructions/prompt'
 import { renderStoredMessage, storedMessageBody } from '@/mexerica/stored-message-text'
 import { personsOwnTurn } from '@/mexerica/turn-human'
 import { inTurnLanguage } from '@/mexerica/transfer-conversation'
+import { withStopPoints } from '@/mexerica/stop-points/prompt'
 import { withUnattendedRun } from '@/mexerica/agent-prompt/unattended'
 import { beginCompactionTurn } from '@/mexerica/auto-compaction/active-turn'
 import { coordinationOnlyFor } from '@/mexerica/berga/full-access'
@@ -498,7 +499,12 @@ export async function preparePreviewTurn(
       ...args,
       turnContext: brandForModel(
         await withPageContext(
-          withUnattendedRun(args.turnContext, args.origin, delivered, newsTurn),
+          withUnattendedRun(
+            await withStopPoints(args.turnContext, delivered),
+            args.origin,
+            delivered,
+            newsTurn,
+          ),
           {
             ...args,
             coordinationOnly,
