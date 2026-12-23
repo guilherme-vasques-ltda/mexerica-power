@@ -208,13 +208,12 @@ private fun CatalogServiceCard(grid: CatalogGridState, card: CatalogCard, index:
     }
 }
 
-/** "● Only me · account" or "● 2 connections" once connected, else our short line, or nothing. */
+/** "● Only me · account" or "● 2 connections" once connected, else our short line. */
 @Composable
 private fun CatalogCardLine(card: CatalogCard, state: CatalogCardState) {
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
     if (state.accounts == 0) {
-        val text = CatalogGridContract.textOf(card.slug, card.category) ?: return
-        Text(stringResource(text), fontSize = 12.sp, lineHeight = 16.sp, color = muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(stringResource(CatalogGridContract.textOf(card.slug, card.category)), fontSize = 12.sp, lineHeight = 16.sp, color = muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
         return
     }
     val summary = when {
@@ -256,8 +255,7 @@ internal fun CatalogServiceHeader(card: CatalogCard, loader: ImageLoader?, onDon
         CatalogLogo(card, loader, 28.dp)
         Column(Modifier.weight(1f)) {
             Text(card.name, Modifier.semantics { heading() }, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(listOfNotNull(stringResource(R.string.mexerica_catalog_grid_plugins), CatalogGridContract.textOf(card.slug, card.category)?.let { stringResource(it) })
-                .joinToString(" · "), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2)
+            Text("${stringResource(R.string.mexerica_catalog_grid_plugins)} · ${stringResource(CatalogGridContract.textOf(card.slug, card.category))}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2)
         }
         TextButton(onDone) { Text(stringResource(R.string.done)) }
     }

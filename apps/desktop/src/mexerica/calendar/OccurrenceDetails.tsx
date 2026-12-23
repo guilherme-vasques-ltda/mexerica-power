@@ -4,6 +4,7 @@ import { zoneLabel } from '../../views/triggers/cronTime'
 import { clockLabel, useClockPresentation } from '../clock-format/preference'
 import { WebhookDeliveryStatus } from '../WebhookDeliveryStatus'
 import { EditTriggerButton } from '../trigger-editor/EditTriggerButton'
+import { RunTriggerButton } from '../trigger-editor/RunTriggerButton'
 
 import { anomalyReasonLabel, dayFormat, statusLabels } from './calendarData'
 
@@ -53,8 +54,17 @@ export function OccurrenceDetails({
         <p className="break-words">{row.trigger.scheduleDescription}</p>
       )}
       {row.trigger.canManage && (
-        <div>
-          <EditTriggerButton teamId={teamId} trigger={row.trigger} />
+        <div className="flex flex-wrap gap-2">
+          <EditTriggerButton
+            teamId={teamId}
+            trigger={row.trigger}
+            onOpenConversation={onOpenConversation}
+          />
+          <RunTriggerButton
+            teamId={teamId}
+            trigger={row.trigger}
+            onOpenConversation={onOpenConversation}
+          />
         </div>
       )}
       {target && (

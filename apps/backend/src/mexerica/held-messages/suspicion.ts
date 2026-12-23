@@ -1,7 +1,7 @@
 // What a webhook delivery says that reads like an order to the Bot (MEP-1558), in English,
 // Portuguese and Spanish: the signals of web text, which include the shared detector's (MEP-1623).
 import { detectOutsideSignals, phrasesIn } from '@/mexerica/outside-signals/detect'
-import { otherReadings } from '@/mexerica/outside-signals/disguised'
+import { decoded, otherReadings } from '@/mexerica/outside-signals/disguised'
 import { sanitizeWebText } from '@/mexerica/websearch/sanitize'
 import { redactSecretsSync } from '@/lib/secrets/scan'
 
@@ -41,11 +41,12 @@ function* pieces(text: string, size: number, step: number): Generator<string> {
 }
 
 /** What the person reads of it. A disguised order is shown undone: as it came, it says nothing. */
-function shown(text: string): string {
+export function shownExcerpt(text: string): string {
   const excerpt = redactSecretsSync(text.slice(0, WINDOW)).trim()
 
   if (readable(excerpt)) return excerpt
-  const opened = otherReadings(text)
+  // Secrets go first: written backwards or in rot13, the filter would no longer know one.
+  const opened = [...decoded(text), ...otherReadings(redactSecretsSync(text))]
     .flatMap((reading) => [...pieces(oneLine(reading), WINDOW, STEP)])
     .find(readable)
 
@@ -58,9 +59,10 @@ export function suspiciousExcerpt(text: string, spans: readonly OutsideSpan[]): 
 
   for (const chunk of pieces(words, CHUNK, CHUNK - WINDOW)) {
     if (!flagged(chunk)) continue
-    for (const window of pieces(chunk, WINDOW, STEP)) if (flagged(window)) return shown(window)
+    for (const window of pieces(chunk, WINDOW, STEP))
+      if (flagged(window)) return shownExcerpt(window)
 
-    return shown(chunk)
+    return shownExcerpt(chunk)
   }
 
   return undefined
