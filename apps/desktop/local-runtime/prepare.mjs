@@ -354,6 +354,43 @@ export function buildRtcHost(out, arch, require) {
   writeFileSync(join(out, 'rtc-host-LICENSES.txt'), notices.join(`\n${'-'.repeat(72)}\n\n`))
 }
 
+/**
+ * The small program Chrome starts to talk to this app (chrome-link/main.go): Go's standard library
+ * only. Without Go a build with --require stops; any other offers no direct link with Chrome.
+ */
+export function buildChromeLink(out, target, require) {
+  try {
+    execFileSync('go', ['version'], { stdio: 'ignore' })
+  } catch {
+    if (require) throw new Error('No chrome-link: install a Go toolchain (https://go.dev/dl)')
+    console.warn('[local-runtime] no Go toolchain: this build has no direct link with Chrome')
+
+    return
+  }
+  const [platform, arch] = target.split('-')
+  const windows = platform === 'win32'
+  const go = {
+    cwd: join(desktopDir, 'local-runtime', 'chrome-link'),
+    env: {
+      ...process.env,
+      GOOS: windows ? 'windows' : platform,
+      GOARCH: arch === 'x64' ? 'amd64' : arch,
+      CGO_ENABLED: '0',
+    },
+  }
+  const name = windows ? 'chrome-link.exe' : 'chrome-link'
+
+  execFileSync('go', ['build', '-trimpath', '-ldflags=-s -w', '-o', join(out, name), '.'], {
+    ...go,
+    stdio: 'inherit',
+  })
+  const goroot = execFileSync('go', ['env', 'GOROOT'], go).toString().trim()
+  const license = [join(goroot, 'LICENSE'), join(goroot, '..', 'LICENSE')].find(existsSync)
+
+  if (!license) throw new Error('chrome-link: the Go toolchain has no LICENSE')
+  cpSync(license, join(out, 'chrome-link-LICENSE.txt'))
+}
+
 function buildOpenab(target, revision) {
   const triple = RUST_TARGETS[target]
 
@@ -524,6 +561,7 @@ export async function prepare({
       buildRtcHost(out, target.endsWith('arm64') ? 'arm64' : 'amd64', require)
       stageCuaDriver(out, target, unsignedMac)
     }
+    buildChromeLink(out, target, require)
     // The CLI archives this target directory. Desktop ships its own top-level resource.
     const agentEngine = require && (target === 'linux-x64' || target === 'linux-arm64')
 
