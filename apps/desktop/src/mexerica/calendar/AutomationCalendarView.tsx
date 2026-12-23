@@ -34,21 +34,16 @@ import {
 } from './calendarSources'
 import { EventDetails } from './EventDetails'
 import { MiniMonth } from './MiniMonth'
-import { NewGoogleEvent } from './NewGoogleEvent'
+import { NewInCalendar } from './NewInCalendar'
+import { shownTab } from './shownTab'
 import { SourceFilters } from './SourceFilters'
 import { useCalendarEvents } from './useCalendarEvents'
 
 import type { ScheduleViewMode } from '../../views/triggers/calendar/model'
-import type { AutomationTab, AvailableTabs } from './AutomationTabs'
+import type { AutomationTab } from './AutomationTabs'
 import type { CalendarEvent } from './calendarData'
+import type { PickedSlot } from './CalendarSlots'
 import type { KeyboardEvent, ReactNode } from 'react'
-
-/** The chosen tab, or the calendar once the server stops announcing the chosen one. */
-function shownTab(tab: AutomationTab, { loopsOn, checksOn }: AvailableTabs): AutomationTab {
-  if (tab === 'loops' && loopsOn) return 'loops'
-
-  return tab === 'checks' && checksOn ? 'checks' : 'calendar'
-}
 
 export function AutomationCalendarView({
   teamId,
@@ -65,6 +60,7 @@ export function AutomationCalendarView({
   const [detailKey, setDetailKey] = useState<string | null>(null)
   const [hidden, setHidden] = useState(() => readHiddenSources(teamId))
   const [panelHidden, setPanelHidden] = useState(readPanelHidden)
+  const [picked, setPicked] = useState<PickedSlot>()
   const query = useQuery(calendarQuery(teamId, userId))
   const [tab, setTab] = useState<AutomationTab>('calendar')
   const loopsOn = useQuery(loopsSupportedQuery(teamId, userId)).data === true
@@ -87,6 +83,7 @@ export function AutomationCalendarView({
       ),
     [conversations, teamId],
   )
+  const ownChats = [...sessions.values()].filter((row) => row.isOwner)
   const triggers = useMemo(() => query.data ?? [], [query.data])
   const { sources, events, hiddenCount, marked, layers, hiddenLayers, changeLayers, google } =
     useCalendarEvents({ teamId, userId, loopsOn, triggers, sessions, days, day, mode, now, hidden })
@@ -194,7 +191,15 @@ export function AutomationCalendarView({
             {t('Time zone')}: {zoneLabel(timeZone, day)}
           </span>
         </p>
-        {showCalendar && <NewGoogleEvent teamId={teamId} day={day} state={google} />}
+        {showCalendar && (
+          <NewInCalendar
+            teamId={teamId}
+            day={day}
+            google={google}
+            conversations={ownChats}
+            picked={picked}
+          />
+        )}
         <AutomationTabs shown={shown} loopsOn={loopsOn} checksOn={checksOn} onChange={setTab} />
       </header>
 
@@ -202,7 +207,7 @@ export function AutomationCalendarView({
         <OneTimeChecksPanel
           teamId={teamId}
           userId={userId}
-          conversations={[...sessions.values()].filter((row) => row.isOwner)}
+          conversations={ownChats}
           onOpenConversation={onOpenConversation}
         />
       )}
@@ -262,6 +267,7 @@ export function AutomationCalendarView({
               setMode('day')
             }}
             openOccurrence={setDetailKey}
+            pickSlot={setPicked}
             step={step}
             goToday={goToday}
           />
