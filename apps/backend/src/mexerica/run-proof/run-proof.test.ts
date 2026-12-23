@@ -98,6 +98,54 @@ describe('the receipt of a turn', () => {
     expect(receipt([run('pnpm build', 2)])).toMatchObject({ done: { commands: 0 }, failed: 1 })
   })
 
+  describe('a call titled with text of its own is told by its tool', () => {
+    const titled = (
+      title: string,
+      kind: string,
+      rawInput: Raw,
+      last: Raw = { title, rawInput },
+    ) => {
+      const id = `titled-${String(++next)}`
+
+      return [
+        update(id, { sessionUpdate: 'tool_call', title, kind, status: 'in_progress', rawInput }),
+        update(id, { sessionUpdate: 'tool_call_update', status: 'completed', ...last }),
+      ]
+    }
+
+    test.each([
+      'mcp__nuphos-tools__create_bot',
+      'mcp__nuphos-tools__create_bot --key segredo',
+      'nuphos-tools_create_bot',
+      'webfetch',
+      'grep',
+      'Read',
+    ])('a command: %s', (command) => {
+      for (const data of [
+        receipt([titled(command, 'execute', { command })]),
+        receipt([titled(command, 'execute', { command, description: 'x' }, { title: command })]),
+        receipt([titled(command.slice(0, 32), 'execute', { command: ` ${command}` })]),
+      ]) {
+        expect(data).toMatchObject({ done: { commands: 1, other: 0 }, read: { pages: 0 } })
+        expect(data?.items).toEqual([])
+      }
+    })
+
+    test('a helper, a search and a file', () => {
+      const title = 'mcp__nuphos-tools__create_bot'
+
+      expect(receipt([titled(title, 'think', { description: title, prompt: 'x' })])).toMatchObject({
+        done: { other: 1 },
+        items: [],
+      })
+      expect(receipt([titled(title, 'other', { query: title })])?.items).toEqual([])
+      expect(receipt([titled('Read', 'edit', { filePath: '/a/Read' })])).toMatchObject({
+        done: { files: 1 },
+        read: { files: 0 },
+      })
+    })
+  })
+
   test('a turn with no calls, or with only the Bot’s bookkeeping, has none', () => {
     expect(receipt([])).toBeUndefined()
     expect(

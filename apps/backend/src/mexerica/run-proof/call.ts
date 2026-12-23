@@ -1,6 +1,7 @@
 // What one call of a turn was, told by the tool's own name and its input, never by its title: a
 // title can be the Bot's words.
 import { nuphosToolName } from '@/lib/claude-code-preview/preview-agent-update'
+import { titledByItsText } from '@/mexerica/dispatched-tool/title-words'
 import { fileToolMode } from '@/mexerica/file-touch/activity'
 
 import type { ProofKind } from './part'
@@ -53,16 +54,33 @@ function ownRole(tool: string, input: Fields, chats: readonly string[]): CallRol
   return { kind: 'action', tool, ...(SHOWN.test(tool) ? { shown: true as const } : {}) }
 }
 
+/**
+ * The update without a title the agent wrote, or a tool's name read from it. The input is the
+ * call's latest one: an update can bring the title alone.
+ */
+function named(update: ToolUpdate, input: unknown): ToolUpdate {
+  const { mcpToolId, acpCall, ...rest } = update
+
+  if (!titledByItsText({ title: mcpToolId ?? update.title, rawInput: input })) return update
+  const { tool, ...call } = acpCall ?? { started: false }
+  const stated = tool === mcpToolId ? undefined : tool
+
+  return { ...rest, title: '', acpCall: { ...call, ...(stated ? { tool: stated } : {}) } }
+}
+
 /** What the update says its call is, or null while it does not say. */
 export function callRole(
-  update: ToolUpdate,
+  sent: ToolUpdate,
   input: unknown,
   chats: readonly string[],
 ): CallRole | null {
   const fields = fieldsOf(input)
+  const update = named(sent, input)
+  const runs = typeof fields.command === 'string' || Array.isArray(fields.command)
 
-  // The command line itself is never the name of a tool.
-  if (update.mcpToolId && update.mcpToolId === fields.command) return { kind: 'command' }
+  // With no tool stated, a command line says more than a title: a shell's is often its command.
+  if (runs && !update.mcpToolId && !update.acpCall?.tool && !update.acpCall?.fileKind)
+    return { kind: 'command' }
   const own = nuphosToolName(update.mcpToolId ?? update.acpCall?.tool)
   const name = (own ?? update.acpCall?.tool ?? update.title).toLowerCase()
 
@@ -74,8 +92,7 @@ export function callRole(
   const mode = fileToolMode(update)
 
   if (mode) return mode === 'read' ? { kind: 'file', reads: true } : { kind: 'file' }
-  if (name === 'bash' || typeof fields.command === 'string' || Array.isArray(fields.command))
-    return { kind: 'command' }
+  if (name === 'bash' || runs) return { kind: 'command' }
   if (QUIET.has(name)) return { kind: 'quiet' }
   if (HELPERS.has(name)) return { kind: 'helper' }
 

@@ -152,7 +152,9 @@ export function observeRunProof(chats: readonly string[] = []) {
 
       calls.set(update.toolCallId, call)
       call.input = update.rawInput ?? call.input
-      call.role = callRole(update, call.input, chats) ?? call.role
+      // A command stays one: its later updates can bring a title cut from its own text.
+      if (call.role?.kind !== 'command')
+        call.role = callRole(update, call.input, chats) ?? call.role
       if (call.role) {
         const found = subjectsOf(update, call.input, call.role)
 
