@@ -1,6 +1,7 @@
 import { randomBytes } from 'node:crypto'
 
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:test'
+import { strToU8, zipSync } from 'fflate'
 import { ObjectId } from 'mongodb'
 
 import { agentConversations, agentMessages } from '@/lib/agent/db/shared'
@@ -195,7 +196,7 @@ const indexedText = async () =>
   JSON.stringify(await messageSearchIndex().find({ teamId: team }).toArray())
 const contract = () => makePdf(['Capa', 'Clausula de rescisao antecipada', 'Assinaturas'])
 
-describe.skipIf(!database)('search inside PDFs on MongoDB', () => {
+describe.skipIf(!database)('search inside files on MongoDB', () => {
   beforeAll(async () => {
     await connectDb()
     await setupMessageSearchIndexes()
@@ -205,6 +206,37 @@ describe.skipIf(!database)('search inside PDFs on MongoDB', () => {
     await attachmentTexts().deleteMany({})
   })
   afterAll(closeDb)
+
+  test('finds a word and a name inside a .zip, with the file they are in, under the same rules', async () => {
+    const zip = () =>
+      zipSync({
+        'leia.txt': strToU8('Nada aqui'),
+        'contratos/resumo.txt': strToU8('Aviso\f de rescisao antecipada'),
+        'contratos/loja.pdf': contract(),
+        'fotos/vitrine.png': new Uint8Array([0x89, 0, 1]),
+      }).slice()
+    const sessionId = await chat({ generalAccess: 'view' })
+
+    await send(sessionId, await upload({ 'documentos.zip': zip() }))
+    expect((await search('rescisao', ana, false)).hits).toHaveLength(0)
+    const [hit] = (await search('rescisao')).hits
+
+    expect(hit).toMatchObject({
+      snippet: 'Aviso de rescisao antecipada',
+      attachment: { fileName: 'documentos.zip', inside: 'contratos/resumo.txt' },
+    })
+    expect(hit?.attachment).not.toHaveProperty('page')
+    expect((await search('vitrine')).hits[0]).toMatchObject({
+      snippet: 'fotos/vitrine.png',
+      attachment: { inside: 'fotos/vitrine.png' },
+    })
+
+    expect(await finds('rescisao', beto)).toBe(0)
+    await group(sessionId)
+    expect(await finds('rescisao', beto)).toBe(1)
+    await send(sessionId, await upload({ 'quebrado.zip': new Uint8Array([1, 2, 3]) }))
+    expect((await search('rescisao')).files?.unread).toEqual(['quebrado.zip'])
+  })
 
   test('finds a word that is only inside the PDF, with its page, and only when asked', async () => {
     const sessionId = await chat()

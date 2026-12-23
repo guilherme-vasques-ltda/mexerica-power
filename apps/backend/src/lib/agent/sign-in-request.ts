@@ -186,7 +186,7 @@ export const nudgeDeps: NudgeDeps = {
     return result.modifiedCount > 0
   },
   notify: (userIds, nudge) => {
-    notifyNudge(userIds, nudge)
+    notifyNudge(userIds, { ...nudge, kind: 'needs_you' })
     queueWebhookEvents(nudge.sessionId, 'session.input_required')
   },
   now: Date.now,

@@ -28,11 +28,36 @@ function nameOf(bytes: Uint8Array): string {
   }
 }
 
+/** The name some tools extract instead of the entry's own: the Unicode path field. */
+function otherName(extra: Buffer): string | null {
+  for (let at = 0; at + 4 <= extra.length; at += 4 + extra.readUInt16LE(at + 2))
+    if (extra.readUInt16LE(at) === 0x7075)
+      return nameOf(extra.subarray(at + 9, at + 4 + extra.readUInt16LE(at + 2)))
+
+  return null
+}
+
+const partsOf = (name: string) =>
+  name
+    .toLowerCase()
+    .split(/[\\/]/u)
+    .filter((part) => part !== '' && part !== '.')
+
+/** Inside a folder that is a link, or too deep to tell. */
+function throughLink(name: string, links: ReadonlySet<string>): boolean {
+  if (!links.size) return false
+  const parts = partsOf(name)
+
+  return parts.length > 64 || parts.some((_, i) => links.has(parts.slice(0, i + 1).join('/')))
+}
+
 const leaves = (name: string) =>
   /^[\\/]|^[a-z]:|\p{Cc}/iu.test(name) || name.split(/[\\/]/u).includes('..')
 
 /** Every file a ZIP lists, unopened. The importers' reader refuses a whole ZIP for one odd entry. */
-export function* zipEntries(zip: Buffer): Generator<ZipEntry> {
+export function zipEntries(zip: Buffer): ZipEntry[] {
+  const found: ZipEntry[] = []
+  const links = new Set<string>()
   const end = endOffset(zip)
   const count = zip.readUInt16LE(end + 10)
   let at = end - zip.readUInt32LE(end + 12)
@@ -46,17 +71,20 @@ export function* zipEntries(zip: Buffer): Generator<ZipEntry> {
     const packed = zip.readUInt32LE(at + 20)
     const size = zip.readUInt32LE(at + 24)
     const nameEnd = at + 46 + zip.readUInt16LE(at + 28)
-    const name = nameOf(zip.subarray(at + 46, nameEnd))
+    const extraEnd = nameEnd + zip.readUInt16LE(at + 30)
+    const own = nameOf(zip.subarray(at + 46, nameEnd))
+    const name = otherName(zip.subarray(nameEnd, extraEnd)) ?? own
     const link = ((zip.readUInt32LE(at + 38) >>> 16) & 0xf000) === 0xa000
     const local = before + zip.readUInt32LE(at + 42)
 
-    at = nameEnd + zip.readUInt16LE(at + 30) + zip.readUInt16LE(at + 32)
-    if (/[\\/]$/u.test(name)) continue
-    yield {
+    at = extraEnd + zip.readUInt16LE(at + 32)
+    if (link) for (const each of [own, name]) links.add(partsOf(each).join('/'))
+    else if (/[\\/]$/u.test(name)) continue
+    found.push({
       name,
       size,
       locked: (flags & 1) !== 0,
-      unsafe: link || leaves(name),
+      unsafe: link || leaves(name) || leaves(own),
       read: () => {
         if (zip.readUInt32LE(local) !== LOCAL) throw new Error('Damaged ZIP')
         const start = local + 30 + zip.readUInt16LE(local + 26) + zip.readUInt16LE(local + 28)
@@ -70,6 +98,8 @@ export function* zipEntries(zip: Buffer): Generator<ZipEntry> {
 
         return bytes
       },
-    }
+    })
   }
+
+  return found.map((entry) => (throughLink(entry.name, links) ? { ...entry, unsafe: true } : entry))
 }
