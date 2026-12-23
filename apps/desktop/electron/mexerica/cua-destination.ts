@@ -184,7 +184,7 @@ const tabKeys = (mod: string) =>
 const TAB_KEYS = { cmd: tabKeys('cmd'), ctrl: tabKeys('ctrl') }
 
 const PRESSES = new Set(['click', 'double_click', 'right_click', 'drag'])
-const locked = (element: SeenElement, place?: Place) =>
+const locked = (element: Omit<SeenElement, 'frame'>, place?: Place) =>
   element.is_password === true ||
   element.role === 'AXSecureTextField' ||
   element.subrole === 'AXSecureTextField' ||
