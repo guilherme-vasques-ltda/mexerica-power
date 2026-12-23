@@ -16,6 +16,7 @@ import { useDb } from '@/lib/test/doubles/db'
 import { useIdentity } from '@/lib/test/doubles/identity'
 import { requireAuth } from '@/middleware/auth'
 import { agent } from '@/routes/agent/router'
+import { agentRuns, createAgentRun, registerAgentRun } from '@/routes/agent/run-registry'
 
 import { createMessageQueueRoutes, messageQueueCapabilities } from './message-queue-routes'
 import { REORDER_MAX_BYTES, REORDER_MAX_ITEMS, reorderEntries, sentBy } from './message-queue-store'
@@ -169,6 +170,35 @@ test('reordering moves only the sender’s own messages, in the places they hold
   caller = TEAMMATE
   await call(`/conversations/${SESSION}/mexerica-queue/order`, 'POST', { ids: ['a', 'b'] })
   expect(await ids()).toEqual(['b', 't', 'a'])
+})
+
+test('a message whose turn started keeps its place, and the ones after it can still move', async () => {
+  const path = `/conversations/${SESSION}/mexerica-queue/order`
+  const run = createAgentRun(OWNER, SESSION, 'stream-a')
+
+  await park(chat('a', '1'), chat('b', '2'), chat('c', '3'))
+  registerAgentRun(run)
+  try {
+    const refused = await call(path, 'POST', { ids: ['b', 'a', 'c'] })
+
+    expect(refused.status).toBe(409)
+    expect(await refused.json()).toMatchObject({ error: { code: 'queued_message_started' } })
+    expect(await ids()).toEqual(['a', 'b', 'c'])
+
+    expect(await (await call(path, 'POST', { ids: ['a', 'c', 'b'] })).json()).toEqual({
+      ok: true,
+      ids: ['a', 'c', 'b'],
+    })
+    // An app that no longer lists the started one leaves it out.
+    expect(await (await call(path, 'POST', { ids: ['b', 'c'] })).json()).toEqual({
+      ok: true,
+      ids: ['a', 'b', 'c'],
+    })
+  } finally {
+    agentRuns.delete(run.key)
+  }
+  expect((await call(path, 'POST', { ids: ['b', 'a', 'c'] })).status).toBe(200)
+  expect(await ids()).toEqual(['b', 'a', 'c'])
 })
 
 test('a body that is not JSON is a 400 and changes nothing', async () => {

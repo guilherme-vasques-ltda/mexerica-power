@@ -6,6 +6,7 @@ import { answeringMessages } from '@/mexerica/chat-connect-reply'
 import { stabilizeBeforeComputerWait } from '@/mexerica/computer-wait/barrier'
 import { readQueueAndEpochs, requeueLocalAtHead } from '@/mexerica/message-queue-snapshot'
 import { retireHeld } from '@/mexerica/queue-delivery/holds'
+import { dropTry, recounted, recountMoved, sameTry } from '@/mexerica/queue-delivery/moved'
 import { once, opKey, settle } from '@/mexerica/queue-delivery/settle'
 import { takeStored } from '@/mexerica/queue-delivery/take'
 
@@ -195,8 +196,10 @@ export async function requeuePendingAtHead(
     const next = head
       ? requeueLocalAtHead(key, queue, messages, expectedEpoch)
       : [...messages, ...queue]
+    const moved = expectedEpoch === undefined && head
 
-    if (next.length > 0) localQueues.set(key, next)
+    if (next.length > 0)
+      localQueues.set(key, moved ? next.map((entry) => recounted(moved, entry) ?? entry) : next)
 
     return
   }
@@ -206,15 +209,27 @@ export async function requeuePendingAtHead(
   const script = once(REQUEUE_HEAD_LUA)
   const op = opKey()
 
-  await settle(key, (c) =>
-    c.eval(script, 4, key, QUEUED_SESSIONS_KEY, reorderEpochKey(userId, sessionId), op, ...args),
-  )
+  await settle(key, async (c) => {
+    await c.eval(
+      script,
+      4,
+      key,
+      QUEUED_SESSIONS_KEY,
+      reorderEpochKey(userId, sessionId),
+      op,
+      ...args,
+    )
+    // Its sender moved it while its turn started: it is counted there, or it would pass for delivered.
+    if (head && expectedEpoch === undefined) await recountMoved(c, key, head)
+
+    return true
+  })
   // Only after they are stored again.
   await retireHeld(userId, sessionId, new Set(messages.map((message) => message.id)))
 }
 
 /**
- * A queued send's turn is over: it takes the message it ran, as it was launched.
+ * A queued send's turn is over: it takes the message it ran, wherever its sender moved it.
  * One the turn put back is stored anew, counted, and stays; one taken back is gone.
  */
 export async function takeLaunched(
@@ -223,13 +238,16 @@ export async function takeLaunched(
   message: PendingUserMessage,
 ): Promise<void> {
   const key = pendingKey(userId, sessionId)
-  const value = JSON.stringify(message)
   const queue = localQueues.get(key) ?? []
-  const rest = queue.filter((entry) => JSON.stringify(entry) !== value)
+  const rest = queue.filter((entry) => !sameTry(message, entry))
 
   if (rest.length > 0) localQueues.set(key, rest)
   else localQueues.delete(key)
-  await settle(key, (c) => c.lrem(key, 1, value))
+  await settle(key, async (c) => {
+    await dropTry(c, key, message)
+
+    return true
+  })
 }
 
 /**
