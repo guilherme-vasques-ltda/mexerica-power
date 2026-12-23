@@ -12,8 +12,11 @@ import { clockLabel, useClockPresentation } from '../clock-format/preference'
 import { ModalBody, ModalFooter } from '../dialog/ModalLayout'
 import { triggerAnomalyLabel } from './anomalyLabel'
 import {
+  canEditStopPoints,
   canEditTimeout,
   initialTriggerDraft,
+  MAX_STOP_POINT_CHARS,
+  MAX_STOP_POINTS,
   MAX_TIMEOUT,
   MIN_TIMEOUT,
   TIMEOUT_PRESETS,
@@ -23,6 +26,7 @@ import { triggerQuery, useUpdateTrigger } from './queries'
 import { RunTriggerButton } from './RunTriggerButton'
 import { TriggerExpiryFields } from './TriggerExpiryFields'
 import { TriggerScheduleFields } from './TriggerScheduleFields'
+import { TriggerStopPointsField } from './TriggerStopPointsField'
 import { useReadsGateEditor } from './useReadsGateEditor'
 
 import type { AgentTrigger } from '../../api/agent-trigger-types'
@@ -51,6 +55,10 @@ const invalidMessage = {
   timeout: t('Enter a whole number from {min} to {max} seconds.', {
     min: MIN_TIMEOUT,
     max: MAX_TIMEOUT,
+  }),
+  stopPoints: t('Write up to {count} lines, with up to {max} characters each.', {
+    count: MAX_STOP_POINTS,
+    max: MAX_STOP_POINT_CHARS,
   }),
 }
 
@@ -233,6 +241,16 @@ function TriggerEditForm({
                   'This automation uses only the incoming text. For the Bot to act, write what it should do, for example: Do what the text below asks.',
                 )}
               </p>
+            )}
+            {canEditStopPoints(trigger) && (
+              <TriggerStopPointsField
+                value={draft.stopPoints}
+                invalid={invalid === 'stopPoints'}
+                onChange={(stopPoints) => {
+                  setInvalid(undefined)
+                  setDraft({ ...draft, stopPoints })
+                }}
+              />
             )}
             {trigger.triggerType === 'cron' && (
               <TriggerScheduleFields

@@ -60,6 +60,7 @@ export function useUpdateTrigger(teamId: string) {
             timeZone: updated.timeZone,
             expiresAt: updated.expiresAt,
             timeoutSeconds: updated.timeoutSeconds,
+            stopPoints: updated.stopPoints,
             scheduledGate: updated.scheduledGate,
             updatedAt: updated.updatedAt,
             enabled,

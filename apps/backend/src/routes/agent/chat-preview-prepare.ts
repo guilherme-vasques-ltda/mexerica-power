@@ -31,6 +31,7 @@ import { BotTopicPromptUnavailable } from '@/lib/instructions/prompt'
 import { renderStoredMessage, storedMessageBody } from '@/mexerica/stored-message-text'
 import { personsOwnTurn } from '@/mexerica/turn-human'
 import { inTurnLanguage } from '@/mexerica/transfer-conversation'
+import { withStopPoints } from '@/mexerica/stop-points/prompt'
 import { withUnattendedRun } from '@/mexerica/agent-prompt/unattended'
 import { beginCompactionTurn } from '@/mexerica/auto-compaction/active-turn'
 import { coordinationOnlyFor } from '@/mexerica/berga/full-access'
@@ -475,14 +476,21 @@ export async function preparePreviewTurn(
     turnContext: await withReactionsContext({
       ...args,
       turnContext: brandForModel(
-        await withPageContext(withUnattendedRun(args.turnContext, args.origin, delivered), {
-          ...args,
-          coordinationOnly,
-          provider: args.endpoint.provider,
-          restrictedEngineTopic: Boolean(
-            engine?.botTopicRelay && engine.botTopicRelay.scope !== 'root',
+        await withPageContext(
+          withUnattendedRun(
+            await withStopPoints(args.turnContext, delivered),
+            args.origin,
+            delivered,
           ),
-        }),
+          {
+            ...args,
+            coordinationOnly,
+            provider: args.endpoint.provider,
+            restrictedEngineTopic: Boolean(
+              engine?.botTopicRelay && engine.botTopicRelay.scope !== 'root',
+            ),
+          },
+        ),
       ),
     }),
     carried: carried.length > 0 ? renderInjectedUserMessages(carried) : '',

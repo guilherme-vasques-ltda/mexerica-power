@@ -17131,6 +17131,12 @@
                               "timeoutSeconds": {
                                 "type": "integer"
                               },
+                              "stopPoints": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                }
+                              },
                               "minIntervalSeconds": {
                                 "type": "number"
                               },
@@ -17208,6 +17214,12 @@
                               },
                               "timeoutSeconds": {
                                 "type": "integer"
+                              },
+                              "stopPoints": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                }
                               },
                               "minIntervalSeconds": {
                                 "type": "number"
