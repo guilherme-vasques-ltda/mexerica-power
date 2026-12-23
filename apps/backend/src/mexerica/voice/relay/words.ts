@@ -84,6 +84,9 @@ export const SAID = {
   againCard: fixedText(
     'The Bot already has this same request from this call, so it did not go a second time. Tell the person so in a few words, then ask again just for the yes or no to what you read out before.',
   ),
+  whichOne: fixedText(
+    'News from the Bot came after you asked whether to do it once more, so nobody can tell what that yes or no was for, and nothing was sent. Ask the person to say in full what they want.',
+  ),
   notAgain: fixedText(
     'Nothing went a second time. The request already handed over stays as it is.',
   ),

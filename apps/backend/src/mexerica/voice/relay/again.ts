@@ -2,12 +2,15 @@ import { bareAnswer } from './consent'
 import { wordsOf } from './heard-words'
 import { SAID } from './words'
 
+import type { CardReader } from './card-reader'
 import type { Clock } from './clock'
 import type { Redacted } from './redact'
 import type { TurnLedger, Utterance } from './turns'
 
 /** After a lost session is replaced, the same request said within this long may be a mere repetition. */
 export const AGAIN_MS = 45_000
+/** The question whether to do it once more waits this long for its answer. */
+export const ANSWER_MS = 30_000
 
 /**
  * The voice asks the person to say again what a lost session may have cut, and they may say a
@@ -46,26 +49,34 @@ export class Again {
     return SAID.again
   }
 
-  /** Whether this is their plain yes or no to that question. */
-  answers({ text, echo }: Utterance) {
+  /** Whether this is their plain yes or no to that question, while it is still fresh. */
+  answers({ text, echo, endedAt }: Utterance) {
+    if (this.asked && endedAt - this.asked.at > ANSWER_MS) this.asked = undefined
+
     return this.asked !== undefined && !echo && bareAnswer(text) !== undefined
   }
 
-  /** What their answer sends, or what the voice says of it; one begun before the question is asked again. */
-  settle(utterance: Utterance, ledger: TurnLedger, wordTimes?: false) {
-    const { asked } = this
-
-    if (!asked || !this.answers(utterance)) return
+  /**
+   * What their answer sends, or what the voice says of it. A yes counts once the voice finished
+   * asking. A card read whole takes the answer; one that was not is never refused by this no.
+   */
+  settle(utterance: Utterance, cards: CardReader, ledger: TurnLedger, wordTimes?: false) {
     const no = bareAnswer(utterance.text) === 'deny'
 
-    if (!no && !ledger.follows(utterance, asked.at, wordTimes)) {
-      asked.at = this.clock.now()
+    if (!this.answers(utterance) || !this.asked || (cards.card && !no)) return
+    const { asked } = this
 
-      return { say: SAID.again }
-    }
     this.asked = undefined
+    if (cards.readWhole()) return
+    if (ledger.dataAt > asked.at && !cards.card) return { say: SAID.whichOne }
+    if (no) return { say: SAID.notAgain }
+    const askedBy = ledger.saidSince(asked.at)
 
-    return no ? { say: SAID.notAgain } : { send: asked.text }
+    if (askedBy !== undefined && ledger.follows(utterance, askedBy, wordTimes))
+      return { send: asked.text }
+    this.asked = { ...asked, at: this.clock.now() }
+
+    return { say: SAID.again }
   }
 }
 

@@ -205,16 +205,14 @@ export class LiveOperator {
     const clean = await Promise.all(words.map(({ text }) => forProvider(text, 'request')))
     const said = { text: clean.join(' '), words }
 
-    // A plain yes or no needs nobody to understand it: it counts at once, even right before hanging up.
-    if (card && !utterance.echo && bareAnswer(utterance.text))
-      return this.answered(card, utterance, task, said)
-    const again = card
-      ? undefined
-      : this.again.settle(utterance, this.ledger, this.options.wordTimes)
+    const again = this.again.settle(utterance, this.cards, this.ledger, this.options.wordTimes)
 
     if (again) this.unsent.clear()
     if (again?.say) return this.say(again.say, 'commentary', task)
     if (again?.send) return this.bot.send(again.send, task)
+    // A plain yes or no needs nobody to understand it: it counts at once, even right before hanging up.
+    if (card && !utterance.echo && bareAnswer(utterance.text))
+      return this.answered(card, utterance, task, said)
     this.working++
     this.unasked = task ? undefined : utterance
     const ask = { said: clean, card, action: this.tasks.get(task ?? '') }
