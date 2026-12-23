@@ -734,3 +734,29 @@ test('steps asked for together run in order, a failure skips the ones behind it,
     reason: 'live_paused',
   })
 })
+
+test('a step not confirmed lets the next one run, except typing, whose text may be cut', async (t) => {
+  const ran: string[] = []
+  const r = rig({
+    tool: async (_snapshot, _grant, { id }) => {
+      ran.push(id)
+
+      return id === 'send' ? { ok: true } : { ok: false, reason: 'unconfirmed' }
+    },
+  })
+
+  t.after(() => r.live.dispose())
+  assert.ok((await r.live.command(start)).ok)
+  const both = async (action: string) => {
+    ran.length = 0
+
+    return Promise.all([
+      r.provider().tool({ id: 'first', tool: 'act', input: { action } }),
+      r.provider().tool({ id: 'send', tool: 'act', input: { action: 'keys', keys: 'return' } }),
+    ])
+  }
+
+  assert.deepEqual((await both('click'))[1], { ok: true })
+  assert.deepEqual((await both('type'))[1], { ok: false, reason: 'busy' })
+  assert.deepEqual(ran, ['first'])
+})

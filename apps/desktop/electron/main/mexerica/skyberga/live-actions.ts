@@ -114,24 +114,31 @@ export function createLiveDirect(deps: Deps) {
     if (!surface || !sameSurface(surface, admitted.surface)) return 'target_changed'
     if (isOwnApp({ pid: surface.appPid, bundleId: surface.bundleId, name: surface.appName }))
       return 'protected_app'
-    if (lockedPlace(surface, admitted.surface.bundleId ?? surface.bundleId)) return 'locked'
-    if (!ready(grant, signal)) return 'live_paused'
     const target = {
       appPid: surface.appPid,
       windowId: surface.windowId,
       surfaceIdentity: surface.identity,
     }
 
+    const before = await deps
+      .trace(grant, target, AbortSignal.any([signal, AbortSignal.timeout(TRACE_MS)]))
+      .catch(() => null)
+
+    // The page and the focus may change during that reading, so every lock is read after it.
+    if (!ready(grant, signal)) return 'live_paused'
+    const again = deps.checkCapture(grant)
+
+    if (again.kind !== 'allowed') return refusal(again.kind)
+    const now = deps.surface()
+
+    if (!now || !sameSurface(now, again.surface) || !sameSurface(now, surface))
+      return 'target_changed'
+    if (lockedPlace(now, again.surface.bundleId ?? now.bundleId)) return 'locked'
     if (input.action === 'live_keys') {
       const key = deps.checkKey(grant, input.keys, target)
 
       if (key.kind !== 'allowed') return refusal(key.kind)
     }
-    const before = await deps
-      .trace(grant, target, AbortSignal.any([signal, AbortSignal.timeout(TRACE_MS)]))
-      .catch(() => null)
-
-    if (!ready(grant, signal)) return 'live_paused'
     const outcome = await deps.sendWindow(grant, input, target, signal)
 
     if (outcome === 'refused') return 'target_changed'

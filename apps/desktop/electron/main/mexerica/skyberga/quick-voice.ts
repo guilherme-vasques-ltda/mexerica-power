@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 320] -- One place decides who holds the microphone. */
+/* eslint max-lines: ["error", 330] -- One place decides who holds the microphone. */
 // Main-process orchestrator for Skyberga Quick local voice, continuous wake word, mute,
 // barge-in, single microphone ownership with Live, and honest correction reconciliation.
 import { evaluateVoiceUtterance, reconcileVoiceCorrection } from './voice/veto.ts'
@@ -291,6 +291,8 @@ export function createQuickVoiceController(deps: QuickVoiceDeps) {
       if (micOwner === 'local') {
         setPhase('transcribing')
         await deps.asr.stop()
+        // The next take may have opened the microphone while this one was still ending.
+        if (active) return
       }
       micOwner = 'none'
       setPhase(muted ? 'muted' : 'idle')

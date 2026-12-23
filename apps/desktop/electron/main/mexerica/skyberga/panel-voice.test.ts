@@ -235,6 +235,34 @@ test('the wake word sends what comes after it, and the rest is thrown away', asy
   f.voice.dispose()
 })
 
+test('a take opened while the last one is still ending closes like any other', async () => {
+  const f = rig()
+
+  f.voice.request('startVoice')
+  await settle()
+  f.voice.request('stopVoice')
+  f.voice.request('startVoice')
+  await settle()
+  assert.equal(f.state.open, true)
+  f.voice.request('stopVoice')
+  await settle()
+  assert.equal(f.state.open, false)
+
+  f.state.session = { id: 's1', pointing: true }
+  f.voice.refresh()
+  await settle()
+  for (const pointing of [false, true]) {
+    f.state.session = { id: 's1', pointing }
+    f.voice.refresh()
+  }
+  await settle()
+  assert.equal(f.state.open, true)
+  f.state.live = true
+  f.voice.refresh()
+  assert.equal(f.state.open, false)
+  f.voice.dispose()
+})
+
 test('Live, the end of the session and the setting close the microphone', async () => {
   const f = rig()
 
