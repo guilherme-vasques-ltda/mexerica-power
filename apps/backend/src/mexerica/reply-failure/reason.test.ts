@@ -22,6 +22,7 @@ describe('the reason code of a failed reply', () => {
     ['no model output for 180s', 'timeout'],
     ['no turn progress for 600s', 'timeout'],
     ['Could not validate the effective OpenCode configuration', 'opencode_config'],
+    ["The app on the bot's computer needs an update", 'opencode_config'],
     ['This model does not support chat. Choose another model.', 'chat_model_incompatible'],
     [
       'Internal error: No model chosen: connect an AI or choose a model for this Bot before the first message.',

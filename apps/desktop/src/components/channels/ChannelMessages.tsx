@@ -10,6 +10,7 @@ import { readableRefText } from '../../mexerica/entity-refs/text'
 import { replyMarkItems } from '../../mexerica/mark-unread/actions'
 import { UnreadFromHere } from '../../mexerica/mark-unread/UnreadFromHere'
 import { PassedTurnLine } from '../../mexerica/guest-bot/GuestBot'
+import { guestFailureRows } from '../../mexerica/guest-bot/guestFailure'
 import { passedTurnAt } from '../../mexerica/guest-bot/passedTurn'
 import { useTakeHome } from '../../mexerica/notebooks/useTakeHome'
 import { useChannelLocalVideo } from '../../mexerica/video-attachments/useChannelLocalVideo'
@@ -43,11 +44,8 @@ import type { PostMenu } from './postMenu'
 import type { MouseEvent as ReactMouseEvent, ReactNode } from 'react'
 
 /** Who posted: the sender's id, so consecutive posts from one sender form a run. */
-function senderOf(message: AgentPersistedMessage): string | undefined {
-  const metadata = parseMessageMetadata(message.metadata)
-
-  return metadata?.sender.id
-}
+const senderOf = (message: AgentPersistedMessage) =>
+  parseMessageMetadata(message.metadata)?.sender.id
 
 /** A line from the chat itself: its loop guard paused agents. */
 function Notice({ event }: { event: AgentTimelineEvent }) {
@@ -267,6 +265,7 @@ export function ChannelMessages({
         key: `event-${event.kind}-${event.at}`,
         node: <Notice event={event} />,
       })),
+    ...guestFailureRows(events, agents),
     ...extraRows,
   ].sort((a, b) => a.at - b.at)
 

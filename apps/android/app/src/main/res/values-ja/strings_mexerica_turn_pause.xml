@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_turn_pause_repeat">ボットが同じ操作を %1$s 回繰り返して止まりました。</string>
+    <string name="mexerica_turn_pause_cycle">ボットが同じ手順を %1$s 回行き来して止まりました。</string>
+    <string name="mexerica_turn_pause_error">ボットが同じ問題に %1$s 回ぶつかって止まりました。</string>
+    <string name="mexerica_turn_pause_label">ボットが止まり、あなたの確認を待っています</string>
+    <string name="mexerica_turn_pause_nothing_lost">何も失われていません。次の動きを選んでください。</string>
+    <string name="mexerica_turn_pause_others_decide">この Bot の担当者が決めます。あなたが新しいメッセージを送った場合も、続きが始まります。</string>
+    <string name="mexerica_turn_pause_pick">このジョブを引き受ける Bot を選んでください</string>
+    <string name="mexerica_turn_pause_back">戻る</string>
+    <string name="mexerica_turn_pause_continue">続行</string>
+    <string name="mexerica_turn_pause_reassign">再割り当て</string>
+    <string name="mexerica_turn_pause_cancel">キャンセル</string>
+    <string name="mexerica_turn_pause_continuing">続行しています…</string>
+    <string name="mexerica_turn_pause_cancelling">キャンセルしています…</string>
+    <string name="mexerica_turn_pause_reassigning">再割り当てしています…</string>
+    <string name="mexerica_turn_pause_cancelled">ジョブをキャンセルしました。</string>
+    <string name="mexerica_turn_pause_reassigned">ジョブを %1$s に渡しました。</string>
+    <string name="mexerica_turn_pause_settled">これはすでに別の場所で対応済みです。</string>
+    <string name="mexerica_turn_pause_expired">待ちすぎたため終了しました。続けるには新しいメッセージを送ってください。</string>
+    <string name="mexerica_turn_pause_gone">この一時停止はもうありません。</string>
+    <string name="mexerica_turn_pause_refused">ここではできません。</string>
+    <string name="mexerica_turn_pause_failed">回答を送信できませんでした。もう一度お試しください。</string>
+</resources>

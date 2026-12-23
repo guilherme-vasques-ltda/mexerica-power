@@ -1,4 +1,8 @@
-import type { OutboxCommand, OutboxLocation, OutboxReply } from './offline-outbox'
+import type {
+  OutboxCommand,
+  OutboxLocation,
+  OutboxReply,
+} from '../../../shared/mexerica/offline-outbox'
 
 export type AttachmentUpload = {
   uploadId: string
@@ -26,6 +30,7 @@ export type DraftWindowApi = {
     command: OutboxCommand,
     scope: string,
   ): Promise<OutboxReply>
+  onMexericaOutboxDelivered(cb: (payload: unknown) => void): () => void
   mexericaUploadAttachment(request: AttachmentUpload): Promise<AttachmentReference>
   mexericaCancelAttachment(id: string): Promise<void>
   onMexericaAttachmentProgress(cb: (payload: unknown) => void): () => void

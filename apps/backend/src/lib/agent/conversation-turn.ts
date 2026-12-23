@@ -16,10 +16,12 @@ import { mayDeliverBotTopicRelay } from '@/mexerica/bot-topics/relay-authorizati
 import { resolveBotTopicRoot } from '@/mexerica/bot-topics/root'
 import { standingEmptyReplyNotes } from '@/mexerica/empty-reply/standing'
 import { scheduleIdleWarmCompactionAfterTurn } from '@/mexerica/idle-compaction/schedule'
+import { settleNewsRuns } from '@/mexerica/news-only/runs'
 import { isPublicSearchNotice } from '@/mexerica/engine/public-search-notice'
 import { claimReadsDelivery, readsFireStands } from '@/mexerica/scheduled-gate/reads/delivery'
+import { heldOver } from '@/mexerica/queue-delivery/holds'
 import { filterAutomaticFollowups } from '@/mexerica/todo-policy/continuation'
-import { pauseActorOf } from '@/mexerica/turn-pause/actor'
+import { continuesTopicPause, pauseActorOf } from '@/mexerica/turn-pause/actor'
 import { standingPauseNotes } from '@/mexerica/turn-pause/note-permission'
 import { recordGoodRuns } from '@/mexerica/trigger-good-run'
 import { recordLateGoodRuns } from '@/mexerica/turn-late-end'
@@ -219,7 +221,7 @@ async function permitsTopicDelivery(
       item.source === 'agent.thread' &&
       (await mayDeliverBotTopicRelay(target, item.metadata, item.id, item.renderedText))
     )
-  if (!target.botTopicOf) return true
+  if (!target.botTopicOf || continuesTopicPause(target, item)) return true
 
   return (
     item.source === 'agent.resource' &&
@@ -249,6 +251,7 @@ export async function runTurn(
   source: string,
   pending: PendingUserMessage[],
 ): Promise<string | undefined> {
+  const given = pending
   let taken = pending
   let started = false
   let unmarkRead: ((cutOff?: PendingUserMessage[]) => Promise<PendingUserMessage[]>) | undefined
@@ -393,6 +396,7 @@ export async function runTurn(
     if (outcome.status === 'failed')
       throw new Error('Thread run failed; inspect the target conversation.')
     if (publicSearch) return outcome.finishReason
+    await settleNewsRuns(data.targetSessionId, fresh, outcome)
     const lost = outcome.finishReason?.startsWith('connection-lost')
 
     // A lost turn's fires started now; their slots wait for the restart check (reportIfRestarted).
@@ -419,6 +423,7 @@ export async function runTurn(
     return outcome.finishReason
   } catch (error) {
     if (error instanceof TurnRequeueDeferredError) throw error
+    await settleNewsRuns(data.targetSessionId, taken, { failed: true })
     await unmarkRead?.()
     await reportUndelivered(
       data,
@@ -427,6 +432,8 @@ export async function runTurn(
       error,
     )
     throw error
+  } finally {
+    heldOver(data.userId, data.targetSessionId, given)
   }
 }
 
@@ -443,6 +450,7 @@ export async function reportUndelivered(
   reason: string,
   error?: unknown,
 ): Promise<void> {
+  heldOver(data.userId, data.targetSessionId, messages)
   await recordFailedFires(error, messages)
   for (const message of messages) {
     const senderId = message.metadata?.sourceSessionId

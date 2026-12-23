@@ -6,7 +6,7 @@ import { bool, optional, optionalList } from './env'
 // ones additionally need the app's client id/secret and callback URL.
 export function byosIntegrationsConfig() {
   return {
-    mexericaConnectionNames: bool('MEXERICA_CONNECTION_NAMES', false),
+    mexericaConnectionNames: bool('MEXERICA_CONNECTION_NAMES', true),
     mexericaGmailAccounts: bool('MEXERICA_GMAIL_ACCOUNTS', false),
     mexericaGmailGeneric: bool('MEXERICA_GMAIL_GENERIC', false),
     mexericaGoogleDirectOAuth: bool('MEXERICA_GOOGLE_DIRECT_OAUTH', false),
@@ -26,7 +26,7 @@ export function byosIntegrationsConfig() {
     mexericaMcpContext7Query: bool('MEXERICA_MCP_CONTEXT7_QUERY', false),
     mexericaMcpFirecrawlQuery: bool('MEXERICA_MCP_FIRECRAWL_QUERY', false),
     mexericaChatConnect: bool('MEXERICA_CHAT_CONNECT', true),
-    mexericaChatSettings: bool('MEXERICA_CHAT_SETTINGS', false),
+    mexericaChatSettings: bool('MEXERICA_CHAT_SETTINGS', true),
     mexericaComposioPersonalKeyConfigs: {
       posthog: optional('MEXERICA_COMPOSIO_POSTHOG_AUTH_CONFIG_ID'),
       brave_search: optional('MEXERICA_COMPOSIO_BRAVE_SEARCH_AUTH_CONFIG_ID'),

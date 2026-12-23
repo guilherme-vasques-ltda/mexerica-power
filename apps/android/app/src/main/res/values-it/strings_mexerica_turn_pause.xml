@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_turn_pause_repeat">Il bot ha ripetuto la stessa azione %1$s volte e si è fermato.</string>
+    <string name="mexerica_turn_pause_cycle">Il bot è andato avanti e indietro tra gli stessi passaggi %1$s volte e si è fermato.</string>
+    <string name="mexerica_turn_pause_error">Il bot ha incontrato lo stesso problema %1$s volte e si è fermato.</string>
+    <string name="mexerica_turn_pause_label">Il bot si è fermato e ha bisogno di te</string>
+    <string name="mexerica_turn_pause_nothing_lost">Non si è perso nulla. Scegli cosa succede ora.</string>
+    <string name="mexerica_turn_pause_others_decide">Decide chi si occupa di questo Bot. Anche un tuo nuovo messaggio lo fa ripartire.</string>
+    <string name="mexerica_turn_pause_pick">Scegli il Bot che prende questo lavoro</string>
+    <string name="mexerica_turn_pause_back">Indietro</string>
+    <string name="mexerica_turn_pause_continue">Continua</string>
+    <string name="mexerica_turn_pause_reassign">Riassegna</string>
+    <string name="mexerica_turn_pause_cancel">Annulla</string>
+    <string name="mexerica_turn_pause_continuing">Continuo…</string>
+    <string name="mexerica_turn_pause_cancelling">Annullamento…</string>
+    <string name="mexerica_turn_pause_reassigning">Riassegnazione…</string>
+    <string name="mexerica_turn_pause_cancelled">Il lavoro è stato annullato.</string>
+    <string name="mexerica_turn_pause_reassigned">Il lavoro è passato a %1$s.</string>
+    <string name="mexerica_turn_pause_settled">Questo è già stato gestito altrove.</string>
+    <string name="mexerica_turn_pause_expired">Ha atteso troppo ed è stato chiuso. Invia un nuovo messaggio per continuare.</string>
+    <string name="mexerica_turn_pause_gone">Questa pausa non c’è più.</string>
+    <string name="mexerica_turn_pause_refused">Non puoi farlo qui.</string>
+    <string name="mexerica_turn_pause_failed">Impossibile inviare la tua risposta. Riprova.</string>
+</resources>
