@@ -13510,6 +13510,7 @@
   "“Hi! Your order is ready for pickup today until 6 PM.”": "« Bonjour ! Votre commande est prête à être retirée aujourd’hui jusqu’à 18 h. »",
   "“{name}” under a reply that changed files puts them back.": "« {name} », sous une réponse qui a modifié des fichiers, les remet comme avant.",
   "“{name}” was uploaded": "« {name} » a été envoyé",
+  "“{name}” will run again.": "« {name} » s’exécutera de nouveau.",
   "“{name}” will run on its schedule again.": "« {name} » s’exécutera de nouveau selon sa planification.",
   "“{name}” will stop running until someone resumes it.": "« {name} » ne s’exécutera plus jusqu’à ce que quelqu’un le réactive.",
   "“{stage}” finished.": "“{stage}” est terminé.",

@@ -24,6 +24,19 @@ test('an automation by place says whether it waits for an arrival, and never a w
   assert.equal(triggerSchedule(place('leave'), 'UTC'), 'When you leave a place')
 })
 
+test('the calendar shows the last time it ran', () => {
+  const at = (day: string) => new Date(`2026-12-${day}T00:00:00Z`)
+  const ran = { ...place('arrive'), lastRunAt: '2026-12-22T19:00:00Z' }
+
+  assert.deepEqual(
+    calendarOccurrences([ran], at('20'), at('27'), at('23')).map(({ status, start }) => [
+      status,
+      start.toISOString(),
+    ]),
+    [['started', '2026-12-22T19:00:00.000Z']],
+  )
+})
+
 test('the calendar opens with one inside, and gives it no time to come', () => {
   const at = (day: string) => new Date(`2026-12-${day}T00:00:00Z`)
   const { lastFiredAt: _none, ...never } = place('arrive')

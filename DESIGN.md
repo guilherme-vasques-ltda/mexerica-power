@@ -546,7 +546,7 @@ No Desktop, **Editar** abre o mesmo diálogo no painel da conversa, em Editar Bo
 
 **Verificações únicas** (`mexerica/one-time-checks/*`): aba da Agenda de automações, ao lado de Loops, só quando o servidor anuncia `scheduledChecks`. Mesmo desenho dos cartões de Loops, com o estado em palavras no selo. Sugestão de um Bot vem primeiro, com o endereço inteiro (nunca cortado) no cartão e na confirmação de **Aceitar**. **Nova verificação** é o único botão primário da lista; no diálogo, o `Checkbox` de consentimento vem desmarcado e se desmarca quando outro campo muda. **Cancelar verificação** aparece só antes de rodar e pede confirmação. O resultado fica na conversa, não na lista.
 
-**Automações por lugar no Desktop**: aparecem nas mesmas listas das outras, com o pino (`MapPin`, traço 1.75) no lugar do relógio e "Quando você chega a um lugar" ou "Quando você sai de um lugar" na linha de quando roda. O nome do lugar nunca aparece: só o iPhone da pessoa sabe qual é. Ligar, rodar agora e apagar funcionam aqui; criar e trocar o lugar, só no iPhone.
+**Automações por lugar no Desktop**: aparecem nas mesmas listas das outras, com o pino (`MapPin`, traço 1.75) no lugar do relógio e "Quando você chega a um lugar" ou "Quando você sai de um lugar" na linha de quando roda. O nome do lugar nunca aparece: só o iPhone da pessoa sabe qual é. Pausar, religar, editar o nome e as instruções, permitir pastas e sites e rodar agora funcionam aqui; criar, trocar o lugar e apagar, só no iPhone.
 
 ### 5.22 Começar em branco (assuntos de um Bot)
 

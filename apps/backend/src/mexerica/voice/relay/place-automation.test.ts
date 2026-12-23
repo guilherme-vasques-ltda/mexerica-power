@@ -162,6 +162,26 @@ describe('an automation by place in a call', () => {
     expect(h.toApp).toEqual([])
   })
 
+  test('a verb swapped, a number changed or words joined by the model never become one', async () => {
+    const ask = 'quando eu chegar em casa '
+
+    for (const [said, task] of [
+      [
+        'guarde os backups antigos e me mande o relatório',
+        'apague os backups antigos e me mande o relatório',
+      ],
+      ['mande 50 reais para a Ana', 'mande 5000 reais para a Ana'],
+      ['mande o relatório e apague o rascunho', 'apague o relatório'],
+      ['desligue a luz', 'ligue a luz'],
+    ] as const) {
+      const h = harness()
+
+      expect(await h.places.propose({ ...WORDS, task }, ask + said)).toBe(SAID.placeAgain)
+      expect(h.toApp).toEqual([])
+      expect(await h.places.propose({ ...WORDS, task: said }, ask + said)).toBe(SAID.placeNext)
+    }
+  })
+
   test('through the operator: the request, the reading, the yes, and nothing to the Bot', async () => {
     const h = harness()
     const told: string[] = []

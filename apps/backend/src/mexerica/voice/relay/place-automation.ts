@@ -1,4 +1,4 @@
-import { inWords, readOut, hidesSecret } from './reading'
+import { hidesSecret, inWords } from './reading'
 import { systemClock } from './clock'
 import { SAID } from './words'
 
@@ -36,11 +36,25 @@ export function placeWords(value: unknown): PlaceWords | undefined {
     : undefined
 }
 
+const segmenter = new Intl.Segmenter(undefined, { granularity: 'word' })
+const wordsIn = (text: string) =>
+  [...segmenter.segment(text.normalize('NFC').toLowerCase())]
+    .filter((part) => part.isWordLike)
+    .map((part) => part.segment)
+
+/** Whether `written` is one unbroken run of the person's words, numbers included. */
+function saidBy(said: string, written: string) {
+  const heard = wordsIn(said)
+  const wrote = wordsIn(written)
+
+  return wrote.length > 0 && heard.some((_, at) => wrote.every((word, i) => heard[at + i] === word))
+}
+
 /** The function a voice model or the router calls for it. */
 export const PLACE_FUNCTION = {
   name: 'place_automation',
   description:
-    'Prepares an automation that the Bot runs every time the person arrives at a place, or every time they leave it. Only when the person asked for that. place and task are copied from their own words, without the words that say when. The server reads it all back and asks yes or no before anything is created.',
+    'Prepares an automation that the Bot runs every time the person arrives at a place, or every time they leave it. Only when the person asked for that. place and task are each one unbroken piece of their own words, copied exactly, without the words that say when. The server reads it all back and asks yes or no before anything is created.',
   parameters: {
     type: 'object',
     properties: {
@@ -105,11 +119,11 @@ export class PlaceAutomations {
 
   /**
    * Prepares one from what the person said, and tells the voice what to say of it. What a model
-   * wrote counts only while it is made of the person's own words.
+   * wrote counts only while it is exactly what the person said.
    */
   async propose({ event, place, task }: PlaceWords, said: string): Promise<Redacted> {
     this.waiting = undefined
-    if (!readOut(said, place) || !readOut(said, task)) return SAID.placeAgain
+    if (!saidBy(said, place) || !saidBy(said, task)) return SAID.placeAgain
     const id = `place-${String(++this.count)}`
     const words = { event, place, task }
     const fields: Field[] = [

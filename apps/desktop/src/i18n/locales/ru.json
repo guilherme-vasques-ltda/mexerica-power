@@ -13510,6 +13510,7 @@
   "“Hi! Your order is ready for pickup today until 6 PM.”": "\"Привет! Ваш заказ можно забрать сегодня до 18:00.\"",
   "“{name}” under a reply that changed files puts them back.": "«{name}» под ответом, изменившим файлы, возвращает их как было.",
   "“{name}” was uploaded": "«{name}» было загружено",
+  "“{name}” will run again.": "«{name}» снова будет выполняться.",
   "“{name}” will run on its schedule again.": "«{name}» снова будет работать по расписанию.",
   "“{name}” will stop running until someone resumes it.": "«{name}» прекратит работу, пока кто-нибудь не возобновит ее.",
   "“{stage}” finished.": "“{stage}” завершён.",

@@ -13510,6 +13510,7 @@
   "“Hi! Your order is ready for pickup today until 6 PM.”": "“你好！你的订单今天 18:00 前可以来取。”",
   "“{name}” under a reply that changed files puts them back.": "改动过文件的回复下方，“{name}”可把文件还原。",
   "“{name}” was uploaded": "已上传“{name}”",
+  "“{name}” will run again.": "“{name}”将重新运行。",
   "“{name}” will run on its schedule again.": "“{name}”将重新按计划运行。",
   "“{name}” will stop running until someone resumes it.": "“{name}”将停止运行，直到有人恢复它。",
   "“{stage}” finished.": "“{stage}”已完成。",

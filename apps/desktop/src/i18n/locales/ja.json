@@ -13510,6 +13510,7 @@
   "“Hi! Your order is ready for pickup today until 6 PM.”": "「こんにちは！ご注文の品は本日18時までお受け取りいただけます。」",
   "“{name}” under a reply that changed files puts them back.": "ファイルを変更した回答の下にある「{name}」で、元に戻せます。",
   "“{name}” was uploaded": "「{name}」をアップロードしました",
+  "“{name}” will run again.": "「{name}」は再び実行されます。",
   "“{name}” will run on its schedule again.": "「{name}」はスケジュールどおりに再び実行されます。",
   "“{name}” will stop running until someone resumes it.": "「{name}」は誰かが再開するまで実行されません。",
   "“{stage}” finished.": "“{stage}”が完了しました。",

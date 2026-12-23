@@ -13510,6 +13510,7 @@
   "“Hi! Your order is ready for pickup today until 6 PM.”": "“สวัสดีค่ะ ออเดอร์ของคุณพร้อมรับแล้ววันนี้ถึง 18:00 น.”",
   "“{name}” under a reply that changed files puts them back.": "“{name}” ใต้คำตอบที่แก้ไฟล์จะคืนไฟล์กลับเป็นเหมือนเดิม",
   "“{name}” was uploaded": "อัปโหลด “{name}” แล้ว",
+  "“{name}” will run again.": "“{name}” จะทำงานอีกครั้ง",
   "“{name}” will run on its schedule again.": "“{name}” จะกลับมาทำงานตามกำหนดเวลาอีกครั้ง",
   "“{name}” will stop running until someone resumes it.": "“{name}” จะหยุดทำงานจนกว่าจะมีคนเริ่มต่อ",
   "“{stage}” finished.": "“{stage}” เสร็จแล้ว",

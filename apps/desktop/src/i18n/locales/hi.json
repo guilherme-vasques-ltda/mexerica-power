@@ -13510,6 +13510,7 @@
   "“Hi! Your order is ready for pickup today until 6 PM.”": "\"नमस्ते! आपका ऑर्डर आज शाम 6 बजे तक पिकअप के लिए तैयार है।\"",
   "“{name}” under a reply that changed files puts them back.": "फ़ाइलें बदलने वाले जवाब के नीचे “{name}” उन्हें पहले जैसा कर देता है।",
   "“{name}” was uploaded": "\"{name}\" अपलोड किया गया था",
+  "“{name}” will run again.": "“{name}” फिर से चलेगा।",
   "“{name}” will run on its schedule again.": "\"{name}\" फिर से अपने शेड्यूल पर चलेगा।",
   "“{name}” will stop running until someone resumes it.": "\"{name}\" तब तक चलना बंद रहेगा जब तक कोई इसे फिर से शुरू नहीं करता।",
   "“{stage}” finished.": "“{stage}” पूरा हुआ।",

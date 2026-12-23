@@ -13510,6 +13510,7 @@
   "“Hi! Your order is ready for pickup today until 6 PM.”": "“Halo! Pesanan Anda siap diambil hari ini sampai pukul 18.00.”",
   "“{name}” under a reply that changed files puts them back.": "“{name}” di bawah balasan yang mengubah file akan mengembalikannya.",
   "“{name}” was uploaded": "“{name}” telah diunggah",
+  "“{name}” will run again.": "“{name}” akan berjalan lagi.",
   "“{name}” will run on its schedule again.": "“{name}” akan kembali berjalan sesuai jadwalnya.",
   "“{name}” will stop running until someone resumes it.": "“{name}” akan berhenti berjalan sampai seseorang melanjutkannya.",
   "“{stage}” finished.": "“{stage}” selesai.",
