@@ -8,6 +8,8 @@ import path from 'node:path'
 import { LocalCuaStream } from '../../../electron/main/local-runtime/cua-stream.ts'
 import { registerBrowserAccess } from '../../../electron/mexerica/cua-policy.ts'
 
+import { abrirInstalado } from './instalado.ts'
+import { abrirSite } from './site.mjs'
 import { abrirPlanilha, lerPlanilha, planilhaVazia, sistema } from './sistema.mjs'
 
 type Args = Record<string, unknown>
@@ -29,6 +31,10 @@ type Resposta = { ms: number; erro: boolean; texto: string; dados: Args }
 
 const [programa = '', saida = '', rodadas = '1'] = process.argv.slice(2)
 const pasta = path.resolve(saida)
+// With INSTALADO, calls go by the device tunnel to the app installed on this computer.
+const instalado = process.env.INSTALADO
+  ? await abrirInstalado(process.env.INSTALADO, (process.env.INSTALADO_ARGS ?? '').split(' ').filter(Boolean), pasta)
+  : undefined
 const mac = process.platform === 'darwin'
 const so = sistema(pasta)
 const espera = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
@@ -48,6 +54,16 @@ registerBrowserAccess(() => true)
 function chamar(tool: string, args: Args = {}, session = 'app'): Promise<Resposta> {
   const inicio = performance.now()
   const leitura = ['list_windows', 'list_apps', 'get_window_state'].includes(tool)
+
+  if (instalado)
+    return instalado
+      .pedir('cua', { session, turn: 't', tool, arguments: args, computerAccess: leitura ? 'screen' : 'apps' })
+      .then((r) => ({
+        ms: performance.now() - inicio,
+        erro: r.isError === true,
+        texto: r.content.map((parte) => parte.text ?? '').join(' '),
+        dados: r.structuredContent ?? {},
+      }))
   const stream = new LocalCuaStream({ gate: () => true, driver: () => config })
 
   return new Promise((resolve) => {
@@ -345,17 +361,99 @@ async function daLoja(): Promise<[boolean, unknown]> {
   ]
 }
 
+/** Web tasks in the app's own browser, as a conversation drives it. The site says what it received. */
+async function web(dentro: string) {
+  if (!instalado) return
+  const site = await abrirSite()
+  const pedir = async (call: Args) => {
+    const r = await instalado.pedir('browser', { team: 't1', session: 'app', ...call })
+    const texto = r.content.map((parte) => parte.text ?? '').join(' ')
+
+    if (r.isError) throw new Error(texto)
+
+    return texto
+  }
+  const aba = async (caminho: string) => (JSON.parse(await pedir({ action: 'open', url: site.base + caminho })) as { tab: number }).tab
+  const recebeu = (caminho: string) =>
+    ate(async () => (site.recebidos as URL[]).filter((url) => url.pathname === caminho).at(-1), 8000)
+  const por = (campo: string, valor: string) =>
+    `{const e=document.querySelector(${JSON.stringify(campo)});e.value=${JSON.stringify(valor)};e.dispatchEvent(new Event('input',{bubbles:true}))}`
+  const falar = (texto: string) =>
+    `(()=>{m.innerText=${JSON.stringify(texto)};document.querySelector('button').click();return document.body.innerText})()`
+  const tab = await aba('/')
+
+  await passo('1 open a site and search', async () => {
+    await pedir({ action: 'eval', tab, script: `(()=>{${por('[name=q]', 'café da manhã')};document.querySelector('button').click();return 1})()` })
+    const url = await recebeu('/r')
+
+    return [url?.searchParams.get('q') === 'café da manhã', url?.search]
+  })
+  await passo('2 switch tabs', async () => {
+    const outra = await aba('/chat')
+
+    await pedir({ action: 'show', tab: outra })
+    await pedir({ action: 'show', tab })
+    const ler = async (qual: number) => await pedir({ action: 'eval', tab: qual, script: 'document.title+" "+document.visibilityState' })
+    const vistos = [await ler(tab), await ler(outra)]
+
+    await pedir({ action: 'close', tab: outra })
+
+    return [/Resultado visible/.test(vistos[0] ?? '') && /Chat/.test(vistos[1] ?? ''), vistos]
+  })
+  await passo('3 form with 4 fields', async () => {
+    await pedir({ action: 'navigate', tab, url: `${site.base}/form` })
+    await pedir({ action: 'eval', tab, script: `(()=>{${por('[name=nome]', 'João Ação')};${por('[name=email]', 'joao@exemplo.com')};${por('[name=cidade]', 'Recife')};document.querySelector('[name=aceito]').click();document.querySelector('button').click();return 1})()` })
+    const dados = Object.fromEntries((await recebeu('/ok'))?.searchParams ?? [])
+
+    return [dados.nome === 'João Ação' && dados.cidade === 'Recife' && dados.aceito === 'on', dados]
+  })
+  await passo('6 download a file', async () => {
+    await pedir({ action: 'navigate', tab, url: `${site.base}/arq` })
+    await pedir({ action: 'eval', tab, script: "(()=>{document.querySelector('a').click();return 1})()" })
+    const dito = await ate(async () => /Downloaded: (.+?\.csv)/.exec(await pedir({ action: 'tabs' }))?.[1], 8000)
+
+    return [Boolean(dito && readFileSync(dito, 'utf8').includes('cafe,12')), dito && path.basename(dito)]
+  })
+  await passo('7 answer a web chat', async () => {
+    await pedir({ action: 'navigate', tab, url: `${site.base}/chat` })
+    const pagina = await pedir({ action: 'eval', tab, script: falar('O total é 20') })
+
+    return [pagina.includes('Eu: O total é 20'), pagina.slice(0, 120)]
+  })
+  if (process.platform !== 'linux')
+    await passo('5 editor text into the site', async () => {
+      const editor = await janelaDe(mac ? 'relatorio.txt' : 'notepad', 5000)
+
+      if (!editor) return [false, 'no editor']
+      const texto = ((await ler(editor, EDITOR)).value ?? '').replaceAll(/\r\n?/g, '\n').trim()
+
+      await pedir({ action: 'navigate', tab, url: `${site.base}/chat` })
+      const pagina = await pedir({ action: 'eval', tab, script: falar(texto) })
+
+      return [texto === TEXTO.trim() && pagina.includes('pão 8'), texto]
+    })
+  await pedir({ action: 'close', tab })
+  site.fechar()
+  void dentro
+}
+
 for (let rodada = 1; rodada <= Number(rodadas); rodada += 1) {
   const dentro = path.join(pasta, `app-${rodada}`)
 
   mkdirSync(dentro, { recursive: true })
   console.log(`\n## Through the app, round ${rodada}`)
-  await passo('write and save in the editor', () => escrever(dentro))
+  if (process.platform === 'linux') {
+    await web(dentro)
+    continue
+  }
+  await passo('4 write and save in the editor', () => escrever(dentro))
+  await web(dentro)
   await passo('wrong destinations', () => erradas(dentro))
   if (!mac) await passo('system settings refused', daLoja)
-  await passo('spreadsheet with a formula', () => planilha(dentro))
+  await passo('8 spreadsheet with a formula', () => planilha(dentro))
 }
 so.matarEditor()
+instalado?.fechar()
 writeFileSync(path.join(pasta, 'app.json'), JSON.stringify(placar, null, 2))
 console.log(JSON.stringify(placar))
 process.exit(Object.values(placar).flat().every(Boolean) ? 0 : 1)

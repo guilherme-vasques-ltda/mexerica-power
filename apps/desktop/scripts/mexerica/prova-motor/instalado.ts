@@ -86,6 +86,14 @@ export async function abrirInstalado(programa: string, argumentos: string[], pas
     pedidos.add(`${req.method} ${req.url?.split('?')[0]}`)
     if (req.url?.startsWith('/agent/devices') && req.method === 'PUT')
       return void res.writeHead(200, { 'content-type': 'application/json' }).end('{}')
+    const caminho = req.url?.split('?')[0] ?? ''
+    const eu = { id: 'prova-1', name: 'Prova', username: 'prova', email: 'prova@example.invalid' }
+    const equipe = { id: 't1', name: 'Prova', slug: 'prova', ownerId: 'prova-1', role: 'owner', createdAt: '2026-01-01T00:00:00.000Z' }
+    const respostas: Record<string, unknown> = { '/auth/me': eu, '/teams': { teams: [equipe] } }
+
+    if (req.method === 'GET' && respostas[caminho])
+      return void res.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify(respostas[caminho]))
+    if (caminho === '/auth/legal-consent') return void res.writeHead(404).end()
     res.writeHead(503, { 'content-type': 'application/json' }).end('{"error":{"code":"proof","message":"proof"}}')
   })
 

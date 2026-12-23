@@ -34,9 +34,35 @@ const recebidoPeloAlvo = path.join(pasta, 'alvo.log')
 const programa = opcoes.motor ?? baixarMotor(pasta)
 const so = sistema(pasta)
 
-// Temporary branch only: the app floor instead of the bare driver.
-execFileSync('git', ['sparse-checkout', 'disable'], { stdio: 'inherit' })
-process.exit(spawnSync(process.execPath, ['--experimental-strip-types', fileURLToPath(new URL('app.ts', import.meta.url)), programa, pasta, opcoes.rodadas], { stdio: 'inherit' }).status ?? 1)
+// Temporary branch only: builds this tree, installs it and proves through the installed app.
+const rodar = (comando, args, extra = {}) => {
+  console.log(`$ ${comando} ${args.join(' ')}`)
+  execFileSync(comando, args, { stdio: 'inherit', shell: process.platform === 'win32', env: { ...process.env, CSC_IDENTITY_AUTO_DISCOVERY: 'false', NODE_OPTIONS: '--max-old-space-size=6144' }, ...extra })
+}
+const win = process.platform === 'win32'
+const alvoDoBuild = win ? 'win32-x64' : 'darwin-arm64'
+const app = fileURLToPath(new URL('../../../', import.meta.url))
+
+rodar('git', ['sparse-checkout', 'disable'])
+const pnpm = (...args) => rodar('npx', ['-y', 'pnpm@10', ...args], { cwd: app })
+pnpm('install', '--frozen-lockfile')
+rodar('node', ['local-runtime/prepare.mjs', '--targets', alvoDoBuild, '--no-openab', ...(win ? [] : ['--unsigned-mac'])], { cwd: app })
+pnpm('exec', 'vite', 'build')
+let instalado
+if (win) {
+  pnpm('exec', 'electron-builder', '--win', 'nsis:x64', '--publish', 'never')
+  const exe = readdirSync(path.join(app, 'release')).find((nome) => nome.endsWith('.exe') && !nome.includes('uninst'))
+  execFileSync(path.join(app, 'release', exe), ['/S'], { stdio: 'inherit' })
+  instalado = [process.env.LOCALAPPDATA + '\\Programs', process.env.ProgramFiles].map((base) => path.join(base, 'Mexerica', 'Mexerica.exe')).find((arquivo) => existsSync(arquivo))
+} else {
+  pnpm('exec', 'electron-builder', '--mac', 'dir', '--arm64', '--publish', 'never', '-c.mac.identity=null', '-c.mac.notarize=false')
+  rodar('rm', ['-rf', '/Applications/Mexerica.app'])
+  rodar('cp', ['-R', path.join(app, 'release/mac-arm64/Mexerica.app'), '/Applications/'])
+  rodar('codesign', ['--force', '--deep', '-s', '-', '/Applications/Mexerica.app'])
+  instalado = '/Applications/Mexerica.app/Contents/MacOS/Mexerica'
+}
+console.log(`installed: ${instalado}`)
+process.exit(spawnSync(process.execPath, ['--experimental-strip-types', fileURLToPath(new URL('app.ts', import.meta.url)), programa, pasta, opcoes.rodadas], { stdio: 'inherit', env: { ...process.env, INSTALADO: instalado } }).status ?? 1)
 const linhas = []
 const dizer = (linha) => {
   console.log(linha)
