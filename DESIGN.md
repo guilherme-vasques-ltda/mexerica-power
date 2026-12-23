@@ -637,6 +637,12 @@ A revisão espera meio segundo sem digitação e mantém a anterior enquanto a n
 - **Pergunta** (`ConfirmDialog`, ícone `KeyRound`): título "Usar a chave de IA do seu terminal?", um parágrafo com os programas e o endereço para onde os pedidos vão, e outro que diz que o gasto sai da conta da pessoa e que a chave não é usada nas mensagens dos colegas. **Usar minha chave** (primário) e **Não usar** (secundário); Esc vale como **Não usar**. A chave nunca aparece, nem mascarada.
 - **Ajuste** (`TerminalKeySetting`, Configurações do computador, abaixo dos links do terminal): cartão com `Switch`, visível quando há chave no terminal ou uma resposta guardada. Muda a resposta na hora. Falha ao salvar vira toast.
 
+### 5.32 Novidades na lateral do Desktop
+
+Em Ativos, Bots e Trabalhos têm um segundo seletor **Tudo / Não lidas** abaixo do seletor de situação. Não lidas é uma lista plana, inclui fixados sem duplicar linhas e mantém a conversa aberta até sair dela. Perguntas abertas entram na Inbox, não no contador de não lidas. Uma linha recolhida mostra primeiro falha, depois trabalho em execução e, por fim, atividade em segundo plano quando houver mais de um estado escondido.
+
+Um Bot fixado abre um cartão de prévia ao pousar o mouse ou receber foco pelo teclado. Use a superfície elevada e o posicionamento do cartão de prévia existente, com nome, rosto, hora, até três linhas e um estado textual. Esc ou arrastar fecha o cartão; a conversa não é aberta nem marcada como lida.
+
 ## 6. Padrões de tela e estados
 
 - **Desktop › Equipe › Geral:** o bloco de domínios de e-mail não aparece para administradores de provedores públicos quando a lista de domínios está confirmada como vazia. Se houver domínio configurado, mantenha o domínio e o interruptor de desativação para administradores, independentemente do provedor da conta. Dados indisponíveis não equivalem a lista vazia. A busca continua levando à tela Geral, sem uma entrada separada para o bloco.
