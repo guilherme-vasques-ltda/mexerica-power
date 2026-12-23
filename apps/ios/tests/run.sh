@@ -235,6 +235,7 @@ chat_sources=(
   nuphos-ios/Services/Chat/RuntimeObservation.swift \
   nuphos-ios/Services/Chat/ConversationUnread.swift \
   nuphos-ios/Services/Chat/ChatModels.swift \
+  nuphos-ios/Mexerica/OutsideSignals/OutsideSignal.swift \
   nuphos-ios/Mexerica/RemovedPerson/MexericaRemovedPerson.swift nuphos-ios/Mexerica/RemovedPerson/MexericaRemovedAvatar.swift \
   nuphos-ios/Mexerica/MexericaChatSettings.swift \
   nuphos-ios/Mexerica/MexericaToolLabels.swift \
