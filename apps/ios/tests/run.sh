@@ -360,6 +360,7 @@ swiftc -target arm64-apple-ios18.0-macabi -sdk "$macos_sdk" -Fsystem "$macos_sdk
   nuphos-ios/Mexerica/ApprovalDefault/ApprovalDefault.swift nuphos-ios/Mexerica/ApprovalDefault/ApprovalDefaultModel.swift \
   nuphos-ios/Services/Chat/ChatSession.swift nuphos-ios/Mexerica/OfflineSend/ChatSession+OfflineSend.swift \
   nuphos-ios/Mexerica/NextPrompt/NextPromptAPI.swift \
+  nuphos-ios/Mexerica/PlanStatus/PlanStatus.swift nuphos-ios/Mexerica/PlanStatus/PlanStatusAPI.swift \
   nuphos-ios/Mexerica/MexericaChatQueue.swift \
   nuphos-ios/Services/Chat/UIStreamReducer.swift \
   nuphos-ios/Services/Chat/RuntimeTranscript.swift \

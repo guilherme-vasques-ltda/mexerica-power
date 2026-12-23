@@ -66,7 +66,7 @@ enum PlanStatus {
 }
 
 protocol PlanStatusServer {
-    /// Empty on a server that does not keep them, and for anyone but the bot's owner.
+    /// Fails on a server that does not keep them, and for anyone but the bot's owner.
     func rules() async throws -> [PlanStatus.Rule]
     func revoke(_ id: String) async throws -> Bool
 }

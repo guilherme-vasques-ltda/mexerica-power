@@ -138289,7 +138289,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Leugnen"
+            "value" : "Ablehnen"
           }
         },
         "es" : {
@@ -138319,7 +138319,7 @@
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "इन्कार"
+            "value" : "अस्वीकार करें"
           }
         },
         "id" : {
@@ -138331,7 +138331,7 @@
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Negare"
+            "value" : "Rifiuta"
           }
         },
         "ja" : {
@@ -138379,13 +138379,13 @@
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Заперечувати"
+            "value" : "Відхилити"
           }
         },
         "ur" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "انکار کرنا"
+            "value" : "مسترد کریں"
           }
         },
         "zh-Hans" : {
@@ -196938,13 +196938,13 @@
         "bn" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ পরিকল্পনা করুন"
+            "value" : "পরিকল্পনা %@"
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Plane %@"
+            "value" : "Plan %@"
           }
         },
         "es" : {
@@ -196968,7 +196968,7 @@
         "gn" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Plan %@ rehegua."
+            "value" : "Plan %@"
           }
         },
         "hi" : {
@@ -197004,7 +197004,7 @@
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Zaplanuj %@"
+            "value" : "Plan %@"
           }
         },
         "pt-BR" : {
@@ -211814,7 +211814,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "취소"
+            "value" : "철회"
           }
         },
         "pl" : {
@@ -211856,7 +211856,7 @@
         "ur" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "منسوخ کرنا"
+            "value" : "منسوخ کریں"
           }
         },
         "zh-Hans" : {
@@ -393015,7 +393015,7 @@
         "gn" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ohecha progreso plan rehegua %@."
+            "value" : "Ohecha plan %@ progreso"
           }
         },
         "hi" : {
@@ -393157,7 +393157,7 @@
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Questa richiesta scade alle %@"
+            "value" : "Questa richiesta scade il %@"
           }
         },
         "ja" : {
@@ -393175,7 +393175,7 @@
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "To żądanie wygasa o %@"
+            "value" : "To żądanie wygasa %@"
           }
         },
         "pt-BR" : {
@@ -393193,7 +393193,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Срок действия этого запроса истекает в %@."
+            "value" : "Срок действия этого запроса истекает %@"
           }
         },
         "th" : {
@@ -393357,7 +393357,7 @@
         "bn" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "শুধু এই সময়"
+            "value" : "শুধু এইবার"
           }
         },
         "de" : {
@@ -393671,7 +393671,7 @@
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Oczekiwany wygaśnięcie: %@"
+            "value" : "Przewidywane wygaśnięcie: %@"
           }
         },
         "pt-BR" : {
@@ -393729,13 +393729,13 @@
         "bn" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "পরিকল্পনা অগ্রগতি অনুমোদন"
+            "value" : "পরিকল্পনার অগ্রগতি দেখার অনুমোদন"
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Plane Fortschrittsberechtigungen"
+            "value" : "Berechtigungen zum Ansehen des Planfortschritts"
           }
         },
         "es-AR" : {
@@ -393759,13 +393759,13 @@
         "gn" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Eplanea umi autorización progreso rehegua"
+            "value" : "Autorización ojehecha hag̃ua plan progreso"
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "योजना प्रगति प्राधिकरण"
+            "value" : "योजनाओं की प्रगति देखने की अनुमतियाँ"
           }
         },
         "id" : {
@@ -393777,7 +393777,7 @@
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Pianificare le autorizzazioni di avanzamento"
+            "value" : "Autorizzazioni per vedere l'avanzamento dei piani"
           }
         },
         "ja" : {
@@ -393795,7 +393795,7 @@
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Planuj autoryzacje postępu"
+            "value" : "Zgody na podgląd postępu planów"
           }
         },
         "pt-BR" : {
@@ -393813,7 +393813,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Планирование авторизации прогресса"
+            "value" : "Разрешения на просмотр хода выполнения планов"
           }
         },
         "th" : {
@@ -393825,13 +393825,13 @@
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "План авторизації прогресу"
+            "value" : "Дозволи на перегляд перебігу виконання планів"
           }
         },
         "ur" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "پیشرفت کی اجازتوں کی منصوبہ بندی کریں"
+            "value" : "پلان کی پیش رفت دیکھنے کی اجازتیں"
           }
         },
         "zh-Hans" : {
