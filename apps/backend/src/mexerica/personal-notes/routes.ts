@@ -4,6 +4,7 @@ import { bodyLimit } from 'hono/body-limit'
 import { config } from '@/config'
 import { AppError } from '@/lib/errors'
 
+import { summaryOnSharedComputer } from '../meeting-summary/shared-computer'
 import { summarizeMeeting } from '../meeting-summary/summarize'
 
 import { meetingWords, noteId, notFound, operation, search } from './model'
@@ -18,6 +19,7 @@ type Deps = {
   server: string
   service: ReturnType<typeof createPersonalNotesService>
   summarize?: typeof summarizeMeeting
+  onSharedComputer?: typeof summaryOnSharedComputer
 }
 
 async function body(c: { req: { json: () => Promise<unknown> } }) {
@@ -94,6 +96,12 @@ export function createPersonalNotesRoutes(
     if (!parsed.success) throw new AppError(400, 'invalid_request', 'Invalid notes operation.')
 
     return c.json(await deps.service.apply(c.get('personalNotesOwner'), parsed.data))
+  })
+  app.get('/meeting-summary', async (c) => {
+    const { teamId, userId } = c.get('personalNotesOwner')
+    const onSharedComputer = deps.onSharedComputer ?? summaryOnSharedComputer
+
+    return c.json({ sharedComputer: await onSharedComputer({ teamId, userId }) })
   })
   app.post('/meeting-summary', bodyLimit({ maxSize: 512_000 }), async (c) => {
     const parsed = meetingWords.safeParse(await body(c))

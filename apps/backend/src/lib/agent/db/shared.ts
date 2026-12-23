@@ -74,6 +74,8 @@ export type ConversationPreviewContext = {
   activeTurnCompaction?: true
   botTopicAnswerOnly?: true
   activeScheduledTriggerId?: string
+  /** Mexerica (MEP-1768): that turn may end without telling anyone; `noNews` once its agent said so. */
+  newsTurn?: { noNews?: string }
   /** Server-stamped delivery of local plugin work or a receipt, bound to the active stream. */
   pluginWake?: { streamId: string; messageId: string }
   /** Server-attested app send or single channel wake. Discarded at turn end. */
@@ -285,7 +287,6 @@ export type AgentMessage = {
   publicSearchClaimed?: true
   publicSearchClaimedTurn?: string
   publicSearchPostConsumed?: true
-  receiptExecution?: { runtime: string; runtimeId?: string; model: string; mode: string }
   /** A user turn a surface generated for a plan approval, not typed text. */
   turnKind?: 'plan-approval'
   // Where this specific message came in from, for messages that arrived over an

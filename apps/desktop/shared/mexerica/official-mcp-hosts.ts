@@ -15,6 +15,7 @@ const OFFICIAL_MCP_HOST: Record<OfficialMcpId, string> = {
   dinzo: 'api.dinzo.com.br',
   keepa: 'keepa.com',
   rankagents: 'rankagents.app',
+  bling: 'mcp.bling.com.br',
 }
 
 /** The official connector a server added by address belongs to, by its exact https host. */

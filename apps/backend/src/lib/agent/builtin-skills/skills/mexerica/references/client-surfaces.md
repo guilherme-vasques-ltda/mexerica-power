@@ -73,7 +73,7 @@ On the computer, clicking a Mexerica notification opens exactly what it was abou
 
 ### Coming back after a restart
 
-When the desktop app closes, crashes or restarts, it reopens on the same conversation in each pane and, if a job was open over that conversation, on that same job. The app first asks the server whether you can still open them. If a job was deleted or you lost access, the conversation opens without it. If the server cannot be reached, the app keeps trying and does not forget where you were. Coming back does not resend messages already sent or restart a Bot's finished work. Two things that were still pending can continue without a click when the conversation or job reopens: a message you wrote while offline can be sent once there is a connection, and the Bot then replies to it; and a port forward that a Bot had asked this computer to start, and that was still waiting, can run again.
+When the desktop app closes, crashes or restarts, it reopens on the same conversation in each pane and, if a job was open over that conversation, on that same job. The app first asks the server whether you can still open them. If a job was deleted or you lost access, the conversation opens without it. If the server cannot be reached, the app keeps trying and does not forget where you were. Coming back does not resend messages already sent or restart a Bot's finished work. Two things that were still pending can continue without a click: a message you wrote while offline is sent once the app is open with a connection, and the Bot then replies to it; and, when its conversation or job reopens, a port forward that a Bot had asked this computer to start, and that was still waiting, can run again.
 
 ### Code & GitHub PR integration
 
@@ -115,4 +115,5 @@ Talks to the same API as Desktop for interactive terminal use and scripting.
 
 - In a terminal, run `mexerica --version` to see the installed CLI version. `mexerica update` is the CLI's update command; the app's About screen shows the version of that app, not the CLI.
 - Main commands: `login`, `logout`, `auth` (`status`, `list`, `switch`), `token`, `team`, `exec`, `resume`, `conversations`, `bots`, `agents` (the AIs available to Bots), `model`, `stop`, `triggers` (`usage`), `projects`, `files` (`list`, `usage`, `download`, `trash`, `restore`), `vault` (`enroll`, `devices`, `approve`, `confirm`, `remove-device`, `restart`, `password`, `set`, `get`, `list`, `rm`, `keygen`), `voice`, `transcription`, `private` (Incognito E2E chat over stdin/stdout, never written to disk), `agent`, `agent-profile`, `update`, and Linux-only `vps`.
+- In the interactive terminal, the once-a-day notice of unusual use appears below a reply that just ended, when no other device told it first.
 - Prebuilt CLI binaries are not yet published for general download; currently compiled from source (`apps/cli`).

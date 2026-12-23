@@ -17,21 +17,23 @@ function duplicate(error: unknown) {
   return error instanceof MongoServerError && error.code === 11000
 }
 
-export function mongoLedger(collection: Collection<Receipt> = planStatusReceipts()): Ledger {
+export function mongoLedger(given?: Collection<Receipt>): Ledger {
+  const collection = () => given ?? planStatusReceipts()
   let ready: Promise<unknown> | undefined
 
   function indexes() {
     ready ??= Promise.all([
-      collection.createIndex({ requestKey: 1 }, { unique: true }),
-      collection.createIndex({ activeKey: 1 }, { unique: true, sparse: true }),
-      collection.createIndex({ 'uses.key': 1 }, { unique: true, sparse: true }),
-      collection.createIndex({
+      collection().createIndex({ requestKey: 1 }, { unique: true }),
+      collection().createIndex({ activeKey: 1 }, { unique: true, sparse: true }),
+      collection().createIndex({ 'uses.key': 1 }, { unique: true, sparse: true }),
+      collection().createIndex({ 'uses.turn': 1 }, { sparse: true }),
+      collection().createIndex({
         'scope.teamId': 1,
         'scope.userId': 1,
         'scope.botId': 1,
         expiresAt: -1,
       }),
-      collection.createIndex({ deleteAt: 1 }, { expireAfterSeconds: 0 }),
+      collection().createIndex({ deleteAt: 1 }, { expireAfterSeconds: 0 }),
     ]).catch((error: unknown) => {
       ready = undefined
       throw error
@@ -44,7 +46,7 @@ export function mongoLedger(collection: Collection<Receipt> = planStatusReceipts
     async insert(row) {
       await indexes()
       try {
-        return (await collection.insertOne(row)).acknowledged
+        return (await collection().insertOne(row)).acknowledged
       } catch (error) {
         if (duplicate(error)) return false
         throw error
@@ -52,7 +54,7 @@ export function mongoLedger(collection: Collection<Receipt> = planStatusReceipts
     },
     async clearInactive(scopeKey, now) {
       await indexes()
-      const result = await collection.updateOne(
+      const result = await collection().updateOne(
         {
           activeKey: scopeKey,
           $or: [
@@ -68,12 +70,28 @@ export function mongoLedger(collection: Collection<Receipt> = planStatusReceipts
     async get(id) {
       await indexes()
 
-      return collection.findOne({ _id: id })
+      return collection().findOne({ _id: id })
+    },
+    async byUse(key) {
+      await indexes()
+
+      return collection().findOne({ 'uses.key': key })
+    },
+    async reservedIn(turn, now) {
+      await indexes()
+
+      return collection()
+        .find({
+          uses: {
+            $elemMatch: { turn, startedAt: { $exists: false }, reservedUntil: { $gt: now } },
+          },
+        })
+        .toArray()
     },
     async standing({ teamId, userId, botId, now, scopeKey }) {
       await indexes()
 
-      return collection
+      return collection()
         .find({
           'scope.teamId': teamId,
           'scope.userId': userId,
@@ -89,7 +107,7 @@ export function mongoLedger(collection: Collection<Receipt> = planStatusReceipts
     async replace(before, after) {
       await indexes()
       try {
-        const result = await collection.replaceOne(
+        const result = await collection().replaceOne(
           { _id: before._id, version: before.version },
           after,
         )

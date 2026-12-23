@@ -11,6 +11,7 @@ import { canReplyIn } from '@/lib/agent/devices/conversation-computer'
 import { AppError } from '@/lib/errors'
 import { readTeamIdCandidate, resolveVerifiedTeamId } from '@/routes/agent/team-scope'
 
+import { OFFLINE_SEND_CAPABILITY } from './chat-receipts/send-once'
 import { newComputerWaitsAllowed } from './computer-wait/maintenance'
 import { COMPUTER_WAIT_CAPABILITY } from './computer-wait/routes'
 import { reorderOwnQueued } from './message-queue-store'
@@ -82,6 +83,7 @@ async function sendableConversation(c: Context<{ Variables: AuthVariables }>) {
 export function createMessageQueueRoutes(
   flags: () => MessageQueueFlags = () => config.mexericaMessageQueue,
   waitsAllowed: () => boolean = newComputerWaitsAllowed,
+  offlineSend: () => boolean = () => config.mexericaOfflineSend,
 ) {
   const app = new Hono<{ Variables: AuthVariables }>()
 
@@ -92,6 +94,7 @@ export function createMessageQueueRoutes(
 
     return c.json({
       ...messageQueueCapabilities(flags()),
+      ...(offlineSend() ? { offlineSend: OFFLINE_SEND_CAPABILITY } : {}),
       computerWait: {
         ...COMPUTER_WAIT_CAPABILITY,
         firstMessage: allowNew,
