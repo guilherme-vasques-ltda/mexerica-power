@@ -1,8 +1,9 @@
 // THROWAWAY: how often Live looks at the front window, what each look costs, and how long a press
 // of Pause waits for the process that is doing the looking. The Live code and the helper are real;
 // the provider, the microphone and the button are simulated.
-import { execFileSync, fork, spawnSync } from 'node:child_process'
+import { execFileSync, fork, spawn, spawnSync } from 'node:child_process'
 import { registerHooks } from 'node:module'
+import { createInterface } from 'node:readline'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -12,6 +13,10 @@ const espera = (ms) => new Promise((r) => setTimeout(r, ms))
 if (process.argv[2] === 'botao') {
   // Another process, as the window with the button is.
   setInterval(() => process.send({ apertou: Date.now() }), 37)
+} else if (process.argv[2] === 'mic') {
+  // The microphone helper, one line per packet at the microphone's own pace.
+  const passo = Number(process.argv[3]); const inicio = performance.now(); let n = 0
+  setInterval(() => { while (n * passo < performance.now() - inicio) { n++; process.stdout.write(`${Date.now()}\n`) } }, 4)
 } else {
   registerHooks({
     resolve: (nome, contexto, seguir) =>
@@ -47,13 +52,13 @@ if (process.argv[2] === 'botao') {
     tempos.length = 0; achou = 0; cheques = 0
     const botao = fork(fileURLToPath(import.meta.url), ['botao'])
     botao.on('message', (m) => atrasos.push(Date.now() - m.apertou))
-    // Packets keep arriving at the pace of the microphone, however late this process is.
-    const inicio = performance.now(); let enviados = 0
-    const mic = setInterval(() => { while (enviados * pacoteMs < performance.now() - inicio && performance.now() - inicio < segundos * 1000) { enviados++; entrada.audio(new Uint8Array(640)); if (tocar) provedor.audio(new Uint8Array(960)); if (performance.now() - inicio > segundos * 1000) break } }, 5)
+    const inicio = performance.now(); let enviados = 0; const atrasoVoz = []
+    const mic = spawn(process.execPath, [fileURLToPath(import.meta.url), 'mic', String(pacoteMs)], { stdio: ['ignore', 'pipe', 'inherit'] })
+    createInterface({ input: mic.stdout }).on('line', (t) => { atrasoVoz.push(Date.now() - Number(t)); enviados++; entrada.audio(new Uint8Array(640)); if (tocar) provedor.audio(new Uint8Array(960)) })
     await espera(segundos * 1000)
     const duracao = (performance.now() - inicio) / 1000
-    clearInterval(mic); botao.kill(); live.dispose()
-    console.log(JSON.stringify({ caso: nome, segundos: +duracao.toFixed(1), chequesPorSegundo: +(cheques / duracao).toFixed(1), consultasPorSegundo: +(tempos.length / duracao).toFixed(1), achouJanela: `${achou}/${tempos.length}`, consultaMs: resumo(tempos), processoPresoPorCento: Math.round(tempos.reduce((a, b) => a + b, 0) / duracao / 10), pacotesTratados: `${enviados}/${Math.floor((segundos * 1000) / pacoteMs)}`, atrasoDoPausarMs: resumo(atrasos) }))
+    mic.kill(); botao.kill(); live.dispose()
+    console.log(JSON.stringify({ caso: nome, segundos: +duracao.toFixed(1), chequesPorSegundo: +(cheques / duracao).toFixed(1), consultasPorSegundo: +(tempos.length / duracao).toFixed(1), achouJanela: `${achou}/${tempos.length}`, consultaMs: resumo(tempos), processoPresoPorCento: Math.round(tempos.reduce((a, b) => a + b, 0) / duracao / 10), pacotesTratados: `${enviados}/${Math.floor((segundos * 1000) / pacoteMs)}`, atrasoDaVozMs: resumo(atrasoVoz), atrasoDoPausarMs: resumo(atrasos) }))
   }
   for (const app of ['Google Chrome', 'TextEdit']) {
     if (app === 'TextEdit') spawnSync('open', ['-a', app, fonte], { timeout: 20_000 })
