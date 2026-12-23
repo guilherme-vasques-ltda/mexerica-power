@@ -241,9 +241,9 @@ export class HostWhatsappService {
   }
 
   /**
-   * Has the bot computer delete what was deleted here: chats forgotten, or dropped by the
-   * retention, and now and then every message past the one the owner picked. While that computer is away, or its bridge
-   * is older, the chats stay noted for a later sweep.
+   * Has the bot computer delete the chats forgotten here and, now and then, every message past
+   * the retention the owner picked. While that computer is away, or its bridge is older, the
+   * chats stay noted for a later sweep.
    */
   async tidy(botId: string): Promise<void> {
     const number = await this.deps.numbers.get(botId)
@@ -255,8 +255,11 @@ export class HostWhatsappService {
     if (!client?.features.has(FORGET_FEATURE)) return
     const at = { account: botId, generation: number.generation }
 
-    for (const { id, ...chat } of await this.deps.notices.forgotten(botId)) {
-      await client.request('inbox.forget', { ...at, ...chat })
+    for (const { id, at: forgottenAt, ...chat } of await this.deps.notices.forgotten(botId)) {
+      // How long ago, and not when: the clock of that computer may be another.
+      const ago = Math.max(0, this.now().getTime() - forgottenAt.getTime()) / 1000
+
+      await client.request('inbox.forget', { ...at, ...chat, ago })
       await this.deps.notices.forgottenThere(botId, id)
     }
     const now = this.now().getTime()
@@ -265,7 +268,9 @@ export class HostWhatsappService {
     if (days === null || now - (this.expiredAt.get(botId) ?? 0) < EXPIRE_EVERY_MS) return
     const before = Math.floor(now / 1000) - days * 86_400
 
-    await client.request('inbox.expire', { ...at, before }, EXPIRE_TIMEOUT_MS)
+    const keepChats = await this.deps.notices.chatKeys(botId)
+
+    await client.request('inbox.expire', { ...at, before, keepChats }, EXPIRE_TIMEOUT_MS)
     this.expiredAt.set(botId, now)
   }
 

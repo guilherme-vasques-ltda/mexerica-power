@@ -47,7 +47,8 @@ export type InboxDoc = {
   forgotten?: ForgottenChat[]
 }
 
-export type ForgottenChat = { id: ObjectId; contactId: ObjectId; chatKey: string }
+/** `at`: when it was forgotten; what the bot computer got after that stays. */
+export type ForgottenChat = { id: ObjectId; at: Date; contactId: ObjectId; chatKey: string }
 
 /** `touchedAt`: when a message last arrived, which retention reads; `lastAt`: newest message. */
 export type ContactDoc = {

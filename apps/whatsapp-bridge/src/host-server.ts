@@ -69,6 +69,14 @@ export class HostBridge {
     )
   }
 
+  /** Runs `work` between two messages being kept, so it never meets one half written. */
+  private async afterKept(work: () => Promise<void>): Promise<void> {
+    const done = this.kept.then(work)
+
+    this.kept = done.catch(() => undefined)
+    await done
+  }
+
   private attemptOf(params: unknown): { account: string; generation: number } {
     const { account, generation } = (params ?? {}) as Record<string, unknown>
 
@@ -224,19 +232,18 @@ export class HostBridge {
       },
       'inbox.forget': async (p: unknown) => {
         const { account, generation } = this.attemptOf(p)
-        // After the messages already on their way in, so none of them is left behind.
-        const done = this.kept.then(() =>
+        const since = Date.now() / 1000 - Number(field(p, 'ago'))
+
+        await this.afterKept(() =>
           this.inbox.forget(
             account,
             generation,
             field(p, 'chatKey'),
+            since,
             field(p, 'keep'),
             field(p, 'keepChat'),
           ),
         )
-
-        this.kept = done.catch(() => undefined)
-        await done
 
         return {}
       },
@@ -244,6 +251,9 @@ export class HostBridge {
         const { account, generation } = this.attemptOf(p)
 
         await this.inbox.expire(account, generation, field(p, 'before'))
+        await this.afterKept(() =>
+          this.inbox.dropEmptyChats(account, generation, field(p, 'keepChats')),
+        )
 
         return {}
       },

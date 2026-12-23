@@ -203,8 +203,9 @@ describe('host whatsapp service (MEP-397)', () => {
   test('the bot computer is told to delete what was deleted here, and told again if it fails', async () => {
     const fake = store(number({ retentionDays: 7 }))
     const asked: [string, unknown][] = []
-    let pending = [{ id: 'n1', chatKey: 'a'.repeat(64), keep: ['W2'], keepChat: true }]
     let time = 1_800_000_000_000
+    const chat = { chatKey: 'a'.repeat(64), keep: ['W2'], keepChat: true }
+    let pending = [{ id: 'n1', at: new Date(time - 90_500), ...chat }]
     let fails = true
     let features = new Set<string>()
     const svc = new HostWhatsappService({
@@ -214,6 +215,7 @@ describe('host whatsapp service (MEP-397)', () => {
         forgottenThere: async (_botId: string, id: string) => {
           pending = pending.filter((chat) => chat.id !== id)
         },
+        chatKeys: async () => ['b'.repeat(64)],
       } as never,
       botAlive: async () => true,
       now: () => new Date(time),
@@ -241,8 +243,8 @@ describe('host whatsapp service (MEP-397)', () => {
     const at = { account: 'bot1', generation: 2 }
 
     expect(asked).toEqual([
-      ['inbox.forget', { ...at, chatKey: 'a'.repeat(64), keep: ['W2'], keepChat: true }],
-      ['inbox.expire', { ...at, before: 1_800_000_000 - 7 * 86_400 }],
+      ['inbox.forget', { ...at, ...chat, ago: 90.5 }],
+      ['inbox.expire', { ...at, before: 1_800_000_000 - 7 * 86_400, keepChats: ['b'.repeat(64)] }],
     ])
     expect(pending).toEqual([])
     // Going through everything kept is not repeated on every sweep.

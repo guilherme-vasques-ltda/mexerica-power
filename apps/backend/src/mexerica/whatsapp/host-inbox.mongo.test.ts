@@ -156,7 +156,7 @@ describe.skipIf(!mongoEnabled)('WhatsApp host notice inbox with MongoDB', () => 
     expect(await store.forgotten(bot)).toMatchObject([{ chatKey, keep: [], keepChat: false }])
   })
 
-  test('the retention drops old messages, and notes the chats it leaves empty', async () => {
+  test('the retention drops old messages, and only the owner has a chat forgotten', async () => {
     const bot = newBot()
     const store = hostInboxNoticeStore()
     const later = new Date(Date.now() + 40 * 86_400_000)
@@ -173,6 +173,22 @@ describe.skipIf(!mongoEnabled)('WhatsApp host notice inbox with MongoDB', () => 
     expect(await inboxMessages().countDocuments({ botId: bot })).toBe(0)
     // A marked contact stays, and so does its address on the bot computer.
     expect((await store.contacts(bot)).contacts).toMatchObject([{ marked: true }])
-    expect(await store.forgotten(bot)).toMatchObject([{ chatKey, keep: [], keepChat: false }])
+    expect(await store.chatKeys(bot)).toEqual([marked])
+    // The bot computer goes by the age of each message: nothing is asked for a whole chat.
+    expect(await store.forgotten(bot)).toEqual([])
+  })
+
+  test('the first notices make one inbox, repeat no message, and go after 90 days', async () => {
+    const bot = newBot()
+    const store = hostInboxNoticeStore()
+
+    await Promise.all(
+      [1, 2, 3, 4].map(() => store.receiveNotice(bot, notice('ONCE'), now, { generation: 1 })),
+    )
+    expect(await inboxes().countDocuments({ botId: bot })).toBe(1)
+    expect(await inboxMessages().countDocuments({ botId: bot })).toBe(1)
+    expect(await inboxMessages().indexes()).toContainEqual(
+      expect.objectContaining({ key: { receivedAt: 1 }, expireAfterSeconds: 90 * 86_400 }),
+    )
   })
 })
