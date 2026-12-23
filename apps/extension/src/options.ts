@@ -2,6 +2,7 @@
 import { MexericaClient } from './api/mexerica-client'
 import { composerSendKeyRow } from './mexerica/composer-send-option'
 import { createAboutSection } from './shared/about-view'
+import { createAccessSection } from './shared/access-card'
 import { mountMexericaAuthView } from './shared/auth-view'
 import { currentLocale, LOCALE_OPTIONS, setLocale, t } from './shared/i18n'
 import { createBrandWordmark, ICONS } from './shared/icons'
@@ -223,7 +224,10 @@ async function render(): Promise<void> {
   }
 
   browserSection.append(drvTitle, drvGrid, bgTitle, bgGrid)
-  shell.appendChild(browserSection)
+  shell.append(
+    createAccessSection(settings.browserAccess === true, () => void render()),
+    browserSection,
+  )
 
   // Section 3: Appearance, Language & Notifications
   const prefsSection = document.createElement('section')

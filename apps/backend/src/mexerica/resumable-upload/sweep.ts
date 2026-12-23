@@ -63,8 +63,11 @@ export function startUnfinishedUploadSweep(): () => void {
     running = true
     try {
       await dropUnfinishedUploads(getStorageProvider())
-    } catch {
-      logEvent('warn', 'mexerica.unfinished_uploads.failed', {})
+    } catch (error) {
+      // Such as AccessDenied, when the key may not list uploads.
+      const reason = error instanceof Error ? error.name : 'unknown'
+
+      logEvent('warn', 'mexerica.unfinished_uploads.failed', { reason })
     } finally {
       running = false
     }
