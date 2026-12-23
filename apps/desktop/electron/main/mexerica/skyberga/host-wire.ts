@@ -45,6 +45,11 @@ export type PanelRequest =
 export type VoiceUpdate =
   | { type: 'phase'; phase: 'idle' | 'recording' | 'transcribing' }
   | { type: 'transcript'; text: string }
+/** A request said after the wake word that was not sent. */
+type WakeNotice = 'request_missed' | 'request_too_long'
+const isWakeNotice = (v: unknown): v is WakeNotice =>
+  v === 'request_missed' || v === 'request_too_long'
+
 /** What main says of the voice on this Mac. Only main sends these, and only to the panel. */
 export type PanelVoiceUpdate =
   | VoiceUpdate
@@ -52,7 +57,9 @@ export type PanelVoiceUpdate =
   | { type: 'question'; text: string }
   /** Whether the microphone is open, waiting for the wake word. */
   | { type: 'wake'; on: boolean }
-  | { type: 'notice'; code: VoiceErrorCode | QuickRunError }
+  /** The wake word was heard, so the notice of the last request is over. */
+  | { type: 'heard' }
+  | { type: 'notice'; code: VoiceErrorCode | QuickRunError | WakeNotice }
 export type InkUpdate = { type: 'inkState'; visible: boolean }
 export const isInkUpdate = (v: unknown): v is InkUpdate =>
   fields(v, ['type', 'visible']) && v.type === 'inkState' && typeof v.visible === 'boolean'
@@ -129,9 +136,10 @@ export function isPanelVoiceUpdate(v: unknown): v is PanelVoiceUpdate {
     isVoiceUpdate(v) ||
     (fields(v, ['type', 'text']) && v.type === 'question' && text(v.text)) ||
     (fields(v, ['type', 'on']) && v.type === 'wake' && typeof v.on === 'boolean') ||
+    (fields(v, ['type']) && v.type === 'heard') ||
     (fields(v, ['type', 'code']) &&
       v.type === 'notice' &&
-      (isVoiceErrorCode(v.code) || isQuickRunError(v.code)))
+      (isVoiceErrorCode(v.code) || isQuickRunError(v.code) || isWakeNotice(v.code)))
   )
 }
 export function isHostEvent(v: unknown): v is HostEvent {

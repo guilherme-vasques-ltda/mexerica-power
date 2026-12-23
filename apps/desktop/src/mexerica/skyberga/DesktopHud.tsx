@@ -20,6 +20,9 @@ const NOTICE: Partial<Record<Notice, SkyKey>> = {
   quick_not_allowed: 'Switch to Act mode to run this instant command.',
   quick_find_term_not_written:
     'Find opened. Type the search term yourself; Skyberga did not write it.',
+  request_too_long:
+    'Your request went past 15 seconds, so Skyberga did not send it. Check the text in the box and send it yourself.',
+  request_missed: 'Skyberga heard its name but no request. Say “Skyberga” again and what you want.',
   voice_unavailable: 'Voice input is unavailable right now.',
   voice_local_unavailable: 'Voice input is unavailable right now.',
   voice_permission_denied:
@@ -82,6 +85,7 @@ export function DesktopHud() {
       bridge?.host.onVoice((update) => {
         if (update.type === 'notice') setQuickNotice(noticeText(update.code))
         else if (update.type === 'wake') setWaiting(update.on)
+        // A transcript comes before the notice about it, so it may clear the one before.
         else if (update.type !== 'phase' || update.phase === 'recording') setQuickNotice(undefined)
       }),
     [bridge],

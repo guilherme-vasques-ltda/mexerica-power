@@ -161,6 +161,49 @@ test('real preload mounts Settings and the isolated panel; dictation fills the c
   )
 })
 
+test('a request that was cut or never came is said in the panel until the name is heard again', async () => {
+  // The panel listens twice: the notices and the text box each on their own.
+  const listeners = new Set<(event: unknown, value: unknown) => void>()
+  const sent: unknown[] = []
+  const ipc = {
+    invoke: async (channel: string, value?: { type: string }) => {
+      if (channel === HOST_IPC && value?.type !== 'context') sent.push(value)
+      if (channel === HOST_IPC) return 'conversation'
+
+      return channel === SKYBERGA_IPC.getSnapshot ? skybergaFixtures.idle : null
+    },
+    on: (ch: string, fn: (event: unknown, value: unknown) => void) => {
+      if (ch === HOST_IPC) listeners.add(fn)
+    },
+    removeListener: (_ch: string, fn: (event: unknown, value: unknown) => void) =>
+      listeners.delete(fn),
+  }
+
+  Object.assign(dom, { mexericaSkyberga: createSkybergaPreloadApi(ipc as never, true) })
+  const hud = await mount(DesktopHud)
+  const tell = (value: unknown) =>
+    act(() => {
+      for (const listener of [...listeners]) listener({}, value)
+    })
+  const says = (text: string) => (hud.textContent ?? '').includes(text)
+
+  await tell({ type: 'wake', on: true })
+  assert.ok(says('Say “Skyberga” and what you want.'))
+  await tell({ type: 'heard' })
+  await tell({ type: 'transcript', text: 'escreve um e-mail' })
+  await tell({ type: 'notice', code: 'request_too_long' })
+  assert.ok(says('went past 15 seconds, so Skyberga did not send it'))
+  assert.equal(hud.querySelector('input')?.value, 'escreve um e-mail')
+  assert.deepEqual(sent, [])
+  await tell({ type: 'heard' })
+  assert.ok(!says('went past 15 seconds'))
+  assert.ok(says('Say “Skyberga” and what you want.'))
+  await tell({ type: 'notice', code: 'request_missed' })
+  assert.ok(says('Skyberga heard its name but no request.'))
+  await tell({ type: 'notice', code: 'anything_else' })
+  assert.ok(says('Skyberga heard its name but no request.'))
+})
+
 test('only the selected conversation receives HUD text, settings and voice events', async () => {
   const actions: string[] = []
   const messages: string[] = []
