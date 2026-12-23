@@ -149,20 +149,20 @@ test('asks once for the message the Bot settled on, and drops it when the chat m
   await view.done()
 })
 
-test('they are written while the Bot closes its turn, shown once it is done, never for a passing message', async () => {
+test('a chat just opened waits; what arrives in it is asked about at once, and shown when the Bot is done', async () => {
   const first = said('m1', 'agent')
   const last = said('m2', 'agent')
   const view = await mount(<Chat messages={[first]} working />)
 
-  await act(() => Bun.sleep(400))
-  await view.rerender(<Chat messages={[first, last]} working />)
-  await act(() => Bun.sleep(400))
+  await act(() => Bun.sleep(300))
   expect(asked).not.toHaveBeenCalled()
-  await settle()
+  await view.rerender(<Chat messages={[first, last]} working />)
+  await act(() => Bun.sleep(30))
   expect(asked.mock.calls).toEqual([['chat', 'm2']])
   expect(offer).toBeUndefined()
   await view.rerender(<Chat messages={[first, last]} />)
   expect(offer?.id).toBe('m2')
+  await settle()
   expect(asked).toHaveBeenCalledTimes(1)
   await view.done()
 })

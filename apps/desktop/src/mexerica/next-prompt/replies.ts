@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 
 import { toast } from '../../components/ui/toast'
 import { useCurrentUser } from '../../hooks/useCurrentUser'
@@ -14,7 +14,10 @@ import type { AgentPersistedMessage } from '../../api'
 /** What the person may answer to the Bot's newest message. */
 export type ReplyOffer = { teamId: string; id: string; options: string[] }
 
-/** A Bot may write several messages in a row: only one that stays the newest is asked about. */
+/**
+ * A chat just opened waits this long before asking, so passing by asks for nothing. A message that
+ * arrives with the chat open is asked about at once: the server itself waits for the Bot to settle.
+ */
 const SETTLE_MS = 600
 /** Opening an old chat asks for nothing. */
 const FRESH_MS = 24 * 60 * 60 * 1000
@@ -73,13 +76,19 @@ export function useReplySuggestions(
   const id = free && shows && value?.enabled && value.ai === 'ready' ? newest : undefined
   const [settled, setSettled] = useState<string>()
 
-  // Counted from the message itself: another one from the Bot starts it over.
+  const open = useRef<string>(undefined)
+  const loaded = messages.length > 0
+
   useEffect(() => {
+    if (!loaded) return
+    const arrived = open.current === channelId
+
+    open.current = channelId
     if (!newest) return
-    const timer = setTimeout(() => setSettled(newest), SETTLE_MS)
+    const timer = setTimeout(() => setSettled(newest), arrived ? 0 : SETTLE_MS)
 
     return () => clearTimeout(timer)
-  }, [newest])
+  }, [channelId, loaded, newest])
   const { data } = useQuery({
     queryKey: queryKeys.replySuggestions(teamId, userId ?? '', channelId, id ?? ''),
     queryFn: () => window.api.mexericaReplySuggestions(channelId, id!),

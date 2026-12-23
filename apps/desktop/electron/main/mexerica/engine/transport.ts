@@ -3,7 +3,14 @@ import { EventEmitter } from 'node:events'
 
 import { unavailable } from './bindings.ts'
 import { ChatModelIncompatible } from './chat-model.ts'
-import { control, idleNativeSession, prompt, snapshot, startSession } from './chat-session.ts'
+import {
+  control,
+  idleNativeSession,
+  prepare,
+  prompt,
+  snapshot,
+  startSession,
+} from './chat-session.ts'
 import { fields } from './chat-tools.ts'
 import { chatContext, toollessTurnMeta } from './chat-turn.ts'
 
@@ -75,6 +82,7 @@ class EngineSocket extends EventEmitter implements SocketLike {
       if (session.owner === this.owner) {
         session.owner = undefined
         session.active?.cancel()
+        session.early?.cancel()
         this.client?.runtime.cancelSummary(session.id)
       }
     }
@@ -200,6 +208,7 @@ class EngineSocket extends EventEmitter implements SocketLike {
   ) {
     if (method === 'session/close') {
       session.active?.cancel()
+      session.early?.cancel()
       client.sessions.delete(session.id)
       client.runtime.discard(session.id)
 
@@ -216,7 +225,12 @@ class EngineSocket extends EventEmitter implements SocketLike {
     })
   }
 
-  private attach({ runtime, sessions }: Client, id: string, meta: Fields, fresh: boolean) {
+  private attach(
+    { host, instanceId, runtime, sessions }: Client,
+    id: string,
+    meta: Fields,
+    fresh: boolean,
+  ) {
     if (!/^sess_engine_[0-9a-f-]{36}$/u.test(id)) throw unavailable()
     const { available } = runtime.readModels()
     const { scope, model, toolless } = chatContext(meta, runtime.model, available)
@@ -233,6 +247,7 @@ class EngineSocket extends EventEmitter implements SocketLike {
     }
     sessions.set(id, session)
     session.owner = this.owner
+    if (toolless) prepare(host, instanceId, runtime, session, meta)
 
     return fresh ? { sessionId: id } : { _meta: { 'dev.openab/sessionAlive': runtime.alive(id) } }
   }
