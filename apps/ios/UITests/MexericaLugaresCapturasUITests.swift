@@ -1,3 +1,5 @@
+// Built only with `MEXERICA_PLACES`, which nothing sets: "Always" location waits for the automations that use it (MEP-1912).
+#if MEXERICA_PLACES
 import XCTest
 
 /// Settings → Places in Brazilian Portuguese, light and dark, with made-up places (`-places-preview`)
@@ -46,3 +48,4 @@ final class MexericaLugaresCapturasUITests: XCTestCase {
         shot("lugar-novo")
     }
 }
+#endif
