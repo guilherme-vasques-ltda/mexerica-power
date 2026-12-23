@@ -40,6 +40,7 @@ import { leanToolModules } from '@/mexerica/lean-tools'
 import { linearToolModuleFor } from '@/mexerica/linear/tools'
 import { ownerDmTurn } from '@/mexerica/memory-control/owner-dm-turn'
 import { methodToolModule } from '@/mexerica/memory-methods/tools'
+import { newsOnlyToolModule } from '@/mexerica/news-only/tool'
 import { notebookToolModule } from '@/mexerica/notebooks/tools'
 import { botDataToolModule } from '@/mexerica/bot-data/tool'
 import { personalAreasToolModule } from '@/mexerica/personal-areas-tools'
@@ -246,6 +247,7 @@ export const EXTRA_MODULES: ModuleFactory[] = [
   (ctx) => projectDeliverablesToolModule(ctx),
   () => Promise.resolve(stickerToolModule()),
   () => Promise.resolve(followUpToolModule()),
+  (ctx) => newsOnlyToolModule(ctx),
   () => Promise.resolve(supportReportToolModule()),
   // Mexerica: with research on the person's own key, the automatic search chain is not offered.
   (ctx) =>
@@ -280,6 +282,7 @@ export async function previewToolModules(ctx: PreviewToolContext): Promise<Previ
             onlyTool(threadToolModule(), 'list_agent_runtimes'),
             onlyTool(decisionToolModule(), 'request_user_decision'),
             followUpToolModule(),
+            await newsOnlyToolModule(ctx),
             await personalAreasToolModule(ctx),
             personalMemoryOnly(await memoryTools(ctx)),
           ],

@@ -30,6 +30,7 @@ import ai.nuphos.android.mexerica.nextprompt.NextPrompt
 import ai.nuphos.android.mexerica.nextprompt.NextPromptCapability
 import ai.nuphos.android.mexerica.nextprompt.NextPromptOffer
 import ai.nuphos.android.mexerica.nextprompt.updateNextPromptGeneration
+import ai.nuphos.android.mexerica.turnpause.TurnPauses
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -363,6 +364,7 @@ class ChatSession(
     }
     val canReply get() = permissions.reply && (!isNative || runtimeObservation?.allows("reply", RuntimeObservation.now()) == true) && !submissionPending
     internal val mexericaQueue = ai.nuphos.android.mexerica.MexericaQueue(token, teamId, sessionId)
+    internal val turnPauses = TurnPauses(token, teamId, sessionId)
     private val runtimeSteers get() = !steeringUnconfirmed && permissions.reply && isNative && runtimeObservation?.allows("reply", RuntimeObservation.now()) != true && runtimeObservation?.allows("steer", RuntimeObservation.now()) == true
     val canEnqueueSteering get() = !mexericaQueue.queueFirst && runtimeSteers
     private val queuesBehindOwnTurn get() = isNative && mexericaQueue.queueFirst && submissionPending && submissionAccepted && pendingSubmission != null
@@ -1522,6 +1524,7 @@ class ChatSession(
                     "actionUndo" to JsonValue.Bool(true),
                     "chartTypes" to JsonValue.Arr(listOf("area", "bar", "line", "pie", "donut").map(JsonValue::Str)),
                     "uiCatalog" to JsonValue.Arr(MexericaUiCatalog.announced.map(JsonValue::Str)),
+                    TurnPauses.ANNOUNCED,
                 ),
                 runtimeId = if (shouldResume == true) null else outgoingCreationBinding?.runtimeId,
                 agentRuntime = if (shouldResume == true) null else outgoingCreationBinding?.agentRuntime,
@@ -1751,6 +1754,10 @@ class ChatSession(
                 pendingSubmission = null
                 runtimeRecoveryRequired = false
                 phaseLabel = null
+                return idx to red
+            }
+            "atlas-turn-guard" -> {
+                turnPauses.guard(frame)
                 return idx to red
             }
             "atlas-autonomous-turn-start" -> {

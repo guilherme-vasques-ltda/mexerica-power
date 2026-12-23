@@ -104,12 +104,11 @@ test('the chart splits by the largest groups, the rest as Other, with all 30 day
 })
 
 test('token counts are shortened', () => {
-  assert.deepEqual([999, 1234, 3_400_000, 2_100_000_000].map(formatTokens), [
-    '999',
-    '1.2K',
-    '3.4M',
-    '2.1B',
-  ])
+  assert.deepEqual(
+    [999, 1234, 3_400_000, 2_100_000_000].map((value) => formatTokens(value, 'en')),
+    ['999', '1.2K', '3.4M', '2.1B'],
+  )
+  assert.equal(formatTokens(143_800_000, 'pt-BR').replace(/\s/gu, ' '), '143,8 mi')
 })
 
 test('the backend’s names win, and each line carries the window before’s total', () => {
@@ -205,7 +204,13 @@ test('the total at list prices is the same whatever the grouping: priced models,
   assert.equal(listPriceTotal([row({ model: 'gpt-6.1-terra' }, 700)]), undefined)
 })
 
-test('a cost groups its digits as US dollars in every language, and keeps two decimals', () => {
+test('a cost is written as US dollars the way each language does, with two decimals', () => {
+  const plain = (value: number, language: string) => formatUsd(value, language).replace(/\s/gu, ' ')
+
+  assert.equal(plain(18.5, 'pt-BR'), 'US$ 18,50')
+  assert.equal(plain(18.5, 'de'), '18,50 $')
+  assert.match(plain(18.5, 'gn'), /18,50/u)
+  assert.match(plain(0.004, 'pt-BR'), /^<US\$ 0,01$/u)
   assert.equal(formatUsd(133_015.41), '$133,015.41')
   assert.equal(formatUsd(2.5), '$2.50')
   assert.equal(formatUsd(0), '$0.00')

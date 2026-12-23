@@ -59,6 +59,7 @@ object AgentChatApi {
         val body = ChatRequest(
             id = sessionId, teamId = teamId, messages = listOf(ChatMessage.user(text)),
             streamId = java.util.UUID.randomUUID().toString(),
+            clientCapabilities = mapOf(ai.nuphos.android.mexerica.turnpause.TurnPauses.ANNOUNCED),
         )
         return Http.client.newCall(chatRequest(token, body)).execute().use { it.isSuccessful }
     }

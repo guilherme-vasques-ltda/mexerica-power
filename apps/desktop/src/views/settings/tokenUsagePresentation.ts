@@ -1,4 +1,7 @@
-import { t } from '../../i18n/index.ts'
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { locale, t } from '../../i18n/index.ts'
+import { clockLabel } from '../../mexerica/clock-format/preference.ts'
+import { formatTokens as formatCompactTokens } from '../../mexerica/loops/contract.ts'
 
 import type { TeamUsageNames, TeamUsageRow, UsageDimension } from '../../types/usage'
 
@@ -65,13 +68,9 @@ export function clearFilter(filters: UsageFilters, dimension: UsageDimension): U
  *  production); rows before it carry them only in the total, and are left as recorded. */
 const CACHE_RECORDED_SINCE = '2026-11-17T14:24:20Z'
 
-/** That moment in the viewer's own date and time format. */
-export function usageCacheCutoff(): string {
-  return new Date(CACHE_RECORDED_SINCE).toLocaleString(undefined, {
-    dateStyle: 'medium',
-    timeStyle: 'short',
-  })
-}
+/** That moment in the app's language and the person's clock format. */
+export const usageCacheCutoff = (): string =>
+  clockLabel(CACHE_RECORDED_SINCE, { dateStyle: 'medium', timeStyle: 'short' })
 
 /** The query window: whole local days ending tonight at midnight, so today is included. */
 export function tokenUsageWindow(now: Date): { from: string; to: string } {
@@ -237,14 +236,9 @@ export function listPriceTotal(
   }
 }
 
-/** 1234 → "1.2K", 3_400_000 → "3.4M". */
-export function formatTokens(value: number): string {
-  if (value < 1000) return String(value)
-  if (value < 1_000_000) return `${(value / 1000).toFixed(1)}K`
-  if (value < 1_000_000_000) return `${(value / 1_000_000).toFixed(1)}M`
-
-  return `${(value / 1_000_000_000).toFixed(1)}B`
-}
+/** 143_800_000 → "143.8M" in English, "143,8 mi" in Portuguese. */
+export const formatTokens = (value: number, language: string = locale): string =>
+  formatCompactTokens(value, language)
 
 /** How a group's total moved since the window before: "+120%", "−30%", or New. */
 export function formatChange(line: TokenUsageLine): string {
@@ -259,9 +253,10 @@ export function formatChange(line: TokenUsageLine): string {
   return '0%'
 }
 
-/** 133015.41 → "$133,015.41" in every language: US dollars, beside token counts that always use a period. */
-export function formatUsd(value: number): string {
-  if (value < 0.01 && value > 0) return '<$0.01'
+/** US dollars as the app's language writes them: "$18.50" in English, "US$ 18,50" in Portuguese. */
+export function formatUsd(value: number, language: string = locale): string {
+  // Browsers have no Guarani number format; it follows Paraguay's.
+  const usd = new Intl.NumberFormat([language, 'es-PY'], { style: 'currency', currency: 'USD' })
 
-  return `$${value.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+  return value > 0 && value < 0.01 ? `<${usd.format(0.01)}` : usd.format(value)
 }
