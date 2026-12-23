@@ -36,6 +36,18 @@ Open the automation in the conversation's side panel, in **Edit Bot → Advanced
 
 **Time limit per run** is optional, from **30 seconds to 30 minutes**. **Server default** restores the server's usual behavior. The clock starts when the Bot accepts the run, not while it waits in the queue. The limit applies to new runs that start a Bot turn, not to automations that post to a channel without starting their own turn. When time runs out, the turn stops and the run counts toward the five consecutive failures that pause an automation. Earlier actions are not undone; check what already happened before trying again. The control is hidden when the server is too old to support it.
 
+### Create an automation in the calendar
+
+On **Desktop**, open the **Automation calendar** in **Week** or **Day** view and click an empty time. Choose **Every week** (on that day), **Weekdays**, or **Every day**, and the short form opens with the time filled in. **New automation** at the top opens the same form, starting at 09:00 every day.
+
+- **Fill in:** the name, what the Bot should do, the conversation and the schedule. Only your own conversations are listed. The next runs appear before you save.
+- **Nothing is created until you choose Create automation.** A double click does not create two, and if saving fails, what you wrote stays.
+- **With a Google account connected,** the same menu also offers **New event**.
+- **With the keyboard:** press Tab until an empty time is selected, move with the arrow keys and press Enter.
+- In **Month** view, clicking a day opens that day.
+- **Limit:** each team has a maximum number of active automations. When it is reached, pause or delete one first.
+- On **iPhone** and **Android**, ask a Bot in chat to create the automation. This form is only for schedules; webhooks and account events are also set up in chat.
+
 ### Run an automation now
 
 **Run now** runs an automation once, right away, to test it or to make up for a missed run. On **Desktop** it is in the automation's row in the conversation's side panel, in its **Automation Calendar** details and in **Edit**. On **iPhone** and **Android**, open the conversation's automations and tap one. Only the owner sees it, and a Bot can never use it.

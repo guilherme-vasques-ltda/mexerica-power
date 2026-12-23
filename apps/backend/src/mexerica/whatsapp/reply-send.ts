@@ -2,19 +2,22 @@
 import { logError } from '@/lib/observability'
 
 import { botViewOf } from './inbox-history'
+import { Refused } from './refused'
 import { replyLimitsOf } from './reply-limits'
 import { readSettings } from './settings'
 
 import type { Inbox } from './inbox'
 import type { BotView } from './inbox-history'
 import type { ReplyTarget } from './inbox-reply'
+import type { SentReply } from './inbox-sent'
 import type { NumberStore, WhatsappNumber } from './numbers'
 import type { ReplyLimits } from './reply-limits'
+import type { ReplyFile } from './reply-media'
 import type { PaceAnswer } from './reply-pace'
 import type { Suspension } from './suspension'
 import type { PreviewToolContext } from '@/lib/claude-code-preview/preview-tool-context'
 
-type ReplyInput = { contactId: string; text: string; inReplyTo?: string }
+type ReplyInput = { contactId: string; text: string; fileId?: string; inReplyTo?: string }
 
 /** Longest wait the reply tool sits out before sending; past it, it says when to try again. */
 export const MAX_REPLY_WAIT_MS = 30_000
@@ -47,12 +50,15 @@ export type BotToolDeps = {
     to: string
     chatKey?: string
     text: string
+    file?: ReplyFile
     quote?: NonNullable<ReplyTarget['quote']>
   }) => Promise<unknown>
+  /** One of the bot's files, ready to send; unset where WhatsApp sends text only. */
+  file?: (number: WhatsappNumber, fileId: string) => Promise<ReplyFile>
   sleep?: (ms: number) => Promise<void>
 }
 
-export class Refused extends Error {}
+export { Refused } from './refused'
 
 /** This conversation's own linked number, only for the person who owns the bot. */
 export async function ownNumber(
@@ -122,6 +128,13 @@ const NOT_SENT = new Set([
   'bad_request',
   'stale_generation',
   'unknown_method',
+  'host_offline',
+  'unknown_chat',
+  'not_started',
+  'stale',
+  'busy',
+  'download_failed',
+  'cancelled',
 ])
 
 /**
@@ -133,6 +146,12 @@ const NOT_SENT = new Set([
  */
 export async function reply(deps: BotToolDeps, ctx: PreviewToolContext, input: ReplyInput) {
   const sleep = deps.sleep ?? ((ms: number) => new Promise((done) => setTimeout(done, ms)))
+  const file = input.fileId
+    ? await deps.file?.(await ownNumber(deps, ctx), input.fileId)
+    : undefined
+
+  if (file?.type === 'audio' && input.text)
+    throw new Refused('A WhatsApp audio has no caption. Send the text and the audio separately.')
   let generation: number | undefined
   let waited = false
 
@@ -199,7 +218,7 @@ export async function reply(deps: BotToolDeps, ctx: PreviewToolContext, input: R
         note: 'The owner changed this WhatsApp meanwhile; nothing was sent. Check again before replying.',
       }
 
-    return send(deps, now, last, input.text)
+    return send(deps, now, last, input.text, file)
   }
 }
 
@@ -207,7 +226,14 @@ export async function reply(deps: BotToolDeps, ctx: PreviewToolContext, input: R
 const usable = (number: WhatsappNumber, generation: number) =>
   number.state === 'connected' && number.generation === generation
 
-async function send(deps: BotToolDeps, number: WhatsappNumber, target: ReplyTarget, text: string) {
+async function send(
+  deps: BotToolDeps,
+  number: WhatsappNumber,
+  target: ReplyTarget,
+  text: string,
+  file?: ReplyFile,
+) {
+  const said = { text, ...(file ? { media: { type: file.type, seconds: 0 } } : {}) }
   let id: string | undefined
 
   try {
@@ -217,6 +243,7 @@ async function send(deps: BotToolDeps, number: WhatsappNumber, target: ReplyTarg
       to: target.chat,
       ...(target.chatKey ? { chatKey: target.chatKey } : {}),
       text,
+      ...(file ? { file } : {}),
       ...(target.quote ? { quote: target.quote } : {}),
     })) as { id?: unknown } | null
 
@@ -224,14 +251,14 @@ async function send(deps: BotToolDeps, number: WhatsappNumber, target: ReplyTarg
   } catch (error) {
     if (NOT_SENT.has(String((error as { code?: unknown })?.code)))
       return { status: 'unavailable', note: 'The message could not be sent; nothing went out.' }
-    await keepReply(deps, number, target, text)
+    await keepReply(deps, number, target, said)
 
     return {
       status: 'delivery_unknown',
       note: 'It is not known whether the message went out. Do not send it again; check the chat later.',
     }
   }
-  await keepReply(deps, number, target, text, id)
+  await keepReply(deps, number, target, said, id)
 
   return { status: 'sent' }
 }
@@ -244,14 +271,14 @@ async function keepReply(
   deps: BotToolDeps,
   number: WhatsappNumber,
   target: ReplyTarget,
-  text: string,
+  said: Pick<SentReply, 'text' | 'media'>,
   id?: string,
 ) {
   await deps
     .inbox()
     ?.keepSent(number.botId, target.contactId, {
       ...(id ? { id } : {}),
-      text,
+      ...said,
       at: new Date(),
       stillLive: async () => {
         const live = await deps.numbers.get(number.botId)

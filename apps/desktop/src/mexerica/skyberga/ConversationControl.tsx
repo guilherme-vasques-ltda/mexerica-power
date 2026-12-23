@@ -9,6 +9,7 @@ import { requestSettingsSection } from '../settings-link/openSettings'
 
 import { sky } from './copy.ts'
 import { desktopBridge, settingsDestination, SKYBERGA_SECTION } from './desktop-bridge.ts'
+import { useGrantNotice } from '../shell/GrantNotice'
 import { OpenNotice } from './OpenNotice'
 import { useOpenNotice } from './useOpenNotice.ts'
 
@@ -33,6 +34,7 @@ function Control({ teamId, conversationId, send, bridge }: { bridge: DesktopBrid
   const [error, setError] = useState<string | null>(null)
   const [waiting, setWaiting] = useState(false)
   const notice = useOpenNotice(() => host.availability())
+  const permission = useGrantNotice()
   const session = useRef<string | null>(null)
   const mounted = useRef(true)
 
@@ -132,7 +134,8 @@ function Control({ teamId, conversationId, send, bridge }: { bridge: DesktopBrid
       }
       const result = await api.session.command({ type: 'start', conversationId })
 
-      if (result.ok) return
+      // On from the start, so this may be the first time it needs what macOS has to allow.
+      if (result.ok) return await permission.check()
       if (result.error === 'busy_session') notice.show('busy')
       else await notice.explain()
     } catch {
@@ -149,6 +152,7 @@ function Control({ teamId, conversationId, send, bridge }: { bridge: DesktopBrid
 
   return (
     <div className="flex items-center justify-end gap-2">
+      {permission.dialog}
       {error && (
         <span role="alert" className="text-xs text-status-danger">
           {error}
