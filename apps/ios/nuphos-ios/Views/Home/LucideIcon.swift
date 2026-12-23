@@ -156,6 +156,7 @@ struct DesignLabel: View {
         self.title = Text(title)
         self.symbol = systemImage
     }
+    @_disfavoredOverload
     init(_ title: String, systemImage: String) {
         self.title = Text(title)
         self.symbol = systemImage
@@ -173,6 +174,7 @@ struct DesignButton: View {
     init(_ title: LocalizedStringKey, image: String, role: ButtonRole? = nil, action: @escaping () -> Void) {
         self.title = Text(title); self.image = image; self.role = role; self.action = action
     }
+    @_disfavoredOverload
     init(_ title: String, image: String, role: ButtonRole? = nil, action: @escaping () -> Void) {
         self.title = Text(title); self.image = image; self.role = role; self.action = action
     }
