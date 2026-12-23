@@ -376,6 +376,7 @@ test('a failed step reads back; an older server and a newer cause never break th
     said: 'No access',
     version: 7,
     choices: ['retry', 'skip', 'confirm', 'cancel'],
+    canGuide: true,
   }
   const setAside = [{ stageKey: 'plan', choice: 'skip' }]
   const read = parseWorkflowRun({ ...run, status: 'paused', failure, setAside })
@@ -386,10 +387,16 @@ test('a failed step reads back; an older server and a newer cause never break th
   assert.deepEqual(
     parseWorkflowRun({
       ...run,
-      failure: { ...failure, cause: 'from-the-future', said: ' ', choices: ['skip', 'explode'] },
+      failure: {
+        ...failure,
+        cause: 'from-the-future',
+        said: ' ',
+        choices: ['skip', 'explode'],
+        canGuide: 'yes',
+      },
       setAside: [...setAside, { stageKey: 'x', choice: 'explode' }],
     })?.failure,
-    { ...failure, cause: 'unknown', said: null, choices: ['skip'] },
+    { ...failure, cause: 'unknown', said: null, choices: ['skip'], canGuide: false },
   )
   assert.equal(
     parseWorkflowRun({ ...run, failure: { ...failure, version: 'x' } })?.failure,

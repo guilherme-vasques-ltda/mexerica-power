@@ -69,7 +69,7 @@ export function FailurePanel({
     },
     queryClient,
   )
-  const words = guidance.trim()
+  const words = failure.canGuide ? guidance.trim() : ''
   const ready = readySteps(workflow, run)
   const waiting = busy || recover.isPending
   const can = (choice: WorkflowFailure['choices'][number]) => failure.choices.includes(choice)
@@ -110,20 +110,24 @@ export function FailurePanel({
       )}
       {can('retry') && (
         <div className="space-y-1">
-          <label htmlFor={guidanceId} className="block text-[12.5px] text-main">
-            {t('Guidance for the Bot (optional)')}
-          </label>
-          <textarea
-            id={guidanceId}
-            dir={guidance ? 'auto' : undefined}
-            rows={2}
-            maxLength={GUIDANCE_LIMIT}
-            value={guidance}
-            disabled={waiting}
-            placeholder={t('For example: do only the first part')}
-            onChange={(event) => setGuidance(event.target.value)}
-            className={`${fieldClass} block resize-y py-1.5`}
-          />
+          {failure.canGuide && (
+            <>
+              <label htmlFor={guidanceId} className="block text-[12.5px] text-main">
+                {t('Guidance for the Bot (optional)')}
+              </label>
+              <textarea
+                id={guidanceId}
+                dir={guidance ? 'auto' : undefined}
+                rows={2}
+                maxLength={GUIDANCE_LIMIT}
+                value={guidance}
+                disabled={waiting}
+                placeholder={t('For example: do only the first part')}
+                onChange={(event) => setGuidance(event.target.value)}
+                className={`${fieldClass} block resize-y py-1.5`}
+              />
+            </>
+          )}
           <p className="text-[12px] text-tertiary">
             {t(
               'If this step sends or publishes something, check whether it already went out before trying again.',

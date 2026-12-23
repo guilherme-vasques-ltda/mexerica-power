@@ -101,6 +101,7 @@ test('a failed step, a skipped one and one a person checked are told apart', () 
     said: null,
     version: 1,
     choices: [],
+    canGuide: false,
   }
   const setAside = [
     { stageKey: 'work', choice: 'skip' as const },

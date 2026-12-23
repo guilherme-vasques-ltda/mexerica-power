@@ -364,7 +364,11 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('workflow routes', () => {
     )
     const listed = async () => {
       const list = (await (await h.call('GET', `/${projectA}/workflows`)).json()) as {
-        runs: { status: string; reason: string; failure: { version: number; choices: string[] } }[]
+        runs: {
+          status: string
+          reason: string
+          failure: Record<string, unknown> & { version: number }
+        }[]
       }
 
       return list.runs[0]!
@@ -383,11 +387,29 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('workflow routes', () => {
         cause: 'reported',
         said: 'No access',
         choices: ['retry', 'skip', 'confirm', 'cancel'],
+        canGuide: true,
       },
     })
     h.as(CAIO, 'VIEWER')
-    expect((await listed()).failure.choices).toEqual([])
+    expect((await listed()).failure).toMatchObject({ choices: [], canGuide: false })
     expect((await recover({ choice: 'skip', version })).status).toBe(403)
+    // Who may run the workflow but not write to the Bot chooses, and gives it no instruction.
+    h.as(BIA, 'EDITOR')
+    expect((await listed()).failure).toMatchObject({
+      choices: ['retry', 'skip', 'confirm', 'cancel'],
+      canGuide: false,
+    })
+    const guided = { choice: 'retry', version, guidance: 'Open the other conversation' }
+    const refused = await recover(guided)
+
+    expect(refused.status).toBe(403)
+    expect(await refused.json()).toMatchObject({ error: { code: 'conversation_read_only' } })
+    expect((await listed()).failure.version).toBe(version)
+    await agentConversations().updateOne(
+      { sessionId: sessionA },
+      { $set: { participantIds: [BIA] } },
+    )
+    expect((await listed()).failure).toMatchObject({ canGuide: true })
     h.as(ANA)
     expect((await recover({ choice: 'skip' })).status).toBe(400)
     expect((await recover({ choice: 'skip', version, guidance: 'x' })).status).toBe(400)

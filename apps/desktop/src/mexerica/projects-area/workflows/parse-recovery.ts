@@ -20,6 +20,7 @@ export function parseFailure(value: unknown): WorkflowFailure | undefined {
       (choice): choice is WorkflowFailure['choices'][number] =>
         choice === 'cancel' || isRecoverChoice(choice),
     ),
+    canGuide: value.canGuide === true,
   }
 }
 

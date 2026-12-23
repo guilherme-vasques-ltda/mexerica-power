@@ -6,6 +6,7 @@ import { failureView } from './recovery'
 import { isRepairPrivate, repairView } from './repair/view'
 
 import type { StageDef, WorkflowDefinition } from './policy'
+import type { RunViewer } from './recovery'
 import type { WorkflowRun } from './store'
 
 function presentStage(stage: StageDef) {
@@ -32,11 +33,7 @@ export function presentWorkflow(definition: WorkflowDefinition) {
   }
 }
 
-export function presentRun(
-  workflowRun: WorkflowRun,
-  now: Date,
-  viewer: { userId: string; canDecide: boolean },
-) {
+export function presentRun(workflowRun: WorkflowRun, now: Date, viewer: RunViewer) {
   const viewerId = viewer.userId
   const hidden = isRepairPrivate(workflowRun, viewerId)
 

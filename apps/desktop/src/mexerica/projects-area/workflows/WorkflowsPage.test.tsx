@@ -554,6 +554,7 @@ const failedStep = (over: Partial<NonNullable<WorkflowRun['failure']>> = {}) => 
         said: 'A página saiu do ar',
         version: 7,
         choices: ['retry', 'skip', 'confirm', 'cancel'],
+        canGuide: true,
         ...over,
       },
     }),
@@ -665,6 +666,22 @@ test('a choice that could not be sent keeps the guidance to send again', async (
     await click(button(view.container, label))
     await settle(() => recoveries().length === 2, 'the second try')
     assert.equal((recoveries()[1] as { guidance?: string }).guidance, 'Só o resumo')
+  } finally {
+    await view.close()
+  }
+})
+
+test('who cannot write to the Bot goes on without a guidance field', async () => {
+  failedStep({ canGuide: false })
+  const view = await mount()
+
+  try {
+    await settle(() => button(view.container, 'Tentar de novo') !== undefined, 'try again')
+    assert.equal(view.container.querySelector('textarea'), null)
+    assert.match(view.container.textContent ?? '', /confira se já foi enviado antes/)
+    await click(button(view.container, 'Tentar de novo'))
+    await settle(() => recoveries().length === 1, 'the choice')
+    assert.equal('guidance' in recoveries()[0]!, false)
   } finally {
     await view.close()
   }

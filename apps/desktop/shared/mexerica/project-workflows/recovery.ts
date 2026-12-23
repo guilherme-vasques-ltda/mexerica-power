@@ -18,6 +18,8 @@ export type WorkflowFailure = {
   version: number
   /** What this person may answer; empty for who only looks. `cancel` is the usual cancel. */
   choices: (RecoverChoice | 'cancel')[]
+  /** Whether this person may also write to the Bot, so a new try can carry their guidance. */
+  canGuide: boolean
 }
 
 /** A failed step a person skipped, or marked as done after checking it. */

@@ -16,7 +16,7 @@ import {
   setWorkflowEnabled,
 } from './management'
 import { presentRun, presentWorkflow } from './present'
-import { recover } from './recovery'
+import { mayGuide, recover } from './recovery'
 import { stoppedAutomations } from './repair/automation-resume'
 import {
   createBody,
@@ -91,7 +91,14 @@ export function createWorkflowRoutes(live: ProjectDeps, on: () => boolean) {
 
     return c.json({
       workflows: list.workflows.map(presentWorkflow),
-      runs: list.runs.map((row) => presentRun(row, now, viewer)),
+      runs: await Promise.all(
+        list.runs.map(async (row) =>
+          presentRun(row, now, {
+            ...viewer,
+            canGuide: viewer.canDecide && row.failure ? await mayGuide(row, who.userId) : false,
+          }),
+        ),
+      ),
     })
   })
   app.post('/:projectId/workflows', workflowOnly, project, createBody, async (c) => {

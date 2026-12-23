@@ -1,5 +1,7 @@
 // Workflows (MEP-1791): saves how a person chose to go on after a failed step, and what the apps
 // read about that failure.
+import { agentConversations } from '@/lib/agent/db'
+import { canReplyIn } from '@/lib/agent/devices/conversation-computer'
 import { AppError } from '@/lib/errors'
 
 import { getWorkflowRun } from './management'
@@ -15,6 +17,17 @@ export type RecoverAnswer = {
   /** The version of the run the person was looking at. */
   version: number
   guidance?: string
+}
+
+/**
+ * The guidance reaches the Bot as an instruction, and the Bot acts as the conversation's owner: only
+ * who may write in that conversation gives one.
+ */
+export async function mayGuide(run: WorkflowRun, userId: string): Promise<boolean> {
+  const { sessionId } = run.definitionSnapshot
+  const conversation = await agentConversations().findOne({ sessionId, teamId: run.teamId })
+
+  return conversation !== null && canReplyIn(conversation, userId)
 }
 
 /** One conditional write claims the choice, so a second one, or a repeated request, changes nothing. */
@@ -36,6 +49,13 @@ export async function recover(
   if (run.version !== answer.version)
     throw new AppError(409, 'conflict', 'The run changed; try again')
   const guidance = answer.guidance?.trim()
+
+  if (guidance && !(await mayGuide(run, userId)))
+    throw new AppError(
+      403,
+      'conversation_read_only',
+      'Only someone who can write to this Bot can guide it',
+    )
   const result = recoverRun(
     run,
     run.definitionSnapshot,
@@ -51,8 +71,10 @@ export async function recover(
   })
 }
 
+export type RunViewer = { userId: string; canDecide: boolean; canGuide?: boolean }
+
 /** What a viewer reads of a failed step, and which answers are theirs to give. */
-export function failureView(run: WorkflowRun, viewer: { userId: string; canDecide: boolean }) {
+export function failureView(run: WorkflowRun, viewer: RunViewer) {
   if (!run.failure) return null
   const hidden = isRepairPrivate(run, viewer.userId)
   const { stageKey, cause, said, at } = run.failure
@@ -67,5 +89,6 @@ export function failureView(run: WorkflowRun, viewer: { userId: string; canDecid
       ...(viewer.canDecide && !hidden ? (['retry', 'skip', 'confirm'] as const) : []),
       ...(viewer.canDecide ? (['cancel'] as const) : []),
     ],
+    canGuide: viewer.canDecide && !hidden && viewer.canGuide === true,
   }
 }
