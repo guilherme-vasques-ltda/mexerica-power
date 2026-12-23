@@ -1,7 +1,10 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { BATCH_END_MS, runActionBatch } from './background/action-batch'
 import {
   captureTabScreenshot,
   forgetCdpTab,
+  isUnreadPage,
+  leavesNoTrace,
   lockForAction,
   lookTab,
   performObservedAction,
@@ -43,11 +46,15 @@ import {
   X_MENTIONS_SCRIPT_ID,
 } from './shared/x-mentions'
 
+import type { StepReport } from './background/action-batch'
+import type { PageChanges } from './background/page-changes'
 import type { PageOverlayCommand } from './content/page-overlay'
 import type { PendingXMention } from './shared/x-mentions'
 import type {
   BackgroundMode,
+  BatchAction,
   BgToPanelMessage,
+  BrowserAction,
   DiagnosticsSnapshot,
   DriverMode,
   ExtensionCall,
@@ -82,6 +89,9 @@ const activeOverlayTabs = new Set<number>()
 const tabQueues = new Map<number, Promise<void>>()
 /** Tabs of the person with a step running now; the queue allows one step per tab. */
 const borrowedSteps = new Set<number>()
+/** Batches going on: a stop has to reach them between two steps, when nothing waits for it. */
+type RunningBatch = { sessionKey: string; stopped: boolean; receivedAt: number }
+const runningBatches = new Map<string, RunningBatch>()
 
 chrome.storage.local.setAccessLevel?.({ accessLevel: 'TRUSTED_CONTEXTS' }).catch(() => {})
 chrome.storage.session?.setAccessLevel?.({ accessLevel: 'TRUSTED_CONTEXTS' }).catch(() => {})
@@ -300,6 +310,12 @@ async function refreshBadges(): Promise<void> {
   await setToolbarBadge(panels.size > 0 ? 'connected' : 'idle')
 }
 
+function stopBatches(sessionKey?: string): void {
+  for (const batch of runningBatches.values()) {
+    if (sessionKey === undefined || batch.sessionKey === sessionKey) batch.stopped = true
+  }
+}
+
 function resolveWait(callId: string, approved: boolean, expectedTabId?: number): void {
   const pending = pendingWaits.get(callId)
 
@@ -313,6 +329,7 @@ function resolveWait(callId: string, approved: boolean, expectedTabId?: number):
  * Background tabs remain open and tracked in session storage so the user can inspect or resume.
  */
 async function stopSessionWork(sessionKey: string, primaryTabId: number | null): Promise<void> {
+  stopBatches(sessionKey)
   await ensureTabManagerHydrated()
   const waitTabIds = new Set<number>()
 
@@ -357,6 +374,7 @@ async function stopSessionWork(sessionKey: string, primaryTabId: number | null):
 }
 
 async function stopAllWork(): Promise<void> {
+  stopBatches()
   for (const pending of [...pendingWaits.values()]) {
     pending.settle(false)
   }
@@ -465,6 +483,7 @@ async function waitForUserDecision(args: {
   kind: 'approval' | 'handoff'
   title: string
   detail: string
+  maxMs?: number
 }): Promise<boolean> {
   const settings = await loadSettings()
 
@@ -478,7 +497,7 @@ async function waitForUserDecision(args: {
 
   const timer = setTimeout(() => {
     settle(false)
-  }, 170_000)
+  }, args.maxMs ?? 170_000)
 
   const settle = (value: boolean) => {
     if (settled) return
@@ -668,6 +687,134 @@ async function executeExtensionCall(
   })
 }
 
+type StepResult = { refused: ExtensionCallResult } | { changes?: PageChanges }
+
+/** One action on a page: the fixed lock and the person's mode first, then the action itself. */
+async function performStep(
+  entry: PanelEntry,
+  call: ExtensionCall,
+  tabId: number,
+  action: BrowserAction,
+  label?: string,
+  batch?: { progress: { sent: boolean; stopped: () => boolean }; maxWaitMs: number },
+): Promise<StepResult> {
+  if (entry.driverMode === 'read-only') {
+    return {
+      refused: { ok: false, code: 'read_only', error: 'Extension is in read-only mode.' },
+    }
+  }
+  const lock = await lockForAction(tabId, action)
+
+  if (entry.driverMode === 'ask' || lock) {
+    const step = label || `${action.kind}${action.url ? ` → ${action.url}` : ''}`
+    const approved = await waitForUserDecision({
+      entry,
+      callId: call.callId,
+      tabId,
+      kind: 'approval',
+      title: t('approvalTitle'),
+      detail: lock ? `${t(LOCK_TEXT[lock])} ${step}` : step,
+      ...(batch ? { maxMs: batch.maxWaitMs } : {}),
+    })
+
+    if (!approved) {
+      return {
+        refused: { ok: false, code: 'declined', error: 'User declined this browser action.' },
+      }
+    }
+  }
+  const outcome = await performObservedAction({
+    tabId,
+    action,
+    settle: call.params.settle,
+    ...(batch ? { progress: batch.progress } : {}),
+    onCursor:
+      tabId === entry.tabId
+        ? (x, y, press) => {
+            void sendOverlay(tabId, { mode: 'cursor', x, y, press })
+          }
+        : undefined,
+  })
+
+  if (outcome.sensitiveBlocked) {
+    return {
+      refused: {
+        ok: false,
+        code: 'sensitive_field',
+        error:
+          'Target is a sensitive field (password, card, or 2FA). Call op "handoff" so the user enters it safely.',
+      },
+    }
+  }
+  for (const opened of outcome.changes?.openedTabs ?? []) {
+    await adoptTab(entry.sessionKey, entry.sessionTitle, opened.tabId)
+  }
+  if (outcome.changes?.openedTabs) await pushSessionTabs(entry)
+
+  return outcome.changes ? { changes: outcome.changes } : {}
+}
+
+async function performBatch(
+  entry: PanelEntry,
+  call: ExtensionCall,
+  tabId: number,
+  actions: BatchAction[],
+): Promise<ExtensionCallResult> {
+  const running = runningBatches.get(call.callId)
+  const receivedAt = running?.receivedAt ?? 0
+  const stopped = () => running?.stopped !== false
+
+  const step = async (action: BatchAction): Promise<Omit<StepReport, 'index'>> => {
+    const progress = { sent: false, stopped }
+
+    try {
+      const { url } = await chrome.tabs.get(tabId)
+
+      if (url && !isWebUrl(url) && action.kind !== 'open' && action.kind !== 'navigate') {
+        return { status: 'failed', error: 'Chrome internal pages cannot be inspected.' }
+      }
+      const result = await performStep(entry, call, tabId, action, action.label, {
+        progress,
+        maxWaitMs: Math.max(0, receivedAt + BATCH_END_MS - Date.now()),
+      })
+
+      if ('refused' in result) {
+        return { status: 'refused', code: result.refused.code, error: result.refused.error }
+      }
+      if (result.changes) return { status: 'done', changes: result.changes }
+
+      return leavesNoTrace(action.kind)
+        ? { status: 'done' }
+        : { status: 'uncertain', error: 'It was sent, but the page could not be read after it.' }
+    } catch (error) {
+      return {
+        status: progress.sent ? 'uncertain' : 'failed',
+        error: (error instanceof Error ? error.message : String(error)).slice(0, 500),
+      }
+    }
+  }
+
+  const report = await runActionBatch({
+    actions,
+    step,
+    stopped,
+    receivedAt,
+    newPage: () => isUnreadPage(tabId),
+  })
+  // After a stop the tab was let go, and reading it would take it again.
+  const page = stopped() ? null : await lookTab(tabId).catch(() => null)
+  const shot =
+    page && call.params.includeScreenshot
+      ? await captureTabScreenshot(tabId).catch(() => undefined)
+      : undefined
+
+  return {
+    ok: true,
+    data: { tabId, background: tabId !== entry.tabId, ...report, ...(page ? { page } : {}) },
+    ...(shot ? { screenshotBase64: shot, screenshotMimeType: 'image/jpeg' as const } : {}),
+  }
+}
+
 async function runSerializedTabOp(
   entry: PanelEntry,
   call: ExtensionCall,
@@ -762,49 +909,9 @@ async function runSerializedTabOp(
       if (!params.action) {
         return { ok: false, code: 'unsupported', error: 'Missing action payload.' }
       }
-      const lock = await lockForAction(targetTabId, params.action)
+      const step = await performStep(entry, call, targetTabId, params.action, params.label)
 
-      if (entry.driverMode === 'ask' || lock) {
-        const step =
-          params.label ||
-          `${params.action.kind}${params.action.url ? ` → ${params.action.url}` : ''}`
-        const detail = lock ? `${t(LOCK_TEXT[lock])} ${step}` : step
-        const approved = await waitForUserDecision({
-          entry,
-          callId: call.callId,
-          tabId: targetTabId,
-          kind: 'approval',
-          title: t('approvalTitle'),
-          detail,
-        })
-
-        if (!approved) {
-          return { ok: false, code: 'declined', error: 'User declined this browser action.' }
-        }
-      }
-      const outcome = await performObservedAction({
-        tabId: targetTabId,
-        action: params.action,
-        settle: params.settle,
-        onCursor: isBackgroundTab
-          ? undefined
-          : (x, y, press) => {
-              void sendOverlay(targetTabId, { mode: 'cursor', x, y, press })
-            },
-      })
-
-      if (outcome.sensitiveBlocked) {
-        return {
-          ok: false,
-          code: 'sensitive_field',
-          error:
-            'Target is a sensitive field (password, card, or 2FA). Call op "handoff" so the user enters it safely.',
-        }
-      }
-      for (const opened of outcome.changes?.openedTabs ?? []) {
-        await adoptTab(entry.sessionKey, entry.sessionTitle, opened.tabId)
-      }
-      if (outcome.changes?.openedTabs) await pushSessionTabs(entry)
+      if ('refused' in step) return step.refused
       const snapshot = await lookTab(targetTabId)
       const screenshotBase64 = params.includeScreenshot
         ? await captureTabScreenshot(targetTabId)
@@ -815,13 +922,21 @@ async function runSerializedTabOp(
         data: {
           tabId: targetTabId,
           background: isBackgroundTab,
-          ...(outcome.changes ? { changes: outcome.changes } : {}),
+          ...(step.changes ? { changes: step.changes } : {}),
           ...snapshot,
         },
         ...(screenshotBase64
           ? { screenshotBase64, screenshotMimeType: 'image/jpeg' as const }
           : {}),
       }
+    }
+
+    if (op === 'act_batch') {
+      if (!params.actions?.length) {
+        return { ok: false, code: 'unsupported', error: 'Missing actions payload.' }
+      }
+
+      return await performBatch(entry, call, targetTabId, params.actions)
     }
 
     return { ok: false, code: 'unsupported', error: `Unknown op: ${String(op)}` }
@@ -900,13 +1015,28 @@ chrome.runtime.onConnect.addListener((port) => {
       return
     }
     if (msg.type === 'execute-call') {
-      void executeExtensionCall(entry, msg.call).then((result) => {
-        postToPanel(entry, { type: 'call-result', callId: msg.call.callId, result })
-      })
+      const { callId, op } = msg.call
+
+      // Known from its arrival, so a stop also reaches a batch still waiting for its tab.
+      if (op === 'act_batch') {
+        runningBatches.set(callId, {
+          sessionKey: entry.sessionKey,
+          stopped: false,
+          receivedAt: Date.now(),
+        })
+      }
+      void executeExtensionCall(entry, msg.call)
+        .finally(() => runningBatches.delete(callId))
+        .then((result) => {
+          postToPanel(entry, { type: 'call-result', callId, result })
+        })
 
       return
     }
     if (msg.type === 'cancel-call') {
+      const batch = runningBatches.get(msg.callId)
+
+      if (batch) batch.stopped = true
       resolveWait(msg.callId, false)
 
       return

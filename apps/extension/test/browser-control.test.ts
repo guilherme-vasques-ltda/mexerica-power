@@ -7,7 +7,12 @@ import { join, resolve } from 'node:path'
 import type { ChildProcess } from 'node:child_process'
 import type { Readable, Writable } from 'node:stream'
 import type { PageChanges } from '../src/background/page-changes'
-import type { BrowserAction, ExtensionCallResult, ExtensionOp } from '../src/shared/protocol'
+import type {
+  BatchAction,
+  BrowserAction,
+  ExtensionCallResult,
+  ExtensionOp,
+} from '../src/shared/protocol'
 
 const extRoot = resolve(import.meta.dir, '..')
 const chromePath = ['chromium', 'google-chrome', 'google-chrome-stable']
@@ -57,6 +62,7 @@ type Snapshot = {
   tabId: number
   url: string
   elements: { ref: string; text: string }[]
+  textExcerpt: string
   changes?: PageChanges
 }
 
@@ -319,6 +325,106 @@ describe.skipIf(!chromePath)('the extension working in this Chrome', () => {
     expect(changesOf(await act('Save'))).toEqual({ appeared: ['Saved'] })
     expect(changesOf(await act('Slow'))).toEqual({ appeared: ['Late'], disappeared: ['Saved'] })
     expect(changesOf(await act('Idle'))).toEqual({ nothingChanged: true })
+  }, 20_000)
+
+  type Batch = {
+    status: string
+    reason?: string
+    steps: { index: number; status: string; code?: string; error?: string; changes?: PageChanges }[]
+    page?: Snapshot
+  }
+  /** Reads the page once and sends every step at once, each target by its label. */
+  const batch = async (steps: [string | null, Partial<BatchAction>][], tabId = back) => {
+    const { elements } = await look(tabId)
+    const actions = steps.map(([label, action]) => ({
+      kind: 'click',
+      ...(label === null
+        ? {}
+        : { target: { ref: elements.find(({ text }) => text.startsWith(label))!.ref } }),
+      ...action,
+    }))
+    const result = await call('act_batch', { tabId, actions })
+
+    expect(result.ok).toBe(true)
+
+    return result.data as Batch
+  }
+
+  test('a batch fills and sends a form in a tab behind and reads the page it led to', async () => {
+    await fresh()
+    const sent = await batch([
+      ['Name', { kind: 'fill', text: 'Ana' }],
+      ['City', { kind: 'fill', text: 'Recife' }],
+      ['Send', {}],
+    ])
+
+    expect(sent.status).toBe('done')
+    expect(sent.steps.map(({ status }) => status)).toEqual(['done', 'done', 'done'])
+    expect(sent.steps[0]!.changes).toEqual({ field: 'Ana' })
+    expect(sent.steps[2]!.changes?.url?.to).toContain('/sent?name=Ana&city=Recife')
+    expect(sent.page?.url).toContain('/sent')
+    expect(await activeTab()).toBe(front)
+  }, 20_000)
+
+  test('a batch ends where a step led to another page, without guessing the next target', async () => {
+    await fresh()
+    const left = await batch([
+      ['Send', {}],
+      ['Save', {}],
+      [null, { kind: 'press', key: 'Enter' }],
+    ])
+
+    expect(left).toMatchObject({ status: 'stopped', reason: 'new_page', steps: [{ index: 0 }] })
+    expect(left.steps).toHaveLength(1)
+    expect(left.page?.url).toContain('/sent')
+  }, 20_000)
+
+  test('a batch ends at the step that fails and leaves the rest undone', async () => {
+    await fresh()
+    const failed = await batch([
+      ['Below', {}],
+      ['Save', {}],
+    ])
+
+    expect(failed).toMatchObject({ status: 'stopped', steps: [{ status: 'failed' }] })
+    expect(failed.steps).toHaveLength(1)
+    expect(failed.page?.textExcerpt).not.toContain('Saved')
+  }, 20_000)
+
+  test('payments and passwords wait for the person inside a batch too', async () => {
+    await fresh()
+    await inExtension('asked.length = 0; answer = false')
+    const paying = await batch([
+      ['Save', {}],
+      ['Pay now', { label: 'Pay the order' }],
+      ['Slow', {}],
+    ])
+
+    expect(paying.status).toBe('stopped')
+    expect(paying.steps.map(({ status }) => status)).toEqual(['done', 'refused'])
+    expect(paying.steps[1]!.code).toBe('declined')
+    expect((await inExtension<string[]>('return asked'))[0]).toContain('Pay the order')
+    const typing = await batch([['[SENSITIVE FIELD]', { kind: 'fill', text: 'x' }]])
+
+    expect(typing.steps).toMatchObject([{ status: 'refused', code: 'sensitive_field' }])
+    await inExtension('answer = true')
+  }, 20_000)
+
+  test('a stop reaches a batch between its steps', async () => {
+    await fresh()
+    const running = batch([
+      [null, { kind: 'wait', ms: 1500 }],
+      ['Save', {}],
+    ])
+
+    await Bun.sleep(700)
+    await inExtension(`port.postMessage({ type: 'stop-session' })`)
+    const stopped = await running
+
+    expect(stopped).toMatchObject({ status: 'stopped', reason: 'person' })
+    expect(stopped.page).toBeUndefined()
+    expect(await attachedTabs()).not.toContain(back)
+    expect((await look(back)).textExcerpt).not.toContain('Saved')
   }, 20_000)
 
   test('a page confirmation never holds the work', async () => {

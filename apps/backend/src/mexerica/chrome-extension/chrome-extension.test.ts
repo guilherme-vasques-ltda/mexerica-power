@@ -214,6 +214,62 @@ describe('chrome extension hub & tool', () => {
     expect((await handler({ op: 'list_downloads' })).isError).toBe(true)
   })
 
+  test('sends a batch whole, by refs only, and says so when the extension is older', async () => {
+    registerExtensionLink(USER_A, {
+      linkId: LINK_1,
+      teamId: TEAM_1,
+      driverMode: 'auto',
+      backgroundMode: 'tab-group',
+    })
+    const actions = [
+      { kind: 'fill', target: { ref: 'e1' }, text: 'Ana' },
+      { kind: 'click', target: { ref: 'e2' }, label: 'Enviar o formulário' },
+    ]
+    const report = { status: 'done', steps: [{ index: 0, status: 'done' }] }
+    const received: ExtensionServerEvent[] = []
+    let older = false
+
+    attachExtensionStream(USER_A, LINK_1, {
+      send: (event) => {
+        if (event.type !== 'call') return
+        received.push(event)
+        resolveExtensionCallResult(
+          USER_A,
+          LINK_1,
+          event.callId,
+          older
+            ? { ok: false, code: 'unsupported', error: 'Unknown op: act_batch' }
+            : { ok: true, data: report },
+        )
+      },
+      close: () => {},
+    })
+    const handler = chromeExtensionToolModule(buildCtx()).handlers(buildCtx()).chrome_extension!
+
+    expect((await handler({ op: 'act_batch', tabId: 7, actions })).structuredContent).toEqual({
+      ok: true,
+      op: 'act_batch',
+      data: report,
+    })
+    expect(received).toMatchObject([{ op: 'act_batch', params: { tabId: 7, actions } }])
+
+    for (const wrong of [
+      undefined,
+      [],
+      Array(21).fill(actions[0]),
+      [{ kind: 'click', target: { x: 1, y: 1 } }],
+    ]) {
+      expect((await handler({ op: 'act_batch', actions: wrong })).isError).toBe(true)
+    }
+    expect(received).toHaveLength(1)
+
+    older = true
+    const refused = await handler({ op: 'act_batch', actions })
+
+    expect(refused.isError).toBe(true)
+    expect((refused.content[0] as { text: string }).text).toContain('one at a time')
+  })
+
   test('cancels in-flight calls immediately when the side panel disconnects', async () => {
     registerExtensionLink(USER_A, {
       linkId: LINK_1,

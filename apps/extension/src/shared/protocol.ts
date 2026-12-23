@@ -8,6 +8,7 @@ export type ExtensionOp =
   | 'look'
   | 'capture'
   | 'act'
+  | 'act_batch'
   | 'open_background'
   | 'list_tabs'
   | 'focus_tab'
@@ -46,6 +47,9 @@ export type BrowserAction = {
   dialog?: 'accept' | 'dismiss'
 }
 
+/** One step of a batch. `label` says it in the person's words, for the card that asks them. */
+export type BatchAction = BrowserAction & { label?: string }
+
 export type ExtensionCall = {
   callId: string
   sessionId: string
@@ -55,6 +59,7 @@ export type ExtensionCall = {
     tabId?: number
     url?: string
     action?: BrowserAction
+    actions?: BatchAction[]
     settle?: boolean
     includeScreenshot?: boolean
     filter?: string

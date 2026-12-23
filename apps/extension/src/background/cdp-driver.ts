@@ -183,6 +183,11 @@ export async function lookTab(tabId: number): Promise<TabSnapshot> {
   return evalInIsolated<TabSnapshot>(tabId, SNAPSHOT_SCRIPT)
 }
 
+/** Whether the last reading was of another document, so its refs no longer name anything. */
+export async function isUnreadPage(tabId: number): Promise<boolean> {
+  return evalInIsolated<boolean>(tabId, '!globalThis.__mexericaRefs').catch(() => true)
+}
+
 export async function captureTabScreenshot(tabId: number): Promise<string> {
   await ensureWatched(tabId)
   const first = await sendCdp<{ data: string }>(tabId, 'Page.captureScreenshot', {
@@ -352,6 +357,9 @@ const DOWNLOAD_WAIT_MS = 10_000
 const WRITES_FIELD = new Set<BrowserAction['kind']>(['fill', 'type', 'select'])
 const UNOBSERVED = new Set<BrowserAction['kind']>(['hover', 'scroll', 'wait'])
 
+/** Steps that never show a change, so having none to report says nothing about them. */
+export const leavesNoTrace = (kind: BrowserAction['kind']) => UNOBSERVED.has(kind)
+
 /** Runs an action and says what it changed on the page, so no second reading is needed to know. */
 export async function performObservedAction(
   args: Parameters<typeof performTabAction>[0],
@@ -429,13 +437,21 @@ export async function performTabAction(args: {
   action: BrowserAction
   settle?: boolean
   onCursor?: (x: number, y: number, press?: boolean) => void
+  /** `sent` turns true right before the page can feel the step; a stop until then keeps it in. */
+  progress?: { sent: boolean; stopped: () => boolean }
 }): Promise<{ sensitiveBlocked?: boolean }> {
   const { tabId, action } = args
+  const sending = () => {
+    if (!args.progress) return
+    if (args.progress.stopped()) throw new Error('Stopped by the person.')
+    args.progress.sent = true
+  }
 
   await ensureWatched(tabId)
 
   if (action.kind === 'open' || action.kind === 'navigate') {
     if (!action.url || !isWebUrl(action.url)) throw new Error('Valid http(s) url is required')
+    sending()
     await chrome.tabs.update(tabId, { url: action.url })
     await waitForSettle(tabId, 5000)
 
@@ -443,6 +459,7 @@ export async function performTabAction(args: {
   }
 
   if (action.kind === 'back') {
+    sending()
     await chrome.tabs.goBack(tabId)
     await waitForSettle(tabId, 3500)
 
@@ -461,6 +478,7 @@ export async function performTabAction(args: {
     const dy =
       action.direction === 'up' ? -px : action.direction === 'down' || !action.direction ? px : 0
 
+    sending()
     await sendCdp(tabId, 'Input.dispatchMouseEvent', {
       type: 'mouseWheel',
       x: 400,
@@ -474,6 +492,7 @@ export async function performTabAction(args: {
   }
 
   if (action.kind === 'press') {
+    sending()
     await pressKey(tabId, action.key ?? 'Enter')
     if (args.settle) await waitForSettle(tabId)
 
@@ -482,6 +501,7 @@ export async function performTabAction(args: {
 
   if (action.kind === 'select') {
     if (!action.target || !('ref' in action.target)) throw new Error('select requires a target ref')
+    sending()
     const ok = await evalInIsolated<boolean>(
       tabId,
       `(() => {
@@ -494,7 +514,10 @@ export async function performTabAction(args: {
       })()`,
     )
 
-    if (!ok) throw new Error('Could not select option on target element')
+    if (!ok) {
+      if (args.progress) args.progress.sent = false
+      throw new Error('Could not select option on target element')
+    }
     if (args.settle) await waitForSettle(tabId)
 
     return {}
@@ -510,6 +533,7 @@ export async function performTabAction(args: {
     const pt = await resolveTargetPoint(tabId, action.target)
 
     args.onCursor?.(pt.x, pt.y, false)
+    sending()
     await sendCdp(tabId, 'Input.dispatchMouseEvent', { type: 'mouseMoved', x: pt.x, y: pt.y })
     if (action.kind !== 'hover') {
       const button = action.kind === 'right_click' ? 'right' : 'left'
@@ -543,6 +567,7 @@ export async function performTabAction(args: {
 
       if (pt.sensitive) return { sensitiveBlocked: true }
       args.onCursor?.(pt.x, pt.y, true)
+      sending()
       await sendCdp(tabId, 'Input.dispatchMouseEvent', {
         type: 'mousePressed',
         x: pt.x,
@@ -571,6 +596,7 @@ export async function performTabAction(args: {
     }
     if (!action.target && (await focusIsSensitive(tabId))) return { sensitiveBlocked: true }
     if (action.text) {
+      sending()
       await sendCdp(tabId, 'Input.insertText', { text: action.text })
     }
     if (args.settle) await waitForSettle(tabId, 2000)
