@@ -797,7 +797,6 @@ describe('reserved Bots (MEP-1574)', () => {
         },
         {
           turnRead: async () => afterRead,
-          held: async () => false,
           bridge: {
             getSessionBypass: async () => true,
             registerWait: async (args) => {
