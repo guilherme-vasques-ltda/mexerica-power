@@ -26,7 +26,7 @@ import { longDate, subjectText } from './format'
 import { MessageFrame } from './MessageFrame'
 import { personName } from './model'
 import { AccountDot, ListSkeleton } from './parts'
-import { useMailMessage } from './queries'
+import { isGmail, useMailMessage } from './queries'
 
 import type { Answers } from './answers'
 import type { MailScope } from './client'
@@ -168,9 +168,9 @@ export function Reader({
   onAct: (action: MessageAction) => void
   onShowImages: () => void
 }) {
-  const query = useMailMessage(scope, open, open.images)
-  const message = query.data?.id === open.id ? query.data : undefined
   const account = accounts.find((item) => item.id === open.accountId)
+  const query = useMailMessage(scope, open, open.images, isGmail(account))
+  const message = query.data?.id === open.id ? query.data : undefined
   const back = (
     <Button
       size="sm"

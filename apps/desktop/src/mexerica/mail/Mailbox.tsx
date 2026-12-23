@@ -17,7 +17,14 @@ import { MailNav, MailPlaceSelect } from './MailNav'
 import { MessageList } from './MessageList'
 import { messageKey } from './model'
 import { ListSkeleton } from './parts'
-import { mailKeys, useMailAccounts, useMailDrafts, useMailFolders, useMailState } from './queries'
+import {
+  isGmail,
+  mailKeys,
+  useMailAccounts,
+  useMailDrafts,
+  useMailFolders,
+  useMailState,
+} from './queries'
 import { Reader } from './Reader'
 import { useMailActions } from './use-mail-actions'
 
@@ -114,7 +121,8 @@ function Reading({
   const state = useMailState(scope)
   const place = placeFor(chosen, accounts)
   const accountId = place.kind === 'folder' ? place.accountId : undefined
-  const folders = useMailFolders(scope, accountId)
+  const account = accounts.find((item) => item.id === accountId)
+  const folders = useMailFolders(scope, account)
   const inbox = folders.data?.find((folder) => folder.role === 'inbox')?.path ?? 'INBOX'
   const folder = place.kind === 'folder' ? (place.folder ?? inbox) : undefined
   const role = folders.data?.find((item) => item.path === folder)?.role
@@ -195,7 +203,11 @@ function Reading({
             place={
               place.kind === 'all'
                 ? { all: accounts }
-                : { accountId: place.accountId, folder: folder ?? inbox }
+                : {
+                    accountId: place.accountId,
+                    folder: folder ?? inbox,
+                    gmail: isGmail(account),
+                  }
             }
             accounts={accounts}
             showRecipients={role === 'sent' || role === 'drafts'}

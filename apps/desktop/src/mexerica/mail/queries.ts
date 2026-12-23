@@ -33,6 +33,25 @@ export const mailKeys = {
 /** Refreshing keeps a large mailbox quiet: on focus, and every two minutes while in view. */
 const LIST_REFRESH_MS = 120_000
 
+/**
+ * A connected Gmail pays one external request per message listed, so what was read from it stays in
+ * memory and is only read again when the person asks: a refresh, an action or a place not yet open.
+ */
+const GMAIL_KEPT = {
+  staleTime: Infinity,
+  refetchInterval: false,
+  // A failed read leaves a query stale, so these are off and not only left to staleTime.
+  refetchOnWindowFocus: false,
+  refetchOnReconnect: false,
+} as const
+/** How long a Gmail list still answers after it left the screen. */
+const GMAIL_MEMORY_MS = 30 * 60_000
+
+export const isGmail = (account: MailAccount | undefined) => account?.provider === 'gmail'
+
+const listPolicy = (gmail: boolean) =>
+  gmail ? { ...GMAIL_KEPT, gcTime: GMAIL_MEMORY_MS } : { refetchInterval: LIST_REFRESH_MS }
+
 export function useMailState(scope: MailScope, enabled = true) {
   return useQuery(
     {
@@ -64,13 +83,15 @@ export function useGmailChoices(scope: MailScope) {
   )
 }
 
-export function useMailFolders(scope: MailScope, accountId: string | undefined) {
+export function useMailFolders(scope: MailScope, account: MailAccount | undefined) {
+  const accountId = account?.id ?? ''
+
   return useQuery(
     {
-      queryKey: mailKeys.folders(scope, accountId ?? ''),
-      queryFn: () => mailClient(scope).folders(accountId ?? ''),
+      queryKey: mailKeys.folders(scope, accountId),
+      queryFn: () => mailClient(scope).folders(accountId),
       enabled: Boolean(accountId),
-      refetchInterval: LIST_REFRESH_MS,
+      ...listPolicy(isGmail(account)),
     },
     queryClient,
   )
@@ -87,18 +108,20 @@ export function useMailMessage(
   scope: MailScope,
   open: { accountId: string; id: string },
   images: boolean,
+  gmail: boolean,
 ) {
   return useQuery(
     {
       queryKey: mailKeys.message(scope, open.accountId, open.id, images),
       queryFn: () => mailClient(scope).message(open.accountId, open.id, images || undefined),
-      staleTime: 5 * 60_000,
+      ...(gmail ? GMAIL_KEPT : { staleTime: 5 * 60_000 }),
     },
     queryClient,
   )
 }
 
-export type MailPlace = { accountId: string; folder: string } | { all: MailAccount[] }
+export type MailPlace =
+  { accountId: string; folder: string; gmail: boolean } | { all: MailAccount[] }
 
 /** Cursors of the accounts that still have older messages. */
 type Cursors = Record<string, string | null>
@@ -132,6 +155,9 @@ async function readPage(
               await queryClient.query({
                 queryKey: mailKeys.folders(scope, accountId),
                 queryFn: () => client.folders(accountId),
+                ...(isGmail(place.all.find((account) => account.id === accountId))
+                  ? { staleTime: Infinity, gcTime: GMAIL_MEMORY_MS }
+                  : {}),
               }),
             )
           : place.folder
@@ -175,7 +201,8 @@ export function useMailList(scope: MailScope, place: MailPlace, q: string) {
 
         return Object.values(latest).some(Boolean) ? latest : undefined
       },
-      refetchInterval: LIST_REFRESH_MS,
+      // The merged view is one list, so one Gmail account in it is enough to keep all of it.
+      ...listPolicy('all' in place ? place.all.some(isGmail) : place.gmail),
     },
     queryClient,
   )

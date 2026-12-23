@@ -206,6 +206,23 @@ test('folders are the ones Gmail shows', async () => {
   expect(folders[0]).toMatchObject({ role: 'inbox', unread: 3 })
 })
 
+// The app's side of these counts is in apps/desktop/src/mexerica/mail/refresh.test.tsx.
+test('a list costs one request per message listed, and opening one costs more', async () => {
+  gmail.state.messages = Array.from({ length: 30 }, (_, index) =>
+    gmailMessage((index + 1).toString(16), `Subject ${index + 1}.`),
+  )
+  const spent = async (work: () => Promise<unknown>) => {
+    gmail.state.asked.length = 0
+    await work()
+
+    return gmail.state.asked.length
+  }
+
+  expect(await spent(() => service.folders(scope, accountId))).toBe(2)
+  expect(await spent(() => page())).toBe(26)
+  expect(await spent(() => service.message(scope, accountId, '1', false))).toBeGreaterThan(0)
+})
+
 test('pages follow one another and search is Gmail own', async () => {
   gmail.state.messages = Array.from({ length: 30 }, (_, index) =>
     gmailMessage((index + 1).toString(16), `Subject ${index + 1}.`),
