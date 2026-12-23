@@ -39,7 +39,12 @@ export function useDriveBrowser(teamId: string, userId: string, enabled = true) 
   )
 
   return {
-    available: inScope && check.isFetchedAfterMount && !check.isError && check.data === true,
+    // A check that only failed to arrive takes nothing away: a document may be open for editing.
+    available:
+      inScope &&
+      check.isFetchedAfterMount &&
+      check.data === true &&
+      !driveAccessRejected(check.error),
     loading: inScope && (check.isPending || (check.isFetching && !check.isFetchedAfterMount)),
     denied: check.data === true && (!inScope || driveAccessRejected(check.error)),
     refetch: check.refetch,

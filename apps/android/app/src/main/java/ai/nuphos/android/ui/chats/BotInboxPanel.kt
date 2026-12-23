@@ -239,7 +239,8 @@ internal fun BotInboxPanel(session: ChannelSession, tasks: List<AgentConversatio
                                     onForm = { body -> if (allowed()) session.answer(question, body, answers) },
                                     showsFrom = question.sessionId != session.questionsBotId, onLink = onLink,
                                     failure = session.answerFailure(question), onConnect = { connect(question) }, answersInPlace = true, lettered = true,
-                                    onDismiss = { if (allowed()) session.dismiss(question, answers) })
+                                    onDismiss = { if (allowed()) session.dismiss(question, answers) },
+                                    questions = session.open, allowed = allowed)
                             } }
                         }
                     }

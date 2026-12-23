@@ -10,6 +10,7 @@
     <string name="mexerica_official_mcp_reconnect">もう一度サインイン</string>
     <string name="mexerica_official_mcp_connected_line">接続済み · 自分のみ</string>
     <string name="mexerica_official_mcp_reconnect_line">引き続き使うには再度サインインしてください</string>
+    <string name="mexerica_official_mcp_on_computer">このアカウントは、パソコンの Mexerica で接続してください。</string>
     <string name="mexerica_official_mcp_closing">切断しています…</string>
     <string name="mexerica_official_mcp_own_sign_in">サービス自身のページでサインインします。Mexerica がパスワードを見ることはなく、接続はあなただけのものです。</string>
     <string name="mexerica_official_mcp_broad_title">広範な権限</string>

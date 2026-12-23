@@ -24,7 +24,9 @@ async function request<T>(teamId: string, op: DriveOperation): Promise<T> {
   return response.value as T
 }
 
-async function driveFlag(name: 'botStorageDocuments' | 'driveMove' | 'driveOwnPlace') {
+async function driveFlag(
+  name: 'botStorageDocuments' | 'driveMove' | 'driveOwnPlace' | 'driveFolders',
+) {
   try {
     const flags = await request<Record<string, unknown>>('', { kind: 'capabilities' })
 
@@ -44,6 +46,11 @@ export function driveMoveEnabled() {
 /** Whether the server keeps documents only in their payer's own place and says where (MEP-427). */
 export function driveOwnPlace() {
   return driveFlag('driveOwnPlace')
+}
+
+/** Whether the server keeps empty folders and renames or deletes one whole (MEP-1805). */
+export function driveFoldersEnabled() {
+  return driveFlag('driveFolders')
 }
 
 export async function driveHosts(teamId: string) {
@@ -106,6 +113,27 @@ export async function listDriveFiles(
   return parseFileListing(
     await request(teamId, { kind: browseOnly ? 'browserFiles' : 'files', target, folder }),
   )
+}
+export async function listDriveTrash(teamId: string, target: DriveTarget) {
+  return parseFileListing(await request(teamId, { kind: 'trash', target }))
+}
+/** One change to a file or a folder; the answer is only that it was done. */
+export async function changeDrive(
+  teamId: string,
+  op: Extract<
+    DriveOperation,
+    {
+      kind:
+        | 'changeFile'
+        | 'trashFile'
+        | 'restoreFile'
+        | 'createFolder'
+        | 'renameFolder'
+        | 'deleteFolder'
+    }
+  >,
+) {
+  await request(teamId, op)
 }
 export function downloadDriveFile(teamId: string, target: DriveTarget, file: StoredFile) {
   return request<boolean>(teamId, {

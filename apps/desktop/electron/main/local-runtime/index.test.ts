@@ -78,6 +78,14 @@ const boundaries: Record<string, Record<string, unknown>> = {
   '../../mexerica/checkpoints/electron.ts': {
     turnCheckpoints: { wrap: (connect: unknown) => connect },
   },
+  '../../mexerica/terminal-key/electron.ts': {
+    terminalKey: {
+      steps: (inner: object) => inner,
+      wrapConnect: (connect: unknown) => connect,
+      probe: noop,
+      close: noop,
+    },
+  },
   '../../mexerica/engine-updates-electron.ts': {
     startEngineUpdates: noop,
     stopEngineUpdates: noop,

@@ -1,6 +1,8 @@
 // Original clean-room implementation for Mexerica (MEP-898).
 import { db } from '@/lib/db'
 
+import { eraseAccountTexts } from '../search/forget-texts'
+
 import { sameTeam } from './sign-in-erasure'
 
 import type { TeamDataEntry } from './registry'
@@ -27,6 +29,7 @@ export const SEARCH_TEAM_DATA: TeamDataEntry[] = [
     why: 'Derived search text extracted from attachments',
     eraseTeam: (teamId) =>
       collection('mexerica_attachment_texts').deleteMany({ teamId: sameTeam(teamId) }),
+    eraseAccount: eraseAccountTexts,
   },
   {
     collection: 'mexerica_search_backfill_state',
