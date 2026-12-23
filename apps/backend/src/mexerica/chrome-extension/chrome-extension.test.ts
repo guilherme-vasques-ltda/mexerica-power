@@ -7,14 +7,13 @@ import { errorHandler } from '@/lib/errors'
 import { useIdentity } from '@/lib/test/doubles/identity'
 import { limitRequestBody } from '@/mexerica/request-body-limit'
 
+import { callChrome, clearHoldsForTests, holdChrome, releaseChrome } from './hold'
 import {
   attachExtensionStream,
   clearExtensionHubForTests,
   dispatchExtensionCall,
   hasActiveExtensionLink,
-  holdExtensionWork,
   registerExtensionLink,
-  releaseExtensionWork,
   resolveExtensionCallResult,
   unregisterExtensionLink,
 } from './hub'
@@ -52,6 +51,7 @@ useIdentity({
 })
 
 afterEach(() => {
+  clearHoldsForTests()
   clearExtensionHubForTests()
 })
 
@@ -401,8 +401,9 @@ describe('the pause of Skyberga in Chrome', () => {
 
     return attachExtensionStream(USER_A, LINK_1, { send, close: () => {} })!
   }
+  const work = (sessionId: string) => ({ userId: USER_A, teamId: TEAM_1, sessionId })
   const act = (sessionId = 'sess-1') =>
-    dispatchExtensionCall({
+    callChrome({
       userId: USER_A,
       teamId: TEAM_1,
       sessionId,
@@ -428,7 +429,7 @@ describe('the pause of Skyberga in Chrome', () => {
     })
     const running = act()
 
-    expect(await holdExtensionWork(USER_A, TEAM_1, 'sess-1')).toBe(true)
+    expect(await holdChrome(work('sess-1'))).toBe(true)
     expect(await running).toMatchObject({ ok: true, data: { status: 'stopped' } })
     expect(events).toEqual(['connected', 'call', 'cancel'])
 
@@ -437,7 +438,7 @@ describe('the pause of Skyberga in Chrome', () => {
     void act('sess-2')
     expect(events).toHaveLength(4)
 
-    releaseExtensionWork(USER_A, TEAM_1, 'sess-1')
+    releaseChrome(work('sess-1'))
     void act()
     expect(events).toHaveLength(5)
   })
@@ -446,11 +447,11 @@ describe('the pause of Skyberga in Chrome', () => {
     const detach = connect(() => {})
     const running = act()
 
-    expect(await holdExtensionWork(USER_A, TEAM_1, 'sess-1', 20)).toBe(false)
+    expect(await holdChrome(work('sess-1'), 20)).toBe(false)
     detach()
     expect(await running).toMatchObject({ ok: false, code: 'stopped' })
-    expect(await holdExtensionWork(USER_A, TEAM_1, 'sess-1', 20)).toBe(false)
-    expect(await holdExtensionWork(USER_A, TEAM_1, 'sess-2', 20)).toBe(true)
+    expect(await holdChrome(work('sess-1'), 20)).toBe(false)
+    expect(await holdChrome(work('sess-2'), 20)).toBe(true)
   })
 
   test('the route holds only the work of who asks', async () => {
@@ -474,7 +475,8 @@ describe('the pause of Skyberga in Chrome', () => {
     expect(await hold('token-b', true)).toEqual({ held: true, stopped: true })
     void act()
     expect(calls).toBe(1)
-    releaseExtensionWork(USER_A, TEAM_1, 'sess-1')
+    releaseChrome(work('sess-1'))
+    clearHoldsForTests()
     clearExtensionHubForTests()
     connect((event) => {
       if (event.type === 'call') calls++

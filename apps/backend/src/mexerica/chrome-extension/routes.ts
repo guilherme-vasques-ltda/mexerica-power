@@ -8,12 +8,11 @@ import { getTeamMembership } from '@/lib/identity'
 import { zv } from '@/lib/validate'
 import * as authMiddleware from '@/middleware/auth'
 
+import { holdChrome, releaseChrome } from './hold'
 import {
   attachExtensionStream,
-  holdExtensionWork,
   listExtensionLinks,
   registerExtensionLink,
-  releaseExtensionWork,
   resolveExtensionCallResult,
   touchExtensionLink,
   unregisterExtensionLink,
@@ -70,16 +69,16 @@ export function createChromeExtensionRoutes() {
 
   // The pause of Skyberga on the person's computer reaches the work in their Chrome through here.
   routes.put('/hold', zv('json', holdSchema), async (c) => {
-    const userId = c.get('userId')
     const { teamId, conversationId, held } = c.req.valid('json')
+    const work = { userId: c.get('userId'), teamId, sessionId: conversationId }
 
     if (!held) {
-      releaseExtensionWork(userId, teamId, conversationId)
+      releaseChrome(work)
 
       return c.json({ held })
     }
 
-    return c.json({ held, stopped: await holdExtensionWork(userId, teamId, conversationId) })
+    return c.json({ held, stopped: await holdChrome(work) })
   })
 
   routes.get('/links/:linkId/events', zv('param', linkIdParam), (c) => {
