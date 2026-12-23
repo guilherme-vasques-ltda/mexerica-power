@@ -122,7 +122,9 @@ struct RemoteImage<Content: View>: View {
             }
             phase = .empty
             do {
+                provaTrace("fetch \(url.lastPathComponent)")
                 let data = try await OriginHostGuard.data(from: url, allowing: redirects)
+                provaTrace("fetched \(url.lastPathComponent) \(data.count) svg=\(SvgImage.isSvg(data))")
                 // Decode off the main actor so scrolling long lists does not hitch on each cell.
                 let image: UIImage
                 if SvgImage.isSvg(data) {
@@ -134,8 +136,10 @@ struct RemoteImage<Content: View>: View {
                     }.value
                 }
                 RemoteImageCache.shared.setObject(image, forKey: url as NSURL)
+                provaTrace("drawn \(url.lastPathComponent) cancelled=\(Task.isCancelled)")
                 if !Task.isCancelled { phase = .success(Image(uiImage: image)) }
             } catch {
+                provaTrace("failed \(url.lastPathComponent) cancelled=\(Task.isCancelled) \((error as NSError).domain) \((error as NSError).code)")
                 if !Task.isCancelled { phase = .failure(error) }
             }
         }

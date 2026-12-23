@@ -52,21 +52,36 @@ final class CatalogLogoToneUITests: XCTestCase {
         shot("logo-tone-light")
     }
 
-    func testLight1() throws { try testALightLogoHasABlackBackgroundOnLightOnly() }
-    func testLight2() throws { try testALightLogoHasABlackBackgroundOnLightOnly() }
-    func testLight3() throws { try testALightLogoHasABlackBackgroundOnLightOnly() }
-    func testLight4() throws { try testALightLogoHasABlackBackgroundOnLightOnly() }
-    func testLight5() throws { try testALightLogoHasABlackBackgroundOnLightOnly() }
-    func testLight6() throws { try testALightLogoHasABlackBackgroundOnLightOnly() }
-    func testLight7() throws { try testALightLogoHasABlackBackgroundOnLightOnly() }
-    func testLight8() throws { try testALightLogoHasABlackBackgroundOnLightOnly() }
+    func testLight01() throws { try testALightLogoHasABlackBackgroundOnLightOnly() }
+    func testLight02() throws { try testALightLogoHasABlackBackgroundOnLightOnly() }
+    func testLight03() throws { try testALightLogoHasABlackBackgroundOnLightOnly() }
+    func testLight04() throws { try testALightLogoHasABlackBackgroundOnLightOnly() }
+    func testLight05() throws { try testALightLogoHasABlackBackgroundOnLightOnly() }
+    func testLight06() throws { try testALightLogoHasABlackBackgroundOnLightOnly() }
+    func testLight07() throws { try testALightLogoHasABlackBackgroundOnLightOnly() }
+    func testLight08() throws { try testALightLogoHasABlackBackgroundOnLightOnly() }
+    func testLight09() throws { try testALightLogoHasABlackBackgroundOnLightOnly() }
+    func testLight10() throws { try testALightLogoHasABlackBackgroundOnLightOnly() }
+    func testLight11() throws { try testALightLogoHasABlackBackgroundOnLightOnly() }
+    func testLight12() throws { try testALightLogoHasABlackBackgroundOnLightOnly() }
+    func testLight13() throws { try testALightLogoHasABlackBackgroundOnLightOnly() }
+    func testLight14() throws { try testALightLogoHasABlackBackgroundOnLightOnly() }
+    func testLight15() throws { try testALightLogoHasABlackBackgroundOnLightOnly() }
+    func testLight16() throws { try testALightLogoHasABlackBackgroundOnLightOnly() }
 
     /// Home → Account → Mexerica Plugins, with only the sample services left by the search.
     private func openConnectors(style: String) throws {
         app = XCUIApplication()
         app.launchArguments = ["-AppleLanguages", "(en)", "-AppleLocale", "en_US", "-preview-home", "-preview-no-push",
                                "-page", "agent", "-AppleInterfaceStyle", style]
-        app.launchEnvironment = ["NUPHOS_PREVIEW_RESPONSES": live.path]
+        let trace = live.path + ".trace"
+        app.launchEnvironment = ["NUPHOS_PREVIEW_RESPONSES": live.path, "PROVA_SVG_TRACE": trace]
+        addTeardownBlock { @MainActor in
+            let kept = XCTAttachment(string: (try? String(contentsOfFile: trace, encoding: .utf8)) ?? "no trace")
+            kept.name = "svg-trace"
+            kept.lifetime = .keepAlways
+            self.add(kept)
+        }
         app.launch()
         let account = app.buttons["Account"].firstMatch
         XCTAssertTrue(account.waitForExistence(timeout: 15), "The home screen has no Account")
