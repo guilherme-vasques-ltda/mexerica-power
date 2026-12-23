@@ -2,6 +2,7 @@ import { z } from 'zod'
 
 import { escapeRegExp } from '@/lib/agent/db/shared'
 import { getTeamMembership } from '@/lib/identity'
+import { withoutHiddenSessions } from '@/lib/identity/token-team-scope'
 import { toolError, toolResult } from '@/lib/mcp/protocol'
 import { meetingBots } from '@/lib/meetings/bot-store'
 import { meetingTranscripts } from '@/lib/meetings/transcript-store'
@@ -86,7 +87,9 @@ export async function nuphosListMeetings(
 
   if (cursor && !decodedCursor) return toolError('Invalid cursor.')
 
-  const andClauses: Record<string, unknown>[] = [{ teamId, userId: ctx.userId }]
+  const andClauses: Record<string, unknown>[] = [
+    { teamId, userId: ctx.userId, ...withoutHiddenSessions() },
+  ]
 
   if (query) {
     const pattern = new RegExp(escapeRegExp(query), 'i')
@@ -138,7 +141,12 @@ export async function nuphosGetMeeting(
 
   if (denied) return denied
 
-  const bot = await meetingBots().findOne({ _id: meetingId, teamId, userId: ctx.userId })
+  const bot = await meetingBots().findOne({
+    _id: meetingId,
+    teamId,
+    userId: ctx.userId,
+    ...withoutHiddenSessions(),
+  })
 
   if (!bot) return toolError(`Meeting not found: ${meetingId}`)
   const transcriptBotId = bot.botId ?? bot._id
@@ -178,7 +186,12 @@ export async function nuphosGetMeetingTranscript(
 
   if (denied) return denied
 
-  const bot = await meetingBots().findOne({ _id: meetingId, teamId, userId: ctx.userId })
+  const bot = await meetingBots().findOne({
+    _id: meetingId,
+    teamId,
+    userId: ctx.userId,
+    ...withoutHiddenSessions(),
+  })
 
   if (!bot) return toolError(`Meeting not found: ${meetingId}`)
   const transcriptBotId = bot.botId ?? bot._id

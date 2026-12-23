@@ -119,8 +119,8 @@ final class BotWidgetsUITests: XCTestCase {
 
     private func signOut(_ app: XCUIApplication) {
         let back = app.navigationBars.buttons.element(boundBy: 0)
-        while !app.buttons["Account"].exists, back.exists { back.tap() }
-        let account = app.buttons["Account"]
+        while !app.accountEntry.exists, back.exists { back.tap() }
+        let account = app.accountEntry
         XCTAssertTrue(account.waitForExistence(timeout: 10), "No Account button to sign out from")
         account.tap()
         let options = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Account options for'")).firstMatch

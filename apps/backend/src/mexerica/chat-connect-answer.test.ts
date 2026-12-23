@@ -4,6 +4,7 @@ import { Hono } from 'hono'
 import { AppError, errorHandler, notFoundHandler } from '@/lib/errors'
 import { useDb } from '@/lib/test/doubles/db'
 import { useIdentity } from '@/lib/test/doubles/identity'
+import { noReservedBots, useReservedBoundary } from '@/lib/test/doubles/reserved-boundary'
 
 import { chatAnswerText } from './chat-connect-answer'
 import { setChatConnectPublisher } from './chat-connect-publisher'
@@ -16,6 +17,8 @@ import type { ConnectionPolicy } from './connection-policy'
 import type { ManagedConnection } from './connection-policy-routes'
 import type { ConnectionPair } from './connection-policy-store'
 import type { AgentConversation } from '@/lib/agent/db'
+
+useReservedBoundary(noReservedBots)
 
 const owner = { id: '64b5f1c2e4b0a1d2c3e4f5aa' }
 const teamId = '64b5f1c2e4b0a1d2c3e4f5bb'

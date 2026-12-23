@@ -6,8 +6,11 @@ import { errorHandler } from '@/lib/errors'
 import { useAgentSessionsShared } from '@/lib/test/doubles/agent-sessions-shared'
 import { useAgentsIdentity } from '@/lib/test/doubles/agents-identity'
 import { useTokenRevocation } from '@/lib/test/doubles/token-revocation'
+import { noReservedBots, useReservedBoundary } from '@/lib/test/doubles/reserved-boundary'
 
 import { dispatchConversationTeamApi, requireUserOrConversationAuth } from './conversation-auth'
+
+useReservedBoundary(noReservedBots)
 
 // Revocation has its own suite; these tokens are never revoked.
 useTokenRevocation({ isTokenRevoked: async () => false, inheritRevocation: async () => false })

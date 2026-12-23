@@ -3,6 +3,7 @@
 import { ObjectId } from 'mongodb'
 
 import { AppError } from '@/lib/errors'
+import { withoutHiddenSessions } from '@/lib/identity/token-team-scope'
 import { logEvent } from '@/lib/observability'
 import { parseScheduledGate } from '@/mexerica/scheduled-gate'
 
@@ -120,6 +121,7 @@ function scopeFilter(scope: LoopScope) {
   return {
     userId: scope.userId,
     teamId: scope.teamId,
+    ...withoutHiddenSessions(),
     ...(scope.sessionId ? { sessionId: scope.sessionId } : {}),
   }
 }

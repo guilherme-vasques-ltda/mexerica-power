@@ -8,13 +8,12 @@ struct MexericaTasksPage<Content: View>: View {
     @ViewBuilder let list: Content
     @Environment(MexericaHome.self) private var home
     @Environment(AgentStore.self) private var store
-    @State private var showProjects = false
     @State private var exit: MexericaProjectsExit?
 
     var body: some View {
         page
-            .sheet(isPresented: $showProjects, onDismiss: leaveProjects) {
-                MexericaProjectsSheet { exit = $0 }
+            .sheet(item: Binding(get: { home.projectsRoute }, set: { home.projectsRoute = $0 }), onDismiss: leaveProjects) { route in
+                MexericaProjectsSheet(route: route) { exit = $0 }
                     .environment(home)
                     .environment(store)
             }
@@ -51,7 +50,7 @@ struct MexericaTasksPage<Content: View>: View {
     @ViewBuilder
     private var projectsEntry: some View {
         if home.projects.available {
-            MexericaProjectsEntry(count: home.projects.projects.count) { showProjects = true }
+            MexericaProjectsEntry(count: home.projects.projects.count) { home.projectsRoute = .list }
                 .padding(.horizontal, 16)
                 .padding(.top, 4)
                 .padding(.bottom, 8)

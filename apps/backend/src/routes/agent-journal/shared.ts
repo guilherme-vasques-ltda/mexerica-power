@@ -58,7 +58,6 @@ export function contentMatches(contentHot: unknown, payload: unknown): boolean |
 // The audit trail of what agents did stays team-wide; what a private session
 // was about does not, so its title is withheld from anyone it was not shared with.
 export const JOURNAL_CONVERSATION_PROJECTION = {
-  sessionId: 1,
   title: 1,
   ...ACCESS_PROJECTION,
 } as const

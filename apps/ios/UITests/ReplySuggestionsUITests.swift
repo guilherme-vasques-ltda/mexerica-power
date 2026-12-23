@@ -37,12 +37,7 @@ final class ReplySuggestionsUITests: XCTestCase {
         var responses = try fixture("channel-responses.json")
         responses["GET \(route)"] = ["status": 200, "body": ["version": 1, "enabled": true, "ai": "unsupported"]]
         try launch(responses, page: "agent", dark: dark)
-        let account = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Account'")).firstMatch
-        XCTAssertTrue(account.waitForExistence(timeout: 20))
-        account.tap()
-        let entry = app.buttons["Settings"].firstMatch
-        XCTAssertTrue(entry.waitForExistence(timeout: 10))
-        entry.tap()
+        app.openSettings("conversation")
         let setting = app.switches["replies.setting"]
         _ = setting.waitForExistence(timeout: 5)
         for _ in 0..<12 where !(setting.exists && setting.frame.maxY < 600) { app.swipeUp(velocity: .slow) }

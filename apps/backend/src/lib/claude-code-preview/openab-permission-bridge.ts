@@ -6,6 +6,7 @@ import { requiresOwnerApprovalInMeeting } from '@/lib/meetings/restricted-profil
 import { logEvent } from '@/lib/observability'
 import { renameAsks } from '@/mexerica/act-alone/rename'
 import { refuseExecution } from '@/mexerica/berga/permission'
+import { refuseReservedExecution } from '@/mexerica/reserved-bots/tools'
 import { ANSWER_TOPIC_QUESTION_TOOL } from '@/mexerica/bot-topics/relay-types'
 import { inDelegatedTask } from '@/mexerica/command-guard/delegated'
 import * as commandGuard from '@/mexerica/command-guard/guard'
@@ -50,6 +51,7 @@ const PERMISSION_SUPERSEDED_TEXT =
 
 type PermissionBridgeDeps = {
   refuseExecution?: typeof refuseExecution
+  refuseReserved?: typeof refuseReservedExecution
   renameAsks?: typeof renameAsks
   getSessionBypass: (conversationId: string, userId: string) => Promise<boolean>
   registerWait: (args: {
@@ -140,6 +142,14 @@ export async function handleOpenAbPermissionRequest(
 
   // Mexerica: shown as failed, or a runtime that ends its turn on a refusal (Antigravity) spins.
   if (await deps.refuseExecution?.(args.conversationId, request.toolCall, args.knownTool))
+    return settleDenied('Permission denied', 'reject')
+  if (
+    await (deps.refuseReserved ?? refuseReservedExecution)(
+      args.conversationId,
+      request.toolCall,
+      args.knownTool,
+    )
+  )
     return settleDenied('Permission denied', 'reject')
   const bypass = await deps.getSessionBypass(
     args.conversationId,

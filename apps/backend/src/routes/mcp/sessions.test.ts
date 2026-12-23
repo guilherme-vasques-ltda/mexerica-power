@@ -9,6 +9,7 @@ import { useAgentRunStore } from '@/lib/test/doubles/agent-run-store'
 import { useAutoModeStore } from '@/lib/test/doubles/auto-mode-store'
 import { useIdentity } from '@/lib/test/doubles/identity'
 import { useLiveTurn } from '@/lib/test/doubles/live-turn'
+import { noReservedBots, useReservedBoundary } from '@/lib/test/doubles/reserved-boundary'
 import { usePendingQueue } from '@/lib/test/doubles/pending-queue'
 import { useFakeRuntimeRequests } from '@/lib/test/doubles/runtime-request-store'
 import { useThreadRuntime } from '@/lib/test/doubles/thread-runtime'
@@ -48,6 +49,7 @@ let lastParts: unknown[]
 let events: { event: string; data?: Record<string, unknown> }[]
 
 useIdentity({ getTeamMembership: async () => ({ role: 'MEMBER' }) })
+useReservedBoundary(noReservedBots)
 useAgentRunStore({ getActiveAgentRunForSession: async () => (running ? {} : null) })
 // The running turn shows the call that waits for approval.
 useLiveTurn({

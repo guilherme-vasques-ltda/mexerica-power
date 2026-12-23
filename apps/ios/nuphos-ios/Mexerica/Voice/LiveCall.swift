@@ -101,6 +101,10 @@ final class LiveCall: Identifiable {
 
     func start() {
         guard tasks.isEmpty, !state.ended else { return }
+        #if DEBUG
+        // `-preview-live-call`: the strip of a call under way, without the microphone or a server.
+        if CommandLine.arguments.contains("-preview-live-call") { return state.audioStarted(maxCallSeconds: 600) }
+        #endif
         tasks.append(Task { await open() })
     }
 

@@ -24,18 +24,20 @@ final class OfferedEntriesUITests: XCTestCase {
     }
 
     func testSettingsShowWhatIsOffered() throws {
-        try openAccount("Settings", [
+        try openSettings("security", [
             "GET /mexerica-outside-check/capabilities": ["outsideCheck": ["readsPerDay": 50]],
             "GET /agent/mexerica-reactions/capabilities": ["reactions": true, "botReactionsSetting": true],
             "GET /agent/mexerica-reactions/preference": ["botReactions": true],
         ])
-        XCTAssertTrue(app.descendants(matching: .any)["profile-vault"].firstMatch.waitForExistence(timeout: 10))
         let check = app.descendants(matching: .any)["profile-outside-check"].firstMatch
         let reactions = app.switches["reactions.botReactions"]
         continueAfterFailure = true
-        // The list drops rows that leave the screen, so each one is looked for on the way down.
         XCTAssertTrue(reach(check), "The server offers the hidden order check, yet its row is missing")
         if check.exists { shot("offered-settings-check") }
+        app.navigationBars.buttons.firstMatch.tap()
+        let conversations = app.buttons["settings.conversation"]
+        XCTAssertTrue(conversations.waitForExistence(timeout: 5), "No way back to Settings")
+        conversations.tap()
         XCTAssertTrue(reach(reactions), "The server offers the Bot reactions setting, yet its switch is missing")
         shot("offered-settings-reactions")
     }
@@ -47,7 +49,7 @@ final class OfferedEntriesUITests: XCTestCase {
             "speechVoices": ["openai", "google"], "limits": ["maxCallSeconds": 1800, "silenceSeconds": 60],
             "reserve": ["version": 1, "noticeVersion": 1, "readAloud": ["primary": ["openai"], "secondary": ["google"]]],
         ]
-        try openAccount("Settings", [
+        try openSettings("voice", [
             "GET /mexerica-voice/capabilities": ["voice": voice],
             "GET /mexerica-voice/keys": ["keys": ["openai", "google"].map {
                 ["provider": $0, "last4": "AB12", "status": "ok", "checkedAt": "2026-12-01T00:00:00.000Z"]
@@ -77,7 +79,7 @@ final class OfferedEntriesUITests: XCTestCase {
 
     /// Do not disturb (MEP-1773): its menu opens from anywhere on the row, not only from the words.
     func testPauseAlertsOpensFromTheWholeRow() throws {
-        try openAccount("Settings", [
+        try openSettings("notifications", [
             "GET /mexerica-silence": ["silencedUntil": NSNull()],
             "PUT /mexerica-silence": ["silencedUntil": "manual"],
         ])
@@ -109,18 +111,26 @@ final class OfferedEntriesUITests: XCTestCase {
         add(attachment)
     }
 
-    private func openAccount(_ entry: String, _ offers: [String: Any], _ arguments: [String] = []) throws {
+    private func openSettings(_ page: String, _ offers: [String: Any], _ arguments: [String] = []) throws {
+        try launchAccount(offers, arguments)
+        app.openSettings(page)
+    }
+
+    private func openAccount(_ entry: String, _ offers: [String: Any]) throws {
+        try launchAccount(offers)
+        XCTAssertTrue(app.accountEntry.waitForExistence(timeout: 20))
+        app.accountEntry.tap()
+        let row = app.buttons[entry].firstMatch
+        XCTAssertTrue(row.waitForExistence(timeout: 10))
+        row.tap()
+    }
+
+    private func launchAccount(_ offers: [String: Any], _ arguments: [String] = []) throws {
         let fixture = URL(filePath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
             .appending(path: "tests/fixtures/channel-responses.json")
         var responses = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(contentsOf: fixture)) as? [String: Any])
         for (route, body) in offers { responses[route] = ["status": 200, "body": body] }
         try launch(responses, page: "agent", arguments)
-        let account = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Account'")).firstMatch
-        XCTAssertTrue(account.waitForExistence(timeout: 20))
-        account.tap()
-        let row = app.buttons[entry].firstMatch
-        XCTAssertTrue(row.waitForExistence(timeout: 10))
-        row.tap()
     }
 
     private func openDetails(offered: Bool) throws {

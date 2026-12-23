@@ -4,6 +4,7 @@ import { providerCostUsd } from '@/lib/agent/model-pricing'
 import { agentTokenUsage } from '@/lib/agent/token-usage'
 import { KIND_TOKEN_SUMS, MODEL_CALL_COST_SUMS } from '@/lib/agent/usage-aggregation'
 import { AppError } from '@/lib/errors'
+import { hiddenSessionIds } from '@/lib/identity/token-team-scope'
 
 import type { ModelCallCostRollup } from './token-usage-db'
 
@@ -82,12 +83,16 @@ export async function queryTeamUsage(teamId: string, query: UsageQuery): Promise
   const used = [...new Set([...query.groupBy, ...(Object.keys(filters) as UsageDimension[])])]
   // Conversation, Bot and Task are read off the conversation, joined once per group, not per record.
   const joined: UsageDimension[] = used.filter((d) => CONVERSATION_DIMENSIONS.includes(d))
-  const hidden = {
+  const othersPrivate = {
     $and: [
       { $eq: ['$conversation.generalAccess', 'none'] },
       { $ne: ['$conversation.userId', query.viewerId] },
     ],
   }
+  const reserved = hiddenSessionIds()
+  const hidden = reserved.length
+    ? { $or: [othersPrivate, { $in: ['$sessionId', reserved] }] }
+    : othersPrivate
   const direct = used.filter((dimension) => !joined.includes(dimension))
   // Each dimension's value as `d_<name>`, then only the records its filter allows.
   const select = (dimensions: UsageDimension[]) =>

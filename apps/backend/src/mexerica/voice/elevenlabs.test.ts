@@ -3,6 +3,7 @@ import { ObjectId } from 'mongodb'
 
 import { errorHandler } from '@/lib/errors'
 import { useIdentity } from '@/lib/test/doubles/identity'
+import { noReservedBots, useReservedBoundary } from '@/lib/test/doubles/reserved-boundary'
 
 import { elevenLabsVoices } from './account-voices'
 import { savedBotVoice, sentBotVoice } from './bot-voice'
@@ -11,6 +12,8 @@ import { createMexericaVoiceRoutes } from './routes'
 import { memoryDeps } from './test-doubles'
 
 import type { MexericaVoiceSettings } from '@/config/mexerica-voice'
+
+useReservedBoundary(noReservedBots)
 
 const person = new ObjectId().toHexString()
 

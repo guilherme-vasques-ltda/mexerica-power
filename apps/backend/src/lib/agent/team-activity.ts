@@ -1,4 +1,5 @@
 import { getTeamMembers } from '@/lib/identity'
+import { isHiddenSession } from '@/lib/identity/token-team-scope'
 
 import { isBot } from './db/access'
 import { readTeamTurns } from './team-turns'
@@ -138,5 +139,15 @@ export function withOwnTitles(activity: TeamActivity, userId: string): TeamActiv
   return {
     ...activity,
     sessions: activity.sessions.map((s, i) => (own.has(i) ? s : { ...s, title: null })),
+  }
+}
+
+/** Mexerica (MEP-1574): for an agent, what is reserved from it still counts, but names nothing. */
+export function withoutHidden(activity: TeamActivity): TeamActivity {
+  return {
+    ...activity,
+    sessions: activity.sessions.map((s) =>
+      isHiddenSession(s.id) ? { ...s, id: '', title: null } : s,
+    ),
   }
 }

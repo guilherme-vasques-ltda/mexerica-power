@@ -11,6 +11,7 @@ struct VaultView: View {
     @State private var deleting: VaultAPI.Summary?
     @State private var adding = false
     @State private var busy = false
+    @State private var itemQuery = ""
     @State private var actionError: String?
 
     // Mexerica: typed Vault entries (MEP-561).
@@ -41,13 +42,14 @@ struct VaultView: View {
                 .listRowBackground(Theme.surface)
             case .loaded:
                 thisDeviceSection
-                VaultRestartSection(model: restart, store: store, token: token, userId: userId)
-                VaultPasswordSection(model: password, store: store)
-                devicesSection
                 if store.canOpenItems, let entries {
                     VaultEntriesSection(model: entries, deviceIds: store.devices.map(\.id))
                 }
+                // What people come for first; what keeps the Vault safe comes after.
                 itemsSection
+                VaultPasswordSection(model: password, store: store)
+                devicesSection
+                VaultRestartSection(model: restart, store: store, token: token, userId: userId)
             }
             if let actionError {
                 Section { Text(actionError).foregroundStyle(.red) }.listRowBackground(Theme.surface)
@@ -149,11 +151,11 @@ struct VaultView: View {
             ForEach(store.devices) { device in
                 VStack(alignment: .leading, spacing: 3) {
                     HStack(spacing: 6) {
-                        Text(device.name).font(.system(size: 15, weight: .medium)).foregroundStyle(Theme.heading).lineLimit(1)
+                        Text(device.name).font(.body.weight(.medium)).foregroundStyle(Theme.heading).lineLimit(1)
                         if device.id == store.mine?.deviceId { badge("This device") }
                         if device.state == .pending { badge("Waiting for approval") }
                     }
-                    Text(store.fingerprint(of: device)).font(.system(size: 13, design: .monospaced)).foregroundStyle(Theme.muted)
+                    Text(store.fingerprint(of: device)).font(.footnote.monospaced()).foregroundStyle(Theme.muted)
                     if device.state == .pending && device.id != store.mine?.deviceId && store.canOpenItems {
                         Button("Approve…") { approving = device }.buttonStyle(.bordered).controlSize(.small).disabled(busy)
                     }
@@ -170,19 +172,36 @@ struct VaultView: View {
         .listRowBackground(Theme.surface)
     }
 
+    private var shownItems: [VaultAPI.Summary] {
+        HomeSearch.normalized(itemQuery).isEmpty || store.items.count <= 5
+            ? store.items : store.items.filter { HomeSearch.matches(itemQuery, [$0.name]) }
+    }
+
     private var itemsSection: some View {
         Section("Items") {
             if store.items.isEmpty {
                 Text("No items yet.").foregroundStyle(Theme.muted)
             }
-            ForEach(store.items) { item in
+            if store.items.count > 5 {
+                HStack(spacing: 10) {
+                    MexericaIcon("search", size: 18).foregroundStyle(Theme.muted)
+                    TextField("Search items", text: $itemQuery)
+                        .autocorrectionDisabled()
+                        .textInputAutocapitalization(.never)
+                        .accessibilityIdentifier("vault.items.search")
+                }
+            }
+            if !store.items.isEmpty, shownItems.isEmpty {
+                Text("Nothing found").foregroundStyle(Theme.muted)
+            }
+            ForEach(shownItems) { item in
                 NavigationLink {
                     VaultItemView(store: store, name: item.name)
                 } label: {
                     VStack(alignment: .leading, spacing: 3) {
-                        Text(item.name).font(.system(size: 15, weight: .medium)).foregroundStyle(Theme.heading).lineLimit(1)
+                        Text(item.name).font(.body.weight(.medium)).foregroundStyle(Theme.heading).lineLimit(1)
                         Text("Shared with \(store.deviceNames(item.deviceIds))")
-                            .font(.system(size: 13)).foregroundStyle(Theme.muted).lineLimit(2)
+                            .font(.footnote).foregroundStyle(Theme.muted).lineLimit(2)
                     }
                 }
                 .swipeActions {
@@ -195,7 +214,7 @@ struct VaultView: View {
 
     private func badge(_ title: LocalizedStringKey) -> some View {
         Text(title)
-            .font(.system(size: 11, weight: .medium))
+            .font(.caption2.weight(.medium))
             .foregroundStyle(Theme.brandText)
             .padding(.horizontal, 6).padding(.vertical, 2)
             .background(Theme.brand.opacity(0.12), in: RoundedRectangle(cornerRadius: 4))

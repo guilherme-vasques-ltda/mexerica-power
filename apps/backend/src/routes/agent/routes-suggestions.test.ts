@@ -6,10 +6,13 @@ import { errorHandler } from '@/lib/errors'
 import { options as fixture } from '@/lib/test/credential-options-fixture'
 import { useCredentialOptions } from '@/lib/test/doubles/credential-options'
 import { useIdentity } from '@/lib/test/doubles/identity'
+import { noReservedBots, useReservedBoundary } from '@/lib/test/doubles/reserved-boundary'
 
 import { agent } from './router'
 
 import type { AgentCredentialOptions } from './types'
+
+useReservedBoundary(noReservedBots)
 
 const teamId = '64b7f0c2a1b2c3d4e5f60901'
 const userId = '507f1f77bcf86cd799439011'

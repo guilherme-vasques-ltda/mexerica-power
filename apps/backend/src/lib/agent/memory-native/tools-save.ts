@@ -1,10 +1,12 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+/* eslint-disable max-lines -- the origin's file plus the Mexerica changes */
 import { tool } from 'ai'
 import { ObjectId } from 'mongodb'
 import { z } from 'zod'
 
 import { buildOwnerIdentityLine } from '@/mexerica/memory-guidance'
 import { refuseOwnerLockedTarget } from '@/mexerica/memory-control/unattended-guard'
+import { reservedMemoryGate } from '@/mexerica/reserved-bots/memory'
 
 import { playbookToItem } from './records-api'
 import { agentMemories, createMemoryRecord, getTeamMemory } from './store'
@@ -37,6 +39,22 @@ async function resolveTeamSupersedeTarget(
   }
 
   return { ok: true, memory }
+}
+
+/** Whether `id` is a personal memory this Bot saved: the only kind a reserved Bot may replace. */
+export async function replacesOwnRecord(id: string, botSessionId: string): Promise<boolean> {
+  if (!ObjectId.isValid(id)) return false
+
+  return Boolean(
+    await agentMemories().findOne(
+      {
+        _id: new ObjectId(id),
+        scope: 'personal',
+        $or: [{ restrictedToSessionId: botSessionId }, { conversationId: botSessionId }],
+      },
+      { projection: { _id: 1 } },
+    ),
+  )
 }
 
 export function createSaveMemoryTool(deps: {
@@ -139,6 +157,16 @@ export function createSaveMemoryTool(deps: {
           : null
 
       if (locked) return locked
+      // Mexerica (MEP-1574): a reserved Bot keeps what it learns to itself; sharing is the owner's call.
+      const reserved = await reservedMemoryGate({ userId, conversationId, input })
+
+      if (reserved.refusal) return { ok: false, error: reserved.refusal }
+      if (
+        reserved.restrictedToSessionId &&
+        input.supersedes &&
+        !(await replacesOwnRecord(input.supersedes, reserved.restrictedToSessionId))
+      )
+        return { ok: false, error: 'A reserved Bot replaces only its own private memories.' }
       if (input.scope === 'team') {
         if (!teamId) {
           return { ok: false, error: 'no team in this conversation — use scope "personal"' }
@@ -250,6 +278,9 @@ export function createSaveMemoryTool(deps: {
         keywords: input.keywords,
         source: 'save_memory',
         conversationId,
+        ...(reserved.restrictedToSessionId && recordScope === 'personal'
+          ? { restrictedToSessionId: reserved.restrictedToSessionId }
+          : {}),
         supersedes: input.supersedes ?? null,
       })
 

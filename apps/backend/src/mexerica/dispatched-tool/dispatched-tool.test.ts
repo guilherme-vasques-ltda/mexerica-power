@@ -1,3 +1,4 @@
+import { noReservedBots, useReservedBoundary } from '@/lib/test/doubles/reserved-boundary'
 import { describe, expect, test } from 'bun:test'
 
 import { useDb } from '@/lib/test/doubles/db'
@@ -5,6 +6,8 @@ import { portabilityDb } from '@/lib/test/runtime-portability-db'
 import { withBergaFullAccess } from '@/mexerica/berga/full-access-test-support'
 
 import type { UnattendedRun } from '@/lib/claude-code-preview/unattended-permission'
+
+useReservedBoundary(noReservedBots)
 
 const memory = portabilityDb()
 

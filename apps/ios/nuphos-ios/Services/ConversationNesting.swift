@@ -91,6 +91,47 @@ enum ConversationNesting {
             + (loose ? [row(noProject, String(localized: "No project"))] : []) + nested
     }
 
+    /// `withProjects` with the team's own projects first, in the order given and even with no task. A
+    /// task in one goes under it; the rest go under their folder, then No project.
+    static func withProjects(_ tasks: [AgentConversation], projects: [(id: String, name: String)]) -> [AgentConversation] {
+        let known = Set(projects.map(\.id))
+        let listed = Set(tasks.map(\.sessionId))
+        var mine: [AgentConversation] = [], rest: [AgentConversation] = []
+        for var task in tasks {
+            if let parent = task.parentSessionId, listed.contains(parent) { rest.append(task); continue }
+            guard let id = task.mexericaProjectId, known.contains(id) else { rest.append(task); continue }
+            task.parentSessionId = projectPrefix + id
+            mine.append(task)
+        }
+        let heads = projects.map { project in
+            AgentConversation(sessionId: projectPrefix + project.id, title: project.name, messageCount: 0, createdAt: .distantPast, lastActiveAt: .distantPast)
+        }
+        // A thread kept its parent, so only the roots left over ask for a folder.
+        let threads = rest.filter { $0.parentSessionId.map(listed.contains) == true }
+        let loose = rest.filter { $0.parentSessionId.map(listed.contains) != true }
+        guard !loose.isEmpty else { return heads + mine + threads }
+        let grouped = withProjects(loose)
+        if grouped.contains(where: \.isProject) || heads.isEmpty { return heads + grouped + mine + threads }
+        let none = AgentConversation(sessionId: noProject, title: String(localized: "No project"), messageCount: 0, createdAt: .distantPast, lastActiveAt: .distantPast)
+        return heads + [none] + loose.map { task in
+            var task = task
+            task.parentSessionId = noProject
+            return task
+        } + mine + threads
+    }
+
+    /// Every active row, and of the others only the first `limit` of each group; a row in no group stays.
+    static func recent(
+        _ rows: [AgentConversation], limit: Int, group: (AgentConversation) -> String?, active: (AgentConversation) -> Bool
+    ) -> [AgentConversation] {
+        var seen: [String: Int] = [:]
+        return rows.filter { row in
+            guard let id = group(row), !active(row) else { return true }
+            seen[id, default: 0] += 1
+            return seen[id]! <= limit
+        }
+    }
+
     /// A folder's last component, as Desktop names a project.
     static func projectName(_ path: String) -> String {
         path.split(whereSeparator: { $0 == "/" || $0 == "\\" }).last.map(String.init) ?? path
