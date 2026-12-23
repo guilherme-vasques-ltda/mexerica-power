@@ -52,8 +52,7 @@ struct ApprovalExplainView: View {
                 .buttonStyle(.plain)
                 .accessibilityIdentifier("approval.explain")
             } else {
-                // The button's place is kept while it is away, so what stands below never moves up.
-                Color.clear.frame(width: 1, height: 44).accessibilityHidden(true)
+                ExplainPlace()
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)

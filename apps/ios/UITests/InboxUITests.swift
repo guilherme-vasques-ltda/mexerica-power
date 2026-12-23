@@ -88,20 +88,31 @@ final class InboxUITests: XCTestCase {
         return ask
     }
 
+    /// Three rounds: the second tap after the card has redrawn, twice, then both as fast as a double tap.
+    /// The fixture still offers the button when the card reads itself again, so each round finds it back.
     private func tapExplainTwice(_ name: String) throws {
+        func requests(_ end: String) -> Int {
+            ((try? String(contentsOf: sent, encoding: .utf8)) ?? "").split(separator: "\n")
+                .filter { $0.replacingOccurrences(of: "\\/", with: "/").contains("/q-deploy/\(end)\"") }.count
+        }
         let button = app.buttons["question.explain"]
-        XCTAssertTrue(button.waitForExistence(timeout: 10), "The card has no button")
-        sleep(1) // past the card's entry animation
-        let frame = button.frame
-        let point = app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: frame.minX + 24, dy: frame.maxY - 1))
-        point.tap()
-        point.tap()
-        XCTAssertTrue(app.staticTexts["question.explain.note"].waitForExistence(timeout: 5), "The first tap asked for nothing")
-        sleep(2)
-        shot(name)
-        XCTAssertTrue(app.buttons["Ship it"].exists, "The second tap closed the question")
-        let answers = ((try? String(contentsOf: sent, encoding: .utf8)) ?? "").split(separator: "\n").filter { $0.contains("answer") }
-        XCTAssertEqual(answers, [], "The second tap answered")
+        for round in 1...3 {
+            XCTAssertTrue(button.waitForExistence(timeout: 15), "Round \(round): the card has no button")
+            sleep(1) // past the card's animation
+            let frame = button.frame
+            let point = app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: frame.minX + 24, dy: frame.maxY - 1))
+            if round < 3 {
+                point.tap()
+                point.tap()
+            } else {
+                point.doubleTap()
+            }
+            sleep(1)
+            shot("\(name)-\(round)")
+            XCTAssertGreaterThanOrEqual(requests("explain"), round, "Round \(round): the first tap asked for nothing")
+            XCTAssertEqual(requests("answer"), 0, "Round \(round): the second tap answered")
+            XCTAssertTrue(app.buttons["Ship it"].exists, "Round \(round): the second tap closed the question")
+        }
     }
 
     /// #5969: a named chat the backend asks a Bot's questions in shows them, as its push says.
