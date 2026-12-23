@@ -1,10 +1,7 @@
 import { t } from '../../i18n/index.ts'
 
-import type {
-  OfficialMcpError,
-  OfficialMcpId,
-  OfficialMcpProvider,
-} from '../../../shared/mexerica/official-mcp.ts'
+import type { OfficialMcpId, OfficialMcpProvider } from '../../../shared/mexerica/official-mcp.ts'
+import type { OfficialMcpError } from '../../../shared/mexerica/official-mcp-errors.ts'
 
 /** The card's line, in the app's language. */
 export function officialMcpDescription(id: OfficialMcpId): string {
@@ -24,13 +21,17 @@ export function officialMcpDescription(id: OfficialMcpId): string {
     case 'junglescout':
       return t('Amazon categories, brands, sales and keywords on Jungle Scout. Read only.')
     case 'conty':
-      return t('Creator campaigns and results in Conty. Read only.')
+      return t('Creator campaigns. Needs a brand account with a subscription. Read only.')
     case 'himetrica':
-      return t('Website traffic and results in Himetrica. Read only.')
+      return t('Website traffic. Needs the Starter plan or higher. Read only.')
     case 'dinzo':
-      return t('Personal spending and balances in Dinzo. Read only.')
+      return t('Spending and balances. Needs the Premium or Ultra plan. Read only.')
     case 'keepa':
       return t('Look up Amazon products and price history in Keepa. Read only.')
+    case 'rankagents':
+      return t('Reviews and rankings of AI tools. Read only.')
+    case 'bling':
+      return t('Products, stock, orders, invoices and bills in Bling. Read only.')
   }
 }
 

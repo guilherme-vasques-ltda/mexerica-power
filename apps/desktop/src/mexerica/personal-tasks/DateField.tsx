@@ -161,11 +161,13 @@ export function TimeInput({
   change,
   label,
   disabled,
+  formField,
 }: {
   value: string
   change: (value: string) => void
   label: string
   disabled?: boolean
+  formField?: boolean
 }) {
   const field = useTypedField({
     value,
@@ -176,5 +178,13 @@ export function TimeInput({
     message: t('Enter a valid time.'),
   })
 
-  return <input {...field} aria-label={label} placeholder="--:--" disabled={disabled} />
+  return (
+    <input
+      {...field}
+      aria-label={label}
+      className={formField ? `${fieldClass} h-9` : undefined}
+      placeholder="--:--"
+      disabled={disabled}
+    />
+  )
 }

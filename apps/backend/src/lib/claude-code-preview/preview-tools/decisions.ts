@@ -33,7 +33,9 @@ import {
   chatSettingsReply,
   withChatSettings,
 } from '@/mexerica/chat-settings/card'
+import { withExplanation } from '@/mexerica/question-explain/tool'
 import { publishDecisionToSlack } from '@/mexerica/slack-decision-cards'
+import { stopPointOf, stopPointProblem, withStopPoint } from '@/mexerica/stop-points/card'
 import { vaultDestination } from '@/mexerica/vault-secret-card'
 
 import { computerDesktop } from '../computer-desktop'
@@ -69,9 +71,13 @@ type ClassicTools = Record<string, unknown>
 const REQUEST = 'request_user_decision'
 
 function classicDecisionTools(): ClassicTools {
-  return withChatSettings(
-    withChatConnect(
-      createUserDecisionTools({ agentOrigin: 'user', onExplicitUserDecision: () => {} }),
+  return withExplanation(
+    withStopPoint(
+      withChatSettings(
+        withChatConnect(
+          createUserDecisionTools({ agentOrigin: 'user', onExplicitUserDecision: () => {} }),
+        ),
+      ),
     ),
   )
 }
@@ -169,7 +175,10 @@ function requestHandler(
     // goes out as plain text.
     const { providers: _providers, credentials: _credentials, ...phone } = args
     const target =
-      cardProblem(args) ?? chatConnectProblem(args) ?? (await chatSettingsProblem(ctx, args))
+      cardProblem(args) ??
+      stopPointProblem(args) ??
+      chatConnectProblem(args) ??
+      (await chatSettingsProblem(ctx, args))
 
     if (target) return toolError(target)
     const about = await aboutRefs(ctx, args.about)
@@ -222,6 +231,7 @@ function requestHandler(
           : {}),
         ...chatConnectOf(args),
         ...chatSettingsOf(args),
+        ...stopPointOf(args),
         ...(about.length ? { about } : {}),
         ...(files.length ? { files } : {}),
         ...(desktop ? { desktop } : {}),

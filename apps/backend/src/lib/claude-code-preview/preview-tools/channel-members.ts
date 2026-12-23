@@ -82,7 +82,10 @@ export async function owner(ctx: PreviewToolContext) {
  * When the run store cannot say which chats this turn answers, as without Redis, it fails
  * closed: any chat a teammate brought the Bot into could be the one.
  */
-export async function answeringTeammate(ctx: PreviewToolContext, self: AgentConversation) {
+export async function answeringTeammate(
+  ctx: Pick<PreviewToolContext, 'sessionId' | 'teamId'>,
+  self: AgentConversation,
+) {
   const active = await getActiveAgentRunForSession(self.userId, ctx.sessionId)
   const channels = active && (await knownRunChannels(self.userId, active.streamId))
 
@@ -120,7 +123,10 @@ export async function teammates(ctx: PreviewToolContext, wanted: string[] = []) 
   return people.flatMap((member) => (member ? [member] : []))
 }
 
-/** The Bots this owner may bring in: their own, or a teammate's public one (#5683). */
+/**
+ * The Bots this owner may bring in: their own. A teammate's public one is added by a person in the
+ * app, which first says that its owner can read the chat (MEP-207).
+ */
 export async function addableBots(
   ctx: PreviewToolContext,
   userId: string,
@@ -134,7 +140,11 @@ export async function addableBots(
 
     if (!allowed)
       throw new Error(`Agent ${id} is neither one of this owner’s Bots nor a public Bot.`)
-    await assertBot(id)
+    if ((await assertBot(id)) !== userId)
+      throw new Error(
+        `Agent ${id} is a teammate’s public Bot. Only a person can add it, from Members in the ` +
+          'desktop app, which shows first that the Bot’s owner can read the chat. Ask them to.',
+      )
   }
 
   return agents

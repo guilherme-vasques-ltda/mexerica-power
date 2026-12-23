@@ -1,3 +1,4 @@
+import { otherReadings } from './disguised'
 import { PHRASES } from './phrases'
 
 import type { PhraseSignal } from './phrases'
@@ -12,8 +13,12 @@ export const OUTSIDE_SIGNALS = [
 ] as const
 
 export type OutsideSignal = (typeof OUTSIDE_SIGNALS)[number]
+/** With what a model the person turned on found, never this detector (outside-check). */
+export const SHOWN_SIGNALS = [...OUTSIDE_SIGNALS, 'model_check'] as const
+
+export type ShownSignal = (typeof SHOWN_SIGNALS)[number]
 /** Why the outside text a call read may carry an order for the Bot; absent when nothing to say. */
-export type OutsideSignalsField = { outsideSignals?: OutsideSignal[] }
+export type OutsideSignalsField = { outsideSignals?: ShownSignal[] }
 
 // A longer text is checked at its start and its end, so the work per result stays bounded.
 const SCAN_HEAD_CHARS = 192 * 1024
@@ -62,7 +67,8 @@ export function plain(text: string): string {
     .replaceAll(/\s+/g, ' ')
 }
 
-function phrasesIn(text: string): Set<PhraseSignal> {
+/** The orders the text says as it is written, with nothing decoded. */
+export function phrasesIn(text: string): Set<PhraseSignal> {
   const read = plain(text)
   const found = new Set<PhraseSignal>()
 
@@ -122,6 +128,8 @@ export function detectOutsideSignals(input: string): OutsideSignal[] {
     if (SMUGGLED_RE.test(text.replaceAll(FLAG_EMOJI_RE, ''))) found.add('hidden_text')
   }
   if (phrasesIn(commentText(text)).size > 0) found.add('hidden_text')
+  for (const reading of otherReadings(text))
+    for (const signal of phrasesIn(reading)) found.add(signal)
   const prose = text
     .replaceAll(INVISIBLE_ALL_RE, '')
     .replaceAll(FENCED_CODE_RE, ' ')
@@ -134,15 +142,19 @@ export function detectOutsideSignals(input: string): OutsideSignal[] {
   return OUTSIDE_SIGNALS.filter((signal) => found.has(signal))
 }
 
-const isOutsideSignal = (value: unknown): value is OutsideSignal =>
-  (OUTSIDE_SIGNALS as readonly unknown[]).includes(value)
+/** The detector's own reasons, each once, in order. */
+export const joinOutsideSignals = (signals: readonly OutsideSignal[]): OutsideSignal[] =>
+  OUTSIDE_SIGNALS.filter((signal) => signals.includes(signal))
+
+const isShownSignal = (value: unknown): value is ShownSignal =>
+  (SHOWN_SIGNALS as readonly unknown[]).includes(value)
 
 /** The reasons in a stored or received value: known ones only, each once, in order. */
-export function readOutsideSignals(value: unknown): OutsideSignal[] {
+export function readOutsideSignals(value: unknown): ShownSignal[] {
   if (!Array.isArray(value)) return []
-  const known = new Set(value.filter(isOutsideSignal))
+  const known = new Set(value.filter(isShownSignal))
 
-  return OUTSIDE_SIGNALS.filter((signal) => known.has(signal))
+  return SHOWN_SIGNALS.filter((signal) => known.has(signal))
 }
 
 /** The optional field as every carrier writes it: absent when there is nothing to say. */

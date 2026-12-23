@@ -19,6 +19,15 @@ final class ChatSession {
     private(set) var lastSubmittedRowID: String?
     /// Absolute transcript index of `messages[0]` (tail window).
     private(set) var baseIndex: Int = 0
+    /// Mexerica (MEP-1743): older messages read to open a message a search found; shown, never written back.
+    @ObservationIgnored private(set) lazy var earlier = EarlierTranscript<ChatMessage>(page: { [token, teamId, sessionId] before, limit in
+        try await NuphosAPI.earlierMessages(token: token, teamId: teamId, sessionId: sessionId, before: before, limit: limit)
+    })
+    var shownMessages: [ChatMessage] { earlier.kept.shown(messages, base: baseIndex) }
+    var hasEarlierMessages: Bool { earlier.kept.reaches(baseIndex) ? earlier.kept.first > 0 : baseIndex > 0 }
+    func reach(_ target: MessageTarget) async -> Reached? {
+        await earlier.reach(target, tail: { self.messages }, base: { self.baseIndex })
+    }
     private(set) var transportStreaming = false
     /// Status line under the reply while nothing renderable has arrived.
     private(set) var phaseLabel: String?
@@ -40,6 +49,8 @@ final class ChatSession {
     /// or the idle poll's when that one is slow or failed. Nothing can be sent until then,
     /// so the kept read is never built on or written back.
     private(set) var fromDevice = false
+    /// Mexerica (MEP-725): the server could not be read, so a send over the kept read waits on this device.
+    private(set) var readFailed = false
     private(set) var loadError: String?
     /// The user asked for the stream to stop; suppresses error copy.
     private(set) var stoppedByUser = false
@@ -103,7 +114,7 @@ final class ChatSession {
 
     private(set) var initialModelTitle: String?
     /// Settings picked before this conversation existed; the first message carries them.
-    private var initialSessionConfig: [String: String]?
+    private(set) var initialSessionConfig: [String: String]?
     /// The project a new task opens in (MEP-500); only its first message carries it.
     var mexericaProjectId: String?
     func presetSessionConfig(_ config: SessionConfigState?, pick: [String: String]) {
@@ -190,7 +201,7 @@ final class ChatSession {
     var canSteer: Bool { !readOnly && isNativeRuntime && allows("steer") && !allows("reply") && !steeringPending }
     var canReply: Bool { !readOnly && (!isNativeRuntime || allows("reply")) }
     var canCancel: Bool { confirmingFirstMode || !readOnly && !isStopping && (isNativeRuntime ? allows("cancel") : transportStreaming) }
-    var canSubmit: Bool { !confirmingFirstMode && loaded && !fromDevice && loadError == nil && !readOnly && failedSubmission == nil && !submitting && !awaitingAdmission && !steeringPending && (!isNativeRuntime || isNew || allows("send") || canReply || canSteer || runtimeMayAcceptLater) }
+    var canSubmit: Bool { keepsOffline && !confirmingFirstMode || !confirmingFirstMode && loaded && !fromDevice && loadError == nil && !readOnly && failedSubmission == nil && !submitting && !awaitingAdmission && !steeringPending && (!isNativeRuntime || isNew || allows("send") || canReply || canSteer || runtimeMayAcceptLater) }
     /// A message the agent cannot take now still goes: it waits in the
     /// session queue, as on Desktop.
     private var runtimeMayAcceptLater: Bool { runtimeObservation?.mayAcceptLater ?? true }
@@ -199,6 +210,8 @@ final class ChatSession {
     /// This person's messages waiting in the session queue, in the order they run.
     private(set) var serverQueued: [AgentChatAPI.QueuedMessage] = []
     let mexericaQueue: MexericaQueue
+    /// This conversation's turn that stopped by itself (Mexerica).
+    let turnPause: TurnPauses
     /// Bumped when this chat takes a message off the queue, and again when the
     /// take-back answers: a queue read that started before either answers from
     /// before the change and is dropped.
@@ -385,6 +398,7 @@ final class ChatSession {
         self.teamId = teamId
         self.sessionId = sessionId
         mexericaQueue = MexericaQueue(token: token, teamId: teamId, sessionId: sessionId)
+        turnPause = TurnPauses(client: .session(token: token, teamId: teamId, sessionId: sessionId), inChat: false)
         reactions = MessageReactions(token: token, teamId: teamId, sessionId: sessionId)
         self.title = title
         self.agentRuntime = agentRuntime
@@ -480,6 +494,7 @@ final class ChatSession {
             if isNativeRuntime, !transportStreaming { Task { await refreshSessionConfig() } }
         } catch {
             // A failed reread keeps the transcript already shown.
+            readFailed = !Task.isCancelled
             guard !loaded, !Task.isCancelled, (error as? URLError)?.code != .cancelled else { return }
             loadError = error.localizedDescription
             loaded = true
@@ -557,6 +572,7 @@ final class ChatSession {
         guard !trimmed.isEmpty || !attachments.isEmpty, !readOnly else { return }
         guard canSubmit else { return }
         promptSuggestion = nil
+        if keepsOffline { return keepForLater(submission) }
         if steersOnSend && !submission.queueOnly {
             guard attachments.isEmpty else { error = String(localized: "Send attachments after this turn; steering currently accepts text."); return }
             steeringPending = true
@@ -579,19 +595,24 @@ final class ChatSession {
         error = nil
         sending = Sending(submission: submission)
         let progress = sending!.progress
+        // Mexerica (MEP-725): on disk before it goes, under the id every try uses.
+        var message = ChatMessage(role: .user, parts: parts)
+        let kept = keepCopy(message, submission)
         sending?.task = Task {
             do {
                 if !uploads.isEmpty {
-                    let upload = try await WorkspaceAPI.upload(token: token, team: teamId, attachments: uploads, progress: progress)
+                    let upload = try await WorkspaceAPI.upload(token: token, team: teamId, attachments: uploads, progress: progress, kept: kept ? message.id : nil)
                     parts.append(isNativeRuntime ? upload.part : .text(.init(text: upload.instruction, state: .done)))
                 }
                 try Task.checkCancellation()
                 sending = nil
-                let message = ChatMessage(role: .user, parts: parts)
+                message.parts = parts
                 await dispatch(message, title: trimmed.isEmpty ? (attachments.first?.name ?? "Attachment") : trimmed,
                                submission: submission)
             } catch {
                 sending = nil
+                if kept, !Task.isCancelled, keepsAfter(error) { return MexericaOfflineSend.shared.sender.release(message.id) }
+                MexericaOfflineSend.shared.sender.discard(message.id)
                 if !Task.isCancelled { self.error = error.localizedDescription }
                 failedSubmission = submission
             }
@@ -622,7 +643,7 @@ final class ChatSession {
     }
 
     /// The latest failed turn's line and the prompt Retry resends, while it can be sent.
-    var failedTurn: (rowId: String, prompt: String)? {
+    var failedTurn: (rowId: String, prompt: String, continues: Bool)? {
         guard !isStreaming, canSubmit else { return nil }
         return ChatRow.failedTurn(in: messages, userId: userId, foreignChat: !isOwner)
     }
@@ -647,6 +668,7 @@ final class ChatSession {
     private func rejectUnadmittedSubmission(_ pending: (id: String, submission: ComposerSubmission)?) {
         guard let pending else { return }
         failedSubmission = pending.submission
+        MexericaOfflineSend.shared.sender.discard(pending.id)
         messages.removeAll { $0.id == pending.id }
     }
 
@@ -742,6 +764,8 @@ final class ChatSession {
         } catch AgentChatAPI.Conflict.other(let code, _, _) where code == "runtime_steering_unavailable" {
             // The turn already ended: send it as a message; the server queues it if needed.
             await dispatch(text)
+        } catch where AgentChatAPI.deliveryFailure(error).neverLeft && MexericaOfflineSend.shared.serves(self) {
+            keepForLater(submission)
         } catch {
             self.error = error.localizedDescription
             failedSubmission = submission
@@ -881,7 +905,10 @@ final class ChatSession {
     }
 
     private func dispatch(_ text: String) async {
-        await dispatch(.user(text), title: text, submission: ComposerSubmission(text: text, attachments: []))
+        let message = ChatMessage.user(text)
+        let submission = ComposerSubmission(text: text, attachments: [])
+        keepCopy(message, submission)
+        await dispatch(message, title: text, submission: submission)
     }
 
     /// Who is signed in, shown on what they send until the server's own
@@ -915,7 +942,8 @@ final class ChatSession {
         // The chat endpoint persists the user message after admission. Avoid
         // writing an optimistic row that a size check or proxy can reject.
         startTurn(TurnOptions(
-            streamId: newId(),
+            // Mexerica (MEP-725): sent again, a kept message attaches to the turn it already started.
+            streamId: isKept(message.id) ? message.id : newId(),
             submission: submission.map { (message.id, $0) },
             permissionMode: wasEmpty ? permissionMode.rawValue : nil,
             agentRuntime: wasEmpty ? runtime?.provider.rawValue : nil,
@@ -988,11 +1016,12 @@ final class ChatSession {
         let mode = await confirm()
         guard firstTurn.finish(id: id) else { return false }
         permissionMode = mode
+        confirmedOffline(id, mode)
         return true
     }
 
     func stop() {
-        if firstTurn.stop(messages: &messages, failed: &failedSubmission) { stoppedByUser = true; return }
+        if let id = messages.last?.id, firstTurn.stop(messages: &messages, failed: &failedSubmission) { MexericaOfflineSend.shared.sender.discard(id); stoppedByUser = true; return }
         if isNativeRuntime {
             // The button showed for a status that may be seconds old; the
             // server decides from the live one, and its refusal (a turn that
@@ -1076,6 +1105,8 @@ final class ChatSession {
         /// The server holds the message in the session queue; the idle poll
         /// follows its turn when it starts.
         case queued
+        /// Mexerica (MEP-725): the connection failed before the server took the message; it leaves this device by itself.
+        case kept
         /// The turn's stream is gone but a run is live: attach to that one.
         case follow(String)
         case failed(String)
@@ -1115,6 +1146,9 @@ final class ChatSession {
             var options = options
             while true {
                 let result = await runTurn(options)
+                if Task.isCancelled, let id = options.submission?.id {
+                    if stoppedByUser { MexericaOfflineSend.shared.sender.discard(id) } else { handOver(id) }
+                }
                 guard !Task.isCancelled, currentStreamId == options.streamId else { return }
                 if case .completed = result { endedStreamId = options.streamId }
                 switch result {
@@ -1133,6 +1167,16 @@ final class ChatSession {
                         showQueued(.init(id: pending.id, mine: true, text: pending.submission.text))
                         mexericaQueue.noteQueued(pending.id, attachments: !pending.submission.attachments.isEmpty)
                     }
+                    finishTurn(error: nil)
+                    return
+                case .kept:
+                    let next = queued
+                    queued = []
+                    if let id = options.submission?.id {
+                        messages.removeAll { $0.id == id }
+                        handOver(id)
+                    }
+                    for text in next { keepForLater(ComposerSubmission(text: text, attachments: [])) }
                     finishTurn(error: nil)
                     return
                 case .failed(let message):
@@ -1184,6 +1228,7 @@ final class ChatSession {
             scheduleTranscriptSync(after: .milliseconds(250))
         }
 
+        Task { await turnPause.read() }
         Task {
             if message == nil || wasStopped { await reloadFromServer() }
             await refreshResourcesAndDownloads()
@@ -1303,9 +1348,11 @@ final class ChatSession {
     /// Idle poll: the Claude Code runtime can start turns on its own
     /// (scheduled wake-ups); attach to them, or pick up what it persisted.
     func pollWhileIdle() async {
+        if !isNew { Task { await turnPause.read() } }
         while !Task.isCancelled {
             try? await Task.sleep(for: .seconds(3))
             guard !Task.isCancelled, loaded, loadError == nil, !messages.isEmpty, !submitting else { continue }
+            Task { await turnPause.read(olderThan: TurnPauses.sessionLifetime) }
             let observedAt = ProcessInfo.processInfo.systemUptime
             let previousSignature = signature()
             let attached = attachedStreamId
@@ -1368,6 +1415,7 @@ final class ChatSession {
         var sawTurnComplete = false
         var paused: Paused?
         var lastErrorText: String?
+        let keeps = { [self] in !accepted && isKept(options.submission?.id) }
         streamAssistantIndex = nil
         streamReducer = nil
         backlog = StreamBacklog()
@@ -1393,13 +1441,7 @@ final class ChatSession {
                 agentRuntime: firstPost ? options.agentRuntime : nil,
                 runtimeId: firstPost ? options.runtimeId : nil,
                 initialSessionConfig: firstPost ? options.initialSessionConfig : nil,
-                clientCapabilities: [
-                    "localTools": .bool(false),
-                    "serverQueue": .bool(true),
-                    "secretCard": .bool(true),
-                    "chartTypes": .array(["area", "bar", "line", "pie", "donut"].map(JSONValue.string)),
-                    "uiCatalog": .array(MexericaUICatalog.announced.map(JSONValue.string)),
-                ],
+                clientCapabilities: Self.clientCapabilities,
                 mexericaProjectId: firstPost ? options.mexericaProjectId : nil
             )
 
@@ -1415,6 +1457,7 @@ final class ChatSession {
                     if Task.isCancelled { return .aborted }
                     guard event.data != "[DONE]", let frame = JSONValue.parse(event.data),
                           let type = frame["type"]?.stringValue else { continue }
+                    if !accepted, let id = options.submission?.id { MexericaOfflineSend.shared.sender.accepted(id) }
                     accepted = true
                     if type.hasPrefix("tool-") || type == "authorization-decision" || type == "error" || type == "atlas-turn-paused" {
                         debugLog("  \(frame.compact.prefix(600))")
@@ -1462,11 +1505,12 @@ final class ChatSession {
                     scheduleBacklogFlush()
                 }
             } catch SSEClient.Failure.queued {
+                if let id = options.submission?.id { MexericaOfflineSend.shared.sender.accepted(id) }
                 return .queued
             } catch is CancellationError {
                 return .aborted
             } catch let urlError as URLError where urlError.code == .cancelled {
-                return .aborted
+                return keeps() && !Task.isCancelled ? .kept : .aborted
             } catch is ChatPayload.TooLarge {
                 if !accepted && !shouldResume && reconnects == 0 { rejectUnadmittedSubmission(options.submission) }
                 return .failed(ChatPayload.tooLargeMessage)
@@ -1477,6 +1521,7 @@ final class ChatSession {
                 }
                 debugLog("HTTP \(status): \(bodyText ?? "")")
                 NuphosAPI.noteLegalConsent(status: status, data: Data((bodyText ?? "").utf8), token: token)
+                if keeps(), status == 429 || status >= 500, case .other = AgentChatAPI.conflict(status: status, body: bodyText) { return .kept }
                 if fallback.sendsFresh(status: status, body: bodyText, resumed: shouldResume, framesReceived: resumeFrom, explicit: options.explicitResume, nativeRuntime: isNativeRuntime) {
                     // The stream is gone, not the turn: the run may have ended or
                     // moved on. Asking again would make the agent answer twice.
@@ -1538,6 +1583,7 @@ final class ChatSession {
                 return .failed(SSEClient.Failure.frameTimeout.localizedDescription)
             } catch SSEClient.Failure.idleTimeout {
                 debugLog("idle timeout")
+                if keeps() { return .kept }
                 idleTimeouts += 1
                 if idleTimeouts > 3 { return .failed(String(localized: "The connection kept going quiet; please try again.")) }
                 reconnects += 1
@@ -1545,6 +1591,7 @@ final class ChatSession {
             } catch {
                 if Task.isCancelled { return .aborted }
                 debugLog("stream error: \(error)")
+                if keeps() { return .kept }
                 reconnects += 1
                 phaseLabel = String(localized: "Reconnecting…")
                 if reconnects > 20 { return .failed(error.localizedDescription) }
@@ -1574,6 +1621,7 @@ final class ChatSession {
                 return .completed(sawTurnComplete: sawTurnComplete, paused: paused)
             }
 
+            if keeps() { return .kept }
             // Closed without a terminal frame: reconnect and resume.
             debugLog("stream closed without terminal frame (frames so far: \(resumeFrom))")
             reconnects += 1
@@ -1609,6 +1657,9 @@ final class ChatSession {
             }
             phaseLabel = nil
             return
+        case "atlas-turn-guard":
+            turnPause.hear(frame)
+            return
         case "atlas-transcript-tail":
             // The server's authoritative copy of this turn, starting at
             // conversation index `messagesFirstIndex`. Earlier history stays.
@@ -1641,6 +1692,8 @@ final class ChatSession {
             streamReducer?.message.parts = messages[i].parts
             return
         case "atlas-turn-start":
+            // A new turn answers an open pause.
+            if !turnPause.items.isEmpty { Task { await turnPause.read() } }
             guard let raw = frame["messages"]?.arrayValue else { return }
             let input = raw.compactMap { value -> ChatMessage? in
                 guard let data = try? JSONEncoder().encode(value) else { return nil }

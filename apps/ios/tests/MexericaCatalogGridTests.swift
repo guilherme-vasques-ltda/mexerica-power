@@ -137,9 +137,9 @@ enum MexericaCatalogGridTests {
         check(Grid.line("hubspot", .sales) == "Contacts, deals and marketing.", "our words for HubSpot")
         check(Grid.line("mailchimp", .sales) == "Customers and sales.", "the category's words for Mailchimp")
         check(Grid.line("exa", .research) == "Web search and data.", "the category's words for Exa")
-        check(Grid.line("some_new_service", .more) == nil, "nothing for an unknown service")
+        check(Grid.line("some_new_service", .more) == "One more service your Bots can use.", "an unknown service still has a line")
         for card in Grid.cards(services: services, rows: accounts, query: "") {
-            check(Grid.line(card.slug, card.place)?.contains("English description") != true, "\(card.slug) never shows the catalog's text")
+            check(!Grid.line(card.slug, card.place).contains("English description"), "\(card.slug) never shows the catalog's text")
         }
 
         // The card says who and how many, and which button it shows.
@@ -178,14 +178,18 @@ enum MexericaCatalogGridTests {
         // The official MCP cards sit in their contract's category, sorted with the rest (MEP-1032).
         let official = MexericaOfficialMcp.known.map { MexericaOfficialMcp.Provider(id: $0.id, available: true, broadOnly: false, connection: nil) }
         let sales = Grid.items(.sales, native: [], cards: Grid.cards(services: [entry("hubspot", "HubSpot")], rows: [], query: ""), query: "", official: official)
-        check(sales.map(\.id) == ["official-mcp:helium10", "catalog:hubspot", "official-mcp:junglescout", "official-mcp:titanos"],
-              "Titanos, Helium 10 and Jungle Scout are with sales")
+        check(sales.map(\.id) == ["official-mcp:bling", "official-mcp:helium10", "catalog:hubspot", "official-mcp:junglescout", "official-mcp:titanos"],
+              "Titanos, Helium 10, Jungle Scout and Bling are with sales")
         check(Grid.items(.social, native: [], cards: [], query: "", official: official).map(\.id) == ["official-mcp:conty", "official-mcp:otto"],
               "Conty and Otto Doti are with social media")
         check(Grid.items(.finance, native: [], cards: [], query: "", official: official).map(\.id) == ["official-mcp:dinzo", "official-mcp:visor"],
               "Dinzo and Visor Finance are with finance")
         check(Grid.items(.media, native: [], cards: [], query: "", official: official).map(\.id) == ["official-mcp:higgsfield"], "Higgsfield is with media")
         check(Grid.items(.sales, native: [], cards: [], query: "jungle", official: official).map(\.id) == ["official-mcp:junglescout"], "the search finds them")
+        let conty = MexericaOfficialMcp.Provider(id: "conty", available: false, broadOnly: false, connection: nil)
+        check(Grid.items(.social, native: [], cards: Grid.cards(services: [entry("reddit", "Reddit")], rows: [], query: ""), query: "",
+                         official: [conty] + official.filter { $0.id == "otto" }).last?.id == "official-mcp:conty",
+              "one the server has not turned on comes after the ones that work")
 
         // An open service keeps its card when its last account goes, and follows the list while it is there.
         let gone = Grid.current(sentry, in: Grid.cards(services: [], rows: [], query: ""), rows: [])

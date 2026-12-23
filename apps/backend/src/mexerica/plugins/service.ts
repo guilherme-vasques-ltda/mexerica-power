@@ -6,21 +6,12 @@ import { config } from '@/config'
 import { AppError } from '@/lib/errors'
 
 import { isCredentialRejected, isInsufficientScope, viewsProjects } from './adapter'
-import {
-  conflict,
-  day,
-  equalProject,
-  invalid,
-  laterProviders,
-  missing,
-  publicDestination,
-  publicPlan,
-  visibleTo,
-} from './contract'
+import { conflict, day, equalProject, invalid, laterProviders, missing } from './contract'
 import { draftSteps } from './draft'
 import { forgetConnection } from './overview-cursors'
 import { suspended } from './platform/delegation-overlay'
 import { markBots } from './private-bots'
+import { publicDestination, publicPlan, visibleTo } from './public-view'
 import { holdStopSource } from './stop-source'
 import { connectQuota, tooFast, verificationError } from './verification'
 
@@ -306,6 +297,14 @@ export async function change(deps: Services, scope: Scope, op: ChangeOp) {
   }
   const plan = await deps.store.find(scope, op.id)
 
+  if (op.kind === 'checked') {
+    if (plan.state !== 'closed' || plan.steps[op.index]?.status !== 'unknown') throw conflict()
+    const steps = plan.steps.map((s, i) => (i === op.index ? { ...s, checked: true as const } : s))
+
+    await deps.store.save(scope, { ...plan, steps })
+
+    return
+  }
   if (op.kind === 'followUp' || op.kind === 'stop')
     return actionDraft(deps, await resolveOwner(deps, scope, plan), plan, op)
   await updateDraft(deps, scope, plan, op)

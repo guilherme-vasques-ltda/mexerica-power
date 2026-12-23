@@ -4,16 +4,16 @@
     <string name="mexerica_next_prompt_dismiss">برطرف کرنا</string>
     <string name="mexerica_next_prompt_options">تجویز کے اختیارات</string>
     <string name="mexerica_next_prompt_show_here">اس ڈیوائس پر دکھائیں</string>
-    <string name="mexerica_next_prompt_generate_here">اس کام میں بنائیں</string>
+    <string name="mexerica_next_prompt_generate_here">اس ٹاسک میں بنائیں</string>
     <string name="mexerica_next_prompt_hide_hint">چھپانا صرف اس ڈیوائس پر آپ کے لیے ہے۔ اس سے دوسروں کو نظر آنے والی چیزیں نہیں بدلتیں اور AI کا استعمال کم نہیں ہوتا۔</string>
-    <string name="mexerica_next_prompt_off_hint">بنانا بند کرنے سے اس کام میں سب کے لیے نئی تجاویز رک جاتی ہیں۔</string>
-    <string name="mexerica_next_prompt_off">اس کام میں اگلے پیغام کی تجاویز بند ہیں۔</string>
+    <string name="mexerica_next_prompt_off_hint">بنانا بند کرنے سے اس ٹاسک میں سب کے لیے نئی تجاویز رک جاتی ہیں۔</string>
+    <string name="mexerica_next_prompt_off">اس ٹاسک میں اگلے پیغام کی تجاویز بند ہیں۔</string>
     <string name="mexerica_next_prompt_turn_on">آن کریں</string>
     <string name="mexerica_next_prompt_saving">محفوظ ہو رہا ہے…</string>
     <string name="mexerica_next_prompt_dismissed">تجویز مسترد کر دی گئی۔</string>
     <string name="mexerica_next_prompt_hidden">اس ڈیوائس پر تجاویز چھپا دی گئیں۔ آپ انہیں ترتیبات میں دوبارہ دکھا سکتے ہیں۔</string>
-    <string name="mexerica_next_prompt_turned_on">اس کام کے لیے تجاویز آن کر دی گئیں۔</string>
-    <string name="mexerica_next_prompt_turned_off">اس کام کے لیے تجاویز بند کر دی گئیں۔</string>
-    <string name="mexerica_next_prompt_failed">اس کام کی تجاویز تبدیل نہیں ہو سکیں۔ دوبارہ کوشش کریں۔</string>
-    <string name="mexerica_next_prompt_setting">اس ڈیوائس پر کاموں میں تجویز کردہ اگلا پیغام دکھائیں۔</string>
+    <string name="mexerica_next_prompt_turned_on">اس ٹاسک کے لیے تجاویز آن کر دی گئیں۔</string>
+    <string name="mexerica_next_prompt_turned_off">اس ٹاسک کے لیے تجاویز بند کر دی گئیں۔</string>
+    <string name="mexerica_next_prompt_failed">اس ٹاسک کی تجاویز تبدیل نہیں ہو سکیں۔ دوبارہ کوشش کریں۔</string>
+    <string name="mexerica_next_prompt_setting">اس ڈیوائس پر ٹاسکس میں تجویز کردہ اگلا پیغام دکھائیں۔</string>
 </resources>

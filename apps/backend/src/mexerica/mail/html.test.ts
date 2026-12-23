@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test'
 
-import { cleanHtml, inlineImageIds } from './html'
+import { cleanHtml, inlineImageIds, textOfHtml } from './html'
 
 const show = (html: string, images = false, inline = new Map<string, string>()) =>
   cleanHtml(html, { images, inline })
@@ -101,4 +101,20 @@ test('one image shown many times does not multiply without end', () => {
 
   expect(html.length).toBeGreaterThan(1024 * 1024)
   expect(html.length).toBeLessThan(33 * 1024 * 1024)
+})
+
+test('the words of an HTML message keep their lines and nothing else', () => {
+  const words = (html: string) => textOfHtml(show(html).html)
+
+  expect(
+    words(
+      '<style>p{}</style><h1>Hi &amp; bye</h1>\n<p>one<br>two  <b>bold</b></p><p></p><p></p><table><tr><td>a</td><td>1 &lt; 2</td></tr></table><script>x()</script>',
+    ),
+  ).toBe('Hi & bye\none\ntwo bold\n\na 1 < 2')
+  expect(words('&amp;lt;b&amp;gt;')).toBe('&lt;b&gt;')
+  const started = performance.now()
+
+  words('<b> </b>'.repeat(14_000) + '&lt;'.repeat(100_000))
+  textOfHtml('<br'.repeat(300_000))
+  expect(performance.now() - started).toBeLessThan(2000)
 })

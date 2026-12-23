@@ -3,8 +3,10 @@
 import type {
   ConnectBody,
   ConnectGmailBody,
+  CreatedDraft,
   Draft,
   DraftInput,
+  ForwardInput,
   GmailChoices,
   MailAccount,
   MailAttachment,
@@ -48,6 +50,7 @@ export function mailClient({ userId, teamId }: MailScope) {
       run<void>({ kind: 'act', accountId, messageIds, action }),
     drafts: async () => (await run<{ drafts: Draft[] }>({ kind: 'drafts' })).drafts,
     createDraft: (body: DraftInput) => draft({ kind: 'createDraft', body }),
+    forward: (body: ForwardInput) => run<CreatedDraft>({ kind: 'forward', body }),
     updateDraft: (draftId: string, revision: number, body: DraftInput) =>
       draft({ kind: 'updateDraft', draftId, revision, body }),
     deleteDraft: (draftId: string) => run<void>({ kind: 'deleteDraft', draftId }),

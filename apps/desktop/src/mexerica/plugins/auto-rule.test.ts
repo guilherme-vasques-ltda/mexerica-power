@@ -81,6 +81,8 @@ test('the reason a plan waits and a stopped step read in the app’s words', () 
   assert.match(stepErrorText({ errorCode: 'spend_limit', error: 'cru' }) ?? '', /spending cap/)
   assert.match(stepErrorText({ errorCode: 'spend_unread', error: 'cru' }) ?? '', /confirmed/)
   assert.equal(stepErrorText({ error: 'other' }), 'other')
+  assert.match(stepErrorText({ status: 'unknown', error: 'cru' }) ?? '', /never sent again/)
+  assert.match(stepErrorText({ status: 'unknown', ask: true, error: 'cru' }) ?? '', /Check in/)
 })
 
 test('the app’s channel carries the rule to the server, and turning it off too', () => {

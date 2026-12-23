@@ -57,7 +57,7 @@ export const ADAPTERS = {
     profile: 'mexerica/whatsapp-turn-profile.mjs',
     voiceProfile: 'mexerica/voice-turn-profile.mjs',
     version:
-      'claude-agent-acp@0.74.0+mexerica-whatsapp-turn.1+mexerica-guest-turn.1+mexerica-toolless-turn.1+mexerica-voice-turn.1',
+      'claude-agent-acp@0.74.0+mexerica-whatsapp-turn.1+mexerica-guest-turn.1+mexerica-guest-turn.2+mexerica-toolless-turn.1+mexerica-voice-turn.1',
   },
   codex: {
     dir: 'codex-acp',

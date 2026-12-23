@@ -1,9 +1,9 @@
 # Mexerica Overview, Profile, Appearance, Sync, Updates & Help
 
 ## What Mexerica is
-Mexerica is an open-source workspace where a team works with persistent AI **Bots** and one-off **Tasks** in shared or private chats, coordinated by **Berga** (the team's CEO/coordinator). It runs across Desktop (macOS, Windows, Linux), Mobile (iOS, Android), Chrome extension, and CLI (`mexerica`), against Mexerica Cloud or a self-hosted server.
+Mexerica is an open-source workspace where a team works with persistent AI **Bots** and one-off **Jobs** in shared or private chats, coordinated by **Berga** (the team's CEO/coordinator). It runs across Desktop (macOS, Windows, Linux), Mobile (iOS, Android), Chrome extension, and CLI (`mexerica`), against Mexerica Cloud or a self-hosted server.
 
-- **Teams / Workspaces:** Everything — Bots, Berga chat, Tasks, Projects, Connectors, Skills, Memories, Computers, and personal areas — is isolated per team. Switch teams from the team switcher at the top of the sidebar.
+- **Teams / Workspaces:** Everything — Bots, Berga chat, Jobs, Projects, Connectors, Skills, Memories, Computers, and personal areas — is isolated per team. Switch teams from the team switcher at the top of the sidebar.
 - **Getting the apps:** Download Desktop, iOS, or Android and sign in with the **same account** (Google, Apple, or e-mail code). The new device joins your existing teams and syncs automatically.
 
 ## Settings navigation
@@ -14,7 +14,7 @@ Desktop organizes settings into clear groups:
 - **AI and voice:** AI for Bots, Voice.
 - **Computers:** This computer, Device apps (macOS when enabled), Skyberga (Desktop), and the team's computers.
 - **Connections:** Webhooks.
-- **Privacy and security:** Security, Signed-in devices, Vault, Privacy (includes Broadcast mode), Action approval, and Automatic approvals (when Berga is active).
+- **Privacy and security:** Security, Signed-in devices, Vault, Privacy (includes Broadcast mode), Hidden order check (when the server offers it), Action approval, and Automatic approvals (when Berga is active).
 - **Updates** and **Help** (plus **Server administration** only for server operators when enabled).
 
 ## Profile
@@ -28,14 +28,14 @@ In **Settings → Appearance**:
 - **Language:** 21 supported languages (`en`, `pt-BR`, `pt-PT`, `es`, `es-AR`, `fr`, `it`, `de`, `pl`, `ru`, `uk`, `hi`, `bn`, `ur` [RTL], `gn`, `id`, `ja`, `ko`, `th`, `zh-CN`, `zh-TW`), saved locally and to your account. You can also switch language on the sign-in screen before logging in.
 - **App icon:** 20 selectable icons (shown while the app is open; the OS shows the default icon when closed).
 - **Notices and focus** (anchored in Appearance when Berga is active): configure Berga notice sources (Calendar, E-mail, Git — all off by default), Focus mode, Daily summary (on by default, no AI), and Quiet hours (default 22:00–08:00, `America/Sao_Paulo`).
-- **Bot reactions and emoji** (when enabled on the server): per-person toggle (on by default) for Bot emoji reactions; human reactions are always on.
+- **Bot reactions and emoji** (on by default; the server can turn it off): per-person toggle (on by default) for Bot emoji reactions; human reactions are always on.
 - **Swipe actions (iPhone and Android):** local to each phone, in Account on the phone app. Choose what **Swipe right** and **Swipe left** do on the Bots list — **Pin**, **Archive**, or **None** — and turn on **Full swipe** to act without tapping the button. By default, the start edge pins and the end edge archives, with full swipe off. Archiving a Bot still asks for confirmation first.
 
 ## Team response style
 On Desktop, **Settings → Memories and instructions → Team → Team instructions** starts with a **Response style** card: a short, editable text that sets the base tone of every reply in the team. It starts filled with a default (short, factual answers, short sentences, no exclamation marks, no invented data) and shows **Using the default** until someone edits it; **Edited** afterwards. Up to 1,200 characters. **Restore default** brings the default back. Administrators and editors can edit it; everyone else sees it read-only. Team and personal instructions win over it on tone and format. A change reaches an open conversation on its next message, without restarting it. If the server is older and does not offer it, the card does not appear.
 
 ## Personal instructions
-On Desktop, go to **Settings → Memories and instructions → Personal → Personal instructions** to write standing guidance that applies only to **your** Bots and tasks in the current team. Other team members do not see it.
+On Desktop, go to **Settings → Memories and instructions → Personal → Personal instructions** to write standing guidance that applies only to **your** Bots and jobs in the current team. Other team members do not see it.
 - **Limits:** up to 20 snippets per scope, 120 chars title, 8,000 chars per snippet, 24,000 chars total per scope. Each snippet can be toggled on or off individually.
 - **Keys and tokens are refused:** team instructions, personal instructions and a Bot's standing instructions are not saved when they contain an API key or token. Keep it in the **Vault** or connect the service instead. If `~/.claude/CLAUDE.md` contains one, **Sync my setup** stops with the same message until it is removed.
 
@@ -46,5 +46,5 @@ In **Settings → Sync my setup**, mirror local skill folders (e.g. `~/.claude/s
 - Skills with symlinks pointing outside their folder stay blocked until you review and allow them manually.
 
 ## App updates & Help
-- **Settings → Updates:** downloads updates in the background. **Restart** asks confirmation because it interrupts running local tasks. **Install updates automatically** restarts only after **10 minutes** of keyboard/mouse inactivity with **zero** tasks running on this computer. AI CLI programs update in **AI for Bots**.
+- **Settings → Updates:** downloads updates in the background. **Restart** asks confirmation because it interrupts running local jobs. **Install updates automatically** restarts only after **10 minutes** of keyboard/mouse inactivity with **zero** jobs running on this computer. AI CLI programs update in **AI for Bots**.
 - **Settings → Help:** keyboard shortcuts (`Cmd+/` on Mac or `Ctrl+/` on Windows and Linux), the 3 latest **What's new** notes, an **Update** button when ready, and a link to the full changelog. In **Keyboard shortcuts**, search by action (for example, “queue”) or keys (for example, “Command+Return” on Mac or “Ctrl+Enter” on Windows and Linux). The sheet shows the shortcuts that match your current settings. Clear the search to see all of them again.

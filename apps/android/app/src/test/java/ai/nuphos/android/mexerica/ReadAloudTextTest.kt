@@ -53,6 +53,12 @@ class ReadAloudTextTest {
     }
 
     @Test
+    fun aLoneTildeIsKeptAndOnlyTheMarksOfAPairAreDropped() {
+        assertEquals("Copiei ~/a e~/b, de ~3 GB a~5 GB.", ReadAloudText.speakable("Copiei ~/a e~/b, de ~3 GB a~5 GB."))
+        assertEquals("~3 GB e antigo, fim", ReadAloudText.speakable("**~3 GB** e ~~antigo~~, **~~fim~~**"))
+    }
+
+    @Test
     fun codeFencedWithTildesLongerFencesOrLeftOpenIsNeverHeard() {
         assertEquals("", ReadAloudText.speakable("~~~sh\necho oi\n~~~"))
         assertEquals("Antes\nDepois", ReadAloudText.speakable("Antes\n````md\n```\ndentro\n```\n````\nDepois"))

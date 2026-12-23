@@ -12,7 +12,8 @@ private struct ControlIdentity: Decodable {
     private func digest(_ item: AXUIElement, _ attribute: String) -> (read: Bool, hash: String?) {
         var value: CFTypeRef?
         let status = AXUIElementCopyAttributeValue(item, attribute as CFString, &value)
-        if status == .noValue || status == .attributeUnsupported { return (true, nil) }
+        // A text view, as in TextEdit, answers with a plain failure when it has no description.
+        if [.noValue, .attributeUnsupported, .failure].contains(status) { return (true, nil) }
         guard status == .success, let text = value as? String else { return (false, nil) }
         return (true, text.isEmpty ? nil : SHA256.hash(data: Data(text.utf8))
             .map { String(format: "%02x", $0) }.joined())
@@ -26,8 +27,10 @@ private struct ControlIdentity: Decodable {
         guard currentID.read, currentTitle.read, currentDescription.read,
               currentID.hash == identifier, currentTitle.hash == title,
               currentDescription.hash == description else { return false }
-        guard let label else { return true }
+        // The driver names a text view by what is written in it, which its identifier outlives.
+        guard let label, identifier == nil else { return true }
         return label == currentTitle.hash || label == currentDescription.hash ||
+            label == digest(item, kAXValueAttribute).hash ||
             label == digest(item, "AXLabel").hash
     }
 }
@@ -234,6 +237,58 @@ private func pidEvents(_ request: Request) -> Bool {
     }
 }
 
+/// Safari, Chrome and apps built on them answer "success" to an Accessibility insertion and change
+/// nothing, so a field inside a page takes real keys.
+private func insideWebPage(_ item: AXUIElement) -> Bool {
+    var current: AXUIElement? = item
+    for _ in 0..<64 {
+        guard let next = current else { return false }
+        if attr(next, kAXRoleAttribute) as? String == "AXWebArea" { return true }
+        current = element(attr(next, kAXParentAttribute))
+    }
+    return false
+}
+
+/// The keys for a text, up to 20 UTF-16 units each. A line break is Shift+Return, so it never sends
+/// a form or a message. Nil when the text has a control key, or a line break in a one-line field.
+private func webKeys(_ text: String, role: String) -> [String]? {
+    var parts: [String] = []
+    var part = ""
+    for scalar in text.replacingOccurrences(of: "\r\n", with: "\n").unicodeScalars {
+        if scalar == "\n" {
+            guard role == "AXTextArea" else { return nil }
+            if !part.isEmpty { parts.append(part) }
+            parts.append("\n")
+            part = ""
+            continue
+        }
+        guard scalar.properties.generalCategory != .control else { return nil }
+        if part.utf16.count + String(scalar).utf16.count > 20 {
+            parts.append(part)
+            part = ""
+        }
+        part.unicodeScalars.append(scalar)
+    }
+    return part.isEmpty ? parts : parts + [part]
+}
+
+private func postKeys(_ part: String, request: Request) -> Bool {
+    let source = CGEventSource(stateID: .privateState)
+    let lineBreak = part == "\n"
+    for keyDown in [true, false] {
+        guard let event = CGEvent(keyboardEventSource: source, virtualKey: lineBreak ? 36 : 0, keyDown: keyDown)
+        else { return false }
+        if lineBreak { event.flags = .maskShift } else {
+            let units = Array(part.utf16)
+            units.withUnsafeBufferPointer {
+                event.keyboardSetUnicodeString(stringLength: $0.count, unicodeString: $0.baseAddress)
+            }
+        }
+        post(event, request: request)
+    }
+    return true
+}
+
 private struct Shortcut {
     let character: String?
     let code: CGKeyCode
@@ -388,6 +443,27 @@ private func exactBackgroundElement(_ app: AXUIElement, _ window: CGRect, _ requ
     return found
 }
 
+/// The requested control at its own center. What is drawn there may be a part of it, as the words of
+/// a button in a page, so its parents count. Chrome answers the first question from its last look at
+/// the page and only then looks again, so a different answer is asked a few more times.
+private func exactElementAtCenter(_ app: AXUIElement, _ request: Request) -> AXUIElement? {
+    let center = request.bounds.rect
+    for attempt in 0..<5 {
+        if attempt > 0 { Thread.sleep(forTimeInterval: 0.015) }
+        guard let deadline = UInt64(request.deadlineNs), DispatchTime.now().uptimeNanoseconds < deadline
+        else { return nil }
+        var current: AXUIElement?
+        _ = AXUIElementCopyElementAtPosition(app, Float(center.midX), Float(center.midY), &current)
+        for _ in 0..<8 {
+            guard let item = current else { break }
+            if attr(item, kAXRoleAttribute) as? String == request.role,
+               let place = frame(item), near(place, center) { return item }
+            current = element(attr(item, kAXParentAttribute))
+        }
+    }
+    return nil
+}
+
 private func perform(_ request: Request) -> Evidence {
     if ["keys", "live_keys", "window_scroll"].contains(request.action) { return performFrontWindow(request) }
     let refused = Evidence(verified: false, via: nil, observedSummary: nil)
@@ -406,8 +482,7 @@ private func perform(_ request: Request) -> Evidence {
     } else if request.mode == "background" {
         hit = exactBackgroundElement(app, window, request)
     } else {
-        _ = AXUIElementCopyElementAtPosition(app, Float(request.bounds.rect.midX),
-                                             Float(request.bounds.rect.midY), &hit)
+        hit = exactElementAtCenter(app, request)
     }
     guard let hit, !secure(hit), let hitFrame = frame(hit),
           let enclosing = element(attr(hit, kAXWindowAttribute)), let bounds = frame(enclosing),
@@ -440,12 +515,32 @@ private func perform(_ request: Request) -> Evidence {
     guard controlMatches() else { return refused }
     let isText = request.action == "type_text" || request.action == "paste"
     if isText && !["AXTextField", "AXTextArea", "AXComboBox"].contains(role) { return refused }
+    let webText = isText && insideWebPage(hit)
+    func hasFocus() -> Bool {
+        element(attr(app, kAXFocusedUIElementAttribute)).map { CFEqual($0, hit) } == true
+    }
+    if webText && !hasFocus() {
+        guard permitsWrite(),
+              AXUIElementSetAttributeValue(hit, kAXFocusedAttribute as CFString, kCFBooleanTrue) == .success
+        else { return refused }
+        for _ in 0..<10 where !hasFocus() { Thread.sleep(forTimeInterval: 0.02) }
+        guard hasFocus() else { return refused }
+    }
     let prior = State(hit, request)
     let expected = isText ? expectedText(hit, prior, request.text) : nil
     if isText && (expected == nil || expected == prior.value) { return refused }
     var via: String?
     var result: AXError = .actionUnsupported
-    if request.action == "click", request.button == "left" {
+    if webText, let text = request.text {
+        guard text.utf16.count <= 4096, let parts = webKeys(text, role: role) else { return refused }
+        via = "pid-events"
+        for (index, part) in parts.enumerated() {
+            guard hasFocus(), permitsWrite(), postKeys(part, request: request) else {
+                return index == 0 ? refused : Evidence(verified: false, via: via, observedSummary: "unconfirmed")
+            }
+        }
+        result = .success
+    } else if request.action == "click", request.button == "left" {
         if ["AXTextField", "AXTextArea", "AXComboBox"].contains(role) {
             guard permitsWrite() else { return refused }
             via = "ax-focus"
@@ -486,8 +581,7 @@ private func perform(_ request: Request) -> Evidence {
             if request.mode == "background" {
                 current = exactBackgroundElement(app, window, request)
             } else {
-                _ = AXUIElementCopyElementAtPosition(app, Float(request.bounds.rect.midX),
-                                                     Float(request.bounds.rect.midY), &current)
+                current = exactElementAtCenter(app, request)
             }
             guard let current, CFEqual(current, hit) else { return refused }
         }
@@ -497,7 +591,7 @@ private func perform(_ request: Request) -> Evidence {
         return Evidence(verified: false, via: via, observedSummary: "unconfirmed")
     }
     if request.action == "paste" { via = "paste-protected" }
-    for _ in 0..<4 {
+    for _ in 0..<(webText ? 12 : 4) {
         Thread.sleep(forTimeInterval: 0.04)
         guard allowedProcess(request), !secure(hit) else {
             return Evidence(verified: false, via: via, observedSummary: "unconfirmed")
@@ -521,6 +615,12 @@ if CommandLine.arguments.dropFirst() == ["--self-test"] {
         precondition(Shortcut.allowed[keys] == nil)
     }
     precondition(Shortcut.allowed.count == 19)
+    precondition(webKeys("Olá, São Paulo e região inteira", role: "AXTextField")?.joined() ==
+                 "Olá, São Paulo e região inteira")
+    precondition(webKeys(String(repeating: "👩‍👩‍👧‍👦", count: 9), role: "AXTextField")?
+        .allSatisfy { $0.utf16.count <= 20 } == true)
+    precondition(webKeys("a\r\nb", role: "AXTextArea") == ["a", "\n", "b"])
+    precondition(webKeys("a\nb", role: "AXTextField") == nil && webKeys("a\tb", role: "AXTextArea") == nil)
     for keys in ["return", "enter", "cmd+a", "cmd+v", "cmd+c", "delete", "backspace", "tab", "cmd+w", "cmd+q",
                  "shift+tab", "cmd+shift+z", "ctrl+opt+shift+cmd+k", "opt+left", "home", "end", "f1", "f12",
                  "space", "cmd+return", "cmd+["] {

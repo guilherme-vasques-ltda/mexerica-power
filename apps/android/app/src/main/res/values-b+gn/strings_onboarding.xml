@@ -4,10 +4,10 @@
     <string name="onboarding_switch_account">Ombohasa cuenta</string>
     <string name="onboarding_continue">Esegíkena</string>
     <string name="onboarding_next">Upe rire</string>
-    <string name="onboarding_app_title">Bots, Tembiaporã, ha nde Bandeja de Entrada</string>
-    <string name="onboarding_app_detail">Bots ha’e umi compañero de equipo imandu’áva ne rembiapo rehe, ha’eño térã ne equipo ndive peteĩ canal-pe. Tembiaporã ogueraha tembiapo peteĩ jeýva Claude Code, Codex térã Grok Build-pe. Oimeraẽ mba’e oikotevẽva nderehe oguejy nde Bandeja de Entrada-pe.</string>
+    <string name="onboarding_app_title">Bots, Tembiapo, ha nde Bandeja de Entrada</string>
+    <string name="onboarding_app_detail">Bots ha’e umi compañero de equipo imandu’áva ne rembiapo rehe, ha’eño térã ne equipo ndive peteĩ canal-pe. Tembiapo ogueraha mba’apo peteĩ jeýva Claude Code, Codex térã Grok Build-pe. Oimeraẽ mba’e oikotevẽva nderehe oguejy nde Bandeja de Entrada-pe.</string>
     <string name="onboarding_app_tab_bots">Bots</string>
-    <string name="onboarding_app_tab_tasks">Tembiaporã</string>
+    <string name="onboarding_app_tab_tasks">Tembiapo</string>
     <string name="onboarding_app_tab_inbox">Bandeja de entrada</string>
     <string name="onboarding_app_badge_team">Equipo rehegua</string>
     <string name="onboarding_app_badge_reply">Ombohovái</string>

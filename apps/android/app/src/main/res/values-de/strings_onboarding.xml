@@ -4,10 +4,10 @@
     <string name="onboarding_switch_account">Konto wechseln</string>
     <string name="onboarding_continue">Weiter</string>
     <string name="onboarding_next">Als nächstes</string>
-    <string name="onboarding_app_title">Bots, Aufgaben und dein Posteingang</string>
-    <string name="onboarding_app_detail">Bots sind Teamkollegen, die sich an deine Arbeit erinnern, allein oder mit deinem Team in einem Kanal. Aufgaben übernehmen einmalige Jobs für Claude Code, Codex oder Grok Build. Alles, was du brauchst, landet in deinem Posteingang.</string>
+    <string name="onboarding_app_title">Bots, Aufträge und dein Posteingang</string>
+    <string name="onboarding_app_detail">Bots sind Teamkollegen, die sich an deine Arbeit erinnern, allein oder mit deinem Team in einem Kanal. Aufträge bringen einmalige Arbeiten zu Claude Code, Codex oder Grok Build. Alles, was dich braucht, landet in deinem Posteingang.</string>
     <string name="onboarding_app_tab_bots">Bots</string>
-    <string name="onboarding_app_tab_tasks">Aufgaben</string>
+    <string name="onboarding_app_tab_tasks">Aufträge</string>
     <string name="onboarding_app_tab_inbox">Posteingang</string>
     <string name="onboarding_app_badge_team">Team</string>
     <string name="onboarding_app_badge_reply">Antwort</string>

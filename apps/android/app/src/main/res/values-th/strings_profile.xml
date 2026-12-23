@@ -105,7 +105,7 @@
     <string name="profile_deletion_status_completed">เสร็จสมบูรณ์</string>
     <string name="profile_deletion_status_unknown">สถานะที่ไม่รู้จัก (%1$s)</string>
     <string name="profile_deletion_requested_at">ขอเมื่อ: %1$s</string>
-    <string name="profile_deletion_complete_by">ดำเนินการให้เสร็จภายใน: %1$s</string>
+    <string name="profile_deletion_complete_by">บัญชีถูกปิดใช้งานตั้งแต่: %1$s</string>
     <string name="profile_deletion_send_code_to">ส่งรหัสยืนยันไปที่ %1$s</string>
     <string name="profile_deletion_send_code_failed">เราส่งรหัสไม่ได้ โปรดลองอีกครั้ง</string>
     <string name="profile_deletion_no_receipt">เซิร์ฟเวอร์ไม่ได้ส่งหลักฐานการรับคำขอกลับมา ตรวจสอบสถานะคำขอก่อนลองอีกครั้ง</string>

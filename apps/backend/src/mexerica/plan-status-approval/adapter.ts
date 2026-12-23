@@ -3,13 +3,16 @@ import { randomUUID } from 'node:crypto'
 import { digest, MAX_CONSENT_USES, transition, validConsent, validWait } from './ledger'
 import { fromApp, ruleManagement } from './rules'
 import { checkedTarget, statusInput, statusOnly, verifiedAuthority } from './target'
+import { allows, requestKeyOf, startable, turnKeyOf } from './uses'
 
 import type { Receipt } from './ledger'
 import type { Authentication, RuleDeps } from './rules'
 import type { ReadPlan } from './target'
+import type { Turn } from './uses'
 
 const WEEK = 7 * 86_400_000
 const WAIT = 2 * 60_000
+const RESERVATION = 60_000
 const fallback = { kind: 'fallback' } as const
 const denied = { kind: 'denied' } as const
 const capability = 'plan-status-approval-v1' as const
@@ -31,14 +34,6 @@ function pending(row: Receipt, key: string, request: string, time: number) {
   )
 }
 
-function allows(row: Receipt, key: string, request: string, now: number) {
-  return (
-    row.scopeKey === key &&
-    validConsent(row, now) &&
-    (row.answer === 'sevenDays' ? row.activeKey === key : row.requestKey === request)
-  )
-}
-
 function safeBotName(name: string) {
   const normalized = name.normalize().trim()
 
@@ -49,12 +44,19 @@ export function planStatusApproval<Proof>(deps: Deps<Proof>) {
   const now = deps.now ?? Date.now
   const { ledger } = deps
 
+  function endConsent(row: Receipt) {
+    if (row.revokedAt !== undefined) return
+    const { activeKey: _activeKey, ...consent } = row
+
+    return { ...consent, revokedAt: now() }
+  }
+
   async function live(proof: Proof) {
     if (deps.enabled !== true) return
     const authority = verifiedAuthority(await deps.current(proof))
 
     if (!authority) return
-    const { args, teamId, userId, sessionId, botId, execution, call, botName } = authority
+    const { args, call, botName } = authority
     const [plan, connections] = await Promise.all([
       deps.plan(authority, args.planId),
       deps.connections(authority),
@@ -66,9 +68,76 @@ export function planStatusApproval<Proof>(deps: Deps<Proof>) {
     return {
       scope,
       key: digest(Object.values(scope)),
-      request: digest([teamId, userId, sessionId, botId, execution, call]),
+      request: requestKeyOf(authority, call),
+      turn: turnKeyOf(authority),
       botName: safeBotName(botName),
       revision: plan.revision,
+    }
+  }
+
+  async function read(proof: Proof, raw: unknown, id: string) {
+    if (!validWait(id)) return denied
+    try {
+      const input = statusInput.safeParse(raw)
+
+      if (!input.success) return denied
+      const current = await live(proof)
+
+      if (input.data.planId !== current?.scope.planId) return denied
+      const { scope, key, request } = current
+      const started = await transition(ledger, id, (row) => {
+        const time = now()
+
+        if (!allows(row, key, request, time) || !startable(row, request, time)) return
+
+        return {
+          ...row,
+          uses: [
+            ...row.uses.filter((use) => use.key !== request),
+            { key: request, startedAt: time, planRevision: current.revision },
+          ],
+        }
+      })
+
+      if (!started) return denied
+      const plan = await deps.read(scope, scope.planId)
+      const latest = await live(proof)
+
+      if (
+        latest?.key !== key ||
+        latest.request !== request ||
+        plan.id !== scope.planId ||
+        plan.revision !== latest.revision ||
+        plan.botId !== scope.botId ||
+        plan.sessionId !== scope.sessionId
+      )
+        return denied
+      const status = statusOnly(plan)
+      const released = await transition(ledger, id, (row) => {
+        const time = now()
+
+        if (
+          !allows(row, key, request, time) ||
+          !row.uses.some(
+            (use) =>
+              use.key === request && use.startedAt !== undefined && use.releasedAt === undefined,
+          )
+        )
+          return
+
+        return {
+          ...row,
+          uses: row.uses.map((use) =>
+            use.key === request
+              ? { ...use, releasedAt: time, releasedRevision: plan.revision }
+              : use,
+          ),
+        }
+      })
+
+      return released ? { kind: 'status' as const, allow: 'allow_once' as const, status } : denied
+    } catch {
+      return denied
     }
   }
 
@@ -169,20 +238,21 @@ export function planStatusApproval<Proof>(deps: Deps<Proof>) {
         return false
       }
     },
-    async read(proof: Proof, raw: unknown, id: string) {
-      if (!validWait(id)) return denied
+    read,
+    /** Holds one use of a standing consent for the call the permission bridge is about to allow. */
+    async reserve(proof: Proof, id: string) {
+      if (!validWait(id)) return false
       try {
-        const input = statusInput.safeParse(raw)
-
-        if (!input.success) return denied
         const current = await live(proof)
 
-        if (input.data.planId !== current?.scope.planId) return denied
-        const { scope, key, request } = current
-        const started = await transition(ledger, id, (row) => {
+        if (!current) return false
+        const { key, request, turn, revision } = current
+
+        return await transition(ledger, id, (row) => {
           const time = now()
 
           if (
+            row.answer !== 'sevenDays' ||
             !allows(row, key, request, time) ||
             row.uses.length >= MAX_CONSENT_USES ||
             row.uses.some((use) => use.key === request)
@@ -191,44 +261,34 @@ export function planStatusApproval<Proof>(deps: Deps<Proof>) {
 
           return {
             ...row,
-            uses: [...row.uses, { key: request, startedAt: time, planRevision: current.revision }],
+            uses: [
+              ...row.uses,
+              { key: request, turn, reservedUntil: time + RESERVATION, planRevision: revision },
+            ],
           }
         })
+      } catch {
+        return false
+      }
+    },
+    /**
+     * Runs a call against the use reserved for it. A call nothing was reserved for keeps the
+     * ordinary approval; one that hides its number while a use is held gets nothing, and the
+     * consent that cannot be matched to its calls ends.
+     */
+    async execute(turn: Turn, call: string | undefined, proof: Proof, raw: unknown) {
+      try {
+        if (call === undefined) {
+          const held = await ledger.reservedIn(turnKeyOf(turn), now())
 
-        if (!started) return denied
-        const plan = await deps.read(scope, scope.planId)
-        const latest = await live(proof)
+          if (!held.length) return fallback
+          await Promise.all(held.map(({ _id }) => transition(ledger, _id, endConsent)))
 
-        if (
-          latest?.key !== key ||
-          latest.request !== request ||
-          plan.id !== scope.planId ||
-          plan.revision !== latest.revision ||
-          plan.botId !== scope.botId ||
-          plan.sessionId !== scope.sessionId
-        )
           return denied
-        const status = statusOnly(plan)
-        const released = await transition(ledger, id, (row) => {
-          const time = now()
+        }
+        const row = await ledger.byUse(requestKeyOf(turn, call))
 
-          if (
-            !allows(row, key, request, time) ||
-            !row.uses.some((use) => use.key === request && use.releasedAt === undefined)
-          )
-            return
-
-          return {
-            ...row,
-            uses: row.uses.map((use) =>
-              use.key === request
-                ? { ...use, releasedAt: time, releasedRevision: plan.revision }
-                : use,
-            ),
-          }
-        })
-
-        return released ? { kind: 'status' as const, allow: 'allow_once' as const, status } : denied
+        return row ? await read(proof, raw, row._id) : fallback
       } catch {
         return denied
       }

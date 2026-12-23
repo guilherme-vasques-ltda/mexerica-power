@@ -1,12 +1,15 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+/* eslint-disable max-lines -- the origin's file plus the Mexerica hooks */
 // One queue per session, in arrival order, for people's sends and agents' messages alike.
 import { config } from '@/config'
 import { answeringMessages } from '@/mexerica/chat-connect-reply'
 import { stabilizeBeforeComputerWait } from '@/mexerica/computer-wait/barrier'
 import { readQueueAndEpochs, requeueLocalAtHead } from '@/mexerica/message-queue-snapshot'
-import { isPauseNote } from '@/mexerica/turn-pause/actor'
+import { retireHeld } from '@/mexerica/queue-delivery/holds'
+import { once, opKey, settle } from '@/mexerica/queue-delivery/settle'
+import { takeStored } from '@/mexerica/queue-delivery/take'
 
-import { requiresOwnTurn, TRANSCRIPT_SOURCES } from './pending-message-types'
+import { isTeammateNotice, requiresOwnTurn, TRANSCRIPT_SOURCES } from './pending-message-types'
 import {
   localQueues,
   pendingKey,
@@ -82,10 +85,10 @@ export function queueHead(
     (message) =>
       isTranscriptMessage(message) &&
       (message.chat !== undefined ||
-        isPauseNote(message) ||
+        isTeammateNotice(message, ownerUserId) ||
         (message.actorUserId ?? ownerUserId) === ownerUserId),
   )
-  const chat = waiting.findIndex(requiresOwnTurn)
+  const chat = waiting.findIndex((m) => requiresOwnTurn(m) || isTeammateNotice(m, ownerUserId))
 
   if (chat === 0) return waiting.slice(0, 1)
 
@@ -130,13 +133,16 @@ const takeKey = (message: PendingUserMessage) =>
   JSON.stringify([message.id, message.computerWait?.waitId])
 
 /**
- * Remove exactly these messages. Each stored entry is removed by its own value,
- * so of two drains racing for one message only one gets it.
+ * Remove exactly these messages. Of two drains racing for one message only one gets it.
+ * `forTurn` when they start or join a turn: they stay reserved until its agent has them
+ * (queue-delivery). `delivered` when the agent already answered: they leave the queue even if
+ * Redis cannot say so now.
  */
 export async function takePendingUserMessages(
   userId: string,
   sessionId: string,
   messages: readonly PendingUserMessage[],
+  use?: 'forTurn' | 'delivered',
 ): Promise<PendingUserMessage[]> {
   if (messages.length === 0) return []
   const key = pendingKey(userId, sessionId)
@@ -149,13 +155,18 @@ export async function takePendingUserMessages(
   for (const message of local) if (matches(message)) taken.add(message.id)
   if (remaining.length > 0) localQueues.set(key, remaining)
   else localQueues.delete(key)
-  const raw = await tryRedis((c) => c.lrange(key, 0, -1))
+  const wanted = messages.filter((message) => !taken.has(message.id))
+  const stored = await takeStored(
+    { userId, sessionId, key, index: QUEUED_SESSIONS_KEY },
+    wanted,
+    use === 'delivered' ? { onSilence: 'drop' } : { forTurn: use === 'forTurn' },
+  )
 
-  for (const value of Array.isArray(raw) ? raw : []) {
+  if (stored === null && use === 'delivered') return [...messages]
+  for (const value of stored ?? []) {
     const message = parse(value)
 
-    if (!message || !matches(message) || taken.has(message.id)) continue
-    if ((await tryRedis((c) => c.lrem(key, 1, value))) === 1) taken.add(message.id)
+    if (message) taken.add(message.id)
   }
 
   return messages.filter((message) => taken.has(message.id))
@@ -192,16 +203,14 @@ export async function requeuePendingAtHead(
   const session = queuedSession(userId, sessionId)
   const args = requeueHeadArgs(session, messages, waiting, expectedEpoch)
 
-  await tryRedis((c) =>
-    c.eval(
-      REQUEUE_HEAD_LUA,
-      3,
-      key,
-      QUEUED_SESSIONS_KEY,
-      reorderEpochKey(userId, sessionId),
-      ...args,
-    ),
+  const script = once(REQUEUE_HEAD_LUA)
+  const op = opKey()
+
+  await settle(key, (c) =>
+    c.eval(script, 4, key, QUEUED_SESSIONS_KEY, reorderEpochKey(userId, sessionId), op, ...args),
   )
+  // Only after they are stored again.
+  await retireHeld(userId, sessionId, new Set(messages.map((message) => message.id)))
 }
 
 /**
@@ -220,7 +229,7 @@ export async function takeLaunched(
 
   if (rest.length > 0) localQueues.set(key, rest)
   else localQueues.delete(key)
-  await tryRedis((c) => c.lrem(key, 1, value))
+  await settle(key, (c) => c.lrem(key, 1, value))
 }
 
 /**
@@ -245,7 +254,7 @@ export async function takeTurnQueue(
       (channelTurn || isTranscriptMessage(message)),
   )
 
-  return takePendingUserMessages(userId, sessionId, own.filter(admits))
+  return takePendingUserMessages(userId, sessionId, own.filter(admits), 'forTurn')
 }
 
 const PENDING_PREFIX = 'atlas:agentrun-pending:'

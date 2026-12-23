@@ -109,7 +109,7 @@ test('the action asks first, says files and memories stay, then rewinds and read
   await render(makeTab(), <RewindButton messageId="a1" />)
   await click('Rewind to here')
   assert.deepEqual(calls, [])
-  assert.match(dom.document.body.textContent ?? '', /Files, memories and Tasks stay as they are/)
+  assert.match(dom.document.body.textContent ?? '', /Files, memories and Jobs stay as they are/)
   await click('Rewind')
   assert.deepEqual(calls, [['rewind', 's1', 'a1', 't1']])
   assert.deepEqual(reread, ['s1'])

@@ -1,5 +1,5 @@
 import type { Redacted } from './redact'
-import type { Clock } from './turns'
+import type { Clock } from './clock'
 import type { Upstream } from './upstream/types'
 
 type How = 'commentary' | 'thinking'

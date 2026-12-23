@@ -1,6 +1,6 @@
 import { voiceNormalize } from './approval-policy'
 
-/** What was heard and what was said, compared word by word: a card's title, and the voice's echo. */
+/** What was heard and what was said, compared word by word: the voice's own echo. */
 
 /**
  * Whole words: runs of Latin letters, runs of digits, and every other letter alone, so "card 1",
@@ -31,16 +31,3 @@ export function repeats(words: string[], said: string[]) {
 
   return words.filter((_, at) => has(at, 2)).length / (words.length - 1) >= ECHO_SHARE
 }
-
-/** The words a card's title starts with, past what was masked: what the voice has to say of it. */
-export const TITLE_WORDS = 8
-export const titleStart = (title: string) =>
-  title
-    .split(/\[[^[\]]*\]/u)
-    .map(wordsOf)
-    .find((words) => words.length > 0)
-    ?.slice(0, TITLE_WORDS) ?? []
-
-/** Whether every word of `name` is said, whole and in order. */
-export const named = (words: string[], name: string[]) =>
-  name.length > 0 && words.some((_, at) => name.every((word, i) => words[at + i] === word))

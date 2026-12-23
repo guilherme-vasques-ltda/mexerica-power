@@ -120,6 +120,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('BERGA catalog in MongoDB', () =>
     })
     const slack = await bot({ title: 'Do Slack', external: 'slack' })
 
+    config.mexericaPublicBots.enabled = false
     expect((await catalogBerga(scope)).map((entry) => entry.botId)).not.toContain(pub.sessionId)
     config.mexericaPublicBots.enabled = true
     const catalog = await catalogBerga(scope).finally(() => {

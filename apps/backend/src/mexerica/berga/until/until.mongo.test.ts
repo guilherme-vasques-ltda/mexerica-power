@@ -11,6 +11,10 @@ import { useConversationTurn } from '@/lib/test/doubles/conversation-turn'
 import { useIdentity } from '@/lib/test/doubles/identity'
 import { useRedis } from '@/lib/test/doubles/redis'
 import { useThreadRuntime } from '@/lib/test/doubles/thread-runtime'
+import { cancelPause, continuePause, reassignPause } from '@/mexerica/turn-pause/actions'
+import { installPauseEnded } from '@/mexerica/turn-pause/ended'
+import { arbitrateStopWithPause } from '@/mexerica/turn-pause/stop'
+import { openTurnPause, turnPauses } from '@/mexerica/turn-pause/store'
 
 import {
   bergaDispatchDeps,
@@ -28,6 +32,7 @@ import { untilRequestDeps } from './request'
 import { untilDeps } from './run'
 import { UNTIL_LIMITS } from './types'
 
+import type { PauseActionDeps } from '@/mexerica/turn-pause/actions'
 import type { CheckReading } from './types'
 import type { AgentConversation } from '@/lib/agent/db'
 
@@ -57,6 +62,7 @@ const real = { ...bergaDispatchDeps }
 const realUntil = { ...untilDeps }
 const realRequest = { ...untilRequestDeps }
 const flag = config.mexericaBergaUntil
+const pausesOn = config.mexericaTurnPause.enabled
 
 useRedis({ redisEnabled: () => true })
 useIdentity({ getTeamMembership: () => Promise.resolve({ role: 'MEMBER' }) })
@@ -150,24 +156,73 @@ async function attempt(state: CheckReading['state'], sha: string) {
   await readTwice()
 }
 
+/** A turn a person typed in the Task looped, and its card waits for them (MEP-1574). */
+async function pauseTask() {
+  const { sessionId } = await stepOf()
+  const old = new Date(Date.now() - LIMITS.stallMs - 1000)
+
+  await agentConversations().updateOne({ sessionId }, { $set: { lastActiveAt: old } })
+  await set({ 'steps.0.startedAt': old, 'steps.0.repeat.attempts.0.startedAt': old })
+  const pause = await openTurnPause({
+    teamId: TEAM,
+    sessionId,
+    ownerUserId: USER,
+    turnKey: id(),
+    streamId: 's',
+    code: 'repeat',
+    count: 12,
+    tool: 'Read',
+    summary: { steps: 12, failed: 0, tools: [] },
+    channelId: 'group',
+    pausedAt: new Date(),
+    expiresAt: new Date(Date.now() + 60_000),
+  })
+
+  if (!pause) throw new Error('pause not opened')
+
+  return { pause, task: (await agentConversations().findOne({ sessionId }))! }
+}
+
+const pauseNotes: string[] = []
+const pauseDeps: PauseActionDeps = {
+  now: () => new Date(),
+  stop: () => Promise.resolve(),
+  startTurn: (data) => {
+    pauseNotes.push(data.messageId)
+
+    return Promise.resolve()
+  },
+  candidates: () => Promise.resolve([{ sessionId: BOT, title: 'Dev' }]),
+  released: () => {},
+  readTarget: () => agentConversations().findOne({ sessionId: BOT }),
+}
+
 describe.skipIf(!process.env.TEST_MONGODB_URI)('a step that repeats until checks pass', () => {
   beforeAll(async () => {
     await connectDb()
     await setupBergaDispatch()
+    installPauseEnded((task) => {
+      noteBergaRunEnd(task, 'cancelled')
+    })
   })
 
   afterAll(async () => {
     await db().collection('agent_conversations').deleteMany({ userId: USER })
     await bergaRequests().deleteMany({ userId: USER })
+    await turnPauses().deleteMany({ teamId: TEAM })
     Object.assign(bergaDispatchDeps, real)
     Object.assign(untilDeps, realUntil)
     Object.assign(untilRequestDeps, realRequest)
     config.mexericaBergaUntil = flag
+    config.mexericaTurnPause.enabled = pausesOn
+    installPauseEnded(null)
     await closeDb()
   })
 
   beforeEach(async () => {
     config.mexericaBergaUntil = true
+    config.mexericaTurnPause.enabled = true
+    pauseNotes.length = 0
     activeRun = false
     checks = reading('pending')
     reads = 0
@@ -423,6 +478,74 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('a step that repeats until checks
     await bergaRequests().updateOne({ userId: USER }, { $unset: { pausedAt: '' } })
     await readTwice()
     expect(started).toHaveLength(2)
+  })
+
+  test('a paused turn in the Task ends no attempt, and Continue goes on with the same one', async () => {
+    await dispatch()
+    const { pause, task } = await pauseTask()
+
+    checks = reading('failed', 'a1')
+    await readTwice()
+    await readTwice()
+    expect(started).toHaveLength(1)
+    expect(reads).toBe(0)
+    expect(await stepOf()).toMatchObject({ status: 'running', repeat: { phase: 'working' } })
+
+    expect(await continuePause(task, pause._id, USER, pauseDeps)).toMatchObject({ kind: 'done' })
+    expect(pauseNotes).toEqual([`turn-pause-${pause._id}-continue`])
+    await Bun.sleep(50)
+    expect((await stepOf()).status).toBe('running')
+    await attempt('passed', 'a2')
+    expect(await stepOf()).toMatchObject({ status: 'done', repeat: { end: 'met' } })
+    expect((await stepOf()).repeat?.attempts).toHaveLength(1)
+    expect(started).toHaveLength(1)
+  })
+
+  test('Cancel, Reassign and a Stop on the card end the repetition for good', async () => {
+    const ways = {
+      cancel: (task: AgentConversation, pauseId: string) =>
+        cancelPause(task, pauseId, USER, pauseDeps),
+      reassign: (task: AgentConversation, pauseId: string) =>
+        reassignPause(task, pauseId, BOT, USER, pauseDeps),
+      stop: async (task: AgentConversation) =>
+        (await arbitrateStopWithPause(task, { actorUserId: USER, human: true })).done(),
+    }
+
+    for (const decide of Object.values(ways)) {
+      await bergaRequests().deleteMany({ userId: USER })
+      started.length = 0
+      await dispatch()
+      const { pause, task } = await pauseTask()
+
+      await decide(task, pause._id)
+      for (let i = 0; i < 100 && (await stepOf()).status !== 'stopped'; i++) await Bun.sleep(10)
+      expect(await stepOf()).toMatchObject({ status: 'stopped', repeat: { end: 'cancelled' } })
+      checks = reading('failed')
+      await report()
+      await readTwice()
+      expect(started).toHaveLength(1)
+    }
+  })
+
+  test('the limits and the request’s own Stop still hold while the Task’s turn is paused', async () => {
+    await dispatch()
+    const { task } = await pauseTask()
+
+    await set({ 'steps.0.repeat.deadlineAt': new Date(0) })
+    await sweep()
+    expect(await stepOf()).toMatchObject({ status: 'blocked', repeat: { end: 'time' } })
+    expect(stopped).toEqual([task.sessionId])
+
+    await bergaRequests().deleteMany({ userId: USER })
+    started.length = 0
+    const request = await dispatch()
+
+    await pauseTask()
+    await stopBerga(scope, request.id)
+    checks = reading('failed')
+    await readTwice()
+    expect((await stepOf()).status).toBe('stopped')
+    expect(started).toHaveLength(1)
   })
 
   test('an attempt that cannot start fails the step instead of trying forever', async () => {

@@ -19,7 +19,10 @@ export type FailureReason =
 type Hint = { cause?: string; reason?: string }
 
 const PATTERNS: [FailureReason, RegExp][] = [
-  ['opencode_config', /could not validate the effective opencode configuration/i],
+  [
+    'opencode_config',
+    /could not validate the effective opencode configuration|app on the bot's computer needs an update/i,
+  ],
   ['no_model', /no model chosen: connect an ai or choose a model/i],
   ['chat_model_incompatible', /^This model does not support chat\. Choose another model\.$/m],
   [
@@ -67,7 +70,7 @@ export function failureText(reason: FailureReason): string {
       return t('The reply took too long. Try again.')
     case 'opencode_config':
       return t(
-        "The app on the bot's computer is too old for the OpenCode installed there. Update the app on that computer.",
+        "The app on the bot's computer is too old for this bot to reply. Update the app on that computer.",
       )
     case 'no_model':
       return t(

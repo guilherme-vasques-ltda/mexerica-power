@@ -8,7 +8,7 @@
     <string name="mx_tool_transcribe_media">Transkribiere Audio oder Video</string>
     <string name="mx_tool_translate_text">Text übersetzen</string>
     <string name="mx_tool_render_ui">Zeige einen visuellen Block an</string>
-    <string name="mx_step_naming_this_task">Benenne diese Aufgabe</string>
+    <string name="mx_step_naming_this_task">Benenne diesen Auftrag</string>
     <string name="mx_tool_failed">%1$s ist fehlgeschlagen</string>
     <string name="mx_tool_method_propose">Eine Arbeitsweise vorschlagen</string>
 </resources>

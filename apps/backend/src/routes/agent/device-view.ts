@@ -3,6 +3,7 @@
 import { deviceOwner } from '@/lib/agent/devices/box-access'
 import { boxUpdatingSince } from '@/lib/agent/devices/box-updating'
 import { teamUse } from '@/lib/agent/devices/device-grants'
+import { idleView } from '@/mexerica/box-idle/policy'
 
 import type { AgentDeviceRouteDependencies } from './routes-devices'
 import type { DeviceAccessLevel } from '@/lib/agent/devices/box-access'
@@ -62,7 +63,9 @@ export async function deviceView(
       ? {
           box: {
             provider: device.box.provider,
-            ...(level !== 'use' ? { access: teamUse(device, device.box.teamId) } : {}),
+            ...(level !== 'use'
+              ? { access: teamUse(device, device.box.teamId), idle: idleView(device.box) }
+              : {}),
             ...(device.box.sandboxId ? { sandboxId: device.box.sandboxId } : {}),
             ...(device.box.accountId ? { instaboxAccountId: device.box.accountId } : {}),
             state,

@@ -10,7 +10,7 @@ import type { EncryptedSecret } from '@/lib/byos/secrets'
 
 export type VoiceKeyStatus = 'ok' | 'invalid'
 
-/** Every provider whose personal key this vault keeps: voice, transcription and web research. */
+/** Every provider whose personal key this vault keeps: voice, transcription, web research and images. */
 export const KEY_PROVIDERS = [
   ...VOICE_PROVIDERS,
   'mamute',
@@ -18,6 +18,7 @@ export const KEY_PROVIDERS = [
   ...GATEWAY_VOICE_PROVIDERS,
   'exa',
   'firecrawl',
+  'fal',
 ] as const
 export type KeyProvider = (typeof KEY_PROVIDERS)[number]
 

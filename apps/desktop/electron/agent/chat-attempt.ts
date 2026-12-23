@@ -1,10 +1,8 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import { DESKTOP_UI_CATALOG } from '../../shared/mexerica/chat-ui-catalog.ts'
-import { CLIENT_VERSION_HEADER, CLIENT_VERSION_VALUE } from '../client-version'
 import { backendFailure, tagRequest } from '../fetch-error.ts'
-import { readDeviceIdentity } from '../main/device-identity.ts'
 import { catalogDevelopment } from '../mexerica/mcp-catalog.ts'
 
+import { chatHeaders, CLIENT_CAPABILITIES } from './chat-request'
 import {
   CHAT_STREAM_FIRST_BYTE_MAX_ATTEMPTS,
   effectiveFirstByteTimeout,
@@ -38,15 +36,7 @@ export async function postChatAttempt(
     continueAfterInterruption,
     resumeReason,
   } = args
-  const headers: Record<string, string> = {
-    'content-type': 'application/json',
-    authorization: `Bearer ${account.token}`,
-    accept: 'text/event-stream',
-    'accept-encoding': 'identity',
-    [CLIENT_VERSION_HEADER]: CLIENT_VERSION_VALUE,
-    'x-mexerica-device-id': readDeviceIdentity().deviceId,
-    'x-nuphos-device-id': readDeviceIdentity().deviceId,
-  }
+  const headers = chatHeaders(account)
 
   if (locale) headers['x-atlas-locale'] = locale
   if (url) headers['x-atlas-url'] = url
@@ -116,16 +106,7 @@ export async function postChatAttempt(
         computerWait: shouldResume ? undefined : args.computerWait,
         offlineComputerPolicy:
           shouldResume || args.computerWait ? undefined : args.offlineComputerPolicy,
-        // A busy session queues the message on the server (202); a refusal
-        // mid-start puts it back at the head of that queue (message_queued).
-        clientCapabilities: {
-          localTools: true,
-          serverQueue: true,
-          chartTypes: ['area', 'bar', 'line', 'pie', 'donut'],
-          uiCatalog: [...DESKTOP_UI_CATALOG],
-          // The card of a paused turn, with Continue, Reassign and Cancel (MEP-1574).
-          turnPause: true,
-        },
+        clientCapabilities: CLIENT_CAPABILITIES,
         continueAfterInterruption:
           !shouldResume && continueAfterInterruption && state.resumeFrom === 0 ? true : undefined,
         resumeReason:
@@ -168,7 +149,7 @@ export async function postChatAttempt(
         'warn',
       )
       if (await recoverHeldReceipt(ctx, args, account)) return null
-      if (!args.computerWait && !args.noFreshReplay) {
+      if (!args.computerWait) {
         ctx.emit({ type: 'chat-unconfirmed' })
 
         return null

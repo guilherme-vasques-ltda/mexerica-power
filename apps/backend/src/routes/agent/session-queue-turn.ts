@@ -22,7 +22,9 @@ import { computerWaitBarrier } from '@/mexerica/computer-wait/barrier'
 import { heldMessageExists, queuedComputerWaitInput } from '@/mexerica/computer-wait/queries'
 import { inDurableOrder } from '@/mexerica/computer-wait/sequence'
 import { closeCardsForAcceptedSend } from '@/mexerica/decision-cards/chat-reply'
+import { deliveryOf, recordStarting } from '@/mexerica/queue-delivery/record'
 import { endPauseByMessage, sendHeldByPause } from '@/mexerica/turn-pause/admission'
+import { voiceOriginOf } from '@/mexerica/voice/relay/voice-mark'
 
 import { launchAcceptedChatTurn } from './chat-post-run'
 import { buildSlackBoundTurnPlan, findSlackBoundThread } from './chat-slack-bound'
@@ -202,12 +204,14 @@ export async function launchQueuedChatTurn(
   conversation: AgentConversation,
   item: PendingUserMessage & { chat: QueuedChatTurn },
   releaseClaim: () => void,
-  /** Mexerica: sent just now by its owner, in a live call: it runs as a direct send of theirs. */
+  /** Mexerica: sent just now, in a live call, so it is not in the queue. */
   direct = false,
 ): Promise<void> {
   const sessionId = conversation.sessionId
   const teamId = conversation.teamId
   const actorUserId = item.actorUserId ?? conversation.userId
+  // Mexerica: said by its owner in a live call, now or while the Bot was busy: their own request.
+  const signedIn = voiceOriginOf(item.metadata) !== undefined && item.chat.signedIn === true
 
   if (!teamId) throw new Error('A queued message lost its conversation team.')
   if (
@@ -220,13 +224,17 @@ export async function launchQueuedChatTurn(
   )
     throw new AppError(404, 'not_found', 'Conversation not found')
   const retrying = (item.attempts ?? 0) > 0
+  const delivery = await deliveryOf(sessionId, item)
 
+  // Stored alone, it ran on a server that kept no record; one that was starting never got there.
   if (
-    !retrying &&
-    (await agentMessages().findOne(
-      { sessionId, userId: conversation.userId, messageId: item.id },
-      { projection: { _id: 1 } },
-    ))
+    delivery === 'delivered' ||
+    (delivery !== 'starting' &&
+      !retrying &&
+      (await agentMessages().findOne(
+        { sessionId, userId: conversation.userId, messageId: item.id },
+        { projection: { _id: 1 } },
+      )))
   ) {
     await takePendingUserMessages(conversation.userId, sessionId, [item]).finally(releaseClaim)
 
@@ -237,6 +245,7 @@ export async function launchQueuedChatTurn(
 
     return
   }
+  if (delivery !== 'starting') await recordStarting(sessionId, item)
   const input = await queuedComputerWaitInput(item, { ...conversation, teamId }, actorUserId)
   const chat = input ? { ...input, streamId: item.chat.streamId } : item.chat
   const body = queuedChatBody(sessionId, teamId, chat, conversation.messageCount === 0)
@@ -266,6 +275,7 @@ export async function launchQueuedChatTurn(
     currentUrl: chat.currentUrl ?? null,
     localToolsEnabled: chat.localTools,
     secretCardEnabled: chat.secretCard,
+    actionUndo: chat.actionUndo,
     chartTypes: chat.chartTypes,
     uiCatalog: chat.uiCatalog,
     turnPauseClient: chat.turnPause,
@@ -274,7 +284,7 @@ export async function launchQueuedChatTurn(
     diagramId: chat.diagramId,
     isInApp: true,
     agentOrigin: 'user',
-    ...(direct ? { signedIn: item.chat.signedIn === true } : {}),
+    ...(signedIn ? { signedIn } : {}),
   }
   const runTrace: AgentRunTrace = {
     requestId,

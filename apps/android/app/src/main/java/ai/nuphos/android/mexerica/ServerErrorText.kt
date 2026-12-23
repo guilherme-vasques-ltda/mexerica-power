@@ -92,6 +92,7 @@ object ServerErrorText {
         "email_not_configured" -> R.string.mx_server_error_email_not_configured
         "session_required" -> R.string.mx_server_error_session_required
         "credential_key_unavailable", "database_credential_key_unavailable" -> R.string.mx_server_error_credential_key_unavailable
+        "owns_shared_team" -> R.string.mx_server_error_owns_shared_team
         "ai_consent_required" -> R.string.mx_server_error_ai_consent_required
         "vault_restart_method" -> R.string.vault_restart_error_method
         "vault_restart_attempts" -> R.string.vault_restart_error_attempts

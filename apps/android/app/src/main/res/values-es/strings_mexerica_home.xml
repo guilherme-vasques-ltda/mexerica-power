@@ -37,14 +37,14 @@
     <string name="mexerica_home_settings">Ajustes</string>
     <string name="mexerica_home_sign_out_confirm">¿Cerrar sesión en esta cuenta?</string>
     <string name="mexerica_home_search_label">Buscar</string>
-    <string name="mexerica_home_search_placeholder">Buscar bots, tareas y bandeja de entrada</string>
+    <string name="mexerica_home_search_placeholder">Buscar bots, trabajos y bandeja de entrada</string>
     <string name="mexerica_home_search_clear">Borrar búsqueda</string>
     <string name="mexerica_home_filter_all">Todo</string>
     <string name="mexerica_home_recent">Búsquedas recientes</string>
     <string name="mexerica_home_searching">buscando</string>
     <string name="mexerica_home_nothing">No se encontró nada</string>
-    <string name="mexerica_home_nothing_body">Ningún bot, tarea o pregunta con “%1$s”</string>
-    <string name="mexerica_home_search_failed">No se pudieron buscar las tareas</string>
+    <string name="mexerica_home_nothing_body">Ningún bot, trabajo o pregunta con “%1$s”</string>
+    <string name="mexerica_home_search_failed">No se pudieron buscar los trabajos</string>
     <string name="mexerica_home_list">Lista</string>
     <string name="mexerica_home_agenda">Agenda</string>
     <string name="mexerica_home_month">Mes</string>

@@ -1,11 +1,13 @@
 import { Tooltip } from '../../components/ui/tooltip'
 import { t } from '../../i18n'
 
+import { guestReaderText } from './guestReaderText'
+
 /** Beside the name of a Bot a teammate brought into the chat without its owner. */
 export function GuestBadge() {
-  const why = t(
+  const why = `${t(
     'Someone in this chat brought in this Bot, and its owner is not here. It can only reply and react.',
-  )
+  )} ${guestReaderText()}`
 
   return (
     <Tooltip

@@ -2,19 +2,22 @@
 import { logError } from '@/lib/observability'
 
 import { botViewOf } from './inbox-history'
+import { Refused } from './refused'
 import { replyLimitsOf } from './reply-limits'
-import { readSettings } from './settings'
+import { refusal } from './reply-refusal'
 
 import type { Inbox } from './inbox'
 import type { BotView } from './inbox-history'
 import type { ReplyTarget } from './inbox-reply'
+import type { SentReply } from './inbox-sent'
 import type { NumberStore, WhatsappNumber } from './numbers'
 import type { ReplyLimits } from './reply-limits'
+import type { ReplyFile, StagedFile } from './reply-media'
 import type { PaceAnswer } from './reply-pace'
 import type { Suspension } from './suspension'
 import type { PreviewToolContext } from '@/lib/claude-code-preview/preview-tool-context'
 
-type ReplyInput = { contactId: string; text: string; inReplyTo?: string }
+type ReplyInput = { contactId: string; text: string; fileId?: string; inReplyTo?: string }
 
 /** Longest wait the reply tool sits out before sending; past it, it says when to try again. */
 export const MAX_REPLY_WAIT_MS = 30_000
@@ -47,12 +50,17 @@ export type BotToolDeps = {
     to: string
     chatKey?: string
     text: string
+    file?: ReplyFile & Pick<StagedFile, 'token'>
     quote?: NonNullable<ReplyTarget['quote']>
   }) => Promise<unknown>
+  /** One of the bot's files, ready to send; unset where WhatsApp sends text only. */
+  file?: (number: WhatsappNumber, fileId: string) => Promise<ReplyFile>
+  /** Brings that file to where it is sent from, without sending it; set along with `file`. */
+  stage?: (number: WhatsappNumber, file: ReplyFile) => Promise<StagedFile>
   sleep?: (ms: number) => Promise<void>
 }
 
-export class Refused extends Error {}
+export { Refused } from './refused'
 
 /** This conversation's own linked number, only for the person who owns the bot. */
 export async function ownNumber(
@@ -73,30 +81,6 @@ export async function ownNumber(
     throw new Refused('WhatsApp is switched off for this bot right now.')
 
   return number
-}
-
-/**
- * Why the owner's choices on this one read of the number keep the reply from `target`, or null
- * when they allow it. Only a contact both on the number's reply list and marked in the inbox may
- * be answered: an older server that unmarked it changed only the inbox. With no list, none is.
- */
-function refusal(number: WhatsappNumber, target: ReplyTarget | null): string | null {
-  const { power, sendMode } = readSettings(number.settings)
-
-  if (power === 'view')
-    return 'The owner set this WhatsApp to view only: you may read it, not reply.'
-  if (sendMode === 'ask')
-    return (
-      'The owner approves each WhatsApp reply first, and that approval is not available yet. ' +
-      'Nothing was sent: show the owner your reply here instead.'
-    )
-  if (!target) return 'No such chat in this bot’s WhatsApp.'
-  if (target.group && power !== 'reply-groups')
-    return 'The owner lets this bot answer one-to-one chats only, not groups.'
-  if (!target.marked || !number.replyTo?.includes(target.contactId))
-    return 'Replying on its own reaches marked contacts only. Ask the owner to mark it.'
-
-  return null
 }
 
 /** Everything that decides whether this reply may go out now, read fresh on every call. */
@@ -122,17 +106,36 @@ const NOT_SENT = new Set([
   'bad_request',
   'stale_generation',
   'unknown_method',
+  'host_offline',
+  'unknown_chat',
+  'not_started',
+  'stale',
+  'busy',
+  'download_failed',
+  'cancelled',
+  'media_gone',
 ])
+const NOTHING_SENT = {
+  status: 'unavailable',
+  note: 'The message could not be sent; nothing went out.',
+}
 
 /**
  * Sends one reply when everything allows it, read again after every wait. Pinned to the number's
  * generation at the first read, so a reply never moves to a number paired while it waited. The
  * last word is one read of the number, after the last read of the chat and just before the
  * bridge: its generation, mode, power and reply list, and no change of choices since the pace was
- * taken (`policyRev`). A newer message in the chat also stops it.
+ * taken (`policyRev`). A newer message in the chat also stops it. A file, whose download may take
+ * minutes, is brought to the bot's computer before that last word.
  */
 export async function reply(deps: BotToolDeps, ctx: PreviewToolContext, input: ReplyInput) {
   const sleep = deps.sleep ?? ((ms: number) => new Promise((done) => setTimeout(done, ms)))
+  const file = input.fileId
+    ? await deps.file?.(await ownNumber(deps, ctx), input.fileId)
+    : undefined
+
+  if (file?.type === 'audio' && input.text)
+    throw new Refused('A WhatsApp audio has no caption. Send the text and the audio separately.')
   let generation: number | undefined
   let waited = false
 
@@ -164,50 +167,75 @@ export async function reply(deps: BotToolDeps, ctx: PreviewToolContext, input: R
         note: `The reply pace the owner set holds this back. Nothing was sent; try again in ${retryAfterSeconds} s.`,
       }
     }
-    const last = await deps.target(
-      number.botId,
-      target.contactId,
-      input.inReplyTo,
-      botViewOf(number),
-    )
-    const now = await deps.numbers.get(number.botId)
+    if (!file) return lastWord(deps, input, taken, pace.by)
+    const staged = await deps.stage?.(number, file).catch(() => undefined)
 
-    // A pace left by a failed cleanup goes with the erasure's sweep; the reply still sent nothing.
-    if (!now && pace.by !== undefined)
-      await deps.forget(number.botId, pace.by).catch((error: unknown) => {
-        logError('whatsapp.reply_pace_cleanup_failed', error)
-      })
+    if (!staged) return NOTHING_SENT
+    try {
+      // The file may have gone to the trash while it was downloaded.
+      await deps.file?.(number, file.fileId)
 
-    if (last && last.lastIn?.getTime() !== target.lastIn?.getTime())
-      return {
-        status: 'new_message',
-        note: 'A new message arrived in this chat. Nothing was sent: read it before replying.',
-      }
-    const off = now ? await deps.suspended?.(now) : false
-
-    if (
-      off ||
-      !last ||
-      !now ||
-      !usable(now, generation) ||
-      refusal(now, last) ||
-      last.chat !== target.chat ||
-      (now.policyRev ?? 0) !== (number.policyRev ?? 0)
-    )
-      return {
-        status: 'unavailable',
-        note: 'The owner changed this WhatsApp meanwhile; nothing was sent. Check again before replying.',
-      }
-
-    return send(deps, now, last, input.text)
+      return await lastWord(deps, input, taken, pace.by, { ...file, token: staged.token })
+    } finally {
+      // Sent or not, nothing of it stays there; not waited for.
+      void staged.drop()
+    }
   }
+}
+
+/** The last reads, and the send when they still allow it. */
+async function lastWord(
+  deps: BotToolDeps,
+  input: ReplyInput,
+  { number, target }: { number: WhatsappNumber; target: ReplyTarget },
+  pacedBy?: string,
+  file?: ReplyFile & Pick<StagedFile, 'token'>,
+) {
+  const last = await deps.target(number.botId, target.contactId, input.inReplyTo, botViewOf(number))
+  const now = await deps.numbers.get(number.botId)
+
+  // A pace left by a failed cleanup goes with the erasure's sweep; the reply still sent nothing.
+  if (!now && pacedBy !== undefined)
+    await deps.forget(number.botId, pacedBy).catch((error: unknown) => {
+      logError('whatsapp.reply_pace_cleanup_failed', error)
+    })
+
+  if (last && last.lastIn?.getTime() !== target.lastIn?.getTime())
+    return {
+      status: 'new_message',
+      note: 'A new message arrived in this chat. Nothing was sent: read it before replying.',
+    }
+  const off = now ? await deps.suspended?.(now) : false
+
+  if (
+    off ||
+    !last ||
+    !now ||
+    !usable(now, number.generation) ||
+    refusal(now, last) ||
+    last.chat !== target.chat ||
+    (now.policyRev ?? 0) !== (number.policyRev ?? 0)
+  )
+    return {
+      status: 'unavailable',
+      note: 'The owner changed this WhatsApp meanwhile; nothing was sent. Check again before replying.',
+    }
+
+  return send(deps, now, last, input.text, file)
 }
 
 /** Connected, on the generation the reply began with. */
 const usable = (number: WhatsappNumber, generation: number) =>
   number.state === 'connected' && number.generation === generation
 
-async function send(deps: BotToolDeps, number: WhatsappNumber, target: ReplyTarget, text: string) {
+async function send(
+  deps: BotToolDeps,
+  number: WhatsappNumber,
+  target: ReplyTarget,
+  text: string,
+  file?: ReplyFile & Pick<StagedFile, 'token'>,
+) {
+  const said = { text, ...(file ? { media: { type: file.type, seconds: 0 } } : {}) }
   let id: string | undefined
 
   try {
@@ -217,21 +245,21 @@ async function send(deps: BotToolDeps, number: WhatsappNumber, target: ReplyTarg
       to: target.chat,
       ...(target.chatKey ? { chatKey: target.chatKey } : {}),
       text,
+      ...(file ? { file } : {}),
       ...(target.quote ? { quote: target.quote } : {}),
     })) as { id?: unknown } | null
 
     id = typeof sent?.id === 'string' && sent.id ? sent.id : undefined
   } catch (error) {
-    if (NOT_SENT.has(String((error as { code?: unknown })?.code)))
-      return { status: 'unavailable', note: 'The message could not be sent; nothing went out.' }
-    await keepReply(deps, number, target, text)
+    if (NOT_SENT.has(String((error as { code?: unknown })?.code))) return NOTHING_SENT
+    await keepReply(deps, number, target, said)
 
     return {
       status: 'delivery_unknown',
       note: 'It is not known whether the message went out. Do not send it again; check the chat later.',
     }
   }
-  await keepReply(deps, number, target, text, id)
+  await keepReply(deps, number, target, said, id)
 
   return { status: 'sent' }
 }
@@ -244,14 +272,14 @@ async function keepReply(
   deps: BotToolDeps,
   number: WhatsappNumber,
   target: ReplyTarget,
-  text: string,
+  said: Pick<SentReply, 'text' | 'media'>,
   id?: string,
 ) {
   await deps
     .inbox()
     ?.keepSent(number.botId, target.contactId, {
       ...(id ? { id } : {}),
-      text,
+      ...said,
       at: new Date(),
       stillLive: async () => {
         const live = await deps.numbers.get(number.botId)

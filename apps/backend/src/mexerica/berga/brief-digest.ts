@@ -10,6 +10,21 @@ import type { BriefPreferencesDoc, BriefScope } from './brief-store'
 
 export const notFound = () => new AppError(404, 'not_found', 'Brief item not found')
 
+/** Whether today's summary comes every day, or stretched by the ones ignored. */
+export function dailySummary(
+  doc: BriefPreferencesDoc | null,
+  preferences: BriefPreferences,
+  now: Date,
+): boolean {
+  const state = doc?.digestState ?? { ignored: 0 }
+  const missed =
+    state.lastShown &&
+    state.lastShown !== localDay(now, preferences.timeZone) &&
+    state.lastActed !== state.lastShown
+
+  return preferences.digest && digestEveryDays(state.ignored + (missed ? 1 : 0)) === 1
+}
+
 /** Shows today's summary when its cadence is due, counting the last one ignored if it was. */
 export async function digestDay(
   scope: BriefScope,
@@ -57,8 +72,16 @@ export async function digestDay(
     : digestDay(scope, await briefPreferences().findOne(scope), preferences, hasNews, now)
 }
 
-/** Acting on today's summary: opening it resets the cadence, setting it aside counts as ignored. */
-export async function markDigest(scope: BriefScope, id: string, opened: boolean, now: Date) {
+/**
+ * Acting on today's summary: opening it resets the cadence, setting it aside counts as ignored.
+ * False when it was already acted on.
+ */
+export async function markDigest(
+  scope: BriefScope,
+  id: string,
+  opened: boolean,
+  now: Date,
+): Promise<boolean> {
   const day = id.slice('digest.'.length)
   const result = await briefPreferences().updateOne(
     { ...scope, 'digestState.lastShown': day, 'digestState.lastActed': { $ne: day } },
@@ -76,4 +99,6 @@ export async function markDigest(scope: BriefScope, id: string, opened: boolean,
     !(await briefPreferences().findOne({ ...scope, 'digestState.lastShown': day }))
   )
     throw notFound()
+
+  return Boolean(result.matchedCount)
 }

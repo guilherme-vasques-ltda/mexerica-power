@@ -2,6 +2,7 @@
 import { t } from '../../i18n'
 
 import { heldText } from './auto-rule'
+import { stopsForGood } from './model'
 
 import type { Destination, Plan, PluginOp, StepInput } from './contract'
 
@@ -28,10 +29,8 @@ export function PlanApproval({
 }) {
   const permanent =
     plan.action === 'stop' &&
-    steps.some(
-      (step) =>
-        destinations.find((destination) => destination.id === step.destination)?.target.provider ===
-        'devin',
+    steps.some((step) =>
+      stopsForGood(destinations.find((destination) => destination.id === step.destination)),
     )
   const external = steps.some((step) => step.destination !== 'local')
   const confirmLabel = permanent

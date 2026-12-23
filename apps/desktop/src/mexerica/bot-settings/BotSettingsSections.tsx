@@ -1,8 +1,11 @@
 import { BotGuestChatsSection } from '../../components/channels/BotGuestChatsSection'
 import { BotRuntimeSection } from '../../components/channels/BotRuntimeSection'
+import { BotInitiativeSection } from '../bot-initiative/BotInitiativeSection'
 import { BotPacksSection } from '../bot-packs/BotPacksSection'
 import { BotToolsSection } from '../bot-tools/BotToolsSection'
 import { BotFilesSection } from '../files/BotFiles'
+import { BotImagesSection } from '../images/BotImagesSection'
+import { useStatusRules } from '../plan-status-approval/use-status-rules'
 import { BotResearchSection } from '../research/BotResearchSection'
 import { BotAudioToolsSection } from '../voice/BotAudioToolsSection'
 import { BotVoiceCostSection } from '../voice/BotVoiceCostSection'
@@ -28,6 +31,8 @@ export function BotSettingsSections({
   runtime: RuntimeControl | undefined
   listed: (ComponentProps<typeof BotRuntimeSection>['listed'] & { runtimeId?: string }) | undefined
 }) {
+  const planStatus = useStatusRules(teamId, bot, owned)
+
   return (
     <>
       <BotGuestChatsSection teamId={teamId} bot={bot} owned={owned} />
@@ -39,13 +44,15 @@ export function BotSettingsSections({
         owned={owned}
         readable={readable}
       />
+      <BotInitiativeSection bot={bot} owned={owned} />
       <BotFilesSection teamId={teamId} bot={bot} owned={owned} />
       <BotWhatsappSection teamId={teamId} bot={bot} owned={owned} />
       <BotVoiceSection teamId={teamId} bot={bot} owned={owned} />
       <BotAudioToolsSection teamId={teamId} bot={bot} owned={owned} />
       <BotVoiceCostSection bot={bot} owned={owned} />
       <BotResearchSection bot={bot} owned={owned} />
-      <BotToolsSection teamId={teamId} bot={bot} owned={owned} />
+      <BotImagesSection bot={bot} owned={owned} />
+      <BotToolsSection teamId={teamId} bot={bot} owned={owned} planStatus={planStatus} />
       <BotPacksSection teamId={teamId} bot={bot} owned={owned} />
     </>
   )

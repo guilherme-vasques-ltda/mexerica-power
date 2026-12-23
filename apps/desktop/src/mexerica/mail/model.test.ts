@@ -1,13 +1,16 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import assert from 'node:assert/strict'
+import { readFile } from 'node:fs/promises'
 import { test } from 'node:test'
 
 import {
   formatRecipients,
+  forwardDraft,
   listedMessages,
   mergeInboxes,
   messageKey,
   parseRecipients,
+  replyAllTo,
   replyDraft,
   selectionBatches,
 } from './model.ts'
@@ -80,6 +83,56 @@ test('a selection across accounts becomes one request per account and per 200', 
       ['b', 1],
     ],
   )
+})
+
+type ReplyAllCase = Record<'own' | 'from' | 'replyTo' | 'to' | 'cc', string[]> & {
+  name: string
+  expect: { to: string[]; cc: string[]; hiddenCopy: boolean }
+}
+const cases = JSON.parse(
+  await readFile(
+    new URL('../../../shared/mexerica/mail-reply-all-cases.json', import.meta.url),
+    'utf8',
+  ),
+) as ReplyAllCase[]
+
+for (const { name, own, expect, ...message } of cases)
+  test(`answering everyone: ${name}`, () => {
+    const people = (list: string[]) => list.map((address) => ({ name: '', address }))
+    const { to, cc, hiddenCopy } = replyAllTo(
+      {
+        from: people(message.from),
+        replyTo: people(message.replyTo),
+        to: people(message.to),
+        cc: people(message.cc),
+      },
+      own,
+    )
+    const addresses = (list: { address: string }[]) => list.map(({ address }) => address)
+
+    assert.deepEqual({ to: addresses(to), cc: addresses(cc), hiddenCopy }, expect)
+  })
+
+test('a forwarded message keeps its words under the heading and starts with nobody', () => {
+  const draft = forwardDraft(
+    {
+      ...summary('a', 'm1', 1),
+      cc: [],
+      replyTo: [],
+      text: 'Hello\n',
+      html: null,
+      blockedImages: 0,
+      truncated: false,
+      attachments: [],
+    },
+    'Heading',
+  )
+
+  assert.deepEqual([draft.to, draft.cc, draft.bcc], [[], [], []])
+  assert.equal(draft.subject, 'Fwd: m1')
+  assert.equal(draft.text, '\n\nHeading\n\nHello')
+  assert.equal(draft.forward, 'm1')
+  assert.equal(draft.replyTo, undefined)
 })
 
 test('a reply goes to Reply-To and quotes the text, never the HTML', () => {

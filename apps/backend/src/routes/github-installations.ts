@@ -28,6 +28,12 @@ import {
   isDirectHumanSessionPrincipal,
 } from '@/mexerica/direct-connector-write-helpers'
 import {
+  assertInGithubScope,
+  githubScopeOfCaller,
+  inGithubScope,
+  installationLimit,
+} from '@/mexerica/projects/github-scope'
+import {
   disconnectBinding,
   requireCanDisconnect,
   requireGithubInstallation,
@@ -199,9 +205,10 @@ installationScoped.get('/repositories', async (c) => {
   const installationId = c.get('githubInstallationId')
 
   try {
+    const scope = await githubScopeOfCaller(c)
     const repos = await listInstallationRepositories(installationId)
 
-    return c.json({ repositories: repos })
+    return c.json({ repositories: repos.filter((repo) => inGithubScope(scope, repo.fullName)) })
   } catch (e) {
     handleGithubError(e, 'Failed to list repositories')
   }
@@ -234,7 +241,11 @@ installationScoped.get('/token', requireTeamRole('ADMINISTRATOR', 'EDITOR'), asy
           'GitHub installation grants no readable or contents permissions for conversation runtimes',
         )
       }
-      const { token, expiresAt } = await getInstallationToken(installationId, downscoped)
+      const { token, expiresAt } = await getInstallationToken(
+        installationId,
+        downscoped,
+        await installationLimit(await githubScopeOfCaller(c), installationId),
+      )
 
       c.header('X-Credentials-Expires-At', expiresAt.toISOString())
 
@@ -274,6 +285,13 @@ installationScoped.get('/token', requireTeamRole('ADMINISTRATOR', 'EDITOR'), asy
   }
 })
 
+installationScoped.use('/repositories/:owner/:repo/*', async (c, next) => {
+  assertInGithubScope(
+    await githubScopeOfCaller(c),
+    `${c.req.param('owner')}/${c.req.param('repo')}`,
+  )
+  await next()
+})
 registerGithubRepoDataRoutes(installationScoped)
 
 githubInstallationsRoutes.route('/:installationId', installationScoped)

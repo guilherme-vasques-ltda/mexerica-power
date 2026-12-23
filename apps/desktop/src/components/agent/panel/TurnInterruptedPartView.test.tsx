@@ -112,3 +112,20 @@ test('OpenCode that did not open says what to do, though the server names no cau
   assert.match(container.textContent ?? '', /Send your message again/u)
   await act(() => root.unmount())
 })
+
+test('a Task that ended without an answer shows the line the server wrote for the person', async () => {
+  const { renderToStaticMarkup } = await import('react-dom/server')
+  const message = 'O Bot fez o trabalho, mas não escreveu a resposta.'
+  const part = normalizeTurnInterruptedPart({
+    type: 'turn-interrupted',
+    id: 'm1:no-reply',
+    reason: 'error',
+    message,
+    createdAt: '2026-12-22T08:00:00Z',
+    code: 'no_reply',
+  })!
+
+  assert.ok(
+    renderToStaticMarkup(createElement(TurnInterruptedPartView, { part })).includes(message),
+  )
+})

@@ -17,6 +17,8 @@ export type QueuedChatTurn = {
   initialSessionConfig?: RuntimeDefaults
   /** The sender's client draws the secure input card. */
   secretCard?: boolean
+  /** The sender's client shows an undo for what was done without asking. */
+  actionUndo?: boolean
   /** Chart types the sender's client can draw. */
   chartTypes?: string[]
   /** Chat UI blocks the sender's client can draw. */
@@ -88,6 +90,8 @@ export type PendingUserMessage = {
   queueSequence?: number
   /** Mexerica (MEP-1558): a webhook message its owner released. Each is its own, whatever its text. */
   heldMessage?: true
+  /** Mexerica (MEP-1780): the owner pressed Run now, so it runs even while its Trigger is paused. */
+  manualFire?: true
 }
 
 // A resource wake-up is only "<event> on <PR>"; the session reads the PR itself.
@@ -115,7 +119,7 @@ export function usageHeld(head: PendingUserMessage | undefined) {
 }
 
 /** A chat a turn shows typing in though no post there woke it: an answered question's, or a new Bot's own. */
-export const speaksInOf = (message: PendingUserMessage) =>
+export const speaksInOf = (message: Pick<PendingUserMessage, 'answers' | 'speaksIn'>) =>
   message.answers?.channelId ?? message.speaksIn
 
 // Answered in the transcript, so any turn can take them. A channel message
@@ -134,6 +138,13 @@ export function parkedFor(userId: string, actorUserId: string, sources?: readonl
     (message.actorUserId === actorUserId || (!message.actorUserId && actorUserId === userId)) &&
     (!sources || sources.includes(message.source))
 }
+
+/**
+ * Mexerica: a notice someone other than the owner left the agent, such as a teammate's answer to its
+ * question. It runs as a turn of its own, as that person, never as the owner.
+ */
+export const isTeammateNotice = (message: PendingUserMessage, ownerUserId: string) =>
+  message.source === 'agent.resource' && (message.actorUserId ?? ownerUserId) !== ownerUserId
 
 // Private plugin instructions must never share a turn with another channel or scheduled event.
 export const requiresOwnTurn = (message: PendingUserMessage) =>

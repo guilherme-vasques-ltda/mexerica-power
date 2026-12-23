@@ -163,7 +163,7 @@ export async function executeDiscordTurn(args: {
     if (sink.terminal() === 'paused') {
       await sink.say(
         pausedTurnKind(outcome.pauseReason) === 'budget-exhausted'
-          ? 'This task needs another turn. Mention me in this thread and I will continue.'
+          ? 'This job needs another turn. Mention me in this thread and I will continue.'
           : 'This turn stopped before finishing. Mention me in this thread to resume.',
       )
     } else if (sink.terminal() === 'error') {

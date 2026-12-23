@@ -2,14 +2,27 @@
 // turn (`withPageContext`) rather than sit in the system prompt a running agent reads once (#6232).
 
 import { OWNER_QUESTION_LINE } from '@/lib/agent/db/channel-notes'
+import { ownChats } from '@/lib/agent/db/bot-guests'
 import { agentConversations } from '@/lib/agent/db/shared'
 
-/** The channels this conversation is in, Slack's marked. */
+import type { GuestChat } from '@/lib/agent/db/bot-guests'
+
+/** The channels this conversation is in, Slack's marked; none it is only a guest in (MEP-207). */
 export async function channelsOf(sessionId: string) {
-  return agentConversations()
+  const channels = await agentConversations()
     .find({ kind: 'channel', agentSessionIds: sessionId, archivedAt: { $exists: false } })
-    .project<{ sessionId: string; external?: string }>({ _id: 0, sessionId: 1, external: 1 })
+    .project<GuestChat & { sessionId: string; external?: string }>({
+      _id: 0,
+      sessionId: 1,
+      external: 1,
+      userId: 1,
+      participantIds: 1,
+      guestAgentIds: 1,
+      guestSpans: 1,
+    })
     .toArray()
+
+  return ownChats(channels, sessionId)
 }
 
 // Ids only: a title is free text the channel's creator, maybe not the owner, chose.

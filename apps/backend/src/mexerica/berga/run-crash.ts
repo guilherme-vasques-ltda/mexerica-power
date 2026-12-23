@@ -12,30 +12,30 @@ export type RunEnd = 'cancelled' | 'timeout' | 'error'
 
 /** The step's failure in the request's language; English when it has no translation. */
 const CRASH_REASON: Record<string, string> = {
-  en: 'Failed: the Task’s run ended unexpectedly. It continues here if the Task is resumed.',
+  en: 'Failed: the Job’s run ended unexpectedly. It continues here if the Job is resumed.',
   'pt-BR':
-    'Falhou: a execução da tarefa terminou de forma inesperada. Ela continua aqui se a tarefa for retomada.',
-  es: 'Falló: la ejecución de la tarea terminó de forma inesperada. Continúa aquí si se reanuda la tarea.',
-  fr: 'Échec : l’exécution de la tâche s’est arrêtée de façon inattendue. Elle reprend ici si la tâche est relancée.',
-  id: 'Gagal: proses tugas berhenti secara tak terduga. Proses berlanjut di sini jika tugas dilanjutkan.',
-  ja: '失敗: タスクの実行が予期せず終了しました。タスクを再開すると、ここから続きます。',
+    'Falhou: a execução do trabalho terminou de forma inesperada. Ela continua aqui se o trabalho for retomado.',
+  es: 'Falló: la ejecución del trabajo terminó de forma inesperada. Continúa aquí si se reanuda el trabajo.',
+  fr: 'Échec : l’exécution du travail s’est arrêtée de façon inattendue. Elle reprend ici si le travail est relancé.',
+  id: 'Gagal: proses pekerjaan berhenti secara tak terduga. Proses berlanjut di sini jika pekerjaan dilanjutkan.',
+  ja: '失敗: ジョブの実行が予期せず終了しました。ジョブを再開すると、ここから続きます。',
   ko: '실패: 작업 실행이 예기치 않게 종료되었습니다. 작업을 다시 시작하면 여기서 이어집니다.',
-  th: 'ล้มเหลว: การทำงานของงานหยุดโดยไม่คาดคิด จะทำต่อที่นี่เมื่อกลับมาทำงานนั้นอีกครั้ง',
-  'zh-CN': '失败：任务的运行意外结束。恢复该任务后会在此继续。',
-  'zh-TW': '失敗：任務的執行意外結束。恢復該任務後會在此繼續。',
+  th: 'ล้มเหลว: การทำงานของภารกิจหยุดโดยไม่คาดคิด จะทำต่อที่นี่เมื่อกลับมาทำภารกิจนั้นอีกครั้ง',
+  'zh-CN': '失败：工作的运行意外结束。恢复该工作后会在此继续。',
+  'zh-TW': '失敗：工作的執行意外結束。恢復該工作後會在此繼續。',
   'pt-PT':
-    'Falhou: a execução da tarefa terminou de forma inesperada. Continua aqui se a tarefa for retomada.',
+    'Falhou: a execução do trabalho terminou de forma inesperada. Continua aqui se o trabalho for retomado.',
   'es-AR':
-    'Falló: la ejecución de la tarea terminó de forma inesperada. Sigue acá si se retoma la tarea.',
-  hi: 'विफल: टास्क का चलना अचानक रुक गया। टास्क फिर से शुरू करने पर यह यहीं से जारी रहेगा।',
-  it: 'Non riuscito: l’esecuzione dell’attività si è interrotta in modo imprevisto. Riprende da qui se l’attività viene ripresa.',
-  bn: 'ব্যর্থ: টাস্কের চলা হঠাৎ থেমে গেছে। টাস্ক আবার শুরু করলে এখান থেকেই চলবে।',
-  ru: 'Ошибка: выполнение задачи неожиданно прервалось. Если задачу возобновить, она продолжится отсюда.',
+    'Falló: la ejecución del trabajo terminó de forma inesperada. Sigue acá si se retoma el trabajo.',
+  hi: 'विफल: काम का चलना अचानक रुक गया। काम फिर से शुरू करने पर यह यहीं से जारी रहेगा।',
+  it: 'Non riuscito: l’esecuzione del lavoro si è interrotta in modo imprevisto. Riprende da qui se il lavoro viene ripreso.',
+  bn: 'ব্যর্থ: জবের চলা হঠাৎ থেমে গেছে। জব আবার শুরু করলে এখান থেকেই চলবে।',
+  ru: 'Ошибка: выполнение работы неожиданно прервалось. Если работу возобновить, она продолжится отсюда.',
   ur: 'ناکام: ٹاسک کا چلنا اچانک رک گیا۔ ٹاسک دوبارہ شروع کرنے پر یہ یہیں سے جاری رہے گا۔',
   gn: 'Ndoiporãi: tembiapo jeku’e opa ojeha’arõ’ỹre. Oku’éta ko’ápe tembiapo oñepyrũ jeýramo.',
-  de: 'Fehlgeschlagen: Die Ausführung der Aufgabe endete unerwartet. Sie geht hier weiter, wenn die Aufgabe fortgesetzt wird.',
-  pl: 'Niepowodzenie: wykonywanie zadania nieoczekiwanie się zakończyło. Będzie kontynuowane tutaj po wznowieniu zadania.',
-  uk: 'Помилка: виконання завдання несподівано завершилося. Якщо завдання відновити, воно продовжиться звідси.',
+  de: 'Fehlgeschlagen: Die Ausführung des Auftrags endete unerwartet. Sie geht hier weiter, wenn der Auftrag fortgesetzt wird.',
+  pl: 'Niepowodzenie: wykonywanie zlecenia nieoczekiwanie się zakończyło. Będzie kontynuowane tutaj po wznowieniu zlecenia.',
+  uk: 'Помилка: виконання доручення несподівано завершилося. Якщо доручення відновити, воно продовжиться звідси.',
 }
 
 export const crashReason = (locale: string | undefined) =>

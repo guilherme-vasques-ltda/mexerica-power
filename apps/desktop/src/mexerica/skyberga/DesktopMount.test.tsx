@@ -4,7 +4,9 @@ import { afterEach, mock, test } from 'bun:test'
 import { Window } from 'happy-dom'
 import { act, createElement, StrictMode } from 'react'
 
-const dom = new Window()
+const dom = new Window({
+  settings: { navigator: { userAgent: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)' } },
+})
 const browser: Record<string, unknown> = {
   window: dom,
   CustomEvent: dom.CustomEvent,

@@ -277,7 +277,7 @@ test('a task that fails to start opens and announces nothing, and keeps the text
   assert.equal(await result, false, 'the composer keeps the text')
   assert.deepEqual(opened, [])
   assert.deepEqual(announced, [])
-  assert.deepEqual(toasts, ['Could not send the task to the topic'])
+  assert.deepEqual(toasts, ['Could not send the job to the topic'])
   assert.equal(latest.busy, false)
   await act(() => root.unmount())
 })

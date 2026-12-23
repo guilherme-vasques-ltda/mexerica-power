@@ -3,6 +3,7 @@ package ai.nuphos.android.model
 
 import ai.nuphos.android.R
 import ai.nuphos.android.data.ComputerPresence
+import ai.nuphos.android.mexerica.outsidesignals.withOutsideSignals
 import ai.nuphos.android.session.ChatSession
 import java.time.Instant
 
@@ -34,6 +35,8 @@ sealed class ChatRow {
     data class Downloads(override val id: String, val group: ai.nuphos.android.data.TransferDownloadGroup) : ChatRow()
     data class Memory(override val id: String, val created: Int, val updated: Int) : ChatRow()
     data class MemoryRecall(override val id: String, val entries: List<MemoryEntry>, val fetched: Int) : ChatRow()
+    /** Mexerica: calls of this reply that read something that may carry an order (mexerica/outsidesignals). */
+    data class OutsideSignals(override val id: String, val parts: List<ChatPart.Tool>) : ChatRow()
     data class Activity(val text: String?, val live: Boolean = true) : ChatRow() {
         override val id = "activity"
     }
@@ -47,8 +50,10 @@ sealed class ChatRow {
     }
 
     data class MemoryEntry(val id: String, val label: String, val scope: String)
-    data class FailedTurn(val rowId: String, val prompt: String)
-    data class Interruption(val id: String, val reason: String, val message: String, val createdAt: String)
+    /** `continues`: the reply was cut, and `prompt` goes on from there instead of asking again (MEP-1781). */
+    data class FailedTurn(val rowId: String, val prompt: String, val continues: Boolean = false)
+    data class Interruption(val id: String, val reason: String, val message: String, val createdAt: String,
+        val cut: Boolean = false, val continueWith: String? = null)
 
     companion object {
         fun interruption(part: ChatPart): Interruption? {
@@ -57,13 +62,14 @@ sealed class ChatRow {
             val id = raw["id"]?.stringValue ?: return null
             val message = raw["message"]?.stringValue ?: return null
             val reason = raw["reason"]?.stringValue?.takeIf { it in setOf("cancelled", "timeout", "error") } ?: "error"
-            return Interruption(id, reason, message, raw["createdAt"]?.stringValue.orEmpty())
+            return Interruption(id, reason, message, raw["createdAt"]?.stringValue.orEmpty(),
+                raw["code"]?.stringValue == "reply_cut", raw["continueWith"]?.stringValue)
         }
 
         fun failureReport(rowId: String, messages: List<ChatMessage>): String? {
             for (message in messages.asReversed()) for (part in message.parts) {
                 val failure = interruption(part) ?: continue
-                if (failure.reason != "cancelled" && "interrupted.${message.id}.${failure.id}" == rowId)
+                if (failure.reason != "cancelled" && !failure.cut && "interrupted.${message.id}.${failure.id}" == rowId)
                     return listOf(Words(if (failure.reason == "timeout") R.string.failed_turn_timed_out else R.string.failed_turn_failed),
                         failure.message, failure.createdAt).joinToString("\n")
             }
@@ -75,9 +81,11 @@ sealed class ChatRow {
             if (messages.size < 2) return null
             val reply = messages.last()
             val asked = messages[messages.lastIndex - 1]
-            if (reply.role != ChatMessage.Role.Assistant || asked.role != ChatMessage.Role.User ||
-                asked.metadata?.get("source")?.stringValue in setOf("agent.thread", "agent.resource")) return null
+            if (reply.role != ChatMessage.Role.Assistant) return null
             val failure = reply.parts.asReversed().firstNotNullOfOrNull(::interruption) ?: return null
+            if (failure.cut) return failure.continueWith?.let { FailedTurn("interrupted.${reply.id}.${failure.id}", it, continues = true) }
+            if (asked.role != ChatMessage.Role.User ||
+                asked.metadata?.get("source")?.stringValue in setOf("agent.thread", "agent.resource")) return null
             if (failure.reason == "cancelled") return null
             val sender = asked.metadata?.get("sender")?.get("id")?.stringValue
             if (sender != null) { if (sender != userId) return null } else if (foreignChat) return null
@@ -91,7 +99,7 @@ sealed class ChatRow {
 
         /** `presence`: how the conversation's computer stands right now. */
         fun rows(session: ChatSession, presence: ComputerPresence = ComputerPresence.Online): List<ChatRow> = rows(
-            messages = session.messages,
+            messages = session.shownMessages,
             isStreaming = session.isStreaming,
             phaseLabel = session.phaseLabel,
             runtimeStatus = session.runtimeLabel,
@@ -102,7 +110,7 @@ sealed class ChatRow {
             downloads = if (session.canReadDownloads) session.downloads else emptyList(),
             timeline = session.timelineEvents,
             waiting = session.waitingAnswers,
-            hasEarlier = session.baseIndex > 0,
+            hasEarlier = session.hasEarlierMessages,
             localSender = session::localSender,
             presence = presence,
             sendQueued = session.serverQueue.items.isNotEmpty(),
@@ -193,7 +201,7 @@ sealed class ChatRow {
                         val open = index == messages.lastIndex && (runtimeTurnActive ||
                             message.parts.any { it is ChatPart.Tool && it.state == ChatPart.Tool.State.ApprovalRequested })
                         val offers = reactable && !isLive && !open
-                        rows += assistantRows(message, isLive, lastApprovalCallId, steeringIds, steeringSenders, groups)
+                        rows += withOutsideSignals(assistantRows(message, isLive, lastApprovalCallId, steeringIds, steeringSenders, groups), message)
                             .map { if (offers && it is AssistantText) it.copy(reactable = true) else it }
                         rows += anchoredDownloads[message.id].orEmpty().map { Downloads("downloads.${it.groupId}", it) }
                         if (!isLive && !open && message.hasRenderableContent) reactionRow(message, mine = false)
@@ -261,7 +269,7 @@ sealed class ChatRow {
                         val failure = requireNotNull(interruption(part))
                         body += Hint("interrupted.${message.id}.${failure.id}",
                             ai.nuphos.android.mexerica.voice.VoiceNotRun.text(part.value)?.let { Words(it) } ?: if (failure.reason == "cancelled") Words(R.string.failed_turn_stopped) else failure.message,
-                            failure.reason != "cancelled")
+                            failure.reason != "cancelled" && !failure.cut)
                     }
                     is ChatPart.Data if part.name == "steering" -> {
                         val id = part.data["id"]?.stringValue?.takeIf { it.isNotBlank() }
@@ -308,7 +316,9 @@ sealed class ChatRow {
                 is Reasoning, is AssistantText -> true
                 is Tool -> row.part.kind != ChatPart.Tool.Kind.Plan && row.part.kind != ChatPart.Tool.Kind.Question &&
                     row.part.state != ChatPart.Tool.State.ApprovalRequested && ThreadReference.from(row.part) == null &&
-                    ToolCard.from(row.part) == null
+                    ToolCard.from(row.part) == null &&
+                    ai.nuphos.android.mexerica.actalone.ActAloneContract.acted(row.part) == null &&
+                    ai.nuphos.android.mexerica.chatui.UiBlock.fromTool(row.part) == null
                 is ToolRun -> row.rows.none { it is Tool && it.part.state == ChatPart.Tool.State.ApprovalRequested }
                 else -> false
             }
@@ -351,7 +361,9 @@ sealed class ChatRow {
         /** iOS `ToolRuns.isPlainTool`: the calls that render as one line in a run. */
         internal fun isPlainTool(part: ChatPart.Tool) = part.kind != ChatPart.Tool.Kind.Plan &&
             part.kind != ChatPart.Tool.Kind.Question && part.kind != ChatPart.Tool.Kind.Chart &&
-            part.toolName != "render_artifact" && !isHidden(part) && ThreadReference.from(part) == null
+            part.toolName != "render_artifact" && !isHidden(part) && ThreadReference.from(part) == null &&
+            ai.nuphos.android.mexerica.actalone.ActAloneContract.acted(part) == null &&
+            ai.nuphos.android.mexerica.chatui.UiBlock.fromTool(part) == null
 
         /**
          * The desktop's `segmentParts`: plain tool calls, and the thinking between them, form one run,

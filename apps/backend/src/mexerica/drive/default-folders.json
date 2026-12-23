@@ -1,0 +1,30 @@
+{
+  "en": ["Documents", "Spreadsheets", "Images", "Audio and video", "Received", "Deliverables"],
+  "pt-BR": ["Documentos", "Planilhas", "Imagens", "Áudios e vídeos", "Recebidos", "Entregas"],
+  "pt-PT": ["Documentos", "Folhas de cálculo", "Imagens", "Áudio e vídeo", "Recebidos", "Entregas"],
+  "es": ["Documentos", "Hojas de cálculo", "Imágenes", "Audio y video", "Recibidos", "Entregas"],
+  "es-AR": ["Documentos", "Planillas", "Imágenes", "Audios y videos", "Recibidos", "Entregas"],
+  "fr": ["Documents", "Feuilles de calcul", "Images", "Audio et vidéo", "Reçus", "Livrables"],
+  "it": ["Documenti", "Fogli di calcolo", "Immagini", "Audio e video", "Ricevuti", "Consegne"],
+  "de": ["Dokumente", "Tabellen", "Bilder", "Audio und Video", "Empfangen", "Ergebnisse"],
+  "pl": ["Dokumenty", "Arkusze", "Obrazy", "Audio i wideo", "Odebrane", "Gotowe materiały"],
+  "ru": ["Документы", "Таблицы", "Изображения", "Аудио и видео", "Полученные", "Готовые материалы"],
+  "uk": ["Документи", "Таблиці", "Зображення", "Аудіо та відео", "Отримані", "Готові матеріали"],
+  "hi": ["दस्तावेज़", "स्प्रेडशीट", "चित्र", "ऑडियो और वीडियो", "प्राप्त", "तैयार काम"],
+  "bn": ["নথি", "স্প্রেডশিট", "ছবি", "অডিও ও ভিডিও", "প্রাপ্ত", "সম্পন্ন কাজ"],
+  "ur": ["دستاویزات", "اسپریڈشیٹس", "تصاویر", "آڈیو اور ویڈیو", "موصولہ", "تیار کام"],
+  "gn": [
+    "Kuatiakuéra",
+    "Planillakuéra",
+    "Ta'angakuéra",
+    "Mba'epu ha ta'ãngamýi",
+    "Oguahẽva",
+    "Tembiapo oñeme'ẽva"
+  ],
+  "ja": ["ドキュメント", "スプレッドシート", "画像", "音声と動画", "受信", "成果物"],
+  "ko": ["문서", "스프레드시트", "이미지", "오디오 및 동영상", "받은 파일", "결과물"],
+  "th": ["เอกสาร", "สเปรดชีต", "รูปภาพ", "เสียงและวิดีโอ", "ที่ได้รับ", "งานส่งมอบ"],
+  "id": ["Dokumen", "Spreadsheet", "Gambar", "Audio dan video", "Diterima", "Hasil kerja"],
+  "zh-Hans": ["文档", "表格", "图片", "音频和视频", "已接收", "交付成果"],
+  "zh-Hant": ["文件", "試算表", "圖片", "音訊和影片", "已接收", "交付成果"]
+}

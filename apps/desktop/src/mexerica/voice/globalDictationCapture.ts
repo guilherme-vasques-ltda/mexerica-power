@@ -2,6 +2,8 @@
 // capture before asking for the microphone, so a second press, a meeting, turning the shortcut off
 // or a team change can cancel it; a microphone granted after a cancel is stopped at once.
 
+import { isMicrophoneMissing } from './microphone.ts'
+
 export type DictationPhase = 'idle' | 'starting' | 'recording' | 'transcribing'
 
 export type DictationNotice =
@@ -9,6 +11,7 @@ export type DictationNotice =
   | 'mic_busy'
   | 'no_team'
   | 'mic_unavailable'
+  | 'mic_missing'
   | 'listening_in_background'
   | 'time_limit'
   | 'team_changed'
@@ -29,12 +32,15 @@ type Recorder = {
 export type DictationCaptureDeps = {
   getUserMedia: () => Promise<Stream>
   createRecorder: (stream: Stream, onData: (data: Blob) => void) => Recorder
+  /** The account signed in, read when the recording starts and handed to `transcribe`. */
+  account?: () => Promise<string | null>
   /** `current` turns false once the capture is cancelled: nothing may be sent after that. */
   transcribe: (
     teamId: string,
     blob: Blob,
     mimeType: string,
     current: () => boolean,
+    recordedBy: Promise<string | null> | undefined,
   ) => Promise<string>
   deliver: (text: string) => Promise<void>
   activeTeam: () => string | null
@@ -43,7 +49,10 @@ export type DictationCaptureDeps = {
   /** Reserves the microphone across windows: the claim's release, or null while it is taken. */
   claimMic: () => Promise<(() => void) | null>
   inBackground: () => boolean
-  notify: (notice: DictationNotice) => void
+  /** `reason` comes only with `failed`, when the person can do something about it. */
+  notify: (notice: DictationNotice, reason?: string) => void
+  /** What to tell the person about a failed transcription, or null when only a retry helps. */
+  failure?: (err: unknown) => string | null
   maxMs: number
   setTimer?: (run: () => void, ms: number) => unknown
   clearTimer?: (handle: unknown) => void
@@ -60,6 +69,7 @@ export function createDictationCapture(deps: DictationCaptureDeps) {
   let recorder: Recorder | null = null
   let chunks: Blob[] = []
   let teamId: string | null = null
+  let account: Promise<string | null> | undefined
   let capTimer: unknown = null
   let micRelease: (() => void) | null = null
 
@@ -112,6 +122,7 @@ export function createDictationCapture(deps: DictationCaptureDeps) {
     const mine = ++generation
 
     teamId = team
+    account = deps.account?.()
     setPhase('starting')
     const claimed = await deps.claimMic()
 
@@ -128,12 +139,12 @@ export function createDictationCapture(deps: DictationCaptureDeps) {
 
     try {
       granted = await deps.getUserMedia()
-    } catch {
+    } catch (cause) {
       if (mine !== generation) return
       release()
       teamId = null
       setPhase('idle')
-      deps.notify('mic_unavailable')
+      deps.notify(isMicrophoneMissing(cause) ? 'mic_missing' : 'mic_unavailable')
 
       return
     }
@@ -186,6 +197,7 @@ export function createDictationCapture(deps: DictationCaptureDeps) {
     const own = stream
     const mimeType = active?.mimeType || 'audio/webm'
     const team = teamId
+    const recordedBy = account
 
     setPhase('transcribing')
     try {
@@ -220,7 +232,7 @@ export function createDictationCapture(deps: DictationCaptureDeps) {
     }
     try {
       const current = () => mine === generation && deps.activeTeam() === team
-      const text = (await deps.transcribe(team, blob, mimeType, current)).trim()
+      const text = (await deps.transcribe(team, blob, mimeType, current, recordedBy)).trim()
 
       if (mine !== generation) return
       if (!current()) deps.notify('team_changed')
@@ -229,8 +241,8 @@ export function createDictationCapture(deps: DictationCaptureDeps) {
         await deps.deliver(text)
         deps.notify('copied')
       }
-    } catch {
-      if (mine === generation) deps.notify('failed')
+    } catch (err) {
+      if (mine === generation) deps.notify('failed', deps.failure?.(err) ?? undefined)
     } finally {
       if (mine === generation) setPhase('idle')
     }

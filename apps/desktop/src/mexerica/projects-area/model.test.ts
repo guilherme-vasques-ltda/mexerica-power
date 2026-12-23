@@ -87,7 +87,7 @@ test('a Capy conversation waits for the person only when it asks; idle is not ca
 
   assert.equal(row.ref, externalRef('c-1', 'thread_1'))
   assert.equal(row.who, 'Mexerica Powers')
-  assert.equal(row.title, 'Untitled task')
+  assert.equal(row.title, 'Untitled job')
 })
 
 test('groups keep their order, a task sits in one place, the rest is Loose, urgent first', () => {

@@ -4,6 +4,7 @@
 import { logError } from '@/lib/observability'
 
 import { turnPauseActive } from './active'
+import { pauseEnded } from './ended'
 import { currentPause } from './recovery'
 import { finishTurnPause, settleTurnPause } from './store'
 
@@ -59,6 +60,7 @@ export async function arbitrateStopWithPause(
     return {
       outcome: 'won',
       done: async () => {
+        pauseEnded(held)
         await finishTurnPause(held).catch(failed)
       },
     }

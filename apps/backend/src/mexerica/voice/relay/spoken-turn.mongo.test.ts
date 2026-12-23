@@ -10,6 +10,7 @@ import { getSessionBypass, setSessionBypass } from '@/lib/agent/auto-mode/store'
 import { agentConversations, agentMessages } from '@/lib/agent/db/shared'
 import { createMessageMetadata } from '@/lib/agent/message-attribution'
 import { clearPendingUserMessages, hasPendingUserMessage } from '@/lib/agent/pending-messages'
+import { hasWaitingMessageFrom } from '@/lib/agent/pending-queue'
 import { startQueuedTurn } from '@/lib/agent/queued-turn'
 import * as runStore from '@/lib/agent/run-store'
 import { nuphosToolsMcp } from '@/lib/claude-code-preview/nuphos-tools-mcp'
@@ -268,7 +269,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('a request said in a live call', 
     expect(running()).toHaveLength(1)
     expect(running()[0]?.abortController.signal.aborted).toBe(false)
     finish()
-    await Bun.sleep(200)
+    for (let tries = 0; running().length > 0 && tries < 200; tries += 1) await Bun.sleep(50)
     expect(running()).toHaveLength(0)
   }, 20_000)
 
@@ -281,6 +282,8 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('a request said in a live call', 
 
     expect([first?.queued, second?.queued]).toEqual([true, true])
     expect(await hasPendingUserMessage(OWNER, BERGA, second?.id ?? '')).toBe(true)
+    // A typed one would cancel the approval the Bot waits on; the call is asking that one aloud.
+    expect(await hasWaitingMessageFrom(OWNER, BERGA, OWNER)).toBe(false)
     agentRuns.delete(busy.key)
     await startQueuedTurn(OWNER, BERGA, true)
     expect(await first?.done).toBe(first?.id ?? '')
@@ -288,6 +291,8 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('a request said in a live call', 
       await startQueuedTurn(OWNER, BERGA, true)
     expect(await second?.done).toBe(second?.id ?? '')
     expect(got.map(({ id }) => id)).toEqual([first?.id ?? '', second?.id ?? ''])
+    // Waiting takes nothing from it: Berga hands on work only at its owner's own request.
+    expect(got.map(({ stamp }) => stamp)).toEqual([true, true])
   }, 30_000)
 
   test('it never reaches another person’s Bot or team, nor Berga where its calls are off', async () => {

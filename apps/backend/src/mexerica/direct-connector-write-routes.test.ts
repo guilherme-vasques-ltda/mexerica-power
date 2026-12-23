@@ -28,8 +28,10 @@ import {
 
 import { resolveConnectorProvenance } from './connector-provenance'
 import { deliverFencedSteer, prepareExecutionBoundSteer } from './connector-provenance-steer'
+import { mongoProjectStore } from './projects/store'
 
 import type { EncryptedSecret } from '@/lib/byos/secrets'
+import type { ProjectDoc } from './projects/schema'
 
 useTokenRevocation({
   isTokenRevoked: () => Promise.resolve(false),
@@ -128,7 +130,11 @@ let githubInstallPermissions: Record<string, string> = {
   pull_requests: 'write',
   metadata: 'read',
 }
-let githubTokenCalls: { installationId: number; permissions?: Record<string, string> }[] = []
+let githubTokenCalls: {
+  installationId: number
+  permissions?: Record<string, string>
+  limit?: { projectId: string; repositoryIds: number[] }
+}[] = []
 
 useByosGithub({
   getInstallation: () =>
@@ -139,15 +145,23 @@ useByosGithub({
       permissions: githubInstallPermissions,
       suspendedAt: null,
     }),
-  getInstallationToken: (installationId: number, permissions?: Record<string, string>) => {
-    githubTokenCalls.push({ installationId, permissions })
+  getInstallationToken: (
+    installationId: number,
+    permissions?: Record<string, string>,
+    limit?: { projectId: string; repositoryIds: number[] },
+  ) => {
+    githubTokenCalls.push({ installationId, permissions, ...(limit ? { limit } : {}) })
 
     return Promise.resolve({
       token: permissions ? 'ghs_team_install_readonly' : 'ghs_team_install_tok',
       expiresAt: new Date(Date.now() + 3600_000),
     })
   },
-  listInstallationRepositories: () => Promise.resolve([{ fullName: 'acme/app' } as never]),
+  listInstallationRepositories: () =>
+    Promise.resolve([
+      { id: 1, fullName: 'acme/app' },
+      { id: 2, fullName: 'acme/other' },
+    ] as never),
 })
 useByosSecrets({
   decryptGithubSecret: (e: EncryptedSecret) => (e as unknown as { plaintext: string }).plaintext,
@@ -1461,6 +1475,59 @@ describe('direct server-side connector write routes (MEP-900)', () => {
         $set: { 'pendingUnsignedSteers.$.state': 'uncertain' },
       },
     })
+  })
+
+  test('a conversation in a project reads and writes only the repositories the project lists', async () => {
+    const token = await automatedToken('owner')
+    const get = spyOn(mongoProjectStore, 'get').mockResolvedValue({
+      visibility: 'team',
+      createdBy: 'owner',
+      memberIds: [],
+      repos: [{ fullName: 'acme/app', branch: 'main' }],
+    } as unknown as ProjectDoc)
+    const limit = { projectId: 'project-1', repositoryIds: [1] }
+    const team = { installationId: 77, identity: 'team' }
+    const comment = { ...team, target: 'issue_comment', number: 1, payload: { body: 'hi' } }
+
+    conversation = {
+      sessionId: 'conv-direct',
+      userId: 'owner',
+      teamId: TEAM,
+      mexericaProjectId: 'project-1',
+      metadata: { source: 'app' },
+      credentialAccess: { personalCredentialIds: ['github'], githubInstallationIds: ['77'] },
+    }
+    try {
+      expect(
+        (await post('/github/read', token, { ...team, path: '/repos/acme/app/pulls' })).status,
+      ).toBe(200)
+      expect(githubTokenCalls.at(-1)?.limit).toEqual(limit)
+      expect(
+        (await post('/github/write', token, { ...comment, owner: 'acme', repo: 'app' })).status,
+      ).toBe(200)
+      expect(githubTokenCalls.at(-1)?.limit).toEqual(limit)
+      // A search names no repository: it runs with the project's key, never the member's own.
+      expect(
+        (await post('/github/read', token, { installationId: 77, path: '/search/code?q=key' }))
+          .status,
+      ).toBe(200)
+      expect(githubTokenCalls.at(-1)?.limit).toEqual(limit)
+      expect(upstreamCalls.at(-1)?.auth).toBe('Bearer ghs_team_install_readonly')
+
+      const before = upstreamCalls.length
+
+      for (const refused of [
+        await post('/github/read', token, { ...team, path: '/repos/acme/other/pulls' }),
+        await post('/github/read', token, { installationId: 77, path: '/repos/acme/other/pulls' }),
+        await post('/github/write', token, { ...comment, owner: 'acme', repo: 'other' }),
+      ]) {
+        expect(refused.status).toBe(403)
+        expect(await refused.json()).toMatchObject({ code: 'github_repo_outside_project' })
+      }
+      expect(upstreamCalls).toHaveLength(before)
+    } finally {
+      get.mockRestore()
+    }
   })
 
   test('server-side /github/read and /google/read proxies keep bearers on server, enforce allowlists/redirects, and handle Microsoft 403 + Bot title provenance (MEP-900)', async () => {

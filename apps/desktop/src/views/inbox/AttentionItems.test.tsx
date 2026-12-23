@@ -73,6 +73,7 @@ mock.module('../../app/workspace/openInApp', () => ({
 const { AttentionItems } = await import('./AttentionItems')
 const { createRoot } = await import('react-dom/client')
 const { queryClient } = await import('../../lib/query/client')
+const { parseAttention } = await import('../../mexerica/berga/parse-attention')
 const { bergaKeys } = await import('../../mexerica/berga/queries')
 const { workflowKeys } = await import('../../mexerica/projects-area/workflows/queries')
 
@@ -117,17 +118,17 @@ test('a failed Task and a paused automation wait in the Inbox, each with the but
   )
   const text = container.textContent ?? ''
 
-  assert.match(text, /Task failed: Conferir contrato/)
+  assert.match(text, /Job failed: Conferir contrato/)
   assert.match(text, /The step stopped twice without a result, even after one automatic retry\./)
   assert.match(text, /Automation paused: Resumo diário/)
   assert.match(text, /The connection it uses was removed\./)
   const buttons = [...container.querySelectorAll('button')]
   const label = (name: string) => buttons.filter((node) => node.textContent === name)
 
-  assert.equal(label('Open task').length, 1)
+  assert.equal(label('Open job').length, 1)
   assert.equal(label('Open automation').length, 1, 'no button for a case with no conversation')
   assert.equal(label('Dismiss').length, 3)
-  await act(async () => label('Open task')[0].click())
+  await act(async () => label('Open job')[0].click())
   await act(async () => label('Open automation')[0].click())
   await act(async () => label('Dismiss')[1].click())
   assert.deepEqual(opened, ['task-1', 'bot-chat'])
@@ -251,6 +252,42 @@ test('automatic checks paused over unread notices say why and lead to the Contro
   assert.ok(open)
   await act(async () => open.click())
   assert.deepEqual(openedHrefs, [`/teams/${teamId}/berga`])
+  await act(async () => root.unmount())
+})
+
+test('a workflow whose step failed is opened from the Inbox to choose how to go on', async () => {
+  openedHrefs.length = 0
+  const container = dom.document.createElement('div')
+
+  dom.document.body.append(container)
+  const root = createRoot(container as unknown as Element)
+  const item = {
+    key: `workflow-failed:${runId}:${at}`,
+    kind: 'workflow_failed' as const,
+    title: 'Corrigir PR',
+    detail: 'Publicar',
+    projectId,
+    runId,
+    at,
+  }
+
+  assert.deepEqual(parseAttention({ items: [item] }), [item])
+  await act(async () =>
+    root.render(
+      createElement(AttentionItems, {
+        teamId,
+        items: [item],
+        onOpen: () => assert.fail('the choice is on the workflow'),
+        onDismiss: () => void 0,
+      }),
+    ),
+  )
+  assert.match(container.textContent ?? '', /A step failed, choose how to go on: Corrigir PR/)
+  const labels = [...container.querySelectorAll('button')].map((node) => node.textContent)
+
+  assert.deepEqual(labels, ['Open workflow', 'Dismiss'])
+  await act(async () => container.querySelector('button')?.click())
+  assert.match(openedHrefs[0] ?? '', /\/workflows$/)
   await act(async () => root.unmount())
 })
 

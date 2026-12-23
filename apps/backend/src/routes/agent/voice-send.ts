@@ -39,7 +39,6 @@ export async function sendSpoken(call: VoiceCall, text: string): Promise<Sent | 
     locale: call.language ?? conversation.metadata?.locale ?? 'en-US',
     localTools: false,
     signedIn: true as const,
-    composer: true as const,
   }
   const send = {
     requestId: randomUUID(),

@@ -4,8 +4,10 @@ import { getSessionBypass } from '@/lib/agent/auto-mode/store'
 import { hasWaitingMessageFrom } from '@/lib/agent/pending-queue'
 import { requiresOwnerApprovalInMeeting } from '@/lib/meetings/restricted-profile'
 import { logEvent } from '@/lib/observability'
+import { renameAsks } from '@/mexerica/act-alone/rename'
 import { refuseExecution } from '@/mexerica/berga/permission'
 import { ANSWER_TOPIC_QUESTION_TOOL } from '@/mexerica/bot-topics/relay-types'
+import { inDelegatedTask } from '@/mexerica/command-guard/delegated'
 import * as commandGuard from '@/mexerica/command-guard/guard'
 import { nativeCuaApprovalSummary, shownCuaInput } from '@/mexerica/computer-use/native-cua'
 import { answeredOption, permissionCall } from '@/mexerica/dispatched-tool/permission-name'
@@ -35,6 +37,7 @@ import type { OpenAbPermissionOutcome, OpenAbPermissionRequest } from './openab-
 import type { wokenInOwnerBotChat } from './owner-bot-chat'
 import type { PreviewAgentUpdate } from './preview-agent-update'
 import type { KnownTool, UnattendedRun } from './unattended-permission'
+import type { AutomationRun } from '@/mexerica/automation-permissions/decide'
 import type { ReadPermissions } from '@/mexerica/berga/autonomy-read'
 
 // Keep the human decision inside OpenAB's ACP prompt deadline.
@@ -47,6 +50,7 @@ const PERMISSION_SUPERSEDED_TEXT =
 
 type PermissionBridgeDeps = {
   refuseExecution?: typeof refuseExecution
+  renameAsks?: typeof renameAsks
   getSessionBypass: (conversationId: string, userId: string) => Promise<boolean>
   registerWait: (args: {
     userId: string
@@ -65,13 +69,16 @@ type PermissionBridgeDeps = {
   hasPendingMessages?: typeof hasWaitingMessageFrom
   supersedePermissions?: typeof supersedePendingAgentPermissions
   inOwnerBotChat?: typeof wokenInOwnerBotChat
+  delegated?: typeof inDelegatedTask
 }
 
 const defaultDeps: PermissionBridgeDeps = {
   getSessionBypass,
   refuseExecution,
+  renameAsks,
   registerWait: registerPreviewWait,
   awaitDecision: awaitPreviewDecision,
+  delegated: inDelegatedTask,
 }
 
 const cancelled = (): OpenAbPermissionOutcome => ({ outcome: { outcome: 'cancelled' } })
@@ -85,6 +92,8 @@ export async function handleOpenAbPermissionRequest(
     /** What the call itself already said: codex-acp asks about an MCP call by its id alone. */
     knownTool?: KnownTool
     reads?: ReadPermissions
+    /** Mexerica (MEP-1790): the automation this turn runs, and what its owner lets it do alone. */
+    automation?: Pick<AutomationRun, 'decide'>
     emit: (frame: Record<string, unknown>) => void
     handleTool: (update: Extract<PreviewAgentUpdate, { kind: 'tool' }>) => void
     /** Stops waiting when the turn is stopped; the agent is then answered with a cancel. */
@@ -142,18 +151,35 @@ export async function handleOpenAbPermissionRequest(
   const guard = commandGuard.guardToolCall(revealedTool, call.input, request.toolCall)
 
   commandGuard.recordGuardBlock(guard, 'permission_bridge')
-  const guarded = guard.catastrophic || guard.risk === 'reflect'
+  // Work another conversation delegated sends nothing out on its own; unknown counts as delegated.
+  const outward =
+    guard.outward &&
+    unattended.headless &&
+    ((await deps.delegated?.(args.conversationId).catch(() => true)) ?? false)
+      ? guard.outward
+      : undefined
+  const guarded = guard.catastrophic || guard.risk === 'reflect' || outward !== undefined
   const mustAsk =
     guarded ||
     isAlwaysAskTool(revealedTool) ||
+    (await deps
+      .renameAsks?.(
+        args.conversationId,
+        args.conversationOwnerUserId ?? args.userId,
+        revealedTool,
+        call.input,
+      )
+      .catch(() => true)) ||
     (await requiresOwnerApprovalInMeeting(args.conversationId, revealedTool))
   const effectiveBypass = bypass && !mustAsk
   const shownInput = shownCuaInput(revealedTool, guard.input)
   const summary = revealedTool === 'local_cua' ? nativeCuaApprovalSummary(guard.input) : undefined
   const shownOptions = approvalOptionsForTool(request.options, mustAsk || call.dispatched)
 
-  if (guarded && (guard.refusal || !allowOnce(request.options)))
-    return settleDenied(guard.refusal ?? commandGuard.GUARD_REFUSAL, 'reject')
+  const refusal = guard.refusal ?? outward?.advice
+
+  if (guarded && (refusal || !allowOnce(request.options)))
+    return settleDenied(refusal ?? commandGuard.GUARD_REFUSAL, 'reject')
 
   args.handleTool({
     kind: 'tool',
@@ -203,11 +229,20 @@ export async function handleOpenAbPermissionRequest(
   )
     return allow('unattended', 'An automatic turn may read, and reply where it was called.')
 
+  const alone =
+    !mustAsk && revealedTool === null && unattended.headless
+      ? await args.automation?.decide(request.toolCall)
+      : undefined
+
+  if (alone === true) return allow('automation', 'The owner allowed this in the automation.')
+
   // Headless turns can only ask in the owner's Bot chat.
   if (unattended.failFast && !(await askableInOwnerBotChat(args, deps.inOwnerBotChat)))
     return settleDenied(
       commandGuard.unanswered(guard, () =>
-        mustAsk ? alwaysAskDeniedText(call.shown.title) : unattendedDeniedText(call.shown.title),
+        mustAsk
+          ? alwaysAskDeniedText(call.shown.title)
+          : (alone ?? unattendedDeniedText(call.shown.title)),
       ),
       'reject',
     )
@@ -231,7 +266,7 @@ export async function handleOpenAbPermissionRequest(
     sessionId: args.conversationId,
     kind: 'agent-permission',
     ref: toolCallId,
-    toolCall: { ...previewToolCall(call.shown.title, shownInput), ...risk },
+    toolCall: { ...previewToolCall(call.shown.title, shownInput), ...risk, ...read?.shown },
     ...(summary ? { nativeCuaSummary: summary } : {}),
     approvalCard,
     timeoutMs: OPENAB_PERMISSION_DECISION_TIMEOUT_MS,

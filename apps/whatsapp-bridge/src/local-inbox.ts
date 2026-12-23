@@ -3,7 +3,7 @@
 
 import { createHmac } from 'node:crypto'
 
-import type { IncomingMessage } from './protocol'
+import { ProtocolError, type IncomingMessage } from './protocol'
 import type { SessionStore } from './session-store'
 
 /** What leaves this computer for a received message: no address, name, text or file name. */
@@ -25,11 +25,15 @@ export function chatKeyOf(noticeKey: Buffer, chat: string): string {
 }
 
 const CHAT_KEY = /^[a-f0-9]{64}$/
+const MESSAGE_ID = /^[0-9A-Za-z_-]{1,128}$/
+/** The most the server keeps of one transcript. */
+const MAX_TRANSCRIPT_CHARS = 200_000
 
 /**
  * The content of received messages, kept only on the bot's computer in the sealed local store
- * (`chat:<chatKey>` for the address, `msg:<chatKey>:<id>` for the message). The server gets the
- * notice; a reply names the chat by its key and is resolved here.
+ * (`chat:<chatKey>` for the address, `msg:<chatKey>:<id>` for the message and
+ * `transcript:<chatKey>:<id>` for what its audio or video says). The server gets the notice; a
+ * reply names the chat by its key and is resolved here.
  */
 export class LocalInbox {
   constructor(
@@ -37,7 +41,7 @@ export class LocalInbox {
     private readonly noticeKey: Buffer,
   ) {}
 
-  async keep(message: IncomingMessage): Promise<MessageNotice> {
+  async keep(message: IncomingMessage, history = false): Promise<MessageNotice> {
     const generation = message.generation ?? 0
     const chatKey = chatKeyOf(this.noticeKey, message.chat)
     const content = {
@@ -47,6 +51,9 @@ export class LocalInbox {
       ...(message.text !== undefined ? { text: message.text } : {}),
       ...(message.media ? { media: message.media } : {}),
       timestamp: message.timestamp,
+      keptAt: Date.now() / 1000,
+      // The age the owner's retention counts: history by its own time, the rest by its arrival.
+      ...(history ? { history: true } : {}),
       fromMe: message.fromMe,
     }
 
@@ -100,13 +107,20 @@ export class LocalInbox {
       throw new Error('invalid read')
     }
     const names = ids.map((id) => `msg:${chatKey}:${String(id)}`)
-    const values = await this.store.read(account, generation, names)
+    const transcripts = ids.map((id) => `transcript:${chatKey}:${String(id)}`)
+    const values = await this.store.read(account, generation, [...names, ...transcripts])
 
-    return names.map((name) => {
+    return names.map((name, index) => {
       try {
         const text = values[name]
+        const transcript = values[transcripts[index]!]
 
-        return text ? (JSON.parse(text) as Record<string, unknown>) : null
+        if (!text) return null
+
+        return {
+          ...(JSON.parse(text) as Record<string, unknown>),
+          ...(transcript ? { transcript } : {}),
+        }
       } catch {
         return null
       }
@@ -126,7 +140,7 @@ export class LocalInbox {
       typeof chatKey !== 'string' ||
       !CHAT_KEY.test(chatKey) ||
       typeof id !== 'string' ||
-      !/^[0-9A-Za-z_-]{1,128}$/.test(id) ||
+      !MESSAGE_ID.test(id) ||
       typeof text !== 'string'
     ) {
       throw new Error('invalid sent reply')
@@ -139,12 +153,133 @@ export class LocalInbox {
       sender: chat,
       text,
       timestamp: typeof at === 'number' && Number.isFinite(at) ? at : Math.floor(Date.now() / 1000),
+      keptAt: Date.now() / 1000,
       fromMe: true,
     }
 
     await this.store.write(account, generation, {
       [`msg:${chatKey}:${id}`]: JSON.stringify(content),
     })
+  }
+
+  /** What a kept message's audio or video says; null forgets it. A message not kept has none. */
+  async keepTranscript(
+    account: string,
+    generation: number,
+    chatKey: unknown,
+    id: unknown,
+    text: unknown,
+  ): Promise<void> {
+    if (
+      typeof chatKey !== 'string' ||
+      !CHAT_KEY.test(chatKey) ||
+      typeof id !== 'string' ||
+      !MESSAGE_ID.test(id) ||
+      (text !== null && (typeof text !== 'string' || text.length > MAX_TRANSCRIPT_CHARS))
+    ) {
+      throw new ProtocolError('bad_request', 'invalid transcript')
+    }
+    const message = `msg:${chatKey}:${id}`
+    const kept = await this.store.read(account, generation, [message])
+
+    if (!kept[message]) throw new ProtocolError('unknown_message', 'no such message here')
+    await this.store.write(account, generation, { [`transcript:${chatKey}:${id}`]: text })
+  }
+
+  /**
+   * Deletes what is kept of a chat forgotten at `since`, in seconds of this computer. What arrived
+   * after that stays, and so do the messages in `keep`, which the server got after it. The address
+   * goes with the last message, unless `keepChat`. A chat not kept here is already forgotten.
+   */
+  async forget(
+    account: string,
+    generation: number,
+    chatKey: unknown,
+    since: number,
+    keep: unknown,
+    keepChat: unknown,
+  ): Promise<void> {
+    if (
+      typeof chatKey !== 'string' ||
+      !CHAT_KEY.test(chatKey) ||
+      !Number.isFinite(since) ||
+      !Array.isArray(keep)
+    ) {
+      throw new ProtocolError('bad_request', 'invalid chat to forget')
+    }
+    const kept = new Set<unknown>(keep)
+
+    for (const name of await this.store.list(account, generation)) {
+      const [kind, chat, id] = name.split(':')
+
+      if (kind === 'chat' || chat !== chatKey || kept.has(id)) continue
+      const message = `msg:${chatKey}:${id}`
+      const content = await this.content(account, generation, message)
+
+      if (!(Number(content?.keptAt) > since)) await this.drop(account, generation, message)
+    }
+    await this.dropEmptyChats(account, generation, keepChat === true ? [chatKey] : [], chatKey)
+  }
+
+  /** What is kept under a message's name; null for one that does not open. */
+  private content(
+    account: string,
+    generation: number,
+    name: string,
+  ): Promise<Record<string, unknown> | null> {
+    return this.store
+      .read(account, generation, [name])
+      .then((values) => JSON.parse(values[name] ?? '{}') as Record<string, unknown>)
+      .catch(() => null)
+  }
+
+  private drop(account: string, generation: number, name: string): Promise<void> {
+    return this.store.write(account, generation, {
+      [name]: null,
+      [name.replace('msg:', 'transcript:')]: null,
+    })
+  }
+
+  /** Deletes the address of the chats, or of `only` one, with no message left and not in `keep`. */
+  async dropEmptyChats(
+    account: string,
+    generation: number,
+    keep: unknown,
+    only?: string,
+  ): Promise<void> {
+    if (!Array.isArray(keep)) throw new ProtocolError('bad_request', 'invalid chats to keep')
+    const names = await this.store.list(account, generation)
+    const used = new Set<unknown>(keep)
+
+    for (const name of names) if (name.startsWith('msg:')) used.add(name.split(':')[1])
+    const gone = names.filter((name) => {
+      const [kind, chat] = name.split(':')
+
+      return kind === 'chat' && !used.has(chat) && (only === undefined || chat === only)
+    })
+
+    await this.store.write(
+      account,
+      generation,
+      Object.fromEntries(gone.map((name) => [name, null])),
+    )
+  }
+
+  /** Deletes the messages older than `before`, in seconds, with their transcripts. */
+  async expire(account: string, generation: number, before: unknown): Promise<void> {
+    if (typeof before !== 'number' || !Number.isSafeInteger(before)) {
+      throw new ProtocolError('bad_request', 'invalid time')
+    }
+    for (const name of await this.store.list(account, generation)) {
+      if (!name.startsWith('msg:')) continue
+      // One that does not open is left alone, and does not stop the others.
+      const content = await this.content(account, generation, name)
+      const sent = Number(content?.timestamp)
+      // The newer of the two: the clock of this computer may have been late when it arrived.
+      const at = content?.history ? sent : Math.max(sent, Number(content?.keptAt ?? sent))
+
+      if (at < before) await this.drop(account, generation, name)
+    }
   }
 
   clear(account: string, generation: number): Promise<void> {

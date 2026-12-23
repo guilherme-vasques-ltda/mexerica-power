@@ -27,6 +27,7 @@ export const devinSession = z.object({
   org_id: id.nullable(),
   status: state,
   status_detail: state.nullish(),
+  is_archived: z.boolean().nullish(),
   url: z.string().max(2048),
   pull_requests: z
     .array(z.object({ pr_url: z.string().max(2048) }))

@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto'
 
 import { AppError } from '@/lib/errors'
 
+import { forgetClient } from './clients'
 import { OfficialMcpOAuthError, refreshGrant, revokeGrant } from './oauth'
 import { officialMcpProvider } from './providers'
 import { openOfficial, sealOfficial } from './seal'
@@ -13,6 +14,9 @@ import type { OfficialMcpConnection, OfficialMcpGrant } from './store'
 const SKEW_MS = 60_000
 /** Longer than the refresh request's own timeout, so a live refresh keeps its lease. */
 const LEASE_MS = 30_000
+/** Room for the one repetition a provider allows. */
+const REPEAT_LEASE_MS = 45_000
+const LIMITED_MAX_MS = 5 * 60_000
 const WAIT_STEP_MS = 250
 const WAIT_TOTAL_MS = 5_000
 
@@ -40,7 +44,7 @@ const grantOf = (connection: OfficialMcpConnection) => {
 }
 
 /** Makes the connection unusable and drops the grant, unless something newer was written. */
-async function markReconnect(connection: OfficialMcpConnection, generation: number) {
+export async function markReconnect(connection: OfficialMcpConnection, generation: number) {
   await officialMcpConnections().updateOne(
     { _id: connection._id, generation, status: 'active' },
     {
@@ -56,7 +60,8 @@ async function markReconnect(connection: OfficialMcpConnection, generation: numb
  * per connection (a lease), and its result is kept only if the connection is still active on the
  * same generation and lease: a disconnect, a reconnection or a late answer can never restore
  * access. A renewal whose outcome is unknown is not repeated, since a rotating refresh token may
- * already be spent; the connection asks to sign in again instead.
+ * already be spent; the connection asks to sign in again instead. Only a provider that answers a
+ * repeated token with the same pair is asked once more, and keeps its grant if that fails too.
  */
 export async function accessTokenFor(
   connectionId: OfficialMcpConnection['_id'],
@@ -76,7 +81,13 @@ export async function accessTokenFor(
     const grant = grantOf(connection)
 
     if (fresh(grant, now())) return grant.accessToken
-    const lease = { id: randomUUID(), until: new Date(now() + LEASE_MS) }
+    const provider = officialMcpProvider(connection.provider)
+
+    if (!provider) throw reconnect()
+    const lease = {
+      id: randomUUID(),
+      until: new Date(now() + (provider.refreshRepeatable ? REPEAT_LEASE_MS : LEASE_MS)),
+    }
     const leased = await officialMcpConnections().updateOne(
       {
         _id: connection._id,
@@ -92,30 +103,41 @@ export async function accessTokenFor(
       await sleep(WAIT_STEP_MS)
       continue
     }
-    const provider = officialMcpProvider(connection.provider)
-
-    if (!provider) throw reconnect()
     let next: OfficialMcpGrant
 
     try {
-      next = await refreshGrant(
-        provider,
-        { clientId: connection.clientId, grant },
-        deps.fetch,
-        now(),
-      )
+      const renew = () =>
+        refreshGrant(provider, { clientId: connection.clientId, grant }, deps.fetch, now())
+
+      next = await renew().catch((error: unknown) => {
+        if (
+          provider.refreshRepeatable &&
+          error instanceof OfficialMcpOAuthError &&
+          error.kind === 'ambiguous'
+        )
+          return renew()
+        throw error
+      })
     } catch (error) {
       if (
         error instanceof OfficialMcpOAuthError &&
         error.kind !== 'invalid_grant' &&
-        error.kind !== 'ambiguous'
+        error.kind !== 'invalid_client' &&
+        (error.kind !== 'ambiguous' || provider.refreshRepeatable)
       ) {
+        // Asked to wait: the lease stays until then, so no one renews before it.
+        const wait = Math.min(error.retryAfterMs ?? 0, LIMITED_MAX_MS)
+
         await officialMcpConnections().updateOne(
           { _id: connection._id, 'lease.id': lease.id },
-          { $unset: { lease: '' } },
+          wait > 0
+            ? { $set: { 'lease.until': new Date(now() + wait) } }
+            : { $unset: { lease: '' } },
         )
         throw busy()
       }
+      if (error instanceof OfficialMcpOAuthError && error.kind === 'invalid_client')
+        await forgetClient(provider, connection.clientId)
       await markReconnect(connection, connection.generation)
       throw reconnect()
     }

@@ -1,11 +1,11 @@
-import { SETTLE_MAX_MS } from './turns'
 import { SAID } from './words'
 
-import type { Ask } from './asks'
 import type { ChatBridge } from './chat'
+import type { Clock } from './clock'
 import type { Router } from './router'
-import type { Clock, TurnLedger, Utterance } from './turns'
+import type { TurnLedger, Utterance } from './turns'
 
+/** What a call gives its operator to work with. */
 export type OperatorOptions = {
   chat: ChatBridge
   router: Router
@@ -16,25 +16,6 @@ export type OperatorOptions = {
   end: (reason: 'goodbye') => void
   wordTimes?: false
   clock?: Clock
-}
-
-export type Card = { id: string; ask: Ask }
-
-/** Whether these words came after this very card was read out in full. */
-export function answersCard(
-  ledger: TurnLedger,
-  cardId: string,
-  utterance: Utterance,
-  { wordTimes }: Pick<OperatorOptions, 'wordTimes'>,
-) {
-  const announced = ledger.announcedCard()
-
-  if (announced?.cardId !== cardId) return false
-
-  // Without word times, the answer is the words that came once the voice had stopped.
-  return wordTimes === false
-    ? !utterance.over && utterance.endedAt - SETTLE_MAX_MS > announced.at
-    : ledger.firsthand(utterance, announced.at)
 }
 
 /**

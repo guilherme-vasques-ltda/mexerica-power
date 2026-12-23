@@ -1,12 +1,8 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 
-import { cjk as cjkPlugin } from '@streamdown/cjk'
 import { useEffect, useSyncExternalStore } from 'react'
-import { defaultRemarkPlugins } from 'streamdown'
 
-import { remarkCodexDirectives } from '../../lib/codexDirectives'
-import { remarkCallouts } from '../../mexerica/chat-ui/remarkCallouts'
-import { remarkSourceCitations } from '../../mexerica/chat-ui/remarkSourceCitations'
+import { messageCjkPlugin } from '../../lib/messageRemarkPlugins'
 
 import { hasCodeFence, hasMathBlock, hasMermaidFence } from './messagePluginDetectors'
 import { VisualizeBlock } from './visualize/VisualizeBlock'
@@ -15,14 +11,6 @@ import { VISUALIZE_LANGUAGES } from './visualize/visualizeSandbox'
 import type { CodeHighlighterPlugin, DiagramPlugin, MathPlugin, PluginConfig } from 'streamdown'
 
 export { hasCodeFence, hasMathBlock, hasMermaidFence } from './messagePluginDetectors'
-
-// Streamdown's defaults (GFM), then Codex directives, which need GFM's nodes.
-export const messageRemarkPlugins = [
-  ...Object.values(defaultRemarkPlugins),
-  remarkCodexDirectives,
-  remarkCallouts,
-  remarkSourceCitations,
-]
 
 // A ```nuphos-visualize fence runs its HTML in a sandboxed frame; elsewhere it stays code.
 const visualizeRenderers = [{ language: VISUALIZE_LANGUAGES, component: VisualizeBlock }]
@@ -104,7 +92,7 @@ function getCachedPlugins(
 
   if (cached) return cached
   const config: PluginConfig = {
-    cjk: cjkPlugin,
+    cjk: messageCjkPlugin,
     ...(useCode ? { code: codePlugin } : {}),
     ...(useMath ? { math: mathPlugin } : {}),
     ...(useMermaid ? { mermaid: mermaidPlugin } : {}),

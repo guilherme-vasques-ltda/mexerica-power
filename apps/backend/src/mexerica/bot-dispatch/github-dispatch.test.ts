@@ -327,13 +327,21 @@ describe('GitHub bot dispatch — security & full rendered fencing', () => {
     expect(otherPrivate.handledSessionIds.has('work-existing')).toBe(true)
     expect(state.startedTurns).toEqual([])
 
-    // Verified team member can dispatch a PUBLIC Bot; owner can dispatch a PRIVATE Bot.
+    // Nor a PUBLIC one, which a teammate reaches only as a guest; the owner dispatches either.
     const memberPublic = await dispatchGithubBotWebhook('issue_comment', payload, 'del-mem-pub', {
       ...makeDeps([PUBLIC_BOT]),
       resolveVerifiedActor: () => Promise.resolve(OTHER_MEMBER_ID),
     })
 
-    expect(memberPublic.dispatched).toHaveLength(1)
+    expect(memberPublic.dispatched).toEqual([])
+    expect(state.startedTurns).toEqual([])
+
+    const ownerPublic = await dispatchGithubBotWebhook('issue_comment', payload, 'del-own-pub', {
+      ...makeDeps([PUBLIC_BOT]),
+      resolveVerifiedActor: () => Promise.resolve(OWNER_ID),
+    })
+
+    expect(ownerPublic.dispatched).toHaveLength(1)
 
     const ownerPrivate = await dispatchGithubBotWebhook('issue_comment', payload, 'del-own-priv', {
       ...makeDeps([PRIVATE_BOT]),

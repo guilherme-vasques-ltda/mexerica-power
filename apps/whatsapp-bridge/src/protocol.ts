@@ -50,6 +50,19 @@ export const FEATURES = [
   'contact.picture',
 ] as const
 
+/**
+ * What the bridge on the bot's own computer answers to `host.features`; one older than the method
+ * refuses it as unknown. `inbox.transcript`: it keeps a message's transcript beside the message.
+ * `message.fileStaged`: it downloads a file of the bot, and sends it to a chat only when told to.
+ * `inbox.forget`: it deletes a chat, or what is older than a time, from what it keeps.
+ */
+export const HOST_FEATURES = [
+  ...FEATURES,
+  'inbox.transcript',
+  'message.fileStaged',
+  'inbox.forget',
+] as const
+
 export type IncomingMessage = {
   account: string
   /** The pairing attempt whose socket heard it. */

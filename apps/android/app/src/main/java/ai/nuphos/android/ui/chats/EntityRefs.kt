@@ -400,6 +400,7 @@ internal fun EntitySheet(entity: ResolvedEntity, token: String, teamId: String, 
                 failure = questions.failures[question.id],
                 onConnect = { connect(question) },
                 onDismiss = { reason -> questions.dismiss(question, reason, scope); onDismiss() },
+                questions = questions,
             )
         } else {
             Box(Modifier.fillMaxWidth().clip(NuphosRadius.card).background(IosColor.raised).border(1.dp, IosColor.separator, NuphosRadius.card)) {

@@ -34,4 +34,5 @@
     <string name="mx_server_error_timeout">Servidor ogueraha are. Eha’ã jey.</string>
     <string name="mx_server_error_unreachable">Ndaikatúi og̃uahẽ servidor-pe. Eha’ã jey.</string>
     <string name="mx_server_error_credential_key_unavailable">Ñongatuha segúro ndaipóri ko servidor-pe. Emombe’u oñangarekóvape.</string>
+    <string name="mx_server_error_owns_shared_team">Nde ha’e peteĩ aty jára, ha upépe oĩ ambue tapicha. Eipe’a raẽ chupekuéra Miembro-kuéra-pe, térã embogue aty Ñemboheko → General-pe, komputadórape. Upéi ejerure jey toñembogue ne kuénta.</string>
 </resources>

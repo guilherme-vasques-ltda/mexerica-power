@@ -8,7 +8,7 @@
     <string name="mx_tool_transcribe_media">Trascrivi audio o video</string>
     <string name="mx_tool_translate_text">Traduci il testo</string>
     <string name="mx_tool_render_ui">Mostra un blocco visivo</string>
-    <string name="mx_step_naming_this_task">Assegnare un nome a questa attività</string>
+    <string name="mx_step_naming_this_task">Assegnare un nome a questo lavoro</string>
     <string name="mx_tool_failed">%1$s non riuscito</string>
     <string name="mx_tool_method_propose">Suggerire un modo di lavorare</string>
 </resources>

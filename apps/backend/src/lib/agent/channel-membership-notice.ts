@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto'
 
 import { logError } from '@/lib/observability'
 
+import { guestChat } from './db/bot-guests'
 import { channelKind } from './db/channel-notes'
 import { agentConversations } from './db/shared'
 import { systemSender } from './message-metadata'
@@ -31,13 +32,18 @@ export const membershipNotice = (
 export async function steerMembershipNotice(
   agentSessionId: string,
   teamId: string,
-  channel: Pick<AgentConversation, 'sessionId' | 'external'>,
+  channel: Pick<
+    AgentConversation,
+    'sessionId' | 'external' | 'userId' | 'participantIds' | 'guestAgentIds' | 'guestSpans'
+  >,
   joined: boolean,
 ) {
   try {
     const agent = await agentConversations().findOne({ sessionId: agentSessionId, teamId })
 
     if (!agent || agent.kind === 'channel' || agent.archivedAt) return
+    // Mexerica: its own turns never act in a chat it is only a guest in (MEP-207).
+    if (guestChat(channel, agent.sessionId, agent.userId)) return
     // Lazy so importing this does not pull in the runtime graph.
     const [{ getActiveAgentRunForSession }, { steerConversationRuntime }, { insertedUnsigned }] =
       await Promise.all([

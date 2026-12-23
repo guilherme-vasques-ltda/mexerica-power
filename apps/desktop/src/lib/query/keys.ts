@@ -15,6 +15,8 @@ export const queryKeys = {
   modelCatalog: (teamId: string) => [...queryKeys.team(teamId), 'model-catalog'] as const,
   autoCompaction: (teamId: string, userId: string) =>
     [...queryKeys.team(teamId), 'auto-compaction', userId] as const,
+  usageSpike: (teamId: string, userId: string | undefined) =>
+    [...queryKeys.team(teamId), 'usage-spike', userId] as const,
   answerSuggestion: (teamId: string, sessionId: string, requestId: string, updatedAt?: string) =>
     [...queryKeys.team(teamId), 'answer-suggestion', sessionId, requestId, updatedAt] as const,
   triggers: (teamId: string) => [...queryKeys.team(teamId), 'triggers'] as const,
@@ -66,6 +68,8 @@ export const queryKeys = {
   inbox: (teamId: string) => [...queryKeys.team(teamId), 'inbox'] as const,
   channelMentions: (teamId: string) => [...queryKeys.team(teamId), 'channel-mentions'] as const,
   credentialOptions: (teamId: string) => [...queryKeys.team(teamId), 'credential-options'] as const,
+  /** Whether the server lets teammates bring public Bots into chats. */
+  publicBots: (userId: string | undefined) => ['user', userId, 'public-bots'] as const,
   boxCapability: (userId: string | undefined) => ['user', userId, 'box-capability'] as const,
   channel: (teamId: string, channelId: string) =>
     [...queryKeys.team(teamId), 'channel', channelId] as const,

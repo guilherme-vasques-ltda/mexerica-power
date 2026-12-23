@@ -12,6 +12,8 @@ import { bots, officialMocks } from './official'
 import { ottoMocks } from './otto'
 import { catalogServices } from './services'
 
+import type { IntegrationPlatformRow } from '../../src/views/cloud/team-home-bind'
+
 const params = new URLSearchParams(location.search)
 const theme = params.get('theme') === 'light' ? 'light' : 'dark'
 
@@ -115,6 +117,24 @@ function counts(query: Query) {
   return { total: shown.length, categories }
 }
 
+const SITE_ICON = `data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="8" fill="#0f766e"/><circle cx="16" cy="16" r="7" fill="#fff"/></svg>')}`
+
+/** Servers added by address: an official connector's, one whose site has an icon, and one without. */
+const customRows: IntegrationPlatformRow[] = !params.has('mcp')
+  ? []
+  : [
+      ['rankagents', 'https://rankagents.app/mcp'],
+      ['estoque', 'https://mcp.estoque-exemplo.com.br/mcp'],
+      ['interno', 'https://mcp.pomar.test/mcp'],
+    ].map(([account = '', principal = '']) => ({
+      key: `mcp:${account}`,
+      provider: 'mcp',
+      account,
+      principal,
+      lastSyncAt: null,
+      status: 'connected',
+    }))
+
 const known: Record<string, (...args: never[]) => unknown> = {
   atlasCatalogCapabilities: () =>
     Promise.resolve({
@@ -148,6 +168,8 @@ const known: Record<string, (...args: never[]) => unknown> = {
   ...linearMocks(params),
   ...githubAccountRuleMocks(params),
   ...boxAccountsMocks(params),
+  mexericaMcpSiteIcon: (address: string) =>
+    Promise.resolve(address.includes('exemplo') ? SITE_ICON : null),
   changelogGetState: () => Promise.resolve({ kind: 'unavailable' }),
   updaterGetState: () => Promise.resolve({ kind: 'idle' }),
 }
@@ -218,8 +240,8 @@ export function Demo() {
             ) : (
               <IntegrationCatalog
                 teamId="demo"
-                rows={[]}
-                visibleRows={[]}
+                rows={customRows}
+                visibleRows={customRows}
                 githubInstallations={[]}
                 loading={false}
                 filter={filter}

@@ -23,7 +23,7 @@ import { QUEUED_NOTICE_STEER, withChannelPosts } from './channel-wake'
 import { runTurn, startConversationTurn } from './conversation-turn'
 import { agentConversations, agentMessages } from './db'
 import { unansweredNotice } from './db/channel-notes'
-import { listChannelMentions, readChannelMessages } from './db/channels'
+import { addChannelAgent, listChannelMentions, readChannelMessages } from './db/channels'
 import { inviteToConversation, resolveMentions } from './mentions'
 import {
   attributionHeader,
@@ -467,7 +467,9 @@ describe('waking a channel’s agents', () => {
     expect(guestTurns).toEqual(['agent-b'])
   })
 
-  test('a private Bot still answers where its owner was invited', async () => {
+  test('with its owner there, a Bot a teammate added is still a guest, until its owner adds it (MEP-207)', async () => {
+    const guestTurns = guestTurnsRun()
+
     await agentConversations().updateOne(
       { sessionId: 'channel' },
       {
@@ -478,8 +480,20 @@ describe('waking a channel’s agents', () => {
         },
       },
     )
+    await agentConversations().updateOne({ sessionId: 'agent-b' }, { $set: { public: true } })
     await say('hello')
-    expect(wokenSessions().sort((a, b) => a.localeCompare(b))).toEqual(['agent-a', 'agent-b'])
+    await Bun.sleep(20)
+    expect(wokenSessions()).toEqual([])
+    expect(guestTurns).toEqual(['agent-b'])
+
+    await agentConversations().updateOne({ sessionId: 'agent-a' }, { $set: { avatar: '07-ada' } })
+    await addChannelAgent('channel', 'agent-a', 'agent-a-owner')
+    await say('again')
+    await Bun.sleep(20)
+    expect(wokenSessions()).toEqual(['agent-a'])
+    // A teammate adding it again does not make its owner's Bot a guest.
+    await addChannelAgent('channel', 'agent-a', 'mate')
+    expect((await channel()).guestAgentIds).toEqual(['agent-b'])
   })
 
   test('an agent’s post wakes the others, not itself', async () => {

@@ -5,11 +5,21 @@ import { isCredentialRejected, isInsufficientScope, Rejected } from './adapter'
 import { autoStore } from './auto-store'
 import { watched, watchSpend } from './auto-watch'
 import { permit, conflict, day, missing } from './contract'
-import { blocked, pending, reserve, settled, stale, uncertain } from './dispatch-queue'
+import {
+  blocked,
+  captured,
+  doubt,
+  followed,
+  pending,
+  reserve,
+  sendKey,
+  settled,
+  stale,
+  uncertain,
+} from './dispatch-queue'
 import { planSuspended, suspended } from './platform/delegation-overlay'
 import { resolveOwner } from './service'
 
-import type { Remote } from './adapter'
 import type { Audience, RecordPlan, Scope, Step } from './contract'
 import type { Services } from './service'
 
@@ -19,21 +29,9 @@ const insufficientScopeError = 'Permissão ou escopo insuficiente no serviço pa
 const interval = 30_000
 /** A task the rule sent with a spending cap is read as often as the worker runs. */
 const watching = 5_000
+/** Only uncertain work is left: it is still read, less often. */
+const doubting = 120_000
 
-function captured(step: Step, remote: Remote): Step {
-  const { summary, pr, ...receipt } = remote
-  const allowed = step.result
-    ? { ...receipt, ...(summary ? { summary: summary.slice(0, 8000) } : {}), ...(pr ? { pr } : {}) }
-    : receipt
-
-  return {
-    ...step,
-    status: remote.status,
-    remote: allowed,
-    error: remote.status === 'unknown' ? uncertain : undefined,
-    errorCode: undefined,
-  }
-}
 const daily = 'O limite de envios do dia foi atingido. Crie outro pedido depois.'
 
 /** A refused key, kept on the connection until it is replaced, or a missing permission. */
@@ -96,7 +94,7 @@ async function request(
 
   if (plan.sentByRule && !(await autoStore.stamp(who, who.botId, c.id, plan.approvedAt!, max)))
     return blocked(step, daily)
-  const key = `${plan.id}-${index}`
+  const key = sendKey(plan, index)
 
   try {
     if (!plan.action) {
@@ -108,8 +106,15 @@ async function request(
     }
     const receipt = plan.source?.remote
 
-    if (receipt && plan.action === 'followUp' && adapter.followUp)
-      return captured(step, await adapter.followUp(target, token, receipt, step.prompt, key))
+    if (receipt && plan.action === 'followUp' && adapter.followUp) {
+      const sent = await adapter.followUp(target, token, receipt, step.prompt, key)
+      const next = captured(step, sent)
+
+      // A run number of its own can be read; the earlier task's cannot tell if this arrived.
+      return sent.status === 'unknown' && (!sent.runId || sent.runId === receipt.runId)
+        ? doubt(plan, next)
+        : next
+    }
     if (receipt && plan.action === 'stop' && adapter.stop) {
       const stopped = await adapter.stop(target, token, receipt)
 
@@ -133,7 +138,7 @@ async function request(
 
     return error instanceof Rejected
       ? { ...step, status: 'failed', error: 'O serviço recusou o pedido.' }
-      : { ...step, status: 'unknown', error: uncertain }
+      : doubt(plan, step)
   }
 }
 
@@ -144,7 +149,8 @@ async function execute(
   index: number,
   step: Step,
 ): Promise<Step> {
-  if (!['sending', 'running', 'waiting'].includes(step.status)) return step
+  if (!['sending', 'running', 'waiting'].includes(step.status) && !followed(plan, index, step))
+    return step
   if (!plan.approvedAt || (Date.now() - plan.approvedAt >= day && step.status === 'sending'))
     return blocked(step, stale)
   try {
@@ -175,7 +181,11 @@ async function conclude(deps: Services, scope: Scope, plan: RecordPlan) {
     `${plan.id}-done`,
     `Plano ${plan.id} encerrado. Etapas: ${
       states
-    }. Consulte plugin_status e plugin_result se autorizados. Resuma para o dono, sem executar outras ações.`,
+    }. Consulte plugin_status e plugin_result se autorizados. Resuma para o dono, sem executar outras ações.${
+      claimed.steps.some((step) => step.status === 'unknown')
+        ? ' Em etapa unknown, pergunte ao dono se o trabalho começou no serviço. Não proponha enviar de novo antes da resposta.'
+        : ''
+    }`,
   )
 }
 
@@ -206,12 +216,15 @@ export async function advance(deps: Services, scope: Scope, id: string) {
   const reserved = reserve(current, now)
   const plan = await deps.store.save(scope, reserved, reserved.busyUntil)
   const steps = await Promise.all(plan.steps.map((step, i) => execute(deps, scope, plan, i, step)))
-  const active = steps.some(pending)
+  const waiting = steps.some(pending)
+  const active = waiting || steps.some((step, i) => followed(plan, i, step))
   const immediate = steps.some(
-    (s) => s.status === 'queued' && s.after !== undefined && settled(steps[s.after]!),
+    (s) =>
+      s.status === 'queued' && s.after !== undefined && settled(plan, s.after, steps[s.after]!),
   )
-  const fast = steps.some((s, i) => pending(s) && watched(plan, i, s))
-  const next = active ? Date.now() + (immediate ? 0 : fast ? watching : interval) : undefined
+  const fast = steps.some((s, i) => (pending(s) || followed(plan, i, s)) && watched(plan, i, s))
+  const pause = fast ? watching : waiting ? interval : doubting
+  const next = active ? Date.now() + (immediate ? 0 : pause) : undefined
   const saved = await deps.store.save(
     scope,
     { ...plan, steps, busyUntil: undefined, state: active ? 'active' : 'closed' },

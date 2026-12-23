@@ -19,11 +19,34 @@ CLI host as a separate process over stdio (`src/host-index.ts`): the host pipes
 the device tunnel's `whatsapp` stream to it. There the session and the inbox
 live in a local store sealed with a key that never leaves that computer, and a
 received message leaves only as a notice — `{account, generation, id, chatKey,
-fromMe, group, kind, timestamp}` — where `chatKey` is an HMAC of the chat. The
+fromMe, group, kind, timestamp}`, and for a media its `{type, seconds, bytes}` — where `chatKey` is an HMAC of the chat. The
 server answers by chat key (`message.replyTo`, `inbox.read`, `inbox.keepSent`,
 media and pictures resolve the address here); it never names a chat address and
 never holds the session. The server-side mode above stays for deployments that
 do not opt in with `MEXERICA_WHATSAPP_HOST`.
+
+Here there is no `hello`: the server asks `host.features` instead, and reads a
+bridge that refuses it as one from before 0.2.0. With `inbox.transcript`, the
+text of a transcribed audio or video is kept beside its message on that computer
+(`inbox.keepTranscript {account, generation, chatKey, id, text}`, `null` forgets
+it) and comes back with `inbox.read`; a bridge without it is given nothing to
+transcribe.
+
+With `message.fileStaged`, one of the bot's files goes in two steps, so the server
+can ask the owner's choices again in between. `file.fetch {account, generation,
+url, bytes, type, mimetype, name}` downloads exactly `bytes` (100 MiB at most)
+from the https address, with no redirect, and answers a `token` good for one
+minute. `message.fileTo {account, generation, chatKey, token, caption, quote}`
+sends it, once; `media.drop` forgets it. An audio takes no caption, and an Ogg one
+goes as a voice message.
+
+With `inbox.forget`, the bridge also deletes from what it keeps.
+`inbox.forget {account, generation, chatKey, ago, keep, keepChat}` deletes one
+chat, forgotten `ago` seconds before the request: what arrived here after that
+stays, and so do the message ids in `keep`. Its address goes when no message is
+left, unless `keepChat`. `inbox.expire {account, generation, before, keepChats}`
+deletes messages older than `before`, in seconds, with their transcripts, and
+then the address of each chat with no message left that is not in `keepChats`.
 
 ## What stays on the server
 

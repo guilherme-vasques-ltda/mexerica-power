@@ -12,7 +12,7 @@ import type { ToolHandler } from '@/lib/mcp/protocol'
 import type { AuthVariables } from '@/middleware/auth'
 import type { Context, MiddlewareHandler } from 'hono'
 
-type AgentCaller = Pick<Context<{ Variables: AuthVariables }>, 'get'>
+export type AgentCaller = Pick<Context<{ Variables: AuthVariables }>, 'get'>
 
 export { isBerga } from './marker'
 // Beside the other check of who is calling, for the chat route.

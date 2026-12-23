@@ -2,10 +2,10 @@
 <resources>
     <string name="fixed_use_passkey">Utilizzare una chiave di accesso</string>
     <string name="fixed_bot_make_failed">Impossibile trasformarlo in un Bot. Riprova.</string>
-    <string name="fixed_bot_turn_task_failed">Impossibile trasformarlo in un’attività. Riprova.</string>
+    <string name="fixed_bot_turn_task_failed">Impossibile trasformarlo in un lavoro. Riprova.</string>
     <string name="fixed_bot_open_failed">Impossibile aprire questo Bot. Riprova.</string>
     <string name="fixed_agent_rename_owner_only">Solo il proprietario può rinominare questa attività.</string>
-    <string name="fixed_agent_archive_participant_only">Solo chi partecipa a questa attività può archiviarla.</string>
+    <string name="fixed_agent_archive_participant_only">Solo chi partecipa a questo lavoro può archiviarlo.</string>
     <string name="fixed_title_length">Il titolo deve contenere 1–120 caratteri.</string>
     <string name="fixed_attachment_batch_limit">Gli allegati superano il limite di dimensione.</string>
     <string name="fixed_attachment_file_limit">Un allegato supera il limite di dimensione.</string>

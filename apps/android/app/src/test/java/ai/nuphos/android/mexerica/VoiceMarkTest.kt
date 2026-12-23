@@ -88,7 +88,7 @@ class VoiceMarkTest {
         assertEquals(VoiceSuspension(waiting = false, resume = VoiceSuspension.Resume.Type), now)
         assertEquals(VoiceSuspension(waiting = true, resume = VoiceSuspension.Resume.Type), later)
         assertEquals("Full Access is suspended by a voice request. Type a new request to resume.", Words(now.notice))
-        assertEquals("Full Access is suspended by a voice request. When the task finishes, type a new request to resume.", Words(later.notice))
+        assertEquals("Full Access is suspended by a voice request. When the job finishes, type a new request to resume.", Words(later.notice))
         // `waiting` left out is false.
         assertEquals(now, suspension(""""by":"voice","resume":"type""""))
     }
@@ -168,7 +168,7 @@ class VoiceMarkTest {
         languages.forEach { assertEquals(it.name, expected, names(it)) }
         val portuguese = res.resolve("values-pt-rBR/strings_mexerica_voice_mark.xml").readText()
         listOf("Enviado por voz", "Origem: ligação", "Acesso total suspenso por um pedido de voz.", "Acesso total suspenso por um pedido de voz. Digite um novo pedido para retomar.",
-            "Acesso total suspenso por um pedido de voz. Quando a tarefa terminar, digite um novo pedido para retomar.",
+            "Acesso total suspenso por um pedido de voz. Quando o trabalho terminar, digite um novo pedido para retomar.",
             "Este pedido de voz não foi executado. Digite o pedido no app.").forEach { assertEquals(it, true, portuguese.contains(">$it<")) }
     }
 }

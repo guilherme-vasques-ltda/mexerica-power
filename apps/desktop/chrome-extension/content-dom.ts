@@ -123,11 +123,30 @@ export function typeInto(element: Element, args: ChromeArguments['chrome_type'])
   return { ok: true }
 }
 
+const KEYS: Record<string, readonly [key: string, keyCode: number]> = {
+  enter: ['Enter', 13],
+  tab: ['Tab', 9],
+  escape: ['Escape', 27],
+  backspace: ['Backspace', 8],
+  delete: ['Delete', 46],
+  arrowleft: ['ArrowLeft', 37],
+  arrowup: ['ArrowUp', 38],
+  arrowright: ['ArrowRight', 39],
+  arrowdown: ['ArrowDown', 40],
+  home: ['Home', 36],
+  end: ['End', 35],
+  pageup: ['PageUp', 33],
+  pagedown: ['PageDown', 34],
+  space: [' ', 32],
+}
+
 export function pressKey(element: Element, args: ChromeArguments['chrome_press_key']): ChromeReply {
   if (unsafeTarget(element)) return { ok: false, code: 'SENSITIVE_FIELD' }
   const modifiers = new Set(args.modifiers)
+  const [key, keyCode] = KEYS[args.key.toLowerCase()] ?? [args.key, 0]
   const init: KeyboardEventInit = {
-    key: args.key === 'Space' ? ' ' : args.key,
+    key,
+    keyCode,
     bubbles: true,
     cancelable: true,
     altKey: modifiers.has('option'),
@@ -135,17 +154,55 @@ export function pressKey(element: Element, args: ChromeArguments['chrome_press_k
     metaKey: modifiers.has('command'),
     shiftKey: modifiers.has('shift'),
   }
+
+  if (editable(element) && document.activeElement !== element) {
+    element.focus()
+    getSelection()?.modify('move', 'forward', 'documentboundary')
+  }
   const allowed = element.dispatchEvent(new KeyboardEvent('keydown', init))
 
   if (unsafeTarget(element)) return { ok: false, code: 'SENSITIVE_FIELD' }
+  const reply: ChromeReply = allowed && !modifiers.size ? defaultAction(element, key) : { ok: true }
+
   element.dispatchEvent(new KeyboardEvent('keyup', init))
+
+  return reply
+}
+
+/** Runs what the browser would do for a real key, since scripted keys have no default action. */
+function defaultAction(element: Element, key: string): ChromeReply {
   if (
-    allowed &&
-    !modifiers.size &&
-    ['Enter', 'Space'].includes(args.key) &&
+    (key === 'Enter' || key === ' ') &&
     element.matches('button, a[href], [role="button"], summary')
   )
     return clickElement(element)
+  if (!editable(element)) return { ok: true }
+  if (key === 'Enter' && element instanceof HTMLInputElement)
+    return element.form ? submitForm(element.form) : { ok: true }
+  if (document.activeElement !== element) return { ok: true }
+  if (key === 'Enter' && element instanceof HTMLTextAreaElement)
+    document.execCommand('insertText', false, '\n')
+  else if (key === 'Enter') document.execCommand('insertParagraph')
+  else if (key === 'Backspace') document.execCommand('delete')
+  else if (key === 'Delete') document.execCommand('forwardDelete')
+  else if (key.length === 1) document.execCommand('insertText', false, key)
+
+  return { ok: true }
+}
+
+function submitForm(form: HTMLFormElement): ChromeReply {
+  const fields = Array.from(form.elements)
+
+  if (fields.some(sensitive)) return { ok: false, code: 'SENSITIVE_FIELD' }
+  const button = fields.find(
+    (field): field is HTMLButtonElement | HTMLInputElement =>
+      (field instanceof HTMLButtonElement || field instanceof HTMLInputElement) &&
+      field.type === 'submit',
+  )
+
+  if (button) return button.disabled ? { ok: true } : clickElement(button)
+  if (fields.filter((field) => field instanceof HTMLInputElement && editable(field)).length === 1)
+    form.requestSubmit()
 
   return { ok: true }
 }

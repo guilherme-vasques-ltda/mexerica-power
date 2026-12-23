@@ -2,10 +2,10 @@
 <resources>
     <string name="fixed_use_passkey">पासकी का प्रयोग करें</string>
     <string name="fixed_bot_make_failed">इसे Bot नहीं बनाया जा सका। फिर प्रयास करें।</string>
-    <string name="fixed_bot_turn_task_failed">इसे कार्य में नहीं बदला जा सका। फिर प्रयास करें।</string>
+    <string name="fixed_bot_turn_task_failed">इसे काम में नहीं बदला जा सका। फिर प्रयास करें।</string>
     <string name="fixed_bot_open_failed">यह Bot नहीं खुल सका। फिर प्रयास करें।</string>
     <string name="fixed_agent_rename_owner_only">केवल मालिक ही इस कार्य का नाम बदल सकता है।</string>
-    <string name="fixed_agent_archive_participant_only">केवल इस कार्य का सदस्य ही इसे आर्काइव कर सकता है।</string>
+    <string name="fixed_agent_archive_participant_only">केवल इस काम का सदस्य ही इसे आर्काइव कर सकता है।</string>
     <string name="fixed_title_length">शीर्षक में 1–120 अक्षर होने चाहिए।</string>
     <string name="fixed_attachment_batch_limit">अनुलग्नक बैच आकार सीमा से बड़ा है।</string>
     <string name="fixed_attachment_file_limit">एक अनुलग्नक आकार सीमा से बड़ा है।</string>

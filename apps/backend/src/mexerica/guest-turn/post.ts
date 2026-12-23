@@ -1,6 +1,11 @@
 import type { postAsAgent, wakeChannelAgents } from '@/lib/agent/channel-chat'
+import type { noteReplyFailed } from '@/lib/agent/reply-failed'
 
-type ChatHooks = { post: typeof postAsAgent; wake: typeof wakeChannelAgents }
+type ChatHooks = {
+  post: typeof postAsAgent
+  wake: (...args: Parameters<typeof wakeChannelAgents>) => Promise<unknown>
+  failed: typeof noteReplyFailed
+}
 
 let hooks: ChatHooks | undefined
 

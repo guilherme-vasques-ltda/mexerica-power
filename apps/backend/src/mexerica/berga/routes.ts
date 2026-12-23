@@ -8,7 +8,7 @@ import { zv } from '@/lib/validate'
 
 import * as delegationGuide from '../delegation-guide/routes'
 
-import { createActionHistoryRoutes } from './action-history'
+import { createActionHistoryRoutes, historyCapabilities } from './action-history'
 import { listBergaAttention } from './attention'
 import { answerAutonomy, hasSuggestion, listAutonomy } from './autonomy-actions'
 import { dismissAutopilot, listAutopilotHistory, sendAutopilotReply } from './autopilot'
@@ -137,7 +137,7 @@ export function createBergaRoutes(options?: {
       autopilotSchedule: 1,
       ...(config.mexericaBergaAutopilot.autonomousEnabled ? { autopilotAuto: 1 } : {}),
       autopilotRules: 1,
-      history: 1,
+      ...historyCapabilities,
       ...(bergaFullAccess() ? { botSections: 1 } : {}),
       ...directorCapabilities(),
       ...delegationGuide.delegationGuideCapabilities(),

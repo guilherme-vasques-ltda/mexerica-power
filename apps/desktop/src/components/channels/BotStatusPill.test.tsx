@@ -102,10 +102,10 @@ test('the pill rests, opens the Task while working, and shows the oldest questio
 
     reading = { work: waiting('Draft notes'), since: undefined }
     await render()
-    assert.equal(container.textContent, 'Waiting on 1 Task: Draft notes')
+    assert.equal(container.textContent, 'Waiting on 1 Job: Draft notes')
     reading = { work: waiting('Draft notes', 'Verify staging'), since: 15_000 }
     await render()
-    assert.equal(container.textContent, 'Waiting on 2 Tasks: Draft notes, Verify staging0:45')
+    assert.equal(container.textContent, 'Waiting on 2 Jobs: Draft notes, Verify staging0:45')
 
     reading = {
       work: { kind: 'asking', question: 'Connect Sentry?', id: 'q1', count: 2, kids: [] },

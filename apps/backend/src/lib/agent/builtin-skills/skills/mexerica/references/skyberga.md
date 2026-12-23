@@ -1,6 +1,6 @@
 # Skyberga (macOS Screen Assistant)
 
-Skyberga is Mexerica's floating screen assistant for **macOS only** (its screen-control component ships inside the app, with telemetry and auto-update off). It is available on servers by default, while each new account starts with Skyberga **off** until you turn it on in **Settings → Skyberga**.
+Skyberga is Mexerica's floating screen assistant for **macOS only** (its screen-control component ships inside the app, with telemetry and auto-update off). It is **on** for every account, so the **Open Skyberga** button and its settings are in sight from the start. Being on opens nothing by itself: no session and no microphone starts until you ask, and macOS still asks for its permissions the first time you open it. Turn it off in **Settings → Skyberga** or with its button on the side bar, and it stays off. On Windows and Linux, Settings says that it runs only on the Mac for now.
 
 ## macOS Permissions Required
 - **Screen Recording:** lets Skyberga see what you point at (requires reopening the app after granting).
@@ -27,7 +27,9 @@ With **Allow the modes that act** on (the default), every session starts in **Ac
   - clicks, right-clicks, types and scrolls on a control;
   - presses keys, including Enter, ⌘A, ⌘C, ⌘V, Delete, ⌘W and ⌘Q (never lock screen, log out or force quit, and never on Mexerica itself). It does not type in terminal apps, and in a code editor or another window that may have a terminal inside it leaves Enter to you after pasting or picking an earlier command;
   - scrolls the whole window, opens or switches apps, and opens http/https sites;
+  - works in the person's own browser (Safari, Chrome and other browsers that tell macOS their page address): fills in fields and presses buttons and links in the page in front. It stays out of Mexerica's own pages, banks and payment sites, password managers on the web, browser settings, saved passwords, extension pages and local files, and out of any page whose address the browser does not tell. With **Keep bots out of browsers** turned on, it stays out of the person's browser altogether;
   - points at things with an arrow and a short note such as "click here", in Show me and Act.
+  - draws freely over the window while it explains: circles, boxes, lines, arrows, freehand paths and a few words, up to 8 at a time. The drawing fades by itself.
   - The HUD shows **You / Skyberga / Now** lines, for example "Now: Clicking Send". When something fails, Live says it aloud and the Now line shows the reason in plain words.
   - Live follows the window or app you switch to without asking again. While you switch, or when no window it may see is in front, Live keeps listening and the picture waits for the next window; it does not pause.
   - If macOS has not given Mexerica **Screen Recording**, Live pauses with "Screen Recording is off" and an **Open Screen Recording** button. Once you turn Mexerica on there, Live comes back by itself.
@@ -46,7 +48,9 @@ With **Allow the modes that act** on (the default), every session starts in **Ac
   - Price: Mexerica is not selling Live minutes yet, so never quote a price for Cloud. With your own key (BYOK), the provider bills you at its own rates: see Google's Gemini API pricing (ai.google.dev/gemini-api/docs/pricing) and OpenAI's API pricing (openai.com/api/pricing).
   - Spend cap: default **$1.00** (min $0.10, max $20.00, warning at **80%**).
   - For Gemini Live Duplex, the estimate counts billed audio and screen time (including silence), plus background reasoning. The elapsed time on screen is not the provider's billed time. Live can stop early to leave room for usage not yet reported (the notice says **close to the cost cap** and shows the estimate; raise the cap in Settings › Skyberga to go on), or pause if usage updates stop arriving (the notice says the provider **stopped reporting usage**; this is not a dropped connection, and **Continue Live** starts a fresh, metered stream). The cap is an estimate, not a guarantee of the final bill.
-- **Floating HUD (`Ctrl+Shift+Space`):** sits in the bottom-right corner (`setContentProtection(true)`), auto-closes after **12 s** idle; session TTL **5 min**.
+- **Floating HUD (`Ctrl+Shift+Space`):** sits in the bottom-right corner (`setContentProtection(true)`), auto-closes after **12 s** idle. The session closes after **30 min** without use; while you use it, it stays open.
+- **Every step is checked:** after each click, key, scroll or opening, Skyberga looks at the screen again. It says a step worked only when it saw something change (**Checked: …**). When it saw nothing change, it says **I could not confirm the result** and asks you to check; it never repeats on its own a step that may already have worked. Typing counts as done only when the field itself shows it. A change in the window is a sign that the step landed, not a promise that the whole task is right.
+- **When a step fails:** the session goes on. The panel says why, and the next request works right away, without starting again.
 
 ## Quick decisions (Desktop)
 **Settings → Skyberga → Quick decisions** helps Skyberga choose between similar buttons on the screen. You pick one provider and use your own key; nothing is sent until you add that provider's key and turn on **Send screen labels** (switching providers turns it off, so you allow it again for the new one).
@@ -54,9 +58,10 @@ With **Allow the modes that act** on (the default), every session starts in **Ac
 - **Gemini** (Google's Decisions API, Gemini Decision 2). A key from Google's free tier may let Google use the labels to improve its products; the permission asks you to confirm.
 - **OpenAI** (OpenAI's Decisions API).
 - **OpenRouter**: one key, with only decision models listed (Jev by TypeSafe or Gemini Decision 2). OpenRouter passes the labels to the maker of the chosen model.
-- Only filtered names of buttons and fields are sent, with personal data and secrets covered; never what you typed. Each provider bills you at its own rates.
+- Only common button and menu words from a fixed Mexerica list are sent, with the type of each control and the action requested. Any other text, such as names, numbers and titles, is covered first; never what you typed. Each provider bills you at its own rates.
 - The key window says which provider the key is for, links to the page where you create it, tests it and saves it only in the Keychain on this Mac. A saved key shows only its last four characters and can be replaced or removed.
 - If the Keychain cannot save a Live key you entered, the window clears the key and tells you to close it. This is not a provider rejection. Do not reset the Mac’s Keychain or keep trying to save the key; if the problem persists, contact support without sharing the key.
+- If two controls look the same once names are covered (**Send to Ana Souza** and **Send to Ana Lima**), Skyberga touches neither and asks which one. It also asks when the button chosen does not carry the name you said (**Send to Bruno** with only **Send to Ana Souza** on screen), when the only match would send to a similar name (**Send to Ana** and **Send to Anabela**), and when the button does the opposite (**Save** and **Don't save**) or deletes and you did not say so (**Move** and **Move to trash**). A list item that starts with the name you said, such as a conversation, still opens even if its preview mentions deleting. These checks stay on your computer. A short request still finds a button that does none of this: **File** finds **Open file**. Say the full name on the button. A Bot sees this as `target_changed`: it asks the person which one, and never guesses.
 - If the chosen provider fails, Skyberga says so and decides only with what the Mac resolves; it never switches provider on its own.
 
 ## Window capture (Desktop)

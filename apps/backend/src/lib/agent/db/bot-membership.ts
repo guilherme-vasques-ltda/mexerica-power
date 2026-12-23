@@ -5,7 +5,7 @@ import { assertPublicBotsAllowed } from '@/mexerica/public-bots'
 
 import { isBotChat, withdrawQuestionsAbout } from './archive'
 import { pushArchiveLog } from './archive-log'
-import { closeGuestSpan, guestOf } from './bot-guests'
+import { closeGuestSpan, ownerAbsent } from './bot-guests'
 import { notebookMemberKey } from './participants'
 import { agentConversations } from './shared'
 
@@ -27,7 +27,10 @@ export async function assertBot(agentSessionId: string) {
  * Adding a session leaves it as it was, and only a Bot is added. Never to a
  * Slack channel's record (#3702): its one Bot is set by its owner's choice alone.
  */
-/** Brings a Bot into a chat; `addedBy` someone not its owner makes it a guest there. */
+/**
+ * Brings a Bot into a chat; `addedBy` someone not its owner makes it a guest there. A Bot already
+ * in stays what it is, except that its owner adding it ends its being a guest (MEP-207).
+ */
 export async function addChannelAgent(
   channelId: string,
   agentSessionId: string,
@@ -41,7 +44,7 @@ export async function addChannelAgent(
   const chat = { sessionId: channelId, kind: 'channel' as const, external: { $exists: false } }
 
   if (guest) {
-    // Joining opens the span its owner may read; a Bot already in keeps the one it has.
+    // Joining opens the span its owner may read.
     const joined = await agentConversations().findOneAndUpdate(
       { ...chat, agentSessionIds: { $ne: agentSessionId } },
       {
@@ -51,17 +54,13 @@ export async function addChannelAgent(
       { returnDocument: 'after' },
     )
 
-    if (joined) return joined
+    return joined ?? agentConversations().findOne(chat)
   }
+  await closeGuestSpan(channelId, agentSessionId)
 
   return agentConversations().findOneAndUpdate(
     chat,
-    {
-      $addToSet: {
-        agentSessionIds: agentSessionId,
-        ...(guest ? { guestAgentIds: agentSessionId } : {}),
-      },
-    },
+    { $addToSet: { agentSessionIds: agentSessionId }, $pull: { guestAgentIds: agentSessionId } },
     { returnDocument: 'after' },
   )
 }
@@ -115,7 +114,7 @@ export async function setBotPublic(
       })
       .toArray()
 
-    for (const chat of chats.filter((one) => guestOf(one, sessionId, userId))) {
+    for (const chat of chats.filter((one) => ownerAbsent(one, userId))) {
       await leaveChat(chat, sessionId)
       left.push(chat)
     }

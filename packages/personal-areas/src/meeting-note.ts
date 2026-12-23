@@ -25,6 +25,8 @@ export type MeetingNoteInput = {
   summaryBullets?: readonly string[]
   /** Plain transcript excerpt when no AI summary was generated yet. */
   transcriptExcerpt?: string
+  /** What the meeting settled and what comes next, one per entry; an entry may hold its quote below. */
+  decisions?: readonly string[]
   actionItems?: readonly string[]
   transcript: readonly MeetingTranscriptLine[]
   /** Words written into the note, in the app's language; English when left out. */
@@ -39,6 +41,7 @@ export type MeetingNoteLabels = {
   participants: string
   summary: string
   excerpt: string
+  decisions: string
   actionItems: string
   transcript: string
   truncated: string
@@ -53,6 +56,7 @@ export const DEFAULT_MEETING_NOTE_LABELS: MeetingNoteLabels = {
   participants: 'Participants',
   summary: 'Summary',
   excerpt: 'Transcript excerpt',
+  decisions: 'Decisions',
   actionItems: 'Action items',
   transcript: 'Transcript',
   truncated: 'Transcript truncated to fit note size limit',
@@ -212,6 +216,69 @@ export function readMeetingPreview(preview: string, cut = false): MeetingCardPre
   }
 }
 
+/** The text under one heading of a note, up to the next blank line or, with `rest`, to the end. */
+export function meetingSection(body: string, heading: string, rest = false): string | null {
+  const whole = `\n\n${body}`
+  const mark = `\n\n${heading}\n`
+  const at = whole.indexOf(mark)
+
+  if (at < 0) return null
+  const text = whole.slice(at + mark.length)
+  const end = rest ? -1 : text.indexOf('\n\n')
+
+  return (end < 0 ? text : text.slice(0, end)).trim()
+}
+
+/** The next steps a note lists, each with the words that prove it when they are still there. */
+export function readMeetingSteps(body: string, heading: string): { text: string; quote: string }[] {
+  return `\n${meetingSection(body, heading) ?? ''}`
+    .split(/\n[-*•] /u)
+    .slice(1)
+    .map((entry) => {
+      const [text = '', ...below] = entry.split('\n').map((line) => line.trim())
+
+      return { text, quote: below.filter(Boolean).join(' ') }
+    })
+    .filter(({ text }) => text)
+}
+
+type SummaryParts = Pick<MeetingNoteInput, 'summaryBullets' | 'decisions' | 'actionItems'>
+
+/** The summary, decisions and next steps as note text; a part with nothing in it is left out. */
+export function meetingSummarySections(
+  parts: SummaryParts,
+  words: Pick<MeetingNoteLabels, 'summary' | 'decisions' | 'actionItems'>,
+): string[] {
+  const section = (heading: string, items: readonly string[] = []) => {
+    const lines = items.map((item) => item.trim()).filter(Boolean)
+
+    return lines.length > 0 ? [`${heading}\n${lines.map((item) => `- ${item}`).join('\n')}`] : []
+  }
+
+  return [
+    ...section(words.summary, parts.summaryBullets),
+    ...section(words.decisions, parts.decisions),
+    ...section(words.actionItems, parts.actionItems),
+  ]
+}
+
+/**
+ * Puts the summary into a note the person already changed: below the meeting's header, or on top
+ * when the header is gone. Null when it does not fit; nothing the person wrote is ever cut.
+ */
+export function addMeetingSummary(body: string, sections: readonly string[]): string | null {
+  const text = sections.join('\n\n')
+  const at = readMeetingPreview(body) ? /\n\s*\n/u.exec(body)?.index : 0
+  const next =
+    at === undefined
+      ? `${body.trimEnd()}\n\n${text}`
+      : at === 0
+        ? [text, body].filter(Boolean).join('\n\n')
+        : `${body.slice(0, at)}\n\n${text}${body.slice(at)}`
+
+  return next.length <= MAX_MEETING_NOTE_BODY ? next : null
+}
+
 /**
  * Formats a completed meeting as a Personal Note under the built-in `meetings` category.
  * Uses local time in the header and always keeps metadata, summary/excerpt, and consent
@@ -237,19 +304,11 @@ export function buildMeetingNote(input: MeetingNoteInput): BuiltMeetingNote {
   ].filter(Boolean)
 
   const sections: string[] = [headerLines.join('\n')]
-  const bullets = (input.summaryBullets ?? []).map((item) => item.trim()).filter(Boolean)
+  const summary = meetingSummarySections(input, words)
   const excerpt = input.transcriptExcerpt?.trim()
 
-  if (bullets.length > 0) {
-    sections.push(`${words.summary}\n${bullets.map((item) => `- ${item}`).join('\n')}`)
-  } else if (excerpt) {
-    sections.push(`${words.excerpt}\n${excerpt}`)
-  }
-  const actions = (input.actionItems ?? []).map((item) => item.trim()).filter(Boolean)
-
-  if (actions.length > 0) {
-    sections.push(`${words.actionItems}\n${actions.map((item) => `- ${item}`).join('\n')}`)
-  }
+  if (summary.length === 0 && excerpt) sections.push(`${words.excerpt}\n${excerpt}`)
+  sections.push(...summary)
 
   const head = sections.join('\n\n')
   const transcriptLines = input.transcript

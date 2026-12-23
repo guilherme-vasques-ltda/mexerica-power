@@ -1,3 +1,5 @@
+import { isMicrophoneMissing } from '../microphone.ts'
+
 import type { Pace } from '../../../../shared/mexerica/voice/bot-voice-areas'
 import type { RelayAppMessage, RelayCallRequest, RelayEvent } from '../relay-contract'
 import type { CallAudio } from './audio'
@@ -19,6 +21,7 @@ export type CallOptions = {
   openAudio: (
     onFrame: (pcm: Uint8Array) => void,
     report: (seq: number, ms: number) => void,
+    gone: () => void,
   ) => Promise<CallAudio>
   onChange: (state: CallState) => void
   key?: string
@@ -83,16 +86,22 @@ export class LiveCall {
       const audio = await this.options.openAudio(
         (pcm) => this.frame(pcm),
         (seq, ms) => void bridge.send(this.key, { type: 'played', seq, ms }).catch(() => undefined),
+        () => this.lostMicrophone('microphone_missing'),
       )
 
       if (this.over) return audio.close()
       this.audio = audio
       for (const event of this.early.splice(0)) this.toSpeaker(event)
-    } catch {
-      if (this.over) return
-      void bridge.hangup(this.key).catch(() => undefined)
-      this.finish('microphone')
+    } catch (cause) {
+      this.lostMicrophone(isMicrophoneMissing(cause) ? 'microphone_missing' : 'microphone')
     }
+  }
+
+  /** Without a microphone the Bot hears nothing: the call ends here and on the server. */
+  private lostMicrophone(reason: 'microphone' | 'microphone_missing') {
+    if (this.over) return
+    void this.options.bridge.hangup(this.key).catch(() => undefined)
+    this.finish(reason)
   }
 
   private toSpeaker(event: Extract<RelayEvent, { type: 'audio' | 'flush' }>) {

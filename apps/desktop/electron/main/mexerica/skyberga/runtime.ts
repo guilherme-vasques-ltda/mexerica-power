@@ -40,6 +40,7 @@ type Options = Omit<
   | 'captureGate'
   | 'dispatch'
   | 'interrupt'
+  | 'settle'
   | 'recover'
 > &
   Omit<SafetyDependencies, 'enabled' | 'currentGrant' | 'health'> & {
@@ -151,6 +152,9 @@ export function createSkybergaRuntime(options: Options) {
     return !stopped && executor ? stopExecutor(executor.child) : stopped
   }
 
+  /** Without the browser: a step that could not be confirmed keeps the page it was working on. */
+  const settle = () => (activeExecutor ? interruptDriver() : Promise.resolve(true))
+
   async function interrupt(): Promise<boolean> {
     const driver = interruptDriver()
     const browser = options.interruptBrowser?.() ?? Promise.resolve(true)
@@ -230,7 +234,8 @@ export function createSkybergaRuntime(options: Options) {
       }
       activeExecutor = pending
       let sent = false
-      let verified = false
+      // A receipt means the executor finished and released its input, whatever it could confirm.
+      let finished = false
 
       try {
         const result = await dispatchWithInputGuard(
@@ -253,15 +258,14 @@ export function createSkybergaRuntime(options: Options) {
           pending.eventTag,
         )
 
-        verified =
-          result === 'verified' ||
-          (typeof result === 'object' && result.verification === 'verified')
-        if (pending.eventTag !== undefined && (!sent || verified)) {
+        finished = result === 'verified' || typeof result === 'object'
+        // The browser stays open between steps: left armed, no other executor could be armed.
+        if (!sent || finished) {
           if (
             !(await watchdog.disarm(observed.intent.grant, pending.child.pid, pending.eventTag))
           ) {
-            if (sent) {
-              verified = false
+            if (sent && pending.eventTag !== undefined) {
+              finished = false
 
               return 'unknown'
             }
@@ -271,11 +275,13 @@ export function createSkybergaRuntime(options: Options) {
         return result
       } finally {
         // Keep the child reachable if a sent request throws or has an uncertain outcome.
-        if (activeExecutor === pending && (!sent || verified)) activeExecutor = undefined
-        if (!sent || (verified && pending.eventTag !== undefined)) pending.discard()
+        if (activeExecutor === pending && (!sent || finished)) activeExecutor = undefined
+        if (!sent || (finished && pending.eventTag !== undefined)) pending.discard()
       }
     },
     interrupt,
+    settle,
+    confirm: options.confirm,
     recover,
     generationChanged: options.generationChanged,
     capturePointing: options.capturePointing,

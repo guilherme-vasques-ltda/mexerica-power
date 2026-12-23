@@ -1,6 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import type { AgentCredentialAccess } from './db'
 import type { ComposioTriggerConfig, ComposioTriggerEvent } from '@/lib/composio-triggers'
+import type { NewsRun, NotifyMode } from '@/mexerica/news-only/mode'
 import type { LastWebhookDelivery } from '@/mexerica/webhook-delivery-status'
 import type { EncryptedSecret } from '@/lib/byos/secrets'
 import type { WebhookAuthMode } from '@/mexerica/webhook-inbound/types'
@@ -112,6 +113,12 @@ export type AgentTrigger = {
   /** Auto-disable after this time (hourly expiry sweep). */
   expiresAt?: Date
   timeoutSeconds?: number
+  /** Mexerica (MEP-1782): where its owner asked the Bot to stop and ask first. */
+  stopPoints?: string[]
+  /** Mexerica (MEP-1768): `news` tells the owner only when a run found something; absent is `always`. */
+  notifyMode?: NotifyMode
+  /** Mexerica (MEP-1768): how the latest runs in `news` mode ended, oldest first. */
+  newsRuns?: NewsRun[]
   /** Idempotency key for automation callers: create with the same key returns the existing trigger. */
   dedupeKey?: string
   /**
@@ -159,6 +166,8 @@ export type AgentTrigger = {
   failingSince?: Date
   autoPausedAt?: Date
   autoPauseReason?: string
+  /** Mexerica (MEP-1780): the latest "Run now" presses that ran (mexerica/trigger-run-now.ts). */
+  runNowRequests?: string[]
   /** Mexerica (MEP-1627): the latest fire whose turn ran to its end (mexerica/trigger-good-run.ts). */
   lastGoodRun?: { startedAt: Date; endedAt: Date }
   /** Mexerica (MEP-1627): which approved repair last changed it, written with that change. */

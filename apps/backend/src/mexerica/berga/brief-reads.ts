@@ -12,12 +12,14 @@ import { personalCredentials } from '@/models'
 import { config } from '@/config'
 import { db } from '@/lib/db'
 import { ownerKey } from '@/mexerica/personal-notes/store'
+import { silencedUntilOf } from '@/mexerica/silence/store'
 import { DAY } from './brief-policy'
 import {
   buildRecentMeetingNotesRecap,
   MAX_PAST_NOTES,
   MAX_SOURCE_LENGTH,
 } from './brief-meeting-prep'
+import { filterOf, readRuleTriggers } from './brief-rule-triggers'
 import { readDirectorDraft } from './director-brief'
 
 import type { PreMeetingPrep } from './brief-meeting-prep'
@@ -90,6 +92,7 @@ async function checkTrigger(signal: BriefSignal, scope: BriefScope): Promise<Tri
     status: trigger.enabled && binding.triggerInstanceId ? 'ok' : 'paused',
     name: trigger.name,
     configRevision: trigger.configRevision ?? 0,
+    filter: filterOf(binding),
   }
 }
 
@@ -265,11 +268,13 @@ async function readMeetingPrep(scope: BriefScope): Promise<PreMeetingPrep> {
 
 export const defaultDeps: BriefDeps = {
   trigger: checkTrigger,
+  ruleTriggers: readRuleTriggers,
   gitResource: readGitResource,
   ownSessions: readOwnSessions,
   tasks: countTasks,
   decisions: countDecisions,
   sources: readSources,
   director: readDirectorDraft,
+  silencedUntil: silencedUntilOf,
   meetingPrep: readMeetingPrep,
 }
