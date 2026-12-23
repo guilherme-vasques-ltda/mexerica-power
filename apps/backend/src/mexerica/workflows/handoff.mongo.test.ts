@@ -121,13 +121,15 @@ const setRole = (role: 'EDITOR' | 'VIEWER') =>
     { $set: { 'members.$.role': role } },
   )
 /** The ways Bia stops being able to run the step she took over. */
-const LOSES_ACCESS: [string, () => Promise<unknown>][] = [
+const LOSES_ACCESS: [string, () => Promise<unknown>, string][] = [
   [
     'taken off the project',
     () => projects().updateOne({ _id: projectId }, { $set: { memberIds: [] } }),
+    'paused',
   ],
-  ['made a viewer', () => setRole('VIEWER')],
-  ['left without the project', () => projects().deleteOne({ _id: projectId })],
+  ['made a viewer', () => setRole('VIEWER'), 'paused'],
+  // The sweep ends every open run of a deleted project (MEP-1878).
+  ['left without the project', () => projects().deleteOne({ _id: projectId }), 'cancelled'],
 ]
 
 const clean = async () => {
@@ -304,32 +306,35 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('handing a failed step to another
     expect(await wakeUp(run)).toMatchObject({ sessionId: second })
   })
 
-  test.each(LOSES_ACCESS)('a person %s has no Bot woken by the step they took', async (_, lose) => {
-    const run = await failedOnSecond()
-    const missing = {
-      status: 'paused',
-      reason: 'stage_failed',
-      failure: { stageKey: 'b', cause: 'bot_missing' },
-    }
+  test.each(LOSES_ACCESS)(
+    'a person %s has no Bot woken by the step they took',
+    async (_, lose, ends) => {
+      const run = await failedOnSecond()
+      const missing = {
+        status: 'paused',
+        reason: 'stage_failed',
+        failure: { stageKey: 'b', cause: 'bot_missing' },
+      }
 
-    await handOver(run, bia, biaBot)
-    await sweepWorkflows(later(11))
-    const wake = (await wakeUp(run))!
+      await handOver(run, bia, biaBot)
+      await sweepWorkflows(later(11))
+      const wake = (await wakeUp(run))!
 
-    // Still theirs to run: the wake-up goes out.
-    expect(await skipStaleWorkflowAlarm(wake, later(12))).toBe(false)
-    await lose()
-    expect(await skipStaleWorkflowAlarm(wake, later(13))).toBe(true)
-    expect(await reminders().findOne({ _id: wake._id })).toMatchObject({ status: 'cancelled' })
-    expect(await read(run)).toMatchObject(missing)
-    // Trying again does not wake it either.
-    const { version } = await read(run)
+      // Still theirs to run: the wake-up goes out.
+      expect(await skipStaleWorkflowAlarm(wake, later(12))).toBe(false)
+      await lose()
+      expect(await skipStaleWorkflowAlarm(wake, later(13))).toBe(true)
+      expect(await reminders().findOne({ _id: wake._id })).toMatchObject({ status: 'cancelled' })
+      expect(await read(run)).toMatchObject(missing)
+      // Trying again does not wake it either.
+      const { version } = await read(run)
 
-    await recover(team, run._id.toHexString(), ana, { choice: 'retry', version }, later(14))
-    await sweepWorkflows(later(15))
-    expect(await read(run)).toMatchObject(missing)
-    expect(await reminders().countDocuments({ sessionId: biaBot, status: 'pending' })).toBe(0)
-  })
+      await recover(team, run._id.toHexString(), ana, { choice: 'retry', version }, later(14))
+      await sweepWorkflows(later(15))
+      expect(await read(run)).toMatchObject({ status: ends })
+      expect(await reminders().countDocuments({ sessionId: biaBot, status: 'pending' })).toBe(0)
+    },
+  )
 
   test('a repair stays with its owner, where nobody else reads', async () => {
     const run = await failedOnSecond()

@@ -285896,6 +285896,136 @@
         }
       }
     },
+    "Workflow runs still open are cancelled." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Workflow runs still open are cancelled."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se cancelan las ejecuciones de flujos de trabajo que sigan abiertas."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les exécutions de workflow encore ouvertes sont annulées."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Proses alur kerja yang masih terbuka dibatalkan."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未完了のワークフローの実行はキャンセルされます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "아직 열려 있는 워크플로 실행은 취소됩니다."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "As execuções de fluxos de trabalho ainda abertas são canceladas."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "การทำงานของเวิร์กโฟลว์ที่ยังเปิดอยู่จะถูกยกเลิก"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "仍未完成的工作流运行会被取消。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "仍未完成的工作流程執行會被取消。"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "कार्यप्रवाह की जो प्रक्रियाएँ अभी खुली हैं, वे रद्द हो जाती हैं।"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "As execuções de fluxos de trabalho ainda abertas são canceladas."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le esecuzioni dei flussi di lavoro ancora aperte vengono annullate."
+          }
+        },
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "কর্মপ্রবাহের যে প্রক্রিয়াগুলো এখনো খোলা, সেগুলো বাতিল হয়।"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Незавершённые запуски рабочих процессов отменяются."
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ورک فلو کے جو عمل ابھی کھلے ہیں وہ منسوخ ہو جاتے ہیں۔"
+          }
+        },
+        "gn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Umi tembiapo rape ñemboguata ojeipe’áva gueteri oñembogue."
+          }
+        },
+        "es-AR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se cancelan las ejecuciones de flujos de trabajo que sigan abiertas."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Noch offene Ausführungen von Arbeitsabläufen werden abgebrochen."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Otwarte wykonania przepływów pracy zostaną anulowane."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Незавершені запуски робочих процесів скасовуються."
+          }
+        }
+      }
+    },
     "Working" : {
       "localizations" : {
         "bn" : {
