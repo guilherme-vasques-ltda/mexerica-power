@@ -21,6 +21,7 @@ import { ContentMinimapPreference } from './ContentMinimapPreference'
 import { ConversationLifecyclePreference } from './ConversationLifecyclePreference'
 import { PromptLinkPreference } from './PromptLinkPreference'
 import { TimeFormatPreference } from './TimeFormatPreference'
+import { WaitingTipsPreference } from './WaitingTipsPreference'
 
 import type { ReactNode } from 'react'
 
@@ -41,6 +42,7 @@ function BergaNotices({ teamId, userId }: { teamId: string; userId: string }) {
           brief={brief.data}
           pending={write.isPending}
           onChange={(prefs) => write.mutate({ kind: 'prefs', prefs })}
+          onUndoRule={(id) => write.mutate({ kind: 'undoRule', id })}
         />
       )}
     </>
@@ -76,6 +78,7 @@ export function AppearanceWithParts({
         <ConversationLifecyclePreference />
         <TurnChangesPreference />
         <ActivityDetailPreference />
+        <WaitingTipsPreference />
         <NextPromptPreference />
         <ReplySuggestionsPreference teamId={teamId} />
         <WindowCapturePreference />

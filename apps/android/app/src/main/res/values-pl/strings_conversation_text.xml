@@ -104,6 +104,8 @@
     <string name="convtext_age_minutes">%1$dmin</string>
     <plurals name="convtext_age_hours">
         <item quantity="one">%1$d godz.</item>
+        <item quantity="few">%1$d godz.</item>
+        <item quantity="many">%1$d godz.</item>
         <item quantity="other">%1$d godz.</item>
     </plurals>
     <plurals name="convtext_age_days">
@@ -114,6 +116,8 @@
     </plurals>
     <plurals name="convtext_age_months">
         <item quantity="one">%1$d mies.</item>
+        <item quantity="few">%1$d mies.</item>
+        <item quantity="many">%1$d mies.</item>
         <item quantity="other">%1$d mies.</item>
     </plurals>
     <plurals name="convtext_age_years">

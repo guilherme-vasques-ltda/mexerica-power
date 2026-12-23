@@ -87,6 +87,7 @@ test('main bootstrap binds one authenticated pane, opens a private passive HUD o
     dialog: {},
     clipboard: {},
     screen: {},
+    powerMonitor: { on: () => {}, off: () => {} },
     systemPreferences: { getMediaAccessStatus: () => 'granted' },
     globalShortcut: {
       register: () => {
