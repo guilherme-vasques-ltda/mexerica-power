@@ -149,7 +149,11 @@ final class AuthSession {
 
         // A registry that cannot be read says nothing about who is signed in.
         if savedAccounts.error == nil {
-            MexericaOfflineSend.eraseUnclaimed(signedIn: savedAccounts.accounts.filter { $0.token != nil }.map(\.id))
+            let signedIn = savedAccounts.accounts.filter { $0.token != nil }.map(\.id)
+            MexericaOfflineSend.eraseUnclaimed(signedIn: signedIn)
+            #if os(iOS) && !NUPHOS_SHARE_EXTENSION
+            PlaceStore.standard.eraseUnclaimed(signedIn: signedIn)
+            #endif
         }
         // The active account, or a token from before saved accounts. Both open
         // the same way, with no reset first: nothing is open to reset, and a
