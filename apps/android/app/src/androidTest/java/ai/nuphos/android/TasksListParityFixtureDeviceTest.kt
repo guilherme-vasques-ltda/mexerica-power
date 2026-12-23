@@ -310,14 +310,10 @@ class TasksListParityFixtureDeviceTest {
         assertTrue("Meta sits below title", metaBounds.top >= titleBounds.bottom - 1f)
         compose.onNodeWithText("Needs your input · Claude Code", useUnmergedTree = true).assertIsDisplayed()
 
-        // Waiting dot is 10.7dp plain ink (no amber/red per iOS #6459).
-        val dotNode = compose.onNodeWithTag("task-dot:task-waiting", useUnmergedTree = true)
-        val dotBounds = dotNode.fetchSemanticsNode().boundsInRoot
-        assertEquals(TreeGeometry.STATUS_DOT, dp(dotBounds.width), 0.75f)
-        assertEquals(TreeGeometry.STATUS_DOT, dp(dotBounds.height), 0.75f)
-        val dotPixels = dotNode.captureToImage().toPixelMap()
-        val dotCenterColor = dotPixels[dotPixels.width / 2, dotPixels.height / 2]
-        assertColorClose(if (dark) BrandDark else BrandLight, dotCenterColor, "waiting dot ink color")
+        // A waiting row ends in the question mark the Inbox uses, at the row's end.
+        val markBounds = compose.onNodeWithTag("task-state:task-waiting", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+        assertEquals(17f, dp(markBounds.width), 0.75f)
+        assertTrue("The mark sits after the detail", markBounds.left >= metaBounds.right - 1f)
 
         // Paused row shows muted circle-alert (no amber dot).
         compose.onNodeWithTag("task-paused:task-paused", useUnmergedTree = true).assertExists()

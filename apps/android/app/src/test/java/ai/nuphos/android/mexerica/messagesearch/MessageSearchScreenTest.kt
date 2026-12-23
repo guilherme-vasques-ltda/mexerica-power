@@ -115,7 +115,7 @@ class MessageSearchScreenTest {
 
     private fun search(dark: Boolean, respond: () -> String) {
         val home = MexericaHome("token", "t1", null, messages = MessageSearchState(MessageSearchApi("t1") { _, _ -> respond() }))
-        show(dark) { MexericaSearchPage(home, emptyList(), null, SearchActions({}, {}, {}, { opened = it })) }
+        show(dark) { MexericaSearchPage(home, emptyList(), null, null, SearchActions({}, {}, {}, { opened = it })) }
         compose.onNodeWithText("Mensagens").performClick()
         compose.onNode(hasSetTextAction()).performTextInput("contrato")
     }

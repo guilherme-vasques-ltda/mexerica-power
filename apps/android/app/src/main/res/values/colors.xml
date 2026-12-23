@@ -2,6 +2,6 @@
 <!-- Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE. -->
 <resources>
     <color name="nuphos_canvas">#F4F5F6</color>
-    <color name="nuphos_canvas_dark">#0F1113</color>
+    <color name="nuphos_canvas_dark">#0E0F11</color>
     <color name="ic_launcher_background">#131313</color>
 </resources>

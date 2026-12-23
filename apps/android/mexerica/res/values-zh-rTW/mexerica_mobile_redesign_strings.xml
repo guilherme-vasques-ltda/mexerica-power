@@ -2,7 +2,6 @@
 <resources>
     <string name="mexerica_home_my_agents">我的代理</string>
     <string name="mexerica_nav_agents">代理</string>
-    <string name="mexerica_nav_accounts">帳戶</string>
     <string name="mexerica_drawer_accounts">我的帳戶</string>
     <string name="mexerica_drawer_shortcuts">捷徑</string>
     <string name="mexerica_drawer_calendar">行事曆</string>

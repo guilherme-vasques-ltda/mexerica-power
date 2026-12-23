@@ -34,7 +34,7 @@ On by default. When you ask for one of these in your private chat, Berga does it
 - rename a conversation (Berga). Renaming a Bot's chat renames the Bot, so it still asks.
 
 The chat shows one line with what changed (before → after) and **Undo**. The same line is in **History** for **30 days**, and it is still there after you reopen the app. If the item changed after that, Undo says so and touches nothing: your later work always stays.
-- **On iPhone and Android:** the same line and **Undo** show in the chat. The choices are below **Action approval** (on iPhone in **Settings → Conversations**, on Android in your **Account**), and **Changes you can undo** there lists the last 30 days, each with **Undo**.
+- **On iPhone and Android:** the same line and **Undo** show in the chat. The choices are in **Settings → Conversations**, below **Action approval**, and **Changes you can undo** there lists the last 30 days, each with **Undo**.
 - **Turn it off, or ask first about one kind:** on the Desktop, **Settings → Privacy and security → Automatic approvals → Act without asking when it can be undone**. One switch turns it all off; **Always ask first** picks Notes, People, Bot faces or Conversation names. After an undo, the chat also offers **Always ask first** for that kind.
 - **What still asks:** deleting, publishing, sending outside, spending, credentials, limits, and changes to a Bot's name or instructions. A conversation set to **Ask first** keeps asking.
 - **It also asks when the request may not be yours:** a turn you did not start yourself, a message from someone else, or a turn that read something from outside (a page, a file, an attachment, another service).
