@@ -34,7 +34,14 @@ export function NotesContent({
   teamName,
   offline,
   extras,
-}: Props & { notes: NoteSummary[]; teamName?: string; offline: boolean; extras: boolean }) {
+  summary,
+}: Props & {
+  notes: NoteSummary[]
+  teamName?: string
+  offline: boolean
+  extras: boolean
+  summary: boolean
+}) {
   const [search, setSearch] = useState('')
   const [query, setQuery] = useState('')
   const [category, setCategory] = useState('')
@@ -152,6 +159,7 @@ export function NotesContent({
           <LocalMeetingSetup
             scope={scope}
             disabled={offline}
+            summary={summary}
             onClose={() => setRecordSetup(false)}
             onSaved={(noteId) => {
               setCategory('meetings')
@@ -231,6 +239,7 @@ export function NotesContent({
             categories={categories}
             register={register}
             offline={offline}
+            summary={summary}
             onGone={() => setSelected(undefined)}
             onBack={close}
           />

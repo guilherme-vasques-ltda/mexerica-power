@@ -42,6 +42,7 @@ const { livePauseActions } = await import('./live')
 const { createTurnPauseRoutes, turnPauseCapabilities } = await import('./routes')
 const store = await import('./store')
 const { turnPausing } = await import('./turn-wiring')
+const { deliverHeld } = await import('@/mexerica/queue-delivery/deliver')
 const { startConversationTurn } = await import('@/lib/agent/conversation-turn')
 const { startQueuedTurn } = await import('@/lib/agent/queued-turn')
 const { turnQueue } = await import('@/mexerica/owner-typed')
@@ -130,6 +131,26 @@ const note = (pause: TurnPause, kind: 'continue' | 'reassign', actor = guest) =>
 const waitingTexts = async (sessionId = bot) =>
   (await listPendingUserMessages(owner, sessionId)).map((message) => message.renderedText)
 const statusOf = async (pause: TurnPause) => (await store.findTurnPause(pause._id))?.status
+/** The session's next claim: with Redis, letting go of the last one takes a moment to land. */
+const claimWhenFree = async () => {
+  const end = Date.now() + 5_000
+
+  for (;;) {
+    const claim = await claimAgentRunForSession(owner, bot)
+
+    if (claim || Date.now() > end) return claim
+    await new Promise((resolve) => setTimeout(resolve, 20))
+  }
+}
+/** The turn ran: its agent got what it took, and the session was let go. */
+const finish = async (release: () => void) => {
+  await deliverHeld({ userId: owner, sessionId: bot, inputs: [] })
+  release()
+  const free = await claimWhenFree()
+
+  if (!free) throw new Error('session still held')
+  free()
+}
 const pull = (pause: TurnPause, ms: number) =>
   store
     .turnPauses()
@@ -216,8 +237,9 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('a paused turn: its queue and its
         const run = async (paused: boolean) => {
           await store.turnPauses().deleteMany({ teamId })
           await clearPendingUserMessages(owner, bot)
-          const busy = await claimAgentRunForSession(owner, bot)
+          const busy = await claimWhenFree()
 
+          expect(busy).not.toBeNull()
           for (const item of [queued('mcp', 'held one'), queued(source, 'post one')])
             await enqueuePendingUserMessage(owner, bot, item)
           const { promise: waiting, resolve } = Promise.withResolvers<void>()
@@ -236,7 +258,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('a paused turn: its queue and its
           const result = await turn
 
           if (result.mode !== 'run') throw new Error(`mode ${result.mode}`)
-          result.release()
+          await finish(result.release)
 
           return result.carried.map((entry) => entry.renderedText)
         }
@@ -251,8 +273,9 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('a paused turn: its queue and its
         const run = async (paused: boolean) => {
           await store.turnPauses().deleteMany({ teamId })
           await clearPendingUserMessages(owner, bot)
-          const busy = await claimAgentRunForSession(owner, bot)
+          const busy = await claimWhenFree()
 
+          expect(busy).not.toBeNull()
           for (const item of [fromApp('typed'), queued('mcp', 'held'), queued(source, 'post one')])
             await enqueuePendingUserMessage(owner, bot, item)
           if (paused) await open()
@@ -273,7 +296,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('a paused turn: its queue and its
             )
 
             if (result.mode !== 'run') throw new Error(`mode ${result.mode}`)
-            result.release()
+            await finish(result.release)
 
             return result.carried.map((entry) => entry.renderedText)
           } finally {
@@ -314,7 +337,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('a paused turn: its queue and its
       claimAgentRunOrEnqueue({ userId: owner, sessionId: bot, message: queued('slack', 'post') }),
     ).rejects.toThrow('lookup failed')
     turnPauseStorage.durable = () => true
-    const free = await claimAgentRunForSession(owner, bot)
+    const free = await claimWhenFree()
 
     expect(free).not.toBeNull()
     free?.()

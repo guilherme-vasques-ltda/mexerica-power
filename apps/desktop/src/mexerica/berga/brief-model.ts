@@ -56,7 +56,7 @@ export function ruleSubject({ kind, name }: LearnedRule): string {
   return name ? `${subject} · ${name}` : subject
 }
 
-export const ruleEffect = ({ answer }: LearnedRule) =>
+export const ruleEffect = ({ answer }: Pick<LearnedRule, 'answer'>) =>
   ({
     earlier: t('Shows when it happens'),
     later: t('Goes to the daily summary'),

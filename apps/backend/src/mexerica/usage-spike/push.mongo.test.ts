@@ -22,6 +22,7 @@ import { saveSilence } from '../silence/store'
 import { createUsageSpikePush } from './push'
 import { checkUsageSpike } from './service'
 import { claimNotice, readSpikeRow, saveNotice, saveSpikeChoice } from './store'
+import { takeTerminalNotice } from './terminal'
 
 const hasMongo = Boolean(
   process.env.TEST_MONGODB_URI && process.env.TEST_MONGODB_URI === config.mongoUri,
@@ -183,5 +184,23 @@ describe.skipIf(!hasMongo)('the phone notice of unusual use, with MongoDB', () =
     await check(24 * 60)
     expect([android.length, ios.length]).toEqual([0, 0])
     expect(await saveNotice(ANA, (await readSpikeRow(ANA))!.notice!)).toBe(false)
+  })
+
+  test('the command line tells it once, and the phones then stay quiet', async () => {
+    const viewer = { userId: ANA, teamId: TEAM, teamRole: 'EDITOR' as const }
+
+    expect(await takeTerminalNotice(viewer, 'pt-BR', later(0))).toBeNull()
+    await check(0)
+    await saveSilence(ANA, { choice: 'one_hour', timeZone: 'UTC' }, NOW)
+    expect(await takeTerminalNotice(viewer, 'pt-BR', later(1))).toBeNull()
+    expect(await shown()).toBe(false)
+    expect(await takeTerminalNotice(viewer, 'pt-BR', later(24 * 60))).toBeNull()
+    expect(await takeTerminalNotice(viewer, 'pt-BR', later(61))).toEqual({
+      title: 'Hoje você já usou 4 vezes o seu normal',
+      body: expect.stringContaining('“Revisar catálogo”'),
+    })
+    expect(await takeTerminalNotice(viewer, 'pt-BR', later(62))).toBeNull()
+    await check(70)
+    expect([android.length, ios.length]).toEqual([0, 0])
   })
 })

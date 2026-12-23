@@ -1,7 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // Preview of ⌘K in pt-BR with made-up conversations: ?theme=light|dark and ?berga=no-computer|slow.
 // Type "férias" for results, "xyz" for none; ?sources=off has one source not answering.
-// "multa" is only inside a PDF: found once the option to search inside PDFs is on.
+// "multa" is only inside a PDF and a .zip: found once the option to search inside files is on.
 import { QueryClientProvider } from '@tanstack/react-query'
 import { createRoot } from 'react-dom/client'
 
@@ -45,6 +45,22 @@ const insidePdf = {
   attachment: { fileName: 'Contrato de aluguel.pdf', groupId: 'g1', fileId: 'f1', page: 4 },
   snippet: excerpt,
   matchRanges: [{ start: excerpt.indexOf('multa'), end: excerpt.indexOf('multa') + 5 }],
+}
+
+const zipExcerpt = 'Resumo: multa de 10% e aviso de 60 dias.'
+const insideZip = {
+  ...insidePdf,
+  sessionId: 'documentos',
+  conversationTitle: 'Documentos da loja',
+  messageId: 'c2',
+  attachment: {
+    fileName: 'documentos.zip',
+    groupId: 'g2',
+    fileId: 'f2',
+    inside: 'contratos/resumo.txt',
+  },
+  snippet: zipExcerpt,
+  matchRanges: [{ start: zipExcerpt.indexOf('multa'), end: zipExcerpt.indexOf('multa') + 5 }],
 }
 
 /** A small contract with its fine on page 4. */
@@ -154,7 +170,7 @@ const known: Record<string, unknown> = {
   mexericaBerga: (_team: string, op: { kind: string }) => askBerga(op),
   mexericaSearchMessages: (_team: string, op: { q: string; inFiles?: boolean }) =>
     ok({
-      hits: op.inFiles && op.q.startsWith('multa') ? [insidePdf] : [],
+      hits: op.inFiles && op.q.startsWith('multa') ? [insidePdf, insideZip] : [],
       nextCursor: null,
       hasMore: false,
       indexingPending: false,

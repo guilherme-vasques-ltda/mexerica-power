@@ -5,9 +5,10 @@ import { useState } from 'react'
 import { IconButton } from '../../components/ui/icon-button'
 import { Button } from '../../components/ui/button'
 import { StatusDot } from '../../components/ui/status-dot'
+import { Tooltip } from '../../components/ui/tooltip'
 import { t } from '../../i18n'
 
-import { answerLabel } from './brief-model'
+import { answerLabel, ruleEffect } from './brief-model'
 import { shortTime } from './labels'
 
 import type { BriefAnswer, BriefItem } from './contract'
@@ -106,17 +107,27 @@ export function BriefNotice({
             aria-label={t('About notices like this')}
             className="-ms-2 mt-0.5 flex flex-wrap"
           >
-            {item.answers.map((answer) => (
-              <Button
-                key={answer}
-                size="xs"
-                variant="ghost"
-                disabled={pending}
-                onClick={() => onAnswer(answer)}
-              >
-                {answerLabel(answer)}
-              </Button>
-            ))}
+            {item.answers.map((answer) => {
+              const effect = t('Twice in a row: {effect}', { effect: ruleEffect({ answer }) })
+
+              return (
+                <Tooltip
+                  key={answer}
+                  content={effect}
+                  trigger={
+                    <Button
+                      size="xs"
+                      variant="ghost"
+                      aria-description={effect}
+                      disabled={pending}
+                      onClick={() => onAnswer(answer)}
+                    />
+                  }
+                >
+                  {answerLabel(answer)}
+                </Tooltip>
+              )
+            })}
           </div>
         )}
       </div>

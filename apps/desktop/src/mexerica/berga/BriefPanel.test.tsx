@@ -224,6 +224,10 @@ test('each notice sends its answer, named as a group for screen readers', async 
 
   assert.equal(group?.getAttribute('aria-label'), 'About notices like this')
   assert.equal(group?.querySelectorAll('button').length, 3)
+  assert.equal(
+    panel.find('Not needed')?.getAttribute('aria-description'),
+    'Twice in a row: Does not show',
+  )
   await panel.press('Not needed')
   assert.deepEqual(calls.at(-1), { kind: 'briefAnswer', id: mail.id, answer: 'never' })
   await panel.unmount()
