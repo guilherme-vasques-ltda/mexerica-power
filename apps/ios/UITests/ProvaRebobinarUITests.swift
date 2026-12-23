@@ -23,6 +23,35 @@ final class ProvaRebobinarUITests: XCTestCase {
     func testDirectChatLight() throws { try rewind(chat: true, "Light") }
     func testDirectChatDark() throws { try rewind(chat: true, "Dark") }
 
+    func testJobReactLight() throws { try barWithReaction("Light") }
+    func testJobReactDark() throws { try barWithReaction("Dark") }
+
+    /// Where the person may also react, the three names fit the bar's first page.
+    private func barWithReaction(_ style: String) throws {
+        let file = URL(filePath: #filePath).deletingLastPathComponent().deletingLastPathComponent().appending(path: "tests/fixtures/dock-responses.json")
+        responses = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(contentsOf: file)) as? [String: Any])
+        try conversation("dock-a", chat: false, rewound: false)
+        responses["GET /agent/mexerica-reactions/capabilities"] = ["status": 200, "body": ["reactions": true]]
+        try write()
+        app = XCUIApplication()
+        app.launchArguments = ["-AppleLanguages", "(pt-BR)", "-AppleLocale", "pt_BR", "-preview-home", "-preview-no-push",
+                               "-AppleInterfaceStyle", style, "-page", "agent", "-open-links", "https://web.mexerica.app/teams/\(team)/agent/dock-a"]
+        app.launchEnvironment = ["NUPHOS_PREVIEW_RESPONSES": live.path]
+        app.launch()
+        let text = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@ OR value CONTAINS %@", reply, reply))
+        XCTAssertTrue(text.firstMatch.waitForExistence(timeout: 25), app.debugDescription)
+        sleep(3)
+        let target = try XCTUnwrap(text.allElementsBoundByIndex.last { $0.isHittable }, "The reply is not on screen")
+        target.coordinate(withNormalizedOffset: CGVector(dx: 0.2, dy: 0.5)).press(forDuration: 1.2)
+        let copy = app.menuItems["Copiar"].firstMatch
+        _ = copy.waitForExistence(timeout: 5)
+        shot("rebobinar-trabalho-barra-com-reacao", style)
+        let names = app.menuItems.allElementsBoundByIndex.filter { $0.exists && $0.isHittable }.map(\.label)
+        XCTAssertEqual(Array(names.prefix(3)), ["Reagir", "Copiar", "Rebobinar"], "\(app.frame.size) \(app.debugDescription)")
+        app.menuItems["Rebobinar"].firstMatch.tap()
+        XCTAssertTrue(app.alerts.buttons["Rebobinar"].waitForExistence(timeout: 5), "Rewind does not ask first")
+    }
+
     private func rewind(chat: Bool, _ style: String) throws {
         let id = chat ? "chat-bot-plain" : "dock-a"
         let place = chat ? "conversa" : "trabalho"
