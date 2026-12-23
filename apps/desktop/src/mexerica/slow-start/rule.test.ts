@@ -33,7 +33,7 @@ const inPhase = (phase: string, cancel = true) => ({
   runtimeState: { schemaVersion: 2, state: 'active', phase, actions: { cancel } },
 })
 
-rememberDispatchedDraft('stream', { id: 'u1', text: 'hi', filePaths: ['/tmp/notes.txt'] })
+rememberDispatchedDraft('stream', { id: 'u1', text: 'hi', filePaths: ['/Users/me/notes.txt'] })
 
 test('only a phase with nothing from the AI yet is silent', () => {
   for (const phase of ['starting', 'working'])

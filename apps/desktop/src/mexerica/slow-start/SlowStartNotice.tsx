@@ -37,7 +37,7 @@ export function SlowStartNotice({
                 <Clock className="mt-0.5 size-3.5 shrink-0 text-tertiary" />
                 <span className="min-w-0">{text}</span>
               </p>
-              {(onStopAndSwitch || onKeepWaiting) && (
+              {(onStopAndSwitch ?? onKeepWaiting) && (
                 <div className="flex flex-wrap gap-2">
                   {onStopAndSwitch && (
                     <Button size="xs" variant="secondary" onClick={onStopAndSwitch}>

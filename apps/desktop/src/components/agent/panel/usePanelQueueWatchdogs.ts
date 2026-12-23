@@ -71,7 +71,7 @@ export function usePanelQueueWatchdogs({
    * just-sent one whose turn has no output yet (stopping that turn). Null when
    * there is nothing to take back, so Esc keeps stopping the turn.
    */
-  const retractLatest = useCallback<ComposerRecall['retract']>((only) => {
+  const retractLatest: ComposerRecall['retract'] = (only) => {
     const tab = tabsRef.current.find((candidate) => candidate.id === activeId)
     const target = tab ? retractTarget(tab) : null
 
@@ -146,7 +146,7 @@ export function usePanelQueueWatchdogs({
     )
 
     return Promise.resolve({ text: draft.text, filePaths: draft.filePaths, undone })
-  }, [activeId, setPhase, setTabs, stopTab, tabsRef, teamIdRef])
+  }
 
   useEffect(() => {
     if (!runtimeAllows(activeTab?.runtimeState, 'cancel')) return

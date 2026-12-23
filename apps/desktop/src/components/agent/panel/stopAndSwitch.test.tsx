@@ -85,8 +85,8 @@ const setTabs = (next: typeof tabs | ((prev: typeof tabs) => typeof tabs)) => {
   tabs = typeof next === 'function' ? next(tabs) : next
 }
 
-function Harness() {
-  panel = usePanelQueueWatchdogs({
+function Harness({ expose }: { expose: (p: Panel, c: Recall) => void }) {
+  const panel = usePanelQueueWatchdogs({
     activeId: 'tab',
     activeTab: tabs[0],
     panelRootRef: createRef(),
@@ -98,12 +98,14 @@ function Harness() {
     },
     teamIdRef: { current: 'team' },
   })
-  composer = useComposerRecall(
+  const composer = useComposerRecall(
     state(),
     false,
     { retract: panel.retractLatest, history: [] },
     () => false,
   )
+
+  expose(panel, composer)
 
   return null
 }
@@ -113,7 +115,7 @@ beforeEach(async () => {
   toasts.length = 0
   files = []
   retract = () => Promise.resolve({})
-  rememberDispatchedDraft('stream', { id: 'u1', text: 'first ask', filePaths: ['/tmp/a.png'] })
+  rememberDispatchedDraft('stream', { id: 'u1', text: 'first ask', filePaths: ['/Users/me/a.png'] })
   tabs = [
     {
       id: 'tab',
@@ -127,7 +129,12 @@ beforeEach(async () => {
   editor = dom.document.createElement('div') as unknown as HTMLDivElement
   dom.document.body.append(editor as never)
   root = createRoot(dom.document.createElement('div') as unknown as HTMLElement)
-  await act(async () => root.render(createElement(Harness)))
+  const expose = (p: Panel, c: Recall) => {
+    panel = p
+    composer = c
+  }
+
+  await act(async () => root.render(createElement(Harness, { expose })))
 })
 
 afterEach(async () => {
@@ -137,25 +144,23 @@ afterEach(async () => {
 
 const answered = () =>
   Promise.reject(
-    new Error(
-      `__ATLAS_API_ERROR__${JSON.stringify({ code: 'message_answered', message: 'x' })}`,
-    ),
+    new Error(`__ATLAS_API_ERROR__${JSON.stringify({ code: 'message_answered', message: 'x' })}`),
   )
 
 test('the message comes back once, nothing is sent again, and the turn is gone', async () => {
   assert.equal(await composer.takeBack('u1'), true)
   assert.equal(editor.textContent, 'first ask')
-  assert.deepEqual(files, ['/tmp/a.png'])
+  assert.deepEqual(files, ['/Users/me/a.png'])
   assert.deepEqual(tabs[0]!.messages, [])
   assert.deepEqual(calls, ['retract u1'])
 })
 
 test('what is being written stays, below the message that came back', async () => {
   editor.textContent = 'still writing'
-  files = ['/tmp/b.txt']
+  files = ['/Users/me/b.txt']
   await composer.takeBack('u1')
   assert.equal(state().readText(), 'first ask\n\nstill writing')
-  assert.deepEqual(files, ['/tmp/b.txt', '/tmp/a.png'])
+  assert.deepEqual(files, ['/Users/me/b.txt', '/Users/me/a.png'])
 })
 
 test('an answer that arrived first keeps running, and the copy leaves the field', async () => {

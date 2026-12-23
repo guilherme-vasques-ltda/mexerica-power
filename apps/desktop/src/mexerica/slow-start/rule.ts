@@ -21,7 +21,7 @@ export function silentMessage(tab: Tab): Message | null {
   if (tab.queueHeld || waitingMessages(tab).length > 0) return null
   const index = tab.messages.findLastIndex((message) => message.role === 'user')
 
-  return index < 0 || answeredAfter(tab.messages, index) ? null : tab.messages[index]!
+  return index < 0 || answeredAfter(tab.messages, index) ? null : (tab.messages[index] ?? null)
 }
 
 /**

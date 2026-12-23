@@ -27,8 +27,7 @@ mock.module('../chat/checkpoints/useCheckpoints', () => ({
 const { TaskWaitingNotices } = await import('./TaskWaitingNotices')
 const { useOfferStopAndSwitch } = await import('./exits')
 const { SLOW_START_MS } = await import('./rule')
-const { rememberDispatchedDraft } =
-  await import('../../components/agent/panel/queuedAutoSend')
+const { rememberDispatchedDraft } = await import('../../components/agent/panel/queuedAutoSend')
 const { setActivityDetailLevel } = await import('../activity-detail/preference')
 const { createRoot } = await import('react-dom/client')
 

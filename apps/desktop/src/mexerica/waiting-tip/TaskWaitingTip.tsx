@@ -20,7 +20,5 @@ export function TaskWaitingTip({
   const turns = useTurns(tab.readOnly ? undefined : tab.sessionId, turnsVersion(tab))
   const changedFiles = turns.some((turn) => !turn.undone && filesOf(turn) > 0)
 
-  return (
-    <WaitingTipLine {...taskTipContext(tab, changedFiles)} {...{ waiting, replaced, since }} />
-  )
+  return <WaitingTipLine {...taskTipContext(tab, changedFiles)} {...{ waiting, replaced, since }} />
 }

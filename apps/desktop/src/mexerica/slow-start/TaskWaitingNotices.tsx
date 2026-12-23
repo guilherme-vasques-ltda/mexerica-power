@@ -33,6 +33,8 @@ export function TaskWaitingNotices({
       ? () => exit(silent.id, silent.metadata?.mentions)
       : undefined
 
+  if (!waiting) return null
+
   return (
     <div className="-mt-3">
       <SlowStartNotice
