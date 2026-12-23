@@ -25,14 +25,35 @@ const BASE = 'https://example.invalid'
 const AT = WHATSAPP_BRIDGE_SPEC.path
 const FEED = `${AT}/latest.json`
 
-/** A program that says its version and the session it finds, then answers each line it gets. */
+/** Versions signed and whole that do not work: one ends at once, the others never answer well. */
+const BROKEN: Record<string, string> = {
+  '0.3.0': 'process.exit(1)',
+  '0.3.1': 'process.stdin.resume()',
+  '0.3.2': `process.stdin.on('data', () => process.stdout.write('{"t":"res","id":1,"ok":false}\\n'))`,
+}
+
+/**
+ * A program that says its version and the session it finds, then answers each line it gets. With
+ * no session, as when it is tried out, it answers as the bridge does.
+ */
 const program = (version: string) =>
-  Buffer.from(`
-import { readFileSync } from 'node:fs'
-const session = readFileSync(process.env.MEXERICA_WHATSAPP_HOST_DIR + '/paired', 'utf8')
-process.stdout.write('${version} ' + session + ' ' + process.env.MEXERICA_WHATSAPP_HOST_KEY)
-process.stdin.on('data', (line) => process.stdout.write('${version} sent ' + line))
-`)
+  Buffer.from(
+    BROKEN[version] ??
+      `
+import { existsSync, readFileSync } from 'node:fs'
+const paired = process.env.MEXERICA_WHATSAPP_HOST_DIR + '/paired'
+if (existsSync(paired)) {
+  const session = readFileSync(paired, 'utf8')
+  process.stdout.write('${version} ' + session + ' ' + process.env.MEXERICA_WHATSAPP_HOST_KEY)
+  process.stdin.on('data', (line) => process.stdout.write('${version} sent ' + line))
+} else {
+  process.stdin.on('data', (line) => {
+    const { id } = JSON.parse(String(line))
+    process.stdout.write(JSON.stringify({ t: 'res', id, ok: true, r: {} }) + '\\n')
+  })
+}
+`,
+  )
 
 const release = (version: string): ComponentRelease => ({
   version,
@@ -104,6 +125,7 @@ async function computer(enabled = () => true, waitMs = 5_000) {
   const resolve = cliWhatsappProgram({
     enabled,
     waitMs,
+    answerMs: 2_000,
     now: () => now,
     say: (line) => said.push(line),
   })
@@ -201,6 +223,30 @@ for (const [what, spoil] of [
     }
     assert.equal(pc.store.state().installed?.version, '0.1.0')
     assert.deepEqual(pc.said, [whatsappNotice('failed', { from: '0.1.0' })])
+  })
+
+for (const version of Object.keys(BROKEN))
+  test(`a signed ${version} that does not work is never switched to, nor tried again`, async () => {
+    const pc = await computer()
+
+    pc.web.publish(version)
+    pc.web.calls.length = 0
+    for (const _ of [1, 2, 3]) {
+      pc.later()
+      const { stream, out } = pc.connect()
+
+      await until(() => out.length > 0)
+      assert.match(out[0], /^0\.1\.0 my-number/u)
+      stream.close()
+    }
+    assert.equal(pc.store.state().installed?.version, '0.1.0')
+    assert.equal(pc.web.calls.filter((name) => name.endsWith('host.mjs')).length, 1)
+    assert.deepEqual(pc.said, [whatsappNotice('failed', { from: '0.1.0' })])
+
+    pc.later()
+    pc.web.publish('0.4.0')
+    assert.match(await pc.open(), /0\.4\.0/u)
+    assert.equal(pc.store.state().previous?.version, '0.1.0')
   })
 
 test('a slow download does not hold the connection: the next one gets the new version', async () => {
