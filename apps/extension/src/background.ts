@@ -48,6 +48,7 @@ import {
 } from './shared/x-mentions'
 
 import type { StepReport } from './background/action-batch'
+import type { ActionLock } from './background/action-lock'
 import type { PageChanges, StepProof, Watched } from './background/page-changes'
 import type { PageOverlayCommand } from './content/page-overlay'
 import type { PendingXMention } from './shared/x-mentions'
@@ -91,7 +92,7 @@ const activeOverlayTabs = new Set<number>()
 const tabQueues = new Map<number, Promise<void>>()
 /** Tabs of the person with a step running now; the queue allows one step per tab. */
 const borrowedSteps = new Set<number>()
-/** Batches going on: a stop has to reach them between two steps, when nothing waits for it. */
+/** Actions and batches going on: a stop has to reach them also when nothing waits for it. */
 type RunningBatch = {
   /** The panel that started it; its conversation may change while this runs. */
   entry: PanelEntry
@@ -723,9 +724,9 @@ async function performStep(
   action: BrowserAction,
   label?: string,
   batch?: {
-    running?: RunningBatch
     progress: { sent: boolean; stopped: () => boolean }
-    maxWaitMs: number
+    /** When every question has to be over. */
+    endsAt: number
   },
 ): Promise<StepResult> {
   if (entry.driverMode === 'read-only') {
@@ -733,43 +734,74 @@ async function performStep(
       refused: { ok: false, code: 'read_only', error: 'Extension is in read-only mode.' },
     }
   }
-  const lock = await lockForAction(tabId, action)
-
-  if (entry.driverMode === 'ask' || lock) {
+  const running = runningBatches.get(call.callId)
+  const checkStop = () => {
+    if (running?.stopped) throw new Error('Stopped by the person.')
+  }
+  const approved = new Set<ActionLock>()
+  let asked = false
+  const ask = async (lock: ActionLock | null): Promise<StepResult | null> => {
+    checkStop()
     const step = label || `${action.kind}${action.url ? ` → ${action.url}` : ''}`
-    const callId = batch ? crypto.randomUUID() : call.callId
+    // Each question is its own card, so a double click on one never answers the next.
+    const callId = batch || asked ? crypto.randomUUID() : call.callId
 
-    if (batch?.running) batch.running.asking = callId
-    const approved = await waitForUserDecision({
+    asked = true
+    if (running) running.asking = callId
+    const yes = await waitForUserDecision({
       entry,
       callId,
       tabId,
       kind: 'approval',
       title: t('approvalTitle'),
       detail: lock ? `${t(LOCK_TEXT[lock])} ${step}` : step,
-      ...(batch ? { maxMs: batch.maxWaitMs } : {}),
+      ...(batch ? { maxMs: Math.max(0, batch.endsAt - Date.now()) } : {}),
     })
 
-    if (!approved) {
+    if (!yes) {
       return {
         refused: { ok: false, code: 'declined', error: 'User declined this browser action.' },
       }
     }
     // Answering took the banner away with the card, and the batch goes on.
     if (batch) await showWorking(entry, tabId, call.params.label)
+    if (lock) approved.add(lock)
+
+    return null
   }
-  const outcome = await performObservedAction({
-    tabId,
-    action,
-    settle: call.params.settle,
-    ...(batch ? { progress: batch.progress } : {}),
-    onCursor:
-      tabId === entry.tabId
-        ? (x, y, press) => {
-            void sendOverlay(tabId, { mode: 'cursor', x, y, press })
-          }
-        : undefined,
-  })
+  checkStop()
+  let lock = await lockForAction(tabId, action)
+  let refusal = entry.driverMode === 'ask' || lock ? await ask(lock) : null
+
+  if (refusal) return refusal
+  const run = () =>
+    performObservedAction({
+      tabId,
+      action,
+      newLock: async () => {
+        checkStop()
+        const found = await lockForAction(tabId, action)
+
+        return found && !approved.has(found) ? found : null
+      },
+      settle: call.params.settle,
+      ...(batch ? { progress: batch.progress } : {}),
+      onCursor:
+        tabId === entry.tabId
+          ? (x, y, press) => {
+              void sendOverlay(tabId, { mode: 'cursor', x, y, press })
+            }
+          : undefined,
+    })
+  let outcome = await run()
+
+  // The page became something else after it was checked, such as a button that turned into "Pay".
+  while (outcome.lock) {
+    lock = outcome.lock
+    refusal = await ask(lock)
+    if (refusal) return refusal
+    outcome = await run()
+  }
 
   if (outcome.sensitiveBlocked) {
     return {
@@ -824,9 +856,8 @@ async function performBatch(
       // A page the last step opened has no banner yet.
       await showWorking(entry, tabId, call.params.label)
       const result = await performStep(entry, call, tabId, action, action.label, {
-        ...(running ? { running } : {}),
         progress,
-        maxWaitMs: Math.max(0, receivedAt + BATCH_END_MS - Date.now()),
+        endsAt: receivedAt + BATCH_END_MS,
       })
 
       if ('refused' in result) {
@@ -879,7 +910,9 @@ async function performBatch(
     receivedAt,
     newPage: () => isUnreadPage(tabId),
   })
-  // After a stop the tab was let go, and reading it would take it again.
+
+  // The stop let go of the tab, and a step on its way at that moment may have taken it again.
+  if (stopped()) await detachDebugger(tabId)
   const page = stopped() ? null : await lookTab(tabId).catch(() => null)
   const shot =
     page && call.params.includeScreenshot
@@ -1016,7 +1049,7 @@ async function runSerializedTabOp(
 
     recordDiag('error', `Op ${op} failed on tab ${targetTabId}: ${msg}`)
 
-    return { ok: false, error: msg }
+    return { ok: false, error: msg.slice(0, 500) }
   } finally {
     entry.working = false
     postToPanel(entry, { type: 'working-state', working: false, tabId: targetTabId })
@@ -1088,8 +1121,8 @@ chrome.runtime.onConnect.addListener((port) => {
     if (msg.type === 'execute-call') {
       const { callId, op } = msg.call
 
-      // Known from its arrival, so a stop also reaches a batch still waiting for its tab.
-      if (op === 'act_batch') {
+      // Known from its arrival, so a stop also reaches work still waiting for its tab.
+      if (op === 'act_batch' || op === 'act') {
         runningBatches.set(callId, {
           entry,
           stopped: false,

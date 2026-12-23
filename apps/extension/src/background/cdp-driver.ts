@@ -1,13 +1,19 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { attachDebugger, isAttached } from './debugger-hub'
-import { SHOWN_NAME, actionFactsScript, actionLock, needsFacts } from './action-lock'
+import {
+  PROTECTED_FIELD,
+  SHOWN_NAME,
+  actionFactsScript,
+  actionLock,
+  needsFacts,
+} from './action-lock'
 import { onDownloadEvent, reportDownloads, startedDownloads } from './downloads'
 import { keyEvents } from './keyboard'
 import { DATA_RESOURCE_TYPES, NetworkDevtoolsTracker } from './network-devtools'
 import { WRITES_FIELD, describeChanges, pageStateScript, proofOf } from './page-changes'
 import { isWebUrl } from '../shared/protocol'
 
-import type { ActionFacts } from './action-lock'
+import type { ActionFacts, ActionLock } from './action-lock'
 import type { PageChanges, PageDialog, PageState, StepProof, Watched } from './page-changes'
 import type { ActionTarget, BrowserAction } from '../shared/protocol'
 
@@ -375,7 +381,7 @@ export const leavesNoTrace = (kind: BrowserAction['kind']) => UNOBSERVED.has(kin
 /** Runs an action and says what it changed on the page, so no second reading is needed to know. */
 export async function performObservedAction(
   args: Parameters<typeof performTabAction>[0],
-): Promise<{ sensitiveBlocked?: boolean; changes?: PageChanges; proof?: StepProof }> {
+): Promise<ActionOutcome & { changes?: PageChanges; proof?: StepProof }> {
   const { tabId, action } = args
 
   if (UNOBSERVED.has(action.kind)) return performTabAction(args)
@@ -407,7 +413,7 @@ export async function performObservedAction(
   try {
     const outcome = await performTabAction(args)
 
-    if (outcome.sensitiveBlocked) return outcome
+    if (outcome.sensitiveBlocked || outcome.lock) return outcome
     const effectBy =
       Date.now() + (args.progress ? BATCH_EFFECT_MS : args.settle ? 0 : VISIBLE_EFFECT_MS)
     const loadedBy = startedAt + LOADING_MS
@@ -456,14 +462,19 @@ async function pressKey(tabId: number, name: string): Promise<void> {
   for (const event of keyEvents(name)) await sendCdp(tabId, 'Input.dispatchKeyEvent', event)
 }
 
+/** `lock`: nothing was sent, because the page now asks for a yes the person has not given. */
+export type ActionOutcome = { sensitiveBlocked?: boolean; lock?: ActionLock }
+
 export async function performTabAction(args: {
   tabId: number
   action: BrowserAction
   settle?: boolean
   onCursor?: (x: number, y: number, press?: boolean) => void
+  /** Checked right before the input goes out: the page may have changed since the first check. */
+  newLock: () => Promise<ActionLock | null>
   /** `sent` turns true right before the page can feel the step; a stop until then keeps it in. */
   progress?: { sent: boolean; stopped: () => boolean }
-}): Promise<{ sensitiveBlocked?: boolean }> {
+}): Promise<ActionOutcome> {
   const { tabId, action } = args
   const sending = () => {
     if (!args.progress) return
@@ -520,6 +531,9 @@ export async function performTabAction(args: {
   }
 
   if (action.kind === 'press') {
+    const lock = await args.newLock()
+
+    if (lock) return { lock }
     sending()
     await pressKey(tabId, action.key ?? 'Enter')
     if (args.settle) await waitForSettle(tabId)
@@ -529,6 +543,9 @@ export async function performTabAction(args: {
 
   if (action.kind === 'select') {
     if (!action.target || !('ref' in action.target)) throw new Error('select requires a target ref')
+    const lock = await args.newLock()
+
+    if (lock) return { lock }
     sending()
     const missing = await evalInIsolated<string | null>(
       tabId,
@@ -538,6 +555,7 @@ export async function performTabAction(args: {
         const wanted = ${JSON.stringify(action.value ?? '')};
         const options = [...el.options].filter((option) => !option.disabled && !option.parentElement.disabled);
         const option = options.find(({ value }) => value === wanted) ?? options.find(({ text }) => text.trim() === wanted.trim());
+        if (!option && ${PROTECTED_FIELD}(el)) return 'This list has no such option.';
         if (!option) return 'This list has no such option. It has: ' + options.slice(0, 20).map(({ text }) => text.trim().slice(0, 40)).join(' | ');
         option.selected = true;
         el.dispatchEvent(new Event('input', { bubbles: true }));
@@ -564,10 +582,15 @@ export async function performTabAction(args: {
     if (!action.target) throw new Error(`${action.kind} requires target`)
     const pt = await resolveTargetPoint(tabId, action.target)
 
-    args.onCursor?.(pt.x, pt.y, false)
-    sending()
+    if (action.kind === 'hover') sending()
+    // The pointer arrives first: a page may change the button under it.
     await sendCdp(tabId, 'Input.dispatchMouseEvent', { type: 'mouseMoved', x: pt.x, y: pt.y })
+    const lock = action.kind === 'hover' ? null : await args.newLock()
+
+    if (lock) return { lock }
+    args.onCursor?.(pt.x, pt.y, false)
     if (action.kind !== 'hover') {
+      sending()
       const button = action.kind === 'right_click' ? 'right' : 'left'
       const clickCount = action.kind === 'double_click' ? 2 : 1
 
@@ -598,6 +621,9 @@ export async function performTabAction(args: {
       const pt = await resolveTargetPoint(tabId, action.target)
 
       if (pt.sensitive) return { sensitiveBlocked: true }
+      const lock = await args.newLock()
+
+      if (lock) return { lock }
       args.onCursor?.(pt.x, pt.y, true)
       sending()
       await sendCdp(tabId, 'Input.dispatchMouseEvent', {
@@ -626,7 +652,12 @@ export async function performTabAction(args: {
         await pressKey(tabId, 'Backspace')
       }
     }
-    if (!action.target && (await focusIsSensitive(tabId))) return { sensitiveBlocked: true }
+    if (!action.target) {
+      if (await focusIsSensitive(tabId)) return { sensitiveBlocked: true }
+      const lock = await args.newLock()
+
+      if (lock) return { lock }
+    }
     if (action.text) {
       sending()
       await sendCdp(tabId, 'Input.insertText', { text: action.text })

@@ -66,6 +66,13 @@ const PAGES: Record<string, string> = {
     <label for="st">State</label><select id="st" name="st"><option>Acre</option><option>Bahia</option></select>
     <label for="k">Account key</label><input id="k" type="password" name="p">
     <label for="c">CVV</label><input id="c" name="x9"></form>`,
+  '/cards':
+    '<title>Cards</title><select name="card" aria-label="Saved"><option>Visa saved-secret</option></select>',
+  '/turns': `<title>Turns</title><p id="paid"></p><div style="position:relative;width:200px;height:40px">
+    <button style="width:200px;height:40px" onclick="turn(this)">Continue</button><div id="cover" hidden style="position:absolute;inset:0;background:#fff">Loading</div></div>
+    <button onmouseenter="this.textContent='Pay now'" onclick="paid.textContent='Charged'">Hover</button>
+    <script>function turn(button){if(button.textContent!=='Continue'){paid.textContent='Charged';return}
+      cover.hidden=false;setTimeout(()=>{button.textContent='Pay R$ 100,00';cover.hidden=true},900)}</script>`,
   '/hang': `<title>Hang</title><script>fetch('/never')</script>`,
   '/busy': `<title>Busy</title><p>private-text</p>
     <button onclick="setInterval(()=>fetch('/ping'),150)">Go</button><script>fetch('/never')</script>`,
@@ -526,6 +533,74 @@ describe.skipIf(!chromePath)('the extension working in this Chrome', () => {
     expect(typing.steps).toMatchObject([{ status: 'refused', code: 'sensitive_field' }])
     await inExtension('answer = true')
   }, 20_000)
+
+  test('a button that turns into a payment after the check still waits for the person', async () => {
+    const paid = async () => (await look(back)).textExcerpt.includes('Charged')
+
+    await visit('/turns')
+    await inExtension('asked.length = 0; answer = false')
+    const run = await batch([
+      ['Continue', {}],
+      ['Continue', {}],
+    ])
+
+    expect(run.steps.map(({ status, code }) => [status, code])).toEqual([
+      ['changed', undefined],
+      ['refused', 'declined'],
+    ])
+    expect(await inExtension<string[]>('return asked')).toHaveLength(1)
+    expect(await act('Hover')).toMatchObject({ code: 'declined' })
+    expect(await paid()).toBe(false)
+    await inExtension('answer = true')
+    await visit('/turns')
+    expect(await act('Hover')).toMatchObject({ ok: true })
+    expect(await paid()).toBe(true)
+  }, 30_000)
+
+  test('a protected list does not tell its options in the error', async () => {
+    await visit('/cards')
+    const { ref } = (await look(back)).elements[0]!
+    const result = await call('act', {
+      tabId: back,
+      action: { kind: 'select', target: { ref }, value: 'Other' },
+    })
+
+    expect(result.ok).toBe(false)
+    expect(result.error).toContain('no such option')
+    expect(JSON.stringify(result)).not.toContain('saved-secret')
+  }, 20_000)
+
+  test('a yes to a button does not pay when it became a payment meanwhile', async () => {
+    await visit('/turns')
+    const { ref } = (await look(back)).elements.find(({ text }) => text === 'Continue')!
+
+    await call('act', { tabId: back, action: { kind: 'click', target: { ref } } })
+    await Bun.sleep(1200)
+    await inExtension(`await chrome.scripting.executeScript({ target: { tabId: ${back} },
+      func: () => { document.querySelector('button').textContent = 'Next' } })`)
+    await setAccess(true, 'ask')
+    await inExtension('asked.length = askedIds.length = 0; answer = null')
+    const running = call('act', { tabId: back, action: { kind: 'click', target: { ref } } })
+    const cards = () => inExtension<string[]>('return askedIds')
+    const reply = (callId: string, approved: boolean) =>
+      inExtension(
+        `port.postMessage({ type: 'approval-reply', callId: '${callId}', approved: ${approved} })`,
+      )
+
+    while ((await cards()).length < 1) await Bun.sleep(50)
+    await inExtension(`await chrome.scripting.executeScript({ target: { tabId: ${back} },
+      func: () => { document.querySelector('button').textContent = 'Pay now' } })`)
+    await reply((await cards())[0]!, true)
+    while ((await cards()).length < 2) await Bun.sleep(50)
+    const [first, second] = await cards()
+
+    expect(second).not.toBe(first)
+    await reply(second!, false)
+    expect(await running).toMatchObject({ code: 'declined' })
+    await inExtension('answer = true')
+    await setAccess(true)
+    expect((await look(back)).textExcerpt).not.toContain('Charged')
+  }, 30_000)
 
   test('each question of a batch has its own card, gone once answered, and Stop stays', async () => {
     await fresh(front)

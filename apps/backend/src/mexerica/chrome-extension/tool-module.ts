@@ -95,6 +95,10 @@ function formatExtensionResult(
   result: Awaited<ReturnType<typeof dispatchExtensionCall>>,
 ): ToolResult {
   if (!result.ok) {
+    // Without a code it came from the page side and may quote the page, such as the options of a list.
+    if (result.error && !result.code) {
+      return toolError(wrapUntrustedBrowserData(`chrome_extension.${op}.error`, result.error))
+    }
     const codeSuffix = result.code ? ` (${result.code})` : ''
 
     return toolError(`${result.error ?? 'Chrome extension command failed'}${codeSuffix}`)
