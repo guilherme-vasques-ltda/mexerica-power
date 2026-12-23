@@ -20,7 +20,13 @@ import { heldMessages } from '../held-messages/store'
 import { OUTSIDE_CHECK_DATA } from '../team-data/outside-check-data'
 
 import { mongoCheckChoiceStore, outsideCheckChoices } from './store'
-import { inSuspectTurn, markSuspectTurn, ownerWroteAgain, suspectTurns } from './suspect-turn'
+import {
+  HELD_MS,
+  inSuspectTurn,
+  markSuspectTurn,
+  ownerWroteAgain,
+  suspectTurns,
+} from './suspect-turn'
 import { geminiSays } from './test-doubles'
 
 import type { AgentTrigger } from '@/lib/agent/trigger-db'
@@ -131,6 +137,17 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('the check of outside text with M
     expect(await free(sessionId)).toBe(false)
     await turn(sessionId, 'turn-2')
     expect(await free(sessionId)).toBe(false)
+  })
+
+  test('it ends by itself after a day, for a Bot nobody writes to', async () => {
+    const sessionId = await conversation()
+    const ago = (ms: number) => new Date(Date.now() - ms)
+
+    await setSessionBypass(sessionId, owner, true)
+    await markSuspectTurn(sessionId, ago(HELD_MS - 60_000))
+    expect(await free(sessionId)).toBe(false)
+    await markSuspectTurn(sessionId, ago(HELD_MS + 1000))
+    expect(await free(sessionId)).toBe(true)
   })
 
   test('a message of the owner ends it as its turn starts, before anything runs', async () => {

@@ -20,6 +20,6 @@ export const OUTSIDE_CHECK_DATA: TeamDataEntry[] = [
     exported: false,
     why: 'A mark that is over once the owner writes again',
     eraseTeam: (teamId) => suspectTurns().deleteMany({ teamId: sameTeam(teamId) }),
-    expiresWithin: '7 days',
+    expiresWithin: '24 hours',
   },
 ]

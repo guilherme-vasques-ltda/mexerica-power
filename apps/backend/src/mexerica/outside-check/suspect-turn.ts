@@ -1,5 +1,5 @@
 // A conversation that read what looks like an order asks before acting until its owner writes to it
-// again: the same place that holds back what a live call or a webhook started
+// again, or for a day: the same place that holds back what a live call or a webhook started
 // (lib/agent/auto-mode/store.ts). Another server taking the reply over, a turn nobody typed and the
 // Bot a helper job reports to all stay held.
 import { isBot } from '@/lib/agent/db/read-state'
@@ -22,7 +22,8 @@ type SuspectDoc = {
   expiresAt: Date
 }
 
-const KEPT_MS = 7 * 24 * 60 * 60 * 1000
+/** A Bot that works alone, with nobody writing to it, is let go after this. */
+export const HELD_MS = 24 * 60 * 60 * 1000
 const MAX_DEPTH = 10
 let indexed: Promise<unknown> | undefined
 
@@ -92,7 +93,7 @@ export async function markSuspectTurn(sessionId: string, now = new Date()): Prom
       holds,
       endedBy: holds,
       at: now,
-      expiresAt: new Date(now.getTime() + KEPT_MS),
+      expiresAt: new Date(now.getTime() + HELD_MS),
     },
     { upsert: true },
   )
@@ -100,7 +101,9 @@ export async function markSuspectTurn(sessionId: string, now = new Date()): Prom
 
 /** Whether any of these conversations is held by something suspicious it or a helper job read. */
 export async function inSuspectTurn(...sessionIds: string[]): Promise<boolean> {
-  return (await suspectTurns().findOne({ holds: { $in: sessionIds } })) !== null
+  const held = { holds: { $in: sessionIds }, expiresAt: { $gt: new Date() } }
+
+  return (await suspectTurns().findOne(held)) !== null
 }
 
 type StartingTurn = Parameters<typeof personsOwnTurn>[0] & {
