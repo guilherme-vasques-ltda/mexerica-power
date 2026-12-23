@@ -82,7 +82,7 @@ fun ProjectsEntry(home: MexericaHome) {
     if (!state.supported) return
     Row(
         Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp).clip(RoundedCornerShape(15.dp))
-            .background(MaterialTheme.colorScheme.primaryContainer).clickable { state.listOpen = true }.heightIn(min = 48.dp)
+            .background(MaterialTheme.colorScheme.secondaryContainer).clickable { state.listOpen = true }.heightIn(min = 48.dp)
             .padding(horizontal = 16.dp).testTag("projects-entry"),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),

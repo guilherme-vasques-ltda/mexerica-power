@@ -138,7 +138,7 @@ internal fun WorkProjectRow(home: MexericaHome?, row: ConversationNesting.Row, s
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Spacer(Modifier.width(TreeGeometry.GUTTER.dp))
-            Box(Modifier.size(TreeGeometry.MARK.dp).background(colors.primaryContainer, RoundedCornerShape(11.dp)), contentAlignment = Alignment.Center) {
+            Box(Modifier.size(TreeGeometry.MARK.dp).background(colors.secondaryContainer, RoundedCornerShape(11.dp)), contentAlignment = Alignment.Center) {
                 Icon(painterResource(if (id == ConversationNesting.NO_PROJECT) R.drawable.task_no_project else R.drawable.task_project), null,
                     Modifier.size(18.dp), tint = colors.onSurface)
             }
@@ -192,7 +192,7 @@ internal fun ArrangeProjectsRow(onClick: () -> Unit) {
 @Composable
 internal fun ProjectTag(name: String, modifier: Modifier = Modifier) {
     val ink = MaterialTheme.colorScheme.onSurfaceVariant
-    Row(modifier.background(MaterialTheme.colorScheme.primaryContainer, RoundedCornerShape(6.dp)).padding(horizontal = 6.dp, vertical = 2.dp),
+    Row(modifier.background(MaterialTheme.colorScheme.secondaryContainer, RoundedCornerShape(6.dp)).padding(horizontal = 6.dp, vertical = 2.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(3.dp)) {
         Icon(painterResource(R.drawable.task_project), null, Modifier.size(11.dp), tint = ink)
         Text(name, Modifier.weight(1f, fill = false), style = IosText.caption2, color = ink, maxLines = 1, overflow = TextOverflow.Ellipsis)

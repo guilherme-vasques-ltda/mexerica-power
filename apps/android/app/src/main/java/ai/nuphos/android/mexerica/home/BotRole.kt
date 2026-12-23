@@ -172,7 +172,7 @@ object BotRole {
 /** A Bot's function beside its name. */
 @Composable
 fun BotRoleTag(title: String, modifier: Modifier = Modifier) {
-    Text(title, modifier.background(MaterialTheme.colorScheme.primaryContainer, RoundedCornerShape(6.dp)).padding(horizontal = 7.dp, vertical = 2.5.dp),
+    Text(title, modifier.background(MaterialTheme.colorScheme.secondaryContainer, RoundedCornerShape(6.dp)).padding(horizontal = 7.dp, vertical = 2.5.dp),
         style = IosText.caption2, fontWeight = FontWeight.Medium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
 }
 

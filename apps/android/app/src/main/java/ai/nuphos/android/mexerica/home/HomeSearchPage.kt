@@ -8,6 +8,7 @@ import ai.nuphos.android.model.AgentConversation
 import ai.nuphos.android.model.HistoryTime
 import ai.nuphos.android.session.BotQuestion
 import ai.nuphos.android.session.OpenQuestions
+import ai.nuphos.android.ui.chats.ChatIcon
 import ai.nuphos.android.ui.components.AgentAvatar
 import ai.nuphos.android.ui.theme.IosColor
 import androidx.activity.compose.BackHandler
@@ -161,7 +162,7 @@ fun MexericaSearchPage(home: MexericaHome, bots: List<AgentConversation>, inbox:
                 }
                 if (bots.isNotEmpty()) item(key = "latest") { GroupTitle(stringResource(R.string.mexerica_look_recent), null) }
                 items(bots.take(4), key = { "latest:${it.sessionId}" }) { row ->
-                    ResultRow(leading = { AgentAvatar(row.sessionId, row.agentRuntime, 40.dp) }, title = AnnotatedString(MexericaHome.rowTitle(row)),
+                    ResultRow(leading = { RowFace(row) }, title = AnnotatedString(MexericaHome.rowTitle(row)),
                         subtitle = AnnotatedString(row.previewLine.orEmpty()), tag = "search-latest:${row.sessionId}") { actions.openBot(row) }
                 }
                 return@LazyColumn
@@ -172,7 +173,7 @@ fun MexericaSearchPage(home: MexericaHome, bots: List<AgentConversation>, inbox:
                 group(this, R.string.shell_page_bots, botHits, { "bot:${it.sessionId}" }) { row ->
                     val section = sections.firstOrNull { s -> BotSections.ids(row).any { it in s.sessionIds } }
                     ResultRow(
-                        leading = { AgentAvatar(row.sessionId, row.agentRuntime, 40.dp) },
+                        leading = { RowFace(row) },
                         title = highlight(MexericaHome.rowTitle(row), q),
                         subtitle = buildAnnotatedString {
                             section?.let { append(it.name); append(" · ") }
@@ -338,18 +339,25 @@ private fun SearchField(value: String, onChange: (String) -> Unit, focus: FocusR
     }
 }
 
+/** The face a row of the Bots list wears: a conversation's members, or the Bot itself. */
+@Composable
+private fun RowFace(row: AgentConversation) {
+    if (row.isChannel) ChatIcon(row.faces.orEmpty(), MexericaHome.rowTitle(row), 40.dp, row.groupPhoto)
+    else AgentAvatar(row.sessionId, row.agentRuntime, 40.dp)
+}
+
 @Composable
 internal fun Chip(label: String, selected: Boolean, onClick: () -> Unit) {
     val colors = MaterialTheme.colorScheme
     Box(
-        Modifier.heightIn(min = 44.dp).clip(RoundedCornerShape(14.dp))
-            .background(if (selected) colors.onSurface else colors.surface)
-            .border(1.dp, if (selected) colors.onSurface else colors.onSurface.copy(alpha = 0.12f), RoundedCornerShape(14.dp))
+        Modifier.heightIn(min = 44.dp).clip(CircleShape)
+            .background(if (selected) colors.primary else colors.surface)
+            .border(1.dp, if (selected) colors.primary else colors.onSurface.copy(alpha = 0.12f), CircleShape)
             .clickable(role = Role.Tab, onClick = onClick).semantics { this.selected = selected }
             .padding(horizontal = 16.dp),
         contentAlignment = Alignment.Center,
     ) {
-        Text(label, color = if (selected) colors.surface else colors.onSurface, style = MaterialTheme.typography.bodyLarge, maxLines = 1)
+        Text(label, color = if (selected) colors.onPrimary else colors.onSurface, style = MaterialTheme.typography.bodyLarge, maxLines = 1)
     }
 }
 
