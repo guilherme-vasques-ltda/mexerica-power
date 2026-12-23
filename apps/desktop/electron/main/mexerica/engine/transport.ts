@@ -3,16 +3,9 @@ import { EventEmitter } from 'node:events'
 
 import { unavailable } from './bindings.ts'
 import { ChatModelIncompatible } from './chat-model.ts'
-import {
-  control,
-  idleNativeSession,
-  prepare,
-  prompt,
-  snapshot,
-  startSession,
-} from './chat-session.ts'
+import { control, idleNativeSession, warm, prompt, snapshot, startSession } from './chat-session.ts'
 import { fields } from './chat-tools.ts'
-import { chatContext, toollessTurnMeta } from './chat-turn.ts'
+import { chatContext, initialize } from './chat-turn.ts'
 
 import type { Session } from './chat-session.ts'
 import type { Runtime } from './chat-turn.ts'
@@ -22,18 +15,6 @@ import type { SocketLike } from '../../local-runtime/tunnel-streams.ts'
 
 type Fields = Record<string, unknown>
 type Sessions = Map<string, Session>
-
-const initialize = {
-  protocolVersion: 1,
-  agentCapabilities: {
-    _meta: {
-      'dev.openab/permissionRelay': true,
-      'dev.openab/sessionAuthority': 2,
-      'dev.openab/credentialRefresh': true,
-      [toollessTurnMeta]: 1,
-    },
-  },
-}
 
 function config(runtime: Runtime, model = runtime.model) {
   return {
@@ -247,7 +228,7 @@ class EngineSocket extends EventEmitter implements SocketLike {
     }
     sessions.set(id, session)
     session.owner = this.owner
-    if (toolless) prepare(host, instanceId, runtime, session, meta)
+    if (toolless) warm(host, instanceId, runtime, session, meta)
 
     return fresh ? { sessionId: id } : { _meta: { 'dev.openab/sessionAlive': runtime.alive(id) } }
   }

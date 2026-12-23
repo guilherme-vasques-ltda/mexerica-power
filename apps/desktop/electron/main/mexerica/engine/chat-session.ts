@@ -79,7 +79,7 @@ export function snapshot(session: Session) {
 }
 
 /** Starts what the one answer of a session without actions will need; its prompt says why it cannot. */
-export function prepare(
+export function warm(
   host: EngineHost,
   instanceId: string,
   runtime: Runtime,
