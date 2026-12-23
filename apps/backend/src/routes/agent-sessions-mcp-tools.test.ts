@@ -8,8 +8,11 @@ import { useIdentity } from '@/lib/test/doubles/identity'
 import { usePreviewToolContextResolve } from '@/lib/test/doubles/preview-tool-context-resolve'
 import { usePreviewTools } from '@/lib/test/doubles/preview-tools'
 import { useTokenRevocation } from '@/lib/test/doubles/token-revocation'
+import { noReservedBots, useReservedBoundary } from '@/lib/test/doubles/reserved-boundary'
 import { guardProjectReads } from '@/mexerica/plugins/turn-guard'
 import { agentSessions } from '@/routes/agent-sessions'
+
+useReservedBoundary(noReservedBots)
 
 const USER = '64b000000000000000000001'
 const TEAM = '64b000000000000000000002'

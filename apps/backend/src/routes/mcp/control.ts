@@ -14,6 +14,7 @@ import { AppError } from '@/lib/errors'
 import { getTeamMembership } from '@/lib/identity'
 import { toolError, toolResult } from '@/lib/mcp/protocol'
 import { storedMessageBody } from '@/mexerica/stored-message-text'
+import { mcpMayReach } from '@/routes/mcp/reserved'
 import { queued, takeOwnQueued } from '@/routes/agent/routes-conversation-queue'
 import { stopConversationTurn } from '@/routes/agent/run-cancel'
 
@@ -54,10 +55,11 @@ async function readable(args: Record<string, unknown>, ctx: McpCallContext) {
 
   if (!sessionId) return toolError('`session_id` is required and must be a non-empty string.')
 
-  return (
-    (await getReadableConversation(sessionId, ctx.userId)) ??
-    toolError(`Session not found: ${sessionId}`)
-  )
+  const conversation = await getReadableConversation(sessionId, ctx.userId)
+
+  return conversation && (await mcpMayReach(ctx, conversation.sessionId))
+    ? conversation
+    : toolError(`Session not found: ${sessionId}`)
 }
 
 const isError = (value: unknown): value is ToolResult =>

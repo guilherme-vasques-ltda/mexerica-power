@@ -56,6 +56,7 @@ export async function authenticateToken(
     provider: 'nuphos',
     ...(session ? { sessionId: session._id.toHexString() } : {}),
     ...(claims ? { agentRun: true } : {}),
+    ...(claims?.sid ? { runSessionId: claims.sid } : {}),
   }
 }
 

@@ -4,15 +4,18 @@ import { ObjectId } from 'mongodb'
 
 import { errorHandler } from '@/lib/errors'
 import { useIdentity } from '@/lib/test/doubles/identity'
-import { requireAuth } from '@/middleware/auth'
-import { memoryDeps } from '@/mexerica/voice/test-doubles'
+import { noReservedBots, useReservedBoundary } from '@/lib/test/doubles/reserved-boundary'
 import { createMexericaVoiceRoutes } from '@/mexerica/voice/routes'
+import { memoryDeps } from '@/mexerica/voice/test-doubles'
+import { requireAuth } from '@/middleware/auth'
 
 import { createTranscriptionRoutes } from './routes'
 
 import type { TranscriptionKeyDeps } from './routes'
 import type { MexericaTranscriptionSettings } from '@/config/mexerica-transcription'
 import type { Upstream } from '@/mexerica/voice/keys'
+
+useReservedBoundary(noReservedBots)
 
 const person = () => ({ id: new ObjectId().toHexString() })
 const owner = person()

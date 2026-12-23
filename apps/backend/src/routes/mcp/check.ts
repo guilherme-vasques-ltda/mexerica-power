@@ -12,6 +12,7 @@ import { toolError, toolResult } from '@/lib/mcp/protocol'
 import { hasActiveAgentRunForSession } from '@/routes/agent'
 import { actsForPerson } from '@/routes/mcp/bot-scope'
 import { holdNote, queueHold } from '@/routes/mcp/queue-hold'
+import { mcpMayReach } from '@/routes/mcp/reserved'
 import { toolAuthorizations } from '@/routes/mcp/tool-authorizations'
 import { partsToText } from '@/routes/mcp/transcript'
 
@@ -46,7 +47,8 @@ export async function nuphosCheck(
 
   const conversation = await getReadableConversation(sessionId, ctx.userId, ctx.teamId)
 
-  if (!conversation || conversation.botTopicOf) return toolError(`Session not found: ${sessionId}`)
+  if (!conversation || conversation.botTopicOf || !(await mcpMayReach(ctx, conversation.sessionId)))
+    return toolError(`Session not found: ${sessionId}`)
   const includeToolDetails = args.include_tool_details === true
   // Active-run lookup keys on the conversation owner (the creator).
   const running = await hasActiveAgentRunForSession(conversation.userId, sessionId)

@@ -160,6 +160,9 @@ export async function towerRows(scope: Scope, cursor?: string, mine = false) {
     withParents: true,
     limit: 80,
     cursor,
+    // Mexerica (MEP-1574): Berga is another agent; a reserved Bot's work is not on its tower.
+    reservedFrom: '',
+    hideReservedBots: true,
   })
   const visible = new Map([...conversations, ...parents].map((row) => [row.sessionId, row]))
   const rows = conversations.filter((row) => !isBot(row) && row.metadata?.source !== 'agent.berga')

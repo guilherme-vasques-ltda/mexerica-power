@@ -239,7 +239,7 @@ export async function handleDiscordMention(
         ownerUserId: thread.agentUserId,
         actorUserId: userMapping.nuphosUserId,
         sessionId: thread.sessionId,
-        nuphosToken: signNuphosToken(userMapping.nuphosUserId, 60 * 60 * 8),
+        nuphosToken: signNuphosToken(userMapping.nuphosUserId, 60 * 60 * 8, thread.sessionId),
         messages,
         firstMessage: text,
         turnContext,

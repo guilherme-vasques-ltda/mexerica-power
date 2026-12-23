@@ -127,6 +127,19 @@ For a built-in provider, both the server and the connected Desktop must support 
   - **Can view** (read-only)
   - **Can reply** — requires computer access on the machine where the conversation runs (granted via standing computer access or a per-conversation permission card).
 
+## Reserved Bots and OIncognito (Desktop; only where the server offers it)
+- **What it is:** a **Reserved** Bot is kept apart from your other Bots. Other Bots cannot read its chats, memory, files or instructions, and cannot message it or add it to their work. They only see its name and that it is reserved. You, in the app, still see and use it as always.
+- **Only for a new Bot:** a Bot is reserved when it is created that way, like OIncognito below. A Bot that already exists **cannot be turned into a reserved one**: its settings explain this and offer no switch, and the server refuses the request. This is a limit, not a bug: its memories, Playbooks and past chats were made when other Bots could reach them, and nothing is moved or hidden after the fact. If you want a reserved Bot, create a new one.
+- **Releasing:** in a reserved Bot's settings, **Reserved from other Bots** can be turned off. It asks you to confirm (**Release**), and nothing is deleted. Only you can release it; a Bot can never change this for itself or for another Bot.
+- **Sharing something outside:** a reserved Bot does not send anything to another Bot or place on its own. When it wants to, it asks you first, with the exact text, and sends nothing without your yes; only you, the owner, can give it, and a teammate talking to the Bot cannot. It cannot move a helper job out of its own space, and no other Bot's work can start or resume a chat inside it. That includes Berga: she gives it no work and does not count it among the Bots she can pick, and another Bot cannot ask you to forward work to it. It is offered only a short list of safe tools: its own memory, folder, notebook and jobs, and what it shows you. It has no shell, web access or computer control.
+- **Folders and chats:** a reserved Bot works in a folder no other Bot uses, and a folder that is the same as, above, below or linked to another one is refused for it and for the other Bot. A reserved Bot is never in a chat with another Bot, and a chat it is in cannot be joined by one. It reads and answers in the chats you put it in.
+- **What stays reserved:** if a reserved Bot leaves a chat, or you move one of its helper jobs elsewhere, what was said there stays closed to other Bots, and no other Bot can join that chat. It opens when you release the Bot. If the Bot was deleted, it stays closed; you still read it as always.
+- **Files and activity:** files a reserved Bot sent, its reminders and Triggers, and its entries in the activity record are left out of what other Bots can list or open. So are the boards linked to it, its chats among your favorites, its changes to skills, and the database queries and changes asked for in its chats.
+- **Archived:** archiving a reserved Bot keeps the protection. Under the Bots list, **Reserved Bots in the archive** shows them by name only.
+- **Limit:** this is a line between Bots inside Mexerica. It is not a lock on the computer the Bot runs on: anything on that computer that a program already reaches stays reachable.
+- **OIncognito:** in **Start from a template** there is **OIncognito**, a Bot that is reserved from the start. It shows what will be created (a new Bot, Auto Mode, nothing extra, and its starting instructions) and creates nothing until you confirm **Create OIncognito**. If you already have it, the button says **Open OIncognito** and no second one is made. It is an ordinary Bot that is simply reserved; it is not the same as **Incognito**, the private encrypted room beside a chat.
+- **Availability:** on by default. A server can turn it off: then no new reserved Bot is created, and the ones that exist stay protected. An older server shows nothing of it.
+
 ## Grok Bot (external Bot)
 
 - **What it is:** the Grok Bot keeps running in Grok; Mexerica only carries the conversation to it. Grok Bot needs a paid Grok plan (a free trial works too).
@@ -254,9 +267,9 @@ Attach a `.zip` to a message and the Bot receives, with it, the list of the file
 - The server opens the `.zip` to do this. When the server offers the search inside files, it also keeps the text for that search: see **Search messages and attachments**.
 - In a channel, or in a file that arrives from Slack during a task, the Bot gets the `.zip` without this list and opens it with its own tools.
 
-## Window capture (Desktop)
+## Screenshots in the chat (Desktop)
 
-In a Job, Project or Bot chat, open the attachment menu and choose **Capture window**, or press **⌘⇧2** (Ctrl+Shift+2 on Windows and Linux). On macOS, Mexerica steps aside and captures the window right behind it; pressing the shortcut while another app is in front captures that app's window. On macOS the window's on-screen text also arrives as a removable **Window text** chip, with secrets replaced by `[redacted]`. On Windows and Linux a picker shows the open windows, and the chosen one arrives as an image only. The picture is a normal image attachment, so you can draw on it before sending. Nothing is sent automatically: review the draft and send it yourself. Mexerica windows, payment and bank apps or pages, password managers, System Settings and the apps you protected in the screen assistant settings are never captured. If macOS Screen Recording is off, Mexerica tells you and offers **Allow screen recording**. Turn the feature off in **Settings → Appearance → Window capture** (on by default); that also turns off the shortcut and the menu item.
+Take the picture with your system's own screenshot shortcut or the tool you already use, then paste it into the message box. Mexerica does not take over screenshot shortcuts. The old **Capture window** menu item, its ⌘⇧2 (Ctrl+Shift+2) shortcut and its switch in Settings → Appearance were removed. To frame part of the screen and ask about it by voice, use **Show on screen** (see the voice guide).
 
 ## Sidebar counters (Desktop)
 

@@ -13,4 +13,6 @@ export type McpCallContext = {
   cliToken?: { principal: CliTokenPrincipal }
   // A JWT minted for an agent run of this person, not the person themself.
   agentRun?: true
+  /** The conversation that agent speaks for, as authentication found it (MEP-1574). */
+  observer?: string
 }

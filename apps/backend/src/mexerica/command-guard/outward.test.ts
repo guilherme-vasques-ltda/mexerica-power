@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'bun:test'
 
 import { handleOpenAbPermissionRequest } from '@/lib/claude-code-preview/openab-permission-bridge'
+import { noReservedBots, useReservedBoundary } from '@/lib/test/doubles/reserved-boundary'
 import {
   NOT_APPROVED,
   commandApproval,
@@ -12,6 +13,8 @@ import { NAME_THE_BRANCH } from './outward'
 import { SHOWN_COMMAND_CHARS, TOO_LONG } from './refusals'
 
 import type { CommandApprovalDeps } from '@/mexerica/computer-access/command-approval'
+
+useReservedBoundary(noReservedBots)
 
 const outwardOf = (command: string) => {
   const found = classifyCommand(command)
