@@ -269,7 +269,8 @@ class BotsParityFixtureDeviceTest {
 
         // 1. A pinned Bot is a 72dp square with its face, a corner mark for news and its name under it on one line.
         compose.onNodeWithTag("pin-ready:chat-release", useUnmergedTree = true).assertIsDisplayed()
-        compose.onNodeWithTag("pin-ready:chat-ops", useUnmergedTree = true).assertDoesNotExist()
+        // As on iOS, what is past the read mark is news, whoever wrote the last line.
+        compose.onNodeWithTag("pin-ready:chat-ops", useUnmergedTree = true).assertIsDisplayed()
         val releaseLabel = compose.onNodeWithTag("pinned-bot-label:chat-release", useUnmergedTree = true).textLayout()
         assertEquals(12.sp, releaseLabel.layoutInput.style.fontSize)
         assertEquals(1, releaseLabel.lineCount)

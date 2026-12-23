@@ -364,6 +364,8 @@ describe('relay routes', () => {
         audio: ['pcm16-24k'],
         silenceChoices: [30, 60, 120, 300],
         geminiTerms: GEMINI_TERMS_VERSION,
+        // An app opens what waits from the car only where this is announced.
+        cards: 1,
       },
     })
     expect((await read({ ...on, silenceMaxSeconds: 60 })).relay).toMatchObject({

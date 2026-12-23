@@ -110,6 +110,14 @@ enum CarPlayModelTests {
         check(!CarPlayGate.bergaOffered(1, readAt: asked.addingTimeInterval(-60), asked: asked), "an offer kept from before, the new read having failed")
         check(!CarPlayGate.bergaOffered(1, readAt: nil, asked: asked), "an offer never read")
 
+        // What waits is opened only where the server reads it in a call; every other row opens as before.
+        for kind in [CarPlayAsk.Kind.approval, .question] {
+            let waits = CarPlayRow(target: .waiting(teamId: "t1", sessionId: "s1", kind: kind), title: "Support", detail: nil, face: .app, mark: .waiting)
+            check(CarPlayGate.opens(waits, cards: 1), "a server that reads it: the row opens")
+            check(!CarPlayGate.opens(waits, cards: nil) && !CarPlayGate.opens(waits, cards: 2), "an older server, or another version: the row only tells")
+        }
+        check(CarPlayGate.opens(row, cards: nil) && CarPlayGate.opens(bergaRow, cards: nil), "a Bot and Berga are called on any server")
+
         // The voice screen has five states, each with words.
         check(CarPlayVoiceState.allCases.count == 5, "five states, the most the voice screen takes")
         check(Set(CarPlayVoiceState.allCases.map(\.rawValue)).count == 5 && CarPlayVoiceState.allCases.allSatisfy { !$0.title.isEmpty }, "each state has its own id and title")

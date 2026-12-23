@@ -104,14 +104,6 @@ If one part of the window cannot be shown (a chat, a side panel, the sidebar, th
 - **iOS extras:** supports **Device apps** (Calendar, Reminders, Contacts, Location, Health — not Notes), home screen Widgets, Live Activities, and Share Extension. **Android** cannot connect Device apps; where the server supports it, **Settings → Computers → Device apps** lists your devices and what each one can connect, read-only.
 - **Mobile onboarding status:** signed-out Cloud builds show an animated Welcome screen with language selection before sign-in (self-hosted goes straight to sign-in). The post-login free-computer Cloud Tour is currently disabled in mobile builds.
 
-### Places (iPhone and iPad)
-
-In **Settings → Places**, save where you work, study or live, up to 20 places: search for an address, use your current location or move the map, then choose **When I arrive**, **When I leave** or both. Mexerica then notices when you come within about 200 meters of the place and when you leave, even with the app closed, and shows the last arrival or departure.
-
-- **Permission:** iOS needs location set to **Always**, with **Precise Location** on. The page explains this before iOS asks. If you said no before, **Open Settings** takes you to the right screen.
-- **Privacy:** places and visits stay on that device. They are not sent to Mexerica or to your Bots, and they are not in backups. There is no history: only the last arrival and the last departure of each place are kept. Signing out erases them. The map and the address search are from Apple.
-- **Not available yet:** automations by place, such as sending a message when you arrive. Bots cannot see your places. Android does not have Places yet.
-
 ## Mexerica for Chrome (Extension, Manifest V3)
 
 Requires Chrome 120+ on desktop. Connects to Mexerica Cloud or self-hosted servers.

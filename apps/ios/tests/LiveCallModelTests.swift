@@ -29,6 +29,8 @@ enum LiveCallModelTests {
               "with geminiTerms, Gemini is offered and needs the terms")
         check(!LiveCallModel.needsGeminiTerms(provider: "openai"), "an OpenAI call needs no Google terms")
         // An older server offers Gemini without asking for the terms: the app never offers or calls it.
+        let reads = VoiceCapabilities.parse(Data(relayJSON.replacingOccurrences(of: #","geminiTerms":1"#, with: #","cards":1"#).utf8))
+        check(offer?.relay?.cards == nil && reads?.relay?.cards == 1, "calls that read what waits are offered only by a server that says so")
         let noTerms = VoiceCapabilities.parse(Data(relayJSON.replacingOccurrences(of: #","geminiTerms":1"#, with: "").utf8))
         check(noTerms?.relay != nil && noTerms?.relay?.geminiTerms == nil, "a relay without geminiTerms still reads")
         check(LiveCallModel.providers(offer: noTerms, keys: [working, google]) == ["openai"], "without geminiTerms, only OpenAI shows")
