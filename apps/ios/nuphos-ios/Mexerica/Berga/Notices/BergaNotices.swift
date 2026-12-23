@@ -13,6 +13,8 @@ struct BergaNotice: Equatable, Identifiable, Sendable {
     let urgent: Bool
     /// The answers this notice takes; an older server sends none.
     let answers: [NoticeAnswer]
+    /// A summary that is, or is about to be, less than daily.
+    let offersDaily: Bool
 
     var isSummary: Bool { id.hasPrefix("digest.") }
 }
@@ -27,6 +29,12 @@ struct LearnedRule: Equatable, Identifiable, Sendable {
     let silenced: Int
 }
 
+/// How often the summary comes; `daily` is the person's choice of every day.
+struct SummaryPace: Equatable, Sendable {
+    let daily: Bool
+    let everyDays: Int
+}
+
 /// `/teams/:teamId/berga/brief`, as Desktop's `parse-brief.ts` reads it.
 struct BergaNotices: Equatable, Sendable {
     struct Invalid: Error {}
@@ -38,6 +46,8 @@ struct BergaNotices: Equatable, Sendable {
     let learned: [LearnedRule]?
     /// The rule the last answer completed.
     let created: LearnedRule?
+    /// Nil with the summary off, or on a server that cannot keep it daily.
+    let pace: SummaryPace?
 
     init(_ json: JSONValue?) throws {
         guard let json, let rows = json["items"]?.arrayValue else { throw Invalid() }
@@ -48,11 +58,18 @@ struct BergaNotices: Equatable, Sendable {
         learned = rules
         let made = json["ruleCreated"]?.stringValue
         created = rules?.first { $0.id == made }
+        pace = Self.pace(json)
     }
 
     /// The kept notices the summary on screen told about, for a server that learns.
     func told(_ notice: BergaNotice) -> [String]? {
         learned != nil && notice.isSummary ? later.map(\.id) : nil
+    }
+
+    private static func pace(_ json: JSONValue) -> SummaryPace? {
+        guard let preferences = json["preferences"], let daily = preferences["keepDaily"]?.boolValue,
+              preferences["digest"]?.boolValue != false else { return nil }
+        return SummaryPace(daily: daily, everyDays: json["cadence"]?["everyDays"]?.numberValue.flatMap { Int(exactly: $0) } ?? 1)
     }
 
     private static func text(_ raw: JSONValue, _ key: String) -> String? {
@@ -65,7 +82,8 @@ struct BergaNotices: Equatable, Sendable {
         return BergaNotice(
             id: id, title: text(raw, "title") ?? "", detail: text(raw, "detail") ?? "",
             sessionId: text(raw, "sessionId"), at: text(raw, "at").flatMap(date),
-            urgent: raw["urgent"]?.boolValue == true, answers: NoticeAnswer.allCases.filter { said.contains($0.rawValue) })
+            urgent: raw["urgent"]?.boolValue == true, answers: NoticeAnswer.allCases.filter { said.contains($0.rawValue) },
+            offersDaily: raw["keepDaily"]?.boolValue == true)
     }
 
     private static func rule(_ raw: JSONValue) -> LearnedRule? {

@@ -23,4 +23,7 @@
     <string name="mexerica_notices_mail">ای میل</string>
     <string name="mexerica_notices_meetings">ملاقاتیں</string>
     <string name="mexerica_notices_pull">Pull request کی رکاوٹ ختم ہوئی</string>
+    <string name="mexerica_notices_keep_daily">روزانہ رکھیں</string>
+    <string name="mexerica_notices_keep_daily_help">خلاصہ ہر روز آتا ہے، چاہے پڑھا نہ جائے۔</string>
+    <string name="mexerica_notices_pace">روزانہ کا خلاصہ ہر %1$d دن میں جبکہ آخری بغیر پڑھے جاتے ہیں۔</string>
 </resources>

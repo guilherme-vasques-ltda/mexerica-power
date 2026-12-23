@@ -23,4 +23,7 @@
     <string name="mexerica_notices_mail">Электронная почта</string>
     <string name="mexerica_notices_meetings">Встречи</string>
     <string name="mexerica_notices_pull">Pull request разблокирован</string>
+    <string name="mexerica_notices_keep_daily">Оставить ежедневной</string>
+    <string name="mexerica_notices_keep_daily_help">Сводка приходит каждый день, даже если её не читают.</string>
+    <string name="mexerica_notices_pace">Ежедневная сводка каждые %1$d дней, пока последние остаются непрочитанными.</string>
 </resources>

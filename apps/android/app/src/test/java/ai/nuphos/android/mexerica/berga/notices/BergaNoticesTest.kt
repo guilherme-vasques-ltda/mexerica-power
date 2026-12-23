@@ -113,7 +113,34 @@ class BergaNoticesTest {
         assertEquals(listOf("digest.d"), model.notices?.items?.map { it.id })
     }
 
+    @Test fun theSummaryCanStayDailyAndGoBack() = runTest {
+        reply = { SLOWING }
+        model.refresh()
+        assertTrue(requireNotNull(model.notices).items.single().offersDaily)
+        reply = { DAILY }
+        model.keepDaily(true)
+        assertEquals(body("preferences" to JsonValue.obj("keepDaily" to JsonValue.Bool(true))), last())
+        assertEquals(SummaryPace(daily = true, everyDays = 1), model.notices?.pace)
+        assertFalse(requireNotNull(model.notices).items.single().offersDaily)
+        reply = { BETWEEN }
+        model.keepDaily(false)
+        assertEquals(body("preferences" to JsonValue.obj("keepDaily" to JsonValue.Bool(false))), last())
+        assertEquals(SummaryPace(daily = false, everyDays = 4), model.notices?.pace)
+    }
+
+    @Test fun noDailyChoiceOnAnOlderServerOrWithTheSummaryOff() {
+        assertNull(BergaNotices.parse(JsonValue.parse(FULL)).pace)
+        assertNull(BergaNotices.parse(JsonValue.parse(BETWEEN.replace("\"digest\":true", "\"digest\":false"))).pace)
+    }
+
     internal companion object {
+        /** One more ignored and the summary slows down; then the same summary with the choice made. */
+        const val SLOWING = """{"items":[{"id":"digest.d","title":"Resumo dos Trabalhos","detail":"Prontos: 1 · Se você não abrir este resumo, o próximo chega em 2 dias.","at":"2026-12-11T09:00:00.000Z","sessionId":"s9","keepDaily":true}],
+          "learned":[],"preferences":{"digest":true,"keepDaily":false},"cadence":{"everyDays":1,"ignored":1}}"""
+        const val DAILY = """{"items":[{"id":"digest.d","title":"Resumo dos Trabalhos","detail":"Prontos: 1","at":"2026-12-11T09:00:00.000Z","sessionId":"s9"}],
+          "learned":[],"preferences":{"digest":true,"keepDaily":true},"cadence":{"everyDays":1,"ignored":0}}"""
+        /** A day without a summary, at the slower pace. */
+        const val BETWEEN = """{"items":[],"learned":[],"preferences":{"digest":true,"keepDaily":false},"cadence":{"everyDays":4,"ignored":3}}"""
         const val OLD = """{"items":[{"id":"digest.d","title":"Resumo do dia","detail":"2 tarefas","at":"2026-12-11T09:00:00.000Z"}]}"""
         const val FULL = """{"items":[
             {"id":"digest.d","title":"Resumo do dia","detail":"2 tarefas prontas e 1 aviso guardado.","at":"2026-12-11T09:00:00.000Z","sessionId":"s9"},

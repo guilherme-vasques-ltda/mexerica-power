@@ -23,4 +23,7 @@
     <string name="mexerica_notices_mail">Correo electrónico rehegua</string>
     <string name="mexerica_notices_meetings">Atykuéra</string>
     <string name="mexerica_notices_pull">Pull request ndojejokovéima</string>
+    <string name="mexerica_notices_keep_daily">Eheja ára ha ára</string>
+    <string name="mexerica_notices_keep_daily_help">Resumen ou ára ha ára, noñemoñe’ẽiramo jepe.</string>
+    <string name="mexerica_notices_pace">Resumen ára ha ára cada %1$d ára umi ipahaitéva oho aja noñemoñe\'ẽi.</string>
 </resources>

@@ -72,6 +72,9 @@ internal class BergaNoticesModel(private val send: BergaNoticesSend) {
 
     suspend fun undo(rule: LearnedRule) = change("undoRule", JsonValue.Str(rule.id))
 
+    /** The summary every day, even unread, or back to its own pace. */
+    suspend fun keepDaily(on: Boolean) = change("preferences", JsonValue.obj("keepDaily" to JsonValue.Bool(on)))
+
     private fun told(notice: BergaNotice): Pair<String, JsonValue>? =
         notices?.told(notice.id)?.let { ids -> "told" to JsonValue.Arr(ids.map { JsonValue.Str(it) }) }
 

@@ -23,4 +23,7 @@
     <string name="mexerica_notices_mail">Електронна пошта</string>
     <string name="mexerica_notices_meetings">Зустрічі</string>
     <string name="mexerica_notices_pull">Pull request розблоковано</string>
+    <string name="mexerica_notices_keep_daily">Залишити щоденним</string>
+    <string name="mexerica_notices_keep_daily_help">Підсумок надходить щодня, навіть непрочитаний.</string>
+    <string name="mexerica_notices_pace">Щоденний підсумок кожні %1$d днів, а останні залишаються непрочитаними.</string>
 </resources>

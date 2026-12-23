@@ -17,6 +17,8 @@ data class BergaNotice(
     val urgent: Boolean,
     /** The answers this notice takes; an older server sends none. */
     val answers: List<NoticeAnswer>,
+    /** A summary that is, or is about to be, less than daily. */
+    val offersDaily: Boolean,
 ) {
     val isSummary: Boolean get() = id.startsWith("digest.")
 }
@@ -25,6 +27,9 @@ data class BergaNotice(
 data class LearnedRule(val id: String, val kind: Kind, val name: String?, val answer: NoticeAnswer, val silenced: Int) {
     enum class Kind(val raw: String) { Mail("mail"), Meeting("meeting"), PullUnblocked("git_recovered") }
 }
+
+/** How often the summary comes; [daily] is the person's choice of every day. */
+data class SummaryPace(val daily: Boolean, val everyDays: Int)
 
 /** `/teams/:teamId/berga/brief`, as Desktop's `parse-brief.ts` reads it. */
 data class BergaNotices(
@@ -35,6 +40,8 @@ data class BergaNotices(
     val learned: List<LearnedRule>?,
     /** The rule the last answer completed. */
     val created: LearnedRule?,
+    /** Null with the summary off, or on a server that cannot keep it daily. */
+    val pace: SummaryPace?,
 ) {
     /** The kept notices the summary on screen told about, for a server that learns. */
     fun told(id: String): List<String>? = later.map { it.id }.takeIf { learned != null && id.startsWith("digest.") }
@@ -49,7 +56,15 @@ data class BergaNotices(
                 later = json["later"]?.arrayValue.orEmpty().mapNotNull(::notice),
                 learned = learned,
                 created = learned?.firstOrNull { it.id == created },
+                pace = pace(json),
             )
+        }
+
+        private fun pace(json: JsonValue): SummaryPace? {
+            val preferences = json["preferences"]
+            val daily = preferences?.get("keepDaily")?.boolValue ?: return null
+            if (preferences["digest"]?.boolValue == false) return null
+            return SummaryPace(daily, json["cadence"]?.get("everyDays")?.numberValue?.toInt() ?: 1)
         }
 
         private fun JsonValue.text(key: String): String? = this[key]?.stringValue?.takeIf { it.isNotBlank() }
@@ -64,6 +79,7 @@ data class BergaNotices(
                 at = raw.text("at")?.let { runCatching { Instant.parse(it) }.getOrNull() },
                 urgent = raw["urgent"]?.boolValue == true,
                 answers = NoticeAnswer.entries.filter { it.raw in said },
+                offersDaily = raw["keepDaily"]?.boolValue == true,
             )
         }
 

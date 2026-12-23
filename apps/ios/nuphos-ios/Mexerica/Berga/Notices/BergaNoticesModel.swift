@@ -77,6 +77,9 @@ final class BergaNoticesModel {
 
     func undo(_ rule: LearnedRule) async { await change("undoRule", .string(rule.id)) }
 
+    /// The summary every day, even unread, or back to its own pace.
+    func keepDaily(_ on: Bool) async { await change("preferences", .object(["keepDaily": .bool(on)])) }
+
     private func change(_ key: String, _ value: JSONValue, told: [String]? = nil) async {
         guard let send, !saving else { return }
         generation += 1
