@@ -63,9 +63,10 @@ if (process.argv[2] === 'botao') {
   }
   const sonda = path.join(pasta, 'sonda')
   execFileSync('xcrun', ['swiftc', fileURLToPath(new URL('sonda.swift', import.meta.url)), '-o', sonda], { stdio: 'inherit' })
-  for (const app of ['Google Chrome', 'TextEdit']) {
+  for (const app of ['Google Chrome']) {
     if (app === 'TextEdit') spawnSync('open', ['-a', app, fonte], { timeout: 20_000 })
-    else spawnSync('open', ['-n', '-a', app, '--args', '--no-first-run', '--no-default-browser-check', `--user-data-dir=${pasta}/chrome`, 'https://example.com'], { timeout: 20_000 })
+    else spawn('/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', ['--no-first-run', '--no-default-browser-check', `--user-data-dir=${pasta}/chrome`, 'https://example.com'], { stdio: 'ignore', detached: true }).unref()
+    if (app === 'Google Chrome') { await espera(6000); spawnSync('osascript', ['-e', 'tell application "Google Chrome" to activate'], { timeout: 10_000 }) }
     await espera(8000)
     const direto = spawnSync(guarda, ['--surface'], { encoding: 'utf8' })
     for (const pausa of [0, 4000, 12000]) { await espera(pausa); spawnSync(sonda, [], { stdio: 'inherit' }); for (const extra of [[], ['--pages', 'Chrome']]) { const o = spawnSync(guarda, ['--surface', ...extra], { encoding: 'utf8' }); console.log('PROBE guard', extra.join(' '), o.status, o.stdout.slice(0, 300)) } }
