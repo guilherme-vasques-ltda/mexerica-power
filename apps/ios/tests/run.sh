@@ -141,6 +141,8 @@ swiftc -parse-as-library -default-isolation MainActor tests/support/LinuxLocaliz
   tests/ClockFormatTests.swift -o "$test_dir/clock-format-tests"
 "$test_dir/clock-format-tests"
 swiftc -parse-as-library nuphos-ios/Mexerica/NextPrompt/NextPrompt.swift nuphos-ios/Mexerica/NextPrompt/NextPromptPreference.swift tests/NextPromptTests.swift -o "$test_dir/next-prompt-tests"
+swiftc -parse-as-library nuphos-ios/Mexerica/NextPrompt/ReplySuggestions.swift tests/ReplySuggestionsTests.swift -o "$test_dir/reply-suggestions-tests"
+"$test_dir/reply-suggestions-tests"
 "$test_dir/next-prompt-tests"
 # Approve automatically by default only on a server that announces the destructive command check (MEP-1429).
 swiftc -parse-as-library nuphos-ios/Mexerica/ApprovalDefault/ApprovalDefault.swift nuphos-ios/Mexerica/ApprovalDefault/ApprovalDefaultModel.swift \

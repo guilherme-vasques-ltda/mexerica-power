@@ -127,6 +127,7 @@ struct ProfileSheet: View {
                 ClockFormatSection()
 
                 NextPromptSetting(account: session.user?.id)
+                ReplySuggestionsSetting()
 
                 ConversationSwipeSettingsSection()
 
@@ -206,6 +207,7 @@ struct ProfileSheet: View {
             #endif
             .navigationDestination(isPresented: $showTwoFactor) { twoFactor }
             .task(id: session.token) { await noticeSilence.load(send: sendNoticeSilence) }
+            .loadsReplySwitch(teamId: store?.selectedTeam?.id)
             .onAppear { if openTwoFactor { showTwoFactor = true } }
             .sheet(isPresented: $editing) { EditProfileSheet(user: currentUser) }
             // Once as the page appears: the plan and account details are read here, nowhere else.
