@@ -19,9 +19,11 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 import java.time.Instant
 
 @RunWith(RobolectricTestRunner::class)
+@Config(sdk = [36], application = android.app.Application::class)
 class ReplySuggestionsTest {
     @get:Rule val compose = createComposeRule()
     private val now = Instant.parse("2026-12-23T12:00:00Z")
@@ -73,17 +75,20 @@ class ReplySuggestionsTest {
         var posts by mutableStateOf(listOf(post("m1", at = Instant.now())))
         var free by mutableStateOf(true)
         var offer: ReplyOffer? = null
+        // The clock moves only by hand, or the first message would settle before the second one arrives.
+        compose.mainClock.autoAdvance = false
         compose.setContent { offer = rememberReplyOffer("ana-1", "team", "chat", posts, free, server.api) }
-        compose.runOnIdle { posts = posts + post("m2", at = Instant.now()) }
+        val shown = { change: () -> Unit -> compose.runOnIdle(change); repeat(3) { compose.mainClock.advanceTimeByFrame() } }
+        shown { posts = posts + post("m2", at = Instant.now()) }
         compose.mainClock.advanceTimeBy(2_000)
         compose.runOnIdle {
             assertEquals(listOf<String?>("m2"), server.asked)
             assertEquals(ReplyOffer("m2", listOf("Qual o prazo?", "Prefiro a azul")), offer)
-            free = false
         }
-        compose.runOnIdle { assertNull(offer); free = true }
+        shown { free = false }
+        shown { assertNull(offer); free = true }
         compose.mainClock.advanceTimeBy(2_000)
-        compose.runOnIdle { assertEquals("m2", offer?.messageId); posts = posts + post("mine", agent = false, at = Instant.now()) }
+        shown { assertEquals("m2", offer?.messageId); posts = posts + post("mine", agent = false, at = Instant.now()) }
         compose.runOnIdle { assertNull(offer); assertEquals(1, server.asked.size) }
     }
 

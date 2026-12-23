@@ -7,7 +7,7 @@
     <string name="mexerica_replies_off">Umi ñembohovái oñeikuave’ẽva oñembogue. Ikatu remyandy jey Ñemboheko-pe.</string>
     <string name="mexerica_replies_failed">Ndaikatúi oñemoambue umi ñembohovái oñeikuave’ẽva. Eha’ã jey.</string>
     <string name="mexerica_replies_hidden">Umi ñeikuave’ẽ oñemokañy ko mba’e’okápe pe opción yvategua rupive.</string>
-    <string name="mexerica_replies_hint">Umi ñeikuave’ẽ ohai pe IA rembojoajuva’ekue ha ojepapa ijeporúpe. Reiporavóramo peteĩ, omyenyhẽnte pe marandu ryru.</string>
-    <string name="mexerica_replies_unsupported">Pe IA rembojoajuva’ekue ndaikatúi gueteri ohai ñeikuave’ẽ. Mexerica-pe nde computadora-pe, embojoaju peteĩ IA clave reheve.</string>
+    <string name="mexerica_replies_hint">Umi ñeikuave’ẽ ohai pe IA rembojoajuva’ekue nde clave rupive, ha ojepapa ijeporúpe. Reiporavóramo peteĩ, omyenyhẽnte pe marandu ryru.</string>
+    <string name="mexerica_replies_unsupported">Umi ñeikuave’ẽ ndoipurúi gueteri plan de suscripción. Mexerica-pe nde computadora-pe, embojoaju peteĩ IA clave reheve.</string>
     <string name="mexerica_replies_missing">Ndaipóri gueteri IA oñembojoajúva nde mohendahápe. Embojoaju peteĩ Mexerica-pe, nde computadora-pe.</string>
 </resources>

@@ -7,7 +7,7 @@
     <string name="mexerica_replies_off">تجویز کردہ جوابات بند ہیں۔ آپ انہیں ترتیبات میں دوبارہ آن کر سکتے ہیں۔</string>
     <string name="mexerica_replies_failed">تجویز کردہ جوابات تبدیل نہیں ہو سکے۔ دوبارہ کوشش کریں۔</string>
     <string name="mexerica_replies_hidden">اوپر کے اختیار کی وجہ سے اس آلے پر تجاویز چھپی ہوئی ہیں۔</string>
-    <string name="mexerica_replies_hint">تجاویز آپ کا منسلک کردہ AI لکھتا ہے اور یہ اس کے استعمال میں شمار ہوتی ہیں۔ کوئی تجویز چننے سے صرف پیغام کا خانہ بھرتا ہے۔</string>
-    <string name="mexerica_replies_unsupported">آپ کا منسلک کردہ AI ابھی تجاویز نہیں لکھ سکتا۔ اپنے کمپیوٹر پر Mexerica میں کلید والا AI منسلک کریں۔</string>
+    <string name="mexerica_replies_hint">تجاویز وہ AI لکھتا ہے جسے آپ نے اپنی کلید سے منسلک کیا ہے، اور یہ اس کے استعمال میں شمار ہوتی ہیں۔ کوئی تجویز چننے سے صرف پیغام کا خانہ بھرتا ہے۔</string>
+    <string name="mexerica_replies_unsupported">تجاویز ابھی سبسکرپشن پلان استعمال نہیں کرتیں۔ اپنے کمپیوٹر پر Mexerica میں کلید والا AI منسلک کریں۔</string>
     <string name="mexerica_replies_missing">آپ کے کمپیوٹر پر ابھی کوئی AI منسلک نہیں ہے۔ اپنے کمپیوٹر پر Mexerica میں ایک منسلک کریں۔</string>
 </resources>

@@ -7,7 +7,7 @@
     <string name="mexerica_replies_off">建议的回复已关闭。你可以在设置中重新开启。</string>
     <string name="mexerica_replies_failed">无法更改建议的回复。请重试。</string>
     <string name="mexerica_replies_hidden">上方的选项已在此设备上隐藏建议。</string>
-    <string name="mexerica_replies_hint">建议由你连接的 AI 撰写，并计入其用量。选择建议只会填入消息框。</string>
-    <string name="mexerica_replies_unsupported">你连接的 AI 还不能撰写建议。请在电脑上的 Mexerica 中用密钥连接一个 AI。</string>
+    <string name="mexerica_replies_hint">建议由你用密钥连接的 AI 撰写，并计入其用量。选择建议只会填入消息框。</string>
+    <string name="mexerica_replies_unsupported">建议目前不使用订阅套餐。请在电脑上的 Mexerica 中用密钥连接一个 AI。</string>
     <string name="mexerica_replies_missing">你的电脑尚未连接任何 AI。请在电脑上的 Mexerica 中连接。</string>
 </resources>

@@ -7,7 +7,7 @@
     <string name="mexerica_replies_off">Saran balasan nonaktif. Anda dapat mengaktifkannya lagi di Pengaturan.</string>
     <string name="mexerica_replies_failed">Tidak dapat mengubah saran balasan. Coba lagi.</string>
     <string name="mexerica_replies_hidden">Saran disembunyikan di perangkat ini oleh opsi di atas.</string>
-    <string name="mexerica_replies_hint">Saran ditulis oleh AI yang Anda hubungkan dan dihitung dalam pemakaiannya. Memilih satu saran hanya mengisi kotak pesan.</string>
-    <string name="mexerica_replies_unsupported">AI yang Anda hubungkan belum bisa menulis saran. Di Mexerica di komputer Anda, hubungkan AI dengan kunci.</string>
+    <string name="mexerica_replies_hint">Saran ditulis oleh AI yang Anda hubungkan dengan kunci Anda dan dihitung dalam pemakaiannya. Memilih satu saran hanya mengisi kotak pesan.</string>
+    <string name="mexerica_replies_unsupported">Saran belum memakai paket langganan. Di Mexerica di komputer Anda, hubungkan AI dengan kunci.</string>
     <string name="mexerica_replies_missing">Belum ada AI yang terhubung di komputer Anda. Hubungkan di Mexerica di komputer Anda.</string>
 </resources>

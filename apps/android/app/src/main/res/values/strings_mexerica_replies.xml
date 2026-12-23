@@ -7,7 +7,7 @@
     <string name="mexerica_replies_off">Suggested replies are off. You can turn them on again in Settings.</string>
     <string name="mexerica_replies_failed">Could not change suggested replies. Try again.</string>
     <string name="mexerica_replies_hidden">Suggestions are hidden on this device by the option above.</string>
-    <string name="mexerica_replies_hint">Suggestions are written by the AI you connected and count toward its use. Choosing one only fills the message box.</string>
-    <string name="mexerica_replies_unsupported">The AI you connected cannot write suggestions yet. In Mexerica on your computer, connect an AI with a key.</string>
+    <string name="mexerica_replies_hint">Suggestions are written by the AI you connected with your key, and count toward its use. Choosing one only fills the message box.</string>
+    <string name="mexerica_replies_unsupported">Suggestions do not use subscription plans yet. In Mexerica on your computer, connect an AI with a key.</string>
     <string name="mexerica_replies_missing">No AI is connected on your computer yet. Connect one in Mexerica on your computer.</string>
 </resources>

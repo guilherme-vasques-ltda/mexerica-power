@@ -7,7 +7,7 @@
     <string name="mexerica_replies_off">প্রস্তাবিত উত্তর বন্ধ আছে। আপনি সেটিংসে আবার চালু করতে পারেন।</string>
     <string name="mexerica_replies_failed">প্রস্তাবিত উত্তর পরিবর্তন করা যায়নি। আবার চেষ্টা করুন।</string>
     <string name="mexerica_replies_hidden">উপরের বিকল্পের কারণে এই ডিভাইসে প্রস্তাবগুলো লুকানো আছে।</string>
-    <string name="mexerica_replies_hint">প্রস্তাবগুলো আপনার সংযুক্ত AI লেখে, এবং তা তার ব্যবহারে গণনা হয়। একটি বেছে নিলে শুধু বার্তার ঘরটি পূরণ হয়।</string>
-    <string name="mexerica_replies_unsupported">আপনার সংযুক্ত AI এখনও প্রস্তাব লিখতে পারে না। আপনার কম্পিউটারে Mexerica-তে কী দিয়ে একটি AI সংযুক্ত করুন।</string>
+    <string name="mexerica_replies_hint">প্রস্তাবগুলো আপনার কী দিয়ে সংযুক্ত AI লেখে, এবং তা তার ব্যবহারে গণনা হয়। একটি বেছে নিলে শুধু বার্তার ঘরটি পূরণ হয়।</string>
+    <string name="mexerica_replies_unsupported">প্রস্তাবগুলো এখনও সাবস্ক্রিপশন প্ল্যান ব্যবহার করে না। আপনার কম্পিউটারে Mexerica-তে কী দিয়ে একটি AI সংযুক্ত করুন।</string>
     <string name="mexerica_replies_missing">আপনার কম্পিউটারে এখনও কোনো AI সংযুক্ত নেই। আপনার কম্পিউটারে Mexerica-তে একটি সংযুক্ত করুন।</string>
 </resources>

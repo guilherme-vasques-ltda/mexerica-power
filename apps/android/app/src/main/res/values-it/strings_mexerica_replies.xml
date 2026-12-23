@@ -7,7 +7,7 @@
     <string name="mexerica_replies_off">Le risposte suggerite sono disattivate. Puoi riattivarle nelle Impostazioni.</string>
     <string name="mexerica_replies_failed">Impossibile modificare le risposte suggerite. Riprova.</string>
     <string name="mexerica_replies_hidden">I suggerimenti sono nascosti su questo dispositivo dall’opzione qui sopra.</string>
-    <string name="mexerica_replies_hint">I suggerimenti sono scritti dall’IA che hai collegato e contano nel suo utilizzo. Sceglierne uno riempie solo la casella del messaggio.</string>
-    <string name="mexerica_replies_unsupported">L’IA che hai collegato non può ancora scrivere suggerimenti. In Mexerica sul computer, collega un’IA con una chiave.</string>
+    <string name="mexerica_replies_hint">I suggerimenti sono scritti dall’IA che hai collegato con la tua chiave e contano nel suo utilizzo. Sceglierne uno riempie solo la casella del messaggio.</string>
+    <string name="mexerica_replies_unsupported">I suggerimenti non usano ancora i piani in abbonamento. In Mexerica sul computer, collega un’IA con una chiave.</string>
     <string name="mexerica_replies_missing">Sul tuo computer non è ancora collegata nessuna IA. Collegane una in Mexerica sul computer.</string>
 </resources>

@@ -7,7 +7,7 @@
     <string name="mexerica_replies_off">Vorgeschlagene Antworten sind aus. Du kannst sie in den Einstellungen wieder einschalten.</string>
     <string name="mexerica_replies_failed">Vorgeschlagene Antworten konnten nicht geändert werden. Versuche es erneut.</string>
     <string name="mexerica_replies_hidden">Vorschläge sind auf diesem Gerät durch die Option oben ausgeblendet.</string>
-    <string name="mexerica_replies_hint">Die Vorschläge schreibt die KI, die du verbunden hast. Sie zählen zu deren Nutzung. Eine Auswahl füllt nur das Nachrichtenfeld.</string>
-    <string name="mexerica_replies_unsupported">Die verbundene KI kann noch keine Vorschläge schreiben. Verbinde in Mexerica auf deinem Computer eine KI mit Schlüssel.</string>
+    <string name="mexerica_replies_hint">Die Vorschläge schreibt die KI, die du mit deinem Schlüssel verbunden hast. Sie zählen zu deren Nutzung. Eine Auswahl füllt nur das Nachrichtenfeld.</string>
+    <string name="mexerica_replies_unsupported">Vorschläge nutzen noch keine Abos. Verbinde in Mexerica auf deinem Computer eine KI mit Schlüssel.</string>
     <string name="mexerica_replies_missing">Auf deinem Computer ist noch keine KI verbunden. Verbinde eine in Mexerica auf deinem Computer.</string>
 </resources>

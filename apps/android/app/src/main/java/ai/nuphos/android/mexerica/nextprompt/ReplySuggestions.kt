@@ -65,7 +65,7 @@ class ReplySuggestionsApi(private val request: ReplyRequest) {
 
 object ReplySuggestions {
     /** A Bot may write several messages in a row: only one that stays the newest is asked about. */
-    const val SETTLE_MS = 1_200L
+    const val SETTLE_MS = 600L
     /** Opening an old chat asks for nothing. */
     private val FRESH: Duration = Duration.ofHours(24)
 

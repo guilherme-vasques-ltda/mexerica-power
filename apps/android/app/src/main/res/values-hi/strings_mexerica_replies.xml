@@ -7,7 +7,7 @@
     <string name="mexerica_replies_off">सुझाए गए जवाब बंद हैं। आप इन्हें सेटिंग में फिर चालू कर सकते हैं।</string>
     <string name="mexerica_replies_failed">सुझाए गए जवाब बदले नहीं जा सके। फिर कोशिश करें।</string>
     <string name="mexerica_replies_hidden">ऊपर के विकल्प से इस डिवाइस पर सुझाव छिपे हुए हैं।</string>
-    <string name="mexerica_replies_hint">सुझाव आपका जोड़ा हुआ AI लिखता है और वे उसके उपयोग में गिने जाते हैं। कोई सुझाव चुनने पर वह सिर्फ़ संदेश बॉक्स में आता है।</string>
-    <string name="mexerica_replies_unsupported">आपका जोड़ा हुआ AI अभी सुझाव नहीं लिख सकता। अपने कंप्यूटर पर Mexerica में कुंजी वाला AI जोड़ें।</string>
+    <string name="mexerica_replies_hint">सुझाव वह AI लिखता है जिसे आपने अपनी कुंजी से जोड़ा है, और वे उसके उपयोग में गिने जाते हैं। कोई सुझाव चुनने पर वह सिर्फ़ संदेश बॉक्स में आता है।</string>
+    <string name="mexerica_replies_unsupported">सुझाव अभी सब्सक्रिप्शन प्लान का उपयोग नहीं करते। अपने कंप्यूटर पर Mexerica में कुंजी वाला AI जोड़ें।</string>
     <string name="mexerica_replies_missing">आपके कंप्यूटर पर अभी कोई AI जुड़ा नहीं है। अपने कंप्यूटर पर Mexerica में एक जोड़ें।</string>
 </resources>

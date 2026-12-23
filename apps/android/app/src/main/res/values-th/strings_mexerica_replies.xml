@@ -7,7 +7,7 @@
     <string name="mexerica_replies_off">ปิดคำตอบที่แนะนำแล้ว คุณเปิดอีกครั้งได้ในการตั้งค่า</string>
     <string name="mexerica_replies_failed">เปลี่ยนการตั้งค่าคำตอบที่แนะนำไม่ได้ ลองอีกครั้ง</string>
     <string name="mexerica_replies_hidden">คำแนะนำถูกซ่อนบนอุปกรณ์นี้ด้วยตัวเลือกด้านบน</string>
-    <string name="mexerica_replies_hint">คำแนะนำเขียนโดย AI ที่คุณเชื่อมต่อ และนับรวมในการใช้งานของ AI นั้น การเลือกคำแนะนำเพียงเติมข้อความลงในช่องข้อความ</string>
-    <string name="mexerica_replies_unsupported">AI ที่คุณเชื่อมต่อยังเขียนคำแนะนำไม่ได้ ใน Mexerica บนคอมพิวเตอร์ ให้เชื่อมต่อ AI ด้วยคีย์</string>
+    <string name="mexerica_replies_hint">คำแนะนำเขียนโดย AI ที่คุณเชื่อมต่อด้วยคีย์ของคุณ และนับรวมในการใช้งานของ AI นั้น การเลือกคำแนะนำเพียงเติมข้อความลงในช่องข้อความ</string>
+    <string name="mexerica_replies_unsupported">คำแนะนำยังไม่ใช้แพ็กเกจสมาชิก ใน Mexerica บนคอมพิวเตอร์ ให้เชื่อมต่อ AI ด้วยคีย์</string>
     <string name="mexerica_replies_missing">ยังไม่มี AI ที่เชื่อมต่อบนคอมพิวเตอร์ของคุณ เชื่อมต่อได้ใน Mexerica บนคอมพิวเตอร์ของคุณ</string>
 </resources>
