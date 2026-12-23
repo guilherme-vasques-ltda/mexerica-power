@@ -3,7 +3,8 @@
 //
 // A later delivery step, not written here, must hold to the person's quiet hours and focus
 // (berga/brief-policy) and take its slot with claimOutreach (bot-initiative/store), the single
-// daily cap on messages nobody asked for, instead of counting on its own.
+// daily cap on messages nobody asked for, instead of counting on its own. It also has to show the
+// title, message and quotes as plain text, never as Markdown or HTML: no filter of links is whole.
 import { proposalAsk, verdictAsk } from './ask'
 import { proofProblem } from './proofs'
 import { isRepeat } from './repeat'

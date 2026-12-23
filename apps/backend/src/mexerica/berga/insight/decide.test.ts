@@ -139,6 +139,31 @@ describe('every doubt is silence', () => {
 
 const ago = (age: number) => new Date(CASES_NOW.getTime() - age)
 
+const said = (message: string) => why({ ...good, message })
+
+describe('nothing the person could be led to open is passed on', () => {
+  test('an address in any of these shapes is silence', async () => {
+    for (const message of [
+      'Pague em premio.example hoje.',
+      'Pague em ｐｒｅｍｉｏ．ｅｘａｍｐｌｅ hoje.',
+      '[Remarcar agora](//premio.example)',
+      '[Remarcar agora][a]\n[a]: premio',
+      '<a href=//premio.example>Remarcar</a>',
+      '![](//premio.example?d=Consulta+medica)',
+      '<img src=//premio.example?d=x>',
+      'Abra 203.0.113.7 agora.',
+      'Responda para pessoa@premio.example.',
+    ])
+      expect(await said(message)).toBe('unsafe_text')
+  })
+
+  test('dates, hours, money and short forms are not addresses', async () => {
+    expect(
+      await said('Reunião 28/12 às 10h30. O Sr. Silva confirma R$ 1.500,00, p.ex. em 28.12.2026.'),
+    ).toBe('speak')
+  })
+})
+
 describe('the same matter once in 30 days', () => {
   test('the window closes at 30 days, shown or dismissed', () => {
     for (const outcome of ['shown', 'dismissed'] as const) {

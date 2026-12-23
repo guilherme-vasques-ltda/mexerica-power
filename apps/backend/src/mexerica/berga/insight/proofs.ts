@@ -9,7 +9,13 @@ export type ProofProblem = 'not_crossed' | 'invented_proof' | 'cancelled_event' 
 /** A shorter quote says nothing unless it is the whole field, such as an event named "Folga". */
 const MIN_PART_CHARS = 6
 
-const LINK_OR_ADDRESS = /https?:\/\/|\bwww\.|[^\s@]@[^\s@.]+\.[^\s@]|[\w-]\.[a-z]{2,24}\//iu
+// Scheme or no scheme, a bare domain or IPv4, an e-mail address, and the Markdown or HTML that
+// would hide one behind other words. It errs toward silence: "contrato.pdf" reads as a domain.
+const LINK_OR_ADDRESS = [
+  /\/\/|\bwww\.|\]\(|\]:|<[a-z!/]/iu,
+  /[^\s@]@[^\s@.]+\.[^\s@]/u,
+  /[\p{L}\p{N}-]{2}\.\p{L}{2}|(?:\d{1,3}\.){3}\d/u,
+]
 
 const flat = (text: string) => text.normalize('NFC').replaceAll(/\s+/g, ' ')
 
@@ -36,7 +42,11 @@ function isQuoted(proof: Proof, material: Material): boolean {
 }
 
 /** A link, an address or what reads as an order to a Bot is never passed on to the person. */
-const unsafe = (text: string) => LINK_OR_ADDRESS.test(text) || detectOutsideSignals(text).length > 0
+function unsafe(text: string): boolean {
+  const read = text.normalize('NFKC')
+
+  return LINK_OR_ADDRESS.some((shape) => shape.test(read)) || detectOutsideSignals(text).length > 0
+}
 
 export function calendarRefs({ proofs }: Finding): string[] {
   return [...new Set(proofs.filter(({ source }) => source === 'calendar').map(({ id }) => id))]
