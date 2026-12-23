@@ -25,6 +25,12 @@ separate connection test before storage. Cloud decisions are not offered.
   standard attachment store. Only a ready transfer ID and size go to the active chat. The host checks the
   session generation and acknowledges both readiness and dispatch. The HUD sends any question separately
   after the attachment is accepted. No temporary image file is created by Skyberga.
+- The person's own browser is admitted only with the address of its page. `skyberga-guard --surface
+  --pages` reads it from the browser through Accessibility and returns origins only; `browser-page.ts`
+  refuses the app's own pages, banks, every non-web page and any window without an answer. A title is
+  never proof.
+- Fields inside a web page take real keys from the executor, because Safari and Chrome accept an
+  Accessibility insertion without changing the field. A line break is Shift+Return.
 - The authenticated device operation `prepareBrowser` accepts a grant and an exact origin. The isolated
   driver must attest the foreground Chrome process, native window and one active tab at that origin.
   The action path checks the binding again at dispatch. A blank page, a different origin, an ambiguous
