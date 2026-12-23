@@ -283,7 +283,7 @@ export function ChannelMessages({
       {rows.map((row) => (
         <Fragment key={row.key}>{row.node}</Fragment>
       ))}
-      <Typing {...{ agents, channelId, fallbackBot, messages, canReply }} />
+      <Typing {...{ agents, channelId, fallbackBot, messages }} canReply={!!onReply} />
       {sheet && (
         <EntitySheet
           teamId={teamId}
