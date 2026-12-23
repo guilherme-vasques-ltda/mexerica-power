@@ -10064,7 +10064,7 @@
   "The answer shows only here and is not saved in the chat history.": "답변은 여기에만 표시되며 채팅 기록에 저장되지 않습니다.",
   "The app caught the crash before the window went blank. Reload to return to a clean state, or copy the diagnostics for debugging.": "창이 비기 전에 앱이 충돌을 감지했습니다. 새로고침하여 깨끗한 상태로 돌아가거나, 디버깅을 위해 진단 정보를 복사하세요.",
   "The app checked": "앱이 확인함",
-  "The app on the bot's computer is too old for the OpenCode installed there. Update the app on that computer.": "봇 컴퓨터의 앱이 그곳에 설치된 OpenCode에 비해 너무 오래되었습니다. 그 컴퓨터에서 앱을 업데이트하세요.",
+  "The app on the bot's computer is too old for this bot to reply. Update the app on that computer.": "봇 컴퓨터의 앱이 너무 오래되어 이 봇이 답할 수 없습니다. 그 컴퓨터에서 앱을 업데이트하세요.",
   "The app saw this command finish without errors ({time}).": "이 명령이 오류 없이 끝난 것을 앱이 확인했습니다 ({time}).",
   "The app saw this file being saved ({time}).": "이 파일이 저장된 것을 앱이 확인했습니다 ({time}).",
   "The approval policy was not updated. Please try again.": "승인 정책이 업데이트되지 않았습니다. 다시 시도하세요.",

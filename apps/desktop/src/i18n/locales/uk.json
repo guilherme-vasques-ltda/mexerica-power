@@ -10064,7 +10064,7 @@
   "The answer shows only here and is not saved in the chat history.": "Відповідь видно лише тут, і вона не зберігається в історії чату.",
   "The app caught the crash before the window went blank. Reload to return to a clean state, or copy the diagnostics for debugging.": "Програма зафіксувала збій до того, як вікно стало порожнім. Перезавантажте, щоб повернутися до чистого стану, або скопіюйте діагностику для налагодження.",
   "The app checked": "Перевірено застосунком",
-  "The app on the bot's computer is too old for the OpenCode installed there. Update the app on that computer.": "Програма на комп’ютері бота застара для встановленого там OpenCode. Оновіть програму на цьому комп’ютері.",
+  "The app on the bot's computer is too old for this bot to reply. Update the app on that computer.": "Програма на комп’ютері бота застара, тому цей бот не може відповісти. Оновіть програму на тому комп’ютері.",
   "The app saw this command finish without errors ({time}).": "Застосунок бачив, що ця команда завершилася без помилок ({time}).",
   "The app saw this file being saved ({time}).": "Застосунок бачив, що цей файл збережено ({time}).",
   "The approval policy was not updated. Please try again.": "Політику затвердження не оновлено. Спробуйте ще раз.",

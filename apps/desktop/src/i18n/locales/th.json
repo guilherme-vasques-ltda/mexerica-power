@@ -10064,7 +10064,7 @@
   "The answer shows only here and is not saved in the chat history.": "คำตอบแสดงเฉพาะที่นี่ และไม่บันทึกในประวัติแชท",
   "The app caught the crash before the window went blank. Reload to return to a clean state, or copy the diagnostics for debugging.": "แอปตรวจพบข้อขัดข้องก่อนที่หน้าต่างจะว่างเปล่า โหลดใหม่เพื่อกลับสู่สถานะเริ่มต้น หรือคัดลอกข้อมูลวินิจฉัยไว้ใช้แก้ไขปัญหา",
   "The app checked": "แอปตรวจแล้ว",
-  "The app on the bot's computer is too old for the OpenCode installed there. Update the app on that computer.": "แอปบนคอมพิวเตอร์ของบอทเก่าเกินไปสำหรับ OpenCode ที่ติดตั้งอยู่ที่นั่น โปรดอัปเดตแอปบนคอมพิวเตอร์เครื่องนั้น",
+  "The app on the bot's computer is too old for this bot to reply. Update the app on that computer.": "แอปบนคอมพิวเตอร์ของบอทเก่าเกินไป บอทนี้จึงตอบไม่ได้ โปรดอัปเดตแอปบนคอมพิวเตอร์เครื่องนั้น",
   "The app saw this command finish without errors ({time}).": "แอปเห็นว่าคำสั่งนี้เสร็จโดยไม่มีข้อผิดพลาด ({time})",
   "The app saw this file being saved ({time}).": "แอปเห็นว่าไฟล์นี้ถูกบันทึก ({time})",
   "The approval policy was not updated. Please try again.": "ไม่ได้อัปเดตนโยบายการอนุมัติ โปรดลองอีกครั้ง",
