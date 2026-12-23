@@ -37,6 +37,8 @@ const PAUSE_CAUSES: Record<string, string> = {
 
 /** Mexerica (MEP-1739): the code of a turn that ended without an answer, twice. */
 export const NO_REPLY_CODE = 'no_reply'
+/** Mexerica (MEP-1781): the code of a reply the model cut at its length limit. */
+export const REPLY_CUT_CODE = 'reply_cut'
 const NO_REPLY_CAUSE = 'The agent finished without a text response.'
 
 const NOTIFICATION_MAX_CHARS = 200
@@ -104,6 +106,8 @@ function scanFrames(frames: readonly string[]): FrameScan {
       scan.errorText = stringField(payload, 'errorText') ?? 'The agent stopped with an error.'
     } else if (type === 'turn-interrupted' && payload.code === NO_REPLY_CODE) {
       scan.errorText = NO_REPLY_CAUSE
+    } else if (type === 'turn-interrupted' && payload.code === REPLY_CUT_CODE) {
+      scan.errorText = PAUSE_CAUSES['output-budget']
     } else if (type === 'atlas-turn-complete' || type === 'atlas-turn-paused') {
       scan.terminal = { type, reason: stringField(payload, 'reason') }
     }

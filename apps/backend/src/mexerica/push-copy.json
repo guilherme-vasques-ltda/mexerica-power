@@ -240,7 +240,9 @@
       "usageSpikeTitle": "Today you have already used {multiple} times your normal",
       "usageSpikeConversation": "What weighed most: “{title}”.",
       "usageSpikeEstimate": "This is an estimate, not a charge. If you use a subscription, you don’t pay this amount.",
-      "usageSpikeVolume": "Compared by the amount of text the AI read and wrote, not by money."
+      "usageSpikeVolume": "Compared by the amount of text the AI read and wrote, not by money.",
+      "replyCutNotice": "The reply was cut off because it reached the size limit.",
+      "replyCutContinue": "Continue your last reply from where it was cut off. Do not repeat what you already wrote or redo any action you already did."
     },
     "pt-BR": {
       "presenceOnlineTitle": "{device} voltou a ficar online",
@@ -291,7 +293,9 @@
       "usageSpikeTitle": "Hoje você já usou {multiple} vezes o seu normal",
       "usageSpikeConversation": "O que mais pesou: “{title}”.",
       "usageSpikeEstimate": "É uma estimativa, não uma cobrança. Se você usa assinatura, não paga esse valor.",
-      "usageSpikeVolume": "Comparado pela quantidade de texto que a IA leu e escreveu, não por dinheiro."
+      "usageSpikeVolume": "Comparado pela quantidade de texto que a IA leu e escreveu, não por dinheiro.",
+      "replyCutNotice": "A resposta foi cortada porque chegou ao limite de tamanho.",
+      "replyCutContinue": "Continue a sua última resposta de onde ela foi cortada. Não repita o que já escreveu nem refaça nenhuma ação que já fez."
     },
     "es": {
       "presenceOnlineTitle": "{device} volvió a conectarse",
@@ -342,7 +346,9 @@
       "usageSpikeTitle": "Hoy ya has usado {multiple} veces lo normal en ti",
       "usageSpikeConversation": "Lo que más pesó: “{title}”.",
       "usageSpikeEstimate": "Es una estimación, no un cobro. Si usas una suscripción, no pagas este importe.",
-      "usageSpikeVolume": "Se compara por la cantidad de texto que la IA leyó y escribió, no por dinero."
+      "usageSpikeVolume": "Se compara por la cantidad de texto que la IA leyó y escribió, no por dinero.",
+      "replyCutNotice": "La respuesta se cortó porque llegó al límite de tamaño.",
+      "replyCutContinue": "Continúa tu última respuesta desde donde se cortó. No repitas lo que ya escribiste ni rehagas ninguna acción que ya hiciste."
     },
     "fr": {
       "presenceOnlineTitle": "{device} est de nouveau en ligne",
@@ -393,7 +399,9 @@
       "usageSpikeTitle": "Aujourd’hui, vous avez déjà utilisé {multiple} fois votre normale",
       "usageSpikeConversation": "Ce qui a le plus pesé : « {title} ».",
       "usageSpikeEstimate": "C’est une estimation, pas une facturation. Avec un abonnement, vous ne payez pas ce montant.",
-      "usageSpikeVolume": "Comparé selon la quantité de texte lue et écrite par l’IA, pas selon l’argent."
+      "usageSpikeVolume": "Comparé selon la quantité de texte lue et écrite par l’IA, pas selon l’argent.",
+      "replyCutNotice": "La réponse a été coupée, car elle a atteint la limite de taille.",
+      "replyCutContinue": "Continue ta dernière réponse là où elle a été coupée. Ne répète pas ce que tu as déjà écrit et ne refais aucune action déjà effectuée."
     },
     "id": {
       "presenceOnlineTitle": "{device} kembali online",
@@ -444,7 +452,9 @@
       "usageSpikeTitle": "Hari ini Anda sudah memakai {multiple} kali pemakaian normal Anda",
       "usageSpikeConversation": "Yang paling banyak memakai: “{title}”.",
       "usageSpikeEstimate": "Ini perkiraan, bukan tagihan. Jika Anda memakai langganan, Anda tidak membayar jumlah ini.",
-      "usageSpikeVolume": "Dibandingkan dari banyaknya teks yang dibaca dan ditulis AI, bukan dari uang."
+      "usageSpikeVolume": "Dibandingkan dari banyaknya teks yang dibaca dan ditulis AI, bukan dari uang.",
+      "replyCutNotice": "Jawaban terpotong karena mencapai batas panjang.",
+      "replyCutContinue": "Lanjutkan jawaban terakhirmu dari bagian yang terpotong. Jangan ulangi yang sudah kamu tulis atau tindakan yang sudah kamu lakukan."
     },
     "ja": {
       "presenceOnlineTitle": "{device} が再びオンラインになりました",
@@ -495,7 +505,9 @@
       "usageSpikeTitle": "今日はすでに普段の{multiple}倍使っています",
       "usageSpikeConversation": "最も多く使った会話：「{title}」",
       "usageSpikeEstimate": "これは目安であり、請求ではありません。サブスクリプションをご利用の場合、この金額を支払うことはありません。",
-      "usageSpikeVolume": "金額ではなく、AI が読み書きした文章の量で比べています。"
+      "usageSpikeVolume": "金額ではなく、AI が読み書きした文章の量で比べています。",
+      "replyCutNotice": "回答が長さの上限に達したため、途中で切れました。",
+      "replyCutContinue": "前回の回答を、途中で切れたところから続けてください。すでに書いた内容を繰り返したり、すでに実行した操作をやり直したりしないでください。"
     },
     "ko": {
       "presenceOnlineTitle": "{device}이(가) 다시 온라인 상태가 되었습니다",
@@ -546,7 +558,9 @@
       "usageSpikeTitle": "오늘 이미 평소의 {multiple}배를 사용했습니다",
       "usageSpikeConversation": "가장 많이 사용한 대화: “{title}”",
       "usageSpikeEstimate": "예상 금액이며 청구가 아닙니다. 구독을 사용 중이라면 이 금액을 내지 않습니다.",
-      "usageSpikeVolume": "금액이 아니라 AI가 읽고 쓴 글의 양으로 비교했습니다."
+      "usageSpikeVolume": "금액이 아니라 AI가 읽고 쓴 글의 양으로 비교했습니다.",
+      "replyCutNotice": "답변이 길이 제한에 도달해 중간에 잘렸습니다.",
+      "replyCutContinue": "마지막 답변을 잘린 부분부터 이어서 써 주세요. 이미 쓴 내용을 반복하거나 이미 한 작업을 다시 하지 마세요."
     },
     "th": {
       "presenceOnlineTitle": "{device} กลับมาออนไลน์อีกครั้ง",
@@ -597,7 +611,9 @@
       "usageSpikeTitle": "วันนี้คุณใช้ไปแล้ว {multiple} เท่าของปกติ",
       "usageSpikeConversation": "ที่ใช้มากที่สุด: “{title}”",
       "usageSpikeEstimate": "นี่เป็นค่าประมาณ ไม่ใช่การเรียกเก็บเงิน หากคุณใช้แบบสมัครสมาชิก คุณไม่ต้องจ่ายจำนวนนี้",
-      "usageSpikeVolume": "เทียบจากปริมาณข้อความที่ AI อ่านและเขียน ไม่ใช่จากจำนวนเงิน"
+      "usageSpikeVolume": "เทียบจากปริมาณข้อความที่ AI อ่านและเขียน ไม่ใช่จากจำนวนเงิน",
+      "replyCutNotice": "คำตอบถูกตัดเพราะยาวถึงขีดจำกัด",
+      "replyCutContinue": "เขียนคำตอบล่าสุดต่อจากจุดที่ถูกตัด อย่าเขียนซ้ำสิ่งที่เขียนไปแล้ว และอย่าทำการกระทำที่ทำไปแล้วซ้ำอีก"
     },
     "zh-Hans": {
       "presenceOnlineTitle": "{device} 已重新上线",
@@ -648,7 +664,9 @@
       "usageSpikeTitle": "今天你的用量已达平时的 {multiple} 倍",
       "usageSpikeConversation": "用量最多的对话：“{title}”。",
       "usageSpikeEstimate": "这是估算，不是收费。如果你使用订阅，则无需支付这笔金额。",
-      "usageSpikeVolume": "按 AI 读写的文字量比较，而不是按金额。"
+      "usageSpikeVolume": "按 AI 读写的文字量比较，而不是按金额。",
+      "replyCutNotice": "回答达到长度上限，被截断了。",
+      "replyCutContinue": "请从被截断的地方继续你的上一条回答。不要重复已经写过的内容，也不要重做已经完成的操作。"
     },
     "zh-Hant": {
       "presenceOnlineTitle": "{device} 已重新上線",
@@ -699,7 +717,9 @@
       "usageSpikeTitle": "今天你的用量已達平時的 {multiple} 倍",
       "usageSpikeConversation": "用量最多的對話：「{title}」。",
       "usageSpikeEstimate": "這是估算，不是收費。如果你使用訂閱，則不需支付這筆金額。",
-      "usageSpikeVolume": "依 AI 讀寫的文字量比較，而不是依金額。"
+      "usageSpikeVolume": "依 AI 讀寫的文字量比較，而不是依金額。",
+      "replyCutNotice": "回答達到長度上限，被截斷了。",
+      "replyCutContinue": "請從被截斷的地方繼續你的上一則回答。不要重複已經寫過的內容，也不要重做已經完成的操作。"
     },
     "pt-PT": {
       "presenceOnlineTitle": "{device} voltou a ficar online",
@@ -750,7 +770,9 @@
       "usageSpikeTitle": "Hoje já usou {multiple} vezes o seu normal",
       "usageSpikeConversation": "O que mais pesou: “{title}”.",
       "usageSpikeEstimate": "É uma estimativa, não uma cobrança. Se usa uma subscrição, não paga este valor.",
-      "usageSpikeVolume": "Comparado pela quantidade de texto que a IA leu e escreveu, não por dinheiro."
+      "usageSpikeVolume": "Comparado pela quantidade de texto que a IA leu e escreveu, não por dinheiro.",
+      "replyCutNotice": "A resposta foi cortada porque atingiu o limite de tamanho.",
+      "replyCutContinue": "Continua a tua última resposta a partir do ponto em que foi cortada. Não repitas o que já escreveste nem refaças nenhuma ação que já fizeste."
     },
     "es-AR": {
       "presenceOnlineTitle": "{device} volvió a estar en línea",
@@ -801,7 +823,9 @@
       "usageSpikeTitle": "Hoy ya usaste {multiple} veces lo normal en vos",
       "usageSpikeConversation": "Lo que más pesó: “{title}”.",
       "usageSpikeEstimate": "Es una estimación, no un cobro. Si usás una suscripción, no pagás este monto.",
-      "usageSpikeVolume": "Se compara por la cantidad de texto que la IA leyó y escribió, no por plata."
+      "usageSpikeVolume": "Se compara por la cantidad de texto que la IA leyó y escribió, no por plata.",
+      "replyCutNotice": "La respuesta se cortó porque llegó al límite de tamaño.",
+      "replyCutContinue": "Continuá tu última respuesta desde donde se cortó. No repitas lo que ya escribiste ni rehagas ninguna acción que ya hiciste."
     },
     "it": {
       "presenceOnlineTitle": "{device} è tornato online",
@@ -852,7 +876,9 @@
       "usageSpikeTitle": "Oggi hai già usato {multiple} volte il tuo normale",
       "usageSpikeConversation": "Ha pesato di più: “{title}”.",
       "usageSpikeEstimate": "È una stima, non un addebito. Se usi un abbonamento, non paghi questo importo.",
-      "usageSpikeVolume": "Confronto basato sulla quantità di testo letta e scritta dall’IA, non sul denaro."
+      "usageSpikeVolume": "Confronto basato sulla quantità di testo letta e scritta dall’IA, non sul denaro.",
+      "replyCutNotice": "La risposta è stata tagliata perché ha raggiunto il limite di lunghezza.",
+      "replyCutContinue": "Continua la tua ultima risposta dal punto in cui è stata tagliata. Non ripetere ciò che hai già scritto e non rifare azioni già eseguite."
     },
     "de": {
       "presenceOnlineTitle": "{device} ist wieder online",
@@ -903,7 +929,9 @@
       "usageSpikeTitle": "Heute hast du schon das {multiple}-Fache deiner normalen Nutzung erreicht",
       "usageSpikeConversation": "Am meisten verbraucht: „{title}“.",
       "usageSpikeEstimate": "Das ist eine Schätzung, keine Abbuchung. Mit einem Abo zahlst du diesen Betrag nicht.",
-      "usageSpikeVolume": "Verglichen wird die Textmenge, die die KI gelesen und geschrieben hat, nicht der Geldbetrag."
+      "usageSpikeVolume": "Verglichen wird die Textmenge, die die KI gelesen und geschrieben hat, nicht der Geldbetrag.",
+      "replyCutNotice": "Die Antwort wurde abgeschnitten, weil sie die Längengrenze erreicht hat.",
+      "replyCutContinue": "Setze deine letzte Antwort dort fort, wo sie abgeschnitten wurde. Wiederhole nicht, was du schon geschrieben hast, und führe keine bereits erledigte Aktion noch einmal aus."
     },
     "pl": {
       "presenceOnlineTitle": "{device} znów jest online",
@@ -954,7 +982,9 @@
       "usageSpikeTitle": "Dziś zużycie to już {multiple} razy tyle, co zwykle",
       "usageSpikeConversation": "Najwięcej zużyła rozmowa: „{title}”.",
       "usageSpikeEstimate": "To szacunek, a nie opłata. Jeśli korzystasz z subskrypcji, nie płacisz tej kwoty.",
-      "usageSpikeVolume": "Porównanie według ilości tekstu przeczytanego i napisanego przez AI, a nie według pieniędzy."
+      "usageSpikeVolume": "Porównanie według ilości tekstu przeczytanego i napisanego przez AI, a nie według pieniędzy.",
+      "replyCutNotice": "Odpowiedź została ucięta, bo osiągnęła limit długości.",
+      "replyCutContinue": "Kontynuuj ostatnią odpowiedź od miejsca, w którym została ucięta. Nie powtarzaj tego, co już zostało napisane, ani nie wykonuj ponownie żadnych wykonanych działań."
     },
     "ru": {
       "presenceOnlineTitle": "{device} снова в сети",
@@ -1005,7 +1035,9 @@
       "usageSpikeTitle": "Сегодня вы уже использовали больше обычного: ×{multiple}",
       "usageSpikeConversation": "Больше всего ушло на: «{title}».",
       "usageSpikeEstimate": "Это оценка, а не списание. Если у вас подписка, вы не платите эту сумму.",
-      "usageSpikeVolume": "Сравнение по объёму текста, который ИИ прочитал и написал, а не по деньгам."
+      "usageSpikeVolume": "Сравнение по объёму текста, который ИИ прочитал и написал, а не по деньгам.",
+      "replyCutNotice": "Ответ обрезан, потому что достиг предела длины.",
+      "replyCutContinue": "Продолжи свой последний ответ с того места, где он оборвался. Не повторяй уже написанное и не выполняй заново уже сделанные действия."
     },
     "uk": {
       "presenceOnlineTitle": "{device} знову в мережі",
@@ -1056,7 +1088,9 @@
       "usageSpikeTitle": "Сьогодні ви вже використали більше, ніж зазвичай: ×{multiple}",
       "usageSpikeConversation": "Найбільше пішло на: «{title}».",
       "usageSpikeEstimate": "Це оцінка, а не списання. Якщо у вас підписка, ви не платите цю суму.",
-      "usageSpikeVolume": "Порівняння за обсягом тексту, який ШІ прочитав і написав, а не за грошима."
+      "usageSpikeVolume": "Порівняння за обсягом тексту, який ШІ прочитав і написав, а не за грошима.",
+      "replyCutNotice": "Відповідь обрізано, бо вона досягла межі довжини.",
+      "replyCutContinue": "Продовж свою останню відповідь із місця, де вона обірвалася. Не повторюй уже написане й не виконуй знову вже зроблені дії."
     },
     "hi": {
       "presenceOnlineTitle": "{device} फिर से ऑनलाइन है",
@@ -1107,7 +1141,9 @@
       "usageSpikeTitle": "आज आप अपने सामान्य से {multiple} गुना इस्तेमाल कर चुके हैं",
       "usageSpikeConversation": "सबसे ज़्यादा इस्तेमाल: “{title}”।",
       "usageSpikeEstimate": "यह अनुमान है, कोई शुल्क नहीं। अगर आप सब्सक्रिप्शन इस्तेमाल करते हैं, तो आप यह रकम नहीं देते।",
-      "usageSpikeVolume": "तुलना AI के पढ़े और लिखे टेक्स्ट की मात्रा से है, पैसे से नहीं।"
+      "usageSpikeVolume": "तुलना AI के पढ़े और लिखे टेक्स्ट की मात्रा से है, पैसे से नहीं।",
+      "replyCutNotice": "जवाब लंबाई की सीमा तक पहुँच गया, इसलिए बीच में कट गया।",
+      "replyCutContinue": "अपना पिछला जवाब वहीं से जारी रखें जहाँ वह कटा था। जो लिख चुके हैं उसे न दोहराएँ और जो काम कर चुके हैं उसे फिर से न करें।"
     },
     "bn": {
       "presenceOnlineTitle": "{device} আবার অনলাইনে আছে",
@@ -1158,7 +1194,9 @@
       "usageSpikeTitle": "আজ আপনি ইতিমধ্যে আপনার স্বাভাবিকের {multiple} গুণ ব্যবহার করেছেন",
       "usageSpikeConversation": "সবচেয়ে বেশি ব্যবহার: “{title}”।",
       "usageSpikeEstimate": "এটি একটি অনুমান, কোনো চার্জ নয়। আপনি সাবস্ক্রিপশন ব্যবহার করলে এই টাকা দিতে হয় না।",
-      "usageSpikeVolume": "তুলনা করা হয়েছে AI কতটা লেখা পড়েছে ও লিখেছে তা দিয়ে, টাকা দিয়ে নয়।"
+      "usageSpikeVolume": "তুলনা করা হয়েছে AI কতটা লেখা পড়েছে ও লিখেছে তা দিয়ে, টাকা দিয়ে নয়।",
+      "replyCutNotice": "উত্তরটি দৈর্ঘ্যের সীমায় পৌঁছে মাঝপথে কেটে গেছে।",
+      "replyCutContinue": "আপনার শেষ উত্তরটি যেখানে কেটে গেছে সেখান থেকে চালিয়ে যান। যা লিখেছেন তা আবার লিখবেন না এবং যে কাজ করা হয়ে গেছে তা আবার করবেন না।"
     },
     "ur": {
       "presenceOnlineTitle": "{device} دوبارہ آن لائن ہے",
@@ -1209,7 +1247,9 @@
       "usageSpikeTitle": "آج آپ اپنے معمول سے {multiple} گنا استعمال کر چکے ہیں",
       "usageSpikeConversation": "سب سے زیادہ استعمال: “{title}”۔",
       "usageSpikeEstimate": "یہ اندازہ ہے، کوئی چارج نہیں۔ اگر آپ سبسکرپشن استعمال کرتے ہیں تو آپ یہ رقم ادا نہیں کرتے۔",
-      "usageSpikeVolume": "موازنہ اس متن کی مقدار سے ہے جو AI نے پڑھا اور لکھا، پیسوں سے نہیں۔"
+      "usageSpikeVolume": "موازنہ اس متن کی مقدار سے ہے جو AI نے پڑھا اور لکھا، پیسوں سے نہیں۔",
+      "replyCutNotice": "جواب لمبائی کی حد تک پہنچنے کی وجہ سے بیچ میں کٹ گیا۔",
+      "replyCutContinue": "اپنا پچھلا جواب وہیں سے جاری رکھیں جہاں وہ کٹا تھا۔ جو لکھ چکے ہیں اسے نہ دہرائیں اور جو کام کر چکے ہیں اسے دوبارہ نہ کریں۔"
     },
     "gn": {
       "presenceOnlineTitle": "{device} oĩ jey online",
@@ -1260,7 +1300,9 @@
       "usageSpikeTitle": "Ko árape reipurúma {multiple} jey pe reipurúva jepi",
       "usageSpikeConversation": "Oipuruvéva: “{title}”.",
       "usageSpikeEstimate": "Kóva peteĩ ñemoha’ãnga, ndaha’éi cobro. Reipurúramo suscripción, nderehepyme’ẽi ko monto.",
-      "usageSpikeVolume": "Oñembojoja mboy jehaipy IA omoñe’ẽ ha ohaíva rupive, ndaha’éi pirapire rupive."
+      "usageSpikeVolume": "Oñembojoja mboy jehaipy IA omoñe’ẽ ha ohaíva rupive, ndaha’éi pirapire rupive.",
+      "replyCutNotice": "Pe ñembohovái oñekytĩ ohupytýgui tuichakue rekopyahu.",
+      "replyCutContinue": "Emboguata ne ñembohovái paha oñekytĩ haguégui. Ani erejevy rehai pe rehaíma va’ekue ha ani rejapo jey pe rejapóma va’ekue."
     }
   }
 }

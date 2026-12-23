@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_folders_new">新しいフォルダ</string>
+    <string name="mexerica_folders_taken">この名前のフォルダはすでにここにあります。</string>
+    <string name="mexerica_folders_forbidden">ここにあるすべてを変更する権限がありません。</string>
+    <string name="mexerica_folders_invalid">この名前には使用できない文字が含まれています。</string>
+    <string name="mexerica_folders_delete_title">フォルダ「%1$s」を削除しますか？</string>
+    <string name="mexerica_folders_delete_body">中のファイルはゴミ箱に移動し、ドキュメントはアーカイブされます。どちらも復元できます。このフォルダから公開したページは Wiki から外れます。</string>
+    <string name="mexerica_folders_move_title">%1$s を移動</string>
+    <string name="mexerica_folders_move_here">ここに移動</string>
+</resources>

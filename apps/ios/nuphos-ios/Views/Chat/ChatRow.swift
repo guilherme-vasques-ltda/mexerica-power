@@ -128,7 +128,7 @@ extension ChatRow {
                     if let row = userRow(steer, id: "steering.\(id)", messageId: message.id) { body.append(row) }
                 }
             case .turnInterrupted(let p):
-                body.append(.hint(id: interruptedId(message.id, p.id), text: MexericaVoiceRefusal.text(code: p.code) ?? (p.reason == .cancelled ? String(localized: "Stopped.") : p.message), isError: p.reason != .cancelled))
+                body.append(.hint(id: interruptedId(message.id, p.id), text: MexericaVoiceRefusal.text(code: p.code) ?? (p.reason == .cancelled ? String(localized: "Stopped.") : p.message), isError: p.reason != .cancelled && !p.isCut))
             case .other(let v) where v["type"]?.stringValue == "memory-ingest":
                 let created = Int(v["memoriesCreated"]?.numberValue ?? 0), updated = Int(v["memoriesUpdated"]?.numberValue ?? 0)
                 guard created + updated > 0 else { continue }
@@ -258,7 +258,7 @@ extension ChatRow {
     /// desktop: the headline, the error and when it happened.
     static func failureReport(rowId: String, in messages: [ChatMessage]) -> String? {
         for message in messages.reversed() {
-            for case .turnInterrupted(let p) in message.parts where p.reason != .cancelled && interruptedId(message.id, p.id) == rowId {
+            for case .turnInterrupted(let p) in message.parts where p.reason != .cancelled && !p.isCut && interruptedId(message.id, p.id) == rowId {
                 return [p.reason == .timeout ? String(localized: "Turn timed out.") : String(localized: "Turn failed."), p.message, p.createdAt].joined(separator: "\n")
             }
         }
@@ -269,12 +269,18 @@ extension ChatRow {
     /// resend, as on the desktop. A stopped turn is not offered, nor a prompt
     /// with files (resending only its text would ask something else), nor a
     /// teammate's prompt in a shared chat.
-    static func failedTurn(in messages: [ChatMessage], userId: String?, foreignChat: Bool) -> (rowId: String, prompt: String)? {
+    /// A reply cut at its length limit continues instead, with the server's own message, so
+    /// nothing already done runs again (MEP-1781).
+    static func failedTurn(in messages: [ChatMessage], userId: String?, foreignChat: Bool) -> (rowId: String, prompt: String, continues: Bool)? {
         guard messages.count >= 2, let reply = messages.last, reply.role == .assistant else { return nil }
         let asked = messages[messages.count - 2]
         guard let p = reply.parts.reversed().lazy.compactMap({ part -> ChatPart.TurnInterruptedPart? in
             if case .turnInterrupted(let p) = part { return p }; return nil
-        }).first, p.reason != .cancelled, asked.role == .user, asked.event == nil,
+        }).first else { return nil }
+        if p.isCut {
+            return p.continueWith.map { (interruptedId(reply.id, p.id), $0, true) }
+        }
+        guard p.reason != .cancelled, asked.role == .user, asked.event == nil,
               MexericaVoiceRefusal.text(code: p.code) == nil else { return nil }
         if let senderId = asked.metadata?["sender"]?["id"]?.stringValue {
             guard senderId == userId else { return nil }
@@ -285,6 +291,6 @@ extension ChatRow {
             texts.append(t.text)
         }
         let prompt = texts.joined().trimmingCharacters(in: .whitespacesAndNewlines)
-        return prompt.isEmpty ? nil : (interruptedId(reply.id, p.id), prompt)
+        return prompt.isEmpty ? nil : (interruptedId(reply.id, p.id), prompt, false)
     }
 }
