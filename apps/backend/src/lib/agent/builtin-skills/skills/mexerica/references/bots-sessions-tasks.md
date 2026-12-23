@@ -58,7 +58,9 @@ In a job, if 30 seconds pass after you send and the AI has shown nothing yet (no
 - **Stop and switch AI** stops that reply, puts your message and its files back in the box and opens the model picker. Choose another one and send when you are ready. Nothing is sent again by itself. Anything you had started writing stays below your message. If the AI starts answering at that very moment, the reply keeps going and your message stays sent.
 - **Keep waiting** closes the notice for that reply.
 
-**Stop and switch AI** only shows for a message you sent from this window that can be given back whole, where you can change the model: not for a message that quotes another one or asks for a subtask model, and not after reloading the app. Someone who can only read the job sees the notice without buttons. It does not show while a question or approval is waiting, a message is queued, the request is being retried, or in runs started by an automation. Bot chats, phones, the CLI and the Chrome extension do not have it yet.
+**Stop and switch AI** only shows for a message you sent from this window that can be given back whole, where you can change the model: not for a message that quotes another one or asks for a subtask model, and not after reloading the app. Someone who can only read the job sees the notice without buttons. It does not show while a question or approval is waiting, a message is queued, the request is being retried, or in runs started by an automation. Phones, the CLI and the Chrome extension do not have it yet.
+
+In a chat with a Bot, the same notice appears under the **Thinking…** line, 30 seconds after your message, if no Bot answering it has shown anything or posted. It has only **Keep waiting**: a message sent in a chat cannot be taken back, so there is no stop button there. Several Bots share one notice, and someone who can only read the chat sees it without the button.
 
 ## Topics with the same Bot (Desktop)
 
