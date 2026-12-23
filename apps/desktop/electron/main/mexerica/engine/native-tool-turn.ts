@@ -34,10 +34,13 @@ export type NativeToolAdapter = Readonly<{
         Pick<Turn, 'prompt' | 'systemPrompt' | 'text' | 'history' | 'postedText' | 'selectedVideo'>
       >
       signal: AbortSignal
+      /** Told when the text it sent is all the model wrote before its output limit. */
+      cut?: () => void
     }>,
   ) => Promise<void>
 }>
 
+/** Resolves to whether the model cut the reply at its output limit. */
 export async function runNativeToolTurn(
   adapter: NativeToolAdapter,
   launch: Readonly<{
@@ -89,6 +92,8 @@ export async function runNativeToolTurn(
     adapter.resume,
   )
 
+  let cut = false
+
   await adapter.run({
     connection: {
       model: launch.model,
@@ -110,7 +115,12 @@ export async function runNativeToolTurn(
       ...(turn.selectedVideo && { selectedVideo: turn.selectedVideo }),
     },
     signal: launch.signal,
+    cut: () => {
+      cut = true
+    },
   })
 
   if (!current()) throw new Error('Tool exchange rejected')
+
+  return cut
 }

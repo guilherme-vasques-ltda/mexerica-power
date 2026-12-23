@@ -7,7 +7,10 @@ import { t } from '../../i18n'
 import { showBotTrigger } from '../../lib/botDetailsPanel'
 import { useClockPresentation } from '../../mexerica/clock-format/preference'
 import { readableRefText } from '../../mexerica/entity-refs/text'
+import { replyMarkItems } from '../../mexerica/mark-unread/actions'
+import { UnreadFromHere } from '../../mexerica/mark-unread/UnreadFromHere'
 import { PassedTurnLine } from '../../mexerica/guest-bot/GuestBot'
+import { guestFailureRows } from '../../mexerica/guest-bot/guestFailure'
 import { passedTurnAt } from '../../mexerica/guest-bot/passedTurn'
 import { useTakeHome } from '../../mexerica/notebooks/useTakeHome'
 import { useChannelLocalVideo } from '../../mexerica/video-attachments/useChannelLocalVideo'
@@ -41,11 +44,8 @@ import type { PostMenu } from './postMenu'
 import type { MouseEvent as ReactMouseEvent, ReactNode } from 'react'
 
 /** Who posted: the sender's id, so consecutive posts from one sender form a run. */
-function senderOf(message: AgentPersistedMessage): string | undefined {
-  const metadata = parseMessageMetadata(message.metadata)
-
-  return metadata?.sender.id
-}
+const senderOf = (message: AgentPersistedMessage) =>
+  parseMessageMetadata(message.metadata)?.sender.id
 
 /** A line from the chat itself: its loop guard paused agents. */
 function Notice({ event }: { event: AgentTimelineEvent }) {
@@ -194,7 +194,6 @@ export function ChannelMessages({
     ? postMenuItems({ ...menu, takeHome: takeHome(menu.messageId) }, onReply)
     : []
   const { from, showEarlier } = useRecentPosts(messages, channelId)
-  const canReply = Boolean(onReply)
   const handleReply = useStableCallback((message: AgentPersistedMessage) => {
     const reply = replyTo(message)
 
@@ -209,6 +208,7 @@ export function ChannelMessages({
         x: event.clientX,
         y: event.clientY,
         messageId: message.id,
+        marking: replyMarkItems(channelId, message.id, senderOf(message) === viewerId),
         selection,
         text: readableRefText(textOf(message)),
         ...(reply ? { reply } : {}),
@@ -235,6 +235,7 @@ export function ChannelMessages({
                 {timeGapLabel(at)}
               </div>
             )}
+            <UnreadFromHere sessionId={channelId} messageId={message.id} />
             <PassedTurnLine bot={passedTurnAt(messages, i)} />
             <div style={isLast ? undefined : DEFERRED_MESSAGE_STYLE}>
               <ChannelMessage
@@ -248,7 +249,7 @@ export function ChannelMessages({
                 onOpenBot={onOpenBot}
                 answeredInInbox={endsInboxAnswer(messages, i)}
                 onMenu={handleMenu}
-                onReply={canReply ? handleReply : undefined}
+                onReply={onReply ? handleReply : undefined}
               />
               {localVideo(message.id, senderOf(message))}
             </div>
@@ -264,6 +265,7 @@ export function ChannelMessages({
         key: `event-${event.kind}-${event.at}`,
         node: <Notice event={event} />,
       })),
+    ...guestFailureRows(events, agents),
     ...extraRows,
   ].sort((a, b) => a.at - b.at)
 

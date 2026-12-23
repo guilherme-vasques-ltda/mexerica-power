@@ -126,16 +126,17 @@ export async function prompt({
     if (fields(params._meta)['ai.nuphos/acknowledgePrompt'] === true)
       notify('_openab/session/prompt_accepted', { sessionId, requestId })
     pushState()
-    const { coverage, usage: turnUsage } = await host.turn(instanceId, {
+    const ended = await host.turn(instanceId, {
       ...turn.request,
       text,
       onModelCall: (call) => {
         modelCalls.push(call)
       },
     })
+    const { coverage } = ended
 
-    usage = turnUsage
-    stopReason = 'end_turn'
+    usage = ended.usage
+    stopReason = ended.cut ? 'max_tokens' : 'end_turn'
     const result = finish(stopReason)
 
     return coverage

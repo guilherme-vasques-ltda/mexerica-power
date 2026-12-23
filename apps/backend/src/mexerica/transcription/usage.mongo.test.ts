@@ -128,10 +128,23 @@ describe.skipIf(!mongoEnabled)('managed transcription minutes with MongoDB', () 
     expect(ledger.map((entry) => entry.minutes)).toEqual([4])
     expect(await monthUsage(person, settings, now)).toEqual({
       month: '2026-12',
-      usedMinutes: 14,
+      usedMinutes: 16,
       reservedMinutes: 0,
       limitMinutes: 20,
     })
+  })
+
+  test('a file longer than it declared takes the room of its real length', async () => {
+    const person = `p4_${run}`
+    const short = job(1, person)
+
+    expect(await reserveMinutes(short, settings, now)).toBe(true)
+    await settleMinutes(short, 9 * 60, settings, now)
+    expect(await usage(person)).toMatchObject({ minutes: 1, absorbed: 8, reserved: 0 })
+    expect(await transcriptionLedger().countDocuments({ userId: person })).toBe(0)
+    expect(await monthUsage(person, settings, now)).toMatchObject({ usedMinutes: 9 })
+    expect(await reserveMinutes(job(61, person), settings, now)).toBe(false)
+    expect(await reserveMinutes(job(60, person), settings, now)).toBe(true)
   })
 
   test('minutes settled by a server that stopped before the ledger reach it once', async () => {

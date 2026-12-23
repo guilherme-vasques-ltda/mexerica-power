@@ -278,6 +278,18 @@ describe('turn notifier', () => {
     expect(sent[0]?.payload).toMatchObject({ aps: { alert: { body: 'Provider failed' } } })
   })
 
+  test('an automation run with no news sends nothing, but its failure does', async () => {
+    const noNews = 'Olhei os pedidos: nenhum novo.'
+
+    await notifier().runEnded(run({ noNews }))
+    expect(sent).toEqual([])
+
+    await notifier().runEnded(
+      run({ noNews, frames: [frame({ type: 'error', errorText: 'Provider failed' })] }),
+    )
+    expect(sent[0]?.payload).toMatchObject({ aps: { alert: { body: 'Provider failed' } } })
+  })
+
   test('announces a plan proposed during the turn', async () => {
     planNumber = 7
     await notifier().runEnded(run())

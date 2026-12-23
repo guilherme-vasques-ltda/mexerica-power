@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test'
 
 import { usableReplies } from './filter'
-import { replyPrompt } from './prompt'
+import { REPLY_SYSTEM_PROMPT, replyPrompt } from './prompt'
 
 const from = (...replies: unknown[]) => usableReplies(JSON.stringify(replies))
 
@@ -82,6 +82,22 @@ test('drops repeats and what the chat already says', () => {
       'Mostre o custo!',
     ]),
   ).toEqual(['Qual o prazo?'])
+})
+
+test('drops a date, a time or an amount the chat never said', () => {
+  const said = ['O plano B custa R$ 40 e a reunião é às 15h.', 'Falta o endereço.']
+
+  expect(
+    usableReplies(
+      JSON.stringify([
+        'O endereço é na Rua da Paz, 20',
+        'Pode ser às 10h?',
+        'O que inclui o de R$ 40?',
+      ]),
+      said,
+    ),
+  ).toEqual(['O que inclui o de R$ 40?'])
+  expect(REPLY_SYSTEM_PROMPT).toContain('Never make up or assume an address, date, time, amount')
 })
 
 test('the AI reads six short messages as data, with secrets hidden before the cut', () => {

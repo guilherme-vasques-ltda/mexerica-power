@@ -272,8 +272,8 @@ export const cloudOpsApi = {
     ipcRenderer.invoke('agent:setConversationWatched', sessionId, watching, teamId),
   agentUnlinkConversationParent: (sessionId: string, teamId?: string) =>
     ipcRenderer.invoke('agent:unlinkConversationParent', sessionId, teamId),
-  agentMarkConversationRead: (sessionId: string, seq: number, teamId?: string) =>
-    ipcRenderer.invoke('agent:markConversationRead', sessionId, seq, teamId),
+  agentMarkConversationRead: (...args: [string, number, teamId?: string, markVersion?: number]) =>
+    ipcRenderer.invoke('agent:markConversationRead', ...args),
   agentCancelRuntime: (sessionId: string, teamId?: string) =>
     ipcRenderer.invoke('agent:cancelRuntime', sessionId, teamId),
   agentRetractMessage: (sessionId: string, messageId: string, teamId?: string) =>

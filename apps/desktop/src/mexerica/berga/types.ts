@@ -207,7 +207,7 @@ export type ProposalAnswer = { sessionId?: string; requestId?: string }
 
 /**
  * A Task that failed, a routine or automatic checks the server paused, or a workflow waiting for
- * approval. A repair is approved on its card, where the change is shown.
+ * approval or for a choice after a failed step. A repair is approved on its card, where the change is shown.
  */
 export type BergaAttentionItem = {
   key: string
@@ -219,6 +219,7 @@ export type BergaAttentionItem = {
     | 'autopilot_review'
     | 'workflow_waiting'
     | 'workflow_repair'
+    | 'workflow_failed'
   title: string
   /** Unread notices behind an automatic-check pause. */
   unread?: number
