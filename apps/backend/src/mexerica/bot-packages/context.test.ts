@@ -50,6 +50,12 @@ describe('what the Bot is told', () => {
   })
 })
 
+test('a package that cannot be read does not stop the turn', async () => {
+  const broken = { ...deps, source: () => Promise.reject(new Error('down')) }
+
+  expect(await packageBlock({ ...at, guest: false }, broken)).toBe('')
+})
+
 describe('a command', () => {
   test('becomes its prompt before the agent sees it', async () => {
     expect(await withPackageCommand('/reply where is my cake?', at, deps)).toBe(
