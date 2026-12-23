@@ -65,6 +65,18 @@ export function questionPart(question: ReplyQuestion): ToolPart {
 }
 
 /**
+ * Mexerica (MEP-1782): a stored card keeps the question as it was first asked. Once the Bot changed
+ * it, the card shows the open request instead: what the person reads is what their answer is for.
+ */
+export function currentQuestion(part: ToolPart, open: readonly ReplyQuestion[] | undefined) {
+  const asked = open && matchInputRequest(cardRef(part), open)
+
+  if (!asked?.revision || !part.input || typeof part.input !== 'object') return part
+
+  return { ...part, input: { ...part.input, ...(questionPart(asked).input as object) } }
+}
+
+/**
  * The conversation's open questions that no stored step already shows as a card.
  * A question stays open until it is answered, so its card is drawn from the
  * request record — the same source the Inbox reads — whatever the runtime did or

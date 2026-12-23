@@ -45,6 +45,7 @@ export async function clearConversationPreviewTurn(
         'claudeCodePreviewContext.pluginWake': '',
         'claudeCodePreviewContext.activeScheduledTriggerId': '',
         'claudeCodePreviewContext.newsTurn': '',
+        'claudeCodePreviewContext.runStopPoints': '',
         pendingUnsignedSteers: '',
         ...(options?.preserveHandoff
           ? {
