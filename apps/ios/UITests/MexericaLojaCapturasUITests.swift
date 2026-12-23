@@ -17,89 +17,136 @@ final class MexericaLojaCapturasUITests: XCTestCase {
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
     }
 
-    func test01Bots() {
-        launch(["-page", "chats"])
-        shot("01-bots", after: text("Bling Pedidos"))
+    func test01Bots() throws {
+        try launch(["-page", "chats"])
+        shot("01-bots", after: text("Pedidos"))
     }
 
-    func test03Berga() {
-        launch(["-page", "chats"])
-        let row = app.buttons["berga.row"]
-        XCTAssertTrue(row.waitForExistence(timeout: 20), "Berga is not on the Bots list")
-        row.tap()
+    func test02Conversation() throws {
+        try launch(["-open-links", "https://web.mexerica.app/teams/\(Self.team)/agent/chat-financeiro"])
+        shot("02-conversa", after: text("O saldo do dia"))
+    }
+
+    func test03Berga() throws {
+        try launch(["-open-links", "https://web.mexerica.app/teams/\(Self.team)/agent/berga-chat"])
         shot("03-berga", after: text("O resumo de hoje"))
     }
 
-    func test04Tasks() {
-        launch(["-page", "agent", "-nuphos.agent.foldedThreads", "{}"])
-        shot("04-tarefas", after: text("Planejar a promoção de Natal"))
+    func test04Inbox() throws {
+        try launch(["-page", "inbox"])
+        shot("04-caixa-de-entrada", after: text("Posso cancelar o pedido 4821?"))
     }
 
-    func test05Task() {
-        launch(["-open-links", "https://web.mexerica.app/teams/\(Self.team)/agent/t3"])
-        shot("05-conversa", after: text("Novembro fechou com 412 pedidos"))
+    func test05Jobs() throws {
+        try launch(["-page", "agent", "-nuphos.agent.foldedThreads", "{}"])
+        shot("05-trabalhos", after: text("Atualizar preços da loja"))
     }
 
-    func test06Bot() {
-        launch(["-open-links", "https://web.mexerica.app/teams/\(Self.team)/agent/chat-financeiro"])
-        shot("06-bot", after: text("O saldo do dia"))
+    func test06Tower() throws {
+        try launch(["-page", "chats"])
+        XCTAssertTrue(app.accountEntry.waitForExistence(timeout: 25), "No way to the areas")
+        app.accountEntry.tap()
+        let tower = app.buttons["Torre de controle"].firstMatch
+        XCTAssertTrue(tower.waitForExistence(timeout: 10), "No Control Tower")
+        tower.tap()
+        shot("06-torre", after: text("Repassar para Estoque"))
     }
 
-    func test07Approval() {
-        launch(["-page", "inbox"])
-        let question = app.descendants(matching: .any).matching(identifier: "inbox.row").firstMatch
-        shot("07-caixa-de-entrada", after: question)
-        guard question.exists else { return }
-        question.tap()
-        shot("08-aprovacao", after: app.buttons["Cancelar o 4821"])
+    func test07Report() throws {
+        try launch(["-open-links", "https://web.mexerica.app/teams/\(Self.team)/agent/t3"])
+        shot("07-relatorio", after: text("Novembro fechou com 412 pedidos"))
     }
 
-    func test09Voice() {
-        launch(["-page", "chats", "-preview-saved-account"])
-        // The iPad's account sheet lists Voice itself; the iPhone's keeps it under Settings.
-        for names in [["Account", "Conta", "Areas", "Áreas"], ["Settings", "Ajustes"]] {
-            let button = app.buttons.matching(NSPredicate(format: "label IN %@", names)).firstMatch
-            if button.waitForExistence(timeout: 8) { button.tap() }
-        }
-        let voice = app.buttons.matching(NSPredicate(format: "label IN %@", ["Voice", "Voz"])).firstMatch
-        guard reach(voice) else { return shot("09-voz", after: voice) }
-        voice.tap()
-        shot("09-voz", after: text("Ditado (microfone)"))
-        let drive = text("Antes de dirigir")
-        if reach(drive) {
-            app.swipeUp(velocity: .slow)
-            shot("10-antes-de-dirigir", after: drive)
-        }
-    }
-
-    private func launch(_ arguments: [String]) {
+    private func launch(_ arguments: [String]) throws {
         let fixture = URL(filePath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
             .appending(path: "tests/fixtures/mexerica-home-responses.json")
+        let live = URL.temporaryDirectory.appending(path: "loja-\(UUID()).json")
+        try shop(from: fixture).write(to: live)
+        addTeardownBlock { try? FileManager.default.removeItem(at: live) }
         app = XCUIApplication()
         app.launchArguments = ["-AppleLanguages", "(pt-BR)", "-AppleLocale", "pt_BR", "-previewUserName", "Ana Souza",
-                               "-preview-home", "-preview-no-push", "-no-animations"] + arguments
-        app.launchEnvironment = ["NUPHOS_PREVIEW_RESPONSES": fixture.path]
+                               "-preview-home", "-preview-no-push", "-no-animations", "-mexerica.home.sectionsHintDismissed", "YES"] + arguments
+        app.launchEnvironment = ["NUPHOS_PREVIEW_RESPONSES": live.path]
         app.launch()
     }
 
-    private func text(_ part: String) -> XCUIElement {
-        app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", part)).firstMatch
+    /// The fixture as a shop at work this morning: neutral names, a function on each Bot, two pins,
+    /// two projects, and every job's state known.
+    private func shop(from fixture: URL) throws -> Data {
+        var source = try String(contentsOf: fixture, encoding: .utf8)
+        for (old, new) in ["Bling Pedidos": "Pedidos", "Titatinos": "Agenda", "Suporte Clientes": "Atendimento"] {
+            source = source.replacingOccurrences(of: old, with: new)
+        }
+        source = try today(source)
+        var all = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(source.utf8)) as? [String: Any])
+        let roles = ["bling": "feirinha", "titatinos": "amazoja", "estoque": "feirante", "redatora": "lancafruta",
+                     "financeiro": "tesourango", "suporte": "gentileza"]
+        let jobs: [String: (project: String?, parent: String?)] = ["t1": ("loja", "financeiro"), "t2": ("loja", nil), "t3": ("loja", nil), "t4": ("blog", nil), "t5": ("blog", nil)]
+        func edit(_ key: String, _ change: (inout [String: Any]) -> Void) throws {
+            var response = try XCTUnwrap(all[key] as? [String: Any])
+            var body = try XCTUnwrap(response["body"] as? [String: Any])
+            var rows = try XCTUnwrap(body["conversations"] as? [[String: Any]])
+            for i in rows.indices { change(&rows[i]) }
+            body["conversations"] = rows
+            response["body"] = body
+            all[key] = response
+        }
+        try edit("GET /agent/conversations") { row in
+            guard let id = row["sessionId"] as? String else { return }
+            var state: [String: Any] = ["schemaVersion": 2, "epoch": "loja", "revision": 1, "state": "idle", "phase": "idle"]
+            if ["t2", "estoque"].contains(id) {
+                state["state"] = "active"
+                state["phase"] = "working"
+                state["label"] = "Trabalhando…"
+            }
+            if id == "estoque" { state["channelIds"] = ["chat-estoque"] }
+            row["runtimeState"] = state
+            if let role = roles[id] { row["avatar"] = role }
+            if let job = jobs[id] {
+                row["mexericaProjectId"] = job.project
+                row["parentSessionId"] = job.parent
+            }
+        }
+        try edit("GET /agent/conversations?kind=channel") { row in
+            if row["sessionId"] as? String == "chat-suporte" { row["readSeq"] = 9 }
+        }
+        let path = "/teams/\(Self.team)"
+        all["GET \(path)/favorites"] = ["status": 200, "body": ["revision": 1, "entries": [
+            ["label": "Pedidos", "href": "\(path)/agent/chat-bling"], ["label": "Estoque", "href": "\(path)/agent/chat-estoque"]]]]
+        let projects: [[String: Any]] = [("blog", "Blog da loja"), ("loja", "Loja virtual")].map { id, name in
+            ["id": id, "name": name, "folder": "Mexerica/\(id)", "repos": [[String: String]](), "instructions": "", "visibility": "team",
+             "memberIds": [String](), "createdBy": "ana", "canEdit": true, "revision": 1]
+        }
+        all["GET \(path)/mexerica-projects/capabilities"] = ["status": 200, "body": ["projects": 1, "botProjects": 1]]
+        all["GET \(path)/mexerica-projects"] = ["status": 200, "body": ["projects": projects]]
+        return try JSONSerialization.data(withJSONObject: all)
     }
 
-    private func reach(_ element: XCUIElement) -> Bool {
-        for _ in 0..<12 {
-            if element.waitForExistence(timeout: 3), element.isHittable { return true }
-            app.swipeUp()
+    /// Moves every moment of the fixture by whole days and to before 9:41, so its last day is today.
+    private func today(_ source: String) throws -> String {
+        let format = ISO8601DateFormatter()
+        let last = try XCTUnwrap(format.date(from: "2026-12-11T13:00:00Z"))
+        let end = try XCTUnwrap(Calendar.current.date(bySettingHour: 9, minute: 32, second: 0, of: .now))
+        let shift = end.timeIntervalSince(last)
+        let moment = try NSRegularExpression(pattern: #"20\d\d-\d\d-\d\dT\d\d:\d\d:\d\d(\.\d+)?Z"#)
+        var result = source
+        for match in moment.matches(in: source, range: NSRange(source.startIndex..., in: source)).reversed() {
+            guard let range = Range(match.range, in: result), let date = format.date(from: String(result[range].prefix(19)) + "Z") else { continue }
+            result.replaceSubrange(range, with: format.string(from: date.addingTimeInterval(shift)))
         }
-        return false
+        return result
+    }
+
+    private func text(_ part: String) -> XCUIElement {
+        app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", part)).firstMatch
     }
 
     /// Saves the screen once `element` shows. Without it the screen is saved all the same, beside what
     /// was on it, so a run tells what went wrong.
     private func shot(_ name: String, after element: XCUIElement) {
-        let shown = element.waitForExistence(timeout: 20)
+        let shown = element.waitForExistence(timeout: 25)
         XCTAssertTrue(shown, "\(name): the screen did not show what it should")
-        RunLoop.current.run(until: Date().addingTimeInterval(1.5))
+        RunLoop.current.run(until: Date().addingTimeInterval(2.5))
         try? XCUIScreen.main.screenshot().pngRepresentation.write(to: folder.appending(path: "\(name).png"))
         if !shown { try? app.debugDescription.write(to: folder.appending(path: "\(name).txt"), atomically: true, encoding: .utf8) }
     }
