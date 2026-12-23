@@ -63,6 +63,7 @@ async function eventually(check: () => Promise<void> | void) {
 /** What each turn gave its agent. */
 const given: string[][] = []
 let locked = false
+
 type Step = 'none' | 'stops-before' | 'fails-before'
 let step: Step = 'none'
 
