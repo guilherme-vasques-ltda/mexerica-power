@@ -9980,6 +9980,7 @@
   "The connection renews by itself while Dots uses it. Unused, it ends on {time}.": "Dots가 사용하는 동안 연결은 자동으로 갱신돼요. 사용하지 않으면 {time}에 끝나요.",
   "The connection renews by itself while Grok uses it. Unused, it ends on {time}.": "Grok이 사용하는 동안 연결은 자동으로 갱신됩니다. 사용하지 않으면 {time}에 끝납니다.",
   "The connection renews by itself while Muse uses it. Unused, it ends on {time}.": "Muse가 사용하는 동안 연결은 자동으로 갱신돼요. 사용하지 않으면 {time}에 끝나요.",
+  "The connection to the voice service was lost and could not be restored. Call again.": "음성 서비스와의 연결이 끊겨 복구하지 못했습니다. 다시 전화하세요.",
   "The connection to the server dropped.": "서버 연결이 끊어졌습니다.",
   "The connection was cancelled.": "연결이 취소되었습니다.",
   "The conversation already moved, but its files did not go along.": "대화는 이미 이동했지만 파일은 함께 이동하지 않았습니다.",

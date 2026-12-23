@@ -2,7 +2,7 @@ import { fixedText } from './redact'
 
 import type { EndReason, ServerMessage } from './protocol'
 import type { Redacted } from './redact'
-import type { CallWatch, UpstreamEvent } from './upstream/types'
+import type { CallWatch, UpstreamCloseReason, UpstreamEvent } from './upstream/types'
 
 /**
  * How a call ends on the server's own clock when nobody ends it: silence, said out loud before it
@@ -42,6 +42,19 @@ export function warning(reason: EndReason, inSeconds: number): Redacted | undefi
     : undefined
 }
 
+/** How a provider's error and its session's close end the call. */
+export const FAILURES: Record<string, EndReason | undefined> = {
+  voice_provider_limited: 'busy',
+  voice_key_invalid: 'key',
+}
+export const CLOSED: Record<UpstreamCloseReason, EndReason | undefined> = {
+  client: 'provider',
+  provider: undefined,
+  dropped: 'dropped',
+  expired: 'connection',
+  lost: 'lost',
+}
+
 export type SilenceOptions = {
   /** Silence before the call ends, the warning included. */
   seconds: number
@@ -73,6 +86,8 @@ export class SilenceClock implements CallWatch {
 
   upstream(event: UpstreamEvent, seq: number) {
     if (event.type === 'transcript' && event.speaker === 'person' && event.text.trim()) this.heard()
+    // Whoever spoke while the session was reopening was not heard: the silence starts again.
+    else if (event.type === 'resumed') this.heard()
     else if (event.type === 'audio') {
       this.seq = seq
       this.audioAt = this.options.now()
@@ -182,6 +197,32 @@ export function afterGoodbye(
   }
 
   clock.after(GOODBYE_POLL_MS, poll)
+}
+
+/** Runs again this long after each run is over, on the call's clock; the returned stop ends it. */
+export function repeating(
+  clock: { after: (ms: number, run: () => void) => () => void },
+  ms: number,
+  run: () => Promise<void>,
+) {
+  let over = false
+  let cancel = () => {}
+  const wait = () => {
+    cancel = clock.after(ms, () => {
+      void run()
+        .catch(() => undefined)
+        .finally(() => {
+          if (!over) wait()
+        })
+    })
+  }
+
+  wait()
+
+  return () => {
+    over = true
+    cancel()
+  }
 }
 
 /** A turn a call started that takes this long is told as still running, then again at each repeat. */

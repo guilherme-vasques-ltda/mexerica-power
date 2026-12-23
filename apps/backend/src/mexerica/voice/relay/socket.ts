@@ -7,7 +7,7 @@ import { consentVersionHeader } from '@/lib/identity/ai-consent'
 import { voiceCapabilities } from '../capabilities'
 import { holdLiveCall } from '../live-calls'
 import { listRealtimeModels } from '../realtime'
-import { livePace, withDelivery } from '../voice-tuning'
+import { livePace } from '../voice-tuning'
 
 import { botCallSettings } from './bot-call-settings'
 import { RelayCall } from './call'
@@ -18,6 +18,7 @@ import { mountGeminiTerms, requireGeminiTerms } from './gemini-terms'
 import { RelaySlots } from './limits'
 import { LiveOperator } from './operator'
 import { appSocket } from './app-socket'
+import { startOpenAICall } from './openai-call'
 import { whoSpeaks } from './persona'
 import { RELAY_AUDIO, RELAY_PROTOCOL, RELAY_RATE } from './protocol'
 import { asPersonOf, defaultRelayDeps, watchSignIn } from './relay-deps'
@@ -26,13 +27,11 @@ import {
   endReasonOf,
   geminiOperatorInstructions,
   instructions,
-  operatorInstructions,
   relayProvider,
   relayProviderGate,
 } from './requests'
 import { openAIRouter, voiceRouter } from './router'
 import { startGeminiLive } from './upstream/gemini-live'
-import { startOpenAILive } from './upstream/openai-live'
 
 import type { VoiceProvider } from '../capabilities'
 import type { VoiceRouteDeps } from '../routes'
@@ -236,13 +235,16 @@ export function mountRelayRoutes(
             open: deps.openProviderSocket,
             signal,
           }).then(attach)
-        : startOpenAILive({
+        : startOpenAICall({
+            ticket,
             key,
-            model: ticket.model,
-            voice: ticket.voice,
-            instructions: withDelivery(operatorInstructions(ticket.language, who), ticket.delivery),
-            onEvent,
+            who,
             open: deps.openProviderSocket,
+            pace: () => call?.paceInUse,
+            allowed,
+            refuse: () => call?.end('consent'),
+            check,
+            onEvent,
             signal,
           }).then(attach)
     }

@@ -24,6 +24,7 @@ export function endingText(reason: EndReason | 'other', seconds: number) {
     case 'busy':
     case 'protocol':
     case 'consent':
+    case 'lost':
     case 'other':
     default:
       return t('The call ends in {seconds} s.', { seconds })
@@ -57,6 +58,10 @@ export function endedText(reason: CallEnd) {
       return t('The call ended because AI sharing or access to this account changed.')
     case 'connection':
       return t('The voice connection reached its time limit. Call again.')
+    case 'lost':
+      return t(
+        'The connection to the voice service was lost and could not be restored. Call again.',
+      )
     case 'microphone':
       return t('Could not open the microphone. Allow the app to use it in your system settings.')
     case 'other':

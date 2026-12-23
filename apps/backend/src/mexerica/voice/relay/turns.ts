@@ -215,6 +215,25 @@ export class TurnLedger {
     this.forget()
   }
 
+  /**
+   * The provider session was lost: the next one's word times start from zero, and no card counts as
+   * announced. Answers whether the person was cut in the middle of saying something.
+   */
+  restart() {
+    const cut = this.pieces.length > 0
+
+    this.reset()
+    this.sentMs = 0
+    this.marks = []
+
+    return cut
+  }
+
+  /** Whether the operator said anything back to this utterance. */
+  answered(utterance: Utterance) {
+    return this.operatorAudioAt > utterance.endedAt - SETTLE_MAX_MS
+  }
+
   private overTalk(from: number, to: number) {
     return this.talks.some((talk) => from <= talk.to && to >= talk.from)
   }

@@ -1,13 +1,15 @@
 import { bareAnswer, holder, verdictOf } from './consent'
-import { afterGoodbye, whileWorking } from './ending'
+import { afterGoodbye, repeating, whileWorking } from './ending'
 import { forProvider } from './redact'
-import { SETTLE_MAX_MS, TurnLedger, systemClock } from './turns'
+import { TurnLedger, systemClock } from './turns'
+import { answersCard, backNote } from './operator-options'
+import { VoiceNotes } from './voice-notes'
 import { SAID, UPDATE_PREFIX, answerNote, askNote, botStatus, screenNote, sentNote } from './words'
 
 import type { Ask } from './asks'
-import type { ChatBridge } from './chat'
+import type { Card, OperatorOptions } from './operator-options'
 import type { Redacted } from './redact'
-import type { Judged, Proposal, Router } from './router'
+import type { Judged, Proposal } from './router'
 import type { Clock, Utterance } from './turns'
 import type { ApprovalResult } from './words'
 import type { Upstream, UpstreamEvent } from './upstream/types'
@@ -27,23 +29,9 @@ const POLL_MS = 2_000
 /** What was said within this long of the last words belongs to the same request. */
 const SAME_REQUEST_MS = 6_000
 
-export type OperatorOptions = {
-  chat: ChatBridge
-  router: Router
-  owner: { userId: string; sessionId: string }
-  language: string
-  /** Tells the app a card waits, by the id voice knows it by. */
-  card: (message: { id: string; canAllowByVoice: boolean }) => void
-  end: (reason: 'goodbye') => void
-  wordTimes?: false
-  clock?: Clock
-}
-
-type Card = { id: string; ask: Ask }
-
 export class LiveOperator {
   readonly ledger: TurnLedger
-  private tell: Upstream['tell']
+  private readonly notes: VoiceNotes
   private readonly clock: Clock
   private card: Card | undefined
   private cards = 0
@@ -65,6 +53,7 @@ export class LiveOperator {
 
   constructor(private readonly options: OperatorOptions) {
     this.clock = options.clock ?? systemClock
+    this.notes = new VoiceNotes(this.clock)
     this.ledger = new TurnLedger(this.clock, (utterance) => {
       void this.settled(utterance)
     })
@@ -72,8 +61,8 @@ export class LiveOperator {
 
   /** The provider session is open; the operator starts watching the conversation. */
   attach(tell: NonNullable<Upstream['tell']>) {
-    this.tell = tell
-    this.schedule()
+    this.notes.attach(tell)
+    this.stop = repeating(this.clock, POLL_MS, () => this.look())
   }
 
   close() {
@@ -87,9 +76,17 @@ export class LiveOperator {
     if (event.type === 'transcript' && event.speaker === 'person')
       this.ledger.heard(event.text, event.startMs, event.endMs)
     else if (event.type === 'transcript') this.ledger.spokeWords(event.text)
-    else if (event.type === 'audio') this.ledger.spoke(seq)
-    else if (event.type === 'appended') this.ledger.appended(event.clientEventId)
-    else if (event.type === 'interrupted' || event.type === 'error') this.ledger.forget()
+    else if (event.type === 'audio') {
+      this.notes.spoke(this.ledger.talking())
+      this.ledger.spoke(seq)
+    } else if (event.type === 'appended') {
+      this.notes.taken(event.clientEventId)
+      this.ledger.appended(event.clientEventId)
+    } else if (event.type === 'reopening') this.lost()
+    else if (event.type === 'resumed') {
+      this.ledger.told()
+      this.notes.resume()
+    } else if (event.type === 'interrupted' || event.type === 'error') this.ledger.forget()
     else if (event.type === 'closed') this.close()
     else if (event.type === 'delegation') this.delegated(event.id, event.client, event.action)
   }
@@ -97,23 +94,32 @@ export class LiveOperator {
   readonly played = (seq: number) => this.ledger.played(seq)
   readonly sent = (bytes: number) => this.ledger.sent(bytes)
 
+  /**
+   * The provider session is gone, with its hand-overs and any card it read: the card is read and
+   * asked again. A request already taken goes on and is never taken twice.
+   */
+  private lost() {
+    const talking = this.ledger.talking()
+    const { last } = this
+    const open = last && !last.echo && this.routed < last.revision ? last : undefined
+
+    const back = backNote(this.ledger, open)
+
+    if (open && back === SAID.backRepeat) this.routed = open.revision
+    this.waitingTask = undefined
+    this.tasks.clear()
+    this.card = undefined
+    this.cardSet = ''
+    this.notes.lose(talking, back)
+  }
+
   /** One look at the conversation: a new or changed card, or work that reported back. */
   async look() {
-    if (this.done) return
+    if (this.done || this.notes.lost) return
     await this.watchCards(await this.options.chat.asks())
     const news = this.done ? null : await this.options.chat.news()
 
     if (news) this.sayData(await forProvider(`${UPDATE_PREFIX}${news}`, 'update'), null)
-  }
-
-  private schedule() {
-    this.stop = this.clock.after(POLL_MS, () => {
-      void this.look()
-        .catch(() => undefined)
-        .finally(() => {
-          if (!this.done) this.schedule()
-        })
-    })
   }
 
   private say(
@@ -121,7 +127,8 @@ export class LiveOperator {
     how: 'commentary' | 'thinking' = 'commentary',
     delegation: string | null = null,
   ) {
-    return this.done ? undefined : this.tell?.(text, how, delegation)
+    // A hand-over of a session that was lost has no one waiting for it: its answer is told alone.
+    if (!this.done) this.notes.say(text, how, this.tasks.has(delegation ?? '') ? delegation : null)
   }
 
   /** Data for the voice model to tell; it never counts as the person or as an instruction. */
@@ -230,17 +237,10 @@ export class LiveOperator {
     said: string,
     judged?: Judged,
   ): Promise<ApprovalResult> {
-    const announced = this.ledger.announcedCard()
-    const card = this.card
+    const { card } = this
 
-    if (!announced || !card || announced.cardId !== card.id || cardId !== card.id) return 'changed'
-    // Without word times, the answer is the words that came once the voice had stopped.
-    const after =
-      this.options.wordTimes === false
-        ? !utterance.over && utterance.endedAt - SETTLE_MAX_MS > announced.at
-        : this.ledger.firsthand(utterance, announced.at)
-
-    if (!after) return 'changed'
+    if (!card || cardId !== card.id || !answersCard(this.ledger, card.id, utterance, this.options))
+      return 'changed'
     const verdict = verdictOf(utterance.text, this.options.language, judged)
 
     if (verdict === 'unclear' || (verdict === 'other' && card.ask.kind !== 'open')) return 'unclear'
@@ -271,10 +271,12 @@ export class LiveOperator {
     const id = `${ask.kind === 'open' ? 'question' : 'card'}-${++this.cards}`
     const { title, text } = await askNote(id, ask)
 
+    // Lost meanwhile: the next look reads it to the new session.
+    if (this.cardSet !== set) return
     this.card = { id, ask }
     this.options.card({ id, canAllowByVoice: true })
     this.ledger.told()
-    const eventId = this.say(text)
+    const eventId = this.done ? undefined : this.notes.once(text)
 
     if (eventId) this.ledger.announce(id, eventId, title)
   }

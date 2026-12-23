@@ -19,10 +19,11 @@ import {
   sessionStart,
   SKIPPED,
 } from './openai-live-messages'
-import { closeQuietly, started } from './openai-live-start'
+import { abandon, closeQuietly, started } from './openai-live-start'
 
 import type { LiveEvent as Event, Note } from './openai-live-messages'
 import type { LiveSocket } from './openai-live-start'
+import type { SaidBefore } from '../call-history'
 import type { Redacted } from '../redact'
 import type { Upstream, UpstreamCloseReason, UpstreamEvent, UpstreamListener } from './types'
 import type { OpenProviderSocket } from '../../provider-socket'
@@ -31,6 +32,9 @@ const START_TIMEOUT_MS = 15_000
 /** How long a closing session may take to confirm, with its final billed seconds. */
 const CLOSE_WAIT_MS = 5_000
 const QUEUED_AUDIO_SECONDS = 5
+/** Audio queued beyond this that does not move at all for this long is a stalled connection. */
+const STALL_BYTES = 1_000
+const STALL_MS = 1_500
 const DROP_LIMIT = 3
 const DROP_WINDOW_MS = 10_000
 /** Event ids remembered to drop a repeated event. */
@@ -42,6 +46,8 @@ export type OpenAILiveOptions = {
   voice: string
   /** Fixed server text only; never the person's, the Bot's or the chat's words. */
   instructions: string
+  /** What was said in this same call before its last session was lost, already redacted. */
+  before?: SaidBefore[]
   onEvent: UpstreamListener
   open?: OpenProviderSocket
   timeoutMs?: number
@@ -56,6 +62,9 @@ class OpenAILiveSession implements Upstream {
   private closing = false
   private muted = false
   private drops: number[] = []
+  /** What was queued after the last frame, and since when none of it left. */
+  private queued = 0
+  private stuckSince: number | undefined
   private readonly seen = new Set<string>()
   /** Adjustments the provider has not answered: refusing one never ends the call. */
   private readonly adjusting = new Set<string>()
@@ -68,6 +77,11 @@ class OpenAILiveSession implements Upstream {
 
   sendAudio(pcm: Uint8Array): boolean {
     if (this.done || this.closing) return false
+    if (this.stalled()) {
+      this.finish('dropped')
+
+      return false
+    }
     if (
       (this.socket.bufferedAmount ?? 0) >
       Math.ceil((OPENAI_LIVE_RATE * 2 * QUEUED_AUDIO_SECONDS * 4) / 3)
@@ -81,8 +95,18 @@ class OpenAILiveSession implements Upstream {
       this.send({ type: 'session.input_audio.unmute' })
     }
     this.send({ type: 'session.input_audio.append', audio: Buffer.from(pcm).toString('base64') })
+    this.queued = this.socket.bufferedAmount ?? 0
 
     return true
+  }
+
+  private stalled() {
+    const queued = this.socket.bufferedAmount ?? 0
+
+    if (queued <= STALL_BYTES || queued < this.queued) this.stuckSince = undefined
+    else this.stuckSince ??= Date.now()
+
+    return this.stuckSince !== undefined && Date.now() - this.stuckSince >= STALL_MS
   }
 
   endAudio(): void {
@@ -231,7 +255,8 @@ class OpenAILiveSession implements Upstream {
     if (this.done) return
     this.done = true
     clearTimeout(this.closeTimer)
-    closeQuietly(this.socket)
+    if (reason === 'dropped') abandon(this.socket, CLOSE_WAIT_MS)
+    else closeQuietly(this.socket)
     if (error) this.emit({ type: 'error', error })
     this.emit({ type: 'closed', reason })
   }

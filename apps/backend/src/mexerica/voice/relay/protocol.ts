@@ -32,6 +32,8 @@ export type EndReason =
   | 'consent'
   /** The provider's connection reached its own time limit (Gemini, ~10 min); call again. */
   | 'connection'
+  /** The connection to the voice provider was lost and could not be opened again. */
+  | 'lost'
 
 /** The app's side of a call: a WebSocket in production. */
 export type AppSocket = {
@@ -48,6 +50,8 @@ export type CallSummary = {
   usageSeconds?: number
   droppedIn: number
   droppedOut: number
+  /** Provider sessions opened to replace a lost one; absent when none was. */
+  reopened?: number
   unknown: number
 }
 

@@ -48,6 +48,7 @@
     <string name="mexerica_live_ended_server">서버가 다시 시작되었습니다. 잠시 후 다시 전화하세요.</string>
     <string name="mexerica_live_ended_consent">AI 공유 또는 이 계정에 대한 접근이 바뀌어 통화가 끝났습니다.</string>
     <string name="mexerica_live_ended_connection">음성 연결이 최대 시간에 도달했습니다. 다시 전화할 수 있습니다.</string>
+    <string name="mexerica_live_ended_lost">음성 서비스와의 연결이 끊겨 복구하지 못했습니다. 다시 전화하세요.</string>
     <string name="mexerica_live_ending">%1$d초 후 통화가 끝납니다.</string>
     <string name="mexerica_live_ending_silence">침묵으로 %1$d초 후 통화가 끝납니다. 계속하려면 말하세요.</string>
     <string name="mexerica_live_ending_limit">%1$d초 후 통화가 최대 시간에 도달합니다.</string>

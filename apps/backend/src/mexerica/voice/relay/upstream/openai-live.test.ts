@@ -1,4 +1,4 @@
-import { expect, test } from 'bun:test'
+import { expect, setSystemTime, test } from 'bun:test'
 
 import { keyInDoubt } from '../../provider-socket'
 
@@ -216,4 +216,40 @@ test('an adjustment is confirmed by its own id; one the provider refuses never e
     JSON.stringify({ type: 'error', error: { code: 'server_error', client_event_id: refused } }),
   )
   expect(events.at(-1)).toEqual({ type: 'closed', reason: 'provider' })
+})
+
+test('a queue that does not move for 1.5 s is a stalled connection: the session is left at once', async () => {
+  const { peer, events, upstream } = await started()
+
+  try {
+    setSystemTime(new Date(1_000_000))
+    upstream.sendAudio(PCM)
+    peer.bufferedAmount = 5_000
+    upstream.sendAudio(PCM)
+    setSystemTime(new Date(1_001_400))
+    expect(upstream.sendAudio(PCM)).toBe(true)
+    expect(events).toEqual([])
+    setSystemTime(new Date(1_001_500))
+    expect(upstream.sendAudio(PCM)).toBe(false)
+  } finally {
+    setSystemTime()
+  }
+  expect(events).toEqual([{ type: 'closed', reason: 'dropped' }])
+  expect(peer.sent.at(-1)).toEqual({ type: 'session.close' })
+  expect(peer.closed).toBe(1)
+})
+
+test('a slow connection that still moves is not a stalled one', async () => {
+  const { peer, events, upstream } = await started()
+
+  try {
+    for (let i = 0; i < 40; i++) {
+      setSystemTime(new Date(1_000_000 + i * 100))
+      peer.bufferedAmount = 9_000 - i
+      expect(upstream.sendAudio(PCM)).toBe(true)
+    }
+  } finally {
+    setSystemTime()
+  }
+  expect(events).toEqual([])
 })

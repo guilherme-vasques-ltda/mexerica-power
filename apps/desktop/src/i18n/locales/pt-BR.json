@@ -9980,6 +9980,7 @@
   "The connection renews by itself while Dots uses it. Unused, it ends on {time}.": "A conexão se renova sozinha enquanto o Dots usa. Sem uso, ela termina em {time}.",
   "The connection renews by itself while Grok uses it. Unused, it ends on {time}.": "A conexão se renova sozinha enquanto o Grok usa. Sem uso, ela termina em {time}.",
   "The connection renews by itself while Muse uses it. Unused, it ends on {time}.": "A conexão se renova sozinha enquanto o Muse usa. Sem uso, ela termina em {time}.",
+  "The connection to the voice service was lost and could not be restored. Call again.": "A conexão com o serviço de voz caiu e não deu para retomar. Ligue de novo.",
   "The connection to the server dropped.": "A conexão com o servidor caiu.",
   "The connection was cancelled.": "A conexão foi cancelada.",
   "The conversation already moved, but its files did not go along.": "A conversa já foi movida, mas os arquivos dela não foram junto.",
