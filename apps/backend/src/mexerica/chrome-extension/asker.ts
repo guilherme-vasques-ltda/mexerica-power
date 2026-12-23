@@ -2,13 +2,13 @@
 // owner whoever wrote, so the turn alone does not say who asked: its messages do.
 import { ObjectId } from 'mongodb'
 
-import { wokenBy } from '@/lib/agent/channel-unanswered'
 import { agentConversations, agentMessages } from '@/lib/agent/db/shared'
 import { conversationParticipantIds } from '@/lib/agent/db/participants'
 import { parseMessageMetadata } from '@/lib/agent/message-metadata'
 import { SCHEDULED_WORK_SENDER } from '@/lib/agent/message-system-sender'
 import { speaksInOf } from '@/lib/agent/pending-message-types'
 import { db } from '@/lib/db'
+import { wokenBy } from '@/mexerica/own-request/woken-by'
 import { isPauseNote, pauseOfNote } from '@/mexerica/turn-pause/actor'
 
 import type { MessageMetadata } from '@/lib/agent/message-metadata'
