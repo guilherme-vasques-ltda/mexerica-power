@@ -23,6 +23,8 @@ type Received = BridgeEvents['message.received']
 export const KEEP_TRANSCRIPT_FEATURE = 'inbox.transcript'
 /** Below the queue record's own life: past it, a computer still away loses the text. */
 const GIVE_UP_MS = 60 * 60_000
+/** The message, or its whole chat, is no longer on that computer: another try changes nothing. */
+const GONE = new Set(['unknown_message', 'unknown_chat'])
 
 /** The media a notice declares, checked: frames from that computer are not trusted. */
 export function noticeMedia(value: unknown): (BridgeMedia & { type: BridgeMediaType }) | undefined {
@@ -126,7 +128,7 @@ export function hostTranscriptWriter(deps: {
 
     if (text !== undefined) {
       await keep(text).catch((error: unknown) => {
-        if (!late && (error as { code?: unknown })?.code !== 'unknown_message') throw error
+        if (!late && !GONE.has(String((error as { code?: unknown })?.code))) throw error
         ended = 'failed'
       })
     } else if (state === 'off') await keep(null).catch(() => undefined)
