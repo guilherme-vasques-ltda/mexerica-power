@@ -30,6 +30,7 @@ import type { S3Client } from '@aws-sdk/client-s3'
 
 import { config } from '@/config'
 import { AppError } from '@/lib/errors'
+import { listOpenUploads } from '@/mexerica/resumable-upload/open-uploads'
 
 // RFC 5987 / content-disposition filename encoding so non-ASCII names round
 // trip to the browser/Finder without corrupting the header.
@@ -256,6 +257,8 @@ export class S3StorageProvider implements StorageProvider {
         if (!isNotFound(err)) throw err
       })
   }
+
+  openUploads = (prefix: string) => listOpenUploads(this.client, this.bucket, prefix)
 }
 
 function isNotFound(err: unknown): boolean {
