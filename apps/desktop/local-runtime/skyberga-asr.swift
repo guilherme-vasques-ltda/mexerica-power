@@ -211,6 +211,7 @@ private final class LocalAsrHost: @unchecked Sendable {
         let started = turn
         let ready = { [weak self] (taught: SFSpeechLanguageModel.Configuration?) in
             guard let self, self.turn == started else { return }
+            self.turn += 1
             self.model = taught
             self.listen()
         }
