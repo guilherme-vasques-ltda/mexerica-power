@@ -14,7 +14,7 @@ import { queryKeys } from '../../lib/query/keys'
 import { LoadFailed } from '../../views/settings/shared'
 import { ModalBody, ModalEmpty, ModalFooter } from '../dialog/ModalLayout'
 import { commentDateLabel } from '../projects-area/deliverables/labels'
-import { VersionDiff } from '../projects-area/deliverables/VersionDiff'
+import { VersionDiff } from '../text-compare/VersionDiff'
 
 import type {
   InstructionSource,

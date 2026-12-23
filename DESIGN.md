@@ -588,7 +588,7 @@ A revisão espera meio segundo sem digitação e mantém a anterior enquanto a n
 
 `mexerica/instruction-versions/*` no Desktop, no Android e no iPhone: o botão **Versões**, logo abaixo do campo **Instruções** em **Editar Bot** (no Desktop, em **Avançado**). Só para o dono do Bot e só quando o servidor anuncia `instructionVersions: 1`; com servidor antigo, a tela fica como antes.
 
-- **Desktop:** `Modal` de 760 px com a lista à esquerda (220 px) e a comparação linha a linha dos entregáveis (`VersionDiff`) à direita. **Restaurar versão** é a única ação primária e passa por `ConfirmDialog`.
+- **Desktop:** `Modal` de 760 px com a lista à esquerda (220 px) e a comparação linha a linha (`text-compare/VersionDiff.tsx`) à direita. **Restaurar versão** é a única ação primária e passa por `ConfirmDialog`.
 - **Celular:** uma folha com a lista; tocar em uma versão mostra o texto inteiro dela, com **Restaurar versão** embaixo e a confirmação do sistema. Sem comparação linha a linha, que não cabe na largura.
 - Cada linha diz `v{n}`, como o texto surgiu ("Editado por você", "Pedido pelo Bot, aprovado por você", "Escrito pelo Bot", "Importado", "Restaurado por você", "De antes do histórico") e quando. A versão atual abre a lista e não é clicável. Origem que o app não conhece fica sem rótulo, nunca com o nome cru.
 - Com edição ainda não salva, ou texto igual ao atual, o botão fica desligado e o motivo aparece por escrito. Se as instruções mudaram em outro lugar, nada é trocado: a lista é lida de novo e uma frase avisa.
