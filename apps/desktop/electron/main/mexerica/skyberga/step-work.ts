@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 375] -- One loop decides what each step may do next. */
+/* eslint max-lines: ["error", 400] -- One loop decides what each step may do next. */
 // Work in several steps across apps. It keeps what is left to do, waits out a pause, gives a slow
 // screen time to catch up and stops only when it is done or no longer knows what happened.
 import { pauseFor } from './step-evidence.ts'
@@ -17,10 +17,14 @@ import type { SkybergaGrant } from '../../../../../../packages/skyberga/src/v1.3
 
 /** `sent`: the action left for the window, whatever could be seen of it afterwards. */
 export type StepResult = { outcome: ToolOutcome; sent: boolean }
+/** `recipient_unknown`: the window did not say it was who the message is for. */
+type StepReason = ToolRefusal | 'recipient_unknown'
 export type StepReport = {
   index: number
   status: 'done' | 'unconfirmed' | 'failed' | 'uncertain' | 'cancelled'
-  reason?: ToolRefusal
+  reason?: StepReason
+  /** How long it took, with any wait, pause or countdown in it. */
+  ms: number
 }
 export type WorkReport = {
   work: string
@@ -71,6 +75,7 @@ const MAY_BE_LATE: ReadonlySet<ToolRefusal> = new Set([
   'person_busy',
   'live_paused',
 ])
+const RECIPIENT_POLL_MS = 100
 const SCROLL_PAUSE_MS = 350
 const SCROLL_MAX_MS = 10 * 60_000
 
@@ -84,6 +89,8 @@ export function createStepWork(deps: Deps) {
   let typed = ''
   let doubtful = new Set<string>()
   let session = ''
+  /** The last thing done was typing, so the next button may send it. */
+  let written = false
   /** What the Bot was last shown: its next steps are meant for that window. */
   let shown: { turnId: string; place: Place } | null = null
   /** The last time the person stopped the Bot or wrote to it, and the turns stopped for good. */
@@ -99,15 +106,24 @@ export function createStepWork(deps: Deps) {
     const place = createStepPlace({
       steps: current.steps,
       shown: shown?.turnId === current.turnId ? shown.place : null,
+      written,
       here: () => deps.here(current.grant),
       look,
       appears: (step) => deps.appears(step, current.grant, signal),
+      async wait() {
+        await pauseFor(RECIPIENT_POLL_MS, signal)
+
+        return !signal.aborted && !deps.work.paused()
+      },
     })
 
     shown = null
     for (const [index, step] of current.steps.entries()) {
-      const report = (status: StepReport['status'], reason?: ToolRefusal) => {
-        current.report.steps.push({ index, status, ...(reason && { reason }) })
+      const began = performance.now()
+      const report = (status: StepReport['status'], reason?: StepReason) => {
+        const ms = Math.round(performance.now() - began)
+
+        current.report.steps.push({ index, status, ...(reason && { reason }), ms })
         tell(current)
       }
 
@@ -123,6 +139,7 @@ export function createStepWork(deps: Deps) {
         return 'failed'
       }
       let late = false
+      const typing = step.step?.action === 'type_text'
       const scrollUntil = performance.now() + SCROLL_MAX_MS
 
       for (;;) {
@@ -135,6 +152,11 @@ export function createStepWork(deps: Deps) {
 
         if (signal.aborted) return 'stopped'
         if (still === 'changed') return changed()
+        if (still === 'recipient') {
+          report('failed', 'recipient_unknown')
+
+          return 'failed'
+        }
         if (still === 'unreadable') {
           if (deps.work.paused()) continue
           report('failed', 'screen_unavailable')
@@ -174,6 +196,8 @@ export function createStepWork(deps: Deps) {
           signal,
           place.of(index),
         )
+
+        if (sent) written = typing
 
         if (signal.aborted) {
           if (sent) report('uncertain')
@@ -294,6 +318,7 @@ export function createStepWork(deps: Deps) {
       if (session !== grant.sessionId) {
         session = grant.sessionId
         typed = ''
+        written = false
         doubtful = new Set()
       }
       const previous = job

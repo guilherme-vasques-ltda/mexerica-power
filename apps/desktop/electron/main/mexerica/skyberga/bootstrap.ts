@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 380] -- The engine card (MEP-1078) is wired with the other settings. */
+/* eslint max-lines: ["error", 390] -- The engine card (MEP-1078) is wired with the other settings. */
 import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import {
@@ -42,6 +42,7 @@ import { registerSkybergaSettingsIpc, pickMacProtectedApp } from './settings-ipc
 import { desktopEngineStatus } from './engine-status.ts'
 import type { PanelState } from './desktop-session.ts'
 import type { TrustedFrame } from './ipc.ts'
+import type { SkybergaGrant } from '../../../../../../packages/skyberga/src/v1.3.ts'
 import type { WebContents } from 'electron'
 const partition = 'skyberga-hud'
 
@@ -137,12 +138,32 @@ export function startSkyberga({ stopLive }: { stopLive?: () => void } = {}) {
       },
     }
   }
+
+  /** What the person said goes to the conversation as their own message. */
+  function sendRequest(from: SkybergaGrant, text: string) {
+    const context = active()
+    const grant = controller.grant()
+
+    if (!state.source || !context || !grant || !matches(grant, context)) return false
+    if (grant.sessionId !== from.sessionId) return false
+    const { teamId, conversationId } = context
+
+    state.source.webContents.mainFrame.send(HOST_IPC, {
+      teamId,
+      conversationId,
+      sessionId: grant.sessionId,
+      request: { type: 'send', text },
+    })
+
+    return true
+  }
   const openCredentialDialog = credentialDialogs(() => controller.shutdown())
   const live = registerDesktopLive(
     core,
     trusted,
     settingsFrame,
     openCredentialDialog,
+    sendRequest,
     desktopFeatures.live,
   )
   const panelProtocol = session.fromPartition(partition).protocol
@@ -209,18 +230,9 @@ export function startSkyberga({ stopLive }: { stopLive?: () => void } = {}) {
     control: (...args) => quickHost.control(...args),
     instant: quickHost.onQuickText,
     send(text) {
-      const context = active()
       const grant = controller.grant()
 
-      if (!state.source || !context || !grant || !matches(grant, context)) return
-      const { teamId, conversationId } = context
-
-      state.source.webContents.mainFrame.send(HOST_IPC, {
-        teamId,
-        conversationId,
-        sessionId: grant.sessionId,
-        request: { type: 'send', text },
-      })
+      if (grant) sendRequest(grant, text)
     },
     show(update) {
       const panel = state.hud?.win

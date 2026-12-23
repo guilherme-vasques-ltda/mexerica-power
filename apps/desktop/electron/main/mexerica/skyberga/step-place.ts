@@ -1,6 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // Where work in several steps belongs. The person may open another app or another conversation at
 // any moment, and buttons there have the same names: a step only lands where the ones before it were.
+import { recipientOf } from './recipient.ts'
 import { sameSurface } from './safety-gate.ts'
 
 import type { SurfaceIdentity } from './safety-gate.ts'
@@ -14,10 +15,17 @@ type Deps = {
   steps: readonly WorkStep[]
   /** The window the Bot was last shown, when these steps come from it. */
   shown: Place | null
+  /** Text left written by earlier steps, with nothing done after it. */
+  written: boolean
   here: () => SurfaceIdentity | null
   look: () => Promise<Sight | null>
   appears: (step: WorkStep) => Promise<boolean>
+  /** False once there is no point in waiting. */
+  wait: () => Promise<boolean>
 }
+
+/** A conversation just asked for may take this long to open. */
+const OPENS_MS = 3000
 
 export const opens = ({ direct }: WorkStep) =>
   direct?.action === 'open_app' || direct?.action === 'switch_app' || direct?.action === 'open_url'
@@ -27,7 +35,7 @@ const moves = ({ step }: WorkStep) => step?.action !== 'type_text'
 const goesOut = ({ ends, direct }: WorkStep) =>
   ends !== null || (direct?.action === 'keys' && /(?:^|\+)(?:return|enter)$/i.test(direct.keys))
 
-export function createStepPlace({ steps, shown, here, look, appears }: Deps) {
+export function createStepPlace({ steps, shown, written, here, look, appears, wait }: Deps) {
   let place = shown && { ...shown }
   /** Nothing says yet what this window shows, or the last step may still be changing it. */
   let unsettled = place === null
@@ -46,9 +54,13 @@ export function createStepPlace({ steps, shown, here, look, appears }: Deps) {
     lost: (index: number) => !opens(steps[index]!) && !unsettled && feeds(index) && !place?.content,
     /**
      * Whether this step still belongs to what is in front. After a pause only an unchanged window
-     * says so. `unreadable`: there is no window to tell.
+     * says so. `unreadable`: there is no window to tell. `recipient`: the window does not say it is
+     * who the message is for.
      */
-    async check(index: number, paused: boolean): Promise<'here' | 'changed' | 'unreadable'> {
+    async check(
+      index: number,
+      paused: boolean,
+    ): Promise<'here' | 'changed' | 'unreadable' | 'recipient'> {
       const step = steps[index]!
 
       if (opens(step)) {
@@ -67,11 +79,19 @@ export function createStepPlace({ steps, shown, here, look, appears }: Deps) {
       if (!paused && !feeds(index)) return 'here'
       // A page still loading is not another place.
       if (!place?.content && step.selector) await appears(step)
-      const sight = await look()
+      const recipient = recipientOf(steps, index, written && !steps.slice(0, index).some(moves))
+      const isOpen = (sight: Sight) =>
+        !recipient || (recipient.name !== null && sight.names.includes(recipient.name))
+      const until = performance.now() + OPENS_MS
+      let sight = await look()
 
+      if (recipient?.name && !place?.content)
+        while (sight && !isOpen(sight) && performance.now() < until && (await wait()))
+          sight = await look()
       if (!sight || !place) return 'unreadable'
       if (!sameSurface(sight.window, place.window)) return 'changed'
       if (place.content && sight.content !== place.content) return 'changed'
+      if (!isOpen(sight)) return 'recipient'
       place.content = sight.content
       around ??= sight.around
 

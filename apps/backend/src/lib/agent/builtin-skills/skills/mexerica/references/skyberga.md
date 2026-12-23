@@ -22,12 +22,13 @@ Type one request in the panel that crosses apps and sites ("fill in the form, te
 - **It waits for a slow screen** and tries again once when nothing was sent. If a step still does not work, the Bot reads the window and looks for another way.
 - **Pause keeps your place.** Continue goes on from the step that was next. If something else is open by then, the Bot looks at the screen again before going on.
 - **It stays in the right window.** A step only happens in the window the steps were in. If you open another app or another conversation, also during the three seconds, nothing is sent or deleted there: the Bot looks again and decides.
+- **It checks who a message is for.** Before writing and sending, the window itself has to show the name of the person or group the Bot was asked to write to, in its title or in the heading above the message. If it shows someone else, or no name, nothing is sent: open the right conversation, or let the Bot leave the text written and send it yourself. The three seconds to cancel come on top of this.
 - **Three seconds before sending or deleting for good.** It goes on by itself unless you press `Esc` or pause. Several sends in one request share one wait. If you ask only to write something, it stays written and is not sent.
 - **It never sends twice on a doubt.** When it cannot confirm that something went out, it stops and tells you instead of sending again.
 - **Change your mind midway:** stop the Bot, or write to it while it works, and the steps still left are dropped right away. The Bot then reads what you wrote.
 - **Scroll until you say so:** "keep scrolling until I say stop" goes on until you pause it, or the page ends.
 - A new request takes the place of what was left of the one before.
-- The Bot gets the title of the window in front, the names of its buttons and fields, and texts it shows, which can include parts of a conversation or a page. It never gets passwords or what is typed in a field. In the panel it still stops at the fixed lock.
+- The Bot gets the title of the window in front, the names of its buttons and fields, and texts it shows, which can include parts of a conversation or a page. It never gets passwords or what is typed in a field. Long numbers are hidden, such as phones, cards and documents, except an order, receipt or protocol number that the page names as one. In the panel it still stops at the fixed lock.
 - Needs Act or Background, **Open and use apps** on, and an up-to-date Mexerica on the computer.
 
 ## Features Inside Skyberga
@@ -45,6 +46,7 @@ Type one request in the panel that crosses apps and sites ("fill in the form, te
   - presses keys, including Enter, ⌘A, ⌘C, ⌘V, Delete, ⌘W and ⌘Q (never lock screen, log out or force quit, and never on Mexerica itself). It does not type in terminal apps, and in a code editor or another window that may have a terminal inside it leaves Enter to you after pasting or picking an earlier command;
   - scrolls the whole window, opens or switches apps, and opens http/https sites. Opening an app or a site also works with no window open, or with Mexerica in front;
   - works in the person's own browser (Safari, Chrome and other browsers that tell macOS their page address): fills in fields and presses buttons and links in the page in front. It stays out of Mexerica's own pages, banks and payment sites, password managers on the web, browser settings, saved passwords, extension pages and local files, and out of any page whose address the browser does not tell. With **Keep bots out of browsers** turned on, it stays out of the person's browser altogether;
+  - in Act, hands a request that goes through several apps or sites to the Bot, for example "fill in this form, then send the number it gives to Ana and save it in a note". What you said goes to the conversation as your own message, in your own words, and the Bot does the steps. Live does not act while the Bot does, and says how the steps ended. "Handed over" is not "done". If Live did not hear your words, it asks you to say them again. Gemini Live Duplex and GPT-Live 1.2 do not do this;
   - points at things with an arrow and a short note such as "click here", in Show me and Act.
   - draws freely over the window while it explains: circles, boxes, lines, arrows, freehand paths and a few words, up to 8 at a time. The drawing fades by itself.
   - The HUD shows **You / Skyberga / Now** lines, for example "Now: Clicking Send". When something fails, Live says it aloud and the Now line shows the reason in plain words.

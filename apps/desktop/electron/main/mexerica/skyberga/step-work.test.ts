@@ -17,11 +17,18 @@ const click = (label: string, extra = {}) => ({
   label,
   ...extra,
 })
-const form = [site, type('Name', 'Ana'), type('Email', 'ana at lab'), click('Send form')]
+/** The conversation the window says is open. */
+const toBia = { ends: 'send', what: 'message', to: 'Bia' }
+const form = [
+  site,
+  type('Name', 'Ana'),
+  type('Email', 'ana at lab'),
+  click('Send form', { what: 'form' }),
+]
 const chat = [
   { action: 'open_app', app: 'Messenger' },
   type('Message', 'Form sent'),
-  click('Deliver', { ends: 'send' }),
+  click('Deliver', toBia),
 ]
 const note = [
   { action: 'open_app', app: 'Notes' },
@@ -146,12 +153,12 @@ test('several sends share one countdown that says how many, and cancelling sends
     // The bar takes a moment to draw it.
     if (value && seen.length === 1) setTimeout(() => hold.shown(value.endsAt), 100)
   })
-  const twice = [...chat, type('Message', 'And the note'), click('Deliver', { ends: 'send' })]
+  const twice = [...chat, type('Message', 'And the note'), click('Deliver', toBia)]
 
   assert.equal((await steps.wait(begin(twice).id, 20_000))?.status, 'done')
   assert.deepEqual(
     seen.map((value) => value && [value.kind, value.count, value.what, value.to]),
-    [['send', 2, 'other', 'Messenger'], ['send', 2, 'other', 'Messenger'], null],
+    [['send', 2, 'message', 'Bia'], ['send', 2, 'message', 'Bia'], null],
   )
   assert.ok(seen[1]!.endsAt - seen[0]!.endsAt >= 90, 'the time ran before it was on the screen')
   assert.equal(mac.sent.length, 2)
@@ -339,8 +346,9 @@ function pretendBot(answer: WorkReport | null, done: number): object[] | null {
     : null
 }
 
-test('the number a site makes reaches a message and a note once, through a pause and another window', async () => {
-  const receipt = 'R-' + String(Math.floor(Math.random() * 90_000) + 10_000)
+test('the number a site makes reaches a message and a note once, through a pause and another window', async (t) => {
+  // Long enough for the redaction to take it for a phone.
+  const receipt = '4821349' + String(Math.floor(Math.random() * 90_000) + 10_000)
   const { begin, steps, work, mac } = await rig((mac) => {
     const { controls } = mac.windows.Safari!
     const { press } = controls[2]!
@@ -388,6 +396,8 @@ test('the number a site makes reaches a message and a note once, through a pause
   ])
   assert.ok(told.some(({ status }) => status === 'paused'))
   assert.equal(told.at(-1)?.status, 'done')
+  for (const report of [first, cut, last])
+    t.diagnostic('ms: ' + report!.steps.map(({ ms }) => String(ms)).join(', '))
 })
 
 test('text never lands in the window the person moved to, even with no pause', async () => {
@@ -456,9 +466,9 @@ function decoy(mac: FakeMac, sameWindow: boolean) {
 }
 
 const endings = {
-  send: click('Deliver', { ends: 'send' }),
+  send: click('Deliver', toBia),
   delete: click('Delete', { ends: 'delete' }),
-  return: { action: 'keys', keys: 'return', ends: 'send' },
+  return: { action: 'keys', keys: 'return', ...toBia },
   'unmarked return': { action: 'keys', keys: 'return' },
 }
 
@@ -514,6 +524,163 @@ test('typing after a pause never lands in the conversation the person moved to',
   assert.equal(await work.resume(), true)
   assert.equal((await steps.wait(id, 20_000))?.steps.at(-1)?.reason, 'target_changed')
   assert.equal(mac.windows.Other?.controls[0]?.value, 'a private draft')
+})
+
+test('a pause during the first reading does not take the conversation opened meanwhile as the right one', async () => {
+  const sweep = Array.from({ length: 40 }, async (_, at) => {
+    const { begin, steps, work, mac } = await rig((mac) => {
+      decoy(mac, true)
+      mac.readMs = 60
+    }, 20)
+    const { id } = begin(chat)
+
+    await until(() => mac.front === 'Messenger')
+    await new Promise((resolve) => setTimeout(resolve, at * 5))
+    work.pause()
+    await new Promise((resolve) => setTimeout(resolve, 10))
+    mac.front = 'Other'
+    await new Promise((resolve) => setTimeout(resolve, 80))
+    await work.resume()
+    const report = await steps.wait(id, 20_000)
+
+    assert.deepEqual(
+      mac.sent.filter((what) => what.startsWith('WRONG')),
+      [],
+      String(at),
+    )
+    assert.equal(mac.windows.Other?.controls[0]?.value, 'a private draft', String(at))
+
+    return report?.status
+  })
+
+  assert.ok((await Promise.all(sweep)).includes('failed'))
+})
+
+/** Conversations of one window. Clicking a name in the list opens it. */
+function conversations(mac: FakeMac, opensMs: number) {
+  const { controls, ...window } = mac.windows.Messenger!
+
+  delete mac.windows.Messenger
+  for (const name of ['Ana', 'Bia']) {
+    mac.windows[name] = {
+      ...window,
+      title: name + ' - Messenger',
+      controls: [
+        { role: 'AXTextField', label: 'Message' },
+        {
+          role: 'AXButton',
+          label: 'Deliver',
+          press: (now) => {
+            now.sent.push(name + ':' + (now.windows[name]!.controls[0]!.value ?? ''))
+            now.windows[name]!.controls.push({ role: 'AXStaticText', label: 'Delivered' })
+          },
+        },
+        ...['Ana', 'Bia'].map((other) => ({
+          role: 'AXRow',
+          label: other,
+          press: (now: FakeMac) => {
+            // The list answers at once. The conversation may take longer.
+            now.windows[name]!.controls.push({ role: 'AXStaticText', label: other + ' chosen' })
+            setTimeout(() => {
+              now.front = other
+            }, opensMs)
+          },
+        })),
+      ],
+    }
+  }
+  assert.equal(controls.length, 2)
+  mac.front = 'Bia'
+}
+const toAna = [
+  { action: 'click', role: 'AXRow', label: 'Ana' },
+  type('Message', 'For Ana'),
+  click('Deliver', { ends: 'send', what: 'message', to: 'Ana' }),
+]
+
+for (const paused of [false, true])
+  test(`a message for one person never reaches the conversation opened before the first reading${paused ? ', nor after a pause' : ''}`, async () => {
+    const sweep = Array.from({ length: 60 }, async (_, at) => {
+      const { begin, steps, work, mac } = await rig((mac) => {
+        conversations(mac, 0)
+        mac.readMs = 40
+      }, 60)
+      const { id } = begin(toAna)
+
+      await until(() => mac.front === 'Ana')
+      await new Promise((resolve) => setTimeout(resolve, at * 8))
+      if (paused) work.pause()
+      mac.front = 'Bia'
+      if (paused) await work.resume()
+      const report = await steps.wait(id, 20_000)
+
+      assert.deepEqual(
+        mac.sent.filter((what) => what.startsWith('Bia')),
+        [],
+        String(at),
+      )
+      assert.equal(mac.windows.Bia?.controls[0]?.value, undefined, String(at))
+
+      return report?.steps.at(-1)?.reason
+    })
+
+    // After a pause with nothing read before it, no window is taken as the right one.
+    const expected = paused ? 'target_changed' : 'recipient_unknown'
+
+    assert.ok((await Promise.all(sweep)).includes(expected))
+  })
+
+test('the right conversation gets its message, also when it is slow to open or paused on the way', async () => {
+  for (const pauseAt of [null, 'before writing', 'counting']) {
+    const { begin, steps, work, hold, mac } = await rig((mac) => {
+      conversations(mac, 500)
+    }, 400)
+    const { id } = begin(toAna)
+
+    if (pauseAt === 'counting') await until(() => hold.current() !== null)
+    if (pauseAt === 'before writing') await until(() => steps.current()?.steps.length === 1)
+    if (pauseAt) {
+      work.pause()
+      assert.equal(await work.resume(), true)
+    }
+    let report = await steps.wait(id, 20_000)
+
+    // With nothing read before the pause, the Bot looks and asks for the rest.
+    if (report?.status === 'failed') {
+      assert.equal(pauseAt, 'before writing')
+      await until(() => mac.front === 'Ana')
+      await steps.wait(begin([]).id, 20_000)
+      report = await steps.wait(begin(toAna.slice(1)).id, 20_000)
+    }
+    assert.equal(report?.status, 'done', JSON.stringify([pauseAt, report]))
+    assert.deepEqual(mac.sent, ['Ana:For Ana'])
+    assert.equal(mac.windows.Bia?.controls[0]?.value, undefined)
+  }
+})
+
+test('without a name to trust nothing is written or sent, and the text alone can be left written', async () => {
+  const { all, mac } = await rig((mac) => {
+    conversations(mac, 0)
+    // The name is only in the list of conversations.
+    for (const name of ['Ana', 'Bia']) mac.windows[name]!.title = 'Messenger'
+  })
+
+  assert.equal((await all(toAna))?.steps.at(-1)?.reason, 'recipient_unknown')
+  const undeclared = click('Deliver', { ends: 'send' })
+  const unmarked = click('Send', {})
+
+  mac.windows.Ana!.title = 'Ana - Messenger'
+  assert.equal(
+    (await all([toAna[1]!, undeclared], 'next'))?.steps.at(-1)?.reason,
+    'recipient_unknown',
+  )
+  assert.equal(mac.windows.Ana?.controls[0]?.value, undefined)
+  assert.deepEqual(mac.sent, [])
+  assert.equal((await all([toAna[1]!], 'last'))?.status, 'done')
+  assert.equal(mac.windows.Ana?.controls[0]?.value, 'For Ana')
+  // The text was left there by the call before this one.
+  assert.equal((await all([unmarked], 'last'))?.steps.at(-1)?.reason, 'recipient_unknown')
+  assert.deepEqual(mac.sent, [])
 })
 
 test('the next call of the Bot belongs to the window it was last shown', async () => {
@@ -584,9 +751,11 @@ test('stopping while the click is still being prepared sends nothing', async () 
     await until(() => hold.current() === null)
     await new Promise((resolve) => setTimeout(resolve, at * 2))
     const before = mac.sent.length
+    // On a busy computer the work may be over by now: there is nothing left to stop.
+    const over = steps.current()?.status === 'done'
 
     steps.drop()
-    assert.equal((await steps.wait(id, 5000))?.status, 'stopped')
+    assert.equal((await steps.wait(id, 5000))?.status, over ? 'done' : 'stopped')
     await new Promise((resolve) => setTimeout(resolve, 60))
     assert.equal(mac.sent.length, before, String(at))
 

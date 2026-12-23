@@ -27,6 +27,10 @@ export const stepsToolDefinition = {
     'A failed step with target_changed means the window is not the one the steps were in, or no ' +
     'longer shows the same thing: make sure from screen that it is the right one, or go back to ' +
     'it, before sending anything. ' +
+    'recipient_unknown means the window does not say that who you named in to is what is open, or ' +
+    'you named nobody: nothing was written or sent. Open the right conversation, or use the name ' +
+    'exactly as the window shows it. If it still does not say, leave the text written without ' +
+    'sending and ask the person to check who it is for and send it. ' +
     'stopped: the person stopped it or wrote something new; read that before doing what is left. ' +
     "locked is a password, Vault or payment place: that part is the person's, so tell them.",
   inputSchema: {
@@ -86,11 +90,15 @@ export const stepsToolDefinition = {
               type: 'string',
               enum: ['form', 'message', 'note', 'file', 'other'],
               description:
-                'With ends, or on the step that saves: what it is, for the person to read.',
+                'With ends, or on the step that saves: what it is. form only for the fields of a ' +
+                'page, never for a message to someone.',
             },
             to: {
               type: 'string',
-              description: 'With what: the person, site or app it goes to. Never the text typed.',
+              description:
+                'The person, site or app it goes to. Required for every send that is not a form: ' +
+                'it only goes out when the title or heading of the window shows exactly this name. ' +
+                'Never the text typed, and never a guess.',
             },
           },
         },

@@ -1,4 +1,4 @@
-/* eslint max-lines: ["error", 365] -- One small Mac, whole, for the tests that cross several apps. */
+/* eslint max-lines: ["error", 370] -- One small Mac, whole, for the tests that cross several apps. */
 // A small Mac made of data, for the tests that cross several apps: a site with a form, a chat and a
 // note. The session, the locks, the resolver and the steps under test are the real ones.
 import { createActionRunner } from './action-runner.ts'
@@ -15,6 +15,7 @@ import type { ChildProcessWithoutNullStreams } from 'node:child_process'
 import type { AxSnapshot } from './ax-resolver.ts'
 import type { CaptureAdmission, Surface } from './safety-gate.ts'
 import type { SessionDependencies } from './session-controller.ts'
+import type { SkybergaGrant } from '../../../../../../packages/skyberga/src/v1.3.ts'
 
 export type FakeControl = {
   role: string
@@ -67,6 +68,7 @@ export function fakeMac(): FakeMac {
     title: app,
     controls,
   })
+  const chat = (window: FakeWindow) => ({ ...window, title: 'Bia - ' + window.app })
   const text = (mac: FakeMac, app: string, at: number) =>
     mac.windows[app]?.controls[at]?.value ?? ''
 
@@ -84,18 +86,20 @@ export function fakeMac(): FakeMac {
           },
         },
       ]),
-      Messenger: window(20, 'Messenger', 'test.messenger', [
-        { role: 'AXTextField', label: 'Message' },
-        {
-          role: 'AXButton',
-          label: 'Deliver',
-          press: (mac) => {
-            mac.sent.push('message:' + text(mac, 'Messenger', 0))
-            mac.windows.Messenger!.controls[0]!.value = ''
-            mac.windows.Messenger!.controls.push({ role: 'AXStaticText', label: 'Delivered' })
+      Messenger: chat(
+        window(20, 'Messenger', 'test.messenger', [
+          { role: 'AXTextField', label: 'Message' },
+          {
+            role: 'AXButton',
+            label: 'Deliver',
+            press: (mac) => {
+              mac.sent.push('message:' + text(mac, 'Messenger', 0))
+              mac.windows.Messenger!.controls[0]!.value = ''
+              mac.windows.Messenger!.controls.push({ role: 'AXStaticText', label: 'Delivered' })
+            },
           },
-        },
-      ]),
+        ]),
+      ),
       Notes: window(30, 'Notes', 'com.apple.Notes', [{ role: 'AXTextArea' }]),
     },
     front: null,
@@ -132,7 +136,9 @@ export async function fakeSession(
         }
       : null
   }
-  const checkCapture = (): CaptureAdmission => {
+  const checkCapture = (grant?: SkybergaGrant): CaptureAdmission => {
+    // The real gate refuses the grant from before a pause.
+    if (grant && controller.signalFor(grant) === null) return { kind: 'policy_denied', status: 403 }
     const front = surface()
 
     // The real gate answers this when macOS reports no window in front.

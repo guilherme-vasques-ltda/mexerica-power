@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 355] -- The Live wiring stays in one place. */
+/* eslint max-lines: ["error", 365] -- The Live wiring stays in one place. */
 import { randomUUID } from 'node:crypto'
 import { join } from 'node:path'
 import * as electron from 'electron'
@@ -24,6 +24,7 @@ import { desktopLiveKeyPrompt } from './desktop-live-key.ts'
 import { desktopVoiceVault } from './desktop-voice-vault.ts'
 import { installLiveIndicator } from './live-indicator-tray.ts'
 import { registerLiveIpc } from './live-ipc.ts'
+import { createLiveHandoff } from './live-handoff.ts'
 import { createLivePoint } from './live-point.ts'
 import { followSession } from './live-session.ts'
 import { createLiveProvider, sameLiveAccount } from './live-provider.ts'
@@ -46,6 +47,7 @@ export function registerDesktopLive(
   trusted: (sender: electron.WebContents) => TrustedFrame | undefined,
   settingsFrame: typeof trusted,
   credentialDialog: OpenCredentialDialog,
+  sendRequest: (grant: SkybergaGrant, text: string) => boolean,
   enabled = true,
 ) {
   const { runtime, driver, controller, capture, screenAllowed, appsAllowed, liveInput } = core
@@ -115,6 +117,7 @@ export function registerDesktopLive(
   const steps = createStepWork({
     work: core.work,
     hold: core.hold,
+    sessions: controller,
     ...createStepHands({
       allowAct: () => core.values().allowAct,
       appsAllowed,
@@ -127,9 +130,18 @@ export function registerDesktopLive(
       signalFor: controller.signalFor.bind(controller),
     }),
   })
+  const handoff = createLiveHandoff({
+    send: sendRequest,
+    steps,
+    tell: (text) => live.tell(text),
+    session: () => controller.grant()?.sessionId ?? null,
+  })
   const pointer = createLivePoint({ ink: core.ink, sessions: controller })
   const tool = createLiveToolBridge({
     direct,
+    askBot: handoff.ask,
+    botWorking: handoff.working,
+    acted: handoff.forget,
     context(grant) {
       const current = controller.grant()
       const access = allowed(grant)
@@ -236,6 +248,7 @@ export function registerDesktopLive(
       }
     },
     tool,
+    heard: handoff.hear,
     capCents: () => core.values().liveCapCents,
     cancelTools(grant) {
       if (controller.signalFor(grant)) controller.revokeOnDisconnect()
@@ -246,9 +259,11 @@ export function registerDesktopLive(
     if (snapshot.broadcast.state === 'live_connecting' && phase !== 'live_connecting') {
       streamId = randomUUID()
       claimed = false
+      handoff.forget()
     }
     phase = snapshot.broadcast.state
     screen.wait(snapshot.broadcast.pausedReason === 'screen_permission')
+    if (snapshot.broadcast.active) handoff.flush()
   })
   const offSession = controller.subscribe(followSession(live))
 
@@ -340,6 +355,7 @@ export function registerDesktopLive(
       screen.wait(false)
       offPhase()
       offSession()
+      handoff.dispose()
       pointer.dispose()
       offIpc()
       voice.dispose()

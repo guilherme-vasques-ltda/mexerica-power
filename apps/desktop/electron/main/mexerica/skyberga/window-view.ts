@@ -3,6 +3,8 @@
 import { createHash } from 'node:crypto'
 
 import { redactAxLabel } from './decision-client.ts'
+import { openNames } from './recipient.ts'
+import { redactKeepingReceipt } from './receipt-number.ts'
 
 import type { AxSnapshot } from './ax-resolver.ts'
 import type { SurfaceIdentity } from './safety-gate.ts'
@@ -25,6 +27,8 @@ export type Sight = {
   content: string
   /** The content that typing leaves as it is: no fields, and no buttons, which often follow them. */
   around: string
+  /** Who or what is open, as the window itself says. Compared here, never sent. */
+  names: string[]
 }
 
 const FOLLOWS_TYPING = /Button$|^AXImage$|^AXMenuItem$/
@@ -77,17 +81,22 @@ export function sightOf(snapshot: AxSnapshot): Sight {
     },
     content: placeOf(snapshot),
     around: contentOf({ ...snapshot, nodes }),
+    names: openNames(snapshot),
   }
 }
 
 export function windowView(snapshot: AxSnapshot): WindowView {
   const typed = insideField(snapshot)
+  let above = ''
   const controls = snapshot.nodes.flatMap((node) => {
     const { role, label, title, description, enabled, parent_index } = node
 
     if (role === 'AXSecureTextField' || enabled === false || typed(parent_index)) return []
     // The driver gives a field with no name what was typed in it as its label.
-    const name = redactAxLabel((FIELDS.has(role) ? '' : label) || title || description || '')
+    const text = (FIELDS.has(role) ? '' : label) || title || description || ''
+    const name = redactKeepingReceipt(text, above)
+
+    above = text
 
     return name || FIELDS.has(role) ? [{ role, label: name }] : []
   })

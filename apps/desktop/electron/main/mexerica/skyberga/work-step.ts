@@ -24,6 +24,10 @@ export type WorkStep = (
 ) & {
   /** It cannot be taken back, so the three seconds come first. */
   ends: EndingKind | null
+  /** Who it goes to, as the Bot said it. Null when it did not say. */
+  recipient: string | null
+  /** The Bot itself said it sends, so it has to say to whom. */
+  marked: boolean
   /** For the person to read. Null for a step on the way. */
   mark: WorkMark | null
   /** Scrolls on until the person pauses it or the page ends. */
@@ -49,10 +53,19 @@ function placeOf(direct: LiveDirectStep): string | null {
 }
 
 /** The button's own name counts too, so a step the Bot forgot to mark still waits. */
-function endingOf(step: LiveStep | null, label: string, said: unknown): EndingKind | null {
+function endingOf(
+  { direct, step, selector }: NonNullable<ReturnType<typeof readCall>>,
+  said: unknown,
+  before: WorkStep | undefined,
+): EndingKind | null {
   if (said === 'send' || said === 'delete') return said
+  // Where several lines fit, Return after the text sends it: a line break would be in the text.
+  if (direct?.action === 'keys' && /(?:^|\+)(?:return|enter)$/i.test(direct.keys))
+    return before?.step?.action === 'type_text' && before.selector?.role === 'AXTextArea'
+      ? 'send'
+      : null
   if (step?.action !== 'click') return null
-  const care = careOf(label.normalize('NFKC').toLowerCase())
+  const care = careOf(selector.redactedLabel.normalize('NFKC').toLowerCase())
 
   if (care.denies || care.undoes) return null
   if (care.deletes) return 'delete'
@@ -60,7 +73,11 @@ function endingOf(step: LiveStep | null, label: string, said: unknown): EndingKi
   return care.sends ? 'send' : null
 }
 
-function readStep(value: unknown, place: string | null): WorkStep | null {
+function readStep(
+  value: unknown,
+  place: string | null,
+  before: WorkStep | undefined,
+): WorkStep | null {
   if (!record(value)) return null
   const { ends: said, until_stopped: until, what, to, ...input } = value
   const call = readCall('act', input)
@@ -77,15 +94,18 @@ function readStep(value: unknown, place: string | null): WorkStep | null {
   const keepsGoing = until === true
 
   if (keepsGoing && direct?.action !== 'window_scroll') return null
-  const ends = endingOf(step, selector.redactedLabel, said)
+  const ends = endingOf(call, said, before)
+  const recipient = to?.trim() ?? null
+  const marked = said === 'send'
   const mark =
     ends || what
-      ? { ends, what: (what as WorkKind | undefined) ?? 'other', to: to?.trim() ?? place }
+      ? { ends, what: (what as WorkKind | undefined) ?? 'other', to: recipient ?? place }
       : null
 
-  if (direct) return { direct, selector: null, step: null, ends, mark, keepsGoing }
+  if (direct)
+    return { direct, selector: null, step: null, ends, recipient, marked, mark, keepsGoing }
 
-  return step ? { direct: null, selector, step, ends, mark, keepsGoing } : null
+  return step ? { direct: null, selector, step, ends, recipient, marked, mark, keepsGoing } : null
 }
 
 /** Null when any step is malformed: nothing runs from a list only half understood. */
@@ -95,7 +115,7 @@ export function readWorkSteps(value: unknown): WorkStep[] | null {
   let place: string | null = null
 
   for (const item of value) {
-    const step = readStep(item, place)
+    const step = readStep(item, place, steps.at(-1))
 
     if (!step) return null
     if (step.direct) place = placeOf(step.direct) ?? place

@@ -176,7 +176,8 @@ export function createStepHands(deps: Deps) {
     async look(grant: SkybergaGrant, signal: AbortSignal) {
       const state = await read(grant, signal)
 
-      return state && sightOf(state)
+      // Read across a pause, it may be of what the person opened meanwhile.
+      return state && deps.checkCapture(grant).kind === 'allowed' ? sightOf(state) : null
     },
   }
 }
