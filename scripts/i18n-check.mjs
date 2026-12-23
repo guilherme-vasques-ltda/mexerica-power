@@ -37,7 +37,13 @@ export function missingDesktop(messages) {
   return out
 }
 
-/** iOS keys without a translation in some language. */
+/** A name for a text and not the text itself, like `home.bar.inbox`. */
+const KEY_NAME = /^[a-z][A-Za-z0-9]*(?:[._-][A-Za-z0-9_-]+)*[._][A-Za-z0-9_-]+$/
+
+/**
+ * iOS keys without a translation in some language. English counts as one for a key that is only a
+ * name: without it the app shows the name.
+ */
 export function missingCatalog(catalog, languages) {
   const out = {}
 
@@ -46,7 +52,7 @@ export function missingCatalog(catalog, languages) {
     const plural = entry.localizations?.en?.variations
     const source = plural ? `<plural>${key}` : (entry.localizations?.en?.stringUnit?.value ?? key)
 
-    for (const language of languages) {
+    for (const language of KEY_NAME.test(key) ? ['en', ...languages] : languages) {
       if (entry.localizations?.[language]) continue
       out[language] ??= {}
       out[language][key] = source

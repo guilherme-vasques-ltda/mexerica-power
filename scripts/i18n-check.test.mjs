@@ -35,6 +35,21 @@ test('missingCatalog skips texts marked not to translate and reports plurals', (
   })
 })
 
+test('missingCatalog asks for the English of a key that is only a name', () => {
+  const de = { de: { stringUnit: { value: 'Eingang' } } }
+  const catalog = {
+    strings: {
+      'home.bar.inbox': { extractionState: 'manual', localizations: de },
+      'mail.mark_read': { localizations: { ...de, en: { stringUnit: { value: 'Mark as read' } } } },
+      'Loading...': { localizations: de },
+      'Read-only': { localizations: de },
+      'Save this. Then go on.': { localizations: de },
+    },
+  }
+
+  assert.deepEqual(missingCatalog(catalog, ['de']), { en: { 'home.bar.inbox': 'home.bar.inbox' } })
+})
+
 test('missingAndroid ignores untranslatable entries and keys by file', () => {
   const source =
     '<resources><string name="a">A</string><string name="b" translatable="false">B</string><plurals name="c"><item quantity="other">C</item></plurals></resources>'
