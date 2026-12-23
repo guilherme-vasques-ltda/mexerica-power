@@ -58,6 +58,8 @@ type Deps = {
   page: (surface: Surface) => { url: string | null } | null
   /** A fingerprint of what the window shows now, or null when it cannot be read. */
   trace: (grant: SkybergaGrant, target: PointWindow, signal: AbortSignal) => Promise<string | null>
+  /** True after waiting for a person who was typing or clicking in the window. */
+  waited: (signal: AbortSignal) => Promise<boolean>
   sendWindow: (
     grant: SkybergaGrant,
     input: QuickInput | LiveKeysInput,
@@ -108,6 +110,8 @@ export function createLiveDirect(deps: Deps) {
     signal: AbortSignal,
   ): Promise<LiveDirectResult> {
     if (grant.mode !== 'act') return 'act_only'
+    // This key was chosen before the person was done, so the model looks again first.
+    if (await deps.waited(signal)) return signal.aborted ? 'live_paused' : 'person_busy'
     const admitted = deps.checkCapture(grant)
 
     if (admitted.kind !== 'allowed') return refusal(admitted.kind)
@@ -281,6 +285,7 @@ export function liveDirectFor(core: NonNullable<ReturnType<typeof createDesktopS
 
       return state && windowTrace(state)
     },
+    waited: (signal) => core.controller.sharedInput.waited(signal),
     sendWindow: core.runtime.quickInput,
     apps: createQuickApps({
       protectedApps: () => core.values().userApps.map(({ bundleId }) => bundleId),

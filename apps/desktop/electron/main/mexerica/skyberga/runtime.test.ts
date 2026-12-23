@@ -753,6 +753,38 @@ test('Quick keys arm the watchdog for the executor tag, send once and disarm', a
   }
 })
 
+test('a key is refused while the person is in the window, also when they come while it is prepared', async () => {
+  const f = quickFixture({
+    verification: 'unknown',
+    evidence: { verified: false, via: 'pid-events', observedSummary: 'unconfirmed' },
+  })
+
+  try {
+    await f.start()
+    await f.command('setMode', { mode: 'act' })
+    await tick()
+    const { controller } = f.runtime
+    const grant = controller.grant()!
+    const send = () =>
+      f.runtime.quickInput(
+        grant,
+        { action: 'keys', keys: 'ctrl+tab' },
+        quickTarget,
+        new AbortController().signal,
+      )
+    const pending = send()
+
+    controller.sharedInput.touch()
+    assert.equal(await pending, 'refused')
+    assert.equal(f.calls.prepared.length, 1)
+    assert.equal(f.calls.discarded, 1)
+    assert.equal(await send(), 'refused')
+    assert.equal(f.calls.prepared.length, 1)
+  } finally {
+    f.runtime.dispose()
+  }
+})
+
 test('Quick input refuses keys outside the closed list, text input, bad scroll amounts and Show me mode before preparing', async () => {
   const f = quickFixture('not_dispatched')
 

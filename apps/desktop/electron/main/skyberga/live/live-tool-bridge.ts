@@ -63,7 +63,7 @@ const opens = (step: LiveDirectStep | null) =>
 
 /** What a finished action tells the model: done, or the closest plain reason it was not. */
 export function actionOutcome(
-  result: Pick<ActionResult, 'status'> & { error?: unknown },
+  result: Pick<ActionResult, 'status'> & { error?: unknown; uncertainExecution?: boolean },
 ): ToolOutcome {
   if (result.status === 'completed') return toolDone
   switch (result.error) {
@@ -73,7 +73,8 @@ export function actionOutcome(
     case 'approval_invalid':
       return refused('cancelled')
     case 'busy_human':
-      return refused('person_busy')
+      // Part of it may be on the screen already, so it must look before it tries again.
+      return refused(result.uncertainExecution ? 'failed' : 'person_busy')
     case 'policy_denied':
     case 'forbidden_surface':
     case 'secure_input':

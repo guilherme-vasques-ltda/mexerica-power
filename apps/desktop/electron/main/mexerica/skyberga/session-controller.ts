@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 1825] -- Keep generation changes, approval, and dispatch in one state machine. */
+/* eslint max-lines: ["error", 1830] -- Keep generation changes, approval, and dispatch in one state machine. */
 import { randomUUID } from 'node:crypto'
 import { isDeepStrictEqual } from 'node:util'
 
@@ -1471,8 +1471,13 @@ export class SkybergaSessionController {
     const read = request.action === 'show' || request.action === 'get_browser_state'
 
     this.publish('observing', 'resolving')
-    if (!read && this.sharedInput.active() && !(await this.sharedInput.over(signal)))
-      return job.done ? undefined : this.failJob(job, 'busy_human')
+    // This step was planned before the person was done, so it ends here and the next one looks again.
+    if (!read && this.sharedInput.active() && (await this.sharedInput.waited(signal))) {
+      if (job.done || signal.aborted) return
+      job.shared = true
+
+      return this.failJob(job, 'busy_human')
+    }
     if (signal.aborted) return
     const gate = this.admit(request)
 
