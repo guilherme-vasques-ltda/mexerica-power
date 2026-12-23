@@ -28,6 +28,7 @@ import { equivalentModelPreloadApi } from './equivalent-models-preload'
 import { modelCatalogPreloadApi } from './model-catalog-preload'
 import { replySuggestionsPreloadApi } from './reply-suggestions-preload'
 import { responseStylePreloadApi } from './response-style-preload'
+import { teamNoticePreloadApi } from './team-notice-preload'
 import { instructionReviewPreloadApi } from './instruction-review-preload'
 import { gmailReviewPreloadApi } from './gmail-review-preload'
 import { homePreloadApi } from './home-preload'
@@ -98,6 +99,7 @@ export function mexericaPreloadApi(subscribeDeepLink: Subscribe) {
     ...replySuggestionsPreloadApi,
     ...usageSpikePreloadApi,
     ...responseStylePreloadApi,
+    ...teamNoticePreloadApi,
     ...instructionReviewPreloadApi,
     ...approvalDefaultPreloadApi,
     ...agentCredentialsPreloadApi,
