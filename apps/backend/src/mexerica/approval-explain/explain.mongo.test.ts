@@ -131,9 +131,15 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('an approval asked for in plain w
   })
 
   test('two taps at once ask the AI once and decide nothing', async () => {
-    const codes = await Promise.all([codeOf(explain()), codeOf(explain())])
+    const taps: Promise<string>[] = []
 
-    expect(codes.toSorted()).toEqual(['approval_explain_unavailable', 'ok'])
+    // The AI is still writing when the other tap arrives.
+    meanwhile = () => Promise.race(taps)
+    taps.push(codeOf(explain()), codeOf(explain()))
+    const codes = await Promise.all(taps)
+
+    expect(codes).toContain('ok')
+    expect(codes).toContain('approval_explain_unavailable')
     expect(asked).toBe(1)
     await untouched()
   })

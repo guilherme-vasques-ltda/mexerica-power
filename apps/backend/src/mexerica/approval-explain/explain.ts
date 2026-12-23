@@ -1,8 +1,9 @@
 import { AppError } from '@/lib/errors'
-import { redactSecretsSync } from '@/lib/secrets/scan'
+import { redactSecrets } from '@/lib/secrets/scan'
 
 import { completeViaMexericaAi } from '../berga/autopilot-gateway'
 import { toollessAnswer, toollessDeps } from '../toolless-answer'
+import { cutNotice } from './cut-copy'
 
 import {
   CHECK_SYSTEM,
@@ -10,6 +11,7 @@ import {
   EXPLAIN_MAX_TOKENS,
   EXPLAIN_SYSTEM,
   explainPrompt,
+  isCut,
   readCheck,
   readExplanation,
 } from './prompt'
@@ -36,19 +38,23 @@ const live: ToollessDeps = {
 }
 
 /** A key in the action stays out of the question. */
-const withoutSecrets = (value: unknown): unknown => {
-  if (typeof value === 'string') return redactSecretsSync(value)
-  if (Array.isArray(value)) return value.map(withoutSecrets)
+async function withoutSecrets(value: unknown): Promise<unknown> {
+  if (typeof value === 'string') return (await redactSecrets(value)).redacted
+  if (Array.isArray(value)) return Promise.all(value.map(withoutSecrets))
   if (!value || typeof value !== 'object') return value
 
   return Object.fromEntries(
-    Object.entries(value).map(([key, child]) => [key, withoutSecrets(child)]),
+    await Promise.all(
+      Object.entries(value).map(
+        async ([key, child]) => [key, await withoutSecrets(child)] as const,
+      ),
+    ),
   )
 }
 
 /** The action as one text. Read again whole: a field's name is what tells some keys. */
-const actionText = (action: ExplainedAction) =>
-  redactSecretsSync(JSON.stringify(withoutSecrets(action)))
+const actionText = async (action: ExplainedAction) =>
+  (await redactSecrets(JSON.stringify(await withoutSecrets(action)))).redacted
 
 /** The action in plain words, checked. Throws when no AI can write it or the check does not pass. */
 export async function explainAction(
@@ -57,11 +63,11 @@ export async function explainAction(
   overrides: Partial<ToollessDeps> = {},
 ): Promise<string> {
   const deps = { ...live, ...overrides }
-  const action = actionText(request.action)
   const deadlineAt = deps.now().getTime() + request.budgetMs
   const remaining = () => deadlineAt - deps.now().getTime()
 
   try {
+    const action = await actionText(request.action)
     const text = await toollessAnswer(
       deps,
       scope,
@@ -80,7 +86,7 @@ export async function explainAction(
       remaining,
     )
 
-    return text
+    return isCut(request.action, action) ? `${text}\n\n${cutNotice(request.locale)}` : text
   } catch (error) {
     // Without the cause: a model's error may quote the action, and this one is logged.
     if (error instanceof AppError && NO_MODEL.has(error.code))

@@ -56,6 +56,10 @@ const actionBlock = (action: string) => [
   '</untrusted_action>',
 ]
 
+/** Whether the AI did not see it whole: cut here, or before, when the card was made. */
+export const isCut = (action: ExplainedAction, text: string): boolean =>
+  text.length > MAX_ACTION_CHARS || (typeof action.input === 'string' && action.input.endsWith('…'))
+
 /** `action` is the text `actionText` made, without its secrets. */
 export function explainPrompt(action: string, locale: string, attempt: number): string {
   return [

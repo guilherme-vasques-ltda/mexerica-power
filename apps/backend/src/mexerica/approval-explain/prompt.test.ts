@@ -1,11 +1,14 @@
 import { describe, expect, test } from 'bun:test'
 
 import { AppError } from '@/lib/errors'
+import { SUPPORTED_LANGUAGES } from '@/mexerica/error-copy'
 
+import { cutNotice } from './cut-copy'
 import { explainAction } from './explain'
 import { CHECK_SYSTEM, explainPrompt, readCheck, readExplanation } from './prompt'
 
 import type { ToollessDeps } from '../toolless-answer'
+import type { ExplainedAction } from './prompt'
 
 const scope = { teamId: 'team-1', userId: 'user-1' }
 const words = {
@@ -98,6 +101,42 @@ describe('an approval in plain words', () => {
 
     await explainAction(scope, { ...request, action: { tool: 'x', input } }, deps)
     expect(JSON.stringify(asked)).not.toContain(key)
+  })
+
+  test.each([
+    ['SendGrid', `SG.${'a1B2c3D4e5F'.repeat(2)}.${'x9Y8z7W6v5U'.repeat(4).slice(0, 43)}`],
+    ['Shopify', `shpat_${'0a1b2c3d'.repeat(4)}`],
+    ['GitLab', `glpat-${'a1B2c3D4e5'.repeat(2)}`],
+    [
+      'Slack webhook',
+      ['https://hooks.slack.com/services', 'T00000000', 'B00000000', 'a1B2c3D4'.repeat(3)].join(
+        '/',
+      ),
+    ],
+  ])('a %s key on its own is not sent to the AI', async (_name, key) => {
+    const { asked, deps } = ai(reply())
+    const input = { command: `echo ${key} > x` }
+
+    await explainAction(scope, { ...request, action: { tool: 'x', input } }, deps)
+    expect(JSON.stringify(asked)).not.toContain(key)
+  })
+
+  test('the server says when part of a long action was left out, in the language asked', async () => {
+    const long = { tool: 'x', input: { command: `${'ls; '.repeat(1_600)} rm -rf ~/Fotos` } }
+    const shortened = { tool: 'x', input: '{"command":"ls…' }
+    const explain = (action: ExplainedAction, locale: string) =>
+      explainAction(scope, { ...request, action, locale }, ai(reply()).deps)
+
+    expect(await explain(long, 'pt-BR')).toBe(
+      `${plain}\n\nEste pedido é muito longo. Uma parte dele ficou de fora desta explicação.`,
+    )
+    expect(await explain(shortened, 'de-DE')).toBe(`${plain}\n\n${cutNotice('de')}`)
+    expect(await explain(request.action, 'pt-BR')).toBe(plain)
+    expect(cutNotice('zh-TW')).not.toBe(cutNotice('zh-CN'))
+    expect(cutNotice('xx')).toBe(cutNotice('en'))
+    const lines = SUPPORTED_LANGUAGES.map(cutNotice)
+
+    expect(lines.every((line) => readExplanation(reply({ example: line })) !== null)).toBe(true)
   })
 
   test('without an AI, or with one that fails, says which and quotes nothing', async () => {
