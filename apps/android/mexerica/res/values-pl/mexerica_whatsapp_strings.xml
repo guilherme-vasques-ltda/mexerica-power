@@ -34,6 +34,8 @@
     <string name="mexerica_whatsapp_send_ask">Pytaj mnie przed każdą wiadomością</string>
     <string name="mexerica_whatsapp_send_auto">Wysyłaj bez pytania</string>
     <string name="mexerica_whatsapp_retention_label">Przechowuj odebrane wiadomości przez</string>
+    <string name="mexerica_whatsapp_retention_unset">Jeszcze nie wybrano</string>
+    <string name="mexerica_whatsapp_retention_help">Po tym czasie wiadomości są też usuwane z komputera Bota. Dopóki nie wybierzesz, pozostają tam.</string>
     <plurals name="mexerica_whatsapp_days">
         <item quantity="one">%1$d dzień</item>
         <item quantity="few">%1$d dni</item>

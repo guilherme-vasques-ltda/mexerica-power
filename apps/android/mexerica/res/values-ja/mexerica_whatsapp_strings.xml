@@ -35,6 +35,8 @@
     <string name="mexerica_whatsapp_send_ask">毎回送信前に確認する</string>
     <string name="mexerica_whatsapp_send_auto">確認せずに送信</string>
     <string name="mexerica_whatsapp_retention_label">受信メッセージの保存期間</string>
+    <string name="mexerica_whatsapp_retention_unset">未選択</string>
+    <string name="mexerica_whatsapp_retention_help">この期間を過ぎると、メッセージはボットのコンピューターからも削除されます。選ぶまでは、そのまま残ります。</string>
     <plurals name="mexerica_whatsapp_days">
         <item quantity="other">%1$d 日</item>
     </plurals>

@@ -36,6 +36,8 @@
     <string name="mexerica_whatsapp_send_ask">Ask me before each message</string>
     <string name="mexerica_whatsapp_send_auto">Send without asking</string>
     <string name="mexerica_whatsapp_retention_label">Keep received messages for</string>
+    <string name="mexerica_whatsapp_retention_unset">Not chosen yet</string>
+    <string name="mexerica_whatsapp_retention_help">After this time, messages are also deleted from the bot\'s computer. Until you choose, they stay there.</string>
     <plurals name="mexerica_whatsapp_days">
         <item quantity="one">%1$d day</item>
         <item quantity="other">%1$d days</item>

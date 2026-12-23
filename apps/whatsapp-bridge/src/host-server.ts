@@ -62,11 +62,21 @@ export class HostBridge {
     const message = payload as IncomingMessage
 
     this.kept = this.kept.then(() =>
-      this.inbox.keep(message).then(
+      this.inbox.keep(message, event === 'message.history').then(
         (notice) => this.peer?.event(event, notice),
         () => say('local inbox write failed'),
       ),
     )
+  }
+
+  private attemptOf(params: unknown): { account: string; generation: number } {
+    const { account, generation } = (params ?? {}) as Record<string, unknown>
+
+    if (typeof account !== 'string' || typeof generation !== 'number') {
+      throw new ProtocolError('bad_request', 'account and generation required')
+    }
+
+    return { account, generation }
   }
 
   /** The chat behind `chatKey` in a request; the server never names a chat address. */
@@ -209,6 +219,31 @@ export class HostBridge {
           params.id,
           params.text,
         )
+
+        return {}
+      },
+      'inbox.forget': async (p: unknown) => {
+        const { account, generation } = this.attemptOf(p)
+        // After the messages already on their way in, so none of them is left behind.
+        const done = this.kept.then(() =>
+          this.inbox.forget(
+            account,
+            generation,
+            field(p, 'chatKey'),
+            field(p, 'keep'),
+            field(p, 'keepChat'),
+          ),
+        )
+
+        this.kept = done.catch(() => undefined)
+        await done
+
+        return {}
+      },
+      'inbox.expire': async (p: unknown) => {
+        const { account, generation } = this.attemptOf(p)
+
+        await this.inbox.expire(account, generation, field(p, 'before'))
 
         return {}
       },

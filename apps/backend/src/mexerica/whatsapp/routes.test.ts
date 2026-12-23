@@ -333,6 +333,15 @@ describe('WhatsApp routes', () => {
     expect((await numbers.get(bot))?.botReadsHistory).toBe(false)
   })
 
+  test('on the bot computer, the app is told whether the owner picked how long to keep', async () => {
+    const { call } = setup({ ...on, host: true })
+    const kept = async () => (await call('GET', base)).body.settings
+
+    expect(await kept()).toMatchObject({ retentionDays: 30, retentionChosen: false })
+    await call('PATCH', `${base}/settings`, 'owner', { retentionDays: 30 })
+    expect(await kept()).toMatchObject({ retentionDays: 30, retentionChosen: true })
+  })
+
   test('the retention lives beside the settings, so a server from before the inbox keeps both', async () => {
     const { call, numbers } = setup()
 

@@ -34,6 +34,8 @@
     <string name="mexerica_whatsapp_send_ask">Vor jeder Nachricht fragen</string>
     <string name="mexerica_whatsapp_send_auto">Ohne Rückfrage senden</string>
     <string name="mexerica_whatsapp_retention_label">Empfangene Nachrichten aufbewahren für</string>
+    <string name="mexerica_whatsapp_retention_unset">Noch nicht ausgewählt</string>
+    <string name="mexerica_whatsapp_retention_help">Nach dieser Zeit werden Nachrichten auch auf dem Computer des Bots gelöscht. Solange du nichts auswählst, bleiben sie dort.</string>
     <plurals name="mexerica_whatsapp_days">
         <item quantity="one">%1$d Tag</item>
         <item quantity="other">%1$d Tage</item>

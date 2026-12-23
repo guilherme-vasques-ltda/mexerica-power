@@ -298091,6 +298091,254 @@
         }
       }
     },
+    "Not chosen yet" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sin elegir todavía"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pas encore choisi"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Belum dipilih"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未選択"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "아직 선택 안 함"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ainda não escolhido"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ยังไม่ได้เลือก"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "尚未选择"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "尚未選擇"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "अभी नहीं चुना गया"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ainda não escolhido"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Non ancora scelto"
+          }
+        },
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "এখনো বেছে নেওয়া হয়নি"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ещё не выбрано"
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ابھی منتخب نہیں کیا گیا"
+          }
+        },
+        "gn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ndojeporavói gueteri"
+          }
+        },
+        "es-AR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sin elegir todavía"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Noch nicht ausgewählt"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jeszcze nie wybrano"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ще не вибрано"
+          }
+        }
+      }
+    },
+    "After this time, messages are also deleted from the bot's computer. Until you choose, they stay there." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pasado ese tiempo, los mensajes también se borran de la computadora del bot. Mientras no elijas, se quedan ahí."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Passé ce délai, les messages sont aussi supprimés de l’ordinateur du bot. Tant que vous n’avez pas choisi, ils y restent."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Setelah waktu ini, pesan juga dihapus dari komputer bot. Selama Anda belum memilih, pesan tetap ada di sana."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "この期間を過ぎると、メッセージはボットのコンピューターからも削除されます。選ぶまでは、そのまま残ります。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 기간이 지나면 메시지가 봇 컴퓨터에서도 삭제됩니다. 선택하기 전까지는 그대로 남아 있습니다."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Depois desse prazo, as mensagens também são apagadas do computador do bot. Enquanto você não escolher, elas ficam lá."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เมื่อพ้นระยะเวลานี้ ข้อความจะถูกลบออกจากคอมพิวเตอร์ของบอทด้วย ข้อความจะยังอยู่ที่นั่นจนกว่าคุณจะเลือก"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "超过此期限后，消息也会从机器人的电脑上删除。在你选择之前，消息会一直保留在那里。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "超過此期限後，訊息也會從機器人的電腦上刪除。在你選擇之前，訊息會一直保留在那裡。"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "इस समय के बाद संदेश Bot के कंप्यूटर से भी हटा दिए जाते हैं। जब तक आप नहीं चुनते, वे वहीं रहते हैं।"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Depois desse prazo, as mensagens também são apagadas do computador do bot. Enquanto não escolher, ficam lá."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trascorso questo tempo, i messaggi vengono eliminati anche dal computer del Bot. Finché non scegli, restano lì."
+          }
+        },
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "এই সময়ের পরে বার্তাগুলো Bot-এর কম্পিউটার থেকেও মুছে ফেলা হয়। আপনি বেছে না নেওয়া পর্যন্ত সেগুলো সেখানেই থাকে।"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "По истечении этого срока сообщения удаляются и с компьютера Bot. Пока вы не выберете срок, они остаются там."
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "اس مدت کے بعد پیغامات Bot کے کمپیوٹر سے بھی حذف ہو جاتے ہیں۔ جب تک آپ منتخب نہ کریں، وہ وہیں رہتے ہیں۔"
+          }
+        },
+        "gn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ohasa rire ko ára, umi marandu oñembogue avei Bot komputadóragui. Neiporavói aja, opyta upépe."
+          }
+        },
+        "es-AR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pasado ese tiempo, los mensajes también se borran de la computadora del bot. Mientras no elijas, quedan ahí."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nach dieser Zeit werden Nachrichten auch auf dem Computer des Bots gelöscht. Solange du nichts auswählst, bleiben sie dort."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Po tym czasie wiadomości są też usuwane z komputera Bota. Dopóki nie wybierzesz, pozostają tam."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Після цього строку повідомлення видаляються і з комп’ютера Bot. Поки ви не виберете строк, вони залишаються там."
+          }
+        }
+      }
+    },
     "%lld days" : {
       "localizations" : {
         "bn" : {
