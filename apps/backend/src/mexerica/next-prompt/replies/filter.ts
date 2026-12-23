@@ -166,6 +166,8 @@ function usable(text: string, folded: string): boolean {
   )
 }
 
+const numbers = (text: string) => text.normalize('NFKC').match(/\p{Nd}+/gu) ?? []
+
 /** The JSON array in the AI's answer, whatever it wrote around it. */
 function drafts(answer: string): unknown[] {
   const start = answer.indexOf('[')
@@ -184,6 +186,7 @@ function drafts(answer: string): unknown[] {
 /** Up to three drafts worth showing; `said` is what the chat already has, never offered again. */
 export function usableReplies(answer: string | undefined, said: readonly string[] = []): string[] {
   const seen = new Set(said.map(fold))
+  const known = new Set(said.flatMap(numbers))
   const kept: string[] = []
 
   for (const draft of drafts(answer ?? '')) {
@@ -192,6 +195,8 @@ export function usableReplies(answer: string | undefined, said: readonly string[
     const folded = fold(text)
 
     if (seen.has(folded) || !usable(text, folded)) continue
+    // A number the chat never said is one the AI made up.
+    if (numbers(text).some((number) => !known.has(number))) continue
     seen.add(folded)
     kept.push(text)
   }
