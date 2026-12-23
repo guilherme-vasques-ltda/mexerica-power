@@ -1,9 +1,10 @@
-// When a Task's AI has given no sign of life for a while, and which message it left waiting (MEP-1796).
+// When an AI has given no sign of life for a while, and which message it left waiting (MEP-1796).
 import { answeredAfter, retractTarget } from '../../components/agent/panel/composerRecall.ts'
 import { waitingMessages } from '../../components/agent/panel/queuedAutoSend.ts'
 import { runtimeAllows } from '../../lib/runtimeExecution.ts'
 
 import type { Message, Tab } from '../../components/agent/panel/model.ts'
+import type { RuntimeExecution } from '../../lib/runtimeExecution.ts'
 
 export const SLOW_START_MS = 30_000
 
@@ -12,6 +13,43 @@ export const SLOW_START_MS = 30_000
  * approval and a session still being prepared each have a phase of their own.
  */
 const SILENT_PHASES = new Set(['starting', 'working'])
+
+/** The phases only an AI that has already done something reaches. */
+const ALIVE_PHASES = new Set([
+  'thinking',
+  'responding',
+  'plan',
+  'running_tools',
+  'retrying',
+  'waiting_for_input',
+  'provider_wait',
+])
+
+/** The chat waits that showed a sign: a post carries no record of what the Bot did for it. */
+const alive = new Set<string>()
+const KEPT = 200
+
+/**
+ * Whether no Bot answering a chat has shown anything since a person's post. `answering` holds
+ * every Bot whose turn is for this chat; `lastFromPerson` is false once a Bot has posted.
+ */
+export function silentChat(
+  turnKey: string,
+  lastFromPerson: boolean,
+  answering: readonly RuntimeExecution[],
+): boolean {
+  if (!alive.has(turnKey) && answering.some((state) => ALIVE_PHASES.has(state.phase ?? ''))) {
+    if (alive.size >= KEPT) alive.delete(alive.values().next().value!)
+    alive.add(turnKey)
+  }
+
+  return (
+    lastFromPerson &&
+    answering.length > 0 &&
+    !alive.has(turnKey) &&
+    answering.every((state) => SILENT_PHASES.has(state.phase ?? ''))
+  )
+}
 
 /** The message whose AI has shown no sign of life, when no other notice explains the wait. */
 export function silentMessage(tab: Tab): Message | null {
