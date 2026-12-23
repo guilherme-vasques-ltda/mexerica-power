@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
 
 import { outcomeOf, partOf, selectSuites, verdictOf } from './db-tests.mjs'
@@ -75,4 +76,16 @@ test('only a failure that repeats and is not listed is new', () => {
   const crash = { ok: false, failed: [], skipped: [] }
 
   assert.equal(outcomeOf('s', [crash, crash], { s: { '*': 'MEP-1' } }), 'new')
+})
+
+test('a new round cancels only an older one of the same event and pull request or branch', () => {
+  const workflow = readFileSync(
+    new URL('../../.github/workflows/mexerica-db-tests.yml', import.meta.url),
+    'utf8',
+  )
+
+  assert.match(
+    workflow,
+    /^concurrency:\n {2}group: mexerica-db-tests-\$\{\{ github\.event_name \}\}-\$\{\{ github\.event\.pull_request\.number \|\| github\.ref \}\}\n {2}cancel-in-progress: true$/m,
+  )
 })
