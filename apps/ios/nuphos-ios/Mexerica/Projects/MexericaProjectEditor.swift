@@ -127,10 +127,8 @@ struct MexericaProjectEditor: View {
                 Button("Delete project", role: .destructive) { remove() }
                 Button("Cancel", role: .cancel) {}
             } message: {
-                Text(verbatim: [
-                    String(localized: "Its tasks and Bots stay, out of any project. The repositories on GitHub are not touched."),
-                    String(localized: "Workflow runs still open are cancelled."),
-                ].joined(separator: " "))
+                Text("Its tasks and Bots stay, out of any project. The repositories on GitHub are not touched.")
+                    + Text(verbatim: " ") + Text("Workflow runs still open are cancelled.")
             }
             .interactiveDismissDisabled(saving)
         }
