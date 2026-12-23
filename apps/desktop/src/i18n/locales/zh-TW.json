@@ -11984,6 +11984,7 @@
   "Who turns your speech into text": "將語音轉為文字的服務",
   "Who — and which Bots and tasks — may use this connection": "誰（以及哪些 Bot 與工作）可以使用此連線",
   "Whoever runs this server still has to turn on {name}. Copy the request and send it to them. Then you sign in here with your own account.": "管理此伺服器的人還需要開啟 {name}。複製請求並傳給對方。之後，你可以在這裡用自己的帳號登入。",
+  "Whoever takes care of this Bot decides. A new message from you also gets it going.": "由負責此 Bot 的人決定。你傳送新訊息也會讓它繼續。",
   "Whole task": "整個工作",
   "Whole team": "整個團隊",
   "Whose messages to transcribe": "轉寫誰的訊息",

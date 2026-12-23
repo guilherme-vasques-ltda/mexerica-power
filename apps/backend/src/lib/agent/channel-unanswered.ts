@@ -2,6 +2,7 @@
 import { randomUUID } from 'node:crypto'
 
 import { logError } from '@/lib/observability'
+import { isPauseNote } from '@/mexerica/turn-pause/actor'
 
 import { ownRead } from './db/bot-guests'
 import { noticeChannelId, unansweredNotice } from './db/channel-notes'
@@ -30,14 +31,19 @@ export const MAX_REMINDERS = 3
  */
 export async function remindUnanswered(
   agent: AgentConversation,
-  woke: readonly Pick<PendingUserMessage, 'id' | 'source' | 'metadata' | 'answers'>[],
+  woke: readonly Pick<PendingUserMessage, 'id' | 'source' | 'metadata' | 'answers' | 'speaksIn'>[],
   finishReason: string | undefined,
   start: StartTurn,
 ): Promise<void> {
   if (finishReason !== 'stop') return
   const { sessionId } = agent
 
-  for (const channelId of new Set(woke.flatMap((m) => wokenBy(m) ?? m.answers?.channelId ?? [])))
+  // Mexerica (MEP-1787): a paused turn's Continue owes the same reply to the chat it came from.
+  for (const channelId of new Set(
+    woke.flatMap(
+      (m) => wokenBy(m) ?? m.answers?.channelId ?? (isPauseNote(m) ? m.speaksIn : undefined) ?? [],
+    ),
+  ))
     await remindOne(agent, channelId, start).catch((error: unknown) => {
       logError('agent.channel.remind_failed', error, {
         channel_id: channelId,

@@ -11984,6 +11984,7 @@
   "Who turns your speech into text": "ผู้แปลงเสียงพูดของคุณเป็นข้อความ",
   "Who — and which Bots and tasks — may use this connection": "ใครและบอทหรือภารกิจใดบ้างที่ใช้การเชื่อมต่อนี้ได้",
   "Whoever runs this server still has to turn on {name}. Copy the request and send it to them. Then you sign in here with your own account.": "ผู้ดูแลเซิร์ฟเวอร์นี้ยังต้องเปิดใช้งาน {name} คัดลอกคำขอแล้วส่งให้ผู้ดูแล จากนั้นลงชื่อเข้าใช้ที่นี่ด้วยบัญชีของคุณเอง",
+  "Whoever takes care of this Bot decides. A new message from you also gets it going.": "ผู้ที่ดูแล Bot นี้เป็นคนตัดสินใจ ข้อความใหม่จากคุณก็ทำให้ Bot ทำงานต่อได้เช่นกัน",
   "Whole task": "ภารกิจทั้งหมด",
   "Whole team": "ทั้งทีม",
   "Whose messages to transcribe": "ถอดความของใคร",
