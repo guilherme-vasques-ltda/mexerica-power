@@ -16,6 +16,8 @@ struct InboxPage: View {
     @State private var showWorkspaceSetup = false
     /// A new specialist asks first, as on Desktop.
     @State private var confirming: BergaProposal?
+    /// Just after an answer in the list, whose place the next question's answers take: a second tap answers nothing.
+    @State private var settling = false
 
     /// Between a group and the screen's edge.
     fileprivate static let margin: CGFloat = 16
@@ -149,7 +151,7 @@ extension InboxPage {
     private func options(_ options: [String], for question: BotQuestion, _ inbox: OpenQuestions) -> some View {
         VStack(spacing: 8) {
             ForEach(options, id: \.self) { option in
-                Button { Task { await inbox.answer(question, with: DecisionAnswer(choices: [option]), inInbox: true) } } label: {
+                Button { answer(question, option, inbox) } label: {
                     Text(option)
                         .font(.body.weight(.medium))
                         .foregroundStyle(Theme.heading)
@@ -166,6 +168,16 @@ extension InboxPage {
             }
         }
         .padding(.bottom, 14)
+    }
+
+    private func answer(_ question: BotQuestion, _ option: String, _ inbox: OpenQuestions) {
+        guard !settling else { return }
+        settling = true
+        Task {
+            try? await Task.sleep(for: .milliseconds(700))
+            settling = false
+        }
+        Task { await inbox.answer(question, with: DecisionAnswer(choices: [option]), inInbox: true) }
     }
 
     private func title(_ text: LocalizedStringKey) -> some View {
