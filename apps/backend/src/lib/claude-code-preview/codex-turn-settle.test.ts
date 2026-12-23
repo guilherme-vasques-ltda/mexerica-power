@@ -72,6 +72,18 @@ test('prose that is not the adapter notice is never claimed as the failure messa
   expect(failure.userMessage).toBe('The model provider ended this turn with an error.')
 })
 
+test('a Codex reply its provider cut is a cut reply, not a failed turn', async () => {
+  observed = interrupted()
+  queries = 0
+  const line = 'Incomplete response returned, reason: max_output_tokens\n\n'
+
+  expect(await settledCodexStopReason(session('codex'), { stopReason: 'end_turn' }, line)).toBe(
+    'max_tokens',
+  )
+  expect(queries).toBe(0)
+  expect(await settledCodexStopReason(session('claude-code'), {}, line)).toBe('end_turn')
+})
+
 test('healthy, cancelled and Claude Code turns keep their stop reason', async () => {
   observed = { ...interrupted(), state: 'idle', phase: 'idle', providerState: 'idle' }
   queries = 0

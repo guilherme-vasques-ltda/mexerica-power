@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_folders_new">Carpeta pyahu</string>
+    <string name="mexerica_folders_taken">Oĩma ko’ápe peteĩ carpeta péicha hérava.</string>
+    <string name="mexerica_folders_forbidden">Nderereko permiso emoambue hag̃ua opa mba’e oĩva ko’ápe.</string>
+    <string name="mexerica_folders_invalid">Ko téra oguereko peteĩ tai ndaikatúiva ojeporu.</string>
+    <string name="mexerica_folders_delete_title">Embogue carpeta “%1$s”?</string>
+    <string name="mexerica_folders_delete_body">Umi archivo oho basurero-pe ha umi documento oñeñongatu archivo-pe. Ikatu emoĩjey mokõivéva. Umi página oñemoherakuãva’ekue chugui osẽ Wiki-gui.</string>
+    <string name="mexerica_folders_move_title">Oñemongu\'e %1$s.</string>
+    <string name="mexerica_folders_move_here">Emongu’e ko’ápe</string>
+</resources>

@@ -1,60 +1,34 @@
 import { useState } from 'react'
 
-import { Modal } from '../../components/Modal'
 import { Button } from '../../components/ui/button'
 import { toast } from '../../components/ui/toast'
 import { t } from '../../i18n'
-
-export function StorageConsent({
-  bot,
-  purpose,
-  decide,
-}: {
-  bot: string
-  purpose: string
-  decide: (allow: boolean) => void
-}) {
-  return (
-    <Modal open title={t('Local databases')} onClose={() => decide(false)}>
-      <div className="space-y-4 p-5">
-        <p>
-          {t(
-            'Allow {bot} to read and save records on this computer across your private conversations?',
-            { bot },
-          )}
-        </p>
-        <p>
-          {t('Purpose')}: {purpose}
-        </p>
-        <p className="text-secondary">
-          {t('Only for this Bot and purpose. Signing out keeps the records on this device.')}
-        </p>
-        <div className="flex justify-end gap-2">
-          <Button variant="secondary" onClick={() => decide(false)}>
-            {t('Not now')}
-          </Button>
-          <Button onClick={() => decide(true)}>{t('Allow')}</Button>
-        </div>
-      </div>
-    </Modal>
-  )
-}
 
 function notifyFailure() {
   toast.error(t('Delete failed'), t('Try again'))
 }
 
-type Plan = { count: number; confirm: () => void | Promise<void> }
+export type CleanupPlan = { count: number; confirm: () => Promise<void> }
 
-export function Cleanup({ preview, close }: { preview: () => Plan; close: () => void }) {
-  const [plan, setPlan] = useState<Plan>()
+export function Cleanup({
+  preview,
+  close,
+}: {
+  preview: () => Promise<CleanupPlan>
+  close: () => void
+}) {
+  const [plan, setPlan] = useState<CleanupPlan>()
   const [busy, setBusy] = useState(false)
 
-  function review() {
+  async function review() {
+    if (busy) return
+    setBusy(true)
     try {
-      setPlan(preview())
+      setPlan(await preview())
     } catch {
       notifyFailure()
+    } finally {
+      setBusy(false)
     }
   }
   async function confirm() {
@@ -81,16 +55,12 @@ export function Cleanup({ preview, close }: { preview: () => Plan; close: () => 
           <Button variant="secondary" disabled={busy} onClick={() => setPlan(undefined)}>
             {t('Cancel')}
           </Button>
-          <Button
-            variant="destructive"
-            disabled={busy || !plan.count}
-            onClick={() => void confirm()}
-          >
+          <Button variant="destructive" disabled={busy} onClick={() => void confirm()}>
             {t('Delete')}
           </Button>
         </>
       ) : (
-        <Button variant="secondary" onClick={review}>
+        <Button variant="secondary" disabled={busy} onClick={() => void review()}>
           {t('Preview cleanup')}
         </Button>
       )}

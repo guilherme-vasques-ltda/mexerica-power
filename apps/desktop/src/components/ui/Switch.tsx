@@ -38,8 +38,8 @@ export function Switch({
         className={clsx(
           'inline-block h-4 w-4 rounded-full shadow-sm transition-transform motion-reduce:transition-none',
           checked
-            ? 'translate-x-[18px] bg-[rgb(var(--color-text-inverse))]'
-            : 'translate-x-0.5 bg-[rgb(var(--color-text-secondary))]',
+            ? 'translate-x-[18px] rtl:-translate-x-[18px] bg-[rgb(var(--color-text-inverse))]'
+            : 'translate-x-0.5 rtl:-translate-x-0.5 bg-[rgb(var(--color-text-secondary))]',
         )}
       />
     </button>

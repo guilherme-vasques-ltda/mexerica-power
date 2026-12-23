@@ -10,7 +10,7 @@ import { stageStates } from './stage-state'
 import type { WorkflowRun, WorkflowStage } from './model'
 import type { StageState } from './stage-state'
 
-const DONE: readonly StageState[] = ['done', 'repair_confirmed']
+const DONE: readonly StageState[] = ['done', 'confirmed', 'repair_confirmed']
 const FAILED: readonly StageState[] = [
   'failed',
   'repair_broken',
@@ -67,7 +67,10 @@ export function StageLine({
   run,
 }: {
   stages: readonly WorkflowStage[]
-  run: Pick<WorkflowRun, 'status' | 'stageIndex' | 'cancelledStage' | 'repair'>
+  run: Pick<
+    WorkflowRun,
+    'status' | 'stageIndex' | 'cancelledStage' | 'repair' | 'failure' | 'setAside'
+  >
 }) {
   const states = stageStates(stages, run)
 

@@ -65,6 +65,7 @@ struct ProfileSheet: View {
                         NavigationLink("Vault") { VaultView(token: token, userId: user.id) }
                             .accessibilityIdentifier("profile-vault")
                     }
+                    OutsideCheckLink()
                     NavigationLink("Authentication") { twoFactor }
                     VoiceSettingsLink()
                 }

@@ -28,6 +28,10 @@ export type PhoneNotice = {
   alert: (language: string | null) => NoticeAlert
   /** More fields the Android app reads, besides the title and body. */
   data?: Record<string, string>
+  /** The conversation opening it on an iPhone shows. */
+  sessionId?: string
+  /** Asked only when there is a phone to send to; false keeps it from being sent. */
+  claim?: () => Promise<boolean>
   clock?: (language: string | null) => string | undefined
 }
 
@@ -82,11 +86,13 @@ export function noticeApnsPayload(
   teamId: string,
   alert: NoticeAlert,
   clock?: string,
+  sessionId?: string,
 ) {
   return {
     aps: { alert, sound: 'default', ...(clock ? { 'mutable-content': 1 } : {}) },
     accountId,
     teamId,
+    ...(sessionId ? { sessionId } : {}),
     ...(clock ? { mexericaClock: clock } : {}),
   }
 }
@@ -106,15 +112,21 @@ export function createNoticePush(deps: NoticePushDeps = defaults) {
       : []
 
     if (ios.length + android.length === 0) return
-    if ((await deps.mayRing?.(userId, notice.about)) === false) return
+    if ((await deps.mayRing?.(userId, notice.about)) === false) {
+      // Claimed all the same, so a notice told once is not told after the silence.
+      await notice.claim?.()
+
+      return
+    }
     if (!admit(userId, notice.key)) return
+    if (notice.claim && !(await notice.claim())) return
     const language = (await deps.language?.(userId)) ?? null
     const alert = notice.alert(language)
     const clock = notice.clock?.(language)
     const iosDelivery = sendIos(
       deps,
       ios,
-      noticeApnsPayload(userId, notice.teamId, alert, clock),
+      noticeApnsPayload(userId, notice.teamId, alert, clock, notice.sessionId),
       notice.key,
     )
     const androidDelivery = android.map(async (device) => {

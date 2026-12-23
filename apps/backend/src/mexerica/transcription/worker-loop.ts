@@ -14,7 +14,13 @@ const SWEEP_TICKS = 150
 
 /** Polls the queue every few seconds, at most two records at once; returns its stop. */
 export function startTranscriptionWorker(deps: WorkerDeps): () => void {
-  const state = { owners: new Set<string>(), running: 0, stopped: false, ticks: 0 }
+  const state = {
+    asking: false,
+    owners: new Set<string>(),
+    running: 0,
+    stopped: false,
+    ticks: 0,
+  }
   const tick = async (onlyCancelled: boolean) => {
     while (!state.stopped && state.running < PARALLEL) {
       const job = await deps.queue
@@ -43,7 +49,13 @@ export function startTranscriptionWorker(deps: WorkerDeps): () => void {
     const settings = deps.settings()
 
     // Without upload hosts nothing can be sent: records wait, and only cancelled ones end.
-    if (settings.enabled) void tick(settings.uploadHosts.length === 0)
+    // A round still asking a slow database is not joined by another, or both take one owner.
+    if (settings.enabled && !state.asking) {
+      state.asking = true
+      void tick(settings.uploadHosts.length === 0).finally(() => {
+        state.asking = false
+      })
+    }
     if (settings.enabled && state.ticks++ % SWEEP_TICKS === 0) {
       void deps.usage
         .releaseStale((deps.now ?? (() => new Date()))())

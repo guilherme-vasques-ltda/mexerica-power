@@ -71,6 +71,10 @@ struct MexericaCatalogLogosTests {
         check(server.queries == ["calendly"], "only the failed lookup is asked again, after the wait: \(server.queries)")
         check(logos.source("calendly") == .remote(URL(string: "https://logos.example/calendly.svg")!), "the retry keeps its logo")
 
+        let at = "https://api.example.test/composio-catalog/logos/intercom"
+        check(MexericaCatalog.isDarkLogo(URL(string: "\(at)?v=1&tone=dark")!), "the server's mark asks for a white background in the dark theme")
+        check([at, "\(at)?v=1", "\(at)?v=tone%3Ddark"].allSatisfy { !MexericaCatalog.isDarkLogo(URL(string: $0)!) }, "an older server's logo is drawn as it is")
+
         print("MexericaCatalogLogosTests passed")
     }
 }

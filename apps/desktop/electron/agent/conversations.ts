@@ -104,6 +104,8 @@ export async function getConversation(
   if (options?.tail) params.set('tail', String(options.tail))
   if (options?.runtimeState) params.set('runtimeState', options.runtimeState)
   if (options?.messages) params.set('messages', options.messages)
+  // Mexerica: a chat says why a guest Bot did not reply; a server that predates it ignores the ask.
+  params.set('replyFailures', 'include')
   const q = params.toString() ? `?${String(params)}` : ''
 
   // Not found and forbidden reach the renderer as such, so it can tell a gone chat from an outage.

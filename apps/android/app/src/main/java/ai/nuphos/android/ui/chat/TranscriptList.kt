@@ -59,7 +59,7 @@ private fun messageRowSpacing(row: ChatRow): Dp = when (row) {
     is ChatRow.User, is ChatRow.Failed -> 22.dp
     is ChatRow.Timestamp -> 14.dp
     is ChatRow.Reasoning, is ChatRow.Tool, is ChatRow.ToolRun, is ChatRow.Work,
-    is ChatRow.Memory, is ChatRow.MemoryRecall, is ChatRow.Downloads -> 14.dp
+    is ChatRow.Memory, is ChatRow.MemoryRecall, is ChatRow.OutsideSignals, is ChatRow.Downloads -> 14.dp
     is ChatRow.Activity, is ChatRow.Hint, is ChatRow.Event -> 18.dp
     is ChatRow.Answered -> 6.dp
     // Under the emoji, the space its message would have had: a person's message 22, an answer 28.

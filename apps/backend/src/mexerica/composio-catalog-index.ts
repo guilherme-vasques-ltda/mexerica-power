@@ -15,10 +15,13 @@ import type { CatalogSnapshot, CatalogStore } from './composio-catalog-store'
 /** How long this instance answers from what it last read of the stored catalog. */
 const RELOAD_MS = 5 * 60 * 1000
 
-/** Where the apps load a service's kept logo from, on this server's public https address. */
-export function keptLogoUrl(slug: string, version: string, base: string | undefined) {
+/**
+ * Where the apps load a service's kept logo from, on this server's public https address. `tone=dark`
+ * tells them it needs a light background in the dark theme; an older app just loads it.
+ */
+export function keptLogoUrl(slug: string, version: string, base: string | undefined, dark = false) {
   return base?.startsWith('https://')
-    ? `${base.replace(/\/$/u, '')}/composio-catalog/logos/${encodeURIComponent(slug)}?v=${version}`
+    ? `${base.replace(/\/$/u, '')}/composio-catalog/logos/${encodeURIComponent(slug)}?v=${version}${dark ? '&tone=dark' : ''}`
     : null
 }
 
@@ -83,7 +86,9 @@ export function createCatalogIndex(
         .flatMap((row) => service(row, genericKeys(), migrated()))
         .map((item) => {
           const version = current.logos.get(item.slug)
-          const logoUrl = version ? keptLogoUrl(item.slug, version, base) : null
+          const logoUrl = version
+            ? keptLogoUrl(item.slug, version, base, current.darkLogos.has(item.slug))
+            : null
 
           return logoUrl ? { ...item, logoUrl } : item
         })

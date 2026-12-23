@@ -20,6 +20,7 @@ const configSchema = z
     enabled: z.boolean().optional(),
     expiresAt: z.string().optional(),
     timeoutSeconds: z.number().int().optional(),
+    notifyMode: z.enum(['always', 'news']).optional(),
     minIntervalSeconds: z.number().optional(),
     payloadFilters: z.unknown().optional(),
     webhookAuthMode: z.string().optional(),

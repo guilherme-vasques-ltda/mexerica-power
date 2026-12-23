@@ -480,6 +480,9 @@ fn tool_line(part: &Value) -> String {
             })
         ));
     }
+    for text in crate::mexerica::outside_signals::texts(part, crate::mexerica::lang::current()) {
+        line.push_str(&format!("\n{text}"));
+    }
     line
 }
 
