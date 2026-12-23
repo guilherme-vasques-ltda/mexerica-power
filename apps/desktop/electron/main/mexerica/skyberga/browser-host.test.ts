@@ -63,6 +63,7 @@ async function setup(t: TestContext, initial = false, typing?: string) {
     current: true,
     queued: true,
     writes: 0,
+    binds: 0,
     verified: true,
     page: '',
     typing: Boolean(typing),
@@ -111,11 +112,18 @@ async function setup(t: TestContext, initial = false, typing?: string) {
             })
           if (call.tool === 'get_browser_state') {
             assert.ok(allowed())
-            assert.deepEqual(call.arguments, { session: 'session', pid: 762, window_id: 9 })
+            const { refresh_target_id: known, ...window } = call.arguments as Record<
+              string,
+              unknown
+            >
+
+            assert.deepEqual(window, { session: 'session', pid: 762, window_id: 9 })
+            state.binds++
 
             return result({
               ...binding,
-              target_id: state.target,
+              // The driver names a tab again on every bind that does not say which one it refreshes.
+              target_id: state.binds === 1 || known === 'target' ? state.target : 'renamed',
               mutation_allowed: state.mutation,
               tabs: [{ ...tab, tab_id: state.tab, url: state.url }],
             })

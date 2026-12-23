@@ -408,7 +408,7 @@ async function tarefas(rodada) {
   const RELATORIO = 'Relatório de ação\ncafé 12\npão 8\n'
   let vez = 0
   let editor
-  const escreverESalvar = async (modo = frente) => {
+  const escreverESalvar = async (deUmaVez = false) => {
     const arquivo = path.join(dentro, `relatorio-${++vez}.txt`)
 
     so.matarEditor()
@@ -459,12 +459,13 @@ async function tarefas(rodada) {
       }
 
       await mesa.chamar('hotkey', { ...dialogo, keys: [so.mod, 'a'] })
-      await mesa.chamar('type_text', {
-        ...ref(caixa),
-        ...modo,
-        element_token: dialogo.element_token,
-        text: arquivo,
-      })
+      if (deUmaVez)
+        await mesa.chamar('set_value', {
+          ...ref(caixa),
+          element_token: dialogo.element_token,
+          value: arquivo,
+        })
+      else await mesa.chamar('type_text', { ...dialogo, text: arquivo })
       await espera(300)
       await mesa.chamar('press_key', { ...dialogo, key: 'enter' })
     }
@@ -570,7 +571,7 @@ async function tarefas(rodada) {
   await tarefa('4 write and save in the editor', escreverESalvar)
   await tarefa('5 editor text into the site', levarAoSite)
   if (so.salvarComo)
-    await tarefa('4b save, name typed in the background', () => escreverESalvar({}))
+    await tarefa('4b save, name set in the background', () => escreverESalvar(true))
   await tarefa('8 spreadsheet with a formula', planilha)
   await tarefa('2 switch tabs', trocarDeAba)
 

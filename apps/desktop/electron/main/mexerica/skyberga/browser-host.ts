@@ -90,6 +90,8 @@ export function createBrowserHost({ launch, surface, ...options }: Options) {
     )
       return null
     const session = grant.sessionId
+    // A new bind gives the same tab new names, so a later look asks about the binding in use.
+    const known = windowId === undefined ? undefined : bound?.browser.target_id
     const allowed = () =>
       !signal.aborted && executor === host && browser.ownedPid(grant, origin) === pid
     const reply = await host.run(
@@ -97,7 +99,12 @@ export function createBrowserHost({ launch, surface, ...options }: Options) {
         session,
         turn: session,
         tool: 'get_browser_state',
-        arguments: { session, pid, window_id: sample.windowId },
+        arguments: {
+          session,
+          pid,
+          window_id: sample.windowId,
+          ...(known === undefined ? {} : { refresh_target_id: known }),
+        },
       },
       signal,
       async () => false,
