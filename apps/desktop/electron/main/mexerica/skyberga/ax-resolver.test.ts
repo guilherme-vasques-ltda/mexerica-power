@@ -74,6 +74,40 @@ const words =
     ' ',
   )
 
+test('the text or the picture inside a payment button is locked as the button', async () => {
+  const resolver = createAxResolver(async () => ({ ok: false, reason: 'consent_required' }))
+  const inside = (label: string) => ({
+    ...snapshot,
+    nodes: [
+      snapshot.nodes[0]!,
+      { ...snapshot.nodes[1]!, label },
+      {
+        depth: 2,
+        parent_index: 1,
+        index: 2,
+        role: 'AXStaticText',
+        label: 'R$ 50',
+        frame,
+        element_token: 's1:2',
+      },
+    ],
+  })
+  const lockOf = async (label: string) => {
+    const found = await resolver.resolve(
+      inside(label),
+      { ...query, role: 'AXStaticText', label: 'R$ 50' },
+      signal(),
+    )
+
+    assert.ok('target' in found)
+
+    return found.target.lock
+  }
+
+  assert.equal(await lockOf('Comprar agora'), 'payment')
+  assert.equal(await lockOf('Ver detalhes'), null)
+})
+
 test('AX chooses the clear deterministic winner locally and caps Jev at 15 tied candidates', async () => {
   let count = 0
   const resolver = createAxResolver(async (query) => {

@@ -18,7 +18,7 @@ import {
 } from './decision-client.ts'
 import type { DecisionAnswer, DecisionFailure, DecisionQuery } from './decision-client.ts'
 
-import { axLock } from './confirm-policy.ts'
+import { pressLock } from './confirm-policy.ts'
 import { controlIdentityOf } from './control-identity.ts'
 import type { ControlIdentity } from './control-identity.ts'
 import { AX_GEOMETRY_TTL_MS } from './geometry.ts'
@@ -59,7 +59,7 @@ export type AxTarget = {
   controlIdentity: ControlIdentity
   token: string
   geometryExpiresAt: number
-  lock: ReturnType<typeof axLock>
+  lock: ReturnType<typeof pressLock>
 }
 export type AxQuery = {
   grant: SkybergaGrant
@@ -181,7 +181,7 @@ function members(snapshot: AxSnapshot): { node: Node; ax: AxTarget; ancestors: N
           controlIdentity: controlIdentityOf(node),
           token: node.element_token,
           geometryExpiresAt: snapshot.observedAt + AX_GEOMETRY_TTL_MS,
-          lock: axLock(node, snapshot),
+          lock: pressLock(node, ancestors, snapshot),
         },
       },
     ]

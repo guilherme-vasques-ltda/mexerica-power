@@ -14,7 +14,7 @@ With **Allow the modes that act** on (the default), every session starts in **Ac
 2. **Background (`background`):** works inside a target window via Accessibility/process events without hijacking your physical mouse cursor.
 3. **Act (`act`):** clicks, types (up to 8,192 chars), scrolls, or navigates an isolated browser.
 
-**No per-action approval:** in Background and Act, Skyberga acts right away. It stops and asks you (approval card with a "Why" line) only at the **fixed lock**, which cannot be turned off: a **password field**, the **Vault** (or a verification / one-time code field), and **payments** (a closed list of payment and bank sites and apps, and card fields such as card number, CVV or expiry). Live keys, scrolling, opening apps and opening sites never ask: on a locked target they simply stop and tell you that part is yours.
+**No per-action approval:** in Background and Act, Skyberga acts right away. It stops and asks you (approval card with a "Why" line) only at the **fixed lock**, which cannot be turned off: a **password field**, the **Vault** (or a verification / one-time code field), and **payments** (buttons and links that finish a purchase or move money, such as "Buy now", "Place your order" or "Transfer", on any site or app; a closed list of payment and bank sites and apps; and card fields such as card number, CVV or expiry). Live keys, scrolling, opening apps and opening sites never ask: on a locked target they simply stop and tell you that part is yours.
 - **Emergency stop:** press **`Esc` twice (`Esc Esc`)** anytime to stop immediately. Moving your physical mouse/keyboard or entering a macOS Secure Input (password) field also pauses Skyberga automatically.
 
 ## Asking for Several Things at Once
