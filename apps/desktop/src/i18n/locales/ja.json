@@ -12003,6 +12003,7 @@
   "Who turns your speech into text": "音声を文字にするサービス",
   "Who — and which Bots and tasks — may use this connection": "この接続を使用できるユーザー、およびボットやジョブ",
   "Whoever runs this server still has to turn on {name}. Copy the request and send it to them. Then you sign in here with your own account.": "このサーバーの管理担当者が {name} を有効にする必要があります。依頼文をコピーして送ってください。その後、ここでご自身のアカウントでサインインします。",
+  "Whoever takes care of this Bot decides. A new message from you also gets it going.": "この Bot の担当者が決めます。あなたが新しいメッセージを送った場合も、続きが始まります。",
   "Whole task": "ジョブ全体",
   "Whole team": "チーム全体",
   "Whose messages to transcribe": "文字起こしする相手",

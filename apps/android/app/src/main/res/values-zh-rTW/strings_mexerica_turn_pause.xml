@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_turn_pause_repeat">機器人重複了同一個動作 %1$s 次，然後停了下來。</string>
+    <string name="mexerica_turn_pause_cycle">機器人在相同的步驟之間來回了 %1$s 次，然後停了下來。</string>
+    <string name="mexerica_turn_pause_error">機器人遇到同一個問題 %1$s 次，然後停了下來。</string>
+    <string name="mexerica_turn_pause_label">機器人已停下，需要你</string>
+    <string name="mexerica_turn_pause_nothing_lost">沒有任何內容遺失。請選擇接下來怎麼做。</string>
+    <string name="mexerica_turn_pause_others_decide">由負責此 Bot 的人決定。你傳送新訊息也會讓它繼續。</string>
+    <string name="mexerica_turn_pause_pick">選擇接手此工作的 Bot</string>
+    <string name="mexerica_turn_pause_back">上一頁</string>
+    <string name="mexerica_turn_pause_continue">繼續</string>
+    <string name="mexerica_turn_pause_reassign">重新指派</string>
+    <string name="mexerica_turn_pause_cancel">取消</string>
+    <string name="mexerica_turn_pause_continuing">正在繼續…</string>
+    <string name="mexerica_turn_pause_cancelling">正在取消…</string>
+    <string name="mexerica_turn_pause_reassigning">正在重新指派…</string>
+    <string name="mexerica_turn_pause_cancelled">工作已取消。</string>
+    <string name="mexerica_turn_pause_reassigned">工作已交給 %1$s。</string>
+    <string name="mexerica_turn_pause_settled">這件事已在別處處理。</string>
+    <string name="mexerica_turn_pause_expired">等待太久，已結束。傳送新訊息即可繼續。</string>
+    <string name="mexerica_turn_pause_gone">這次暫停已不存在。</string>
+    <string name="mexerica_turn_pause_refused">你無法在這裡這樣做。</string>
+    <string name="mexerica_turn_pause_failed">無法傳送你的回答。請再試一次。</string>
+</resources>

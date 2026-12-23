@@ -21,7 +21,7 @@ import { isPublicSearchNotice } from '@/mexerica/engine/public-search-notice'
 import { claimReadsDelivery, readsFireStands } from '@/mexerica/scheduled-gate/reads/delivery'
 import { heldOver } from '@/mexerica/queue-delivery/holds'
 import { filterAutomaticFollowups } from '@/mexerica/todo-policy/continuation'
-import { pauseActorOf } from '@/mexerica/turn-pause/actor'
+import { continuesTopicPause, pauseActorOf } from '@/mexerica/turn-pause/actor'
 import { standingPauseNotes } from '@/mexerica/turn-pause/note-permission'
 import { recordGoodRuns } from '@/mexerica/trigger-good-run'
 import { recordLateGoodRuns } from '@/mexerica/turn-late-end'
@@ -221,7 +221,7 @@ async function permitsTopicDelivery(
       item.source === 'agent.thread' &&
       (await mayDeliverBotTopicRelay(target, item.metadata, item.id, item.renderedText))
     )
-  if (!target.botTopicOf) return true
+  if (!target.botTopicOf || continuesTopicPause(target, item)) return true
 
   return (
     item.source === 'agent.resource' &&

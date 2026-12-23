@@ -102,6 +102,7 @@ export const BY_BOT: Record<string, string> = {
   mexerica_public_bots_usage: 'botId',
   mexerica_alone_actions: 'botId',
   mexerica_berga_autonomy: 'botId',
+  mexerica_plan_status_approvals: 'scope.botId',
   mexerica_berga_route_policies: 'botId',
 }
 

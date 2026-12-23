@@ -1,12 +1,14 @@
 // A paused turn (MEP-1574): talks to /agent/conversations/:id/mexerica-turn-pause in main.
 import {
   NO_TURN_PAUSE_CAPABILITIES,
+  parseChatTurnPauses,
   parseTurnPause,
   parseTurnPauseCapabilities,
 } from '../../shared/mexerica/turn-pause.ts'
 import { AtlasHttpError, callJson, teamQuery } from '../agent/http.ts'
 
 import type {
+  ChatTurnPause,
   PauseAction,
   PauseActionResult,
   TurnPause,
@@ -34,6 +36,14 @@ export async function readTurnPause(sessionId: string, teamId?: string): Promise
   } catch {
     return null
   }
+}
+
+/** The open pauses of a Bot's chat or a group. A failed read throws, so the cards on screen stay. */
+export async function readChatTurnPauses(
+  chatId: string,
+  teamId?: string,
+): Promise<ChatTurnPause[]> {
+  return parseChatTurnPauses(await callJson('GET', `${base(chatId)}s${teamQuery(teamId)}`))
 }
 
 function failure(error: unknown): PauseActionResult {
@@ -74,6 +84,8 @@ export const turnPauseChannels = {
   'agent:mexericaTurnPauseCapabilities': () => readTurnPauseCapabilities(),
   'agent:mexericaTurnPause': (_e: unknown, sessionId: string, teamId?: string) =>
     readTurnPause(sessionId, teamId),
+  'agent:mexericaChatTurnPauses': (_e: unknown, chatId: string, teamId?: string) =>
+    readChatTurnPauses(chatId, teamId),
   'agent:mexericaAnswerTurnPause': (
     _e: unknown,
     sessionId: string,

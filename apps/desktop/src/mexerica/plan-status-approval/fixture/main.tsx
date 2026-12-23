@@ -5,10 +5,13 @@ import { createRoot } from 'react-dom/client'
 import type { StatusAnswer, StatusRule } from '../contract'
 
 localStorage.setItem('nuphos.locale', 'pt-BR')
-localStorage.setItem('nuphos.theme', 'dark')
-document.documentElement.classList.add('dark')
 
 const params = new URLSearchParams(location.search)
+const dark = !params.has('claro')
+
+localStorage.setItem('nuphos.theme', dark ? 'dark' : 'light')
+document.documentElement.classList.toggle('light', !dark)
+
 const legacy = params.has('avulso')
 const localApi = {
   agentDecideToolApproval: () => Promise.resolve({ ok: true }),

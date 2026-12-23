@@ -5,7 +5,12 @@ import type { AgentProvider } from '../types/runtime.ts'
 import type { AgentCredentialSelection } from './agent-types.ts'
 import type { SessionConfigPick } from './session-config-types.ts'
 
-export type ToolApprovalIdentity = { waitId: string; resolutionId: string }
+export type ToolApprovalIdentity = {
+  waitId: string
+  resolutionId: string
+  /** Mexerica: how long the owner allows this same read, on a card that offers it. */
+  duration?: 'sevenDays'
+}
 
 export type ToolApprovalResult = {
   ok: boolean

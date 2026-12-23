@@ -237,7 +237,12 @@ export function decisionsDraft(decisions: Decisions): Draft | null {
   }
 }
 
-export function digestDraft(day: string, counts: TaskCounts, now: Date): Draft | null {
+export function digestDraft(
+  day: string,
+  counts: TaskCounts,
+  now: Date,
+  later: readonly Pick<Draft, 'title'>[] = [],
+): Draft | null {
   const parts = [
     [counts.blocked, 'bloqueada', 'bloqueadas'],
     [counts.failed, 'com falha', 'com falha'],
@@ -250,12 +255,18 @@ export function digestDraft(day: string, counts: TaskCounts, now: Date): Draft |
     .map(([count, one, many]) => `${String(count)} ${plural(count, one, many)}`)
 
   // An empty sweep says nothing rather than "all clear".
-  if (said.length === 0) return null
+  if (said.length === 0 && later.length === 0) return null
+  const tasks = said.length
+    ? `${said.join(', ')}. Prontas e concluídas contam as últimas 24 h.`
+    : ''
+  const kept = later.length
+    ? `Guardados para o resumo: ${later.map((c) => c.title).join('; ')}.`
+    : ''
 
   return {
     id: `digest.${day}`,
-    title: 'Resumo das tarefas',
-    detail: `${said.join(', ')}. Prontas e concluídas contam as últimas 24 h.`,
+    title: said.length ? 'Resumo das tarefas' : 'Resumo do dia',
+    detail: [tasks, kept].filter(Boolean).join(' '),
     ...(counts.sessionId ? { sessionId: counts.sessionId } : {}),
     at: now.toISOString(),
     source: 'tasks',

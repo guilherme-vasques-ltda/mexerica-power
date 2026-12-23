@@ -77,12 +77,19 @@ export async function sendHeldByPause(sessionId: string, signedIn: boolean): Pro
   return gate !== null && !(signedIn && gate.status === 'paused')
 }
 
-/** A person's own message carries the work on: the open pause ends. Never stops the message. */
-export async function endPauseByMessage(sessionId: string, actorUserId: string): Promise<void> {
-  if (!turnPauseActive()) return
-  await settleOpenPauses(sessionId, 'resumed', { userId: actorUserId, via: 'message' }).catch(
+/**
+ * A person's own message carries the work on: the open pause ends. Never stops the message. True
+ * when there was one to end.
+ */
+export async function endPauseByMessage(sessionId: string, actorUserId: string): Promise<boolean> {
+  if (!turnPauseActive()) return false
+
+  return settleOpenPauses(sessionId, 'resumed', { userId: actorUserId, via: 'message' }).then(
+    (ended) => ended > 0,
     (error: unknown) => {
       logError('agent.turn_pause.settle_failed', error, { session_id: sessionId })
+
+      return false
     },
   )
 }
