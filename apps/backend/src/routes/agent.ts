@@ -136,7 +136,12 @@ agent.route('/', createTranscriptionRoutes())
 agent.route('/', createBotPackRoutes())
 agent.route('/', createGmailReviewRoutes())
 agent.route('/', createSupportTicketRoutes())
-agent.route('/', createInstructionVersionRoutes())
+agent.route(
+  '/',
+  createInstructionVersionRoutes((c, bodyTeamId) =>
+    resolveVerifiedTeamId(c, readTeamIdCandidate(c, bodyTeamId)),
+  ),
+)
 agent.route('/', createMcpExtrasRoutes(liveMcpExtrasDeps(resolveMcpExtrasScope)))
 
 export { chatSurfaceMessage } from './agent/chat-surface'

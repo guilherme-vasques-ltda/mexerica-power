@@ -6,12 +6,11 @@ import { getReadableConversation, updateBotSelf } from '@/lib/agent/db'
 import { AppError } from '@/lib/errors'
 import { zv } from '@/lib/validate'
 import { isBerga } from '@/mexerica/berga/marker'
-import { readTeamIdCandidate, resolveVerifiedTeamId } from '@/routes/agent/team-scope'
 
 import { getInstructionVersion, latestInstructionVersion, listInstructionVersions } from './store'
 
 import type { InstructionVersionDoc } from './store'
-import type { AuthVariables } from '@/middleware/auth'
+import type { AuthVariables } from '@/lib/identity/request-variables'
 import type { Context } from 'hono'
 
 type Env = { Variables: AuthVariables }
@@ -45,21 +44,24 @@ const appSession = createMiddleware<Env>(async (c, next) => {
   await next()
 })
 
-async function ownBot(c: Context<Env>, bodyTeamId?: string) {
-  const sessionId = c.req.param('sessionId') ?? ''
-  const userId = c.get('userId')
-  const teamId = await resolveVerifiedTeamId(c, readTeamIdCandidate(c, bodyTeamId))
-  const bot = await getReadableConversation(sessionId, userId, teamId)
-
-  if (!bot?.avatar || bot.userId !== userId || isBerga(bot)) throw notFound()
-
-  return { sessionId, userId, teamId, instructions: bot.instructions ?? '' }
-}
-
 const notFound = () => new AppError(404, 'not_found', 'Bot not found')
 
-export function createInstructionVersionRoutes() {
+/** `teamOf` is the team the request names, once the caller is known to be in it. */
+export function createInstructionVersionRoutes(
+  teamOf: (c: Context<Env>, bodyTeamId?: string) => Promise<string | undefined>,
+) {
   const app = new Hono<Env>()
+
+  async function ownBot(c: Context<Env>, bodyTeamId?: string) {
+    const sessionId = c.req.param('sessionId') ?? ''
+    const userId = c.get('userId')
+    const teamId = await teamOf(c, bodyTeamId)
+    const bot = await getReadableConversation(sessionId, userId, teamId)
+
+    if (!bot?.avatar || bot.userId !== userId || isBerga(bot)) throw notFound()
+
+    return { sessionId, userId, teamId, instructions: bot.instructions ?? '' }
+  }
 
   app.get(PATH, appSession, async (c) => {
     const { sessionId, userId } = await ownBot(c)
