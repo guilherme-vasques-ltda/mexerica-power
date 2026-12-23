@@ -8,8 +8,9 @@ import { logError, logEvent } from '@/lib/observability'
 import { alarmId } from '@/mexerica/todo-policy/continuation'
 
 import { applyStageOutcome } from './machine'
+import { BOT_MISSING } from './recover'
 import { onlyOwnerReads } from './repair/audience'
-import { stepRoom } from './step-bot'
+import { handedMayRun, stepRoom } from './step-bot'
 import { workflowRuns } from './store'
 import { applyTransition } from './transition-write'
 import { isFirstWakeUp } from './transitions'
@@ -88,6 +89,16 @@ async function pausedForReaders(run: WorkflowRun, now: Date): Promise<boolean> {
   return true
 }
 
+/** Whoever took the step over lost their access since: it fails, so someone else can go on with it. */
+async function failedWithoutAccess(run: WorkflowRun, now: Date): Promise<boolean> {
+  if (await handedMayRun(run)) return false
+  const failed = applyStageOutcome(run, run.definitionSnapshot, 'fail', now, BOT_MISSING)
+
+  if (failed.ok) await applyTransition(run, failed.state, now)
+
+  return true
+}
+
 /** The step a wake-up belongs to: whether its run still waits for it, or null when it is no step. */
 async function stepOf(reminder: Pick<Reminder, 'kind' | 'dedupeKey' | 'teamId'>, now: Date) {
   if (reminder.kind !== 'alarm' || !reminder.dedupeKey?.startsWith(PREFIX)) return null
@@ -99,7 +110,8 @@ async function stepOf(reminder: Pick<Reminder, 'kind' | 'dedupeKey' | 'teamId'>,
   const waited =
     run?.status === 'running' &&
     run.pendingEffectKey === effectKey &&
-    !(await pausedForReaders(run, now))
+    !(await pausedForReaders(run, now)) &&
+    !(await failedWithoutAccess(run, now))
 
   return { effectKey, runId, run, waited }
 }
