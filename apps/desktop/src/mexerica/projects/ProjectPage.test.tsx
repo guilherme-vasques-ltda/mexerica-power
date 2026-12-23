@@ -413,7 +413,7 @@ test('a search that finds nothing says so', async () => {
 
 test('the page sits under Projects, with a way back, and Cancel leaves it for Tasks', async () => {
   await render()
-  assert.match(body.querySelector('nav')?.textContent ?? '', /Tasks.*New project/)
+  assert.match(body.querySelector('nav')?.textContent ?? '', /Jobs.*New project/)
   await click('Cancel')
   assert.deepEqual(opened, ['/teams/team-a/agent'])
 })

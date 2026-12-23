@@ -1,4 +1,5 @@
 import { t } from '../../../i18n/index.ts'
+import { microphoneMissingText } from '../microphone.ts'
 
 import type { EndReason } from '../relay-contract'
 import type { CallEnd } from './state'
@@ -59,6 +60,8 @@ export function endedText(reason: CallEnd) {
       return t('The voice connection reached its time limit. Call again.')
     case 'microphone':
       return t('Could not open the microphone. Allow the app to use it in your system settings.')
+    case 'microphone_missing':
+      return microphoneMissingText()
     case 'other':
     default:
       return t('The call ended.')

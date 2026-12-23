@@ -42,6 +42,8 @@ export type GatewayClassifyDeps = {
   routeId?: string
   /** An answer that arrived but cannot be used is an error, never a reason to ask another engine. */
   strict?: boolean
+  /** The longest answer asked for; the Director's short verdict when absent. */
+  maxTokens?: number
 }
 
 export async function readTeamPlan(teamId: string): Promise<string> {
@@ -105,7 +107,7 @@ export async function completeViaMexericaAi(
     body: {
       model: route.id,
       stream: false,
-      max_tokens: MAX_TOKENS,
+      max_tokens: overrides.maxTokens ?? MAX_TOKENS,
       messages,
     },
     signal,
@@ -122,11 +124,11 @@ export async function completeViaMexericaAi(
 
 const LOGIN_REQUIRED_ERROR = {
   code: 'berga_runtime_login_required',
-  message: 'Sign in to your AI account before running stalled-task diagnostics.',
+  message: 'Sign in to your AI account before running stalled-job diagnostics.',
 } as const
 const RUNTIME_REQUIRED_ERROR = {
   code: 'berga_runtime_required',
-  message: 'Berga needs a connected computer with an AI account to diagnose stalled tasks.',
+  message: 'Berga needs a connected computer with an AI account to diagnose stalled jobs.',
 } as const
 const RUNTIME_ERROR_MAP: Record<string, { code: string; message: string }> = {
   runtime_offline: {

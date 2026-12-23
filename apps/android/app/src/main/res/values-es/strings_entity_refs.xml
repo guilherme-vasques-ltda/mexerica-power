@@ -4,7 +4,7 @@
     <string name="entity_schedule">Programación</string>
     <string name="entity_inbox">Bandeja de entrada</string>
     <string name="entity_bot">Bot</string>
-    <string name="entity_task">Tarea</string>
+    <string name="entity_task">Trabajo</string>
     <string name="entity_done">Listo</string>
     <string name="entity_overdue">Vencida</string>
     <string name="entity_active">Activo</string>
@@ -21,7 +21,7 @@
     <string name="entity_unavailable_title">Elemento no disponible</string>
     <string name="entity_unavailable_detail">Eliminado o no compartido contigo</string>
     <string name="entity_unavailable">No disponible</string>
-    <string name="entity_open_task">Abrir la tarea</string>
+    <string name="entity_open_task">Abrir el trabajo</string>
     <string name="entity_items">Elementos</string>
     <string name="entity_more">+%1$d más</string>
 </resources>

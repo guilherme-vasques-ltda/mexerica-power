@@ -162,9 +162,9 @@ test('each line says what, who, the approval, where and how it ended', async () 
   assert.match(rows[0]!, /Read invoices.*Completed · Inbox · .*Started by Berga in the chat/u)
   assert.match(
     rows[1]!,
-    /Fix checkout.*Not confirmed · Bot · Task sent to Capy · shop · Automatic, as you allowed/u,
+    /Fix checkout.*Not confirmed · Bot · Job sent to Capy · shop · Automatic, as you allowed/u,
   )
-  assert.match(rows[2]!, /Send report.*Not carried out · Berga · .*Skipped: task busy/u)
+  assert.match(rows[2]!, /Send report.*Not carried out · Berga · .*Skipped: job busy/u)
   assert.doesNotMatch(rows[3]!, /Approved|Automatic|Started/u, 'no approval is made up')
   assert.match(rows[4]!, /Not confirmed/u)
   for (const row of [rows[1]!, rows[2]!, rows[4]!]) assert.doesNotMatch(row, /Completed/u)

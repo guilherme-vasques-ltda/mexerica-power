@@ -21,9 +21,9 @@ import type { ProviderUse } from '@/mexerica/metering/sources'
 import type { Upstream } from '@/mexerica/voice/keys'
 import type { BridgeClient } from '@/mexerica/whatsapp/bridge-client'
 import type {
-  MessageMedia,
   TranscriptState,
   TranscriptTarget,
+  WriteTranscript,
 } from '@/mexerica/whatsapp/inbox-transcript'
 import type { WhatsappNumber } from '@/mexerica/whatsapp/numbers'
 import type { SessionSealKeys } from '@/mexerica/whatsapp/session-crypto'
@@ -56,6 +56,8 @@ export const mongoMinuteBook: MinuteBook = {
   releaseStale: releaseStaleHolds,
 }
 
+type MaybeBridge = Pick<BridgeClient, 'request' | 'features'> | null
+
 export type WorkerDeps = {
   settings: () => MexericaTranscriptionSettings
   keys: () => SessionSealKeys
@@ -66,14 +68,9 @@ export type WorkerDeps = {
   /** The owner's provider and sources; today's behaviour, Mamute with every source on, if unset. */
   preference?: (userId: string) => Promise<TranscriptionPreference>
   /** The bridge while it is linked; null otherwise. */
-  bridge(): Pick<BridgeClient, 'request' | 'features'> | null
+  bridge(botId: string): MaybeBridge | Promise<MaybeBridge>
   target(botId: string, chat: string, waId: string): Promise<TranscriptTarget | null>
-  write(
-    target: TranscriptTarget,
-    media: MessageMedia,
-    transcript: { state: TranscriptState; language?: string | null; text?: string },
-    options?: { onlyIfAbsent?: boolean; fence?: number },
-  ): Promise<boolean>
+  write: WriteTranscript
   /**
    * Where a media the bot storage keeps is read from, given since when it was queued; null, or
    * missing, when the storage keeps none and the bridge sends it.

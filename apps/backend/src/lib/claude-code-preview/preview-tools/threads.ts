@@ -213,7 +213,7 @@ export function threadToolModule(
           'Nest an existing Nuphos thread under another conversation in the sidebar, e.g. your own ' +
           'session_id to group threads you manage, or pass parentThreadId null to stop nesting it. ' +
           'Both must be conversations you own in this team, and the parent must not already be nested ' +
-          'below the thread. Changes the grouping and, with it, whose credentials and computers the ' +
+          'below the thread. A thread in a project only moves within that project. Changes the grouping and, with it, whose credentials and computers the ' +
           'thread uses: the top conversation above it, or its own once no longer nested. ' +
           'Runtime and messages stay.',
         inputSchema: toolInputJsonSchema(setParent),

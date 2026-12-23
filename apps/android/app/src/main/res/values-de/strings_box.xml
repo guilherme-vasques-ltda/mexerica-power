@@ -3,7 +3,7 @@
     <string name="box_title">Mexerica-Computer</string>
     <string name="box_setup">KI-Engine einrichten</string>
     <string name="box_connect">Schließe einen Computer an</string>
-    <string name="box_guide_body">Deine Bots und Aufgaben brauchen eine KI-Engine. Verbinde deinen Computer mit Mexerica Desktop oder bitte einen Team-Admin, eine zu teilen.</string>
+    <string name="box_guide_body">Deine Bots und Aufträge brauchen eine KI-Engine. Verbinde deinen Computer mit Mexerica Desktop oder bitte einen Team-Admin, eine zu teilen.</string>
     <string name="box_description">Ein Linux-Computer, den Mexerica für dich betreibt, mit Claude Code, Codex, Mexerica und weiteren KI-Tools. Melde dich mit deinem eigenen Konto an.</string>
     <string name="box_description_opencode">Ein Linux-Computer, den Mexerica für dich betreibt, mit Claude Code, Codex, OpenCode und weiteren KI-Tools. Melde dich mit deinem eigenen Konto an.</string>
     <string name="box_step1">1. Öffne Mexerica auf deinem Computer.</string>

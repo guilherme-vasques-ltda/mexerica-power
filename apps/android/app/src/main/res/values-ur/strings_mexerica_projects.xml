@@ -3,7 +3,7 @@
     <string name="mexerica_projects_title">پروجیکٹس</string>
     <string name="mexerica_projects_leave">پروجیکٹ چھوڑیں</string>
     <string name="mexerica_projects_failed">بچا نہیں سکا۔ دوبارہ کوشش کریں۔</string>
-    <string name="mexerica_projects_empty">ابھی کوئی پروجیکٹ نہیں۔ پروجیکٹ ٹیم کے GitHub ریپوزٹریز اور ہدایات اکٹھے کرتا ہے۔</string>
+    <string name="mexerica_projects_empty">ابھی کوئی پروجیکٹ نہیں۔ پروجیکٹ ٹیم کے GitHub ریپوزٹریز (ہر ایک کی ایک برانچ) اور اس کے ہر ٹاسک کی ہدایات اکٹھے کرتا ہے۔</string>
     <plurals name="mexerica_projects_repos_count">
         <item quantity="one">%1$d ریپوزٹری</item>
         <item quantity="other">%1$d ریپوزٹریز</item>
@@ -17,9 +17,9 @@
     <string name="mexerica_projects_repos">GitHub ذخیرے</string>
     <string name="mexerica_projects_no_repos">ابھی کوئی ریپوزٹری نہیں۔</string>
     <string name="mexerica_projects_instructions">پروجیکٹ کی ہدایات</string>
-    <string name="mexerica_projects_inside">اس میں کام اور Bots</string>
+    <string name="mexerica_projects_inside">اس میں ٹاسک اور Bots</string>
     <string name="mexerica_projects_inside_empty">اس پروجیکٹ میں ابھی کچھ نہیں کھلا۔</string>
-    <string name="mexerica_projects_new_task">اس پروجیکٹ میں نیا کام</string>
+    <string name="mexerica_projects_new_task">اس پروجیکٹ میں نیا ٹاسک</string>
     <string name="mexerica_projects_name">پروجیکٹ کا نام</string>
     <string name="mexerica_projects_branch">شاخ</string>
     <string name="mexerica_projects_remove_repo">%1$s کو ہٹا دیں</string>
@@ -32,7 +32,7 @@
     <string name="mexerica_projects_create">پروجیکٹ بنائیں</string>
     <string name="mexerica_projects_save">محفوظ کریں</string>
     <string name="mexerica_projects_delete_title">%1$s کو حذف کریں؟</string>
-    <string name="mexerica_projects_delete_body">اس کے کام اور Bots پروجیکٹ کے بغیر رہتے ہیں۔ کمپیوٹر پر پہلے سے موجود کلون حذف نہیں ہوتے ہیں۔</string>
+    <string name="mexerica_projects_delete_body">اس کے ٹاسک اور Bots پروجیکٹ کے بغیر رہتے ہیں۔ کمپیوٹر پر پہلے سے موجود کلون حذف نہیں ہوتے ہیں۔</string>
     <string name="mexerica_projects_bot_menu">پروجیکٹ</string>
     <string name="mexerica_projects_bot_title">%1$s کا پروجیکٹ</string>
     <string name="mexerica_projects_none">کوئی پروجیکٹ نہیں</string>

@@ -16,6 +16,7 @@ import {
 
 import { createDictationCapture } from './globalDictationCapture'
 import { claimMic } from './micClaim'
+import { openMicrophoneStream } from './microphone'
 
 import type { DictationCaptureDeps, DictationNotice } from './globalDictationCapture'
 
@@ -23,7 +24,7 @@ const noticeListeners = new Set<(notice: DictationNotice) => void>()
 
 /** The microphone, the transcription and their guards, for every dictation outside a chat. */
 export const systemDictationDeps = {
-  getUserMedia: () => navigator.mediaDevices.getUserMedia({ audio: true }),
+  getUserMedia: () => openMicrophoneStream(),
   createRecorder: (stream, onData) => {
     const recorder = new MediaRecorder(stream as MediaStream)
 

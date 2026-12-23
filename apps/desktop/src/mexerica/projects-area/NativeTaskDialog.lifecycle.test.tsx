@@ -172,7 +172,7 @@ test('archiving warns about active routines and offers Done for now', async () =
   const view = await render(task({ ...EMPTY }))
 
   try {
-    await act(() => button(dom.document, 'Archive Task')!.click())
+    await act(() => button(dom.document, 'Archive Job')!.click())
     await act(() => Promise.resolve())
     const dialog = warningDialog()!
 
@@ -197,7 +197,7 @@ test('Archive anyway archives and with nothing active Archive goes straight thro
   const view = await render(task({ ...EMPTY }))
 
   try {
-    await act(() => button(dom.document, 'Archive Task')!.click())
+    await act(() => button(dom.document, 'Archive Job')!.click())
     await act(() => Promise.resolve())
     const dialog = warningDialog()!
 
@@ -212,7 +212,7 @@ test('Archive anyway archives and with nothing active Archive goes straight thro
   const plain = await render(task({ ...EMPTY }))
 
   try {
-    await act(() => button(dom.document, 'Archive Task')!.click())
+    await act(() => button(dom.document, 'Archive Job')!.click())
     await act(() => Promise.resolve())
     assert.deepEqual(
       calls.map((call) => call[0]),

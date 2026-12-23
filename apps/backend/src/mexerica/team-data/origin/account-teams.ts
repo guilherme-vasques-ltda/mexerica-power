@@ -36,11 +36,15 @@ const othersActive = (oid: ObjectId) => ({
   members: { $elemMatch: { userId: { $ne: oid }, deletedAt: { $exists: false } } },
 })
 
-const ownedShared = (target: Target) => ({
-  ownerID: target.oid,
+const ownedShared = (oid: ObjectId) => ({
+  ownerID: oid,
   deletedAt: { $exists: false },
-  ...othersActive(target.oid),
+  ...othersActive(oid),
 })
+
+/** Whether the person owns a team someone else is still in: their account can't go before it. */
+export const ownsSharedTeam = async (userId: string) =>
+  Boolean(await teams().findOne(ownedShared(new ObjectId(userId)), { projection: { _id: 1 } }))
 
 const memberElsewhere = (target: Target) => ({
   ownerID: { $ne: target.oid },
@@ -92,7 +96,8 @@ export const accountTeams: Domain = {
   },
   // In the job's transaction: a team that gains a member before it commits conflicts with it.
   block: async (target, _manifest, session) => {
-    if (await teams().countDocuments(ownedShared(target), { session })) return 'waiting_transfer'
+    if (await teams().countDocuments(ownedShared(target.oid), { session }))
+      return 'waiting_transfer'
     const owned = await teams().find({ ownerID: target.oid }, { session }).toArray()
 
     for (const team of owned) {

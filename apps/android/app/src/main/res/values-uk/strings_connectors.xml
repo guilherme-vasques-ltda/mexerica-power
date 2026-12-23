@@ -62,7 +62,7 @@
     <string name="connectors_error_need_token_or_login">Вкажіть token або ім’я користувача й пароль.</string>
     <string name="connectors_personal_title">Мої зв\'язки</string>
     <string name="connectors_shared_title">Поділився з командою</string>
-    <string name="connectors_personal_intro">Підключіть власні облікові записи, щоб ваші Bots і завдання діяли як ви.</string>
+    <string name="connectors_personal_intro">Підключіть власні облікові записи, щоб ваші Bots і доручення діяли як ви.</string>
     <string name="connectors_personal_summary_github">Коміти, піари та коментарі, автором яких є ви.</string>
     <string name="connectors_personal_summary_linear">Питання та коментарі, написані вами.</string>
     <string name="connectors_personal_summary_gmail">Читайте, створюйте та надсилайте свою пошту.</string>
@@ -80,9 +80,9 @@
     <string name="connectors_personal_connect_another">Підключіть інший обліковий запис</string>
     <string name="connectors_personal_disconnect_failed">Не вдалося відключити %1$s</string>
     <string name="connectors_personal_google_client">Потрібен клієнт Google OAuth у налаштуваннях команди.</string>
-    <string name="connectors_personal_disconnect_account">%1$s відключено, доступ відкликано у постачальника. Інші облікові записи лишаються підключеними. Bot і завданням, що використовували %1$s, може знадобитися інший обліковий запис.</string>
-    <string name="connectors_personal_disconnect_google">Ваш Bots і завдання більше не матимуть доступу. Google скасовує дозвіл, коли ні Gmail, ні Google Диск не підключені.</string>
-    <string name="connectors_personal_disconnect_neutral">%1$s відключено. Bots і завдання, які його використовували, втрачають доступ.</string>
+    <string name="connectors_personal_disconnect_account">%1$s відключено, доступ відкликано у постачальника. Інші облікові записи лишаються підключеними. Bot і дорученням, що використовували %1$s, може знадобитися інший обліковий запис.</string>
+    <string name="connectors_personal_disconnect_google">Ваші Bots і доручення більше не матимуть доступу. Google скасовує дозвіл, коли ні Gmail, ні Google Диск не підключені.</string>
+    <string name="connectors_personal_disconnect_neutral">%1$s відключено. Bots і доручення, які його використовували, втрачають доступ.</string>
     <string name="connectors_category_all">все</string>
     <string name="connectors_status_connected">Підключено</string>
     <string name="connectors_available_title">в наявності</string>

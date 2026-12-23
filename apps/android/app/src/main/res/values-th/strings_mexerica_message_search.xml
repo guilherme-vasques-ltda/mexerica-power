@@ -3,8 +3,8 @@
 <resources>
     <string name="mexerica_home_filter_messages">ข้อความ</string>
     <string name="mexerica_home_filter_unread">ยังไม่ได้อ่าน</string>
-    <string name="mexerica_home_search_placeholder_messages">ค้นหา Bot งาน และข้อความ</string>
-    <string name="mexerica_home_nothing_body_messages">ไม่มี Bot งาน คำถาม หรือข้อความที่มี “%1$s”</string>
+    <string name="mexerica_home_search_placeholder_messages">ค้นหา Bot ภารกิจ และข้อความ</string>
+    <string name="mexerica_home_nothing_body_messages">ไม่มี Bot ภารกิจ คำถาม หรือข้อความที่มี “%1$s”</string>
     <string name="mexerica_search_failed">ค้นหาข้อความไม่ได้ ตรวจสอบการเชื่อมต่อของคุณ</string>
     <string name="mexerica_search_indexing">ข้อความเก่ายังกำลังถูกเพิ่มลงในการค้นหา</string>
     <string name="mexerica_search_opening">กำลังค้นหาข้อความ…</string>

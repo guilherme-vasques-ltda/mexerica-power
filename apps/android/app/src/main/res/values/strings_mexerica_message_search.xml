@@ -3,8 +3,8 @@
 <resources>
     <string name="mexerica_home_filter_messages">Messages</string>
     <string name="mexerica_home_filter_unread">Unread</string>
-    <string name="mexerica_home_search_placeholder_messages">Search Bots, tasks and messages</string>
-    <string name="mexerica_home_nothing_body_messages">No Bot, task, question or message with “%1$s”</string>
+    <string name="mexerica_home_search_placeholder_messages">Search Bots, jobs and messages</string>
+    <string name="mexerica_home_nothing_body_messages">No Bot, job, question or message with “%1$s”</string>
     <string name="mexerica_search_failed">Couldn’t search messages. Check your connection.</string>
     <string name="mexerica_search_indexing">Older messages are still being added to search.</string>
     <string name="mexerica_search_opening">Finding the message…</string>

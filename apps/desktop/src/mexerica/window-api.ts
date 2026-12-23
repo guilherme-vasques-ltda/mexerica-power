@@ -3,6 +3,7 @@
 import type { AgentCredentialsWindowApi } from '../../shared/mexerica/agent-credentials'
 import type { ApprovalDefaultWindowApi } from '../../shared/mexerica/approval-default'
 import type { ComputerUseWindowApi } from '../../shared/mexerica/computer-use'
+import type { TerminalKeyWindowApi } from '../../shared/mexerica/terminal-key'
 import type { CheckpointsWindowApi } from '../../shared/mexerica/turn-undo-screen'
 import type { EquivalentModelsWindowApi } from '../../shared/mexerica/equivalent-models'
 import type { ModelCatalogWindowApi } from '../../shared/mexerica/model-catalog'
@@ -18,11 +19,13 @@ import type { LegalConsentWindowApi } from '../../shared/mexerica/legal-consent'
 import type { MemoryLimit } from '../../shared/mexerica/machine-memory'
 import type { McpIconWindowApi } from '../../shared/mexerica/mcp-icons'
 import type {
+  FoundFile,
   MemorySearchIpcResponse,
   MessageSearchIpcResponse,
   MessageSearchParams,
 } from '../../shared/mexerica/message-search'
 import type { MetaPdfWindowApi } from '../../shared/mexerica/meta-pdf'
+import type { NoticeSilenceWindowApi } from '../../shared/mexerica/notice-silence'
 import type { PluginComponentsWindowApi } from '../../shared/mexerica/plugin-components'
 import type { AnyProjectOperation } from '../../shared/mexerica/project-folders'
 import type { PublicSearchWindowApi } from '../../shared/mexerica/public-search'
@@ -167,7 +170,9 @@ export type MexericaWindowApi = SealedWindowApi &
   ShowOnScreenWindowApi &
   ResourceMonitorApi &
   PersonalAreasWindowApi &
+  NoticeSilenceWindowApi &
   CheckpointsWindowApi &
+  TerminalKeyWindowApi &
   SkillLinksWindowApi &
   SkillsDiscoverWindowApi &
   SkillApprovalWindowApi &
@@ -476,6 +481,7 @@ type MexericaBridge = AiBridge & {
   mexericaSaveBotTools(botId: string, tools: BotTools): Promise<BotTools>
   mexericaPlanStatusRules(teamId: string, botId: string): Promise<StatusRule[]>
   mexericaRevokePlanStatus(teamId: string, botId: string, id: string): Promise<boolean>
+  mexericaReadFoundFile(teamId: string, file: FoundFile): Promise<Uint8Array<ArrayBuffer> | null>
   mexericaSearchMemories(teamId: string, query: string): Promise<MemorySearchIpcResponse>
   /** Forwards a GET or PUT under the packs route; a refusal comes back as its status. */
   mexericaBotPacksRequest(

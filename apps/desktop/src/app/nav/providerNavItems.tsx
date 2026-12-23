@@ -253,7 +253,7 @@ export function awsEcsClusterNavItems(): NavItemMeta[] {
     },
     {
       key: 'ecs.tasks',
-      label: t('Tasks'),
+      label: t('Tasks|ecs'),
       group: t('Cluster'),
       icon: <FolderTree className="w-3.5 h-3.5 text-tertiary" strokeWidth={1.8} />,
     },

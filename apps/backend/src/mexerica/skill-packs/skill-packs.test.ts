@@ -1,4 +1,4 @@
-import { describe, expect, test } from 'bun:test'
+import { describe, expect, setSystemTime, spyOn, test } from 'bun:test'
 import { Hono } from 'hono'
 
 import { parseGithubSource } from '@/lib/agent/skill-store/github/source'
@@ -8,7 +8,7 @@ import { AppError, errorHandler } from '@/lib/errors'
 import { heldSkillWrites } from './agent-writes'
 import { checkSkillPackUpdates, removeSkillPack, updateSkillPack } from './pack-updates'
 import { installSkillPack, listSkillPacks, previewSkillPack } from './packs'
-import { holdPlainSkills } from './pack-writes'
+import { holdPlainSkills, LOCK_TIMING } from './pack-writes'
 import { installId, packInstallOf, withPackIds, writtenKeys } from './provenance'
 import { createSkillPackRoutes, skillPackCapabilities } from './routes'
 import { SKILL_PACK_SOURCES } from './sources'
@@ -1174,33 +1174,55 @@ describe('skill packs', () => {
     const gate = new Promise<void>((resolve) => {
       finish = resolve
     })
-    const d = { ...deps(), timing: { leaseMs: 20, renewMs: 5 } }
+    let reach = () => {}
+    const reached = new Promise<void>((resolve) => {
+      reach = resolve
+    })
+    const d = deps()
     const base = d.install
-    const started = Date.now()
 
     d.install = async (...args) => {
+      reach()
       await gate
 
       return base(...args)
     }
     const reviewId = await reviewed(d)
-    const first = installSkillPack(
-      'scope',
-      'test-pack',
-      { commitSha: SHA, names: ['tdd'], reviewId },
-      context,
-      d,
-    )
+    const { leaseMs, renewMs } = LOCK_TIMING
 
-    await Bun.sleep(60)
-    expect(await d.locks.acquire('scope', ['tdd'], 'someone', 20)).toBe(false)
-    expect(Date.now() - started).toBeGreaterThan(20)
-    finish()
-    await first
-    const install = d.provenance.installs.get(installId('scope', 'tdd'))
+    // The test moves the clock and rings each renewal itself, so a slow machine changes nothing.
+    const intervals = spyOn(globalThis, 'setInterval')
+    const started = Date.now()
 
-    expect(install).toMatchObject({ commitSha: SHA, write: null })
-    expect(install?.installedAt?.getTime()).toBeGreaterThan(started + 20)
+    try {
+      const first = installSkillPack(
+        'scope',
+        'test-pack',
+        { commitSha: SHA, names: ['tdd'], reviewId },
+        context,
+        d,
+      )
+
+      await reached
+      const renewal = intervals.mock.calls.find(([, every]) => every === renewMs)![0]
+
+      for (let passed = renewMs; passed <= 2 * leaseMs; passed += renewMs) {
+        setSystemTime(started + passed)
+        renewal()
+        // The renewal, all in memory here, ends before the clock moves again.
+        for (let step = 0; step < 20; step++) await Promise.resolve()
+      }
+      expect(await d.locks.acquire('scope', ['tdd'], 'someone', leaseMs)).toBe(false)
+      finish()
+      await first
+      const install = d.provenance.installs.get(installId('scope', 'tdd'))
+
+      expect(install).toMatchObject({ commitSha: SHA, write: null })
+      expect(install?.installedAt?.getTime()).toBeGreaterThan(started + leaseMs)
+    } finally {
+      setSystemTime()
+      intervals.mockRestore()
+    }
   })
 
   test('an expired preview no longer installs', async () => {

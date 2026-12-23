@@ -15,6 +15,8 @@ export type MessageSearchAttachmentEntry = {
   extractedText?: string
   extractedAt?: Date
   extractorVersion?: number
+  /** Who sent the file: outside a channel, only this person can open it. */
+  uploadedBy?: string
 }
 
 export type MessageSearchDoc = {
@@ -35,8 +37,20 @@ export type MessageSearchDoc = {
   indexVersion: number
 }
 
+/**
+ * 'pending' waits to be read; 'unreadable' has no text to find (scanned, protected, damaged, too
+ * large or gone); 'removed' is a file the person deleted, kept without text so it is not read again.
+ */
+export type AttachmentReadState = 'pending' | 'read' | 'unreadable' | 'removed'
+
 export type AttachmentTextDoc = {
   _id: string
+  state?: AttachmentReadState
+  /** The conversation's owner, whose account deletion takes the text. */
+  ownerUserId?: string
+  uploadedBy?: string
+  attempts?: number
+  retryAt?: Date
   teamId: string
   sessionId?: string
   groupId: string
@@ -60,6 +74,10 @@ export type AttachmentTextRecord = {
   extractedText: string
   extractorVersion?: number
   extractedAt?: Date
+  /** The file has more text than was read. */
+  partial?: boolean
+  /** The text answers a queued file, so one erased meanwhile stays erased. */
+  queued?: true
 }
 
 export type SearchBackfillStateDoc = {
@@ -87,6 +105,8 @@ export type MessageSearchQuery = {
   ownerId?: string
   match: MessageSearchMatchFilter
   archived: MessageSearchArchivedFilter
+  /** Also search the text inside attached files. */
+  inFiles?: boolean
   limit: number
   cursor?: string
 }
@@ -107,7 +127,10 @@ export type MessageSearchHit = {
   attachment?: {
     fileName: string
     groupId?: string
+    fileId?: string
     mimeType?: string
+    /** The page the excerpt is on, when the words were found inside the file. */
+    page?: number
   }
   snippet: string
   matchRanges: HighlightRange[]
@@ -118,4 +141,6 @@ export type MessageSearchResponse = {
   nextCursor: string | null
   hasMore: boolean
   indexingPending: boolean
+  /** Present when this server searches inside files: the names of the ones it could not read. */
+  files?: { unread: string[] }
 }

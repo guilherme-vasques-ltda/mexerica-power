@@ -389,7 +389,7 @@ test('action draft displays the exact remote target identifier', async () => {
   )
 
   try {
-    assert.match(view.container.textContent, /Target task: devin-specific-session/)
+    assert.match(view.container.textContent, /Target job: devin-specific-session/)
   } finally {
     await view.close()
   }

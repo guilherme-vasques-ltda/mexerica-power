@@ -151,7 +151,7 @@ test('a name the viewer may not see shows as a plain Task, never as its id', () 
     served: { conversation: { c1: null } },
   })
 
-  assert.equal(line?.label, 'Task')
+  assert.equal(line?.label, 'Job')
 })
 
 test('filters hold several values per dimension and go out as comma lists', () => {
@@ -172,7 +172,7 @@ test('filters hold several values per dimension and go out as comma lists', () =
 test('other members’ private Tasks show as one row, by that name', () => {
   const [line] = tokenUsageLines([row({ conversation: OTHERS_PRIVATE }, 5)], 'conversation', names)
 
-  assert.equal(line?.label, 'Other members’ private Tasks')
+  assert.equal(line?.label, 'Other members’ private Jobs')
 })
 
 test('the cutoff for cached tokens reads as a date and time in 2026', () => {
@@ -182,7 +182,7 @@ test('the cutoff for cached tokens reads as a date and time in 2026', () => {
 test('a Bot row includes its Tasks, and usage outside every Bot says so', () => {
   const [line] = tokenUsageLines([row({ bot: null }, 5)], 'bot', names)
 
-  assert.equal(usageGroupLabel('bot'), 'Bot and its Tasks')
+  assert.equal(usageGroupLabel('bot'), 'Bot and its Jobs')
   assert.equal(line?.label, 'Not in a Bot')
 })
 

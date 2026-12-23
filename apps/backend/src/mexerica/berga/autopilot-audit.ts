@@ -218,7 +218,7 @@ function refuseSendClaim(current: AutopilotProposalDoc | null, now: Date): never
     throw new AppError(
       409,
       'berga_autopilot_not_sendable',
-      'Open this task to decide directly — it does not have a quick follow-up reply.',
+      'Open this job to decide directly — it does not have a quick follow-up reply.',
     )
 
   throw new AppError(

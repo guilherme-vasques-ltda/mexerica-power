@@ -58,7 +58,7 @@
     <string name="composer_load_runtimes_failed">Não foi possível carregar as IAs.</string>
     <string name="composer_switch_runtime_failed">Não foi possível trocar de IA. Atualize e tente de novo.</string>
     <string name="composer_switching_runtime">Trocando de IA…</string>
-    <string name="composer_runtime_view_only">Você pode ver a IA desta tarefa, mas não pode trocá-la.</string>
+    <string name="composer_runtime_view_only">Você pode ver a IA deste trabalho, mas não pode trocá-la.</string>
     <string name="composer_runtime_wait">Espere o envio da mensagem ou do arquivo terminar e troque de IA.</string>
     <string name="composer_loading_runtimes">Carregando IAs…</string>
     <string name="composer_no_runtimes">Nenhuma IA disponível.</string>
@@ -66,7 +66,7 @@
     <string name="composer_manage_runtimes">Gerenciar computadores e IAs</string>
     <string name="composer_refresh_runtimes">Atualizar IAs</string>
     <string name="composer_move_to">Mover para %1$s?</string>
-    <string name="composer_move_local_body">Esta IA roda no seu computador: depois da mudança, só quem usa este computador poderá responder nesta tarefa, e os outros só leem.</string>
+    <string name="composer_move_local_body">Esta IA roda no seu computador: depois da mudança, só quem usa este computador poderá responder neste trabalho, e os outros só leem.</string>
     <string name="composer_move">Mover</string>
 
     <!-- ModelSettingsSheet -->
@@ -93,15 +93,15 @@
     <string name="composer_queue_usage_held_hours">Sem uso disponível. Elas rodam quando o uso for redefinido em %1$dh %2$dmin.</string>
     <string name="composer_queue_usage_held_minutes">Sem uso disponível. Elas rodam quando o uso for redefinido em %1$dmin.</string>
     <string name="composer_refresh_queue">Atualizar fila</string>
-    <string name="composer_taken_back">Retirada. Restaure este texto antes de sair da tarefa.</string>
+    <string name="composer_taken_back">Retirada. Restaure este texto antes de sair do trabalho.</string>
     <string name="composer_queued_attachment">Anexo na fila</string>
     <string name="composer_restore_draft">Restaurar rascunho</string>
     <string name="composer_send_into_turn">Enviar para a resposta</string>
 
     <!-- SecretCard -->
-    <string name="composer_secret_saved">%1$s salvo no computador da tarefa.</string>
+    <string name="composer_secret_saved">%1$s salvo no computador do trabalho.</string>
     <string name="composer_secret_closed">Solicitação de %1$s encerrada. Peça ao agente para solicitá-la de novo.</string>
-    <string name="composer_secret_owner_only">Só o dono desta tarefa pode fornecer este segredo.</string>
+    <string name="composer_secret_owner_only">Só o dono deste trabalho pode fornecer este segredo.</string>
     <string name="composer_secret_busy">O Bot está trabalhando. Você pode enviar isto quando a resposta terminar.</string>
     <string name="composer_secret_save_failed">Não foi possível salvar no computador da tarefa. Tente de novo. Detalhes: %1$s</string>
     <string name="composer_unknown_error">erro desconhecido</string>
@@ -109,9 +109,9 @@
     <string name="composer_paste_value">Cole o valor</string>
     <string name="composer_saving">Salvando…</string>
     <string name="composer_send_securely">Enviar com segurança</string>
-    <string name="composer_secret_footer">O valor fica guardado no computador da tarefa e nunca aparece na conversa.</string>
+    <string name="composer_secret_footer">O valor fica guardado no computador do trabalho e nunca aparece na conversa.</string>
     <string name="composer_secret_details_needed">Detalhes necessários para %1$s</string>
-    <string name="composer_secret_fields_footer">Os valores ficam guardados no computador da tarefa e vão para %1$s sem passar pela conversa.</string>
+    <string name="composer_secret_fields_footer">Os valores ficam guardados no computador do trabalho e vão para %1$s sem passar pela conversa.</string>
     <string name="composer_secret_reveal">Mostrar valores</string>
     <string name="composer_secret_hide">Ocultar valores</string>
 

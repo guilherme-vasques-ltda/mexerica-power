@@ -15,6 +15,7 @@
     <string name="mexerica_official_mcp_reconnect">Sign in again</string>
     <string name="mexerica_official_mcp_connected_line">Connected · only you</string>
     <string name="mexerica_official_mcp_reconnect_line">Sign in again to keep using it</string>
+    <string name="mexerica_official_mcp_on_computer">Connect this account in Mexerica on your computer.</string>
     <string name="mexerica_official_mcp_closing">Disconnecting…</string>
     <string name="mexerica_official_mcp_own_sign_in">You sign in on the service\'s own page. Mexerica never sees your password, and the connection is yours only.</string>
     <string name="mexerica_official_mcp_broad_title">Broad permission</string>

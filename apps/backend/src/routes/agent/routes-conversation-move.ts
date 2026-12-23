@@ -119,7 +119,7 @@ agent.post('/conversations/:sessionId/runtime', async (c) => {
     throw new AppError(
       403,
       'cli_token_forbidden',
-      'A bot or task cannot give teammates use of a computer.',
+      'A bot or job cannot give teammates use of a computer.',
     )
   const { conversation, userId } = await ownedConversation(c, body.teamId)
   const gap = body.grantComputerUse

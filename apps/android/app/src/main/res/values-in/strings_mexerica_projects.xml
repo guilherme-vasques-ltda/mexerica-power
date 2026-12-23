@@ -4,7 +4,7 @@
     <string name="mexerica_projects_title">Proyek</string>
     <string name="mexerica_projects_leave">Keluar dari proyek</string>
     <string name="mexerica_projects_failed">Tidak dapat menyimpan. Coba lagi.</string>
-    <string name="mexerica_projects_empty">Belum ada proyek. Proyek mengumpulkan repositori GitHub tim, masing-masing dengan satu branch, beserta instruksi untuk setiap tugas.</string>
+    <string name="mexerica_projects_empty">Belum ada proyek. Proyek mengumpulkan repositori GitHub tim, masing-masing dengan satu branch, beserta instruksi untuk setiap pekerjaan.</string>
     <plurals name="mexerica_projects_repos_count">
         <item quantity="one">%1$d repositori</item>
         <item quantity="other">%1$d repositori</item>
@@ -18,9 +18,9 @@
     <string name="mexerica_projects_repos">Repositori GitHub</string>
     <string name="mexerica_projects_no_repos">Belum ada repositori.</string>
     <string name="mexerica_projects_instructions">Instruksi proyek</string>
-    <string name="mexerica_projects_inside">Tugas dan Bot di dalamnya</string>
+    <string name="mexerica_projects_inside">Pekerjaan dan Bot di dalamnya</string>
     <string name="mexerica_projects_inside_empty">Belum ada yang dibuka di proyek ini.</string>
-    <string name="mexerica_projects_new_task">Tugas baru di proyek ini</string>
+    <string name="mexerica_projects_new_task">Pekerjaan baru di proyek ini</string>
     <string name="mexerica_projects_name">Nama proyek</string>
     <string name="mexerica_projects_branch">Branch</string>
     <string name="mexerica_projects_remove_repo">Hapus %1$s</string>
@@ -33,7 +33,7 @@
     <string name="mexerica_projects_create">Buat proyek</string>
     <string name="mexerica_projects_save">Simpan</string>
     <string name="mexerica_projects_delete_title">Hapus %1$s?</string>
-    <string name="mexerica_projects_delete_body">Tugas dan Bot-nya tetap ada, tanpa proyek. Klon yang sudah ada di komputer tidak dihapus.</string>
+    <string name="mexerica_projects_delete_body">Pekerjaan dan Bot-nya tetap ada, tanpa proyek. Klon yang sudah ada di komputer tidak dihapus.</string>
     <string name="mexerica_projects_bot_menu">Proyek</string>
     <string name="mexerica_projects_bot_title">Proyek untuk %1$s</string>
     <string name="mexerica_projects_none">Tanpa proyek</string>

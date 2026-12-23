@@ -7,7 +7,7 @@ import java.time.Instant
 
 /** A bounded, iterative forest over the authorized, loaded page only. No detail fetches. */
 object ConversationNesting {
-    enum class Section(val title: String) { Mine("My tasks"), Shared("Shared") }
+    enum class Section(val title: String) { Mine("My jobs"), Shared("Shared") }
     data class Row(
         val conversation: AgentConversation,
         val section: Section,

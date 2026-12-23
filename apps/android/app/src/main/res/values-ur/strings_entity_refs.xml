@@ -4,7 +4,7 @@
     <string name="entity_schedule">شیڈول</string>
     <string name="entity_inbox">انباکس</string>
     <string name="entity_bot">Bot</string>
-    <string name="entity_task">کام</string>
+    <string name="entity_task">ٹاسک</string>
     <string name="entity_done">ہو گیا</string>
     <string name="entity_overdue">زائد المیعاد</string>
     <string name="entity_active">فعال</string>

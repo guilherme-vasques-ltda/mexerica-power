@@ -291,7 +291,7 @@ sealed class ChatPart {
                 Kind.Fetch -> "Fetch"
                 Kind.Todos -> "To-dos"
                 Kind.Question -> "Question"
-                Kind.Task -> "Subtask"
+                Kind.Task -> "Helper job"
                 Kind.Plan -> "Plan"
                 Kind.Skill -> "Skill"
                 Kind.Memory -> "Memory"

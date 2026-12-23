@@ -168,7 +168,7 @@ test('only the manager sees the "off in this Task" line, and it turns on only af
   )
 
   try {
-    expect(view.host.textContent).toContain('Next-message suggestions are off in this Task.')
+    expect(view.host.textContent).toContain('Next-message suggestions are off in this Job.')
     await act(() => view.button('Turn on')!.click())
     expect(view.host.textContent).toContain('Saving…')
     await act(() => view.button('Saving…')!.click())
@@ -224,9 +224,9 @@ test('the options menu explains showing versus generating and offers generation 
   const shared = await open(guest())
 
   expect(managed).toContain('Show on this device')
-  expect(managed).toContain('Generate in this Task')
-  expect(managed).toContain('stops new suggestions for everyone in this Task')
+  expect(managed).toContain('Generate in this Job')
+  expect(managed).toContain('stops new suggestions for everyone in this Job')
   expect(shared).toContain('Show on this device')
   expect(shared).toContain('does not change what others see or reduce AI use')
-  expect(shared).not.toContain('Generate in this Task')
+  expect(shared).not.toContain('Generate in this Job')
 })

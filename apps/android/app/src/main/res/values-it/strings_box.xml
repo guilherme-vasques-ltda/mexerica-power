@@ -3,7 +3,7 @@
     <string name="box_title">Computer Mexerica</string>
     <string name="box_setup">Configurazione motore IA</string>
     <string name="box_connect">Collega un computer</string>
-    <string name="box_guide_body">I tuoi Bot e le tue attività hanno bisogno di un motore IA. Collega il computer con Mexerica Desktop o chiedi a un amministratore del team di condividerne uno.</string>
+    <string name="box_guide_body">I tuoi Bot e i tuoi lavori hanno bisogno di un motore IA. Collega il computer con Mexerica Desktop o chiedi a un amministratore del team di condividerne uno.</string>
     <string name="box_description">Un computer Linux gestito da Mexerica per te, con Claude Code, Codex, Mexerica e altri strumenti IA. Accedi con il tuo account.</string>
     <string name="box_description_opencode">Un computer Linux gestito da Mexerica per te, con Claude Code, Codex, OpenCode e altri strumenti IA. Accedi con il tuo account.</string>
     <string name="box_step1">1. Apri Mexerica sul tuo computer.</string>

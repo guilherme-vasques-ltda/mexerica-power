@@ -2,10 +2,10 @@
 <resources>
     <string name="fixed_use_passkey">パスキーを使う</string>
     <string name="fixed_bot_make_failed">Bot にできませんでした。もう一度お試しください。</string>
-    <string name="fixed_bot_turn_task_failed">タスクに変換できませんでした。もう一度お試しください。</string>
+    <string name="fixed_bot_turn_task_failed">ジョブに変換できませんでした。もう一度お試しください。</string>
     <string name="fixed_bot_open_failed">この Bot を開けませんでした。もう一度お試しください。</string>
     <string name="fixed_agent_rename_owner_only">オーナーのみこのタスクの名前を変更できます。</string>
-    <string name="fixed_agent_archive_participant_only">このタスクに参加している人のみアーカイブできます。</string>
+    <string name="fixed_agent_archive_participant_only">このジョブに参加している人のみアーカイブできます。</string>
     <string name="fixed_title_length">タイトルは1〜120文字にしてください。</string>
     <string name="fixed_attachment_batch_limit">添付ファイルの合計サイズが上限を超えています。</string>
     <string name="fixed_attachment_file_limit">添付ファイルがサイズ上限を超えています。</string>

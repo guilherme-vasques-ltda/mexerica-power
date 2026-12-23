@@ -61,7 +61,7 @@
     <string name="connectors_error_need_token_or_login">トークン、またはユーザー名とパスワードの両方を入力してください。</string>
     <string name="connectors_personal_title">自分の接続</string>
     <string name="connectors_shared_title">チームと共有</string>
-    <string name="connectors_personal_intro">自分のアカウントを接続すると、ボットやタスクがあなたとして操作します。</string>
+    <string name="connectors_personal_intro">自分のアカウントを接続すると、ボットやジョブがあなたとして操作します。</string>
     <string name="connectors_personal_summary_github">コミット、PR、コメントをあなた自身として作成します。</string>
     <string name="connectors_personal_summary_linear">Issue とコメントをあなた自身として作成します。</string>
     <string name="connectors_personal_summary_gmail">自分のメールを読み、下書きし、送信します。</string>
@@ -79,9 +79,9 @@
     <string name="connectors_personal_connect_another">別のアカウントを接続</string>
     <string name="connectors_personal_disconnect_failed">%1$s の接続を解除できませんでした</string>
     <string name="connectors_personal_google_client">チーム設定で Google OAuth クライアントを追加する必要があります。</string>
-    <string name="connectors_personal_disconnect_account">%1$s の接続を解除し、プロバイダー側で認可を取り消します。他のアカウントは接続されたままです。%1$s を使っていた Bot とタスクは、別のアカウントを選び直す必要がある場合があります。</string>
-    <string name="connectors_personal_disconnect_google">ボットやタスクはアクセスできなくなります。Gmail と Google ドライブの両方の接続を解除すると、Google が許可を取り消します。</string>
-    <string name="connectors_personal_disconnect_neutral">%1$s の接続を解除します。これを使用していたボットとタスクはアクセスできなくなります。</string>
+    <string name="connectors_personal_disconnect_account">%1$s の接続を解除し、プロバイダー側で認可を取り消します。他のアカウントは接続されたままです。%1$s を使っていた Bot とジョブは、別のアカウントを選び直す必要がある場合があります。</string>
+    <string name="connectors_personal_disconnect_google">ボットやジョブはアクセスできなくなります。Gmail と Google ドライブの両方の接続を解除すると、Google が許可を取り消します。</string>
+    <string name="connectors_personal_disconnect_neutral">%1$s の接続を解除します。これを使用していたボットとジョブはアクセスできなくなります。</string>
     <string name="connectors_category_all">すべて</string>
     <string name="connectors_status_connected">接続済み</string>
     <string name="connectors_available_title">利用可能</string>

@@ -51,7 +51,7 @@ O prazo é avaliado no uso, inclusive antes da entrega, sem depender do TTL.
 Uma falha de auditoria não entrega progresso. O registro guarda identificadores,
 versões, instantes e decisões, sem argumentos livres ou texto do plano. Os
 recibos expiram em até quinze dias, não são exportados para outra instalação e
-são excluídos com a equipe ou a conta.
+são excluídos com o Bot, a equipe ou a conta.
 
 ## Verificação local
 

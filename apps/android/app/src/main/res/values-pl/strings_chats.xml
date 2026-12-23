@@ -122,9 +122,9 @@
     <string name="chats_wake_starting">Uruchamianie komputera…</string>
     <string name="chats_wake_paused">Wstrzymano</string>
     <string name="chats_wake_failed">Nie udało się wybudzić komputera.</string>
-    <string name="chat_integration_pick_hint">Wybierz połączone konto, aby zadanie mogło z niego korzystać.</string>
-    <string name="chat_integration_owner_hint">Właściciel zadania może wybrać dane dostępowe dla tego zadania.</string>
+    <string name="chat_integration_pick_hint">Wybierz połączone konto, aby zlecenie mogło z niego korzystać.</string>
+    <string name="chat_integration_owner_hint">Właściciel zlecenia może wybrać dane dostępowe dla tego zlecenia.</string>
     <string name="chat_integration_connect_hint_admin">Konto jeszcze nie połączone? Dodaj je w Connectors, wróć tutaj i wybierz.</string>
     <string name="chat_integration_connect_hint_member">Konto jeszcze nie połączone? Poproś administratora zespołu o dodanie w Connectors, wróć tutaj i wybierz.</string>
-    <string name="chats_working_open">Otwórz zadanie</string>
+    <string name="chats_working_open">Otwórz zlecenie</string>
 </resources>

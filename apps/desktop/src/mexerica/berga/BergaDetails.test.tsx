@@ -55,7 +55,7 @@ test("BERGA's details show a Bot's sections, with Runtime live for its owner", (
   offers = { botStorage: true, tools: true, privateRooms: true }
   const html = render()
 
-  for (const title of ['Berga', 'Task', 'Desktop', 'Files', 'Bot tools'])
+  for (const title of ['Berga', 'Job', 'Desktop', 'Files', 'Bot tools'])
     assert.ok(html.includes(title), `${title} is shown`)
   // Incognito opens from the chat's header, not from a card here.
   assert.ok(!html.includes('Private conversation'))

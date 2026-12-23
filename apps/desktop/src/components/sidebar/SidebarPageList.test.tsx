@@ -105,7 +105,7 @@ test('an empty Tasks page can pick a project folder and still start a plain task
     assert.ok(add, 'folder picker must exist before the first task or project')
     await act(async () => (add as unknown as HTMLElement).click())
     assert.equal(picked, 0, 'opening the explanation must not launch the native picker')
-    assert.ok(dom.document.body.textContent?.includes('Group related tasks in a local folder.'))
+    assert.ok(dom.document.body.textContent?.includes('Group related jobs in a local folder.'))
     const choose = [...dom.document.querySelectorAll('button')].find(
       (button) => button.textContent === 'Choose folder',
     )
@@ -115,7 +115,7 @@ test('an empty Tasks page can pick a project folder and still start a plain task
     assert.equal(picked, 1)
     assert.deepEqual(addedProjects(teamId), ['/work/example'])
     await act(() =>
-      (container.querySelector('[aria-label="New task"]') as unknown as HTMLElement).click(),
+      (container.querySelector('[aria-label="New job"]') as unknown as HTMLElement).click(),
     )
     assert.deepEqual(selected, ['team.agent'])
   } finally {

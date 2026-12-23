@@ -186,7 +186,7 @@ test('a Task’s change names the Task, cut short, and the person it acted for',
   )
 
   expect(line).toMatchObject({
-    text: 'Release notes for the November desktop… (a Task) changed the model from GPT-6.2-Sol to GPT-6.2-Astra',
+    text: 'Release notes for the November desktop… (a Job) changed the model from GPT-6.2-Sol to GPT-6.2-Astra',
     by: {
       type: 'task',
       sessionId: 'notes',
@@ -316,7 +316,7 @@ test('settings stored at the agent’s default alongside a pick change nothing',
         effort: { to: { value: 'default', name: 'Default' } },
       },
     ]),
-  ).toEqual(['Release notes for the November desktop… (a Task) changed the model to GPT-6.2-Astra'])
+  ).toEqual(['Release notes for the November desktop… (a Job) changed the model to GPT-6.2-Astra'])
 })
 
 test('a new Task’s first picks show nothing, and a later change from them does', () => {

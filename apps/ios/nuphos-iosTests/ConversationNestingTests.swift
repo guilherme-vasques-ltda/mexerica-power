@@ -163,7 +163,7 @@ enum ConversationNestingTests {
 
     private static func chatsAndTasksFallBackToTheirOwnNames() {
         var untitled = AgentConversation(sessionId: "c", title: "", messageCount: 0, createdAt: .now, lastActiveAt: .now)
-        #expect(untitled.displayTitle == "Untitled task")
+        #expect(untitled.displayTitle == "Untitled job")
         untitled.kind = "channel"
         #expect(untitled.displayTitle == "New Group Chat")
     }

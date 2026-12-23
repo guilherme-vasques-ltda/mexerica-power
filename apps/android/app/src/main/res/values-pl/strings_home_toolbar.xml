@@ -5,7 +5,7 @@
     <string name="home_toolbar_choose_team">Wybierz zespół</string>
     <string name="home_toolbar_create">Utwórz</string>
     <string name="home_toolbar_new_bot">Nowy Bot</string>
-    <string name="home_toolbar_new_task">Nowe zadanie</string>
+    <string name="home_toolbar_new_task">Nowe zlecenie</string>
     <string name="home_toolbar_account">Konto</string>
     <string name="home_toolbar_close_workspace">Zamknij</string>
     <string name="home_toolbar_add_computer">Dodaj komputer</string>
