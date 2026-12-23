@@ -256,7 +256,7 @@ export class EngineHost {
     turn: Omit<Turn, 'grant' | 'tools'>,
     adapter: NativeToolAdapter,
   ) {
-    await this.execute(id, turn, adapter)
+    return await this.execute(id, turn, adapter)
   }
 
   async nativeToolTest(request: NativeTrial) {

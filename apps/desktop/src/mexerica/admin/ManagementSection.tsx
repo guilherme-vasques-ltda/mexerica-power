@@ -2,6 +2,7 @@ import { useState } from 'react'
 
 import { Button } from '../../components/ui/button'
 import { HeaderEdge } from '../../components/ui/header-edge'
+import { t } from '../../i18n'
 import { SectionHeader } from '../../views/settings/shared'
 
 import { AccountsTab } from './AccountsTab'
@@ -9,10 +10,12 @@ import { AuditTab } from './AuditTab'
 import { CostTab, MeteringTab } from './MeteringTab'
 import { OverviewTab } from './OverviewTab'
 import { PeopleTab } from './PeopleTab'
+import { StorageTab } from './StorageTab'
 import { adminText } from './text'
 import { TicketsTab } from './TicketsTab'
 import { UsageTab } from './UsageTab'
 import { useAdminAccess } from './use-admin'
+import { useStorageTab } from './use-storage-tab'
 
 const TABS = [
   'overview',
@@ -23,6 +26,7 @@ const TABS = [
   'accounts',
   'tickets',
   'audit',
+  'storage',
 ] as const
 
 type Tab = (typeof TABS)[number]
@@ -36,11 +40,13 @@ const TAB_LABEL: Record<Tab, () => string> = {
   accounts: () => adminText('tabAccounts'),
   tickets: () => adminText('tabTickets'),
   audit: () => adminText('tabAudit'),
+  storage: () => t('Storage'),
 }
 
 /** The server admins' management panel, in Settings; nothing renders for anyone else. */
 export function ManagementSection() {
   const isAdmin = useAdminAccess()
+  const hasStorage = useStorageTab()
   const [tab, setTab] = useState<Tab>('overview')
   const [month, setMonth] = useState<string>()
 
@@ -51,7 +57,7 @@ export function ManagementSection() {
       <div className="mx-auto max-w-[960px] px-8 py-10">
         <SectionHeader title={adminText('title')} description={adminText('description')} />
         <div role="tablist" className="mb-2 flex flex-wrap gap-1.5">
-          {TABS.map((key) => (
+          {TABS.filter((key) => key !== 'storage' || hasStorage).map((key) => (
             <Button
               key={key}
               type="button"
@@ -74,6 +80,7 @@ export function ManagementSection() {
         {tab === 'accounts' && <AccountsTab />}
         {tab === 'tickets' && <TicketsTab />}
         {tab === 'audit' && <AuditTab />}
+        {tab === 'storage' && <StorageTab />}
       </div>
     </HeaderEdge>
   )

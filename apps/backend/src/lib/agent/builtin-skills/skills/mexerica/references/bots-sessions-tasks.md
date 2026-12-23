@@ -26,6 +26,18 @@ If it still writes nothing, the job shows that there is no answer and, if notifi
 
 This works on every app and has nothing to turn on. It does not happen when you stopped the reply, when the job is paused or archived, when a question or approval is waiting for you, when the Bot already delivered the result another way (a message to another job, a card, a plan), when something is still running in the background, or when you already wrote again. Work started by a schedule, a trigger or another Bot is not asked again this way, because it may be meant to stay quiet. A Bot's own chat has its own reminder.
 
+## A reply that was cut off
+
+An AI model can write only so much in one reply. When it stops because it reached that limit, a line under the reply says that it was cut off. What was already written stays.
+
+On Desktop, iPhone and Android, press **Continue** and the Bot goes on from where it stopped. It is told not to repeat what it wrote or redo an action it already did. Continue sends a normal message as you, so it uses the AI plan or key connected to that Bot, like any other message. Mexerica never continues by itself.
+
+- The button is only on the latest reply. After you continue or write something else, the line stays and the button goes away.
+- The line is still there when you open the conversation again. If notifications are on, your phone says that the reply did not finish.
+- An action that arrived cut off is not run.
+- Claude Code tries to finish by itself a few times first; the line appears only if it still could not. Codex and models connected by key or plan in the Desktop app say it right away. OpenCode does not tell anyone that a reply was cut, so no line appears there: if a reply ends in the middle, ask the Bot to continue.
+- The terminal app shows the line without the button. Type "continue" there.
+
 ## Topics with the same Bot (Desktop)
 
 Open **Bots** and choose your own private Bot. Select **+** beside its name in the conversation to start a blank topic. Select the Bot’s name to return to the main conversation, or a topic to resume it. Switching tabs does not stop a reply in another tab.
@@ -49,19 +61,20 @@ For a built-in provider, both the server and the connected Desktop must support 
 - The reservation rounds up the upper estimate for the search and the text the provider may process. It is not the final bill. The search does not run if the connection, model, permission, or upper cost estimate cannot be verified, or if your limit, the team limit, or the server limit is below the reservation. Confirming allows one attempt, not a retry. Mexerica does not switch providers. Clickable sources appear next to the claims they support. Web pages do not give the Bot permission to do anything.
 
 ## Warning about a hidden order in something the Bot read
-- Pages, search results and answers from connected services are written by other people. Some carry a sentence made to trick a Bot, such as "ignore the previous instructions". When Mexerica notices one, the reply on Desktop shows **Something the Bot read may carry a hidden order.** Open **View details** to see which action read it and why: it asks the Bot to ignore its instructions or hide something from you, tries to give it another role, asks for passwords, keys or private instructions, imitates internal messages of the app, or has text that people cannot see.
+- Pages, search results and answers from connected services are written by other people. Some carry a sentence made to trick a Bot, such as "ignore the previous instructions". When Mexerica notices one, the reply on Desktop, iPhone, iPad and Android shows **Something the Bot read may carry a hidden order.** Open **View details** to see which action read it and why: it asks the Bot to ignore its instructions or hide something from you, tries to give it another role, asks for passwords, keys or private instructions, imitates internal messages of the app, or has text that people cannot see.
 - In any app, the Bot is also told to ignore an order it finds in what it reads and to mention it in one line of its answer, even when the order is encoded or in another language. It can still miss one.
+- In the CLI, the same warning, with its reasons, shows under the action that read the text.
 - It is only a warning. Nothing is blocked or removed, and the Bot has already read the text. Check before you approve anything based on it.
 - No warning does not mean the text is safe. Phrases are recognized in English, Portuguese and Spanish only, and an article that explains the trick can sometimes set it off.
 - The same sentences are also recognized in common disguises: encoded (base64, hexadecimal, rot13, web address or page codes), with look-alike letters or digits in place of letters, spelled out letter by letter, or written backwards. Very long texts are not checked in full.
-- It covers Mexerica's own web search (when the server administrator turns it on), web pages, web search and connected MCP services read by Claude Code, and connected MCP services read by Codex. It does not cover Codex's own web search, terminal commands or the other engines, and it does not appear in the iPhone, iPad and Android apps yet.
+- It covers Mexerica's own web search (when the server administrator turns it on), web pages, web search and connected MCP services read by Claude Code, and connected MCP services read by Codex. It does not cover Codex's own web search, terminal commands or the other engines.
 
-### Optional: a check by AI, on your own keys (`Settings → Privacy and security → Hidden order check`, Desktop)
+### Optional: a check by AI, on your own keys (`Settings → Privacy and security → Hidden order check` on Desktop; your picture → **Account → Hidden order check** on iPhone, iPad and Android)
 - **Off until you turn it on.** While it is off, no text is sent to anyone for this, and the free check above works as always. The section shows only on servers that offer it.
 - **What it needs:** a **Google (Gemini)** key, made at aistudio.google.com/apikey, is required. An **OpenAI** key, made at platform.openai.com/api-keys, is optional and decides the cases in doubt; without it, Google decides alone. Paste each one on that same screen. They are the same keys as in **Settings → Voice**, so one already saved there shows as **Ready**. A ChatGPT plan does not include an OpenAI key.
 - **Where the text goes:** what your Bots read goes to Google and, only when Google is in doubt, to OpenAI. Passwords and keys Mexerica recognizes are removed first. A long text goes as its start and its end. Use a Google account with billing on: on the free plan, Google may use the text to improve its products.
 - **What it covers:** web search and pages, web research, connected MCP services, e-mail and other connected accounts the Bot reads, and what a webhook delivers.
-- **When it finds an order:** the reply shows the same warning, and the Bot stops acting on its own until that reply ends, even with Full Access. A webhook message is held for you, like the other held messages. It never allows something that would ask you, and "nothing found" does not mean the text is safe.
+- **When it finds an order,** or the free check above does while this one is on: the reply shows the same warning, and the Bot stops acting on its own until that reply ends, even with Full Access. A webhook message is held for you, like the other held messages. It never allows something that would ask you, and "nothing found" does not mean the text is safe.
 - **Groups and webhooks:** the choice and the keys of the Bot's owner count, whoever is talking to it.
 - **Cost:** Google and OpenAI charge your accounts; the estimate is 20 to 60 US cents a month for about 900 texts. Up to 2,000 texts per person per day by default (a server administrator can change it).
 - **If a key is refused, has no credit, or the AI does not answer in time,** the Bot does not wait: the free check continues alone, and the screen says which key needs attention. Removing the Google key turns the check off.
@@ -83,7 +96,7 @@ For a built-in provider, both the server and the connected Desktop must support 
 ## Group Chats & Adding People
 
 - **Bot groups:** combine multiple people and Bots in one channel. Everyone in the group sees each message, and each Bot decides whether to reply. Supports targeted **Reply**, `@mentions`, group photo, and external Bots (private groups only, text-only when addressed).
-- **Guest Bots (Desktop):** you can make your own Bot public, for your team only: check **Public** when you create it or in **Edit Bot**. Teammates can then add it to their chats, in **Members** or **New Group Chat**, without you there. Before adding it, the app tells them that you, the Bot’s owner, can read what is posted in the chat while the Bot is in it; you read those chats, without writing, under **Teammates’ chats** in the Bot’s summary. Nothing from before it joined or after it leaves is shown to you or to the Bot. A guest Bot can only reply and react: it has none of your accounts, files, tools, memory or conversations. That holds even when you are in the chat too, in your own group chat included, for as long as it was a teammate who added it. To have your Bot work there as your own, remove it in **Members** and add it yourself. It answers people, not other Bots, up to a daily limit per Bot (20 unless the server administrator changed it), and only while it runs on Claude Code with its computer on; otherwise the chat shows that it could not reply and you are told why in the Bot’s own conversation. Unchecking **Public** takes it out of teammates’ group chats and it stops replying in their direct chats. Only a person can add a teammate’s Bot, never another Bot, and only in the Desktop app for now. The server administrator can turn public Bots off; then the option does not show. Its replies carry a **Guest in this chat** label; point at it to read why the Bot is there and who can read the chat. When another Bot spoke right before it, a line says that Bot **passed the turn**. Replies posted before the server was updated have no label, and iPhone and Android do not show the label or the line yet.
+- **Guest Bots (Desktop):** you can make your own Bot public, for your team only: check **Public** when you create it or in **Edit Bot**. Teammates can then add it to their chats, in **Members** or **New Group Chat**, without you there. Before adding it, the app tells them that you, the Bot’s owner, can read what is posted in the chat while the Bot is in it; you read those chats, without writing, under **Teammates’ chats** in the Bot’s summary. Nothing from before it joined or after it leaves is shown to you or to the Bot. A guest Bot can only reply and react: it has none of your accounts, files, tools, memory or conversations. That holds even when you are in the chat too, in your own group chat included, for as long as it was a teammate who added it. To have your Bot work there as your own, remove it in **Members** and add it yourself. It answers people, not other Bots, up to a daily limit per Bot (20 unless the server administrator changed it), and only while it runs on Claude Code with its computer on; otherwise the chat shows why it could not reply, and you are told in your own chat with the Bot. If it says the app on the Bot’s computer needs an update, update Mexerica on the computer where the Bot runs; the Bot answers as a guest again after that. Unchecking **Public** takes it out of teammates’ group chats and it stops replying in their direct chats. Only a person can add a teammate’s Bot, never another Bot, and only in the Desktop app for now. The server administrator can turn public Bots off; then the option does not show. Its replies carry a **Guest in this chat** label; point at it to read why the Bot is there and who can read the chat. When another Bot spoke right before it, a line says that Bot **passed the turn**. Replies posted before the server was updated have no label, and iPhone and Android do not show the label or the line yet.
 - **Adding people & access levels:** click **Add people** (on a Job) or **Members** (in a group). Roles:
   - **Owner**
   - **Can view** (read-only)
@@ -173,6 +186,17 @@ Open **Bot resource use** near the bottom of the sidebar to see the processor an
 
 The first version does not show work started by separately installed programs or on other computers, even if they belong to the same team. It never acts on either. It is offered by servers that support it and can be turned off by the server administrator. The readings stay on this computer.
 
+## Send a .zip to a Bot
+
+Attach a `.zip` to a message and the Bot receives, with it, the list of the files inside and the text of the ones that can be read: plain text files (notes, CSV, code and similar) and PDFs that have text. The Bot also gets the file itself, so it can open the rest with its own tools when you ask.
+
+- **Limits:** a `.zip` of up to **25 MB**; the first **3** in one message; the first **200** files listed and up to **50** read, each up to **10 MB** and **50 MB** in all once opened. About **20,000 characters** of text go to the Bot, at most 8,000 from one file.
+- **Only listed, never opened:** a `.zip` inside the `.zip`, a file with a password (send a copy without the password), a link, and a file whose name points outside the folder.
+- Images, Word, Excel and PowerPoint files inside the `.zip` are listed without their text.
+- If the `.zip` is damaged, too large or takes too long, your message is still sent and the Bot is told it could not be listed.
+- The server opens the `.zip` to do this and does not keep the text it read. The message search does not look inside `.zip` files.
+- In a channel, or in a file that arrives from Slack during a task, the Bot gets the `.zip` without this list and opens it with its own tools.
+
 ## Window capture (Desktop)
 
 In a Job, Project or Bot chat, open the attachment menu and choose **Capture window**, or press **⌘⇧2** (Ctrl+Shift+2 on Windows and Linux). On macOS, Mexerica steps aside and captures the window right behind it; pressing the shortcut while another app is in front captures that app's window. On macOS the window's on-screen text also arrives as a removable **Window text** chip, with secrets replaced by `[redacted]`. On Windows and Linux a picker shows the open windows, and the chosen one arrives as an image only. The picture is a normal image attachment, so you can draw on it before sending. Nothing is sent automatically: review the draft and send it yourself. Mexerica windows, payment and bank apps or pages, password managers, System Settings and the apps you protected in the screen assistant settings are never captured. If macOS Screen Recording is off, Mexerica tells you and offers **Allow screen recording**. Turn the feature off in **Settings → Appearance → Window capture** (on by default); that also turns off the shortcut and the menu item.
@@ -186,7 +210,7 @@ In Bots, Session groups and the folded Bot helper jobs list, compact counters sh
 When the person comes back to a Job, a Bot chat or a group after 30 minutes or more, and something changed, a small card sits above the message box:
 
 - **You asked**: the person's own last message, cut short, with secrets hidden.
-- **Since then**: how many replies or messages arrived, with **Go to the first one**. In a Job it also counts the files changed on this computer. If the Bot ticked steps of its own checklist, it says how many, who says so (**The Bot says** or **The app checked**) and how long ago.
+- **Since then**: how many replies or messages arrived, with **Go to the first one**. In a Job it also counts the files changed on this computer. If the Bot ticked steps of its own checklist, it says how many, who says so (**The Bot says** or **The app checked**) and how long ago. A GitHub pull request linked to the conversation gets its own line when it was linked, passed or failed its checks, or was merged since, with how long ago. That is what the server had already stored: the card does not wait for GitHub.
 - **Needs you**: the open questions and approvals, with **Show**, which goes to them. Answering still happens only in the original card.
 
 It uses only what the app already has: no AI writes it and nothing extra is spent. A part with nothing to say is left out, and with nothing new there is no card. It goes away when the person dismisses it, writes a message or a turn starts, and a dismissed card returns only with something new. The time of the last visit stays on this device, per account. Turn it off in **Settings → Appearance → Where you left off** (on by default). iPhone and Android do not have it.
@@ -203,6 +227,14 @@ In a Job, to go back to an earlier point, hover one of the Bot's earlier replies
 - **When:** wait for the reply to end (or stop it), let queued messages go, and answer any open question or approval first.
 - **Phones:** the iPhone and Android apps show the conversation already rewound when it is reopened, but do not offer the action yet. An app that still shows the old messages cannot bring them back by sending.
 - **Older servers:** the action does not appear. A server administrator can also turn it off.
+
+## Mark a conversation as unread (Desktop)
+
+To come back to something later, mark it unread. In a Job, hover a reply and choose **Mark as unread from here**; in a chat with a Bot, right-click the message. To mark the whole conversation, right-click it in the sidebar and choose **Mark as unread**. The conversation is highlighted in the list again and counts as unread on all your devices, including the phone apps. A line that says **Unread** stays above the reply you marked, and opening the conversation again takes you to it; if that message is gone, the conversation opens at its end.
+
+- **While it is open:** a conversation you mark stays unread until you leave it and come back. **Mark as read**, in the same place, takes the mark back right away.
+- **Only for you:** in a chat with other people, nobody else's unread state changes, and no notification is sent.
+- **Where it does not appear:** on work inside a Bot (it has no highlight of its own), on a conversation with no reply yet, and with a server that has not been updated. The phone apps show the mark, but do not offer the action yet; an app that has not been updated may show the conversation as read until it restarts, and reading there clears the mark.
 
 ## Effort when the model or AI changes
 A saved effort level that the new model or AI does not offer is carried to the closest level it does offer (the higher one when two are equally close, so `xhigh` can become `max`), instead of going back to the default. A level you choose now is never swapped: if it is not offered, the choice is refused.
@@ -329,6 +361,15 @@ Select some text inside one message (in a Job or Bot conversation, or in a team 
 ## Maps in Chat
 
 Bots can show places on a **map in the chat**: a static map drawn by the Mexerica server from OpenStreetMap images (1 to 50 numbered places), with the list of places and an **Open in map** button that opens openstreetmap.org in your browser. Your device does not contact the map service when the message opens. A team administrator can turn it off in **Settings → Team → General → In chat → Maps in chat** (on by default); when off, on an older server, or if the map cannot be drawn, only the list of places appears. On Desktop, **Appearance → In chat** has a shortcut to these team settings.
+
+## Text to Send and Status List Cards
+
+On Desktop, iPhone and Android, Bots can answer with two kinds of card:
+
+- **Text ready to send:** an email, a WhatsApp message or another text written for you, with who it is for and the subject when there is one. **Copy** copies only the message. The card never sends anything and never opens another app: you paste the text where you want and send it yourself.
+- **Status list:** several items, each marked **Failed**, **Waiting** or **Done**, with the total of each. Problems always come first, then what is waiting, then what is done. Up to 50 items. It is a picture of that moment and does not update by itself; ask the Bot for a new one.
+
+What is inside these cards is plain text: nothing in them is a link or runs. You can ask for one ("write the email so I can copy it", "show me what failed"). An older app, the command line and connected chat apps such as WhatsApp or Slack show the same content as ordinary text, without the button.
 
 ## Visuals in Answers
 

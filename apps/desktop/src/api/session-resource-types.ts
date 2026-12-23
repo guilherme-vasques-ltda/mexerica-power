@@ -18,6 +18,8 @@ export type SessionResource = {
   /** A linked GitHub PR's review watch; absent on servers without one. */
   watch?: PrWatch
   linkedAt: string
+  /** When a linked pull request was merged; absent on servers that do not keep it. */
+  mergedAt?: string
 }
 
 /** Follows a linked PR's checks and review until green; see `mexerica/pr-watch`. */
@@ -25,6 +27,8 @@ export type PrWatch = {
   enabled: boolean
   status: 'watching' | 'fixing' | 'green' | 'paused'
   attempts: number
+  /** When the watch last changed, such as when the checks were last read. */
+  updatedAt?: string
 }
 
 /** A GitHub pull request or a GitLab merge request: both show as pull-request tags. */

@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import {
   drainPendingUserMessages,
   enqueuePendingUserMessage,
@@ -8,6 +9,7 @@ import { activeRunForSession, claimAgentRunForSession } from '@/lib/agent/run-ad
 import { sessionReleased } from '@/lib/agent/session-released'
 import { logEvent } from '@/lib/observability'
 import { computerWaitBarrier } from '@/mexerica/computer-wait/barrier'
+import { heldOver } from '@/mexerica/queue-delivery/holds'
 import { heldByPause, pauseGate } from '@/mexerica/turn-pause/admission'
 import { liveWorkflowSteps } from '@/mexerica/workflows/withdraw'
 
@@ -88,13 +90,22 @@ export async function claimAgentRunOrEnqueue(
     recovered()
     throw error
   })
-  const carried = await liveWorkflowSteps(
-    await drainPendingUserMessages(
-      args.userId,
-      args.sessionId,
-      queuedMessage.actorUserId,
-      paused?.sources,
-    ),
+  const drained = await drainPendingUserMessages(
+    args.userId,
+    args.sessionId,
+    queuedMessage.actorUserId,
+    paused?.sources,
+  )
+  const carried = await liveWorkflowSteps(drained).catch((error: unknown) => {
+    recovered()
+    throw error
+  })
+
+  // Its sender follows this one, and hears about it if it does not run. A withdrawn step is over.
+  heldOver(
+    args.userId,
+    args.sessionId,
+    drained.filter((entry) => entry.id === args.message.id || !carried.includes(entry)),
   )
 
   if (carried.length === 0) {
