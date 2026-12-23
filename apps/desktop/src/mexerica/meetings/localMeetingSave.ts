@@ -10,6 +10,7 @@ import { apply } from '../personal-notes/actions'
 import { recordingFailure, transcribeRecording } from '../voice/use-dictation-transcriber'
 import { MicBusyError } from '../voice/micClaim'
 import { isMicrophoneMissing, microphoneMissingText } from '../voice/microphone'
+import { voiceToTextAccount } from '../voice/voice-to-text'
 
 import type { MeetingTranscriptLine } from '../../../../../packages/personal-areas/src/meeting-note'
 import type { NotesScope } from '../personal-notes/contract'
@@ -114,7 +115,7 @@ export async function transcribeMeetingBlob(
         seconds: Math.max(1, Math.round(durationMs / 1_000)),
       },
       () => true,
-      scope.userId,
+      voiceToTextAccount(scope.userId, scope.server),
     )
     const text = reply.trim()
 

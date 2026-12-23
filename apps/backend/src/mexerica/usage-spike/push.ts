@@ -55,6 +55,7 @@ export function createUsageSpikePush(deps?: NoticePushDeps) {
 
     await push(userId, {
       kind: USAGE_SPIKE_PUSH_KIND,
+      about: 'other',
       teamId,
       key: `usage-spike:${day}`,
       alert: (language) => usageSpikeAlert(notice, conversation, language),

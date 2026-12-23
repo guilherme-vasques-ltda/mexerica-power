@@ -75,6 +75,7 @@ async function recordFailedFire(
     const language = await (deps.language ?? accountLanguage)(trigger.userId)
 
     deps.notify([trigger.userId], {
+      kind: 'routine',
       sessionId: trigger.targetSessionId,
       teamId: trigger.teamId,
       title: pushTemplate(language, 'triggerPausedTitle'),

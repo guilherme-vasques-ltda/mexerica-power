@@ -35,6 +35,9 @@
     <string name="mexerica_whatsapp_send_ask">ถามฉันก่อนทุกข้อความ</string>
     <string name="mexerica_whatsapp_send_auto">ส่งโดยไม่ถาม</string>
     <string name="mexerica_whatsapp_retention_label">เก็บข้อความที่ได้รับไว้</string>
+    <string name="mexerica_whatsapp_retention_unset">ยังไม่ได้เลือก</string>
+    <string name="mexerica_whatsapp_retention_help">เมื่อพ้นระยะเวลานี้ ข้อความจะถูกลบออกจากคอมพิวเตอร์ของบอทด้วย</string>
+    <string name="mexerica_whatsapp_retention_unset_help">ข้อความจะยังอยู่ในคอมพิวเตอร์ของบอทจนกว่าคุณจะเลือก แต่จะหายไปจากแอปหลังจาก 90 วัน</string>
     <plurals name="mexerica_whatsapp_days">
         <item quantity="other">%1$d วัน</item>
     </plurals>
