@@ -33,29 +33,29 @@ if (process.argv[2] === 'botao') {
   const fonte = path.join(RAIZ, 'apps/desktop/local-runtime/skyberga-guard.swift')
   execFileSync('xcrun', ['swiftc', '-O', '-target', `${process.arch === 'arm64' ? 'arm64' : 'x86_64'}-apple-macosx14.0`, fonte, '-o', guarda], { stdio: 'inherit' })
   const de = (f) => import(new URL(`../../../electron/main/${f}`, import.meta.url).href)
-  const { readSurface, watchSurface } = await de('mexerica/skyberga/driver.ts')
+  const { lookAtSurface, watchSurface } = await de('mexerica/skyberga/surface-look.ts')
   const { createLiveController } = await de('skyberga/live/live-controller.ts')
   const p = (v, q) => { const o = [...v].sort((a, b) => a - b); return o.length ? +o[Math.min(o.length - 1, Math.floor(o.length * q))].toFixed(1) : null }
   const resumo = (v) => ({ n: v.length, p50: p(v, 0.5), p95: p(v, 0.95), max: p(v, 1) })
   const vigia = watchSurface(guarda)
   const ensaio = async (nome, { leituras, pacoteMs, tocar, segundos = 12, vigiar }) => {
     let diretas = 0; let memoria = 0
-    const tempos = []; let achou = 0; const atrasos = []; let entrada; let provedor; let cheques = 0
-    const olhar = () => { const t = performance.now(); diretas++; const r = readSurface(guarda, undefined, true); tempos.push(performance.now() - t); if (r) achou++ }
+    const tempos = []; let achou = 0; const atrasos = []; let entrada; let provedor; let cheques = 0; let preso = 0
+    const olhar = async () => { const t = performance.now(); diretas++; const r = await lookAtSurface(guarda); tempos.push(performance.now() - t); if (r) achou++ }
     const grant = { sessionId: 'p', generation: 1, userId: 'u', deviceId: 'd', conversationId: 'c', mode: 'show' }
     const live = createLiveController({
       grant: () => grant,
-      blocked: () => { cheques++; if (vigiar) { const t = performance.now(); if (vigia.read()) memoria++; const d = performance.now() - t; if (d > 5) tempos.push(d) } for (let i = 0; i < leituras; i++) olhar(); return null },
+      blocked: () => { cheques++; if (vigiar) { const t = performance.now(); if (vigia.read()) memoria++; preso += performance.now() - t } return null },
       connect: async (_, __, e) => ((provedor = e), { audio: () => true, frame: () => true, mute() {}, interrupt() {}, close() {} }),
       openAudio: async (_, e) => ((entrada = e), { play: () => true, async interrupt() {}, mute() {}, close() {} }),
-      capture: async () => { if (vigiar) for (let i = 0; i < 4; i++) olhar(); await espera(40); if (vigiar) for (let i = 0; i < 2; i++) olhar(); return null },
+      capture: async () => { if (vigiar) await olhar(); await espera(40); if (vigiar) await olhar(); return null },
       tool: async () => ({ ok: false, reason: 'failed' }),
       cancelTools() {},
     })
     live.sync({ sessionId: 'p', generation: 1 })
     const r = await live.command({ sessionId: 'p', generation: 1, type: 'startLive', config: { provider: 'gemini_live', credentialSource: 'byok', voiceEnabled: true, videoEnabled: true, maxFps: 1 } })
     if (!r.ok) throw new Error(JSON.stringify(r))
-    tempos.length = 0; achou = 0; cheques = 0
+    tempos.length = 0; achou = 0; cheques = 0; memoria = 0; diretas = 0; preso = 0
     const botao = fork(fileURLToPath(import.meta.url), ['botao'])
     botao.on('message', (m) => atrasos.push(Date.now() - m.apertou))
     const inicio = performance.now(); let enviados = 0; const atrasoVoz = []
@@ -64,7 +64,7 @@ if (process.argv[2] === 'botao') {
     await espera(segundos * 1000)
     const duracao = (performance.now() - inicio) / 1000
     mic.kill(); botao.kill(); live.dispose()
-    console.log(JSON.stringify({ caso: nome, memoria, diretas, segundos: +duracao.toFixed(1), chequesPorSegundo: +(cheques / duracao).toFixed(1), consultasPorSegundo: +(tempos.length / duracao).toFixed(1), achouJanela: `${achou}/${tempos.length}`, consultaMs: resumo(tempos), processoPresoPorCento: Math.round(tempos.reduce((a, b) => a + b, 0) / duracao / 10), pacotesTratados: `${enviados}/${Math.floor((segundos * 1000) / pacoteMs)}`, atrasoDaVozMs: resumo(atrasoVoz), atrasoDoPausarMs: resumo(atrasos) }))
+    console.log(JSON.stringify({ caso: nome, memoria, diretas, segundos: +duracao.toFixed(1), chequesPorSegundo: +(cheques / duracao).toFixed(1), consultasPorSegundo: +(tempos.length / duracao).toFixed(1), achouJanela: `${achou}/${tempos.length}`, consultaMs: resumo(tempos), processoPresoPorCento: +(preso / duracao / 10).toFixed(1), pacotesTratados: `${enviados}/${Math.floor((segundos * 1000) / pacoteMs)}`, atrasoDaVozMs: resumo(atrasoVoz), atrasoDoPausarMs: resumo(atrasos) }))
   }
   const sonda = path.join(pasta, 'sonda')
   execFileSync('xcrun', ['swiftc', fileURLToPath(new URL('sonda.swift', import.meta.url)), '-o', sonda], { stdio: 'inherit' })
