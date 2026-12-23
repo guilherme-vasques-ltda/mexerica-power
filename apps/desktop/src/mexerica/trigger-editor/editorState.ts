@@ -10,6 +10,9 @@ export const TIMEOUT_PRESETS = [120, 300, 900, 1800]
 export const canEditTimeout = (trigger: AgentTrigger) =>
   trigger.timeoutSeconds !== undefined && trigger.timeoutEditable !== false
 
+/** An older server does not say how the automation notifies, so the switch stays out. */
+export const canEditNotifyMode = (trigger: AgentTrigger) => trigger.notifyMode !== undefined
+
 export function initialTriggerDraft(trigger: AgentTrigger) {
   const seconds = trigger.timeoutSeconds
 
@@ -22,6 +25,7 @@ export function initialTriggerDraft(trigger: AgentTrigger) {
     timeout:
       seconds == null ? 'default' : TIMEOUT_PRESETS.includes(seconds) ? String(seconds) : 'custom',
     customSeconds: seconds == null ? '' : String(seconds),
+    newsOnly: trigger.notifyMode === 'news',
   }
 }
 
@@ -84,6 +88,8 @@ export function triggerEditPatch(
       return { problem: 'timeout' }
     if (seconds !== (trigger.timeoutSeconds ?? null)) patch.timeoutSeconds = seconds
   }
+  if (canEditNotifyMode(trigger) && draft.newsOnly !== before.newsOnly)
+    patch.notifyMode = draft.newsOnly ? 'news' : 'always'
 
   return { patch }
 }

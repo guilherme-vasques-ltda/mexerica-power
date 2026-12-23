@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // File-transfer routes. Mounted twice with the same handlers:
 //   - team-scoped (Desktop):  /teams/:teamId/file-transfers
 //   - agent-scoped (sandbox): /agent-sessions/:sid/teams/:teamId/file-transfers
@@ -20,6 +21,7 @@ import {
 } from '@/lib/file-transfer/service'
 import { getTeamMembership } from '@/lib/identity'
 import { copiedItemIdsOf } from '@/mexerica/bot-storage/copied'
+import { missingParts } from '@/mexerica/resumable-upload/parts'
 import { parseObjectId } from '@/lib/objectid'
 import { zv } from '@/lib/validate'
 import { requireTeamMember } from '@/middleware/auth'
@@ -92,6 +94,13 @@ fileTransfersRoutes.post('/:groupId/finalize', async (c) => {
   const result = await finalizeTransfer(scopeOf(c), c.req.param('groupId'))
 
   return c.json(result)
+})
+
+// What is left to send of one file, after a dropped connection (MEP-725).
+fileTransfersRoutes.post('/:groupId/files/:itemId/parts', async (c) => {
+  const { groupId, itemId } = c.req.param()
+
+  return c.json(await missingParts(scopeOf(c), groupId, itemId))
 })
 
 // Group metadata + per-file status (no download URLs).

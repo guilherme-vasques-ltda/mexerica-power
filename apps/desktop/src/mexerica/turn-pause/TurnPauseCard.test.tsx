@@ -4,6 +4,7 @@ import { Window } from 'happy-dom'
 import { act, createElement } from 'react'
 
 import type {
+  ChatTurnPause,
   PauseActionResult,
   TurnPause,
   TurnPauseCapabilities,
@@ -49,9 +50,11 @@ Object.assign(dom, {
 })
 
 const { TurnPauseCard } = await import('./TurnPauseCard')
+const { CurrentUserContext } = await import('../../hooks/useCurrentUser')
+const { ChatTurnPauseSlot } = await import('./ChatTurnPauseSlot')
 const { createRoot } = await import('react-dom/client')
 
-const all: TurnPauseCapabilities = { continue: true, cancel: true, reassign: true }
+const all: TurnPauseCapabilities = { continue: true, cancel: true, reassign: true, chats: true }
 const pause: TurnPause = {
   id: 'p1',
   code: 'repeat',
@@ -184,4 +187,92 @@ test('a failure to send keeps the card and lets the person try again', async () 
   expect(host.querySelector('[role="alert"]')).not.toBeNull()
   expect(client.getQueryData(key)).not.toBeNull()
   expect(named(host, 'Continuar')?.disabled).toBe(false)
+})
+
+const chatPause: ChatTurnPause = { ...pause, sessionId: 'bot-a', botName: 'Nina', canDecide: true }
+
+async function renderChat(pauses: ChatTurnPause[], group = true, chats = true) {
+  Object.assign(dom, {
+    api: {
+      ...(dom as unknown as { api: object }).api,
+      mexericaTurnPauseCapabilities: () => Promise.resolve({ ...all, chats }),
+      mexericaChatTurnPauses: (...args: unknown[]) => {
+        reads.push(args)
+
+        return Promise.resolve([...pauses])
+      },
+    },
+  })
+  const host = document.createElement('div')
+
+  document.body.append(host as never)
+  const client = new QueryClient()
+
+  await act(async () => {
+    createRoot(host as never).render(
+      createElement(
+        QueryClientProvider,
+        { client },
+        createElement(
+          CurrentUserContext.Provider,
+          { value: { id: 'u1' } as never },
+          createElement(ChatTurnPauseSlot, {
+            teamId: 'team1',
+            chatId: 'chat1',
+            group,
+            visible: true,
+            revision: '1',
+          }),
+        ),
+      ),
+    )
+  })
+  await settle()
+  await settle()
+
+  return host
+}
+
+const reads: unknown[][] = []
+
+test('a chat shows the card of its Bot, and the answer goes to the Bot’s own conversation', async () => {
+  answers.length = 0
+  reads.length = 0
+  result = 'done'
+  const open = [chatPause]
+  const host = await renderChat(open, false)
+
+  expect(reads[0]).toEqual(['chat1', 'team1'])
+  expect(host.textContent).toContain('O bot repetiu a mesma ação 12 vezes e parou.')
+  expect(host.textContent).not.toContain('Nina')
+  await click(named(host, 'Continuar'))
+  open.length = 0
+  await act(async () => release?.())
+  await settle()
+  expect(answers).toEqual([['bot-a', 'p1', 'continue', 'team1', undefined]])
+  expect(host.querySelector('[role="group"]')).toBeNull()
+})
+
+test('a group names each Bot, and who does not take care of one gets no buttons', async () => {
+  const host = await renderChat([
+    chatPause,
+    { ...chatPause, id: 'p2', sessionId: 'bot-z', botName: 'Ada', canDecide: false },
+  ])
+  const [mine, theirs] = [...host.querySelectorAll('[role="group"]')]
+
+  expect(mine?.textContent).toContain('Nina')
+  expect(mine?.querySelectorAll('button')).toHaveLength(3)
+  expect(theirs?.textContent).toContain('Ada')
+  expect(theirs?.textContent).toContain(
+    'Quem cuida deste Bot decide. Uma nova mensagem sua também faz ele continuar.',
+  )
+  expect(theirs?.querySelectorAll('button')).toHaveLength(0)
+})
+
+test('a server that does not list the pauses of a chat is never asked', async () => {
+  reads.length = 0
+  const host = await renderChat([chatPause], true, false)
+
+  expect(reads).toEqual([])
+  expect(host.querySelector('[role="group"]')).toBeNull()
 })

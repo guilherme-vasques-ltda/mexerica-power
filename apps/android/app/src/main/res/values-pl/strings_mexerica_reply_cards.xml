@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_draft_title">Tekst gotowy do wysłania</string>
+    <string name="mexerica_draft_to">Do</string>
+    <string name="mexerica_draft_subject">Temat</string>
+    <string name="mexerica_draft_hint">Przycisk kopiuje tylko wiadomość. Nic nie jest wysyłane.</string>
+    <string name="mexerica_item_failed">Nie udało się</string>
+    <string name="mexerica_item_waiting">Czeka</string>
+    <string name="mexerica_item_done">Gotowe</string>
+</resources>

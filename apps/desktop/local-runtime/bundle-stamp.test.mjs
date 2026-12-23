@@ -162,6 +162,7 @@ test('the Claude adapter carries the restricted turn profiles and reports all ma
   assert.deepEqual(claude.version.split('+').slice(1), [
     'mexerica-whatsapp-turn.1',
     'mexerica-guest-turn.1',
+    'mexerica-guest-turn.2',
     'mexerica-toolless-turn.1',
     'mexerica-voice-turn.1',
   ])

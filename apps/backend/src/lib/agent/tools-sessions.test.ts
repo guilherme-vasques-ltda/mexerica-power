@@ -1,6 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import { expect, test } from 'bun:test'
+import { afterAll, beforeAll, expect, test } from 'bun:test'
 
+import { config } from '@/config'
 import { MEXERIQUINHA_DEFAULTS, MEXERIQUINHA_ROLE_IDS } from '@/lib/agent/mexeriquinhas'
 import { agentRuns } from '@/lib/agent/run-admission'
 import { byCodeUnit } from '@/lib/agent/sort-order'
@@ -12,6 +13,16 @@ import { createSessionTools } from './tools-sessions'
 
 import type * as dbActual from './db'
 import type { AgentRun } from '@/routes/agent/types'
+
+// The tools as they run with chat settings off; mexerica/chat-settings/self-edit.test.ts covers them on.
+const chatSettings = config.byos.mexericaChatSettings
+
+beforeAll(() => {
+  config.byos.mexericaChatSettings = false
+})
+afterAll(() => {
+  config.byos.mexericaChatSettings = chatSettings
+})
 
 test('exposes the past-conversation tools in a team', () => {
   expect(Object.keys(createSessionTools('u', 'c', 'team')).sort(byCodeUnit)).toEqual([

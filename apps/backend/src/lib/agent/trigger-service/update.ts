@@ -182,6 +182,8 @@ export async function updateTrigger(
   const timeoutChanged =
     patch.timeoutSeconds !== undefined &&
     (patch.timeoutSeconds ?? undefined) !== trigger.timeoutSeconds
+  const notifyModeChanged =
+    patch.notifyMode !== undefined && patch.notifyMode !== (trigger.notifyMode ?? 'always')
   const substantiveChanged =
     messageTemplateChanged ||
     cronChanged ||
@@ -189,6 +191,7 @@ export async function updateTrigger(
     minIntervalChanged ||
     expiresAtChanged ||
     timeoutChanged ||
+    notifyModeChanged ||
     filtersChanged ||
     webhookAuthModeChanged ||
     webhookSigningSecretChanged ||
@@ -239,6 +242,7 @@ export async function updateTrigger(
       ...(minIntervalChanged ? { minIntervalSeconds: patch.minIntervalSeconds } : {}),
       ...(expiresAtChanged && patch.expiresAt ? { expiresAt: patch.expiresAt } : {}),
       ...(timeoutChanged && patch.timeoutSeconds ? { timeoutSeconds: patch.timeoutSeconds } : {}),
+      ...(notifyModeChanged ? { notifyMode: patch.notifyMode } : {}),
       ...(filtersChanged && nextFilters?.length ? { payloadFilters: nextFilters } : {}),
       ...(webhookAuthModeChanged && nextWebhookAuthMode
         ? { webhookAuthMode: nextWebhookAuthMode }

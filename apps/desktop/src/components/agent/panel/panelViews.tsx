@@ -16,6 +16,7 @@ import { CitationDraftKeyContext } from '../../../mexerica/citations/citationCon
 import { ComputerWaitRecoveryCards } from '../../../mexerica/computer-wait/ComputerWaitRecovery'
 import { promoteQueued } from '../../../mexerica/computer-wait/promote'
 import { onLocalRuntime } from '../../../mexerica/computer-wait/sendFields'
+import { continueReply, ContinueReplyContext } from '../../../mexerica/cut-reply/continueReply'
 import { GmailReviewPanel } from '../../../mexerica/gmail-review/GmailReviewPanel'
 import { MethodProposalDock } from '../../../mexerica/method-proposal/MethodProposalDock'
 import { McpCatalogApproval } from '../../../mexerica/McpCatalogApproval'
@@ -124,7 +125,7 @@ export function PanelConversationPage({ c }: { c: PanelViewCtx }) {
     activeTab && !activeTab.readOnly && !activeTab.unsaved ? activeTab.sessionId : undefined
   const foreignChat = Boolean(activeTab?.foreign)
   const currentUserId = useCurrentUser()?.id
-  const offline = useOfflineOutbox(c, currentUserId)
+  const offline = useOfflineOutbox(c, currentUserId, 'conversation')
   // Mexerica (MEP-796): a stored conversation can hold a send on the server for its offline computer.
   const queueCapabilities = useQueueCapabilities()
   const activeMessages = activeTab?.messages
@@ -143,7 +144,7 @@ export function PanelConversationPage({ c }: { c: PanelViewCtx }) {
   const offered = useOfferedSend(activeTab, setTabs, sendInActive, prompt.actions?.insert)
   const localDelivery = {
     isOffline: offline.isOffline,
-    queue: offline.canQueue ? (text: string) => offline.queue(text) : undefined,
+    keeps: offline.keeps,
     computerWait: Boolean(
       queueCapabilities.computerWait &&
       activeTab &&
@@ -157,6 +158,10 @@ export function PanelConversationPage({ c }: { c: PanelViewCtx }) {
   // a background refresh — instead of rendering the whole transcript each time.
   const fork = useStableCallback(forkConversation)
   const stableSendInActive = useStableCallback(sendInActive)
+  const continuing = useMemo(
+    () => continueReply(activeTab, (text) => stableSendInActive(text, [])),
+    [activeTab, stableSendInActive],
+  )
   const handleLoadEarlier = useStableCallback((tabId: string) => void loadEarlierMessages(tabId))
   const hasActiveTab = activeTab !== null
   const activeSessionId = activeTab?.sessionId ?? ''
@@ -368,8 +373,8 @@ export function PanelConversationPage({ c }: { c: PanelViewCtx }) {
         items={offline.items}
         offline={offline.isOffline}
         busy={offline.busy}
-        onTry={(item) => void offline.tryHead(item)}
-        onDiscard={(id) => offline.discard(id)}
+        onTry={offline.retry}
+        onDiscard={offline.discard}
       />
       {serverQueue}
       {heldRecovery}
@@ -421,28 +426,32 @@ export function PanelConversationPage({ c }: { c: PanelViewCtx }) {
                               : undefined
                           }
                         >
-                          <RetainedConversations
-                            tabs={c.tabs}
-                            shown={shown}
-                            visible={c.visible && c.showingConversationPage}
-                            teamId={teamId}
-                            isTeamAdmin={isTeamAdmin}
-                            currentUrl={url}
-                            sidebar={isSidebarMode}
-                            composer={composer}
-                            onLoadEarlier={handleLoadEarlier}
-                            onMessageFeedback={handleMessageFeedback}
-                            // Only show docking where a sidebar host exists.
-                            onDockToSidebar={
-                              variant === 'page' && onDockToSidebar ? dockCurrentSession : undefined
-                            }
-                            activePlanCanAct={activePlanCanAct}
-                            onOpenNuphosLink={onOpenNuphosLink}
-                            onOpenAgentSettings={onOpenAgentSettings}
-                            onEditMessage={editMessage}
-                            onSendPrompt={(text) => stableSendInActive(text, [])}
-                            onQuote={quote.handleQuoteSelection}
-                          />
+                          <ContinueReplyContext.Provider value={continuing}>
+                            <RetainedConversations
+                              tabs={c.tabs}
+                              shown={shown}
+                              visible={c.visible && c.showingConversationPage}
+                              teamId={teamId}
+                              isTeamAdmin={isTeamAdmin}
+                              currentUrl={url}
+                              sidebar={isSidebarMode}
+                              composer={composer}
+                              onLoadEarlier={handleLoadEarlier}
+                              onMessageFeedback={handleMessageFeedback}
+                              // Only show docking where a sidebar host exists.
+                              onDockToSidebar={
+                                variant === 'page' && onDockToSidebar
+                                  ? dockCurrentSession
+                                  : undefined
+                              }
+                              activePlanCanAct={activePlanCanAct}
+                              onOpenNuphosLink={onOpenNuphosLink}
+                              onOpenAgentSettings={onOpenAgentSettings}
+                              onEditMessage={editMessage}
+                              onSendPrompt={(text) => stableSendInActive(text, [])}
+                              onQuote={quote.handleQuoteSelection}
+                            />
+                          </ContinueReplyContext.Provider>
                         </CitationDraftKeyContext.Provider>
                       </ChatUiTeamContext.Provider>
                     </VisualizePromptContext.Provider>

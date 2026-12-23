@@ -7,6 +7,7 @@ import { completeViaMexericaAi } from '../berga/autopilot-gateway'
 import { TOOLLESS_TURN_ENV, TOOLLESS_TURN_MARK } from '../berga/autopilot-toolless'
 import { createPersonalNotesRoutes } from '../personal-notes/routes'
 
+import { summaryOnSharedComputer } from './shared-computer'
 import { SUMMARY_BUDGET_MS, summarizeMeeting } from './summarize'
 
 import type { MeetingSummary } from '../../../../../packages/personal-areas/src/meeting-summary.ts'
@@ -143,12 +144,16 @@ describe('meeting summary', () => {
   })
 
   test('a key read aloud never reaches the model', async () => {
-    const key = `sk-proj-${'a1B2c3D4'.repeat(6)}`
+    const keys = [
+      `sk-proj-${'a1B2c3D4'.repeat(6)}`,
+      ['glpat', 'a1B2c3D4e5F6g7H8i9J0'].join('-'),
+      ['shpat', 'a1b2c3d4'.repeat(4)].join('_'),
+    ]
     let asked = ''
 
     await summarizeMeeting(
       scope,
-      { ...meeting, transcript: `${meeting.transcript} A chave é ${key}` },
+      { ...meeting, transcript: `${meeting.transcript} As chaves: ${keys.join(' e ')}` },
       {
         completeViaGateway: (_scope, _system, prompt) => {
           asked = prompt
@@ -158,7 +163,7 @@ describe('meeting summary', () => {
       },
     )
     expect(asked).toContain('Fechamos o pedido')
-    expect(asked).not.toContain(key)
+    for (const key of keys) expect(asked).not.toContain(key)
   })
 
   test("the Director's own checks still ask for at most 512 tokens", async () => {
@@ -206,6 +211,23 @@ describe('meeting summary', () => {
   })
 })
 
+describe('whose computer reads the recording', () => {
+  const on = (runtimeId: string | undefined, provider = 'claude-code', ownerUserId = 'user-2') =>
+    summaryOnSharedComputer(scope, {
+      findBerga: () => Promise.resolve({ runtimeId }),
+      listRuntimeInstances: () =>
+        Promise.resolve([{ id: 'computer-1', provider, local: { ownerUserId } }] as never),
+    })
+
+  test("says so only for the Claude of someone else's computer", async () => {
+    expect(await on('computer-1')).toBe(true)
+    expect(await on('computer-1', 'claude-code', scope.userId)).toBe(false)
+    expect(await on('computer-1', 'codex')).toBe(false)
+    expect(await on('gone')).toBe(false)
+    expect(await on(undefined)).toBe(false)
+  })
+})
+
 describe('meeting summary route', () => {
   const appFor = (auth: Record<string, unknown> = {}) => {
     const asked: unknown[] = []
@@ -229,6 +251,11 @@ describe('meeting summary route', () => {
           asked.push([who, input])
 
           return Promise.resolve(checked)
+        },
+        onSharedComputer: (who) => {
+          asked.push(who)
+
+          return Promise.resolve(true)
         },
       }),
     )
@@ -255,6 +282,21 @@ describe('meeting summary route', () => {
     })
 
     expect(await capability.json()).toMatchObject({ version: 1, meetingSummary: 1 })
+  })
+
+  test('says when the transcript may go to a shared computer, and only to the person', async () => {
+    const ask = (app: ReturnType<typeof appFor>['app']) =>
+      app.request('/meeting-summary', { headers: { 'X-Mexerica-Expected-User': scope.userId } })
+    const { app, asked } = appFor()
+
+    expect(await (await ask(app)).json()).toEqual({ sharedComputer: true })
+    expect(asked).toEqual([scope])
+    for (const auth of [{ agentRun: true }, { cliToken: true }]) {
+      const refused = appFor(auth)
+
+      expect((await ask(refused.app)).status).toBe(404)
+      expect(refused.asked).toEqual([])
+    }
   })
 
   test('refuses a Bot, a token and another account before asking any model', async () => {

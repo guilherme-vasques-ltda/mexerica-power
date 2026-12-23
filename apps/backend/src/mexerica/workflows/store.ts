@@ -5,7 +5,14 @@ import { AppError } from '@/lib/errors'
 
 import { MAX_OPEN_RUNS_PER_WORKFLOW, OPEN_RUN_STATUSES } from './policy'
 
-import type { CancelledStage, RunHistoryEntry, RunStatus, WorkflowDefinition } from './policy'
+import type {
+  CancelledStage,
+  RunHistoryEntry,
+  RunStatus,
+  SetAside,
+  StageFailure,
+  WorkflowDefinition,
+} from './policy'
 import type { RepairState } from './repair/types'
 import type { LoopVerdictRecord } from '@/mexerica/loops/verdict'
 import type { ObjectId } from 'mongodb'
@@ -44,7 +51,15 @@ export type WorkflowRun = {
   completedEffects: string[]
   openSlot?: number
   input?: string
+  /** Set only while the run waits for a person because its agent step failed. */
+  failure?: StageFailure
+  /** The failed steps a person skipped or marked as done. */
+  setAside?: SetAside[]
+  /** What a person asked of the Bot when trying the current step again. */
+  guidance?: string
   lastOutput?: string
+  /** The step `lastOutput` came from; absent on runs older than this field. */
+  lastOutputStage?: string
   lastVerdict?: LoopVerdictRecord
   tokens: number
   startedBy: string
