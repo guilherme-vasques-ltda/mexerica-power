@@ -64,7 +64,13 @@ const lastOf = new Map<string, Promise<string>>()
  */
 function inTurn(userId: string, run: () => Promise<string>): Promise<string> {
   const mine = Promise.resolve(lastOf.get(userId))
-    .then(() => (last = last.then(run, run)) as Promise<string>)
+    .then(() => {
+      const read = last.then(run, run)
+
+      last = read
+
+      return read
+    })
     .catch(() => NOT_OPENED)
     .finally(() => {
       if (lastOf.get(userId) === mine) lastOf.delete(userId)
