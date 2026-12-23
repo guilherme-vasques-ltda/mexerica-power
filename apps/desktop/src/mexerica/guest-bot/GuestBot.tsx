@@ -2,6 +2,9 @@ import { Tooltip } from '../../components/ui/tooltip'
 import { t } from '../../i18n'
 
 import { guestReaderText } from './guestReaderText'
+import { passedTurnAt } from './passedTurn'
+
+import type { AgentPersistedMessage } from '../../api'
 
 /** Beside the name of a Bot a teammate brought into the chat without its owner. */
 export function GuestBadge() {
@@ -30,7 +33,15 @@ export function GuestBadge() {
 }
 
 /** The line between one Bot's post and the guest Bot that speaks next. */
-export function PassedTurnLine({ bot }: { bot: string | undefined }) {
+export function PassedTurnLine({
+  messages,
+  index,
+}: {
+  messages: AgentPersistedMessage[]
+  index: number
+}) {
+  const bot = passedTurnAt(messages, index)
+
   if (!bot) return null
 
   return (

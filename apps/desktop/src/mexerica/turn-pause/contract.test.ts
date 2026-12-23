@@ -131,3 +131,15 @@ test('the pauses of a chat say whose turn each is and who may decide', () => {
   ])
     assert.deepEqual(parseChatTurnPauses(body), [])
 })
+
+test('a Bot paused elsewhere is told by name alone, and an older server tells none', () => {
+  assert.deepEqual(
+    parseChatTurnPauses({
+      pauses: [],
+      away: [{ sessionId: 'bot-a', botName: 'Nina' }, null, { botName: 'Ada' }],
+    }),
+    [{ away: true, id: 'away:bot-a', sessionId: 'bot-a', botName: 'Nina', canDecide: false }],
+  )
+  assert.deepEqual(parseChatTurnPauses({ pauses: [] }), [])
+  assert.deepEqual(parseChatTurnPauses({ pauses: [], away: 'x' }), [])
+})

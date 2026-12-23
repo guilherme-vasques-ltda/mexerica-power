@@ -1,6 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 
 import { withTransaction } from '@/lib/db'
+import { rewoundUpTo } from '@/mexerica/rewind/floor'
 import { scheduleSearchDelete, writeMessagesAndIndex } from '@/mexerica/search/indexer'
 
 import { upsertConversationShell } from './conversations'
@@ -239,11 +240,12 @@ async function appendMessages(data: ConversationTranscriptSync, session?: Client
   const readLast = () =>
     agentMessages().findOne(scope, { sort: { index: -1 }, projection: { index: 1 }, session })
   const readCount = () => agentMessages().countDocuments(scope, { session })
-  const [stored, last, before] = session
-    ? [await readStored(), await readLast(), await readCount()]
-    : await Promise.all([readStored(), readLast(), readCount()])
+  const readFloor = () => rewoundUpTo(scope, session)
+  const [stored, last, before, floor] = session
+    ? [await readStored(), await readLast(), await readCount(), await readFloor()]
+    : await Promise.all([readStored(), readLast(), readCount(), readFloor()])
   const storedIds = new Set(stored.map((message) => message.messageId))
-  const offset = (last?.index ?? -1) + 1
+  const offset = Math.max(last?.index ?? -1, floor) + 1
   const added = { ...data, messages: data.messages.filter((m) => !storedIds.has(m.id)) }
   const writes = await messageWrites(added, {
     attribution: new Map(),
