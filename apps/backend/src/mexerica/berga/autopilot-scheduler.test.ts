@@ -9,6 +9,7 @@ import { config } from '@/config'
 import { mexericaBergaAutopilotConfig } from '@/config/mexerica-berga-autopilot'
 import { AppError, errorHandler } from '@/lib/errors'
 
+import { DEFAULT_DAILY_AUTO_SEND_LIMIT, MAX_DAILY_AUTO_SEND_LIMIT } from './autopilot-auto-limit'
 import {
   MAX_ACCOUNTS_PER_TICK,
   MAX_CLAIMS_PER_TICK,
@@ -18,7 +19,6 @@ import {
 } from './autopilot-scheduler'
 import {
   DEFAULT_COOLDOWN_MINUTES,
-  DEFAULT_DAILY_AUTO_SEND_LIMIT,
   DEFAULT_DAILY_SCAN_LIMIT,
   DEFAULT_INTERVAL_MINUTES,
   effectiveAutoSendsToday,
@@ -149,7 +149,7 @@ describe('Berga autopilot assisted scheduler', () => {
         intervalMinutes: 60,
         dailyScanLimit: 12,
         autonomousEnabled: true,
-        dailyAutoSendLimit: 5,
+        dailyAutoSendLimit: 2,
         cooldownMinutes: 120,
         locale: 'pt-BR',
       }),
@@ -159,7 +159,7 @@ describe('Berga autopilot assisted scheduler', () => {
       intervalMinutes: 60,
       dailyScanLimit: 12,
       autonomousEnabled: true,
-      dailyAutoSendLimit: 5,
+      dailyAutoSendLimit: 2,
       cooldownMinutes: 120,
       locale: 'pt-BR',
     })
@@ -178,6 +178,29 @@ describe('Berga autopilot assisted scheduler', () => {
       { revision: 0, locale: 'bad locale!' },
     ]) {
       expect(() => parseAutopilotSettingsPatch(invalid)).toThrow(AppError)
+    }
+  })
+
+  test('never lets the daily automatic reply limit go above 3, whatever was sent or stored', () => {
+    expect(MAX_DAILY_AUTO_SEND_LIMIT).toBe(3)
+    for (const sent of [3, 4, 5, 10]) {
+      expect(
+        parseAutopilotSettingsPatch({ revision: 0, dailyAutoSendLimit: sent }).dailyAutoSendLimit,
+      ).toBe(3)
+    }
+    for (const stored of [5, 10]) {
+      expect(
+        toSettingsView(
+          baseAccount({
+            autonomousEnabled: true,
+            dailyAutoSendLimit: stored,
+            autoSendsDay: '2026-12-13',
+            autoSendsToday: 1,
+          }),
+          DEFAULT_PREFERENCES,
+          daytime,
+        ),
+      ).toMatchObject({ dailyAutoSendLimit: 3, autoSendsRemainingToday: 2 })
     }
   })
 
