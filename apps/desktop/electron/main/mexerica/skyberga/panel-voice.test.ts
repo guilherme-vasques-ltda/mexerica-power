@@ -17,6 +17,7 @@ function rig(over: { granted?: boolean; allow?: boolean } = {}) {
   const sent: string[] = []
   const ran: string[] = []
   const controls: string[] = []
+  const hurried: string[] = []
   const state = {
     session: { id: 's1', pointing: false } as { id: string; pointing: boolean } | null,
     live: false,
@@ -53,6 +54,7 @@ function rig(over: { granted?: boolean; allow?: boolean } = {}) {
 
       return true
     },
+    hurry: (text) => void hurried.push(text),
     async stop() {
       if (state.last) say({ type: 'final', text: state.last })
       state.open = false
@@ -91,7 +93,7 @@ function rig(over: { granted?: boolean; allow?: boolean } = {}) {
     wakeRetryMs: 10,
   })
 
-  return { voice, state, say, starts, shown, sent, ran, controls }
+  return { voice, state, say, starts, shown, sent, ran, controls, hurried }
 }
 
 test('letting go of the button sends what was said, and the box stays as it was', async () => {
@@ -187,6 +189,31 @@ test('"continue" goes on with what is paused, and is sent when nothing is', asyn
   f.say({ type: 'final', text: 'Skyberga, continua' })
   await settle()
   assert.deepEqual(f.sent, ['continua'])
+  f.voice.dispose()
+})
+
+test('only a whole command said to Skyberga closes sooner', async () => {
+  const f = rig()
+
+  f.state.quick.voiceContinuous = true
+  f.voice.refresh()
+  await settle()
+  for (const text of [
+    'rola para baixo',
+    'Skyberga',
+    'Skyberga rola',
+    'Skyberga abre o Google',
+    'Skyberga rola para baixo e clica em salvar',
+  ])
+    f.say({ type: 'partial', text })
+  assert.deepEqual(f.hurried, [])
+  f.say({ type: 'partial', text: 'Skyberga rola para baixo' })
+  // After the name alone, the command comes on its own.
+  f.say({ type: 'final', text: 'Skyberga' })
+  f.say({ type: 'partial', text: 'próxima aba' })
+  assert.deepEqual(f.hurried, ['Skyberga rola para baixo', 'próxima aba'])
+  // Nothing happens before the request is over.
+  assert.deepEqual([f.ran, f.sent], [[], []])
   f.voice.dispose()
 })
 
