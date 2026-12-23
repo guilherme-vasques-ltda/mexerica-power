@@ -55,8 +55,9 @@ if (process.argv[2] === 'botao') {
     clearInterval(mic); botao.kill(); live.dispose()
     console.log(JSON.stringify({ caso: nome, segundos: +duracao.toFixed(1), chequesPorSegundo: +(cheques / duracao).toFixed(1), consultasPorSegundo: +(tempos.length / duracao).toFixed(1), achouJanela: `${achou}/${tempos.length}`, consultaMs: resumo(tempos), processoPresoPorCento: Math.round(tempos.reduce((a, b) => a + b, 0) / duracao / 10), pacotesTratados: `${enviados}/${Math.floor((segundos * 1000) / pacoteMs)}`, atrasoDoPausarMs: resumo(atrasos) }))
   }
-  for (const app of ['TextEdit', 'Google Chrome']) {
-    spawnSync('open', app === 'TextEdit' ? ['-a', app, fonte] : ['-a', app, 'https://example.com'])
+  for (const app of ['Google Chrome', 'TextEdit']) {
+    if (app === 'TextEdit') spawnSync('open', ['-a', app, fonte], { timeout: 20_000 })
+    else spawnSync('open', ['-n', '-a', app, '--args', '--no-first-run', '--no-default-browser-check', `--user-data-dir=${pasta}/chrome`, 'https://example.com'], { timeout: 20_000 })
     await espera(8000)
     const direto = spawnSync(guarda, ['--surface'], { encoding: 'utf8' })
     console.log(`\n## ${app} in front: ${direto.stdout.slice(0, 200) || `no answer, exit ${direto.status}`}`)
