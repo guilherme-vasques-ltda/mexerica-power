@@ -75,6 +75,27 @@ final class OfferedEntriesUITests: XCTestCase {
         shot("offered-plugins")
     }
 
+    /// Do not disturb (MEP-1773): its menu opens from anywhere on the row, not only from the words.
+    func testPauseAlertsOpensFromTheWholeRow() throws {
+        try openAccount("Settings", [
+            "GET /mexerica-silence": ["silencedUntil": NSNull()],
+            "PUT /mexerica-silence": ["silencedUntil": "manual"],
+        ])
+        let pause = app.buttons["notices.pause"].firstMatch
+        _ = pause.waitForExistence(timeout: 5)
+        // Clear of the home indicator, which takes the taps at the bottom edge.
+        for _ in 0..<10 where !(pause.exists && pause.frame.maxY < 700) { app.swipeUp(velocity: .slow) }
+        XCTAssertTrue(pause.exists, "The server offers Do not disturb, yet its row is missing")
+        shot("pause-alerts-off")
+        pause.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.15)).tap()
+        let manual = app.buttons["Until I turn it off"].firstMatch
+        XCTAssertTrue(manual.waitForExistence(timeout: 5), "The end of the row does not open the menu")
+        shot("pause-alerts-menu")
+        manual.tap()
+        XCTAssertTrue(app.staticTexts["notices.paused"].firstMatch.waitForExistence(timeout: 10))
+        shot("pause-alerts-on")
+    }
+
     private func reach(_ element: XCUIElement) -> Bool {
         _ = element.waitForExistence(timeout: 5)
         for _ in 0..<10 where !(element.exists && element.isHittable) { app.swipeUp(velocity: .slow) }
