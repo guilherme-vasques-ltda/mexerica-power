@@ -4,6 +4,10 @@ import { z } from 'zod'
 
 import { AppError } from '@/lib/errors'
 
+import { mayNotifyNow } from '../../../../../packages/notice-rule/src/notice-rule.ts'
+
+import type { SilencedUntil } from '../../../../../packages/notice-rule/src/notice-rule.ts'
+
 export type BriefSource = 'calendar' | 'email' | 'git'
 
 export type BriefPreferences = {
@@ -90,9 +94,16 @@ export function inQuietHours(prefs: BriefPreferences, now: Date): boolean {
   return start < end ? minutes >= start && minutes < end : minutes >= start || minutes < end
 }
 
-/** Nothing interrupts during quiet hours or focus: no urgent exception is configurable yet. */
-export const mayInterrupt = (prefs: BriefPreferences, now: Date) =>
-  !prefs.focus && !inQuietHours(prefs, now)
+/**
+ * Nothing interrupts during quiet hours, focus or a silence of the person's notices: no urgent
+ * exception is configurable yet.
+ */
+export const mayInterrupt = (
+  prefs: BriefPreferences,
+  now: Date,
+  silencedUntil: SilencedUntil = null,
+) =>
+  !prefs.focus && !inQuietHours(prefs, now) && mayNotifyNow({ kind: 'other', silencedUntil, now })
 
 /** Days between summaries: each ignored one in a row stretches the wait, up to a week. */
 const CADENCE_DAYS = [1, 1, 2, 4, 7] as const

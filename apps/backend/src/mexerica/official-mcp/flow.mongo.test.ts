@@ -310,6 +310,95 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('official MCP sign-in on MongoDB'
       })
     })
 
+    describe('at a provider that returns only to the computer', () => {
+      beforeEach(() => {
+        Object.assign(helium, { loopback: true })
+      })
+      afterEach(() => {
+        Reflect.deleteProperty(helium, 'loopback')
+      })
+      const start = (loopbackPort?: number) =>
+        startSignIn(
+          {
+            teamId,
+            userId,
+            provider: 'helium10',
+            initiator,
+            acceptBroad: true,
+            ...(loopbackPort ? { loopbackPort } : {}),
+          },
+          deps(),
+        )
+
+      test('the browser goes to the port the app listens on, and the account is kept as usual', async () => {
+        const started = await start(50123)
+
+        expect(new URL(started.authorizeUrl).searchParams.get('redirect_uri')).toBe(
+          'http://127.0.0.1:50123/callback',
+        )
+        const callback = await finishCallback(
+          'helium10',
+          fake.approve(started.authorizeUrl),
+          deps(),
+        )
+
+        if (!('code' in callback)) throw new Error(callback.error)
+        expect(
+          await completeSignIn(
+            {
+              teamId,
+              userId,
+              provider: 'helium10',
+              state: callback.state,
+              code: callback.code,
+              initiator,
+            },
+            deps(),
+          ),
+        ).toMatchObject({ status: 'active', botIds: [] })
+      })
+
+      test('each sign-in registers its own client and none is stored for reuse', async () => {
+        const [a, b] = [await start(50123), await start(50124)].map(({ authorizeUrl }) =>
+          new URL(authorizeUrl).searchParams.get('client_id'),
+        )
+
+        expect(a).not.toBe(b)
+        expect(await officialMcpClients().countDocuments()).toBe(0)
+      })
+
+      test('a phone or an older app, with no port to give, is told to use the computer', async () => {
+        await expect(start()).rejects.toMatchObject({ code: 'official_mcp_desktop_only' })
+        expect(await officialMcpPending().countDocuments()).toBe(0)
+      })
+
+      test('the list tells the apps, and says nothing about the other providers', async () => {
+        const listed = await listForPerson({ teamId, userId })
+
+        expect(listed.filter((row) => 'desktopOnly' in row).map(({ id }) => id)).toEqual([
+          'helium10',
+        ])
+      })
+    })
+
+    test('a port is ignored where the provider returns to the server', async () => {
+      const started = await startSignIn(
+        {
+          teamId,
+          userId,
+          provider: 'helium10',
+          initiator,
+          acceptBroad: true,
+          loopbackPort: 50123,
+        },
+        deps(),
+      )
+
+      expect(new URL(started.authorizeUrl).searchParams.get('redirect_uri')).toBe(
+        'https://api.example.test/official-mcp/callback/helium10',
+      )
+    })
+
     test('a newer start replaces the older one', async () => {
       const first = await signIn()
 

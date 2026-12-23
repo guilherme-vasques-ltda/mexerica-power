@@ -926,7 +926,7 @@ class HomeNavigationFixtureDeviceTest {
         render(teams = emptyList())
         waitText(app.getString(ai.nuphos.android.R.string.shell_no_team_title))
         // As iOS's home (HomeView.swift `.navigationTitle("")`): the tab's name is only on its tab.
-        for ((route, label) in listOf("chats" to "Bots", "agent" to "Tasks", "inbox" to "Inbox")) {
+        for ((route, label) in listOf("chats" to "Bots", "agent" to "Jobs", "inbox" to "Inbox")) {
             select(route)
             compose.onNodeWithTag("home-tab-$route").assertIsSelected()
             // As iOS's AgentPage and InboxPage: each no-team page is the shared `SetupEmptyState`.

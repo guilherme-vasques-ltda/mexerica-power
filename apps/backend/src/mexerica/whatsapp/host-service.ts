@@ -6,16 +6,18 @@
 // record, the pairing window and the wake intent — never the session, never the text.
 import { BridgeError } from './bridge-client'
 import { botHost, hostBridgeClient, hostSupportsWhatsapp } from './host-client'
+import { hostMediaBridge, noticeMedia } from './host-media'
+import { takeMedia } from './inbox-intake'
 import { PAIRING_WINDOW_MS, PairingFeed } from './service-types'
 
 import type { BridgeClient, BridgeEvents } from './bridge-client'
 import type { HostNoticeInbox, MessageNotice } from './host-inbox'
 import type { WhatsappNumber } from './numbers'
 import type { NumberStore } from './numbers'
-import type { PairingEvent } from './service-types'
+import type { PairingEvent, ServiceDeps } from './service-types'
 import type { Suspension } from './suspension'
 
-export type HostServiceDeps = {
+export type HostServiceDeps = Pick<ServiceDeps, 'transcribe' | 'store' | 'onAccountState'> & {
   numbers: NumberStore
   notices: HostNoticeInbox
   botAlive(number: WhatsappNumber): Promise<boolean>
@@ -89,7 +91,10 @@ export class HostWhatsappService {
     // Frames from this computer are not trusted to name their bot: an event whose
     // account is not this tunnel's bot is dropped before it touches any record.
     client.on('account.qr', (event) => void this.onQr(number.botId, event))
-    client.on('account.state', (event) => void this.onState(number.botId, event).catch(() => {}))
+    client.on('account.state', (event) => {
+      void this.onState(number.botId, event).catch(() => {})
+      if (event.account === number.botId) this.deps.onAccountState?.(hostMediaBridge(client), event)
+    })
     client.on('message.received', (event) => void this.onNotice(number.botId, event, false))
     client.on('message.history', (event) => void this.onNotice(number.botId, event, true))
     client.onClose = () => {
@@ -216,6 +221,17 @@ export class HostWhatsappService {
     return number ? this.clientFor(number) : null
   }
 
+  /** The bridge to ask for one linked bot's media; null while its computer or number is away. */
+  async mediaBridge(botId: string): Promise<ReturnType<typeof hostMediaBridge> | null> {
+    const number = await this.deps.numbers.get(botId)
+
+    if (number?.state !== 'connected' && number?.state !== 'reconnecting') return null
+    if (await this.deps.suspended?.(number)) return null
+    const client = await this.clientFor(number)
+
+    return client && hostMediaBridge(client)
+  }
+
   async sweep(): Promise<void> {
     for await (const number of this.deps.numbers.all()) {
       try {
@@ -333,21 +349,24 @@ export class HostWhatsappService {
       : ['connected', 'reconnecting'].includes(number.state)
 
     if (!linked || (await this.deps.suspended?.(number))) return
+    const media = noticeMedia(event.media)
+    const chatKey = event.chatKey ?? ''
     const notice: MessageNotice = {
       account: event.account,
       generation: event.generation,
       id: event.id,
-      chatKey: (event as { chatKey?: string }).chatKey ?? '',
+      chatKey,
       fromMe: event.fromMe,
       group: event.group,
       kind: event.kind,
+      ...(media ? { media: { type: media.type, seconds: media.seconds } } : {}),
       timestamp: event.timestamp,
       ...(history ? { history: true } : {}),
     }
     const now = this.now()
     const wakes = !history && !event.fromMe
 
-    await this.deps.notices
+    const stored = await this.deps.notices
       .receiveNotice(number.botId, notice, now, {
         generation: number.generation,
         ...(history ? { history: true as const } : {}),
@@ -361,7 +380,10 @@ export class HostWhatsappService {
             }
           : {}),
       })
-      .catch(() => undefined)
+      .catch(() => false)
+
+    // From here on the chat is named by its key, as the media code names a chat.
+    if (stored && !history) await takeMedia(this.deps, number, { ...event, chat: chatKey, media })
   }
 
   private log(event: string, fields?: Record<string, unknown>): void {
