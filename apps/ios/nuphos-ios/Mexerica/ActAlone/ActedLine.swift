@@ -44,7 +44,10 @@ struct UndoActions: View {
 
     var body: some View {
         switch undo.phase {
-        case .loading, .gone:
+        case .loading:
+            // Room for the button before it shows: a chat row that grows later can cover the next one.
+            Color.clear.frame(height: 44).accessibilityHidden(true)
+        case .gone:
             EmptyView()
         case .undone:
             FlowLayout(spacing: 12) {

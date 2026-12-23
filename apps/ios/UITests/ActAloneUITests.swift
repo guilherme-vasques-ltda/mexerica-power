@@ -2,12 +2,15 @@ import XCTest
 
 /// What a Bot did without asking (MEP-1707), in Brazilian Portuguese on the offline home fixture: the
 /// chat line and its undo, the choices in Account and the list of changes. Nothing here reaches a
-/// server. `NUPHOS_SHOTS` names a folder that also receives the screenshots.
+/// server. `NUPHOS_SHOTS` names a folder that also receives the screenshots. `NUPHOS_SHOTS_STYLE` is
+/// "claro" or "escuro", to match the Simulator's own appearance (`simctl ui appearance`): changing it
+/// from here does not reach the app, so each screenshot is named for what it shows.
 final class ActAloneUITests: XCTestCase {
     private let team = "/teams/64b5f1c2e4b0a1d2c3e4f5a6/berga/"
     private let contact = "0b7c1b9e-6f0a-4c1e-9d55-0f6f2f9f1a11"
     private let rename = "0b7c1b9e-6f0a-4c1e-9d55-0f6f2f9f1a12"
     private let note = "0b7c1b9e-6f0a-4c1e-9d55-0f6f2f9f1a13"
+    private let style = ProcessInfo.processInfo.environment["NUPHOS_SHOTS_STYLE"] ?? "claro"
     private var app: XCUIApplication!
     private var live: URL!
     private var sent: URL!
@@ -19,15 +22,9 @@ final class ActAloneUITests: XCTestCase {
     }
 
     override func tearDown() {
-        XCUIDevice.shared.appearance = .light
         try? FileManager.default.removeItem(at: live)
         try? FileManager.default.removeItem(at: sent)
     }
-
-    func testTheChatLineUndoesLight() throws { try chat(.light, "claro") }
-    func testTheChatLineUndoesDark() throws { try chat(.dark, "escuro") }
-    func testAccountHasTheChoicesAndTheChangesLight() throws { try account(.light, "claro") }
-    func testAccountHasTheChoicesAndTheChangesDark() throws { try account(.dark, "escuro") }
 
     func testAnOlderServerShowsNoneOfIt() throws {
         try launch(announces: false, ["-page", "chats", "-preview-saved-account"])
@@ -39,28 +36,28 @@ final class ActAloneUITests: XCTestCase {
         XCTAssertFalse(app.switches["alone-on"].exists, "An older server cannot undo, yet the choices are offered")
     }
 
-    private func chat(_ appearance: XCUIDevice.Appearance, _ style: String) throws {
-        XCUIDevice.shared.appearance = appearance
+    func testTheChatLineUndoes() throws {
         try launch(["-open-links", "https://web.mexerica.app/teams/64b5f1c2e4b0a1d2c3e4f5a6/agent/t3"])
         XCTAssertTrue(text("Contato atualizado: Ana Souza · Contato: (11) 90000-0001 → (11) 90000-0002").waitForExistence(timeout: 25))
         XCTAssertTrue(text("Conversa renomeada: Nova conversa → Viagem para Salvador").exists)
         let undo = app.buttons.matching(identifier: "acted-undo")
-        XCTAssertTrue(undo.firstMatch.waitForExistence(timeout: 10))
+        XCTAssertTrue(undo.element(boundBy: 1).waitForExistence(timeout: 10))
         XCTAssertEqual(undo.count, 2)
         XCTAssertGreaterThanOrEqual(undo.firstMatch.frame.height, 44)
-        shot("iphone-1-conversa-\(style)")
+        lineStaysApart(above: undo.firstMatch)
+        shot("iphone-1-conversa")
         undo.firstMatch.tap()
         let ask = app.buttons["acted-ask-first"]
         XCTAssertTrue(ask.waitForExistence(timeout: 10), "Nothing says it was undone")
         XCTAssertTrue(app.staticTexts["Desfeito"].exists)
-        shot("iphone-2-desfeito-\(style)")
+        lineStaysApart(above: ask)
+        shot("iphone-2-desfeito")
         ask.tap()
         XCTAssertTrue(app.staticTexts["A partir de agora, você será perguntado antes"].waitForExistence(timeout: 10))
         XCTAssertEqual(requests(), ["POST \(team)actions/\(contact)/undo", "PUT \(team)alone"])
     }
 
-    private func account(_ appearance: XCUIDevice.Appearance, _ style: String) throws {
-        XCUIDevice.shared.appearance = appearance
+    func testAccountHasTheChoicesAndTheChanges() throws {
         try launch(["-page", "chats", "-preview-saved-account"])
         openAccount()
         let changes = app.descendants(matching: .any)["alone-changes"].firstMatch
@@ -68,14 +65,21 @@ final class ActAloneUITests: XCTestCase {
         XCTAssertEqual(app.switches["alone-on"].value as? String, "1")
         XCTAssertEqual(app.switches["alone-ask-person"].value as? String, "1")
         XCTAssertEqual(app.switches["alone-ask-note"].value as? String, "0")
-        shot("iphone-3-ajustes-\(style)")
+        shot("iphone-3-ajustes")
         changes.tap()
         XCTAssertTrue(app.staticTexts["Lista de compras"].waitForExistence(timeout: 10))
         XCTAssertEqual(app.buttons.matching(identifier: "acted-undo").count, 1)
-        shot("iphone-4-mudancas-\(style)")
+        shot("iphone-4-mudancas")
         app.buttons["acted-undo"].tap()
         XCTAssertTrue(app.buttons["acted-ask-first"].waitForExistence(timeout: 10))
         XCTAssertEqual(requests(), ["POST \(team)actions/\(note)/undo"])
+    }
+
+    /// The first line's button ends before the second line starts: the row keeps its room for it.
+    private func lineStaysApart(above button: XCUIElement) {
+        RunLoop.current.run(until: Date().addingTimeInterval(1))
+        let next = text("Conversa renomeada: Nova conversa → Viagem para Salvador")
+        XCTAssertLessThanOrEqual(button.frame.maxY, next.frame.minY, "The first line's button covers the second line")
     }
 
     private func openAccount() {
@@ -99,7 +103,7 @@ final class ActAloneUITests: XCTestCase {
         answer("GET \(team)alone", ["off": false, "ask": ["person"]])
         answer("PUT \(team)alone", ["off": false, "ask": ["person"]])
         for id in [contact, rename, note] {
-            answer("GET \(team)actions/\(id)", ["state": "done"])
+            responses["GET \(team)actions/\(id)"] = ["status": 200, "body": ["state": "done"], "delayMs": 1_500]
             answer("POST \(team)actions/\(id)/undo", ["state": "undone"])
         }
         let now = Date().formatted(.iso8601)
@@ -128,7 +132,8 @@ final class ActAloneUITests: XCTestCase {
         try JSONSerialization.data(withJSONObject: responses).write(to: live, options: .atomic)
         app = XCUIApplication()
         app.launchArguments = ["-AppleLanguages", "(pt-BR)", "-AppleLocale", "pt_BR", "-previewUserName", "Ana Souza",
-                               "-preview-home", "-preview-no-push", "-no-animations"] + arguments
+                               "-preview-home", "-preview-no-push", "-no-animations",
+                               "-AppleInterfaceStyle", style == "escuro" ? "Dark" : "Light"] + arguments
         app.launchEnvironment = ["NUPHOS_PREVIEW_RESPONSES": live.path, "NUPHOS_PREVIEW_REQUESTS": sent.path]
         app.launch()
     }
@@ -146,11 +151,21 @@ final class ActAloneUITests: XCTestCase {
         RunLoop.current.run(until: Date().addingTimeInterval(1))
         let screenshot = XCUIScreen.main.screenshot()
         let attachment = XCTAttachment(screenshot: screenshot)
-        attachment.name = name
+        let named = "\(name)-\(isDark(screenshot.image) ? "escuro" : "claro")"
+        attachment.name = named
         attachment.lifetime = .keepAlways
         add(attachment)
         guard let folder = ProcessInfo.processInfo.environment["NUPHOS_SHOTS"].map({ URL(filePath: $0) }) else { return }
         try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-        try? screenshot.pngRepresentation.write(to: folder.appending(path: "\(name).png"))
+        try? screenshot.pngRepresentation.write(to: folder.appending(path: "\(named).png"))
+    }
+
+    private func isDark(_ image: UIImage) -> Bool {
+        var pixel = [UInt8](repeating: 0, count: 4)
+        let context = CGContext(data: &pixel, width: 1, height: 1, bitsPerComponent: 8, bytesPerRow: 4,
+                                space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue)
+        context?.interpolationQuality = .medium
+        if let image = image.cgImage { context?.draw(image, in: CGRect(x: 0, y: 0, width: 1, height: 1)) }
+        return pixel[0] < 128
     }
 }
