@@ -24,7 +24,7 @@ type Deps = {
   wait: () => Promise<boolean>
 }
 
-/** A conversation just asked for may take this long to open. */
+/** A conversation just asked for, or a window still being drawn, may take this long to be read. */
 const OPENS_MS = 3000
 
 export const opens = ({ direct }: WorkStep) =>
@@ -47,6 +47,17 @@ export function createStepPlace({ steps, shown, written, here, look, appears, wa
     const after = steps.slice(index).find(moves)
 
     return after !== undefined && goesOut(after)
+  }
+
+  /** Reads again while the window cannot be read, or does not show yet what it should. */
+  async function read(ready: (sight: Sight) => boolean = () => true) {
+    const until = performance.now() + OPENS_MS
+    let sight = await look()
+
+    while (!(sight && ready(sight)) && performance.now() < until && (await wait()))
+      sight = await look()
+
+    return sight
   }
 
   return {
@@ -82,12 +93,8 @@ export function createStepPlace({ steps, shown, written, here, look, appears, wa
       const recipient = recipientOf(steps, index, written && !steps.slice(0, index).some(moves))
       const isOpen = (sight: Sight) =>
         !recipient || (recipient.name !== null && sight.names.includes(recipient.name))
-      const until = performance.now() + OPENS_MS
-      let sight = await look()
+      const sight = await read((seen) => !recipient?.name || !!place?.content || isOpen(seen))
 
-      if (recipient?.name && !place?.content)
-        while (sight && !isOpen(sight) && performance.now() < until && (await wait()))
-          sight = await look()
       if (!sight || !place) return 'unreadable'
       if (!sameSurface(sight.window, place.window)) return 'changed'
       if (place.content && sight.content !== place.content) return 'changed'
@@ -114,7 +121,7 @@ export function createStepPlace({ steps, shown, written, here, look, appears, wa
       } else if (place) {
         place.content = null
         if (!unsettled && feeds(index)) {
-          const sight = await look()
+          const sight = await read()
 
           // Moved while it was being written: nothing after it belongs to what is open now.
           if (sight && sameSurface(sight.window, place.window) && sight.around === around)

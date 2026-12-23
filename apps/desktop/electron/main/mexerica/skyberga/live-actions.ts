@@ -77,8 +77,8 @@ type Deps = {
 /** Whether this is still the window a key or a scroll was meant for. */
 export type StillThere = (surface: Surface) => Promise<boolean>
 
-/** An app or a site can take longer to come to the front than a button to answer. */
-const OPEN_WATCH = { watchMs: 4000, pollMs: 250 }
+/** An app or a browser that was closed takes seconds to show its first window. */
+const OPEN_WATCH = { watchMs: 10_000, pollMs: 250 }
 /** The reading before a key or a scroll never holds it for longer than this. */
 const TRACE_MS = 400
 const BUNDLE_LIKE = /^[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+$/

@@ -52,6 +52,8 @@ export type FakeMac = {
   spent: { read: number; act: number }
   /** The next actions that land without anything on the screen showing it. */
   silent: number
+  /** The next readings that come back empty, as while a window is still being drawn. */
+  blind: number
   /** Called when an action is ready and about to be sent. */
   prepared?: (action: string) => void
 }
@@ -109,6 +111,7 @@ export function fakeMac(): FakeMac {
     actMs: 0,
     spent: { read: 0, act: 0 },
     silent: 0,
+    blind: 0,
   }
 }
 
@@ -152,6 +155,11 @@ export async function fakeSession(
     const window = mac.front === null ? null : mac.windows[mac.front]
 
     if (!window) return null
+    if (mac.blind > 0) {
+      mac.blind--
+
+      return null
+    }
     const id = 'read-' + String(++reads)
 
     readings.set(id, window)

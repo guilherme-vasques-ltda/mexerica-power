@@ -122,6 +122,33 @@ test('a control that shows up late is waited for', async () => {
   assert.deepEqual(mac.sent, ['form:Ana:ana at lab'])
 })
 
+test('a window that cannot be read for a moment is read again, and nothing is sent blind', async () => {
+  for (const at of [0, 1]) {
+    const mac = fakeMac()
+    const { steps, controller } = await fakeSession(mac)
+    const begin = (id: string) => steps.start(controller.grant()!, 'turn', id, readWorkSteps(chat)!)
+
+    // Empty right after the app opens, and again right after the text is written.
+    let blinded = false
+
+    steps.subscribe(({ steps: over }) => {
+      if (blinded || over.length !== at + 1) return
+      blinded = true
+      mac.blind = 3
+    })
+    begin('short')
+    assert.equal((await steps.wait('short', 9000))?.status, 'done')
+    assert.deepEqual(mac.sent, ['message:Form sent'])
+  }
+  const mac = fakeMac()
+  const { steps, controller } = await fakeSession(mac)
+
+  mac.blind = Infinity
+  steps.start(controller.grant()!, 'turn', 'never', readWorkSteps(chat)!)
+  assert.equal((await steps.wait('never', 20_000))?.status, 'failed')
+  assert.deepEqual(mac.sent, [])
+})
+
 test('a pause keeps what is left, and Continue goes on from the same step', async () => {
   const { begin, steps, work, mac } = await rig((mac) => {
     mac.actMs = 20
