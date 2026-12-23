@@ -6,7 +6,7 @@
 // record, the pairing window and the wake intent — never the session, never the text.
 import { BridgeError } from './bridge-client'
 import { botHost, hostBridgeClient, hostSupportsWhatsapp } from './host-client'
-import { hostMediaBridge, noticeMedia } from './host-media'
+import { goneThere, hostMediaBridge, noticeMedia } from './host-media'
 import { sweepInbox, takeMedia } from './inbox-intake'
 import { PAIRING_WINDOW_MS, PairingFeed } from './service-types'
 import { chosenRetentionOf } from './settings'
@@ -241,7 +241,7 @@ export class HostWhatsappService {
   }
 
   /**
-   * Has the bot computer delete the chats forgotten here and, now and then, every message past
+   * Has the bot computer delete the chats and transcripts forgotten here and, now and then, every message past
    * the retention the owner picked. While that computer is away, or its bridge is older, the
    * chats stay noted for a later sweep.
    */
@@ -262,15 +262,30 @@ export class HostWhatsappService {
       await client.request('inbox.forget', { ...at, ...chat, ago })
       await this.deps.notices.forgottenThere(botId, id)
     }
+    for (const transcript of await this.deps.notices.forgottenTranscripts(botId)) {
+      const { chatKey, waId: id } = transcript
+
+      await client
+        .request('inbox.keepTranscript', { ...at, chatKey, id, text: null })
+        .catch((error: unknown) => {
+          if (!goneThere(error)) throw error
+        })
+      await this.deps.notices.transcriptForgottenThere(botId, transcript)
+    }
     const now = this.now().getTime()
     const days = chosenRetentionOf(number)
 
     if (days === null || now - (this.expiredAt.get(botId) ?? 0) < EXPIRE_EVERY_MS) return
-    const before = Math.floor(now / 1000) - days * 86_400
+    const seconds = Math.floor(now / 1000)
+    const before = seconds - days * 86_400
 
     const keepChats = await this.deps.notices.chatKeys(botId)
 
-    await client.request('inbox.expire', { ...at, before, keepChats }, EXPIRE_TIMEOUT_MS)
+    await client.request(
+      'inbox.expire',
+      { ...at, before, now: seconds, keepChats },
+      EXPIRE_TIMEOUT_MS,
+    )
     this.expiredAt.set(botId, now)
   }
 

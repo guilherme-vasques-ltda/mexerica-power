@@ -250,10 +250,13 @@ export class HostBridge {
       'inbox.expire': async (p: unknown) => {
         const { account, generation } = this.attemptOf(p)
 
-        await this.inbox.expire(account, generation, field(p, 'before'))
-        await this.afterKept(() =>
-          this.inbox.dropEmptyChats(account, generation, field(p, 'keepChats')),
-        )
+        const now = field(p, 'now')
+        const ahead = await this.inbox.expire(account, generation, field(p, 'before'), now)
+
+        await this.afterKept(async () => {
+          await this.inbox.ageFrom(account, ahead, now)
+          await this.inbox.dropEmptyChats(account, generation, field(p, 'keepChats'))
+        })
 
         return {}
       },

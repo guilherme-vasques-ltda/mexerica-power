@@ -17,6 +17,8 @@ export type SessionStore = {
   clear(account: string, generation: number): Promise<void>
   /** The keys an attempt keeps, in no order. */
   list(account: string, generation: number): Promise<string[]>
+  /** The attempts of an account that have a folder here, in no order. */
+  attempts(account: string): Promise<number[]>
 }
 
 const ACCOUNT = /^[A-Za-z0-9_-]{1,64}$/
@@ -112,6 +114,18 @@ export function fileSessionStore(root: string): SessionStore {
       return names
         .filter((name) => !name.includes('.'))
         .map((name) => Buffer.from(name, 'base64url').toString('utf8'))
+    },
+    async attempts(account) {
+      const names = await readdir(root).catch((error: NodeJS.ErrnoException) => {
+        if (error.code !== 'ENOENT') throw error
+
+        return []
+      })
+
+      return names
+        .filter((name) => name.startsWith(`${account}#`))
+        .map((name) => Number(name.slice(account.length + 1)))
+        .filter((generation) => Number.isSafeInteger(generation) && generation >= 0)
     },
   }
 }

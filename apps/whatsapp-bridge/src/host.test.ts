@@ -320,6 +320,75 @@ describe('host bridge', () => {
     expect(await left()).toEqual([])
   })
 
+  test('what earlier pairings left goes by the same rules, and a wrong date ages from now', async () => {
+    const { feed, frames, answered, inbox, root } = host(new FakeSocket())
+    const store = fileSessionStore(join(root, 'inbox'))
+    const now = Math.floor(Date.now() / 1000)
+    const DAY = 86_400
+    const chat = '55118888888@s.whatsapp.net'
+    const other = '55117777777@s.whatsapp.net'
+    const key = chatKeyOf(NOTICE_KEY, chat)
+    const otherKey = chatKeyOf(NOTICE_KEY, other)
+    const keep = (generation: number, id: string, at: number, to = chat, account = 'bot_1') =>
+      inbox.keep(
+        {
+          ...{ account, generation, id, chat: to, sender: to, fromMe: false, group: false },
+          ...{ kind: 'text', text: id, timestamp: at },
+        },
+        true,
+      )
+    let id = 0
+    const ask = async (m: string, p: Record<string, unknown>) => {
+      const mine = ++id
+
+      feed(
+        bytes(encodeFrame({ t: 'req', id: mine, m, p: { account: 'bot_1', generation: 3, ...p } })),
+      )
+      await answered(mine)
+      const answer = frames().find((frame) => frame.t === 'res' && frame.id === mine)
+
+      return answer?.t === 'res' && answer.ok
+    }
+    const left = async (generation: number, account = 'bot_1') =>
+      (await store.list(account, generation)).sort()
+
+    await keep(1, 'OLD', now - 60 * DAY)
+    await inbox.keepTranscript('bot_1', 1, key, 'OLD', 'bom dia')
+    await keep(1, 'RECENT', now - DAY, other)
+    await keep(3, 'NOW', now)
+    await keep(3, 'FUTURE', now + 400 * DAY)
+    // A later pairing and another bot are never touched.
+    await keep(4, 'LATER', now - 60 * DAY)
+    await keep(1, 'THEIRS', now - 60 * DAY, chat, 'bot_1x')
+
+    const month = (at: number) => ({ before: at - 30 * DAY, now: at, keepChats: [key] })
+
+    expect(await ask('inbox.expire', month(now))).toBe(true)
+    expect(await left(1)).toEqual([`chat:${otherKey}`, `msg:${otherKey}:RECENT`].sort())
+    expect(await left(3)).toEqual([`chat:${key}`, `msg:${key}:FUTURE`, `msg:${key}:NOW`].sort())
+    const [future] = await inbox.read('bot_1', 3, key, ['FUTURE'])
+
+    expect(future).toMatchObject({ text: 'FUTURE', timestamp: now + 400 * DAY })
+    expect(await ask('inbox.expire', month(now + 29 * DAY))).toBe(true)
+    expect(await left(3)).toHaveLength(3)
+    expect(await ask('inbox.expire', month(now + 31 * DAY))).toBe(true)
+    expect(await left(3)).toEqual([`chat:${key}`])
+
+    // A chat deleted by the owner goes from the earlier pairing too, and only that chat.
+    await keep(1, 'BEFORE', now)
+    await keep(1, 'OTHER', now, other)
+    const forget = { chatKey: key, ago: 0, keep: [], keepChat: false }
+
+    expect(await ask('inbox.forget', forget)).toBe(true)
+    expect(await left(1)).toEqual([`chat:${otherKey}`, `msg:${otherKey}:OTHER`].sort())
+    expect(await left(3)).toEqual([])
+
+    await inbox.clear('bot_1', 3)
+    expect(await left(1)).toEqual([])
+    expect(await left(4)).toEqual([`chat:${key}`, `msg:${key}:LATER`].sort())
+    expect(await left(1, 'bot_1x')).toHaveLength(2)
+  })
+
   test('the session stays in the local store and a clear removes it', async () => {
     const socket = new FakeSocket()
     const { feed, answered, root } = host(socket)

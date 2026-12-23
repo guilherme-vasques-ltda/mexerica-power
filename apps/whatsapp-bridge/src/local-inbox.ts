@@ -26,8 +26,13 @@ export function chatKeyOf(noticeKey: Buffer, chat: string): string {
 
 const CHAT_KEY = /^[a-f0-9]{64}$/
 const MESSAGE_ID = /^[0-9A-Za-z_-]{1,128}$/
+/** How far ahead a message's time may be before it is a wrong clock, in seconds. */
+const AHEAD = 86_400
 /** The most the server keeps of one transcript. */
 const MAX_TRANSCRIPT_CHARS = 200_000
+
+/** A kept message whose own time is still to come, by the server's clock. */
+export type AheadMessage = { generation: number; name: string }
 
 /**
  * The content of received messages, kept only on the bot's computer in the sealed local store
@@ -189,7 +194,8 @@ export class LocalInbox {
   /**
    * Deletes what is kept of a chat forgotten at `since`, in seconds of this computer. What arrived
    * after that stays, and so do the messages in `keep`, which the server got after it. The address
-   * goes with the last message, unless `keepChat`. A chat not kept here is already forgotten.
+   * goes with the last message, unless `keepChat`. A chat not kept here is already forgotten. What
+   * the pairings before this one left here goes by the same rule.
    */
   async forget(
     account: string,
@@ -209,16 +215,25 @@ export class LocalInbox {
     }
     const kept = new Set<unknown>(keep)
 
-    for (const name of await this.store.list(account, generation)) {
-      const [kind, chat, id] = name.split(':')
+    for (const attempt of await this.attemptsUpTo(account, generation)) {
+      for (const name of await this.store.list(account, attempt)) {
+        const [kind, chat, id] = name.split(':')
 
-      if (kind === 'chat' || chat !== chatKey || kept.has(id)) continue
-      const message = `msg:${chatKey}:${id}`
-      const content = await this.content(account, generation, message)
+        if (kind === 'chat' || chat !== chatKey || kept.has(id)) continue
+        const message = `msg:${chatKey}:${id}`
+        const content = await this.content(account, attempt, message)
 
-      if (!(Number(content?.keptAt) > since)) await this.drop(account, generation, message)
+        if (!(Number(content?.keptAt) > since)) await this.drop(account, attempt, message)
+      }
     }
     await this.dropEmptyChats(account, generation, keepChat === true ? [chatKey] : [], chatKey)
+  }
+
+  /** This pairing and the ones before it that left something here. */
+  private async attemptsUpTo(account: string, generation: number): Promise<number[]> {
+    const older = (await this.store.attempts(account)).filter((attempt) => attempt < generation)
+
+    return [...older, generation]
   }
 
   /** What is kept under a message's name; null for one that does not open. */
@@ -240,7 +255,10 @@ export class LocalInbox {
     })
   }
 
-  /** Deletes the address of the chats, or of `only` one, with no message left and not in `keep`. */
+  /**
+   * Deletes the address of the chats, or of `only` one, with no message left and not in `keep`. No
+   * reply goes through a pairing that ended, so there an address stays only with its messages.
+   */
   async dropEmptyChats(
     account: string,
     generation: number,
@@ -248,41 +266,70 @@ export class LocalInbox {
     only?: string,
   ): Promise<void> {
     if (!Array.isArray(keep)) throw new ProtocolError('bad_request', 'invalid chats to keep')
-    const names = await this.store.list(account, generation)
-    const used = new Set<unknown>(keep)
+    for (const attempt of await this.attemptsUpTo(account, generation)) {
+      const names = await this.store.list(account, attempt)
+      const used = new Set<unknown>(attempt === generation ? keep : [])
 
-    for (const name of names) if (name.startsWith('msg:')) used.add(name.split(':')[1])
-    const gone = names.filter((name) => {
-      const [kind, chat] = name.split(':')
+      for (const name of names) if (name.startsWith('msg:')) used.add(name.split(':')[1])
+      const gone = names.filter((name) => {
+        const [kind, chat] = name.split(':')
 
-      return kind === 'chat' && !used.has(chat) && (only === undefined || chat === only)
-    })
+        return kind === 'chat' && !used.has(chat) && (only === undefined || chat === only)
+      })
 
-    await this.store.write(
-      account,
-      generation,
-      Object.fromEntries(gone.map((name) => [name, null])),
-    )
+      await this.store.write(account, attempt, Object.fromEntries(gone.map((name) => [name, null])))
+    }
   }
 
-  /** Deletes the messages older than `before`, in seconds, with their transcripts. */
-  async expire(account: string, generation: number, before: unknown): Promise<void> {
-    if (typeof before !== 'number' || !Number.isSafeInteger(before)) {
+  /**
+   * Deletes the messages older than `before`, in seconds, with their transcripts, also of the
+   * pairings before this one. Answers the ones from after `now`, the server's time, which an older
+   * server does not give: their age is unknown until `ageFrom`.
+   */
+  async expire(
+    account: string,
+    generation: number,
+    before: unknown,
+    now: unknown = Number.MAX_SAFE_INTEGER,
+  ): Promise<AheadMessage[]> {
+    if (![before, now].every((time) => Number.isSafeInteger(time))) {
       throw new ProtocolError('bad_request', 'invalid time')
     }
-    for (const name of await this.store.list(account, generation)) {
-      if (!name.startsWith('msg:')) continue
-      // One that does not open is left alone, and does not stop the others.
-      const content = await this.content(account, generation, name)
-      const sent = Number(content?.timestamp)
-      // The newer of the two: the clock of this computer may have been late when it arrived.
-      const at = content?.history ? sent : Math.max(sent, Number(content?.keptAt ?? sent))
+    const ahead: AheadMessage[] = []
 
-      if (at < before) await this.drop(account, generation, name)
+    for (const attempt of await this.attemptsUpTo(account, generation)) {
+      for (const name of await this.store.list(account, attempt)) {
+        if (!name.startsWith('msg:')) continue
+        // One that does not open is left alone, and does not stop the others.
+        const content = await this.content(account, attempt, name)
+        const sent = Number(content?.timestamp)
+        // The newer of the two: the clock of this computer may have been late when it arrived.
+        const own = content?.history ? sent : Math.max(sent, Number(content?.keptAt ?? sent))
+        const at = Number(content?.agedFrom ?? own)
+
+        if (at < (before as number)) await this.drop(account, attempt, name)
+        else if (at > (now as number) + AHEAD) ahead.push({ generation: attempt, name })
+      }
+    }
+
+    return ahead
+  }
+
+  /** From here on these messages, if still kept, are as old as `now` says, not as they said. */
+  async ageFrom(account: string, messages: AheadMessage[], now: unknown): Promise<void> {
+    for (const { generation, name } of messages) {
+      const content = await this.content(account, generation, name)
+
+      if (content?.timestamp === undefined) continue
+      await this.store.write(account, generation, {
+        [name]: JSON.stringify({ ...content, agedFrom: now }),
+      })
     }
   }
 
-  clear(account: string, generation: number): Promise<void> {
-    return this.store.clear(account, generation)
+  /** Forgets everything kept for a number, also what the pairings before this one left. */
+  async clear(account: string, generation: number): Promise<void> {
+    for (const attempt of await this.attemptsUpTo(account, generation))
+      await this.store.clear(account, attempt)
   }
 }
