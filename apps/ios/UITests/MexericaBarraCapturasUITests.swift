@@ -64,15 +64,13 @@ final class MexericaBarraCapturasUITests: XCTestCase {
         XCTAssertTrue(app.buttons["berga.row"].exists, "Folded, Berga can no longer be asked")
         shot("bots-recolhido-\(style)")
         berga.tap()
-        app.buttons["bots.grouping"].tap()
-        app.buttons["Por status"].tap()
+        group("bots.grouping", by: "Por status")
         for state in ["Trabalhando agora", "Prontos para ver", "Sem novidade"] {
             XCTAssertTrue(app.staticTexts[state].waitForExistence(timeout: 5), "No group for \(state)")
         }
         XCTAssertTrue(app.staticTexts["CFO"].exists || app.staticTexts["Compras e fornecedores"].exists, "No Bot shows its function")
         shot("bots-status-\(style)")
-        app.buttons["bots.grouping"].tap()
-        app.buttons["Por seção"].tap()
+        group("bots.grouping", by: "Por seção")
         XCTAssertTrue(app.staticTexts["Loja"].firstMatch.waitForExistence(timeout: 5), "The sections did not come back")
     }
 
@@ -167,6 +165,17 @@ final class MexericaBarraCapturasUITests: XCTestCase {
         vault.tap()
         XCTAssertTrue(app.staticTexts["GITHUB_TOKEN"].waitForExistence(timeout: 10), "The Vault does not list its items")
         shot("cofre-\(style)")
+    }
+
+    /// Picks a grouping from the menu and waits for the header to say it, so a menu still moving is not missed.
+    private func group(_ menu: String, by choice: String) {
+        let header = app.buttons[menu]
+        header.tap()
+        let option = app.buttons[choice]
+        XCTAssertTrue(option.wait(for: \.isHittable, toEqual: true, timeout: 5), "\(choice) is not in the menu")
+        option.tap()
+        let chosen = expectation(for: NSPredicate(format: "value == %@", choice), evaluatedWith: header)
+        XCTAssertEqual(XCTWaiter.wait(for: [chosen], timeout: 5), .completed, "The list is not grouped \(choice): \(String(describing: header.value))")
     }
 
     /// The fixture with a function on each Bot's face, two pins, one Bot at work and one with news.
