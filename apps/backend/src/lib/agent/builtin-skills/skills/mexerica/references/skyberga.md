@@ -5,7 +5,8 @@ Skyberga is Mexerica's floating screen assistant for **macOS only** (its screen-
 ## macOS Permissions Required
 - **Screen Recording:** lets Skyberga see what you point at (requires reopening the app after granting).
 - **Accessibility:** needed to click or type in **Background** or **Act** mode.
-- **Microphone:** needed only for **Skyberga Live** voice sessions.
+- **Microphone:** needed for the panel's microphone button and for **Skyberga Live**.
+- **Speech Recognition:** needed for **Voice on this Mac**. macOS asks for it the first time you hold the microphone button.
 
 ## Three Modes & Controls
 With **Allow the modes that act** on (the default), every session starts in **Act**. With it off, sessions start in **Show me** and Skyberga only shows. You can switch modes in the HUD at any time:
@@ -17,12 +18,15 @@ With **Allow the modes that act** on (the default), every session starts in **Ac
 - **Emergency stop:** press **`Esc` twice (`Esc Esc`)** anytime to stop immediately. Moving your physical mouse/keyboard or entering a macOS Secure Input (password) field also pauses Skyberga automatically.
 
 ## Features Inside Skyberga
+- **Listen while you point** (on by default; settings already saved with it off keep it off): with the shortcut held, what you say becomes the text of the question, for you to check. It works once the microphone is allowed; pointing never asks for the permission.
 - **Point and Ask (`Ctrl+Shift`):** hold shortcut to click UI elements or drag a region (min `16×16` pt), drop up to **5 pins**, inspect crops (60 s TTL in memory), copy answers, or paste into the target (Act mode only, never into protected surfaces).
 - **Draw on screen (`ink`, on by default, in Show me and Act):** draws boxes, arrows, highlights, numbered steps, and answer cards directly over the screen (`6 s` default TTL, `15 s` for answers). Strips links/HTML and blocks secret/OTP/password requests.
 - **Skyberga Quick (`Settings → Skyberga`):**
   - *Draw on screen* (on by default).
   - *Instant commands* (on by default): closed grammar (`clear`, `pause`, `stop`, `cancel`, `open_url` http/https without credentials, and in Act mode `open_app`, scroll, tabs, zoom, back/forward and find). Find only opens the search bar (⌘F); Skyberga does not type the term for you. Quick never types or pastes. Other commands, including OCR click-by-label, go to the AI model you chose, so they are not handled only on this computer.
-  - *Block Live mode* (off by default): disables Skyberga Live (does not affect normal chat dictation).
+  - *Voice on this Mac* (on by default): hold the microphone button in the panel, talk and let go. The Mac itself turns your speech into text and the sound never leaves it. In English and Portuguese, the instant commands above happen right away ("stop", "pause", "open mexerica.app", "scroll down"); anything else becomes text in the box, and you send it. Turned off, the button uses the voice from **Settings → Voice**. If this Mac has no on-device speech for your language, Skyberga says so and sends no audio anywhere: add the language in System Settings › Keyboard › Dictation, or turn this off.
+  - *Answer when I say “Skyberga”* (off by default): keeps the microphone open while the panel is open. Say “Skyberga” and then what you want: a command happens right away and anything else is sent to the conversation. What is said without the name is thrown away on the Mac. The microphone closes when Live starts, the session ends, the screen locks or the Mac sleeps.
+  - *Block Live mode* (off by default): disables Skyberga Live (does not affect Voice on this Mac or normal chat dictation).
 - **Skyberga Live:** live voice + screen (max 1 fps, 960 px). In one session it listens, sees the screen, talks and, in Act, does things for you:
   - clicks, right-clicks, types and scrolls on a control;
   - presses keys, including Enter, ⌘A, ⌘C, ⌘V, Delete, ⌘W and ⌘Q (never lock screen, log out or force quit, and never on Mexerica itself). It does not type in terminal apps, and in a code editor or another window that may have a terminal inside it leaves Enter to you after pasting or picking an earlier command;

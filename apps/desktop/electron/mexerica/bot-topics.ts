@@ -58,6 +58,7 @@ export function answerTopicDecision(
       ...(answer.choices ? { choices: answer.choices } : {}),
       ...(answer.text !== undefined ? { text: answer.text } : {}),
       ...(answer.questions ? { questions: answer.questions } : {}),
+      ...(answer.revision !== undefined ? { revision: answer.revision } : {}),
     },
     BOT_TOPICS_TIMEOUT_MS,
   )

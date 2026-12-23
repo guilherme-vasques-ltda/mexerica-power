@@ -52,6 +52,20 @@ const readableUrls = (text: string) =>
 /** What the voice is given to read at once, and the words of it that it has to say. */
 export type Part = { text: string; judged: string }
 
+/** A part the voice was told to read, until it did or something broke the order of things. */
+export type Announcing = {
+  cardId: string
+  eventId: string
+  appended: boolean
+  spoke: boolean
+  lastSeq: number
+  /** What the voice has to read out of it. */
+  judged: string
+  at: number
+  /** The operator's transcript since the provider took the note. */
+  words: string
+}
+
 /** About half a minute of speech: longer than this, a voice starts to sum up. */
 export const PART_CHARS = 450
 

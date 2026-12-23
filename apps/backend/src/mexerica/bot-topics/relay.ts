@@ -106,18 +106,14 @@ async function deliver(
   metadata: MessageMetadata,
 ) {
   const { startConversationTurn } = await import('@/lib/agent/conversation-turn')
+  const { askMark } = await import('@/mexerica/chrome-extension/asker')
+  const { userId, teamId, locale } = ctx
   const { status, run } = await startConversationTurn(
-    {
-      userId: ctx.userId,
-      teamId: ctx.teamId,
-      locale: ctx.locale,
-      targetSessionId: target.sessionId,
-      messageId,
-    },
+    { userId, teamId, locale, targetSessionId: target.sessionId, messageId },
     target,
     text,
     'agent.thread',
-    metadata,
+    { ...metadata, ...(await askMark(ctx)) },
   )
 
   void run.catch(() => logEvent('warn', 'agent.bot_topic.relay_turn_failed'))

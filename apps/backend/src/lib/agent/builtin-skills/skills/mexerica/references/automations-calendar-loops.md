@@ -36,7 +36,7 @@ Open the automation in the conversation's side panel, in **Edit Bot → Advanced
 
 **Time limit per run** is optional, from **30 seconds to 30 minutes**. **Server default** restores the server's usual behavior. The clock starts when the Bot accepts the run, not while it waits in the queue. The limit applies to new runs that start a Bot turn, not to automations that post to a channel without starting their own turn. When time runs out, the turn stops and the run counts toward the five consecutive failures that pause an automation. Earlier actions are not undone; check what already happened before trying again. The control is hidden when the server is too old to support it.
 
-**Stop and ask me before…** is optional: write up to **10 points, one per line, up to 200 characters each**, such as "Sending the email". When a run reaches one, the Bot is asked to show a card with exactly what it is about to do and wait. The card also appears in your **Inbox** and on your phone. Approve it, refuse it, or write a change, and the work goes on from there.
+**Stop and ask me before…** is optional: write up to **10 points, one per line, up to 200 characters each**, such as "Sending the email". When a run reaches one, the Bot is asked to show a card with exactly what it is about to do and wait. The card also appears in your **Inbox** and on your phone. Approve it, refuse it, or write a change, and the work goes on from there. The other points still hold after your answer: the Bot is reminded of them each time the work goes on. If the Bot changes the question while you are reading it, an answer to the old version is not accepted: the card comes back with the new question for you to read and answer. This needs an up-to-date app.
 
 - **It is a request to the Bot, not a security lock.** The Bot can miss a point. To really prevent an action, limit the Bot's permissions. Approvals and permissions you already have still apply; a point only adds a stop.
 - **Only you answer.** Berga and other Bots cannot answer for you, and text from an email or webhook cannot add or remove a point.
@@ -94,6 +94,26 @@ When a scheduled automation runs with nobody there, a step that needs your permi
 - **Only the owner,** signed in to the app, can allow or remove. A Bot never can.
 - **Which Bots:** those that run on Claude Code. Other AIs do not ask before each action in the same way, so the editor says the list does not apply. It also does not count while the Bot has full access. Folders need an up-to-date Mexerica on the Bot's computer; with an older one, the step is skipped and the conversation says so.
 - It is on **Desktop**. **Run now** and the schedule on any device follow the same list. The section is hidden when the server is too old to support it. Webhook and account event automations do not have it.
+
+### What was left out
+
+At the end of that section, **What was left out** shows the latest runs (up to 5, kept for 30 days) that skipped a step because nobody could allow it or nobody answered in time.
+
+- A folder or site has **Allow**, which adds it to the list for the next runs, or says **Allowed now**.
+- Commands, sending, deleting and connected apps appear as **An action that always needs you**, without saying which one; the conversation has the details. They cannot be allowed here.
+- A step skipped after the Bot read something written by others, or after someone else spoke during the run, shows only its kind and **It cannot be allowed here**. The owner can still add the folder or site to the list by hand.
+- What you denied yourself is not listed.
+- **There is no way to redo only that step.** **Run now** repeats the whole job, including what already worked, so check first whether that would send or save something twice.
+
+### Rehearse an automation
+
+**Rehearse**, in **Edit** next to **Run now**, runs a scheduled automation once with you there to answer. If the form has changes, it says **Save and rehearse** and saves first.
+
+- **It is a real run, not a simulation:** files are saved and sites are opened. The app says so before it starts.
+- **How to answer:** the conversation opens, and each step that needs your permission shows a card. Allow it once, deny it, or choose **Always in this automation**, which adds only the folder or site shown on the card to **What this automation can do alone**. A folder includes its subfolders. If the automation changed after the rehearsal started, **Always** is refused: allow the step once, or rehearse again. Each card waits up to 2 minutes; without an answer, that step is skipped.
+- **When Always is missing:** the step is a command, a message, a deletion or something else that must always ask, or its folder cannot be allowed. It also goes away if someone writes in the conversation during the run.
+- **If the Bot is busy,** the rehearsal starts when it is free.
+- **Only the owner** can start it, on **Desktop**, for Bots that ask before acting. It is hidden when the server is too old or the Bot has full access.
 
 ### Notify only when there is news
 
