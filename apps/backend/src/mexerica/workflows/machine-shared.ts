@@ -5,7 +5,9 @@ import type {
   CancelledStage,
   RunHistoryEntry,
   RunStatus,
+  SetAside,
   StageDef,
+  StageFailure,
   WorkflowDefinition,
 } from './policy'
 
@@ -34,6 +36,11 @@ export type MachineRun = {
   expireAt?: Date
   /** Times a person sent the run over the same step again; it keeps every wake-up's key unique. */
   round?: number
+  /** Set only while the run waits for a person because its agent step failed. */
+  failure?: StageFailure
+  setAside?: SetAside[]
+  /** A person's words for the next tries of the current step. */
+  guidance?: string
 }
 
 export type RunState = {
@@ -52,6 +59,10 @@ export type RunState = {
   history: RunHistoryEntry[]
   round?: number
   cancelledStage?: CancelledStage
+  failure?: StageFailure
+  setAside?: SetAside[]
+  /** Null clears it; absent leaves it as it is. */
+  guidance?: string | null
 }
 
 export type TransitionError = 'illegal_transition' | 'unknown_stage'
@@ -187,7 +198,8 @@ export function advanceFrom(
     { at: now, from: base.from, to: status, stageKey: currentKey, ...base.entry },
   ].slice(-MAX_HISTORY)
 
-  return ok(
-    enterStage(runId, next, nextIndex, 0, completedEffects, history, now, base.from, run.round),
-  )
+  return ok({
+    ...enterStage(runId, next, nextIndex, 0, completedEffects, history, now, base.from, run.round),
+    guidance: null,
+  })
 }

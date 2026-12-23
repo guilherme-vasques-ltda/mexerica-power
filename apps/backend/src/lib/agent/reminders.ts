@@ -108,6 +108,8 @@ type CreateReminder = {
   kind?: ReminderKind
   /** The authenticated conversation when an agent is the caller. It may only act on itself. */
   callerSessionId?: string
+  /** Mexerica (MEP-1791): room for a text the server itself wrote. A request never sets it. */
+  maxText?: number
 }
 
 /** Who is asking: the owner, narrowed to one conversation when an agent conversation is. */
@@ -136,9 +138,10 @@ export async function createReminder(
   now = new Date(),
 ): Promise<{ reminder: Reminder; created: boolean }> {
   const text = input.text.trim()
+  const maxText = input.maxText ?? MAX_TEXT
 
-  if (!text || text.length > MAX_TEXT)
-    throw new AppError(400, 'invalid_request', `text must be 1-${String(MAX_TEXT)} characters`)
+  if (!text || text.length > maxText)
+    throw new AppError(400, 'invalid_request', `text must be 1-${String(maxText)} characters`)
   if (input.timeZone && !isTimeZone(input.timeZone))
     throw new AppError(400, 'invalid_request', 'timeZone must be an IANA time zone name')
   const dueAt = parseDueAt(input.dueAt, input.timeZone)

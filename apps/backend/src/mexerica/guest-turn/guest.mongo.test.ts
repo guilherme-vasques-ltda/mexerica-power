@@ -22,6 +22,7 @@ import { channelRoutes } from '@/routes/agent/routes-channels'
 
 import { offState } from '../public-bots-state'
 import { sweepPublicBots } from '../public-bots-sweep'
+import { replyFailureLines } from '../reply-failure/timeline'
 
 import { createGuestTurnRoutes } from './mcp'
 import { GUEST_TURN_MARK, guestTurnDeps } from './turn'
@@ -114,6 +115,8 @@ const send = (as: string, teamId: string, method: string, path: string, body?: o
 type Turn = { prompt: string; env: unknown; servers: { name: string }[] }
 
 const turns: Turn[] = []
+/** The turn profiles the Bot's computer reports. */
+let marks = GUEST_TURN_MARK
 /** What the model answers in a turn: the text it replies with, or none. */
 let answer: (prompt: string) => string | undefined
 
@@ -130,7 +133,7 @@ function installRuntime() {
         agentCapabilities: {
           _meta: {
             'dev.openab/permissionRelay': true,
-            'dev.openab/adapterVersion': `claude-agent-acp@0.74.0+${GUEST_TURN_MARK}`,
+            'dev.openab/adapterVersion': `claude-agent-acp@0.74.0+${marks}`,
           },
           mcpCapabilities: { http: true },
         },
@@ -232,6 +235,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('a guest Bot in a teammate’s ch
   })
 
   beforeEach(() => {
+    marks = GUEST_TURN_MARK
     Object.assign(config.mexericaPublicBots, {
       enabled: true,
       guestTurnMcpUrl: 'https://mexerica.example/mexerica-guest-turn/mcp',
@@ -505,5 +509,42 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('a guest Bot in a teammate’s ch
     expect(
       chat?.timelineEvents?.filter((event) => event.kind === 'agent_reply_failed'),
     ).toMatchObject([{ agentId: t.publicBot, reason: 'usage' }])
+  })
+
+  test('a computer with only the older profile runs nothing, and both people read to update it', async () => {
+    const t = await setup()
+    const made = await send(t.owner, t.teamId, 'POST', '/channels', {})
+    const ownChat = ((await made.json()) as { sessionId: string }).sessionId
+
+    await agentConversations().updateOne(
+      { sessionId: ownChat },
+      { $set: { agentSessionIds: [t.publicBot] } },
+    )
+    await t.add(t.publicBot)
+    marks = 'mexerica-guest-turn.1'
+    answer = () => 'Never said.'
+    await t.say('Hello')
+    await until(async () => (await textsOf(ownChat)).length > 0)
+
+    expect(turns).toHaveLength(0)
+    expect(await textsOf(ownChat)).toEqual([
+      'Este Bot não respondeu a um colega: o app no computador dele precisa ser atualizado antes.',
+    ])
+    expect(await textsOf(t.publicBot)).toEqual([])
+    const lines = async () => {
+      const chat = await agentConversations().findOne({ sessionId: t.chat })
+
+      return replyFailureLines(chat?.timelineEvents, chat?.guestAgentIds)
+    }
+
+    expect(await lines()).toMatchObject([
+      { agentId: t.publicBot, reason: 'opencode_config', guest: true },
+    ])
+
+    marks = 'mexerica-guest-turn.1+mexerica-guest-turn.2'
+    answer = () => 'Back.'
+    await t.say('And now?')
+    await until(async () => (await textsOf(t.chat)).includes('Back.'))
+    expect(await lines()).toEqual([])
   })
 })

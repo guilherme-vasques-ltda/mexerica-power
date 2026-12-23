@@ -42,6 +42,7 @@ import { inReservedBoundary, reservedToolModules } from '@/mexerica/reserved-bot
 import { ownerDmTurn } from '@/mexerica/memory-control/owner-dm-turn'
 import { methodToolModule } from '@/mexerica/memory-methods/tools'
 import { notebookToolModule } from '@/mexerica/notebooks/tools'
+import { botDataToolModule } from '@/mexerica/bot-data/tool'
 import { personalAreasToolModule } from '@/mexerica/personal-areas-tools'
 import { projectDeliverablesToolModule } from '@/mexerica/projects/deliverables/tool'
 import { pluginTools } from '@/mexerica/plugins/tools'
@@ -242,6 +243,7 @@ export const EXTRA_MODULES: ModuleFactory[] = [
   () => Promise.resolve(sessionCheckpointToolModule()),
   (ctx) => voiceAudioToolModule(ctx),
   (ctx) => personalAreasToolModule(ctx),
+  () => Promise.resolve(botDataToolModule()),
   (ctx) => projectDeliverablesToolModule(ctx),
   () => Promise.resolve(stickerToolModule()),
   () => Promise.resolve(followUpToolModule()),

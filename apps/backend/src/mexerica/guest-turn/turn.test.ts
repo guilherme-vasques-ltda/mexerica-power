@@ -292,6 +292,23 @@ test('a runtime without the guest profile gets no credential nor post, and its o
   expect(notices[0]).toContain('needs an update')
 })
 
+test('a runtime that reports only the older guest profile is refused; one that reports both runs', async () => {
+  await say('Hello')
+  const turn = fake()
+  const reports = (...marks: string[]) =>
+    runtime(turn, ['claude-agent-acp@0.74.0', 'mexerica-whatsapp-turn.1', ...marks].join('+'))
+
+  await runGuestTurns(job, settings, reports('mexerica-guest-turn.1'))
+  expect(turn.sessions).toHaveLength(0)
+  expect(
+    (await agentConversations().findOne({ sessionId: 'mate-chat' }))?.timelineEvents,
+  ).toMatchObject([{ kind: 'agent_reply_failed', agentId: 'bot', reason: 'opencode_config' }])
+
+  await say('Hello again')
+  await runGuestTurns(job, settings, reports('mexerica-guest-turn.1', 'mexerica-guest-turn.2'))
+  expect(turn.sessions).toHaveLength(1)
+})
+
 test('a Bot runs at most the daily limit of guest turns, and its owner is told once', async () => {
   const turn = fake()
 
