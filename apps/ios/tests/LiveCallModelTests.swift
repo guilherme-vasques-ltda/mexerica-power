@@ -387,6 +387,19 @@ enum LiveCallModelTests {
               == ["model": "gpt-live-1.2", "voice": "marin", "language": "pt-BR", "tone": "calm", "pace": "slow"],
               "a Bot's live preview carries the tone and pace it would call with")
         // A call with the person's own Bot asks for its saved live area; any other call stays as before (MEP-1450).
+        // The car asks for what already waits, and shows its buttons only where the server takes them.
+        let car = LiveCallModel.callBody(sessionId: "b1", provider: "openai", model: nil, voice: nil, language: "en", silenceSeconds: nil, cards: true)
+        check(car["cards"] as? Bool == true, "the car's call reads what waits")
+        check(LiveCallModel.callBody(sessionId: "b1", provider: "openai", model: nil, voice: nil, language: "en", silenceSeconds: nil)["cards"] == nil,
+              "any other call says nothing of it")
+        check(LiveCallModel.showsCards(Data(#"{"call":{"id":"c1","cards":1}}"#.utf8)), "a server that takes the buttons")
+        for older in [#"{"call":{"id":"c1"}}"#, #"{"call":{"id":"c1","cards":2}}"#, "no"] {
+            check(!LiveCallModel.showsCards(Data(older.utf8)), "an older server, or another version, does not")
+        }
+        check(LiveCallServerMessage.parse(#"{"type":"card_state","id":"card-1","state":"read"}"#) == .cardState(id: "card-1", state: "read"), "what became of a card")
+        check(LiveCallServerMessage.parse(#"{"type":"card_state","id":"card-1"}"#) == nil, "without a state it is dropped")
+        check(LiveCallAppMessage.answer(card: "card-1", allow: true) == #"{"type":"answer","card":"card-1","allow":true}"#, "the button's yes")
+
         let ownBot = LiveCallModel.callBody(sessionId: "b1", provider: "openai", model: "gpt-live-1.2", voice: "marin", language: "pt-BR",
                                             silenceSeconds: nil, useBotSettings: true)
         check(ownBot["useBotSettings"] as? Bool == true && ownBot["provider"] as? String == "openai" && ownBot["sessionId"] as? String == "b1",
