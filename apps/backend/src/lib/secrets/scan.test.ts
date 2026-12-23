@@ -490,7 +490,8 @@ describe('redactSecretsSync', () => {
 
 test('a Telegram bot token is masked alone and in the API address, and other pairs are left alone', async () => {
   // Synthetic: the documented shape, the bot's id and 35 characters, not a real token.
-  const token = `1234567890:A${'0synthetic-0_'.repeat(3).slice(0, 34)}`
+  const secret = `A${'0synthetic-0_'.repeat(3).slice(0, 34)}`
+  const token = `1234567890:${secret}`
   const address = `curl https://api.telegram.org/bot${token}/sendMessage`
   const masked = 'curl https://api.telegram.org/bot[REDACTED:telegram-bot-token]/sendMessage'
 
@@ -500,8 +501,8 @@ test('a Telegram bot token is masked alone and in the API address, and other pai
   expect((await redactSecrets(address)).redacted).toBe(masked)
   expect(redactSecretsSync(address)).toBe(masked)
   for (const written of [
-    token.replace(':', '%3A'),
-    token.replace(':', '%3a'),
+    `1234567890%3A${secret}`,
+    `1234567890%3a${secret}`,
     `${token}x`,
     `${token}_-1`,
   ])
