@@ -1195,127 +1195,127 @@
         "bn" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "অ্যাপ বন্ধ থাকলেও আপনি সংরক্ষিত জায়গায় পৌঁছালে বা সেখান থেকে বের হলে Mexerica টের পায়। এটি আপনার ডিভাইসেই থাকে।"
+            "value" : "অ্যাপ বন্ধ থাকলেও সংরক্ষিত জায়গায় পৌঁছালে বা সেখান থেকে বেরোলে Mexerica আপনার তৈরি অটোমেশন শুরু করে। ঠিকানা কখনও আপনার ডিভাইস ছেড়ে যায় না।"
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mexerica bemerkt, wenn du an gespeicherten Orten ankommst oder sie verlässt, auch bei geschlossener App. Das bleibt auf deinem Gerät."
+            "value" : "Mexerica startet deine Automatisierungen, wenn du an einem gespeicherten Ort ankommst oder ihn verlässt, auch bei geschlossener App. Die Adresse verlässt nie dein Gerät."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mexerica notices when you arrive at or leave the places you save, even with the app closed. This stays on your device."
+            "value" : "Mexerica starts the automations you made when you arrive at a saved place or leave it, even with the app closed. The address never leaves your device."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mexerica nota cuándo llegas a los lugares que guardas o sales de ellos, incluso con la app cerrada. Esto se queda en tu dispositivo."
+            "value" : "Mexerica inicia las automatizaciones que creaste cuando llegas a un lugar guardado o sales de él, incluso con la app cerrada. La dirección nunca sale de tu dispositivo."
           }
         },
         "es-AR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mexerica nota cuándo llegás a los lugares que guardás o salís de ellos, incluso con la app cerrada. Esto se queda en tu dispositivo."
+            "value" : "Mexerica inicia las automatizaciones que creaste cuando llegás a un lugar guardado o salís de él, incluso con la app cerrada. La dirección nunca sale de tu dispositivo."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mexerica remarque quand vous arrivez aux lieux que vous enregistrez ou les quittez, même quand l’app est fermée. Cela reste sur votre appareil."
+            "value" : "Mexerica lance les automatisations que vous avez créées quand vous arrivez à un lieu enregistré ou le quittez, même quand l’app est fermée. L’adresse ne quitte jamais votre appareil."
           }
         },
         "gn" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mexerica ohechakuaa reg̃uahẽ térã resẽ jave umi tenda reñongatuvagui, app oñembotýramo jepe. Kóva opyta ne mba’e’okápe."
+            "value" : "Mexerica omoñepyrũ umi automatización rejapo va’ekue reg̃uahẽ térã resẽ jave peteĩ tenda reñongatuvagui, app oñembotýramo jepe. Dirección araka’eve nosẽi ne mba’e’okágui."
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ऐप बंद होने पर भी Mexerica आपकी सहेजी जगहों पर पहुँचने या वहाँ से निकलने पर ध्यान देता है। यह जानकारी आपके डिवाइस पर ही रहती है।"
+            "value" : "ऐप बंद होने पर भी, सहेजी जगह पर पहुँचने या वहाँ से निकलने पर Mexerica आपके बनाए ऑटोमेशन शुरू करता है। पता कभी आपके डिवाइस से बाहर नहीं जाता।"
           }
         },
         "id" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mexerica mencatat saat Anda tiba di atau pergi dari tempat yang Anda simpan, bahkan saat app ditutup. Ini tetap di perangkat Anda."
+            "value" : "Mexerica memulai otomatisasi yang Anda buat saat Anda tiba di atau pergi dari tempat tersimpan, bahkan saat app ditutup. Alamat tidak pernah keluar dari perangkat Anda."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mexerica nota quando arrivi nei luoghi che salvi o li lasci, anche con l’app chiusa. Resta sul tuo dispositivo."
+            "value" : "Mexerica avvia le automazioni che hai creato quando arrivi in un luogo salvato o lo lasci, anche con l’app chiusa. L’indirizzo non lascia mai il tuo dispositivo."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "保存した場所に到着したときや出発したときに、アプリを閉じていても Mexerica が気づきます。記録はデバイスに残ります。"
+            "value" : "保存した場所に到着または出発すると、アプリを閉じていても、Mexerica が作成済みの自動化を始めます。住所がデバイスの外に出ることはありません。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "앱이 닫혀 있어도 저장한 장소에 도착하거나 떠날 때 Mexerica가 알아차립니다. 이 정보는 기기에만 남습니다."
+            "value" : "저장한 장소에 도착하거나 떠나면 앱이 닫혀 있어도 Mexerica가 만들어 둔 자동화를 시작합니다. 주소는 기기 밖으로 나가지 않습니다."
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mexerica zauważa, gdy docierasz do zapisanych miejsc lub je opuszczasz, nawet przy zamkniętej aplikacji. To zostaje na Twoim urządzeniu."
+            "value" : "Mexerica uruchamia twoje automatyzacje, gdy docierasz do zapisanego miejsca lub je opuszczasz, nawet przy zamkniętej aplikacji. Adres nigdy nie opuszcza twojego urządzenia."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "O Mexerica percebe quando você chega aos lugares que salva ou sai deles, mesmo com o app fechado. Isso fica no seu aparelho."
+            "value" : "O Mexerica começa as automações que você criou quando você chega a um lugar guardado ou sai dele, mesmo com o app fechado. O endereço nunca sai do seu aparelho."
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "O Mexerica repara quando chegas aos lugares que guardas ou sais deles, mesmo com a app fechada. Isto fica no teu dispositivo."
+            "value" : "O Mexerica começa as automações que criaste quando chegas a um lugar guardado ou sais dele, mesmo com a app fechada. A morada nunca sai do teu dispositivo."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mexerica замечает, когда ты приходишь в сохранённые места или уходишь из них, даже если приложение закрыто. Это остаётся на твоём устройстве."
+            "value" : "Mexerica запускает созданные тобой автоматизации, когда ты приходишь в сохранённое место или уходишь из него, даже если приложение закрыто. Адрес никогда не покидает устройство."
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mexerica รับรู้เมื่อคุณมาถึงหรือออกจากสถานที่ที่บันทึกไว้ แม้ปิดแอปอยู่ ข้อมูลนี้อยู่ในอุปกรณ์ของคุณเท่านั้น"
+            "value" : "Mexerica เริ่มระบบอัตโนมัติที่คุณสร้างเมื่อคุณมาถึงหรือออกจากสถานที่ที่บันทึกไว้ แม้ปิดแอปอยู่ ที่อยู่จะไม่ออกจากอุปกรณ์ของคุณ"
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mexerica помічає, коли ти приходиш у збережені місця або йдеш з них, навіть якщо застосунок закрито. Це залишається на твоєму пристрої."
+            "value" : "Mexerica запускає створені тобою автоматизації, коли ти приходиш у збережене місце або йдеш з нього, навіть якщо застосунок закрито. Адреса ніколи не залишає пристрій."
           }
         },
         "ur" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ایپ بند ہونے پر بھی Mexerica آپ کی محفوظ کردہ جگہوں پر پہنچنے یا وہاں سے نکلنے کو نوٹ کرتا ہے۔ یہ آپ کی ڈیوائس پر ہی رہتا ہے۔"
+            "value" : "ایپ بند ہونے پر بھی، محفوظ جگہ پر پہنچنے یا وہاں سے نکلنے پر Mexerica آپ کی بنائی ہوئی آٹومیشنز شروع کرتا ہے۔ پتہ کبھی آپ کی ڈیوائس سے باہر نہیں جاتا۔"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "即使 App 已关闭，Mexerica 也会在你到达或离开已保存的地点时察觉。此信息只留在你的设备上。"
+            "value" : "当你到达或离开已保存的地点时，即使 App 已关闭，Mexerica 也会开始你创建的自动化。地址绝不会离开你的设备。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "即使 App 已關閉，Mexerica 也會在你抵達或離開已儲存的地點時察覺。此資訊只留在你的裝置上。"
+            "value" : "當你抵達或離開已儲存的地點時，即使 App 已關閉，Mexerica 也會開始你建立的自動化。地址絕不會離開你的裝置。"
           }
         }
       }
