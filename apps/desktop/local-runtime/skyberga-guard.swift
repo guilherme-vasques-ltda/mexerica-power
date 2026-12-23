@@ -359,7 +359,8 @@ private final class SkybergaGuard {
             let tag = value["eventTag"] as? Int64
             let paste = value["protectedPaste"] as? Bool == true
             guard Scope(value) == scope,
-                  phase == "acting" || phase == "observing" || (phase == "idle" && paste && tag != nil),
+                  phase == "acting" || phase == "observing" ||
+                    (["idle", "error"].contains(phase) && paste && tag != nil), // A failed step ends alone.
                   tag == nil || tag! > 0,
                   tapHealthy, !IsSecureEventInputEnabled(), !cleanupFailed, monotonicNow() >= humanUntil,
                   stopping == nil, releasing == nil, !hadHumanEvent,
@@ -475,6 +476,25 @@ private final class SkybergaGuard {
     }
 }
 
+func axFrame(_ item: AXUIElement) -> CGRect? {
+    var position: AnyObject?
+    var size: AnyObject?
+    guard AXUIElementCopyAttributeValue(item, kAXPositionAttribute as CFString, &position) == .success,
+          AXUIElementCopyAttributeValue(item, kAXSizeAttribute as CFString, &size) == .success,
+          let position, CFGetTypeID(position) == AXValueGetTypeID(),
+          let size, CFGetTypeID(size) == AXValueGetTypeID() else { return nil }
+    var origin = CGPoint.zero
+    var dimensions = CGSize.zero
+    guard AXValueGetValue(unsafeBitCast(position, to: AXValue.self), .cgPoint, &origin),
+          AXValueGetValue(unsafeBitCast(size, to: AXValue.self), .cgSize, &dimensions) else { return nil }
+    return CGRect(origin: origin, size: dimensions)
+}
+
+func sameFrame(_ a: CGRect, _ b: CGRect) -> Bool {
+    abs(a.minX - b.minX) <= 1 && abs(a.minY - b.minY) <= 1 &&
+        abs(a.width - b.width) <= 1 && abs(a.height - b.height) <= 1
+}
+
 // The pages a browser window shows, as origins only: never a path, a query, a title or any page text.
 // The address comes from the browser itself (the window's document and each web area's URL). Nil when
 // it cannot be read, and the caller refuses the window.
@@ -482,15 +502,6 @@ func browserPages(_ pid: pid_t, _ bounds: CGRect) -> [String]? {
     func read(_ item: AXUIElement, _ name: String) -> AnyObject? {
         var value: AnyObject?
         return AXUIElementCopyAttributeValue(item, name as CFString, &value) == .success ? value : nil
-    }
-    func frame(_ item: AXUIElement) -> CGRect? {
-        guard let position = read(item, kAXPositionAttribute), let size = read(item, kAXSizeAttribute),
-              CFGetTypeID(position) == AXValueGetTypeID(), CFGetTypeID(size) == AXValueGetTypeID() else { return nil }
-        var origin = CGPoint.zero
-        var dimensions = CGSize.zero
-        guard AXValueGetValue(unsafeBitCast(position, to: AXValue.self), .cgPoint, &origin),
-              AXValueGetValue(unsafeBitCast(size, to: AXValue.self), .cgSize, &dimensions) else { return nil }
-        return CGRect(origin: origin, size: dimensions)
     }
     func origin(_ value: AnyObject?) -> String? {
         guard let url = (value as? URL) ?? (value as? String).flatMap({ URL(string: $0) }),
@@ -535,9 +546,7 @@ func browserPages(_ pid: pid_t, _ bounds: CGRect) -> [String]? {
         if attempt > 0 { usleep(60_000) }
         // Two windows in the same place cannot be told apart, so both have to answer.
         let windows = (read(app, kAXWindowsAttribute) as? [AXUIElement] ?? []).filter {
-            guard let frame = frame($0) else { return false }
-            return abs(frame.minX - bounds.minX) <= 1 && abs(frame.minY - bounds.minY) <= 1 &&
-                abs(frame.width - bounds.width) <= 1 && abs(frame.height - bounds.height) <= 1
+            axFrame($0).map { sameFrame($0, bounds) } == true
         }
         let answers = windows.map { pages($0, until: deadline) ?? [] }
         if !answers.isEmpty, answers.allSatisfy({ !$0.isEmpty }) {
@@ -545,6 +554,26 @@ func browserPages(_ pid: pid_t, _ bounds: CGRect) -> [String]? {
         }
     }
     return nil
+}
+
+// The window of the front app that takes the keys. A bubble it opened, such as Chrome's offer to
+// translate, is drawn above that window without taking its place.
+func keyWindow(_ windows: [[String: Any]]) -> [String: Any]? {
+    guard let pid = NSWorkspace.shared.frontmostApplication?.processIdentifier,
+          windows.first(where: { $0[kCGWindowLayer as String] as? Int == 0 })?[kCGWindowOwnerPID as String]
+            as? Int32 == pid, AXIsProcessTrusted() else { return nil }
+    let app = AXUIElementCreateApplication(pid)
+    AXUIElementSetMessagingTimeout(app, 0.05)
+    var value: AnyObject?
+    guard AXUIElementCopyAttributeValue(app, kAXFocusedWindowAttribute as CFString, &value) == .success,
+          let value, CFGetTypeID(value) == AXUIElementGetTypeID(),
+          let focused = axFrame(unsafeBitCast(value, to: AXUIElement.self)) else { return nil }
+    return windows.first { row in
+        guard row[kCGWindowLayer as String] as? Int == 0, row[kCGWindowOwnerPID as String] as? Int32 == pid,
+              let info = row[kCGWindowBounds as String] as? [String: Any],
+              let frame = CGRect(dictionaryRepresentation: info as CFDictionary) else { return false }
+        return sameFrame(frame, focused)
+    }
 }
 
 // Native metadata only. An explicit background window is sampled by both PID and CGWindowID.
@@ -564,7 +593,7 @@ if arguments.first == "--surface" {
     else { exit(1) }
     guard let windows = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements],
               kCGNullWindowID) as? [[String: Any]],
-          let window = windows.first(where: { row in
+          let window = (target == nil && pageApps != nil ? keyWindow(windows) : nil) ?? windows.first(where: { row in
               guard row[kCGWindowLayer as String] as? Int == 0 else { return false }
               guard let target else { return true }
               return row[kCGWindowOwnerPID as String] as? Int32 == target.0 &&

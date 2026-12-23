@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 316] -- The fixed lock (MEP-1220) is read here, on the raw node, before redaction. */
+/* eslint max-lines: ["error", 320] -- The fixed lock (MEP-1220) is read here, on the raw node, before redaction. */
 import { createHash } from 'node:crypto'
 import { isOverlayTarget } from '../../../../../../packages/skyberga/src/v1.3.ts'
 import type {
@@ -125,7 +125,7 @@ function members(snapshot: AxSnapshot): { node: Node; ax: AxTarget; ancestors: N
     const ancestors: Node[] = []
     let entry = node
 
-    // The driver leaves out containers with nothing to say, as around a web page, and keeps the depth.
+    // The driver skips silent containers, as around a web page, but keeps the depth.
     while (entry.parent_index !== null) {
       const parent = byIndex.get(entry.parent_index)
 
@@ -257,7 +257,10 @@ export function createAxResolver(
       )
 
       if (signal.aborted) return { error: 'target_changed' }
-      if (!answer.ok) return { decisionFailure: answer.reason }
+      if (!answer.ok)
+        return best.score === 0 && answer.reason === 'consent_required'
+          ? { error: 'target_not_found' }
+          : { decisionFailure: answer.reason }
       const selected = candidates.findIndex((c) => c.id === answer.candidateId)
       const picked = sendable[selected]
       const chosen = picked ?? (best.score > 0 ? best : null)

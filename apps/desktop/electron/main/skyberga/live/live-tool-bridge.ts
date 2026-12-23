@@ -71,6 +71,11 @@ export function actionOutcome(
     case 'secure_input':
       return refused('protected_app')
     case 'target_changed':
+    // The control was never chosen, so nothing was sent.
+    case 'consent_required':
+    case 'budget_exhausted':
+    case 'cloud_unavailable':
+    case 'byok_unavailable':
       return refused('target_changed')
     case 'tap_lost':
     case 'stale_generation':

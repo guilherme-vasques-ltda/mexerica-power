@@ -164,7 +164,7 @@ function directStepOf(value: Record<string, unknown>): LiveDirectStep | null {
 }
 
 function stepOf(value: Record<string, unknown>): LiveStep | null {
-  const { action = 'click', text, direction, amount } = value
+  const { action = 'click', role, text, direction, amount } = value
   const only = (...extra: string[]) =>
     Object.keys(value).every(
       (key) => key === 'role' || key === 'label' || key === 'action' || extra.includes(key),
@@ -172,8 +172,11 @@ function stepOf(value: Record<string, unknown>): LiveStep | null {
 
   if ((action === 'click' || action === 'right_click') && only())
     return { action: 'click', args: { button: action === 'click' ? 'left' : 'right' } }
-  if (action === 'type' && only('text') && plain(text, 2000))
-    return { action: 'type_text', args: { text } }
+  if (action === 'type' && only('text') && typeof text === 'string') {
+    const lines = role === 'AXTextArea' ? text.replaceAll('\n', ' ') : text
+
+    if (plain(lines, 2000)) return { action: 'type_text', args: { text } }
+  }
   if (
     action === 'scroll' &&
     only('direction', 'amount') &&
