@@ -12,6 +12,7 @@ import type { McpCallAuditWindowApi } from '../../shared/mexerica/mcp-call-audit
 import type { PublicBotsWindowApi } from '../../shared/mexerica/public-bots'
 import type { RewindWindowApi } from '../../shared/mexerica/rewind'
 import type { AutoCompactionWindowApi } from '../../shared/mexerica/auto-compaction'
+import type { UsageSpikeWindowApi } from '../../shared/mexerica/usage-spike'
 import type { ResponseStyleWindowApi } from '../../shared/mexerica/response-style'
 import type { InstructionReviewWindowApi } from '../../shared/mexerica/instruction-review'
 import type { BotTopicsWindowApi } from '../../shared/mexerica/bot-topics'
@@ -112,6 +113,7 @@ import type {
   SkillPackScope,
   SkillPackUpdate,
 } from './skill-packs/contract'
+import type { OutsideCheckWindowApi } from './outside-check/window-api'
 import type { ImagesWindowApi } from './images/window-api'
 import type { ResearchWindowApi } from './research/window-api'
 import type { SkillsDiscoverWindowApi } from './skills-discover/window-api'
@@ -147,6 +149,7 @@ export type MexericaWindowApi = SealedWindowApi &
   TurnPauseWindowApi &
   AudioToolsWindowApi &
   ResearchWindowApi &
+  OutsideCheckWindowApi &
   ImagesWindowApi &
   VoiceCostWindowApi &
   TranscriptionWindowApi &
@@ -181,6 +184,7 @@ export type MexericaWindowApi = SealedWindowApi &
   EquivalentModelsWindowApi &
   ModelCatalogWindowApi &
   AutoCompactionWindowApi &
+  UsageSpikeWindowApi &
   ResponseStyleWindowApi &
   InstructionReviewWindowApi &
   McpCallAuditWindowApi &

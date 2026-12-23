@@ -61,4 +61,6 @@ export type McpIconWindowApi = {
   mexericaSaveMcpIcon(teamId: string, serverId: string, image: string | null): Promise<void>
   /** The image behind an https link, read by the app, as a data URL to turn into a PNG here. */
   mexericaFetchIconLink(url: string): Promise<string>
+  /** The icon the server's own site shows, as a data URL; null when it has none. */
+  mexericaMcpSiteIcon(address: string): Promise<string | null>
 }
