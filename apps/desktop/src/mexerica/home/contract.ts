@@ -28,6 +28,8 @@ export type HomeOperation =
       kind: 'allowAutomationAction'
       triggerId: string
       action: AutomationAction
+      /** The Bot runs here: main looks the folder up and sends where it really is. */
+      onThisComputer?: boolean
     }
   | { kind: 'removeAutomationPermission'; triggerId: string; permissionId: string }
   | { kind: 'gateReadsTest'; triggerId: string; scheduledGate: unknown }
