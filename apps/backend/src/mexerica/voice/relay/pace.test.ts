@@ -154,11 +154,12 @@ describe('the pace of an open call', () => {
     h.hangup()
   })
 
-  test('taps past two a second are dropped, a flood ends the call', async () => {
+  test('taps past two a second are answered no, a flood ends the call', async () => {
     const h = await harness({ pace: 'normal' })
 
     for (let i = 0; i < 10; i++) h.ask('slow')
     expect(h.told).toHaveLength(2)
+    expect(h.paces()).toEqual(Array(8).fill({ type: 'pace', value: 'slow', applied: false }))
     expect(h.ended()).toBeUndefined()
     h.ask('slow')
     expect(h.ended()).toBe('protocol')

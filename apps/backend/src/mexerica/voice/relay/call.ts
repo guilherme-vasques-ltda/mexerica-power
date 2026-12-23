@@ -118,7 +118,13 @@ export class RelayCall {
 
     const rate = message ? this.rate.judge(message.type, this.now()) : 'end'
 
-    if (rate === 'drop') return
+    if (rate === 'drop') {
+      // The app waits for an answer to each pace it asks for.
+      if (message?.type === 'pace')
+        this.send({ type: 'pace', value: message.value, applied: false })
+
+      return
+    }
     if (!message || rate === 'end') {
       this.end('protocol')
 
