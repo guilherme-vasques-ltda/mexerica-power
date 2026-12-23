@@ -1,5 +1,7 @@
 import { socketText } from '../../provider-socket'
 
+import type { SaidBefore } from '../call-history'
+
 /** GPT-Live audio is PCM16 LE mono at this rate, both ways. */
 export const OPENAI_LIVE_RATE = 24_000
 
@@ -43,7 +45,12 @@ export function parse(data: unknown): LiveEvent | undefined {
 }
 
 /** The one `session.start` a call sends: fixed by the server, never stored by OpenAI. */
-export const sessionStart = (options: { model: string; voice: string; instructions: string }) => ({
+export const sessionStart = (options: {
+  model: string
+  voice: string
+  instructions: string
+  before?: SaidBefore[]
+}) => ({
   type: 'session.start',
   session: {
     model: options.model,
@@ -54,8 +61,14 @@ export const sessionStart = (options: { model: string; voice: string; instructio
     },
     delegation: { type: 'client', acknowledgement_delay_ms: 800 },
     store: false,
+    ...(options.before?.length ? { input: options.before.map(historyItem) } : {}),
   },
 })
+
+const historyItem = ({ speaker, text }: SaidBefore) =>
+  speaker === 'person'
+    ? { type: 'message', role: 'user', content: [{ type: 'input_text', text }] }
+    : { type: 'message', role: 'assistant', content: [{ type: 'output_text', text }] }
 
 const offset = (value: unknown) =>
   typeof value === 'number' && Number.isFinite(value) && value >= 0 ? value : undefined

@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_rewind_action">ここまで巻き戻す</string>
+    <string name="mexerica_rewind_title">この返信まで巻き戻しますか？</string>
+    <string name="mexerica_rewind_body">この返信より後のメッセージは会話から外れ、Botには送られなくなります。ファイル、メモリ、ジョブはそのまま残ります。元に戻せます。</string>
+    <string name="mexerica_rewind_chat_body">この返信より後のメッセージはこのチャットから外れ、Botには送られなくなります。グループでの発言、ファイル、メモリ、ジョブはそのまま残ります。元に戻せます。</string>
+    <string name="mexerica_rewind_confirm">巻き戻す</string>
+    <string name="mexerica_rewind_wait">巻き戻すには、返信が終わるまでお待ちください。</string>
+    <string name="mexerica_rewind_set_aside">この返信の後に取り置いたメッセージ：%1$d</string>
+    <string name="mexerica_rewind_undo">元に戻す</string>
+    <string name="mexerica_rewind_undo_title">巻き戻しを取り消しますか？</string>
+    <string name="mexerica_rewind_undo_body">取り置いたメッセージが戻ります。今この返信の後にある内容は代わりに取り置かれ、後で戻れます。</string>
+    <string name="mexerica_rewind_failed">会話を巻き戻せませんでした</string>
+    <string name="mexerica_rewind_undo_failed">巻き戻しを取り消せませんでした</string>
+    <string name="mexerica_rewind_decision_pending">先に未回答のリクエストに答えてください。</string>
+    <string name="mexerica_rewind_busy">この会話ではまだ実行中または待機中のものがあります。終わるまで待つか、停止してください。</string>
+    <string name="mexerica_rewind_mixed">この返信の後、Botは同じターンで別のチャットの作業もしたため、分けることができません。より新しい返信で試してください。</string>
+    <string name="mexerica_rewind_inside_reply">Botはこのメッセージの後も作業を続けました。その回答の最後のメッセージまで巻き戻してください。</string>
+    <string name="mexerica_rewind_changed">会話が変更されました。もう一度お試しください。</string>
+    <string name="mexerica_rewind_connection">接続を確認して、もう一度お試しください。</string>
+</resources>

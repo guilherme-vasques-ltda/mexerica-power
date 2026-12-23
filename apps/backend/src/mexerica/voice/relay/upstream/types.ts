@@ -2,7 +2,13 @@ import type { Redacted } from '../redact'
 import type { AppError } from '@/lib/errors'
 
 /** Why a provider session ended, as the relay reports it; never the provider's own text. */
-export type UpstreamCloseReason = 'client' | 'provider' | 'dropped' | 'expired'
+export type UpstreamCloseReason =
+  | 'client'
+  | 'provider'
+  | 'dropped'
+  | 'expired'
+  /** The connection was lost and opening another session did not work. */
+  | 'lost'
 
 /** What a provider's live session tells the relay, the same for every provider. */
 export type UpstreamEvent =
@@ -31,6 +37,10 @@ export type UpstreamEvent =
   | { type: 'error'; error: AppError }
   /** The provider will end its connection soon (Gemini's `goAway`); nothing reconnects. */
   | { type: 'going'; inSeconds: number }
+  /** The connection was lost and another session is opening; nothing can be sent until `resumed`. */
+  | { type: 'reopening' }
+  /** A new session took over: it knows the call's text, and its times start from zero. */
+  | { type: 'resumed' }
   | { type: 'closed'; reason: UpstreamCloseReason }
 
 /** One live voice session with a provider, opened and configured once by the server. */

@@ -30,6 +30,17 @@ export type CliWhatsappDeps = {
   now?: () => number
 }
 
+/** What a line says of the one request made; nothing for any other line, such as an event. */
+function answerIn(line: string): boolean | undefined {
+  try {
+    const frame = JSON.parse(line) as { t?: unknown; id?: unknown; ok?: unknown } | null
+
+    return frame?.t === 'res' && frame.id === 1 ? frame.ok === true : undefined
+  } catch {
+    return undefined
+  }
+}
+
 /** Whether the program opens and answers, in an empty folder: no session, so no number connects. */
 async function answers(program: string, withinMs: number): Promise<boolean> {
   const dir = await mkdtemp(path.join(tmpdir(), 'mexerica-whatsapp-'))
@@ -42,8 +53,14 @@ async function answers(program: string, withinMs: number): Promise<boolean> {
       timer = setTimeout(() => resolve(false), withinMs)
       stream.addEventListener('close', () => resolve(false))
       stream.addEventListener('message', ({ data }) => {
-        out += String(data)
-        if (out.includes('\n')) resolve(/"t":"res".*"ok":true/u.test(out))
+        const lines = (out + String(data)).split('\n')
+
+        out = lines.pop() ?? ''
+        for (const line of lines) {
+          const ok = answerIn(line)
+
+          if (ok !== undefined) resolve(ok)
+        }
       })
       stream.addEventListener('open', () =>
         stream.send(`${JSON.stringify({ t: 'req', id: 1, m: 'host.features' })}\n`),

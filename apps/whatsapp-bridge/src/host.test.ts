@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright 2026 Guilherme Vasques Ltda. Part of the Mexerica WhatsApp bridge (see ../LICENSE).
 
-import { mkdtempSync, readdirSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readdirSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
@@ -318,6 +318,165 @@ describe('host bridge', () => {
     expect(await left()).toEqual([`chat:${otherKey}`])
     expect(await ask('inbox.expire', { ...all, keepChats: [] })).toBe('ok')
     expect(await left()).toEqual([])
+  })
+
+  test('what earlier pairings left goes by the same rules, and a wrong date ages from now', async () => {
+    const { feed, frames, answered, inbox, root } = host(new FakeSocket())
+    const store = fileSessionStore(join(root, 'inbox'))
+    const now = Math.floor(Date.now() / 1000)
+    const DAY = 86_400
+    const chat = '55118888888@s.whatsapp.net'
+    const other = '55117777777@s.whatsapp.net'
+    const key = chatKeyOf(NOTICE_KEY, chat)
+    const otherKey = chatKeyOf(NOTICE_KEY, other)
+    const keep = (generation: number, id: string, at: number, to = chat, account = 'bot_1') =>
+      inbox.keep(
+        {
+          ...{ account, generation, id, chat: to, sender: to, fromMe: false, group: false },
+          ...{ kind: 'text', text: id, timestamp: at },
+        },
+        true,
+      )
+    let id = 0
+    const ask = async (m: string, p: Record<string, unknown>) => {
+      const mine = ++id
+
+      feed(
+        bytes(encodeFrame({ t: 'req', id: mine, m, p: { account: 'bot_1', generation: 3, ...p } })),
+      )
+      await answered(mine)
+      const answer = frames().find((frame) => frame.t === 'res' && frame.id === mine)
+
+      return answer?.t === 'res' && answer.ok
+    }
+    const left = async (generation: number, account = 'bot_1') =>
+      (await store.list(account, generation)).sort()
+
+    await keep(1, 'OLD', now - 60 * DAY)
+    await inbox.keepTranscript('bot_1', 1, key, 'OLD', 'bom dia')
+    await keep(1, 'RECENT', now - DAY, other)
+    await keep(3, 'NOW', now)
+    await keep(3, 'FUTURE', now + 400 * DAY)
+    // A later pairing and another bot are never touched.
+    await keep(4, 'LATER', now - 60 * DAY)
+    await keep(1, 'THEIRS', now - 60 * DAY, chat, 'bot_1x')
+
+    const month = (at: number) => ({ before: at - 30 * DAY, now: at, keepChats: [key] })
+
+    expect(await ask('inbox.expire', month(now))).toBe(true)
+    expect(await left(1)).toEqual([`chat:${otherKey}`, `msg:${otherKey}:RECENT`].sort())
+    expect(await left(3)).toEqual([`chat:${key}`, `msg:${key}:FUTURE`, `msg:${key}:NOW`].sort())
+    const [future] = await inbox.read('bot_1', 3, key, ['FUTURE'])
+
+    expect(future).toMatchObject({ text: 'FUTURE', timestamp: now + 400 * DAY })
+    expect(await ask('inbox.expire', month(now + 29 * DAY))).toBe(true)
+    expect(await left(3)).toHaveLength(3)
+    expect(await ask('inbox.expire', month(now + 31 * DAY))).toBe(true)
+    expect(await left(3)).toEqual([`chat:${key}`])
+
+    // A chat deleted by the owner goes from the earlier pairing too, and only that chat.
+    await keep(1, 'BEFORE', now)
+    await keep(1, 'OTHER', now, other)
+    const forget = { chatKey: key, ago: 0, keep: [], keepChat: false }
+
+    expect(await ask('inbox.forget', forget)).toBe(true)
+    expect(await left(1)).toEqual([`chat:${otherKey}`, `msg:${otherKey}:OTHER`].sort())
+    expect(await left(3)).toEqual([])
+
+    await inbox.eachAttempt('bot_1', 3, (attempt) => inbox.clear('bot_1', attempt))
+    expect(await left(1)).toEqual([])
+    expect(await left(4)).toEqual([`chat:${key}`, `msg:${key}:LATER`].sort())
+    expect(await left(1, 'bot_1x')).toHaveLength(2)
+  })
+
+  test('an earlier pairing that cannot be read stops no other, and unlinking says something was left', async () => {
+    const socket = new FakeSocket()
+    const { feed, frames, answered, inbox, root } = host(socket)
+    const store = fileSessionStore(join(root, 'inbox'))
+    const now = Math.floor(Date.now() / 1000)
+    const chat = '55118888888@s.whatsapp.net'
+    const key = chatKeyOf(NOTICE_KEY, chat)
+    const fill = async () => {
+      for (const generation of [1, 3])
+        await inbox.keep(
+          {
+            ...{ account: 'bot_1', generation, id: 'OLD', chat, sender: chat, fromMe: false },
+            ...{ group: false, kind: 'text', text: 'x', timestamp: now - 60 * 86_400 },
+          },
+          true,
+        )
+    }
+    let id = 0
+    const ask = async (m: string, p: Record<string, unknown> = {}) => {
+      const mine = ++id
+
+      feed(
+        bytes(encodeFrame({ t: 'req', id: mine, m, p: { account: 'bot_1', generation: 3, ...p } })),
+      )
+      await answered(mine)
+      const answer = frames().find((frame) => frame.t === 'res' && frame.id === mine)
+
+      return answer?.t === 'res' && (answer.ok ? 'ok' : answer.e.code)
+    }
+    const left = async () => [...(await store.list('bot_1', 1)), ...(await store.list('bot_1', 3))]
+
+    await fill()
+    // Where the folder of the second pairing would be there is a file.
+    writeFileSync(join(root, 'inbox', 'bot_1#2'), 'x')
+    const month = { before: now - 30 * 86_400, now, keepChats: [] }
+
+    expect(await ask('inbox.expire', month)).toBe('internal')
+    expect(await left()).toEqual([])
+    await fill()
+    expect(await ask('inbox.forget', { chatKey: key, ago: 0, keep: [] })).toBe('internal')
+    expect(await left()).toEqual([])
+
+    await fill()
+    expect(await ask('account.start')).toBe('ok')
+    socket.fire('connection.update', { connection: 'open' })
+    await tick()
+    expect(await ask('account.logout')).toBe('content_left')
+    expect(await left()).toEqual([])
+    expect(socket.sent).toEqual([])
+  })
+
+  test('the first message is kept even when the folder is being read at that moment', async () => {
+    for (let round = 0; round < 30; round++) {
+      const store = fileSessionStore(mkdtempSync(join(tmpdir(), 'mexerica-whatsapp-host-')))
+
+      await Promise.all([store.list('bot_1', 1), store.write('bot_1', 1, { a: '1' })])
+      expect(await store.list('bot_1', 1)).toEqual(['a'])
+    }
+  })
+
+  test('unlinking deletes what every pairing kept, and says so', async () => {
+    const socket = new FakeSocket()
+    const { feed, frames, answered, inbox, root } = host(socket)
+    const store = fileSessionStore(join(root, 'inbox'))
+    const chat = '55118888888@s.whatsapp.net'
+
+    for (const generation of [1, 3])
+      await inbox.keep({
+        ...{ account: 'bot_1', generation, id: 'M', chat, sender: chat, fromMe: false },
+        ...{ group: false, kind: 'text', text: 'x', timestamp: 1 },
+      })
+    const at = { account: 'bot_1', generation: 3 }
+
+    feed(bytes(encodeFrame({ t: 'req', id: 1, m: 'account.start', p: at })))
+    await answered(1)
+    socket.fire('connection.update', { connection: 'open' })
+    await tick()
+    feed(bytes(encodeFrame({ t: 'req', id: 2, m: 'account.logout', p: at })))
+    await answered(2)
+    const answer = frames().find((frame) => frame.t === 'res' && frame.id === 2)
+
+    expect(answer).toMatchObject({ ok: true, r: { cleared: true } })
+    for (const generation of [1, 3]) expect(await store.list('bot_1', generation)).toEqual([])
+    // A file that cannot be deleted is an error, and the others still go.
+    await store.write('bot_1', 3, { a: '1', z: '1' })
+    mkdirSync(join(root, 'inbox', 'bot_1#3', Buffer.from('m').toString('base64url')))
+    await expect(store.clear('bot_1', 3)).rejects.toThrow()
+    expect(await store.list('bot_1', 3)).toEqual(['m'])
   })
 
   test('the session stays in the local store and a clear removes it', async () => {

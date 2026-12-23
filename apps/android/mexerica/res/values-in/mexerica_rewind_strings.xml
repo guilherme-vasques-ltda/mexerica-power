@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_rewind_action">Mundur ke sini</string>
+    <string name="mexerica_rewind_title">Mundur ke balasan ini?</string>
+    <string name="mexerica_rewind_body">Pesan setelah balasan ini keluar dari percakapan, dan Bot tidak lagi menerimanya. File, memori, dan Pekerjaan tetap seperti semula. Anda dapat mengurungkannya.</string>
+    <string name="mexerica_rewind_chat_body">Pesan setelah balasan ini keluar dari chat ini, dan Bot tidak lagi menerimanya. Percakapan di grup, file, memori, dan Pekerjaan tetap seperti semula. Anda dapat mengurungkannya.</string>
+    <string name="mexerica_rewind_confirm">Mundur</string>
+    <string name="mexerica_rewind_wait">Tunggu balasan selesai untuk mundur.</string>
+    <string name="mexerica_rewind_set_aside">Pesan yang disisihkan setelah balasan ini: %1$d</string>
+    <string name="mexerica_rewind_undo">Urungkan</string>
+    <string name="mexerica_rewind_undo_title">Urungkan mundur?</string>
+    <string name="mexerica_rewind_undo_body">Pesan yang disisihkan akan kembali. Yang sekarang ada setelah balasan ini disisihkan sebagai gantinya, dan Anda dapat kembali ke sana.</string>
+    <string name="mexerica_rewind_failed">Tidak dapat memundurkan percakapan</string>
+    <string name="mexerica_rewind_undo_failed">Tidak dapat mengurungkan mundur</string>
+    <string name="mexerica_rewind_decision_pending">Jawab dulu permintaan yang terbuka.</string>
+    <string name="mexerica_rewind_busy">Masih ada yang berjalan atau menunggu di percakapan ini. Tunggu sampai selesai, atau hentikan.</string>
+    <string name="mexerica_rewind_mixed">Setelah balasan ini, Bot juga bekerja di chat lain dalam giliran yang sama, sehingga keduanya tidak dapat dipisahkan. Coba balasan yang lebih baru.</string>
+    <string name="mexerica_rewind_inside_reply">Bot terus bekerja setelah pesan ini. Mundurlah ke pesan terakhir dari jawaban itu.</string>
+    <string name="mexerica_rewind_changed">Percakapan berubah. Coba lagi.</string>
+    <string name="mexerica_rewind_connection">Periksa koneksi Anda lalu coba lagi.</string>
+</resources>
